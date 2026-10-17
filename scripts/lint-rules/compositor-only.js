@@ -174,7 +174,7 @@ function looksLikeGsap(segments) {
 
 /** `{ message, loc }` for one offender, either a real position or this repo's Vue-SFC fallback. */
 function reportFor(filename, where, key) {
-  const message = `Line ${where.line}:${where.column + 1} — GSAP tween animates '${key}', which forces a layout/paint every frame instead of running on the compositor. Only transform-family properties and opacity are allowed here (src/utils/motion/types.ts's MotionVars). Route height/layout motion through the stage primitive (src/components/layout-kit/stage/), or, if it's a tracked pre-existing exception, suppress this one line with an "oxlint-disable-next-line compositor-only/no-layout-tween -- <reason>, follow-on: <ticket>" comment naming the follow-on migration. See .claude/rules/animations.md.`
+  const message = `Line ${where.line}:${where.column + 1} — GSAP tween animates '${key}', which forces a layout/paint every frame instead of running on the compositor. Only transform-family properties and opacity are allowed here (src/utils/motion/types.ts's MotionVars). Route height/layout motion through the stage primitive (src/components/layout-kit/stage/), or, if it's a tracked pre-existing exception, suppress this one line with an "oxlint-disable-next-line compositor-only/no-layout-tween -- <reason>, follow-on: <ticket>" comment naming the follow-on migration.`
   // A Vue SFC only parses its <script> block, so put the line in the message and `loc` at the top.
   if (filename.endsWith('.vue')) return { message, loc: { line: 1, column: 0 } }
   return { message, loc: { line: where.line, column: where.column } }

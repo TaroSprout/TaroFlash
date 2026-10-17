@@ -2,7 +2,7 @@ import { onScopeDispose, readonly, ref } from 'vue'
 
 // Browser chrome parked over the bottom of the page shrinks the visible area without
 // changing the window height, and that gap is what decides whether the app pads for
-// itself — never a per-browser table. →[K:safe-area-viewport-gap-signal]
+// itself — never a per-browser table.
 const GAP_THRESHOLD_PX = 10
 const DEBOUNCE_MS = 120
 

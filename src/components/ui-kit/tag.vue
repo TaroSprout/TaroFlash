@@ -72,7 +72,7 @@ const mask = computed(() => {
 
 <style>
 /* Raised neutral chip by default; only takes on a palette's colours when
-   `data-palette` sits on the tag itself. →[K:theming-palette-identity] */
+   `data-palette` sits on the tag itself. */
 .ui-kit-tag {
   --tag-bg: var(--color-raised);
   --tag-fg: var(--color-ink);

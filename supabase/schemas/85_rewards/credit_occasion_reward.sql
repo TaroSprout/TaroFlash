@@ -4,7 +4,7 @@
 SET check_function_bodies = false;
 
 -- the unique ledger constraint, not this function, is what makes a repeat
--- call for the same occasion a no-op →[K:occasion-reward-pays-once]
+-- call for the same occasion a no-op
 CREATE FUNCTION public.credit_occasion_reward(p_member uuid, p_rule_key text, p_occasion_ref text, p_correct_count bigint, p_difficulty_factor numeric) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     AS $$
@@ -30,7 +30,7 @@ BEGIN
     v_base  := round((v_rule.params ->> 'base')::numeric * 1000 * p_correct_count)::bigint;
     -- floor() runs before the ×1000 scale, so the bonus's fractional remainder
     -- is discarded here — never recorded, never carried into a future
-    -- session, unlike v_base's fraction above →[K:session-bonus-remainder-discarded]
+    -- session, unlike v_base's fraction above
     v_bonus := floor((v_rule.params ->> 'bonus')::numeric * p_difficulty_factor)::bigint * 1000;
   ELSE
     RAISE EXCEPTION 'Unknown resolver kind: %', v_rule.resolver;

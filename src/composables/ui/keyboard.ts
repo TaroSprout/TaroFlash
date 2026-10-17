@@ -1,7 +1,7 @@
 import { onScopeDispose, ref, watch } from 'vue'
 import { useMatchMedia } from './media-query'
 
-// Px the viewport must shrink below its high-water mark to count as "open". →[K:keyboard-detection-high-water-mark]
+// Px the viewport must shrink below its high-water mark to count as "open".
 const THRESHOLD_PX = 100
 // Coalesces the burst of resize events a keyboard transition (or predictive
 // text bar toggling) fires, so the flag settles once instead of flickering.
@@ -17,7 +17,6 @@ let stop_pointer_watch: (() => void) | undefined
 /**
  * Mobile Chrome's URL bar shrinks the viewport exactly the way a keyboard does,
  * so a shrink only counts when something typeable holds focus.
- * →[K:keyboard-detection-needs-editable-focus]
  */
 function hasEditableFocus(): boolean {
   const el = document.activeElement as HTMLElement | null

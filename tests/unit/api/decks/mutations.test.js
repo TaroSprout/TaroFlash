@@ -96,7 +96,7 @@ describe('useUpsertDeckMutation', () => {
   // useDeckEditor calls useUpsertDeckMutation() unconditionally,
   // for both an existing deck's edit and a new deck's create. The mutation
   // must never mount its own `useMemberDeckCountQuery` — that would overwrite
-  // the live reader's options on the shared entry (→[K:shared-cache-entry-options-last-mount-wins]).
+  // the live reader's options on the shared entry ().
   // Instead the create-only re-check reaches the entry through
   // `queryCache.ensure`/`fetch`, from the same exported options object the
   // live reader uses.

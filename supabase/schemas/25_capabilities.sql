@@ -113,7 +113,7 @@ GRANT ALL ON TABLE public.capability_grants TO service_role;
 -- the raw allow-list to compare locally — an admin's own read access to every
 -- member's grants would otherwise leak a targeted grant to every admin.
 -- Delegates per key to capability_is_live rather than re-deriving the
--- allow-list rule. →[K:capability-resolution-stays-server-side]
+-- allow-list rule.
 CREATE FUNCTION public.resolve_member_capabilities() RETURNS TABLE(key text, live boolean)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'

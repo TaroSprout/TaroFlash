@@ -41,7 +41,6 @@ export default defineConfig({
     },
     overrides: [
       {
-        // The same paths .claude/rules/comment-authoring.md governs; tests are the test-authoring rule's.
         files: ['src/**', 'scripts/**', 'supabase/**/*.ts'],
         rules: {
           'comment-authoring/no-template-comment': 'error',

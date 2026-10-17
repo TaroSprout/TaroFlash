@@ -286,7 +286,6 @@ export const useSessionStore = defineStore('sessionStore', () => {
   /**
    * Re-asks whether the account can sign in with a password. Run it wherever
    * `user` is assigned, and after a password change.
-   * →[K:password-identity-not-client-derivable]
    */
   async function refreshHasPassword(): Promise<void> {
     has_password.value = await fetchHasPassword()
@@ -307,7 +306,7 @@ export const useSessionStore = defineStore('sessionStore', () => {
     clearPersistedSession()
   }
 
-  // Trap: an ended session's token keeps working until it is cleared →[K:deleted-account-token-outlives-deletion]
+  // Trap: an ended session's token keeps working until it is cleared
   /**
    * Tears down a session the server has already ended, token included.
    *

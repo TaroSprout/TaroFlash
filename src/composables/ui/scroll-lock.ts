@@ -2,7 +2,7 @@ import { onUnmounted, toValue, type MaybeRefOrGetter } from 'vue'
 
 /**
  * Locks background scrolling without mutating `<html>`/`<body>` layout. The
- * lock releases on unmount. →[K:scroll-lock-no-layout-mutation]
+ * lock releases on unmount.
  *
  * @param container - the element whose scrolling stays live (e.g. the open
  *   modal). Read lazily, so it may resolve after `lock()` is first called.
@@ -27,7 +27,7 @@ export function useScrollLock(container: MaybeRefOrGetter<HTMLElement | null | u
    * The subtree the gesture is allowed to scroll: the locked container, or a panel that opted in
    * with `data-scroll-live`. A teleported popover renders on `<body>`, outside the container, so
    * without the opt-in its own scrollers read as background and every wheel over them is
-   * cancelled. →[K:scroll-lock-teleport-opt-in]
+   * cancelled.
    */
   function liveRoot(target: Node): HTMLElement | null {
     const root = toValue(container)

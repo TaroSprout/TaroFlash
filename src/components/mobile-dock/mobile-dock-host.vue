@@ -15,7 +15,6 @@ const content = useTemplateRef<HTMLElement>('content')
 
 // The allowance is earned by being flush to the edge, not by being on a touch device, and
 // floors at the bar's own top padding so a browser reporting no inset still clears it.
-// →[K:dock-edge-inset-follows-flush]
 const has_edge_allowance = computed(() => is_flush.value && !is_bottom_chrome_covering.value)
 
 /**
@@ -30,7 +29,7 @@ function publishHeight() {
 // The bar follows its content's height through the stage — clipping and releasing
 // the box itself while it moves, standing down while content inside claims the
 // height so only one tween ever runs. The claim is published for that content to
-// take. →[K:dock-height-single-owner]
+// take.
 const { claimHeight } = useStageHeight(content_wrapper, content, {
   active: () => is_visible.value,
   onSettled: publishHeight
@@ -38,7 +37,7 @@ const { claimHeight } = useStageHeight(content_wrapper, content, {
 
 // Wrap the stage claim so releasing it republishes the settled height: the claimed
 // animation drove the content past what `--mobile-dock-height` last saw, and no
-// resize follows to catch it up otherwise. →[K:dock-height-single-owner]
+// resize follows to catch it up otherwise.
 function claimDockHeight() {
   const release = claimHeight()
 

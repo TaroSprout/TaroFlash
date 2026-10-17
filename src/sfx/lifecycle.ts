@@ -1,6 +1,6 @@
 /**
  * Brings sound back after the tab hides, the device locks, or another app takes
- * over. →[K:ios-audio-interruption]
+ * over.
  */
 import engine from '@/sfx/engine'
 import { trackPointerActivity } from '@/sfx/pointer-activity'
@@ -9,7 +9,6 @@ let installed = false
 let gesture_armed = false
 
 // Never swap in a press event — only a completed gesture reactivates audio.
-// →[K:ios-audio-interruption]
 const GESTURE_EVENTS = ['touchend', 'click', 'keydown'] as const
 
 // How long to leave an unlock attempt to land before re-arming for the next one.
@@ -19,7 +18,7 @@ const UNLOCK_CHECK_MS = 300
  * Whether the user has interacted with this page at any point.
  *
  * Gate every speculative resume behind it — resuming before the first
- * interaction is what autoplay blockers reject. →[K:ios-audio-interruption]
+ * interaction is what autoplay blockers reject.
  * Safari doesn't implement it, so this reads false there and the gesture
  * listener does all the work.
  */
@@ -57,14 +56,13 @@ export function installAudioLifecycle(): () => void {
 
   // Force the rebuild here rather than checking state first — coming back from
   // the background, the context lies about being healthy.
-  // →[K:ios-audio-interruption]
   const recoverFromBackground = () => {
     armGestureRetry(true)
     if (hasUserActivation()) void engine.resume()
   }
 
   // Keep this synchronous — an await here pushes the rebuild outside the
-  // gesture, where it no longer counts. →[K:ios-audio-interruption]
+  // gesture, where it no longer counts.
   const gestureRecover = () => {
     removeGestureListeners()
     gesture_armed = false
@@ -100,7 +98,6 @@ export function installAudioLifecycle(): () => void {
 
   // A window regaining focus after losing it is an interruption — never route
   // it through `recover`, which trusts the context's own account of itself.
-  // →[K:ios-audio-interruption]
   const onFocus = () => {
     if (was_blurred) {
       was_blurred = false

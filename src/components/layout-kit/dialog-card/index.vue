@@ -90,7 +90,7 @@ const attrs = useAttrs()
 const resolved_full_bleed_at = full_bleed_at ?? SIZE_FULL_BLEED_AT[size]
 const viewport = provideDialogCardViewport(resolved_full_bleed_at)
 
-/** Called from the template, not a `computed` — `slots.toolbar` isn't reactive. →[K:dialog-card-toolbar-slot-reactivity] */
+/** Called from the template, not a `computed` — `slots.toolbar` isn't reactive. */
 function gridRowsClass() {
   if (float_header) {
     return slots.toolbar ? 'grid-rows-[minmax(0,1fr)_auto]' : 'grid-rows-[minmax(0,1fr)]'
@@ -99,14 +99,14 @@ function gridRowsClass() {
   return slots.toolbar ? 'grid-rows-[auto_minmax(0,1fr)_auto]' : 'grid-rows-[auto_minmax(0,1fr)]'
 }
 
-/** With a toolbar, the toolbar row owns the bottom space and the body takes none. →[K:dialog-card-toolbar-slot-reactivity] */
+/** With a toolbar, the toolbar row owns the bottom space and the body takes none. */
 function bodyPaddingStyle() {
   return { '--dialog-body-pb': slots.toolbar ? '0px' : 'var(--dialog-px)' }
 }
 
 /**
  * `--content-grid-padding` is set directly rather than via a Tailwind
- * arbitrary-value class. →[K:dialog-card-content-grid-padding]
+ * arbitrary-value class.
  */
 const card_style = computed(() => ({
   ...(dialog_px && { '--dialog-px': dialog_px }),

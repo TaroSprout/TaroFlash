@@ -2,7 +2,6 @@
 // Colada keys query options per cache entry, not per useQuery call site, so
 // a second reader mounted with different options overwrites the first
 // reader's — this only shows up once both call sites exist together.
-// →[K:shared-cache-entry-options-last-mount-wins]
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'

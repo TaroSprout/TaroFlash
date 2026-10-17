@@ -3,7 +3,6 @@ import { fetchCardsInDeck } from './get-cards-in-deck'
 const FETCH_ALL_PAGE_SIZE = 200
 
 // Trap: an oversized read comes back short with nothing to say so
-// →[K:postgrest-max-rows-truncates-silently]
 
 /** Every card in a deck, in rank order — paged, never asked for in one request. */
 export async function fetchAllCardsInDeck(deck_id: number): Promise<Card[]> {

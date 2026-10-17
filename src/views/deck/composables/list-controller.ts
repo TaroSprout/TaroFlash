@@ -57,11 +57,11 @@ export function useCardListController(opts: Options) {
   // neighbours whose own insert already resolved.
   let insert_queue: Promise<void> = Promise.resolve()
 
-  // client_id awaiting autofocus + grow-in, claimed once on mount. →[K:deck-editor-focus-claim]
+  // client_id awaiting autofocus + grow-in, claimed once on mount.
   const pending_focus_client_id = ref<string | null>(null)
 
   // client_id awaiting its grow-in reveal only — never set by `editCard`, which
-  // must not animate an existing card's height. →[K:deck-editor-focus-claim]
+  // must not animate an existing card's height.
   const pending_grow_client_id = ref<string | null>(null)
 
   // Registered by the mounted editor list so `editCard` can scroll to a card
@@ -94,7 +94,7 @@ export function useCardListController(opts: Options) {
 
     const client_id = insert()
 
-    // Assign in the same tick as the insert; the row mounts before any later microtask. →[K:deck-focus-microtask-ordering]
+    // Assign in the same tick as the insert; the row mounts before any later microtask.
     if (focus) {
       pending_focus_client_id.value = client_id
       pending_grow_client_id.value = client_id
@@ -156,14 +156,14 @@ export function useCardListController(opts: Options) {
     addCardAtTop()
   }
 
-  /** One-shot autofocus claim, true exactly once for the pending client_id. →[K:deck-editor-focus-claim] */
+  /** One-shot autofocus claim, true exactly once for the pending client_id. */
   function claimFocus(client_id: string): boolean {
     if (pending_focus_client_id.value !== client_id) return false
     pending_focus_client_id.value = null
     return true
   }
 
-  /** One-shot grow-in claim, true exactly once for the pending client_id. →[K:deck-editor-focus-claim] */
+  /** One-shot grow-in claim, true exactly once for the pending client_id. */
   function claimGrow(client_id: string): boolean {
     if (pending_grow_client_id.value !== client_id) return false
     pending_grow_client_id.value = null

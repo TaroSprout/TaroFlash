@@ -90,7 +90,7 @@ const attrs = useAttrs()
 const popover_open = ref(false)
 
 // Neutral (chrome) by default; opts into a palette only via `data-palette` on
-// this component. →[K:theming-palette-identity]
+// this component.
 const identity_palette = computed(() => attrs['data-palette'] as string | undefined)
 const is_neutral = computed(() => !identity_palette.value)
 

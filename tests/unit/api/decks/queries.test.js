@@ -145,7 +145,6 @@ describe('useMemberDeckCountQuery', () => {
   // the exact same options object — a second, differently-configured
   // definition of this key would silently overwrite the first mount's
   // options on the shared cache entry.
-  // →[K:shared-cache-entry-options-last-mount-wins]
   test('useMemberDeckCountQuery() delegates straight to the exported MEMBER_DECK_COUNT_QUERY options object', () => {
     const config = configFrom(useMemberDeckCountQuery)
     expect(config).toBe(MEMBER_DECK_COUNT_QUERY)

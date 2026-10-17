@@ -11,7 +11,7 @@ export type Draft<T extends object> = {
 /**
  * A single mutable draft over one whole row of data. `buildBase` returns the
  * last-saved shape (with defaults merged in); `state` is a deep reactive clone
- * of it that forms/designers mutate directly. →[K:draft-clone-and-diff]
+ * of it that forms/designers mutate directly.
  */
 export function useDraft<T extends object>(buildBase: () => T): Draft<T> {
   // A ref, not a plain variable — reassigning it in `rebase()` must invalidate `is_dirty`.

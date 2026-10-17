@@ -29,7 +29,6 @@ function tempPlaceholderId(): number {
 /**
  * Merged read model for the deck-editor card list: persisted cards from the
  * infinite query, interleaved with client-side temp cards mid-creation.
- * →[K:deck-temp-card-handoff]
  */
 export function useVirtualCardList(
   cards_query: CardsQuery,
@@ -38,7 +37,6 @@ export function useVirtualCardList(
   const temp_entries = ref<CardEntry[]>([])
 
   // Stable client_id per persisted real id, so v-for keys survive a refetch.
-  // →[K:deck-temp-card-handoff]
   const client_id_by_real_id = new Map<number, string>()
 
   /**
@@ -78,12 +76,12 @@ export function useVirtualCardList(
   })
 
   // Temps not yet promoted, or promoted but the persisted refetch hasn't
-  // landed yet. →[K:deck-temp-card-handoff]
+  // landed yet.
   const live_temps = computed<CardEntry[]>(() =>
     temp_entries.value.filter((e) => e.real_id === null || !persisted_id_set.value.has(e.real_id))
   )
 
-  // Retire a promoted temp as soon as the persisted list carries it, or the card returns after a delete or move. →[K:deck-temp-card-handoff]
+  // Retire a promoted temp as soon as the persisted list carries it, or the card returns after a delete or move.
   watch(persisted_id_set, (ids) => {
     const kept = temp_entries.value.filter((e) => e.real_id === null || !ids.has(e.real_id))
     if (kept.length !== temp_entries.value.length) temp_entries.value = kept
@@ -288,7 +286,6 @@ export function useVirtualCardList(
    * blank this session never reaches the persisted list at all (its insert
    * skips that reload on purpose), so its placeholder is the only thing
    * rendering it and this is the only thing that ever takes it off screen.
-   * →[K:deck-temp-card-handoff]
    *
    * @returns Each removed entry with the slot it held, for `restoreTemps`.
    */
@@ -334,7 +331,7 @@ export function useVirtualCardList(
    * Syncs a local temp card to the real id the insert returned.
    *
    * The row keeps its identity through the swap, so it doesn't remount and
-   * the user can carry on typing in it. →[K:deck-temp-card-handoff]
+   * the user can carry on typing in it.
    *
    * @param temp_id - The negative placeholder id the temp was minted with.
    */

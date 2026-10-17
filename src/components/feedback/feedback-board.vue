@@ -24,7 +24,7 @@ function onSubmitPress() {
 }
 
 // A repeat failure holds `status` at 'error' on both sides, so check it after the refetch
-// settles rather than watching for a change. →[K:query-status-holds-through-repeat-failure]
+// settles rather than watching for a change.
 async function onRetry() {
   const was_already_error = status.value === 'error'
   await refetch()

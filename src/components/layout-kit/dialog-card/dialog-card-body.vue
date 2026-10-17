@@ -3,11 +3,11 @@ import { computed } from 'vue'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 
 /**
- * The dialog-card's opt-in scrolling region — owns the overflow and the bottom padding. →[K:dialog-card-overflow-bleed]
+ * The dialog-card's opt-in scrolling region — owns the overflow and the bottom padding.
  */
 
 type DialogCardBodyProps = {
-  /** Opt-in horizontal bleed for corner-overhang content that `overflow-y-auto` would otherwise clip. →[K:dialog-card-overflow-bleed] */
+  /** Opt-in horizontal bleed for corner-overhang content that `overflow-y-auto` would otherwise clip. */
   overflow_bleed?: boolean
 }
 

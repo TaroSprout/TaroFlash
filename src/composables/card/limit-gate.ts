@@ -5,7 +5,7 @@ import { useAlert } from '@/composables/alert'
 import { useOverlay } from '@/composables/overlay/use-overlay'
 import { useCan } from '@/composables/can'
 
-// Raised by `enforce_deck_card_limit` when a write exceeds the plan's card cap. →[K:card-limit-custom-errcode]
+// Raised by `enforce_deck_card_limit` when a write exceeds the plan's card cap.
 const CARD_LIMIT_ERRCODE = 'PT402'
 
 /** True when `error` is the backend's per-deck card-limit rejection. */

@@ -34,7 +34,7 @@ const { flagWindowBlur, consumeWindowRefocus } = useWindowRefocusGuard()
 
 // Claims its two one-shot signals on mount: focus (front editor) and grow-in
 // (height reveal). Both are gated so an ordinary scroll-mounted row fires
-// neither. →[K:deck-editor-focus-claim]
+// neither.
 onMounted(() => {
   if (claimFocus(card.client_id)) focusEditor()
   if (claimGrow(card.client_id) && list_item_card.value) expandListItemIn(list_item_card.value)

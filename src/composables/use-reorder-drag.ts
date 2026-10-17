@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { emitSfx } from '@/sfx/bus'
 
-// Px from a viewport edge that triggers auto-scroll. →[K:reorder-drag-edge-scroll-ramp]
+// Px from a viewport edge that triggers auto-scroll.
 const EDGE_ZONE = 90
 
 type EdgeTier = { afterMs: number; speed: number }
@@ -12,7 +12,7 @@ const EDGE_RAMP: EdgeTier[] = [
   { afterMs: 2000, speed: 64 }
 ]
 
-// Slot-fraction margin the target must cross to flip. →[K:reorder-drag-hysteresis]
+// Slot-fraction margin the target must cross to flip.
 const HYSTERESIS = 0.15
 
 const ZERO: ReorderOffset = { x: 0, y: 0 }
@@ -23,7 +23,7 @@ export type ReorderOffset = { x: number; y: number }
 export type ReorderGeometry = {
   /** Continuous ideal slot index for the dragged row at pointer delta (dx, dy) from pickup. */
   idealIndex: (from: number, dx: number, dy: number) => number
-  /** Resting (x, y) px position of slot `index`. →[K:reorder-drag-gap-shift] */
+  /** Resting (x, y) px position of slot `index`. */
   position: (index: number) => ReorderOffset
 }
 
@@ -37,7 +37,7 @@ export type ReorderDragOptions = {
   pitch?: number
   // Full layout strategy for a grid or non-uniform layout; takes precedence over `pitch`.
   geometry?: ReorderGeometry
-  // Scroll ceiling, re-read each frame. →[K:reorder-drag-edge-scroll-ramp]
+  // Scroll ceiling, re-read each frame.
   maxScroll?: () => number
 }
 
@@ -74,7 +74,7 @@ export function useReorderDrag(opts: ReorderDragOptions) {
   let pointer_y = 0
   let raf = 0
 
-  // Fallback scroll ceiling, captured at pickup. →[K:reorder-drag-edge-scroll-ramp]
+  // Fallback scroll ceiling, captured at pickup.
   let max_scroll_y = 0
 
   // Current edge dwell direction and when it began, for the scroll ramp.
@@ -83,7 +83,7 @@ export function useReorderDrag(opts: ReorderDragOptions) {
 
   const target_index = ref<number | null>(null)
 
-  /** Px vector from slot `b`'s resting spot to slot `a`'s. →[K:reorder-drag-gap-shift] */
+  /** Px vector from slot `b`'s resting spot to slot `a`'s. */
   function slotDelta(a: number, b: number): ReorderOffset {
     const pa = geometry.position(a)
     const pb = geometry.position(b)
@@ -114,7 +114,7 @@ export function useReorderDrag(opts: ReorderDragOptions) {
     updateTarget()
   }
 
-  // While-loops absorb fast multi-slot drags, one tick per real crossing. →[K:reorder-drag-hysteresis]
+  // While-loops absorb fast multi-slot drags, one tick per real crossing.
   function updateTarget() {
     if (from_index.value === null) return
 
@@ -137,7 +137,7 @@ export function useReorderDrag(opts: ReorderDragOptions) {
     return 0
   }
 
-  // Drives page scroll while the pointer sits in an edge zone. →[K:reorder-drag-edge-scroll-ramp]
+  // Drives page scroll while the pointer sits in an edge zone.
   function autoScroll() {
     if (raf) return
 
@@ -204,7 +204,7 @@ export function useReorderDrag(opts: ReorderDragOptions) {
 
     if (from !== null) emitSfx('ui.press')
 
-    // Commit the order and clear offsets in one tick, or the row snaps back for a frame. →[K:reorder-drag-commit-reset-sync]
+    // Commit the order and clear offsets in one tick, or the row snaps back for a frame.
     if (from !== null && to !== null && from !== to) onReorder(from, to)
     reset()
   }

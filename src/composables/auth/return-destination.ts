@@ -1,10 +1,9 @@
-// Where to send a member after sign-in. →[K:return-destination-open-redirect]
+// Where to send a member after sign-in.
 const RETURN_DESTINATION_KEY = 'auth-return-destination'
 
 /**
  * Rejects anything that could leave this app — a crafted `?next=` link must
  * never bounce a member to a lookalike site the moment they sign in.
- * →[K:return-destination-open-redirect]
  */
 function isInAppPath(next: unknown): next is string {
   return typeof next === 'string' && /^\/(?![/\\])/.test(next)

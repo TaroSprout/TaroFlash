@@ -1,7 +1,7 @@
 // The stations, roles and shipped shades this page tunes, transcribed by hand from
 // `src/styles/main.css` and `src/styles/stations.css`. Nothing here is parsed out of the
 // stylesheet: the stations themselves are hand-authored with nothing derived between them
-// →[K:surface-stations-hand-authored], so adding a role means editing this list by hand too.
+//, so adding a role means editing this list by hand too.
 
 import { PALETTES } from '@/utils/palette/registry'
 

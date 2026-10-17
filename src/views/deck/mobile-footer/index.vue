@@ -15,7 +15,7 @@ const { is_selecting } = inject(cardEditorKey)!.selection
 const { claimHeight } = useMobileDock()
 
 // The swap owns the dock's height between start and end; capture the stage claim's
-// release on start and run it once the swap settles. →[K:dock-height-single-owner]
+// release on start and run it once the swap settles.
 let release_swap: (() => void) | null = null
 
 function onSwapStart() {

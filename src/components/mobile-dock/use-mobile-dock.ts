@@ -22,7 +22,7 @@ let next_claim_id = 0
 
 // The mounted host publishes its stage's height-claim function here. Content
 // teleported into the dock claims the dock's height through it, so the dock's own
-// resize tween stands down while that content drives its own. →[K:dock-height-single-owner]
+// resize tween stands down while that content drives its own.
 const dock_height_claim = ref<(() => () => void) | null>(null)
 
 // App-lifetime and detached: the state below outlives every component that reads it,
@@ -72,7 +72,7 @@ function claimBreakpoint(breakpoint: BreakpointKey) {
  * animates its height too must claim it first, or the two tweens run at once and
  * the dock chases a target that is still moving. The stage arbitrates: while any
  * claim is open the dock's own resize tween stands down. A no-op release until the
- * host has mounted its stage. →[K:dock-height-single-owner]
+ * host has mounted its stage.
  */
 function claimHeight(): () => void {
   const release = dock_height_claim.value?.()

@@ -134,7 +134,7 @@ export function useScrollMetrics(target: Ref<ScrollTarget>) {
     window.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', schedule, { passive: true })
 
-    // Never observe the page's own boxes: they're height-pinned and never grow. →[K:page-boxes-are-height-pinned]
+    // Never observe the page's own boxes: they're height-pinned and never grow.
     mutation_obs = new MutationObserver(schedule)
     mutation_obs.observe(document.body, { childList: true, subtree: true, attributes: true })
   }
@@ -142,7 +142,7 @@ export function useScrollMetrics(target: Ref<ScrollTarget>) {
   function attachElement(scroller: HTMLElement) {
     scroller.addEventListener('scroll', schedule, { passive: true })
 
-    // A hidden host reports a size of 0 until it's revealed, which only an observer catches. →[K:scroll-region-hidden-host-measures-zero]
+    // A hidden host reports a size of 0 until it's revealed, which only an observer catches.
     resize_obs = new ResizeObserver(schedule)
     observeContent()
 

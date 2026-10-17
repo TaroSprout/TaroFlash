@@ -62,7 +62,7 @@ const content_component = computed(() => (scrollable ? ScrollRegion : 'div'))
  *
  * The handle hangs beside the panel rather than within it: the `window`
  * station paints `raised` and `well` the same colour, so a bar drawn over
- * this panel would be invisible. →[K:station-roles-can-collide]
+ * this panel would be invisible.
  */
 const content_bindings = computed(() => (scrollable ? { gutter: 'outside' as const } : {}))
 

@@ -1,5 +1,5 @@
 // `targeted` reads live only for a member on the capability's allow-list; the
-// allow-list itself lives server-side. See corpus/authz/capabilities.md.
+// allow-list itself lives server-side.
 type CapabilityState = 'off' | 'on' | 'targeted'
 
 // The keys the client knows how to ask about. Grows one entry per launched

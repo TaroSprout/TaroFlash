@@ -10,8 +10,6 @@
 //   -> translating -> transliterating -> ready
 // Paragraphing and every phase after it is best-effort enrichment, same as
 // chaptering — a failure or an unscored sentence never fails the lesson.
-// Full chain contract: corpus/media/audio-generation.md
-//
 // 'transcribing' is itself a LOOP: long audio is split client-side into ordered,
 // overlapping chunks, and each invocation transcribes the chunk at `chunk_cursor`,
 // appends its sentences to the lesson_sentences rows by their time offset, and
@@ -321,7 +319,7 @@ async function upsertSentences(
 // a live phase-in-progress from a dead one. Unlike the old worker, a failed
 // write THROWS (caught by processLessonPhase → settleFailed) rather than being
 // silently swallowed, so a row never advances on a write that didn't land.
-// Trap: the reaper strands healthy slow jobs →[K:stall-reaper-strands-slow-jobs]
+// Trap: the reaper strands healthy slow jobs
 async function update(
   admin: SupabaseClient,
   id: number,
