@@ -9,7 +9,7 @@
  * Run `pnpm gen:palette-css` after editing, or the generated stylesheet still
  * carries the old values.
  */
-// Trap: the color set is closed; an out-of-set color renders bare →[K:closed-color-set-fails-bare]
+// Trap: the color set is closed; an out-of-set color renders bare
 export const PALETTES = {
   blue: {
     light: {

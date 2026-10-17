@@ -65,7 +65,7 @@ function runMotion(
     settled = true
 
     el.style.willChange = ''
-    // A settled inline transform still traps overlays inside the element, so hand it back to CSS. →[K:settled-transform-traps-overlays]
+    // A settled inline transform still traps overlays inside the element, so hand it back to CSS.
     if (clear_transform) gsap.set(el, { clearProps: 'transform,opacity' })
 
     for (const mark of marks.values()) mark.resolve()

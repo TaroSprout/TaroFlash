@@ -43,7 +43,7 @@ export type SubmitFeedbackParams = {
   type: FeedbackType
 }
 
-// Trap: a new post is hidden until a moderator publishes it →[K:posts-hidden-until-published]
+// Trap: a new post is hidden until a moderator publishes it
 export async function submitFeedback(params: SubmitFeedbackParams): Promise<FeedbackItem> {
   const { data, error } = await supabase.rpc('submit_feedback', {
     p_title: params.title,

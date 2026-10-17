@@ -54,7 +54,7 @@ export function popScrimReveal(
       scale: 1,
       duration: DURATION,
       ease: 'back.out(1.7)',
-      // Drop the settled scale, or the fields' dropdowns get trapped. →[K:settled-transform-traps-overlays]
+      // Drop the settled scale, or the fields' dropdowns get trapped.
       clearProps: 'transform'
     },
     DURATION * 0.35

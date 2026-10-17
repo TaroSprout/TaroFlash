@@ -1,8 +1,8 @@
 // Directives an importer reads, so nobody is asked to pick a separator. The separator is written as
-// the character rather than its name so a spreadsheet can detect it too. →[K:card-export-csv-format]
+// the character rather than its name so a spreadsheet can detect it too.
 const HEADER_LINES = ['#separator:,', '#html:false']
 
-/** A single CSV field, quoted only when it has to be. →[K:card-export-csv-format] */
+/** A single CSV field, quoted only when it has to be. */
 function escapeCsvField(value: string): string {
   if (!/[",\r\n]/.test(value)) return value // a quote, a comma, or either half of a line break
 
@@ -260,7 +260,7 @@ export function parseCardText(text: string): CardImportResult {
  * The cards a file holds, read as UTF-8.
  *
  * Bad bytes decode to `�` rather than failing, so that character is the only
- * sign the file isn't the text it claims to be. →[K:card-export-csv-format]
+ * sign the file isn't the text it claims to be.
  */
 export function parseCardImport(buffer: ArrayBuffer): CardImportResult {
   const text = new TextDecoder('utf-8').decode(buffer)

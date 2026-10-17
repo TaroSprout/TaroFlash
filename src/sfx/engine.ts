@@ -2,7 +2,7 @@
  * Web Audio engine for one-shot sound effects.
  *
  * Owns the context outright so it can be closed and rebuilt on demand — the
- * only cure for an interrupted one. →[K:ios-audio-interruption] Decoded buffers
+ * only cure for an interrupted one. Decoded buffers
  * aren't bound to a context, so a rebuild costs no reloading.
  */
 
@@ -48,7 +48,7 @@ function markUnlocked(): void {
  * Plays one silent sample to actually open audio output.
  *
  * Resuming alone leaves iOS muted — output opens only when a source starts
- * inside the gesture. →[K:ios-audio-interruption] Keep it synchronous, and keep
+ * inside the gesture. Keep it synchronous, and keep
  * the try/catch: an unguarded version once rejected the resume and killed audio
  * on every platform.
  */
@@ -151,7 +151,7 @@ async function resume(): Promise<boolean> {
  * Reopens audio, from inside a user gesture.
  *
  * Never introduce an await before the rebuild — work after one falls outside
- * the gesture and stops counting. →[K:ios-audio-interruption]
+ * the gesture and stops counting.
  *
  * @param force - Rebuild even when the context claims to be running, for
  *   callers that know its own account of itself can't be trusted.
@@ -165,7 +165,7 @@ function unlock(force = false): void {
     return
   }
 
-  // A context born outside a gesture can never be revived, so discard it. →[K:ios-audio-interruption]
+  // A context born outside a gesture can never be revived, so discard it.
   current.removeEventListener('statechange', notifyState)
   void current.close()
 

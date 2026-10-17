@@ -10,7 +10,7 @@ export type SaveReviewVars = {
   session_id: string
 }
 
-// A missed invalidation fails silently — nothing errors, the data just goes stale. →[K:silent-stale-cache]
+// A missed invalidation fails silently — nothing errors, the data just goes stale.
 export function useSaveReviewMutation() {
   return useMutation({
     mutation: (vars: SaveReviewVars) =>

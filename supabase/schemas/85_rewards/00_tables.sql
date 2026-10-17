@@ -17,7 +17,7 @@ ALTER TABLE public.reward_metrics OWNER TO postgres;
 
 -- Lifetime tally per (member, metric), stored as a counter that only ever goes
 -- up via record_progress — never re-derived from source rows, so a deck reset
--- that deletes reviews cannot unwind milestones already crossed →[K:reward-tally-survives-reset].
+-- that deletes reviews cannot unwind milestones already crossed.
 CREATE TABLE public.member_tallies (
     member_id uuid NOT NULL,
     metric text NOT NULL,

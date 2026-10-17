@@ -1,7 +1,7 @@
 import { useMutation, useQueryCache } from '@pinia/colada'
 import { saveDeckPacing, type DeckPacing } from '../db'
 
-// Trap: a pin is presence, not difference →[K:pin-is-presence-not-difference]
+// Trap: a pin is presence, not difference
 /**
  * Saves which preset a deck follows and what it pins, on its own.
  *

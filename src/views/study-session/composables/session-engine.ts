@@ -8,7 +8,7 @@ import type { SaveReviewVars } from '@/api/reviews'
 
 export type StudyCard = Card & { state: ReviewState }
 
-/** A card's save state, separate from whether the user got it right. →[K:study-review-durability] */
+/** A card's save state, separate from whether the user got it right. */
 type ReviewState = 'unreviewed' | 'pending' | 'saved' | 'failed'
 
 /**
@@ -16,7 +16,7 @@ type ReviewState = 'unreviewed' | 'pending' | 'saved' | 'failed'
  * card is reviewed. Anything unresolved at the deadline is treated as `failed`
  * so the summary is never held on a stalled network.
  */
-// Trap: unconfirmed review loss →[K:unconfirmed-review-loss]
+// Trap: unconfirmed review loss
 const SUMMARY_HOLD_MS = 1000
 
 /** loading -> cover -> studying -> summary. The single lifecycle source. */
@@ -60,7 +60,6 @@ type SessionEngineDeps = {
  *
  * It also coordinates the durable-save lifecycle — in-flight tracking, the
  * summary hold — while the retry mechanics live in `review-saver.ts`.
- * →[K:study-review-durability]
  */
 export function useSessionEngine({
   schedulerFor,

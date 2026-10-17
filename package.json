@@ -17,8 +17,7 @@
     "type-check": "vue-tsc --build --force",
     "lint": "oxlint",
     "format": "vp fmt src/",
-    "knowledge:check": "node scripts/knowledge-lint.mjs",
-    "knowledge:migrations": "node scripts/migration-knowledge-gate.mjs",
+    "copy-tbd:check": "node scripts/copy-tbd-check.mjs",
     "build:email-templates": "node scripts/build-email-templates.mjs",
     "gen:palette-css": "node scripts/gen-palette-css.ts",
     "gen:motion-css": "node scripts/gen-motion-css.ts"

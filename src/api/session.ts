@@ -48,7 +48,6 @@ const GET_SESSION_TIMEOUT_MS = 2000
  * timeout falls back to the locally-persisted session instead of treating the
  * member as logged out — a slow cold-boot token refresh (a post-deploy blip,
  * say) must not read as a sign-out; the next query repairs the token.
- * →[K:session-restore-retry-storm]
  */
 export async function getSession(): Promise<Session | null> {
   const outcome = await Promise.race([
@@ -209,7 +208,7 @@ export async function logout(): Promise<void> {
   }
 }
 
-// Trap: an ended session's token keeps working until it is cleared →[K:deleted-account-token-outlives-deletion]
+// Trap: an ended session's token keeps working until it is cleared
 /**
  * Drops this browser's copy of the session, for when the server has already
  * ended it. Logged and swallowed — teardown with nothing left to retry.
@@ -326,7 +325,7 @@ type StartOAuth = (options: {
   skipBrowserRedirect?: boolean
 }) => Promise<{ data: { url: string | null } | null; error: unknown }>
 
-// Trap: the consent screen severs the popup's link to the window that opened it →[K:oauth-popup-loses-its-opener]
+// Trap: the consent screen severs the popup's link to the window that opened it
 const OAUTH_POPUP_FLAG = 'oauth-popup-pending'
 
 function clearOAuthPopupFlag(): void {
@@ -446,7 +445,6 @@ export type OAuthOutcome = 'success' | 'error'
  *
  * `provider` is the only knob on purpose: a caller-supplied return address both
  * breaks the popup's self-close and is the classic open-redirect footgun.
- * →[K:oauth-popup-loses-its-opener]
  */
 export async function signInOAuth(provider: OAuthProvider): Promise<OAuthOutcome> {
   try {
@@ -506,7 +504,7 @@ export async function updateEmail(email: string): Promise<UpdateEmailOutcome> {
  *
  * Falls back to `false`, which routes the member to the emailed code — still a
  * real proof, where `true` would offer a password field to someone who has
- * none. →[K:password-identity-not-client-derivable]
+ * none.
  */
 export async function fetchHasPassword(): Promise<boolean> {
   try {
@@ -566,7 +564,7 @@ export type RequestReauthCodeOutcome = 'success' | 'rate-limited' | 'error'
  * one can't quietly mint a new account instead. Deliberately not the sign-in
  * popup, which becomes a full-page redirect on a phone and would abandon the
  * half-filled form, and deliberately not the library's own reauthenticate call,
- * which gates nothing here. →[K:reauth-nonce-does-not-gate]
+ * which gates nothing here.
  */
 export async function requestReauthCode(): Promise<RequestReauthCodeOutcome> {
   try {

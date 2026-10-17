@@ -13,7 +13,7 @@ const { t } = useI18n()
 const draft = inject(cardImportKey)!
 
 // A "below" atom can't be combined with `&`, so the two halves are matched apart
-// and joined here. →[K:media-query-and-cant-negate]
+// and joined here.
 const is_coarse = useMatchMedia('coarse')
 const is_narrow = useMatchMedia('w<md')
 

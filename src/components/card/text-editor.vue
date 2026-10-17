@@ -60,7 +60,7 @@ function onContainerPointerDown(event: PointerEvent) {
   armGhostClickGuard()
 }
 
-/** Swallows the tap's synthetic mouse events after a focusing gesture, so the browser's scroll-into-view can't re-target them onto whatever now sits under the finger. →[K:text-editor-ghost-click-guard] */
+/** Swallows the tap's synthetic mouse events after a focusing gesture, so the browser's scroll-into-view can't re-target them onto whatever now sits under the finger. */
 const GHOST_EVENT_WINDOW_MS = 500
 const GHOST_EVENT_TYPES = ['mousedown', 'mouseup', 'click'] as const
 let ghost_event_timer: ReturnType<typeof setTimeout> | undefined

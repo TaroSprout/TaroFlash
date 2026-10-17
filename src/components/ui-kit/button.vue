@@ -300,7 +300,7 @@ function onClick(e: MouseEvent) {
 /* A button only takes on a palette's colours if `data-palette` is on the button
    itself. Attributes don't inherit, so a plain button sitting inside a coloured
    region stays neutral — deliberately, so palettes can't leak into everything
-   nested under them. →[K:theming-palette-identity] */
+   nested under them. */
 
 .ui-kit-btn--neutral.ui-kit-btn--solid {
   --btn-bg-color: var(--color-raised);

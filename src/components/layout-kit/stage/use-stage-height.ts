@@ -59,7 +59,6 @@ const AUTO_TIMING: TweenTiming = {
  * One height tween runs per box at a time. An outside owner takes the height
  * with `claimHeight()`, releasing through the returned callback; while any claim
  * is open the box's own resize tween stands down so the two never compete.
- * →[K:dock-height-single-owner]
  *
  * @param box - the measured element whose height is animated; must tolerate `overflow: hidden`.
  * @param content - the in-flow element whose natural height drives the target.
@@ -74,7 +73,7 @@ export function useStageHeight(
 
   let observer: ResizeObserver | null = null
   let last = 0
-  // The box's height as it sits at rest — the height to tween from, since a resize fires only after the box has reflowed. →[K:dock-height-single-owner]
+  // The box's height as it sits at rest — the height to tween from, since a resize fires only after the box has reflowed.
   let rested = 0
   let generation = 0
   let handle: MotionHandle | null = null
@@ -168,7 +167,7 @@ export function useStageHeight(
 
     stopCurrent()
 
-    // Tween from the tracked resting height; the box has already reflowed to the new content. →[K:dock-height-single-owner]
+    // Tween from the tracked resting height; the box has already reflowed to the new content.
     const from = rested
     const target = measureNatural(el, `${from}px`)
     if (target === from) return handBack()

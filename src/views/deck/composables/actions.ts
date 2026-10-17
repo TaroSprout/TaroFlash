@@ -76,7 +76,6 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
     // The cards' own placeholders go with them, in the same beat as the
     // mutation's optimistic cache write — a card created this session has a
     // placeholder standing in for it that no refetch can drop.
-    // →[K:deck-temp-card-handoff]
     const retired =
       'cards' in resolved.args ? list.retireTemps(resolved.args.cards.map((card) => card.id)) : []
 
@@ -168,7 +167,7 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
     const target = await openMoveModal(resolved.preview_cards, resolved.count, deck_id, move)
     if (!target) return
 
-    // The source deck's refetch can't remove a row the persisted list never carried. →[K:deck-temp-card-handoff]
+    // The source deck's refetch can't remove a row the persisted list never carried.
     list.retireTemps(
       'card_ids' in resolved.args
         ? resolved.args.card_ids

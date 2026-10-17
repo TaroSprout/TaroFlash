@@ -4,7 +4,7 @@ import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing'
  * The single key generator for card ordering — mint a rank here, nowhere else.
  *
  * A card's position comes only from its two neighbours, so an insert needs no
- * round-trip and no rebalance. →[K:card-rank-byte-collation]
+ * round-trip and no rebalance.
  */
 
 /** `null` on either side means "no neighbour": the head or tail of the deck. */

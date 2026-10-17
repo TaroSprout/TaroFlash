@@ -181,7 +181,7 @@ describe('AvatarPickerModal', () => {
 // The tile itself stays a fixed size at every container width; the column
 // count is what bends, and the resulting block of tiles centers within the
 // leftover width. Asserted against real Chromium layout (getBoundingClientRect),
-// never the grid's own class string — see .claude/rules/test-authoring.md.
+// never the grid's own class string.
 
 const OPTION_SELECTOR = '[data-testid^="avatar-picker-modal__option-"]'
 const ROW_TOLERANCE_PX = 2

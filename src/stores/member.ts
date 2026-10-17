@@ -31,7 +31,6 @@ export const useMemberStore = defineStore('member', () => {
 
   // Signed in, but the account behind it is gone. Only meaningful once the
   // profile has finished loading — it reads as absent while still in flight.
-  // →[K:deleted-account-token-outlives-deletion]
   const profile_missing = computed(
     () => session.authenticated && status.value === 'success' && member.value == null
   )

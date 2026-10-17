@@ -42,7 +42,7 @@ const thumb_style = computed(() => ({
 }))
 
 onMounted(() => {
-  // A bar inside a hidden panel reports a height of 0 until the panel is revealed, so watch it rather than read it once. →[K:scroll-region-hidden-host-measures-zero]
+  // A bar inside a hidden panel reports a height of 0 until the panel is revealed, so watch it rather than read it once.
   track_obs = new ResizeObserver(() => (track_height.value = track_el.value?.clientHeight ?? 0))
   if (track_el.value) track_obs.observe(track_el.value)
 })

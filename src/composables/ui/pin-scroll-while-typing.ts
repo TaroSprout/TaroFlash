@@ -2,7 +2,7 @@ import { onMounted, onUnmounted, toValue, type MaybeRefOrGetter } from 'vue'
 
 /**
  * Pins the document scroll position while the user types in a contenteditable
- * or text input inside `container`. →[K:pin-scroll-typing-reflow-sources]
+ * or text input inside `container`.
  *
  * @param container - the editor/field root; read lazily so it can resolve late.
  */

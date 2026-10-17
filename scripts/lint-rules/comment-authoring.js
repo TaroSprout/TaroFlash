@@ -1,5 +1,5 @@
 /**
- * Oxlint rules for the three mechanical parts of .claude/rules/comment-authoring.md:
+ * Oxlint rules for the three mechanical parts of the comment-authoring rules:
  * no comment inside a Vue `<template>`, no multi-line `//` run in a function
  * body, and no `[obligation]` under tests/.
  *
@@ -74,7 +74,7 @@ const noTemplateComment = {
           const where = positionOf(raw, match.index)
           // Oxlint only parses the `<script>` block of an SFC, so a location outside it is out of range: the line goes in the message and the marker sits at the top of the script.
           context.report({
-            message: `Comment inside <template>, at line ${where.line}:${where.column + 1}. Delete it — say it in the component, slot or data-testid name instead. See .claude/rules/comment-authoring.md.`,
+            message: `Comment inside <template>, at line ${where.line}:${where.column + 1}. Delete it — say it in the component, slot or data-testid name instead.`,
             loc: { line: 1, column: 0 }
           })
         }
@@ -109,7 +109,7 @@ const singleLineBodyComment = {
           const inBody = bodies.some(([from, to]) => from <= start && end <= to)
           if (inBody && !DECLARATION.test(nextCodeLine(source.text, end))) {
             context.report({
-              message: `${run.length} consecutive // lines inside a function body, where the shape is one. Cut it to a single line, and put the depth in a knowledge entry cited with →[K:<slug>]. See .claude/rules/comment-authoring.md.`,
+              message: `${run.length} consecutive // lines inside a function body, where the shape is one. Cut it to a single line.`,
               loc: run[0].loc
             })
           }

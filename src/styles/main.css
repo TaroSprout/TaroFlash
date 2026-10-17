@@ -125,7 +125,7 @@
      in stations.css): the tick on it is the palette's own hue, which inverts
      between modes and would go illegible against a frozen white.
      Trap: a station role assumes the thing wearing it rests on a station
-     →[K:fixed-roles-skip-the-station] */
+ */
   --color-knockout: var(--color-white);
 
   /* Media backdrop for user avatars. FIXED, not station-relative: avatar images

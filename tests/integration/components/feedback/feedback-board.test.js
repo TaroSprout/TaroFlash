@@ -289,7 +289,7 @@ describe('FeedbackBoard — error state', () => {
   // The query layer holds `status` at 'error' across a repeat failure, so the
   // component's `watch(status, ...)` never re-fires for this case — `onRetry`
   // checks `was_already_error` directly against the pre-refetch value instead
-  // of relying on the watcher. →[K:query-status-holds-through-repeat-failure]
+  // of relying on the watcher.
   test('retry that fails again shakes the error message and plays ui.rejected, without changing the message text', async () => {
     mockStatus.value = 'pending'
     const { wrapper } = mountBoard()

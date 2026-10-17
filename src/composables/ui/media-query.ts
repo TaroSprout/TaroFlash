@@ -62,7 +62,6 @@ function parseAtom(token: string): Atom {
 /**
  * Writes a "below this width" as a negated minimum, never as `max-width` — the
  * negated form is the one every Safari version gets right.
- * →[K:media-query-safari-below-as-negated-min]
  */
 function orClause(atom: Atom): string {
   if (!isDimension(atom)) return atom.feature
@@ -73,7 +72,6 @@ function orClause(atom: Atom): string {
 /**
  * Refuses a "below" atom here: its compiled form carries its own negation, which
  * inside an `and` list would flip every other condition too, not just itself.
- * →[K:media-query-and-cant-negate]
  */
 function andFeature(atom: Atom): string {
   if (!isDimension(atom)) return atom.feature
@@ -120,7 +118,7 @@ function matchCached(media: string): Ref<boolean> {
   mq.addEventListener('change', () => (r!.value = mq.matches))
   cache.set(media, r)
 
-  // iOS Safari's viewport is still settling on first script, so the first answer can be wrong. →[K:media-query-ios-first-paint-stale]
+  // iOS Safari's viewport is still settling on first script, so the first answer can be wrong.
   requestAnimationFrame(() => {
     if (r!.value !== mq.matches) r!.value = mq.matches
   })
@@ -130,8 +128,7 @@ function matchCached(media: string): Ref<boolean> {
 
 /**
  * Reactive boolean for a responsive condition, written as a token query like
- * `w>=md & fine`. The token vocabulary and which combinator each atom is legal
- * under are spelled out at →[K:media-query-token-language].
+ * `w>=md & fine`.
  *
  * The returned ref is app-lifetime cached and shared across callers; it never
  * tears down, so it's safe to read from setup, render, or transition hooks.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Trap: the root renders full-width — every caller sets its own width cap on non-mobile screens →[K:app-window-fills-full-width]
-// Docking fires on either axis — running out of width or height, no distinction between them. A docked window drops whatever height its caller set and its body stops scrolling; the `overlay-surface` sheet it sits in is then the only scroller, and the body collapses to its content instead. →[K:docked-app-window-drops-body-scroll]
+// Trap: the root renders full-width — every caller sets its own width cap on non-mobile screens
+// Docking fires on either axis — running out of width or height, no distinction between them. A docked window drops whatever height its caller set and its body stops scrolling; the `overlay-surface` sheet it sits in is then the only scroller, and the body collapses to its content instead.
 import { computed, useAttrs } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { coverBindings } from '@/utils/cover'
@@ -212,7 +212,7 @@ const surface_attrs = computed(() => {
 }
 
 /* An attribute rather than a bound class — rewriting `class` around a scrolling box mid-gesture
-   kills iOS momentum scroll. →[K:mid-gesture-mutation-kills-momentum-scroll] */
+   kills iOS momentum scroll. */
 [data-scroll-body] {
   /* Drops under the header so scrolled content passes beneath the wave. */
   z-index: 0;

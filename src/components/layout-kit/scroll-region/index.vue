@@ -97,7 +97,7 @@ const { overflowing, progress, visible_fraction, scrollToProgress } =
 
 /* A host stops this box scrolling by setting `--scroll-overflow: visible` above the region, never a
    class — this rule out-specifies a utility, and rewriting a scrolling box's class mid-gesture
-   kills iOS momentum scroll. →[K:mid-gesture-mutation-kills-momentum-scroll] */
+   kills iOS momentum scroll. */
 .scroll-region[data-scroll='self'] > .scroll-region__scroller {
   overflow-y: var(--scroll-overflow, auto);
 }

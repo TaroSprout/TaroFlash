@@ -69,7 +69,7 @@ SELECT lives_ok(
       'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
       'v2'
     )
-    ON CONFLICT (name, bucket_id) DO UPDATE SET version = EXCLUDED.version
+    ON CONFLICT (bucket_id, name COLLATE "C") WHERE NOT is_versioned DO UPDATE SET version = EXCLUDED.version
   $$,
   'UPSERT into Alice''s own folder succeeds (SELECT policy permits conflict check)'
 );

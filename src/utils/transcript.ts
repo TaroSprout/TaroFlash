@@ -215,7 +215,6 @@ export function markTermInSentence(
  * (assignWordsToSegments in supabase/functions/transcribe-lesson/transcript-shapers.ts)
  * applies this same rule independently — change a boundary here and change it
  * there too, or the two disagree on which segment a word belongs to.
- * →[K:segment-assignment-duplicated]
  */
 function inSegment(segments: TranscriptSegment[], i: number) {
   const lower = i === 0 ? -Infinity : segments[i].start

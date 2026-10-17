@@ -83,7 +83,7 @@ GRANT ALL ON FUNCTION public.auth_role() TO authenticated;
 GRANT ALL ON FUNCTION public.auth_role() TO service_role;
 
 
--- Trap: widening a capability ripples into every query leaning on it →[K:permission-widening-ripples]
+-- Trap: widening a capability ripples into every query leaning on it
 CREATE FUNCTION public.can_manage_members() RETURNS boolean
     LANGUAGE sql STABLE
     SET search_path TO 'public'
@@ -132,7 +132,7 @@ GRANT ALL ON FUNCTION public.can_read_lesson_audio() TO service_role;
 GRANT ALL ON FUNCTION public.can_read_lesson_audio() TO authenticated;
 
 
--- Trap: the ownership stamp is empty under the service role →[K:ownership-stamp-empty-under-service-role]
+-- Trap: the ownership stamp is empty under the service role
 CREATE FUNCTION public.set_member_id() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     AS $$
@@ -153,7 +153,7 @@ GRANT ALL ON FUNCTION public.set_member_id() TO service_role;
 
 -- `on` reads live for everyone; `targeted` reads live only for a member holding
 -- a grant; `off`, a missing row, and an empty allow-list all read not-live.
--- Reads the capability row bare; no fallback — the server fails closed. →[K:capability-server-has-no-fallback]
+-- Reads the capability row bare; no fallback — the server fails closed.
 CREATE FUNCTION public.capability_is_live(p_key text) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'

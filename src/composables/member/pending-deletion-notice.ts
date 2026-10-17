@@ -7,7 +7,7 @@ import { useSessionStore } from '@/stores/session'
 import { useNoticeStore, type Notice } from '@/stores/notice-store'
 import logger from '@/utils/logger'
 
-// Module-level so repeat opens collapse onto the one panel. →[K:pending-deletion-notice-singleton]
+// Module-level so repeat opens collapse onto the one panel.
 let current: Notice | null = null
 
 /**
@@ -50,7 +50,7 @@ export function usePendingDeletionNotice() {
       return
     }
 
-    // Invalidate, never drop: a dropped member row leaves the guard bouncing back here. →[K:pending-deletion-notice-invalidate-not-remove]
+    // Invalidate, never drop: a dropped member row leaves the guard bouncing back here.
     await queryCache.invalidateQueries()
 
     dismiss()
@@ -74,7 +74,7 @@ export function usePendingDeletionNotice() {
           closesOnClick: true
         }
       ],
-      // Every way out must sign a suspended member out, or they strand in an empty app. →[K:pending-deletion-notice-dismiss-signs-out]
+      // Every way out must sign a suspended member out, or they strand in an empty app.
       onDismiss: () => {
         current = null
         if (member.pending_deletion) session.logout()

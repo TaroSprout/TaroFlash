@@ -65,7 +65,7 @@ export function useUpsertDeckMutation() {
         const count_entry = queryCache.ensure(MEMBER_DECK_COUNT_QUERY)
         await queryCache.fetch(count_entry)
         // Mirrors useCan().createDeck — duplicated rather than imported, since
-        // that composable pulls in this module's own barrel. →[K:decks-barrel-cycle-drops-runtime-exports]
+        // that composable pulls in this module's own barrel.
         const limit = member.deck_limit
         const count = count_entry.state.value.data ?? 0
         if (limit !== null && count >= limit) throw new DeckLimitError()

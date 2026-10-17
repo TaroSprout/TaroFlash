@@ -40,7 +40,6 @@ export function appendChunk(
  * words before it, the last claims words after it. The reader (src/utils/transcript.ts's
  * inSegment) applies this same rule independently — change a boundary here and
  * change it there too, or the two disagree on which segment a word belongs to.
- * →[K:segment-assignment-duplicated]
  */
 export function assignWordsToSegments(
   words: Word[],

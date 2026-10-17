@@ -8,7 +8,7 @@ const POP_OUT_DURATION = 0.2
  * dashboard's deck grid, and the deck view's card grid.
  *
  * Pass the grid cell — the pop is applied one level in, because the cell is
- * already carrying its own placement. →[K:settled-transform-traps-overlays]
+ * already carrying its own placement.
  */
 export function popDeckIn(el: Element, done: () => void) {
   const target = el.firstElementChild ?? el

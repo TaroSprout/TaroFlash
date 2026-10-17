@@ -4,7 +4,7 @@ import { defineMotion, motion } from '@/utils/motion/driver'
 const ENTER_SETTLE_DELAY = 0.033
 
 // Spread into every tween that settles visible, or the modal traps its own
-// popovers. →[K:settled-transform-traps-overlays]
+// popovers.
 const CLEAR_TRANSFORM = { clearProps: 'transform' } as const
 
 export function slideUpFadeIn(el: Element, done: () => void) {
