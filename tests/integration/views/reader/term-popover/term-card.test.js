@@ -293,15 +293,13 @@ describe('TermCard', () => {
       expect(wrapper.find('[data-testid="term-card__header"]').text()).toContain('猫')
     })
 
-    // The close button renders only when !show_back && !result (loading / error, desktop).
-    test('emits close when the header close button is clicked in the error state', async () => {
+    // The compact card has no close button: the popover closes on an outside click.
+    test('the compact card renders no close button in the error state', async () => {
       mutateAsyncMock.mockRejectedValueOnce(new Error('fail'))
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      await wrapper.find('[data-testid="term-card__close"]').trigger('click')
-
-      expect(wrapper.emitted('close')).toBeTruthy()
+      expect(wrapper.find('[data-testid="term-card__close"]').exists()).toBe(false)
     })
 
     test('close button is hidden once a translation loads (show_back=false)', async () => {
@@ -486,16 +484,6 @@ describe('TermCard', () => {
   })
 
   describe('play actions', () => {
-    test('clicking term-card__play-word emits play-word', async () => {
-      mutateAsyncMock.mockResolvedValueOnce(TRANSLATION_RESULT)
-      const wrapper = mountCard({ term: '猫', sentence: 'test', show_back: false })
-      await flushPromises()
-
-      await wrapper.find('[data-testid="term-card__play-word"]').trigger('click')
-
-      expect(wrapper.emitted('play-word')).toBeTruthy()
-    })
-
     test('clicking term-card__play-from-here emits play-from-here', async () => {
       mutateAsyncMock.mockResolvedValueOnce(TRANSLATION_RESULT)
       const wrapper = mountCard({ term: '猫', sentence: 'test', show_back: false })
@@ -506,13 +494,16 @@ describe('TermCard', () => {
       expect(wrapper.emitted('play-from-here')).toBeTruthy()
     })
 
-    test('play-word button is NOT rendered when show_back=true', async () => {
-      mutateAsyncMock.mockResolvedValueOnce(TRANSLATION_RESULT)
-      const wrapper = mountCard({ term: '猫', sentence: 'test', show_back: true })
-      await flushPromises()
+    test.each([false, true])(
+      'no play-word button is rendered (show_back=%s)',
+      async (show_back) => {
+        mutateAsyncMock.mockResolvedValueOnce(TRANSLATION_RESULT)
+        const wrapper = mountCard({ term: '猫', sentence: 'test', show_back })
+        await flushPromises()
 
-      expect(wrapper.find('[data-testid="term-card__play-word"]').exists()).toBe(false)
-    })
+        expect(wrapper.find('[data-testid="term-card__play-word"]').exists()).toBe(false)
+      }
+    )
   })
 
   describe('difficulty_tier tag', () => {

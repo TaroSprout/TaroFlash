@@ -51,6 +51,7 @@ const {
   target_lang: string
   // Decks already holding this term, forwarded to the add-card control.
   existing_decks?: number[]
+  // False in the compact desktop popover: the term reads first, its actions wait in the footer.
   show_back?: boolean
 }>()
 
@@ -58,7 +59,6 @@ const emit = defineEmits<{
   (e: 'close'): void
   (e: 'back'): void
   (e: 'play-from-here'): void
-  (e: 'play-word'): void
 }>()
 
 const { t } = useI18n()
@@ -172,84 +172,87 @@ watch(
         </div>
 
         <header
+          v-if="!show_back"
           data-testid="term-card__header"
-          class="flex items-start gap-3"
-          :class="show_back ? 'justify-center' : 'justify-between'"
+          class="flex items-start justify-between gap-3"
         >
-          <div data-testid="term-card__term-group" class="flex min-w-0 items-center gap-2">
+          <div data-testid="term-card__term-group" class="flex min-w-0 flex-col">
             <span
               data-testid="term-card__term"
-              class="text-7xl leading-tight wrap-break-word text-ink"
-              :class="{ 'text-center': show_back }"
+              class="text-5xl leading-tight wrap-break-word text-ink"
             >
               {{ term }}
             </span>
 
-            <ui-button
-              neutral
-              v-if="!show_back"
-              data-testid="term-card__play-word"
-              class="shrink-0"
-              icon-left="play"
-              icon-only
-              size="sm"
-              @press="emit('play-word')"
-            >
-              {{ t('audio-reader.popover.play-word-button') }}
-            </ui-button>
+            <div data-testid="term-card__reading" class="flex min-h-6 items-center">
+              <span v-if="result?.reading" class="text-base text-ink-muted">
+                {{ result.reading }}
+              </span>
+
+              <span
+                v-else-if="is_loading"
+                data-testid="term-card__skeleton-reading"
+                class="term-card__skeleton shimmer relative h-4 w-24 rounded-2 bg-skeleton"
+              />
+            </div>
           </div>
 
-          <template v-if="!show_back">
-            <add-card-control v-if="result" :existing_decks="existing_decks" @add="onAddCard" />
-
-            <ui-button
-              neutral
-              v-else
-              data-testid="term-card__close"
-              icon-left="close"
-              icon-only
-              size="sm"
-              @press="emit('close')"
-            >
-              {{ t('audio-reader.popover.close-button') }}
-            </ui-button>
-          </template>
+          <ui-tag
+            v-if="difficulty_tier"
+            :data-palette="difficulty_tier.palette"
+            class="mt-2 shrink-0 bgx-diagonal-stripes"
+            >{{ t(difficulty_tier.key) }}</ui-tag
+          >
         </header>
 
-        <div
-          data-testid="term-card__reading"
-          class="mt-1 flex min-h-7 flex-wrap items-center gap-2"
-          :class="{ 'justify-center': show_back }"
-        >
-          <span v-if="result?.reading" class="text-base text-ink">
-            {{ result.reading }}
-          </span>
-
-          <span
-            v-else-if="is_loading"
-            data-testid="term-card__skeleton-reading"
-            class="term-card__skeleton shimmer relative h-4 w-24 rounded-2 bg-skeleton"
-          />
-        </div>
-
-        <ui-divider class="my-3">
-          <template #start>
-            <span class="shrink-0 text-ink-muted">{{
-              t('audio-reader.popover.definition-label')
-            }}</span>
-          </template>
-
-          <template #end>
-            <ui-tag
-              v-if="difficulty_tier"
-              :data-palette="difficulty_tier.palette"
-              class="shrink-0 bgx-diagonal-stripes"
-              >{{ t(difficulty_tier.key) }}</ui-tag
+        <template v-else>
+          <header data-testid="term-card__header" class="flex items-start justify-center gap-3">
+            <span
+              data-testid="term-card__term"
+              class="text-center text-7xl leading-tight wrap-break-word text-ink"
             >
-          </template>
-        </ui-divider>
+              {{ term }}
+            </span>
+          </header>
 
-        <div data-testid="term-card__body" class="flex min-h-18 flex-col">
+          <div
+            data-testid="term-card__reading"
+            class="mt-1 flex min-h-7 flex-wrap items-center justify-center gap-2"
+          >
+            <span v-if="result?.reading" class="text-base text-ink">
+              {{ result.reading }}
+            </span>
+
+            <span
+              v-else-if="is_loading"
+              data-testid="term-card__skeleton-reading"
+              class="term-card__skeleton shimmer relative h-4 w-24 rounded-2 bg-skeleton"
+            />
+          </div>
+
+          <ui-divider class="my-3">
+            <template #start>
+              <span class="shrink-0 text-ink-muted">{{
+                t('audio-reader.popover.definition-label')
+              }}</span>
+            </template>
+
+            <template #end>
+              <ui-tag
+                v-if="difficulty_tier"
+                :data-palette="difficulty_tier.palette"
+                class="shrink-0 bgx-diagonal-stripes"
+                >{{ t(difficulty_tier.key) }}</ui-tag
+              >
+            </template>
+          </ui-divider>
+        </template>
+
+        <div
+          data-testid="term-card__body"
+          class="flex min-h-18 flex-col"
+          :class="{ 'mt-3': !show_back }"
+        >
           <div
             v-if="is_loading"
             data-testid="term-card__loading"
@@ -280,21 +283,49 @@ watch(
             {{ t(error_key) }}
           </p>
 
-          <div v-else-if="result" data-testid="term-card__result" class="flex flex-col gap-1">
-            <p data-testid="term-card__translation" class="text-3xl text-ink capitalize">
+          <div v-else-if="result" data-testid="term-card__result" class="flex flex-col gap-2">
+            <p
+              data-testid="term-card__translation"
+              class="text-2xl text-ink first-letter:uppercase"
+            >
               {{ result.translation }}
             </p>
             <p
               v-if="result.description"
               data-testid="term-card__description"
-              class="text-base text-ink"
+              :class="show_back ? 'text-base text-ink' : 'text-base text-ink-muted'"
             >
               {{ result.description }}
             </p>
           </div>
         </div>
 
-        <footer data-testid="term-card__footer" class="mt-4 flex">
+        <footer
+          v-if="!show_back"
+          data-testid="term-card__footer"
+          class="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4"
+        >
+          <ui-button
+            neutral
+            data-testid="term-card__play-from-here"
+            icon-left="play"
+            full-width
+            play-on-tap
+            :sfx="{ press: 'dialog.open' }"
+            @press="emit('play-from-here')"
+          >
+            {{ t('audio-reader.popover.play-from-here-button') }}
+          </ui-button>
+
+          <add-card-control
+            :disabled="!result"
+            :existing_decks="existing_decks"
+            full_width
+            @add="onAddCard"
+          />
+        </footer>
+
+        <footer v-else data-testid="term-card__footer" class="mt-4 flex">
           <ui-button
             neutral
             data-testid="term-card__play-from-here"

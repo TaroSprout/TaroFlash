@@ -35,6 +35,9 @@ function toggle() {
     position="bottom"
     :gap="4"
     :transition_duration="0"
+    shadow="bevel-sm"
+    station="float"
+    :arrow_size="12"
     teleport
     data-testid="page-settings"
     @close="closePageSettings"
@@ -53,19 +56,8 @@ function toggle() {
       </ui-button>
     </template>
 
-    <div
-      data-testid="page-settings__panel"
-      data-station="float"
-      class="rounded-7 bg-surface p-4 bevel-drop-sm"
-    >
+    <div data-testid="page-settings__panel" data-station="float" class="rounded-7 bg-surface p-4">
       <page-settings-panel />
     </div>
-
-    <template #arrow>
-      <div
-        data-station="float"
-        class="ui-kit-popover__arrow-default drop-shadow-sm [--popover-arrow-color:var(--color-surface)]"
-      />
-    </template>
   </ui-popover>
 </template>

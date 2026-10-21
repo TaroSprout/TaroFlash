@@ -23,13 +23,17 @@ beforeEach(() => {
   captured.onTurn = null
   mockUsePageStrip.mockImplementation((options) => {
     captured.onTurn = options.onTurn
-    return { virtualizer: makeVirtualizer([0]), at_rest: ref(true) }
+    return { virtualizer: makeVirtualizer([0]), at_rest: ref(true), displayed_spread: ref(0) }
   })
 })
 
 describe('PageStrip', () => {
   test('renders one spread element per virtual item, sized to the track total', () => {
-    mockUsePageStrip.mockReturnValue({ virtualizer: makeVirtualizer([0, 1]), at_rest: ref(true) })
+    mockUsePageStrip.mockReturnValue({
+      virtualizer: makeVirtualizer([0, 1]),
+      at_rest: ref(true),
+      displayed_spread: ref(0)
+    })
     const wrapper = shallowMount(PageStrip, {
       props: { pageCount: 4, twoPage: false, viewportWidth: 400, spread: 0 }
     })
@@ -38,6 +42,37 @@ describe('PageStrip', () => {
       'width: 1000px'
     )
     expect(wrapper.findAll('[data-testid="page-strip__spread"]')).toHaveLength(2)
+  })
+
+  test('snaps only at the shown spread and its neighbours, never at the spreads', () => {
+    mockUsePageStrip.mockReturnValue({
+      virtualizer: makeVirtualizer([2, 3, 4]),
+      at_rest: ref(true),
+      displayed_spread: ref(3)
+    })
+    const wrapper = shallowMount(PageStrip, {
+      props: { pageCount: 8, twoPage: false, viewportWidth: 400, spread: 3 }
+    })
+
+    const lefts = wrapper
+      .findAll('[data-testid="page-strip__snap"]')
+      .map((snap) => snap.attributes('style'))
+    expect(lefts).toEqual([
+      expect.stringContaining('left: 800px'),
+      expect.stringContaining('left: 1200px'),
+      expect.stringContaining('left: 1600px')
+    ])
+    for (const spread of wrapper.findAll('[data-testid="page-strip__spread"]')) {
+      expect(spread.classes()).not.toContain('snap-start')
+    }
+  })
+
+  test('drops the snap point before the first spread', () => {
+    const wrapper = shallowMount(PageStrip, {
+      props: { pageCount: 4, twoPage: false, viewportWidth: 400, spread: 0 }
+    })
+
+    expect(wrapper.findAll('[data-testid="page-strip__snap"]')).toHaveLength(2)
   })
 
   test('single-page mode renders one slot per spread', () => {

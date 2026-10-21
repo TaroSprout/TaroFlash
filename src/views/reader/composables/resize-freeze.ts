@@ -1,18 +1,15 @@
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import type { Ref, ShallowRef } from 'vue'
-import {
-  freezeMotionSafe,
-  primeFreeze,
-  scaleFreeze,
-  settleFreeze
-} from '@/utils/animations/reader-freeze'
+import { nextTick, onBeforeUnmount, onMounted, ref, toValue, watch } from 'vue'
+import type { MaybeRefOrGetter, Ref, ShallowRef } from 'vue'
+import { revealSnapshot, scaleSnapshot, takeSnapshot } from '@/utils/animations/reader-freeze'
 
 const SETTLE_MS = 300
-const DRAG_WINDOW_MS = 150
 
 export type ResizeFreezeOptions = {
   viewport: Readonly<ShallowRef<HTMLElement | null>>
-  surface: Readonly<ShallowRef<HTMLElement | null>>
+  // The layers the snapshot copies: everything the reader shows over the viewport.
+  layers: () => (HTMLElement | null | undefined)[]
+  // True once the reading spread is laid out at the committed size.
+  ready: MaybeRefOrGetter<boolean>
 }
 
 export type ResizeFreeze = {
@@ -21,29 +18,46 @@ export type ResizeFreeze = {
   frozen: Ref<boolean>
 }
 
+/**
+ * Every resize, a drag or a single step, goes the same way: a blurred snapshot of
+ * the reader covers it at the first change and stretches with the viewport, the new
+ * size commits once the resize has been still for SETTLE_MS, and the snapshot fades
+ * off when the new layout is ready. The reflow and re-measure in between are never
+ * seen.
+ */
 export function useResizeFreeze(options: ResizeFreezeOptions): ResizeFreeze {
-  const { viewport, surface } = options
+  const { viewport, layers, ready } = options
 
   const viewport_width = ref(0)
   const viewport_height = ref(0)
   const frozen = ref(false)
 
   let settle_timer: ReturnType<typeof setTimeout> | undefined
-  let drag_timer: ReturnType<typeof setTimeout> | undefined
-  let width_pending = false
-  let pending_width = 0
-  let pending_height = 0
   let observer: ResizeObserver | undefined
+  let snapshot: HTMLElement | null = null
+  // The size the snapshot was taken at: a commit mid-freeze doesn't change it.
+  let snapshot_w = 0
+  let snapshot_h = 0
+  let committed = false
 
   onMounted(() => {
+    // Watched from mount: `ready` may read state the caller declares after this call.
+    watch(
+      () => toValue(ready),
+      (now_ready) => {
+        if (now_ready) reveal()
+      },
+      { flush: 'post' }
+    )
+
     observer = new ResizeObserver(onResize)
     if (viewport.value) observer.observe(viewport.value)
   })
 
   onBeforeUnmount(() => {
     clearTimeout(settle_timer)
-    clearTimeout(drag_timer)
     observer?.disconnect()
+    snapshot?.remove()
   })
 
   function onResize() {
@@ -54,64 +68,43 @@ export function useResizeFreeze(options: ResizeFreezeOptions): ResizeFreeze {
     const h = el.clientHeight
 
     if (viewport_width.value === 0) return commit(w, h)
-    if (w === viewport_width.value && h === viewport_height.value) return
+    if (!frozen.value && w === viewport_width.value && h === viewport_height.value) return
 
-    if (frozen.value) return holdFrame(w, h)
-    if (h !== viewport_height.value) return commit(w, h)
-
-    onWidthOnly(w, h)
-  }
-
-  function onWidthOnly(w: number, h: number) {
-    if (width_pending) {
-      clearTimeout(drag_timer)
-      width_pending = false
-
-      beginFreeze()
-      return holdFrame(w, h)
-    }
-
-    width_pending = true
-    pending_width = w
-    pending_height = h
-
-    drag_timer = setTimeout(() => {
-      width_pending = false
-      commit(pending_width, pending_height)
-    }, DRAG_WINDOW_MS)
-  }
-
-  function holdFrame(w: number, h: number) {
-    scaleFrame(w, h)
+    if (!frozen.value) freeze(el)
+    committed = false
+    if (snapshot) scaleSnapshot(snapshot, w / snapshot_w, h / snapshot_h)
 
     clearTimeout(settle_timer)
     settle_timer = setTimeout(() => settle(w, h), SETTLE_MS)
   }
 
-  function beginFreeze() {
+  function freeze(host: HTMLElement) {
     frozen.value = true
-
-    const el_surface = surface.value
-    if (el_surface && freezeMotionSafe()) primeFreeze(el_surface, viewport_width.value)
-  }
-
-  function scaleFrame(w: number, h: number) {
-    if (!freezeMotionSafe()) return
-
-    const el_surface = surface.value
-    if (el_surface) scaleFreeze(el_surface, w / viewport_width.value, h / viewport_height.value)
+    snapshot_w = viewport_width.value
+    snapshot_h = viewport_height.value
+    const shown = layers().filter((layer): layer is HTMLElement => !!layer)
+    snapshot = takeSnapshot(host, shown, { width: snapshot_w, height: snapshot_h })
   }
 
   async function settle(w: number, h: number) {
     commit(w, h)
+    committed = true
 
+    // A size that changes no layout leaves `ready` true throughout, so look after the render.
     await nextTick()
     await new Promise((resolve) => requestAnimationFrame(resolve))
+    if (toValue(ready)) reveal()
+  }
 
-    const el_surface = surface.value
-    if (el_surface && freezeMotionSafe()) await settleFreeze(el_surface)
+  async function reveal() {
+    if (!frozen.value || !committed) return
 
+    committed = false
     frozen.value = false
+
+    const overlay = snapshot
+    snapshot = null
+    if (overlay) await revealSnapshot(overlay)
   }
 
   function commit(w: number, h: number) {

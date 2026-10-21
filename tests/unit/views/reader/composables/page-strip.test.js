@@ -47,12 +47,14 @@ function withPageStrip({
   item_size = 300,
   desired_spread,
   anchor_spread,
+  ready,
   onTurn = vi.fn()
 } = {}) {
   let result
   const scroller = shallowRef(scroller_el ?? makeScroller())
   const desired = desired_spread ?? ref(0)
   const anchor = anchor_spread ?? ref(0)
+  const is_ready = ready ?? ref(true)
 
   const host = createApp({
     setup() {
@@ -62,6 +64,7 @@ function withPageStrip({
         item_size: () => item_size,
         desired_spread: () => desired.value,
         anchor_spread: () => anchor.value,
+        ready: () => is_ready.value,
         onTurn
       })
       return () => null
@@ -73,7 +76,7 @@ function withPageStrip({
 
   vi.advanceTimersByTime(20)
 
-  return { ...result, scroller, desired, anchor, onTurn }
+  return { ...result, scroller, desired, anchor, ready: is_ready, onTurn }
 }
 
 describe('usePageStrip', () => {
@@ -97,6 +100,7 @@ describe('usePageStrip', () => {
       const el = makeScroller()
       const { onTurn, displayed_spread } = withPageStrip({ scroller_el: el })
 
+      el.dispatchEvent(new Event('wheel'))
       el.scrollLeft = 300
       el.dispatchEvent(new Event('scroll'))
       vi.advanceTimersByTime(80)
@@ -113,6 +117,88 @@ describe('usePageStrip', () => {
       vi.advanceTimersByTime(80)
 
       expect(displayed_spread.value).toBe(0)
+      expect(onTurn).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('gesture', () => {
+    test('a scroll the reader did not make is no turn, and snaps back', () => {
+      const el = makeScroller()
+      const { onTurn, displayed_spread } = withPageStrip({ scroller_el: el })
+
+      el.scrollLeft = 600
+      el.dispatchEvent(new Event('scroll'))
+      vi.advanceTimersByTime(80)
+
+      expect(onTurn).not.toHaveBeenCalled()
+      expect(displayed_spread.value).toBe(0)
+      expect(el.scrollLeft).toBe(0)
+    })
+  })
+
+  describe('snapping', () => {
+    test('is off until a gesture, and off again once the turn commits', () => {
+      const el = makeScroller()
+      const { snapping } = withPageStrip({ scroller_el: el })
+      expect(snapping.value).toBe(false)
+
+      el.dispatchEvent(new Event('touchstart'))
+      expect(snapping.value).toBe(true)
+
+      el.scrollLeft = 300
+      el.dispatchEvent(new Event('scroll'))
+      vi.advanceTimersByTime(80)
+
+      expect(snapping.value).toBe(false)
+    })
+
+    test('a gesture that scrolls nothing lets go', () => {
+      const el = makeScroller()
+      const { snapping, onTurn } = withPageStrip({ scroller_el: el })
+
+      el.dispatchEvent(new Event('touchstart'))
+      vi.advanceTimersByTime(500)
+      expect(snapping.value).toBe(false)
+
+      el.scrollLeft = 300
+      el.dispatchEvent(new Event('scroll'))
+      vi.advanceTimersByTime(80)
+      expect(onTurn).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('ready', () => {
+    test('a scroll while the pages lay out is no turn', () => {
+      const el = makeScroller()
+      const { onTurn, displayed_spread } = withPageStrip({ scroller_el: el, ready: ref(false) })
+
+      el.scrollLeft = 300
+      el.dispatchEvent(new Event('scroll'))
+      vi.advanceTimersByTime(200)
+
+      expect(onTurn).not.toHaveBeenCalled()
+      expect(displayed_spread.value).toBe(0)
+    })
+
+    test('shows the anchor spread once the pages are ready', async () => {
+      const el = makeScroller()
+      const ready = ref(false)
+      const anchor = ref(0)
+      const { onTurn, displayed_spread } = withPageStrip({
+        scroller_el: el,
+        ready,
+        anchor_spread: anchor
+      })
+
+      anchor.value = 2
+      await nextTick()
+      expect(displayed_spread.value).toBe(0)
+
+      ready.value = true
+      await nextTick()
+
+      expect(displayed_spread.value).toBe(2)
+      expect(el.scrollLeft).toBe(600)
       expect(onTurn).not.toHaveBeenCalled()
     })
   })

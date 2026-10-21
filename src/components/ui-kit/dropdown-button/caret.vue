@@ -28,6 +28,9 @@ const emit = defineEmits<{
 
 // Own inset scale, distinct from --btn-padding-y (a button's label padding) —
 // this is the caret's circular hit-area inset, so it gets its own token.
+// The caret's width is stated, not left to aspect-square: Safari doesn't transfer an
+// aspect-ratio width up to the flex wrap, so the wrap collapses and the caret spills
+// past the button's edge.
 const TRIGGER_PADDING: Record<NonNullable<ButtonProps['size']>, string> = {
   sm: '4px',
   base: '4px',
@@ -50,7 +53,7 @@ function onLeave(el: Element, done: () => void) {
     :style="{ '--btn-trigger-padding': trigger_padding }"
     :class="[
       `ui-kit-btn-tokens--${size}`,
-      'flex h-full p-(--btn-trigger-padding) pointer-coarse:p-0'
+      'flex h-full shrink-0 p-(--btn-trigger-padding) pointer-coarse:p-0'
     ]"
     data-testid="dropdown-button__trigger-wrap"
     @click.stop="!disabled && emit('toggle')"
@@ -64,7 +67,7 @@ function onLeave(el: Element, done: () => void) {
         :aria-expanded="open"
         :aria-disabled="disabled || undefined"
         :data-active="open"
-        class="relative z-1 flex aspect-square h-full items-center justify-center rounded-[calc(var(--btn-border-radius)-var(--btn-trigger-padding))] pointer-coarse:rounded-(--btn-border-radius) transition-[scale] duration-120 ease-[ease]"
+        class="relative z-1 flex aspect-square h-full w-[calc(var(--btn-height)-2*var(--btn-trigger-padding))] items-center justify-center pointer-coarse:w-(--btn-height) rounded-[calc(var(--btn-border-radius)-var(--btn-trigger-padding))] pointer-coarse:rounded-(--btn-border-radius) transition-[scale] duration-120 ease-[ease]"
         :class="[
           disabled ? 'opacity-disabled' : 'cursor-pointer hover:scale-110',
           neutral

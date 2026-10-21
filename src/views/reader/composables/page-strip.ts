@@ -5,6 +5,9 @@ import { useMotionStore } from '@/stores/motion'
 import { slideScroller } from '@/utils/animations/page-strip'
 
 const SCROLL_IDLE_MS = 80
+const GESTURES = ['wheel', 'touchstart', 'keydown'] as const
+// A gesture that moves nothing (a tap on a word) lets go after this long.
+const GESTURE_RELEASE_MS = 500
 const ALIGN_SLOP = 2
 
 export type PageStripOptions = {
@@ -13,6 +16,7 @@ export type PageStripOptions = {
   item_size: MaybeRefOrGetter<number>
   desired_spread: MaybeRefOrGetter<number>
   anchor_spread: MaybeRefOrGetter<number>
+  ready?: MaybeRefOrGetter<boolean>
   onTurn: (spread: number) => void
 }
 
@@ -20,10 +24,21 @@ export type PageStrip = {
   virtualizer: ReturnType<typeof useVirtualizer<HTMLElement, HTMLElement>>
   displayed_spread: Ref<number>
   at_rest: Ref<boolean>
+  // Scroll snapping is on only through a reader's gesture: left on, the browser
+  // re-snaps by itself as spreads virtualise in and out, walking the offset away.
+  snapping: Ref<boolean>
 }
 
 export function usePageStrip(options: PageStripOptions): PageStrip {
-  const { scroller, spread_count, item_size, desired_spread, anchor_spread, onTurn } = options
+  const {
+    scroller,
+    spread_count,
+    item_size,
+    desired_spread,
+    anchor_spread,
+    ready = true,
+    onTurn
+  } = options
 
   const motion = useMotionStore()
 
@@ -38,6 +53,12 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
   let cancel_slide: (() => void) | undefined
   let idle_timer: ReturnType<typeof setTimeout> | undefined
   let prev_anchor = toValue(anchor_spread)
+  // Set by a reader's own gesture on the strip. Only a gesture turns the page: the
+  // browser also moves the offset itself (clamping as the track resizes, re-snapping
+  // as spreads virtualise in and out), and a turn seeks the audio.
+  let gesture = false
+  const snapping = ref(false)
+  let release_timer: ReturnType<typeof setTimeout> | undefined
 
   const virtualizer = useVirtualizer<HTMLElement, HTMLElement>(
     computed(() => ({
@@ -54,12 +75,15 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
     if (!el) return
 
     el.addEventListener('scroll', onScroll, { passive: true })
+    for (const type of GESTURES) el.addEventListener(type, onGesture, { passive: true })
     recenter()
   })
 
   onBeforeUnmount(() => {
     clearTimeout(idle_timer)
+    clearTimeout(release_timer)
     scroller.value?.removeEventListener('scroll', onScroll)
+    for (const type of GESTURES) scroller.value?.removeEventListener(type, onGesture)
   })
 
   function clampSpread(index: number): number {
@@ -107,7 +131,7 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
   function compensatePrepend(next: number) {
     const delta = next - prev_anchor
     prev_anchor = next
-    if (delta === 0) return
+    if (delta === 0 || !toValue(ready)) return
 
     displayed_spread.value = clampSpread(displayed_spread.value + delta)
 
@@ -150,8 +174,22 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
     })
   }
 
+  function onGesture() {
+    gesture = true
+    snapping.value = true
+    clearTimeout(release_timer)
+    release_timer = setTimeout(release, GESTURE_RELEASE_MS)
+  }
+
+  function release() {
+    gesture = false
+    snapping.value = false
+  }
+
   function onScroll() {
-    if (internal) return
+    // While the pages lay out, the browser's clamping of the offset is no turn.
+    if (internal || !toValue(ready)) return
+    clearTimeout(release_timer)
 
     at_rest.value = false
     clearTimeout(idle_timer)
@@ -171,14 +209,35 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
 
     at_rest.value = true
 
+    const turned = gesture
+    release()
+
     const clamped = clampSpread(slot)
     if (clamped === displayed_spread.value) return
+
+    if (!turned) return recenter()
 
     displayed_spread.value = clamped
     onTurn(clamped)
   }
 
   watch(() => toValue(anchor_spread), compensatePrepend)
+
+  // Once the reading spread lays out, show the anchor spread, wherever the offset drifted.
+  watch(
+    () => toValue(ready),
+    (now_ready) => {
+      if (!now_ready) return
+      clearTimeout(idle_timer)
+      clearTimeout(release_timer)
+      release()
+      at_rest.value = true
+      prev_anchor = toValue(anchor_spread)
+      displayed_spread.value = clampSpread(prev_anchor)
+      recenter()
+    },
+    { flush: 'post' }
+  )
 
   watch(() => toValue(desired_spread), goTo)
 
@@ -201,5 +260,5 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
     }
   )
 
-  return { virtualizer, displayed_spread, at_rest }
+  return { virtualizer, displayed_spread, at_rest, snapping }
 }

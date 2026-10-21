@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import { useMatchMedia } from '@/composables/ui/media-query'
 import ReaderView from '@/views/reader/index.vue'
 import ReaderControls from '@/views/reader/controls.vue'
 import ReaderSettings from '@/views/reader/reader-settings.vue'
@@ -62,6 +63,12 @@ vi.mock('@/views/reader/composables/resize-freeze', () => ({
 vi.mock('@/composables/audio-reader/word-selection', () => ({
   useWordSelection: mockUseWordSelection
 }))
+
+vi.mock('@/composables/ui/media-query', async () => {
+  const { ref } = await import('vue')
+  const is_mobile = ref(false)
+  return { useMatchMedia: () => is_mobile }
+})
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -143,6 +150,7 @@ function mountReader({
 }
 
 beforeEach(() => {
+  useMatchMedia().value = true
   vi.clearAllMocks()
 })
 
@@ -182,6 +190,16 @@ describe('ReaderView', () => {
     expect(wrapper.findComponent(ReaderSkeleton).exists()).toBe(false)
   })
 
+  test('keeps the skeleton while the resume page is still the last page measured', () => {
+    const wrapper = mountReader({
+      restored: true,
+      page_count: 1,
+      pages: [{ word_start_index: 0, word_end_index: 5, footprint: 0, empty: false }]
+    })
+
+    expect(wrapper.findComponent(ReaderSkeleton).exists()).toBe(true)
+  })
+
   test('binds the audio element src to the reader audio_url', () => {
     const reader = makeReader({ audio_url: ref('https://example.test/lesson.mp3') })
     const wrapper = mountReader({ reader })
@@ -201,6 +219,19 @@ describe('ReaderView', () => {
 
     await wrapper.findComponent(ReaderSettings).vm.$emit('close')
     expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
+  })
+
+  test('on desktop the settings open in the controls, not the sheet', async () => {
+    useMatchMedia().value = false
+    const wrapper = mountReader()
+
+    await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
+
+    expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(true)
+    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
+
+    await wrapper.findComponent(ReaderControls).vm.$emit('close-settings')
+    expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(false)
   })
 
   test('forwards a page-strip turn event to the composable-provided onTurn handler', async () => {
@@ -309,6 +340,43 @@ describe('ReaderView', () => {
     expect(firstWordOfSpread(0)).toBeUndefined()
   })
 
+  test('on desktop a press on the page closes the settings popover and selects nothing', async () => {
+    useMatchMedia().value = false
+    const onPointerDown = vi.fn()
+    const wrapper = mountReader({
+      wordSelection: {
+        onPointerDown,
+        onPointerMove: vi.fn(),
+        onPointerUp: vi.fn(),
+        onPointerLeave: vi.fn(),
+        onPointerCancel: vi.fn()
+      }
+    })
+    await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
+
+    await wrapper.find('[data-testid="reader__viewport"]').trigger('pointerdown')
+
+    expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(false)
+    expect(onPointerDown).not.toHaveBeenCalled()
+  })
+
+  test('closes the open word popover as soon as the page strip starts to move', async () => {
+    const at_rest = ref(true)
+    const MovingStripStub = defineComponent({
+      setup(_props, { expose }) {
+        expose({ at_rest, displayed_spread: ref(0) })
+        return () => h('div')
+      }
+    })
+    const reader = makeReader({ popover_open: ref(true) })
+    mountReader({ reader, stubs: { PageStrip: MovingStripStub } })
+
+    at_rest.value = false
+    await nextTick()
+
+    expect(reader.closeTerm).toHaveBeenCalledOnce()
+  })
+
   test('forwards viewport pointer events to the word-selection handlers', async () => {
     const onPointerDown = vi.fn()
     const onPointerMove = vi.fn()
@@ -388,7 +456,11 @@ describe('ReaderView', () => {
 
     const pages = wrapper.findAllComponents(ReaderPage)
     expect(pages[1].props('slices')).toEqual([
-      { paragraph_index: 0, translation: undefined, words: [{ display: 'hi', start: 0, index: 3 }] }
+      {
+        paragraph_index: 0,
+        translation: undefined,
+        words: [{ display: 'hi', start: 0, index: 3 }]
+      }
     ])
   })
 

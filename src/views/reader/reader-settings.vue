@@ -4,21 +4,28 @@ import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button.vue'
 import UiOptionGroup from '@/components/ui-kit/option-group.vue'
 import UiSelectMenu from '@/components/ui-kit/select-menu.vue'
-import { useReaderPrefs } from './composables/reader-prefs'
+import { useReaderPrefs, type ReaderTextSize } from './composables/reader-prefs'
 import type { ParagraphDensity } from '@/utils/transcript'
 import type { AudioPlayer } from './composables/audio-player'
 
 type ReaderSettingsProps = {
   player: AudioPlayer
+  show_header?: boolean
 }
 
-const { player } = defineProps<ReaderSettingsProps>()
+const { player, show_header = true } = defineProps<ReaderSettingsProps>()
 
 const emit = defineEmits<{ (e: 'close'): void }>()
 
 const { t } = useI18n()
 
-const { paragraph_density } = useReaderPrefs()
+const { paragraph_density, text_size } = useReaderPrefs()
+
+const text_size_options = [
+  { value: 'small' as ReaderTextSize, label: t('audio-reader.reader-settings.text-size-small') },
+  { value: 'medium' as ReaderTextSize, label: t('audio-reader.reader-settings.text-size-medium') },
+  { value: 'large' as ReaderTextSize, label: t('audio-reader.reader-settings.text-size-large') }
+]
 
 const density_options = [
   {
@@ -54,11 +61,20 @@ function setSpeed(value: string) {
 function setDensity(value: ParagraphDensity) {
   paragraph_density.value = value
 }
+
+function setTextSize(value: ReaderTextSize) {
+  text_size.value = value
+}
 </script>
 
 <template>
-  <div data-testid="reader-settings" class="flex w-full flex-col gap-6 pb-8">
+  <div
+    data-testid="reader-settings"
+    class="flex w-full flex-col gap-6"
+    :class="{ 'pb-8': show_header }"
+  >
     <header
+      v-if="show_header"
       data-testid="reader-settings__header"
       class="grid w-full grid-cols-[1fr_auto_1fr] items-center"
     >
@@ -84,8 +100,22 @@ function setDensity(value: ParagraphDensity) {
     <div
       data-palette="brand"
       data-testid="reader-settings__options"
-      class="mx-auto flex w-full max-w-70 flex-col gap-4"
+      class="mx-auto flex w-full flex-col gap-4"
+      :class="{ 'max-w-70': show_header }"
     >
+      <div data-testid="reader-settings__text-size" class="flex flex-col gap-2">
+        <span class="text-sm text-ink-muted">
+          {{ t('audio-reader.reader-settings.text-size-label') }}
+        </span>
+        <ui-option-group
+          full_width
+          size="base"
+          :options="text_size_options"
+          :value="text_size"
+          @update:value="setTextSize"
+        />
+      </div>
+
       <div data-testid="reader-settings__paragraph-density" class="flex flex-col gap-2">
         <span class="text-sm text-ink-muted">
           {{ t('audio-reader.reader-settings.paragraph-density-label') }}

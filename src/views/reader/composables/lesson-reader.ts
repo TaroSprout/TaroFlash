@@ -217,6 +217,7 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
   return {
     lesson,
     words,
+    sentences,
     paragraphs,
     matches,
     audio_url,

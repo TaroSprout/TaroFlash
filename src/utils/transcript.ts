@@ -77,6 +77,8 @@ export function groupWordsBySentence(
   text = segments.map((s) => s.text).join(' ')
 ): SentenceWords[] {
   const displayed = displayWords(text, words)
+  const by_segment = segments.map((): DisplayWord[] => [])
+  for (const word of displayed) by_segment[segmentOf(segments, word.start)]?.push(word)
 
   return segments.map((segment, i) => ({
     index: i,
@@ -86,7 +88,7 @@ export function groupWordsBySentence(
     end: segment.end,
     paragraph_gap: segment.paragraph_gap,
     break_strength: segment.break_strength,
-    words: displayed.filter(inSegment(segments, i))
+    words: by_segment[i]
   }))
 }
 
@@ -209,17 +211,24 @@ export function markTermInSentence(
 }
 
 /**
- * Predicate: a word belongs to segment `i` when its start falls inside the
+ * A word belongs to segment `i` when its start falls inside the
  * segment's time span. The first segment also claims any words that start
  * before it; the last segment claims any that start after it. The worker
  * (assignWordsToSegments in supabase/functions/transcribe-lesson/transcript-shapers.ts)
  * applies this same rule independently — change a boundary here and change it
  * there too, or the two disagree on which segment a word belongs to.
  */
-function inSegment(segments: TranscriptSegment[], i: number) {
-  const lower = i === 0 ? -Infinity : segments[i].start
-  const upper = segments[i + 1]?.start ?? Infinity
-  return (word: DisplayWord) => word.start >= lower && word.start < upper
+function segmentOf(segments: TranscriptSegment[], start: number): number {
+  // The last segment starting at or before `start`, found by binary search over
+  // the segments' ascending starts; 0 when it starts before them all.
+  let lo = 0
+  let hi = segments.length - 1
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1
+    if (segments[mid].start <= start) lo = mid
+    else hi = mid - 1
+  }
+  return lo
 }
 
 /**

@@ -65,13 +65,11 @@ describe('BookMeasure', () => {
     })
   })
 
-  test('renders a translation band only for a paragraph carrying one', async () => {
+  test('renders a translation band only for a paragraph whose sentences carry one', async () => {
     const wrapper = shallowMount(BookMeasure, {
       props: {
-        paragraphs: [
-          paragraph(0, { translation: 'hello' }),
-          paragraph(1, { translation: undefined })
-        ],
+        paragraphs: [paragraph(0), paragraph(1)],
+        sentences: [paragraph(0, { translation: 'hello' }), paragraph(1)],
         width: 400,
         anchorParagraph: 0
       }

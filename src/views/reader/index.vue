@@ -14,6 +14,7 @@ import { useReaderProgress } from './composables/reader-progress'
 import { usePagination } from './composables/pagination'
 import { usePageAudioSync } from './composables/reader-sync'
 import { useResizeFreeze } from './composables/resize-freeze'
+import { useMatchMedia } from '@/composables/ui/media-query'
 import { useWordSelection, type WordRange } from '@/composables/audio-reader/word-selection'
 import { isTwoPage, pageWidth, spreadCount, spreadOfPage } from '@/utils/reader/spread'
 import { pageSlices } from '@/utils/reader/slices'
@@ -25,6 +26,8 @@ import ReaderControls from './controls.vue'
 import ReaderSettings from './reader-settings.vue'
 import ReaderSkeleton from './skeleton.vue'
 import TranslationBand from './translation-band.vue'
+import { useReaderType } from './composables/reader-look'
+import type { SentenceWords } from '@/utils/transcript'
 import TermSheet from './term-popover/term-sheet.vue'
 
 type ReaderProps = {
@@ -40,6 +43,7 @@ const RIGHT_PAGE_X = 'pl-0 pr-5 sm:pr-14 lg:pr-20'
 // Reserve the active band up to this fraction of the page — a runaway translation
 // scrolls inside its band rather than eating the whole page.
 const SPLIT_CAP_RATIO = 0.4
+const STRIP_STILL_MS = 400
 
 const collection_id = computed(() => Number(collectionId))
 const lesson_id = computed(() => Number(lessonId))
@@ -49,6 +53,7 @@ provide(lessonReaderKey, reader)
 
 const {
   lesson,
+  sentences,
   paragraphs,
   matches,
   audio_url,
@@ -60,7 +65,6 @@ const {
   openTerm,
   closeTerm,
   playFromHere,
-  playClip,
   seekToWord,
   player
 } = reader
@@ -69,19 +73,26 @@ const { restored } = useReaderProgress(collection_id, lesson_id, player)
 
 const viewport = useTemplateRef<HTMLElement>('viewport')
 const surface = useTemplateRef<HTMLElement>('surface')
+const dock = useTemplateRef<HTMLElement>('dock')
 const frame_reduced = useTemplateRef<HTMLElement>('frame_reduced')
 const frame_full = useTemplateRef<HTMLElement>('frame_full')
 const measure = useTemplateRef<InstanceType<typeof BookMeasure>>('measure')
 const strip = useTemplateRef<InstanceType<typeof PageStrip>>('strip')
 
 const settings_open = ref(false)
+// On desktop the controls show the settings as a popover; the sheet is mobile's.
+const is_mobile = useMatchMedia('w<md')
 const reduced_height = ref(0)
 const full_height = ref(0)
 const measure_width = ref(0)
 
 let frame_ro: ResizeObserver | undefined
 
-const { viewport_width, viewport_height, frozen } = useResizeFreeze({ viewport, surface })
+const { viewport_width, viewport_height, frozen } = useResizeFreeze({
+  viewport,
+  layers: () => [surface.value, dock.value],
+  ready: () => resume_ready.value
+})
 
 const two_page = computed(() => isTwoPage(viewport_width.value))
 const page_width = computed(() => pageWidth(viewport_width.value, two_page.value))
@@ -89,7 +100,10 @@ const split_cap = computed(() => Math.round(viewport_height.value * SPLIT_CAP_RA
 
 // The reading position drives both what gets measured first and where pages
 // assemble from: the resume/active word, and its paragraph's slot in the list.
-const anchor_word = computed(() => (active_word.value >= 0 ? active_word.value : 0))
+// The anchor holds still while the reading word stays on a laid-out page, and moves
+// only when it lands off one (resume, a seek past what's measured, a re-measure):
+// tracking every word would start a fresh page at each word as it plays.
+const anchor_word = ref(0)
 const anchor_paragraph = computed(() => {
   const position = paragraphs.value.findIndex((p) =>
     p.words.some((w) => w.index === anchor_word.value)
@@ -103,7 +117,7 @@ const anchor_paragraph = computed(() => {
 const primary_x = computed(() =>
   two_page.value ? 'pl-5 pr-0 sm:pl-14 lg:pl-20' : 'px-5 sm:px-14 lg:px-20'
 )
-const primary_page_class = computed(() => `${PAGE_TOP} ${primary_x.value}`)
+const primary_page_class = computed(() => `${PAGE_TOP} pb-(--reader-controls-h) ${primary_x.value}`)
 const frame_reduced_class = computed(() => `${PAGE_TOP} ${RESERVE_CONTROLS} ${primary_x.value}`)
 const frame_full_class = computed(() => `${PAGE_TOP} ${primary_x.value}`)
 
@@ -117,6 +131,24 @@ const { pages, page_count, anchor_page, pageFootprints, pageIndexOfWord } = useP
   full_height: () => full_height.value,
   split_cap: () => split_cap.value
 })
+
+// Only a move of the reading word re-anchors: a resume or a seek onto a page not
+// laid out. A re-measure empties the pages without moving it, and anchors on the
+// page on screen instead (holdShownPage).
+watch(
+  active_word,
+  (word) => {
+    if (word < 0 || isLaidOut(word)) return
+    anchor_word.value = word
+  },
+  { immediate: true }
+)
+
+function isLaidOut(word: number) {
+  return pages.value.some(
+    (page) => !page.empty && word >= page.word_start_index && word <= page.word_end_index
+  )
+}
 
 const { desired_spread, onTurn } = usePageAudioSync({
   is_playing: () => player.is_playing.value,
@@ -137,47 +169,108 @@ const selectionApi = useWordSelection({
   matchRangeAt
 })
 
+// A press on the page while the desktop settings popover is open closes it, and only
+// that. Word selection swallows clicks inside the page, so the popover's own
+// outside-click check never sees them.
+function onViewportPointerDown(event: PointerEvent) {
+  if (settings_open.value && !is_mobile.value) {
+    settings_open.value = false
+    return
+  }
+  selectionApi.onPointerDown(event)
+}
+
+// Swiping to another page leaves the word behind, so its popover closes as soon as
+// the strip starts to move.
+watch(
+  () => strip.value?.at_rest ?? true,
+  (at_rest) => {
+    if (!at_rest && popover_open.value) closeTerm()
+  }
+)
+
 const spread_count = computed(() => spreadCount(page_count.value, two_page.value))
 
 // Where the resume spread sits in the strip. It starts at 0 and climbs as earlier
 // pages measure in behind it; the strip compensates its scroll by the same climb.
 const anchor_spread = computed(() => spreadOfPage(anchor_page.value, two_page.value))
 
-const primary_page_index = computed(() =>
-  two_page.value ? desired_spread.value * 2 : desired_spread.value
+// The measure caches what it measured per width, so a new text size remounts it.
+const reader_type = useReaderType()
+const measure_key = computed(() => reader_type.value.text)
+
+// A phone keeps a tighter gap above its controls, and stacks the times under the track.
+const reader_style = computed(
+  () => `--reader-controls-h: 3.5rem; --reader-feather: ${is_mobile.value ? '1.25rem' : '3.5rem'}`
 )
 
-const current_footprint = computed(() => pageFootprints.value[primary_page_index.value] ?? 0)
-
-const active_paragraph = computed(() => {
-  if (active_word.value < 0) return null
-  return paragraphs.value.find((p) => p.words.some((w) => w.index === active_word.value)) ?? null
+const sentence_of_word = computed(() => {
+  const map = new Map<number, SentenceWords>()
+  for (const sentence of sentences.value) {
+    for (const word of sentence.words) map.set(word.index, sentence)
+  }
+  return map
 })
 
-const active_translation = computed(() => active_paragraph.value?.translation ?? null)
+// Each primary page carries its own band, so a page slides in with its translation
+// already showing.
+function bandOfPage(page_index: number) {
+  const footprint = pageFootprints.value[page_index] ?? 0
+  const page = pages.value[page_index]
+  if (!page || page.empty || footprint <= 0) return null
 
-// The active paragraph's full band overflows its reserved footprint — read it from
-// the top and let it scroll, rather than centring a clipped block.
-const active_overflowing = computed(() => {
-  const paragraph = active_paragraph.value
-  if (!paragraph) return false
-  return (measure.value?.bandHeightOf(paragraph.index) ?? 0) > current_footprint.value
+  return { height: footprint, translation: sentenceOfPage(page_index)?.translation ?? null }
+}
+
+// The sentence a page's band translates: the playing one while it is on the page's
+// spread, otherwise the one the page opens on. Only a sentence that starts on the
+// page counts, so the band never translates text a page back: a sentence carried
+// over shows the next one's.
+function sentenceOfPage(page_index: number): SentenceWords | null {
+  const page = pages.value[page_index]
+  const playing = onSpread(page_index, active_word.value)
+    ? (sentence_of_word.value.get(active_word.value) ?? null)
+    : null
+
+  const startsHere = (s: SentenceWords) => (s.words[0]?.index ?? -1) >= page.word_start_index
+  if (playing && startsHere(playing)) return playing
+
+  const opening = sentence_of_word.value.get(page.word_start_index)
+  if (opening && startsHere(opening)) return opening
+  const next = opening ? sentences.value[opening.index + 1] : undefined
+  const next_start = next?.words[0]?.index ?? Infinity
+  return next && next_start <= page.word_end_index ? next : null
+}
+
+function onSpread(page_index: number, word: number) {
+  if (word < 0) return false
+  const last = two_page.value ? page_index + 1 : page_index
+  return pages.value
+    .slice(page_index, last + 1)
+    .some((page) => !page.empty && word >= page.word_start_index && word <= page.word_end_index)
+}
+
+const book_last_word = computed(() => paragraphs.value.at(-1)?.words.at(-1)?.index ?? -1)
+
+// The resume spread is ready once its pages are closed: a later page exists, or the
+// measured run reaches the book's end. The last page of the run is still growing
+// as paragraphs measure in, and revealing it would show it fill in line by line.
+const resume_ready = computed(() => {
+  if (!isLaidOut(anchor_word.value)) return false
+
+  const spread_end = anchor_page.value + (two_page.value ? 1 : 0)
+  if (spread_end < page_count.value - 1) return true
+
+  const measured = measure.value?.words ?? []
+  return measured.at(-1)?.index === book_last_word.value
 })
-
-// The resume page is ready the instant the fold places the reading word on a
-// laid-out page — no wait for the rest of the book, wherever the resume falls.
-const resume_ready = computed(() =>
-  pages.value.some(
-    (page) =>
-      !page.empty &&
-      anchor_word.value >= page.word_start_index &&
-      anchor_word.value <= page.word_end_index
-  )
-)
 
 // Veil the reader until the lesson is in, its resume point applied, and the resume
-// page laid out — so the reveal shows a finished page, not a reflow.
-const show_skeleton = computed(() => !lesson.value || !restored.value || !resume_ready.value)
+// page laid out — so the reveal shows a finished page, not a reflow. A resize hides
+// its re-layout under its own snapshot instead.
+const show_skeleton = computed(
+  () => !frozen.value && (!lesson.value || !restored.value || !resume_ready.value)
+)
 
 onMounted(() => {
   frame_ro = new ResizeObserver(onFrameResize)
@@ -198,11 +291,55 @@ async function reflowFrames() {
 }
 
 function measureFrames() {
+  // Read the shown page before any height changes, which re-folds the old words.
+  const width = frame_full.value?.clientWidth
+  if (width !== undefined && width !== measure_width.value) holdShownPage()
+
   if (frame_reduced.value) reduced_height.value = frame_reduced.value.clientHeight
 
-  if (!frame_full.value) return
+  if (!frame_full.value || width === undefined) return
   full_height.value = frame_full.value.clientHeight
-  measure_width.value = frame_full.value.clientWidth
+  measure_width.value = width
+}
+
+// The first word of the spread on screen when a resize began, read while its pages
+// still stand: by the time the new width lands, the old words have re-folded.
+let shown_at_freeze: number | undefined
+
+watch(
+  frozen,
+  (now_frozen) => {
+    if (now_frozen) shown_at_freeze = firstWordOfSpread(shownSpread())
+  },
+  { flush: 'sync' }
+)
+
+// Before a new width clears the layout, anchor on the page that was on screen.
+function holdShownPage() {
+  const word = shown_at_freeze ?? firstWordOfSpread(shownSpread())
+  shown_at_freeze = undefined
+  if (word !== undefined) anchor_word.value = word
+}
+
+// True from a swipe until the strip has rested for STRIP_STILL_MS: one swipe can
+// rest between turns, and a paragraph measured then renumbers the spreads under it.
+const strip_moving = ref(false)
+let still_timer: ReturnType<typeof setTimeout> | undefined
+
+watch(
+  () => !!strip.value?.snapping || strip.value?.at_rest === false,
+  (moving) => {
+    clearTimeout(still_timer)
+    if (moving) strip_moving.value = true
+    else still_timer = setTimeout(() => (strip_moving.value = false), STRIP_STILL_MS)
+  },
+  { flush: 'sync' }
+)
+
+onBeforeUnmount(() => clearTimeout(still_timer))
+
+function shownSpread() {
+  return strip.value?.displayed_spread ?? desired_spread.value
 }
 
 function spreadOfWord(word_index: number): number {
@@ -242,13 +379,13 @@ watch([viewport_width, viewport_height], reflowFrames)
   <section
     data-testid="reader"
     class="relative flex h-[calc(100dvh-var(--nav-height))] w-full flex-col overflow-hidden bg-surface px-(--page-px) pb-4"
-    style="--reader-controls-h: 3.5rem; --reader-feather: 3.5rem"
+    :style="reader_style"
   >
     <div
       ref="viewport"
       data-testid="reader__viewport"
       class="relative min-h-0 flex-1 overflow-hidden"
-      @pointerdown="selectionApi.onPointerDown"
+      @pointerdown="onViewportPointerDown"
       @pointermove="selectionApi.onPointerMove"
       @pointerup="selectionApi.onPointerUp"
       @pointerleave="selectionApi.onPointerLeave"
@@ -275,10 +412,13 @@ watch([viewport_width, viewport_height], reflowFrames)
       </div>
 
       <book-measure
+        :key="measure_key"
         ref="measure"
         :paragraphs="paragraphs"
+        :sentences="sentences"
         :width="measure_width"
         :anchor-paragraph="anchor_paragraph"
+        :paused="strip_moving"
       />
 
       <div ref="surface" data-testid="reader__surface" class="absolute inset-0">
@@ -289,13 +429,24 @@ watch([viewport_width, viewport_height], reflowFrames)
           :viewport-width="viewport_width"
           :spread="desired_spread"
           :anchor-spread="anchor_spread"
+          :ready="resume_ready"
           @turn="onTurn"
         >
           <template #default="{ pageIndex, primary }">
             <div
-              class="h-full"
-              :class="primary ? primary_page_class : `${PAGE_TOP} ${RIGHT_PAGE_X}`"
+              v-if="primary"
+              data-testid="reader__primary-page"
+              class="flex h-full flex-col"
+              :class="primary_page_class"
             >
+              <reader-page class="min-h-0 flex-1" :slices="slicesForPage(pageIndex)" />
+              <translation-band
+                v-if="bandOfPage(pageIndex)"
+                class="mb-(--reader-feather)"
+                v-bind="bandOfPage(pageIndex)!"
+              />
+            </div>
+            <div v-else class="h-full" :class="`${PAGE_TOP} ${RIGHT_PAGE_X}`">
               <reader-page :slices="slicesForPage(pageIndex)" />
             </div>
           </template>
@@ -303,6 +454,7 @@ watch([viewport_width, viewport_height], reflowFrames)
       </div>
 
       <div
+        ref="dock"
         data-testid="reader__dock"
         class="absolute bottom-0 left-0 z-20 flex flex-col"
         :class="primary_x"
@@ -310,21 +462,18 @@ watch([viewport_width, viewport_height], reflowFrames)
       >
         <div
           aria-hidden="true"
-          class="reader-dock-surface absolute bottom-0 left-0 -z-10 bg-surface"
-          :style="{
-            top: 'calc(var(--reader-feather) * -1)',
-            right: 'calc(var(--reader-feather) * -1)'
-          }"
-        />
-
-        <translation-band
-          :height="current_footprint"
-          :translation="active_translation"
-          :overflowing="active_overflowing"
+          class="reader-dock-surface absolute inset-y-0 left-0 -z-10 bg-surface"
+          :style="{ right: 'calc(var(--reader-feather) * -1)' }"
         />
 
         <div data-testid="reader__controls" class="flex h-(--reader-controls-h) items-center">
-          <reader-controls :player="player" @open-settings="settings_open = true" />
+          <reader-controls
+            :player="player"
+            :scrubber-layout="is_mobile ? 'stacked' : 'inline'"
+            :settings-open="settings_open"
+            @open-settings="settings_open = true"
+            @close-settings="settings_open = false"
+          />
         </div>
       </div>
 
@@ -342,14 +491,14 @@ watch([viewport_width, viewport_height], reflowFrames)
       :open="popover_open"
       :target-lang="target_lang"
       :existing-decks="selected_term_decks"
+      :anchor-el="viewport"
       @close="closeTerm"
       @play-from-here="playFromHere"
-      @play-word="playClip"
     />
 
     <transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
       <div
-        v-if="settings_open"
+        v-if="settings_open && is_mobile"
         data-testid="reader__settings"
         class="fixed inset-0 z-40 flex items-end justify-center sm:items-center"
       >
@@ -369,17 +518,21 @@ watch([viewport_width, viewport_height], reflowFrames)
 
 <style scoped>
 /**
+ * Sits behind the controls only, so the bands riding on the pages stay clear of it,
+ * and hides a right-hand page's text as it slides under the controls. Its top fade
+ * is short enough to stay inside the controls' height.
+ *
  * Feathers into an L-shaped fade by intersecting two gradient masks — WebKit has no
  * `mask-composite: intersect`, so `-webkit-mask-composite: source-in` is its spelling of the same
  * operation. Keep both properties; collapsing to one keyword breaks the feather on Safari.
  */
 .reader-dock-surface {
   -webkit-mask-image:
-    linear-gradient(to bottom, transparent, #000 var(--reader-feather)),
+    linear-gradient(to bottom, transparent, #000 1rem),
     linear-gradient(to left, transparent, #000 var(--reader-feather));
   -webkit-mask-composite: source-in;
   mask-image:
-    linear-gradient(to bottom, transparent, #000 var(--reader-feather)),
+    linear-gradient(to bottom, transparent, #000 1rem),
     linear-gradient(to left, transparent, #000 var(--reader-feather));
   mask-composite: intersect;
 }
