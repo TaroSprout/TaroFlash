@@ -18,7 +18,7 @@ function spreadKeyOf(word) {
   return Math.floor(word / 10) * 10
 }
 
-function withSync({ is_playing = ref(false), active_word = ref(-1), at_rest = ref(true) } = {}) {
+function withSync({ is_playing = ref(false), active_word = ref(-1), phase = ref('ready') } = {}) {
   let result
   const seekToWord = vi.fn()
   const locate = vi.fn()
@@ -28,7 +28,7 @@ function withSync({ is_playing = ref(false), active_word = ref(-1), at_rest = re
       result = usePageAudioSync({
         is_playing: () => is_playing.value,
         active_word: () => active_word.value,
-        at_rest: () => at_rest.value,
+        phase: () => phase.value,
         spreadKeyOf,
         locate,
         seekToWord
@@ -40,11 +40,11 @@ function withSync({ is_playing = ref(false), active_word = ref(-1), at_rest = re
   host.mount(document.createElement('div'))
   app = host
 
-  return { ...result, is_playing, active_word, at_rest, seekToWord, locate }
+  return { ...result, is_playing, active_word, phase, seekToWord, locate }
 }
 
-async function engage({ is_playing, active_word, at_rest } = {}) {
-  const sync = withSync({ is_playing: is_playing ?? ref(false), active_word, at_rest })
+async function engage({ is_playing, active_word, phase } = {}) {
+  const sync = withSync({ is_playing: is_playing ?? ref(false), active_word, phase })
   sync.is_playing.value = true
   await nextTick()
   sync.locate.mockClear()
@@ -95,8 +95,8 @@ describe('usePageAudioSync', () => {
       expect(sync.locate).not.toHaveBeenCalled()
     })
 
-    test('does not move while mid-scroll (not at_rest)', async () => {
-      const sync = await engage({ active_word: ref(5), at_rest: ref(false) })
+    test('does not move while mid-scroll (turning)', async () => {
+      const sync = await engage({ active_word: ref(5), phase: ref('turning') })
 
       sync.active_word.value = 45
       await nextTick()

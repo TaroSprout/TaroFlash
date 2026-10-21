@@ -1,12 +1,14 @@
 import { onBeforeUnmount, toValue, watch } from 'vue'
 import type { MaybeRefOrGetter } from 'vue'
+import type { ReaderPhase } from './reader-phase'
 
 const SETTLE_TIMEOUT_MS = 1000
 
 export type PageAudioSyncOptions = {
   is_playing: MaybeRefOrGetter<boolean>
   active_word: MaybeRefOrGetter<number>
-  at_rest: MaybeRefOrGetter<boolean>
+  // While turning, a playing word doesn't pull the pages out from under the reader.
+  phase: MaybeRefOrGetter<ReaderPhase>
   // The first word of the spread holding a word, undefined when no laid-out page holds it.
   spreadKeyOf: (word_index: number) => number | undefined
   // Moves the reading position: to the playing word while the pages follow it, and
@@ -21,8 +23,10 @@ export type PageAudioSync = {
 }
 
 export function usePageAudioSync(options: PageAudioSyncOptions): PageAudioSync {
-  const { is_playing, active_word, at_rest, spreadKeyOf, locate, seekToWord } = options
+  const { is_playing, active_word, phase, spreadKeyOf, locate, seekToWord } = options
 
+  // Audio-follow policy, not layout readiness: until the reader plays or turns, the
+  // pages follow every word (a resume); after, only while playing and not turning.
   let engaged = false
   let settle_key: number | null = null
   let settle_timer: ReturnType<typeof setTimeout> | undefined
@@ -56,7 +60,8 @@ export function usePageAudioSync(options: PageAudioSyncOptions): PageAudioSync {
   function follow(word: number) {
     if (word < 0) return
 
-    if (engaged && (!toValue(is_playing) || !toValue(at_rest) || !settled(word))) return
+    const turning = toValue(phase) === 'turning'
+    if (engaged && (!toValue(is_playing) || turning || !settled(word))) return
 
     locate(word)
   }

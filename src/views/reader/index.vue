@@ -122,10 +122,49 @@ function isLaidOut(word: number) {
   )
 }
 
+const book_last_word = computed(() => paragraphs.value.at(-1)?.words.at(-1)?.index ?? -1)
+
+// The locator's spread is ready once its pages are closed: a later page exists, or the
+// measured run reaches the book's end. The last page of the run is still growing
+// as paragraphs measure in, and revealing it would show it fill in line by line.
+// The fold anchor must be laid out too: a re-measure can anchor a paragraph behind
+// the locator, and its page would reflow when that paragraph measures in.
+const spread_laid_out = computed(() => {
+  if (!isLaidOut(locator.value) || !isLaidOut(fold_anchor.value)) return false
+
+  const page = pageIndexOfWord(locator.value)
+  const spread_end = two_page.value ? spreadOfPage(page, true) * 2 + 1 : page
+  if (spread_end < page_count.value - 1) return true
+
+  const measured = measure.value?.words ?? []
+  return measured.at(-1)?.index === book_last_word.value
+})
+
+const phase = useReaderPhase({
+  loaded: () => !!lesson.value && restored.value,
+  laid_out: () => spread_laid_out.value,
+  resize: () => stage.value,
+  moving: () => !(strip.value?.at_rest ?? true)
+})
+
+// Veil the reader until the lesson is in, its resume point applied, and the reading
+// spread laid out — so the reveal shows a finished page, not a reflow. A resize hides
+// its re-layout under its own snapshot instead.
+const show_skeleton = computed(() => phase.value === 'loading')
+
+// Swiping to another page leaves the word behind, so its popover closes as soon as
+// the strip starts to move.
+watch(
+  () => phase.value === 'turning',
+  (turning) => {
+    if (turning && popover_open.value) closeTerm()
+  }
+)
+
 const { onTurn } = usePageAudioSync({
   is_playing: () => player.is_playing.value,
   active_word: () => active_word.value,
-  at_rest: () => strip.value?.at_rest ?? true,
+  phase: () => phase.value,
   spreadKeyOf,
   locate: moveTo,
   seekToWord
@@ -186,45 +225,6 @@ function onSpread(page_index: number, word: number) {
     .slice(page_index, last + 1)
     .some((page) => !page.empty && word >= page.word_start_index && word <= page.word_end_index)
 }
-
-const book_last_word = computed(() => paragraphs.value.at(-1)?.words.at(-1)?.index ?? -1)
-
-// The locator's spread is ready once its pages are closed: a later page exists, or the
-// measured run reaches the book's end. The last page of the run is still growing
-// as paragraphs measure in, and revealing it would show it fill in line by line.
-// The fold anchor must be laid out too: a re-measure can anchor a paragraph behind
-// the locator, and its page would reflow when that paragraph measures in.
-const spread_laid_out = computed(() => {
-  if (!isLaidOut(locator.value) || !isLaidOut(fold_anchor.value)) return false
-
-  const page = pageIndexOfWord(locator.value)
-  const spread_end = two_page.value ? spreadOfPage(page, true) * 2 + 1 : page
-  if (spread_end < page_count.value - 1) return true
-
-  const measured = measure.value?.words ?? []
-  return measured.at(-1)?.index === book_last_word.value
-})
-
-const phase = useReaderPhase({
-  loaded: () => !!lesson.value && restored.value,
-  laid_out: () => spread_laid_out.value,
-  resize: () => stage.value,
-  moving: () => !(strip.value?.at_rest ?? true)
-})
-
-// Veil the reader until the lesson is in, its resume point applied, and the reading
-// spread laid out — so the reveal shows a finished page, not a reflow. A resize hides
-// its re-layout under its own snapshot instead.
-const show_skeleton = computed(() => phase.value === 'loading')
-
-// Swiping to another page leaves the word behind, so its popover closes as soon as
-// the strip starts to move.
-watch(
-  () => phase.value === 'turning',
-  (turning) => {
-    if (turning && popover_open.value) closeTerm()
-  }
-)
 
 async function reflowLayout() {
   await nextTick()
