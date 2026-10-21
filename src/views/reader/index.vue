@@ -10,6 +10,7 @@ import { useWordSelection, type WordRange } from '@/composables/audio-reader/wor
 import { spreadCount, spreadOfPage } from '@/utils/reader/spread'
 import { paddingStyle } from '@/utils/reader/layout'
 import { pageSlices } from '@/utils/reader/slices'
+import { pageBandSentence, sentenceOfWordMap } from '@/utils/reader/band'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import BookMeasure from './book-measure.vue'
 import PageStrip from './page-strip.vue'
@@ -186,13 +187,7 @@ const reader_style = computed(
     `--reader-controls-h: ${layout.value.controls_h}px; --reader-feather: ${layout.value.feather}px`
 )
 
-const sentence_of_word = computed(() => {
-  const map = new Map<number, SentenceWords>()
-  for (const sentence of sentences.value) {
-    for (const word of sentence.words) map.set(word.index, sentence)
-  }
-  return map
-})
+const sentence_of_word = computed(() => sentenceOfWordMap(sentences.value))
 
 // Each primary page carries its own band, so a page slides in with its translation
 // already showing.
@@ -204,24 +199,13 @@ function bandOfPage(page_index: number) {
   return { height: footprint, translation: sentenceOfPage(page_index)?.translation ?? null }
 }
 
-// The sentence a page's band translates: the playing one while it is on the page's
-// spread, otherwise the one the page opens on. Only a sentence that starts on the
-// page counts, so the band never translates text a page back: a sentence carried
-// over shows the next one's.
+// The sentence a page's band translates (see pageBandSentence), the playing one
+// counting only while it is on the page's spread.
 function sentenceOfPage(page_index: number): SentenceWords | null {
-  const page = pages.value[page_index]
   const playing = onSpread(page_index, active_word.value)
     ? (sentence_of_word.value.get(active_word.value) ?? null)
     : null
-
-  const startsHere = (s: SentenceWords) => (s.words[0]?.index ?? -1) >= page.word_start_index
-  if (playing && startsHere(playing)) return playing
-
-  const opening = sentence_of_word.value.get(page.word_start_index)
-  if (opening && startsHere(opening)) return opening
-  const next = opening ? sentences.value[opening.index + 1] : undefined
-  const next_start = next?.words[0]?.index ?? Infinity
-  return next && next_start <= page.word_end_index ? next : null
+  return pageBandSentence(pages.value[page_index], playing, sentences.value, sentence_of_word.value)
 }
 
 function onSpread(page_index: number, word: number) {

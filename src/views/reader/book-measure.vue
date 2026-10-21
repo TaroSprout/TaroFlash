@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import type { SentenceWords } from '@/utils/transcript'
+import { paragraphBandTranslations } from '@/utils/reader/band'
 import { useBookMeasure } from './composables/book-measure'
 // Measures with the page's own paragraph, so the measure wraps exactly as the page does.
 import ReaderParagraph from './paragraph.vue'
@@ -30,11 +31,7 @@ const layout = injectReaderLayout()
 // The sentence translations a paragraph's band may show, stacked in one cell so the
 // band reserves the tallest.
 function bandTranslations(paragraph: SentenceWords): string[] {
-  const last_word = paragraph.words.at(-1)?.index ?? -1
-  return sentences
-    .filter((s) => s.index >= paragraph.index && (s.words[0]?.index ?? Infinity) <= last_word)
-    .map((s) => s.translation)
-    .filter((t): t is string => !!t)
+  return paragraphBandTranslations(paragraph, sentences)
 }
 
 const measure_host = useTemplateRef<HTMLElement>('measure')
