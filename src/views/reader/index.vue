@@ -290,7 +290,7 @@ const strip_moving = ref(false)
 let still_timer: ReturnType<typeof setTimeout> | undefined
 
 watch(
-  () => !!strip.value?.snapping || strip.value?.at_rest === false,
+  () => strip.value?.at_rest === false,
   (moving) => {
     clearTimeout(still_timer)
     if (moving) strip_moving.value = true
