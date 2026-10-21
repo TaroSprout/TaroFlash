@@ -7,7 +7,7 @@ import { spreadKeys, spreadOfPage } from '@/utils/reader/spread'
 export type PaginationOptions = {
   words: MaybeRefOrGetter<MeasuredWord[]>
   anchor_word: MaybeRefOrGetter<number>
-  bandHeightOf: (paragraph_index: number) => number
+  bandHeightAt: (word_index: number) => number
   split_mode: MaybeRefOrGetter<boolean>
   two_page: MaybeRefOrGetter<boolean>
   reduced_height: MaybeRefOrGetter<number>
@@ -38,7 +38,7 @@ export function usePagination(options: PaginationOptions): Pagination {
   const {
     words,
     anchor_word,
-    bandHeightOf,
+    bandHeightAt,
     split_mode,
     two_page,
     reduced_height,
@@ -60,7 +60,7 @@ export function usePagination(options: PaginationOptions): Pagination {
       two_page: toValue(two_page),
       reduced_height: toValue(reduced_height),
       full_height: toValue(full_height),
-      bandHeightOf,
+      bandHeightAt,
       split_cap: toValue(split_cap)
     })
   })

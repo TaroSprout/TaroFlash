@@ -42,13 +42,19 @@ function buildMeasureHost(paragraphs) {
   return host
 }
 
-function buildBandHost(bands) {
+// `groups` maps a paragraph index to its sentences' [first word, band height] pairs.
+function buildBandHost(groups) {
   const host = document.createElement('div')
-  for (const [index, height] of bands) {
-    const el = document.createElement('div')
-    el.dataset.bandIndex = String(index)
-    Object.defineProperty(el, 'offsetHeight', { value: height, configurable: true })
-    host.appendChild(el)
+  for (const [paragraph_index, bands] of groups) {
+    const group = document.createElement('div')
+    group.dataset.bandParagraph = String(paragraph_index)
+    for (const [word_index, height] of bands) {
+      const el = document.createElement('div')
+      el.dataset.bandWord = String(word_index)
+      Object.defineProperty(el, 'offsetHeight', { value: height, configurable: true })
+      group.appendChild(el)
+    }
+    host.appendChild(group)
   }
   return host
 }
@@ -217,31 +223,44 @@ describe('useBookMeasure', () => {
     ])
   })
 
-  test('bandHeightOf reads the measured band heights after finalize', async () => {
-    const paragraphs = ref([paragraph(0, 2)])
+  test('bandHeightAt reads each sentence band by its first word after finalize', async () => {
+    const paragraphs = ref([paragraph(0, 3)])
     const width = ref(300)
     const measure_host = shallowRef(buildMeasureHost(paragraphs.value))
-    const band_host = shallowRef(buildBandHost([[0, 42]]))
+    const band_host = shallowRef(
+      buildBandHost([
+        [
+          0,
+          [
+            [0, 42],
+            [2, 17]
+          ]
+        ]
+      ])
+    )
 
-    const { bandHeightOf } = withBookMeasure({ paragraphs, width, measure_host, band_host })
+    const { bandHeightAt } = withBookMeasure({ paragraphs, width, measure_host, band_host })
 
-    expect(bandHeightOf(0)).toBe(0)
+    expect(bandHeightAt(0)).toBe(0)
 
     await drain()
 
-    expect(bandHeightOf(0)).toBe(42)
+    expect(bandHeightAt(0)).toBe(42)
+    expect(bandHeightAt(2)).toBe(17)
   })
 
-  test('bandHeightOf falls back to 0 for a paragraph with no measured band', async () => {
-    const paragraphs = ref([paragraph(0, 2)])
+  test('bandHeightAt is 0 for a word no measured sentence starts at', async () => {
+    const paragraphs = ref([paragraph(0, 3)])
     const width = ref(300)
     const measure_host = shallowRef(buildMeasureHost(paragraphs.value))
+    const band_host = shallowRef(buildBandHost([[0, [[0, 42]]]]))
 
-    const { bandHeightOf } = withBookMeasure({ paragraphs, width, measure_host })
+    const { bandHeightAt } = withBookMeasure({ paragraphs, width, measure_host, band_host })
 
     await drain()
 
-    expect(bandHeightOf(99)).toBe(0)
+    expect(bandHeightAt(1)).toBe(0)
+    expect(bandHeightAt(99)).toBe(0)
   })
 
   test('is empty and schedules nothing when width is not positive', async () => {
@@ -480,7 +499,7 @@ describe('useBookMeasure', () => {
         two_page: false,
         reduced_height: 999,
         full_height: 999,
-        bandHeightOf: () => 0,
+        bandHeightAt: () => 0,
         split_cap: 0
       })
 
@@ -491,7 +510,7 @@ describe('useBookMeasure', () => {
         two_page: false,
         reduced_height: 999,
         full_height: 999,
-        bandHeightOf: () => 0,
+        bandHeightAt: () => 0,
         split_cap: 0
       })
 

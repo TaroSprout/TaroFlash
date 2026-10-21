@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import type { SentenceWords } from '@/utils/transcript'
-import { paragraphBandTranslations } from '@/utils/reader/band'
+import { paragraphBandSentences } from '@/utils/reader/band'
 import { useBookMeasure } from './composables/book-measure'
 // Measures with the page's own paragraph, so the measure wraps exactly as the page does.
 import ReaderParagraph from './paragraph.vue'
@@ -26,16 +26,16 @@ const {
 
 const layout = injectReaderLayout()
 
-// The sentence translations a paragraph's band may show, stacked in one cell so the
-// band reserves the tallest.
-function bandTranslations(paragraph: SentenceWords): string[] {
-  return paragraphBandTranslations(paragraph, sentences)
+// The translated sentences starting in a paragraph, each measured on its own as the
+// band of the page it starts on.
+function bandSentences(paragraph: SentenceWords) {
+  return paragraphBandSentences(paragraph, sentences)
 }
 
 const measure_host = useTemplateRef<HTMLElement>('measure')
 const band_host = useTemplateRef<HTMLElement>('band')
 
-const { words, render_paragraphs, fully_measured, bandHeightOf } = useBookMeasure({
+const { words, render_paragraphs, fully_measured, bandHeightAt } = useBookMeasure({
   measure_host,
   band_host,
   paragraphs: () => paragraphs,
@@ -44,7 +44,7 @@ const { words, render_paragraphs, fully_measured, bandHeightOf } = useBookMeasur
   anchor_paragraph: () => anchorParagraph
 })
 
-defineExpose({ words, fully_measured, bandHeightOf })
+defineExpose({ words, fully_measured, bandHeightAt })
 </script>
 
 <template>
@@ -77,22 +77,21 @@ defineExpose({ words, fully_measured, bandHeightOf })
       class="fixed top-0 left-0 -z-10"
       :style="{ width: `${width}px` }"
     >
-      <template v-for="paragraph in render_paragraphs" :key="paragraph.index">
+      <div
+        v-for="paragraph in render_paragraphs"
+        :key="paragraph.index"
+        v-memo="[paragraph.index]"
+        :data-band-paragraph="paragraph.index"
+      >
         <div
-          v-if="bandTranslations(paragraph).length"
-          v-memo="[paragraph.index]"
-          :data-band-index="paragraph.index"
-          class="grid pt-6 text-lg text-ink-muted leading-[1.5]"
+          v-for="band in bandSentences(paragraph)"
+          :key="band.word_index"
+          :data-band-word="band.word_index"
+          class="pt-6 text-lg text-ink-muted leading-[1.5]"
         >
-          <div
-            v-for="(translation, i) in bandTranslations(paragraph)"
-            :key="i"
-            class="col-start-1 row-start-1"
-          >
-            {{ translation }}
-          </div>
+          {{ band.translation }}
         </div>
-      </template>
+      </div>
     </div>
   </div>
 </template>

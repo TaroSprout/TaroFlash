@@ -23,7 +23,7 @@ describe('computePagination', () => {
       two_page: false,
       reduced_height: 100,
       full_height: 999,
-      bandHeightOf: () => 0,
+      bandHeightAt: () => 0,
       split_cap: 0
     })
 
@@ -45,7 +45,7 @@ describe('computePagination', () => {
       word(6, 1, 70, 200)
     ]
 
-    const bandHeightOf = (paragraph_index) => (paragraph_index === 0 ? 20 : 5)
+    const bandHeightAt = (word_index) => ({ 0: 20, 4: 5, 6: 5 })[word_index] ?? 0
 
     const result = computePagination({
       words,
@@ -53,7 +53,7 @@ describe('computePagination', () => {
       two_page: true,
       reduced_height: 60,
       full_height: 120,
-      bandHeightOf,
+      bandHeightAt,
       split_cap: 15
     })
 
@@ -65,6 +65,24 @@ describe('computePagination', () => {
     expect(pageIndexOfWord(result.word_page, 6)).toBe(2)
   })
 
+  test('a page no sentence starts on reserves no band and fits more words', () => {
+    const words = Array.from({ length: 10 }, (_, i) => word(i, 0, i * 10, i * 10 + 10))
+
+    // One long sentence starts at word 0 and carries on past the first page.
+    const result = computePagination({
+      words,
+      split_mode: true,
+      two_page: false,
+      reduced_height: 50,
+      full_height: 999,
+      bandHeightAt: (word_index) => (word_index === 0 ? 20 : 0),
+      split_cap: 30
+    })
+
+    expect(result.cuts).toEqual([3, 8])
+    expect(result.footprints).toEqual([20, 0, 0])
+  })
+
   test('an unmeasured word index is a miss — page -1', () => {
     const result = computePagination({
       words: [word(0, 0, 0, 10)],
@@ -72,7 +90,7 @@ describe('computePagination', () => {
       two_page: false,
       reduced_height: 100,
       full_height: 100,
-      bandHeightOf: () => 0,
+      bandHeightAt: () => 0,
       split_cap: 0
     })
 
@@ -87,7 +105,7 @@ function paginationInput(overrides = {}) {
     two_page: false,
     reduced_height: 100,
     full_height: 999,
-    bandHeightOf: () => 0,
+    bandHeightAt: () => 0,
     split_cap: 0,
     ...overrides
   }
@@ -135,7 +153,7 @@ describe('foldAnchored', () => {
       word(6, 1, 70, 200)
     ]
 
-    const bandHeightOf = (paragraph_index) => (paragraph_index === 0 ? 20 : 5)
+    const bandHeightAt = (word_index) => ({ 0: 20, 4: 5, 6: 5 })[word_index] ?? 0
 
     const input = paginationInput({
       words,
@@ -143,7 +161,7 @@ describe('foldAnchored', () => {
       two_page: true,
       reduced_height: 60,
       full_height: 120,
-      bandHeightOf,
+      bandHeightAt,
       split_cap: 15
     })
     const flat = computePagination(input)

@@ -66,7 +66,7 @@ describe('BookMeasure', () => {
     })
   })
 
-  test('renders a translation band only for a paragraph whose sentences carry one', async () => {
+  test('renders a band block only for a sentence that carries a translation, keyed by its first word', async () => {
     const wrapper = mount(BookMeasure, {
       props: {
         paragraphs: [paragraph(0), paragraph(1)],
@@ -78,9 +78,10 @@ describe('BookMeasure', () => {
 
     await nextTick()
 
-    const bands = wrapper.findAll('[data-band-index]')
-    expect(bands.map((b) => b.attributes('data-band-index'))).toEqual(['0'])
+    const bands = wrapper.findAll('[data-band-word]')
+    expect(bands.map((b) => b.attributes('data-band-word'))).toEqual(['0'])
     expect(bands[0].text()).toBe('hello')
+    expect(bands[0].element.closest('[data-band-paragraph]').dataset.bandParagraph).toBe('0')
   })
 
   test('renders a reading above a word that carries one, and none for a word without', async () => {
@@ -129,6 +130,6 @@ describe('BookMeasure', () => {
     await frame()
 
     expect(wrapper.findAll('[data-word-index]')).toHaveLength(0)
-    expect(wrapper.findAll('[data-band-index]')).toHaveLength(0)
+    expect(wrapper.findAll('[data-band-word]')).toHaveLength(0)
   })
 })

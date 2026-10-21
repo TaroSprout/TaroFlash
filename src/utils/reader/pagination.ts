@@ -11,7 +11,8 @@ export type PaginationInput = {
   two_page: boolean
   reduced_height: number
   full_height: number
-  bandHeightOf: (paragraph_index: number) => number
+  // The band of the sentence starting at a word, 0 where none starts.
+  bandHeightAt: (word_index: number) => number
   split_cap: number
 }
 
@@ -40,16 +41,18 @@ export type AnchoredPaginationResult = {
 }
 
 type Budgets = {
-  bandFor: (primary: boolean, paragraph_index: number) => number
+  bandFor: (primary: boolean, word_index: number) => number
   baseBudget: (primary: boolean) => number
 }
 
+// A primary page reserves the tallest band among the sentences that start on it,
+// capped at split_cap; a page no sentence starts on reserves none.
 function budgetsOf(input: PaginationInput): Budgets {
-  const { split_mode, reduced_height, full_height, bandHeightOf, split_cap } = input
+  const { split_mode, reduced_height, full_height, bandHeightAt, split_cap } = input
 
-  const bandFor = (primary: boolean, paragraph_index: number) => {
+  const bandFor = (primary: boolean, word_index: number) => {
     if (!split_mode || !primary) return 0
-    return Math.min(split_cap, bandHeightOf(paragraph_index))
+    return Math.min(split_cap, bandHeightAt(word_index))
   }
 
   const baseBudget = (primary: boolean) => (primary ? reduced_height : full_height)
@@ -74,11 +77,11 @@ function walkForward(
   let offset = 0
   let primary = primaryAt(0)
   let page_top = words[from].top
-  let page_band = bandFor(primary, words[from].paragraph_index)
+  let page_band = bandFor(primary, words[from].index)
 
   for (let i = from; i < words.length; i++) {
     const word = words[i]
-    const band = bandFor(primary, word.paragraph_index)
+    const band = bandFor(primary, word.index)
     const prospective = Math.max(page_band, band)
     const budget = baseBudget(primary) - prospective
 
@@ -88,7 +91,7 @@ function walkForward(
       start = i
       primary = primaryAt(offset)
       page_top = word.top
-      page_band = bandFor(primary, word.paragraph_index)
+      page_band = bandFor(primary, word.index)
     } else {
       page_band = prospective
     }
@@ -111,10 +114,10 @@ function packBackwardPage(
   const page_bottom = words[last].bottom
 
   let start = last
-  let band = budgets.bandFor(primary, words[last].paragraph_index)
+  let band = budgets.bandFor(primary, words[last].index)
 
   for (let j = last - 1; j >= 0; j--) {
-    const candidate = Math.max(band, budgets.bandFor(primary, words[j].paragraph_index))
+    const candidate = Math.max(band, budgets.bandFor(primary, words[j].index))
     if (page_bottom - words[j].top > budgets.baseBudget(primary) - candidate) break
 
     start = j

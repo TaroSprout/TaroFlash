@@ -2,7 +2,8 @@ import type { SentenceWords } from '@/utils/transcript'
 
 // What a translation band shows. A band translates sentences that start at or after
 // the text it hangs under, never text a page back, unless no sentence starts on its
-// page; the paragraph rule sizes the band, the page rule picks what it shows.
+// page; each sentence's measured translation sizes the band of the page it starts on,
+// the page rule picks what it shows.
 
 export type PageSpan = { word_start_index: number; word_end_index: number }
 
@@ -14,22 +15,27 @@ function startsFrom(sentence: SentenceWords, word: number): boolean {
   return (firstWord(sentence) ?? -1) >= word
 }
 
+export type BandSentence = { word_index: number; translation: string }
+
 /**
- * The translations a paragraph's band may show — those of every sentence that
- * starts in the paragraph. The band stacks them to reserve the tallest.
+ * The sentences that start in a paragraph and carry a translation, each keyed by
+ * its first word — the word a page must hold to reserve that sentence's band.
  */
-export function paragraphBandTranslations(
+export function paragraphBandSentences(
   paragraph: SentenceWords,
   sentences: SentenceWords[]
-): string[] {
+): BandSentence[] {
   const first = firstWord(paragraph)
   const last = paragraph.words.at(-1)?.index ?? -1
   if (first === undefined) return []
 
-  return sentences
-    .filter((s) => startsFrom(s, first) && (firstWord(s) ?? Infinity) <= last)
-    .map((s) => s.translation)
-    .filter((t): t is string => !!t)
+  const bands: BandSentence[] = []
+  for (const sentence of sentences) {
+    const word_index = firstWord(sentence)
+    if (word_index === undefined || word_index < first || word_index > last) continue
+    if (sentence.translation) bands.push({ word_index, translation: sentence.translation })
+  }
+  return bands
 }
 
 /**

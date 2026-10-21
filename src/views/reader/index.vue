@@ -108,7 +108,7 @@ const { pages, page_count, pageFootprints, spread_keys, pageIndexOfWord, spreadK
   usePagination({
     words: () => measure.value?.words ?? [],
     anchor_word: () => fold_anchor.value,
-    bandHeightOf: (paragraph_index) => measure.value?.bandHeightOf(paragraph_index) ?? 0,
+    bandHeightAt: (word_index) => measure.value?.bandHeightAt(word_index) ?? 0,
     split_mode: true,
     two_page: () => two_page.value,
     reduced_height: () => reduced_height.value,

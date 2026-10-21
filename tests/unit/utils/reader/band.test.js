@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { pageBandSentence, paragraphBandTranslations, sentenceOfWordMap } from '@/utils/reader/band'
+import { pageBandSentence, paragraphBandSentences, sentenceOfWordMap } from '@/utils/reader/band'
 
 // Sentence i covers words [3i, 3i + 2].
 function sentence(index, translation = `t${index}`) {
@@ -20,19 +20,34 @@ function paragraphOf(...members) {
 const SENTENCES = [0, 1, 2, 3].map((i) => sentence(i))
 const MAP = sentenceOfWordMap(SENTENCES)
 
-describe('paragraphBandTranslations', () => {
-  test('lists the translations of every sentence that starts in the paragraph', () => {
+describe('paragraphBandSentences', () => {
+  test('lists every sentence that starts in the paragraph, keyed by its first word', () => {
     const paragraph = paragraphOf(SENTENCES[1], SENTENCES[2])
-    expect(paragraphBandTranslations(paragraph, SENTENCES)).toEqual(['t1', 't2'])
+    expect(paragraphBandSentences(paragraph, SENTENCES)).toEqual([
+      { word_index: 3, translation: 't1' },
+      { word_index: 6, translation: 't2' }
+    ])
+  })
+
+  test('skips a sentence carried in from the paragraph before', () => {
+    const paragraph = {
+      ...SENTENCES[1],
+      words: [...SENTENCES[1].words.slice(1), ...SENTENCES[2].words]
+    }
+    expect(paragraphBandSentences(paragraph, SENTENCES)).toEqual([
+      { word_index: 6, translation: 't2' }
+    ])
   })
 
   test('skips sentences without a translation', () => {
     const sentences = [sentence(0), sentence(1, null)]
-    expect(paragraphBandTranslations(paragraphOf(...sentences), sentences)).toEqual(['t0'])
+    expect(paragraphBandSentences(paragraphOf(...sentences), sentences)).toEqual([
+      { word_index: 0, translation: 't0' }
+    ])
   })
 
   test('an empty paragraph has nothing to show', () => {
-    expect(paragraphBandTranslations({ ...SENTENCES[0], words: [] }, SENTENCES)).toEqual([])
+    expect(paragraphBandSentences({ ...SENTENCES[0], words: [] }, SENTENCES)).toEqual([])
   })
 })
 

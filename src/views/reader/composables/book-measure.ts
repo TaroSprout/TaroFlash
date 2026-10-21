@@ -2,7 +2,12 @@ import { computed, onBeforeUnmount, ref, shallowRef, toValue, watch } from 'vue'
 import type { ComputedRef, MaybeRefOrGetter, ShallowRef } from 'vue'
 import type { SentenceWords } from '@/utils/transcript'
 import type { MeasuredWord } from '@/utils/reader/pagination'
-import type { BookGeometry, ParagraphGeometry, WordGeometry } from '@/utils/reader/measure'
+import type {
+  BookGeometry,
+  ParagraphGeometry,
+  SentenceBand,
+  WordGeometry
+} from '@/utils/reader/measure'
 import { stitchMeasuredWords } from '@/utils/reader/measure'
 
 export type BookMeasureOptions = {
@@ -20,7 +25,7 @@ export type BookMeasure = {
   words: ComputedRef<MeasuredWord[]>
   render_paragraphs: ComputedRef<SentenceWords[]>
   fully_measured: ComputedRef<boolean>
-  bandHeightOf: (paragraph_index: number) => number
+  bandHeightAt: (word_index: number) => number
 }
 
 type IdleDeadline = { timeRemaining: () => number }
@@ -76,12 +81,12 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
     () => paragraph_count.value > 0 && measured.value.size >= paragraph_count.value
   )
 
-  // Band heights keyed by the paragraph's own sparse `.index` — what the fold asks
-  // for — rather than the array position `measured` is keyed by.
-  const band_by_index = computed(() => {
+  // Band heights keyed by the first word of the sentence they translate — what the
+  // fold asks for, word by word.
+  const band_by_word = computed(() => {
     const map = new Map<number, number>()
     for (const geometry of measured.value.values()) {
-      map.set(geometry.paragraph_index, geometry.band_height)
+      for (const band of geometry.bands) map.set(band.word_index, band.height)
     }
     return map
   })
@@ -258,8 +263,10 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
     gap_cache.set(key, value)
   }
 
-  function bandHeightOf(paragraph_index: number): number {
-    return band_by_index.value.get(paragraph_index) ?? 0
+  // The band of the sentence starting at a word; 0 for a word no translated
+  // sentence starts at.
+  function bandHeightAt(word_index: number): number {
+    return band_by_word.value.get(word_index) ?? 0
   }
 
   watch(() => toValue(paragraphs), reset)
@@ -272,7 +279,7 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
     restart()
   }
 
-  return { words, render_paragraphs, fully_measured, bandHeightOf }
+  return { words, render_paragraphs, fully_measured, bandHeightAt }
 }
 
 function readParagraphGeometry(
@@ -284,14 +291,23 @@ function readParagraphGeometry(
   if (!p_el) return null
 
   const p_rect = p_el.getBoundingClientRect()
-  const band_el = band_host?.querySelector<HTMLElement>(`[data-band-index="${paragraph.index}"]`)
 
   return {
     paragraph_index: paragraph.index,
     height: p_rect.height,
-    band_height: band_el?.offsetHeight ?? 0,
+    bands: readBands(band_host, paragraph.index),
     words: readWords(p_el, p_rect.top)
   }
+}
+
+function readBands(band_host: HTMLElement | null, paragraph_index: number): SentenceBand[] {
+  const group = band_host?.querySelector<HTMLElement>(`[data-band-paragraph="${paragraph_index}"]`)
+  if (!group) return []
+
+  return [...group.querySelectorAll<HTMLElement>('[data-band-word]')].map((el) => ({
+    word_index: Number(el.dataset.bandWord),
+    height: el.offsetHeight
+  }))
 }
 
 function readWords(paragraph_el: HTMLElement, paragraph_top: number): WordGeometry[] {

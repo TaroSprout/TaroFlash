@@ -10,7 +10,7 @@ function paginationOptions(overrides = {}) {
   return {
     words: ref([]),
     anchor_word: ref(0),
-    bandHeightOf: () => 0,
+    bandHeightAt: () => 0,
     split_mode: ref(false),
     two_page: ref(false),
     reduced_height: ref(100),
