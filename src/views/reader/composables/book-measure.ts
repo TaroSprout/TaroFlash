@@ -11,8 +11,8 @@ export type BookMeasureOptions = {
   paragraphs: MaybeRefOrGetter<SentenceWords[]>
   width: MaybeRefOrGetter<number>
   anchor_paragraph: MaybeRefOrGetter<number>
-  // True while the reader is moving the strip: a paragraph measured then renumbers
-  // the spreads under the gesture, so measuring waits until it rests.
+  // True while the reader is moving the strip: a paragraph measured then grows the
+  // track ahead of the shown spread under the gesture, so measuring waits until it rests.
   paused?: MaybeRefOrGetter<boolean>
 }
 

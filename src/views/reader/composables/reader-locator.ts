@@ -2,9 +2,9 @@ import { onMounted, readonly, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 
 export type ReaderLocatorOptions = {
-  // The first word of the laid-out spread holding `word`, or undefined when no
-  // laid-out page holds it.
-  spreadStartOf: (word: number) => number | undefined
+  // The key (first word) of the laid-out spread holding `word`, or undefined when
+  // no laid-out page holds it.
+  spreadKeyOf: (word: number) => number | undefined
 }
 
 export type ReaderLocator = {
@@ -29,7 +29,7 @@ export type ReaderLocator = {
  * to the page they were on.
  */
 export function useReaderLocator(options: ReaderLocatorOptions): ReaderLocator {
-  const { spreadStartOf } = options
+  const { spreadKeyOf } = options
 
   const locator = ref(0)
   const fold_anchor = ref(0)
@@ -52,7 +52,7 @@ export function useReaderLocator(options: ReaderLocatorOptions): ReaderLocator {
 
   // Watched from mount: the spreads come from pages the caller folds from `fold_anchor` later.
   onMounted(() => {
-    watch([locator, () => spreadStartOf(locator.value)], ([word, start]) => place(word, start), {
+    watch([locator, () => spreadKeyOf(locator.value)], ([word, start]) => place(word, start), {
       immediate: true
     })
   })

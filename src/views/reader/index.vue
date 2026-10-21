@@ -102,7 +102,7 @@ const split_cap = computed(() => Math.round(viewport_height.value * SPLIT_CAP_RA
 // The reading position drives what gets measured first, and the fold anchor it
 // derives is where pages assemble from.
 const { locator, fold_anchor, moveTo } = useReaderLocator({
-  spreadStartOf: (word) => spreadKeyOf(word)
+  spreadKeyOf: (word) => spreadKeyOf(word)
 })
 const anchor_paragraph = computed(() => {
   const position = paragraphs.value.findIndex((p) => p.words.some((w) => w.index === locator.value))
@@ -284,7 +284,8 @@ function measureFrames() {
 }
 
 // True from a swipe until the strip has rested for STRIP_STILL_MS: one swipe can
-// rest between turns, and a paragraph measured then renumbers the spreads under it.
+// rest between turns, and a paragraph measured then grows the track ahead of the
+// shown spread, moving the scroll offset under the swipe.
 const strip_moving = ref(false)
 let still_timer: ReturnType<typeof setTimeout> | undefined
 

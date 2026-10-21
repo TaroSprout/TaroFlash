@@ -17,7 +17,7 @@ function withLocator({ lo = 0, hi = 99 } = {}) {
   const host = createApp({
     setup() {
       result = useReaderLocator({
-        spreadStartOf: (word) => {
+        spreadKeyOf: (word) => {
           const { lo, hi } = laid_out.value
           if (word < lo || word > hi) return undefined
           return Math.floor(word / 10) * 10
@@ -98,7 +98,7 @@ describe('useReaderLocator', () => {
     let result
     const host = createApp({
       setup() {
-        result = useReaderLocator({ spreadStartOf: () => undefined })
+        result = useReaderLocator({ spreadKeyOf: () => undefined })
         result.moveTo(12)
         return () => null
       }
