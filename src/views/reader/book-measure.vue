@@ -2,6 +2,8 @@
 import { computed, useTemplateRef } from 'vue'
 import type { SentenceWords } from '@/utils/transcript'
 import { useBookMeasure } from './composables/book-measure'
+// Measures with the page's own paragraph, so the measure wraps exactly as the page does.
+import ReaderParagraph from './paragraph.vue'
 import { useReaderType } from './composables/reader-look'
 
 type BookMeasureProps = {
@@ -65,25 +67,14 @@ defineExpose({ words, fully_measured, bandHeightOf })
       :class="type.text"
       :style="{ width: `${width}px` }"
     >
-      <div
-        v-for="paragraph in render_paragraphs"
+      <reader-paragraph
+        v-for="(paragraph, i) in render_paragraphs"
         :key="paragraph.index"
-        v-memo="[paragraph.index]"
-        :data-paragraph="paragraph.index"
-        class="mt-[0.5lh] first:mt-0"
-      >
-        <ruby
-          v-for="word in paragraph.words"
-          :key="word.index"
-          :data-word-index="word.index"
-          :data-paragraph-index="paragraph.index"
-          class="[ruby-align:center]"
-          ><span class="inline-block leading-none">{{ word.display }}</span
-          ><rt v-if="word.reading" class="-translate-y-1 text-ink-muted" :class="type.reading"
-            ><span class="inline-block -mx-[0.1em] sm:-mx-[0.2em]">{{ word.reading }}</span></rt
-          ></ruby
-        >
-      </div>
+        v-memo="[paragraph.index, i > 0]"
+        :class="{ 'mt-[0.5lh]': i > 0 }"
+        :words="paragraph.words"
+        :paragraph-index="paragraph.index"
+      />
     </div>
 
     <div
