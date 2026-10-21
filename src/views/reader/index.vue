@@ -101,7 +101,9 @@ const split_cap = computed(() => Math.round(viewport_height.value * SPLIT_CAP_RA
 
 // The reading position drives what gets measured first, and the fold anchor it
 // derives is where pages assemble from.
-const { locator, fold_anchor, moveTo } = useReaderLocator({ spreadStartOf })
+const { locator, fold_anchor, moveTo } = useReaderLocator({
+  spreadStartOf: (word) => spreadKeyOf(word)
+})
 const anchor_paragraph = computed(() => {
   const position = paragraphs.value.findIndex((p) => p.words.some((w) => w.index === locator.value))
   return position < 0 ? 0 : position
@@ -117,16 +119,17 @@ const primary_page_class = computed(() => `${PAGE_TOP} pb-(--reader-controls-h) 
 const frame_reduced_class = computed(() => `${PAGE_TOP} ${RESERVE_CONTROLS} ${primary_x.value}`)
 const frame_full_class = computed(() => `${PAGE_TOP} ${primary_x.value}`)
 
-const { pages, page_count, anchor_page, pageFootprints, pageIndexOfWord } = usePagination({
-  words: () => measure.value?.words ?? [],
-  anchor_word: () => fold_anchor.value,
-  bandHeightOf: (paragraph_index) => measure.value?.bandHeightOf(paragraph_index) ?? 0,
-  split_mode: true,
-  two_page: () => two_page.value,
-  reduced_height: () => reduced_height.value,
-  full_height: () => full_height.value,
-  split_cap: () => split_cap.value
-})
+const { pages, page_count, anchor_page, pageFootprints, pageIndexOfWord, spreadKeyOf } =
+  usePagination({
+    words: () => measure.value?.words ?? [],
+    anchor_word: () => fold_anchor.value,
+    bandHeightOf: (paragraph_index) => measure.value?.bandHeightOf(paragraph_index) ?? 0,
+    split_mode: true,
+    two_page: () => two_page.value,
+    reduced_height: () => reduced_height.value,
+    full_height: () => full_height.value,
+    split_cap: () => split_cap.value
+  })
 
 function isLaidOut(word: number) {
   return pages.value.some(
@@ -311,12 +314,6 @@ function spreadOfWord(word_index: number): number {
   if (page_index < 0) return desired_spread.value
 
   return spreadOfPage(page_index, two_page.value)
-}
-
-function spreadStartOf(word_index: number): number | undefined {
-  const page_index = pageIndexOfWord(word_index)
-  if (page_index < 0) return undefined
-  return firstWordOfSpread(spreadOfPage(page_index, two_page.value))
 }
 
 function firstWordOfSpread(spread: number): number | undefined {

@@ -101,6 +101,54 @@ describe('usePagination', () => {
     expect(pageIndexOfWord(4)).toBe(1)
   })
 
+  test('spreadKeyOf names the spread holding a word by its first word', () => {
+    const words = ref([
+      word(0, 0, 0, 10),
+      word(1, 0, 10, 20),
+      word(2, 0, 20, 30),
+      word(3, 0, 30, 40),
+      word(4, 0, 40, 50),
+      word(5, 0, 50, 60)
+    ])
+
+    const { spread_keys, spreadKeyOf } = usePagination(
+      paginationOptions({
+        words,
+        two_page: ref(true),
+        reduced_height: ref(15),
+        full_height: ref(15)
+      })
+    )
+
+    expect(spread_keys.value).toEqual([0, 2, 4])
+    expect(spreadKeyOf(3)).toBe(2)
+    expect(spreadKeyOf(999)).toBeUndefined()
+  })
+
+  test('an earlier page laid out ahead keeps the later spread keys', () => {
+    const later = [word(4, 1, 40, 50), word(5, 1, 50, 60)]
+    const words = ref(later)
+
+    const { spread_keys, spreadKeyOf } = usePagination(
+      paginationOptions({
+        words,
+        anchor_word: ref(4),
+        reduced_height: ref(15),
+        full_height: ref(15)
+      })
+    )
+    expect(spreadKeyOf(5)).toBe(5)
+
+    words.value = [
+      word(2, 0, 0, 10),
+      word(3, 0, 10, 20),
+      ...later.map((w) => ({ ...w, top: w.top - 10, bottom: w.bottom - 10 }))
+    ]
+
+    expect(spread_keys.value.slice(-2)).toEqual([4, 5])
+    expect(spreadKeyOf(5)).toBe(5)
+  })
+
   test('an unmeasured word index is a miss — page -1', () => {
     const { pageIndexOfWord } = usePagination(
       paginationOptions({ words: ref([word(0, 0, 0, 10)]) })

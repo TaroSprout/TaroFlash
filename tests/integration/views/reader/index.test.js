@@ -117,6 +117,7 @@ function mountReader({
   page_count = 3,
   pages = [],
   pageIndexOfWord = () => 0,
+  spreadKeyOf = () => undefined,
   onTurn = vi.fn(),
   stubs = {},
   resize = { viewport_width: ref(1000), viewport_height: ref(800), frozen: ref(false) },
@@ -130,7 +131,9 @@ function mountReader({
     page_count: ref(page_count),
     anchor_page: ref(0),
     pageFootprints: ref([]),
-    pageIndexOfWord
+    spread_keys: ref([]),
+    pageIndexOfWord,
+    spreadKeyOf
   })
   mockUsePageAudioSync.mockReturnValue({ desired_spread: ref(0), onTurn })
   mockUseWordSelection.mockReturnValue(
@@ -268,7 +271,8 @@ describe('ReaderView', () => {
   test('folds the pages from the located word when it lands off every laid-out page', async () => {
     mountReader({
       pages: [{ word_start_index: 0, word_end_index: 5, footprint: 0, empty: false }],
-      pageIndexOfWord: (word) => (word <= 5 ? 0 : -1)
+      pageIndexOfWord: (word) => (word <= 5 ? 0 : -1),
+      spreadKeyOf: (word) => (word <= 5 ? 0 : undefined)
     })
     const { anchor_word } = mockUsePagination.mock.calls.at(-1)[0]
     const { locate } = mockUsePageAudioSync.mock.calls.at(-1)[0]
