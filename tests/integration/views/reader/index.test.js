@@ -366,7 +366,11 @@ describe('ReaderView', () => {
       }
     })
     const reader = makeReader({ popover_open: ref(true) })
-    mountReader({ reader, stubs: { PageStrip: MovingStripStub } })
+    mountReader({
+      reader,
+      pages: [{ word_start_index: 0, word_end_index: 5, footprint: 0, empty: false }],
+      stubs: { PageStrip: MovingStripStub }
+    })
 
     at_rest.value = false
     await nextTick()

@@ -7,6 +7,7 @@ import { usePageAudioSync } from './composables/reader-sync'
 import { useReaderLocator } from './composables/reader-locator'
 import { useResizeFreeze } from './composables/resize-freeze'
 import { useReaderLayout } from './composables/reader-layout'
+import { useReaderPhase } from './composables/reader-phase'
 import { useWordSelection, type WordRange } from '@/composables/audio-reader/word-selection'
 import { spreadOfPage } from '@/utils/reader/spread'
 import { paddingStyle } from '@/utils/reader/layout'
@@ -72,7 +73,7 @@ const measure_key = ref('')
 const { viewport_width, viewport_height, frozen } = useResizeFreeze({
   viewport,
   layers: () => [surface.value, dock.value],
-  ready: () => resume_ready.value
+  ready: () => spread_laid_out.value
 })
 
 const layout = useReaderLayout({ width: viewport_width, height: viewport_height })
@@ -151,15 +152,6 @@ function onViewportPointerDown(event: PointerEvent) {
   selectionApi.onPointerDown(event)
 }
 
-// Swiping to another page leaves the word behind, so its popover closes as soon as
-// the strip starts to move.
-watch(
-  () => strip.value?.at_rest ?? true,
-  (at_rest) => {
-    if (!at_rest && popover_open.value) closeTerm()
-  }
-)
-
 // A phone keeps a tighter gap above its controls, and stacks the times under the track.
 const reader_style = computed(
   () =>
@@ -202,7 +194,7 @@ const book_last_word = computed(() => paragraphs.value.at(-1)?.words.at(-1)?.ind
 // as paragraphs measure in, and revealing it would show it fill in line by line.
 // The fold anchor must be laid out too: a re-measure can anchor a paragraph behind
 // the locator, and its page would reflow when that paragraph measures in.
-const resume_ready = computed(() => {
+const spread_laid_out = computed(() => {
   if (!isLaidOut(locator.value) || !isLaidOut(fold_anchor.value)) return false
 
   const page = pageIndexOfWord(locator.value)
@@ -213,11 +205,25 @@ const resume_ready = computed(() => {
   return measured.at(-1)?.index === book_last_word.value
 })
 
-// Veil the reader until the lesson is in, its resume point applied, and the resume
-// page laid out — so the reveal shows a finished page, not a reflow. A resize hides
+const phase = useReaderPhase({
+  loaded: () => !!lesson.value && restored.value,
+  laid_out: () => spread_laid_out.value,
+  resize: () => (frozen.value ? 'resizing' : 'idle'),
+  moving: () => !(strip.value?.at_rest ?? true)
+})
+
+// Veil the reader until the lesson is in, its resume point applied, and the reading
+// spread laid out — so the reveal shows a finished page, not a reflow. A resize hides
 // its re-layout under its own snapshot instead.
-const show_skeleton = computed(
-  () => !frozen.value && (!lesson.value || !restored.value || !resume_ready.value)
+const show_skeleton = computed(() => phase.value === 'loading')
+
+// Swiping to another page leaves the word behind, so its popover closes as soon as
+// the strip starts to move.
+watch(
+  () => phase.value === 'turning',
+  (turning) => {
+    if (turning && popover_open.value) closeTerm()
+  }
 )
 
 async function reflowLayout() {
@@ -280,7 +286,7 @@ watch(layout, reflowLayout, { immediate: true })
           :viewport-width="viewport_width"
           :spread-keys="spread_keys"
           :position="locator"
-          :ready="resume_ready"
+          :ready="spread_laid_out"
           @turn="onTurn"
         >
           <template #default="{ pageIndex, primary }">
