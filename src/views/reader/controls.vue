@@ -5,7 +5,7 @@ import UiIcon from '@/components/ui-kit/icon.vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import Scrubber from './scrubber.vue'
 import ReaderSettings from './reader-settings.vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { injectReaderLayout } from './composables/reader-layout'
 import { emitSfx } from '@/sfx/bus'
 import type { AudioPlayer } from './composables/audio-player'
 
@@ -31,7 +31,8 @@ const is_playing = computed(() => player.is_playing.value)
 
 // Desktop shows the settings in a popover on the trigger; mobile leaves them to the
 // reader's sheet. Gated so the popover's outside-click listener never attaches on mobile.
-const is_mobile = useMatchMedia('w<md')
+const layout = injectReaderLayout()
+const is_mobile = computed(() => layout.value.mode === 'phone')
 const popover_open = computed(() => settingsOpen && !is_mobile.value)
 
 function toggleSettings() {

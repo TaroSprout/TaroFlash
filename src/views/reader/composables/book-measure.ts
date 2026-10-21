@@ -10,6 +10,9 @@ export type BookMeasureOptions = {
   band_host: Readonly<ShallowRef<HTMLElement | null>>
   paragraphs: MaybeRefOrGetter<SentenceWords[]>
   width: MaybeRefOrGetter<number>
+  // Names everything that changes how a paragraph wraps at this width — the layout's
+  // key. A measure is cached per key; without one, per width.
+  layout_key?: MaybeRefOrGetter<string | undefined>
   anchor_paragraph: MaybeRefOrGetter<number>
   // True while the reader is moving the strip: a paragraph measured then grows the
   // track ahead of the shown spread under the gesture, so measuring waits until it rests.
@@ -46,17 +49,30 @@ function scheduleIdle(run: (deadline: IdleDeadline) => void): () => void {
 
 /**
  * Measure the book on idle, a batch of paragraphs at a time rendered into the
- * hidden host and measured one by one, rippling outward from the reading position, and cache each paragraph's geometry per column width. The
- * reading page can be laid out the instant its own paragraph is measured, while
- * the rest of the book fills in behind playback; a width already fully measured
- * reloads from cache with no re-measure. `words` stitches the contiguous run of
+ * hidden host and measured one by one, rippling outward from the reading position,
+ * and cache each paragraph's geometry per layout key. The reading page can be laid
+ * out the instant its own paragraph is measured, while the rest of the book fills
+ * in behind playback; a layout already fully measured reloads from cache with no
+ * re-measure. `words` stitches the contiguous run of
  * measured paragraphs around the anchor into one coordinate space for the fold.
  */
 export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
-  const { measure_host, band_host, paragraphs, width, anchor_paragraph, paused = false } = options
+  const {
+    measure_host,
+    band_host,
+    paragraphs,
+    width,
+    layout_key,
+    anchor_paragraph,
+    paused = false
+  } = options
 
-  const cache = new Map<number, Map<number, ParagraphGeometry>>()
-  const gap_cache = new Map<number, number>()
+  const cache = new Map<string, Map<number, ParagraphGeometry>>()
+  const gap_cache = new Map<string, number>()
+
+  function cacheKey(): string {
+    return toValue(layout_key) ?? String(toValue(width))
+  }
 
   const measured = shallowRef<Map<number, ParagraphGeometry>>(new Map())
   // The array positions rendered into the hidden host for measuring now.
@@ -185,9 +201,10 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
       return
     }
 
-    const cached = cache.get(w)
+    const key = cacheKey()
+    const cached = cache.get(key)
     measured.value = cached ? new Map(cached) : new Map()
-    gap.value = gap_cache.get(w) ?? 0
+    gap.value = gap_cache.get(key) ?? 0
     batch.value = []
 
     if (fully_measured.value) return
@@ -214,7 +231,7 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
         waiting = true
         return
       }
-      if (!measureParagraph(host, w, target)) break
+      if (!measureParagraph(host, cacheKey(), target)) break
       if (deadline.timeRemaining() <= MIN_SLICE_MS) break
       target = nextInBatch()
     }
@@ -229,20 +246,20 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
     return batch.value.find((position) => !measured.value.has(position))
   }
 
-  function measureParagraph(host: HTMLElement, w: number, paragraph_index: number): boolean {
+  function measureParagraph(host: HTMLElement, key: string, paragraph_index: number): boolean {
     const paragraph = toValue(paragraphs)[paragraph_index]
     if (!paragraph) return false
 
     const geometry = readParagraphGeometry(host, band_host.value, paragraph)
     if (!geometry) return false
 
-    const store = cache.get(w) ?? new Map<number, ParagraphGeometry>()
+    const store = cache.get(key) ?? new Map<number, ParagraphGeometry>()
     store.set(paragraph_index, geometry)
-    cache.set(w, store)
+    cache.set(key, store)
 
-    if (gap.value === 0) seedGap(host, w)
+    if (gap.value === 0) seedGap(host, key)
 
-    if (toValue(width) === w) {
+    if (cacheKey() === key) {
       const next = new Map(measured.value)
       next.set(paragraph_index, geometry)
       measured.value = next
@@ -251,11 +268,11 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
     return true
   }
 
-  function seedGap(host: HTMLElement, w: number) {
+  function seedGap(host: HTMLElement, key: string) {
     const value = readGap(host)
     if (value === null) return
     gap.value = value
-    gap_cache.set(w, value)
+    gap_cache.set(key, value)
   }
 
   function bandHeightOf(paragraph_index: number): number {
@@ -272,7 +289,7 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
   )
 
   watch(() => toValue(paragraphs), reset)
-  watch(() => toValue(width), restart)
+  watch([cacheKey, () => toValue(width)], restart)
   watch([measure_host, band_host], restart, { immediate: true })
 
   function reset() {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useReaderType } from './composables/reader-look'
+import { injectReaderLayout } from './composables/reader-layout'
 import type { DisplayWord } from '@/utils/transcript'
 
 type ReaderParagraphProps = {
@@ -9,7 +9,7 @@ type ReaderParagraphProps = {
 
 const { words, paragraphIndex } = defineProps<ReaderParagraphProps>()
 
-const type = useReaderType()
+const layout = injectReaderLayout()
 </script>
 
 <template>
@@ -30,8 +30,8 @@ const type = useReaderType()
         v-if="word.reading"
         data-testid="reader-word__reading"
         class="-translate-y-1 select-none text-ink-muted"
-        :class="type.reading"
-        ><span class="inline-block -mx-[0.1em] sm:-mx-[0.2em]">{{ word.reading }}</span></rt
+        :class="layout.type.reading"
+        ><span class="inline-block" :class="layout.type.reading_inset">{{ word.reading }}</span></rt
       ></ruby
     >
   </div>

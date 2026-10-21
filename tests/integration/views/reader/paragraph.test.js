@@ -1,6 +1,9 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
+import { computed } from 'vue'
 import ReaderParagraph from '@/views/reader/paragraph.vue'
+import { readerLayoutKey } from '@/views/reader/composables/reader-layout'
+import { readerLayout } from '@/utils/reader/layout'
 
 const WORDS = [
   { display: 'hello', start: 0, index: 0 },
@@ -55,5 +58,19 @@ describe('ReaderParagraph', () => {
     const wrapper = mountParagraph({ paragraphIndex: 3 })
 
     expect(wrapper.find('[data-testid="reader-paragraph"]').attributes('data-paragraph')).toBe('3')
+  })
+
+  test("sets its reading in the reader layout's type scale", () => {
+    const layout = computed(() =>
+      readerLayout({ width: 1000, height: 800, screen: 'lg', text_size: 'large' })
+    )
+    const wrapper = shallowMount(ReaderParagraph, {
+      props: { words: WORDS, paragraphIndex: 0 },
+      global: { provide: { [readerLayoutKey]: layout } }
+    })
+
+    const reading = wrapper.find('[data-testid="reader-word__reading"]')
+    expect(reading.classes()).toContain('text-lg')
+    expect(reading.find('span').classes()).toContain('-mx-[0.2em]')
   })
 })

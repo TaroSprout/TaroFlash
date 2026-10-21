@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import { dockSlideIn, dockSlideOut } from '@/utils/animations/dock-slide'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { injectReaderLayout } from '../composables/reader-layout'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import TermCard from './term-card.vue'
 
@@ -31,7 +32,8 @@ const emit = defineEmits<{
 
 // Desktop anchors a popover to the selected word; mobile slides up a sheet.
 // On desktop the popover draws the bevel round the card and its arrow as one shape.
-const is_mobile = useMatchMedia('w<md')
+const layout = injectReaderLayout()
+const is_mobile = computed(() => layout.value.mode === 'phone')
 
 // The scrim fades while the sheet slides up from the bottom edge, as the mobile dock does.
 function sheetParts(el: Element) {
