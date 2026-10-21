@@ -2,6 +2,7 @@
 import { computed, useTemplateRef } from 'vue'
 import { usePageStrip } from './composables/page-strip'
 import { SPREAD_GAP, pageWidth, slotsForSpread } from '@/utils/reader/spread'
+import type { ReaderPhase } from './composables/reader-phase'
 
 type PageStripProps = {
   pageCount: number
@@ -11,8 +12,8 @@ type PageStripProps = {
   spreadKeys: number[]
   // The word whose spread to show.
   position: number
-  // False while the reading spread is still laying out (a load or a re-measure).
-  ready?: boolean
+  // The strip shows the reading spread and takes swipes once the reader is ready or turning.
+  phase?: ReaderPhase
 }
 
 type PageStripEmits = {
@@ -25,7 +26,7 @@ const {
   viewportWidth,
   spreadKeys,
   position,
-  ready = true
+  phase = 'ready'
 } = defineProps<PageStripProps>()
 
 const emit = defineEmits<PageStripEmits>()
@@ -43,7 +44,7 @@ const { spreads, at_rest } = usePageStrip({
   spread_keys: () => spreadKeys,
   item_size: () => viewportWidth,
   position: () => position,
-  ready: () => ready,
+  ready: () => phase === 'ready' || phase === 'turning',
   onTurn: (key) => emit('turn', key)
 })
 

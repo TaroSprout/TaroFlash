@@ -286,7 +286,7 @@ watch(layout, reflowLayout, { immediate: true })
           :viewport-width="viewport_width"
           :spread-keys="spread_keys"
           :position="locator"
-          :ready="spread_laid_out"
+          :phase="phase"
           @turn="onTurn"
         >
           <template #default="{ pageIndex, primary }">

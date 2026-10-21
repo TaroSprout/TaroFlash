@@ -5,7 +5,7 @@ import PageStrip from '@/views/reader/page-strip.vue'
 
 const { mockUsePageStrip, captured } = vi.hoisted(() => ({
   mockUsePageStrip: vi.fn(),
-  captured: { onTurn: null }
+  captured: { onTurn: null, ready: null }
 }))
 
 vi.mock('@/views/reader/composables/page-strip', () => ({
@@ -18,8 +18,10 @@ function windowOf(indices, keys = indices.map((i) => i * 10)) {
 
 beforeEach(() => {
   captured.onTurn = null
+  captured.ready = null
   mockUsePageStrip.mockImplementation((options) => {
     captured.onTurn = options.onTurn
+    captured.ready = options.ready
     return { spreads: windowOf([0]), center: ref(0), at_rest: ref(true) }
   })
 })
@@ -79,6 +81,21 @@ describe('PageStrip', () => {
     })
 
     expect(wrapper.vm.at_rest).toBe(true)
+  })
+
+  test.each([
+    ['loading', false],
+    ['settling', false],
+    ['ready', true],
+    ['turning', true]
+  ])('while %s the strip is ready: %s', async (phase, ready) => {
+    const wrapper = shallowMount(PageStrip, {
+      props: { pageCount: 4, twoPage: false, viewportWidth: 400, spreadKeys: [0], position: 0 }
+    })
+
+    await wrapper.setProps({ phase })
+
+    expect(captured.ready()).toBe(ready)
   })
 
   test('single-page mode renders one slot per spread', () => {
