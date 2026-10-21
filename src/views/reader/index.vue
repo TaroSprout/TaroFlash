@@ -1,14 +1,5 @@
 <script setup lang="ts">
-import {
-  computed,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  provide,
-  ref,
-  useTemplateRef,
-  watch
-} from 'vue'
+import { computed, nextTick, onBeforeUnmount, provide, ref, useTemplateRef, watch } from 'vue'
 import { useLessonReader, lessonReaderKey } from './composables/lesson-reader'
 import { useReaderProgress } from './composables/reader-progress'
 import { usePagination } from './composables/pagination'
@@ -69,8 +60,6 @@ const { restored } = useReaderProgress(collection_id, lesson_id, player)
 const viewport = useTemplateRef<HTMLElement>('viewport')
 const surface = useTemplateRef<HTMLElement>('surface')
 const dock = useTemplateRef<HTMLElement>('dock')
-const frame_reduced = useTemplateRef<HTMLElement>('frame_reduced')
-const frame_full = useTemplateRef<HTMLElement>('frame_full')
 const measure = useTemplateRef<InstanceType<typeof BookMeasure>>('measure')
 const strip = useTemplateRef<InstanceType<typeof PageStrip>>('strip')
 
@@ -78,8 +67,6 @@ const settings_open = ref(false)
 const reduced_height = ref(0)
 const full_height = ref(0)
 const measure_width = ref(0)
-
-let frame_ro: ResizeObserver | undefined
 
 const { viewport_width, viewport_height, frozen } = useResizeFreeze({
   viewport,
@@ -107,17 +94,11 @@ const anchor_paragraph = computed(() => {
   return position < 0 ? 0 : position
 })
 
-// Frames measure at the primary column so the wrap width matches what the rendered
-// page lays words out in.
 const primary_pad = computed(() => layout.value.primary_padding)
 const primary_page_style = computed(() =>
   paddingStyle(primary_pad.value, 'var(--reader-controls-h)')
 )
 const secondary_page_style = computed(() => paddingStyle(layout.value.secondary_padding))
-const frame_reduced_style = computed(() =>
-  paddingStyle(primary_pad.value, 'calc(var(--reader-controls-h) + var(--reader-feather))')
-)
-const frame_full_style = computed(() => paddingStyle(primary_pad.value))
 const dock_style = computed(() => ({
   width: `${page_width.value}px`,
   paddingLeft: `${primary_pad.value.left}px`,
@@ -276,33 +257,18 @@ const show_skeleton = computed(
   () => !frozen.value && (!lesson.value || !restored.value || !resume_ready.value)
 )
 
-onMounted(() => {
-  frame_ro = new ResizeObserver(onFrameResize)
-  if (frame_reduced.value) frame_ro.observe(frame_reduced.value)
-  if (frame_full.value) frame_ro.observe(frame_full.value)
-})
-
-onBeforeUnmount(() => frame_ro?.disconnect())
-
-function onFrameResize() {
-  if (frozen.value) return
-  measureFrames()
-}
-
-async function reflowFrames() {
+async function reflowLayout() {
   await nextTick()
-  measureFrames()
+  applyLayout()
 }
 
-function measureFrames() {
+function applyLayout() {
   // Read the shown page before any height changes, which re-folds the old words.
-  const width = frame_full.value?.clientWidth
-  if (width !== undefined && width !== measure_width.value) holdShownPage()
+  const width = layout.value.measure_width
+  if (width !== measure_width.value) holdShownPage()
 
-  if (frame_reduced.value) reduced_height.value = frame_reduced.value.clientHeight
-
-  if (!frame_full.value || width === undefined) return
-  full_height.value = frame_full.value.clientHeight
+  reduced_height.value = layout.value.reduced_height
+  full_height.value = layout.value.full_height
   measure_width.value = width
 }
 
@@ -376,7 +342,7 @@ function matchRangeAt(index: number): WordRange | null {
   return match ? { lo: match.lo, hi: match.hi } : null
 }
 
-watch([viewport_width, viewport_height], reflowFrames)
+watch(layout, reflowLayout, { immediate: true })
 </script>
 
 <template>
@@ -395,24 +361,6 @@ watch([viewport_width, viewport_height], reflowFrames)
       @pointerleave="selectionApi.onPointerLeave"
       @pointercancel="selectionApi.onPointerCancel"
     >
-      <div
-        aria-hidden="true"
-        data-testid="reader__frame-reduced"
-        class="pointer-events-none invisible absolute inset-y-0 left-0 flex flex-col"
-        :style="[frame_reduced_style, { width: `${page_width}px` }]"
-      >
-        <div ref="frame_reduced" class="min-h-0 flex-1"></div>
-      </div>
-
-      <div
-        aria-hidden="true"
-        data-testid="reader__frame-full"
-        class="pointer-events-none invisible absolute inset-y-0 left-0 flex flex-col"
-        :style="[frame_full_style, { width: `${page_width}px` }]"
-      >
-        <div ref="frame_full" data-testid="reader__frame-full-inner" class="min-h-0 flex-1"></div>
-      </div>
-
       <book-measure
         :key="measure_key"
         ref="measure"

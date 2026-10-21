@@ -425,20 +425,38 @@ describe('ReaderView', () => {
     )
   })
 
-  test('reflows the frame measurements once the viewport size settles', async () => {
+  test("measures at the layout's column width once the viewport size settles", async () => {
     const viewport_width = ref(1000)
     const viewport_height = ref(800)
     const wrapper = mountReader({
       resize: { viewport_width, viewport_height, frozen: ref(false) }
     })
-
-    const frame_full_el = wrapper.find('[data-testid="reader__frame-full-inner"]').element
-    Object.defineProperty(frame_full_el, 'clientWidth', { value: 321, configurable: true })
+    await flushPromises()
+    // Every breakpoint query matches: a phone's 20px outer margin on a 480px page.
+    expect(wrapper.findComponent(BookMeasure).props('width')).toBe(460)
 
     viewport_width.value = 1100
     await flushPromises()
 
-    expect(wrapper.findComponent(BookMeasure).props('width')).toBe(321)
+    expect(wrapper.findComponent(BookMeasure).props('width')).toBe(510)
+  })
+
+  test("hands pagination the layout's page heights", async () => {
+    mountReader()
+    await flushPromises()
+
+    const options = mockUsePagination.mock.calls[0][0]
+    // Below sm: a 32px top, and 56px controls with a 20px feather under the reduced page.
+    expect(options.full_height()).toBe(768)
+    expect(options.reduced_height()).toBe(692)
+    expect(options.split_cap()).toBe(320)
+  })
+
+  test('renders no hidden frame probes', () => {
+    const wrapper = mountReader()
+
+    expect(wrapper.find('[data-testid="reader__frame-full"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="reader__frame-reduced"]').exists()).toBe(false)
   })
 
   test('slicesForPage returns no slices for an empty page', () => {
