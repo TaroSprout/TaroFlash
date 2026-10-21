@@ -72,8 +72,8 @@ describe('pageBandSentence', () => {
     expect(pageBandSentence(page, null, SENTENCES, MAP)).toBe(SENTENCES[2])
   })
 
-  test('a page wholly inside a carried-over sentence shows that sentence', () => {
+  test('a page wholly inside a carried-over sentence shows nothing', () => {
     const page = { word_start_index: 4, word_end_index: 5 }
-    expect(pageBandSentence(page, null, SENTENCES, MAP)).toBe(SENTENCES[1])
+    expect(pageBandSentence(page, null, SENTENCES, MAP)).toBeNull()
   })
 })
