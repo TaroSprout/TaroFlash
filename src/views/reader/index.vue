@@ -13,6 +13,7 @@ import { useLessonReader, lessonReaderKey } from './composables/lesson-reader'
 import { useReaderProgress } from './composables/reader-progress'
 import { usePagination } from './composables/pagination'
 import { usePageAudioSync } from './composables/reader-sync'
+import { useReaderLocator } from './composables/reader-locator'
 import { useResizeFreeze } from './composables/resize-freeze'
 import { useMatchMedia } from '@/composables/ui/media-query'
 import { useWordSelection, type WordRange } from '@/composables/audio-reader/word-selection'
@@ -98,16 +99,11 @@ const two_page = computed(() => isTwoPage(viewport_width.value))
 const page_width = computed(() => pageWidth(viewport_width.value, two_page.value))
 const split_cap = computed(() => Math.round(viewport_height.value * SPLIT_CAP_RATIO))
 
-// The reading position drives both what gets measured first and where pages
-// assemble from: the resume/active word, and its paragraph's slot in the list.
-// The anchor holds still while the reading word stays on a laid-out page, and moves
-// only when it lands off one (resume, a seek past what's measured, a re-measure):
-// tracking every word would start a fresh page at each word as it plays.
-const anchor_word = ref(0)
+// The reading position drives what gets measured first, and the fold anchor it
+// derives is where pages assemble from.
+const { locator, fold_anchor, moveTo } = useReaderLocator({ spreadStartOf })
 const anchor_paragraph = computed(() => {
-  const position = paragraphs.value.findIndex((p) =>
-    p.words.some((w) => w.index === anchor_word.value)
-  )
+  const position = paragraphs.value.findIndex((p) => p.words.some((w) => w.index === locator.value))
   return position < 0 ? 0 : position
 })
 
@@ -123,7 +119,7 @@ const frame_full_class = computed(() => `${PAGE_TOP} ${primary_x.value}`)
 
 const { pages, page_count, anchor_page, pageFootprints, pageIndexOfWord } = usePagination({
   words: () => measure.value?.words ?? [],
-  anchor_word: () => anchor_word.value,
+  anchor_word: () => fold_anchor.value,
   bandHeightOf: (paragraph_index) => measure.value?.bandHeightOf(paragraph_index) ?? 0,
   split_mode: true,
   two_page: () => two_page.value,
@@ -131,18 +127,6 @@ const { pages, page_count, anchor_page, pageFootprints, pageIndexOfWord } = useP
   full_height: () => full_height.value,
   split_cap: () => split_cap.value
 })
-
-// Only a move of the reading word re-anchors: a resume or a seek onto a page not
-// laid out. A re-measure empties the pages without moving it, and anchors on the
-// page on screen instead (holdShownPage).
-watch(
-  active_word,
-  (word) => {
-    if (word < 0 || isLaidOut(word)) return
-    anchor_word.value = word
-  },
-  { immediate: true }
-)
 
 function isLaidOut(word: number) {
   return pages.value.some(
@@ -156,6 +140,7 @@ const { desired_spread, onTurn } = usePageAudioSync({
   at_rest: () => strip.value?.at_rest ?? true,
   spreadOfWord,
   firstWordOfSpread,
+  locate: moveTo,
   seekToWord
 })
 
@@ -252,13 +237,16 @@ function onSpread(page_index: number, word: number) {
 
 const book_last_word = computed(() => paragraphs.value.at(-1)?.words.at(-1)?.index ?? -1)
 
-// The resume spread is ready once its pages are closed: a later page exists, or the
+// The locator's spread is ready once its pages are closed: a later page exists, or the
 // measured run reaches the book's end. The last page of the run is still growing
 // as paragraphs measure in, and revealing it would show it fill in line by line.
+// The fold anchor must be laid out too: a re-measure can anchor a paragraph behind
+// the locator, and its page would reflow when that paragraph measures in.
 const resume_ready = computed(() => {
-  if (!isLaidOut(anchor_word.value)) return false
+  if (!isLaidOut(locator.value) || !isLaidOut(fold_anchor.value)) return false
 
-  const spread_end = anchor_page.value + (two_page.value ? 1 : 0)
+  const page = pageIndexOfWord(locator.value)
+  const spread_end = two_page.value ? spreadOfPage(page, true) * 2 + 1 : page
   if (spread_end < page_count.value - 1) return true
 
   const measured = measure.value?.words ?? []
@@ -291,34 +279,12 @@ async function reflowFrames() {
 }
 
 function measureFrames() {
-  // Read the shown page before any height changes, which re-folds the old words.
   const width = frame_full.value?.clientWidth
-  if (width !== undefined && width !== measure_width.value) holdShownPage()
-
   if (frame_reduced.value) reduced_height.value = frame_reduced.value.clientHeight
 
   if (!frame_full.value || width === undefined) return
   full_height.value = frame_full.value.clientHeight
   measure_width.value = width
-}
-
-// The first word of the spread on screen when a resize began, read while its pages
-// still stand: by the time the new width lands, the old words have re-folded.
-let shown_at_freeze: number | undefined
-
-watch(
-  frozen,
-  (now_frozen) => {
-    if (now_frozen) shown_at_freeze = firstWordOfSpread(shownSpread())
-  },
-  { flush: 'sync' }
-)
-
-// Before a new width clears the layout, anchor on the page that was on screen.
-function holdShownPage() {
-  const word = shown_at_freeze ?? firstWordOfSpread(shownSpread())
-  shown_at_freeze = undefined
-  if (word !== undefined) anchor_word.value = word
 }
 
 // True from a swipe until the strip has rested for STRIP_STILL_MS: one swipe can
@@ -338,10 +304,6 @@ watch(
 
 onBeforeUnmount(() => clearTimeout(still_timer))
 
-function shownSpread() {
-  return strip.value?.displayed_spread ?? desired_spread.value
-}
-
 function spreadOfWord(word_index: number): number {
   if (word_index < 0) return desired_spread.value
 
@@ -349,6 +311,12 @@ function spreadOfWord(word_index: number): number {
   if (page_index < 0) return desired_spread.value
 
   return spreadOfPage(page_index, two_page.value)
+}
+
+function spreadStartOf(word_index: number): number | undefined {
+  const page_index = pageIndexOfWord(word_index)
+  if (page_index < 0) return undefined
+  return firstWordOfSpread(spreadOfPage(page_index, two_page.value))
 }
 
 function firstWordOfSpread(spread: number): number | undefined {

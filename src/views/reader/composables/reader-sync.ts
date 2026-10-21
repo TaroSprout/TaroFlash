@@ -9,6 +9,9 @@ export type PageAudioSyncOptions = {
   at_rest: MaybeRefOrGetter<boolean>
   spreadOfWord: (word_index: number) => number
   firstWordOfSpread: (spread: number) => number | undefined
+  // Moves the reading position: to the playing word while the pages follow it, and
+  // to the first word of a spread the reader turns to.
+  locate: (word_index: number) => void
   seekToWord: (word_index: number) => void
 }
 
@@ -18,7 +21,8 @@ export type PageAudioSync = {
 }
 
 export function usePageAudioSync(options: PageAudioSyncOptions): PageAudioSync {
-  const { is_playing, active_word, at_rest, spreadOfWord, firstWordOfSpread, seekToWord } = options
+  const { is_playing, active_word, at_rest, spreadOfWord, firstWordOfSpread, locate, seekToWord } =
+    options
 
   const desired_spread = ref(0)
   const pending_turn = ref<number | null>(null)
@@ -53,6 +57,7 @@ export function usePageAudioSync(options: PageAudioSyncOptions): PageAudioSync {
     pending_turn.value = null
 
     beginSettle(spread)
+    locate(word)
     seekToWord(word)
   }
 
@@ -63,6 +68,7 @@ export function usePageAudioSync(options: PageAudioSyncOptions): PageAudioSync {
 
     if (!engaged) {
       desired_spread.value = target
+      locate(word)
       return
     }
 
@@ -75,6 +81,7 @@ export function usePageAudioSync(options: PageAudioSyncOptions): PageAudioSync {
     }
 
     desired_spread.value = target
+    locate(word)
   }
 
   watch(

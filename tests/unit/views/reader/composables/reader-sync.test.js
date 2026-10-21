@@ -22,6 +22,7 @@ function firstWordOfSpread(spread) {
 function withSync({ is_playing = ref(false), active_word = ref(-1), at_rest = ref(true) } = {}) {
   let result
   const seekToWord = vi.fn()
+  const locate = vi.fn()
 
   const host = createApp({
     setup() {
@@ -31,6 +32,7 @@ function withSync({ is_playing = ref(false), active_word = ref(-1), at_rest = re
         at_rest: () => at_rest.value,
         spreadOfWord,
         firstWordOfSpread,
+        locate,
         seekToWord
       })
       return () => null
@@ -40,7 +42,7 @@ function withSync({ is_playing = ref(false), active_word = ref(-1), at_rest = re
   host.mount(document.createElement('div'))
   app = host
 
-  return { ...result, is_playing, active_word, at_rest, seekToWord }
+  return { ...result, is_playing, active_word, at_rest, seekToWord, locate }
 }
 
 describe('usePageAudioSync', () => {
@@ -54,6 +56,14 @@ describe('usePageAudioSync', () => {
       expect(seekToWord).toHaveBeenCalledWith(20)
     })
 
+    test('locates the reading position on the first word of the new spread', () => {
+      const { onTurn, locate } = withSync()
+
+      onTurn(2)
+
+      expect(locate).toHaveBeenLastCalledWith(20)
+    })
+
     test('defers the seek when the spread has no first word yet', () => {
       let result
       const seekToWord = vi.fn()
@@ -65,6 +75,7 @@ describe('usePageAudioSync', () => {
             at_rest: () => true,
             spreadOfWord,
             firstWordOfSpread: () => undefined,
+            locate: vi.fn(),
             seekToWord
           })
           return () => null
@@ -90,6 +101,7 @@ describe('usePageAudioSync', () => {
             at_rest: () => true,
             spreadOfWord,
             firstWordOfSpread: (spread) => known_words.value[spread],
+            locate: vi.fn(),
             seekToWord
           })
           return () => null
@@ -119,6 +131,16 @@ describe('usePageAudioSync', () => {
 
       expect(desired_spread.value).toBe(2)
       expect(seekToWord).not.toHaveBeenCalled()
+    })
+
+    test('locates the reading position on each word, so a resume moves it', async () => {
+      const active_word = ref(-1)
+      const { locate } = withSync({ active_word })
+
+      active_word.value = 27
+      await nextTick()
+
+      expect(locate).toHaveBeenLastCalledWith(27)
     })
   })
 
@@ -157,6 +179,23 @@ describe('usePageAudioSync', () => {
       expect(desired_spread.value).toBe(0)
     })
 
+    test('leaves the reading position where the reader is while paused', async () => {
+      const is_playing = ref(false)
+      const active_word = ref(5)
+      const { locate } = withSync({ is_playing, active_word })
+
+      is_playing.value = true
+      await nextTick()
+      is_playing.value = false
+      await nextTick()
+      locate.mockClear()
+
+      active_word.value = 45
+      await nextTick()
+
+      expect(locate).not.toHaveBeenCalled()
+    })
+
     test('does not advance while mid-scroll (not at_rest)', async () => {
       const is_playing = ref(false)
       const active_word = ref(5)
@@ -185,6 +224,20 @@ describe('usePageAudioSync', () => {
       await nextTick()
 
       expect(desired_spread.value).toBe(4)
+    })
+
+    test('moves the reading position with the playing word when playing and at rest', async () => {
+      const is_playing = ref(false)
+      const active_word = ref(5)
+      const { locate } = withSync({ is_playing, active_word })
+
+      is_playing.value = true
+      await nextTick()
+
+      active_word.value = 45
+      await nextTick()
+
+      expect(locate).toHaveBeenLastCalledWith(45)
     })
   })
 

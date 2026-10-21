@@ -250,6 +250,38 @@ describe('ReaderView', () => {
     expect(wrapper.findComponent(BookMeasure).props('paragraphs')).toEqual(paragraphs.value)
   })
 
+  test('measures first around the paragraph the sync locates the reading position in', async () => {
+    const paragraphs = ref([
+      { index: 0, sentence: 'a', start: 0, end: 1, words: [{ display: 'a', start: 0, index: 0 }] },
+      { index: 1, sentence: 'b', start: 1, end: 2, words: [{ display: 'b', start: 1, index: 5 }] }
+    ])
+    const wrapper = mountReader({ reader: makeReader({ paragraphs }) })
+    expect(wrapper.findComponent(BookMeasure).props('anchorParagraph')).toBe(0)
+
+    const { locate } = mockUsePageAudioSync.mock.calls.at(-1)[0]
+    locate(5)
+    await nextTick()
+
+    expect(wrapper.findComponent(BookMeasure).props('anchorParagraph')).toBe(1)
+  })
+
+  test('folds the pages from the located word when it lands off every laid-out page', async () => {
+    mountReader({
+      pages: [{ word_start_index: 0, word_end_index: 5, footprint: 0, empty: false }],
+      pageIndexOfWord: (word) => (word <= 5 ? 0 : -1)
+    })
+    const { anchor_word } = mockUsePagination.mock.calls.at(-1)[0]
+    const { locate } = mockUsePageAudioSync.mock.calls.at(-1)[0]
+
+    locate(3)
+    await nextTick()
+    expect(anchor_word()).toBe(0)
+
+    locate(40)
+    await nextTick()
+    expect(anchor_word()).toBe(40)
+  })
+
   test('passes the pagination page_count through to page-strip', () => {
     const wrapper = mountReader({ page_count: 5 })
 
