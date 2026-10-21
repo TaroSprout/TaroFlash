@@ -4,7 +4,7 @@ import type { SentenceWords } from '@/utils/transcript'
 import { useBookMeasure } from './composables/book-measure'
 // Measures with the page's own paragraph, so the measure wraps exactly as the page does.
 import ReaderParagraph from './paragraph.vue'
-import { useReaderType } from './composables/reader-look'
+import { injectReaderLayout } from './composables/reader-layout'
 
 type BookMeasureProps = {
   paragraphs: SentenceWords[]
@@ -25,7 +25,7 @@ const {
   paused = false
 } = defineProps<BookMeasureProps>()
 
-const type = useReaderType()
+const layout = injectReaderLayout()
 
 // The sentence translations a paragraph's band may show, stacked in one cell so the
 // band reserves the tallest.
@@ -64,7 +64,7 @@ defineExpose({ words, fully_measured, bandHeightOf })
       ref="measure"
       data-testid="book-measure__words"
       class="fixed top-0 left-0 -z-10 text-ink"
-      :class="type.text"
+      :class="layout.type.text"
       :style="{ width: `${width}px` }"
     >
       <reader-paragraph

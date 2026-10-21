@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ReaderParagraph from './paragraph.vue'
-import { useReaderType } from './composables/reader-look'
+import { injectReaderLayout } from './composables/reader-layout'
 import type { PageSlice } from '@/utils/reader/slices'
 
 type ReaderPageProps = {
@@ -9,14 +9,14 @@ type ReaderPageProps = {
 
 const { slices } = defineProps<ReaderPageProps>()
 
-const type = useReaderType()
+const layout = injectReaderLayout()
 </script>
 
 <template>
   <div
     data-testid="reader-page"
     class="h-full select-none overflow-hidden text-ink"
-    :class="type.text"
+    :class="layout.type.text"
   >
     <reader-paragraph
       v-for="(slice, i) in slices"
