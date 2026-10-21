@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { computed, defineComponent, h, ref } from 'vue'
 import { useMatchMedia } from '@/composables/ui/media-query'
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
@@ -14,6 +14,8 @@ vi.mock('@/composables/ui/media-query', async () => {
 })
 
 import Controls from '@/views/reader/controls.vue'
+import { readerLayoutKey } from '@/views/reader/composables/reader-layout'
+import { readerLayout } from '@/utils/reader/layout'
 
 const UiIconStub = defineComponent({
   name: 'UiIcon',
@@ -164,6 +166,39 @@ describe('Controls', () => {
     test('on mobile the popover stays shut, leaving the settings to the sheet', () => {
       useMatchMedia().value = true
       const wrapper = mountControls({ settingsOpen: true })
+
+      expect(
+        wrapper.find('[data-testid="paged-controls__settings-popover"]').attributes('data-open')
+      ).toBe('false')
+    })
+  })
+
+  describe('inside a reader', () => {
+    function mountInReader(screen) {
+      const layout = computed(() =>
+        readerLayout({ width: 1000, height: 800, screen, text_size: 'medium' })
+      )
+      return shallowMount(Controls, {
+        props: { player: makePlayer(), settingsOpen: true },
+        global: {
+          provide: { [readerLayoutKey]: layout },
+          stubs: { UiIcon: UiIconStub, Scrubber: ScrubberStub, UiPopover: UiPopoverStub }
+        }
+      })
+    }
+
+    test("follows the reader's layout mode over the window's own breakpoint", () => {
+      useMatchMedia().value = true
+      const wrapper = mountInReader('lg')
+
+      expect(
+        wrapper.find('[data-testid="paged-controls__settings-popover"]').attributes('data-open')
+      ).toBe('true')
+    })
+
+    test('a phone layout leaves the settings to the sheet', () => {
+      useMatchMedia().value = false
+      const wrapper = mountInReader('sm')
 
       expect(
         wrapper.find('[data-testid="paged-controls__settings-popover"]').attributes('data-open')

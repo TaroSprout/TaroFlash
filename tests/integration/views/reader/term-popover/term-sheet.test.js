@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { computed, defineComponent, h } from 'vue'
 
 vi.mock('gsap', () => ({
   gsap: {
@@ -17,6 +17,8 @@ vi.mock('@/composables/ui/media-query', async () => {
 
 import { useMatchMedia } from '@/composables/ui/media-query'
 import TermSheet from '@/views/reader/term-popover/term-sheet.vue'
+import { readerLayoutKey } from '@/views/reader/composables/reader-layout'
+import { readerLayout } from '@/utils/reader/layout'
 
 const TermCardStub = defineComponent({
   name: 'TermCard',
@@ -156,5 +158,24 @@ describe('TermSheet on desktop', () => {
     wrapper.findComponent(PopoverStub).vm.$emit('close')
 
     expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+})
+
+describe('TermSheet inside a reader', () => {
+  test("follows the reader's layout mode over the window's own breakpoint", () => {
+    useMatchMedia().value = true
+    const layout = computed(() =>
+      readerLayout({ width: 1000, height: 800, screen: 'md', text_size: 'medium' })
+    )
+    const wrapper = shallowMount(TermSheet, {
+      props: { selection: SELECTION, open: true, targetLang: 'en' },
+      global: {
+        provide: { [readerLayoutKey]: layout },
+        stubs: { TermCard: TermCardStub, UiPopover: PopoverStub }
+      }
+    })
+
+    expect(wrapper.findComponent(PopoverStub).exists()).toBe(true)
+    expect(wrapper.find('[data-testid="term-sheet__backdrop"]').exists()).toBe(false)
   })
 })

@@ -14,9 +14,10 @@ import { useReaderProgress } from './composables/reader-progress'
 import { usePagination } from './composables/pagination'
 import { usePageAudioSync } from './composables/reader-sync'
 import { useResizeFreeze } from './composables/resize-freeze'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useReaderLayout } from './composables/reader-layout'
 import { useWordSelection, type WordRange } from '@/composables/audio-reader/word-selection'
-import { isTwoPage, pageWidth, spreadCount, spreadOfPage } from '@/utils/reader/spread'
+import { spreadCount, spreadOfPage } from '@/utils/reader/spread'
+import { paddingStyle } from '@/utils/reader/layout'
 import { pageSlices } from '@/utils/reader/slices'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import BookMeasure from './book-measure.vue'
@@ -37,12 +38,6 @@ type ReaderProps = {
 
 const { collectionId, lessonId } = defineProps<ReaderProps>()
 
-const PAGE_TOP = 'pt-8 sm:pt-20'
-const RESERVE_CONTROLS = 'pb-[calc(var(--reader-controls-h)+var(--reader-feather))]'
-const RIGHT_PAGE_X = 'pl-0 pr-5 sm:pr-14 lg:pr-20'
-// Reserve the active band up to this fraction of the page — a runaway translation
-// scrolls inside its band rather than eating the whole page.
-const SPLIT_CAP_RATIO = 0.4
 const STRIP_STILL_MS = 400
 
 const collection_id = computed(() => Number(collectionId))
@@ -80,8 +75,6 @@ const measure = useTemplateRef<InstanceType<typeof BookMeasure>>('measure')
 const strip = useTemplateRef<InstanceType<typeof PageStrip>>('strip')
 
 const settings_open = ref(false)
-// On desktop the controls show the settings as a popover; the sheet is mobile's.
-const is_mobile = useMatchMedia('w<md')
 const reduced_height = ref(0)
 const full_height = ref(0)
 const measure_width = ref(0)
@@ -94,9 +87,12 @@ const { viewport_width, viewport_height, frozen } = useResizeFreeze({
   ready: () => resume_ready.value
 })
 
-const two_page = computed(() => isTwoPage(viewport_width.value))
-const page_width = computed(() => pageWidth(viewport_width.value, two_page.value))
-const split_cap = computed(() => Math.round(viewport_height.value * SPLIT_CAP_RATIO))
+const layout = useReaderLayout({ width: viewport_width, height: viewport_height })
+// On desktop the controls show the settings as a popover; the sheet is mobile's.
+const is_mobile = computed(() => layout.value.mode === 'phone')
+const two_page = computed(() => layout.value.two_page)
+const page_width = computed(() => layout.value.page_width)
+const split_cap = computed(() => layout.value.band_cap)
 
 // The reading position drives both what gets measured first and where pages
 // assemble from: the resume/active word, and its paragraph's slot in the list.
@@ -111,15 +107,22 @@ const anchor_paragraph = computed(() => {
   return position < 0 ? 0 : position
 })
 
-// Two-page primary keeps only its outer margin (the gutter runs to the spine); a
-// single page is symmetric. Frames measure at the primary column so the wrap
-// width matches what the rendered page lays words out in.
-const primary_x = computed(() =>
-  two_page.value ? 'pl-5 pr-0 sm:pl-14 lg:pl-20' : 'px-5 sm:px-14 lg:px-20'
+// Frames measure at the primary column so the wrap width matches what the rendered
+// page lays words out in.
+const primary_pad = computed(() => layout.value.primary_padding)
+const primary_page_style = computed(() =>
+  paddingStyle(primary_pad.value, 'var(--reader-controls-h)')
 )
-const primary_page_class = computed(() => `${PAGE_TOP} pb-(--reader-controls-h) ${primary_x.value}`)
-const frame_reduced_class = computed(() => `${PAGE_TOP} ${RESERVE_CONTROLS} ${primary_x.value}`)
-const frame_full_class = computed(() => `${PAGE_TOP} ${primary_x.value}`)
+const secondary_page_style = computed(() => paddingStyle(layout.value.secondary_padding))
+const frame_reduced_style = computed(() =>
+  paddingStyle(primary_pad.value, 'calc(var(--reader-controls-h) + var(--reader-feather))')
+)
+const frame_full_style = computed(() => paddingStyle(primary_pad.value))
+const dock_style = computed(() => ({
+  width: `${page_width.value}px`,
+  paddingLeft: `${primary_pad.value.left}px`,
+  paddingRight: `${primary_pad.value.right}px`
+}))
 
 const { pages, page_count, anchor_page, pageFootprints, pageIndexOfWord } = usePagination({
   words: () => measure.value?.words ?? [],
@@ -201,7 +204,8 @@ const measure_key = computed(() => reader_type.value.text)
 
 // A phone keeps a tighter gap above its controls, and stacks the times under the track.
 const reader_style = computed(
-  () => `--reader-controls-h: 3.5rem; --reader-feather: ${is_mobile.value ? '1.25rem' : '3.5rem'}`
+  () =>
+    `--reader-controls-h: ${layout.value.controls_h}px; --reader-feather: ${layout.value.feather}px`
 )
 
 const sentence_of_word = computed(() => {
@@ -395,8 +399,7 @@ watch([viewport_width, viewport_height], reflowFrames)
         aria-hidden="true"
         data-testid="reader__frame-reduced"
         class="pointer-events-none invisible absolute inset-y-0 left-0 flex flex-col"
-        :class="frame_reduced_class"
-        :style="{ width: `${page_width}px` }"
+        :style="[frame_reduced_style, { width: `${page_width}px` }]"
       >
         <div ref="frame_reduced" class="min-h-0 flex-1"></div>
       </div>
@@ -405,8 +408,7 @@ watch([viewport_width, viewport_height], reflowFrames)
         aria-hidden="true"
         data-testid="reader__frame-full"
         class="pointer-events-none invisible absolute inset-y-0 left-0 flex flex-col"
-        :class="frame_full_class"
-        :style="{ width: `${page_width}px` }"
+        :style="[frame_full_style, { width: `${page_width}px` }]"
       >
         <div ref="frame_full" data-testid="reader__frame-full-inner" class="min-h-0 flex-1"></div>
       </div>
@@ -437,7 +439,7 @@ watch([viewport_width, viewport_height], reflowFrames)
               v-if="primary"
               data-testid="reader__primary-page"
               class="flex h-full flex-col"
-              :class="primary_page_class"
+              :style="primary_page_style"
             >
               <reader-page class="min-h-0 flex-1" :slices="slicesForPage(pageIndex)" />
               <translation-band
@@ -446,7 +448,7 @@ watch([viewport_width, viewport_height], reflowFrames)
                 v-bind="bandOfPage(pageIndex)!"
               />
             </div>
-            <div v-else class="h-full" :class="`${PAGE_TOP} ${RIGHT_PAGE_X}`">
+            <div v-else class="h-full" :style="secondary_page_style">
               <reader-page :slices="slicesForPage(pageIndex)" />
             </div>
           </template>
@@ -457,8 +459,7 @@ watch([viewport_width, viewport_height], reflowFrames)
         ref="dock"
         data-testid="reader__dock"
         class="absolute bottom-0 left-0 z-20 flex flex-col"
-        :class="primary_x"
-        :style="{ width: `${page_width}px` }"
+        :style="dock_style"
       >
         <div
           aria-hidden="true"

@@ -408,6 +408,23 @@ describe('ReaderView', () => {
     expect(onPointerCancel).toHaveBeenCalledOnce()
   })
 
+  test('lays the pages and the dock out from the layout spec', () => {
+    // Every breakpoint query matches: below sm, a phone.
+    const wrapper = mountReader({ stubs: { PageStrip: PageStripSlotStub } })
+
+    const primary = wrapper.find('[data-testid="reader__primary-page"]').element.style
+    expect(primary.paddingTop).toBe('32px')
+    expect(primary.paddingLeft).toBe('20px')
+    expect(primary.paddingRight).toBe('0px')
+    expect(primary.paddingBottom).toBe('var(--reader-controls-h)')
+    expect(wrapper.find('[data-testid="reader__dock"]').attributes('style')).toContain(
+      'width: 480px'
+    )
+    expect(wrapper.find('[data-testid="reader"]').attributes('style')).toContain(
+      '--reader-feather: 20px'
+    )
+  })
+
   test('reflows the frame measurements once the viewport size settles', async () => {
     const viewport_width = ref(1000)
     const viewport_height = ref(800)
