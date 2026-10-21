@@ -1,24 +1,21 @@
 import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
-import { createApp, shallowRef } from 'vue'
+import { createApp, ref, shallowRef } from 'vue'
 
-const { mockFreezeMotionSafe, mockPrimeFreeze, mockScaleFreeze, mockSettleFreeze } = vi.hoisted(
-  () => ({
-    mockFreezeMotionSafe: vi.fn(() => true),
-    mockPrimeFreeze: vi.fn(),
-    mockScaleFreeze: vi.fn(),
-    mockSettleFreeze: vi.fn(() => Promise.resolve())
-  })
-)
+const { mockTakeSnapshot, mockRevealSnapshot, mockScaleSnapshot } = vi.hoisted(() => ({
+  mockTakeSnapshot: vi.fn(() => document.createElement('div')),
+  mockScaleSnapshot: vi.fn(),
+  mockRevealSnapshot: vi.fn(() => Promise.resolve())
+}))
 
 vi.mock('@/utils/animations/reader-freeze', () => ({
-  freezeMotionSafe: mockFreezeMotionSafe,
-  primeFreeze: mockPrimeFreeze,
-  scaleFreeze: mockScaleFreeze,
-  settleFreeze: mockSettleFreeze
+  takeSnapshot: mockTakeSnapshot,
+  scaleSnapshot: mockScaleSnapshot,
+  revealSnapshot: mockRevealSnapshot
 }))
 
 const { useResizeFreeze } = await import('@/views/reader/composables/resize-freeze')
+const { useReaderPhase } = await import('@/views/reader/composables/reader-phase')
 
 class FakeResizeObserver {
   constructor(cb) {
@@ -47,7 +44,6 @@ beforeEach(() => {
     })
   )
   FakeResizeObserver.instances = []
-  mockFreezeMotionSafe.mockReturnValue(true)
 })
 
 afterEach(() => {
@@ -65,14 +61,27 @@ function makeEl(width, height) {
   return el
 }
 
-function withResizeFreeze({ viewport_el, surface_el } = {}) {
+function resizeTo(el, width, height = el.clientHeight) {
+  Object.defineProperty(el, 'clientWidth', { value: width, configurable: true })
+  Object.defineProperty(el, 'clientHeight', { value: height, configurable: true })
+  FakeResizeObserver.instances.at(-1).cb()
+}
+
+function withResizeFreeze({ viewport_el, ready = ref(true) } = {}) {
   let result
   const viewport = shallowRef(viewport_el ?? makeEl(0, 0))
-  const surface = shallowRef(surface_el ?? makeEl(0, 0))
+  const layer = document.createElement('div')
 
   const host = createApp({
     setup() {
-      result = useResizeFreeze({ viewport, surface })
+      result = useResizeFreeze({ viewport, layers: () => [layer, null], phase: () => phase.value })
+      const phase = useReaderPhase({
+        loaded: true,
+        laid_out: ready,
+        resize: result.stage,
+        moving: false
+      })
+      result.phase = phase
       return () => null
     }
   })
@@ -80,145 +89,158 @@ function withResizeFreeze({ viewport_el, surface_el } = {}) {
   host.mount(document.createElement('div'))
   app = host
 
-  return { ...result, viewport, surface }
+  return { ...result, viewport, layer, ready }
 }
 
 describe('useResizeFreeze', () => {
-  test('the first observation commits immediately without freezing', () => {
+  test('the first observation commits immediately without a snapshot', () => {
     const viewport_el = makeEl(500, 800)
-    const { viewport_width, viewport_height, frozen } = withResizeFreeze({ viewport_el })
+    const { viewport_width, viewport_height, stage } = withResizeFreeze({ viewport_el })
 
     FakeResizeObserver.instances.at(-1).cb()
 
     expect(viewport_width.value).toBe(500)
     expect(viewport_height.value).toBe(800)
-    expect(frozen.value).toBe(false)
-    expect(mockPrimeFreeze).not.toHaveBeenCalled()
+    expect(stage.value).toBe('idle')
+    expect(mockTakeSnapshot).not.toHaveBeenCalled()
   })
 
   test('is a no-op when dimensions are unchanged', () => {
     const viewport_el = makeEl(500, 800)
-    const { viewport_width, frozen } = withResizeFreeze({ viewport_el })
-    const observer = FakeResizeObserver.instances.at(-1)
+    const { stage } = withResizeFreeze({ viewport_el })
 
-    observer.cb()
-    observer.cb()
+    FakeResizeObserver.instances.at(-1).cb()
+    FakeResizeObserver.instances.at(-1).cb()
 
-    expect(viewport_width.value).toBe(500)
-    expect(frozen.value).toBe(false)
-    expect(mockPrimeFreeze).not.toHaveBeenCalled()
+    expect(stage.value).toBe('idle')
+    expect(mockTakeSnapshot).not.toHaveBeenCalled()
   })
 
-  test('a height change commits live immediately, never freezing', () => {
+  test('snapshots the shown layers at the first change and holds the old size', () => {
     const viewport_el = makeEl(500, 800)
-    const { viewport_width, viewport_height, frozen } = withResizeFreeze({ viewport_el })
-    const observer = FakeResizeObserver.instances.at(-1)
+    const { viewport_width, stage, layer } = withResizeFreeze({ viewport_el })
+    FakeResizeObserver.instances.at(-1).cb()
 
-    observer.cb()
+    resizeTo(viewport_el, 600)
 
-    Object.defineProperty(viewport_el, 'clientHeight', { value: 900, configurable: true })
-    observer.cb()
-
+    expect(stage.value).toBe('resizing')
     expect(viewport_width.value).toBe(500)
+    expect(mockTakeSnapshot).toHaveBeenCalledWith(viewport_el, [layer], { width: 500, height: 800 })
+  })
+
+  test('a drag snapshots once and commits the last size once still', async () => {
+    const viewport_el = makeEl(500, 800)
+    const { viewport_width, stage } = withResizeFreeze({ viewport_el })
+    FakeResizeObserver.instances.at(-1).cb()
+
+    resizeTo(viewport_el, 600)
+    vi.advanceTimersByTime(250)
+    resizeTo(viewport_el, 700)
+    vi.advanceTimersByTime(250)
+    expect(viewport_width.value).toBe(500)
+    expect(mockScaleSnapshot).toHaveBeenLastCalledWith(expect.any(HTMLElement), 1.4, 1)
+
+    vi.advanceTimersByTime(50)
+    await flushPromises()
+
+    expect(mockTakeSnapshot).toHaveBeenCalledOnce()
+    expect(viewport_width.value).toBe(700)
+    expect(stage.value).toBe('idle')
+    expect(mockRevealSnapshot).toHaveBeenCalledOnce()
+  })
+
+  test('a height change goes the same way', async () => {
+    const viewport_el = makeEl(500, 800)
+    const { viewport_height } = withResizeFreeze({ viewport_el })
+    FakeResizeObserver.instances.at(-1).cb()
+
+    resizeTo(viewport_el, 500, 900)
+    expect(mockTakeSnapshot).toHaveBeenCalledOnce()
+
+    vi.advanceTimersByTime(300)
+    await flushPromises()
+
     expect(viewport_height.value).toBe(900)
-    expect(frozen.value).toBe(false)
-    expect(mockPrimeFreeze).not.toHaveBeenCalled()
+    expect(mockRevealSnapshot).toHaveBeenCalledOnce()
   })
 
-  describe('a single width-only event', () => {
-    test('commits live after the drag window, without freezing', () => {
-      const viewport_el = makeEl(500, 800)
-      const { viewport_width, frozen } = withResizeFreeze({ viewport_el })
-      const observer = FakeResizeObserver.instances.at(-1)
+  test('keeps the snapshot until the new layout is ready', async () => {
+    const viewport_el = makeEl(500, 800)
+    const ready = ref(false)
+    const { viewport_width, stage } = withResizeFreeze({ viewport_el, ready })
+    FakeResizeObserver.instances.at(-1).cb()
 
-      observer.cb()
+    resizeTo(viewport_el, 600)
+    vi.advanceTimersByTime(300)
+    await flushPromises()
 
-      Object.defineProperty(viewport_el, 'clientWidth', { value: 600, configurable: true })
-      observer.cb()
+    expect(viewport_width.value).toBe(600)
+    expect(stage.value).toBe('committed')
+    expect(mockRevealSnapshot).not.toHaveBeenCalled()
 
-      expect(frozen.value).toBe(false)
-      expect(viewport_width.value).toBe(500)
+    ready.value = true
+    await flushPromises()
 
-      vi.advanceTimersByTime(150)
-
-      expect(frozen.value).toBe(false)
-      expect(viewport_width.value).toBe(600)
-      expect(mockPrimeFreeze).not.toHaveBeenCalled()
-    })
+    expect(stage.value).toBe('idle')
+    expect(mockRevealSnapshot).toHaveBeenCalledOnce()
   })
 
-  describe('two or more successive width-only events', () => {
-    test('freezes on the second event within the drag window, then settles', async () => {
-      const viewport_el = makeEl(500, 800)
-      const { viewport_width, frozen } = withResizeFreeze({ viewport_el })
-      const observer = FakeResizeObserver.instances.at(-1)
+  test('a layout ready before the size commits does not reveal early', async () => {
+    const viewport_el = makeEl(500, 800)
+    const ready = ref(false)
+    const { stage } = withResizeFreeze({ viewport_el, ready })
+    FakeResizeObserver.instances.at(-1).cb()
 
-      observer.cb()
+    resizeTo(viewport_el, 600)
+    ready.value = true
+    await flushPromises()
 
-      Object.defineProperty(viewport_el, 'clientWidth', { value: 600, configurable: true })
-      observer.cb()
-      expect(frozen.value).toBe(false)
-
-      Object.defineProperty(viewport_el, 'clientWidth', { value: 650, configurable: true })
-      observer.cb()
-
-      expect(frozen.value).toBe(true)
-      expect(mockPrimeFreeze).toHaveBeenCalledOnce()
-
-      vi.advanceTimersByTime(300)
-      await flushPromises()
-
-      expect(frozen.value).toBe(false)
-      expect(viewport_width.value).toBe(650)
-      expect(mockSettleFreeze).toHaveBeenCalledOnce()
-    })
-
-    test('a further width-only event while frozen holds the frame and re-settles', async () => {
-      const viewport_el = makeEl(500, 800)
-      const { viewport_width } = withResizeFreeze({ viewport_el })
-      const observer = FakeResizeObserver.instances.at(-1)
-
-      observer.cb()
-      Object.defineProperty(viewport_el, 'clientWidth', { value: 600, configurable: true })
-      observer.cb()
-      Object.defineProperty(viewport_el, 'clientWidth', { value: 650, configurable: true })
-      observer.cb()
-
-      Object.defineProperty(viewport_el, 'clientWidth', { value: 700, configurable: true })
-      observer.cb()
-
-      vi.advanceTimersByTime(300)
-      await flushPromises()
-
-      expect(viewport_width.value).toBe(700)
-      expect(mockSettleFreeze).toHaveBeenCalledOnce()
-    })
+    expect(stage.value).toBe('resizing')
+    expect(mockRevealSnapshot).not.toHaveBeenCalled()
   })
 
-  describe('reduced motion', () => {
-    test('a width-drag still toggles frozen, but calls no blur helpers', async () => {
-      mockFreezeMotionSafe.mockReturnValue(false)
+  test('settles the phase from the first change until the new layout is ready', async () => {
+    const viewport_el = makeEl(500, 800)
+    const ready = ref(true)
+    const { phase } = withResizeFreeze({ viewport_el, ready })
+    FakeResizeObserver.instances.at(-1).cb()
+    expect(phase.value).toBe('ready')
 
-      const viewport_el = makeEl(500, 800)
-      const { frozen } = withResizeFreeze({ viewport_el })
-      const observer = FakeResizeObserver.instances.at(-1)
+    resizeTo(viewport_el, 600)
+    expect(phase.value).toBe('settling')
 
-      observer.cb()
-      Object.defineProperty(viewport_el, 'clientWidth', { value: 600, configurable: true })
-      observer.cb()
-      Object.defineProperty(viewport_el, 'clientWidth', { value: 650, configurable: true })
-      observer.cb()
+    ready.value = false
+    vi.advanceTimersByTime(300)
+    await flushPromises()
+    expect(phase.value).toBe('settling')
 
-      expect(frozen.value).toBe(true)
-      expect(mockPrimeFreeze).not.toHaveBeenCalled()
-      expect(mockScaleFreeze).not.toHaveBeenCalled()
+    ready.value = true
+    await flushPromises()
+    expect(phase.value).toBe('ready')
+  })
 
-      vi.advanceTimersByTime(300)
-      await flushPromises()
+  test('a change during the commit frame keeps resizing', async () => {
+    const viewport_el = makeEl(500, 800)
+    let frame
+    vi.stubGlobal(
+      'requestAnimationFrame',
+      vi.fn((cb) => {
+        frame = cb
+        return 0
+      })
+    )
+    const { stage } = withResizeFreeze({ viewport_el })
+    FakeResizeObserver.instances.at(-1).cb()
 
-      expect(frozen.value).toBe(false)
-      expect(mockSettleFreeze).not.toHaveBeenCalled()
-    })
+    resizeTo(viewport_el, 600)
+    vi.advanceTimersByTime(300)
+    await flushPromises()
+    resizeTo(viewport_el, 700)
+    frame()
+    await flushPromises()
+
+    expect(stage.value).toBe('resizing')
+    expect(mockRevealSnapshot).not.toHaveBeenCalled()
   })
 
   test('disconnects the observer and clears the pending timer on unmount', () => {
@@ -227,10 +249,7 @@ describe('useResizeFreeze', () => {
     const observer = FakeResizeObserver.instances.at(-1)
 
     observer.cb()
-    Object.defineProperty(viewport_el, 'clientWidth', { value: 600, configurable: true })
-    observer.cb()
-    Object.defineProperty(viewport_el, 'clientWidth', { value: 650, configurable: true })
-    observer.cb()
+    resizeTo(viewport_el, 600)
 
     app.unmount()
     app = null

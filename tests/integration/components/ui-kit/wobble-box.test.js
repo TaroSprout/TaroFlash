@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import UiWobbleBox from '@/components/ui-kit/wobble-box.vue'
 
-function mountWobbleBox(props = {}, slotContent = undefined) {
+function mountWobbleBox(props = {}, slotContent) {
   return mount(UiWobbleBox, {
     props,
     slots: slotContent ? { default: slotContent } : {}

@@ -3,10 +3,13 @@ import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 
 // Real refs, reset in beforeEach, so the composable state is isolated per test.
-const { paragraph_density } = vi.hoisted(() => ({ paragraph_density: {} }))
+const { paragraph_density, text_size } = vi.hoisted(() => ({
+  paragraph_density: {},
+  text_size: {}
+}))
 
 vi.mock('@/views/reader/composables/reader-prefs', () => ({
-  useReaderPrefs: () => ({ paragraph_density: paragraph_density.ref })
+  useReaderPrefs: () => ({ paragraph_density: paragraph_density.ref, text_size: text_size.ref })
 }))
 
 // ── Stubs ──────────────────────────────────────────────────────────────────────
@@ -113,6 +116,36 @@ function mountSettings(props = {}) {
 describe('ReaderSettings', () => {
   beforeEach(() => {
     paragraph_density.ref = ref('medium')
+    text_size.ref = ref('medium')
+  })
+
+  describe('text-size option group', () => {
+    test('renders the three size options', () => {
+      const group = mountSettings().find('[data-testid="reader-settings__text-size"]')
+
+      expect(group.find('[data-testid="option-small"]').exists()).toBe(true)
+      expect(group.find('[data-testid="option-medium"]').exists()).toBe(true)
+      expect(group.find('[data-testid="option-large"]').exists()).toBe(true)
+    })
+
+    test('reflects the current text_size preference', () => {
+      text_size.ref.value = 'large'
+      const wrapper = mountSettings()
+
+      expect(
+        wrapper
+          .find('[data-testid="reader-settings__text-size"] [data-testid="ui-option-group-value"]')
+          .text()
+      ).toBe('large')
+    })
+
+    test('picking a size option writes text_size', async () => {
+      const wrapper = mountSettings()
+
+      await wrapper.find('[data-testid="option-small"]').trigger('click')
+
+      expect(text_size.ref.value).toBe('small')
+    })
   })
 
   describe('paragraph-density option group', () => {

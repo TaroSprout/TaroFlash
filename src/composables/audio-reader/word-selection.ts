@@ -150,6 +150,9 @@ export function useWordSelection(options: WordSelectionOptions) {
   const focus_index = ref<number | null>(null)
   const anchor_index = ref<number | null>(null)
   const committed = ref<WordRange | null>(null)
+  // A mouse press landed inside the standing selection: released without a drag,
+  // it closes the selection instead of reopening it.
+  let press_on_committed = false
 
   // While an armed touch drag is extending the range, the finger's live viewport
   // position — drives the preview bubble that trails the finger. Null whenever no
@@ -487,6 +490,13 @@ export function useWordSelection(options: WordSelectionOptions) {
   function commitDrag() {
     if (anchor_index.value === null || focus_index.value === null) return
 
+    const toggled_off = press_on_committed && anchor_index.value === focus_index.value
+    press_on_committed = false
+    if (toggled_off) {
+      onDismiss()
+      return
+    }
+
     const range =
       anchor_index.value === focus_index.value
         ? (matchRangeAt(anchor_index.value) ?? { lo: anchor_index.value, hi: anchor_index.value })
@@ -563,8 +573,17 @@ export function useWordSelection(options: WordSelectionOptions) {
 
   function beginDrag(event: PointerEvent) {
     const index = wordIndexAt(event.clientX, event.clientY)
-    if (index === null) return
 
+    // A press on empty space is a click outside the selection, as a touch tap is.
+    if (index === null) {
+      if (committed.value) {
+        committed.value = null
+        onDismiss()
+      }
+      return
+    }
+
+    press_on_committed = committedContains(index)
     committed.value = null
 
     // Capture is best-effort: it rejects a non-active pointer, as synthetic test events are.

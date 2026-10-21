@@ -1,28 +1,50 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import type { SentenceWords } from '@/utils/transcript'
+import { paragraphBandSentences } from '@/utils/reader/band'
 import { useBookMeasure } from './composables/book-measure'
+// Measures with the page's own paragraph, so the measure wraps exactly as the page does.
+import ReaderParagraph from './paragraph.vue'
+import { injectReaderLayout } from './composables/reader-layout'
 
 type BookMeasureProps = {
   paragraphs: SentenceWords[]
+  sentences?: SentenceWords[]
   width: number
+  // The layout's key: what this width is measured under, cached per key.
+  layoutKey?: string
   anchorParagraph: number
 }
 
-const { paragraphs, width, anchorParagraph } = defineProps<BookMeasureProps>()
+const {
+  paragraphs,
+  sentences = [],
+  width,
+  layoutKey,
+  anchorParagraph
+} = defineProps<BookMeasureProps>()
+
+const layout = injectReaderLayout()
+
+// The translated sentences starting in a paragraph, each measured on its own as the
+// band of the page it starts on.
+function bandSentences(paragraph: SentenceWords) {
+  return paragraphBandSentences(paragraph, sentences)
+}
 
 const measure_host = useTemplateRef<HTMLElement>('measure')
 const band_host = useTemplateRef<HTMLElement>('band')
 
-const { words, render_paragraphs, fully_measured, bandHeightOf } = useBookMeasure({
+const { words, render_paragraphs, fully_measured, bandHeightAt } = useBookMeasure({
   measure_host,
   band_host,
   paragraphs: () => paragraphs,
   width: () => width,
+  layout_key: () => layoutKey,
   anchor_paragraph: () => anchorParagraph
 })
 
-defineExpose({ words, fully_measured, bandHeightOf })
+defineExpose({ words, fully_measured, bandHeightAt })
 </script>
 
 <template>
@@ -35,27 +57,18 @@ defineExpose({ words, fully_measured, bandHeightOf })
     <div
       ref="measure"
       data-testid="book-measure__words"
-      class="fixed top-0 left-0 -z-10 text-4xl text-ink leading-[2.5]"
+      class="fixed top-0 left-0 -z-10 text-ink"
+      :class="layout.type.text"
       :style="{ width: `${width}px` }"
     >
-      <div
-        v-for="paragraph in render_paragraphs"
+      <reader-paragraph
+        v-for="(paragraph, i) in render_paragraphs"
         :key="paragraph.index"
-        v-memo="[paragraph.index]"
-        :data-paragraph="paragraph.index"
-        class="mt-6 first:mt-0"
-      >
-        <ruby
-          v-for="word in paragraph.words"
-          :key="word.index"
-          :data-word-index="word.index"
-          :data-paragraph-index="paragraph.index"
-          ><span class="inline-block leading-none">{{ word.display }}</span
-          ><rt v-if="word.reading" class="-translate-y-1 text-base text-ink-muted">{{
-            word.reading
-          }}</rt></ruby
-        >
-      </div>
+        v-memo="[paragraph.index, i > 0]"
+        :class="{ 'mt-[0.5lh]': i > 0 }"
+        :words="paragraph.words"
+        :paragraph-index="paragraph.index"
+      />
     </div>
 
     <div
@@ -64,16 +77,21 @@ defineExpose({ words, fully_measured, bandHeightOf })
       class="fixed top-0 left-0 -z-10"
       :style="{ width: `${width}px` }"
     >
-      <template v-for="paragraph in render_paragraphs" :key="paragraph.index">
+      <div
+        v-for="paragraph in render_paragraphs"
+        :key="paragraph.index"
+        v-memo="[paragraph.index]"
+        :data-band-paragraph="paragraph.index"
+      >
         <div
-          v-if="paragraph.translation"
-          v-memo="[paragraph.index]"
-          :data-band-index="paragraph.index"
-          class="border-t border-line pt-3 text-lg text-ink-muted leading-[1.5]"
+          v-for="band in bandSentences(paragraph)"
+          :key="band.word_index"
+          :data-band-word="band.word_index"
+          class="pt-6 text-lg text-ink-muted leading-[1.5]"
         >
-          {{ paragraph.translation }}
+          {{ band.translation }}
         </div>
-      </template>
+      </div>
     </div>
   </div>
 </template>

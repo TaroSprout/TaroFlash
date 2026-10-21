@@ -1,21 +1,33 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import { usePageStrip } from './composables/page-strip'
-import { SPREAD_GAP, pageWidth, slotsForSpread, spreadCount } from '@/utils/reader/spread'
+import { SPREAD_GAP, pageWidth, slotsForSpread } from '@/utils/reader/spread'
+import type { ReaderPhase } from './composables/reader-phase'
 
 type PageStripProps = {
   pageCount: number
   twoPage: boolean
   viewportWidth: number
-  spread: number
-  anchorSpread: number
+  // The first word of each spread, in reading order.
+  spreadKeys: number[]
+  // The word whose spread to show.
+  position: number
+  // The strip shows the reading spread and takes swipes once the reader is ready or turning.
+  phase?: ReaderPhase
 }
 
 type PageStripEmits = {
-  turn: [spread: number]
+  turn: [key: number]
 }
 
-const { pageCount, twoPage, viewportWidth, spread, anchorSpread } = defineProps<PageStripProps>()
+const {
+  pageCount,
+  twoPage,
+  viewportWidth,
+  spreadKeys,
+  position,
+  phase = 'ready'
+} = defineProps<PageStripProps>()
 
 const emit = defineEmits<PageStripEmits>()
 
@@ -25,20 +37,21 @@ defineSlots<{
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
 
-const spread_count = computed(() => spreadCount(pageCount, twoPage))
 const slot_width = computed(() => pageWidth(viewportWidth, twoPage))
 
-const { virtualizer, at_rest } = usePageStrip({
+const { spreads, at_rest } = usePageStrip({
   scroller,
-  spread_count: () => spread_count.value,
+  spread_keys: () => spreadKeys,
   item_size: () => viewportWidth,
-  desired_spread: () => spread,
-  anchor_spread: () => anchorSpread,
-  onTurn: (target) => emit('turn', target)
+  position: () => position,
+  ready: () => phase === 'ready' || phase === 'turning',
+  onTurn: (key) => emit('turn', key)
 })
 
 defineExpose({ at_rest })
 
+// Its slots are keyed by side, not page number: earlier pages measuring in renumber
+// every page, and a renumbered slot would remount its words.
 function slotsAt(spread_index: number) {
   return slotsForSpread(spread_index, pageCount, twoPage)
 }
@@ -48,33 +61,23 @@ function slotsAt(spread_index: number) {
   <div
     ref="scroller"
     data-testid="page-strip"
-    class="page-strip relative h-full w-full snap-x snap-mandatory touch-pan-x overflow-x-auto overflow-y-hidden overscroll-x-contain"
+    class="page-strip flex h-full w-full touch-pan-x snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain"
   >
     <div
-      data-testid="page-strip__track"
-      class="relative h-full"
-      :style="{ width: `${virtualizer.getTotalSize()}px` }"
+      v-for="spread in spreads"
+      :key="spread.key"
+      data-testid="page-strip__spread"
+      class="flex h-full shrink-0 snap-start snap-always"
+      :style="{ width: `${viewportWidth}px`, gap: `${SPREAD_GAP}px` }"
     >
       <div
-        v-for="item in virtualizer.getVirtualItems()"
-        :key="item.index"
-        data-testid="page-strip__spread"
-        class="absolute top-0 flex h-full snap-start"
-        :style="{
-          left: `${item.start}px`,
-          width: `${item.size}px`,
-          gap: `${SPREAD_GAP}px`
-        }"
+        v-for="unit in slotsAt(spread.index)"
+        :key="unit.primary ? 'primary' : 'facing'"
+        data-testid="page-strip__slot"
+        class="h-full shrink-0"
+        :style="{ width: `${slot_width}px` }"
       >
-        <div
-          v-for="unit in slotsAt(item.index)"
-          :key="unit.page_index"
-          data-testid="page-strip__slot"
-          class="h-full shrink-0"
-          :style="{ width: `${slot_width}px` }"
-        >
-          <slot :page-index="unit.page_index" :primary="unit.primary" />
-        </div>
+        <slot :page-index="unit.page_index" :primary="unit.primary" />
       </div>
     </div>
   </div>

@@ -7,8 +7,13 @@ import UiDropdownButton, {
   type DropdownOption
 } from '@/components/ui-kit/dropdown-button/index.vue'
 
-const { disabled = false, existing_decks = [] } = defineProps<{
+const {
+  disabled = false,
+  existing_decks = [],
+  full_width = false
+} = defineProps<{
   disabled?: boolean
+  full_width?: boolean
   // Decks already holding this term — their option shows a check and can't be
   // re-added, and the primary action is disabled when it targets one of them.
   existing_decks?: number[]
@@ -73,16 +78,17 @@ function onSelect(option: DropdownOption) {
     :icon-left="already_a_card ? 'check' : 'card-add'"
     size="base"
     position="bottom-end"
+    :full-width="full_width"
     play-on-tap
     :tap-animate="false"
     :sfx="{ press: 'ui.select' }"
     :options="deck_options"
     :primary-disabled="already_a_card"
     :aria-disabled="disabled || undefined"
-    :class="{ 'pointer-events-none opacity-disabled': disabled }"
+    :class="{ 'pointer-events-none opacity-disabled': disabled, 'w-full': full_width }"
     @click="onPrimary"
     @select="onSelect"
   >
-    <span class="block max-w-[8rem] truncate">{{ primary_label }}</span>
+    <span class="block truncate" :class="{ 'max-w-[8rem]': !full_width }">{{ primary_label }}</span>
   </ui-dropdown-button>
 </template>

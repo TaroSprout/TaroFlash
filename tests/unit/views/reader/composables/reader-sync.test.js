@@ -12,25 +12,25 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function spreadOfWord(word) {
-  return Math.floor(word / 10)
-}
-function firstWordOfSpread(spread) {
-  return spread * 10
+// Spreads of ten words, each keyed by its first word; words 0–99 are laid out.
+function spreadKeyOf(word) {
+  if (word < 0 || word > 99) return undefined
+  return Math.floor(word / 10) * 10
 }
 
-function withSync({ is_playing = ref(false), active_word = ref(-1), at_rest = ref(true) } = {}) {
+function withSync({ is_playing = ref(false), active_word = ref(-1), phase = ref('ready') } = {}) {
   let result
   const seekToWord = vi.fn()
+  const locate = vi.fn()
 
   const host = createApp({
     setup() {
       result = usePageAudioSync({
         is_playing: () => is_playing.value,
         active_word: () => active_word.value,
-        at_rest: () => at_rest.value,
-        spreadOfWord,
-        firstWordOfSpread,
+        phase: () => phase.value,
+        spreadKeyOf,
+        locate,
         seekToWord
       })
       return () => null
@@ -40,188 +40,117 @@ function withSync({ is_playing = ref(false), active_word = ref(-1), at_rest = re
   host.mount(document.createElement('div'))
   app = host
 
-  return { ...result, is_playing, active_word, at_rest, seekToWord }
+  return { ...result, is_playing, active_word, phase, seekToWord, locate }
+}
+
+async function engage({ is_playing, active_word, phase } = {}) {
+  const sync = withSync({ is_playing: is_playing ?? ref(false), active_word, phase })
+  sync.is_playing.value = true
+  await nextTick()
+  sync.locate.mockClear()
+  return sync
 }
 
 describe('usePageAudioSync', () => {
   describe('onTurn', () => {
-    test('sets desired_spread and seeks to the first word of the new spread', () => {
-      const { onTurn, desired_spread, seekToWord } = withSync()
+    test('locates the reading position on the turned-to spread and seeks the audio there', () => {
+      const { onTurn, locate, seekToWord } = withSync()
 
-      onTurn(2)
+      onTurn(20)
 
-      expect(desired_spread.value).toBe(2)
+      expect(locate).toHaveBeenLastCalledWith(20)
       expect(seekToWord).toHaveBeenCalledWith(20)
-    })
-
-    test('defers the seek when the spread has no first word yet', () => {
-      let result
-      const seekToWord = vi.fn()
-      const host = createApp({
-        setup() {
-          result = usePageAudioSync({
-            is_playing: () => false,
-            active_word: () => -1,
-            at_rest: () => true,
-            spreadOfWord,
-            firstWordOfSpread: () => undefined,
-            seekToWord
-          })
-          return () => null
-        }
-      })
-      host.mount(document.createElement('div'))
-
-      result.onTurn(5)
-
-      expect(seekToWord).not.toHaveBeenCalled()
-      host.unmount()
-    })
-
-    test('resolves the deferred turn once the fold measures the spread and its first word appears', async () => {
-      let result
-      const seekToWord = vi.fn()
-      const known_words = ref({})
-      const host = createApp({
-        setup() {
-          result = usePageAudioSync({
-            is_playing: () => false,
-            active_word: () => -1,
-            at_rest: () => true,
-            spreadOfWord,
-            firstWordOfSpread: (spread) => known_words.value[spread],
-            seekToWord
-          })
-          return () => null
-        }
-      })
-      host.mount(document.createElement('div'))
-
-      result.onTurn(5)
-      expect(seekToWord).not.toHaveBeenCalled()
-
-      known_words.value = { ...known_words.value, 5: 50 }
-      await nextTick()
-
-      expect(seekToWord).toHaveBeenCalledWith(50)
-      expect(result.desired_spread.value).toBe(5)
-      host.unmount()
     })
   })
 
   describe('follow before engaging', () => {
-    test('tracks desired_spread to the active word spread without seeking', async () => {
-      const active_word = ref(15)
-      const { desired_spread, seekToWord } = withSync({ active_word })
+    test('locates the reading position on each word without seeking, so a resume moves it', async () => {
+      const active_word = ref(-1)
+      const { locate, seekToWord } = withSync({ active_word })
 
       active_word.value = 27
       await nextTick()
 
-      expect(desired_spread.value).toBe(2)
+      expect(locate).toHaveBeenLastCalledWith(27)
       expect(seekToWord).not.toHaveBeenCalled()
+    })
+
+    test('ignores a negative word', () => {
+      const { locate } = withSync({ active_word: ref(-1) })
+
+      expect(locate).not.toHaveBeenCalled()
     })
   })
 
   describe('follow once engaged', () => {
-    test('play() latches engaged — a later pause does not un-engage', async () => {
-      const is_playing = ref(false)
-      const active_word = ref(5)
-      const at_rest = ref(true)
-      const { desired_spread } = withSync({ is_playing, active_word, at_rest })
+    test('play() latches engaged — a later pause leaves the reading position where the reader is', async () => {
+      const sync = await engage({ active_word: ref(5) })
 
-      is_playing.value = true
-      await nextTick()
-      is_playing.value = false
+      sync.is_playing.value = false
       await nextTick()
 
-      active_word.value = 32
+      sync.active_word.value = 32
       await nextTick()
 
-      expect(desired_spread.value).toBe(0)
+      expect(sync.locate).not.toHaveBeenCalled()
     })
 
-    test('does not advance while paused, even though engaged', async () => {
-      const is_playing = ref(false)
-      const active_word = ref(5)
-      const at_rest = ref(true)
-      const { desired_spread } = withSync({ is_playing, active_word, at_rest })
+    test('does not move while mid-scroll (turning)', async () => {
+      const sync = await engage({ active_word: ref(5), phase: ref('turning') })
 
-      is_playing.value = true
-      await nextTick()
-      is_playing.value = false
+      sync.active_word.value = 45
       await nextTick()
 
-      active_word.value = 45
-      await nextTick()
-
-      expect(desired_spread.value).toBe(0)
+      expect(sync.locate).not.toHaveBeenCalled()
     })
 
-    test('does not advance while mid-scroll (not at_rest)', async () => {
-      const is_playing = ref(false)
-      const active_word = ref(5)
-      const at_rest = ref(false)
-      const { desired_spread } = withSync({ is_playing, active_word, at_rest })
+    test('moves the reading position with the playing word when playing and at rest', async () => {
+      const sync = await engage({ active_word: ref(5) })
 
-      is_playing.value = true
+      sync.active_word.value = 45
       await nextTick()
 
-      active_word.value = 45
-      await nextTick()
-
-      expect(desired_spread.value).toBe(0)
+      expect(sync.locate).toHaveBeenLastCalledWith(45)
     })
 
-    test('advances when playing and at rest', async () => {
-      const is_playing = ref(false)
-      const active_word = ref(5)
-      const at_rest = ref(true)
-      const { desired_spread } = withSync({ is_playing, active_word, at_rest })
+    test('follows playback past the laid-out pages, so the fold re-anchors there', async () => {
+      const sync = await engage({ active_word: ref(5) })
 
-      is_playing.value = true
+      sync.active_word.value = 250
       await nextTick()
 
-      active_word.value = 45
-      await nextTick()
-
-      expect(desired_spread.value).toBe(4)
+      expect(sync.locate).toHaveBeenLastCalledWith(250)
     })
   })
 
   describe('settle window after onTurn', () => {
-    test('follow ignores a stale active word until the settle target is reached', async () => {
-      const is_playing = ref(true)
-      const active_word = ref(1)
-      const at_rest = ref(true)
-      const { onTurn, desired_spread } = withSync({ is_playing, active_word, at_rest })
+    test('follow ignores a stale active word until the playing word reaches the turned-to spread', async () => {
+      const sync = withSync({ is_playing: ref(true), active_word: ref(1) })
       await nextTick()
 
-      onTurn(3)
-      expect(desired_spread.value).toBe(3)
+      sync.onTurn(30)
+      sync.locate.mockClear()
 
-      active_word.value = 5
+      sync.active_word.value = 5
       await nextTick()
-      expect(desired_spread.value).toBe(3)
+      expect(sync.locate).not.toHaveBeenCalled()
 
-      active_word.value = 35
+      sync.active_word.value = 35
       await nextTick()
-      expect(desired_spread.value).toBe(3)
+      expect(sync.locate).toHaveBeenLastCalledWith(35)
     })
 
     test('the settle window expires after SETTLE_TIMEOUT_MS, letting follow through again', async () => {
-      const is_playing = ref(true)
-      const active_word = ref(1)
-      const at_rest = ref(true)
-      const { onTurn, desired_spread } = withSync({ is_playing, active_word, at_rest })
+      const sync = withSync({ is_playing: ref(true), active_word: ref(1) })
       await nextTick()
 
-      onTurn(3)
+      sync.onTurn(30)
       vi.advanceTimersByTime(1000)
 
-      active_word.value = 55
+      sync.active_word.value = 55
       await nextTick()
 
-      expect(desired_spread.value).toBe(5)
+      expect(sync.locate).toHaveBeenLastCalledWith(55)
     })
   })
 
@@ -229,7 +158,7 @@ describe('usePageAudioSync', () => {
     test('clears the pending settle timer', () => {
       const { onTurn } = withSync()
 
-      onTurn(2)
+      onTurn(20)
       app.unmount()
       app = null
 

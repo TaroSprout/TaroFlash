@@ -596,7 +596,7 @@ describe('useLessonReader', () => {
 
       reader.playFromHere()
 
-      expect(player.seek).toHaveBeenCalledWith(0.5)
+      expect(player.seek).toHaveBeenCalledWith(0.501)
       expect(player.play).toHaveBeenCalled()
       expect(reader.popover_open.value).toBe(false)
     })

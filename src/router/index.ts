@@ -4,6 +4,7 @@ import { useMemberStore } from '@/stores/member'
 import { useCan } from '@/composables/can'
 import { isPasswordRecoveryUrl } from '@/api/session'
 import { prefetchMemberById } from '@/api/members'
+import { prefetchResolvedCapabilities } from '@/api/capabilities'
 import { useTracking } from '@/composables/tracking'
 import AuthenticatedView from '@/views/app-shell/authenticated.vue'
 
@@ -45,6 +46,15 @@ async function resolveMember() {
   if (id) await prefetchMemberById(id).catch(() => {})
 
   return useMemberStore()
+}
+
+/**
+ * Resolves the caller's launch flags before a capability check reads them, for
+ * the same reason: on a direct URL hit or a reload `isLive` would otherwise answer
+ * its pre-load fallback, which for a launch flag is `false`.
+ */
+async function resolveCapabilities() {
+  await prefetchResolvedCapabilities().catch(() => {})
 }
 
 const router = createRouter({
@@ -131,9 +141,9 @@ router.beforeEach(async (to) => {
     return { name: 'dashboard' }
   }
 
-  // Gated screen: resolve the member row, then defer to useCan's single admin rule.
+  // Gated screen: resolve the member row and the launch flags, then defer to useCan.
   if (to.meta.capability) {
-    await resolveMember()
+    await Promise.all([resolveMember(), resolveCapabilities()])
     if (!useCan()[to.meta.capability].value) return { name: 'dashboard' }
   }
 })

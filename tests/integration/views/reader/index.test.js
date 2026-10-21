@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import { useMatchMedia } from '@/composables/ui/media-query'
 import ReaderView from '@/views/reader/index.vue'
 import ReaderControls from '@/views/reader/controls.vue'
 import ReaderSettings from '@/views/reader/reader-settings.vue'
@@ -63,6 +64,12 @@ vi.mock('@/composables/audio-reader/word-selection', () => ({
   useWordSelection: mockUseWordSelection
 }))
 
+vi.mock('@/composables/ui/media-query', async () => {
+  const { ref } = await import('vue')
+  const is_mobile = ref(false)
+  return { useMatchMedia: () => is_mobile }
+})
+
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
 function makePlayer(overrides = {}) {
@@ -110,9 +117,10 @@ function mountReader({
   page_count = 3,
   pages = [],
   pageIndexOfWord = () => 0,
+  spreadKeyOf = () => undefined,
   onTurn = vi.fn(),
   stubs = {},
-  resize = { viewport_width: ref(1000), viewport_height: ref(800), frozen: ref(false) },
+  resize = { viewport_width: ref(1000), viewport_height: ref(800), stage: ref('idle') },
   wordSelection
 } = {}) {
   mockUseLessonReader.mockReturnValue(reader)
@@ -123,9 +131,11 @@ function mountReader({
     page_count: ref(page_count),
     anchor_page: ref(0),
     pageFootprints: ref([]),
-    pageIndexOfWord
+    spread_keys: ref([]),
+    pageIndexOfWord,
+    spreadKeyOf
   })
-  mockUsePageAudioSync.mockReturnValue({ desired_spread: ref(0), onTurn })
+  mockUsePageAudioSync.mockReturnValue({ onTurn })
   mockUseWordSelection.mockReturnValue(
     wordSelection ?? {
       onPointerDown: vi.fn(),
@@ -143,6 +153,7 @@ function mountReader({
 }
 
 beforeEach(() => {
+  useMatchMedia().value = true
   vi.clearAllMocks()
 })
 
@@ -182,6 +193,29 @@ describe('ReaderView', () => {
     expect(wrapper.findComponent(ReaderSkeleton).exists()).toBe(false)
   })
 
+  test('keeps the skeleton while the resume page is still the last page measured', () => {
+    const wrapper = mountReader({
+      restored: true,
+      page_count: 1,
+      pages: [{ word_start_index: 0, word_end_index: 5, footprint: 0, empty: false }]
+    })
+
+    expect(wrapper.findComponent(ReaderSkeleton).exists()).toBe(true)
+  })
+
+  test('a resize covers the re-layout with its snapshot, not the skeleton', async () => {
+    const stage = ref('resizing')
+    const wrapper = mountReader({
+      page_count: 0,
+      resize: { viewport_width: ref(1000), viewport_height: ref(800), stage }
+    })
+    expect(wrapper.findComponent(ReaderSkeleton).exists()).toBe(false)
+
+    stage.value = 'committed'
+    await nextTick()
+    expect(wrapper.findComponent(ReaderSkeleton).exists()).toBe(false)
+  })
+
   test('binds the audio element src to the reader audio_url', () => {
     const reader = makeReader({ audio_url: ref('https://example.test/lesson.mp3') })
     const wrapper = mountReader({ reader })
@@ -203,13 +237,39 @@ describe('ReaderView', () => {
     expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
   })
 
-  test('forwards a page-strip turn event to the composable-provided onTurn handler', async () => {
+  test('on desktop the settings open in the controls, not the sheet', async () => {
+    useMatchMedia().value = false
+    const wrapper = mountReader()
+
+    await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
+
+    expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(true)
+    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
+
+    await wrapper.findComponent(ReaderControls).vm.$emit('close-settings')
+    expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(false)
+  })
+
+  test('forwards a page-strip turn to the onTurn handler by its spread key', async () => {
     const onTurn = vi.fn()
     const wrapper = mountReader({ onTurn })
 
-    await wrapper.findComponent(PageStrip).vm.$emit('turn', 2)
+    await wrapper.findComponent(PageStrip).vm.$emit('turn', 24)
 
-    expect(onTurn).toHaveBeenCalledWith(2)
+    expect(onTurn).toHaveBeenCalledWith(24)
+  })
+
+  test('shows the strip at the reading position, its spreads keyed by their first word', async () => {
+    const wrapper = mountReader()
+    const strip = wrapper.findComponent(PageStrip)
+    expect(strip.props('position')).toBe(0)
+
+    const { locate } = mockUsePageAudioSync.mock.calls.at(-1)[0]
+    locate(42)
+    await nextTick()
+
+    expect(strip.props('position')).toBe(42)
+    expect(strip.props('spreadKeys')).toEqual([])
   })
 
   test('passes the lesson paragraphs through to book-measure', () => {
@@ -217,6 +277,39 @@ describe('ReaderView', () => {
     const wrapper = mountReader({ reader: makeReader({ paragraphs }) })
 
     expect(wrapper.findComponent(BookMeasure).props('paragraphs')).toEqual(paragraphs.value)
+  })
+
+  test('measures first around the paragraph the sync locates the reading position in', async () => {
+    const paragraphs = ref([
+      { index: 0, sentence: 'a', start: 0, end: 1, words: [{ display: 'a', start: 0, index: 0 }] },
+      { index: 1, sentence: 'b', start: 1, end: 2, words: [{ display: 'b', start: 1, index: 5 }] }
+    ])
+    const wrapper = mountReader({ reader: makeReader({ paragraphs }) })
+    expect(wrapper.findComponent(BookMeasure).props('anchorParagraph')).toBe(0)
+
+    const { locate } = mockUsePageAudioSync.mock.calls.at(-1)[0]
+    locate(5)
+    await nextTick()
+
+    expect(wrapper.findComponent(BookMeasure).props('anchorParagraph')).toBe(1)
+  })
+
+  test('folds the pages from the located word when it lands off every laid-out page', async () => {
+    mountReader({
+      pages: [{ word_start_index: 0, word_end_index: 5, footprint: 0, empty: false }],
+      pageIndexOfWord: (word) => (word <= 5 ? 0 : -1),
+      spreadKeyOf: (word) => (word <= 5 ? 0 : undefined)
+    })
+    const { anchor_word } = mockUsePagination.mock.calls.at(-1)[0]
+    const { locate } = mockUsePageAudioSync.mock.calls.at(-1)[0]
+
+    locate(3)
+    await nextTick()
+    expect(anchor_word()).toBe(0)
+
+    locate(40)
+    await nextTick()
+    expect(anchor_word()).toBe(40)
   })
 
   test('passes the pagination page_count through to page-strip', () => {
@@ -248,65 +341,54 @@ describe('ReaderView', () => {
     expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
   })
 
-  test('spreadOfWord resolves a negative word index to the current desired spread', () => {
-    mountReader()
+  test("hands the sync pagination's spread key lookup", () => {
+    const spreadKeyOf = vi.fn(() => 30)
+    mountReader({ spreadKeyOf })
 
-    const { spreadOfWord } = mockUsePageAudioSync.mock.calls.at(-1)[0]
-    expect(spreadOfWord(-1)).toBe(0)
+    const sync = mockUsePageAudioSync.mock.calls.at(-1)[0]
+    expect(sync.spreadKeyOf(34)).toBe(30)
+    expect(spreadKeyOf).toHaveBeenCalledWith(34)
   })
 
-  test('spreadOfWord maps a word to its page spread — two pages per spread at this viewport', () => {
-    mountReader({ pageIndexOfWord: () => 2 })
+  test('on desktop a press on the page closes the settings popover and selects nothing', async () => {
+    useMatchMedia().value = false
+    const onPointerDown = vi.fn()
+    const wrapper = mountReader({
+      wordSelection: {
+        onPointerDown,
+        onPointerMove: vi.fn(),
+        onPointerUp: vi.fn(),
+        onPointerLeave: vi.fn(),
+        onPointerCancel: vi.fn()
+      }
+    })
+    await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
 
-    const { spreadOfWord } = mockUsePageAudioSync.mock.calls.at(-1)[0]
-    expect(spreadOfWord(5)).toBe(1)
+    await wrapper.find('[data-testid="reader__viewport"]').trigger('pointerdown')
+
+    expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(false)
+    expect(onPointerDown).not.toHaveBeenCalled()
   })
 
-  test('spreadOfWord returns the current desired_spread when the word maps to -1 (a miss)', () => {
-    mountReader({ pageIndexOfWord: () => -1 })
-
-    const { spreadOfWord } = mockUsePageAudioSync.mock.calls.at(-1)[0]
-    expect(spreadOfWord(5)).toBe(0)
-  })
-
-  test("firstWordOfSpread reads the spread's primary page word_start_index — two pages per spread at this viewport", () => {
+  test('closes the open word popover as soon as the page strip starts to move', async () => {
+    const at_rest = ref(true)
+    const MovingStripStub = defineComponent({
+      setup(_props, { expose }) {
+        expose({ at_rest, displayed_spread: ref(0) })
+        return () => h('div')
+      }
+    })
+    const reader = makeReader({ popover_open: ref(true) })
     mountReader({
-      pages: [{ word_start_index: 0 }, { word_start_index: 6 }, { word_start_index: 12 }]
+      reader,
+      pages: [{ word_start_index: 0, word_end_index: 5, footprint: 0, empty: false }],
+      stubs: { PageStrip: MovingStripStub }
     })
 
-    const { firstWordOfSpread } = mockUsePageAudioSync.mock.calls.at(-1)[0]
-    expect(firstWordOfSpread(1)).toBe(12)
-  })
+    at_rest.value = false
+    await nextTick()
 
-  test('firstWordOfSpread is undefined past the last page', () => {
-    mountReader({ pages: [{ word_start_index: 0 }] })
-
-    const { firstWordOfSpread } = mockUsePageAudioSync.mock.calls.at(-1)[0]
-    expect(firstWordOfSpread(5)).toBeUndefined()
-  })
-
-  test('firstWordOfSpread skips an empty primary page and reads the secondary', () => {
-    mountReader({
-      pages: [
-        { word_start_index: 0, empty: true },
-        { word_start_index: 8, empty: false }
-      ]
-    })
-
-    const { firstWordOfSpread } = mockUsePageAudioSync.mock.calls.at(-1)[0]
-    expect(firstWordOfSpread(0)).toBe(8)
-  })
-
-  test('firstWordOfSpread is undefined when both the primary and secondary page are empty', () => {
-    mountReader({
-      pages: [
-        { word_start_index: 0, empty: true },
-        { word_start_index: 8, empty: true }
-      ]
-    })
-
-    const { firstWordOfSpread } = mockUsePageAudioSync.mock.calls.at(-1)[0]
-    expect(firstWordOfSpread(0)).toBeUndefined()
+    expect(reader.closeTerm).toHaveBeenCalledOnce()
   })
 
   test('forwards viewport pointer events to the word-selection handlers', async () => {
@@ -340,20 +422,63 @@ describe('ReaderView', () => {
     expect(onPointerCancel).toHaveBeenCalledOnce()
   })
 
-  test('reflows the frame measurements once the viewport size settles', async () => {
+  test('lays the pages and the dock out from the layout spec', () => {
+    // Every breakpoint query matches: below sm, a phone.
+    const wrapper = mountReader({ stubs: { PageStrip: PageStripSlotStub } })
+
+    const primary = wrapper.find('[data-testid="reader__primary-page"]').element.style
+    expect(primary.paddingTop).toBe('32px')
+    expect(primary.paddingLeft).toBe('20px')
+    expect(primary.paddingRight).toBe('0px')
+    expect(primary.paddingBottom).toBe('var(--reader-controls-h)')
+    expect(wrapper.find('[data-testid="reader__dock"]').attributes('style')).toContain(
+      'width: 480px'
+    )
+    expect(wrapper.find('[data-testid="reader"]').attributes('style')).toContain(
+      '--reader-feather: 20px'
+    )
+  })
+
+  test("measures at the layout's column width once the viewport size settles", async () => {
     const viewport_width = ref(1000)
     const viewport_height = ref(800)
     const wrapper = mountReader({
-      resize: { viewport_width, viewport_height, frozen: ref(false) }
+      resize: { viewport_width, viewport_height, stage: ref('idle') }
     })
-
-    const frame_full_el = wrapper.find('[data-testid="reader__frame-full-inner"]').element
-    Object.defineProperty(frame_full_el, 'clientWidth', { value: 321, configurable: true })
+    await flushPromises()
+    // Every breakpoint query matches: a phone's 20px outer margin on a 480px page.
+    expect(wrapper.findComponent(BookMeasure).props('width')).toBe(460)
 
     viewport_width.value = 1100
     await flushPromises()
 
-    expect(wrapper.findComponent(BookMeasure).props('width')).toBe(321)
+    expect(wrapper.findComponent(BookMeasure).props('width')).toBe(510)
+  })
+
+  test("hands pagination the layout's page heights", async () => {
+    mountReader()
+    await flushPromises()
+
+    const options = mockUsePagination.mock.calls[0][0]
+    // Below sm: a 32px top, and 56px controls with a 20px feather under the reduced page.
+    expect(options.full_height()).toBe(768)
+    expect(options.reduced_height()).toBe(692)
+    expect(options.split_cap()).toBe(320)
+  })
+
+  test('keys the measure by the layout it measures at, without remounting it', async () => {
+    const wrapper = mountReader()
+    await flushPromises()
+
+    const measure = wrapper.findComponent(BookMeasure)
+    expect(measure.props('layoutKey')).toBe('460|text-3xl leading-[2.5]|text-sm|-mx-[0.1em]')
+  })
+
+  test('renders no hidden frame probes', () => {
+    const wrapper = mountReader()
+
+    expect(wrapper.find('[data-testid="reader__frame-full"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="reader__frame-reduced"]').exists()).toBe(false)
   })
 
   test('slicesForPage returns no slices for an empty page', () => {
@@ -388,7 +513,11 @@ describe('ReaderView', () => {
 
     const pages = wrapper.findAllComponents(ReaderPage)
     expect(pages[1].props('slices')).toEqual([
-      { paragraph_index: 0, translation: undefined, words: [{ display: 'hi', start: 0, index: 3 }] }
+      {
+        paragraph_index: 0,
+        translation: undefined,
+        words: [{ display: 'hi', start: 0, index: 3 }]
+      }
     ])
   })
 

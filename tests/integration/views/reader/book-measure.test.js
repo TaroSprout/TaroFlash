@@ -1,7 +1,8 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import BookMeasure from '@/views/reader/book-measure.vue'
+import ReaderParagraph from '@/views/reader/paragraph.vue'
 
 function paragraph(index, { translation, words } = {}) {
   return {
@@ -29,7 +30,7 @@ async function tick() {
 
 describe('BookMeasure', () => {
   test('renders a hidden, non-interactive measurement scratchpad', () => {
-    const wrapper = shallowMount(BookMeasure, {
+    const wrapper = mount(BookMeasure, {
       props: { paragraphs: [paragraph(0)], width: 400, anchorParagraph: 0 }
     })
 
@@ -40,7 +41,7 @@ describe('BookMeasure', () => {
   })
 
   test('the words host is sized to the width prop', () => {
-    const wrapper = shallowMount(BookMeasure, {
+    const wrapper = mount(BookMeasure, {
       props: { paragraphs: [paragraph(0)], width: 400, anchorParagraph: 0 }
     })
 
@@ -50,7 +51,7 @@ describe('BookMeasure', () => {
   })
 
   test('progressively renders paragraph words while measuring, then clears the scratchpad once settled', async () => {
-    const wrapper = shallowMount(BookMeasure, {
+    const wrapper = mount(BookMeasure, {
       props: { paragraphs: [paragraph(0)], width: 400, anchorParagraph: 0 }
     })
 
@@ -65,13 +66,11 @@ describe('BookMeasure', () => {
     })
   })
 
-  test('renders a translation band only for a paragraph carrying one', async () => {
-    const wrapper = shallowMount(BookMeasure, {
+  test('renders a band block only for a sentence that carries a translation, keyed by its first word', async () => {
+    const wrapper = mount(BookMeasure, {
       props: {
-        paragraphs: [
-          paragraph(0, { translation: 'hello' }),
-          paragraph(1, { translation: undefined })
-        ],
+        paragraphs: [paragraph(0), paragraph(1)],
+        sentences: [paragraph(0, { translation: 'hello' }), paragraph(1)],
         width: 400,
         anchorParagraph: 0
       }
@@ -79,13 +78,14 @@ describe('BookMeasure', () => {
 
     await nextTick()
 
-    const bands = wrapper.findAll('[data-band-index]')
-    expect(bands.map((b) => b.attributes('data-band-index'))).toEqual(['0'])
+    const bands = wrapper.findAll('[data-band-word]')
+    expect(bands.map((b) => b.attributes('data-band-word'))).toEqual(['0'])
     expect(bands[0].text()).toBe('hello')
+    expect(bands[0].element.closest('[data-band-paragraph]').dataset.bandParagraph).toBe('0')
   })
 
   test('renders a reading above a word that carries one, and none for a word without', async () => {
-    const wrapper = shallowMount(BookMeasure, {
+    const wrapper = mount(BookMeasure, {
       props: {
         paragraphs: [
           paragraph(0, {
@@ -108,8 +108,21 @@ describe('BookMeasure', () => {
     expect(words[1].find('rt').exists()).toBe(false)
   })
 
+  test("measures with the page's own paragraph component, spaced as the page spaces them", async () => {
+    const wrapper = mount(BookMeasure, {
+      props: { paragraphs: [paragraph(0), paragraph(1)], width: 400, anchorParagraph: 0 }
+    })
+
+    await nextTick()
+
+    const rendered = wrapper.findAllComponents(ReaderParagraph)
+    expect(rendered.map((p) => p.props('paragraphIndex'))).toEqual([0, 1])
+    expect(rendered[0].classes()).not.toContain('mt-[0.5lh]')
+    expect(rendered[1].classes()).toContain('mt-[0.5lh]')
+  })
+
   test('an empty paragraph list renders no words and no bands', async () => {
-    const wrapper = shallowMount(BookMeasure, {
+    const wrapper = mount(BookMeasure, {
       props: { paragraphs: [], width: 400, anchorParagraph: 0 }
     })
 
@@ -117,6 +130,6 @@ describe('BookMeasure', () => {
     await frame()
 
     expect(wrapper.findAll('[data-word-index]')).toHaveLength(0)
-    expect(wrapper.findAll('[data-band-index]')).toHaveLength(0)
+    expect(wrapper.findAll('[data-band-word]')).toHaveLength(0)
   })
 })

@@ -1,12 +1,21 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { computed, defineComponent, h, ref } from 'vue'
+import { useMatchMedia } from '@/composables/ui/media-query'
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: vi.fn() }))
 
+vi.mock('@/composables/ui/media-query', async () => {
+  const { ref } = await import('vue')
+  const is_mobile = ref(false)
+  return { useMatchMedia: () => is_mobile }
+})
+
 import Controls from '@/views/reader/controls.vue'
+import { readerLayoutKey } from '@/views/reader/composables/reader-layout'
+import { readerLayout } from '@/utils/reader/layout'
 
 const UiIconStub = defineComponent({
   name: 'UiIcon',
@@ -21,6 +30,19 @@ const ScrubberStub = defineComponent({
   props: ['player', 'layout'],
   setup(props) {
     return () => h('div', { 'data-testid': 'scrubber-stub', 'data-layout': props.layout })
+  }
+})
+
+const UiPopoverStub = defineComponent({
+  name: 'UiPopover',
+  props: ['open'],
+  emits: ['close'],
+  setup(props, { slots }) {
+    return () =>
+      h('div', { 'data-testid': 'popover-stub', 'data-open': String(props.open) }, [
+        slots.trigger?.(),
+        props.open ? slots.default?.() : null
+      ])
   }
 })
 
@@ -39,13 +61,14 @@ function makePlayer(overrides = {}) {
 function mountControls(props = {}) {
   return shallowMount(Controls, {
     props: { player: makePlayer(), ...props },
-    global: { stubs: { UiIcon: UiIconStub, Scrubber: ScrubberStub } }
+    global: { stubs: { UiIcon: UiIconStub, Scrubber: ScrubberStub, UiPopover: UiPopoverStub } }
   })
 }
 
 describe('Controls', () => {
   beforeEach(() => {
     mockEmitSfx.mockClear()
+    useMatchMedia().value = false
   })
 
   test('renders the transport controls and the scrubber', () => {
@@ -119,6 +142,67 @@ describe('Controls', () => {
 
       await wrapper.find('[data-testid="paged-controls__settings"]').trigger('pointerup')
       expect(wrapper.emitted('open-settings')).toHaveLength(1)
+    })
+  })
+
+  describe('settings', () => {
+    test('the settings button closes them when they are open', async () => {
+      const wrapper = mountControls({ settingsOpen: true })
+
+      await wrapper.find('[data-testid="paged-controls__settings"]').trigger('pointerup')
+
+      expect(wrapper.emitted('close-settings')).toHaveLength(1)
+      expect(wrapper.emitted('open-settings')).toBeUndefined()
+    })
+
+    test('on desktop open settings show in the popover', () => {
+      const wrapper = mountControls({ settingsOpen: true })
+
+      expect(
+        wrapper.find('[data-testid="paged-controls__settings-popover"]').attributes('data-open')
+      ).toBe('true')
+    })
+
+    test('on mobile the popover stays shut, leaving the settings to the sheet', () => {
+      useMatchMedia().value = true
+      const wrapper = mountControls({ settingsOpen: true })
+
+      expect(
+        wrapper.find('[data-testid="paged-controls__settings-popover"]').attributes('data-open')
+      ).toBe('false')
+    })
+  })
+
+  describe('inside a reader', () => {
+    function mountInReader(screen) {
+      const layout = computed(() =>
+        readerLayout({ width: 1000, height: 800, screen, text_size: 'medium' })
+      )
+      return shallowMount(Controls, {
+        props: { player: makePlayer(), settingsOpen: true },
+        global: {
+          provide: { [readerLayoutKey]: layout },
+          stubs: { UiIcon: UiIconStub, Scrubber: ScrubberStub, UiPopover: UiPopoverStub }
+        }
+      })
+    }
+
+    test("follows the reader's layout mode over the window's own breakpoint", () => {
+      useMatchMedia().value = true
+      const wrapper = mountInReader('lg')
+
+      expect(
+        wrapper.find('[data-testid="paged-controls__settings-popover"]').attributes('data-open')
+      ).toBe('true')
+    })
+
+    test('a phone layout leaves the settings to the sheet', () => {
+      useMatchMedia().value = false
+      const wrapper = mountInReader('sm')
+
+      expect(
+        wrapper.find('[data-testid="paged-controls__settings-popover"]').attributes('data-open')
+      ).toBe('false')
     })
   })
 })

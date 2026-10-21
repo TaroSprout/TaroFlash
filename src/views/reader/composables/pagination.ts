@@ -2,11 +2,12 @@ import { computed, toValue } from 'vue'
 import type { ComputedRef, MaybeRefOrGetter } from 'vue'
 import type { MeasuredWord } from '@/utils/reader/pagination'
 import { foldAnchored, pageIndexOfWord as pageIndexIn } from '@/utils/reader/pagination'
+import { spreadKeys, spreadOfPage } from '@/utils/reader/spread'
 
 export type PaginationOptions = {
   words: MaybeRefOrGetter<MeasuredWord[]>
   anchor_word: MaybeRefOrGetter<number>
-  bandHeightOf: (paragraph_index: number) => number
+  bandHeightAt: (word_index: number) => number
   split_mode: MaybeRefOrGetter<boolean>
   two_page: MaybeRefOrGetter<boolean>
   reduced_height: MaybeRefOrGetter<number>
@@ -25,16 +26,19 @@ export type ReaderPage = {
 export type Pagination = {
   pages: ComputedRef<ReaderPage[]>
   page_count: ComputedRef<number>
-  anchor_page: ComputedRef<number>
   pageFootprints: ComputedRef<number[]>
+  // The first word of each spread: a key that holds as earlier pages lay out.
+  spread_keys: ComputedRef<number[]>
   pageIndexOfWord: (word_index: number) => number
+  // The key of the spread holding a word, undefined when no laid-out page holds it.
+  spreadKeyOf: (word_index: number) => number | undefined
 }
 
 export function usePagination(options: PaginationOptions): Pagination {
   const {
     words,
     anchor_word,
-    bandHeightOf,
+    bandHeightAt,
     split_mode,
     two_page,
     reduced_height,
@@ -56,7 +60,7 @@ export function usePagination(options: PaginationOptions): Pagination {
       two_page: toValue(two_page),
       reduced_height: toValue(reduced_height),
       full_height: toValue(full_height),
-      bandHeightOf,
+      bandHeightAt,
       split_cap: toValue(split_cap)
     })
   })
@@ -74,12 +78,26 @@ export function usePagination(options: PaginationOptions): Pagination {
   })
 
   const page_count = computed(() => pages.value.length)
-  const anchor_page = computed(() => table.value.anchor_page)
   const pageFootprints = computed(() => table.value.footprints)
+
+  const spread_keys = computed(() => spreadKeys(pages.value, toValue(two_page)))
 
   function pageIndexOfWord(word_index: number): number {
     return pageIndexIn(table.value.word_page, word_index)
   }
 
-  return { pages, page_count, anchor_page, pageFootprints, pageIndexOfWord }
+  function spreadKeyOf(word_index: number): number | undefined {
+    const page_index = pageIndexOfWord(word_index)
+    if (page_index < 0) return undefined
+    return spread_keys.value[spreadOfPage(page_index, toValue(two_page))]
+  }
+
+  return {
+    pages,
+    page_count,
+    pageFootprints,
+    spread_keys,
+    pageIndexOfWord,
+    spreadKeyOf
+  }
 }

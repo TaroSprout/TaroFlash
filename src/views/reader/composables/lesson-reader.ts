@@ -26,6 +26,10 @@ import {
 // Translate into the app language. A per-member target language can replace this
 // later; admin-only v1 is English.
 const TARGET_LANG = 'English'
+// Seek a hair past a word's start: the audio element keeps fewer digits of the time
+// than a word's start has, so a seek to the start itself can land a fraction before
+// it, on the word before.
+const WORD_SEEK_NUDGE_S = 0.001
 
 /** Whether `next` carries the same span/palette per word as `prev`, so a refetch that changed nothing can be skipped. */
 function sameMatches(prev: Map<number, CardMatch>, next: Map<number, CardMatch>): boolean {
@@ -185,7 +189,7 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
     const start = words.value[word_index]?.start
     if (start === undefined) return
 
-    player.seek(start)
+    player.seek(start + WORD_SEEK_NUDGE_S)
     player.play()
     closeTerm()
   }
@@ -193,7 +197,7 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
   function seekToWord(word_index: number) {
     const start = firstStartFrom(word_index)
     if (start === undefined) return
-    player.seek(start)
+    player.seek(start + WORD_SEEK_NUDGE_S)
   }
 
   function firstStartFrom(word_index: number): number | undefined {
@@ -217,6 +221,7 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
   return {
     lesson,
     words,
+    sentences,
     paragraphs,
     matches,
     audio_url,

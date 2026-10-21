@@ -7,10 +7,16 @@ export type WordGeometry = {
   bottom: number
 }
 
+// The measured band of one sentence starting in a paragraph, keyed by its first word.
+export type SentenceBand = {
+  word_index: number
+  height: number
+}
+
 export type ParagraphGeometry = {
   paragraph_index: number
   height: number
-  band_height: number
+  bands: SentenceBand[]
   words: WordGeometry[]
 }
 

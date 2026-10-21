@@ -43,3 +43,50 @@ export function slotsForSpread(
 
   return slots
 }
+
+type KeyedPage = {
+  word_start_index: number
+  empty: boolean
+}
+
+/**
+ * The first word of each spread, in reading order: its primary page's, or the
+ * secondary's when the primary is the blank page padding the book's start. A
+ * spread's first word is its key — it stays the same when earlier pages are laid
+ * out ahead of it, where its position in the list does not.
+ */
+export function spreadKeys(pages: KeyedPage[], two_page: boolean): number[] {
+  const keys: number[] = []
+
+  for (let spread = 0; spread < spreadCount(pages.length, two_page); spread++) {
+    const first = two_page ? spread * 2 : spread
+    const key = [pages[first], two_page ? pages[first + 1] : undefined].find(
+      (page) => page && !page.empty
+    )?.word_start_index
+    keys.push(key ?? keys.at(-1) ?? -1)
+  }
+
+  return keys
+}
+
+/**
+ * The position of the spread holding `word`: the last whose key is at or before
+ * it. -1 when there are no spreads or the word comes before the first.
+ */
+export function spreadIndexOf(keys: number[], word: number): number {
+  let lo = 0
+  let hi = keys.length - 1
+  let found = -1
+
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1
+    if (keys[mid] <= word) {
+      found = mid
+      lo = mid + 1
+    } else {
+      hi = mid - 1
+    }
+  }
+
+  return found
+}

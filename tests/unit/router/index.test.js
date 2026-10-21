@@ -15,9 +15,11 @@ const {
   mockMemberStore,
   mockUseCan,
   mockPrefetchMemberById,
+  mockPrefetchResolvedCapabilities,
   mockIsPasswordRecoveryUrl,
   mockTrackPageview
 } = vi.hoisted(() => ({
+  mockPrefetchResolvedCapabilities: vi.fn(),
   mockSessionStore: { ensureResolved: vi.fn() },
   mockMemberStore: {},
   mockUseCan: vi.fn(),
@@ -44,6 +46,10 @@ vi.mock('@/api/session', () => ({
 
 vi.mock('@/api/members', () => ({
   prefetchMemberById: mockPrefetchMemberById
+}))
+
+vi.mock('@/api/capabilities', () => ({
+  prefetchResolvedCapabilities: mockPrefetchResolvedCapabilities
 }))
 
 vi.mock('@/utils/analytics/plausible', () => ({
@@ -95,6 +101,7 @@ beforeEach(() => {
   mockMemberStore.pending_deletion = false
   mockUseCan.mockReset().mockReturnValue({ useAudioReader: { value: true } })
   mockPrefetchMemberById.mockReset().mockResolvedValue(undefined)
+  mockPrefetchResolvedCapabilities.mockReset().mockResolvedValue(undefined)
   mockIsPasswordRecoveryUrl.mockReset().mockReturnValue(false)
   mockTrackPageview.mockReset()
 })
@@ -242,6 +249,29 @@ describe('router — the single auth checkpoint', () => {
       expect(mockUseCan).not.toHaveBeenCalled()
 
       resolvePrefetch()
+      const result = await resultPromise
+
+      expect(mockUseCan).toHaveBeenCalled()
+      expect(result).toBeUndefined()
+    })
+
+    // A reload of the lesson used to bounce to the dashboard: the launch flags
+    // hadn't loaded, so isLive answered its `false` fallback.
+    test('resolves the launch flags before reading the capability, awaiting prefetchResolvedCapabilities', async () => {
+      let resolveFlags
+      mockPrefetchResolvedCapabilities.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveFlags = resolve
+        })
+      )
+      const to = resolveTo('/audio-reader/collection/1/lesson/2')
+
+      const resultPromise = capturedGuard(to)
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(mockUseCan).not.toHaveBeenCalled()
+
+      resolveFlags()
       const result = await resultPromise
 
       expect(mockUseCan).toHaveBeenCalled()

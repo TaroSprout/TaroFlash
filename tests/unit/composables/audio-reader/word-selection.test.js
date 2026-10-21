@@ -193,6 +193,42 @@ describe('useWordSelection', () => {
 
       expect(wordEl.getAttribute('data-active')).toBe('true')
     })
+
+    test('a press on empty space dismisses a committed selection', () => {
+      const { result, onDismiss, contentEl } = withSelection()
+      const wordEl = withRect(addWord(contentEl, 2), new DOMRect(0, 0, 10, 10))
+      stubElementFromPoint(() => wordEl)
+      result.onPointerDown(new PointerEvent('pointerdown', { pointerType: 'mouse' }))
+      result.onPointerUp(new PointerEvent('pointerup', { pointerType: 'mouse' }))
+
+      stubElementFromPoint(() => null)
+      result.onPointerDown(new PointerEvent('pointerdown', { pointerType: 'mouse' }))
+
+      expect(onDismiss).toHaveBeenCalledTimes(1)
+    })
+
+    test('clicking the selected word again dismisses it instead of reselecting', () => {
+      const { result, onSelect, onDismiss, contentEl } = withSelection()
+      const wordEl = withRect(addWord(contentEl, 2), new DOMRect(0, 0, 10, 10))
+      stubElementFromPoint(() => wordEl)
+      result.onPointerDown(new PointerEvent('pointerdown', { pointerType: 'mouse' }))
+      result.onPointerUp(new PointerEvent('pointerup', { pointerType: 'mouse' }))
+
+      result.onPointerDown(new PointerEvent('pointerdown', { pointerType: 'mouse' }))
+      result.onPointerUp(new PointerEvent('pointerup', { pointerType: 'mouse' }))
+
+      expect(onSelect).toHaveBeenCalledTimes(1)
+      expect(onDismiss).toHaveBeenCalledTimes(1)
+    })
+
+    test('a press on empty space with nothing selected dismisses nothing', () => {
+      const { result, onDismiss } = withSelection()
+      stubElementFromPoint(() => null)
+
+      result.onPointerDown(new PointerEvent('pointerdown', { pointerType: 'mouse' }))
+
+      expect(onDismiss).not.toHaveBeenCalled()
+    })
   })
 
   describe('mouse drag', () => {
