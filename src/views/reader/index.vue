@@ -70,10 +70,10 @@ const measure_width = ref(0)
 // What the measure is cached under: the layout it measures at.
 const measure_key = ref('')
 
-const { viewport_width, viewport_height, frozen } = useResizeFreeze({
+const { viewport_width, viewport_height, stage } = useResizeFreeze({
   viewport,
   layers: () => [surface.value, dock.value],
-  ready: () => spread_laid_out.value
+  phase: () => phase.value
 })
 
 const layout = useReaderLayout({ width: viewport_width, height: viewport_height })
@@ -208,7 +208,7 @@ const spread_laid_out = computed(() => {
 const phase = useReaderPhase({
   loaded: () => !!lesson.value && restored.value,
   laid_out: () => spread_laid_out.value,
-  resize: () => (frozen.value ? 'resizing' : 'idle'),
+  resize: () => stage.value,
   moving: () => !(strip.value?.at_rest ?? true)
 })
 

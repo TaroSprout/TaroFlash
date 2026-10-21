@@ -120,7 +120,7 @@ function mountReader({
   spreadKeyOf = () => undefined,
   onTurn = vi.fn(),
   stubs = {},
-  resize = { viewport_width: ref(1000), viewport_height: ref(800), frozen: ref(false) },
+  resize = { viewport_width: ref(1000), viewport_height: ref(800), stage: ref('idle') },
   wordSelection
 } = {}) {
   mockUseLessonReader.mockReturnValue(reader)
@@ -201,6 +201,19 @@ describe('ReaderView', () => {
     })
 
     expect(wrapper.findComponent(ReaderSkeleton).exists()).toBe(true)
+  })
+
+  test('a resize covers the re-layout with its snapshot, not the skeleton', async () => {
+    const stage = ref('resizing')
+    const wrapper = mountReader({
+      page_count: 0,
+      resize: { viewport_width: ref(1000), viewport_height: ref(800), stage }
+    })
+    expect(wrapper.findComponent(ReaderSkeleton).exists()).toBe(false)
+
+    stage.value = 'committed'
+    await nextTick()
+    expect(wrapper.findComponent(ReaderSkeleton).exists()).toBe(false)
   })
 
   test('binds the audio element src to the reader audio_url', () => {
@@ -430,7 +443,7 @@ describe('ReaderView', () => {
     const viewport_width = ref(1000)
     const viewport_height = ref(800)
     const wrapper = mountReader({
-      resize: { viewport_width, viewport_height, frozen: ref(false) }
+      resize: { viewport_width, viewport_height, stage: ref('idle') }
     })
     await flushPromises()
     // Every breakpoint query matches: a phone's 20px outer margin on a 480px page.
