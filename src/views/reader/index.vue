@@ -137,12 +137,11 @@ function isLaidOut(word: number) {
   )
 }
 
-const { desired_spread, onTurn } = usePageAudioSync({
+const { onTurn } = usePageAudioSync({
   is_playing: () => player.is_playing.value,
   active_word: () => active_word.value,
   at_rest: () => strip.value?.at_rest ?? true,
-  spreadOfWord,
-  firstWordOfSpread,
+  spreadKeyOf,
   locate: moveTo,
   seekToWord
 })
@@ -301,29 +300,6 @@ watch(
 
 onBeforeUnmount(() => clearTimeout(still_timer))
 
-function spreadOfWord(word_index: number): number {
-  if (word_index < 0) return desired_spread.value
-
-  const page_index = pageIndexOfWord(word_index)
-  if (page_index < 0) return desired_spread.value
-
-  return spreadOfPage(page_index, two_page.value)
-}
-
-function onStripTurn(key: number) {
-  onTurn(spreadOfWord(key))
-}
-
-function firstWordOfSpread(spread: number): number | undefined {
-  const page_index = two_page.value ? spread * 2 : spread
-
-  const primary = pages.value[page_index]
-  if (primary && !primary.empty) return primary.word_start_index
-
-  const secondary = pages.value[page_index + 1]
-  return secondary && !secondary.empty ? secondary.word_start_index : undefined
-}
-
 function slicesForPage(page_index: number) {
   const page = pages.value[page_index]
   if (!page || page.empty) return []
@@ -393,7 +369,7 @@ watch([viewport_width, viewport_height], reflowFrames)
           :spread-keys="spread_keys"
           :position="locator"
           :ready="resume_ready"
-          @turn="onStripTurn"
+          @turn="onTurn"
         >
           <template #default="{ pageIndex, primary }">
             <div

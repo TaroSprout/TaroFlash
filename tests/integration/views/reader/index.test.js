@@ -135,7 +135,7 @@ function mountReader({
     pageIndexOfWord,
     spreadKeyOf
   })
-  mockUsePageAudioSync.mockReturnValue({ desired_spread: ref(0), onTurn })
+  mockUsePageAudioSync.mockReturnValue({ onTurn })
   mockUseWordSelection.mockReturnValue(
     wordSelection ?? {
       onPointerDown: vi.fn(),
@@ -237,13 +237,13 @@ describe('ReaderView', () => {
     expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(false)
   })
 
-  test('forwards a page-strip turn to the onTurn handler as the spread holding its key', async () => {
+  test('forwards a page-strip turn to the onTurn handler by its spread key', async () => {
     const onTurn = vi.fn()
-    const wrapper = mountReader({ onTurn, pageIndexOfWord: (word) => (word === 24 ? 2 : -1) })
+    const wrapper = mountReader({ onTurn })
 
     await wrapper.findComponent(PageStrip).vm.$emit('turn', 24)
 
-    expect(onTurn).toHaveBeenCalledWith(1)
+    expect(onTurn).toHaveBeenCalledWith(24)
   })
 
   test('shows the strip at the reading position, its spreads keyed by their first word', async () => {
@@ -328,65 +328,13 @@ describe('ReaderView', () => {
     expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
   })
 
-  test('spreadOfWord resolves a negative word index to the current desired spread', () => {
-    mountReader()
+  test("hands the sync pagination's spread key lookup", () => {
+    const spreadKeyOf = vi.fn(() => 30)
+    mountReader({ spreadKeyOf })
 
-    const { spreadOfWord } = mockUsePageAudioSync.mock.calls.at(-1)[0]
-    expect(spreadOfWord(-1)).toBe(0)
-  })
-
-  test('spreadOfWord maps a word to its page spread — two pages per spread at this viewport', () => {
-    mountReader({ pageIndexOfWord: () => 2 })
-
-    const { spreadOfWord } = mockUsePageAudioSync.mock.calls.at(-1)[0]
-    expect(spreadOfWord(5)).toBe(1)
-  })
-
-  test('spreadOfWord returns the current desired_spread when the word maps to -1 (a miss)', () => {
-    mountReader({ pageIndexOfWord: () => -1 })
-
-    const { spreadOfWord } = mockUsePageAudioSync.mock.calls.at(-1)[0]
-    expect(spreadOfWord(5)).toBe(0)
-  })
-
-  test("firstWordOfSpread reads the spread's primary page word_start_index — two pages per spread at this viewport", () => {
-    mountReader({
-      pages: [{ word_start_index: 0 }, { word_start_index: 6 }, { word_start_index: 12 }]
-    })
-
-    const { firstWordOfSpread } = mockUsePageAudioSync.mock.calls.at(-1)[0]
-    expect(firstWordOfSpread(1)).toBe(12)
-  })
-
-  test('firstWordOfSpread is undefined past the last page', () => {
-    mountReader({ pages: [{ word_start_index: 0 }] })
-
-    const { firstWordOfSpread } = mockUsePageAudioSync.mock.calls.at(-1)[0]
-    expect(firstWordOfSpread(5)).toBeUndefined()
-  })
-
-  test('firstWordOfSpread skips an empty primary page and reads the secondary', () => {
-    mountReader({
-      pages: [
-        { word_start_index: 0, empty: true },
-        { word_start_index: 8, empty: false }
-      ]
-    })
-
-    const { firstWordOfSpread } = mockUsePageAudioSync.mock.calls.at(-1)[0]
-    expect(firstWordOfSpread(0)).toBe(8)
-  })
-
-  test('firstWordOfSpread is undefined when both the primary and secondary page are empty', () => {
-    mountReader({
-      pages: [
-        { word_start_index: 0, empty: true },
-        { word_start_index: 8, empty: true }
-      ]
-    })
-
-    const { firstWordOfSpread } = mockUsePageAudioSync.mock.calls.at(-1)[0]
-    expect(firstWordOfSpread(0)).toBeUndefined()
+    const sync = mockUsePageAudioSync.mock.calls.at(-1)[0]
+    expect(sync.spreadKeyOf(34)).toBe(30)
+    expect(spreadKeyOf).toHaveBeenCalledWith(34)
   })
 
   test('on desktop a press on the page closes the settings popover and selects nothing', async () => {

@@ -1,5 +1,5 @@
-import { onBeforeUnmount, ref, toValue, watch, watchEffect } from 'vue'
-import type { MaybeRefOrGetter, Ref } from 'vue'
+import { onBeforeUnmount, toValue, watch } from 'vue'
+import type { MaybeRefOrGetter } from 'vue'
 
 const SETTLE_TIMEOUT_MS = 1000
 
@@ -7,8 +7,8 @@ export type PageAudioSyncOptions = {
   is_playing: MaybeRefOrGetter<boolean>
   active_word: MaybeRefOrGetter<number>
   at_rest: MaybeRefOrGetter<boolean>
-  spreadOfWord: (word_index: number) => number
-  firstWordOfSpread: (spread: number) => number | undefined
+  // The first word of the spread holding a word, undefined when no laid-out page holds it.
+  spreadKeyOf: (word_index: number) => number | undefined
   // Moves the reading position: to the playing word while the pages follow it, and
   // to the first word of a spread the reader turns to.
   locate: (word_index: number) => void
@@ -16,71 +16,48 @@ export type PageAudioSyncOptions = {
 }
 
 export type PageAudioSync = {
-  desired_spread: Ref<number>
-  onTurn: (spread: number) => void
+  // A reader turned to the spread whose first word is `key`.
+  onTurn: (key: number) => void
 }
 
 export function usePageAudioSync(options: PageAudioSyncOptions): PageAudioSync {
-  const { is_playing, active_word, at_rest, spreadOfWord, firstWordOfSpread, locate, seekToWord } =
-    options
-
-  const desired_spread = ref(0)
-  const pending_turn = ref<number | null>(null)
+  const { is_playing, active_word, at_rest, spreadKeyOf, locate, seekToWord } = options
 
   let engaged = false
-  let settle_target: number | null = null
+  let settle_key: number | null = null
   let settle_timer: ReturnType<typeof setTimeout> | undefined
 
   onBeforeUnmount(() => clearTimeout(settle_timer))
 
-  function beginSettle(spread: number) {
-    settle_target = spread
+  function beginSettle(key: number) {
+    settle_key = key
     clearTimeout(settle_timer)
-    settle_timer = setTimeout(() => (settle_target = null), SETTLE_TIMEOUT_MS)
+    settle_timer = setTimeout(() => (settle_key = null), SETTLE_TIMEOUT_MS)
   }
 
-  function onTurn(spread: number) {
+  function onTurn(key: number) {
     engaged = true
-    desired_spread.value = spread
-    pending_turn.value = spread
-
-    resolvePendingTurn()
+    beginSettle(key)
+    locate(key)
+    seekToWord(key)
   }
 
-  function resolvePendingTurn() {
-    const spread = pending_turn.value
-    if (spread === null) return
+  // A manual turn already seeked audio to its spread; hold every other spread's word until the playing word actually arrives, so the page can't bounce back to where audio still is (SETTLE_TIMEOUT_MS releases the hold if it never does).
+  function settled(word: number): boolean {
+    if (settle_key === null) return true
 
-    const word = firstWordOfSpread(spread)
-    if (word === undefined) return
+    const spread = spreadKeyOf(word)
+    if (spread === undefined || spread !== (spreadKeyOf(settle_key) ?? settle_key)) return false
 
-    pending_turn.value = null
-
-    beginSettle(spread)
-    locate(word)
-    seekToWord(word)
+    settle_key = null
+    return true
   }
 
   function follow(word: number) {
     if (word < 0) return
 
-    const target = spreadOfWord(word)
+    if (engaged && (!toValue(is_playing) || !toValue(at_rest) || !settled(word))) return
 
-    if (!engaged) {
-      desired_spread.value = target
-      locate(word)
-      return
-    }
-
-    if (!toValue(is_playing) || !toValue(at_rest)) return
-
-    if (settle_target !== null) {
-      // A manual turn already seeked audio here; hold every other spread's follow-updates until the active word actually arrives, so the page can't bounce back to where audio still is (SETTLE_TIMEOUT_MS releases the hold if it never does).
-      if (target !== settle_target) return
-      settle_target = null
-    }
-
-    desired_spread.value = target
     locate(word)
   }
 
@@ -91,7 +68,5 @@ export function usePageAudioSync(options: PageAudioSyncOptions): PageAudioSync {
 
   watch(() => toValue(active_word), follow, { immediate: true, flush: 'post' })
 
-  watchEffect(resolvePendingTurn)
-
-  return { desired_spread, onTurn }
+  return { onTurn }
 }
