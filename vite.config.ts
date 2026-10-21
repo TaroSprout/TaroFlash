@@ -8,7 +8,6 @@ import { playwright } from './tests/browser-provider.ts'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import tailwindcss from '@tailwindcss/vite'
-import loomStudio from '@loom/studio/vite'
 
 export default defineConfig({
   server: {
@@ -69,7 +68,6 @@ export default defineConfig({
     }
   },
   plugins: [
-    loomStudio(),
     {
       name: 'html-title',
       transformIndexHtml: (html) =>

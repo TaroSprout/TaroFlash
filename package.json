@@ -81,8 +81,7 @@
     "vite-plus": "latest",
     "vite-svg-loader": "^5.1.1",
     "vitest": "npm:@voidzero-dev/vite-plus-test@^0.1.18",
-    "vue-tsc": "^2.2.12",
-    "@loom/studio": "link:/Users/chris/.loom/runtime/studio"
+    "vue-tsc": "^2.2.12"
   },
   "packageManager": "pnpm@10.32.1",
   "pnpm": {
