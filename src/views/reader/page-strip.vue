@@ -50,6 +50,8 @@ const { spreads, at_rest } = usePageStrip({
 
 defineExpose({ at_rest })
 
+// Its slots are keyed by side, not page number: earlier pages measuring in renumber
+// every page, and a renumbered slot would remount its words.
 function slotsAt(spread_index: number) {
   return slotsForSpread(spread_index, pageCount, twoPage)
 }
@@ -63,14 +65,14 @@ function slotsAt(spread_index: number) {
   >
     <div
       v-for="spread in spreads"
-      :key="spread.id"
+      :key="spread.key"
       data-testid="page-strip__spread"
       class="flex h-full shrink-0 snap-start snap-always"
       :style="{ width: `${viewportWidth}px`, gap: `${SPREAD_GAP}px` }"
     >
       <div
         v-for="unit in slotsAt(spread.index)"
-        :key="unit.page_index"
+        :key="unit.primary ? 'primary' : 'facing'"
         data-testid="page-strip__slot"
         class="h-full shrink-0"
         :style="{ width: `${slot_width}px` }"

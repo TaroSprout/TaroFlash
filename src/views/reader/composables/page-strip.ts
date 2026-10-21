@@ -21,9 +21,9 @@ export type PageStripOptions = {
 
 // One spread rendered in the strip.
 export type WindowSpread = {
-  // Stable across a shift of the window, so the spreads that stay keep their DOM.
-  id: number
   // The spread's first word when the window was built: what a turn onto it turns to.
+  // It keys the spread's DOM: stable as earlier pages measure in and renumber the
+  // spreads, so a spread that stays keeps its words, and the playing word its highlight.
   key: number
   // Where the spread sits among the spread keys now.
   index: number
@@ -104,15 +104,12 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
     shown.value = keys[index]
     const next = [index - 1, index, index + 1]
       .filter((i) => i >= 0 && i < keys.length)
-      .map((i) => ({ id: i, key: keys[i], index: i }))
+      .map((i) => ({ key: keys[i], index: i }))
     if (!sameSpreads(next, spreads.value)) spreads.value = next
   }
 
   function sameSpreads(a: WindowSpread[], b: WindowSpread[]): boolean {
-    return (
-      a.length === b.length &&
-      a.every((s, i) => s.id === b[i].id && s.key === b[i].key && s.index === b[i].index)
-    )
+    return a.length === b.length && a.every((s, i) => s.key === b[i].key && s.index === b[i].index)
   }
 
   // Mid-swipe the window holds its spreads, followed by key, so the offset under the
