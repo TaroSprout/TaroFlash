@@ -30,8 +30,6 @@ type ReaderProps = {
 
 const { collectionId, lessonId } = defineProps<ReaderProps>()
 
-const STRIP_STILL_MS = 400
-
 const collection_id = computed(() => Number(collectionId))
 const lesson_id = computed(() => Number(lessonId))
 
@@ -235,24 +233,6 @@ function applyLayout() {
   measure_key.value = layout.value.key
 }
 
-// True from a swipe until the strip has rested for STRIP_STILL_MS: one swipe can
-// rest between turns, and a paragraph measured then grows the track ahead of the
-// shown spread, moving the scroll offset under the swipe.
-const strip_moving = ref(false)
-let still_timer: ReturnType<typeof setTimeout> | undefined
-
-watch(
-  () => !!strip.value?.snapping || strip.value?.at_rest === false,
-  (moving) => {
-    clearTimeout(still_timer)
-    if (moving) strip_moving.value = true
-    else still_timer = setTimeout(() => (strip_moving.value = false), STRIP_STILL_MS)
-  },
-  { flush: 'sync' }
-)
-
-onBeforeUnmount(() => clearTimeout(still_timer))
-
 function slicesForPage(page_index: number) {
   const page = pages.value[page_index]
   if (!page || page.empty) return []
@@ -290,7 +270,6 @@ watch(layout, reflowLayout, { immediate: true })
         :width="measure_width"
         :layout-key="measure_key"
         :anchor-paragraph="anchor_paragraph"
-        :paused="strip_moving"
       />
 
       <div ref="surface" data-testid="reader__surface" class="absolute inset-0">

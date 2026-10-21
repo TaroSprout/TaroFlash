@@ -14,7 +14,6 @@ type BookMeasureProps = {
   // The layout's key: what this width is measured under, cached per key.
   layoutKey?: string
   anchorParagraph: number
-  paused?: boolean
 }
 
 const {
@@ -22,8 +21,7 @@ const {
   sentences = [],
   width,
   layoutKey,
-  anchorParagraph,
-  paused = false
+  anchorParagraph
 } = defineProps<BookMeasureProps>()
 
 const layout = injectReaderLayout()
@@ -43,8 +41,7 @@ const { words, render_paragraphs, fully_measured, bandHeightOf } = useBookMeasur
   paragraphs: () => paragraphs,
   width: () => width,
   layout_key: () => layoutKey,
-  anchor_paragraph: () => anchorParagraph,
-  paused: () => paused
+  anchor_paragraph: () => anchorParagraph
 })
 
 defineExpose({ words, fully_measured, bandHeightOf })

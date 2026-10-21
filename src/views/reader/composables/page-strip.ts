@@ -1,14 +1,10 @@
-import { computed, onBeforeUnmount, onMounted, ref, toValue, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, toValue, watch } from 'vue'
 import type { ComputedRef, MaybeRefOrGetter, Ref, ShallowRef } from 'vue'
-import { useVirtualizer } from '@tanstack/vue-virtual'
 import { useMotionStore } from '@/stores/motion'
-import { slideScroller } from '@/utils/animations/page-strip'
 import { spreadIndexOf } from '@/utils/reader/spread'
 
+// Without `scrollend`, the strip counts as at rest once it has not scrolled for this long.
 const SCROLL_IDLE_MS = 80
-const GESTURES = ['wheel', 'touchstart', 'keydown'] as const
-// A gesture that moves nothing (a tap on a word) lets go after this long.
-const GESTURE_RELEASE_MS = 500
 const ALIGN_SLOP = 2
 
 export type PageStripOptions = {
@@ -23,203 +19,189 @@ export type PageStripOptions = {
   onTurn: (key: number) => void
 }
 
-export type PageStrip = {
-  virtualizer: ReturnType<typeof useVirtualizer<HTMLElement, HTMLElement>>
-  // Where the shown spread sits in the strip, read off its key at the moment of use.
-  displayed_spread: ComputedRef<number>
-  at_rest: Ref<boolean>
-  // Scroll snapping is on only through a reader's gesture: left on, the browser
-  // re-snaps by itself as spreads virtualise in and out, walking the offset away.
-  snapping: Ref<boolean>
+// One spread rendered in the strip.
+export type WindowSpread = {
+  // Stable across a shift of the window, so the spreads that stay keep their DOM.
+  id: number
+  // The spread's first word when the window was built: what a turn onto it turns to.
+  key: number
+  // Where the spread sits among the spread keys now.
+  index: number
 }
 
+export type PageStrip = {
+  // The shown spread and its neighbours, in reading order.
+  spreads: Ref<WindowSpread[]>
+  // Where the shown spread sits in `spreads`.
+  center: ComputedRef<number>
+  at_rest: Ref<boolean>
+}
+
+/**
+ * A native scroller over three spreads — the previous, the shown and the next —
+ * snapping one spread at a time. When a swipe comes to rest on a neighbour it turns
+ * to that spread, then shifts the window so the new spread is the middle again and
+ * puts the offset back on it, in the same frame. The offset only ever depends on how
+ * many spreads come before the shown one in the window, so pages laid out elsewhere
+ * in the book never move it.
+ */
 export function usePageStrip(options: PageStripOptions): PageStrip {
   const { scroller, spread_keys, item_size, position, ready = true, onTurn } = options
 
   const motion = useMotionStore()
 
-  // The key of the spread on screen. Earlier spreads laid out ahead of it move where
-  // it sits in the strip, never which spread it is.
+  // The key of the spread on screen, as the window was built with it.
   const shown = ref(toValue(position))
-  const spread_count = computed(() => toValue(spread_keys).length)
-  const displayed_spread = computed(() => indexIn(toValue(spread_keys), shown.value))
+  const spreads = shallowRef<WindowSpread[]>([])
+  const center = computed(() =>
+    Math.max(
+      spreads.value.findIndex((s) => s.key === shown.value),
+      0
+    )
+  )
   const at_rest = ref(true)
 
-  let internal = false
-  let sliding = false
+  // The key a programmatic slide is heading for; the strip is moving but no reader is.
   let slide_key: number | null = null
-  let cancel_slide: (() => void) | undefined
+  // The position moved while the strip was moving; it is shown once the strip rests.
+  let pending = false
   let idle_timer: ReturnType<typeof setTimeout> | undefined
-  // Set by a reader's own gesture on the strip. Only a gesture turns the page: the
-  // browser also moves the offset itself (clamping as the track resizes, re-snapping
-  // as spreads virtualise in and out), and a turn seeks the audio.
-  let gesture = false
-  const snapping = ref(false)
-  let release_timer: ReturnType<typeof setTimeout> | undefined
-
-  const virtualizer = useVirtualizer<HTMLElement, HTMLElement>(
-    computed(() => ({
-      count: spread_count.value,
-      horizontal: true,
-      getScrollElement: () => scroller.value,
-      estimateSize: () => toValue(item_size),
-      overscan: 1
-    }))
-  )
+  let has_scrollend = false
 
   onMounted(() => {
     const el = scroller.value
     if (!el) return
 
+    has_scrollend = 'onscrollend' in window
     el.addEventListener('scroll', onScroll, { passive: true })
-    for (const type of GESTURES) el.addEventListener(type, onGesture, { passive: true })
-    recenter()
+    if (has_scrollend) el.addEventListener('scrollend', onScrollEnd)
+    rebuild()
   })
 
   onBeforeUnmount(() => {
     clearTimeout(idle_timer)
-    clearTimeout(release_timer)
     scroller.value?.removeEventListener('scroll', onScroll)
-    for (const type of GESTURES) scroller.value?.removeEventListener(type, onGesture)
+    scroller.value?.removeEventListener('scrollend', onScrollEnd)
   })
 
-  function clampSpread(index: number): number {
-    const last = spread_count.value - 1
-    if (last < 0) return 0
-    return Math.min(Math.max(index, 0), last)
+  function indexOf(word: number): number {
+    return Math.max(spreadIndexOf(toValue(spread_keys), word), 0)
   }
 
-  // Where the spread holding `word` sits among `keys`; the first when it comes before them.
-  function indexIn(keys: number[], word: number): number {
-    return Math.max(spreadIndexOf(keys, word), 0)
+  function still(): boolean {
+    return at_rest.value && slide_key === null
   }
 
-  function keyAt(index: number): number {
-    return toValue(spread_keys)[clampSpread(index)] ?? shown.value
-  }
-
-  function recenter() {
-    const el = scroller.value
-    if (!el) return
-
-    internal = true
-    el.scrollLeft = displayed_spread.value * toValue(item_size)
-    requestAnimationFrame(() => (internal = false))
-  }
-
-  function goTo(target: number) {
-    const el = scroller.value
-    const clamped = clampSpread(target)
-    if (!el || clamped === displayed_spread.value) return
-
-    const to = clamped * toValue(item_size)
-    const step = Math.abs(clamped - displayed_spread.value)
-
-    if (motion.prefers_reduced_motion || step !== 1) {
-      jumpTo(el, clamped, to)
+  // Lay the window out around the shown spread.
+  function rebuild() {
+    const keys = toValue(spread_keys)
+    if (keys.length === 0) {
+      spreads.value = []
       return
     }
 
-    slide(el, clamped, to)
+    const index = indexOf(shown.value)
+    shown.value = keys[index]
+    const next = [index - 1, index, index + 1]
+      .filter((i) => i >= 0 && i < keys.length)
+      .map((i) => ({ id: i, key: keys[i], index: i }))
+    if (!sameSpreads(next, spreads.value)) spreads.value = next
   }
 
-  function jumpTo(el: HTMLElement, spread: number, to: number) {
-    internal = true
-    el.scrollLeft = to
-    shown.value = keyAt(spread)
-    requestAnimationFrame(() => (internal = false))
+  function sameSpreads(a: WindowSpread[], b: WindowSpread[]): boolean {
+    return (
+      a.length === b.length &&
+      a.every((s, i) => s.id === b[i].id && s.key === b[i].key && s.index === b[i].index)
+    )
   }
 
-  // Spreads laid out ahead of the shown one move it along the track: move the
-  // offset with it, by as many spreads as its key's position moved, so the page
-  // under the reader stays put — an in-flight slide re-aims at its key's new place.
-  function keepShown(keys: number[], before: number[]) {
-    const delta = indexIn(keys, shown.value) - indexIn(before, shown.value)
-    if (delta === 0 || !toValue(ready)) return
+  // Mid-swipe the window holds its spreads, followed by key, so the offset under the
+  // reader keeps pointing at the spread it pointed at.
+  function follow() {
+    const keys = toValue(spread_keys)
+    spreads.value = spreads.value.map((s) => ({
+      ...s,
+      index: Math.min(indexOf(s.key), Math.max(keys.length - 1, 0))
+    }))
+  }
 
+  function align() {
     const el = scroller.value
-    if (!el) return
+    if (!el || !still()) return
+    el.scrollLeft = center.value * toValue(item_size)
+  }
 
-    if (sliding && slide_key !== null) {
-      el.scrollLeft += delta * toValue(item_size)
-      runSlide(el, indexIn(keys, slide_key) * toValue(item_size))
+  function goTo(word: number) {
+    const el = scroller.value
+    const target = indexOf(word)
+    const from = indexOf(shown.value)
+    if (!el || target === from) return
+
+    const neighbour = spreads.value.findIndex((s) => s.index === target)
+    if (motion.prefers_reduced_motion || Math.abs(target - from) !== 1 || neighbour < 0) {
+      shown.value = word
+      rebuild()
       return
     }
 
-    internal = true
-    el.scrollLeft += delta * toValue(item_size)
-    requestAnimationFrame(() => (internal = false))
-  }
-
-  function slide(el: HTMLElement, spread: number, to: number) {
-    if (sliding) return
-
-    sliding = true
-    slide_key = keyAt(spread)
-    internal = true
-    el.style.scrollSnapType = 'none'
-
-    runSlide(el, to)
-  }
-
-  function runSlide(el: HTMLElement, to: number) {
-    cancel_slide?.()
-
-    cancel_slide = slideScroller(el, to, () => {
-      cancel_slide = undefined
-      el.style.scrollSnapType = ''
-      if (slide_key !== null) shown.value = slide_key
-      slide_key = null
-      sliding = false
-      requestAnimationFrame(() => (internal = false))
-    })
-  }
-
-  function onGesture() {
-    gesture = true
-    snapping.value = true
-    clearTimeout(release_timer)
-    release_timer = setTimeout(release, GESTURE_RELEASE_MS)
-  }
-
-  function release() {
-    gesture = false
-    snapping.value = false
+    const to = neighbour * toValue(item_size)
+    slide_key = spreads.value[neighbour].key
+    el.scrollTo({ left: to, behavior: 'smooth' })
+    if (!has_scrollend) armIdle()
   }
 
   function onScroll() {
-    // While the pages lay out, the browser's clamping of the offset is no turn.
-    if (internal || !toValue(ready)) return
-    clearTimeout(release_timer)
+    if (!toValue(ready)) return
 
-    at_rest.value = false
-    clearTimeout(idle_timer)
-    idle_timer = setTimeout(commitScroll, SCROLL_IDLE_MS)
+    const el = scroller.value
+    if (!el) return
+
+    // The strip putting its own offset back on the shown spread is no movement.
+    const resting = Math.abs(el.scrollLeft - center.value * toValue(item_size)) <= ALIGN_SLOP
+    if (slide_key === null && !(at_rest.value && resting)) at_rest.value = false
+
+    if (!has_scrollend) armIdle()
   }
 
-  function commitScroll() {
+  function onScrollEnd() {
+    if (toValue(ready)) settle()
+  }
+
+  function armIdle() {
+    clearTimeout(idle_timer)
+    idle_timer = setTimeout(settle, SCROLL_IDLE_MS)
+  }
+
+  function settle() {
     const el = scroller.value
     const size = toValue(item_size)
     if (!el || size <= 0) return
 
     const slot = Math.round(el.scrollLeft / size)
     if (Math.abs(el.scrollLeft - slot * size) > ALIGN_SLOP) {
-      idle_timer = setTimeout(commitScroll, SCROLL_IDLE_MS)
+      if (!has_scrollend) armIdle()
       return
     }
 
+    const landed = spreads.value[Math.min(Math.max(slot, 0), spreads.value.length - 1)]
+    const sliding = slide_key !== null
+    const reader_turned = !sliding && !!landed && landed.key !== shown.value
+
+    slide_key = null
     at_rest.value = true
+    if (landed) shown.value = landed.key
 
-    const turned = gesture
-    release()
+    if (reader_turned) {
+      pending = false
+      onTurn(landed.key)
+    }
 
-    const clamped = clampSpread(slot)
-    if (clamped === displayed_spread.value) return
+    rebuild()
 
-    if (!turned) return recenter()
-
-    shown.value = keyAt(clamped)
-    onTurn(shown.value)
+    if (pending) {
+      pending = false
+      goTo(toValue(position))
+    }
   }
 
   // Once the reading spread lays out, show it, wherever the offset drifted.
@@ -228,32 +210,35 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
     (now_ready) => {
       if (!now_ready) return
       clearTimeout(idle_timer)
-      clearTimeout(release_timer)
-      release()
+      slide_key = null
+      pending = false
       at_rest.value = true
-      shown.value = keyAt(indexIn(toValue(spread_keys), toValue(position)))
-      recenter()
-    },
-    { flush: 'post' }
-  )
-
-  // After the track re-renders, so a grown track has room for the offset it keeps.
-  watch(
-    [() => toValue(spread_keys), () => toValue(position)],
-    ([keys, word], [before]) => {
-      if (keys !== before) keepShown(keys, before)
-      goTo(indexIn(keys, word))
+      shown.value = toValue(position)
+      rebuild()
+      align()
     },
     { flush: 'post' }
   )
 
   watch(
-    () => toValue(item_size),
-    () => {
-      virtualizer.value.measure()
-      recenter()
+    () => toValue(spread_keys),
+    () => (still() ? rebuild() : follow())
+  )
+
+  watch(
+    () => toValue(position),
+    (word) => {
+      if (!toValue(ready)) return
+      if (!still()) {
+        pending = true
+        return
+      }
+      goTo(word)
     }
   )
 
-  return { virtualizer, displayed_spread, at_rest, snapping }
+  // After the window re-renders, so the offset lands on the shown spread's new place.
+  watch([spreads, () => toValue(item_size)], align, { flush: 'post' })
+
+  return { spreads, center, at_rest }
 }

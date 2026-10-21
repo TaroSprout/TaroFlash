@@ -12,49 +12,24 @@ vi.mock('@/views/reader/composables/page-strip', () => ({
   usePageStrip: mockUsePageStrip
 }))
 
-function makeVirtualizer(items) {
-  return ref({
-    getTotalSize: () => 1000,
-    getVirtualItems: () => items.map((index) => ({ index, start: index * 100, size: 100 }))
-  })
+function windowOf(indices, keys = indices.map((i) => i * 10)) {
+  return ref(indices.map((index, n) => ({ id: index, key: keys[n], index })))
 }
 
 beforeEach(() => {
   captured.onTurn = null
   mockUsePageStrip.mockImplementation((options) => {
     captured.onTurn = options.onTurn
-    return { virtualizer: makeVirtualizer([0]), at_rest: ref(true), displayed_spread: ref(0) }
+    return { spreads: windowOf([0]), center: ref(0), at_rest: ref(true) }
   })
 })
 
 describe('PageStrip', () => {
-  test('renders one spread element per virtual item, sized to the track total', () => {
+  test('renders one snapping spread per spread in the window', () => {
     mockUsePageStrip.mockReturnValue({
-      virtualizer: makeVirtualizer([0, 1]),
-      at_rest: ref(true),
-      displayed_spread: ref(0)
-    })
-    const wrapper = shallowMount(PageStrip, {
-      props: {
-        pageCount: 4,
-        twoPage: false,
-        viewportWidth: 400,
-        spreadKeys: [0, 10, 20, 30],
-        position: 0
-      }
-    })
-
-    expect(wrapper.find('[data-testid="page-strip__track"]').attributes('style')).toContain(
-      'width: 1000px'
-    )
-    expect(wrapper.findAll('[data-testid="page-strip__spread"]')).toHaveLength(2)
-  })
-
-  test('snaps only at the shown spread and its neighbours, never at the spreads', () => {
-    mockUsePageStrip.mockReturnValue({
-      virtualizer: makeVirtualizer([2, 3, 4]),
-      at_rest: ref(true),
-      displayed_spread: ref(3)
+      spreads: windowOf([2, 3, 4]),
+      center: ref(1),
+      at_rest: ref(true)
     })
     const wrapper = shallowMount(PageStrip, {
       props: {
@@ -63,23 +38,26 @@ describe('PageStrip', () => {
         viewportWidth: 400,
         spreadKeys: [0, 10, 20, 30, 40, 50, 60, 70],
         position: 30
+      },
+      slots: {
+        default: (props) => h('div', { 'data-testid': 'slot-content' }, String(props.pageIndex))
       }
     })
 
-    const lefts = wrapper
-      .findAll('[data-testid="page-strip__snap"]')
-      .map((snap) => snap.attributes('style'))
-    expect(lefts).toEqual([
-      expect.stringContaining('left: 800px'),
-      expect.stringContaining('left: 1200px'),
-      expect.stringContaining('left: 1600px')
-    ])
-    for (const spread of wrapper.findAll('[data-testid="page-strip__spread"]')) {
-      expect(spread.classes()).not.toContain('snap-start')
+    const spreads = wrapper.findAll('[data-testid="page-strip__spread"]')
+    expect(spreads).toHaveLength(3)
+    for (const spread of spreads) {
+      expect(spread.classes()).toEqual(expect.arrayContaining(['snap-start', 'snap-always']))
+      expect(spread.attributes('style')).toContain('width: 400px')
     }
+    expect(wrapper.findAll('[data-testid="slot-content"]').map((c) => c.text())).toEqual([
+      '2',
+      '3',
+      '4'
+    ])
   })
 
-  test('drops the snap point before the first spread', () => {
+  test('snaps mandatorily, always', () => {
     const wrapper = shallowMount(PageStrip, {
       props: {
         pageCount: 4,
@@ -90,7 +68,17 @@ describe('PageStrip', () => {
       }
     })
 
-    expect(wrapper.findAll('[data-testid="page-strip__snap"]')).toHaveLength(2)
+    expect(wrapper.find('[data-testid="page-strip"]').classes()).toEqual(
+      expect.arrayContaining(['snap-x', 'snap-mandatory'])
+    )
+  })
+
+  test('exposes at_rest', () => {
+    const wrapper = shallowMount(PageStrip, {
+      props: { pageCount: 4, twoPage: false, viewportWidth: 400, spreadKeys: [0], position: 0 }
+    })
+
+    expect(wrapper.vm.at_rest).toBe(true)
   })
 
   test('single-page mode renders one slot per spread', () => {
