@@ -1,0 +1,140 @@
+import { isTwoPage, pageWidth } from './spread'
+
+export type ReaderTextSize = 'small' | 'medium' | 'large'
+
+// The widest breakpoint the window reaches: `base` is below sm.
+export type ReaderScreen = 'base' | 'sm' | 'md' | 'lg'
+
+export type ReaderMode = 'phone' | 'desktop'
+
+export type ReaderType = {
+  // The page's base text size and line height; the line height leaves room for the reading.
+  text: string
+  // The reading (pinyin, furigana) above each word.
+  reading: string
+  // Pulls a reading wider than its word in over its neighbours.
+  reading_inset: string
+}
+
+// Padding round a page's text, in px.
+export type PagePadding = { top: number; left: number; right: number }
+
+export type ReaderLayout = {
+  // Everything that changes how a paragraph wraps: a measure is reusable under the same key.
+  key: string
+  mode: ReaderMode
+  two_page: boolean
+  // One page's width, padding included.
+  page_width: number
+  // The page carrying the band and controls; a single page's only page.
+  primary_padding: PagePadding
+  // The right-hand page of a two-page spread.
+  secondary_padding: PagePadding
+  type: ReaderType
+  // The controls' height, and the fade between them and the text above (px).
+  controls_h: number
+  feather: number
+  // The tallest a page's translation band may grow (px).
+  band_cap: number
+  // The width a page's text wraps in.
+  measure_width: number
+  // A page's text height with nothing below it, and with the controls below it.
+  full_height: number
+  reduced_height: number
+}
+
+export type ReaderLayoutInput = {
+  // The reader viewport's committed size.
+  width: number
+  height: number
+  screen: ReaderScreen
+  text_size: ReaderTextSize
+  // The root font size, px.
+  rem?: number
+}
+
+// Reserve the active band up to this fraction of the page — a runaway translation
+// scrolls inside its band rather than eating the whole page.
+const BAND_CAP_RATIO = 0.4
+
+const CONTROLS_H_REM = 3.5
+const FEATHER_REM: Record<ReaderMode, number> = { phone: 1.25, desktop: 3.5 }
+
+const PAGE_TOP: Record<ReaderScreen, number> = { base: 32, sm: 80, md: 80, lg: 80 }
+// The page's outer margin; a two-page spread drops the inner one so the gutter runs to the spine.
+const PAGE_X: Record<ReaderScreen, number> = { base: 20, sm: 56, md: 56, lg: 80 }
+
+// One scale on a phone and one from sm up, each on a 2.5 line height.
+const READER_TYPES: Record<ReaderTextSize, { base: ReaderType; sm: ReaderType }> = {
+  small: {
+    base: { text: 'text-2xl leading-[2.5]', reading: 'text-[10px]', reading_inset: '-mx-[0.1em]' },
+    sm: { text: 'text-3xl leading-[2.5]', reading: 'text-sm', reading_inset: '-mx-[0.2em]' }
+  },
+  medium: {
+    base: { text: 'text-3xl leading-[2.5]', reading: 'text-sm', reading_inset: '-mx-[0.1em]' },
+    sm: { text: 'text-4xl leading-[2.5]', reading: 'text-base', reading_inset: '-mx-[0.2em]' }
+  },
+  large: {
+    base: { text: 'text-4xl leading-[2.5]', reading: 'text-base', reading_inset: '-mx-[0.1em]' },
+    sm: { text: 'text-6xl leading-[2.5]', reading: 'text-lg', reading_inset: '-mx-[0.2em]' }
+  }
+}
+
+/**
+ * The reader's whole page geometry for one viewport, window and text size: whether
+ * it reads as a phone or a desktop, one page or two, each page's padding and type,
+ * and the heights a page's text fills. The single place these are decided; the
+ * reader and its children read them off this spec.
+ */
+export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
+  const { width, height, screen, text_size, rem = 16 } = input
+
+  const mode: ReaderMode = screen === 'base' || screen === 'sm' ? 'phone' : 'desktop'
+  const two_page = isTwoPage(width)
+  const page_width = pageWidth(width, two_page)
+
+  const top = PAGE_TOP[screen]
+  const x = PAGE_X[screen]
+  const primary_padding = { top, left: x, right: two_page ? 0 : x }
+  const secondary_padding = { top, left: 0, right: x }
+
+  const scale = READER_TYPES[text_size] ?? READER_TYPES.medium
+  const type = screen === 'base' ? scale.base : scale.sm
+
+  const controls_h = CONTROLS_H_REM * rem
+  const feather = FEATHER_REM[mode] * rem
+
+  // Whole px, as the browser reports a box's size.
+  const measure_width = Math.max(
+    0,
+    Math.round(page_width - primary_padding.left - primary_padding.right)
+  )
+  const full_height = Math.max(0, Math.round(height - top))
+  const reduced_height = Math.max(0, Math.round(height - top - controls_h - feather))
+
+  return {
+    key: [measure_width, type.text, type.reading, type.reading_inset].join('|'),
+    mode,
+    two_page,
+    page_width,
+    primary_padding,
+    secondary_padding,
+    type,
+    controls_h,
+    feather,
+    band_cap: Math.round(height * BAND_CAP_RATIO),
+    measure_width,
+    full_height,
+    reduced_height
+  }
+}
+
+/** A page's padding as an inline style. */
+export function paddingStyle(padding: PagePadding, bottom = '0px') {
+  return {
+    paddingTop: `${padding.top}px`,
+    paddingRight: `${padding.right}px`,
+    paddingBottom: bottom,
+    paddingLeft: `${padding.left}px`
+  }
+}

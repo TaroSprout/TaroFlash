@@ -1,0 +1,123 @@
+import { describe, test, expect } from 'vite-plus/test'
+import { readerLayout, paddingStyle } from '@/utils/reader/layout'
+
+function layout(overrides = {}) {
+  return readerLayout({ width: 1000, height: 800, screen: 'lg', text_size: 'medium', ...overrides })
+}
+
+describe('readerLayout', () => {
+  test('below md reads as a phone, from md up as a desktop', () => {
+    expect(layout({ screen: 'base' }).mode).toBe('phone')
+    expect(layout({ screen: 'sm' }).mode).toBe('phone')
+    expect(layout({ screen: 'md' }).mode).toBe('desktop')
+    expect(layout({ screen: 'lg' }).mode).toBe('desktop')
+  })
+
+  test('a viewport wide enough for two pages splits it at the spine', () => {
+    const spec = layout({ width: 1000 })
+    expect(spec.two_page).toBe(true)
+    expect(spec.page_width).toBe(480)
+  })
+
+  test('a narrow viewport is one page its full width', () => {
+    const spec = layout({ width: 600 })
+    expect(spec.two_page).toBe(false)
+    expect(spec.page_width).toBe(600)
+  })
+
+  test('a single page is padded symmetrically, per breakpoint', () => {
+    expect(layout({ width: 600, screen: 'base' }).primary_padding).toEqual({
+      top: 32,
+      left: 20,
+      right: 20
+    })
+    expect(layout({ width: 600, screen: 'sm' }).primary_padding).toEqual({
+      top: 80,
+      left: 56,
+      right: 56
+    })
+    expect(layout({ width: 600, screen: 'lg' }).primary_padding).toEqual({
+      top: 80,
+      left: 80,
+      right: 80
+    })
+  })
+
+  test('a two-page spread keeps only the outer margins, the gutter running to the spine', () => {
+    const spec = layout({ width: 1000, screen: 'md' })
+    expect(spec.primary_padding).toEqual({ top: 80, left: 56, right: 0 })
+    expect(spec.secondary_padding).toEqual({ top: 80, left: 0, right: 56 })
+  })
+
+  test('text wraps in the primary page less its padding, in whole px', () => {
+    expect(layout({ width: 1000, screen: 'lg' }).measure_width).toBe(400)
+    expect(layout({ width: 600, screen: 'base' }).measure_width).toBe(560)
+    // An odd viewport splits into half-px pages; the column rounds as the browser reports it.
+    expect(layout({ width: 1001, screen: 'lg' }).measure_width).toBe(401)
+  })
+
+  test('the controls and the feather below them are rem-sized; the feather tightens on a phone', () => {
+    expect(layout({ screen: 'lg' })).toMatchObject({ controls_h: 56, feather: 56 })
+    expect(layout({ screen: 'sm' })).toMatchObject({ controls_h: 56, feather: 20 })
+    expect(layout({ screen: 'sm', rem: 20 })).toMatchObject({ controls_h: 70, feather: 25 })
+  })
+
+  test("a page's text fills the viewport below its top padding, less the controls when reduced", () => {
+    expect(layout({ height: 800, screen: 'lg' })).toMatchObject({
+      full_height: 720,
+      reduced_height: 608
+    })
+    expect(layout({ height: 800, screen: 'base' })).toMatchObject({
+      full_height: 768,
+      reduced_height: 692
+    })
+  })
+
+  test('heights never go negative on a viewport not yet sized', () => {
+    expect(layout({ width: 0, height: 0 })).toMatchObject({
+      measure_width: 0,
+      full_height: 0,
+      reduced_height: 0
+    })
+  })
+
+  test('the band is capped at 40% of the viewport height', () => {
+    expect(layout({ height: 801 }).band_cap).toBe(320)
+  })
+
+  test('the type scale follows the text size, a step larger from sm up', () => {
+    expect(layout({ screen: 'base', text_size: 'small' }).type).toEqual({
+      text: 'text-2xl leading-[2.5]',
+      reading: 'text-[10px]',
+      reading_inset: '-mx-[0.1em]'
+    })
+    expect(layout({ screen: 'sm', text_size: 'large' }).type).toEqual({
+      text: 'text-6xl leading-[2.5]',
+      reading: 'text-lg',
+      reading_inset: '-mx-[0.2em]'
+    })
+  })
+
+  test('an unknown text size falls back to medium', () => {
+    expect(layout({ text_size: 'huge' }).type).toEqual(layout({ text_size: 'medium' }).type)
+  })
+
+  test('the key changes with anything that rewraps a paragraph, and nothing else', () => {
+    const base = layout()
+    expect(layout({ height: 500 }).key).toBe(base.key)
+    expect(layout({ width: 1100 }).key).not.toBe(base.key)
+    expect(layout({ text_size: 'large' }).key).not.toBe(base.key)
+    expect(layout({ screen: 'md' }).key).not.toBe(base.key)
+  })
+})
+
+describe('paddingStyle', () => {
+  test('spells a padding out as inline px', () => {
+    expect(paddingStyle({ top: 32, left: 20, right: 0 }, 'var(--x)')).toEqual({
+      paddingTop: '32px',
+      paddingRight: '0px',
+      paddingBottom: 'var(--x)',
+      paddingLeft: '20px'
+    })
+  })
+})
