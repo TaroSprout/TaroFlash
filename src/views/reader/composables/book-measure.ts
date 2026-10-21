@@ -11,9 +11,6 @@ export type BookMeasureOptions = {
   paragraphs: MaybeRefOrGetter<SentenceWords[]>
   width: MaybeRefOrGetter<number>
   anchor_paragraph: MaybeRefOrGetter<number>
-  // True while the reader is moving the strip: a paragraph measured then grows the
-  // track ahead of the shown spread under the gesture, so measuring waits until it rests.
-  paused?: MaybeRefOrGetter<boolean>
 }
 
 export type BookMeasure = {
@@ -53,7 +50,7 @@ function scheduleIdle(run: (deadline: IdleDeadline) => void): () => void {
  * measured paragraphs around the anchor into one coordinate space for the fold.
  */
 export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
-  const { measure_host, band_host, paragraphs, width, anchor_paragraph, paused = false } = options
+  const { measure_host, band_host, paragraphs, width, anchor_paragraph } = options
 
   const cache = new Map<number, Map<number, ParagraphGeometry>>()
   const gap_cache = new Map<number, number>()
@@ -65,7 +62,6 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
 
   let alive = true
   let cancel: (() => void) | undefined
-  let waiting = false
 
   const paragraph_count = computed(() => toValue(paragraphs).length)
   const fully_measured = computed(
@@ -176,7 +172,6 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
 
   function restart() {
     cancel?.()
-    waiting = false
 
     const w = toValue(width)
     if (w <= 0 || paragraph_count.value === 0) {
@@ -210,10 +205,6 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
     // can be near zero, and progress must not stall behind a busy main thread.
     let target = nextInBatch()
     while (target !== undefined) {
-      if (toValue(paused)) {
-        waiting = true
-        return
-      }
       if (!measureParagraph(host, w, target)) break
       if (deadline.timeRemaining() <= MIN_SLICE_MS) break
       target = nextInBatch()
@@ -261,15 +252,6 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
   function bandHeightOf(paragraph_index: number): number {
     return band_by_index.value.get(paragraph_index) ?? 0
   }
-
-  watch(
-    () => toValue(paused),
-    (now_paused) => {
-      if (now_paused || !waiting) return
-      waiting = false
-      pump()
-    }
-  )
 
   watch(() => toValue(paragraphs), reset)
   watch(() => toValue(width), restart)

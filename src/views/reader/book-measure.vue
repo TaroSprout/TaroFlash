@@ -9,16 +9,9 @@ type BookMeasureProps = {
   sentences?: SentenceWords[]
   width: number
   anchorParagraph: number
-  paused?: boolean
 }
 
-const {
-  paragraphs,
-  sentences = [],
-  width,
-  anchorParagraph,
-  paused = false
-} = defineProps<BookMeasureProps>()
+const { paragraphs, sentences = [], width, anchorParagraph } = defineProps<BookMeasureProps>()
 
 const type = useReaderType()
 
@@ -40,8 +33,7 @@ const { words, render_paragraphs, fully_measured, bandHeightOf } = useBookMeasur
   band_host,
   paragraphs: () => paragraphs,
   width: () => width,
-  anchor_paragraph: () => anchorParagraph,
-  paused: () => paused
+  anchor_paragraph: () => anchorParagraph
 })
 
 defineExpose({ words, fully_measured, bandHeightOf })
