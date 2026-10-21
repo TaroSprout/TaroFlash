@@ -41,29 +41,33 @@ function makeScroller(scrollLeft = 0) {
   return el
 }
 
+// Spreads of ten words each: spread n is keyed by word n * 10.
+function keysFor(count, first = 0) {
+  return Array.from({ length: count }, (_, n) => (first + n) * 10)
+}
+
 function withPageStrip({
   scroller_el,
   spread_count = 3,
+  spread_keys,
   item_size = 300,
-  desired_spread,
-  anchor_spread,
+  position,
   ready,
   onTurn = vi.fn()
 } = {}) {
   let result
   const scroller = shallowRef(scroller_el ?? makeScroller())
-  const desired = desired_spread ?? ref(0)
-  const anchor = anchor_spread ?? ref(0)
+  const keys = spread_keys ?? ref(keysFor(spread_count))
+  const shown = position ?? ref(0)
   const is_ready = ready ?? ref(true)
 
   const host = createApp({
     setup() {
       result = usePageStrip({
         scroller,
-        spread_count: () => spread_count,
+        spread_keys: () => keys.value,
         item_size: () => item_size,
-        desired_spread: () => desired.value,
-        anchor_spread: () => anchor.value,
+        position: () => shown.value,
         ready: () => is_ready.value,
         onTurn
       })
@@ -76,7 +80,7 @@ function withPageStrip({
 
   vi.advanceTimersByTime(20)
 
-  return { ...result, scroller, desired, anchor, ready: is_ready, onTurn }
+  return { ...result, scroller, keys, position: shown, ready: is_ready, onTurn }
 }
 
 describe('usePageStrip', () => {
@@ -96,7 +100,7 @@ describe('usePageStrip', () => {
       expect(onTurn).not.toHaveBeenCalled()
     })
 
-    test('commits on an aligned settle to a new slot — updates displayed_spread and fires onTurn', () => {
+    test('commits on an aligned settle to a new slot — updates displayed_spread and turns to its first word', () => {
       const el = makeScroller()
       const { onTurn, displayed_spread } = withPageStrip({ scroller_el: el })
 
@@ -106,7 +110,7 @@ describe('usePageStrip', () => {
       vi.advanceTimersByTime(80)
 
       expect(displayed_spread.value).toBe(1)
-      expect(onTurn).toHaveBeenCalledWith(1)
+      expect(onTurn).toHaveBeenCalledWith(10)
     })
 
     test('an aligned settle to the SAME slot does not fire onTurn', () => {
@@ -180,20 +184,19 @@ describe('usePageStrip', () => {
       expect(displayed_spread.value).toBe(0)
     })
 
-    test('shows the anchor spread once the pages are ready', async () => {
+    test('shows the spread holding the position once the pages are ready', async () => {
       const el = makeScroller()
       const ready = ref(false)
-      const anchor = ref(0)
+      const keys = ref([])
+      const position = ref(25)
       const { onTurn, displayed_spread } = withPageStrip({
         scroller_el: el,
         ready,
-        anchor_spread: anchor
+        spread_keys: keys,
+        position
       })
 
-      anchor.value = 2
-      await nextTick()
-      expect(displayed_spread.value).toBe(0)
-
+      keys.value = keysFor(3)
       ready.value = true
       await nextTick()
 
@@ -203,41 +206,63 @@ describe('usePageStrip', () => {
     })
   })
 
-  describe('clampSpread', () => {
-    test('desired_spread past the last page clamps to spread_count - 1', async () => {
-      const desired = ref(0)
-      const { displayed_spread, scroller } = withPageStrip({
-        spread_count: 3,
-        desired_spread: desired
-      })
+  describe('position', () => {
+    test('shows the spread holding a word inside it', async () => {
+      const position = ref(0)
+      const { displayed_spread, scroller } = withPageStrip({ spread_count: 5, position })
 
-      desired.value = 10
+      position.value = 37
+      await nextTick()
+
+      expect(displayed_spread.value).toBe(3)
+      expect(scroller.value.scrollLeft).toBe(3 * 300)
+    })
+
+    test('a word past the last spread shows the last spread', async () => {
+      const position = ref(0)
+      const { displayed_spread, scroller } = withPageStrip({ spread_count: 3, position })
+
+      position.value = 999
       await nextTick()
 
       expect(displayed_spread.value).toBe(2)
       expect(scroller.value.scrollLeft).toBe(2 * 300)
     })
 
-    test('desired_spread below 0 clamps to 0', async () => {
-      const desired = ref(1)
-      const { displayed_spread } = withPageStrip({ spread_count: 3, desired_spread: desired })
+    test('a word before the first spread shows the first spread', async () => {
+      const position = ref(10)
+      const keys = ref(keysFor(3, 2))
+      const { displayed_spread } = withPageStrip({ spread_keys: keys, position })
 
-      desired.value = -5
+      position.value = 5
       await nextTick()
 
       expect(displayed_spread.value).toBe(0)
+    })
+
+    test('a word on the shown spread moves nothing', async () => {
+      const position = ref(10)
+      const { displayed_spread, scroller } = withPageStrip({ spread_count: 3, position })
+      await nextTick()
+      const offset = scroller.value.scrollLeft
+
+      position.value = 17
+      await nextTick()
+
+      expect(displayed_spread.value).toBe(1)
+      expect(scroller.value.scrollLeft).toBe(offset)
     })
   })
 
   describe('goTo — reduced motion / multi-step jumps use jumpTo, not slide', () => {
     test('a multi-step jump sets scrollLeft directly without slideScroller', async () => {
-      const desired = ref(0)
+      const position = ref(0)
       const { displayed_spread, scroller } = withPageStrip({
         spread_count: 5,
-        desired_spread: desired
+        position
       })
 
-      desired.value = 3
+      position.value = 30
       await nextTick()
 
       expect(mockSlideScroller).not.toHaveBeenCalled()
@@ -247,10 +272,10 @@ describe('usePageStrip', () => {
 
     test('reduced motion uses jumpTo even for a single-step move', async () => {
       mockUseMotionStore.mockReturnValue({ prefers_reduced_motion: true })
-      const desired = ref(0)
-      const { displayed_spread } = withPageStrip({ spread_count: 3, desired_spread: desired })
+      const position = ref(0)
+      const { displayed_spread } = withPageStrip({ spread_count: 3, position })
 
-      desired.value = 1
+      position.value = 10
       await nextTick()
 
       expect(mockSlideScroller).not.toHaveBeenCalled()
@@ -260,10 +285,10 @@ describe('usePageStrip', () => {
 
   describe('goTo — a single-step move under full motion slides', () => {
     test('calls slideScroller and updates displayed_spread once it settles', async () => {
-      const desired = ref(0)
-      const { displayed_spread } = withPageStrip({ spread_count: 3, desired_spread: desired })
+      const position = ref(0)
+      const { displayed_spread } = withPageStrip({ spread_count: 3, position })
 
-      desired.value = 1
+      position.value = 10
       await nextTick()
 
       expect(mockSlideScroller).toHaveBeenCalledOnce()
@@ -271,53 +296,46 @@ describe('usePageStrip', () => {
     })
   })
 
-  describe('compensatePrepend', () => {
-    test('shifts displayed_spread and the scroll offset by the prepended delta when idle', async () => {
-      const desired = ref(0)
-      const anchor = ref(0)
-      const el = makeScroller(300)
-      const { displayed_spread, scroller } = withPageStrip({
+  describe('earlier spreads laid out ahead of the shown one', () => {
+    test('keep the shown spread under the reader by moving the offset with it', async () => {
+      const keys = ref(keysFor(3, 2))
+      const position = ref(30)
+      const el = makeScroller()
+      const { displayed_spread, scroller, onTurn } = withPageStrip({
         scroller_el: el,
-        spread_count: 5,
-        item_size: 300,
-        desired_spread: desired,
-        anchor_spread: anchor
+        spread_keys: keys,
+        position
       })
-
-      desired.value = 1
       await nextTick()
       expect(displayed_spread.value).toBe(1)
+      expect(scroller.value.scrollLeft).toBe(300)
 
-      anchor.value = 2
+      keys.value = keysFor(5)
       await nextTick()
 
       expect(displayed_spread.value).toBe(3)
-      expect(scroller.value.scrollLeft).toBe(2 * 300)
+      expect(scroller.value.scrollLeft).toBe(3 * 300)
+      expect(mockSlideScroller).not.toHaveBeenCalled()
+      expect(onTurn).not.toHaveBeenCalled()
     })
 
-    test('re-aims the in-flight slide target when a spread is prepended mid-slide', async () => {
+    test("re-aim an in-flight slide at its spread's new place", async () => {
       let capturedOnDone
       mockSlideScroller.mockImplementation((_el, _to, onDone) => {
         capturedOnDone = onDone
         return vi.fn()
       })
 
-      const desired = ref(0)
-      const anchor = ref(0)
+      const keys = ref(keysFor(4, 1))
+      const position = ref(10)
       const el = makeScroller(0)
-      withPageStrip({
-        scroller_el: el,
-        spread_count: 5,
-        item_size: 300,
-        desired_spread: desired,
-        anchor_spread: anchor
-      })
+      const { displayed_spread } = withPageStrip({ scroller_el: el, spread_keys: keys, position })
 
-      desired.value = 1
+      position.value = 20
       await nextTick()
       expect(mockSlideScroller).toHaveBeenCalledOnce()
 
-      anchor.value = 1
+      keys.value = keysFor(5)
       await nextTick()
 
       expect(mockSlideScroller).toHaveBeenCalledTimes(2)
@@ -325,6 +343,7 @@ describe('usePageStrip', () => {
       expect(to).toBe(2 * 300)
 
       capturedOnDone()
+      expect(displayed_spread.value).toBe(2)
     })
   })
 })

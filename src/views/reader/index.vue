@@ -17,7 +17,7 @@ import { useReaderLocator } from './composables/reader-locator'
 import { useResizeFreeze } from './composables/resize-freeze'
 import { useMatchMedia } from '@/composables/ui/media-query'
 import { useWordSelection, type WordRange } from '@/composables/audio-reader/word-selection'
-import { isTwoPage, pageWidth, spreadCount, spreadOfPage } from '@/utils/reader/spread'
+import { isTwoPage, pageWidth, spreadOfPage } from '@/utils/reader/spread'
 import { pageSlices } from '@/utils/reader/slices'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import BookMeasure from './book-measure.vue'
@@ -119,7 +119,7 @@ const primary_page_class = computed(() => `${PAGE_TOP} pb-(--reader-controls-h) 
 const frame_reduced_class = computed(() => `${PAGE_TOP} ${RESERVE_CONTROLS} ${primary_x.value}`)
 const frame_full_class = computed(() => `${PAGE_TOP} ${primary_x.value}`)
 
-const { pages, page_count, anchor_page, pageFootprints, pageIndexOfWord, spreadKeyOf } =
+const { pages, page_count, pageFootprints, spread_keys, pageIndexOfWord, spreadKeyOf } =
   usePagination({
     words: () => measure.value?.words ?? [],
     anchor_word: () => fold_anchor.value,
@@ -176,12 +176,6 @@ watch(
     if (!at_rest && popover_open.value) closeTerm()
   }
 )
-
-const spread_count = computed(() => spreadCount(page_count.value, two_page.value))
-
-// Where the resume spread sits in the strip. It starts at 0 and climbs as earlier
-// pages measure in behind it; the strip compensates its scroll by the same climb.
-const anchor_spread = computed(() => spreadOfPage(anchor_page.value, two_page.value))
 
 // The measure caches what it measured per width, so a new text size remounts it.
 const reader_type = useReaderType()
@@ -316,6 +310,10 @@ function spreadOfWord(word_index: number): number {
   return spreadOfPage(page_index, two_page.value)
 }
 
+function onStripTurn(key: number) {
+  onTurn(spreadOfWord(key))
+}
+
 function firstWordOfSpread(spread: number): number | undefined {
   const page_index = two_page.value ? spread * 2 : spread
 
@@ -392,10 +390,10 @@ watch([viewport_width, viewport_height], reflowFrames)
           :page-count="page_count"
           :two-page="two_page"
           :viewport-width="viewport_width"
-          :spread="desired_spread"
-          :anchor-spread="anchor_spread"
+          :spread-keys="spread_keys"
+          :position="locator"
           :ready="resume_ready"
-          @turn="onTurn"
+          @turn="onStripTurn"
         >
           <template #default="{ pageIndex, primary }">
             <div

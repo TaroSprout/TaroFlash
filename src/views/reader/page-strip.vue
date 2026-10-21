@@ -1,28 +1,30 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import { usePageStrip } from './composables/page-strip'
-import { SPREAD_GAP, pageWidth, slotsForSpread, spreadCount } from '@/utils/reader/spread'
+import { SPREAD_GAP, pageWidth, slotsForSpread } from '@/utils/reader/spread'
 
 type PageStripProps = {
   pageCount: number
   twoPage: boolean
   viewportWidth: number
-  spread: number
-  anchorSpread: number
+  // The first word of each spread, in reading order.
+  spreadKeys: number[]
+  // The word whose spread to show.
+  position: number
   // False while the reading spread is still laying out (a load or a re-measure).
   ready?: boolean
 }
 
 type PageStripEmits = {
-  turn: [spread: number]
+  turn: [key: number]
 }
 
 const {
   pageCount,
   twoPage,
   viewportWidth,
-  spread,
-  anchorSpread,
+  spreadKeys,
+  position,
   ready = true
 } = defineProps<PageStripProps>()
 
@@ -34,20 +36,19 @@ defineSlots<{
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
 
-const spread_count = computed(() => spreadCount(pageCount, twoPage))
+const spread_count = computed(() => spreadKeys.length)
 const slot_width = computed(() => pageWidth(viewportWidth, twoPage))
 
 const { virtualizer, displayed_spread, at_rest, snapping } = usePageStrip({
   scroller,
-  spread_count: () => spread_count.value,
+  spread_keys: () => spreadKeys,
   item_size: () => viewportWidth,
-  desired_spread: () => spread,
-  anchor_spread: () => anchorSpread,
+  position: () => position,
   ready: () => ready,
-  onTurn: (target) => emit('turn', target)
+  onTurn: (key) => emit('turn', key)
 })
 
-defineExpose({ at_rest, displayed_spread, snapping })
+defineExpose({ at_rest, snapping })
 
 // Snap points for the shown spread and its neighbours only, so a swipe turns one
 // spread. They follow the shown spread, which moves when a turn commits, never the

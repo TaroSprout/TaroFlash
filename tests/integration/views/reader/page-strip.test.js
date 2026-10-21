@@ -35,7 +35,13 @@ describe('PageStrip', () => {
       displayed_spread: ref(0)
     })
     const wrapper = shallowMount(PageStrip, {
-      props: { pageCount: 4, twoPage: false, viewportWidth: 400, spread: 0 }
+      props: {
+        pageCount: 4,
+        twoPage: false,
+        viewportWidth: 400,
+        spreadKeys: [0, 10, 20, 30],
+        position: 0
+      }
     })
 
     expect(wrapper.find('[data-testid="page-strip__track"]').attributes('style')).toContain(
@@ -51,7 +57,13 @@ describe('PageStrip', () => {
       displayed_spread: ref(3)
     })
     const wrapper = shallowMount(PageStrip, {
-      props: { pageCount: 8, twoPage: false, viewportWidth: 400, spread: 3 }
+      props: {
+        pageCount: 8,
+        twoPage: false,
+        viewportWidth: 400,
+        spreadKeys: [0, 10, 20, 30, 40, 50, 60, 70],
+        position: 30
+      }
     })
 
     const lefts = wrapper
@@ -69,7 +81,13 @@ describe('PageStrip', () => {
 
   test('drops the snap point before the first spread', () => {
     const wrapper = shallowMount(PageStrip, {
-      props: { pageCount: 4, twoPage: false, viewportWidth: 400, spread: 0 }
+      props: {
+        pageCount: 4,
+        twoPage: false,
+        viewportWidth: 400,
+        spreadKeys: [0, 10, 20, 30],
+        position: 0
+      }
     })
 
     expect(wrapper.findAll('[data-testid="page-strip__snap"]')).toHaveLength(2)
@@ -77,7 +95,13 @@ describe('PageStrip', () => {
 
   test('single-page mode renders one slot per spread', () => {
     const wrapper = shallowMount(PageStrip, {
-      props: { pageCount: 4, twoPage: false, viewportWidth: 400, spread: 0 }
+      props: {
+        pageCount: 4,
+        twoPage: false,
+        viewportWidth: 400,
+        spreadKeys: [0, 10, 20, 30],
+        position: 0
+      }
     })
 
     const slots = wrapper.findAll('[data-testid="page-strip__slot"]')
@@ -86,7 +110,7 @@ describe('PageStrip', () => {
 
   test('two-page mode renders a primary and secondary slot in the same spread', () => {
     const wrapper = shallowMount(PageStrip, {
-      props: { pageCount: 4, twoPage: true, viewportWidth: 900, spread: 0 }
+      props: { pageCount: 4, twoPage: true, viewportWidth: 900, spreadKeys: [0, 10], position: 0 }
     })
 
     const slots = wrapper.findAll('[data-testid="page-strip__slot"]')
@@ -95,7 +119,7 @@ describe('PageStrip', () => {
 
   test('forwards pageIndex and primary through the default slot', () => {
     const wrapper = shallowMount(PageStrip, {
-      props: { pageCount: 4, twoPage: true, viewportWidth: 900, spread: 0 },
+      props: { pageCount: 4, twoPage: true, viewportWidth: 900, spreadKeys: [0, 10], position: 0 },
       slots: {
         default: (props) =>
           h('div', {
@@ -113,22 +137,34 @@ describe('PageStrip', () => {
 
   test('emits turn when the composable calls onTurn', () => {
     const wrapper = shallowMount(PageStrip, {
-      props: { pageCount: 4, twoPage: false, viewportWidth: 400, spread: 0 }
+      props: {
+        pageCount: 4,
+        twoPage: false,
+        viewportWidth: 400,
+        spreadKeys: [0, 10, 20, 30],
+        position: 0
+      }
     })
 
-    captured.onTurn(2)
+    captured.onTurn(20)
 
-    expect(wrapper.emitted('turn')).toEqual([[2]])
+    expect(wrapper.emitted('turn')).toEqual([[20]])
   })
 
-  test('passes scroller.getElement, spread_count and item_size derived from props to the composable', () => {
+  test('passes the spread keys, item_size and position from props to the composable', () => {
     shallowMount(PageStrip, {
-      props: { pageCount: 5, twoPage: true, viewportWidth: 900, spread: 1 }
+      props: {
+        pageCount: 5,
+        twoPage: true,
+        viewportWidth: 900,
+        spreadKeys: [0, 10, 20],
+        position: 10
+      }
     })
 
     const options = mockUsePageStrip.mock.calls.at(-1)[0]
-    expect(options.spread_count()).toBe(3)
+    expect(options.spread_keys()).toEqual([0, 10, 20])
     expect(options.item_size()).toBe(900)
-    expect(options.desired_spread()).toBe(1)
+    expect(options.position()).toBe(10)
   })
 })

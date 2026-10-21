@@ -237,13 +237,26 @@ describe('ReaderView', () => {
     expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(false)
   })
 
-  test('forwards a page-strip turn event to the composable-provided onTurn handler', async () => {
+  test('forwards a page-strip turn to the onTurn handler as the spread holding its key', async () => {
     const onTurn = vi.fn()
-    const wrapper = mountReader({ onTurn })
+    const wrapper = mountReader({ onTurn, pageIndexOfWord: (word) => (word === 24 ? 2 : -1) })
 
-    await wrapper.findComponent(PageStrip).vm.$emit('turn', 2)
+    await wrapper.findComponent(PageStrip).vm.$emit('turn', 24)
 
-    expect(onTurn).toHaveBeenCalledWith(2)
+    expect(onTurn).toHaveBeenCalledWith(1)
+  })
+
+  test('shows the strip at the reading position, its spreads keyed by their first word', async () => {
+    const wrapper = mountReader()
+    const strip = wrapper.findComponent(PageStrip)
+    expect(strip.props('position')).toBe(0)
+
+    const { locate } = mockUsePageAudioSync.mock.calls.at(-1)[0]
+    locate(42)
+    await nextTick()
+
+    expect(strip.props('position')).toBe(42)
+    expect(strip.props('spreadKeys')).toEqual([])
   })
 
   test('passes the lesson paragraphs through to book-measure', () => {

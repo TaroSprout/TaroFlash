@@ -26,7 +26,6 @@ export type ReaderPage = {
 export type Pagination = {
   pages: ComputedRef<ReaderPage[]>
   page_count: ComputedRef<number>
-  anchor_page: ComputedRef<number>
   pageFootprints: ComputedRef<number[]>
   // The first word of each spread: a key that holds as earlier pages lay out.
   spread_keys: ComputedRef<number[]>
@@ -79,7 +78,6 @@ export function usePagination(options: PaginationOptions): Pagination {
   })
 
   const page_count = computed(() => pages.value.length)
-  const anchor_page = computed(() => table.value.anchor_page)
   const pageFootprints = computed(() => table.value.footprints)
 
   const spread_keys = computed(() => spreadKeys(pages.value, toValue(two_page)))
@@ -97,7 +95,6 @@ export function usePagination(options: PaginationOptions): Pagination {
   return {
     pages,
     page_count,
-    anchor_page,
     pageFootprints,
     spread_keys,
     pageIndexOfWord,

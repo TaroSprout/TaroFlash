@@ -63,26 +63,6 @@ describe('usePagination', () => {
     expect(pageFootprints.value).toEqual([0, 0])
   })
 
-  test('anchor_page reports which page the fold assigned as the resume page', () => {
-    const words = ref([
-      word(0, 0, 0, 10),
-      word(1, 0, 10, 20),
-      word(2, 0, 20, 30),
-      word(3, 0, 30, 40)
-    ])
-
-    const { anchor_page } = usePagination(
-      paginationOptions({
-        words,
-        anchor_word: ref(2),
-        reduced_height: ref(15),
-        full_height: ref(15)
-      })
-    )
-
-    expect(anchor_page.value).toBe(2)
-  })
-
   test('pageIndexOfWord looks up the page a word landed on', () => {
     const words = ref([
       word(0, 0, 0, 10),
