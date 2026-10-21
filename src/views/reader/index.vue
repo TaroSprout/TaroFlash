@@ -18,7 +18,6 @@ import ReaderControls from './controls.vue'
 import ReaderSettings from './reader-settings.vue'
 import ReaderSkeleton from './skeleton.vue'
 import TranslationBand from './translation-band.vue'
-import { useReaderType } from './composables/reader-look'
 import type { SentenceWords } from '@/utils/transcript'
 import TermSheet from './term-popover/term-sheet.vue'
 
@@ -67,6 +66,8 @@ const settings_open = ref(false)
 const reduced_height = ref(0)
 const full_height = ref(0)
 const measure_width = ref(0)
+// What the measure is cached under: the layout it measures at.
+const measure_key = ref('')
 
 const { viewport_width, viewport_height, frozen } = useResizeFreeze({
   viewport,
@@ -179,10 +180,6 @@ const spread_count = computed(() => spreadCount(page_count.value, two_page.value
 // pages measure in behind it; the strip compensates its scroll by the same climb.
 const anchor_spread = computed(() => spreadOfPage(anchor_page.value, two_page.value))
 
-// The measure caches what it measured per width, so a new text size remounts it.
-const reader_type = useReaderType()
-const measure_key = computed(() => reader_type.value.text)
-
 // A phone keeps a tighter gap above its controls, and stacks the times under the track.
 const reader_style = computed(
   () =>
@@ -270,6 +267,7 @@ function applyLayout() {
   reduced_height.value = layout.value.reduced_height
   full_height.value = layout.value.full_height
   measure_width.value = width
+  measure_key.value = layout.value.key
 }
 
 // The first word of the spread on screen when a resize began, read while its pages
@@ -362,11 +360,11 @@ watch(layout, reflowLayout, { immediate: true })
       @pointercancel="selectionApi.onPointerCancel"
     >
       <book-measure
-        :key="measure_key"
         ref="measure"
         :paragraphs="paragraphs"
         :sentences="sentences"
         :width="measure_width"
+        :layout-key="measure_key"
         :anchor-paragraph="anchor_paragraph"
         :paused="strip_moving"
       />

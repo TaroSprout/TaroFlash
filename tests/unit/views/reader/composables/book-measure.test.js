@@ -53,7 +53,14 @@ function buildBandHost(bands) {
   return host
 }
 
-function withBookMeasure({ paragraphs, width, measure_host, band_host, anchor_paragraph }) {
+function withBookMeasure({
+  paragraphs,
+  width,
+  layout_key,
+  measure_host,
+  band_host,
+  anchor_paragraph
+}) {
   let result
 
   const paragraphs_ref = paragraphs
@@ -67,6 +74,7 @@ function withBookMeasure({ paragraphs, width, measure_host, band_host, anchor_pa
         band_host: band_host ?? shallowRef(null),
         paragraphs: () => paragraphs_ref.value,
         width: () => width_ref.value,
+        layout_key: layout_key ? () => layout_key.value : undefined,
         anchor_paragraph: () => anchor_ref.value
       })
       return () => null
@@ -392,6 +400,28 @@ describe('useBookMeasure', () => {
       expect(fully_measured.value).toBe(true)
       expect(vi.getTimerCount()).toBe(0)
       expect(words.value).toEqual(first_pass_words)
+    })
+
+    test('a new layout key at the same width re-measures; returning to a key restores it', async () => {
+      const paragraphs = ref([paragraph(0, 2), paragraph(1, 2)])
+      const width = ref(300)
+      const layout_key = ref('300|text-3xl')
+      const measure_host = shallowRef(buildMeasureHost(paragraphs.value))
+
+      const { fully_measured } = withBookMeasure({ paragraphs, width, layout_key, measure_host })
+      await drain()
+      expect(fully_measured.value).toBe(true)
+
+      layout_key.value = '300|text-4xl'
+      await nextTick()
+      expect(fully_measured.value).toBe(false)
+      await drain()
+      expect(fully_measured.value).toBe(true)
+
+      layout_key.value = '300|text-3xl'
+      await nextTick()
+      expect(fully_measured.value).toBe(true)
+      expect(vi.getTimerCount()).toBe(0)
     })
 
     test('a change unrelated to column width reuses the cache — no re-measure is scheduled', async () => {

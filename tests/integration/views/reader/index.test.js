@@ -452,6 +452,14 @@ describe('ReaderView', () => {
     expect(options.split_cap()).toBe(320)
   })
 
+  test('keys the measure by the layout it measures at, without remounting it', async () => {
+    const wrapper = mountReader()
+    await flushPromises()
+
+    const measure = wrapper.findComponent(BookMeasure)
+    expect(measure.props('layoutKey')).toBe('460|text-3xl leading-[2.5]|text-sm|-mx-[0.1em]')
+  })
+
   test('renders no hidden frame probes', () => {
     const wrapper = mountReader()
 

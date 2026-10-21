@@ -8,6 +8,8 @@ type BookMeasureProps = {
   paragraphs: SentenceWords[]
   sentences?: SentenceWords[]
   width: number
+  // The layout's key: what this width is measured under, cached per key.
+  layoutKey?: string
   anchorParagraph: number
   paused?: boolean
 }
@@ -16,6 +18,7 @@ const {
   paragraphs,
   sentences = [],
   width,
+  layoutKey,
   anchorParagraph,
   paused = false
 } = defineProps<BookMeasureProps>()
@@ -40,6 +43,7 @@ const { words, render_paragraphs, fully_measured, bandHeightOf } = useBookMeasur
   band_host,
   paragraphs: () => paragraphs,
   width: () => width,
+  layout_key: () => layoutKey,
   anchor_paragraph: () => anchorParagraph,
   paused: () => paused
 })
