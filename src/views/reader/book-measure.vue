@@ -10,6 +10,8 @@ import { injectReaderLayout } from './composables/reader-layout'
 type BookMeasureProps = {
   paragraphs: SentenceWords[]
   sentences?: SentenceWords[]
+  // Bumped when the lesson's content changes under the reader; see useBookMeasure.
+  revision?: number
   width: number
   // The layout's key: what this width is measured under, cached per key.
   layoutKey?: string
@@ -19,6 +21,7 @@ type BookMeasureProps = {
 const {
   paragraphs,
   sentences = [],
+  revision = 0,
   width,
   layoutKey,
   anchorParagraph
@@ -29,22 +32,34 @@ const layout = injectReaderLayout()
 // The translated sentences starting in a paragraph, each measured on its own as the
 // band of the page it starts on.
 function bandSentences(paragraph: SentenceWords) {
-  return paragraphBandSentences(paragraph, sentences)
+  return paragraphBandSentences(paragraph, render_sentences.value)
 }
 
 const measure_host = useTemplateRef<HTMLElement>('measure')
 const band_host = useTemplateRef<HTMLElement>('band')
 
-const { words, render_paragraphs, fully_measured, bandHeightAt } = useBookMeasure({
+const measure = useBookMeasure({
   measure_host,
   band_host,
   paragraphs: () => paragraphs,
+  sentences: () => sentences,
+  revision: () => revision,
   width: () => width,
   layout_key: () => layoutKey,
   anchor_paragraph: () => anchorParagraph
 })
 
-defineExpose({ words, fully_measured, bandHeightAt })
+const { render_paragraphs, render_sentences } = measure
+
+// The book as measured: a refreshed lesson shows only once it has measured whole,
+// so the pages render these, not the props.
+defineExpose({
+  words: measure.words,
+  paragraphs: measure.paragraphs,
+  sentences: measure.sentences,
+  fully_measured: measure.fully_measured,
+  bandHeightAt: measure.bandHeightAt
+})
 </script>
 
 <template>
@@ -64,7 +79,7 @@ defineExpose({ words, fully_measured, bandHeightAt })
       <reader-paragraph
         v-for="(paragraph, i) in render_paragraphs"
         :key="paragraph.index"
-        v-memo="[paragraph.index, i > 0]"
+        v-memo="[paragraph, i > 0]"
         :class="{ 'mt-[0.5lh]': i > 0 }"
         :words="paragraph.words"
         :paragraph-index="paragraph.index"
@@ -80,7 +95,7 @@ defineExpose({ words, fully_measured, bandHeightAt })
       <div
         v-for="paragraph in render_paragraphs"
         :key="paragraph.index"
-        v-memo="[paragraph.index]"
+        v-memo="[paragraph, render_sentences]"
         :data-band-paragraph="paragraph.index"
       >
         <div

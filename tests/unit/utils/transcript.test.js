@@ -1,215 +1,12 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
-  groupWordsBySentence,
   groupSentencesIntoParagraphs,
   mergeSentencesToParagraph,
   cleanTerm,
   markTermInSentence,
-  PARAGRAPH_DENSITY_TARGET_LENGTHS
+  PARAGRAPH_DENSITY_TARGET_LENGTHS,
+  sentenceSeparator
 } from '@/utils/transcript'
-
-const seg = (start, end, text) => ({ start, end, text })
-const w = (word, start) => ({ word, start, end: start + 0.3 })
-
-describe('groupWordsBySentence', () => {
-  describe('grouping words under their sentence', () => {
-    test('returns one group per segment, in order', () => {
-      const segments = [seg(0, 2, 'The cat'), seg(2, 4, 'is here.')]
-      const words = [w('The', 0), w('cat', 0.6), w('is', 2), w('here', 2.5)]
-
-      const groups = groupWordsBySentence(segments, words)
-
-      expect(groups).toHaveLength(2)
-      expect(groups.map((g) => g.sentence)).toEqual(['The cat', 'is here.'])
-      expect(groups.map((g) => g.start)).toEqual([0, 2])
-    })
-
-    test('assigns each word to the segment whose time span contains its start', () => {
-      const segments = [seg(0, 2, 'The cat'), seg(2, 4, 'is here.')]
-      const words = [w('The', 0), w('cat', 0.6), w('is', 2), w('here', 2.5)]
-
-      const groups = groupWordsBySentence(segments, words)
-
-      expect(groups[0].words.map((x) => x.display.trim())).toEqual(['The', 'cat'])
-      expect(groups[1].words.map((x) => x.display.trim())).toEqual(['is', 'here.'])
-    })
-
-    test('keeps each word global index (its position in the flat words array)', () => {
-      const segments = [seg(0, 2, 'The cat'), seg(2, 4, 'is here.')]
-      const words = [w('The', 0), w('cat', 0.6), w('is', 2), w('here', 2.5)]
-
-      const groups = groupWordsBySentence(segments, words)
-
-      expect(groups[0].words.map((x) => x.index)).toEqual([0, 1])
-      expect(groups[1].words.map((x) => x.index)).toEqual([2, 3])
-    })
-
-    test('first segment claims words that start before it; last claims words after it', () => {
-      const segments = [seg(1, 2, 'one'), seg(2, 3, 'two')]
-      const words = [w('one', 0.4), w('two', 5)]
-
-      const groups = groupWordsBySentence(segments, words)
-
-      expect(groups[0].words.map((x) => x.index)).toEqual([0])
-      expect(groups[1].words.map((x) => x.index)).toEqual([1])
-    })
-  })
-
-  describe('display reconstruction preserves the sentence verbatim', () => {
-    test('keeps spaces between space-delimited words', () => {
-      const groups = groupWordsBySentence(
-        [seg(0, 2, 'The quick fox')],
-        [w('The', 0), w('quick', 0.5), w('fox', 1)]
-      )
-
-      expect(groups[0].words.map((x) => x.display)).toEqual(['The ', 'quick ', 'fox'])
-    })
-
-    test('retains sentence-final punctuation on the last word', () => {
-      const groups = groupWordsBySentence([seg(0, 2, 'is here.')], [w('is', 0), w('here', 0.5)])
-
-      expect(groups[0].words.map((x) => x.display)).toEqual(['is ', 'here.'])
-    })
-
-    test('keeps mid-sentence punctuation attached to a word', () => {
-      const groups = groupWordsBySentence(
-        [seg(0, 2, 'Hello, world')],
-        [w('Hello', 0), w('world', 0.5)]
-      )
-
-      expect(groups[0].words.map((x) => x.display)).toEqual(['Hello, ', 'world'])
-    })
-
-    test('inserts no spaces for space-less scripts (Japanese)', () => {
-      const groups = groupWordsBySentence(
-        [seg(0, 2, '猫がいる')],
-        [w('猫', 0), w('が', 0.3), w('いる', 0.6)]
-      )
-
-      expect(groups[0].words.map((x) => x.display)).toEqual(['猫', 'が', 'いる'])
-    })
-
-    test('slices tile the whole sentence with nothing lost', () => {
-      const text = 'A B, c.'
-      const groups = groupWordsBySentence([seg(0, 2, text)], [w('A', 0), w('B', 0.3), w('c', 0.6)])
-
-      expect(groups[0].words.map((x) => x.display).join('')).toBe(text)
-    })
-  })
-
-  describe('edge cases', () => {
-    test('returns no groups when there are no segments', () => {
-      expect(groupWordsBySentence([], [w('hi', 0)])).toEqual([])
-    })
-
-    test('yields a group with no words when the transcript has no word timings', () => {
-      const groups = groupWordsBySentence([seg(0, 2, 'no words')], [])
-
-      expect(groups).toHaveLength(1)
-      expect(groups[0].words).toEqual([])
-    })
-
-    test('still renders the sentence verbatim when a word is not found in the text', () => {
-      const groups = groupWordsBySentence([seg(0, 2, 'five apples')], [w('5', 0), w('apples', 0.5)])
-
-      const displays = groups[0].words.map((x) => x.display)
-      expect(displays).toHaveLength(2)
-      expect(displays.join('')).toBe('five apples')
-    })
-  })
-})
-
-describe('groupWordsBySentence — translation passthrough', () => {
-  test('copies translation from the segment onto the sentence group', () => {
-    const segments = [
-      { start: 0, end: 2, text: 'Hello world', translation: 'こんにちは世界' },
-      { start: 2, end: 4, text: 'How are you', translation: 'お元気ですか' }
-    ]
-    const words = [w('Hello', 0), w('world', 0.6), w('How', 2), w('are', 2.4), w('you', 2.8)]
-
-    const groups = groupWordsBySentence(segments, words)
-
-    expect(groups[0].translation).toBe('こんにちは世界')
-    expect(groups[1].translation).toBe('お元気ですか')
-  })
-
-  test('leaves translation undefined when the segment has none', () => {
-    const groups = groupWordsBySentence([seg(0, 2, 'The cat')], [w('The', 0), w('cat', 0.6)])
-
-    expect(groups[0].translation).toBeUndefined()
-  })
-})
-
-describe('groupWordsBySentence — reading passthrough', () => {
-  test('copies each word reading onto its display word', () => {
-    const words = [
-      { word: '猫', start: 0, end: 0.3, reading: 'ねこ' },
-      { word: 'が', start: 0.3, end: 0.6, reading: '' },
-      { word: '好き', start: 0.6, end: 0.9, reading: 'すき' }
-    ]
-
-    const groups = groupWordsBySentence([seg(0, 2, '猫が好き')], words, '猫が好き')
-
-    expect(groups[0].words.map((d) => d.reading)).toEqual(['ねこ', '', 'すき'])
-  })
-
-  test('leaves reading undefined when the word has none', () => {
-    const groups = groupWordsBySentence([seg(0, 2, 'The cat')], [w('The', 0), w('cat', 0.6)])
-
-    expect(groups[0].words[0].reading).toBeUndefined()
-  })
-})
-
-describe('groupWordsBySentence — inter-sentence spacing invariant', () => {
-  test('preserves the space between sentences in the word display slices', () => {
-    // "Hello world. How are you?" — ". " between sentences stays on the last
-    // word of sentence 1, not dropped.
-    const text = 'Hello world. How are you?'
-    const segments = [
-      { start: 0, end: 1.5, text: 'Hello world.' },
-      { start: 1.5, end: 3, text: 'How are you?' }
-    ]
-    const words = [w('Hello', 0), w('world', 0.6), w('How', 1.5), w('are', 1.9), w('you', 2.3)]
-
-    const groups = groupWordsBySentence(segments, words, text)
-
-    // The two groups together reproduce the full text verbatim
-    const allDisplay = groups.flatMap((g) => g.words.map((x) => x.display)).join('')
-    expect(allDisplay).toBe(text)
-
-    // The period + space that sits between sentences belongs to sentence 1's last word
-    expect(groups[0].words.at(-1).display).toBe('world. ')
-    // Sentence 2 starts clean, no leading space swallowed
-    expect(groups[1].words[0].display).toBe('How ')
-  })
-
-  test('inserts no space between sentences for space-less scripts (Japanese)', () => {
-    // "猫がいる。犬もいる。" — no space separating the sentences
-    const text = '猫がいる。犬もいる。'
-    const segments = [
-      { start: 0, end: 1, text: '猫がいる。' },
-      { start: 1, end: 2, text: '犬もいる。' }
-    ]
-    const words = [
-      w('猫', 0),
-      w('が', 0.2),
-      w('いる', 0.4),
-      w('犬', 1),
-      w('も', 1.2),
-      w('いる', 1.4)
-    ]
-
-    const groups = groupWordsBySentence(segments, words, text)
-
-    const allDisplay = groups.flatMap((g) => g.words.map((x) => x.display)).join('')
-    expect(allDisplay).toBe(text)
-
-    // Last word of sentence 1 takes the closing punctuation with no trailing space
-    expect(groups[0].words.at(-1).display).toBe('いる。')
-    // First word of sentence 2 has no leading space
-    expect(groups[1].words[0].display).toBe('犬')
-  })
-})
 
 describe('PARAGRAPH_DENSITY_TARGET_LENGTHS', () => {
   test('long, medium, short map to target average sentences per paragraph of 4, 2, 1', () => {
@@ -373,6 +170,12 @@ describe('mergeSentencesToParagraph', () => {
     expect(mergeSentencesToParagraph(group).sentence).toBe('Hello world. How are you?')
   })
 
+  test('runs sentences of a space-less script together', () => {
+    const group = [sentence(0, '今日は。', 0, 1, []), sentence(1, '元気です。', 1, 2, [])]
+
+    expect(mergeSentencesToParagraph(group).sentence).toBe('今日は。元気です。')
+  })
+
   test('joins the sentence translations, skipping sentences with none', () => {
     const group = [
       sentence(0, 'a', 0, 1, [], 'こんにちは'),
@@ -474,5 +277,16 @@ describe('markTermInSentence', () => {
   test('returns sentence unchanged when term appears only once even though words have other content', () => {
     const words = [w('the ', 0), w('quick ', 1), w('fox', 2)]
     expect(markTermInSentence('the quick fox', words, 1, 'quick')).toBe('the quick fox')
+  })
+})
+
+describe('sentenceSeparator', () => {
+  test('is a space for a spaced script', () => {
+    expect(sentenceSeparator('Hello world.')).toBe(' ')
+  })
+
+  test('is empty for Chinese and Japanese', () => {
+    expect(sentenceSeparator('你好。')).toBe('')
+    expect(sentenceSeparator('こんにちは。')).toBe('')
   })
 })

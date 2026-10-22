@@ -136,4 +136,35 @@ describe('useTranscriptSync', () => {
       expect(active_index.value).toBe(0)
     })
   })
+
+  describe('starts that step backwards at an old chunk seam', () => {
+    // Word 3 starts before word 2 — two transcribed chunks overlapped.
+    const words = [seg(0, 1), seg(1, 2), seg(3, 4), seg(2.5, 3.5), seg(5, 6)]
+
+    test('never moves back to a word already passed', () => {
+      const { active_index } = useTranscriptSync(words, 3.2)
+      expect(active_index.value).toBe(3)
+    })
+
+    test('holds the earlier word until the later one starts', () => {
+      const { active_index } = useTranscriptSync(words, 2.8)
+      expect(active_index.value).toBe(1)
+    })
+
+    test('still finds every word after the seam', () => {
+      const { active_index } = useTranscriptSync(words, 5.5)
+      expect(active_index.value).toBe(4)
+    })
+
+    test('advances monotonically as time moves forward', () => {
+      const t = ref(0)
+      const { active_index } = useTranscriptSync(words, t)
+      const seen = []
+      for (let time = 0; time <= 6; time += 0.25) {
+        t.value = time
+        seen.push(active_index.value)
+      }
+      expect(seen).toEqual([...seen].sort((a, b) => a - b))
+    })
+  })
 })

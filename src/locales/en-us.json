@@ -605,6 +605,7 @@
   "audio-reader.lesson-card.delete-button": "Delete lesson",
   "audio-reader.lesson-card.retry-button": "Retry",
   "audio-reader.lesson-card.processing-fallback": "Processing…",
+  "audio-reader.lesson-card.readable-hint": "Readable now, still preparing translations",
   "audio-reader.lesson-card.phase-transcribing": "Transcribing…",
   "audio-reader.lesson-card.phase-chaptering": "Finding chapters…",
   "audio-reader.lesson-card.phase-paragraphing": "Shaping paragraphs…",

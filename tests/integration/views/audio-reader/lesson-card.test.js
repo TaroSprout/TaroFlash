@@ -41,7 +41,6 @@ const BASE = {
   collection_id: 2,
   title: 'Lesson One',
   audio_path: 'm/u.m4a',
-  transcript: { text: '', segments: [] },
   created_at: '2026-06-01T00:00:00Z'
 }
 
@@ -111,6 +110,41 @@ describe('LessonCard', () => {
       expect(w.find('[data-testid="lesson-card__retry"]').exists()).toBe(false)
       expect(open(w).attributes('disabled')).toBeDefined()
       expect(icon(w).attributes('data-src')).toBe('loading-dots')
+    })
+  })
+
+  describe('processing past transcription', () => {
+    const translating = { ...BASE, status: 'processing', phase: 'translating' }
+
+    test('opens, keeps the phase status, and hints that translations are still coming', async () => {
+      const w = mountCard(translating)
+      expect(open(w).attributes('disabled')).toBeUndefined()
+      expect(w.find('[data-testid="lesson-card__status"]').exists()).toBe(true)
+      expect(w.find('[data-testid="lesson-card__readable-hint"]').exists()).toBe(true)
+
+      await open(w).trigger('click')
+      expect(w.emitted('open')).toHaveLength(1)
+    })
+
+    test('a lesson still transcribing shows no hint', () => {
+      expect(
+        mountCard(processing).find('[data-testid="lesson-card__readable-hint"]').exists()
+      ).toBe(false)
+    })
+
+    test('a ready lesson shows no hint', () => {
+      expect(mountCard(ready).find('[data-testid="lesson-card__readable-hint"]').exists()).toBe(
+        false
+      )
+    })
+  })
+
+  describe('failed after transcription', () => {
+    test('still opens, alongside the error and retry', () => {
+      const w = mountCard({ ...failed, phase: 'translating' })
+      expect(open(w).attributes('disabled')).toBeUndefined()
+      expect(w.find('[data-testid="lesson-card__retry"]').exists()).toBe(true)
+      expect(w.find('[data-testid="lesson-card__readable-hint"]').exists()).toBe(false)
     })
   })
 

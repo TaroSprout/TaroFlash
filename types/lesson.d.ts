@@ -2,55 +2,26 @@
 // 'original' keeps Whisper's own output (it tends to emit Traditional).
 type TranscriptScript = 'original' | 'simplified' | 'traditional'
 
-type TranscriptSegment = {
-  start: number
-  end: number
-  text: string
-  // Target-language translation of this sentence, added after transcription.
-  translation?: string
-  // Silent seconds before this sentence — the paragraph-break strength, stored on
-  // the sentence row rather than recomputed from timing. Absent on lessons that
-  // predate relational storage.
-  paragraph_gap?: number
-  // How strongly a paragraph break belongs before this sentence, 0–1, scored by
-  // meaning; null where the paragraphing pass couldn't score it.
-  break_strength?: number | null
-}
-
+// One word as stored on its sentence row.
 type TranscriptWord = {
   word: string
   start: number
   end: number
-  // Phonetic reading shown above the word in the reader (furigana, pinyin, …);
-  // empty/absent when the word needs none or the lesson predates transliteration.
-  reading?: string
+  // The exact text the reader renders for this word: the token with its
+  // punctuation and following whitespace, so a sentence's displays concatenate to
+  // its text plus a trailing separator (a space, or nothing for CJK). Absent on
+  // lessons stored before the worker wrote it; the reader then slices the
+  // sentence's own text.
+  display?: string
 }
 
-// A chapter boundary detected over the finished transcript: a title plus the
-// audio offset (seconds) where it begins. Derived in the 'chaptering' phase, so
-// absent on lessons that predate chaptering or were too short to split.
-type TranscriptChapter = {
-  title: string
-  // Audio offset (seconds) of the chapter's first segment.
-  start: number
-}
-
-type LessonTranscript = {
-  text: string
-  segments: TranscriptSegment[]
-  words?: TranscriptWord[]
-  // Auto-detected chapters spanning the whole audio, in playback order. The
-  // reader renders these as an in-lesson jump-list; empty/absent for a single
-  // unchaptered lesson.
-  chapters?: TranscriptChapter[]
-}
-
-// One persisted transcript sentence, as stored in lesson_sentences. Assembled
-// back into a LessonTranscript for the reader (src/utils/lesson/transcript.ts).
+// One persisted transcript sentence, as stored in lesson_sentences. The reader
+// builds its sentences straight from these (src/utils/lesson/transcript.ts).
 // `break_strength` / `translation` / `readings` / `chapter_title` are null until
 // the matching enrichment phase fills them; `readings` is one entry per word,
 // index-aligned to `words`.
 type LessonSentenceRow = {
+  lesson_id?: number
   ordinal: number
   start_seconds: number
   end_seconds: number
@@ -62,6 +33,7 @@ type LessonSentenceRow = {
   break_strength: number | null
   translation: string | null
   readings: (string | null)[] | null
+  // Set on the first sentence of a chapter detected in the 'chaptering' phase.
   chapter_title: string | null
 }
 
@@ -99,9 +71,9 @@ type Lesson = {
   collection_id: number
   title: string
   audio_path: string
-  // Assembled from the lesson's lesson_sentences rows when a single lesson is
-  // fetched for the reader; absent on a collection-list row, which never reads it.
-  transcript?: LessonTranscript
+  // The lesson's lesson_sentences rows in playback order, fetched with a single
+  // lesson for the reader; absent on a collection-list row, which never reads it.
+  sentences?: LessonSentenceRow[]
   lang?: string
   status: LessonStatus
   // Chapter order within the collection (numeric sort key, server-assigned).

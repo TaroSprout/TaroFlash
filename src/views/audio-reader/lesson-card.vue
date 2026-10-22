@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import { formatShortDate } from '@/utils/date'
+import { isLessonReadable } from '@/utils/lesson/status'
 
 const PHASE_KEYS: Record<LessonPhase, string> = {
   transcribing: 'audio-reader.lesson-card.phase-transcribing',
@@ -34,6 +35,8 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const is_ready = computed(() => lesson.status === 'ready')
+// Opens as soon as its sentences exist, before the later phases finish.
+const is_readable = computed(() => isLessonReadable(lesson))
 const is_processing = computed(() => lesson.status === 'processing')
 const is_failed = computed(() => lesson.status === 'failed')
 
@@ -65,7 +68,7 @@ const error_label = computed(
       data-testid="lesson-card__open"
       type="button"
       class="flex cursor-pointer flex-col gap-3 text-left disabled:cursor-default"
-      :disabled="!is_ready"
+      :disabled="!is_readable"
       @click="emit('open')"
     >
       <span
@@ -100,6 +103,14 @@ const error_label = computed(
         class="text-base text-(--color-accent-text)"
       >
         {{ t(error_label) }}
+      </span>
+
+      <span
+        v-if="is_processing && is_readable"
+        data-testid="lesson-card__readable-hint"
+        class="text-sm text-ink-muted"
+      >
+        {{ t('audio-reader.lesson-card.readable-hint') }}
       </span>
     </button>
 
