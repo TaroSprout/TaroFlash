@@ -17,6 +17,10 @@ SELECT plan(9);
 SELECT tests.create_user('11111111-1111-1111-1111-111111111111'::uuid, 'alice_chapters');
 SELECT tests.create_user('22222222-2222-2222-2222-222222222222'::uuid, 'bob_chapters');
 
+-- Alice may use the audio reader: create_pending_lesson requires can_read_lesson_audio.
+UPDATE public.members SET role = 'admin' WHERE id = '11111111-1111-1111-1111-111111111111';
+UPDATE public.capabilities SET state = 'on' WHERE key = 'audio_reader';
+
 -- Alice: collection 10 holds an existing chapter (position 5) for the bookmark +
 -- max+1 tests; collection 11 starts empty for the "first chapter" tests.
 SELECT tests.set_claims('11111111-1111-1111-1111-111111111111'::uuid);
@@ -111,11 +115,11 @@ SELECT is(
 
 
 -- ── View exposes last_lesson_id (act as Alice) ─────────────────────────────────
+-- Seeded as postgres: members never insert lessons directly.
 SELECT tests.set_claims('11111111-1111-1111-1111-111111111111'::uuid);
-SET LOCAL role = 'authenticated';
-
 INSERT INTO public.lessons (id, collection_id, title, audio_path, "position") VALUES
   (101, 10, 'Alice Ch7', '11111111-1111-1111-1111-111111111111/a7.mp3', 7);
+SET LOCAL role = 'authenticated';
 UPDATE public.lesson_collections SET last_lesson_id = 101 WHERE id = 10;
 
 -- Test 9: the counts view surfaces last_lesson_id (security_invoker, owner reads)

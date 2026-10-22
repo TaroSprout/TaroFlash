@@ -18,6 +18,66 @@ Deno.test('start action: returns the gate response when the capability check is 
   assertEquals(res.status, 403)
 })
 
+// A userClient whose create_pending_lesson RPC resolves to the given result.
+// deno-lint-ignore no-explicit-any
+function rpcClient(result: { data: unknown; error: unknown }): any {
+  return { rpc: () => ({ single: () => Promise.resolve(result) }) }
+}
+
+function startRequest(): Request {
+  return new Request('http://localhost', {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'start',
+      collection_id: 1,
+      title: 'Ch1',
+      audio_path: 'member-1/a.mp3'
+    })
+  })
+}
+
+Deno.test('start action: a refusal from create_pending_lesson (42501) is a 403 forbidden', async () => {
+  const userClient = rpcClient({
+    data: null,
+    error: { code: '42501', message: "Audio must be in the caller's own folder" }
+  })
+
+  const res = await handler(startRequest(), {
+    // deno-lint-ignore no-explicit-any
+    requireCapability: () =>
+      Promise.resolve({ user: { id: 'member-1' }, admin: {} as any, userClient })
+  })
+
+  assertEquals(res.status, 403)
+  assertEquals(await res.json(), { code: 'forbidden' })
+})
+
+Deno.test('start action: any other create_pending_lesson error stays a 400 create_failed', async () => {
+  const userClient = rpcClient({ data: null, error: { code: '23503', message: 'fk' } })
+
+  const res = await handler(startRequest(), {
+    // deno-lint-ignore no-explicit-any
+    requireCapability: () =>
+      Promise.resolve({ user: { id: 'member-1' }, admin: {} as any, userClient })
+  })
+
+  assertEquals(res.status, 400)
+  assertEquals(await res.json(), { code: 'create_failed' })
+})
+
+Deno.test('start action: a created lesson is a 202 carrying the row', async () => {
+  const userClient = rpcClient({ data: { id: 9 }, error: null })
+
+  const res = await handler(startRequest(), {
+    // deno-lint-ignore no-explicit-any
+    requireCapability: () =>
+      Promise.resolve({ user: { id: 'member-1' }, admin: {} as any, userClient })
+  })
+
+  assertEquals(res.status, 202)
+  assertEquals(await res.json(), { lesson: { id: 9 } })
+})
+
 Deno.test('retry action: returns the gate response when the capability check is denied', async () => {
   const unauthorized = new Response('Unauthorized', { status: 401 })
   const req = new Request('http://localhost', {

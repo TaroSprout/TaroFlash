@@ -2,7 +2,7 @@
 // of it when the DB chain asks.
 //
 // Member-initiated (admin-gated, caller's JWT):
-//   { action: 'start',  collection_id, title, audio_path, script? }
+//   { action: 'start',  collection_id, title, audio_path, script?, chunks? }
 //   { action: 'retry',  lesson_id }
 //     → 202 { lesson }. The row is created/reset to `processing`; the DB chain
 //       trigger then drives transcription phase by phase. The FE polls the row.
@@ -83,8 +83,10 @@ async function handleStart(
   // at audio_path, so the worker's loop is uniform either way.
   const chunks = Array.isArray(body.chunks) ? body.chunks : []
 
-  // Create the pending row under the caller's JWT so RLS applies and the
-  // set_member_id trigger stamps member_id. The INSERT (status='processing',
+  // Create the pending row under the caller's JWT: create_pending_lesson is the
+  // gate (members can't insert lessons directly) and re-checks the capability,
+  // collection ownership, and that every audio path is in the caller's own
+  // folder, stamping member_id itself. The INSERT (status='processing',
   // phase='transcribing') fires the chain trigger — the first 'process' call —
   // so there's nothing to background here; we just return the row.
   const { data: lesson, error } = await userClient
@@ -99,6 +101,9 @@ async function handleStart(
 
   if (error || !lesson) {
     console.error('create_pending_lesson failed', error?.message)
+    // 42501: refused — no capability, someone else's collection, or audio
+    // outside the caller's own folder.
+    if (error?.code === '42501') return jsonError('forbidden', 403)
     return jsonError('create_failed', 400)
   }
 
