@@ -38,7 +38,7 @@ function bandSentences(paragraph: SentenceWords) {
 const measure_host = useTemplateRef<HTMLElement>('measure')
 const band_host = useTemplateRef<HTMLElement>('band')
 
-const measure = useBookMeasure({
+const book_measure = useBookMeasure({
   measure_host,
   band_host,
   paragraphs: () => paragraphs,
@@ -49,16 +49,16 @@ const measure = useBookMeasure({
   anchor_paragraph: () => anchorParagraph
 })
 
-const { render_paragraphs, render_sentences } = measure
+const { render_paragraphs, render_sentences } = book_measure
 
 // The book as measured: a refreshed lesson shows only once it has measured whole,
 // so the pages render these, not the props.
 defineExpose({
-  words: measure.words,
-  paragraphs: measure.paragraphs,
-  sentences: measure.sentences,
-  fully_measured: measure.fully_measured,
-  bandHeightAt: measure.bandHeightAt
+  words: book_measure.words,
+  paragraphs: book_measure.paragraphs,
+  sentences: book_measure.sentences,
+  fully_measured: book_measure.fully_measured,
+  bandHeightAt: book_measure.bandHeightAt
 })
 </script>
 
