@@ -98,3 +98,109 @@ Deno.test('gives up with rate_limited after exhausting retries on 429', async ()
     fetchStub.restore()
   }
 })
+
+// A fetch that never answers until its request is aborted.
+function stubHangingFetch() {
+  const original = globalThis.fetch
+  let calls = 0
+  globalThis.fetch = (_input, init) => {
+    calls++
+    const signal = (init as { signal?: AbortSignal } | undefined)?.signal
+    return new Promise((_resolve, reject) => {
+      signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+    })
+  }
+  return {
+    callCount: () => calls,
+    restore: () => {
+      globalThis.fetch = original
+    }
+  }
+}
+
+Deno.test('a hung attempt is aborted at the per-attempt cap and fails as timeout', async () => {
+  const fetchStub = stubHangingFetch()
+  try {
+    const started = Date.now()
+    await assertRejects(
+      () =>
+        transcribeAudioFile(FILE, 'original', {
+          budgetMs: 5_000,
+          attemptTimeoutMs: 50,
+          minAttemptMs: 10,
+          backoffMs: 1
+        }),
+      TranscribeError,
+      'timeout'
+    )
+    assertEquals(fetchStub.callCount(), 1)
+    assertEquals(Date.now() - started < 1_000, true)
+  } finally {
+    fetchStub.restore()
+  }
+})
+
+Deno.test('an attempt never outlives the total budget, even under a larger per-attempt cap', async () => {
+  const fetchStub = stubHangingFetch()
+  try {
+    const started = Date.now()
+    await assertRejects(
+      () =>
+        transcribeAudioFile(FILE, 'original', {
+          budgetMs: 60,
+          attemptTimeoutMs: 10_000,
+          minAttemptMs: 10,
+          backoffMs: 1
+        }),
+      TranscribeError,
+      'timeout'
+    )
+    assertEquals(Date.now() - started < 1_000, true)
+  } finally {
+    fetchStub.restore()
+  }
+})
+
+Deno.test('no retry starts when the backoff would leave too little budget', async () => {
+  const fetchStub = stubFetch([() => new Response('busy', { status: 429 })])
+  try {
+    const started = Date.now()
+    await assertRejects(
+      () =>
+        transcribeAudioFile(FILE, 'original', {
+          budgetMs: 100,
+          attemptTimeoutMs: 100,
+          minAttemptMs: 80,
+          backoffMs: 50
+        }),
+      TranscribeError,
+      'rate_limited'
+    )
+    // 100 ms left - 50 ms backoff < 80 ms minimum: give up after the first call,
+    // without sleeping through the backoff.
+    assertEquals(fetchStub.callCount(), 1)
+    assertEquals(Date.now() - started < 50, true)
+  } finally {
+    fetchStub.restore()
+  }
+})
+
+Deno.test('retries while the budget allows, then stops', async () => {
+  const fetchStub = stubFetch([() => new Response('down', { status: 503 })])
+  try {
+    await assertRejects(
+      () =>
+        transcribeAudioFile(FILE, 'original', {
+          budgetMs: 1_000,
+          attemptTimeoutMs: 1_000,
+          minAttemptMs: 10,
+          backoffMs: 5
+        }),
+      TranscribeError,
+      'upstream_error'
+    )
+    assertEquals(fetchStub.callCount(), 3)
+  } finally {
+    fetchStub.restore()
+  }
+})

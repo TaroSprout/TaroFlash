@@ -3,17 +3,35 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 type Timed = { start: number }
 
 /**
- * Count how many items have started by time `t` (start <= t), via an upper-bound
- * binary search. Assumes `items` is sorted by start, so it stays cheap on every
- * rAF tick even for long transcripts.
+ * Each item's effective start: the latest start among it and every item before
+ * it. Word starts can step backwards where two transcribed chunks overlap; the
+ * running maximum keeps the sequence ascending, so the binary search stays sound
+ * and playback never jumps back to a word it already passed.
  */
-function countStarted(items: Timed[], t: number): number {
+function runningStarts(items: Timed[]): number[] {
+  const starts: number[] = []
+  let latest = -Infinity
+
+  for (const item of items) {
+    latest = Math.max(latest, item.start)
+    starts.push(latest)
+  }
+
+  return starts
+}
+
+/**
+ * Count how many items have started by time `t` (start <= t), via an upper-bound
+ * binary search over ascending starts, so it stays cheap on every rAF tick even
+ * for long transcripts.
+ */
+function countStarted(starts: number[], t: number): number {
   let lo = 0
-  let hi = items.length
+  let hi = starts.length
 
   while (lo < hi) {
     const mid = (lo + hi) >> 1
-    if (items[mid].start <= t) lo = mid + 1
+    if (starts[mid] <= t) lo = mid + 1
     else hi = mid
   }
 
@@ -28,14 +46,17 @@ function countStarted(items: Timed[], t: number): number {
  * smoother than going dark between them. Returns -1 before the first item starts.
  *
  * @example
- * const { active_index } = useTranscriptSync(() => lesson.transcript.words ?? [], current_time)
+ * const { active_index } = useTranscriptSync(words, current_time)
  */
 export function useTranscriptSync(
   items: MaybeRefOrGetter<Timed[]>,
   current_time: MaybeRefOrGetter<number>
 ) {
+  // Rebuilt only when the items change, not on every time tick.
+  const starts = computed(() => runningStarts(toValue(items)))
+
   // The active item is the last one that has started; -1 when none have yet.
-  const active_index = computed(() => countStarted(toValue(items), toValue(current_time)) - 1)
+  const active_index = computed(() => countStarted(starts.value, toValue(current_time)) - 1)
 
   return { active_index }
 }

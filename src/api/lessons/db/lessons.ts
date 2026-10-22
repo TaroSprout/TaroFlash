@@ -1,6 +1,5 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
-import { sentencesToTranscript } from '@/utils/lesson/transcript'
 
 export async function fetchLessonsByCollection(collection_id: number): Promise<Lesson[]> {
   const { data, error } = await supabase
@@ -21,7 +20,7 @@ export async function fetchLesson(id: number): Promise<Lesson> {
   const row = await fetchLessonRow(id)
   const sentences = await fetchLessonSentences(id)
 
-  return { ...row, transcript: sentencesToTranscript(sentences) }
+  return { ...row, sentences }
 }
 
 async function fetchLessonRow(id: number): Promise<Lesson> {
@@ -35,19 +34,29 @@ async function fetchLessonRow(id: number): Promise<Lesson> {
   return data as Lesson
 }
 
+// The API caps a response at this many rows, so a long lesson is read in pages.
+const SENTENCE_PAGE_SIZE = 1000
+
 async function fetchLessonSentences(lesson_id: number): Promise<LessonSentenceRow[]> {
-  const { data, error } = await supabase
-    .from('lesson_sentences')
-    .select('*')
-    .eq('lesson_id', lesson_id)
-    .order('ordinal', { ascending: true })
+  const rows: LessonSentenceRow[] = []
 
-  if (error) {
-    logger.error(error.message)
-    throw error
+  for (let from = 0; ; from += SENTENCE_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from('lesson_sentences')
+      .select('*')
+      .eq('lesson_id', lesson_id)
+      .order('ordinal', { ascending: true })
+      .range(from, from + SENTENCE_PAGE_SIZE - 1)
+
+    if (error) {
+      logger.error(error.message)
+      throw error
+    }
+
+    const page = (data ?? []) as LessonSentenceRow[]
+    rows.push(...page)
+    if (page.length < SENTENCE_PAGE_SIZE) return rows
   }
-
-  return (data ?? []) as LessonSentenceRow[]
 }
 
 export async function deleteLesson(id: number): Promise<void> {

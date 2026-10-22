@@ -16,6 +16,7 @@ import { useUploadLessonModal } from '@/composables/audio-reader/upload-lesson-m
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import UiButton from '@/components/ui-kit/button.vue'
 import LessonCard from '@/views/audio-reader/lesson-card.vue'
+import { isLessonReadable } from '@/utils/lesson/status'
 
 export type CollectionEditResponse = void
 
@@ -57,7 +58,7 @@ onBeforeUnmount(() => clearInterval(poll_timer))
 
 function onOpenLesson(lesson: Lesson) {
   // Reading happens on the chapter route; the modal is for managing.
-  if (lesson.status !== 'ready') return
+  if (!isLessonReadable(lesson)) return
   router.push({ name: 'lesson', params: { collectionId: collection_id, lessonId: lesson.id } })
   close()
 }

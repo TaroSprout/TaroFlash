@@ -65,13 +65,15 @@ function withBookMeasure({
   layout_key,
   measure_host,
   band_host,
-  anchor_paragraph
+  anchor_paragraph,
+  revision
 }) {
   let result
 
   const paragraphs_ref = paragraphs
   const width_ref = width
   const anchor_ref = anchor_paragraph ?? ref(0)
+  const revision_ref = revision ?? ref(0)
 
   const host = createApp({
     setup() {
@@ -81,7 +83,8 @@ function withBookMeasure({
         paragraphs: () => paragraphs_ref.value,
         width: () => width_ref.value,
         layout_key: layout_key ? () => layout_key.value : undefined,
-        anchor_paragraph: () => anchor_ref.value
+        anchor_paragraph: () => anchor_ref.value,
+        revision: () => revision_ref.value
       })
       return () => null
     }
@@ -481,6 +484,116 @@ describe('useBookMeasure', () => {
 
       expect(fully_measured.value).toBe(false)
       expect(vi.getTimerCount()).toBeGreaterThan(0)
+    })
+  })
+
+  describe('a new revision of the lesson', () => {
+    async function measuredBook() {
+      const paragraphs = ref([paragraph(0, 2), paragraph(1, 2)])
+      const width = ref(300)
+      const revision = ref(0)
+      const measure_host = shallowRef(buildMeasureHost(paragraphs.value))
+      const measure = withBookMeasure({ paragraphs, width, measure_host, revision })
+      await drain()
+      expect(measure.fully_measured.value).toBe(true)
+      return { ...measure, revision, measure_host }
+    }
+
+    test('keeps the shown book and its words until the revision has measured whole', async () => {
+      const book = await measuredBook()
+      const shown_words = book.words.value
+
+      const next = [paragraph(0, 3), paragraph(1, 3)]
+      book.measure_host.value = buildMeasureHost(next)
+      book.paragraphs.value = next
+      book.revision.value = 1
+      await nextTick()
+
+      // The revision is what the hidden host measures; the pages still show the old book.
+      expect(book.render_paragraphs.value).toEqual(next)
+      expect(book.fully_measured.value).toBe(true)
+      expect(book.words.value).toEqual(shown_words)
+
+      await drain()
+
+      expect(book.render_paragraphs.value).toEqual([])
+      expect(book.words.value.map((w) => w.index)).toEqual([0, 1, 2, 0, 1, 2])
+    })
+
+    test('exposes the revision as the shown book only once it swaps in', async () => {
+      const paragraphs = shallowRef([paragraph(0, 2)])
+      const width = ref(300)
+      const revision = ref(0)
+      const measure_host = shallowRef(buildMeasureHost(paragraphs.value))
+      let measure
+      const host = createApp({
+        setup() {
+          measure = useBookMeasure({
+            measure_host,
+            band_host: shallowRef(null),
+            paragraphs: () => paragraphs.value,
+            width: () => width.value,
+            anchor_paragraph: () => 0,
+            revision: () => revision.value
+          })
+          return () => null
+        }
+      })
+      host.mount(document.createElement('div'))
+      app = host
+      await drain()
+      const first = paragraphs.value
+
+      const next = [paragraph(0, 4)]
+      measure_host.value = buildMeasureHost(next)
+      paragraphs.value = next
+      revision.value = 1
+      await nextTick()
+      expect(measure.paragraphs.value).toBe(first)
+
+      await drain()
+      expect(measure.paragraphs.value).toBe(next)
+    })
+
+    test('a revision whose paragraphs all measured before swaps in at once', async () => {
+      const book = await measuredBook()
+
+      // Same content, new objects: every paragraph is already in the cache.
+      book.paragraphs.value = [paragraph(0, 2), paragraph(1, 2)]
+      book.revision.value = 1
+      await nextTick()
+
+      expect(book.render_paragraphs.value).toEqual([])
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
+    test('a paragraph the revision left alone is not measured again', async () => {
+      const book = await measuredBook()
+
+      const next = [paragraph(0, 2), paragraph(1, 5)]
+      book.measure_host.value = buildMeasureHost(next)
+      book.paragraphs.value = next
+      book.revision.value = 1
+      await nextTick()
+
+      expect(book.render_paragraphs.value.map((p) => p.index)).toEqual([1])
+    })
+
+    test('a layout change mid-revision takes the newest book at once', async () => {
+      const book = await measuredBook()
+
+      const next = [paragraph(0, 3), paragraph(1, 3)]
+      book.measure_host.value = buildMeasureHost(next)
+      book.paragraphs.value = next
+      book.revision.value = 1
+      await nextTick()
+
+      book.width.value = 400
+      await nextTick()
+      expect(book.fully_measured.value).toBe(false)
+
+      await drain()
+      expect(book.words.value.map((w) => w.index)).toEqual([0, 1, 2, 0, 1, 2])
     })
   })
 

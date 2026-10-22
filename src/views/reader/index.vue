@@ -41,6 +41,7 @@ const {
   lesson,
   sentences,
   paragraphs,
+  revision,
   matches,
   audio_url,
   active_word,
@@ -61,6 +62,11 @@ const viewport = useTemplateRef<HTMLElement>('viewport')
 const surface = useTemplateRef<HTMLElement>('surface')
 const dock = useTemplateRef<HTMLElement>('dock')
 const measure = useTemplateRef<InstanceType<typeof BookMeasure>>('measure')
+
+// The book as measured, which the pages lay out. A refetch that changed the lesson
+// shows only once it has measured whole, so the page on screen never empties.
+const shown_paragraphs = computed(() => measure.value?.paragraphs ?? paragraphs.value)
+const shown_sentences = computed(() => measure.value?.sentences ?? sentences.value)
 const strip = useTemplateRef<InstanceType<typeof PageStrip>>('strip')
 
 const settings_open = ref(false)
@@ -89,7 +95,9 @@ const { locator, fold_anchor, moveTo } = useReaderLocator({
   spreadKeyOf: (word) => spreadKeyOf(word)
 })
 const anchor_paragraph = computed(() => {
-  const position = paragraphs.value.findIndex((p) => p.words.some((w) => w.index === locator.value))
+  const position = shown_paragraphs.value.findIndex((p) =>
+    p.words.some((w) => w.index === locator.value)
+  )
   return position < 0 ? 0 : position
 })
 
@@ -122,7 +130,7 @@ function isLaidOut(word: number) {
   )
 }
 
-const book_last_word = computed(() => paragraphs.value.at(-1)?.words.at(-1)?.index ?? -1)
+const book_last_word = computed(() => shown_paragraphs.value.at(-1)?.words.at(-1)?.index ?? -1)
 
 // The locator's spread is ready once its pages are closed: a later page exists, or the
 // measured run reaches the book's end. The last page of the run is still growing
@@ -173,7 +181,7 @@ const { onTurn } = usePageAudioSync({
 const selectionApi = useWordSelection({
   content: viewport,
   active_word: () => active_word.value,
-  paragraphs: () => paragraphs.value,
+  paragraphs: () => shown_paragraphs.value,
   onSelect: openTerm,
   onDismiss: closeTerm,
   popover_open: () => popover_open.value,
@@ -197,7 +205,7 @@ const reader_style = computed(
     `--reader-controls-h: ${layout.value.controls_h}px; --reader-feather: ${layout.value.feather}px`
 )
 
-const sentence_of_word = computed(() => sentenceOfWordMap(sentences.value))
+const sentence_of_word = computed(() => sentenceOfWordMap(shown_sentences.value))
 
 // Each primary page carries its own band, so a page slides in with its translation
 // already showing.
@@ -215,7 +223,12 @@ function sentenceOfPage(page_index: number): SentenceWords | null {
   const playing = onSpread(page_index, active_word.value)
     ? (sentence_of_word.value.get(active_word.value) ?? null)
     : null
-  return pageBandSentence(pages.value[page_index], playing, sentences.value, sentence_of_word.value)
+  return pageBandSentence(
+    pages.value[page_index],
+    playing,
+    shown_sentences.value,
+    sentence_of_word.value
+  )
 }
 
 function onSpread(page_index: number, word: number) {
@@ -242,7 +255,7 @@ function applyLayout() {
 function slicesForPage(page_index: number) {
   const page = pages.value[page_index]
   if (!page || page.empty) return []
-  return pageSlices(paragraphs.value, page.word_start_index, page.word_end_index)
+  return pageSlices(shown_paragraphs.value, page.word_start_index, page.word_end_index)
 }
 
 function matchRangeAt(index: number): WordRange | null {
@@ -273,6 +286,7 @@ watch(layout, reflowLayout, { immediate: true })
         ref="measure"
         :paragraphs="paragraphs"
         :sentences="sentences"
+        :revision="revision"
         :width="measure_width"
         :layout-key="measure_key"
         :anchor-paragraph="anchor_paragraph"

@@ -1,6 +1,9 @@
 export type DisplayWord = {
+  // The exact text rendered for the word, its punctuation and following space included.
   display: string
   start: number
+  end: number
+  // Position in the lesson's flat word list, running across the whole book.
   index: number
   // Phonetic reading rendered above the word (furigana, pinyin, …), when present.
   reading?: string
@@ -43,6 +46,17 @@ export const PARAGRAPH_DENSITY_TARGET_LENGTHS: Record<ParagraphDensity, number> 
 // only, so punctuation *inside* a term (don't, well-being) is left untouched.
 const SURROUNDING_PUNCTUATION = /^[\p{P}\s]+|[\p{P}\s]+$/gu
 
+// Scripts written without spaces between words or sentences.
+const SPACELESS_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u
+
+/**
+ * What goes between two sentences of this text: a space, or nothing for a script
+ * that runs its sentences together (Chinese, Japanese).
+ */
+export function sentenceSeparator(text: string): string {
+  return SPACELESS_SCRIPT.test(text) ? '' : ' '
+}
+
 /**
  * Reduce a tapped or selected token to the bare term for the translator —
  * "world" from "world.", "你好" from "你好，". Returns '' when the token is
@@ -53,43 +67,6 @@ const SURROUNDING_PUNCTUATION = /^[\p{P}\s]+|[\p{P}\s]+$/gu
  */
 export function cleanTerm(text: string): string {
   return text.replace(SURROUNDING_PUNCTUATION, '')
-}
-
-/**
- * Group word tokens under the sentence (segment) that contains them, with each
- * word's display text reconstructed — original spacing and punctuation intact —
- * from the full transcript `text`. Partitioning the whole text (rather than each
- * trimmed segment in isolation) preserves the spacing *between* sentences too,
- * so it renders correctly in any language, including space-less scripts like
- * Japanese where sentences butt straight up against each other. Each word keeps
- * its global `index` (position in the flat `words` array) so the synced active
- * word can be matched.
- *
- * `text` defaults to the segments joined by spaces; pass the real
- * `transcript.text` so inter-sentence spacing matches the source exactly.
- *
- * @example
- * const groups = groupWordsBySentence(t.segments, t.words ?? [], t.text)
- */
-export function groupWordsBySentence(
-  segments: TranscriptSegment[],
-  words: TranscriptWord[],
-  text = segments.map((s) => s.text).join(' ')
-): SentenceWords[] {
-  const displayed = displayWords(text, words)
-  const by_segment = segments.map((): DisplayWord[] => [])
-  for (const word of displayed) by_segment[segmentOf(segments, word.start)]?.push(word)
-
-  return segments.map((segment, i) => ({
-    index: i,
-    sentence: segment.text,
-    translation: segment.translation,
-    start: segment.start,
-    end: segment.end,
-    paragraph_gap: segment.paragraph_gap,
-    break_strength: segment.break_strength,
-    words: by_segment[i]
-  }))
 }
 
 /**
@@ -172,7 +149,7 @@ export function mergeSentencesToParagraph(group: SentenceWords[]): SentenceWords
 
   return {
     index: first.index,
-    sentence: group.map((s) => s.sentence).join(' '),
+    sentence: group.map((s) => s.sentence).join(sentenceSeparator(first.sentence)),
     translation: translations.length ? translations.join(' ') : undefined,
     start: first.start,
     end: last.end,
@@ -208,65 +185,4 @@ export function markTermInSentence(
   const hit = sentence.indexOf(term, cursor)
   if (hit === -1) return sentence
   return sentence.slice(0, hit) + '[' + term + ']' + sentence.slice(hit + term.length)
-}
-
-/**
- * A word belongs to segment `i` when its start falls inside the
- * segment's time span. The first segment also claims any words that start
- * before it; the last segment claims any that start after it. The worker
- * (assignWordsToSegments in supabase/functions/transcribe-lesson/transcript-shapers.ts)
- * applies this same rule independently — change a boundary here and change it
- * there too, or the two disagree on which segment a word belongs to.
- */
-function segmentOf(segments: TranscriptSegment[], start: number): number {
-  // The last segment starting at or before `start`, found by binary search over
-  // the segments' ascending starts; 0 when it starts before them all.
-  let lo = 0
-  let hi = segments.length - 1
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1
-    if (segments[mid].start <= start) lo = mid
-    else hi = mid - 1
-  }
-  return lo
-}
-
-/**
- * Reconstruct each word's display text by partitioning the transcript into
- * contiguous slices between consecutive word positions. Every character —
- * leading text, inter-word and inter-sentence spaces, and trailing punctuation —
- * lands in exactly one slice, so the spans together reproduce the text verbatim
- * in any language. A token that can't be located (a rare normalization mismatch
- * between Whisper's word and the text) falls back to itself.
- */
-function displayWords(text: string, words: TranscriptWord[]): DisplayWord[] {
-  const bounds = wordBoundaries(text, words)
-
-  return words.map((word, i) => ({
-    display: text.slice(bounds[i], bounds[i + 1]) || word.word.trim(),
-    start: word.start,
-    index: i,
-    reading: word.reading
-  }))
-}
-
-/**
- * Find where each word starts in the text, returning slice boundaries: the first
- * word claims any leading text (boundary forced to 0) and the last claims the
- * trailing tail (boundary at text length), so the slices tile the whole text.
- */
-function wordBoundaries(text: string, words: TranscriptWord[]): number[] {
-  const bounds: number[] = []
-  let cursor = 0
-
-  words.forEach((word) => {
-    const token = word.word.trim()
-    const found = text.indexOf(token, cursor)
-    bounds.push(found === -1 ? cursor : found)
-    if (found !== -1) cursor = found + token.length
-  })
-
-  bounds.push(text.length)
-  if (bounds.length > 1) bounds[0] = 0
-  return bounds
 }

@@ -46,25 +46,49 @@ vi.mock('@/views/reader/composables/reader-prefs', () => ({ useReaderPrefs: read
 // The transcript utils are pure and left real, so paragraph shaping is tested end to end.
 import { useLessonReader } from '@/views/reader/composables/lesson-reader'
 
+const row = (over) => ({
+  ordinal: 0,
+  start_seconds: 0,
+  end_seconds: 1,
+  text: '',
+  words: [],
+  paragraph_gap: 0,
+  break_strength: null,
+  translation: null,
+  readings: null,
+  chapter_title: null,
+  ...over
+})
+
 function makeLesson(overrides = {}) {
   return {
     id: 1,
     title: 'Lesson 1',
     audio_path: 'lessons/1.mp3',
-    transcript: {
-      text: 'Hello world. How are you?',
-      segments: [
-        { start: 0, end: 1, text: 'Hello world.' },
-        { start: 1, end: 2, text: 'How are you?' }
-      ],
-      words: [
-        { word: 'Hello', start: 0, end: 0.5 },
-        { word: 'world', start: 0.5, end: 1 },
-        { word: 'How', start: 1, end: 1.3 },
-        { word: 'are', start: 1.3, end: 1.6 },
-        { word: 'you', start: 1.6, end: 2 }
-      ]
-    },
+    status: 'ready',
+    sentences: [
+      row({
+        ordinal: 0,
+        start_seconds: 0,
+        end_seconds: 1,
+        text: 'Hello world.',
+        words: [
+          { word: 'Hello', start: 0, end: 0.5, display: 'Hello ' },
+          { word: 'world', start: 0.5, end: 1, display: 'world. ' }
+        ]
+      }),
+      row({
+        ordinal: 1,
+        start_seconds: 1,
+        end_seconds: 2,
+        text: 'How are you?',
+        words: [
+          { word: 'How', start: 1, end: 1.3, display: 'How ' },
+          { word: 'are', start: 1.3, end: 1.6, display: 'are ' },
+          { word: 'you', start: 1.6, end: 2, display: 'you? ' }
+        ]
+      })
+    ],
     ...overrides
   }
 }
@@ -75,16 +99,16 @@ function makeDensityLesson() {
   const strengths = [null, 0.1, 0.9, 0.3, 0.8, 0.2, 0.7, 0.4]
 
   return makeLesson({
-    transcript: {
-      text: texts.map((t) => `${t}.`).join(' '),
-      segments: texts.map((t, i) => ({
-        start: i,
-        end: i + 1,
+    sentences: texts.map((t, i) =>
+      row({
+        ordinal: i,
+        start_seconds: i,
+        end_seconds: i + 1,
         text: `${t}.`,
-        break_strength: strengths[i]
-      })),
-      words: texts.map((t, i) => ({ word: t, start: i, end: i + 0.5 }))
-    }
+        break_strength: strengths[i],
+        words: [{ word: t, start: i, end: i + 0.5 }]
+      })
+    )
   })
 }
 
@@ -129,6 +153,7 @@ describe('useLessonReader', () => {
 
   afterEach(() => {
     app?.unmount()
+    app = null
   })
 
   describe('transcript shaping', () => {
@@ -152,10 +177,10 @@ describe('useLessonReader', () => {
       expect(reader.paragraphs.value).toEqual([])
     })
 
-    test('is empty when the lesson resolves with no transcript', () => {
+    test('is empty when the lesson resolves with no sentences', () => {
       // A lesson row with no sentence rows at all — the optional chaining must not throw.
       lessonQueryMock.mockReturnValue({
-        data: ref(makeLesson({ transcript: undefined })),
+        data: ref(makeLesson({ sentences: undefined })),
         error: ref(null)
       })
 
@@ -164,6 +189,122 @@ describe('useLessonReader', () => {
 
       expect(reader.paragraphs.value).toEqual([])
       expect(reader.words.value).toEqual([])
+    })
+  })
+
+  describe('sentences from the stored rows', () => {
+    test('builds each sentence from its own row, words indexed across the book', () => {
+      let reader
+      ;[reader, app] = withReader()
+
+      expect(reader.sentences.value.map((s) => s.words.map((w) => w.index))).toEqual([
+        [0, 1],
+        [2, 3, 4]
+      ])
+      expect(reader.words.value.map((w) => w.display).join('')).toBe('Hello world. How are you? ')
+      expect(reader.words.value[4]).toMatchObject({ start: 1.6, end: 2 })
+    })
+
+    test('a chapter title starts a fresh paragraph', () => {
+      const lesson = makeLesson()
+      lesson.sentences[1].chapter_title = 'Two'
+      lessonQueryMock.mockReturnValue({ data: ref(lesson), error: ref(null) })
+
+      let reader
+      ;[reader, app] = withReader()
+
+      expect(reader.paragraphs.value.map((p) => p.sentence)).toEqual([
+        'Hello world.',
+        'How are you?'
+      ])
+    })
+  })
+
+  describe('refreshing a lesson still being enriched', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    function withLesson(lesson) {
+      const data = ref(lesson)
+      const refetch = vi.fn()
+      lessonQueryMock.mockReturnValue({ data, error: ref(null), refetch })
+      return { data, refetch }
+    }
+
+    test('refetches every 5 s while the lesson is processing, and stops once it settles', async () => {
+      const { data, refetch } = withLesson(
+        makeLesson({ status: 'processing', phase: 'translating' })
+      )
+      ;[, app] = withReader()
+
+      vi.advanceTimersByTime(5000)
+      expect(refetch).toHaveBeenCalledTimes(1)
+      vi.advanceTimersByTime(5000)
+      expect(refetch).toHaveBeenCalledTimes(2)
+
+      data.value = makeLesson({ status: 'ready', phase: null })
+      await nextTick()
+      vi.advanceTimersByTime(20000)
+      expect(refetch).toHaveBeenCalledTimes(2)
+    })
+
+    test('does not refetch a ready lesson', () => {
+      const { refetch } = withLesson(makeLesson())
+      ;[, app] = withReader()
+
+      vi.advanceTimersByTime(20000)
+      expect(refetch).not.toHaveBeenCalled()
+    })
+
+    test('stops refetching on unmount', () => {
+      const { refetch } = withLesson(makeLesson({ status: 'processing', phase: 'translating' }))
+      ;[, app] = withReader()
+
+      app.unmount()
+      app = null
+      vi.advanceTimersByTime(20000)
+      expect(refetch).not.toHaveBeenCalled()
+    })
+
+    test('a refetch that changed nothing keeps the same sentences and paragraphs', async () => {
+      const { data } = withLesson(makeLesson({ status: 'processing', phase: 'translating' }))
+      let reader
+      ;[reader, app] = withReader()
+      const sentences = reader.sentences.value
+      const paragraphs = reader.paragraphs.value
+
+      data.value = makeLesson({ status: 'processing', phase: 'translating' })
+      await nextTick()
+
+      expect(reader.sentences.value).toBe(sentences)
+      expect(reader.paragraphs.value).toBe(paragraphs)
+      expect(reader.revision.value).toBe(0)
+    })
+
+    test('a refetch that landed translations shows them and bumps the revision', async () => {
+      const { data } = withLesson(makeLesson({ status: 'processing', phase: 'translating' }))
+      let reader
+      ;[reader, app] = withReader()
+
+      const next = makeLesson({ status: 'processing', phase: 'transliterating' })
+      next.sentences[0].translation = 'Hallo Welt.'
+      data.value = next
+      await nextTick()
+
+      expect(reader.sentences.value[0].translation).toBe('Hallo Welt.')
+      expect(reader.revision.value).toBe(1)
+    })
+
+    test('loading a lesson in the first place is not a revision', async () => {
+      const { data } = withLesson(undefined)
+      let reader
+      ;[reader, app] = withReader()
+
+      data.value = makeLesson()
+      await nextTick()
+
+      expect(reader.sentences.value).toHaveLength(2)
+      expect(reader.revision.value).toBe(0)
     })
   })
 

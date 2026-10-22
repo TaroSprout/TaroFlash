@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef, toValue, useTemplateRef, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, toValue, useTemplateRef, watch } from 'vue'
 import type { InjectionKey, MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { emitSfx } from '@/sfx/bus'
@@ -10,11 +10,12 @@ import { useAudioPlayer } from './audio-player'
 import { useTranscriptSync } from './transcript-sync'
 import { useReaderPrefs } from './reader-prefs'
 import {
-  groupWordsBySentence,
   groupSentencesIntoParagraphs,
   mergeSentencesToParagraph,
   PARAGRAPH_DENSITY_TARGET_LENGTHS
 } from '@/utils/transcript'
+import type { SentenceWords } from '@/utils/transcript'
+import { chapterStarts, sameSentences, sentencesFromRows } from '@/utils/lesson/transcript'
 import {
   buildCardTermMap,
   decksForTerm,
@@ -30,6 +31,14 @@ const TARGET_LANG = 'English'
 // than a word's start has, so a seek to the start itself can land a fraction before
 // it, on the word before.
 const WORD_SEEK_NUDGE_S = 0.001
+// How often to refetch a lesson the worker is still adding translations,
+// readings, paragraphs and chapters to.
+const ENRICH_POLL_MS = 5000
+
+/** Whether two sets hold the same values. */
+function sameSet(a: ReadonlySet<number>, b: ReadonlySet<number>): boolean {
+  return a.size === b.size && [...a].every((value) => b.has(value))
+}
 
 /** Whether `next` carries the same span/palette per word as `prev`, so a refetch that changed nothing can be skipped. */
 function sameMatches(prev: Map<number, CardMatch>, next: Map<number, CardMatch>): boolean {
@@ -56,26 +65,59 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
   const notice = useNoticeStore()
 
   const lesson_id = computed(() => toValue(id))
-  const { data: lesson, error } = useLessonQuery(lesson_id)
+  const { data: lesson, error, refetch } = useLessonQuery(lesson_id)
 
-  const words = computed(() => lesson.value?.transcript?.words ?? [])
+  // The sentences, built straight from the stored rows. Held in a shallowRef that
+  // only takes a refetch which changed something, so polling a lesson still being
+  // enriched doesn't re-lay the book out every few seconds.
+  const sentences = shallowRef<SentenceWords[]>([])
+  const chapter_starts = shallowRef<Set<number>>(new Set())
+  // Bumped each time a loaded lesson's content changes under the reader — new
+  // translations, readings, paragraph scores or chapters landing. The layout
+  // keeps the page on screen through it rather than starting over.
+  const revision = ref(0)
+  let shown_lesson: number | undefined
 
-  const sentences = computed(() => {
-    const segments = lesson.value?.transcript?.segments ?? []
-    return groupWordsBySentence(segments, words.value, lesson.value?.transcript?.text)
-  })
+  watch(
+    () => lesson.value?.sentences ?? [],
+    (rows) => {
+      const same_lesson = shown_lesson === lesson.value?.id
+      shown_lesson = lesson.value?.id
+      const next = sentencesFromRows(rows)
+      const next_chapters = chapterStarts(rows)
+      const unchanged =
+        sameSentences(sentences.value, next) && sameSet(chapter_starts.value, next_chapters)
+      if (unchanged) return
+
+      if (same_lesson && sentences.value.length && next.length) revision.value++
+      sentences.value = next
+      chapter_starts.value = next_chapters
+    },
+    { immediate: true }
+  )
+
+  // Flat, in book order: a word's index is its position here.
+  const words = computed(() => sentences.value.flatMap((sentence) => sentence.words))
+
+  // While the worker is still enriching the lesson, refetch it so its
+  // translations, readings, paragraphs and chapters appear as they land.
+  let poll_timer: ReturnType<typeof setInterval> | undefined
+  watch(
+    () => lesson.value?.status === 'processing',
+    (enriching) => {
+      clearInterval(poll_timer)
+      if (enriching) poll_timer = setInterval(() => refetch(), ENRICH_POLL_MS)
+    },
+    { immediate: true }
+  )
+  onScopeDispose(() => clearInterval(poll_timer))
 
   const { paragraph_density, playback_rate: saved_playback_rate } = useReaderPrefs()
 
-  // A chapter's first sentence always begins a fresh paragraph, so its heading
-  // keeps landing on its own block whatever the density.
-  const chapter_starts = computed(
-    () => new Set((lesson.value?.transcript?.chapters ?? []).map((c) => c.start))
-  )
-
   // Group sentences into paragraphs at the member's chosen density and fold each
-  // group into one rendered block. Regroups live when the density ref changes,
-  // with no refetch — the sentences are already in hand.
+  // group into one rendered block. A chapter's first sentence always begins a
+  // fresh paragraph, so its heading keeps landing on its own block. Regroups live
+  // when the density ref changes, with no refetch — the sentences are in hand.
   const paragraphs = computed(() => {
     const target_length = PARAGRAPH_DENSITY_TARGET_LENGTHS[paragraph_density.value]
     const groups = groupSentencesIntoParagraphs(
@@ -223,6 +265,7 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
     words,
     sentences,
     paragraphs,
+    revision,
     matches,
     audio_url,
     active_word,

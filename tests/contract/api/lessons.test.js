@@ -32,22 +32,58 @@ async function createCollectionDirect(client, overrides = {}) {
   return data
 }
 
-// Helper: create a lesson via the authenticated user client. The set_member_id trigger
-// stamps member_id from auth.uid(). audio_path and position are required by the schema.
-async function createLessonDirect(client, collectionId, overrides = {}) {
-  const { data, error } = await client
-    .from('lessons')
-    .insert({
-      collection_id: collectionId,
-      title: 'Contract Lesson',
-      audio_path: 'contract-test/placeholder.mp3',
-      position: 1,
-      ...overrides
+// Helper: create a lesson the way a member really does, through
+// create_pending_lesson. Members can't insert lessons directly (an insert starts
+// paid processing), so the caller is made an admin holding the audio_reader
+// grant, and the audio path sits under their own folder. The row is then
+// settled to ready so the processing chain leaves it alone.
+async function createLessonDirect(collectionId, overrides = {}) {
+  await grantLessonAudio()
+
+  const { data, error } = await session.client
+    .rpc('create_pending_lesson', {
+      p_collection_id: collectionId,
+      p_title: overrides.title ?? 'Contract Lesson',
+      p_audio_path: `${session.userId}/contract-test.mp3`
     })
-    .select()
     .single()
   if (error) throw error
-  return data
+
+  const { data: settled, error: settleError } = await adminClient
+    .from('lessons')
+    .update({ status: 'ready', phase: null })
+    .eq('id', data.id)
+    .select()
+    .single()
+  if (settleError) throw settleError
+  return settled
+}
+
+// can_read_lesson_audio needs the admin role and a live audio_reader capability.
+// A targeted state lights it only for granted members, so other tests are untouched.
+async function grantLessonAudio() {
+  const { data: capability } = await adminClient
+    .from('capabilities')
+    .select('state')
+    .eq('key', 'audio_reader')
+    .maybeSingle()
+  if (capability?.state !== 'on') {
+    const { error } = await adminClient
+      .from('capabilities')
+      .upsert({ key: 'audio_reader', state: 'targeted' })
+    if (error) throw error
+  }
+
+  const { error: grantError } = await adminClient
+    .from('capability_grants')
+    .upsert({ key: 'audio_reader', member_id: session.userId })
+  if (grantError) throw grantError
+
+  const { error: roleError } = await adminClient
+    .from('members')
+    .update({ role: 'admin' })
+    .eq('id', session.userId)
+  if (roleError) throw roleError
 }
 
 describe('fetchMemberLessonCollections (contract)', () => {
@@ -108,7 +144,7 @@ describe('createLessonCollection (contract)', () => {
 describe('setCollectionProgress (contract)', () => {
   test('writes last_lesson_id and last_position_seconds to the collection row', async () => {
     const collection = await createCollectionDirect(session.client)
-    const lesson = await createLessonDirect(session.client, collection.id)
+    const lesson = await createLessonDirect(collection.id)
 
     await setCollectionProgress(collection.id, lesson.id, 37)
 
@@ -126,7 +162,7 @@ describe('setCollectionProgress (contract)', () => {
   test('defaults position_seconds to 0 when caller omits it', async () => {
     // First set a non-zero position, then call without position_seconds to confirm it resets to 0.
     const collection = await createCollectionDirect(session.client)
-    const lesson = await createLessonDirect(session.client, collection.id)
+    const lesson = await createLessonDirect(collection.id)
 
     // Set a non-zero value first so we can confirm the default resets it.
     await setCollectionProgress(collection.id, lesson.id, 99)
@@ -152,7 +188,7 @@ describe('setCollectionProgress (contract)', () => {
 describe('fetchLessonsByCollection (contract)', () => {
   test('returns the lessons belonging to the collection', async () => {
     const collection = await createCollectionDirect(session.client)
-    const lesson = await createLessonDirect(session.client, collection.id, { title: 'Chapter 1' })
+    const lesson = await createLessonDirect(collection.id, { title: 'Chapter 1' })
 
     const result = await fetchLessonsByCollection(collection.id)
 
@@ -161,9 +197,9 @@ describe('fetchLessonsByCollection (contract)', () => {
 })
 
 describe('fetchLesson (contract)', () => {
-  test('assembles the transcript from the lesson_sentences rows the worker stored', async () => {
+  test('carries the lesson_sentences rows the worker stored, in order', async () => {
     const collection = await createCollectionDirect(session.client)
-    const lesson = await createLessonDirect(session.client, collection.id)
+    const lesson = await createLessonDirect(collection.id)
 
     // Only the service-role worker writes sentence rows (see 20260911214555)
     const { error } = await adminClient.from('lesson_sentences').insert([
@@ -181,18 +217,18 @@ describe('fetchLesson (contract)', () => {
 
     const result = await fetchLesson(lesson.id)
 
-    expect(result.transcript.text).toBe('Hello')
-    expect(result.transcript.segments).toHaveLength(1)
-    expect(result.transcript.words).toHaveLength(1)
+    expect(result.sentences).toHaveLength(1)
+    expect(result.sentences[0].text).toBe('Hello')
+    expect(result.sentences[0].words).toHaveLength(1)
   })
 
-  test('assembles an empty transcript for a lesson with no sentence rows', async () => {
+  test('carries no sentences for a lesson with no sentence rows', async () => {
     const collection = await createCollectionDirect(session.client)
-    const lesson = await createLessonDirect(session.client, collection.id)
+    const lesson = await createLessonDirect(collection.id)
 
     const result = await fetchLesson(lesson.id)
 
-    expect(result.transcript).toEqual({ text: '', segments: [], words: [], chapters: [] })
+    expect(result.sentences).toEqual([])
   })
 })
 

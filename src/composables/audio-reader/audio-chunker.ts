@@ -9,7 +9,7 @@
 //      worker transcribes one per invocation and stitches back by `offset`.
 //
 // The overlap means no word is cut at a window edge; the worker drops the
-// re-transcribed lead (see appendChunk in the edge worker). ffmpeg is loaded
+// re-transcribed lead (see joinAtSeam in the edge worker). ffmpeg is loaded
 // lazily (a ~25 MiB wasm core) so it only costs anything on an actual upload.
 //
 // Single-threaded core on purpose: it needs no SharedArrayBuffer, so the app

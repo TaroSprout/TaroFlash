@@ -197,8 +197,25 @@ describe('CollectionEditModal', () => {
       expect(closeMock).toHaveBeenCalledOnce()
     })
 
-    test('does not navigate for a lesson that is not ready', async () => {
-      lessonsDataRef.value = [{ id: 12, title: 'Processing', status: 'processing' }]
+    test('opens a lesson still processing once it is past transcription', async () => {
+      lessonsDataRef.value = [
+        { id: 13, title: 'Translating', status: 'processing', phase: 'translating' }
+      ]
+      const { wrapper, closeMock } = mountModal({ collection_id: 1 })
+
+      await wrapper.find('[data-testid="lesson-card__open"]').trigger('click')
+
+      expect(routerPushMock).toHaveBeenCalledWith({
+        name: 'lesson',
+        params: { collectionId: 1, lessonId: 13 }
+      })
+      expect(closeMock).toHaveBeenCalledOnce()
+    })
+
+    test('does not navigate for a lesson still transcribing', async () => {
+      lessonsDataRef.value = [
+        { id: 12, title: 'Processing', status: 'processing', phase: 'transcribing' }
+      ]
       const { wrapper, closeMock } = mountModal()
 
       await wrapper.find('[data-testid="lesson-card__open"]').trigger('click')

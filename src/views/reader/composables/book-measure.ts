@@ -14,18 +14,36 @@ export type BookMeasureOptions = {
   measure_host: Readonly<ShallowRef<HTMLElement | null>>
   band_host: Readonly<ShallowRef<HTMLElement | null>>
   paragraphs: MaybeRefOrGetter<SentenceWords[]>
+  // The sentences the paragraphs fold, whose translations size the bands.
+  sentences?: MaybeRefOrGetter<SentenceWords[]>
+  // Bumped when the lesson's content changes under the reader (a refetch landed new
+  // translations, readings or paragraph scores). Such a change is measured behind
+  // the shown book and swapped in once whole, so the page on screen never empties.
+  revision?: MaybeRefOrGetter<number>
   width: MaybeRefOrGetter<number>
   // Names everything that changes how a paragraph wraps at this width — the layout's
   // key. A measure is cached per key; without one, per width.
   layout_key?: MaybeRefOrGetter<string | undefined>
+  // A position in the shown paragraphs.
   anchor_paragraph: MaybeRefOrGetter<number>
 }
 
 export type BookMeasure = {
   words: ComputedRef<MeasuredWord[]>
+  // The book the measure describes: what the pages lay out and render.
+  paragraphs: ComputedRef<SentenceWords[]>
+  sentences: ComputedRef<SentenceWords[]>
+  // What the hidden host renders to measure, and the sentences its bands translate.
   render_paragraphs: ComputedRef<SentenceWords[]>
+  render_sentences: ComputedRef<SentenceWords[]>
   fully_measured: ComputedRef<boolean>
   bandHeightAt: (word_index: number) => number
+}
+
+type Book = {
+  paragraphs: SentenceWords[]
+  sentences: SentenceWords[]
+  revision: number
 }
 
 type IdleDeadline = { timeRemaining: () => number }
@@ -49,6 +67,25 @@ function scheduleIdle(run: (deadline: IdleDeadline) => void): () => void {
   return () => clearTimeout(timer)
 }
 
+const signatures = new WeakMap<SentenceWords, string>()
+
+/**
+ * Everything about a paragraph that changes its measured geometry: its position,
+ * its words with their displays and readings, and the translation its bands show.
+ * Two paragraphs with one signature measure the same at one layout.
+ */
+function signatureOf(paragraph: SentenceWords): string {
+  let signature = signatures.get(paragraph)
+  if (signature === undefined) {
+    const words = paragraph.words
+      .map((word) => `${word.index}\u0001${word.display}\u0001${word.reading ?? ''}`)
+      .join('\u0002')
+    signature = `${paragraph.index}\u0003${paragraph.translation ?? ''}\u0003${words}`
+    signatures.set(paragraph, signature)
+  }
+  return signature
+}
+
 /**
  * Measure the book on idle, a batch of paragraphs at a time rendered into the
  * hidden host and measured one by one, rippling outward from the reading position,
@@ -57,18 +94,45 @@ function scheduleIdle(run: (deadline: IdleDeadline) => void): () => void {
  * in behind playback; a layout already fully measured reloads from cache with no
  * re-measure. `words` stitches the contiguous run of
  * measured paragraphs around the anchor into one coordinate space for the fold.
+ *
+ * Geometry is cached by what a paragraph holds, not where it sits, so a paragraph
+ * a change left alone is never measured twice. A new revision of the book is
+ * measured behind the shown one and swapped in once every paragraph is in, so new
+ * translations or readings land as one reflow, not an empty page.
  */
 export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
-  const { measure_host, band_host, paragraphs, width, layout_key, anchor_paragraph } = options
+  const {
+    measure_host,
+    band_host,
+    paragraphs,
+    sentences,
+    revision,
+    width,
+    layout_key,
+    anchor_paragraph
+  } = options
 
-  const cache = new Map<string, Map<number, ParagraphGeometry>>()
+  const cache = new Map<string, Map<string, ParagraphGeometry>>()
   const gap_cache = new Map<string, number>()
 
   function cacheKey(): string {
     return toValue(layout_key) ?? String(toValue(width))
   }
 
+  function readInput(): Book {
+    return {
+      paragraphs: toValue(paragraphs),
+      sentences: toValue(sentences) ?? [],
+      revision: toValue(revision) ?? 0
+    }
+  }
+
+  // The book the pages show, and its measured geometry by paragraph position.
+  const shown = shallowRef<Book>(readInput())
   const measured = shallowRef<Map<number, ParagraphGeometry>>(new Map())
+  // A newer revision measuring behind the shown book, and its geometry so far.
+  const pending = shallowRef<Book | null>(null)
+  const staged = shallowRef<Map<number, ParagraphGeometry>>(new Map())
   // The array positions rendered into the hidden host for measuring now.
   const batch = shallowRef<number[]>([])
   const gap = ref(0)
@@ -76,7 +140,21 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
   let alive = true
   let cancel: (() => void) | undefined
 
-  const paragraph_count = computed(() => toValue(paragraphs).length)
+  // The book being measured: the pending revision when there is one.
+  function target(): Book {
+    return pending.value ?? shown.value
+  }
+
+  function targetMap(): Map<number, ParagraphGeometry> {
+    return pending.value ? staged.value : measured.value
+  }
+
+  function setTargetMap(map: Map<number, ParagraphGeometry>) {
+    if (pending.value) staged.value = map
+    else measured.value = map
+  }
+
+  const paragraph_count = computed(() => shown.value.paragraphs.length)
   const fully_measured = computed(
     () => paragraph_count.value > 0 && measured.value.size >= paragraph_count.value
   )
@@ -93,13 +171,16 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
 
   // The scheduler can only read a paragraph's rects once it's in the DOM.
   const render_paragraphs = computed(() => {
-    if (toValue(width) <= 0 || fully_measured.value) return []
-    const all = toValue(paragraphs)
+    const book = pending.value ?? shown.value
+    const map = pending.value ? staged.value : measured.value
+    if (toValue(width) <= 0 || map.size >= book.paragraphs.length) return []
     return [...batch.value]
       .sort((a, b) => a - b)
-      .map((position) => all[position])
+      .map((position) => book.paragraphs[position])
       .filter(Boolean)
   })
+
+  const render_sentences = computed(() => (pending.value ?? shown.value).sentences)
 
   const words = computed(() => {
     const run = contiguousRun()
@@ -141,7 +222,7 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
 
   function nearestMeasured(): number | null {
     const map = measured.value
-    const anchor = clampParagraph(toValue(anchor_paragraph))
+    const anchor = clampParagraph(toValue(anchor_paragraph), paragraph_count.value)
     if (map.has(anchor)) return anchor
 
     const total = paragraph_count.value
@@ -157,9 +238,9 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
   // yet — scanning outward so measurement always ripples from the reading position,
   // re-prioritising around a new anchor after a seek.
   function nextTargets(count: number): number[] {
-    const map = measured.value
-    const total = paragraph_count.value
-    const anchor = clampParagraph(toValue(anchor_paragraph))
+    const map = targetMap()
+    const total = target().paragraphs.length
+    const anchor = clampParagraph(toValue(anchor_paragraph), total)
     const targets: number[] = []
 
     if (total === 0) return targets
@@ -176,15 +257,91 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
     return targets
   }
 
-  function clampParagraph(index: number): number {
-    const total = paragraph_count.value
+  function clampParagraph(index: number, total: number): number {
     if (total === 0) return 0
     const safe_index = Number.isFinite(index) ? index : 0
     return Math.min(Math.max(safe_index, 0), total - 1)
   }
 
+  // A book's geometry this layout already holds, by paragraph position.
+  function fromCache(book: Book): Map<number, ParagraphGeometry> {
+    const store = cache.get(cacheKey())
+    const map = new Map<number, ParagraphGeometry>()
+    if (!store) return map
+
+    book.paragraphs.forEach((paragraph, position) => {
+      const geometry = store.get(signatureOf(paragraph))
+      if (geometry) map.set(position, geometry)
+    })
+    return map
+  }
+
+  function isWhole(book: Book, map: Map<number, ParagraphGeometry>): boolean {
+    return map.size >= book.paragraphs.length
+  }
+
+  // Only the geometry of the paragraphs still in play is worth keeping.
+  function prune() {
+    const live = new Set<string>()
+    for (const book of [shown.value, pending.value]) {
+      for (const paragraph of book?.paragraphs ?? []) live.add(signatureOf(paragraph))
+    }
+    for (const store of cache.values()) {
+      const stale = [...store.keys()].filter((signature) => !live.has(signature))
+      stale.forEach((signature) => store.delete(signature))
+    }
+  }
+
+  function onInput() {
+    const next = readInput()
+    const refresh =
+      next.revision !== shown.value.revision &&
+      next.paragraphs.length > 0 &&
+      measured.value.size > 0 &&
+      toValue(width) > 0
+
+    if (!refresh) {
+      pending.value = null
+      staged.value = new Map()
+      shown.value = next
+      prune()
+      restart()
+      return
+    }
+
+    cancel?.()
+    pending.value = next
+    staged.value = fromCache(next)
+    prune()
+    batch.value = []
+
+    if (isWhole(next, staged.value)) return commit()
+    batch.value = nextTargets(RENDER_BATCH)
+    pump()
+  }
+
+  // Swap the fully measured pending revision in for the shown book.
+  function commit() {
+    const book = pending.value
+    if (!book) return
+
+    shown.value = book
+    measured.value = staged.value
+    pending.value = null
+    staged.value = new Map()
+    batch.value = []
+    prune()
+  }
+
   function restart() {
     cancel?.()
+
+    // A new layout measures everything again anyway: take the newest book now.
+    if (pending.value) {
+      shown.value = pending.value
+      pending.value = null
+      staged.value = new Map()
+    }
 
     const w = toValue(width)
     if (w <= 0 || paragraph_count.value === 0) {
@@ -194,8 +351,7 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
     }
 
     const key = cacheKey()
-    const cached = cache.get(key)
-    measured.value = cached ? new Map(cached) : new Map()
+    measured.value = fromCache(shown.value)
     gap.value = gap_cache.get(key) ?? 0
     batch.value = []
 
@@ -217,40 +373,43 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
 
     // At least one paragraph per tick — the idle deadline forced by the timeout
     // can be near zero, and progress must not stall behind a busy main thread.
-    let target = nextInBatch()
-    while (target !== undefined) {
-      if (!measureParagraph(host, cacheKey(), target)) break
+    let position = nextInBatch()
+    while (position !== undefined) {
+      if (!measureParagraph(host, cacheKey(), position)) break
       if (deadline.timeRemaining() <= MIN_SLICE_MS) break
-      target = nextInBatch()
+      position = nextInBatch()
     }
+
+    if (pending.value && isWhole(pending.value, staged.value)) return commit()
 
     // The batch is done: render the next one, measured once it is in the DOM.
     if (nextInBatch() === undefined) batch.value = nextTargets(RENDER_BATCH)
 
-    if (!fully_measured.value) pump()
+    if (!isWhole(target(), targetMap())) pump()
   }
 
   function nextInBatch(): number | undefined {
-    return batch.value.find((position) => !measured.value.has(position))
+    const map = targetMap()
+    return batch.value.find((position) => !map.has(position))
   }
 
-  function measureParagraph(host: HTMLElement, key: string, paragraph_index: number): boolean {
-    const paragraph = toValue(paragraphs)[paragraph_index]
+  function measureParagraph(host: HTMLElement, key: string, position: number): boolean {
+    const paragraph = target().paragraphs[position]
     if (!paragraph) return false
 
     const geometry = readParagraphGeometry(host, band_host.value, paragraph)
     if (!geometry) return false
 
-    const store = cache.get(key) ?? new Map<number, ParagraphGeometry>()
-    store.set(paragraph_index, geometry)
+    const store = cache.get(key) ?? new Map<string, ParagraphGeometry>()
+    store.set(signatureOf(paragraph), geometry)
     cache.set(key, store)
 
     if (gap.value === 0) seedGap(host, key)
 
     if (cacheKey() === key) {
-      const next = new Map(measured.value)
-      next.set(paragraph_index, geometry)
-      measured.value = next
+      const next = new Map(targetMap())
+      next.set(position, geometry)
+      setTargetMap(next)
     }
 
     return true
@@ -269,17 +428,19 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
     return band_by_word.value.get(word_index) ?? 0
   }
 
-  watch(() => toValue(paragraphs), reset)
+  watch(readInput, onInput)
   watch([cacheKey, () => toValue(width)], restart)
   watch([measure_host, band_host], restart, { immediate: true })
 
-  function reset() {
-    cache.clear()
-    gap_cache.clear()
-    restart()
+  return {
+    words,
+    paragraphs: computed(() => shown.value.paragraphs),
+    sentences: computed(() => shown.value.sentences),
+    render_paragraphs,
+    render_sentences,
+    fully_measured,
+    bandHeightAt
   }
-
-  return { words, render_paragraphs, fully_measured, bandHeightAt }
 }
 
 function readParagraphGeometry(
