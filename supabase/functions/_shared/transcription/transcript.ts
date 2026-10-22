@@ -1,12 +1,25 @@
 // The lesson transcript's shape as the worker's phases build it up: transcribe
-// stitches the skeleton chunk by chunk, chaptering adds chapters, translate
-// fills segment translations, transliterate fills word readings. Every phase
+// turns each audio chunk into sentence rows, chaptering stamps chapter titles,
+// translate fills translations, transliterate fills word readings. Every phase
 // file imports these instead of declaring its own copy.
 
-export type Segment = { start: number; end: number; text: string; translation?: string }
-export type Word = { word: string; start: number; end: number; reading?: string }
+// One Whisper segment, already shifted onto the lesson timeline. Segments are
+// acoustic chunks, not sentences — they only supply punctuated text to align the
+// words against.
+export type Segment = { start: number; end: number; text: string }
+
+/**
+ * One timed word as stored on a sentence row.
+ *
+ * `word` is Whisper's token as recognised (no guaranteed spacing or punctuation).
+ * `display` is the exact text to render for it: the word with its punctuation and
+ * the whitespace that follows it. Concatenating a sentence's displays gives the
+ * sentence text plus one trailing separator — a space for spaced scripts, nothing
+ * for CJK.
+ */
+export type Word = { word: string; display: string; start: number; end: number; reading?: string }
+
 export type Chapter = { title: string; start: number }
-export type Transcript = { text: string; segments: Segment[]; words: Word[]; chapters?: Chapter[] }
 
 /**
  * One persisted transcript sentence — the relational replacement for the blob.

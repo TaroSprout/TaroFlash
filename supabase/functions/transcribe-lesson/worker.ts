@@ -30,7 +30,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { transcribeAudioFile, TranscribeError } from './transcribe.ts'
 import { translateSentences } from '../_shared/transcription/translate.ts'
 import { readSentences } from '../_shared/transcription/transliterate.ts'
-import { detectChapters } from '../_shared/transcription/chapter.ts'
+import { type ChapterStart, detectChapters } from '../_shared/transcription/chapter.ts'
 import { detectBreakStrengths } from '../_shared/transcription/paragraph.ts'
 import { type TargetScript } from '../_shared/transcription/script.ts'
 import type { SentenceRow } from '../_shared/transcription/transcript.ts'
@@ -61,6 +61,18 @@ const TRANSLATE_CONTEXT_SEG = 5
 // at the slice edge is judged against its surroundings.
 const PARAGRAPH_CONTEXT_SEG = 5
 
+// Chaptering reads a WINDOW of sentences per Sonnet call. ~300 sentences is
+// ~10–20k input tokens (well inside the 200k context) and the reply is a short
+// list of starts (far under the 4096 max_tokens), so one call stays comfortably
+// inside the 60s request timeout while still giving the model a long enough
+// stretch of story to judge where it turns.
+const CHAPTER_SEG_BATCH = 300
+
+// Neighbour context for a chapter window: enough lead for the model to see the
+// running chapter's tail (so it doesn't re-open it at the window edge) and a little
+// tail so a heading on the window's last sentence is read in context.
+const CHAPTER_CONTEXT_SEG = 10
+
 // One audio slice in the lesson's chunk manifest (see migration 20260627000000).
 type Chunk = { path: string; offset: number }
 
@@ -81,6 +93,10 @@ type LessonRow = {
 // A stored sentence read back for an enrichment phase: its ordinal (the RPC key),
 // its text (translate/chapter context), and its words (transliteration input).
 type SentenceReadback = { ordinal: number; text: string; words: { word: string }[] }
+
+// A stored sentence read back for chaptering: its ordinal, plus the start time and
+// text the model sees for it.
+type ChapterReadback = { ordinal: number; start_seconds: number; text: string }
 
 // Service-role client for the internal `process` step. It bypasses RLS because
 // the worker writes rows on behalf of the owner after the DB trigger (not a
@@ -125,8 +141,9 @@ async function loadLesson(admin: SupabaseClient, id: number): Promise<LessonRow 
   return data
 }
 
-// The lesson's sentences in playback order. Every enrichment phase reloads them
-// fresh — the same whole-transcript read the blob worker did, just relational.
+// The lesson's sentences in playback order — the whole transcript. Only
+// transcription's stitch reads this; enrichment reads just its slice through
+// loadSlice, so a book's total reads stay linear in its length.
 async function loadSentences<T>(
   admin: SupabaseClient,
   lessonId: number,
@@ -142,11 +159,76 @@ async function loadSentences<T>(
   return (data ?? []) as T[]
 }
 
+// One enrichment slice: the sentences [cursor, cursor + batch) plus up to
+// `context` read-only neighbours either side, where the slice ends, and whether
+// it's the lesson's last.
+type Slice<T> = { lead: T[]; slice: T[]; tail: T[]; end: number; done: boolean }
+
+// Load ONLY the rows an enrichment slice needs, by ordinal range (ordinals are
+// 0..n-1, contiguous), rather than the whole transcript — so each invocation's
+// read is bounded by the batch and a book's total reads grow linearly, not with
+// the square of its length. The range runs one row past the tail context: that
+// lookahead row's presence is how we know more sentences remain, with no separate
+// count query.
+async function loadSlice<T extends { ordinal: number }>(
+  admin: SupabaseClient,
+  lessonId: number,
+  columns: string,
+  cursor: number,
+  batch: number,
+  context: number
+): Promise<Slice<T>> {
+  const stop = cursor + batch
+  const { data, error } = await admin
+    .from('lesson_sentences')
+    .select(columns)
+    .eq('lesson_id', lessonId)
+    .gte('ordinal', Math.max(0, cursor - context))
+    .lt('ordinal', stop + Math.max(context, 1))
+    .order('ordinal', { ascending: true })
+
+  if (error) throw new Error(`lesson ${lessonId} sentences load failed: ${error.message}`)
+  const rows = (data ?? []) as unknown as T[]
+
+  const slice = rows.filter((r) => r.ordinal >= cursor && r.ordinal < stop)
+  const after = rows.filter((r) => r.ordinal >= stop)
+  return {
+    lead: rows.filter((r) => r.ordinal < cursor),
+    slice,
+    tail: after.slice(0, context),
+    end: slice.length ? slice[slice.length - 1].ordinal + 1 : cursor,
+    done: after.length === 0
+  }
+}
+
+// The title of the chapter running into a window that starts at `before` — the
+// latest mark stored ahead of it. Best-effort prompt context: a failed read is
+// just "unknown", never a failed lesson.
+async function chapterInProgress(
+  admin: SupabaseClient,
+  lessonId: number,
+  before: number
+): Promise<string | null> {
+  if (before <= 0) return null
+  const { data, error } = await admin
+    .from('lesson_sentences')
+    .select('chapter_title')
+    .eq('lesson_id', lessonId)
+    .lt('ordinal', before)
+    .not('chapter_title', 'is', null)
+    .order('ordinal', { ascending: false })
+    .limit(1)
+
+  if (error) return null
+  return (data?.[0] as { chapter_title?: string } | undefined)?.chapter_title ?? null
+}
+
 // Phase 1 — Whisper, ONE chunk per invocation. Transcribes the chunk at
-// `chunk_cursor`, shifts its local timestamps by the chunk's offset, appends its
-// sentences after the ones already stored (dropping the overlap re-transcribed
-// from the previous chunk), and either advances the cursor (more chunks left,
-// re-firing the chain) or, on the last chunk, advances `phase` to chaptering.
+// `chunk_cursor`, shifts its local timestamps by the chunk's offset, splices its
+// words onto the ones already stored at the seam (rewriting the stored sentence
+// the seam falls in, at its existing ordinal), and either advances the cursor
+// (more chunks left, re-firing the chain) or, on the last chunk, advances `phase`
+// to chaptering and releases the transcription slices.
 async function runTranscribe(admin: SupabaseClient, lesson: LessonRow): Promise<void> {
   const chunks = lesson.chunks?.length ? lesson.chunks : [{ path: lesson.audio_path, offset: 0 }]
   const cursor = lesson.chunk_cursor ?? 0
@@ -170,8 +252,13 @@ async function runTranscribe(admin: SupabaseClient, lesson: LessonRow): Promise<
     lesson.id,
     'start_seconds, end_seconds, text, words'
   )
-  const rows = sentenceRowsForChunk(existing, incoming)
-  if (rows.length) await upsertSentences(admin, lesson.id, rows)
+  const rows = sentenceRowsForChunk(existing, incoming, offset)
+  if (rows.length) {
+    await upsertSentences(admin, lesson.id, rows)
+    // The rows always run to the end of the transcript, so a seam rebuild that
+    // merged sentences leaves stored rows past the last one: drop them.
+    await trimSentencesAfter(admin, lesson.id, rows[rows.length - 1].ordinal)
+  }
 
   const isLast = cursor >= chunks.length - 1
 
@@ -184,23 +271,82 @@ async function runTranscribe(admin: SupabaseClient, lesson: LessonRow): Promise<
     // Exactly one field changes per write, so the trigger fires exactly once.
     ...(isLast ? { phase: 'chaptering', chunk_cursor: 0 } : { chunk_cursor: cursor + 1 })
   })
+
+  // Only after the phase has moved on: a failed write above leaves the cursor on
+  // this chunk for a retry, which still needs its slice.
+  if (isLast) await releaseChunkMedia(admin, lesson.id)
 }
 
-// Phase 2 — split the stored sentences into titled chapters, then advance to
-// paragraphing. Best-effort: a failure (or a single-chapter result) just leaves
-// the lesson with no in-reader chapter list rather than failing it.
+async function trimSentencesAfter(
+  admin: SupabaseClient,
+  lessonId: number,
+  lastOrdinal: number
+): Promise<void> {
+  const { error } = await admin
+    .from('lesson_sentences')
+    .delete()
+    .eq('lesson_id', lessonId)
+    .gt('ordinal', lastOrdinal)
+  if (error) throw new Error(`lesson ${lessonId} sentence trim failed: ${error.message}`)
+}
+
+// Drop the transcription slices once every chunk is transcribed. Best-effort: a
+// leftover slice only costs storage, so a failure is logged, never fatal.
+async function releaseChunkMedia(admin: SupabaseClient, lessonId: number): Promise<void> {
+  try {
+    const { error } = await admin.rpc('release_lesson_chunk_media', { p_lesson_id: lessonId })
+    if (error) console.error(`Lesson ${lessonId} chunk media release failed:`, error.message)
+  } catch (error) {
+    console.error(`Lesson ${lessonId} chunk media release failed:`, error)
+  }
+}
+
+// Phase 2 — mark where chapters start, one WINDOW of sentences per invocation,
+// advancing the cursor until every sentence is covered, then advance to
+// paragraphing. The first window always opens a chapter at ordinal 0; each later
+// window gets the running chapter's title and its lead context so the model only
+// marks real new chapters inside it. Each window's write replaces the marks in
+// exactly [cursor, end), so a replayed window is idempotent. Best-effort: a failed
+// window writes nothing but still advances. A book that comes out as one chapter
+// keeps the single mark at ordinal 0, as before.
 async function runChapter(admin: SupabaseClient, lesson: LessonRow): Promise<void> {
-  const rows = await loadSentences<{ ordinal: number; start_seconds: number; text: string }>(
+  const cursor = lesson.chunk_cursor ?? 0
+  const { lead, slice, tail, end, done } = await loadSlice<ChapterReadback>(
     admin,
     lesson.id,
-    'ordinal, start_seconds, text'
+    'ordinal, start_seconds, text',
+    cursor,
+    CHAPTER_SEG_BATCH,
+    CHAPTER_CONTEXT_SEG
   )
-  const chapters = await detectChapters(rows.map((r) => ({ start: r.start_seconds, text: r.text })))
 
-  const marks = chapterMarks(chapters ?? [], rows)
-  await admin.rpc('set_lesson_chapters', { p_lesson_id: lesson.id, p_chapters: marks })
+  if (slice.length) {
+    const opensBook = cursor === 0
+    const starts = await detectChapters({
+      sentences: slice.map((r) => ({ start: r.start_seconds, text: r.text })),
+      opensBook,
+      previousTitle: opensBook ? null : await chapterInProgress(admin, lesson.id, cursor),
+      lead: lead.map((r) => r.text),
+      tail: tail.map((r) => r.text)
+    })
 
-  await update(admin, lesson.id, { phase: 'paragraphing', chunk_cursor: 0 })
+    if (starts) {
+      const { error } = await admin.rpc('set_lesson_chapters', {
+        p_lesson_id: lesson.id,
+        p_chapters: chapterMarks(starts, slice),
+        p_from_ordinal: cursor,
+        p_to_ordinal: end
+      })
+      // Best-effort like the detection itself: log and move on.
+      if (error) console.error(`Lesson ${lesson.id} chapter write failed:`, error.message)
+    }
+  }
+
+  await update(
+    admin,
+    lesson.id,
+    done ? { phase: 'paragraphing', chunk_cursor: 0 } : { chunk_cursor: end }
+  )
 }
 
 // Phase 3 — score a SLICE of sentences' paragraph-break strengths per invocation,
@@ -208,19 +354,17 @@ async function runChapter(admin: SupabaseClient, lesson: LessonRow): Promise<voi
 // Best-effort: a failed slice leaves those sentences unscored (break_strength stays
 // null) but still advances, so the pass never fails a lesson.
 async function runParagraph(admin: SupabaseClient, lesson: LessonRow): Promise<void> {
-  const rows = await loadSentences<{ ordinal: number; text: string }>(
+  const cursor = lesson.chunk_cursor ?? 0
+  // Neighbour sentences just outside this slice come back as read-only lead/tail
+  // context, so a sentence at the slice edge is scored against its surroundings.
+  const { lead, slice, tail, end, done } = await loadSlice<{ ordinal: number; text: string }>(
     admin,
     lesson.id,
-    'ordinal, text'
+    'ordinal, text',
+    cursor,
+    PARAGRAPH_SEG_BATCH,
+    PARAGRAPH_CONTEXT_SEG
   )
-  const cursor = lesson.chunk_cursor ?? 0
-  const end = Math.min(cursor + PARAGRAPH_SEG_BATCH, rows.length)
-
-  const slice = rows.slice(cursor, end)
-  // Neighbour sentences just outside this slice, passed as read-only context so a
-  // sentence at the slice edge is scored against its surroundings, not in isolation.
-  const lead = rows.slice(Math.max(0, cursor - PARAGRAPH_CONTEXT_SEG), cursor)
-  const tail = rows.slice(end, end + PARAGRAPH_CONTEXT_SEG)
   const strengths = await detectBreakStrengths(
     slice.map((s) => s.text),
     lead.map((s) => s.text),
@@ -237,7 +381,6 @@ async function runParagraph(admin: SupabaseClient, lesson: LessonRow): Promise<v
       await admin.rpc('set_lesson_break_strengths', { p_lesson_id: lesson.id, p_strengths: patch })
   }
 
-  const done = end >= rows.length
   await update(
     admin,
     lesson.id,
@@ -250,19 +393,17 @@ async function runParagraph(admin: SupabaseClient, lesson: LessonRow): Promise<v
 // failed batch leaves that slice untranslated but still advances. The per-slice
 // write is also the reaper heartbeat.
 async function runTranslate(admin: SupabaseClient, lesson: LessonRow): Promise<void> {
-  const rows = await loadSentences<{ ordinal: number; text: string }>(
+  const cursor = lesson.chunk_cursor ?? 0
+  // Neighbour sentences just outside this slice come back as read-only lead/tail
+  // context, so a sentence at the slice edge is translated with its surroundings.
+  const { lead, slice, tail, end, done } = await loadSlice<{ ordinal: number; text: string }>(
     admin,
     lesson.id,
-    'ordinal, text'
+    'ordinal, text',
+    cursor,
+    TRANSLATE_SEG_BATCH,
+    TRANSLATE_CONTEXT_SEG
   )
-  const cursor = lesson.chunk_cursor ?? 0
-  const end = Math.min(cursor + TRANSLATE_SEG_BATCH, rows.length)
-
-  const slice = rows.slice(cursor, end)
-  // Neighbour sentences just outside this slice, passed as read-only context so a
-  // sentence at the slice edge is still translated with its surroundings in view.
-  const lead = rows.slice(Math.max(0, cursor - TRANSLATE_CONTEXT_SEG), cursor)
-  const tail = rows.slice(end, end + TRANSLATE_CONTEXT_SEG)
   const translations = await translateSentences(
     slice.map((s) => s.text),
     TARGET_LANG,
@@ -275,7 +416,6 @@ async function runTranslate(admin: SupabaseClient, lesson: LessonRow): Promise<v
     await admin.rpc('set_lesson_translations', { p_lesson_id: lesson.id, p_translations: patch })
   }
 
-  const done = end >= rows.length
   await update(
     admin,
     lesson.id,
@@ -287,15 +427,20 @@ async function runTranslate(admin: SupabaseClient, lesson: LessonRow): Promise<v
 // cursor until every sentence is done, then settle the row to 'ready'. Best-effort:
 // a failed batch leaves that slice unread but still advances.
 async function runTransliterate(admin: SupabaseClient, lesson: LessonRow): Promise<void> {
-  const rows = await loadSentences<SentenceReadback>(admin, lesson.id, 'ordinal, text, words')
   const cursor = lesson.chunk_cursor ?? 0
-  const end = Math.min(cursor + TRANSLITERATE_SEG_BATCH, rows.length)
+  const { slice, end, done } = await loadSlice<SentenceReadback>(
+    admin,
+    lesson.id,
+    'ordinal, text, words',
+    cursor,
+    TRANSLITERATE_SEG_BATCH,
+    0
+  )
 
-  const patch = await readingsForSlice(rows.slice(cursor, end), lesson.lang ?? undefined)
+  const patch = await readingsForSlice(slice, lesson.lang ?? undefined)
   if (patch.length)
     await admin.rpc('set_lesson_readings', { p_lesson_id: lesson.id, p_readings: patch })
 
-  const done = end >= rows.length
   await update(
     admin,
     lesson.id,
@@ -359,22 +504,16 @@ async function downloadAudio(admin: SupabaseClient, path: string): Promise<File>
   return new File([data], name, { type: data.type })
 }
 
-// Map the chapter starts the model chose back to the ordinal of the sentence each
-// opens on. The first chapter always covers from the very start (detectChapters
-// forces its start to 0), so it lands on the first sentence; the rest match the
-// exact start time they were derived from.
+// Map the window-relative chapter starts the model chose straight to the ordinal
+// of the window sentence each opens on (detectChapters already range-checks the
+// indices, so every start lands on a row).
 function chapterMarks(
-  chapters: { title: string; start: number }[],
-  rows: { ordinal: number; start_seconds: number }[]
+  starts: ChapterStart[],
+  window: { ordinal: number }[]
 ): { ordinal: number; title: string }[] {
-  const marks: { ordinal: number; title: string }[] = []
-
-  chapters.forEach((chapter, i) => {
-    const row = i === 0 ? rows[0] : rows.find((r) => r.start_seconds === chapter.start)
-    if (row) marks.push({ ordinal: row.ordinal, title: chapter.title })
-  })
-
-  return marks
+  return starts.flatMap(({ index, title }) =>
+    window[index] ? [{ ordinal: window[index].ordinal, title }] : []
+  )
 }
 
 // Best-effort readings for a slice of sentences: group each sentence's own words
