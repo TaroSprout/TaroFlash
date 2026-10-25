@@ -35,6 +35,8 @@ export type ReaderLayout = {
   // The right-hand page of a two-page spread.
   secondary_padding: PagePadding
   type: ReaderType
+  // The track's times beside it, or under it where the dock is too narrow for both.
+  scrubber: 'inline' | 'stacked'
   // The controls' height, and the fade between them and the text above (px).
   controls_h: number
   feather: number
@@ -72,6 +74,9 @@ const PAGE_X: Record<ReaderScreen, number> = { base: 20, sm: 56, md: 56, lg: 80 
 const COMPACT_MAX_HEIGHT = 640
 const COMPACT_TOP = 32
 const COMPACT_X = 32
+
+// Below this dock width (px) the times move under the track, leaving it room to scrub.
+const INLINE_SCRUBBER_MIN_WIDTH = 440
 
 // Two pages only when each holds at least this many characters a line at its text size.
 const TWO_PAGE_MIN_CHARS = 12
@@ -162,6 +167,9 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
   const full_height = Math.max(0, Math.round(height - top))
   const reduced_height = Math.max(0, Math.round(height - top - controls_h - feather))
 
+  const scrubber =
+    mode === 'desktop' && measure_width >= INLINE_SCRUBBER_MIN_WIDTH ? 'inline' : 'stacked'
+
   return {
     key: [measure_width, type.text, type.reading, type.reading_inset].join('|'),
     mode,
@@ -171,6 +179,7 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
     primary_padding,
     secondary_padding,
     type,
+    scrubber,
     controls_h,
     feather,
     band_cap: Math.round(height * BAND_CAP_RATIO),

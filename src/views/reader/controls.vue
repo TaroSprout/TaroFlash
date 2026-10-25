@@ -58,7 +58,11 @@ function skipBack() {
 </script>
 
 <template>
-  <div data-testid="paged-controls" class="flex w-full min-w-0 items-center gap-4 text-ink-muted">
+  <div
+    data-testid="paged-controls"
+    class="flex w-full min-w-0 items-center text-ink-muted"
+    :class="layout.compact ? 'gap-3' : 'gap-4'"
+  >
     <button
       data-testid="paged-controls__toggle"
       type="button"

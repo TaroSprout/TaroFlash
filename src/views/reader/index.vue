@@ -328,7 +328,7 @@ watch(layout, reflowLayout, { immediate: true })
         <div data-testid="reader__controls" class="flex h-(--reader-controls-h) items-center">
           <reader-controls
             :player="player"
-            :scrubber-layout="is_mobile ? 'stacked' : 'inline'"
+            :scrubber-layout="layout.scrubber"
             :settings-open="settings_open"
             @open-settings="settings_open = true"
             @close-settings="settings_open = false"
