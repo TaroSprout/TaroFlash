@@ -69,7 +69,8 @@ export function useResizeFreeze(options: ResizeFreezeOptions): ResizeFreeze {
     const w = el.clientWidth
     const h = el.clientHeight
 
-    if (viewport_width.value === 0) return commit(w, h)
+    // While loading, the skeleton follows the size itself; a snapshot would freeze a blank page.
+    if (viewport_width.value === 0 || toValue(phase) === 'loading') return commit(w, h)
     if (stage.value === 'idle' && w === viewport_width.value && h === viewport_height.value) return
 
     if (stage.value === 'idle') freeze(el)
