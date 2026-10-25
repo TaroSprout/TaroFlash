@@ -1,37 +1,44 @@
-import { describe, test, expect } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
+import '@/styles/main.css'
+import { describe, test, expect, afterEach } from 'vite-plus/test'
+import { mount, flushPromises } from '@vue/test-utils'
 import ReaderSkeleton from '@/views/reader/skeleton.vue'
 
+let wrapper
+
+afterEach(() => wrapper?.unmount())
+
+async function mountIn(width) {
+  const host = document.createElement('div')
+  host.style.cssText = `width: ${width}px; --nav-height: 0px; --page-px: 0px`
+  document.body.appendChild(host)
+  wrapper = mount(ReaderSkeleton, { attachTo: host })
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  await flushPromises()
+  return wrapper
+}
+
 describe('ReaderSkeleton', () => {
-  test('renders the skeleton root', () => {
-    const wrapper = shallowMount(ReaderSkeleton)
+  test('wears the reader frame, so its viewport is the reader viewport', () => {
+    wrapper = mount(ReaderSkeleton)
 
-    expect(wrapper.find('[data-testid="reader-skeleton"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="reader-skeleton"]').classes()).toContain(
+      'h-[calc(100dvh-var(--nav-height))]'
+    )
   })
 
-  test('renders one placeholder line per configured width', () => {
-    const wrapper = shallowMount(ReaderSkeleton)
+  test('draws nothing inside until its viewport is measured', () => {
+    wrapper = mount(ReaderSkeleton)
 
-    expect(wrapper.findAll('[data-testid="reader-skeleton__line"]')).toHaveLength(9)
+    expect(wrapper.find('[data-testid="reader-skeleton__spread"]').exists()).toBe(false)
   })
 
-  test('each line carries a distinct width utility class', () => {
-    const wrapper = shallowMount(ReaderSkeleton)
+  test('once measured, lays out a page with its band and the controls', async () => {
+    await mountIn(400)
 
-    const classes = wrapper
-      .findAll('[data-testid="reader-skeleton__line"]')
-      .map((line) => line.classes().find((c) => c.startsWith('w-')))
-
-    expect(classes).toEqual([
-      'w-full',
-      'w-11/12',
-      'w-full',
-      'w-10/12',
-      'w-full',
-      'w-9/12',
-      'w-full',
-      'w-11/12',
-      'w-8/12'
-    ])
+    const primary = wrapper.find('[data-testid="reader-skeleton__primary"]')
+    expect(primary.element.style.width).toBe('400px')
+    expect(primary.find('[data-testid="page-skeleton"]').exists()).toBe(true)
+    expect(primary.find('[data-testid="band-skeleton"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="controls-skeleton"]').exists()).toBe(true)
   })
 })
