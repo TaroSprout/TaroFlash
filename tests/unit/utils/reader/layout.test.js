@@ -19,6 +19,39 @@ describe('readerLayout', () => {
     expect(spec.page_width).toBe(480)
   })
 
+  test('splits into two pages only while each holds 12 characters a line', () => {
+    // md, medium (30px): each page needs 360px of text past its 56px outer margin.
+    expect(layout({ width: 872, screen: 'md' }).two_page).toBe(true)
+    expect(layout({ width: 871, screen: 'md' }).two_page).toBe(false)
+    // Larger text needs a wider viewport for the same split.
+    expect(layout({ width: 1000, screen: 'lg', text_size: 'large' }).two_page).toBe(false)
+  })
+
+  test('a phone never splits, however small its text', () => {
+    expect(layout({ width: 639, screen: 'base', text_size: 'small' }).two_page).toBe(false)
+  })
+
+  test('a short sm-to-md viewport reads compact: tight padding, phone type and feather', () => {
+    const spec = layout({ width: 778, height: 502, screen: 'md' })
+    expect(spec).toMatchObject({
+      compact: true,
+      two_page: true,
+      feather: 20,
+      primary_padding: { top: 32, left: 32, right: 0 },
+      secondary_padding: { top: 32, left: 0, right: 32 },
+      measure_width: 337
+    })
+    expect(spec.type.text).toBe('text-3xl leading-[2.5]')
+  })
+
+  test('compact is for sm and md only, below 640px tall', () => {
+    expect(layout({ height: 639, screen: 'sm' }).compact).toBe(true)
+    expect(layout({ height: 640, screen: 'md' }).compact).toBe(false)
+    expect(layout({ height: 500, screen: 'lg' }).compact).toBe(false)
+    expect(layout({ height: 500, screen: 'base' }).compact).toBe(false)
+    expect(layout({ height: 0, screen: 'md' }).compact).toBe(false)
+  })
+
   test('a narrow viewport is one page its full width', () => {
     const spec = layout({ width: 600 })
     expect(spec.two_page).toBe(false)
@@ -89,12 +122,14 @@ describe('readerLayout', () => {
     expect(layout({ screen: 'base', text_size: 'small' }).type).toEqual({
       text: 'text-2xl leading-[2.5]',
       reading: 'text-[10px]',
-      reading_inset: '-mx-[0.1em]'
+      reading_inset: '-mx-[0.1em]',
+      size: 20
     })
     expect(layout({ screen: 'sm', text_size: 'large' }).type).toEqual({
       text: 'text-6xl leading-[2.5]',
       reading: 'text-lg',
-      reading_inset: '-mx-[0.2em]'
+      reading_inset: '-mx-[0.2em]',
+      size: 40
     })
   })
 

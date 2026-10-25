@@ -425,16 +425,16 @@ describe('ReaderView', () => {
   })
 
   test('lays the pages and the dock out from the layout spec', () => {
-    // Every breakpoint query matches: below sm, a phone.
+    // Every breakpoint query matches: below sm, a phone, which never splits.
     const wrapper = mountReader({ stubs: { PageStrip: PageStripSlotStub } })
 
     const primary = wrapper.find('[data-testid="reader__primary-page"]').element.style
     expect(primary.paddingTop).toBe('32px')
     expect(primary.paddingLeft).toBe('20px')
-    expect(primary.paddingRight).toBe('0px')
+    expect(primary.paddingRight).toBe('20px')
     expect(primary.paddingBottom).toBe('var(--reader-controls-h)')
     expect(wrapper.find('[data-testid="reader__dock"]').attributes('style')).toContain(
-      'width: 480px'
+      'width: 1000px'
     )
     expect(wrapper.find('[data-testid="reader"]').attributes('style')).toContain(
       '--reader-feather: 20px'
@@ -448,13 +448,13 @@ describe('ReaderView', () => {
       resize: { viewport_width, viewport_height, stage: ref('idle') }
     })
     await flushPromises()
-    // Every breakpoint query matches: a phone's 20px outer margin on a 480px page.
-    expect(wrapper.findComponent(BookMeasure).props('width')).toBe(460)
+    // Every breakpoint query matches: one phone page, less its 20px margins.
+    expect(wrapper.findComponent(BookMeasure).props('width')).toBe(960)
 
     viewport_width.value = 1100
     await flushPromises()
 
-    expect(wrapper.findComponent(BookMeasure).props('width')).toBe(510)
+    expect(wrapper.findComponent(BookMeasure).props('width')).toBe(1060)
   })
 
   test("hands pagination the layout's page heights", async () => {
@@ -473,7 +473,7 @@ describe('ReaderView', () => {
     await flushPromises()
 
     const measure = wrapper.findComponent(BookMeasure)
-    expect(measure.props('layoutKey')).toBe('460|text-3xl leading-[2.5]|text-sm|-mx-[0.1em]')
+    expect(measure.props('layoutKey')).toBe('960|text-3xl leading-[2.5]|text-sm|-mx-[0.1em]')
   })
 
   test('renders no hidden frame probes', () => {
