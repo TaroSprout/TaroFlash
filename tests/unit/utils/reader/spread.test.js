@@ -1,25 +1,12 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
-  isTwoPage,
   pageWidth,
   spreadCount,
   spreadOfPage,
   slotsForSpread,
   spreadKeys,
-  spreadIndexOf,
-  TWO_PAGE_MIN_WIDTH
+  spreadIndexOf
 } from '@/utils/reader/spread'
-
-describe('isTwoPage', () => {
-  test('is false just under the threshold', () => {
-    expect(isTwoPage(TWO_PAGE_MIN_WIDTH - 1)).toBe(false)
-  })
-
-  test('is true at and above the threshold', () => {
-    expect(isTwoPage(TWO_PAGE_MIN_WIDTH)).toBe(true)
-    expect(isTwoPage(TWO_PAGE_MIN_WIDTH + 100)).toBe(true)
-  })
-})
 
 describe('pageWidth', () => {
   test('single-page mode returns the full viewport width', () => {
@@ -27,7 +14,7 @@ describe('pageWidth', () => {
   })
 
   test('two-page mode halves the width after subtracting the gap', () => {
-    expect(pageWidth(TWO_PAGE_MIN_WIDTH, true)).toBe((TWO_PAGE_MIN_WIDTH - 40) / 2)
+    expect(pageWidth(920, true)).toBe(440)
   })
 
   test('two-page mode clamps to zero rather than going negative', () => {

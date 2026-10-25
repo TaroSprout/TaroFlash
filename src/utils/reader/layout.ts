@@ -1,4 +1,4 @@
-import { isTwoPage, pageWidth } from './spread'
+import { pageWidth, SPREAD_GAP } from './spread'
 
 export type ReaderTextSize = 'small' | 'medium' | 'large'
 
@@ -14,6 +14,8 @@ export type ReaderType = {
   reading: string
   // Pulls a reading wider than its word in over its neighbours.
   reading_inset: string
+  // The text's font size in px, as the theme sets it.
+  size: number
 }
 
 // Padding round a page's text, in px.
@@ -23,6 +25,8 @@ export type ReaderLayout = {
   // Everything that changes how a paragraph wraps: a measure is reusable under the same key.
   key: string
   mode: ReaderMode
+  // A short landscape screen: tighter padding and the phone's type, to fit more lines.
+  compact: boolean
   two_page: boolean
   // One page's width, padding included.
   page_width: number
@@ -31,6 +35,8 @@ export type ReaderLayout = {
   // The right-hand page of a two-page spread.
   secondary_padding: PagePadding
   type: ReaderType
+  // The track's times beside it, or under it where the dock is too narrow for both.
+  scrubber: 'inline' | 'stacked'
   // The controls' height, and the fade between them and the text above (px).
   controls_h: number
   feather: number
@@ -64,19 +70,60 @@ const PAGE_TOP: Record<ReaderScreen, number> = { base: 32, sm: 80, md: 80, lg: 8
 // The page's outer margin; a two-page spread drops the inner one so the gutter runs to the spine.
 const PAGE_X: Record<ReaderScreen, number> = { base: 20, sm: 56, md: 56, lg: 80 }
 
+// A viewport this short from sm to md is a phone or foldable on its side.
+const COMPACT_MAX_HEIGHT = 640
+const COMPACT_TOP = 32
+const COMPACT_X = 32
+
+// Below this dock width (px) the times move under the track, leaving it room to scrub.
+const INLINE_SCRUBBER_MIN_WIDTH = 440
+
+// Two pages only when each holds at least this many characters a line at its text size.
+const TWO_PAGE_MIN_CHARS = 12
+
 // One scale on a phone and one from sm up, each on a 2.5 line height.
 const READER_TYPES: Record<ReaderTextSize, { base: ReaderType; sm: ReaderType }> = {
   small: {
-    base: { text: 'text-2xl leading-[2.5]', reading: 'text-[10px]', reading_inset: '-mx-[0.1em]' },
-    sm: { text: 'text-3xl leading-[2.5]', reading: 'text-sm', reading_inset: '-mx-[0.2em]' }
+    base: {
+      text: 'text-2xl leading-[2.5]',
+      reading: 'text-[10px]',
+      reading_inset: '-mx-[0.1em]',
+      size: 20
+    },
+    sm: {
+      text: 'text-3xl leading-[2.5]',
+      reading: 'text-sm',
+      reading_inset: '-mx-[0.2em]',
+      size: 24
+    }
   },
   medium: {
-    base: { text: 'text-3xl leading-[2.5]', reading: 'text-sm', reading_inset: '-mx-[0.1em]' },
-    sm: { text: 'text-4xl leading-[2.5]', reading: 'text-base', reading_inset: '-mx-[0.2em]' }
+    base: {
+      text: 'text-3xl leading-[2.5]',
+      reading: 'text-sm',
+      reading_inset: '-mx-[0.1em]',
+      size: 24
+    },
+    sm: {
+      text: 'text-4xl leading-[2.5]',
+      reading: 'text-base',
+      reading_inset: '-mx-[0.2em]',
+      size: 30
+    }
   },
   large: {
-    base: { text: 'text-4xl leading-[2.5]', reading: 'text-base', reading_inset: '-mx-[0.1em]' },
-    sm: { text: 'text-6xl leading-[2.5]', reading: 'text-lg', reading_inset: '-mx-[0.2em]' }
+    base: {
+      text: 'text-4xl leading-[2.5]',
+      reading: 'text-base',
+      reading_inset: '-mx-[0.1em]',
+      size: 30
+    },
+    sm: {
+      text: 'text-6xl leading-[2.5]',
+      reading: 'text-lg',
+      reading_inset: '-mx-[0.2em]',
+      size: 40
+    }
   }
 }
 
@@ -85,24 +132,32 @@ const READER_TYPES: Record<ReaderTextSize, { base: ReaderType; sm: ReaderType }>
  * it reads as a phone or a desktop, one page or two, each page's padding and type,
  * and the heights a page's text fills. The single place these are decided; the
  * reader and its children read them off this spec.
+ *
+ * A short landscape screen reads compact: tighter padding and the phone's type, so
+ * a page fits more lines. It splits into two pages once each would still hold
+ * TWO_PAGE_MIN_CHARS a line, the inner margin dropped at the spine.
  */
 export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
   const { width, height, screen, text_size, rem = 16 } = input
 
   const mode: ReaderMode = screen === 'base' || screen === 'sm' ? 'phone' : 'desktop'
-  const two_page = isTwoPage(width)
+  const compact = (screen === 'sm' || screen === 'md') && height > 0 && height < COMPACT_MAX_HEIGHT
+
+  const top = compact ? COMPACT_TOP : PAGE_TOP[screen]
+  const x = compact ? COMPACT_X : PAGE_X[screen]
+
+  const scale = READER_TYPES[text_size] ?? READER_TYPES.medium
+  const type = screen === 'base' || compact ? scale.base : scale.sm
+
+  const two_page =
+    screen !== 'base' && (width - SPREAD_GAP) / 2 - x >= TWO_PAGE_MIN_CHARS * type.size
   const page_width = pageWidth(width, two_page)
 
-  const top = PAGE_TOP[screen]
-  const x = PAGE_X[screen]
   const primary_padding = { top, left: x, right: two_page ? 0 : x }
   const secondary_padding = { top, left: 0, right: x }
 
-  const scale = READER_TYPES[text_size] ?? READER_TYPES.medium
-  const type = screen === 'base' ? scale.base : scale.sm
-
   const controls_h = CONTROLS_H_REM * rem
-  const feather = FEATHER_REM[mode] * rem
+  const feather = FEATHER_REM[compact ? 'phone' : mode] * rem
 
   // Whole px, as the browser reports a box's size.
   const measure_width = Math.max(
@@ -112,14 +167,19 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
   const full_height = Math.max(0, Math.round(height - top))
   const reduced_height = Math.max(0, Math.round(height - top - controls_h - feather))
 
+  const scrubber =
+    mode === 'desktop' && measure_width >= INLINE_SCRUBBER_MIN_WIDTH ? 'inline' : 'stacked'
+
   return {
     key: [measure_width, type.text, type.reading, type.reading_inset].join('|'),
     mode,
+    compact,
     two_page,
     page_width,
     primary_padding,
     secondary_padding,
     type,
+    scrubber,
     controls_h,
     feather,
     band_cap: Math.round(height * BAND_CAP_RATIO),
@@ -127,6 +187,25 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
     full_height,
     reduced_height
   }
+}
+
+// The reader's frame below the nav, shared by the reader and its skeleton so the
+// skeleton's viewport is the reader's to the pixel.
+export const READER_FRAME_CLASS =
+  'flex h-[calc(100dvh-var(--nav-height))] w-full flex-col overflow-hidden bg-surface px-(--page-px) pb-4'
+
+/** The controls dock under the primary page: its width, inset by the page's own margins. */
+export function dockStyle(layout: ReaderLayout) {
+  return {
+    width: `${layout.page_width}px`,
+    paddingLeft: `${layout.primary_padding.left}px`,
+    paddingRight: `${layout.primary_padding.right}px`
+  }
+}
+
+/** The custom properties the reader's pages and dock size themselves from. */
+export function readerVars(layout: ReaderLayout) {
+  return `--reader-controls-h: ${layout.controls_h}px; --reader-feather: ${layout.feather}px`
 }
 
 /** A page's padding as an inline style. */

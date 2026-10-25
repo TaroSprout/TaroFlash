@@ -52,14 +52,19 @@ describe('paragraphBandSentences', () => {
 })
 
 describe('pageBandSentence', () => {
-  test('shows the playing sentence when it starts on or after the page', () => {
+  test('shows the playing sentence when it is on the page', () => {
     const page = { word_start_index: 3, word_end_index: 8 }
-    expect(pageBandSentence(page, SENTENCES[3], SENTENCES, MAP)).toBe(SENTENCES[3])
+    expect(pageBandSentence(page, SENTENCES[2], SENTENCES, MAP)).toBe(SENTENCES[2])
   })
 
-  test('a playing sentence carried over from the page before falls back to the opening one', () => {
-    const page = { word_start_index: 3, word_end_index: 8 }
-    expect(pageBandSentence(page, SENTENCES[0], SENTENCES, MAP)).toBe(SENTENCES[1])
+  test('shows the playing sentence when it was carried over from the page before', () => {
+    const page = { word_start_index: 4, word_end_index: 8 }
+    expect(pageBandSentence(page, SENTENCES[1], SENTENCES, MAP)).toBe(SENTENCES[1])
+  })
+
+  test('shows the playing sentence on a page that does not hold it', () => {
+    const page = { word_start_index: 9, word_end_index: 11 }
+    expect(pageBandSentence(page, SENTENCES[0], SENTENCES, MAP)).toBe(SENTENCES[0])
   })
 
   test('with nothing playing, shows the sentence the page opens on', () => {

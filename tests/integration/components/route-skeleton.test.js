@@ -14,13 +14,19 @@ const DeckSkeletonStub = defineComponent({
   setup: () => () => h('div', { 'data-testid': 'deck-skeleton' })
 })
 
+const ReaderSkeletonStub = defineComponent({
+  name: 'ReaderSkeleton',
+  setup: () => () => h('div', { 'data-testid': 'reader-skeleton' })
+})
+
 // ── Imports ───────────────────────────────────────────────────────────────────
 
 import RouteSkeleton from '@/views/app-shell/route-skeleton.vue'
 
 const stubs = {
   DashboardSkeleton: DashboardSkeletonStub,
-  DeckSkeleton: DeckSkeletonStub
+  DeckSkeleton: DeckSkeletonStub,
+  ReaderSkeleton: ReaderSkeletonStub
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -42,6 +48,15 @@ describe('RouteSkeleton', () => {
     })
     expect(wrapper.findComponent(DeckSkeletonStub).exists()).toBe(true)
     expect(wrapper.findComponent(DashboardSkeletonStub).exists()).toBe(false)
+  })
+
+  test('renders ReaderSkeleton when name is "lesson"', () => {
+    const wrapper = shallowMount(RouteSkeleton, {
+      props: { name: 'lesson' },
+      global: { stubs }
+    })
+    expect(wrapper.findComponent(ReaderSkeletonStub).exists()).toBe(true)
+    expect(wrapper.findComponent(DeckSkeletonStub).exists()).toBe(false)
   })
 
   test('renders generic pulse div when name does not match a known route', () => {

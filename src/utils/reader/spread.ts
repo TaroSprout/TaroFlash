@@ -1,14 +1,8 @@
-export const PAGE_WIDTH = 440
 export const SPREAD_GAP = 40
-export const TWO_PAGE_MIN_WIDTH = 2 * PAGE_WIDTH + SPREAD_GAP
 
 export type SpreadSlot = {
   page_index: number
   primary: boolean
-}
-
-export function isTwoPage(viewport_width: number): boolean {
-  return viewport_width >= TWO_PAGE_MIN_WIDTH
 }
 
 export function pageWidth(viewport_width: number, two_page: boolean): number {

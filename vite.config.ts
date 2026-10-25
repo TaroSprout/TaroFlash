@@ -8,7 +8,14 @@ import { playwright } from './tests/browser-provider.ts'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import tailwindcss from '@tailwindcss/vite'
-import loomStudio from "@loom/studio/vite";
+
+// Loom's studio plugin is linked from the developer's machine; CI and fresh clones run
+// without it. Imported by a variable so the type check doesn't need it installed either.
+const LOOM_STUDIO = '@loom/studio/vite'
+const loomStudio = await import(LOOM_STUDIO).then(
+  (studio) => studio.default,
+  () => () => null
+)
 
 export default defineConfig({
   server: {

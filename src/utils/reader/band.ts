@@ -1,9 +1,8 @@
 import type { SentenceWords } from '@/utils/transcript'
 
-// What a translation band shows. A band translates only sentences that start at or
-// after the text it hangs under, so it never translates text a page back; each
-// sentence's measured translation sizes the band of the page it starts on, the page
-// rule picks what it shows.
+// What a translation band shows. Each sentence's measured translation sizes the band
+// of the page it starts on; what the band shows is the sentence the audio is on, on
+// every page, and only with no playhead yet does a page fall back to its own text.
 
 export type PageSpan = { word_start_index: number; word_end_index: number }
 
@@ -39,10 +38,10 @@ export function paragraphBandSentences(
 }
 
 /**
- * The sentence a page's band translates: the playing one (when it is on the page's
- * spread) if it starts on or after the page, otherwise the one the page opens on.
- * A sentence carried over from the page before shows the next one's, if that
- * starts on the page; a page wholly inside a carried-over sentence shows nothing.
+ * The sentence a page's band translates: the one the audio is on, whichever page
+ * holds it. With no playhead yet, the one the page opens on; a page opening
+ * mid-sentence shows the next one, if that starts on the page, and a page wholly
+ * inside a carried-over sentence shows nothing.
  */
 export function pageBandSentence(
   page: PageSpan,
@@ -50,7 +49,7 @@ export function pageBandSentence(
   sentences: SentenceWords[],
   sentence_of_word: ReadonlyMap<number, SentenceWords>
 ): SentenceWords | null {
-  if (playing && startsFrom(playing, page.word_start_index)) return playing
+  if (playing) return playing
 
   const opening = sentence_of_word.get(page.word_start_index)
   if (opening && startsFrom(opening, page.word_start_index)) return opening

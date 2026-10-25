@@ -10,7 +10,7 @@ import { useReaderLayout } from './composables/reader-layout'
 import { useReaderPhase } from './composables/reader-phase'
 import { useWordSelection, type WordRange } from '@/composables/audio-reader/word-selection'
 import { spreadOfPage } from '@/utils/reader/spread'
-import { paddingStyle } from '@/utils/reader/layout'
+import { dockStyle, paddingStyle, READER_FRAME_CLASS, readerVars } from '@/utils/reader/layout'
 import { pageSlices } from '@/utils/reader/slices'
 import { pageBandSentence, sentenceOfWordMap } from '@/utils/reader/band'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
@@ -106,11 +106,7 @@ const primary_page_style = computed(() =>
   paddingStyle(primary_pad.value, 'var(--reader-controls-h)')
 )
 const secondary_page_style = computed(() => paddingStyle(layout.value.secondary_padding))
-const dock_style = computed(() => ({
-  width: `${page_width.value}px`,
-  paddingLeft: `${primary_pad.value.left}px`,
-  paddingRight: `${primary_pad.value.right}px`
-}))
+const dock_style = computed(() => dockStyle(layout.value))
 
 const { pages, page_count, pageFootprints, spread_keys, pageIndexOfWord, spreadKeyOf } =
   usePagination({
@@ -200,10 +196,7 @@ function onViewportPointerDown(event: PointerEvent) {
 }
 
 // A phone keeps a tighter gap above its controls, and stacks the times under the track.
-const reader_style = computed(
-  () =>
-    `--reader-controls-h: ${layout.value.controls_h}px; --reader-feather: ${layout.value.feather}px`
-)
+const reader_style = computed(() => readerVars(layout.value))
 
 const sentence_of_word = computed(() => sentenceOfWordMap(shown_sentences.value))
 
@@ -217,26 +210,15 @@ function bandOfPage(page_index: number) {
   return { height: footprint, translation: sentenceOfPage(page_index)?.translation ?? null }
 }
 
-// The sentence a page's band translates (see pageBandSentence), the playing one
-// counting only while it is on the page's spread.
+// The sentence a page's band translates (see pageBandSentence): the one the audio is
+// on, whatever page is showing.
 function sentenceOfPage(page_index: number): SentenceWords | null {
-  const playing = onSpread(page_index, active_word.value)
-    ? (sentence_of_word.value.get(active_word.value) ?? null)
-    : null
   return pageBandSentence(
     pages.value[page_index],
-    playing,
+    sentence_of_word.value.get(active_word.value) ?? null,
     shown_sentences.value,
     sentence_of_word.value
   )
-}
-
-function onSpread(page_index: number, word: number) {
-  if (word < 0) return false
-  const last = two_page.value ? page_index + 1 : page_index
-  return pages.value
-    .slice(page_index, last + 1)
-    .some((page) => !page.empty && word >= page.word_start_index && word <= page.word_end_index)
 }
 
 async function reflowLayout() {
@@ -267,11 +249,7 @@ watch(layout, reflowLayout, { immediate: true })
 </script>
 
 <template>
-  <section
-    data-testid="reader"
-    class="relative flex h-[calc(100dvh-var(--nav-height))] w-full flex-col overflow-hidden bg-surface px-(--page-px) pb-4"
-    :style="reader_style"
-  >
+  <section data-testid="reader" class="relative" :class="READER_FRAME_CLASS" :style="reader_style">
     <div
       ref="viewport"
       data-testid="reader__viewport"
@@ -339,22 +317,22 @@ watch(layout, reflowLayout, { immediate: true })
         <div data-testid="reader__controls" class="flex h-(--reader-controls-h) items-center">
           <reader-controls
             :player="player"
-            :scrubber-layout="is_mobile ? 'stacked' : 'inline'"
+            :scrubber-layout="layout.scrubber"
             :settings-open="settings_open"
             @open-settings="settings_open = true"
             @close-settings="settings_open = false"
           />
         </div>
       </div>
-
-      <transition :css="false" @leave="fadeLeave">
-        <reader-skeleton
-          v-if="show_skeleton"
-          data-testid="reader__skeleton"
-          class="absolute inset-0 z-30 bg-surface"
-        />
-      </transition>
     </div>
+
+    <transition :css="false" @leave="fadeLeave">
+      <reader-skeleton
+        v-if="show_skeleton"
+        data-testid="reader__skeleton"
+        class="absolute inset-0 z-30"
+      />
+    </transition>
 
     <term-sheet
       :selection="selection"
