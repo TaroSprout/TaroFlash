@@ -174,9 +174,9 @@ describe('Controls', () => {
   })
 
   describe('inside a reader', () => {
-    function mountInReader(screen) {
+    function mountInReader(screen, height = 800) {
       const layout = computed(() =>
-        readerLayout({ width: 1000, height: 800, screen, text_size: 'medium' })
+        readerLayout({ width: 1000, height, screen, text_size: 'medium' })
       )
       return shallowMount(Controls, {
         props: { player: makePlayer(), settingsOpen: true },
@@ -194,6 +194,15 @@ describe('Controls', () => {
       expect(
         wrapper.find('[data-testid="paged-controls__settings-popover"]').attributes('data-open')
       ).toBe('true')
+    })
+
+    test('closes its gaps in the compact layout', () => {
+      expect(mountInReader('md', 500).find('[data-testid="paged-controls"]').classes()).toContain(
+        'gap-3'
+      )
+      expect(mountInReader('md').find('[data-testid="paged-controls"]').classes()).toContain(
+        'gap-4'
+      )
     })
 
     test('a phone layout leaves the settings to the sheet', () => {

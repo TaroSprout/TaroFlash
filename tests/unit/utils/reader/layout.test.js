@@ -52,6 +52,15 @@ describe('readerLayout', () => {
     expect(layout({ height: 0, screen: 'md' }).compact).toBe(false)
   })
 
+  test("the track's times sit beside it on a desktop dock 440px wide or more", () => {
+    expect(layout({ width: 1000, screen: 'lg' }).scrubber).toBe('stacked')
+    expect(layout({ width: 600, screen: 'lg' }).scrubber).toBe('inline')
+  })
+
+  test("the track's times sit under it on a phone, however wide", () => {
+    expect(layout({ width: 600, screen: 'sm' }).scrubber).toBe('stacked')
+  })
+
   test('a narrow viewport is one page its full width', () => {
     const spec = layout({ width: 600 })
     expect(spec.two_page).toBe(false)
