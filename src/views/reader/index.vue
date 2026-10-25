@@ -217,26 +217,15 @@ function bandOfPage(page_index: number) {
   return { height: footprint, translation: sentenceOfPage(page_index)?.translation ?? null }
 }
 
-// The sentence a page's band translates (see pageBandSentence), the playing one
-// counting only while it is on the page's spread.
+// The sentence a page's band translates (see pageBandSentence): the one the audio is
+// on, whatever page is showing.
 function sentenceOfPage(page_index: number): SentenceWords | null {
-  const playing = onSpread(page_index, active_word.value)
-    ? (sentence_of_word.value.get(active_word.value) ?? null)
-    : null
   return pageBandSentence(
     pages.value[page_index],
-    playing,
+    sentence_of_word.value.get(active_word.value) ?? null,
     shown_sentences.value,
     sentence_of_word.value
   )
-}
-
-function onSpread(page_index: number, word: number) {
-  if (word < 0) return false
-  const last = two_page.value ? page_index + 1 : page_index
-  return pages.value
-    .slice(page_index, last + 1)
-    .some((page) => !page.empty && word >= page.word_start_index && word <= page.word_end_index)
 }
 
 async function reflowLayout() {
