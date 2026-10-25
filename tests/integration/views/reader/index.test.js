@@ -10,6 +10,7 @@ import BookMeasure from '@/views/reader/book-measure.vue'
 import ReaderSkeleton from '@/views/reader/skeleton.vue'
 import ReaderPage from '@/views/reader/page.vue'
 import TermSheet from '@/views/reader/term-popover/term-sheet.vue'
+import TranslationBand from '@/views/reader/translation-band.vue'
 
 const PageStripSlotStub = defineComponent({
   setup(_props, { slots }) {
@@ -116,6 +117,7 @@ function mountReader({
   restored = true,
   page_count = 3,
   pages = [],
+  footprints = [],
   pageIndexOfWord = () => 0,
   spreadKeyOf = () => undefined,
   onTurn = vi.fn(),
@@ -130,7 +132,7 @@ function mountReader({
     pages: ref(pages),
     page_count: ref(page_count),
     anchor_page: ref(0),
-    pageFootprints: ref([]),
+    pageFootprints: ref(footprints),
     spread_keys: ref([]),
     pageIndexOfWord,
     spreadKeyOf
@@ -519,6 +521,40 @@ describe('ReaderView', () => {
         words: [{ display: 'hi', start: 0, index: 3 }]
       }
     ])
+  })
+
+  describe('translation band', () => {
+    // Sentence i covers words [3i, 3i + 2].
+    const sentences = [0, 1, 2].map((i) => ({
+      index: i,
+      sentence: `s${i}`,
+      translation: `t${i}`,
+      start: i,
+      end: i + 1,
+      words: [0, 1, 2].map((k) => ({ display: `w${3 * i + k}`, start: i, index: 3 * i + k }))
+    }))
+
+    function mountOnPage(active_word) {
+      return mountReader({
+        reader: makeReader({ sentences: ref(sentences), active_word: ref(active_word) }),
+        // The page on screen holds only sentence 2.
+        pages: [{ word_start_index: 6, word_end_index: 8, footprint: 80, empty: false }],
+        footprints: [80],
+        stubs: { PageStrip: PageStripSlotStub }
+      })
+    }
+
+    test('translates the sentence the audio is on, even from a page that does not hold it', () => {
+      const band = mountOnPage(1).findComponent(TranslationBand)
+
+      expect(band.props('translation')).toBe('t0')
+    })
+
+    test('with no playhead yet, translates the sentence the page opens on', () => {
+      const band = mountOnPage(-1).findComponent(TranslationBand)
+
+      expect(band.props('translation')).toBe('t2')
+    })
   })
 
   test('matchRangeAt returns the matched span for a word carrying one', () => {
