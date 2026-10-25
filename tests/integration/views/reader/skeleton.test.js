@@ -1,15 +1,16 @@
 import '@/styles/main.css'
 import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
+import { page } from 'vite-plus/test/browser/context'
 import ReaderSkeleton from '@/views/reader/skeleton.vue'
 
 let wrapper
 
 afterEach(() => wrapper?.unmount())
 
-async function mountIn(width) {
+async function mountIn(width, gutter = 0) {
   const host = document.createElement('div')
-  host.style.cssText = `width: ${width}px; --nav-height: 0px; --page-px: 0px`
+  host.style.cssText = `width: ${width}px; --nav-height: 0px; --page-px: ${gutter}px`
   document.body.appendChild(host)
   wrapper = mount(ReaderSkeleton, { attachTo: host })
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -40,5 +41,27 @@ describe('ReaderSkeleton', () => {
     expect(primary.find('[data-testid="page-skeleton"]').exists()).toBe(true)
     expect(primary.find('[data-testid="band-skeleton"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="controls-skeleton"]').exists()).toBe(true)
+  })
+
+  describe('on a phone on its side', () => {
+    afterEach(() => page.viewport(414, 896))
+
+    test("drops the app's gutter on a short window, so two pages fit", async () => {
+      // A Duo open beside its 107px safe area: the app gets 783 × 626.
+      await page.viewport(783, 626)
+      await mountIn(783, 56)
+
+      const frame = wrapper.find('[data-testid="reader-skeleton"]').element
+      expect(getComputedStyle(frame).paddingLeft).toBe('0px')
+      expect(wrapper.find('[data-testid="reader-skeleton__secondary"]').exists()).toBe(true)
+    })
+
+    test('keeps the gutter on a window tall enough not to be compact', async () => {
+      await page.viewport(783, 900)
+      await mountIn(783, 56)
+
+      const frame = wrapper.find('[data-testid="reader-skeleton"]').element
+      expect(getComputedStyle(frame).paddingLeft).toBe('56px')
+    })
   })
 })

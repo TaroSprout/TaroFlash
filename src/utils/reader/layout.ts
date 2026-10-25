@@ -190,9 +190,13 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
 }
 
 // The reader's frame below the nav, shared by the reader and its skeleton so the
-// skeleton's viewport is the reader's to the pixel.
+// skeleton's viewport is the reader's to the pixel. On a short sm-to-md window it drops
+// the app's side gutter: the compact pages' own margins already hold the text off the
+// edges, and the width it frees is what lets a phone on its side split into two pages.
+// A media query rather than the layout, so the gutter is right at first paint and never
+// changes the viewport the layout is measured from.
 export const READER_FRAME_CLASS =
-  'flex h-[calc(100dvh-var(--nav-height))] w-full flex-col overflow-hidden bg-surface px-(--page-px) pb-4'
+  'flex h-[calc(100dvh-var(--nav-height))] w-full flex-col overflow-hidden bg-surface px-(--page-px) pb-4 sm:max-lg:[@media(height<40rem)]:px-0'
 
 /** The controls dock under the primary page: its width, inset by the page's own margins. */
 export function dockStyle(layout: ReaderLayout) {
