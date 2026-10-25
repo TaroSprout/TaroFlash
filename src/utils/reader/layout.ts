@@ -189,6 +189,25 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
   }
 }
 
+// The reader's frame below the nav, shared by the reader and its skeleton so the
+// skeleton's viewport is the reader's to the pixel.
+export const READER_FRAME_CLASS =
+  'flex h-[calc(100dvh-var(--nav-height))] w-full flex-col overflow-hidden bg-surface px-(--page-px) pb-4'
+
+/** The controls dock under the primary page: its width, inset by the page's own margins. */
+export function dockStyle(layout: ReaderLayout) {
+  return {
+    width: `${layout.page_width}px`,
+    paddingLeft: `${layout.primary_padding.left}px`,
+    paddingRight: `${layout.primary_padding.right}px`
+  }
+}
+
+/** The custom properties the reader's pages and dock size themselves from. */
+export function readerVars(layout: ReaderLayout) {
+  return `--reader-controls-h: ${layout.controls_h}px; --reader-feather: ${layout.feather}px`
+}
+
 /** A page's padding as an inline style. */
 export function paddingStyle(padding: PagePadding, bottom = '0px') {
   return {
