@@ -3,6 +3,9 @@
     env(safe-area-inset-left);
 }
 
+/**
+ * Takes the larger of the given spacing and the left/right safe-area inset. Each property is declared twice, one for a spacing number and one for an arbitrary value, and Tailwind keeps only the one that matches.
+ */
 @utility px-safe-* {
   padding-left: max(--spacing(--value(number)), env(safe-area-inset-left));
   padding-left: max(--value([*]), env(safe-area-inset-left));
@@ -17,6 +20,9 @@
   margin-right: max(--value([*]), env(safe-area-inset-right));
 }
 
+/**
+ * Adds the given spacing on top of the safe-area inset, unlike px-safe-* and mx-safe-*, which take the larger of the two.
+ */
 @utility pt-safe-* {
   padding-top: calc(--spacing(--value(number)) + env(safe-area-inset-top));
   padding-top: calc(--value([*]) + env(safe-area-inset-top));
@@ -29,7 +35,7 @@
 
 @utility pb-keyboard {
   padding-bottom: max(var(--keyboard-height, 0px), env(safe-area-inset-bottom));
-  transition: padding-bottom 250ms ease-out;
+  transition: padding-bottom 250ms ease-out; /* Roughly the length of the iOS keyboard animation, so the padding keeps pace with the keyboard. */
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;

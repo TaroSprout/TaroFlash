@@ -1,8 +1,9 @@
 import { AUTH_STORAGE_KEY, supabase } from '@/supabase-client'
 import { isAuthRetryableFetchError, type Session, type User } from '@supabase/supabase-js'
 import logger from '@/utils/logger'
-import { authenticate, openAuthPopup } from '@/platform/auth'
-import { runtime } from '@/platform/runtime'
+import { buildRedirectUrl, runOAuthFlow } from '@/platform/auth'
+
+export { consumeOAuthPopupFlag } from '@/platform/auth'
 
 export type SignupEmailOptions = {
   display_name?: string
@@ -19,22 +20,6 @@ export type LoginOutcome =
 
 export type OAuthProvider = 'google'
 
-/**
- * Where an auth email or consent screen sends the browser back to — the machine
- * you're testing from in dev, the production URL everywhere else.
- */
-function buildRedirectUrl(path: string, prodUrl: string): string {
-  if (
-    import.meta.env.DEV &&
-    typeof window !== 'undefined' &&
-    window.location.hostname !== 'localhost'
-  ) {
-    return `http://${window.location.hostname}:5173${path}`
-  }
-  return prodUrl
-}
-
-const AUTH_REDIRECT_URL = buildRedirectUrl('/auth/callback', import.meta.env.VITE_AUTH_REDIRECT_URL)
 const RESET_PASSWORD_REDIRECT_URL = buildRedirectUrl(
   '/welcome',
   import.meta.env.VITE_RESET_PASSWORD_REDIRECT_URL
@@ -316,140 +301,6 @@ export async function isDisplayNameAvailable(name: string): Promise<boolean> {
   }
 
   return data
-}
-
-const APP_AUTH_CALLBACK_SCHEME = 'taroflash'
-const APP_AUTH_REDIRECT_URL = `${APP_AUTH_CALLBACK_SCHEME}://auth/callback`
-
-function prefersFullRedirect(): boolean {
-  return window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768
-}
-
-type StartOAuth = (options: {
-  redirectTo: string
-  skipBrowserRedirect?: boolean
-}) => Promise<{ data: { url: string | null } | null; error: unknown }>
-
-// Trap: the consent screen severs the popup's link to the window that opened it
-const OAUTH_POPUP_FLAG = 'oauth-popup-pending'
-
-function clearOAuthPopupFlag(): void {
-  window.localStorage.removeItem(OAUTH_POPUP_FLAG)
-}
-
-/**
- * Whether this page load is the return leg of a sign-in popup. Reading it
- * clears it.
- */
-export function consumeOAuthPopupFlag(): boolean {
-  const pending = window.localStorage.getItem(OAUTH_POPUP_FLAG) === '1'
-  clearOAuthPopupFlag()
-  return pending
-}
-
-type OAuthFlowResult = 'completed' | 'cancelled'
-
-async function runOAuthFlowApp(start: StartOAuth): Promise<OAuthFlowResult> {
-  const { data, error } = await start({
-    redirectTo: APP_AUTH_REDIRECT_URL,
-    skipBrowserRedirect: true
-  })
-
-  if (error || !data?.url) {
-    throw error ?? new Error('No URL returned')
-  }
-
-  const callbackUrl = await authenticate(data.url, APP_AUTH_CALLBACK_SCHEME)
-  if (!callbackUrl) return 'cancelled'
-
-  const fragment = new URLSearchParams(new URL(callbackUrl).hash.slice(1))
-
-  const errorDescription = fragment.get('error_description')
-  if (errorDescription) throw new Error(errorDescription)
-
-  const access_token = fragment.get('access_token')
-  const refresh_token = fragment.get('refresh_token')
-
-  if (!access_token || !refresh_token) {
-    throw new Error('No session returned')
-  }
-
-  const { error: sessionError } = await supabase.auth.setSession({ access_token, refresh_token })
-  if (sessionError) throw sessionError
-
-  return 'completed'
-}
-
-/**
- * Runs a Google flow in a popup, or as a full-page redirect on a phone.
- *
- * Signing in finishes on the sign-in event. Adding a new sign-in method to an
- * account fires no such event, so that variant waits for the popup to close.
- */
-async function runOAuthFlow(
-  start: StartOAuth,
-  waitFor: 'signed-in' | 'popup-closed'
-): Promise<OAuthFlowResult> {
-  if (runtime() === 'app') return runOAuthFlowApp(start)
-
-  // An abandoned popup leaves the flag behind, where it would misfire on the next attempt.
-  clearOAuthPopupFlag()
-
-  if (prefersFullRedirect()) {
-    const { error } = await start({ redirectTo: AUTH_REDIRECT_URL })
-    if (error) throw error
-    return 'completed'
-  }
-
-  const { data, error } = await start({ redirectTo: AUTH_REDIRECT_URL, skipBrowserRedirect: true })
-
-  if (error || !data?.url) {
-    throw error ?? new Error('No URL returned')
-  }
-
-  const popup = openAuthPopup(data.url)
-
-  if (!popup || popup.closed || typeof popup.closed === 'undefined') {
-    window.location.href = data.url
-    return 'completed'
-  }
-
-  window.localStorage.setItem(OAUTH_POPUP_FLAG, '1')
-
-  const TIMEOUT_MS = 5 * 60 * 1000
-
-  return new Promise<OAuthFlowResult>((resolve, reject) => {
-    const timeout = window.setTimeout(() => {
-      cleanup()
-      reject(new Error('OAuth timed out'))
-    }, TIMEOUT_MS)
-
-    if (waitFor === 'popup-closed') {
-      const interval = window.setInterval(() => {
-        if (!popup.closed) return
-        cleanup()
-        resolve('completed')
-      }, 500)
-
-      function cleanup() {
-        window.clearInterval(interval)
-        window.clearTimeout(timeout)
-      }
-      return
-    }
-
-    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' && session) {
-        cleanup()
-        resolve('completed')
-      }
-    })
-
-    function cleanup() {
-      sub.subscription.unsubscribe()
-      window.clearTimeout(timeout)
-    }
-  })
 }
 
 // A real account/session round trip lands well inside this; a returning

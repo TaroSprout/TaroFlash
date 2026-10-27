@@ -77,7 +77,7 @@ export function useCardEditMenu() {
    * Dispatch a chosen menu option. `edit` only appears in trigger-only menus.
    * `anchor` is the menu's trigger, for options that present a popover from it.
    */
-  function onSelect(option: DropdownOption, anchor: Element | null = null) {
+  function onSelect(option: DropdownOption, anchor: Element | null) {
     if (option.value === 'edit') surface.startEditing()
     else if (option.value === 'select') editor?.actions.onSelectCard()
     else if (option.value === 'rearrange') shell?.toggleRearrange()

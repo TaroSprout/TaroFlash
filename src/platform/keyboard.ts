@@ -58,6 +58,7 @@ function onKeyboardApp(listener: KeyboardListener): () => void {
   const root = document.documentElement
   const handles = [
     Keyboard.addListener('keyboardWillShow', ({ keyboardHeight }) => {
+      // The app never resizes for the keyboard, so pb-keyboard must read this to clear it.
       root.style.setProperty('--keyboard-height', `${keyboardHeight}px`)
       listener(true)
     }),

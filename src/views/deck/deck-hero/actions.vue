@@ -61,7 +61,12 @@ const edit_label = computed(() => {
       <study-button :deck="deck" :disabled="isSelecting" />
     </div>
 
-    <div v-if="!is_mobile" ref="edit_action" data-testid="deck-hero__edit-action" class="shrink-0 xl:w-full">
+    <div
+      v-if="!is_mobile"
+      ref="edit_action"
+      data-testid="deck-hero__edit-action"
+      class="shrink-0 xl:w-full"
+    >
       <ui-dropdown-button
         data-testid="overview-panel__settings-button"
         :options="menu.options.value"

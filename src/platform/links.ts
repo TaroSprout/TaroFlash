@@ -20,6 +20,7 @@ function isExternalHttp(href: string): boolean {
   } catch {
     return false
   }
+
   return (
     (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
     parsed.origin !== window.location.origin
@@ -28,11 +29,12 @@ function isExternalHttp(href: string): boolean {
 
 function installExternalLinksWeb(): void {}
 
-function installExternalLinksApp(): void {
+function routeExternalAnchors(): void {
   document.addEventListener(
     'click',
     (event) => {
       if (event.defaultPrevented) return
+
       const anchor = (event.target as Element | null)?.closest?.('a')
       const href = anchor?.getAttribute('href')
       if (!anchor || !href || !isExternalHttp(anchor.href)) return
@@ -40,18 +42,28 @@ function installExternalLinksApp(): void {
       event.preventDefault()
       openExternal(anchor.href)
     },
-    true
+    true // Capture first so an external link is caught before any handler navigates the web view.
   )
+}
 
+function routeExternalWindowOpen(): void {
   const native_open = window.open.bind(window)
+  // Send any external http(s) URL to the in-app browser; pass other URLs to the original.
   window.open = ((url?: string | URL, target?: string, features?: string) => {
     const href = url === undefined ? '' : String(url)
     if (href && isExternalHttp(href)) {
-      openExternal(new URL(href, window.location.href).href)
+      const absolute = new URL(href, window.location.href).href
+      openExternal(absolute)
       return null
     }
+
     return native_open(url, target, features)
   }) as typeof window.open
+}
+
+function installExternalLinksApp(): void {
+  routeExternalAnchors()
+  routeExternalWindowOpen()
 }
 
 export const installExternalLinks: () => void = Capacitor.isNativePlatform()

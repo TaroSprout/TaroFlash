@@ -18,7 +18,9 @@ let resize_observer: ResizeObserver | undefined
 
 onMounted(() => {
   publishHeight()
+
   if (!nav_bar.value) return
+
   resize_observer = new ResizeObserver(publishHeight)
   resize_observer.observe(nav_bar.value)
 })

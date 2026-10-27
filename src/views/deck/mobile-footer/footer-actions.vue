@@ -21,6 +21,13 @@ const edit_options = computed<DropdownOption[]>(() => [
   { label: t('deck-view.actions.edit-cards'), value: 'edit', icon: 'edit' },
   ...menu.options.value
 ])
+
+function onEditSelect(option: DropdownOption) {
+  const anchor =
+    edit_menu.value?.querySelector('[data-testid=deck-footer-actions__edit-menu]') ??
+    edit_menu.value
+  menu.onSelect(option, anchor)
+}
 </script>
 
 <template>
@@ -74,7 +81,7 @@ const edit_options = computed<DropdownOption[]>(() => [
       size="lg"
       position="top-end"
       :options="edit_options"
-      @select="(option) => menu.onSelect(option, edit_menu?.querySelector('[data-testid=deck-footer-actions__edit-menu]') ?? edit_menu)"
+      @select="onEditSelect"
     />
   </div>
 </template>

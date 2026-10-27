@@ -26,6 +26,7 @@ async function runHandler() {
   try {
     await handler?.()
   } catch {
+    // Ignore a failed refresh; endRefreshing must still run or the spinner never stops.
   } finally {
     await getPlugin().endRefreshing()
   }

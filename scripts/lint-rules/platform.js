@@ -2,7 +2,7 @@ const WINDOW_APIS = new Set(['open', 'visualViewport'])
 const NAVIGATOR_APIS = new Set(['mediaSession', 'audioSession', 'share', 'vibrate'])
 
 function isExempt(filename) {
-  return filename.includes('/src/platform/') || /\.(test|spec)\.[cm]?[jt]sx?$/.test(filename)
+  return filename.includes('/src/platform/') || /\.(test|spec)\.[cm]?[jt]sx?$/.test(filename) // Matches a test or spec file name ending in .test or .spec followed by a js, ts, jsx, tsx, mjs, cjs, mts or cts extension.
 }
 
 function propertyName(node) {
@@ -67,6 +67,7 @@ const onlyInPlatform = {
         const offender = offenderOf(node)
         if (offender) context.report({ node, message: message(offender) })
       },
+      // Catches visualViewport used as a bare global; a property access or an object key named visualViewport is skipped, since window.visualViewport is already reported by the MemberExpression check.
       Identifier(node) {
         if (node.name !== 'visualViewport') return
         const parent = node.parent

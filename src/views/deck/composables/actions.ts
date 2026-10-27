@@ -211,7 +211,7 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
   }
 
   /** Exports the whole deck, whatever happens to be selected. */
-  async function onExportCards(anchor: Element | null = null) {
+  async function onExportCards(anchor: Element | null) {
     const cards = await resolveAllCards()
 
     await exportCards(cards, anchor)
@@ -223,7 +223,7 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
    * Under "select all" the pick is held as exclusions, so it covers cards the
    * grid never loaded — that case reads the deck in full before filtering.
    */
-  async function onExportSelection(anchor: Element | null = null) {
+  async function onExportSelection(anchor: Element | null) {
     if (!selection.select_all_mode.value) {
       const picked = selection.filterSelected(list.persisted_cards.value)
 

@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 
-const INTERFACE = 'en0'
+const INTERFACE = 'en0' // The Mac's Wi-Fi interface; its LAN address is the one the iPhone or iPad uses to reach the dev server.
 const PORT = 5173
 const SUPABASE_URL = 'http://localhost:54321'
 
@@ -48,7 +48,7 @@ if (!(await portIsFree())) {
 
 const vite = spawn(
   'doppler',
-  ['run', '--', 'vp', 'dev', '--host', '--port', String(PORT), '--strictPort'],
+  ['run', '--', 'vp', 'dev', '--host', '--port', String(PORT), '--strictPort'], // Keep --strictPort: `cap run` points the app's live reload at PORT, so Vite must fail rather than fall back to another port.
   { stdio: 'inherit' }
 )
 

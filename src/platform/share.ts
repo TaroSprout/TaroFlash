@@ -31,6 +31,7 @@ async function shareFileApp(
   })
 
   const box = anchor?.getBoundingClientRect()
+  // Give the iPad popover this rect to point at; without one it has nothing to anchor to.
   const rect = box ? { x: box.x, y: box.y, width: box.width, height: box.height } : undefined
   const { completed } = await FileShare.share({ url: uri, rect })
 
