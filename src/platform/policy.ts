@@ -1,11 +1,11 @@
 import { runtime, type Runtime } from './runtime'
 
-export type Policy = Record<never, never>
+export type Policy = { payments: 'in-app' | 'website' }
 
 const POLICIES: Record<Runtime, Policy> = {
-  browser: {},
-  installed: {},
-  app: {}
+  browser: { payments: 'in-app' },
+  installed: { payments: 'in-app' },
+  app: { payments: 'website' }
 }
 
 export const policy: Policy = POLICIES[runtime()]
