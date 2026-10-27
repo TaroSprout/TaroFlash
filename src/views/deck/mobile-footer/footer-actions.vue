@@ -3,7 +3,7 @@ import UiButton from '@/components/ui-kit/button.vue'
 import UiDropdownButton, {
   type DropdownOption
 } from '@/components/ui-kit/dropdown-button/index.vue'
-import { computed, inject } from 'vue'
+import { computed, inject, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCardEditMenu, useEditorSurface } from '@/views/deck/composables'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
@@ -13,6 +13,7 @@ const { t } = useI18n()
 const shell = inject(deckViewShellKey)!
 const surface = useEditorSurface()
 const menu = useCardEditMenu()
+const edit_menu = useTemplateRef<HTMLElement>('edit_menu')
 
 // Trigger-only here, so the edit action that lives in the desktop primary button
 // becomes the first menu entry.
@@ -24,6 +25,7 @@ const edit_options = computed<DropdownOption[]>(() => [
 
 <template>
   <div
+    ref="edit_menu"
     data-testid="deck-footer-actions"
     class="flex w-full items-center gap-2 px-(--dock-px) pt-(--dock-pt) pb-(--dock-pb)"
   >
@@ -72,7 +74,7 @@ const edit_options = computed<DropdownOption[]>(() => [
       size="lg"
       position="top-end"
       :options="edit_options"
-      @select="menu.onSelect"
+      @select="(option) => menu.onSelect(option, edit_menu?.querySelector('[data-testid=deck-footer-actions__edit-menu]') ?? edit_menu)"
     />
   </div>
 </template>
