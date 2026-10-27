@@ -7,6 +7,7 @@ import { PiniaColada, PiniaColadaQueryHooksPlugin } from '@pinia/colada'
 import { i18n } from '@/i18n'
 import { vSfx } from '@/sfx/directive'
 import { useSessionStore } from '@/stores/session'
+import { installExternalLinks } from '@/platform/links'
 
 // The router's own scrollBehavior (savedPosition ?? {top: 0}) only runs on
 // client-side navigations — a hard refresh bypasses it entirely and falls to
@@ -27,6 +28,8 @@ window.addEventListener('vite:preloadError', () => {
   sessionStorage.setItem(reload_key, '1')
   window.location.reload()
 })
+
+installExternalLinks()
 
 const app = createApp(App)
 const pinia = createPinia()
