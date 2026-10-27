@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 
 const POPUP_WIDTH = 500
 const POPUP_HEIGHT = 600
@@ -17,3 +17,21 @@ function openAuthPopupApp(): Window | null {
 export const openAuthPopup: (url: string) => Window | null = Capacitor.isNativePlatform()
   ? openAuthPopupApp
   : openAuthPopupWeb
+
+type WebAuthSessionPlugin = {
+  authenticate(options: { url: string; callbackScheme: string }): Promise<{ url: string | null }>
+}
+
+const WebAuthSession = registerPlugin<WebAuthSessionPlugin>('WebAuthSession')
+
+function authenticateWeb(): Promise<string | null> {
+  return Promise.reject(new Error('authenticate is only available in the app'))
+}
+
+async function authenticateApp(url: string, callbackScheme: string): Promise<string | null> {
+  const result = await WebAuthSession.authenticate({ url, callbackScheme })
+  return result.url ?? null
+}
+
+export const authenticate: (url: string, callbackScheme: string) => Promise<string | null> =
+  Capacitor.isNativePlatform() ? authenticateApp : authenticateWeb
