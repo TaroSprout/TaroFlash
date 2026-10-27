@@ -1,0 +1,28 @@
+@utility p-safe {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+@utility px-safe-* {
+  padding-left: max(--spacing(--value(number)), env(safe-area-inset-left));
+  padding-left: max(--value([*]), env(safe-area-inset-left));
+  padding-right: max(--spacing(--value(number)), env(safe-area-inset-right));
+  padding-right: max(--value([*]), env(safe-area-inset-right));
+}
+
+@utility mx-safe-* {
+  margin-left: max(--spacing(--value(number)), env(safe-area-inset-left));
+  margin-left: max(--value([*]), env(safe-area-inset-left));
+  margin-right: max(--spacing(--value(number)), env(safe-area-inset-right));
+  margin-right: max(--value([*]), env(safe-area-inset-right));
+}
+
+@utility pt-safe-* {
+  padding-top: calc(--spacing(--value(number)) + env(safe-area-inset-top));
+  padding-top: calc(--value([*]) + env(safe-area-inset-top));
+}
+
+@utility pb-safe-* {
+  padding-bottom: calc(--spacing(--value(number)) + env(safe-area-inset-bottom));
+  padding-bottom: calc(--value([*]) + env(safe-area-inset-bottom));
+}

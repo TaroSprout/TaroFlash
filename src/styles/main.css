@@ -14,6 +14,7 @@
 @import '@/styles/shimmer.css';
 @import '@/styles/jiggle.css';
 @import '@/styles/outline-utils.css';
+@import '@/styles/safe-area-utils.css';
 
 @theme {
   --*: initial;

@@ -82,11 +82,11 @@ function onClosePhoneSm(el: Element, done: () => void) {
 <template>
   <div
     data-testid="phone-stage"
-    class="fixed inset-0 z-100 flex justify-center pointer-events-none"
+    class="fixed inset-0 z-100 flex justify-center pointer-events-none pt-safe-0 pb-safe-0"
   >
     <div
       data-testid="phone-dock"
-      class="w-full max-w-[calc(var(--page-width)-var(--page-px)*2)] flex items-center justify-center mx-(--page-px) relative"
+      class="w-full max-w-[calc(var(--page-width)-var(--page-px)*2)] flex items-center justify-center mx-safe-(--page-px) relative"
     >
       <transition :css="false" @enter="onOpenBasePhone" @leave="onCloseBasePhone">
         <taro-phone-base v-if="store.is_open" class="z-10" @close="closePhone" />
