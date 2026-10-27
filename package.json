@@ -28,6 +28,7 @@
   },
   "dependencies": {
     "@capacitor/core": "^8.5.3",
+    "@capacitor/filesystem": "^8.1.5",
     "@capacitor/ios": "^8.5.3",
     "@ffmpeg/core": "^0.12.10",
     "@ffmpeg/ffmpeg": "^0.12.15",
@@ -52,6 +53,7 @@
     "@faker-js/faker": "^9.9.0",
     "@intlify/eslint-plugin-vue-i18n": "^4.3.0",
     "@intlify/unplugin-vue-i18n": "^6.0.8",
+    "@loom/studio": "link:/Users/chris/.loom/runtime/studio",
     "@pinia/testing": "^1.0.3",
     "@playwright/test": "^1.59.1",
     "@rushstack/eslint-patch": "^1.16.1",
@@ -88,8 +90,7 @@
     "vite-plus": "latest",
     "vite-svg-loader": "^5.1.1",
     "vitest": "npm:@voidzero-dev/vite-plus-test@^0.1.18",
-    "vue-tsc": "^2.2.12",
-    "@loom/studio": "link:/Users/chris/.loom/runtime/studio"
+    "vue-tsc": "^2.2.12"
   },
   "packageManager": "pnpm@10.32.1",
   "pnpm": {
