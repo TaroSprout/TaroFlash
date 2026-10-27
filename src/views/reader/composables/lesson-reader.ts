@@ -3,7 +3,8 @@ import type { InjectionKey, MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { emitSfx } from '@/sfx/bus'
 import { useNoticeStore } from '@/stores/notice-store'
-import { useLessonQuery, useLessonAudioUrlQuery } from '@/api/lessons'
+import { useLessonQuery, useLessonAudioUrlQuery, useLessonCollectionQuery } from '@/api/lessons'
+import { clearNowPlaying, setAudioMode, setNowPlaying, setPosition } from '@/platform/audio'
 import { useMemberCardIndexQuery } from '@/api/cards'
 import { useMemberDecksQuery } from '@/api/decks'
 import { useAudioPlayer } from './audio-player'
@@ -34,6 +35,10 @@ const WORD_SEEK_NUDGE_S = 0.001
 // How often to refetch a lesson the worker is still adding translations,
 // readings, paragraphs and chapters to.
 const ENRICH_POLL_MS = 5000
+// The Now Playing card's artwork, the app icon.
+const NOW_PLAYING_ARTWORK = '/app-icon.png'
+// The lock-screen skip buttons' step, matching the reader's own.
+const SKIP_SECONDS = 10
 
 /** Whether two sets hold the same values. */
 function sameSet(a: ReadonlySet<number>, b: ReadonlySet<number>): boolean {
@@ -174,6 +179,56 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
   // Speed persists across lessons: seed the player from the saved rate, write changes back.
   player.setPlaybackRate(saved_playback_rate.value)
   watch(player.playback_rate, (rate) => (saved_playback_rate.value = rate))
+
+  // The Now Playing card: the lesson's title over its collection's name. The
+  // platform layer owns the media session; the reader only hands it the state.
+  const { data: collection } = useLessonCollectionQuery(() => lesson.value?.collection_id ?? 0)
+  watch(
+    () => [lesson.value?.title, collection.value?.title] as const,
+    ([title, artist]) => {
+      if (!title) return
+      setNowPlaying({
+        title,
+        artist: artist ?? '',
+        artwork: NOW_PLAYING_ARTWORK,
+        handlers: {
+          play: () => player.play(),
+          pause: () => player.pause(),
+          seekBy: (delta) => player.skip(delta > 0 ? SKIP_SECONDS : -SKIP_SECONDS),
+          seekTo: (seconds) => player.seek(seconds)
+        }
+      })
+    },
+    { immediate: true }
+  )
+
+  watch(
+    () =>
+      [
+        player.is_playing.value,
+        player.playback_rate.value,
+        player.duration.value,
+        player.seeked.value
+      ] as const,
+    () =>
+      setPosition({
+        duration: player.duration.value,
+        position: player.current_time.value,
+        rate: player.playback_rate.value
+      }),
+    { immediate: true }
+  )
+
+  // Playing asks the OS for playback audio (through the silent switch, on the
+  // lock screen); otherwise the sound effects follow the switch.
+  watch(player.is_playing, (playing) => setAudioMode(playing ? 'playback' : 'ambient'), {
+    immediate: true
+  })
+
+  onScopeDispose(() => {
+    setAudioMode('ambient')
+    clearNowPlaying()
+  })
 
   const selection = ref<TermSelection | null>(null)
   const popover_open = ref(false)
