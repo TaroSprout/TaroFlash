@@ -234,6 +234,8 @@ export const useSessionStore = defineStore('sessionStore', () => {
       return
     }
 
+    if (outcome === 'cancelled') return
+
     // Popup leg only: a redirect lands on /auth/callback in a fresh page load.
     if (await isNewAccountSession()) tracking.trackSignupCompleted()
 

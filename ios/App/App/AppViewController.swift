@@ -7,5 +7,6 @@ class AppViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(RefreshPlugin())
         bridge?.registerPluginInstance(FileSharePlugin())
         bridge?.registerPluginInstance(AudioSessionPlugin())
+        bridge?.registerPluginInstance(WebAuthSessionPlugin())
     }
 }
