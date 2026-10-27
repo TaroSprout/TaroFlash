@@ -7,7 +7,7 @@ import { useCardPrompts, type CardSelection, type CardMutations } from '@/compos
 import { useAllCardsInDeckQuery } from '@/api/cards'
 import type { useDeckQuery } from '@/api/decks'
 import { cardsToCsv, deckExportFilename } from '@/utils/card/csv'
-import { downloadTextFile } from '@/utils/download'
+import { shareFile } from '@/platform/share'
 import type { VirtualCardList } from './virtual-list'
 import type { DeckViewShell } from './view-shell'
 
@@ -196,22 +196,25 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
     return result.status === 'success' ? result.data : []
   }
 
-  /** Download `cards` as CSV and toast the count. No-op on an empty result. */
-  function exportCards(cards: Card[]) {
+  /** Share `cards` as CSV and toast the count once shared. No-op on an empty result. */
+  async function exportCards(cards: Card[], anchor: Element | null) {
     if (cards.length === 0) return
 
     const filename = deckExportFilename(deck_query.data.value?.title)
     const csv = cardsToCsv(cards)
 
-    downloadTextFile(filename, csv)
-    notice.success(t('toast.success.cards-exported', { count: cards.length }))
+    const outcome = await shareFile(filename, csv, 'text/csv', anchor)
+
+    if (outcome === 'shared') {
+      notice.success(t('toast.success.cards-exported', { count: cards.length }))
+    }
   }
 
   /** Exports the whole deck, whatever happens to be selected. */
-  async function onExportCards() {
+  async function onExportCards(anchor: Element | null = null) {
     const cards = await resolveAllCards()
 
-    exportCards(cards)
+    await exportCards(cards, anchor)
   }
 
   /**
@@ -220,18 +223,18 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
    * Under "select all" the pick is held as exclusions, so it covers cards the
    * grid never loaded — that case reads the deck in full before filtering.
    */
-  async function onExportSelection() {
+  async function onExportSelection(anchor: Element | null = null) {
     if (!selection.select_all_mode.value) {
       const picked = selection.filterSelected(list.persisted_cards.value)
 
-      exportCards(picked)
+      await exportCards(picked, anchor)
       return
     }
 
     const all = await resolveAllCards()
     const picked = all.filter((card) => card.id !== undefined && selection.isCardSelected(card.id))
 
-    exportCards(picked)
+    await exportCards(picked, anchor)
   }
 
   return {
