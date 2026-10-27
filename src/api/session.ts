@@ -1,6 +1,7 @@
 import { AUTH_STORAGE_KEY, supabase } from '@/supabase-client'
 import { isAuthRetryableFetchError, type Session, type User } from '@supabase/supabase-js'
 import logger from '@/utils/logger'
+import { openAuthPopup } from '@/platform/auth'
 
 export type SignupEmailOptions = {
   display_name?: string
@@ -367,13 +368,7 @@ async function runOAuthFlow(
     throw error ?? new Error('No URL returned')
   }
 
-  const width = 500
-  const height = 600
-  const left = window.screenX + (window.outerWidth - width) / 2
-  const top = window.screenY + (window.outerHeight - height) / 2
-  const popupFeatures = `width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`
-
-  const popup = window.open(data.url, 'oauthFlow', popupFeatures)
+  const popup = openAuthPopup(data.url)
 
   if (!popup || popup.closed || typeof popup.closed === 'undefined') {
     window.location.href = data.url
