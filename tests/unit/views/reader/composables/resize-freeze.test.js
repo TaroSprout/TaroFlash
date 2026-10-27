@@ -67,7 +67,7 @@ function resizeTo(el, width, height = el.clientHeight) {
   FakeResizeObserver.instances.at(-1).cb()
 }
 
-function withResizeFreeze({ viewport_el, ready = ref(true) } = {}) {
+function withResizeFreeze({ viewport_el, ready = ref(true), loaded = ref(true) } = {}) {
   let result
   const viewport = shallowRef(viewport_el ?? makeEl(0, 0))
   const layer = document.createElement('div')
@@ -76,7 +76,7 @@ function withResizeFreeze({ viewport_el, ready = ref(true) } = {}) {
     setup() {
       result = useResizeFreeze({ viewport, layers: () => [layer, null], phase: () => phase.value })
       const phase = useReaderPhase({
-        loaded: true,
+        loaded,
         laid_out: ready,
         resize: result.stage,
         moving: false
@@ -89,7 +89,7 @@ function withResizeFreeze({ viewport_el, ready = ref(true) } = {}) {
   host.mount(document.createElement('div'))
   app = host
 
-  return { ...result, viewport, layer, ready }
+  return { ...result, viewport, layer, ready, loaded }
 }
 
 describe('useResizeFreeze', () => {
@@ -114,6 +114,36 @@ describe('useResizeFreeze', () => {
 
     expect(stage.value).toBe('idle')
     expect(mockTakeSnapshot).not.toHaveBeenCalled()
+  })
+
+  test('while loading, a resize commits at once with no snapshot over the skeleton', () => {
+    const viewport_el = makeEl(500, 800)
+    const { viewport_width, viewport_height, stage, phase } = withResizeFreeze({
+      viewport_el,
+      loaded: ref(false)
+    })
+    FakeResizeObserver.instances.at(-1).cb()
+
+    resizeTo(viewport_el, 600, 700)
+
+    expect(viewport_width.value).toBe(600)
+    expect(viewport_height.value).toBe(700)
+    expect(stage.value).toBe('idle')
+    expect(phase.value).toBe('loading')
+    expect(mockTakeSnapshot).not.toHaveBeenCalled()
+  })
+
+  test('once the lesson is in, a resize freezes again', () => {
+    const viewport_el = makeEl(500, 800)
+    const { stage, loaded } = withResizeFreeze({ viewport_el, loaded: ref(false) })
+    FakeResizeObserver.instances.at(-1).cb()
+    resizeTo(viewport_el, 600)
+
+    loaded.value = true
+    resizeTo(viewport_el, 700)
+
+    expect(stage.value).toBe('resizing')
+    expect(mockTakeSnapshot).toHaveBeenCalledOnce()
   })
 
   test('snapshots the shown layers at the first change and holds the old size', () => {
@@ -166,11 +196,13 @@ describe('useResizeFreeze', () => {
 
   test('keeps the snapshot until the new layout is ready', async () => {
     const viewport_el = makeEl(500, 800)
-    const ready = ref(false)
+    const ready = ref(true)
     const { viewport_width, stage } = withResizeFreeze({ viewport_el, ready })
     FakeResizeObserver.instances.at(-1).cb()
 
     resizeTo(viewport_el, 600)
+    // The new size reflows the spread, which is not laid out again until it measures.
+    ready.value = false
     vi.advanceTimersByTime(300)
     await flushPromises()
 
@@ -187,12 +219,11 @@ describe('useResizeFreeze', () => {
 
   test('a layout ready before the size commits does not reveal early', async () => {
     const viewport_el = makeEl(500, 800)
-    const ready = ref(false)
+    const ready = ref(true)
     const { stage } = withResizeFreeze({ viewport_el, ready })
     FakeResizeObserver.instances.at(-1).cb()
 
     resizeTo(viewport_el, 600)
-    ready.value = true
     await flushPromises()
 
     expect(stage.value).toBe('resizing')
