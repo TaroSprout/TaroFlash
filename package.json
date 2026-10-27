@@ -20,9 +20,14 @@
     "copy-tbd:check": "node scripts/copy-tbd-check.mjs",
     "build:email-templates": "node scripts/build-email-templates.mjs",
     "gen:palette-css": "node scripts/gen-palette-css.ts",
-    "gen:motion-css": "node scripts/gen-motion-css.ts"
+    "gen:motion-css": "node scripts/gen-motion-css.ts",
+    "capacitor:sync:before": "node scripts/copy-app-icon.mjs",
+    "ios:build": "doppler run --config prd -- vp build && cap sync ios",
+    "ios:run": "vp run ios:build && cap run ios"
   },
   "dependencies": {
+    "@capacitor/core": "^8.5.3",
+    "@capacitor/ios": "^8.5.3",
     "@ffmpeg/core": "^0.12.10",
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
@@ -42,6 +47,7 @@
     "vue-router": "^4.6.4"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.5.3",
     "@faker-js/faker": "^9.9.0",
     "@intlify/eslint-plugin-vue-i18n": "^4.3.0",
     "@intlify/unplugin-vue-i18n": "^6.0.8",
