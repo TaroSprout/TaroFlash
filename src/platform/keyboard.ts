@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { Keyboard } from '@capacitor/keyboard'
 
 export type KeyboardListener = (is_open: boolean) => void
 
@@ -53,7 +54,24 @@ function onKeyboardWeb(listener: KeyboardListener): () => void {
   }
 }
 
-const onKeyboardApp = onKeyboardWeb
+function onKeyboardApp(listener: KeyboardListener): () => void {
+  const root = document.documentElement
+  const handles = [
+    Keyboard.addListener('keyboardWillShow', ({ keyboardHeight }) => {
+      root.style.setProperty('--keyboard-height', `${keyboardHeight}px`)
+      listener(true)
+    }),
+    Keyboard.addListener('keyboardWillHide', () => {
+      root.style.setProperty('--keyboard-height', '0px')
+      listener(false)
+    })
+  ]
+
+  return () => {
+    handles.forEach((handle) => void handle.then((h) => h.remove()))
+    root.style.setProperty('--keyboard-height', '0px')
+  }
+}
 
 export const onKeyboard: (listener: KeyboardListener) => () => void = Capacitor.isNativePlatform()
   ? onKeyboardApp
