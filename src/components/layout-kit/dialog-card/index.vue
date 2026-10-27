@@ -139,7 +139,7 @@ defineExpose({ viewport })
         SIZE_CLASSES[size],
         bg_class,
         gridRowsClass(),
-        viewport === 'mobile' ? 'h-full! w-full! rounded-none!' : 'rounded-8 bevel-lg',
+        viewport === 'mobile' ? 'h-full! w-full! rounded-none! p-safe' : 'rounded-8 bevel-lg',
         attrs.class
       ]"
       :style="[card_style, bodyPaddingStyle(), attrs.style]"
