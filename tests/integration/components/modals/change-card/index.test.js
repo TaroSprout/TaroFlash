@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
+import { shallowMount, flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -20,15 +20,18 @@ vi.mock('gsap', () => ({
   }
 }))
 
-vi.mock('@/views/settings/tab-subscription/use-change-cc', () => ({
-  useChangeCard: () => ({
-    is_loading: changeCardState.is_loading,
-    is_submitting: changeCardState.is_submitting,
-    is_ready: changeCardState.is_ready,
-    load_error: changeCardState.load_error,
-    onSubmit: mockOnSubmit
-  })
+const { mockUseChangeCard, mockPolicy, mockOpenExternal } = vi.hoisted(() => ({
+  mockUseChangeCard: vi.fn(),
+  mockPolicy: { payments: 'in-app' },
+  mockOpenExternal: vi.fn()
 }))
+
+vi.mock('@/views/settings/tab-subscription/use-change-cc', () => ({
+  useChangeCard: mockUseChangeCard
+}))
+
+vi.mock('@/platform/policy', () => ({ policy: mockPolicy }))
+vi.mock('@/platform/links', () => ({ openExternal: mockOpenExternal }))
 
 import ChangeCardModal from '@/views/settings/tab-subscription/change-cc-modal.vue'
 import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
@@ -57,6 +60,15 @@ beforeEach(() => {
   changeCardState.is_ready.value = true
   changeCardState.load_error.value = false
   mockOnSubmit.mockReset()
+  mockPolicy.payments = 'in-app'
+  mockOpenExternal.mockReset()
+  mockUseChangeCard.mockReset().mockImplementation(() => ({
+    is_loading: changeCardState.is_loading,
+    is_submitting: changeCardState.is_submitting,
+    is_ready: changeCardState.is_ready,
+    load_error: changeCardState.load_error,
+    onSubmit: mockOnSubmit
+  }))
 })
 
 // ── has_existing_card locale switching ─────────────────────────────
@@ -148,5 +160,51 @@ describe('ChangeCardModal — close', () => {
     findButton(wrapper, 'dialog-card__close').vm.$emit('press')
 
     expect(dismiss).toHaveBeenCalled()
+  })
+})
+
+describe('ChangeCardModal — payments policy', () => {
+  test('in-app payments render the card form and start a setup session', () => {
+    const wrapper = mountChangeCardModal()
+
+    expect(mockUseChangeCard).toHaveBeenCalledOnce()
+    expect(wrapper.find('[data-testid="change-card-modal__payment-element"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="change-card-modal__submit"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="change-card-modal__in-app"]').exists()).toBe(false)
+  })
+
+  test('website payments render no card form and never start a setup session', () => {
+    mockPolicy.payments = 'website'
+    const wrapper = mountChangeCardModal({ has_existing_card: true })
+
+    expect(mockUseChangeCard).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-testid="change-card-modal__payment-element"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="change-card-modal__submit"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="change-card-modal__loading"]').exists()).toBe(false)
+  })
+
+  test('website payments show the notice and the open-site button', () => {
+    mockPolicy.payments = 'website'
+    const wrapper = mountChangeCardModal({ has_existing_card: true })
+
+    expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe(
+      'Continue on taro-flash.com'
+    )
+    expect(wrapper.find('[data-testid="change-card-modal__in-app"]').text()).toBe(
+      "Payments aren't available in the app yet."
+    )
+    expect(findButton(wrapper, 'change-card-modal__open-site').text()).toBe('Open taro-flash.com')
+  })
+
+  test('pressing open-site dismisses the modal and opens the website', async () => {
+    mockPolicy.payments = 'website'
+    const dismiss = vi.fn()
+    const wrapper = mountChangeCardModal({ dismiss })
+
+    findButton(wrapper, 'change-card-modal__open-site').vm.$emit('press')
+    await flushPromises()
+
+    expect(dismiss).toHaveBeenCalledOnce()
+    expect(mockOpenExternal).toHaveBeenCalledExactlyOnceWith('https://taro-flash.com')
   })
 })

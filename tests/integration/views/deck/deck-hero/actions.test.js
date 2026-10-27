@@ -91,9 +91,9 @@ import { cardSearchKey } from '@/views/deck/composables/card-search'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-editor'
 
-function makeEditor({ onSelectCard = vi.fn() } = {}) {
+function makeEditor({ onSelectCard = vi.fn(), onExportCards = vi.fn() } = {}) {
   return {
-    actions: { onSelectCard }
+    actions: { onSelectCard, onExportCards }
   }
 }
 
@@ -237,6 +237,15 @@ describe('deck-hero/actions', () => {
     const wrapper = mount({ editor: makeEditor({ onSelectCard }) })
     await selectBtn(wrapper).trigger('click')
     expect(onSelectCard).toHaveBeenCalledWith()
+  })
+
+  test('clicking export calls actions.onExportCards anchored to the edit-action wrapper', async () => {
+    const editor = makeEditor()
+    const wrapper = mount({ editor })
+    await optionBtns(wrapper)[3].trigger('click')
+    expect(editor.actions.onExportCards).toHaveBeenCalledExactlyOnceWith(
+      wrapper.find('[data-testid="deck-hero__edit-action"]').element
+    )
   })
 
   test('select-cards click is a no-op when no editor is provided', async () => {

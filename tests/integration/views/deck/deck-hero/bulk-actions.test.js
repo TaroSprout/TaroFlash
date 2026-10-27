@@ -156,10 +156,12 @@ describe('deck-hero/bulk-actions', () => {
     expect(values.indexOf('export')).toBe(values.indexOf('move') + 1)
   })
 
-  test('navigating export calls actions.onExportSelection', async () => {
+  test('navigating export calls actions.onExportSelection anchored to the bulk-actions root', async () => {
     const { wrapper, editor } = mount(makeEditor({ selected_count: 1 }))
     await exportEntry(wrapper).trigger('click')
-    expect(editor.actions.onExportSelection).toHaveBeenCalledOnce()
+    expect(editor.actions.onExportSelection).toHaveBeenCalledExactlyOnceWith(
+      wrapper.find('[data-testid="bulk-actions"]').element
+    )
   })
 
   test('clicking delete calls actions.onDeleteCards', async () => {

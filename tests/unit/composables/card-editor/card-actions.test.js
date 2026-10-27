@@ -18,9 +18,9 @@ const { mockNotice } = vi.hoisted(() => ({
   mockNotice: { error: vi.fn(), success: vi.fn(), warn: vi.fn() }
 }))
 
-const { mockUseAllCardsInDeckQuery, mockDownloadTextFile, mockCardsToCsv } = vi.hoisted(() => ({
+const { mockUseAllCardsInDeckQuery, mockShareFile, mockCardsToCsv } = vi.hoisted(() => ({
   mockUseAllCardsInDeckQuery: vi.fn(),
-  mockDownloadTextFile: vi.fn(),
+  mockShareFile: vi.fn(),
   mockCardsToCsv: vi.fn(() => 'csv-body')
 }))
 
@@ -35,7 +35,7 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
 vi.mock('@/components/card-actions/move-cards-modal.vue', () => ({ default: {} }))
 vi.mock('@/stores/notice-store', () => ({ useNoticeStore: () => mockNotice }))
 vi.mock('@/api/cards', () => ({ useAllCardsInDeckQuery: mockUseAllCardsInDeckQuery }))
-vi.mock('@/utils/download', () => ({ downloadTextFile: mockDownloadTextFile }))
+vi.mock('@/platform/share', () => ({ shareFile: mockShareFile }))
 vi.mock('@/utils/animations/deck-grid', () => ({
   popDeckIn: mockPopDeckIn,
   popDeckOut: mockPopDeckOut
@@ -150,7 +150,7 @@ describe('useCardActions', () => {
     mockNotice.error.mockReset()
     mockNotice.success.mockReset()
     mockT.mockClear()
-    mockDownloadTextFile.mockReset()
+    mockShareFile.mockReset().mockResolvedValue('shared')
     mockCardsToCsv.mockReset().mockReturnValue('csv-body')
     mockUseAllCardsInDeckQuery.mockReset()
     mockPopDeckIn.mockClear()
@@ -526,16 +526,33 @@ describe('useCardActions', () => {
       expect(mockCardsToCsv).toHaveBeenCalledWith(cards)
     })
 
-    test('downloads with the deck-title filename and toasts the real exported count', async () => {
+    test('shares the CSV under the deck-title filename from the anchor and toasts the real exported count', async () => {
       const cards = [makeCard({ id: 1 }), makeCard({ id: 2 }), makeCard({ id: 3 })]
       const deck_query = makeDeckQuery({ title: 'My Deck' })
       const { actions } = makeActions({ all_cards_query: makeAllCardsQuery(cards), deck_query })
+      const anchor = document.createElement('button')
 
-      await actions.onExportCards()
+      await actions.onExportCards(anchor)
 
-      expect(mockDownloadTextFile).toHaveBeenCalledWith('My Deck.csv', 'csv-body')
+      expect(mockShareFile).toHaveBeenCalledExactlyOnceWith(
+        'My Deck.csv',
+        'csv-body',
+        'text/csv',
+        anchor
+      )
       expect(mockT).toHaveBeenCalledWith('toast.success.cards-exported', { count: 3 })
       expect(mockNotice.success).toHaveBeenCalledWith('toast.success.cards-exported')
+    })
+
+    test('does not toast when the share sheet is dismissed', async () => {
+      mockShareFile.mockResolvedValue('dismissed')
+      const cards = [makeCard({ id: 1 })]
+      const { actions } = makeActions({ all_cards_query: makeAllCardsQuery(cards) })
+
+      await actions.onExportCards(null)
+
+      expect(mockShareFile).toHaveBeenCalledOnce()
+      expect(mockNotice.success).not.toHaveBeenCalled()
     })
 
     test('is a no-op on an empty deck: no download, no toast', async () => {
@@ -543,7 +560,7 @@ describe('useCardActions', () => {
 
       await actions.onExportCards()
 
-      expect(mockDownloadTextFile).not.toHaveBeenCalled()
+      expect(mockShareFile).not.toHaveBeenCalled()
       expect(mockNotice.success).not.toHaveBeenCalled()
     })
   })
@@ -580,7 +597,7 @@ describe('useCardActions', () => {
 
       await actions.onExportSelection()
 
-      expect(mockDownloadTextFile).not.toHaveBeenCalled()
+      expect(mockShareFile).not.toHaveBeenCalled()
       expect(mockNotice.success).not.toHaveBeenCalled()
     })
 
@@ -594,6 +611,24 @@ describe('useCardActions', () => {
       await actions.onExportSelection()
 
       expect(mockT).toHaveBeenCalledWith('toast.success.cards-exported', { count: 2 })
+    })
+
+    test('passes the anchor through to the share sheet in normal and select-all mode', async () => {
+      const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
+      const anchor = document.createElement('div')
+      const normal = makeActions({
+        list: makeList({ persisted: cards }),
+        selection: makeSelection({ selected_ids: [1] })
+      })
+      const select_all = makeActions({
+        selection: makeSelection({ select_all: true }),
+        all_cards_query: makeAllCardsQuery(cards)
+      })
+
+      await normal.actions.onExportSelection(anchor)
+      await select_all.actions.onExportSelection(anchor)
+
+      expect(mockShareFile.mock.calls.map((call) => call[3])).toEqual([anchor, anchor])
     })
   })
 })

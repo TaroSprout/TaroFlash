@@ -276,12 +276,13 @@ describe('useCardEditMenu — onSelect', () => {
     expect(shell.setMode).toHaveBeenCalledWith('import')
   })
 
-  test('onSelect({value:"export"}) calls editor.actions.onExportCards', () => {
+  test('onSelect({value:"export"}) calls editor.actions.onExportCards with the menu anchor', () => {
     const editor = makeEditor()
     const r = setup({ editor })
     app = r.app
-    r.result.onSelect({ value: 'export' })
-    expect(editor.actions.onExportCards).toHaveBeenCalledOnce()
+    const anchor = document.createElement('div')
+    r.result.onSelect({ value: 'export' }, anchor)
+    expect(editor.actions.onExportCards).toHaveBeenCalledExactlyOnceWith(anchor)
   })
 
   test('onSelect({value:"appearance"}) opens settings modal with the deck', () => {

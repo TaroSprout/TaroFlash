@@ -22,13 +22,18 @@ vi.mock('gsap', () => ({
   }
 }))
 
-vi.mock('@/components/billing/checkout-modal/use-checkout', () => ({
-  useCheckout: () => ({
-    status: checkoutState.status,
-    is_ready: checkoutState.is_ready,
-    onSubmit: mockOnSubmit
-  })
+const { mockUseCheckout, mockPolicy, mockOpenExternal } = vi.hoisted(() => ({
+  mockUseCheckout: vi.fn(),
+  mockPolicy: { payments: 'in-app' },
+  mockOpenExternal: vi.fn()
 }))
+
+vi.mock('@/components/billing/checkout-modal/use-checkout', () => ({
+  useCheckout: mockUseCheckout
+}))
+
+vi.mock('@/platform/policy', () => ({ policy: mockPolicy }))
+vi.mock('@/platform/links', () => ({ openExternal: mockOpenExternal }))
 
 // dialog-card's provideDialogCardViewport calls useMatchMedia under the hood —
 // mocking it here lets tests flip the resolved viewport for checkout's default
@@ -70,6 +75,61 @@ beforeEach(() => {
   mediaState.is_mobile.value = false
   mockOnSubmit.mockReset()
   capturedQueries.length = 0
+  mockPolicy.payments = 'in-app'
+  mockOpenExternal.mockReset()
+  mockUseCheckout.mockReset().mockImplementation(() => ({
+    status: checkoutState.status,
+    is_ready: checkoutState.is_ready,
+    onSubmit: mockOnSubmit
+  }))
+})
+
+describe('Checkout — payments policy', () => {
+  test('in-app payments render the payment form and start a checkout session', () => {
+    const wrapper = mountCheckout()
+
+    expect(mockUseCheckout).toHaveBeenCalledOnce()
+    expect(wrapper.find('[data-testid="checkout__payment-element"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="checkout-in-app"]').exists()).toBe(false)
+  })
+
+  test('website payments render no payment form and never start a checkout session', () => {
+    mockPolicy.payments = 'website'
+    const wrapper = mountCheckout()
+
+    expect(mockUseCheckout).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-testid="checkout"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="checkout__payment-element"]').exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'CheckoutFooter' }).exists()).toBe(false)
+  })
+
+  test('website payments show the notice and the open-site button', () => {
+    mockPolicy.payments = 'website'
+    const wrapper = mountCheckout()
+
+    expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe(
+      'Continue on taro-flash.com'
+    )
+    expect(wrapper.find('[data-testid="checkout-in-app__body"]').text()).toBe(
+      "Payments aren't available in the app yet."
+    )
+    expect(wrapper.find('[data-testid="checkout-in-app__open-site"]').exists()).toBe(true)
+  })
+
+  test('pressing open-site dismisses the modal and opens the website', async () => {
+    mockPolicy.payments = 'website'
+    const dismiss = vi.fn()
+    const wrapper = mountCheckout({ dismiss })
+
+    wrapper
+      .findAllComponents({ name: 'UiButton' })
+      .find((button) => button.attributes('data-testid') === 'checkout-in-app__open-site')
+      .vm.$emit('press')
+    await flushPromises()
+
+    expect(dismiss).toHaveBeenCalledOnce()
+    expect(mockOpenExternal).toHaveBeenCalledExactlyOnceWith('https://taro-flash.com')
+  })
 })
 
 // ── Header ──────────────────────────────────────────────────────────────────────
