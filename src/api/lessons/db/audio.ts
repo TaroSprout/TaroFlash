@@ -1,5 +1,5 @@
 import * as tus from 'tus-js-client'
-import { supabase } from '@/supabase-client'
+import { supabase, SUPABASE_URL } from '@/supabase-client'
 import logger from '@/utils/logger'
 
 const BUCKET = 'audio-lessons'
@@ -19,11 +19,9 @@ export async function uploadLessonAudio(path: string, file: File | Blob): Promis
 
   if (!session) throw new Error('Not authenticated')
 
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
-
   return new Promise<void>((resolve, reject) => {
     const upload = new tus.Upload(file, {
-      endpoint: `${supabaseUrl}/storage/v1/upload/resumable`,
+      endpoint: `${SUPABASE_URL}/storage/v1/upload/resumable`,
       retryDelays: [0, 3_000, 5_000, 10_000, 20_000],
       headers: {
         authorization: `Bearer ${session.access_token}`,
