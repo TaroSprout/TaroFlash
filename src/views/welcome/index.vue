@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useThemeStatusBarText } from '@/composables/ui/theme-status-bar-text'
 import { useSessionStore } from '@/stores/session'
 import { onMounted, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
@@ -20,6 +21,7 @@ const features = useTemplateRef('features')
 const roadmap = useTemplateRef('roadmap')
 
 provideWelcomeLayout()
+useThemeStatusBarText()
 
 // A recovery mount returns early — captureReturnDestination only runs for a normal signed-out visit.
 onMounted(async () => {

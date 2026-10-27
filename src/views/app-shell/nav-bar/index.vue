@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useStatusBarText } from '@/composables/ui/status-bar-text'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import BackButton from '@/views/app-shell/nav-bar/back-button.vue'
 
 const { t } = useI18n()
+useStatusBarText('light')
 const nav_bar = useTemplateRef('nav-bar')
 
 function publishHeight() {
