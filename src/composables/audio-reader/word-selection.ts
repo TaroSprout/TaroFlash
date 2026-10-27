@@ -2,6 +2,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, toValue, watch } f
 import type { MaybeRefOrGetter, Ref, ShallowRef } from 'vue'
 import { useStagedTap } from '@/composables/ui/staged-tap'
 import { emitSfx } from '@/sfx/bus'
+import { tap as hapticTap } from '@/platform/haptics'
 import { cleanTerm, markTermInSentence, type SentenceWords } from '@/utils/transcript'
 import {
   moveReaderCursor,
@@ -567,7 +568,7 @@ export function useWordSelection(options: WordSelectionOptions) {
     anchor_index.value = tap.index
     focus_index.value = tap.index
     touch_point.value = { x: tap.x, y: tap.y }
-    navigator.vibrate?.(10)
+    hapticTap()
     emitSfx('gesture.tick')
   }
 
