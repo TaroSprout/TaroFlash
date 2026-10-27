@@ -68,7 +68,7 @@ watch(is_visible, publishHeight, { flush: 'post' })
       ref="bar"
       data-testid="mobile-dock-host"
       data-station="panel"
-      class="fixed bottom-0 left-0 z-30 w-full rounded-t-6 bg-surface contain-[layout_style] transform-[translateZ(0)] sm:bottom-3 sm:left-auto sm:right-3 sm:w-96 sm:rounded-6 [--dock-px:1.25rem] [--dock-pt:1rem] [--dock-pb:0.5rem] ring-1 ring-line"
+      class="fixed bottom-0 left-0 z-30 w-full rounded-t-6 bg-surface contain-[layout_style] transform-[translateZ(0)] sm:bottom-[calc(0.75rem+env(safe-area-inset-bottom))] sm:left-auto sm:right-[calc(0.75rem+env(safe-area-inset-right))] sm:w-96 sm:rounded-6 [--dock-px:1.25rem] [--dock-pt:1rem] [--dock-pb:0.5rem] ring-1 ring-line"
       :class="
         has_edge_allowance && '[--dock-pb:max(1rem,calc(0.5rem+env(safe-area-inset-bottom)))]'
       "

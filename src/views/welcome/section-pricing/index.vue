@@ -13,7 +13,7 @@ const { t } = useI18n()
     class="w-full bg-(--color-accent) py-25 sm:py-30 mlg:py-40 wave-top-[30px] bgx-bank-note bgx-size-32 bgx-opacity-10"
   >
     <div
-      class="w-full max-w-(--page-width) mx-auto px-4 sm:px-16 flex flex-col gap-14 items-center"
+      class="w-full max-w-(--page-width) mx-auto px-safe-4 sm:px-safe-16 flex flex-col gap-14 items-center"
     >
       <section-header
         on-accent
