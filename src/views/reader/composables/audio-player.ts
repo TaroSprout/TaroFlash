@@ -24,6 +24,8 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
   // True once the bound source's metadata is in (so seeking sticks); flips back to
   // false on `emptied` when the src swaps to another chapter, awaiting its load.
   const loaded = ref(false)
+  // Bumped each time a seek lands, so the lock-screen position can follow a scrub.
+  const seeked = ref(0)
 
   let el: HTMLAudioElement | null = null
   let raf = 0
@@ -42,12 +44,15 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
     if (!el) return
     current_time.value = el.currentTime
 
-    if (clip_end !== null && el.currentTime >= clip_end) {
-      pause()
-      return
-    }
+    if (stopAtClipEnd()) return
 
     raf = requestAnimationFrame(tick)
+  }
+
+  function stopAtClipEnd(): boolean {
+    if (!el || clip_end === null || el.currentTime < clip_end) return false
+    pause()
+    return true
   }
 
   function startTicking() {
@@ -70,6 +75,10 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
     duration.value = 0
   }
 
+  function onSeeked() {
+    seeked.value++
+  }
+
   function onPlay() {
     is_playing.value = true
     startTicking()
@@ -88,8 +97,12 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
   // `timeupdate` fires from the media pipeline itself (~4 Hz, independent of rAF),
   // so syncing here too — playing or not — is a backstop that lets the cursor
   // self-heal instead of needing a manual seek.
+  // It also ends a clip: the rAF loop freezes while the app is hidden, but
+  // `timeupdate` keeps firing, so a clip playing at lock stops at its sentence's end.
   function onTimeUpdate() {
-    if (el) current_time.value = el.currentTime
+    if (!el) return
+    current_time.value = el.currentTime
+    stopAtClipEnd()
   }
 
   // Background tabs freeze rAF, so the tick loop stalls and `current_time` drifts
@@ -112,6 +125,7 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
     el.addEventListener('pause', onPause)
     el.addEventListener('ended', onPause)
     el.addEventListener('timeupdate', onTimeUpdate)
+    el.addEventListener('seeked', onSeeked)
     document.addEventListener('visibilitychange', onVisible)
     if (el.readyState >= 1) onLoaded()
   }
@@ -126,6 +140,7 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
     el.removeEventListener('pause', onPause)
     el.removeEventListener('ended', onPause)
     el.removeEventListener('timeupdate', onTimeUpdate)
+    el.removeEventListener('seeked', onSeeked)
     document.removeEventListener('visibilitychange', onVisible)
     el = null
   }
@@ -213,6 +228,7 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
     is_playing,
     playback_rate,
     loaded,
+    seeked,
     play,
     pause,
     seek,
