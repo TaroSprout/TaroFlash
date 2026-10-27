@@ -23,7 +23,8 @@
     "gen:motion-css": "node scripts/gen-motion-css.ts",
     "capacitor:sync:before": "node scripts/copy-app-icon.mjs",
     "ios:build": "doppler run --config prd -- vp build && cap sync ios",
-    "ios:run": "vp run ios:build && cap run ios"
+    "ios:run": "vp run ios:build && cap run ios",
+    "ios:dev": "node scripts/ios-dev.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^8.5.3",

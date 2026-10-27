@@ -1,0 +1,69 @@
+import { execFileSync, spawn } from 'node:child_process'
+import { createServer } from 'node:net'
+
+const INTERFACE = 'en0'
+const PORT = 5173
+const SUPABASE_URL = 'http://localhost:54321'
+
+function fail(message) {
+  console.error(message)
+  process.exit(1)
+}
+
+function readLanAddress() {
+  try {
+    return execFileSync('ipconfig', ['getifaddr', INTERFACE], { encoding: 'utf8' }).trim()
+  } catch {
+    return ''
+  }
+}
+
+async function supabaseAnswers() {
+  try {
+    await fetch(SUPABASE_URL, { signal: AbortSignal.timeout(3000) })
+    return true
+  } catch {
+    return false
+  }
+}
+
+function portIsFree() {
+  return new Promise((resolve) => {
+    const server = createServer()
+    server.once('error', () => resolve(false))
+    server.listen(PORT, () => server.close(() => resolve(true)))
+  })
+}
+
+const address = readLanAddress()
+if (!address) fail(`No LAN address on ${INTERFACE}. Connect the Mac to a network on ${INTERFACE}.`)
+
+if (!(await supabaseAnswers())) {
+  fail(`Supabase does not answer at ${SUPABASE_URL}. Start the services, then run ios:dev again.`)
+}
+
+if (!(await portIsFree())) {
+  fail(`Port ${PORT} is in use. Stop the other dev server, then run ios:dev again.`)
+}
+
+const vite = spawn(
+  'doppler',
+  ['run', '--', 'vp', 'dev', '--host', '--port', String(PORT), '--strictPort'],
+  { stdio: 'inherit' }
+)
+
+function stop(code) {
+  vite.kill('SIGTERM')
+  process.exit(code)
+}
+
+vite.on('exit', (code) => process.exit(code ?? 1))
+process.on('SIGINT', () => stop(130))
+process.on('SIGTERM', () => stop(143))
+
+const cap = spawn(
+  'cap',
+  ['run', 'ios', '--live-reload', '--host', address, '--port', String(PORT)],
+  { stdio: 'inherit' }
+)
+cap.on('exit', (code) => stop(code ?? 0))
