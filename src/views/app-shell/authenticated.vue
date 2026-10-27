@@ -5,6 +5,10 @@ import MobileDockHost from '@/components/mobile-dock/mobile-dock-host.vue'
 import RouteSkeleton from '@/views/app-shell/route-skeleton.vue'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 import { computed, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { useQueryCache } from '@pinia/colada'
+import { onRefresh, setRefreshable } from '@/platform/refresh'
+import { useOverlayStore } from '@/stores/overlay-stack'
 import { providePageAnchor } from '@/views/app-shell/composables/page-anchor'
 import { useRouteTransition } from '@/composables/ui/route-transition'
 import { useResumeStudySession } from '@/views/study-session/composables/session-resume'
@@ -18,6 +22,20 @@ const member = useMemberStore()
 const { inset: page_anchor_inset } = providePageAnchor()
 
 useResumeStudySession()
+
+const route = useRoute()
+const overlays = useOverlayStore()
+const query_cache = useQueryCache()
+
+onRefresh(async () => {
+  await query_cache.invalidateQueries()
+})
+
+watch(
+  () => route.meta.refreshable === true && overlays.entries.length === 0,
+  (on) => setRefreshable(on),
+  { immediate: true }
+)
 
 /**
  * Masks the real route while it's mid-transition, and also for the whole

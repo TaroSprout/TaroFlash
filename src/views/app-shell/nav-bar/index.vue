@@ -25,6 +25,11 @@ onBeforeUnmount(() => resize_observer?.disconnect())
 </script>
 
 <template>
+  <div
+    data-testid="nav-bar__overscroll-fill"
+    aria-hidden="true"
+    class="absolute top-0 inset-x-0 -translate-y-full h-screen pointer-events-none bg-(--color-accent)"
+  />
   <nav
     data-testid="nav-bar-container"
     ref="nav-bar"
