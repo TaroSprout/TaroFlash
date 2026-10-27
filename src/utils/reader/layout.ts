@@ -192,7 +192,7 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
 // The reader's frame below the nav, shared by the reader and its skeleton so the
 // skeleton's viewport is the reader's to the pixel.
 export const READER_FRAME_CLASS =
-  'flex h-[calc(100dvh-var(--nav-height))] w-full flex-col overflow-hidden bg-surface px-safe-(--page-px) pb-4'
+  'flex h-[calc(100dvh-var(--nav-height))] w-full flex-col overflow-hidden bg-surface px-safe-(--page-px) pb-safe-4'
 
 /** The controls dock under the primary page: its width, inset by the page's own margins. */
 export function dockStyle(layout: ReaderLayout) {

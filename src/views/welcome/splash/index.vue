@@ -19,13 +19,13 @@ const height = useWelcomeHeight()
     <section
       data-testid="welcome-hero"
       data-station="window"
-      class="flex flex-col w-full h-[95lvh] min-h-160 py-7.5 max-lg:pb-10 max-h-250 relative bg-surface wave-bottom-[30px] bgx-dot-grid bgx-size-15 bgx-opacity-25 dark:bgx-opacity-10 bgx-color-(--color-raised-pattern) bg-center overflow-hidden"
+      class="flex flex-col w-full h-[95lvh] min-h-160 pt-safe-7.5 pb-7.5 max-lg:pb-10 max-h-250 relative bg-surface wave-bottom-[30px] bgx-dot-grid bgx-size-15 bgx-opacity-25 dark:bgx-opacity-10 bgx-color-(--color-raised-pattern) bg-center overflow-hidden"
     >
       <splash-nav />
 
       <div
         data-testid="welcome-hero__content"
-        class="w-full max-w-250 mx-auto px-4 sm:px-16 grow grid grid-cols-1 lg:grid-cols-[auto_auto] lg:grid-rows-2 gap-4 lg:gap-x-12 lg:gap-y-7 items-center justify-between max-lg:justify-items-center relative z-3"
+        class="w-full max-w-250 mx-auto px-safe-4 sm:px-safe-16 grow grid grid-cols-1 lg:grid-cols-[auto_auto] lg:grid-rows-2 gap-4 lg:gap-x-12 lg:gap-y-7 items-center justify-between max-lg:justify-items-center relative z-3"
         :class="height === 'short' ? 'content-around' : 'content-center'"
       >
         <splash-copy class="order-1 lg:col-start-1 lg:row-start-1 lg:self-end" />
