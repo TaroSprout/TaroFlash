@@ -21,6 +21,7 @@ const { open: openSignup } = useSignupModal()
 const resetPasswordModal = useResetPasswordModal()
 const features = useTemplateRef('features')
 const roadmap = useTemplateRef('roadmap')
+
 provideWelcomeLayout()
 useThemeStatusBarText()
 
