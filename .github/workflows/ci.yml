@@ -134,7 +134,7 @@ jobs:
         with:
           name: blob-unit-integration-${{ matrix.shard }}
           path: .vitest-reports/
-          retention-days: 30
+          retention-days: 1
           include-hidden-files: true
 
   # macOS minutes cost more than Linux, so this runs only when the paths filter
@@ -277,7 +277,7 @@ jobs:
         with:
           name: blob-contract
           path: .vitest-reports/
-          retention-days: 30
+          retention-days: 7
           include-hidden-files: true
 
   coverage-report:
