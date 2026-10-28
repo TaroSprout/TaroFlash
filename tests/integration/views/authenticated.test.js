@@ -377,5 +377,22 @@ describe('AuthenticatedView', () => {
 
       expect(query_cache.invalidateQueries).toHaveBeenCalledExactlyOnceWith()
     })
+
+    test('a refresh resolves once the queries are invalidated', async () => {
+      mountAuthenticated()
+      await flushPromises()
+      useQueryCache(activePinia).invalidateQueries.mockResolvedValue(undefined)
+
+      await expect(mockOnRefresh.mock.calls[0][0]()).resolves.toBeUndefined()
+    })
+
+    test('a refresh rejects when invalidating the queries fails', async () => {
+      mountAuthenticated()
+      await flushPromises()
+      const failure = new Error('invalidate failed')
+      useQueryCache(activePinia).invalidateQueries.mockRejectedValue(failure)
+
+      await expect(mockOnRefresh.mock.calls[0][0]()).rejects.toBe(failure)
+    })
   })
 })

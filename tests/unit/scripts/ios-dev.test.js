@@ -1,10 +1,11 @@
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vite-plus/test'
 
-const { execFileSync, spawn, createServer } = vi.hoisted(() => ({
+const { execFileSync, spawn, createServer, connect } = vi.hoisted(() => ({
   execFileSync: vi.fn(),
   spawn: vi.fn(),
-  createServer: vi.fn()
+  createServer: vi.fn(),
+  connect: vi.fn()
 }))
 
 vi.mock('node:child_process', async (importOriginal) => {
@@ -13,7 +14,7 @@ vi.mock('node:child_process', async (importOriginal) => {
 })
 vi.mock('node:net', async (importOriginal) => {
   const actual = await importOriginal()
-  return { ...actual, default: { ...actual, createServer }, createServer }
+  return { ...actual, default: { ...actual, createServer, connect }, createServer, connect }
 })
 
 class Exit extends Error {
@@ -29,6 +30,7 @@ let exitSpy
 let errorSpy
 let fetchMock
 let portFree
+let answeringHosts
 
 function fakeServer() {
   const server = new EventEmitter()
@@ -38,6 +40,16 @@ function fakeServer() {
   }
   server.close = (onClose) => onClose()
   return server
+}
+
+function fakeSocket({ host }) {
+  const socket = new EventEmitter()
+  socket.destroy = vi.fn()
+  queueMicrotask(() => {
+    if (answeringHosts.includes(host)) socket.emit('connect')
+    else socket.emit('error', new Error('ECONNREFUSED'))
+  })
+  return socket
 }
 
 function fakeChild() {
@@ -56,9 +68,11 @@ beforeEach(() => {
   children = []
   signalHandlers = {}
   portFree = true
+  answeringHosts = []
   execFileSync.mockReset().mockReturnValue('192.168.1.42\n')
   spawn.mockReset().mockImplementation(fakeChild)
   createServer.mockReset().mockImplementation(fakeServer)
+  connect.mockReset().mockImplementation(fakeSocket)
   fetchMock = vi.fn().mockResolvedValue(new Response(''))
   vi.stubGlobal('fetch', fetchMock)
   exitSpy = vi.spyOn(process, 'exit').mockImplementation((code) => {
@@ -138,6 +152,18 @@ describe('ios-dev', () => {
     )
     expect(spawn).not.toHaveBeenCalled()
   })
+
+  test.each(['127.0.0.1', '::1'])(
+    'exits with an error when a server holds the dev port on %s only',
+    async (host) => {
+      answeringHosts = [host]
+      await expect(run()).rejects.toEqual(new Exit(1))
+      expect(errorSpy).toHaveBeenCalledWith(
+        'Port 5173 is in use. Stop the other dev server, then run ios:dev again.'
+      )
+      expect(spawn).not.toHaveBeenCalled()
+    }
+  )
 
   test('stops vite with the cap exit code when cap exits', async () => {
     await run()

@@ -151,7 +151,12 @@ defineExpose({ viewport })
       <div
         data-testid="dialog-card__content"
         class="content-grid h-full w-full [row-gap:inherit]"
-        :class="[gridRowsClass(), viewport === 'mobile' ? 'p-safe' : '']"
+        :class="[
+          gridRowsClass(),
+          viewport === 'mobile'
+            ? 'pt-safe-0 px-safe-0 pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--keyboard-height,0px)))]'
+            : ''
+        ]"
         :style="content_grid_style"
       >
         <slot name="header">

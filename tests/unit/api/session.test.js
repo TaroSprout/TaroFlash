@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   unlinkIdentity: vi.fn(),
   getUserIdentities: vi.fn(),
   refreshSession: vi.fn(),
+  setSession: vi.fn(),
   updateUser: vi.fn(),
   onAuthStateChange: vi.fn(),
   resetPasswordForEmail: vi.fn(),
@@ -34,6 +35,7 @@ vi.mock('@/supabase-client', () => ({
       unlinkIdentity: mocks.unlinkIdentity,
       getUserIdentities: mocks.getUserIdentities,
       refreshSession: mocks.refreshSession,
+      setSession: mocks.setSession,
       updateUser: mocks.updateUser,
       onAuthStateChange: mocks.onAuthStateChange,
       resetPasswordForEmail: mocks.resetPasswordForEmail,
@@ -46,6 +48,11 @@ vi.mock('@/supabase-client', () => ({
 }))
 
 vi.mock('@/utils/logger', () => ({ default: { error: vi.fn() } }))
+
+vi.mock('@/platform/auth', async (importOriginal) => {
+  const actual = await importOriginal()
+  return { ...actual, runOAuthFlow: vi.fn(actual.runOAuthFlow) }
+})
 
 import {
   getSession,
@@ -72,13 +79,14 @@ import {
   requestPasswordReset,
   isAuthError,
   onSignedOut,
-  consumeOAuthPopupFlag,
   isNewAccountSession,
   refreshSession
 } from '@/api/session'
+import { consumeOAuthPopupFlag } from '@/platform/auth'
 import { AUTH_STORAGE_KEY } from '@/supabase-client'
 import { AuthRetryableFetchError } from '@supabase/supabase-js'
 import logger from '@/utils/logger'
+import { runOAuthFlow } from '@/platform/auth'
 
 beforeEach(() => {
   Object.values(mocks).forEach((m) => m.mockReset())
@@ -1420,5 +1428,61 @@ describe('requestPasswordReset', () => {
   test('returns "error" when resetPasswordForEmail throws', async () => {
     mocks.resetPasswordForEmail.mockRejectedValueOnce(new Error('network failure'))
     await expect(requestPasswordReset('e@x.com')).resolves.toBe('error')
+  })
+})
+
+describe('OAuth with runOAuthFlow mocked', () => {
+  test('signInOAuth resolves cancelled when the flow is cancelled', async () => {
+    runOAuthFlow.mockResolvedValueOnce('cancelled')
+
+    expect(await signInOAuth('google')).toBe('cancelled')
+  })
+
+  test('signInOAuth resolves error when the flow rejects', async () => {
+    runOAuthFlow.mockRejectedValueOnce(new Error('sheet failed'))
+
+    expect(await signInOAuth('google')).toBe('error')
+  })
+
+  test('linkGoogleIdentity resolves without refreshing the session when the flow is cancelled', async () => {
+    runOAuthFlow.mockResolvedValueOnce('cancelled')
+
+    await expect(linkGoogleIdentity()).resolves.toBeUndefined()
+    expect(mocks.refreshSession).not.toHaveBeenCalled()
+  })
+
+  test('linkGoogleIdentity rejects when the flow rejects', async () => {
+    const failure = new Error('sheet failed')
+    runOAuthFlow.mockRejectedValueOnce(failure)
+
+    await expect(linkGoogleIdentity()).rejects.toBe(failure)
+    expect(mocks.refreshSession).not.toHaveBeenCalled()
+  })
+
+  test('the session callback sets the Supabase session from the returned tokens', async () => {
+    runOAuthFlow.mockResolvedValueOnce('completed')
+    mocks.setSession.mockResolvedValueOnce({ error: null })
+
+    await signInOAuth('google')
+    const [, , session] = runOAuthFlow.mock.calls.at(-1)
+    await session.setSession({ access_token: 'access-1', refresh_token: 'refresh-1' })
+
+    expect(mocks.setSession).toHaveBeenCalledExactlyOnceWith({
+      access_token: 'access-1',
+      refresh_token: 'refresh-1'
+    })
+  })
+
+  test('the session callback rejects with the setSession error', async () => {
+    const failure = new Error('invalid refresh token')
+    runOAuthFlow.mockResolvedValueOnce('completed')
+    mocks.setSession.mockResolvedValueOnce({ error: failure })
+
+    await signInOAuth('google')
+    const [, , session] = runOAuthFlow.mock.calls.at(-1)
+
+    await expect(
+      session.setSession({ access_token: 'access-1', refresh_token: 'refresh-1' })
+    ).rejects.toBe(failure)
   })
 })

@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process'
-import { createServer } from 'node:net'
+import { connect, createServer } from 'node:net'
 
 const INTERFACE = 'en0' // The Mac's Wi-Fi interface; its LAN address is the one the iPhone or iPad uses to reach the dev server.
 const PORT = 5173 // Keep equal to the port buildRedirectUrl in src/platform/auth.ts hard-codes for dev auth redirects; change both together.
@@ -27,12 +27,29 @@ async function supabaseAnswers() {
   }
 }
 
-function portIsFree() {
+function somethingAnswers(host) {
+  return new Promise((resolve) => {
+    const socket = connect({ port: PORT, host })
+    socket.once('connect', () => {
+      socket.destroy()
+      resolve(true)
+    })
+    socket.once('error', () => resolve(false))
+  })
+}
+
+function listenSucceeds() {
   return new Promise((resolve) => {
     const server = createServer()
     server.once('error', () => resolve(false))
     server.listen(PORT, () => server.close(() => resolve(true)))
   })
+}
+
+async function portIsFree() {
+  const answers = await Promise.all(['127.0.0.1', '::1'].map(somethingAnswers))
+  if (answers.some(Boolean)) return false
+  return listenSucceeds()
 }
 
 const address = readLanAddress()
@@ -58,8 +75,8 @@ function stop(code) {
 }
 
 vite.on('exit', (code) => process.exit(code ?? 1))
-process.on('SIGINT', () => stop(130))
-process.on('SIGTERM', () => stop(143))
+process.on('SIGINT', () => stop(130)) // 128 + SIGINT (2), so the shell reports the script as killed by the signal
+process.on('SIGTERM', () => stop(143)) // 128 + SIGTERM (15)
 
 const cap = spawn(
   'cap',
