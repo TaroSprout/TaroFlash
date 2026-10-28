@@ -26,15 +26,6 @@ const is_submitting = computed(() => change_card?.is_submitting.value ?? false)
 const is_ready = computed(() => change_card?.is_ready.value ?? false)
 const load_error = computed(() => change_card?.load_error.value ?? false)
 
-function onSubmit() {
-  void change_card?.onSubmit()
-}
-
-function onOpenSite() {
-  dismiss()
-  openExternal('https://taro-flash.com')
-}
-
 const title = computed(() =>
   has_existing_card
     ? t('settings.subscription.change-card.change-title')
@@ -45,6 +36,15 @@ const submit_label = computed(() =>
     ? t('settings.subscription.change-card.change-submit')
     : t('settings.subscription.change-card.add-submit')
 )
+
+function onSubmit() {
+  void change_card?.onSubmit()
+}
+
+function onOpenSite() {
+  dismiss()
+  openExternal('https://taro-flash.com')
+}
 </script>
 
 <template>
@@ -52,12 +52,12 @@ const submit_label = computed(() =>
     v-if="is_website"
     data-testid="change-card-modal"
     size="lg"
-    :title="t('billing.in-app.title')"
+    :title="t('billing.change-card.in-app.title')"
   >
     <dialog-card-body data-testid="change-card-modal__scroll-area">
       <div data-testid="change-card-modal__body" class="flex flex-col gap-4 pt-4">
         <p data-testid="change-card-modal__in-app" class="text-ink py-10 text-center">
-          {{ t('billing.in-app.body') }}
+          {{ t('billing.change-card.in-app.body') }}
         </p>
       </div>
     </dialog-card-body>
@@ -70,7 +70,7 @@ const submit_label = computed(() =>
         size="lg"
         @press="onOpenSite"
       >
-        {{ t('billing.in-app.open-site') }}
+        {{ t('billing.change-card.in-app.open-site-button') }}
       </ui-button>
     </template>
   </dialog-card>
