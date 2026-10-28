@@ -30,6 +30,7 @@ declare module 'vue-router' {
     capability?: 'useAudioReader'
     /** Public marketing page: counted as a Plausible pageview. */
     marketing?: boolean
+    /** App-only: turns on pull-to-refresh in the iOS app, which refetches every query; does nothing on the web. */
     refreshable?: boolean
   }
 }
