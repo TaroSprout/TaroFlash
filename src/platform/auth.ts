@@ -11,7 +11,7 @@ export function buildRedirectUrl(path: string, prodUrl: string): string {
     typeof window !== 'undefined' &&
     window.location.hostname !== 'localhost'
   ) {
-    return `http://${window.location.hostname}:5173${path}`
+    return `http://${window.location.hostname}:5173${path}` // Keep 5173 equal to PORT in scripts/ios-dev.mjs and the dev server's port; change them together.
   }
   return prodUrl
 }
@@ -135,7 +135,7 @@ async function runOAuthFlowWeb(
 
   const popup = openAuthPopupWeb(data.url)
 
-  if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+  if (!popup || popup.closed || typeof popup.closed === 'undefined') { // Keep the typeof check: a blocker can return null, an already-closed window or a stub whose closed is undefined, and all three fall back to a full redirect.
     window.location.href = data.url
     return 'completed'
   }
