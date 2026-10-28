@@ -20,6 +20,9 @@ vi.mock('@/composables/ui/media-query', () => ({
   })
 }))
 
+// Captures the `active` getter dialog-card claims the status bar text with.
+vi.mock('@/composables/ui/theme-status-bar-text', () => ({ useThemeStatusBarText: vi.fn() }))
+
 const UiButtonStub = defineComponent({
   name: 'UiButton',
   inheritAttrs: false,
@@ -48,6 +51,7 @@ const UiButtonStub = defineComponent({
 })
 
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
+import { useThemeStatusBarText } from '@/composables/ui/theme-status-bar-text'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -87,6 +91,7 @@ function mountCardInsideStation(ambient_station, props = {}) {
 beforeEach(() => {
   matchState.value = false
   capturedQueries.length = 0
+  vi.mocked(useThemeStatusBarText).mockClear()
 })
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -275,6 +280,60 @@ describe('DialogCard', () => {
       expect(classes).not.toContain('h-full!')
       expect(classes).not.toContain('w-full!')
       expect(classes).not.toContain('rounded-none!')
+    })
+  })
+
+  // ── status bar text ──────────────────────────────────────────
+  // Full-screen on mobile, the card's own surface sits behind the status bar.
+
+  describe('status bar text', () => {
+    test('claims theme-based status bar text while full-screen on mobile', () => {
+      matchState.value = true
+      mountCard()
+      const [active] = vi.mocked(useThemeStatusBarText).mock.calls[0]
+
+      expect(active()).toBe(true)
+    })
+
+    test('leaves the status bar text to the screen underneath on desktop', () => {
+      matchState.value = false
+      mountCard()
+      const [active] = vi.mocked(useThemeStatusBarText).mock.calls[0]
+
+      expect(active()).toBe(false)
+    })
+  })
+
+  // ── bottom padding: one safe-area inset, or the keyboard ──────
+  // The full-bleed surface pads by the keyboard alone and the mobile content
+  // grid pads what's left of the inset, so the two never add up to two insets.
+
+  describe('bottom padding on mobile', () => {
+    test('the surface pads nothing without a keyboard, leaving the inset to the content grid', () => {
+      matchState.value = true
+      const wrapper = mountCard({}, {}, { attach: true })
+      const surface = wrapper.find('[data-testid="overlay-surface"]').element
+
+      expect(getComputedStyle(surface).paddingBottom).toBe('0px')
+      expect(wrapper.find('[data-testid="dialog-card__content"]').classes()).toContain(
+        'pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--keyboard-height,0px)))]'
+      )
+      wrapper.unmount()
+    })
+
+    test('with a keyboard up, the surface and content grid together pad exactly its height', () => {
+      document.documentElement.style.setProperty('--keyboard-height', '300px')
+      matchState.value = true
+      const wrapper = mountCard({}, {}, { attach: true })
+      const surface = wrapper.find('[data-testid="overlay-surface"]').element
+      const content = wrapper.find('[data-testid="dialog-card__content"]').element
+
+      expect(
+        parseFloat(getComputedStyle(surface).paddingBottom) +
+          parseFloat(getComputedStyle(content).paddingBottom)
+      ).toBe(300)
+      wrapper.unmount()
+      document.documentElement.style.removeProperty('--keyboard-height')
     })
   })
 
@@ -471,6 +530,25 @@ describe('DialogCard', () => {
   // ── float_header ───────────────────────────────────────────────
 
   describe('float_header', () => {
+    test("sits below the content grid's top padding (the safe-area inset on mobile), not at the card's top edge", () => {
+      matchState.value = true
+      const style = document.createElement('style')
+      // Stands in for a 40px top safe-area inset, which Chromium reports as 0.
+      style.textContent = '[data-testid="dialog-card__content"] { padding-top: 40px !important; }'
+      document.head.append(style)
+      const wrapper = mountCard({ title: 'x', float_header: true }, {}, { attach: true })
+      const card_top = wrapper
+        .find('[data-testid="dialog-card"]')
+        .element.getBoundingClientRect().top
+      const header_top = wrapper
+        .find('[data-testid="dialog-card-header"]')
+        .element.getBoundingClientRect().top
+
+      expect(header_top - card_top).toBe(40)
+      wrapper.unmount()
+      style.remove()
+    })
+
     test('takes the header out of flow (absolute inset-x-0 top-0 z-10) when true', () => {
       const wrapper = mountCard({ title: 'x', float_header: true })
       const classes = wrapper.find('[data-testid="dialog-card-header"]').classes()

@@ -6,6 +6,7 @@ import { provideDialogCardViewport, type DialogCardViewport } from './dialog-car
 import UiButton from '@/components/ui-kit/button.vue'
 import OverlaySurface from '@/components/overlay/overlay-surface/index.vue'
 import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useThemeStatusBarText } from '@/composables/ui/theme-status-bar-text'
 import type { SfxOptions } from '@/sfx/roles'
 
 export type DialogCardSize = 'sm' | 'md' | 'lg'
@@ -33,6 +34,9 @@ const SIZE_CONTENT_BREAKOUT_MAX_WIDTH: Record<DialogCardSize, string> = {
   md: '37.5rem',
   lg: '40rem'
 }
+
+/** Anchors to the relative content grid; `row-start-1` puts the header's top on the grid's first row line, below the grid's `pt-safe-0`, rather than on its padding edge. */
+const FLOAT_HEADER_CLASS = 'absolute inset-x-0 top-0 row-start-1 z-10'
 
 export type DialogCardProps = {
   title?: string
@@ -89,6 +93,9 @@ const attrs = useAttrs()
 
 const resolved_full_bleed_at = full_bleed_at ?? SIZE_FULL_BLEED_AT[size]
 const viewport = provideDialogCardViewport(resolved_full_bleed_at)
+
+// Full-screen on mobile, the card's surface sits behind the status bar instead of the nav bar's accent band.
+useThemeStatusBarText(() => viewport.value === 'mobile')
 
 /** Called from the template, not a `computed` — `slots.toolbar` isn't reactive. */
 function gridRowsClass() {
@@ -152,7 +159,7 @@ defineExpose({ viewport })
     >
       <div
         data-testid="dialog-card__content"
-        class="content-grid h-full w-full [row-gap:inherit]"
+        class="content-grid relative h-full w-full [row-gap:inherit]"
         :class="[
           gridRowsClass(),
           viewport === 'mobile'
@@ -166,7 +173,7 @@ defineExpose({ viewport })
             v-if="show_header && (title || show_close_button || slots['header-start'])"
             :title="title"
             class="full-width"
-            :class="float_header ? 'absolute inset-x-0 top-0 z-10' : ''"
+            :class="float_header ? FLOAT_HEADER_CLASS : ''"
           >
             <template #start>
               <slot name="header-start">

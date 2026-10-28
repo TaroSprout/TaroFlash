@@ -13,7 +13,6 @@ import { type Grade } from 'ts-fsrs'
 import { useI18n } from 'vue-i18n'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
 import DialogCardPager from '@/components/layout-kit/dialog-card/dialog-card-pager.vue'
-import { useThemeStatusBarText } from '@/composables/ui/theme-status-bar-text'
 import { emitSfx } from '@/sfx/bus'
 import { clearPersistedSession } from './composables/session-persistence'
 import { provideStudySessionController } from './composables/session-controller'
@@ -26,8 +25,6 @@ const { deck_ids } = defineProps<{
 
 const { t } = useI18n()
 const { close, onCloseRequest } = useOverlayContext()
-
-useThemeStatusBarText()
 
 const {
   state,

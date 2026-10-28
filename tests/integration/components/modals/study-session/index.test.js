@@ -4,9 +4,9 @@ import { defineComponent, h, nextTick } from 'vue'
 import StudySession from '@/views/study-session/index.vue'
 import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
 import { motionStoreStub } from '@tests/fixtures/motion'
-import { useThemeStatusBarText } from '@/composables/ui/theme-status-bar-text'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
+// DialogCard claims the status bar text; stubbed so it doesn't need the theme store.
 vi.mock('@/composables/ui/theme-status-bar-text', () => ({ useThemeStatusBarText: vi.fn() }))
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -432,12 +432,6 @@ describe('StudySession (index.vue)', () => {
   test('passes the deck_ids prop straight through to provideStudySessionController', () => {
     makeWrapper({ deck_ids: [4, 5] })
     expect(capturedControllerOptions.current.deck_ids).toEqual([4, 5])
-  })
-
-  test('sets the status bar text from the theme', () => {
-    vi.mocked(useThemeStatusBarText).mockClear()
-    makeWrapper()
-    expect(useThemeStatusBarText).toHaveBeenCalledTimes(1)
   })
 
   // ── nav_mode: close vs stop vs back ───────────────────────────

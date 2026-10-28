@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { effectScope, nextTick } from 'vue'
+import { effectScope, nextTick, ref } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { useThemeStore } from '@/stores/theme'
 
@@ -12,11 +12,11 @@ import { useStatusBarText } from '@/composables/ui/status-bar-text'
 
 let scope
 
-function mountWithMode(mode) {
+function mountWithMode(mode, active) {
   createTestingPinia({ createSpy: vi.fn, stubActions: false, initialState: { theme: { mode } } })
   const theme = useThemeStore()
   scope = effectScope()
-  scope.run(() => useThemeStatusBarText())
+  scope.run(() => (active === undefined ? useThemeStatusBarText() : useThemeStatusBarText(active)))
   return theme
 }
 
@@ -66,5 +66,44 @@ describe('useThemeStatusBarText', () => {
     expect(mockSetStatusBarText).toHaveBeenLastCalledWith('light')
 
     nav_scope.stop()
+  })
+
+  describe('active', () => {
+    test('claims nothing while inactive', () => {
+      mountWithMode('light', false)
+
+      expect(mockSetStatusBarText).not.toHaveBeenCalled()
+    })
+
+    test('takes the claim when it turns active and hands back when it turns inactive', async () => {
+      const nav_scope = effectScope()
+      nav_scope.run(() => useStatusBarText('light'))
+      const active = ref(false)
+      mountWithMode('light', active)
+      expect(mockSetStatusBarText).toHaveBeenLastCalledWith('light')
+
+      active.value = true
+      await nextTick()
+      expect(mockSetStatusBarText).toHaveBeenLastCalledWith('dark')
+
+      active.value = false
+      await nextTick()
+      expect(mockSetStatusBarText).toHaveBeenLastCalledWith('light')
+
+      nav_scope.stop()
+    })
+
+    test('releases a held claim when its scope ends', () => {
+      const nav_scope = effectScope()
+      nav_scope.run(() => useStatusBarText('light'))
+      mountWithMode('light', () => true)
+      expect(mockSetStatusBarText).toHaveBeenLastCalledWith('dark')
+
+      scope.stop()
+      scope = undefined
+      expect(mockSetStatusBarText).toHaveBeenLastCalledWith('light')
+
+      nav_scope.stop()
+    })
   })
 })
