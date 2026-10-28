@@ -538,7 +538,7 @@ describe('MoveCardsModal', () => {
 
   // dialog-card's `content-grid` gives grid-column: content to its own direct
   // children only — a wrapper in between would have opted the deck list out.
-  test('the deck list is a direct child of dialog-card, landing in the same content-grid column as before', () => {
+  test('the deck list is a direct child of the dialog-card content grid, landing in the same content-grid column as before', () => {
     const cards = [makeCard()]
     const wrapper = shallowMount(MoveCardsModal, {
       props: { cards, current_deck_id: 30, move: vi.fn() },
@@ -557,9 +557,9 @@ describe('MoveCardsModal', () => {
       }
     })
 
-    const dialog_card = wrapper.find('[data-testid="dialog-card"]')
+    const content_grid = wrapper.find('[data-testid="dialog-card__content"]')
     const deck_list = wrapper.find('[data-testid="move-cards__deck-list"]')
-    expect(deck_list.element.parentElement).toBe(dialog_card.element)
+    expect(deck_list.element.parentElement).toBe(content_grid.element)
   })
 
   test('disables the current deck row', () => {
