@@ -1,16 +1,21 @@
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vite-plus/test'
 
-const { execFileSync, spawn, createServer, connect } = vi.hoisted(() => ({
+const { execFileSync, spawn, createServer, connect, existsSync } = vi.hoisted(() => ({
   execFileSync: vi.fn(),
   spawn: vi.fn(),
   createServer: vi.fn(),
-  connect: vi.fn()
+  connect: vi.fn(),
+  existsSync: vi.fn()
 }))
 
 vi.mock('node:child_process', async (importOriginal) => {
   const actual = await importOriginal()
   return { ...actual, default: { ...actual, execFileSync, spawn }, execFileSync, spawn }
+})
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal()
+  return { ...actual, default: { ...actual, existsSync }, existsSync }
 })
 vi.mock('node:net', async (importOriginal) => {
   const actual = await importOriginal()
@@ -69,6 +74,7 @@ beforeEach(() => {
   signalHandlers = {}
   portFree = true
   answeringHosts = []
+  existsSync.mockReset().mockReturnValue(true)
   execFileSync.mockReset().mockReturnValue('192.168.1.42\n')
   spawn.mockReset().mockImplementation(fakeChild)
   createServer.mockReset().mockImplementation(fakeServer)
@@ -86,6 +92,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
@@ -165,28 +172,73 @@ describe('ios-dev', () => {
     }
   )
 
+  test('exits with an error naming the build command when there is no web build', async () => {
+    existsSync.mockReturnValue(false)
+    await expect(run()).rejects.toEqual(new Exit(1))
+    expect(existsSync).toHaveBeenCalledWith('dist/index.html')
+    expect(errorSpy).toHaveBeenCalledWith(
+      'No web build at dist/index.html. Run `vp run ios:build` once, then run ios:dev again.'
+    )
+    expect(spawn).not.toHaveBeenCalled()
+    expect(execFileSync).not.toHaveBeenCalled()
+  })
+
   test('stops vite with the cap exit code when cap exits', async () => {
     await run()
     const [vite, cap] = children
     expect(() => cap.emit('exit', 3)).toThrow(new Exit(3))
+    expect(cap.kill).not.toHaveBeenCalled()
     expect(vite.kill).toHaveBeenCalledWith('SIGTERM')
   })
 
-  test('exits with the vite exit code when vite exits', async () => {
+  test.each([
+    ['SIGINT', 130],
+    ['SIGTERM', 143]
+  ])('on %s interrupts cap and stops vite only after cap exits', async (signal, code) => {
     await run()
-    expect(() => children[0].emit('exit', 2)).toThrow(new Exit(2))
+    const [vite, cap] = children
+    signalHandlers[signal]()
+    expect(cap.kill).toHaveBeenCalledWith('SIGINT')
+    expect(vite.kill).not.toHaveBeenCalled()
+    expect(exitSpy).not.toHaveBeenCalled()
+
+    expect(() => cap.emit('exit', 0)).toThrow(new Exit(code))
+    expect(vite.kill).toHaveBeenCalledWith('SIGTERM')
+    expect(exitSpy).toHaveBeenCalledTimes(1)
+  })
+
+  test('interrupts cap when vite exits, then exits with the vite exit code', async () => {
+    await run()
+    const [vite, cap] = children
+    vite.emit('exit', 2)
+    expect(cap.kill).toHaveBeenCalledWith('SIGINT')
+    expect(exitSpy).not.toHaveBeenCalled()
+
+    expect(() => cap.emit('exit', 0)).toThrow(new Exit(2))
     expect(exitSpy).toHaveBeenCalledWith(2)
   })
 
-  test('stops vite and exits 130 on SIGINT', async () => {
+  test('interrupts cap only once when a second signal arrives', async () => {
     await run()
-    expect(() => signalHandlers.SIGINT()).toThrow(new Exit(130))
-    expect(children[0].kill).toHaveBeenCalledWith('SIGTERM')
+    const [, cap] = children
+    signalHandlers.SIGINT()
+    signalHandlers.SIGTERM()
+    children[0].emit('exit', null)
+    expect(cap.kill).toHaveBeenCalledTimes(1)
+    expect(() => cap.emit('exit', 0)).toThrow(new Exit(130))
+    expect(exitSpy).toHaveBeenCalledTimes(1)
   })
 
-  test('stops vite and exits 143 on SIGTERM', async () => {
+  test('stops vite and exits after a timeout when cap does not exit', async () => {
+    vi.useFakeTimers()
     await run()
-    expect(() => signalHandlers.SIGTERM()).toThrow(new Exit(143))
-    expect(children[0].kill).toHaveBeenCalledWith('SIGTERM')
+    const [vite, cap] = children
+    signalHandlers.SIGINT()
+    expect(() => vi.advanceTimersByTime(9_999)).not.toThrow()
+    expect(vite.kill).not.toHaveBeenCalled()
+
+    expect(() => vi.advanceTimersByTime(1)).toThrow(new Exit(130))
+    expect(vite.kill).toHaveBeenCalledWith('SIGTERM')
+    expect(cap.kill).toHaveBeenCalledWith('SIGINT')
   })
 })
