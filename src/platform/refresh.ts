@@ -38,6 +38,7 @@ function setRefreshableApp(on: boolean) {
     listening = true
     void refresh.addListener('refresh', () => void runHandler())
   }
+
   void refresh.setRefreshable({ on })
 }
 
