@@ -19,8 +19,11 @@ vi.mock('vue-router', () => ({
 }))
 
 vi.mock('@/api/session', () => ({
-  consumeOAuthPopupFlag: mocks.consumeOAuthPopupFlag,
   isNewAccountSession: mocks.isNewAccountSession
+}))
+
+vi.mock('@/platform/auth', () => ({
+  consumeOAuthPopupFlag: mocks.consumeOAuthPopupFlag
 }))
 
 vi.mock('@/composables/auth/return-destination', () => ({
