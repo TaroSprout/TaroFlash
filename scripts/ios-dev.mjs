@@ -58,8 +58,8 @@ function stop(code) {
 }
 
 vite.on('exit', (code) => process.exit(code ?? 1))
-process.on('SIGINT', () => stop(130))
-process.on('SIGTERM', () => stop(143))
+process.on('SIGINT', () => stop(130)) // 128 + SIGINT (2), so the shell reports the script as killed by the signal
+process.on('SIGTERM', () => stop(143)) // 128 + SIGTERM (15)
 
 const cap = spawn(
   'cap',
