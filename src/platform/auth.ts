@@ -123,9 +123,11 @@ async function runOAuthFlowApp(
   }
 
   const callbackUrl = await authenticate(data.url, APP_AUTH_CALLBACK_SCHEME)
+
   if (!callbackUrl) return 'cancelled'
 
-  await session.setSession(sessionTokensFromCallback(callbackUrl))
+  const tokens = sessionTokensFromCallback(callbackUrl)
+  await session.setSession(tokens)
 
   return 'completed'
 }
