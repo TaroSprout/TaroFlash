@@ -382,6 +382,17 @@ describe('runOAuthFlow in the app', () => {
     expect(await runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in', session)).toBe('cancelled')
   })
 
+  test('rejects with the sheet error and sets no session', async () => {
+    const failure = new Error('sheet failed')
+    mockAuthenticate.mockRejectedValue(failure)
+    const { runOAuthFlow } = await loadAuth(true)
+
+    await expect(runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in', session)).rejects.toBe(
+      failure
+    )
+    expect(mockSetSession).not.toHaveBeenCalled()
+  })
+
   test('rejects with the start error before opening the sheet', async () => {
     const failure = new Error('provider disabled')
     const { runOAuthFlow } = await loadAuth(true)
