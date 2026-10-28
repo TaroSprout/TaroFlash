@@ -53,7 +53,7 @@ import { makeOverlayContext } from '@tests/fixtures/overlay'
 
 // ── Setup ──────────────────────────────────────────────────────────────────────
 
-function mountCheckout(overrides = {}) {
+function mountCheckout(overrides = {}, { renderStubDefaultSlot = false } = {}) {
   return shallowMount(Checkout, {
     global: {
       stubs: {
@@ -64,6 +64,7 @@ function mountCheckout(overrides = {}) {
         ScrollRegion: false,
         OverlaySurface: false
       },
+      renderStubDefaultSlot,
       provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext(overrides) }
     }
   })
@@ -105,7 +106,7 @@ describe('Checkout — payments policy', () => {
 
   test('website payments show the notice and the open-site button', () => {
     mockPolicy.payments = 'website'
-    const wrapper = mountCheckout()
+    const wrapper = mountCheckout({}, { renderStubDefaultSlot: true })
 
     expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe(
       'Continue on taro-flash.com'
@@ -113,7 +114,9 @@ describe('Checkout — payments policy', () => {
     expect(wrapper.find('[data-testid="checkout-in-app__body"]').text()).toBe(
       "Payments aren't available in the app yet."
     )
-    expect(wrapper.find('[data-testid="checkout-in-app__open-site"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="checkout-in-app__open-site"]').text()).toBe(
+      'Open taro-flash.com'
+    )
   })
 
   test('pressing open-site dismisses the modal and opens the website', async () => {
