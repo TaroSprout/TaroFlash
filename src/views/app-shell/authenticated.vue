@@ -27,16 +27,6 @@ const route = useRoute()
 const overlays = useOverlayStore()
 const query_cache = useQueryCache()
 
-onRefresh(async () => {
-  await query_cache.invalidateQueries()
-})
-
-watch(
-  () => route.meta.refreshable === true && overlays.entries.length === 0, // Pull-to-refresh is on only for a refreshable route with no overlay open, so a pull inside a modal never refreshes the page behind it.
-  (on) => setRefreshable(on),
-  { immediate: true }
-)
-
 /**
  * Masks the real route while it's mid-transition, and also for the whole
  * time a member is pending-deletion — so their account/profile never paints
@@ -55,6 +45,10 @@ const page_scroll_style = computed(() => {
   return { right: `calc(${page_anchor_inset.value}px + var(--page-px) / 2)` }
 })
 
+onRefresh(async () => {
+  await query_cache.invalidateQueries()
+})
+
 /**
  * A suspended (pending-deletion) member is admitted to the shell and sees
  * the route skeleton — the checkpoint no longer diverts them to welcome.
@@ -67,6 +61,12 @@ watch(
   (pending) => {
     if (pending) usePendingDeletionNotice().open()
   },
+  { immediate: true }
+)
+
+watch(
+  () => route.meta.refreshable === true && overlays.entries.length === 0, // Pull-to-refresh is on only for a refreshable route with no overlay open, so a pull inside a modal never refreshes the page behind it.
+  (on) => setRefreshable(on),
   { immediate: true }
 )
 </script>
