@@ -33,6 +33,9 @@
   padding-bottom: calc(--value([*]) + env(safe-area-inset-bottom));
 }
 
+/**
+ * Pads the bottom by the on-screen keyboard's height or the bottom safe-area inset, whichever is larger, since the keyboard covers the inset. Only src/platform/keyboard.ts sets --keyboard-height, in the app; on the web it stays 0.
+ */
 @utility pb-keyboard {
   padding-bottom: max(var(--keyboard-height, 0px), env(safe-area-inset-bottom));
   transition: padding-bottom 250ms ease-out; /* Roughly the length of the iOS keyboard animation, so the padding keeps pace with the keyboard. */
