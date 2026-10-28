@@ -111,7 +111,10 @@ const card_style = computed(() => ({
 /**
  * `--content-grid-padding` is set directly rather than via a Tailwind
  * arbitrary-value class. Bound on the `content-grid` element itself, whose
- * utility resets these variables on that element.
+ * utility resets these variables on that element. On mobile the safe-area and
+ * keyboard padding sit on this element too, inside the clipping root, never on
+ * it. `[row-gap:inherit]` takes the root's `gap-y-*`, so a caller's `gap-0!`
+ * still reaches the grid.
  */
 const content_grid_style = computed(() => ({
   '--content-grid-padding': 'var(--dialog-px)',
@@ -147,7 +150,6 @@ defineExpose({ viewport })
       ]"
       :style="[card_style, bodyPaddingStyle(), attrs.style]"
     >
-      <!-- The safe-area padding sits inside the clipping root, never on it. `[row-gap:inherit]` takes the root's `gap-y-*`, so a caller's `gap-0!` still reaches the grid. -->
       <div
         data-testid="dialog-card__content"
         class="content-grid h-full w-full [row-gap:inherit]"
