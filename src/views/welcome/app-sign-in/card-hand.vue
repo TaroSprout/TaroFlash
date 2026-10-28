@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Card from '@/components/card/index.vue'
 
 const FLIP_MS = 2400
@@ -7,9 +8,18 @@ const FLIP_MS = 2400
 const SIDES: CardSide[] = ['cover', 'front', 'back']
 
 const PAIRS: [string, string][] = [
-  ['猫', 'cat'],
-  ['bonjour', 'hello'],
-  ['H₂O', 'water']
+  [
+    'welcome-view.app-sign-in.card-hand.pair-1-front',
+    'welcome-view.app-sign-in.card-hand.pair-1-back'
+  ],
+  [
+    'welcome-view.app-sign-in.card-hand.pair-2-front',
+    'welcome-view.app-sign-in.card-hand.pair-2-back'
+  ],
+  [
+    'welcome-view.app-sign-in.card-hand.pair-3-front',
+    'welcome-view.app-sign-in.card-hand.pair-3-back'
+  ]
 ]
 
 const BACK_COVERS: DeckCover[] = [
@@ -24,6 +34,7 @@ const ATTRIBUTES: DeckCardAttributes = {
   back: { horizontal_alignment: 'center', vertical_alignment: 'center', text_size: 7 }
 }
 
+const { t } = useI18n()
 const pair = ref(0)
 const side = ref<CardSide>('cover')
 let timer: ReturnType<typeof setInterval> | undefined
@@ -56,8 +67,8 @@ function step() {
 
     <card
       :side="side"
-      :front_text="PAIRS[pair][0]"
-      :back_text="PAIRS[pair][1]"
+      :front_text="t(PAIRS[pair][0])"
+      :back_text="t(PAIRS[pair][1])"
       :cover_config="FRONT_COVER"
       :card_attributes="ATTRIBUTES"
       class="absolute! inset-0 w-(--card-w-full)"
