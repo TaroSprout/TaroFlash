@@ -99,7 +99,10 @@ function mountAuthenticated({
   routerViewStub = RouterViewStub,
   extraStubs = {}
 } = {}) {
-  activePinia = createTestingPinia({ createSpy: vi.fn })
+  activePinia = createTestingPinia({
+    createSpy: vi.fn,
+    stubActions: (_name, store) => store.$id !== 'overlay'
+  })
   activeWrapper = shallowMount(AuthenticatedView, {
     global: {
       plugins: [activePinia, PiniaColada],
@@ -321,11 +324,11 @@ describe('AuthenticatedView', () => {
       await flushPromises()
       const overlays = useOverlayStore(activePinia)
 
-      overlays.entries.push({ id: 'overlay-1' })
+      overlays.push({ id: 'overlay-1', props: {}, settle: vi.fn() })
       await flushPromises()
       expect(mockSetRefreshable).toHaveBeenLastCalledWith(false)
 
-      overlays.entries.splice(0, 1)
+      overlays.remove('overlay-1')
       await flushPromises()
       expect(mockSetRefreshable).toHaveBeenLastCalledWith(true)
       expect(mockSetRefreshable.mock.calls).toEqual([[true], [false], [true]])
