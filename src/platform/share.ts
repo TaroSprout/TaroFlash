@@ -14,7 +14,7 @@ const FileShare = registerPlugin<FileSharePlugin>('FileShare')
 
 function shareFileWeb(filename: string, content: string, mime: string): Promise<ShareOutcome> {
   downloadTextFile(filename, content, mime)
-  return Promise.resolve('shared')
+  return Promise.resolve('shared') // A browser download can't report a dismissal, so always resolve 'shared' and let the caller's success toast show.
 }
 
 async function shareFileApp(

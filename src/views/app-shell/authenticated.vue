@@ -4,7 +4,7 @@ import TaroPhone from '@/components/taro-phone/index.vue'
 import MobileDockHost from '@/components/mobile-dock/mobile-dock-host.vue'
 import RouteSkeleton from '@/views/app-shell/route-skeleton.vue'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
-import { computed, watch } from 'vue'
+import { computed, onScopeDispose, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useQueryCache } from '@pinia/colada'
 import { onRefresh, setRefreshable } from '@/platform/refresh'
@@ -69,6 +69,7 @@ watch(
   (on) => setRefreshable(on),
   { immediate: true }
 )
+onScopeDispose(() => setRefreshable(false))
 </script>
 
 <template>

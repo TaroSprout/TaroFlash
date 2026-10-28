@@ -5,14 +5,15 @@ import { supabase } from '@/supabase-client'
  * Where an auth email or consent screen sends the browser back to — the machine
  * you're testing from in dev, the production URL everywhere else.
  */
-export function buildRedirectUrl(path: string, prodUrl: string): string {
+function buildRedirectUrl(path: string, prodUrl: string): string {
   if (
     import.meta.env.DEV &&
     typeof window !== 'undefined' &&
     window.location.hostname !== 'localhost'
   ) {
-    return `http://${window.location.hostname}:5173${path}`
+    return `http://${window.location.hostname}:5173${path}` // Keep 5173 equal to PORT in scripts/ios-dev.mjs and the dev server's port; change them together.
   }
+
   return prodUrl
 }
 
@@ -64,15 +65,24 @@ function clearOAuthPopupFlag(): void {
   window.localStorage.removeItem(OAUTH_POPUP_FLAG)
 }
 
-/**
- * Whether this page load is the return leg of a sign-in popup. Reading it
- * clears it.
- */
-export function consumeOAuthPopupFlag(): boolean {
+function consumeOAuthPopupFlagWeb(): boolean {
   const pending = window.localStorage.getItem(OAUTH_POPUP_FLAG) === '1'
   clearOAuthPopupFlag()
   return pending
 }
+
+// The app signs in through the system sheet and never opens a popup.
+function consumeOAuthPopupFlagApp(): boolean {
+  return false
+}
+
+/**
+ * Whether this page load is the return leg of a sign-in popup. Reading it
+ * clears it.
+ */
+export const consumeOAuthPopupFlag: () => boolean = Capacitor.isNativePlatform()
+  ? consumeOAuthPopupFlagApp
+  : consumeOAuthPopupFlagWeb
 
 function sessionTokensFromCallback(callback_url: string): {
   access_token: string
@@ -135,7 +145,7 @@ async function runOAuthFlowWeb(
 
   const popup = openAuthPopupWeb(data.url)
 
-  if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+  if (!popup || popup.closed || typeof popup.closed === 'undefined') { // Keep the typeof check: a blocker can return null, an already-closed window or a stub whose closed is undefined, and all three fall back to a full redirect.
     window.location.href = data.url
     return 'completed'
   }

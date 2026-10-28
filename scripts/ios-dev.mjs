@@ -2,8 +2,8 @@ import { execFileSync, spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 
 const INTERFACE = 'en0' // The Mac's Wi-Fi interface; its LAN address is the one the iPhone or iPad uses to reach the dev server.
-const PORT = 5173
-const SUPABASE_URL = 'http://localhost:54321'
+const PORT = 5173 // Keep equal to the port buildRedirectUrl in src/platform/auth.ts hard-codes for dev auth redirects; change both together.
+const SUPABASE_URL = 'http://localhost:54321' // Keep 54321 equal to the [api] port in supabase/config.toml; change both together.
 
 function fail(message) {
   console.error(message)
