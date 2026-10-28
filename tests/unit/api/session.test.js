@@ -72,10 +72,10 @@ import {
   requestPasswordReset,
   isAuthError,
   onSignedOut,
-  consumeOAuthPopupFlag,
   isNewAccountSession,
   refreshSession
 } from '@/api/session'
+import { consumeOAuthPopupFlag } from '@/platform/auth'
 import { AUTH_STORAGE_KEY } from '@/supabase-client'
 import { AuthRetryableFetchError } from '@supabase/supabase-js'
 import logger from '@/utils/logger'
