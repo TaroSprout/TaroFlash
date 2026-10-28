@@ -16,6 +16,7 @@ const { t } = useI18n()
 const auth = useLoginActions()
 const { open: openLogin } = useLoginModal()
 const { open: openSignup } = useSignupModal()
+const preview_side = ref<CardSide>('cover')
 
 const layout = computed(() =>
   mockVariant(
@@ -35,8 +36,6 @@ const layout = computed(() =>
     }
   )
 )
-
-const preview_side = ref<CardSide>('cover')
 
 const preview_cover: DeckCover = {
   palette: 'red',
@@ -63,16 +62,22 @@ function flipPreviewSide(side: CardSide) {
   >
     <div
       data-testid="app-sign-in__hero"
-      class="grow flex flex-col items-center gap-4 pt-safe-4 pb-14 px-safe-6 bg-(--color-accent) text-(--color-on-accent) wave-bottom-[30px] bgx-leaf bgx-size-32 bgx-opacity-5 [@media(orientation:landscape)_and_(max-height:600px)]:flex-1 [@media(orientation:landscape)_and_(max-height:600px)]:justify-center [@media(orientation:landscape)_and_(max-height:600px)]:pb-safe-6 [--card-w-full:var(--card-w-xs)] [@media(min-height:800px)]:[--card-w-full:var(--card-w-sm)]"
+      data-palette="brand"
+      class="relative isolate grow flex flex-col items-center gap-4 pt-safe-4 pb-14 px-safe-6 bg-(--color-accent) text-(--color-on-accent) wave-bottom-[30px] [@media(orientation:landscape)_and_(max-height:600px)]:flex-1 [@media(orientation:landscape)_and_(max-height:600px)]:justify-center [@media(orientation:landscape)_and_(max-height:600px)]:pb-safe-6 [--card-w-full:var(--card-w-xs)] [@media(min-height:800px)]:[--card-w-full:var(--card-w-sm)]"
     >
+      <div
+        data-testid="app-sign-in__hero-pattern"
+        aria-hidden="true"
+        class="absolute! inset-0 -z-1 pointer-events-none bgx-leaf bgx-size-32 bgx-opacity-5"
+      />
       <div data-testid="app-sign-in__brand" class="flex items-center gap-1 min-h-9 text-3xl">
         <ui-icon src="logo" class="h-9" />
         <span>{{ t('app.title') }}</span>
       </div>
 
-      <div class="grow flex flex-col items-center justify-center gap-8 [@media(orientation:landscape)_and_(max-height:600px)]:grow-0">
+      <div data-testid="app-sign-in__showcase" class="grow flex flex-col items-center justify-center gap-8 [@media(orientation:landscape)_and_(max-height:600px)]:grow-0">
         <card-hand class="[@media(orientation:landscape)_and_(max-height:600px)]:hidden" />
-        <h1 class="text-3xl text-center text-balance max-w-80">{{ t('app-sign-in.hook') }}</h1>
+        <h1 class="text-3xl text-center text-balance max-w-80">{{ t('welcome-view.app-sign-in.hook-heading') }}</h1>
       </div>
     </div>
 
@@ -87,10 +92,10 @@ function flipPreviewSide(side: CardSide) {
         class="[--color-accent:var(--color-ink)] [--color-on-accent:var(--color-surface)]"
         data-testid="app-sign-in__apple"
       >
-        {{ t('app-sign-in.apple-button') }}
+        {{ t('welcome-view.app-sign-in.apple-button') }}
       </ui-button>
 
-      <div class="w-full flex gap-3">
+      <div data-testid="app-sign-in__secondary-actions" class="w-full flex gap-3">
         <ui-button
           neutral
           size="xl"
@@ -99,7 +104,7 @@ function flipPreviewSide(side: CardSide) {
           data-testid="app-sign-in__google"
           @press="auth.submitOAuth('google')"
         >
-          {{ t('app-sign-in.google-short') }}
+          {{ t('welcome-view.app-sign-in.google-short-button') }}
         </ui-button>
 
         <ui-button
@@ -110,14 +115,14 @@ function flipPreviewSide(side: CardSide) {
           data-testid="app-sign-in__email"
           @press="openSignup()"
         >
-          {{ t('app-sign-in.email-short') }}
+          {{ t('welcome-view.app-sign-in.email-short-button') }}
         </ui-button>
       </div>
 
       <p data-testid="app-sign-in__login" class="flex items-center gap-1 pt-2 text-lg text-ink">
-        {{ t('app-sign-in.login-prompt') }}
+        {{ t('welcome-view.app-sign-in.login-prompt') }}
         <ui-button variant="ghost" size="lg" :fancy-hover="false" @press="openLogin()">
-          {{ t('app-sign-in.login-link') }}
+          {{ t('welcome-view.app-sign-in.login-link') }}
         </ui-button>
       </p>
     </div>
@@ -130,14 +135,20 @@ function flipPreviewSide(side: CardSide) {
   >
     <div
       data-testid="app-sign-in__hero"
-      class="grow flex flex-col items-center justify-center gap-6 pt-safe-10 pb-14 px-safe-6 bg-(--color-accent) text-(--color-on-accent) wave-bottom-[30px] bgx-leaf bgx-size-32 bgx-opacity-5 [@media(orientation:landscape)_and_(max-height:600px)]:flex-1 [@media(orientation:landscape)_and_(max-height:600px)]:pb-safe-6 [--card-w-full:var(--card-w-xs)] [@media(min-height:800px)]:[--card-w-full:var(--card-w-sm)]"
+      data-palette="brand"
+      class="relative isolate grow flex flex-col items-center justify-center gap-6 pt-safe-10 pb-14 px-safe-6 bg-(--color-accent) text-(--color-on-accent) wave-bottom-[30px] [@media(orientation:landscape)_and_(max-height:600px)]:flex-1 [@media(orientation:landscape)_and_(max-height:600px)]:pb-safe-6 [--card-w-full:var(--card-w-xs)] [@media(min-height:800px)]:[--card-w-full:var(--card-w-sm)]"
     >
+      <div
+        data-testid="app-sign-in__hero-pattern"
+        aria-hidden="true"
+        class="absolute! inset-0 -z-1 pointer-events-none bgx-leaf bgx-size-32 bgx-opacity-5"
+      />
       <div data-testid="app-sign-in__brand" class="flex items-center gap-1">
         <ui-icon src="logo" class="size-11" />
         <h1 class="text-7xl font-bold">{{ t('app.title') }}</h1>
       </div>
 
-      <div class="[@media(orientation:landscape)_and_(max-height:600px)]:hidden">
+      <div data-testid="app-sign-in__preview" class="[@media(orientation:landscape)_and_(max-height:600px)]:hidden">
         <deck-design-preview
           :cover="preview_cover"
           :card_attributes="preview_attributes"
@@ -158,12 +169,12 @@ function flipPreviewSide(side: CardSide) {
         icon-left="apple-logo"
         data-testid="app-sign-in__apple"
       >
-        {{ t('app-sign-in.apple-button') }}
+        {{ t('welcome-view.app-sign-in.apple-button') }}
       </ui-button>
 
-      <ui-divider :label="t('login-dialog.divider-or')" />
+      <ui-divider :label="t('welcome-view.app-sign-in.divider-label')" />
 
-      <div class="w-full flex gap-3">
+      <div data-testid="app-sign-in__secondary-actions" class="w-full flex gap-3">
         <ui-button
           neutral
           size="lg"
@@ -172,7 +183,7 @@ function flipPreviewSide(side: CardSide) {
           data-testid="app-sign-in__google"
           @press="auth.submitOAuth('google')"
         >
-          {{ t('app-sign-in.google-short') }}
+          {{ t('welcome-view.app-sign-in.google-short-button') }}
         </ui-button>
 
         <ui-button
@@ -183,14 +194,14 @@ function flipPreviewSide(side: CardSide) {
           data-testid="app-sign-in__email"
           @press="openSignup()"
         >
-          {{ t('app-sign-in.email-short') }}
+          {{ t('welcome-view.app-sign-in.email-short-button') }}
         </ui-button>
       </div>
 
       <p data-testid="app-sign-in__login" class="flex items-center gap-1 text-base text-ink-muted">
-        {{ t('app-sign-in.login-prompt') }}
+        {{ t('welcome-view.app-sign-in.login-prompt') }}
         <ui-button variant="ghost" size="sm" :fancy-hover="false" @press="openLogin()">
-          {{ t('app-sign-in.login-link') }}
+          {{ t('welcome-view.app-sign-in.login-link') }}
         </ui-button>
       </p>
     </div>
@@ -199,14 +210,20 @@ function flipPreviewSide(side: CardSide) {
   <section
     v-else
     data-testid="app-sign-in"
-    class="flex flex-col [@media(orientation:landscape)_and_(max-height:600px)]:flex-row [@media(orientation:landscape)_and_(max-height:600px)]:items-center [@media(orientation:landscape)_and_(max-height:600px)]:gap-10 w-full min-h-dvh pt-safe-10 [@media(orientation:landscape)_and_(max-height:600px)]:pt-safe-6 pb-safe-6 px-safe-6 bg-surface bgx-dot-grid bgx-size-15 bgx-opacity-25 dark:bgx-opacity-10 bgx-color-(--color-raised-pattern) bg-center"
+    class="flex flex-col [@media(orientation:landscape)_and_(max-height:600px)]:flex-row [@media(orientation:landscape)_and_(max-height:600px)]:items-center [@media(orientation:landscape)_and_(max-height:600px)]:gap-10 w-full min-h-dvh pt-safe-10 [@media(orientation:landscape)_and_(max-height:600px)]:pt-safe-6 pb-safe-6 px-safe-6 bg-surface relative isolate"
   >
+    <div
+      data-testid="app-sign-in__pattern"
+      aria-hidden="true"
+      class="absolute! inset-0 -z-1 pointer-events-none bgx-dot-grid bgx-size-15 bgx-opacity-25 dark:bgx-opacity-10 bgx-color-(--color-raised-pattern) bg-center"
+    />
+
     <div data-testid="app-sign-in__brand" class="flex flex-col items-center gap-2 text-ink text-center [@media(orientation:landscape)_and_(max-height:600px)]:flex-1">
-      <div class="flex items-center gap-1">
+      <div data-testid="app-sign-in__logo-lockup" class="flex items-center gap-1">
         <ui-icon src="logo" class="size-11" />
         <h1 class="text-7xl font-bold">{{ t('app.title') }}</h1>
       </div>
-      <p class="text-lg max-w-80">{{ t('welcome-view.hero.subheading') }}</p>
+      <p class="text-lg max-w-80">{{ t('welcome-view.app-sign-in.subheading') }}</p>
     </div>
 
     <div data-testid="app-sign-in__preview" class="grow flex items-center justify-center py-6 [@media(orientation:landscape)_and_(max-height:600px)]:hidden [--card-w-full:var(--card-w-xs)] [@media(min-height:800px)]:[--card-w-full:var(--card-w-md)]">
@@ -229,7 +246,7 @@ function flipPreviewSide(side: CardSide) {
         icon-left="apple-logo"
         data-testid="app-sign-in__apple"
       >
-        {{ t('app-sign-in.apple-button') }}
+        {{ t('welcome-view.app-sign-in.apple-button') }}
       </ui-button>
 
       <ui-button
@@ -240,7 +257,7 @@ function flipPreviewSide(side: CardSide) {
         data-testid="app-sign-in__google"
         @press="auth.submitOAuth('google')"
       >
-        {{ t('login-dialog.google-button') }}
+        {{ t('welcome-view.app-sign-in.google-button') }}
       </ui-button>
 
       <ui-button
@@ -251,7 +268,7 @@ function flipPreviewSide(side: CardSide) {
         data-testid="app-sign-in__email"
         @press="openSignup()"
       >
-        {{ t('app-sign-in.email-button') }}
+        {{ t('welcome-view.app-sign-in.email-button') }}
       </ui-button>
 
       <ui-button
@@ -262,7 +279,7 @@ function flipPreviewSide(side: CardSide) {
         data-testid="app-sign-in__login"
         @press="openLogin()"
       >
-        {{ t('app-sign-in.login-button') }}
+        {{ t('welcome-view.app-sign-in.login-button') }}
       </ui-button>
     </div>
   </section>

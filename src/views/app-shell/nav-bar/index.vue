@@ -8,12 +8,6 @@ import BackButton from '@/views/app-shell/nav-bar/back-button.vue'
 const { t } = useI18n()
 useStatusBarText('light')
 const nav_bar = useTemplateRef('nav-bar')
-
-function publishHeight() {
-  const height = (nav_bar.value?.clientHeight ?? 0) + 24
-  document.documentElement.style.setProperty('--nav-height', `${height}px`)
-}
-
 let resize_observer: ResizeObserver | undefined
 
 onMounted(() => {
@@ -26,6 +20,11 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => resize_observer?.disconnect())
+
+function publishHeight() {
+  const height = (nav_bar.value?.clientHeight ?? 0) + 24
+  document.documentElement.style.setProperty('--nav-height', `${height}px`)
+}
 </script>
 
 <template>
@@ -43,7 +42,7 @@ onBeforeUnmount(() => resize_observer?.disconnect())
       data-testid="nav-bar"
       class="flex w-full max-w-(--page-width) items-center gap-4 px-safe-4 sm:px-safe-(--page-px) relative"
     >
-      <back-button class="sm:absolute! sm:left-[max(1rem,env(safe-area-inset-left))]" />
+      <back-button class="sm:absolute! sm:left-[max(--spacing(4),env(safe-area-inset-left))]" />
       <div
         data-testid="nav-bar__logo-lockup"
         class="max-sm:absolute max-sm:left-1/2 max-sm:top-1/2 max-sm:-translate-x-1/2 max-sm:-translate-y-1/2 flex items-center gap-1 min-h-9 text-3xl sm:text-4xl text-(--color-on-accent)"
