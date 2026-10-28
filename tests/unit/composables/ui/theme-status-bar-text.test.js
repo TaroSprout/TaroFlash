@@ -8,6 +8,7 @@ const { mockSetStatusBarText } = vi.hoisted(() => ({ mockSetStatusBarText: vi.fn
 vi.mock('@/platform/status-bar', () => ({ setStatusBarText: mockSetStatusBarText }))
 
 import { useThemeStatusBarText } from '@/composables/ui/theme-status-bar-text'
+import { useStatusBarText } from '@/composables/ui/status-bar-text'
 
 let scope
 
@@ -50,5 +51,20 @@ describe('useThemeStatusBarText', () => {
     await nextTick()
 
     expect(mockSetStatusBarText.mock.calls).toEqual([['dark'], ['light'], ['dark']])
+  })
+
+  test('hands the status bar back to the nav bar when the study session ends', () => {
+    const nav_scope = effectScope()
+    nav_scope.run(() => useStatusBarText('light'))
+    expect(mockSetStatusBarText).toHaveBeenLastCalledWith('light')
+
+    mountWithMode('light')
+    expect(mockSetStatusBarText).toHaveBeenLastCalledWith('dark')
+
+    scope.stop()
+    scope = undefined
+    expect(mockSetStatusBarText).toHaveBeenLastCalledWith('light')
+
+    nav_scope.stop()
   })
 })

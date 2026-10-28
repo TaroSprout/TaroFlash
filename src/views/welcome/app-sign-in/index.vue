@@ -75,9 +75,14 @@ function flipPreviewSide(side: CardSide) {
         <span>{{ t('app.title') }}</span>
       </div>
 
-      <div data-testid="app-sign-in__showcase" class="grow flex flex-col items-center justify-center gap-8 [@media(orientation:landscape)_and_(max-height:600px)]:grow-0">
+      <div
+        data-testid="app-sign-in__showcase"
+        class="grow flex flex-col items-center justify-center gap-8 [@media(orientation:landscape)_and_(max-height:600px)]:grow-0"
+      >
         <card-hand class="[@media(orientation:landscape)_and_(max-height:600px)]:hidden" />
-        <h1 class="text-3xl text-center text-balance max-w-80">{{ t('welcome-view.app-sign-in.hook-heading') }}</h1>
+        <h1 class="text-3xl text-center text-balance max-w-80">
+          {{ t('welcome-view.app-sign-in.hook-heading') }}
+        </h1>
       </div>
     </div>
 
@@ -148,7 +153,10 @@ function flipPreviewSide(side: CardSide) {
         <h1 class="text-7xl font-bold">{{ t('app.title') }}</h1>
       </div>
 
-      <div data-testid="app-sign-in__preview" class="[@media(orientation:landscape)_and_(max-height:600px)]:hidden">
+      <div
+        data-testid="app-sign-in__preview"
+        class="[@media(orientation:landscape)_and_(max-height:600px)]:hidden"
+      >
         <deck-design-preview
           :cover="preview_cover"
           :card_attributes="preview_attributes"
@@ -218,7 +226,10 @@ function flipPreviewSide(side: CardSide) {
       class="absolute! inset-0 -z-1 pointer-events-none bgx-dot-grid bgx-size-15 bgx-opacity-25 dark:bgx-opacity-10 bgx-color-(--color-raised-pattern) bg-center"
     />
 
-    <div data-testid="app-sign-in__brand" class="flex flex-col items-center gap-2 text-ink text-center [@media(orientation:landscape)_and_(max-height:600px)]:flex-1">
+    <div
+      data-testid="app-sign-in__brand"
+      class="flex flex-col items-center gap-2 text-ink text-center [@media(orientation:landscape)_and_(max-height:600px)]:flex-1"
+    >
       <div data-testid="app-sign-in__logo-lockup" class="flex items-center gap-1">
         <ui-icon src="logo" class="size-11" />
         <h1 class="text-7xl font-bold">{{ t('app.title') }}</h1>
@@ -226,7 +237,10 @@ function flipPreviewSide(side: CardSide) {
       <p class="text-lg max-w-80">{{ t('welcome-view.app-sign-in.subheading') }}</p>
     </div>
 
-    <div data-testid="app-sign-in__preview" class="grow flex items-center justify-center py-6 [@media(orientation:landscape)_and_(max-height:600px)]:hidden [--card-w-full:var(--card-w-xs)] [@media(min-height:800px)]:[--card-w-full:var(--card-w-md)]">
+    <div
+      data-testid="app-sign-in__preview"
+      class="grow flex items-center justify-center py-6 [@media(orientation:landscape)_and_(max-height:600px)]:hidden [--card-w-full:var(--card-w-xs)] [@media(min-height:800px)]:[--card-w-full:var(--card-w-md)]"
+    >
       <deck-design-preview
         :cover="preview_cover"
         :card_attributes="preview_attributes"
