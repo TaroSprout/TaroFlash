@@ -7,11 +7,10 @@ vi.mock('@capacitor/core', () => ({
   registerPlugin: vi.fn(() => ({}))
 }))
 
-let fresh = 0
-
 async function load(native) {
   platform.native = native
-  return import(/* @vite-ignore */ `/src/platform/safe-area.ts?fresh=${++fresh}`)
+  vi.resetModules()
+  return import('@/platform/safe-area')
 }
 
 function makeViewport(height, offsetTop = 0) {

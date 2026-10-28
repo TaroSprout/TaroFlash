@@ -19,11 +19,10 @@ vi.mock('@capacitor/core', () => ({
   registerPlugin
 }))
 
-let fresh = 0
-
 async function load(native) {
   platform.native = native
-  return import(/* @vite-ignore */ `/src/platform/refresh.ts?fresh=${++fresh}`)
+  vi.resetModules()
+  return import('@/platform/refresh')
 }
 
 beforeEach(() => {
