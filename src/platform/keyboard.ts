@@ -15,7 +15,9 @@ const DEBOUNCE_MS = 120
  */
 function hasEditableFocus(): boolean {
   const el = document.activeElement as HTMLElement | null
+
   if (!el) return false
+
   return el.isContentEditable || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'
 }
 
@@ -35,7 +37,8 @@ function onKeyboardWeb(listener: KeyboardListener): () => void {
     }
 
     max_height = Math.max(max_height, viewport.height)
-    listener(max_height - viewport.height > THRESHOLD_PX && hasEditableFocus())
+    const is_open = max_height - viewport.height > THRESHOLD_PX && hasEditableFocus()
+    listener(is_open)
   }
 
   function update() {
