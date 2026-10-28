@@ -602,6 +602,17 @@ describe('useSessionStore', () => {
       await store.signInOAuth('google')
       expect(mockNotice.error).toHaveBeenCalledWith('login-dialog.errors.generic')
     })
+
+    test('on "cancelled" outcome, shows no notice, does not navigate and tracks no sign-up', async () => {
+      mockSignInOAuth.mockResolvedValueOnce('cancelled')
+      mockIsNewAccountSession.mockResolvedValueOnce(true)
+      const store = useSessionStore()
+      await store.signInOAuth('google')
+      expect(mockNotice.error).not.toHaveBeenCalled()
+      expect(mockPush).not.toHaveBeenCalled()
+      expect(mockCloseAllModals).not.toHaveBeenCalled()
+      expect(mockTrackSignupCompleted).not.toHaveBeenCalled()
+    })
   })
 
   // ── onAuthenticated ────────────────────────────────────────────────────────
