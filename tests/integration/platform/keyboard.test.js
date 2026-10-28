@@ -147,7 +147,7 @@ describe('onKeyboard on the web', () => {
 
     shrinkTo(700)
 
-    expect(listener).toHaveBeenLastCalledWith(false)
+    expect(listener.mock.calls).toEqual([[false], [false]])
   })
 
   test('debounces a burst of resizes into one report', async () => {
