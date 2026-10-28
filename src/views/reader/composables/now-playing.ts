@@ -30,6 +30,7 @@ export function useLessonNowPlaying(
 
   function showCard(title: string | undefined, artist: string | undefined) {
     if (!title) return
+
     setNowPlaying({ title, artist: artist ?? '', artwork: NOW_PLAYING_ARTWORK, handlers })
   }
 

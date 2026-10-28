@@ -51,6 +51,7 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
 
   function stopAtClipEnd(): boolean {
     if (!el || clip_end === null || el.currentTime < clip_end) return false
+
     pause()
     return true
   }
@@ -101,6 +102,7 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
   // `timeupdate` keeps firing, so a clip playing at lock stops at its sentence's end.
   function onTimeUpdate() {
     if (!el) return
+
     current_time.value = el.currentTime
     stopAtClipEnd()
   }
