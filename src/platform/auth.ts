@@ -152,7 +152,8 @@ async function runOAuthFlowWeb(
 
   const popup = openAuthPopupWeb(data.url)
 
-  if (!popup || popup.closed || typeof popup.closed === 'undefined') { // Keep the typeof check: a blocker can return null, an already-closed window or a stub whose closed is undefined, and all three fall back to a full redirect.
+  if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+    // Keep the typeof check: a blocker can return null, an already-closed window or a stub whose closed is undefined, and all three fall back to a full redirect.
     window.location.href = data.url
     return 'completed'
   }
