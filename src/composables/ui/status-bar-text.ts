@@ -7,7 +7,11 @@ const claims: Claim[] = []
 
 function apply() {
   const top = claims[claims.length - 1]
-  if (top) setStatusBarText(top.text())
+
+  if (!top) return
+
+  const text = top.text()
+  setStatusBarText(text)
 }
 
 /** Claims the status bar text for the calling screen; the latest claim wins and a released one hands back to the one under it. */
