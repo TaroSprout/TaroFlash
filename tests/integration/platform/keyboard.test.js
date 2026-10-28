@@ -197,7 +197,7 @@ describe('onKeyboard on the web', () => {
     expect(listener).toHaveBeenLastCalledWith(false)
 
     shrinkTo(750)
-    expect(listener).toHaveBeenLastCalledWith(true) // 150px below 900, only 50px below 800
+    expect(listener).toHaveBeenLastCalledWith(true)
   })
 
   test('re-checks when the coarse pointer query changes, without a resize', async () => {

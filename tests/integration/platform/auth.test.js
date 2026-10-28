@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { flushPromises } from '@vue/test-utils'
 
 const { mockSetSession, mockOnAuthStateChange, mockUnsubscribe, mockAuthenticate, runtime } =
   vi.hoisted(() => ({
@@ -33,10 +34,6 @@ async function loadAuth(native) {
 
 function startReturning(url, error = null) {
   return vi.fn(() => Promise.resolve({ data: url === null ? null : { url }, error }))
-}
-
-async function flushMicrotasks() {
-  for (let i = 0; i < 10; i++) await Promise.resolve()
 }
 
 async function settledState(promise) {
@@ -200,7 +197,7 @@ describe('runOAuthFlow on the web', () => {
 
       const flow = runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in')
       const outcome = flow.catch((error) => error)
-      await flushMicrotasks()
+      await flushPromises()
       expect(mockOnAuthStateChange).toHaveBeenCalledTimes(1)
 
       vi.advanceTimersByTime(5 * 60 * 1000 - 1)
@@ -216,7 +213,7 @@ describe('runOAuthFlow on the web', () => {
       const { runOAuthFlow } = await loadAuth(false)
 
       const flow = runOAuthFlow(startReturning(PROVIDER_URL), 'popup-closed')
-      await flushMicrotasks()
+      await flushPromises()
       expect(open).toHaveBeenCalledTimes(1)
 
       vi.advanceTimersByTime(1500)
@@ -236,7 +233,7 @@ describe('runOAuthFlow on the web', () => {
 
       const flow = runOAuthFlow(startReturning(PROVIDER_URL), 'popup-closed')
       const outcome = flow.catch((error) => error)
-      await flushMicrotasks()
+      await flushPromises()
       expect(open).toHaveBeenCalledTimes(1)
 
       vi.advanceTimersByTime(5 * 60 * 1000)

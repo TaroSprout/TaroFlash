@@ -7,18 +7,16 @@ vi.mock('@capacitor/core', () => ({
   registerPlugin: vi.fn(() => ({}))
 }))
 
-let fresh = 0
-
 async function load({ native, standalone }) {
   platform.native = native
   vi.stubGlobal('matchMedia', (query) => ({
     media: query,
     matches: query === '(display-mode: standalone)' ? standalone : false
   }))
-  fresh += 1
+  vi.resetModules()
   const [{ policy }, { runtime }] = await Promise.all([
-    import(/* @vite-ignore */ `/src/platform/policy.ts?fresh=${fresh}`),
-    import(/* @vite-ignore */ `/src/platform/runtime.ts?fresh=${fresh}`)
+    import('@/platform/policy'),
+    import('@/platform/runtime')
   ])
   return { policy, runtime: runtime() }
 }

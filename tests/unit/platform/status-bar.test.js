@@ -12,11 +12,10 @@ vi.mock('@capacitor/core', () => ({
 }))
 vi.mock('@capacitor/status-bar', () => ({ StatusBar, Style }))
 
-let fresh = 0
-
 async function load(native) {
   platform.native = native
-  return import(/* @vite-ignore */ `/src/platform/status-bar.ts?fresh=${++fresh}`)
+  vi.resetModules()
+  return import('@/platform/status-bar')
 }
 
 beforeEach(() => {
