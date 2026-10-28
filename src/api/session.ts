@@ -397,6 +397,7 @@ export async function linkGoogleIdentity(): Promise<void> {
     'popup-closed',
     OAUTH_SESSION
   )
+
   if (result === 'cancelled') return
 
   // The popup closing says the other tab finished, not that this one knows about it yet.
