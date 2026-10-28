@@ -356,6 +356,17 @@ describe('AuthenticatedView', () => {
       expect(mockSetRefreshable.mock.calls).toEqual([[false], [true]])
     })
 
+    test('turns off when the shell unmounts, so a pull on the welcome page after sign-out does nothing', async () => {
+      reactive(mockRoute).meta = { refreshable: true }
+      mountAuthenticated()
+      await flushPromises()
+
+      activeWrapper.unmount()
+      activeWrapper = undefined
+
+      expect(mockSetRefreshable.mock.calls).toEqual([[true], [false]])
+    })
+
     test('a refresh invalidates every cached query', async () => {
       mountAuthenticated()
       await flushPromises()
