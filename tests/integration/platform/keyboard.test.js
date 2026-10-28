@@ -57,6 +57,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   document.body.innerHTML = ''
   document.documentElement.style.removeProperty('--keyboard-height')
 })
@@ -129,6 +130,17 @@ describe('onKeyboard on the web', () => {
     const button = document.createElement('button')
     document.body.append(button)
     button.focus()
+    const listener = vi.fn()
+    stop = onKeyboard(listener)
+
+    shrinkTo(500)
+
+    expect(listener.mock.calls).toEqual([[false], [false]])
+  })
+
+  test('reports closed when the viewport shrinks with no active element', async () => {
+    const { onKeyboard } = await load(false)
+    vi.spyOn(document, 'activeElement', 'get').mockReturnValue(null)
     const listener = vi.fn()
     stop = onKeyboard(listener)
 

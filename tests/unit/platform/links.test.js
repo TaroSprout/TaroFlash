@@ -179,6 +179,16 @@ describe('links in the app', () => {
     })
   })
 
+  test('window.open with a malformed URL passes to the original', async () => {
+    const { installExternalLinks } = await loadLinks(true)
+    installExternalLinks()
+
+    window.open('http://[', '_blank')
+
+    expect(native_open).toHaveBeenCalledWith('http://[', '_blank', undefined)
+    expect(mockBrowserOpen).not.toHaveBeenCalled()
+  })
+
   test('window.open with an internal URL passes to the original', async () => {
     const { installExternalLinks } = await loadLinks(true)
     installExternalLinks()
