@@ -69,6 +69,7 @@ watch(
   (on) => setRefreshable(on),
   { immediate: true }
 )
+
 onScopeDispose(() => setRefreshable(false))
 </script>
 

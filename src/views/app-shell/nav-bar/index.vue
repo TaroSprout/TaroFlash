@@ -6,9 +6,10 @@ import UiIcon from '@/components/ui-kit/icon.vue'
 import BackButton from '@/views/app-shell/nav-bar/back-button.vue'
 
 const { t } = useI18n()
-useStatusBarText('light')
 const nav_bar = useTemplateRef('nav-bar')
 let resize_observer: ResizeObserver | undefined
+
+useStatusBarText('light')
 
 onMounted(() => {
   publishHeight()
