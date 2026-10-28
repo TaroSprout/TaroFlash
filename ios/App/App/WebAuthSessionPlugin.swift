@@ -23,6 +23,13 @@ public class WebAuthSessionPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticat
         }
 
         DispatchQueue.main.async {
+            // A second call (a double tap on the sign-in button) would replace and release the
+            // in-flight session, leaving the first call's promise unsettled.
+            guard self.session == nil else {
+                call.reject("An authentication session is already in progress")
+                return
+            }
+
             let session = ASWebAuthenticationSession(url: url, callbackURLScheme: callbackScheme) { [weak self] callbackURL, error in
                 self?.session = nil
 
