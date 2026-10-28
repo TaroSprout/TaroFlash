@@ -41,6 +41,19 @@ describe('OverlaySurface', () => {
     })
   })
 
+  // ── keyboard ───────────────────────────────────────────────────
+
+  test('pads its bottom by --keyboard-height, gliding unless motion is reduced', () => {
+    document.documentElement.style.setProperty('--keyboard-height', '300px')
+    const wrapper = mountSurface({}, { attach: true })
+    expect(getComputedStyle(wrapper.element).paddingBottom).toBe('300px')
+    const classes = wrapper.classes()
+    expect(classes).toContain('transition-[padding-bottom]')
+    expect(classes).toContain('motion-reduce:transition-none')
+    wrapper.unmount()
+    document.documentElement.style.removeProperty('--keyboard-height')
+  })
+
   // ── backdrop dismiss ───────────────────────────────────────────
 
   test('a self click routes through the overlay context dismiss', async () => {
