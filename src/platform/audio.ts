@@ -35,6 +35,7 @@ function setAudioModeWeb(_mode: AudioMode) {}
 
 function setAudioModeApp(mode: AudioMode) {
   const session = (navigator as AudioSessionNavigator).audioSession
+
   if (session) {
     // Use WebKit's audioSession where this iOS has it; older iOS falls through to the native plugin.
     session.type = mode === 'playback' ? 'playback' : 'ambient'
@@ -99,6 +100,7 @@ function setPositionWeb({ duration, position, rate }: PlaybackPosition) {
 
   const non_negative = Math.max(position, 0)
   const clamped = Math.min(non_negative, duration)
+
   try {
     session.setPositionState({ duration, playbackRate: rate, position: clamped })
   } catch {

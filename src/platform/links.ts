@@ -37,6 +37,7 @@ function routeExternalAnchors(): void {
 
       const anchor = (event.target as Element | null)?.closest?.('a')
       const href = anchor?.getAttribute('href')
+
       if (!anchor || !href || !isExternalHttp(anchor.href)) return
 
       event.preventDefault()
@@ -48,9 +49,11 @@ function routeExternalAnchors(): void {
 
 function routeExternalWindowOpen(): void {
   const native_open = window.open.bind(window)
+
   // Send any external http(s) URL to the in-app browser; pass other URLs to the original.
   window.open = ((url?: string | URL, target?: string, features?: string) => {
     const href = url === undefined ? '' : String(url)
+
     if (href && isExternalHttp(href)) {
       const absolute = new URL(href, window.location.href).href
       openExternal(absolute)
