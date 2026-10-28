@@ -2,7 +2,8 @@
 import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { supabase } from '@/supabase-client'
-import { consumeOAuthPopupFlag, isNewAccountSession } from '@/api/session'
+import { isNewAccountSession } from '@/api/session'
+import { consumeOAuthPopupFlag } from '@/platform/auth'
 import { consumeReturnDestination } from '@/composables/auth/return-destination'
 import { useTracking } from '@/composables/tracking'
 

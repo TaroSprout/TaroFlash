@@ -4,8 +4,6 @@ import logger from '@/utils/logger'
 import { OAUTH_TIMEOUT_MS, runOAuthFlow } from '@/platform/auth'
 import { buildRedirectUrl } from '@/utils/auth/redirect-url'
 
-export { consumeOAuthPopupFlag } from '@/platform/auth'
-
 export type SignupEmailOptions = {
   display_name?: string
 }
