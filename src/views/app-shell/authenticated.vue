@@ -45,7 +45,7 @@ const page_scroll_style = computed(() => {
   return { right: `calc(${page_anchor_inset.value}px + var(--page-px) / 2)` }
 })
 
-onRefresh(async () => {
+const stopRefresh = onRefresh(async () => {
   await query_cache.invalidateQueries()
 })
 
@@ -70,7 +70,10 @@ watch(
   { immediate: true }
 )
 
-onScopeDispose(() => setRefreshable(false))
+onScopeDispose(() => {
+  setRefreshable(false)
+  stopRefresh()
+})
 </script>
 
 <template>

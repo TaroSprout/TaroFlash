@@ -49,7 +49,7 @@ const { mockUseResumeStudySession, mockUseRouteTransition, mockMemberStoreState,
 const { mockRoute, mockSetRefreshable, mockOnRefresh } = vi.hoisted(() => ({
   mockRoute: { meta: {} },
   mockSetRefreshable: vi.fn(),
-  mockOnRefresh: vi.fn()
+  mockOnRefresh: vi.fn(() => () => {})
 }))
 
 vi.mock('@/platform/refresh', () => ({
@@ -365,6 +365,19 @@ describe('AuthenticatedView', () => {
       activeWrapper = undefined
 
       expect(mockSetRefreshable.mock.calls).toEqual([[true], [false]])
+    })
+
+    test('clears the refresh handler when the shell unmounts', async () => {
+      const stopRefresh = vi.fn()
+      mockOnRefresh.mockReturnValueOnce(stopRefresh)
+      mountAuthenticated()
+      await flushPromises()
+      expect(stopRefresh).not.toHaveBeenCalled()
+
+      activeWrapper.unmount()
+      activeWrapper = undefined
+
+      expect(stopRefresh).toHaveBeenCalledOnce()
     })
 
     test('a refresh invalidates every cached query', async () => {

@@ -12,7 +12,9 @@ let handler: RefreshHandler | undefined
 
 function setRefreshableWeb(_on: boolean) {}
 
-function onRefreshWeb(_handler: RefreshHandler) {}
+function onRefreshWeb(_handler: RefreshHandler): () => void {
+  return () => {}
+}
 
 let plugin: RefreshPlugin | undefined
 let listening = false
@@ -28,7 +30,9 @@ async function runHandler() {
   } catch {
     // Ignore a failed refresh; endRefreshing must still run or the spinner never stops.
   } finally {
-    await getPlugin().endRefreshing()
+    await getPlugin()
+      .endRefreshing()
+      .catch(() => {}) // A missing plugin or bridge failure must not surface as an unhandled rejection.
   }
 }
 
@@ -36,20 +40,30 @@ function setRefreshableApp(on: boolean) {
   const refresh = getPlugin()
   if (!listening) {
     listening = true
-    void refresh.addListener('refresh', () => void runHandler())
+    refresh
+      .addListener('refresh', () => void runHandler())
+      .catch(() => {
+        listening = false // Try again on the next call rather than never listening.
+      })
   }
 
-  void refresh.setRefreshable({ on })
+  refresh.setRefreshable({ on }).catch(() => {}) // Keep the previous state on failure; never throw into a route change.
 }
 
-function onRefreshApp(next: RefreshHandler) {
+function onRefreshApp(next: RefreshHandler): () => void {
   handler = next
+
+  return () => {
+    // Clear only our own handler, so a stale unregister never drops a newer one.
+    if (handler === next) handler = undefined
+  }
 }
 
 export const setRefreshable: (on: boolean) => void = Capacitor.isNativePlatform()
   ? setRefreshableApp
   : setRefreshableWeb
 
-export const onRefresh: (handler: RefreshHandler) => void = Capacitor.isNativePlatform()
+/** Sets the handler a pull-to-refresh runs. Returns a function that clears it. */
+export const onRefresh: (handler: RefreshHandler) => () => void = Capacitor.isNativePlatform()
   ? onRefreshApp
   : onRefreshWeb
