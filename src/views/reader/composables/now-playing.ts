@@ -24,7 +24,7 @@ export function useLessonNowPlaying(
   const handlers: NowPlayingHandlers = {
     play: () => player.play(),
     pause: () => player.pause(),
-    seekBy: (delta) => player.skip(delta > 0 ? SKIP_SECONDS : -SKIP_SECONDS),
+    seekBy: (delta) => player.skip(delta > 0 ? SKIP_SECONDS : -SKIP_SECONDS), // Use only the OS delta's direction and always skip SKIP_SECONDS; never pass delta through.
     seekTo: (seconds) => player.seek(seconds)
   }
 
