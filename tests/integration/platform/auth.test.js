@@ -1,24 +1,14 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 
-const { mockSetSession, mockOnAuthStateChange, mockUnsubscribe, mockAuthenticate, runtime } =
-  vi.hoisted(() => ({
-    mockSetSession: vi.fn(),
-    mockOnAuthStateChange: vi.fn(),
-    mockUnsubscribe: vi.fn(),
-    mockAuthenticate: vi.fn(),
-    runtime: { native: false }
-  }))
+const { mockAuthenticate, runtime } = vi.hoisted(() => ({
+  mockAuthenticate: vi.fn(),
+  runtime: { native: false }
+}))
 
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => runtime.native },
   registerPlugin: (name) => (name === 'WebAuthSession' ? { authenticate: mockAuthenticate } : {})
-}))
-
-vi.mock('@/supabase-client', () => ({
-  supabase: {
-    auth: { setSession: mockSetSession, onAuthStateChange: mockOnAuthStateChange }
-  }
 }))
 
 const FLAG = 'oauth-popup-pending'
@@ -36,6 +26,20 @@ function startReturning(url, error = null) {
   return vi.fn(() => Promise.resolve({ data: url === null ? null : { url }, error }))
 }
 
+const mockSetSession = vi.fn()
+const mockWaitForSignIn = vi.fn()
+const session = { setSession: mockSetSession, waitForSignIn: mockWaitForSignIn }
+
+function deferred() {
+  let resolve
+  let reject
+  const promise = new Promise((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
 async function settledState(promise) {
   const pending = Symbol('pending')
   const result = await Promise.race([promise, Promise.resolve().then(() => pending)])
@@ -44,12 +48,9 @@ async function settledState(promise) {
 
 beforeEach(() => {
   mockSetSession.mockReset()
+  mockWaitForSignIn.mockReset()
+  mockWaitForSignIn.mockResolvedValue(undefined)
   mockAuthenticate.mockReset()
-  mockUnsubscribe.mockReset()
-  mockOnAuthStateChange.mockReset()
-  mockOnAuthStateChange.mockReturnValue({
-    data: { subscription: { unsubscribe: mockUnsubscribe } }
-  })
   window.localStorage.removeItem(FLAG)
 })
 
@@ -116,7 +117,7 @@ describe('runOAuthFlow on the web', () => {
       const { runOAuthFlow } = await loadAuth(false)
       const start = startReturning(PROVIDER_URL)
 
-      expect(await runOAuthFlow(start, 'signed-in')).toBe('completed')
+      expect(await runOAuthFlow(start, 'signed-in', session)).toBe('completed')
       expect(start).toHaveBeenCalledTimes(1)
       expect(start).toHaveBeenCalledWith({ redirectTo: WEB_REDIRECT })
       expect(open).not.toHaveBeenCalled()
@@ -128,7 +129,7 @@ describe('runOAuthFlow on the web', () => {
       const { runOAuthFlow } = await loadAuth(false)
       const start = startReturning(PROVIDER_URL)
 
-      expect(await runOAuthFlow(start, 'popup-closed')).toBe('completed')
+      expect(await runOAuthFlow(start, 'popup-closed', session)).toBe('completed')
       expect(start).toHaveBeenCalledWith({ redirectTo: WEB_REDIRECT })
       expect(open).not.toHaveBeenCalled()
     })
@@ -138,7 +139,7 @@ describe('runOAuthFlow on the web', () => {
       window.localStorage.setItem(FLAG, '1')
       const { runOAuthFlow } = await loadAuth(false)
 
-      await runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in')
+      await runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in', session)
 
       expect(window.localStorage.getItem(FLAG)).toBe(null)
     })
@@ -148,7 +149,9 @@ describe('runOAuthFlow on the web', () => {
       const { runOAuthFlow } = await loadAuth(false)
       const failure = new Error('provider disabled')
 
-      await expect(runOAuthFlow(startReturning(null, failure), 'signed-in')).rejects.toBe(failure)
+      await expect(runOAuthFlow(startReturning(null, failure), 'signed-in', session)).rejects.toBe(
+        failure
+      )
     })
   })
 
@@ -157,7 +160,7 @@ describe('runOAuthFlow on the web', () => {
       const { runOAuthFlow } = await loadAuth(false)
       const start = startReturning(PROVIDER_URL)
 
-      const flow = runOAuthFlow(start, 'signed-in')
+      const flow = runOAuthFlow(start, 'signed-in', session)
       await vi.waitFor(() => expect(open).toHaveBeenCalledTimes(1))
 
       const left = window.screenX + (window.outerWidth - 500) / 2
@@ -170,49 +173,37 @@ describe('runOAuthFlow on the web', () => {
       )
       expect(window.localStorage.getItem(FLAG)).toBe('1')
 
-      mockOnAuthStateChange.mock.calls[0][0]('SIGNED_IN', { user: { id: 'member-1' } })
       expect(await flow).toBe('completed')
     })
 
-    test('signed-in waits for a SIGNED_IN event with a session', async () => {
+    test('signed-in waits for the session to sign in', async () => {
+      const signIn = deferred()
+      mockWaitForSignIn.mockReturnValue(signIn.promise)
       const { runOAuthFlow } = await loadAuth(false)
 
-      const flow = runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in')
-      await vi.waitFor(() => expect(mockOnAuthStateChange).toHaveBeenCalledTimes(1))
-      const onChange = mockOnAuthStateChange.mock.calls[0][0]
-
-      onChange('TOKEN_REFRESHED', { user: { id: 'member-1' } })
-      onChange('SIGNED_IN', null)
+      const flow = runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in', session)
+      await vi.waitFor(() => expect(mockWaitForSignIn).toHaveBeenCalledTimes(1))
       expect(await settledState(flow)).toBe('pending')
-      expect(mockUnsubscribe).not.toHaveBeenCalled()
 
-      onChange('SIGNED_IN', { user: { id: 'member-1' } })
+      signIn.resolve()
       expect(await flow).toBe('completed')
-      expect(mockUnsubscribe).toHaveBeenCalledTimes(1)
     })
 
-    test('signed-in times out after five minutes', async () => {
-      vi.useFakeTimers()
+    test('signed-in rejects with the sign-in wait error', async () => {
+      const failure = new Error('OAuth timed out')
+      mockWaitForSignIn.mockRejectedValue(failure)
       const { runOAuthFlow } = await loadAuth(false)
 
-      const flow = runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in')
-      const outcome = flow.catch((error) => error)
-      await flushPromises()
-      expect(mockOnAuthStateChange).toHaveBeenCalledTimes(1)
-
-      vi.advanceTimersByTime(5 * 60 * 1000 - 1)
-      expect(await settledState(flow)).toBe('pending')
-      vi.advanceTimersByTime(1)
-
-      expect((await outcome).message).toBe('OAuth timed out')
-      expect(mockUnsubscribe).toHaveBeenCalledTimes(1)
+      await expect(runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in', session)).rejects.toBe(
+        failure
+      )
     })
 
     test('popup-closed completes once the popup closes', async () => {
       vi.useFakeTimers()
       const { runOAuthFlow } = await loadAuth(false)
 
-      const flow = runOAuthFlow(startReturning(PROVIDER_URL), 'popup-closed')
+      const flow = runOAuthFlow(startReturning(PROVIDER_URL), 'popup-closed', session)
       await flushPromises()
       expect(open).toHaveBeenCalledTimes(1)
 
@@ -223,7 +214,7 @@ describe('runOAuthFlow on the web', () => {
       vi.advanceTimersByTime(500)
 
       expect(await flow).toBe('completed')
-      expect(mockOnAuthStateChange).not.toHaveBeenCalled()
+      expect(mockWaitForSignIn).not.toHaveBeenCalled()
       expect(vi.getTimerCount()).toBe(0)
     })
 
@@ -231,7 +222,7 @@ describe('runOAuthFlow on the web', () => {
       vi.useFakeTimers()
       const { runOAuthFlow } = await loadAuth(false)
 
-      const flow = runOAuthFlow(startReturning(PROVIDER_URL), 'popup-closed')
+      const flow = runOAuthFlow(startReturning(PROVIDER_URL), 'popup-closed', session)
       const outcome = flow.catch((error) => error)
       await flushPromises()
       expect(open).toHaveBeenCalledTimes(1)
@@ -246,17 +237,21 @@ describe('runOAuthFlow on the web', () => {
       open.mockImplementation(() => null)
       const { runOAuthFlow } = await loadAuth(false)
 
-      expect(await runOAuthFlow(startReturning('#oauth-fallback'), 'signed-in')).toBe('completed')
+      expect(await runOAuthFlow(startReturning('#oauth-fallback'), 'signed-in', session)).toBe(
+        'completed'
+      )
       expect(window.location.hash).toBe('#oauth-fallback')
       expect(window.localStorage.getItem(FLAG)).toBe(null)
-      expect(mockOnAuthStateChange).not.toHaveBeenCalled()
+      expect(mockWaitForSignIn).not.toHaveBeenCalled()
     })
 
     test('falls back to a full redirect when the popup closes at once', async () => {
       popup.closed = true
       const { runOAuthFlow } = await loadAuth(false)
 
-      expect(await runOAuthFlow(startReturning('#oauth-closed'), 'popup-closed')).toBe('completed')
+      expect(await runOAuthFlow(startReturning('#oauth-closed'), 'popup-closed', session)).toBe(
+        'completed'
+      )
       expect(window.location.hash).toBe('#oauth-closed')
       expect(window.localStorage.getItem(FLAG)).toBe(null)
     })
@@ -265,16 +260,16 @@ describe('runOAuthFlow on the web', () => {
       const { runOAuthFlow } = await loadAuth(false)
       const failure = new Error('provider disabled')
 
-      await expect(runOAuthFlow(startReturning(PROVIDER_URL, failure), 'signed-in')).rejects.toBe(
-        failure
-      )
+      await expect(
+        runOAuthFlow(startReturning(PROVIDER_URL, failure), 'signed-in', session)
+      ).rejects.toBe(failure)
       expect(open).not.toHaveBeenCalled()
     })
 
     test('rejects when no URL is returned', async () => {
       const { runOAuthFlow } = await loadAuth(false)
 
-      await expect(runOAuthFlow(startReturning(null), 'signed-in')).rejects.toThrow(
+      await expect(runOAuthFlow(startReturning(null), 'signed-in', session)).rejects.toThrow(
         'No URL returned'
       )
       expect(open).not.toHaveBeenCalled()
@@ -288,7 +283,7 @@ describe('runOAuthFlow in the app', () => {
 
   beforeEach(() => {
     open = vi.spyOn(window, 'open').mockImplementation(() => null)
-    mockSetSession.mockResolvedValue({ data: {}, error: null })
+    mockSetSession.mockResolvedValue(undefined)
   })
 
   test('opens the sign-in sheet and sets the session from the callback tokens', async () => {
@@ -298,7 +293,7 @@ describe('runOAuthFlow in the app', () => {
     const { runOAuthFlow } = await loadAuth(true)
     const start = startReturning(PROVIDER_URL)
 
-    expect(await runOAuthFlow(start, 'signed-in')).toBe('completed')
+    expect(await runOAuthFlow(start, 'signed-in', session)).toBe('completed')
     expect(start).toHaveBeenCalledWith({ redirectTo: CALLBACK, skipBrowserRedirect: true })
     expect(mockAuthenticate).toHaveBeenCalledWith({
       url: PROVIDER_URL,
@@ -318,7 +313,9 @@ describe('runOAuthFlow in the app', () => {
     })
     const { runOAuthFlow } = await loadAuth(true)
 
-    expect(await runOAuthFlow(startReturning(PROVIDER_URL), 'popup-closed')).toBe('completed')
+    expect(await runOAuthFlow(startReturning(PROVIDER_URL), 'popup-closed', session)).toBe(
+      'completed'
+    )
     expect(mockSetSession).toHaveBeenCalledWith({
       access_token: 'access-2',
       refresh_token: 'refresh-2'
@@ -331,7 +328,7 @@ describe('runOAuthFlow in the app', () => {
     })
     const { runOAuthFlow } = await loadAuth(true)
 
-    await expect(runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in')).rejects.toThrow(
+    await expect(runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in', session)).rejects.toThrow(
       'Access denied'
     )
     expect(mockSetSession).not.toHaveBeenCalled()
@@ -341,7 +338,7 @@ describe('runOAuthFlow in the app', () => {
     mockAuthenticate.mockResolvedValue({ url: `${CALLBACK}#access_token=access-1` })
     const { runOAuthFlow } = await loadAuth(true)
 
-    await expect(runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in')).rejects.toThrow(
+    await expect(runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in', session)).rejects.toThrow(
       'No session returned'
     )
     expect(mockSetSession).not.toHaveBeenCalled()
@@ -351,7 +348,7 @@ describe('runOAuthFlow in the app', () => {
     mockAuthenticate.mockResolvedValue({ url: CALLBACK })
     const { runOAuthFlow } = await loadAuth(true)
 
-    await expect(runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in')).rejects.toThrow(
+    await expect(runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in', session)).rejects.toThrow(
       'No session returned'
     )
     expect(mockSetSession).not.toHaveBeenCalled()
@@ -359,20 +356,22 @@ describe('runOAuthFlow in the app', () => {
 
   test('rejects with the setSession error', async () => {
     const failure = new Error('invalid refresh token')
-    mockSetSession.mockResolvedValue({ data: {}, error: failure })
+    mockSetSession.mockRejectedValue(failure)
     mockAuthenticate.mockResolvedValue({
       url: `${CALLBACK}#access_token=access-1&refresh_token=refresh-1`
     })
     const { runOAuthFlow } = await loadAuth(true)
 
-    await expect(runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in')).rejects.toBe(failure)
+    await expect(runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in', session)).rejects.toBe(
+      failure
+    )
   })
 
   test('resolves cancelled when the member cancels the sheet', async () => {
     mockAuthenticate.mockResolvedValue({ url: null })
     const { runOAuthFlow } = await loadAuth(true)
 
-    expect(await runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in')).toBe('cancelled')
+    expect(await runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in', session)).toBe('cancelled')
     expect(mockSetSession).not.toHaveBeenCalled()
   })
 
@@ -380,21 +379,25 @@ describe('runOAuthFlow in the app', () => {
     mockAuthenticate.mockResolvedValue({})
     const { runOAuthFlow } = await loadAuth(true)
 
-    expect(await runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in')).toBe('cancelled')
+    expect(await runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in', session)).toBe('cancelled')
   })
 
   test('rejects with the start error before opening the sheet', async () => {
     const failure = new Error('provider disabled')
     const { runOAuthFlow } = await loadAuth(true)
 
-    await expect(runOAuthFlow(startReturning(null, failure), 'signed-in')).rejects.toBe(failure)
+    await expect(runOAuthFlow(startReturning(null, failure), 'signed-in', session)).rejects.toBe(
+      failure
+    )
     expect(mockAuthenticate).not.toHaveBeenCalled()
   })
 
   test('rejects when no URL is returned', async () => {
     const { runOAuthFlow } = await loadAuth(true)
 
-    await expect(runOAuthFlow(startReturning(null), 'signed-in')).rejects.toThrow('No URL returned')
+    await expect(runOAuthFlow(startReturning(null), 'signed-in', session)).rejects.toThrow(
+      'No URL returned'
+    )
     expect(mockAuthenticate).not.toHaveBeenCalled()
   })
 })

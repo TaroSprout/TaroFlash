@@ -1,7 +1,7 @@
 import { AUTH_STORAGE_KEY, supabase } from '@/supabase-client'
 import { isAuthRetryableFetchError, type Session, type User } from '@supabase/supabase-js'
 import logger from '@/utils/logger'
-import { runOAuthFlow } from '@/platform/auth'
+import { OAUTH_TIMEOUT_MS, runOAuthFlow } from '@/platform/auth'
 
 export { consumeOAuthPopupFlag } from '@/platform/auth'
 
@@ -340,6 +340,36 @@ export async function isNewAccountSession(): Promise<boolean> {
 
 export type OAuthOutcome = 'success' | 'cancelled' | 'error'
 
+async function setOAuthSession(tokens: {
+  access_token: string
+  refresh_token: string
+}): Promise<void> {
+  const { error } = await supabase.auth.setSession(tokens)
+  if (error) throw error
+}
+
+function waitForSignIn(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event !== 'SIGNED_IN' || !session) return
+
+      cleanup()
+      resolve()
+    })
+    const timeout = window.setTimeout(() => {
+      cleanup()
+      reject(new Error('OAuth timed out'))
+    }, OAUTH_TIMEOUT_MS)
+
+    function cleanup() {
+      sub.subscription.unsubscribe()
+      window.clearTimeout(timeout)
+    }
+  })
+}
+
+const OAUTH_SESSION = { setSession: setOAuthSession, waitForSignIn }
+
 /**
  * Signs in with Google.
  *
@@ -350,7 +380,8 @@ export async function signInOAuth(provider: OAuthProvider): Promise<OAuthOutcome
   try {
     const result = await runOAuthFlow(
       (opts) => supabase.auth.signInWithOAuth({ provider, options: opts }),
-      'signed-in'
+      'signed-in',
+      OAUTH_SESSION
     )
     return result === 'cancelled' ? 'cancelled' : 'success'
   } catch (e: any) {
@@ -363,7 +394,8 @@ export async function signInOAuth(provider: OAuthProvider): Promise<OAuthOutcome
 export async function linkGoogleIdentity(): Promise<void> {
   const result = await runOAuthFlow(
     (opts) => supabase.auth.linkIdentity({ provider: 'google', options: opts }),
-    'popup-closed'
+    'popup-closed',
+    OAUTH_SESSION
   )
   if (result === 'cancelled') return
 

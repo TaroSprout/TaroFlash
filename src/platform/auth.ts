@@ -1,5 +1,4 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
-import { supabase } from '@/supabase-client'
 
 /**
  * Where an auth email or consent screen sends the browser back to — the machine
@@ -58,6 +57,14 @@ type StartOAuth = (options: {
 
 type OAuthFlowResult = 'completed' | 'cancelled'
 
+type SessionTokens = { access_token: string; refresh_token: string }
+
+/** The session work a flow hands back to the caller, which owns the auth client. */
+type OAuthSession = {
+  setSession: (tokens: SessionTokens) => Promise<void>
+  waitForSignIn: () => Promise<void>
+}
+
 // Trap: the consent screen severs the popup's link to the window that opened it
 const OAUTH_POPUP_FLAG = 'oauth-popup-pending'
 
@@ -84,10 +91,7 @@ export const consumeOAuthPopupFlag: () => boolean = Capacitor.isNativePlatform()
   ? consumeOAuthPopupFlagApp
   : consumeOAuthPopupFlagWeb
 
-function sessionTokensFromCallback(callback_url: string): {
-  access_token: string
-  refresh_token: string
-} {
+function sessionTokensFromCallback(callback_url: string): SessionTokens {
   const hash = new URL(callback_url).hash.slice(1)
   const fragment = new URLSearchParams(hash)
 
@@ -104,7 +108,11 @@ function sessionTokensFromCallback(callback_url: string): {
   return { access_token, refresh_token }
 }
 
-async function runOAuthFlowApp(start: StartOAuth): Promise<OAuthFlowResult> {
+async function runOAuthFlowApp(
+  start: StartOAuth,
+  _waitFor: 'signed-in' | 'popup-closed',
+  session: OAuthSession
+): Promise<OAuthFlowResult> {
   const { data, error } = await start({
     redirectTo: APP_AUTH_REDIRECT_URL,
     skipBrowserRedirect: true
@@ -117,16 +125,15 @@ async function runOAuthFlowApp(start: StartOAuth): Promise<OAuthFlowResult> {
   const callbackUrl = await authenticate(data.url, APP_AUTH_CALLBACK_SCHEME)
   if (!callbackUrl) return 'cancelled'
 
-  const tokens = sessionTokensFromCallback(callbackUrl)
-  const { error: sessionError } = await supabase.auth.setSession(tokens)
-  if (sessionError) throw sessionError
+  await session.setSession(sessionTokensFromCallback(callbackUrl))
 
   return 'completed'
 }
 
 async function runOAuthFlowWeb(
   start: StartOAuth,
-  waitFor: 'signed-in' | 'popup-closed'
+  waitFor: 'signed-in' | 'popup-closed',
+  session: OAuthSession
 ): Promise<OAuthFlowResult> {
   // An abandoned popup leaves the flag behind, where it would misfire on the next attempt.
   clearOAuthPopupFlag()
@@ -152,10 +159,13 @@ async function runOAuthFlowWeb(
 
   window.localStorage.setItem(OAUTH_POPUP_FLAG, '1')
 
-  return waitFor === 'popup-closed' ? waitForPopupClosed(popup) : waitForSignIn()
+  if (waitFor === 'popup-closed') return waitForPopupClosed(popup)
+
+  await session.waitForSignIn()
+  return 'completed'
 }
 
-const OAUTH_TIMEOUT_MS = 5 * 60 * 1000
+export const OAUTH_TIMEOUT_MS = 5 * 60 * 1000
 
 function waitForPopupClosed(popup: Window): Promise<OAuthFlowResult> {
   return new Promise((resolve, reject) => {
@@ -177,26 +187,6 @@ function waitForPopupClosed(popup: Window): Promise<OAuthFlowResult> {
   })
 }
 
-function waitForSignIn(): Promise<OAuthFlowResult> {
-  return new Promise((resolve, reject) => {
-    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event !== 'SIGNED_IN' || !session) return
-
-      cleanup()
-      resolve('completed')
-    })
-    const timeout = window.setTimeout(() => {
-      cleanup()
-      reject(new Error('OAuth timed out'))
-    }, OAUTH_TIMEOUT_MS)
-
-    function cleanup() {
-      sub.subscription.unsubscribe()
-      window.clearTimeout(timeout)
-    }
-  })
-}
-
 /**
  * Runs a Google flow in the system sign-in sheet in the app, and on the web in
  * a popup, or as a full-page redirect on a phone.
@@ -206,5 +196,6 @@ function waitForSignIn(): Promise<OAuthFlowResult> {
  */
 export const runOAuthFlow: (
   start: StartOAuth,
-  waitFor: 'signed-in' | 'popup-closed'
+  waitFor: 'signed-in' | 'popup-closed',
+  session: OAuthSession
 ) => Promise<OAuthFlowResult> = Capacitor.isNativePlatform() ? runOAuthFlowApp : runOAuthFlowWeb
