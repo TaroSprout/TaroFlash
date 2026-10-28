@@ -77,10 +77,12 @@ export const consumeOAuthPopupFlag: () => boolean = Capacitor.isNativePlatform()
   : consumeOAuthPopupFlagWeb
 
 function sessionTokensFromCallback(callback_url: string): SessionTokens {
-  const hash = new URL(callback_url).hash.slice(1)
-  const fragment = new URLSearchParams(hash)
+  const url = new URL(callback_url)
+  const fragment = new URLSearchParams(url.hash.slice(1))
 
-  const errorDescription = fragment.get('error_description')
+  // GoTrue puts some errors in the query string instead, such as linking a Google identity already on another account.
+  const errorDescription =
+    fragment.get('error_description') || url.searchParams.get('error_description')
   if (errorDescription) throw new Error(errorDescription)
 
   const access_token = fragment.get('access_token')

@@ -333,6 +333,29 @@ describe('runOAuthFlow in the app', () => {
     expect(mockSetSession).not.toHaveBeenCalled()
   })
 
+  test('rejects with an error description GoTrue put in the query string', async () => {
+    mockAuthenticate.mockResolvedValue({
+      url: `${CALLBACK}?error=server_error&error_description=Identity+is+already+linked+to+another+user`
+    })
+    const { runOAuthFlow } = await loadAuth(true)
+
+    await expect(runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in', session)).rejects.toThrow(
+      'Identity is already linked to another user'
+    )
+    expect(mockSetSession).not.toHaveBeenCalled()
+  })
+
+  test('prefers the hash error description over the query string', async () => {
+    mockAuthenticate.mockResolvedValue({
+      url: `${CALLBACK}?error_description=From+query#error_description=From+hash`
+    })
+    const { runOAuthFlow } = await loadAuth(true)
+
+    await expect(runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in', session)).rejects.toThrow(
+      'From hash'
+    )
+  })
+
   test('rejects when the callback has no refresh token', async () => {
     mockAuthenticate.mockResolvedValue({ url: `${CALLBACK}#access_token=access-1` })
     const { runOAuthFlow } = await loadAuth(true)
