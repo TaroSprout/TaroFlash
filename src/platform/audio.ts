@@ -97,7 +97,8 @@ function setPositionWeb({ duration, position, rate }: PlaybackPosition) {
   const session = navigator.mediaSession
   if (!session || !Number.isFinite(duration) || duration <= 0) return
 
-  const clamped = Math.min(Math.max(position, 0), duration)
+  const non_negative = Math.max(position, 0)
+  const clamped = Math.min(non_negative, duration)
   try {
     session.setPositionState({ duration, playbackRate: rate, position: clamped })
   } catch {

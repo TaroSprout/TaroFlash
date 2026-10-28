@@ -13,6 +13,7 @@ export function buildRedirectUrl(path: string, prodUrl: string): string {
   ) {
     return `http://${window.location.hostname}:5173${path}`
   }
+
   return prodUrl
 }
 
