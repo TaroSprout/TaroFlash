@@ -28,18 +28,18 @@ const pair = ref(0)
 const side = ref<CardSide>('cover')
 let timer: ReturnType<typeof setInterval> | undefined
 
+onMounted(() => {
+  timer = setInterval(step, FLIP_MS)
+})
+
+onBeforeUnmount(() => clearInterval(timer))
+
 // Cover, front, back, then the next pair from its cover again.
 function step() {
   const next = SIDES[(SIDES.indexOf(side.value) + 1) % SIDES.length]
   if (next === 'cover') pair.value = (pair.value + 1) % PAIRS.length
   side.value = next
 }
-
-onMounted(() => {
-  timer = setInterval(step, FLIP_MS)
-})
-
-onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>

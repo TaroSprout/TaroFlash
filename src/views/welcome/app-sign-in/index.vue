@@ -16,6 +16,7 @@ const { t } = useI18n()
 const auth = useLoginActions()
 const { open: openLogin } = useLoginModal()
 const { open: openSignup } = useSignupModal()
+const preview_side = ref<CardSide>('cover')
 
 const layout = computed(() =>
   mockVariant(
@@ -35,8 +36,6 @@ const layout = computed(() =>
     }
   )
 )
-
-const preview_side = ref<CardSide>('cover')
 
 const preview_cover: DeckCover = {
   palette: 'red',

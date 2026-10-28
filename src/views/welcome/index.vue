@@ -21,6 +21,8 @@ const { open: openSignup } = useSignupModal()
 const resetPasswordModal = useResetPasswordModal()
 const features = useTemplateRef('features')
 const roadmap = useTemplateRef('roadmap')
+provideWelcomeLayout()
+useThemeStatusBarText()
 
 const page = computed(() =>
   mockVariant(
@@ -35,9 +37,6 @@ const page = computed(() =>
     }
   )
 )
-
-provideWelcomeLayout()
-useThemeStatusBarText()
 
 // A recovery mount returns early — captureReturnDestination only runs for a normal signed-out visit.
 onMounted(async () => {
