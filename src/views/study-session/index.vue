@@ -25,8 +25,9 @@ const { deck_ids } = defineProps<{
 }>()
 
 const { t } = useI18n()
-useThemeStatusBarText()
 const { close, onCloseRequest } = useOverlayContext()
+
+useThemeStatusBarText()
 
 const {
   state,
