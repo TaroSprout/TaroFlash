@@ -40,7 +40,8 @@ const UiOptionsPanelStub = defineComponent({
             'button',
             {
               key: entry.value,
-              'data-testid': `nav-entry-${entry.value}`,
+              'data-testid': 'options-panel__card',
+              'data-value': entry.value,
               onClick: () => emit('select', entry.value)
             },
             entry.label
@@ -90,9 +91,11 @@ function mount(editor = makeEditor()) {
 
 const cancelBtn = (w) => w.find('[data-testid="bulk-actions__cancel"]')
 const countTag = (w) => w.find('[data-testid="bulk-actions__count"]')
-const selectAllEntry = (w) => w.find('[data-testid="nav-entry-select-all"]')
-const moveEntry = (w) => w.find('[data-testid="nav-entry-move"]')
-const exportEntry = (w) => w.find('[data-testid="nav-entry-export"]')
+const navEntry = (w, value) =>
+  w.find(`[data-testid="options-panel__card"][data-value="${value}"]`)
+const selectAllEntry = (w) => navEntry(w, 'select-all')
+const moveEntry = (w) => navEntry(w, 'move')
+const exportEntry = (w) => navEntry(w, 'export')
 const deleteBtn = (w) => w.find('[data-testid="bulk-actions__delete"]')
 
 describe('deck-hero/bulk-actions', () => {
@@ -151,16 +154,16 @@ describe('deck-hero/bulk-actions', () => {
 
   test('nav entries include export directly after move', () => {
     const { wrapper } = mount(makeEditor({ selected_count: 1 }))
-    const entries = wrapper.findAll('[data-testid^="nav-entry-"]')
-    const values = entries.map((e) => e.attributes('data-testid').replace('nav-entry-', ''))
+    const entries = wrapper.findAll('[data-testid="options-panel__card"]')
+    const values = entries.map((e) => e.attributes('data-value'))
     expect(values.indexOf('export')).toBe(values.indexOf('move') + 1)
   })
 
-  test('navigating export calls actions.onExportSelection anchored to the bulk-actions root', async () => {
+  test('navigating export calls actions.onExportSelection anchored to the tapped Export row', async () => {
     const { wrapper, editor } = mount(makeEditor({ selected_count: 1 }))
     await exportEntry(wrapper).trigger('click')
     expect(editor.actions.onExportSelection).toHaveBeenCalledExactlyOnceWith(
-      wrapper.find('[data-testid="bulk-actions"]').element
+      exportEntry(wrapper).element
     )
   })
 
