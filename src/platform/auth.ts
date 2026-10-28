@@ -5,7 +5,7 @@ import { supabase } from '@/supabase-client'
  * Where an auth email or consent screen sends the browser back to — the machine
  * you're testing from in dev, the production URL everywhere else.
  */
-export function buildRedirectUrl(path: string, prodUrl: string): string {
+function buildRedirectUrl(path: string, prodUrl: string): string {
   if (
     import.meta.env.DEV &&
     typeof window !== 'undefined' &&
@@ -65,15 +65,24 @@ function clearOAuthPopupFlag(): void {
   window.localStorage.removeItem(OAUTH_POPUP_FLAG)
 }
 
-/**
- * Whether this page load is the return leg of a sign-in popup. Reading it
- * clears it.
- */
-export function consumeOAuthPopupFlag(): boolean {
+function consumeOAuthPopupFlagWeb(): boolean {
   const pending = window.localStorage.getItem(OAUTH_POPUP_FLAG) === '1'
   clearOAuthPopupFlag()
   return pending
 }
+
+// The app signs in through the system sheet and never opens a popup.
+function consumeOAuthPopupFlagApp(): boolean {
+  return false
+}
+
+/**
+ * Whether this page load is the return leg of a sign-in popup. Reading it
+ * clears it.
+ */
+export const consumeOAuthPopupFlag: () => boolean = Capacitor.isNativePlatform()
+  ? consumeOAuthPopupFlagApp
+  : consumeOAuthPopupFlagWeb
 
 function sessionTokensFromCallback(callback_url: string): {
   access_token: string
