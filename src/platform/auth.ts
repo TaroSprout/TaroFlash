@@ -110,7 +110,7 @@ function sessionTokensFromCallback(callback_url: string): SessionTokens {
 
 async function runOAuthFlowApp(
   start: StartOAuth,
-  _waitFor: 'signed-in' | 'popup-closed',
+  _waitFor: 'signed-in' | 'popup-closed', // Never wait on this in the app: the system sign-in sheet hands back the callback URL, so signing in and linking both finish once setSession resolves.
   session: OAuthSession
 ): Promise<OAuthFlowResult> {
   const { data, error } = await start({
