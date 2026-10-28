@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { flushPromises } from '@vue/test-utils'
 
 const { mockAuthenticate, runtime } = vi.hoisted(() => ({
   mockAuthenticate: vi.fn(),
@@ -39,10 +40,6 @@ function deferred() {
   return { promise, resolve, reject }
 }
 
-async function flushMicrotasks() {
-  for (let i = 0; i < 10; i++) await Promise.resolve()
-}
-
 async function settledState(promise) {
   const pending = Symbol('pending')
   const result = await Promise.race([promise, Promise.resolve().then(() => pending)])
@@ -64,17 +61,7 @@ afterEach(() => {
   runtime.native = false
 })
 
-describe('buildRedirectUrl', () => {
-  test('returns the production URL when served from localhost', async () => {
-    const { buildRedirectUrl } = await loadAuth(false)
-    expect(window.location.hostname).toBe('localhost')
-    expect(buildRedirectUrl('/auth/callback', 'https://taroflash.app/auth/callback')).toBe(
-      'https://taroflash.app/auth/callback'
-    )
-  })
-})
-
-describe('consumeOAuthPopupFlag', () => {
+describe('consumeOAuthPopupFlag on the web', () => {
   test('reports a pending popup once and clears it', async () => {
     const { consumeOAuthPopupFlag } = await loadAuth(false)
     window.localStorage.setItem(FLAG, '1')
@@ -86,6 +73,15 @@ describe('consumeOAuthPopupFlag', () => {
 
   test('reports no popup when the flag is absent', async () => {
     const { consumeOAuthPopupFlag } = await loadAuth(false)
+    expect(consumeOAuthPopupFlag()).toBe(false)
+  })
+})
+
+describe('consumeOAuthPopupFlag in the app', () => {
+  test('reports no popup even when the flag is set', async () => {
+    const { consumeOAuthPopupFlag } = await loadAuth(true)
+    window.localStorage.setItem(FLAG, '1')
+
     expect(consumeOAuthPopupFlag()).toBe(false)
   })
 })
@@ -208,7 +204,7 @@ describe('runOAuthFlow on the web', () => {
       const { runOAuthFlow } = await loadAuth(false)
 
       const flow = runOAuthFlow(startReturning(PROVIDER_URL), 'popup-closed', session)
-      await flushMicrotasks()
+      await flushPromises()
       expect(open).toHaveBeenCalledTimes(1)
 
       vi.advanceTimersByTime(1500)
@@ -228,7 +224,7 @@ describe('runOAuthFlow on the web', () => {
 
       const flow = runOAuthFlow(startReturning(PROVIDER_URL), 'popup-closed', session)
       const outcome = flow.catch((error) => error)
-      await flushMicrotasks()
+      await flushPromises()
       expect(open).toHaveBeenCalledTimes(1)
 
       vi.advanceTimersByTime(5 * 60 * 1000)

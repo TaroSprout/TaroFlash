@@ -12,9 +12,8 @@ import { useThemeStatusBarText } from '@/composables/ui/theme-status-bar-text'
 let scope
 
 function mountWithMode(mode) {
-  createTestingPinia({ createSpy: vi.fn })
+  createTestingPinia({ createSpy: vi.fn, stubActions: false, initialState: { theme: { mode } } })
   const theme = useThemeStore()
-  theme.mode = mode
   scope = effectScope()
   scope.run(() => useThemeStatusBarText())
   return theme
@@ -45,9 +44,9 @@ describe('useThemeStatusBarText', () => {
   test('follows a theme switch', async () => {
     const theme = mountWithMode('light')
 
-    theme.mode = 'dark'
+    theme.setMode('dark')
     await nextTick()
-    theme.mode = 'light'
+    theme.setMode('light')
     await nextTick()
 
     expect(mockSetStatusBarText.mock.calls).toEqual([['dark'], ['light'], ['dark']])

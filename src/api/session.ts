@@ -1,7 +1,7 @@
 import { AUTH_STORAGE_KEY, supabase } from '@/supabase-client'
 import { isAuthRetryableFetchError, type Session, type User } from '@supabase/supabase-js'
 import logger from '@/utils/logger'
-import { buildRedirectUrl, OAUTH_TIMEOUT_MS, runOAuthFlow } from '@/platform/auth'
+import { OAUTH_TIMEOUT_MS, runOAuthFlow } from '@/platform/auth'
 
 export { consumeOAuthPopupFlag } from '@/platform/auth'
 
@@ -19,6 +19,21 @@ export type LoginOutcome =
   | 'error'
 
 export type OAuthProvider = 'google'
+
+/**
+ * Where an auth email or consent screen sends the browser back to — the machine
+ * you're testing from in dev, the production URL everywhere else.
+ */
+function buildRedirectUrl(path: string, prodUrl: string): string {
+  if (
+    import.meta.env.DEV &&
+    typeof window !== 'undefined' &&
+    window.location.hostname !== 'localhost'
+  ) {
+    return `http://${window.location.hostname}:5173${path}`
+  }
+  return prodUrl
+}
 
 const RESET_PASSWORD_REDIRECT_URL = buildRedirectUrl(
   '/welcome',

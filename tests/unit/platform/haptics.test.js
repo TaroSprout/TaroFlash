@@ -1,7 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 
 const runtime = vi.hoisted(() => ({ native: false }))
-let loads = 0
 
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => runtime.native },
@@ -10,7 +9,8 @@ vi.mock('@capacitor/core', () => ({
 
 async function loadHaptics(native) {
   runtime.native = native
-  return import(/* @vite-ignore */ `/src/platform/haptics.ts?case=${++loads}`)
+  vi.resetModules()
+  return import('@/platform/haptics')
 }
 
 describe('tap', () => {

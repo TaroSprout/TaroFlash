@@ -41,7 +41,10 @@ const nav_entries = computed<OptionsPanelEntry[]>(() => [
 function onSelect(value: string) {
   if (value === 'select-all') onToggleSelectAll()
   else if (value === 'move') actions.onMoveCards()
-  else if (value === 'export') actions.onExportSelection(root.value)
+  else if (value === 'export') {
+    const row = root.value?.querySelector('[data-testid=options-panel__card][data-value=export]')
+    actions.onExportSelection(row ?? root.value)
+  }
 }
 </script>
 
