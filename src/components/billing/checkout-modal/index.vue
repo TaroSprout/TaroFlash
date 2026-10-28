@@ -53,7 +53,7 @@ function onOpenSite() {
         size="lg"
         @press="onOpenSite"
       >
-        {{ t('billing.in-app.open-site') }}
+        {{ t('billing.in-app.open-site-button') }}
       </ui-button>
     </template>
   </dialog-card>

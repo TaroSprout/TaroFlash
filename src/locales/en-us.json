@@ -706,7 +706,7 @@
   "billing.checkout.close-label": "Close",
   "billing.in-app.title": "Continue on taro-flash.com",
   "billing.in-app.body": "Payments aren't available in the app yet.",
-  "billing.in-app.open-site": "Open taro-flash.com",
+  "billing.in-app.open-site-button": "Open taro-flash.com",
   "shop.category.power-ups": "Power Ups",
   "shop.category.stationary": "Stationary",
   "shop.category.stickers": "Stickers",
