@@ -12,11 +12,10 @@ vi.mock('@capacitor/core', () => ({
 
 vi.mock('@capacitor/browser', () => ({ Browser: { open: mockBrowserOpen } }))
 
-let loads = 0
-
 async function loadLinks(native) {
   runtime.native = native
-  return import(/* @vite-ignore */ `/src/platform/links.ts?case=${++loads}`)
+  vi.resetModules()
+  return import('@/platform/links')
 }
 
 let original_open

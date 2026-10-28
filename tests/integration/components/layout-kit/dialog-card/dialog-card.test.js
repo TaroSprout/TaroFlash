@@ -175,7 +175,7 @@ describe('DialogCard', () => {
 
       expect(classes).toContain('w-150')
       expect(classes).toContain('h-160')
-      expect(wrapper.find('[data-testid="dialog-card"]').attributes('style')).toContain(
+      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-max-width: 32.5rem'
       )
     })
@@ -187,7 +187,7 @@ describe('DialogCard', () => {
       expect(classes).toContain('w-140')
       expect(classes).toContain('h-110')
       expect(capturedQueries).toContain('w<sm | h<sm')
-      expect(wrapper.find('[data-testid="dialog-card"]').attributes('style')).toContain(
+      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-max-width: 25rem'
       )
     })
@@ -200,7 +200,7 @@ describe('DialogCard', () => {
       expect(classes).toContain('h-170')
       expect(capturedQueries).toContain('w<sm | h<md')
       expect(capturedQueries).not.toContain('w<sm | h<sm')
-      expect(wrapper.find('[data-testid="dialog-card"]').attributes('style')).toContain(
+      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-max-width: 37rem'
       )
     })
@@ -213,7 +213,7 @@ describe('DialogCard', () => {
 
     test('an explicit content_max_width wins over the size default', () => {
       const wrapper = mountCard({ size: 'sm', content_max_width: '50rem' })
-      expect(wrapper.find('[data-testid="dialog-card"]').attributes('style')).toContain(
+      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-max-width: 50rem'
       )
     })
@@ -224,28 +224,28 @@ describe('DialogCard', () => {
   describe('content_breakout_max_width', () => {
     test('size="sm" defaults --content-grid-breakout-max-width to 35rem', () => {
       const wrapper = mountCard({ size: 'sm' })
-      expect(wrapper.find('[data-testid="dialog-card"]').attributes('style')).toContain(
+      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-breakout-max-width: 35rem'
       )
     })
 
     test('size="md" (default) sets --content-grid-breakout-max-width to 37.5rem', () => {
       const wrapper = mountCard()
-      expect(wrapper.find('[data-testid="dialog-card"]').attributes('style')).toContain(
+      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-breakout-max-width: 37.5rem'
       )
     })
 
     test('size="lg" sets --content-grid-breakout-max-width to 40rem', () => {
       const wrapper = mountCard({ size: 'lg' })
-      expect(wrapper.find('[data-testid="dialog-card"]').attributes('style')).toContain(
+      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-breakout-max-width: 40rem'
       )
     })
 
     test('an explicit content_breakout_max_width wins over the size default', () => {
       const wrapper = mountCard({ size: 'sm', content_breakout_max_width: '60rem' })
-      expect(wrapper.find('[data-testid="dialog-card"]').attributes('style')).toContain(
+      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-breakout-max-width: 60rem'
       )
     })
@@ -537,14 +537,14 @@ describe('DialogCard', () => {
   describe('--content-grid-padding', () => {
     test('sets --content-grid-padding to var(--dialog-px) via inline style', () => {
       const wrapper = mountCard()
-      expect(wrapper.find('[data-testid="dialog-card"]').attributes('style')).toContain(
+      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-padding: var(--dialog-px)'
       )
     })
 
     test('still sets --content-grid-padding when a custom dialog_px is provided', () => {
       const wrapper = mountCard({ dialog_px: '3rem' })
-      expect(wrapper.find('[data-testid="dialog-card"]').attributes('style')).toContain(
+      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-padding: var(--dialog-px)'
       )
     })
@@ -561,7 +561,7 @@ describe('DialogCard', () => {
     test('resolves to the size default on mobile, not 100%', () => {
       matchState.value = true
       const wrapper = mountCard({ size: 'lg' })
-      const style = wrapper.find('[data-testid="dialog-card"]').attributes('style')
+      const style = wrapper.find('[data-testid="dialog-card__content"]').attributes('style')
 
       expect(style).toContain('--content-grid-max-width: 37rem')
       expect(style).not.toContain('--content-grid-max-width: 100%')
@@ -570,7 +570,7 @@ describe('DialogCard', () => {
     test('an explicit content_max_width still wins on mobile', () => {
       matchState.value = true
       const wrapper = mountCard({ content_max_width: '50rem' })
-      const style = wrapper.find('[data-testid="dialog-card"]').attributes('style')
+      const style = wrapper.find('[data-testid="dialog-card__content"]').attributes('style')
 
       expect(style).toContain('--content-grid-max-width: 50rem')
       expect(style).not.toContain('--content-grid-max-width: 100%')
@@ -579,7 +579,7 @@ describe('DialogCard', () => {
     test('resolves to the same size default on desktop as on mobile', () => {
       matchState.value = false
       const wrapper = mountCard({ size: 'lg' })
-      expect(wrapper.find('[data-testid="dialog-card"]').attributes('style')).toContain(
+      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-max-width: 37rem'
       )
     })
@@ -587,7 +587,7 @@ describe('DialogCard', () => {
     test('an explicit content_max_width still wins on desktop', () => {
       matchState.value = false
       const wrapper = mountCard({ content_max_width: '50rem' })
-      expect(wrapper.find('[data-testid="dialog-card"]').attributes('style')).toContain(
+      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-max-width: 50rem'
       )
     })
@@ -601,7 +601,7 @@ describe('DialogCard', () => {
       (size, expected_width) => {
         matchState.value = true
         const wrapper = mountCard({ size })
-        const style = wrapper.find('[data-testid="dialog-card"]').attributes('style')
+        const style = wrapper.find('[data-testid="dialog-card__content"]').attributes('style')
 
         expect(style).toContain(`--content-grid-max-width: ${expected_width}`)
         expect(style).not.toMatch(/--content-grid-max-width:\s*\d+%/)
@@ -615,11 +615,11 @@ describe('DialogCard', () => {
     test('resolves to the same value on mobile and desktop for a given size', () => {
       matchState.value = true
       const mobile = mountCard({ size: 'lg' })
-      const mobile_style = mobile.find('[data-testid="dialog-card"]').attributes('style')
+      const mobile_style = mobile.find('[data-testid="dialog-card__content"]').attributes('style')
 
       matchState.value = false
       const desktop = mountCard({ size: 'lg' })
-      const desktop_style = desktop.find('[data-testid="dialog-card"]').attributes('style')
+      const desktop_style = desktop.find('[data-testid="dialog-card__content"]').attributes('style')
 
       expect(mobile_style).toContain('--content-grid-breakout-max-width: 40rem')
       expect(desktop_style).toContain('--content-grid-breakout-max-width: 40rem')
@@ -677,8 +677,9 @@ describe('DialogCard', () => {
         }
       })
       const card = wrapper.find('[data-testid="dialog-card"]')
+      const content = wrapper.find('[data-testid="dialog-card__content"]')
 
-      expect(card.classes()).toContain('grid-rows-[auto_minmax(0,1fr)]')
+      expect(content.classes()).toContain('grid-rows-[auto_minmax(0,1fr)]')
       expect(card.attributes('style')).toContain('--dialog-body-pb: var(--dialog-px)')
       expect(wrapper.find('[data-testid="dialog-card__toolbar"]').exists()).toBe(false)
 
@@ -686,7 +687,8 @@ describe('DialogCard', () => {
       await wrapper.vm.$nextTick()
 
       const card_after = wrapper.find('[data-testid="dialog-card"]')
-      expect(card_after.classes()).toContain('grid-rows-[auto_minmax(0,1fr)_auto]')
+      const content_after = wrapper.find('[data-testid="dialog-card__content"]')
+      expect(content_after.classes()).toContain('grid-rows-[auto_minmax(0,1fr)_auto]')
       expect(card_after.attributes('style')).toContain('--dialog-body-pb: 0px')
       expect(wrapper.find('[data-testid="dialog-card__toolbar"]').exists()).toBe(true)
     })

@@ -1,20 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
-
-/**
- * Where an auth email or consent screen sends the browser back to — the machine
- * you're testing from in dev, the production URL everywhere else.
- */
-function buildRedirectUrl(path: string, prodUrl: string): string {
-  if (
-    import.meta.env.DEV &&
-    typeof window !== 'undefined' &&
-    window.location.hostname !== 'localhost'
-  ) {
-    return `http://${window.location.hostname}:5173${path}` // Keep 5173 equal to PORT in scripts/ios-dev.mjs and the dev server's port; change them together.
-  }
-
-  return prodUrl
-}
+import { buildRedirectUrl } from '@/utils/auth/redirect-url'
 
 const AUTH_REDIRECT_URL = buildRedirectUrl('/auth/callback', import.meta.env.VITE_AUTH_REDIRECT_URL)
 
@@ -110,7 +95,7 @@ function sessionTokensFromCallback(callback_url: string): SessionTokens {
 
 async function runOAuthFlowApp(
   start: StartOAuth,
-  _waitFor: 'signed-in' | 'popup-closed',
+  _waitFor: 'signed-in' | 'popup-closed', // Never wait on this in the app: the system sign-in sheet hands back the callback URL, so signing in and linking both finish once setSession resolves.
   session: OAuthSession
 ): Promise<OAuthFlowResult> {
   const { data, error } = await start({
@@ -154,7 +139,8 @@ async function runOAuthFlowWeb(
 
   const popup = openAuthPopupWeb(data.url)
 
-  if (!popup || popup.closed || typeof popup.closed === 'undefined') { // Keep the typeof check: a blocker can return null, an already-closed window or a stub whose closed is undefined, and all three fall back to a full redirect.
+  if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+    // Keep the typeof check: a blocker can return null, an already-closed window or a stub whose closed is undefined, and all three fall back to a full redirect.
     window.location.href = data.url
     return 'completed'
   }

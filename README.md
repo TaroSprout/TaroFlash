@@ -51,14 +51,14 @@ Run it again after each pull. It builds against production through Doppler's `pr
 ### Dev loop
 
 1. Start the services: Loom's Services, or `vp run dev` with its `vite` pane stopped (`ios:dev` runs its own Vite on port 5173).
-2. Run `vp run ios:dev`, or Loom's "Run on iPhone" action.
+2. Run `vp run ios:dev`.
 3. On the first launch, allow Local Network access.
 
 The dev build signs in separately from the installed one.
 
 ### Simulator on Xcode 27
 
-Xcode 27 has no Simulator.app. Install the built `App.app` with `xcrun simctl install booted` and `xcrun simctl launch booted`. The software keyboard shows only after:
+Xcode 27 has no Simulator.app. Install and launch the built app with `xcrun simctl install booted <path-to>/App.app` and `xcrun simctl launch booted com.tarosprout.taroflash` (`App.app` is under Xcode's DerivedData `Build/Products/Debug-iphonesimulator/`). The software keyboard shows only after:
 
 ```sh
 defaults write com.apple.dt.Devices alwaysSimulateHardwareKeyboard -bool false

@@ -15,11 +15,10 @@ const FLAG = 'oauth-popup-pending'
 const WEB_REDIRECT = 'http://localhost:5173/auth/callback'
 const PROVIDER_URL = 'https://accounts.example.com/o/oauth2/auth?client=taroflash'
 
-let loads = 0
-
 async function loadAuth(native) {
   runtime.native = native
-  return import(/* @vite-ignore */ `/src/platform/auth.ts?case=${++loads}`)
+  vi.resetModules()
+  return import('@/platform/auth')
 }
 
 function startReturning(url, error = null) {
@@ -380,6 +379,17 @@ describe('runOAuthFlow in the app', () => {
     const { runOAuthFlow } = await loadAuth(true)
 
     expect(await runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in', session)).toBe('cancelled')
+  })
+
+  test('rejects with the sheet error and sets no session', async () => {
+    const failure = new Error('sheet failed')
+    mockAuthenticate.mockRejectedValue(failure)
+    const { runOAuthFlow } = await loadAuth(true)
+
+    await expect(runOAuthFlow(startReturning(PROVIDER_URL), 'signed-in', session)).rejects.toBe(
+      failure
+    )
+    expect(mockSetSession).not.toHaveBeenCalled()
   })
 
   test('rejects with the start error before opening the sheet', async () => {

@@ -104,12 +104,19 @@ function bodyPaddingStyle() {
   return { '--dialog-body-pb': slots.toolbar ? '0px' : 'var(--dialog-px)' }
 }
 
+const card_style = computed(() => ({
+  ...(dialog_px && { '--dialog-px': dialog_px })
+}))
+
 /**
  * `--content-grid-padding` is set directly rather than via a Tailwind
- * arbitrary-value class.
+ * arbitrary-value class. Bound on the `content-grid` element itself, whose
+ * utility resets these variables on that element. On mobile the safe-area and
+ * keyboard padding sit on this element too, inside the clipping root, never on
+ * it. `[row-gap:inherit]` takes the root's `gap-y-*`, so a caller's `gap-0!`
+ * still reaches the grid.
  */
-const card_style = computed(() => ({
-  ...(dialog_px && { '--dialog-px': dialog_px }),
+const content_grid_style = computed(() => ({
   '--content-grid-padding': 'var(--dialog-px)',
   '--content-grid-max-width': content_max_width ?? SIZE_CONTENT_MAX_WIDTH[size],
   '--content-grid-breakout-max-width':
@@ -134,55 +141,66 @@ defineExpose({ viewport })
     <div
       data-testid="dialog-card"
       data-station="window"
-      class="pointer-events-auto content-grid relative gap-y-4 overflow-hidden [--dialog-px:1.5rem] sm:[--dialog-px:2rem]"
+      class="pointer-events-auto relative gap-y-4 overflow-hidden [--dialog-px:1.5rem] sm:[--dialog-px:2rem]"
       :class="[
         SIZE_CLASSES[size],
         bg_class,
-        gridRowsClass(),
-        viewport === 'mobile' ? 'h-full! w-full! rounded-none! p-safe' : 'rounded-8 bevel-lg',
+        viewport === 'mobile' ? 'h-full! w-full! rounded-none!' : 'rounded-8 bevel-lg',
         attrs.class
       ]"
       :style="[card_style, bodyPaddingStyle(), attrs.style]"
     >
-      <slot name="header">
-        <dialog-card-header
-          v-if="show_header && (title || show_close_button || slots['header-start'])"
-          :title="title"
-          class="full-width"
-          :class="float_header ? 'absolute inset-x-0 top-0 z-10' : ''"
-        >
-          <template #start>
-            <slot name="header-start">
-              <ui-button
-                neutral
-                v-if="show_close_button"
-                data-testid="dialog-card__close"
-                icon-left="close"
-                icon-only
-                rounded-full
-                :sfx="{ press: sfx.close ?? 'dialog.close' }"
-                :disabled="close_disabled"
-                @press="dismiss"
-              >
-                {{ close_label ?? t('dialog-card.close-label') }}
-              </ui-button>
-            </slot>
-          </template>
+      <div
+        data-testid="dialog-card__content"
+        class="content-grid h-full w-full [row-gap:inherit]"
+        :class="[
+          gridRowsClass(),
+          viewport === 'mobile'
+            ? 'pt-safe-0 px-safe-0 pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--keyboard-height,0px)))]'
+            : ''
+        ]"
+        :style="content_grid_style"
+      >
+        <slot name="header">
+          <dialog-card-header
+            v-if="show_header && (title || show_close_button || slots['header-start'])"
+            :title="title"
+            class="full-width"
+            :class="float_header ? 'absolute inset-x-0 top-0 z-10' : ''"
+          >
+            <template #start>
+              <slot name="header-start">
+                <ui-button
+                  neutral
+                  v-if="show_close_button"
+                  data-testid="dialog-card__close"
+                  icon-left="close"
+                  icon-only
+                  rounded-full
+                  :sfx="{ press: sfx.close ?? 'dialog.close' }"
+                  :disabled="close_disabled"
+                  @press="dismiss"
+                >
+                  {{ close_label ?? t('dialog-card.close-label') }}
+                </ui-button>
+              </slot>
+            </template>
 
-          <template v-if="slots['header-end']" #end>
-            <slot name="header-end"></slot>
-          </template>
+            <template v-if="slots['header-end']" #end>
+              <slot name="header-end"></slot>
+            </template>
 
-          <template v-if="slots['header-after']" #after>
-            <slot name="header-after"></slot>
-          </template>
-        </dialog-card-header>
-      </slot>
+            <template v-if="slots['header-after']" #after>
+              <slot name="header-after"></slot>
+            </template>
+          </dialog-card-header>
+        </slot>
 
-      <slot :viewport="viewport"></slot>
+        <slot :viewport="viewport"></slot>
 
-      <div v-if="slots.toolbar" data-testid="dialog-card__toolbar" class="pb-(--dialog-px)">
-        <slot name="toolbar"></slot>
+        <div v-if="slots.toolbar" data-testid="dialog-card__toolbar" class="pb-(--dialog-px)">
+          <slot name="toolbar"></slot>
+        </div>
       </div>
     </div>
   </overlay-surface>

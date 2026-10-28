@@ -9,7 +9,7 @@ const { t } = useI18n()
 const nav_bar = useTemplateRef('nav-bar')
 let resize_observer: ResizeObserver | undefined
 
-useStatusBarText('light')
+useStatusBarText('light') // Keep light in both themes, not useThemeStatusBarText: the nav bar's accent band sits behind the status bar.
 
 onMounted(() => {
   publishHeight()

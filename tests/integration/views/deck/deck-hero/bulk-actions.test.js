@@ -91,8 +91,7 @@ function mount(editor = makeEditor()) {
 
 const cancelBtn = (w) => w.find('[data-testid="bulk-actions__cancel"]')
 const countTag = (w) => w.find('[data-testid="bulk-actions__count"]')
-const navEntry = (w, value) =>
-  w.find(`[data-testid="options-panel__card"][data-value="${value}"]`)
+const navEntry = (w, value) => w.find(`[data-testid="options-panel__card"][data-value="${value}"]`)
 const selectAllEntry = (w) => navEntry(w, 'select-all')
 const moveEntry = (w) => navEntry(w, 'move')
 const exportEntry = (w) => navEntry(w, 'export')

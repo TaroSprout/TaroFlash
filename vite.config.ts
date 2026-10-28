@@ -35,7 +35,7 @@ export default defineConfig({
     printWidth: 100,
     trailingComma: 'none',
     sortPackageJson: false,
-    ignorePatterns: []
+    ignorePatterns: ['ios/**']
   },
   lint: {
     ignorePatterns: ['dist/**', 'supabase/**'],

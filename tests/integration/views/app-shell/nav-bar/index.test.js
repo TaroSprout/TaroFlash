@@ -213,7 +213,7 @@ describe('NavBar — --nav-height follows the bar', () => {
     await nextFrames()
     wrapper.unmount()
     wrapper = undefined
-    document.body.appendChild(nav) // keep it laid out so a live observer would still fire
+    document.body.appendChild(nav)
 
     box.height = 100
     nav.style.height = '200px'
