@@ -24,6 +24,7 @@ vi.mock('@/composables/deck/settings-modal', () => ({
 // ── Imports ───────────────────────────────────────────────────────────────────
 
 import FooterActions from '@/views/deck/mobile-footer/footer-actions.vue'
+import UiDropdownButton from '@/components/ui-kit/dropdown-button/index.vue'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-editor'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
@@ -179,7 +180,7 @@ describe('mobile-footer/footer-actions', () => {
       }
     })
 
-    wrapper.findComponent({ name: 'UiDropdownButton' }).vm.$emit('select', { value: 'export' })
+    wrapper.findComponent(UiDropdownButton).vm.$emit('select', { value: 'export' })
     await flushPromises()
 
     expect(editor.actions.onExportCards).toHaveBeenCalledExactlyOnceWith(

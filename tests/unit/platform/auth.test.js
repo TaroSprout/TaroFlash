@@ -15,11 +15,10 @@ const FLAG = 'oauth-popup-pending'
 const WEB_REDIRECT = 'http://localhost:5173/auth/callback'
 const PROVIDER_URL = 'https://accounts.example.com/o/oauth2/auth?client=taroflash'
 
-let loads = 0
-
 async function loadAuth(native) {
   runtime.native = native
-  return import(/* @vite-ignore */ `/src/platform/auth.ts?case=${++loads}`)
+  vi.resetModules()
+  return import('@/platform/auth')
 }
 
 function startReturning(url, error = null) {

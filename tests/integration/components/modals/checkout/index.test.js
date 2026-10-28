@@ -47,6 +47,8 @@ vi.mock('@/composables/ui/media-query', () => ({
 }))
 
 import Checkout from '@/components/billing/checkout-modal/index.vue'
+import CheckoutFooter from '@/components/billing/checkout-modal/checkout-footer.vue'
+import UiButton from '@/components/ui-kit/button.vue'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
 import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
@@ -101,7 +103,7 @@ describe('Checkout — payments policy', () => {
     expect(mockUseCheckout).not.toHaveBeenCalled()
     expect(wrapper.find('[data-testid="checkout"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="checkout__payment-element"]').exists()).toBe(false)
-    expect(wrapper.findComponent({ name: 'CheckoutFooter' }).exists()).toBe(false)
+    expect(wrapper.findComponent(CheckoutFooter).exists()).toBe(false)
   })
 
   test('website payments show the notice and the open-site button', () => {
@@ -125,7 +127,7 @@ describe('Checkout — payments policy', () => {
     const wrapper = mountCheckout({ dismiss })
 
     wrapper
-      .findAllComponents({ name: 'UiButton' })
+      .findAllComponents(UiButton)
       .find((button) => button.attributes('data-testid') === 'checkout-in-app__open-site')
       .vm.$emit('press')
     await flushPromises()
@@ -153,21 +155,21 @@ describe('Checkout — header', () => {
   test('close button is disabled only while confirming', () => {
     checkoutState.status.value = 'confirming'
     const wrapper = mountCheckout()
-    const closeButton = wrapper.findComponent({ name: 'UiButton' })
+    const closeButton = wrapper.findComponent(UiButton)
     expect(closeButton.props('disabled')).toBe(true)
   })
 
   test('close button is enabled while loading', () => {
     checkoutState.status.value = 'loading'
     const wrapper = mountCheckout()
-    const closeButton = wrapper.findComponent({ name: 'UiButton' })
+    const closeButton = wrapper.findComponent(UiButton)
     expect(closeButton.props('disabled')).toBe(false)
   })
 
   test('close button is enabled while error', () => {
     checkoutState.status.value = 'error'
     const wrapper = mountCheckout()
-    const closeButton = wrapper.findComponent({ name: 'UiButton' })
+    const closeButton = wrapper.findComponent(UiButton)
     expect(closeButton.props('disabled')).toBe(false)
   })
 
@@ -175,7 +177,7 @@ describe('Checkout — header', () => {
     const dismiss = vi.fn()
     const wrapper = mountCheckout({ dismiss })
 
-    wrapper.findComponent({ name: 'UiButton' }).vm.$emit('press')
+    wrapper.findComponent(UiButton).vm.$emit('press')
 
     expect(dismiss).toHaveBeenCalledTimes(1)
   })
@@ -239,19 +241,19 @@ describe('Checkout — header', () => {
 describe('Checkout — footer', () => {
   test('renders while not in the success status', () => {
     const wrapper = mountCheckout()
-    expect(wrapper.findComponent({ name: 'CheckoutFooter' }).exists()).toBe(true)
+    expect(wrapper.findComponent(CheckoutFooter).exists()).toBe(true)
   })
 
   test('is absent while status is success', async () => {
     checkoutState.status.value = 'success'
     const wrapper = mountCheckout()
     await flushPromises()
-    expect(wrapper.findComponent({ name: 'CheckoutFooter' }).exists()).toBe(false)
+    expect(wrapper.findComponent(CheckoutFooter).exists()).toBe(false)
   })
 
   test('submitting the footer calls onSubmit from useCheckout', () => {
     const wrapper = mountCheckout()
-    wrapper.findComponent({ name: 'CheckoutFooter' }).vm.$emit('submit')
+    wrapper.findComponent(CheckoutFooter).vm.$emit('submit')
     expect(mockOnSubmit).toHaveBeenCalledOnce()
   })
 })
@@ -308,8 +310,8 @@ describe('Checkout — dialog-card-body owns the scroll area', () => {
     const wrapper = mountCheckout()
 
     const scrollArea = wrapper.find('[data-testid="checkout__scroll-area"]')
-    expect(scrollArea.findComponent({ name: 'CheckoutFooter' }).exists()).toBe(false)
-    expect(wrapper.findComponent({ name: 'CheckoutFooter' }).exists()).toBe(true)
+    expect(scrollArea.findComponent(CheckoutFooter).exists()).toBe(false)
+    expect(wrapper.findComponent(CheckoutFooter).exists()).toBe(true)
   })
 
   test('the scroll area still wraps the body', () => {
