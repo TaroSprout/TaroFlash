@@ -115,7 +115,7 @@ describe('platform/audio', () => {
 
       expect(() => setAudioMode('playback')).not.toThrow()
       await flushPromises()
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      await flushPromises()
       window.removeEventListener('unhandledrejection', onRejection)
 
       expect(setCategoryMock).toHaveBeenCalledTimes(1)

@@ -32,7 +32,7 @@ function clickAnchor(href) {
   const seen = { prevented_before_page: null }
   anchor.addEventListener('click', (event) => {
     seen.prevented_before_page = event.defaultPrevented
-    event.preventDefault() // keep the test page from navigating
+    event.preventDefault()
   })
   document.body.appendChild(anchor)
   anchors.push(anchor)
