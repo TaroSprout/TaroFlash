@@ -62,8 +62,14 @@ function flipPreviewSide(side: CardSide) {
   >
     <div
       data-testid="app-sign-in__hero"
-      class="grow flex flex-col items-center gap-4 pt-safe-4 pb-14 px-safe-6 bg-(--color-accent) text-(--color-on-accent) wave-bottom-[30px] bgx-leaf bgx-size-32 bgx-opacity-5 [@media(orientation:landscape)_and_(max-height:600px)]:flex-1 [@media(orientation:landscape)_and_(max-height:600px)]:justify-center [@media(orientation:landscape)_and_(max-height:600px)]:pb-safe-6 [--card-w-full:var(--card-w-xs)] [@media(min-height:800px)]:[--card-w-full:var(--card-w-sm)]"
+      data-palette="brand"
+      class="relative isolate grow flex flex-col items-center gap-4 pt-safe-4 pb-14 px-safe-6 bg-(--color-accent) text-(--color-on-accent) wave-bottom-[30px] [@media(orientation:landscape)_and_(max-height:600px)]:flex-1 [@media(orientation:landscape)_and_(max-height:600px)]:justify-center [@media(orientation:landscape)_and_(max-height:600px)]:pb-safe-6 [--card-w-full:var(--card-w-xs)] [@media(min-height:800px)]:[--card-w-full:var(--card-w-sm)]"
     >
+      <div
+        data-testid="app-sign-in__hero-pattern"
+        aria-hidden="true"
+        class="absolute! inset-0 -z-1 pointer-events-none bgx-leaf bgx-size-32 bgx-opacity-5"
+      />
       <div data-testid="app-sign-in__brand" class="flex items-center gap-1 min-h-9 text-3xl">
         <ui-icon src="logo" class="h-9" />
         <span>{{ t('app.title') }}</span>
@@ -129,8 +135,14 @@ function flipPreviewSide(side: CardSide) {
   >
     <div
       data-testid="app-sign-in__hero"
-      class="grow flex flex-col items-center justify-center gap-6 pt-safe-10 pb-14 px-safe-6 bg-(--color-accent) text-(--color-on-accent) wave-bottom-[30px] bgx-leaf bgx-size-32 bgx-opacity-5 [@media(orientation:landscape)_and_(max-height:600px)]:flex-1 [@media(orientation:landscape)_and_(max-height:600px)]:pb-safe-6 [--card-w-full:var(--card-w-xs)] [@media(min-height:800px)]:[--card-w-full:var(--card-w-sm)]"
+      data-palette="brand"
+      class="relative isolate grow flex flex-col items-center justify-center gap-6 pt-safe-10 pb-14 px-safe-6 bg-(--color-accent) text-(--color-on-accent) wave-bottom-[30px] [@media(orientation:landscape)_and_(max-height:600px)]:flex-1 [@media(orientation:landscape)_and_(max-height:600px)]:pb-safe-6 [--card-w-full:var(--card-w-xs)] [@media(min-height:800px)]:[--card-w-full:var(--card-w-sm)]"
     >
+      <div
+        data-testid="app-sign-in__hero-pattern"
+        aria-hidden="true"
+        class="absolute! inset-0 -z-1 pointer-events-none bgx-leaf bgx-size-32 bgx-opacity-5"
+      />
       <div data-testid="app-sign-in__brand" class="flex items-center gap-1">
         <ui-icon src="logo" class="size-11" />
         <h1 class="text-7xl font-bold">{{ t('app.title') }}</h1>
@@ -198,8 +210,14 @@ function flipPreviewSide(side: CardSide) {
   <section
     v-else
     data-testid="app-sign-in"
-    class="flex flex-col [@media(orientation:landscape)_and_(max-height:600px)]:flex-row [@media(orientation:landscape)_and_(max-height:600px)]:items-center [@media(orientation:landscape)_and_(max-height:600px)]:gap-10 w-full min-h-dvh pt-safe-10 [@media(orientation:landscape)_and_(max-height:600px)]:pt-safe-6 pb-safe-6 px-safe-6 bg-surface bgx-dot-grid bgx-size-15 bgx-opacity-25 dark:bgx-opacity-10 bgx-color-(--color-raised-pattern) bg-center"
+    class="flex flex-col [@media(orientation:landscape)_and_(max-height:600px)]:flex-row [@media(orientation:landscape)_and_(max-height:600px)]:items-center [@media(orientation:landscape)_and_(max-height:600px)]:gap-10 w-full min-h-dvh pt-safe-10 [@media(orientation:landscape)_and_(max-height:600px)]:pt-safe-6 pb-safe-6 px-safe-6 bg-surface relative isolate"
   >
+    <div
+      data-testid="app-sign-in__pattern"
+      aria-hidden="true"
+      class="absolute! inset-0 -z-1 pointer-events-none bgx-dot-grid bgx-size-15 bgx-opacity-25 dark:bgx-opacity-10 bgx-color-(--color-raised-pattern) bg-center"
+    />
+
     <div data-testid="app-sign-in__brand" class="flex flex-col items-center gap-2 text-ink text-center [@media(orientation:landscape)_and_(max-height:600px)]:flex-1">
       <div data-testid="app-sign-in__logo-lockup" class="flex items-center gap-1">
         <ui-icon src="logo" class="size-11" />
