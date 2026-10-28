@@ -42,6 +42,7 @@ function onSelect(value: string) {
   if (value === 'select-all') onToggleSelectAll()
   else if (value === 'move') actions.onMoveCards()
   else if (value === 'export') {
+    // Change together with the data-testid and data-value in src/components/ui-kit/options-panel/row.vue: this finds the export row the iPad share sheet points at.
     const row = root.value?.querySelector('[data-testid=options-panel__card][data-value=export]')
     actions.onExportSelection(row ?? root.value)
   }
