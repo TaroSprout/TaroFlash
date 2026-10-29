@@ -126,7 +126,7 @@ watch(width, buildReveals, { flush: 'post' })
 
 <template>
   <section data-testid="welcome-features" class="w-full bg-surface py-12 sm:py-32">
-    <div class="w-full max-w-(--page-width) mx-auto px-4 sm:px-16 flex flex-col gap-14">
+    <div class="w-full max-w-(--page-width) mx-auto px-safe-4 sm:px-safe-16 flex flex-col gap-14">
       <section-header
         :heading="t('welcome-view.features.heading')"
         :subtitle="t('welcome-view.features.subtitle')"

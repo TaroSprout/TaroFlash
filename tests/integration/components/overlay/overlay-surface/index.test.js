@@ -41,6 +41,48 @@ describe('OverlaySurface', () => {
     })
   })
 
+  // ── keyboard ───────────────────────────────────────────────────
+
+  describe('keyboard', () => {
+    function mountWithKeyboard(props) {
+      document.documentElement.style.setProperty('--keyboard-height', '300px')
+      return mountSurface(props, { attach: true })
+    }
+
+    function cleanUp(wrapper) {
+      wrapper.unmount()
+      document.documentElement.style.removeProperty('--keyboard-height')
+    }
+
+    test('pads its bottom by --keyboard-height, gliding with it', () => {
+      const wrapper = mountWithKeyboard({})
+      const style = getComputedStyle(wrapper.element)
+
+      expect(style.paddingBottom).toBe('300px')
+      expect(style.transitionProperty).toBe('padding-bottom')
+      expect(style.transitionDuration).toBe('0.25s')
+      cleanUp(wrapper)
+    })
+
+    test('full_bleed pads its bottom by --keyboard-height alone, and still glides', () => {
+      const wrapper = mountWithKeyboard({ full_bleed: true })
+      const style = getComputedStyle(wrapper.element)
+
+      expect(wrapper.classes()).toContain('pb-keyboard-only')
+      expect(style.paddingBottom).toBe('300px')
+      expect(style.transitionProperty).toBe('padding-bottom')
+      expect(style.transitionDuration).toBe('0.25s')
+      cleanUp(wrapper)
+    })
+
+    test('full_bleed pads nothing without a keyboard, leaving the safe-area inset to its content', () => {
+      const wrapper = mountSurface({ full_bleed: true }, { attach: true })
+
+      expect(getComputedStyle(wrapper.element).paddingBottom).toBe('0px')
+      wrapper.unmount()
+    })
+  })
+
   // ── backdrop dismiss ───────────────────────────────────────────
 
   test('a self click routes through the overlay context dismiss', async () => {

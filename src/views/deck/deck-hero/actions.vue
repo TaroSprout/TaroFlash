@@ -2,7 +2,7 @@
 import UiDropdownButton from '@/components/ui-kit/dropdown-button/index.vue'
 import StudyButton from './study-button.vue'
 import SearchBar from '@/views/deck/search-bar.vue'
-import { computed, inject } from 'vue'
+import { computed, inject, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { cardSearchKey, useCardEditMenu } from '@/views/deck/composables'
 import { useMatchMedia } from '@/composables/ui/media-query'
@@ -19,6 +19,7 @@ const { deck, isSelecting = false } = defineProps<ActionsProps>()
 
 const { t } = useI18n()
 const menu = useCardEditMenu()
+const edit_action = useTemplateRef<HTMLElement>('edit_action')
 const is_mobile = useMatchMedia('w<md')
 const { is_searching } = inject(cardSearchKey)!
 
@@ -60,7 +61,12 @@ const edit_label = computed(() => {
       <study-button :deck="deck" :disabled="isSelecting" />
     </div>
 
-    <div v-if="!is_mobile" data-testid="deck-hero__edit-action" class="shrink-0 xl:w-full">
+    <div
+      v-if="!is_mobile"
+      ref="edit_action"
+      data-testid="deck-hero__edit-action"
+      class="shrink-0 xl:w-full"
+    >
       <ui-dropdown-button
         data-testid="overview-panel__settings-button"
         :options="menu.options.value"
@@ -70,7 +76,7 @@ const edit_label = computed(() => {
         size="xl"
         :disabled="isSelecting"
         @click="menu.primaryAction"
-        @select="menu.onSelect"
+        @select="(option) => menu.onSelect(option, edit_action)"
       >
         {{ edit_label }}
       </ui-dropdown-button>

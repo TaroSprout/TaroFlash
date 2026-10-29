@@ -1,6 +1,8 @@
 import { AUTH_STORAGE_KEY, supabase } from '@/supabase-client'
 import { isAuthRetryableFetchError, type Session, type User } from '@supabase/supabase-js'
 import logger from '@/utils/logger'
+import { OAUTH_TIMEOUT_MS, runOAuthFlow } from '@/platform/auth'
+import { buildRedirectUrl } from '@/utils/auth/redirect-url'
 
 export type SignupEmailOptions = {
   display_name?: string
@@ -17,22 +19,6 @@ export type LoginOutcome =
 
 export type OAuthProvider = 'google'
 
-/**
- * Where an auth email or consent screen sends the browser back to — the machine
- * you're testing from in dev, the production URL everywhere else.
- */
-function buildRedirectUrl(path: string, prodUrl: string): string {
-  if (
-    import.meta.env.DEV &&
-    typeof window !== 'undefined' &&
-    window.location.hostname !== 'localhost'
-  ) {
-    return `http://${window.location.hostname}:5173${path}`
-  }
-  return prodUrl
-}
-
-const AUTH_REDIRECT_URL = buildRedirectUrl('/auth/callback', import.meta.env.VITE_AUTH_REDIRECT_URL)
 const RESET_PASSWORD_REDIRECT_URL = buildRedirectUrl(
   '/welcome',
   import.meta.env.VITE_RESET_PASSWORD_REDIRECT_URL
@@ -316,108 +302,6 @@ export async function isDisplayNameAvailable(name: string): Promise<boolean> {
   return data
 }
 
-function prefersFullRedirect(): boolean {
-  return window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768
-}
-
-type StartOAuth = (options: {
-  redirectTo: string
-  skipBrowserRedirect?: boolean
-}) => Promise<{ data: { url: string | null } | null; error: unknown }>
-
-// Trap: the consent screen severs the popup's link to the window that opened it
-const OAUTH_POPUP_FLAG = 'oauth-popup-pending'
-
-function clearOAuthPopupFlag(): void {
-  window.localStorage.removeItem(OAUTH_POPUP_FLAG)
-}
-
-/**
- * Whether this page load is the return leg of a sign-in popup. Reading it
- * clears it.
- */
-export function consumeOAuthPopupFlag(): boolean {
-  const pending = window.localStorage.getItem(OAUTH_POPUP_FLAG) === '1'
-  clearOAuthPopupFlag()
-  return pending
-}
-
-/**
- * Runs a Google flow in a popup, or as a full-page redirect on a phone.
- *
- * Signing in finishes on the sign-in event. Adding a new sign-in method to an
- * account fires no such event, so that variant waits for the popup to close.
- */
-async function runOAuthFlow(
-  start: StartOAuth,
-  waitFor: 'signed-in' | 'popup-closed'
-): Promise<void> {
-  // An abandoned popup leaves the flag behind, where it would misfire on the next attempt.
-  clearOAuthPopupFlag()
-
-  if (prefersFullRedirect()) {
-    const { error } = await start({ redirectTo: AUTH_REDIRECT_URL })
-    if (error) throw error
-    return
-  }
-
-  const { data, error } = await start({ redirectTo: AUTH_REDIRECT_URL, skipBrowserRedirect: true })
-
-  if (error || !data?.url) {
-    throw error ?? new Error('No URL returned')
-  }
-
-  const width = 500
-  const height = 600
-  const left = window.screenX + (window.outerWidth - width) / 2
-  const top = window.screenY + (window.outerHeight - height) / 2
-  const popupFeatures = `width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`
-
-  const popup = window.open(data.url, 'oauthFlow', popupFeatures)
-
-  if (!popup || popup.closed || typeof popup.closed === 'undefined') {
-    window.location.href = data.url
-    return
-  }
-
-  window.localStorage.setItem(OAUTH_POPUP_FLAG, '1')
-
-  const TIMEOUT_MS = 5 * 60 * 1000
-
-  return new Promise<void>((resolve, reject) => {
-    const timeout = window.setTimeout(() => {
-      cleanup()
-      reject(new Error('OAuth timed out'))
-    }, TIMEOUT_MS)
-
-    if (waitFor === 'popup-closed') {
-      const interval = window.setInterval(() => {
-        if (!popup.closed) return
-        cleanup()
-        resolve()
-      }, 500)
-
-      function cleanup() {
-        window.clearInterval(interval)
-        window.clearTimeout(timeout)
-      }
-      return
-    }
-
-    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' && session) {
-        cleanup()
-        resolve()
-      }
-    })
-
-    function cleanup() {
-      sub.subscription.unsubscribe()
-      window.clearTimeout(timeout)
-    }
-  })
-}
-
 // A real account/session round trip lands well inside this; a returning
 // member's account is always far older, so the two never get confused.
 const NEW_ACCOUNT_WINDOW_MS = 30_000 // 30 seconds
@@ -438,7 +322,37 @@ export async function isNewAccountSession(): Promise<boolean> {
   return Date.now() - new Date(createdAt).getTime() < NEW_ACCOUNT_WINDOW_MS
 }
 
-export type OAuthOutcome = 'success' | 'error'
+export type OAuthOutcome = 'success' | 'cancelled' | 'error'
+
+async function setOAuthSession(tokens: {
+  access_token: string
+  refresh_token: string
+}): Promise<void> {
+  const { error } = await supabase.auth.setSession(tokens)
+  if (error) throw error
+}
+
+function waitForSignIn(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event !== 'SIGNED_IN' || !session) return
+
+      cleanup()
+      resolve()
+    })
+    const timeout = window.setTimeout(() => {
+      cleanup()
+      reject(new Error('OAuth timed out'))
+    }, OAUTH_TIMEOUT_MS)
+
+    function cleanup() {
+      sub.subscription.unsubscribe()
+      window.clearTimeout(timeout)
+    }
+  })
+}
+
+const OAUTH_SESSION = { setSession: setOAuthSession, waitForSignIn }
 
 /**
  * Signs in with Google.
@@ -448,11 +362,12 @@ export type OAuthOutcome = 'success' | 'error'
  */
 export async function signInOAuth(provider: OAuthProvider): Promise<OAuthOutcome> {
   try {
-    await runOAuthFlow(
+    const result = await runOAuthFlow(
       (opts) => supabase.auth.signInWithOAuth({ provider, options: opts }),
-      'signed-in'
+      'signed-in',
+      OAUTH_SESSION
     )
-    return 'success'
+    return result === 'cancelled' ? 'cancelled' : 'success'
   } catch (e: any) {
     logger.error(`OAuth sign-in failed: ${e.message}`)
     return 'error'
@@ -461,10 +376,13 @@ export async function signInOAuth(provider: OAuthProvider): Promise<OAuthOutcome
 
 /** Adds Google as a second way to sign in to the account already signed in here. */
 export async function linkGoogleIdentity(): Promise<void> {
-  await runOAuthFlow(
+  const result = await runOAuthFlow(
     (opts) => supabase.auth.linkIdentity({ provider: 'google', options: opts }),
-    'popup-closed'
+    'popup-closed',
+    OAUTH_SESSION
   )
+
+  if (result === 'cancelled') return
 
   // The popup closing says the other tab finished, not that this one knows about it yet.
   const { error } = await supabase.auth.refreshSession()

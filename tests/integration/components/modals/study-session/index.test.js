@@ -6,6 +6,8 @@ import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
+// DialogCard claims the status bar text; stubbed so it doesn't need the theme store.
+vi.mock('@/composables/ui/theme-status-bar-text', () => ({ useThemeStatusBarText: vi.fn() }))
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 

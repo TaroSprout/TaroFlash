@@ -109,7 +109,7 @@ function sheetLeave(el: Element, done: () => void) {
       <div
         data-station="float"
         data-testid="term-sheet__card"
-        class="relative max-h-[85dvh] w-full overflow-y-auto rounded-t-7 bg-surface px-(--dock-px) pt-(--dock-pt) pb-(--dock-pb) bevel-sheet [--dock-pb:0.5rem] [--dock-pt:1rem] [--dock-px:1.25rem]"
+        class="relative max-h-[85dvh] w-full overflow-y-auto rounded-t-7 bg-surface px-safe-(--dock-px) pt-(--dock-pt) pb-(--dock-pb) bevel-sheet [--dock-pb:calc(--spacing(2)+env(safe-area-inset-bottom))] [--dock-pt:1rem] [--dock-px:1.25rem]"
       >
         <term-card
           :term="selection.term"

@@ -328,4 +328,20 @@ describe('router — the single auth checkpoint', () => {
       expect(mockTrackPageview).not.toHaveBeenCalled()
     })
   })
+
+  describe('pull-to-refresh', () => {
+    test.each([['/dashboard'], ['/deck/123']])('%s is refreshable', (path) => {
+      expect(resolveTo(path).meta.refreshable).toBe(true)
+    })
+
+    test.each([
+      ['/welcome'],
+      ['/privacy'],
+      ['/terms'],
+      ['/auth/callback'],
+      ['/audio-reader/collection/1/lesson/2']
+    ])('%s is not refreshable', (path) => {
+      expect(resolveTo(path).meta.refreshable).toBeUndefined()
+    })
+  })
 })

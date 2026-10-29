@@ -1,3 +1,5 @@
+import '@/styles/main.css'
+
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { computed, defineComponent, h } from 'vue'
@@ -71,6 +73,16 @@ function mountSheet(props = {}) {
 describe('TermSheet on mobile', () => {
   beforeEach(() => {
     useMatchMedia().value = true
+  })
+
+  test("pads the card's bottom by 0.5rem on top of the safe-area inset, which is 0 on the web", () => {
+    const wrapper = mountSheet()
+    const card = wrapper.find('[data-testid="term-sheet__card"]').element
+    document.body.append(card)
+
+    expect(getComputedStyle(card).paddingBottom).toBe('8px')
+    card.remove()
+    wrapper.unmount()
   })
 
   test('renders the term card with the selection when open', () => {

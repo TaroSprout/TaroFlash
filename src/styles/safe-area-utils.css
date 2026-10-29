@@ -1,0 +1,61 @@
+@utility p-safe {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+/**
+ * Takes the larger of the given spacing and the left/right safe-area inset. Each property is declared twice, one for a spacing number and one for an arbitrary value, and Tailwind keeps only the one that matches.
+ */
+@utility px-safe-* {
+  padding-left: max(--spacing(--value(number)), env(safe-area-inset-left));
+  padding-left: max(--value([*]), env(safe-area-inset-left));
+  padding-right: max(--spacing(--value(number)), env(safe-area-inset-right));
+  padding-right: max(--value([*]), env(safe-area-inset-right));
+}
+
+@utility mx-safe-* {
+  margin-left: max(--spacing(--value(number)), env(safe-area-inset-left));
+  margin-left: max(--value([*]), env(safe-area-inset-left));
+  margin-right: max(--spacing(--value(number)), env(safe-area-inset-right));
+  margin-right: max(--value([*]), env(safe-area-inset-right));
+}
+
+/**
+ * Adds the given spacing on top of the safe-area inset, unlike px-safe-* and mx-safe-*, which take the larger of the two.
+ */
+@utility pt-safe-* {
+  padding-top: calc(--spacing(--value(number)) + env(safe-area-inset-top));
+  padding-top: calc(--value([*]) + env(safe-area-inset-top));
+}
+
+@utility pb-safe-* {
+  padding-bottom: calc(--spacing(--value(number)) + env(safe-area-inset-bottom));
+  padding-bottom: calc(--value([*]) + env(safe-area-inset-bottom));
+}
+
+/**
+ * Glides padding-bottom along with the on-screen keyboard: 250ms is roughly the length of the iOS keyboard animation, so the padding keeps pace with it. Shared by pb-keyboard and pb-keyboard-only.
+ */
+@utility keyboard-glide {
+  transition: padding-bottom 250ms ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/**
+ * Pads the bottom by the on-screen keyboard's height or the bottom safe-area inset, whichever is larger, since the keyboard covers the inset. Only src/platform/keyboard.ts sets --keyboard-height, in the app; on the web it stays 0.
+ */
+@utility pb-keyboard {
+  padding-bottom: max(var(--keyboard-height, 0px), env(safe-area-inset-bottom));
+  @apply keyboard-glide;
+}
+
+/**
+ * Pads the bottom by the on-screen keyboard's height alone, for a box whose content pads the bottom safe-area inset itself (dialog-card, full-bleed on mobile).
+ */
+@utility pb-keyboard-only {
+  padding-bottom: var(--keyboard-height, 0px);
+  @apply keyboard-glide;
+}

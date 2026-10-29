@@ -12,7 +12,8 @@ const {
   decksQueryMock,
   noticeErrorMock,
   mockEmitSfx,
-  readerPrefsMock
+  readerPrefsMock,
+  nowPlayingMock
 } = vi.hoisted(() => ({
   lessonQueryMock: vi.fn(),
   audioUrlQueryMock: vi.fn(),
@@ -22,7 +23,8 @@ const {
   decksQueryMock: vi.fn(),
   noticeErrorMock: vi.fn(),
   mockEmitSfx: vi.fn(),
-  readerPrefsMock: vi.fn()
+  readerPrefsMock: vi.fn(),
+  nowPlayingMock: vi.fn()
 }))
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: vi.fn() }))
@@ -42,6 +44,7 @@ vi.mock('@/views/reader/composables/transcript-sync', () => ({
   useTranscriptSync: transcriptSyncMock
 }))
 vi.mock('@/views/reader/composables/reader-prefs', () => ({ useReaderPrefs: readerPrefsMock }))
+vi.mock('@/views/reader/composables/now-playing', () => ({ useLessonNowPlaying: nowPlayingMock }))
 
 // The transcript utils are pure and left real, so paragraph shaping is tested end to end.
 import { useLessonReader } from '@/views/reader/composables/lesson-reader'
@@ -149,11 +152,26 @@ describe('useLessonReader', () => {
     readerPrefsMock.mockReturnValue({ playback_rate: ref(1), paragraph_density: ref('medium') })
     noticeErrorMock.mockReset()
     mockEmitSfx.mockReset()
+    nowPlayingMock.mockReset()
   })
 
   afterEach(() => {
     app?.unmount()
     app = null
+  })
+
+  describe('now playing', () => {
+    test('hands the player and the lesson to useLessonNowPlaying', () => {
+      const lesson = ref(makeLesson())
+      lessonQueryMock.mockReturnValue({ data: lesson, error: ref(null) })
+
+      ;[, app] = withReader()
+
+      expect(nowPlayingMock).toHaveBeenCalledTimes(1)
+      const [player, passed] = nowPlayingMock.mock.calls[0]
+      expect(player).toBe(audioPlayerMock.mock.results[0].value)
+      expect(passed).toBe(lesson)
+    })
   })
 
   describe('transcript shaping', () => {

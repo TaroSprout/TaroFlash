@@ -4,7 +4,11 @@ import TaroPhone from '@/components/taro-phone/index.vue'
 import MobileDockHost from '@/components/mobile-dock/mobile-dock-host.vue'
 import RouteSkeleton from '@/views/app-shell/route-skeleton.vue'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
-import { computed, watch } from 'vue'
+import { computed, onScopeDispose, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { useQueryCache } from '@pinia/colada'
+import { onRefresh, setRefreshable } from '@/platform/refresh'
+import { useOverlayStore } from '@/stores/overlay-stack'
 import { providePageAnchor } from '@/views/app-shell/composables/page-anchor'
 import { useRouteTransition } from '@/composables/ui/route-transition'
 import { useResumeStudySession } from '@/views/study-session/composables/session-resume'
@@ -18,6 +22,10 @@ const member = useMemberStore()
 const { inset: page_anchor_inset } = providePageAnchor()
 
 useResumeStudySession()
+
+const route = useRoute()
+const overlays = useOverlayStore()
+const query_cache = useQueryCache()
 
 /**
  * Masks the real route while it's mid-transition, and also for the whole
@@ -37,6 +45,10 @@ const page_scroll_style = computed(() => {
   return { right: `calc(${page_anchor_inset.value}px + var(--page-px) / 2)` }
 })
 
+const stopRefresh = onRefresh(async () => {
+  await query_cache.invalidateQueries()
+})
+
 /**
  * A suspended (pending-deletion) member is admitted to the shell and sees
  * the route skeleton — the checkpoint no longer diverts them to welcome.
@@ -51,6 +63,17 @@ watch(
   },
   { immediate: true }
 )
+
+watch(
+  () => route.meta.refreshable === true && overlays.entries.length === 0, // Pull-to-refresh is on only for a refreshable route with no overlay open, so a pull inside a modal never refreshes the page behind it.
+  (on) => setRefreshable(on),
+  { immediate: true }
+)
+
+onScopeDispose(() => {
+  setRefreshable(false)
+  stopRefresh()
+})
 </script>
 
 <template>

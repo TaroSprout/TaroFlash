@@ -30,6 +30,8 @@ declare module 'vue-router' {
     capability?: 'useAudioReader'
     /** Public marketing page: counted as a Plausible pageview. */
     marketing?: boolean
+    /** App-only: turns on pull-to-refresh in the iOS app, which refetches every query; does nothing on the web. */
+    refreshable?: boolean
   }
 }
 
@@ -102,13 +104,15 @@ const router = createRouter({
         {
           path: 'dashboard',
           name: 'dashboard',
-          component: Dashboard
+          component: Dashboard,
+          meta: { refreshable: true }
         },
         {
           path: 'deck/:id',
           name: 'deck',
           component: DeckView,
-          props: true
+          props: true,
+          meta: { refreshable: true }
         },
         {
           path: 'audio-reader/collection/:collectionId/lesson/:lessonId',

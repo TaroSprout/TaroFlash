@@ -353,7 +353,7 @@ watch(layout, reflowLayout, { immediate: true })
         <div class="absolute inset-0 bg-ink/20" @pointerdown.self="settings_open = false" />
         <div
           data-station="float"
-          class="relative max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-7 bg-surface px-(--dock-px) pt-(--dock-pt) shadow-lg ring-1 ring-line sm:rounded-7"
+          class="relative max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-7 bg-surface px-safe-[var(--dock-px,0px)] pt-(--dock-pt) pb-safe-0 shadow-lg ring-1 ring-line sm:rounded-7"
         >
           <reader-settings :player="player" @close="settings_open = false" />
         </div>

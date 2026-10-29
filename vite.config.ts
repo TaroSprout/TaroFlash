@@ -35,13 +35,14 @@ export default defineConfig({
     printWidth: 100,
     trailingComma: 'none',
     sortPackageJson: false,
-    ignorePatterns: []
+    ignorePatterns: ['ios/**']
   },
   lint: {
     ignorePatterns: ['dist/**', 'supabase/**'],
     jsPlugins: [
       './scripts/lint-rules/comment-authoring.js',
-      './scripts/lint-rules/compositor-only.js'
+      './scripts/lint-rules/compositor-only.js',
+      './scripts/lint-rules/platform.js'
     ],
     options: {
       typeAware: true,
@@ -66,6 +67,12 @@ export default defineConfig({
         files: ['src/**'],
         rules: {
           'compositor-only/no-layout-tween': 'error'
+        }
+      },
+      {
+        files: ['src/**'],
+        rules: {
+          'platform/only-in-platform': 'error'
         }
       }
     ],

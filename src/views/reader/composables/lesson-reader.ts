@@ -7,6 +7,7 @@ import { useLessonQuery, useLessonAudioUrlQuery } from '@/api/lessons'
 import { useMemberCardIndexQuery } from '@/api/cards'
 import { useMemberDecksQuery } from '@/api/decks'
 import { useAudioPlayer } from './audio-player'
+import { useLessonNowPlaying } from './now-playing'
 import { useTranscriptSync } from './transcript-sync'
 import { useReaderPrefs } from './reader-prefs'
 import {
@@ -174,6 +175,8 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
   // Speed persists across lessons: seed the player from the saved rate, write changes back.
   player.setPlaybackRate(saved_playback_rate.value)
   watch(player.playback_rate, (rate) => (saved_playback_rate.value = rate))
+
+  useLessonNowPlaying(player, lesson)
 
   const selection = ref<TermSelection | null>(null)
   const popover_open = ref(false)

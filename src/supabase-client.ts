@@ -11,7 +11,9 @@ function getSupabaseUrl(): string {
   return import.meta.env.VITE_SUPABASE_URL
 }
 
-export const supabase = createClient(getSupabaseUrl(), import.meta.env.VITE_SUPABASE_API_KEY)
+export const SUPABASE_URL = getSupabaseUrl()
+
+export const supabase = createClient(SUPABASE_URL, import.meta.env.VITE_SUPABASE_API_KEY)
 
 /**
  * The localStorage key supabase-js persists the session under, re-derived
@@ -19,4 +21,4 @@ export const supabase = createClient(getSupabaseUrl(), import.meta.env.VITE_SUPA
  * byte-for-byte identical to what supabase-js computes, or a direct read
  * here finds nothing.
  */
-export const AUTH_STORAGE_KEY = `sb-${new URL(getSupabaseUrl()).hostname.split('.')[0]}-auth-token`
+export const AUTH_STORAGE_KEY = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`

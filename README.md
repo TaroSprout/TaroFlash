@@ -29,6 +29,50 @@ Local Supabase runs on port 54321 (API) and 54322 (Postgres). Start it with `sup
 
 ---
 
+## iPhone and iPad
+
+### One-time setup
+
+1. Sign in to Xcode with the paid Apple ID: Xcode → Settings → Accounts.
+2. Set the Team ID in the App target's signing settings.
+3. On the phone, trust the Mac, then turn on Developer Mode (Settings → Privacy & Security). The phone restarts.
+4. On the first install, trust the developer profile if iOS asks.
+
+### Installing and updating
+
+With the device connected over USB:
+
+```sh
+vp run ios:run
+```
+
+Run it again after each pull. It builds against production through Doppler's `prd` config.
+
+### Dev loop
+
+1. Start the services: Loom's Services, or `vp run dev` with its `vite` pane stopped (`ios:dev` runs its own Vite on port 5173).
+2. On a fresh clone, run `vp run ios:build` once: `cap run` syncs before it starts, and sync needs a web build in `dist/`.
+3. Run `vp run ios:dev`.
+4. On the first launch, allow Local Network access.
+5. Stop it with Ctrl+C, which lets `cap` point the app back at the bundled build before Vite stops.
+
+The dev build signs in separately from the installed one.
+
+### Simulator on Xcode 27
+
+Xcode 27 has no Simulator.app. Install and launch the built app with `xcrun simctl install booted <path-to>/App.app` and `xcrun simctl launch booted com.tarosprout.taroflash` (`App.app` is under Xcode's DerivedData `Build/Products/Debug-iphonesimulator/`). The software keyboard shows only after:
+
+```sh
+defaults write com.apple.dt.Devices alwaysSimulateHardwareKeyboard -bool false
+```
+
+### Known limits
+
+- Links in emails (password reset, sign-up confirmation) open the website, not the app, since the app handles no universal links.
+- Upgrading and changing the card happen on taro-flash.com, since the app takes no payments.
+
+---
+
 ## Deploy
 
 ### Staging

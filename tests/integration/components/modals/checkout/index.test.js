@@ -22,13 +22,18 @@ vi.mock('gsap', () => ({
   }
 }))
 
-vi.mock('@/components/billing/checkout-modal/use-checkout', () => ({
-  useCheckout: () => ({
-    status: checkoutState.status,
-    is_ready: checkoutState.is_ready,
-    onSubmit: mockOnSubmit
-  })
+const { mockUseCheckout, mockPolicy, mockOpenExternal } = vi.hoisted(() => ({
+  mockUseCheckout: vi.fn(),
+  mockPolicy: { payments: 'in-app' },
+  mockOpenExternal: vi.fn()
 }))
+
+vi.mock('@/components/billing/checkout-modal/use-checkout', () => ({
+  useCheckout: mockUseCheckout
+}))
+
+vi.mock('@/platform/policy', () => ({ policy: mockPolicy }))
+vi.mock('@/platform/links', () => ({ openExternal: mockOpenExternal }))
 
 // dialog-card's provideDialogCardViewport calls useMatchMedia under the hood —
 // mocking it here lets tests flip the resolved viewport for checkout's default
@@ -42,13 +47,15 @@ vi.mock('@/composables/ui/media-query', () => ({
 }))
 
 import Checkout from '@/components/billing/checkout-modal/index.vue'
+import CheckoutFooter from '@/components/billing/checkout-modal/checkout-footer.vue'
+import UiButton from '@/components/ui-kit/button.vue'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
 import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
 // ── Setup ──────────────────────────────────────────────────────────────────────
 
-function mountCheckout(overrides = {}) {
+function mountCheckout(overrides = {}, { renderStubDefaultSlot = false } = {}) {
   return shallowMount(Checkout, {
     global: {
       stubs: {
@@ -59,6 +66,7 @@ function mountCheckout(overrides = {}) {
         ScrollRegion: false,
         OverlaySurface: false
       },
+      renderStubDefaultSlot,
       provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext(overrides) }
     }
   })
@@ -70,6 +78,63 @@ beforeEach(() => {
   mediaState.is_mobile.value = false
   mockOnSubmit.mockReset()
   capturedQueries.length = 0
+  mockPolicy.payments = 'in-app'
+  mockOpenExternal.mockReset()
+  mockUseCheckout.mockReset().mockImplementation(() => ({
+    status: checkoutState.status,
+    is_ready: checkoutState.is_ready,
+    onSubmit: mockOnSubmit
+  }))
+})
+
+describe('Checkout — payments policy', () => {
+  test('in-app payments render the payment form and start a checkout session', () => {
+    const wrapper = mountCheckout()
+
+    expect(mockUseCheckout).toHaveBeenCalledOnce()
+    expect(wrapper.find('[data-testid="checkout__payment-element"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="checkout-in-app"]').exists()).toBe(false)
+  })
+
+  test('website payments render no payment form and never start a checkout session', () => {
+    mockPolicy.payments = 'website'
+    const wrapper = mountCheckout()
+
+    expect(mockUseCheckout).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-testid="checkout"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="checkout__payment-element"]').exists()).toBe(false)
+    expect(wrapper.findComponent(CheckoutFooter).exists()).toBe(false)
+  })
+
+  test('website payments show the notice and the open-site button', () => {
+    mockPolicy.payments = 'website'
+    const wrapper = mountCheckout({}, { renderStubDefaultSlot: true })
+
+    expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe(
+      'Continue on taro-flash.com'
+    )
+    expect(wrapper.find('[data-testid="checkout-in-app__body"]').text()).toBe(
+      "Payments aren't available in the app yet."
+    )
+    expect(wrapper.find('[data-testid="checkout-in-app__open-site"]').text()).toBe(
+      'Open taro-flash.com'
+    )
+  })
+
+  test('pressing open-site dismisses the modal and opens the website', async () => {
+    mockPolicy.payments = 'website'
+    const dismiss = vi.fn()
+    const wrapper = mountCheckout({ dismiss })
+
+    wrapper
+      .findAllComponents(UiButton)
+      .find((button) => button.attributes('data-testid') === 'checkout-in-app__open-site')
+      .vm.$emit('press')
+    await flushPromises()
+
+    expect(dismiss).toHaveBeenCalledOnce()
+    expect(mockOpenExternal).toHaveBeenCalledExactlyOnceWith('https://taro-flash.com')
+  })
 })
 
 // ── Header ──────────────────────────────────────────────────────────────────────
@@ -90,21 +155,21 @@ describe('Checkout — header', () => {
   test('close button is disabled only while confirming', () => {
     checkoutState.status.value = 'confirming'
     const wrapper = mountCheckout()
-    const closeButton = wrapper.findComponent({ name: 'UiButton' })
+    const closeButton = wrapper.findComponent(UiButton)
     expect(closeButton.props('disabled')).toBe(true)
   })
 
   test('close button is enabled while loading', () => {
     checkoutState.status.value = 'loading'
     const wrapper = mountCheckout()
-    const closeButton = wrapper.findComponent({ name: 'UiButton' })
+    const closeButton = wrapper.findComponent(UiButton)
     expect(closeButton.props('disabled')).toBe(false)
   })
 
   test('close button is enabled while error', () => {
     checkoutState.status.value = 'error'
     const wrapper = mountCheckout()
-    const closeButton = wrapper.findComponent({ name: 'UiButton' })
+    const closeButton = wrapper.findComponent(UiButton)
     expect(closeButton.props('disabled')).toBe(false)
   })
 
@@ -112,7 +177,7 @@ describe('Checkout — header', () => {
     const dismiss = vi.fn()
     const wrapper = mountCheckout({ dismiss })
 
-    wrapper.findComponent({ name: 'UiButton' }).vm.$emit('press')
+    wrapper.findComponent(UiButton).vm.$emit('press')
 
     expect(dismiss).toHaveBeenCalledTimes(1)
   })
@@ -176,19 +241,19 @@ describe('Checkout — header', () => {
 describe('Checkout — footer', () => {
   test('renders while not in the success status', () => {
     const wrapper = mountCheckout()
-    expect(wrapper.findComponent({ name: 'CheckoutFooter' }).exists()).toBe(true)
+    expect(wrapper.findComponent(CheckoutFooter).exists()).toBe(true)
   })
 
   test('is absent while status is success', async () => {
     checkoutState.status.value = 'success'
     const wrapper = mountCheckout()
     await flushPromises()
-    expect(wrapper.findComponent({ name: 'CheckoutFooter' }).exists()).toBe(false)
+    expect(wrapper.findComponent(CheckoutFooter).exists()).toBe(false)
   })
 
   test('submitting the footer calls onSubmit from useCheckout', () => {
     const wrapper = mountCheckout()
-    wrapper.findComponent({ name: 'CheckoutFooter' }).vm.$emit('submit')
+    wrapper.findComponent(CheckoutFooter).vm.$emit('submit')
     expect(mockOnSubmit).toHaveBeenCalledOnce()
   })
 })
@@ -245,8 +310,8 @@ describe('Checkout — dialog-card-body owns the scroll area', () => {
     const wrapper = mountCheckout()
 
     const scrollArea = wrapper.find('[data-testid="checkout__scroll-area"]')
-    expect(scrollArea.findComponent({ name: 'CheckoutFooter' }).exists()).toBe(false)
-    expect(wrapper.findComponent({ name: 'CheckoutFooter' }).exists()).toBe(true)
+    expect(scrollArea.findComponent(CheckoutFooter).exists()).toBe(false)
+    expect(wrapper.findComponent(CheckoutFooter).exists()).toBe(true)
   })
 
   test('the scroll area still wraps the body', () => {

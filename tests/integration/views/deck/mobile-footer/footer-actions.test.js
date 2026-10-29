@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
+import { flushPromises, shallowMount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 
 // useCardEditMenu → useDeckQuery needs @pinia/colada; override just useDeckQuery
@@ -24,8 +24,10 @@ vi.mock('@/composables/deck/settings-modal', () => ({
 // ── Imports ───────────────────────────────────────────────────────────────────
 
 import FooterActions from '@/views/deck/mobile-footer/footer-actions.vue'
+import UiDropdownButton from '@/components/ui-kit/dropdown-button/index.vue'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-editor'
+import { cardEditorKey } from '@/views/deck/composables/list-controller'
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
 
@@ -162,5 +164,27 @@ describe('mobile-footer/footer-actions', () => {
   test('renders the edit-menu dropdown', () => {
     const wrapper = mountFooterActions()
     expect(wrapper.find('[data-testid="deck-footer-actions__edit-menu"]').exists()).toBe(true)
+  })
+
+  test('choosing export from the edit menu anchors the share sheet to the edit-menu trigger', async () => {
+    mockUseMatchMedia.mockReturnValue(ref(false))
+    const editor = { actions: { onSelectCard: vi.fn(), onExportCards: vi.fn() } }
+    const wrapper = shallowMount(FooterActions, {
+      global: {
+        stubs: { UiButton: UiButtonStub },
+        provide: {
+          [deckViewShellKey]: makeShell(),
+          [mobileCardEditorKey]: makeMobileEditor(),
+          [cardEditorKey]: editor
+        }
+      }
+    })
+
+    wrapper.findComponent(UiDropdownButton).vm.$emit('select', { value: 'export' })
+    await flushPromises()
+
+    expect(editor.actions.onExportCards).toHaveBeenCalledExactlyOnceWith(
+      wrapper.find('[data-testid="deck-footer-actions__edit-menu"]').element
+    )
   })
 })

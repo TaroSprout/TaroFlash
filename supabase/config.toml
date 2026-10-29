@@ -149,7 +149,11 @@ file_size_limit = "500MiB"
 [auth]
 enabled = true
 site_url = "http://localhost:5173"
-additional_redirect_urls = ["http://localhost:5173/auth/callback", "http://localhost:5173/welcome"]
+additional_redirect_urls = [
+  "http://localhost:5173/auth/callback",
+  "http://localhost:5173/welcome",
+  "taroflash://auth/callback"
+]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # If disabled, the refresh token will never expire.
@@ -373,7 +377,8 @@ site_url = "https://stage.taro-flash.com"
 additional_redirect_urls = [
   "https://stage.taro-flash.com",
   "https://stage.taro-flash.com/auth/callback",
-  "https://stage.taro-flash.com/welcome"
+  "https://stage.taro-flash.com/welcome",
+  "taroflash://auth/callback"
 ]
 
 [remotes.prod]
@@ -384,5 +389,6 @@ site_url = "https://taro-flash.com"
 additional_redirect_urls = [
   "https://taro-flash.com",
   "https://taro-flash.com/auth/callback",
-  "https://taro-flash.com/welcome"
+  "https://taro-flash.com/welcome",
+  "taroflash://auth/callback"
 ]

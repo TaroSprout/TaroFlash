@@ -659,6 +659,28 @@ describe('useAudioPlayer', () => {
       // otherwise freeze the transcript cursor mid-playback) self-heals.
       expect(result.current_time.value).toBe(99)
     })
+
+    test('pauses a clip once timeupdate reaches its end, without a rAF frame', async () => {
+      const target = ref(null)
+      const [result, a] = withSetup(() => useAudioPlayer(target))
+      app = a
+
+      const el = makeAudioEl()
+      target.value = el
+      await nextTick()
+
+      result.playClip(1, 5)
+      el._emit('play')
+      el.pause.mockClear()
+
+      el.currentTime = 4
+      el._emit('timeupdate')
+      expect(el.pause).not.toHaveBeenCalled()
+
+      el.currentTime = 5
+      el._emit('timeupdate')
+      expect(el.pause).toHaveBeenCalled()
+    })
   })
 
   describe('skip()', () => {

@@ -18,7 +18,11 @@ const { data_below_w, data_below_h, is_downgraded } = useOverlayDowngrade(sheet_
     :data-below-w="data_below_w"
     :data-below-h="data_below_h"
     class="pointer-events-none absolute inset-0 flex items-center justify-center overlay-downgrade:pointer-events-auto overlay-downgrade:flex-col overlay-downgrade:justify-start overlay-downgrade:overflow-y-auto overlay-downgrade:overscroll-y-contain overlay-downgrade:[--overlay-downgraded:1]"
-    :class="full_bleed ? '' : 'overlay-downgrade:pt-4'"
+    :class="
+      full_bleed
+        ? 'pb-keyboard-only'
+        : 'pt-safe-0 px-safe-0 pb-keyboard overlay-downgrade:pt-safe-4'
+    "
     @click.self="dismiss"
   >
     <slot :is_downgraded="is_downgraded"></slot>

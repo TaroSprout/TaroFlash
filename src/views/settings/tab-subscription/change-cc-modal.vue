@@ -6,6 +6,8 @@ import DialogCardBody from '@/components/layout-kit/dialog-card/dialog-card-body
 import UiButton from '@/components/ui-kit/button.vue'
 import { useChangeCard, type ChangeCardResponse } from './use-change-cc'
 import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { policy } from '@/platform/policy'
+import { openExternal } from '@/platform/links'
 
 export type { ChangeCardResponse }
 
@@ -16,8 +18,13 @@ type ChangeCardModalProps = {
 const { has_existing_card = false } = defineProps<ChangeCardModalProps>()
 
 const { t } = useI18n()
-const { close } = useOverlayContext()
-const { is_loading, is_submitting, is_ready, load_error, onSubmit } = useChangeCard(close)
+const { close, dismiss } = useOverlayContext()
+const is_website = policy.payments === 'website'
+const change_card = is_website ? null : useChangeCard(close)
+const is_loading = computed(() => change_card?.is_loading.value ?? false)
+const is_submitting = computed(() => change_card?.is_submitting.value ?? false)
+const is_ready = computed(() => change_card?.is_ready.value ?? false)
+const load_error = computed(() => change_card?.load_error.value ?? false)
 
 const title = computed(() =>
   has_existing_card
@@ -29,10 +36,47 @@ const submit_label = computed(() =>
     ? t('settings.subscription.change-card.change-submit')
     : t('settings.subscription.change-card.add-submit')
 )
+
+function onSubmit() {
+  void change_card?.onSubmit()
+}
+
+function onOpenSite() {
+  dismiss()
+  openExternal('https://taro-flash.com')
+}
 </script>
 
 <template>
   <dialog-card
+    v-if="is_website"
+    data-testid="change-card-modal"
+    size="lg"
+    :title="t('billing.change-card.in-app.title')"
+  >
+    <dialog-card-body data-testid="change-card-modal__scroll-area">
+      <div data-testid="change-card-modal__body" class="flex flex-col gap-4 pt-4">
+        <p data-testid="change-card-modal__in-app" class="text-ink py-10 text-center">
+          {{ t('billing.change-card.in-app.body') }}
+        </p>
+      </div>
+    </dialog-card-body>
+
+    <template #toolbar>
+      <ui-button
+        data-testid="change-card-modal__open-site"
+        data-palette="brand"
+        full-width
+        size="lg"
+        @press="onOpenSite"
+      >
+        {{ t('billing.change-card.in-app.open-site-button') }}
+      </ui-button>
+    </template>
+  </dialog-card>
+
+  <dialog-card
+    v-else
     data-testid="change-card-modal"
     size="lg"
     :title="title"

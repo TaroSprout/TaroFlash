@@ -1,7 +1,10 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, reactive, ref, useTemplateRef } from 'vue'
+import { createTestingPinia } from '@pinia/testing'
+import { PiniaColada, useQueryCache } from '@pinia/colada'
 import AuthenticatedView from '@/views/app-shell/authenticated.vue'
+import { useOverlayStore } from '@/stores/overlay-stack'
 import { usePageAnchorClaim } from '@/views/app-shell/composables/page-anchor'
 
 const FakeRouteComponent = defineComponent({
@@ -43,6 +46,22 @@ const { mockUseResumeStudySession, mockUseRouteTransition, mockMemberStoreState,
     mockOpenNotice: vi.fn()
   }))
 
+const { mockRoute, mockSetRefreshable, mockOnRefresh } = vi.hoisted(() => ({
+  mockRoute: { meta: {} },
+  mockSetRefreshable: vi.fn(),
+  mockOnRefresh: vi.fn(() => () => {})
+}))
+
+vi.mock('@/platform/refresh', () => ({
+  setRefreshable: mockSetRefreshable,
+  onRefresh: mockOnRefresh
+}))
+
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useRoute: () => reactive(mockRoute)
+}))
+
 vi.mock('@/views/study-session/composables/session-resume', () => ({
   useResumeStudySession: mockUseResumeStudySession
 }))
@@ -73,14 +92,20 @@ const mockMemberStore = reactive(mockMemberStoreState)
 // to the next test's mutation too. Track and unmount after each test.
 
 let activeWrapper
+let activePinia
 
 function mountAuthenticated({
   renderRouteSlot = false,
   routerViewStub = RouterViewStub,
   extraStubs = {}
 } = {}) {
+  activePinia = createTestingPinia({
+    createSpy: vi.fn,
+    stubActions: (_name, store) => store.$id !== 'overlay'
+  })
   activeWrapper = shallowMount(AuthenticatedView, {
     global: {
+      plugins: [activePinia, PiniaColada],
       stubs: {
         NavBar: true,
         TaroPhone: true,
@@ -105,6 +130,9 @@ describe('AuthenticatedView', () => {
     mockUseRouteTransition.mockClear()
     mockMemberStore.pending_deletion = false
     mockOpenNotice.mockClear()
+    mockSetRefreshable.mockClear()
+    mockOnRefresh.mockClear()
+    reactive(mockRoute).meta = {}
   })
 
   afterEach(() => {
@@ -270,6 +298,114 @@ describe('AuthenticatedView', () => {
       expect(wrapper.find('[data-testid="authenticated__main"]').classes()).toContain(
         'pb-[var(--mobile-dock-height,0px)]'
       )
+    })
+  })
+
+  describe('pull-to-refresh', () => {
+    test('is off on a route without meta.refreshable', async () => {
+      mountAuthenticated()
+      await flushPromises()
+
+      expect(mockSetRefreshable).toHaveBeenCalledExactlyOnceWith(false)
+    })
+
+    test('is on for a refreshable route with no overlay open', async () => {
+      reactive(mockRoute).meta = { refreshable: true }
+
+      mountAuthenticated()
+      await flushPromises()
+
+      expect(mockSetRefreshable).toHaveBeenCalledExactlyOnceWith(true)
+    })
+
+    test('turns off when an overlay opens over a refreshable route, and back on when it closes', async () => {
+      reactive(mockRoute).meta = { refreshable: true }
+      mountAuthenticated()
+      await flushPromises()
+      const overlays = useOverlayStore(activePinia)
+
+      overlays.push({ id: 'overlay-1', props: {}, settle: vi.fn() })
+      await flushPromises()
+      expect(mockSetRefreshable).toHaveBeenLastCalledWith(false)
+
+      overlays.remove('overlay-1')
+      await flushPromises()
+      expect(mockSetRefreshable).toHaveBeenLastCalledWith(true)
+      expect(mockSetRefreshable.mock.calls).toEqual([[true], [false], [true]])
+    })
+
+    test('stays off on a refreshable route mounted with an overlay already open', async () => {
+      reactive(mockRoute).meta = { refreshable: true }
+      const pinia = createTestingPinia({ createSpy: vi.fn })
+      useOverlayStore(pinia).entries.push({ id: 'overlay-1' })
+      activeWrapper = shallowMount(AuthenticatedView, {
+        global: { plugins: [pinia, PiniaColada], stubs: { RouterView: true, Suspense: true } }
+      })
+      await flushPromises()
+
+      expect(mockSetRefreshable).toHaveBeenCalledExactlyOnceWith(false)
+    })
+
+    test('turns on when navigating to a refreshable route', async () => {
+      mountAuthenticated()
+      await flushPromises()
+
+      reactive(mockRoute).meta = { refreshable: true }
+      await flushPromises()
+
+      expect(mockSetRefreshable.mock.calls).toEqual([[false], [true]])
+    })
+
+    test('turns off when the shell unmounts, so a pull on the welcome page after sign-out does nothing', async () => {
+      reactive(mockRoute).meta = { refreshable: true }
+      mountAuthenticated()
+      await flushPromises()
+
+      activeWrapper.unmount()
+      activeWrapper = undefined
+
+      expect(mockSetRefreshable.mock.calls).toEqual([[true], [false]])
+    })
+
+    test('clears the refresh handler when the shell unmounts', async () => {
+      const stopRefresh = vi.fn()
+      mockOnRefresh.mockReturnValueOnce(stopRefresh)
+      mountAuthenticated()
+      await flushPromises()
+      expect(stopRefresh).not.toHaveBeenCalled()
+
+      activeWrapper.unmount()
+      activeWrapper = undefined
+
+      expect(stopRefresh).toHaveBeenCalledOnce()
+    })
+
+    test('a refresh invalidates every cached query', async () => {
+      mountAuthenticated()
+      await flushPromises()
+      const query_cache = useQueryCache(activePinia)
+
+      expect(mockOnRefresh).toHaveBeenCalledOnce()
+      await mockOnRefresh.mock.calls[0][0]()
+
+      expect(query_cache.invalidateQueries).toHaveBeenCalledExactlyOnceWith()
+    })
+
+    test('a refresh resolves once the queries are invalidated', async () => {
+      mountAuthenticated()
+      await flushPromises()
+      useQueryCache(activePinia).invalidateQueries.mockResolvedValue(undefined)
+
+      await expect(mockOnRefresh.mock.calls[0][0]()).resolves.toBeUndefined()
+    })
+
+    test('a refresh rejects when invalidating the queries fails', async () => {
+      mountAuthenticated()
+      await flushPromises()
+      const failure = new Error('invalidate failed')
+      useQueryCache(activePinia).invalidateQueries.mockRejectedValue(failure)
+
+      await expect(mockOnRefresh.mock.calls[0][0]()).rejects.toBe(failure)
     })
   })
 })

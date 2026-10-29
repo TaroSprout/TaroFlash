@@ -1,9 +1,13 @@
-import { describe, test, expect, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { page } from 'vite-plus/test/browser/context'
 import NavBar from '@/views/app-shell/nav-bar/index.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import '@/styles/main.css'
+
+const { mockSetStatusBarText } = vi.hoisted(() => ({ mockSetStatusBarText: vi.fn() }))
+
+vi.mock('@/platform/status-bar', () => ({ setStatusBarText: mockSetStatusBarText }))
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -36,6 +40,7 @@ afterEach(async () => {
   wrapper?.unmount()
   wrapper = undefined
   document.documentElement.style.removeProperty('--nav-height')
+  mockSetStatusBarText.mockClear()
   await page.viewport(414, 896)
 })
 
@@ -166,5 +171,71 @@ describe('NavBar — --nav-height stays constant across breakpoints', () => {
     mountNavBar()
 
     expect(document.documentElement.style.getPropertyValue('--nav-height')).toBe('84px')
+  })
+})
+
+describe('NavBar — --nav-height follows the bar', () => {
+  const box = { height: 60 }
+
+  function stubLiveClientHeight() {
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight')
+    Object.defineProperty(Element.prototype, 'clientHeight', {
+      configurable: true,
+      get: () => box.height
+    })
+    restore_client_height = () =>
+      Object.defineProperty(Element.prototype, 'clientHeight', descriptor)
+  }
+
+  function nextFrames() {
+    return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  }
+
+  test('re-publishes --nav-height when the bar resizes after mount', async () => {
+    box.height = 60
+    stubLiveClientHeight()
+    wrapper = shallowMount(NavBar, { attachTo: document.body })
+    expect(document.documentElement.style.getPropertyValue('--nav-height')).toBe('84px')
+
+    box.height = 100
+    wrapper.find('[data-testid="nav-bar-container"]').element.style.height = '200px'
+
+    await expect
+      .poll(() => document.documentElement.style.getPropertyValue('--nav-height'))
+      .toBe('124px')
+  })
+
+  test('stops re-publishing once unmounted', async () => {
+    box.height = 60
+    stubLiveClientHeight()
+    wrapper = shallowMount(NavBar, { attachTo: document.body })
+    const nav = wrapper.find('[data-testid="nav-bar-container"]').element
+    await nextFrames()
+    wrapper.unmount()
+    wrapper = undefined
+    document.body.appendChild(nav)
+
+    box.height = 100
+    nav.style.height = '200px'
+    await nextFrames()
+    nav.remove()
+
+    expect(document.documentElement.style.getPropertyValue('--nav-height')).toBe('84px')
+  })
+})
+
+describe('NavBar — app chrome', () => {
+  test('claims light status bar text over the accent bar', () => {
+    mountNavBar()
+
+    expect(mockSetStatusBarText).toHaveBeenCalledExactlyOnceWith('light')
+  })
+
+  test('renders the overscroll fill above the bar, hidden from assistive tech', () => {
+    mountNavBar()
+
+    expect(wrapper.find('[data-testid="nav-bar__overscroll-fill"]').attributes('aria-hidden')).toBe(
+      'true'
+    )
   })
 })

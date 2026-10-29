@@ -3,11 +3,12 @@ import ToolbarBase from '@/views/deck/mode-toolbar/toolbar-base.vue'
 import UiButton from '@/components/ui-kit/button.vue'
 import UiTag from '@/components/ui-kit/tag.vue'
 import UiOptionsPanel, { type OptionsPanelEntry } from '@/components/ui-kit/options-panel/index.vue'
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useBulkActions } from '@/views/deck/composables'
 
 const { t } = useI18n()
+const root = useTemplateRef<HTMLElement>('root')
 
 const {
   actions,
@@ -40,12 +41,16 @@ const nav_entries = computed<OptionsPanelEntry[]>(() => [
 function onSelect(value: string) {
   if (value === 'select-all') onToggleSelectAll()
   else if (value === 'move') actions.onMoveCards()
-  else if (value === 'export') actions.onExportSelection()
+  else if (value === 'export') {
+    // Change together with the data-testid and data-value in src/components/ui-kit/options-panel/row.vue: this finds the export row the iPad share sheet points at.
+    const row = root.value?.querySelector('[data-testid=options-panel__card][data-value=export]')
+    actions.onExportSelection(row ?? root.value)
+  }
 }
 </script>
 
 <template>
-  <div data-testid="bulk-actions" class="flex w-full flex-col gap-2">
+  <div ref="root" data-testid="bulk-actions" class="flex w-full flex-col gap-2">
     <toolbar-base>
       <template #left>
         <ui-button
