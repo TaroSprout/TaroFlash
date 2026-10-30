@@ -40,6 +40,7 @@ export default defineConfig({
   lint: {
     ignorePatterns: ['dist/**', 'supabase/**'],
     jsPlugins: [
+      './scripts/lint-rules/code-shape.js',
       './scripts/lint-rules/comment-authoring.js',
       './scripts/lint-rules/compositor-only.js',
       './scripts/lint-rules/platform.js'
@@ -78,7 +79,8 @@ export default defineConfig({
       {
         files: ['src/**'],
         rules: {
-          'no-nested-ternary': 'error'
+          'no-nested-ternary': 'error',
+          'code-shape/blank-line-around-early-return': 'error'
         }
       }
     ],
