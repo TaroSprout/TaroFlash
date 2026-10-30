@@ -40,6 +40,7 @@ const trimmed = computed(() => value.value.trim())
 // shouldn't open already complaining.
 const error = computed(() => {
   if (!dirty.value || trimmed.value) return undefined
+
   return t('ui-kit.prompt.required-error')
 })
 
@@ -47,6 +48,7 @@ onMounted(() => root.value?.querySelector('input')?.focus())
 
 function onConfirm() {
   dirty.value = true
+
   if (!trimmed.value) return
 
   if (confirmAudio) emitSfx(confirmAudio)

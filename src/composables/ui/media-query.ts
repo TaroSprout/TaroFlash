@@ -43,6 +43,7 @@ function isDimension(atom: Atom): atom is DimensionAtom {
 /** Parse one atom (`w>=lg`, `h<sm`, `fine`, `dark`) into its structured form. */
 function parseAtom(token: string): Atom {
   const dimension = DIMENSION.exec(token)
+
   if (dimension) {
     const [, axis, comparison, breakpoint] = dimension
     return {
@@ -65,6 +66,7 @@ function parseAtom(token: string): Atom {
  */
 function orClause(atom: Atom): string {
   if (!isDimension(atom)) return atom.feature
+
   const feature = `(min-${atom.axis}: ${atom.length})`
   return atom.below ? `not all and ${feature}` : feature
 }
@@ -78,6 +80,7 @@ function andFeature(atom: Atom): string {
   if (atom.below) {
     throw new Error('useMatchMedia: "<" atoms are only valid with "|", not "&"')
   }
+
   return `(min-${atom.axis}: ${atom.length})`
 }
 
@@ -111,6 +114,7 @@ const cache = new Map<string, Ref<boolean>>()
 
 function matchCached(media: string): Ref<boolean> {
   let r = cache.get(media)
+
   if (r) return r
 
   const mq = window.matchMedia(media)

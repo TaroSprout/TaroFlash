@@ -27,6 +27,7 @@ export function useCoverCarousel(
 
   function runBeat() {
     const el = cardEl()
+
     if (!el || !active.value) return
 
     timeline = cycleCoverCard(el, () => (index.value += 1))

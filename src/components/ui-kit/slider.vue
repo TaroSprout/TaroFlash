@@ -42,8 +42,11 @@ const fill_width = computed(() => `calc(${offsetOf(value.value)} + ${EDGE})`)
 
 const tick_values = computed(() => {
   if (!ticks) return []
+
   const count = (max - min) / step
+
   if (!Number.isFinite(count) || count < 2 || count > MAX_TICKS) return []
+
   return Array.from({ length: count - 1 }, (_, i) => min + (i + 1) * step)
 })
 
@@ -71,6 +74,7 @@ onMounted(() => {
 
 function offsetOf(v: number) {
   if (max === min) return EDGE
+
   const fraction = clamp((v - min) / (max - min), 0, 1)
   return `calc(${EDGE} + ${fraction} * (100% - ${EDGE} * 2))`
 }
@@ -92,11 +96,20 @@ function applyX(client_x: number) {
 
 function onKeydown(e: KeyboardEvent) {
   const delta = KEY_DELTAS[e.key]
+
   if (delta === undefined) return
 
   e.preventDefault()
-  const next = e.key === 'Home' ? min : e.key === 'End' ? max : value.value + delta * step
+  const next = keyTarget(e.key, delta)
   value.value = clamp(next, min, max)
+}
+
+/** The value a key moves the slider to before clamping: Home and End jump to the ends, the rest step by their delta. */
+function keyTarget(key: string, delta: number) {
+  if (key === 'Home') return min
+  if (key === 'End') return max
+
+  return value.value + delta * step
 }
 
 const KEY_DELTAS: Record<string, number> = {

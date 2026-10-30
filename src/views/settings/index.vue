@@ -123,6 +123,7 @@ function onChromeBack() {
     emitSfx('ui.press')
     return
   }
+
   onBack()
 }
 

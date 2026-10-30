@@ -46,6 +46,7 @@ export async function getSession(): Promise<Session | null> {
   if (outcome.kind === 'timeout') return readPersistedSession()
 
   const { data, error } = outcome.result
+
   if (error) throw new Error(error.message)
 
   return data.session
@@ -59,6 +60,7 @@ export async function getSession(): Promise<Session | null> {
 function readPersistedSession(): Session | null {
   try {
     const raw = window.localStorage.getItem(AUTH_STORAGE_KEY)
+
     if (!raw) return null
 
     const parsed = JSON.parse(raw)
@@ -126,6 +128,7 @@ export function waitForPasswordRecovery(): Promise<boolean> {
   return new Promise((resolve) => {
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event !== 'PASSWORD_RECOVERY') return
+
       cleanup()
       resolve(true)
     })
@@ -150,6 +153,7 @@ export function waitForPasswordRecovery(): Promise<boolean> {
 export function onSignedOut(callback: () => void): () => void {
   const { data: sub } = supabase.auth.onAuthStateChange((event) => {
     if (event !== 'SIGNED_OUT') return
+
     callback()
   })
 
@@ -317,6 +321,7 @@ const NEW_ACCOUNT_WINDOW_MS = 30_000 // 30 seconds
 export async function isNewAccountSession(): Promise<boolean> {
   const session = await getSession()
   const createdAt = session?.user.created_at
+
   if (!createdAt) return false
 
   return Date.now() - new Date(createdAt).getTime() < NEW_ACCOUNT_WINDOW_MS
@@ -329,6 +334,7 @@ async function setOAuthSession(tokens: {
   refresh_token: string
 }): Promise<void> {
   const { error } = await supabase.auth.setSession(tokens)
+
   if (error) throw error
 }
 
@@ -386,17 +392,21 @@ export async function linkGoogleIdentity(): Promise<void> {
 
   // The popup closing says the other tab finished, not that this one knows about it yet.
   const { error } = await supabase.auth.refreshSession()
+
   if (error) throw error
 }
 
 export async function unlinkGoogleIdentity(): Promise<void> {
   const { data, error } = await supabase.auth.getUserIdentities()
+
   if (error) throw error
 
   const identity = data?.identities.find((i) => i.provider === 'google')
+
   if (!identity) return
 
   const { error: unlinkError } = await supabase.auth.unlinkIdentity(identity)
+
   if (unlinkError) throw unlinkError
 }
 

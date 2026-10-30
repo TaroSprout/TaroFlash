@@ -35,6 +35,7 @@ export function useGoogleActions() {
       confirmLabel: t('account-access-modal.google.disconnect-alert.confirm'),
       cancelLabel: t('account-access-modal.google.disconnect-alert.cancel')
     })
+
     if (!(await response)) return
 
     loading.value = true

@@ -9,6 +9,7 @@ const page = ref<AccountAccessContentPage>('menu')
 
 function onChromeBack() {
   if (page.value === 'menu') return false
+
   page.value = 'menu'
   return true
 }

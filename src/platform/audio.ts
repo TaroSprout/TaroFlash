@@ -64,6 +64,7 @@ function setHandler(action: MediaSessionAction, handler: MediaSessionActionHandl
 
 function setNowPlayingWeb({ title, artist, artwork, handlers }: NowPlaying) {
   const session = navigator.mediaSession
+
   if (!session) return
 
   session.metadata = new MediaMetadata({
@@ -96,6 +97,7 @@ export const setNowPlaying: (now_playing: NowPlaying) => void = Capacitor.isNati
 
 function setPositionWeb({ duration, position, rate }: PlaybackPosition) {
   const session = navigator.mediaSession
+
   if (!session || !Number.isFinite(duration) || duration <= 0) return
 
   const non_negative = Math.max(position, 0)
@@ -120,6 +122,7 @@ export const setPosition: (playback: PlaybackPosition) => void = Capacitor.isNat
 
 function clearNowPlayingWeb() {
   const session = navigator.mediaSession
+
   if (!session) return
 
   session.metadata = null

@@ -41,13 +41,16 @@ export function useDeckDangerActions(
       message: t('alert.reset-reviews.message'),
       confirmLabel: t('alert.reset-reviews.confirm')
     }).response
+
     if (!confirmed) return
 
     const ok = await editor.resetReviews()
+
     if (!ok) {
       notice.error(t('toast.error.reset-reviews-failed'), { variant: 'panel' })
       return
     }
+
     notice.success(t('toast.success.reset-reviews'), { variant: 'panel' })
   }
 
@@ -58,9 +61,11 @@ export function useDeckDangerActions(
       confirmLabel: t('alert.delete-deck.confirm'),
       confirmAudio: 'card.delete'
     }).response
+
     if (!confirmed) return
 
     const ok = await editor.deleteDeck()
+
     if (!ok) {
       notice.error(t('toast.error.deck-delete-failed'))
       return

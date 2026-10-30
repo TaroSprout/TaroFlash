@@ -91,6 +91,7 @@ function onRegionLeave() {
 
 function updateBadgePosition() {
   const target = badge_target.value
+
   if (!target) return
 
   const rect = target.getBoundingClientRect()

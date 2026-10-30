@@ -24,6 +24,7 @@ let script_injected = false
  */
 function ensureScriptLoaded(site_id: string) {
   if (script_injected) return
+
   script_injected = true
 
   const plausible: PlausibleQueueFn =
@@ -50,6 +51,7 @@ function ensureScriptLoaded(site_id: string) {
  */
 export function trackEvent(name: string) {
   const site_id = import.meta.env.VITE_PLAUSIBLE_SITE_ID
+
   if (!site_id) return
 
   ensureScriptLoaded(site_id)

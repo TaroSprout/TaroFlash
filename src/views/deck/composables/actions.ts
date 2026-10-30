@@ -70,6 +70,7 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
    */
   async function onDeleteCards(additional_card_id?: number) {
     const resolved = resolveDeleteArgs(selection, list, additional_card_id)
+
     if (!resolved) return
     if (!(await confirmDelete(resolved.count))) return
 
@@ -106,6 +107,7 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
    */
   async function onDeleteCardImmediate(card_id: number, card_el: HTMLElement) {
     const card = list.findCard(card_id)
+
     if (!card) return
 
     const { review: _review, ...without_review } = card
@@ -145,6 +147,7 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
    */
   async function onMoveCards(additional_card_id?: number) {
     const resolved = resolveMoveArgs(selection, list, deck_id, additional_card_id)
+
     if (!resolved) return
 
     async function move(target_deck_id: number) {
@@ -165,6 +168,7 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
     }
 
     const target = await openMoveModal(resolved.preview_cards, resolved.count, deck_id, move)
+
     if (!target) return
 
     // The source deck's refetch can't remove a row the persisted list never carried.

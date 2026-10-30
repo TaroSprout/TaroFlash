@@ -23,6 +23,7 @@ export function useResolvedCapabilitiesQuery() {
  */
 export function prefetchResolvedCapabilities() {
   const options = resolvedCapabilitiesQuery()
+
   if (!options.enabled) return Promise.resolve()
 
   const cache = useQueryCache()

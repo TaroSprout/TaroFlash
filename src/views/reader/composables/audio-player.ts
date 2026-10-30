@@ -42,6 +42,7 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
 
   function tick() {
     if (!el) return
+
     current_time.value = el.currentTime
 
     if (stopAtClipEnd()) return
@@ -114,6 +115,7 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
   // still playing rather than waiting for the next thawed frame.
   function onVisible() {
     if (!el || document.hidden) return
+
     current_time.value = el.currentTime
     if (is_playing.value) startTicking()
   }
@@ -135,7 +137,9 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
   function unbind() {
     stopTicking()
     loaded.value = false
+
     if (!el) return
+
     el.removeEventListener('loadedmetadata', onLoaded)
     el.removeEventListener('emptied', onEmptied)
     el.removeEventListener('play', onPlay)
@@ -161,6 +165,7 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
   /** Move playback to `seconds` and reflect it immediately (don't wait for timeupdate). */
   function seek(seconds: number) {
     if (!el) return
+
     clip_end = null
     pending_seek = null
     el.currentTime = seconds
@@ -193,11 +198,13 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
   /** Ignores AbortError — expected when a rapid seek/pause interrupts an in-flight play(). */
   function _reportPlayFailure(err: unknown) {
     if (err instanceof DOMException && err.name === 'AbortError') return
+
     notice.error(t('audio-reader.player.play-error'))
   }
 
   function play() {
     clip_end = null
+
     if (!el) return
 
     // Apply a deferred resume here, inside the tap, where iOS honours the seek.
@@ -217,6 +224,7 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
   /** Play just the span `[start, end]` — seek to `start`, play, and auto-pause at `end`. */
   function playClip(start: number, end: number) {
     if (!el) return
+
     clip_end = end
     pending_seek = null
     el.currentTime = start

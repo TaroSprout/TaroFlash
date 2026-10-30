@@ -56,6 +56,7 @@ const RENDER_BATCH = 12
 function scheduleIdle(run: (deadline: IdleDeadline) => void): () => void {
   const ric = (globalThis as { requestIdleCallback?: typeof requestIdleCallback })
     .requestIdleCallback
+
   if (ric) {
     const handle = ric(run, { timeout: 500 })
     const cic = (globalThis as { cancelIdleCallback?: typeof cancelIdleCallback })
@@ -173,7 +174,9 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
   const render_paragraphs = computed(() => {
     const book = pending.value ?? shown.value
     const map = pending.value ? staged.value : measured.value
+
     if (toValue(width) <= 0 || map.size >= book.paragraphs.length) return []
+
     return [...batch.value]
       .sort((a, b) => a - b)
       .map((position) => book.paragraphs[position])
@@ -184,6 +187,7 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
 
   const words = computed(() => {
     const run = contiguousRun()
+
     if (run.length === 0) return []
 
     const book: BookGeometry = { paragraphs: run, gap: gap.value }
@@ -199,9 +203,11 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
   // and contain the anchor — the only run whose stitched coordinates are sound.
   function contiguousRun(): ParagraphGeometry[] {
     const map = measured.value
+
     if (map.size === 0) return []
 
     const anchor = nearestMeasured()
+
     if (anchor === null) return []
 
     const run: ParagraphGeometry[] = []
@@ -223,6 +229,7 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
   function nearestMeasured(): number | null {
     const map = measured.value
     const anchor = clampParagraph(toValue(anchor_paragraph), paragraph_count.value)
+
     if (map.has(anchor)) return anchor
 
     const total = paragraph_count.value
@@ -244,6 +251,7 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
     const targets: number[] = []
 
     if (total === 0) return targets
+
     if (!map.has(anchor)) targets.push(anchor)
 
     for (let r = 1; r < total && targets.length < count; r++) {
@@ -259,6 +267,7 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
 
   function clampParagraph(index: number, total: number): number {
     if (total === 0) return 0
+
     const safe_index = Number.isFinite(index) ? index : 0
     return Math.min(Math.max(safe_index, 0), total - 1)
   }
@@ -267,6 +276,7 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
   function fromCache(book: Book): Map<number, ParagraphGeometry> {
     const store = cache.get(cacheKey())
     const map = new Map<number, ParagraphGeometry>()
+
     if (!store) return map
 
     book.paragraphs.forEach((paragraph, position) => {
@@ -316,6 +326,7 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
     batch.value = []
 
     if (isWhole(next, staged.value)) return commit()
+
     batch.value = nextTargets(RENDER_BATCH)
     pump()
   }
@@ -323,6 +334,7 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
   // Swap the fully measured pending revision in for the shown book.
   function commit() {
     const book = pending.value
+
     if (!book) return
 
     shown.value = book
@@ -344,6 +356,7 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
     }
 
     const w = toValue(width)
+
     if (w <= 0 || paragraph_count.value === 0) {
       measured.value = new Map()
       gap.value = 0
@@ -356,6 +369,7 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
     batch.value = []
 
     if (fully_measured.value) return
+
     batch.value = nextTargets(RENDER_BATCH)
     pump()
   }
@@ -369,6 +383,7 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
 
     const host = measure_host.value
     const w = toValue(width)
+
     if (!host || w <= 0) return
 
     // At least one paragraph per tick — the idle deadline forced by the timeout
@@ -395,9 +410,11 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
 
   function measureParagraph(host: HTMLElement, key: string, position: number): boolean {
     const paragraph = target().paragraphs[position]
+
     if (!paragraph) return false
 
     const geometry = readParagraphGeometry(host, band_host.value, paragraph)
+
     if (!geometry) return false
 
     const store = cache.get(key) ?? new Map<string, ParagraphGeometry>()
@@ -417,7 +434,9 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
 
   function seedGap(host: HTMLElement, key: string) {
     const value = readGap(host)
+
     if (value === null) return
+
     gap.value = value
     gap_cache.set(key, value)
   }
@@ -449,6 +468,7 @@ function readParagraphGeometry(
   paragraph: SentenceWords
 ): ParagraphGeometry | null {
   const p_el = host.querySelector<HTMLElement>(`[data-paragraph="${paragraph.index}"]`)
+
   if (!p_el) return null
 
   const p_rect = p_el.getBoundingClientRect()
@@ -463,6 +483,7 @@ function readParagraphGeometry(
 
 function readBands(band_host: HTMLElement | null, paragraph_index: number): SentenceBand[] {
   const group = band_host?.querySelector<HTMLElement>(`[data-band-paragraph="${paragraph_index}"]`)
+
   if (!group) return []
 
   return [...group.querySelectorAll<HTMLElement>('[data-band-word]')].map((el) => ({
@@ -493,6 +514,7 @@ function readWords(paragraph_el: HTMLElement, paragraph_top: number): WordGeomet
 
 function readGap(host: HTMLElement): number | null {
   const paragraphs = host.querySelectorAll<HTMLElement>('[data-paragraph]')
+
   if (paragraphs.length < 2) return null
 
   const first = paragraphs[0].getBoundingClientRect()

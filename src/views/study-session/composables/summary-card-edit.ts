@@ -35,7 +35,9 @@ export function useSummaryCardEdit(
 
   async function update(side: 'front' | 'back', text: string) {
     const card = editing_card.value
+
     if (!card) return
+
     saving.value = true
     const values = { [`${side}_text`]: text }
     try {

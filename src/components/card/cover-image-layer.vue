@@ -20,6 +20,7 @@ onBeforeUnmount(() => detachRootListeners(root))
 /** Listens on the card root, since the drop target is the whole cover face rather than this layer's own overlays. */
 function attachRootListeners(el: HTMLElement | null) {
   if (!el) return
+
   el.addEventListener('dragenter', cover_image.onDragEnter)
   el.addEventListener('dragleave', cover_image.onDragLeave)
   el.addEventListener('dragover', cover_image.onDragOver)
@@ -28,6 +29,7 @@ function attachRootListeners(el: HTMLElement | null) {
 
 function detachRootListeners(el: HTMLElement | null) {
   if (!el) return
+
   el.removeEventListener('dragenter', cover_image.onDragEnter)
   el.removeEventListener('dragleave', cover_image.onDragLeave)
   el.removeEventListener('dragover', cover_image.onDragOver)

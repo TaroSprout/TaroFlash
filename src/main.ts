@@ -23,6 +23,7 @@ if ('scrollRestoration' in window.history) {
 
 window.addEventListener('vite:preloadError', () => {
   const reload_key = 'stale-chunk-reload'
+
   if (sessionStorage.getItem(reload_key)) return
 
   sessionStorage.setItem(reload_key, '1')

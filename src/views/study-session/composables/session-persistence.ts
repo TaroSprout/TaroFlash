@@ -24,6 +24,7 @@ export function usePersistedSession() {
 /** Narrow an unknown parsed snapshot to the current shape; reject stale ones. */
 function isValidSnapshot(value: unknown): value is PersistedSession {
   if (!value || typeof value !== 'object') return false
+
   const snapshot = value as Record<string, unknown>
   return (
     typeof snapshot.session_id === 'string' &&
@@ -41,6 +42,7 @@ function isValidSnapshot(value: unknown): value is PersistedSession {
  */
 export function readPersistedSession(): PersistedSession | undefined {
   const value = usePersistedSession().value
+
   if (value && isValidSnapshot(value)) return value
 
   if (value) clearPersistedSession()

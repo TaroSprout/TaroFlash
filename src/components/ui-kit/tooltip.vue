@@ -74,11 +74,13 @@ onBeforeUnmount(() => stop_auto_update?.())
 
 function onPointerEnter(e: PointerEvent) {
   if (e.pointerType !== 'mouse') return
+
   is_active.value = true
 }
 
 function onPointerLeave(e: PointerEvent) {
   if (e.pointerType !== 'mouse') return
+
   is_active.value = false
 }
 </script>

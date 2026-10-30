@@ -58,6 +58,7 @@ export function useSummaryCardActions({ onRemoved }: UseSummaryCardActionsOption
     }
 
     const result = await openMoveModal(target, target.length, current_deck_id, move)
+
     if (!result) return
 
     target.filter((card) => card.deck_id !== result.deck_id).forEach((card) => onRemoved(card.id))

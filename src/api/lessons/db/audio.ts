@@ -54,6 +54,7 @@ export async function uploadLessonAudio(path: string, file: File | Blob): Promis
 /** Deletes several audio files at once, for cleaning up after a failed upload. */
 export async function deleteLessonAudioPaths(paths: string[]): Promise<void> {
   if (paths.length === 0) return
+
   const { error } = await supabase.storage.from(BUCKET).remove(paths)
   if (error) logger.error(`Error deleting audio: ${error.message}`)
 }

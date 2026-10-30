@@ -47,7 +47,9 @@ export function useCheckoutElements(options: UseCheckoutElementsOptions) {
         options.getClientSecret(),
         loadStripe(options.publicKey)
       ])
+
       if (!stripeInstance) throw new Error('Stripe.js failed to load')
+
       stripe = stripeInstance
 
       const host = container_ref.value ?? document.documentElement
@@ -87,10 +89,12 @@ export function useCheckoutElements(options: UseCheckoutElementsOptions) {
 
   async function confirm(): Promise<ConfirmOutcome> {
     if (!checkout) return { status: 'error', message: options.genericErrorMessage }
+
     is_submitting.value = true
 
     try {
       const loadActionsResult = await checkout.loadActions()
+
       if (loadActionsResult.type === 'error') {
         return {
           status: 'error',

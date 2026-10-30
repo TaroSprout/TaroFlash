@@ -11,6 +11,7 @@ const SHAKE_STEP_DURATION = 0.08
  */
 export function shake(el: HTMLElement): Promise<void> {
   const store = useMotionStore()
+
   if (store.prefers_reduced_motion || store.tier === 'minimal') return Promise.resolve()
 
   const handle = motion(

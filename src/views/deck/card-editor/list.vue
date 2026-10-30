@@ -66,7 +66,9 @@ const virtualizer = useWindowVirtualizer(
     rangeExtractor: (range) => {
       const indexes = defaultRangeExtractor(range)
       const dragging = reorder.dragging_index.value
+
       if (dragging === null || indexes.includes(dragging)) return indexes
+
       return [...indexes, dragging].sort((a, b) => a - b)
     }
   }))
@@ -74,6 +76,7 @@ const virtualizer = useWindowVirtualizer(
 
 function onReorderStart(index: number, event: PointerEvent) {
   reorder.start(index, event)
+
   if (reorder.dragging_index.value === null) return
 
   lifted_row = (event.target as HTMLElement).closest<HTMLElement>('[data-testid="card-list-item"]')
@@ -83,6 +86,7 @@ function onReorderStart(index: number, event: PointerEvent) {
 /** Map a card's client_id to its row index and scroll it into view, even outside the current virtual window. */
 function scrollToCard(client_id: string) {
   const index = all_cards.value.findIndex((c) => c.client_id === client_id)
+
   if (index === -1) return
 
   virtualizer.value.scrollToIndex(index, { align: 'center' })
@@ -119,6 +123,7 @@ watch(
   () => reorder.dragging_index.value,
   (current, previous) => {
     if (current !== null || previous === null || !lifted_row) return
+
     dropListItem(lifted_row)
     lifted_row = null
   }

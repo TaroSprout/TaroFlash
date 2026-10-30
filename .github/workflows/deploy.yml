@@ -119,36 +119,6 @@ jobs:
     uses: ./.github/workflows/e2e.yml
     secrets: inherit
 
-  build:
-    name: Build frontend
-    needs: [detect-changes]
-    if: needs.detect-changes.outputs.frontend == 'true' || inputs.force_frontend
-    runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}
-    permissions:
-      contents: read
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - uses: ./.github/actions/setup-node
-
-      - name: Setup Doppler CLI
-        uses: dopplerhq/cli-action@v3
-
-      - name: Build
-        run: doppler run -- pnpm run build
-        env:
-          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
-
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist
-          retention-days: 1
-
   migrate:
     name: DB migrations
     needs: [detect-changes, e2e-smoke]
@@ -281,10 +251,10 @@ jobs:
 
   frontend:
     name: Deploy frontend
-    needs: [build, e2e-smoke, migrate, functions]
+    needs: [detect-changes, e2e-smoke, migrate, functions]
     if: |
       always() &&
-      needs.build.result == 'success' &&
+      (needs.detect-changes.outputs.frontend == 'true' || inputs.force_frontend) &&
       (needs.e2e-smoke.result == 'success' || needs.e2e-smoke.result == 'skipped') &&
       needs.migrate.result != 'failure' &&
       needs.functions.result != 'failure'
@@ -294,14 +264,18 @@ jobs:
       contents: read
 
     steps:
-      - name: Download build artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-node
 
       - name: Setup Doppler CLI
         uses: dopplerhq/cli-action@v3
+
+      - name: Build
+        run: doppler run -- pnpm run build
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
 
       - name: Deploy to Netlify
         run: doppler run -- npx --yes netlify-cli deploy --dir=dist --prod --no-build

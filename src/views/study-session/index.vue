@@ -67,12 +67,14 @@ const phase = computed<'studying' | 'summary'>(() =>
 const current_page = computed<'settings' | 'studying' | 'summary' | 'summary-category'>(() => {
   if (active_page.value === 'settings') return 'settings'
   if (summary_category.value) return 'summary-category'
+
   return phase.value
 })
 
 const nav_mode = computed<'close' | 'stop' | 'back'>(() => {
   if (current_page.value === 'settings' || current_page.value === 'summary-category') return 'back'
   if (phase.value === 'summary' || is_cover.value) return 'close'
+
   return 'stop'
 })
 

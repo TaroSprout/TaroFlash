@@ -43,6 +43,7 @@ const is_failed = computed(() => lesson.status === 'failed')
 const status_icon = computed(() => {
   if (is_failed.value) return 'close'
   if (is_processing.value) return 'loading-dots'
+
   return 'music-note'
 })
 

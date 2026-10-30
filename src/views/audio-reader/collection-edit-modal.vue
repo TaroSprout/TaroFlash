@@ -59,6 +59,7 @@ onBeforeUnmount(() => clearInterval(poll_timer))
 function onOpenLesson(lesson: Lesson) {
   // Reading happens on the chapter route; the modal is for managing.
   if (!isLessonReadable(lesson)) return
+
   router.push({ name: 'lesson', params: { collectionId: collection_id, lessonId: lesson.id } })
   close()
 }
@@ -82,6 +83,7 @@ async function onDeleteLesson(lesson: Lesson) {
     confirmLabel: t('alert.delete-lesson.confirm'),
     confirmAudio: 'card.delete'
   }).response
+
   if (!confirmed) return
 
   try {
@@ -98,6 +100,7 @@ async function onDeleteCollection() {
     confirmLabel: t('alert.delete-collection.confirm'),
     confirmAudio: 'card.delete'
   }).response
+
   if (!confirmed) return
 
   try {

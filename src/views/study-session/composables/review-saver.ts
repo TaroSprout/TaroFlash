@@ -17,6 +17,7 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
  */
 function nextOnline(): Promise<void> {
   if (navigator.onLine) return Promise.resolve()
+
   return new Promise((resolve) => {
     const handler = () => {
       window.removeEventListener('online', handler)
@@ -56,6 +57,7 @@ export function useReviewSaver() {
     }
 
     await nextOnline()
+
     if (await attempt(vars)) return 'saved'
 
     return 'failed'

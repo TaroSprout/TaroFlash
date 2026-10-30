@@ -33,6 +33,7 @@ export function useRatingFormat() {
    */
   function getRatingTimeCompact(grade: Grade, options?: RecordLog) {
     const due = options?.[grade].card.due
+
     if (!due) return ''
 
     return toShortDuration(due)

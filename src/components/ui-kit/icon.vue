@@ -32,6 +32,7 @@ watchEffect(async () => {
   }
 
   const loader = lazyIcons[key]
+
   if (loader) {
     iconComponent.value = await loader()
     return

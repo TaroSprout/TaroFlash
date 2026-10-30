@@ -69,6 +69,7 @@ function onSelect(option: DropdownOption) {
   emitSfx('ui.select')
 
   const action = ACTION_HANDLERS[option.value as PresetAction]
+
   if (action) return void action()
 
   selected_preset_value.value = option.value as string

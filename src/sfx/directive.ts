@@ -21,11 +21,14 @@ export const vSfx: Directive<HTMLElement, SfxBindingValue> = {
 
   updated(el, binding) {
     if (binding.value === binding.oldValue) return
+
     const state = states.get(el)
+
     if (!state) {
       _attach(el, binding)
       return
     }
+
     state.cfg = _parseBinding(binding.value, binding.modifiers)
   },
 
@@ -51,6 +54,7 @@ function _attach(el: HTMLElement, binding: DirectiveBinding<SfxBindingValue>) {
     _add(el, 'pointerenter', (e) => {
       if (!state.cfg.hover) return
       if ((e as PointerEvent).pointerType !== 'mouse') return
+
       emitHoverSfx(state.cfg.hover)
     })
   )
@@ -58,6 +62,7 @@ function _attach(el: HTMLElement, binding: DirectiveBinding<SfxBindingValue>) {
   cleanups.push(
     _add(el, 'focus', () => {
       if (!state.cfg.focus) return
+
       emitSfx(state.cfg.focus)
     })
   )

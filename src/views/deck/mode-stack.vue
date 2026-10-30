@@ -65,6 +65,7 @@ function onGridLeave(el: Element, done: () => void) {
 // slides — released at rest so card menus can overflow normally.
 function onOverlayBeforeEnter(el: Element) {
   switch_pending.value = false
+
   if (is_mobile.value) return
 
   sliding_panes.value.add(el)

@@ -41,6 +41,7 @@ export function useInfiniteScroll(
 
   function attach() {
     if (observer || !sentinel_ref.value) return
+
     observer = new IntersectionObserver(handle_entries, { rootMargin: root_margin })
     observer.observe(sentinel_ref.value)
   }

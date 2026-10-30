@@ -53,6 +53,7 @@ export function useCardLimitGate(deck: MaybeRefOrGetter<Deck | undefined>) {
    */
   async function guardAddCards(adding = 1): Promise<boolean> {
     const count = toValue(deck)?.card_count ?? 0
+
     if (can.addCards(count, adding)) return true
 
     await promptUpgrade()

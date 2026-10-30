@@ -78,6 +78,7 @@ export const colorTunerKey: InjectionKey<ColorTuner> = Symbol('color-tuner')
 /** Reaches the one tuner the admin window created; both tuner pages share it. */
 export function injectColorTuner(): ColorTuner {
   const tuner = inject(colorTunerKey)
+
   if (!tuner) throw new Error('Colour tuner used outside the admin window')
 
   return tuner
@@ -105,6 +106,7 @@ export function useColorTuner() {
 
   const ordered_shades = computed(() => {
     const sorted = [...shades.value].sort((a, b) => oklchOf(b.hsl).l - oklchOf(a.hsl).l)
+
     if (!frozen_order.value) return sorted
 
     const rank = new Map(frozen_order.value.map((id, index) => [id, index]))
@@ -166,6 +168,7 @@ export function useColorTuner() {
 
   function groundShade(mode: Mode, station: StationName, role: RoleName): Shade | null {
     const spec = ROLES.find((entry) => entry.name === role)
+
     if (!spec) return null
 
     if (spec.ground !== 'page-surface') return shadeOf(roleId(mode, station, spec.ground))
@@ -181,6 +184,7 @@ export function useColorTuner() {
 
   function roleStatus(mode: Mode, station: StationName, role: RoleName): RoleStatus {
     const current = roleId(mode, station, role)
+
     if (current === null) return 'unanswered'
 
     const shipped = SHIPPED_STATE.roles[mode][station][role]
@@ -268,6 +272,7 @@ export function useColorTuner() {
     endRun()
 
     const entry = past.value.at(-1)
+
     if (!entry) return
 
     future.value = [...future.value, { label: entry.label, state: structuredCopy(state.value) }]
@@ -277,6 +282,7 @@ export function useColorTuner() {
 
   function redo() {
     const entry = future.value.at(-1)
+
     if (!entry) return
 
     past.value = [...past.value, { label: entry.label, state: structuredCopy(state.value) }]
@@ -293,6 +299,7 @@ export function useColorTuner() {
   /** Points a role at the neighbouring shade in its own family; it never rewrites a colour. */
   function nudgeRole(mode: Mode, station: StationName, role: RoleName, direction: 1 | -1) {
     const next = neighbourShade(shadeOf(roleId(mode, station, role)), direction)
+
     if (!next) return
 
     setRole(mode, station, role, next.id)
@@ -304,6 +311,7 @@ export function useColorTuner() {
    */
   function mintBeyond(mode: Mode, station: StationName, role: RoleName, direction: 1 | -1) {
     const current = shadeOf(roleId(mode, station, role))
+
     if (!current || neighbourShade(current, direction)) return
 
     const minted = buildShade(current.family, {
@@ -319,6 +327,7 @@ export function useColorTuner() {
 
   function setChannel(id: string, channel: keyof Hsl, value: number) {
     const shade = shadeOf(id)
+
     if (!shade) return
 
     keepRunOpen({ key: 'admin.color-tuner.change.recolor', params: { name: shade.name } })
@@ -334,6 +343,7 @@ export function useColorTuner() {
    */
   function setHex(id: string, hex: string) {
     const shade = shadeOf(id)
+
     if (!shade) return
 
     const label = { key: 'admin.color-tuner.change.recolor', params: { name: shade.name } }
@@ -347,6 +357,7 @@ export function useColorTuner() {
   function renameShade(id: string, name: string): boolean {
     const shade = shadeOf(id)
     const trimmed = name.trim()
+
     if (!shade || trimmed === '' || isNameTaken(trimmed, id)) return false
 
     // The field commits on Enter and again on blur, so an unchanged name would bank an empty undo.
@@ -393,6 +404,7 @@ export function useColorTuner() {
 
   function deleteShade(id: string) {
     const shade = shadeOf(id)
+
     if (!shade || usageCount(id) > 0) return
 
     commit({ key: 'admin.color-tuner.change.delete-shade', params: { name: shade.name } }, () => {
@@ -413,6 +425,7 @@ export function useColorTuner() {
     const shade = shadeOf(id)
     const hsl = shade && SHIPPED_HSL.get(id)
     const name = shade && SHIPPED_NAME.get(id)
+
     if (!shade || !hsl || !name) return
 
     commit({ key: 'admin.color-tuner.change.reset-shade', params: { name } }, () => {

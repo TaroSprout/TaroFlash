@@ -52,6 +52,7 @@ function budgetsOf(input: PaginationInput): Budgets {
 
   const bandFor = (primary: boolean, word_index: number) => {
     if (!split_mode || !primary) return 0
+
     return Math.min(split_cap, bandHeightAt(word_index))
   }
 
@@ -158,6 +159,7 @@ function anchorPosition(words: MeasuredWord[], anchor_word: number): number {
   if (words.length === 0) return 0
 
   const found = words.findIndex((w) => w.index >= anchor_word)
+
   if (found < 0) return 0
 
   return found

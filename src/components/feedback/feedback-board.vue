@@ -28,6 +28,7 @@ function onSubmitPress() {
 async function onRetry() {
   const was_already_error = status.value === 'error'
   await refetch()
+
   if (!was_already_error || status.value !== 'error') return
 
   emitSfx('ui.rejected')

@@ -94,14 +94,17 @@ export function useImageDropzone({
     // Capture the file before any await — `dataTransfer` is cleared once the
     // event handler yields.
     const file = e.dataTransfer?.files[0]
+
     if (!file) return
 
     if (guard && !(await guard())) return
+
     processFile(file)
   }
 
   function processFile(file: File) {
     const file_error = fileError(file)
+
     if (file_error) {
       error.value = file_error
       onError?.(file_error)
@@ -115,6 +118,7 @@ export function useImageDropzone({
   function fileError(file: File): ImageFileError | null {
     if (!ACCEPTED_TYPES.includes(file.type)) return 'invalid-type'
     if (file.size > toValue(maxBytes)) return 'too-large'
+
     return null
   }
 

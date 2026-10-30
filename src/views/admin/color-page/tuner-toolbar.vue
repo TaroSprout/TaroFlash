@@ -34,6 +34,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 // A text field keeps its own undo stack; taking the shortcut here would strand a half-typed name.
 function onKeydown(event: KeyboardEvent) {
   const target = event.target as HTMLElement | null
+
   if (target?.closest('input, textarea, [contenteditable]')) return
   if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'z') return
 

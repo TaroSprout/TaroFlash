@@ -39,7 +39,9 @@ export const DAILY_LIMIT_BOUNDS = {
 /** Fills a deck's unset settings in from the defaults above. */
 export function withDeckConfigDefaults(partial?: Partial<DeckConfig>): Required<DeckConfig> {
   const out = { ...DECK_CONFIG_DEFAULTS }
+
   if (!partial) return out
+
   for (const k of Object.keys(partial) as (keyof DeckConfig)[]) {
     const v = partial[k]
     if (v !== undefined) (out as Record<string, unknown>)[k] = v

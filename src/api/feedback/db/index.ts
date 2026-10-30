@@ -33,6 +33,7 @@ export async function fetchAllFeedbackItems(): Promise<FeedbackItem[]> {
   // Posts still unpublished surface above ones already on the board, newest first within each group.
   return [...items].sort((a, b) => {
     if (a.visibility !== b.visibility) return a.visibility === 'public' ? 1 : -1
+
     return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   })
 }

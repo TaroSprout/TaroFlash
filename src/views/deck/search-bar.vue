@@ -44,6 +44,7 @@ const has_text = computed(() => draft.value.trim().length > 0)
 
 const button_label = computed(() => {
   if (!is_searching.value) return t('deck-view.search-bar.open')
+
   return t(has_text.value ? 'deck-view.search-bar.clear' : 'deck-view.search-bar.close')
 })
 
@@ -81,6 +82,7 @@ function onClose() {
 function onFocusOut(e: FocusEvent) {
   if (container.value?.contains(e.relatedTarget as Node | null)) return
   if (draft.value.trim()) return
+
   onClose()
 }
 
@@ -91,6 +93,7 @@ function fillTarget(): number {
   const button = container.value?.querySelector<HTMLElement>(
     '[data-testid="deck-search-bar__button"]'
   )
+
   if (!row || !button) return expandedWidth
 
   const { paddingLeft, paddingRight } = getComputedStyle(row)

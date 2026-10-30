@@ -45,6 +45,7 @@ function onTabClick(index: number) {
 
 function onHover(index: number) {
   if (active_tab.value === index) return
+
   emitHoverSfx('ui.hover')
 }
 </script>

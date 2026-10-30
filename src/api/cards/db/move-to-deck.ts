@@ -27,6 +27,7 @@ function countKeysNeeded(args: MoveCardsToDeckArgs): number {
  */
 export async function moveCardsToDeck(args: MoveCardsToDeckArgs): Promise<void> {
   const key_count = countKeysNeeded(args)
+
   if (key_count === 0) return
 
   const tail_rank = await fetchDeckTailRank(args.target_deck_id)

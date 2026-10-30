@@ -76,7 +76,9 @@ const sliding = ref(false)
 
 const difficulty_tier = computed(() => {
   const d = result.value?.difficulty
+
   if (d == null) return null
+
   return DIFFICULTY_TIERS.find((t) => d <= t.max) ?? DIFFICULTY_TIERS.at(-1)!
 })
 

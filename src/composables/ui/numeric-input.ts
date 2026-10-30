@@ -34,14 +34,19 @@ export function useNumericInput(value: Ref<number>, bounds: Bounds): UseNumericI
 
   function onInput(e: Event) {
     const raw = (e.target as HTMLInputElement).value
+
     if (raw === '') return
+
     const n = Number(raw)
+
     if (!Number.isFinite(n)) return
+
     value.value = clamp(n)
   }
 
   function onBeforeInput(e: InputEvent) {
     if (e.data == null) return
+
     const allow_minus = bounds.min() < 0
     for (const ch of e.data) {
       if (ch >= '0' && ch <= '9') continue
@@ -58,10 +63,12 @@ export function useNumericInput(value: Ref<number>, bounds: Bounds): UseNumericI
   function onBlur(e: Event) {
     const el = e.target as HTMLInputElement
     const n = Number(el.value)
+
     if (!Number.isFinite(n) || el.value === '') {
       el.value = String(value.value)
       return
     }
+
     const clamped = clamp(n)
     value.value = clamped
     el.value = String(clamped)

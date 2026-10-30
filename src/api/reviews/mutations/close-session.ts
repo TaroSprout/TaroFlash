@@ -16,6 +16,7 @@ export function useCloseStudySessionMutation() {
   return useMutation({
     mutation: async (session_id: string): Promise<SessionEarnings | null> => {
       const earnings = await closeStudySession(session_id)
+
       if (!isLive('session_rewards', false)) return null
 
       return earnings

@@ -7,6 +7,7 @@ type DeleteContext = Deck[] | undefined
 /** Drops the deck from the cached list immediately, so its card leaves the grid without waiting on the write. */
 function removeDeckFromCache(queryCache: QueryCache, id: number): DeleteContext {
   const snapshot = queryCache.getQueryData(['decks']) as DeleteContext
+
   if (!snapshot) return undefined
 
   queryCache.setQueryData(

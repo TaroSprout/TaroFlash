@@ -25,6 +25,7 @@ shortcuts.register([
 
 function focusApp(index: number, emit_hover_sfx = true) {
   const apps = _getApps()
+
   if (apps.length === 0) return
 
   if (index < 0) {
@@ -47,10 +48,12 @@ function activateFocused() {
 
 function onMouseOverApp(e: MouseEvent) {
   const target = (e.target as HTMLElement).closest<HTMLElement>('[data-testid="phone-app"]')
+
   if (!target) return
 
   const apps = _getApps()
   const index = apps.indexOf(target)
+
   if (index === active_index) return
 
   apps[active_index]?.blur()

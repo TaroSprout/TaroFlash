@@ -24,6 +24,7 @@ const emit = defineEmits<{
 
 function onSelect() {
   if (entry.disabled) return
+
   emit('select')
 }
 </script>

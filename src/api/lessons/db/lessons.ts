@@ -55,6 +55,7 @@ async function fetchLessonSentences(lesson_id: number): Promise<LessonSentenceRo
 
     const page = (data ?? []) as LessonSentenceRow[]
     rows.push(...page)
+
     if (page.length < SENTENCE_PAGE_SIZE) return rows
   }
 }

@@ -19,6 +19,7 @@ function levelFor(interval_days: number): number {
   if (interval_days < 7) return BAND_ORDER.indexOf('forming')
   if (interval_days < 30) return BAND_ORDER.indexOf('familiar')
   if (interval_days < 90) return BAND_ORDER.indexOf('strong')
+
   return BAND_ORDER.indexOf('mastered')
 }
 

@@ -15,6 +15,7 @@ export function useKeyboardOpen() {
 
   onScopeDispose(() => {
     if (--consumers > 0) return
+
     stop?.()
   })
 

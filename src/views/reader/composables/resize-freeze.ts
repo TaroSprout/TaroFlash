@@ -64,6 +64,7 @@ export function useResizeFreeze(options: ResizeFreezeOptions): ResizeFreeze {
 
   function onResize() {
     const el = viewport.value
+
     if (!el) return
 
     const w = el.clientWidth

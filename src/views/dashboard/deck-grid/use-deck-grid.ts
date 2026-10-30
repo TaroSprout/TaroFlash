@@ -29,7 +29,9 @@ export function useDeckGrid(
 
   const columns = computed(() => {
     const width = toValue(container_width)
+
     if (width <= 0) return 1
+
     return Math.max(1, Math.floor((width + GAP_X) / (cell_width.value + GAP_X)))
   })
 

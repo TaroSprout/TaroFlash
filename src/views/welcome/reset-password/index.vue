@@ -27,6 +27,7 @@ onBeforeUnmount(() => emitSfx('dialog.close'))
 
 async function onSubmit() {
   const result = await submit()
+
   if (result !== 'success') return
 
   emitSfx('notice.success')

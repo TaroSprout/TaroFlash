@@ -57,9 +57,11 @@ watch(
   () => src,
   async (name) => {
     lazyUrl.value = null
+
     if (eagerUrl.value) return
 
     const lazyKey = findKey(lazyModules, name)
+
     if (!lazyKey) {
       logger.warn(`No image found for: ${name}`)
       return

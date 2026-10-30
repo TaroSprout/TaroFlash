@@ -22,6 +22,7 @@ export function useBottomChromeCover() {
 
   onScopeDispose(() => {
     if (--consumers > 0) return
+
     stop?.()
   })
 

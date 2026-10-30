@@ -51,6 +51,7 @@ export function usePressHold(options: PressHoldOptions = {}) {
   function onElapsed() {
     const onHold = pending
     teardown()
+
     if (!onHold) return
 
     onHold()

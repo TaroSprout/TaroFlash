@@ -33,6 +33,7 @@ function onMenuSelect(option: DropdownOption) {
 // in rearrange mode, and mouse holds stay inert — desktop hovers the menu.
 function onPointerdown(event: PointerEvent) {
   if (rearranging || is_selecting.value || event.pointerType === 'mouse') return
+
   options_hold.arm(event, () => dropdown.value?.show())
 }
 
@@ -67,6 +68,7 @@ function onCardClick() {
 
   // A click ending a text drag-selection shouldn't also flip.
   const sel = window.getSelection()
+
   if (sel && !sel.isCollapsed) return
 
   active_side.value = active_side.value === 'front' ? 'back' : 'front'

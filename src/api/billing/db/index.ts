@@ -34,10 +34,12 @@ type ManagePayload =
 
 async function manage<T>(body: ManagePayload): Promise<T> {
   const { data, error } = await supabase.functions.invoke<T>('manage-subscription', { body })
+
   if (error || data == null) {
     logger.error(error?.message ?? 'manage-subscription returned no data')
     throw error ?? new Error('manage-subscription returned no data')
   }
+
   return data
 }
 

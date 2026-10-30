@@ -117,6 +117,7 @@ const show_trigger = computed(() => !hideTrigger || !openOnTrigger)
 // trigger stays visible as the pressed thing; solid already fills.
 const trigger_style = computed(() => {
   if (variant === 'solid' || !popover_open.value) return undefined
+
   return { '--btn-bg-color': 'var(--color-raised)', '--btn-text-color': 'var(--color-ink)' }
 })
 
@@ -136,7 +137,9 @@ onUnmounted(() => {
 
 function toggle() {
   if (disabled) return
+
   emitSfx('ui.press')
+
   if (popover_open.value) return close()
 
   close_open_menu?.()

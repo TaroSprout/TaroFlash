@@ -27,6 +27,7 @@ const { t } = useI18n()
 
 const preview_text = computed(() => {
   if (side === 'front') return front_text || t('deck.settings-modal.preview.front-fallback')
+
   return back_text || t('deck.settings-modal.preview.back-fallback')
 })
 

@@ -12,6 +12,7 @@ export const useThemeStore = defineStore('theme', () => {
 
   const is_dark = computed(() => {
     if (mode.value === 'system') return is_system_dark.value
+
     return mode.value === 'dark'
   })
 

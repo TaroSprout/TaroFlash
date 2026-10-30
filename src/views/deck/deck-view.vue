@@ -70,6 +70,7 @@ const view_state = computed<'loading' | 'empty' | 'ready'>(() => {
   if (search.is_active.value) return 'ready'
   // Import mode outranks the empty state, so the incoming cards can preview.
   if (shell.mode.value === 'import') return 'ready'
+
   return editor.isLoading.value ? 'loading' : 'empty'
 })
 

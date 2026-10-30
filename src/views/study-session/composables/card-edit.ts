@@ -34,6 +34,7 @@ export function useCardEdit(
 
   function start() {
     if (!active_card.value) return
+
     editing.value = true
   }
 
@@ -43,7 +44,9 @@ export function useCardEdit(
 
   async function update(side: 'front' | 'back', text: string) {
     const card = active_card.value
+
     if (!card?.id) return
+
     saving.value = true
     const values = { [`${side}_text`]: text }
     try {

@@ -66,6 +66,7 @@ export function useMemberEditor() {
       if (error?.code === '23505' && error?.message?.includes('members_display_name_key')) {
         return 'duplicate-name'
       }
+
       return 'error'
     }
   }

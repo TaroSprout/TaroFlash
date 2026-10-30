@@ -18,6 +18,7 @@ const unlock_listeners = new Set<() => void>()
 
 function resolveCtor(): AudioContextCtor | undefined {
   if (typeof window === 'undefined') return undefined
+
   const win = window as unknown as {
     AudioContext?: AudioContextCtor
     webkitAudioContext?: AudioContextCtor
@@ -40,6 +41,7 @@ function notifyState(): void {
 // unlock()'s synchronous check for a fresh context born running.
 function markUnlocked(): void {
   if (unlocked) return
+
   unlocked = true
   unlock_listeners.forEach((cb) => cb())
 }
@@ -65,7 +67,9 @@ function primeOutput(context: AudioContext): void {
 
 function createContext(): AudioContext | undefined {
   const Ctor = resolveCtor()
+
   if (!Ctor) return undefined
+
   ctx = new Ctor()
   ctx.addEventListener('statechange', notifyState)
   return ctx
@@ -77,6 +81,7 @@ function ensureContext(): AudioContext | undefined {
 
 async function decode(url: string): Promise<AudioBuffer> {
   const context = ensureContext()
+
   if (!context) throw new Error('Web Audio is unavailable')
 
   const response = await fetch(url)
@@ -92,9 +97,11 @@ async function decode(url: string): Promise<AudioBuffer> {
  */
 async function play(buffer: AudioBuffer, volume: number): Promise<void> {
   const running = await resume()
+
   if (!running) return
 
   const context = ctx
+
   if (!context) return
 
   const source = context.createBufferSource()
@@ -107,6 +114,7 @@ async function play(buffer: AudioBuffer, volume: number): Promise<void> {
     let settled = false
     const settle = () => {
       if (settled) return
+
       settled = true
       clearTimeout(timer)
       source.disconnect()
@@ -129,6 +137,7 @@ async function play(buffer: AudioBuffer, volume: number): Promise<void> {
  */
 async function resume(): Promise<boolean> {
   const context = ensureContext()
+
   if (!context) return false
   if (context.state === 'running') return true
 
@@ -158,6 +167,7 @@ async function resume(): Promise<boolean> {
  */
 function unlock(force = false): void {
   const current = ensureContext()
+
   if (!current) return
 
   if (current.state === 'running' && !force) {
@@ -170,6 +180,7 @@ function unlock(force = false): void {
   void current.close()
 
   const fresh = createContext()
+
   if (!fresh) return
 
   primeOutput(fresh)

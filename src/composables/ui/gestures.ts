@@ -47,9 +47,11 @@ function onPointerDown(e: PointerEvent): void {
   if (_tracking) return
 
   const target = e.target as Element | null
+
   if (!target) return
 
   const active = [..._registry.values()].filter((r) => r.element.contains(target))
+
   if (active.length === 0) return
 
   target.setPointerCapture?.(e.pointerId)
@@ -111,6 +113,7 @@ function onPointerUp(e: PointerEvent): void {
 
 function onPointerCancel(e: PointerEvent): void {
   if (!_tracking || _tracking.pointer_id !== e.pointerId) return
+
   const active = _tracking.active
   _tracking = null
   for (const r of active) r.callbacks.onCancel?.()
@@ -163,6 +166,7 @@ export function useGestures() {
 
     function unregister() {
       if (!_registry.has(id)) return
+
       el.style.touchAction = prev_touch_action
       _registry.delete(id)
       if (_tracking) {

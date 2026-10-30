@@ -26,6 +26,7 @@ const vertical_alignment = computed(() => attributes?.vertical_alignment ?? 'cen
 /** Seeds the editable from `content` once; never re-synced afterward — content in edit mode is only the user's own input echoed back, and re-writing it would snap the caret to the start. */
 onMounted(() => {
   if (!text_editor.value) return
+
   text_editor.value.textContent = content ?? ''
 })
 
@@ -44,6 +45,7 @@ function focus() {
 /** Forwards a click in the surrounding container (the editable is only content-height) to focus the editor and drop the caret at the end; clicks on the editable itself fall through to native placement. */
 function onContainerPointerDown(event: PointerEvent) {
   const editor = text_editor.value
+
   if (disabled || !editor || event.target === editor) return
 
   editor.focus()

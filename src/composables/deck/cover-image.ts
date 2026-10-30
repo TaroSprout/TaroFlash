@@ -67,6 +67,7 @@ export function useCoverImage(
         max: bytesToMbLabel(COVER_IMAGE_MAX_BYTES)
       })
     }
+
     return ''
   })
 
@@ -127,6 +128,7 @@ export function useCoverImage(
    */
   async function commit() {
     const id = toValue(deckId)
+
     if (!id) return
 
     if (staged_file.value) {
@@ -163,6 +165,7 @@ export function useCoverImage(
 
   function revokeStaged() {
     if (!staged_url) return
+
     URL.revokeObjectURL(staged_url)
     staged_url = null
   }

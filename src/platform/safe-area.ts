@@ -13,6 +13,7 @@ function bottomChromeCoverWeb(listener: BottomChromeCoverListener): () => void {
 
   function measure() {
     const viewport = window.visualViewport
+
     if (!viewport) return
 
     const chrome_gap = window.innerHeight - (viewport.height + viewport.offsetTop)

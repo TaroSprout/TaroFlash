@@ -62,10 +62,12 @@ export function useDeckGridReorder(
   function reorderDeck(from: number, to: number) {
     const list = toValue(decks)
     const dragged = list[from]
+
     if (!dragged?.id) return
 
     const without = list.filter((_, i) => i !== from)
     const anchor = resolveReorderAnchor(without, to)
+
     if (!anchor) return
 
     move_deck_mutation
@@ -123,6 +125,7 @@ export function useDeckGridReorder(
    */
   function beginDrag(index: number, event: PointerEvent) {
     reorder.start(index, event)
+
     if (reorder.dragging_index.value === null) return
 
     const item = (event.target as HTMLElement).closest<HTMLElement>(
@@ -147,6 +150,7 @@ export function useDeckGridReorder(
 
   onMounted(() => {
     if (!container_el.value) return
+
     container_width.value = container_el.value.clientWidth
     resize_observer = new ResizeObserver(([entry]) => {
       if (entry) container_width.value = entry.contentRect.width
@@ -164,6 +168,7 @@ export function useDeckGridReorder(
     () => reorder.dragging_index.value,
     (current, previous) => {
       if (current !== null || previous === null || !lifted_card) return
+
       dropListItem(lifted_card)
       lifted_card = null
     }

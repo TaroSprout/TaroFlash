@@ -35,6 +35,7 @@ function insertPendingDeck(queryCache: QueryCache, deck: Deck): string | undefin
  * the grid doesn't re-key it and replay the pop-in. */
 function confirmPendingDeck(queryCache: QueryCache, client_key: string, deck: Deck) {
   const current = queryCache.getQueryData(['decks']) as Deck[] | undefined
+
   if (!current) return
 
   queryCache.setQueryData(
@@ -46,6 +47,7 @@ function confirmPendingDeck(queryCache: QueryCache, client_key: string, deck: De
 /** Drops the pending row — a failed create, or the limit re-check pulling it back. */
 function removePendingDeck(queryCache: QueryCache, client_key: string) {
   const current = queryCache.getQueryData(['decks']) as Deck[] | undefined
+
   if (!current) return
 
   queryCache.setQueryData(
@@ -68,6 +70,7 @@ export function useUpsertDeckMutation() {
         // that composable pulls in this module's own barrel.
         const limit = member.deck_limit
         const count = count_entry.state.value.data ?? 0
+
         if (limit !== null && count >= limit) throw new DeckLimitError()
       }
 

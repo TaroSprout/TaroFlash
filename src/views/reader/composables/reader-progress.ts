@@ -62,6 +62,7 @@ export function useReaderProgress(
   function restore() {
     const data = collection.value
     const lesson_id = toValue(lessonId)
+
     if (!data || !player.loaded.value || restored_lesson.value === lesson_id) return
 
     restored_lesson.value = lesson_id

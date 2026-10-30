@@ -138,6 +138,7 @@ const spread_laid_out = computed(() => {
 
   const page = pageIndexOfWord(locator.value)
   const spread_end = two_page.value ? spreadOfPage(page, true) * 2 + 1 : page
+
   if (spread_end < page_count.value - 1) return true
 
   const measured = measure.value?.words ?? []
@@ -192,6 +193,7 @@ function onViewportPointerDown(event: PointerEvent) {
     settings_open.value = false
     return
   }
+
   selectionApi.onPointerDown(event)
 }
 
@@ -205,6 +207,7 @@ const sentence_of_word = computed(() => sentenceOfWordMap(shown_sentences.value)
 function bandOfPage(page_index: number) {
   const footprint = pageFootprints.value[page_index] ?? 0
   const page = pages.value[page_index]
+
   if (!page || page.empty || footprint <= 0) return null
 
   return { height: footprint, translation: sentenceOfPage(page_index)?.translation ?? null }
@@ -236,7 +239,9 @@ function applyLayout() {
 
 function slicesForPage(page_index: number) {
   const page = pages.value[page_index]
+
   if (!page || page.empty) return []
+
   return pageSlices(shown_paragraphs.value, page.word_start_index, page.word_end_index)
 }
 

@@ -121,6 +121,7 @@ function chooseBreakIndices(
   })
 
   const remaining = target_count - 1 - breaks.size
+
   if (remaining <= 0) return breaks
 
   const ranked = sentences
@@ -183,6 +184,8 @@ export function markTermInSentence(
   }
 
   const hit = sentence.indexOf(term, cursor)
+
   if (hit === -1) return sentence
+
   return sentence.slice(0, hit) + '[' + term + ']' + sentence.slice(hit + term.length)
 }

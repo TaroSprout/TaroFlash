@@ -42,6 +42,7 @@ const primary_deck = computed(() => {
   if (existing_decks.length === 1) {
     return decks.value.find((deck) => deck.id === existing_decks[0]) ?? default_deck.value
   }
+
   return default_deck.value
 })
 const primary_label = computed(
@@ -61,12 +62,15 @@ const deck_options = computed<DropdownOption[]>(() =>
 
 function onPrimary() {
   if (already_a_card.value) return
+
   emit('add', primary_deck.value?.id ?? null)
 }
 
 function onSelect(option: DropdownOption) {
   const deck_id = Number(option.value)
+
   if (existing.value.has(deck_id)) return
+
   emit('add', deck_id)
 }
 </script>

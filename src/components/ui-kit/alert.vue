@@ -40,6 +40,7 @@ function onConfirm() {
 
 function onKeydown(e: KeyboardEvent) {
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+
   e.preventDefault()
   if (document.activeElement === cancel_btn.value) confirm_btn.value?.focus()
   else cancel_btn.value?.focus()

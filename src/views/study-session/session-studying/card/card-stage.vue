@@ -46,6 +46,7 @@ const preview_appearance = computed(() => resolution.appearanceFor(next_card.val
 const card_view = computed<'loading' | 'edit' | 'read'>(() => {
   if (loading.value) return 'loading'
   if (editing.value) return 'edit'
+
   return 'read'
 })
 
@@ -62,6 +63,7 @@ function onCardBeforeEnter(el: Element) {
 
 function onCardEnter(el: Element, done: () => void) {
   if (display_side.value !== 'cover') return done()
+
   cover_tween = coverCardEnter(el as HTMLElement, done)
 }
 

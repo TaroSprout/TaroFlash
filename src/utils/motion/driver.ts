@@ -62,6 +62,7 @@ function runMotion(
   let settled = false
   function settle(clear_transform: boolean) {
     if (settled) return
+
     settled = true
 
     el.style.willChange = ''

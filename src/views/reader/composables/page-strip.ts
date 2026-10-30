@@ -70,6 +70,7 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
 
   onMounted(() => {
     const el = scroller.value
+
     if (!el) return
 
     has_scrollend = 'onscrollend' in window
@@ -95,6 +96,7 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
   // Lay the window out around the shown spread.
   function rebuild() {
     const keys = toValue(spread_keys)
+
     if (keys.length === 0) {
       spreads.value = []
       return
@@ -124,7 +126,9 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
 
   function align() {
     const el = scroller.value
+
     if (!el || !still()) return
+
     el.scrollLeft = center.value * toValue(item_size)
   }
 
@@ -132,9 +136,11 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
     const el = scroller.value
     const target = indexOf(word)
     const from = indexOf(shown.value)
+
     if (!el || target === from) return
 
     const neighbour = spreads.value.findIndex((s) => s.index === target)
+
     if (motion.prefers_reduced_motion || Math.abs(target - from) !== 1 || neighbour < 0) {
       shown.value = word
       rebuild()
@@ -151,6 +157,7 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
     if (!toValue(ready)) return
 
     const el = scroller.value
+
     if (!el) return
 
     // The strip putting its own offset back on the shown spread is no movement.
@@ -172,9 +179,11 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
   function settle() {
     const el = scroller.value
     const size = toValue(item_size)
+
     if (!el || size <= 0) return
 
     const slot = Math.round(el.scrollLeft / size)
+
     if (Math.abs(el.scrollLeft - slot * size) > ALIGN_SLOP) {
       if (!has_scrollend) armIdle()
       return
@@ -206,6 +215,7 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
     () => toValue(ready),
     (now_ready) => {
       if (!now_ready) return
+
       clearTimeout(idle_timer)
       slide_key = null
       pending = false
@@ -230,6 +240,7 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
         pending = true
         return
       }
+
       goTo(word)
     }
   )

@@ -45,14 +45,18 @@ function sheetParts(el: Element) {
 
 function sheetEnter(el: Element, done: () => void) {
   const { scrim, card } = sheetParts(el)
+
   if (!scrim || !card) return fadeEnter(el, done)
+
   fadeEnter(scrim, () => {})
   dockSlideIn(card, done)
 }
 
 function sheetLeave(el: Element, done: () => void) {
   const { scrim, card } = sheetParts(el)
+
   if (!scrim || !card) return fadeLeave(el, done)
+
   fadeLeave(scrim, () => {})
   dockSlideOut(card, done)
 }

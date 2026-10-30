@@ -80,10 +80,13 @@ const virtualizer = useWindowVirtualizer(
     rangeExtractor: (range) => {
       const rows = defaultRangeExtractor(range)
       const dragging = reorder.dragging_index.value
+
       if (dragging === null) return rows
 
       const row = Math.floor(dragging / columns.value)
+
       if (rows.includes(row)) return rows
+
       return [...rows, row].sort((a, b) => a - b)
     }
   }))
@@ -129,6 +132,7 @@ function jiggleStyle(index: number) {
 
 function beginDrag(index: number, event: PointerEvent) {
   reorder.start(index, event)
+
   if (reorder.dragging_index.value === null) return
 
   lifted_card = (event.target as HTMLElement).closest<HTMLElement>('[data-testid="grid-item"]')
@@ -167,6 +171,7 @@ watch(
   () => reorder.dragging_index.value,
   (current, previous) => {
     if (current !== null || previous === null || !lifted_card) return
+
     dropListItem(lifted_card)
     lifted_card = null
   }

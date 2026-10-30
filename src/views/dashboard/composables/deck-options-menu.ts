@@ -49,6 +49,7 @@ export function useDeckOptionsMenu({ onRearrange }: DeckOptionsMenuConfig) {
       confirmLabel: t('alert.delete-deck.confirm'),
       confirmAudio: 'card.delete'
     }).response
+
     if (!confirmed) return
 
     try {

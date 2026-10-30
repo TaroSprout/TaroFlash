@@ -38,6 +38,7 @@ function onSelect(h: Horizontal, v: Vertical) {
     emitSfx('ui.deselect')
     return
   }
+
   emitSfx('ui.select')
   // center/center is the implicit default — store undefined so the dirty check
   // treats it identically to the initial unset state.

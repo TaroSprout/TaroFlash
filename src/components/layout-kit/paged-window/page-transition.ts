@@ -53,6 +53,7 @@ export function usePageTransition(
         slide.onLeave(el, resolve)
         return
       }
+
       fadeLeave(el, resolve)
     })
   }
@@ -62,6 +63,7 @@ export function usePageTransition(
       slide.onEnter(el, done)
       return
     }
+
     fadeEnter(el, done)
   }
 

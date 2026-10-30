@@ -14,7 +14,9 @@ const { t } = useI18n()
 
 function featureLabel(feature: PlanFeature) {
   const key = `plans.${planId}.features.${feature.key}`
+
   if (feature.count == null) return t(key)
+
   return t(key, { count: feature.count })
 }
 </script>

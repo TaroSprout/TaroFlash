@@ -40,6 +40,7 @@ export function collectCards(
   if (selection.isCardSelected(additional_card_id)) return selected
 
   const card = list.findCard(additional_card_id)
+
   if (!card) return selected
 
   const { review: _review, ...without_review } = card
@@ -69,6 +70,7 @@ export function resolveDeleteArgs(
   }
 
   const cards = collectCards(selection, list, additional_card_id)
+
   if (cards.length === 0) return null
 
   return { count: cards.length, args: { cards } }
@@ -101,6 +103,7 @@ export function resolveMoveArgs(
   }
 
   const cards = collectCards(selection, list, additional_card_id)
+
   if (cards.length === 0) return null
 
   return {

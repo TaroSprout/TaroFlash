@@ -13,7 +13,9 @@ export function usePinScrollWhileTyping(
 
   function inEditor(target: EventTarget | null): boolean {
     const root = toValue(container)
+
     if (!root || !(target instanceof HTMLElement)) return false
+
     const is_editable = target.isContentEditable || target instanceof HTMLInputElement
     return is_editable && root.contains(target)
   }
@@ -25,6 +27,7 @@ export function usePinScrollWhileTyping(
 
   function onScroll() {
     if (anchor_y === null || window.scrollY === anchor_y) return
+
     window.scrollTo(window.scrollX, anchor_y)
   }
 

@@ -264,6 +264,7 @@ export function parseCardText(text: string): CardImportResult {
  */
 export function parseCardImport(buffer: ArrayBuffer): CardImportResult {
   const text = new TextDecoder('utf-8').decode(buffer)
+
   if (text.includes('�')) return { ok: false, refusal: 'undecodable' }
 
   return parseCardText(text)

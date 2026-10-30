@@ -67,6 +67,7 @@ function onAddShade(family: string) {
 // swatch landed rather than left pointing at the cell it used to occupy.
 function remeasure() {
   const el = picked_id.value && swatch_els.get(picked_id.value)
+
   if (!el) return
 
   anchor_el.value = el
