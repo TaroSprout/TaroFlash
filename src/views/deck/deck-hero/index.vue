@@ -34,6 +34,7 @@ const is_desktop = useMatchMedia('w>=xl')
 
 const panel = computed(() => {
   if (shell?.mode.value === 'import') return 'import'
+
   return is_desktop.value && is_selecting?.value ? 'bulk-actions' : 'actions'
 })
 </script>

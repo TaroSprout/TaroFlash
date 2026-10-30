@@ -157,6 +157,7 @@ export function usePasswordActions() {
     try {
       if (step.value === 'code') return await submitCode()
       if (session.hasPassword) return await verifyThenApply()
+
       return await requestCode()
     } finally {
       loading.value = false

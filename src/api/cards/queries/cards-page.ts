@@ -38,6 +38,7 @@ export function useCardsInDeckInfiniteQuery(
     // Each page looks one row further than it shows, so "is there more" is known, not guessed.
     getNextPageParam: (lastPage, allPages) => {
       if (lastPage.next_rank === null) return null
+
       return allPages.reduce((sum, page) => sum + page.cards.length, 0)
     },
     enabled: () => Boolean(toValue(deck_id))

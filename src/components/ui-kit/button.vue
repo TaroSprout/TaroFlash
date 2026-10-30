@@ -70,6 +70,7 @@ const { playing, tap } = useStagedTap({ animate: tapAnimate ? 'pop' : 'quiet' })
 // staged-tap in onClick so they fire at the correct phase for each pointer.
 const merged_sfx = computed<SfxOptions>(() => {
   if (disabled) return {}
+
   return {
     hover: sfx.hover ?? 'ui.hover',
     focus: sfx.focus

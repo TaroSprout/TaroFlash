@@ -53,7 +53,9 @@ export function provideStudySessionController(options: UseStudySessionController
 
 export function useInjectedStudySessionController(): StudySessionController {
   const controller = inject(StudySessionControllerKey)
+
   if (!controller) throw new Error('No StudySessionController provided above this component')
+
   return controller
 }
 
@@ -76,6 +78,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   /** The session's completion-bonus payout: from the close call's own response on a fresh finish, or re-read on a restore into an already-finished summary. Null until read, or when the reward capability isn't live for this member. */
   const session_earnings = computed<SessionEarnings | null>(() => {
     if (restored_into_summary.value) return restored_earnings.data.value ?? null
+
     return closeSession.data.value ?? null
   })
 
@@ -271,6 +274,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     () => engine.state.value,
     (state) => {
       if (state !== 'summary') return
+
       flushDeckReviews(deck_ids)
       if (!restored_into_summary.value) closeSession.mutate(session_id.value)
     }

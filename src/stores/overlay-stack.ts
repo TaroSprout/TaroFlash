@@ -43,6 +43,7 @@ export const useOverlayStore = defineStore('overlay', (): OverlayStore => {
 
   function remove(id: string, outcome?: unknown) {
     const index = entries.findIndex((entry) => entry.id === id)
+
     if (index === -1) return
 
     entries[index].settle(outcome)

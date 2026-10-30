@@ -15,9 +15,11 @@ export function useScrollLock(container: MaybeRefOrGetter<HTMLElement | null | u
     let el = node instanceof HTMLElement ? node : node.parentElement
     while (el && root.contains(el)) {
       const overflow_y = getComputedStyle(el).overflowY
+
       if ((overflow_y === 'auto' || overflow_y === 'scroll') && el.scrollHeight > el.clientHeight) {
         return el
       }
+
       el = el.parentElement
     }
     return null
@@ -31,6 +33,7 @@ export function useScrollLock(container: MaybeRefOrGetter<HTMLElement | null | u
    */
   function liveRoot(target: Node): HTMLElement | null {
     const root = toValue(container)
+
     if (root?.contains(target)) return root
 
     const el = target instanceof HTMLElement ? target : target.parentElement
@@ -41,9 +44,11 @@ export function useScrollLock(container: MaybeRefOrGetter<HTMLElement | null | u
     if (!(target instanceof Node)) return true
 
     const root = liveRoot(target)
+
     if (!root) return true
 
     const scroller = scrollableAncestor(target, root)
+
     if (!scroller) return true
 
     const at_top = scroller.scrollTop <= 0
@@ -69,6 +74,7 @@ export function useScrollLock(container: MaybeRefOrGetter<HTMLElement | null | u
   /** Start swallowing background scroll events. No-op if already locked. */
   function lock() {
     if (scroll_locked) return
+
     scroll_locked = true
 
     window.addEventListener('touchstart', onTouchStart, { passive: true })
@@ -79,6 +85,7 @@ export function useScrollLock(container: MaybeRefOrGetter<HTMLElement | null | u
   /** Release the lock and restore normal scrolling. No-op if not locked. */
   function unlock() {
     if (!scroll_locked) return
+
     scroll_locked = false
 
     window.removeEventListener('touchstart', onTouchStart)

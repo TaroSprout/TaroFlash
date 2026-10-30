@@ -94,17 +94,20 @@ export function useReorderDrag(opts: ReorderDragOptions) {
   function dragOffset(index: number): ReorderOffset {
     const from = from_index.value
     const to = target_index.value
+
     if (from === null || to === null) return ZERO
 
     if (index === from) return { x: delta_x.value, y: delta_y.value }
     if (from < to && index > from && index <= to) return slotDelta(index - 1, index)
     if (to < from && index >= to && index < from) return slotDelta(index + 1, index)
+
     return ZERO
   }
 
   /** Whether the row at `index` should animate its offset — every row but the dragged one. */
   function shouldTransition(index: number): boolean {
     if (from_index.value === null) return false
+
     return index !== from_index.value
   }
 
@@ -126,6 +129,7 @@ export function useReorderDrag(opts: ReorderDragOptions) {
     while (next - ideal > 0.5 + HYSTERESIS && next > 0) next--
 
     if (next === target_index.value) return
+
     if (target_index.value !== null) emitSfx('gesture.tick')
     target_index.value = next
   }
@@ -134,6 +138,7 @@ export function useReorderDrag(opts: ReorderDragOptions) {
   function edgeDirection(): number {
     if (pointer_y < (topInset?.() ?? 0) + EDGE_ZONE) return -1
     if (window.innerHeight - pointer_y < EDGE_ZONE) return 1
+
     return 0
   }
 
@@ -143,6 +148,7 @@ export function useReorderDrag(opts: ReorderDragOptions) {
 
     const step = (now: number) => {
       const dir = edgeDirection()
+
       if (dir === 0 || from_index.value === null) {
         raf = 0
         edge_dir = 0
@@ -212,6 +218,7 @@ export function useReorderDrag(opts: ReorderDragOptions) {
   /** Begin a drag from `index`. Bind to a handle's `pointerdown`. */
   function start(index: number, event: PointerEvent) {
     if (!enabled() || event.button !== 0) return
+
     event.preventDefault()
 
     from_index.value = index

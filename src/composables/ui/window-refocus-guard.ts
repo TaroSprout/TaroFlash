@@ -37,6 +37,7 @@ function flagWindowBlur() {
 /** Consume the pending window-refocus, returning whether one was outstanding. */
 function consumeWindowRefocus() {
   if (!pending) return false
+
   pending = false
   return true
 }

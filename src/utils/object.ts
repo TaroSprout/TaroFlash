@@ -33,6 +33,7 @@ export function deepEqual(a: unknown, b: unknown): boolean {
 
   const a_keys = definedKeys(a as Record<string, unknown>)
   const b_keys = definedKeys(b as Record<string, unknown>)
+
   if (a_keys.length !== b_keys.length) return false
 
   return a_keys.every((key) =>

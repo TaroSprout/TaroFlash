@@ -51,6 +51,7 @@ export function usePageAudioSync(options: PageAudioSyncOptions): PageAudioSync {
     if (settle_key === null) return true
 
     const spread = spreadKeyOf(word)
+
     if (spread === undefined || spread !== (spreadKeyOf(settle_key) ?? settle_key)) return false
 
     settle_key = null
@@ -61,6 +62,7 @@ export function usePageAudioSync(options: PageAudioSyncOptions): PageAudioSync {
     if (word < 0) return
 
     const turning = toValue(phase) === 'turning'
+
     if (engaged && (!toValue(is_playing) || turning || !settled(word))) return
 
     locate(word)

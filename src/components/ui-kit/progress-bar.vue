@@ -11,6 +11,7 @@ const { value, max = 100, label } = defineProps<ProgressBarProps>()
 
 const fill_width = computed(() => {
   if (max <= 0) return '0%'
+
   const fraction = Math.min(Math.max(value / max, 0), 1)
   return `${fraction * 100}%`
 })

@@ -10,6 +10,7 @@ type VoteSnapshot = FeedbackItem[] | undefined
  */
 function toggleVoteInCache(queryCache: QueryCache, feedback_id: number): VoteSnapshot {
   const snapshot = queryCache.getQueryData(['feedback-items']) as VoteSnapshot
+
   if (!snapshot) return undefined
 
   queryCache.setQueryData(

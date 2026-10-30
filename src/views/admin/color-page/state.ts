@@ -71,6 +71,7 @@ export function saveState(state: TunerState) {
 export function loadState(): TunerState {
   const defaults = defaultState()
   const saved = readSaved()
+
   if (!saved) return defaults
 
   restoreShades(defaults, saved.shades)
@@ -81,11 +82,14 @@ export function loadState(): TunerState {
 
 function readSaved(): Record<string, unknown> | null {
   const raw = localStorage.getItem(STORAGE_KEY)
+
   if (raw === null) return null
 
   try {
     const parsed = JSON.parse(raw) as { version?: number; state?: Record<string, unknown> }
+
     if (parsed?.version !== STORAGE_VERSION) return null
+
     return parsed.state ?? null
   } catch {
     return null
@@ -101,6 +105,7 @@ function restoreShades(target: TunerState, saved: unknown) {
     family: shade.family,
     hsl: { h: shade.hsl.h, s: shade.hsl.s, l: shade.hsl.l }
   }))
+
   if (restored.length === 0) return
 
   // A shipped shade the save never mentions is one this build added since; keep it rather than
@@ -112,6 +117,7 @@ function restoreShades(target: TunerState, saved: unknown) {
 
 function restoreRoles(target: TunerState, saved: unknown) {
   const by_mode = asRecord(saved)
+
   if (!by_mode) return
 
   for (const mode of MODES) {
@@ -151,6 +157,7 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 
 function isShade(value: unknown): value is Shade {
   const shade = asRecord(value)
+
   if (!shade) return false
 
   const hsl = asRecord(shade.hsl)

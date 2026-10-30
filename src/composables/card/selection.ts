@@ -29,6 +29,7 @@ export function useCardSelection(total_card_count: MaybeRefOrGetter<number>) {
 
   const all_cards_selected = computed(() => {
     if (select_all_mode.value) return deselected_ids.value.length === 0
+
     return total_count.value > 0 && selected_card_ids.value.length === total_count.value
   })
 
@@ -44,6 +45,7 @@ export function useCardSelection(total_card_count: MaybeRefOrGetter<number>) {
 
   function isCardSelected(id: number): boolean {
     if (select_all_mode.value) return !deselected_ids.value.includes(id)
+
     return selected_card_ids.value.includes(id)
   }
 
@@ -93,6 +95,7 @@ export function useCardSelection(total_card_count: MaybeRefOrGetter<number>) {
   function filterSelected(cards: Card[]): Card[] {
     return cards.filter((card) => {
       if (card.id === undefined) return false
+
       return isCardSelected(card.id)
     })
   }

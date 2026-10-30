@@ -73,6 +73,7 @@ let teardowns: (() => void)[] = []
  */
 const row_layout = computed(() => {
   if (width.value === 'desktop') return 'flex flex-wrap items-stretch justify-center gap-2'
+
   return 'grid grid-cols-[auto_auto] justify-center gap-2'
 })
 
@@ -110,6 +111,7 @@ function teardownAll() {
 
 function buildReveals() {
   teardownAll()
+
   if (!row.value) return
 
   sides.value = features.map(() => 'cover')

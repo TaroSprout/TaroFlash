@@ -82,6 +82,7 @@ export function useStageHeight(
 
   function handBack() {
     const el = box.value
+
     if (!el) return
 
     el.style.removeProperty('overflow')
@@ -142,6 +143,7 @@ export function useStageHeight(
 
     void handle.done.then(() => {
       release()
+
       if (gen !== generation) return
 
       handle = null
@@ -163,6 +165,7 @@ export function useStageHeight(
 
   function changeHeight() {
     const el = box.value
+
     if (!el || claims.value > 0) return
 
     stopCurrent()
@@ -170,11 +173,13 @@ export function useStageHeight(
     // Tween from the tracked resting height; the box has already reflowed to the new content.
     const from = rested
     const target = measureNatural(el, `${from}px`)
+
     if (target === from) return handBack()
 
     if (snap) return snapTo(el, target)
 
     const reserved = reserveHeightTween()
+
     if (!reserved) {
       // No compositor budget left this tier — snap to the target and report it settled.
       handBack()
@@ -191,6 +196,7 @@ export function useStageHeight(
 
   function driveHeight(target: number, { duration, ease }: DriveHeightOptions): DrivenHeightChange {
     const el = box.value
+
     if (!el) return { settled: Promise.resolve(), cancel: NOOP }
 
     stopCurrent()
@@ -200,12 +206,14 @@ export function useStageHeight(
     })
 
     const from = el.offsetHeight
+
     if (from === target) {
       settleDriven()
       return { settled, cancel: NOOP }
     }
 
     const reserved = reserveHeightTween()
+
     if (!reserved) {
       el.style.height = `${target}px`
       rested = target
@@ -227,6 +235,7 @@ export function useStageHeight(
       settled,
       cancel: () => {
         if (gen !== generation) return
+
         stopCurrent()
       }
     }
@@ -239,6 +248,7 @@ export function useStageHeight(
    */
   function driveWidth(target: number, { duration, ease }: DriveWidthOptions): DrivenWidthChange {
     const el = box.value
+
     if (!el) return { settled: Promise.resolve(), cancel: NOOP }
 
     stopCurrent()
@@ -248,12 +258,14 @@ export function useStageHeight(
     })
 
     const from = el.offsetWidth
+
     if (from === target) {
       settleDriven()
       return { settled, cancel: NOOP }
     }
 
     const reserved = reserveHeightTween()
+
     if (!reserved) {
       el.style.width = `${target}px`
       settleDriven()
@@ -273,6 +285,7 @@ export function useStageHeight(
       settled,
       cancel: () => {
         if (gen !== generation) return
+
         stopCurrent()
       }
     }
@@ -280,10 +293,12 @@ export function useStageHeight(
 
   function onResize() {
     const target = content.value?.offsetHeight ?? 0
+
     if (target === last) return
 
     // Track the baseline and resting height even while inactive, so a later active change tweens from where the box now sits.
     last = target
+
     if (!active()) {
       rested = box.value?.offsetHeight ?? rested
       return
@@ -303,6 +318,7 @@ export function useStageHeight(
 
     return () => {
       if (released) return
+
       released = true
       claims.value = Math.max(0, claims.value - 1)
     }
@@ -317,6 +333,7 @@ export function useStageHeight(
       observer = null
       last = el?.offsetHeight ?? 0
       rested = box.value?.offsetHeight ?? 0
+
       if (!el) return
 
       observer = new ResizeObserver(onResize)

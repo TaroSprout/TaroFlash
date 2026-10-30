@@ -102,6 +102,7 @@ export function useDeckViewShell() {
    */
   function setSortBy(key: CardSortKey) {
     if (sort_by.value === key) return
+
     sort_by.value = key
     if (key !== 'default') is_rearranging.value = false
   }

@@ -40,6 +40,7 @@ function hasUserActivation(): boolean {
  */
 export function installAudioLifecycle(): () => void {
   if (installed || typeof window === 'undefined') return () => {}
+
   installed = true
 
   let forced_unlock = false
@@ -50,6 +51,7 @@ export function installAudioLifecycle(): () => void {
   // pending forever, so the gesture listener would never get armed at all.
   const recover = () => {
     if (engine.state() === 'running') return
+
     armGestureRetry(false)
     if (hasUserActivation()) void engine.resume()
   }
@@ -79,7 +81,9 @@ export function installAudioLifecycle(): () => void {
   // otherwise swallow the one tap that restores sound.
   const armGestureRetry = (force: boolean) => {
     if (force) forced_unlock = true
+
     if (gesture_armed) return
+
     gesture_armed = true
     for (const ev of GESTURE_EVENTS) {
       window.addEventListener(ev, gestureRecover, { once: true, passive: true, capture: true })

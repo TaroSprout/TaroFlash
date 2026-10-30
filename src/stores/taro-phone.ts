@@ -26,6 +26,7 @@ export const useTaroPhoneStore = defineStore('taro-phone', () => {
 
     result.result.finally(() => {
       if (!was_hidden_for_app_modal.value) return
+
       was_hidden_for_app_modal.value = false
       is_open.value = true
     })

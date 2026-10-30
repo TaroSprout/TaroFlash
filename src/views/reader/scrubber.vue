@@ -33,6 +33,7 @@ const fill_width = computed(() => {
 function seekToClientX(client_x: number) {
   const el = track.value
   const total = player.duration.value
+
   if (!el || total <= 0) return
 
   const rect = el.getBoundingClientRect()
@@ -47,6 +48,7 @@ function onScrubStart(e: PointerEvent) {
 
 function onScrubMove(e: PointerEvent) {
   if (e.buttons === 0) return
+
   seekToClientX(e.clientX)
 }
 </script>

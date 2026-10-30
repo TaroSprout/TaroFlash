@@ -50,11 +50,13 @@ const { reflowing } = useGridReflow(() => decks.length)
 
 function onDeckClicked(deck: Deck) {
   if (deck.pending) return
+
   router.push({ name: 'deck', params: { id: deck.id } })
 }
 
 function onCreateDeckClicked() {
   if (editing) return
+
   createNewDeck()
 }
 </script>

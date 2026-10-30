@@ -51,6 +51,7 @@ export function useSessionCards({ deckIds, seed, restore, onMissingDeck }: UseSe
     loading.value = true
 
     const bootstrap = await bootstrap_query.refetch()
+
     if (bootstrap.status !== 'success') {
       _handleLoadFailure()
       return
@@ -59,6 +60,7 @@ export function useSessionCards({ deckIds, seed, restore, onMissingDeck }: UseSe
     sessionDecks.value = bootstrap.data?.decks ?? []
 
     const persisted = readPersistedSession()
+
     if (persisted) {
       await _restoreSession(persisted)
       return
@@ -84,6 +86,7 @@ export function useSessionCards({ deckIds, seed, restore, onMissingDeck }: UseSe
     }
 
     const state = await restore_query.refetch()
+
     if (state.status !== 'success') {
       _handleLoadFailure()
       return

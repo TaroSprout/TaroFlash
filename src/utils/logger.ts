@@ -72,6 +72,7 @@ class LoggerClass {
 
   private _getCallerTrace(skipFile = 'logger.ts'): string {
     const stack = new Error().stack
+
     if (!stack) return 'unknown'
 
     const lines = stack.split('\n')

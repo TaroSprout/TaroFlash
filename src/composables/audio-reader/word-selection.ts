@@ -229,6 +229,7 @@ export function useWordSelection(options: WordSelectionOptions) {
       event.stopPropagation()
       return
     }
+
     if (content.value?.contains(event.target as Node)) event.stopPropagation()
   }
 
@@ -251,6 +252,7 @@ export function useWordSelection(options: WordSelectionOptions) {
   // touching on screen, so it's already mounted and doesn't need this.
   async function ensureWordMounted(index: number): Promise<HTMLElement | null> {
     const existing = wordEl(index)
+
     if (existing) return existing
     if (!virtualizer || !rowIndexOfWord) return null
 
@@ -264,6 +266,7 @@ export function useWordSelection(options: WordSelectionOptions) {
   // (CSS keys the blue tint + scale off it). A no-op when neither moved.
   async function paintActiveWord() {
     const next = await ensureWordMounted(toValue(active_word))
+
     if (next === active_el) return
 
     active_el?.removeAttribute('data-playing')
@@ -290,6 +293,7 @@ export function useWordSelection(options: WordSelectionOptions) {
   /** The word index at viewport point (x, y), or null when none is there. */
   function wordIndexAt(x: number, y: number): number | null {
     const el = document.elementFromPoint(x, y)?.closest('[data-word-index]')
+
     if (!el || !content.value?.contains(el)) return null
 
     const raw_index = el.getAttribute('data-word-index')
@@ -355,6 +359,7 @@ export function useWordSelection(options: WordSelectionOptions) {
 
   function rangeLines(range: WordRange): CursorBox[] {
     if (!content.value) return []
+
     const base = content.value.getBoundingClientRect()
     type Bucket = { top: number; bottom: number; left: number; right: number }
     const buckets = new Map<number, Bucket>()
@@ -398,6 +403,7 @@ export function useWordSelection(options: WordSelectionOptions) {
       const rect = el?.getBoundingClientRect()
       return rect ? [boxOf(rect)] : []
     }
+
     return []
   }
 
@@ -411,10 +417,12 @@ export function useWordSelection(options: WordSelectionOptions) {
   // punctuation-only range, so the popover never opens on nothing.
   function buildSelection(range: WordRange): TermSelection | null {
     const rect = rangeRect(range)
+
     if (!rect) return null
 
     const raw_text = rangeText(range)
     const term = cleanTerm(raw_text)
+
     if (!term) return null
 
     const paragraph = paragraphOf(range.lo)
@@ -429,6 +437,7 @@ export function useWordSelection(options: WordSelectionOptions) {
   // sits low enough to be covered; otherwise leave the view put.
   function revealCommitted(range: WordRange) {
     const el = wordEl(range.lo)
+
     if (!el) return
     if (el.getBoundingClientRect().bottom <= window.innerHeight * SHEET_COVER_RATIO) return
 
@@ -444,6 +453,7 @@ export function useWordSelection(options: WordSelectionOptions) {
     })
 
     hover_lines.value = lines
+
     if (lines.length === 0) return
 
     await nextTick()
@@ -465,6 +475,7 @@ export function useWordSelection(options: WordSelectionOptions) {
   // Light a word range as the standing selection and hand it to the host.
   function commitRange(range: WordRange) {
     const selection = buildSelection(range)
+
     if (!selection) return
 
     committed.value = range
@@ -477,7 +488,9 @@ export function useWordSelection(options: WordSelectionOptions) {
   // pointing at it — there's no real DOM click to forward here.
   function pulseHighlight() {
     const el = hover_el_pool.get(0)
+
     if (!el) return
+
     playHighlightTap({
       currentTarget: el,
       preventDefault() {},
@@ -493,6 +506,7 @@ export function useWordSelection(options: WordSelectionOptions) {
 
     const toggled_off = press_on_committed && anchor_index.value === focus_index.value
     press_on_committed = false
+
     if (toggled_off) {
       onDismiss()
       return
@@ -522,9 +536,11 @@ export function useWordSelection(options: WordSelectionOptions) {
 
     const range = orderedRange(anchor_index.value, focus_index.value)
     const text = rangeText(range)
+
     if (!text) return null
 
     const rect = wordBaseEl(focus_index.value)?.getBoundingClientRect()
+
     if (!rect) return null
 
     return { text, x: touch_point.value.x, top: rect.top, bottom: rect.bottom }
@@ -552,6 +568,7 @@ export function useWordSelection(options: WordSelectionOptions) {
 
   function cancelLongPress() {
     if (long_press_timer === null) return
+
     clearTimeout(long_press_timer)
     long_press_timer = null
   }
@@ -562,6 +579,7 @@ export function useWordSelection(options: WordSelectionOptions) {
   // is absent, e.g. iOS Safari).
   function armTouchSelection() {
     long_press_timer = null
+
     if (!tap || tap.index === null) return
 
     touch_selecting = true
@@ -631,6 +649,7 @@ export function useWordSelection(options: WordSelectionOptions) {
       return
     }
     if (!tap) return
+
     if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > TAP_SLOP) {
       cancelLongPress()
       tap = null
@@ -646,6 +665,7 @@ export function useWordSelection(options: WordSelectionOptions) {
     touch_point.value = { x: event.clientX, y: event.clientY }
 
     const index = wordIndexAt(event.clientX, event.clientY)
+
     if (index === null || index === focus_index.value) return
 
     focus_index.value = index
@@ -712,6 +732,7 @@ export function useWordSelection(options: WordSelectionOptions) {
 
   function onPointerLeave() {
     if (anchor_index.value !== null) return
+
     focus_index.value = null
   }
 

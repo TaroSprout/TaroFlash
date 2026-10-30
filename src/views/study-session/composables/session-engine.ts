@@ -99,6 +99,7 @@ export function useSessionEngine({
 
   const current_index = computed(() => {
     if (!active_card.value) return cards.value.length
+
     return cards.value.findIndex((c) => c.id === active_card.value!.id)
   })
 
@@ -129,6 +130,7 @@ export function useSessionEngine({
    */
   const active_card_preview = computed<RecordLog | undefined>(() => {
     if (!active_card.value) return undefined
+
     const review = active_card.value.review ?? (createEmptyCard(new Date()) as Review)
     return schedulerFor(active_card.value.deck_id).repeat(review, new Date())
   })
@@ -166,6 +168,7 @@ export function useSessionEngine({
 
     _cards_in_deck.value = persisted.card_ids.flatMap((id): StudyCard[] => {
       const card = fetched_by_id.get(id)
+
       if (!card) return []
 
       if (!saved_ids.has(id)) return [_setupCard(card)]
@@ -194,6 +197,7 @@ export function useSessionEngine({
     if (!card) return 'front'
 
     const setting = startingSideFor(card.deck_id)
+
     if (setting !== 'random') return setting
 
     const rolled = _rolled_sides.get(card.id) ?? (Math.random() < 0.5 ? 'front' : 'back')
@@ -232,6 +236,7 @@ export function useSessionEngine({
       state.value = 'summary'
       return
     }
+
     _holdForPendingSaves()
   }
 
@@ -359,7 +364,9 @@ export function useSessionEngine({
   /** A pending card's save confirmed — mark it durable so persistence keeps it. */
   function _confirmSave(card_id: number) {
     const card = _cards_in_deck.value.find((c) => c.id === card_id)
+
     if (!card || card.state !== 'pending') return
+
     card.state = 'saved'
     onChange()
   }
@@ -372,7 +379,9 @@ export function useSessionEngine({
    */
   function _failSave(card_id: number) {
     const card = _cards_in_deck.value.find((c) => c.id === card_id)
+
     if (!card || card.state !== 'pending') return
+
     card.state = 'failed'
     results.value = results.value.filter((r) => r.card_id !== card_id)
     onChange()

@@ -133,6 +133,7 @@ function runChromeSync() {
 
 function onPreviewSide(side: CardSide) {
   if (displayed_page.value !== 'design') return
+
   editor.setActiveSide(side)
 }
 
@@ -146,6 +147,7 @@ function onChromeBack() {
     emitSfx('ui.press')
     return
   }
+
   onBack()
 }
 

@@ -79,6 +79,7 @@ const popupLeaveMotion = defineMotion({
 export function playEnter(el: HTMLElement): MotionHandle {
   if (readMode(el) === 'popup') return popupEnterMotion(el)
   if (isDowngraded(el)) return sheetEnterMotion(el)
+
   return dialogEnterMotion(el)
 }
 
@@ -89,5 +90,6 @@ export function playEnter(el: HTMLElement): MotionHandle {
 export function playLeave(el: HTMLElement): MotionHandle {
   if (readMode(el) === 'popup') return popupLeaveMotion(el)
   if (isDowngraded(el)) return sheetLeaveMotion(el)
+
   return dialogLeaveMotion(el)
 }

@@ -9,6 +9,7 @@ function interpolateRank(before: number | undefined, after: number | undefined):
   if (before != null && after != null) return (before + after) / 2
   if (before != null) return before + 1000
   if (after != null) return after - 1000
+
   return 0
 }
 
@@ -24,11 +25,13 @@ function reorderDeckCache(
   { deck_id, anchor_id, side }: MoveDeckParams
 ): ReorderContext {
   const snapshot = queryCache.getQueryData(['decks']) as ReorderContext
+
   if (!snapshot) return undefined
 
   const sorted = [...snapshot].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
   const without = sorted.filter((d) => d.id !== deck_id)
   const anchor_index = without.findIndex((d) => d.id === anchor_id)
+
   if (anchor_index === -1) return snapshot
 
   const insert_at = side === 'after' ? anchor_index + 1 : anchor_index

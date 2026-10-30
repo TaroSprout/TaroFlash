@@ -39,6 +39,7 @@ export function cancelScroll() {
  */
 export function scrollClearOf(el: HTMLElement, limit_bottom: number, animate = true) {
   const overshoot = el.getBoundingClientRect().bottom - limit_bottom
+
   if (overshoot <= 0) return
 
   const { current, max } = metrics()

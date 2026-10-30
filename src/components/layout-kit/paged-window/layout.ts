@@ -28,6 +28,7 @@ export function useWindowLayout(opts?: WindowLayoutOptions) {
   const layout_mode = computed<WindowLayout>(() => {
     if (is_phone.value) return 'phone'
     if (is_desktop?.value) return 'desktop'
+
     return 'tablet'
   })
 

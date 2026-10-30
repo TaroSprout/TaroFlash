@@ -29,6 +29,7 @@ const is_active_mode = computed(() => menu.is_editing.value || menu.is_rearrangi
 const edit_label = computed(() => {
   if (menu.is_editing.value) return t('deck-view.actions.stop-editing')
   if (menu.is_rearranging.value) return t('deck-view.actions.reorder-done')
+
   return t('deck-view.actions.edit-cards')
 })
 </script>

@@ -7,6 +7,7 @@ export function useResetDeckReviewsMutation() {
     mutation: (deck_id: number) => resetDeckReviews(deck_id),
     onSettled: (_data, error, deck_id) => {
       if (error) return
+
       queryCache.invalidateQueries({ key: ['decks'] })
       queryCache.invalidateQueries({ key: ['deck', deck_id] })
       queryCache.invalidateQueries({ key: ['cards', deck_id] })

@@ -26,6 +26,7 @@ export function paragraphBandSentences(
 ): BandSentence[] {
   const first = firstWord(paragraph)
   const last = paragraph.words.at(-1)?.index ?? -1
+
   if (first === undefined) return []
 
   const bands: BandSentence[] = []
@@ -52,6 +53,7 @@ export function pageBandSentence(
   if (playing) return playing
 
   const opening = sentence_of_word.get(page.word_start_index)
+
   if (opening && startsFrom(opening, page.word_start_index)) return opening
 
   const next = opening ? sentences[opening.index + 1] : undefined

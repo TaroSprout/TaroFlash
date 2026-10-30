@@ -40,13 +40,16 @@ export function useMobileCardEditor(controller: CardListController) {
 
   const has_image = computed(() => {
     const card = current.value
+
     if (!card) return false
+
     return side.value === 'front' ? !!card.front_image_path : !!card.back_image_path
   })
 
   /** Open the editor focused on `client_id`, or the first card when omitted. */
   function open_at(client_id?: string) {
     const target = client_id ?? cards.value[0]?.client_id
+
     if (!target) return
 
     cursor_client_id.value = target
@@ -70,6 +73,7 @@ export function useMobileCardEditor(controller: CardListController) {
   /** The mobile "new card" intent: stage through the shared controller, then open focused on it. */
   async function openNewCard() {
     const client_id = await controller.addCard()
+
     if (!client_id) return
 
     open_at(client_id)
@@ -91,6 +95,7 @@ export function useMobileCardEditor(controller: CardListController) {
   // Always lands on the front, so each card opens the same way.
   function step(delta: number) {
     const next = cards.value[index.value + delta]
+
     if (!next) return
 
     cursor_client_id.value = next.client_id
@@ -108,6 +113,7 @@ export function useMobileCardEditor(controller: CardListController) {
   // One side at a time — unlike the dual-editor list row, never both.
   function update(edited_side: CardSide, text: string) {
     const card = current.value
+
     if (!card) return
 
     return controller.updateCard(card.id!, { [`${edited_side}_text`]: text })
@@ -125,6 +131,7 @@ export function useMobileCardEditor(controller: CardListController) {
 
   async function moveCard() {
     const card = current.value
+
     if (!card) return
 
     const at = index.value
@@ -134,6 +141,7 @@ export function useMobileCardEditor(controller: CardListController) {
 
   async function deleteCard() {
     const card = current.value
+
     if (!card) return
 
     const at = index.value

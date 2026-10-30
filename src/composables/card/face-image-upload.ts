@@ -189,6 +189,7 @@ export function useFaceImageUpload({ card, side, fileInput, rootEl }: UseFaceIma
     image_path,
     (path) => {
       if (!reveal_pending || !path) return
+
       reveal_pending = false
       revealUploadedImage()
     },

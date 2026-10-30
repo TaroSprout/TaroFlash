@@ -20,7 +20,9 @@ export function useImageReveal(
 
   async function reveal() {
     const el = img.value
+
     if (!el || decoded.value) return
+
     decoded.value = true
     await nextTick()
     if (img.value) revealFaceImage(img.value)
@@ -30,6 +32,7 @@ export function useImageReveal(
     await nextTick()
 
     const el = img.value
+
     if (!el) return
     if (isLoaded(el)) return reveal()
 

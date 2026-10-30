@@ -37,6 +37,7 @@ export function tabSlideLeave(direction: Direction, wrapper: Wrapper): Motion {
       })
       return
     }
+
     ctx.tl.to(el, { opacity: 0, duration: ctx.duration(LEAVE_DURATION) })
   })
 }
@@ -68,6 +69,7 @@ export function tabSlideEnter(
         )
         return
       }
+
       ctx.tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: ctx.duration(ENTER_DURATION) }, 0)
     },
     { clearOnComplete: true }

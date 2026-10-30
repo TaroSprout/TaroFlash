@@ -8,7 +8,9 @@ export function useCurrentMemberQuery() {
     key: () => ['member', session.user?.id ?? ''],
     query: async () => {
       const id = session.user?.id
+
       if (!id) return null
+
       return fetchMemberById(id)
     },
     enabled: () => Boolean(session.user?.id)

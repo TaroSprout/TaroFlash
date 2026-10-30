@@ -101,6 +101,7 @@ const has_pages = computed(() => sidebar_pages.value.length > 0)
 
 const displayed_page = computed(() => {
   if (active.value !== null) return active.value
+
   return layout_mode.value === 'desktop' ? (sidebar_pages.value[0]?.value ?? DIRECTORY) : DIRECTORY
 })
 

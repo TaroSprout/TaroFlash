@@ -18,6 +18,7 @@ const { decoded, onLoad } = useImageReveal(() => cover?.image_path, img_el)
 /** Chrome bindings for the cover; null once the image decodes, so the picture goes full-bleed with no chrome underneath. */
 const bindings = computed(() => {
   if (decoded.value) return null
+
   return coverBindings(has_image.value ? SKELETON_COVER : cover, { border: false })
 })
 

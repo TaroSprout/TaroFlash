@@ -31,6 +31,7 @@ export function provideWelcomeLayout() {
 
   const width = computed<WelcomeWidth>(() => {
     if (!below_xl.value) return 'desktop'
+
     return below_sm.value ? 'mobile' : 'tablet'
   })
   const height = computed<WelcomeHeight>(() => (short_height.value ? 'short' : 'tall'))

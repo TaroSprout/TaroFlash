@@ -33,6 +33,7 @@ export function useChangeCard(close: (response?: ChangeCardResponse) => void) {
   async function onSubmit() {
     // A failed outcome is left unhandled here — Stripe's own Payment Element renders the decline/validation message inline.
     const outcome = await confirm()
+
     if (outcome.status !== 'success') return
 
     queryCache.invalidateQueries({ key: ['billing', 'payment-methods'] })

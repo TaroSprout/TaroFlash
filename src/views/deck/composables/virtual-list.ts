@@ -105,6 +105,7 @@ export function useVirtualCardList(
     const anchor_index = cards.findIndex((c) => c.id === entry.anchor_id)
 
     const should_append = entry.anchor_id === null || anchor_index === -1
+
     if (should_append) return [...cards, wrapped]
 
     const insert_at = entry.side === 'after' ? anchor_index + 1 : anchor_index
@@ -125,6 +126,7 @@ export function useVirtualCardList(
           `useVirtualCardList: duplicate client_id ${c.client_id} in all_cards — temp/persisted dedupe broken`
         )
       }
+
       seen.add(c.client_id)
     }
   }
@@ -156,6 +158,7 @@ export function useVirtualCardList(
     }
 
     const last = persisted_cards.value.at(-1)
+
     if (last?.id !== undefined) {
       return { anchor_id: last.id, side: 'after' }
     }
@@ -236,6 +239,7 @@ export function useVirtualCardList(
   function neighbourRanksFor(client_id: string): RankNeighbours {
     const cards = all_cards.value
     const slot = cards.findIndex((c) => c.client_id === client_id)
+
     if (slot === -1) return { prev: null, next: tail_rank.value }
 
     const without = cards.filter((c) => c.client_id !== client_id)
@@ -266,6 +270,7 @@ export function useVirtualCardList(
    */
   function patchTemp(client_id: string, values: Partial<Card>) {
     const entry = findEntryByClientId(client_id)
+
     if (!entry) return
 
     Object.assign(entry.card, values)
@@ -323,7 +328,9 @@ export function useVirtualCardList(
    */
   function findCard(id: number): Card | undefined {
     const persisted = persisted_cards.value.find((c) => c.id === id)
+
     if (persisted) return persisted
+
     return temp_entries.value.find((e) => e.card.id === id)?.card
   }
 
@@ -337,6 +344,7 @@ export function useVirtualCardList(
    */
   function promoteTemp(temp_id: number, real_id: number, real_rank: string, values: Partial<Card>) {
     const entry = findEntryByCardId(temp_id)
+
     if (!entry) return
 
     entry.real_id = real_id

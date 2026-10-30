@@ -54,6 +54,7 @@ export function useReaderLayout(options: ReaderLayoutOptions): ComputedRef<Reade
  */
 export function injectReaderLayout(): ComputedRef<ReaderLayout> {
   const provided = inject(readerLayoutKey, null)
+
   if (provided) return provided
 
   const live = useLiveScreen()
@@ -72,11 +73,13 @@ function useLiveScreen(): Readonly<Ref<ReaderScreen>> {
     if (below_sm.value) return 'base'
     if (below_md.value) return 'sm'
     if (below_lg.value) return 'md'
+
     return 'lg'
   })
 }
 
 function rootRem(): number {
   if (typeof document === 'undefined') return 16
+
   return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
 }

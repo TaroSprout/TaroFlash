@@ -8,5 +8,6 @@ type LessonState = Pick<Lesson, 'status' | 'phase'>
  */
 export function isLessonReadable(lesson: LessonState): boolean {
   if (lesson.status === 'ready') return true
+
   return !!lesson.phase && lesson.phase !== 'transcribing'
 }

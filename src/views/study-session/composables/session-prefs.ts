@@ -58,6 +58,7 @@ export function useSessionPrefs() {
     debounce(
       () => {
         if (!member_store.id) return
+
         return upsert_member
           .mutateAsync({
             id: member_store.id,

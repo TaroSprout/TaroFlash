@@ -24,13 +24,16 @@ async function onSave() {
     emitSfx('ui.rejected')
     return
   }
+
   is_saving.value = true
   const saved = await saveDeck()
   is_saving.value = false
+
   if (saved) {
     close(true)
     return
   }
+
   notice.error(t('toast.error.deck-save-failed'))
 }
 
@@ -39,6 +42,7 @@ function onReset() {
     emitSfx('ui.rejected')
     return
   }
+
   resetChanges()
 }
 </script>

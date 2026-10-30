@@ -23,12 +23,14 @@ export function usePausableTimer(
 
   function start() {
     if (options.persist || handle) return
+
     started_at = Date.now()
     handle = setTimeout(callback, remaining)
   }
 
   function pause() {
     if (!handle) return
+
     clearTimeout(handle)
     handle = undefined
     remaining -= Date.now() - started_at

@@ -40,11 +40,15 @@ const can_submit = computed(() => title.value.trim().length > 0 && file.value !=
 // stages collapse into a single "Processing audio…".
 const progress_value = computed(() => {
   const p = progress.value
+
   if (!p) return 0
+
   const r = p.ratio ?? 0
+
   if (p.stage === 'loading') return 3
   if (p.stage === 'transcoding') return 5 + r * 55
   if (p.stage === 'slicing') return 60 + r * 15
+
   return 75 + r * 25
 })
 
@@ -98,6 +102,7 @@ function errorKeyFor(error: unknown): string {
   if (!(error instanceof EdgeFunctionError)) return 'audio-reader.upload.generic-error'
   if (error.code === 'file_too_large') return 'audio-reader.upload.too-large-error'
   if (error.code === 'invalid_audio') return 'audio-reader.upload.invalid-error'
+
   return 'audio-reader.upload.generic-error'
 }
 </script>

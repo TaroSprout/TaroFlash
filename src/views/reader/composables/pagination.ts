@@ -88,7 +88,9 @@ export function usePagination(options: PaginationOptions): Pagination {
 
   function spreadKeyOf(word_index: number): number | undefined {
     const page_index = pageIndexOfWord(word_index)
+
     if (page_index < 0) return undefined
+
     return spread_keys.value[spreadOfPage(page_index, toValue(two_page))]
   }
 

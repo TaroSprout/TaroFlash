@@ -55,6 +55,7 @@ class AudioPlayer {
 
   setup = () => {
     if (this.initialized) return Promise.resolve()
+
     this.initialized = true
 
     engine.onUnlock(this._onUnlock)
@@ -98,11 +99,13 @@ class AudioPlayer {
     }
 
     const sound = this.loaded_sounds.get(key)
+
     if (!sound) throw new Error(`Sound "${key}" not loaded.`)
 
     // Bail before touching the context — waking it steals audio focus and
     // pauses whatever the person is listening to, even at zero volume.
     const volume = sound.base_volume * this._getVolumeMultiplier(sound, options)
+
     if (volume <= 0) return
 
     return engine.play(sound.buffer, volume)

@@ -175,6 +175,7 @@ const inherited_context = computed(() => {
   if (!teleport || !open) return {}
 
   const trigger = triggerRef.value
+
   if (!trigger) return {}
 
   return { 'data-palette': trigger.closest<HTMLElement>('[data-palette]')?.dataset.palette }
@@ -218,14 +219,18 @@ const POP_FROM = 0.9
 const pop_origin = computed(() => {
   const arrow_at = middlewareData.value.arrow
   const reach = `${arrow_reach.value}px`
+
   if (use_arrow && arrow_at) {
     const along_x = `${(arrow_at.x ?? 0) + arrow_size}px`
     const along_y = `${(arrow_at.y ?? 0) + arrow_size}px`
+
     if (side.value === 'right') return `-${reach} ${along_y}`
     if (side.value === 'left') return `calc(100% + ${reach}) ${along_y}`
     if (side.value === 'bottom') return `${along_x} -${reach}`
+
     return `${along_x} calc(100% + ${reach})`
   }
+
   return { right: 'left center', left: 'right center', bottom: 'center top', top: 'center bottom' }[
     side.value
   ]
@@ -239,9 +244,11 @@ const popover_style = computed(() => ({
 // Resolves once floating-ui has placed the popover, so the grow starts where it lands.
 function placed() {
   if (isPositioned.value) return Promise.resolve()
+
   return new Promise<void>((resolve) => {
     const stop = watch(isPositioned, (now) => {
       if (!now) return
+
       stop()
       resolve()
     })
@@ -273,6 +280,7 @@ function onEnter(el: Element, done: () => void) {
     void fade(0, 1)(el as HTMLElement).done.then(done)
     return
   }
+
   ;(el as HTMLElement).style.opacity = '0'
   void placed()
     .then(() => popIn()(el as HTMLElement).done)

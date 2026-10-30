@@ -39,6 +39,7 @@ export function useMemberDangerActions(close: () => void): MemberDangerActions {
       confirmLabel: t('alert.delete-account.confirm'),
       confirmAudio: 'card.delete'
     }).response
+
     if (!confirmed) return
 
     deleting_account.value = true

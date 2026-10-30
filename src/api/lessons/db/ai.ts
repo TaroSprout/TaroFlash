@@ -35,6 +35,7 @@ export class EdgeFunctionError extends Error {
 
 async function readErrorCode(error: unknown): Promise<string> {
   const context = (error as { context?: Response }).context
+
   if (!context || typeof context.json !== 'function') return 'unknown'
 
   try {

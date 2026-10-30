@@ -35,9 +35,11 @@ export function useReaderPhase(options: ReaderPhaseOptions): ComputedRef<ReaderP
   return computed(() => {
     const stage = toValue(resize)
     const spread_laid_out = toValue(laid_out)
+
     // A committed resize settles once its layout is ready; the snapshot reveals then.
     if (stage === 'resizing' || (stage === 'committed' && !spread_laid_out)) return 'settling'
     if (!toValue(loaded) || !spread_laid_out) return 'loading'
+
     return toValue(moving) ? 'turning' : 'ready'
   })
 }

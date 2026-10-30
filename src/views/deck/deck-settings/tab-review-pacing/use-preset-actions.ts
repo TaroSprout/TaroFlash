@@ -59,7 +59,9 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
   // as "what else does this touch".
   const other_follower_count = computed(() => {
     const id = pacing.selected_preset.value?.id
+
     if (!id) return 0
+
     return (decks_query.data.value ?? []).filter(
       (other) => other.review_pacing_preset_id === id && other.id !== deck.id
     ).length
@@ -74,12 +76,14 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
       placeholder: t('deck.settings-modal.review-pacing.name-placeholder'),
       confirmLabel: t('deck.settings-modal.review-pacing.fork-prompt-confirm')
     }).response
+
     if (!name) return
 
     const created = await runWrite(
       () => upsert_mutation.mutateAsync({ name, ...pacing.resolved_pacing.value }),
       'fork-failed'
     )
+
     if (!created.ok) return
 
     // The new preset holds these values, so the overrides that produced it are noise.
@@ -87,6 +91,7 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
     pacing.resetAllOverrides()
 
     const linked = await persistPacing('fork-failed')
+
     if (!linked.ok) return
 
     notice.success(t('toast.success.preset-created'))
@@ -95,6 +100,7 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
   /** Promotes the deck's overrides into the followed preset — hits every deck on it. */
   async function onPush() {
     const preset = pacing.selected_preset.value
+
     if (!preset || preset.is_system) return
 
     const confirmed = await alert.warn({
@@ -104,6 +110,7 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
       }),
       confirmLabel: t('alert.push-preset.confirm')
     }).response
+
     if (!confirmed) return
 
     const saved = await runWrite(
@@ -115,11 +122,13 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
         }),
       'push-failed'
     )
+
     if (!saved.ok) return
 
     // Persist the clear, not stage it: a refresh before Save would resurrect the promoted overrides.
     pacing.resetAllOverrides()
     const cleared = await persistPacing('push-failed')
+
     if (!cleared.ok) return
 
     notice.success(t('toast.success.preset-updated'))
@@ -127,6 +136,7 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
 
   async function onRename() {
     const preset = pacing.selected_preset.value
+
     if (!preset || preset.is_system) return
 
     const name = await prompt.ask({
@@ -135,12 +145,14 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
       initialValue: preset.name,
       confirmLabel: t('deck.settings-modal.review-pacing.rename-prompt-confirm')
     }).response
+
     if (!name || name === preset.name) return
 
     const saved = await runWrite(
       () => upsert_mutation.mutateAsync({ id: preset.id, name, ...pacing.resolved_pacing.value }),
       'rename-failed'
     )
+
     if (!saved.ok) return
 
     notice.success(t('toast.success.preset-renamed'))
@@ -148,6 +160,7 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
 
   async function onDelete() {
     const preset = pacing.selected_preset.value
+
     if (!preset || preset.is_system) return
 
     const confirmed = await alert.warn({
@@ -158,15 +171,18 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
       confirmLabel: t('alert.delete-preset.confirm'),
       confirmAudio: 'card.delete'
     }).response
+
     if (!confirmed) return
 
     const deleted = await runWrite(() => delete_mutation.mutateAsync(preset.id), 'delete-failed')
+
     if (!deleted.ok) return
 
     // The server already dropped the link, so mirror it or Save writes the dead id back.
     draft.review_pacing_preset_id = null
 
     const unlinked = await persistPacing('delete-failed')
+
     if (!unlinked.ok) return
 
     notice.success(t('toast.success.preset-deleted'))

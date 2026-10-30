@@ -48,6 +48,7 @@ export function useCheckout(close: (response?: CheckoutResponse) => void) {
     if (load_error.value) return 'error'
     if (is_loading.value) return 'loading'
     if (is_submitting.value || is_confirming.value) return 'confirming'
+
     return 'form'
   })
 
@@ -69,6 +70,7 @@ export function useCheckout(close: (response?: CheckoutResponse) => void) {
 
   async function onSubmit() {
     const outcome = await confirm()
+
     if (outcome.status !== 'success') return
 
     is_confirming.value = true

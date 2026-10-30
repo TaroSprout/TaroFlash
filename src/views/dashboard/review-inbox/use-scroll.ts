@@ -45,7 +45,9 @@ export function useReviewInboxScroll(due_decks: () => Deck[]) {
 
   function scrollByPage(dir: 1 | -1) {
     const el = items_el.value
+
     if (!el) return
+
     const step = (el.firstElementChild as HTMLElement | null)?.offsetWidth ?? el.clientWidth
     const max_scroll_left = el.scrollWidth - el.clientWidth
     const target = el.scrollLeft + dir * (step + 4) * PAGE_SIZE

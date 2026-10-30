@@ -41,6 +41,7 @@ export function useSubscriptionActions() {
       confirmLabel: t('settings.subscription.plan.cancel-confirm-button'),
       cancelLabel: t('settings.subscription.plan.cancel-abort')
     })
+
     if (!(await response)) return
 
     try {

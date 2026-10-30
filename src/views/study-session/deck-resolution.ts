@@ -158,8 +158,10 @@ export function buildDeckResolution(
     )
 
     const strategy = toValue(ordering)
+
     if (strategy === 'sequential') return groups.flat()
     if (strategy === 'even_spread') return evenSpread(groups)
+
     return randomMerge(groups)
   }
 
@@ -180,6 +182,8 @@ export function provideDeckResolution(resolution: DeckResolution) {
 
 export function useDeckResolution(): DeckResolution {
   const resolution = inject(DeckResolutionKey)
+
   if (!resolution) throw new Error('No DeckResolution provided above this component')
+
   return resolution
 }

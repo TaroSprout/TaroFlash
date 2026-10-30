@@ -88,6 +88,7 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
       const next_chapters = chapterStarts(rows)
       const unchanged =
         sameSentences(sentences.value, next) && sameSet(chapter_starts.value, next_chapters)
+
       if (unchanged) return
 
       if (same_lesson && sentences.value.length && next.length) revision.value++
@@ -160,6 +161,7 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
     () => matchesByWord(themed_matches.value),
     (next) => {
       if (sameMatches(matches.value, next)) return
+
       matches.value = next
     },
     { immediate: true }
@@ -232,6 +234,7 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
   // surface (popover on desktop, footer card on mobile).
   function playFromWord(word_index: number) {
     const start = words.value[word_index]?.start
+
     if (start === undefined) return
 
     player.seek(start + WORD_SEEK_NUDGE_S)
@@ -241,7 +244,9 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
 
   function seekToWord(word_index: number) {
     const start = firstStartFrom(word_index)
+
     if (start === undefined) return
+
     player.seek(start + WORD_SEEK_NUDGE_S)
   }
 
@@ -258,6 +263,7 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
   function playWordRange(first_index: number, last_index: number) {
     const start = words.value[first_index]?.start
     const end = words.value[last_index]?.end
+
     if (start === undefined || end === undefined) return
 
     player.playClip(start, end)

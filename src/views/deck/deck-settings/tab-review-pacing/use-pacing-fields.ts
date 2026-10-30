@@ -117,6 +117,7 @@ export function usePacingFields(deck: Deck, draft: DeckDraft): PacingFields {
   function resolvedCap(key: CapFieldKey) {
     if (key in draft.pacing_overrides) return draft.pacing_overrides[key] ?? null
     if (selected_preset.value) return selected_preset.value[key]
+
     return deck[key] ?? null
   }
 
@@ -172,6 +173,7 @@ export function usePacingFields(deck: Deck, draft: DeckDraft): PacingFields {
       value: computed<number>({
         get: () => {
           if (overridden.value) return draft.pacing_overrides[key] ?? 0
+
           const preset_value = selected_preset.value
             ? selected_preset.value[key]
             : (deck[key] ?? null)

@@ -61,6 +61,7 @@ async function onUpdate(side: 'front' | 'back', text: string) {
 let programmatic_focus = false
 function focusEditor() {
   if (focused.value) return
+
   programmatic_focus = true
   front_input.value?.focus()
   queueMicrotask(() => (programmatic_focus = false))
@@ -96,6 +97,7 @@ function onFocusOut(e: FocusEvent) {
   focused.value = list_item_card.value?.contains(e.relatedTarget as Node | null) ?? false
 
   const left_editor = (e.target as HTMLElement | null)?.isContentEditable ?? false
+
   if (!left_editor) return
 
   // A window blur isn't the user leaving the card — flag the round-trip so the matching refocus stays silent.

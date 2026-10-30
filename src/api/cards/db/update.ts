@@ -13,6 +13,7 @@ import { type CardBase } from '@type/card'
  */
 export async function saveCard(card: Card, values: Partial<Card>): Promise<void> {
   if (!card.id) return
+
   await upsertCard(buildCardPayload({ ...card, ...values }))
 }
 
@@ -57,6 +58,7 @@ export async function upsertCards(cards: Partial<CardBase>[]): Promise<Card[]> {
 
 export async function setCardImage(card_id: number, file: File, side: 'front' | 'back') {
   const member_id = useMemberStore().id
+
   if (!member_id) throw new Error('Not authenticated')
 
   const bucket = 'member-images'

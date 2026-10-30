@@ -67,12 +67,14 @@ export function useCardMutations(deck_id: MaybeRefOrGetter<number | undefined>) 
     }
 
     if (args.cards.length === 0) return
+
     await delete_mutation.mutateAsync(args.cards)
   }
 
   /** Move cards into the target deck. Vars are passed straight through. */
   async function moveCards(vars: MoveCardsToDeckVars) {
     if ('card_ids' in vars && vars.card_ids.length === 0) return
+
     await move_mutation.mutateAsync(vars)
   }
 

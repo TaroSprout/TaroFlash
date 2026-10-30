@@ -8,6 +8,7 @@ function getSupabaseUrl(): string {
   ) {
     return `http://${window.location.hostname}:54321`
   }
+
   return import.meta.env.VITE_SUPABASE_URL
 }
 

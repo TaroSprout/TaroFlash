@@ -51,6 +51,7 @@ function pushRegistryEntry(
 ) {
   const active = shortcut.when ? !!shortcut.when() : true
   const advertised = !!shortcut.advertise
+
   if (!active && !advertised) return
 
   items.push({
@@ -75,9 +76,11 @@ async function runShortcutIfMatch(
   if (sc.combo !== combo) return false
 
   const active = sc.when ? !!sc.when() : true
+
   if (!active) return false
 
   const handled = (await sc.handler(ev)) ?? true
+
   if (!handled) return false
 
   ev.preventDefault()
@@ -139,6 +142,7 @@ export const useShortcutStore = defineStore('shortcutStore', () => {
 
   function pushScope(id: ScopeId, priority: Priority = 'normal') {
     const existing = stack.find((s) => s.id === id)
+
     if (existing) return id
 
     stack.push({ id, priority: PRIORITY[priority], shortcuts: new Map() })
@@ -162,6 +166,7 @@ export const useShortcutStore = defineStore('shortcutStore', () => {
 
   function register(scopeId: ScopeId, shortcut: Omit<Shortcut, 'id'>) {
     const scope = stack.find((s) => s.id === scopeId)
+
     if (!scope) return
 
     const shortcut_id = uid()
@@ -172,6 +177,7 @@ export const useShortcutStore = defineStore('shortcutStore', () => {
 
   function unregister(scopeId: ScopeId, shortcutId: ShortcutId) {
     const scope = stack.find((s) => s.id === scopeId)
+
     if (!scope) return
 
     scope.shortcuts.delete(shortcutId)
@@ -179,6 +185,7 @@ export const useShortcutStore = defineStore('shortcutStore', () => {
 
   function clearScope(scopeId: ScopeId) {
     const scope = stack.find((s) => s.id === scopeId)
+
     if (!scope) return
 
     scope.shortcuts.clear()
@@ -218,6 +225,7 @@ export const useShortcutStore = defineStore('shortcutStore', () => {
 
   function clearNamespace(namespace?: ScopeId) {
     if (namespace !== active_namespace.value) return
+
     active_namespace.value = undefined
   }
 

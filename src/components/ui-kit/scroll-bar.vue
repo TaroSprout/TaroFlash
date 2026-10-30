@@ -80,6 +80,7 @@ function onThumbPointerMove(e: PointerEvent) {
 
   frame = requestAnimationFrame(() => {
     frame = 0
+
     if (travel.value <= 0) return
 
     const offset = clamp(drag_start_offset + (pointer_y - drag_start_y), 0, travel.value)
@@ -92,9 +93,11 @@ function endDrag() {
   frame = 0
 
   if (!dragging.value) return
+
   dragging.value = false
 
   const thumb = thumb_el.value
+
   if (!thumb) return
 
   if (thumb.hasPointerCapture(drag_pointer_id)) thumb.releasePointerCapture(drag_pointer_id)
@@ -106,6 +109,7 @@ function endDrag() {
 
 function onTrackPointerDown(e: PointerEvent) {
   const track = track_el.value
+
   if (!track || travel.value <= 0) return
 
   const rect = track.getBoundingClientRect()

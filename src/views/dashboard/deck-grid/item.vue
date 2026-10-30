@@ -42,6 +42,7 @@ const options_hold = usePressHold()
 
 function onPress() {
   if (rearranging || pending) return
+
   emit('press')
 }
 
@@ -52,6 +53,7 @@ function onPress() {
  */
 function onPointerdown(event: PointerEvent) {
   if (rearranging || pending || event.pointerType === 'mouse') return
+
   options_hold.arm(event, () => dropdown.value?.show())
 }
 

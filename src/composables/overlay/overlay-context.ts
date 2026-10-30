@@ -63,6 +63,7 @@ export function provideOverlayContext(source: OverlayContextSource): OverlayCont
  */
 export function useOverlayContext(): OverlayContext {
   const context = inject(OVERLAY_CONTEXT_KEY)
+
   if (!context) {
     throw new Error('useOverlayContext must be called inside an overlay')
   }

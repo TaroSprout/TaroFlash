@@ -21,6 +21,7 @@ export function reserveHeightTween(): (() => void) | null {
 
   return () => {
     if (released) return
+
     released = true
     running--
   }

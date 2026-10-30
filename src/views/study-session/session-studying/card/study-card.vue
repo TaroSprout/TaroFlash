@@ -76,6 +76,7 @@ const drag_rating_config = computed(
 
 onMounted(() => {
   const el = card_ref.value?.$el as HTMLElement | null
+
   if (!el) return
 
   register(el, {
@@ -102,7 +103,9 @@ function rate(grade: Grade) {
   if (side === 'cover' || is_animating.value) return
 
   const el = card_ref.value?.$el as HTMLElement | null
+
   if (!el) return
+
   flingCard(el, grade === Rating.Again ? -1 : 1, grade)
 }
 
@@ -200,6 +203,7 @@ function endDrag(el: HTMLElement, { dx, dy }: { dx: number; dy: number }) {
   if (isTap(dx, dy)) {
     // Skip the flip only for a real surviving selection — a plain tap already collapsed it on mousedown.
     const sel = window.getSelection()
+
     if (sel && !sel.isCollapsed) return
 
     triggerCardFlip()
@@ -231,6 +235,7 @@ function onCardMouseDown(e: MouseEvent) {
 /** Flings the card in a direction (keyboard shortcut entry point). */
 function swipe(el: HTMLElement, direction: number) {
   if (side === 'cover' || is_animating.value) return
+
   flingCard(el, direction)
 }
 
@@ -259,6 +264,7 @@ function snapBack(el: HTMLElement) {
 function toDragRating(dy: number): Grade {
   if (dy < -VERTICAL_RATING_THRESHOLD) return Rating.Easy
   if (dy > VERTICAL_RATING_THRESHOLD) return Rating.Hard
+
   return Rating.Good
 }
 
@@ -266,6 +272,7 @@ function toDragRating(dy: number): Grade {
 function toPrimedGrade(dx: number) {
   if (dx > SWIPE_DISTANCE_THRESHOLD) return drag_rating.value
   if (dx < -SWIPE_DISTANCE_THRESHOLD) return Rating.Again
+
   return null
 }
 
@@ -273,6 +280,7 @@ function toPrimedGrade(dx: number) {
 function toSwipeZone(offset: number) {
   if (offset > SWIPE_DISTANCE_THRESHOLD) return 1
   if (offset < -SWIPE_DISTANCE_THRESHOLD) return -1
+
   return 0
 }
 </script>

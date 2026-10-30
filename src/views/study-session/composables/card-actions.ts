@@ -29,6 +29,7 @@ export function useActiveCardActions({
   /** Confirm + delete the active card, then drop it from the session. */
   async function onDelete() {
     const card = active_card.value
+
     if (!card) return
     if (!(await confirmDelete(1))) return
 
@@ -44,6 +45,7 @@ export function useActiveCardActions({
   /** Open the move-cards modal for the active card; on confirm, move + drop it. */
   async function onMove() {
     const card = active_card.value
+
     if (!card) return
 
     async function move(target_deck_id: number) {
@@ -55,6 +57,7 @@ export function useActiveCardActions({
     }
 
     const target = await openMoveModal([card], 1, toValue(deck_id)!, move)
+
     if (!target) return
 
     onRemoved(card.id)

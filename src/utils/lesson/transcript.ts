@@ -53,6 +53,7 @@ function wordDisplays(row: LessonSentenceRow): string[] {
   if (row.words.every((word) => word.display !== undefined)) {
     return row.words.map((word) => word.display as string)
   }
+
   return sliceDisplays(row)
 }
 
@@ -93,6 +94,7 @@ function sliceDisplays(row: LessonSentenceRow): string[] {
  */
 export function sameSentences(a: SentenceWords[], b: SentenceWords[]): boolean {
   if (a.length !== b.length) return false
+
   return a.every((sentence, i) => sameSentence(sentence, b[i]))
 }
 

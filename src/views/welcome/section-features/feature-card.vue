@@ -21,6 +21,7 @@ const width = useWelcomeWidth()
 
 const size = computed<FeatureCardTier>(() => {
   if (width.value === 'desktop') return 'lg'
+
   return width.value === 'tablet' ? 'xl' : 'sm'
 })
 

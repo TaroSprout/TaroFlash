@@ -11,11 +11,13 @@ export function pageWidth(viewport_width: number, two_page: boolean): number {
 
 export function spreadCount(page_count: number, two_page: boolean): number {
   if (page_count <= 0) return 0
+
   return two_page ? Math.ceil(page_count / 2) : page_count
 }
 
 export function spreadOfPage(page_index: number, two_page: boolean): number {
   if (page_index < 0) return 0
+
   return two_page ? Math.floor(page_index / 2) : page_index
 }
 

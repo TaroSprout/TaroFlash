@@ -40,6 +40,7 @@ export function useSummarySelection({
    */
   const category_cards = computed<StudyCard[]>(() => {
     const cat = category.value
+
     if (!cat) return []
 
     const summary = aggregateSession(results.value, thresholdFor)

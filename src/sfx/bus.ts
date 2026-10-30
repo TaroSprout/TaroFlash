@@ -14,6 +14,7 @@ import { pointerStationaryAfterClick } from './pointer-activity'
 export function emitSfx(role: SfxRole, preview_bus?: Bus): Promise<void> {
   const def = roleDef(role)
   const key = _pick(def.sound)
+
   if (!key) return Promise.resolve()
 
   const bus = preview_bus ?? def.bus
@@ -33,12 +34,14 @@ export function emitSfx(role: SfxRole, preview_bus?: Bus): Promise<void> {
 export function emitHoverSfx(role: SfxRole): Promise<void> {
   if (_isTouchPrimary()) return Promise.resolve()
   if (pointerStationaryAfterClick()) return Promise.resolve()
+
   return emitSfx(role)
 }
 
 function _pick(sound: SoundKey | SoundKey[]): SoundKey | undefined {
   if (!Array.isArray(sound)) return sound
   if (sound.length === 0) return undefined
+
   return sound[Math.floor(Math.random() * sound.length)]
 }
 

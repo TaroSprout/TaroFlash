@@ -26,9 +26,11 @@ export function useReviewInboxTickSfx(items_el: Ref<HTMLElement | null>) {
 
   function onScroll() {
     if (raf) return
+
     raf = requestAnimationFrame(() => {
       raf = 0
       const el = attached_el
+
       if (!el) return
 
       // Clamp scrollLeft — iOS rubber-banding overscroll pushes it past [0, max].
@@ -52,6 +54,7 @@ export function useReviewInboxTickSfx(items_el: Ref<HTMLElement | null>) {
     items_el,
     (el) => {
       detach()
+
       if (!el) return
 
       attached_el = el

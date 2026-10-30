@@ -62,6 +62,7 @@ export function routeSlide({ going_to_dashboard, is_initial, animation_done }: R
       done()
       return
     }
+
     leave_pending = false
     onEnter(el, () => {
       animation_done.value = true

@@ -20,6 +20,7 @@ async function onSave() {
     emitSfx('notice.error')
     return
   }
+
   is_saving.value = true
   const outcome = await saveMember()
   is_saving.value = false
@@ -33,6 +34,7 @@ async function onSave() {
     emitSfx('notice.error')
     return
   }
+
   notice.error(t('settings.save-error'))
 }
 
@@ -41,6 +43,7 @@ function onReset() {
     emitSfx('ui.rejected')
     return
   }
+
   resetChanges()
 }
 </script>

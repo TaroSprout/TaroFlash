@@ -16,6 +16,7 @@ export function useMemberDecksQuery() {
       const keys = new Map(
         (previous ?? []).filter((d) => d.client_key).map((d) => [d.id, d.client_key])
       )
+
       if (keys.size === 0) return fresh
 
       return fresh.map((d) => (keys.has(d.id) ? { ...d, client_key: keys.get(d.id) } : d))

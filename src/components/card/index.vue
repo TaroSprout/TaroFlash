@@ -59,11 +59,13 @@ const image_layer = useTemplateRef<InstanceType<typeof FaceImageLayer>>('image_l
 
 const front_image_url = computed(() => {
   if (!front_image_path) return undefined
+
   return cardImageUrl(front_image_path)
 })
 
 const back_image_url = computed(() => {
   if (!back_image_path) return undefined
+
   return cardImageUrl(back_image_path)
 })
 

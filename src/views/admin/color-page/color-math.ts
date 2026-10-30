@@ -148,6 +148,7 @@ function rgbBySector(sector: number, chroma: number, second: number): [number, n
   if (sector < 3) return [0, chroma, second]
   if (sector < 4) return [0, second, chroma]
   if (sector < 5) return [second, 0, chroma]
+
   return [chroma, 0, second]
 }
 
@@ -165,6 +166,7 @@ function softClampBlack(y: number): number {
 // A pair too close to tell apart reports as zero rather than as a small number an admin might act on.
 function applyLowClip(contrast: number, dark_on_light: boolean): number {
   if (dark_on_light) return contrast < 0.1 ? 0 : contrast - 0.027
+
   return contrast > -0.1 ? 0 : contrast + 0.027
 }
 

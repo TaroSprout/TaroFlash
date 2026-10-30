@@ -83,6 +83,7 @@ function sessionTokensFromCallback(callback_url: string): SessionTokens {
   // GoTrue puts some errors in the query string instead, such as linking a Google identity already on another account.
   const errorDescription =
     fragment.get('error_description') || url.searchParams.get('error_description')
+
   if (errorDescription) throw new Error(errorDescription)
 
   const access_token = fragment.get('access_token')

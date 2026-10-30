@@ -179,6 +179,7 @@ export function useScrollMetrics(target: Ref<ScrollTarget>) {
     el = next
 
     if (!el) return measure()
+
     if (isPageTarget(el)) attachPage()
     else attachElement(el)
 

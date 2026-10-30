@@ -38,6 +38,7 @@ export function useOverlayRecede() {
   /** The surface root DOM element for `id`, if it's currently mounted. */
   function getOverlayEl(id: string | undefined): HTMLElement | undefined {
     if (!id) return undefined
+
     return overlay_els.get(id)
   }
 

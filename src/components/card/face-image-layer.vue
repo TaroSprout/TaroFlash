@@ -83,6 +83,7 @@ const error_message = computed(() => {
       max: bytesToMbLabel(CARD_IMAGE_MAX_BYTES)
     })
   }
+
   return ''
 })
 
@@ -111,6 +112,7 @@ function onAddClick() {
 /** Listens on the card root — the drop target and hover surface is the whole card, not just this layer's own overlays. */
 function attachRootListeners(el: HTMLElement | null) {
   if (!el) return
+
   el.addEventListener('dragenter', onDragEnter)
   el.addEventListener('dragleave', onDragLeave)
   el.addEventListener('dragover', onDragOver)
@@ -121,6 +123,7 @@ function attachRootListeners(el: HTMLElement | null) {
 
 function detachRootListeners(el: HTMLElement | null) {
   if (!el) return
+
   el.removeEventListener('dragenter', onDragEnter)
   el.removeEventListener('dragleave', onDragLeave)
   el.removeEventListener('dragover', onDragOver)

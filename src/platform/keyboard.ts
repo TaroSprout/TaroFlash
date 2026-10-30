@@ -28,6 +28,7 @@ function onKeyboardWeb(listener: KeyboardListener): () => void {
 
   function measure() {
     const viewport = window.visualViewport
+
     if (!viewport) return
 
     if (!coarse.matches) {

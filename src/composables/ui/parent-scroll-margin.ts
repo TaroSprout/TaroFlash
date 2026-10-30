@@ -33,6 +33,7 @@ export function useParentScrollMargin(
 
   function measure() {
     const container = el.value?.parentElement
+
     if (!container) return
 
     container_width.value = container.clientWidth

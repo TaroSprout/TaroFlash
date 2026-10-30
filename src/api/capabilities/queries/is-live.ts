@@ -19,6 +19,7 @@ export function useCapabilities() {
 
   function isLive(key: CapabilityKey, fallback: boolean): boolean {
     const resolved = query.data.value
+
     if (!resolved) return fallback
 
     const row = resolved.find((capability) => capability.key === key)

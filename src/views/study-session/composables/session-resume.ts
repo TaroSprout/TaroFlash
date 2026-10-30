@@ -11,6 +11,7 @@ import { readPersistedSession } from './session-persistence'
 export function useResumeStudySession() {
   onMounted(() => {
     const persisted = readPersistedSession()
+
     if (!persisted?.deck_ids.length) return
 
     useStudyModal().start(persisted.deck_ids)

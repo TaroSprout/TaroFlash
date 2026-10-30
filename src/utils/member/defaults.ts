@@ -18,7 +18,9 @@ export const MEMBER_CARD_COVER_DEFAULTS: MemberCover = {
 /** Merge a partial cover over MEMBER_CARD_COVER_DEFAULTS, dropping undefined overrides. */
 export function withMemberCardCoverDefaults(partial?: Partial<MemberCover>): MemberCover {
   const out = { ...MEMBER_CARD_COVER_DEFAULTS }
+
   if (!partial) return out
+
   for (const k of Object.keys(partial) as (keyof MemberCover)[]) {
     const v = partial[k]
     if (v !== undefined) (out as Record<string, unknown>)[k] = v

@@ -15,6 +15,7 @@ function addGrantToCache(
   member: AddCapabilityGrantVars['member']
 ): GrantsSnapshot {
   const snapshot = queryCache.getQueryData(cache_key) as GrantsSnapshot
+
   if (!snapshot) return undefined
 
   const optimistic: CapabilityGrant = { ...member, granted_at: new Date().toISOString() }
@@ -29,6 +30,7 @@ function removeGrantFromCache(
   member_id: string
 ): GrantsSnapshot {
   const snapshot = queryCache.getQueryData(cache_key) as GrantsSnapshot
+
   if (!snapshot) return undefined
 
   queryCache.setQueryData(

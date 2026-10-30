@@ -48,6 +48,7 @@ export function useSwipeDismiss(
 
   function allowedDelta(dy: number): number {
     if (dy < 0) return options.directions.includes('up') ? dy : 0
+
     return options.directions.includes('down') ? dy : 0
   }
 

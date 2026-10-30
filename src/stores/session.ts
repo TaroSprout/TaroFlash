@@ -85,6 +85,7 @@ export const useSessionStore = defineStore('sessionStore', () => {
   // The stale tab: a session ended on another device, with nothing here having asked to log out.
   onSignedOut(() => {
     if (logging_out_intentionally) return
+
     forceLogout()
   })
 

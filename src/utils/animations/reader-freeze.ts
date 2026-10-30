@@ -69,7 +69,9 @@ function keepScroll(from: HTMLElement, to: HTMLElement) {
 
   sources.forEach((source, i) => {
     const target = targets[i]
+
     if (!target || (source.scrollLeft === 0 && source.scrollTop === 0)) return
+
     target.scrollLeft = source.scrollLeft
     target.scrollTop = source.scrollTop
   })

@@ -44,6 +44,7 @@ function onClick(e: MouseEvent) {
 
 function spawnBurst() {
   if (!is_coarse.value) return
+
   burst_id.value++
 }
 </script>

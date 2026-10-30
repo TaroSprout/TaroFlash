@@ -19,6 +19,7 @@ export function useSubscriptionLabels(subscriptionQuery: SubscriptionQuery) {
 
   const cost = computed(() => {
     const sub = subscription.value
+
     if (!sub?.priceCents || !sub.currency) return null
 
     const amount = formatMoney(sub.priceCents, sub.currency, locale.value)
@@ -29,6 +30,7 @@ export function useSubscriptionLabels(subscriptionQuery: SubscriptionQuery) {
 
   const status = computed(() => {
     const sub = subscription.value
+
     if (!sub) return null
 
     // A soft-cancel keeps Stripe `status: 'active'`, so surface it explicitly.
@@ -39,9 +41,11 @@ export function useSubscriptionLabels(subscriptionQuery: SubscriptionQuery) {
 
   const description = computed(() => {
     const sub = subscription.value
+
     if (!sub) return null
 
     const date = formatStripeDate(sub.currentPeriodEnd, locale.value)
+
     if (sub.cancelAtPeriodEnd) return t('settings.subscription.plan.ends-on', { date })
 
     if (!sub.upcoming) return t('settings.subscription.plan.renews-on', { date })

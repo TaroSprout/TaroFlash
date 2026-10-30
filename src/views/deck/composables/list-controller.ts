@@ -159,6 +159,7 @@ export function useCardListController(opts: Options) {
   /** One-shot autofocus claim, true exactly once for the pending client_id. */
   function claimFocus(client_id: string): boolean {
     if (pending_focus_client_id.value !== client_id) return false
+
     pending_focus_client_id.value = null
     return true
   }
@@ -166,6 +167,7 @@ export function useCardListController(opts: Options) {
   /** One-shot grow-in claim, true exactly once for the pending client_id. */
   function claimGrow(client_id: string): boolean {
     if (pending_grow_client_id.value !== client_id) return false
+
     pending_grow_client_id.value = null
     return true
   }
@@ -178,6 +180,7 @@ export function useCardListController(opts: Options) {
   /** The grid dropdown's "Edit" intent: switch to edit mode, then scroll the chosen card into view. */
   async function editCard(card_id: number) {
     const entry = list.all_cards.value.find((c) => c.id === card_id)
+
     if (!entry) return
 
     // No grow-in — that stays reserved for freshly-added cards (`claimGrow`).
@@ -195,6 +198,7 @@ export function useCardListController(opts: Options) {
   function reorderCard(from: number, to: number) {
     const cards = list.all_cards.value
     const dragged = cards[from]
+
     if (!dragged?.rank) return
 
     const without = cards.filter((_, i) => i !== from)
@@ -261,6 +265,7 @@ export function useCardListController(opts: Options) {
       return true
     } catch (error) {
       if (!limit_gate.handleLimitError(error)) throw error
+
       return false
     }
   }
@@ -275,6 +280,7 @@ export function useCardListController(opts: Options) {
    */
   function insertStaged(client_id: string) {
     const entry = list.findEntryByClientId(client_id)
+
     if (!entry) return
 
     const temp_id = entry.card.id
@@ -307,6 +313,7 @@ export function useCardListController(opts: Options) {
     if (entry?.real_id === null) return insertTemp(id, entry, values)
 
     const card = entry?.card ?? list.findCard(id)
+
     if (!card) return
 
     if (entry) list.patchTemp(entry.client_id, values)

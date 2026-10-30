@@ -260,5 +260,6 @@ function extname(name: string): string {
 
 function clamp01(n: number): number {
   if (!Number.isFinite(n)) return 0
+
   return Math.min(1, Math.max(0, n))
 }

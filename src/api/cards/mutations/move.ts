@@ -15,6 +15,7 @@ type ReorderContext = { pages: CardsPage[]; pageParams: unknown[] } | undefined
 /** The order a deck reads in, matching the server's exactly. */
 function byRank(a: Card, b: Card): number {
   if (a.rank === b.rank) return (a.id ?? 0) - (b.id ?? 0)
+
   return (a.rank ?? '') < (b.rank ?? '') ? -1 : 1
 }
 
@@ -42,6 +43,7 @@ function reorderCardInDeckCache(
 ): ReorderContext {
   const key = cardsInDeckQueryKey(deck_id)
   const snapshot = queryCache.getQueryData(key) as ReorderContext
+
   if (!snapshot) return undefined
 
   setInfiniteQueryData<CardsPage>(queryCache, key, (old) => {

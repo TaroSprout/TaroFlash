@@ -11,6 +11,7 @@ function setCapabilityInCache(
   params: UpdateCapabilityParams
 ): CapabilitiesSnapshot {
   const snapshot = queryCache.getQueryData(cache_key) as CapabilitiesSnapshot
+
   if (!snapshot) return undefined
 
   const capabilities = snapshot.capabilities.map((row) =>

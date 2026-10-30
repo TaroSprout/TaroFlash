@@ -11,6 +11,7 @@ function toDbArgs(vars: MoveCardsToDeckVars): MoveCardsToDeckArgs {
   if ('card_ids' in vars) {
     return { target_deck_id: vars.target_deck_id, card_ids: vars.card_ids }
   }
+
   return {
     target_deck_id: vars.target_deck_id,
     source_deck_id: vars.source_deck_id,
