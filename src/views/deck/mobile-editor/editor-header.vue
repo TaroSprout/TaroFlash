@@ -10,23 +10,26 @@ const { t } = useI18n()
 
 const { saving, has_image, image_controls, moveCard, deleteCard } = inject(mobileCardEditorKey)!
 
+function imageOptions(): DropdownOption[] {
+  if (!image_controls.value) return []
+  if (!has_image.value) {
+    return [
+      { label: t('deck-view.mobile-editor.add-image'), value: 'image-add', icon: 'add-image' }
+    ]
+  }
+
+  return [
+    { label: t('deck-view.mobile-editor.replace-image'), value: 'image-add', icon: 'add-image' },
+    {
+      label: t('deck-view.mobile-editor.remove-image'),
+      value: 'image-remove',
+      icon: 'remove-image'
+    }
+  ]
+}
+
 const menu_options = computed<DropdownOption[]>(() => {
-  const image: DropdownOption[] = !image_controls.value
-    ? []
-    : has_image.value
-      ? [
-          {
-            label: t('deck-view.mobile-editor.replace-image'),
-            value: 'image-add',
-            icon: 'add-image'
-          },
-          {
-            label: t('deck-view.mobile-editor.remove-image'),
-            value: 'image-remove',
-            icon: 'remove-image'
-          }
-        ]
-      : [{ label: t('deck-view.mobile-editor.add-image'), value: 'image-add', icon: 'add-image' }]
+  const image = imageOptions()
 
   return [
     ...image,

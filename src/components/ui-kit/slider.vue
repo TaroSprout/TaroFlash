@@ -95,8 +95,15 @@ function onKeydown(e: KeyboardEvent) {
   if (delta === undefined) return
 
   e.preventDefault()
-  const next = e.key === 'Home' ? min : e.key === 'End' ? max : value.value + delta * step
+  const next = keyTarget(e.key, delta)
   value.value = clamp(next, min, max)
+}
+
+/** The value a key moves the slider to before clamping: Home and End jump to the ends, the rest step by their delta. */
+function keyTarget(key: string, delta: number) {
+  if (key === 'Home') return min
+  if (key === 'End') return max
+  return value.value + delta * step
 }
 
 const KEY_DELTAS: Record<string, number> = {

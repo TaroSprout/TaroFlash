@@ -74,6 +74,12 @@ export default defineConfig({
         rules: {
           'platform/only-in-platform': 'error'
         }
+      },
+      {
+        files: ['src/**'],
+        rules: {
+          'no-nested-ternary': 'error'
+        }
       }
     ],
     rules: {

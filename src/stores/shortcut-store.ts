@@ -87,6 +87,9 @@ async function runShortcutIfMatch(
   return true
 }
 
+/** Lowercased `KeyboardEvent.key` values whose name in a combo differs from the key itself. */
+const KEY_ALIASES: Record<string, string> = { escape: 'esc', ' ': 'space' }
+
 function normalizeComboFromEvent(ev: KeyboardEvent): KeyCombo {
   const mods: string[] = []
 
@@ -95,7 +98,7 @@ function normalizeComboFromEvent(ev: KeyboardEvent): KeyCombo {
   if (ev.altKey) mods.push('alt')
   if (ev.shiftKey) mods.push('shift')
   const k = ev.key.toLowerCase()
-  const key = k === 'escape' ? 'esc' : k === ' ' ? 'space' : k
+  const key = KEY_ALIASES[k] ?? k
   const parts = [...mods.sort(), key]
   return parts.join('+') as KeyCombo
 }

@@ -179,12 +179,7 @@ function updateDragRating(dx: number, dy: number) {
     drag_rating.value = Rating.Good
   }
 
-  const new_primed =
-    dx > SWIPE_DISTANCE_THRESHOLD
-      ? drag_rating.value
-      : dx < -SWIPE_DISTANCE_THRESHOLD
-        ? Rating.Again
-        : null
+  const new_primed = toPrimedGrade(dx)
   if (new_primed !== primed_grade.value) {
     primed_grade.value = new_primed
     emit('drag-rating', new_primed)
@@ -267,9 +262,18 @@ function toDragRating(dy: number): Grade {
   return Rating.Good
 }
 
+/** The grade a horizontal drag primes: the drag rating past the pass line, Again past the fail line, none in between. */
+function toPrimedGrade(dx: number) {
+  if (dx > SWIPE_DISTANCE_THRESHOLD) return drag_rating.value
+  if (dx < -SWIPE_DISTANCE_THRESHOLD) return Rating.Again
+  return null
+}
+
 /** Maps a drag offset to a swipe zone: 1 (pass), -1 (fail), 0 (neutral). */
 function toSwipeZone(offset: number) {
-  return offset > SWIPE_DISTANCE_THRESHOLD ? 1 : offset < -SWIPE_DISTANCE_THRESHOLD ? -1 : 0
+  if (offset > SWIPE_DISTANCE_THRESHOLD) return 1
+  if (offset < -SWIPE_DISTANCE_THRESHOLD) return -1
+  return 0
 }
 </script>
 
