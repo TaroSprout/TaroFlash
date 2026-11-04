@@ -15,7 +15,7 @@ description: >-
   itself). Read-only on source throughout — its only writes are the review artifact and, gated on
   the user's go, board tickets. Trigger on /blueprint, "blueprint this", "how does this look
   code-complete", "map this onto the codebase", "ground this architecture". User-invoked only.
-argument-hint: '[the target — an Architect shape to ground, a feature to blueprint, or nothing to use the prior turn's Architect output]'
+argument-hint: '[the target — an Architect shape to ground, a feature to blueprint, or nothing to use the prior turn''s Architect output]'
 arguments:
   - name: '[target]'
     description: Optional free-text naming the target to blueprint. Omit to use the prior turn's Architect output, or to be asked.

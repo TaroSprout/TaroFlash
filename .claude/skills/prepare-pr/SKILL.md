@@ -11,7 +11,7 @@ arguments:
   - name: --no-watch
     description: Skip the post-create CI watch (Step 10).
   - name: --ticket <ID>
-    description: Prefix the PR title with the ticket key `TARO-<ID>` (e.g. `TARO-207: …`). Omit for no prefix.
+    description: "Prefix the PR title with the ticket key `TARO-<ID>` (e.g. `TARO-207: …`). Omit for no prefix."
   - name: --ticket-url <URL>
     description: Notion ticket URL. When given alongside `--ticket`, the PR body opens with a `[TARO-<ID>](<URL>)` link line. Omit to render just `TARO-<ID>` text (or nothing if `--ticket` is also absent).
   - name: --acceptance <path>
