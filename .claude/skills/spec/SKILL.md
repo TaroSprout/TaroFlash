@@ -74,9 +74,21 @@ once the app starts.`
   — never to show that a neighbouring file or convention exists.
 - **Mark `⚠️ unverified` only where the answer would change the model**, at the claim; an unknown
   about how a piece gets built is `/groom`'s.
+- **Place the mechanism before proposing it.** Every proposal opens with one line naming what feeds
+  the mechanism and what reads it.
+- **Challenge the shape before the detail.** A placeholder's shape comes from the architecture and is
+  not settled; before choosing its sections, test whether the mechanism should exist as drawn, and
+  offer the ideal shape when it shouldn't.
 - **A fork is the user's.** When a mechanism could work two ways, propose both in chat with what each
   means for the product (how native it feels, what a member sees on failure) and let the user pick —
   never write the simpler one as a fact.
+- **Offer only forks a member would notice.** A fork with an obvious answer, or no difference in the
+  product, is `/groom`'s.
+  - Bad: `Who works out the shared values: the stylesheet from the marks, or script?`
+  - Good: `When Safari's bar moves, do the page margins follow at once, or a frame later?`
+- **A product example quotes an epic line**, checked before it is used, never paraphrased from memory.
+- **Today's code shows seams, never reasons.** A reason to keep a shape comes from the epic or the
+  platform, never from code the build may replace.
 - **Open questions sit inline** in the section they block, never in a section of their own.
 - **Push for cohesion.** A core mechanism lives in one place; its only branching point is its seam
   (a per-runtime source, an adapter). A tree scattered across `utils/`, `stores/` and `platform/` is a
@@ -94,10 +106,14 @@ once the app starts.`
    trims, merges and adds.
 3. **Propose names**, two or three options per mechanism with a pick first, and stop.
 4. **Create the page** with one toggle per agreed mechanism.
-5. **Work one mechanism at a time**, in the order the user picks: ask which sections it gets, stop,
-   then propose their content in chat, stop, write only what the user chose, and wait for review.
-6. **Edit the epic when the spec bends it** — a decision that contradicts an epic line gets that line
-   rewritten, only after the user says yes in chat.
+5. **Work one mechanism at a time**, in the order the user picks: propose its sections and a draft of
+   their content together in chat, stop, write only what the user kept, and wait for review.
+   - **Reshaping re-enters steps 2–3.** A split, merge or rename after the page exists is proposed as
+     a mechanism table, then names, before the page changes.
+   - **A decision that makes another mechanism stale** is named in one line and offered as the next
+     one to work.
+6. **Edit the epic or the architecture when the spec bends it** — a decision that contradicts one of
+   their lines gets that line named in chat and rewritten only after the user says yes.
 7. **Stop when the user approves.** Set `Status = Approved` only on their word.
 
 ## Writing rules
@@ -105,12 +121,15 @@ once the app starts.`
 The shared principles are [`authoring`](../../rules/authoring.md)'s; these are the spec's own.
 
 - **Say each fact once on the page;** a fact two mechanisms need lives in one and the other names it.
+  An open question counts: one asked in two mechanisms lives in the one it blocks.
 - **One mechanism per edit.** A change another mechanism needs is proposed on its own, never folded
   into the mechanism being worked.
 - **Fix the shape before adding detail.** When the user says a section is hard to read, propose a
   leaner structure in chat rather than trimming words.
 - **Never write before the user decides.** Every structure, name and section is proposed in chat
   first; the page only records what was chosen.
+- **The write is the text shown in chat.** Anything added at write time is flagged in the reply as
+  unreviewed.
 
 ## Notion mechanics
 
