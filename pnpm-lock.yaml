@@ -94,9 +94,6 @@ importers:
       '@intlify/unplugin-vue-i18n':
         specifier: ^6.0.8
         version: 6.0.8(@vue/compiler-dom@3.5.32)(eslint@9.39.4(jiti@2.6.1))(rollup@4.59.0)(typescript@5.8.3)(vue-i18n@11.3.2(vue@3.5.32(typescript@5.8.3)))(vue@3.5.32(typescript@5.8.3))
-      '@loom/studio':
-        specifier: link:/Users/chris/.loom/runtime/studio
-        version: link:../../../runtime/studio
       '@pinia/testing':
         specifier: ^1.0.3
         version: 1.0.3(pinia@3.0.4(typescript@5.8.3)(vue@3.5.32(typescript@5.8.3)))

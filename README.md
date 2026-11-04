@@ -50,7 +50,7 @@ Run it again after each pull. It builds against production through Doppler's `pr
 
 ### Dev loop
 
-1. Start the services: Loom's Services, or `vp run dev` with its `vite` pane stopped (`ios:dev` runs its own Vite on port 5173).
+1. Start the services: `vp run dev` with its `vite` pane stopped (`ios:dev` runs its own Vite on port 5173).
 2. On a fresh clone, run `vp run ios:build` once: `cap run` syncs before it starts, and sync needs a web build in `dist/`.
 3. Run `vp run ios:dev`.
 4. On the first launch, allow Local Network access.
