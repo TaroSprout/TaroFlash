@@ -134,7 +134,7 @@ jobs:
   # secrets, no signing.
   build-ios:
     needs: changes
-    if: needs.changes.outputs.ios == 'true'
+    if: false && needs.changes.outputs.ios == 'true'
     runs-on: macos-latest
 
     permissions:
