@@ -3,8 +3,9 @@ name: spec
 description: >-
   Turns an epic into a spec of how it gets built: the mechanisms the build is made of, how each one
   works, and where each lives in this codebase. Reads the epic, its linked architecture if one exists,
-  and the real code, then works the spec out with the user one mechanism at a time — proposing in chat,
-  writing to a Specs page in Notion only once the user decides. Stops when the user approves the page;
+  and the real code, then works the spec out with the user one mechanism at a time — writing its
+  recommended draft straight to a Specs page in Notion and revising it from the user's review. Stops
+  when the user approves the page;
   it cuts no tickets, `/groom` takes it from there. Read-only on source. Trigger on `/spec`, "spec this
   epic", "spec the build", "how does this get built". `/architect` designs the ideal shape laundered of
   the codebase; `/spec` wins whenever the question is how the build lands in this codebase.
@@ -24,8 +25,8 @@ the product does) and its architecture (the ideal shape) on one side, and `/groo
 other.
 
 ```
-resolve target → read epic + architecture + code → ⛔ propose mechanisms → ⛔ names
-  → create Specs page → ⟲ one mechanism at a time (propose in chat → ⛔ user decides → write)
+resolve target → read epic + architecture + code → ⛔ propose mechanisms → ⛔ names → ⛔ terms
+  → create Specs page → ⟲ one mechanism at a time (write recommended draft → ⛔ user reviews → revise)
   → ⛔ user approves → stop
 ```
 
@@ -59,9 +60,12 @@ Echo the resolved epic, its architecture (or none) and any existing spec in one 
 
 ## Inside a mechanism
 
-- **Sections are chosen per mechanism with the user, never applied as a template.** Offer from what
-  has worked — `How it works` (inputs, method, what triggers it), `Runtimes` (browser, installed web
-  app, iOS app), `Where it lives` (a small `+`/`~`/`−` tree) — and let the user pick, merge or drop.
+- **Sections are chosen per mechanism, never applied as a template.** Pick from what has worked —
+  `How it works` (inputs, method, what triggers it), `Runtimes` (browser, installed web app, iOS app),
+  `Where it lives` (a small `+`/`~`/`−` tree) — and let the user merge or drop them in review.
+- **Every `Where it lives` tree names the file that defines each part (`+`).** Files that use the
+  mechanism may follow as `~`, never on their own — a tree of call sites leaves the build to invent
+  the mechanism's home.
 - **The model, not the build.** A mechanism states its parts, what each one knows, who feeds whom,
   and what happens when it fails; where an element is attached, which hook or call site runs it, and
   which framework API it uses belong to `/groom`.
@@ -74,14 +78,15 @@ once the app starts.`
   — never to show that a neighbouring file or convention exists.
 - **Mark `⚠️ unverified` only where the answer would change the model**, at the claim; an unknown
   about how a piece gets built is `/groom`'s.
-- **Place the mechanism before proposing it.** Every proposal opens with one line naming what feeds
-  the mechanism and what reads it.
+- **Place the mechanism before drafting it.** Every draft's reply opens with one line naming what
+  feeds the mechanism and what reads it.
 - **Challenge the shape before the detail.** A placeholder's shape comes from the architecture and is
   not settled; before choosing its sections, test whether the mechanism should exist as drawn, and
   offer the ideal shape when it shouldn't.
-- **A fork is the user's.** When a mechanism could work two ways, propose both in chat with what each
-  means for the product (how native it feels, what a member sees on failure) and let the user pick —
-  never write the simpler one as a fact.
+- **A fork is the user's, and arrives with a recommendation.** When a mechanism could work two ways,
+  the draft writes the recommended one and the reply names the other, with what each means for the
+  product (how native it feels, what a member sees on failure), so the user can swap it in review —
+  never the simpler one written silently.
 - **Offer only forks a member would notice.** A fork with an obvious answer, or no difference in the
   product, is `/groom`'s.
   - Bad: `Who works out the shared values: the stylesheet from the marks, or script?`
@@ -101,20 +106,33 @@ once the app starts.`
    (`.claude/rules/`), and the code it lands in, enough to know its seams and the shapes it copies. A
    large read may fan out to `Explore` agents; the synthesis stays here.
    - **Resuming.** When the epic already has a spec, read the page's comments, resolved ones
-     included, report which mechanisms are worked and which are still placeholders, and skip to step 5.
+     included, report which mechanisms are worked and which are still placeholders, and skip to step 6.
 2. **Propose the mechanisms in chat** as a table — mechanism → what it serves — and stop. The user
    trims, merges and adds.
+   - **Check coverage before proposing.** Every section of the epic's decisions maps to at least one
+     row; a section with none is a missing mechanism.
 3. **Propose names**, two or three options per mechanism with a pick first, and stop.
-4. **Create the page** with one toggle per agreed mechanism.
-5. **Work one mechanism at a time**, in the order the user picks: propose its sections and a draft of
-   their content together in chat, stop, write only what the user kept, and wait for review.
+4. **Propose the terms**: every term the spec introduces or inherits from the epic, each with its
+   plain meaning and two or three name options, a pick first, and stop. A term coined later passes
+   the same step before it reaches the page.
+   - **No two terms collide** — none shares a head word with another or reads as it.
+     - Bad: `side keys` (the keys beside the main action) next to `side dock`.
+     - Good: `content padding` next to `dock lane`.
+   - **One thing gets one term.** Its variants are a property of it (`the dock lane: the app's own or
+the OS's`), never new compound names.
+5. **Create the page** with one toggle per agreed mechanism.
+6. **Work one mechanism at a time**, in the order the user picks: choose its sections, write the
+   recommended draft straight to the page, then reply with what it decided, and wait for review.
+   Revise from review the same way.
+   - **Re-read the page's comments after every write** — review lands there as well as in chat.
    - **Reshaping re-enters steps 2–3.** A split, merge or rename after the page exists is proposed as
      a mechanism table, then names, before the page changes.
    - **A decision that makes another mechanism stale** is named in one line and offered as the next
      one to work.
-6. **Edit the epic or the architecture when the spec bends it** — a decision that contradicts one of
-   their lines gets that line named in chat and rewritten only after the user says yes.
-7. **Stop when the user approves.** Set `Status = Approved` only on their word.
+7. **Edit the epic or the architecture when the spec bends it** — a decision that contradicts one of
+   their lines gets that line named in chat and rewritten only after the user says yes. A rename
+   sweeps the epic and the architecture in the same pass.
+8. **Stop when the user approves.** Set `Status = Approved` only on their word.
 
 ## Writing rules
 
@@ -126,10 +144,14 @@ The shared principles are [`authoring`](../../rules/authoring.md)'s; these are t
   into the mechanism being worked.
 - **Fix the shape before adding detail.** When the user says a section is hard to read, propose a
   leaner structure in chat rather than trimming words.
-- **Never write before the user decides.** Every structure, name and section is proposed in chat
-  first; the page only records what was chosen.
-- **The write is the text shown in chat.** Anything added at write time is flagged in the reply as
-  unreviewed.
+- **Structure is agreed before it is written; content is written, then reviewed.** The mechanism
+  table, names and terms are proposed in chat first; a mechanism's sections and content go straight
+  to the page as the recommended draft.
+- **The reply names what the draft decided** — every fork taken, with its alternative, and every call
+  not quoted from the epic, so review can find each one.
+- **A boundary line carries its reason** from the epic or the platform, or it is cut.
+  - Bad: `The welcome and legal pages stay outside it.`
+  - Good: `The welcome and legal pages stay outside it: they have no header or dock, and span the window.`
 
 ## Notion mechanics
 
@@ -143,7 +165,8 @@ The shared principles are [`authoring`](../../rules/authoring.md)'s; these are t
 
 - **Read-only on source.** Never edit, format, test, commit or open a PR against the codebase.
 - **No tickets.** `/spec` never cuts, groups or sequences tickets; `/groom` does.
-- **No writes the user didn't choose** — to the spec page, the epic, or any other Notion page.
+- **No writes the user didn't choose** beyond a mechanism's draft — the page's structure, the epic,
+  the architecture and any other Notion page change only on the user's word.
 - **No build order.** Sequencing comes from ticket dependencies, later.
 
 ## When NOT to invoke
