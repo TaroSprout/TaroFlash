@@ -138,7 +138,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.122.1
 
       - name: Setup Doppler CLI
         uses: dopplerhq/cli-action@v3
@@ -178,7 +178,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.122.1
 
       - name: Setup Doppler CLI
         uses: dopplerhq/cli-action@v3
@@ -226,7 +226,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.122.1
 
       - name: Setup Doppler CLI
         uses: dopplerhq/cli-action@v3

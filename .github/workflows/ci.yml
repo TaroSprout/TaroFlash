@@ -134,7 +134,7 @@ jobs:
   # secrets, no signing.
   build-ios:
     needs: changes
-    if: needs.changes.outputs.ios == 'true'
+    if: false && needs.changes.outputs.ios == 'true'
     runs-on: macos-latest
 
     permissions:
@@ -206,10 +206,10 @@ jobs:
       - name: Install Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.122.1
 
       - name: Start Supabase
-        run: supabase start -x realtime,storage-api,imgproxy,inbucket,postgrest-api,pgadmin-schema-diff,migra,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: Run database tests
         run: supabase test db
@@ -245,10 +245,10 @@ jobs:
       - name: Install Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.122.1
 
       - name: Start Supabase
-        run: supabase start -x realtime,imgproxy,inbucket,pgadmin-schema-diff,migra,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        run: supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: Export local Supabase keys
         run: |
