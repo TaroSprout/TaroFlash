@@ -16,7 +16,7 @@ field defaults, the body sections, the AC gates, and the voice. Nothing here rep
 
 A description of one or more tickets to cut — often findings from an investigation, plus whatever
 context the caller gathered. A caller that already knows the build ordering across the tickets it's
-handing you (e.g. `blueprint`) also hands you the dependency graph — which ticket blocks which.
+handing you (e.g. `/groom` splitting a ticket) also hands you the dependency graph — which ticket blocks which.
 
 Capture the part of that context a future agent **won't rediscover on its own**: the governing
 primitive, the confirmed root cause, what turned out not to need changing. Drop the rest — which

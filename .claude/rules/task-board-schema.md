@@ -27,6 +27,8 @@ constants; change a field here once and every consumer follows.
 - **MCP server**: `notion`.
 - **Task Board** data source: `collection://3630953c-224c-8065-8864-000bb9fe7bad`
 - **Epic Board** data source: `collection://2510953c-224c-80b7-9bb0-000b5384a47d`
+- **Architectures** data source: `collection://713fa84a-1f8d-43f3-b002-96cc126f6e5c`
+- **Specs** data source: `collection://5d43037a-6459-475c-8803-7bc114aa5a1b`
 - **Default page templates** — pass the matching one on every `notion-create-pages`, always, so the
   page inherits that table's default icon + field defaults, never created without it:
   - Task Board: `template_id: 3af0953c224c800d984cf0b443d67d20`
