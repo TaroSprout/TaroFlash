@@ -12,7 +12,7 @@ argument-hint: '[<epic URL or ID> | <free-text target>]'
 arguments:
   - name: '[target]'
     description: An Epic Board URL or ID, or free text naming what to spec. Omit to be asked.
-allowed-tools: Read, Grep, Glob, Bash, Agent, mcp__notion__notion-fetch, mcp__notion__notion-search, mcp__notion__notion-query-data-sources, mcp__notion__notion-create-pages, mcp__notion__notion-update-page
+allowed-tools: Read, Grep, Glob, Bash, Agent, mcp__notion__notion-fetch, mcp__notion__notion-search, mcp__notion__notion-query-data-sources, mcp__notion__notion-get-comments, mcp__notion__notion-create-pages, mcp__notion__notion-update-page
 lastUpdated: 2026-11-04T00:00:00Z
 ---
 
@@ -62,8 +62,21 @@ Echo the resolved epic, its architecture (or none) and any existing spec in one 
 - **Sections are chosen per mechanism with the user, never applied as a template.** Offer from what
   has worked — `How it works` (inputs, method, what triggers it), `Runtimes` (browser, installed web
   app, iOS app), `Where it lives` (a small `+`/`~`/`−` tree) — and let the user pick, merge or drop.
-- **Every claim comes from the code:** a real precedent (`shaped like stores/motion.ts`), a real file,
-  a real config value. Mark anything unverified `⚠️ unverified` at the claim.
+- **The model, not the build.** A mechanism states its parts, what each one knows, who feeds whom,
+  and what happens when it fails; where an element is attached, which hook or call site runs it, and
+  which framework API it uses belong to `/groom`.
+  - Bad: `It runs in <head>, before <body> exists, so the probe is attached under <html> and removed
+once read; the context resolves in App.vue's onMounted beside theme.load().`
+  - Good: `Before the app loads, a small script runs the same rule once, so the first frame already
+shows the right form. If it has nothing to read, it writes nothing and the context sets the form
+once the app starts.`
+- **Name a precedent only when it is the shape the mechanism copies** (`shaped like stores/motion.ts`)
+  — never to show that a neighbouring file or convention exists.
+- **Mark `⚠️ unverified` only where the answer would change the model**, at the claim; an unknown
+  about how a piece gets built is `/groom`'s.
+- **A fork is the user's.** When a mechanism could work two ways, propose both in chat with what each
+  means for the product (how native it feels, what a member sees on failure) and let the user pick —
+  never write the simpler one as a fact.
 - **Open questions sit inline** in the section they block, never in a section of their own.
 - **Push for cohesion.** A core mechanism lives in one place; its only branching point is its seam
   (a per-runtime source, an adapter). A tree scattered across `utils/`, `stores/` and `platform/` is a
@@ -73,14 +86,16 @@ Echo the resolved epic, its architecture (or none) and any existing spec in one 
 ## Loop
 
 1. **Read.** The epic, its architecture, the project rules the build will touch
-   (`.claude/rules/`), and the code it lands in, enough to name real precedents and seams. A large
-   read may fan out to `Explore` agents; the synthesis stays here.
+   (`.claude/rules/`), and the code it lands in, enough to know its seams and the shapes it copies. A
+   large read may fan out to `Explore` agents; the synthesis stays here.
+   - **Resuming.** When the epic already has a spec, read the page's comments, resolved ones
+     included, report which mechanisms are worked and which are still placeholders, and skip to step 5.
 2. **Propose the mechanisms in chat** as a table — mechanism → what it serves — and stop. The user
    trims, merges and adds.
 3. **Propose names**, two or three options per mechanism with a pick first, and stop.
 4. **Create the page** with one toggle per agreed mechanism.
-5. **Work one mechanism at a time**, in the order the user picks: propose what belongs inside it in
-   chat, stop, write only what the user chose, then wait for review.
+5. **Work one mechanism at a time**, in the order the user picks: ask which sections it gets, stop,
+   then propose their content in chat, stop, write only what the user chose, and wait for review.
 6. **Edit the epic when the spec bends it** — a decision that contradicts an epic line gets that line
    rewritten, only after the user says yes in chat.
 7. **Stop when the user approves.** Set `Status = Approved` only on their word.
@@ -90,7 +105,8 @@ Echo the resolved epic, its architecture (or none) and any existing spec in one 
 The shared principles are [`authoring`](../../rules/authoring.md)'s; these are the spec's own.
 
 - **Say each fact once on the page;** a fact two mechanisms need lives in one and the other names it.
-- **Cut what the user won't read.** Detail beyond what decides the build belongs in `/groom`.
+- **One mechanism per edit.** A change another mechanism needs is proposed on its own, never folded
+  into the mechanism being worked.
 - **Fix the shape before adding detail.** When the user says a section is hard to read, propose a
   leaner structure in chat rather than trimming words.
 - **Never write before the user decides.** Every structure, name and section is proposed in chat
