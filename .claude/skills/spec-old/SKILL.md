@@ -69,10 +69,14 @@ Echo the resolved epic, its architecture (or none) and any existing spec in one 
     asking where a page declares and how its live data reaches the dock.
   - Good: the deck page declaring its dock and bulk select covering it, then the parts that use
     needed, and nothing the use never touched.
-- **Sections are chosen per mechanism, never applied as a template.** Pick from what has worked —
-  `How it works` (inputs, method, what triggers it), `Runtimes` (browser, installed web app, iOS app),
-  `Where it lives` (a small `+`/`~`/`−` tree) — and let the user merge or drop them in review.
-  Start from the fewest; a section is added only when a bullet in an existing one can't hold it.
+- **How the mechanism works sits straight under its toggle heading, with no sub-heading of its own.**
+  The worked use, then the bullets on its inputs, method and triggers, belong to the toggle itself.
+  - Bad: `## App frame` → `### How it works` → bullets.
+  - Good: `## App frame` → the worked use and bullets → `### Where it lives`.
+- **Any further section is chosen per mechanism, never applied as a template.** Pick from what has
+  worked — `Runtimes` (browser, installed web app, iOS app), `Where it lives` (a small `+`/`~`/`−`
+  tree) — and let the user merge or drop them in review. Start from none; a section is added only
+  when an opening bullet can't hold it.
 - **A mechanism never restates the epic.** It states the model the epic leaves open — parts, who
   feeds whom, what fails — and names the epic section for what a member sees.
   - Bad: the Dock repeating the epic's key sizes, sounds and glass-or-solid rule.
