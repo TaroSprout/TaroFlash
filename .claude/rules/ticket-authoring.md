@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-08-08T00:00:00Z
+lastUpdated: 2026-11-04T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 # The board skills and the ticket-author agent name this file in their own body and read it; a
 # glob on their paths would not fire, since invoking a skill never reads its file.
@@ -64,9 +64,9 @@ tickets defaulting there too. Leave `Target` empty at capture; `/backlog` sets i
 
 ## Body
 
-The body is the Notion **page content**. Prefer `replace_content` for a full rewrite over a chain of
-`update_content` edits — a chain reports success even on a partial match, see
-→ [`task-board-schema`](task-board-schema.md). Use **bullets, not numbered lists**, for anything ordered — Notion
+The body is the Notion **page content**. Edit it with targeted `update_content` operations, not a
+`replace_content` rewrite — and treat any `warnings` entry in the response as an edit that didn't
+land (→ [`task-board-schema`](task-board-schema.md)). Use **bullets, not numbered lists**, for anything ordered — Notion
 renumbers ordered lists and the churn shows up as noise in the page history.
 
 **One section list. Each stage fills more of it — no stage invents sections.**

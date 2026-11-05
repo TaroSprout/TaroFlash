@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-08-08T00:00:00Z
+lastUpdated: 2026-11-04T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 # The board skills and the ticket-author agent name this file in their own body and read it; a
 # glob on their paths would not fire, since invoking a skill never reads its file.
@@ -33,30 +33,40 @@ constants; change a field here once and every consumer follows.
   page inherits that table's default icon + field defaults, never created without it:
   - Task Board: `template_id: 3af0953c224c800d984cf0b443d67d20`
   - Epic Board: `template_id: 3670953c224c80979c02dc784f83faec`
+- **A templated create carries properties only, never `content`.** The template fills the body
+  asynchronously — the page starts blank — so write the authored body with a follow-up
+  `notion-update-page` `insert_content` once a fetch shows the template's content has landed.
 
-**Three hard limits of the Notion MCP.** `status`-type fields are special-cased: `notion-update-data-source`
-**cannot** add, rename, recolor, or delete `Status` options — only the user can, in the Notion UI
-(renaming preserves row mappings). `select`/`multi_select` options _are_ editable. There is **no archive or
-delete tool** — `notion-move-pages` only re-parents, so retiring a row means the user deletes it in the
-UI. Page titles, properties and body content are all editable via `notion-update-page`.
+**Field options, including `Status`'s, are editable with `notion-update-data-source`**
+(`ALTER COLUMN "<field>" SET SELECT(...)` / `STATUS('<opt>':<color>:<group>, …)`). The statement
+lists every option to keep — an omitted one is removed, and dropping an option nulls any page still
+on it, so migrate first and verify with a row-level `WHERE id IN (…)` query; Notion's aggregate
+`COUNT/GROUP BY` reads lag row writes.
 
-**Read** with `notion-query-data-sources` (SQL over the data source) + `notion-fetch` (page body — the
-query returns properties only). **Create** with `notion-create-pages`. **Update** with
-`notion-update-page`. Status and all field writes are plain property writes — no transition step.
-Add/remove/rename a field's **options** with `notion-update-data-source`
-(`ALTER COLUMN "<field>" SET SELECT(...)`); dropping an option nulls any page still on it, so migrate
-first and verify with a row-level `WHERE id IN (…)` query — Notion's aggregate `COUNT/GROUP BY` reads
-lag row writes.
+**Deleting is the user's call.** `notion-delete-pages` exists (and `notion-restore-pages` undoes
+it), but retire a row only on the user's explicit ask; `notion-move-pages` only re-parents.
+
+**Read** with `notion-query-data-sources` + `notion-fetch` (page body — the query returns
+properties only). The query's default `sql` mode can drop mentions, links, and formatting from text
+values; use `mode: "rows"` before rewriting a rich-text property. **Create** with
+`notion-create-pages`. **Update** with `notion-update-page`. Status and all field writes are plain
+property writes — no transition step.
+
+**Writes run async by default.** `notion-create-pages` and `notion-update-page` may return an
+`async_task` instead of a result; wait on it with `notion-get-async-task` until it reports
+`succeeded` before any read-back or dependent write — reading back while it is still running looks
+exactly like a write that never landed.
 
 **A create or update response is not proof the write landed — read it back
 (→ [`CLAUDE.md`](../../CLAUDE.md)).**
 `notion-create-pages` and `notion-update-page` echo what you sent even when the write never reached
 the board or the page: a page created without its parent set to the Task Board data source still
 returns `Status`/`Type`/`Epic` as if set, but they're ordinary page properties on a private page,
-backing nothing the board's queries see. `notion-update-page`'s `update_content` op is the same
-failure mode on body content — it reports success even when an operation's `old_str` matched
-nothing, which routinely happens when inline comment markup on the target page splits a sentence
-into multiple text fragments that a plain-text match can't find. Before reporting any ticket created,
+backing nothing the board's queries see. `notion-update-page`'s `update_content` op succeeds as
+long as one operation matched — any `old_str` that matched nothing is reported only in the
+response's `warnings`, which routinely happens when inline comment markup on the target page splits
+a sentence into multiple text fragments that a plain-text match can't find. Treat every warning as a
+failed edit. Before reporting any ticket created,
 field written, or body edited, re-fetch it and read back what actually landed — for a property
 write, re-query the data source for that page id; for a body edit, re-fetch the page and confirm
 each intended change is present. An empty or unchanged read-back is the finding, not a replication-lag
