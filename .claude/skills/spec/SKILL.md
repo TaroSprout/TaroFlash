@@ -107,8 +107,10 @@ changes from the row, or "no change".`).
 
 One collapsed `##` toggle per mechanism, holding:
 
-- **How it works** — one paragraph: its parts, what each one knows, who feeds whom, what happens when
-  it fails. A `Runtimes` list only where the runtimes (browser, installed web app, iOS app) differ.
+- **How it works** — one paragraph of at most five sentences: its parts, what each one knows, who
+  feeds whom, what happens when it fails. A `Runtimes` list only where the runtimes (browser,
+  installed web app, iOS app) differ. A paragraph over budget has the wrong shape — split the
+  mechanism or cut what Behaviour or the epic already says, never write it longer.
 - **Contract** — a `ts` block typing what it exposes across its seams, and nothing internal.
 - **Open questions inline**, at the claim they block, never in a section of their own.
 
@@ -118,6 +120,11 @@ Rules on mechanisms:
   when it serves more than one surface or is a seam of its own, else it folds into the one it serves.
 - **Name it for what it is** (`Layout Context`, `Dismiss and focus`), never for what its code does
   (`Reading the frame`).
+- **A mechanism never restates the epic or Behaviour.** It states the model they leave open; what a
+  member sees — key sizes, sounds, a surface's look — lives in Behaviour and the mechanism names it.
+  - Bad: the Dock's How it works repeating the epic's key sizes, sounds and glass-or-solid rule.
+  - Good: the Dock's How it works naming what it reads, why its height never changes, and how its
+    keys change, with the surface left to Behaviour's dock toggle.
 - **Push for cohesion** — a core mechanism lives in one place and branches only at its seam (a
   per-runtime source, an adapter).
 - **Name a precedent only when it is the shape the mechanism copies** (`shaped like
@@ -130,7 +137,7 @@ window.`
 ### Footprint
 
 - One `txt` tree for the whole build; each line is `+` (defines a part), `~` (changes to use it) or
-  `−` (removed), then the mechanism it belongs to in brackets, then what changes.
+  `−` (removed), then the mechanism it belongs to in brackets, then what changes in at most six words.
   - Good: `├─ resolve.ts   +  [Dock contract]  the resolver, a pure function`.
 - **Every part has exactly one `+` home;** a `~` line never stands without the `+` it uses.
 - **A file two mechanisms both claim is a collision**, resolved before gate 3 or put in its queue.
