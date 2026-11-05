@@ -52,13 +52,19 @@ Echo the resolved epic, its architecture (or none) and any existing spec in one 
 - A mechanism earns its own heading when it serves more than one part of the epic or is a seam of its
   own; otherwise it folds into the mechanism it serves.
 - An unworked mechanism is at most three sentences saying how it works.
+- **A worked mechanism has a budget:** a worked use of at most three sentences, at most three
+  one-sentence bullets per section, and tree notes of at most six words. A draft over budget has the
+  wrong shape — split the mechanism or cut what the epic already says, never write it longer.
+  - Bad: a ~600-word Dock draft with six bullets on key styles, sounds, surface and back key, plus a
+    four-bullet `When the keys change` section.
+  - Good: the same Dock in ~150 words — a three-sentence use, three bullets, a tree.
 
 ## Inside a mechanism
 
 - **Spec from the outside in.** A draft opens with one worked use from the consumer's side — a page
-  declaring, a screen reading, a member pressing — end to end, and every part the page names shows
-  up in that use or is cut. Parts derived from inside first (layers, slots, flags) are the shape to
-  challenge, not the starting point.
+  declaring, a screen reading, a member pressing — end to end. A part the use never touches is cut;
+  the use never grows to carry a part. Parts derived from inside first (layers, slots, flags) are the
+  shape to challenge, not the starting point.
   - Bad: a contract drafted as its parts — declarations, layers, a resolver — that leaves the reader
     asking where a page declares and how its live data reaches the dock.
   - Good: the deck page declaring its dock and bulk select covering it, then the parts that use
@@ -66,6 +72,11 @@ Echo the resolved epic, its architecture (or none) and any existing spec in one 
 - **Sections are chosen per mechanism, never applied as a template.** Pick from what has worked —
   `How it works` (inputs, method, what triggers it), `Runtimes` (browser, installed web app, iOS app),
   `Where it lives` (a small `+`/`~`/`−` tree) — and let the user merge or drop them in review.
+  Start from the fewest; a section is added only when a bullet in an existing one can't hold it.
+- **A mechanism never restates the epic.** It states the model the epic leaves open — parts, who
+  feeds whom, what fails — and names the epic section for what a member sees.
+  - Bad: the Dock repeating the epic's key sizes, sounds and glass-or-solid rule.
+  - Good: `Its surface follows the epic's The glass surface.`, or nothing at all.
 - **Every `Where it lives` tree names the file that defines each part (`+`).** Files that use the
   mechanism may follow as `~`, never on their own — a tree of call sites leaves the build to invent
   the mechanism's home.
