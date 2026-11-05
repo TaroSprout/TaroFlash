@@ -14,7 +14,7 @@ arguments:
   - name: '[target]'
     description: An Epic Board URL or ID, or free text naming what to spec. Omit to be asked.
 allowed-tools: Read, Grep, Glob, Bash, Agent, mcp__notion__notion-fetch, mcp__notion__notion-search, mcp__notion__notion-query-data-sources, mcp__notion__notion-get-comments, mcp__notion__notion-create-pages, mcp__notion__notion-update-page
-lastUpdated: 2026-11-04T00:00:00Z
+lastUpdated: 2026-11-05T00:00:00Z
 ---
 
 # Spec
@@ -100,13 +100,36 @@ once the app starts.`
   shape to challenge, with an ideal shape offered.
 - **No code.** Names, paths and mechanisms in plain words; never signatures or snippets.
 
+### State tables
+
+- **A mechanism whose output varies by state is a table keyed on its inputs** (the frame flags, the
+  layout mode), never prose per device. Mock values — pixel sizes, inks, a device's camera offset —
+  stay in the epic.
+  - Bad: `With the bottom dock the back key sits at the row's left, a 45px key on the TaroPhone
+key's x, the arrow in cream ink (the iPhone in portrait).`
+  - Good: a row `Bottom dock | centred in the header row | in the header, at the row's left`.
+- **Rows are the states a member can tell apart; a flag that only modifies them is a column.** The
+  line above the table names each axis.
+  - Bad: one row per layout mode × dock lane × top status bar, the layout mode repeating down the
+    first column with no reason shown.
+  - Good: four rows (bottom dock, side dock in the app's own lane, side dock in the OS's lane,
+    desktop), with `With a top status bar` as a column.
+- **Every column is a question the epic or the user can answer, in product words.** A dimension
+  nobody raised gets no column; a cell the epic doesn't settle is `?`, never a guess.
+  - Bad: a `Band spans` column, its first value inferred from where the leaf sits.
+  - Good: `Leaf`, `Back key`.
+- **A column left for the user says what kind of value it takes**, in the line above the table.
+  - Bad: `With a top status bar` over four `?` cells.
+  - Good: `With a top status bar: what changes from the row, or "no change".`
+
 ## Loop
 
 1. **Read.** The epic, its architecture, the project rules the build will touch
    (`.claude/rules/`), and the code it lands in, enough to know its seams and the shapes it copies. A
    large read may fan out to `Explore` agents; the synthesis stays here.
    - **Resuming.** When the epic already has a spec, read the page's comments, resolved ones
-     included, report which mechanisms are worked and which are still placeholders, and skip to step 6.
+     included, rerun step 2's coverage check against the page, report which mechanisms are worked,
+     which are still placeholders and which epic sections no mechanism covers, and skip to step 6.
 2. **Propose the mechanisms in chat** as a table — mechanism → what it serves — and stop. The user
    trims, merges and adds.
    - **Check coverage before proposing.** Every section of the epic's decisions maps to at least one
