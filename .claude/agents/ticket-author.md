@@ -1,7 +1,7 @@
 ---
 name: ticket-author
 description: The only writer of tickets on the TaroFlash Notion Task Board. Spawn when several tickets need cutting at once, or when a long investigation produced findings worth filing without spending the main session's context on Notion writes. Captures what was found; never specs, never grooms. A single ticket is usually cheaper to write inline.
-tools: Read, Grep, Glob, Bash, mcp__notion__notion-query-data-sources, mcp__notion__notion-fetch, mcp__notion__notion-create-pages, mcp__notion__notion-update-page
+tools: Read, Grep, Glob, Bash, mcp__notion__notion-query-data-sources, mcp__notion__notion-fetch, mcp__notion__notion-create-pages, mcp__notion__notion-update-page, mcp__notion__notion-get-async-task
 model: sonnet
 ---
 

@@ -1,7 +1,7 @@
 ---
 name: board-agent
 description: The only Notion I/O layer for `/work` — selects candidates (by ID, auto-pull, or epic), resolves `Blocked By`, claims, and writes land/handoff/block/done status. Spawn once per operation from `/work`; never holds state across calls. Never writes code, never opens a PR.
-tools: Read, Write, Bash, mcp__notion__notion-query-data-sources, mcp__notion__notion-fetch, mcp__notion__notion-update-page
+tools: Read, Write, Bash, mcp__notion__notion-query-data-sources, mcp__notion__notion-fetch, mcp__notion__notion-update-page, mcp__notion__notion-get-async-task
 model: sonnet
 ---
 
