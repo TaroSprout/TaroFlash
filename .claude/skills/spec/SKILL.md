@@ -60,6 +60,14 @@ Echo the resolved epic, its architecture (or none) and any existing spec in one 
 
 ## Inside a mechanism
 
+- **Spec from the outside in.** A draft opens with one worked use from the consumer's side — a page
+  declaring, a screen reading, a member pressing — end to end, and every part the page names shows
+  up in that use or is cut. Parts derived from inside first (layers, slots, flags) are the shape to
+  challenge, not the starting point.
+  - Bad: a contract drafted as its parts — declarations, layers, a resolver — that leaves the reader
+    asking where a page declares and how its live data reaches the dock.
+  - Good: the deck page declaring its dock and bulk select covering it, then the parts that use
+    needed, and nothing the use never touched.
 - **Sections are chosen per mechanism, never applied as a template.** Pick from what has worked —
   `How it works` (inputs, method, what triggers it), `Runtimes` (browser, installed web app, iOS app),
   `Where it lives` (a small `+`/`~`/`−` tree) — and let the user merge or drop them in review.
@@ -98,7 +106,8 @@ once the app starts.`
 - **Push for cohesion.** A core mechanism lives in one place; its only branching point is its seam
   (a per-runtime source, an adapter). A tree scattered across `utils/`, `stores/` and `platform/` is a
   shape to challenge, with an ideal shape offered.
-- **No code.** Names, paths and mechanisms in plain words; never signatures or snippets.
+- **No code beyond the worked use.** Names, paths and mechanisms in plain words; the worked use may
+  be a short sketch, and an interface or pseudocode lands only when the user asks for it.
 
 ### State tables
 
