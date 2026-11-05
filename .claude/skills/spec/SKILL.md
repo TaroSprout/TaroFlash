@@ -59,7 +59,7 @@ Echo the resolved epic, its architecture (or none) and any existing spec in one 
 One page in the Specs data source plus one row per mechanism in the Scopes data source
 (→ [`task-board-schema`](../../rules/task-board-schema.md)). The spec page has `Status = Draft`,
 `Epic` and `Architecture` set; an epic that already has a spec gets that page and its scopes worked,
-never a second spec. The spec page has exactly five `#` sections, in this order, and nothing else —
+never a second spec. The spec page has exactly four `#` sections, in this order, and nothing else —
 no overview, scope, build order, changes log or tests. "The page" below means the spec page and its
 scopes together.
 
@@ -98,13 +98,6 @@ is on, else solid`.
   for the user says in the line above what kind of value it takes (`With a top status bar: what
 changes from the row, or "no change".`).
 
-### Seam map
-
-- One line per connection, `producer → consumer: what passes`, in glossary terms.
-  - Good: `Layout Context → Frame: layout mode, dock lane, top status bar`.
-- **The producer owns the contract;** its scope holds the types.
-- A mechanism no line reaches, or that reaches nothing, is a shape to challenge.
-
 ### Mechanisms
 
 - **The section holds only the inline linked view of Scopes** filtered to this spec and sorted by
@@ -120,7 +113,8 @@ Each scope's page body holds:
   feeds whom, what happens when it fails. A `Runtimes` list only where the runtimes (browser,
   installed web app, iOS app) differ. A paragraph over budget has the wrong shape — split the
   mechanism or cut what Behaviour or the epic already says, never write it longer.
-- **Contract** — a `ts` block typing what it exposes across its seams, and nothing internal.
+- **Contract** — a `ts` block typing what it exposes across its seams, and nothing internal; the
+  scope that produces a value holds its types.
 - **Open questions inline**, at the claim they block, never in a section of their own.
 
 Rules on mechanisms:
@@ -159,7 +153,6 @@ What the page holds when each gate opens:
 | ---------- | ------------------------------------ | --------------------------------------------- | -------------------------------------- |
 | Glossary   | Complete                             | New terms added                               | New terms added                        |
 | Behaviour  | Surface toggles, empty               | Each surface's states named, mechanism tagged | Every cell filled or `?`               |
-| Seam map   | Empty                                | Every connection                              | Changed only if the wiring moved       |
 | Mechanisms | Scopes, one line on what each serves | How it works                                  | Contracts typed, open questions inline |
 | Footprint  | Empty                                | `+` lines only                                | Full                                   |
 
