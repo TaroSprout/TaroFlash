@@ -4,7 +4,7 @@ description: >-
   Turns an epic into a spec its tickets can be built against in parallel: what a member sees in each
   state, the mechanisms that produce it, the contracts where they meet, and where each part lives in
   this codebase. Reads the epic, its linked architecture if one exists, and the real code, writes the
-  whole spec to a Specs page in Notion, and walks it through three gates — outline, direction,
+  spec to a Specs page in Notion with one related Scopes row per mechanism, and walks it through three gates — outline, direction,
   decisions — with blind subagents testing the page before each later gate, so the user only answers
   the decisions that are theirs. Stops when the user approves the page; it cuts no tickets, `/groom`
   takes it from there. Read-only on source. Trigger on `/spec`, "spec this epic", "spec the build",
@@ -15,7 +15,7 @@ argument-hint: '[<epic URL or ID> | <free-text target>]'
 arguments:
   - name: '[target]'
     description: An Epic Board URL or ID, or free text naming what to spec. Omit to be asked.
-allowed-tools: Read, Grep, Glob, Bash, Agent, mcp__notion__notion-fetch, mcp__notion__notion-search, mcp__notion__notion-query-data-sources, mcp__notion__notion-get-comments, mcp__notion__notion-create-pages, mcp__notion__notion-update-page
+allowed-tools: Read, Grep, Glob, Bash, Agent, mcp__notion__notion-fetch, mcp__notion__notion-search, mcp__notion__notion-query-data-sources, mcp__notion__notion-get-comments, mcp__notion__notion-create-pages, mcp__notion__notion-update-page, mcp__notion__notion-create-view
 lastUpdated: 2026-11-05T00:00:00Z
 ---
 
@@ -56,10 +56,12 @@ Echo the resolved epic, its architecture (or none) and any existing spec in one 
 
 ## The page
 
-One page in the Specs data source (→ [`task-board-schema`](../../rules/task-board-schema.md)),
-`Status = Draft`, `Epic` and `Architecture` set. An epic that already has a spec gets that page
-worked, never a second one. The page has exactly five `#` sections, in this order, and nothing else —
-no overview, scope, build order, changes log or tests.
+One page in the Specs data source plus one row per mechanism in the Scopes data source
+(→ [`task-board-schema`](../../rules/task-board-schema.md)). The spec page has `Status = Draft`,
+`Epic` and `Architecture` set; an epic that already has a spec gets that page and its scopes worked,
+never a second spec. The spec page has exactly five `#` sections, in this order, and nothing else —
+no overview, scope, build order, changes log or tests. "The page" below means the spec page and its
+scopes together.
 
 ### Glossary
 
@@ -100,12 +102,19 @@ changes from the row, or "no change".`).
 
 - One line per connection, `producer → consumer: what passes`, in glossary terms.
   - Good: `Layout Context → Frame: layout mode, dock lane, top status bar`.
-- **The producer owns the contract;** its mechanism toggle holds the types.
+- **The producer owns the contract;** its scope holds the types.
 - A mechanism no line reaches, or that reaches nothing, is a shape to challenge.
 
 ### Mechanisms
 
-One collapsed `##` toggle per mechanism, holding:
+- **The section holds only the inline linked view of Scopes** filtered to this spec and sorted by
+  `Order`; nothing about a mechanism is written on the spec page itself.
+- **Each mechanism is one Scopes row**: `Name` its mechanism name, `Spec` this page, `Order` its
+  position, `Status` the spec's.
+- A split, merge or rename edits the Scopes rows — a merged-away scope is set `Superseded`, never
+  deleted.
+
+Each scope's page body holds:
 
 - **How it works** — one paragraph of at most five sentences: its parts, what each one knows, who
   feeds whom, what happens when it fails. A `Runtimes` list only where the runtimes (browser,
@@ -116,13 +125,13 @@ One collapsed `##` toggle per mechanism, holding:
 
 Rules on mechanisms:
 
-- **A mechanism is how part of the build works**, never a product area or a file; it earns a toggle
+- **A mechanism is how part of the build works**, never a product area or a file; it earns a scope
   when it serves more than one surface or is a seam of its own, else it folds into the one it serves.
 - **Name it for what it is** (`Layout Context`, `Dismiss and focus`), never for what its code does
   (`Reading the frame`).
 - **A mechanism never restates the epic or Behaviour.** It states the model they leave open; what a
   member sees — key sizes, sounds, a surface's look — lives in Behaviour and the mechanism names it.
-  - Bad: the Dock's How it works repeating the epic's key sizes, sounds and glass-or-solid rule.
+  - Bad: the Dock scope's How it works repeating the epic's key sizes, sounds and glass-or-solid rule.
   - Good: the Dock's How it works naming what it reads, why its height never changes, and how its
     keys change, with the surface left to Behaviour's dock toggle.
 - **Push for cohesion** — a core mechanism lives in one place and branches only at its seam (a
@@ -146,13 +155,13 @@ window.`
 
 What the page holds when each gate opens:
 
-| Section    | Gate 1: outline                       | Gate 2: direction                             | Gate 3: decisions                      |
-| ---------- | ------------------------------------- | --------------------------------------------- | -------------------------------------- |
-| Glossary   | Complete                              | New terms added                               | New terms added                        |
-| Behaviour  | Surface toggles, empty                | Each surface's states named, mechanism tagged | Every cell filled or `?`               |
-| Seam map   | Empty                                 | Every connection                              | Changed only if the wiring moved       |
-| Mechanisms | Toggles, one line on what each serves | How it works                                  | Contracts typed, open questions inline |
-| Footprint  | Empty                                 | `+` lines only                                | Full                                   |
+| Section    | Gate 1: outline                      | Gate 2: direction                             | Gate 3: decisions                      |
+| ---------- | ------------------------------------ | --------------------------------------------- | -------------------------------------- |
+| Glossary   | Complete                             | New terms added                               | New terms added                        |
+| Behaviour  | Surface toggles, empty               | Each surface's states named, mechanism tagged | Every cell filled or `?`               |
+| Seam map   | Empty                                | Every connection                              | Changed only if the wiring moved       |
+| Mechanisms | Scopes, one line on what each serves | How it works                                  | Contracts typed, open questions inline |
+| Footprint  | Empty                                | `+` lines only                                | Full                                   |
 
 - **Each gate's reply holds only what the user decides there**, each item with its recommendation
   first and the alternative after, numbered so the user can answer by number.
@@ -164,17 +173,19 @@ What the page holds when each gate opens:
 - **A gate's reply names every call the draft made that is not quoted from the epic**, so the user
   can find each one.
 - **Gate 2 is one review of the whole skeleton**, never a mechanism at a time.
-- **Re-read the page's comments, resolved ones included, after every write** — the user answers
-  there as well as in chat.
+- **Re-read the comments on the spec page and every scope, resolved ones included, after every
+  write** — the user answers there as well as in chat.
 
 ## Loop
 
 1. **Read** the epic, its architecture, the project rules the build will touch (`.claude/rules/`),
    and the code it lands in, enough to know its seams and the shapes it copies. A large read may fan
    out to `Explore` agents; the synthesis stays here.
-   - **Resuming.** When the epic already has a spec, fetch it and its comments, find the gate by
-     what the page holds (the Gates table), report that in one line, and resume there.
-2. **Write the gate 1 page** — create the page and fill it to the Gates table's gate 1 column.
+   - **Resuming.** When the epic already has a spec, fetch it, its scopes (query Scopes on `Spec`)
+     and their comments, find the gate by what they hold (the Gates table), report that in one line,
+     and resume there.
+2. **Write the gate 1 page** — create the spec page, one Scopes row per mechanism, and the linked
+   view, and fill them to the Gates table's gate 1 column.
    Every section of the epic's decisions maps to at least one mechanism or surface first. Stop at
    gate 1.
 3. **Write the direction draft** to the gate 2 column, run the tracer
@@ -220,8 +231,8 @@ The shared principles are [`authoring`](../../rules/authoring.md)'s; these are t
 - **Read-only on source.** Never edit, format, test, commit or open a PR against the codebase.
 - **No tickets.** `/spec` never cuts, groups or sequences tickets; `/groom` does.
 - **No build order.** Sequencing comes from ticket dependencies, later.
-- **No writes outside the spec page the user didn't choose** — the epic, the architecture and any
-  other Notion page change only on the user's word.
+- **No writes outside the spec page and its scopes the user didn't choose** — the epic, the
+  architecture and any other Notion page change only on the user's word.
 
 ## When NOT to invoke
 

@@ -2,13 +2,13 @@
 name: spec-old
 description: >-
   The previous /spec flow, kept for reference: works an epic's spec out one mechanism at a time,
-  writing each mechanism's draft to a Specs page and revising it from review. Superseded by `/spec`,
+  writing each mechanism's draft to its own Scopes row under a Specs page and revising it from review. Superseded by `/spec`,
   which wins every spec request. Trigger only on `/spec-old`.
 argument-hint: '[<epic URL or ID> | <free-text target>]'
 arguments:
   - name: '[target]'
     description: An Epic Board URL or ID, or free text naming what to spec. Omit to be asked.
-allowed-tools: Read, Grep, Glob, Bash, Agent, mcp__notion__notion-fetch, mcp__notion__notion-search, mcp__notion__notion-query-data-sources, mcp__notion__notion-get-comments, mcp__notion__notion-create-pages, mcp__notion__notion-update-page
+allowed-tools: Read, Grep, Glob, Bash, Agent, mcp__notion__notion-fetch, mcp__notion__notion-search, mcp__notion__notion-query-data-sources, mcp__notion__notion-get-comments, mcp__notion__notion-create-pages, mcp__notion__notion-update-page, mcp__notion__notion-create-view
 lastUpdated: 2026-11-05T00:00:00Z
 ---
 
@@ -21,7 +21,7 @@ other.
 
 ```
 resolve target → read epic + architecture + code → ⛔ propose mechanisms → ⛔ names → ⛔ terms
-  → create Specs page → ⟲ one mechanism at a time (write recommended draft → ⛔ user reviews → revise)
+  → create Specs page + Scopes rows → ⟲ one mechanism at a time (write recommended draft → ⛔ user reviews → revise)
   → ⛔ user approves → stop
 ```
 
@@ -39,9 +39,11 @@ Echo the resolved epic, its architecture (or none) and any existing spec in one 
 - One page in the Specs data source (→ [`task-board-schema`](../../rules/task-board-schema.md)),
   `Status = Draft`, with `Epic` and `Architecture` set. An epic that already has a spec gets that page
   worked, never a second one.
-- **The page holds the mechanisms and nothing else.** No scope, confidence labels, build order,
-  app-wide rules, changes log, tests, or overview above them.
-- Each mechanism is a collapsed `h2` toggle heading.
+- **Each mechanism is one row in the Scopes data source**: `Name` its mechanism name, `Spec` the
+  spec page, `Order` its position, `Status` the spec's; its draft is that row's page body.
+- **The spec page holds only the inline linked view of Scopes** filtered to it and sorted by `Order`.
+  No confidence labels, build order, app-wide rules, changes log, tests, or overview above it.
+- A merged-away mechanism's scope is set `Superseded`, never deleted.
 
 ## Mechanisms
 
@@ -69,10 +71,10 @@ Echo the resolved epic, its architecture (or none) and any existing spec in one 
     asking where a page declares and how its live data reaches the dock.
   - Good: the deck page declaring its dock and bulk select covering it, then the parts that use
     needed, and nothing the use never touched.
-- **How the mechanism works sits straight under its toggle heading, with no sub-heading of its own.**
-  The worked use, then the bullets on its inputs, method and triggers, belong to the toggle itself.
-  - Bad: `## App frame` → `### How it works` → bullets.
-  - Good: `## App frame` → the worked use and bullets → `### Where it lives`.
+- **How the mechanism works opens its scope's body, with no sub-heading of its own.** The worked
+  use, then the bullets on its inputs, method and triggers, come before any `###` section.
+  - Bad: the App frame scope opening with `### How it works` → bullets.
+  - Good: the App frame scope opening with the worked use and bullets → `### Where it lives`.
 - **Any further section is chosen per mechanism, never applied as a template.** Pick from what has
   worked — `Runtimes` (browser, installed web app, iOS app), `Where it lives` (a small `+`/`~`/`−`
   tree) — and let the user merge or drop them in review. Start from none; a section is added only
@@ -153,8 +155,8 @@ key's x, the arrow in cream ink (the iPhone in portrait).`
 1. **Read.** The epic, its architecture, the project rules the build will touch
    (`.claude/rules/`), and the code it lands in, enough to know its seams and the shapes it copies. A
    large read may fan out to `Explore` agents; the synthesis stays here.
-   - **Resuming.** When the epic already has a spec, read the page's comments, resolved ones
-     included, rerun step 2's coverage check against the page, report which mechanisms are worked,
+   - **Resuming.** When the epic already has a spec, query its scopes (Scopes on `Spec`) and read
+     the comments on the spec page and every scope, resolved ones included, rerun step 2's coverage check against the page, report which mechanisms are worked,
      which are still placeholders and which epic sections no mechanism covers, and skip to step 6.
 2. **Propose the mechanisms in chat** as a table — mechanism → what it serves — and stop. The user
    trims, merges and adds.
@@ -169,11 +171,12 @@ key's x, the arrow in cream ink (the iPhone in portrait).`
      - Good: `content padding` next to `dock lane`.
    - **One thing gets one term.** Its variants are a property of it (`the dock lane: the app's own or
 the OS's`), never new compound names.
-5. **Create the page** with one toggle per agreed mechanism.
+5. **Create the page** with one Scopes row per agreed mechanism and the linked view on the spec page.
 6. **Work one mechanism at a time**, in the order the user picks: choose its sections, write the
-   recommended draft straight to the page, then reply with what it decided, and wait for review.
+   recommended draft straight to its scope, then reply with what it decided, and wait for review.
    Revise from review the same way.
-   - **Re-read the page's comments after every write** — review lands there as well as in chat.
+   - **Re-read the scope's and the spec page's comments after every write** — review lands there as
+     well as in chat.
    - **Reshaping re-enters steps 2–3.** A split, merge or rename after the page exists is proposed as
      a mechanism table, then names, before the page changes.
    - **A decision that makes another mechanism stale** is named in one line and offered as the next
@@ -204,8 +207,6 @@ The shared principles are [`authoring`](../../rules/authoring.md)'s; these are t
 
 ## Notion mechanics
 
-- **Escape a leading `N.` in a toggle title** (`1\. Layout Context`) — unescaped, Notion reads it as a
-  numbered list and leaves the heading empty.
 - **Tag tree fences `txt`** — an untagged fence lands as JavaScript.
 - **Edit with `update_content`** against the fetched text; `replace_content` only when the user asked
   for a rewrite. Fetch first: the stored form turns backticks into `<code>`.
@@ -214,7 +215,7 @@ The shared principles are [`authoring`](../../rules/authoring.md)'s; these are t
 
 - **Read-only on source.** Never edit, format, test, commit or open a PR against the codebase.
 - **No tickets.** `/spec` never cuts, groups or sequences tickets; `/groom` does.
-- **No writes the user didn't choose** beyond a mechanism's draft — the page's structure, the epic,
+- **No writes the user didn't choose** beyond a mechanism's draft — the spec's scopes, the epic,
   the architecture and any other Notion page change only on the user's word.
 - **No build order.** Sequencing comes from ticket dependencies, later.
 
