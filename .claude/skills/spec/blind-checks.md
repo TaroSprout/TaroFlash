@@ -1,7 +1,7 @@
 # Blind checks
 
 The three subagents `/spec` runs against its own page. Each reads the spec the way someone without
-this session will — so each gets the page URL (and, for the tracer, the epic URL) and nothing else:
+this session will — so each gets the spec page URL (and, for the tracer, the epic URL) and nothing else:
 no chat, no summary of the draft, no codebase.
 
 ## Dispatch
@@ -15,8 +15,8 @@ no chat, no summary of the draft, no codebase.
 
 ## Tracer — before gate 2
 
-> Fetch the epic at `<epic URL>` and the spec at `<spec URL>` from Notion. Read nothing else — not
-> the codebase, not other pages. Report two lists, one line each, quoting the line you mean:
+> Fetch the epic at `<epic URL>`, the spec at `<spec URL>` and every scope its `Scopes` field lists
+> from Notion. Read nothing else — not the codebase, not other pages. Report two lists, one line each, quoting the line you mean:
 >
 > - Every line in the epic's decisions that no Behaviour row or mechanism on the spec produces.
 > - Every Behaviour row or mechanism on the spec that no epic line asks for.
@@ -25,21 +25,21 @@ no chat, no summary of the draft, no codebase.
 
 ## Blind groomer — before gate 3, and on every patch
 
-> Fetch the spec at `<spec URL>` from Notion. Read nothing else — not the epic, not the codebase.
-> You are cutting build tickets from this page, one per part a single builder could finish alone.
+> Fetch the spec at `<spec URL>` and every scope its `Scopes` field lists from Notion. Read nothing
+> else — not the epic, not the codebase. You are cutting build tickets from these pages, one per part a single builder could finish alone.
 > Report every decision you had to make up to cut them: a behaviour the page doesn't settle, a type
 > or field a contract leaves out, a home the footprint doesn't give, a term the glossary doesn't
-> define. One line each, naming the section and quoting the line that left it open. Report only;
-> never edit the page or cut a ticket.
+> define. One line each, naming the section or scope and quoting the line that left it open. Report
+> only; never edit a page or cut a ticket.
 
-On a patch, the brief adds: `Check only these mechanisms and the Behaviour rows tagged with them:
+On a patch, the brief adds: `Check only these scopes and the Behaviour rows tagged with them:
 <names>.`
 
 ## Collision check — beside the blind groomer
 
-> Fetch the spec at `<spec URL>` from Notion. Read nothing else. Two builders will work neighbouring
-> mechanisms at the same time, each from its own toggle. Report every place they would collide: a
+> Fetch the spec at `<spec URL>` and every scope its `Scopes` field lists from Notion. Read nothing
+> else. Two builders will work neighbouring scopes at the same time, each from its own scope page. Report every place they would collide: a
 > file both claim in the Footprint, a value both write, a state both own, a seam whose two sides the
-> page types differently. One line each, naming both mechanisms. Report only; never edit the page.
+> page types differently. One line each, naming both scopes. Report only; never edit a page.
 
 On a patch, the brief adds the same `Check only …` line as the blind groomer.

@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-04T00:00:00Z
+lastUpdated: 2026-11-05T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 # The board skills and the ticket-author agent name this file in their own body and read it; a
 # glob on their paths would not fire, since invoking a skill never reads its file.
@@ -29,6 +29,8 @@ constants; change a field here once and every consumer follows.
 - **Epic Board** data source: `collection://2510953c-224c-80b7-9bb0-000b5384a47d`
 - **Architectures** data source: `collection://713fa84a-1f8d-43f3-b002-96cc126f6e5c`
 - **Specs** data source: `collection://5d43037a-6459-475c-8803-7bc114aa5a1b`
+- **Scopes** data source: `collection://2ec93ddf-ef63-47c6-8837-0268d0f60178` — one row per spec
+  mechanism (see [Spec scopes](#spec-scopes)).
 - **Default page templates** — pass the matching one on every `notion-create-pages`, always, so the
   page inherits that table's default icon + field defaults, never created without it:
   - Task Board: `template_id: 3af0953c224c800d984cf0b443d67d20`
@@ -145,3 +147,14 @@ overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
 - **`Finished Date`** — `date`, set when work completes.
 - **`ID`** — read-only `auto_increment`. **Never set it.** Tickets are referred to as `#<n>` /
   `TARO-<n>`.
+
+## Spec scopes
+
+- **`Spec`** — relation to Specs, reciprocal with the spec's **`Scopes`** field; write only `Spec`.
+- **`Order`** — `number`, the scope's position on its spec, from 1.
+- **`Status`** — `select`: `Draft` · `In Review` · `Approved` · `Superseded`, the same options as
+  Specs'.
+- **`ID`** — read-only `auto_increment`, shown as `SCOPE-<n>`. **Never set it.**
+- **The spec page lists its scopes through one inline linked view of Scopes**, filtered on `Spec` to
+  that page and sorted by `Order` — add it with `notion-create-view` (`parent_page_id`), never a
+  hand-written list of links.
