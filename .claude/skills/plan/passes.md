@@ -29,7 +29,7 @@ it. It runs here, with no subagent.
    Seam question. A `⚠️ unverified` line's recommendation says how to verify it.
 3. **A line that settles itself is not imported.** A bullet marked settled, or one that another page
    already answers, is reported for removal instead.
-4. **On an architecture page or a scope,** replace the line with a mention of its row, at the claim
+4. **On an architecture page or a scope,** replace the line with a link to its row (`Waiting on [a decision](…)`), at the claim
    it blocks.
 5. **On the epic,** leave the line in place and list each replacement at the gate; the epic changes
    only after the user says yes.
