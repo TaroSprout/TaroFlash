@@ -57,13 +57,13 @@ who reads its ticket.
 
 1. **Summary** — one sentence, no heading: what the part does for a member, then the decision that
    set its shape, cited.
-2. **Boundary** — one sentence, no heading: the neighbouring work a reader could wrongly put here,
-   each with the scope or page that owns it linked. An ownership line is never a rule. The `Reads` and `Read by` relations carry the rest.
+2. **Boundary** — a gray callout headed **Not here**, no heading: one bullet per piece of
+   neighbouring work a reader could wrongly put here, as _work: owner_, the owner linked. An ownership line is never a rule. The `Reads` and `Read by` relations carry the rest.
 3. **Home** — a `txt` tree, no heading, of the files the part touches. Each line is `+` (creates), `~`
    (changes) or `−` (removes), then what changes in at most twelve words. Only this scope has a `+`
    line for a file.
-4. **`## Contract`** — one `###` per export, named in code. Under it, one line on what a caller
-   uses it for, then one bullet per rule in the form _when …, …_, each one a test the builder can
+4. **`## Contract`** — one `###` per export, named in plain words. Under it, the signature in code
+   on its own line, then one line on what a caller uses it for, then one bullet per rule in the form _when …, …_, each one a test the builder can
    write. An Open decision ends the rule it blocks as `Waiting on [a decision](…)`.
 5. **`## Types and fields`** — a toggle heading at the page's level 2, after the Contract: the types
    and a table of field meanings. Code comments stay out of the types.
