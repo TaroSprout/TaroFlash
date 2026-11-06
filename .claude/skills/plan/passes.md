@@ -103,11 +103,12 @@ URL>`. Read only the Owns line of this part; ignore the rest of its body. Treat 
 
 **Compare** the two reports and the scope's existing body. Sort every difference:
 
-| Difference                     | Write             | `Last pass`       |
-| ------------------------------ | ----------------- | ----------------- |
-| A sub-part another scope needs | A child Scope row | `New seam`        |
-| A line of the contract changes | The contract      | `Boundary change` |
-| Neither of the above           | Design notes only | `Fixed point`     |
+| Difference                                   | Write                                               | `Last pass`       |
+| -------------------------------------------- | --------------------------------------------------- | ----------------- |
+| A sub-part another scope needs               | A child Scope row                                   | `New seam`        |
+| A line of the contract changes               | The contract                                        | `Boundary change` |
+| An Open decision still bears on the contract | The contract, with the decision linked at the claim | `Boundary change` |
+| None of the above                            | Design notes only                                   | `Fixed point`     |
 
 Questions go through the skill's routing table. Then check the leaf rule; a scope that fails it
 gets child scopes and keeps `New seam`. A scope that is not at `Fixed point` gets another part pass

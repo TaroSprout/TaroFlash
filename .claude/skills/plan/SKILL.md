@@ -89,9 +89,11 @@ On the first run that writes anything, set the epic's `Status` to `Planning` onl
   A missing page is created by its layer's pass.
 - **Order scopes by `Reads`.** A scope runs its part pass once every scope it reads holds a contract,
   stub or full. Scopes with no unmet `Reads` run their passes in parallel.
-- **An Open decision blocks only what it affects.** Work every page that no Open decision affects.
+- **An Open decision blocks approval, never a pass.** A part pass runs on a scope an Open decision
+  affects: it links the decision at the claim it blocks and leaves `Last pass` short of `Fixed point`.
+  A page that an Open decision affects is never `Approved`.
 - **Run until blocked.** Stop when every remaining action waits on an Open Product, System or Seam
-  decision, or on an approval. Then open the gate.
+  decision or on an approval, and every scope has had a part pass since it last changed. Then open the gate.
 
 ## Route every finding
 
