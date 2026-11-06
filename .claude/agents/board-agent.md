@@ -75,7 +75,7 @@ body.
 ### `DECISIONS`
 
 `ids`, `path`. Query the Decisions data source for every row whose `Affects tickets` holds one of the
-ids and whose `Status` is `Decided`, `Ticketed` or `Out of scope`. Fetch each and write one block per
+ids and whose `Status` is `Decided` or `Ticketed`. Fetch each and write one block per
 row to `path`: its title, `Status`, the ticket ids it affects, and its `### Decision` text verbatim.
 Return the row count.
 
