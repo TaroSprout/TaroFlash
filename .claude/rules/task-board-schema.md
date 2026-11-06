@@ -31,6 +31,8 @@ constants; change a field here once and every consumer follows.
 - **Specs** data source: `collection://5d43037a-6459-475c-8803-7bc114aa5a1b`
 - **Scopes** data source: `collection://2ec93ddf-ef63-47c6-8837-0268d0f60178` — one row per part
   of an epic's architecture (see [Scopes](#scopes)).
+- **Glossary** data source: `collection://3137454a-f81d-45f1-bc3b-b0b12cb9d28a` — one row per app
+  term, owned by no epic (see [Glossary](#glossary)).
 - **Decisions** data source: `collection://6b17a2b6-4d9c-4f85-a8d2-6168fff8cf1b` — one row per
   planning decision (see [Decisions](#decisions)).
 - **Default page templates** — pass the matching one on every `notion-create-pages`, always, so the
@@ -201,3 +203,14 @@ overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
 - **`Owner scope`** — relation to Scopes: for a Seam decision, the scope that produces the value.
 - **`Affects scopes`**, **`Affects tickets`** — relations to the pages built on the answer.
 - **`ID`** — read-only `unique_id`, shown as `DEC-<n>`. **Never set it.**
+
+### Glossary
+
+- **`Term`** — title, the word as pages and copy use it.
+- **`Meaning`** — text, one line, variants included.
+- **`Aliases`** — text, the other words pages or code use for the same thing.
+- **`Status`** — `select`: `Proposed` · `Accepted` · `Retired`. Only the user sets `Accepted`.
+- **`Replaced by`** / **`Replaces`** — self-relation pair for a renamed term; write only
+  `Replaced by`, on the `Retired` row.
+- **`Epics`**, **`Scopes`**, **`Tickets`** — the pages that use the term, each reciprocal with that
+  page's **`Glossary`**; write them from the Glossary side.
