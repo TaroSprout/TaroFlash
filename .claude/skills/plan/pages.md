@@ -10,20 +10,27 @@ The body shape of each planning page. A page whose body lacks these sections is 
   - Bad: `Frame turns the answer of the Layout Context into frame flags.`
   - Good: `Frame tells the styles which layout the screen is in and how much room the header, the
 dock and the safe areas take.`
-- **Every term is in the epic's glossary,** and every page uses it unchanged. A new term goes to the
-  glossary first.
+- **Every term has an `Accepted` row in the Glossary database,** and every page uses it unchanged.
+  A page defines no term; its `Glossary` relation lists the terms it uses.
+- **A decision is cited by a link on a short word** (`[decided](…)`, `Waiting on [a decision](…)`),
+  never by a mention, which prints the decision's full title.
 - **One sentence holds one claim,** at most 25 words, in active voice and simple tense.
 - **A neighbour is a Notion mention,** never a name in brackets.
 - **No open question on a page.** It is a Decisions row; the page links the row at the claim it
   blocks.
 - **Mock values stay in the epic** — pixel sizes, inks, durations.
 
-## Epic
+## Glossary term
 
-The epic's own template holds the product. `/plan` adds one section:
+The app's terms live in one database that no epic owns.
 
-- **`# Glossary`** — one bullet per term: the term, its plain meaning, its variants. No two terms
-  share a head word.
+- **`Term`** is the word as pages and copy use it; **`Meaning`** is one line, variants included.
+- **One thing gets one term.** A variant is part of its meaning, never a new term.
+- **No two terms share a head word**, and an alias is never a term of its own.
+  - Bad: `side keys` next to `side dock`.
+  - Good: `content padding` next to `dock lane`.
+- **`Aliases`** lists the other words pages or code use for the same thing, so a reviewer can find
+  and replace them.
 
 ## Architecture
 
@@ -41,22 +48,24 @@ The epic's own template holds the product. `/plan` adds one section:
 
 ## Scope
 
-What neighbours read comes first; the design notes come last, collapsed.
+A scope is read by planners — the user, `/plan`'s passes and `ticket-author` — never by a builder,
+who reads its ticket.
 
-1. **`### Owns`** — one or two sentences in epic terms: what a member gets from this part, then what
-   the part does.
-2. **`### Does not own`** — one bullet per neighbouring responsibility: the responsibility, the scope
-   that owns it, and the reason when the boundary is not obvious.
-3. **`### Reads`** — one bullet per scope in `Reads`: the mention, then the exact value read.
-4. **`### Exposes`** — one line of context, then a `ts` block typing only what crosses the boundary.
-   The scope that produces a value holds its type. No value from a mock.
-5. **`### Guarantees`** — the rules a neighbour builds on, one bullet each, each one testable from
-   outside the part.
-6. **`### Home`** — the folder or files this part creates. Only this scope claims them.
-7. **`### Design notes`** — a collapsed toggle: the current shape with `file:line`, the right shape,
-   and the reason for each difference. `/groom` starts from it; neighbours never read it.
+1. **Summary** — one sentence, no heading: what the part does for a member, then the decision that
+   set its shape, cited.
+2. **Boundary** — one sentence, no heading: the neighbouring work a reader could wrongly put here,
+   each with the scope that owns it by mention. The `Reads` and `Read by` relations carry the rest.
+3. **`## Rules`** — one `###` per topic. Under it, one line naming what the topic settles, then one
+   bullet per rule the line does not already say. An Open decision ends the rule it blocks as
+   `Waiting on [a decision](…)`.
+4. **`## Interface`** — one bullet per export: its name in code, then what a caller uses it for. A
+   plain toggle (not a heading toggle) holds the types and a table of field meanings; code comments
+   stay out of the types.
+5. **`## Home`** — the files this part creates. Only this scope claims them.
 
-A Draft stub holds only **Owns** until its first part pass.
+- **No example, no term definitions, no neighbour table, no design notes.**
+- **Never toggle a rule or a `Waiting on` decision.**
+- A Draft stub holds only its summary until its first part pass.
 
 ## Decision
 

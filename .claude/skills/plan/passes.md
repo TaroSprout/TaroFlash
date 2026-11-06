@@ -43,7 +43,8 @@ it. It runs here, with no subagent.
 > mode, a layout, a failure, an empty state. Then list every term the epic uses without defining
 > it. One line each, quoting the epic line it comes from. Report only; write nothing.
 
-Each state becomes a Product decision with a recommendation. Each term becomes a glossary line,
+Each state becomes a Product decision with a recommendation. Each term becomes a `Proposed`
+Glossary row with `Epics` set — or an alias on an existing row —
 drafted from the epic's own words, for the user to approve at the gate.
 
 ## Architecture pass — Architecture layer
@@ -70,7 +71,7 @@ Run both agents together.
 - Match each part to an existing Scope row of this epic by its job before creating one; a matched
   row gets `Architecture` set and keeps its body as old-shape input to its part pass.
 - Every unmatched part of the blind design becomes a Scope row: `Status = Draft`, `Architecture` set, `Reads`
-  set, and its one-sentence job as the body's **Owns** line.
+  set, and its one-sentence job as the body's summary.
 - Every existing system the build touches gets a System decision: keep, extend, replace or remove,
   with a reason. Recommend the blind design's shape by default; recommend extending an existing
   system only with a reason from the epic or the platform, never from the effort it saves.
@@ -83,7 +84,7 @@ Run both agents together, once per scope the next-action rule picks.
 **Current shape:**
 
 > Read-only. In `/Users/chris/Dev/Web/TaroFlash`, reconstruct how the app does this part's job
-> today: `<scope's Owns line>`. Trace every place the job happens, in every layout. For each one:
+> today: `<scope's summary>`. Trace every place the job happens, in every layout. For each one:
 > where it lives in the tree and where it renders, how it gets there, who holds its state and
 > whether the state survives a layout change, a close or a re-render, and every duplicate or
 > workaround. Cite `file:line` for every claim. Report facts only; propose nothing. Under 600
@@ -93,7 +94,7 @@ Run both agents together, once per scope the next-action rule picks.
 
 > Fetch these pages with the Notion fetch tool and read nothing else — no repository file, no other
 > page: the epic `<epic URL>`, this part `<scope URL>`, and its neighbours `<every neighbour scope
-URL>`. Read only the Owns line of this part; ignore the rest of its body. Treat the neighbours'
+URL>`. Read only the summary of this part; ignore the rest of its body. Treat the neighbours'
 > contracts as given and do not redesign them. Design the ideal inside of this part. Report, under
 > 600 words: its job in one plain sentence; its parts, each with what it knows and whom it feeds;
 > what it exposes and what it reads from which neighbour, as a short TypeScript sketch; its
@@ -103,12 +104,12 @@ URL>`. Read only the Owns line of this part; ignore the rest of its body. Treat 
 
 **Compare** the two reports and the scope's existing body. Sort every difference:
 
-| Difference                                   | Write                                               | `Last pass`       |
-| -------------------------------------------- | --------------------------------------------------- | ----------------- |
-| A sub-part another scope needs               | A child Scope row                                   | `New seam`        |
-| A line of the contract changes               | The contract                                        | `Boundary change` |
-| An Open decision still bears on the contract | The contract, with the decision linked at the claim | `Boundary change` |
-| None of the above                            | Design notes only                                   | `Fixed point`     |
+| Difference                                   | Write                                                            | `Last pass`       |
+| -------------------------------------------- | ---------------------------------------------------------------- | ----------------- |
+| A sub-part another scope needs               | A child Scope row                                                | `New seam`        |
+| A line of the contract changes               | The contract                                                     | `Boundary change` |
+| An Open decision still bears on the contract | The contract, with the decision linked at the claim              | `Boundary change` |
+| None of the above                            | Nothing on the scope; internal design becomes Internal decisions | `Fixed point`     |
 
 Questions go through the skill's routing table. Then check the leaf rule; a scope that fails it
 gets child scopes and keeps `New seam`. A scope that is not at `Fixed point` gets another part pass

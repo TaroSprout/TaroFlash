@@ -50,7 +50,7 @@ Each layer owns one decision level. A layer is done when every check in its row 
 
 | Layer        | Owns level | Done when                                                                                                                                                                                                                                             |
 | ------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Epic         | Product    | No Product decision is Open. The glossary defines every term the other pages use.                                                                                                                                                                     |
+| Epic         | Product    | No Product decision is Open. Every term the epic's pages use has an `Accepted` Glossary row.                                                                                                                                                          |
 | Architecture | System     | The page is in the [`pages`](./pages.md) shape. Every part is a Scope row. Every System decision is Decided. `Approved`.                                                                                                                              |
 | Scope        | Seam       | The page is in the `pages` shape. `Last pass = Fixed point`. It passes the leaf rule. No Seam decision it owns is Open. `Approved`.                                                                                                                   |
 | Spec         | —          | Its build plan starts with a tracer slice, and every slice names its scopes. The last tracer pass found no gap. `Approved`.                                                                                                                           |
@@ -99,22 +99,23 @@ On the first run that writes anything, set the epic's `Status` to `Planning` onl
 
 A finding goes to the layer that owns its level, never to the page where it was found.
 
-| Finding                                                                   | Goes to                                                                                          |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| A state a member reaches that the epic does not settle                    | Product decision, `Epic` set                                                                     |
-| A verdict on an existing system                                           | System decision, `Epic` and `Architecture` set                                                   |
-| How the plan is cut: a new part, a split, a merge, which scope owns what  | A planning question at the gate, in chat; never a Decisions row                                  |
-| A question whose answer changes what a scope exposes, guarantees or reads | Seam decision, `Owner scope` = the scope that produces the value, `Affects scopes` = the readers |
-| A sub-part another scope also needs                                       | New Scope row with `Parent` and `Reads` set; it gets its own part pass                           |
-| How a part works inside                                                   | The scope's design notes; an Internal decision with `Affects tickets` once tickets exist         |
-| An unverified assumption whose answer changes a seam or a member's view   | Open decision at that level; its recommendation says how to verify it                            |
+| Finding                                                                       | Goes to                                                                                          |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| A state a member reaches that the epic does not settle                        | Product decision, `Epic` set                                                                     |
+| A verdict on an existing system                                               | System decision, `Epic` and `Architecture` set                                                   |
+| How the plan is cut: a new part, a split, a merge, which scope owns what      | A planning question at the gate, in chat; never a Decisions row                                  |
+| A question whose answer changes what a scope exposes, guarantees or reads     | Seam decision, `Owner scope` = the scope that produces the value, `Affects scopes` = the readers |
+| A sub-part another scope also needs                                           | New Scope row with `Parent` and `Reads` set; it gets its own part pass                           |
+| A word a page needs that the Glossary lacks, or a synonym of an existing term | A `Proposed` Glossary row, or an alias on the existing row; asked at the gate in chat            |
+| How a part works inside                                                       | An Internal decision with `Affects scopes` set; `/groom` carries it into tickets                 |
+| An unverified assumption whose answer changes a seam or a member's view       | Open decision at that level; its recommendation says how to verify it                            |
 
 Write a decision only when no row already holds it: query Decisions on `Epic` first.
 
 ## Gate
 
-- **One batch, in two parts.** First, in chat, every planning question and every page waiting for
-  approval; the user answers in chat and the pass applies it to the pages. Then every Open Product,
+- **One batch, in two parts.** First, in chat, every planning question, every `Proposed` Glossary
+  term and every page waiting for approval; the user answers in chat and the pass applies it to the pages. Then every Open Product,
   System and Seam decision, which the user answers on its Decisions row.
 - **Numbered.** Each item: the question in product terms, the recommendation first, the realistic
   alternative after, and the pages it affects.
