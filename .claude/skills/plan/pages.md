@@ -64,13 +64,13 @@ the reference page; match it.
    (changes) or `−` (removes), then what changes in at most twelve words. Only this scope has a `+`
    line for a file.
 4. **`## Contract`** — one `###` per export, named in plain words. Under it, the signature in code
-   on its own line, then one line on what a caller uses it for, then one bullet per rule in the form _when …, …_, each one a test the builder can
-   write. An Open decision ends the rule it blocks as `Waiting on [a decision](…)`.
+   on its own line, then a collapsed toggle whose title is one line on what a caller uses it for.
+   Inside the toggle, one to-do item per rule, in the form _when …, …_, each one a test the builder
+   can write. An Open decision ends the rule it blocks as `Waiting on [a decision](…)`.
 5. **`## Types and fields`** — a toggle heading at the page's level 2, after the Contract: the types
    and a table of field meanings. Code comments stay out of the types.
 
 - **No example, no term definitions, no neighbour table, no design notes.**
-- **Never toggle a rule or a `Waiting on` decision.**
 - **A rule states an outcome, never its reason;** a consequence of another rule is not a rule.
 - **A fact with no trigger is a plain sentence, not a forced "when".** A rule that repeats its own
   heading, or tells a builder which file to edit, is cut.
