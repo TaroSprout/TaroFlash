@@ -12,10 +12,13 @@ The body shape of each planning page. A page whose body lacks these sections is 
 dock and the safe areas take.`
 - **Every term has an `Accepted` row in the Glossary database,** and every page uses it unchanged.
   A page defines no term; its `Glossary` relation lists the terms it uses.
-- **A decision is cited by a link on a short word** (`[decided](…)`, `Waiting on [a decision](…)`),
-  never by a mention, which prints the decision's full title.
+- **Every reference to another page is an inline link on words in the sentence,** never a Notion
+  mention, which prints the page's title as a chip. A decision links a short word
+  (`[decided](…)`, `Waiting on [a decision](…)`); a scope links its own name.
+  - Bad: `It does not draw the keys (<mention Dock>).`
+  - Good: `The [Dock](…) draws the keys.`
+- **A glossary term links to its Glossary row** at its first use on the page.
 - **One sentence holds one claim,** at most 25 words, in active voice and simple tense.
-- **A neighbour is a Notion mention,** never a name in brackets.
 - **No open question on a page.** It is a Decisions row; the page links the row at the claim it
   blocks.
 - **Mock values stay in the epic** — pixel sizes, inks, durations.
@@ -35,14 +38,14 @@ The app's terms live in one database that no epic owns.
 ## Architecture
 
 - **The body is `# Ideal shape` only** — prose, one bold-led paragraph per part, in epic terms. Each
-  paragraph names the part's scope by mention.
+  paragraph links the part's scope.
 - **Never add an inline view of Scopes or Decisions to the body.** The page layout shows the
   `Scopes` and `Decisions` relations as their own tabs.
 
 ## Spec
 
 1. **`# Build plan`** — one numbered line per slice: what a member can do once it ships, then the
-   scopes it needs by mention. Slice 1 is the tracer path.
+   scopes it needs, linked. Slice 1 is the tracer path.
 2. **`# Scopes`** — an inline linked view of Scopes, filtered on `Spec` to this page and sorted by
    `Order`.
 
@@ -54,7 +57,7 @@ who reads its ticket.
 1. **Summary** — one sentence, no heading: what the part does for a member, then the decision that
    set its shape, cited.
 2. **Boundary** — one sentence, no heading: the neighbouring work a reader could wrongly put here,
-   each with the scope that owns it by mention. The `Reads` and `Read by` relations carry the rest.
+   each with the scope that owns it linked. The `Reads` and `Read by` relations carry the rest.
 3. **`## Rules`** — one `###` per topic. Under it, one line naming what the topic settles, then one
    bullet per rule the line does not already say. An Open decision ends the rule it blocks as
    `Waiting on [a decision](…)`.
