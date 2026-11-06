@@ -22,6 +22,8 @@ dock and the safe areas take.`
 - **No open question on a page.** It is a Decisions row; the page links the row at the claim it
   blocks.
 - **Mock values stay in the epic** — pixel sizes, inks, durations.
+- **Inline code is gray** — `<span color="gray">`…`</span>` — never Notion's default red. Fenced
+  code blocks stay as they are.
 
 ## Glossary term
 
