@@ -58,15 +58,15 @@ who reads its ticket.
    set its shape, cited.
 2. **Boundary** — one sentence, no heading: the neighbouring work a reader could wrongly put here,
    each with the scope that owns it linked. The `Reads` and `Read by` relations carry the rest.
-3. **`## Rules`** — one `###` per topic. Under it, one line naming what the topic settles, then one
-   bullet per rule the line does not already say. An Open decision ends the rule it blocks as
-   `Waiting on [a decision](…)`.
-4. **`## Interface`** — one bullet per export: its name in code, then what a caller uses it for. A
-   plain toggle (not a heading toggle) holds the types and a table of field meanings; code comments
-   stay out of the types.
-5. **`## Home`** — a `txt` tree of the files the part touches. Each line is `+` (creates), `~`
+3. **Home** — a `txt` tree, no heading, of the files the part touches. Each line is `+` (creates), `~`
    (changes) or `−` (removes), then what changes in at most twelve words. Only this scope has a `+`
    line for a file.
+4. **`## Rules`** — one `###` per topic. Under it, one line naming what the topic settles, then one
+   bullet per rule the line does not already say. An Open decision ends the rule it blocks as
+   `Waiting on [a decision](…)`.
+5. **`## Interface`** — one bullet per export: its name in code, then what a caller uses it for. A
+   plain toggle (not a heading toggle) holds the types and a table of field meanings; code comments
+   stay out of the types.
 
 - **No example, no term definitions, no neighbour table, no design notes.**
 - **Never toggle a rule or a `Waiting on` decision.**
