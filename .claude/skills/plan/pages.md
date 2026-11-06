@@ -60,7 +60,8 @@ A Draft stub holds only **Owns** until its first part pass.
 
 ## Decision
 
-A decision reads on its own: a reader who has never opened the code or the scopes can make it.
+A decision is about the product or the build, never about how the plan is cut; that question goes
+to the gate in chat. A decision reads on its own: a reader who has never opened the code or the scopes can make it.
 
 - **The title names the choice as its options,** in plain words, no question mark.
   - Bad: `Overlay stack store: keep, extend or replace`
@@ -76,5 +77,4 @@ The body holds four sections, in this order:
    changes. Two or three options; a verify-first question lists what each result would lead to.
 4. **`### Decision`** — prefilled with the recommendation: the pick, then the one reason the other
    options lack. `Status = Decided` means the user accepted the text as it stands. A decision that
-   keeps something out of this build says what the build must not add, and is accepted as
-   `Out of scope`.
+   rules something out says what the build must not add.

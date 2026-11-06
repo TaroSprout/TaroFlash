@@ -301,7 +301,7 @@ the lane `/work` pulls from.
   Fable himself when he wants it. Never leave `Assignee` empty or `Me`. `/work` pins each subagent to
   this model.
 - **Every decision in the ticket's `Decisions` relation is carried before `Ready`:** a `Decided` or
-  `Ticketed` one by an AC or `## Tech details` line that links it, an `Out of scope` one by a negative
+  `Ticketed` one by an AC or `## Tech details` line that links it, one that rules something out by a negative
   AC that links it. A linked decision still `Open` keeps the ticket in `Backlog`.
 - A ticket still carrying an unmade design or taste call does **not** reach `Ready`, even labelled
   "decide during pairing" — settling it is exactly what this pass exists to do. The only thing that

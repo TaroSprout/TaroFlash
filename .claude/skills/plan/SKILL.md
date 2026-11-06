@@ -48,13 +48,13 @@ pass and its subagent briefs in [`passes`](./passes.md).
 
 Each layer owns one decision level. A layer is done when every check in its row holds.
 
-| Layer        | Owns level | Done when                                                                                                                                                                                                                                      |
-| ------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Epic         | Product    | No Product decision is Open. The glossary defines every term the other pages use.                                                                                                                                                              |
-| Architecture | System     | The page is in the [`pages`](./pages.md) shape. Every part is a Scope row. Every System decision is Decided. `Approved`.                                                                                                                       |
-| Scope        | Seam       | The page is in the `pages` shape. `Last pass = Fixed point`. It passes the leaf rule. No Seam decision it owns is Open. `Approved`.                                                                                                            |
-| Spec         | —          | Its build plan starts with a tracer slice, and every slice names its scopes. The last tracer pass found no gap. `Approved`.                                                                                                                    |
-| Ticket       | Internal   | Every slice has its tickets, each with `Scopes` and `Slice` set. Every `Decided` and `Out of scope` decision has tickets in `Affects tickets`. The decision check found nothing above Internal and no unmet decision. `/groom` set it `Ready`. |
+| Layer        | Owns level | Done when                                                                                                                                                                                                                                             |
+| ------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Epic         | Product    | No Product decision is Open. The glossary defines every term the other pages use.                                                                                                                                                                     |
+| Architecture | System     | The page is in the [`pages`](./pages.md) shape. Every part is a Scope row. Every System decision is Decided. `Approved`.                                                                                                                              |
+| Scope        | Seam       | The page is in the `pages` shape. `Last pass = Fixed point`. It passes the leaf rule. No Seam decision it owns is Open. `Approved`.                                                                                                                   |
+| Spec         | —          | Its build plan starts with a tracer slice, and every slice names its scopes. The last tracer pass found no gap. `Approved`.                                                                                                                           |
+| Ticket       | Internal   | Every slice has its tickets, each with `Scopes` and `Slice` set. Every `Decided` decision with `Affects scopes` set has tickets in `Affects tickets`. The decision check found nothing above Internal and no unmet decision. `/groom` set it `Ready`. |
 
 **The leaf rule.** A scope stops splitting when one builder can build it, every open question about
 it leaves its contract unchanged, and no part of its inside has a seam another scope uses. A part
@@ -100,7 +100,8 @@ A finding goes to the layer that owns its level, never to the page where it was 
 | Finding                                                                   | Goes to                                                                                          |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | A state a member reaches that the epic does not settle                    | Product decision, `Epic` set                                                                     |
-| A verdict on an existing system, or a new part at architecture level      | System decision, `Epic` and `Architecture` set                                                   |
+| A verdict on an existing system                                           | System decision, `Epic` and `Architecture` set                                                   |
+| How the plan is cut: a new part, a split, a merge, which scope owns what  | A planning question at the gate, in chat; never a Decisions row                                  |
 | A question whose answer changes what a scope exposes, guarantees or reads | Seam decision, `Owner scope` = the scope that produces the value, `Affects scopes` = the readers |
 | A sub-part another scope also needs                                       | New Scope row with `Parent` and `Reads` set; it gets its own part pass                           |
 | How a part works inside                                                   | The scope's design notes; an Internal decision with `Affects tickets` once tickets exist         |
@@ -110,12 +111,13 @@ Write a decision only when no row already holds it: query Decisions on `Epic` fi
 
 ## Gate
 
-- **One batch:** every Open Product, System and Seam decision, and every page waiting for approval.
+- **One batch, in two parts.** First, in chat, every planning question and every page waiting for
+  approval; the user answers in chat and the pass applies it to the pages. Then every Open Product,
+  System and Seam decision, which the user answers on its Decisions row.
 - **Numbered.** Each item: the question in product terms, the recommendation first, the realistic
   alternative after, and the pages it affects.
 - **Every call a pass made that is not quoted from the epic is named,** so the user can overrule it.
-- **The user accepts a row by setting `Status = Decided`, or `Out of scope` for a decision that keeps
-  something out of this build;** its prefilled `### Decision` is the answer. Apply it to every page
+- **The user accepts a row by setting `Status = Decided`;** its prefilled `### Decision` is the answer. Apply it to every page
   it affects; then assess again.
 - **A row sent back** (a comment, or an edited `### Decision`) gets its `### Decision` redrafted from the
   user's words and stays `Open` until the user accepts it.
@@ -124,7 +126,7 @@ Write a decision only when no row already holds it: query Decisions on `Epic` fi
 
 ## Change and staleness
 
-- **A changed answer never edits an accepted row** (`Decided`, `Out of scope`, `Ticketed`, `Shipped`). Set it `Superseded` and write a new row.
+- **A changed answer never edits an accepted row** (`Decided`, `Ticketed`, `Shipped`). Set it `Superseded` and write a new row.
 - **When a decision changes,** move every `Approved` page in its `Affects` fields back to `In Review`,
   with a comment that names the decision.
 - **When an `Approved` scope's contract changes,** move every scope in its `Read by` and every ticket
@@ -133,8 +135,8 @@ Write a decision only when no row already holds it: query Decisions on `Epic` fi
 ## Finish
 
 - **Move a `Decided` decision to `Ticketed`** once every ticket in its `Affects tickets` links it at
-  an AC or `## Tech details` line. An `Out of scope` decision keeps its status; its tickets carry it
-  as a negative AC.
+  an AC or `## Tech details` line. A decision that rules something out is carried as a negative AC.
+  A decision that no longer bears on a scope or ticket comes off that relation; the decision stands.
 - **`Shipped` is `board-agent`'s,** set at `DONE` once every ticket a `Ticketed` decision affects is
   complete; `/plan` never sets it.
 - When every ticket passes the decision check, list the tickets for `/groom`, in `Slice` order.

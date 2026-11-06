@@ -126,7 +126,7 @@ altitude. Hold every changed line against the concern's rule family:
 
 - **`decision-conformance`** — read the decisions file, then the whole diff against it: a change that
   contradicts a `Decided` or `Ticketed` decision, a decision a ticket links that the diff never carries
-  out, and anything the diff adds that an `Out of scope` decision rules out. Quote the decision's
+  out, and anything the diff adds that a decision rules out. Quote the decision's
   title in each finding.
 
 A single line can fail more than one gate in a concern; report each failure, not just the first.

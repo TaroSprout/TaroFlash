@@ -131,10 +131,10 @@ build plan on the spec: the traced path is slice 1.
 
 1. **Cut.** Dispatch one `ticket-author` per slice, in one message. Each ticket gets `Epic`,
    `Scopes`, `Slice` and `Status = Backlog`, and its body links its scopes rather than restating
-   them. The brief names every `Decided` and `Out of scope` decision that affects the slice's
+   them. The brief names every `Decided` decision that affects the slice's
    scopes; each ticket that carries one lists it in `Affects tickets` and links it at the AC that
-   carries it, an `Out of scope` one as a negative AC.
-2. **Coverage.** Query Decisions on `Epic`: a `Decided` or `Out of scope` decision with `Affects
+   carries it, a decision that rules something out as a negative AC.
+2. **Coverage.** Query Decisions on `Epic`: a `Decided` decision with `Affects
 scopes` set and no `Affects tickets` fails the Ticket layer. Re-brief the `ticket-author` of the
    slice that owns its scope.
 3. **Decision check** — one blind agent per ticket, in one message:
@@ -145,7 +145,8 @@ scopes` set and no `Affects tickets` fails the Ticket layer. Re-brief the `ticke
    > type, a file, a name, a value. Give each a level: Product (what a member sees), System (which
    > system does it), Seam (what crosses to another scope) or Internal (only this ticket). One line
    > each, quoting the line that leaves it open. Then list every linked decision the ticket does not
-   > carry out, and every AC that contradicts one; an `Out of scope` decision needs a negative AC.
+   > carry out, and every AC that contradicts one; a decision that rules something out needs a
+   > negative AC.
    > Report only.
 
 4. Product, System and Seam findings go through the routing table. A decision the ticket does not
