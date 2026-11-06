@@ -72,9 +72,14 @@ the reference page; match it.
 - **No example, no term definitions, no neighbour table, no design notes.**
 - **Never toggle a rule or a `Waiting on` decision.**
 - **A rule states an outcome, never its reason;** a consequence of another rule is not a rule.
+- **A fact with no trigger is a plain sentence, not a forced "when".** A rule that repeats its own
+  heading, or tells a builder which file to edit, is cut.
+  - Bad: `When the header takes its height, --header-height gives it.`
+  - Good: `The header's height is --header-height.`
 - **A part with no export of its own** (a layout, a set of styles) names each `###` for what it
   places or exposes, with the file or attribute in code on the line below.
-- A Draft stub holds only its summary until its first part pass.
+- A Draft stub holds its summary, then each rule already known as a bullet, until its first part
+  pass.
 
 ## Decision
 
