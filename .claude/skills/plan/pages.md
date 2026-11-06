@@ -29,9 +29,10 @@ The app's terms live in one database that no epic owns.
 
 - **`Term`** is the word as pages and copy use it; **`Meaning`** is one line, variants included.
 - **One thing gets one term.** A variant is part of its meaning, never a new term.
-- **No two terms share a head word**, and an alias is never a term of its own.
-  - Bad: `side keys` next to `side dock`.
-  - Good: `content padding` next to `dock lane`.
+- **No two terms a reader could swap**, and an alias is never a term of its own. A family of
+  compounds around one word is fine.
+  - Bad: `measurer` next to `Measurement`.
+  - Good: `dock lane`, `dock key` and `dock popover` side by side.
 - **`Aliases`** lists the other words pages or code use for the same thing, so a reviewer can find
   and replace them.
 
