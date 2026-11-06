@@ -192,8 +192,6 @@ overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
 - **`Status`** — `select`, the decision's path from question to shipped code:
   - `Open` — waiting on the user; its `### Decision` holds the recommendation.
   - `Decided` — accepted; its effect still needs tickets.
-  - `Out of scope` — accepted that this build adds none of it; tickets carry it as a negative AC and
-    review checks the diff adds none of it. It keeps this status.
   - `Ticketed` — every ticket in `Affects tickets` links it at the line that carries it.
   - `Shipped` — every ticket it affects is complete; set by `board-agent` at `DONE`.
   - `Superseded` — replaced by a newer row; an accepted row is never edited.

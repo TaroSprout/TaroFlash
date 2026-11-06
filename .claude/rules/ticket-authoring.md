@@ -109,8 +109,8 @@ Six gates on every AC, on top of [`authoring`](./authoring.md):
 - **No implementation.** An AC pins the _design_ decision (placement, host, copy, states, behaviour),
   never the _implementation_ (which composable, how it's wired) — that rides a companion line in
   `## Tech details`.
-- **An AC that carries a decision links its Decisions row** at the end of the line; an `Out of scope`
-  decision is carried by a negative AC ("no fold layout is added").
+- **An AC that carries a decision links its Decisions row** at the end of the line; a decision
+  that rules something out is carried by a negative AC ("no fold layout is added").
 - **A hedge routes, it never writes.** The ticket stays in `Backlog` for `/groom`; the fork never
   lands in the criterion.
 
