@@ -75,4 +75,6 @@ The body holds four sections, in this order:
 3. **`### Options`** — one bullet per realistic option: what it means, what it costs, what it
    changes. Two or three options; a verify-first question lists what each result would lead to.
 4. **`### Decision`** — prefilled with the recommendation: the pick, then the one reason the other
-   options lack. `Status = Decided` means the user accepted the text as it stands.
+   options lack. `Status = Decided` means the user accepted the text as it stands. A decision that
+   keeps something out of this build says what the build must not add, and is accepted as
+   `Out of scope`.
