@@ -189,8 +189,14 @@ overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
   options and the prefilled decision (→ [`pages`](../skills/plan/pages.md#decision)).
 - **`Level`** — `select`: `Product` · `System` · `Seam` · `Internal`. Product, System and Seam are the
   user's to decide; Internal is `/groom`'s.
-- **`Status`** — `select`: `Open` · `Decided` · `Superseded`. A changed answer supersedes its row and
-  starts a new one; a `Decided` row is never edited.
+- **`Status`** — `select`, the decision's path from question to shipped code:
+  - `Open` — waiting on the user; its `### Decision` holds the recommendation.
+  - `Decided` — accepted; its effect still needs tickets.
+  - `Out of scope` — accepted that this build adds none of it; tickets carry it as a negative AC and
+    review checks the diff adds none of it. It keeps this status.
+  - `Ticketed` — every ticket in `Affects tickets` links it at the line that carries it.
+  - `Shipped` — every ticket it affects is complete; set by `board-agent` at `DONE`.
+  - `Superseded` — replaced by a newer row; an accepted row is never edited.
 - **`Epic`** — relation to the Epic Board, reciprocal with the epic's **`Decisions`**.
 - **`Architecture`** — relation to Architectures, reciprocal with the architecture's **`Decisions`**:
   set on every System decision; the architecture's layout shows them as a tab.

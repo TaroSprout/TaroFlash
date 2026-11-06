@@ -55,8 +55,7 @@ tier.
 What each value means and the live quarter set are owned by
 [`task-board-schema.md`](./task-board-schema.md) — read it, don't restate it here.
 
-A ticket stays in its epic regardless of `Target` — the epic is the resurfacing anchor, not a
-graveyard. `/backlog` fills `Target` **theme-grouped**: an epic's tickets stay together in one home
+A ticket stays in its epic regardless of `Target` — the epic is the resurfacing anchor. `/backlog` fills `Target` **theme-grouped**: an epic's tickets stay together in one home
 quarter, with **priority driving cross-quarter overflow** (P0/P1 in the home quarter, P2/P3 spilling
 to the next), whole secondary/deferred epics pushed to the furthest planned quarter, and On-Hold
 tickets defaulting there too. Leave `Target` empty at capture; `/backlog` sets it (see
@@ -110,6 +109,8 @@ Six gates on every AC, on top of [`authoring`](./authoring.md):
 - **No implementation.** An AC pins the _design_ decision (placement, host, copy, states, behaviour),
   never the _implementation_ (which composable, how it's wired) — that rides a companion line in
   `## Tech details`.
+- **An AC that carries a decision links its Decisions row** at the end of the line; an `Out of scope`
+  decision is carried by a negative AC ("no fold layout is added").
 - **A hedge routes, it never writes.** The ticket stays in `Backlog` for `/groom`; the fork never
   lands in the criterion.
 
@@ -218,7 +219,7 @@ template's content is still present alongside the authored sections
 
 <!-- in-scope fog: questions you can tell are coming but can't phrase sharply yet -->
 
-## Out of scope
+## Graveyard
 
 <!-- ruled beyond this epic's goal; never graduates back -->
 ```
@@ -235,9 +236,9 @@ it's still fog where you know — that's the half that tells the next session wh
   patch may graduate into three tickets, or none.
 - **Graduating a patch deletes its bullet.** It now lives in exactly one place — its ticket. Skip
   this and the section becomes a stale second index that contradicts the board.
-- Excludes what's already ticketed, already decided, or out of scope.
+- Excludes what's already ticketed, already decided, or in the graveyard.
 
-**`## Out of scope`** — work consciously ruled past this epic's goal. Scope, not sharpness, lands it
+**`## Graveyard`** — work consciously ruled past this epic's goal, never to return. Scope, not sharpness, lands it
 here. One line + why. If an existing ticket turns out to sit here, move it to `Won't Do` and leave
 the line.
 
