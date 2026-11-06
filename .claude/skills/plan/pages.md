@@ -58,19 +58,19 @@ who reads its ticket.
 1. **Summary** — one sentence, no heading: what the part does for a member, then the decision that
    set its shape, cited.
 2. **Boundary** — one sentence, no heading: the neighbouring work a reader could wrongly put here,
-   each with the scope that owns it linked. The `Reads` and `Read by` relations carry the rest.
+   each with the scope or page that owns it linked. An ownership line is never a rule. The `Reads` and `Read by` relations carry the rest.
 3. **Home** — a `txt` tree, no heading, of the files the part touches. Each line is `+` (creates), `~`
    (changes) or `−` (removes), then what changes in at most twelve words. Only this scope has a `+`
    line for a file.
-4. **`## Rules`** — one `###` per topic. Under it, one line naming what the topic settles, then one
-   bullet per rule the line does not already say. An Open decision ends the rule it blocks as
-   `Waiting on [a decision](…)`.
-5. **`## Interface`** — one bullet per export: its name in code, then what a caller uses it for. A
-   plain toggle (not a heading toggle) holds the types and a table of field meanings; code comments
+4. **`## Contract`** — one `###` per export, named in code. Under it, one line on what a caller
+   uses it for, then one bullet per rule in the form _when …, …_, each one a test the builder can
+   write. An Open decision ends the rule it blocks as `Waiting on [a decision](…)`. A plain toggle
+   (not a heading toggle) at the end holds the types and a table of field meanings; code comments
    stay out of the types.
 
 - **No example, no term definitions, no neighbour table, no design notes.**
 - **Never toggle a rule or a `Waiting on` decision.**
+- **A rule states an outcome, never its reason;** a consequence of another rule is not a rule.
 - A Draft stub holds only its summary until its first part pass.
 
 ## Decision
