@@ -6,11 +6,8 @@ description: >-
   this codebase. Reads the epic, its linked architecture if one exists, and the real code, writes the
   spec to a Specs page in Notion with one related Scopes row per mechanism, and walks it through three gates — outline, direction,
   decisions — with blind subagents testing the page before each later gate, so the user only answers
-  the decisions that are theirs. Stops when the user approves the page; it cuts no tickets, `/groom`
-  takes it from there. Read-only on source. Trigger on `/spec`, "spec this epic", "spec the build",
-  "how does this get built". `/architect` designs the ideal shape laundered of the codebase; `/spec`
-  wins whenever the question is how the build lands in this codebase. `/spec-old` is the superseded
-  flow and never wins a spec request.
+  the decisions that are theirs. Superseded by `/plan`, which wins every spec or planning request.
+  Trigger only on `/spec`.
 argument-hint: '[<epic URL or ID> | <free-text target>]'
 arguments:
   - name: '[target]'

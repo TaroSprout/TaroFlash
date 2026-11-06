@@ -1,0 +1,157 @@
+---
+name: plan
+description: >-
+  Plans an epic from whatever state it is in to groomable tickets that a builder can build with no
+  decision of its own. Reconciles instead of running a fixed sequence: every run reads the epic, its
+  architecture, spec, scopes, tickets and decisions, checks each against its done-when rules, works
+  the earliest failing check with blind and current-shape subagents, and stops at one batched gate
+  of the decisions that are the user's. Owns the Decisions database and the shape of every planning
+  page. Read-only on source. Trigger on `/plan`, "plan this epic", "spec this epic", "how does this
+  get built", "where is this epic at". `/plan` wins every spec or planning request; `/spec` and
+  `/spec-old` are superseded. `/architect` stays a standalone design pass the user runs by hand;
+  `/groom` still owns one ticket's insides and `Ready`.
+argument-hint: '[<epic URL or ID> | <free text>] [--assess]'
+arguments:
+  - name: '[target]'
+    description: An Epic Board URL or ID, or free text naming the epic. Omit to be asked.
+  - name: '--assess'
+    description: Report the state of every planning page and the next action, then stop. No passes, no writes.
+allowed-tools: Read, Grep, Glob, Bash, Agent, mcp__notion__notion-fetch, mcp__notion__notion-search, mcp__notion__notion-query-data-sources, mcp__notion__notion-get-comments, mcp__notion__notion-create-pages, mcp__notion__notion-update-page, mcp__notion__notion-create-view, mcp__notion__notion-get-async-task
+lastUpdated: 2026-11-06T00:00:00Z
+---
+
+# Plan
+
+`/plan` takes an epic to the point where every ticket is groomable and no builder makes a decision
+above internal level. An epic can start in any state — a one-line idea, an architecture, scopes in
+any shape, tickets already groomed — so every run starts by assessing, never by assuming a stage.
+
+```
+assess every page → work the earliest failing check (passes run in parallel)
+                  → route every finding to the layer that owns it
+                  → repeat until only the user's decisions remain → ⛔ gate → stop
+```
+
+Agents do the discovery. The user decides Product, System and Seam decisions and approves pages.
+Field names, options and data-source URLs live in
+[`task-board-schema`](../../rules/task-board-schema.md); page bodies in [`pages`](./pages.md); each
+pass and its subagent briefs in [`passes`](./passes.md).
+
+## Args
+
+- **Epic URL or ID** → fetch it and plan that epic.
+- **Free text** → find the matching epic on the Epic Board; ask when two match or none does.
+- **Nothing** → ask which epic.
+- **`--assess`** → run Assess, print its report and the next action, and stop.
+
+## The layers
+
+Each layer owns one decision level. A layer is done when every check in its row holds.
+
+| Layer        | Owns level | Done when                                                                                                                                  |
+| ------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Epic         | Product    | No Product decision is Open. The glossary defines every term the other pages use.                                                          |
+| Architecture | System     | The page is in the [`pages`](./pages.md) shape. Every part is a Scope row. Every System decision is Decided. `Approved`.                   |
+| Scope        | Seam       | The page is in the `pages` shape. `Last pass = Fixed point`. It passes the leaf rule. No Seam decision it owns is Open. `Approved`.        |
+| Spec         | —          | Its build plan starts with a tracer slice, and every slice names its scopes. The last tracer pass found no gap. `Approved`.                |
+| Ticket       | Internal   | Every slice has its tickets, each with `Scopes` and `Slice` set. The decision check found nothing above Internal. `/groom` set it `Ready`. |
+
+**The leaf rule.** A scope stops splitting when one builder can build it, every open question about
+it leaves its contract unchanged, and no part of its inside has a seam another scope uses. A part
+that fails one splits into child scopes (`Parent` set), each of which gets its own part pass.
+
+## Assess
+
+1. **Read everything.** The epic and its comments; its `Architecture`, `Spec`, Scopes (query on
+   `Architecture` or `Spec`), tickets (query Tasks on `Epic`) and Decisions (query on `Epic`), each
+   with its comments, resolved ones included.
+2. **Give every page one state:**
+   - **missing** — the layer has no page yet.
+   - **old shape** — the body is not in the `pages` shape. Its content is input to the next pass,
+     never trusted as done.
+   - **failing** — name the check that fails.
+   - **done** — every check in its row holds.
+3. **Count the open questions written on pages** — a `Not yet specified` or `Open questions` bullet,
+   an `Open:` or `⚠️ unverified` line, an `Unknowns` bullet. A page that holds one fails, whatever
+   else it holds.
+4. **Fold in comments first.** A comment that answers a decision is applied before any pass runs.
+5. **Report** one table: layer, page, state, failing check, open questions on the page. Under
+   `--assess`, add the next action and stop.
+
+On the first run that writes anything, set the epic's `Status` to `Planning` only when it is
+`Backlog`; leave a later status as it is.
+
+## Next action
+
+- **Import before any other pass.** While a page holds an open question in its text that no Decisions row holds, run the import
+  pass (→ [`passes`](./passes.md)) first, for every such page in one run.
+- **Then work the earliest layer that has a failing page:** Epic, Architecture, Scopes, Spec, Tickets.
+  A missing page is created by its layer's pass.
+- **Order scopes by `Reads`.** A scope runs its part pass once every scope it reads holds a contract,
+  stub or full. Scopes with no unmet `Reads` run their passes in parallel.
+- **An Open decision blocks only what it affects.** Work every page that no Open decision affects.
+- **Run until blocked.** Stop when every remaining action waits on an Open Product, System or Seam
+  decision, or on an approval. Then open the gate.
+
+## Route every finding
+
+A finding goes to the layer that owns its level, never to the page where it was found.
+
+| Finding                                                                   | Goes to                                                                                          |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| A state a member reaches that the epic does not settle                    | Product decision, `Epic` set                                                                     |
+| A verdict on an existing system, or a new part at architecture level      | System decision, `Epic` and `Architecture` set                                                   |
+| A question whose answer changes what a scope exposes, guarantees or reads | Seam decision, `Owner scope` = the scope that produces the value, `Affects scopes` = the readers |
+| A sub-part another scope also needs                                       | New Scope row with `Parent` and `Reads` set; it gets its own part pass                           |
+| How a part works inside                                                   | The scope's design notes; an Internal decision with `Affects tickets` once tickets exist         |
+| An unverified assumption whose answer changes a seam or a member's view   | Open decision at that level; its recommendation says how to verify it                            |
+
+Write a decision only when no row already holds it: query Decisions on `Epic` first.
+
+## Gate
+
+- **One batch:** every Open Product, System and Seam decision, and every page waiting for approval.
+- **Numbered.** Each item: the question in product terms, the recommendation first, the realistic
+  alternative after, and the pages it affects.
+- **Every call a pass made that is not quoted from the epic is named,** so the user can overrule it.
+- **The user accepts a row by setting `Status = Decided`;** its prefilled `### Decision` is the answer. Apply it to every page
+  it affects; then assess again.
+- **A row sent back** (a comment, or an edited `### Decision`) gets its `### Decision` redrafted from the
+  user's words and stays `Open` until the user accepts it.
+- **Set `Approved` only on the user's word,** page by page.
+- **Edit an epic line only after the user says yes** to the exact change.
+
+## Change and staleness
+
+- **A changed answer never edits a Decided row.** Set it `Superseded` and write a new row.
+- **When a decision changes,** move every `Approved` page in its `Affects` fields back to `In Review`,
+  with a comment that names the decision.
+- **When an `Approved` scope's contract changes,** move every scope in its `Read by` and every ticket
+  in its `Tickets` back to `In Review` the same way.
+
+## Finish
+
+- When every ticket passes the decision check, list the tickets for `/groom`, in `Slice` order.
+- When every ticket is `Ready` and no decision is Open, set the epic's `Status` to `Ready` only
+  when it is `Planning`.
+
+## Other skills
+
+- **`/architect`** is user-invoked only, so `/plan` never calls it. A page it wrote is input: old
+  shape until its parts are Scope rows.
+- **`/groom`** owns a ticket's insides and `Ready`. `/plan` never sets a ticket `Ready`.
+- **The `ticket-author` agent** is the only writer of tickets; `/plan` dispatches it.
+
+## Guardrails
+
+- **Read-only on source.** Never edit, format, test, commit or open a PR against the codebase.
+- **Write only this epic's planning pages:** its Architecture, Spec, Scopes and Decisions, and its
+  tickets through `ticket-author`. Any other page changes only on the user's word.
+- **Never delete.** A merged-away scope or a replaced decision is set `Superseded`.
+- **Read back every Notion write** (→ [`task-board-schema`](../../rules/task-board-schema.md)).
+
+## When NOT to invoke
+
+- A single-file change — build it.
+- One ticket's design — `/groom` it.
+- User-invoked only.
