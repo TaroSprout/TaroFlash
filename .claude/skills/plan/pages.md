@@ -64,7 +64,9 @@ who reads its ticket.
 4. **`## Interface`** — one bullet per export: its name in code, then what a caller uses it for. A
    plain toggle (not a heading toggle) holds the types and a table of field meanings; code comments
    stay out of the types.
-5. **`## Home`** — the files this part creates. Only this scope claims them.
+5. **`## Home`** — a `txt` tree of the files the part touches. Each line is `+` (creates), `~`
+   (changes) or `−` (removes), then what changes in at most twelve words. Only this scope has a `+`
+   line for a file.
 
 - **No example, no term definitions, no neighbour table, no design notes.**
 - **Never toggle a rule or a `Waiting on` decision.**
