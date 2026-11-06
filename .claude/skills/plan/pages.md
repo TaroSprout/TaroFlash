@@ -53,13 +53,14 @@ The app's terms live in one database that no epic owns.
 ## Scope
 
 A scope is read by planners — the user, `/plan`'s passes and `ticket-author` — never by a builder,
-who reads its ticket.
+who reads its ticket. [Dock contract](https://app.notion.com/p/40f0953c224c81309d65d0ce7665680c) is
+the reference page; match it.
 
 1. **Summary** — one sentence, no heading: what the part does for a member, then the decision that
    set its shape, cited.
 2. **Boundary** — one sentence, no heading: the neighbouring work a reader could wrongly put here,
    each with the scope or page that owns it linked. An ownership line is never a rule. The `Reads` and `Read by` relations carry the rest.
-3. **Home** — a `txt` tree, no heading, of the files the part touches. Each line is `+` (creates), `~`
+3. **File map** — a `txt` tree, no heading, of the files the part touches. Each line is `+` (creates), `~`
    (changes) or `−` (removes), then what changes in at most twelve words. Only this scope has a `+`
    line for a file.
 4. **`## Contract`** — one `###` per export, named in plain words. Under it, the signature in code
@@ -71,6 +72,8 @@ who reads its ticket.
 - **No example, no term definitions, no neighbour table, no design notes.**
 - **Never toggle a rule or a `Waiting on` decision.**
 - **A rule states an outcome, never its reason;** a consequence of another rule is not a rule.
+- **A part with no export of its own** (a layout, a set of styles) names each `###` for what it
+  places or exposes, with the file or attribute in code on the line below.
 - A Draft stub holds only its summary until its first part pass.
 
 ## Decision
