@@ -57,8 +57,8 @@ who reads its ticket.
 
 1. **Summary** — one sentence, no heading: what the part does for a member, then the decision that
    set its shape, cited.
-2. **Boundary** — a gray callout headed **Not here**, no heading: one bullet per piece of
-   neighbouring work a reader could wrongly put here, as _work: owner_, the owner linked. An ownership line is never a rule. The `Reads` and `Read by` relations carry the rest.
+2. **Boundary** — one sentence, no heading: the neighbouring work a reader could wrongly put here,
+   each with the scope or page that owns it linked. An ownership line is never a rule. The `Reads` and `Read by` relations carry the rest.
 3. **Home** — a `txt` tree, no heading, of the files the part touches. Each line is `+` (creates), `~`
    (changes) or `−` (removes), then what changes in at most twelve words. Only this scope has a `+`
    line for a file.
