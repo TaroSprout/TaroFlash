@@ -29,8 +29,10 @@ constants; change a field here once and every consumer follows.
 - **Epic Board** data source: `collection://2510953c-224c-80b7-9bb0-000b5384a47d`
 - **Architectures** data source: `collection://713fa84a-1f8d-43f3-b002-96cc126f6e5c`
 - **Specs** data source: `collection://5d43037a-6459-475c-8803-7bc114aa5a1b`
-- **Scopes** data source: `collection://2ec93ddf-ef63-47c6-8837-0268d0f60178` — one row per spec
-  mechanism (see [Spec scopes](#spec-scopes)).
+- **Scopes** data source: `collection://2ec93ddf-ef63-47c6-8837-0268d0f60178` — one row per part
+  of an epic's architecture (see [Scopes](#scopes)).
+- **Decisions** data source: `collection://6b17a2b6-4d9c-4f85-a8d2-6168fff8cf1b` — one row per
+  planning decision (see [Decisions](#decisions)).
 - **Default page templates** — pass the matching one on every `notion-create-pages`, always, so the
   page inherits that table's default icon + field defaults, never created without it:
   - Task Board: `template_id: 3af0953c224c800d984cf0b443d67d20`
@@ -148,13 +150,50 @@ overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
 - **`ID`** — read-only `auto_increment`. **Never set it.** Tickets are referred to as `#<n>` /
   `TARO-<n>`.
 
-## Spec scopes
+### Planning fields on tickets
 
-- **`Spec`** — relation to Specs, reciprocal with the spec's **`Scopes`** field; write only `Spec`.
+- **`Scopes`** — relation to Scopes, reciprocal with the scope's **`Tickets`**; write only `Scopes`.
+- **`Slice`** — `number`, the ticket's slice in its spec's build plan, from 1.
+- **`Decisions`** — reciprocal of a decision's `Affects tickets`; read-only from the ticket side.
+
+## Planning pages
+
+**Architectures, Specs and Scopes share one `Status`** — `select`: `Draft` · `In Review` ·
+`Approved` · `Superseded`. The Epic Board's `Status` (`status` type) is `Backlog` · `Planning` ·
+`Ready` · `In Dev` · `Done`; `Planning` means `/plan` is working it, `Ready` means every ticket is
+`Ready`.
+
+### Scopes
+
+- **`Architecture`** — relation to Architectures, reciprocal with the architecture's **`Scopes`**;
+  write only `Architecture`.
+- **`Spec`** — relation to Specs, reciprocal with the spec's **`Scopes`**; write only `Spec`.
+- **`Parent`** / **`Children`** — self-relation pair for a split; write only `Parent`.
+- **`Reads`** / **`Read by`** — self-relation pair: the scopes whose contract this one reads; write
+  only `Reads`.
+- **`Last pass`** — `select`: `New seam` · `Boundary change` · `Fixed point`, the result of the
+  scope's latest part pass.
+- **`Tickets`** — reciprocal of a ticket's `Scopes`; read-only from the scope side.
+- **`Decisions`** / **`Owned decisions`** — reciprocals of a decision's `Affects scopes` and
+  `Owner scope`; read-only from the scope side.
 - **`Order`** — `number`, the scope's position on its spec, from 1.
-- **`Status`** — `select`: `Draft` · `In Review` · `Approved` · `Superseded`, the same options as
-  Specs'.
 - **`ID`** — read-only `auto_increment`, shown as `SCOPE-<n>`. **Never set it.**
-- **The spec page lists its scopes through one inline linked view of Scopes**, filtered on `Spec` to
-  that page and sorted by `Order` — add it with `notion-create-view` (`parent_page_id`), never a
-  hand-written list of links.
+- **The architecture lists its scopes through its page layout's `Scopes` tab,** never an inline view.
+- **The spec lists its scopes through one inline linked view of Scopes**, filtered on `Spec` and
+  sorted by `Order`, added with `notion-create-view` (`parent_page_id`), never a hand-written list of
+  links.
+
+### Decisions
+
+- **`Question`** — title, the choice named as its options. The body holds the question, today, the
+  options and the prefilled decision (→ [`pages`](../skills/plan/pages.md#decision)).
+- **`Level`** — `select`: `Product` · `System` · `Seam` · `Internal`. Product, System and Seam are the
+  user's to decide; Internal is `/groom`'s.
+- **`Status`** — `select`: `Open` · `Decided` · `Superseded`. A changed answer supersedes its row and
+  starts a new one; a `Decided` row is never edited.
+- **`Epic`** — relation to the Epic Board, reciprocal with the epic's **`Decisions`**.
+- **`Architecture`** — relation to Architectures, reciprocal with the architecture's **`Decisions`**:
+  set on every System decision; the architecture's layout shows them as a tab.
+- **`Owner scope`** — relation to Scopes: for a Seam decision, the scope that produces the value.
+- **`Affects scopes`**, **`Affects tickets`** — relations to the pages built on the answer.
+- **`ID`** — read-only `unique_id`, shown as `DEC-<n>`. **Never set it.**
