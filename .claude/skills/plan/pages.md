@@ -64,9 +64,9 @@ who reads its ticket.
    line for a file.
 4. **`## Contract`** — one `###` per export, named in code. Under it, one line on what a caller
    uses it for, then one bullet per rule in the form _when …, …_, each one a test the builder can
-   write. An Open decision ends the rule it blocks as `Waiting on [a decision](…)`. A plain toggle
-   (not a heading toggle) at the end holds the types and a table of field meanings; code comments
-   stay out of the types.
+   write. An Open decision ends the rule it blocks as `Waiting on [a decision](…)`.
+5. **`## Types and fields`** — a toggle heading at the page's level 2, after the Contract: the types
+   and a table of field meanings. Code comments stay out of the types.
 
 - **No example, no term definitions, no neighbour table, no design notes.**
 - **Never toggle a rule or a `Waiting on` decision.**
