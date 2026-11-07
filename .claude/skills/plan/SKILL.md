@@ -110,6 +110,7 @@ A finding goes to the layer that owns its level, never to the page where it was 
 | A sub-part another scope also needs                                           | New Scope row with `Parent` and `Reads` set; it gets its own part pass                                                   |
 | A word a page needs that the Glossary lacks, or a synonym of an existing term | A `Proposed` Glossary row, or an alias on the existing row; asked at the gate in chat                                    |
 | How a part works inside                                                       | An Internal decision with `Affects scopes` set; `/groom` carries it into tickets                                         |
+| A question the repo, its rules or the epic already answers                    | Answered on the page from that source; never a Decisions row or a Spike                                                  |
 | A question only a device, a browser or the code can answer                    | A Spike ticket, cut at once by `ticket-author`, never a Decisions row; build tickets that need it get it in `Blocked By` |
 
 Write a decision only when no row already holds it: query Decisions on `Epic` first.
