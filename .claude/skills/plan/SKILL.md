@@ -122,8 +122,8 @@ Write a decision only when no row already holds it: query Decisions on `Epic` fi
 - **Every call a pass made that is not quoted from the epic is named,** so the user can overrule it.
 - **The user accepts a row by setting `Status = Decided`;** its prefilled `### Decision` is the answer. Apply it to every page
   it affects; then assess again.
-- **A row sent back** (a comment, or an edited `### Decision`) gets its `### Decision` redrafted from the
-  user's words and stays `Open` until the user accepts it.
+- **A row the user sets to `Revise`** gets its `### Decision` redrafted from the user's comment or
+  edit, then goes back to `Open` for the user to accept. Work every `Revise` row before any pass.
 - **Set `Approved` only on the user's word,** page by page.
 - **Edit an epic line only after the user says yes** to the exact change.
 
