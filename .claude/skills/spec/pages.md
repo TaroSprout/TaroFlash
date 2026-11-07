@@ -54,7 +54,7 @@ The app's terms live in one database that no epic owns.
 
 ## Scope
 
-A scope is read by planners — the user, `/plan`'s passes and `ticket-author` — never by a builder,
+A scope is read by planners — the user, `/spec`'s passes and `ticket-author` — never by a builder,
 who reads its ticket. [Dock contract](https://app.notion.com/p/40f0953c224c81309d65d0ce7665680c) is
 the reference page; match it.
 

@@ -162,7 +162,7 @@ overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
 
 **Architectures, Specs and Scopes share one `Status`** — `select`: `Draft` · `In Review` ·
 `Approved` · `Superseded`. The Epic Board's `Status` (`status` type) is `Backlog` · `Planning` ·
-`Ready` · `In Dev` · `Done`; `Planning` means `/plan` is working it, `Ready` means every ticket is
+`Ready` · `In Dev` · `Done`; `Planning` means `/spec` is working it, `Ready` means every ticket is
 `Ready`.
 
 ### Scopes
@@ -188,17 +188,19 @@ overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
 ### Decisions
 
 - **`Question`** — title, `place · what varies`. The body holds the question, today, the options and
-  the prefilled decision (→ [`pages`](../skills/plan/pages.md#decision)).
+  the prefilled decision (→ [`pages`](../skills/spec/pages.md#decision)).
 - **`Level`** — `select`: `Product` · `System` · `Seam` · `Internal`. Product, System and Seam are the
   user's to decide; Internal is `/groom`'s.
 - **`Status`** — `select`, the decision's path from question to shipped code:
   - `Open` — waiting on the user's review in Notion; its `### Decision` holds the recommendation.
     Every body change returns a row here.
-  - `Revise` — the user sent it back; `/plan` redrafts it as suggested edits and returns it to `Open`.
+  - `Revise` — the user sent it back; `/spec` redrafts it as suggested edits and returns it to `Open`.
   - `Decided` — accepted; its effect still needs tickets.
   - `Ticketed` — every ticket in `Affects tickets` links it at the line that carries it.
   - `Shipped` — every ticket it affects is complete; set by `board-agent` at `DONE`.
   - `Superseded` — replaced by a newer row; a `Ticketed` or `Shipped` row is never edited.
+- **`Applied`** — `checkbox`, checked by `spec-page-author` once a `Decided` row is written into
+  every page in its `Affects` fields.
 - **`Epic`** — relation to the Epic Board, reciprocal with the epic's **`Decisions`**.
 - **`Architecture`** — relation to Architectures, reciprocal with the architecture's **`Decisions`**:
   set on every System decision; the architecture's layout shows them as a tab.
