@@ -54,7 +54,7 @@ The app's terms live in one database that no epic owns.
 
 ## Scope
 
-A scope is read by planners — the user, `/plan`'s passes and `ticket-author` — never by a builder,
+A scope is read by planners — the user, `/spec`'s passes and `ticket-author` — never by a builder,
 who reads its ticket. [Dock contract](https://app.notion.com/p/40f0953c224c81309d65d0ce7665680c) is
 the reference page; match it.
 
@@ -98,7 +98,7 @@ to the gate in chat. A decision reads on its own: a reader who has never opened 
 The body, in this order:
 
 1. **The question** — root prose, no heading: one sentence ending in `?`, with every concrete value.
-2. **`Today`** — a closed `h3` toggle heading (`<toggle heading="h3">Today`): what exists and what
+2. **`Today`** — a closed toggle in body text (`<toggle>Today`), not a heading: what exists and what
    works, then what a member sees break or what the epic leaves open. Facts only, each one from the
    code, the epic or a scope.
 3. **`### Options`** — one closed toggle per realistic option (`<toggle>`): its title is the option
