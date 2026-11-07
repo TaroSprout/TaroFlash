@@ -39,8 +39,8 @@ report holds, in this order:
    - state: `missing`, `old shape`, `failing` or `done`
    - the check that fails
    - open questions written on it, each as its exact line
-3. **Comments to fold in:** each comment that has no reply and isn't resolved: the page, the
-   comment's exact text, and the row or line it answers.
+3. **Comments to fold in:** each comment that isn't resolved: the page, the comment's
+   exact text, and the row or line it answers.
 4. **Decisions to work:** each with its ID and URL, under these four groups:
    - `Revise` rows
    - `Decided` rows with `Applied` unchecked, with their `Affects` fields

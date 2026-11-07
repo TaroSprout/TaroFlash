@@ -1,7 +1,7 @@
 ---
 name: decision-author
 description: The only writer of Decisions rows for `/spec`, and of the `Waiting on [a decision](…)` links that point at them. Creates rows, redrafts them as Notion suggested edits, renames them, sets `Status`, folds in comments that answer one, and imports open questions written on planning pages. Spawn from `/spec` with a list of decision work; never designs a part and never writes a scope's contract.
-tools: Read, mcp__notion__notion-fetch, mcp__notion__notion-query-data-sources, mcp__notion__notion-get-comments, mcp__notion__notion-create-pages, mcp__notion__notion-update-page, mcp__notion__notion-create-suggested-edit, mcp__notion__notion-get-suggested-edit, mcp__notion__notion-get-async-task
+tools: Read, mcp__notion__notion-fetch, mcp__notion__notion-query-data-sources, mcp__notion__notion-get-comments, mcp__notion__notion-create-pages, mcp__notion__notion-update-page, mcp__notion__notion-create-suggested-edit, mcp__notion__notion-get-suggested-edit, mcp__notion__notion-set-discussion-resolved, mcp__notion__notion-get-async-task
 model: opus
 ---
 
@@ -39,7 +39,8 @@ The epic's URL, the run folder, and one or more jobs:
 - **Link at the claim.** On an architecture page or a scope, the claim a row blocks ends with
   `Waiting on [a decision](<row URL>)`. On the epic, leave the line as it is and return the
   replacement as a gate item.
-- **Reply on the comment you folded in** with the row's link, prefixed `🤖 Claude:`.
+- **Resolve every comment you fold in or revise from,** never reply to it (→
+  [`SKILL.md`](../skills/spec/SKILL.md) § Gate).
 - **Read back every write.** Fetch each new row, and read each suggested edit back with
   `get-suggested-edit`.
 

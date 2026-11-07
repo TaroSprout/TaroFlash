@@ -107,7 +107,7 @@ An open question written on a page — a `Not yet specified` or `Open questions`
 ## Next action
 
 - **Fold and revise before any pass.** Comments that answer a decision, and `Revise` rows, go to
-  `decision-author` first.
+  `decision-author` first; a comment on any other planning page goes to `spec-page-author`.
 - **Import next.** While a page holds an open question that no Decisions row holds, `decision-author`
   imports every such page in one job.
 - **Apply.** `Decided` rows with `Applied` unchecked go to `spec-page-author`.
@@ -157,6 +157,9 @@ reviewed in Notion, never listed here. Its items come from the agents' receipts.
 - **Only asks.** No edits the run will raise later, no list of what it does next.
 - **The user answers decisions on their rows:** accepting the suggested edits and setting
   `Decided`, or setting `Revise` with a comment. The next run applies them.
+- **A comment the run applies is resolved, never replied to.** The agent that writes its feedback
+  resolves the comment once the write is read back and the page is reviewable again — `Open` for a
+  decision, `In Review` for any other page. It never replies and never leaves the comment open.
 - **The user's chat answers go to the agent that owns the page:** a planning question or a Glossary
   term to `spec-page-author`, an epic edit to `spec-page-author` with the exact change.
 - **Set `Approved` only on the user's word,** page by page.
