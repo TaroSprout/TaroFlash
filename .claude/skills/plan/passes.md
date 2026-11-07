@@ -39,8 +39,10 @@ it. It runs here, with no subagent.
 A question only a device, a browser or the code can answer is a Spike, never a Decisions row.
 
 1. **Cut it at once** through `ticket-author`: `Type = Spike`, `Epic` and `Scopes` set, `Status = Backlog`.
-2. **The body** holds `## Product description` (the question), `## Today` (what is known and what is
-   not), and `## Outcomes`: one bullet per possible result and what it changes, scope by scope.
+2. **The body uses the ticket sections** (→ [`ticket-authoring`](../../rules/ticket-authoring.md)):
+   `## Product description` holds the question; `## Acceptance criteria` holds one finding per line
+   that the spike must report; `## Tech details` holds what each possible result changes, scope by
+   scope.
 3. **One spike per session of checking:** questions answered on the same device or in the same
    browser pass share one spike.
 4. **On the scopes,** the rule it blocks ends with `Waiting on [a spike](…)`.
