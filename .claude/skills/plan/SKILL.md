@@ -16,8 +16,8 @@ arguments:
     description: An Epic Board URL or ID, or free text naming the epic. Omit to be asked.
   - name: '--assess'
     description: Report the state of every planning page and the next action, then stop. No passes, no writes.
-allowed-tools: Read, Grep, Glob, Bash, Agent, mcp__notion__notion-fetch, mcp__notion__notion-search, mcp__notion__notion-query-data-sources, mcp__notion__notion-get-comments, mcp__notion__notion-create-pages, mcp__notion__notion-update-page, mcp__notion__notion-create-view, mcp__notion__notion-get-async-task
-lastUpdated: 2026-11-06T00:00:00Z
+allowed-tools: Read, Grep, Glob, Bash, Agent, mcp__notion__notion-fetch, mcp__notion__notion-search, mcp__notion__notion-query-data-sources, mcp__notion__notion-get-comments, mcp__notion__notion-create-pages, mcp__notion__notion-update-page, mcp__notion__notion-create-view, mcp__notion__notion-get-async-task, mcp__notion__notion-create-suggested-edit, mcp__notion__notion-get-suggested-edit
+lastUpdated: 2026-11-07T00:00:00Z
 ---
 
 # Plan
@@ -75,8 +75,8 @@ that fails one splits into child scopes (`Parent` set), each of which gets its o
    an `Open:` or `⚠️ unverified` line, an `Unknowns` bullet. A page that holds one fails, whatever
    else it holds.
 4. **Fold in comments first.** A comment that answers a decision is applied before any pass runs.
-5. **Report** one table: layer, page, state, failing check, open questions on the page. Under
-   `--assess`, add the next action and stop.
+5. **Report** one table: layer, page, state, failing check, open questions on the page — under
+   `--assess` only, with the next action, then stop. A full run keeps the table out of the gate.
 
 On the first run that writes anything, set the epic's `Status` to `Planning` only when it is
 `Backlog`; leave a later status as it is.
@@ -117,22 +117,32 @@ Write a decision only when no row already holds it: query Decisions on `Epic` fi
 
 ## Gate
 
-- **One batch, in two parts.** First, in chat, every planning question, every `Proposed` Glossary
-  term and every page waiting for approval; the user answers in chat and the pass applies it to the pages. Then every Open Product,
-  System and Seam decision, which the user answers on its Decisions row.
-- **Numbered.** Each item: the question in product terms, the recommendation first, the realistic
-  alternative after, and the pages it affects.
-- **Every call a pass made that is not quoted from the epic is named,** so the user can overrule it.
-- **The user accepts a row by setting `Status = Decided`;** its prefilled `### Decision` is the answer. Apply it to every page
-  it affects; then assess again.
-- **A row the user sets to `Revise`** gets its `### Decision` redrafted from the user's comment or
-  edit, then goes back to `Open` for the user to accept. Work every `Revise` row before any pass.
+The gate is the user's to-do list in chat: only what has no Decisions row to review. Decisions are
+reviewed in Notion, never listed here.
+
+- **Open with the Notion line** — `N decisions wait in Notion`, linking the epic's Decisions view —
+  then the count of chat items and the reply format: `Reply e.g. "1 a, 2 yes"`. No Assess table,
+  no page states, no notes on how the run went.
+- **Chat items, numbered:**
+  - **Planning questions** — how the plan is cut. The situation in one sentence, lettered options
+    `a)` `b)`, the run's pick marked, and in one clause the cost that separates them.
+  - **`Proposed` Glossary terms** — the term, its one-line meaning, accept or rename.
+  - **Epic edits** — the exact change, quoted, yes or no.
+  - **Pages ready for `Approved`** — yes or no, each.
+- **Product terms only.** No scope names, no skill vocabulary.
+- **Only asks.** No edits the run will raise later, no list of what it does next.
+- **The user answers decisions on their rows:** accepting the suggested edits and setting
+  `Decided`, or setting `Revise` with a comment. Apply each `Decided` row to every page it affects;
+  then assess again.
+- **A row the user sets to `Revise`** is redrafted from the user's comment or edit as suggested edits
+  and set back to `Open`. Work every `Revise` row before any pass.
 - **Set `Approved` only on the user's word,** page by page.
 - **Edit an epic line only after the user says yes** to the exact change.
 
 ## Change and staleness
 
-- **A changed answer never edits an accepted row** (`Decided`, `Ticketed`, `Shipped`). Set it `Superseded` and write a new row.
+- **A changed answer on a `Decided` row** is a suggested edit on its body, and the row goes back to
+  `Open`. A `Ticketed` or `Shipped` row is never edited: set it `Superseded` and write a new row.
 - **When a decision changes,** move every `Approved` page in its `Affects` fields back to `In Review`,
   with a comment that names the decision.
 - **When an `Approved` scope's contract changes,** move every scope in its `Read by` and every ticket

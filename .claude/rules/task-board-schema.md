@@ -187,17 +187,18 @@ overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
 
 ### Decisions
 
-- **`Question`** — title, the choice named as its options. The body holds the question, today, the
-  options and the prefilled decision (→ [`pages`](../skills/plan/pages.md#decision)).
+- **`Question`** — title, `place · what varies`. The body holds the question, today, the options and
+  the prefilled decision (→ [`pages`](../skills/plan/pages.md#decision)).
 - **`Level`** — `select`: `Product` · `System` · `Seam` · `Internal`. Product, System and Seam are the
   user's to decide; Internal is `/groom`'s.
 - **`Status`** — `select`, the decision's path from question to shipped code:
-  - `Open` — waiting on the user; its `### Decision` holds the recommendation.
-  - `Revise` — the user sent it back; `/plan` redrafts its `### Decision` and returns it to `Open`.
+  - `Open` — waiting on the user's review in Notion; its `### Decision` holds the recommendation.
+    Every body change returns a row here.
+  - `Revise` — the user sent it back; `/plan` redrafts it as suggested edits and returns it to `Open`.
   - `Decided` — accepted; its effect still needs tickets.
   - `Ticketed` — every ticket in `Affects tickets` links it at the line that carries it.
   - `Shipped` — every ticket it affects is complete; set by `board-agent` at `DONE`.
-  - `Superseded` — replaced by a newer row; an accepted row is never edited.
+  - `Superseded` — replaced by a newer row; a `Ticketed` or `Shipped` row is never edited.
 - **`Epic`** — relation to the Epic Board, reciprocal with the epic's **`Decisions`**.
 - **`Architecture`** — relation to Architectures, reciprocal with the architecture's **`Decisions`**:
   set on every System decision; the architecture's layout shows them as a tab.
