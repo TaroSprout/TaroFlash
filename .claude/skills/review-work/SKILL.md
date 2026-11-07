@@ -1,13 +1,15 @@
 ---
 name: review-work
-description: The code-review swarm `/work` runs before opening any PR — one review pass over a diff for a single concern (`--concern <name>`, e.g. `comment-placement`, `comment-authoring`, `code-style`, `test-authoring`, `test-integrity`) held against that concern's review lens with strong prejudice. A concern is a rule-family lens (every changed line held against a rule file), a semantic lens reasoning relationally (`test-integrity`), or a placement lens producing a brief for another agent to act on (`comment-placement`). Report-only: it never edits or commits; the caller routes the fixes or, for `comment-placement`, dispatches `comment-author` from its brief. `/work` § 4e fans out one `swarm-reviewer` per concern in the roster below over the integration branch; standalone it runs every concern over the current branch. Trigger on `/review-work`, "review the work", "harness review", "check comment/code-style/test conformance". `/code-review` stays the separate, general correctness/bug-hunt tool — this swarm's lenses stay bounded to the roster below.
+description: The code-review swarm `/work` runs before opening any PR — one review pass over a diff for a single concern (`--concern <name>`, e.g. `comment-placement`, `comment-authoring`, `code-style`, `test-authoring`, `test-integrity`, `decision-conformance`) held against that concern's review lens with strong prejudice. A concern is a rule-family lens (every changed line held against a rule file), a semantic lens reasoning relationally (`test-integrity`, `decision-conformance`), or a placement lens producing a brief for another agent to act on (`comment-placement`). Report-only: it never edits or commits; the caller routes the fixes or, for `comment-placement`, dispatches `comment-author` from its brief. `/work` § 4e fans out one `swarm-reviewer` per concern in the roster below over the integration branch; standalone it runs every concern over the current branch. Trigger on `/review-work`, "review the work", "harness review", "check comment/code-style/test conformance". `/code-review` stays the separate, general correctness/bug-hunt tool — this swarm's lenses stay bounded to the roster below.
 allowed-tools: Read, Grep, Glob, Bash
 arguments:
   - name: --concern <name>
-    description: The single concern to enforce — a row in the Concern roster (`comment-placement`, `comment-authoring`, `code-style`, `test-authoring`, `test-integrity`). Omit to run every roster row in sequence, for standalone human use.
+    description: The single concern to enforce — a row in the Concern roster (`comment-placement`, `comment-authoring`, `code-style`, `test-authoring`, `test-integrity`, `decision-conformance`). Omit to run every roster row in sequence, for standalone human use.
+  - name: --decisions <path>
+    description: For `decision-conformance` only — the decisions file `/work` § 4e has `board-agent` write, holding every decision the run's tickets link. Without it the concern reports that it was skipped.
   - name: --base <ref>
     description: The ref to diff against for scope (default `master`). Everything the tree changed since `<ref>` is in scope. For `comment-authoring` in the § 4e pipeline, the caller passes the tip just before the `comment-author` sweep landed, so the diff is exactly the sweep's own commits, never the builders' diff.
-argument-hint: '[--concern <name>] [--base <ref>]'
+argument-hint: '[--concern <name>] [--base <ref>] [--decisions <path>]'
 lastUpdated: 2026-09-11T00:00:00Z
 ---
 
@@ -48,13 +50,14 @@ Each row is one concern: a review lens, the rule family it loads, the paths it's
 the model it runs on. `--concern <name>` picks one row. Adding a concern is one row here pointing at
 a rule file — no new agent, no change to `/work` § 4e.
 
-| `--concern`         | Lens        | Rule family — read in full before judging                                                                                                 | In-scope changed paths                                                                                     | Model  |
-| ------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------ |
-| `comment-placement` | placement   | [`comment-authoring`](../../knowledge/comment-authoring.md) + its [`examples`](../../knowledge/comment-authoring/examples.md) spoke       | `src/**`, `supabase/**/*.{ts,sql}`, `scripts/**`, `tests/**` — **including** `.css`/`.scss` under `src/**` | opus   |
-| `comment-authoring` | rule-family | [`comment-authoring`](../../knowledge/comment-authoring.md) + its [`examples`](../../knowledge/comment-authoring/examples.md) spoke       | the `comment-author` sweep's own commits, scoped via `--base` — see `--base`'s own description above       | sonnet |
-| `code-style`        | rule-family | [`code-style`](../../rules/code-style.md) + all six spokes: `phases`, `nesting`, `responsibility`, `variants`, `reactivity`, `signatures` | `src/**/*.{ts,vue}`                                                                                        | sonnet |
-| `test-authoring`    | rule-family | [`test-authoring`](../../rules/test-authoring.md)                                                                                         | `tests/**`, `supabase/functions/**/*.test.ts`                                                              | sonnet |
-| `test-integrity`    | semantic    | [`test-authoring/integrity`](../../rules/test-authoring/integrity.md)                                                                     | `tests/**`, `supabase/functions/**/*.test.ts`                                                              | opus   |
+| `--concern`            | Lens        | Rule family — read in full before judging                                                                                                 | In-scope changed paths                                                                                     | Model  |
+| ---------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------ |
+| `comment-placement`    | placement   | [`comment-authoring`](../../knowledge/comment-authoring.md) + its [`examples`](../../knowledge/comment-authoring/examples.md) spoke       | `src/**`, `supabase/**/*.{ts,sql}`, `scripts/**`, `tests/**` — **including** `.css`/`.scss` under `src/**` | opus   |
+| `comment-authoring`    | rule-family | [`comment-authoring`](../../knowledge/comment-authoring.md) + its [`examples`](../../knowledge/comment-authoring/examples.md) spoke       | the `comment-author` sweep's own commits, scoped via `--base` — see `--base`'s own description above       | sonnet |
+| `code-style`           | rule-family | [`code-style`](../../rules/code-style.md) + all six spokes: `phases`, `nesting`, `responsibility`, `variants`, `reactivity`, `signatures` | `src/**/*.{ts,vue}`                                                                                        | sonnet |
+| `test-authoring`       | rule-family | [`test-authoring`](../../rules/test-authoring.md)                                                                                         | `tests/**`, `supabase/functions/**/*.test.ts`                                                              | sonnet |
+| `test-integrity`       | semantic    | [`test-authoring/integrity`](../../rules/test-authoring/integrity.md)                                                                     | `tests/**`, `supabase/functions/**/*.test.ts`                                                              | opus   |
+| `decision-conformance` | semantic    | the `--decisions` file: each linked decision's title, status and `### Decision` text                                                      | `src/**`, `supabase/**`, `ios/**`                                                                          | opus   |
 
 ## Strong prejudice
 
@@ -120,6 +123,11 @@ altitude. Hold every changed line against the concern's rule family:
 - **`test-integrity`** — read the full changed test files together, not line by line: a contradictory
   expected value for the same behavior/path across two changed tests, an assertion that contradicts
   the source's actual contract, or overlapping/duplicate coverage the batch introduced across files.
+
+- **`decision-conformance`** — read the decisions file, then the whole diff against it: a change that
+  contradicts a `Decided` or `Ticketed` decision, a decision a ticket links that the diff never carries
+  out, and anything the diff adds that a decision rules out. Quote the decision's
+  title in each finding.
 
 A single line can fail more than one gate in a concern; report each failure, not just the first.
 

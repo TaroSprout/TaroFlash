@@ -2,7 +2,7 @@
 name: spec-old
 description: >-
   The previous /spec flow, kept for reference: works an epic's spec out one mechanism at a time,
-  writing each mechanism's draft to its own Scopes row under a Specs page and revising it from review. Superseded by `/spec`,
+  writing each mechanism's draft to its own Scopes row under a Specs page and revising it from review. Superseded by `/plan`,
   which wins every spec request. Trigger only on `/spec-old`.
 argument-hint: '[<epic URL or ID> | <free-text target>]'
 arguments:

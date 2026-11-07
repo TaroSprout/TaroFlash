@@ -72,15 +72,23 @@ body.
 `id`, `reason`. Write `Status = Blocked`, then **append** a one-line reason + what's needed into the
 body.
 
+### `DECISIONS`
+
+`ids`, `path`. Query the Decisions data source for every row whose `Affects tickets` holds one of the
+ids and whose `Status` is `Decided` or `Ticketed`. Fetch each and write one block per
+row to `path`: its title, `Status`, the ticket ids it affects, and its `### Decision` text verbatim.
+Return the row count.
+
 ### `DONE`
 
-`id`. Write `Status = Done`. Called only from `/work`'s Full cleanup, once that ticket's PR has
+`id`. Write `Status = Done`. Then, for every `Ticketed` decision whose `Affects tickets` holds `id`,
+set it `Shipped` when every ticket it affects is in the `complete` group. Called only from `/work`'s Full cleanup, once that ticket's PR has
 already merged — the merge check is the orchestrator's to have made before this call, not yours to
 re-verify.
 
 ## Hard limits
 
-- **Only** the Task Board and Epic Board data sources named in `task-board-schema.md` — never a
+- **Only** the Task Board, Epic Board and Decisions data sources named in `task-board-schema.md` — never a
   backup or duplicate.
 - **Never write code, open a PR, or touch anything outside Notion** but the one payload file per
   candidate you write in `SELECT`.

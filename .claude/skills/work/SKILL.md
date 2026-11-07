@@ -1,7 +1,7 @@
 ---
 name: work
 description: >-
-  The main entrypoint for writing code — a Task Board ticket, a whole epic, or a freeform instruction, executed autonomously and in parallel. `/work <ID> …` claims and works named tickets. `/work` (no args) pulls the top unblocked `Ready` tickets by priority (`--count N`, default 1). `/work --epic <name|url>` works an entire epic in topological waves over `Blocked By`. `/work "<instruction>"` runs one freeform build with no board interaction at all. This session is the orchestrator: it runs from wherever it was spawned, delegates every Notion read/write to the `board-agent`, fans out one worktree-isolated `ticket-builder` per unit of work pinned to its `Assignee` model, then checkpoints with you for a live review round on the branch it just built before any PR opens, dispatching your fixes the same way — never edited inline by the orchestrator — until you close the round. A pre-PR review pipeline (`swarm-reviewer` running `review-work`, one agent per concern, each on the model its roster row names) then reviews the integration branch — rule-family lenses (code-style, test-authoring) and the semantic `test-integrity` lens run first, then the placement lens (`comment-placement`) briefs a `comment-author` sweep, then `comment-authoring` reviews that sweep's own commits — before any PR opens. PRs open after that, and a lighter PR-feedback round follows the same way. It never opens a source file, never reads Notion JSON, never merges. It sets `Done` only at Full
+  The main entrypoint for writing code — a Task Board ticket, a whole epic, or a freeform instruction, executed autonomously and in parallel. `/work <ID> …` claims and works named tickets. `/work` (no args) pulls the top unblocked `Ready` tickets by priority (`--count N`, default 1). `/work --epic <name|url>` works an entire epic in topological waves over `Blocked By`. `/work "<instruction>"` runs one freeform build with no board interaction at all. This session is the orchestrator: it runs from wherever it was spawned, delegates every Notion read/write to the `board-agent`, fans out one worktree-isolated `ticket-builder` per unit of work pinned to its `Assignee` model, then checkpoints with you for a live review round on the branch it just built before any PR opens, dispatching your fixes the same way — never edited inline by the orchestrator — until you close the round. A pre-PR review pipeline (`swarm-reviewer` running `review-work`, one agent per concern, each on the model its roster row names) then reviews the integration branch — rule-family lenses (code-style, test-authoring) and the semantic `test-integrity` and `decision-conformance` lenses run first, then the placement lens (`comment-placement`) briefs a `comment-author` sweep, then `comment-authoring` reviews that sweep's own commits — before any PR opens. PRs open after that, and a lighter PR-feedback round follows the same way. It never opens a source file, never reads Notion JSON, never merges. It sets `Done` only at Full
   cleanup (§ Full cleanup), gated on every PR the run produced already being merged — everywhere else
   in the run, closing the loop is yours. Trigger on `/work`, "work the board", "work this epic", "work
   several tickets".
@@ -263,22 +263,24 @@ it for that lens to hold a comment against. The pipeline runs the non-comment co
 first, sweeps in the comments a dedicated agent writes, then closes with `comment-authoring` reviewing that
 sweep.
 
-**Round 1 — every concern but `comment-authoring`.** Dispatch one
+**Round 1 — every concern but `comment-authoring`.** First dispatch `board-agent` with `DECISIONS`
+(every ticket id the run worked, and a path in the run directory); pass that path to
+`decision-conformance` as `--decisions`. A freeform run has no tickets, so it skips that concern. Then dispatch one
 [`swarm-reviewer`](../../agents/swarm-reviewer.md) per remaining roster row in
 [`review-work`](../../skills/review-work/SKILL.md) — `comment-placement`, `code-style`, `test-authoring`,
-`test-integrity` — in a single message so they run concurrently, **each `Agent` call's `model:` set from that
-concern's roster row** (opus for `comment-placement` and `test-integrity`, sonnet for the others), each running
+`test-integrity`, `decision-conformance` — in a single message so they run concurrently, **each `Agent` call's `model:` set from that
+concern's roster row** (opus for `comment-placement`, `test-integrity` and `decision-conformance`, sonnet for the others), each running
 `review-work --concern <name>` over that diff. **The count is the roster's, not the branch count**: a
 nine-branch run is still one `swarm-reviewer` per concern. They are **read-only**, never edit. `test-authoring`
 and `test-integrity` review the tests § 4d's round-close dispatch already wrote, same as any other finding — the
 lenses judge those tests, never decide whether a branch needs any.
 
-A **rule-family finding** (`code-style`, `test-authoring`) and a **`test-integrity` finding** route the same
-way: the run ledger's _files touched_ column (§ Run ledger) maps the file to its branch (`git blame` the
+A **rule-family finding** (`code-style`, `test-authoring`), a **`test-integrity` finding** and a
+**`decision-conformance` finding** route the same way: the run ledger's _files touched_ column (§ Run ledger) maps the file to its branch (`git blame` the
 integration line to break a tie), and the fix dispatches through **§ 4d's dispatch-and-merge-forward mechanic**
 on the owning branch — a two-branch `test-integrity` finding is the orchestrator's routing call, attributed to
 whichever branch fits more naturally or split across both. **A fix belonging to no branch already in flight
-opens a new PR for it directly.** Repeat until `code-style`, `test-authoring`, and `test-integrity` all come
+opens a new PR for it directly.** Repeat until `code-style`, `test-authoring`, `test-integrity` and `decision-conformance` all come
 back `clean`.
 
 `comment-placement`'s report is not a violation to fix — it's a **brief**: every site the diff earns a comment
