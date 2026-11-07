@@ -193,6 +193,7 @@ overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
   user's to decide; Internal is `/groom`'s.
 - **`Status`** — `select`, the decision's path from question to shipped code:
   - `Open` — waiting on the user; its `### Decision` holds the recommendation.
+  - `Revise` — the user sent it back; `/plan` redrafts its `### Decision` and returns it to `Open`.
   - `Decided` — accepted; its effect still needs tickets.
   - `Ticketed` — every ticket in `Affects tickets` links it at the line that carries it.
   - `Shipped` — every ticket it affects is complete; set by `board-agent` at `DONE`.
