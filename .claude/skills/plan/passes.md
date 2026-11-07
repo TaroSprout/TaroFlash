@@ -46,7 +46,8 @@ A question only a device, a browser or the code can answer is a Spike, never a D
 3. **One spike per session of checking:** questions answered on the same device or in the same
    browser pass share one spike.
 4. **On the scopes,** the rule it blocks ends with `Waiting on [a spike](…)`.
-5. **A Decisions row that holds the question** is set `Superseded`, its body linking the spike.
+5. **A Decisions row that holds the question** is set `Superseded`, its body linking the spike, its `Affects tickets` set to the spike, and its
+   scope relations cleared.
 
 ## Epic pass — Epic layer
 
