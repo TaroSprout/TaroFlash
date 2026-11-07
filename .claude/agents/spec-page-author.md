@@ -28,6 +28,9 @@ The epic's URL, the run folder, and one or more jobs:
 - **Spike result:** a `Done` spike. Write its result into the scopes it names. A result that fits
   none of the outcomes it listed is a new finding.
 - **Stale:** pages to move back to `In Review`, each with the change behind it.
+- **Planning question:** a question about how the plan is cut. Write it as a `Planning question:`
+  line on every scope its answer would re-cut, word for word. Given the user's answer, write the
+  answer and remove the line (→ [`SKILL.md`](../skills/spec/SKILL.md) § Assess).
 - **Comment:** a user comment on a page you own. Write its feedback, set the page `In Review`, and
   resolve the comment, never reply to it (→ [`SKILL.md`](../skills/spec/SKILL.md) § Gate).
 
@@ -43,7 +46,8 @@ The epic's URL, the run folder, and one or more jobs:
 
 ## What you return
 
-A receipt of eight lines or fewer:
+Write the receipt to the receipt path your job names, and return only that path — the message you
+return holds nothing else. The receipt is eight lines or fewer:
 
 - The pages you changed, by ID.
 - The new findings, one line each. Each has its level, the pages it affects, and the exact claim it

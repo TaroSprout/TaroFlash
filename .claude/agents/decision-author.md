@@ -46,7 +46,8 @@ The epic's URL, the run folder, and one or more jobs:
 
 ## What you return
 
-A receipt of five lines or fewer:
+Write the receipt to the receipt path your job names, and return only that path — the message you
+return holds nothing else. The receipt is five lines or fewer:
 
 - the rows you created, redrafted or superseded, by ID
 - each gate item, word for word: an epic line to replace, or a call you made that no source

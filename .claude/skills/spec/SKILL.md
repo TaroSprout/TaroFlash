@@ -3,21 +3,22 @@ name: spec
 description: >-
   Takes an epic from whatever state it is in to groomable tickets that a builder can build with no
   decision of its own. Reconciles instead of running a fixed sequence: every run has an assessor
-  agent read the epic's planning pages in Notion and check each against its done-when rules, works
-  the earliest failing check through writer and design agents, and stops at one batched gate of the
-  user's decisions. The main session coordinates and never reads a page body. Owns the Decisions
-  database and the shape of every planning page. Read-only on source. Trigger on `/spec`, "spec
-  this epic", "plan this epic", "how does this get built", "where is this epic at". `/spec` wins
-  every spec or epic-planning request over the built-in `/plan`. `/architect` stays a standalone
-  design pass the user runs by hand; `/groom` still owns one ticket's insides and `Ready`.
+  agent read the epic's planning pages in Notion and check each against its done-when rules, runs
+  one bounded wave of the work whose inputs are settled through writer and design agents, and stops
+  at a batched gate of the user's decisions; the next run starts the next wave. The main session
+  coordinates and never reads a page body. Owns the Decisions database and the shape of every
+  planning page. Read-only on source. Trigger on `/spec`, "spec this epic", "plan this epic", "how
+  does this get built", "where is this epic at". `/spec` wins every spec or epic-planning request
+  over the built-in `/plan`. `/architect` stays a standalone design pass the user runs by hand;
+  `/groom` still owns one ticket's insides and `Ready`.
 argument-hint: '[<epic URL or ID> | <free text>] [--assess]'
 arguments:
   - name: '[target]'
     description: An Epic Board URL or ID, or free text naming the epic. Omit to be asked.
   - name: '--assess'
     description: Report the state of every planning page and the next action, then stop. No passes, no writes.
-allowed-tools: Read, Bash, Agent, mcp__notion__notion-search, mcp__notion__notion-query-data-sources, mcp__notion__notion-update-page
-lastUpdated: 2026-11-07T00:00:00Z
+allowed-tools: Read, Bash, Agent, Workflow, mcp__notion__notion-search, mcp__notion__notion-query-data-sources, mcp__notion__notion-update-page
+lastUpdated: 2026-11-08T00:00:00Z
 ---
 
 # Spec
@@ -25,10 +26,12 @@ lastUpdated: 2026-11-07T00:00:00Z
 `/spec` takes an epic to the point where every ticket is groomable and no builder makes a decision
 above internal level. An epic can start in any state — a one-line idea, an architecture, scopes in
 any shape, tickets already groomed — so every run starts by assessing, never by assuming a stage.
+A run is one wave, and the user's gate answers are the only thing that moves the epic from one wave
+to the next.
 
 ```
-spec-assessor → pick every runnable action → dispatch writers and passes in parallel
-              → spec-assessor again → repeat until only the user's decisions remain → ⛔ gate
+spec-wave workflow: answers → assess → prepare → passes → file → check → gate.md
+main session: start the wave → read gate.md → ⛔ gate → stop
 ```
 
 Notion holds the state, and agents do the reading and the writing. The user decides Product, System
@@ -41,36 +44,52 @@ pass's briefs and compare steps in [`passes`](./passes.md).
 - **Epic URL or ID** → plan that epic.
 - **Free text** → search the Epic Board for it; ask when two match or none does.
 - **Nothing** → ask which epic.
-- **`--assess`** → run `spec-assessor`, print its pages table and the next action, and stop.
+- **`--assess`** → run `spec-assessor` alone, print its pages table and the wave it would run, and
+  stop.
 
 ## Who does what
 
-The main session coordinates. It never fetches a page body, and it reads only the assessor's state
-report and the agents' receipts.
+The main session coordinates. It never fetches a page body, and it reads only the wave's
+`gate.md`. The [`spec-wave`](../../workflows/spec-wave.js) workflow runs every agent below; the main
+session dispatches none of them itself.
 
-| Piece                                                                                           | Owner                                                  | Model   |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------- |
-| Read every page and comment, check each against the layer rules, write `state.md`               | [`spec-assessor`](../../agents/spec-assessor.md)       | Sonnet  |
-| Pick the next actions, dispatch, compose the gate                                               | main session                                           | —       |
-| Decisions rows and the `Waiting on [a decision]` links that point at them; import, fold, revise | [`decision-author`](../../agents/decision-author.md)   | Opus    |
-| Architecture, Spec and Scope pages, Glossary rows; compare reports, apply decisions, staleness  | [`spec-page-author`](../../agents/spec-page-author.md) | Opus    |
-| Current-shape report                                                                            | `general-purpose`, briefed per [`passes`](./passes.md) | Sonnet  |
-| Blind design, blind product reader, tracer, decision check                                      | `general-purpose`, briefed per [`passes`](./passes.md) | Opus    |
-| Tickets and spikes                                                                              | [`ticket-author`](../../agents/ticket-author.md)       | its own |
+| Piece                                                                                            | Owner                                                              | Model   |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ | ------- |
+| Read every page and comment, check each against the layer rules, write `state.md`, list the wave | [`spec-assessor`](../../agents/spec-assessor.md)                   | Sonnet  |
+| Run the wave: dispatch, cap, sequence, file                                                      | [`spec-wave`](../../workflows/spec-wave.js) workflow               | —       |
+| Start the wave, present the gate, carry the user's answers to the next run                       | main session                                                       | —       |
+| Decisions rows and the `Waiting on [a decision]` links that point at them; import, fold, revise  | [`decision-author`](../../agents/decision-author.md)               | Opus    |
+| Architecture, Spec and Scope pages, Glossary rows; compare reports, apply decisions, staleness   | [`spec-page-author`](../../agents/spec-page-author.md)             | Opus    |
+| Current-shape report                                                                             | `general-purpose`, briefed from [`briefs/`](./briefs/README.md)    | Sonnet  |
+| Blind design, blind product reader, tracer, decision check                                       | `general-purpose`, briefed from [`briefs/`](./briefs/README.md)    | Opus    |
+| Tickets and spikes                                                                               | [`ticket-author`](../../agents/ticket-author.md)                   | its own |
+| Compose `gate.md` from the receipts                                                              | `general-purpose`, briefed by [`briefs/gate.md`](./briefs/gate.md) | Sonnet  |
 
 ## Run
 
-1. **Make a run folder** in this session's scratchpad directory. Every report goes there as a file,
-   and agents pass each other its path, never its contents.
-2. **Assess.** Dispatch `spec-assessor` with the epic URL and the run folder. Read `state.md`, and
-   nothing else from the run folder.
-3. **Pick every runnable action** from `state.md`, per § Next action.
-4. **Dispatch them in one message, all with `run_in_background`.** A writer that needs a pass's
-   reports is dispatched once both reports exist.
-5. **Read each receipt.** A finding a writer returns goes to the agent that owns its level (§ Route
-   every finding), in the next dispatch.
-6. **Assess again.** The second read checks every write; a write it doesn't see didn't happen.
-   Repeat from step 3 until § Next action finds nothing runnable, then open § Gate.
+1. **Make a run folder** in this session's scratchpad directory. Every report and receipt goes
+   there as a file, and agents pass each other its path, never its contents.
+2. **Start the wave.** Call `Workflow` with `name: "spec-wave"` and
+   `args: { epicUrl, runFolder, answers }` — `answers` is the user's reply to the last gate,
+   verbatim, or omitted. Invoking `/spec` is the user's opt-in to this workflow. The workflow runs,
+   in order:
+   1. **Answers** — `spec-page-author` writes the user's gate answers.
+   2. **Assess** — `spec-assessor` writes `state.md` and `scopes.md` and returns the wave's list per
+      § Next action. The list is fixed for the run: a receipt never adds a pass to it, and neither
+      does a decision the user settles while the run is going.
+   3. **Prepare** — folds, revises and imports, then applies and spike results.
+   4. **Passes** — each pass's report agents, then the writer that compares them, per
+      [`passes`](./passes.md).
+   5. **File** — every finding in every receipt is routed per § Route every finding: one
+      `decision-author` job and one `ticket-author` job, then one `spec-page-author` job for Glossary
+      rows, `Planning question:` lines and spike links. Filing records a finding; the work it
+      creates waits for the next wave.
+   6. **Check** — `spec-assessor` writes `state-end.md`. A write it doesn't see didn't happen.
+   7. **Gate** — the gate composer writes `gate.md` per § Gate.
+3. **Say nothing while it runs.** No line per finished agent; the workflow's progress view is the
+   user's.
+4. **When it returns, read `gate.md`** — and nothing else from the run folder — present it per
+   § Gate, and stop. The run never starts a second wave.
 
 On the first run that writes anything, set the epic's `Status` to `Planning` only when it is
 `Backlog`; leave a later status as it is. That is the one write the main session makes.
@@ -102,7 +121,13 @@ that fails one splits into child scopes (`Parent` set), each of which gets its o
 - **done** — every check in its row holds.
 
 An open question written on a page — a `Not yet specified` or `Open questions` bullet, an `Open:` or
-`⚠️ unverified` line, an `Unknowns` bullet — fails the page, whatever else it holds.
+`⚠️ unverified` line, an `Unknowns` bullet, a `Planning question:` line — fails the page, whatever
+else it holds.
+
+**A `Planning question:` line** is how a question about how the plan is cut outlives the run that
+found it. `spec-page-author` writes it on every scope the answer would re-cut, word for word as the
+gate asks it, and removes it once it has written the user's answer. It is never imported into
+Decisions.
 
 ## Next action
 
@@ -113,14 +138,21 @@ An open question written on a page — a `Not yet specified` or `Open questions`
 - **Apply.** `Decided` rows with `Applied` unchecked go to `spec-page-author`.
 - **Then work the earliest layer with a failing page:** Epic, Architecture, Scopes, Spec, Tickets.
   A missing page is created by its layer's pass.
-- **Order scopes by `Reads`.** A scope runs its part pass once every scope it reads holds a contract,
-  stub or full. Scopes with no unmet `Reads` run their passes in parallel.
-- **An Open decision blocks approval, never a pass.** A part pass runs on a scope an Open decision
-  affects: the decision is linked at the claim it blocks, and `Last pass` stays short of
-  `Fixed point`. A page that an Open decision affects is never `Approved`.
+- **A scope's inputs must be settled before its part pass.** A scope is on the frontier when it has
+  changed since its last pass, holds no `Planning question:` line itself, and every scope it reads:
+  - holds a contract, stub or full;
+  - is affected by no Open Product, System or Seam decision;
+  - holds no `Planning question:` line.
+- **A scope off the frontier is held,** with the scope and the decision or line that holds it
+  named in `state.md`.
+- **An Open decision on the scope itself blocks its approval, never its own pass.** The decision is
+  linked at the claim it blocks, and `Last pass` stays short of `Fixed point`. A page that an Open
+  decision affects is never `Approved`.
+- **At most 4 part passes per wave,** the earliest by `Reads` order. The rest of the frontier waits
+  for the next wave.
 - **When a Spike is Done,** `spec-page-author` writes its result into the scopes it names.
-- **Run until blocked.** Stop when every remaining action waits on an Open Product, System or Seam
-  decision or on an approval, and every scope has had a part pass since it last changed.
+- **A wave with nothing on its list** goes straight to § Gate: every remaining action waits on the
+  user.
 
 ## Route every finding
 
@@ -130,7 +162,7 @@ A finding goes to the layer that owns its level, never to the page where it was 
 | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | A state a member reaches that the epic does not settle                        | `decision-author`: Product decision, `Epic` set                                                                              |
 | A verdict on an existing system                                               | `decision-author`: System decision, `Epic` and `Architecture` set                                                            |
-| How the plan is cut: a new part, a split, a merge, which scope owns what      | A planning question at the gate, in chat; never a Decisions row                                                              |
+| How the plan is cut: a new part, a split, a merge, which scope owns what      | A planning question at the gate, in chat, and a `Planning question:` line on each scope it re-cuts; never a Decisions row    |
 | A question whose answer changes what a scope exposes, guarantees or reads     | `decision-author`: Seam decision, `Owner scope` = the scope that produces the value, `Affects scopes` = the readers          |
 | A sub-part another scope also needs                                           | `spec-page-author`: new Scope row with `Parent` and `Reads` set; it gets its own part pass                                   |
 | A word a page needs that the Glossary lacks, or a synonym of an existing term | `spec-page-author`: a `Proposed` Glossary row, or an alias on the existing row; asked at the gate in chat                    |
@@ -146,6 +178,9 @@ reviewed in Notion, never listed here. Its items come from the agents' receipts.
 - **Open with the Notion line** — `N decisions wait in Notion`, linking the epic's Decisions view —
   then the count of chat items and the reply format: `Reply e.g. "1 a, 2 yes"`. No pages table,
   no page states, no notes on how the run went.
+- **Then the open count:** Open Product, System and Seam decisions plus `Planning question:` lines,
+  from `state.md` to `state-end.md`. When it grew, the gate says so and recommends answering before
+  the next run.
 - **Chat items, numbered:**
   - **Planning questions** — how the plan is cut. The situation in one sentence, lettered options
     `a)` `b)`, the run's pick marked, and in one clause the cost that separates them.
@@ -160,8 +195,9 @@ reviewed in Notion, never listed here. Its items come from the agents' receipts.
 - **A comment the run applies is resolved, never replied to.** The agent that writes its feedback
   resolves the comment once the write is read back and the page is reviewable again — `Open` for a
   decision, `In Review` for any other page. It never replies and never leaves the comment open.
-- **The user's chat answers go to the agent that owns the page:** a planning question or a Glossary
-  term to `spec-page-author`, an epic edit to `spec-page-author` with the exact change.
+- **The user's chat answers ride into the next run** as the workflow's `answers`, verbatim; its
+  first step hands them to `spec-page-author`, which owns planning answers, Glossary terms, epic
+  edits and approvals.
 - **Set `Approved` only on the user's word,** page by page.
 - **Edit an epic line only after the user says yes** to the exact change.
 

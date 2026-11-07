@@ -1,0 +1,259 @@
+export const meta = {
+  name: 'spec-wave',
+  description:
+    'Run one /spec wave on an epic: assess, passes, file findings, re-assess, compose the gate',
+  whenToUse: 'Called by the /spec skill, once per run. Args: { epicUrl, runFolder, answers? }.',
+  phases: [
+    { title: 'Answers', detail: "write the user's gate answers from the last run" },
+    { title: 'Assess', detail: 'spec-assessor writes state.md and the wave list' },
+    { title: 'Prepare', detail: 'fold, revise, import, apply, spike results' },
+    { title: 'Passes', detail: 'report agents, then the writer that compares them' },
+    { title: 'File', detail: 'route every finding; no new passes' },
+    { title: 'Check', detail: 'spec-assessor writes state-end.md' },
+    { title: 'Gate', detail: 'compose gate.md' }
+  ]
+}
+
+const R = args.runFolder
+const EPIC = args.epicUrl
+const BRIEFS = '.claude/skills/spec/briefs'
+const MAX_PARTS = 4
+
+const PATH = {
+  type: 'object',
+  properties: { path: { type: 'string' } },
+  required: ['path']
+}
+
+const COUNT = {
+  type: 'object',
+  properties: { path: { type: 'string' }, openCount: { type: 'number' } },
+  required: ['path', 'openCount']
+}
+
+const WAVE = {
+  type: 'object',
+  properties: {
+    path: { type: 'string' },
+    openCount: { type: 'number' },
+    decisionJobs: { type: 'array', items: { type: 'string' } },
+    pageJobs: { type: 'array', items: { type: 'string' } },
+    passes: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          pass: {
+            type: 'string',
+            enum: ['epic', 'architecture', 'part', 'tracer', 'ticket-cut', 'decision-check']
+          },
+          id: { type: 'string' },
+          name: { type: 'string' },
+          url: { type: 'string' }
+        },
+        required: ['pass', 'id', 'name', 'url']
+      }
+    }
+  },
+  required: ['path', 'openCount', 'decisionJobs', 'pageJobs', 'passes']
+}
+
+const receipt = (label) => `${R}/receipts/${label}.md`
+const report = (item, kind) => `${R}/reports/${item.pass}-${item.id}-${kind}.md`
+const tail = (label) =>
+  `Write your receipt to ${receipt(label)} — pages changed, findings, and gate items, word for word — and return only its path.`
+
+const brief = (file, item, out) =>
+  `Read your brief at ${BRIEFS}/${file} and follow it exactly.\n` +
+  `Epic: ${EPIC}\nTarget: ${item.name} (${item.id}) ${item.url}\nRun folder: ${R}\nReport path: ${out}\n` +
+  'Return only the report path.'
+
+const reportAgent = (file, item, kind, model) =>
+  agent(brief(file, item, report(item, kind)), {
+    label: `${kind}:${item.id}`,
+    phase: 'Passes',
+    agentType: 'general-purpose',
+    schema: PATH,
+    ...(model ? { model } : {})
+  })
+
+const writer = (agentType, job, label) =>
+  agent(`/spec wave on ${EPIC}. Run folder: ${R}.\n\n${job}\n\n${tail(label)}`, {
+    label,
+    agentType,
+    schema: PATH
+  })
+
+const PASSES = {
+  part: {
+    reports: (item) => [
+      reportAgent('current-part.md', item, 'current', 'sonnet'),
+      reportAgent('blind-part.md', item, 'blind')
+    ],
+    writers: (item, paths) => [
+      writer(
+        'spec-page-author',
+        `Job: Compare — Part pass on ${item.name} (${item.id}) ${item.url}. Reports: ${paths.join(', ')}. ` +
+          'Follow passes.md § Part pass → Compare, the leaf rule and `Last pass`. Write only to this scope.',
+        `part-${item.id}`
+      )
+    ]
+  },
+  architecture: {
+    reports: (item) => [
+      reportAgent('current-architecture.md', item, 'current', 'sonnet'),
+      reportAgent('blind-architecture.md', item, 'blind')
+    ],
+    writers: (item, paths) => [
+      writer(
+        'spec-page-author',
+        `Job: Compare — Architecture pass on ${item.url}. Reports: ${paths.join(', ')}. Follow passes.md § Architecture pass → Compare.`,
+        `architecture-${item.id}`
+      )
+    ]
+  },
+  epic: {
+    reports: (item) => [reportAgent('blind-product.md', item, 'blind')],
+    writers: (item, paths) => [
+      writer(
+        'decision-author',
+        `Job: Epic pass. Report: ${paths[0]}. Turn each unsettled state into a Product decision, per passes.md § Epic pass.`,
+        `epic-decisions-${item.id}`
+      ),
+      writer(
+        'spec-page-author',
+        `Job: Epic pass. Report: ${paths[0]}. Turn each undefined term into a Proposed Glossary row or an alias, per passes.md § Epic pass.`,
+        `epic-glossary-${item.id}`
+      )
+    ]
+  },
+  tracer: {
+    reports: (item) => [reportAgent('tracer.md', item, 'tracer')],
+    writers: (item, paths) => [
+      writer(
+        'spec-page-author',
+        `Job: Compare — Tracer pass on ${item.url}. Report: ${paths[0]}. Follow passes.md § Tracer pass.`,
+        `tracer-${item.id}`
+      )
+    ]
+  },
+  'decision-check': {
+    reports: (item) => [reportAgent('decision-check.md', item, 'check')],
+    writers: (item, paths) => [
+      writer(
+        'decision-author',
+        `Job: Decision check on ticket ${item.url}. Report: ${paths[0]}. Follow passes.md § Ticket pass step 4.`,
+        `check-${item.id}`
+      )
+    ]
+  },
+  'ticket-cut': {
+    reports: () => [],
+    writers: (item) => [
+      writer(
+        'ticket-author',
+        `Job: cut the tickets for slice ${item.name} (${item.id}) of the spec ${item.url}, per passes.md § Ticket pass step 1. ` +
+          'Read the Decided decisions that affect its scopes from Notion.',
+        `cut-${item.id}`
+      )
+    ]
+  }
+}
+
+phase('Answers')
+if (args.answers) {
+  await writer(
+    'spec-page-author',
+    `Job: the user's answers to the last gate, verbatim:\n${args.answers}\n` +
+      'Write each planning answer, Glossary answer and approved epic edit, removing each answered `Planning question:` line. ' +
+      'Set `Approved` only on a page the user approved by name. Return any answer that belongs to decision-author as a finding.',
+    'answers'
+  )
+}
+
+phase('Assess')
+const wave = await agent(
+  `Assess epic ${EPIC} for /spec. Run folder: ${R}. File name: state.md. Also write ${R}/scopes.md: one line per scope — ID, name, URL — and nothing else.\n` +
+    'Return the wave list per SKILL.md § Next action: decisionJobs (one line each for decision-author: folds, revises, imports, supersedes), ' +
+    'pageJobs (one line each for spec-page-author: applies of Decided rows with Applied unchecked, comments on pages, Done spike results, stale pages), ' +
+    'and passes (the frontier scopes marked ready, plus any Epic, Architecture, Tracer, ticket-cut or decision-check pass the earliest failing layer needs).',
+  { label: 'assess', agentType: 'spec-assessor', schema: WAVE }
+)
+if (!wave) return { error: 'assess failed' }
+
+const parts = wave.passes.filter((p) => p.pass === 'part')
+const kept = parts.slice(0, MAX_PARTS)
+const dropped = parts.slice(MAX_PARTS)
+if (dropped.length)
+  log(`Part-pass cap: ${dropped.map((p) => p.name).join(', ')} wait for the next wave`)
+const items = [...wave.passes.filter((p) => p.pass !== 'part'), ...kept]
+log(
+  `Wave: ${wave.decisionJobs.length} decision jobs, ${wave.pageJobs.length} page jobs, ${items.length} passes. Open count ${wave.openCount}.`
+)
+
+phase('Prepare')
+if (wave.decisionJobs.length) {
+  await writer('decision-author', `Jobs:\n- ${wave.decisionJobs.join('\n- ')}`, 'prepare-decisions')
+}
+if (wave.pageJobs.length) {
+  await writer('spec-page-author', `Jobs:\n- ${wave.pageJobs.join('\n- ')}`, 'prepare-pages')
+}
+
+phase('Passes')
+await pipeline(
+  items,
+  async (item) => {
+    const done = await parallel(PASSES[item.pass].reports(item).map((p) => () => p))
+    return done.filter(Boolean).map((r) => r.path)
+  },
+  (paths, item) => parallel(PASSES[item.pass].writers(item, paths).map((p) => () => p))
+)
+
+phase('File')
+const fileJob = (role) =>
+  `Job: file the wave's findings. Read every receipt in ${R}/receipts/ whose name does not start with "file-". ` +
+  `File only the findings your agent owns, per SKILL.md § Route every finding${role}. ` +
+  'Filing records a finding; start no pass and rewrite no contract.'
+await parallel([
+  () =>
+    writer(
+      'decision-author',
+      fileJob(': decisions of every level and their `Waiting on [a decision]` links'),
+      'file-decisions'
+    ),
+  () =>
+    writer(
+      'ticket-author',
+      fileJob(
+        ': spikes, one per checking session, extending an existing spike when it shares the session, per passes.md § Spike'
+      ),
+      'file-spikes'
+    )
+])
+await writer(
+  'spec-page-author',
+  fileJob(
+    ': `Proposed` Glossary rows, `Planning question:` lines on every scope a planning question re-cuts, and `Waiting on [a spike]` links for the spikes in ' +
+      receipt('file-spikes')
+  ),
+  'file-pages'
+)
+
+phase('Check')
+const end = await agent(
+  `Assess epic ${EPIC} for /spec. Run folder: ${R}. File name: state-end.md. This is the closing read: it checks every write of the wave.`,
+  { label: 'check', agentType: 'spec-assessor', schema: COUNT }
+)
+
+phase('Gate')
+const gate = await agent(
+  `Read your brief at ${BRIEFS}/gate.md and follow it exactly. Run folder: ${R}. Epic: ${EPIC}.`,
+  { label: 'gate', agentType: 'general-purpose', model: 'sonnet', schema: PATH }
+)
+
+return {
+  gate: gate ? gate.path : null,
+  openStart: wave.openCount,
+  openEnd: end ? end.openCount : null,
+  held: dropped.map((p) => p.name)
+}
