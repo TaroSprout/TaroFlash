@@ -92,6 +92,8 @@ On the first run that writes anything, set the epic's `Status` to `Planning` onl
 - **An Open decision blocks approval, never a pass.** A part pass runs on a scope an Open decision
   affects: it links the decision at the claim it blocks and leaves `Last pass` short of `Fixed point`.
   A page that an Open decision affects is never `Approved`.
+- **When a Spike is Done,** apply its result: write it into the scopes it names, or open a Decision
+  when the result fits none of the outcomes it listed.
 - **Run until blocked.** Stop when every remaining action waits on an Open Product, System or Seam
   decision or on an approval, and every scope has had a part pass since it last changed. Then open the gate.
 
@@ -99,16 +101,16 @@ On the first run that writes anything, set the epic's `Status` to `Planning` onl
 
 A finding goes to the layer that owns its level, never to the page where it was found.
 
-| Finding                                                                       | Goes to                                                                                          |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| A state a member reaches that the epic does not settle                        | Product decision, `Epic` set                                                                     |
-| A verdict on an existing system                                               | System decision, `Epic` and `Architecture` set                                                   |
-| How the plan is cut: a new part, a split, a merge, which scope owns what      | A planning question at the gate, in chat; never a Decisions row                                  |
-| A question whose answer changes what a scope exposes, guarantees or reads     | Seam decision, `Owner scope` = the scope that produces the value, `Affects scopes` = the readers |
-| A sub-part another scope also needs                                           | New Scope row with `Parent` and `Reads` set; it gets its own part pass                           |
-| A word a page needs that the Glossary lacks, or a synonym of an existing term | A `Proposed` Glossary row, or an alias on the existing row; asked at the gate in chat            |
-| How a part works inside                                                       | An Internal decision with `Affects scopes` set; `/groom` carries it into tickets                 |
-| An unverified assumption whose answer changes a seam or a member's view       | Open decision at that level; its recommendation says how to verify it                            |
+| Finding                                                                       | Goes to                                                                                                                  |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| A state a member reaches that the epic does not settle                        | Product decision, `Epic` set                                                                                             |
+| A verdict on an existing system                                               | System decision, `Epic` and `Architecture` set                                                                           |
+| How the plan is cut: a new part, a split, a merge, which scope owns what      | A planning question at the gate, in chat; never a Decisions row                                                          |
+| A question whose answer changes what a scope exposes, guarantees or reads     | Seam decision, `Owner scope` = the scope that produces the value, `Affects scopes` = the readers                         |
+| A sub-part another scope also needs                                           | New Scope row with `Parent` and `Reads` set; it gets its own part pass                                                   |
+| A word a page needs that the Glossary lacks, or a synonym of an existing term | A `Proposed` Glossary row, or an alias on the existing row; asked at the gate in chat                                    |
+| How a part works inside                                                       | An Internal decision with `Affects scopes` set; `/groom` carries it into tickets                                         |
+| A question only a device, a browser or the code can answer                    | A Spike ticket, cut at once by `ticket-author`, never a Decisions row; build tickets that need it get it in `Blocked By` |
 
 Write a decision only when no row already holds it: query Decisions on `Epic` first.
 

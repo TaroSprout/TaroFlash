@@ -34,6 +34,18 @@ it. It runs here, with no subagent.
 5. **On the epic,** leave the line in place and list each replacement at the gate; the epic changes
    only after the user says yes.
 
+## Spike — any layer
+
+A question only a device, a browser or the code can answer is a Spike, never a Decisions row.
+
+1. **Cut it at once** through `ticket-author`: `Type = Spike`, `Epic` and `Scopes` set, `Status = Backlog`.
+2. **The body** holds `## Product description` (the question), `## Today` (what is known and what is
+   not), and `## Outcomes`: one bullet per possible result and what it changes, scope by scope.
+3. **One spike per session of checking:** questions answered on the same device or in the same
+   browser pass share one spike.
+4. **On the scopes,** the rule it blocks ends with `Waiting on [a spike](…)`.
+5. **A Decisions row that holds the question** is set `Superseded`, its body linking the spike.
+
 ## Epic pass — Epic layer
 
 **Blind product reader:**

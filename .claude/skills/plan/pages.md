@@ -14,7 +14,7 @@ dock and the safe areas take.`
   A page defines no term; its `Glossary` relation lists the terms it uses.
 - **Every reference to another page is an inline link on words in the sentence,** never a Notion
   mention, which prints the page's title as a chip. A decision links a short word
-  (`[decided](…)`, `Waiting on [a decision](…)`); a scope links its own name.
+  (`[decided](…)`, `Waiting on [a decision](…)`, `Waiting on [a spike](…)`); a scope links its own name.
   - Bad: `It does not draw the keys (<mention Dock>).`
   - Good: `The [Dock](…) draws the keys.`
 - **A glossary term links to its Glossary row** at its first use on the page.
@@ -68,7 +68,8 @@ the reference page; match it.
 4. **`## Contract`** — one `###` per export, named in plain words. Under it, the signature in code
    on its own line, then a collapsed toggle whose title is one line on what a caller uses it for.
    Inside the toggle, one to-do item per rule, in the form _when …, …_, each one a test the builder
-   can write. An Open decision ends the rule it blocks as `Waiting on [a decision](…)`.
+   can write. An Open decision or an open Spike ends the rule it blocks as `Waiting on [a decision](…)`
+   or `Waiting on [a spike](…)`.
 5. **`## Types and fields`** — a toggle heading at the page's level 2, after the Contract: the types
    and a table of field meanings. Code comments stay out of the types.
 
