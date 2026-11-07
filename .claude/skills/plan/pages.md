@@ -89,18 +89,26 @@ the reference page; match it.
 A decision is about the product or the build, never about how the plan is cut; that question goes
 to the gate in chat. A decision reads on its own: a reader who has never opened the code or the scopes can make it.
 
-- **The title names the choice as its options,** in plain words, no question mark.
-  - Bad: `Overlay stack store: keep, extend or replace`
-  - Good: `Grow today's dialog stack into the one layer stack, or build a new one`
+- **The title is `place · what varies`** — where a member meets the choice, then the thing that
+  changes, in plain words, no question mark. The question under it carries the detail.
+  - Bad: `Show the dock while decks load, or hold it until ready`
+  - Good: `Dashboard dock · while decks load`
 - **No code name without its plain meaning beside it** — a store, a composable, a CSS variable.
 
-The body holds four sections, in this order:
+The body, in this order:
 
-1. **`### Question`** — one sentence ending in `?`, with every concrete value.
-2. **`### Today`** — what exists and what works, then what a member sees break or what the epic
-   leaves open. Facts only, each one from the code, the epic or a scope.
-3. **`### Options`** — one bullet per realistic option: what it means, what it costs, what it
-   changes. Two or three options; a verify-first question lists what each result would lead to.
+1. **The question** — root prose, no heading: one sentence ending in `?`, with every concrete value.
+2. **`Today`** — a closed `h3` toggle heading (`<toggle heading="h3">Today`): what exists and what
+   works, then what a member sees break or what the epic leaves open. Facts only, each one from the
+   code, the epic or a scope.
+3. **`### Options`** — one closed toggle per realistic option (`<toggle>`): its title is the option
+   in bold, a few words; inside, what it means, what it costs, what it changes. Two or three
+   options; a verify-first question lists what each result would lead to.
 4. **`### Decision`** — prefilled with the recommendation: the pick, then the one reason the other
    options lack. `Status = Decided` means the user accepted the text as it stands. A decision that
    rules something out says what the build must not add.
+
+**Every change to a written body is a Notion suggested edit** (`notion-create-suggested-edit`, one
+per changed passage), never a direct write, and sets `Status = Open` in the same step. The user sees
+the old text struck through beside the new, and accepting collapses it to the new. A row's first
+draft is written directly.
