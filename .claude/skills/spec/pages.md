@@ -52,32 +52,37 @@ The app's terms live in one database that no epic owns.
 ## Scope
 
 A scope is read by planners — the user, `/spec`'s passes and `ticket-author` — never by a builder,
-who reads its ticket. [Dock contract](https://app.notion.com/p/40f0953c224c81309d65d0ce7665680c) is
-the reference page; match it.
+who reads its ticket. [Screen modes](https://app.notion.com/p/4110953c224c8125b968c70be3848132) is
+the reference page; match it. Every scope has this skeleton, in this order, and `## Contract` is its
+one heading.
 
-1. **Summary** — one sentence, no heading: what the part does for a member, then the decision that
-   set its shape, cited.
-2. **Boundary** — one sentence, no heading: the neighbouring work a reader could wrongly put here,
-   each with the scope or page that owns it linked. An ownership line is never a rule. The `Reads` and `Read by` relations carry the rest.
-3. **File map** — a `txt` tree, no heading, of the files the part touches. Each line is `+` (creates), `~`
-   (changes) or `−` (removes), then what changes in at most twelve words. Only this scope has a `+`
-   line for a file.
-4. **`## Contract`** — one `###` per export, named in plain words. Under it, the signature in code
-   on its own line, then a collapsed toggle whose title is one line on what a caller uses it for.
-   Inside the toggle, one to-do item per rule, in the form _when …, …_, each one a test the builder
-   can write. An Open decision or an open Spike ends the rule it blocks as `Waiting on [a decision](…)`
-   or `Waiting on [a spike](…)`.
-5. **`## Types and fields`** — a toggle heading at the page's level 2, after the Contract: the types
-   and a table of field meanings. Code comments stay out of the types.
+1. **Summary** — at most two sentences, no heading: what the part does for a member, then what it
+   sets, with the decision that set its shape cited.
+2. **`Today`** — a closed toggle in body text, as on a decision: what exists today that this part
+   changes. Facts only, each one from the code, the epic or a decision.
+3. **`## Contract`** — one sentence linking each `Decided` decision that settles this part's
+   behaviour, left out when there is none. Then one closed toggle per export: its title is the
+   signature in code, a colon, and one line on what a caller uses it for. Inside the toggle, one
+   to-do item per rule, in the form _when …, …_, each one a test the builder can write. An Open
+   decision or an open Spike ends the rule it blocks as `Waiting on [a decision](…)` or
+   `Waiting on [a spike](…)`.
+4. **`Types and fields`** — the last closed toggle under the Contract: one `ts` block of the types
+   and signatures, each field's meaning a `//` comment on its line. A ticket that copies the types
+   drops the comments.
+5. **File map** — a `txt` tree, no heading, the last thing on the page: the files the part touches.
+   Each line is `+` (creates), `~` (changes) or `−` (removes), then what changes in at most twelve
+   words. Only this scope has a `+` line for a file.
 
-- **No example, no term definitions, no neighbour table, no design notes.**
+- **No subheading, table, boundary or ownership sentence, example, term definition or design note.**
+- **A decided outcome lives on its decision.** The Contract links it, and a rule that only restates
+  it is cut. What the decision changes in an export, a type or a file stays on the scope.
 - **A rule states an outcome, never its reason;** a consequence of another rule is not a rule.
 - **A fact with no trigger is a plain sentence, not a forced "when".** A rule that repeats its own
   heading, or tells a builder which file to edit, is cut.
   - Bad: `When the header takes its height, --header-height gives it.`
   - Good: `The header's height is --header-height.`
-- **A part with no export of its own** (a layout, a set of styles) names each `###` for what it
-  places or exposes, with the file or attribute in code on the line below.
+- **A part with no export of its own** (a layout, a set of styles) titles each toggle with the file
+  or attribute in code, a colon, and what it places or exposes.
 - A Draft stub holds its summary, then each rule already known as a bullet, until its first part
   pass.
 

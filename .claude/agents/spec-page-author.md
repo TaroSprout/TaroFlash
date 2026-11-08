@@ -23,8 +23,10 @@ The epic's URL, the run folder, and one or more jobs:
 
 - **Compare:** a pass name, the paths of its current-shape and blind reports, and the page they're
   about. Follow that pass's **Compare** steps in `passes`.
-- **Apply:** `Decided` rows. Write each one into every page in its `Affects` fields, then check
-  `Applied` on the row. That checkbox is the one property of a Decisions row you set.
+- **Apply:** `Decided` rows. On every page in its `Affects` fields, write what it changes in an
+  export, a type or a file, link it, and cut any rule that only restates its outcome (→
+  [`pages`](../skills/spec/pages.md) § Scope). Then check `Applied` on the row. That checkbox is the
+  one property of a Decisions row you set.
 - **Spike result:** a `Done` spike. Write its result into the scopes it names. A result that fits
   none of the outcomes it listed is a new finding.
 - **Stale:** pages to move back to `In Review`, each with the change behind it.
