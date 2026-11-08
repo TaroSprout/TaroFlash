@@ -94,7 +94,7 @@ const PASSES = {
       writer(
         'spec-page-author',
         `Job: Compare — Part pass on ${item.name} (${item.id}) ${item.url}. Reports: ${paths.join(', ')}. ` +
-          'Follow passes.md § Part pass → Compare, the leaf rule and `Last pass`. Write only to this scope.',
+          'Follow passes.md § Part pass → Compare, the leaf rule and `Last pass`. Write only to this scope and the Glossary rows its page uses.',
         `part-${item.id}`
       )
     ]

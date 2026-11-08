@@ -22,7 +22,8 @@
       "Bash(git status:*)",
       "Bash(git log:*)",
       "Bash(git fetch:*)",
-      "Bash(git worktree:*)"
+      "Bash(git worktree:*)",
+      "mcp__notion__notion-update-page"
     ]
   },
   "hooks": {
