@@ -38,19 +38,16 @@ The app's terms live in one database that no epic owns.
 - **`Aliases`** lists the other words pages or code use for the same thing, so a reviewer can find
   and replace them.
 
-## Architecture
+## Shape
 
-- **The body is `# Ideal shape` only** — prose, one bold-led paragraph per part, in epic terms. Each
-  paragraph links the part's scope.
-- **Never add an inline view of Scopes or Decisions to the body.** The page layout shows the
-  `Scopes` and `Decisions` relations as their own tabs.
+`Shape` is a section of the epic's page, not a page of its own.
 
-## Spec
-
-1. **`# Build plan`** — one numbered line per slice: what a member can do once it ships, then the
-   scopes it needs, linked. Slice 1 is the tracer path.
-2. **`# Scopes`** — an inline linked view of Scopes, filtered on `Spec` to this page and sorted by
-   `Order`.
+- **`## Shape` sits before `## Decisions so far`:** a few bold-led paragraphs, in epic terms, on how
+  the whole feature hangs together.
+- **It never lists the parts.** No paragraph per scope and no link to one; the epic's `Scopes` tab
+  lists them.
+- **Every change to it is a Notion suggested edit,** the first draft included. Accepting it is the
+  approval, so it has no status.
 
 ## Scope
 

@@ -29,13 +29,13 @@ it. `decision-author` runs it, with no report agent.
 1. **Query Decisions on `Epic` first;** a question an existing row already holds is not imported
    again.
 2. **One Open row per question:** its gist as the title and its body in the [`pages`](./pages.md#decision) shape, `Level` from the skill's routing
-   table, `Epic` set, `Affects scopes` set to every scope it would change, `Owner scope` set for a
-   Seam question. A `⚠️ unverified` line's recommendation says how to verify it.
+   table, `Epic` set, `Affects scopes` set to every scope it would change. A `⚠️ unverified` line's
+   recommendation says how to verify it.
 3. **A line that settles itself is not imported.** A bullet marked settled, or one that another page
    already answers, is reported for removal instead. A `Planning question:` line is never
    imported.
-4. **On an architecture page or a scope,** replace the line with a link to its row (`Waiting on [a decision](…)`), at the claim
-   it blocks.
+4. **On a scope,** replace the line with a link to its row (`Waiting on [a decision](…)`), at the
+   claim it blocks.
 5. **On the epic,** leave the line in place and list each replacement at the gate; the epic changes
    only after the user says yes.
 
@@ -66,29 +66,29 @@ a recommendation; `spec-page-author` turns each term into a `Proposed` Glossary 
 — or an alias on an existing row — drafted from the epic's own words, for the user to approve at the
 gate.
 
-## Architecture pass — Architecture layer
+## Shape pass — Epic layer
 
 Run both agents together; `spec-page-author` compares.
 
 **Current shape** (Sonnet):
 
-Brief: [`briefs/current-architecture.md`](./briefs/current-architecture.md).
+Brief: [`briefs/current-shape.md`](./briefs/current-shape.md).
 
 **Blind design** (Opus):
 
-Brief: [`briefs/blind-architecture.md`](./briefs/blind-architecture.md).
+Brief: [`briefs/blind-shape.md`](./briefs/blind-shape.md).
 
 **Compare** the two reports:
 
 - Match each part to an existing Scope row of this epic by its job before creating one; a matched
-  row gets `Architecture` set and keeps its body as old-shape input to its part pass.
-- Every unmatched part of the blind design becomes a Scope row: `Status = Draft`, `Architecture` set, `Reads`
+  row gets `Epic` set and keeps its body as old-shape input to its part pass.
+- Every unmatched part of the blind design becomes a Scope row: `Status = Draft`, `Epic` set, `Reads`
   set, and its one-sentence job as the body's summary.
 - Every existing system the build touches gets a System decision, returned as a finding for
   `decision-author`: keep, extend, replace or remove,
   with a reason. Recommend the blind design's shape by default; recommend extending an existing
   system only with a reason from the epic or the platform, never from the effort it saves.
-- Write the architecture body in the [`pages`](./pages.md) shape.
+- Propose `Shape` as a suggested edit on the epic, in the [`pages`](./pages.md#shape) shape.
 
 ## Part pass — one scope
 
@@ -115,30 +115,31 @@ Questions go through the skill's routing table, as findings in the receipt. Then
 gets child scopes and keeps `New seam`. A scope that is not at `Fixed point` gets another part pass
 in a later wave, once its new neighbours hold stubs.
 
-## Tracer pass — Spec layer
+## Tracer pass — Ticket layer
 
-Run once every scope is at `Fixed point`, on Opus; `spec-page-author` compares.
+Run once every scope is at `Fixed point`, on Opus.
 
 Brief: [`briefs/tracer.md`](./briefs/tracer.md).
 
-A gap that a contract line closes is written to that scope and moves it to `Boundary change`. A gap
-that needs a decision goes through the routing table. When the tracer finds nothing, write the
-build plan on the spec: the traced path is slice 1.
+`spec-page-author` handles the gaps. A gap that a contract line closes is written to that scope and
+moves it to `Boundary change`. A gap that needs a decision goes through the routing table. When the
+tracer finds no gap, its report ends with a cut list, and `ticket-author` cuts it in the same wave.
+The cut list is never written to a page.
 
 ## Ticket pass — Ticket layer
 
-1. **Cut.** One `ticket-author` per slice. Each ticket gets `Epic`,
-   `Scopes`, `Slice` and `Status = Backlog`, and its body links its scopes rather than restating
-   them. The brief names every `Decided` decision that affects the slice's
-   scopes; each ticket that carries one lists it in `Affects tickets` and links it at the AC that
-   carries it, a decision that rules something out as a negative AC.
+1. **Cut.** One `ticket-author` cuts the whole cut list, in its order. Each ticket gets `Epic`,
+   `Scopes`, `Blocked By` and `Status = Backlog`, and its body links its scopes rather than restating
+   them. `ticket-author` reads every `Decided` decision that affects those scopes; each ticket that
+   carries one lists it in `Affects tickets` and links it at the AC that carries it, a decision that
+   rules something out as a negative AC.
 2. **Coverage.** `spec-assessor` lists every `Decided` decision with `Affects scopes` set and no
-   `Affects tickets`; it fails the Ticket layer. Re-brief the `ticket-author` of the slice that owns
-   its scope.
+   `Affects tickets`; it fails the Ticket layer. A `ticket-cut` pass on its scope briefs
+   `ticket-author` to carry it.
 3. **Decision check** — one blind agent per ticket, on Opus. Brief:
    [`briefs/decision-check.md`](./briefs/decision-check.md).
 
-4. **`decision-author` gets every report's path.** It routes Product, System and Seam findings and
+4. **`decision-author` gets every report's path.** It routes Product and System findings and
    writes Internal findings as Internal decisions with `Affects tickets` set; `/groom` resolves them.
    It returns each decision a ticket does not carry, and the next wave sends that back to the
    ticket's `ticket-author`.

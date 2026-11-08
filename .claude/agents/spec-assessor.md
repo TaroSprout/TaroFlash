@@ -1,6 +1,6 @@
 ---
 name: spec-assessor
-description: Read-only state reader for `/spec`. Reads every planning page of one epic in Notion — epic, architecture, spec, scopes, tickets, decisions, glossary rows and every comment — checks each against `/spec`'s layer rules, and returns one compact state report. Spawn at the start of every `/spec` run and again after its writers finish; the second read is the check on their writes. Never writes anything.
+description: Read-only state reader for `/spec`. Reads every planning page of one epic in Notion — epic, scopes, tickets, decisions, glossary rows and every comment — checks each against `/spec`'s layer rules, and returns one compact state report. Spawn at the start of every `/spec` run and again after its writers finish; the second read is the check on their writes. Never writes anything.
 tools: Read, Write, mcp__notion__notion-fetch, mcp__notion__notion-query-data-sources, mcp__notion__notion-get-comments, mcp__notion__notion-get-suggested-edit
 model: sonnet
 ---
@@ -20,8 +20,7 @@ at a run's start, `state-end.md` at its end.
 ## What you read
 
 - The epic and its comments.
-- Its `Architecture` and `Spec` pages.
-- Its Scopes (query on `Architecture` or `Spec`) and tickets (query Tasks on `Epic`).
+- Its Scopes (query on `Epic`) and tickets (query Tasks on `Epic`).
 - Its Decisions (query on `Epic`) and Glossary rows (query on `Epics`).
 - Every comment on every page above, resolved ones included, and every pending suggested edit.
 
@@ -34,25 +33,27 @@ Write the report to `<run folder>/<file name>`, then return only its path and th
 report holds, in this order:
 
 1. **Counts line:** pages by state, Decisions by `Status`, unanswered comments, and the open count:
-   Open Product, System and Seam decisions plus `Planning question:` lines.
-2. **Pages table:** one row per page, with these columns:
+   Open Product and System decisions plus `Planning question:` lines.
+2. **`Shape`:** `missing`, `pending` (a suggested edit holds it, with its URL) or `accepted`. Only
+   accepted text counts; a pending suggested edit is not `Shape` yet.
+3. **Pages table:** one row per page, with these columns:
    - layer
    - ID and URL
    - state: `missing`, `old shape`, `failing` or `done`
    - the check that fails
    - open questions written on it, each as its exact line
-3. **Comments to fold in:** each comment that isn't resolved: the page, the
+4. **Comments to fold in:** each comment that isn't resolved: the page, the
    comment's exact text, and the row or line it answers.
-4. **Decisions to work:** each with its ID and URL, under these four groups:
+5. **Decisions to work:** each with its ID and URL, under these four groups:
    - `Revise` rows
    - `Decided` rows with `Applied` unchecked, with their `Affects` fields
    - Open rows that have a pending suggested edit
    - rows that need moving to `Ticketed`, per § Finish
-5. **Frontier:** every scope that has changed since its last pass, in `Reads` order, each marked
+6. **Frontier:** every scope that has changed since its last pass, in `Reads` order, each marked
    `ready` or `held`, per § Next action's settled-inputs rule. A held scope names what holds it: the
    scope it reads and the Open decision or `Planning question:` line on it. A scope you can't date
    counts as changed.
-6. **Done spikes** whose result isn't yet written into the scopes they name.
+7. **Done spikes** whose result isn't yet written into the scopes they name.
 
 At a run's start, also write `<run folder>/scopes.md` — one line per scope: ID, name, URL — and
 return the wave list the run asks for, drawn from the frontier and § Next action. That list and the
