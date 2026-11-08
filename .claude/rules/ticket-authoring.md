@@ -209,6 +209,10 @@ template's content is still present alongside the authored sections
 ```markdown
 <one-line scope>
 
+## Shape
+
+<!-- how the whole feature hangs together; /spec's, always a suggested edit -->
+
 ## Decisions so far
 
 <!-- one line per resolved ticket: gist + link. The index — detail lives in the ticket. -->
@@ -223,6 +227,9 @@ template's content is still present alongside the authored sections
 
 <!-- ruled beyond this epic's goal; never graduates back -->
 ```
+
+**`## Shape`** belongs to `/spec`, in the [`pages`](../skills/spec/pages.md#shape) shape; capture and
+`/groom` never write it.
 
 **`## Decisions so far`** is an index, never a store — gist and link, never restate. `/groom`
 appends a line when it lands a ticket that resolved something an adjacent ticket will need.

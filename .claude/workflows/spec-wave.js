@@ -45,7 +45,7 @@ const WAVE = {
         properties: {
           pass: {
             type: 'string',
-            enum: ['epic', 'architecture', 'part', 'tracer', 'ticket-cut', 'decision-check']
+            enum: ['epic', 'shape', 'part', 'tracer', 'ticket-cut', 'decision-check']
           },
           id: { type: 'string' },
           name: { type: 'string' },
@@ -99,16 +99,16 @@ const PASSES = {
       )
     ]
   },
-  architecture: {
+  shape: {
     reports: (item) => [
-      reportAgent('current-architecture.md', item, 'current', 'sonnet'),
-      reportAgent('blind-architecture.md', item, 'blind')
+      reportAgent('current-shape.md', item, 'current', 'sonnet'),
+      reportAgent('blind-shape.md', item, 'blind')
     ],
     writers: (item, paths) => [
       writer(
         'spec-page-author',
-        `Job: Compare — Architecture pass on ${item.url}. Reports: ${paths.join(', ')}. Follow passes.md § Architecture pass → Compare.`,
-        `architecture-${item.id}`
+        `Job: Compare — Shape pass on ${item.url}. Reports: ${paths.join(', ')}. Follow passes.md § Shape pass → Compare.`,
+        `shape-${item.id}`
       )
     ]
   },
@@ -132,8 +132,14 @@ const PASSES = {
     writers: (item, paths) => [
       writer(
         'spec-page-author',
-        `Job: Compare — Tracer pass on ${item.url}. Report: ${paths[0]}. Follow passes.md § Tracer pass.`,
+        `Job: Tracer gaps on ${item.url}. Report: ${paths[0]}. Follow passes.md § Tracer pass. If the report ends with a cut list, write nothing.`,
         `tracer-${item.id}`
+      ),
+      writer(
+        'ticket-author',
+        `Job: cut the tickets of epic ${item.url} from the \`## Cut list\` in ${paths[0]}, per passes.md § Ticket pass step 1. ` +
+          'If the report has no cut list, write nothing. Read the Decided decisions that affect its scopes from Notion.',
+        `cut-${item.id}`
       )
     ]
   },
@@ -152,8 +158,8 @@ const PASSES = {
     writers: (item) => [
       writer(
         'ticket-author',
-        `Job: cut the tickets for slice ${item.name} (${item.id}) of the spec ${item.url}, per passes.md § Ticket pass step 1. ` +
-          'Read the Decided decisions that affect its scopes from Notion.',
+        `Job: carry the Decided decisions that affect scope ${item.name} (${item.id}) ${item.url} and have no ticket, per passes.md § Ticket pass step 2. ` +
+          'Read them from Notion.',
         `cut-${item.id}`
       )
     ]
@@ -176,7 +182,7 @@ const wave = await agent(
   `Assess epic ${EPIC} for /spec. Run folder: ${R}. File name: state.md. Also write ${R}/scopes.md: one line per scope — ID, name, URL — and nothing else.\n` +
     'Return the wave list per SKILL.md § Next action: decisionJobs (one line each for decision-author: folds, revises, imports, supersedes), ' +
     'pageJobs (one line each for spec-page-author: applies of Decided rows with Applied unchecked, comments on pages, Done spike results, stale pages), ' +
-    'and passes (the frontier scopes marked ready, plus any Epic, Architecture, Tracer, ticket-cut or decision-check pass the earliest failing layer needs).',
+    'and passes (the frontier scopes marked ready, plus any Epic, Shape, Tracer, ticket-cut or decision-check pass the earliest failing layer needs).',
   { label: 'assess', agentType: 'spec-assessor', schema: WAVE }
 )
 if (!wave) return { error: 'assess failed' }

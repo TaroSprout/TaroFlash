@@ -1,4 +1,4 @@
-# Current shape — Architecture pass
+# Current shape — Shape pass
 
 Read-only. In `/Users/chris/Dev/Web/TaroFlash`, reconstruct how the app does today what the epic
 named in your prompt changes (fetch it for the area it touches). Report the systems that exist,
