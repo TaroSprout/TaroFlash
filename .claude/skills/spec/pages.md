@@ -60,12 +60,10 @@ one heading.
    sets, with the decision that set its shape cited.
 2. **`Today`** — a closed toggle in body text, as on a decision: what exists today that this part
    changes. Facts only, each one from the code, the epic or a decision.
-3. **`## Contract`** — one sentence linking each `Decided` decision that settles this part's
-   behaviour, left out when there is none. Then one closed toggle per export: its title is the
-   signature in code, a colon, and one line on what a caller uses it for. Inside the toggle, one
-   to-do item per rule, in the form _when …, …_, each one a test the builder can write. An Open
-   decision or an open Spike ends the rule it blocks as `Waiting on [a decision](…)` or
-   `Waiting on [a spike](…)`.
+3. **`## Contract`** — one closed toggle per export: its title is the signature in code, a colon,
+   and one line on what a caller uses it for. Inside the toggle, one to-do item per rule, in the
+   form _when …, …_, each one a test the builder can write. An Open decision or an open Spike ends
+   the rule it blocks as `Waiting on [a decision](…)` or `Waiting on [a spike](…)`.
 4. **`Types and fields`** — the last closed toggle under the Contract: one `ts` block of the types
    and signatures, each field's meaning a `//` comment on its line. A ticket that copies the types
    drops the comments.
@@ -74,8 +72,9 @@ one heading.
    words. Only this scope has a `+` line for a file.
 
 - **No subheading, table, boundary or ownership sentence, example, term definition or design note.**
-- **A decided outcome lives on its decision.** The Contract links it, and a rule that only restates
-  it is cut. What the decision changes in an export, a type or a file stays on the scope.
+- **A decided outcome lives on its decision.** The scope's `Decisions` relation holds it, and a
+  rule that only restates it is cut. What the decision changes in an export, a type or a file stays
+  on the scope.
 - **A rule states an outcome, never its reason;** a consequence of another rule is not a rule.
 - **A fact with no trigger is a plain sentence, not a forced "when".** A rule that repeats its own
   heading, or tells a builder which file to edit, is cut.
