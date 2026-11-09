@@ -157,7 +157,18 @@ overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
 
 ## Planning pages
 
-**A scope's `Status`** is a `select`: `Draft` · `In Review` · `Approved` · `Superseded`. The Epic
+**A scope's `Status`** is a `select` with a Decision's options plus `Draft`:
+
+- `Draft` — a stub, until its first part pass.
+- `Open` — waiting on the user's review in Notion. Every body change returns a scope here.
+- `Revise` — the user sent it back with a comment; `/spec` writes the feedback and returns it to
+  `Open`.
+- `Decided` — the user approved it; its contract still needs tickets.
+- `Ticketed` — the ticket pass has cut its tickets, each with `Scopes` set to it.
+- `Shipped` — every ticket in its `Tickets` is complete; set by `board-agent` at `DONE`.
+- `Superseded` — merged away or replaced by another scope.
+
+The Epic
 Board's `Status` (`status` type) is `Backlog` · `Planning` · `Ready` · `In Dev` · `Done`; `Planning`
 means `/spec` is working it, `Ready` means every ticket is `Ready`.
 

@@ -82,13 +82,14 @@ Return the row count.
 ### `DONE`
 
 `id`. Write `Status = Done`. Then, for every `Ticketed` decision whose `Affects tickets` holds `id`,
-set it `Shipped` when every ticket it affects is in the `complete` group. Called only from `/work`'s Full cleanup, once that ticket's PR has
+set it `Shipped` when every ticket it affects is in the `complete` group. Do the same for every
+`Ticketed` scope whose `Tickets` holds `id`, once every ticket in its `Tickets` is complete. Called only from `/work`'s Full cleanup, once that ticket's PR has
 already merged — the merge check is the orchestrator's to have made before this call, not yours to
 re-verify.
 
 ## Hard limits
 
-- **Only** the Task Board, Epic Board and Decisions data sources named in `task-board-schema.md` — never a
+- **Only** the Task Board, Epic Board, Decisions and Scopes data sources named in `task-board-schema.md` — never a
   backup or duplicate.
 - **Never write code, open a PR, or touch anything outside Notion** but the one payload file per
   candidate you write in `SELECT`.

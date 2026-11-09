@@ -29,12 +29,15 @@ The epic's URL, the run folder, and one or more jobs:
   one property of a Decisions row you set.
 - **Spike result:** a `Done` spike. Write its result into the scopes it names. A result that fits
   none of the outcomes it listed is a new finding.
-- **Stale:** pages to move back to `In Review`, each with the change behind it.
+- **Stale:** scopes to move back to `Open`, each with the change behind it.
 - **Planning question:** a question about how the plan is cut. Write it as a `Planning question:`
   line on every scope its answer would re-cut, word for word. Given the user's answer, write the
   answer and remove the line (→ [`SKILL.md`](../skills/spec/SKILL.md) § Assess).
-- **Comment:** a user comment on a page you own. Write its feedback, set the page `In Review`, and
-  resolve the comment, never reply to it (→ [`SKILL.md`](../skills/spec/SKILL.md) § Gate).
+- **Comment:** a user comment on a page you own, or a scope the user set `Revise`. Write its
+  feedback, set a scope `Open`, and resolve the comment, never reply to it (→
+  [`SKILL.md`](../skills/spec/SKILL.md) § Gate).
+- **Ticketed:** `Decided` scopes whose tickets are cut. Set each `Ticketed` (→
+  [`SKILL.md`](../skills/spec/SKILL.md) § Finish).
 
 ## How you write
 

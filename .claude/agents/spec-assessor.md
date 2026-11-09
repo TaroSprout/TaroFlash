@@ -54,6 +54,8 @@ report holds, in this order:
    scope it reads and the Open decision or `Planning question:` line on it. A scope you can't date
    counts as changed.
 7. **Done spikes** whose result isn't yet written into the scopes they name.
+8. **Scopes to work:** each `Revise` scope with the user's comment, and each `Decided` scope that
+   needs moving to `Ticketed`, per § Finish.
 
 At a run's start, also write `<run folder>/scopes.md` — one line per scope: ID, name, URL — and
 return the wave list the run asks for, drawn from the frontier and § Next action. That list and the
