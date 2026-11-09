@@ -45,7 +45,7 @@ The epic's URL, the run folder, and one or more jobs:
   - What you own you write: a scope's contract, a child scope, a Glossary row, and `Shape`, which is
     always a suggested edit.
   - A decision-level question or a spike-level question is returned as a finding, never written.
-- **Inline links, never mentions,** on every page you write.
+- **Page mentions, never inline links,** for every Notion page you reference.
 - **Set `Last pass`** on every scope a part pass compared, per that pass's table.
 - **Read back every write.** Fetch the page again and check it against its `pages` shape.
 
