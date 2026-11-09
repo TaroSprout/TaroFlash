@@ -172,7 +172,7 @@ if (args.answers) {
     'spec-page-author',
     `Job: the user's answers to the last gate, verbatim:\n${args.answers}\n` +
       'Write each planning answer, Glossary answer and approved epic edit, removing each answered `Planning question:` line. ' +
-      'Set `Approved` only on a page the user approved by name. Return any answer that belongs to decision-author as a finding.',
+      'Set a scope `Decided` only when the user approved it by name. Return any answer that belongs to decision-author as a finding.',
     'answers'
   )
 }
@@ -181,7 +181,7 @@ phase('Assess')
 const wave = await agent(
   `Assess epic ${EPIC} for /spec. Run folder: ${R}. File name: state.md. Also write ${R}/scopes.md: one line per scope — ID, name, URL — and nothing else.\n` +
     'Return the wave list per SKILL.md § Next action: decisionJobs (one line each for decision-author: folds, revises, imports, supersedes), ' +
-    'pageJobs (one line each for spec-page-author: applies of Decided rows with Applied unchecked, comments on pages, Done spike results, stale pages), ' +
+    'pageJobs (one line each for spec-page-author: applies of Decided rows with Applied unchecked, comments on pages, Revise scopes, Done spike results, stale pages, scopes to set Ticketed), ' +
     'and passes (the frontier scopes marked ready, plus any Epic, Shape, Tracer, ticket-cut or decision-check pass the earliest failing layer needs).',
   { label: 'assess', agentType: 'spec-assessor', schema: WAVE }
 )

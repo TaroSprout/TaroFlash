@@ -101,7 +101,7 @@ Each layer owns one decision level. A layer is done when every check in its row 
 | Layer  | Owns level | Done when                                                                                                                                                                                                                                                             |
 | ------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Epic   | Product    | Its accepted text holds [`Shape`](./pages.md#shape), with no suggested edit pending on it. No Product decision is Open. Every term the epic's pages use has an `Accepted` Glossary row.                                                                               |
-| Scope  | System     | The page is in the `pages` shape, with `Epic` set. `Last pass = Fixed point`. It passes the leaf rule. No System decision that affects it is Open. `Approved`.                                                                                                        |
+| Scope  | System     | The page is in the `pages` shape, with `Epic` set. `Last pass = Fixed point`. It passes the leaf rule. No System decision that affects it is Open. `Decided` or later.                                                                                                |
 | Ticket | Internal   | A non-spike ticket exists, each with `Scopes` set and its order in `Blocked By`. Every `Decided` decision with `Affects scopes` set has tickets in `Affects tickets`. The decision check found nothing above Internal and no unmet decision. `/groom` set it `Ready`. |
 
 **A non-spike ticket exists only once the tracer found no gap,** so that ticket is the record of the
@@ -150,7 +150,7 @@ Decisions.
   named in `state.md`.
 - **An Open decision on the scope itself blocks its approval, never its own pass.** The decision is
   linked at the claim it blocks, and `Last pass` stays short of `Fixed point`. A page that an Open
-  decision affects is never `Approved`.
+  decision affects is never `Decided`.
 - **At most 4 part passes per wave,** the earliest by `Reads` order. The rest of the frontier waits
   for the next wave.
 - **When a Spike is Done,** `spec-page-author` writes its result into the scopes it names.
@@ -190,7 +190,7 @@ reviewed in Notion, never listed here. Its items come from the agents' receipts.
     `a)` `b)`, the run's pick marked, and in one clause the cost that separates them.
   - **`Proposed` Glossary terms** — the term, its one-line meaning, accept or rename.
   - **Epic edits** — the exact change, quoted, yes or no.
-  - **Pages ready for `Approved`** — yes or no, each.
+  - **Scopes ready for `Decided`** — yes or no, each.
   - **Calls an agent made that no source supports** — quoted, so the user can overrule them.
 - **Product terms only.** No scope names, no skill vocabulary.
 - **Only asks.** No edits the run will raise later, no list of what it does next.
@@ -198,11 +198,12 @@ reviewed in Notion, never listed here. Its items come from the agents' receipts.
   `Decided`, or setting `Revise` with a comment. The next run applies them.
 - **A comment the run applies is resolved, never replied to.** The agent that writes its feedback
   resolves the comment once the write is read back and the page is reviewable again — `Open` for a
-  decision, `In Review` for any other page. It never replies and never leaves the comment open.
+  decision or a scope. It never replies and never leaves the comment open.
 - **The user's chat answers ride into the next run** as the workflow's `answers`, verbatim; its
   first step hands them to `spec-page-author`, which owns planning answers, Glossary terms, epic
   edits and approvals.
-- **Set `Approved` only on the user's word,** page by page.
+- **Set a scope `Decided` only on the user's word,** scope by scope. A scope the user sets `Revise`
+  goes to `spec-page-author` with its comment, like a comment.
 - **Edit an epic line only after the user says yes** to the exact change. `Shape` is the exception:
   it changes through a suggested edit, which changes nothing until the user accepts it.
 
@@ -210,10 +211,11 @@ reviewed in Notion, never listed here. Its items come from the agents' receipts.
 
 - **A changed answer on a `Decided` row** is a suggested edit on its body, and the row goes back to
   `Open`. A `Ticketed` or `Shipped` row is never edited: set it `Superseded` and write a new row.
-- **When a decision changes,** every `Approved` page in its `Affects` fields moves back to
-  `In Review`, with a comment that names the decision.
-- **When an `Approved` scope's contract changes,** every scope in its `Read by` and every ticket in
-  its `Tickets` moves back to `In Review` the same way.
+- **When a decision changes,** every `Decided` or `Ticketed` scope in its `Affects` fields moves back
+  to `Open`, with a comment that names the decision.
+- **When a `Decided` or `Ticketed` scope's contract changes,** every scope in its `Read by` moves
+  back to `Open`, and every ticket in its `Tickets` back to `In Review`, the same way. A `Shipped`
+  scope is never edited: set it `Superseded` and write a new scope.
 - **When a planning answer or a `Decided` decision contradicts `Shape`,** `spec-page-author` proposes
   the fix as a suggested edit.
 
@@ -222,7 +224,9 @@ reviewed in Notion, never listed here. Its items come from the agents' receipts.
 - **A `Decided` decision moves to `Ticketed`** once every ticket in its `Affects tickets` links it at
   an AC or `## Tech details` line. A decision that rules something out is carried as a negative AC.
   A decision that no longer bears on a scope or ticket comes off that relation; the decision stands.
-- **`Shipped` is `board-agent`'s,** set at `DONE` once every ticket a `Ticketed` decision affects is
+- **A `Decided` scope moves to `Ticketed`** once the ticket pass has cut its tickets, each with
+  `Scopes` set to it. `spec-page-author` sets it.
+- **`Shipped` is `board-agent`'s,** set at `DONE` once every ticket a `Ticketed` decision or scope affects is
   complete; `/spec` never sets it.
 - When every ticket passes the decision check, list the tickets for `/groom`, in `Blocked By` order.
 - When every ticket is `Ready` and no decision is Open, set the epic's `Status` to `Ready` only

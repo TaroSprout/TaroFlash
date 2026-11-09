@@ -23,16 +23,21 @@ The epic's URL, the run folder, and one or more jobs:
 
 - **Compare:** a pass name, the paths of its current-shape and blind reports, and the page they're
   about. Follow that pass's **Compare** steps in `passes`.
-- **Apply:** `Decided` rows. Write each one into every page in its `Affects` fields, then check
-  `Applied` on the row. That checkbox is the one property of a Decisions row you set.
+- **Apply:** `Decided` rows. On every page in its `Affects` fields, write what it changes in an
+  export, a type or a file, link it, and cut any rule that only restates its outcome (→
+  [`pages`](../skills/spec/pages.md) § Scope). Then check `Applied` on the row. That checkbox is the
+  one property of a Decisions row you set.
 - **Spike result:** a `Done` spike. Write its result into the scopes it names. A result that fits
   none of the outcomes it listed is a new finding.
-- **Stale:** pages to move back to `In Review`, each with the change behind it.
+- **Stale:** scopes to move back to `Open`, each with the change behind it.
 - **Planning question:** a question about how the plan is cut. Write it as a `Planning question:`
   line on every scope its answer would re-cut, word for word. Given the user's answer, write the
   answer and remove the line (→ [`SKILL.md`](../skills/spec/SKILL.md) § Assess).
-- **Comment:** a user comment on a page you own. Write its feedback, set the page `In Review`, and
-  resolve the comment, never reply to it (→ [`SKILL.md`](../skills/spec/SKILL.md) § Gate).
+- **Comment:** a user comment on a page you own, or a scope the user set `Revise`. Write its
+  feedback, set a scope `Open`, and resolve the comment, never reply to it (→
+  [`SKILL.md`](../skills/spec/SKILL.md) § Gate).
+- **Ticketed:** `Decided` scopes whose tickets are cut. Set each `Ticketed` (→
+  [`SKILL.md`](../skills/spec/SKILL.md) § Finish).
 
 ## How you write
 
