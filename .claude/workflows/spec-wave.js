@@ -122,7 +122,7 @@ const PASSES = {
       ),
       writer(
         'spec-page-author',
-        `Job: Epic pass. Report: ${paths[0]}. Turn each undefined term into a Proposed Glossary row or an alias, per passes.md § Epic pass.`,
+        `Job: Epic pass. Report: ${paths[0]}. Turn each undefined term into a Proposed Glossary row, or an alias on the existing row with the term written in its place, per passes.md § Epic pass.`,
         `epic-glossary-${item.id}`
       )
     ]

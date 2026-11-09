@@ -161,17 +161,17 @@ Decisions.
 
 A finding goes to the layer that owns its level, never to the page where it was found.
 
-| Finding                                                                       | Goes to                                                                                                                      |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| A state a member reaches that the epic does not settle                        | `decision-author`: Product decision, `Epic` set                                                                              |
-| A verdict on an existing system                                               | `decision-author`: System decision, `Epic` and `Affects scopes` set                                                          |
-| How the plan is cut: a new part, a split, a merge, which scope owns what      | A planning question at the gate, in chat, and a `Planning question:` line on each scope it re-cuts; never a Decisions row    |
-| A question whose answer changes what a scope exposes, guarantees or reads     | `decision-author`: System decision, `Affects scopes` = the scope that produces the value and its readers                     |
-| A sub-part another scope also needs                                           | `spec-page-author`: new Scope row with `Parent` and `Reads` set; it gets its own part pass                                   |
-| A word a page needs that the Glossary lacks, or a synonym of an existing term | `spec-page-author`: a `Proposed` Glossary row, or an alias on the existing row; asked at the gate in chat                    |
-| How a part works inside                                                       | `decision-author`: Internal decision with `Affects scopes` set; `/groom` carries it into tickets                             |
-| A question the repo, its rules or the epic already answers                    | Answered on the page from that source, by whoever writes that page; never a Decisions row or a Spike                         |
-| A question only a device, a browser or the code can answer                    | `ticket-author`: a Spike, cut at once (→ [`passes`](./passes.md) § Spike); build tickets that need it get it in `Blocked By` |
+| Finding                                                                       | Goes to                                                                                                                                                  |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A state a member reaches that the epic does not settle                        | `decision-author`: Product decision, `Epic` set                                                                                                          |
+| A verdict on an existing system                                               | `decision-author`: System decision, `Epic` and `Affects scopes` set                                                                                      |
+| How the plan is cut: a new part, a split, a merge, which scope owns what      | A planning question at the gate, in chat, and a `Planning question:` line on each scope it re-cuts; never a Decisions row                                |
+| A question whose answer changes what a scope exposes, guarantees or reads     | `decision-author`: System decision, `Affects scopes` = the scope that produces the value and its readers                                                 |
+| A sub-part another scope also needs                                           | `spec-page-author`: new Scope row with `Parent` and `Reads` set; it gets its own part pass                                                               |
+| A word a page needs that the Glossary lacks, or a synonym of an existing term | `spec-page-author`: a `Proposed` Glossary row, or the synonym added to the term's `Aliases` and the term written in its place; asked at the gate in chat |
+| How a part works inside                                                       | `decision-author`: Internal decision with `Affects scopes` set; `/groom` carries it into tickets                                                         |
+| A question the repo, its rules or the epic already answers                    | Answered on the page from that source, by whoever writes that page; never a Decisions row or a Spike                                                     |
+| A question only a device, a browser or the code can answer                    | `ticket-author`: a Spike, cut at once (→ [`passes`](./passes.md) § Spike); build tickets that need it get it in `Blocked By`                             |
 
 ## Gate
 

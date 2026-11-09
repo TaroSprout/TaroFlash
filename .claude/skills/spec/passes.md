@@ -63,7 +63,7 @@ Brief: [`briefs/blind-product.md`](./briefs/blind-product.md).
 
 Both writers get the report's path: `decision-author` turns each state into a Product decision with
 a recommendation; `spec-page-author` turns each term into a `Proposed` Glossary row with `Epics` set
-— or an alias on an existing row — drafted from the epic's own words, for the user to approve at the
+— or, for a synonym, an alias on the existing row with the term written in its place — drafted from the epic's own words, for the user to approve at the
 gate.
 
 ## Shape pass — Epic layer
