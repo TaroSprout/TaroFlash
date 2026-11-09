@@ -288,9 +288,8 @@ on each dependent sibling — never `Blocks`, which Notion fills reciprocally on
 dependency are orphans — `/work` will pick up step 3 of 5 with no way to know step 1 must land
 first.
 
-**Update the epic** page: append the resolved ticket to `## Decisions so far` (gist + link, never a
-restatement), add any approved fog to `## Not yet specified`, delete the fog bullet that this
-session **graduated** into a ticket, and add any approved `## Graveyard` ruling.
+**Update the epic** page: add any approved fog to `## Not yet specified`, delete the fog bullet that
+this session **graduated** into a ticket, and add any approved `## Graveyard` ruling.
 
 Then set `Status = Ready` **and an `Assignee`** — the ticket is fully resolved and lands directly in
 the lane `/work` pulls from.
@@ -328,7 +327,7 @@ comments, grooming is done. When the user does leave inline comments and pings y
   resolve to **buildable** — the same bar as §3. A comment may reopen a settled decision, expose a
   new one, or add an AC; a taste/design fork still goes back to the user, never baked.
 - Fold each resolution into the body (ACs + companion `## Tech details`) and update the epic if the
-  decision shifted a `## Decisions so far` gist or exposed fresh fog.
+  decision exposed fresh fog.
 - Loop until the user is satisfied, or stops commenting — either ends the session; the ticket stays
   in `Ready` throughout.
 

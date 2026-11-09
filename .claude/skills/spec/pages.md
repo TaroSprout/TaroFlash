@@ -21,7 +21,8 @@ dock and the safe areas take.`
 - **One sentence holds one claim,** at most 25 words, in active voice and simple tense.
 - **No open question on a page.** It is a Decisions row; the page links the row at the claim it
   blocks.
-- **Mock values stay in the epic** — pixel sizes, inks, durations.
+- **Mock values live only in the epic's `## Mock` → `### Values`** — pixel sizes, inks, durations.
+- **No planning page quotes user-facing copy;** strings are settled when tickets are cut.
 - **Inline code is gray** — `<span color="gray">`…`</span>` — never Notion's default red. Fenced
   code blocks stay as they are.
 
@@ -48,7 +49,7 @@ The app's terms live in one database that no epic owns.
 
 `Shape` is a section of the epic's page, not a page of its own.
 
-- **`## Shape` sits before `## Decisions so far`:** a few bold-led paragraphs, in epic terms, on how
+- **`## Shape` sits after `## Mock`:** a few bold-led paragraphs, in epic terms, on how
   the whole feature hangs together.
 - **It never lists the parts.** No paragraph per scope and no link to one; the epic's `Scopes` tab
   lists them.

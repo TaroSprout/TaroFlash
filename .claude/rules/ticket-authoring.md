@@ -209,15 +209,17 @@ template's content is still present alongside the authored sections
 ```markdown
 <one-line scope>
 
+## Mock
+
+<!-- a toggle heading: the mock's link and files, then its values -->
+
+### Values
+
+<!-- pixel sizes, inks, durations — the mock's numbers, grouped by surface -->
+
 ## Shape
 
 <!-- how the whole feature hangs together; /spec's, always a suggested edit -->
-
-## Decisions so far
-
-<!-- one line per resolved ticket: gist + link. The index — detail lives in the ticket. -->
-
-- [#<n> <ticket name>](url) — <one-line gist of what was decided>
 
 ## Not yet specified
 
@@ -231,8 +233,11 @@ template's content is still present alongside the authored sections
 **`## Shape`** belongs to `/spec`, in the [`pages`](../skills/spec/pages.md#shape) shape; capture and
 `/groom` never write it.
 
-**`## Decisions so far`** is an index, never a store — gist and link, never restate. `/groom`
-appends a line when it lands a ticket that resolved something an adjacent ticket will need.
+**`## Mock`** is a toggle heading holding the mock's link and files, with every mock value under
+its `### Values` subsection; no other page restates a value.
+
+**The epic body holds no index of decisions or tickets** — its `Decisions` and `Tasks` relations
+list them.
 
 **`## Not yet specified`** — one bullet per fog patch, deliberately **coarser than a ticket**.
 Question-shaped, not task-shaped ("moderation of board posts", not "add a hide button"). Say why
@@ -274,8 +279,7 @@ Each column holds a **JSON array of page URLs**, not statuses, so judging takeab
 read the `Blocked By` urls, then query the Task Board for those rows' `Status`. A blocker is cleared
 when its `Status` is in the **`complete` group** — `Done`, `Won't Do`, or `Duplicate`.
 
-A split that emits siblings with no dependency and no `## Decisions so far` entry on the epic
-produces orphans: `/work` picks up step 3 of 5 with no way to know step 1 must land first.
+A split that emits siblings with no dependency produces orphans: `/work` picks up step 3 of 5 with no way to know step 1 must land first.
 
 ## Batch work
 
