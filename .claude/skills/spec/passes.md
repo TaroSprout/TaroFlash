@@ -34,7 +34,7 @@ it. `decision-author` runs it, with no report agent.
 3. **A line that settles itself is not imported.** A bullet marked settled, or one that another page
    already answers, is reported for removal instead. A `Planning question:` line is never
    imported.
-4. **On a scope,** replace the line with a link to its row (`Waiting on [a decision](…)`), at the
+4. **On a scope,** replace the line with a mention of its row (`Waiting on <mention>`), at the
    claim it blocks.
 5. **On the epic,** leave the line in place and list each replacement at the gate; the epic changes
    only after the user says yes.
@@ -51,7 +51,7 @@ A question only a device, a browser or the code can answer is a Spike, never a D
    scope.
 3. **One spike per session of checking:** questions answered on the same device or in the same
    browser pass share one spike.
-4. **On the scopes,** `spec-page-author` ends the rule it blocks with `Waiting on [a spike](…)`.
+4. **On the scopes,** `spec-page-author` ends the rule it blocks with `Waiting on <mention>` of the spike.
 5. **A Decisions row that holds the question** is set `Superseded` by `decision-author`, its body linking the spike, its `Affects tickets` set to the spike, and its
    scope relations cleared.
 

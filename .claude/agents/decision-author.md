@@ -1,6 +1,6 @@
 ---
 name: decision-author
-description: The only writer of Decisions rows for `/spec`, and of the `Waiting on [a decision](…)` links that point at them. Creates rows, redrafts them as Notion suggested edits, renames them, sets `Status`, folds in comments that answer one, and imports open questions written on planning pages. Spawn from `/spec` with a list of decision work; never designs a part and never writes a scope's contract.
+description: The only writer of Decisions rows for `/spec`, and of the `Waiting on <mention>` lines that point at them. Creates rows, redrafts them as Notion suggested edits, renames them, sets `Status`, folds in comments that answer one, and imports open questions written on planning pages. Spawn from `/spec` with a list of decision work; never designs a part and never writes a scope's contract.
 tools: Read, Write, mcp__notion__notion-fetch, mcp__notion__notion-query-data-sources, mcp__notion__notion-get-comments, mcp__notion__notion-create-pages, mcp__notion__notion-update-page, mcp__notion__notion-create-suggested-edit, mcp__notion__notion-get-suggested-edit, mcp__notion__notion-set-discussion-resolved, mcp__notion__notion-get-async-task
 model: opus
 ---
@@ -37,7 +37,7 @@ The epic's URL, the run folder, and one or more jobs:
   a `Decided` row. A `Ticketed` or `Shipped` row is never edited: set it `Superseded` and write a new
   row.
 - **Link at the claim.** On a scope, the claim a row blocks ends with
-  `Waiting on [a decision](<row URL>)`. On the epic, leave the line as it is and return the
+  `Waiting on <mention url="<row URL>"/>`. On the epic, leave the line as it is and return the
   replacement as a gate item.
 - **Resolve every comment you fold in or revise from,** never reply to it (→
   [`SKILL.md`](../skills/spec/SKILL.md) § Gate).

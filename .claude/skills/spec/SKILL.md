@@ -58,7 +58,7 @@ session dispatches none of them itself.
 | Read every page and comment, check each against the layer rules, write `state.md`, list the wave | [`spec-assessor`](../../agents/spec-assessor.md)                   | Sonnet  |
 | Run the wave: dispatch, cap, sequence, file                                                      | [`spec-wave`](../../workflows/spec-wave.js) workflow               | —       |
 | Start the wave, present the gate, carry the user's answers to the next run                       | main session                                                       | —       |
-| Decisions rows and the `Waiting on [a decision]` links that point at them; import, fold, revise  | [`decision-author`](../../agents/decision-author.md)               | Opus    |
+| Decisions rows and the `Waiting on <mention>` lines that point at them; import, fold, revise  | [`decision-author`](../../agents/decision-author.md)               | Opus    |
 | The epic's `Shape`, Scope pages, Glossary rows; compare reports, apply decisions, staleness      | [`spec-page-author`](../../agents/spec-page-author.md)             | Opus    |
 | Current-shape report                                                                             | `general-purpose`, briefed from [`briefs/`](./briefs/README.md)    | Sonnet  |
 | Blind design, blind product reader, tracer, decision check                                       | `general-purpose`, briefed from [`briefs/`](./briefs/README.md)    | Opus    |

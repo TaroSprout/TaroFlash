@@ -12,12 +12,12 @@ The body shape of each planning page. A page whose body lacks these sections is 
 dock and the safe areas take.`
 - **Every term has an `Accepted` row in the Glossary database,** and every page uses it unchanged.
   A page defines no term; its `Glossary` relation lists the terms it uses.
-- **Every reference to another page is an inline link on words in the sentence,** never a Notion
-  mention, which prints the page's title as a chip. A decision links a short word
-  (`[decided](…)`, `Waiting on [a decision](…)`, `Waiting on [a spike](…)`); a scope links its own name.
-  - Bad: `It does not draw the keys (<mention Dock>).`
-  - Good: `The [Dock](…) draws the keys.`
-- **A glossary term links to its Glossary row** at its first use on the page.
+- **Every reference to another Notion page is a page mention in the sentence,** never an inline
+  link on words. The mention prints the page's title, so it stands where the page's name would:
+  `Waiting on <mention DEC>`, `Waiting on <mention spike>`; a scope's mention is its name.
+  - Bad: `The [Dock](…) draws the keys.`
+  - Good: `The <mention Dock> draws the keys.`
+- **A glossary term mentions its Glossary row** at its first use on the page.
 - **One sentence holds one claim,** at most 25 words, in active voice and simple tense.
 - **No open question on a page.** It is a Decisions row; the page links the row at the claim it
   blocks.
@@ -69,7 +69,7 @@ one heading.
 3. **`## Contract`** — one closed toggle per export: its title is the signature in code, a colon,
    and one line on what a caller uses it for. Inside the toggle, one to-do item per rule, in the
    form _when …, …_, each one a test the builder can write. An Open decision or an open Spike ends
-   the rule it blocks as `Waiting on [a decision](…)` or `Waiting on [a spike](…)`.
+   the rule it blocks as `Waiting on <mention>` of the decision or the spike.
 4. **`Types and fields`** — the last closed toggle under the Contract: one `ts` block of the types
    and signatures, each field's meaning a `//` comment on its line. A ticket that copies the types
    drops the comments.
