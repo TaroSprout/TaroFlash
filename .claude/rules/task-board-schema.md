@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-08T00:00:00Z
+lastUpdated: 2026-11-09T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 # The board skills and the ticket-author agent name this file in their own body and read it; a
 # glob on their paths would not fire, since invoking a skill never reads its file.
@@ -212,7 +212,8 @@ means `/spec` is working it, `Ready` means every ticket is `Ready`.
 
 - **`Term`** — title, the word as pages and copy use it.
 - **`Meaning`** — text, one line, variants included.
-- **`Aliases`** — text, the other words pages or code use for the same thing.
+- **`Aliases`** — text, a search record of every other name for the same thing; pages never use
+  one (→ [`pages`](../skills/spec/pages.md#glossary-term)).
 - **`Status`** — `select`: `Proposed` · `Accepted` · `Retired`. Only the user sets `Accepted`.
 - **`Replaced by`** / **`Replaces`** — self-relation pair for a renamed term; write only
   `Replaced by`, on the `Retired` row.

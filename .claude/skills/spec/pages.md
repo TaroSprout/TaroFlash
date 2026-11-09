@@ -31,12 +31,18 @@ The app's terms live in one database that no epic owns.
 
 - **`Term`** is the word as pages and copy use it; **`Meaning`** is one line, variants included.
 - **One thing gets one term.** A variant is part of its meaning, never a new term.
-- **No two terms a reader could swap**, and an alias is never a term of its own. A family of
-  compounds around one word is fine.
+- **No two terms a reader could swap.** A family of compounds around one word is fine.
   - Bad: `measurer` next to `Measurement`.
   - Good: `dock lane`, `dock key` and `dock popover` side by side.
-- **`Aliases`** lists the other words pages or code use for the same thing, so a reviewer can find
-  and replace them.
+- **`Aliases`** records every other name for exactly the same thing — a prose word, an old term or
+  a code identifier — so a sweep can find it and put the term in its place.
+- **No page and no `Meaning` uses an alias;** it uses the `Term`.
+- **An alias names the whole thing, never a part, kind, state or neighbour of it.**
+  - Bad: `--header-height` under `frame regions`; `open Duo` under `the Duo`.
+  - Good: `--content-padding` under `content padding`.
+- **An alias appears under only one term.**
+- **A renamed term keeps its old name as an alias.**
+- **A code identifier is never a term.**
 
 ## Shape
 

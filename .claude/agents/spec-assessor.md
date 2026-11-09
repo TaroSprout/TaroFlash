@@ -22,6 +22,8 @@ at a run's start, `state-end.md` at its end.
 - The epic and its comments.
 - Its Scopes (query on `Epic`) and tickets (query Tasks on `Epic`).
 - Its Decisions (query on `Epic`) and Glossary rows (query on `Epics`).
+- Every `Accepted` Glossary row's `Aliases`, so an alias on any page, or in any `Meaning`, fails
+  as drift, naming the term to use.
 - Every comment on every page above, resolved ones included, and every pending suggested edit.
 
 Read every page body in full. A page you skim is a check you report as passing without having made
