@@ -32,10 +32,11 @@ The epic's URL, the run folder, and one or more jobs:
 - **Query Decisions on `Epic` before every new row.** A question an existing row already holds gets
   no second row.
 - **A first draft is written directly**, in the template shape, with `Status = Open`.
-- **Every later change to a body is a suggested edit**, one per changed passage, and sets
-  `Status = Open` in the same step. That covers a redraft, a folded comment, and a changed answer on
-  a `Decided` row. A `Ticketed` or `Shipped` row is never edited: set it `Superseded` and write a new
-  row.
+- **A later change to the `### Decision` section is a suggested edit**, one per changed passage,
+  and sets `Status = Open` in the same step. That covers a redraft, a folded comment, and a changed
+  answer on a `Decided` row.
+- **A change anywhere else in the body is a direct write that keeps `Status`.**
+- **A `Ticketed` or `Shipped` row is never edited:** set it `Superseded` and write a new row.
 - **Link at the claim.** On a scope, the claim a row blocks ends with
   `Waiting on <mention url="<row URL>"/>`. On the epic, leave the line as it is and return the
   replacement as a gate item.

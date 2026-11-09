@@ -91,6 +91,10 @@ one heading.
   or attribute in code, a colon, and what it places or exposes.
 - A Draft stub holds its summary, then each rule already known as a bullet, until its first part
   pass.
+- **Only a change to the Contract is a suggested edit that returns the scope to `Open`;** a change
+  to the summary, `Today` or the file map is a direct write that keeps `Status`.
+- **A `Decided` or later scope is the source of truth;** a page that contradicts it is fixed, never
+  the scope.
 
 ## Decision
 
@@ -116,7 +120,11 @@ The body, in this order:
    options lack. `Status = Decided` means the user accepted the text as it stands. A decision that
    rules something out says what the build must not add.
 
-**Every change to a written body is a Notion suggested edit** (`notion-create-suggested-edit`, one
-per changed passage), never a direct write, and sets `Status = Open` in the same step. The user sees
-the old text struck through beside the new, and accepting collapses it to the new. A row's first
-draft is written directly.
+**A change to the `### Decision` section is a Notion suggested edit** (`notion-create-suggested-edit`,
+one per changed passage), never a direct write, and sets `Status = Open` in the same step. The user
+sees the old text struck through beside the new, and accepting collapses it to the new.
+
+- **Any other body change is a direct write that keeps `Status`** — `Today`, the options, wording.
+- **A row's first draft is written directly.**
+- **A `Decided` or later row is the source of truth;** a page that contradicts it is fixed, never
+  the row.
