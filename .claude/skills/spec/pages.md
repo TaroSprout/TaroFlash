@@ -93,6 +93,7 @@ one heading.
   pass.
 - **Only a change to the Contract is a suggested edit that returns the scope to `Open`;** a change
   to the summary, `Today` or the file map is a direct write that keeps `Status`.
+- **Writing a `Decided` decision's outcome into a contract is a direct write that keeps `Status`.**
 - **A `Decided` or later scope is the source of truth;** a page that contradicts it is fixed, never
   the scope.
 
