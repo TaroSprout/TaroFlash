@@ -53,6 +53,10 @@ The epic's URL, the run folder, and one or more jobs:
   - A question that fails the contract test is a build note, which you write with its pick.
   - A Product or System question, or a spike-level question, is returned as a finding, never
     written.
+- **Edit a settled page only for meaning.** Before you write to a `Decided` or later scope, name
+  what a member or builder gets differently; when you can't, write nothing. A reopening write
+  comments the changed line with what changed (→ [`SKILL.md`](../skills/spec/SKILL.md) § Change and
+  staleness).
 - **Page mentions, never inline links,** for every Notion page you reference.
 - **Set `Last pass`** on every scope a part pass compared, per that pass's table.
 - **Write only the active scope's body in a part pass.** A finding about a `Queued` scope is

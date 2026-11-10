@@ -25,6 +25,9 @@ dock and the safe areas take.`
 - **No planning page quotes user-facing copy;** strings are settled when tickets are cut.
 - **Inline code is gray** — `<span color="gray">`…`</span>` — never Notion's default red. Fenced
   code blocks stay as they are.
+- **These rules bind the text a write adds or changes, never the lines around it.** A settled line
+  that breaks one stays as it is (→ [`SKILL.md`](./SKILL.md) § Change and staleness); only a
+  missing section makes a page old shape.
 
 ## Glossary term
 
