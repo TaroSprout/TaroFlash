@@ -88,7 +88,7 @@ Brief: [`briefs/blind-shape.md`](./briefs/blind-shape.md).
   `decision-author`: keep, extend, replace or remove,
   with a reason. Recommend the blind design's shape by default; recommend extending an existing
   system only with a reason from the epic or the platform, never from the effort it saves.
-- Propose `Shape` as a suggested edit on the epic, in the [`pages`](./pages.md#shape) shape.
+- Propose `Shape` on the epic, in the [`pages`](./pages.md#shape) shape.
 
 ## Outline pass — Outline layer
 
@@ -127,7 +127,7 @@ Brief: [`briefs/blind-part.md`](./briefs/blind-part.md).
 | An Open decision still bears on the contract | The contract, with the decision linked at the claim | `Boundary change` |
 | None of the above                            | Internal design as build notes, nothing else        | `Fixed point`     |
 
-A difference in wording alone — the same claim, phrased another way or to a newer `pages` rule — is
+A difference that fails step 1 of the write test (→ [`SKILL.md`](./SKILL.md) § The write test) is
 no difference: it is not written and does not move `Last pass`.
 
 Hold every question to the contract test first: one that fails it is a build note, written with its

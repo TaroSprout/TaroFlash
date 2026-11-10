@@ -1,23 +1,14 @@
 # Pages
 
 The body shape of each planning page. A page whose body lacks these sections is **old shape**
-(→ [`SKILL.md`](./SKILL.md) § Assess). Fields live in
+(→ [`SKILL.md`](./SKILL.md) § Assess). Which page owns which claim, and how a write changes a
+page, is [`SKILL.md`](./SKILL.md) § Claims and owners. Fields live in
 [`task-board-schema`](../../rules/task-board-schema.md).
 
 ## Writing on every page
 
-- **Open each page in epic terms,** before any system term.
-  - Bad: `Frame turns the answer of the Layout Context into frame flags.`
-  - Good: `Frame tells the styles which layout the screen is in and how much room the header, the
-dock and the safe areas take.`
-- **Every term has an `Accepted` row in the Glossary database,** and every page uses it unchanged.
-  A page defines no term; its `Glossary` relation lists the terms it uses.
-- **Every reference to another Notion page is a page mention in the sentence,** never an inline
-  link on words. The mention prints the page's title, so it stands where the page's name would:
-  `Waiting on <mention DEC>`, `Waiting on <mention spike>`; a scope's mention is its name.
-  - Bad: `The [Dock](…) draws the keys.`
-  - Good: `The <mention Dock> draws the keys.`
-- **A glossary term mentions its Glossary row** at its first use on the page.
+**One claim, one reading.** The write test compares claims, so each sentence has to read one way.
+
 - **One sentence holds one claim,** at most 25 words, in active voice and simple tense.
 - **Name the subject.** A sentence never opens on `it`, `this` or `they`; it names the part, or
   mentions its page.
@@ -25,15 +16,25 @@ dock and the safe areas take.`
   `Only` never opens a sentence, and anywhere else it sits right before the word it limits.
   - Bad: `Only it keeps one call per panel.`
   - Good: `The <mention Panel host> makes one call per panel. No other part makes that call.`
-- **No open question on a page.** It is a Decisions row; the page links the row at the claim it
-  blocks.
-- **Mock values live only in the epic's `## Mock` → `### Values`** — pixel sizes, inks, durations.
-- **No planning page quotes user-facing copy;** strings are settled when tickets are cut.
-- **Inline code is gray** — `<span color="gray">`…`</span>` — never Notion's default red. Fenced
-  code blocks stay as they are.
-- **These rules bind the text a write adds or changes, never the lines around it.** A settled line
-  that breaks one stays as it is (→ [`SKILL.md`](./SKILL.md) § Change and staleness); only a
-  missing section makes a page old shape.
+- **One thing, one word.** Every term has an `Accepted` Glossary row, and every page uses its
+  `Term` unchanged. A page defines no term; its `Glossary` relation lists the terms it uses.
+- **Open each page in epic terms,** before any system term.
+  - Bad: `Frame turns the answer of the Layout Context into frame flags.`
+  - Good: `Frame tells the styles which layout the screen is in and how much room the header, the
+dock and the safe areas take.`
+
+**Point at the owner.** A claim another page owns is a mention of that page, never a restatement.
+
+- **Every reference to another Notion page is a page mention in the sentence,** never an inline
+  link on words. The mention prints the page's title, so it stands where the page's name would:
+  `Waiting on <mention DEC>`, `Waiting on <mention spike>`; a scope's mention is its name.
+  - Bad: `The [Dock](…) draws the keys.`
+  - Good: `The <mention Dock> draws the keys.`
+- **A glossary term mentions its Glossary row** at its first use on the page.
+- **An open question is a mention at the claim it holds,** never a question written on the page.
+
+**Inline code is gray** — `<span color="gray">`…`</span>` — never Notion's default red. Fenced code
+blocks stay as they are.
 
 ## Glossary term
 
@@ -60,10 +61,8 @@ The app's terms live in one database that no epic owns.
 
 - **`## Shape` sits after `## Mock`:** a few bold-led paragraphs, in epic terms, on how
   the whole feature hangs together.
-- **It never lists the parts.** No paragraph per scope and no link to one; the epic's `Scopes` tab
-  lists them.
-- **Every change to it is a Notion suggested edit,** the first draft included. Accepting it is the
-  approval, so it has no status.
+- **`## Shape` never lists the parts.** No paragraph per scope and no mention of one; the epic's
+  `Scopes` relation holds them.
 
 ## Outline stub
 
@@ -107,9 +106,6 @@ one heading.
 - **No subheading, table, boundary or ownership sentence, example, term definition or design note**
   outside `Build notes`. The second sentence of an exclusive claim is the one exception: a rule may
   say that no other part does what it states.
-- **A decided outcome lives on its decision.** The scope's `Decisions` relation holds it, and a
-  rule that only restates it is cut. What the decision changes in an export, a type or a file stays
-  on the scope.
 - **A rule states an outcome, never its reason;** a consequence of another rule is not a rule.
 - **A fact with no trigger is a plain sentence, not a forced "when".** A rule that repeats its own
   heading, or tells a builder which file to edit, is cut.
@@ -117,12 +113,6 @@ one heading.
   - Good: `The header's height is --header-height.`
 - **A part with no export of its own** (a layout, a set of styles) titles each toggle with the file
   or attribute in code, a colon, and what it places or exposes.
-- **A build note is a direct write that keeps `Status`.**
-- **Only a change to the Contract is a suggested edit that returns the scope to `Open`;** a change
-  to the summary, `Today` or the file map is a direct write that keeps `Status`.
-- **Writing a `Decided` decision's outcome into a contract is a direct write that keeps `Status`.**
-- **A `Decided` or later scope is the source of truth;** a page that contradicts it is fixed, never
-  the scope.
 
 ## Decision
 
@@ -141,23 +131,10 @@ The body, in this order:
 1. **The question** — root prose, no heading: one sentence ending in `?`, with every concrete value.
 2. **`Today`** — a closed toggle in body text (`<toggle>Today`), not a heading: what exists and what
    works, then what a member sees break or what the epic leaves open. Facts only, each one from the
-   code, the epic or a scope.
-   - **A fact about a part comes from that part's own scope,** read in full, never from a scope
-     that only reads it.
-   - **When two scopes state one fact differently, the fact isn't written.** The disagreement is
-     the finding (→ [`SKILL.md`](./SKILL.md) § Route every finding).
+   code, the epic or a scope, each fact about a part taken from that part's own scope.
 3. **`### Options`** — one closed toggle per realistic option (`<toggle>`): its title is the option
    in bold, a few words; inside, what it means, what it costs, what it changes. Two or three
    options; a verify-first question lists what each result would lead to.
 4. **`### Decision`** — prefilled with the recommendation: the pick, then the one reason the other
    options lack. `Status = Decided` means the user accepted the text as it stands. A decision that
    rules something out says what the build must not add.
-
-**A change to the `### Decision` section is a Notion suggested edit** (`notion-create-suggested-edit`,
-one per changed passage), never a direct write, and sets `Status = Open` in the same step. The user
-sees the old text struck through beside the new, and accepting collapses it to the new.
-
-- **Any other body change is a direct write that keeps `Status`** — `Today`, the options, wording.
-- **A row's first draft is written directly.**
-- **A `Decided` or later row is the source of truth;** a page that contradicts it is fixed, never
-  the row.

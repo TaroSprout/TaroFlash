@@ -50,6 +50,80 @@ System decisions, accepts `Shape` and approves scopes. Field names, options and 
 [`task-board-schema`](../../rules/task-board-schema.md); page bodies in [`pages`](./pages.md); each
 pass's briefs and compare steps in [`passes`](./passes.md).
 
+## Claims and owners
+
+A plan is a set of claims. A claim is one fact about what a member sees, or about what a part
+exposes, guarantees or reads. Each claim has one owner page, and the user approves claims, not
+wording. Every writer and every check in `/spec` applies this section; the rest of the skill builds
+on it.
+
+### Who owns what
+
+| Claim                                                    | Owner                                                                                 |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| How the whole feature hangs together                     | The epic's `## Shape`                                                                 |
+| A state a member reaches, a Product choice               | A Product decision's `### Decision`                                                   |
+| The outcome of a System choice                           | A System decision's `### Decision`                                                    |
+| What a part does, exposes, guarantees or reads           | That part's scope: its `## Contract`, `Types and fields` included                     |
+| What a System outcome changes in an export, type or file | The scope it changes                                                                  |
+| How a part works inside                                  | The scope's `Build notes`, then its tickets' `## Tech details`                        |
+| What a word means                                        | Its `Accepted` Glossary row (→ [`pages`](./pages.md#glossary-term))                   |
+| A mock value — a pixel size, an ink, a duration          | The epic's `## Mock` → `### Values`                                                   |
+| User-facing copy                                         | The ticket, once cut. No planning page quotes copy                                    |
+| Which parts, decisions and tickets exist                 | Relations: the epic's `Scopes`, `Decisions` and `Tasks`, a scope's `Decisions`        |
+| An open question                                         | A Decisions row, a Spike or a `Planning question:` line, linked at the claim it holds |
+| What exists today                                        | The code. A `Today` toggle quotes it and the owners above                             |
+
+- **A claim is written on its owner only.** Any other page that needs it mentions the owner's page.
+  A line that restates another page's claim is cut. A page never lists what a relation already
+  holds.
+- **A fact about a part is read from its owner,** in full, never from a page that reads the part.
+- **A settled owner wins.** A `Decided` or later page is the source of truth; a page that
+  contradicts it is fixed, never the owner.
+- **Two settled pages that state one fact differently are a contradiction.** The fact is written
+  nowhere until a System decision settles it (→ § Route every finding).
+
+### Approved and derived text
+
+**Approved text** is what the user reviews: the epic's `## Shape`, a scope's `## Contract`
+(`Types and fields` included) and a decision's `### Decision`. **Derived text** is everything else
+on a planning page: a scope's summary, `Today`, `Build notes` and file map; a decision's question,
+`Today` and `### Options`. An outline stub's domain statement is approved at the gate, as part of
+the outline list.
+
+### The write test
+
+Every writer runs it before every write to a planning page, on the text that write adds or changes:
+
+1. **Name what a member would see, or a builder would build, differently.** When it can name
+   nothing — a reword, a style fix, a `pages` rule the line predates — it writes nothing. A no-op
+   edit costs the user a review and moves the plan nowhere.
+2. **A line that restates another page's claim is cut,** and the page mentions the owner instead.
+3. **Derived text is a direct write that keeps `Status`.** So is a page's first draft, a build note,
+   a domain statement on a `Queued` stub, and writing a `Decided` decision's outcome into a
+   contract: the user approved that claim on its owner.
+4. **Approved text changes by Notion suggested edit,** one per changed passage
+   (`notion-create-suggested-edit`), never a direct write. The user sees the old text struck
+   through beside the new; accepting collapses it to the new.
+   - **A scope or a decision returns to `Open`** in the same step, and the write leaves a comment
+     on the changed line that quotes it and says, in one sentence, what is now different.
+   - **`Shape` has no status;** accepting its suggested edit is the approval, so its first draft
+     is a suggested edit too.
+   - **A `Ticketed` or `Shipped` decision, or a `Shipped` scope, is never edited:** set it
+     `Superseded` and write a new page.
+
+The `pages` rules bind the text a write adds or changes, never the lines around it. A settled line
+that breaks one stays as it is; only a missing section makes a page old shape.
+
+### When approved text changes
+
+- **When a decision changes,** every `Decided` or `Ticketed` scope in its `Affects` fields moves back
+  to `Open`, with a comment that names the decision.
+- **When a `Decided` or `Ticketed` scope's contract changes,** every scope in its `Read by` moves
+  back to `Open`, and every ticket in its `Tickets` back to `In Review`, the same way.
+- **When a planning answer or a `Decided` decision contradicts `Shape`,** `spec-page-author` proposes
+  the fix as a suggested edit.
+
 ## Args
 
 - **Epic URL or ID** → plan that epic.
@@ -159,8 +233,8 @@ Decisions.
 - **Fold and revise before any pass.** Comments that answer a decision, and `Revise` rows, go to
   `decision-author` first; a comment on any other planning page goes to `spec-page-author`.
 - **Import next.** While a page holds an open question that no Decisions row holds, `decision-author`
-  imports every such page in one job. Each contradiction the assessor reports rides in that job as a new finding (→ § Route
-  every finding).
+  imports every such page in one job. Each contradiction the assessor reports rides in that job
+  as a new finding (→ § Claims and owners).
 - **Apply.** `Decided` rows with `Applied` unchecked go to `spec-page-author`.
 - **Then work the earliest layer with a failing page:** Epic, Outline, Scope, Ticket. A wave never
   works two layers.
@@ -180,8 +254,8 @@ Decisions.
 - **An Open decision on the active scope blocks its approval, never its own pass.** The decision is
   linked at the claim it blocks, and `Last pass` stays short of `Fixed point`. A page that an Open
   decision affects is never `Decided`.
-- **A reopened scope becomes the active scope again** when it is earliest in `Order` (→ § Change
-  and staleness).
+- **A reopened scope becomes the active scope again** when it is earliest in `Order` (→ § When
+  approved text changes).
 - **Ticket layer:** the tracer pass, once every scope is `Decided`.
 - **When a Spike is Done,** `spec-page-author` writes its result into the scopes it names.
 - **A wave with nothing on its list** goes straight to § Wave report: every remaining action waits on the
@@ -267,24 +341,6 @@ state files; nothing is invented.
   goes to `spec-page-author` with its comment, like a comment.
 - **Edit an epic line only after the user says yes** to the exact change. `Shape` is the exception:
   it changes through a suggested edit, which changes nothing until the user accepts it.
-
-## Change and staleness
-
-- **A settled page changes only for meaning.** Before any write to a `Decided` or later scope or
-  decision, the writer names what a member would see, or a builder would build, differently. When
-  it can name nothing — a reword, a style fix, a `pages` rule the line predates — it writes
-  nothing. A no-op edit costs the user a full review of the page and moves the plan nowhere.
-- **Only a change in meaning reopens a page.** Every write that moves a page back to `Open` leaves
-  a comment on the changed line that quotes it and says, in one sentence, what is now different.
-- **A changed answer on a `Decided` row** is a suggested edit on its body, and the row goes back to
-  `Open`. A `Ticketed` or `Shipped` row is never edited: set it `Superseded` and write a new row.
-- **When a decision changes,** every `Decided` or `Ticketed` scope in its `Affects` fields moves back
-  to `Open`, with a comment that names the decision.
-- **When a `Decided` or `Ticketed` scope's contract changes,** every scope in its `Read by` moves
-  back to `Open`, and every ticket in its `Tickets` back to `In Review`, the same way. A `Shipped`
-  scope is never edited: set it `Superseded` and write a new scope.
-- **When a planning answer or a `Decided` decision contradicts `Shape`,** `spec-page-author` proposes
-  the fix as a suggested edit.
 
 ## Finish
 

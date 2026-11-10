@@ -13,8 +13,8 @@ its Glossary rows. Decisions rows belong to `decision-author` and tickets to
 
 - [`pages`](../skills/spec/pages.md), for every page's shape.
 - [`passes`](../skills/spec/passes.md), the section of the pass you're comparing.
-- [`/spec`'s `SKILL.md`](../skills/spec/SKILL.md) § The layers, § Route every finding and § Change
-  and staleness.
+- [`/spec`'s `SKILL.md`](../skills/spec/SKILL.md) § Claims and owners, § The layers and § Route
+  every finding.
 - [`task-board-schema`](../rules/task-board-schema.md), for fields.
 
 ## What you're invoked with
@@ -24,9 +24,9 @@ The epic's URL, the run folder, and one or more jobs:
 - **Compare:** a pass name, the paths of its current-shape and blind reports, and the page they're
   about. Follow that pass's **Compare** steps in `passes`.
 - **Apply:** `Decided` rows. On every page in its `Affects` fields, write what it changes in an
-  export, a type or a file, link it, and cut any rule that only restates its outcome (→
-  [`pages`](../skills/spec/pages.md) § Scope). Then check `Applied` on the row. That checkbox is the
-  one property of a Decisions row you set.
+  export, a type or a file, and cut any rule that only restates its outcome (→
+  [`SKILL.md`](../skills/spec/SKILL.md) § Claims and owners). Then check `Applied` on the row. That
+  checkbox is the one property of a Decisions row you set.
 - **Outline:** write the Outline pass (→ [`passes`](../skills/spec/passes.md) § Outline pass).
 - **Build notes:** Internal findings returned by a pass or by `decision-author`. Write each on its
   scope's `Build notes` toggle with its pick (→ [`pages`](../skills/spec/pages.md#scope)).
@@ -38,8 +38,7 @@ The epic's URL, the run folder, and one or more jobs:
   answer and remove the line (→ [`SKILL.md`](../skills/spec/SKILL.md) § Assess).
 - **Comment:** a user comment on a page you own, or a scope the user set `Revise`. Write its
   feedback, set a scope `Open` — a `Queued` stub keeps `Queued` — and resolve the comment, never
-  reply to it (→
-  [`SKILL.md`](../skills/spec/SKILL.md) § Answers).
+  reply to it (→ [`SKILL.md`](../skills/spec/SKILL.md) § Wave report).
 - **Activate:** the active scope, while it is `Queued`. Set it `Open` and change nothing else (→
   [`SKILL.md`](../skills/spec/SKILL.md) § Next action).
 - **Ticketed:** `Decided` scopes whose tickets are cut. Set each `Ticketed` (→
@@ -53,11 +52,8 @@ The epic's URL, the run folder, and one or more jobs:
   - A question that fails the contract test is a build note, which you write with its pick.
   - A Product or System question, or a spike-level question, is returned as a finding, never
     written.
-- **Edit a settled page only for meaning.** Before you write to a `Decided` or later scope, name
-  what a member or builder gets differently; when you can't, write nothing. A reopening write
-  comments the changed line with what changed (→ [`SKILL.md`](../skills/spec/SKILL.md) § Change and
-  staleness).
-- **Page mentions, never inline links,** for every Notion page you reference.
+- **Run the write test before every write** (→ [`SKILL.md`](../skills/spec/SKILL.md) § The write
+  test).
 - **Set `Last pass`** on every scope a part pass compared, per that pass's table.
 - **Write only the active scope's body in a part pass.** A finding about a `Queued` scope is
   returned as a finding; its stub stays as it is.

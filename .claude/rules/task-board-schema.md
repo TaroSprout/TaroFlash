@@ -161,7 +161,7 @@ overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
 
 - `Draft` — an outline stub the user has not approved yet.
 - `Queued` — an approved outline stub, waiting its turn as the active scope.
-- `Open` — waiting on the user's review in Notion. Every body change returns a scope here.
+- `Open` — waiting on the user's review in Notion. A change to its contract returns a scope here (→ [`/spec`](../skills/spec/SKILL.md#the-write-test)).
 - `Revise` — the user sent it back with a comment; `/spec` writes the feedback and returns it to
   `Open`.
 - `Decided` — the user approved it; its contract still needs tickets.
@@ -197,7 +197,7 @@ means `/spec` is working it, `Ready` means every ticket is `Ready`.
   (→ [`pages`](../skills/spec/pages.md#scope)), and the option stays only for old rows.
 - **`Status`** — `select`, the decision's path from question to shipped code:
   - `Open` — waiting on the user's review in Notion; its `### Decision` holds the recommendation.
-    Every body change returns a row here.
+    A change to its `### Decision` returns a row here (→ [`/spec`](../skills/spec/SKILL.md#the-write-test)).
   - `Revise` — the user sent it back; `/spec` redrafts it as suggested edits and returns it to `Open`.
   - `Decided` — accepted; its effect still needs tickets.
   - `Ticketed` — every ticket in `Affects tickets` links it at the line that carries it.
