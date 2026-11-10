@@ -47,6 +47,7 @@ const WAVE = {
       },
       required: ['id', 'name', 'url', 'status']
     },
+    epicStatus: { type: 'string', enum: ['Planning', 'Ready'] },
     decisionJobs: { type: 'array', items: { type: 'string' } },
     pageJobs: { type: 'array', items: { type: 'string' } },
     passes: {
@@ -105,7 +106,7 @@ const PASSES = {
       writer(
         'spec-page-author',
         `Job: Compare — Part pass on ${item.name} (${item.id}) ${item.url}. Reports: ${paths.join(', ')}. ` +
-          'Follow passes.md § Part pass → Compare, the leaf rule and `Last pass`. Write only to this scope and the Glossary rows its page uses.',
+          'Follow passes.md § Part pass. Write only to this scope and the Glossary rows its page uses.',
         `part-${item.id}`
       )
     ]
@@ -128,7 +129,7 @@ const PASSES = {
     writers: (item, paths) => [
       writer(
         'spec-page-author',
-        `Job: Compare — Shape pass on ${item.url}. Reports: ${paths.join(', ')}. Follow passes.md § Shape pass → Compare.`,
+        `Job: Compare — Shape pass on ${item.url}. Reports: ${paths.join(', ')}. Follow passes.md § Shape pass.`,
         `shape-${item.id}`
       )
     ]
@@ -158,7 +159,7 @@ const PASSES = {
       ),
       writer(
         'ticket-author',
-        `Job: cut the tickets of epic ${item.url} from the \`## Cut list\` in ${paths[0]}, per passes.md § Ticket pass step 1. ` +
+        `Job: cut the tickets of epic ${item.url} from the \`## Cut list\` in ${paths[0]}, per passes.md § Ticket pass, Cut. ` +
           'If the report has no cut list, write nothing. Read the Decided decisions that affect its scopes from Notion.',
         `cut-${item.id}`
       )
@@ -169,7 +170,7 @@ const PASSES = {
     writers: (item, paths) => [
       writer(
         'decision-author',
-        `Job: Decision check on ticket ${item.url}. Report: ${paths[0]}. Follow passes.md § Ticket pass step 4.`,
+        `Job: Decision check on ticket ${item.url}. Report: ${paths[0]}. Follow passes.md § Ticket pass, Decision check. File no Internal finding.`,
         `check-${item.id}`
       )
     ]
@@ -179,7 +180,7 @@ const PASSES = {
     writers: (item) => [
       writer(
         'ticket-author',
-        `Job: carry the Decided decisions that affect scope ${item.name} (${item.id}) ${item.url} and have no ticket, per passes.md § Ticket pass step 2. ` +
+        `Job: carry the Decided decisions that affect scope ${item.name} (${item.id}) ${item.url} and have no ticket, per passes.md § Ticket pass, Ticket-cut. ` +
           'Read them from Notion.',
         `cut-${item.id}`
       )
@@ -191,9 +192,7 @@ phase('Answers')
 if (args.answers) {
   await writer(
     'spec-page-author',
-    `Job: the user's answers to the last gate, verbatim:\n${args.answers}\n` +
-      'Write each planning answer, Glossary answer, outline change and approved epic edit, removing each answered `Planning question:` line. ' +
-      'An approved outline sets every `Draft` stub `Queued`. Set the active scope `Decided` only when the user approved it. Return any answer that belongs to decision-author as a finding.',
+    `Job: Answers — the user's answers to the last gate, verbatim:\n${args.answers}`,
     'answers'
   )
 }
@@ -201,11 +200,11 @@ if (args.answers) {
 phase('Assess')
 const wave = await agent(
   `Assess epic ${EPIC} for /spec. Run folder: ${R}. File name: state.md. Also write ${R}/scopes.md: one line per scope — ID, name, URL — and nothing else. ` +
-    `Also write ${R}/plan.md per SKILL.md § Plan, from the wave list you return.\n` +
-    'Return the wave list per SKILL.md § Next action: decisionJobs (one line each for decision-author: folds, revises, imports, supersedes), ' +
-    'pageJobs (one line each for spec-page-author: applies of Decided rows with Applied unchecked, comments on pages, Revise scopes, Done spike results, stale pages, scopes to set Ticketed, build notes to write), ' +
-    'and passes for the earliest unfinished phase only: Epic and Shape, or Outline, or a part pass on the active scope when it changed since its last pass, or Tracer, ticket-cut and decision-check. ' +
-    'In the Focus phase, also return activeScope: the active scope with its current Status.',
+    `Also write ${R}/plan.md per your spec § At a run's start.\n` +
+    'Return the wave list per SKILL.md § Stages: decisionJobs (one line each for decision-author: folds, revises, imports, supersedes, rows due Ticketed), ' +
+    'pageJobs (one line each for spec-page-author: applies, comments, Revise scopes, Done spike results, stale scopes, scopes due Ticketed, build notes to move), ' +
+    'and passes for the earliest stage that is not done only. In the Focus stage, also return activeScope with its current Status. ' +
+    'Return epicStatus when SKILL.md § Status moves makes the epic move due.',
   { label: 'assess', agentType: 'spec-assessor', schema: WAVE }
 )
 if (!wave) return { error: 'assess failed' }
@@ -225,7 +224,8 @@ log(
   `Wave: ${wave.decisionJobs.length} decision jobs, ${pageJobs.length} page jobs, ${items.length} passes. Open count ${wave.openCount}.`
 )
 
-if (args.stopAfter === 'assess') return { plan: `${R}/plan.md`, openStart: wave.openCount }
+if (args.stopAfter === 'assess')
+  return { plan: `${R}/plan.md`, openStart: wave.openCount, epicStatus: wave.epicStatus ?? null }
 
 phase('Prepare')
 if (wave.decisionJobs.length) {
@@ -263,7 +263,7 @@ await parallel([
     writer(
       'ticket-author',
       fileJob(
-        ': spikes, one per checking session, extending an existing spike when it shares the session, per passes.md § Spike'
+        ': spikes, one per checking session, extending an existing spike when it shares the session, per passes.md § Spike; and every ticket a receipt marks `stale`, moved back to `Backlog`'
       ),
       'file-spikes'
     )
