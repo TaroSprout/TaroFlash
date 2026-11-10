@@ -17,7 +17,7 @@ export const meta = {
 const R = args.runFolder
 const EPIC = args.epicUrl
 const BRIEFS = '.claude/skills/spec/briefs'
-const MAX_PARTS = 4
+const MAX_PARTS = 1
 
 const PATH = {
   type: 'object',
@@ -45,7 +45,7 @@ const WAVE = {
         properties: {
           pass: {
             type: 'string',
-            enum: ['epic', 'shape', 'part', 'tracer', 'ticket-cut', 'decision-check']
+            enum: ['epic', 'shape', 'outline', 'part', 'tracer', 'ticket-cut', 'decision-check']
           },
           id: { type: 'string' },
           name: { type: 'string' },
@@ -96,6 +96,16 @@ const PASSES = {
         `Job: Compare — Part pass on ${item.name} (${item.id}) ${item.url}. Reports: ${paths.join(', ')}. ` +
           'Follow passes.md § Part pass → Compare, the leaf rule and `Last pass`. Write only to this scope and the Glossary rows its page uses.',
         `part-${item.id}`
+      )
+    ]
+  },
+  outline: {
+    reports: () => [],
+    writers: (item) => [
+      writer(
+        'spec-page-author',
+        `Job: Outline — Outline pass on ${item.url}, per passes.md § Outline pass. List every stub word for word in the receipt for the gate.`,
+        `outline-${item.id}`
       )
     ]
   },
@@ -171,8 +181,8 @@ if (args.answers) {
   await writer(
     'spec-page-author',
     `Job: the user's answers to the last gate, verbatim:\n${args.answers}\n` +
-      'Write each planning answer, Glossary answer and approved epic edit, removing each answered `Planning question:` line. ' +
-      'Set a scope `Decided` only when the user approved it by name. Return any answer that belongs to decision-author as a finding.',
+      'Write each planning answer, Glossary answer, outline change and approved epic edit, removing each answered `Planning question:` line. ' +
+      'An approved outline sets every `Draft` stub `Queued`. Set the active scope `Decided` only when the user approved it. Return any answer that belongs to decision-author as a finding.',
     'answers'
   )
 }
@@ -181,8 +191,8 @@ phase('Assess')
 const wave = await agent(
   `Assess epic ${EPIC} for /spec. Run folder: ${R}. File name: state.md. Also write ${R}/scopes.md: one line per scope — ID, name, URL — and nothing else.\n` +
     'Return the wave list per SKILL.md § Next action: decisionJobs (one line each for decision-author: folds, revises, imports, supersedes), ' +
-    'pageJobs (one line each for spec-page-author: applies of Decided rows with Applied unchecked, comments on pages, Revise scopes, Done spike results, stale pages, scopes to set Ticketed), ' +
-    'and passes (the frontier scopes marked ready, plus any Epic, Shape, Tracer, ticket-cut or decision-check pass the earliest failing layer needs).',
+    'pageJobs (one line each for spec-page-author: applies of Decided rows with Applied unchecked, comments on pages, Revise scopes, Done spike results, stale pages, scopes to set Ticketed, build notes to write), ' +
+    'and passes for the earliest unfinished phase only: Epic and Shape, or Outline, or a part pass on the active scope when it changed since its last pass, or Tracer, ticket-cut and decision-check.',
   { label: 'assess', agentType: 'spec-assessor', schema: WAVE }
 )
 if (!wave) return { error: 'assess failed' }
@@ -224,7 +234,9 @@ await parallel([
   () =>
     writer(
       'decision-author',
-      fileJob(': decisions of every level and their `Waiting on [a decision]` links'),
+      fileJob(
+        ': Product and System decisions and their `Waiting on [a decision]` links; return every Internal finding for build notes'
+      ),
       'file-decisions'
     ),
   () =>
@@ -239,7 +251,9 @@ await parallel([
 await writer(
   'spec-page-author',
   fileJob(
-    ': `Proposed` Glossary rows, `Planning question:` lines on every scope a planning question re-cuts, and `Waiting on [a spike]` links for the spikes in ' +
+    ': `Proposed` Glossary rows, `Planning question:` lines on every scope a planning question re-cuts, build notes for every Internal finding in ' +
+      receipt('file-decisions') +
+      ', and `Waiting on [a spike]` links for the spikes in ' +
       receipt('file-spikes')
   ),
   'file-pages'

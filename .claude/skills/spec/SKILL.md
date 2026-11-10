@@ -18,7 +18,7 @@ arguments:
   - name: '--assess'
     description: Report the state of every planning page and the next action, then stop. No passes, no writes.
 allowed-tools: Read, Bash, Agent, Workflow, mcp__notion__notion-search, mcp__notion__notion-query-data-sources, mcp__notion__notion-update-page
-lastUpdated: 2026-11-08T00:00:00Z
+lastUpdated: 2026-11-09T00:00:00Z
 ---
 
 # Spec
@@ -28,6 +28,15 @@ above internal level. An epic can start in any state — a one-line idea, a writ
 any stage, tickets already groomed — so every run starts by assessing, never by assuming a stage.
 A run is one wave, and the user's gate answers are the only thing that moves the epic from one wave
 to the next.
+
+An epic moves through four phases, in order, and a wave works only the earliest unfinished one:
+
+1. **Shape** — the epic's `Shape`, accepted by the user.
+2. **Outline** — every part as a Draft scope holding only its name and its domain statement,
+   approved by the user as a list.
+3. **Focus** — one scope at a time, in `Order`: its questions, then its contract, until the user
+   sets it `Decided`. Every other scope waits as `Queued`.
+4. **Tickets** — the tracer, the cut and the decision check, once every scope is `Decided`.
 
 ```
 spec-wave workflow: answers → assess → prepare → passes → file → check → gate.md
@@ -58,7 +67,7 @@ session dispatches none of them itself.
 | Read every page and comment, check each against the layer rules, write `state.md`, list the wave | [`spec-assessor`](../../agents/spec-assessor.md)                   | Sonnet  |
 | Run the wave: dispatch, cap, sequence, file                                                      | [`spec-wave`](../../workflows/spec-wave.js) workflow               | —       |
 | Start the wave, present the gate, carry the user's answers to the next run                       | main session                                                       | —       |
-| Decisions rows and the `Waiting on <mention>` lines that point at them; import, fold, revise  | [`decision-author`](../../agents/decision-author.md)               | Opus    |
+| Decisions rows and the `Waiting on <mention>` lines that point at them; import, fold, revise     | [`decision-author`](../../agents/decision-author.md)               | Opus    |
 | The epic's `Shape`, Scope pages, Glossary rows; compare reports, apply decisions, staleness      | [`spec-page-author`](../../agents/spec-page-author.md)             | Opus    |
 | Current-shape report                                                                             | `general-purpose`, briefed from [`briefs/`](./briefs/README.md)    | Sonnet  |
 | Blind design, blind product reader, tracer, decision check                                       | `general-purpose`, briefed from [`briefs/`](./briefs/README.md)    | Opus    |
@@ -98,18 +107,25 @@ On the first run that writes anything, set the epic's `Status` to `Planning` onl
 
 Each layer owns one decision level. A layer is done when every check in its row holds.
 
-| Layer  | Owns level | Done when                                                                                                                                                                                                                                                             |
-| ------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Epic   | Product    | Its accepted text holds [`Shape`](./pages.md#shape), with no suggested edit pending on it. No Product decision is Open. Every term the epic's pages use has an `Accepted` Glossary row.                                                                               |
-| Scope  | System     | The page is in the `pages` shape, with `Epic` set. `Last pass = Fixed point`. It passes the leaf rule. No System decision that affects it is Open. `Decided` or later.                                                                                                |
-| Ticket | Internal   | A non-spike ticket exists, each with `Scopes` set and its order in `Blocked By`. Every `Decided` decision with `Affects scopes` set has tickets in `Affects tickets`. The decision check found nothing above Internal and no unmet decision. `/groom` set it `Ready`. |
+| Layer   | Owns level | Done when                                                                                                                                                                                                                                                             |
+| ------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Epic    | Product    | Its accepted text holds [`Shape`](./pages.md#shape), with no suggested edit pending on it. No Product decision is Open. Every term the epic's pages use has an `Accepted` Glossary row.                                                                               |
+| Outline | Plan cut   | Every part has a Scope row with `Epic`, `Order` and `Reads` set and a domain statement (→ [`pages`](./pages.md#outline-stub)). No scope is `Draft` and no `Planning question:` line is open.                                                                          |
+| Scope   | System     | The page is in the `pages` shape. `Last pass = Fixed point`. It passes the leaf rule. No Product or System decision that affects it is Open. `Decided` or later.                                                                                                      |
+| Ticket  | Internal   | A non-spike ticket exists, each with `Scopes` set and its order in `Blocked By`. Every `Decided` decision with `Affects scopes` set has tickets in `Affects tickets`. The decision check found nothing above Internal and no unmet decision. `/groom` set it `Ready`. |
 
 **A non-spike ticket exists only once the tracer found no gap,** so that ticket is the record of the
 tracer's result. A spike never counts.
 
 **The leaf rule.** A scope stops splitting when one builder can build it, every open question about
 it leaves its contract unchanged, and no part of its inside has a seam another scope uses. A part
-that fails one splits into child scopes (`Parent` set), each of which gets its own part pass.
+that fails one splits into child scopes (`Parent` set): a planning question at the gate, and each
+child joins the outline as `Draft` right after its parent in `Order`.
+
+**The contract test.** A question reaches the user only when its answer changes what a member sees
+or what a scope exposes, guarantees or reads. Every other question is Internal: the writer takes
+its recommendation and records it as a build note on the scope (→ [`pages`](./pages.md#scope)).
+Internal questions never become Decisions rows.
 
 ## Assess
 
@@ -137,22 +153,25 @@ Decisions.
 - **Import next.** While a page holds an open question that no Decisions row holds, `decision-author`
   imports every such page in one job.
 - **Apply.** `Decided` rows with `Applied` unchecked go to `spec-page-author`.
-- **Then work the earliest layer with a failing page:** Epic, Scopes, Tickets. The Epic layer runs
-  the Epic pass, then the Shape pass when `Shape` is missing and no suggested edit holds it. The
-  Ticket layer starts with the tracer pass once every scope is at `Fixed point`.
-- **A `Shape` waiting as a suggested edit holds every part pass** until the user accepts it.
-- **A scope's inputs must be settled before its part pass.** A scope is on the frontier when it has
-  changed since its last pass, holds no `Planning question:` line itself, and every scope it reads:
-  - holds a contract, stub or full;
-  - is affected by no Open Product or System decision;
-  - holds no `Planning question:` line.
-- **A scope off the frontier is held,** with the scope and the decision or line that holds it
-  named in `state.md`.
-- **An Open decision on the scope itself blocks its approval, never its own pass.** The decision is
+- **Then work the earliest layer with a failing page:** Epic, Outline, Scope, Ticket. A wave never
+  works two layers.
+- **Epic layer:** the Epic pass, then the Shape pass when `Shape` is missing and no suggested edit
+  holds it. A `Shape` waiting as a suggested edit holds the Outline pass until the user accepts it.
+- **Outline layer:** the Outline pass, once `Shape` is accepted. It writes every part as a `Draft`
+  stub; the gate asks the user to approve the list. An approved stub is `Queued`. The pass runs
+  once per accepted `Shape`; a later `Draft` stub, such as a split's child, runs no pass and only
+  waits for its approval at the gate.
+- **Scope layer — one active scope.** The active scope is the scope earliest in `Order` that is not
+  `Decided` or later. Only it gets a part pass, and only when it has changed since its last pass.
+  Every other scope stays `Queued`, untouched, whatever its findings.
+- **The active scope reads its neighbours as they stand:** a `Decided` scope's contract, a
+  `Queued` scope's domain statement. A neighbour's missing contract never holds the active scope.
+- **An Open decision on the active scope blocks its approval, never its own pass.** The decision is
   linked at the claim it blocks, and `Last pass` stays short of `Fixed point`. A page that an Open
   decision affects is never `Decided`.
-- **At most 4 part passes per wave,** the earliest by `Reads` order. The rest of the frontier waits
-  for the next wave.
+- **A reopened scope becomes the active scope again** when it is earliest in `Order` (→ § Change
+  and staleness).
+- **Ticket layer:** the tracer pass, once every scope is `Decided`.
 - **When a Spike is Done,** `spec-page-author` writes its result into the scopes it names.
 - **A wave with nothing on its list** goes straight to § Gate: every remaining action waits on the
   user.
@@ -161,17 +180,17 @@ Decisions.
 
 A finding goes to the layer that owns its level, never to the page where it was found.
 
-| Finding                                                                       | Goes to                                                                                                                                                  |
-| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A state a member reaches that the epic does not settle                        | `decision-author`: Product decision, `Epic` set                                                                                                          |
-| A verdict on an existing system                                               | `decision-author`: System decision, `Epic` and `Affects scopes` set                                                                                      |
-| How the plan is cut: a new part, a split, a merge, which scope owns what      | A planning question at the gate, in chat, and a `Planning question:` line on each scope it re-cuts; never a Decisions row                                |
-| A question whose answer changes what a scope exposes, guarantees or reads     | `decision-author`: System decision, `Affects scopes` = the scope that produces the value and its readers                                                 |
-| A sub-part another scope also needs                                           | `spec-page-author`: new Scope row with `Parent` and `Reads` set; it gets its own part pass                                                               |
-| A word a page needs that the Glossary lacks, or a synonym of an existing term | `spec-page-author`: a `Proposed` Glossary row, or the synonym added to the term's `Aliases` and the term written in its place; asked at the gate in chat |
-| How a part works inside                                                       | `decision-author`: Internal decision with `Affects scopes` set; `/groom` carries it into tickets                                                         |
-| A question the repo, its rules or the epic already answers                    | Answered on the page from that source, by whoever writes that page; never a Decisions row or a Spike                                                     |
-| A question only a device, a browser or the code can answer                    | `ticket-author`: a Spike, cut at once (→ [`passes`](./passes.md) § Spike); build tickets that need it get it in `Blocked By`                             |
+| Finding                                                                       | Goes to                                                                                                                                                     |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A state a member reaches that the epic does not settle                        | `decision-author`: Product decision, `Epic` set                                                                                                             |
+| A verdict on an existing system                                               | `decision-author`: System decision, `Epic` and `Affects scopes` set                                                                                         |
+| How the plan is cut: a new part, a split, a merge, which scope owns what      | A planning question at the gate, in chat, and a `Planning question:` line on each scope it re-cuts; never a Decisions row                                   |
+| A question whose answer changes what a scope exposes, guarantees or reads     | `decision-author`: System decision, `Affects scopes` = the scope that produces the value and its readers                                                    |
+| A sub-part another scope also needs                                           | A planning question at the gate; on a yes, `spec-page-author` writes a `Draft` stub with `Parent`, `Order` and `Reads` set                                  |
+| A word a page needs that the Glossary lacks, or a synonym of an existing term | `spec-page-author`: a `Proposed` Glossary row, or the synonym added to the term's `Aliases` and the term written in its place; asked at the gate in chat    |
+| How a part works inside, or any question that fails the contract test         | `spec-page-author`: a build note on the scope, with the pick; `ticket-author` carries it into `## Tech details`, `/groom` settles it. Never a Decisions row |
+| A question the repo, its rules or the epic already answers                    | Answered on the page from that source, by whoever writes that page; never a Decisions row or a Spike                                                        |
+| A question only a device, a browser or the code can answer                    | `ticket-author`: a Spike, cut at once (→ [`passes`](./passes.md) § Spike); build tickets that need it get it in `Blocked By`                                |
 
 ## Gate
 
@@ -186,13 +205,16 @@ reviewed in Notion, never listed here. Its items come from the agents' receipts.
   `state.md` to `state-end.md`. When it grew, the gate says so and recommends answering before the
   next run.
 - **Chat items, numbered:**
+  - **The outline** — in the Outline phase only, and as the only item: each part's name and domain
+    statement, in `Order`, then approve as a list, or name what to add, merge, split or rename.
   - **Planning questions** — how the plan is cut. The situation in one sentence, lettered options
     `a)` `b)`, the run's pick marked, and in one clause the cost that separates them.
   - **`Proposed` Glossary terms** — the term, its one-line meaning, accept or rename.
   - **Epic edits** — the exact change, quoted, yes or no.
-  - **Scopes ready for `Decided`** — yes or no, each.
+  - **The active scope, ready for `Decided`** — yes or no.
   - **Calls an agent made that no source supports** — quoted, so the user can overrule them.
-- **Product terms only.** No scope names, no skill vocabulary.
+- **Product terms only.** No skill vocabulary, and no scope names outside the outline item and the
+  active scope's approval.
 - **Only asks.** No edits the run will raise later, no list of what it does next.
 - **The user answers decisions on their rows:** accepting the suggested edits and setting
   `Decided`, or setting `Revise` with a comment. The next run applies them.
@@ -202,7 +224,8 @@ reviewed in Notion, never listed here. Its items come from the agents' receipts.
 - **The user's chat answers ride into the next run** as the workflow's `answers`, verbatim; its
   first step hands them to `spec-page-author`, which owns planning answers, Glossary terms, epic
   edits and approvals.
-- **Set a scope `Decided` only on the user's word,** scope by scope. A scope the user sets `Revise`
+- **Set a scope `Queued` or `Decided` only on the user's word.** An approved outline sets every
+  `Draft` stub `Queued`; an approval of the active scope sets it `Decided`. A scope the user sets `Revise`
   goes to `spec-page-author` with its comment, like a comment.
 - **Edit an epic line only after the user says yes** to the exact change. `Shape` is the exception:
   it changes through a suggested edit, which changes nothing until the user accepts it.

@@ -28,15 +28,17 @@ it. `decision-author` runs it, with no report agent.
 
 1. **Query Decisions on `Epic` first;** a question an existing row already holds is not imported
    again.
-2. **One Open row per question:** its gist as the title and its body in the [`pages`](./pages.md#decision) shape, `Level` from the skill's routing
+2. **An Internal question is not imported.** It is returned for `spec-page-author` to write as a
+   build note on its scope (→ [`pages`](./pages.md#scope)).
+3. **One Open row per Product or System question:** its gist as the title and its body in the [`pages`](./pages.md#decision) shape, `Level` from the skill's routing
    table, `Epic` set, `Affects scopes` set to every scope it would change. A `⚠️ unverified` line's
    recommendation says how to verify it.
-3. **A line that settles itself is not imported.** A bullet marked settled, or one that another page
+4. **A line that settles itself is not imported.** A bullet marked settled, or one that another page
    already answers, is reported for removal instead. A `Planning question:` line is never
    imported.
-4. **On a scope,** replace the line with a mention of its row (`Waiting on <mention>`), at the
+5. **On a scope,** replace the line with a mention of its row (`Waiting on <mention>`), at the
    claim it blocks.
-5. **On the epic,** leave the line in place and list each replacement at the gate; the epic changes
+6. **On the epic,** leave the line in place and list each replacement at the gate; the epic changes
    only after the user says yes.
 
 ## Spike — any layer
@@ -80,19 +82,33 @@ Brief: [`briefs/blind-shape.md`](./briefs/blind-shape.md).
 
 **Compare** the two reports:
 
-- Match each part to an existing Scope row of this epic by its job before creating one; a matched
-  row gets `Epic` set and keeps its body as old-shape input to its part pass.
-- Every unmatched part of the blind design becomes a Scope row: `Status = Draft`, `Epic` set, `Reads`
-  set, and its one-sentence job as the body's summary.
+- Write no Scope row; the parts wait for the Outline pass. Keep the blind design's parts in the
+  receipt for it.
 - Every existing system the build touches gets a System decision, returned as a finding for
   `decision-author`: keep, extend, replace or remove,
   with a reason. Recommend the blind design's shape by default; recommend extending an existing
   system only with a reason from the epic or the platform, never from the effort it saves.
 - Propose `Shape` as a suggested edit on the epic, in the [`pages`](./pages.md#shape) shape.
 
-## Part pass — one scope
+## Outline pass — Outline layer
 
-Run both agents together, once per scope the next-action rule picks; `spec-page-author` compares.
+Runs once `Shape` is accepted, with no report agent. `spec-page-author` writes it from the epic,
+its accepted `Shape` and the epic's existing Scope rows.
+
+1. **One part per job the `Shape` describes,** cut by the leaf rule as far as the `Shape` shows it.
+   A part the `Shape` leaves unclear is one stub; its part pass splits it later.
+2. **Match each part to an existing Scope row of this epic by its job before creating one.** A
+   matched row keeps its body as old-shape input to its part pass, below a new domain statement.
+3. **Every part is a Scope row:** `Status = Draft`, `Epic`, `Order` and `Reads` set, the body an
+   outline stub (→ [`pages`](./pages.md#outline-stub)). `Order` puts every scope before the scopes
+   that read it.
+4. **The receipt lists every stub,** its name and domain statement word for word, in `Order`, for
+   the gate's outline item.
+
+## Part pass — the active scope
+
+Run both agents together on the active scope (→ [`SKILL.md`](./SKILL.md) § Next action);
+`spec-page-author` compares.
 
 **Current shape** (Sonnet):
 
@@ -104,16 +120,18 @@ Brief: [`briefs/blind-part.md`](./briefs/blind-part.md).
 
 **Compare** the two reports and the scope's existing body. Sort every difference:
 
-| Difference                                   | Write                                                            | `Last pass`       |
-| -------------------------------------------- | ---------------------------------------------------------------- | ----------------- |
-| A sub-part another scope needs               | A child Scope row                                                | `New seam`        |
-| A line of the contract changes               | The contract                                                     | `Boundary change` |
-| An Open decision still bears on the contract | The contract, with the decision linked at the claim              | `Boundary change` |
-| None of the above                            | Nothing on the scope; internal design becomes Internal decisions | `Fixed point`     |
+| Difference                                   | Write                                               | `Last pass`       |
+| -------------------------------------------- | --------------------------------------------------- | ----------------- |
+| A sub-part another scope needs               | A child Scope row                                   | `New seam`        |
+| A line of the contract changes               | The contract                                        | `Boundary change` |
+| An Open decision still bears on the contract | The contract, with the decision linked at the claim | `Boundary change` |
+| None of the above                            | Internal design as build notes, nothing else        | `Fixed point`     |
 
-Questions go through the skill's routing table, as findings in the receipt. Then check the leaf rule; a scope that fails it
-gets child scopes and keeps `New seam`. A scope that is not at `Fixed point` gets another part pass
-in a later wave, once its new neighbours hold stubs.
+Hold every question to the contract test first: one that fails it is a build note, written with its
+pick. The rest go through the skill's routing table, as findings in the receipt. Then check the leaf
+rule; a scope that fails it returns its split as a planning question and keeps `New seam`. A scope
+that is not at `Fixed point` gets another part pass in a later wave, once the user has answered what
+holds it.
 
 ## Tracer pass — Ticket layer
 
@@ -128,7 +146,8 @@ The cut list is never written to a page.
 
 ## Ticket pass — Ticket layer
 
-1. **Cut.** One `ticket-author` cuts the whole cut list, in its order. Each ticket gets `Epic`,
+1. **Cut.** One `ticket-author` cuts the whole cut list, in its order, and copies each scope's
+   build notes into the `## Tech details` of the tickets that build them. Each ticket gets `Epic`,
    `Scopes`, `Blocked By` and `Status = Backlog`, and its body links its scopes rather than restating
    them. `ticket-author` reads every `Decided` decision that affects those scopes; each ticket that
    carries one lists it in `Affects tickets` and links it at the AC that carries it, a decision that
@@ -139,7 +158,7 @@ The cut list is never written to a page.
 3. **Decision check** — one blind agent per ticket, on Opus. Brief:
    [`briefs/decision-check.md`](./briefs/decision-check.md).
 
-4. **`decision-author` gets every report's path.** It routes Product and System findings and
-   writes Internal findings as Internal decisions with `Affects tickets` set; `/groom` resolves them.
+4. **`decision-author` gets every report's path.** It routes Product and System findings. Internal
+   findings are `/groom`'s and are not filed.
    It returns each decision a ticket does not carry, and the next wave sends that back to the
    ticket's `ticket-author`.

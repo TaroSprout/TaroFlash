@@ -51,16 +51,20 @@ report holds, in this order:
    - `Decided` rows with `Applied` unchecked, with their `Affects` fields
    - Open rows that have a pending suggested edit
    - rows that need moving to `Ticketed`, per § Finish
-6. **Frontier:** every scope that has changed since its last pass, in `Reads` order, each marked
-   `ready` or `held`, per § Next action's settled-inputs rule. A held scope names what holds it: the
-   scope it reads and the Open decision or `Planning question:` line on it. A scope you can't date
-   counts as changed.
+6. **Phase and active scope:** the epic's phase (Shape, Outline, Focus or Tickets) per
+   [`SKILL.md`](../skills/spec/SKILL.md) § Next action; in Focus, the active scope — earliest in
+   `Order` that is not `Decided` or later — whether it has changed since its last pass, and every
+   Open decision and `Planning question:` line that holds its approval. A scope you can't date
+   counts as changed. Every other scope is listed by status only; a `Queued` stub is checked only
+   against the outline-stub shape.
+   - **Flag any Open Internal row** and any row that fails the contract test, by ID, as a build note
+     to move.
 7. **Done spikes** whose result isn't yet written into the scopes they name.
 8. **Scopes to work:** each `Revise` scope with the user's comment, and each `Decided` scope that
    needs moving to `Ticketed`, per § Finish.
 
 At a run's start, also write `<run folder>/scopes.md` — one line per scope: ID, name, URL — and
-return the wave list the run asks for, drawn from the frontier and § Next action. That list and the
+return the wave list the run asks for, drawn from the phase, the active scope and § Next action. That list and the
 counts line are all you return; everything else stays in the file.
 
 Quote, don't paraphrase. Every line names its page by ID and URL. A check you couldn't make (a fetch

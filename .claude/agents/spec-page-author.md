@@ -27,6 +27,9 @@ The epic's URL, the run folder, and one or more jobs:
   export, a type or a file, link it, and cut any rule that only restates its outcome (→
   [`pages`](../skills/spec/pages.md) § Scope). Then check `Applied` on the row. That checkbox is the
   one property of a Decisions row you set.
+- **Outline:** write the Outline pass (→ [`passes`](../skills/spec/passes.md) § Outline pass).
+- **Build notes:** Internal findings returned by a pass or by `decision-author`. Write each on its
+  scope's `Build notes` toggle with its pick (→ [`pages`](../skills/spec/pages.md#scope)).
 - **Spike result:** a `Done` spike. Write its result into the scopes it names. A result that fits
   none of the outcomes it listed is a new finding.
 - **Stale:** scopes to move back to `Open`, each with the change behind it.
@@ -34,7 +37,8 @@ The epic's URL, the run folder, and one or more jobs:
   line on every scope its answer would re-cut, word for word. Given the user's answer, write the
   answer and remove the line (→ [`SKILL.md`](../skills/spec/SKILL.md) § Assess).
 - **Comment:** a user comment on a page you own, or a scope the user set `Revise`. Write its
-  feedback, set a scope `Open`, and resolve the comment, never reply to it (→
+  feedback, set a scope `Open` — a `Queued` stub keeps `Queued` — and resolve the comment, never
+  reply to it (→
   [`SKILL.md`](../skills/spec/SKILL.md) § Gate).
 - **Ticketed:** `Decided` scopes whose tickets are cut. Set each `Ticketed` (→
   [`SKILL.md`](../skills/spec/SKILL.md) § Finish).
@@ -44,9 +48,13 @@ The epic's URL, the run folder, and one or more jobs:
 - **Route before you write.** Each finding goes to the layer that owns it, per the routing table:
   - What you own you write: a scope's contract, a child scope, a Glossary row, and `Shape`, which is
     always a suggested edit.
-  - A decision-level question or a spike-level question is returned as a finding, never written.
+  - A question that fails the contract test is a build note, which you write with its pick.
+  - A Product or System question, or a spike-level question, is returned as a finding, never
+    written.
 - **Page mentions, never inline links,** for every Notion page you reference.
 - **Set `Last pass`** on every scope a part pass compared, per that pass's table.
+- **Write only the active scope's body in a part pass.** A finding about a `Queued` scope is
+  returned as a finding; its stub stays as it is.
 - **Read back every write.** Fetch the page again and check it against its `pages` shape.
 
 ## What you return
