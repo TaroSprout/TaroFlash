@@ -127,6 +127,9 @@ Brief: [`briefs/blind-part.md`](./briefs/blind-part.md).
 | An Open decision still bears on the contract | The contract, with the decision linked at the claim | `Boundary change` |
 | None of the above                            | Internal design as build notes, nothing else        | `Fixed point`     |
 
+A difference in wording alone — the same claim, phrased another way or to a newer `pages` rule — is
+no difference: it is not written and does not move `Last pass`.
+
 Hold every question to the contract test first: one that fails it is a build note, written with its
 pick. The rest go through the skill's routing table, as findings in the receipt. Then check the leaf
 rule; a scope that fails it returns its split as a planning question and keeps `New seam`. A scope

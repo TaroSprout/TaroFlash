@@ -268,6 +268,12 @@ state files; nothing is invented.
 
 ## Change and staleness
 
+- **A settled page changes only for meaning.** Before any write to a `Decided` or later scope or
+  decision, the writer names what a member would see, or a builder would build, differently. When
+  it can name nothing — a reword, a style fix, a `pages` rule the line predates — it writes
+  nothing. A no-op edit costs the user a full review of the page and moves the plan nowhere.
+- **Only a change in meaning reopens a page.** Every write that moves a page back to `Open` leaves
+  a comment on the changed line that quotes it and says, in one sentence, what is now different.
 - **A changed answer on a `Decided` row** is a suggested edit on its body, and the row goes back to
   `Open`. A `Ticketed` or `Shipped` row is never edited: set it `Superseded` and write a new row.
 - **When a decision changes,** every `Decided` or `Ticketed` scope in its `Affects` fields moves back

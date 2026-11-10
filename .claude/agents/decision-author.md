@@ -40,6 +40,9 @@ The epic's URL, the run folder, and one or more jobs:
   and sets `Status = Open` in the same step. That covers a redraft, a folded comment, and a changed
   answer on a `Decided` row.
 - **A change anywhere else in the body is a direct write that keeps `Status`.**
+- **Edit a `Decided` row's `### Decision` only for meaning.** Before you write, name what a member
+  or builder gets differently; when you can't, write nothing. A reopening edit comments the changed
+  line with what changed (→ [`SKILL.md`](../skills/spec/SKILL.md) § Change and staleness).
 - **A `Ticketed` or `Shipped` row is never edited:** set it `Superseded` and write a new row.
 - **Link at the claim.** On a scope, the claim a row blocks ends with
   `Waiting on <mention url="<row URL>"/>`. On the epic, leave the line as it is and return the
