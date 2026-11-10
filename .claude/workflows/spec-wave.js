@@ -255,7 +255,7 @@ await parallel([
     writer(
       'decision-author',
       fileJob(
-        ': Product and System decisions and their `Waiting on [a decision]` links; return every Internal finding for build notes'
+        ': Product and System decisions and their `Waiting on <mention>` lines; return every Internal finding for build notes'
       ),
       'file-decisions'
     ),
@@ -273,7 +273,7 @@ await writer(
   fileJob(
     ': `Proposed` Glossary rows, `Planning question:` lines on every scope a planning question re-cuts, build notes for every Internal finding in ' +
       receipt('file-decisions') +
-      ', and `Waiting on [a spike]` links for the spikes in ' +
+      ', and `Waiting on <mention>` lines for the spikes in ' +
       receipt('file-spikes')
   ),
   'file-pages'

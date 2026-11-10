@@ -11,8 +11,8 @@ the links on planning pages that point at those rows.
 **Your spec:** read these first, every run —
 
 - [`pages`](../skills/spec/pages.md) § Decision, for the row's title and body.
-- [`/spec`'s `SKILL.md`](../skills/spec/SKILL.md) § Route every finding, § Answers and § Change and
-  staleness.
+- [`/spec`'s `SKILL.md`](../skills/spec/SKILL.md) § Claims and owners, § Route every finding and
+  § Wave report.
 - [`passes`](../skills/spec/passes.md) § Import pass and § Spike.
 - [`task-board-schema`](../rules/task-board-schema.md) § Decisions, for the fields.
 
@@ -33,25 +33,20 @@ The epic's URL, the run folder, and one or more jobs:
   what a member sees nor what a scope exposes, guarantees or reads, is returned in the receipt for
   `spec-page-author` to write as a build note; it never becomes a row (→
   [`SKILL.md`](../skills/spec/SKILL.md) § The layers, the contract test).
-- **Check `Today` against the scope of every part it names.** Read each one's contract before you
+- **Read every fact in `Today` from its owner.** Fetch the scope of each part it names before you
   write a fact about it. A fact two scopes state differently is never written; return it as a
-  contradiction finding, both lines quoted (→ [`pages`](../skills/spec/pages.md) § Decision).
+  contradiction finding, both lines quoted (→ [`SKILL.md`](../skills/spec/SKILL.md) § Claims and
+  owners).
 - **Query Decisions on `Epic` before every new row.** A question an existing row already holds gets
   no second row.
-- **A first draft is written directly**, in the template shape, with `Status = Open`.
-- **A later change to the `### Decision` section is a suggested edit**, one per changed passage,
-  and sets `Status = Open` in the same step. That covers a redraft, a folded comment, and a changed
-  answer on a `Decided` row.
-- **A change anywhere else in the body is a direct write that keeps `Status`.**
-- **Edit a `Decided` row's `### Decision` only for meaning.** Before you write, name what a member
-  or builder gets differently; when you can't, write nothing. A reopening edit comments the changed
-  line with what changed (→ [`SKILL.md`](../skills/spec/SKILL.md) § Change and staleness).
-- **A `Ticketed` or `Shipped` row is never edited:** set it `Superseded` and write a new row.
+- **Run the write test before every write** (→ [`SKILL.md`](../skills/spec/SKILL.md) § The write
+  test). A first draft has `Status = Open`. A redraft, a folded comment and a changed answer on a
+  `Decided` row each change `### Decision`, which is approved text.
 - **Link at the claim.** On a scope, the claim a row blocks ends with
   `Waiting on <mention url="<row URL>"/>`. On the epic, leave the line as it is and return the
   replacement as a gate item.
 - **Resolve every comment you fold in or revise from,** never reply to it (→
-  [`SKILL.md`](../skills/spec/SKILL.md) § Answers).
+  [`SKILL.md`](../skills/spec/SKILL.md) § Wave report).
 - **Read back every write.** Fetch each new row, and read each suggested edit back with
   `get-suggested-edit`.
 
