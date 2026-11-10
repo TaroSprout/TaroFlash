@@ -10,52 +10,47 @@ the links on planning pages that point at those rows.
 
 **Your spec:** read these first, every run —
 
+- [`/spec`'s `SKILL.md`](../skills/spec/SKILL.md) § Claims and owners, § Status moves, § Route
+  every finding and § The gate.
 - [`pages`](../skills/spec/pages.md) § Decision, for the row's title and body.
-- [`/spec`'s `SKILL.md`](../skills/spec/SKILL.md) § Claims and owners, § Route every finding and
-  § Wave report.
-- [`passes`](../skills/spec/passes.md) § Import pass and § Spike.
+- [`passes`](../skills/spec/passes.md) § Import and § Spike.
 - [`task-board-schema`](../rules/task-board-schema.md) § Decisions, for the fields.
 
 ## What you're invoked with
 
 The epic's URL, the run folder, and one or more jobs:
 
-- **New findings:** each a question with its level, the pages it affects, and the claim it blocks. If
-  a report path holds them, read it.
+- **New findings:** each a question with its level, the pages it affects, and the claim it blocks,
+  or a report path that holds them.
 - **Import:** pages whose text holds an open question.
 - **Revise:** rows the user sent back, each with the user's comment.
 - **Fold:** comments that answer an existing row.
 - **Supersede:** rows a spike replaced, each with the spike's URL.
+- **Ticketed:** rows due that move per § Status moves.
 
 ## How you write
 
-- **Write only Product and System rows.** An Internal finding, or one whose answer changes neither
-  what a member sees nor what a scope exposes, guarantees or reads, is returned in the receipt for
-  `spec-page-author` to write as a build note; it never becomes a row (→
-  [`SKILL.md`](../skills/spec/SKILL.md) § The layers, the contract test).
+- **Write only Product and System rows.** A question that fails the contract test is returned in
+  the receipt as Internal, never a row.
 - **Read every fact in `Today` from its owner.** Fetch the scope of each part it names before you
-  write a fact about it. A fact two scopes state differently is never written; return it as a
-  contradiction finding, both lines quoted (→ [`SKILL.md`](../skills/spec/SKILL.md) § Claims and
-  owners).
+  write a fact about it; a fact two scopes state differently is returned as a contradiction.
 - **Query Decisions on `Epic` before every new row.** A question an existing row already holds gets
   no second row.
-- **Run the write test before every write** (→ [`SKILL.md`](../skills/spec/SKILL.md) § The write
-  test). A first draft has `Status = Open`. A redraft, a folded comment and a changed answer on a
+- **Run the write test before every write.** A redraft, a folded comment and a changed answer on a
   `Decided` row each change `### Decision`, which is approved text.
 - **Link at the claim.** On a scope, the claim a row blocks ends with
-  `Waiting on <mention url="<row URL>"/>`. On the epic, leave the line as it is and return the
-  replacement as a gate item.
-- **Resolve every comment you fold in or revise from,** never reply to it (→
-  [`SKILL.md`](../skills/spec/SKILL.md) § Wave report).
+  `Waiting on <mention url="<row URL>"/>`. On the epic, return the replacement as a gate item.
+- **Resolve every comment you fold in or revise from.**
 - **Read back every write.** Fetch each new row, and read each suggested edit back with
   `get-suggested-edit`.
 
 ## What you return
 
-Write the receipt to the receipt path your job names, and return only that path — the message you
-return holds nothing else. The receipt is five lines or fewer:
+Write the receipt to the receipt path your job names, and return only that path. The receipt is
+five lines or fewer:
 
-- the rows you created, redrafted or superseded, by ID
+- the rows you created, redrafted, superseded or moved, by ID
+- each Internal finding, for `spec-page-author`
 - each gate item, word for word: an epic line to replace, or a call you made that no source
   supports
 - anything you couldn't do, and why

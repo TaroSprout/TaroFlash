@@ -1,8 +1,8 @@
 # Pages
 
-The body shape of each planning page. A page whose body lacks these sections is **old shape**
-(→ [`SKILL.md`](./SKILL.md) § Assess). Which page owns which claim, and how a write changes a
-page, is [`SKILL.md`](./SKILL.md) § Claims and owners. Fields live in
+The body shape of each planning page. A page whose body lacks these sections is **old shape**.
+Which page owns which claim, and how a write changes a page, is
+[`SKILL.md`](./SKILL.md#claims-and-owners); fields are
 [`task-board-schema`](../../rules/task-board-schema.md).
 
 ## Writing on every page
@@ -97,8 +97,7 @@ one heading.
    drops the comments.
 5. **`Build notes`** — a closed toggle after `Types and fields`, only when the scope has any: one
    bullet per Internal question, the question then the writer's pick (`… → pick: …`). It is input to
-   tickets and `/groom`, never a gate item; a bullet that changes the contract has failed the contract
-   test (→ [`SKILL.md`](./SKILL.md) § The layers) and is a decision instead.
+   tickets and `/groom`, never a gate item (→ [`SKILL.md`](./SKILL.md#the-contract-test)).
 6. **File map** — a `txt` tree, no heading, the last thing on the page: the files the part touches.
    Each line is `+` (creates), `~` (changes) or `−` (removes), then what changes in at most twelve
    words. A file has a `+` line on one scope, the scope that creates it.
@@ -116,9 +115,8 @@ one heading.
 
 ## Decision
 
-A decision is a Product or System question that passes the contract test (→
-[`SKILL.md`](./SKILL.md) § The layers), never an Internal one and never about how the plan is cut;
-that question goes to the gate in chat. A decision reads on its own: a reader who has never opened the code or the scopes can make it.
+A decision is a Product or System question (→ [`SKILL.md`](./SKILL.md#route-every-finding)). It
+reads on its own: a reader who has never opened the code or the scopes can make it.
 
 - **The title is `place · what varies`** — where a member meets the choice, then the thing that
   changes, in plain words, no question mark. The question under it carries the detail.
