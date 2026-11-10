@@ -61,7 +61,10 @@ report holds, in this order:
    - **Flag any Open Internal row** and any row that fails the contract test, by ID, as a build note
      to move.
 7. **Done spikes** whose result isn't yet written into the scopes they name.
-8. **Scopes to work:** each `Revise` scope with the user's comment, and each `Decided` scope that
+8. **Contradictions:** each fact that two `Decided` or later pages state differently — a scope's
+   contract, its `Today`, or a decision's `Today` — with both pages by ID and URL and both lines
+   quoted. Compare every page against the scopes of the parts it names, not only its `Reads`.
+9. **Scopes to work:** each `Revise` scope with the user's comment, and each `Decided` scope that
    needs moving to `Ticketed`, per § Finish.
 
 At a run's start, also write `<run folder>/scopes.md` — one line per scope: ID, name, URL — and

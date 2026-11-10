@@ -142,6 +142,10 @@ The body, in this order:
 2. **`Today`** — a closed toggle in body text (`<toggle>Today`), not a heading: what exists and what
    works, then what a member sees break or what the epic leaves open. Facts only, each one from the
    code, the epic or a scope.
+   - **A fact about a part comes from that part's own scope,** read in full, never from a scope
+     that only reads it.
+   - **When two scopes state one fact differently, the fact isn't written.** The disagreement is
+     the finding (→ [`SKILL.md`](./SKILL.md) § Route every finding).
 3. **`### Options`** — one closed toggle per realistic option (`<toggle>`): its title is the option
    in bold, a few words; inside, what it means, what it costs, what it changes. Two or three
    options; a verify-first question lists what each result would lead to.
