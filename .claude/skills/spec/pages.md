@@ -23,15 +23,12 @@ Which page owns which claim, and how a write changes a page, is
   - Good: `Frame tells the styles which layout the screen is in and how much room the header, the
 dock and the safe areas take.`
 
-**Point at the owner.** A claim another page owns is a mention of that page, never a restatement.
+**Point at the owner.**
 
 - **Every reference to another Notion page is a page mention in the sentence,** never an inline
   link on words. The mention prints the page's title, so it stands where the page's name would:
   `Waiting on <mention DEC>`, `Waiting on <mention spike>`; a scope's mention is its name.
-  - Bad: `The [Dock](…) draws the keys.`
-  - Good: `The <mention Dock> draws the keys.`
 - **A glossary term mentions its Glossary row** at its first use on the page.
-- **An open question is a mention at the claim it holds,** never a question written on the page.
 
 **Inline code is gray** — `<span color="gray">`…`</span>` — never Notion's default red. Fenced code
 blocks stay as they are.
@@ -41,13 +38,12 @@ blocks stay as they are.
 The app's terms live in one database that no epic owns.
 
 - **`Term`** is the word as pages and copy use it; **`Meaning`** is one line, variants included.
-- **One thing gets one term.** A variant is part of its meaning, never a new term.
 - **No two terms a reader could swap.** A family of compounds around one word is fine.
   - Bad: `measurer` next to `Measurement`.
   - Good: `dock lane`, `dock key` and `dock popover` side by side.
 - **`Aliases`** records every other name for exactly the same thing — a prose word, an old term or
   a code identifier — so a sweep can find it and put the term in its place.
-- **No page and no `Meaning` uses an alias;** it uses the `Term`.
+- **No `Meaning` uses an alias.**
 - **An alias names the whole thing, never a part, kind, state or neighbour of it.**
   - Bad: `--header-height` under `frame regions`; `open Duo` under `the Duo`.
   - Good: `--content-padding` under `content padding`.

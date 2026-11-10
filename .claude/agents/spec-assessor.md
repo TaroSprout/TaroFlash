@@ -49,8 +49,7 @@ report holds, in this order:
    Open decision and `Planning question:` line that holds its approval. Every other scope is listed
    by status only; a `Queued` stub is checked only against the outline-stub shape.
 7. **Done spikes** whose result isn't yet written into the scopes they name.
-8. **Contradictions:** each fact that two `Decided` or later pages state differently, with both
-   pages and both lines quoted. Compare every page against the owner of each part it names, not
+8. **Contradictions** per § Claims and owners. Compare every page against the owner of each part it names, not
    only its `Reads`.
 9. **Scopes to work:** each `Revise` scope with the user's comment, and each scope due a move per
    § Status moves.

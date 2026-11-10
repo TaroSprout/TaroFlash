@@ -5,7 +5,7 @@ Read every receipt in `<run folder>/receipts/`, and in `<run folder>/state.md` a
 § Stage and active scope. Read nothing else.
 
 Write `<run folder>/gate.md`: where the epic stands, what changed, then what the user owes. Under
-250 words. Every line comes from a receipt or the state files; quote an ask, never invent one. A
+250 words, the outline ask not counted. Every line comes from a receipt or the state files; quote an ask, never invent one. A
 status move is a page whose `Status` differs between the two state files.
 
 1. **Working on** — the active scope, linked, its status, and the decisions or questions holding
@@ -19,7 +19,7 @@ status move is a page whose `Status` differs between the two state files.
    Decisions view and every page holding a suggested edit. When the open count grew from
    `state.md` to `state-end.md`, one clause says so. Then the reply format, `Reply e.g. "1 a, 2 yes"`,
    and at most 3 numbered asks, in this order:
-   - **The outline** — in the Outline stage only, and as the only ask: each part's name and domain
+   - **The outline** — while any scope is `Draft`, and as the only ask: each part's name and domain
      statement, in `Order`, then approve as a list, or name what to add, merge, split or rename.
    - **Planning questions** — the situation in one sentence, lettered options `a)` `b)`, the run's
      pick marked, and in one clause the cost that separates them.

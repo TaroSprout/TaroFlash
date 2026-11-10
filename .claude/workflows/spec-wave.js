@@ -18,7 +18,6 @@ export const meta = {
 const R = args.runFolder
 const EPIC = args.epicUrl
 const BRIEFS = '.claude/skills/spec/briefs'
-const MAX_PARTS = 1
 
 const PATH = {
   type: 'object',
@@ -73,7 +72,7 @@ const WAVE = {
 const receipt = (label) => `${R}/receipts/${label}.md`
 const report = (item, kind) => `${R}/reports/${item.pass}-${item.id}-${kind}.md`
 const tail = (label) =>
-  `Write your receipt to ${receipt(label)} — pages changed, findings, and gate items, word for word — and return only its path.`
+  `Write your receipt to ${receipt(label)} per SKILL.md § Receipts and return only its path.`
 
 const brief = (file, item, out) =>
   `Read your brief at ${BRIEFS}/${file} and follow it exactly.\n` +
@@ -106,7 +105,7 @@ const PASSES = {
       writer(
         'spec-page-author',
         `Job: Compare — Part pass on ${item.name} (${item.id}) ${item.url}. Reports: ${paths.join(', ')}. ` +
-          'Follow passes.md § Part pass. Write only to this scope and the Glossary rows its page uses.',
+          'Follow passes.md § Part pass.',
         `part-${item.id}`
       )
     ]
@@ -116,7 +115,7 @@ const PASSES = {
     writers: (item) => [
       writer(
         'spec-page-author',
-        `Job: Outline — Outline pass on ${item.url}, per passes.md § Outline pass. List every stub word for word in the receipt for the gate.`,
+        `Job: Outline — Outline pass on ${item.url}, per passes.md § Outline pass.`,
         `outline-${item.id}`
       )
     ]
@@ -139,12 +138,12 @@ const PASSES = {
     writers: (item, paths) => [
       writer(
         'decision-author',
-        `Job: Epic pass. Report: ${paths[0]}. Turn each unsettled state into a Product decision, per passes.md § Epic pass.`,
+        `Job: Epic pass. Report: ${paths[0]}. Follow your half of passes.md § Epic pass.`,
         `epic-decisions-${item.id}`
       ),
       writer(
         'spec-page-author',
-        `Job: Epic pass. Report: ${paths[0]}. Turn each undefined term into a Proposed Glossary row, or an alias on the existing row with the term written in its place, per passes.md § Epic pass.`,
+        `Job: Epic pass. Report: ${paths[0]}. Follow your half of passes.md § Epic pass.`,
         `epic-glossary-${item.id}`
       )
     ]
@@ -154,13 +153,12 @@ const PASSES = {
     writers: (item, paths) => [
       writer(
         'spec-page-author',
-        `Job: Tracer gaps on ${item.url}. Report: ${paths[0]}. Follow passes.md § Tracer pass. If the report ends with a cut list, write nothing.`,
+        `Job: Tracer gaps on ${item.url}. Report: ${paths[0]}. Follow passes.md § Tracer pass.`,
         `tracer-${item.id}`
       ),
       writer(
         'ticket-author',
-        `Job: cut the tickets of epic ${item.url} from the \`## Cut list\` in ${paths[0]}, per passes.md § Ticket pass, Cut. ` +
-          'If the report has no cut list, write nothing. Read the Decided decisions that affect its scopes from Notion.',
+        `Job: cut the tickets of epic ${item.url} from the \`## Cut list\` in ${paths[0]}, per passes.md § Ticket pass, Cut.`,
         `cut-${item.id}`
       )
     ]
@@ -170,7 +168,7 @@ const PASSES = {
     writers: (item, paths) => [
       writer(
         'decision-author',
-        `Job: Decision check on ticket ${item.url}. Report: ${paths[0]}. Follow passes.md § Ticket pass, Decision check. File no Internal finding.`,
+        `Job: Decision check on ticket ${item.url}. Report: ${paths[0]}. Follow passes.md § Ticket pass, Decision check.`,
         `check-${item.id}`
       )
     ]
@@ -180,8 +178,7 @@ const PASSES = {
     writers: (item) => [
       writer(
         'ticket-author',
-        `Job: carry the Decided decisions that affect scope ${item.name} (${item.id}) ${item.url} and have no ticket, per passes.md § Ticket pass, Ticket-cut. ` +
-          'Read them from Notion.',
+        `Job: Ticket-cut on scope ${item.name} (${item.id}) ${item.url}, per passes.md § Ticket pass, Ticket-cut.`,
         `cut-${item.id}`
       )
     ]
@@ -201,20 +198,13 @@ phase('Assess')
 const wave = await agent(
   `Assess epic ${EPIC} for /spec. Run folder: ${R}. File name: state.md. Also write ${R}/scopes.md: one line per scope — ID, name, URL — and nothing else. ` +
     `Also write ${R}/plan.md per your spec § At a run's start.\n` +
-    'Return the wave list per SKILL.md § Stages: decisionJobs (one line each for decision-author: folds, revises, imports, supersedes, rows due Ticketed), ' +
-    'pageJobs (one line each for spec-page-author: applies, comments, Revise scopes, Done spike results, stale scopes, scopes due Ticketed, build notes to move), ' +
-    'and passes for the earliest stage that is not done only. In the Focus stage, also return activeScope with its current Status. ' +
-    'Return epicStatus when SKILL.md § Status moves makes the epic move due.',
+    'Return the wave list per SKILL.md § Stages: decisionJobs and pageJobs, one line per prepare job for decision-author and spec-page-author; ' +
+    'passes, for the earliest stage that is not done only; activeScope with its current Status, in the Focus stage; and epicStatus, when due.',
   { label: 'assess', agentType: 'spec-assessor', schema: WAVE }
 )
 if (!wave) return { error: 'assess failed' }
 
-const parts = wave.passes.filter((p) => p.pass === 'part')
-const kept = parts.slice(0, MAX_PARTS)
-const dropped = parts.slice(MAX_PARTS)
-if (dropped.length)
-  log(`Part-pass cap: ${dropped.map((p) => p.name).join(', ')} wait for the next wave`)
-const items = [...wave.passes.filter((p) => p.pass !== 'part'), ...kept]
+const items = wave.passes
 const pageJobs = [...wave.pageJobs]
 if (wave.activeScope && wave.activeScope.status === 'Queued') {
   const s = wave.activeScope
@@ -251,19 +241,12 @@ const fileJob = (role) =>
   `File only the findings your agent owns, per SKILL.md § Route every finding${role}. ` +
   'Filing records a finding; start no pass and rewrite no contract.'
 await parallel([
-  () =>
-    writer(
-      'decision-author',
-      fileJob(
-        ': Product and System decisions and their `Waiting on <mention>` lines; return every Internal finding for build notes'
-      ),
-      'file-decisions'
-    ),
+  () => writer('decision-author', fileJob(''), 'file-decisions'),
   () =>
     writer(
       'ticket-author',
       fileJob(
-        ': spikes, one per checking session, extending an existing spike when it shares the session, per passes.md § Spike; and every ticket a receipt marks `stale`, moved back to `Backlog`'
+        ', spikes per passes.md § Spike, and every `stale` ticket per SKILL.md § Status moves'
       ),
       'file-spikes'
     )
@@ -271,9 +254,9 @@ await parallel([
 await writer(
   'spec-page-author',
   fileJob(
-    ': `Proposed` Glossary rows, `Planning question:` lines on every scope a planning question re-cuts, build notes for every Internal finding in ' +
+    ', including the Internal findings in ' +
       receipt('file-decisions') +
-      ', and `Waiting on <mention>` lines for the spikes in ' +
+      ' and the spikes in ' +
       receipt('file-spikes')
   ),
   'file-pages'
@@ -294,6 +277,5 @@ const gate = await agent(
 return {
   gate: gate ? gate.path : null,
   openStart: wave.openCount,
-  openEnd: end ? end.openCount : null,
-  held: dropped.map((p) => p.name)
+  openEnd: end ? end.openCount : null
 }

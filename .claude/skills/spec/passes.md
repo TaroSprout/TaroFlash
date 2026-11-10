@@ -10,17 +10,11 @@ writer reads them all, plus any old-shape content on the page.
 Moves every open question written on a page into Decisions. `decision-author` runs it, with no
 report agent.
 
-1. **Query Decisions on `Epic` first;** a question an existing row already holds is not imported
-   again.
-2. **A question that fails the contract test is not imported.** It is returned for
-   `spec-page-author` to write as a build note.
-3. **One Open row per Product or System question,** in the [`pages`](./pages.md#decision) shape,
+1. **One Open row per Product or System question,** in the [`pages`](./pages.md#decision) shape,
    `Level` and relations per [`SKILL.md`](./SKILL.md#route-every-finding). A `⚠️ unverified` line's
    recommendation says how to verify it.
-4. **A line that settles itself is not imported.** A bullet marked settled, or one that another page
+2. **A line that settles itself is not imported.** A bullet marked settled, or one that another page
    already answers, is reported for removal instead.
-5. **On a scope,** replace the line with `Waiting on <mention>` of its row, at the claim it blocks.
-6. **On the epic,** leave the line in place and return each replacement as a gate item.
 
 ## Spike
 
@@ -31,10 +25,9 @@ report agent.
    that the spike must report; `## Tech details` holds what each possible result changes, scope by
    scope.
 3. **One spike per session of checking:** questions answered on the same device or in the same
-   browser pass share one spike.
-4. **On the scopes,** `spec-page-author` ends the rule it blocks with `Waiting on <mention>` of the
-   spike.
-5. **A Decisions row that holds the question** is set `Superseded` by `decision-author`, its body
+   browser pass share one spike, and a question that shares an existing spike's session extends
+   that spike.
+4. **A Decisions row that holds the question** is set `Superseded` by `decision-author`, its body
    linking the spike, its `Affects tickets` set to the spike, and its scope relations cleared.
 
 ## Epic pass
@@ -46,7 +39,8 @@ place — drafted from the epic's own words.
 
 ## Shape pass
 
-`spec-page-author` compares the current-shape and blind-design reports:
+`spec-page-author` compares the current-shape and blind-design reports, and anything `/architect`
+wrote for the epic:
 
 - **Write no Scope row.** Keep the blind design's parts in the receipt for the Outline pass.
 - **Every existing system the build touches gets a System decision,** returned as a finding: keep,
@@ -67,7 +61,6 @@ rows, with no report agent.
 3. **Every part is a Scope row:** `Status = Draft`, `Epic`, `Order` and `Reads` set, the body an
    outline stub (→ [`pages`](./pages.md#outline-stub)). `Order` puts every scope before the scopes
    that read it.
-4. **The receipt lists every stub,** its name and domain statement word for word, in `Order`.
 
 ## Part pass
 
@@ -76,35 +69,35 @@ existing body, and sorts every difference that passes the write test:
 
 | Difference                                   | Write                                               | `Last pass`       |
 | -------------------------------------------- | --------------------------------------------------- | ----------------- |
-| A sub-part another scope needs               | A child Scope row                                   | `New seam`        |
+| A split (→ `SKILL.md` § The leaf rule)       | `Draft` child Scope rows                            | `New seam`        |
 | A line of the contract changes               | The contract                                        | `Boundary change` |
 | An Open decision still bears on the contract | The contract, with the decision linked at the claim | `Boundary change` |
 | None of the above                            | Internal design as build notes, nothing else        | `Fixed point`     |
 
-Each question goes through the contract test, then the routing table. A scope that fails the leaf
-rule returns its split as a planning question and keeps `New seam`.
+A scope's first part pass also applies every `Decided` decision in its `Decisions`.
 
 ## Tracer pass
 
 `spec-page-author` handles the tracer's gaps:
 
-- **A gap that passes the contract test** is a suggested edit on that scope's contract, moving it to
-  `Boundary change` and back to `Open`.
+- **A gap that passes the contract test** is a suggested edit on that scope's contract
+  (→ [`SKILL.md`](./SKILL.md#status-moves)).
 - **A gap that fails it** is a build note on that scope; its `Status` stays.
 - **A gap that needs a decision** goes through the routing table.
 
-When the tracer finds no gap, its report ends with a cut list, and `ticket-author` cuts it in the
-same wave. The cut list is never written to a page.
+When the tracer finds no gap, its report ends with a cut list: `spec-page-author` writes nothing,
+and `ticket-author` cuts it in the same wave. The cut list is never written to a page.
 
 ## Ticket pass
 
-1. **Cut.** One `ticket-author` cuts the whole cut list, in its order, and copies each scope's
+1. **Cut.** A tracer report with no cut list cuts nothing. Otherwise one `ticket-author` cuts the
+   whole cut list, in its order, reading the `Decided` decisions on its scopes from Notion, and copies each scope's
    build notes into the `## Tech details` of the tickets that build them. Each ticket gets `Epic`,
    `Scopes`, `Blocked By` and `Status = Backlog`, and its body links its scopes rather than
    restating them. Each ticket that carries a `Decided` decision affecting its scopes lists it in
    `Affects tickets` and links it at the AC that carries it, a decision that rules something out as
    a negative AC.
-2. **Ticket-cut.** For a scope whose `Decided` decision no ticket carries, `ticket-author` carries it
-   the same way.
+2. **Ticket-cut.** For a scope whose `Decided` decision no ticket carries, `ticket-author` reads it
+   from Notion and carries it the same way.
 3. **Decision check.** `decision-author` routes each Product and System finding, and returns each
    decision a ticket does not carry; the next wave's `ticket-cut` carries it.
