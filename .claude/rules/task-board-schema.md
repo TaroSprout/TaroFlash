@@ -161,13 +161,14 @@ overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
 
 - `Draft` — an outline stub the user has not approved yet.
 - `Queued` — an approved outline stub, waiting its turn as the active scope.
-- `Open` — waiting on the user's review in Notion. A change to its contract returns a scope here (→ [`/spec`](../skills/spec/SKILL.md#status-moves)).
-- `Revise` — the user sent it back with a comment; `/spec` writes the feedback and returns it to
-  `Open`.
+- `Open` — the active scope: being worked, or waiting on the user's review in Notion.
+- `Revise` — the user sent it back with a comment.
 - `Decided` — the user approved it; its contract still needs tickets.
-- `Ticketed` — the ticket pass has cut its tickets, each with `Scopes` set to it.
-- `Shipped` — every ticket in its `Tickets` is complete; set by `board-agent` at `DONE`.
+- `Ticketed` — its tickets are cut.
+- `Shipped` — every ticket in its `Tickets` is complete.
 - `Superseded` — merged away or replaced by another scope.
+
+Who moves a scope's or a decision's `Status`, and when, is [`/spec`'s status table](../skills/spec/SKILL.md#status-moves).
 
 The Epic
 Board's `Status` (`status` type) is `Backlog` · `Planning` · `Ready` · `In Dev` · `Done`; `Planning`
@@ -197,14 +198,13 @@ means `/spec` is working it, `Ready` means every ticket is `Ready`.
   (→ [`pages`](../skills/spec/pages.md#scope)), and the option stays only for old rows.
 - **`Status`** — `select`, the decision's path from question to shipped code:
   - `Open` — waiting on the user's review in Notion; its `### Decision` holds the recommendation.
-    A change to its `### Decision` returns a row here (→ [`/spec`](../skills/spec/SKILL.md#status-moves)).
-  - `Revise` — the user sent it back; `/spec` redrafts it as suggested edits and returns it to `Open`.
+  - `Revise` — the user sent it back.
   - `Decided` — accepted; its effect still needs tickets.
-  - `Ticketed` — every ticket in `Affects tickets` links it at the line that carries it.
-  - `Shipped` — every ticket it affects is complete; set by `board-agent` at `DONE`.
-  - `Superseded` — replaced by a newer row; a `Ticketed` or `Shipped` row is never edited.
+  - `Ticketed` — every ticket it affects carries it.
+  - `Shipped` — every ticket it affects is complete.
+  - `Superseded` — replaced by a newer row.
 - **`Applied`** — `checkbox`, checked by `spec-page-author` once a `Decided` row is written into
-  every page in its `Affects` fields.
+  every page in its `Affects` fields but an outline stub.
 - **`Epic`** — relation to the Epic Board, reciprocal with the epic's **`Decisions`**; set on every
   row, because a Product decision can exist before any scope does.
 - **`Affects scopes`**, **`Affects tickets`** — relations to the pages built on the answer.
