@@ -41,6 +41,7 @@ report holds, in this order:
 3. **Pages table:** one row per page, with these columns:
    - layer
    - ID and URL
+   - `Status`, as the page holds it
    - state: `missing`, `old shape`, `failing` or `done`
    - the check that fails
    - open questions written on it, each as its exact line
@@ -64,8 +65,9 @@ report holds, in this order:
    needs moving to `Ticketed`, per § Finish.
 
 At a run's start, also write `<run folder>/scopes.md` — one line per scope: ID, name, URL — and
-return the wave list the run asks for, drawn from the phase, the active scope and § Next action. That list and the
-counts line are all you return; everything else stays in the file.
+`<run folder>/plan.md` per [`SKILL.md`](../skills/spec/SKILL.md) § Plan, then return the wave list
+the run asks for, drawn from the phase, the active scope and § Next action. That list and the
+counts line are all you return; everything else stays in the files.
 
 Quote, don't paraphrase. Every line names its page by ID and URL. A check you couldn't make (a fetch
 that failed, a page that's truncated) is its own line, marked `⚠️ not checked`, never reported as

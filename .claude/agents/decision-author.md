@@ -11,7 +11,7 @@ the links on planning pages that point at those rows.
 **Your spec:** read these first, every run —
 
 - [`pages`](../skills/spec/pages.md) § Decision, for the row's title and body.
-- [`/spec`'s `SKILL.md`](../skills/spec/SKILL.md) § Route every finding, § Gate and § Change and
+- [`/spec`'s `SKILL.md`](../skills/spec/SKILL.md) § Route every finding, § Answers and § Change and
   staleness.
 - [`passes`](../skills/spec/passes.md) § Import pass and § Spike.
 - [`task-board-schema`](../rules/task-board-schema.md) § Decisions, for the fields.
@@ -45,7 +45,7 @@ The epic's URL, the run folder, and one or more jobs:
   `Waiting on <mention url="<row URL>"/>`. On the epic, leave the line as it is and return the
   replacement as a gate item.
 - **Resolve every comment you fold in or revise from,** never reply to it (→
-  [`SKILL.md`](../skills/spec/SKILL.md) § Gate).
+  [`SKILL.md`](../skills/spec/SKILL.md) § Answers).
 - **Read back every write.** Fetch each new row, and read each suggested edit back with
   `get-suggested-edit`.
 

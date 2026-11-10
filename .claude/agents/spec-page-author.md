@@ -39,7 +39,9 @@ The epic's URL, the run folder, and one or more jobs:
 - **Comment:** a user comment on a page you own, or a scope the user set `Revise`. Write its
   feedback, set a scope `Open` — a `Queued` stub keeps `Queued` — and resolve the comment, never
   reply to it (→
-  [`SKILL.md`](../skills/spec/SKILL.md) § Gate).
+  [`SKILL.md`](../skills/spec/SKILL.md) § Answers).
+- **Activate:** the active scope, while it is `Queued`. Set it `Open` and change nothing else (→
+  [`SKILL.md`](../skills/spec/SKILL.md) § Next action).
 - **Ticketed:** `Decided` scopes whose tickets are cut. Set each `Ticketed` (→
   [`SKILL.md`](../skills/spec/SKILL.md) § Finish).
 
