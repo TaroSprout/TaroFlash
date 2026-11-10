@@ -159,7 +159,8 @@ overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
 
 **A scope's `Status`** is a `select` with a Decision's options plus `Draft`:
 
-- `Draft` — a stub, until its first part pass.
+- `Draft` — an outline stub the user has not approved yet.
+- `Queued` — an approved outline stub, waiting its turn as the active scope.
 - `Open` — waiting on the user's review in Notion. Every body change returns a scope here.
 - `Revise` — the user sent it back with a comment; `/spec` writes the feedback and returns it to
   `Open`.
@@ -192,7 +193,8 @@ means `/spec` is working it, `Ready` means every ticket is `Ready`.
 - **`Question`** — title, `place · what varies`. The body holds the question, today, the options and
   the prefilled decision (→ [`pages`](../skills/spec/pages.md#decision)).
 - **`Level`** — `select`: `Product` · `System` · `Internal`. Product and System are the user's to
-  decide; Internal is `/groom`'s.
+  decide. `/spec` writes no new `Internal` row; an Internal question is a build note on its scope
+  (→ [`pages`](../skills/spec/pages.md#scope)), and the option stays only for old rows.
 - **`Status`** — `select`, the decision's path from question to shipped code:
   - `Open` — waiting on the user's review in Notion; its `### Decision` holds the recommendation.
     Every body change returns a row here.

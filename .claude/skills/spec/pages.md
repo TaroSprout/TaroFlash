@@ -56,6 +56,19 @@ The app's terms live in one database that no epic owns.
 - **Every change to it is a Notion suggested edit,** the first draft included. Accepting it is the
   approval, so it has no status.
 
+## Outline stub
+
+A `Draft` or `Queued` scope holds only its name, as the title, and its domain statement, as the
+body. Nothing else is written on it until it is the active scope.
+
+- **The domain statement is two to four sentences in epic terms:** what the part is for a member,
+  what it owns, and what it leaves to a neighbour. No file, no export, no type, no decision.
+  - Bad: `Exposes useLayoutMode() and writes data-layout on <html> from a ResizeObserver.`
+  - Good: `Layout mode decides which of the three layouts the screen is in. It owns the width at
+which the layout changes. Each part that draws inside a layout reads it; none decides it.`
+- **Its first part pass keeps the statement as its summary input** and replaces the body with the
+  scope skeleton below.
+
 ## Scope
 
 A scope is read by planners — the user, `/spec`'s passes and `ticket-author` — never by a builder,
@@ -74,11 +87,16 @@ one heading.
 4. **`Types and fields`** — the last closed toggle under the Contract: one `ts` block of the types
    and signatures, each field's meaning a `//` comment on its line. A ticket that copies the types
    drops the comments.
-5. **File map** — a `txt` tree, no heading, the last thing on the page: the files the part touches.
+5. **`Build notes`** — a closed toggle after `Types and fields`, only when the scope has any: one
+   bullet per Internal question, the question then the writer's pick (`… → pick: …`). It is input to
+   tickets and `/groom`, never a gate item; a bullet that changes the contract has failed the contract
+   test (→ [`SKILL.md`](./SKILL.md) § The layers) and is a decision instead.
+6. **File map** — a `txt` tree, no heading, the last thing on the page: the files the part touches.
    Each line is `+` (creates), `~` (changes) or `−` (removes), then what changes in at most twelve
    words. Only this scope has a `+` line for a file.
 
-- **No subheading, table, boundary or ownership sentence, example, term definition or design note.**
+- **No subheading, table, boundary or ownership sentence, example, term definition or design note**
+  outside `Build notes`.
 - **A decided outcome lives on its decision.** The scope's `Decisions` relation holds it, and a
   rule that only restates it is cut. What the decision changes in an export, a type or a file stays
   on the scope.
@@ -89,8 +107,7 @@ one heading.
   - Good: `The header's height is --header-height.`
 - **A part with no export of its own** (a layout, a set of styles) titles each toggle with the file
   or attribute in code, a colon, and what it places or exposes.
-- A Draft stub holds its summary, then each rule already known as a bullet, until its first part
-  pass.
+- **A build note is a direct write that keeps `Status`.**
 - **Only a change to the Contract is a suggested edit that returns the scope to `Open`;** a change
   to the summary, `Today` or the file map is a direct write that keeps `Status`.
 - **Writing a `Decided` decision's outcome into a contract is a direct write that keeps `Status`.**
@@ -99,8 +116,9 @@ one heading.
 
 ## Decision
 
-A decision is about the product or the build, never about how the plan is cut; that question goes
-to the gate in chat. A decision reads on its own: a reader who has never opened the code or the scopes can make it.
+A decision is a Product or System question that passes the contract test (→
+[`SKILL.md`](./SKILL.md) § The layers), never an Internal one and never about how the plan is cut;
+that question goes to the gate in chat. A decision reads on its own: a reader who has never opened the code or the scopes can make it.
 
 - **The title is `place · what varies`** — where a member meets the choice, then the thing that
   changes, in plain words, no question mark. The question under it carries the detail.
