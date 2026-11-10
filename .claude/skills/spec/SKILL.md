@@ -159,7 +159,8 @@ Decisions.
 - **Fold and revise before any pass.** Comments that answer a decision, and `Revise` rows, go to
   `decision-author` first; a comment on any other planning page goes to `spec-page-author`.
 - **Import next.** While a page holds an open question that no Decisions row holds, `decision-author`
-  imports every such page in one job.
+  imports every such page in one job. Each contradiction the assessor reports rides in that job as a new finding (→ § Route
+  every finding).
 - **Apply.** `Decided` rows with `Applied` unchecked go to `spec-page-author`.
 - **Then work the earliest layer with a failing page:** Epic, Outline, Scope, Ticket. A wave never
   works two layers.
@@ -199,6 +200,7 @@ A finding goes to the layer that owns its level, never to the page where it was 
 | A sub-part another scope also needs                                           | A planning question at the gate; on a yes, `spec-page-author` writes a `Draft` stub with `Parent`, `Order` and `Reads` set                                  |
 | A word a page needs that the Glossary lacks, or a synonym of an existing term | `spec-page-author`: a `Proposed` Glossary row, or the synonym added to the term's `Aliases` and the term written in its place; asked at the gate in chat    |
 | How a part works inside, or any question that fails the contract test         | `spec-page-author`: a build note on the scope, with the pick; `ticket-author` carries it into `## Tech details`, `/groom` settles it. Never a Decisions row |
+| Two `Decided` or later pages that state one fact differently                  | `decision-author`: System decision, `Affects scopes` = both pages, both lines quoted                                                                        |
 | A question the repo, its rules or the epic already answers                    | Answered on the page from that source, by whoever writes that page; never a Decisions row or a Spike                                                        |
 | A question only a device, a browser or the code can answer                    | `ticket-author`: a Spike, cut at once (→ [`passes`](./passes.md) § Spike); build tickets that need it get it in `Blocked By`                                |
 

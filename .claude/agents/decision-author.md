@@ -33,6 +33,9 @@ The epic's URL, the run folder, and one or more jobs:
   what a member sees nor what a scope exposes, guarantees or reads, is returned in the receipt for
   `spec-page-author` to write as a build note; it never becomes a row (→
   [`SKILL.md`](../skills/spec/SKILL.md) § The layers, the contract test).
+- **Check `Today` against the scope of every part it names.** Read each one's contract before you
+  write a fact about it. A fact two scopes state differently is never written; return it as a
+  contradiction finding, both lines quoted (→ [`pages`](../skills/spec/pages.md) § Decision).
 - **Query Decisions on `Epic` before every new row.** A question an existing row already holds gets
   no second row.
 - **A first draft is written directly**, in the template shape, with `Status = Open`.
