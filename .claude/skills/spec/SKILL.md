@@ -170,8 +170,8 @@ Decisions.
   once per accepted `Shape`; a later `Draft` stub, such as a split's child, runs no pass and only
   waits for its approval at the gate.
 - **Scope layer — one active scope.** The active scope is the scope earliest in `Order` that is not
-  `Decided` or later. Only it gets a part pass, and only when it has changed since its last pass.
-  Every other scope stays `Queued`, untouched, whatever its findings.
+  `Decided` or later. The active scope gets a part pass when it has changed since its last pass.
+  Every other scope gets no pass and stays `Queued`, untouched, whatever its findings.
 - **The active scope is `Open` while it is worked.** When the active scope is `Queued`, the wave's
   first page job sets it `Open`, so the board shows which scope is in focus.
 - **The active scope reads its neighbours as they stand:** a `Decided` scope's contract, a

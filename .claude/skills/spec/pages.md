@@ -19,6 +19,12 @@ dock and the safe areas take.`
   - Good: `The <mention Dock> draws the keys.`
 - **A glossary term mentions its Glossary row** at its first use on the page.
 - **One sentence holds one claim,** at most 25 words, in active voice and simple tense.
+- **Name the subject.** A sentence never opens on `it`, `this` or `they`; it names the part, or
+  mentions its page.
+- **An exclusive claim is two sentences:** what the part does, then that nothing else does it.
+  `Only` never opens a sentence, and anywhere else it sits right before the word it limits.
+  - Bad: `Only it keeps one call per panel.`
+  - Good: `The <mention Panel host> makes one call per panel. No other part makes that call.`
 - **No open question on a page.** It is a Decisions row; the page links the row at the claim it
   blocks.
 - **Mock values live only in the epic's `## Mock` → `### Values`** — pixel sizes, inks, durations.
@@ -96,10 +102,11 @@ one heading.
    test (→ [`SKILL.md`](./SKILL.md) § The layers) and is a decision instead.
 6. **File map** — a `txt` tree, no heading, the last thing on the page: the files the part touches.
    Each line is `+` (creates), `~` (changes) or `−` (removes), then what changes in at most twelve
-   words. Only this scope has a `+` line for a file.
+   words. A file has a `+` line on one scope, the scope that creates it.
 
 - **No subheading, table, boundary or ownership sentence, example, term definition or design note**
-  outside `Build notes`.
+  outside `Build notes`. The second sentence of an exclusive claim is the one exception: a rule may
+  say that no other part does what it states.
 - **A decided outcome lives on its decision.** The scope's `Decisions` relation holds it, and a
   rule that only restates it is cut. What the decision changes in an export, a type or a file stays
   on the scope.
