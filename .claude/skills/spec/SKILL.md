@@ -18,7 +18,7 @@ arguments:
   - name: '--assess'
     description: Report the state of every planning page and the next action, then stop. No passes, no writes.
 allowed-tools: Read, Bash, Agent, Workflow, mcp__notion__notion-search, mcp__notion__notion-query-data-sources, mcp__notion__notion-update-page
-lastUpdated: 2026-11-09T00:00:00Z
+lastUpdated: 2026-11-10T00:00:00Z
 ---
 
 # Spec
@@ -39,8 +39,10 @@ An epic moves through four phases, in order, and a wave works only the earliest 
 4. **Tickets** — the tracer, the cut and the decision check, once every scope is `Decided`.
 
 ```
-spec-wave workflow: answers → assess → prepare → passes → file → check → gate.md
-main session: start the wave → read gate.md → ⛔ gate → stop
+spec-wave workflow, call 1: answers → assess → plan.md
+main session: print the plan
+spec-wave workflow, call 2 (resumed): prepare → passes → file → check → gate.md
+main session: read gate.md → ⛔ wave report → stop
 ```
 
 Notion holds the state, and agents do the reading and the writing. The user decides Product and
@@ -59,46 +61,52 @@ pass's briefs and compare steps in [`passes`](./passes.md).
 ## Who does what
 
 The main session coordinates. It never fetches a page body, and it reads only the wave's
-`gate.md`. The [`spec-wave`](../../workflows/spec-wave.js) workflow runs every agent below; the main
+`plan.md` and `gate.md`. The [`spec-wave`](../../workflows/spec-wave.js) workflow runs every agent below; the main
 session dispatches none of them itself.
 
-| Piece                                                                                            | Owner                                                              | Model   |
-| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ | ------- |
-| Read every page and comment, check each against the layer rules, write `state.md`, list the wave | [`spec-assessor`](../../agents/spec-assessor.md)                   | Sonnet  |
-| Run the wave: dispatch, cap, sequence, file                                                      | [`spec-wave`](../../workflows/spec-wave.js) workflow               | —       |
-| Start the wave, present the gate, carry the user's answers to the next run                       | main session                                                       | —       |
-| Decisions rows and the `Waiting on <mention>` lines that point at them; import, fold, revise     | [`decision-author`](../../agents/decision-author.md)               | Opus    |
-| The epic's `Shape`, Scope pages, Glossary rows; compare reports, apply decisions, staleness      | [`spec-page-author`](../../agents/spec-page-author.md)             | Opus    |
-| Current-shape report                                                                             | `general-purpose`, briefed from [`briefs/`](./briefs/README.md)    | Sonnet  |
-| Blind design, blind product reader, tracer, decision check                                       | `general-purpose`, briefed from [`briefs/`](./briefs/README.md)    | Opus    |
-| Tickets and spikes                                                                               | [`ticket-author`](../../agents/ticket-author.md)                   | its own |
-| Compose `gate.md` from the receipts                                                              | `general-purpose`, briefed by [`briefs/gate.md`](./briefs/gate.md) | Sonnet  |
+| Piece                                                                                                             | Owner                                                              | Model   |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------- |
+| Read every page and comment, check each against the layer rules, write `state.md`, list the wave, write `plan.md` | [`spec-assessor`](../../agents/spec-assessor.md)                   | Sonnet  |
+| Run the wave: dispatch, cap, sequence, file                                                                       | [`spec-wave`](../../workflows/spec-wave.js) workflow               | —       |
+| Start the wave, print the plan and the wave report, carry the user's answers to the next run                      | main session                                                       | —       |
+| Decisions rows and the `Waiting on <mention>` lines that point at them; import, fold, revise                      | [`decision-author`](../../agents/decision-author.md)               | Opus    |
+| The epic's `Shape`, Scope pages, Glossary rows; compare reports, apply decisions, staleness                       | [`spec-page-author`](../../agents/spec-page-author.md)             | Opus    |
+| Current-shape report                                                                                              | `general-purpose`, briefed from [`briefs/`](./briefs/README.md)    | Sonnet  |
+| Blind design, blind product reader, tracer, decision check                                                        | `general-purpose`, briefed from [`briefs/`](./briefs/README.md)    | Opus    |
+| Tickets and spikes                                                                                                | [`ticket-author`](../../agents/ticket-author.md)                   | its own |
+| Compose the wave report, `gate.md`, from the receipts and both state files                                        | `general-purpose`, briefed by [`briefs/gate.md`](./briefs/gate.md) | Sonnet  |
 
 ## Run
 
 1. **Make a run folder** in this session's scratchpad directory. Every report and receipt goes
    there as a file, and agents pass each other its path, never its contents.
-2. **Start the wave.** Call `Workflow` with `name: "spec-wave"` and
-   `args: { epicUrl, runFolder, answers }` — `answers` is the user's reply to the last gate,
-   verbatim, or omitted. Invoking `/spec` is the user's opt-in to this workflow. The workflow runs,
-   in order:
-   1. **Answers** — `spec-page-author` writes the user's gate answers.
-   2. **Assess** — `spec-assessor` writes `state.md` and `scopes.md` and returns the wave's list per
-      § Next action. The list is fixed for the run: a receipt never adds a pass to it, and neither
-      does a decision the user settles while the run is going.
-   3. **Prepare** — folds, revises and imports, then applies and spike results.
-   4. **Passes** — each pass's report agents, then the writer that compares them, per
-      [`passes`](./passes.md).
-   5. **File** — every finding in every receipt is routed per § Route every finding: one
-      `decision-author` job and one `ticket-author` job, then one `spec-page-author` job for Glossary
-      rows, `Planning question:` lines and spike links. Filing records a finding; the work it
-      creates waits for the next wave.
-   6. **Check** — `spec-assessor` writes `state-end.md`. A write it doesn't see didn't happen.
-   7. **Gate** — the gate composer writes `gate.md` per § Gate.
-3. **Say nothing while it runs.** No line per finished agent; the workflow's progress view is the
+2. **Plan the wave.** Call `Workflow` with `name: "spec-wave"` and
+   `args: { epicUrl, runFolder, answers, stopAfter: "assess" }` — `answers` is the user's reply to
+   the last wave report, verbatim, or omitted. Invoking `/spec` is the user's opt-in to this
+   workflow. This call runs:
+   - **Answers** — `spec-page-author` writes the user's answers.
+   - **Assess** — `spec-assessor` writes `state.md`, `scopes.md` and `plan.md` (→ § Plan) and
+     returns the wave's list per § Next action. The list is fixed for the run: a receipt never adds
+     a pass to it, and neither does a decision the user settles while the run is going.
+3. **Print the plan.** Read `plan.md` and print it as it stands, then go straight to step 4 — the
+   plan is a heads-up, never a question.
+4. **Run the wave.** Call `Workflow` again with the `scriptPath` and `Run ID` the first call
+   returned, as `resumeFromRunId`, and the same `args` without `stopAfter`. Answers and Assess
+   replay from cache; the rest runs, in order:
+   - **Prepare** — the active scope set `Open` when it was `Queued`; folds, revises and imports;
+     then applies and spike results.
+   - **Passes** — each pass's report agents, then the writer that compares them, per
+     [`passes`](./passes.md).
+   - **File** — every finding in every receipt is routed per § Route every finding: one
+     `decision-author` job and one `ticket-author` job, then one `spec-page-author` job for Glossary
+     rows, `Planning question:` lines and spike links. Filing records a finding; the work it
+     creates waits for the next wave.
+   - **Check** — `spec-assessor` writes `state-end.md`. A write it doesn't see didn't happen.
+   - **Report** — the report composer writes `gate.md` per § Wave report.
+5. **Say nothing while it runs.** No line per finished agent; the workflow's progress view is the
    user's.
-4. **When it returns, read `gate.md`** — and nothing else from the run folder — present it per
-   § Gate, and stop. The run never starts a second wave.
+6. **When it returns, read `gate.md`** — and nothing else from the run folder — print it as it
+   stands, and stop. The run never starts a second wave.
 
 On the first run that writes anything, set the epic's `Status` to `Planning` only when it is
 `Backlog`; leave a later status as it is. That is the one write the main session makes.
@@ -164,6 +172,8 @@ Decisions.
 - **Scope layer — one active scope.** The active scope is the scope earliest in `Order` that is not
   `Decided` or later. Only it gets a part pass, and only when it has changed since its last pass.
   Every other scope stays `Queued`, untouched, whatever its findings.
+- **The active scope is `Open` while it is worked.** When the active scope is `Queued`, the wave's
+  first page job sets it `Open`, so the board shows which scope is in focus.
 - **The active scope reads its neighbours as they stand:** a `Decided` scope's contract, a
   `Queued` scope's domain statement. A neighbour's missing contract never holds the active scope.
 - **An Open decision on the active scope blocks its approval, never its own pass.** The decision is
@@ -173,7 +183,7 @@ Decisions.
   and staleness).
 - **Ticket layer:** the tracer pass, once every scope is `Decided`.
 - **When a Spike is Done,** `spec-page-author` writes its result into the scopes it names.
-- **A wave with nothing on its list** goes straight to § Gate: every remaining action waits on the
+- **A wave with nothing on its list** goes straight to § Wave report: every remaining action waits on the
   user.
 
 ## Route every finding
@@ -192,30 +202,56 @@ A finding goes to the layer that owns its level, never to the page where it was 
 | A question the repo, its rules or the epic already answers                    | Answered on the page from that source, by whoever writes that page; never a Decisions row or a Spike                                                        |
 | A question only a device, a browser or the code can answer                    | `ticket-author`: a Spike, cut at once (→ [`passes`](./passes.md) § Spike); build tickets that need it get it in `Blocked By`                                |
 
-## Gate
+## Plan
 
-The gate is the user's to-do list in chat: only what has no Decisions row to review. Decisions are
-reviewed in Notion, never listed here. Its items come from the agents' receipts.
+`spec-assessor` writes `plan.md` at the start of every run, from the wave list it returns. The main
+session prints it before the wave runs. Under 120 words, in this order:
 
-- **Open with the Notion line** — `N decisions wait in Notion`, linking the epic's Decisions view,
-  plus the epic's link when a `Shape` suggested edit waits on it — then the count of chat items and
-  the reply format: `Reply e.g. "1 a, 2 yes"`. No pages table, no page states, no notes on how the
-  run went.
-- **Then the open count:** Open Product and System decisions plus `Planning question:` lines, from
-  `state.md` to `state-end.md`. When it grew, the gate says so and recommends answering before the
-  next run.
-- **Chat items, numbered:**
-  - **The outline** — in the Outline phase only, and as the only item: each part's name and domain
-    statement, in `Order`, then approve as a list, or name what to add, merge, split or rename.
-  - **Planning questions** — how the plan is cut. The situation in one sentence, lettered options
-    `a)` `b)`, the run's pick marked, and in one clause the cost that separates them.
-  - **`Proposed` Glossary terms** — the term, its one-line meaning, accept or rename.
-  - **Epic edits** — the exact change, quoted, yes or no.
-  - **The active scope, ready for `Decided`** — yes or no.
-  - **Calls an agent made that no source supports** — quoted, so the user can overrule them.
-- **Product terms only.** No skill vocabulary, and no scope names outside the outline item and the
-  active scope's approval.
-- **Only asks.** No edits the run will raise later, no list of what it does next.
+1. **Where the epic is:** the epic, linked, and its phase in plain words — writing the Shape,
+   outlining, working one scope, or cutting tickets.
+2. **In focus:** the active scope, linked, with the status move the wave makes on it
+   (`Queued → Open`, `Revise → Open`), or `none` outside the Focus phase.
+3. **This wave will:** one line per kind of job, counted, naming the pages — e.g. `apply 9 decided
+decisions to SCOPE-1, 2, 4, 7, 11, 15`, `write your comments on SCOPE-9, SCOPE-11, DEC-122`,
+   `run a design pass on SCOPE-11`.
+4. **Not this wave:** one line naming what waits on the user, e.g. `SCOPE-12 starts once you
+approve SCOPE-11`.
+
+## Wave report
+
+`gate.md` is the wave report the main session prints at the end of a run: where the epic stands,
+what changed, then what the user owes. Under 250 words. Every line comes from a receipt or the two
+state files; nothing is invented.
+
+1. **Working on** — the active scope, linked, its status, and the decisions or questions holding
+   its approval, linked. Then **Next** — the scope that becomes active after it, linked, and what
+   it waits on. Outside the Focus phase, the phase and what ends it.
+2. **Changed** — one line per page the wave wrote, linked: its status move, when it moved
+   (`Revise → Open`), and what changed in under 12 words. Group a kind of write that touched many
+   pages into one line (`Applied DEC-98, 99, 109 to SCOPE-1, 2, 4`). A run that wrote nothing says
+   `Nothing changed` and why, in one clause.
+3. **Your turn** — `N decisions and M suggested edits wait in Notion`, linking the epic's
+   Decisions view and every page holding a suggested edit. When the open count (Open Product and
+   System decisions plus `Planning question:` lines) grew from `state.md` to `state-end.md`, one
+   clause says so. Then the reply format, `Reply e.g. "1 a, 2 yes"`, and at most 3 numbered asks,
+   in this order:
+   - **The outline** — in the Outline phase only, and as the only ask: each part's name and domain
+     statement, in `Order`, then approve as a list, or name what to add, merge, split or rename.
+   - **Planning questions** — the situation in one sentence, lettered options `a)` `b)`, the run's
+     pick marked, and in one clause the cost that separates them.
+   - **`Proposed` Glossary terms** — the term, its one-line meaning, accept or rename.
+   - **Epic edits** that are not suggested edits — the exact change, quoted, yes or no.
+   - **The active scope, ready for `Decided`** — yes or no.
+   - **Calls an agent made that no source supports** — quoted, so the user can overrule them.
+
+   Asks past the third wait for the next report; the pages they come from keep them. Agent calls
+   past the third collapse into one line: `K more agent calls without a source`, linking the pages
+   whose build notes hold them.
+
+- **A suggested edit is reviewed in Notion, never asked in chat.**
+- **Decisions are reviewed on their rows, never listed as asks.**
+- **Asks use product terms.** Scope and decision names appear only as links in Working on,
+  Changed and the Notion line.
 - **The user answers decisions on their rows:** accepting the suggested edits and setting
   `Decided`, or setting `Revise` with a comment. The next run applies them.
 - **A comment the run applies is resolved, never replied to.** The agent that writes its feedback

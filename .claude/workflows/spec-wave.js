@@ -1,16 +1,17 @@
 export const meta = {
   name: 'spec-wave',
   description:
-    'Run one /spec wave on an epic: assess, passes, file findings, re-assess, compose the gate',
-  whenToUse: 'Called by the /spec skill, once per run. Args: { epicUrl, runFolder, answers? }.',
+    'Run one /spec wave on an epic: assess and plan, passes, file findings, re-assess, compose the wave report',
+  whenToUse:
+    'Called by the /spec skill twice per run: first with stopAfter "assess", then resumed without it. Args: { epicUrl, runFolder, answers?, stopAfter? }.',
   phases: [
     { title: 'Answers', detail: "write the user's gate answers from the last run" },
-    { title: 'Assess', detail: 'spec-assessor writes state.md and the wave list' },
+    { title: 'Assess', detail: 'spec-assessor writes state.md, plan.md and the wave list' },
     { title: 'Prepare', detail: 'fold, revise, import, apply, spike results' },
     { title: 'Passes', detail: 'report agents, then the writer that compares them' },
     { title: 'File', detail: 'route every finding; no new passes' },
     { title: 'Check', detail: 'spec-assessor writes state-end.md' },
-    { title: 'Gate', detail: 'compose gate.md' }
+    { title: 'Report', detail: 'compose the wave report, gate.md' }
   ]
 }
 
@@ -36,6 +37,16 @@ const WAVE = {
   properties: {
     path: { type: 'string' },
     openCount: { type: 'number' },
+    activeScope: {
+      type: 'object',
+      properties: {
+        id: { type: 'string' },
+        name: { type: 'string' },
+        url: { type: 'string' },
+        status: { type: 'string' }
+      },
+      required: ['id', 'name', 'url', 'status']
+    },
     decisionJobs: { type: 'array', items: { type: 'string' } },
     pageJobs: { type: 'array', items: { type: 'string' } },
     passes: {
@@ -189,10 +200,12 @@ if (args.answers) {
 
 phase('Assess')
 const wave = await agent(
-  `Assess epic ${EPIC} for /spec. Run folder: ${R}. File name: state.md. Also write ${R}/scopes.md: one line per scope — ID, name, URL — and nothing else.\n` +
+  `Assess epic ${EPIC} for /spec. Run folder: ${R}. File name: state.md. Also write ${R}/scopes.md: one line per scope — ID, name, URL — and nothing else. ` +
+    `Also write ${R}/plan.md per SKILL.md § Plan, from the wave list you return.\n` +
     'Return the wave list per SKILL.md § Next action: decisionJobs (one line each for decision-author: folds, revises, imports, supersedes), ' +
     'pageJobs (one line each for spec-page-author: applies of Decided rows with Applied unchecked, comments on pages, Revise scopes, Done spike results, stale pages, scopes to set Ticketed, build notes to write), ' +
-    'and passes for the earliest unfinished phase only: Epic and Shape, or Outline, or a part pass on the active scope when it changed since its last pass, or Tracer, ticket-cut and decision-check.',
+    'and passes for the earliest unfinished phase only: Epic and Shape, or Outline, or a part pass on the active scope when it changed since its last pass, or Tracer, ticket-cut and decision-check. ' +
+    'In the Focus phase, also return activeScope: the active scope with its current Status.',
   { label: 'assess', agentType: 'spec-assessor', schema: WAVE }
 )
 if (!wave) return { error: 'assess failed' }
@@ -203,16 +216,23 @@ const dropped = parts.slice(MAX_PARTS)
 if (dropped.length)
   log(`Part-pass cap: ${dropped.map((p) => p.name).join(', ')} wait for the next wave`)
 const items = [...wave.passes.filter((p) => p.pass !== 'part'), ...kept]
+const pageJobs = [...wave.pageJobs]
+if (wave.activeScope && wave.activeScope.status === 'Queued') {
+  const s = wave.activeScope
+  pageJobs.unshift(`Activate: ${s.name} (${s.id}) ${s.url}, the active scope, is Queued.`)
+}
 log(
-  `Wave: ${wave.decisionJobs.length} decision jobs, ${wave.pageJobs.length} page jobs, ${items.length} passes. Open count ${wave.openCount}.`
+  `Wave: ${wave.decisionJobs.length} decision jobs, ${pageJobs.length} page jobs, ${items.length} passes. Open count ${wave.openCount}.`
 )
+
+if (args.stopAfter === 'assess') return { plan: `${R}/plan.md`, openStart: wave.openCount }
 
 phase('Prepare')
 if (wave.decisionJobs.length) {
   await writer('decision-author', `Jobs:\n- ${wave.decisionJobs.join('\n- ')}`, 'prepare-decisions')
 }
-if (wave.pageJobs.length) {
-  await writer('spec-page-author', `Jobs:\n- ${wave.pageJobs.join('\n- ')}`, 'prepare-pages')
+if (pageJobs.length) {
+  await writer('spec-page-author', `Jobs:\n- ${pageJobs.join('\n- ')}`, 'prepare-pages')
 }
 
 phase('Passes')
@@ -265,10 +285,10 @@ const end = await agent(
   { label: 'check', agentType: 'spec-assessor', schema: COUNT }
 )
 
-phase('Gate')
+phase('Report')
 const gate = await agent(
   `Read your brief at ${BRIEFS}/gate.md and follow it exactly. Run folder: ${R}. Epic: ${EPIC}.`,
-  { label: 'gate', agentType: 'general-purpose', model: 'sonnet', schema: PATH }
+  { label: 'report', agentType: 'general-purpose', model: 'sonnet', schema: PATH }
 )
 
 return {
