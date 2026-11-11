@@ -1,12 +1,12 @@
 ---
 name: groom
-description: Deep second pass over a single Notion Task Board ticket sitting in `Backlog`. Resolves every open design decision with the user through conversation — surfacing assumptions as explicit questions, pushing back on the spec, verifying claims against real source rather than recall — then writes the decisions and their rationale into the ticket, assigns a model, and lands it in `Ready`, then waits for the user's review comments. Owns splitting work into the smallest independently-verifiable tickets (wiring the `Blocked By` relation between the siblings), recording external blockers, and keeping the epic's decision log and fog current. Technical and concise. Trigger on `/groom`, "groom this ticket", "resolve the design on X".
+description: Deep second pass over a single Notion Task Board ticket sitting in `Backlog`. Resolves every open design decision with the user through conversation — surfacing assumptions as explicit questions, pushing back on the spec, verifying claims against real source rather than recall — then writes the decisions and their rationale into the ticket, assigns a model, and lands it in `Ready`, then waits for the user's review comments. Owns splitting work into the smallest independently-verifiable tickets (wiring the `Blocked By` relation between the siblings), recording external blockers, and keeping the epic's `Decided` tab and fog current. Technical and concise. Trigger on `/groom`, "groom this ticket", "resolve the design on X".
 allowed-tools: Read, Grep, Glob, Bash, Agent, WebFetch, WebSearch, mcp__notion__notion-query-data-sources, mcp__notion__notion-fetch, mcp__notion__notion-update-page, mcp__notion__notion-create-pages, mcp__notion__notion-search
 argument-hint: '[<ID>]'
 arguments:
   - name: <ID>
     description: Numeric ticket ID to groom. Omit to take the top `Backlog` ticket by Priority → ID.
-lastUpdated: 2026-08-02T00:00:00Z
+lastUpdated: 2026-11-11T00:00:00Z
 ---
 
 ## What this skill does
@@ -252,10 +252,10 @@ Only answerable once the design has resolved:
 - **Wrong lane** — if it turns out to need product input rather than technical decisions, or is
   premature, propose `On Hold`.
 - **Past the goal** — if resolving the design reveals this ticket (or a sibling) sits beyond its
-  epic's scope, propose `Won't Do` plus a line on the epic's `## Graveyard`. Don't resolve work
+  epic's scope, propose `Won't Do` plus a line on the epic's `Graveyard` tab. Don't resolve work
   that shouldn't happen.
 - **Newly exposed fog** — a resolved decision routinely exposes adjacent questions. Sharp enough to
-  phrase → a new ticket. Not sharp enough → the epic's `## Not yet specified`. Never invented into
+  phrase → a new ticket. Not sharp enough → the epic's `Not specified` tab. Never invented into
   a ticket to look thorough.
   - **Before proposing a new ticket, search the board by more than topic words.** A ticket is
     routinely named for the surface it lives on ("Update Welcome Page Footer"), not the topic
@@ -288,8 +288,8 @@ on each dependent sibling — never `Blocks`, which Notion fills reciprocally on
 dependency are orphans — `/work` will pick up step 3 of 5 with no way to know step 1 must land
 first.
 
-**Update the epic** page: add any approved fog to `## Not yet specified`, delete the fog bullet that
-this session **graduated** into a ticket, and add any approved `## Graveyard` ruling.
+**Update the epic** page: add any approved fog to the `Not specified` tab, delete the fog bullet that
+this session **graduated** into a ticket, and add any approved `Graveyard` ruling.
 
 Then set `Status = Ready` **and an `Assignee`** — the ticket is fully resolved and lands directly in
 the lane `/work` pulls from.
@@ -299,9 +299,11 @@ the lane `/work` pulls from.
   well-scoped feature/bug work with a clear spec. **Never set `Fable`** — the user downgrades to
   Fable himself when he wants it. Never leave `Assignee` empty or `Me`. `/work` pins each subagent to
   this model.
-- **Every decision in the ticket's `Decisions` relation is carried before `Ready`:** a `Decided` or
-  `Ticketed` one by an AC or `## Tech details` line that links it, one that rules something out by a negative
-  AC that links it. A linked decision still `Open` keeps the ticket in `Backlog`.
+- **Every checked `Decided` item on the epic that touches this ticket is carried before
+  `Ready`** — by an AC or `## Tech details` line, or a negative AC for one that rules something out.
+- **An unchecked `Decided` item that touches this ticket keeps it in `Backlog`.**
+- **A decision this pass settles that reaches past this ticket lands on the epic's `Decided` tab**
+  as a checked item, in [`ticket-authoring`](../../rules/ticket-authoring.md#epics)'s shape.
 - A ticket still carrying an unmade design or taste call does **not** reach `Ready`, even labelled
   "decide during pairing" — settling it is exactly what this pass exists to do. The only thing that
   may ride into `Ready` is a decision genuinely blocked on an external fact (§4), recorded under

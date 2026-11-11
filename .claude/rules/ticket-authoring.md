@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-04T00:00:00Z
+lastUpdated: 2026-11-11T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 # The board skills and the ticket-author agent name this file in their own body and read it; a
 # glob on their paths would not fire, since invoking a skill never reads its file.
@@ -109,8 +109,7 @@ Six gates on every AC, on top of [`authoring`](./authoring.md):
 - **No implementation.** An AC pins the _design_ decision (placement, host, copy, states, behaviour),
   never the _implementation_ (which composable, how it's wired) — that rides a companion line in
   `## Tech details`.
-- **An AC that carries a decision links its Decisions row** at the end of the line; a decision
-  that rules something out is carried by a negative AC ("no fold layout is added").
+- **A decision that rules something out is carried by a negative AC** ("no fold layout is added").
 - **A hedge routes, it never writes.** The ticket stays in `Backlog` for `/groom`; the fork never
   lands in the criterion.
 
@@ -209,37 +208,51 @@ template's content is still present alongside the authored sections
 ```markdown
 <one-line scope>
 
-## Mock
+<tabs>
+<tab>
+Shape
 
-<!-- a toggle heading: the mock's link and files, then its values -->
+<!-- how the whole feature hangs together -->
+</tab>
+<tab>
+Mock
 
-### Values
+<!-- the mock's link and files, then a ### Values heading: pixel sizes, inks, durations, grouped by surface -->
+</tab>
+<tab>
+Decided
 
-<!-- pixel sizes, inks, durations — the mock's numbers, grouped by surface -->
-
-## Shape
-
-<!-- how the whole feature hangs together; /spec's, always a suggested edit -->
-
-## Not yet specified
+<!-- one to-do per decision, the decision's prose only -->
+</tab>
+<tab>
+Not specified
 
 <!-- in-scope fog: questions you can tell are coming but can't phrase sharply yet -->
-
-## Graveyard
+</tab>
+<tab>
+Graveyard
 
 <!-- ruled beyond this epic's goal; never graduates back -->
+</tab>
+</tabs>
 ```
 
-**`## Shape`** belongs to `/spec`, in the [`pages`](../skills/spec/pages.md#shape) shape; capture and
-`/groom` never write it.
+**Every section is a tab in the one tab view, in this order** — never a heading or toggle heading
+outside it.
 
-**`## Mock`** is a toggle heading holding the mock's link and files, with every mock value under
-its `### Values` subsection; no other page restates a value.
+**The `Decided` tab** holds one to-do item per decision, its text the decision alone — no
+question, options or rationale.
 
-**The epic body holds no index of decisions or tickets** — its `Decisions` and `Tasks` relations
-list them.
+- **A checked item is approved; an unchecked one is proposed and waits on the user.**
+- **Only the user checks an item.**
+- **A decision that touches one Story still lands here,** never on the Story.
 
-**`## Not yet specified`** — one bullet per fog patch, deliberately **coarser than a ticket**.
+**The `Mock` tab** holds the mock's link and files, with every mock value under its `### Values`
+heading; no other page restates a value.
+
+**The epic body holds no index of tickets** — its `Tasks` relation lists them.
+
+**The `Not specified` tab** — one bullet per fog patch, deliberately **coarser than a ticket**.
 Question-shaped, not task-shaped ("moderation of board posts", not "add a hide button"). Say why
 it's still fog where you know — that's the half that tells the next session what would sharpen it.
 
@@ -250,7 +263,7 @@ it's still fog where you know — that's the half that tells the next session wh
   this and the section becomes a stale second index that contradicts the board.
 - Excludes what's already ticketed, already decided, or in the graveyard.
 
-**`## Graveyard`** — work consciously ruled past this epic's goal, never to return. Scope, not sharpness, lands it
+**The `Graveyard` tab** — work consciously ruled past this epic's goal, never to return. Scope, not sharpness, lands it
 here. One line + why. If an existing ticket turns out to sit here, move it to `Won't Do` and leave
 the line.
 
