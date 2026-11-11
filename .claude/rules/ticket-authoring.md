@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-04T00:00:00Z
+lastUpdated: 2026-11-11T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 # The board skills and the ticket-author agent name this file in their own body and read it; a
 # glob on their paths would not fire, since invoking a skill never reads its file.
@@ -109,8 +109,7 @@ Six gates on every AC, on top of [`authoring`](./authoring.md):
 - **No implementation.** An AC pins the _design_ decision (placement, host, copy, states, behaviour),
   never the _implementation_ (which composable, how it's wired) — that rides a companion line in
   `## Tech details`.
-- **An AC that carries a decision links its Decisions row** at the end of the line; a decision
-  that rules something out is carried by a negative AC ("no fold layout is added").
+- **A decision that rules something out is carried by a negative AC** ("no fold layout is added").
 - **A hedge routes, it never writes.** The ticket stays in `Backlog` for `/groom`; the fork never
   lands in the criterion.
 
@@ -217,9 +216,9 @@ template's content is still present alongside the authored sections
 
 <!-- pixel sizes, inks, durations — the mock's numbers, grouped by surface -->
 
-## Shape
+## Decided so far
 
-<!-- how the whole feature hangs together; /spec's, always a suggested edit -->
+<!-- a toggle heading: one to-do per decision, the decision's prose only -->
 
 ## Not yet specified
 
@@ -230,14 +229,17 @@ template's content is still present alongside the authored sections
 <!-- ruled beyond this epic's goal; never graduates back -->
 ```
 
-**`## Shape`** belongs to `/spec`, in the [`pages`](../skills/spec/pages.md#shape) shape; capture and
-`/groom` never write it.
+**`## Decided so far`** is a toggle heading holding one to-do item per decision, its text the decision
+alone — no question, options or rationale.
+
+- **A checked item is approved; an unchecked one is proposed and waits on the user.**
+- **Only the user checks an item.**
+- **A decision that touches one Story still lands here,** never on the Story.
 
 **`## Mock`** is a toggle heading holding the mock's link and files, with every mock value under
 its `### Values` subsection; no other page restates a value.
 
-**The epic body holds no index of decisions or tickets** — its `Decisions` and `Tasks` relations
-list them.
+**The epic body holds no index of tickets** — its `Tasks` relation lists them.
 
 **`## Not yet specified`** — one bullet per fog patch, deliberately **coarser than a ticket**.
 Question-shaped, not task-shaped ("moderation of board posts", not "add a hide button"). Say why

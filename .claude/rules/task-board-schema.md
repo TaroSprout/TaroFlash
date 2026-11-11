@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-09T00:00:00Z
+lastUpdated: 2026-11-11T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 # The board skills and the ticket-author agent name this file in their own body and read it; a
 # glob on their paths would not fire, since invoking a skill never reads its file.
@@ -27,12 +27,8 @@ constants; change a field here once and every consumer follows.
 - **MCP server**: `notion`.
 - **Task Board** data source: `collection://3630953c-224c-8065-8864-000bb9fe7bad`
 - **Epic Board** data source: `collection://2510953c-224c-80b7-9bb0-000b5384a47d`
-- **Scopes** data source: `collection://2ec93ddf-ef63-47c6-8837-0268d0f60178` — one row per part
-  of an epic (see [Scopes](#scopes)).
 - **Glossary** data source: `collection://3137454a-f81d-45f1-bc3b-b0b12cb9d28a` — one row per app
   term, owned by no epic (see [Glossary](#glossary)).
-- **Decisions** data source: `collection://6b17a2b6-4d9c-4f85-a8d2-6168fff8cf1b` — one row per
-  planning decision (see [Decisions](#decisions)).
 - **Default page templates** — pass the matching one on every `notion-create-pages`, always, so the
   page inherits that table's default icon + field defaults, never created without it:
   - Task Board: `template_id: 3af0953c224c800d984cf0b443d67d20`
@@ -104,7 +100,7 @@ CASE "Priority" WHEN '⇞P0' THEN 0 WHEN '↑P1' THEN 1 WHEN '↓P2' THEN 2 WHEN
 
 ### `Type` — `select`
 
-`Bug` (broken) · `Task` (defined change) · `Story` (user-facing capability) · `Spike` (the deliverable
+`Bug` (broken) · `Task` (defined change) · `Story` (user-facing capability that groups its tech tasks, see [Stories](#stories)) · `Spike` (the deliverable
 is a decision, not shipped code).
 
 ### `Target` — `select` (which release/quarter it ships in)
@@ -146,78 +142,35 @@ overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
   dependent ticket fills `Blocks` on the blocker automatically. **Write only `Blocked By`.** Each holds
   a JSON array of page URLs, not statuses — judge takeability by reading the blockers' `Status` (see
   `complete` group above). Usage doctrine: → [`ticket-authoring`](ticket-authoring.md).
+- **`Story`** / **`Tech tasks`** — a self-relation **reciprocal pair** linking a ticket to its one
+  Story. **Write only `Story`**, on the ticket.
 - **`Finished Date`** — `date`, set when work completes.
 - **`ID`** — read-only `auto_increment`. **Never set it.** Tickets are referred to as `#<n>` /
   `TARO-<n>`.
 
-### Planning fields on tickets
+## Stories
 
-- **`Scopes`** — relation to Scopes, reciprocal with the scope's **`Tickets`**; write only `Scopes`.
-- **`Decisions`** — reciprocal of a decision's `Affects tickets`; read-only from the ticket side.
+- **A Story is a Task Board row with `Type = Story`** whose `Tech tasks` are the tickets that build it.
+- **A Story's `Assignee` is `Me`**, so `/work`, `/triage` and `/backlog` never claim it as a build
+  ticket.
+- **A Story's `Status` follows its tech tasks** — `Done` once every one is in the `complete` group,
+  `In Progress` while any is `In Progress` or `Review`, else `Ready`.
+- **A Story carries no decisions** — they live in its epic's `Decided so far`
+  (→ [`ticket-authoring`](ticket-authoring.md#epics)).
 
-## Planning pages
+## Epic Board
 
-**A scope's `Status`** is a `select` with a Decision's options plus `Draft`:
-
-- `Draft` — an outline stub the user has not approved yet.
-- `Queued` — an approved outline stub, waiting its turn as the active scope.
-- `Open` — the active scope: being worked, or waiting on the user's review in Notion.
-- `Revise` — the user sent it back with a comment.
-- `Decided` — the user approved it; its contract still needs tickets.
-- `Ticketed` — its tickets are cut.
-- `Shipped` — every ticket in its `Tickets` is complete.
-- `Superseded` — merged away or replaced by another scope.
-
-Who moves a scope's or a decision's `Status`, and when, is [`/spec`'s status table](../skills/spec/SKILL.md#status-moves).
-
-The Epic
-Board's `Status` (`status` type) is `Backlog` · `Planning` · `Ready` · `In Dev` · `Done`; `Planning`
-means `/spec` is working it, `Ready` means every ticket is `Ready`.
-
-### Scopes
-
-- **`Epic`** — relation to the Epic Board, reciprocal with the epic's **`Scopes`**; write only
-  `Epic`.
-- **`Parent`** / **`Children`** — self-relation pair for a split; write only `Parent`.
-- **`Reads`** / **`Read by`** — self-relation pair: the scopes whose contract this one reads; write
-  only `Reads`.
-- **`Last pass`** — `select`: `New seam` · `Boundary change` · `Fixed point`, the result of the
-  scope's latest part pass.
-- **`Tickets`** — reciprocal of a ticket's `Scopes`; read-only from the scope side.
-- **`Decisions`** — reciprocal of a decision's `Affects scopes`; read-only from the scope side.
-- **`Order`** — `number`, the scope's position on its epic, from 1.
-- **`ID`** — read-only `auto_increment`, shown as `SCOPE-<n>`. **Never set it.**
-- **The epic lists its scopes through its page layout's `Scopes` tab,** never an inline view.
-
-### Decisions
-
-- **`Question`** — title, `place · what varies`. The body holds the question, today, the options and
-  the prefilled decision (→ [`pages`](../skills/spec/pages.md#decision)).
-- **`Level`** — `select`: `Product` · `System` · `Internal`. Product and System are the user's to
-  decide. `/spec` writes no new `Internal` row; an Internal question is a build note on its scope
-  (→ [`pages`](../skills/spec/pages.md#scope)), and the option stays only for old rows.
-- **`Status`** — `select`, the decision's path from question to shipped code:
-  - `Open` — waiting on the user's review in Notion; its `### Decision` holds the recommendation.
-  - `Revise` — the user sent it back.
-  - `Decided` — accepted; its effect still needs tickets.
-  - `Ticketed` — every ticket it affects carries it.
-  - `Shipped` — every ticket it affects is complete.
-  - `Superseded` — replaced by a newer row.
-- **`Applied`** — `checkbox`, checked by `spec-page-author` once a `Decided` row is written into
-  every page in its `Affects` fields but an outline stub.
-- **`Epic`** — relation to the Epic Board, reciprocal with the epic's **`Decisions`**; set on every
-  row, because a Product decision can exist before any scope does.
-- **`Affects scopes`**, **`Affects tickets`** — relations to the pages built on the answer.
-- **`ID`** — read-only `unique_id`, shown as `DEC-<n>`. **Never set it.**
+- **`Status`** (`status` type) is `Backlog` · `Planning` · `Ready` · `In Dev` · `Done`; `Planning`
+  means its design is still being settled, `Ready` means every ticket is `Ready`.
 
 ### Glossary
 
 - **`Term`** — title, the word as pages and copy use it.
 - **`Meaning`** — text, one line, variants included.
 - **`Aliases`** — text, a search record of every other name for the same thing; pages never use
-  one (→ [`pages`](../skills/spec/pages.md#glossary-term)).
+  one.
 - **`Status`** — `select`: `Proposed` · `Accepted` · `Retired`. Only the user sets `Accepted`.
 - **`Replaced by`** / **`Replaces`** — self-relation pair for a renamed term; write only
   `Replaced by`, on the `Retired` row.
-- **`Epics`**, **`Scopes`**, **`Tickets`** — the pages that use the term, each reciprocal with that
+- **`Epics`**, **`Tickets`** — the pages that use the term, each reciprocal with that
   page's **`Glossary`**; write them from the Glossary side.
