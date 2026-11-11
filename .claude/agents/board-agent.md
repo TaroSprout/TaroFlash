@@ -74,8 +74,8 @@ body.
 
 ### `DECISIONS`
 
-`ids`, `path`. Fetch the epic of every id and write each checked item under its `Decided so far`
-toggle heading to `path` verbatim, grouped under the epic's title. Return the item count.
+`ids`, `path`. Fetch the epic of every id and write each checked item in its `Decided`
+tab to `path` verbatim, grouped under the epic's title. Return the item count.
 
 ### `DONE`
 

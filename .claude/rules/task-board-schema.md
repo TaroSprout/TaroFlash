@@ -155,7 +155,7 @@ overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
   ticket.
 - **A Story's `Status` follows its tech tasks** — `Done` once every one is in the `complete` group,
   `In Progress` while any is `In Progress` or `Review`, else `Ready`.
-- **A Story carries no decisions** — they live in its epic's `Decided so far`
+- **A Story carries no decisions** — they live in its epic's `Decided` tab
   (→ [`ticket-authoring`](ticket-authoring.md#epics)).
 
 ## Epic Board

@@ -6,7 +6,7 @@ arguments:
   - name: --concern <name>
     description: The single concern to enforce — a row in the Concern roster (`comment-placement`, `comment-authoring`, `code-style`, `test-authoring`, `test-integrity`, `decision-conformance`). Omit to run every roster row in sequence, for standalone human use.
   - name: --decisions <path>
-    description: For `decision-conformance` only — the decisions file `/work` § 4e has `board-agent` write, holding every approved `Decided so far` item on the run's epics. Without it the concern reports that it was skipped.
+    description: For `decision-conformance` only — the decisions file `/work` § 4e has `board-agent` write, holding every approved `Decided` item on the run's epics. Without it the concern reports that it was skipped.
   - name: --base <ref>
     description: The ref to diff against for scope (default `master`). Everything the tree changed since `<ref>` is in scope. For `comment-authoring` in the § 4e pipeline, the caller passes the tip just before the `comment-author` sweep landed, so the diff is exactly the sweep's own commits, never the builders' diff.
 argument-hint: '[--concern <name>] [--base <ref>] [--decisions <path>]'
@@ -57,7 +57,7 @@ a rule file — no new agent, no change to `/work` § 4e.
 | `code-style`           | rule-family | [`code-style`](../../rules/code-style.md) + all six spokes: `phases`, `nesting`, `responsibility`, `variants`, `reactivity`, `signatures` | `src/**/*.{ts,vue}`                                                                                        | sonnet |
 | `test-authoring`       | rule-family | [`test-authoring`](../../rules/test-authoring.md)                                                                                         | `tests/**`, `supabase/functions/**/*.test.ts`                                                              | sonnet |
 | `test-integrity`       | semantic    | [`test-authoring/integrity`](../../rules/test-authoring/integrity.md)                                                                     | `tests/**`, `supabase/functions/**/*.test.ts`                                                              | opus   |
-| `decision-conformance` | semantic    | the `--decisions` file: every approved `Decided so far` item on the run's epics                                                      | `src/**`, `supabase/**`, `ios/**`                                                                          | opus   |
+| `decision-conformance` | semantic    | the `--decisions` file: every approved `Decided` item on the run's epics                                                      | `src/**`, `supabase/**`, `ios/**`                                                                          | opus   |
 
 ## Strong prejudice
 

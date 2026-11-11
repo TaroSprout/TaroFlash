@@ -208,40 +208,51 @@ template's content is still present alongside the authored sections
 ```markdown
 <one-line scope>
 
-## Mock
+<tabs>
+<tab>
+Shape
 
-<!-- a toggle heading: the mock's link and files, then its values -->
+<!-- how the whole feature hangs together -->
+</tab>
+<tab>
+Mock
 
-### Values
+<!-- the mock's link and files, then a ### Values heading: pixel sizes, inks, durations, grouped by surface -->
+</tab>
+<tab>
+Decided
 
-<!-- pixel sizes, inks, durations — the mock's numbers, grouped by surface -->
-
-## Decided so far
-
-<!-- a toggle heading: one to-do per decision, the decision's prose only -->
-
-## Not yet specified
+<!-- one to-do per decision, the decision's prose only -->
+</tab>
+<tab>
+Not specified
 
 <!-- in-scope fog: questions you can tell are coming but can't phrase sharply yet -->
-
-## Graveyard
+</tab>
+<tab>
+Graveyard
 
 <!-- ruled beyond this epic's goal; never graduates back -->
+</tab>
+</tabs>
 ```
 
-**`## Decided so far`** is a toggle heading holding one to-do item per decision, its text the decision
-alone — no question, options or rationale.
+**Every section is a tab in the one tab view, in this order** — never a heading or toggle heading
+outside it.
+
+**The `Decided` tab** holds one to-do item per decision, its text the decision alone — no
+question, options or rationale.
 
 - **A checked item is approved; an unchecked one is proposed and waits on the user.**
 - **Only the user checks an item.**
 - **A decision that touches one Story still lands here,** never on the Story.
 
-**`## Mock`** is a toggle heading holding the mock's link and files, with every mock value under
-its `### Values` subsection; no other page restates a value.
+**The `Mock` tab** holds the mock's link and files, with every mock value under its `### Values`
+heading; no other page restates a value.
 
 **The epic body holds no index of tickets** — its `Tasks` relation lists them.
 
-**`## Not yet specified`** — one bullet per fog patch, deliberately **coarser than a ticket**.
+**The `Not specified` tab** — one bullet per fog patch, deliberately **coarser than a ticket**.
 Question-shaped, not task-shaped ("moderation of board posts", not "add a hide button"). Say why
 it's still fog where you know — that's the half that tells the next session what would sharpen it.
 
@@ -252,7 +263,7 @@ it's still fog where you know — that's the half that tells the next session wh
   this and the section becomes a stale second index that contradicts the board.
 - Excludes what's already ticketed, already decided, or in the graveyard.
 
-**`## Graveyard`** — work consciously ruled past this epic's goal, never to return. Scope, not sharpness, lands it
+**The `Graveyard` tab** — work consciously ruled past this epic's goal, never to return. Scope, not sharpness, lands it
 here. One line + why. If an existing ticket turns out to sit here, move it to `Won't Do` and leave
 the line.
 
