@@ -2,14 +2,45 @@ import UIKit
 import WebKit
 import Capacitor
 
+enum LayoutReport {
+    static let measureEvent = "measure"
+    static let rotateEvent = "rotate"
+
+    static func make(width: CGFloat, insets: UIEdgeInsets) -> [String: Any] {
+        return [
+            "width": Double(width),
+            "insets": [
+                "top": Double(insets.top),
+                "right": Double(insets.right),
+                "bottom": Double(insets.bottom),
+                "left": Double(insets.left)
+            ]
+        ]
+    }
+
+    static func startScriptSource(for report: [String: Any]) -> String? {
+        guard let data = try? JSONSerialization.data(withJSONObject: report),
+              let json = String(data: data, encoding: .utf8) else { return nil }
+
+        return "window.__LAYOUT_START__ = \(json);"
+    }
+
+    static func event(isTransitioning: Bool) -> String {
+        return isTransitioning ? rotateEvent : measureEvent
+    }
+
+    static func isRepeat(_ report: [String: Any], of last: [String: Any]?) -> Bool {
+        guard let last = last else { return false }
+
+        return NSDictionary(dictionary: last).isEqual(to: report)
+    }
+}
+
 @objc(LayoutContextPlugin)
 public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "LayoutContextPlugin"
     public let jsName = "LayoutContext"
     public let pluginMethods: [CAPPluginMethod] = []
-
-    private static let measureEvent = "measure"
-    private static let rotateEvent = "rotate"
 
     private weak var hostView: UIView?
     private var startScript: WKUserScript?
@@ -33,29 +64,10 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
         hostView = view
     }
 
-    static func report(width: CGFloat, insets: UIEdgeInsets) -> [String: Any] {
-        return [
-            "width": Double(width),
-            "insets": [
-                "top": Double(insets.top),
-                "right": Double(insets.right),
-                "bottom": Double(insets.bottom),
-                "left": Double(insets.left)
-            ]
-        ]
-    }
-
     private func currentReport() -> [String: Any]? {
         guard let view = hostView, view.window != nil, view.bounds.width > 0 else { return nil }
 
-        return LayoutContextPlugin.report(width: view.bounds.width, insets: view.safeAreaInsets)
-    }
-
-    private func startScriptSource(for report: [String: Any]) -> String? {
-        guard let data = try? JSONSerialization.data(withJSONObject: report),
-              let json = String(data: data, encoding: .utf8) else { return nil }
-
-        return "window.__LAYOUT_START__ = \(json);"
+        return LayoutReport.make(width: view.bounds.width, insets: view.safeAreaInsets)
     }
 
     func installStartScript() {
@@ -66,7 +78,7 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
         others.forEach { controller.addUserScript($0) }
         startScript = nil
 
-        guard let report = currentReport(), let source = startScriptSource(for: report) else { return }
+        guard let report = currentReport(), let source = LayoutReport.startScriptSource(for: report) else { return }
 
         let script = WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
         controller.addUserScript(script)
@@ -83,9 +95,9 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     func layoutDidChange() {
         guard let report = currentReport() else { return }
 
-        if let last = lastReport, NSDictionary(dictionary: last).isEqual(to: report) { return }
+        if LayoutReport.isRepeat(report, of: lastReport) { return }
 
-        send(report, as: isTransitioning ? LayoutContextPlugin.rotateEvent : LayoutContextPlugin.measureEvent)
+        send(report, as: LayoutReport.event(isTransitioning: isTransitioning))
     }
 
     func willTransition(with coordinator: UIViewControllerTransitionCoordinator) {
@@ -93,11 +105,11 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
 
         coordinator.animate(alongsideTransition: { _ in
             guard let report = self.currentReport() else { return }
-            self.send(report, as: LayoutContextPlugin.rotateEvent)
+            self.send(report, as: LayoutReport.rotateEvent)
         }, completion: { _ in
             self.isTransitioning = false
             guard let report = self.currentReport() else { return }
-            self.send(report, as: LayoutContextPlugin.measureEvent)
+            self.send(report, as: LayoutReport.measureEvent)
         })
     }
 
@@ -109,11 +121,11 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     override public func addEventListener(_ eventName: String, listener: CAPPluginCall) {
         super.addEventListener(eventName, listener: listener)
 
-        guard eventName == LayoutContextPlugin.measureEvent else { return }
+        guard eventName == LayoutReport.measureEvent else { return }
 
         DispatchQueue.main.async {
             guard let report = self.currentReport() ?? self.lastReport else { return }
-            self.send(report, as: LayoutContextPlugin.measureEvent)
+            self.send(report, as: LayoutReport.measureEvent)
         }
     }
 }
