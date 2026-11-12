@@ -57,10 +57,10 @@ export function useOverlayRecede() {
   }
 
   function syncReceded() {
-    const top_id = store.entries.at(-1)?.id
+    const top_id = store.top_modal?.id
 
     for (const entry of store.entries) {
-      const should_be_receded = entry.id !== top_id
+      const should_be_receded = entry.kind === 'modal' && entry.id !== top_id
       if (should_be_receded && !receded_ids.has(entry.id)) recedeEntry(entry.id)
       else if (!should_be_receded && receded_ids.has(entry.id)) restoreEntry(entry.id)
     }

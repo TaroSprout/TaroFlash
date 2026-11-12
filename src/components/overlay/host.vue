@@ -1,16 +1,20 @@
 <script setup lang="ts">
-import type { OverlayEntry as OverlayEntryModel } from '@/stores/overlay-stack'
+import type { CloseReason, Layer } from '@/stores/overlay-stack'
 import { useOverlayStore } from '@/stores/overlay-stack'
 import { playEnter, playLeave } from '@/utils/animations/overlay'
 import { useOverlayGuards } from './use-overlay-guards'
 import { useOverlayRecede } from './use-overlay-recede'
+import { useLightDismiss } from './use-light-dismiss'
+import { useLayerFocus } from './use-layer-focus'
 import OverlayBackdrop from './backdrop.vue'
 import OverlayEntry from './overlay-entry.vue'
 
 const store = useOverlayStore()
 const { receded_ids, setOverlayEl, getOverlayEl } = useOverlayRecede()
 
-useOverlayGuards(requestClose, () => getOverlayEl(store.entries.at(-1)?.id))
+useOverlayGuards(requestClose, () => getOverlayEl(store.top_modal?.id))
+useLightDismiss()
+useLayerFocus()
 
 /**
  * The single close pipeline every origin (backdrop, esc, window close button)
@@ -18,9 +22,8 @@ useOverlayGuards(requestClose, () => getOverlayEl(store.entries.at(-1)?.id))
  * removes it from the stack — the `<transition-group>` leave hook plays the
  * exit animation as the entry drops out.
  */
-async function requestClose(entry: OverlayEntryModel) {
-  const allowed = (await entry.interceptor?.()) ?? true
-  if (allowed) store.remove(entry.id)
+function requestClose(layer: Layer, reason: CloseReason) {
+  void store.requestClose(layer.id, reason)
 }
 
 function onBeforeEnter(el: Element) {
