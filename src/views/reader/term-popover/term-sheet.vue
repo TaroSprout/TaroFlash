@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import { dockSlideIn, dockSlideOut } from '@/utils/animations/dock-slide'
 import { injectReaderLayout } from '../composables/reader-layout'
+import { overlayTarget } from '@/layout-context/overlay-layers'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import TermCard from './term-card.vue'
 
@@ -97,35 +98,37 @@ function sheetLeave(el: Element, done: () => void) {
     </div>
   </ui-popover>
 
-  <transition v-else :css="false" @enter="sheetEnter" @leave="sheetLeave">
-    <div
-      v-if="open && selection"
-      data-testid="term-sheet"
-      class="fixed inset-0 z-40 flex items-end justify-center"
-      @pointerdown.self="emit('close')"
-    >
+  <Teleport v-else defer :to="overlayTarget('popovers')">
+    <transition :css="false" @enter="sheetEnter" @leave="sheetLeave">
       <div
-        data-testid="term-sheet__backdrop"
-        class="absolute inset-0 bg-black/10"
+        v-if="open && selection"
+        data-testid="term-sheet"
+        class="pointer-events-auto fixed inset-0 flex items-end justify-center"
         @pointerdown.self="emit('close')"
-      />
-
-      <div
-        data-station="float"
-        data-testid="term-sheet__card"
-        class="relative max-h-[85dvh] w-full overflow-y-auto rounded-t-7 bg-surface px-safe-(--dock-px) pt-(--dock-pt) pb-(--dock-pb) bevel-sheet [--dock-pb:calc(--spacing(2)+env(safe-area-inset-bottom))] [--dock-pt:1rem] [--dock-px:1.25rem]"
       >
-        <term-card
-          :term="selection.term"
-          :sentence="selection.sentence"
-          :target_lang="targetLang"
-          :existing_decks="existingDecks"
-          show_back
-          @back="emit('close')"
-          @close="emit('close')"
-          @play-from-here="emit('play-from-here')"
+        <div
+          data-testid="term-sheet__backdrop"
+          class="absolute inset-0 bg-black/10"
+          @pointerdown.self="emit('close')"
         />
+
+        <div
+          data-station="float"
+          data-testid="term-sheet__card"
+          class="relative max-h-[85dvh] w-full overflow-y-auto rounded-t-7 bg-surface px-safe-(--dock-px) pt-(--dock-pt) pb-(--dock-pb) bevel-sheet [--dock-pb:calc(--spacing(2)+env(safe-area-inset-bottom))] [--dock-pt:1rem] [--dock-px:1.25rem]"
+        >
+          <term-card
+            :term="selection.term"
+            :sentence="selection.sentence"
+            :target_lang="targetLang"
+            :existing_decks="existingDecks"
+            show_back
+            @back="emit('close')"
+            @close="emit('close')"
+            @play-from-here="emit('play-from-here')"
+          />
+        </div>
       </div>
-    </div>
-  </transition>
+    </transition>
+  </Teleport>
 </template>
