@@ -344,3 +344,11 @@
 :root[data-mode='dark'] {
   color-scheme: dark;
 }
+
+@utility lane-bleed {
+  @variant side-dock {
+    margin-right: calc(-1 * var(--content-end));
+    padding-right: var(--content-end);
+    scroll-padding-right: var(--content-end);
+  }
+}
