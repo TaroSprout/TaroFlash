@@ -20,7 +20,7 @@ const { data_sheet_at, is_downgraded } = useOverlayDowngrade(sheet_at)
         ? 'pb-keyboard-only'
         : 'pt-safe-0 px-safe-0 pb-keyboard overlay-downgrade:pt-safe-4 overlay-downgrade-flush:px-0 overlay-downgrade-flush:pt-0 overlay-downgrade-flush:pb-keyboard-only'
     "
-    @click.self="dismiss"
+    @click.self="dismiss('outside')"
   >
     <slot :is_downgraded="is_downgraded"></slot>
   </div>
