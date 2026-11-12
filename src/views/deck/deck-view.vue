@@ -91,7 +91,7 @@ const show_skeleton = computed(() => !deck.value)
     <deck-shell>
       <template #hero>
         <deck-hero
-          class="relative z-30 xl:sticky xl:top-(--nav-height)"
+          class="relative z-30 xl:sticky xl:top-[calc(var(--header-height)+--spacing(6))]"
           :deck="deck!"
           :image-url="image_url"
           :hide-actions="view_state === 'empty'"
@@ -105,7 +105,7 @@ const show_skeleton = computed(() => !deck.value)
           class="relative w-full"
           :class="
             fills_viewport
-              ? 'xl:flex xl:flex-col xl:h-[calc(100dvh-var(--nav-height))]'
+              ? 'xl:flex xl:flex-col xl:h-[calc(100dvh-var(--header-height)-var(--spacing)*6)]'
               : 'pb-[1rem]'
           "
         >
@@ -113,12 +113,12 @@ const show_skeleton = computed(() => !deck.value)
             v-if="shell.mode.value !== 'import'"
             ref="toolbar"
             data-testid="deck-view__toolbar"
-            class="sticky top-(--nav-height) z-20 max-md:hidden"
+            class="sticky top-[calc(var(--header-height)+--spacing(6))] z-20 max-md:hidden"
           >
             <div
               data-testid="deck-view__toolbar-backing"
               aria-hidden="true"
-              class="absolute inset-x-0 bottom-0 top-[calc(var(--nav-height)*-1)] -z-10 bg-surface"
+              class="absolute inset-x-0 bottom-0 top-[calc((var(--header-height)+--spacing(6))*-1)] -z-10 bg-surface"
             ></div>
             <mode-toolbar-skeleton v-if="view_state === 'empty'" />
             <mode-toolbar v-else />

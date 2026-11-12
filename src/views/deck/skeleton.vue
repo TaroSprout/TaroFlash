@@ -13,7 +13,9 @@ onUnmounted(() => (document.documentElement.style.overflow = ''))
   <section data-testid="deck-skeleton" class="h-full pt-(--page-pt) pb-24">
     <deck-shell>
       <template #hero>
-        <deck-hero-skeleton class="relative z-30 xl:sticky xl:top-(--nav-height)" />
+        <deck-hero-skeleton
+          class="relative z-30 xl:sticky xl:top-[calc(var(--header-height)+--spacing(6))]"
+        />
       </template>
 
       <template #main>
