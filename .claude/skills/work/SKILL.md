@@ -31,8 +31,9 @@ round. It never merges, and moves each of the run's own tickets to `Done` only a
 It holds one row per ticket in a run ledger and delegates everything that would cost it context:
 
 - **Board I/O** — SELECT, blocker resolution, claim, and handoff writes — is the
-  [`board-agent`](../../agents/board-agent.md)'s job. It writes each ticket's body and acceptance criteria to a
-  payload file and hands the orchestrator a path, never the body itself.
+  [`board-agent`](../../agents/board-agent.md)'s job. It writes each ticket's brief — the ticket, its Story
+  contract, its epic's decisions, its blockers — to a payload file and hands the orchestrator a path, never the
+  brief itself.
 - **The build** is [`ticket-builder`](../../agents/ticket-builder.md)'s, one per ticket/instruction, in its own
   worktree, pinned to the `Assignee` model (`sonnet` for freeform, which has no `Assignee`).
 - **PR prep and every review fix** are each their own dispatch (§ Procedure, § 4d, § PR feedback loop) — the
@@ -121,7 +122,7 @@ Dispatch `board-agent` with `SELECT` and the run's mode:
 - **Freeform** — skip SELECT and the board agent entirely; there is no ticket.
 
 `board-agent` returns a compact table (id, title, priority, assignee, blocked + reason, `## Blocked on` +
-summary, payload path) and writes each candidate's body/AC to its own payload file. The orchestrator never opens
+summary, payload path) and writes each candidate's brief to its own payload file. The orchestrator never opens
 that file.
 
 ### 2. THE GATE — the first of two interactive pauses

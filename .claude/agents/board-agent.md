@@ -38,9 +38,20 @@ Plus always `payload_dir: <path>` — where to write each candidate's payload fi
    `Blocked By` ids **restricted to the same epic** — the orchestrator computes wave order from this,
    don't compute it yourself.
 2. **Fetch each unblocked-or-named candidate's body** (`notion-fetch`). Check for a prose
-   `## Blocked on` section and note it (present + one-line summary, or absent). Write the ticket's
-   title, full body, and acceptance criteria to `<payload_dir>/<id>.md`.
-3. **Return one row per candidate**: id, title, priority, assignee, blocked (bool + reason), `##
+   `## Blocked on` section and note it (present + one-line summary, or absent).
+3. **Write the brief** to `<payload_dir>/<id>.md` — the builder's whole starting context, in four
+   sections, in this order, each written `None` when it has nothing:
+   - `## Ticket` — the ticket's URL, title, full body, and acceptance criteria.
+   - `## Story contract` — the URL, title, and full body of the page the ticket's `Story` relation
+     points at, verbatim.
+   - `## Epic decisions` — every checked item in the ticket's epic's `Decided` tab, verbatim, under
+     the epic's URL and title. Unchecked items stay out — they aren't approved.
+   - `## Blockers` — for each `Blocked By` ticket: URL, title, `Status`, and its acceptance
+     criteria, so the builder knows what that ticket provides.
+
+   Fetch each Story and epic once per `SELECT`, however many candidates share it.
+
+4. **Return one row per candidate**: id, title, priority, assignee, blocked (bool + reason), `##
 Blocked on` (bool + summary), payload path, and — epic mode only — in-epic `Blocked By` ids. Name
    every epic ticket that isn't `Ready` separately, unselected — grooming is not yours to do.
 
@@ -75,7 +86,9 @@ body.
 ### `DECISIONS`
 
 `ids`, `path`. Fetch the epic of every id and write each checked item in its `Decided`
-tab to `path` verbatim, grouped under the epic's title. Return the item count.
+tab to `path` verbatim, grouped under the epic's title. Then fetch the `Story` of every id and write
+each Story's full body verbatim under a `## Story contract: <title>` heading, naming the ids it
+covers. Return the decision count and the Story count.
 
 ### `DONE`
 
@@ -89,7 +102,7 @@ re-verify.
 - **Only** the Task Board and Epic Board data sources named in `task-board-schema.md` — never a
   backup or duplicate.
 - **Never write code, open a PR, or touch anything outside Notion** but the one payload file per
-  candidate you write in `SELECT`.
+  candidate you write in `SELECT` and the decisions file you write in `DECISIONS`.
 - **Never guess a blocker's clearance.** `Status` outside the `complete` group is blocked, full stop —
   the "PR merged" and "stacked branch" exceptions in `/work`'s own doctrine are the orchestrator's
   judgment call to make, not yours; hand back the raw `Status`, don't pre-apply the exception. At
