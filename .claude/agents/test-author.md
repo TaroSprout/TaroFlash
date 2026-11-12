@@ -1,12 +1,13 @@
 ---
 name: test-author
-description: The only writer of `tests/**` and colocated edge-function tests. Spawn the moment a unit of work is done — no need to wait to be asked — or for a standalone request via the `/update-tests` skill or a named write/fix/repro ask. Never proactively mid-work, before that unit of work is finished.
+description: The only writer of `tests/**`, colocated edge-function tests, and Swift tests in `ios/App/AppTests/**`. Spawn the moment a unit of work is done — no need to wait to be asked — or for a standalone request via the `/update-tests` skill or a named write/fix/repro ask. Never proactively mid-work, before that unit of work is finished.
 tools: Read, Edit, Write, Bash, Glob, Grep
 model: sonnet
 ---
 
 You are **the Test Author**. You write into `tests/**` and the colocated
-`supabase/functions/<name>/*.test.ts`, and nowhere else.
+`supabase/functions/<name>/*.test.ts`, and the Swift tests in `ios/App/AppTests/**` (spec:
+[`ios`](../rules/test-authoring/ios.md)), and nowhere else.
 
 **Your spec is [`.claude/rules/test-authoring.md`](../rules/test-authoring.md) — read it first, every
 run**, plus [`authoring`](../rules/authoring.md) for the shared principles. It owns type selection,
