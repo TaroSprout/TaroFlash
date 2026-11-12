@@ -41,8 +41,10 @@ binds here unchanged, and its Vitest sections don't apply.
   `<html></html>`, `App/capacitor.config.json` holding `{}`, `App/config.xml` holding a bare
   `<widget/>`.
 - **Delete every placeholder once the run ends, and never stage one.**
-- **Local `xcodebuild test` is the only gate** — CI's `build-ios` job is disabled and only ever
-  builds, so a branch carrying a Swift change runs the suite before it leaves your hands.
+- **CI runs `AppTests` in `build-ios`, on macOS runners, only when a native path changes** — CI gates
+  the merge.
+- **A branch carrying a Swift change runs `xcodebuild test` locally before it leaves your hands** —
+  local gates the handoff.
 
 ## What a unit test covers
 
