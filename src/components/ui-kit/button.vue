@@ -18,6 +18,7 @@ export type ButtonProps = {
   neutral?: boolean
   inverted?: boolean
   iconOnly?: boolean
+  vertical?: boolean
   roundedFull?: boolean
   iconRight?: string
   iconLeft?: string
@@ -45,6 +46,7 @@ const {
   variant = 'solid',
   neutral = false,
   iconOnly = false,
+  vertical = false,
   iconRight,
   iconLeft,
   fancyHover = true,
@@ -123,6 +125,7 @@ function onClick(e: MouseEvent) {
       `ui-kit-btn--${variant}`,
       {
         'ui-kit-btn--icon-only': iconOnly,
+        'ui-kit-btn--vertical': vertical,
         'ui-kit-btn--neutral': neutral,
         'ui-kit-btn--inverted': inverted,
         'ui-kit-btn--split': has_trailing,
@@ -357,6 +360,15 @@ function onClick(e: MouseEvent) {
      out too narrow and the button visually overflows it. */
   width: var(--btn-height);
   aspect-ratio: 1/1;
+}
+
+.ui-kit-btn.ui-kit-btn--vertical {
+  height: auto;
+}
+
+.ui-kit-btn--vertical .btn-content {
+  flex-direction: column;
+  padding: var(--btn-padding-x) var(--btn-padding-y);
 }
 
 .ui-kit-btn .btn-trailing {
