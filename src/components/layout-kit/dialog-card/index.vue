@@ -5,6 +5,7 @@ import DialogCardHeader from './dialog-card-header.vue'
 import { provideDialogCardViewport, type DialogCardViewport } from './dialog-card-viewport.ts'
 import UiButton from '@/components/ui-kit/button.vue'
 import OverlaySurface from '@/components/overlay/overlay-surface/index.vue'
+import type { DialogPoint } from '@/components/overlay/overlay-surface/props'
 import { useOverlayContext } from '@/composables/overlay/overlay-context'
 import { useThemeStatusBarText } from '@/composables/ui/theme-status-bar-text'
 import type { SfxOptions } from '@/sfx/roles'
@@ -15,12 +16,6 @@ const SIZE_CLASSES: Record<DialogCardSize, string> = {
   sm: 'w-140 h-110',
   md: 'w-150 h-160',
   lg: 'w-160 h-170'
-}
-
-const SIZE_FULL_BLEED_AT: Record<DialogCardSize, string> = {
-  sm: 'w<sm | h<sm',
-  md: 'w<sm | h<sm',
-  lg: 'w<sm | h<md'
 }
 
 const SIZE_CONTENT_MAX_WIDTH: Record<DialogCardSize, string> = {
@@ -46,7 +41,7 @@ export type DialogCardProps = {
   close_disabled?: boolean
   sfx?: SfxOptions
   size?: DialogCardSize
-  full_bleed_at?: string
+  full_bleed_at?: DialogPoint
   dialog_px?: string
   content_max_width?: string
   content_breakout_max_width?: string
@@ -91,7 +86,7 @@ const { dismiss } = useOverlayContext()
 
 const attrs = useAttrs()
 
-const resolved_full_bleed_at = full_bleed_at ?? SIZE_FULL_BLEED_AT[size]
+const resolved_full_bleed_at: DialogPoint = full_bleed_at ?? `dialog-${size}`
 const viewport = provideDialogCardViewport(resolved_full_bleed_at)
 
 // Full-screen on mobile, the card's surface sits behind the status bar instead of the nav bar's accent band.
@@ -124,7 +119,7 @@ const card_style = computed(() => ({
  * still reaches the grid.
  */
 const content_grid_style = computed(() => ({
-  '--content-grid-padding': 'var(--dialog-px)',
+  '--content-grid-padding': viewport.value === 'mobile' ? '0px' : 'var(--dialog-px)',
   '--content-grid-max-width': content_max_width ?? SIZE_CONTENT_MAX_WIDTH[size],
   '--content-grid-breakout-max-width':
     content_breakout_max_width ?? SIZE_CONTENT_BREAKOUT_MAX_WIDTH[size]
@@ -163,7 +158,7 @@ defineExpose({ viewport })
         :class="[
           gridRowsClass(),
           viewport === 'mobile'
-            ? 'pt-safe-0 px-safe-0 pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--keyboard-height,0px)))]'
+            ? 'pl-(--content-start) pr-(--content-end) pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--keyboard-height,0px)))]'
             : ''
         ]"
         :style="content_grid_style"
@@ -172,24 +167,35 @@ defineExpose({ viewport })
           <dialog-card-header
             v-if="show_header && (title || show_close_button || slots['header-start'])"
             :title="title"
+            :padded="viewport !== 'mobile'"
             class="full-width"
-            :class="float_header ? FLOAT_HEADER_CLASS : ''"
+            :class="[
+              float_header ? FLOAT_HEADER_CLASS : '',
+              viewport === 'mobile'
+                ? 'h-(--header-height) justify-center pt-[env(safe-area-inset-top)]'
+                : ''
+            ]"
           >
             <template #start>
               <slot name="header-start">
-                <ui-button
-                  neutral
+                <div
                   v-if="show_close_button"
-                  data-testid="dialog-card__close"
-                  icon-left="close"
-                  icon-only
-                  rounded-full
-                  :sfx="{ press: sfx.close ?? 'dialog.close' }"
-                  :disabled="close_disabled"
-                  @press="dismiss"
+                  data-testid="dialog-card__close-rail"
+                  class="dock-lane-app:overlay-downgrade:fixed dock-lane-app:overlay-downgrade:top-[env(safe-area-inset-top)] dock-lane-app:overlay-downgrade:right-[env(safe-area-inset-right)] dock-lane-app:overlay-downgrade:flex dock-lane-app:overlay-downgrade:h-[calc(var(--header-height)-env(safe-area-inset-top))] dock-lane-app:overlay-downgrade:w-(--dock-lane-width) dock-lane-app:overlay-downgrade:items-center dock-lane-app:overlay-downgrade:justify-center"
                 >
-                  {{ close_label ?? t('dialog-card.close-label') }}
-                </ui-button>
+                  <ui-button
+                    neutral
+                    data-testid="dialog-card__close"
+                    icon-left="close"
+                    icon-only
+                    rounded-full
+                    :sfx="{ press: sfx.close ?? 'dialog.close' }"
+                    :disabled="close_disabled"
+                    @press="dismiss"
+                  >
+                    {{ close_label ?? t('dialog-card.close-label') }}
+                  </ui-button>
+                </div>
               </slot>
             </template>
 
