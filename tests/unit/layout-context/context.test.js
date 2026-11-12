@@ -5,6 +5,9 @@ let next_frame_id
 let mod
 let sentinel
 let createWebMeasurer
+let createNativeMeasurer
+let native_sentinel
+let runtime
 
 function runFrames() {
   const queued = [...frames.values()]
@@ -47,13 +50,20 @@ beforeEach(async () => {
   vi.resetModules()
   sentinel = { start: vi.fn(), stop: vi.fn() }
   createWebMeasurer = vi.fn(() => sentinel)
+  native_sentinel = { start: vi.fn(), stop: vi.fn() }
+  createNativeMeasurer = vi.fn(() => native_sentinel)
+  runtime = vi.fn(() => 'browser')
   vi.doMock('@/layout-context/measurers/web', () => ({ createWebMeasurer }))
+  vi.doMock('@/layout-context/measurers/native', () => ({ createNativeMeasurer }))
+  vi.doMock('@/platform/runtime', () => ({ runtime }))
   mod = await import('@/layout-context/context')
 })
 
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.doUnmock('@/layout-context/measurers/web')
+  vi.doUnmock('@/layout-context/measurers/native')
+  vi.doUnmock('@/platform/runtime')
 })
 
 describe('layout context', () => {
@@ -118,5 +128,13 @@ describe('layout context', () => {
   test('pickMeasurer returns the web measurer', () => {
     expect(mod.pickMeasurer()).toBe(sentinel)
     expect(createWebMeasurer).toHaveBeenCalledTimes(1)
+    expect(createNativeMeasurer).not.toHaveBeenCalled()
+  })
+
+  test('pickMeasurer returns the native measurer when the runtime is the app', () => {
+    runtime.mockReturnValue('app')
+
+    expect(mod.pickMeasurer()).toBe(native_sentinel)
+    expect(createWebMeasurer).not.toHaveBeenCalled()
   })
 })
