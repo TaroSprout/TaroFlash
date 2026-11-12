@@ -246,6 +246,7 @@
   --page-width: 1570px;
   --blur-md: 24px;
   --blur-4: 4px;
+  --blur-16: 16px;
 
   /* Typography */
   --font-primary: 'Tilt Neon', sans-serif;
@@ -375,5 +376,33 @@
     margin-right: calc(-1 * var(--content-end));
     padding-right: var(--content-end);
     scroll-padding-right: var(--content-end);
+  }
+}
+
+@utility dock-glass {
+  background-color: var(--color-surface);
+
+  @variant tier-full {
+    background-color: color-mix(in srgb, var(--color-surface) 70%, transparent);
+    backdrop-filter: blur(var(--blur-16));
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    @variant tier-full {
+      background-color: var(--color-surface);
+      backdrop-filter: none;
+    }
+  }
+}
+
+@utility dock-lane-glass {
+  @variant tier-full {
+    backdrop-filter: blur(var(--blur-16));
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    @variant tier-full {
+      backdrop-filter: none;
+    }
   }
 }
