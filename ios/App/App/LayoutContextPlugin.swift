@@ -19,7 +19,8 @@ enum LayoutReport {
     }
 
     static func startScriptSource(for report: [String: Any]) -> String? {
-        guard let data = try? JSONSerialization.data(withJSONObject: report),
+        guard JSONSerialization.isValidJSONObject(report),
+              let data = try? JSONSerialization.data(withJSONObject: report),
               let json = String(data: data, encoding: .utf8) else { return nil }
 
         return "window.__LAYOUT_START__ = \(json);"
