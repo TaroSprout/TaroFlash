@@ -12,6 +12,7 @@ vi.mock('@/platform/status-bar', () => ({ setStatusBarText: mockSetStatusBarText
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 let wrapper
+let host
 let restore_client_height
 
 function mountNavBar() {
@@ -39,6 +40,8 @@ afterEach(async () => {
   restore_client_height = undefined
   wrapper?.unmount()
   wrapper = undefined
+  host?.remove()
+  host = undefined
   document.documentElement.style.removeProperty('--nav-height')
   mockSetStatusBarText.mockClear()
   await page.viewport(414, 896)
@@ -73,6 +76,22 @@ describe('NavBar — logo lockup responsive classes', () => {
 
     expect(lockup.exists()).toBe(true)
     expect(lockup.classes()).toContain('min-h-9')
+  })
+})
+
+describe('NavBar — frame content region', () => {
+  test('pads its sides by the frame content padding and caps its width at the content max', () => {
+    host = document.createElement('div')
+    host.style.setProperty('--content-padding', '21px')
+    host.style.setProperty('--content-max', '900px')
+    document.body.appendChild(host)
+    wrapper = shallowMount(NavBar, { attachTo: host })
+
+    const style = getComputedStyle(wrapper.find('[data-testid="nav-bar"]').element)
+
+    expect(style.paddingLeft).toBe('21px')
+    expect(style.paddingRight).toBe('21px')
+    expect(style.maxWidth).toBe('900px')
   })
 })
 
