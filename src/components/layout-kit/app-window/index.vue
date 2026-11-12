@@ -13,6 +13,7 @@ import {
 import UiButton from '@/components/ui-kit/button.vue'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 import OverlaySurface from '@/components/overlay/overlay-surface/index.vue'
+import type { WindowPoint } from '@/components/overlay/overlay-surface/props'
 
 type WindowPatternConfig = {
   palette?: PaletteName
@@ -31,7 +32,7 @@ export type AppWindowProps = {
   window_px?: string
   /** Makes the body itself the scrolling region, so content runs under the header and is cut at the window's bottom edge. Off by default; a window whose pages manage their own overflow leaves it off. */
   scroll_body?: boolean
-  sheet_at?: string
+  sheet_at?: WindowPoint
 }
 
 const {
@@ -118,15 +119,18 @@ const surface_attrs = computed(() => {
       <div
         data-testid="app-window-container"
         data-station="window"
-        class="flex overflow-hidden w-full h-full rounded-t-8 rounded-b-8 overlay-downgrade:rounded-b-none bevel-lg overlay-downgrade-flush:bevel-sheet"
+        class="flex overflow-hidden w-full h-full rounded-t-8 rounded-b-8 overlay-downgrade:rounded-b-none bevel-lg overlay-downgrade-flush:bevel-sheet overlay-downgrade-flush:bg-surface"
       >
         <slot name="sidebar"></slot>
 
-        <div data-testid="app-window" class="relative flex w-full h-full flex-col">
+        <div
+          data-testid="app-window"
+          class="relative flex w-full h-full flex-col overlay-downgrade-flush:pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--keyboard-height,0px)))]"
+        >
           <div
             v-if="show_builtin_close"
             data-testid="app-window__close-slot"
-            class="absolute top-0 p-4 left-0 z-40"
+            class="absolute top-0 p-4 left-0 z-40 dock-lane-app:overlay-downgrade-flush:top-[env(safe-area-inset-top)] dock-lane-app:overlay-downgrade-flush:right-[env(safe-area-inset-right)] dock-lane-app:overlay-downgrade-flush:left-auto dock-lane-app:overlay-downgrade-flush:flex dock-lane-app:overlay-downgrade-flush:h-[calc(var(--header-height)-env(safe-area-inset-top))] dock-lane-app:overlay-downgrade-flush:w-(--dock-lane-width) dock-lane-app:overlay-downgrade-flush:items-center dock-lane-app:overlay-downgrade-flush:justify-center dock-lane-app:overlay-downgrade-flush:p-0"
           >
             <ui-button
               :icon-left="close_icon"
@@ -146,7 +150,7 @@ const surface_attrs = computed(() => {
                 :data-header-border="header_border"
                 v-bind="header_bindings"
                 :class="[
-                  'w-full flex justify-center items-center place-items-center px-(--window-px) pt-11.5 pb-14 gap-6 bg-(--color-accent) text-(--color-on-accent) relative z-10',
+                  'w-full flex justify-center items-center place-items-center px-(--window-px) pt-11.5 pb-14 gap-6 bg-(--color-accent) text-(--color-on-accent) relative z-10 overlay-downgrade-flush:h-(--header-height) overlay-downgrade-flush:pt-[env(safe-area-inset-top)] overlay-downgrade-flush:pb-0 overlay-downgrade-flush:pl-(--content-start) overlay-downgrade-flush:pr-(--content-end)',
                   header_border_class
                 ]"
               >
@@ -168,7 +172,7 @@ const surface_attrs = computed(() => {
             data-testid="app-window__body"
             :data-scroll-body="scroll_body || undefined"
             :data-window-edge="slots.footer ? undefined : 'bottom'"
-            class="scroll-hidden relative min-h-0 flex-1 bg-surface"
+            class="scroll-hidden relative min-h-0 flex-1 bg-surface overlay-downgrade-flush:pl-(--content-start) overlay-downgrade-flush:pr-(--content-end)"
           >
             <scroll-region
               v-if="scroll_body"
@@ -185,7 +189,7 @@ const surface_attrs = computed(() => {
           <div
             v-if="slots.footer"
             data-testid="app-window__footer"
-            class="bg-surface relative z-20 shrink-0"
+            class="bg-surface relative z-20 shrink-0 overlay-downgrade-flush:pl-(--content-start) overlay-downgrade-flush:pr-(--content-end)"
           >
             <slot name="footer"></slot>
           </div>
