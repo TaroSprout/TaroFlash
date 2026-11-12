@@ -46,7 +46,7 @@ watch(status, (current) => {
   <app-window
     data-testid="feedback-board"
     data-palette="green"
-    class="msm:h-196 msm:w-170 [--scroll-content-inset:1.25rem] msm:[--scroll-content-inset:5rem]"
+    class="msm:h-196 msm:w-170 [--scroll-content-inset:--spacing(5)] msm:[--scroll-content-inset:--spacing(20)]"
     sheet_at="feedback-board"
     :title="t('feedback-board.title')"
     scroll_body
