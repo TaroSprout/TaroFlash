@@ -10,7 +10,7 @@ afterEach(() => wrapper?.unmount())
 
 async function mountIn(width, gutter = 0) {
   const host = document.createElement('div')
-  host.style.cssText = `width: ${width}px; --nav-height: 0px; --page-px: ${gutter}px`
+  host.style.cssText = `width: ${width}px; --nav-height: 0px; --content-padding: ${gutter}px`
   document.body.appendChild(host)
   wrapper = mount(ReaderSkeleton, { attachTo: host })
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -46,7 +46,7 @@ describe('ReaderSkeleton', () => {
   describe('on a phone on its side', () => {
     afterEach(() => page.viewport(414, 896))
 
-    test("drops the app's gutter on a short window, so two pages fit", async () => {
+    test('adds no side padding on a short window, so two pages fit', async () => {
       // A Duo open beside its 107px safe area: the app gets 783 × 626.
       await page.viewport(783, 626)
       await mountIn(783, 56)
@@ -56,12 +56,12 @@ describe('ReaderSkeleton', () => {
       expect(wrapper.find('[data-testid="reader-skeleton__secondary"]').exists()).toBe(true)
     })
 
-    test('keeps the gutter on a window tall enough not to be compact', async () => {
+    test('adds no side padding of its own on a window tall enough not to be compact', async () => {
       await page.viewport(783, 900)
       await mountIn(783, 56)
 
       const frame = wrapper.find('[data-testid="reader-skeleton"]').element
-      expect(getComputedStyle(frame).paddingLeft).toBe('56px')
+      expect(getComputedStyle(frame).paddingLeft).toBe('0px')
     })
   })
 })
