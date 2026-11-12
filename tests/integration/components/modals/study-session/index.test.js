@@ -1,3 +1,5 @@
+import '@/styles/main.css'
+
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
@@ -61,7 +63,8 @@ const { mediaState, capturedQueries } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/composables/ui/media-query', () => ({
-  useMatchMedia: vi.fn((query) => {
+  useMatchMedia: vi.fn(() => ({ value: false })),
+  useMediaQuery: vi.fn((query) => {
     capturedQueries.push(query)
     return mediaState.is_mobile
   })
@@ -1004,12 +1007,14 @@ describe('StudySession (index.vue)', () => {
     expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe('Multiple Decks')
   })
 
-  // ── dialog-card size="lg" sources full_bleed_at="w<sm | h<md" ──────────────
-
-  test('size="lg" resolves full_bleed_at to "w<sm | h<md"', () => {
+  test('size="lg" resolves full_bleed_at to the dialog-lg point', () => {
     makeWrapper()
-    expect(capturedQueries).toContain('w<sm | h<md')
-    expect(capturedQueries).not.toContain('w<sm | h<sm')
+    expect(capturedQueries).toContain(
+      'not all and (min-width: 640px), not all and (min-height: 832px)'
+    )
+    expect(capturedQueries).not.toContain(
+      'not all and (min-width: 640px), not all and (min-height: 640px)'
+    )
   })
 
   // ── emitStudySfx fires in pane enter's onStart, not at phase-flip ─

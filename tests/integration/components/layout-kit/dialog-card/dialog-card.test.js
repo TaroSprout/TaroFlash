@@ -1,6 +1,7 @@
 import '@/styles/main.css'
 
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { page } from 'vite-plus/test/browser/context'
 import { mount, shallowMount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 
@@ -14,11 +15,15 @@ const { matchState, capturedQueries } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/composables/ui/media-query', () => ({
-  useMatchMedia: vi.fn((query) => {
+  useMatchMedia: vi.fn(() => ({ value: false })),
+  useMediaQuery: vi.fn((query) => {
     capturedQueries.push(query)
     return matchState
   })
 }))
+
+const SM_MEDIA = 'not all and (min-width: 640px), not all and (min-height: 640px)'
+const LG_MEDIA = 'not all and (min-width: 640px), not all and (min-height: 832px)'
 
 // Captures the `active` getter dialog-card claims the status bar text with.
 vi.mock('@/composables/ui/theme-status-bar-text', () => ({ useThemeStatusBarText: vi.fn() }))
@@ -88,6 +93,10 @@ function mountCardInsideStation(ambient_station, props = {}) {
   })
 }
 
+afterEach(async () => {
+  await page.viewport(414, 896)
+})
+
 beforeEach(() => {
   matchState.value = false
   capturedQueries.length = 0
@@ -100,42 +109,48 @@ describe('DialogCard', () => {
   // ── full_bleed_at drives its own provide per-instance ─────────
 
   describe('full_bleed_at', () => {
-    test('defaults to "w<sm | h<sm" when the prop is omitted', () => {
-      mountCard()
-      expect(capturedQueries).toContain('w<sm | h<sm')
+    test('defaults to the dialog point of its size when the prop is omitted', () => {
+      const wrapper = mountCard({ size: 'lg' })
+      expect(capturedQueries).toContain(LG_MEDIA)
+      expect(wrapper.find('[data-testid="overlay-surface"]').attributes('data-sheet-at')).toBe(
+        'dialog-lg'
+      )
     })
 
-    test('forwards an explicit full_bleed_at verbatim, not the default', () => {
-      mountCard({ full_bleed_at: 'w<sm' })
-      expect(capturedQueries).toContain('w<sm')
-      expect(capturedQueries).not.toContain('w<sm | h<sm')
+    test('forwards an explicit full_bleed_at, not the size default', () => {
+      const wrapper = mountCard({ size: 'lg', full_bleed_at: 'dialog-sm' })
+      expect(capturedQueries).toContain(SM_MEDIA)
+      expect(capturedQueries).not.toContain(LG_MEDIA)
+      expect(wrapper.find('[data-testid="overlay-surface"]').attributes('data-sheet-at')).toBe(
+        'dialog-sm'
+      )
     })
 
     test('two instances with different full_bleed_at props resolve independently', () => {
-      const checkout = mountCard({ full_bleed_at: 'w<sm | h<sm' })
-      const study_session = mountCard({ full_bleed_at: 'w<sm' })
+      const small = mountCard({ full_bleed_at: 'dialog-sm' })
+      const large = mountCard({ full_bleed_at: 'dialog-lg' })
 
-      expect(capturedQueries).toEqual(expect.arrayContaining(['w<sm | h<sm', 'w<sm']))
-      checkout.unmount()
-      study_session.unmount()
+      expect(capturedQueries).toEqual(expect.arrayContaining([SM_MEDIA, LG_MEDIA]))
+      small.unmount()
+      large.unmount()
     })
 
     test('exposed viewport is "mobile" when the resolved query matches', () => {
       matchState.value = true
-      const wrapper = mountCard({ full_bleed_at: 'w<sm' })
+      const wrapper = mountCard({ full_bleed_at: 'dialog-sm' })
       expect(wrapper.vm.viewport).toBe('mobile')
     })
 
     test('exposed viewport is "desktop" when the resolved query does not match', () => {
       matchState.value = false
-      const wrapper = mountCard({ full_bleed_at: 'w<sm' })
+      const wrapper = mountCard({ full_bleed_at: 'dialog-sm' })
       expect(wrapper.vm.viewport).toBe('desktop')
     })
 
     test('default slot receives the same viewport value that is exposed', () => {
       matchState.value = true
       const wrapper = mountCard(
-        { full_bleed_at: 'w<sm' },
+        { full_bleed_at: 'dialog-sm' },
         { default: (props) => h('div', { 'data-testid': 'slot-viewport' }, props.viewport) }
       )
       expect(wrapper.find('[data-testid="slot-viewport"]').text()).toBe('mobile')
@@ -185,35 +200,38 @@ describe('DialogCard', () => {
       )
     })
 
-    test('size="sm" applies w-140 h-110, full_bleed_at "w<sm | h<sm", and a 25rem content max width', () => {
+    test('size="sm" applies w-140 h-110, the dialog-sm point, and a 25rem content max width', () => {
       const wrapper = mountCard({ size: 'sm' })
       const classes = wrapper.find('[data-testid="dialog-card"]').classes()
 
       expect(classes).toContain('w-140')
       expect(classes).toContain('h-110')
-      expect(capturedQueries).toContain('w<sm | h<sm')
+      expect(capturedQueries).toContain(SM_MEDIA)
+      expect(wrapper.find('[data-testid="overlay-surface"]').attributes('data-sheet-at')).toBe(
+        'dialog-sm'
+      )
       expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-max-width: 25rem'
       )
     })
 
-    test('size="lg" applies w-160 h-170, full_bleed_at "w<sm | h<md", and a 37rem content max width', () => {
+    test('size="lg" applies w-160 h-170, the dialog-lg point, and a 37rem content max width', () => {
       const wrapper = mountCard({ size: 'lg' })
       const classes = wrapper.find('[data-testid="dialog-card"]').classes()
 
       expect(classes).toContain('w-160')
       expect(classes).toContain('h-170')
-      expect(capturedQueries).toContain('w<sm | h<md')
-      expect(capturedQueries).not.toContain('w<sm | h<sm')
+      expect(capturedQueries).toContain(LG_MEDIA)
+      expect(capturedQueries).not.toContain(SM_MEDIA)
       expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-max-width: 37rem'
       )
     })
 
     test('an explicit full_bleed_at wins over the size default', () => {
-      mountCard({ size: 'sm', full_bleed_at: 'w<sm' })
-      expect(capturedQueries).toContain('w<sm')
-      expect(capturedQueries).not.toContain('w<sm | h<sm')
+      mountCard({ size: 'sm', full_bleed_at: 'dialog-lg' })
+      expect(capturedQueries).toContain(LG_MEDIA)
+      expect(capturedQueries).not.toContain(SM_MEDIA)
     })
 
     test('an explicit content_max_width wins over the size default', () => {
@@ -365,14 +383,50 @@ describe('DialogCard', () => {
   // — unlike app-window, which keeps the top gutter.
 
   describe('full_bleed forwarded to the overlay-surface', () => {
-    test('the overlay-surface never carries the top-gutter class dialog-card opts out of', () => {
-      const wrapper = mountCard({ full_bleed_at: 'w<2xl' }, {}, { attach: true })
+    test('the overlay-surface never carries the top-gutter class dialog-card opts out of', async () => {
+      await page.viewport(1200, 500)
+      const wrapper = mountCard({ full_bleed_at: 'dialog-sm' }, {}, { attach: true })
       const surface_style = getComputedStyle(
         wrapper.find('[data-testid="overlay-surface"]').element
       )
 
       expect(surface_style.paddingTop).toBe('0px')
       wrapper.unmount()
+    })
+  })
+
+  describe('mobile viewport', () => {
+    test('content grid padding is 0px on mobile', () => {
+      matchState.value = true
+      const mobile = mountCard()
+
+      expect(mobile.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
+        '--content-grid-padding: 0px'
+      )
+    })
+
+    test('content grid padding is the dialog padding on desktop', () => {
+      matchState.value = false
+      const desktop = mountCard()
+
+      expect(desktop.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
+        '--content-grid-padding: var(--dialog-px)'
+      )
+    })
+
+    test('the close button sits inside the close rail', () => {
+      const wrapper = mountCard({ title: 'My Title' })
+
+      const rail = wrapper.find('[data-testid="dialog-card__close-rail"]')
+
+      expect(rail.exists()).toBe(true)
+      expect(rail.find('[data-testid="dialog-card__close"]').exists()).toBe(true)
+    })
+
+    test('no close rail renders when show_close_button is false', () => {
+      const wrapper = mountCard({ title: 'My Title', show_close_button: false })
+
+      expect(wrapper.find('[data-testid="dialog-card__close-rail"]').exists()).toBe(false)
     })
   })
 
@@ -710,12 +764,6 @@ describe('DialogCard', () => {
   // exposed `viewport`, the mobile sizing classes), still work the same way.
 
   describe('mobile-variant trigger unchanged', () => {
-    test('viewport is still driven by the resolved matchMedia query', () => {
-      matchState.value = true
-      const wrapper = mountCard({ full_bleed_at: 'w<sm' })
-      expect(wrapper.vm.viewport).toBe('mobile')
-    })
-
     test('mobile sizing classes (h-full!/w-full!/rounded-none!) still key off the same viewport', () => {
       matchState.value = true
       const wrapper = mountCard()

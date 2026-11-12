@@ -6,6 +6,7 @@ import { setActivePinia, createPinia } from 'pinia'
 // ── Responsive mock ────────────────────────────────────────────────────────
 
 vi.mock('@/composables/ui/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
   useMatchMedia: (query) => ({
     get value() {
       // desktop_query 'w>=lg & fine' contains '&'; phone_query 'w<md' does not.

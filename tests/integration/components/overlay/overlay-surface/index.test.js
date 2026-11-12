@@ -1,6 +1,7 @@
 import '@/styles/main.css'
 
-import { describe, test, expect, vi } from 'vite-plus/test'
+import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { page } from 'vite-plus/test/browser/context'
 import { shallowMount } from '@vue/test-utils'
 import OverlaySurface from '@/components/overlay/overlay-surface/index.vue'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
@@ -15,6 +16,12 @@ function mountSurface(props = {}, { attach = false } = {}) {
   })
 }
 
+const DEFAULT_VIEWPORT = [414, 896]
+
+afterEach(async () => {
+  await page.viewport(...DEFAULT_VIEWPORT)
+})
+
 describe('OverlaySurface', () => {
   // ── full_bleed opts a surface out of the top gutter ────────────
   // Default keeps the downgraded top gutter (dialog windows, popups); a
@@ -22,22 +29,59 @@ describe('OverlaySurface', () => {
   // viewport's top edge once downgraded.
 
   describe('full_bleed', () => {
-    test('defaults to false — keeps the overlay-downgrade top-gutter padding once downgraded', () => {
-      const wrapper = mountSurface({ sheet_at: 'w<2xl' }, { attach: true })
+    test('defaults to false — keeps the overlay-downgrade top-gutter padding once downgraded', async () => {
+      await page.viewport(1200, 500)
+      const wrapper = mountSurface({ sheet_at: 'collection-create' }, { attach: true })
       expect(getComputedStyle(wrapper.element).paddingTop).toBe('16px')
       wrapper.unmount()
     })
 
-    test('true drops the overlay-downgrade top-gutter padding once downgraded', () => {
-      const wrapper = mountSurface({ full_bleed: true, sheet_at: 'w<2xl' }, { attach: true })
+    test('true drops the overlay-downgrade top-gutter padding once downgraded', async () => {
+      await page.viewport(1200, 500)
+      const wrapper = mountSurface(
+        { full_bleed: true, sheet_at: 'collection-create' },
+        { attach: true }
+      )
       expect(getComputedStyle(wrapper.element).paddingTop).toBe('0px')
       wrapper.unmount()
     })
 
-    test('false explicitly keeps the top-gutter padding, same as the default', () => {
-      const wrapper = mountSurface({ full_bleed: false, sheet_at: 'w<2xl' }, { attach: true })
+    test('false explicitly keeps the top-gutter padding, same as the default', async () => {
+      await page.viewport(1200, 500)
+      const wrapper = mountSurface(
+        { full_bleed: false, sheet_at: 'collection-create' },
+        { attach: true }
+      )
       expect(getComputedStyle(wrapper.element).paddingTop).toBe('16px')
       wrapper.unmount()
+    })
+  })
+
+  describe('flush downgrade', () => {
+    test('drops the top and side padding on a width-axis downgrade', () => {
+      const wrapper = mountSurface({ sheet_at: 'collection-create' }, { attach: true })
+      const style = getComputedStyle(wrapper.element)
+
+      expect(style.paddingTop).toBe('0px')
+      expect(style.paddingLeft).toBe('0px')
+      wrapper.unmount()
+    })
+  })
+
+  describe('sheet_at', () => {
+    test.each(['dialog-sm', 'dialog-lg', 'collection-create', 'login', 'member-settings'])(
+      'stamps %s on the surface as data-sheet-at',
+      (point) => {
+        const wrapper = mountSurface({ sheet_at: point })
+
+        expect(wrapper.attributes('data-sheet-at')).toBe(point)
+      }
+    )
+
+    test('stamps no data-sheet-at when no point is given', () => {
+      const wrapper = mountSurface()
+
+      expect(wrapper.attributes('data-sheet-at')).toBeUndefined()
     })
   })
 

@@ -21,9 +21,6 @@ afterEach(async () => {
   await page.viewport(...DEFAULT_VIEWPORT)
 })
 
-// Mounts with a real ancestor `data-below-w`/`data-below-h` stamp (via `sheet_at`)
-// and a non-important caller height, attached to the document so the root's
-// `overlay-downgrade:h-auto!` cascade actually lays out and can be measured.
 function mountWindowWithHeightCap(sheet_at) {
   const wrapper = shallowMount(AppWindow, {
     props: { sheet_at },
@@ -332,7 +329,7 @@ describe('AppWindow', () => {
     ).toBe('32px')
     not_downgraded.unmount()
 
-    const downgraded = mountWindow({ sheet_at: 'w<2xl' }, {}, {}, { attach: true })
+    const downgraded = mountWindow({ sheet_at: 'collection-create' }, {}, {}, { attach: true })
     expect(
       getComputedStyle(downgraded.find('[data-testid="app-window-container"]').element)
         .borderBottomLeftRadius
@@ -344,15 +341,17 @@ describe('AppWindow', () => {
   // flushes it to a sheet edge, so the flush swap is gated to the width-only
   // variant, never the width-or-height one.
 
-  test('keeps the persistent side shadow and flushes it only on the width-axis variant', () => {
-    const height_only = mountWindow({ sheet_at: 'h<2xl' }, {}, {}, { attach: true })
+  test('keeps the persistent side shadow and flushes it only on the width-axis variant', async () => {
+    await page.viewport(1200, 500)
+    const height_only = mountWindow({ sheet_at: 'collection-create' }, {}, {}, { attach: true })
     const persistent_shadow = getComputedStyle(
       height_only.find('[data-testid="app-window-container"]').element
     ).boxShadow
     expect(persistent_shadow).toContain('6px 6px')
     height_only.unmount()
 
-    const width_axis = mountWindow({ sheet_at: 'w<2xl' }, {}, {}, { attach: true })
+    await page.viewport(...DEFAULT_VIEWPORT)
+    const width_axis = mountWindow({ sheet_at: 'collection-create' }, {}, {}, { attach: true })
     const flushed_shadow = getComputedStyle(
       width_axis.find('[data-testid="app-window-container"]').element
     ).boxShadow
@@ -372,7 +371,7 @@ describe('AppWindow', () => {
     ).toBe('0px')
     not_downgraded.unmount()
 
-    const downgraded = mountWindow({ sheet_at: 'w<2xl' }, {}, {}, { attach: true })
+    const downgraded = mountWindow({ sheet_at: 'collection-create' }, {}, {}, { attach: true })
     const downgraded_margin_top = getComputedStyle(
       downgraded.find('[data-testid="app-window-root"]').element
     ).marginTop
@@ -388,7 +387,7 @@ describe('AppWindow', () => {
   describe('root wrapper drops the height cap once downgraded, on either dock axis', () => {
     test('keeps the caller-set height cap while not downgraded', async () => {
       await page.viewport(1200, 1200)
-      const wrapper = mountWindowWithHeightCap('w<sm | h<sm')
+      const wrapper = mountWindowWithHeightCap('collection-create')
       expect(getComputedStyle(wrapper.find('[data-testid="app-window-root"]').element).height).toBe(
         '300px'
       )
@@ -396,7 +395,7 @@ describe('AppWindow', () => {
 
     test('drops the height cap once the width axis alone downgrades', async () => {
       await page.viewport(300, 1200)
-      const wrapper = mountWindowWithHeightCap('w<sm | h<sm')
+      const wrapper = mountWindowWithHeightCap('collection-create')
       expect(
         getComputedStyle(wrapper.find('[data-testid="app-window-root"]').element).height
       ).not.toBe('300px')
@@ -404,7 +403,7 @@ describe('AppWindow', () => {
 
     test('drops the height cap once the height axis alone downgrades', async () => {
       await page.viewport(1200, 300)
-      const wrapper = mountWindowWithHeightCap('w<sm | h<sm')
+      const wrapper = mountWindowWithHeightCap('collection-create')
       expect(
         getComputedStyle(wrapper.find('[data-testid="app-window-root"]').element).height
       ).not.toBe('300px')
@@ -412,6 +411,22 @@ describe('AppWindow', () => {
   })
 
   // A window stamps a constant station, never varying with the surface it is mounted inside.
+
+  test('stamps the sheet point name on the surface as data-sheet-at', () => {
+    const wrapper = mountWindow({ sheet_at: 'feedback-board' }, {}, {}, { attach: true })
+    expect(wrapper.find('[data-testid="overlay-surface"]').attributes('data-sheet-at')).toBe(
+      'feedback-board'
+    )
+    wrapper.unmount()
+  })
+
+  test('stamps no data-sheet-at without a sheet point', () => {
+    const wrapper = mountWindow({}, {}, {}, { attach: true })
+    expect(wrapper.find('[data-testid="overlay-surface"]').attributes('data-sheet-at')).toBe(
+      undefined
+    )
+    wrapper.unmount()
+  })
 
   test('stamps the constant data-station="window" with no ambient surface', () => {
     const wrapper = mountWindow()

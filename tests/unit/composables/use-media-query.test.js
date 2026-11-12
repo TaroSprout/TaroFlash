@@ -14,12 +14,13 @@ function createMockMql(matches = false) {
 
 describe('useMatchMedia', () => {
   let useMatchMedia
+  let useMediaQuery
 
   beforeEach(async () => {
     // Reset module cache so the internal query cache starts fresh each test.
     vi.resetModules()
     window.matchMedia = vi.fn(() => createMockMql(false))
-    ;({ useMatchMedia } = await import('@/composables/ui/media-query'))
+    ;({ useMatchMedia, useMediaQuery } = await import('@/composables/ui/media-query'))
   })
 
   function compiledFor(token) {
@@ -189,6 +190,34 @@ describe('useMatchMedia', () => {
 
     test('a `<` atom under `&` (would need max-* support)', () => {
       expect(() => useMatchMedia('w<md & fine')).toThrow(/"<" atoms/)
+    })
+  })
+
+  describe('useMediaQuery', () => {
+    test('passes the raw media string to matchMedia without compiling it', () => {
+      useMediaQuery('not all and (min-width: 640px)')
+
+      expect(window.matchMedia).toHaveBeenCalledWith('not all and (min-width: 640px)')
+    })
+
+    test('seeds from matchMedia.matches and follows its change event', () => {
+      const mql = createMockMql(true)
+      window.matchMedia = vi.fn(() => mql)
+
+      const result = useMediaQuery('not all and (min-width: 640px)')
+
+      expect(result.value).toBe(true)
+      mql.matches = false
+      mql._fire()
+      expect(result.value).toBe(false)
+    })
+
+    test('the same media string returns the same ref', () => {
+      const a = useMediaQuery('(min-width: 1px)')
+      const b = useMediaQuery('(min-width: 1px)')
+
+      expect(a).toBe(b)
+      expect(window.matchMedia).toHaveBeenCalledTimes(1)
     })
   })
 })

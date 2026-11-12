@@ -1,4 +1,5 @@
-import { describe, test, expect, vi } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -54,6 +55,8 @@ function makeWrapper(editor = makeEditor()) {
   })
   return { wrapper, close }
 }
+
+beforeEach(mountOverlayLayers)
 
 describe('SettingsAside', () => {
   test('renders the aside root', () => {

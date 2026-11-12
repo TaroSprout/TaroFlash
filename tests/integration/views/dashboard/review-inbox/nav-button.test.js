@@ -1,4 +1,5 @@
-import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, afterEach, beforeEach } from 'vite-plus/test'
+import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount } from '@vue/test-utils'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
@@ -30,6 +31,8 @@ afterEach(() => {
 })
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
+
+beforeEach(mountOverlayLayers)
 
 describe('ReviewInboxNavButton — direction', () => {
   test('renders review-inbox__prev-btn testid for direction=prev', () => {

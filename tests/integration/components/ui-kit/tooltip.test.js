@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
 import UiTooltip from '@/components/ui-kit/tooltip.vue'
+import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 
 vi.mock('@floating-ui/vue', () => ({
   useFloating: vi.fn(() => ({
@@ -39,6 +40,17 @@ function tooltipExists() {
 describe('UiTooltip', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
+    mountOverlayLayers()
+  })
+
+  test('the tooltip lands in the popovers layer', async () => {
+    const wrapper = mountTooltip()
+
+    await dispatchPointer(wrapper, 'pointerenter', 'mouse')
+
+    const layer = document.body.querySelector('[data-testid="overlay-layer-popovers"]')
+    expect(layer.querySelector('[data-testid="ui-tooltip"]')).not.toBeNull()
+    wrapper.unmount()
   })
 
   describe('pointer activation', () => {

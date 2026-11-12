@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount, flushPromises } from '@vue/test-utils'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import SessionSettings from '@/views/study-session/session-settings/index.vue'
@@ -59,6 +60,8 @@ function findOption(wrapper, label) {
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
+
+beforeEach(mountOverlayLayers)
 
 describe('SessionSettings', () => {
   beforeEach(() => {

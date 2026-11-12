@@ -1,4 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
+import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import PalettePage from '@/views/admin/color-page/palette-page.vue'
@@ -27,6 +28,8 @@ function mountPage() {
 function firstSwatch(wrapper) {
   return wrapper.findAll('[data-testid="palette-page__swatch"]')[0]
 }
+
+beforeEach(mountOverlayLayers)
 
 describe('PalettePage', () => {
   beforeEach(() => {

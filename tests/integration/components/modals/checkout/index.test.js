@@ -1,3 +1,5 @@
+import '@/styles/main.css'
+
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
@@ -40,7 +42,8 @@ vi.mock('@/platform/links', () => ({ openExternal: mockOpenExternal }))
 // 'w<sm | h<sm' query.
 const capturedQueries = []
 vi.mock('@/composables/ui/media-query', () => ({
-  useMatchMedia: vi.fn((query) => {
+  useMatchMedia: vi.fn(() => ({ value: false })),
+  useMediaQuery: vi.fn((query) => {
     capturedQueries.push(query)
     return mediaState.is_mobile
   })
@@ -356,9 +359,9 @@ describe('Checkout — header lives outside the scroll-area, owned by dialog-car
 // ── size prop default full_bleed_at ──────────────────────────────
 
 describe('Checkout — dialog-card size default full_bleed_at', () => {
-  test('uses the "w<sm | h<sm" query sourced from size="md", not a hardcoded/shared one', () => {
-    mountCheckout()
-    expect(capturedQueries).toContain('w<sm | h<sm')
+  test('uses the dialog-md point sourced from size="md", not a hardcoded/shared one', () => {
+    const wrapper = mountCheckout()
+    expect(wrapper.find('[data-testid="checkout"]').attributes('data-sheet-at')).toBe('dialog-md')
   })
 })
 

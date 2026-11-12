@@ -1,4 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
+import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import RolesPage from '@/views/admin/color-page/roles-page.vue'
@@ -27,6 +28,8 @@ function mountPage() {
 function firstRegion(wrapper) {
   return wrapper.findAll('[data-testid="role-specimen__region"]')[0]
 }
+
+beforeEach(mountOverlayLayers)
 
 describe('RolesPage', () => {
   beforeEach(() => {

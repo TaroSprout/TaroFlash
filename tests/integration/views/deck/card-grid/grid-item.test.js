@@ -13,7 +13,10 @@ const { pressHoldArmMock, pressHoldCancelMock } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: mockEmitHoverSfx }))
-vi.mock('@/composables/ui/media-query', () => ({ useMatchMedia: mockUseMatchMedia }))
+vi.mock('@/composables/ui/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
+  useMatchMedia: mockUseMatchMedia
+}))
 vi.mock('@/composables/ui/press-hold', () => ({
   usePressHold: () => ({ arm: pressHoldArmMock, cancel: pressHoldCancelMock })
 }))
