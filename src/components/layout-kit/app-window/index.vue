@@ -130,7 +130,7 @@ const surface_attrs = computed(() => {
           <div
             v-if="show_builtin_close"
             data-testid="app-window__close-slot"
-            class="absolute top-0 p-4 left-0 z-40 dock-lane-app:overlay-downgrade-flush:top-[env(safe-area-inset-top)] dock-lane-app:overlay-downgrade-flush:right-[env(safe-area-inset-right)] dock-lane-app:overlay-downgrade-flush:left-auto dock-lane-app:overlay-downgrade-flush:flex dock-lane-app:overlay-downgrade-flush:h-[calc(var(--header-height)-env(safe-area-inset-top))] dock-lane-app:overlay-downgrade-flush:w-(--dock-lane-width) dock-lane-app:overlay-downgrade-flush:items-center dock-lane-app:overlay-downgrade-flush:justify-center dock-lane-app:overlay-downgrade-flush:p-0"
+            class="absolute top-0 p-4 left-0 z-40 overlay-downgrade-flush:top-[env(safe-area-inset-top)] overlay-downgrade-flush:flex overlay-downgrade-flush:h-[calc(var(--header-height)-env(safe-area-inset-top))] overlay-downgrade-flush:items-center overlay-downgrade-flush:py-0 dock-lane-app:overlay-downgrade-flush:right-[env(safe-area-inset-right)] dock-lane-app:overlay-downgrade-flush:left-auto dock-lane-app:overlay-downgrade-flush:w-(--dock-lane-width) dock-lane-app:overlay-downgrade-flush:justify-center dock-lane-app:overlay-downgrade-flush:p-0"
           >
             <ui-button
               :icon-left="close_icon"
@@ -150,7 +150,7 @@ const surface_attrs = computed(() => {
                 :data-header-border="header_border"
                 v-bind="header_bindings"
                 :class="[
-                  'w-full flex justify-center items-center place-items-center px-(--window-px) pt-11.5 pb-14 gap-6 bg-(--color-accent) text-(--color-on-accent) relative z-10 overlay-downgrade-flush:h-(--header-height) overlay-downgrade-flush:pt-[env(safe-area-inset-top)] overlay-downgrade-flush:pb-0 overlay-downgrade-flush:pl-(--content-start) overlay-downgrade-flush:pr-(--content-end)',
+                  'w-full flex justify-center items-center place-items-center px-(--window-px) pt-11.5 pb-14 gap-6 bg-(--color-accent) text-(--color-on-accent) relative z-10 overlay-downgrade-flush:h-[calc(var(--header-height)+32px)] overlay-downgrade-flush:pt-[env(safe-area-inset-top)] overlay-downgrade-flush:pb-[32px] overlay-downgrade-flush:pl-(--content-start) overlay-downgrade-flush:pr-(--content-end)',
                   header_border_class
                 ]"
               >
