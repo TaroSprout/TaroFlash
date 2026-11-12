@@ -5,6 +5,8 @@ import { useNoticeStore } from '@/stores/notice-store'
 import NoticeToast from '@/components/ui-kit/notice/toast.vue'
 import NoticePanel from '@/components/ui-kit/notice/panel.vue'
 import OverlayHost from '@/components/overlay/host.vue'
+import OverlayFrame from '@/layout-context/overlay-frame.vue'
+import { overlayTarget } from '@/layout-context/overlay-layers'
 import { springScaleIn } from '@/utils/animations/modal'
 import { noticeToastListLeave } from '@/utils/animations/notice-toast'
 import { applyMemberVolumes, setupAudio } from '@/sfx/volume-seam'
@@ -102,7 +104,9 @@ onBeforeUnmount(() => {
 <template>
   <router-view />
 
-  <teleport to="[notice-toast-container]">
+  <overlay-frame />
+
+  <teleport defer :to="overlayTarget('toasts')">
     <transition-group
       :css="false"
       move-class="transition-transform duration-200 ease-out"
@@ -118,7 +122,7 @@ onBeforeUnmount(() => {
     </transition-group>
   </teleport>
 
-  <teleport to="[notice-panel-container]">
+  <teleport defer :to="overlayTarget('notices')">
     <notice-panel
       v-for="item in notice.panel_notices"
       :key="item.id"
@@ -127,7 +131,7 @@ onBeforeUnmount(() => {
     />
   </teleport>
 
-  <teleport to="[data-testid='app-modal-container']">
+  <teleport defer :to="overlayTarget('dialogs')">
     <overlay-host />
   </teleport>
 
