@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-08-08T00:00:00Z
+lastUpdated: 2026-11-12T00:00:00Z
 paths:
   - 'tests/**/*'
   - 'vite.config.ts'
@@ -38,6 +38,7 @@ on every PR.
 | **Integration** | Chromium (browser)    | Vue components — anything that renders HTML or uses real browser APIs                                                   |
 | **Contract**    | Node + local Supabase | `src/api/<domain>/db/*` — catches schema-cache drift, broken FK embeds, RLS regressions. Lives in `tests/contract/api/` |
 | **Deno**        | Deno                  | `supabase/functions/<name>/` — colocated `index.test.ts`, fake supabase via `_shared/test-utils.ts`, never real network |
+| **XCTest**      | iOS Simulator         | Pure Swift types under `ios/App/App/` — `ios/App/AppTests/`, governed by the [`ios`](./test-authoring/ios.md) spoke     |
 
 - Files mirror source: `src/components/foo/bar.vue` → `tests/integration/components/foo/bar.test.js`.
 - Default to jsdom unless rendering or a real browser API (matchMedia, layout, focus, clipboard,
@@ -160,3 +161,5 @@ const Stub = defineComponent({
 
 - [`integrity`](./test-authoring/integrity.md) — conflicts, incorrect assertions, and redundant
   coverage across the changed test files in one batch, reviewed relationally rather than per line.
+- [`ios`](./test-authoring/ios.md) — Swift tests in the `AppTests` XCTest target: what they cover,
+  how they run, Objective-C exception paths, and the Swift-to-TS contracts they pin.

@@ -10,7 +10,7 @@ arguments:
   - name: --base <ref>
     description: The ref to diff against for scope (default `master`). Everything the tree changed since `<ref>` is in scope. For `comment-authoring` in the § 4e pipeline, the caller passes the tip just before the `comment-author` sweep landed, so the diff is exactly the sweep's own commits, never the builders' diff.
 argument-hint: '[--concern <name>] [--base <ref>] [--decisions <path>]'
-lastUpdated: 2026-11-11T00:00:00Z
+lastUpdated: 2026-11-12T00:00:00Z
 ---
 
 ## What this skill does
@@ -50,14 +50,14 @@ Each row is one concern: a review lens, the rule family it loads, the paths it's
 the model it runs on. `--concern <name>` picks one row. Adding a concern is one row here pointing at
 a rule file — no new agent, no change to `/work` § 4e.
 
-| `--concern`            | Lens        | Rule family — read in full before judging                                                                                                 | In-scope changed paths                                                                                     | Model  |
-| ---------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------ |
-| `comment-placement`    | placement   | [`comment-authoring`](../../knowledge/comment-authoring.md) + its [`examples`](../../knowledge/comment-authoring/examples.md) spoke       | `src/**`, `supabase/**/*.{ts,sql}`, `scripts/**`, `tests/**` — **including** `.css`/`.scss` under `src/**` | opus   |
-| `comment-authoring`    | rule-family | [`comment-authoring`](../../knowledge/comment-authoring.md) + its [`examples`](../../knowledge/comment-authoring/examples.md) spoke       | the `comment-author` sweep's own commits, scoped via `--base` — see `--base`'s own description above       | sonnet |
-| `code-style`           | rule-family | [`code-style`](../../rules/code-style.md) + all six spokes: `phases`, `nesting`, `responsibility`, `variants`, `reactivity`, `signatures` | `src/**/*.{ts,vue}`                                                                                        | sonnet |
-| `test-authoring`       | rule-family | [`test-authoring`](../../rules/test-authoring.md)                                                                                         | `tests/**`, `supabase/functions/**/*.test.ts`                                                              | sonnet |
-| `test-integrity`       | semantic    | [`test-authoring/integrity`](../../rules/test-authoring/integrity.md)                                                                     | `tests/**`, `supabase/functions/**/*.test.ts`                                                              | opus   |
-| `decision-conformance` | semantic    | the `--decisions` file: every approved `Decided` item on the run's epics, plus each ticket's Story contract                               | `src/**`, `supabase/**`, `ios/**`                                                                          | opus   |
+| `--concern`            | Lens        | Rule family — read in full before judging                                                                                                  | In-scope changed paths                                                                                     | Model  |
+| ---------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ------ |
+| `comment-placement`    | placement   | [`comment-authoring`](../../knowledge/comment-authoring.md) + its [`examples`](../../knowledge/comment-authoring/examples.md) spoke        | `src/**`, `supabase/**/*.{ts,sql}`, `scripts/**`, `tests/**` — **including** `.css`/`.scss` under `src/**` | opus   |
+| `comment-authoring`    | rule-family | [`comment-authoring`](../../knowledge/comment-authoring.md) + its [`examples`](../../knowledge/comment-authoring/examples.md) spoke        | the `comment-author` sweep's own commits, scoped via `--base` — see `--base`'s own description above       | sonnet |
+| `code-style`           | rule-family | [`code-style`](../../rules/code-style.md) + all six spokes: `phases`, `nesting`, `responsibility`, `variants`, `reactivity`, `signatures`  | `src/**/*.{ts,vue}`                                                                                        | sonnet |
+| `test-authoring`       | rule-family | [`test-authoring`](../../rules/test-authoring.md); for `ios/App/AppTests/**`, its [`ios`](../../rules/test-authoring/ios.md) spoke instead | `tests/**`, `supabase/functions/**/*.test.ts`, `ios/App/AppTests/**`                                       | sonnet |
+| `test-integrity`       | semantic    | [`test-authoring/integrity`](../../rules/test-authoring/integrity.md) + the [`ios`](../../rules/test-authoring/ios.md) spoke               | `tests/**`, `supabase/functions/**/*.test.ts`, `ios/App/AppTests/**`, `ios/App/App/**/*.swift`             | opus   |
+| `decision-conformance` | semantic    | the `--decisions` file: every approved `Decided` item on the run's epics, plus each ticket's Story contract                                | `src/**`, `supabase/**`, `ios/**`                                                                          | opus   |
 
 ## Strong prejudice
 
@@ -87,7 +87,9 @@ pre-existing violation the diff never touched is not this run's job. The one exc
 diff made stale (its subject line changed underneath it) is in scope even if the comment line itself
 didn't change. **`test-integrity`, a relational concern, reads the full changed test files** (not
 just the changed lines) to compare them against each other — still only files the diff touched, never
-the pre-existing suite. **`comment-placement` reads every in-scope changed file whole**, not just the
+the pre-existing suite. A changed `ios/App/App/**/*.swift` source puts the producer shapes it emits
+in scope for that concern: read it with the TS parser that consumes each shape and that parser's
+test, even when neither changed — contract drift only shows from the side that didn't move. **`comment-placement` reads every in-scope changed file whole**, not just the
 diff hunks — a site earns a comment by what the surrounding code already does or doesn't say, which a
 line-by-line pass over the diff can't judge. **`comment-authoring`, reviewing a sweep, judges every
 comment in a file the sweep touched, not only the lines the sweep's own commits added** — the spec's
@@ -120,9 +122,17 @@ altitude. Hold every changed line against the concern's rule family:
   tag/class/role/text), the awaiting rules, the whole `## Reject` list, and hand-assigning upstream
   state instead of triggering it. Not the "accuses the source first" procedure — that's a workflow,
   not a per-line gate.
+  For a Swift file under `ios/App/AppTests/**`, the `ios` spoke's decidable gates replace the
+  Vitest ones: the import set, no `project.pbxproj` edit to add a file, pure types tested blackbox
+  without a plugin or `WKWebView`, no faked bridge, a NaN/Infinity test on every serializing path,
+  and the TS-required shape asserted on every Swift producer.
 - **`test-integrity`** — read the full changed test files together, not line by line: a contradictory
   expected value for the same behavior/path across two changed tests, an assertion that contradicts
-  the source's actual contract, or overlapping/duplicate coverage the batch introduced across files.
+  the source's actual contract, an assertion that can't fail, or overlapping/duplicate coverage the
+  batch introduced across files — Swift tests under `ios/App/AppTests/**` included. For Swift, also
+  the spoke's `## iOS tests` lenses: a test whose label doesn't match the path it runs, an assertion
+  on a path that raises an Objective-C exception, and a Swift producer shape drifting from the TS
+  parser that consumes it.
 
 - **`decision-conformance`** — read the decisions file, then the whole diff against it: a change that
   contradicts a decision or a Story contract, a decision or contract term touching the run's tickets
