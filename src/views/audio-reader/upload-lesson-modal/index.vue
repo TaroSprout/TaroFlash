@@ -112,7 +112,7 @@ function errorKeyFor(error: unknown): string {
     data-testid="upload-lesson-container"
     data-palette="blue"
     class="sm:w-150"
-    sheet_at="w<sm | h<sm"
+    sheet_at="lesson-upload"
     :title="t('audio-reader.upload.title')"
     @close="dismiss"
   >

@@ -47,7 +47,7 @@ watch(status, (current) => {
     data-testid="feedback-board"
     data-palette="green"
     class="msm:h-196 msm:w-170 [--scroll-content-inset:1.25rem] msm:[--scroll-content-inset:5rem]"
-    sheet_at="w<msm | h<md"
+    sheet_at="feedback-board"
     :title="t('feedback-board.title')"
     scroll_body
     @close="dismiss"

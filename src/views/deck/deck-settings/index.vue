@@ -183,7 +183,7 @@ watch([preview_el, aside_el], ([preview]) => {
     :stretch_page="is_full_bleed"
     :pattern_config="{ pattern: 'endless-clouds' }"
     :between="runChromeSync"
-    sheet_at="w<md | h<md"
+    sheet_at="deck-settings"
     v-model:active="active_page"
     @back="onChromeBack"
   >

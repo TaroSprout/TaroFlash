@@ -140,3 +140,7 @@ function matchCached(media: string): Ref<boolean> {
 export function useMatchMedia(query: string): Ref<boolean> {
   return matchCached(compile(query))
 }
+
+export function useMediaQuery(media: string): Ref<boolean> {
+  return matchCached(media)
+}

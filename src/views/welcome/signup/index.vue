@@ -39,7 +39,7 @@ async function onSubmit() {
     data-testid="signup-container"
     data-palette="blue"
     class="sm:w-130"
-    sheet_at="w<sm | h<md"
+    sheet_at="signup"
     :title="t('signup-dialog.heading')"
     :pattern_config="{
       pattern: 'leaf',
