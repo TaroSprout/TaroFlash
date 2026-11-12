@@ -22,7 +22,7 @@ const more = useTemplateRef<ComponentPublicInstance>('more')
 const dock_key = computed<DockKey | null>(() => {
   if (dock_slot.kind === 'key') return dock_slot.key
   if (dock_slot.kind === 'taro-phone')
-    return { icon: 'mobile-phone', label: t('dock.taro-phone-key.label'), popover: 'taro-phone' }
+    return { icon: 'mobile-phone', label: t('phone.launcher.title'), popover: 'taro-phone' }
 
   return null
 })
@@ -70,6 +70,7 @@ function onPick(option: DropdownOption) {
     size="lg"
     trigger-only
     trigger-icon="more"
+    :trigger-label="t('dock.more-key.label')"
     :options="menu_options"
     @select="onPick"
   />
