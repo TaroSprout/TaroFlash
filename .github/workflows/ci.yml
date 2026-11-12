@@ -130,11 +130,11 @@ jobs:
         run: pnpm exec vp test run --project Unit --project Integration --shard=${{ matrix.shard }}/3
 
   # macOS minutes cost more than Linux, so this runs only when the paths filter
-  # says the native build could be affected. It only has to compile: no
-  # secrets, no signing.
+  # says the native build could be affected. It builds and runs the unit
+  # tests: no secrets, no signing.
   build-ios:
     needs: changes
-    if: false && needs.changes.outputs.ios == 'true'
+    if: needs.changes.outputs.ios == 'true'
     runs-on: macos-latest
 
     permissions:
@@ -157,14 +157,29 @@ jobs:
       - name: Sync the iOS project
         run: pnpm exec cap sync ios
 
-      - name: Build the iOS app
+      - name: Test the iOS app
+        working-directory: ios/App
         run: |
-          xcodebuild \
-            -project ios/App/App.xcodeproj \
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          for runtime, devices in sorted(json.load(sys.stdin)['devices'].items(), reverse=True):
+              if 'iOS' not in runtime:
+                  continue
+              for d in devices:
+                  if d['name'].startswith('iPhone'):
+                      print(d['udid'])
+                      sys.exit(0)
+          ")
+          if [ -z "$udid" ]; then
+            echo "No available iPhone simulator on this runner" >&2
+            exit 1
+          fi
+          xcodebuild test \
+            -project App.xcodeproj \
             -scheme App \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
-            build CODE_SIGNING_ALLOWED=NO
+            -destination "platform=iOS Simulator,id=$udid" \
+            CODE_SIGNING_ALLOWED=NO
 
   test-functions:
     needs: changes

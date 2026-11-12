@@ -1,10 +1,14 @@
 import { shallowRef, type Ref, type ShallowRef } from 'vue'
 import type { LayoutAnswer, Measurement } from './frame-rule'
 import { createMeasureScheduler } from './measure-scheduler'
+import { createNativeMeasurer } from './measurers/native'
 import { createWebMeasurer } from './measurers/web'
+import { runtime } from '@/platform/runtime'
+
+export type MeasureCause = 'rotation'
 
 export type Measurer = {
-  start: (on_measure: (measurement: Measurement) => void) => void
+  start: (on_measure: (measurement: Measurement, cause?: MeasureCause) => void) => void
   stop: () => void
 }
 
@@ -17,6 +21,8 @@ type LayoutContext = {
 let context: LayoutContext | null = null
 
 export function pickMeasurer(): Measurer {
+  if (runtime() === 'app') return createNativeMeasurer()
+
   return createWebMeasurer()
 }
 
