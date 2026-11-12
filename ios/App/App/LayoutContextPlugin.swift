@@ -37,6 +37,37 @@ enum LayoutReport {
     }
 }
 
+enum SavedLayout {
+    static let defaultsKey = "LayoutContext.savedReport"
+
+    private static let insetEdges = ["top", "right", "bottom", "left"]
+
+    static func report(from value: Any?) -> [String: Any]? {
+        guard let record = value as? [String: Any],
+              let width = record["width"] as? Double, width.isFinite, width > 0,
+              let insets = record["insets"] as? [String: Any] else { return nil }
+
+        let edges = insetEdges.compactMap { insets[$0] as? Double }
+
+        guard edges.count == insetEdges.count, edges.allSatisfy({ $0.isFinite }) else { return nil }
+
+        return LayoutReport.make(
+            width: CGFloat(width),
+            insets: UIEdgeInsets(top: edges[0], left: edges[3], bottom: edges[2], right: edges[1])
+        )
+    }
+
+    static func load(from defaults: UserDefaults) -> [String: Any]? {
+        return report(from: defaults.object(forKey: defaultsKey))
+    }
+
+    static func save(_ report: [String: Any], to defaults: UserDefaults) {
+        guard let valid = self.report(from: report) else { return }
+
+        defaults.set(valid, forKey: defaultsKey)
+    }
+}
+
 @objc(LayoutContextPlugin)
 public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "LayoutContextPlugin"
@@ -47,6 +78,14 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     private var startScript: WKUserScript?
     private var lastReport: [String: Any]?
     private var isTransitioning = false
+    private var isAwaitingLaunchNavigation = false
+    private let defaults = UserDefaults.standard
+
+    var onPageReport: (() -> Void)?
+
+    var hasSavedReport: Bool {
+        return SavedLayout.load(from: defaults) != nil
+    }
 
     override public func load() {
         NotificationCenter.default.addObserver(
@@ -71,7 +110,16 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
         return LayoutReport.make(width: view.bounds.width, insets: view.safeAreaInsets)
     }
 
+    func installLaunchStartScript() {
+        isAwaitingLaunchNavigation = true
+        installStartScript(with: SavedLayout.load(from: defaults) ?? currentReport())
+    }
+
     func installStartScript() {
+        installStartScript(with: currentReport())
+    }
+
+    private func installStartScript(with report: [String: Any]?) {
         guard let controller = bridge?.webView?.configuration.userContentController else { return }
 
         let others = controller.userScripts.filter { $0 !== startScript }
@@ -79,7 +127,7 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
         others.forEach { controller.addUserScript($0) }
         startScript = nil
 
-        guard let report = currentReport(), let source = LayoutReport.startScriptSource(for: report) else { return }
+        guard let report = report, let source = LayoutReport.startScriptSource(for: report) else { return }
 
         let script = WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
         controller.addUserScript(script)
@@ -89,6 +137,11 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc private func willNavigate(_ notification: Notification) {
         guard let action = notification.object as? WKNavigationAction,
               action.targetFrame?.isMainFrame == true else { return }
+
+        if isAwaitingLaunchNavigation {
+            isAwaitingLaunchNavigation = false
+            return
+        }
 
         installStartScript()
     }
@@ -117,6 +170,11 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     private func send(_ report: [String: Any], as event: String) {
         lastReport = report
         notifyListeners(event, data: report)
+
+        guard hasListeners(LayoutReport.measureEvent) else { return }
+
+        SavedLayout.save(report, to: defaults)
+        onPageReport?()
     }
 
     override public func addEventListener(_ eventName: String, listener: CAPPluginCall) {
