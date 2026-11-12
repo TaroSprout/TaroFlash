@@ -16,6 +16,13 @@ defineExpose({ focusContent })
   <frame data-testid="app-frame" class="flex flex-col min-h-dvh w-full shrink-0 [--page-pt:1.5rem]">
     <div data-testid="app-frame__header" class="sticky top-0 z-50 w-full transform-[translateZ(0)]">
       <slot name="header" />
+
+      <scroll-region
+        data-testid="page-scroll-region"
+        class="absolute top-[calc(100%+var(--page-pt))] bottom-[calc(100%-100dvh+--spacing(10))] z-30 right-[calc(var(--content-end)-var(--content-padding)/2)]"
+        target="html"
+        gutter="inside"
+      />
     </div>
 
     <main
@@ -26,13 +33,6 @@ defineExpose({ focusContent })
     >
       <slot />
     </main>
-
-    <scroll-region
-      data-testid="page-scroll-region"
-      class="fixed top-(--header-height) bottom-10 z-30 right-[calc(var(--content-end)-var(--content-padding)/2)]"
-      target="html"
-      gutter="inside"
-    />
 
     <div
       data-testid="app-frame__dock"
