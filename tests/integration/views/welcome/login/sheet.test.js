@@ -36,6 +36,13 @@ function mountSheet(overrides = {}) {
   }
 }
 
+describe('LoginSheet sheet point', () => {
+  test('opens its window at the login sheet point', () => {
+    const { wrapper } = mountSheet()
+    expect(wrapper.findComponent(AppWindow).props('sheet_at')).toBe('login')
+  })
+})
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('LoginSheet (welcome/login/sheet.vue)', () => {

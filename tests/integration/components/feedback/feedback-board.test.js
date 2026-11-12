@@ -80,6 +80,13 @@ beforeEach(() => {
   mockEmitSfx.mockClear()
 })
 
+describe('FeedbackBoard sheet point', () => {
+  test('opens its window at the feedback-board sheet point', () => {
+    const { wrapper } = mountBoard()
+    expect(wrapper.findComponent(AppWindow).props('sheet_at')).toBe('feedback-board')
+  })
+})
+
 // ── Content ───────────────────────────────────────────────────────────────────
 
 describe('FeedbackBoard — content', () => {

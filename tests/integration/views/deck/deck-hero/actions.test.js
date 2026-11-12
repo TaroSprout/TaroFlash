@@ -13,7 +13,10 @@ vi.mock('@/composables/deck/settings-modal', () => ({
   useDeckSettingsModal: () => ({ open: mockOpenDeckSettings })
 }))
 
-vi.mock('@/composables/ui/media-query', () => ({ useMatchMedia: mockUseMatchMedia }))
+vi.mock('@/composables/ui/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
+  useMatchMedia: mockUseMatchMedia
+}))
 
 vi.mock('@/utils/animations/fade', () => ({
   fadeEnter: mockFadeEnter,

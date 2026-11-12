@@ -5,23 +5,20 @@ import { useOverlayDowngrade } from './downgrade'
 
 const { mode = 'dialog', sheet_at, full_bleed = false } = defineProps<OverlaySurfaceProps>()
 
-// The context is provided by overlay-entry (a true ancestor); the surface only
-// consumes `dismiss` for outside-clicks and exposes `is_downgraded` to its slot.
 const { dismiss } = useOverlayContext()
-const { data_below_w, data_below_h, is_downgraded } = useOverlayDowngrade(sheet_at)
+const { data_sheet_at, is_downgraded } = useOverlayDowngrade(sheet_at)
 </script>
 
 <template>
   <div
     data-testid="overlay-surface"
     :data-overlay-mode="mode"
-    :data-below-w="data_below_w"
-    :data-below-h="data_below_h"
+    :data-sheet-at="data_sheet_at"
     class="pointer-events-none absolute inset-0 flex items-center justify-center overlay-downgrade:pointer-events-auto overlay-downgrade:flex-col overlay-downgrade:justify-start overlay-downgrade:overflow-y-auto overlay-downgrade:overscroll-y-contain overlay-downgrade:[--overlay-downgraded:1]"
     :class="
       full_bleed
         ? 'pb-keyboard-only'
-        : 'pt-safe-0 px-safe-0 pb-keyboard overlay-downgrade:pt-safe-4'
+        : 'pt-safe-0 px-safe-0 pb-keyboard overlay-downgrade:pt-safe-4 overlay-downgrade-flush:px-0 overlay-downgrade-flush:pt-0 overlay-downgrade-flush:pb-keyboard-only'
     "
     @click.self="dismiss"
   >

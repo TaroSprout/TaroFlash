@@ -15,6 +15,7 @@ import {
   type VirtualElement
 } from '@floating-ui/vue'
 import uid from '@/utils/uid'
+import { overlayTarget } from '@/layout-context/overlay-layers'
 import { motion } from '@/utils/motion/driver'
 
 type PopoverProps = {
@@ -344,7 +345,7 @@ watch(
   >
     <slot name="trigger"></slot>
 
-    <Teleport to="body" :disabled="!teleport">
+    <Teleport defer :to="overlayTarget('popovers')" :disabled="!teleport">
       <Transition :css="false" @enter="onEnter" @leave="onLeave">
         <div
           v-if="open || mode === 'hover'"
@@ -409,17 +410,6 @@ watch(
 .ui-kit-popover-container--hover .ui-kit-popover:hover,
 .ui-kit-popover--open {
   display: block;
-}
-
-/* In place, z-60 competes inside whatever ancestor owns the stacking context.
-   Teleporting to <body> takes the popover out of that ancestor entirely, so it
-   is compared against the body-level overlay sections in index.html instead —
-   and a popover opened from inside a modal lands under the modal container
-   (z-100) that its own trigger lives in. On the body it joins that same layer:
-   appended after the static sections, it paints above the modal, while the
-   notice panel (z-101) and tooltips (z-102) still win over it. */
-.ui-kit-popover--teleported {
-  z-index: 100;
 }
 
 /* This box is a transparent positioning wrapper — the background and the corner

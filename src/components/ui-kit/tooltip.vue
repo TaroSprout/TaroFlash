@@ -2,6 +2,7 @@
 import { computed, ref, useTemplateRef, watch, onBeforeUnmount } from 'vue'
 import { useFloating, flip, autoUpdate, offset, type Placement } from '@floating-ui/vue'
 import { useMatchMedia } from '@/composables/ui/media-query'
+import { overlayTarget } from '@/layout-context/overlay-layers'
 
 const {
   text,
@@ -96,14 +97,14 @@ function onPointerLeave(e: PointerEvent) {
     @focusout="is_active = false"
   >
     <slot></slot>
-    <Teleport v-if="should_show" to="body">
+    <Teleport v-if="should_show" :to="overlayTarget('popovers')">
       <div
         ref="ui-tooltip"
         data-testid="ui-tooltip"
         data-station="float"
         :data-multiline="is_multiline"
         :style="{ ...floatingStyles, maxWidth: `${max_chars}ch` }"
-        class="ui-tooltip ui-tooltip--visible rounded-4 text-sm text-center pointer-events-none z-102 select-none"
+        class="ui-tooltip ui-tooltip--visible rounded-4 text-sm text-center pointer-events-none select-none"
         :class="[is_multiline ? 'py-3 px-3' : 'py-1.5 px-2', 'bg-surface text-ink']"
       >
         <slot name="tooltip">{{ text }}</slot>

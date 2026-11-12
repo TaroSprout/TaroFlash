@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount } from '@vue/test-utils'
 import UiPrompt from '@/components/ui-kit/prompt.vue'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
@@ -23,6 +24,7 @@ vi.mock('@floating-ui/vue', () => ({
 }))
 
 vi.mock('@/composables/ui/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
   useMatchMedia: vi.fn(() => ({ value: false }))
 }))
 
@@ -70,6 +72,7 @@ function errorTooltipText() {
 beforeEach(() => {
   mockEmitSfx.mockClear()
   document.body.innerHTML = ''
+  mountOverlayLayers()
 })
 
 // ── confirm ───────────────────────────────────────────────────────────────────

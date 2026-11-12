@@ -68,7 +68,7 @@ vi.mock('@/composables/audio-reader/word-selection', () => ({
 vi.mock('@/composables/ui/media-query', async () => {
   const { ref } = await import('vue')
   const is_mobile = ref(false)
-  return { useMatchMedia: () => is_mobile }
+  return { useMatchMedia: () => is_mobile, useMediaQuery: () => ({ value: false }) }
 })
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────

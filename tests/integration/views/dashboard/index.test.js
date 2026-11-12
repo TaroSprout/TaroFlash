@@ -64,6 +64,7 @@ vi.mock('@/composables/deck/settings-modal', () => ({
 }))
 
 vi.mock('@/composables/ui/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
   useMatchMedia: () => ref(true)
 }))
 

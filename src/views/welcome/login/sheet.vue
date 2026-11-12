@@ -12,7 +12,7 @@ const { close, dismiss } = useOverlayContext()
   <app-window
     data-testid="login-sheet"
     data-palette="blue"
-    sheet_at="w<md"
+    sheet_at="login"
     :title="t('login-dialog.heading')"
     @close="dismiss"
     class="md:max-w-100"

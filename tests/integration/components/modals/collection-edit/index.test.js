@@ -127,6 +127,13 @@ function mountModal(props = {}) {
   return { wrapper, closeMock }
 }
 
+describe('CollectionEditModal sheet point', () => {
+  test('opens its window at the collection-edit sheet point', () => {
+    const { wrapper } = mountModal()
+    expect(wrapper.attributes('sheet_at')).toBe('collection-edit')
+  })
+})
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 beforeEach(() => {

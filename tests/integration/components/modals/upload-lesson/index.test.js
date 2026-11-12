@@ -104,6 +104,13 @@ beforeEach(() => {
   mockMutateAsync.mockReset()
 })
 
+describe('UploadLesson sheet point', () => {
+  test('opens its window at the lesson-upload sheet point', () => {
+    const { wrapper } = mountModal()
+    expect(wrapper.findComponent(AppWindow).props('sheet_at')).toBe('lesson-upload')
+  })
+})
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('UploadLesson (index.vue)', () => {

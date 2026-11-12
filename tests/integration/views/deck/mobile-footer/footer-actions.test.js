@@ -14,7 +14,10 @@ vi.mock('@/api/decks', async (importOriginal) => ({
 
 // useCardEditMenu → useMatchMedia
 const { mockUseMatchMedia } = vi.hoisted(() => ({ mockUseMatchMedia: vi.fn() }))
-vi.mock('@/composables/ui/media-query', () => ({ useMatchMedia: mockUseMatchMedia }))
+vi.mock('@/composables/ui/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
+  useMatchMedia: mockUseMatchMedia
+}))
 
 // useCardEditMenu → useDeckSettingsModal
 vi.mock('@/composables/deck/settings-modal', () => ({

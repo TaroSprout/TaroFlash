@@ -7,6 +7,7 @@ import { useTaroPhoneStore } from '@/stores/taro-phone'
 
 const { mockPointerCoarse } = vi.hoisted(() => ({ mockPointerCoarse: { value: false } }))
 vi.mock('@/composables/ui/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
   useMatchMedia: () => mockPointerCoarse
 }))
 

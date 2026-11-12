@@ -11,6 +11,7 @@ import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-
 const matchMediaMock = vi.fn()
 
 vi.mock('@/composables/ui/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
   useMatchMedia: (...args) => matchMediaMock(...args)
 }))
 

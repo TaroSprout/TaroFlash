@@ -4,6 +4,7 @@ import { ref } from 'vue'
 
 const matchMediaMock = vi.fn()
 vi.mock('@/composables/ui/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
   useMatchMedia: (...args) => matchMediaMock(...args)
 }))
 

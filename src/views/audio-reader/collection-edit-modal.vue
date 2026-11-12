@@ -134,7 +134,7 @@ watch(
     data-testid="collection-edit-container"
     data-palette="blue"
     class="max-h-[90dvh] sm:w-180"
-    sheet_at="w<sm | h<sm"
+    sheet_at="collection-edit"
     :title="collection?.title"
     @close="dismiss"
   >

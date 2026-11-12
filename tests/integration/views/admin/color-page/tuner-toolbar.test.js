@@ -1,4 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
+import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
 import TunerToolbar from '@/views/admin/color-page/tuner-toolbar.vue'
@@ -24,6 +25,8 @@ function mountToolbar() {
   wrappers.push(wrapper)
   return { wrapper, tuner }
 }
+
+beforeEach(mountOverlayLayers)
 
 describe('TunerToolbar', () => {
   beforeEach(() => {

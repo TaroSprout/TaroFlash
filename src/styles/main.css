@@ -308,6 +308,31 @@
   --bgx-squiggle: url('../assets/backgrounds/squiggle.svg');
 }
 
+@theme static {
+  --full-bleed-dialog-sm-w: 640px;
+  --full-bleed-dialog-sm-h: 640px;
+  --full-bleed-dialog-md-w: 640px;
+  --full-bleed-dialog-md-h: 640px;
+  --full-bleed-dialog-lg-w: 640px;
+  --full-bleed-dialog-lg-h: 832px;
+
+  --sheet-collection-create-w: 640px;
+  --sheet-collection-create-h: 640px;
+  --sheet-collection-edit-w: 640px;
+  --sheet-collection-edit-h: 640px;
+  --sheet-lesson-upload-w: 640px;
+  --sheet-lesson-upload-h: 640px;
+  --sheet-signup-w: 640px;
+  --sheet-signup-h: 832px;
+  --sheet-feedback-board-w: 704px;
+  --sheet-feedback-board-h: 832px;
+  --sheet-login-w: 832px;
+  --sheet-deck-settings-w: 832px;
+  --sheet-deck-settings-h: 832px;
+  --sheet-member-settings-w: 896px;
+  --sheet-member-settings-h: 832px;
+}
+
 @layer base {
   html {
     font-family: var(--font-primary);

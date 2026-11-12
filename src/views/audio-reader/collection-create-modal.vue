@@ -36,7 +36,7 @@ async function onSubmit() {
     data-testid="collection-create-container"
     data-palette="blue"
     class="sm:w-150"
-    sheet_at="w<sm | h<sm"
+    sheet_at="collection-create"
     :title="t('lesson-collections.create.title')"
     @close="dismiss"
   >

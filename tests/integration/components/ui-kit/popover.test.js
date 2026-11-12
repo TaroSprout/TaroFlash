@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
 import { useFloating } from '@floating-ui/vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
+import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -61,6 +62,7 @@ function mountPopover(props = {}, slots = {}, mountOptions = {}) {
 
 describe('UiPopover', () => {
   beforeEach(() => {
+    mountOverlayLayers()
     floatingState.placement.value = 'top'
     floatingState.middlewareData.value = {}
     useFloating.mockClear()
@@ -280,10 +282,14 @@ describe('UiPopover', () => {
 
   // ── teleport=true — panel renders to body ─────────────────────────────────
 
-  test('panel renders to <body> and is present when open=true with teleport=true', () => {
+  test('panel lands in the popovers layer when open=true with teleport=true', () => {
     mountPopover({ open: true, teleport: true })
-    const panel = document.body.querySelector('[data-testid="ui-kit-popover"]')
-    expect(panel).not.toBeNull()
+    const layer = document.body.querySelector('[data-testid="overlay-layer-popovers"]')
+    expect(layer.querySelector('[data-testid="ui-kit-popover"]')).not.toBeNull()
+    for (const other_name of ['dialogs', 'toasts', 'notices']) {
+      const other = document.body.querySelector(`[data-testid="overlay-layer-${other_name}"]`)
+      expect(other.querySelector('[data-testid="ui-kit-popover"]')).toBeNull()
+    }
   })
 
   test('panel is absent in the DOM when open=false with teleport=true', () => {

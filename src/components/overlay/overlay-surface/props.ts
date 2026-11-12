@@ -1,9 +1,21 @@
 import type { OverlayPresentation } from '@/stores/overlay-stack'
 
+export type DialogPoint = 'dialog-sm' | 'dialog-md' | 'dialog-lg'
+
+export type WindowPoint =
+  | 'collection-create'
+  | 'collection-edit'
+  | 'lesson-upload'
+  | 'signup'
+  | 'feedback-board'
+  | 'login'
+  | 'deck-settings'
+  | 'member-settings'
+
+export type SurfacePoint = DialogPoint | WindowPoint
+
 export type OverlaySurfaceProps = {
-  // 'dialog' slides + fades; 'popup' spring-scales. Stamped as data-overlay-mode.
   mode?: OverlayPresentation
-  // Downgrade query (dialog only) — width/height threshold atoms, e.g. 'w<md | h<sm'.
-  sheet_at?: string
+  sheet_at?: SurfacePoint
   full_bleed?: boolean
 }

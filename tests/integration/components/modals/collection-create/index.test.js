@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
@@ -80,6 +81,13 @@ function actionButtons(wrapper) {
 
 beforeEach(() => {
   mockMutateAsync.mockReset()
+})
+
+describe('CollectionCreate sheet point', () => {
+  test('opens its window at the collection-create sheet point', () => {
+    const { wrapper } = mountModal()
+    expect(wrapper.findComponent(AppWindow).props('sheet_at')).toBe('collection-create')
+  })
 })
 
 // ── Tests ─────────────────────────────────────────────────────────────────────

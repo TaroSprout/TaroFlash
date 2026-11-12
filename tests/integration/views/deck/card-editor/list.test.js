@@ -27,7 +27,10 @@ vi.mock('@tanstack/vue-virtual', () => ({
 vi.mock('@/composables/use-reorder-drag', () => ({
   useReorderDrag: useReorderDragMock
 }))
-vi.mock('@/composables/ui/media-query', () => ({ useMatchMedia: () => ref(true) }))
+vi.mock('@/composables/ui/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
+  useMatchMedia: () => ref(true)
+}))
 vi.mock('@/utils/animations/list-item', () => ({
   expandListItemIn: vi.fn(),
   liftListItem: vi.fn(),
