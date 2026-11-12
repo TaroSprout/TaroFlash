@@ -1,6 +1,12 @@
 import { emitSfx } from '@/sfx/bus'
 import type { SfxRole } from '@/sfx/roles'
-import { useOverlayStore, type OverlayPresentation } from '@/stores/overlay-stack'
+import {
+  useOverlayStore,
+  type CloseReason,
+  type LayerKind,
+  type LayerVeto,
+  type OverlayPresentation
+} from '@/stores/overlay-stack'
 import uid from '@/utils/uid'
 import { markRaw } from 'vue'
 import type { Component } from 'vue'
@@ -10,6 +16,19 @@ export type OpenOverlayOptions = {
   presentation?: OverlayPresentation
   open_sfx?: SfxRole
   close_sfx?: SfxRole
+  kind?: LayerKind
+  opener?: () => HTMLElement | undefined
+  closes_on?: CloseReason[]
+  veto?: LayerVeto
+}
+
+const MODAL_CLOSES_ON: CloseReason[] = ['esc', 'outside', 'close']
+
+function focusedOpener(): () => HTMLElement | undefined {
+  const focused = document.activeElement
+  const opener = focused instanceof HTMLElement && focused !== document.body ? focused : undefined
+
+  return () => opener
 }
 
 export type OpenOverlayResult<T> = {
@@ -39,6 +58,7 @@ export function useOverlay() {
    */
   function open<T>(component: Component, opts: OpenOverlayOptions = {}): OpenOverlayResult<T> {
     const id = uid()
+    const opener = opts.opener ?? focusedOpener()
 
     let settle!: (outcome: T) => void
     const result = new Promise<T>((resolve) => {
@@ -47,6 +67,11 @@ export function useOverlay() {
 
     store.push({
       id,
+      kind: opts.kind ?? 'modal',
+      opener,
+      surface: () => document.querySelector<HTMLElement>(`[data-overlay-id="${id}"]`) ?? undefined,
+      closes_on: new Set(opts.closes_on ?? MODAL_CLOSES_ON),
+      veto: opts.veto,
       component: markRaw(component),
       props: opts.props ?? {},
       presentation: opts.presentation ?? 'dialog',
