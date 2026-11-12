@@ -8,7 +8,7 @@ defineSlots<{
 <template>
   <div
     data-testid="dashboard-shell"
-    class="grid grid-cols-[1fr] mxl:grid-cols-[345px_1fr] gap-x-15.5 gap-y-8 mxl:gap-y-0 pt-(--page-pt) pb-12 w-full max-w-229 mx-auto mxl:max-w-none mxl:mx-0"
+    class="grid grid-cols-[1fr] mxl:grid-cols-[345px_1fr] gap-x-15.5 gap-y-8 mxl:gap-y-0 pt-(--page-pt) pb-12 w-full max-w-229 mx-auto side-dock:mr-0 mxl:max-w-none mxl:mx-0"
   >
     <div
       data-testid="dashboard-shell__left-column"
