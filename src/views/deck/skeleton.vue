@@ -10,10 +10,7 @@ onUnmounted(() => (document.documentElement.style.overflow = ''))
 </script>
 
 <template>
-  <section
-    data-testid="deck-skeleton"
-    class="h-full px-safe-(--content-padding) pt-(--page-pt) pb-24"
-  >
+  <section data-testid="deck-skeleton" class="h-full pt-(--page-pt) pb-24">
     <deck-shell>
       <template #hero>
         <deck-hero-skeleton class="relative z-30 xl:sticky xl:top-(--nav-height)" />

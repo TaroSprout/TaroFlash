@@ -87,11 +87,7 @@ const show_skeleton = computed(() => !deck.value)
 <template>
   <deck-skeleton v-if="show_skeleton" />
 
-  <section
-    v-else
-    data-testid="deck-view"
-    class="flex flex-col px-safe-(--content-padding) pt-(--page-pt) gap-3"
-  >
+  <section v-else data-testid="deck-view" class="flex flex-col pt-(--page-pt) gap-3">
     <deck-shell>
       <template #hero>
         <deck-hero
