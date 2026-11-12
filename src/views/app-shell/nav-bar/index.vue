@@ -41,7 +41,7 @@ function publishHeight() {
   >
     <div
       data-testid="nav-bar"
-      class="flex w-full max-w-(--page-width) items-center gap-4 px-safe-4 sm:px-safe-(--page-px) relative"
+      class="flex w-full max-w-(--content-max) items-center gap-4 px-safe-(--content-padding) relative"
     >
       <back-button class="sm:absolute! sm:left-[max(--spacing(4),env(safe-area-inset-left))]" />
       <div
