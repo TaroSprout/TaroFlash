@@ -39,6 +39,7 @@ export type ButtonProps = {
   // Keep the muted disabled styling but still let clicks reach the handler —
   // used to surface a validation error when the user clicks a blocked action.
   clickWhenDisabled?: boolean
+  badge?: number | string
 }
 
 const {
@@ -56,7 +57,8 @@ const {
   playOnTap = true,
   tapAnimate = false,
   disabled = false,
-  clickWhenDisabled = false
+  clickWhenDisabled = false,
+  badge
 } = defineProps<ButtonProps>()
 
 // The button owns its action: consumers listen on @press, not native @click, so
@@ -146,6 +148,13 @@ function onClick(e: MouseEvent) {
       <ui-icon v-if="iconLeft" class="btn-icon btn-icon--left" :src="iconLeft" />
       <div v-if="!iconOnly" class="btn-label" data-testid="ui-kit-button__label">
         <slot></slot>
+        <span
+          v-if="badge !== undefined"
+          data-testid="ui-kit-button__badge"
+          class="rounded-full px-2 bg-(--btn-text-color) text-(--btn-bg-color)"
+        >
+          {{ badge }}
+        </span>
       </div>
       <ui-icon v-if="iconRight" class="btn-icon btn-icon--right" :src="iconRight" />
     </div>
