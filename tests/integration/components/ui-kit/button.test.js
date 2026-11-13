@@ -677,3 +677,40 @@ describe('UiButton', () => {
     })
   })
 })
+
+describe('UiButton — vertical', () => {
+  let wrapper
+
+  function mountVertical(props = {}) {
+    wrapper = shallowMount(UiButton, {
+      props: { iconLeft: 'plus', ...props },
+      slots: { default: 'Label' },
+      global: { stubs: { UiTooltip: UiTooltipSlotStub } },
+      attachTo: document.body
+    })
+
+    return wrapper
+  }
+
+  afterEach(() => wrapper?.unmount())
+
+  test('stacks the content in a column when vertical', () => {
+    mountVertical({ vertical: true })
+
+    const content = wrapper.get('[data-testid="ui-kit-button__content"]')
+
+    expect(wrapper.get('[data-testid="ui-kit-button"]').classes()).toContain('ui-kit-btn--vertical')
+    expect(getComputedStyle(content.element).flexDirection).toBe('column')
+  })
+
+  test('lays the content out in a row by default', () => {
+    mountVertical()
+
+    const content = wrapper.get('[data-testid="ui-kit-button__content"]')
+
+    expect(wrapper.get('[data-testid="ui-kit-button"]').classes()).not.toContain(
+      'ui-kit-btn--vertical'
+    )
+    expect(getComputedStyle(content.element).flexDirection).toBe('row')
+  })
+})
