@@ -1,4 +1,5 @@
 import { onScopeDispose, watch } from 'vue'
+import type { WatchHandle } from 'vue'
 import type { Layer } from '@/stores/overlay-stack'
 import { useOverlayStore } from '@/stores/overlay-stack'
 import { focusContentArea } from '@/layout-context/content-focus'
@@ -38,6 +39,7 @@ export function useLayerFocus() {
   const store = useOverlayStore()
 
   const surfaces = new Map<string, HTMLElement>()
+  const pending = new Map<string, WatchHandle>()
 
   function focusIsLost(surface: HTMLElement | undefined): boolean {
     const active = document.activeElement
@@ -61,16 +63,41 @@ export function useLayerFocus() {
     focusContentArea()
   }
 
-  function takeFocus(layer: Layer) {
-    const surface = layer.surface()
-
-    if (!surface) return
-
+  function focusSurface(layer: Layer, surface: HTMLElement) {
     surfaces.set(layer.id, surface)
 
     if (surface.contains(document.activeElement)) return
 
     focusWithin(surface)
+  }
+
+  function stopPending(layer_id: string) {
+    pending.get(layer_id)?.stop()
+    pending.delete(layer_id)
+  }
+
+  function onLateSurface(layer: Layer, surface: HTMLElement | undefined) {
+    if (!surface) return
+
+    stopPending(layer.id)
+    focusSurface(layer, surface)
+  }
+
+  function takeFocus(layer: Layer) {
+    const surface = layer.surface()
+
+    if (surface) return focusSurface(layer, surface)
+
+    const handle = watch(layer.surface, (late) => onLateSurface(layer, late), { flush: 'post' })
+    pending.set(layer.id, handle)
+  }
+
+  function releaseLayer(layer: Layer) {
+    stopPending(layer.id)
+
+    const surface = surfaces.get(layer.id) ?? layer.surface()
+    returnFocus(layer, surface)
+    surfaces.delete(layer.id)
   }
 
   function onLayersChange(current: Layer[], previous: Layer[] = []) {
@@ -82,8 +109,7 @@ export function useLayerFocus() {
     for (const layer of previous) {
       if (current_ids.has(layer.id)) continue
 
-      returnFocus(layer, surfaces.get(layer.id))
-      surfaces.delete(layer.id)
+      releaseLayer(layer)
     }
 
     for (const layer of current) {
@@ -119,6 +145,7 @@ export function useLayerFocus() {
 
   document.addEventListener('keydown', onKeydown, true)
   onScopeDispose(() => document.removeEventListener('keydown', onKeydown, true))
+  onScopeDispose(() => [...pending.keys()].forEach(stopPending))
 
   watch(() => [...store.layers], onLayersChange, { flush: 'post' })
 }

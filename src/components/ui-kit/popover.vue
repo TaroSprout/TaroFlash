@@ -17,7 +17,7 @@ import {
 import uid from '@/utils/uid'
 import { overlayTarget } from '@/layout-context/overlay-layers'
 import { motion } from '@/utils/motion/driver'
-import { useLayer } from '@/composables/overlay/use-layer'
+import { useControlledLayer } from '@/composables/overlay/use-controlled-layer'
 import type { CloseReason } from '@/stores/overlay-stack'
 
 type PopoverProps = {
@@ -54,6 +54,7 @@ type PopoverProps = {
   // Off, a side placement that is too tall for the viewport slides along it
   // (shift) instead of flipping to another side.
   flip_cross_axis?: boolean
+  own_layer?: boolean
 }
 
 const {
@@ -78,7 +79,8 @@ const {
   teleport = false,
   match_reference_width = false,
   fit_viewport = false,
-  flip_cross_axis = true
+  flip_cross_axis = true,
+  own_layer = true
 } = defineProps<PopoverProps>()
 
 const emit = defineEmits<{
@@ -90,17 +92,18 @@ const popoverRef = useTemplateRef('popoverRef')
 const arrowRef = useTemplateRef('arrowRef')
 const id = uid()
 
+defineExpose({ panel: popoverRef })
+
 const POPOVER_CLOSES_ON: CloseReason[] = ['outside', 'esc', 'opener', 'pick', 'close']
 
-const layer = useLayer({
+useControlledLayer({
+  open: () => mode === 'click' && open && own_layer,
   surface: popoverRef,
   opener: () => anchor_el ?? triggerRef.value ?? undefined,
   closes_on: POPOVER_CLOSES_ON,
   passes_through: (target) => !!anchor_el?.contains(target),
-  onClose: onLayerClose
+  onClose: () => emit('close')
 })
-
-let reopen_after_close = false
 
 // Anchor against a selection rect (virtual element) when one is provided —
 // text-selection popovers have no DOM trigger to wrap. Falls back to the
@@ -245,8 +248,6 @@ const pop_origin = computed(() => {
   ]
 })
 
-const wants_layer = computed(() => mode === 'click' && open)
-
 const popover_style = computed(() => ({
   ...floatingStyles.value,
   transformOrigin: pop_origin.value
@@ -318,36 +319,6 @@ function onLeave(el: Element, done: () => void) {
   const run = pop ? popOut() : fade(1, 0)
   void run(el as HTMLElement).done.then(done)
 }
-
-function onLayerClose() {
-  if (open) emit('close')
-}
-
-function syncLayer(
-  [wants, is_open]: readonly boolean[],
-  [was_wanted = false, was_open = false]: readonly (boolean | undefined)[] = []
-) {
-  if (!wants) {
-    reopen_after_close = false
-    if (is_open) layer.close('close')
-
-    return
-  }
-
-  if (!was_wanted) {
-    if (is_open) reopen_after_close = true
-    else layer.open()
-
-    return
-  }
-
-  if (!was_open || is_open || !reopen_after_close) return
-
-  reopen_after_close = false
-  layer.open()
-}
-
-watch([wants_layer, layer.is_open], syncLayer, { immediate: true })
 </script>
 
 <template>
