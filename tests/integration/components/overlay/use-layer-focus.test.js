@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
-import { createApp } from 'vue'
+import { createApp, shallowRef } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { useLayerFocus } from '@/components/overlay/use-layer-focus'
@@ -281,6 +281,40 @@ describe('useLayerFocus', () => {
 
     expect(event.defaultPrevented).toBe(true)
     expect(document.activeElement).toBe(buttons[0])
+  })
+
+  test('a layer whose surface mounts after registration takes focus once it appears', async () => {
+    const { surface, buttons } = surfaceWith('first')
+    const mounted = shallowRef(undefined)
+    mountFocus()
+
+    useOverlayStore().register(makeLayerInit('pop', { surface: () => mounted.value }))
+    await settle()
+    expect(document.activeElement).not.toBe(buttons[0])
+
+    mounted.value = surface
+    await settle()
+
+    expect(document.activeElement).toBe(buttons[0])
+  })
+
+  test('removing a layer before its surface appears stops the wait and returns focus to the opener', async () => {
+    const opener = button('opener')
+    const { surface, buttons } = surfaceWith('first')
+    const mounted = shallowRef(undefined)
+    opener.focus()
+    mountFocus()
+    const store = useOverlayStore()
+    store.register(makeLayerInit('pop', { surface: () => mounted.value, opener: () => opener }))
+    await settle()
+
+    store.remove('pop')
+    await settle()
+    mounted.value = surface
+    await settle()
+
+    expect(document.activeElement).toBe(opener)
+    expect(document.activeElement).not.toBe(buttons[0])
   })
 
   test('unmounting removes the Tab trap', async () => {
