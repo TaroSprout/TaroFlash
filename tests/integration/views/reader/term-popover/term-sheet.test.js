@@ -1,8 +1,10 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount, shallowMount } from '@vue/test-utils'
+import { mount, shallowMount, flushPromises } from '@vue/test-utils'
 import { computed, defineComponent, h, nextTick } from 'vue'
+import { setActivePinia, createPinia } from 'pinia'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 vi.mock('gsap', () => ({
   gsap: {
@@ -23,6 +25,30 @@ import { readerLayoutKey } from '@/views/reader/composables/reader-layout'
 import { readerLayout } from '@/utils/reader/layout'
 import { createLayoutContext } from '@/layout-context/context'
 import OverlayFrame from '@/layout-context/overlay-frame.vue'
+import { useOverlayGuards } from '@/components/overlay/use-overlay-guards'
+import { useLayerFocus } from '@/components/overlay/use-layer-focus'
+import { useOverlay } from '@/composables/overlay/use-overlay'
+import { useOverlayStore } from '@/stores/overlay-stack'
+
+const LayerHost = defineComponent({
+  name: 'LayerHost',
+  setup() {
+    const store = useOverlayStore()
+    useOverlayGuards(
+      (layer, reason) => void store.requestClose(layer.id, reason),
+      () => undefined
+    )
+    useLayerFocus()
+    return () => null
+  }
+})
+
+const ModalStub = defineComponent({
+  name: 'ModalStub',
+  setup() {
+    return () => h('div', { 'data-testid': 'modal-stub' })
+  }
+})
 
 const TermCardStub = defineComponent({
   name: 'TermCard',
@@ -33,6 +59,7 @@ const TermCardStub = defineComponent({
     return () =>
       h('div', { 'data-testid': 'term-card-stub' }, [
         h('span', { 'data-testid': 'term-card-stub__term' }, props.term),
+        h('button', { 'data-testid': 'term-card-stub__back', onClick: () => emit('back') }),
         h('button', { 'data-testid': 'term-card-stub__close', onClick: () => emit('close') }),
         h('button', {
           'data-testid': 'term-card-stub__play-from-here',
@@ -79,9 +106,11 @@ function sheetQuery(testid) {
 
 describe('TermSheet on mobile', () => {
   let frame
+  let host
   let sheet
 
   beforeEach(async () => {
+    setActivePinia(createPinia())
     useMatchMedia().value = true
     let report
     createLayoutContext({
@@ -90,6 +119,7 @@ describe('TermSheet on mobile', () => {
       },
       stop: () => {}
     })
+    host = mount(LayerHost)
     frame = mount(OverlayFrame, { attachTo: document.body })
     report({ width: 400, insets: { top: 0, right: 0, bottom: 0, left: 0 } })
     await nextTick()
@@ -99,6 +129,7 @@ describe('TermSheet on mobile', () => {
     sheet?.unmount()
     sheet = undefined
     frame.unmount()
+    host.unmount()
   })
 
   async function mountMobileSheet(props = {}) {
@@ -132,12 +163,6 @@ describe('TermSheet on mobile', () => {
     expect(getComputedStyle(sheetQuery('term-sheet')).pointerEvents).toBe('auto')
   })
 
-  test('sits below the dialogs layer without its own z-index', async () => {
-    await mountMobileSheet()
-
-    expect(getComputedStyle(sheetQuery('term-sheet')).zIndex).toBe('auto')
-  })
-
   test('renders the term card with the selection when open', async () => {
     await mountMobileSheet()
 
@@ -156,31 +181,116 @@ describe('TermSheet on mobile', () => {
     expect(sheetQuery('term-sheet')).toBeNull()
   })
 
-  test('a pointerdown on the backdrop emits close', async () => {
+  test('a pointerdown on the backdrop closes the sheet through the stack and emits close', async () => {
     const wrapper = await mountMobileSheet()
+    expect(useOverlayStore().layers).toHaveLength(1)
 
     sheetQuery('term-sheet__backdrop').dispatchEvent(new Event('pointerdown', { bubbles: true }))
-    await nextTick()
+    await flushPromises()
 
+    expect(useOverlayStore().layers).toHaveLength(0)
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
-  test('a pointerdown on the sheet root emits close', async () => {
+  test('a pointerdown on the sheet root closes the sheet through the stack and emits close', async () => {
     const wrapper = await mountMobileSheet()
 
     sheetQuery('term-sheet').dispatchEvent(new Event('pointerdown', { bubbles: true }))
-    await nextTick()
+    await flushPromises()
 
+    expect(useOverlayStore().layers).toHaveLength(0)
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
-  test('the term card close button emits close', async () => {
+  test('the term card back button closes the sheet through the stack and emits close', async () => {
+    const wrapper = await mountMobileSheet()
+
+    sheetQuery('term-card-stub__back').click()
+    await flushPromises()
+
+    expect(useOverlayStore().layers).toHaveLength(0)
+    expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
+  test('the term card close button closes the sheet through the stack and emits close', async () => {
     const wrapper = await mountMobileSheet()
 
     sheetQuery('term-card-stub__close').click()
-    await nextTick()
+    await flushPromises()
+
+    expect(useOverlayStore().layers).toHaveLength(0)
+    expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
+  test('esc closes the sheet through the stack and emits close', async () => {
+    const wrapper = await mountMobileSheet()
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flushPromises()
+
+    expect(useOverlayStore().layers).toHaveLength(0)
+    expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
+  test('a modal opening while the sheet is open closes the sheet and emits close', async () => {
+    const wrapper = await mountMobileSheet()
+
+    useOverlay().open(ModalStub)
+    await flushPromises()
 
     expect(wrapper.emitted('close')).toHaveLength(1)
+    expect(useOverlayStore().layers.map((layer) => layer.kind)).toEqual(['modal'])
+  })
+
+  test('a layout switch to desktop while open drops the layer without emitting close', async () => {
+    const wrapper = await mountMobileSheet()
+
+    useMatchMedia().value = false
+    await flushPromises()
+
+    expect(useOverlayStore().layers).toHaveLength(0)
+    expect(wrapper.emitted('close')).toBeUndefined()
+  })
+
+  test('changing the selection while open keeps the layer open and does not emit close', async () => {
+    const wrapper = await mountMobileSheet()
+
+    await wrapper.setProps({ selection: { ...SELECTION, term: 'world' } })
+    await flushPromises()
+
+    expect(sheetQuery('term-card-stub__term').textContent).toBe('world')
+    expect(useOverlayStore().layers).toHaveLength(1)
+    expect(wrapper.emitted('close')).toBeUndefined()
+  })
+
+  test('selecting again after the selection was cleared reopens the layer without emitting close', async () => {
+    const wrapper = await mountMobileSheet()
+
+    await wrapper.setProps({ selection: null })
+    await flushPromises()
+    await wrapper.setProps({ selection: { ...SELECTION, term: 'world' } })
+    await flushPromises()
+
+    expect(useOverlayStore().layers).toHaveLength(1)
+    expect(wrapper.emitted('close')).toBeUndefined()
+  })
+
+  test('focus returns to the anchor when the sheet closes', async () => {
+    const anchor = document.createElement('button')
+    anchor.style.width = '20px'
+    anchor.style.height = '20px'
+    document.body.appendChild(anchor)
+    const wrapper = await mountMobileSheet({ anchorEl: anchor })
+    sheetQuery('term-card-stub__close').focus()
+
+    sheetQuery('term-card-stub__close').click()
+    await flushPromises()
+    await wrapper.setProps({ open: false })
+    await flushPromises()
+
+    const focused = document.activeElement
+    anchor.remove()
+    expect(focused).toBe(anchor)
   })
 
   test('forwards play-from-here from the term card', async () => {
@@ -201,7 +311,13 @@ describe('TermSheet on mobile', () => {
 
 describe('TermSheet on desktop', () => {
   beforeEach(() => {
+    setActivePinia(createPinia())
+    mountOverlayLayers()
     useMatchMedia().value = false
+  })
+
+  afterEach(() => {
+    removeOverlayLayers()
   })
 
   test('anchors a popover to the selected word', () => {
@@ -234,9 +350,36 @@ describe('TermSheet on desktop', () => {
 
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
+
+  test('a switch to the phone layout with a word open emits no close and opens the phone sheet layer', async () => {
+    const wrapper = mount(TermSheet, {
+      attachTo: document.body,
+      props: { selection: SELECTION, open: true, targetLang: 'en' },
+      global: { stubs: { TermCard: TermCardStub } }
+    })
+    await flushPromises()
+    expect(useOverlayStore().layers).toHaveLength(1)
+
+    useMatchMedia().value = true
+    await flushPromises()
+
+    expect(wrapper.emitted('close')).toBeUndefined()
+    expect(useOverlayStore().layers).toHaveLength(1)
+    expect(sheetQuery('term-sheet__card')).not.toBeNull()
+    wrapper.unmount()
+  })
 })
 
 describe('TermSheet inside a reader', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    mountOverlayLayers()
+  })
+
+  afterEach(() => {
+    removeOverlayLayers()
+  })
+
   test("follows the reader's layout mode over the window's own breakpoint", () => {
     useMatchMedia().value = true
     const layout = computed(() =>
