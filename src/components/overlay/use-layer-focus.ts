@@ -96,7 +96,7 @@ export function useLayerFocus() {
 
     const surface = store.top?.surface()
 
-    if (!surface) return
+    if (!isShowing(surface)) return
 
     const items = focusables(surface)
 

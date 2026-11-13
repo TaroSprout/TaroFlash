@@ -94,7 +94,7 @@ const POPOVER_CLOSES_ON: CloseReason[] = ['outside', 'esc', 'opener', 'pick', 'c
 
 const layer = useLayer({
   surface: popoverRef,
-  opener: () => triggerRef.value ?? undefined,
+  opener: () => anchor_el ?? triggerRef.value ?? undefined,
   closes_on: POPOVER_CLOSES_ON,
   passes_through: (target) => !!anchor_el?.contains(target),
   onClose: onLayerClose

@@ -249,6 +249,40 @@ describe('useLayerFocus', () => {
     expect(document.activeElement).toBe(other)
   })
 
+  test('Tab is left alone while the top layer panel is hidden and the layer stays registered', async () => {
+    const { surface } = surfaceWith('first', 'second')
+    const stray = button('stray')
+    mountFocus()
+    const store = useOverlayStore()
+    store.register(makeLayerInit('pop', { surface: () => surface }))
+    await settle()
+    stray.focus()
+    surface.style.display = 'none'
+
+    const event = pressTab()
+
+    expect(event.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(stray)
+    expect(store.layers).toHaveLength(1)
+  })
+
+  test('Tab is trapped again once the hidden panel shows', async () => {
+    const { surface, buttons } = surfaceWith('first', 'second')
+    const stray = button('stray')
+    mountFocus()
+    useOverlayStore().register(makeLayerInit('pop', { surface: () => surface }))
+    await settle()
+    stray.focus()
+    surface.style.display = 'none'
+    expect(pressTab().defaultPrevented).toBe(false)
+
+    surface.style.display = ''
+    const event = pressTab()
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(buttons[0])
+  })
+
   test('unmounting removes the Tab trap', async () => {
     const { surface, buttons } = surfaceWith('first', 'second')
     mountFocus()
