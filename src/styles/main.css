@@ -346,6 +346,10 @@
   color-scheme: dark;
 }
 
+@utility screen-fit-height {
+  max-height: calc(100dvh - 48px);
+}
+
 @utility lane-bleed {
   @variant side-dock {
     margin-right: calc(-1 * var(--content-end));
