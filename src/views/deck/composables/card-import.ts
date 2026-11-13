@@ -15,7 +15,7 @@ import {
   type SkippedImportLine
 } from '@/utils/card/csv'
 import type { CardListController } from './list-controller'
-import type { DeckViewShell } from './view-shell'
+import type { DeckModes } from './deck-mode'
 
 export type CardImport = ReturnType<typeof useCardImport>
 
@@ -40,7 +40,7 @@ export const cardImportKey = Symbol('cardImport') as InjectionKey<CardImport>
 
 type Options = {
   editor: Pick<CardListController, 'deck_id' | 'guardAddCards' | 'handleLimitError'>
-  shell: Pick<DeckViewShell, 'exitMode'>
+  modes: Pick<DeckModes, 'leave'>
 }
 
 /**
@@ -50,7 +50,7 @@ type Options = {
  * Nothing here touches the deck until `commit` runs, so leaving the import
  * throws the draft away rather than saving half of it.
  */
-export function useCardImport({ editor, shell }: Options) {
+export function useCardImport({ editor, modes }: Options) {
   const { t } = useI18n()
   const notice = useNoticeStore()
   const { open } = useOverlay()
@@ -165,16 +165,14 @@ export function useCardImport({ editor, shell }: Options) {
     is_expanded.value = true
   }
 
-  /** Leave the import, dropping both sources' drafts. */
+  /** Leave the import; the dock mode's leave drops both sources' drafts. */
   function close() {
-    discardDraft()
-    shell.exitMode()
+    modes.leave()
   }
 
   /** Leave without importing — the same exit, sounded as a refusal rather than a mode change. */
   function dismiss() {
-    discardDraft()
-    shell.exitMode('ui.rejected')
+    modes.leave('ui.rejected')
   }
 
   /**
@@ -223,6 +221,7 @@ export function useCardImport({ editor, shell }: Options) {
     toggleExpanded,
     dismissRefusal,
     openSkippedLines,
+    discardDraft,
     close,
     dismiss,
     commit

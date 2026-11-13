@@ -9,7 +9,7 @@ import type { useDeckQuery } from '@/api/decks'
 import { cardsToCsv, deckExportFilename } from '@/utils/card/csv'
 import { shareFile } from '@/platform/share'
 import type { VirtualCardList } from './virtual-list'
-import type { DeckViewShell } from './view-shell'
+import type { DeckModes } from './deck-mode'
 
 export type CardActions = ReturnType<typeof useCardActions>
 
@@ -21,7 +21,7 @@ type Args = {
   mutations: CardMutations
   deck_query: Pick<DeckQuery, 'refetch' | 'data'>
   deck_id: number
-  shell: Pick<DeckViewShell, 'exitMode'>
+  modes: Pick<DeckModes, 'mode' | 'enter' | 'leave'>
 }
 
 /**
@@ -29,7 +29,7 @@ type Args = {
  * selection, exit mode. Composes modal / alert / sfx around the underlying
  * mutations so the controller doesn't carry that UI baggage.
  */
-export function useCardActions({ list, selection, mutations, deck_query, deck_id, shell }: Args) {
+export function useCardActions({ list, selection, mutations, deck_query, deck_id, modes }: Args) {
   const { t } = useI18n()
   const notice = useNoticeStore()
   const { confirmDelete, openMoveModal } = useCardPrompts()
@@ -47,15 +47,20 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
       .filter((id): id is number => id !== null && !kept.has(id))
   }
 
+  function dropSelection() {
+    if (modes.mode.value === 'select') modes.leave()
+    else selection.exitSelection()
+  }
+
   /** Cleanup applied after any successful delete: drop selection, refetch. */
   async function afterDelete() {
-    selection.exitSelection()
+    dropSelection()
     await deck_query.refetch()
   }
 
   /** Cleanup applied after any successful move: drop selection, refetch source deck. */
   async function afterMove() {
-    selection.exitSelection()
+    dropSelection()
     await deck_query.refetch()
   }
 
@@ -134,9 +139,10 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
    * latter passes no id to enter selection mode without altering anything.
    */
   function onSelectCard(id?: number) {
+    if (modes.mode.value === 'select') emitSfx('ui.select')
+    else modes.enter('select')
+
     if (id !== undefined) selection.toggleSelectCard(id)
-    selection.enterSelection()
-    emitSfx('ui.select')
   }
 
   /**
@@ -181,17 +187,9 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
     await afterMove()
   }
 
-  /** Exit the current mode: drop selection, return to view mode. */
-  function onCancel() {
-    emitSfx('dialog.close')
-    shell.exitMode()
-    selection.exitSelection()
-  }
-
-  /** Exit selection mode only (keeps the current editor mode). */
+  /** Leave bulk select. */
   function onCancelSelection() {
-    emitSfx('ui.deselect')
-    selection.exitSelection()
+    modes.leave()
   }
 
   /** Every card in the deck, in rank order — bypasses the grid's pagination. */
@@ -246,7 +244,6 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
     onDeleteCardImmediate,
     onSelectCard,
     onMoveCards,
-    onCancel,
     onCancelSelection,
     onExportCards,
     onExportSelection
