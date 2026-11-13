@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, toRef, useTemplateRef } from 'vue'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import { dockSlideIn, dockSlideOut } from '@/utils/animations/dock-slide'
 import { injectReaderLayout } from '../composables/reader-layout'
@@ -36,26 +36,25 @@ const emit = defineEmits<{
 // Desktop anchors a popover to the selected word; mobile slides up a sheet.
 // On desktop the popover draws the bevel round the card and its arrow as one shape.
 const layout = injectReaderLayout()
-const is_mobile = computed(() => layout.value.mode === 'phone')
 
 const popoverRef = useTemplateRef('popoverRef')
 const sheetCardRef = useTemplateRef('sheetCardRef')
-
-const layer_surface = computed(
-  () => (is_mobile.value ? sheetCardRef.value : popoverRef.value?.panel) ?? null
-)
 
 const TERM_CLOSES_ON: CloseReason[] = ['outside', 'esc', 'close']
 
 const layer = useControlledLayer({
   open: () => open && !!selection,
-  reopens_on: is_mobile,
-  surface: layer_surface,
+  reopens_on: () => layout.value.mode === 'phone',
+  surface: toRef(
+    () => (layout.value.mode === 'phone' ? sheetCardRef.value : popoverRef.value?.panel) ?? null
+  ),
   opener: () => anchorEl ?? undefined,
   closes_on: TERM_CLOSES_ON,
   passes_through: (target) => !!anchorEl?.contains(target),
   onClose: () => emit('close')
 })
+
+const is_mobile = computed(() => layout.value.mode === 'phone')
 
 function closeSheet() {
   layer.close('close')
