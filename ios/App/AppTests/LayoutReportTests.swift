@@ -1,5 +1,6 @@
 import XCTest
 import UIKit
+import Capacitor
 @testable import App
 
 final class LayoutReportTests: XCTestCase {
@@ -56,6 +57,38 @@ final class LayoutReportTests: XCTestCase {
 
     func testStartScriptSourceIsNilForNonSerialisableReport() {
         XCTAssertNil(LayoutReport.startScriptSource(for: ["width": Date()]))
+    }
+
+    func testStartScriptSourceIsNilForNaNWidth() {
+        let report = LayoutReport.make(width: .nan, insets: insets)
+
+        XCTAssertNil(LayoutReport.startScriptSource(for: report))
+    }
+
+    func testStartScriptSourceIsNilForInfiniteWidth() {
+        let report = LayoutReport.make(width: .infinity, insets: insets)
+
+        XCTAssertNil(LayoutReport.startScriptSource(for: report))
+    }
+
+    func testStartScriptSourceIsNilForNegativeInfiniteWidth() {
+        let report = LayoutReport.make(width: -.infinity, insets: insets)
+
+        XCTAssertNil(LayoutReport.startScriptSource(for: report))
+    }
+
+    func testStartScriptSourceIsNilForNaNInset() {
+        let broken = UIEdgeInsets(top: .nan, left: 3, bottom: 34, right: 5)
+        let report = LayoutReport.make(width: 390, insets: broken)
+
+        XCTAssertNil(LayoutReport.startScriptSource(for: report))
+    }
+
+    func testStartScriptSourceIsNilForInfiniteInset() {
+        let broken = UIEdgeInsets(top: 47, left: 3, bottom: .infinity, right: 5)
+        let report = LayoutReport.make(width: 390, insets: broken)
+
+        XCTAssertNil(LayoutReport.startScriptSource(for: report))
     }
 
     func testEventIsRotateWhileTransitioning() {
