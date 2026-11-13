@@ -17,7 +17,8 @@ function isShowing(el: HTMLElement | undefined): el is HTMLElement {
 }
 
 function focusables(root: HTMLElement): HTMLElement[] {
-  const all = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE))
+  const nodes = root.querySelectorAll<HTMLElement>(FOCUSABLE)
+  const all = Array.from(nodes)
   return all.filter((el) => !el.closest('[inert]') && el.getClientRects().length > 0)
 }
 
@@ -76,8 +77,10 @@ export function useLayerFocus() {
   }
 
   function onLayersChange(current: Layer[], previous: Layer[] = []) {
-    const current_ids = new Set(current.map((layer) => layer.id))
-    const previous_ids = new Set(previous.map((layer) => layer.id))
+    const current_layer_ids = current.map((layer) => layer.id)
+    const current_ids = new Set(current_layer_ids)
+    const previous_layer_ids = previous.map((layer) => layer.id)
+    const previous_ids = new Set(previous_layer_ids)
 
     for (const layer of previous) {
       if (current_ids.has(layer.id)) continue

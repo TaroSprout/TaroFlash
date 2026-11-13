@@ -59,6 +59,7 @@ export function useOverlay() {
   function open<T>(component: Component, opts: OpenOverlayOptions = {}): OpenOverlayResult<T> {
     const id = uid()
     const opener = opts.opener ?? focusedOpener()
+    const closes_on = new Set(opts.closes_on ?? MODAL_CLOSES_ON)
 
     let settle!: (outcome: T) => void
     const result = new Promise<T>((resolve) => {
@@ -70,7 +71,7 @@ export function useOverlay() {
       kind: opts.kind ?? 'modal',
       opener,
       surface: () => document.querySelector<HTMLElement>(`[data-overlay-id="${id}"]`) ?? undefined,
-      closes_on: new Set(opts.closes_on ?? MODAL_CLOSES_ON),
+      closes_on,
       veto: opts.veto,
       component: markRaw(component),
       props: opts.props ?? {},

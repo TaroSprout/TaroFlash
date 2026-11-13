@@ -32,12 +32,14 @@ export function useLayer(opts: UseLayerOptions) {
     const layer_id = uid()
     id.value = layer_id
 
+    const closes_on = new Set(opts.closes_on)
+
     store.register({
       id: layer_id,
       kind: 'light',
       opener: opts.opener,
       surface: () => opts.surface.value ?? undefined,
-      closes_on: new Set(opts.closes_on),
+      closes_on,
       passes_through: opts.passes_through,
       veto: opts.veto,
       onClose: (reason) => onRemoved(layer_id, reason)
