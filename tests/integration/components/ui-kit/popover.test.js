@@ -394,6 +394,33 @@ describe('UiPopover', () => {
     expect(store.layers).toHaveLength(1)
   })
 
+  test('closing and reopening the prop does not emit close', async () => {
+    const wrapper = mountPopover({ open: true, mode: 'click' })
+
+    await wrapper.setProps({ open: false })
+    await wrapper.setProps({ open: true })
+    await flushPromises()
+
+    expect(wrapper.emitted('close')).toBeFalsy()
+  })
+
+  test('own_layer=false registers no layer while open', async () => {
+    const store = useOverlayStore()
+    const wrapper = mountPopover({ open: false, mode: 'click', own_layer: false })
+
+    await wrapper.setProps({ open: true })
+    await flushPromises()
+
+    expect(store.layers).toHaveLength(0)
+  })
+
+  test('own_layer=false mounted open registers no layer', () => {
+    const store = useOverlayStore()
+    mountPopover({ open: true, mode: 'click', own_layer: false })
+
+    expect(store.layers).toHaveLength(0)
+  })
+
   test('the layer is removed when the popover unmounts while open', () => {
     const store = useOverlayStore()
     const wrapper = mountPopover({ open: true, mode: 'click' })
