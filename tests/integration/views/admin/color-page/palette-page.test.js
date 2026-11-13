@@ -1,6 +1,7 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount } from '@vue/test-utils'
+import { setActivePinia, createPinia } from 'pinia'
 import { defineComponent, h } from 'vue'
 import PalettePage from '@/views/admin/color-page/palette-page.vue'
 import { colorTunerKey, useColorTuner } from '@/views/admin/color-page/use-color-tuner'
@@ -33,6 +34,7 @@ beforeEach(mountOverlayLayers)
 
 describe('PalettePage', () => {
   beforeEach(() => {
+    setActivePinia(createPinia())
     localStorage.clear()
   })
 
