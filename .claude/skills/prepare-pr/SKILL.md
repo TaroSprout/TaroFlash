@@ -1,6 +1,6 @@
 ---
 name: prepare-pr
-description: Fully autonomous — prepare a branch for PR by rewriting commit messages into release-notes-friendly Conventional Commits, renaming the branch if it no longer fits the changes, running a lint + type-check + knowledge-pointer gate, drafting a PR title and body, then creating a single PR directly (not a draft) and watching CI until green. Works on a named branch against a named base without checking anything out. Never asks for permission or feedback before the PR opens. Use when a feature branch is code-complete and ready for review.
+description: Fully autonomous — prepare a branch for PR by rewriting commit messages into release-notes-friendly Conventional Commits, renaming the branch if it no longer fits the changes, running a lint + type-check + `ripwire --quality-delta` + knowledge-pointer gate, drafting a PR title and body, then creating a single PR directly (not a draft) and watching CI until green. Works on a named branch against a named base without checking anything out. Never asks for permission or feedback before the PR opens. Use when a feature branch is code-complete and ready for review.
 allowed-tools: Read, Edit, Write, Bash, Glob, Grep
 argument-hint: '[--branch <name>] [--base <ref>] [--no-watch] [--ticket <ID>] [--ticket-url <URL>] [--acceptance <path>]'
 arguments:
@@ -11,12 +11,12 @@ arguments:
   - name: --no-watch
     description: Skip the post-create CI watch (Step 10).
   - name: --ticket <ID>
-    description: "Prefix the PR title with the ticket key `TARO-<ID>` (e.g. `TARO-207: …`). Omit for no prefix."
+    description: 'Prefix the PR title with the ticket key `TARO-<ID>` (e.g. `TARO-207: …`). Omit for no prefix.'
   - name: --ticket-url <URL>
     description: Notion ticket URL. When given alongside `--ticket`, the PR body opens with a `[TARO-<ID>](<URL>)` link line. Omit to render just `TARO-<ID>` text (or nothing if `--ticket` is also absent).
   - name: --acceptance <path>
     description: File holding the ticket's acceptance criteria, one per line. The PR body answers every one of them (Step 8).
-lastUpdated: 2026-07-31T00:00:00Z
+lastUpdated: 2026-11-13T00:00:00Z
 ---
 
 ## Args
@@ -194,7 +194,7 @@ Rename directly — no approval pause. Record old → new in the Step 11 report:
 git branch -m <old-name> <new-name>
 ```
 
-### Step 6 — Lint + type-check (before any push)
+### Step 6 — Lint, type-check, quality delta (before any push)
 
 Run the linter and the type-checker against `<branch>`'s tree — the scratch worktree from Step 4 when `<branch>` isn't checked out — and fix everything they flag **before** pushing. These are the cheapest CI failures to catch locally, and the most annoying to discover after the PR is already open.
 
@@ -209,7 +209,21 @@ pnpm type-check
 - Re-run both until clean. Commit the fixes onto the branch with a `fix(<scope>):` or `chore(<scope>):` Conventional Commit (or amend into the commit that introduced the issue if it hasn't been pushed yet and belongs there) so the fix rides with the work it corrects.
 - Pre-existing lint warnings unrelated to this branch's diff aren't a blocker — don't expand scope chasing them. Errors (lint or type), and warnings in code this branch touched, must be resolved.
 
-Do not push until `vp lint` and `pnpm type-check` are clean.
+Then run the quality gate over the branch's committed range
+([`ripwire → The quality gate`](../../knowledge/ripwire.md#the-quality-gate)):
+
+```sh
+ripwire . --quality-delta=<base>..<branch>
+```
+
+- Exit 0 → continue.
+- Exit 2 → fix every `gating="1"` row outside `tests/**`, commit the fix the same way as a lint fix,
+  and re-run until no fixable row is left.
+- A gating row in `tests/**`, or one you judge not a defect, goes under **Deferred items** in Step 11
+  with its `kind`, location, and a one-line reason — it never blocks the push.
+
+Do not push until `vp lint` and `pnpm type-check` are clean and every `--quality-delta` gating row is
+fixed or deferred.
 
 ### Step 7 — Push the branch
 
@@ -363,6 +377,7 @@ PR: <branch>   (base: <base>)   (was: <old-name>)   # omit "was" if unchanged
   Commits renamed: <n>
   Left uncommitted: <paths, or "nothing">
   Acceptance: <n met / n total>
+  Quality delta: <clean | fixed N | deferred N | skipped — ripwire not installed>
   CI: <green | fixed after N attempts | needs attention — see Deferred items>
 ```
 
