@@ -73,10 +73,18 @@ export function useLayerFocus() {
     return !active || active === document.body || !active.isConnected
   }
 
-  function reclaimFocus(surface: HTMLElement) {
-    if (!isShowing(surface) || !focusDroppedFrom(surface)) return
+  function focusParkedOn(surface: HTMLElement): boolean {
+    if (held_focus.get(surface) !== surface) return false
 
-    focusWithin(surface)
+    return document.activeElement === surface && !surface.matches(FOCUSABLE)
+  }
+
+  function reclaimFocus(surface: HTMLElement) {
+    if (!isShowing(surface)) return
+    if (focusDroppedFrom(surface)) return focusWithin(surface)
+    if (!focusParkedOn(surface)) return
+
+    focusables(surface)[0]?.focus({ preventScroll: true })
   }
 
   function holdFocus(e: FocusEvent) {
