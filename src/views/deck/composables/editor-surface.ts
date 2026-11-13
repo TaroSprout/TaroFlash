@@ -1,5 +1,5 @@
-import { inject } from 'vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { computed, inject } from 'vue'
+import { useLayoutContext } from '@/layout-context/context'
 import { cardEditorKey } from './list-controller'
 import { deckViewShellKey } from './view-shell'
 import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-editor'
@@ -16,7 +16,9 @@ export function useEditorSurface() {
   const shell = inject(deckViewShellKey, null)
   const mobile_editor = inject(mobileCardEditorKey, null)
 
-  const is_mobile = useMatchMedia('w<md')
+  const { answer } = useLayoutContext()
+
+  const is_mobile = computed(() => answer.value?.layout_mode === 'bottom-dock')
 
   /** Stage a fresh card and open it on the surface that fits the viewport. */
   function openNewCard() {
