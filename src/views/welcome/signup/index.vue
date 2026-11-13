@@ -6,12 +6,12 @@ import { useSignupActions } from '@/composables/auth/use-signup-actions'
 import { useI18n } from 'vue-i18n'
 import { useSessionStore } from '@/stores/session'
 import { useAlert } from '@/composables/alert'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext } from '@/overlay/context'
 
 const { t } = useI18n()
 const session = useSessionStore()
 const alert = useAlert()
-const { close, dismiss } = useOverlayContext()
+const { close, dismiss } = useLayerContext()
 
 const auth = useSignupActions()
 
@@ -39,7 +39,6 @@ async function onSubmit() {
     data-testid="signup-container"
     data-palette="blue"
     class="sm:w-130"
-    sheet_at="signup"
     :title="t('signup-dialog.heading')"
     :pattern_config="{
       pattern: 'leaf',

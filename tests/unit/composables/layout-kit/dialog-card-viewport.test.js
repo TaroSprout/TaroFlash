@@ -1,121 +1,106 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { createApp, inject, ref, h } from 'vue'
+import { describe, test, expect, afterEach } from 'vite-plus/test'
+import { createApp, h, ref } from 'vue'
+import {
+  dialogCardViewportKey,
+  provideDialogCardViewport,
+  useDialogCardViewport
+} from '@/components/layout-kit/dialog-card/dialog-card-viewport'
+import { LAYER_CONTEXT_KEY } from '@/overlay/context'
+import { makeOverlayContext } from '@tests/fixtures/overlay'
 
-const { mockIsMobile } = vi.hoisted(() => {
-  const mockIsMobile = { ref: null }
-  return { mockIsMobile }
-})
+let app
 
-vi.mock('@/components/overlay/overlay-surface/downgrade', () => ({
-  useSurfacePoint: vi.fn(() => mockIsMobile.ref)
-}))
-
-function withSetup(composable) {
-  let result
-  const app = createApp({
+function mountWithPlacement(placement, setup) {
+  app = createApp({
     setup() {
-      result = composable()
-      return () => {}
+      return setup()
     }
   })
+  app.provide(LAYER_CONTEXT_KEY, makeOverlayContext({ placement }))
   app.mount(document.createElement('div'))
-  return [result, app]
 }
 
-describe('dialog-card-viewport', () => {
-  let app
+afterEach(() => {
+  app?.unmount()
+  app = undefined
+})
 
-  beforeEach(() => {
-    mockIsMobile.ref = ref(false)
-  })
+describe('provideDialogCardViewport', () => {
+  test('a sheet placement reads as mobile', () => {
+    let viewport
 
-  afterEach(() => {
-    app?.unmount()
-    app = undefined
-  })
-
-  describe('provideDialogCardViewport()', () => {
-    test('viewport computed updates reactively when the point is crossed and uncrossed', async () => {
-      const { provideDialogCardViewport } =
-        await import('@/components/layout-kit/dialog-card/dialog-card-viewport')
-      mockIsMobile.ref.value = false
-
-      let viewport
-      ;[viewport, app] = withSetup(() => provideDialogCardViewport('dialog-sm'))
-
-      expect(viewport.value).toBe('desktop')
-      mockIsMobile.ref.value = true
-      expect(viewport.value).toBe('mobile')
-      mockIsMobile.ref.value = false
-      expect(viewport.value).toBe('desktop')
+    mountWithPlacement(ref('sheet'), () => {
+      viewport = provideDialogCardViewport()
+      return () => null
     })
 
-    test.each(['dialog-sm', 'dialog-md', 'dialog-lg'])(
-      'forwards the %s point to useSurfacePoint',
-      async (point) => {
-        const { useSurfacePoint } = await import('@/components/overlay/overlay-surface/downgrade')
-        const { provideDialogCardViewport } =
-          await import('@/components/layout-kit/dialog-card/dialog-card-viewport')
-
-        ;[, app] = withSetup(() => provideDialogCardViewport(point))
-
-        expect(useSurfacePoint).toHaveBeenCalledWith(point)
-      }
-    )
-
-    test('return value is the same computed ref that is provided to descendants', async () => {
-      const { provideDialogCardViewport, dialogCardViewportKey } =
-        await import('@/components/layout-kit/dialog-card/dialog-card-viewport')
-      mockIsMobile.ref.value = true
-
-      let returnedViewport
-      let injectedViewport
-
-      const ChildComponent = {
-        setup() {
-          injectedViewport = inject(dialogCardViewportKey)
-          return () => h('div')
-        }
-      }
-
-      app = createApp({
-        setup() {
-          returnedViewport = provideDialogCardViewport('dialog-sm')
-          return () => h(ChildComponent)
-        }
-      })
-      app.mount(document.createElement('div'))
-
-      expect(returnedViewport).toBe(injectedViewport)
-      expect(returnedViewport.value).toBe('mobile')
-    })
+    expect(viewport.value).toBe('mobile')
   })
 
-  describe('useDialogCardViewport()', () => {
-    test('injected viewport updates reactively when the point flips', async () => {
-      const { provideDialogCardViewport, useDialogCardViewport } =
-        await import('@/components/layout-kit/dialog-card/dialog-card-viewport')
-      mockIsMobile.ref.value = false
+  test.each(['center', 'anchored'])('a %s placement reads as desktop', (placement) => {
+    let viewport
 
-      let injectedViewport
-      const ChildComponent = {
-        setup() {
-          injectedViewport = useDialogCardViewport()
-          return () => h('div')
-        }
-      }
-
-      app = createApp({
-        setup() {
-          provideDialogCardViewport('dialog-sm')
-          return () => h(ChildComponent)
-        }
-      })
-      app.mount(document.createElement('div'))
-
-      expect(injectedViewport.value).toBe('desktop')
-      mockIsMobile.ref.value = true
-      expect(injectedViewport.value).toBe('mobile')
+    mountWithPlacement(ref(placement), () => {
+      viewport = provideDialogCardViewport()
+      return () => null
     })
+
+    expect(viewport.value).toBe('desktop')
+  })
+
+  test('the viewport follows the placement as it flips between sheet and centre', () => {
+    const placement = ref('center')
+    let viewport
+
+    mountWithPlacement(placement, () => {
+      viewport = provideDialogCardViewport()
+      return () => null
+    })
+
+    placement.value = 'sheet'
+    expect(viewport.value).toBe('mobile')
+    placement.value = 'center'
+    expect(viewport.value).toBe('desktop')
+  })
+
+  test('the returned computed is the same ref provided to descendants', () => {
+    let returned
+    let injected
+
+    const Child = {
+      setup() {
+        injected = useDialogCardViewport()
+        return () => h('div')
+      }
+    }
+
+    mountWithPlacement(ref('sheet'), () => {
+      returned = provideDialogCardViewport()
+      return () => h(Child)
+    })
+
+    expect(injected).toBe(returned)
+    expect(dialogCardViewportKey.description).toBe('dialog-card.viewport')
+  })
+
+  test('a descendant sees the viewport change when the placement flips', () => {
+    const placement = ref('center')
+    let injected
+
+    const Child = {
+      setup() {
+        injected = useDialogCardViewport()
+        return () => h('div')
+      }
+    }
+
+    mountWithPlacement(placement, () => {
+      provideDialogCardViewport()
+      return () => h(Child)
+    })
+
+    expect(injected.value).toBe('desktop')
+    placement.value = 'sheet'
+    expect(injected.value).toBe('mobile')
   })
 })

@@ -5,6 +5,7 @@ import { setActivePinia, createPinia } from 'pinia'
 import { defineComponent, h } from 'vue'
 import PalettePage from '@/views/admin/color-page/palette-page.vue'
 import { colorTunerKey, useColorTuner } from '@/views/admin/color-page/use-color-tuner'
+import { useOverlayStore } from '@/overlay/stack'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -56,6 +57,20 @@ describe('PalettePage', () => {
     )
     expect(editor_name_input).not.toBeNull()
     expect(editor_name_input.value).toBe(name)
+  })
+
+  test('the shade editor opens as a light layer to the right of the clicked swatch', async () => {
+    const wrapper = mountPage()
+    const swatch = firstSwatch(wrapper)
+
+    await swatch.trigger('click')
+
+    const [layer] = useOverlayStore().layers
+    expect(layer.weight).toBe('light')
+    expect(layer.placement.side).toBe('right')
+    expect(layer.opener()).toBe(swatch.element)
+    expect(layer.passes_through(swatch.element)).toBe(true)
+    expect(layer.passes_through(document.body)).toBe(false)
   })
 
   test('re-clicking the open swatch closes the popover with no intermediate open state', async () => {

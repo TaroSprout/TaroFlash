@@ -61,7 +61,7 @@ const ScriptSelectStub = defineComponent({
 })
 
 import UploadLesson from '@/views/audio-reader/upload-lesson-modal/index.vue'
-import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
+import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -102,13 +102,6 @@ function pickFile(wrapper, file) {
 
 beforeEach(() => {
   mockMutateAsync.mockReset()
-})
-
-describe('UploadLesson sheet point', () => {
-  test('opens its window at the lesson-upload sheet point', () => {
-    const { wrapper } = mountModal()
-    expect(wrapper.findComponent(AppWindow).props('sheet_at')).toBe('lesson-upload')
-  })
 })
 
 // ── Tests ─────────────────────────────────────────────────────────────────────

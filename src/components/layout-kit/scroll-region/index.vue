@@ -45,7 +45,7 @@ const { overflowing, progress, visible_fraction, scrollToProgress } =
       <ui-scroll-bar
         v-if="overflowing"
         data-testid="scroll-region__handle"
-        class="scroll-region__handle pointer-fine:in-data-overlay-mode:block overlay-downgrade:hidden!"
+        class="scroll-region__handle pointer-fine:in-data-[placement-base=center]:block overlay-downgrade:hidden!"
         :progress="progress"
         :visible_fraction="visible_fraction"
         @drag="scrollToProgress"
@@ -90,7 +90,7 @@ const { overflowing, progress, visible_fraction, scrollToProgress } =
 }
 
 @media (pointer: fine) {
-  [data-overlay-mode] .scroll-region {
+  [data-placement-base='center'] .scroll-region {
     --scroll-gutter: calc(2rem * (1 - var(--overlay-downgraded, 0)));
   }
 }

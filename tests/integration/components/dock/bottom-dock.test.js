@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
@@ -6,6 +6,7 @@ import { nextTick } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { setChromeCovered } from '../../../helpers/chrome-cover-mock'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -16,6 +17,7 @@ vi.mock('@/sfx/bus', () => ({
 }))
 
 vi.mock('@/composables/ui/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
   useMatchMedia: vi.fn(() => ({ value: false }))
 }))
 
@@ -74,7 +76,12 @@ function rowOrder() {
   })
 }
 
+beforeEach(() => {
+  mountOverlayLayers()
+})
+
 afterEach(() => {
+  removeOverlayLayers()
   wrapper?.unmount()
   wrapper = undefined
   setChromeCovered(false)

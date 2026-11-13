@@ -9,7 +9,7 @@ import { computed, onScopeDispose, watch } from 'vue'
 import { useRoute, type RouteRecordNameGeneric } from 'vue-router'
 import { useQueryCache } from '@pinia/colada'
 import { onRefresh, setRefreshable } from '@/platform/refresh'
-import { useOverlayStore } from '@/stores/overlay-stack'
+import { useOverlayStore } from '@/overlay/stack'
 import { useRouteTransition } from '@/composables/ui/route-transition'
 import { useResumeStudySession } from '@/views/study-session/composables/session-resume'
 import { useMemberStore } from '@/stores/member'
@@ -63,7 +63,7 @@ watch(
 )
 
 watch(
-  () => route.meta.refreshable === true && overlays.entries.length === 0, // Pull-to-refresh is on only for a refreshable route with no overlay open, so a pull inside a modal never refreshes the page behind it.
+  () => route.meta.refreshable === true && overlays.mounted.length === 0, // Pull-to-refresh is on only for a refreshable route with no overlay open, so a pull inside a modal never refreshes the page behind it.
   (on) => setRefreshable(on),
   { immediate: true }
 )

@@ -4,7 +4,7 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 
 const { mockOpen } = vi.hoisted(() => ({ mockOpen: vi.fn() }))
 
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: vi.fn(() => ({ open: mockOpen }))
 }))
 
@@ -26,14 +26,14 @@ beforeEach(() => {
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
 describe('useLoginModal', () => {
-  test('opens with dialog presentation', () => {
+  test('opens with placement', () => {
     mockOpen.mockReturnValueOnce(makeOverlayResult())
 
     useLoginModal().open()
 
     expect(mockOpen).toHaveBeenCalledWith(
       LoginSheet,
-      expect.objectContaining({ presentation: 'dialog' })
+      expect.objectContaining({ placement: { base: 'center', sheet_below: '208' } })
     )
   })
 

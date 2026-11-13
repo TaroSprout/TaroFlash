@@ -6,9 +6,7 @@ import UiButton from '@/components/ui-kit/button.vue'
 import { NOTICE_ICON, NOTICE_PALETTE } from './state-config'
 import { useSwipeDismiss } from './use-swipe-dismiss'
 import { usePausableTimer } from './use-pausable-timer'
-import { springScaleIn, scaleFadeOut } from '@/utils/animations/modal'
-import { defineMotion } from '@/utils/motion/driver'
-import { motionTransition } from '@/utils/motion/transition'
+import OverlayLayer from '@/overlay/layer.vue'
 import { emitSfx } from '@/sfx/bus'
 import { type Notice, type NoticeAction } from '@/stores/notice-store'
 
@@ -27,11 +25,6 @@ const { t } = useI18n()
 const open = ref(false)
 const panel_ref = ref<HTMLElement | null>(null)
 
-const backdropFade = motionTransition(
-  defineMotion({ from: { opacity: 0 }, to: { opacity: 1 }, duration: 100, clearOnComplete: true }),
-  defineMotion({ to: { opacity: 0 }, duration: 100 })
-)
-
 useSwipeDismiss(panel_ref, { directions: ['up', 'down'], onDismiss: () => closePanel() })
 const { stop: stopAutoClose } = usePausableTimer(panel_ref, closePanel, {
   delay: notice.delay,
@@ -49,13 +42,6 @@ function closePanel(): void {
   notice.onDismiss?.()
 }
 
-function onLeave(el: Element, done: () => void) {
-  scaleFadeOut(el, () => {
-    done()
-    emit('close', notice)
-  })
-}
-
 function onActionClick(action: NoticeAction) {
   action.onClick()
   if (action.closesOnClick) closePanel()
@@ -63,22 +49,13 @@ function onActionClick(action: NoticeAction) {
 </script>
 
 <template>
-  <Transition :css="false" @enter="backdropFade.onEnter" @leave="backdropFade.onLeave">
+  <overlay-layer :open="open" weight="modal" :closes-on="[]" @after-leave="emit('close', notice)">
     <div
-      v-if="open && notice.backdrop"
-      data-testid="ui-kit-notice-panel-backdrop"
-      class="pointer-events-auto fixed inset-0 bg-black/10 tier-full:backdrop-blur-4"
-    />
-  </Transition>
-
-  <Transition :css="false" @enter="springScaleIn" @leave="onLeave">
-    <div
-      v-if="open"
       ref="panel_ref"
       data-testid="ui-kit-notice-panel"
       :data-palette="NOTICE_PALETTE[notice.state]"
       data-station="float"
-      class="group/notice-panel rounded-4 bevel-drop-sm pointer-events-auto relative flex w-96 max-w-full flex-col items-center gap-6 bg-surface p-12 text-center"
+      class="group/notice-panel rounded-4 bevel-drop-sm pointer-events-auto relative mx-safe-4 flex w-96 max-w-full flex-col items-center gap-6 bg-surface p-12 text-center"
     >
       <ui-button
         neutral
@@ -120,5 +97,5 @@ function onActionClick(action: NoticeAction) {
         </ui-button>
       </div>
     </div>
-  </Transition>
+  </overlay-layer>
 </template>

@@ -1,15 +1,16 @@
 import { computed, inject, provide, type ComputedRef, type InjectionKey } from 'vue'
-import { useSurfacePoint } from '@/components/overlay/overlay-surface/downgrade'
-import type { DialogPoint } from '@/components/overlay/overlay-surface/props'
+import { useLayerContext } from '@/overlay/context'
 
 export type DialogCardViewport = 'mobile' | 'desktop'
 
 export const dialogCardViewportKey: InjectionKey<ComputedRef<DialogCardViewport>> =
   Symbol('dialog-card.viewport')
 
-export function provideDialogCardViewport(point: DialogPoint) {
-  const is_mobile = useSurfacePoint(point)
-  const viewport = computed<DialogCardViewport>(() => (is_mobile.value ? 'mobile' : 'desktop'))
+export function provideDialogCardViewport() {
+  const { placement } = useLayerContext()
+  const viewport = computed<DialogCardViewport>(() =>
+    placement.value === 'sheet' ? 'mobile' : 'desktop'
+  )
 
   provide(dialogCardViewportKey, viewport)
 

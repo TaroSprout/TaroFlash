@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import type { OpenOverlayResult } from '@/composables/overlay/use-overlay'
+import type { OpenOverlayResult } from '@/overlay/open'
 
 export const useTaroPhoneStore = defineStore('taro-phone', () => {
   const is_open = ref(false)

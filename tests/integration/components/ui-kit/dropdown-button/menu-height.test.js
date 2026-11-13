@@ -12,6 +12,7 @@ vi.mock('@/sfx/bus', () => ({
 }))
 
 vi.mock('@/composables/ui/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
   useMatchMedia: vi.fn(() => ({ value: false }))
 }))
 

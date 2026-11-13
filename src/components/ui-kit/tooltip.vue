@@ -2,7 +2,7 @@
 import { computed, ref, useTemplateRef, watch, onBeforeUnmount } from 'vue'
 import { useFloating, flip, autoUpdate, offset, type Placement } from '@floating-ui/vue'
 import { useMatchMedia } from '@/composables/ui/media-query'
-import { overlayTarget } from '@/layout-context/overlay-layers'
+import { overlayTarget, PASSIVE_LAYER } from '@/layout-context/overlay-layers'
 
 const {
   text,
@@ -105,7 +105,7 @@ function onFocusIn(e: FocusEvent) {
     @focusout="is_active = false"
   >
     <slot></slot>
-    <Teleport v-if="should_show" :to="overlayTarget('popovers')">
+    <Teleport v-if="should_show" :to="overlayTarget(PASSIVE_LAYER)">
       <div
         ref="ui-tooltip"
         data-testid="ui-tooltip"

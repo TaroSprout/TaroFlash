@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
@@ -6,6 +6,7 @@ import { createTestingPinia } from '@pinia/testing'
 import { page } from 'vite-plus/test/browser/context'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -15,6 +16,7 @@ vi.mock('@/sfx/bus', () => ({
 }))
 
 vi.mock('@/composables/ui/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
   useMatchMedia: vi.fn(() => ({ value: false }))
 }))
 
@@ -70,7 +72,12 @@ const labelsIn = (testid) =>
     .findAll('[data-testid="dock-key"]')
     .map((button) => button.attributes('aria-label'))
 
+beforeEach(() => {
+  mountOverlayLayers()
+})
+
 afterEach(async () => {
+  removeOverlayLayers()
   wrapper?.unmount()
   wrapper = undefined
   document.body.innerHTML = ''

@@ -1,16 +1,15 @@
 <script setup lang="ts">
-import { computed, useAttrs } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DialogCardHeader from './dialog-card-header.vue'
 import { provideDialogCardViewport, type DialogCardViewport } from './dialog-card-viewport.ts'
+import type { DialogCardSize } from './placement'
 import UiButton from '@/components/ui-kit/button.vue'
-import OverlaySurface from '@/components/overlay/overlay-surface/index.vue'
-import type { DialogPoint } from '@/components/overlay/overlay-surface/props'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext } from '@/overlay/context'
 import { useThemeStatusBarText } from '@/composables/ui/theme-status-bar-text'
 import type { SfxOptions } from '@/sfx/roles'
 
-export type DialogCardSize = 'sm' | 'md' | 'lg'
+export type { DialogCardSize }
 
 const SIZE_CLASSES: Record<DialogCardSize, string> = {
   sm: 'w-140 h-110',
@@ -41,7 +40,6 @@ export type DialogCardProps = {
   close_disabled?: boolean
   sfx?: SfxOptions
   size?: DialogCardSize
-  full_bleed_at?: DialogPoint
   dialog_px?: string
   content_max_width?: string
   content_breakout_max_width?: string
@@ -59,7 +57,6 @@ const {
   close_disabled = false,
   sfx = {},
   size = 'md',
-  full_bleed_at,
   dialog_px,
   content_max_width,
   content_breakout_max_width,
@@ -78,16 +75,11 @@ const slots = defineSlots<{
   toolbar?(): any
 }>()
 
-defineOptions({ inheritAttrs: false })
-
 const { t } = useI18n()
 
-const { dismiss } = useOverlayContext()
+const { dismiss } = useLayerContext()
 
-const attrs = useAttrs()
-
-const resolved_full_bleed_at: DialogPoint = full_bleed_at ?? `dialog-${size}`
-const viewport = provideDialogCardViewport(resolved_full_bleed_at)
+const viewport = provideDialogCardViewport()
 
 // Full-screen on mobile, the card's surface sits behind the status bar instead of the nav bar's accent band.
 useThemeStatusBarText(() => viewport.value === 'mobile')
@@ -125,96 +117,83 @@ const content_grid_style = computed(() => ({
     content_breakout_max_width ?? SIZE_CONTENT_BREAKOUT_MAX_WIDTH[size]
 }))
 
-const surface_attrs = computed(() => {
-  const { class: _class, style: _style, ...rest } = attrs
-  return rest
-})
-
 defineExpose({ viewport })
 </script>
 
 <template>
-  <overlay-surface
-    mode="dialog"
-    :sheet_at="resolved_full_bleed_at"
-    full_bleed
-    v-bind="surface_attrs"
+  <div
+    data-testid="dialog-card"
+    data-station="window"
+    class="pointer-events-auto relative gap-y-4 overflow-hidden [--dialog-px:1.5rem] sm:[--dialog-px:2rem]"
+    :class="[
+      SIZE_CLASSES[size],
+      bg_class,
+      viewport === 'mobile' ? 'h-full! w-full! rounded-none!' : 'rounded-8 bevel-lg'
+    ]"
+    :style="[card_style, bodyPaddingStyle()]"
   >
     <div
-      data-testid="dialog-card"
-      data-station="window"
-      class="pointer-events-auto relative gap-y-4 overflow-hidden [--dialog-px:1.5rem] sm:[--dialog-px:2rem]"
+      data-testid="dialog-card__content"
+      class="content-grid relative h-full w-full [row-gap:inherit]"
       :class="[
-        SIZE_CLASSES[size],
-        bg_class,
-        viewport === 'mobile' ? 'h-full! w-full! rounded-none!' : 'rounded-8 bevel-lg',
-        attrs.class
+        gridRowsClass(),
+        viewport === 'mobile'
+          ? 'pl-(--content-start) pr-(--content-end) pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--keyboard-height,0px)))]'
+          : ''
       ]"
-      :style="[card_style, bodyPaddingStyle(), attrs.style]"
+      :style="content_grid_style"
     >
-      <div
-        data-testid="dialog-card__content"
-        class="content-grid relative h-full w-full [row-gap:inherit]"
-        :class="[
-          gridRowsClass(),
-          viewport === 'mobile'
-            ? 'pl-(--content-start) pr-(--content-end) pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--keyboard-height,0px)))]'
-            : ''
-        ]"
-        :style="content_grid_style"
-      >
-        <slot name="header">
-          <dialog-card-header
-            v-if="show_header && (title || show_close_button || slots['header-start'])"
-            :title="title"
-            :padded="viewport !== 'mobile'"
-            class="full-width"
-            :class="[
-              float_header ? FLOAT_HEADER_CLASS : '',
-              viewport === 'mobile'
-                ? 'h-(--header-height) justify-center pt-[env(safe-area-inset-top)]'
-                : ''
-            ]"
-          >
-            <template #start>
-              <slot name="header-start">
-                <div
-                  v-if="show_close_button"
-                  data-testid="dialog-card__close-rail"
-                  class="dock-lane-app:overlay-downgrade:fixed dock-lane-app:overlay-downgrade:top-[env(safe-area-inset-top)] dock-lane-app:overlay-downgrade:right-[env(safe-area-inset-right)] dock-lane-app:overlay-downgrade:flex dock-lane-app:overlay-downgrade:h-[calc(var(--header-height)-env(safe-area-inset-top))] dock-lane-app:overlay-downgrade:w-(--dock-lane-width) dock-lane-app:overlay-downgrade:items-center dock-lane-app:overlay-downgrade:justify-center"
+      <slot name="header">
+        <dialog-card-header
+          v-if="show_header && (title || show_close_button || slots['header-start'])"
+          :title="title"
+          :padded="viewport !== 'mobile'"
+          class="full-width"
+          :class="[
+            float_header ? FLOAT_HEADER_CLASS : '',
+            viewport === 'mobile'
+              ? 'h-(--header-height) justify-center pt-[env(safe-area-inset-top)]'
+              : ''
+          ]"
+        >
+          <template #start>
+            <slot name="header-start">
+              <div
+                v-if="show_close_button"
+                data-testid="dialog-card__close-rail"
+                class="dock-lane-app:overlay-downgrade:fixed dock-lane-app:overlay-downgrade:top-[env(safe-area-inset-top)] dock-lane-app:overlay-downgrade:right-[env(safe-area-inset-right)] dock-lane-app:overlay-downgrade:flex dock-lane-app:overlay-downgrade:h-[calc(var(--header-height)-env(safe-area-inset-top))] dock-lane-app:overlay-downgrade:w-(--dock-lane-width) dock-lane-app:overlay-downgrade:items-center dock-lane-app:overlay-downgrade:justify-center"
+              >
+                <ui-button
+                  neutral
+                  data-testid="dialog-card__close"
+                  icon-left="close"
+                  icon-only
+                  rounded-full
+                  :sfx="{ press: sfx.close ?? 'dialog.close' }"
+                  :disabled="close_disabled"
+                  @press="dismiss()"
                 >
-                  <ui-button
-                    neutral
-                    data-testid="dialog-card__close"
-                    icon-left="close"
-                    icon-only
-                    rounded-full
-                    :sfx="{ press: sfx.close ?? 'dialog.close' }"
-                    :disabled="close_disabled"
-                    @press="dismiss()"
-                  >
-                    {{ close_label ?? t('dialog-card.close-label') }}
-                  </ui-button>
-                </div>
-              </slot>
-            </template>
+                  {{ close_label ?? t('dialog-card.close-label') }}
+                </ui-button>
+              </div>
+            </slot>
+          </template>
 
-            <template v-if="slots['header-end']" #end>
-              <slot name="header-end"></slot>
-            </template>
+          <template v-if="slots['header-end']" #end>
+            <slot name="header-end"></slot>
+          </template>
 
-            <template v-if="slots['header-after']" #after>
-              <slot name="header-after"></slot>
-            </template>
-          </dialog-card-header>
-        </slot>
+          <template v-if="slots['header-after']" #after>
+            <slot name="header-after"></slot>
+          </template>
+        </dialog-card-header>
+      </slot>
 
-        <slot :viewport="viewport"></slot>
+      <slot :viewport="viewport"></slot>
 
-        <div v-if="slots.toolbar" data-testid="dialog-card__toolbar" class="pb-(--dialog-px)">
-          <slot name="toolbar"></slot>
-        </div>
+      <div v-if="slots.toolbar" data-testid="dialog-card__toolbar" class="pb-(--dialog-px)">
+        <slot name="toolbar"></slot>
       </div>
     </div>
-  </overlay-surface>
+  </div>
 </template>

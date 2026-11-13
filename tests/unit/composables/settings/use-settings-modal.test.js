@@ -3,7 +3,7 @@ import { useSettingsModal } from '@/composables/settings/use-settings-modal'
 
 const { mockOpen } = vi.hoisted(() => ({ mockOpen: vi.fn() }))
 
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: vi.fn(() => ({ open: mockOpen }))
 }))
 
@@ -16,13 +16,15 @@ describe('useSettingsModal — call shape', () => {
     mockOpen.mockReset()
   })
 
-  test('opens the settings component with dialog presentation', () => {
+  test('opens the settings component with placement', () => {
     mockOpen.mockReturnValueOnce({ result: Promise.resolve(undefined) })
 
     const { open } = useSettingsModal()
     open()
 
-    expect(mockOpen).toHaveBeenCalledWith(settingsComponentMatcher, { presentation: 'dialog' })
+    expect(mockOpen).toHaveBeenCalledWith(settingsComponentMatcher, {
+      placement: { base: 'center', sheet_below: '224x208' }
+    })
   })
 
   test('returns the result of overlay.open unchanged', () => {

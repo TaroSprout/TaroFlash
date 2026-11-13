@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
+import OverlayLayer from '@/overlay/layer.vue'
+import type { PlacementOption } from '@/overlay/types'
 import Scrubber from './scrubber.vue'
 import ReaderSettings from './reader-settings.vue'
 import { injectReaderLayout } from './composables/reader-layout'
@@ -27,6 +29,15 @@ const emit = defineEmits<{ (e: 'open-settings'): void; (e: 'close-settings'): vo
 
 const { t } = useI18n()
 
+const settings_trigger = useTemplateRef<HTMLElement>('settings_trigger')
+
+const SETTINGS_PLACEMENT: PlacementOption = {
+  anchor: () => settings_trigger.value ?? undefined,
+  side: 'top',
+  gap: 4,
+  fallback_placements: ['top', 'bottom']
+}
+
 const is_playing = computed(() => player.is_playing.value)
 
 // Desktop shows the settings in a popover on the trigger; mobile leaves them to the
@@ -34,6 +45,10 @@ const is_playing = computed(() => player.is_playing.value)
 const layout = injectReaderLayout()
 const is_mobile = computed(() => layout.value.mode === 'phone')
 const popover_open = computed(() => settingsOpen && !is_mobile.value)
+
+function settingsTriggerEl() {
+  return settings_trigger.value ?? undefined
+}
 
 function toggleSettings() {
   if (settingsOpen) emit('close-settings')
@@ -98,35 +113,36 @@ function skipBack() {
 
     <scrubber :player="player" :layout="scrubberLayout" />
 
-    <ui-popover
+    <button
+      ref="settings_trigger"
+      data-testid="paged-controls__settings"
+      type="button"
+      :aria-label="t('audio-reader.reader-settings.trigger')"
+      :aria-expanded="settingsOpen"
+      class="flex shrink-0 cursor-pointer touch-manipulation items-center justify-center transition active:scale-95 hover:text-ink"
+      @pointerup="toggleSettings"
+    >
+      <ui-icon src="page-setting" class="size-6" />
+    </button>
+
+    <overlay-layer
       :open="popover_open"
-      position="top"
-      :gap="4"
-      :transition_duration="0"
-      :fallback_placements="['top', 'bottom']"
-      shadow="bevel-sm"
-      station="float"
-      :arrow_size="12"
-      teleport
-      data-testid="paged-controls__settings-popover"
+      weight="light"
+      :placement="SETTINGS_PLACEMENT"
+      :opener="settingsTriggerEl"
       @close="emit('close-settings')"
     >
-      <template #trigger>
-        <button
-          data-testid="paged-controls__settings"
-          type="button"
-          :aria-label="t('audio-reader.reader-settings.trigger')"
-          :aria-expanded="settingsOpen"
-          class="flex shrink-0 cursor-pointer touch-manipulation items-center justify-center transition active:scale-95 hover:text-ink"
-          @pointerup="toggleSettings"
-        >
-          <ui-icon src="page-setting" class="size-6" />
-        </button>
-      </template>
-
-      <div data-testid="paged-controls__settings-panel" class="w-80 rounded-7 bg-surface p-5">
-        <reader-settings :player="player" :show_header="false" @close="emit('close-settings')" />
-      </div>
-    </ui-popover>
+      <ui-popover
+        :transition_duration="0"
+        shadow="bevel-sm"
+        station="float"
+        :arrow_size="12"
+        data-testid="paged-controls__settings-popover"
+      >
+        <div data-testid="paged-controls__settings-panel" class="w-80 rounded-7 bg-surface p-5">
+          <reader-settings :player="player" :show_header="false" @close="emit('close-settings')" />
+        </div>
+      </ui-popover>
+    </overlay-layer>
   </div>
 </template>

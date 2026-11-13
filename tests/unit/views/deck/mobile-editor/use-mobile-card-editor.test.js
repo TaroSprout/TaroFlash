@@ -1,3 +1,4 @@
+import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { ref, nextTick } from 'vue'
 
@@ -11,7 +12,7 @@ const { mockEmitSfx, mockOpen, mockClose } = vi.hoisted(() => ({
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
 
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: () => ({ open: mockOpen })
 }))
 
@@ -81,13 +82,13 @@ describe('useMobileCardEditor — initial state', () => {
 })
 
 describe('useMobileCardEditor — open_at', () => {
-  test('open_at opens the editor via useOverlay().open with MobileEditor, popup presentation, and the api bundle as props', () => {
+  test('open_at opens the editor via useOverlay().open with MobileEditor, placement, and the api bundle as props', () => {
     const card = makeCard({ client_id: 'cid-1' })
     const { editor } = makeEditor([card])
     editor.open_at('cid-1')
 
     expect(mockOpen).toHaveBeenCalledWith(MobileEditor, {
-      presentation: 'popup',
+      placement: dialogCardPlacement('lg'),
       props: { api: editor }
     })
   })

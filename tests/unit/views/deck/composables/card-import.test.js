@@ -1,3 +1,4 @@
+import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 
 const { modalOpenMock, emitSfxMock, mockT } = vi.hoisted(() => ({
@@ -21,7 +22,7 @@ const { parseCardImportMock, parseCardTextMock, isImportableCardFileMock } = vi.
 }))
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: mockT }) }))
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: () => ({ open: modalOpenMock, closeAll: vi.fn() })
 }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
@@ -486,6 +487,7 @@ describe('useCardImport — dismissRefusal / toggleExpanded', () => {
     expect(modalOpenMock).toHaveBeenCalledOnce()
     const [, options] = modalOpenMock.mock.calls[0]
     expect(options.props.lines).toEqual([skipped_line])
+    expect(options.placement).toEqual(dialogCardPlacement('sm'))
   })
 })
 

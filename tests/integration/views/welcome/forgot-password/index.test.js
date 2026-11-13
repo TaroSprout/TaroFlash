@@ -55,7 +55,7 @@ vi.mock('@/composables/auth/use-forgot-password-actions', () => ({
 }))
 
 import ForgotPasswordModal from '@/views/welcome/forgot-password/index.vue'
-import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
+import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
 // ── Mount helper ─────────────────────────────────────────────────────────────

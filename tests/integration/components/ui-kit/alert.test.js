@@ -11,9 +11,6 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
 
 // ── Mount helper ──────────────────────────────────────────────────────────────
 
-// The alert renders only the box — overlay-surface (the real component here)
-// owns the backdrop and routes a self-click through the overlay context's
-// dismiss(), separate from the alert's own close(outcome) on cancel/confirm.
 function makeWrapper(props = {}, overrides = {}) {
   const close = vi.fn()
   const dismiss = vi.fn()
@@ -64,18 +61,7 @@ describe('UiAlert — confirm', () => {
   })
 })
 
-// ── dismissal via the overlay-surface backdrop ────────────────────────────────
-
-describe('UiAlert — backdrop dismissal', () => {
-  test('a click on the overlay-surface routes through the overlay context dismiss, not close', async () => {
-    const { wrapper, close, dismiss } = makeWrapper({ confirmLabel: 'Delete it' })
-
-    await wrapper.find('[data-testid="overlay-surface"]').trigger('click')
-
-    expect(dismiss).toHaveBeenCalledTimes(1)
-    expect(close).not.toHaveBeenCalled()
-  })
-
+describe('UiAlert — box click', () => {
   test('clicking inside the alert box does not dismiss or close it', async () => {
     const { wrapper, close, dismiss } = makeWrapper({ confirmLabel: 'Delete it' })
 

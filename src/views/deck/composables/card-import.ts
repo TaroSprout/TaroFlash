@@ -1,7 +1,8 @@
+import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { computed, ref, type InjectionKey } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useBulkInsertCardsInDeckMutation } from '@/api/cards'
-import { useOverlay } from '@/composables/overlay/use-overlay'
+import { useOverlay } from '@/overlay/open'
 import { useNoticeStore } from '@/stores/notice-store'
 import SkippedLinesDialog from '@/views/deck/card-import/skipped-lines-dialog.vue'
 import { emitSfx } from '@/sfx/bus'
@@ -151,7 +152,10 @@ export function useCardImport({ editor, shell }: Options) {
 
   /** Show the lines the file held that couldn't become cards. Read-only — it changes nothing. */
   function openSkippedLines() {
-    open(SkippedLinesDialog, { props: { lines: skipped.value }, presentation: 'dialog' })
+    open(SkippedLinesDialog, {
+      props: { lines: skipped.value },
+      placement: dialogCardPlacement('sm')
+    })
   }
 
   function discardDraft() {

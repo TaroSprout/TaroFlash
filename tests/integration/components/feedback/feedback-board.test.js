@@ -1,3 +1,4 @@
+import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import { shallowMount, flushPromises } from '@vue/test-utils'
@@ -27,7 +28,7 @@ vi.mock('@/api/feedback', () => ({
   useSubmitFeedbackMutation: () => ({ mutateAsync: vi.fn(), isLoading: { value: false } })
 }))
 
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: () => ({ open: modalOpenMock })
 }))
 
@@ -78,13 +79,6 @@ beforeEach(() => {
   mockRefetch.mockReset()
   mockShake.mockReset()
   mockEmitSfx.mockClear()
-})
-
-describe('FeedbackBoard sheet point', () => {
-  test('opens its window at the feedback-board sheet point', () => {
-    const { wrapper } = mountBoard()
-    expect(wrapper.findComponent(AppWindow).props('sheet_at')).toBe('feedback-board')
-  })
 })
 
 // ── Content ───────────────────────────────────────────────────────────────────
@@ -184,7 +178,7 @@ describe('FeedbackBoard — loading state', () => {
     await wrapper.find('[data-testid="feedback-board__submit-button"]').trigger('click')
 
     expect(modalOpenMock).toHaveBeenCalledWith(FeedbackSubmitDialog, {
-      presentation: 'popup'
+      placement: dialogCardPlacement('lg')
     })
   })
 })
@@ -198,7 +192,7 @@ describe('FeedbackBoard — loading state', () => {
 
 describe('FeedbackBoard — fixed size', () => {
   function rootClasses(wrapper) {
-    return wrapper.find('[data-testid="app-window-root"]').classes()
+    return wrapper.find('[data-testid="feedback-board"]').classes()
   }
 
   test('gates every fixed width and height on the same breakpoint', () => {
@@ -247,7 +241,7 @@ describe('FeedbackBoard — submit dialog wiring', () => {
     const { wrapper } = mountBoard()
     await wrapper.find('[data-testid="feedback-board__submit-button"]').trigger('click')
     expect(modalOpenMock).toHaveBeenCalledWith(FeedbackSubmitDialog, {
-      presentation: 'popup'
+      placement: dialogCardPlacement('lg')
     })
   })
 
