@@ -62,6 +62,7 @@ watch(() => store.mounted, keepRendered, { immediate: true })
     v-for="layer in rendered"
     :key="layer.id"
     :layer="layer"
+    :weight="layer.weight"
     @after-leave="dropRendered(layer.id)"
   >
     <component :is="layer.mount!.component" v-bind="layer.mount!.props" />

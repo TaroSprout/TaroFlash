@@ -24,7 +24,7 @@ import {
 
 type OverlayLayerProps = {
   open?: boolean
-  weight?: LayerWeight
+  weight: LayerWeight
   placement?: PlacementOption
   closesOn?: CloseReason[]
   opener?: () => HTMLElement | undefined
@@ -35,7 +35,7 @@ type OverlayLayerProps = {
 
 const {
   open = false,
-  weight = 'modal',
+  weight,
   placement = 'center',
   closesOn,
   opener,
