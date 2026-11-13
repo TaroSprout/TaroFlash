@@ -39,8 +39,7 @@ function focusWithin(root: HTMLElement) {
 export function useLayerFocus() {
   const store = useOverlayStore()
 
-  const surfaces = new Map<string, HTMLElement>()
-  const observers = new Map<string, { observer: MutationObserver; surface: HTMLElement }>()
+  const observers = new Map<string, MutationObserver>()
   const held_focus = new WeakMap<HTMLElement, HTMLElement>()
 
   function focusIsLost(surface: HTMLElement | undefined): boolean {
@@ -85,32 +84,28 @@ export function useLayerFocus() {
     held_focus.set(surface, e.target as HTMLElement)
   }
 
-  function observeSurface(layer: Layer, surface: HTMLElement) {
-    stopObserving(layer.id)
-
+  function observeSurface(layer_id: string, surface: HTMLElement) {
     const observer = new MutationObserver(() => reclaimFocus(surface))
     observer.observe(surface, { childList: true, subtree: true })
     surface.addEventListener('focusin', holdFocus)
-    observers.set(layer.id, { observer, surface })
+    observers.set(layer_id, observer)
   }
 
-  function stopObserving(layer_id: string) {
-    const watched = observers.get(layer_id)
-
-    if (!watched) return
-
-    watched.observer.disconnect()
-    watched.surface.removeEventListener('focusin', holdFocus)
-    held_focus.delete(watched.surface)
+  function stopObserving(layer_id: string, surface: HTMLElement | undefined) {
+    observers.get(layer_id)?.disconnect()
     observers.delete(layer_id)
+
+    if (!surface) return
+
+    surface.removeEventListener('focusin', holdFocus)
+    held_focus.delete(surface)
   }
 
-  function takeFocus(layer: Layer, surface: HTMLElement) {
-    const known = surfaces.get(layer.id)
-
-    if (known !== surface) observeSurface(layer, surface)
-
-    surfaces.set(layer.id, surface)
+  function takeFocus(layer: Layer, surface: HTMLElement, known: HTMLElement | undefined) {
+    if (known !== surface) {
+      stopObserving(layer.id, known)
+      observeSurface(layer.id, surface)
+    }
 
     if (surface.contains(document.activeElement)) return
     if (known) return reclaimFocus(surface)
@@ -118,10 +113,9 @@ export function useLayerFocus() {
     focusWithin(surface)
   }
 
-  function releaseLayer(layer: Layer) {
-    stopObserving(layer.id)
-    returnFocus(layer, surfaces.get(layer.id))
-    surfaces.delete(layer.id)
+  function releaseLayer({ layer, surface }: SurfaceSnapshot) {
+    stopObserving(layer.id, surface)
+    returnFocus(layer, surface)
   }
 
   function snapshot(): SurfaceSnapshot[] {
@@ -129,15 +123,28 @@ export function useLayerFocus() {
   }
 
   function onSurfacesChange(current: SurfaceSnapshot[], previous: SurfaceSnapshot[] = []) {
-    const current_ids = new Set(current.map(({ layer }) => layer.id))
+    const current_layer_ids = current.map(({ layer }) => layer.id)
+    const current_ids = new Set(current_layer_ids)
+    const previous_entries = previous.map(({ layer, surface }) => [layer.id, surface] as const)
+    const previous_surfaces = new Map(previous_entries)
 
-    for (const { layer } of previous) {
-      if (!current_ids.has(layer.id)) releaseLayer(layer)
+    for (const gone of previous) {
+      if (!current_ids.has(gone.layer.id)) releaseLayer(gone)
     }
 
     for (const { layer, surface } of current) {
-      if (surface) takeFocus(layer, surface)
+      const known = previous_surfaces.get(layer.id)
+
+      if (surface) takeFocus(layer, surface, known)
+      else if (known) stopObserving(layer.id, known)
     }
+  }
+
+  function stopAll() {
+    for (const { layer, surface } of snapshot()) stopObserving(layer.id, surface)
+    for (const observer of observers.values()) observer.disconnect()
+
+    observers.clear()
   }
 
   function onKeydown(e: KeyboardEvent) {
@@ -169,7 +176,7 @@ export function useLayerFocus() {
   document.addEventListener('keydown', onKeydown, true)
   onScopeDispose(() => {
     document.removeEventListener('keydown', onKeydown, true)
-    for (const layer_id of observers.keys()) stopObserving(layer_id)
+    stopAll()
   })
 
   watch(snapshot, onSurfacesChange, { flush: 'post' })
