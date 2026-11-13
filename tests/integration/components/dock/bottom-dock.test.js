@@ -1,5 +1,7 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
+import messages from '@intlify/unplugin-vue-i18n/messages'
 import { nextTick } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import '@/styles/main.css'
@@ -43,6 +45,8 @@ vi.mock('@floating-ui/vue', () => ({
 }))
 
 import BottomDock from '@/components/dock/bottom-dock.vue'
+
+const { t } = createI18n({ locale: 'en-us', legacy: false, messages }).global
 
 let wrapper
 
@@ -115,7 +119,7 @@ describe('BottomDock — row order', () => {
       { kind: 'more', items: [{ icon: 'plus', label: 'x', onPick: () => {} }] }
     ])
 
-    expect(rowOrder()).toEqual(['TaroPhone', 'main', 'more'])
+    expect(rowOrder()).toEqual([t('phone.launcher.title'), 'main', 'more'])
   })
 
   test('renders one cell per slot', () => {

@@ -1,5 +1,7 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
+import messages from '@intlify/unplugin-vue-i18n/messages'
 import { createTestingPinia } from '@pinia/testing'
 import { useOverlayStore } from '@/stores/overlay-stack'
 import '@/styles/main.css'
@@ -32,6 +34,8 @@ vi.mock('@floating-ui/vue', () => ({
 }))
 
 import DockKey from '@/components/dock/dock-key.vue'
+
+const { t } = createI18n({ locale: 'en-us', legacy: false, messages }).global
 
 let wrapper
 let consoleError
@@ -165,7 +169,7 @@ describe('DockKey — TaroPhone slot', () => {
   test('is named TaroPhone', () => {
     mountKey({ kind: 'taro-phone' })
 
-    expect(button().attributes('aria-label')).toBe('TaroPhone')
+    expect(button().attributes('aria-label')).toBe(t('phone.launcher.title'))
   })
 
   test('is a non-main icon-only key', () => {
@@ -188,7 +192,7 @@ describe('DockKey — More slot', () => {
   test('names the trigger More', () => {
     mountKey({ kind: 'more', items: items(vi.fn()) })
 
-    expect(trigger().attributes('aria-label')).toBe('More')
+    expect(trigger().attributes('aria-label')).toBe(t('dock.more-key.label'))
   })
 
   test('opening lists one option per item, in order', async () => {

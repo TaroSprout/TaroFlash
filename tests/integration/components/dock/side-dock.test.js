@@ -1,5 +1,7 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
+import messages from '@intlify/unplugin-vue-i18n/messages'
 import { createTestingPinia } from '@pinia/testing'
 import { page } from 'vite-plus/test/browser/context'
 import '@/styles/main.css'
@@ -41,6 +43,8 @@ vi.mock('@floating-ui/vue', () => ({
 }))
 
 import SideDock from '@/components/dock/side-dock.vue'
+
+const { t } = createI18n({ locale: 'en-us', legacy: false, messages }).global
 
 let wrapper
 
@@ -112,7 +116,7 @@ describe('SideDock — groups', () => {
       foot: [{ kind: 'taro-phone' }, { kind: 'more', items: [] }]
     })
 
-    expect(labelsIn('side-dock__foot')).toEqual(['TaroPhone'])
+    expect(labelsIn('side-dock__foot')).toEqual([t('phone.launcher.title')])
     expect(
       wrapper.get('[data-testid="side-dock__foot"]').find('[data-testid="dock-key__more"]').exists()
     ).toBe(true)
