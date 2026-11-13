@@ -714,3 +714,31 @@ describe('UiButton — vertical', () => {
     expect(getComputedStyle(content.element).flexDirection).toBe('row')
   })
 })
+
+describe('UiButton — badge', () => {
+  const badge = (wrapper) => wrapper.find('[data-testid="ui-kit-button__badge"]')
+
+  test('draws a zero count', () => {
+    const wrapper = mountButtonWithSlots({ badge: 0 }, { default: 'Label' })
+
+    expect(badge(wrapper).text()).toBe('0')
+  })
+
+  test('draws a string value', () => {
+    const wrapper = mountButtonWithSlots({ badge: '9+' }, { default: 'Label' })
+
+    expect(badge(wrapper).text()).toBe('9+')
+  })
+
+  test('is absent when undefined', () => {
+    const wrapper = mountButtonWithSlots({}, { default: 'Label' })
+
+    expect(badge(wrapper).exists()).toBe(false)
+  })
+
+  test('is not drawn when icon-only', () => {
+    const wrapper = mountButtonWithSlots({ badge: 3, iconOnly: true, iconLeft: 'plus' })
+
+    expect(badge(wrapper).exists()).toBe(false)
+  })
+})
