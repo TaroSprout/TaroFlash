@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useShortcuts } from '@/composables/shortcuts'
-import { useOverlayStore } from '@/stores/overlay-stack'
+import { useOverlayStore } from '@/overlay/stack'
 import { useMatchMedia } from '@/composables/ui/media-query'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
 import { emitSfx } from '@/sfx/bus'
@@ -50,7 +50,7 @@ function closePhone() {
 function onPageClick(e: Event) {
   if (!store.is_open) return
 
-  if (!isInsidePhone(e) && overlay.entries.length === 0) {
+  if (!isInsidePhone(e) && overlay.mounted.length === 0) {
     closePhone()
   }
 }

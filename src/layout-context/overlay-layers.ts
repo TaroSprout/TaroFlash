@@ -1,11 +1,8 @@
-export type OverlayLayer = 'dialogs' | 'popovers' | 'toasts' | 'notices'
+export type OverlayLayer = 'stack' | 'toasts'
 
-export const OVERLAY_LAYERS: readonly OverlayLayer[] = Object.freeze([
-  'dialogs',
-  'popovers',
-  'toasts',
-  'notices'
-])
+export const OVERLAY_LAYERS: readonly OverlayLayer[] = Object.freeze(['stack', 'toasts'])
+
+export const PASSIVE_LAYER: OverlayLayer = 'toasts'
 
 export function overlayTarget(layer: OverlayLayer): string {
   return `[data-overlay-layer='${layer}']`

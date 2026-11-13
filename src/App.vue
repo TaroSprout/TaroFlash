@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useNoticeStore } from '@/stores/notice-store'
 import NoticeToast from '@/components/ui-kit/notice/toast.vue'
 import NoticePanel from '@/components/ui-kit/notice/panel.vue'
-import OverlayHost from '@/components/overlay/host.vue'
+import OverlayHost from '@/overlay/host.vue'
 import OverlayFrame from '@/layout-context/overlay-frame.vue'
 import { overlayTarget } from '@/layout-context/overlay-layers'
 import { springScaleIn } from '@/utils/animations/modal'
@@ -122,18 +122,14 @@ onBeforeUnmount(() => {
     </transition-group>
   </teleport>
 
-  <teleport defer :to="overlayTarget('notices')">
-    <notice-panel
-      v-for="item in notice.panel_notices"
-      :key="item.id"
-      :notice="item"
-      @close="notice.removeNotice"
-    />
-  </teleport>
+  <notice-panel
+    v-for="item in notice.panel_notices"
+    :key="item.id"
+    :notice="item"
+    @close="notice.removeNotice"
+  />
 
-  <teleport defer :to="overlayTarget('dialogs')">
-    <overlay-host />
-  </teleport>
+  <overlay-host />
 
   <component :is="PerfOverlay" v-if="PerfOverlay" />
 </template>
