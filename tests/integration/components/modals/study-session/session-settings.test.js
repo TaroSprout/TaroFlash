@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount, flushPromises } from '@vue/test-utils'
+import { userEvent } from 'vitest/browser'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import SessionSettings from '@/views/study-session/session-settings/index.vue'
 
@@ -50,7 +51,7 @@ vi.mock('@/composables/ui/media-query', () => ({
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountSettings() {
-  return mount(SessionSettings)
+  return mount(SessionSettings, { attachTo: document.body })
 }
 
 function findOption(wrapper, label) {
@@ -128,7 +129,7 @@ describe('SessionSettings', () => {
     const trigger = wrapper
       .find('[data-testid="session-settings__rating"] [data-testid="field-row__label"]')
       .find('.ui-tooltip-trigger')
-    trigger.element.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    await userEvent.hover(trigger.element)
     await flushPromises()
 
     const tooltip = document.body.querySelector('[data-testid="ui-tooltip"]')

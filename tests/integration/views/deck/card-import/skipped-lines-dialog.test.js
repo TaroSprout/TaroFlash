@@ -2,7 +2,6 @@ import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { mount as vueMount } from '@vue/test-utils'
 import SkippedLinesDialog from '@/views/deck/card-import/skipped-lines-dialog.vue'
 import { vSfx } from '@/sfx/directive'
-import { waitForScrollSettle } from '../../../../helpers/scroll-settle'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 
@@ -38,8 +37,6 @@ afterEach(() => {
   for (const w of _activeWrappers) w.unmount()
   _activeWrappers = []
 })
-
-const waitForUpdate = waitForScrollSettle
 
 function mountOverflowing(height = 60) {
   const lines = Array.from({ length: 40 }, (_, i) => ({ line: i + 1, text: `bad row ${i + 1}` }))
@@ -83,10 +80,9 @@ describe('card-import/skipped-lines-dialog', () => {
 
   test('the list renders a scroll-region handle once its lines overflow', async () => {
     const wrapper = mountOverflowing()
-    await waitForUpdate()
-
     const list = wrapper.find('[data-testid="skipped-lines-dialog__list"]')
+
+    await expect.poll(() => list.find('[data-testid="scroll-region__handle"]').exists()).toBe(true)
     expect(list.attributes('data-scroll')).toBe('self')
-    expect(list.find('[data-testid="scroll-region__handle"]').exists()).toBe(true)
   })
 })
