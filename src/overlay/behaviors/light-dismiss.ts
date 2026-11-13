@@ -1,6 +1,6 @@
 import { onScopeDispose, watchEffect } from 'vue'
-import type { Layer } from '@/stores/overlay-stack'
-import { useOverlayStore } from '@/stores/overlay-stack'
+import { useOverlayStore } from '../stack'
+import type { Layer } from '../types'
 
 const PRESS_PARTS = ['pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend'] as const
 
@@ -15,7 +15,7 @@ export function useLightDismiss() {
   let listening = false
 
   function letsThrough(layer: Layer, target: Element): boolean {
-    if (holds(layer.surface(), target)) return true
+    if (holds(layer.surface, target)) return true
     if (holds(layer.opener?.(), target)) return true
 
     return layer.passes_through?.(target) ?? false
@@ -27,7 +27,7 @@ export function useLightDismiss() {
     for (let i = store.layers.length - 1; i >= 0; i--) {
       const layer = store.layers[i]
 
-      if (layer.kind !== 'light' || letsThrough(layer, target)) break
+      if (layer.weight !== 'light' || letsThrough(layer, target)) break
 
       outside.push(layer)
     }
@@ -72,9 +72,9 @@ export function useLightDismiss() {
   }
 
   function closesOnScroll(layer: Layer, target: Node): boolean {
-    if (layer.kind !== 'light' || !layer.closes_on.has('scroll')) return false
+    if (layer.weight !== 'light' || !layer.closes_on.has('scroll')) return false
 
-    return !holds(layer.surface(), target)
+    return !holds(layer.surface, target)
   }
 
   function onScroll(e: Event) {
@@ -112,7 +112,7 @@ export function useLightDismiss() {
   onScopeDispose(unlisten)
 
   watchEffect(() => {
-    const has_light = store.layers.some((layer) => layer.kind === 'light')
+    const has_light = store.layers.some((layer) => layer.weight === 'light')
 
     if (has_light) listen()
     else unlisten()

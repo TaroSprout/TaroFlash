@@ -1,8 +1,9 @@
 import { onScopeDispose, watch } from 'vue'
-import type { WatchHandle } from 'vue'
-import type { Layer } from '@/stores/overlay-stack'
-import { useOverlayStore } from '@/stores/overlay-stack'
 import { focusContentArea } from '@/layout-context/content-focus'
+import { useOverlayStore } from '../stack'
+import type { Layer } from '../types'
+
+type SurfaceSnapshot = { layer: Layer; surface: HTMLElement | undefined }
 
 const FOCUSABLE = [
   'a[href]',
@@ -39,7 +40,6 @@ export function useLayerFocus() {
   const store = useOverlayStore()
 
   const surfaces = new Map<string, HTMLElement>()
-  const pending = new Map<string, WatchHandle>()
 
   function focusIsLost(surface: HTMLElement | undefined): boolean {
     const active = document.activeElement
@@ -56,71 +56,47 @@ export function useLayerFocus() {
 
     if (isShowing(opener)) return focusWithin(opener)
 
-    const host = store.layers.find((candidate) => candidate.id === layer.host)?.surface()
+    const host = store.find(layer.host)?.surface
 
     if (isShowing(host)) return focusWithin(host)
 
     focusContentArea()
   }
 
-  function focusSurface(layer: Layer, surface: HTMLElement) {
+  function takeFocus(layer: Layer, surface: HTMLElement) {
+    const first_surface = !surfaces.has(layer.id)
     surfaces.set(layer.id, surface)
 
-    if (surface.contains(document.activeElement)) return
+    if (!first_surface || surface.contains(document.activeElement)) return
 
     focusWithin(surface)
   }
 
-  function stopPending(layer_id: string) {
-    pending.get(layer_id)?.stop()
-    pending.delete(layer_id)
-  }
-
-  function onLateSurface(layer: Layer, surface: HTMLElement | undefined) {
-    if (!surface) return
-
-    stopPending(layer.id)
-    focusSurface(layer, surface)
-  }
-
-  function takeFocus(layer: Layer) {
-    const surface = layer.surface()
-
-    if (surface) return focusSurface(layer, surface)
-
-    const handle = watch(layer.surface, (late) => onLateSurface(layer, late), { flush: 'post' })
-    pending.set(layer.id, handle)
-  }
-
   function releaseLayer(layer: Layer) {
-    stopPending(layer.id)
-
-    const surface = surfaces.get(layer.id) ?? layer.surface()
-    returnFocus(layer, surface)
+    returnFocus(layer, surfaces.get(layer.id))
     surfaces.delete(layer.id)
   }
 
-  function onLayersChange(current: Layer[], previous: Layer[] = []) {
-    const current_layer_ids = current.map((layer) => layer.id)
-    const current_ids = new Set(current_layer_ids)
-    const previous_layer_ids = previous.map((layer) => layer.id)
-    const previous_ids = new Set(previous_layer_ids)
+  function snapshot(): SurfaceSnapshot[] {
+    return store.layers.map((layer) => ({ layer, surface: layer.surface }))
+  }
 
-    for (const layer of previous) {
-      if (current_ids.has(layer.id)) continue
+  function onSurfacesChange(current: SurfaceSnapshot[], previous: SurfaceSnapshot[] = []) {
+    const current_ids = new Set(current.map(({ layer }) => layer.id))
 
-      releaseLayer(layer)
+    for (const { layer } of previous) {
+      if (!current_ids.has(layer.id)) releaseLayer(layer)
     }
 
-    for (const layer of current) {
-      if (!previous_ids.has(layer.id)) takeFocus(layer)
+    for (const { layer, surface } of current) {
+      if (surface) takeFocus(layer, surface)
     }
   }
 
   function onKeydown(e: KeyboardEvent) {
     if (e.key !== 'Tab') return
 
-    const surface = store.top?.surface()
+    const surface = store.top?.surface
 
     if (!isShowing(surface)) return
 
@@ -145,7 +121,6 @@ export function useLayerFocus() {
 
   document.addEventListener('keydown', onKeydown, true)
   onScopeDispose(() => document.removeEventListener('keydown', onKeydown, true))
-  onScopeDispose(() => [...pending.keys()].forEach(stopPending))
 
-  watch(() => [...store.layers], onLayersChange, { flush: 'post' })
+  watch(snapshot, onSurfacesChange, { flush: 'post' })
 }
