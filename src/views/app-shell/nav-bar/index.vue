@@ -53,22 +53,6 @@ const back_key_look = computed(() =>
 </template>
 
 <style scoped>
-@media (width < 40rem) {
-  .layout-frame:not([data-layout-mode]) .nav-bar__leaf {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    translate: -50% -50%;
-  }
-}
-
-@media (width >= 40rem) {
-  .layout-frame:not([data-layout-mode]) .nav-bar__back-key {
-    position: absolute;
-    left: max(16px, env(safe-area-inset-left));
-  }
-}
-
 .layout-frame[data-layout-mode='bottom-dock'] .nav-bar__leaf {
   position: absolute;
   left: 50%;
