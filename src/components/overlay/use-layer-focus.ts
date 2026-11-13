@@ -1,6 +1,7 @@
 import { onScopeDispose, watch } from 'vue'
 import type { Layer } from '@/stores/overlay-stack'
 import { useOverlayStore } from '@/stores/overlay-stack'
+import { focusContentArea } from '@/layout-context/content-focus'
 
 const FOCUSABLE = [
   'a[href]',
@@ -33,10 +34,6 @@ function focusWithin(root: HTMLElement) {
   root.focus({ preventScroll: true })
 }
 
-function focusMainContent() {
-  document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
-}
-
 export function useLayerFocus() {
   const store = useOverlayStore()
 
@@ -61,7 +58,7 @@ export function useLayerFocus() {
 
     if (isShowing(host)) return focusWithin(host)
 
-    focusMainContent()
+    focusContentArea()
   }
 
   function takeFocus(layer: Layer) {
