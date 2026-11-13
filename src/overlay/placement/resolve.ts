@@ -39,13 +39,16 @@ export function anchoredOf(placement: PlacementOption): AnchoredPlacement | unde
 export function useSheetPoint(point: SheetPoint | undefined): Ref<boolean> {
   if (!point) return NEVER
 
-  return useMediaQuery(sheetPointMedia(point))
+  const media = sheetPointMedia(point)
+
+  return useMediaQuery(media)
 }
 
 export function useResolvedPlacement(
   placement: MaybeRefOrGetter<PlacementOption>
 ): ComputedRef<ResolvedPlacement> {
-  const point = sheetPointOf(toValue(placement))
+  const current = toValue(placement)
+  const point = sheetPointOf(current)
   const below_point = useSheetPoint(point)
 
   return computed(() => {

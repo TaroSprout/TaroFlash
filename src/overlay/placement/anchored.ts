@@ -57,6 +57,7 @@ function sizeMiddleware(placement: AnchoredPlacement): Middleware[] {
         if (placement.match_reference_width) {
           elements.floating.style.minWidth = `${rects.reference.width}px`
         }
+
         if (placement.fit_viewport) {
           elements.floating.style.setProperty(
             '--popover-available-height',

@@ -19,17 +19,24 @@ export function useOverlayRecede() {
   function recedeLayer(layer: Layer) {
     receded_ids.add(layer.id)
 
-    if (layer.surface) recedeModal(layer.surface, isDowngraded(layer.surface))
+    if (layer.surface) {
+      const downgraded = isDowngraded(layer.surface)
+      recedeModal(layer.surface, downgraded)
+    }
   }
 
   function restoreLayer(layer: Layer) {
     receded_ids.delete(layer.id)
 
-    if (layer.surface) restoreModal(layer.surface, isDowngraded(layer.surface))
+    if (layer.surface) {
+      const downgraded = isDowngraded(layer.surface)
+      restoreModal(layer.surface, downgraded)
+    }
   }
 
   function forgetGone() {
-    const ids = new Set(store.layers.map((layer) => layer.id))
+    const layer_ids = store.layers.map((layer) => layer.id)
+    const ids = new Set(layer_ids)
 
     for (const id of receded_ids) {
       if (!ids.has(id)) receded_ids.delete(id)
@@ -43,6 +50,7 @@ export function useOverlayRecede() {
 
     for (const layer of store.layers) {
       const should_be_receded = layer.weight === 'modal' && layer.id !== top_id
+
       if (should_be_receded && !receded_ids.has(layer.id)) recedeLayer(layer)
       else if (!should_be_receded && receded_ids.has(layer.id)) restoreLayer(layer)
     }

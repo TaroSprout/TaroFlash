@@ -33,6 +33,8 @@ export function useOverlay() {
       settle = resolve
     })
 
+    const raw_component = markRaw(component)
+
     store.add({
       id,
       weight: opts.weight ?? 'modal',
@@ -42,7 +44,7 @@ export function useOverlay() {
       passes_through: opts.passes_through,
       veto: opts.veto,
       mount: {
-        component: markRaw(component),
+        component: raw_component,
         props: opts.props ?? {},
         settle: settle as (outcome: unknown) => void
       }
