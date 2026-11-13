@@ -49,7 +49,10 @@ export function useLightDismiss() {
   }
 
   function onPressPart(e: Event) {
-    if (pending.length > 0) swallow(e)
+    if (pending.length === 0) return
+
+    if (e.type === 'mousedown') e.preventDefault()
+    swallow(e)
   }
 
   function onPressCancel() {
