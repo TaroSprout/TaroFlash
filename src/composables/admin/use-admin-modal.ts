@@ -1,4 +1,4 @@
-import { useOverlay } from '@/composables/overlay/use-overlay'
+import { useOverlay } from '@/overlay/open'
 import AdminComponent from '@/views/admin/index.vue'
 
 /** Opens the Admin Tools modal. Shared by the phone launcher and any other entry point. */
@@ -7,7 +7,6 @@ export function useAdminModal() {
 
   function open_admin() {
     return open(AdminComponent, {
-      presentation: 'dialog',
       open_sfx: 'dialog.open',
       close_sfx: 'dialog.close'
     })

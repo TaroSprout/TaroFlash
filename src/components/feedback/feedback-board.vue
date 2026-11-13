@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { useI18n } from 'vue-i18n'
 import { useTemplateRef, watch } from 'vue'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
@@ -7,20 +8,20 @@ import FeedbackCard from './feedback-card.vue'
 import FeedbackSkeleton from './skeleton.vue'
 import FeedbackSubmitDialog from './feedback-submit-dialog.vue'
 import { useFeedbackItemsQuery } from '@/api/feedback'
-import { useOverlay } from '@/composables/overlay/use-overlay'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useOverlay } from '@/overlay/open'
+import { useLayerContext } from '@/overlay/context'
 import { emitSfx } from '@/sfx/bus'
 import { shake } from '@/utils/animations/shake'
 
 const { t } = useI18n()
 const { open } = useOverlay()
-const { dismiss } = useOverlayContext()
+const { dismiss } = useLayerContext()
 const { data: items, status, refetch } = useFeedbackItemsQuery()
 const error_message = useTemplateRef<HTMLElement>('error_message')
 
 function onSubmitPress() {
   emitSfx('dialog.open-chime')
-  open(FeedbackSubmitDialog, { presentation: 'popup' })
+  open(FeedbackSubmitDialog, { placement: dialogCardPlacement('lg') })
 }
 
 // A repeat failure holds `status` at 'error' on both sides, so check it after the refetch
@@ -47,7 +48,6 @@ watch(status, (current) => {
     data-testid="feedback-board"
     data-palette="green"
     class="msm:h-196 msm:w-170 [--scroll-content-inset:--spacing(5)] msm:[--scroll-content-inset:--spacing(20)]"
-    sheet_at="feedback-board"
     :title="t('feedback-board.title')"
     scroll_body
     @close="dismiss()"

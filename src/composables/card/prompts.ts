@@ -1,6 +1,7 @@
+import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { useI18n } from 'vue-i18n'
 import { useAlert } from '@/composables/alert'
-import { useOverlay } from '@/composables/overlay/use-overlay'
+import { useOverlay } from '@/overlay/open'
 import { emitSfx } from '@/sfx/bus'
 import MoveCardsModal from '@/components/card-actions/move-cards-modal.vue'
 
@@ -44,7 +45,7 @@ export function useCardPrompts() {
     emitSfx('dialog.open')
 
     const { result } = open<{ deck_id: number } | undefined>(MoveCardsModal, {
-      presentation: 'popup',
+      placement: dialogCardPlacement('md'),
       props: { cards, count, current_deck_id, move }
     })
 

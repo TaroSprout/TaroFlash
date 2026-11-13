@@ -9,14 +9,14 @@ import PaymentStatus from './payment-status.vue'
 import SuccessView from './success-view.vue'
 import CheckoutFooter from './checkout-footer.vue'
 import { useCheckout, type CheckoutResponse } from './use-checkout'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext } from '@/overlay/context'
 import { policy } from '@/platform/policy'
 import { openExternal } from '@/platform/links'
 
 export type { CheckoutResponse }
 
 const { t } = useI18n()
-const { close, dismiss } = useOverlayContext()
+const { close, dismiss } = useLayerContext()
 const is_website = policy.payments === 'website'
 const checkout = is_website ? null : useCheckout(close)
 const status = computed(() => checkout?.status.value ?? 'form')

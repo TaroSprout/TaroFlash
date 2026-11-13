@@ -9,7 +9,7 @@ import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import ScriptSelect from './script-select.vue'
 import { useStartLessonMutation, EdgeFunctionError } from '@/api/lessons'
 import type { LessonUploadProgress } from '@/api/lessons'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext } from '@/overlay/context'
 
 export type UploadLessonResponse = Lesson | undefined
 
@@ -23,7 +23,7 @@ const { collection_id } = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { close, dismiss } = useOverlayContext()
+const { close, dismiss } = useLayerContext()
 const start = useStartLessonMutation()
 
 const title = ref('')
@@ -112,7 +112,6 @@ function errorKeyFor(error: unknown): string {
     data-testid="upload-lesson-container"
     data-palette="blue"
     class="sm:w-150"
-    sheet_at="lesson-upload"
     :title="t('audio-reader.upload.title')"
     @close="dismiss"
   >

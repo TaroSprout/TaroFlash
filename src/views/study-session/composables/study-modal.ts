@@ -1,4 +1,5 @@
-import { useOverlay } from '@/composables/overlay/use-overlay'
+import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
+import { useOverlay } from '@/overlay/open'
 import StudySession from '@/views/study-session/index.vue'
 
 export function useStudyModal() {
@@ -13,7 +14,7 @@ export function useStudyModal() {
   function start(deck_ids: number[]) {
     return open(StudySession, {
       props: { deck_ids },
-      presentation: 'popup',
+      placement: dialogCardPlacement('lg'),
       open_sfx: 'notice.info'
     }).result
   }
