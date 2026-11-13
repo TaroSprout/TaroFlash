@@ -228,10 +228,12 @@ describe('OverlayLayer focus return without an opener', () => {
       })
     )
     wrappers.push(focus_host)
+    const early = document.createElement('button')
     const trigger = document.createElement('button')
-    document.body.appendChild(trigger)
-    trigger.focus()
+    document.body.append(early, trigger)
+    early.focus()
     const wrapper = mountLayer({ open: false })
+    trigger.focus()
 
     await wrapper.setProps({ open: true })
     await flushPromises()
@@ -241,6 +243,7 @@ describe('OverlayLayer focus return without an opener', () => {
     await flushPromises()
 
     expect(document.activeElement).toBe(trigger)
+    early.remove()
     trigger.remove()
   })
 })

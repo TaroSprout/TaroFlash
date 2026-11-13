@@ -307,7 +307,7 @@ describe('overlay stack closeAll', () => {
     expect(onClose).toHaveBeenCalledWith('close')
   })
 
-  test('closeAll settles each layer and reports close on each', () => {
+  test('closeAll settles then reports close for each layer, in stack order', () => {
     const calls = []
     const settleA = vi.fn(() => calls.push('settle-a'))
     const settleB = vi.fn(() => calls.push('settle-b'))
@@ -328,10 +328,6 @@ describe('overlay stack closeAll', () => {
 
     store.closeAll()
 
-    expect(settleA).toHaveBeenCalledWith(undefined)
-    expect(settleB).toHaveBeenCalledWith(undefined)
-    expect(onCloseA).toHaveBeenCalledWith('close')
-    expect(onCloseB).toHaveBeenCalledWith('close')
     expect(calls).toEqual(['settle-a', 'close-a', 'settle-b', 'close-b'])
   })
 

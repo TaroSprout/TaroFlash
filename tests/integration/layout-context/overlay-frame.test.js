@@ -107,8 +107,7 @@ describe('OverlayFrame', () => {
     report(measurementOf(800))
     await nextTick()
 
-    const stack = document.querySelector(overlayTarget('stack'))
-    expect(stack.querySelector('[data-testid="teleported"]')).not.toBeNull()
+    expect(layer('stack').find('[data-testid="teleported"]').exists()).toBe(true)
   })
 
   test('the stack layer resets the dock clearance to 0px', async () => {

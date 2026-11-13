@@ -223,7 +223,7 @@ describe('useAnchoredPlacement options', () => {
     await flushPromises()
 
     expect(result.style.value.position).toBe('fixed')
-    expect(result.style.value.left).toBeDefined()
+    expect(result.style.value.left).toBe('290px')
   })
 
   test('an inactive placement never positions', async () => {
@@ -246,7 +246,7 @@ describe('useAnchoredPlacement options', () => {
 
     await result.placed()
 
-    expect(result.style.value.left).toBeDefined()
+    expect(result.style.value.left).toBe('290px')
   })
 
   test('placed resolves immediately when already positioned', async () => {

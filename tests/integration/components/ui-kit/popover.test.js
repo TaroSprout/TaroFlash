@@ -41,7 +41,7 @@ function mountWithFrame(
   })
   const wrapper = mount(Harness, { attachTo: document.body })
   wrappers.push(wrapper)
-  wrapper.props = props
+  wrapper.popover_props = props
   return wrapper
 }
 
@@ -172,8 +172,8 @@ describe('UiPopover inside an anchored placement', () => {
     const wrapper = mountWithFrame({ transition_duration: 100 })
     await flushPromises()
 
-    wrapper.props.transition_duration = 400
-    wrapper.props.pop = false
+    wrapper.popover_props.transition_duration = 400
+    wrapper.popover_props.pop = false
     await nextTick()
 
     expect(placement_result.look.value.fade_ms).toBe(400)
