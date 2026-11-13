@@ -6,6 +6,7 @@ import UiPopover from '@/components/ui-kit/popover.vue'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { setActivePinia, createPinia } from 'pinia'
 import { useLightDismiss } from '@/components/overlay/use-light-dismiss'
+import { useLayerFocus } from '@/components/overlay/use-layer-focus'
 import { useOverlayStore } from '@/stores/overlay-stack'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -299,6 +300,48 @@ describe('UiPopover', () => {
     anchor.remove()
     outside.remove()
     expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
+  test('a press outside an open popover does not move focus to an outside input', async () => {
+    const input = document.createElement('input')
+    document.body.appendChild(input)
+    const wrapper = mountPopover({ open: false, mode: 'click' })
+    await wrapper.setProps({ open: true })
+    const init = { bubbles: true, cancelable: true, composed: true }
+
+    input.dispatchEvent(new PointerEvent('pointerdown', init))
+    const down = new MouseEvent('mousedown', init)
+    input.dispatchEvent(down)
+
+    expect(down.defaultPrevented).toBe(true)
+    expect(document.activeElement).not.toBe(input)
+  })
+
+  test('esc on a teleported popover with anchor_el returns focus to the anchor', async () => {
+    const focus_app = createApp({
+      setup() {
+        useLayerFocus()
+        return () => null
+      }
+    })
+    focus_app.mount(document.createElement('div'))
+    const anchor = document.createElement('button')
+    anchor.dataset.testid = 'popover-external-anchor'
+    document.body.appendChild(anchor)
+
+    const wrapper = mountPopover({ open: false, mode: 'click', teleport: true, anchor_el: anchor })
+    await wrapper.setProps({ open: true })
+    await flushPromises()
+    const panel = document.body.querySelector('[data-testid="ui-kit-popover"]')
+    expect(panel.contains(document.activeElement)).toBe(true)
+
+    await useOverlayStore().layers[0].requestClose('esc')
+    await wrapper.setProps({ open: false })
+    await flushPromises()
+
+    const focused = document.activeElement
+    focus_app.unmount()
+    expect(focused).toBe(anchor)
   })
 
   // ── open prop and layer stay in sync ─────────────────────────

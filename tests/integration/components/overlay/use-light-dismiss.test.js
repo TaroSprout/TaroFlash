@@ -136,6 +136,62 @@ describe('useLightDismiss', () => {
     expect(seen.click).toHaveBeenCalledTimes(1)
   })
 
+  test('a swallowed outside mousedown is default-prevented', async () => {
+    const outside = element('button')
+    mountDismiss()
+    await open(makeLayerInit('pop', { surface: () => element() }))
+
+    firePointer(outside, 'pointerdown')
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, composed: true })
+    outside.dispatchEvent(event)
+
+    expect(event.defaultPrevented).toBe(true)
+  })
+
+  test('an opener mousedown is not default-prevented', async () => {
+    const opener = element('button')
+    mountDismiss()
+    await open(makeLayerInit('pop', { surface: () => element(), opener: () => opener }))
+
+    firePointer(opener, 'pointerdown')
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, composed: true })
+    opener.dispatchEvent(event)
+
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  test('a passes-through mousedown is not default-prevented', async () => {
+    const word = element('span')
+    mountDismiss()
+    await open(
+      makeLayerInit('pop', {
+        surface: () => element(),
+        passes_through: (target) => word.contains(target)
+      })
+    )
+
+    firePointer(word, 'pointerdown')
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, composed: true })
+    word.dispatchEvent(event)
+
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  test('a cancelled press leaves its pointerdown unprevented', async () => {
+    const outside = element()
+    mountDismiss()
+    await open(makeLayerInit('pop', { surface: () => element() }))
+
+    const event = new PointerEvent('pointerdown', {
+      bubbles: true,
+      cancelable: true,
+      composed: true
+    })
+    outside.dispatchEvent(event)
+
+    expect(event.defaultPrevented).toBe(false)
+  })
+
   test('a cancelled press (a swipe) leaves the layer open', async () => {
     const outside = element()
     mountDismiss()
