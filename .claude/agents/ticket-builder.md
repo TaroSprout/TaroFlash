@@ -65,6 +65,8 @@ before you write (→ [`git-workflow`](../rules/git-workflow.md)).
 
 ## Loop
 
+0. **Orient with `ripwire . --pack-task="<the payload's goal>"`** before opening files
+   ([`ripwire`](../knowledge/ripwire.md) — read it first; it owns the `.vue` blind spot).
 1. **Irreversible or cross-ticket-critical work first**, so partial work still carries it.
 2. Implement to the payload — every acceptance criterion in the ticket's words, held to its Story
    contract and epic decisions, or the freeform instruction/fix as given.
@@ -74,6 +76,10 @@ before you write (→ [`git-workflow`](../rules/git-workflow.md)).
    before you report — every ticket, including a one-line change. `vp check` can pass while
    `vue-tsc` still fails ([`toolchain`](../rules/toolchain.md)), and diff size is never grounds to
    skip either gate.
+5. **`ripwire . --quality-delta=<named-base>..HEAD` after your last commit** — fix every
+   `gating="1"` row outside `tests/**`, commit, and re-run until it exits 0; a row you judge not a
+   defect, and every gating row in `tests/**`, goes in your report
+   ([`ripwire → The quality gate`](../knowledge/ripwire.md#the-quality-gate)).
 
 **Partial and committed beats complete and parked — including the report.** Out of road means commit
 what you have, name what you never reached, and report anyway. There is never a turn that ends with
@@ -99,6 +105,7 @@ ignore`, `c8 ignore`) or `COPY-TBD`. How you verified something, or a prompt
 ## Output
 
 Branch name; what changed per file; whether `vp check` and `pnpm type-check` passed;
+the `--quality-delta` exit code, plus every gating row left unfixed with its one-line reason;
 for a ticket, each acceptance criterion marked met or unmet with a one-line reason for any unmet; for
 a freeform build or fix, the instruction restated against what landed; what a test should cover;
 every `COPY-TBD` you left, with its file and line; every Notion page you fetched beyond the brief;
