@@ -18,6 +18,7 @@ export type ButtonProps = {
   neutral?: boolean
   inverted?: boolean
   iconOnly?: boolean
+  vertical?: boolean
   roundedFull?: boolean
   iconRight?: string
   iconLeft?: string
@@ -38,6 +39,7 @@ export type ButtonProps = {
   // Keep the muted disabled styling but still let clicks reach the handler —
   // used to surface a validation error when the user clicks a blocked action.
   clickWhenDisabled?: boolean
+  badge?: number | string
 }
 
 const {
@@ -45,6 +47,7 @@ const {
   variant = 'solid',
   neutral = false,
   iconOnly = false,
+  vertical = false,
   iconRight,
   iconLeft,
   fancyHover = true,
@@ -54,7 +57,8 @@ const {
   playOnTap = true,
   tapAnimate = false,
   disabled = false,
-  clickWhenDisabled = false
+  clickWhenDisabled = false,
+  badge
 } = defineProps<ButtonProps>()
 
 // The button owns its action: consumers listen on @press, not native @click, so
@@ -123,6 +127,7 @@ function onClick(e: MouseEvent) {
       `ui-kit-btn--${variant}`,
       {
         'ui-kit-btn--icon-only': iconOnly,
+        'ui-kit-btn--vertical': vertical,
         'ui-kit-btn--neutral': neutral,
         'ui-kit-btn--inverted': inverted,
         'ui-kit-btn--split': has_trailing,
@@ -144,6 +149,13 @@ function onClick(e: MouseEvent) {
       <div v-if="!iconOnly" class="btn-label" data-testid="ui-kit-button__label">
         <slot></slot>
       </div>
+      <span
+        v-if="badge !== undefined"
+        data-testid="ui-kit-button__badge"
+        class="rounded-full px-2 bg-(--btn-text-color) text-(--btn-bg-color)"
+      >
+        {{ badge }}
+      </span>
       <ui-icon v-if="iconRight" class="btn-icon btn-icon--right" :src="iconRight" />
     </div>
 
@@ -357,6 +369,15 @@ function onClick(e: MouseEvent) {
      out too narrow and the button visually overflows it. */
   width: var(--btn-height);
   aspect-ratio: 1/1;
+}
+
+.ui-kit-btn.ui-kit-btn--vertical {
+  height: auto;
+}
+
+.ui-kit-btn--vertical .btn-content {
+  flex-direction: column;
+  padding: var(--btn-padding-x) var(--btn-padding-y);
 }
 
 .ui-kit-btn .btn-trailing {

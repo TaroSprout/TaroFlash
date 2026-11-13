@@ -5,6 +5,7 @@ import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada, useQueryCache } from '@pinia/colada'
 import AuthenticatedView from '@/views/app-shell/authenticated.vue'
 import { useOverlayStore } from '@/stores/overlay-stack'
+import Dock from '@/components/dock/dock.vue'
 import { makeEntryInit } from '@tests/fixtures/overlay'
 
 const FakeRouteComponent = defineComponent({
@@ -57,6 +58,31 @@ const { mockUseResumeStudySession, mockUseRouteTransition, mockMemberStoreState,
     mockMemberStoreState: { pending_deletion: false },
     mockOpenNotice: vi.fn()
   }))
+
+const { mockMarkScreenLoading, mockMarkScreenReady } = vi.hoisted(() => ({
+  mockMarkScreenLoading: vi.fn(),
+  mockMarkScreenReady: vi.fn()
+}))
+
+vi.mock('@/components/dock/declarations', () => ({
+  markScreenLoading: mockMarkScreenLoading,
+  markScreenReady: mockMarkScreenReady,
+  useResolvedDock: vi.fn(),
+  useDockDeclaration: vi.fn()
+}))
+
+const SuspenseProbe = defineComponent({
+  name: 'SuspenseProbe',
+  emits: ['pending', 'resolve'],
+  setup(_props, { emit, slots }) {
+    return () =>
+      h('div', [
+        h('button', { 'data-testid': 'suspense-probe__pending', onClick: () => emit('pending') }),
+        h('button', { 'data-testid': 'suspense-probe__resolve', onClick: () => emit('resolve') }),
+        slots.default?.()
+      ])
+  }
+})
 
 const { mockRoute, mockSetRefreshable, mockOnRefresh } = vi.hoisted(() => ({
   mockRoute: { meta: {} },
@@ -181,6 +207,42 @@ describe('AuthenticatedView', () => {
     expect(wrapper.findComponent({ name: 'FakeRouteComponent' }).exists()).toBe(true)
   })
 
+  describe('route loading', () => {
+    function mountProbed() {
+      return mountAuthenticated({
+        renderRouteSlot: true,
+        extraStubs: { Suspense: SuspenseProbe }
+      })
+    }
+
+    beforeEach(() => {
+      mockMarkScreenLoading.mockClear()
+      mockMarkScreenReady.mockClear()
+    })
+
+    test('marks the route loading and runs the transition hook when its suspense goes pending', async () => {
+      const wrapper = mountProbed()
+      await flushPromises()
+      const { onSuspensePending } = mockUseRouteTransition.mock.results.at(-1).value
+
+      await wrapper.get('[data-testid="suspense-probe__pending"]').trigger('click')
+
+      expect(mockMarkScreenLoading).toHaveBeenCalledExactlyOnceWith('fake-route')
+      expect(onSuspensePending).toHaveBeenCalledOnce()
+    })
+
+    test('marks the route ready and runs the transition hook when its suspense resolves', async () => {
+      const wrapper = mountProbed()
+      await flushPromises()
+      const { onSuspenseResolve } = mockUseRouteTransition.mock.results.at(-1).value
+
+      await wrapper.get('[data-testid="suspense-probe__resolve"]').trigger('click')
+
+      expect(mockMarkScreenReady).toHaveBeenCalledExactlyOnceWith('fake-route')
+      expect(onSuspenseResolve).toHaveBeenCalledOnce()
+    })
+  })
+
   // ── pending-deletion watcher ───────────────────────────────────
 
   describe('pending-deletion watcher', () => {
@@ -272,6 +334,14 @@ describe('AuthenticatedView', () => {
 
       expect(dock.findComponent({ name: 'TaroPhone' }).exists()).toBe(true)
       expect(dock.findComponent({ name: 'MobileDockHost' }).exists()).toBe(true)
+    })
+
+    test('puts the dock in the dock slot', () => {
+      const wrapper = mountAuthenticated()
+
+      const dock = wrapper.find('[data-testid="app-frame__dock"]')
+
+      expect(dock.findComponent(Dock).exists()).toBe(true)
     })
 
     test('puts the router-view outlet in the content slot', () => {

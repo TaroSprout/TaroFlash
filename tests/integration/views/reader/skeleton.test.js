@@ -5,13 +5,19 @@ import { page } from 'vite-plus/test/browser/context'
 import ReaderSkeleton from '@/views/reader/skeleton.vue'
 
 let wrapper
+let hosts = []
 
-afterEach(() => wrapper?.unmount())
+afterEach(() => {
+  wrapper?.unmount()
+  hosts.forEach((host) => host.remove())
+  hosts = []
+})
 
 async function mountIn(width, gutter = 0) {
   const host = document.createElement('div')
-  host.style.cssText = `width: ${width}px; --nav-height: 0px; --content-padding: ${gutter}px`
+  host.style.cssText = `width: ${width}px; --header-height: 0px; --content-padding: ${gutter}px`
   document.body.appendChild(host)
+  hosts.push(host)
   wrapper = mount(ReaderSkeleton, { attachTo: host })
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   await flushPromises()
@@ -20,11 +26,15 @@ async function mountIn(width, gutter = 0) {
 
 describe('ReaderSkeleton', () => {
   test('wears the reader frame, so its viewport is the reader viewport', () => {
-    wrapper = mount(ReaderSkeleton)
+    const host = document.createElement('div')
+    host.style.setProperty('--header-height', '80px')
+    document.body.appendChild(host)
+    hosts.push(host)
+    wrapper = mount(ReaderSkeleton, { attachTo: host })
 
-    expect(wrapper.find('[data-testid="reader-skeleton"]').classes()).toContain(
-      'h-[calc(100dvh-var(--nav-height))]'
-    )
+    const frame = wrapper.find('[data-testid="reader-skeleton"]').element
+
+    expect(frame.getBoundingClientRect().height).toBe(window.innerHeight - 80 - 24)
   })
 
   test('draws nothing inside until its viewport is measured', () => {

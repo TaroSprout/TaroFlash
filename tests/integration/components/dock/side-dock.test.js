@@ -1,0 +1,170 @@
+import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { mount } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
+import messages from '@intlify/unplugin-vue-i18n/messages'
+import { createTestingPinia } from '@pinia/testing'
+import { page } from 'vite-plus/test/browser/context'
+import '@/styles/main.css'
+import { motionStoreStub } from '@tests/fixtures/motion'
+
+vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
+
+vi.mock('@/sfx/bus', () => ({
+  emitSfx: vi.fn(),
+  emitHoverSfx: vi.fn()
+}))
+
+vi.mock('@/composables/ui/media-query', () => ({
+  useMatchMedia: vi.fn(() => ({ value: false }))
+}))
+
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ go: vi.fn(), push: vi.fn(), options: { history: { state: { back: null } } } })
+}))
+
+vi.mock('@/utils/animations/dock-keys', () => ({
+  dockKeyFadeIn: (_el, done) => done(),
+  dockKeyFadeOut: (_el, done) => done()
+}))
+
+vi.mock('@floating-ui/vue', () => ({
+  useFloating: vi.fn(() => ({
+    placement: { value: 'bottom-start' },
+    middlewareData: { value: {} },
+    floatingStyles: { value: {} }
+  })),
+  shift: vi.fn(() => ({})),
+  flip: vi.fn(() => ({})),
+  autoUpdate: vi.fn(),
+  arrow: vi.fn(() => ({})),
+  offset: vi.fn(() => ({})),
+  hide: vi.fn(() => ({})),
+  size: vi.fn(() => ({}))
+}))
+
+import SideDock from '@/components/dock/side-dock.vue'
+
+const { t } = createI18n({ locale: 'en-us', legacy: false, messages }).global
+
+let wrapper
+
+const key = (label, main = false) => ({
+  kind: 'key',
+  key: { icon: 'plus', label, onPress: () => {} },
+  main
+})
+
+function mountDock(props = {}) {
+  wrapper = mount(SideDock, {
+    props: { back_key: false, top: [], foot: [], ...props },
+    global: { plugins: [createTestingPinia({ createSpy: vi.fn })] },
+    attachTo: document.body
+  })
+
+  return wrapper
+}
+
+const labelsIn = (testid) =>
+  wrapper
+    .get(`[data-testid="${testid}"]`)
+    .findAll('[data-testid="dock-key"]')
+    .map((button) => button.attributes('aria-label'))
+
+afterEach(async () => {
+  wrapper?.unmount()
+  wrapper = undefined
+  document.body.innerHTML = ''
+  await page.viewport(414, 896)
+})
+
+describe('SideDock — groups', () => {
+  test('shows no back key when back_key is false', () => {
+    mountDock({ top: [key('a')] })
+
+    expect(wrapper.find('[data-testid="side-dock__back-key"]').exists()).toBe(false)
+  })
+
+  test('puts the back key first in the top group, ahead of the top keys', () => {
+    mountDock({ back_key: true, top: [key('a'), key('b')] })
+
+    const top = wrapper.get('[data-testid="side-dock__top"]')
+    const children = Array.from(top.element.children).map((child) =>
+      child.getAttribute('data-testid')
+    )
+
+    expect(children).toEqual(['side-dock__back-key', 'side-dock__slot', 'side-dock__slot'])
+  })
+
+  test('renders the back key as a solid key that is neutral and icon-only', () => {
+    mountDock({ back_key: true })
+
+    const back = wrapper.get('[data-testid="side-dock__back-key"] [data-testid="ui-kit-button"]')
+
+    expect(back.classes()).toContain('ui-kit-btn--neutral')
+    expect(back.classes()).toContain('ui-kit-btn--icon-only')
+  })
+
+  test('keeps top and foot keys in their own groups in order', () => {
+    mountDock({ top: [key('a'), key('b')], foot: [key('c')] })
+
+    expect(labelsIn('side-dock__top')).toEqual(['a', 'b'])
+    expect(labelsIn('side-dock__foot')).toEqual(['c'])
+  })
+
+  test('renders TaroPhone and More slots in the foot group', () => {
+    mountDock({
+      foot: [{ kind: 'taro-phone' }, { kind: 'more', items: [] }]
+    })
+
+    expect(labelsIn('side-dock__foot')).toEqual([t('phone.launcher.title')])
+    expect(
+      wrapper.get('[data-testid="side-dock__foot"]').find('[data-testid="dock-key__more"]').exists()
+    ).toBe(true)
+  })
+
+  test('puts the top group above the foot group', () => {
+    mountDock({ top: [key('a')], foot: [key('b')] })
+
+    const top = wrapper.get('[data-testid="side-dock__top"]').element.getBoundingClientRect()
+    const foot = wrapper.get('[data-testid="side-dock__foot"]').element.getBoundingClientRect()
+
+    expect(top.bottom).toBeLessThanOrEqual(foot.top)
+  })
+})
+
+describe('SideDock — main keys', () => {
+  test('a main key stacks its icon over its label', () => {
+    mountDock({ top: [key('Add', true)] })
+
+    const button = wrapper.get('[data-testid="dock-key"]')
+
+    expect(button.classes()).toContain('ui-kit-btn--vertical')
+    expect(
+      getComputedStyle(wrapper.get('[data-testid="ui-kit-button__content"]').element).flexDirection
+    ).toBe('column')
+  })
+
+  test('a non-main key stays an unlabelled icon', () => {
+    mountDock({ top: [key('Add')] })
+
+    expect(wrapper.find('[data-testid="ui-kit-button__label"]').exists()).toBe(false)
+  })
+
+  test('a main key shows its label when the viewport is tall enough', async () => {
+    await page.viewport(800, 800)
+    mountDock({ top: [key('Add', true)] })
+
+    expect(
+      getComputedStyle(wrapper.get('[data-testid="ui-kit-button__label"]').element).display
+    ).not.toBe('none')
+  })
+
+  test('a main key drops to icon-only below 450px tall', async () => {
+    await page.viewport(800, 400)
+    mountDock({ top: [key('Add', true)] })
+
+    expect(
+      getComputedStyle(wrapper.get('[data-testid="ui-kit-button__label"]').element).display
+    ).toBe('none')
+  })
+})

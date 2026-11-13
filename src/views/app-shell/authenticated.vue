@@ -2,10 +2,11 @@
 import NavBar from '@/views/app-shell/nav-bar/index.vue'
 import TaroPhone from '@/components/taro-phone/index.vue'
 import MobileDockHost from '@/components/mobile-dock/mobile-dock-host.vue'
+import Dock from '@/components/dock/dock.vue'
 import RouteSkeleton from '@/views/app-shell/route-skeleton.vue'
 import AppFrame from '@/layout-context/app-frame.vue'
 import { computed, onScopeDispose, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, type RouteRecordNameGeneric } from 'vue-router'
 import { useQueryCache } from '@pinia/colada'
 import { onRefresh, setRefreshable } from '@/platform/refresh'
 import { useOverlayStore } from '@/stores/overlay-stack'
@@ -13,6 +14,7 @@ import { useRouteTransition } from '@/composables/ui/route-transition'
 import { useResumeStudySession } from '@/views/study-session/composables/session-resume'
 import { useMemberStore } from '@/stores/member'
 import { usePendingDeletionNotice } from '@/composables/member/pending-deletion-notice'
+import { markScreenLoading, markScreenReady } from '@/components/dock/declarations'
 
 const { show_skeleton_overlay, onSuspensePending, onSuspenseResolve, onLeave, onEnter } =
   useRouteTransition()
@@ -34,6 +36,16 @@ const show_skeleton = computed(() => show_skeleton_overlay.value || member.pendi
 const stopRefresh = onRefresh(async () => {
   await query_cache.invalidateQueries()
 })
+
+function onScreenPending(screen: RouteRecordNameGeneric | undefined) {
+  onSuspensePending()
+  markScreenLoading(screen)
+}
+
+function onScreenResolve(screen: RouteRecordNameGeneric | undefined) {
+  onSuspenseResolve()
+  markScreenReady(screen)
+}
 
 /**
  * A suspended (pending-deletion) member is admitted to the shell and sees
@@ -71,7 +83,7 @@ onScopeDispose(() => {
     <router-view v-slot="{ Component, route }">
       <transition :css="false" @leave="onLeave" @enter="onEnter">
         <div :key="route.name as string" data-testid="route-container" class="relative">
-          <suspense @pending="onSuspensePending" @resolve="onSuspenseResolve">
+          <suspense @pending="onScreenPending(route.name)" @resolve="onScreenResolve(route.name)">
             <component :is="Component" :class="{ invisible: show_skeleton }" />
             <template #fallback>
               <route-skeleton :name="route.name" />
@@ -87,6 +99,7 @@ onScopeDispose(() => {
     <template #dock>
       <taro-phone />
       <mobile-dock-host />
+      <dock />
     </template>
   </app-frame>
 </template>

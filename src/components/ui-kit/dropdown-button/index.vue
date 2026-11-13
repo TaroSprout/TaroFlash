@@ -28,6 +28,7 @@ type DropdownButtonProps = Pick<
   position?: Placement
   fallbackPlacements?: Placement[]
   triggerIcon?: string
+  triggerLabel?: string
   gap?: number
   openOnTrigger?: boolean
   hideTrigger?: boolean
@@ -59,6 +60,7 @@ const {
   position = 'bottom-start',
   fallbackPlacements = ['bottom-start', 'bottom-end', 'top-start', 'top-end'],
   triggerIcon = 'arrow-drop-down',
+  triggerLabel,
   gap = 4,
   openOnTrigger = false,
   hideTrigger = false,
@@ -186,6 +188,7 @@ function onMenuSelect(option: DropdownOption) {
         v-if="triggerOnly"
         icon-only
         :icon-left="triggerIcon"
+        :aria-label="triggerLabel"
         :size="size"
         :variant="variant"
         :neutral="is_neutral"

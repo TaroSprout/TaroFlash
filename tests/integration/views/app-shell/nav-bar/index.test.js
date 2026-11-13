@@ -1,43 +1,57 @@
-import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { page } from 'vite-plus/test/browser/context'
 import NavBar from '@/views/app-shell/nav-bar/index.vue'
+import BackKey from '@/components/dock/back-key.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import '@/styles/main.css'
 
-const { mockSetStatusBarText } = vi.hoisted(() => ({ mockSetStatusBarText: vi.fn() }))
+const { mockSetStatusBarText, answer, resolved, route } = await vi.hoisted(async () => {
+  const { shallowRef, reactive } = await import('vue')
+  return {
+    mockSetStatusBarText: vi.fn(),
+    answer: shallowRef(null),
+    resolved: shallowRef({ back_key: false, bottom_dock: [], side_dock: null }),
+    route: reactive({ name: 'deck' })
+  }
+})
 
 vi.mock('@/platform/status-bar', () => ({ setStatusBarText: mockSetStatusBarText }))
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({}) }))
+
+vi.mock('@/layout-context/context', () => ({ useLayoutContext: () => ({ answer }) }))
+
+vi.mock('@/components/dock/declarations', () => ({ useResolvedDock: () => resolved }))
 
 let wrapper
 let host
-let restore_client_height
 
-function mountNavBar() {
-  wrapper = shallowMount(NavBar)
+function setMode(mode) {
+  answer.value = mode ? { layout_mode: mode } : null
+}
+
+function mountNavBar(frame_attrs = {}) {
+  host = document.createElement('div')
+  host.className = 'layout-frame'
+  Object.entries(frame_attrs).forEach(([name, value]) => host.setAttribute(name, value))
+  document.body.appendChild(host)
+  wrapper = shallowMount(NavBar, { attachTo: host })
+
   return wrapper
 }
 
-// The onMounted handler reads the real `<nav>` element's clientHeight, which
-// depends on layout this environment doesn't produce (Tailwind isn't compiled
-// here — see scroll-region/index.test.js). Stubbing the getter lets the tests
-// pin a concrete box height instead of asserting on an unstyled 0.
-function stubClientHeight(px) {
-  const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight')
-  Object.defineProperty(Element.prototype, 'clientHeight', {
-    configurable: true,
-    get: () => px
-  })
-  // Restored from afterEach rather than inline at the end of each test, so a
-  // failing assertion can't leak the stub into every test that follows.
-  restore_client_height = () => Object.defineProperty(Element.prototype, 'clientHeight', descriptor)
-}
+const backKey = () => wrapper.findComponent(BackKey)
+const lockup = () => wrapper.get('[data-testid="nav-bar__logo-lockup"]').element
+
+beforeEach(() => {
+  setMode(null)
+  route.name = 'deck'
+  resolved.value = { back_key: false, bottom_dock: [], side_dock: null }
+})
 
 afterEach(async () => {
-  restore_client_height?.()
-  restore_client_height = undefined
   wrapper?.unmount()
   wrapper = undefined
   host?.remove()
@@ -47,200 +61,159 @@ afterEach(async () => {
   await page.viewport(414, 896)
 })
 
-// ── Tests ─────────────────────────────────────────────────────────────────────
-
-describe('NavBar — logo lockup responsive classes', () => {
-  test('the logo icon carries both the mobile height and the desktop height class', () => {
+describe('NavBar — header', () => {
+  test('is exactly --header-height tall', () => {
     mountNavBar()
+    host.style.setProperty('--header-height', '97px')
 
-    const icon = wrapper.findComponent(UiIcon)
+    const nav = wrapper.get('[data-testid="nav-bar-container"]').element
 
-    expect(icon.exists()).toBe(true)
-    expect(icon.classes()).toContain('h-8')
-    expect(icon.classes()).toContain('sm:h-9')
+    expect(nav.getBoundingClientRect().height).toBe(97)
   })
 
-  test('the wordmark carries both the mobile text size and the desktop text size class', () => {
+  test('does not publish --nav-height', () => {
     mountNavBar()
 
-    const lockup = wrapper.find('[data-testid="nav-bar__logo-lockup"]')
-
-    expect(lockup.classes()).toContain('text-3xl')
-    expect(lockup.classes()).toContain('sm:text-4xl')
+    expect(document.documentElement.style.getPropertyValue('--nav-height')).toBe('')
   })
 
-  test('the lockup row carries min-h-9 to hold the line box across breakpoints', () => {
+  test('renders the logo icon and no wordmark', () => {
     mountNavBar()
 
-    const lockup = wrapper.find('[data-testid="nav-bar__logo-lockup"]')
-
-    expect(lockup.exists()).toBe(true)
-    expect(lockup.classes()).toContain('min-h-9')
+    expect(wrapper.findComponent(UiIcon).exists()).toBe(true)
+    expect(wrapper.find('[data-testid="nav-bar__wordmark"]').exists()).toBe(false)
   })
-})
 
-describe('NavBar — frame content region', () => {
-  test('pads its sides by the frame content padding and caps its width at the content max', () => {
-    host = document.createElement('div')
-    host.style.setProperty('--content-padding', '21px')
-    host.style.setProperty('--content-max', '900px')
-    document.body.appendChild(host)
-    wrapper = shallowMount(NavBar, { attachTo: host })
+  test('insets its row from the frame content edges', () => {
+    mountNavBar()
+    host.style.setProperty('--content-start', '21px')
+    host.style.setProperty('--content-end', '34px')
 
-    const style = getComputedStyle(wrapper.find('[data-testid="nav-bar"]').element)
+    const style = getComputedStyle(wrapper.get('[data-testid="nav-bar"]').element)
 
     expect(style.paddingLeft).toBe('21px')
-    expect(style.paddingRight).toBe('21px')
-    expect(style.maxWidth).toBe('900px')
+    expect(style.paddingRight).toBe('34px')
+  })
+
+  test('is not capped to a content max width', () => {
+    mountNavBar()
+    host.style.setProperty('--content-max', '300px')
+
+    const style = getComputedStyle(wrapper.get('[data-testid="nav-bar"]').element)
+
+    expect(style.maxWidth).toBe('none')
   })
 })
 
-describe('NavBar — logo lockup visibility (feat/mobile-header-collapse)', () => {
-  // getComputedStyle only resolves a real value once the element is connected
-  // to the document — the other describes in this file never need that, so
-  // this stays a local helper rather than changing mountNavBar for everyone.
-  function mountNavBarAttached() {
-    wrapper = shallowMount(NavBar, { attachTo: document.body })
-    return wrapper
-  }
-
-  test('the lockup renders below sm (only the wordmark text hides, not the whole lockup)', async () => {
-    await page.viewport(375, 812)
-    mountNavBarAttached()
-
-    const lockup = wrapper.find('[data-testid="nav-bar__logo-lockup"]')
-
-    expect(getComputedStyle(lockup.element).display).not.toBe('none')
-  })
-
-  test('the lockup renders from sm and up too', async () => {
-    await page.viewport(1280, 900)
-    mountNavBarAttached()
-
-    const lockup = wrapper.find('[data-testid="nav-bar__logo-lockup"]')
-
-    expect(getComputedStyle(lockup.element).display).not.toBe('none')
-  })
-
-  test('the logo icon renders below sm', async () => {
-    await page.viewport(375, 812)
-    mountNavBarAttached()
-
-    expect(wrapper.findComponent(UiIcon).exists()).toBe(true)
-  })
-
-  test('the logo icon renders from sm and up', async () => {
-    await page.viewport(1280, 900)
-    mountNavBarAttached()
-
-    expect(wrapper.findComponent(UiIcon).exists()).toBe(true)
-  })
-
-  test('the wordmark text is hidden below sm', async () => {
-    await page.viewport(375, 812)
-    mountNavBarAttached()
-
-    const wordmark = wrapper.find('[data-testid="nav-bar__wordmark"]')
-
-    expect(getComputedStyle(wordmark.element).display).toBe('none')
-  })
-
-  test('the wordmark text shows from sm and up', async () => {
-    await page.viewport(1280, 900)
-    mountNavBarAttached()
-
-    const wordmark = wrapper.find('[data-testid="nav-bar__wordmark"]')
-
-    expect(getComputedStyle(wordmark.element).display).not.toBe('none')
-  })
-
-  test('the lockup is absolutely centered below sm', async () => {
-    await page.viewport(375, 812)
-    mountNavBarAttached()
-
-    const lockup = wrapper.find('[data-testid="nav-bar__logo-lockup"]')
-
-    expect(getComputedStyle(lockup.element).position).toBe('absolute')
-  })
-
-  test('the lockup sits in static flow from sm and up', async () => {
-    await page.viewport(1280, 900)
-    mountNavBarAttached()
-
-    const lockup = wrapper.find('[data-testid="nav-bar__logo-lockup"]')
-
-    expect(getComputedStyle(lockup.element).position).not.toBe('absolute')
-  })
-})
-
-describe('NavBar — --nav-height stays constant across breakpoints', () => {
-  test('publishes --nav-height as clientHeight + 24px at a mobile viewport', async () => {
-    await page.viewport(375, 812)
-    stubClientHeight(60)
-
+describe('NavBar — back key visibility', () => {
+  test('bottom-dock mode shows it when the resolved dock asks for it', async () => {
+    setMode('bottom-dock')
+    resolved.value = { ...resolved.value, back_key: true }
     mountNavBar()
 
-    expect(document.documentElement.style.getPropertyValue('--nav-height')).toBe('84px')
+    expect(backKey().exists()).toBe(true)
   })
 
-  test('publishes the same --nav-height for the same row height at a desktop viewport', async () => {
-    await page.viewport(1280, 900)
-    stubClientHeight(60)
-
+  test('bottom-dock mode hides it when the resolved dock does not ask for it, even off the dashboard', () => {
+    setMode('bottom-dock')
+    route.name = 'deck'
     mountNavBar()
 
-    expect(document.documentElement.style.getPropertyValue('--nav-height')).toBe('84px')
+    expect(backKey().exists()).toBe(false)
+  })
+
+  test('bottom-dock mode follows the resolved dock as it changes', async () => {
+    setMode('bottom-dock')
+    mountNavBar()
+
+    resolved.value = { ...resolved.value, back_key: true }
+    await nextTick()
+
+    expect(backKey().exists()).toBe(true)
+  })
+
+  test('bottom-dock mode uses the faceless look', () => {
+    setMode('bottom-dock')
+    resolved.value = { ...resolved.value, back_key: true }
+    mountNavBar()
+
+    expect(backKey().props('look')).toBe('faceless')
+  })
+
+  test('side-dock mode never shows it, even when the resolved dock asks for it', () => {
+    setMode('side-dock')
+    resolved.value = { ...resolved.value, back_key: true }
+    mountNavBar()
+
+    expect(backKey().exists()).toBe(false)
+  })
+
+  test('desktop mode shows it off the dashboard, ignoring the resolved dock', () => {
+    setMode('desktop')
+    route.name = 'deck'
+    mountNavBar()
+
+    expect(backKey().exists()).toBe(true)
+    expect(backKey().props('look')).toBe('inverted')
+  })
+
+  test('desktop mode hides it on the dashboard', () => {
+    setMode('desktop')
+    route.name = 'dashboard'
+    resolved.value = { ...resolved.value, back_key: true }
+    mountNavBar()
+
+    expect(backKey().exists()).toBe(false)
+  })
+
+  test('with no layout mode it shows off the dashboard and hides on it', async () => {
+    mountNavBar()
+
+    expect(backKey().exists()).toBe(true)
+
+    route.name = 'dashboard'
+    await nextTick()
+
+    expect(backKey().exists()).toBe(false)
   })
 })
 
-describe('NavBar — --nav-height follows the bar', () => {
-  const box = { height: 60 }
+describe('NavBar — logo placement', () => {
+  test('bottom-dock mode centres the logo over the bar', () => {
+    setMode('bottom-dock')
+    mountNavBar({ 'data-layout-mode': 'bottom-dock' })
 
-  function stubLiveClientHeight() {
-    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight')
-    Object.defineProperty(Element.prototype, 'clientHeight', {
-      configurable: true,
-      get: () => box.height
-    })
-    restore_client_height = () =>
-      Object.defineProperty(Element.prototype, 'clientHeight', descriptor)
-  }
+    const bar_width = wrapper.element.getBoundingClientRect().width
 
-  function nextFrames() {
-    return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-  }
-
-  test('re-publishes --nav-height when the bar resizes after mount', async () => {
-    box.height = 60
-    stubLiveClientHeight()
-    wrapper = shallowMount(NavBar, { attachTo: document.body })
-    expect(document.documentElement.style.getPropertyValue('--nav-height')).toBe('84px')
-
-    box.height = 100
-    wrapper.find('[data-testid="nav-bar-container"]').element.style.height = '200px'
-
-    await expect
-      .poll(() => document.documentElement.style.getPropertyValue('--nav-height'))
-      .toBe('124px')
+    expect(getComputedStyle(lockup()).position).toBe('absolute')
+    expect(parseFloat(getComputedStyle(lockup()).left)).toBeCloseTo(bar_width / 2, 0)
   })
 
-  test('stops re-publishing once unmounted', async () => {
-    box.height = 60
-    stubLiveClientHeight()
-    wrapper = shallowMount(NavBar, { attachTo: document.body })
-    const nav = wrapper.find('[data-testid="nav-bar-container"]').element
-    await nextFrames()
-    wrapper.unmount()
-    wrapper = undefined
-    document.body.appendChild(nav)
+  test('side-dock mode pins the logo to the lane edge', () => {
+    setMode('side-dock')
+    mountNavBar({ 'data-layout-mode': 'side-dock' })
+    host.style.setProperty('--dock-lane-width', '80px')
 
-    box.height = 100
-    nav.style.height = '200px'
-    await nextFrames()
-    nav.remove()
-
-    expect(document.documentElement.style.getPropertyValue('--nav-height')).toBe('84px')
+    expect(getComputedStyle(lockup()).position).toBe('absolute')
+    expect(getComputedStyle(lockup()).right).toBe('40px')
   })
+
+  test('desktop mode leaves the logo in the row', () => {
+    setMode('desktop')
+    mountNavBar({ 'data-layout-mode': 'desktop' })
+
+    expect(getComputedStyle(lockup()).position).toBe('static')
+  })
+
+  test.each([375, 1280])(
+    'without a layout mode the logo stays static in the row at %ipx wide',
+    async (width) => {
+      await page.viewport(width, 900)
+      mountNavBar()
+
+      expect(getComputedStyle(lockup()).position).toBe('static')
+    }
+  )
 })
 
 describe('NavBar — app chrome', () => {

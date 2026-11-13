@@ -1,0 +1,88 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import UiButton from '@/components/ui-kit/button.vue'
+import UiDropdownButton, {
+  type DropdownOption
+} from '@/components/ui-kit/dropdown-button/index.vue'
+import type { DockKey, DockSlot } from './resolve'
+
+type DockKeyProps = {
+  dock_slot: DockSlot
+  vertical?: boolean
+}
+
+const { dock_slot, vertical = false } = defineProps<DockKeyProps>()
+
+const { t } = useI18n()
+
+const dock_key = computed<DockKey | null>(() => {
+  if (dock_slot.kind === 'key') return dock_slot.key
+  if (dock_slot.kind === 'taro-phone')
+    return { icon: 'mobile-phone', label: t('phone.launcher.title'), popover: 'taro-phone' }
+
+  return null
+})
+
+const is_main = computed(() => dock_slot.kind === 'key' && !!dock_slot.main)
+
+const menu_options = computed<DropdownOption[]>(() => {
+  if (dock_slot.kind !== 'more') return []
+
+  return dock_slot.items.map((item, index) => ({
+    label: item.label,
+    value: index,
+    icon: item.icon,
+    disabled: item.disabled
+  }))
+})
+
+function onPress() {
+  const key = dock_key.value
+
+  if (!key || !('onPress' in key)) return
+
+  key.onPress()
+}
+
+function onPick(option: DropdownOption) {
+  if (dock_slot.kind !== 'more') return
+
+  const item = dock_slot.items[option.value as number]
+
+  if (!item || !('onPick' in item)) return
+
+  item.onPick()
+}
+</script>
+
+<template>
+  <ui-dropdown-button
+    v-if="dock_slot.kind === 'more'"
+    data-testid="dock-key__more"
+    size="lg"
+    trigger-only
+    trigger-icon="more"
+    :trigger-label="t('dock.more-key.label')"
+    :options="menu_options"
+    @select="onPick"
+  />
+  <ui-button
+    v-else-if="dock_key"
+    data-testid="dock-key"
+    size="lg"
+    :icon-left="dock_key.icon"
+    :icon-only="!is_main"
+    :vertical="vertical && is_main"
+    :neutral="!dock_key.palette"
+    :data-palette="dock_key.palette"
+    :disabled="dock_key.disabled"
+    :loading="dock_key.loading"
+    :badge="dock_key.badge"
+    :aria-label="dock_key.aria_label ?? dock_key.label"
+    :class="{ '[@media(height<450px)]:[&_.btn-label]:hidden': vertical && is_main }"
+    @press="onPress"
+  >
+    {{ dock_key.label }}
+  </ui-button>
+</template>

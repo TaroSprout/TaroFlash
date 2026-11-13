@@ -1,5 +1,7 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
+import { page } from 'vite-plus/test/browser/context'
+import '@/styles/main.css'
 import { defineComponent, h, ref, computed, isRef } from 'vue'
 
 const {
@@ -177,7 +179,8 @@ function mount({
   editorOpts = {},
   searchOpts = {},
   withHideActionsCheck = false,
-  hasCards = false
+  hasCards = false,
+  attachTo
 } = {}) {
   hasCardsRef.value = hasCards
   useDeckQueryMock.mockReturnValue(makeDeckQuery(deck))
@@ -191,6 +194,7 @@ function mount({
   useCardSearchMock.mockReturnValue(makeSearch(searchOpts))
   return shallowMount(DeckView, {
     props: { id: '1' },
+    attachTo,
     global: {
       stubs: {
         DeckShell: DeckShellStub,
@@ -205,6 +209,32 @@ function mount({
     }
   })
 }
+
+const HEADER_HEIGHT = 80
+const HEADER_GAP = 24
+
+let attached_host
+
+function attachedHost() {
+  attached_host = document.createElement('div')
+  attached_host.style.setProperty('--header-height', `${HEADER_HEIGHT}px`)
+  document.body.appendChild(attached_host)
+
+  return attached_host
+}
+
+function mainHeight(wrapper) {
+  return getComputedStyle(wrapper.find('[data-testid="deck-view__main"]').element).height
+}
+
+function viewportFillHeight() {
+  return `${window.innerHeight - HEADER_HEIGHT - HEADER_GAP}px`
+}
+
+afterEach(() => {
+  attached_host?.remove()
+  attached_host = undefined
+})
 
 describe('DeckView (views/deck/deck-view.vue)', () => {
   beforeEach(() => {
@@ -333,18 +363,25 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     expect(wrapper.find('[data-testid="deck-view__toolbar"]').exists()).toBe(true)
   })
 
-  test('import mode with no cards fills the viewport, no bottom padding', () => {
-    const wrapper = mount({ mode: 'import', hasCards: false })
+  test('import mode with no cards fills the viewport, no bottom padding', async () => {
+    await page.viewport(1400, 900)
+    const wrapper = mount({ mode: 'import', hasCards: false, attachTo: attachedHost() })
     const main = wrapper.find('[data-testid="deck-view__main"]')
-    expect(main.classes()).toContain('xl:h-[calc(100dvh-var(--nav-height))]')
+    expect(mainHeight(wrapper)).toBe(viewportFillHeight())
     expect(main.classes().some((c) => c.startsWith('pb-'))).toBe(false)
   })
 
-  test('import mode with cards parsed switches to the padded scrolling branch', () => {
-    const wrapper = mount({ mode: 'import', hasCards: true, editorOpts: { cards: [{ id: 1 }] } })
+  test('import mode with cards parsed switches to the padded scrolling branch', async () => {
+    await page.viewport(1400, 900)
+    const wrapper = mount({
+      mode: 'import',
+      hasCards: true,
+      editorOpts: { cards: [{ id: 1 }] },
+      attachTo: attachedHost()
+    })
     const main = wrapper.find('[data-testid="deck-view__main"]')
     expect(main.classes().some((c) => c.startsWith('pb-'))).toBe(true)
-    expect(main.classes()).not.toContain('xl:h-[calc(100dvh-var(--nav-height))]')
+    expect(mainHeight(wrapper)).not.toBe(viewportFillHeight())
   })
 
   // The dock clearance moved to the shared <main> in authenticated.vue — a
@@ -484,10 +521,14 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     expect(hero.attributes('data-hide-actions')).toBe('false')
   })
 
-  test('a plain (non-import) empty deck still fills the viewport', () => {
-    const wrapper = mount({ mode: 'view', editorOpts: { cards: [], isLoading: false } })
-    const main = wrapper.find('[data-testid="deck-view__main"]')
-    expect(main.classes()).toContain('xl:h-[calc(100dvh-var(--nav-height))]')
+  test('a plain (non-import) empty deck still fills the viewport', async () => {
+    await page.viewport(1400, 900)
+    const wrapper = mount({
+      mode: 'view',
+      editorOpts: { cards: [], isLoading: false },
+      attachTo: attachedHost()
+    })
+    expect(mainHeight(wrapper)).toBe(viewportFillHeight())
   })
 
   // ── useCardSearch wiring ─────────────────────────────────────

@@ -197,7 +197,7 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
 // A media query rather than the layout, so the gutter is right at first paint and never
 // changes the viewport the layout is measured from.
 export const READER_FRAME_CLASS =
-  'flex h-[calc(100dvh-var(--nav-height))] w-full flex-col overflow-hidden bg-surface pb-safe-4 sm:max-lg:[@media(height<40rem)]:px-safe-0'
+  'flex h-[calc(100dvh-var(--header-height)-var(--spacing)*6)] w-full flex-col overflow-hidden bg-surface pb-safe-4 sm:max-lg:[@media(height<40rem)]:px-safe-0'
 
 /** The controls dock under the primary page: its width, inset by the page's own margins. */
 export function dockStyle(layout: ReaderLayout) {
