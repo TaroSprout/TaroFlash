@@ -1,5 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
+import { userEvent } from 'vitest/browser'
 import UiTooltip from '@/components/ui-kit/tooltip.vue'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 
@@ -104,14 +105,35 @@ describe('UiTooltip', () => {
     })
   })
 
-  describe('focus activation (still works)', () => {
-    test('focusin shows the tooltip regardless of pointer events', async () => {
-      const wrapper = mountTooltip()
+  describe('focus activation', () => {
+    const BUTTON_SLOT = { default: '<button data-testid="trigger-button">trigger</button>' }
 
-      wrapper.element.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    test('keyboard focus onto the trigger shows the tooltip', async () => {
+      const wrapper = mountTooltip({}, BUTTON_SLOT)
+
+      await userEvent.keyboard('{Tab}')
       await flushPromises()
 
+      expect(document.activeElement).toBe(
+        document.body.querySelector('[data-testid="trigger-button"]')
+      )
       expect(tooltipExists()).toBe(true)
+      wrapper.unmount()
+    })
+
+    test('programmatic focus after a pointer interaction does not show the tooltip', async () => {
+      const outside = document.createElement('button')
+      outside.dataset.testid = 'outside-button'
+      document.body.appendChild(outside)
+      const wrapper = mountTooltip({}, BUTTON_SLOT)
+      const button = document.body.querySelector('[data-testid="trigger-button"]')
+
+      await userEvent.click(outside)
+      button.focus()
+      await flushPromises()
+
+      expect(document.activeElement).toBe(button)
+      expect(tooltipExists()).toBe(false)
       wrapper.unmount()
     })
   })

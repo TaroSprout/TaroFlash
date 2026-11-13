@@ -65,7 +65,7 @@ watch(
     stop_auto_update?.()
     stop_auto_update = null
     if (show && trigger && popover) {
-      stop_auto_update = autoUpdate(trigger, popover, update)
+      stop_auto_update = autoUpdate(trigger, popover, update, { animationFrame: true })
     }
   },
   { flush: 'post' }
@@ -84,6 +84,14 @@ function onPointerLeave(e: PointerEvent) {
 
   is_active.value = false
 }
+
+function onFocusIn(e: FocusEvent) {
+  const target = e.target as HTMLElement
+
+  if (!target.matches(':focus-visible')) return
+
+  is_active.value = true
+}
 </script>
 
 <template>
@@ -93,7 +101,7 @@ function onPointerLeave(e: PointerEvent) {
     class="ui-tooltip-trigger"
     @pointerenter="onPointerEnter"
     @pointerleave="onPointerLeave"
-    @focusin="is_active = true"
+    @focusin="onFocusIn"
     @focusout="is_active = false"
   >
     <slot></slot>
