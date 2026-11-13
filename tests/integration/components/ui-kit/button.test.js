@@ -736,9 +736,9 @@ describe('UiButton — badge', () => {
     expect(badge(wrapper).exists()).toBe(false)
   })
 
-  test('is not drawn when icon-only', () => {
+  test('is drawn when icon-only', () => {
     const wrapper = mountButtonWithSlots({ badge: 3, iconOnly: true, iconLeft: 'plus' })
 
-    expect(badge(wrapper).exists()).toBe(false)
+    expect(badge(wrapper).text()).toBe('3')
   })
 })
