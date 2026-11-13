@@ -2,9 +2,9 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/tes
 import { createApp, nextTick } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
-import { useLightDismiss } from '@/components/overlay/use-light-dismiss'
-import { useOverlayStore } from '@/stores/overlay-stack'
-import { makeEntryInit, makeLayerInit } from '@tests/fixtures/overlay'
+import { useLightDismiss } from '@/overlay/behaviors/light-dismiss'
+import { useOverlayStore } from '@/overlay/stack'
+import { makeLayerInit, makeModalInit, registerLayer } from '@tests/fixtures/overlay'
 
 let app
 
@@ -50,7 +50,7 @@ function spyOn(target) {
 }
 
 async function open(layer) {
-  useOverlayStore().register(layer)
+  registerLayer(useOverlayStore(), layer)
   await nextTick()
 }
 
@@ -285,7 +285,7 @@ describe('useLightDismiss', () => {
     const outside = element('button')
     const seen = spyOn(outside)
     mountDismiss()
-    await open(makeEntryInit('modal'))
+    await open(makeModalInit('modal'))
 
     tap(outside)
 

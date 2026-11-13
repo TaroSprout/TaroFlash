@@ -34,7 +34,7 @@ vi.mock('@/platform/policy', () => ({ policy: mockPolicy }))
 vi.mock('@/platform/links', () => ({ openExternal: mockOpenExternal }))
 
 import ChangeCardModal from '@/views/settings/tab-subscription/change-cc-modal.vue'
-import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
+import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
 // ── Setup ──────────────────────────────────────────────────────────────────────

@@ -1,12 +1,13 @@
 import '@/styles/main.css'
 
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import StudySession from '@/views/study-session/index.vue'
-import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
+import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 // DialogCard claims the status bar text; stubbed so it doesn't need the theme store.
@@ -55,20 +56,6 @@ const { mockSessionPaneEnter, mockSessionPaneLeave } = vi.hoisted(() => ({
 vi.mock('@/utils/animations/session-pane', () => ({
   sessionPaneEnter: mockSessionPaneEnter,
   sessionPaneLeave: mockSessionPaneLeave
-}))
-
-// Mock viewport so provideDialogCardViewport() doesn't hit real matchMedia.
-const { mediaState, capturedQueries } = vi.hoisted(() => ({
-  mediaState: { is_mobile: { value: false } },
-  capturedQueries: []
-}))
-
-vi.mock('@/composables/ui/media-query', () => ({
-  useMatchMedia: vi.fn(() => ({ value: false })),
-  useMediaQuery: vi.fn((query) => {
-    capturedQueries.push(query)
-    return mediaState.is_mobile
-  })
 }))
 
 // Mock the session controller entirely — index.vue's own responsibility is the
@@ -335,6 +322,7 @@ function makeWrapper({ close = vi.fn(), deck_ids = [1] } = {}) {
         },
         provide: {
           [OVERLAY_CONTEXT_KEY]: {
+            placement: ref('center'),
             close,
             dismiss: vi.fn(),
             onCloseRequest: (fn) => {
@@ -377,7 +365,12 @@ async function openCategoryPage(category = 'stuck') {
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('StudySession (index.vue)', () => {
+  afterEach(() => {
+    removeOverlayLayers()
+  })
+
   beforeEach(() => {
+    mountOverlayLayers()
     setActivePinia(createPinia())
     mockEmitSfx.mockClear()
     mockEmitStudySfx.mockClear()
@@ -418,8 +411,6 @@ describe('StudySession (index.vue)', () => {
     prefs_are_default_ref.value = true
     session_earnings_ref.value = null
     capturedControllerOptions.current = null
-    mediaState.is_mobile.value = false
-    capturedQueries.length = 0
     captured_veto = undefined
   })
 
@@ -1009,16 +1000,6 @@ describe('StudySession (index.vue)', () => {
     expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe('Multiple Decks')
   })
 
-  test('size="lg" resolves full_bleed_at to the dialog-lg point', () => {
-    makeWrapper()
-    expect(capturedQueries).toContain(
-      'not all and (min-width: 640px), not all and (min-height: 832px)'
-    )
-    expect(capturedQueries).not.toContain(
-      'not all and (min-width: 640px), not all and (min-height: 640px)'
-    )
-  })
-
   // ── emitStudySfx fires in pane enter's onStart, not at phase-flip ─
 
   test('session.complete sfx is NOT emitted directly when state flips to summary', async () => {
@@ -1113,6 +1094,7 @@ describe('StudySession (index.vue)', () => {
           },
           provide: {
             [OVERLAY_CONTEXT_KEY]: {
+              placement: ref('center'),
               close: vi.fn(),
               dismiss: vi.fn(),
               onCloseRequest: vi.fn(),

@@ -4,7 +4,7 @@ import FeedbackBoard from '@/components/feedback/feedback-board.vue'
 
 const { mockOpen } = vi.hoisted(() => ({ mockOpen: vi.fn() }))
 
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: vi.fn(() => ({ open: mockOpen }))
 }))
 
@@ -13,14 +13,14 @@ describe('useFeedbackModal — call shape', () => {
     mockOpen.mockReset()
   })
 
-  test('opens FeedbackBoard with dialog presentation and the open/close sfx roles', () => {
+  test('opens FeedbackBoard with placement and the open/close sfx roles', () => {
     mockOpen.mockReturnValueOnce({ result: Promise.resolve(undefined) })
 
     const { open } = useFeedbackModal()
     open()
 
     expect(mockOpen).toHaveBeenCalledWith(FeedbackBoard, {
-      presentation: 'dialog',
+      placement: { base: 'center', sheet_below: '176x208' },
       open_sfx: 'dialog.open',
       close_sfx: 'dialog.close'
     })

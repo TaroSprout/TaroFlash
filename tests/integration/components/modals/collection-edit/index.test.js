@@ -105,7 +105,7 @@ const LessonCardStub = defineComponent({
 // ── Component import (after mocks) ────────────────────────────────────────────
 
 import CollectionEditModal from '@/views/audio-reader/collection-edit-modal.vue'
-import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
+import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -126,13 +126,6 @@ function mountModal(props = {}) {
   })
   return { wrapper, closeMock }
 }
-
-describe('CollectionEditModal sheet point', () => {
-  test('opens its window at the collection-edit sheet point', () => {
-    const { wrapper } = mountModal()
-    expect(wrapper.attributes('sheet_at')).toBe('collection-edit')
-  })
-})
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 

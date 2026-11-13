@@ -16,7 +16,7 @@ const LoginDialogStub = defineComponent({
 })
 
 import LoginSheet from '@/views/welcome/login/sheet.vue'
-import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
+import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -35,13 +35,6 @@ function mountSheet(overrides = {}) {
     })
   }
 }
-
-describe('LoginSheet sheet point', () => {
-  test('opens its window at the login sheet point', () => {
-    const { wrapper } = mountSheet()
-    expect(wrapper.findComponent(AppWindow).props('sheet_at')).toBe('login')
-  })
-})
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 

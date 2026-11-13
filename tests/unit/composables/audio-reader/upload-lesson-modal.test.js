@@ -4,7 +4,7 @@ import UploadLesson from '@/views/audio-reader/upload-lesson-modal/index.vue'
 
 const { mockOpen } = vi.hoisted(() => ({ mockOpen: vi.fn() }))
 
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: vi.fn(() => ({ open: mockOpen }))
 }))
 
@@ -17,7 +17,7 @@ describe('useUploadLessonModal', () => {
     mockOpen.mockReset()
   })
 
-  test('opens with the collection_id prop, dialog presentation, and the open/close sfx roles', () => {
+  test('opens with the collection_id prop, placement, and the open/close sfx roles', () => {
     mockOpen.mockReturnValueOnce(makeOverlayResult(undefined))
 
     const { open } = useUploadLessonModal()
@@ -25,7 +25,7 @@ describe('useUploadLessonModal', () => {
 
     expect(mockOpen).toHaveBeenCalledWith(UploadLesson, {
       props: { collection_id: 42 },
-      presentation: 'dialog',
+      placement: { base: 'center', sheet_below: '160x160' },
       open_sfx: 'dialog.open',
       close_sfx: 'dialog.close'
     })

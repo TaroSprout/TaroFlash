@@ -1,7 +1,8 @@
-import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -11,22 +12,8 @@ vi.mock('@/sfx/bus', () => ({
 }))
 
 vi.mock('@/composables/ui/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
   useMatchMedia: vi.fn(() => ({ value: false }))
-}))
-
-vi.mock('@floating-ui/vue', () => ({
-  useFloating: vi.fn(() => ({
-    placement: { value: 'bottom-start' },
-    middlewareData: { value: {} },
-    floatingStyles: { value: {} }
-  })),
-  shift: vi.fn(() => ({})),
-  flip: vi.fn(() => ({})),
-  autoUpdate: vi.fn(),
-  arrow: vi.fn(() => ({})),
-  offset: vi.fn(() => ({})),
-  hide: vi.fn(() => ({})),
-  size: vi.fn(() => ({}))
 }))
 
 import DropdownButton from '@/components/ui-kit/dropdown-button/index.vue'
@@ -45,7 +32,12 @@ function mountDropdown(props = {}) {
 
 const trigger = () => wrapper.get('[data-testid="dropdown-button__button"]')
 
+beforeEach(() => {
+  mountOverlayLayers()
+})
+
 afterEach(() => {
+  removeOverlayLayers()
   wrapper?.unmount()
   wrapper = undefined
   document.body.innerHTML = ''

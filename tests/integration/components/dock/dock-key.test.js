@@ -1,11 +1,12 @@
-import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { mount, flushPromises, DOMWrapper } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
 import { createTestingPinia } from '@pinia/testing'
-import { useOverlayStore } from '@/stores/overlay-stack'
+import { useOverlayStore } from '@/overlay/stack'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -15,22 +16,19 @@ vi.mock('@/sfx/bus', () => ({
 }))
 
 vi.mock('@/composables/ui/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
   useMatchMedia: vi.fn(() => ({ value: false }))
 }))
 
-vi.mock('@floating-ui/vue', () => ({
-  useFloating: vi.fn(() => ({
-    placement: { value: 'bottom-start' },
-    middlewareData: { value: {} },
-    floatingStyles: { value: {} }
-  })),
-  shift: vi.fn(() => ({})),
-  flip: vi.fn(() => ({})),
-  autoUpdate: vi.fn(),
-  arrow: vi.fn(() => ({})),
-  offset: vi.fn(() => ({})),
-  hide: vi.fn(() => ({})),
-  size: vi.fn(() => ({}))
+vi.mock('@/utils/animations/overlay', () => ({
+  playEnter: vi.fn(() => ({ done: Promise.resolve() })),
+  playLeave: vi.fn(() => ({ done: Promise.resolve() }))
+}))
+
+vi.mock('@/utils/animations/popover', () => ({
+  popoverFade: vi.fn(() => ({ done: Promise.resolve() })),
+  popoverPopIn: vi.fn(() => ({ done: Promise.resolve() })),
+  popoverPopOut: vi.fn(() => ({ done: Promise.resolve() }))
 }))
 
 import DockKey from '@/components/dock/dock-key.vue'
@@ -52,7 +50,12 @@ function mountKey(dock_slot, props = {}) {
 const keySlot = (key, main = false) => ({ kind: 'key', key, main })
 const button = () => wrapper.get('[data-testid="dock-key"]')
 
+beforeEach(() => {
+  mountOverlayLayers()
+})
+
 afterEach(() => {
+  removeOverlayLayers()
   consoleError?.mockRestore()
   consoleError = undefined
   wrapper?.unmount()
@@ -160,7 +163,7 @@ describe('DockKey — key slot', () => {
 
     await button().trigger('click')
 
-    expect(useOverlayStore().entries).toHaveLength(0)
+    expect(useOverlayStore().layers).toHaveLength(0)
     expect(consoleError).not.toHaveBeenCalled()
   })
 })
@@ -187,7 +190,8 @@ describe('DockKey — More slot', () => {
   ]
 
   const trigger = () => wrapper.get('[data-testid="dropdown-button__button"]')
-  const options = () => wrapper.findAll('[data-testid="dropdown-button__option"]')
+  const options = () =>
+    new DOMWrapper(document.body).findAll('[data-testid="dropdown-button__option"]')
 
   test('names the trigger More', () => {
     mountKey({ kind: 'more', items: items(vi.fn()) })
@@ -200,6 +204,8 @@ describe('DockKey — More slot', () => {
 
     await trigger().trigger('click')
 
+    await flushPromises()
+
     expect(options().map((option) => option.text())).toEqual(['First', 'Second', 'Popover'])
   })
 
@@ -207,6 +213,7 @@ describe('DockKey — More slot', () => {
     const onPick = vi.fn()
     mountKey({ kind: 'more', items: items(onPick) })
     await trigger().trigger('click')
+    await flushPromises()
 
     await options()[0].trigger('click')
 
@@ -218,6 +225,7 @@ describe('DockKey — More slot', () => {
     const slot_items = items(onPick)
     mountKey({ kind: 'more', items: slot_items })
     await trigger().trigger('click')
+    await flushPromises()
 
     await options()[1].trigger('click')
 
@@ -229,6 +237,7 @@ describe('DockKey — More slot', () => {
     const onPick = vi.fn()
     mountKey({ kind: 'more', items: items(onPick) })
     await trigger().trigger('click')
+    await flushPromises()
 
     await options()[2].trigger('click')
 
@@ -239,6 +248,7 @@ describe('DockKey — More slot', () => {
     const onPick = vi.fn()
     mountKey({ kind: 'more', items: [{ icon: 'plus', label: 'Off', disabled: true, onPick }] })
     await trigger().trigger('click')
+    await flushPromises()
 
     await options()[0].trigger('click')
 

@@ -16,7 +16,8 @@ function refFor(query) {
 }
 
 export const breakpointMediaMockModule = {
-  useMatchMedia: (query) => refFor(query)
+  useMatchMedia: (query) => refFor(query),
+  useMediaQuery: (media) => refFor(media)
 }
 
 /** Sets the mocked match state for a `w<<breakpoint>` query, e.g. `setBelowBreakpoint('md', true)`. */

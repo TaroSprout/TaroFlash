@@ -1,3 +1,4 @@
+import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { createApp, ref } from 'vue'
 import { createI18n } from 'vue-i18n'
@@ -52,7 +53,7 @@ vi.mock('@/stores/notice-store', () => ({
   useNoticeStore: () => ({ success: noticeSuccessMock, error: noticeErrorMock })
 }))
 
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: () => ({ open: modalOpenMock })
 }))
 
@@ -107,7 +108,7 @@ describe('useSubscriptionActions — onUpgrade', () => {
     expect(modalOpenMock).toHaveBeenCalledOnce()
     expect(modalOpenMock).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Checkout' }),
-      expect.objectContaining({ presentation: 'popup' })
+      expect.objectContaining({ placement: dialogCardPlacement('md') })
     )
   })
 })

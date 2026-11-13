@@ -10,7 +10,7 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: vi.fn() }))
 vi.mock('@/composables/ui/media-query', async () => {
   const { ref } = await import('vue')
   const is_mobile = ref(false)
-  return { useMatchMedia: () => is_mobile }
+  return { useMatchMedia: () => is_mobile, useMediaQuery: () => ref(false) }
 })
 
 import Controls from '@/views/reader/controls.vue'
@@ -33,16 +33,21 @@ const ScrubberStub = defineComponent({
   }
 })
 
-const UiPopoverStub = defineComponent({
-  name: 'UiPopover',
-  props: ['open'],
+const OverlayLayerStub = defineComponent({
+  name: 'OverlayLayer',
+  props: ['open', 'weight', 'placement', 'opener'],
   emits: ['close'],
   setup(props, { slots }) {
     return () =>
-      h('div', { 'data-testid': 'popover-stub', 'data-open': String(props.open) }, [
-        slots.trigger?.(),
+      h(
+        'div',
+        {
+          'data-testid': 'layer-stub',
+          'data-open': String(props.open),
+          'data-weight': props.weight
+        },
         props.open ? slots.default?.() : null
-      ])
+      )
   }
 })
 
@@ -61,7 +66,9 @@ function makePlayer(overrides = {}) {
 function mountControls(props = {}) {
   return shallowMount(Controls, {
     props: { player: makePlayer(), ...props },
-    global: { stubs: { UiIcon: UiIconStub, Scrubber: ScrubberStub, UiPopover: UiPopoverStub } }
+    global: {
+      stubs: { UiIcon: UiIconStub, Scrubber: ScrubberStub, OverlayLayer: OverlayLayerStub }
+    }
   })
 }
 
@@ -158,18 +165,34 @@ describe('Controls', () => {
     test('on desktop open settings show in the popover', () => {
       const wrapper = mountControls({ settingsOpen: true })
 
-      expect(
-        wrapper.find('[data-testid="paged-controls__settings-popover"]').attributes('data-open')
-      ).toBe('true')
+      expect(wrapper.find('[data-testid="layer-stub"]').attributes('data-open')).toBe('true')
+    })
+
+    test('the settings layer is light and anchored below-or-above the settings button', () => {
+      const wrapper = mountControls({ settingsOpen: true })
+
+      const layer = wrapper.findComponent(OverlayLayerStub)
+      expect(layer.props('weight')).toBe('light')
+      expect(layer.props('placement').side).toBe('top')
+      expect(layer.props('placement').fallback_placements).toEqual(['top', 'bottom'])
+      expect(layer.props('opener')()).toBe(
+        wrapper.find('[data-testid="paged-controls__settings"]').element
+      )
+    })
+
+    test('a close from the layer emits close-settings', async () => {
+      const wrapper = mountControls({ settingsOpen: true })
+
+      wrapper.findComponent(OverlayLayerStub).vm.$emit('close', 'outside')
+
+      expect(wrapper.emitted('close-settings')).toHaveLength(1)
     })
 
     test('on mobile the popover stays shut, leaving the settings to the sheet', () => {
       useMatchMedia().value = true
       const wrapper = mountControls({ settingsOpen: true })
 
-      expect(
-        wrapper.find('[data-testid="paged-controls__settings-popover"]').attributes('data-open')
-      ).toBe('false')
+      expect(wrapper.find('[data-testid="layer-stub"]').attributes('data-open')).toBe('false')
     })
   })
 
@@ -182,7 +205,7 @@ describe('Controls', () => {
         props: { player: makePlayer(), settingsOpen: true },
         global: {
           provide: { [readerLayoutKey]: layout },
-          stubs: { UiIcon: UiIconStub, Scrubber: ScrubberStub, UiPopover: UiPopoverStub }
+          stubs: { UiIcon: UiIconStub, Scrubber: ScrubberStub, OverlayLayer: OverlayLayerStub }
         }
       })
     }
@@ -191,9 +214,7 @@ describe('Controls', () => {
       useMatchMedia().value = true
       const wrapper = mountInReader('lg')
 
-      expect(
-        wrapper.find('[data-testid="paged-controls__settings-popover"]').attributes('data-open')
-      ).toBe('true')
+      expect(wrapper.find('[data-testid="layer-stub"]').attributes('data-open')).toBe('true')
     })
 
     test('closes its gaps in the compact layout', () => {
@@ -209,9 +230,7 @@ describe('Controls', () => {
       useMatchMedia().value = false
       const wrapper = mountInReader('sm')
 
-      expect(
-        wrapper.find('[data-testid="paged-controls__settings-popover"]').attributes('data-open')
-      ).toBe('false')
+      expect(wrapper.find('[data-testid="layer-stub"]').attributes('data-open')).toBe('false')
     })
   })
 })

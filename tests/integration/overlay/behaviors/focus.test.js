@@ -1,11 +1,11 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
-import { createApp, shallowRef } from 'vue'
+import { createApp } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
-import { useLayerFocus } from '@/components/overlay/use-layer-focus'
+import { useLayerFocus } from '@/overlay/behaviors/focus'
 import { setContentFocusTarget } from '@/layout-context/content-focus'
-import { useOverlayStore } from '@/stores/overlay-stack'
-import { makeEntryInit, makeLayerInit } from '@tests/fixtures/overlay'
+import { useOverlayStore } from '@/overlay/stack'
+import { makeLayerInit, registerLayer, registerModal } from '@tests/fixtures/overlay'
 
 let app
 
@@ -64,7 +64,7 @@ describe('useLayerFocus', () => {
     const { surface, buttons } = surfaceWith('first', 'second')
     mountFocus()
 
-    useOverlayStore().register(makeLayerInit('pop', { surface: () => surface }))
+    registerLayer(useOverlayStore(), makeLayerInit('pop', { surface: () => surface }))
     await settle()
 
     expect(document.activeElement).toBe(buttons[0])
@@ -75,7 +75,7 @@ describe('useLayerFocus', () => {
     buttons[1].focus()
     mountFocus()
 
-    useOverlayStore().register(makeLayerInit('pop', { surface: () => surface }))
+    registerLayer(useOverlayStore(), makeLayerInit('pop', { surface: () => surface }))
     await settle()
 
     expect(document.activeElement).toBe(buttons[1])
@@ -87,7 +87,7 @@ describe('useLayerFocus', () => {
     document.body.appendChild(surface)
     mountFocus()
 
-    useOverlayStore().register(makeLayerInit('pop', { surface: () => surface }))
+    registerLayer(useOverlayStore(), makeLayerInit('pop', { surface: () => surface }))
     await settle()
 
     expect(document.activeElement).toBe(surface)
@@ -97,7 +97,7 @@ describe('useLayerFocus', () => {
     const { surface, buttons } = surfaceWith('first')
     mountFocus()
 
-    useOverlayStore().push(makeEntryInit('modal', { surface: () => surface }))
+    registerModal(useOverlayStore(), { id: 'modal', surface: () => surface })
     await settle()
 
     expect(document.activeElement).toBe(buttons[0])
@@ -106,7 +106,7 @@ describe('useLayerFocus', () => {
   test('Tab on the last focusable element wraps to the first', async () => {
     const { surface, buttons } = surfaceWith('first', 'second')
     mountFocus()
-    useOverlayStore().register(makeLayerInit('pop', { surface: () => surface }))
+    registerLayer(useOverlayStore(), makeLayerInit('pop', { surface: () => surface }))
     await settle()
     buttons[1].focus()
 
@@ -119,7 +119,7 @@ describe('useLayerFocus', () => {
   test('Shift+Tab on the first focusable element wraps to the last', async () => {
     const { surface, buttons } = surfaceWith('first', 'second')
     mountFocus()
-    useOverlayStore().register(makeLayerInit('pop', { surface: () => surface }))
+    registerLayer(useOverlayStore(), makeLayerInit('pop', { surface: () => surface }))
     await settle()
 
     const event = pressTab(true)
@@ -131,7 +131,7 @@ describe('useLayerFocus', () => {
   test('Tab in the middle of the surface is left to the browser', async () => {
     const { surface, buttons } = surfaceWith('first', 'second', 'third')
     mountFocus()
-    useOverlayStore().register(makeLayerInit('pop', { surface: () => surface }))
+    registerLayer(useOverlayStore(), makeLayerInit('pop', { surface: () => surface }))
     await settle()
     buttons[1].focus()
 
@@ -145,7 +145,7 @@ describe('useLayerFocus', () => {
     const { surface, buttons } = surfaceWith('first', 'second')
     const stray = button('stray')
     mountFocus()
-    useOverlayStore().register(makeLayerInit('pop', { surface: () => surface }))
+    registerLayer(useOverlayStore(), makeLayerInit('pop', { surface: () => surface }))
     await settle()
     stray.focus()
 
@@ -159,7 +159,7 @@ describe('useLayerFocus', () => {
     const surface = document.createElement('div')
     document.body.appendChild(surface)
     mountFocus()
-    useOverlayStore().register(makeLayerInit('pop', { surface: () => surface }))
+    registerLayer(useOverlayStore(), makeLayerInit('pop', { surface: () => surface }))
     await settle()
 
     expect(pressTab().defaultPrevented).toBe(true)
@@ -168,7 +168,7 @@ describe('useLayerFocus', () => {
   test('a non-Tab key is ignored', async () => {
     const { surface } = surfaceWith('first')
     mountFocus()
-    useOverlayStore().register(makeLayerInit('pop', { surface: () => surface }))
+    registerLayer(useOverlayStore(), makeLayerInit('pop', { surface: () => surface }))
     await settle()
 
     const event = new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true })
@@ -189,7 +189,7 @@ describe('useLayerFocus', () => {
     opener.focus()
     mountFocus()
     const store = useOverlayStore()
-    store.register(makeLayerInit('pop', { surface: () => surface, opener: () => opener }))
+    registerLayer(store, makeLayerInit('pop', { surface: () => surface, opener: () => opener }))
     await settle()
     expect(document.activeElement).toBe(buttons[0])
 
@@ -205,8 +205,8 @@ describe('useLayerFocus', () => {
     let opener = host.buttons[1]
     mountFocus()
     const store = useOverlayStore()
-    store.register(makeLayerInit('host', { surface: () => host.surface }))
-    store.register(makeLayerInit('child', { surface: () => surface, opener: () => opener }))
+    registerLayer(store, makeLayerInit('host', { surface: () => host.surface }))
+    registerLayer(store, makeLayerInit('child', { surface: () => surface, opener: () => opener }))
     await settle()
     opener = undefined
 
@@ -224,7 +224,7 @@ describe('useLayerFocus', () => {
     const { surface } = surfaceWith('inside')
     mountFocus()
     const store = useOverlayStore()
-    store.register(makeLayerInit('pop', { surface: () => surface }))
+    registerLayer(store, makeLayerInit('pop', { surface: () => surface }))
     await settle()
 
     store.remove('pop')
@@ -239,7 +239,7 @@ describe('useLayerFocus', () => {
     const { surface } = surfaceWith('inside')
     mountFocus()
     const store = useOverlayStore()
-    store.register(makeLayerInit('pop', { surface: () => surface, opener: () => opener }))
+    registerLayer(store, makeLayerInit('pop', { surface: () => surface, opener: () => opener }))
     await settle()
     other.focus()
 
@@ -254,7 +254,7 @@ describe('useLayerFocus', () => {
     const stray = button('stray')
     mountFocus()
     const store = useOverlayStore()
-    store.register(makeLayerInit('pop', { surface: () => surface }))
+    registerLayer(store, makeLayerInit('pop', { surface: () => surface }))
     await settle()
     stray.focus()
     surface.style.display = 'none'
@@ -270,7 +270,7 @@ describe('useLayerFocus', () => {
     const { surface, buttons } = surfaceWith('first', 'second')
     const stray = button('stray')
     mountFocus()
-    useOverlayStore().register(makeLayerInit('pop', { surface: () => surface }))
+    registerLayer(useOverlayStore(), makeLayerInit('pop', { surface: () => surface }))
     await settle()
     stray.focus()
     surface.style.display = 'none'
@@ -283,34 +283,33 @@ describe('useLayerFocus', () => {
     expect(document.activeElement).toBe(buttons[0])
   })
 
-  test('a layer whose surface mounts after registration takes focus once it appears', async () => {
+  test('a layer whose surface mounts after it is added takes focus once it appears', async () => {
     const { surface, buttons } = surfaceWith('first')
-    const mounted = shallowRef(undefined)
     mountFocus()
+    const store = useOverlayStore()
 
-    useOverlayStore().register(makeLayerInit('pop', { surface: () => mounted.value }))
+    registerLayer(store, makeLayerInit('pop'))
     await settle()
     expect(document.activeElement).not.toBe(buttons[0])
 
-    mounted.value = surface
+    store.setSurface('pop', surface)
     await settle()
 
     expect(document.activeElement).toBe(buttons[0])
   })
 
-  test('removing a layer before its surface appears stops the wait and returns focus to the opener', async () => {
+  test('removing a layer before its surface appears leaves a late surface unfocused', async () => {
     const opener = button('opener')
     const { surface, buttons } = surfaceWith('first')
-    const mounted = shallowRef(undefined)
     opener.focus()
     mountFocus()
     const store = useOverlayStore()
-    store.register(makeLayerInit('pop', { surface: () => mounted.value, opener: () => opener }))
+    registerLayer(store, makeLayerInit('pop', { opener: () => opener }))
     await settle()
 
     store.remove('pop')
     await settle()
-    mounted.value = surface
+    store.setSurface('pop', surface)
     await settle()
 
     expect(document.activeElement).toBe(opener)
@@ -320,7 +319,7 @@ describe('useLayerFocus', () => {
   test('unmounting removes the Tab trap', async () => {
     const { surface, buttons } = surfaceWith('first', 'second')
     mountFocus()
-    useOverlayStore().register(makeLayerInit('pop', { surface: () => surface }))
+    registerLayer(useOverlayStore(), makeLayerInit('pop', { surface: () => surface }))
     await settle()
     buttons[1].focus()
 

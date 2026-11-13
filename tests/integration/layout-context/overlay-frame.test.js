@@ -40,10 +40,10 @@ afterEach(() => {
 })
 
 describe('OverlayFrame', () => {
-  test('renders the four layers in order: dialogs, popovers, toasts, notices', async () => {
+  test('renders the two layers in paint order: the stack, then the toasts above it', async () => {
     await mountFrame()
 
-    const order = ['dialogs', 'popovers', 'toasts', 'notices']
+    const order = ['stack', 'toasts']
     const elements = order.map((name) => layer(name).element)
 
     elements.forEach((el, i) => {
@@ -52,7 +52,7 @@ describe('OverlayFrame', () => {
         Node.DOCUMENT_POSITION_FOLLOWING
       )
     })
-    expect(wrapper.findAll('[data-testid^="overlay-frame__layer-"]')).toHaveLength(4)
+    expect(wrapper.findAll('[data-testid^="overlay-frame__layer-"]')).toHaveLength(2)
   })
 
   test.each(OVERLAY_LAYERS)(
@@ -79,14 +79,14 @@ describe('OverlayFrame', () => {
     await nextTick()
 
     expect(layer('toasts').find('[data-testid="teleported"]').exists()).toBe(true)
-    expect(layer('dialogs').find('[data-testid="teleported"]').exists()).toBe(false)
+    expect(layer('stack').find('[data-testid="teleported"]').exists()).toBe(false)
   })
 
   test('a deferred teleport mounted before the frame still lands in its layer', async () => {
     const Source = defineComponent({
       setup() {
         return () =>
-          h(Teleport, { defer: true, to: overlayTarget('notices') }, [
+          h(Teleport, { defer: true, to: overlayTarget('stack') }, [
             h('span', { 'data-testid': 'teleported' })
           ])
       }
@@ -107,22 +107,19 @@ describe('OverlayFrame', () => {
     report(measurementOf(800))
     await nextTick()
 
-    const notices = document.querySelector(overlayTarget('notices'))
-    expect(notices.querySelector('[data-testid="teleported"]')).not.toBeNull()
+    const stack = document.querySelector(overlayTarget('stack'))
+    expect(stack.querySelector('[data-testid="teleported"]')).not.toBeNull()
   })
 
-  test.each(['dialogs', 'notices'])(
-    'the %s layer resets the dock clearance to 0px',
-    async (name) => {
-      await mountFrame(300)
+  test('the stack layer resets the dock clearance to 0px', async () => {
+    await mountFrame(300)
 
-      const clearance = getComputedStyle(layer(name).element).getPropertyValue('--dock-clearance')
+    const clearance = getComputedStyle(layer('stack').element).getPropertyValue('--dock-clearance')
 
-      expect(clearance.trim()).toBe('0px')
-    }
-  )
+    expect(clearance.trim()).toBe('0px')
+  })
 
-  test.each(['popovers', 'toasts'])('the %s layer keeps the frame dock clearance', async (name) => {
+  test.each(['toasts'])('the %s layer keeps the frame dock clearance', async (name) => {
     await mountFrame(300)
 
     const frame_clearance = getComputedStyle(wrapper.find('[data-testid="overlay-frame"]').element)

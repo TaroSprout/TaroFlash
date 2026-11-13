@@ -1,6 +1,6 @@
 import '@/styles/main.css' // required so the overlay-downgrade computed-style assertions below read real computed values instead of passing vacuously
 
-import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { mount, shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { page } from 'vite-plus/test/browser/context'
@@ -21,16 +21,8 @@ afterEach(async () => {
   await page.viewport(...DEFAULT_VIEWPORT)
 })
 
-function mountWindowWithHeightCap(sheet_at) {
-  const wrapper = shallowMount(AppWindow, {
-    props: { sheet_at },
-    attrs: { style: 'height: 300px' },
-    attachTo: document.body,
-    global: {
-      stubs: { UiButton: UiButtonStub, OverlaySurface: false },
-      provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
-    }
-  })
+function mountWindowWithHeightCap(sheet_below) {
+  const wrapper = mountWindowAt(sheet_below, {}, { style: 'height: 300px' })
   _heightCapWrappers.push(wrapper)
   return wrapper
 }
@@ -74,7 +66,30 @@ function mountWindow(props = {}, slots = {}, attrs = {}, { attach = false } = {}
     attrs,
     ...(attach ? { attachTo: document.body } : {}),
     global: {
-      stubs: { UiButton: UiButtonStub, OverlaySurface: false },
+      stubs: { UiButton: UiButtonStub },
+      provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
+    }
+  })
+}
+
+function mountWindowAt(sheet_below, props = {}, attrs = {}) {
+  const Parent = defineComponent({
+    setup() {
+      return () =>
+        h(
+          'div',
+          {
+            'data-sheet-below': sheet_below,
+            style: 'display: flex; flex-direction: column; min-height: 800px'
+          },
+          h(AppWindow, { ...props, ...attrs })
+        )
+    }
+  })
+  return mount(Parent, {
+    attachTo: document.body,
+    global: {
+      stubs: { UiButton: UiButtonStub },
       provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
     }
   })
@@ -93,7 +108,7 @@ function mountWindowInsideStation(ambient_station, props = {}) {
   })
   return mount(Parent, {
     global: {
-      stubs: { UiButton: UiButtonStub, OverlaySurface: false },
+      stubs: { UiButton: UiButtonStub },
       provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
     }
   })
@@ -113,21 +128,6 @@ describe('AppWindow', () => {
     expect(wrapper.find('[data-testid="app-window__overlay"]').exists()).toBe(true)
   })
 
-  // Backdrop clicks never close the window directly — they route through the
-  // overlay-surface into the veto pipeline via the provided dismiss().
-
-  test('a backdrop click routes through the overlay context dismiss, not a direct close', async () => {
-    const dismiss = vi.fn()
-    const wrapper = shallowMount(AppWindow, {
-      global: {
-        stubs: { UiButton: UiButtonStub, OverlaySurface: false },
-        provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ dismiss }) }
-      }
-    })
-    await wrapper.find('[data-testid="overlay-surface"]').trigger('click')
-    expect(dismiss).toHaveBeenCalledTimes(1)
-  })
-
   test('always renders body slot area', () => {
     const wrapper = mountWindow()
     expect(wrapper.find('[data-testid="app-window__body"]').exists()).toBe(true)
@@ -144,61 +144,35 @@ describe('AppWindow', () => {
 
   // ── data-theme passes through via inheritAttrs ─────────────────────────────
 
-  test('forwards data-theme attribute to the overlay-surface root via inheritAttrs', () => {
+  test('forwards data-theme attribute to the window root via inheritAttrs', () => {
     const wrapper = mountWindow({}, {}, { 'data-theme': 'blue-500' })
-    expect(wrapper.find('[data-testid="overlay-surface"]').attributes('data-theme')).toBe(
+    expect(wrapper.find('[data-testid="app-window-root"]').attributes('data-theme')).toBe(
       'blue-500'
     )
   })
 
-  // ── caller class/style route to the window root, not the surface ─────────
-  // inheritAttrs is off — a size/class override from the caller lands on
-  // app-window-root, and the overlay-surface only receives the mechanism
-  // attrs (data-overlay-id, inert, …), never the caller's class/style.
+  test('a caller data-testid replaces the window root testid', () => {
+    const wrapper = mountWindow({}, {}, { 'data-testid': 'feedback-board' })
+    expect(wrapper.find('[data-testid="feedback-board"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="app-window-root"]').exists()).toBe(false)
+  })
 
-  test('routes a caller class to app-window-root, not the overlay-surface', () => {
+  test('routes a caller class to app-window-root', () => {
     const wrapper = mountWindow({}, {}, { class: 'w-248! h-187' }, { attach: true })
 
     const root_style = getComputedStyle(wrapper.find('[data-testid="app-window-root"]').element)
     expect(root_style.width).toBe('992px')
     expect(root_style.height).toBe('748px')
 
-    const surface_style = getComputedStyle(wrapper.find('[data-testid="overlay-surface"]').element)
-    expect(surface_style.width).not.toBe('992px')
-    expect(surface_style.height).not.toBe('748px')
-
     wrapper.unmount()
   })
 
-  test('routes a caller inline style to app-window-root, not the overlay-surface', () => {
+  test('routes a caller inline style to app-window-root', () => {
     const wrapper = mountWindow({}, {}, { style: { maxWidth: '40rem' } })
 
     expect(wrapper.find('[data-testid="app-window-root"]').attributes('style')).toContain(
       'max-width: 40rem'
     )
-    expect(wrapper.find('[data-testid="overlay-surface"]').attributes('style') ?? '').not.toContain(
-      'max-width'
-    )
-  })
-
-  test('the overlay-surface still receives non-class/style attrs and keeps its own full-viewport class', () => {
-    const wrapper = mountWindow(
-      {},
-      {},
-      { 'data-overlay-id': 'e1', inert: '', 'data-received': 'true' },
-      { attach: true }
-    )
-
-    const surface = wrapper.find('[data-testid="overlay-surface"]')
-    expect(surface.attributes('data-overlay-id')).toBe('e1')
-    expect(surface.attributes('inert')).toBe('')
-    expect(surface.attributes('data-received')).toBe('true')
-
-    const surface_style = getComputedStyle(surface.element)
-    expect(surface_style.top).toBe('0px')
-    expect(surface_style.left).toBe('0px')
-
-    wrapper.unmount()
   })
 
   // ── showHeader logic ───────────────────────────────────────────────────────
@@ -286,7 +260,7 @@ describe('AppWindow', () => {
     const def = shallowMount(AppWindow, {
       props: { title: 'x' },
       global: {
-        stubs: { UiButton: UiButtonSlotStub, OverlaySurface: false },
+        stubs: { UiButton: UiButtonSlotStub },
         provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
       }
     })
@@ -295,7 +269,7 @@ describe('AppWindow', () => {
     const override = shallowMount(AppWindow, {
       props: { title: 'x', close_label: 'Cancel' },
       global: {
-        stubs: { UiButton: UiButtonSlotStub, OverlaySurface: false },
+        stubs: { UiButton: UiButtonSlotStub },
         provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
       }
     })
@@ -316,7 +290,7 @@ describe('AppWindow', () => {
     expect(wrapper.find('[data-testid="sidebar-content"]').exists()).toBe(true)
   })
 
-  test('inner container clips with overflow-hidden + rounded corners, dropped once the surface downgrades', () => {
+  test('inner container clips with overflow-hidden + rounded corners, dropped once the sheet point is crossed', () => {
     const wrapper = mountWindow()
     const classes = wrapper.find('[data-testid="app-window-container"]').classes()
     expect(classes).toContain('overflow-hidden')
@@ -329,7 +303,7 @@ describe('AppWindow', () => {
     ).toBe('32px')
     not_downgraded.unmount()
 
-    const downgraded = mountWindow({ sheet_at: 'collection-create' }, {}, {}, { attach: true })
+    const downgraded = mountWindowAt('160x160')
     expect(
       getComputedStyle(downgraded.find('[data-testid="app-window-container"]').element)
         .borderBottomLeftRadius
@@ -343,7 +317,7 @@ describe('AppWindow', () => {
 
   test('keeps the persistent side shadow and flushes it only on the width-axis variant', async () => {
     await page.viewport(1200, 500)
-    const height_only = mountWindow({ sheet_at: 'collection-create' }, {}, {}, { attach: true })
+    const height_only = mountWindowAt('160x160')
     const persistent_shadow = getComputedStyle(
       height_only.find('[data-testid="app-window-container"]').element
     ).boxShadow
@@ -351,7 +325,7 @@ describe('AppWindow', () => {
     height_only.unmount()
 
     await page.viewport(...DEFAULT_VIEWPORT)
-    const width_axis = mountWindow({ sheet_at: 'collection-create' }, {}, {}, { attach: true })
+    const width_axis = mountWindowAt('160x160')
     const flushed_shadow = getComputedStyle(
       width_axis.find('[data-testid="app-window-container"]').element
     ).boxShadow
@@ -360,7 +334,7 @@ describe('AppWindow', () => {
     width_axis.unmount()
   })
 
-  test('root wrapper carries relative position and flips to bottom-aligned once the surface downgrades', () => {
+  test('root wrapper carries relative position and flips to bottom-aligned once the sheet point is crossed', () => {
     const wrapper = mountWindow()
     const classes = wrapper.find('[data-testid="app-window-root"]').classes()
     expect(classes).toContain('relative')
@@ -371,7 +345,7 @@ describe('AppWindow', () => {
     ).toBe('0px')
     not_downgraded.unmount()
 
-    const downgraded = mountWindow({ sheet_at: 'collection-create' }, {}, {}, { attach: true })
+    const downgraded = mountWindowAt('160x160')
     const downgraded_margin_top = getComputedStyle(
       downgraded.find('[data-testid="app-window-root"]').element
     ).marginTop
@@ -387,7 +361,7 @@ describe('AppWindow', () => {
   describe('root wrapper drops the height cap once downgraded, on either dock axis', () => {
     test('keeps the caller-set height cap while not downgraded', async () => {
       await page.viewport(1200, 1200)
-      const wrapper = mountWindowWithHeightCap('collection-create')
+      const wrapper = mountWindowWithHeightCap('160x160')
       expect(getComputedStyle(wrapper.find('[data-testid="app-window-root"]').element).height).toBe(
         '300px'
       )
@@ -395,7 +369,7 @@ describe('AppWindow', () => {
 
     test('drops the height cap once the width axis alone downgrades', async () => {
       await page.viewport(300, 1200)
-      const wrapper = mountWindowWithHeightCap('collection-create')
+      const wrapper = mountWindowWithHeightCap('160x160')
       expect(
         getComputedStyle(wrapper.find('[data-testid="app-window-root"]').element).height
       ).not.toBe('300px')
@@ -403,7 +377,7 @@ describe('AppWindow', () => {
 
     test('drops the height cap once the height axis alone downgrades', async () => {
       await page.viewport(1200, 300)
-      const wrapper = mountWindowWithHeightCap('collection-create')
+      const wrapper = mountWindowWithHeightCap('160x160')
       expect(
         getComputedStyle(wrapper.find('[data-testid="app-window-root"]').element).height
       ).not.toBe('300px')
@@ -411,22 +385,6 @@ describe('AppWindow', () => {
   })
 
   // A window stamps a constant station, never varying with the surface it is mounted inside.
-
-  test('stamps the sheet point name on the surface as data-sheet-at', () => {
-    const wrapper = mountWindow({ sheet_at: 'feedback-board' }, {}, {}, { attach: true })
-    expect(wrapper.find('[data-testid="overlay-surface"]').attributes('data-sheet-at')).toBe(
-      'feedback-board'
-    )
-    wrapper.unmount()
-  })
-
-  test('stamps no data-sheet-at without a sheet point', () => {
-    const wrapper = mountWindow({}, {}, {}, { attach: true })
-    expect(wrapper.find('[data-testid="overlay-surface"]').attributes('data-sheet-at')).toBe(
-      undefined
-    )
-    wrapper.unmount()
-  })
 
   test('stamps the constant data-station="window" with no ambient surface', () => {
     const wrapper = mountWindow()

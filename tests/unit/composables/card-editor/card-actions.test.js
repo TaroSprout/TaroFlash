@@ -28,7 +28,7 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: mockT })
 }))
 vi.mock('@/composables/alert', () => ({ useAlert: () => ({ warn: alertWarnMock }) }))
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: () => ({ open: modalOpenMock })
 }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))

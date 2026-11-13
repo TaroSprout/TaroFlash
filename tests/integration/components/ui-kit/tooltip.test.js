@@ -15,6 +15,7 @@ vi.mock('@floating-ui/vue', () => ({
 }))
 
 vi.mock('@/composables/ui/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
   useMatchMedia: vi.fn(() => ({ value: false }))
 }))
 
@@ -44,12 +45,12 @@ describe('UiTooltip', () => {
     mountOverlayLayers()
   })
 
-  test('the tooltip lands in the popovers layer', async () => {
+  test('the tooltip lands in the toasts layer', async () => {
     const wrapper = mountTooltip()
 
     await dispatchPointer(wrapper, 'pointerenter', 'mouse')
 
-    const layer = document.body.querySelector('[data-testid="overlay-layer-popovers"]')
+    const layer = document.body.querySelector('[data-testid="overlay-layer-toasts"]')
     expect(layer.querySelector('[data-testid="ui-tooltip"]')).not.toBeNull()
     wrapper.unmount()
   })
