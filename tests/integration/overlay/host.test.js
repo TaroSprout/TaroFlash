@@ -118,7 +118,7 @@ describe('OverlayHost rendering', () => {
 
     await mountHost()
 
-    const stack = document.querySelector('[data-overlay-layer="stack"]')
+    const stack = document.querySelector('[data-testid="overlay-layer-stack"]')
     expect(stack.querySelector('[data-testid="entry-content"]')).not.toBeNull()
   })
 
@@ -406,10 +406,8 @@ describe('OverlayHost motion', () => {
     await mountHost()
 
     store.remove('e1')
-    await new Promise((resolve) => setTimeout(resolve, 250))
-    await flushPromises()
 
-    expect(backdrop()).toBeNull()
+    await vi.waitFor(() => expect(backdrop()).toBeNull())
   })
 
   test('a layer opened on the stack plays its enter motion', async () => {
@@ -503,7 +501,7 @@ describe('OverlayHost recede wiring', () => {
     }
   })
 
-  test('a receded layer clears data-receded and its inline filter once it is top again', async () => {
+  test('a receded layer clears data-receded once it is top again', async () => {
     const store = useOverlayStore()
     openModal(store, 'a')
     await mountHost()
@@ -515,7 +513,6 @@ describe('OverlayHost recede wiring', () => {
     await flushPromises()
 
     expect(surfaceFor('a').dataset.receded).toBe('false')
-    expect(surfaceFor('a').style.filter).toBe('')
   })
 
   test('a light layer above a modal neither recedes it nor renders as a stack entry', async () => {

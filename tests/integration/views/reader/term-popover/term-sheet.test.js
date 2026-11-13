@@ -82,6 +82,7 @@ const SELECTION = {
 let pinia
 let sheets = []
 let helpers = []
+let buttons = []
 
 function setPhone(value) {
   ;(medias[PHONE_MEDIA] ??= ref(false)).value = value
@@ -105,6 +106,7 @@ function mountBehaviors() {
 
 function makeButton() {
   const el = document.createElement('button')
+  buttons.push(el)
   el.style.width = '20px'
   el.style.height = '20px'
   document.body.appendChild(el)
@@ -138,7 +140,7 @@ afterEach(() => {
   sheets.splice(0).forEach((sheet) => sheet.unmount())
   helpers.splice(0).forEach((host) => host.unmount())
   removeOverlayLayers()
-  document.body.querySelectorAll('button').forEach((el) => el.remove())
+  buttons.splice(0).forEach((el) => el.remove())
 })
 
 describe('TermSheet on mobile', () => {
@@ -157,7 +159,7 @@ describe('TermSheet on mobile', () => {
     mountSheet()
     await flushPromises()
 
-    const stack = document.querySelector('[data-overlay-layer="stack"]')
+    const stack = document.querySelector('[data-testid="overlay-layer-stack"]')
     expect(stack.contains(sheetQuery('term-sheet__card'))).toBe(true)
   })
 

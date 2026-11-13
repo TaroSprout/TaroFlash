@@ -306,7 +306,6 @@ describe('UiDropdownButton', () => {
     await flushPromises()
 
     expect(menu().exists()).toBe(false)
-    expect(wrapper.vm.open).toBe(false)
   })
 
   test('the menu opens as a light layer anchored to the trigger', async () => {

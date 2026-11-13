@@ -104,7 +104,7 @@ let pinia
 let mounted = []
 
 function inStack() {
-  return new DOMWrapper(document.querySelector('[data-overlay-layer="stack"]'))
+  return new DOMWrapper(document.querySelector('[data-testid="overlay-layer-stack"]'))
 }
 
 async function mountPanel(notice) {

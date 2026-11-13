@@ -2,7 +2,7 @@ import '@/styles/main.css'
 
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount, shallowMount } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -87,22 +87,7 @@ beforeEach(() => {
 
 describe('DialogCard', () => {
   describe('viewport', () => {
-    test('exposed viewport is "mobile" when the layer resolved to a sheet', () => {
-      placement.value = 'sheet'
-      const wrapper = mountCard()
-      expect(wrapper.vm.viewport).toBe('mobile')
-    })
-
-    test.each(['center', 'anchored'])(
-      'exposed viewport is "desktop" for a %s placement',
-      (value) => {
-        placement.value = value
-        const wrapper = mountCard()
-        expect(wrapper.vm.viewport).toBe('desktop')
-      }
-    )
-
-    test('default slot receives the same viewport value that is exposed', () => {
+    test('default slot receives "mobile" when the layer resolved to a sheet', () => {
       placement.value = 'sheet'
       const wrapper = mountCard(
         {},
@@ -110,6 +95,18 @@ describe('DialogCard', () => {
       )
       expect(wrapper.find('[data-testid="slot-viewport"]').text()).toBe('mobile')
     })
+
+    test.each(['center', 'anchored'])(
+      'default slot receives "desktop" for a %s placement',
+      (value) => {
+        placement.value = value
+        const wrapper = mountCard(
+          {},
+          { default: (props) => h('div', { 'data-testid': 'slot-viewport' }, props.viewport) }
+        )
+        expect(wrapper.find('[data-testid="slot-viewport"]').text()).toBe('desktop')
+      }
+    )
 
     test('the viewport follows the placement when the layer flips at the sheet point', async () => {
       const wrapper = mountCard(
@@ -119,7 +116,7 @@ describe('DialogCard', () => {
       expect(wrapper.find('[data-testid="slot-viewport"]').text()).toBe('desktop')
 
       placement.value = 'sheet'
-      await wrapper.vm.$nextTick()
+      await nextTick()
 
       expect(wrapper.find('[data-testid="slot-viewport"]').text()).toBe('mobile')
     })
