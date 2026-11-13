@@ -4,6 +4,8 @@ import Frame from './frame.vue'
 import { setContentFocusTarget } from './content-focus'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 
+defineExpose({ focusContent })
+
 const content_area = useTemplateRef<HTMLElement>('content-area')
 
 onMounted(() => setContentFocusTarget(focusContent))
@@ -13,8 +15,6 @@ onBeforeUnmount(() => setContentFocusTarget(null))
 function focusContent() {
   content_area.value?.focus({ preventScroll: true })
 }
-
-defineExpose({ focusContent })
 </script>
 
 <template>
