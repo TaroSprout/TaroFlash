@@ -10,10 +10,10 @@ export type DockKey = {
   palette?: DockPalette
   disabled?: boolean
   loading?: boolean
-} & ({ onPress: (key: HTMLElement) => void } | { popover: string })
+} & ({ onPress: () => void } | { popover: string })
 
 export type DockMenuItem = Pick<DockKey, 'icon' | 'label' | 'disabled'> &
-  ({ onPick: (more_key: HTMLElement) => void } | { popover: string })
+  ({ onPick: () => void } | { popover: string })
 
 export type DockSlot =
   | { kind: 'taro-phone' }

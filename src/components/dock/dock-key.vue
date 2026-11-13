@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef, type ComponentPublicInstance } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button.vue'
 import UiDropdownButton, {
@@ -15,9 +15,6 @@ type DockKeyProps = {
 const { dock_slot, vertical = false } = defineProps<DockKeyProps>()
 
 const { t } = useI18n()
-
-const button = useTemplateRef<ComponentPublicInstance>('button')
-const more = useTemplateRef<ComponentPublicInstance>('more')
 
 const dock_key = computed<DockKey | null>(() => {
   if (dock_slot.kind === 'key') return dock_slot.key
@@ -42,30 +39,26 @@ const menu_options = computed<DropdownOption[]>(() => {
 
 function onPress() {
   const key = dock_key.value
-  const element = button.value?.$el as HTMLElement | undefined
 
-  if (!key || !element || !('onPress' in key)) return
+  if (!key || !('onPress' in key)) return
 
-  key.onPress(element)
+  key.onPress()
 }
 
 function onPick(option: DropdownOption) {
   if (dock_slot.kind !== 'more') return
 
   const item = dock_slot.items[option.value as number]
-  const container = more.value?.$el as HTMLElement | undefined
-  const more_key = container?.querySelector<HTMLElement>('[data-testid="dropdown-button__button"]')
 
-  if (!item || !more_key || !('onPick' in item)) return
+  if (!item || !('onPick' in item)) return
 
-  item.onPick(more_key)
+  item.onPick()
 }
 </script>
 
 <template>
   <ui-dropdown-button
     v-if="dock_slot.kind === 'more'"
-    ref="more"
     data-testid="dock-key__more"
     size="lg"
     trigger-only
@@ -76,7 +69,6 @@ function onPick(option: DropdownOption) {
   />
   <ui-button
     v-else-if="dock_key"
-    ref="button"
     data-testid="dock-key"
     size="lg"
     :icon-left="dock_key.icon"
