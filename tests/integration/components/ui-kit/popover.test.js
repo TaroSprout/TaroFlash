@@ -4,7 +4,7 @@ import { createApp, defineComponent, h, nextTick, ref } from 'vue'
 import { useFloating } from '@floating-ui/vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
-import { setActivePinia, createPinia } from 'pinia'
+import { createTestingPinia } from '@pinia/testing'
 import { useLightDismiss } from '@/components/overlay/use-light-dismiss'
 import { useLayerFocus } from '@/components/overlay/use-layer-focus'
 import { useOverlayStore } from '@/stores/overlay-stack'
@@ -49,6 +49,8 @@ vi.mock('@floating-ui/vue', () => ({
 // rendering. We use full mount + attachTo: document.body so the component tree
 // is inserted into the live document and wrapper.find() traverses it fully.
 
+let pinia
+
 const wrappers = []
 
 function mountPopover(props = {}, slots = {}, mountOptions = {}) {
@@ -56,7 +58,8 @@ function mountPopover(props = {}, slots = {}, mountOptions = {}) {
     props,
     slots,
     attachTo: document.body,
-    ...mountOptions
+    ...mountOptions,
+    global: { ...mountOptions.global, plugins: [pinia, ...(mountOptions.global?.plugins ?? [])] }
   })
   wrappers.push(wrapper)
   return wrapper
@@ -77,13 +80,14 @@ function tap(target) {
 
 describe('UiPopover', () => {
   beforeEach(() => {
-    setActivePinia(createPinia())
+    pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
     dismiss_app = createApp({
       setup() {
         useLightDismiss()
         return () => null
       }
     })
+    dismiss_app.use(pinia)
     dismiss_app.mount(document.createElement('div'))
     mountOverlayLayers()
     floatingState.placement.value = 'top'
@@ -324,6 +328,7 @@ describe('UiPopover', () => {
         return () => null
       }
     })
+    focus_app.use(pinia)
     focus_app.mount(document.createElement('div'))
     const anchor = document.createElement('button')
     anchor.dataset.testid = 'popover-external-anchor'
@@ -446,8 +451,16 @@ describe('UiPopover', () => {
           ])
       }
     })
-    const a = mount(Parent, { props: { id: 'a' }, attachTo: document.body })
-    const b = mount(Parent, { props: { id: 'b' }, attachTo: document.body })
+    const a = mount(Parent, {
+      props: { id: 'a' },
+      attachTo: document.body,
+      global: { plugins: [pinia] }
+    })
+    const b = mount(Parent, {
+      props: { id: 'b' },
+      attachTo: document.body,
+      global: { plugins: [pinia] }
+    })
     wrappers.push(a, b)
 
     await a.find('[data-testid="open-a"]').trigger('click')
@@ -476,7 +489,7 @@ describe('UiPopover', () => {
           })
       }
     })
-    wrappers.push(mount(Parent, { attachTo: document.body }))
+    wrappers.push(mount(Parent, { attachTo: document.body, global: { plugins: [pinia] } }))
     return { open, closes }
   }
 
@@ -669,7 +682,7 @@ describe('UiPopover', () => {
             )
         }
       })
-      const wrapper = mount(Parent, { attachTo: document.body })
+      const wrapper = mount(Parent, { attachTo: document.body, global: { plugins: [pinia] } })
       wrappers.push(wrapper)
       await nextTick()
 

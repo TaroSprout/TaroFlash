@@ -1,11 +1,12 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { createApp, nextTick, ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
-import { setActivePinia, createPinia } from 'pinia'
+import { createTestingPinia } from '@pinia/testing'
 import { useControlledLayer } from '@/composables/overlay/use-controlled-layer'
 import { useOverlayStore } from '@/stores/overlay-stack'
 
 let app
+let pinia
 
 function mountControlled({ open_initial = true, with_reopens_on = false } = {}) {
   const open = ref(open_initial)
@@ -25,12 +26,13 @@ function mountControlled({ open_initial = true, with_reopens_on = false } = {}) 
       return () => null
     }
   })
+  app.use(pinia)
   app.mount(document.createElement('div'))
   return { layer, open, reopens_on, onClose }
 }
 
 beforeEach(() => {
-  setActivePinia(createPinia())
+  pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
 })
 
 afterEach(() => {
