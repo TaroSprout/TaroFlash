@@ -100,6 +100,8 @@ const layer = useLayer({
   onClose: onLayerClose
 })
 
+let reopen_after_close = false
+
 // Anchor against a selection rect (virtual element) when one is provided —
 // text-selection popovers have no DOM trigger to wrap. Falls back to the
 // wrapped trigger element otherwise.
@@ -321,9 +323,28 @@ function onLayerClose() {
   if (open) emit('close')
 }
 
-function syncLayer([wants, is_open]: [boolean, boolean]) {
-  if (wants && !is_open) layer.open()
-  else if (!wants && is_open) layer.close('close')
+function syncLayer(
+  [wants, is_open]: readonly boolean[],
+  [was_wanted = false, was_open = false]: readonly (boolean | undefined)[] = []
+) {
+  if (!wants) {
+    reopen_after_close = false
+    if (is_open) layer.close('close')
+
+    return
+  }
+
+  if (!was_wanted) {
+    if (is_open) reopen_after_close = true
+    else layer.open()
+
+    return
+  }
+
+  if (!was_open || is_open || !reopen_after_close) return
+
+  reopen_after_close = false
+  layer.open()
 }
 
 watch([wants_layer, layer.is_open], syncLayer, { immediate: true })
