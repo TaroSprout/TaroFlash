@@ -78,17 +78,11 @@ function onPick(option: DropdownOption) {
     :data-palette="dock_key.palette"
     :disabled="dock_key.disabled"
     :loading="dock_key.loading"
+    :badge="dock_key.badge"
     :aria-label="dock_key.aria_label ?? dock_key.label"
     :class="{ '[@media(height<450px)]:[&_.btn-label]:hidden': vertical && is_main }"
     @press="onPress"
   >
     {{ dock_key.label }}
-    <span
-      v-if="dock_key.badge !== undefined"
-      data-testid="dock-key__badge"
-      class="rounded-full px-2 bg-(--btn-text-color) text-(--btn-bg-color)"
-    >
-      {{ dock_key.badge }}
-    </span>
   </ui-button>
 </template>
