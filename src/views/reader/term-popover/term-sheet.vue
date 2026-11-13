@@ -95,6 +95,12 @@ function syncLayer(
 
 watch([wants_layer, layer.is_open], syncLayer, { immediate: true })
 
+function onPopoverClose() {
+  if (is_mobile.value) return
+
+  emit('close')
+}
+
 function closeSheet() {
   layer.close('close')
 }
@@ -147,7 +153,7 @@ function sheetLeave(el: Element, done: () => void) {
     :arrow_size="12"
     teleport
     data-testid="term-sheet"
-    @close="emit('close')"
+    @close="onPopoverClose"
   >
     <div
       v-if="selection"
