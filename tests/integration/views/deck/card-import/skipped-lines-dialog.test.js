@@ -1,8 +1,9 @@
-import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount as vueMount } from '@vue/test-utils'
 import SkippedLinesDialog from '@/views/deck/card-import/skipped-lines-dialog.vue'
 import { vSfx } from '@/sfx/directive'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -33,9 +34,14 @@ function mount(lines = [], overlayOverrides = {}, options = {}) {
 
 let _activeWrappers = []
 
+beforeEach(() => {
+  mountOverlayLayers()
+})
+
 afterEach(() => {
   for (const w of _activeWrappers) w.unmount()
   _activeWrappers = []
+  removeOverlayLayers()
 })
 
 function mountOverflowing(height = 60) {
