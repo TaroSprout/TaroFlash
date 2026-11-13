@@ -68,6 +68,21 @@ export function useLightDismiss() {
     for (const layer of closing) layer.requestClose('outside')
   }
 
+  function closesOnScroll(layer: Layer, target: Node): boolean {
+    if (layer.kind !== 'light' || !layer.closes_on.has('scroll')) return false
+
+    return !holds(layer.surface(), target)
+  }
+
+  function onScroll(e: Event) {
+    if (!(e.target instanceof Node)) return
+
+    const target = e.target
+    const closing = store.layers.filter((layer) => closesOnScroll(layer, target))
+
+    for (const layer of closing) layer.requestClose('scroll')
+  }
+
   function listen() {
     if (listening) return
 
@@ -76,6 +91,7 @@ export function useLightDismiss() {
     for (const type of PRESS_PARTS) window.addEventListener(type, onPressPart, true)
     window.addEventListener('pointercancel', onPressCancel, true)
     window.addEventListener('click', onClick, true)
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true })
   }
 
   function unlisten() {
@@ -87,6 +103,7 @@ export function useLightDismiss() {
     for (const type of PRESS_PARTS) window.removeEventListener(type, onPressPart, true)
     window.removeEventListener('pointercancel', onPressCancel, true)
     window.removeEventListener('click', onClick, true)
+    window.removeEventListener('scroll', onScroll, true)
   }
 
   onScopeDispose(unlisten)
