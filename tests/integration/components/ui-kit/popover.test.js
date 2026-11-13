@@ -391,6 +391,92 @@ describe('UiPopover', () => {
     expect(useOverlayStore().layers).toHaveLength(1)
   })
 
+  function mountStubbornParent() {
+    const open = ref(false)
+    const closes = ref(0)
+    const Parent = defineComponent({
+      setup() {
+        return () =>
+          h(UiPopover, {
+            open: open.value,
+            onClose: () => {
+              closes.value++
+              if (closes.value > 25) open.value = false
+            }
+          })
+      }
+    })
+    wrappers.push(mount(Parent, { attachTo: document.body }))
+    return { open, closes }
+  }
+
+  test('two popovers whose parents ignore close leave one layer and settle', async () => {
+    const store = useOverlayStore()
+    const a = mountStubbornParent()
+    const b = mountStubbornParent()
+
+    a.open.value = true
+    await flushPromises()
+    b.open.value = true
+    await flushPromises()
+
+    expect([a.closes.value, b.closes.value]).toEqual([1, 0])
+    expect(store.layers).toHaveLength(1)
+  })
+
+  test('a displaced popover stays off the stack while open stays true and re-registers on false then true', async () => {
+    const store = useOverlayStore()
+    const a = mountStubbornParent()
+    const b = mountStubbornParent()
+
+    a.open.value = true
+    await flushPromises()
+    b.open.value = true
+    await flushPromises()
+    expect(store.layers).toHaveLength(1)
+    const before = a.closes.value
+    const b_before = b.closes.value
+
+    await flushPromises()
+    expect(store.layers).toHaveLength(1)
+    expect(a.closes.value).toBe(before)
+
+    a.open.value = false
+    await flushPromises()
+    a.open.value = true
+    await flushPromises()
+
+    expect(store.layers).toHaveLength(1)
+    expect(b.closes.value).toBe(b_before + 1)
+    expect(a.closes.value).toBe(before)
+  })
+
+  test('esc with a parent that ignores close leaves the layer unregistered', async () => {
+    const store = useOverlayStore()
+    const a = mountStubbornParent()
+    a.open.value = true
+    await flushPromises()
+
+    await store.layers[0].requestClose('esc')
+    await flushPromises()
+
+    expect(a.closes.value).toBe(1)
+    expect(store.layers).toHaveLength(0)
+  })
+
+  test('an outside press with a parent that ignores close leaves the layer unregistered', async () => {
+    const store = useOverlayStore()
+    const a = mountStubbornParent()
+    a.open.value = true
+    await flushPromises()
+
+    tap(document.body)
+    await flushPromises()
+
+    expect(a.closes.value).toBe(1)
+    expect(store.layers).toHaveLength(0)
+  })
+
   test('esc closes the popover and emits close', async () => {
     const wrapper = mountPopover({ open: true, mode: 'click' })
 
