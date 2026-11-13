@@ -343,6 +343,51 @@ describe('useLayerFocus', () => {
     expect(document.activeElement).toBe(stray)
   })
 
+  test('focusable content that mounts late takes focus from a surface that fell back to itself', async () => {
+    const surface = document.createElement('div')
+    document.body.appendChild(surface)
+    mountFocus()
+    registerLayer(useOverlayStore(), makeLayerInit('pop', { surface: () => surface }))
+    await settle()
+    expect(document.activeElement).toBe(surface)
+
+    const late = button('late', surface)
+    await settle()
+
+    expect(document.activeElement).toBe(late)
+  })
+
+  test('late content leaves focus alone when it was moved deliberately outside the surface', async () => {
+    const stray = button('stray')
+    const surface = document.createElement('div')
+    document.body.appendChild(surface)
+    mountFocus()
+    registerLayer(useOverlayStore(), makeLayerInit('pop', { surface: () => surface }))
+    await settle()
+    expect(document.activeElement).toBe(surface)
+    stray.focus()
+
+    button('late', surface)
+    await settle()
+
+    expect(document.activeElement).toBe(stray)
+  })
+
+  test('late content leaves focus alone on a surface that is focusable in its own right', async () => {
+    const surface = document.createElement('div')
+    surface.tabIndex = 0
+    document.body.appendChild(surface)
+    mountFocus()
+    registerLayer(useOverlayStore(), makeLayerInit('pop', { surface: () => surface }))
+    await settle()
+    expect(document.activeElement).toBe(surface)
+
+    button('late', surface)
+    await settle()
+
+    expect(document.activeElement).toBe(surface)
+  })
+
   test('a swapped surface stops being observed and the new one is observed', async () => {
     const old = surfaceWith('old-first', 'old-second')
     const next = surfaceWith('new-first', 'new-second')
