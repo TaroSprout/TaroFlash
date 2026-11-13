@@ -280,11 +280,14 @@ A **rule-family finding** (`code-style`, `test-authoring`), a **`test-integrity`
 **`decision-conformance` finding** and a **`quality-delta` finding** route the same way: the run ledger's _files touched_ column (§ Run ledger) maps the file to its branch (`git blame` the
 integration line to break a tie), and the fix dispatches through **§ 4d's dispatch-and-merge-forward mechanic**
 on the owning branch — a two-branch `test-integrity` finding is the orchestrator's routing call, attributed to
-whichever branch fits more naturally or split across both. **A `quality-delta` finding in `tests/**` dispatches
-[`test-author`](../../agents/test-author.md) in place of a `ticket-builder`** through the same mechanic, handed
-that branch's test-file rows verbatim — `ticket-builder`leaves tests alone and only reports them. **A fix
-belonging to no branch already in flight opens a new PR for it directly.** Repeat until`code-style`, `test-authoring`, `test-integrity`, `decision-conformance`and`quality-delta`all come
-back`clean`.
+whichever branch fits more naturally or split across both. **A finding in a test file dispatches
+[`test-author`](../../agents/test-author.md) in place of a `ticket-builder`**, whatever its concern, through
+the same mechanic, handed that branch's test-file findings verbatim — `ticket-builder` never edits a test. A
+test file is any path under `tests/`, `ios/App/AppTests/`, or a `supabase/functions/` `*.test.ts`; a
+`test-integrity` finding on a Swift producer under `ios/App/App/` is source, so it stays a `ticket-builder`
+fix. **A fix belonging to no branch already in flight opens a new PR for it directly.** Repeat until
+`code-style`, `test-authoring`, `test-integrity`, `decision-conformance` and `quality-delta` all come back
+`clean`.
 
 `comment-placement`'s report is not a violation to fix — it's a **brief**: every site the diff earns a comment
 at, plus the constraint that comment must carry (see `review-work`'s report shape). A `clean` brief (no sites)
