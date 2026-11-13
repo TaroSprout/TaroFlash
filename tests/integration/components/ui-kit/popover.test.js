@@ -2,7 +2,7 @@ import '@/styles/main.css'
 
 import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, reactive, ref } from 'vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import { useAnchoredPlacement } from '@/overlay/placement/anchored'
 
@@ -18,7 +18,11 @@ function makeAnchor(parent = document.body) {
   return el
 }
 
-function mountWithFrame(props = {}, { side = 'bottom', anchor = makeAnchor(), slots } = {}) {
+function mountWithFrame(
+  initial_props = {},
+  { side = 'bottom', anchor = makeAnchor(), slots } = {}
+) {
+  const props = reactive({ ...initial_props })
   const Harness = defineComponent({
     setup() {
       const floating = ref(null)
@@ -37,6 +41,7 @@ function mountWithFrame(props = {}, { side = 'bottom', anchor = makeAnchor(), sl
   })
   const wrapper = mount(Harness, { attachTo: document.body })
   wrappers.push(wrapper)
+  wrapper.props = props
   return wrapper
 }
 
@@ -156,33 +161,45 @@ describe('UiPopover inside an anchored placement', () => {
     mountWithFrame({ transition_duration: 250, pop: false, arrow_size: 7 })
     await flushPromises()
 
-    expect(placement_result.look.fade_ms.value).toBe(250)
-    expect(placement_result.look.pop.value).toBe(false)
-    expect(placement_result.look.arrow_size.value).toBe(7)
-    expect(placement_result.look.arrow_el.value).not.toBeNull()
-    expect(placement_result.look.arrow_reach.value).toBe(7)
+    expect(placement_result.look.value.fade_ms).toBe(250)
+    expect(placement_result.look.value.pop).toBe(false)
+    expect(placement_result.look.value.arrow_size).toBe(7)
+    expect(placement_result.look.value.arrow_el).not.toBeNull()
+    expect(placement_result.look.value.arrow_reach).toBe(7)
+  })
+
+  test('a prop change reaches the placement look', async () => {
+    const wrapper = mountWithFrame({ transition_duration: 100 })
+    await flushPromises()
+
+    wrapper.props.transition_duration = 400
+    wrapper.props.pop = false
+    await nextTick()
+
+    expect(placement_result.look.value.fade_ms).toBe(400)
+    expect(placement_result.look.value.pop).toBe(false)
   })
 
   test('pop defaults on', async () => {
     mountWithFrame()
     await flushPromises()
 
-    expect(placement_result.look.pop.value).toBe(true)
+    expect(placement_result.look.value.pop).toBe(true)
   })
 
   test('without an arrow the placement reserves no arrow reach', async () => {
     mountWithFrame({ use_arrow: false })
     await flushPromises()
 
-    expect(placement_result.look.arrow_el.value).toBeNull()
-    expect(placement_result.look.arrow_reach.value).toBe(0)
+    expect(placement_result.look.value.arrow_el).toBeNull()
+    expect(placement_result.look.value.arrow_reach).toBe(0)
   })
 
   test('a diamond arrow reaches half its diagonal past the edge', async () => {
     mountWithFrame({ arrow_shape: 'diamond', arrow_size: 10 })
     await flushPromises()
 
-    expect(placement_result.look.arrow_reach.value).toBeCloseTo(10 * Math.SQRT2)
+    expect(placement_result.look.value.arrow_reach).toBeCloseTo(10 * Math.SQRT2)
   })
 
   test('takes the palette of the anchor scope', async () => {

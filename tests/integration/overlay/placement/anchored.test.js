@@ -131,9 +131,13 @@ describe('useAnchoredPlacement origin', () => {
     )
     await flushPromises()
 
-    result.look.arrow_el.value = arrow
-    result.look.arrow_reach.value = 6
-    result.look.arrow_size.value = 5
+    result.frame.registerLook(() => ({
+      arrow_el: arrow,
+      arrow_reach: 6,
+      arrow_size: 5,
+      pop: false,
+      fade_ms: 100
+    }))
     await flushPromises()
 
     expect(result.style.value.transformOrigin).toMatch(/px -6px$/)
@@ -253,12 +257,16 @@ describe('useAnchoredPlacement options', () => {
     await expect(result.placed()).resolves.toBeUndefined()
   })
 
-  test('the look refs default to no pop, a 100ms fade and no arrow', () => {
+  test('the look defaults to no pop, a 100ms fade and no arrow', () => {
     const { result } = place(ref({ anchor: () => undefined }))
 
-    expect(result.look.pop.value).toBe(false)
-    expect(result.look.fade_ms.value).toBe(100)
-    expect(result.look.arrow_el.value).toBeNull()
+    expect(result.look.value).toEqual({
+      arrow_el: null,
+      arrow_reach: 0,
+      arrow_size: 0,
+      pop: false,
+      fade_ms: 100
+    })
   })
 
   test('useAnchoredFrame outside a placement is undefined', () => {
