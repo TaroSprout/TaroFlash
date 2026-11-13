@@ -49,7 +49,7 @@ class AppViewController: CAPBridgeViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         loadWebViewOnFirstLayout()
-        layoutContextPlugin.layoutDidChange()
+        layoutContextPlugin.layoutDidChange(animationDuration: UIView.inheritedAnimationDuration)
     }
 
     override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
