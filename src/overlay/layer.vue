@@ -207,6 +207,7 @@ watch(() => open, syncOpen, { immediate: true })
 <template>
   <Teleport defer :to="target">
     <Transition
+      appear
       :css="false"
       @enter="onEnter"
       @after-enter="onAfterEnter"
