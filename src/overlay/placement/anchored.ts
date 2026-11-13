@@ -26,6 +26,7 @@ export type AnchoredLook = {
 }
 
 export type AnchoredFrame = {
+  palette: ComputedRef<string | undefined>
   side: ComputedRef<AnchoredSide>
   arrow_at: ComputedRef<{ x?: number; y?: number } | undefined>
   look: AnchoredLook
@@ -160,7 +161,15 @@ export function useAnchoredPlacement(
     visibility: hidden.value ? ('hidden' as const) : undefined
   }))
 
-  const frame: AnchoredFrame = { side, arrow_at, look }
+  const palette = computed(() => {
+    const anchor = placement()?.anchor()
+
+    if (!(anchor instanceof HTMLElement)) return undefined
+
+    return anchor.closest<HTMLElement>('[data-palette]')?.dataset.palette
+  })
+
+  const frame: AnchoredFrame = { palette, side, arrow_at, look }
 
   provide(ANCHORED_FRAME_KEY, frame)
 

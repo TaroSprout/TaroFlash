@@ -3,10 +3,12 @@ export type { DropdownOption } from './types'
 </script>
 
 <script setup lang="ts">
-import { computed, ref, useAttrs } from 'vue'
+import { computed, ref, useAttrs, useTemplateRef } from 'vue'
 import type { Placement } from '@floating-ui/vue'
 import UiButton, { type ButtonProps } from '../button.vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
+import OverlayLayer from '@/overlay/layer.vue'
+import type { PlacementOption } from '@/overlay/types'
 import DropdownCaret from './caret.vue'
 import DropdownMenu from './menu.vue'
 import { emitSfx } from '@/sfx/bus'
@@ -83,6 +85,7 @@ const slots = defineSlots<{
 const attrs = useAttrs()
 
 const popover_open = ref(false)
+const trigger = useTemplateRef<HTMLElement>('trigger')
 
 // Neutral (chrome) by default; opts into a palette only via `data-palette` on
 // this component.
@@ -103,6 +106,14 @@ const popover_attrs = computed(() =>
 const button_attrs = computed(() =>
   filter_attrs((key) => key.startsWith('on') && key !== 'onClick')
 )
+
+const placement = computed<PlacementOption>(() => ({
+  anchor: () => trigger.value ?? undefined,
+  side: position,
+  gap,
+  fallback_placements: fallbackPlacements,
+  match_reference_width: !triggerOnly && !slots.panel
+}))
 
 // Hideable only when `openOnTrigger` gives the label region its own way to
 // open the menu — otherwise the caret is the only trigger.
@@ -162,6 +173,10 @@ function close() {
   popover_open.value = false
 }
 
+function triggerEl() {
+  return trigger.value ?? undefined
+}
+
 function onMenuSelect(option: DropdownOption) {
   emit('select', option)
   close()
@@ -169,74 +184,73 @@ function onMenuSelect(option: DropdownOption) {
 </script>
 
 <template>
-  <ui-popover
-    :open="popover_open"
-    :position="position"
-    :fallback_placements="fallbackPlacements"
-    :gap="gap"
-    :shadow="shadow"
-    :use_arrow="false"
-    :match_reference_width="!triggerOnly && !$slots.panel"
+  <div
+    ref="trigger"
     data-testid="dropdown-button"
     v-bind="popover_attrs"
     :data-active="popover_open"
-    :class="{ 'z-100': popover_open }"
-    @close="close"
   >
-    <template #trigger>
-      <ui-button
-        v-if="triggerOnly"
-        icon-only
-        :icon-left="triggerIcon"
-        :aria-label="triggerLabel"
-        :size="size"
-        :variant="variant"
-        :neutral="is_neutral"
-        :data-palette="identity_palette"
-        :data-active="popover_open"
-        :disabled="disabled"
-        :style="trigger_style"
-        data-testid="dropdown-button__button"
-        @press="toggle"
-      />
-      <ui-button
-        v-else
-        v-bind="button_attrs"
-        :size="size"
-        :variant="variant"
-        :inverted="inverted"
-        :neutral="is_neutral"
-        :data-palette="identity_palette"
-        :full-width="fullWidth"
-        :icon-left="iconLeft"
-        :icon-right="iconRight"
-        :sfx="sfx"
-        :play-on-tap="playOnTap"
-        :tap-animate="tapAnimate"
-        :disabled="disabled || primaryDisabled"
-        :style="trigger_style"
-        data-testid="dropdown-button__button"
-        @press="onButtonClick"
-      >
-        <slot></slot>
-        <template #trailing>
-          <dropdown-caret
-            v-if="show_trigger"
-            :open="popover_open"
-            :icon="triggerIcon"
-            :size="size"
-            :disabled="disabled"
-            :neutral="is_neutral"
-            @toggle="toggle"
-          />
-        </template>
-      </ui-button>
-    </template>
-
-    <dropdown-menu :options="options" :size="size" @select="onMenuSelect">
-      <template v-if="$slots.panel" #default>
-        <slot name="panel" :close="close" />
+    <ui-button
+      v-if="triggerOnly"
+      icon-only
+      :icon-left="triggerIcon"
+      :aria-label="triggerLabel"
+      :size="size"
+      :variant="variant"
+      :neutral="is_neutral"
+      :data-palette="identity_palette"
+      :data-active="popover_open"
+      :disabled="disabled"
+      :style="trigger_style"
+      data-testid="dropdown-button__button"
+      @press="toggle"
+    />
+    <ui-button
+      v-else
+      v-bind="button_attrs"
+      :size="size"
+      :variant="variant"
+      :inverted="inverted"
+      :neutral="is_neutral"
+      :data-palette="identity_palette"
+      :full-width="fullWidth"
+      :icon-left="iconLeft"
+      :icon-right="iconRight"
+      :sfx="sfx"
+      :play-on-tap="playOnTap"
+      :tap-animate="tapAnimate"
+      :disabled="disabled || primaryDisabled"
+      :style="trigger_style"
+      data-testid="dropdown-button__button"
+      @press="onButtonClick"
+    >
+      <slot></slot>
+      <template #trailing>
+        <dropdown-caret
+          v-if="show_trigger"
+          :open="popover_open"
+          :icon="triggerIcon"
+          :size="size"
+          :disabled="disabled"
+          :neutral="is_neutral"
+          @toggle="toggle"
+        />
       </template>
-    </dropdown-menu>
-  </ui-popover>
+    </ui-button>
+  </div>
+
+  <overlay-layer
+    v-model:open="popover_open"
+    weight="light"
+    :placement="placement"
+    :opener="triggerEl"
+  >
+    <ui-popover :shadow="shadow" :use_arrow="false">
+      <dropdown-menu :options="options" :size="size" @select="onMenuSelect">
+        <template v-if="$slots.panel" #default>
+          <slot name="panel" :close="close" />
+        </template>
+      </dropdown-menu>
+    </ui-popover>
+  </overlay-layer>
 </template>
