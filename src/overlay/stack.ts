@@ -22,6 +22,11 @@ function acceptsReason(layer: Layer, reason: CloseReason): boolean {
   return layer.closes_on.has(reason)
 }
 
+function settle(layer: Layer, outcome: unknown, reason: CloseReason) {
+  layer.mount?.settle(outcome)
+  layer.onClose?.(reason)
+}
+
 let next_seq = 1
 
 export const useOverlayStore = defineStore('overlay', (): OverlayStore => {
@@ -44,6 +49,7 @@ export const useOverlayStore = defineStore('overlay', (): OverlayStore => {
 
     for (let i = layers.length - 1; i >= 0; i--) {
       const candidate = layers[i]
+
       if (candidate.weight === 'light' && candidate.surface?.contains(opener)) return candidate.id
     }
 
@@ -68,12 +74,7 @@ export const useOverlayStore = defineStore('overlay', (): OverlayStore => {
     for (const layer of displaced) void requestClose(layer.id, 'displaced')
   }
 
-  function add(init: LayerInit): Layer {
-    const host = init.weight === 'light' ? findHost(init) : undefined
-    const keep = init.weight === 'light' ? hostChain(host) : new Set<string>()
-
-    displaceLightLayers(keep)
-
+  function buildLayer(init: LayerInit, host: string | undefined): Layer {
     let markEntered!: () => void
     const entered = new Promise<void>((resolve) => {
       markEntered = resolve
@@ -81,7 +82,7 @@ export const useOverlayStore = defineStore('overlay', (): OverlayStore => {
 
     const mount = init.mount && { ...init.mount, props: markRaw(init.mount.props) }
 
-    layers.push({
+    return {
       ...init,
       mount,
       seq: next_seq++,
@@ -89,7 +90,17 @@ export const useOverlayStore = defineStore('overlay', (): OverlayStore => {
       entered,
       markEntered,
       requestClose: (reason) => void requestClose(init.id, reason)
-    })
+    }
+  }
+
+  function add(init: LayerInit): Layer {
+    const host = init.weight === 'light' ? findHost(init) : undefined
+    const keep = init.weight === 'light' ? hostChain(host) : new Set<string>()
+
+    displaceLightLayers(keep)
+
+    const layer = buildLayer(init, host)
+    layers.push(layer)
 
     return layers[layers.length - 1]
   }
@@ -117,17 +128,13 @@ export const useOverlayStore = defineStore('overlay', (): OverlayStore => {
 
     const [layer] = layers.splice(index, 1)
 
-    layer.mount?.settle(outcome)
-    layer.onClose?.(reason)
+    settle(layer, outcome, reason)
   }
 
   function closeAll() {
     const closing = layers.splice(0, layers.length)
 
-    for (const layer of closing) {
-      layer.mount?.settle(undefined)
-      layer.onClose?.('close')
-    }
+    for (const layer of closing) settle(layer, undefined, 'close')
   }
 
   return {
