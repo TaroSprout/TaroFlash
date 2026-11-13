@@ -67,10 +67,9 @@ function sizeMiddleware(placement: AnchoredPlacement): Middleware[] {
         }
 
         if (placement.fit_viewport) {
-          elements.floating.style.setProperty(
-            '--popover-available-height',
-            `${Math.max(0, availableHeight)}px`
-          )
+          const available_height = Math.max(0, availableHeight)
+
+          elements.floating.style.setProperty('--popover-available-height', `${available_height}px`)
         }
       }
     })
@@ -94,7 +93,13 @@ export function useAnchoredPlacement(
   const look = computed(() => look_source.value())
   const arrow_el = computed(() => look.value.arrow_el)
 
-  const reference = computed(() => (active() ? toReference(placement()?.anchor()) : undefined))
+  const reference = computed(() => {
+    if (!active()) return undefined
+
+    const anchor = placement()?.anchor()
+
+    return toReference(anchor)
+  })
 
   const middleware = computed<Middleware[]>(() => {
     const options = placement()
@@ -125,7 +130,11 @@ export function useAnchoredPlacement(
     floatingStyles,
     isPositioned
   } = useFloating(reference, floating_el, {
-    placement: () => resolveSide(placement()),
+    placement: () => {
+      const options = placement()
+
+      return resolveSide(options)
+    },
     strategy: 'fixed',
     transform: false,
     whileElementsMounted: autoUpdate,

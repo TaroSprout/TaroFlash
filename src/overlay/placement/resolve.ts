@@ -54,6 +54,8 @@ export function useResolvedPlacement(
   return computed(() => {
     if (below_point.value) return 'sheet'
 
-    return basePlacementOf(toValue(placement)) === 'center' ? 'center' : 'anchored'
+    const current_placement = toValue(placement)
+
+    return basePlacementOf(current_placement) === 'center' ? 'center' : 'anchored'
   })
 }
