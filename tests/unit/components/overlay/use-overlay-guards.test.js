@@ -23,17 +23,9 @@ vi.mock('@/composables/shortcuts', () => ({
 
 import { useOverlayGuards } from '@/components/overlay/use-overlay-guards'
 import { useOverlayStore } from '@/stores/overlay-stack'
+import { makeEntryInit, makeLayerInit } from '@tests/fixtures/overlay'
 
-function makeEntry(id) {
-  return {
-    id,
-    component: {},
-    props: {},
-    presentation: 'dialog',
-    settle: vi.fn(),
-    markEntered: vi.fn()
-  }
-}
+const makeEntry = makeEntryInit
 
 let app
 
@@ -105,6 +97,57 @@ describe('useOverlayGuards', () => {
 
     expect(requestClose).toHaveBeenCalledTimes(1)
     expect(requestClose.mock.calls[0][0].id).toBe('top')
+  })
+
+  test('esc is armed by a light layer alone and routes it through requestClose with reason esc', async () => {
+    const store = useOverlayStore()
+    const requestClose = vi.fn()
+    mountGuards(requestClose)
+
+    store.register(makeLayerInit('pop'))
+    await nextTick()
+
+    expect(mockRegister).toHaveBeenCalledWith({ combo: 'esc', handler: expect.any(Function) })
+    mockRegister.mock.calls[0][0].handler()
+
+    expect(requestClose).toHaveBeenCalledWith(expect.objectContaining({ id: 'pop' }), 'esc')
+  })
+
+  test('esc closes the top layer, which is the light layer above a modal', async () => {
+    const store = useOverlayStore()
+    const requestClose = vi.fn()
+    mountGuards(requestClose)
+
+    store.push(makeEntry('modal'))
+    store.register(makeLayerInit('pop'))
+    await nextTick()
+
+    mockRegister.mock.calls[0][0].handler()
+
+    expect(requestClose.mock.calls[0][0].id).toBe('pop')
+  })
+
+  test('a light layer alone does not lock page scroll', async () => {
+    const store = useOverlayStore()
+    mountGuards()
+    store.register(makeLayerInit('pop'))
+    await nextTick()
+
+    expect(mockLock).not.toHaveBeenCalled()
+  })
+
+  test('closing the last layer disarms esc', async () => {
+    const store = useOverlayStore()
+    mountGuards()
+
+    store.register(makeLayerInit('pop'))
+    await nextTick()
+    mockClearScope.mockClear()
+
+    store.remove('pop')
+    await nextTick()
+
+    expect(mockClearScope).toHaveBeenCalledTimes(1)
   })
 
   test('esc is a no-op when the stack is empty', () => {

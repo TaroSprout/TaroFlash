@@ -231,6 +231,7 @@ describe('FeedbackBoard — close wiring', () => {
     const { wrapper, dismiss } = mountBoard()
     await wrapper.findComponent(AppWindow).vm.$emit('close')
     expect(dismiss).toHaveBeenCalledOnce()
+    expect(dismiss.mock.calls[0]).toEqual([])
   })
 })
 

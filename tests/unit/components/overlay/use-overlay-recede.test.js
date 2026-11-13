@@ -14,17 +14,9 @@ vi.mock('@/utils/animations/modal', () => ({
 
 import { useOverlayRecede } from '@/components/overlay/use-overlay-recede'
 import { useOverlayStore } from '@/stores/overlay-stack'
+import { makeEntryInit } from '@tests/fixtures/overlay'
 
-function makeEntry(id) {
-  return {
-    id,
-    component: {},
-    props: {},
-    presentation: 'dialog',
-    settle: vi.fn(),
-    markEntered: vi.fn()
-  }
-}
+const makeEntry = makeEntryInit
 
 function makeEl() {
   const el = document.createElement('div')
@@ -103,6 +95,26 @@ describe('useOverlayRecede', () => {
 
     expect(receded_ids.has('a')).toBe(false)
     expect(mockRestore).toHaveBeenCalledTimes(1)
+  })
+
+  test('a modal below a light layer on top still recedes only when another modal sits above it', async () => {
+    const store = useOverlayStore()
+    const { receded_ids, setOverlayEl } = mountRecede()
+
+    store.push(makeEntry('a'))
+    setOverlayEl('a', makeEl())
+    store.push(makeEntry('pop', { kind: 'light' }))
+    setOverlayEl('pop', makeEl())
+    await nextTick()
+
+    expect(receded_ids.has('a')).toBe(false)
+    expect(receded_ids.has('pop')).toBe(false)
+
+    store.push(makeEntry('b'))
+    setOverlayEl('b', makeEl())
+    await nextTick()
+
+    expect(receded_ids.has('a')).toBe(true)
   })
 
   test('getOverlayEl returns undefined for an id with no registered element', () => {

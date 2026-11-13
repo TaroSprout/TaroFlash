@@ -16,4 +16,29 @@ export function makeOverlayContext(overrides = {}) {
   }
 }
 
+export function makeLayerInit(id, overrides = {}) {
+  return {
+    id,
+    kind: 'light',
+    surface: () => undefined,
+    closes_on: new Set(['outside', 'esc', 'opener', 'pick', 'close']),
+    ...overrides
+  }
+}
+
+export function makeEntryInit(id, overrides = {}) {
+  return {
+    id,
+    kind: 'modal',
+    surface: () => undefined,
+    closes_on: new Set(['esc', 'outside', 'close']),
+    component: {},
+    props: {},
+    presentation: 'dialog',
+    settle: vi.fn(),
+    markEntered: vi.fn(),
+    ...overrides
+  }
+}
+
 export { OVERLAY_CONTEXT_KEY }
