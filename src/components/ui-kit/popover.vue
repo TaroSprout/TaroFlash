@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, useTemplateRef, watchEffect } from 'vue'
-import { useAnchoredFrame } from '@/overlay/placement/anchored'
+import { computed, onMounted, useTemplateRef } from 'vue'
+import { useAnchoredFrame, type AnchoredLook } from '@/overlay/placement/anchored'
 
 type PopoverProps = {
   transition_duration?: number
@@ -75,17 +75,17 @@ const arrowStyle = computed(() => {
   }
 })
 
-function syncLook() {
-  if (!frame) return
+onMounted(() => frame?.registerLook(currentLook))
 
-  frame.look.arrow_el.value = use_arrow ? arrowRef.value : null
-  frame.look.arrow_reach.value = use_arrow ? arrow_reach.value : 0
-  frame.look.arrow_size.value = arrow_size
-  frame.look.pop.value = pop
-  frame.look.fade_ms.value = transition_duration
+function currentLook(): AnchoredLook {
+  return {
+    arrow_el: use_arrow ? arrowRef.value : null,
+    arrow_reach: use_arrow ? arrow_reach.value : 0,
+    arrow_size,
+    pop,
+    fade_ms: transition_duration
+  }
 }
-
-watchEffect(syncLook, { flush: 'sync' })
 </script>
 
 <template>

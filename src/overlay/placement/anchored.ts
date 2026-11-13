@@ -1,4 +1,4 @@
-import { computed, inject, provide, ref, watch } from 'vue'
+import { computed, inject, provide, shallowRef, watch } from 'vue'
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import {
   arrow,
@@ -18,18 +18,18 @@ import type { Anchor, AnchoredPlacement } from '../types'
 export type AnchoredSide = 'top' | 'right' | 'bottom' | 'left'
 
 export type AnchoredLook = {
-  arrow_el: Ref<HTMLElement | null>
-  arrow_reach: Ref<number>
-  arrow_size: Ref<number>
-  pop: Ref<boolean>
-  fade_ms: Ref<number>
+  arrow_el: HTMLElement | null
+  arrow_reach: number
+  arrow_size: number
+  pop: boolean
+  fade_ms: number
 }
 
 export type AnchoredFrame = {
   palette: ComputedRef<string | undefined>
   side: ComputedRef<AnchoredSide>
   arrow_at: ComputedRef<{ x?: number; y?: number } | undefined>
-  look: AnchoredLook
+  registerLook: (source: () => AnchoredLook) => void
 }
 
 const ANCHORED_FRAME_KEY: InjectionKey<AnchoredFrame> = Symbol('anchored-frame')
@@ -39,6 +39,14 @@ const DEFAULT_GAP = 14
 const DEFAULT_PADDING = 24
 const DEFAULT_FALLBACKS: Placement[] = ['right', 'left', 'top', 'bottom']
 const ARROW_PADDING = 16
+
+const DEFAULT_LOOK: AnchoredLook = Object.freeze({
+  arrow_el: null,
+  arrow_reach: 0,
+  arrow_size: 0,
+  pop: false,
+  fade_ms: 100
+})
 
 function toReference(anchor: Anchor | undefined): HTMLElement | VirtualElement | undefined {
   if (!anchor) return undefined
@@ -82,13 +90,9 @@ export function useAnchoredPlacement(
   floating: Readonly<Ref<HTMLElement | null>>,
   active: () => boolean
 ) {
-  const look: AnchoredLook = {
-    arrow_el: ref(null),
-    arrow_reach: ref(0),
-    arrow_size: ref(0),
-    pop: ref(false),
-    fade_ms: ref(100)
-  }
+  const look_source = shallowRef<() => AnchoredLook>(() => DEFAULT_LOOK)
+  const look = computed(() => look_source.value())
+  const arrow_el = computed(() => look.value.arrow_el)
 
   const reference = computed(() => (active() ? toReference(placement()?.anchor()) : undefined))
 
@@ -101,14 +105,14 @@ export function useAnchoredPlacement(
     const gap = options.gap ?? DEFAULT_GAP
 
     return [
-      offset(() => look.arrow_reach.value + gap),
+      offset(() => look.value.arrow_reach + gap),
       shift({ padding }),
       flip({
         fallbackPlacements: options.fallback_placements ?? DEFAULT_FALLBACKS,
         crossAxis: options.flip_cross_axis ?? true
       }),
       ...sizeMiddleware(options),
-      arrow({ element: look.arrow_el, padding: ARROW_PADDING }),
+      arrow({ element: arrow_el, padding: ARROW_PADDING }),
       hide()
     ]
   })
@@ -134,10 +138,10 @@ export function useAnchoredPlacement(
 
   const origin = computed(() => {
     const at = arrow_at.value
-    const reach = `${look.arrow_reach.value}px`
-    const half = look.arrow_size.value
+    const reach = `${look.value.arrow_reach}px`
+    const half = look.value.arrow_size
 
-    if (look.arrow_el.value && at) {
+    if (look.value.arrow_el && at) {
       const along_x = `${(at.x ?? 0) + half}px`
       const along_y = `${(at.y ?? 0) + half}px`
 
@@ -170,7 +174,11 @@ export function useAnchoredPlacement(
     return anchor.closest<HTMLElement>('[data-palette]')?.dataset.palette
   })
 
-  const frame: AnchoredFrame = { palette, side, arrow_at, look }
+  function registerLook(source: () => AnchoredLook) {
+    look_source.value = source
+  }
+
+  const frame: AnchoredFrame = { palette, side, arrow_at, registerLook }
 
   provide(ANCHORED_FRAME_KEY, frame)
 

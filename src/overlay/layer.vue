@@ -157,8 +157,10 @@ function onSurfaceClick(e: MouseEvent) {
 }
 
 function enterAnchored(el: HTMLElement, done: () => void) {
-  if (!anchored.look.pop.value) {
-    void popoverFade(el, 0, 1, anchored.look.fade_ms.value).done.then(done)
+  const look = anchored.look.value
+
+  if (!look.pop) {
+    void popoverFade(el, 0, 1, look.fade_ms).done.then(done)
     return
   }
 
@@ -170,9 +172,8 @@ function enterAnchored(el: HTMLElement, done: () => void) {
 }
 
 function leaveAnchored(el: HTMLElement, done: () => void) {
-  const run = anchored.look.pop.value
-    ? popoverPopOut(el)
-    : popoverFade(el, 1, 0, anchored.look.fade_ms.value)
+  const look = anchored.look.value
+  const run = look.pop ? popoverPopOut(el) : popoverFade(el, 1, 0, look.fade_ms)
 
   void run.done.then(done)
 }
