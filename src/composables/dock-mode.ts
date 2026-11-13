@@ -15,6 +15,12 @@ export type DockMode = {
 
 let next_scope = 0
 
+const modes_on = ref(0)
+
+export function isDockModeOn(): boolean {
+  return modes_on.value > 0
+}
+
 export function useDockMode<M extends string>(
   modes: MaybeRefOrGetter<Record<M, DockMode>>,
   base_sfx: (from: M) => SfxRole
@@ -32,6 +38,7 @@ export function useDockMode<M extends string>(
     if (previous === next) return
 
     if (previous) definition(previous).on_leave?.()
+    else modes_on.value++
 
     mode.value = next
     definition(next).on_enter?.()
@@ -44,6 +51,7 @@ export function useDockMode<M extends string>(
     if (!from) return
 
     mode.value = undefined
+    modes_on.value--
     definition(from).on_leave?.()
     emitSfx(sfx ?? base_sfx(from))
   }
@@ -54,6 +62,7 @@ export function useDockMode<M extends string>(
     if (!from) return
 
     mode.value = undefined
+    modes_on.value--
     definition(from).on_leave?.()
   }
 
