@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { OverlayEntry } from '@/stores/overlay-stack'
+import type { CloseReason, Layer } from '@/stores/overlay-stack'
 import { useOverlayStore } from '@/stores/overlay-stack'
 
 type OverlayBackdropProps = {
-  requestClose: (entry: OverlayEntry) => void
+  requestClose: (layer: Layer, reason: CloseReason) => void
 }
 
 const { requestClose } = defineProps<OverlayBackdropProps>()
@@ -11,8 +11,7 @@ const { requestClose } = defineProps<OverlayBackdropProps>()
 const store = useOverlayStore()
 
 function onClick() {
-  const top = store.entries.at(-1)
-  if (top) requestClose(top)
+  if (store.top_modal) requestClose(store.top_modal, 'outside')
 }
 </script>
 
@@ -26,7 +25,7 @@ function onClick() {
     leave-active-class="transition-[opacity] ease-in-out duration-100"
   >
     <div
-      v-if="store.entries.length > 0"
+      v-if="store.top_modal"
       data-testid="overlay-backdrop"
       class="pointer-events-auto fixed inset-0 bg-black/10 tier-full:backdrop-blur-4"
       @click="onClick"

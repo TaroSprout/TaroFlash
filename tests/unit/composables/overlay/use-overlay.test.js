@@ -137,6 +137,86 @@ describe('useOverlay', () => {
     expect(store.entries).toHaveLength(0)
   })
 
+  // ── layer kind, opener and close reasons ───────────────────────
+
+  test('open defaults to a modal that closes on esc, outside and close', async () => {
+    const { open } = useOverlay()
+    const store = useOverlayStore()
+    open(StubComponent)
+    const [entry] = store.entries
+
+    expect(entry.kind).toBe('modal')
+    expect([...entry.closes_on].sort((a, b) => a.localeCompare(b))).toEqual([
+      'close',
+      'esc',
+      'outside'
+    ])
+    await store.requestClose(entry.id, 'opener')
+    expect(store.entries).toHaveLength(1)
+  })
+
+  test('open takes kind, closes_on and the opener from its options', () => {
+    const { open } = useOverlay()
+    const store = useOverlayStore()
+    const opener = document.createElement('button')
+
+    open(StubComponent, { kind: 'light', closes_on: ['pick'], opener: () => opener })
+    const [entry] = store.entries
+
+    expect(entry.kind).toBe('light')
+    expect([...entry.closes_on]).toEqual(['pick'])
+    expect(entry.opener()).toBe(opener)
+  })
+
+  test('with no opener given, the element focused at open time is the opener', () => {
+    const { open } = useOverlay()
+    const store = useOverlayStore()
+    const trigger = document.createElement('button')
+    document.body.appendChild(trigger)
+    trigger.focus()
+
+    open(StubComponent)
+
+    expect(store.entries[0].opener()).toBe(trigger)
+    trigger.remove()
+  })
+
+  test('with nothing focused the opener resolves to undefined', () => {
+    const { open } = useOverlay()
+    const store = useOverlayStore()
+    document.activeElement?.blur()
+
+    open(StubComponent)
+
+    expect(store.entries[0].opener()).toBeUndefined()
+  })
+
+  test('the entry surface resolves the rendered element carrying its overlay id', () => {
+    const { open } = useOverlay()
+    const store = useOverlayStore()
+    open(StubComponent)
+    const [entry] = store.entries
+    const el = document.createElement('div')
+    el.dataset.overlayId = entry.id
+    document.body.appendChild(el)
+
+    expect(entry.surface()).toBe(el)
+    el.remove()
+    expect(entry.surface()).toBeUndefined()
+  })
+
+  test('a veto passed to open receives the reason and can block the close', async () => {
+    const { open } = useOverlay()
+    const store = useOverlayStore()
+    const veto = vi.fn(() => false)
+    open(StubComponent, { veto })
+
+    await store.requestClose(store.entries[0].id, 'esc')
+
+    expect(veto).toHaveBeenCalledWith('esc')
+    expect(store.entries).toHaveLength(1)
+  })
+
   // ── multiple opens are independent ─────────────────────────────
 
   test('two opens resolve their own result independently', async () => {

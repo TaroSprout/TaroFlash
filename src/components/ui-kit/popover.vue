@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef, onUnmounted, watch } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import {
   useFloating,
   shift,
@@ -17,6 +17,8 @@ import {
 import uid from '@/utils/uid'
 import { overlayTarget } from '@/layout-context/overlay-layers'
 import { motion } from '@/utils/motion/driver'
+import { useLayer } from '@/composables/overlay/use-layer'
+import type { CloseReason } from '@/stores/overlay-stack'
 
 type PopoverProps = {
   mode?: 'click' | 'hover'
@@ -88,6 +90,18 @@ const popoverRef = useTemplateRef('popoverRef')
 const arrowRef = useTemplateRef('arrowRef')
 const id = uid()
 
+const POPOVER_CLOSES_ON: CloseReason[] = ['outside', 'esc', 'opener', 'pick', 'close']
+
+const layer = useLayer({
+  surface: popoverRef,
+  opener: () => triggerRef.value ?? undefined,
+  closes_on: POPOVER_CLOSES_ON,
+  passes_through: (target) => !!anchor_el?.contains(target),
+  onClose: onLayerClose
+})
+
+let reopen_after_close = false
+
 // Anchor against a selection rect (virtual element) when one is provided —
 // text-selection popovers have no DOM trigger to wrap. Falls back to the
 // wrapped trigger element otherwise.
@@ -138,12 +152,6 @@ const { placement, middlewareData, floatingStyles, isPositioned } = useFloating(
     ]
   }
 )
-
-onUnmounted(() => {
-  if (mode === 'click') {
-    document.removeEventListener('click', onPageClick, true)
-  }
-})
 
 const side = computed(() => placement.value.split('-')[0] as 'top' | 'right' | 'bottom' | 'left')
 
@@ -237,6 +245,8 @@ const pop_origin = computed(() => {
   ]
 })
 
+const wants_layer = computed(() => mode === 'click' && open)
+
 const popover_style = computed(() => ({
   ...floatingStyles.value,
   transformOrigin: pop_origin.value
@@ -309,30 +319,35 @@ function onLeave(el: Element, done: () => void) {
   void run(el as HTMLElement).done.then(done)
 }
 
-// Only the watcher below disarms, on the edge back out of `open`. Disarming here
-// instead would strand a caller that answers `close` by reopening on another
-// anchor in the same tick: the prop never leaves `open`, so no edge ever re-arms
-// the listener and the popover becomes undismissable.
-function onPageClick(e: Event): void {
-  const target = e.target as HTMLElement
-
-  if (target.closest(`[data-id="${id}"]`)) return
-  // An external anchor's own click decides open or closed; counting it as outside flashes the popover.
-  if (anchor_el?.contains(target)) return
-
-  emit('close')
+function onLayerClose() {
+  if (open) emit('close')
 }
 
-watch(
-  () => open,
-  (new_open, prev_open) => {
-    if (new_open && !prev_open) {
-      document.addEventListener('click', onPageClick, true)
-    } else if (!new_open && prev_open) {
-      document.removeEventListener('click', onPageClick, true)
-    }
+function syncLayer(
+  [wants, is_open]: readonly boolean[],
+  [was_wanted = false, was_open = false]: readonly (boolean | undefined)[] = []
+) {
+  if (!wants) {
+    reopen_after_close = false
+    if (is_open) layer.close('close')
+
+    return
   }
-)
+
+  if (!was_wanted) {
+    if (is_open) reopen_after_close = true
+    else layer.open()
+
+    return
+  }
+
+  if (!was_open || is_open || !reopen_after_close) return
+
+  reopen_after_close = false
+  layer.open()
+}
+
+watch([wants_layer, layer.is_open], syncLayer, { immediate: true })
 </script>
 
 <template>

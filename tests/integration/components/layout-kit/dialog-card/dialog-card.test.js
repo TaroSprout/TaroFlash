@@ -458,6 +458,7 @@ describe('DialogCard', () => {
       const wrapper = mountCard({ title: 'x' }, {}, { dismiss })
       await wrapper.find('[data-testid="dialog-card__close"]').trigger('click')
       expect(dismiss).toHaveBeenCalledTimes(1)
+      expect(dismiss.mock.calls[0]).toEqual([])
     })
 
     test('close_label overrides the default i18n close label', () => {

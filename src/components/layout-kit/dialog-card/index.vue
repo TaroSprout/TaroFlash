@@ -191,7 +191,7 @@ defineExpose({ viewport })
                     rounded-full
                     :sfx="{ press: sfx.close ?? 'dialog.close' }"
                     :disabled="close_disabled"
-                    @press="dismiss"
+                    @press="dismiss()"
                   >
                     {{ close_label ?? t('dialog-card.close-label') }}
                   </ui-button>

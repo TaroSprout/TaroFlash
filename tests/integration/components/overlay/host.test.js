@@ -20,6 +20,7 @@ import OverlayHost from '@/components/overlay/host.vue'
 import { useOverlayStore } from '@/stores/overlay-stack'
 import { useOverlayContext } from '@/composables/overlay/overlay-context'
 import { playEnter, playLeave } from '@/utils/animations/overlay'
+import { makeEntryInit, makeLayerInit } from '@tests/fixtures/overlay'
 
 const EntryComponent = defineComponent({
   name: 'EntryComponent',
@@ -27,7 +28,7 @@ const EntryComponent = defineComponent({
     const { dismiss, close } = useOverlayContext()
     return () =>
       h('div', { 'data-testid': 'entry-content' }, [
-        h('button', { 'data-testid': 'entry-dismiss', onClick: dismiss }, 'dismiss'),
+        h('button', { 'data-testid': 'entry-dismiss', onClick: () => dismiss() }, 'dismiss'),
         h('button', { 'data-testid': 'entry-close', onClick: () => close('done') }, 'close')
       ])
   }
@@ -54,17 +55,14 @@ function pushEntry(store, overrides = {}) {
   const settle_promise = new Promise((resolve) => {
     settled = resolve
   })
-  const entry = {
-    id: overrides.id ?? 'e1',
+  const entry = makeEntryInit(overrides.id ?? 'e1', {
     component: markRaw(EntryComponent),
-    props: {},
-    presentation: 'dialog',
     settle: (outcome) => {
       settled(outcome)
     },
     markEntered: () => {},
     ...overrides
-  }
+  })
   store.push(entry)
   return { entry, settled: settle_promise }
 }
@@ -87,7 +85,7 @@ describe('OverlayHost', () => {
 
   // ── The veto pipeline ────────────────────────────────────────
 
-  test('dismiss with no interceptor removes the entry from the stack', async () => {
+  test('dismiss with no veto removes the entry from the stack', async () => {
     const store = useOverlayStore()
     pushEntry(store)
 
@@ -101,10 +99,10 @@ describe('OverlayHost', () => {
     wrapper.unmount()
   })
 
-  test('a veto interceptor returning false blocks the close — the entry stays on the stack', async () => {
+  test('a veto returning false blocks the close — the entry stays on the stack', async () => {
     const store = useOverlayStore()
-    const { entry } = pushEntry(store)
-    entry.interceptor = vi.fn().mockResolvedValue(false)
+    const veto = vi.fn().mockResolvedValue(false)
+    pushEntry(store, { veto })
 
     const wrapper = mount(OverlayHost, { attachTo: document.body })
     await flushPromises()
@@ -112,15 +110,14 @@ describe('OverlayHost', () => {
     await wrapper.find('[data-testid="entry-dismiss"]').trigger('click')
     await flushPromises()
 
-    expect(entry.interceptor).toHaveBeenCalledTimes(1)
+    expect(veto).toHaveBeenCalledWith('close')
     expect(store.entries).toHaveLength(1)
     wrapper.unmount()
   })
 
-  test('a veto interceptor returning true allows the close — the entry is removed', async () => {
+  test('a veto returning true allows the close — the entry is removed', async () => {
     const store = useOverlayStore()
-    const { entry } = pushEntry(store)
-    entry.interceptor = vi.fn().mockResolvedValue(true)
+    pushEntry(store, { veto: vi.fn().mockResolvedValue(true) })
 
     const wrapper = mount(OverlayHost, { attachTo: document.body })
     await flushPromises()
@@ -134,10 +131,10 @@ describe('OverlayHost', () => {
 
   // ── close() bypasses the veto pipeline entirely ────────────────
 
-  test('close(outcome) removes the entry directly, without consulting the interceptor', async () => {
+  test('close(outcome) removes the entry directly, without consulting the veto', async () => {
     const store = useOverlayStore()
-    const { entry } = pushEntry(store)
-    entry.interceptor = vi.fn().mockResolvedValue(false)
+    const veto = vi.fn().mockResolvedValue(false)
+    pushEntry(store, { veto })
 
     const wrapper = mount(OverlayHost, { attachTo: document.body })
     await flushPromises()
@@ -145,8 +142,42 @@ describe('OverlayHost', () => {
     await wrapper.find('[data-testid="entry-close"]').trigger('click')
     await flushPromises()
 
-    expect(entry.interceptor).not.toHaveBeenCalled()
+    expect(veto).not.toHaveBeenCalled()
     expect(store.entries).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  test('a light layer does not render in the host or recede the modal below', async () => {
+    const store = useOverlayStore()
+    pushEntry(store, { id: 'modal' })
+
+    const wrapper = mount(OverlayHost, {
+      attachTo: document.body,
+      global: { stubs: { transition: false, 'transition-group': false } }
+    })
+    await flushPromises()
+    store.register(makeLayerInit('pop'))
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-testid="entry-content"]')).toHaveLength(1)
+    expect(surfaceFor(wrapper, 'modal').attributes('data-receded')).toBe('false')
+    wrapper.unmount()
+  })
+
+  test('opening a modal closes a light layer and dims the page', async () => {
+    const store = useOverlayStore()
+    const onClose = vi.fn()
+    store.register(makeLayerInit('pop', { onClose }))
+
+    const wrapper = mount(OverlayHost, { attachTo: document.body })
+    await flushPromises()
+    expect(wrapper.find('[data-testid="overlay-backdrop"]').exists()).toBe(false)
+
+    pushEntry(store)
+    await flushPromises()
+
+    expect(onClose).toHaveBeenCalledWith('displaced')
+    expect(wrapper.find('[data-testid="overlay-backdrop"]').exists()).toBe(true)
     wrapper.unmount()
   })
 

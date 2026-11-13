@@ -136,5 +136,6 @@ describe('OverlaySurface', () => {
     })
     await wrapper.trigger('click')
     expect(dismiss).toHaveBeenCalledTimes(1)
+    expect(dismiss).toHaveBeenCalledWith('outside')
   })
 })

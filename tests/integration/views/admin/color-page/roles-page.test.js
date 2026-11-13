@@ -1,6 +1,7 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount } from '@vue/test-utils'
+import { setActivePinia, createPinia } from 'pinia'
 import { defineComponent, h } from 'vue'
 import RolesPage from '@/views/admin/color-page/roles-page.vue'
 import { colorTunerKey, useColorTuner } from '@/views/admin/color-page/use-color-tuner'
@@ -33,6 +34,7 @@ beforeEach(mountOverlayLayers)
 
 describe('RolesPage', () => {
   beforeEach(() => {
+    setActivePinia(createPinia())
     localStorage.clear()
   })
 

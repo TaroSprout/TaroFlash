@@ -2,6 +2,7 @@ import '@/styles/main.css'
 
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
+import { setActivePinia, createPinia } from 'pinia'
 import { defineComponent, h, nextTick } from 'vue'
 import StudySession from '@/views/study-session/index.vue'
 import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
@@ -377,6 +378,7 @@ async function openCategoryPage(category = 'stuck') {
 
 describe('StudySession (index.vue)', () => {
   beforeEach(() => {
+    setActivePinia(createPinia())
     mockEmitSfx.mockClear()
     mockEmitStudySfx.mockClear()
     mockClearPersistedSession.mockClear()
