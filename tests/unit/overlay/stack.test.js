@@ -307,6 +307,34 @@ describe('overlay stack closeAll', () => {
     expect(onClose).toHaveBeenCalledWith('close')
   })
 
+  test('closeAll settles each layer and reports close on each', () => {
+    const calls = []
+    const settleA = vi.fn(() => calls.push('settle-a'))
+    const settleB = vi.fn(() => calls.push('settle-b'))
+    const onCloseA = vi.fn(() => calls.push('close-a'))
+    const onCloseB = vi.fn(() => calls.push('close-b'))
+    store.add(
+      makeModalInit('a', {
+        onClose: onCloseA,
+        mount: { component: {}, props: {}, settle: settleA }
+      })
+    )
+    store.add(
+      makeModalInit('b', {
+        onClose: onCloseB,
+        mount: { component: {}, props: {}, settle: settleB }
+      })
+    )
+
+    store.closeAll()
+
+    expect(settleA).toHaveBeenCalledWith(undefined)
+    expect(settleB).toHaveBeenCalledWith(undefined)
+    expect(onCloseA).toHaveBeenCalledWith('close')
+    expect(onCloseB).toHaveBeenCalledWith('close')
+    expect(calls).toEqual(['settle-a', 'close-a', 'settle-b', 'close-b'])
+  })
+
   test('closeAll on an empty stack does nothing', () => {
     expect(() => store.closeAll()).not.toThrow()
   })

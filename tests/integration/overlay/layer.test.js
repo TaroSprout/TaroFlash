@@ -29,6 +29,8 @@ vi.mock('@/utils/animations/popover', () => ({
 }))
 
 import OverlayLayer from '@/overlay/layer.vue'
+import UiPopover from '@/components/ui-kit/popover.vue'
+import { useLayerFocus } from '@/overlay/behaviors/focus'
 import { useOverlayStore } from '@/overlay/stack'
 import { useLayerContext } from '@/overlay/context'
 import { sheetPointMedia } from '@/overlay/placement/sheet-points'
@@ -53,7 +55,7 @@ const Inner = defineComponent({
 function mountLayer(props = {}, slot = () => h(Inner)) {
   const wrapper = mount(OverlayLayer, {
     attachTo: document.body,
-    props: { open: false, ...props },
+    props: { open: false, weight: 'modal', ...props },
     slots: { default: slot },
     global: { stubs: { transition: false } }
   })
@@ -99,7 +101,7 @@ describe('OverlayLayer open toggle', () => {
 
     expect(useOverlayStore().layers).toHaveLength(1)
     expect(
-      document.querySelector('[data-overlay-layer="stack"] [data-testid="layer-inner"]')
+      document.querySelector('[data-testid="overlay-layer-stack"] [data-testid="layer-inner"]')
     ).not.toBeNull()
   })
 
@@ -178,6 +180,68 @@ describe('OverlayLayer open toggle', () => {
     await flushPromises()
 
     expect(useOverlayStore().layers[0].surface).toBe(surface())
+  })
+})
+
+describe('OverlayLayer mounted already open', () => {
+  test('a centred layer plays its enter motion and entered resolves', async () => {
+    mountLayer({ open: true })
+    await flushPromises()
+
+    expect(playEnter).toHaveBeenCalledWith(expect.any(HTMLElement), 'pop', false)
+    let entered = false
+    void captured.entered.then(() => {
+      entered = true
+    })
+    await flushPromises()
+    expect(entered).toBe(true)
+  })
+
+  test('an anchored layer fades in', async () => {
+    mountLayer({ open: true, weight: 'light', placement: { anchor: () => document.body } })
+    await flushPromises()
+
+    expect(popoverFade).toHaveBeenCalledWith(expect.any(HTMLElement), 0, 1, 100)
+  })
+
+  test('a layer below its sheet point slides in', async () => {
+    medias[sheetPointMedia('208')] = ref(true)
+    mountLayer({
+      open: true,
+      weight: 'light',
+      placement: { base: { anchor: () => document.body }, sheet_below: '208' }
+    })
+    await flushPromises()
+
+    expect(dockSlideIn).toHaveBeenCalledWith(expect.any(HTMLElement), expect.any(Function))
+  })
+})
+
+describe('OverlayLayer focus return without an opener', () => {
+  test('closing returns focus to the element focused when the layer opened', async () => {
+    const focus_host = mount(
+      defineComponent({
+        setup() {
+          useLayerFocus()
+          return () => null
+        }
+      })
+    )
+    wrappers.push(focus_host)
+    const trigger = document.createElement('button')
+    document.body.appendChild(trigger)
+    trigger.focus()
+    const wrapper = mountLayer({ open: false })
+
+    await wrapper.setProps({ open: true })
+    await flushPromises()
+    expect(document.activeElement).not.toBe(trigger)
+
+    await wrapper.setProps({ open: false })
+    await flushPromises()
+
+    expect(document.activeElement).toBe(trigger)
+    trigger.remove()
   })
 })
 
@@ -296,10 +360,10 @@ describe('OverlayLayer weight', () => {
 
     expect(useOverlayStore().layers).toHaveLength(0)
     expect(
-      document.querySelector('[data-overlay-layer="toasts"] [data-testid="overlay-layer"]')
+      document.querySelector('[data-testid="overlay-layer-toasts"] [data-testid="overlay-layer"]')
     ).not.toBeNull()
     expect(
-      document.querySelector('[data-overlay-layer="stack"] [data-testid="overlay-layer"]')
+      document.querySelector('[data-testid="overlay-layer-stack"] [data-testid="overlay-layer"]')
     ).toBeNull()
   })
 
@@ -317,8 +381,8 @@ describe('OverlayLayer weight', () => {
     mountLayer({ open: true, weight: 'modal' })
     await flushPromises()
 
-    const stack = document.querySelector('[data-overlay-layer="stack"]')
-    const toasts = document.querySelector('[data-overlay-layer="toasts"]')
+    const stack = document.querySelector('[data-testid="overlay-layer-stack"]')
+    const toasts = document.querySelector('[data-testid="overlay-layer-toasts"]')
 
     expect(stack.contains(surface())).toBe(true)
     expect(stack.compareDocumentPosition(toasts) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
@@ -428,7 +492,7 @@ describe('OverlayLayer placement', () => {
     expect(anchored.dataset.placement).toBe('anchored')
   })
 
-  test('an anchored layer fades in when it does not pop and pops in when it does', async () => {
+  test('an anchored layer that does not pop fades in', async () => {
     const anchor = document.createElement('button')
     document.body.appendChild(anchor)
     const wrapper = mountLayer({
@@ -442,6 +506,44 @@ describe('OverlayLayer placement', () => {
 
     expect(popoverFade).toHaveBeenCalledWith(expect.any(HTMLElement), 0, 1, 100)
     expect(popoverPopIn).not.toHaveBeenCalled()
+    anchor.remove()
+  })
+
+  test('an anchored layer whose popover pops pops in and does not fade', async () => {
+    const anchor = document.createElement('button')
+    anchor.style.cssText = 'position: fixed; left: 300px; top: 300px; width: 80px; height: 30px;'
+    document.body.appendChild(anchor)
+    const wrapper = mountLayer(
+      { open: false, weight: 'light', placement: { anchor: () => anchor } },
+      () => h(UiPopover)
+    )
+
+    await wrapper.setProps({ open: true })
+    await vi.waitFor(() => expect(popoverPopIn).toHaveBeenCalledWith(surface()))
+
+    expect(popoverFade).not.toHaveBeenCalled()
+    anchor.remove()
+  })
+
+  test('the popover look reaches the placement and a prop change updates it', async () => {
+    const anchor = document.createElement('button')
+    anchor.style.cssText = 'position: fixed; left: 300px; top: 300px; width: 80px; height: 30px;'
+    document.body.appendChild(anchor)
+    const fade_ms = ref(250)
+    const wrapper = mountLayer(
+      { open: false, weight: 'light', placement: { anchor: () => anchor } },
+      () => h(UiPopover, { pop: false, transition_duration: fade_ms.value })
+    )
+
+    await wrapper.setProps({ open: true })
+    await flushPromises()
+    expect(popoverFade).toHaveBeenLastCalledWith(expect.any(HTMLElement), 0, 1, 250)
+
+    fade_ms.value = 400
+    await flushPromises()
+    await wrapper.setProps({ open: false })
+    await flushPromises()
+    expect(popoverFade).toHaveBeenLastCalledWith(expect.any(HTMLElement), 1, 0, 400)
     anchor.remove()
   })
 })

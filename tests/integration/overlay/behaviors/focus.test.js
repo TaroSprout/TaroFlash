@@ -316,6 +316,68 @@ describe('useLayerFocus', () => {
     expect(document.activeElement).not.toBe(buttons[0])
   })
 
+  test('removing the focused child of a surface moves focus to its first focusable', async () => {
+    const { surface, buttons } = surfaceWith('first', 'second', 'third')
+    mountFocus()
+    registerLayer(useOverlayStore(), makeLayerInit('pop', { surface: () => surface }))
+    await settle()
+    expect(document.activeElement).toBe(buttons[0])
+
+    buttons[0].remove()
+    await settle()
+
+    expect(document.activeElement).toBe(buttons[1])
+  })
+
+  test('a child mutation leaves focus alone when it was moved deliberately outside the surface', async () => {
+    const stray = button('stray')
+    const { surface, buttons } = surfaceWith('first', 'second')
+    mountFocus()
+    registerLayer(useOverlayStore(), makeLayerInit('pop', { surface: () => surface }))
+    await settle()
+    stray.focus()
+
+    buttons[0].remove()
+    await settle()
+
+    expect(document.activeElement).toBe(stray)
+  })
+
+  test('a swapped surface stops being observed and the new one is observed', async () => {
+    const old = surfaceWith('old-first', 'old-second')
+    const next = surfaceWith('new-first', 'new-second')
+    mountFocus()
+    const store = useOverlayStore()
+    registerLayer(store, makeLayerInit('pop', { surface: () => old.surface }))
+    await settle()
+
+    store.setSurface('pop', next.surface)
+    await settle()
+    old.buttons[0].remove()
+    await settle()
+    expect(document.activeElement).toBe(document.body)
+
+    next.buttons[0].focus()
+    next.buttons[0].remove()
+    await settle()
+    expect(document.activeElement).toBe(next.buttons[1])
+  })
+
+  test('a surface going undefined stops being observed', async () => {
+    const { surface, buttons } = surfaceWith('first', 'second')
+    mountFocus()
+    const store = useOverlayStore()
+    registerLayer(store, makeLayerInit('pop', { surface: () => surface }))
+    await settle()
+
+    store.setSurface('pop', undefined)
+    await settle()
+    buttons[0].remove()
+    await settle()
+
+    expect(document.activeElement).toBe(document.body)
+  })
+
   test('unmounting removes the Tab trap', async () => {
     const { surface, buttons } = surfaceWith('first', 'second')
     mountFocus()
