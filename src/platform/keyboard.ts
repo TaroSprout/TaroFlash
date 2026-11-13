@@ -81,3 +81,31 @@ function onKeyboardApp(listener: KeyboardListener): () => void {
 export const onKeyboard: (listener: KeyboardListener) => () => void = Capacitor.isNativePlatform()
   ? onKeyboardApp
   : onKeyboardWeb
+
+function keyboardInsetWeb(): number {
+  const viewport = window.visualViewport
+
+  if (!viewport) return 0
+
+  return Math.max(0, window.innerHeight - (viewport.offsetTop + viewport.height))
+}
+
+function keyboardInsetApp(): number {
+  const height = getComputedStyle(document.documentElement).getPropertyValue('--keyboard-height')
+
+  return Number.parseFloat(height) || 0
+}
+
+export const keyboardInset: () => number = Capacitor.isNativePlatform()
+  ? keyboardInsetApp
+  : keyboardInsetWeb
+
+export function onViewportResize(listener: () => void): () => void {
+  window.addEventListener('resize', listener)
+  window.visualViewport?.addEventListener('resize', listener)
+
+  return () => {
+    window.removeEventListener('resize', listener)
+    window.visualViewport?.removeEventListener('resize', listener)
+  }
+}
