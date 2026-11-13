@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import { dockSlideIn, dockSlideOut } from '@/utils/animations/dock-slide'
 import { injectReaderLayout } from '../composables/reader-layout'
 import { overlayTarget } from '@/layout-context/overlay-layers'
-import { useLayer } from '@/composables/overlay/use-layer'
+import { useControlledLayer } from '@/composables/overlay/use-controlled-layer'
 import type { CloseReason } from '@/stores/overlay-stack'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import TermCard from './term-card.vue'
@@ -38,68 +38,24 @@ const emit = defineEmits<{
 const layout = injectReaderLayout()
 const is_mobile = computed(() => layout.value.mode === 'phone')
 
+const popoverRef = useTemplateRef('popoverRef')
 const sheetCardRef = useTemplateRef('sheetCardRef')
 
-const SHEET_CLOSES_ON: CloseReason[] = ['outside', 'esc', 'close']
+const layer_surface = computed(
+  () => (is_mobile.value ? sheetCardRef.value : popoverRef.value?.panel) ?? null
+)
 
-const layer = useLayer({
-  surface: sheetCardRef,
+const TERM_CLOSES_ON: CloseReason[] = ['outside', 'esc', 'close']
+
+const layer = useControlledLayer({
+  open: () => open && !!selection,
+  reopens_on: is_mobile,
+  surface: layer_surface,
   opener: () => anchorEl ?? undefined,
-  closes_on: SHEET_CLOSES_ON,
-  onClose: onLayerClose
+  closes_on: TERM_CLOSES_ON,
+  passes_through: (target) => !!anchorEl?.contains(target),
+  onClose: () => emit('close')
 })
-
-const wants_layer = computed(() => is_mobile.value && open && !!selection)
-
-let reopen_after_close = false
-let releasing = false
-
-function onLayerClose() {
-  if (releasing) {
-    releasing = false
-    return
-  }
-
-  if (reopen_after_close) return
-
-  if (open) emit('close')
-}
-
-function syncLayer(
-  [wants, is_open]: readonly boolean[],
-  [was_wanted = false, was_open = false]: readonly (boolean | undefined)[] = []
-) {
-  if (!wants) {
-    reopen_after_close = false
-
-    if (is_open) {
-      releasing = true
-      layer.close('close')
-    }
-
-    return
-  }
-
-  if (!was_wanted) {
-    if (is_open) reopen_after_close = true
-    else layer.open()
-
-    return
-  }
-
-  if (!was_open || is_open || !reopen_after_close) return
-
-  reopen_after_close = false
-  layer.open()
-}
-
-watch([wants_layer, layer.is_open], syncLayer, { immediate: true })
-
-function onPopoverClose() {
-  if (is_mobile.value) return
-
-  emit('close')
-}
 
 function closeSheet() {
   layer.close('close')
@@ -152,8 +108,9 @@ function sheetLeave(el: Element, done: () => void) {
     station="float"
     :arrow_size="12"
     teleport
+    :own_layer="false"
+    ref="popoverRef"
     data-testid="term-sheet"
-    @close="onPopoverClose"
   >
     <div
       v-if="selection"
