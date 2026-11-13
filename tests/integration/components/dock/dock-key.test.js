@@ -53,13 +53,13 @@ afterEach(() => {
 })
 
 describe('DockKey — key slot', () => {
-  test('hands the pressed button element to onPress', async () => {
+  test('calls onPress with no arguments', async () => {
     const onPress = vi.fn()
     mountKey(keySlot({ icon: 'plus', label: 'Add', onPress }))
 
     await button().trigger('click')
 
-    expect(onPress).toHaveBeenCalledExactlyOnceWith(button().element)
+    expect(onPress).toHaveBeenCalledExactlyOnceWith()
   })
 
   test('does not call onPress while disabled', async () => {
@@ -112,13 +112,13 @@ describe('DockKey — key slot', () => {
   test('renders a badge inside a main key, including a zero count', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', badge: 0, onPress: vi.fn() }, true))
 
-    expect(wrapper.get('[data-testid="dock-key__badge"]').text()).toBe('0')
+    expect(wrapper.get('[data-testid="ui-kit-button__badge"]').text()).toBe('0')
   })
 
   test('renders no badge when none is given', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }, true))
 
-    expect(wrapper.find('[data-testid="dock-key__badge"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="ui-kit-button__badge"]').exists()).toBe(false)
   })
 
   test('vertical stacks a main key', () => {
@@ -140,11 +140,16 @@ describe('DockKey — key slot', () => {
   })
 
   test('a popover key renders and ignores a press without throwing', async () => {
+    const errorHandler = vi.fn()
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     mountKey(keySlot({ icon: 'plus', label: 'Open', popover: 'something' }))
+    wrapper.vm.$.appContext.config.errorHandler = errorHandler
 
     await button().trigger('click')
 
-    expect(button().attributes('aria-label')).toBe('Open')
+    expect(errorHandler).not.toHaveBeenCalled()
+    expect(consoleError).not.toHaveBeenCalled()
+    consoleError.mockRestore()
   })
 })
 
@@ -186,14 +191,14 @@ describe('DockKey — More slot', () => {
     expect(options().map((option) => option.text())).toEqual(['First', 'Second', 'Popover'])
   })
 
-  test('picking an item hands the More trigger button to its onPick', async () => {
+  test('picking an item calls its onPick with no arguments', async () => {
     const onPick = vi.fn()
     mountKey({ kind: 'more', items: items(onPick) })
     await trigger().trigger('click')
 
     await options()[0].trigger('click')
 
-    expect(onPick).toHaveBeenCalledExactlyOnceWith(trigger().element)
+    expect(onPick).toHaveBeenCalledExactlyOnceWith()
   })
 
   test('picking a different item calls only that item', async () => {

@@ -117,7 +117,13 @@ describe('BottomDock — row order', () => {
     expect(rowOrder()).toEqual(['TaroPhone', 'main', 'more'])
   })
 
-  test('renders one cell per slot and none for an empty list', () => {
+  test('renders one cell per slot', () => {
+    mountDock([key('a'), key('b'), key('c')])
+
+    expect(wrapper.findAll('[data-testid="bottom-dock__slot"]')).toHaveLength(3)
+  })
+
+  test('renders no cells for an empty list', () => {
     mountDock([])
 
     expect(wrapper.findAll('[data-testid="bottom-dock__slot"]')).toHaveLength(0)

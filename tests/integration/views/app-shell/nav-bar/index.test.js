@@ -189,8 +189,10 @@ describe('NavBar — logo placement', () => {
   test('side-dock mode pins the logo to the lane edge', () => {
     setMode('side-dock')
     mountNavBar({ 'data-layout-mode': 'side-dock' })
+    host.style.setProperty('--dock-lane-width', '80px')
 
     expect(getComputedStyle(lockup()).position).toBe('absolute')
+    expect(getComputedStyle(lockup()).right).toBe('40px')
   })
 
   test('desktop mode leaves the logo in the row', () => {
@@ -200,19 +202,15 @@ describe('NavBar — logo placement', () => {
     expect(getComputedStyle(lockup()).position).not.toBe('absolute')
   })
 
-  test('without a layout mode the logo centres below sm', async () => {
-    await page.viewport(375, 812)
-    mountNavBar()
+  test.each([375, 1280])(
+    'without a layout mode the logo stays static in the row at %ipx wide',
+    async (width) => {
+      await page.viewport(width, 900)
+      mountNavBar()
 
-    expect(getComputedStyle(lockup()).position).toBe('absolute')
-  })
-
-  test('without a layout mode the logo stays in the row from sm up', async () => {
-    await page.viewport(1280, 900)
-    mountNavBar()
-
-    expect(getComputedStyle(lockup()).position).not.toBe('absolute')
-  })
+      expect(getComputedStyle(lockup()).position).toBe('static')
+    }
+  )
 })
 
 describe('NavBar — app chrome', () => {

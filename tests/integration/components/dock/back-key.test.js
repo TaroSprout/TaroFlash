@@ -1,5 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
+import messages from '@intlify/unplugin-vue-i18n/messages'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { setBelowBreakpoint, resetBreakpointMedia } from '../../../helpers/breakpoint-media-mock'
@@ -34,6 +36,10 @@ vi.mock('vue-router', () => ({
 import BackKey from '@/components/dock/back-key.vue'
 
 let wrapper
+
+const backLabel = createI18n({ locale: 'en-us', legacy: false, messages }).global.t(
+  'nav-bar.back-button'
+)
 
 function mountKey(look) {
   wrapper = mount(BackKey, { props: look ? { look } : {}, attachTo: document.body })
@@ -134,12 +140,12 @@ describe('BackKey — looks', () => {
     mountKey('inverted')
 
     expect(button().classes()).not.toContain('ui-kit-btn--icon-only')
-    expect(label().text()).toBe('Back')
+    expect(label().text()).toBe(backLabel)
   })
 
-  test('faceless and solid stay icon-only below the sm breakpoint', () => {
+  test.each(['faceless', 'solid'])('%s stays icon-only below the sm breakpoint', (look) => {
     setBelowBreakpoint('sm', true)
-    mountKey('solid')
+    mountKey(look)
 
     expect(label().exists()).toBe(false)
   })

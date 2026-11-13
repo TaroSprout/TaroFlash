@@ -1,7 +1,8 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 
-const { mockPin, runs, specs } = vi.hoisted(() => ({
+const { mockPin, runs, specs, order } = vi.hoisted(() => ({
   mockPin: vi.fn(),
+  order: [],
   runs: [],
   specs: []
 }))
@@ -10,13 +11,19 @@ vi.mock('@/utils/motion/driver', () => ({
   defineMotion: (spec) => {
     specs.push(spec)
     return (el) => {
+      order.push('run')
       runs.push({ spec, el })
       return { done: Promise.resolve() }
     }
   }
 }))
 
-vi.mock('@/utils/animations/pin-out-of-flow', () => ({ pinOutOfFlow: mockPin }))
+vi.mock('@/utils/animations/pin-out-of-flow', () => ({
+  pinOutOfFlow: (...args) => {
+    order.push('pin')
+    return mockPin(...args)
+  }
+}))
 
 import { dockKeyFadeIn, dockKeyFadeOut } from '@/utils/animations/dock-keys'
 
@@ -38,12 +45,14 @@ describe('dock key fades', () => {
   test('fading out makes the key inert and freezes it out of flow before the motion', async () => {
     const el = document.createElement('div')
     const done = vi.fn()
+    order.length = 0
 
     dockKeyFadeOut(el, done)
     await Promise.resolve()
 
     expect(el.inert).toBe(true)
     expect(mockPin).toHaveBeenCalledExactlyOnceWith(el, { freeze: true })
+    expect(order).toEqual(['pin', 'run'])
     expect(runs.at(-1).el).toBe(el)
     expect(runs.at(-1).spec.to).toEqual({ opacity: 0 })
     expect(done).toHaveBeenCalledOnce()
