@@ -1,7 +1,7 @@
 ---
 name: work
 description: >-
-  The main entrypoint for writing code — a Task Board ticket, a whole epic, or a freeform instruction, executed autonomously and in parallel. `/work <ID> …` claims and works named tickets. `/work` (no args) pulls the top unblocked `Ready` tickets by priority (`--count N`, default 1). `/work --epic <name|url>` works an entire epic in topological waves over `Blocked By`. `/work "<instruction>"` runs one freeform build with no board interaction at all. This session is the orchestrator: it runs from wherever it was spawned, delegates every Notion read/write to the `board-agent`, fans out one worktree-isolated `ticket-builder` per unit of work pinned to its `Assignee` model, then checkpoints with you for a live review round on the branch it just built before any PR opens, dispatching your fixes the same way — never edited inline by the orchestrator — until you close the round. A pre-PR review pipeline (`swarm-reviewer` running `review-work`, one agent per concern, each on the model its roster row names) then reviews the integration branch — rule-family lenses (code-style, test-authoring) the semantic `test-integrity` and `decision-conformance` lenses, and the measured `quality-delta` lens run first, then the placement lens (`comment-placement`) briefs a `comment-author` sweep, then `comment-authoring` reviews that sweep's own commits — before any PR opens. PRs open after that, and a lighter PR-feedback round follows the same way. It never opens a source file, never reads Notion JSON, never merges. It sets `Done` only at Full
+  The main entrypoint for writing code — a Task Board ticket, a whole epic, or a freeform instruction, executed autonomously and in parallel. `/work <ID> …` claims and works named tickets. `/work` (no args) pulls the top unblocked `Ready` tickets by priority (`--count N`, default 1). `/work --epic <name|url>` works an entire epic in topological waves over `Blocked By`. `/work "<instruction>"` runs one freeform build with no board interaction at all. This session is the orchestrator: it runs from wherever it was spawned, delegates every Notion read/write to the `board-agent`, fans out one worktree-isolated `ticket-builder` per unit of work pinned to its `Assignee` model, then checkpoints with you for a live review round on the branch it just built before any PR opens, dispatching your fixes the same way — never edited inline by the orchestrator — until you close the round. A pre-PR review pipeline (`swarm-reviewer` running `review-work`, one agent per concern, each on the model its roster row names) then reviews the integration branch — rule-family lenses (code-style, test-authoring) the semantic `test-integrity` and `decision-conformance` lenses, and the measured `quality-delta` lens — before any PR opens. PRs open after that, and a lighter PR-feedback round follows the same way. It never opens a source file, never reads Notion JSON, never merges. It sets `Done` only at Full
   cleanup (§ Full cleanup), gated on every PR the run produced already being merged — everywhere else
   in the run, closing the loop is yours. Trigger on `/work`, "work the board", "work this epic", "work
   several tickets".
@@ -258,20 +258,16 @@ merged forward on report-back. Only then start § 4e.
 ### 4e. REVIEW PIPELINE — the pre-PR review pass
 
 Once the live-review round (§ 4d) is closed, run the review pipeline over the **integration branch** — `git diff
-master...HEAD` on the home tree already carries every landed branch (§ 4a merged each one forward). Builders
-write no code comments (CLAUDE.md's golden rule), so `comment-authoring` can't review this diff yet — nothing on
-it for that lens to hold a comment against. The pipeline runs the non-comment concerns and the placement lens
-first, sweeps in the comments a dedicated agent writes, then closes with `comment-authoring` reviewing that
-sweep.
+master...HEAD` on the home tree already carries every landed branch (§ 4a merged each one forward).
 
-**Round 1 — every concern but `comment-authoring`.** First dispatch `board-agent` with `DECISIONS`
+First dispatch `board-agent` with `DECISIONS`
 (every ticket id the run worked, and a path in the run directory); pass that path to
 `decision-conformance` as `--decisions`. A freeform run has no tickets, so it skips that concern. Then dispatch one
-[`swarm-reviewer`](../../agents/swarm-reviewer.md) per remaining roster row in
-[`review-work`](../../skills/review-work/SKILL.md) — `comment-placement`, `code-style`, `test-authoring`,
+[`swarm-reviewer`](../../agents/swarm-reviewer.md) per remaining concern from
+[`review-work`](../../skills/review-work/SKILL.md)'s roster — `code-style`, `test-authoring`,
 `test-integrity`, `decision-conformance`, `quality-delta` — in a single message so they run concurrently, **each `Agent` call's `model:` set from that
-concern's roster row** (opus for `comment-placement`, `test-integrity` and `decision-conformance`, sonnet for the others), each running
-`review-work --concern <name>` over that diff. **The count is the roster's, not the branch count**: a
+concern's roster row** (opus for `test-integrity` and `decision-conformance`, sonnet for the others), each running
+`review-work --concern <name>` over that diff. **The count is the concern list's, not the branch count**: a
 nine-branch run is still one `swarm-reviewer` per concern. They are **read-only**, never edit. `test-authoring`
 and `test-integrity` review the tests § 4d's round-close dispatch already wrote, same as any other finding — the
 lenses judge those tests, never decide whether a branch needs any.
@@ -289,25 +285,8 @@ fix. **A fix belonging to no branch already in flight opens a new PR for it dire
 `code-style`, `test-authoring`, `test-integrity`, `decision-conformance` and `quality-delta` all come back
 `clean`.
 
-`comment-placement`'s report is not a violation to fix — it's a **brief**: every site the diff earns a comment
-at, plus the constraint that comment must carry (see `review-work`'s report shape). A `clean` brief (no sites)
-skips straight to Round 3.
-
-**Round 2 — the `comment-author` sweep.** Route each briefed site to its owning branch the same way a
-rule-family finding routes (files-touched map, `git blame` tie-break) and dispatch through § 4d's mechanic,
-[`comment-author`](../../agents/comment-author.md) as the target in place of a `ticket-builder`, handed that
-branch's briefed sites verbatim; its branch merges forward the same way. **A briefed site whose file touches no
-branch already in flight** opens its own branch/PR (Round 1's escape hatch, above). One sweep dispatch per
-owning branch, not per site.
-
-**Round 3 — `comment-authoring` reviews the sweep.** Dispatch `swarm-reviewer` for `comment-authoring` with
-`--base` set to the integration branch's tip **before** Round 2's sweep commits landed, so the diff it reviews
-is exactly the sweep's own commits. A gate finding routes to the owning branch, fixed by dispatching
-`comment-author` again (never a `ticket-builder` — a comment is never its edit to make) through § 4d's mechanic,
-merged forward; repeats until `comment-authoring` comes back `clean`.
-
-**§ 5 does not begin until every concern — `comment-placement` (consumed into Round 2), `comment-authoring`,
-`code-style`, `test-authoring`, `test-integrity`, `quality-delta` — is clean.** A run with no landed branches (all stuck) skips
+**§ 5 does not begin until every concern — `code-style`, `test-authoring`, `test-integrity`,
+`decision-conformance`, `quality-delta` — is clean.** A run with no landed branches (all stuck) skips
 this step entirely.
 
 A single-ticket or freeform run has no integration branch — the one home-tree branch is the diff, and
