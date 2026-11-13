@@ -3,7 +3,7 @@ import '@/styles/main.css'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount, shallowMount, flushPromises } from '@vue/test-utils'
 import { computed, defineComponent, h, nextTick, ref } from 'vue'
-import { setActivePinia, createPinia } from 'pinia'
+import { createTestingPinia } from '@pinia/testing'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 vi.mock('gsap', () => ({
@@ -104,6 +104,8 @@ const SELECTION = {
   word_end_index: 0
 }
 
+let pinia
+
 const sheets = []
 
 afterEach(() => {
@@ -119,7 +121,10 @@ function mountSheet({ attachTo, ...props } = {}) {
       targetLang: 'en',
       ...props
     },
-    global: { stubs: { TermCard: TermCardStub, UiPopover: PopoverStub, teleport: false } }
+    global: {
+      plugins: [pinia],
+      stubs: { TermCard: TermCardStub, UiPopover: PopoverStub, teleport: false }
+    }
   })
   sheets.push(wrapper)
   return wrapper
@@ -144,7 +149,7 @@ describe('TermSheet on mobile', () => {
   let sheet
 
   beforeEach(async () => {
-    setActivePinia(createPinia())
+    pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
     useMatchMedia().value = true
     let report
     createLayoutContext({
@@ -153,8 +158,8 @@ describe('TermSheet on mobile', () => {
       },
       stop: () => {}
     })
-    host = mount(LayerHost)
-    frame = mount(OverlayFrame, { attachTo: document.body })
+    host = mount(LayerHost, { global: { plugins: [pinia] } })
+    frame = mount(OverlayFrame, { attachTo: document.body, global: { plugins: [pinia] } })
     report({ width: 400, insets: { top: 0, right: 0, bottom: 0, left: 0 } })
     await nextTick()
   })
@@ -347,7 +352,7 @@ describe('TermSheet on mobile', () => {
 
 describe('TermSheet on desktop', () => {
   beforeEach(() => {
-    setActivePinia(createPinia())
+    pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
     mountOverlayLayers()
     useMatchMedia().value = false
   })
@@ -380,7 +385,7 @@ describe('TermSheet on desktop', () => {
   })
 
   test('an outside press closes the popover through the stack and emits close', async () => {
-    const host = mount(DesktopHost)
+    const host = mount(DesktopHost, { global: { plugins: [pinia] } })
     const outside = document.createElement('button')
     document.body.appendChild(outside)
     const wrapper = mountSheet({ attachTo: document.body })
@@ -410,7 +415,7 @@ describe('TermSheet on desktop', () => {
     const wrapper = mount(TermSheet, {
       attachTo: document.body,
       props: { selection: SELECTION, open: true, targetLang: 'en' },
-      global: { stubs: { TermCard: TermCardStub } }
+      global: { plugins: [pinia], stubs: { TermCard: TermCardStub } }
     })
     await flushPromises()
     expect(useOverlayStore().layers).toHaveLength(1)
@@ -431,11 +436,11 @@ describe('TermSheet word sheet on desktop through the overlay stack', () => {
   let wrapper
 
   beforeEach(async () => {
-    setActivePinia(createPinia())
+    pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
     mountOverlayLayers()
     useMatchMedia().value = false
-    host = mount(LayerHost)
-    dismiss = mount(DesktopHost)
+    host = mount(LayerHost, { global: { plugins: [pinia] } })
+    dismiss = mount(DesktopHost, { global: { plugins: [pinia] } })
     wrapper = mountSheet({ attachTo: document.body })
     await flushPromises()
   })
@@ -482,10 +487,10 @@ describe('TermSheet focus across a layout switch', () => {
   let wrapper
 
   beforeEach(async () => {
-    setActivePinia(createPinia())
+    pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
     mountOverlayLayers()
     useMatchMedia().value = false
-    host = mount(LayerHost)
+    host = mount(LayerHost, { global: { plugins: [pinia] } })
     anchor = document.createElement('button')
     anchor.style.width = '20px'
     anchor.style.height = '20px'
@@ -493,7 +498,7 @@ describe('TermSheet focus across a layout switch', () => {
     wrapper = mount(TermSheet, {
       attachTo: document.body,
       props: { selection: SELECTION, open: true, targetLang: 'en', anchorEl: anchor },
-      global: { stubs: { TermCard: TermCardStub } }
+      global: { plugins: [pinia], stubs: { TermCard: TermCardStub } }
     })
     await flushPromises()
   })
@@ -554,7 +559,7 @@ describe('TermSheet focus across a layout switch', () => {
 
 describe('TermSheet inside a reader', () => {
   beforeEach(() => {
-    setActivePinia(createPinia())
+    pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
     mountOverlayLayers()
   })
 
@@ -570,6 +575,7 @@ describe('TermSheet inside a reader', () => {
     const wrapper = shallowMount(TermSheet, {
       props: { selection: SELECTION, open: true, targetLang: 'en' },
       global: {
+        plugins: [pinia],
         provide: { [readerLayoutKey]: layout },
         stubs: { TermCard: TermCardStub, UiPopover: PopoverStub }
       }
