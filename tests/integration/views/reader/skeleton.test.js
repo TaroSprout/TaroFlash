@@ -5,13 +5,19 @@ import { page } from 'vite-plus/test/browser/context'
 import ReaderSkeleton from '@/views/reader/skeleton.vue'
 
 let wrapper
+let hosts = []
 
-afterEach(() => wrapper?.unmount())
+afterEach(() => {
+  wrapper?.unmount()
+  hosts.forEach((host) => host.remove())
+  hosts = []
+})
 
 async function mountIn(width, gutter = 0) {
   const host = document.createElement('div')
   host.style.cssText = `width: ${width}px; --header-height: 0px; --content-padding: ${gutter}px`
   document.body.appendChild(host)
+  hosts.push(host)
   wrapper = mount(ReaderSkeleton, { attachTo: host })
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   await flushPromises()
@@ -23,6 +29,7 @@ describe('ReaderSkeleton', () => {
     const host = document.createElement('div')
     host.style.setProperty('--header-height', '80px')
     document.body.appendChild(host)
+    hosts.push(host)
     wrapper = mount(ReaderSkeleton, { attachTo: host })
 
     const frame = wrapper.find('[data-testid="reader-skeleton"]').element

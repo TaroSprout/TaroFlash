@@ -49,10 +49,18 @@ describe('DropdownMenu — height cap', () => {
     await page.viewport(600, 500)
     const menu = mountMenu(MANY_OPTIONS)
     const rows = Array.from(menu.querySelectorAll('[data-testid="dropdown-button__option"]'))
-    const first_row_height = rows[0].getBoundingClientRect().height
+    const overflows = menu.scrollHeight > menu.clientHeight
+    const row_heights = rows.map((row) => row.getBoundingClientRect().height)
+    wrapper.unmount()
+    const natural_row = mountMenu(MANY_OPTIONS.slice(0, 2)).querySelector(
+      '[data-testid="dropdown-button__option"]'
+    )
+    const natural_height = natural_row.getBoundingClientRect().height
 
-    expect(first_row_height).toBeGreaterThan(20)
-    expect(menu.scrollHeight).toBeGreaterThan(menu.clientHeight)
+    expect(overflows).toBe(true)
+    expect(natural_height).toBeGreaterThan(0)
+    expect(rows).toHaveLength(MANY_OPTIONS.length)
+    expect(row_heights).toEqual(rows.map(() => natural_height))
   })
 
   test('a short list sizes to its content, under the cap', async () => {

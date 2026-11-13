@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
+import { useOverlayStore } from '@/stores/overlay-stack'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
@@ -33,6 +34,7 @@ vi.mock('@floating-ui/vue', () => ({
 import DockKey from '@/components/dock/dock-key.vue'
 
 let wrapper
+let consoleError
 
 function mountKey(dock_slot, props = {}) {
   wrapper = mount(DockKey, {
@@ -47,6 +49,8 @@ const keySlot = (key, main = false) => ({ kind: 'key', key, main })
 const button = () => wrapper.get('[data-testid="dock-key"]')
 
 afterEach(() => {
+  consoleError?.mockRestore()
+  consoleError = undefined
   wrapper?.unmount()
   wrapper = undefined
   document.body.innerHTML = ''
@@ -115,6 +119,13 @@ describe('DockKey — key slot', () => {
     expect(wrapper.get('[data-testid="ui-kit-button__badge"]').text()).toBe('0')
   })
 
+  test('renders a badge on a non-main icon-only key', () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Add', badge: 4, onPress: vi.fn() }))
+
+    expect(wrapper.find('[data-testid="ui-kit-button__label"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="ui-kit-button__badge"]').text()).toBe('4')
+  })
+
   test('renders no badge when none is given', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }, true))
 
@@ -140,16 +151,13 @@ describe('DockKey — key slot', () => {
   })
 
   test('a popover key renders and ignores a press without throwing', async () => {
-    const errorHandler = vi.fn()
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     mountKey(keySlot({ icon: 'plus', label: 'Open', popover: 'something' }))
-    wrapper.vm.$.appContext.config.errorHandler = errorHandler
 
     await button().trigger('click')
 
-    expect(errorHandler).not.toHaveBeenCalled()
+    expect(useOverlayStore().entries).toHaveLength(0)
     expect(consoleError).not.toHaveBeenCalled()
-    consoleError.mockRestore()
   })
 })
 

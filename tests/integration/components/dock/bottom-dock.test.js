@@ -1,5 +1,6 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -155,7 +156,7 @@ describe('BottomDock — Safari bar', () => {
     mountDock([key('a')])
 
     setChromeCovered(true)
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
     expect(wrapper.get('[data-testid="bottom-dock"]').attributes('data-covered')).toBe('true')
   })

@@ -183,7 +183,10 @@ describe('NavBar — logo placement', () => {
     setMode('bottom-dock')
     mountNavBar({ 'data-layout-mode': 'bottom-dock' })
 
+    const bar_width = wrapper.element.getBoundingClientRect().width
+
     expect(getComputedStyle(lockup()).position).toBe('absolute')
+    expect(parseFloat(getComputedStyle(lockup()).left)).toBeCloseTo(bar_width / 2, 0)
   })
 
   test('side-dock mode pins the logo to the lane edge', () => {
@@ -199,7 +202,7 @@ describe('NavBar — logo placement', () => {
     setMode('desktop')
     mountNavBar({ 'data-layout-mode': 'desktop' })
 
-    expect(getComputedStyle(lockup()).position).not.toBe('absolute')
+    expect(getComputedStyle(lockup()).position).toBe('static')
   })
 
   test.each([375, 1280])(

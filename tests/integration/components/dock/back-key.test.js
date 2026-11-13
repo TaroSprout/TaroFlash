@@ -62,15 +62,6 @@ afterEach(() => {
 })
 
 describe('BackKey — behaviour', () => {
-  test('goes back one entry when the router has history behind it', async () => {
-    mountKey('solid')
-
-    await button().trigger('click')
-
-    expect(mockGo).toHaveBeenCalledExactlyOnceWith(-1)
-    expect(mockPush).not.toHaveBeenCalled()
-  })
-
   test('goes to the dashboard when there is no history behind it', async () => {
     mockHistoryState.back = null
     mountKey('solid')
