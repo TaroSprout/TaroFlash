@@ -1,16 +1,9 @@
 <script lang="ts">
-/**
- * The one dropdown allowed open app-wide — opening a new one closes this.
- * Needed because a long-press open swallows the release click, so outside-click
- * close never fires for it.
- */
-let close_open_menu: (() => void) | null = null
-
 export type { DropdownOption } from './types'
 </script>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, useAttrs } from 'vue'
+import { computed, ref, useAttrs } from 'vue'
 import type { Placement } from '@floating-ui/vue'
 import UiButton, { type ButtonProps } from '../button.vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
@@ -129,12 +122,6 @@ function filter_attrs(keep: (key: string) => boolean) {
   return result
 }
 
-// Unmounting while open (e.g. the card unmounts) must release the singleton
-// slot, or the next open would call a dead instance's close.
-onUnmounted(() => {
-  if (close_open_menu === close) close_open_menu = null
-})
-
 function toggle() {
   if (disabled) return
 
@@ -142,8 +129,6 @@ function toggle() {
 
   if (popover_open.value) return close()
 
-  close_open_menu?.()
-  close_open_menu = close
   popover_open.value = true
 }
 
@@ -172,7 +157,6 @@ function show() {
 }
 
 function close() {
-  if (close_open_menu === close) close_open_menu = null
   popover_open.value = false
 }
 

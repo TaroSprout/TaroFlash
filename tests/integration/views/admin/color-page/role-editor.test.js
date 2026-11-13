@@ -1,5 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
+import { setActivePinia, createPinia } from 'pinia'
 import { defineComponent, h } from 'vue'
 import RoleEditor from '@/views/admin/color-page/role-editor.vue'
 import UiSelectMenu from '@/components/ui-kit/select-menu.vue'
@@ -27,6 +28,7 @@ function mountEditor(props, tuner = useColorTuner()) {
 
 describe('RoleEditor', () => {
   beforeEach(() => {
+    setActivePinia(createPinia())
     localStorage.clear()
   })
 

@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
+import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import Frame from './frame.vue'
+import { setContentFocusTarget } from './content-focus'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 
 const content_area = useTemplateRef<HTMLElement>('content-area')
+
+onMounted(() => setContentFocusTarget(focusContent))
+
+onBeforeUnmount(() => setContentFocusTarget(null))
 
 function focusContent() {
   content_area.value?.focus({ preventScroll: true })

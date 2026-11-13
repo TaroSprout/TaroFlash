@@ -5,6 +5,7 @@ import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada, useQueryCache } from '@pinia/colada'
 import AuthenticatedView from '@/views/app-shell/authenticated.vue'
 import { useOverlayStore } from '@/stores/overlay-stack'
+import { makeEntryInit } from '@tests/fixtures/overlay'
 
 const FakeRouteComponent = defineComponent({
   name: 'FakeRouteComponent',
@@ -313,7 +314,7 @@ describe('AuthenticatedView', () => {
       await flushPromises()
       const overlays = useOverlayStore(activePinia)
 
-      overlays.push({ id: 'overlay-1', props: {}, settle: vi.fn() })
+      overlays.push(makeEntryInit('overlay-1'))
       await flushPromises()
       expect(mockSetRefreshable).toHaveBeenLastCalledWith(false)
 
@@ -325,8 +326,8 @@ describe('AuthenticatedView', () => {
 
     test('stays off on a refreshable route mounted with an overlay already open', async () => {
       reactive(mockRoute).meta = { refreshable: true }
-      const pinia = createTestingPinia({ createSpy: vi.fn })
-      useOverlayStore(pinia).entries.push({ id: 'overlay-1' })
+      const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
+      useOverlayStore(pinia).push(makeEntryInit('overlay-1'))
       activeWrapper = shallowMount(AuthenticatedView, {
         global: { plugins: [pinia, PiniaColada], stubs: { RouterView: true, Suspense: true } }
       })

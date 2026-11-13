@@ -6,6 +6,7 @@ import { mount } from '@vue/test-utils'
 import { h, nextTick } from 'vue'
 import { createLayoutContext } from '@/layout-context/context'
 import AppFrame from '@/layout-context/app-frame.vue'
+import { focusContentArea } from '@/layout-context/content-focus'
 
 let wrapper
 let report
@@ -188,5 +189,12 @@ describe('AppFrame', () => {
       expect(row.paddingRight).toBe('0px')
       expect(row.scrollPaddingRight).toBe(plain.scrollPaddingRight)
     })
+  })
+  test('registers the content area as the content focus target on mount', async () => {
+    await mountFrame(800)
+
+    focusContentArea()
+
+    expect(document.activeElement).toBe(wrapper.find('[data-testid="app-frame__content"]').element)
   })
 })

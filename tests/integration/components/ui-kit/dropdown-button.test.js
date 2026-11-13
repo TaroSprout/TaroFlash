@@ -779,52 +779,6 @@ describe('UiDropdownButton', () => {
     })
   })
 
-  // ── module singleton — close_open_menu ───────────────────────
-  // Only one dropdown menu may be open at a time app-wide. A long-press open
-  // swallows the release click (see press-hold.ts), so outside-click close
-  // alone can't be relied on to close a previously open menu — opening a new
-  // dropdown must explicitly close whichever one was already open.
-
-  describe('module singleton — close_open_menu', () => {
-    test('opening dropdown B while A is open closes A', async () => {
-      const wrapperA = mountDropdown()
-      const wrapperB = mountDropdown()
-
-      await trigger(wrapperA).trigger('click')
-      expect(menu(wrapperA).exists()).toBe(true)
-
-      await trigger(wrapperB).trigger('click')
-
-      expect(menu(wrapperB).exists()).toBe(true)
-      expect(menu(wrapperA).exists()).toBe(false)
-
-      wrapperA.unmount()
-      wrapperB.unmount()
-    })
-
-    test('unmounting an open dropdown releases the singleton slot so the next open is unaffected', async () => {
-      const wrapperA = mountDropdown()
-      await trigger(wrapperA).trigger('click')
-      expect(menu(wrapperA).exists()).toBe(true)
-
-      wrapperA.unmount()
-
-      const wrapperB = mountDropdown()
-      await trigger(wrapperB).trigger('click')
-      expect(menu(wrapperB).exists()).toBe(true)
-
-      // A third dropdown opening still correctly closes B — proving B (not a
-      // dangling reference to the unmounted A) is the registered singleton owner.
-      const wrapperC = mountDropdown()
-      await trigger(wrapperC).trigger('click')
-      expect(menu(wrapperC).exists()).toBe(true)
-      expect(menu(wrapperB).exists()).toBe(false)
-
-      wrapperB.unmount()
-      wrapperC.unmount()
-    })
-  })
-
   // ── defineExpose { open, show } ──────────────────────────────
 
   describe('defineExpose { open, show }', () => {

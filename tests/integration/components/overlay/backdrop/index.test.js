@@ -6,17 +6,17 @@ import { markRaw } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import OverlayBackdrop from '@/components/overlay/backdrop.vue'
 import { useOverlayStore } from '@/stores/overlay-stack'
+import { makeEntryInit, makeLayerInit } from '@tests/fixtures/overlay'
 
 function pushEntry(store, overrides = {}) {
-  store.push({
-    id: overrides.id ?? 'e1',
-    component: markRaw({ render: () => null }),
-    props: {},
-    presentation: 'dialog',
-    settle: () => {},
-    markEntered: () => {},
-    ...overrides
-  })
+  store.push(
+    makeEntryInit(overrides.id ?? 'e1', {
+      component: markRaw({ render: () => null }),
+      settle: () => {},
+      markEntered: () => {},
+      ...overrides
+    })
+  )
 }
 
 function mountBackdrop(request_close = vi.fn()) {
@@ -71,7 +71,7 @@ describe('OverlayBackdrop', () => {
     expect(style.backdropFilter).toBe('blur(4px)')
   })
 
-  test('a click requests close on the topmost entry', async () => {
+  test('a click requests close on the topmost modal with reason outside', async () => {
     const store = useOverlayStore()
     pushEntry(store, { id: 'e1' })
     pushEntry(store, { id: 'e2' })
@@ -82,5 +82,27 @@ describe('OverlayBackdrop', () => {
 
     expect(request_close).toHaveBeenCalledTimes(1)
     expect(request_close.mock.calls[0][0].id).toBe('e2')
+    expect(request_close.mock.calls[0][1]).toBe('outside')
+  })
+
+  test('a light layer alone does not render the backdrop', () => {
+    const store = useOverlayStore()
+    store.register(makeLayerInit('pop'))
+
+    const wrapper = mountBackdrop()
+
+    expect(wrapper.find('[data-testid="overlay-backdrop"]').exists()).toBe(false)
+  })
+
+  test('a click targets the topmost modal even with a light layer above it', async () => {
+    const store = useOverlayStore()
+    pushEntry(store, { id: 'modal' })
+    store.register(makeLayerInit('pop'))
+
+    const request_close = vi.fn()
+    const wrapper = mountBackdrop(request_close)
+    await wrapper.find('[data-testid="overlay-backdrop"]').trigger('click')
+
+    expect(request_close.mock.calls[0][0].id).toBe('modal')
   })
 })

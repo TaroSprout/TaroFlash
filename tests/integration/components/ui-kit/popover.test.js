@@ -1,9 +1,13 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h, nextTick } from 'vue'
+import { createApp, defineComponent, h, nextTick, ref } from 'vue'
 import { useFloating } from '@floating-ui/vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
+import { setActivePinia, createPinia } from 'pinia'
+import { useLightDismiss } from '@/components/overlay/use-light-dismiss'
+import { useLayerFocus } from '@/components/overlay/use-layer-focus'
+import { useOverlayStore } from '@/stores/overlay-stack'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -58,10 +62,29 @@ function mountPopover(props = {}, slots = {}, mountOptions = {}) {
   return wrapper
 }
 
+let dismiss_app
+
+function tap(target) {
+  const init = { bubbles: true, cancelable: true, composed: true }
+  target.dispatchEvent(new PointerEvent('pointerdown', init))
+  target.dispatchEvent(new MouseEvent('mousedown', init))
+  target.dispatchEvent(new PointerEvent('pointerup', init))
+  target.dispatchEvent(new MouseEvent('mouseup', init))
+  target.dispatchEvent(new MouseEvent('click', init))
+}
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('UiPopover', () => {
   beforeEach(() => {
+    setActivePinia(createPinia())
+    dismiss_app = createApp({
+      setup() {
+        useLightDismiss()
+        return () => null
+      }
+    })
+    dismiss_app.mount(document.createElement('div'))
     mountOverlayLayers()
     floatingState.placement.value = 'top'
     floatingState.middlewareData.value = {}
@@ -70,6 +93,7 @@ describe('UiPopover', () => {
   })
 
   afterEach(() => {
+    dismiss_app.unmount()
     wrappers.forEach((w) => w.unmount())
     wrappers.length = 0
     document.body.innerHTML = ''
@@ -188,58 +212,80 @@ describe('UiPopover', () => {
     expect(reference.value).toBeInstanceOf(HTMLElement)
   })
 
-  // ── close event on outside click ───────────────────────────────────────────
+  // ── close event on outside tap ─────────────────────────────────────────────
 
-  test('outside-click listener fires in capture phase (sees clicks even when stopPropagation is used)', async () => {
+  test('emits close when a tap occurs outside the container (mode=click)', async () => {
+    const wrapper = mountPopover({ open: false, mode: 'click' })
+    await wrapper.setProps({ open: true })
+
+    const outside = document.createElement('div')
+    document.body.appendChild(outside)
+    tap(outside)
+    await flushPromises()
+
+    outside.remove()
+
+    expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
+  test('the tap that dismisses the popover is swallowed', async () => {
     const wrapper = mountPopover({ open: false, mode: 'click' })
     await wrapper.setProps({ open: true })
 
     const outside = document.createElement('button')
     document.body.appendChild(outside)
-
-    // Simulate a child handler that swallows bubble-phase events.
-    outside.addEventListener('click', (e) => e.stopPropagation())
-    outside.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await nextTick()
+    const seen = vi.fn()
+    outside.addEventListener('click', seen)
+    tap(outside)
+    await flushPromises()
 
     outside.remove()
-    expect(wrapper.emitted('close')).toHaveLength(1)
+    expect(seen).not.toHaveBeenCalled()
   })
 
-  test('emits close when a click occurs outside the container (mode=click)', async () => {
-    // The watcher only registers the click listener on the open false→true transition.
+  test('a tap inside the panel does not emit close', async () => {
     const wrapper = mountPopover({ open: false, mode: 'click' })
     await wrapper.setProps({ open: true })
 
-    // Create an element outside the component and click it — `document` itself
-    // doesn't support `.closest()` which the handler requires.
-    const outside = document.createElement('div')
-    document.body.appendChild(outside)
-    outside.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await nextTick()
+    tap(wrapper.find('[data-testid="ui-kit-popover"]').element)
+    await flushPromises()
 
-    outside.remove()
-
-    expect(wrapper.emitted('close')).toHaveLength(1)
-  })
-
-  // ── anchor_el — a click inside it never reads as outside ─────
-
-  test('a click inside anchor_el does not emit close', async () => {
-    const anchor = document.createElement('button')
-    document.body.appendChild(anchor)
-
-    const wrapper = mountPopover({ open: false, mode: 'click', anchor_el: anchor })
-    await wrapper.setProps({ open: true })
-
-    anchor.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await nextTick()
-
-    anchor.remove()
     expect(wrapper.emitted('close')).toBeFalsy()
   })
 
-  test('a click outside both the container and anchor_el still emits close', async () => {
+  test('a tap on the trigger does not emit close', async () => {
+    const wrapper = mountPopover(
+      { open: false, mode: 'click' },
+      { trigger: '<button data-testid="popover-trigger">t</button>' }
+    )
+    await wrapper.setProps({ open: true })
+
+    tap(wrapper.find('[data-testid="popover-trigger"]').element)
+    await flushPromises()
+
+    expect(wrapper.emitted('close')).toBeFalsy()
+  })
+
+  // ── anchor_el — a tap inside it never reads as outside ───────
+
+  test('a tap inside anchor_el does not emit close and reaches the anchor', async () => {
+    const anchor = document.createElement('button')
+    document.body.appendChild(anchor)
+    const seen = vi.fn()
+    anchor.addEventListener('click', seen)
+
+    const wrapper = mountPopover({ open: false, mode: 'click', anchor_el: anchor })
+    await wrapper.setProps({ open: true })
+
+    tap(anchor)
+    await flushPromises()
+
+    anchor.remove()
+    expect(wrapper.emitted('close')).toBeFalsy()
+    expect(seen).toHaveBeenCalledTimes(1)
+  })
+
+  test('a tap outside both the container and anchor_el still emits close', async () => {
     const anchor = document.createElement('button')
     document.body.appendChild(anchor)
 
@@ -248,11 +294,238 @@ describe('UiPopover', () => {
 
     const outside = document.createElement('div')
     document.body.appendChild(outside)
-    outside.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await nextTick()
+    tap(outside)
+    await flushPromises()
 
     anchor.remove()
     outside.remove()
+    expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
+  test('a press outside an open popover does not move focus to an outside input', async () => {
+    const input = document.createElement('input')
+    document.body.appendChild(input)
+    const wrapper = mountPopover({ open: false, mode: 'click' })
+    await wrapper.setProps({ open: true })
+    const init = { bubbles: true, cancelable: true, composed: true }
+
+    input.dispatchEvent(new PointerEvent('pointerdown', init))
+    const down = new MouseEvent('mousedown', init)
+    input.dispatchEvent(down)
+
+    expect(down.defaultPrevented).toBe(true)
+    expect(document.activeElement).not.toBe(input)
+  })
+
+  test('esc on a teleported popover with anchor_el returns focus to the anchor', async () => {
+    const focus_app = createApp({
+      setup() {
+        useLayerFocus()
+        return () => null
+      }
+    })
+    focus_app.mount(document.createElement('div'))
+    const anchor = document.createElement('button')
+    anchor.dataset.testid = 'popover-external-anchor'
+    document.body.appendChild(anchor)
+
+    const wrapper = mountPopover({ open: false, mode: 'click', teleport: true, anchor_el: anchor })
+    await wrapper.setProps({ open: true })
+    await flushPromises()
+    const panel = document.body.querySelector('[data-testid="ui-kit-popover"]')
+    expect(panel.contains(document.activeElement)).toBe(true)
+
+    await useOverlayStore().layers[0].requestClose('esc')
+    await wrapper.setProps({ open: false })
+    await flushPromises()
+
+    const focused = document.activeElement
+    focus_app.unmount()
+    expect(focused).toBe(anchor)
+  })
+
+  // ── open prop and layer stay in sync ─────────────────────────
+
+  test('opening registers a light layer and closing the prop removes it', async () => {
+    const store = useOverlayStore()
+    const wrapper = mountPopover({ open: false, mode: 'click' })
+    expect(store.layers).toHaveLength(0)
+
+    await wrapper.setProps({ open: true })
+    expect(store.layers).toHaveLength(1)
+    expect(store.layers[0].kind).toBe('light')
+
+    await wrapper.setProps({ open: false })
+    expect(store.layers).toHaveLength(0)
+  })
+
+  test('closing the prop does not emit close', async () => {
+    const wrapper = mountPopover({ open: true, mode: 'click' })
+
+    await wrapper.setProps({ open: false })
+
+    expect(wrapper.emitted('close')).toBeFalsy()
+  })
+
+  test('a popover mounted open registers its layer straight away', () => {
+    const store = useOverlayStore()
+    mountPopover({ open: true, mode: 'click' })
+
+    expect(store.layers).toHaveLength(1)
+  })
+
+  test('hover mode never registers a layer', async () => {
+    const store = useOverlayStore()
+    const wrapper = mountPopover({ open: false, mode: 'hover' })
+
+    await wrapper.setProps({ open: true })
+
+    expect(store.layers).toHaveLength(0)
+  })
+
+  test('closing and reopening the prop within one tick leaves exactly one live layer', async () => {
+    const store = useOverlayStore()
+    const wrapper = mountPopover({ open: true, mode: 'click' })
+
+    await wrapper.setProps({ open: false })
+    await wrapper.setProps({ open: true })
+    await flushPromises()
+
+    expect(store.layers).toHaveLength(1)
+  })
+
+  test('the layer is removed when the popover unmounts while open', () => {
+    const store = useOverlayStore()
+    const wrapper = mountPopover({ open: true, mode: 'click' })
+
+    wrapper.unmount()
+
+    expect(store.layers).toHaveLength(0)
+  })
+
+  test('opening a second popover displaces the first, whose parent then closes it', async () => {
+    const Parent = defineComponent({
+      props: ['id'],
+      setup(props) {
+        const open = ref(false)
+        return () =>
+          h('div', [
+            h('button', { 'data-testid': `open-${props.id}`, onClick: () => (open.value = true) }),
+            h(
+              UiPopover,
+              { open: open.value, onClose: () => (open.value = false) },
+              { default: () => h('span', { 'data-testid': `panel-${props.id}` }) }
+            )
+          ])
+      }
+    })
+    const a = mount(Parent, { props: { id: 'a' }, attachTo: document.body })
+    const b = mount(Parent, { props: { id: 'b' }, attachTo: document.body })
+    wrappers.push(a, b)
+
+    await a.find('[data-testid="open-a"]').trigger('click')
+    expect(a.find('[data-testid="panel-a"]').exists()).toBe(true)
+
+    await b.find('[data-testid="open-b"]').trigger('click')
+    await flushPromises()
+
+    expect(b.find('[data-testid="panel-b"]').exists()).toBe(true)
+    expect(a.find('[data-testid="panel-a"]').exists()).toBe(false)
+    expect(useOverlayStore().layers).toHaveLength(1)
+  })
+
+  function mountStubbornParent() {
+    const open = ref(false)
+    const closes = ref(0)
+    const Parent = defineComponent({
+      setup() {
+        return () =>
+          h(UiPopover, {
+            open: open.value,
+            onClose: () => {
+              closes.value++
+              if (closes.value > 25) open.value = false
+            }
+          })
+      }
+    })
+    wrappers.push(mount(Parent, { attachTo: document.body }))
+    return { open, closes }
+  }
+
+  test('two popovers whose parents ignore close leave one layer and settle', async () => {
+    const store = useOverlayStore()
+    const a = mountStubbornParent()
+    const b = mountStubbornParent()
+
+    a.open.value = true
+    await flushPromises()
+    b.open.value = true
+    await flushPromises()
+
+    expect([a.closes.value, b.closes.value]).toEqual([1, 0])
+    expect(store.layers).toHaveLength(1)
+  })
+
+  test('a displaced popover stays off the stack while open stays true and re-registers on false then true', async () => {
+    const store = useOverlayStore()
+    const a = mountStubbornParent()
+    const b = mountStubbornParent()
+
+    a.open.value = true
+    await flushPromises()
+    b.open.value = true
+    await flushPromises()
+    expect(store.layers).toHaveLength(1)
+    const before = a.closes.value
+    const b_before = b.closes.value
+
+    await flushPromises()
+    expect(store.layers).toHaveLength(1)
+    expect(a.closes.value).toBe(before)
+
+    a.open.value = false
+    await flushPromises()
+    a.open.value = true
+    await flushPromises()
+
+    expect(store.layers).toHaveLength(1)
+    expect(b.closes.value).toBe(b_before + 1)
+    expect(a.closes.value).toBe(before)
+  })
+
+  test('esc with a parent that ignores close leaves the layer unregistered', async () => {
+    const store = useOverlayStore()
+    const a = mountStubbornParent()
+    a.open.value = true
+    await flushPromises()
+
+    await store.layers[0].requestClose('esc')
+    await flushPromises()
+
+    expect(a.closes.value).toBe(1)
+    expect(store.layers).toHaveLength(0)
+  })
+
+  test('an outside press with a parent that ignores close leaves the layer unregistered', async () => {
+    const store = useOverlayStore()
+    const a = mountStubbornParent()
+    a.open.value = true
+    await flushPromises()
+
+    tap(document.body)
+    await flushPromises()
+
+    expect(a.closes.value).toBe(1)
+    expect(store.layers).toHaveLength(0)
+  })
+
+  test('esc closes the popover and emits close', async () => {
+    const wrapper = mountPopover({ open: true, mode: 'click' })
+
+    await useOverlayStore().layers[0].requestClose('esc')
+    await flushPromises()
+
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
@@ -298,30 +571,30 @@ describe('UiPopover', () => {
     expect(panel).toBeNull()
   })
 
-  // ── teleport + click-outside ───────────────────────────────────────────────
+  // ── teleport + outside tap ─────────────────────────────────────────────────
 
-  test('click-outside closes a teleported popover', async () => {
+  test('a tap outside closes a teleported popover', async () => {
     const wrapper = mountPopover({ open: false, mode: 'click', teleport: true })
     await wrapper.setProps({ open: true })
 
     const outside = document.createElement('div')
     document.body.appendChild(outside)
-    outside.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await nextTick()
+    tap(outside)
+    await flushPromises()
 
     outside.remove()
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
-  test('click inside the teleported panel does NOT close the popover', async () => {
+  test('a tap inside the teleported panel does NOT close the popover', async () => {
     const wrapper = mountPopover({ open: false, mode: 'click', teleport: true })
     await wrapper.setProps({ open: true })
 
     const panel = document.body.querySelector('[data-testid="ui-kit-popover"]')
     expect(panel).not.toBeNull()
 
-    panel.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await nextTick()
+    tap(panel)
+    await flushPromises()
 
     expect(wrapper.emitted('close')).toBeFalsy()
   })

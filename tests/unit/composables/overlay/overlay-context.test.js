@@ -58,7 +58,7 @@ describe('provideOverlayContext', () => {
     expect(entered_resolved).toBe(true)
   })
 
-  test('onCloseRequest wires the veto function into entry.interceptor', async () => {
+  test('onCloseRequest wires the veto function into entry.veto and hands it the reason', async () => {
     const entry = makeEntry()
     let context
 
@@ -73,8 +73,8 @@ describe('provideOverlayContext', () => {
     const veto = vi.fn().mockResolvedValue(false)
     context.onCloseRequest(veto)
 
-    const allowed = await entry.interceptor()
-    expect(veto).toHaveBeenCalledTimes(1)
+    const allowed = await entry.veto('esc')
+    expect(veto).toHaveBeenCalledWith('esc')
     expect(allowed).toBe(false)
   })
 })

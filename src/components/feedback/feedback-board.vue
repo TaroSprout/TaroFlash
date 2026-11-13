@@ -50,7 +50,7 @@ watch(status, (current) => {
     sheet_at="feedback-board"
     :title="t('feedback-board.title')"
     scroll_body
-    @close="dismiss"
+    @close="dismiss()"
   >
     <div
       data-testid="feedback-board__body"

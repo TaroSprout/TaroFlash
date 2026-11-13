@@ -1,5 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
+import { setActivePinia, createPinia } from 'pinia'
 import { defineComponent, h, reactive } from 'vue'
 import { deckEditorKey } from '@/composables/deck/editor'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -74,6 +75,7 @@ function makeWrapper({ review_pacing_preset_id = null } = {}) {
 }
 
 beforeEach(() => {
+  setActivePinia(createPinia())
   mockPresetsData.value = [SYSTEM_PRESET, CUSTOM_PRESET]
 })
 

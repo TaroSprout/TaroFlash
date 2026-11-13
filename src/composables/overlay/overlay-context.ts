@@ -1,14 +1,14 @@
-import type { OverlayEntry } from '@/stores/overlay-stack'
+import type { CloseReason, OverlayEntry } from '@/stores/overlay-stack'
 import { inject, provide } from 'vue'
 import type { InjectionKey } from 'vue'
 
-export type OverlayCloseRequest = () => Promise<boolean> | boolean
+export type OverlayCloseRequest = (reason: CloseReason) => Promise<boolean> | boolean
 
 export type OverlayContext = {
   // Close this overlay with a result value (explicit finish — bypasses the veto).
   close: (outcome?: unknown) => void
   // Request close via the veto pipeline (backdrop/esc/close-button semantics).
-  dismiss: () => void
+  dismiss: (reason?: CloseReason) => void
   // Register a veto: return false to cancel the close, true to allow it.
   onCloseRequest: (fn: OverlayCloseRequest) => void
   // Resolves once this overlay's enter animation completes.
@@ -18,7 +18,7 @@ export type OverlayContext = {
 export type OverlayContextSource = {
   entry: OverlayEntry
   close: (outcome?: unknown) => void
-  dismiss: () => void
+  dismiss: (reason?: CloseReason) => void
 }
 
 export const OVERLAY_CONTEXT_KEY: InjectionKey<OverlayContext> = Symbol('overlay-context')
@@ -47,7 +47,7 @@ export function provideOverlayContext(source: OverlayContextSource): OverlayCont
     dismiss: source.dismiss,
     entered,
     onCloseRequest: (fn) => {
-      source.entry.interceptor = async () => fn()
+      source.entry.veto = fn
     }
   }
 

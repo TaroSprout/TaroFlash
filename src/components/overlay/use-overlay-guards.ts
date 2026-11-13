@@ -1,5 +1,5 @@
 import { onUnmounted, watchEffect } from 'vue'
-import type { OverlayEntry } from '@/stores/overlay-stack'
+import type { CloseReason, Layer } from '@/stores/overlay-stack'
 import { useOverlayStore } from '@/stores/overlay-stack'
 import { useScrollLock } from '@/composables/ui/scroll-lock'
 import { useShortcuts } from '@/composables/shortcuts'
@@ -15,32 +15,41 @@ import { useShortcuts } from '@/composables/shortcuts'
  *   so it may resolve after the lock is first armed.
  */
 export function useOverlayGuards(
-  requestClose: (entry: OverlayEntry) => void,
+  requestClose: (layer: Layer, reason: CloseReason) => void,
   getScrollRoot: () => HTMLElement | undefined
 ) {
   const store = useOverlayStore()
   const shortcuts = useShortcuts('overlay')
   const scroll_lock = useScrollLock(getScrollRoot)
 
+  let esc_armed = false
+
   function closeTop() {
-    const top = store.entries.at(-1)
-    if (top) requestClose(top)
+    const top = store.top
+    if (top) requestClose(top, 'esc')
   }
 
-  function activate() {
-    scroll_lock.lock()
+  function armEsc() {
+    if (esc_armed) return
+
+    esc_armed = true
     shortcuts.register({ combo: 'esc', handler: closeTop })
   }
 
-  function deactivate() {
-    scroll_lock.unlock()
+  function disarmEsc() {
+    esc_armed = false
     shortcuts.clearScope()
   }
 
   onUnmounted(() => shortcuts.dispose())
 
   watchEffect(() => {
-    if (store.entries.length > 0) activate()
-    else deactivate()
+    if (store.top) armEsc()
+    else disarmEsc()
+  })
+
+  watchEffect(() => {
+    if (store.top_modal) scroll_lock.lock()
+    else scroll_lock.unlock()
   })
 }

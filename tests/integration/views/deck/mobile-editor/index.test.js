@@ -2,6 +2,7 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/tes
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
+import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import OverlayHost from '@/components/overlay/host.vue'
 import { useMobileCardEditor } from '@/views/deck/mobile-editor/use-mobile-card-editor'
 
@@ -97,6 +98,7 @@ function mountHost() {
 
 beforeEach(() => {
   setActivePinia(createPinia())
+  mountOverlayLayers()
   mockEmitSfx.mockClear()
 })
 
