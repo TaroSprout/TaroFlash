@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import { dockSlideIn, dockSlideOut } from '@/utils/animations/dock-slide'
 import { injectReaderLayout } from '../composables/reader-layout'
 import { overlayTarget } from '@/layout-context/overlay-layers'
+import { useLayer } from '@/composables/overlay/use-layer'
+import type { CloseReason } from '@/stores/overlay-stack'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import TermCard from './term-card.vue'
 
@@ -35,6 +37,71 @@ const emit = defineEmits<{
 // On desktop the popover draws the bevel round the card and its arrow as one shape.
 const layout = injectReaderLayout()
 const is_mobile = computed(() => layout.value.mode === 'phone')
+
+const sheetCardRef = useTemplateRef('sheetCardRef')
+
+const SHEET_CLOSES_ON: CloseReason[] = ['outside', 'esc', 'close']
+
+const layer = useLayer({
+  surface: sheetCardRef,
+  opener: () => anchorEl ?? undefined,
+  closes_on: SHEET_CLOSES_ON,
+  onClose: onLayerClose
+})
+
+const wants_layer = computed(() => is_mobile.value && open && !!selection)
+
+let reopen_after_close = false
+let releasing = false
+
+function onLayerClose() {
+  if (releasing) {
+    releasing = false
+    return
+  }
+
+  if (reopen_after_close) return
+
+  if (open) emit('close')
+}
+
+function syncLayer(
+  [wants, is_open]: readonly boolean[],
+  [was_wanted = false, was_open = false]: readonly (boolean | undefined)[] = []
+) {
+  if (!wants) {
+    reopen_after_close = false
+
+    if (is_open) {
+      releasing = true
+      layer.close('close')
+    }
+
+    return
+  }
+
+  if (!was_wanted) {
+    if (is_open) reopen_after_close = true
+    else layer.open()
+
+    return
+  }
+
+  if (!was_open || is_open || !reopen_after_close) return
+
+  reopen_after_close = false
+  layer.open()
+}
+
+watch([wants_layer, layer.is_open], syncLayer, { immediate: true })
+
+function closeSheet() {
+  layer.close('close')
+}
+
+function onBackdropPress() {
+  layer.close('outside')
+}
 
 // The scrim fades while the sheet slides up from the bottom edge, as the mobile dock does.
 function sheetParts(el: Element) {
@@ -104,15 +171,16 @@ function sheetLeave(el: Element, done: () => void) {
         v-if="open && selection"
         data-testid="term-sheet"
         class="pointer-events-auto fixed inset-0 flex items-end justify-center"
-        @pointerdown.self="emit('close')"
+        @pointerdown.self="onBackdropPress"
       >
         <div
           data-testid="term-sheet__backdrop"
           class="absolute inset-0 bg-black/10"
-          @pointerdown.self="emit('close')"
+          @pointerdown.self="onBackdropPress"
         />
 
         <div
+          ref="sheetCardRef"
           data-station="float"
           data-testid="term-sheet__card"
           class="relative max-h-[85dvh] w-full overflow-y-auto rounded-t-7 bg-surface px-safe-(--dock-px) pt-(--dock-pt) pb-(--dock-pb) bevel-sheet [--dock-pb:calc(--spacing(2)+env(safe-area-inset-bottom))] [--dock-pt:1rem] [--dock-px:1.25rem]"
@@ -123,8 +191,8 @@ function sheetLeave(el: Element, done: () => void) {
             :target_lang="targetLang"
             :existing_decks="existingDecks"
             show_back
-            @back="emit('close')"
-            @close="emit('close')"
+            @back="closeSheet"
+            @close="closeSheet"
             @play-from-here="emit('play-from-here')"
           />
         </div>
