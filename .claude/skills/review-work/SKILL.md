@@ -1,6 +1,6 @@
 ---
 name: review-work
-description: The code-review swarm `/work` runs before opening any PR — one review pass over a diff for a single concern (`--concern <name>`, e.g. `comment-placement`, `comment-authoring`, `code-style`, `test-authoring`, `test-integrity`, `decision-conformance`, `quality-delta`) held against that concern's review lens with strong prejudice. A concern is a rule-family lens (every changed line held against a rule file), a semantic lens reasoning relationally (`test-integrity`, `decision-conformance`), a measured lens reading `ripwire --quality-delta`'s gating rows (`quality-delta`), or a placement lens producing a brief for another agent to act on (`comment-placement`). Report-only: it never edits or commits; the caller routes the fixes or, for `comment-placement`, dispatches `comment-author` from its brief. `/work` § 4e fans out one `swarm-reviewer` per concern in the roster below over the integration branch; standalone it runs every concern over the current branch. Trigger on `/review-work`, "review the work", "harness review", "check comment/code-style/test conformance". `/code-review` stays the separate, general correctness/bug-hunt tool — this swarm's lenses stay bounded to the roster below.
+description: The code-review swarm `/work` runs before opening any PR — one review pass over a diff for a single concern (`--concern <name>`, e.g. `comment-placement`, `comment-authoring`, `code-style`, `test-authoring`, `test-integrity`, `decision-conformance`, `quality-delta`) held against that concern's review lens with strong prejudice. A concern is a rule-family lens (every changed line held against a rule file), a semantic lens reasoning relationally (`test-integrity`, `decision-conformance`), a measured lens reading `ripwire --quality-delta`'s gating rows (`quality-delta`), or a placement lens producing a brief for another agent to act on (`comment-placement`). Report-only: it never edits or commits; the caller routes the fixes or, for `comment-placement`, dispatches `comment-author` from its brief. `/work` § 4e fans out one `swarm-reviewer` per concern in the roster below except `comment-placement` and `comment-authoring` over the integration branch; standalone it runs every concern over the current branch. Trigger on `/review-work`, "review the work", "harness review", "check comment/code-style/test conformance". `/code-review` stays the separate, general correctness/bug-hunt tool — this swarm's lenses stay bounded to the roster below.
 allowed-tools: Read, Grep, Glob, Bash
 arguments:
   - name: --concern <name>
@@ -8,7 +8,7 @@ arguments:
   - name: --decisions <path>
     description: For `decision-conformance` only — the decisions file `/work` § 4e has `board-agent` write, holding every approved `Decided` item on the run's epics and the full body of every Story contract its tickets build. Without it the concern reports that it was skipped.
   - name: --base <ref>
-    description: The ref to diff against for scope (default `master`). Everything the tree changed since `<ref>` is in scope. For `comment-authoring` in the § 4e pipeline, the caller passes the tip just before the `comment-author` sweep landed, so the diff is exactly the sweep's own commits, never the builders' diff.
+    description: The ref to diff against for scope (default `master`). Everything the tree changed since `<ref>` is in scope. For `comment-authoring`, the caller passes the tip just before the `comment-author` sweep landed, so the diff is exactly the sweep's own commits, never the builders' diff.
 argument-hint: '[--concern <name>] [--base <ref>] [--decisions <path>]'
 lastUpdated: 2026-11-13T00:00:00Z
 ---
@@ -33,7 +33,7 @@ hold a comment against until the sweep lands. There is no absence lens: the gold
 itself, and a stray builder comment is exactly what this lens's post-sweep pass catches.
 
 `/work` § 4e fans out one [`swarm-reviewer`](../../agents/swarm-reviewer.md) per concern in the roster
-below, all over the **integration branch** — one diff carrying every landed branch — after the
+below except `comment-placement` and `comment-authoring`, all over the **integration branch** — one diff carrying every landed branch — after the
 live-review round closes and before any PR opens. Each reviewer runs this skill with one `--concern`,
 so the swarm scales with the roster, not the branch count. The orchestrator attributes each finding
 to the branch that owns it and routes the fix (§ 4d). Standalone, with no `--concern`, this runs
