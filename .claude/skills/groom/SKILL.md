@@ -171,6 +171,10 @@ grep lands in the right place. Then go further than `/triage` did, because decis
   this column read/write", "what does this component do at this breakpoint" are the ones that
   actually get skipped. Read the installed types (`node_modules/`, the Deno cache), the lockfile,
   `git log -S`/`-L`, the actual policy or migration. Cheap to check, expensive to get wrong.
+- **Locate with ripwire, confirm in the file.** `--for`, `--callers` and `--impact` find where a
+  claim lives and what it reaches; `ripwire .claude --recall` finds the rule or decision doc that
+  already settles it ([`ripwire`](../../knowledge/ripwire.md), whose caller counts miss every `.vue`
+  file). The file the answer points at is the source, not the answer.
 - **A subagent's report is not source (→ [`CLAUDE.md`](../../../CLAUDE.md)).** Open the file an Explore
   agent's finding points to yourself before asserting it as fact.
 - **Supporting markup or CSS is not evidence the state it handles occurs** — see
