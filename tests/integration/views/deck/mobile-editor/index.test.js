@@ -25,17 +25,6 @@ vi.mock('@/composables/shortcuts', () => ({
   useShortcuts: vi.fn(() => ({ register: vi.fn(), dispose: vi.fn(), clearScope: vi.fn() }))
 }))
 
-// This suite exercises the real overlay mechanism end-to-end — mobile-editor's
-// api ref bundle is handed to `useOverlay().open()` as `props`, stored on the
-// Pinia overlay stack, then spread onto the mounted component via
-// `v-bind="layer.mount.props"` in the overlay host. A shallow fake-context mount
-// would hide the regression this guards: without `markRaw` on the stored
-// props, Pinia's `reactive()` deep-wraps the bundle and auto-unwraps its
-// nested refs (`cards`, `index`, …) at store-write time, so the mounted
-// component receives already-unwrapped snapshots instead of live refs and
-// `cards.value` reads back `undefined`. Only mounting through the real
-// overlay-host/overlay-entry pipeline proves the refs survive live.
-
 const FaceEditorStub = defineComponent({
   name: 'FaceEditor',
   props: ['card', 'side', 'card_attributes', 'placeholder', 'input_testid'],

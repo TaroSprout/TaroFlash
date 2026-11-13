@@ -174,8 +174,6 @@ describe('PageSettings (mode-toolbar)', () => {
     expect(inDocument('[data-testid="page-settings-panel-stub"]').exists()).toBe(true)
   })
 
-  // ── Close handler ─────────────────────────────────────────────────
-
   test.each(['esc', 'outside'])('a %s close request calls closePageSettings', async (reason) => {
     const { shell } = await mountPageSettings(makeShell({ is_open: true }))
     const store = useOverlayStore(pinia)

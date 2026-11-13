@@ -122,8 +122,6 @@ describe('DialogCard', () => {
     })
   })
 
-  // ── close routes through the layer dismiss ─────────────────────
-
   describe('dismiss', () => {
     test('a click on the card itself does not dismiss it', async () => {
       const dismiss = vi.fn()
@@ -148,8 +146,6 @@ describe('DialogCard', () => {
       expect(wrapper.find('[data-testid="dialog-card"]').attributes('data-station')).toBe('window')
     })
   })
-
-  // ── size prop bundles width/height + content_max_width
 
   describe('size', () => {
     test('defaults to "md" — applies w-150 h-160 and a 32.5rem content max width', () => {
