@@ -2,6 +2,7 @@ import { markRaw } from 'vue'
 import type { Component } from 'vue'
 import { emitSfx } from '@/sfx/bus'
 import uid from '@/utils/uid'
+import { focusedOpener } from './opener'
 import { useOverlayStore } from './stack'
 import { DEFAULT_CLOSES_ON, type LayerOptions, type StackWeight } from './types'
 
@@ -13,13 +14,6 @@ export type OpenLayerOptions = Omit<LayerOptions, 'weight'> & {
 export type OpenOverlayResult<T> = {
   result: Promise<T>
   close: (outcome: T) => void
-}
-
-function focusedOpener(): () => HTMLElement | undefined {
-  const focused = document.activeElement
-  const opener = focused instanceof HTMLElement && focused !== document.body ? focused : undefined
-
-  return () => opener
 }
 
 export function useOverlay() {
