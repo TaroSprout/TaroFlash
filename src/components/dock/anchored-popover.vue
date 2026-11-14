@@ -144,11 +144,16 @@ watch([answer, is_keyboard_open, is_covered], place, { flush: 'post' })
         data-testid="anchored-popover"
         :data-side="side"
         :data-covered="is_covered"
-        class="pointer-events-auto fixed flex flex-col origin-bottom-right max-w-[calc(100vw-48px)] screen-fit-height [--anchored-popover-pb:max(14px,calc(env(safe-area-inset-bottom)+6px))] data-[covered=true]:[--anchored-popover-pb:14px] [--anchored-popover-bottom:calc(55px+var(--anchored-popover-pb)+8px)] data-[side=above]:bottom-(--anchored-popover-bottom) data-[side=above]:max-h-[calc(100dvh-var(--anchored-popover-bottom)-24px)] data-[side=left]:right-[calc(var(--dock-lane-width)+4px)]"
+        class="pointer-events-auto fixed flex flex-col origin-bottom-right max-w-[calc(100vw-48px)] [--anchored-popover-max-h:calc(100dvh-48px)] max-h-(--anchored-popover-max-h) [--anchored-popover-pb:max(14px,calc(env(safe-area-inset-bottom)+6px))] data-[covered=true]:[--anchored-popover-pb:14px] [--anchored-popover-bottom:calc(55px+var(--anchored-popover-pb)+8px)] data-[side=above]:bottom-(--anchored-popover-bottom) data-[side=above]:[--anchored-popover-max-h:calc(100dvh-var(--anchored-popover-bottom)-24px)] data-[side=left]:right-[calc(var(--dock-lane-width)+4px)]"
         :style="box_style"
       >
-        <div data-testid="anchored-popover__scroller" class="min-h-0 flex-1 overflow-y-auto">
-          <slot />
+        <div
+          data-testid="anchored-popover__scroller"
+          class="-m-(--bevel-sm) min-h-0 flex-1 overflow-y-auto"
+        >
+          <div data-testid="anchored-popover__content" class="p-(--bevel-sm)">
+            <slot />
+          </div>
         </div>
       </div>
     </Transition>

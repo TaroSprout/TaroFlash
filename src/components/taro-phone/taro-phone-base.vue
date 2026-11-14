@@ -11,7 +11,7 @@ const emit = defineEmits<{
   <div
     data-testid="phone"
     data-station="window"
-    class="pointer-events-auto w-60 aspect-120/179 bg-surface bevel-sm rounded-16 group/phone"
+    class="pointer-events-auto w-60 aspect-120/179 min-h-0 max-h-(--anchored-popover-max-h) bg-surface bevel-sm rounded-16 group/phone"
   >
     <div data-testid="phone__body" class="relative h-full">
       <ui-button
@@ -23,7 +23,9 @@ const emit = defineEmits<{
         @press="emit('close')"
       />
 
-      <app-launcher />
+      <div data-testid="phone__screen" class="h-full overflow-y-auto">
+        <app-launcher />
+      </div>
     </div>
   </div>
 </template>
