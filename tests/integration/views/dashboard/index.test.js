@@ -1,6 +1,8 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
+import { createTestingPinia } from '@pinia/testing'
+import { flushPromises } from '@vue/test-utils'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -50,9 +52,14 @@ vi.mock('@/stores/notice-store', () => ({
 // must resolve. None of this behavior is under test here — it's covered
 // directly in deck-grid/index.test.js and actions-panel/index.test.js.
 
+const { dashboardRoute, routerStub } = vi.hoisted(() => {
+  const route = { name: 'dashboard', params: {} }
+  return { dashboardRoute: route, routerStub: { push: vi.fn(), currentRoute: { value: route } } }
+})
+
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: vi.fn() }),
-  useRoute: () => ({ name: 'dashboard', params: {} })
+  useRouter: () => routerStub,
+  useRoute: () => dashboardRoute
 }))
 
 vi.mock('@/composables/deck/actions', () => ({
@@ -196,6 +203,7 @@ function makeDeck(id, { due_count = 0, rank = id, created_at, updated_at, pendin
 function mountDashboard() {
   return shallowMount(DashboardIndex, {
     global: {
+      plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
       stubs: {
         DashboardSkeleton: DashboardSkeletonStub,
         DashboardShell: DashboardShellStub,
@@ -396,6 +404,46 @@ describe('DashboardIndex — edit-decks toggle', () => {
     mockEmitSfx.mockClear()
     await wrapper.find('[data-testid="dashboard-actions-panel"]').trigger('click')
     expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
+  })
+})
+
+describe('DashboardIndex — edit-decks dock mode', () => {
+  function pressEsc() {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    return flushPromises()
+  }
+
+  test('Esc leaves edit mode and plays dialog.close', async () => {
+    const wrapper = mountDashboard()
+    await wrapper.find('[data-testid="dashboard-actions-panel"]').trigger('click')
+    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(true)
+    mockEmitSfx.mockClear()
+
+    await pressEsc()
+
+    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(false)
+    expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
+    wrapper.unmount()
+  })
+
+  test('Esc outside edit mode does nothing', async () => {
+    const wrapper = mountDashboard()
+
+    await pressEsc()
+
+    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(false)
+    expect(mockEmitSfx).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  test('unmounting while editing is silent', async () => {
+    const wrapper = mountDashboard()
+    await wrapper.find('[data-testid="dashboard-actions-panel"]').trigger('click')
+    mockEmitSfx.mockClear()
+
+    wrapper.unmount()
+
+    expect(mockEmitSfx).not.toHaveBeenCalled()
   })
 })
 

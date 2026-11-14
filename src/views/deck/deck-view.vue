@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { computed, provide, ref, useTemplateRef, watch } from 'vue'
+import { computed, provide, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { useDockMode, type DockMode } from '@/composables/dock-mode'
+import {
+  deckBaseSfx,
+  editMode,
+  importMode,
+  reorderMode,
+  selectMode,
+  type DeckMode
+} from '@/views/deck/composables/deck-mode'
 import { useI18n } from 'vue-i18n'
 import { useNoticeStore } from '@/stores/notice-store'
 import DeckHero from '@/views/deck/deck-hero/index.vue'
@@ -43,7 +52,10 @@ watch(deck_query.error, (err) => {
   if (err) notice.error(t('deck-view.load-error'))
 })
 
-const shell = useDeckViewShell()
+const deck_modes = shallowRef<Record<DeckMode, DockMode>>()
+const modes = useDockMode<DeckMode>(() => deck_modes.value!, deckBaseSfx)
+
+const shell = useDeckViewShell(modes)
 provide(deckViewShellKey, shell)
 
 // query text is owned here so it can be fed into the list controller (for the
@@ -51,19 +63,28 @@ provide(deckViewShellKey, shell)
 // either composable depending on the other.
 const search_query = ref<string>('')
 
-const editor = useCardListController({ deck_id: id.value, shell, search_query })
+const editor = useCardListController({ deck_id: id.value, shell, modes, search_query })
 provide(cardEditorKey, editor)
 
 const search = useCardSearch(search_query, editor.list.all_cards, editor.isLoading)
 provide(cardSearchKey, search)
 
-const card_import = useCardImport({ editor, shell })
+const card_import = useCardImport({ editor, modes })
 provide(cardImportKey, card_import)
+
+const resetSort = () => shell.setSortBy('default')
+
+deck_modes.value = {
+  select: selectMode(editor.selection, editor.actions),
+  import: importMode(card_import, () => undefined),
+  edit: { ...editMode(), on_enter: resetSort },
+  reorder: { ...reorderMode(), on_enter: resetSort }
+}
 
 const mobile_editor = useMobileCardEditor(editor)
 provide(mobileCardEditorKey, mobile_editor)
 
-useEditorBreakpointSync(shell, editor, mobile_editor)
+useEditorBreakpointSync(modes, editor, mobile_editor)
 
 const view_state = computed<'loading' | 'empty' | 'ready'>(() => {
   if (editor.list.all_cards.value.length > 0) return 'ready'

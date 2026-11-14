@@ -3,6 +3,7 @@ import { shallowMount } from '@vue/test-utils'
 import { page } from 'vite-plus/test/browser/context'
 import '@/styles/main.css'
 import { defineComponent, h, ref, computed, isRef } from 'vue'
+import { createTestingPinia } from '@pinia/testing'
 
 const {
   useDeckQueryMock,
@@ -22,6 +23,17 @@ const { mockNotice } = vi.hoisted(() => ({
   mockNotice: { error: vi.fn(), success: vi.fn(), warn: vi.fn() }
 }))
 
+const { routerStub } = vi.hoisted(() => ({
+  routerStub: { push: vi.fn(), currentRoute: { value: { name: 'deck' } } }
+}))
+
+vi.mock('@/layout-context/context', () => ({
+  useLayoutContext: () => ({ answer: ref({ layout_mode: 'side-dock' }) })
+}))
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useRouter: () => routerStub
+}))
 vi.mock('@/stores/notice-store', () => ({ useNoticeStore: () => mockNotice }))
 
 // card-face-uploader (reached statically via mode-stack → list-item-card) now
@@ -145,7 +157,14 @@ const DeckHeroStubWithProps = defineComponent({
 })
 
 function makeShell(mode = 'view') {
-  return { mode: ref(mode), is_view: ref(mode === 'view') }
+  const sort_by = ref('default')
+
+  return {
+    mode: ref(mode),
+    is_view: ref(mode === 'view'),
+    sort_by,
+    setSortBy: vi.fn((key) => (sort_by.value = key))
+  }
 }
 
 function makeEditor({ cards = [], isLoading = false } = {}) {
@@ -196,6 +215,7 @@ function mount({
     props: { id: '1' },
     attachTo,
     global: {
+      plugins: [createTestingPinia({ createSpy: vi.fn })],
       stubs: {
         DeckShell: DeckShellStub,
         DeckHero: withHideActionsCheck ? DeckHeroStubWithProps : DeckHeroStub,
@@ -327,6 +347,15 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
   test('passes the parsed numeric deck id and shell to useCardListController', () => {
     mount()
     expect(useCardListControllerMock).toHaveBeenCalledWith(expect.objectContaining({ deck_id: 1 }))
+  })
+
+  test('hands the one dock-mode instance to both the shell and the list controller', () => {
+    mount()
+    const shell_modes = useDeckViewShellMock.mock.calls[0][0]
+    const controller_modes = useCardListControllerMock.mock.calls[0][0].modes
+
+    expect(controller_modes).toBe(shell_modes)
+    expect(shell_modes.mode.value).toBeUndefined()
   })
 
   test('keeps the main layout stable across modes (no mode-dependent classes)', () => {
@@ -572,6 +601,19 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       }
     })
   }
+
+  describe.each(['edit', 'reorder'])('entering %s mode', (target) => {
+    test('resets a non-default sort back to default', () => {
+      mount()
+      const shell = useDeckViewShellMock.mock.results[0].value
+      const modes = useDeckViewShellMock.mock.calls[0][0]
+      shell.setSortBy('difficulty')
+
+      modes.enter(target)
+
+      expect(shell.sort_by.value).toBe('default')
+    })
+  })
 
   describe('deck_query.error watcher', () => {
     test('does not fire on mount when there is no error', () => {

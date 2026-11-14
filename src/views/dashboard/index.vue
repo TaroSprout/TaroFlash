@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMemberDecksQuery } from '@/api/decks'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useCan } from '@/composables/can'
 import { useLocalRef } from '@/composables/storage/local-ref'
-import { emitSfx } from '@/sfx/bus'
+import { useDockMode } from '@/composables/dock-mode'
+import { editDecksMode } from './composables/edit-decks-mode'
 import DashboardShell from './dashboard-shell.vue'
 import DashboardSkeleton from './skeleton.vue'
 import DashboardSection from './dashboard-section.vue'
@@ -29,7 +30,8 @@ const can = useCan()
 
 const { data: decks_data, error: decks_error } = useMemberDecksQuery()
 const sort_by = useLocalRef<SortOption>('dashboard-deck-sort', 'custom')
-const editing_decks = ref(false)
+const dock_mode = useDockMode<'edit_decks'>({ edit_decks: editDecksMode() }, () => 'dialog.close')
+const editing_decks = computed(() => dock_mode.mode.value === 'edit_decks')
 /**
  * Edit mode always shows rank order — reorder curation only makes sense
  * against the ranking it edits. Grace on its own does not override the
@@ -54,12 +56,12 @@ watch(decks_error, (err) => {
 })
 
 function onToggleEditDecks() {
-  editing_decks.value = !editing_decks.value
-  emitSfx(editing_decks.value ? 'dialog.open' : 'dialog.close')
+  if (editing_decks.value) dock_mode.leave()
+  else dock_mode.enter('edit_decks')
 }
 
 function onEnterEditDecks() {
-  if (!editing_decks.value) onToggleEditDecks()
+  dock_mode.enter('edit_decks')
 }
 
 const due_decks = computed(() => {

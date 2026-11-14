@@ -1,10 +1,23 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { nextTick } from 'vue'
+import { nextTick, ref } from 'vue'
 
 const { emitSfxMock } = vi.hoisted(() => ({ emitSfxMock: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
 
 import { useDeckViewShell } from '@/views/deck/composables/view-shell'
+
+function makeModes() {
+  const mode = ref()
+  return {
+    mode,
+    enter: vi.fn((next) => {
+      mode.value = next
+    }),
+    leave: vi.fn(() => {
+      mode.value = undefined
+    })
+  }
+}
 
 // useLocalRef reads/writes localStorage — reset between tests so state
 // from one test doesn't bleed into the next.
@@ -17,17 +30,17 @@ describe('useDeckViewShell', () => {
   // ── Initial state ──────────────────────────────────────────────────────────
 
   test('starts in view mode', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     expect(shell.mode.value).toBe('view')
   })
 
   test('is_view is true when mode is view', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     expect(shell.is_view.value).toBe(true)
   })
 
   test('grid_size defaults to md', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     expect(shell.grid_size.value).toBe('md')
   })
 
@@ -58,7 +71,7 @@ describe('useDeckViewShell', () => {
 
     async function freshShell() {
       const { useDeckViewShell: fresh } = await import('@/views/deck/composables/view-shell')
-      return fresh()
+      return fresh(makeModes())
     }
 
     test('defaults to base (Dense) on mobile with no stored choice', async () => {
@@ -83,45 +96,51 @@ describe('useDeckViewShell', () => {
 
   // ── setMode ────────────────────────────────────────────────────────────────
 
-  test('setMode changes the active mode', () => {
-    const shell = useDeckViewShell()
+  test('setMode to a non-view mode enters it through the dock mode', () => {
+    const modes = makeModes()
+    const shell = useDeckViewShell(modes)
     shell.setMode('edit')
+    expect(modes.enter).toHaveBeenCalledWith('edit', undefined)
     expect(shell.mode.value).toBe('edit')
-  })
-
-  test('is_view becomes false when mode is not view', () => {
-    const shell = useDeckViewShell()
-    shell.setMode('edit')
     expect(shell.is_view.value).toBe(false)
   })
 
-  test('setMode to import sets mode correctly', () => {
-    const shell = useDeckViewShell()
+  test('setMode to import reports import', () => {
+    const shell = useDeckViewShell(makeModes())
     shell.setMode('import')
     expect(shell.mode.value).toBe('import')
-    expect(shell.is_view.value).toBe(false)
   })
 
-  test('setMode returns a Promise that resolves immediately when already in new_mode', async () => {
-    const shell = useDeckViewShell()
-    // Already in view — should resolve immediately without waiting for notifyModeSettled
-    await expect(shell.setMode('view')).resolves.toBeUndefined()
-  })
-
-  test('setMode flips mode.value synchronously before the returned promise settles', () => {
-    const shell = useDeckViewShell()
-    // Do not await — verify the synchronous side-effect
+  test('setMode to view leaves the dock mode', () => {
+    const modes = makeModes()
+    const shell = useDeckViewShell(modes)
     shell.setMode('edit')
-    expect(shell.mode.value).toBe('edit')
+    shell.setMode('view')
+    expect(modes.leave).toHaveBeenCalledOnce()
+    expect(shell.mode.value).toBe('view')
+  })
+
+  test('setMode forwards an explicit chime to the dock mode', () => {
+    const modes = makeModes()
+    const shell = useDeckViewShell(modes)
+    shell.setMode('edit', 'ui.deselect')
+    expect(modes.enter).toHaveBeenCalledWith('edit', 'ui.deselect')
+  })
+
+  test('setMode does nothing and resolves immediately when already in new_mode', async () => {
+    const modes = makeModes()
+    const shell = useDeckViewShell(modes)
+    await expect(shell.setMode('view')).resolves.toBeUndefined()
+    expect(modes.enter).not.toHaveBeenCalled()
+    expect(modes.leave).not.toHaveBeenCalled()
   })
 
   test('setMode returns a Promise that resolves only after notifyModeSettled is called', async () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     let settled = false
     const p = shell.setMode('edit').then(() => {
       settled = true
     })
-    // Promise should not have resolved yet
     await Promise.resolve()
     expect(settled).toBe(false)
     shell.notifyModeSettled()
@@ -129,56 +148,31 @@ describe('useDeckViewShell', () => {
     expect(settled).toBe(true)
   })
 
-  test('setMode plays ui.select chime on a real switch', () => {
-    const shell = useDeckViewShell()
+  test('the shell plays no sound itself on a mode change', () => {
+    const shell = useDeckViewShell(makeModes())
     shell.setMode('edit')
-    expect(emitSfxMock).toHaveBeenCalledWith('ui.select')
-  })
-
-  test('setMode does NOT play ui.select when already in new_mode', () => {
-    const shell = useDeckViewShell()
-    shell.setMode('view') // no-op since already in view
+    shell.setMode('view')
     expect(emitSfxMock).not.toHaveBeenCalled()
   })
 
-  test('setMode plays an explicit chime when one is passed', () => {
-    const shell = useDeckViewShell()
-    shell.setMode('edit', 'ui.deselect')
-    expect(emitSfxMock).toHaveBeenCalledWith('ui.deselect')
-  })
-
-  test('exitMode forwards its chime argument to setMode', () => {
-    const shell = useDeckViewShell()
-    shell.setMode('edit')
-    emitSfxMock.mockClear()
-
-    shell.exitMode('ui.deselect')
-
-    expect(emitSfxMock).toHaveBeenCalledWith('ui.deselect')
-  })
-
-  test('exitMode defaults to the select chime when no chime is passed', () => {
-    const shell = useDeckViewShell()
-    shell.setMode('edit')
-    emitSfxMock.mockClear()
-
-    shell.exitMode()
-
-    expect(emitSfxMock).toHaveBeenCalledWith('ui.select')
+  test('reorder mode reads as the base view', () => {
+    const modes = makeModes()
+    const shell = useDeckViewShell(modes)
+    modes.enter('reorder')
+    expect(shell.mode.value).toBe('view')
+    expect(shell.is_view.value).toBe(true)
   })
 
   test('notifyModeSettled resolves all pending setMode promises', async () => {
-    const shell = useDeckViewShell()
-    // Two sequential setMode calls before settling
+    const shell = useDeckViewShell(makeModes())
     const p1 = shell.setMode('edit')
     const p2 = shell.setMode('view')
     shell.notifyModeSettled()
-    // Both should resolve
     await Promise.all([p1, p2])
   })
 
   test('notifyModeSettled is idempotent — second call does nothing when no waiter', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     expect(() => {
       shell.notifyModeSettled()
       shell.notifyModeSettled()
@@ -188,135 +182,105 @@ describe('useDeckViewShell', () => {
   // ── toggleMode ─────────────────────────────────────────────────────────────
 
   test('toggleMode enters target mode when in view', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     shell.toggleMode('edit')
     expect(shell.mode.value).toBe('edit')
   })
 
   test('toggleMode falls back to view when target is already active', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     shell.setMode('edit')
     shell.toggleMode('edit')
     expect(shell.mode.value).toBe('view')
   })
 
   test('toggleMode switches between two non-view modes without going through view first', () => {
-    const shell = useDeckViewShell()
+    const modes = makeModes()
+    const shell = useDeckViewShell(modes)
     shell.setMode('edit')
     shell.toggleMode('import')
     expect(shell.mode.value).toBe('import')
+    expect(modes.leave).not.toHaveBeenCalled()
   })
 
-  test('toggleMode returns a Promise (propagates setMode return value)', () => {
-    const shell = useDeckViewShell()
-    const result = shell.toggleMode('edit')
-    expect(result).toBeInstanceOf(Promise)
+  test('toggleMode returns a Promise', () => {
+    const shell = useDeckViewShell(makeModes())
+    expect(shell.toggleMode('edit')).toBeInstanceOf(Promise)
   })
 
   // ── exitMode ───────────────────────────────────────────────────────────────
 
-  test('exitMode always returns to view mode', () => {
-    const shell = useDeckViewShell()
-    shell.setMode('edit')
-    shell.exitMode()
-    expect(shell.mode.value).toBe('view')
-  })
-
-  test('exitMode sets is_view back to true', () => {
-    const shell = useDeckViewShell()
+  test('exitMode returns to view mode', () => {
+    const shell = useDeckViewShell(makeModes())
     shell.setMode('import')
     shell.exitMode()
+    expect(shell.mode.value).toBe('view')
     expect(shell.is_view.value).toBe(true)
   })
 
-  test('exitMode returns a Promise (propagates setMode return value)', () => {
-    const shell = useDeckViewShell()
+  test('exitMode forwards its chime to the dock mode leave', () => {
+    const modes = makeModes()
+    const shell = useDeckViewShell(modes)
     shell.setMode('edit')
-    const result = shell.exitMode()
-    expect(result).toBeInstanceOf(Promise)
+    shell.exitMode('ui.deselect')
+    expect(modes.leave).toHaveBeenCalledWith('ui.deselect')
+  })
+
+  test('exitMode returns a Promise', () => {
+    const shell = useDeckViewShell(makeModes())
+    shell.setMode('edit')
+    expect(shell.exitMode()).toBeInstanceOf(Promise)
   })
 
   // ── is_rearranging / toggleRearrange ──────────────────────────────────────
 
   test('is_rearranging starts false', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     expect(shell.is_rearranging.value).toBe(false)
   })
 
-  test('toggleRearrange flips is_rearranging from false to true', () => {
-    const shell = useDeckViewShell()
+  test('toggleRearrange enters the reorder mode', () => {
+    const modes = makeModes()
+    const shell = useDeckViewShell(modes)
     shell.toggleRearrange()
+    expect(modes.enter).toHaveBeenCalledWith('reorder')
     expect(shell.is_rearranging.value).toBe(true)
   })
 
-  test('toggleRearrange flips is_rearranging from true back to false', () => {
-    const shell = useDeckViewShell()
+  test('toggleRearrange while rearranging leaves the mode', () => {
+    const modes = makeModes()
+    const shell = useDeckViewShell(modes)
     shell.toggleRearrange()
     shell.toggleRearrange()
+    expect(modes.leave).toHaveBeenCalledOnce()
     expect(shell.is_rearranging.value).toBe(false)
   })
 
-  test('toggleRearrange turning ON forces mode to view', () => {
-    const shell = useDeckViewShell()
+  test('toggleRearrange plays no sound itself — the dock mode owns it', () => {
+    const shell = useDeckViewShell(makeModes())
+    shell.toggleRearrange()
+    shell.toggleRearrange()
+    expect(emitSfxMock).not.toHaveBeenCalled()
+  })
+
+  test('entering another mode drops is_rearranging', () => {
+    const shell = useDeckViewShell(makeModes())
+    shell.toggleRearrange()
     shell.setMode('edit')
-    expect(shell.mode.value).toBe('edit')
-
-    shell.toggleRearrange() // turning on
-    expect(shell.is_rearranging.value).toBe(true)
-    expect(shell.mode.value).toBe('view') // forced back to view
-  })
-
-  test('toggleRearrange turning OFF does not force a mode change', () => {
-    const shell = useDeckViewShell()
-    shell.toggleRearrange() // on → mode forced to view
-    shell.toggleRearrange() // off
-    expect(shell.mode.value).toBe('view') // still view (no mode side-effect)
-  })
-
-  test('toggleRearrange emits dialog.open when turning ON', () => {
-    const shell = useDeckViewShell()
-    shell.toggleRearrange()
-    expect(emitSfxMock).toHaveBeenCalledWith('dialog.open')
-  })
-
-  test('toggleRearrange emits pop_up_close when turning OFF', () => {
-    const shell = useDeckViewShell()
-    shell.toggleRearrange() // on
-    emitSfxMock.mockClear()
-    shell.toggleRearrange() // off
-    expect(emitSfxMock).toHaveBeenCalledWith('dialog.close')
-  })
-
-  test('setMode(<non-view>) clears is_rearranging', () => {
-    const shell = useDeckViewShell()
-    shell.toggleRearrange() // turn on rearranging
-    expect(shell.is_rearranging.value).toBe(true)
-
-    shell.setMode('edit') // leaving view must drop rearranging
     expect(shell.is_rearranging.value).toBe(false)
   })
 
-  test('setMode(view) does not clear is_rearranging (already view)', () => {
-    const shell = useDeckViewShell()
-    shell.toggleRearrange() // turn on while in view
-    shell.setMode('view') // no-op (already view) → is_rearranging untouched
+  test('setMode(view) while rearranging is a no-op — reorder reads as view', () => {
+    const modes = makeModes()
+    const shell = useDeckViewShell(modes)
+    shell.toggleRearrange()
+    shell.setMode('view')
+    expect(modes.leave).not.toHaveBeenCalled()
     expect(shell.is_rearranging.value).toBe(true)
   })
 
-  // the editor is the surface where you rearrange cards — a drop
-  // can only express a position when what's on screen is the rank order, so
-  // entering edit mode always forces the deck's own order.
-  test('setMode("edit") forces sort_by back to default', () => {
-    const shell = useDeckViewShell()
-    shell.setSortBy('difficulty')
-    expect(shell.sort_by.value).toBe('difficulty')
-
-    shell.setMode('edit')
-    expect(shell.sort_by.value).toBe('default')
-  })
-
-  test('setMode to a non-edit mode does not force sort_by', () => {
-    const shell = useDeckViewShell()
+  test('entering import does not force sort_by', () => {
+    const shell = useDeckViewShell(makeModes())
     shell.setSortBy('difficulty')
     shell.setMode('import')
     expect(shell.sort_by.value).toBe('difficulty')
@@ -325,44 +289,44 @@ describe('useDeckViewShell', () => {
   // ── setGridSize ────────────────────────────────────────────────────────────
 
   test('setGridSize changes grid_size', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     shell.setGridSize('xl')
     expect(shell.grid_size.value).toBe('xl')
   })
 
   test('setGridSize persists across shell instances via localStorage', async () => {
-    const shell1 = useDeckViewShell()
+    const shell1 = useDeckViewShell(makeModes())
     shell1.setGridSize('base')
     await nextTick()
 
-    const shell2 = useDeckViewShell()
+    const shell2 = useDeckViewShell(makeModes())
     expect(shell2.grid_size.value).toBe('base')
   })
 
   // ── grid_face / setGridFace ──────────────────────────────────
 
   test('grid_face defaults to front', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     expect(shell.grid_face.value).toBe('front')
   })
 
   test('setGridFace changes grid_face', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     shell.setGridFace('back')
     expect(shell.grid_face.value).toBe('back')
   })
 
   test('setGridFace persists across shell instances via localStorage', async () => {
-    const shell1 = useDeckViewShell()
+    const shell1 = useDeckViewShell(makeModes())
     shell1.setGridFace('back')
     await nextTick()
 
-    const shell2 = useDeckViewShell()
+    const shell2 = useDeckViewShell(makeModes())
     expect(shell2.grid_face.value).toBe('back')
   })
 
   test('setGridFace and setGridSize are independent settings', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     shell.setGridFace('back')
     shell.setGridSize('xl')
     expect(shell.grid_face.value).toBe('back')
@@ -372,123 +336,80 @@ describe('useDeckViewShell', () => {
   // ── sort_by / setSortBy ────────────────────────────────────────────────────
 
   test('sort_by starts as default', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     expect(shell.sort_by.value).toBe('default')
   })
 
   test('sort_by is non-persistent — each fresh call initializes to default regardless of prior state', async () => {
-    const shell1 = useDeckViewShell()
+    const shell1 = useDeckViewShell(makeModes())
     shell1.setSortBy('difficulty')
     await nextTick()
 
     // A new instance must start at default, not pick up the previous value
-    const shell2 = useDeckViewShell()
+    const shell2 = useDeckViewShell(makeModes())
     expect(shell2.sort_by.value).toBe('default')
   })
 
   test('setSortBy changes sort_by to the given key', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     shell.setSortBy('difficulty')
     expect(shell.sort_by.value).toBe('difficulty')
   })
 
-  test('setSortBy is a no-op when called with the current value — sort_by does not mutate', () => {
-    const shell = useDeckViewShell()
-    shell.setSortBy('difficulty')
-    const before = shell.sort_by.value
-
-    // Should not trigger reactivity or side-effects
-    shell.setSortBy('difficulty')
-    expect(shell.sort_by.value).toBe(before)
-  })
-
-  test('setSortBy no-op does not mutate is_rearranging', () => {
-    const shell = useDeckViewShell()
-    shell.toggleRearrange() // turn on
-    expect(shell.is_rearranging.value).toBe(true)
-
-    // Calling setSortBy with the current value (default) while rearranging — must not touch is_rearranging
+  test('setSortBy to the current value while rearranging keeps the reorder mode', () => {
+    const modes = makeModes()
+    const shell = useDeckViewShell(modes)
+    shell.toggleRearrange()
     shell.setSortBy('default')
+    expect(modes.leave).not.toHaveBeenCalled()
     expect(shell.is_rearranging.value).toBe(true)
   })
 
-  test('setSortBy to a non-default key clears is_rearranging', () => {
-    const shell = useDeckViewShell()
-    shell.toggleRearrange() // is_rearranging = true, sort_by is already 'default'
-    // Now switch to a real sort key
+  test('setSortBy to a non-default key while rearranging leaves the reorder mode', () => {
+    const modes = makeModes()
+    const shell = useDeckViewShell(modes)
+    shell.toggleRearrange()
     shell.setSortBy('difficulty')
+    expect(modes.leave).toHaveBeenCalledOnce()
     expect(shell.is_rearranging.value).toBe(false)
   })
 
-  test('setSortBy back to default does not clear is_rearranging', () => {
-    const shell = useDeckViewShell()
+  test('setSortBy to a non-default key outside reorder leaves no mode', () => {
+    const modes = makeModes()
+    const shell = useDeckViewShell(modes)
     shell.setSortBy('difficulty')
-    // Manually put is_rearranging on to verify default doesn't clear it
-    shell.is_rearranging.value = true
-    shell.setSortBy('default')
-    expect(shell.is_rearranging.value).toBe(true)
-  })
-
-  test('toggleRearrange turning ON resets sort_by to default', () => {
-    const shell = useDeckViewShell()
-    shell.setSortBy('difficulty')
-    expect(shell.sort_by.value).toBe('difficulty')
-
-    shell.toggleRearrange() // turning on
-    expect(shell.is_rearranging.value).toBe(true)
-    expect(shell.sort_by.value).toBe('default')
-  })
-
-  test('toggleRearrange turning OFF does not change sort_by', () => {
-    const shell = useDeckViewShell()
-    shell.toggleRearrange() // on — resets sort to default
-    shell.setSortBy('difficulty') // manually set after turning on (edge case)
-    // But toggleRearrange is now off (rearranging=false)... actually we need to toggle again
-    // Let's test a clean toggle off cycle
-    const shell2 = useDeckViewShell()
-    shell2.toggleRearrange() // on → sort=default, rearranging=true
-    shell2.toggleRearrange() // off → rearranging=false, sort stays default
-    expect(shell2.sort_by.value).toBe('default')
+    expect(modes.leave).not.toHaveBeenCalled()
   })
 
   // ── is_page_settings_open / open+closePageSettings ───────────
 
   test('is_page_settings_open starts false', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     expect(shell.is_page_settings_open.value).toBe(false)
   })
 
   test('openPageSettings sets is_page_settings_open to true', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     shell.openPageSettings()
     expect(shell.is_page_settings_open.value).toBe(true)
   })
 
   test('closePageSettings sets is_page_settings_open to false', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     shell.openPageSettings()
     shell.closePageSettings()
     expect(shell.is_page_settings_open.value).toBe(false)
   })
 
   test('openPageSettings emits ui.press', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     shell.openPageSettings()
     expect(emitSfxMock).toHaveBeenCalledWith('ui.press')
   })
 
   test('closePageSettings emits ui.press', () => {
-    const shell = useDeckViewShell()
+    const shell = useDeckViewShell(makeModes())
     shell.closePageSettings()
     expect(emitSfxMock).toHaveBeenCalledWith('ui.press')
-  })
-
-  test("is_page_settings_open is shared state — one shell instance reflects another's toggle", () => {
-    // Regression context: the same flag is read by both the desktop toolbar
-    // popover and the mobile-footer panel, so it must be a single ref per
-    // shell instance rather than re-derived independently by each caller.
-    const shell = useDeckViewShell()
-    shell.openPageSettings()
-    expect(shell.is_page_settings_open.value).toBe(true)
   })
 })
