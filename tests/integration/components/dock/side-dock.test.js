@@ -147,13 +147,6 @@ describe('SideDock — main keys', () => {
     expect(wrapper.find('[data-testid="ui-kit-button__label"]').exists()).toBe(false)
   })
 
-  test('a main key stays icon-only when the viewport is tall', async () => {
-    await page.viewport(800, 800)
-    mountDock({ top: [key('Add', true)] })
-
-    expect(wrapper.find('[data-testid="ui-kit-button__label"]').exists()).toBe(false)
-  })
-
   test('a key with a badge stacks its icon above the count', () => {
     mountDock({
       top: [

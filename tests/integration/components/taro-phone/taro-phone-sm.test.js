@@ -21,11 +21,6 @@ function makeWrapper() {
 }
 
 describe('TaroPhoneSm — chip', () => {
-  test('renders the chip', () => {
-    const wrapper = makeWrapper()
-    expect(wrapper.find('[data-testid="phone"]').exists()).toBe(true)
-  })
-
   test('is the root element, so a parent can anchor to it', () => {
     const wrapper = makeWrapper()
     expect(wrapper.element.dataset.testid).toBe('phone')

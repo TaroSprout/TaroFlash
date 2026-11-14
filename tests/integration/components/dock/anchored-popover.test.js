@@ -258,13 +258,11 @@ describe('AnchoredPopover — bottom dock placement', () => {
     await mountPopover('bottom-dock')
     await openPopover()
     await vi.waitFor(() => expect(box().style.left).not.toBe(''))
-    const before = box().getBoundingClientRect().left
 
     key_ref.value = null
-    window.dispatchEvent(new Event('resize'))
-    await flushPromises()
+    content().style.width = '160px'
 
-    expect(box().getBoundingClientRect().left).toBe(before)
+    await vi.waitFor(() => expect(box().getBoundingClientRect().right).toBeCloseTo(300, 0))
     outside.remove()
   })
 })
@@ -286,6 +284,64 @@ describe('AnchoredPopover — side dock placement', () => {
     await openPopover()
 
     expect(box().getBoundingClientRect().top).toBe(24)
+  })
+
+  test('stands 4px past the left edge of the side dock holding its key', async () => {
+    const dock = document.createElement('div')
+    dock.dataset.testid = 'side-dock'
+    Object.assign(dock.style, {
+      position: 'fixed',
+      left: '600px',
+      top: '0px',
+      width: '80px',
+      height: '300px'
+    })
+    document.body.appendChild(dock)
+    dock.appendChild(key)
+    await mountPopover('side-dock')
+
+    await openPopover()
+
+    expect(box().style.right).toBe(`${document.documentElement.clientWidth - 600 + 4}px`)
+    dock.remove()
+  })
+
+  test('sets no inline right without a side dock around the key', async () => {
+    await mountPopover('side-dock')
+
+    await openPopover()
+    await vi.waitFor(() => expect(box().style.top).not.toBe(''))
+
+    expect(box().style.right).toBe('')
+  })
+
+  test('keeps the side dock edge it measured once the key element goes away', async () => {
+    const dock = document.createElement('div')
+    dock.dataset.testid = 'side-dock'
+    Object.assign(dock.style, {
+      position: 'fixed',
+      left: '600px',
+      top: '0px',
+      width: '80px',
+      height: '300px'
+    })
+    document.body.appendChild(dock)
+    dock.appendChild(key)
+    const outside = document.createElement('button')
+    document.body.appendChild(outside)
+    scope.run(() => useDockPopoverOpener(NAME, shallowRef(outside)))
+    await mountPopover('side-dock')
+    await openPopover()
+    const expected = `${document.documentElement.clientWidth - 600 + 4}px`
+    await vi.waitFor(() => expect(box().style.right).toBe(expected))
+
+    key_ref.value = null
+    content().style.width = '160px'
+    await vi.waitFor(() => expect(box().getBoundingClientRect().width).toBeGreaterThan(150))
+
+    expect(box().style.right).toBe(expected)
+    dock.remove()
+    outside.remove()
   })
 
   test('re-places when the layout flips from bottom to side dock', async () => {
