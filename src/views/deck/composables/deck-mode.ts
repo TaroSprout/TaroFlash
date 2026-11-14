@@ -47,51 +47,57 @@ export function selectMode(selection: CardSelection, actions: CardActions): Dock
     esc_leaves: true,
     on_enter: () => selection.enterSelection(),
     on_leave: () => selection.exitSelection(),
-    keys: ({ leave }) =>
-      declare([
-        {
-          kind: 'key',
-          key: { icon: 'close', label: cancel_label, onPress: leave }
-        },
-        {
-          kind: 'key',
-          key: {
-            icon: selection.all_cards_selected.value ? 'close-window-remove' : 'data-check',
-            label: selection.all_cards_selected.value ? deselect_all_label : select_all_label,
-            onPress: () => selection.toggleSelectAll()
+    keys: ({ leave }) => {
+      const cancel: DockSlot = {
+        kind: 'key',
+        key: { icon: 'close', label: cancel_label, onPress: leave }
+      }
+
+      return declare(
+        [
+          cancel,
+          {
+            kind: 'key',
+            key: {
+              icon: selection.all_cards_selected.value ? 'close-window-remove' : 'data-check',
+              label: selection.all_cards_selected.value ? deselect_all_label : select_all_label,
+              onPress: () => selection.toggleSelectAll()
+            }
+          },
+          {
+            kind: 'key',
+            key: {
+              icon: 'move-item',
+              label: move_to_label,
+              disabled: !has_selection.value,
+              onPress: () => actions.onMoveCards()
+            }
+          },
+          {
+            kind: 'key',
+            key: {
+              icon: 'card-lift',
+              label: export_selected_label,
+              disabled: !has_selection.value,
+              onPress: () => actions.onExportSelection(null)
+            }
+          },
+          {
+            kind: 'key',
+            main: true,
+            key: {
+              icon: 'delete',
+              label: delete_label,
+              badge: selection.selected_count.value,
+              palette: 'danger',
+              disabled: !has_selection.value,
+              onPress: () => actions.onDeleteCards()
+            }
           }
-        },
-        {
-          kind: 'key',
-          key: {
-            icon: 'move-item',
-            label: move_to_label,
-            disabled: !has_selection.value,
-            onPress: () => actions.onMoveCards()
-          }
-        },
-        {
-          kind: 'key',
-          key: {
-            icon: 'card-lift',
-            label: export_selected_label,
-            disabled: !has_selection.value,
-            onPress: () => actions.onExportSelection(null)
-          }
-        },
-        {
-          kind: 'key',
-          main: true,
-          key: {
-            icon: 'delete',
-            label: delete_label,
-            badge: selection.selected_count.value,
-            palette: 'danger',
-            disabled: !has_selection.value,
-            onPress: () => actions.onDeleteCards()
-          }
-        }
-      ])
+        ],
+        [cancel]
+      )
+    }
   }
 }
 
@@ -107,34 +113,40 @@ export function importMode(card_import: CardImport, openSources: () => void): Do
     esc_leaves: false,
     on_enter: openSources,
     on_leave: () => card_import.discardDraft(),
-    keys: ({ leave }) =>
-      declare([
-        {
-          kind: 'key',
-          key: { icon: 'close', label: cancel_label, onPress: leave }
-        },
-        {
-          kind: 'key',
-          main: true,
-          key: {
-            icon: 'card-place',
-            label: import_label,
-            badge: card_import.cards.value.length,
-            palette: 'brand',
-            loading: card_import.importing.value,
-            disabled: !card_import.has_cards.value || card_import.importing.value,
-            onPress: () => card_import.commit()
+    keys: ({ leave }) => {
+      const cancel: DockSlot = {
+        kind: 'key',
+        key: { icon: 'close', label: cancel_label, onPress: leave }
+      }
+
+      return declare(
+        [
+          cancel,
+          {
+            kind: 'key',
+            main: true,
+            key: {
+              icon: 'card-place',
+              label: import_label,
+              badge: card_import.cards.value.length,
+              palette: 'brand',
+              loading: card_import.importing.value,
+              disabled: !card_import.has_cards.value || card_import.importing.value,
+              onPress: () => card_import.commit()
+            }
+          },
+          {
+            kind: 'key',
+            key: {
+              icon: 'carat-down',
+              label: import_options_label,
+              onPress: openSources
+            }
           }
-        },
-        {
-          kind: 'key',
-          key: {
-            icon: 'carat-down',
-            label: import_options_label,
-            onPress: openSources
-          }
-        }
-      ])
+        ],
+        [cancel]
+      )
+    }
   }
 }
 

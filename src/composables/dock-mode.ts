@@ -93,5 +93,5 @@ export function useDockMode<M extends string>(
 
   onScopeDispose(leaveSilently)
 
-  return { mode: readonly(mode), enter, leave }
+  return { mode: readonly(mode), enter, leave, leaveSilently }
 }

@@ -66,8 +66,8 @@ describe('selectMode', () => {
     expect(declaration.back_key).toBe(true)
     expect(declaration.bottom_dock).toHaveLength(5)
     expect(declaration.bottom_dock.at(-1).main).toBe(true)
-    expect(declaration.side_dock.foot).toEqual(declaration.bottom_dock)
-    expect(declaration.side_dock.top).toEqual([])
+    expect(declaration.side_dock.top).toEqual([declaration.bottom_dock[0]])
+    expect(declaration.side_dock.foot).toEqual(declaration.bottom_dock.slice(1))
   })
 
   test('the cancel key leaves the mode', () => {
@@ -174,6 +174,14 @@ describe('importMode', () => {
 
     expect(key.disabled).toBe(true)
     expect(key.loading).toBe(true)
+  })
+
+  test('cancel sits in the side dock top group, the rest in the foot', () => {
+    const declaration = importMode(makeImport(), vi.fn()).keys({ leave: vi.fn() })
+
+    expect(declaration.side_dock.top).toEqual([declaration.bottom_dock[0]])
+    expect(declaration.side_dock.foot).toEqual(declaration.bottom_dock.slice(1))
+    expect(declaration.bottom_dock).toHaveLength(3)
   })
 
   test('cancel leaves, import commits, options reopen the sources', () => {

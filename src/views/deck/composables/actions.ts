@@ -21,7 +21,7 @@ type Args = {
   mutations: CardMutations
   deck_query: Pick<DeckQuery, 'refetch' | 'data'>
   deck_id: number
-  modes: Pick<DeckModes, 'mode' | 'enter' | 'leave'>
+  modes: Pick<DeckModes, 'mode' | 'enter' | 'leave' | 'leaveSilently'>
 }
 
 /**
@@ -48,7 +48,7 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
   }
 
   function dropSelection() {
-    if (modes.mode.value === 'select') modes.leave()
+    if (modes.mode.value === 'select') modes.leaveSilently()
     else selection.exitSelection()
   }
 
