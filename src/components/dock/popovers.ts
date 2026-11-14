@@ -63,6 +63,7 @@ function removeNamer(namer_id: number) {
 
 function setEntry(name: string, entry: DockPopoverEntry) {
   const next = new Map(entries.value)
+
   next.set(name, entry)
   entries.value = next
 }
@@ -71,6 +72,7 @@ function removeEntry(name: string, entry: DockPopoverEntry) {
   if (entries.value.get(name) !== entry) return
 
   const next = new Map(entries.value)
+
   next.delete(name)
   entries.value = next
 }
@@ -266,6 +268,7 @@ export function useDockPopover(
   }
 
   const entry: DockPopoverEntry = { layer_id, open, close, is_open: () => is_open.value }
+
   setEntry(name, entry)
 
   onScopeDispose(() => {

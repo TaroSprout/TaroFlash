@@ -120,8 +120,10 @@ function observe(
   if (!open || !el) return
 
   const observer = new ResizeObserver(place)
+
   observer.observe(el)
   if (key) observer.observe(key)
+
   const stopResize = onViewportResize(place)
 
   place()
