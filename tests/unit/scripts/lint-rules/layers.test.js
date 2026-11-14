@@ -1,0 +1,103 @@
+import { join } from 'node:path'
+import { Linter } from 'eslint'
+import { describe, expect, test } from 'vite-plus/test'
+import plugin from '../../../../scripts/lint-rules/layers.js'
+
+const linter = new Linter({ configType: 'flat' })
+
+const config = [
+  {
+    files: ['**/*.{js,ts}'],
+    plugins: { layers: plugin },
+    rules: { 'layers/one-way': 'error' },
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'module' }
+  }
+]
+
+function lint(source, path) {
+  return linter
+    .verify(source, config, { filename: join(process.cwd(), path) })
+    .map((m) => m.message)
+}
+
+describe('layers/one-way', () => {
+  test('allows an import within the same module', () => {
+    expect(lint(`import a from '@/composables/other'`, 'src/composables/x.js')).toEqual([])
+  })
+
+  test('allows a downward import', () => {
+    expect(lint(`import a from '@/utils/format'`, 'src/composables/x.js')).toEqual([])
+  })
+
+  test('reports an upward import', () => {
+    const messages = lint(`import a from '@/composables/use-x'`, 'src/stores/x.js')
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('stores must not import composables (higher layer)')
+  })
+
+  test('reports a sibling view import', () => {
+    const messages = lint(`import a from '@/views/deck/thing'`, 'src/views/home/x.js')
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('sibling pages')
+  })
+
+  test('reports a sibling feature component import', () => {
+    const messages = lint(`import a from '@/components/deck/card'`, 'src/components/study/x.js')
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('sibling feature components')
+  })
+
+  test.each(['ui-kit', 'layout-kit'])('allows a feature component into %s', (kit) => {
+    expect(lint(`import a from '@/components/${kit}/button'`, 'src/components/study/x.js')).toEqual(
+      []
+    )
+  })
+
+  test('allows a view into a feature component', () => {
+    expect(lint(`import a from '@/components/deck/card'`, 'src/views/home/x.js')).toEqual([])
+  })
+
+  test('reports a ui-kit import of a higher layer', () => {
+    expect(
+      lint(`import a from '@/components/deck/card'`, 'src/components/ui-kit/x.js')
+    ).toHaveLength(1)
+  })
+
+  test('resolves a relative import', () => {
+    const messages = lint(`import a from '../composables/use-x'`, 'src/stores/x.js')
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('composables')
+  })
+
+  test('resolves a relative import that stays in the same module', () => {
+    expect(lint(`import a from './y'`, 'src/stores/x.js')).toEqual([])
+  })
+
+  test('ignores a package import', () => {
+    expect(lint(`import { ref } from 'vue'`, 'src/stores/x.js')).toEqual([])
+  })
+
+  test('reports a dynamic import', () => {
+    expect(lint(`const m = import('@/composables/use-x')`, 'src/stores/x.js')).toHaveLength(1)
+  })
+
+  test('reports a named re-export', () => {
+    expect(lint(`export { a } from '@/composables/use-x'`, 'src/stores/x.js')).toHaveLength(1)
+  })
+
+  test('reports a star re-export', () => {
+    expect(lint(`export * from '@/composables/use-x'`, 'src/stores/x.js')).toHaveLength(1)
+  })
+
+  test('ignores a local export without a source', () => {
+    expect(lint(`const a = 1\nexport { a }`, 'src/stores/x.js')).toEqual([])
+  })
+
+  test('skips test files', () => {
+    expect(lint(`import a from '@/composables/use-x'`, 'src/stores/x.test.js')).toEqual([])
+  })
+
+  test('skips files outside src', () => {
+    expect(lint(`import a from '@/composables/use-x'`, 'tests/x.js')).toEqual([])
+  })
+})
