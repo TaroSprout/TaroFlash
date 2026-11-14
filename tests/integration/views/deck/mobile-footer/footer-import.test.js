@@ -9,8 +9,6 @@ function makeDraft(overrides = {}) {
     close: vi.fn(),
     dismiss: vi.fn(),
     commit: vi.fn(),
-    toggleExpanded: vi.fn(),
-    is_expanded: ref(true),
     importing: ref(false),
     has_cards: ref(false),
     cards: ref([]),
@@ -31,18 +29,8 @@ function findButton(wrapper, testid) {
 }
 
 describe('mobile-footer/footer-import', () => {
-  test('shows the source/destination controls when expanded', () => {
-    const wrapper = mount(makeDraft({ is_expanded: ref(true) }))
-    expect(wrapper.find('[data-testid="deck-footer-import__controls"]').exists()).toBe(true)
-  })
-
-  test('hides the controls when collapsed', () => {
-    const wrapper = mount(makeDraft({ is_expanded: ref(false) }))
-    expect(wrapper.find('[data-testid="deck-footer-import__controls"]').exists()).toBe(false)
-  })
-
-  test('always renders the action bar, regardless of expanded state', () => {
-    const wrapper = mount(makeDraft({ is_expanded: ref(false) }))
+  test('renders the action bar', () => {
+    const wrapper = mount(makeDraft())
     expect(wrapper.find('[data-testid="deck-footer-import__bar"]').exists()).toBe(true)
   })
 
@@ -74,12 +62,5 @@ describe('mobile-footer/footer-import', () => {
   test('the import button is enabled with cards loaded and not importing', () => {
     const wrapper = mount(makeDraft({ has_cards: ref(true), importing: ref(false) }))
     expect(findButton(wrapper, 'deck-footer-import__button').props('disabled')).toBe(false)
-  })
-
-  test('clicking expand calls draft.toggleExpanded', async () => {
-    const draft = makeDraft()
-    const wrapper = mount(draft)
-    await findButton(wrapper, 'deck-footer-import__expand').vm.$emit('press')
-    expect(draft.toggleExpanded).toHaveBeenCalledOnce()
   })
 })

@@ -42,11 +42,6 @@ const CrossfadeResizeStub = defineComponent({
       ])
 })
 
-const MobilePageSettingsStub = defineComponent({
-  name: 'MobilePageSettings',
-  setup: () => () => h('div', { 'data-testid': 'mobile-page-settings-stub' })
-})
-
 const FooterActionsStub = defineComponent({
   name: 'FooterActions',
   setup: () => () => h('div', { 'data-testid': 'footer-actions-stub' })
@@ -86,7 +81,6 @@ function mount({
       stubs: {
         MobileDock: MobileDockStub,
         CrossfadeResize: CrossfadeResizeStub,
-        MobilePageSettings: MobilePageSettingsStub,
         FooterActions: FooterActionsStub,
         FooterBulkActions: FooterBulkActionsStub,
         FooterImport: FooterImportStub
@@ -127,13 +121,11 @@ describe('mobile-footer/index', () => {
   test('shows footer-actions by default (nothing open)', () => {
     const wrapper = mount()
     expect(wrapper.find('[data-testid="footer-actions-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="mobile-page-settings-stub"]').exists()).toBe(false)
   })
 
-  test('shows mobile-page-settings when is_page_settings_open is true', () => {
+  test('keeps footer-actions when is_page_settings_open is true', () => {
     const wrapper = mount({ page_settings_open: true })
-    expect(wrapper.find('[data-testid="mobile-page-settings-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="footer-actions-stub"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="footer-actions-stub"]').exists()).toBe(true)
   })
 
   test('shows footer-bulk-actions when selecting', () => {
@@ -142,10 +134,10 @@ describe('mobile-footer/index', () => {
     expect(wrapper.find('[data-testid="footer-actions-stub"]').exists()).toBe(false)
   })
 
-  test('bulk-actions takes priority over page settings when both are open', () => {
+  test('bulk-actions replaces footer-actions when selecting with page settings open', () => {
     const wrapper = mount({ is_selecting: true, page_settings_open: true })
     expect(wrapper.find('[data-testid="footer-bulk-actions-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="mobile-page-settings-stub"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="footer-actions-stub"]').exists()).toBe(false)
   })
 
   test('shows footer-import when shell.mode is import', () => {
