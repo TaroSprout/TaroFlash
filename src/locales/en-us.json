@@ -898,7 +898,7 @@
   "deck-view.card-import.layout.list": "List view",
   "deck-view.card-import.skipped-notice": "{count} lines couldn't be read",
   "deck-view.card-import.skipped-dialog.title": "Skipped lines",
-  "deck-view.card-import.source-popover.refusal.no-cards": "COPY-TBD",
+  "deck-view.card-import.source-popover.refusal.no-cards": "This file has no cards to import",
   "deck-view.card-import.source-popover.refusal.too-many": "This file is too big — 2,000 cards is the most that can be added at once.",
   "deck-view.card-import.source-popover.refusal.undecodable": "We couldn't read this file's characters. Re-save it as CSV UTF-8",
   "deck-view.card-import.source-popover.refusal.invalid-type": "Choose a .csv or .txt file",
