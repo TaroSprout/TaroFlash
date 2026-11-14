@@ -75,7 +75,7 @@ export function useCardImport({ editor, modes }: Options) {
 
   const has_cards = computed(() => cards.value.length > 0)
   const refusal_message = computed(() =>
-    refusal.value ? t(`deck-view.card-import.source-popover.refusal.${refusal.value}`) : null
+    refusal.value ? t(`deck-view.card-import.source-popover.refusal.${refusal.value}-error`) : null
   )
 
   /** Throw away what the member is looking at now, leaving the other source as they left it. */
