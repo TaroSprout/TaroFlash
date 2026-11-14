@@ -107,14 +107,6 @@ const menu = useCardEditMenu({ editor, shell, surface })
 const deck_loading = computed(() => !deck.value)
 const deck_has_cards = computed(() => (deck.value?.card_count ?? 0) > 0)
 
-useDeckDock({
-  loading: deck_loading,
-  has_cards: deck_has_cards,
-  modes,
-  surface,
-  menu
-})
-
 const view_state = computed<'loading' | 'empty' | 'ready'>(() => {
   if (editor.list.all_cards.value.length > 0) return 'ready'
   if (search.is_active.value) return 'ready'
@@ -132,6 +124,14 @@ const fills_viewport = computed(
 )
 
 const show_skeleton = computed(() => !deck.value)
+
+useDeckDock({
+  loading: deck_loading,
+  has_cards: deck_has_cards,
+  modes,
+  surface,
+  menu
+})
 </script>
 
 <template>

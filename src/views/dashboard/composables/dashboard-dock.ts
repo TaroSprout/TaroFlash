@@ -23,6 +23,7 @@ export function useDashboardDock(state: DashboardDockState): void {
 
   function studyAll() {
     const deck_ids = state.due_decks.value.map((deck) => deck.id)
+
     study_session.start(deck_ids)
   }
 

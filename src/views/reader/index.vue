@@ -33,10 +33,10 @@ type ReaderProps = {
 
 const { collectionId, lessonId } = defineProps<ReaderProps>()
 
+useDockDeclaration(() => ({ back_key: true, bottom_dock: null, side_dock: { top: [], foot: [] } }))
+
 const collection_id = computed(() => Number(collectionId))
 const lesson_id = computed(() => Number(lessonId))
-
-useDockDeclaration(() => ({ back_key: true, bottom_dock: null, side_dock: { top: [], foot: [] } }))
 
 const reader = useLessonReader(lesson_id)
 provide(lessonReaderKey, reader)
