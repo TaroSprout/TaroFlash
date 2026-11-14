@@ -1,18 +1,15 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { createApp, nextTick, ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { GRID_REFLOW_DURATION, useGridReflow } from '@/composables/ui/grid-reflow'
+import { mountComposable } from '@tests/helpers/mount-composable'
 
 let app
 
 function withSetup(count) {
   let result
-  app = createApp({
-    setup() {
-      result = useGridReflow(count)
-      return () => {}
-    }
+  app = mountComposable(() => {
+    result = useGridReflow(count)
   })
-  app.mount(document.createElement('div'))
   return result
 }
 

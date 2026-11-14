@@ -76,7 +76,7 @@ const edit_label = computed(() => {
               :disabled="isSelecting"
               @press="surface.startEditing()"
             >
-              {{ t('deck-view.hero.edit-cards-button') }}
+              {{ t('deck-view.actions.edit-cards') }}
             </ui-button>
           </div>
         </div>

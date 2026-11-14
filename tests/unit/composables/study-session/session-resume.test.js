@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { createApp } from 'vue'
 import { useResumeStudySession } from '@/views/study-session/composables/session-resume'
+import { mountComposable } from '@tests/helpers/mount-composable'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -21,13 +21,9 @@ vi.mock('@/views/study-session/composables/session-persistence', () => ({
 
 function withSetup(composable) {
   let result
-  const app = createApp({
-    setup() {
-      result = composable()
-      return () => null
-    }
+  const app = mountComposable(() => {
+    result = composable()
   })
-  app.mount(document.createElement('div'))
   return { result, unmount: () => app.unmount() }
 }
 
