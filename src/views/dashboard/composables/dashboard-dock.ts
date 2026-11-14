@@ -22,7 +22,8 @@ export function useDashboardDock(state: DashboardDockState): void {
   const due_count = computed(() => totalDueCardCount(state.due_decks.value))
 
   function studyAll() {
-    study_session.start(state.due_decks.value.map((deck) => deck.id))
+    const deck_ids = state.due_decks.value.map((deck) => deck.id)
+    study_session.start(deck_ids)
   }
 
   function studyKey(badge: number | undefined): DockKey {
