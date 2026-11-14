@@ -1,9 +1,9 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, effectScope, h, shallowRef } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
-import TaroPhoneIndex from '@/components/taro-phone/index.vue'
-import { useTaroPhoneStore } from '@/stores/taro-phone'
+import { setKeyboardOpen } from '../../../helpers/keyboard-open-mock'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 const { mockPointerCoarse } = vi.hoisted(() => ({ mockPointerCoarse: { value: false } }))
 vi.mock('@/composables/ui/media-query', () => ({
@@ -14,19 +14,30 @@ vi.mock('@/composables/ui/media-query', () => ({
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: vi.fn() }))
 
-// Captures the esc handler so tests can fire it directly instead of routing
-// through the global shortcut store / active-namespace gate.
-const { escHandlerRef } = vi.hoisted(() => ({ escHandlerRef: { current: null } }))
+const { answer, dock_mode } = await vi.hoisted(async () => {
+  const { shallowRef } = await import('vue')
+  return { answer: shallowRef(null), dock_mode: { on: false } }
+})
+vi.mock('@/layout-context/context', () => ({ useLayoutContext: () => ({ answer }) }))
+vi.mock('@/composables/dock-mode', () => ({ isDockModeOn: () => dock_mode.on }))
+
+vi.mock('@/composables/ui/keyboard', async () => {
+  const m = await import('../../../helpers/keyboard-open-mock')
+  return m.keyboardOpenMockModule
+})
+vi.mock('@/composables/ui/safe-area', () => ({
+  useBottomChromeCover: () => ({ is_covered: shallowRef(false) })
+}))
+
+const { escRegistration } = vi.hoisted(() => ({ escRegistration: { current: null } }))
 vi.mock('@/composables/shortcuts', () => ({
   useShortcuts: () => ({
     register: (reg) => {
-      if (reg.combo === 'esc') escHandlerRef.current = reg.handler
+      if (reg.combo === 'esc') escRegistration.current = reg
     }
   })
 }))
 
-// All four hooks call `done()` synchronously so the v-if transitions resolve
-// without waiting on real GSAP timing.
 vi.mock('@/utils/animations/phone', () => ({
   slideDownBlurIn: vi.fn((_el, done) => done?.()),
   slideUpBlurOut: vi.fn((_el, done) => done?.()),
@@ -34,15 +45,23 @@ vi.mock('@/utils/animations/phone', () => ({
   slideDownBlurOut: vi.fn((_el, done) => done?.())
 }))
 
+vi.mock('@/utils/animations/popover', () => ({
+  popoverFade: vi.fn(() => ({ done: Promise.resolve() })),
+  popoverPopIn: vi.fn(() => ({ done: Promise.resolve() })),
+  popoverPopOut: vi.fn(() => ({ done: Promise.resolve() }))
+}))
+
 const { slideDownBlurIn, slideUpBlurOut, slideUpBlurIn, slideDownBlurOut } =
   await import('@/utils/animations/phone')
+const { useDockKeyNames } = await import('@/components/dock/popovers')
+const { useTaroPhoneStore } = await import('@/stores/taro-phone')
+const { default: TaroPhoneIndex } = await import('@/components/taro-phone/index.vue')
 
 const AppLauncherStub = defineComponent({
   name: 'AppLauncher',
   setup: () => () => h('div', { 'data-testid': 'app-launcher-stub' })
 })
 
-/** Mimics OpenOverlayResult — a promise the caller controls from outside. */
 function makeDeferredResult() {
   let resolve
   const result = new Promise((res) => {
@@ -51,154 +70,280 @@ function makeDeferredResult() {
   return { result, resolve }
 }
 
-function makeWrapper() {
-  return mount(TaroPhoneIndex, {
+let wrapper
+let key_scope
+let key_element
+
+function nameTaroPhone() {
+  key_element = document.createElement('button')
+  document.body.appendChild(key_element)
+  key_scope = effectScope()
+  key_scope.run(() => useDockKeyNames(() => ['taro-phone'], shallowRef(key_element)))
+}
+
+async function mountPhone(mode = 'desktop') {
+  answer.value = { layout_mode: mode }
+  wrapper = mount(TaroPhoneIndex, {
     attachTo: document.body,
     global: {
       plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
       stubs: { AppLauncher: AppLauncherStub, transition: false }
     }
   })
-}
-
-function findBaseCloseButton(wrapper) {
-  return wrapper.find('[data-testid="phone"] button')
-}
-
-let wrapper
-
-beforeEach(async () => {
-  mockPointerCoarse.value = false
-  wrapper = makeWrapper()
-  await wrapper.find('[data-testid="phone"]').trigger('click')
   await flushPromises()
-  expect(findBaseCloseButton(wrapper).exists()).toBe(true)
+  return wrapper
+}
+
+const smallPhone = () => document.querySelector('[data-testid="phone__home-button"]')
+const basePhone = () => document.querySelector('[data-testid="phone__body"]')
+const closeButton = () => basePhone()?.querySelector('button')
+
+async function openFromSmallPhone() {
+  smallPhone().closest('[data-testid="phone"]').click()
+  await flushPromises()
+}
+
+beforeEach(() => {
+  mockPointerCoarse.value = false
+  dock_mode.on = false
+  escRegistration.current = null
+  setKeyboardOpen(false)
+  mountOverlayLayers()
+  nameTaroPhone()
+  mockEmitSfx.mockClear()
 })
 
 afterEach(() => {
   wrapper?.unmount()
+  wrapper = undefined
+  key_scope.stop()
+  key_element.remove()
+  removeOverlayLayers()
 })
 
-describe('TaroPhoneIndex — open/close emit the phone-specific roles', () => {
-  test('openPhone emits phone.open, never dialog.open', () => {
-    // beforeEach already drove the open click that put the phone in its open state.
+describe('TaroPhoneIndex — desktop', () => {
+  test('renders the phone stage with the small phone and no open phone', async () => {
+    await mountPhone('desktop')
+
+    expect(document.querySelector('[data-testid="phone-stage"]')).not.toBeNull()
+    expect(smallPhone()).not.toBeNull()
+    expect(basePhone()).toBeNull()
+  })
+
+  test('clicking the small phone opens the base phone', async () => {
+    await mountPhone('desktop')
+
+    await openFromSmallPhone()
+
+    expect(basePhone()).not.toBeNull()
+  })
+
+  test('opening plays phone.open, never dialog.open', async () => {
+    await mountPhone('desktop')
+
+    await openFromSmallPhone()
+
     expect(mockEmitSfx).toHaveBeenCalledWith('phone.open')
     expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.open')
   })
 
-  test('closing via esc emits phone.close, never dialog.open', async () => {
+  test('the base phone close button closes it and plays phone.close', async () => {
+    await mountPhone('desktop')
+    await openFromSmallPhone()
     mockEmitSfx.mockClear()
 
-    escHandlerRef.current()
+    closeButton().click()
     await flushPromises()
 
+    expect(basePhone()).toBeNull()
     expect(mockEmitSfx).toHaveBeenCalledWith('phone.close')
-    expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.open')
+  })
+
+  test('hides the small phone while the base phone is open', async () => {
+    await mountPhone('desktop')
+
+    await openFromSmallPhone()
+
+    expect(smallPhone().closest('[data-testid="phone"]').style.display).toBe('none')
   })
 })
 
-describe('TaroPhoneIndex — openApp hide/reopen integration', () => {
-  test('store.openApp hides the phone-base and reopens it once the app modal resolves', async () => {
+describe('TaroPhoneIndex — small phone on desktop only', () => {
+  test.each(['bottom-dock', 'side-dock'])('%s renders no small phone or stage', async (mode) => {
+    await mountPhone(mode)
+
+    expect(smallPhone()).toBeNull()
+    expect(document.querySelector('[data-testid="phone-stage"]')).toBeNull()
+  })
+
+  test.each(['bottom-dock', 'side-dock'])(
+    '%s shows the base phone in an anchored popover once opened',
+    async (mode) => {
+      await mountPhone(mode)
+      const store = useTaroPhoneStore()
+
+      store.open()
+      await flushPromises()
+
+      expect(document.querySelector('[data-testid="anchored-popover"]')).not.toBeNull()
+      expect(basePhone()).not.toBeNull()
+    }
+  )
+
+  test('the anchored popover is absent while the phone is closed', async () => {
+    await mountPhone('bottom-dock')
+
+    expect(document.querySelector('[data-testid="anchored-popover"]')).toBeNull()
+  })
+
+  test('the stage appears when the layout becomes desktop', async () => {
+    await mountPhone('bottom-dock')
+
+    answer.value = { layout_mode: 'desktop' }
+    await flushPromises()
+
+    expect(smallPhone()).not.toBeNull()
+  })
+})
+
+describe('TaroPhoneIndex — esc', () => {
+  test('opens the phone when it is closed, no dock mode is on, and a dock key names it', async () => {
+    await mountPhone('desktop')
+
+    expect(escRegistration.current.when()).toBe(true)
+    escRegistration.current.handler()
+    await flushPromises()
+
+    expect(basePhone()).not.toBeNull()
+  })
+
+  test('does not claim esc while the phone is open', async () => {
+    await mountPhone('desktop')
+    await openFromSmallPhone()
+
+    expect(escRegistration.current.when()).toBe(false)
+  })
+
+  test('does not claim esc while a dock mode is on', async () => {
+    await mountPhone('desktop')
+    dock_mode.on = true
+
+    expect(escRegistration.current.when()).toBe(false)
+  })
+
+  test('does not claim esc when no dock key names the phone', async () => {
+    key_scope.stop()
+    await mountPhone('bottom-dock')
+
+    expect(escRegistration.current.when()).toBe(false)
+  })
+
+  test('claims esc again once the phone closes', async () => {
+    await mountPhone('desktop')
+    await openFromSmallPhone()
+
+    closeButton().click()
+    await flushPromises()
+
+    expect(escRegistration.current.when()).toBe(true)
+  })
+})
+
+describe('TaroPhoneIndex — openApp hide/reopen', () => {
+  test('desktop: hides the base phone and reopens it once the app resolves', async () => {
+    await mountPhone('desktop')
+    await openFromSmallPhone()
     const store = useTaroPhoneStore()
     const deferred = makeDeferredResult()
 
     store.openApp(deferred)
     await flushPromises()
-    expect(findBaseCloseButton(wrapper).exists()).toBe(false)
+    expect(basePhone()).toBeNull()
 
     deferred.resolve(undefined)
     await flushPromises()
-    expect(findBaseCloseButton(wrapper).exists()).toBe(true)
+    expect(basePhone()).not.toBeNull()
   })
-})
 
-describe('TaroPhoneIndex — outside click regression', () => {
-  test('a synthetic click on document does NOT close the phone after openApp reopens it', async () => {
+  test('off desktop: the phone stays closed once the app resolves', async () => {
+    await mountPhone('bottom-dock')
     const store = useTaroPhoneStore()
+    store.open()
+    await flushPromises()
     const deferred = makeDeferredResult()
 
     store.openApp(deferred)
     deferred.resolve(undefined)
     await flushPromises()
-    expect(findBaseCloseButton(wrapper).exists()).toBe(true)
 
-    document.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await flushPromises()
-
-    expect(findBaseCloseButton(wrapper).exists()).toBe(true)
+    expect(basePhone()).toBeNull()
   })
 
-  test('a pointerdown on document outside the phone still closes it (contrast case)', async () => {
-    document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+  test('desktop: the silent reopen plays no phone sound', async () => {
+    await mountPhone('desktop')
+    await openFromSmallPhone()
+    const store = useTaroPhoneStore()
+    const deferred = makeDeferredResult()
+    store.openApp(deferred)
+    mockEmitSfx.mockClear()
+
+    deferred.resolve(undefined)
     await flushPromises()
 
-    expect(findBaseCloseButton(wrapper).exists()).toBe(false)
+    expect(mockEmitSfx).not.toHaveBeenCalled()
   })
 })
 
-describe('TaroPhoneIndex — togglePhone via esc shortcut', () => {
-  test('toggles closed when open, then back open when closed', async () => {
-    expect(findBaseCloseButton(wrapper).exists()).toBe(true)
+describe('TaroPhoneIndex — unmount', () => {
+  test('unbinds the store so it no longer opens anything', async () => {
+    await mountPhone('desktop')
+    const store = useTaroPhoneStore()
 
-    escHandlerRef.current()
-    await flushPromises()
-    expect(findBaseCloseButton(wrapper).exists()).toBe(false)
-    expect(wrapper.find('[data-testid="phone"]').exists()).toBe(true)
+    wrapper.unmount()
+    wrapper = undefined
+    store.open()
 
-    escHandlerRef.current()
-    await flushPromises()
-    expect(findBaseCloseButton(wrapper).exists()).toBe(true)
+    expect(store.is_open).toBe(false)
   })
 })
 
 describe('TaroPhoneIndex — coarse-pointer direction split', () => {
-  test('fine pointer opens with slideUpBlurIn and closes with slideDownBlurOut', async () => {
+  function clearAnimations() {
     slideDownBlurIn.mockClear()
     slideUpBlurOut.mockClear()
     slideUpBlurIn.mockClear()
     slideDownBlurOut.mockClear()
+  }
+
+  test('fine pointer opens with slideUpBlurIn and closes with slideDownBlurOut', async () => {
     mockPointerCoarse.value = false
+    await mountPhone('desktop')
+    clearAnimations()
 
-    const local = makeWrapper()
-    await local.find('[data-testid="phone"]').trigger('click')
-    await flushPromises()
-
+    await openFromSmallPhone()
     expect(slideUpBlurIn).toHaveBeenCalled()
     expect(slideDownBlurIn).not.toHaveBeenCalled()
+    clearAnimations()
 
-    slideUpBlurOut.mockClear()
-    slideDownBlurOut.mockClear()
-    escHandlerRef.current()
+    closeButton().click()
     await flushPromises()
-
     expect(slideDownBlurOut).toHaveBeenCalled()
     expect(slideUpBlurOut).not.toHaveBeenCalled()
-
-    local.unmount()
   })
 
   test('coarse pointer opens with slideDownBlurIn and closes with slideUpBlurOut', async () => {
-    slideDownBlurIn.mockClear()
-    slideUpBlurOut.mockClear()
-    slideUpBlurIn.mockClear()
-    slideDownBlurOut.mockClear()
     mockPointerCoarse.value = true
+    await mountPhone('desktop')
+    clearAnimations()
 
-    const local = makeWrapper()
-    await local.find('[data-testid="phone"]').trigger('click')
-    await flushPromises()
-
+    await openFromSmallPhone()
     expect(slideDownBlurIn).toHaveBeenCalled()
     expect(slideUpBlurIn).not.toHaveBeenCalled()
+    clearAnimations()
 
-    slideUpBlurOut.mockClear()
-    slideDownBlurOut.mockClear()
-    escHandlerRef.current()
+    useTaroPhoneStore().close()
     await flushPromises()
-
     expect(slideUpBlurOut).toHaveBeenCalled()
     expect(slideDownBlurOut).not.toHaveBeenCalled()
-
-    local.unmount()
   })
 })

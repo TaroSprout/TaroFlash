@@ -140,38 +140,41 @@ describe('SideDock — groups', () => {
 })
 
 describe('SideDock — main keys', () => {
-  test('a main key stacks its icon over its label', () => {
+  test('a main key renders icon-only with no label', () => {
     mountDock({ top: [key('Add', true)] })
 
-    const button = wrapper.get('[data-testid="dock-key"]')
-
-    expect(button.classes()).toContain('ui-kit-btn--vertical')
-    expect(
-      getComputedStyle(wrapper.get('[data-testid="ui-kit-button__content"]').element).flexDirection
-    ).toBe('column')
+    expect(wrapper.get('[data-testid="dock-key"]').classes()).toContain('ui-kit-btn--icon-only')
+    expect(wrapper.find('[data-testid="ui-kit-button__label"]').exists()).toBe(false)
   })
 
-  test('a non-main key stays an unlabelled icon', () => {
-    mountDock({ top: [key('Add')] })
+  test('a main key stays icon-only when the viewport is tall', async () => {
+    await page.viewport(800, 800)
+    mountDock({ top: [key('Add', true)] })
 
     expect(wrapper.find('[data-testid="ui-kit-button__label"]').exists()).toBe(false)
   })
 
-  test('a main key shows its label when the viewport is tall enough', async () => {
-    await page.viewport(800, 800)
-    mountDock({ top: [key('Add', true)] })
+  test('a key with a badge stacks its icon above the count', () => {
+    mountDock({
+      top: [
+        {
+          kind: 'key',
+          key: { icon: 'plus', label: 'Add', badge: 3, onPress: () => {} },
+          main: false
+        }
+      ]
+    })
 
+    expect(wrapper.get('[data-testid="dock-key"]').classes()).toContain('ui-kit-btn--vertical')
     expect(
-      getComputedStyle(wrapper.get('[data-testid="ui-kit-button__label"]').element).display
-    ).not.toBe('none')
+      getComputedStyle(wrapper.get('[data-testid="ui-kit-button__content"]').element).flexDirection
+    ).toBe('column')
+    expect(wrapper.get('[data-testid="ui-kit-button__badge"]').text()).toBe('3')
   })
 
-  test('a main key drops to icon-only below 450px tall', async () => {
-    await page.viewport(800, 400)
-    mountDock({ top: [key('Add', true)] })
+  test('a key without a badge does not stack', () => {
+    mountDock({ top: [key('Add')] })
 
-    expect(
-      getComputedStyle(wrapper.get('[data-testid="ui-kit-button__label"]').element).display
-    ).toBe('none')
+    expect(wrapper.get('[data-testid="dock-key"]').classes()).not.toContain('ui-kit-btn--vertical')
   })
 })

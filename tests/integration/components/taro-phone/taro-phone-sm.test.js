@@ -2,7 +2,6 @@ import { describe, test, expect, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import TaroPhoneSm from '@/components/taro-phone/taro-phone-sm.vue'
-import { useTaroPhoneStore } from '@/stores/taro-phone'
 
 vi.mock('@/sfx/bus', () => ({
   emitSfx: vi.fn(),
@@ -21,36 +20,22 @@ function makeWrapper() {
   })
 }
 
-describe('TaroPhoneSm — notification badge', () => {
-  test('hides the badge when notification_count is 0', () => {
+describe('TaroPhoneSm — chip', () => {
+  test('renders the chip without a notification badge', () => {
     const wrapper = makeWrapper()
+    expect(wrapper.find('[data-testid="phone"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="notification-badge"]').exists()).toBe(false)
   })
 
-  test('shows the badge when notification_count > 0', async () => {
+  test('is the root element, so a parent can anchor to it', () => {
     const wrapper = makeWrapper()
-    const store = useTaroPhoneStore()
-    store.notify('settings', 1)
-    await wrapper.vm.$nextTick()
-    expect(wrapper.find('[data-testid="notification-badge"]').exists()).toBe(true)
+    expect(wrapper.element.dataset.testid).toBe('phone')
   })
 
-  test('the badge carries data-palette="danger"', async () => {
-    const wrapper = makeWrapper()
-    const store = useTaroPhoneStore()
-    store.notify('settings', 1)
-    await wrapper.vm.$nextTick()
-    expect(wrapper.find('[data-testid="notification-badge"]').attributes('data-palette')).toBe(
-      'danger'
-    )
-  })
-})
-
-describe('TaroPhoneSm — open', () => {
-  test('emits open when clicked', async () => {
+  test('a click emits nothing — opening is owned by the dock opener', async () => {
     const wrapper = makeWrapper()
     await wrapper.find('[data-testid="phone"]').trigger('click')
-    expect(wrapper.emitted('open')).toHaveLength(1)
+    expect(Object.keys(wrapper.emitted())).not.toContain('open')
   })
 })
 
