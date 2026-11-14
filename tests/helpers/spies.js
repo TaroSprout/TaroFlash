@@ -10,6 +10,12 @@ export function stateWithSpies(state, ...names) {
   return { ...refs, ...spies(...names) }
 }
 
+export function fakeOf(defaults, ...names) {
+  return (overrides) => stateWithSpies({ ...defaults, ...overrides }, ...names)
+}
+
+const buildModes = fakeOf({}, 'enter', 'leave', 'leaveSilently')
+
 export function fakeModes(mode) {
-  return stateWithSpies({ mode }, 'enter', 'leave', 'leaveSilently')
+  return buildModes({ mode })
 }
