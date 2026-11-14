@@ -42,7 +42,9 @@ export function useDockMode<M extends string>(
 
     mode.value = next
     definition(next).on_enter?.()
+
     const role = sfx ?? definition(next).sfx
+
     emitSfx(role)
   }
 
