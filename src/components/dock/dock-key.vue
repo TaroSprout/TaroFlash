@@ -17,14 +17,9 @@ const { dock_slot, vertical = false } = defineProps<DockKeyProps>()
 
 const { t } = useI18n()
 const anchor = useTemplateRef<HTMLElement>('anchor')
+useDockKeyNames(popoverNames, anchor)
 
-const dock_key = computed<DockKey | null>(() => {
-  if (dock_slot.kind === 'key') return dock_slot.key
-  if (dock_slot.kind === 'taro-phone')
-    return { icon: 'phone', label: t('phone.launcher.title'), popover: 'taro-phone' }
-
-  return null
-})
+const dock_key = computed(dockKey)
 
 const is_main = computed(() => dock_slot.kind === 'key' && !!dock_slot.main)
 
@@ -43,15 +38,21 @@ const menu_options = computed<DropdownOption[]>(() => {
   }))
 })
 
-const popover_names = computed(() => {
+function dockKey(): DockKey | null {
+  if (dock_slot.kind === 'key') return dock_slot.key
+  if (dock_slot.kind === 'taro-phone')
+    return { icon: 'phone', label: t('phone.launcher.title'), popover: 'taro-phone' }
+
+  return null
+}
+
+function popoverNames(): string[] {
   if (dock_slot.kind === 'more') return dock_slot.items.flatMap(menuItemPopover)
 
-  const key = dock_key.value
+  const key = dockKey()
 
   return key && 'popover' in key ? [key.popover] : []
-})
-
-useDockKeyNames(() => popover_names.value, anchor)
+}
 
 function menuItemPopover(item: DockMenuItem): string[] {
   return 'popover' in item ? [item.popover] : []

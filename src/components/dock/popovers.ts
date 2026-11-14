@@ -3,8 +3,10 @@ import {
   nextTick,
   onScopeDispose,
   shallowRef,
+  toValue,
   watch,
   type ComputedRef,
+  type MaybeRefOrGetter,
   type Ref
 } from 'vue'
 import { useOverlayStore } from '@/overlay/stack'
@@ -113,7 +115,7 @@ function isNamedBy(element: HTMLElement, name: string): boolean {
 function useNamer(
   kind: NamerKind,
   names: () => string[],
-  element: Readonly<Ref<HTMLElement | null>>
+  element: MaybeRefOrGetter<HTMLElement | null>
 ) {
   const id = next_namer++
 
@@ -123,7 +125,7 @@ function useNamer(
     setNamer({ id, kind, names: current_names, element: current_element })
   }
 
-  watch(() => [names(), element.value] as [string[], HTMLElement | null], sync, {
+  watch(() => [names(), toValue(element)] as [string[], HTMLElement | null], sync, {
     immediate: true,
     flush: 'sync'
   })
@@ -175,7 +177,7 @@ export function useDockPopoverLayer(name: string): ComputedRef<Layer | undefined
 
 export function useDockPopoverOpener(
   name: string,
-  element: Readonly<Ref<HTMLElement | null>>
+  element: MaybeRefOrGetter<HTMLElement | null>
 ): void {
   useNamer('outside', () => [name], element)
 
@@ -184,7 +186,7 @@ export function useDockPopoverOpener(
   }
 
   watch(
-    element,
+    () => toValue(element),
     (current, _, onCleanup) => {
       if (!current) return
 
@@ -197,7 +199,7 @@ export function useDockPopoverOpener(
 
 export function useDockPopover(
   name: string,
-  panel: Readonly<Ref<HTMLElement | null>>
+  panel: MaybeRefOrGetter<HTMLElement | null>
 ): DockPopover {
   const store = useOverlayStore()
   const { answer } = useLayoutContext()
@@ -242,7 +244,7 @@ export function useDockPopover(
       closes_on,
       onClose: onLayerClose
     })
-    store.setSurface(layer_id, panel.value ?? undefined)
+    store.setSurface(layer_id, toValue(panel) ?? undefined)
   }
 
   function close() {
@@ -271,7 +273,7 @@ export function useDockPopover(
     close()
   })
 
-  watch(panel, syncSurface, { flush: 'sync' })
+  watch(() => toValue(panel), syncSurface, { flush: 'sync' })
   watch(is_unnamed, checkNaming)
 
   return { is_open, open: () => open(), close }
