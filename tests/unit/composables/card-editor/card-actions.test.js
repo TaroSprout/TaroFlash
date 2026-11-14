@@ -575,6 +575,27 @@ describe('useCardActions', () => {
       expect(mockNotice.success).not.toHaveBeenCalled()
     })
 
+    test('toasts the export error and no success toast when the share rejects', async () => {
+      mockShareFile.mockRejectedValue(new Error('share failed'))
+      const cards = [makeCard({ id: 1 })]
+      const { actions } = makeActions({ all_cards_query: makeAllCardsQuery(cards) })
+
+      await actions.onExportCards(null)
+
+      expect(mockNotice.error).toHaveBeenCalledExactlyOnceWith('toast.error.cards-export-failed')
+      expect(mockNotice.success).not.toHaveBeenCalled()
+    })
+
+    test('does not toast an error when the share sheet is dismissed', async () => {
+      mockShareFile.mockResolvedValue('dismissed')
+      const cards = [makeCard({ id: 1 })]
+      const { actions } = makeActions({ all_cards_query: makeAllCardsQuery(cards) })
+
+      await actions.onExportCards(null)
+
+      expect(mockNotice.error).not.toHaveBeenCalled()
+    })
+
     test('is a no-op on an empty deck: no download, no toast', async () => {
       const { actions } = makeActions({ all_cards_query: makeAllCardsQuery([]) })
 

@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { ref, nextTick } from 'vue'
-import { fakeModes, stateWithSpies } from '@tests/helpers/spies'
+import { fakeModes, fakeOf } from '@tests/helpers/spies'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -17,9 +17,7 @@ function makeEditor(pending = null) {
   return { pending_focus_client_id: ref(pending) }
 }
 
-function makeMobileEditor({ is_open = false, current = null } = {}) {
-  return stateWithSpies({ is_open, current }, 'open_at', 'close')
-}
+const makeMobileEditor = fakeOf({ is_open: false, current: null }, 'open_at', 'close')
 
 // Focus a fake desktop editor row so `document.activeElement.closest(...)`
 // resolves to a row carrying `client_id`.
