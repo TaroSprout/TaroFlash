@@ -111,7 +111,7 @@ async function onSelect(value: string) {
       <ui-options-panel
         :entries="deck_entries"
         size="lg"
-        class="max-mxl:hidden"
+        class="max-content-mxl:hidden"
         data-testid="dashboard-actions-panel__deck-options"
         @select="onSelect"
       />
