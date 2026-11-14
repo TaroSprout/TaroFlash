@@ -313,12 +313,12 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     expect(mockUseDockDeclaration.mock.calls.at(-1)[0]().bottom_dock.length).toBeGreaterThan(0)
   })
 
-  test('disables a More item when the deck has no cards', () => {
+  test('disables the Select item when the deck has no cards', () => {
     mount({ deck: { id: 1, name: 'Test', card_count: 0 } })
 
     const more = moreOf(mockUseDockDeclaration.mock.calls.at(-1)[0]().bottom_dock)
 
-    expect(more.items.some((item) => item.disabled)).toBe(true)
+    expect(more.items[0].disabled).toBe(true)
   })
 
   // ── DeckSkeleton (top-level v-if) ─────────────────────────────────────────
