@@ -7,15 +7,12 @@ import { h, nextTick } from 'vue'
 import { createLayoutContext } from '@/layout-context/context'
 import AppFrame from '@/layout-context/app-frame.vue'
 import { focusContentArea } from '@/layout-context/content-focus'
+import { measurementOf } from '@tests/helpers/layout-measurement'
 
 let wrapper
 let report
 
-function measurementOf(width) {
-  return { width, insets: { top: 0, right: 0, bottom: 0, left: 0 } }
-}
-
-async function mountFrame(width) {
+async function mountFrame(width, insets) {
   createLayoutContext({
     start: (on_measure) => {
       report = on_measure
@@ -30,7 +27,7 @@ async function mountFrame(width) {
       dock: () => h('span', { 'data-testid': 'dock-content' })
     }
   })
-  report(measurementOf(width))
+  report(measurementOf(width, insets))
   await nextTick()
   return wrapper
 }
@@ -64,6 +61,30 @@ describe('AppFrame', () => {
     const dock = wrapper.find('[data-testid="app-frame__dock"]')
 
     expect(dock.find('[data-testid="dock-content"]').exists()).toBe(true)
+  })
+
+  test('the dock region is as wide as the OS safe area inset on an OS dock lane, narrower than the app lane', async () => {
+    await mountFrame(800)
+    const dock = wrapper.find('[data-testid="app-frame__dock"]').element
+    const app_lane_width = dock.getBoundingClientRect().width
+
+    report(measurementOf(466, { right: 84, bottom: 34 }))
+
+    const probe = document.createElement('div')
+    probe.style.width = 'env(safe-area-inset-right)'
+    document.body.appendChild(probe)
+    const safe_area_width = probe.getBoundingClientRect().width
+    probe.remove()
+
+    expect(app_lane_width).toBe(107)
+    await vi.waitFor(() => expect(dock.getBoundingClientRect().width).toBe(safe_area_width))
+  })
+
+  test('the dock region keeps the app lane width on a side dock without an OS lane', async () => {
+    await mountFrame(800, { right: 20 })
+    const dock = wrapper.find('[data-testid="app-frame__dock"]').element
+
+    expect(dock.getBoundingClientRect().width).toBe(107)
   })
 
   test('renders the page scroll region', async () => {

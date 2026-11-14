@@ -56,6 +56,48 @@ describe('frameRule', () => {
   test('the web answer has no status bar and no camera corner', () => {
     expect(answerFor(800)).toMatchObject({ has_top_status_bar: false, camera_corner: 'none' })
   })
+
+  test.each([
+    [466, { right: 84, bottom: 34 }, 'side-dock', 'os'],
+    [678, { right: 84, bottom: 34 }, 'side-dock', 'os'],
+    [466, { right: 83, bottom: 34 }, 'bottom-dock', 'none'],
+    [678, { left: 84, right: 0, bottom: 34 }, 'bottom-dock', 'none']
+  ])('width %i with insets %j picks %s in the %s lane', (width, insets, mode, lane) => {
+    expect(answerFor(width, insets)).toMatchObject({ layout_mode: mode, dock_lane: lane })
+  })
+
+  test('a right inset of 84 claims the os lane even when app width is wide enough', () => {
+    expect(answerFor(900, { right: 84 })).toMatchObject({
+      layout_mode: 'side-dock',
+      dock_lane: 'os'
+    })
+  })
+
+  test('a right inset of 84 never beats desktop', () => {
+    expect(answerFor(1280, { right: 84 })).toMatchObject({
+      layout_mode: 'desktop',
+      dock_lane: 'none'
+    })
+  })
+
+  test.each([
+    [81, false],
+    [82, true]
+  ])('top inset %i has top status bar %s', (top, expected) => {
+    expect(answerFor(678, { top }).has_top_status_bar).toBe(expected)
+  })
+
+  test('the top inset leaves the layout mode unchanged', () => {
+    expect(answerFor(466, { top: 81 }).layout_mode).toBe('bottom-dock')
+    expect(answerFor(466, { top: 82 }).layout_mode).toBe('bottom-dock')
+  })
+
+  test.each([
+    [83, 'none'],
+    [84, 'top-left']
+  ])('left inset %i puts the camera at %s', (left, corner) => {
+    expect(answerFor(678, { left }).camera_corner).toBe(corner)
+  })
 })
 
 describe('isSameAnswer', () => {

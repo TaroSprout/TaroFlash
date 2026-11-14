@@ -198,6 +198,61 @@ describe('NavBar — logo placement', () => {
     expect(getComputedStyle(lockup()).right).toBe('40px')
   })
 
+  test('an OS dock lane leaves the logo in the row', () => {
+    setMode('side-dock')
+    mountNavBar({ 'data-layout-mode': 'side-dock', 'data-dock-lane': 'os' })
+
+    expect(getComputedStyle(lockup()).position).toBe('static')
+  })
+
+  test('an app dock lane under a top status bar centres the logo over the bar', () => {
+    setMode('side-dock')
+    mountNavBar({
+      'data-layout-mode': 'side-dock',
+      'data-dock-lane': 'app',
+      'data-top-status-bar': 'true'
+    })
+    const bar_width = wrapper.element.getBoundingClientRect().width
+
+    expect(getComputedStyle(lockup()).position).toBe('absolute')
+    expect(parseFloat(getComputedStyle(lockup()).left)).toBeCloseTo(bar_width / 2, 0)
+  })
+
+  test('an app dock lane without a top status bar still pins the logo to the lane edge', () => {
+    setMode('side-dock')
+    mountNavBar({ 'data-layout-mode': 'side-dock', 'data-dock-lane': 'app' })
+    host.style.setProperty('--dock-lane-width', '80px')
+
+    expect(getComputedStyle(lockup()).right).toBe('40px')
+  })
+
+  test('a top-left camera on a bottom dock keeps the logo out of the horizontal centring translate', () => {
+    setMode('bottom-dock')
+    mountNavBar({ 'data-layout-mode': 'bottom-dock' })
+    const centred = getComputedStyle(lockup()).translate
+    wrapper.unmount()
+    host.remove()
+
+    mountNavBar({ 'data-layout-mode': 'bottom-dock', 'data-camera-corner': 'top-left' })
+    const style = getComputedStyle(lockup())
+
+    expect(centred.split(' ')[0]).not.toBe('0px')
+    expect(style.translate.split(' ')[0]).toBe('0px')
+    expect(style.left).toBe('0px')
+  })
+
+  test('a top-left camera under an app dock lane with a top status bar offsets the logo from the camera', () => {
+    setMode('side-dock')
+    mountNavBar({
+      'data-layout-mode': 'side-dock',
+      'data-dock-lane': 'app',
+      'data-top-status-bar': 'true',
+      'data-camera-corner': 'top-left'
+    })
+
+    expect(getComputedStyle(lockup()).translate.split(' ')[0]).toBe('0px')
+  })
+
   test('desktop mode leaves the logo in the row', () => {
     setMode('desktop')
     mountNavBar({ 'data-layout-mode': 'desktop' })
