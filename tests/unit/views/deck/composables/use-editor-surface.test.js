@@ -157,3 +157,36 @@ describe('useEditorSurface', () => {
     })
   })
 })
+
+describe('useEditorSurface — sources argument', () => {
+  test('routes through the passed sources with nothing provided', () => {
+    layoutAnswer.value = { layout_mode: 'side-dock' }
+    const editor = makeEditor()
+    const shell = makeShell()
+    const mobile_editor = makeMobileEditor()
+    const [surface, app] = withSetup(() => useEditorSurface({ editor, shell, mobile_editor }))
+    active = app
+
+    surface.openNewCard()
+    surface.startEditing()
+
+    expect(editor.newCard).toHaveBeenCalledOnce()
+    expect(shell.toggleMode).toHaveBeenCalledWith('edit')
+    expect(mobile_editor.openNewCard).not.toHaveBeenCalled()
+  })
+
+  test('prefers a passed mobile editor over the provided one', () => {
+    layoutAnswer.value = { layout_mode: 'bottom-dock' }
+    const passed = makeMobileEditor()
+    const provided = makeMobileEditor()
+    const [surface, app] = withSetup(() => useEditorSurface({ mobile_editor: passed }), {
+      provide: { [mobileCardEditorKey]: provided }
+    })
+    active = app
+
+    surface.openNewCard()
+
+    expect(passed.openNewCard).toHaveBeenCalledOnce()
+    expect(provided.openNewCard).not.toHaveBeenCalled()
+  })
+})

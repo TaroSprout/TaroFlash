@@ -1,14 +1,15 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { flushPromises } from '@vue/test-utils'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { noticeErrorMock, mockEmitSfx } = vi.hoisted(() => ({
+const { noticeErrorMock, mockEmitSfx, mockUseDockDeclaration } = vi.hoisted(() => ({
   noticeErrorMock: vi.fn(),
-  mockEmitSfx: vi.fn()
+  mockEmitSfx: vi.fn(),
+  mockUseDockDeclaration: vi.fn()
 }))
 
 // Reactive state shared between mock factories and tests. Created at module
@@ -60,6 +61,10 @@ const { dashboardRoute, routerStub } = vi.hoisted(() => {
 vi.mock('vue-router', () => ({
   useRouter: () => routerStub,
   useRoute: () => dashboardRoute
+}))
+
+vi.mock('@/components/dock/declarations', () => ({
+  useDockDeclaration: mockUseDockDeclaration
 }))
 
 vi.mock('@/composables/deck/actions', () => ({
@@ -174,20 +179,6 @@ const DashboardTipCardStub = defineComponent({
   setup: () => () => h('div', { 'data-testid': 'dashboard-tip-card-stub' })
 })
 
-const DashboardMobileFooterStub = defineComponent({
-  name: 'DashboardMobileFooter',
-  props: ['due_decks', 'editing_decks'],
-  emits: ['toggle-edit-decks'],
-  setup(props) {
-    return () =>
-      h('div', {
-        'data-testid': 'dashboard-mobile-footer',
-        'data-due-count': props.due_decks.length,
-        'data-editing-decks': String(!!props.editing_decks)
-      })
-  }
-})
-
 // ── Component import (after mocks) ────────────────────────────────────────────
 
 import DashboardIndex from '@/views/dashboard/index.vue'
@@ -213,8 +204,7 @@ function mountDashboard() {
         DeckGrid: DeckGridStub,
         DeckGridSortOptions: DeckGridSortOptionsStub,
         AudioReaderSection: AudioReaderSectionStub,
-        DashboardTipCard: DashboardTipCardStub,
-        DashboardMobileFooter: DashboardMobileFooterStub
+        DashboardTipCard: DashboardTipCardStub
       }
     }
   })
@@ -223,6 +213,7 @@ function mountDashboard() {
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 beforeEach(() => {
+  mockUseDockDeclaration.mockClear()
   decksDataRef.value = []
   decksErrorRef.value = null
   useAudioReaderRef.value = false
@@ -583,17 +574,47 @@ describe('DashboardIndex — left column layout', () => {
   })
 })
 
-describe('DashboardIndex — mobile footer', () => {
-  test('mounts unconditionally, forwarding due_decks and editing_decks', async () => {
-    decksDataRef.value = [makeDeck(1, { due_count: 3 })]
+describe('DashboardIndex — dock declaration', () => {
+  function dashboardDeclaration() {
+    const declarations = mockUseDockDeclaration.mock.calls.map(([declare]) => declare())
+
+    return declarations.find((declaration) =>
+      declaration?.bottom_dock?.some((slot) => slot.kind === 'more')
+    )
+  }
+
+  const mainKey = (declaration) =>
+    declaration.bottom_dock.find((slot) => slot.kind === 'key' && slot.main).key
+
+  test('the main key studies the due decks, badged with their total due cards', () => {
+    decksDataRef.value = [makeDeck(1, { due_count: 3 }), makeDeck(2, { due_count: 2 })]
+    mountDashboard()
+
+    const key = mainKey(dashboardDeclaration())
+
+    expect(key.badge).toBe(5)
+    expect(key.disabled).toBe(false)
+  })
+
+  test('the main key is New Deck when the member has no decks', () => {
+    decksDataRef.value = []
+    mountDashboard()
+
+    const key = mainKey(dashboardDeclaration())
+
+    expect(key.icon).toBe('card-add')
+    expect(key.badge).toBeUndefined()
+  })
+
+  test('Edit Decks in the More menu enters edit mode', async () => {
+    decksDataRef.value = [makeDeck(1)]
     const wrapper = mountDashboard()
-    const footer = wrapper.findComponent(DashboardMobileFooterStub)
+    const more = dashboardDeclaration().bottom_dock.find((slot) => slot.kind === 'more')
+    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(false)
 
-    expect(footer.exists()).toBe(true)
-    expect(footer.props('due_decks')).toHaveLength(1)
-    expect(footer.props('editing_decks')).toBe(false)
+    more.items[1].onPick()
+    await nextTick()
 
-    await wrapper.find('[data-testid="dashboard-actions-panel"]').trigger('click')
-    expect(wrapper.findComponent(DashboardMobileFooterStub).props('editing_decks')).toBe(true)
+    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(true)
   })
 })

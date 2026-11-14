@@ -148,7 +148,6 @@ function mountAuthenticated({
         AppFrame: AppFrameStub,
         NavBar: true,
         TaroPhone: true,
-        MobileDockHost: true,
         RouteSkeleton: true,
         RouterView: renderRouteSlot ? routerViewStub : true,
         // Real Suspense so the matched-component branch (not just the
@@ -185,12 +184,12 @@ describe('AuthenticatedView', () => {
     expect(mockUseResumeStudySession).toHaveBeenCalledOnce()
   })
 
-  test('renders the nav-bar, taro-phone, and mobile-dock-host chrome', () => {
+  test('renders the nav-bar, taro-phone, and dock chrome', () => {
     const wrapper = mountAuthenticated()
 
     expect(wrapper.findComponent({ name: 'NavBar' }).exists()).toBe(true)
     expect(wrapper.findComponent({ name: 'TaroPhone' }).exists()).toBe(true)
-    expect(wrapper.findComponent({ name: 'MobileDockHost' }).exists()).toBe(true)
+    expect(wrapper.findComponent(Dock).exists()).toBe(true)
   })
 
   test('renders the router-view outlet', () => {
@@ -327,13 +326,12 @@ describe('AuthenticatedView', () => {
       expect(header.findComponent({ name: 'NavBar' }).exists()).toBe(true)
     })
 
-    test('puts the taro-phone and mobile-dock-host in the dock slot', () => {
+    test('puts the taro-phone in the dock slot', () => {
       const wrapper = mountAuthenticated()
 
       const dock = wrapper.find('[data-testid="app-frame__dock"]')
 
       expect(dock.findComponent({ name: 'TaroPhone' }).exists()).toBe(true)
-      expect(dock.findComponent({ name: 'MobileDockHost' }).exists()).toBe(true)
     })
 
     test('puts the dock in the dock slot', () => {

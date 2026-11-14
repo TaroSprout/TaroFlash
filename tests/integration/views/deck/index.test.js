@@ -23,6 +23,8 @@ const { mockNotice } = vi.hoisted(() => ({
   mockNotice: { error: vi.fn(), success: vi.fn(), warn: vi.fn() }
 }))
 
+const { mockUseDockDeclaration } = vi.hoisted(() => ({ mockUseDockDeclaration: vi.fn() }))
+
 const { routerStub } = vi.hoisted(() => ({
   routerStub: { push: vi.fn(), currentRoute: { value: { name: 'deck' } } }
 }))
@@ -33,6 +35,9 @@ vi.mock('@/layout-context/context', () => ({
 vi.mock('vue-router', async (importOriginal) => ({
   ...(await importOriginal()),
   useRouter: () => routerStub
+}))
+vi.mock('@/components/dock/declarations', () => ({
+  useDockDeclaration: mockUseDockDeclaration
 }))
 vi.mock('@/stores/notice-store', () => ({ useNoticeStore: () => mockNotice }))
 
@@ -162,6 +167,7 @@ function makeShell(mode = 'view') {
   return {
     mode: ref(mode),
     is_view: ref(mode === 'view'),
+    is_rearranging: ref(false),
     sort_by,
     setSortBy: vi.fn((key) => (sort_by.value = key))
   }
@@ -237,6 +243,7 @@ let attached_host
 
 function attachedHost() {
   attached_host = document.createElement('div')
+  attached_host.setAttribute('data-layout-mode', 'desktop')
   attached_host.style.setProperty('--header-height', `${HEADER_HEIGHT}px`)
   document.body.appendChild(attached_host)
 
@@ -264,6 +271,7 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     useCardSortMock.mockReset()
     useCardSearchMock.mockReset()
     hasCardsRef.value = false
+    mockUseDockDeclaration.mockClear()
   })
 
   test('renders the deck-hero when the deck query has data', () => {
@@ -276,9 +284,43 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     expect(wrapper.find('[data-testid="deck-hero-stub"]').exists()).toBe(false)
   })
 
-  test('always mounts deck-mobile-footer, unconditionally of viewport', () => {
-    const wrapper = mount({ deck: { id: 1, name: 'Test' } })
-    expect(wrapper.findComponent({ name: 'DeckMobileFooter' }).exists()).toBe(true)
+  test('declares the loading dock while the deck query has no data', () => {
+    mount({ deck: null })
+
+    const declare = mockUseDockDeclaration.mock.calls.at(-1)[0]
+
+    expect(declare()).toEqual({
+      back_key: true,
+      bottom_dock: [],
+      side_dock: { top: [], foot: [] }
+    })
+  })
+
+  test('declares the full dock once the deck has loaded', () => {
+    mount({ deck: { id: 1, name: 'Test', card_count: 3 } })
+
+    const declare = mockUseDockDeclaration.mock.calls.at(-1)[0]
+    const declaration = declare()
+
+    expect(declaration.bottom_dock.map((slot) => slot.kind)).toEqual([
+      'taro-phone',
+      'key',
+      'key',
+      'more'
+    ])
+    expect(declaration.side_dock.foot).toHaveLength(4)
+    expect(
+      declaration.bottom_dock.find((slot) => slot.kind === 'more').items.filter((i) => i.disabled)
+    ).toHaveLength(0)
+  })
+
+  test('disables the empty-deck menu entries when the deck has no cards', () => {
+    mount({ deck: { id: 1, name: 'Test', card_count: 0 } })
+
+    const declare = mockUseDockDeclaration.mock.calls.at(-1)[0]
+    const more = declare().bottom_dock.find((slot) => slot.kind === 'more')
+
+    expect(more.items.filter((item) => item.disabled)).toHaveLength(3)
   })
 
   // ── DeckSkeleton (top-level v-if) ─────────────────────────────────────────

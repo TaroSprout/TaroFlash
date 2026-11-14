@@ -1,6 +1,6 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { computed, defineComponent, h, nextTick, ref } from 'vue'
 import { useMatchMedia } from '@/composables/ui/media-query'
 import ReaderView from '@/views/reader/index.vue'
 import ReaderControls from '@/views/reader/controls.vue'
@@ -30,14 +30,20 @@ const {
   mockUsePagination,
   mockUsePageAudioSync,
   mockUseWordSelection,
-  mockUseResizeFreeze
+  mockUseResizeFreeze,
+  mockUseDockDeclaration
 } = vi.hoisted(() => ({
   mockUseLessonReader: vi.fn(),
   mockUseReaderProgress: vi.fn(),
   mockUsePagination: vi.fn(),
   mockUsePageAudioSync: vi.fn(),
   mockUseWordSelection: vi.fn(),
-  mockUseResizeFreeze: vi.fn()
+  mockUseResizeFreeze: vi.fn(),
+  mockUseDockDeclaration: vi.fn()
+}))
+
+vi.mock('@/components/dock/declarations', () => ({
+  useDockDeclaration: mockUseDockDeclaration
 }))
 
 vi.mock('@/views/reader/composables/lesson-reader', () => ({
@@ -72,6 +78,13 @@ vi.mock('@/composables/ui/media-query', async () => {
 })
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
+
+vi.mock('@/composables/ui/column-width', async () => {
+  const { useMatchMedia } = await import('@/composables/ui/media-query')
+  return {
+    useColumnWidth: () => ({ atLeast: () => computed(() => !useMatchMedia().value) })
+  }
+})
 
 function makePlayer(overrides = {}) {
   return {
@@ -150,16 +163,37 @@ function mountReader({
 
   return shallowMount(ReaderView, {
     props: { collectionId: '1', lessonId: '2' },
-    global: { stubs }
+    global: { stubs: { Teleport: false, ...stubs } }
   })
 }
+
+let overlay
 
 beforeEach(() => {
   useMatchMedia().value = true
   vi.clearAllMocks()
+  overlay = document.createElement('div')
+  overlay.setAttribute('data-overlay-layer', 'stack')
+  document.body.appendChild(overlay)
 })
 
+afterEach(() => overlay.remove())
+
+const settingsSheet = () => overlay.querySelector('[data-testid="reader__settings"]')
+
 describe('ReaderView', () => {
+  test('declares the back key with no bottom dock and an empty side dock', () => {
+    mountReader()
+
+    const declare = mockUseDockDeclaration.mock.calls[0][0]
+
+    expect(declare()).toEqual({
+      back_key: true,
+      bottom_dock: null,
+      side_dock: { top: [], foot: [] }
+    })
+  })
+
   test('renders the reader root and viewport', () => {
     const wrapper = mountReader()
 
@@ -230,13 +264,13 @@ describe('ReaderView', () => {
   test('opening settings from the controls shows the settings sheet, closing it hides it', async () => {
     const wrapper = mountReader()
 
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
+    expect(settingsSheet()).toBeNull()
 
     await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(true)
+    expect(settingsSheet()).not.toBeNull()
 
     await wrapper.findComponent(ReaderSettings).vm.$emit('close')
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
+    expect(settingsSheet()).toBeNull()
   })
 
   test('on desktop the settings open in the controls, not the sheet', async () => {
@@ -246,7 +280,7 @@ describe('ReaderView', () => {
     await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
 
     expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(true)
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
+    expect(settingsSheet()).toBeNull()
 
     await wrapper.findComponent(ReaderControls).vm.$emit('close-settings')
     expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(false)
@@ -334,13 +368,14 @@ describe('ReaderView', () => {
     const wrapper = mountReader()
 
     await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(true)
+    expect(settingsSheet()).not.toBeNull()
 
-    const backdrop = wrapper.find('[data-testid="reader__settings"] .absolute.inset-0')
-    await backdrop.trigger('pointerdown')
+    settingsSheet().firstElementChild.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true })
+    )
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
+    expect(settingsSheet()).toBeNull()
   })
 
   test("hands the sync pagination's spread key lookup", () => {
