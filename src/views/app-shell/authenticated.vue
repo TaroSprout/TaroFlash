@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import NavBar from '@/views/app-shell/nav-bar/index.vue'
 import TaroPhone from '@/components/taro-phone/index.vue'
-import MobileDockHost from '@/components/mobile-dock/mobile-dock-host.vue'
 import Dock from '@/components/dock/dock.vue'
 import RouteSkeleton from '@/views/app-shell/route-skeleton.vue'
 import AppFrame from '@/layout-context/app-frame.vue'
@@ -98,7 +97,6 @@ onScopeDispose(() => {
 
     <template #dock>
       <taro-phone />
-      <mobile-dock-host />
       <dock />
     </template>
   </app-frame>
