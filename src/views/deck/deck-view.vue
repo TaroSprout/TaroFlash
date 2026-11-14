@@ -19,7 +19,6 @@ import ModeToolbarSkeleton from './mode-toolbar/skeleton.vue'
 import ModeStack from './mode-stack.vue'
 import CardGridSkeleton from './card-grid/skeleton.vue'
 import CardGridEmpty from './card-grid/empty-state.vue'
-import DeckMobileFooter from './mobile-footer/index.vue'
 import PortaledPanel from '@/components/dock/portaled-panel.vue'
 import PageSettingsPanel from './mode-toolbar/page-settings-panel.vue'
 import SourcePanel from './card-import/source-panel.vue'
@@ -30,9 +29,13 @@ import {
   cardSearchKey,
   useCardImport,
   useCardListController,
+  useCardEditMenu,
   useCardSearch,
-  useEditorBreakpointSync
+  useEditorBreakpointSync,
+  useEditorSurface
 } from '@/views/deck/composables'
+import { useDeckDock } from '@/views/deck/composables/deck-dock'
+import { openDockPopover } from '@/components/dock/popovers'
 import { deckViewShellKey, useDeckViewShell } from '@/views/deck/composables/view-shell'
 import { mobileCardEditorKey, useMobileCardEditor } from './mobile-editor/use-mobile-card-editor'
 
@@ -80,7 +83,7 @@ const resetSort = () => shell.setSortBy('default')
 
 deck_modes.value = {
   select: selectMode(editor.selection, editor.actions),
-  import: importMode(card_import, () => undefined),
+  import: importMode(card_import, () => openDockPopover('import-sources', null)),
   edit: { ...editMode(), on_enter: resetSort },
   reorder: { ...reorderMode(), on_enter: resetSort }
 }
@@ -89,6 +92,17 @@ const mobile_editor = useMobileCardEditor(editor)
 provide(mobileCardEditorKey, mobile_editor)
 
 useEditorBreakpointSync(modes, editor, mobile_editor)
+
+const surface = useEditorSurface({ editor, shell, mobile_editor })
+const menu = useCardEditMenu({ editor, shell, surface })
+
+useDeckDock({
+  loading: computed(() => !deck.value),
+  has_cards: computed(() => (deck.value?.card_count ?? 0) > 0),
+  modes,
+  surface,
+  menu
+})
 
 const view_state = computed<'loading' | 'empty' | 'ready'>(() => {
   if (editor.list.all_cards.value.length > 0) return 'ready'
@@ -164,8 +178,6 @@ const show_skeleton = computed(() => !deck.value)
         </div>
       </template>
     </deck-shell>
-
-    <deck-mobile-footer />
 
     <portaled-panel name="page-settings">
       <page-settings-panel />
