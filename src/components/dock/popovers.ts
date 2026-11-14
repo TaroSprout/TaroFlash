@@ -41,14 +41,18 @@ const entries = shallowRef<ReadonlyMap<string, DockPopoverEntry>>(new Map())
 let next_namer = 0
 let next_popover = 0
 
+function otherNamers(namer_id: number): Namer[] {
+  return namers.value.filter(({ id }) => id !== namer_id)
+}
+
 function setNamer(namer: Namer) {
-  namers.value = [...namers.value.filter(({ id }) => id !== namer.id), namer]
+  namers.value = [...otherNamers(namer.id), namer]
 }
 
 function removeNamer(namer_id: number) {
-  if (!namers.value.some(({ id }) => id === namer_id)) return
+  const rest = otherNamers(namer_id)
 
-  namers.value = namers.value.filter(({ id }) => id !== namer_id)
+  if (rest.length !== namers.value.length) namers.value = rest
 }
 
 function setEntry(name: string, entry: DockPopoverEntry) {
@@ -65,9 +69,13 @@ function removeEntry(name: string, entry: DockPopoverEntry) {
   entries.value = next
 }
 
+function namersOf(name: string): Namer[] {
+  return namers.value.filter(({ names }) => names.includes(name))
+}
+
 function namingElements(name: string, kind: NamerKind): HTMLElement[] {
-  return namers.value
-    .filter((namer) => namer.kind === kind && namer.names.includes(name))
+  return namersOf(name)
+    .filter((namer) => namer.kind === kind)
     .map(({ element }) => element)
 }
 
@@ -89,7 +97,7 @@ function namerElement(name: string): HTMLElement | null {
 }
 
 function isNamedBy(element: HTMLElement, name: string): boolean {
-  return namers.value.some((namer) => namer.element === element && namer.names.includes(name))
+  return namersOf(name).some((namer) => namer.element === element)
 }
 
 function useNamer(
@@ -114,7 +122,11 @@ function useNamer(
 }
 
 export function isDockPopoverNamed(name: string): boolean {
-  return namers.value.some((namer) => namer.names.includes(name))
+  return namersOf(name).length > 0
+}
+
+export function isDockPopoverLive(name: string): boolean {
+  return namersOf(name).some(({ element }) => isLive(element))
 }
 
 export function useDockKeyNames(

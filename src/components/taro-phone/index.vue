@@ -5,11 +5,7 @@ import { useMatchMedia } from '@/composables/ui/media-query'
 import { isDockModeOn } from '@/composables/dock-mode'
 import { useLayoutContext } from '@/layout-context/context'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
-import {
-  isDockPopoverNamed,
-  useDockPopover,
-  useDockPopoverOpener
-} from '@/components/dock/popovers'
+import { isDockPopoverLive, useDockPopover, useDockPopoverOpener } from '@/components/dock/popovers'
 import AnchoredPopover from '@/components/dock/anchored-popover.vue'
 import TaroPhoneSm from '@/components/taro-phone/taro-phone-sm.vue'
 import TaroPhoneBase from '@/components/taro-phone/taro-phone-base.vue'
@@ -44,7 +40,7 @@ shortcuts.register({
 onBeforeUnmount(() => store.bind(null))
 
 function opensOnEsc() {
-  return !store.is_open && !isDockModeOn() && isDockPopoverNamed('taro-phone')
+  return !store.is_open && !isDockModeOn() && isDockPopoverLive('taro-phone')
 }
 
 function onOpenBasePhone(el: Element, done: () => void) {
