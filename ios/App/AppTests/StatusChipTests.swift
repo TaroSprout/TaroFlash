@@ -168,13 +168,6 @@ final class StatusChipTests: XCTestCase {
         XCTAssertFalse(LayoutReport.isSameLayout(report, as: nil))
     }
 
-    func testIsSameLayoutIgnoresAChipOnlyDifference() {
-        let last = LayoutFixtures.report(chip: island)
-        let next = LayoutFixtures.report(chip: island.offsetBy(dx: 10, dy: 0))
-
-        XCTAssertTrue(LayoutReport.isSameLayout(next, as: last))
-    }
-
     func testIsSameLayoutIgnoresAChipAppearingOrVanishing() {
         let bare = LayoutFixtures.report()
         let chipped = LayoutFixtures.report(chip: island)

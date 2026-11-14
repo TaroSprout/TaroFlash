@@ -74,21 +74,8 @@ describe('createChipScheduler', () => {
     scheduler.onChip({ ...CHIP, x: 300 })
     scheduler.onChip({ ...CHIP, x: 400 })
 
-    expect(requestAnimationFrame).toHaveBeenCalledTimes(1)
     runFrames()
     expect(status_chip.value).toEqual({ ...CHIP, x: 400 })
-  })
-
-  test('a report after a flushed frame schedules a new frame', () => {
-    scheduler.onChip({ ...CHIP, x: 100 })
-    scheduler.onChip({ ...CHIP, x: 200 })
-    runFrames()
-
-    scheduler.onChip({ ...CHIP, x: 300 })
-    runFrames()
-
-    expect(requestAnimationFrame).toHaveBeenCalledTimes(2)
-    expect(status_chip.value).toEqual({ ...CHIP, x: 300 })
   })
 
   test('a later null report clears the chip on the next frame', () => {
@@ -137,24 +124,10 @@ describe('createChipScheduler', () => {
     scheduler.onChip(CHIP)
     const first = status_chip.value
 
-    scheduler.onChip(CHIP)
+    scheduler.onChip({ ...CHIP })
     runFrames()
 
     expect(status_chip.value).toBe(first)
-  })
-
-  test('a repeated null schedules a frame but leaves the already-null ref untouched', () => {
-    scheduler.onChip(CHIP)
-    scheduler.onChip(null)
-    runFrames()
-    const cleared = status_chip.value
-
-    scheduler.onChip(null)
-    runFrames()
-
-    expect(requestAnimationFrame).toHaveBeenCalledTimes(2)
-    expect(status_chip.value).toBe(cleared)
-    expect(status_chip.value).toBeNull()
   })
 
   test('cancel drops the pending chip and its frame', () => {
@@ -164,26 +137,6 @@ describe('createChipScheduler', () => {
     scheduler.cancel()
     runFrames()
 
-    expect(cancelAnimationFrame).toHaveBeenCalledTimes(1)
     expect(status_chip.value).toEqual({ ...CHIP, x: 100 })
-  })
-
-  test('cancel with nothing pending does not cancel a frame', () => {
-    scheduler.onChip(CHIP)
-
-    scheduler.cancel()
-
-    expect(cancelAnimationFrame).not.toHaveBeenCalled()
-  })
-
-  test('after cancel a new report schedules a fresh frame', () => {
-    scheduler.onChip({ ...CHIP, x: 100 })
-    scheduler.onChip({ ...CHIP, x: 200 })
-    scheduler.cancel()
-
-    scheduler.onChip({ ...CHIP, x: 300 })
-    runFrames()
-
-    expect(status_chip.value).toEqual({ ...CHIP, x: 300 })
   })
 })

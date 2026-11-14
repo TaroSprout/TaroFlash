@@ -104,4 +104,46 @@ final class LayoutReportTests: XCTestCase {
 
         XCTAssertFalse(LayoutReport.isRepeat(next, of: last))
     }
+
+    func testPayloadStripsTheChipOnRotate() {
+        let report = LayoutFixtures.report(chip: LayoutFixtures.island)
+
+        let payload = LayoutReport.payload(for: report, as: LayoutReport.rotateEvent, duration: 0.3)
+
+        assertSameReport(payload, LayoutFixtures.report())
+    }
+
+    func testPayloadAddsAPositiveDurationToTheChipOnMeasure() {
+        let report = LayoutFixtures.report(chip: LayoutFixtures.island)
+
+        let payload = LayoutReport.payload(for: report, as: LayoutReport.measureEvent, duration: 0.3)
+
+        XCTAssertEqual(LayoutFixtures.chipDict(payload)?[StatusChip.durationKey] as? Double, 0.3)
+        XCTAssertEqual(LayoutFixtures.insetsDict(payload), LayoutFixtures.insetsDict(report))
+    }
+
+    func testPayloadAddsAPositiveDurationToTheChipOnChip() {
+        let report = LayoutFixtures.report(chip: LayoutFixtures.island)
+
+        let payload = LayoutReport.payload(for: report, as: LayoutReport.chipEvent, duration: 0.3)
+
+        XCTAssertEqual(LayoutFixtures.chipDict(payload)?[StatusChip.durationKey] as? Double, 0.3)
+    }
+
+    func testPayloadLeavesTheReportUntouchedForAZeroDuration() {
+        let report = LayoutFixtures.report(chip: LayoutFixtures.island)
+
+        let payload = LayoutReport.payload(for: report, as: LayoutReport.measureEvent, duration: 0)
+
+        assertSameReport(payload, report)
+        XCTAssertNil(LayoutFixtures.chipDict(payload)?[StatusChip.durationKey])
+    }
+
+    func testPayloadLeavesAChiplessReportUntouchedOnMeasure() {
+        let report = LayoutFixtures.report()
+
+        let payload = LayoutReport.payload(for: report, as: LayoutReport.measureEvent, duration: 0.3)
+
+        assertSameReport(payload, report)
+    }
 }
