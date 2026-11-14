@@ -12,6 +12,11 @@ vi.mock('@/api/decks', async (importOriginal) => ({
   useDeckQuery: mockUseDeckQuery
 }))
 
+const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { value: null } }))
+vi.mock('@/layout-context/context', () => ({
+  useLayoutContext: () => ({ answer: layoutAnswer })
+}))
+
 // useCardEditMenu → useMatchMedia
 const { mockUseMatchMedia } = vi.hoisted(() => ({ mockUseMatchMedia: vi.fn() }))
 vi.mock('@/composables/ui/media-query', () => ({
@@ -65,6 +70,7 @@ function mountFooterActions(
   is_mobile = false
 ) {
   mockUseMatchMedia.mockReturnValue(ref(is_mobile))
+  layoutAnswer.value = { layout_mode: is_mobile ? 'bottom-dock' : 'side-dock' }
   return shallowMount(FooterActions, {
     global: {
       stubs: { UiButton: UiButtonStub },

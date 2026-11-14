@@ -13,6 +13,11 @@ vi.mock('@/composables/deck/settings-modal', () => ({
   useDeckSettingsModal: () => ({ open: mockOpenDeckSettings })
 }))
 
+const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { value: null } }))
+vi.mock('@/layout-context/context', () => ({
+  useLayoutContext: () => ({ answer: layoutAnswer })
+}))
+
 vi.mock('@/composables/ui/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: mockUseMatchMedia
@@ -127,6 +132,7 @@ function mount({
   isSelecting = false
 } = {}) {
   mockUseMatchMedia.mockReturnValue(ref(is_mobile))
+  layoutAnswer.value = { layout_mode: is_mobile ? 'bottom-dock' : 'side-dock' }
   const provide = { [cardSearchKey]: search }
   if (editor !== undefined) provide[cardEditorKey] = editor
   if (shell !== undefined) provide[deckViewShellKey] = shell

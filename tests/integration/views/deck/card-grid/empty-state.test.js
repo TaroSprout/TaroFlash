@@ -10,6 +10,11 @@ import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-
 
 const matchMediaMock = vi.fn()
 
+const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { value: null } }))
+vi.mock('@/layout-context/context', () => ({
+  useLayoutContext: () => ({ answer: layoutAnswer })
+}))
+
 vi.mock('@/composables/ui/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: (...args) => matchMediaMock(...args)
@@ -108,6 +113,7 @@ function mount({
 } = {}) {
   // isCompact drives w<sm (base vs md skeleton size); isMobile drives w<md
   // (desktop mode-stack vs mobile editor for the create button).
+  layoutAnswer.value = { layout_mode: isMobile ? 'bottom-dock' : 'side-dock' }
   matchMediaMock.mockImplementation((token) => {
     if (token === 'w<sm') return ref(isCompact)
     if (token === 'w<md') return ref(isMobile)

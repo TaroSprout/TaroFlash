@@ -103,4 +103,24 @@ describe('resolveDock', () => {
       expect(resolved.side_dock).toEqual({ top, foot: [] })
     })
   })
+
+  describe('icon_only', () => {
+    test('a key declared icon_only keeps the flag on the resolved key', () => {
+      const slot = {
+        kind: 'key',
+        main: true,
+        key: { icon: 'stop', label: 'Done', icon_only: true, onPress: () => {} }
+      }
+
+      const resolved = resolveDock([{ bottom_dock: [slot] }])
+
+      expect(resolved.bottom_dock[0].key.icon_only).toBe(true)
+    })
+
+    test('a key that leaves it unset resolves without it', () => {
+      const resolved = resolveDock([{ bottom_dock: [key('a')] }])
+
+      expect(resolved.bottom_dock[0].key.icon_only).toBeUndefined()
+    })
+  })
 })
