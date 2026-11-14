@@ -125,12 +125,10 @@ export function createNativeMeasurer(): Measurer {
     if (status_chip) report_chip?.(status_chip)
   }
 
-  function listen() {
-    unlisteners = [
-      listenToLayoutPlugin('rotate', (message) => onPluginMessage(message, 'rotation')),
-      listenToLayoutPlugin('measure', (message) => onPluginMessage(message)),
-      listenToLayoutPlugin('chip', (message) => report_chip?.(chipOf(message)))
-    ]
+  function onChipMessage(message: unknown) {
+    const chip = chipOf(message)
+
+    report_chip?.(chip)
   }
 
   function start(on_measure: MeasureSink, on_chip?: ChipSink) {
@@ -142,7 +140,11 @@ export function createNativeMeasurer(): Measurer {
     if (starting_values) applyStart(starting_values)
     else silence_timer = setTimeout(startFallback, PLUGIN_SILENCE_MS)
 
-    listen()
+    unlisteners = [
+      listenToLayoutPlugin('rotate', (message) => onPluginMessage(message, 'rotation')),
+      listenToLayoutPlugin('measure', (message) => onPluginMessage(message)),
+      listenToLayoutPlugin('chip', onChipMessage)
+    ]
   }
 
   function stop() {
