@@ -587,6 +587,35 @@ describe('DashboardIndex — dock declaration', () => {
     expect(mainKey(dashboardDeclaration()).badge).toBe(5)
   })
 
+  test('the main key is the loading study key while the decks query has no data', () => {
+    decksDataRef.value = undefined
+    mountDashboard()
+
+    const key = mainKey(dashboardDeclaration())
+
+    expect(key.loading).toBe(true)
+    expect(key.disabled).toBe(true)
+  })
+
+  test('the main key becomes New Deck once the loaded list is empty', () => {
+    decksDataRef.value = []
+    mountDashboard()
+
+    const key = mainKey(dashboardDeclaration())
+
+    expect(key.loading).toBeUndefined()
+    expect(key.icon).toBe('card-add')
+  })
+
+  test('Edit Decks is disabled when there are no decks', () => {
+    decksDataRef.value = []
+    mountDashboard()
+
+    const more = slotOfKind(dashboardDeclaration().bottom_dock, 'more')
+
+    expect(more.items[1].disabled).toBe(true)
+  })
+
   test('Edit Decks in the More menu enters edit mode', async () => {
     decksDataRef.value = [makeDeck(1)]
     const wrapper = mountDashboard()
