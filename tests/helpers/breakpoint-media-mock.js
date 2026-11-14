@@ -34,13 +34,6 @@ export function mediaQueriesRequested() {
   return queries_requested
 }
 
-const BREAKPOINT_PX = { sm: 640, md: 832, mxl: 1120, xl: 1280 }
-
-/** Sets the mocked match state for the "below this width" query of a dock breakpoint, e.g. `setBelowBreakpoint('md', true)`. */
-export function setBelowBreakpoint(breakpoint, matches) {
-  refFor(`not all and (min-width: ${BREAKPOINT_PX[breakpoint]}px)`).value = matches
-}
-
 export function resetBreakpointMedia() {
   media_refs.forEach((r) => (r.value = false))
   queries_requested.length = 0

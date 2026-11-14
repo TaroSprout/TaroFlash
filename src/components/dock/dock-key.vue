@@ -75,7 +75,7 @@ function onPick(option: DropdownOption) {
   if (!item) return
   if ('popover' in item) return openDockPopover(item.popover, anchor.value)
 
-  item.onPick()
+  item.onPick(anchor.value)
 }
 </script>
 

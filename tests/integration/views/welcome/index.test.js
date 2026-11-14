@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
+import { mountWithPinia } from '@tests/helpers/mount-with-pinia'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
@@ -150,25 +151,16 @@ import WelcomeIndex from '@/views/welcome/index.vue'
 function mountWelcome({ modalResponse = Promise.resolve(undefined) } = {}) {
   mocks.modalOpen.mockReturnValue({ result: modalResponse })
 
-  return shallowMount(WelcomeIndex, {
-    global: {
-      plugins: [
-        createTestingPinia({
-          createSpy: vi.fn,
-          stubActions: false,
-          initialState: {}
-        })
-      ],
-      stubs: {
-        Splash: SplashStub,
-        SectionFeatures: SectionFeaturesStub,
-        SectionPricing: SectionPricingStub,
-        SectionRoadmap: SectionRoadmapStub,
-        WelcomeFooter: WelcomeFooterStub,
-        LayoutFrame: LayoutFrameStub,
-        // Sign-up dialog — referenced but never rendered directly in this view
-        SignupDialog: true
-      }
+  return mountWithPinia(WelcomeIndex, {
+    initialState: {},
+    stubs: {
+      Splash: SplashStub,
+      SectionFeatures: SectionFeaturesStub,
+      SectionPricing: SectionPricingStub,
+      SectionRoadmap: SectionRoadmapStub,
+      WelcomeFooter: WelcomeFooterStub,
+      LayoutFrame: LayoutFrameStub,
+      SignupDialog: true
     }
   })
 }

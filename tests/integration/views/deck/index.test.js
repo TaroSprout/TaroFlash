@@ -23,16 +23,35 @@ const { mockNotice } = vi.hoisted(() => ({
   mockNotice: { error: vi.fn(), success: vi.fn(), warn: vi.fn() }
 }))
 
+const { mockUseDockDeclaration } = vi.hoisted(() => ({ mockUseDockDeclaration: vi.fn() }))
+
 const { routerStub } = vi.hoisted(() => ({
   routerStub: { push: vi.fn(), currentRoute: { value: { name: 'deck' } } }
 }))
 
-vi.mock('@/layout-context/context', () => ({
-  useLayoutContext: () => ({ answer: ref({ layout_mode: 'side-dock' }) })
+const { layoutModeRef, mockOpenDockPopover } = vi.hoisted(() => ({
+  layoutModeRef: { value: 'side-dock' },
+  mockOpenDockPopover: vi.fn()
+}))
+
+vi.mock('@/layout-context/context', async () => {
+  const { computed } = await import('vue')
+  return {
+    useLayoutContext: () => ({
+      answer: computed(() => ({ layout_mode: layoutModeRef.value }))
+    })
+  }
+})
+vi.mock('@/components/dock/popovers', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openDockPopover: mockOpenDockPopover
 }))
 vi.mock('vue-router', async (importOriginal) => ({
   ...(await importOriginal()),
   useRouter: () => routerStub
+}))
+vi.mock('@/components/dock/declarations', () => ({
+  useDockDeclaration: mockUseDockDeclaration
 }))
 vi.mock('@/stores/notice-store', () => ({ useNoticeStore: () => mockNotice }))
 
@@ -107,6 +126,7 @@ vi.mock('@/views/deck/mobile-editor/use-mobile-card-editor', () => ({
   })
 }))
 
+import { slotOfKind } from '@tests/helpers/dock-slots'
 import DeckView from '@/views/deck/deck-view.vue'
 
 const DeckShellStub = defineComponent({
@@ -162,6 +182,7 @@ function makeShell(mode = 'view') {
   return {
     mode: ref(mode),
     is_view: ref(mode === 'view'),
+    is_rearranging: ref(false),
     sort_by,
     setSortBy: vi.fn((key) => (sort_by.value = key))
   }
@@ -265,6 +286,9 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     useCardSortMock.mockReset()
     useCardSearchMock.mockReset()
     hasCardsRef.value = false
+    mockUseDockDeclaration.mockClear()
+    mockOpenDockPopover.mockClear()
+    layoutModeRef.value = 'side-dock'
   })
 
   test('renders the deck-hero when the deck query has data', () => {
@@ -277,9 +301,26 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     expect(wrapper.find('[data-testid="deck-hero-stub"]').exists()).toBe(false)
   })
 
-  test('always mounts deck-mobile-footer, unconditionally of viewport', () => {
-    const wrapper = mount({ deck: { id: 1, name: 'Test' } })
-    expect(wrapper.findComponent({ name: 'DeckMobileFooter' }).exists()).toBe(true)
+  test('declares an empty bottom dock while the deck query has no data', () => {
+    mount({ deck: null })
+
+    expect(mockUseDockDeclaration.mock.calls.at(-1)[0]().bottom_dock).toEqual([])
+  })
+
+  test('declares a bottom dock once the deck has loaded', () => {
+    mount({ deck: { id: 1, name: 'Test', card_count: 3 } })
+
+    const more = slotOfKind(mockUseDockDeclaration.mock.calls.at(-1)[0]().bottom_dock, 'more')
+
+    expect(more.items[0].disabled).toBe(false)
+  })
+
+  test('disables the Select item when the deck has no cards', () => {
+    mount({ deck: { id: 1, name: 'Test', card_count: 0 } })
+
+    const more = slotOfKind(mockUseDockDeclaration.mock.calls.at(-1)[0]().bottom_dock, 'more')
+
+    expect(more.items[0].disabled).toBe(true)
   })
 
   // ── DeckSkeleton (top-level v-if) ─────────────────────────────────────────
@@ -357,6 +398,24 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
 
     expect(controller_modes).toBe(shell_modes)
     expect(shell_modes.mode.value).toBeUndefined()
+  })
+
+  test('entering import mode on desktop does not open the import-sources popover', () => {
+    layoutModeRef.value = 'desktop'
+    mount()
+
+    useCardListControllerMock.mock.calls[0][0].modes.enter('import')
+
+    expect(mockOpenDockPopover).not.toHaveBeenCalled()
+  })
+
+  test('entering import mode below desktop opens the import-sources popover', () => {
+    layoutModeRef.value = 'side-dock'
+    mount()
+
+    useCardListControllerMock.mock.calls[0][0].modes.enter('import')
+
+    expect(mockOpenDockPopover).toHaveBeenCalledExactlyOnceWith('import-sources', null)
   })
 
   test('keeps the main layout stable across modes (no mode-dependent classes)', () => {

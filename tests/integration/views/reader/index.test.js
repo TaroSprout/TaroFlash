@@ -30,14 +30,20 @@ const {
   mockUsePagination,
   mockUsePageAudioSync,
   mockUseWordSelection,
-  mockUseResizeFreeze
+  mockUseResizeFreeze,
+  mockUseDockDeclaration
 } = vi.hoisted(() => ({
   mockUseLessonReader: vi.fn(),
   mockUseReaderProgress: vi.fn(),
   mockUsePagination: vi.fn(),
   mockUsePageAudioSync: vi.fn(),
   mockUseWordSelection: vi.fn(),
-  mockUseResizeFreeze: vi.fn()
+  mockUseResizeFreeze: vi.fn(),
+  mockUseDockDeclaration: vi.fn()
+}))
+
+vi.mock('@/components/dock/declarations', () => ({
+  useDockDeclaration: mockUseDockDeclaration
 }))
 
 vi.mock('@/views/reader/composables/lesson-reader', () => ({
@@ -178,6 +184,18 @@ afterEach(() => {
 })
 
 describe('ReaderView', () => {
+  test('declares the back key with no bottom dock and an empty side dock', () => {
+    mountReader()
+
+    const declare = mockUseDockDeclaration.mock.calls[0][0]
+
+    expect(declare()).toEqual({
+      back_key: true,
+      bottom_dock: null,
+      side_dock: { top: [], foot: [] }
+    })
+  })
+
   test('renders the reader root and viewport', () => {
     const wrapper = mountReader()
 

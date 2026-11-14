@@ -347,7 +347,7 @@ describe('DockKey — More slot', () => {
     expect(options().map((option) => option.text())).toEqual(['First', 'Second', 'Popover'])
   })
 
-  test('picking an item calls its onPick with no arguments', async () => {
+  test('picking an item calls its onPick with its anchor element', async () => {
     const onPick = vi.fn()
     mountKey({ kind: 'more', items: items(onPick) })
     await trigger().trigger('click')
@@ -355,7 +355,9 @@ describe('DockKey — More slot', () => {
 
     await options()[0].trigger('click')
 
-    expect(onPick).toHaveBeenCalledExactlyOnceWith()
+    expect(onPick).toHaveBeenCalledExactlyOnceWith(
+      wrapper.get('[data-testid="dock-key__anchor"]').element
+    )
   })
 
   test('picking a different item calls only that item', async () => {

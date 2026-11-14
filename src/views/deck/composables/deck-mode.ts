@@ -113,8 +113,8 @@ function importKey(card_import: CardImport, labels: DockLabels): DockSlot {
   })
 }
 
-function importOptionsKey(labels: DockLabels, openSources: () => void): DockSlot {
-  return keySlot({ icon: 'carat-down', label: labels.import_options, onPress: openSources })
+function importOptionsKey(labels: DockLabels): DockSlot {
+  return keySlot({ icon: 'carat-down', label: labels.import_options, popover: 'import-sources' })
 }
 
 function doneKey(labels: DockLabels, leave: () => void): DockSlot {
@@ -156,7 +156,7 @@ export function importMode(card_import: CardImport, openSources: () => void): Do
     keys: ({ leave }) => {
       const cancel = cancelKey(labels, leave)
       const commit = importKey(card_import, labels)
-      const options = importOptionsKey(labels, openSources)
+      const options = importOptionsKey(labels)
 
       return declare([cancel, commit, options], [cancel])
     }

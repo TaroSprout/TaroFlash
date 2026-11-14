@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMemberDecksQuery } from '@/api/decks'
 import { useNoticeStore } from '@/stores/notice-store'
@@ -7,11 +7,11 @@ import { useCan } from '@/composables/can'
 import { useLocalRef } from '@/composables/storage/local-ref'
 import { useDockMode } from '@/composables/dock-mode'
 import { editDecksMode } from './composables/edit-decks-mode'
+import { useDashboardDock } from './composables/dashboard-dock'
 import DashboardShell from './dashboard-shell.vue'
 import DashboardSkeleton from './skeleton.vue'
 import DashboardSection from './dashboard-section.vue'
 import DashboardActionsPanel from './actions-panel/index.vue'
-import DashboardMobileFooter from './mobile-footer/index.vue'
 import ReviewInbox from './review-inbox/index.vue'
 import DeckGrid from './deck-grid/index.vue'
 import DeckGridSortOptions, { type SortOption } from './deck-grid/sort-options.vue'
@@ -31,17 +31,31 @@ const can = useCan()
 const { data: decks_data, error: decks_error } = useMemberDecksQuery()
 const sort_by = useLocalRef<SortOption>('dashboard-deck-sort', 'custom')
 const dock_mode = useDockMode<'edit_decks'>({ edit_decks: editDecksMode() }, () => 'dialog.close')
-const editing_decks = computed(() => dock_mode.mode.value === 'edit_decks')
+const editing_decks = toRef(() => dock_mode.mode.value === 'edit_decks')
 /**
  * Edit mode always shows rank order — reorder curation only makes sense
  * against the ranking it edits. Grace on its own does not override the
  * chosen sort.
  */
-const effective_sort = computed(() => (editing_decks.value ? 'custom' : sort_by.value))
-// Pending creates sit outside every sort, always last (→ new-deck-action.ts,
-// deck-grid/index.vue) — none of the comparators above have a real
-// created_at/updated_at/rank to place them by.
-const decks = computed(() => {
+const effective_sort = toRef(() => (editing_decks.value ? 'custom' : sort_by.value))
+const show_skeleton = toRef(() => !decks_data.value)
+const has_decks = toRef(() => (decks_data.value ?? []).length > 0)
+const due_decks = toRef(() => dueDecks(orderedDecks()))
+
+useDashboardDock({
+  due_decks,
+  has_decks,
+  editing_decks,
+  loading: show_skeleton,
+  enterEditDecks: onEnterEditDecks
+})
+
+const decks = computed(orderedDecks)
+
+function orderedDecks() {
+  // Pending creates sit outside every sort, always last (→ new-deck-action.ts,
+  // deck-grid/index.vue) — none of the comparators above have a real
+  // created_at/updated_at/rank to place them by.
   const all = decks_data.value ?? []
   const settled = all
     .filter((deck) => !deck.pending)
@@ -49,11 +63,13 @@ const decks = computed(() => {
   const pending = all.filter((deck) => deck.pending)
 
   return [...settled, ...pending]
-})
+}
 
-watch(decks_error, (err) => {
-  if (err) notice.error(t('dashboard.decks-load-error'))
-})
+function dueDecks(all: Deck[]) {
+  return all
+    .filter((deck) => (deck.due_count ?? 0) > 0)
+    .sort((a, b) => (b.due_count ?? 0) - (a.due_count ?? 0))
+}
 
 function onToggleEditDecks() {
   if (editing_decks.value) dock_mode.leave()
@@ -64,13 +80,9 @@ function onEnterEditDecks() {
   dock_mode.enter('edit_decks')
 }
 
-const due_decks = computed(() => {
-  return decks.value
-    .filter((deck) => (deck.due_count ?? 0) > 0)
-    .sort((a, b) => (b.due_count ?? 0) - (a.due_count ?? 0))
+watch(decks_error, (err) => {
+  if (err) notice.error(t('dashboard.decks-load-error'))
 })
-
-const show_skeleton = computed(() => !decks_data.value)
 </script>
 
 <template>
@@ -108,12 +120,5 @@ const show_skeleton = computed(() => !decks_data.value)
         <audio-reader-section v-if="can.useAudioReader.value" />
       </template>
     </dashboard-shell>
-
-    <dashboard-mobile-footer
-      :due_decks="due_decks"
-      :editing_decks="editing_decks"
-      :has_decks="decks.length > 0"
-      @toggle-edit-decks="onToggleEditDecks"
-    />
   </div>
 </template>

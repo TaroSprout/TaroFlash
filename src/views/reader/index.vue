@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { overlayTarget } from '@/layout-context/overlay-layers'
+import { useDockDeclaration } from '@/components/dock/declarations'
 import { computed, nextTick, onBeforeUnmount, provide, ref, useTemplateRef, watch } from 'vue'
 import { useLessonReader, lessonReaderKey } from './composables/lesson-reader'
 import { useReaderProgress } from './composables/reader-progress'
@@ -31,6 +32,8 @@ type ReaderProps = {
 }
 
 const { collectionId, lessonId } = defineProps<ReaderProps>()
+
+useDockDeclaration(() => ({ back_key: true, bottom_dock: null, side_dock: { top: [], foot: [] } }))
 
 const collection_id = computed(() => Number(collectionId))
 const lesson_id = computed(() => Number(lessonId))
