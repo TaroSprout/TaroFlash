@@ -1,3 +1,4 @@
+import { hasSameValues } from '@/utils/object'
 import type { WidthLines } from '@/utils/width-lines'
 
 export type LayoutMode = 'bottom-dock' | 'side-dock' | 'desktop'
@@ -37,13 +38,10 @@ export function frameRule(measurement: Measurement, width_lines: WidthLines): La
   }
 }
 
+const ANSWER_KEYS = ['layout_mode', 'dock_lane', 'has_top_status_bar', 'camera_corner'] as const
+
 export function isSameAnswer(previous: LayoutAnswer | null, next: LayoutAnswer): boolean {
   if (!previous) return false
 
-  return (
-    previous.layout_mode === next.layout_mode &&
-    previous.dock_lane === next.dock_lane &&
-    previous.has_top_status_bar === next.has_top_status_bar &&
-    previous.camera_corner === next.camera_corner
-  )
+  return hasSameValues(previous, next, ANSWER_KEYS)
 }

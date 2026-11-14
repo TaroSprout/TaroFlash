@@ -1,6 +1,6 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 
-export type LayoutPluginEvent = 'measure' | 'rotate'
+export type LayoutPluginEvent = 'measure' | 'rotate' | 'chip'
 
 type LayoutPluginListener = (message: unknown) => void
 

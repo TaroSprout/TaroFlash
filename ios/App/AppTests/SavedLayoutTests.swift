@@ -7,11 +7,6 @@ final class SavedLayoutTests: XCTestCase {
     private var suiteName = ""
     private var defaults: UserDefaults!
 
-    private let valid: [String: Any] = [
-        "width": 390.0,
-        "insets": ["top": 47.0, "right": 5.0, "bottom": 34.0, "left": 3.0]
-    ]
-
     override func setUp() {
         super.setUp()
         suiteName = "SavedLayoutTests.\(UUID().uuidString)"
@@ -24,32 +19,25 @@ final class SavedLayoutTests: XCTestCase {
         super.tearDown()
     }
 
-    private func report(width: Any? = 390.0, insets: Any? = ["top": 47.0, "right": 5.0, "bottom": 34.0, "left": 3.0]) -> [String: Any] {
-        var record: [String: Any] = [:]
-        if let width = width { record["width"] = width }
-        if let insets = insets { record["insets"] = insets }
-        return record
+    private func assertRejected(width: Any? = 390.0, insets: Any? = LayoutFixtures.rawInsets, _ message: String = "", line: UInt = #line) {
+        XCTAssertNil(SavedLayout.report(from: LayoutFixtures.rawReport(width: width, insets: insets)), message, line: line)
     }
 
     func testReportAcceptsValidReportAndRebuildsIt() throws {
-        let rebuilt = try XCTUnwrap(SavedLayout.report(from: valid))
+        let valid = LayoutFixtures.rawReport()
 
-        XCTAssertTrue(NSDictionary(dictionary: rebuilt).isEqual(to: valid))
+        assertSameReport(try XCTUnwrap(SavedLayout.report(from: valid)), valid)
     }
 
     func testReportMapsEachInsetToItsOwnEdge() throws {
-        let distinct: [String: Any] = [
-            "width": 320.0,
-            "insets": ["top": 11.0, "right": 22.0, "bottom": 33.0, "left": 44.0]
-        ]
+        let distinct = LayoutFixtures.rawReport(
+            width: 320.0,
+            insets: ["top": 11.0, "right": 22.0, "bottom": 33.0, "left": 44.0]
+        )
 
         let rebuilt = try XCTUnwrap(SavedLayout.report(from: distinct))
-        let insets = try XCTUnwrap(rebuilt["insets"] as? [String: Double])
 
-        XCTAssertEqual(insets["top"], 11)
-        XCTAssertEqual(insets["right"], 22)
-        XCTAssertEqual(insets["bottom"], 33)
-        XCTAssertEqual(insets["left"], 44)
+        XCTAssertEqual(LayoutFixtures.insetsDict(rebuilt), ["top": 11, "right": 22, "bottom": 33, "left": 44])
     }
 
     func testReportRejectsNilAndNonDictionary() {
@@ -59,77 +47,69 @@ final class SavedLayoutTests: XCTestCase {
     }
 
     func testReportRejectsMissingWidth() {
-        XCTAssertNil(SavedLayout.report(from: report(width: nil)))
+        assertRejected(width: nil)
     }
 
     func testReportRejectsNonNumericWidth() {
-        XCTAssertNil(SavedLayout.report(from: report(width: "390")))
+        assertRejected(width: "390")
     }
 
     func testReportRejectsZeroAndNegativeWidth() {
-        XCTAssertNil(SavedLayout.report(from: report(width: 0.0)))
-        XCTAssertNil(SavedLayout.report(from: report(width: -10.0)))
+        for bad in [0.0, -10.0] { assertRejected(width: bad, "\(bad)") }
     }
 
     func testReportRejectsNaNAndInfiniteWidth() {
-        XCTAssertNil(SavedLayout.report(from: report(width: Double.nan)))
-        XCTAssertNil(SavedLayout.report(from: report(width: Double.infinity)))
+        for bad in LayoutFixtures.nonFinite { assertRejected(width: bad, "\(bad)") }
     }
 
     func testReportRejectsMissingInsets() {
-        XCTAssertNil(SavedLayout.report(from: report(insets: nil)))
+        assertRejected(insets: nil)
     }
 
     func testReportRejectsEachMissingInsetEdge() {
-        for edge in ["top", "right", "bottom", "left"] {
-            var insets: [String: Double] = ["top": 47, "right": 5, "bottom": 34, "left": 3]
+        for edge in LayoutFixtures.edges {
+            var insets = LayoutFixtures.rawInsets
             insets.removeValue(forKey: edge)
 
-            XCTAssertNil(SavedLayout.report(from: report(insets: insets)), "missing \(edge)")
+            assertRejected(insets: insets, "missing \(edge)")
         }
     }
 
     func testReportRejectsNonNumericInsetEdge() {
-        let insets: [String: Any] = ["top": "47", "right": 5.0, "bottom": 34.0, "left": 3.0]
-
-        XCTAssertNil(SavedLayout.report(from: report(insets: insets)))
+        assertRejected(insets: LayoutFixtures.rawInsets.merging(["top": "47"]) { _, new in new })
     }
 
     func testReportRejectsNaNAndInfiniteInsetEdge() {
-        for bad in [Double.nan, Double.infinity, -Double.infinity] {
-            let insets: [String: Double] = ["top": bad, "right": 5, "bottom": 34, "left": 3]
-
-            XCTAssertNil(SavedLayout.report(from: report(insets: insets)))
+        for bad in LayoutFixtures.nonFinite {
+            assertRejected(insets: LayoutFixtures.rawInsets.merging(["top": bad]) { _, new in new }, "\(bad)")
         }
+    }
+
+    func testSaveThenLoadRoundTrips() throws {
+        let valid = LayoutFixtures.rawReport()
+        SavedLayout.save(valid, to: defaults)
+
+        assertSameReport(try XCTUnwrap(SavedLayout.load(from: defaults)), valid)
     }
 
     func testLoadIsNilWhenNothingSaved() {
         XCTAssertNil(SavedLayout.load(from: defaults))
     }
 
-    func testSaveThenLoadRoundTrips() throws {
-        SavedLayout.save(valid, to: defaults)
-
-        let loaded = try XCTUnwrap(SavedLayout.load(from: defaults))
-
-        XCTAssertTrue(NSDictionary(dictionary: loaded).isEqual(to: valid))
-    }
-
     func testSaveIgnoresInvalidReport() {
-        SavedLayout.save(report(width: 0.0), to: defaults)
-        SavedLayout.save(report(width: Double.nan), to: defaults)
+        SavedLayout.save(LayoutFixtures.rawReport(width: 0.0), to: defaults)
+        SavedLayout.save(LayoutFixtures.rawReport(width: Double.nan), to: defaults)
 
         XCTAssertNil(defaults.object(forKey: SavedLayout.defaultsKey))
         XCTAssertNil(SavedLayout.load(from: defaults))
     }
 
     func testSaveIgnoringInvalidKeepsPreviousValidReport() throws {
+        let valid = LayoutFixtures.rawReport()
         SavedLayout.save(valid, to: defaults)
-        SavedLayout.save(report(width: -1.0), to: defaults)
+        SavedLayout.save(LayoutFixtures.rawReport(width: -1.0), to: defaults)
 
-        let loaded = try XCTUnwrap(SavedLayout.load(from: defaults))
-
-        XCTAssertTrue(NSDictionary(dictionary: loaded).isEqual(to: valid))
+        assertSameReport(try XCTUnwrap(SavedLayout.load(from: defaults)), valid)
     }
 
     func testLoadIgnoresCorruptStoredValue() {

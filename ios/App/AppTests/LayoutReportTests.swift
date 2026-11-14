@@ -4,35 +4,31 @@ import Capacitor
 @testable import App
 
 final class LayoutReportTests: XCTestCase {
-    private let insets = UIEdgeInsets(top: 47, left: 3, bottom: 34, right: 5)
-
-    private func insetsDict(_ report: [String: Any]) -> [String: Double]? {
-        return report["insets"] as? [String: Double]
-    }
+    private let insets = LayoutFixtures.insets
 
     func testMakeProducesWidthAndInsetsKeysOnly() {
-        let report = LayoutReport.make(width: 390, insets: insets)
+        let report = LayoutFixtures.report()
 
         XCTAssertEqual(Set(report.keys), ["width", "insets"])
-        XCTAssertEqual(Set(insetsDict(report)?.keys.map { $0 } ?? []), ["top", "right", "bottom", "left"])
+        XCTAssertEqual(Set(LayoutFixtures.insetsDict(report)?.keys.map { $0 } ?? []), ["top", "right", "bottom", "left"])
     }
 
     func testMakeConvertsWidthToDouble() {
-        let report = LayoutReport.make(width: 393.5, insets: insets)
+        let report = LayoutFixtures.report(width: 393.5)
 
         XCTAssertEqual(report["width"] as? Double, 393.5)
     }
 
     func testMakeMapsEachInsetToItsOwnKey() {
-        let report = LayoutReport.make(width: 390, insets: insets)
+        let report = LayoutFixtures.report()
 
-        XCTAssertEqual(insetsDict(report), ["top": 47, "right": 5, "bottom": 34, "left": 3])
+        XCTAssertEqual(LayoutFixtures.insetsDict(report), ["top": 47, "right": 5, "bottom": 34, "left": 3])
     }
 
     func testMakeMatchesShapeAcceptedByParseReport() throws {
-        let report = LayoutReport.make(width: 390, insets: insets)
+        let report = LayoutFixtures.report()
         let width = try XCTUnwrap(report["width"] as? Double)
-        let parsedInsets = try XCTUnwrap(insetsDict(report))
+        let parsedInsets = try XCTUnwrap(LayoutFixtures.insetsDict(report))
 
         XCTAssertTrue(width.isFinite && width > 0)
         XCTAssertEqual(parsedInsets.count, 4)
@@ -40,7 +36,7 @@ final class LayoutReportTests: XCTestCase {
     }
 
     func testStartScriptSourceWrapsReportJSON() throws {
-        let report = LayoutReport.make(width: 390.25, insets: insets)
+        let report = LayoutFixtures.report(width: 390.25)
         let source = try XCTUnwrap(LayoutReport.startScriptSource(for: report))
         let prefix = "window.__LAYOUT_START__ = "
 
@@ -52,43 +48,28 @@ final class LayoutReportTests: XCTestCase {
             JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any]
         )
 
-        XCTAssertTrue(NSDictionary(dictionary: parsed).isEqual(to: report))
+        assertSameReport(parsed, report)
     }
 
     func testStartScriptSourceIsNilForNonSerialisableReport() {
         XCTAssertNil(LayoutReport.startScriptSource(for: ["width": Date()]))
     }
 
-    func testStartScriptSourceIsNilForNaNWidth() {
-        let report = LayoutReport.make(width: .nan, insets: insets)
-
-        XCTAssertNil(LayoutReport.startScriptSource(for: report))
+    func testStartScriptSourceIsNilForNonFiniteWidth() {
+        for bad in [CGFloat.nan, .infinity, -.infinity] {
+            XCTAssertNil(LayoutReport.startScriptSource(for: LayoutFixtures.report(width: bad)), "\(bad)")
+        }
     }
 
-    func testStartScriptSourceIsNilForInfiniteWidth() {
-        let report = LayoutReport.make(width: .infinity, insets: insets)
+    func testStartScriptSourceIsNilForNonFiniteInset() {
+        let broken = [
+            UIEdgeInsets(top: .nan, left: 3, bottom: 34, right: 5),
+            UIEdgeInsets(top: 47, left: 3, bottom: .infinity, right: 5)
+        ]
 
-        XCTAssertNil(LayoutReport.startScriptSource(for: report))
-    }
-
-    func testStartScriptSourceIsNilForNegativeInfiniteWidth() {
-        let report = LayoutReport.make(width: -.infinity, insets: insets)
-
-        XCTAssertNil(LayoutReport.startScriptSource(for: report))
-    }
-
-    func testStartScriptSourceIsNilForNaNInset() {
-        let broken = UIEdgeInsets(top: .nan, left: 3, bottom: 34, right: 5)
-        let report = LayoutReport.make(width: 390, insets: broken)
-
-        XCTAssertNil(LayoutReport.startScriptSource(for: report))
-    }
-
-    func testStartScriptSourceIsNilForInfiniteInset() {
-        let broken = UIEdgeInsets(top: 47, left: 3, bottom: .infinity, right: 5)
-        let report = LayoutReport.make(width: 390, insets: broken)
-
-        XCTAssertNil(LayoutReport.startScriptSource(for: report))
+        for insets in broken {
+            XCTAssertNil(LayoutReport.startScriptSource(for: LayoutFixtures.report(insets: insets)), "\(insets)")
+        }
     }
 
     func testEventIsRotateWhileTransitioning() {
@@ -100,30 +81,52 @@ final class LayoutReportTests: XCTestCase {
     }
 
     func testIsRepeatIsFalseWithoutALastReport() {
-        let report = LayoutReport.make(width: 390, insets: insets)
+        let report = LayoutFixtures.report()
 
         XCTAssertFalse(LayoutReport.isRepeat(report, of: nil))
     }
 
     func testIsRepeatIsTrueForIdenticalReport() {
-        let report = LayoutReport.make(width: 390, insets: insets)
-        let same = LayoutReport.make(width: 390, insets: insets)
-
-        XCTAssertTrue(LayoutReport.isRepeat(report, of: same))
+        XCTAssertTrue(LayoutReport.isRepeat(LayoutFixtures.report(), of: LayoutFixtures.report()))
     }
 
     func testIsRepeatIsFalseWhenWidthDiffers() {
-        let last = LayoutReport.make(width: 390, insets: insets)
-        let next = LayoutReport.make(width: 844, insets: insets)
+        let last = LayoutFixtures.report()
+        let next = LayoutFixtures.report(width: 844)
 
         XCTAssertFalse(LayoutReport.isRepeat(next, of: last))
     }
 
     func testIsRepeatIsFalseWhenOneInsetDiffers() {
-        let last = LayoutReport.make(width: 390, insets: insets)
+        let last = LayoutFixtures.report()
         let changed = UIEdgeInsets(top: 47, left: 3, bottom: 0, right: 5)
-        let next = LayoutReport.make(width: 390, insets: changed)
+        let next = LayoutFixtures.report(insets: changed)
 
         XCTAssertFalse(LayoutReport.isRepeat(next, of: last))
+    }
+
+    func testPayloadStripsTheChipOnRotate() {
+        let report = LayoutFixtures.report(chip: LayoutFixtures.island)
+
+        let payload = LayoutReport.payload(for: report, as: LayoutReport.rotateEvent, duration: 0.3)
+
+        assertSameReport(payload, LayoutFixtures.report())
+    }
+
+    func testPayloadAddsAPositiveDurationToTheChipOnMeasure() {
+        let report = LayoutFixtures.report(chip: LayoutFixtures.island)
+
+        let payload = LayoutReport.payload(for: report, as: LayoutReport.measureEvent, duration: 0.3)
+
+        XCTAssertEqual(LayoutFixtures.chipDict(payload)?[StatusChip.durationKey] as? Double, 0.3)
+        XCTAssertEqual(LayoutFixtures.insetsDict(payload), LayoutFixtures.insetsDict(report))
+    }
+
+    func testPayloadAddsAPositiveDurationToTheChipOnChip() {
+        let report = LayoutFixtures.report(chip: LayoutFixtures.island)
+
+        let payload = LayoutReport.payload(for: report, as: LayoutReport.chipEvent, duration: 0.3)
+
+        XCTAssertEqual(LayoutFixtures.chipDict(payload)?[StatusChip.durationKey] as? Double, 0.3)
     }
 }

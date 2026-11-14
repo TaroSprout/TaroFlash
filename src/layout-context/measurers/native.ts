@@ -1,11 +1,13 @@
 import { listenToLayoutPlugin } from '@/platform/layout'
 import type { Insets, Measurement } from '../frame-rule'
-import type { MeasureCause, Measurer } from '../context'
+import type { ChipSink, MeasureCause, MeasureSink, Measurer, StatusChip } from '../context'
 import { createWebMeasurer } from './web'
+
+export type NativeReport = Measurement & { status_chip?: StatusChip }
 
 declare global {
   interface Window {
-    __LAYOUT_START__?: Measurement
+    __LAYOUT_START__?: NativeReport
   }
 }
 
@@ -32,10 +34,29 @@ function parseInsets(value: unknown): Insets | undefined {
   }
 }
 
-export function parseReport(value: unknown): Measurement | undefined {
+function isPositiveNumber(value: unknown): value is number {
+  return isFiniteNumber(value) && value > 0
+}
+
+export function parseStatusChip(value: unknown): StatusChip | undefined {
   if (typeof value !== 'object' || value === null) return undefined
 
-  const { width, insets } = value as Record<string, unknown>
+  const { x, y, width, height, duration } = value as Record<string, unknown>
+
+  if (!isFiniteNumber(x) || !isFiniteNumber(y)) return undefined
+  if (!isPositiveNumber(width) || !isPositiveNumber(height)) return undefined
+
+  const chip: StatusChip = { x, y, width, height }
+
+  if (isPositiveNumber(duration)) chip.duration = duration
+
+  return chip
+}
+
+export function parseReport(value: unknown): NativeReport | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+
+  const { width, insets, status_chip } = value as Record<string, unknown>
 
   if (!isFiniteNumber(width) || width <= 0) return undefined
 
@@ -43,12 +64,23 @@ export function parseReport(value: unknown): Measurement | undefined {
 
   if (!parsed_insets) return undefined
 
-  return { width, insets: parsed_insets }
+  const chip = parseStatusChip(status_chip)
+
+  if (!chip) return { width, insets: parsed_insets }
+
+  return { width, insets: parsed_insets, status_chip: chip }
+}
+
+function chipOf(value: unknown): StatusChip | null {
+  if (typeof value !== 'object' || value === null) return null
+
+  return parseStatusChip((value as Record<string, unknown>).status_chip) ?? null
 }
 
 export function createNativeMeasurer(): Measurer {
   const fallback = createWebMeasurer()
-  let report: ((measurement: Measurement, cause?: MeasureCause) => void) | undefined
+  let report: MeasureSink | undefined
+  let report_chip: ChipSink | undefined
   let unlisteners: (() => void)[] = []
   let silence_timer: ReturnType<typeof setTimeout> | undefined
   let has_plugin_reported = false
@@ -74,39 +106,50 @@ export function createNativeMeasurer(): Measurer {
   }
 
   function onPluginMessage(message: unknown, cause?: MeasureCause) {
-    const measurement = parseReport(message)
+    const parsed = parseReport(message)
 
-    if (!report || !measurement) return
+    if (!report || !parsed) return
+
+    const { status_chip, ...measurement } = parsed
 
     has_plugin_reported = true
     stopFallback()
     report(measurement, cause)
+
+    if (cause !== 'rotation') report_chip?.(status_chip ?? null)
   }
 
-  function listen() {
-    unlisteners = [
-      listenToLayoutPlugin('rotate', (message) => onPluginMessage(message, 'rotation')),
-      listenToLayoutPlugin('measure', (message) => onPluginMessage(message))
-    ]
+  function applyStart({ status_chip, ...measurement }: NativeReport) {
+    has_plugin_reported = true
+    report?.(measurement)
+    if (status_chip) report_chip?.(status_chip)
   }
 
-  function start(on_measure: (measurement: Measurement, cause?: MeasureCause) => void) {
+  function onChipMessage(message: unknown) {
+    const chip = chipOf(message)
+
+    report_chip?.(chip)
+  }
+
+  function start(on_measure: MeasureSink, on_chip?: ChipSink) {
     report = on_measure
+    report_chip = on_chip
 
     const starting_values = parseReport(window.__LAYOUT_START__)
 
-    if (starting_values) {
-      has_plugin_reported = true
-      on_measure(starting_values)
-    } else {
-      silence_timer = setTimeout(startFallback, PLUGIN_SILENCE_MS)
-    }
+    if (starting_values) applyStart(starting_values)
+    else silence_timer = setTimeout(startFallback, PLUGIN_SILENCE_MS)
 
-    listen()
+    unlisteners = [
+      listenToLayoutPlugin('rotate', (message) => onPluginMessage(message, 'rotation')),
+      listenToLayoutPlugin('measure', (message) => onPluginMessage(message)),
+      listenToLayoutPlugin('chip', onChipMessage)
+    ]
   }
 
   function stop() {
     report = undefined
+    report_chip = undefined
     stopFallback()
 
     for (const unlisten of unlisteners) unlisten()

@@ -2,6 +2,7 @@ import type { ShallowRef } from 'vue'
 import { WIDTH_LINES } from '@/utils/width-lines'
 import { frameRule, isSameAnswer, type LayoutAnswer, type Measurement } from './frame-rule'
 import type { MeasureCause } from './context'
+import { createFrameBatch } from './frame-batch'
 
 export type MeasureScheduler = {
   onMeasure: (measurement: Measurement, cause?: MeasureCause) => void
@@ -10,8 +11,6 @@ export type MeasureScheduler = {
 
 export function createMeasureScheduler(answer: ShallowRef<LayoutAnswer | null>): MeasureScheduler {
   let has_reported = false
-  let frame_id: number | undefined
-  let pending: Measurement | undefined
   let held: Measurement | undefined
 
   function apply(measurement: Measurement) {
@@ -22,24 +21,14 @@ export function createMeasureScheduler(answer: ShallowRef<LayoutAnswer | null>):
     answer.value = next
   }
 
-  function flush() {
-    frame_id = undefined
-    if (pending) apply(pending)
-    pending = undefined
-  }
-
-  function cancelFrame() {
-    if (frame_id !== undefined) cancelAnimationFrame(frame_id)
-    frame_id = undefined
-    pending = undefined
-  }
+  const batch = createFrameBatch(apply)
 
   function release() {
     const measurement = held
 
     window.removeEventListener('resize', release)
     held = undefined
-    cancelFrame()
+    batch.cancel()
 
     if (measurement) apply(measurement)
   }
@@ -53,7 +42,7 @@ export function createMeasureScheduler(answer: ShallowRef<LayoutAnswer | null>):
     if (!held) window.addEventListener('resize', release)
 
     held = measurement
-    cancelFrame()
+    batch.cancel()
   }
 
   function onMeasure(measurement: Measurement, cause?: MeasureCause) {
@@ -65,14 +54,13 @@ export function createMeasureScheduler(answer: ShallowRef<LayoutAnswer | null>):
 
     if (cause === 'rotation' || held) return hold(measurement)
 
-    pending = measurement
-    frame_id ??= requestAnimationFrame(flush)
+    batch.queue(measurement)
   }
 
   function cancel() {
     window.removeEventListener('resize', release)
     held = undefined
-    cancelFrame()
+    batch.cancel()
   }
 
   return { onMeasure, cancel }
