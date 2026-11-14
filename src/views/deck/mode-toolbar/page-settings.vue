@@ -5,7 +5,7 @@ import OverlayLayer from '@/overlay/layer.vue'
 import type { PlacementOption } from '@/overlay/types'
 import PageSettingsPanel from './page-settings-panel.vue'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useBelowMobileDockBreakpoint } from '@/components/mobile-dock/use-mobile-dock'
 import { computed, inject, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ButtonProps } from '@/components/ui-kit/button.vue'
@@ -19,7 +19,7 @@ const { size = 'base' } = defineProps<PageSettingsProps>()
 const { t } = useI18n()
 
 const { is_page_settings_open, openPageSettings, closePageSettings } = inject(deckViewShellKey)!
-const is_mobile = useMatchMedia('w<md')
+const is_mobile = useBelowMobileDockBreakpoint('md')
 const trigger = useTemplateRef<HTMLElement>('trigger')
 
 const PLACEMENT: PlacementOption = {

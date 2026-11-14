@@ -2,7 +2,7 @@
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button.vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMediaQuery } from '@/composables/ui/media-query'
 
 type BackKeyProps = {
   look?: 'inverted' | 'faceless' | 'solid'
@@ -13,7 +13,7 @@ const { look = 'inverted' } = defineProps<BackKeyProps>()
 const router = useRouter()
 const { t } = useI18n()
 
-const is_narrow = useMatchMedia('w<sm')
+const is_narrow = useMediaQuery('not all and (min-width: 640px)')
 
 function onBack() {
   if (router.options.history.state.back) router.go(-1)

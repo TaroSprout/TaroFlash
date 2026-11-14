@@ -62,7 +62,7 @@ function onScrubMove(e: PointerEvent) {
     <span
       v-if="layout === 'inline'"
       data-testid="scrubber__current"
-      class="hidden shrink-0 text-base text-ink-muted tabular-nums sm:block"
+      class="hidden shrink-0 text-base text-ink-muted tabular-nums reader-sm:block"
     >
       {{ current_label }}
     </span>
@@ -95,7 +95,7 @@ function onScrubMove(e: PointerEvent) {
     <span
       v-if="layout === 'inline'"
       data-testid="scrubber__duration"
-      class="hidden shrink-0 text-base text-ink-muted tabular-nums sm:block"
+      class="hidden shrink-0 text-base text-ink-muted tabular-nums reader-sm:block"
     >
       {{ duration_label }}
     </span>

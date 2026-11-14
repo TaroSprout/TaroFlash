@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { onUnmounted } from 'vue'
-import { DEFAULT_BREAKPOINT, useMobileDock } from './use-mobile-dock'
-import type { BreakpointKey } from '@/composables/ui/media-query'
+import { DEFAULT_BREAKPOINT, useMobileDock, type MobileDockBreakpoint } from './use-mobile-dock'
 
 type MobileDockProps = {
   // Width below which the host shows itself for this fill's content.
-  breakpoint?: BreakpointKey
+  breakpoint?: MobileDockBreakpoint
 }
 
 const { breakpoint = DEFAULT_BREAKPOINT } = defineProps<MobileDockProps>()

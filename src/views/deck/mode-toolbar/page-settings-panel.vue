@@ -7,7 +7,7 @@ import {
   type CardGridSize,
   type CardSortKey
 } from '@/views/deck/composables/view-shell'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useBelowMobileDockBreakpoint } from '@/components/mobile-dock/use-mobile-dock'
 import { inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -15,7 +15,7 @@ const { t } = useI18n()
 
 const { grid_size, setGridSize, grid_face, setGridFace, sort_by, setSortBy, closePageSettings } =
   inject(deckViewShellKey)!
-const is_mobile = useMatchMedia('w<md')
+const is_mobile = useBelowMobileDockBreakpoint('md')
 
 const face_options = [
   { value: 'front' as const, label: t('deck-view.page-settings.face-front') },
@@ -35,7 +35,7 @@ const sort_options = [
 </script>
 
 <template>
-  <div data-testid="page-settings-panel" class="flex w-full md:w-70 pb-8 flex-col gap-6">
+  <div data-testid="page-settings-panel" class="flex w-full min-[832px]:w-70 pb-8 flex-col gap-6">
     <header
       data-testid="page-settings-panel__header"
       class="grid w-full grid-cols-[1fr_auto_1fr] items-center"
@@ -63,7 +63,7 @@ const sort_options = [
     <div
       data-palette="blue"
       data-testid="page-settings-panel__settings"
-      class="mx-auto flex w-full max-w-70 md:max-w-60 flex-col gap-4"
+      class="mx-auto flex w-full max-w-70 min-[832px]:max-w-60 flex-col gap-4"
     >
       <div data-testid="page-settings-panel__face" class="flex flex-col gap-2">
         <span class="text-sm text-ink-muted">

@@ -21,11 +21,11 @@ import MemberPolaroid from '@/components/member/member-polaroid.vue'
       <template #body>
         <div
           data-testid="dashboard-actions-panel-skeleton__body-block"
-          class="bg-skeleton rounded-4 shimmer max-mxl:hidden relative h-30 w-full"
+          class="bg-skeleton rounded-4 shimmer max-content-mxl:hidden relative h-30 w-full"
         ></div>
         <div
           data-testid="dashboard-actions-panel-skeleton__body-block"
-          class="bg-skeleton rounded-4 shimmer max-mxl:hidden! relative h-14 w-full"
+          class="bg-skeleton rounded-4 shimmer max-content-mxl:hidden! relative h-14 w-full"
         ></div>
       </template>
     </dashboard-actions-panel-shell>

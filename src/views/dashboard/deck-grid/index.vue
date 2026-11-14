@@ -3,7 +3,7 @@ import { computed, onMounted, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import DeckGridItem from './item.vue'
 import NewDeckCard from '@/components/deck/new-deck-card.vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useColumnWidth } from '@/composables/ui/column-width'
 import { popDeckIn, popDeckOut } from '@/utils/animations/deck-grid'
 import { useDeckGridReorder } from './use-deck-grid-reorder'
 import { useDeckGrace } from '@/composables/deck/grace'
@@ -22,15 +22,15 @@ const emit = defineEmits<{
 }>()
 
 const router = useRouter()
-const is_md = useMatchMedia('w>=md')
 const { creating_deck, createNewDeck } = useNewDeckAction()
+const container_el = useTemplateRef<HTMLElement>('container_el')
+const is_md = useColumnWidth(container_el, 'content').atLeast('--column-content-md')
 
 /**
  * Drives the reorder-grid geometry (cell width per breakpoint); the cards
  * themselves are fluid and just fill the positioned cells.
  */
 const size = computed(() => (is_md.value ? 'sm' : 'xs'))
-const container_el = useTemplateRef<HTMLElement>('container_el')
 
 const reorder = useDeckGridReorder(
   container_el,

@@ -3,15 +3,16 @@ import ModeView from './mode-view.vue'
 import ModeSelect from './mode-select.vue'
 import { computed, inject } from 'vue'
 import { cardEditorKey } from '@/views/deck/composables'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useLayoutContext } from '@/layout-context/context'
 import { toolbarSwap } from '@/utils/animations/toolbar-swap'
 
 const { selection } = inject(cardEditorKey)!
+const { answer } = useLayoutContext()
 
 // The hero's own bulk-actions overlay only shows at xl (see deck-hero/index.vue)
 // — between md and xl it isn't sticky, so this toolbar (already sticky at
 // every width it renders at) absorbs bulk-select there instead.
-const is_desktop = useMatchMedia('w>=xl')
+const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
 const toolbarComponent = computed(() =>
   selection.is_selecting.value && !is_desktop.value ? ModeSelect : ModeView
 )

@@ -14,7 +14,7 @@ const { close, dismiss } = useLayerContext()
     data-palette="blue"
     :title="t('login-dialog.heading')"
     @close="dismiss"
-    class="md:max-w-100"
+    class="max-w-100 overlay-downgrade-flush:max-w-none"
   >
     <div data-testid="login-sheet__body" class="flex flex-col items-center p-4">
       <login-dialog :close="close" />
