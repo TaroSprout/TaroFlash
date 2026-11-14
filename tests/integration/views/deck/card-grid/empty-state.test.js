@@ -281,8 +281,9 @@ describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
   })
 
   test('measures its own content column against the sm token to detect a compact layout', () => {
-    mount()
+    const wrapper = mount()
     expect(useColumnWidthMock).toHaveBeenCalledWith(expect.anything(), 'content')
+    expect(useColumnWidthMock.mock.calls[0][0].value).toBe(wrapper.element)
     expect(atLeastMock).toHaveBeenCalledWith('--column-content-sm')
   })
 

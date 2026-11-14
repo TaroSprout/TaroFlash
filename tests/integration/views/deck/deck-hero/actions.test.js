@@ -384,9 +384,9 @@ describe('deck-hero/actions', () => {
       expect(editKey(wrapper).exists()).toBe(true)
     })
 
-    test('shows before the layout answer exists', () => {
+    test('is hidden before the layout answer exists', () => {
       const wrapper = mount({ no_layout: true, shell: makeShell() })
-      expect(editKey(wrapper).exists()).toBe(true)
+      expect(editKey(wrapper).exists()).toBe(false)
     })
 
     test.each(['side-dock', 'desktop'])('is hidden in the %s layout', (layout_mode) => {
