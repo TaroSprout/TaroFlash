@@ -8,16 +8,20 @@ import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-
 
 // ── Module-level mocks ────────────────────────────────────────────────────────
 
-const matchMediaMock = vi.fn()
+const { roomy, atLeastMock, useColumnWidthMock } = vi.hoisted(() => {
+  const atLeastMock = vi.fn()
+  return {
+    roomy: { value: null },
+    atLeastMock,
+    useColumnWidthMock: vi.fn(() => ({ atLeast: atLeastMock }))
+  }
+})
+
+vi.mock('@/composables/ui/column-width', () => ({ useColumnWidth: useColumnWidthMock }))
 
 const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { value: null } }))
 vi.mock('@/layout-context/context', () => ({
   useLayoutContext: () => ({ answer: layoutAnswer })
-}))
-
-vi.mock('@/composables/ui/media-query', () => ({
-  useMediaQuery: () => ({ value: false }),
-  useMatchMedia: (...args) => matchMediaMock(...args)
 }))
 
 // Stub GSAP so any animation hooks from child stubs don't throw
@@ -111,14 +115,8 @@ function mount({
   props = {},
   shell
 } = {}) {
-  // isCompact drives w<sm (base vs md skeleton size); isMobile drives w<md
-  // (desktop mode-stack vs mobile editor for the create button).
   layoutAnswer.value = { layout_mode: isMobile ? 'bottom-dock' : 'side-dock' }
-  matchMediaMock.mockImplementation((token) => {
-    if (token === 'w<sm') return ref(isCompact)
-    if (token === 'w<md') return ref(isMobile)
-    return ref(false)
-  })
+  roomy.value = ref(!isCompact)
 
   const provide = {
     [cardEditorKey]: editor ?? makeEditor(),
@@ -143,8 +141,10 @@ function mount({
 
 describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
   beforeEach(() => {
-    matchMediaMock.mockReset()
-    matchMediaMock.mockReturnValue(ref(false)) // default: wide screen → md
+    roomy.value = ref(true)
+    atLeastMock.mockReset()
+    atLeastMock.mockImplementation(() => roomy.value)
+    useColumnWidthMock.mockClear()
   })
 
   // ── Structure / testids ─────────────────────────────────────
@@ -280,11 +280,19 @@ describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
     expect(icon.attributes('data-src')).toBe('card-deck')
   })
 
-  // ── useMatchMedia called with correct breakpoint ──────────────────────────
-
-  test('calls useMatchMedia with the "w<sm" token to detect compact layout', () => {
+  test('measures its own content column against the sm token to detect a compact layout', () => {
     mount()
-    expect(matchMediaMock).toHaveBeenCalledWith('w<sm')
+    expect(useColumnWidthMock).toHaveBeenCalledWith(expect.anything(), 'content')
+    expect(atLeastMock).toHaveBeenCalledWith('--column-content-sm')
+  })
+
+  test('the skeleton follows the column when it crosses the sm token', async () => {
+    const wrapper = mount()
+    roomy.value.value = false
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-testid="card-grid-skeleton-stub"]').attributes('data-size')).toBe(
+      'base'
+    )
   })
 
   // ── New prop surface (icon/message/show_button/size) ────────

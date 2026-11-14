@@ -1,6 +1,21 @@
-import { describe, test, expect } from 'vite-plus/test'
+import { describe, test, expect, vi } from 'vite-plus/test'
 import { ref } from 'vue'
-import { useCardGrid } from '@/views/deck/card-grid/use-card-grid'
+
+const { answer } = vi.hoisted(() => ({ answer: { value: null } }))
+vi.mock('@/layout-context/context', async () => {
+  const { shallowRef } = await import('vue')
+  answer.value = null
+  const real = shallowRef(null)
+  Object.defineProperty(answer, 'value', {
+    get: () => real.value,
+    set: (v) => {
+      real.value = v
+    }
+  })
+  return { useLayoutContext: () => ({ answer: real }) }
+})
+
+import { useCardGridAlign, useCardGrid } from '@/views/deck/card-grid/use-card-grid'
 
 // Module-private constants:
 //   XL_CARD_WIDTH = 260, XL_GAP = 8
@@ -45,15 +60,21 @@ describe('useCardGrid', () => {
 
   // ── grid_classes — static constant ────────────────────────────────────────
 
-  test('grid_classes is the static array [grid, justify-center]', () => {
+  test('grid_classes centers the grid by default', () => {
     const { grid_classes } = useCardGrid('md')
-    expect(grid_classes).toEqual(['grid', 'justify-center'])
+    expect(grid_classes.value).toEqual(['grid', 'justify-center'])
   })
 
-  test('grid_classes is the same reference across calls (module constant)', () => {
-    const { grid_classes: a } = useCardGrid('base')
-    const { grid_classes: b } = useCardGrid('xl')
-    expect(a).toBe(b)
+  test('grid_classes start-aligns the grid for align "start"', () => {
+    const { grid_classes } = useCardGrid('md', 0, 0, 'start')
+    expect(grid_classes.value).toEqual(['grid', 'justify-start'])
+  })
+
+  test('grid_classes follows a reactive align', () => {
+    const align = ref('center')
+    const { grid_classes } = useCardGrid('md', 0, 0, align)
+    align.value = 'start'
+    expect(grid_classes.value).toEqual(['grid', 'justify-start'])
   })
 
   // ── reactivity — accepts a MaybeRefOrGetter ───────────────────────────────
@@ -183,5 +204,49 @@ describe('useCardGrid', () => {
     const row0 = itemPosition(0).y
     const row1 = itemPosition(3).y // first item of next row (columns=3)
     expect(row1 - row0).toBeCloseTo(row_pitch.value)
+  })
+
+  test('itemPosition with align "start" puts the first column at x = 0', () => {
+    const { itemPosition } = useCardGrid('xl', 1000, 5, 'start')
+    expect(itemPosition(0).x).toBe(0)
+    expect(itemPosition(3).x).toBe(0)
+  })
+
+  test('itemPosition with align "start" keeps the column pitch', () => {
+    const { itemPosition } = useCardGrid('xl', 1000, 5, 'start')
+    expect(itemPosition(1).x).toBeCloseTo(268)
+    expect(itemPosition(2).x).toBeCloseTo(536)
+  })
+
+  test('itemPosition re-centers when align flips from "start" to "center"', () => {
+    const align = ref('start')
+    const { itemPosition } = useCardGrid('xl', 1000, 5, align)
+    expect(itemPosition(0).x).toBe(0)
+    align.value = 'center'
+    expect(itemPosition(0).x).toBeCloseTo(102)
+  })
+})
+
+describe('useCardGridAlign', () => {
+  test.each([
+    ['side-dock', 'start'],
+    ['desktop', 'center'],
+    ['bottom-dock', 'center'],
+    ['phone', 'center']
+  ])('layout mode %s aligns the grid %s', (layout_mode, expected) => {
+    answer.value = { layout_mode }
+    expect(useCardGridAlign().value).toBe(expected)
+  })
+
+  test('centers before the layout answer exists', () => {
+    answer.value = null
+    expect(useCardGridAlign().value).toBe('center')
+  })
+
+  test('re-aligns when the layout mode changes', () => {
+    answer.value = { layout_mode: 'desktop' }
+    const align = useCardGridAlign()
+    answer.value = { layout_mode: 'side-dock' }
+    expect(align.value).toBe('start')
   })
 })

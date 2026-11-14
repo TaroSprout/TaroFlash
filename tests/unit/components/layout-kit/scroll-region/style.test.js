@@ -1,14 +1,12 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { PHONE_QUERY } from '@/components/layout-kit/paged-window/layout'
 
 // jsdom never evaluates @media, so the gutter's width-gated rule can only be
 // checked by reading the component's own <style> block text.
 const SFC_PATH = resolve(process.cwd(), 'src/components/layout-kit/scroll-region/index.vue')
 const sfc = readFileSync(SFC_PATH, 'utf-8')
-
-const THEME_CSS_PATH = resolve(process.cwd(), 'src/styles/main.css')
-const theme_css = readFileSync(THEME_CSS_PATH, 'utf-8')
 
 function styleBlock() {
   const start = sfc.indexOf('<style')
@@ -43,15 +41,14 @@ describe('scroll-region/index.vue — gutter width gate', () => {
   })
 })
 
-describe('scroll-region/index.vue — the hand-written breakpoint agrees with the md variant', () => {
-  test('the media query min-width matches --breakpoint-md in the theme config', () => {
-    const style = styleBlock()
-    const min_width_match = style.match(/min-width:\s*([\d.]+rem)/)
+describe('scroll-region/index.vue — the hand-written breakpoint agrees with the paged-window phone query', () => {
+  test('the media query min-width equals the phone query threshold', () => {
+    const min_width_match = styleBlock().match(/min-width:\s*([\d.]+)rem/)
     expect(min_width_match).not.toBeNull()
 
-    const breakpoint_match = theme_css.match(/--breakpoint-md:\s*([\d.]+rem)/)
-    expect(breakpoint_match).not.toBeNull()
+    const phone_match = PHONE_QUERY.match(/min-width:\s*([\d.]+)px/)
+    expect(phone_match).not.toBeNull()
 
-    expect(min_width_match[1]).toBe(breakpoint_match[1])
+    expect(parseFloat(min_width_match[1]) * 16).toBe(parseFloat(phone_match[1]))
   })
 })

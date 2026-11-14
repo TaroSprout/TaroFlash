@@ -2,7 +2,10 @@ import '@/styles/main.css'
 import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
 import { page } from 'vite-plus/test/browser/context'
+import { computed } from 'vue'
 import ReaderSkeleton from '@/views/reader/skeleton.vue'
+import { readerLayoutKey } from '@/views/reader/composables/reader-layout'
+import { readerLayout } from '@/utils/reader/layout'
 
 let wrapper
 let hosts = []
@@ -72,6 +75,48 @@ describe('ReaderSkeleton', () => {
 
       const frame = wrapper.find('[data-testid="reader-skeleton"]').element
       expect(getComputedStyle(frame).paddingLeft).toBe('0px')
+    })
+  })
+
+  describe('column ownership', () => {
+    test('without a reader it is its own reader column', () => {
+      wrapper = mount(ReaderSkeleton)
+
+      expect(wrapper.find('[data-testid="reader-skeleton"]').attributes('data-column')).toBe(
+        'reader'
+      )
+    })
+
+    test('inside a reader it leaves the column to the reader', () => {
+      const layout = computed(() =>
+        readerLayout({ width: 1000, height: 800, screen: 'lg', text_size: 'medium' })
+      )
+      wrapper = mount(ReaderSkeleton, { global: { provide: { [readerLayoutKey]: layout } } })
+
+      expect(wrapper.find('[data-testid="reader-skeleton"]').attributes('data-column')).toBe(
+        undefined
+      )
+    })
+
+    test('inside a reader it lays its pages out from the reader layout', async () => {
+      const layout = computed(() =>
+        readerLayout({ width: 1000, height: 800, screen: 'lg', text_size: 'medium' })
+      )
+      const host = document.createElement('div')
+      host.setAttribute('data-column', 'reader')
+      host.style.cssText = 'width: 1000px; --header-height: 0px'
+      document.body.appendChild(host)
+      hosts.push(host)
+      wrapper = mount(ReaderSkeleton, {
+        attachTo: host,
+        global: { provide: { [readerLayoutKey]: layout } }
+      })
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      await flushPromises()
+
+      const primary = wrapper.find('[data-testid="reader-skeleton__primary"]')
+      expect(primary.element.style.width).toBe(`${layout.value.page_width}px`)
+      expect(wrapper.find('[data-testid="reader-skeleton__secondary"]').exists()).toBe(true)
     })
   })
 })
