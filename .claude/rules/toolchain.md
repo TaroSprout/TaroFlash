@@ -42,6 +42,12 @@ Always use `vp` — never `pnpm`, `npm`, `vitest`, `oxlint`, `oxfmt` directly.
   `node_modules` — Vitest loads two mismatched runner instances, and the failures (collection errors,
   a `vi.mock` deadlock) look like broken test infra rather than a binary-path mistake.
 
+## Code lookups
+
+- **Reach for `ripwire` before a `grep` plus whole-file reads** when locating code, its callers, or
+  a `.claude/` doc — commands, the `.vue` blind spot, and the quality gate live in
+  [`ripwire`](../knowledge/ripwire.md), read by name.
+
 ## Spokes
 
 - [`commands`](./toolchain/commands.md) — the full `vp` command list

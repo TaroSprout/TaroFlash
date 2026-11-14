@@ -1,16 +1,16 @@
 ---
 name: review-work
-description: The code-review swarm `/work` runs before opening any PR — one review pass over a diff for a single concern (`--concern <name>`, e.g. `comment-placement`, `comment-authoring`, `code-style`, `test-authoring`, `test-integrity`, `decision-conformance`) held against that concern's review lens with strong prejudice. A concern is a rule-family lens (every changed line held against a rule file), a semantic lens reasoning relationally (`test-integrity`, `decision-conformance`), or a placement lens producing a brief for another agent to act on (`comment-placement`). Report-only: it never edits or commits; the caller routes the fixes or, for `comment-placement`, dispatches `comment-author` from its brief. `/work` § 4e fans out one `swarm-reviewer` per concern in the roster below over the integration branch; standalone it runs every concern over the current branch. Trigger on `/review-work`, "review the work", "harness review", "check comment/code-style/test conformance". `/code-review` stays the separate, general correctness/bug-hunt tool — this swarm's lenses stay bounded to the roster below.
+description: The code-review swarm `/work` runs before opening any PR — one review pass over a diff for a single concern (`--concern <name>`, e.g. `comment-placement`, `comment-authoring`, `code-style`, `test-authoring`, `test-integrity`, `decision-conformance`, `quality-delta`) held against that concern's review lens with strong prejudice. A concern is a rule-family lens (every changed line held against a rule file), a semantic lens reasoning relationally (`test-integrity`, `decision-conformance`), a measured lens reading `ripwire --quality-delta`'s gating rows (`quality-delta`), or a placement lens producing a brief for another agent to act on (`comment-placement`). Report-only: it never edits or commits; the caller routes the fixes or, for `comment-placement`, dispatches `comment-author` from its brief. `/work` § 4e fans out one `swarm-reviewer` per concern in the roster below except `comment-placement` and `comment-authoring` over the integration branch; standalone it runs every concern over the current branch. Trigger on `/review-work`, "review the work", "harness review", "check comment/code-style/test conformance". `/code-review` stays the separate, general correctness/bug-hunt tool — this swarm's lenses stay bounded to the roster below.
 allowed-tools: Read, Grep, Glob, Bash
 arguments:
   - name: --concern <name>
-    description: The single concern to enforce — a row in the Concern roster (`comment-placement`, `comment-authoring`, `code-style`, `test-authoring`, `test-integrity`, `decision-conformance`). Omit to run every roster row in sequence, for standalone human use.
+    description: The single concern to enforce — a row in the Concern roster (`comment-placement`, `comment-authoring`, `code-style`, `test-authoring`, `test-integrity`, `decision-conformance`, `quality-delta`). Omit to run every roster row in sequence, for standalone human use.
   - name: --decisions <path>
     description: For `decision-conformance` only — the decisions file `/work` § 4e has `board-agent` write, holding every approved `Decided` item on the run's epics and the full body of every Story contract its tickets build. Without it the concern reports that it was skipped.
   - name: --base <ref>
-    description: The ref to diff against for scope (default `master`). Everything the tree changed since `<ref>` is in scope. For `comment-authoring` in the § 4e pipeline, the caller passes the tip just before the `comment-author` sweep landed, so the diff is exactly the sweep's own commits, never the builders' diff.
+    description: The ref to diff against for scope (default `master`). Everything the tree changed since `<ref>` is in scope. For `comment-authoring`, the caller passes the tip just before the `comment-author` sweep landed, so the diff is exactly the sweep's own commits, never the builders' diff.
 argument-hint: '[--concern <name>] [--base <ref>] [--decisions <path>]'
-lastUpdated: 2026-11-12T00:00:00Z
+lastUpdated: 2026-11-13T00:00:00Z
 ---
 
 ## What this skill does
@@ -22,8 +22,9 @@ per-line. A **semantic lens** (`test-integrity`) reasons about the changed set r
 it's how this swarm catches a conflict that only exists once two branches merge, which no per-line
 pass over either branch alone could see. A **placement lens** (`comment-placement`) also reasons
 relationally, but its output is a **brief for `comment-author`**, not a findings list — see its
-roster row. **Report-only** — each finding names its location, the rule and gate it fails, and the
-concrete change; the skill never edits, never commits, never opens a PR. The caller routes the fixes,
+roster row. A **measured lens** (`quality-delta`) judges nothing by eye — it reports the gating rows
+`ripwire` measured across the whole diff. **Report-only** — each finding names its location, the
+rule and gate it fails, and the concrete change; the skill never edits, never commits, never opens a PR. The caller routes the fixes,
 or — for `comment-placement` — dispatches `comment-author` from the brief.
 
 `comment-authoring` reviews **`comment-author`'s sweep output**, never a builder's diff — builders
@@ -32,7 +33,7 @@ hold a comment against until the sweep lands. There is no absence lens: the gold
 itself, and a stray builder comment is exactly what this lens's post-sweep pass catches.
 
 `/work` § 4e fans out one [`swarm-reviewer`](../../agents/swarm-reviewer.md) per concern in the roster
-below, all over the **integration branch** — one diff carrying every landed branch — after the
+below except `comment-placement` and `comment-authoring`, all over the **integration branch** — one diff carrying every landed branch — after the
 live-review round closes and before any PR opens. Each reviewer runs this skill with one `--concern`,
 so the swarm scales with the roster, not the branch count. The orchestrator attributes each finding
 to the branch that owns it and routes the fix (§ 4d). Standalone, with no `--concern`, this runs
@@ -58,6 +59,7 @@ a rule file — no new agent, no change to `/work` § 4e.
 | `test-authoring`       | rule-family | [`test-authoring`](../../rules/test-authoring.md); for `ios/App/AppTests/**`, its [`ios`](../../rules/test-authoring/ios.md) spoke instead | `tests/**`, `supabase/functions/**/*.test.ts`, `ios/App/AppTests/**`                                       | sonnet |
 | `test-integrity`       | semantic    | [`test-authoring/integrity`](../../rules/test-authoring/integrity.md) + the [`ios`](../../rules/test-authoring/ios.md) spoke               | `tests/**`, `supabase/functions/**/*.test.ts`, `ios/App/AppTests/**`, `ios/App/App/**/*.swift`             | opus   |
 | `decision-conformance` | semantic    | the `--decisions` file: every approved `Decided` item on the run's epics, plus each ticket's Story contract                                | `src/**`, `supabase/**`, `ios/**`                                                                          | opus   |
+| `quality-delta`        | measured    | [`ripwire`](../../knowledge/ripwire.md) — its `## The quality gate` and `## The .vue blind spot` clusters                                  | every changed path ripwire indexes — `.vue` files are outside it                                           | sonnet |
 
 ## Strong prejudice
 
@@ -133,6 +135,11 @@ altitude. Hold every changed line against the concern's rule family:
   the spoke's `## iOS tests` lenses: a test whose label doesn't match the path it runs, an assertion
   on a path that raises an Objective-C exception, and a Swift producer shape drifting from the TS
   parser that consumes it.
+
+- **`quality-delta`** — run `ripwire . --quality-delta=<base>..HEAD` and report every `gating="1"`
+  row as a finding: its `kind`, `members` or `sym`, and `p=` location, with the required edit
+  (extract the shared helper, split the function, reuse the existing helper the row names). Rows
+  without `gating="1"` aren't findings. A missing binary is reported as `skipped`, never `clean`.
 
 - **`decision-conformance`** — read the decisions file, then the whole diff against it: a change that
   contradicts a decision or a Story contract, a decision or contract term touching the run's tickets
