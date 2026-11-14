@@ -97,12 +97,24 @@ describe('selectMode', () => {
     expect(remove.palette).toBe('danger')
   })
 
-  test('select-all mode enables them with no explicit count', () => {
-    const [, , move] = keysOf(
+  test('select-all mode with every card unticked keeps them disabled and badges delete 0', () => {
+    const [, , move, export_key, remove] = keysOf(
       selectMode(makeSelection({ select_all: true }), makeActions()).keys({ leave: vi.fn() })
     )
 
-    expect(move.disabled).toBe(false)
+    expect([move.disabled, export_key.disabled, remove.disabled]).toEqual([true, true, true])
+    expect(remove.badge).toBe(0)
+  })
+
+  test('select-all mode with a positive count enables them', () => {
+    const [, , move, export_key, remove] = keysOf(
+      selectMode(makeSelection({ select_all: true, count: 4 }), makeActions()).keys({
+        leave: vi.fn()
+      })
+    )
+
+    expect([move.disabled, export_key.disabled, remove.disabled]).toEqual([false, false, false])
+    expect(remove.badge).toBe(4)
   })
 
   test('the select-all key toggles, and flips its icon once every card is selected', () => {

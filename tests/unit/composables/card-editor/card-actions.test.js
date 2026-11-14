@@ -596,6 +596,19 @@ describe('useCardActions', () => {
       expect(mockNotice.error).not.toHaveBeenCalled()
     })
 
+    test('toasts the export error when the all-cards fetch fails', async () => {
+      const all_cards_query = {
+        refetch: vi.fn().mockResolvedValue({ status: 'error', data: undefined })
+      }
+      const { actions } = makeActions({ all_cards_query })
+
+      await actions.onExportCards()
+
+      expect(mockNotice.error).toHaveBeenCalledExactlyOnceWith('toast.error.cards-export-failed')
+      expect(mockShareFile).not.toHaveBeenCalled()
+      expect(mockNotice.success).not.toHaveBeenCalled()
+    })
+
     test('is a no-op on an empty deck: no download, no toast', async () => {
       const { actions } = makeActions({ all_cards_query: makeAllCardsQuery([]) })
 
@@ -603,6 +616,7 @@ describe('useCardActions', () => {
 
       expect(mockShareFile).not.toHaveBeenCalled()
       expect(mockNotice.success).not.toHaveBeenCalled()
+      expect(mockNotice.error).not.toHaveBeenCalled()
     })
   })
 
@@ -629,6 +643,20 @@ describe('useCardActions', () => {
 
       expect(all_cards_query.refetch).toHaveBeenCalledOnce()
       expect(mockCardsToCsv).toHaveBeenCalledWith([all_cards[0], all_cards[2]])
+    })
+
+    test('select-all mode toasts the export error when the all-cards fetch fails', async () => {
+      const all_cards_query = {
+        refetch: vi.fn().mockResolvedValue({ status: 'error', data: undefined })
+      }
+      const selection = makeSelection({ select_all: true })
+      const { actions } = makeActions({ selection, all_cards_query })
+
+      await actions.onExportSelection()
+
+      expect(mockNotice.error).toHaveBeenCalledExactlyOnceWith('toast.error.cards-export-failed')
+      expect(mockShareFile).not.toHaveBeenCalled()
+      expect(mockNotice.success).not.toHaveBeenCalled()
     })
 
     test('select-all mode with everything deselected is a no-op: no download, no toast', async () => {
