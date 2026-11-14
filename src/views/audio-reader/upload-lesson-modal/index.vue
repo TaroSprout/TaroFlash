@@ -111,7 +111,7 @@ function errorKeyFor(error: unknown): string {
   <app-window
     data-testid="upload-lesson-container"
     data-palette="blue"
-    class="sm:w-150"
+    class="w-150! overlay-downgrade-flush:w-full!"
     :title="t('audio-reader.upload.title')"
     @close="dismiss"
   >

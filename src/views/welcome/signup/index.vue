@@ -38,7 +38,7 @@ async function onSubmit() {
   <app-window
     data-testid="signup-container"
     data-palette="blue"
-    class="sm:w-130"
+    class="w-130! overlay-downgrade-flush:w-full!"
     :title="t('signup-dialog.heading')"
     :pattern_config="{
       pattern: 'leaf',
@@ -48,7 +48,7 @@ async function onSubmit() {
   >
     <div
       data-testid="signup__body"
-      class="flex flex-col gap-8 py-8 px-6 sm:px-15 items-center relative"
+      class="flex flex-col gap-8 py-8 px-15 overlay-downgrade-flush:px-6 items-center relative"
     >
       <signup-form
         v-model:username="auth.username"

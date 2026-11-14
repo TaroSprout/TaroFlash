@@ -13,10 +13,9 @@
   --column-content-lg: 928px;
   --column-content-mxl: 1024px;
   --column-content-xl: 1168px;
-  --column-dialog-sm: 480px;
-  --column-window-sm: 480px;
-  --column-window-md: 704px;
-  --column-window-lg: 832px;
+  --column-dialog-sm: 584px;
+  --column-dialog-md: 624px;
+  --column-window-msm: 640px;
   --column-reader-sm: 584px;
   --column-reader-md: 776px;
   --column-reader-lg: 928px;
@@ -119,49 +118,37 @@
 }
 
 @custom-variant dialog-sm {
-  @container dialog (width >= 480px) {
+  @container dialog (width >= 584px) {
     @slot;
   }
 }
 
 @custom-variant max-dialog-sm {
-  @container dialog (width < 480px) {
+  @container dialog (width < 584px) {
     @slot;
   }
 }
 
-@custom-variant window-sm {
-  @container window (width >= 480px) {
+@custom-variant dialog-md {
+  @container dialog (width >= 624px) {
     @slot;
   }
 }
 
-@custom-variant max-window-sm {
-  @container window (width < 480px) {
+@custom-variant max-dialog-md {
+  @container dialog (width < 624px) {
     @slot;
   }
 }
 
-@custom-variant window-md {
-  @container window (width >= 704px) {
+@custom-variant window-msm {
+  @container window (width >= 640px) {
     @slot;
   }
 }
 
-@custom-variant max-window-md {
-  @container window (width < 704px) {
-    @slot;
-  }
-}
-
-@custom-variant window-lg {
-  @container window (width >= 832px) {
-    @slot;
-  }
-}
-
-@custom-variant max-window-lg {
-  @container window (width < 832px) {
+@custom-variant max-window-msm {
+  @container window (width < 640px) {
     @slot;
   }
 }
