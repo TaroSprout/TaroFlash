@@ -1,6 +1,6 @@
 import { listenToLayoutPlugin } from '@/platform/layout'
 import type { Insets, Measurement } from '../frame-rule'
-import type { MeasureCause, Measurer, StatusChip } from '../context'
+import type { ChipSink, MeasureCause, MeasureSink, Measurer, StatusChip } from '../context'
 import { createWebMeasurer } from './web'
 
 export type NativeReport = Measurement & { status_chip?: StatusChip }
@@ -79,8 +79,8 @@ function chipOf(value: unknown): StatusChip | null {
 
 export function createNativeMeasurer(): Measurer {
   const fallback = createWebMeasurer()
-  let report: ((measurement: Measurement, cause?: MeasureCause) => void) | undefined
-  let report_chip: ((chip: StatusChip | null) => void) | undefined
+  let report: MeasureSink | undefined
+  let report_chip: ChipSink | undefined
   let unlisteners: (() => void)[] = []
   let silence_timer: ReturnType<typeof setTimeout> | undefined
   let has_plugin_reported = false
@@ -119,12 +119,6 @@ export function createNativeMeasurer(): Measurer {
     if (cause !== 'rotation') report_chip?.(status_chip ?? null)
   }
 
-  function onChipMessage(message: unknown) {
-    if (!report) return
-
-    report_chip?.(chipOf(message))
-  }
-
   function applyStart({ status_chip, ...measurement }: NativeReport) {
     has_plugin_reported = true
     report?.(measurement)
@@ -135,14 +129,11 @@ export function createNativeMeasurer(): Measurer {
     unlisteners = [
       listenToLayoutPlugin('rotate', (message) => onPluginMessage(message, 'rotation')),
       listenToLayoutPlugin('measure', (message) => onPluginMessage(message)),
-      listenToLayoutPlugin('chip', onChipMessage)
+      listenToLayoutPlugin('chip', (message) => report_chip?.(chipOf(message)))
     ]
   }
 
-  function start(
-    on_measure: (measurement: Measurement, cause?: MeasureCause) => void,
-    on_chip?: (chip: StatusChip | null) => void
-  ) {
+  function start(on_measure: MeasureSink, on_chip?: ChipSink) {
     report = on_measure
     report_chip = on_chip
 

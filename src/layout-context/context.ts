@@ -16,11 +16,12 @@ export type StatusChip = {
   duration?: number
 }
 
+export type MeasureSink = (measurement: Measurement, cause?: MeasureCause) => void
+
+export type ChipSink = (chip: StatusChip | null) => void
+
 export type Measurer = {
-  start: (
-    on_measure: (measurement: Measurement, cause?: MeasureCause) => void,
-    on_chip?: (chip: StatusChip | null) => void
-  ) => void
+  start: (on_measure: MeasureSink, on_chip?: ChipSink) => void
   stop: () => void
 }
 
