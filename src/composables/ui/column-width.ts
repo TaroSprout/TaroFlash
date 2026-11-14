@@ -56,9 +56,11 @@ function claim(container: Element): Measurement {
 
 function release(container: Element) {
   const measurement = measurements.get(container)
+
   if (!measurement) return
 
   measurement.callers -= 1
+
   if (measurement.callers > 0) return
 
   measurements.delete(container)
@@ -88,6 +90,7 @@ export function useColumnWidth(
 
   function attach(next: HTMLElement | null | undefined) {
     const next_container = next ? containerOf(next, column) : null
+
     if (next_container === container.value) return
 
     if (container.value) release(container.value)
