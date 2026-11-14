@@ -44,6 +44,7 @@ const dock_mode = useDockMode<'edit_decks'>(
             icon: 'stop',
             label: t('dashboard.dock.done-label'),
             palette: 'yellow',
+            icon_only: true,
             onPress: leave
           }
         }

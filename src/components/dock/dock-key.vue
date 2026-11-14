@@ -21,7 +21,7 @@ const anchor = useTemplateRef<HTMLElement>('anchor')
 const dock_key = computed<DockKey | null>(() => {
   if (dock_slot.kind === 'key') return dock_slot.key
   if (dock_slot.kind === 'taro-phone')
-    return { icon: 'mobile-phone', label: t('phone.launcher.title'), popover: 'taro-phone' }
+    return { icon: 'phone', label: t('phone.launcher.title'), popover: 'taro-phone' }
 
   return null
 })
@@ -91,7 +91,7 @@ function onPick(option: DropdownOption) {
       data-testid="dock-key"
       size="lg"
       :icon-left="dock_key.icon"
-      :icon-only="!is_main"
+      :icon-only="!is_main || dock_key.icon_only"
       :vertical="vertical && is_main"
       :neutral="!dock_key.palette"
       :data-palette="dock_key.palette"
