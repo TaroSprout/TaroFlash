@@ -20,6 +20,7 @@ type Stand = {
 }
 
 const { name } = defineProps<AnchoredPopoverProps>()
+defineSlots<{ default(): unknown }>()
 
 const SCREEN_EDGE = 24
 const KEYBOARD_GAP = 8
