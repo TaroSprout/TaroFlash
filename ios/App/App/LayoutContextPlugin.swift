@@ -100,6 +100,12 @@ enum LayoutReport {
 
         return isRepeat(StatusChip.without(report), of: StatusChip.without(last))
     }
+
+    static func payload(for report: [String: Any], as event: String, duration: TimeInterval) -> [String: Any] {
+        if event == rotateEvent { return StatusChip.without(report) }
+
+        return StatusChip.withDuration(report, duration)
+    }
 }
 
 enum SavedLayout {
@@ -134,6 +140,72 @@ enum SavedLayout {
     }
 }
 
+final class StatusChipReader {
+    private var lastFrame: CGRect?
+
+    func seed(from report: [String: Any]?) {
+        lastFrame = report.flatMap { StatusChip.frame(from: $0[StatusChip.reportKey]) }
+    }
+
+    func current(in view: UIView, isTransitioning: Bool) -> CGRect? {
+        refresh(in: view, isTransitioning: isTransitioning)
+
+        return lastFrame
+    }
+
+    private func refresh(in view: UIView, isTransitioning: Bool) {
+        guard #available(iOS 27.1, *) else { return }
+        guard !isTransitioning, view.window?.windowScene?.activationState == .foregroundActive else { return }
+
+        let regions = view.reservedRegions(kind: .occlusion).map { $0.frame }
+
+        guard let chip = StatusChip.pick(from: regions) else { return }
+
+        lastFrame = chip
+    }
+}
+
+final class PendingChipReport: NSObject {
+    private let onFlush: ([String: Any], TimeInterval) -> Void
+    private var report: [String: Any]?
+    private var duration: TimeInterval = 0
+    private var frameLink: CADisplayLink?
+
+    init(onFlush: @escaping ([String: Any], TimeInterval) -> Void) {
+        self.onFlush = onFlush
+    }
+
+    func queue(_ report: [String: Any], duration: TimeInterval) {
+        self.report = report
+
+        if duration > 0 { self.duration = duration }
+
+        guard frameLink == nil else { return }
+
+        let link = CADisplayLink(target: self, selector: #selector(flush))
+        link.add(to: .main, forMode: .common)
+        frameLink = link
+    }
+
+    @objc private func flush() {
+        let report = self.report
+        let duration = self.duration
+
+        cancel()
+
+        guard let report = report else { return }
+
+        onFlush(report, duration)
+    }
+
+    func cancel() {
+        frameLink?.invalidate()
+        frameLink = nil
+        report = nil
+        duration = 0
+    }
+}
+
 @objc(LayoutContextPlugin)
 public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "LayoutContextPlugin"
@@ -145,10 +217,10 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     private var lastReport: [String: Any]?
     private var isTransitioning = false
     private var isAwaitingLaunchNavigation = false
-    private var chipFrame: CGRect?
-    private var pendingChipReport: [String: Any]?
-    private var pendingChipDuration: TimeInterval = 0
-    private var chipFrameLink: CADisplayLink?
+    private let chipReader = StatusChipReader()
+    private lazy var pendingChip = PendingChipReport { [weak self] report, duration in
+        self?.send(report, as: LayoutReport.chipEvent, duration: duration)
+    }
     private let defaults = UserDefaults.standard
 
     var onPageReport: (() -> Void)?
@@ -172,27 +244,15 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
 
     func attach(to view: UIView) {
         hostView = view
-        chipFrame = SavedLayout.load(from: defaults)
-            .flatMap { StatusChip.frame(from: $0[StatusChip.reportKey]) }
+        chipReader.seed(from: SavedLayout.load(from: defaults))
     }
 
     private func currentReport() -> [String: Any]? {
         guard let view = hostView, view.window != nil, view.bounds.width > 0 else { return nil }
 
-        refreshChipFrame(in: view)
+        let chip = chipReader.current(in: view, isTransitioning: isTransitioning)
 
-        return LayoutReport.make(width: view.bounds.width, insets: view.safeAreaInsets, chip: chipFrame)
-    }
-
-    private func refreshChipFrame(in view: UIView) {
-        guard #available(iOS 27.1, *) else { return }
-        guard !isTransitioning, view.window?.windowScene?.activationState == .foregroundActive else { return }
-
-        let regions = view.reservedRegions(kind: .occlusion).map { $0.frame }
-
-        guard let chip = StatusChip.pick(from: regions) else { return }
-
-        chipFrame = chip
+        return LayoutReport.make(width: view.bounds.width, insets: view.safeAreaInsets, chip: chip)
     }
 
     func installLaunchStartScript() {
@@ -237,41 +297,11 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
         if LayoutReport.isRepeat(report, of: lastReport) { return }
 
         if !isTransitioning, LayoutReport.isSameLayout(report, as: lastReport) {
-            return queueChip(report, duration: animationDuration)
+            lastReport = report
+            return pendingChip.queue(report, duration: animationDuration)
         }
 
         send(report, as: LayoutReport.event(isTransitioning: isTransitioning), duration: animationDuration)
-    }
-
-    private func queueChip(_ report: [String: Any], duration: TimeInterval) {
-        lastReport = report
-        pendingChipReport = report
-
-        if duration > 0 { pendingChipDuration = duration }
-
-        guard chipFrameLink == nil else { return }
-
-        let link = CADisplayLink(target: self, selector: #selector(flushChip))
-        link.add(to: .main, forMode: .common)
-        chipFrameLink = link
-    }
-
-    @objc private func flushChip() {
-        let report = pendingChipReport
-        let duration = pendingChipDuration
-
-        cancelPendingChip()
-
-        guard let report = report else { return }
-
-        send(report, as: LayoutReport.chipEvent, duration: duration)
-    }
-
-    private func cancelPendingChip() {
-        chipFrameLink?.invalidate()
-        chipFrameLink = nil
-        pendingChipReport = nil
-        pendingChipDuration = 0
     }
 
     func willTransition(with coordinator: UIViewControllerTransitionCoordinator) {
@@ -288,21 +318,15 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func send(_ report: [String: Any], as event: String, duration: TimeInterval = 0) {
-        if event != LayoutReport.chipEvent { cancelPendingChip() }
+        if event != LayoutReport.chipEvent { pendingChip.cancel() }
 
         lastReport = report
-        notifyListeners(event, data: payload(for: report, as: event, duration: duration))
+        notifyListeners(event, data: LayoutReport.payload(for: report, as: event, duration: duration))
 
         guard hasListeners(LayoutReport.measureEvent) else { return }
 
         SavedLayout.save(report, to: defaults)
         onPageReport?()
-    }
-
-    private func payload(for report: [String: Any], as event: String, duration: TimeInterval) -> [String: Any] {
-        if event == LayoutReport.rotateEvent { return StatusChip.without(report) }
-
-        return StatusChip.withDuration(report, duration)
     }
 
     override public func addEventListener(_ eventName: String, listener: CAPPluginCall) {
