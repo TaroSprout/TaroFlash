@@ -3,15 +3,6 @@ import { mount, flushPromises, DOMWrapper } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 
-const { mockUseMatchMedia } = vi.hoisted(() => ({
-  mockUseMatchMedia: vi.fn()
-}))
-
-vi.mock('@/composables/ui/media-query', () => ({
-  useMediaQuery: () => ({ value: false }),
-  useMatchMedia: mockUseMatchMedia
-}))
-
 vi.mock('@/utils/animations/overlay', () => ({
   playEnter: vi.fn(() => ({ done: Promise.resolve() })),
   playLeave: vi.fn(() => ({ done: Promise.resolve() }))
@@ -56,18 +47,17 @@ let pinia
 let mounted = []
 
 function makeShell({ is_open = false } = {}) {
-  const is_page_settings_open = ref(is_open)
+  const is_desktop_page_settings_open = ref(is_open)
   const openPageSettings = vi.fn(() => {
-    is_page_settings_open.value = true
+    is_desktop_page_settings_open.value = true
   })
   const closePageSettings = vi.fn(() => {
-    is_page_settings_open.value = false
+    is_desktop_page_settings_open.value = false
   })
-  return { is_page_settings_open, openPageSettings, closePageSettings }
+  return { is_desktop_page_settings_open, openPageSettings, closePageSettings }
 }
 
-async function mountPageSettings(shell = makeShell(), { is_mobile = false } = {}) {
-  mockUseMatchMedia.mockReturnValue(ref(is_mobile))
+async function mountPageSettings(shell = makeShell()) {
   pinia = createPinia()
   const wrapper = mount(PageSettings, {
     attachTo: document.body,
@@ -86,7 +76,6 @@ const inDocument = (selector) => new DOMWrapper(document.body).find(selector)
 
 describe('PageSettings (mode-toolbar)', () => {
   beforeEach(() => {
-    mockUseMatchMedia.mockReset()
     mountOverlayLayers()
   })
 
@@ -136,34 +125,21 @@ describe('PageSettings (mode-toolbar)', () => {
     )
   })
 
-  // ── desktop_open gating ───────────────────────────────────────
-
-  test('desktop_open is false on mobile even when is_page_settings_open is true', async () => {
-    await mountPageSettings(makeShell({ is_open: true }), { is_mobile: true })
+  test('opens no layer while the shell flag is false', async () => {
+    await mountPageSettings(makeShell({ is_open: false }))
 
     expect(useOverlayStore(pinia).layers).toHaveLength(0)
   })
 
-  test('desktop_open is true above mobile when is_page_settings_open is true', async () => {
-    await mountPageSettings(makeShell({ is_open: true }), { is_mobile: false })
+  test('trigger data-active follows the shell flag', async () => {
+    const { wrapper, shell } = await mountPageSettings()
+    const trigger = wrapper.find('[data-testid="page-settings__trigger"]')
+    expect(trigger.attributes('data-active')).toBe('false')
 
-    expect(useOverlayStore(pinia).layers).toHaveLength(1)
-  })
+    shell.openPageSettings()
+    await flushPromises()
 
-  test('desktop_open is false above mobile when is_page_settings_open is false', async () => {
-    await mountPageSettings(makeShell({ is_open: false }), { is_mobile: false })
-
-    expect(useOverlayStore(pinia).layers).toHaveLength(0)
-  })
-
-  // ── data-active on trigger tracks desktop_open ─────────────────────────────
-
-  test('trigger data-active reflects desktop_open, not raw is_page_settings_open', async () => {
-    const { wrapper } = await mountPageSettings(makeShell({ is_open: true }), { is_mobile: true })
-
-    expect(wrapper.find('[data-testid="page-settings__trigger"]').attributes('data-active')).toBe(
-      'false'
-    )
+    expect(trigger.attributes('data-active')).toBe('true')
   })
 
   // ── Panel content delegation ────────────────────────────────────────────────

@@ -1,10 +1,11 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { nextTick, ref } from 'vue'
+import { nextTick, ref, shallowRef } from 'vue'
 
-const { emitSfxMock, roomy, atLeastMock, useColumnWidthMock } = vi.hoisted(() => {
+const { emitSfxMock, layoutMode, roomy, atLeastMock, useColumnWidthMock } = vi.hoisted(() => {
   const atLeastMock = vi.fn()
   return {
     emitSfxMock: vi.fn(),
+    layoutMode: { value: undefined },
     roomy: { value: undefined },
     atLeastMock,
     useColumnWidthMock: vi.fn(() => ({ atLeast: atLeastMock }))
@@ -12,6 +13,9 @@ const { emitSfxMock, roomy, atLeastMock, useColumnWidthMock } = vi.hoisted(() =>
 })
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
 vi.mock('@/composables/ui/column-width', () => ({ useColumnWidth: useColumnWidthMock }))
+vi.mock('@/layout-context/context', () => ({
+  useLayoutContext: () => ({ answer: layoutMode.value })
+}))
 
 import { useDeckViewShell } from '@/views/deck/composables/view-shell'
 
@@ -36,6 +40,7 @@ beforeEach(() => {
   localStorage.clear()
   emitSfxMock.mockReset()
   roomy.value = ref(true)
+  layoutMode.value = shallowRef(null)
   atLeastMock.mockReset()
   atLeastMock.mockImplementation(() => roomy.value)
   useColumnWidthMock.mockClear()
@@ -380,22 +385,22 @@ describe('useDeckViewShell', () => {
     expect(modes.leave).not.toHaveBeenCalled()
   })
 
-  test('is_page_settings_open starts false', () => {
+  test('is_desktop_page_settings_open starts false', () => {
     const shell = useDeckViewShell(makeModes(), root)
-    expect(shell.is_page_settings_open.value).toBe(false)
+    expect(shell.is_desktop_page_settings_open.value).toBe(false)
   })
 
-  test('openPageSettings sets is_page_settings_open to true', () => {
+  test('openPageSettings sets is_desktop_page_settings_open to true', () => {
     const shell = useDeckViewShell(makeModes(), root)
     shell.openPageSettings()
-    expect(shell.is_page_settings_open.value).toBe(true)
+    expect(shell.is_desktop_page_settings_open.value).toBe(true)
   })
 
-  test('closePageSettings sets is_page_settings_open to false', () => {
+  test('closePageSettings sets is_desktop_page_settings_open to false', () => {
     const shell = useDeckViewShell(makeModes(), root)
     shell.openPageSettings()
     shell.closePageSettings()
-    expect(shell.is_page_settings_open.value).toBe(false)
+    expect(shell.is_desktop_page_settings_open.value).toBe(false)
   })
 
   test('openPageSettings emits ui.press', () => {
@@ -408,5 +413,16 @@ describe('useDeckViewShell', () => {
     const shell = useDeckViewShell(makeModes(), root)
     shell.closePageSettings()
     expect(emitSfxMock).toHaveBeenCalledWith('ui.press')
+  })
+
+  test('the desktop page-settings panel closes when the layout leaves desktop', async () => {
+    layoutMode.value.value = { layout_mode: 'desktop' }
+    const shell = useDeckViewShell(makeModes(), root)
+    shell.openPageSettings()
+    expect(shell.is_desktop_page_settings_open.value).toBe(true)
+
+    layoutMode.value.value = { layout_mode: 'phone' }
+    await nextTick()
+    expect(shell.is_desktop_page_settings_open.value).toBe(false)
   })
 })

@@ -80,33 +80,6 @@ beforeEach(() => {
   isImportableCardFileMock.mockReturnValue(true)
 })
 
-describe('useCardImport — is_expanded', () => {
-  test('starts true', () => {
-    const { draft } = setup()
-    expect(draft.is_expanded.value).toBe(true)
-  })
-
-  test('flips to false the moment a parse yields at least one card', () => {
-    const { draft } = setup()
-    draft.setSource('text')
-    parseCardTextMock.mockReturnValue({
-      ok: true,
-      cards: [{ front_text: 'a', back_text: 'b' }],
-      skipped: []
-    })
-    draft.loadText('a,b')
-    expect(draft.is_expanded.value).toBe(false)
-  })
-
-  test('stays true when a parse yields zero cards', () => {
-    const { draft } = setup()
-    draft.setSource('text')
-    parseCardTextMock.mockReturnValue({ ok: true, cards: [], skipped: [] })
-    draft.loadText('#directive')
-    expect(draft.is_expanded.value).toBe(true)
-  })
-})
-
 describe('useCardImport — setSource keeps each source draft', () => {
   test('typing text, switching to file, and switching back preserves the typed draft', () => {
     const { draft } = setup()
@@ -194,6 +167,61 @@ describe('useCardImport — loadFile / isImportableCardFile', () => {
   })
 })
 
+describe('useCardImport — loadFile outcome', () => {
+  test('reports ok with the card count when the file parses to cards', async () => {
+    parseCardImportMock.mockReturnValue({
+      ok: true,
+      cards: [
+        { front_text: 'a', back_text: 'b' },
+        { front_text: 'c', back_text: 'd' }
+      ],
+      skipped: []
+    })
+    const { draft } = setup()
+
+    const outcome = await draft.loadFile(makeFile('deck.csv'))
+
+    expect(outcome).toEqual({ ok: true, card_count: 2 })
+  })
+
+  test('reports not ok with no cards when the file type is refused', async () => {
+    isImportableCardFileMock.mockReturnValue(false)
+    const { draft } = setup()
+
+    const outcome = await draft.loadFile(makeFile('virus.exe'))
+
+    expect(outcome).toEqual({ ok: false, card_count: 0 })
+  })
+
+  test('reports not ok when the parser refuses the file', async () => {
+    parseCardImportMock.mockReturnValue({ ok: false, refusal: 'undecodable' })
+    const { draft } = setup()
+
+    const outcome = await draft.loadFile(makeFile('deck.csv'))
+
+    expect(outcome).toEqual({ ok: false, card_count: 0 })
+    expect(draft.refusal.value).toBe('undecodable')
+    expect(draft.file_name.value).toBeNull()
+  })
+
+  test('refuses a file that yields zero cards under the no-cards key', async () => {
+    parseCardImportMock.mockReturnValue({ ok: true, cards: [], skipped: [{ line: 1, text: 'x' }] })
+    const { draft } = setup()
+
+    const outcome = await draft.loadFile(makeFile('empty.csv'))
+
+    expect(outcome).toEqual({ ok: false, card_count: 0 })
+    expect(draft.refusal.value).toBe('no-cards')
+    expect(draft.refusal_message.value).toBe(
+      'deck-view.card-import.source-popover.refusal.no-cards'
+    )
+    expect(draft.file_name.value).toBeNull()
+    expect(draft.has_cards.value).toBe(false)
+    expect(emitSfxMock).toHaveBeenCalledWith('ui.rejected')
+    expect(emitSfxMock).not.toHaveBeenCalledWith('file.accepted')
+  })
+})
+
 describe('useCardImport — sfx contract', () => {
   test('loadFile chimes music_plink_ok only when the parse succeeds', async () => {
     isImportableCardFileMock.mockReturnValue(true)
@@ -230,12 +258,6 @@ describe('useCardImport — sfx contract', () => {
     draft.loadText('a,b')
 
     expect(emitSfxMock).not.toHaveBeenCalledWith('file.accepted')
-  })
-
-  test('toggleExpanded emits ui.press', () => {
-    const { draft } = setup()
-    draft.toggleExpanded()
-    expect(emitSfxMock).toHaveBeenCalledWith('ui.press')
   })
 })
 
@@ -430,7 +452,7 @@ describe('useCardImport — clear resets only the active source', () => {
   })
 })
 
-describe('useCardImport — dismissRefusal / toggleExpanded', () => {
+describe('useCardImport — dismissRefusal', () => {
   test('dismissRefusal clears the refusal', async () => {
     isImportableCardFileMock.mockReturnValue(false)
     const { draft } = setup()
@@ -451,15 +473,6 @@ describe('useCardImport — dismissRefusal / toggleExpanded', () => {
     expect(emitSfxMock).not.toHaveBeenCalled()
   })
 
-  test('toggleExpanded flips is_expanded', () => {
-    const { draft } = setup()
-    expect(draft.is_expanded.value).toBe(true)
-    draft.toggleExpanded()
-    expect(draft.is_expanded.value).toBe(false)
-    draft.toggleExpanded()
-    expect(draft.is_expanded.value).toBe(true)
-  })
-
   test('refusal_message is null with no refusal, and a translated string once one is set', async () => {
     isImportableCardFileMock.mockReturnValue(false)
     const { draft } = setup()
@@ -467,7 +480,9 @@ describe('useCardImport — dismissRefusal / toggleExpanded', () => {
 
     await draft.loadFile(makeFile('virus.exe'))
 
-    expect(draft.refusal_message.value).toBe('deck-view.card-import.refusal.invalid-type')
+    expect(draft.refusal_message.value).toBe(
+      'deck-view.card-import.source-popover.refusal.invalid-type'
+    )
   })
 
   test('clearing the pasted text back to blank resets cards/skipped/refusal without a re-parse', () => {
@@ -547,7 +562,7 @@ describe('useCardImport — close / dismiss exit paths', () => {
 })
 
 describe('useCardImport — discardDraft', () => {
-  test('drops both sources and re-expands the panel', async () => {
+  test('drops both sources', async () => {
     const { draft } = setup()
     draft.setSource('text')
     parseCardTextMock.mockReturnValue({
@@ -563,11 +578,8 @@ describe('useCardImport — discardDraft', () => {
       skipped: []
     })
     await draft.loadFile(makeFile('deck.csv'))
-    draft.toggleExpanded()
-
     draft.discardDraft()
 
-    expect(draft.is_expanded.value).toBe(true)
     expect(draft.file_name.value).toBeNull()
     expect(draft.cards.value).toEqual([])
     draft.setSource('text')
