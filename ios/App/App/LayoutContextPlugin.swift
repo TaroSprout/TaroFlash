@@ -180,7 +180,7 @@ final class PendingChipReport: NSObject {
     func queue(_ report: [String: Any], duration: TimeInterval) {
         self.report = report
 
-        if duration > 0 { self.duration = duration }
+        self.duration = duration
 
         guard frameLink == nil else { return }
 
