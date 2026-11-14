@@ -154,6 +154,7 @@ final class StatusChipReader {
     }
 
     private func refresh(in view: UIView, isTransitioning: Bool) {
+        #if compiler(>=6.4)
         guard #available(iOS 27.1, *) else { return }
         guard !isTransitioning, view.window?.windowScene?.activationState == .foregroundActive else { return }
 
@@ -162,6 +163,7 @@ final class StatusChipReader {
         guard let chip = StatusChip.pick(from: regions) else { return }
 
         lastFrame = chip
+        #endif
     }
 }
 
