@@ -18,9 +18,9 @@ vi.mock('@/composables/deck/settings-modal', () => ({
   useDeckSettingsModal: () => ({ open: mockSettingsOpen })
 }))
 
-const { mockUseMatchMedia } = vi.hoisted(() => ({ mockUseMatchMedia: vi.fn() }))
-vi.mock('@/composables/ui/media-query', () => ({
-  useMatchMedia: mockUseMatchMedia
+const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { value: null } }))
+vi.mock('@/layout-context/context', () => ({
+  useLayoutContext: () => ({ answer: layoutAnswer })
 }))
 
 // ── Imports ───────────────────────────────────────────────────────────────────
@@ -73,7 +73,7 @@ function makeMobileEditor() {
 }
 
 function setup({ editor, shell, mobile_editor, is_mobile = false } = {}) {
-  mockUseMatchMedia.mockReturnValue(ref(is_mobile))
+  layoutAnswer.value = { layout_mode: is_mobile ? 'bottom-dock' : 'side-dock' }
   const provide = {}
   if (editor !== undefined) provide[cardEditorKey] = editor
   if (shell !== undefined) provide[deckViewShellKey] = shell
