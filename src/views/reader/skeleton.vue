@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, inject, toRef, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { readerLayoutKey, useReaderLayout } from './composables/reader-layout'
 import { useColumnWidth } from '@/composables/ui/column-width'
 import { dockStyle, paddingStyle, READER_FRAME_CLASS, readerVars } from '@/utils/reader/layout'
@@ -14,8 +14,7 @@ const viewport = useTemplateRef<HTMLElement>('viewport')
 const reader_layout = inject(readerLayoutKey, null)
 const { width: reader_width } = useColumnWidth(viewport, 'reader')
 const height = ref(0)
-
-const width = computed(() => Math.round(reader_width.value))
+const width = toRef(() => Math.round(reader_width.value))
 const layout = reader_layout ?? useReaderLayout({ width, height, el: viewport })
 
 const primary_style = computed(() =>
