@@ -70,6 +70,7 @@ const edit_label = computed(() => {
             class="pointer-events-auto shrink-0"
           >
             <ui-button
+              data-testid="deck-hero__edit-button"
               icon-left="edit"
               icon-only
               size="xl"

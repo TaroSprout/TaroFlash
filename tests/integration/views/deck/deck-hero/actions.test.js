@@ -1,5 +1,6 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
+import { createTestingPinia } from '@pinia/testing'
 import { defineComponent, h, nextTick, ref, useAttrs } from 'vue'
 
 const { mockOpenDeckSettings } = vi.hoisted(() => ({ mockOpenDeckSettings: vi.fn() }))
@@ -133,11 +134,13 @@ function mount({
     props: { deck: { id: 1, title: 'd', card_count: 10, due_count: 3, ...deck }, isSelecting },
     global: {
       stubs: {
+        UiButton: false,
         UiDropdownButton: UiDropdownButtonStub,
         StudyButton: StudyButtonStub,
         SearchBar: SearchBarStub,
         Transition: false
       },
+      plugins: [createTestingPinia({ createSpy: vi.fn })],
       provide
     }
   })
@@ -428,11 +431,11 @@ describe('deck-hero/actions', () => {
       expect(editKey(wrapper).exists()).toBe(true)
     })
 
-    test('pressing it opens the mobile editor', () => {
+    test('pressing it opens the mobile editor', async () => {
       const mobile_editor = makeMobileEditor()
       const wrapper = mount({ layout_mode: 'bottom-dock', shell: makeShell(), mobile_editor })
 
-      editKey(wrapper).findComponent(UiButton).vm.$emit('press')
+      await wrapper.get('[data-testid="deck-hero__edit-button"]').trigger('click')
 
       expect(mobile_editor.open_at).toHaveBeenCalledOnce()
     })
