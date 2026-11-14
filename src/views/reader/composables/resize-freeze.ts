@@ -57,8 +57,6 @@ export function useResizeFreeze(options: ResizeFreezeOptions): ResizeFreeze {
 
     observer = new ResizeObserver(onResize)
     if (viewport.value) observer.observe(viewport.value)
-
-    watch(reader_width, onResize)
   })
 
   onBeforeUnmount(() => {
@@ -66,6 +64,8 @@ export function useResizeFreeze(options: ResizeFreezeOptions): ResizeFreeze {
     observer?.disconnect()
     snapshot?.remove()
   })
+
+  watch(reader_width, onResize)
 
   function onResize() {
     const el = viewport.value
