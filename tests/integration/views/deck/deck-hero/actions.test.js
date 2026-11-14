@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { flushPromises, shallowMount } from '@vue/test-utils'
+import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref, useAttrs } from 'vue'
 
 const { mockOpenDeckSettings } = vi.hoisted(() => ({ mockOpenDeckSettings: vi.fn() }))
@@ -80,15 +80,9 @@ const SearchBarStub = defineComponent({
   setup: () => () => h('div', { 'data-testid': 'search-bar-stub' })
 })
 
-// Wait for Vue Transition JS hooks
-async function flushTransition() {
-  await nextTick()
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-  await flushPromises()
-}
-
 import UiButton from '@/components/ui-kit/button.vue'
 import Actions from '@/views/deck/deck-hero/actions.vue'
+import { settleFrames } from '@tests/helpers/settle'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
 import { cardSearchKey } from '@/views/deck/composables/card-search'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
@@ -203,7 +197,8 @@ describe('deck-hero/actions', () => {
     expect(wrapper.find('[data-testid="deck-hero__mobile-actions-rest"]').exists()).toBe(false)
 
     search.is_searching.value = false
-    await flushTransition()
+    await nextTick()
+    await settleFrames()
 
     expect(wrapper.find('[data-testid="deck-hero__mobile-actions-rest"]').exists()).toBe(true)
   })
@@ -427,7 +422,8 @@ describe('deck-hero/actions', () => {
       expect(editKey(wrapper).exists()).toBe(false)
 
       shell.mode.value = 'view'
-      await flushTransition()
+      await nextTick()
+      await settleFrames()
 
       expect(editKey(wrapper).exists()).toBe(true)
     })
