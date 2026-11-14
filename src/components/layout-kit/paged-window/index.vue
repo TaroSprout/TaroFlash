@@ -3,7 +3,7 @@ import { computed, provide, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppWindow, { type AppWindowProps } from '@/components/layout-kit/app-window/index.vue'
 import DirectoryPage, { type DirectoryPageGroup } from './directory-page.vue'
-import { useWindowLayout, windowLayoutKey } from './layout'
+import { DESKTOP_QUERY, PHONE_QUERY, useWindowLayout, windowLayoutKey } from './layout'
 import { usePageTransition } from './page-transition'
 import type { OptionsPanelEntry } from '@/components/ui-kit/options-panel/index.vue'
 import { emitSfx } from '@/sfx/bus'
@@ -54,8 +54,8 @@ const {
   show_close_button = true,
   header_border = 'wave',
   scroll_body = false,
-  phone_query = 'w<md',
-  desktop_query = 'w>=lg & fine',
+  phone_query = PHONE_QUERY,
+  desktop_query = DESKTOP_QUERY,
   between,
   sfx = {},
   stretch_page = false

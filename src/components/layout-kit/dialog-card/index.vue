@@ -124,7 +124,7 @@ defineExpose({ viewport })
   <div
     data-testid="dialog-card"
     data-station="window"
-    class="pointer-events-auto relative gap-y-4 overflow-hidden [--dialog-px:1.5rem] sm:[--dialog-px:2rem]"
+    class="pointer-events-auto relative gap-y-4 overflow-hidden [--dialog-px:2rem] overlay-downgrade-flush:[--dialog-px:1.5rem]"
     :class="[
       SIZE_CLASSES[size],
       bg_class,
