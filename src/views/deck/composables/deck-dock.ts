@@ -33,7 +33,8 @@ export function useDeckDock(state: DeckDockState): void {
   const { t } = useI18n()
 
   function pick(option: DropdownOption, anchor: HTMLElement | null) {
-    const mode = MODE_OF_OPTION[String(option.value)]
+    const option_key = String(option.value)
+    const mode = MODE_OF_OPTION[option_key]
 
     if (mode) return state.modes.enter(mode)
 
@@ -41,7 +42,8 @@ export function useDeckDock(state: DeckDockState): void {
   }
 
   function menuItem(option: DropdownOption): DockMenuItem {
-    const empty_disabled = !state.has_cards.value && EMPTY_DECK_DISABLED.has(String(option.value))
+    const option_key = String(option.value)
+    const empty_disabled = !state.has_cards.value && EMPTY_DECK_DISABLED.has(option_key)
 
     return {
       icon: option.icon ?? '',
