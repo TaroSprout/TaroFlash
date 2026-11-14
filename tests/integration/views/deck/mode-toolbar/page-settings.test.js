@@ -4,12 +4,12 @@ import { createPinia } from 'pinia'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 
 const { mockUseMatchMedia } = vi.hoisted(() => ({
-  mockUseMatchMedia: vi.fn()
+  mockUseMatchMedia: vi.fn(() => ({ value: false }))
 }))
 
 vi.mock('@/composables/ui/media-query', () => ({
-  useMediaQuery: () => ({ value: false }),
-  useMatchMedia: mockUseMatchMedia
+  useMediaQuery: mockUseMatchMedia,
+  useMatchMedia: () => ({ value: false })
 }))
 
 vi.mock('@/utils/animations/overlay', () => ({

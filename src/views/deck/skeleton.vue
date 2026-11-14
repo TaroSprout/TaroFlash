@@ -14,14 +14,16 @@ onUnmounted(() => (document.documentElement.style.overflow = ''))
     <deck-shell>
       <template #hero>
         <deck-hero-skeleton
-          class="relative z-30 xl:sticky xl:top-[calc(var(--header-height)+--spacing(6))]"
+          class="relative z-30 desktop:sticky desktop:top-[calc(var(--header-height)+--spacing(6))]"
         />
       </template>
 
       <template #main>
-        <div class="relative w-full pb-4">
-          <mode-toolbar-skeleton class="max-md:hidden" />
-          <card-grid-skeleton class="md:mt-6" />
+        <div
+          class="relative w-full pb-4 side-dock:w-[calc(100%+var(--content-padding))] side-dock:mr-[calc(var(--content-padding)*-1)]"
+        >
+          <mode-toolbar-skeleton class="hidden desktop:block" />
+          <card-grid-skeleton class="desktop:mt-6" />
         </div>
       </template>
     </deck-shell>

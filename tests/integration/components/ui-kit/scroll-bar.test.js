@@ -1,10 +1,14 @@
-import { describe, test, expect, afterEach } from 'vite-plus/test'
+import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
+import { page } from 'vite-plus/test/browser/context'
 import UiScrollBar from '@/components/ui-kit/scroll-bar.vue'
+import '@/styles/main.css'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 let _activeWrappers = []
+
+beforeEach(() => page.viewport(900, 600))
 
 afterEach(() => {
   for (const w of _activeWrappers) w.unmount()
@@ -194,32 +198,22 @@ describe('UiScrollBar — pointercancel and unmount leave dragging false with ca
 })
 
 // ── Visibility variant ──────────────────────────────────────────
-// The whole md-breakpoint fix rides on this one compound class — a plain
-// `pointer-fine:block` would show the bar below 832px again, and dropping the
-// `pointer-fine:` half would show it on a coarse (touch) pointer at any width.
 
-describe('UiScrollBar — track visibility class', () => {
-  test('carries the compound md:pointer-fine:block variant alongside hidden', async () => {
+describe('UiScrollBar — track visibility', () => {
+  test('is hidden below 832px wide', async () => {
+    await page.viewport(800, 600)
     const wrapper = mountScrollBar()
     await waitForUpdate()
 
-    const classes = track(wrapper).classes()
-    expect(classes).toContain('md:pointer-fine:block')
-    expect(classes).toContain('hidden')
+    expect(getComputedStyle(track(wrapper).element).display).toBe('none')
   })
 
-  test('never regresses to a bare pointer-fine:block missing the md gate', async () => {
+  test('is shown from 832px wide with a fine pointer', async () => {
+    await page.viewport(900, 600)
     const wrapper = mountScrollBar()
     await waitForUpdate()
 
-    expect(track(wrapper).classes()).not.toContain('pointer-fine:block')
-  })
-
-  test('never regresses to a bare md:block missing the coarse-pointer suppression', async () => {
-    const wrapper = mountScrollBar()
-    await waitForUpdate()
-
-    expect(track(wrapper).classes()).not.toContain('md:block')
+    expect(getComputedStyle(track(wrapper).element).display).toBe('block')
   })
 })
 

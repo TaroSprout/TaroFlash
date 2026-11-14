@@ -6,10 +6,14 @@ const { claimHeightMock, releaseSwapMock } = vi.hoisted(() => ({
   releaseSwapMock: vi.fn(),
   claimHeightMock: vi.fn(() => releaseSwapMock) // Returns the release to run on swap-end.
 }))
-vi.mock('@/components/mobile-dock/use-mobile-dock', () => ({
-  DEFAULT_BREAKPOINT: 'xl',
-  useMobileDock: () => ({ claimHeight: claimHeightMock })
-}))
+vi.mock('@/components/mobile-dock/use-mobile-dock', async () => {
+  const { ref } = await import('vue')
+  return {
+    DEFAULT_BREAKPOINT: 'xl',
+    useBelowMobileDockBreakpoint: () => ref(false),
+    useMobileDock: () => ({ claimHeight: claimHeightMock })
+  }
+})
 
 const MobileDockStub = defineComponent({
   name: 'MobileDock',

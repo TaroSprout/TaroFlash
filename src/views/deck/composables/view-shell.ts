@@ -1,6 +1,6 @@
-import { computed, ref, type InjectionKey } from 'vue'
+import { computed, ref, type InjectionKey, type Ref } from 'vue'
 import { useLocalRef } from '@/composables/storage/local-ref'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useColumnWidth } from '@/composables/ui/column-width'
 import { emitSfx } from '@/sfx/bus'
 import type { SfxRole } from '@/sfx/roles'
 import type { DeckModes } from './deck-mode'
@@ -25,14 +25,16 @@ export const deckViewShellKey = Symbol('deckViewShell') as InjectionKey<DeckView
  * `setMode` / `toggleMode` / `exitMode` are the single seam every mode change
  * funnels through. The pane/chrome each mode maps to lives in `deck/modes.ts`.
  */
-export function useDeckViewShell(modes: DeckModes) {
+export function useDeckViewShell(modes: DeckModes, root: Readonly<Ref<HTMLElement | null>>) {
   const mode = computed<DeckViewMode>(() =>
     modes.mode.value === 'edit' || modes.mode.value === 'import' ? modes.mode.value : 'view'
   )
 
-  // First-time default only — `useLocalRef` ignores it once a choice is stored.
-  const is_mobile = useMatchMedia('w<md').value
-  const grid_size = useLocalRef<CardGridSize>('deck-grid-size', is_mobile ? 'base' : 'md')
+  const is_roomy = useColumnWidth(root, 'content').atLeast('--column-content-md')
+  const picked_grid_size = useLocalRef<CardGridSize | null>('deck-grid-size', null)
+  const grid_size = computed<CardGridSize>(
+    () => picked_grid_size.value ?? (is_roomy.value ? 'md' : 'base')
+  )
   const grid_face = useLocalRef<Exclude<CardSide, 'cover'>>('deck-grid-face', 'front')
   const sort_by = ref<CardSortKey>('default')
 
@@ -77,7 +79,7 @@ export function useDeckViewShell(modes: DeckModes) {
 
   /** Set the card render size for the deck grid (Small / Base / Full). */
   function setGridSize(size: CardGridSize) {
-    grid_size.value = size
+    picked_grid_size.value = size
   }
 
   /** Set which face the deck grid renders by default (front / back). */

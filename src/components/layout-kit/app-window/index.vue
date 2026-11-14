@@ -92,7 +92,7 @@ const root_style = computed(() => ({
 <template>
   <div
     data-testid="app-window-root"
-    class="pointer-events-auto relative w-full shrink-0 overlay-downgrade:mt-auto overlay-downgrade:h-auto! pointer-coarse:pt-px [--window-px:4.5rem] lg:[--window-px:2rem]"
+    class="pointer-events-auto relative w-full shrink-0 overlay-downgrade:mt-auto overlay-downgrade:h-auto! pointer-coarse:pt-px [--window-px:4.5rem] @min-[1024px]/stack:[--window-px:2rem]"
     :style="root_style"
   >
     <div
@@ -156,6 +156,7 @@ const root_style = computed(() => ({
 
         <div
           data-testid="app-window__body"
+          data-column="window"
           :data-scroll-body="scroll_body || undefined"
           :data-window-edge="slots.footer ? undefined : 'bottom'"
           class="scroll-hidden relative min-h-0 flex-1 bg-surface overlay-downgrade-flush:pl-(--content-start) overlay-downgrade-flush:pr-(--content-end)"
@@ -175,6 +176,7 @@ const root_style = computed(() => ({
         <div
           v-if="slots.footer"
           data-testid="app-window__footer"
+          data-column="window"
           class="bg-surface relative z-20 shrink-0 overlay-downgrade-flush:pl-(--content-start) overlay-downgrade-flush:pr-(--content-end)"
         >
           <slot name="footer"></slot>

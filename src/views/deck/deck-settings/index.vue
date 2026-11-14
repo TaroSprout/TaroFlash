@@ -189,7 +189,7 @@ watch([preview_el, aside_el], ([preview]) => {
     <template #header-content>
       <div
         data-testid="deck-settings__header"
-        class="w-full flex flex-col max-md:items-center max-md:text-center"
+        class="w-full flex flex-col overlay-downgrade-flush:items-center overlay-downgrade-flush:text-center"
         :class="layout_mode === 'tablet' && 'pt-4'"
       >
         <h1 data-testid="deck-settings__header-title" class="flex items-center gap-3 text-5xl">

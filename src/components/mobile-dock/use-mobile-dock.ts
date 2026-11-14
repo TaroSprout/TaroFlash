@@ -1,19 +1,36 @@
 import { computed, effectScope, ref, watchEffect } from 'vue'
 import { useKeyboardOpen } from '@/composables/ui/keyboard'
-import { useMatchMedia, type BreakpointKey } from '@/composables/ui/media-query'
+import { useMediaQuery } from '@/composables/ui/media-query'
+import { WIDTH_LINES } from '@/utils/width-lines'
+
+export type MobileDockBreakpoint = 'md' | 'mxl' | 'xl'
+
+const BREAKPOINT_PX: Record<MobileDockBreakpoint, number> = {
+  md: 832,
+  mxl: 1120,
+  xl: WIDTH_LINES.desktop
+}
 
 /** Width the dock shows below when a `<mobile-dock>` fill names none of its own. */
-export const DEFAULT_BREAKPOINT: BreakpointKey = 'xl'
+export const DEFAULT_BREAKPOINT: MobileDockBreakpoint = 'xl'
 
 // Below this the dock spans the full width and sits on the bottom edge; above it
 // the bar becomes a card inset from the corner. Mirrors the `sm:` variants on the host.
-const FLUSH_BREAKPOINT: BreakpointKey = 'sm'
+const FLUSH_PX = 640
+
+function belowWidth(px: number) {
+  return useMediaQuery(`not all and (min-width: ${px}px)`)
+}
+
+export function useBelowMobileDockBreakpoint(breakpoint: MobileDockBreakpoint) {
+  return belowWidth(BREAKPOINT_PX[breakpoint])
+}
 
 // Module-level, not provide/inject — the host and its `<mobile-dock>` fill are
 // siblings in the tree, so there's no ancestor to provide from.
 const el = ref<HTMLElement | null>(null)
 
-type BreakpointClaim = { id: number; breakpoint: BreakpointKey }
+type BreakpointClaim = { id: number; breakpoint: MobileDockBreakpoint }
 
 // Claimed by each mounted `<mobile-dock>` fill, so a route that leaves without a
 // replacement drops back to the default instead of keeping the last one's width.
@@ -39,11 +56,13 @@ const dock_state = scope.run(() => {
   // Resolved in an effect rather than a computed: `useMatchMedia` registers a
   // listener the first time it sees a query, which a computed must never do.
   const is_below_breakpoint = ref(false)
-  watchEffect(() => (is_below_breakpoint.value = useMatchMedia(`w<${breakpoint.value}`).value))
+  watchEffect(
+    () => (is_below_breakpoint.value = useBelowMobileDockBreakpoint(breakpoint.value).value)
+  )
 
   return {
     is_visible: computed(() => is_below_breakpoint.value && !is_keyboard_open.value),
-    is_flush: useMatchMedia(`w<${FLUSH_BREAKPOINT}`)
+    is_flush: belowWidth(FLUSH_PX)
   }
 })!
 
@@ -55,7 +74,7 @@ const { is_visible, is_flush } = dock_state
  * The newest claim wins, so a route handing over to another picks the incoming
  * one's width; releasing drops back to whatever claim is still open.
  */
-function claimBreakpoint(breakpoint: BreakpointKey) {
+function claimBreakpoint(breakpoint: MobileDockBreakpoint) {
   const id = next_claim_id++
   breakpoint_claims.value.push({ id, breakpoint })
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
-import { useReaderLayout } from './composables/reader-layout'
+import { computed, inject, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { readerLayoutKey, useReaderLayout } from './composables/reader-layout'
+import { useColumnWidth } from '@/composables/ui/column-width'
 import { dockStyle, paddingStyle, READER_FRAME_CLASS, readerVars } from '@/utils/reader/layout'
 import { SPREAD_GAP } from '@/utils/reader/spread'
 import PageSkeleton from './page-skeleton.vue'
@@ -10,10 +11,12 @@ import ControlsSkeleton from './controls-skeleton.vue'
 // Laid out by the reader's own layout spec from the viewport it measures, so it is
 // the reader's spread, padding, rows, band and controls before any text is in.
 const viewport = useTemplateRef<HTMLElement>('viewport')
-const width = ref(0)
+const reader_layout = inject(readerLayoutKey, null)
+const { width: reader_width } = useColumnWidth(viewport, 'reader')
 const height = ref(0)
 
-const layout = useReaderLayout({ width, height })
+const width = computed(() => Math.round(reader_width.value))
+const layout = reader_layout ?? useReaderLayout({ width, height, el: viewport })
 
 const primary_style = computed(() =>
   paddingStyle(layout.value.primary_padding, 'var(--reader-controls-h)')
@@ -25,7 +28,6 @@ let observer: ResizeObserver | undefined
 
 onMounted(() => {
   observer = new ResizeObserver(([entry]) => {
-    width.value = Math.round(entry.contentRect.width)
     height.value = Math.round(entry.contentRect.height)
   })
   observer.observe(viewport.value!)
@@ -35,7 +37,12 @@ onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <div data-testid="reader-skeleton" :class="READER_FRAME_CLASS" :style="readerVars(layout)">
+  <div
+    data-testid="reader-skeleton"
+    :data-column="reader_layout ? undefined : 'reader'"
+    :class="READER_FRAME_CLASS"
+    :style="readerVars(layout)"
+  >
     <div ref="viewport" data-testid="reader-skeleton__viewport" class="relative min-h-0 flex-1">
       <div
         v-if="width > 0"

@@ -42,7 +42,7 @@ const entries: OptionsPanelEntry[] = items.map((item) => ({
     <div
       data-testid="welcome-roadmap__panel"
       data-station="panel"
-      class="w-full flex flex-col gap-14 items-center py-30 px-safe-4 sm:px-safe-16 bg-surface wave-top-[30px]"
+      class="w-full flex flex-col gap-14 items-center py-30 px-safe-4 content-sm:px-safe-16 bg-surface wave-top-[30px]"
     >
       <section-header
         :heading="t('welcome-view.roadmap.heading')"

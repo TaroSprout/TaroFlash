@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import { WIDTH_LINES } from '@/utils/width-lines'
+import { WIDTH_LINES, COLUMN_TOKENS, columnOf, variantOf } from '@/utils/width-lines'
 
 const SRC = resolve(process.cwd(), 'src')
 const HOME = 'src/utils/width-lines.ts'
@@ -68,5 +68,41 @@ describe('width-line literals', () => {
     })
 
     expect(offenders).toEqual([])
+  })
+})
+
+describe('column tokens', () => {
+  test('every token is named --column-<column>-<step> with a positive pixel width', () => {
+    for (const [token, px] of Object.entries(COLUMN_TOKENS)) {
+      expect(token).toMatch(/^--column-(content|dialog|window|reader)-[a-z0-9]+$/)
+      expect(px).toBeGreaterThan(0)
+    }
+  })
+
+  test('content steps ascend with their name', () => {
+    const order = ['2xs', 'xs', 'sm', 'md', 'mlg', 'lg', 'mxl', 'xl']
+    const widths = order.map((step) => COLUMN_TOKENS[`--column-content-${step}`])
+    expect(widths).toEqual([...widths].sort((a, b) => a - b))
+    expect(new Set(widths).size).toBe(widths.length)
+  })
+
+  test('reader steps mirror the content steps of the same name', () => {
+    expect(COLUMN_TOKENS['--column-reader-sm']).toBe(COLUMN_TOKENS['--column-content-sm'])
+    expect(COLUMN_TOKENS['--column-reader-md']).toBe(COLUMN_TOKENS['--column-content-md'])
+    expect(COLUMN_TOKENS['--column-reader-lg']).toBe(COLUMN_TOKENS['--column-content-lg'])
+  })
+
+  test('the token table is frozen', () => {
+    expect(Object.isFrozen(COLUMN_TOKENS)).toBe(true)
+  })
+
+  test.each([
+    ['--column-content-md', 'content', 'content-md'],
+    ['--column-dialog-sm', 'dialog', 'dialog-sm'],
+    ['--column-window-msm', 'window', 'window-msm'],
+    ['--column-reader-lg', 'reader', 'reader-lg']
+  ])('%s belongs to the %s column and the %s variant', (token, column, variant) => {
+    expect(columnOf(token)).toBe(column)
+    expect(variantOf(token)).toBe(variant)
   })
 })

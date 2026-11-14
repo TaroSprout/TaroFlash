@@ -17,7 +17,7 @@ const { t } = useI18n()
   <ui-wobble-box
     data-testid="community-callout"
     data-palette="blue"
-    class="flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-10 px-8 py-10 sm:px-12 mx-auto sm:mt-16"
+    class="flex flex-col content-sm:flex-row items-center justify-center gap-6 content-sm:gap-10 px-8 py-10 content-sm:px-12 mx-auto content-sm:mt-16"
   >
     <ui-image
       data-testid="community-callout__image"
@@ -28,7 +28,7 @@ const { t } = useI18n()
 
     <div
       data-testid="community-callout__copy"
-      class="relative flex flex-col gap-4 text-center sm:text-left"
+      class="relative flex flex-col gap-4 text-center content-sm:text-left"
     >
       <div data-testid="community-callout__text" class="flex flex-col">
         <h3 class="text-3xl text-(--color-on-accent)">
@@ -45,7 +45,7 @@ const { t } = useI18n()
         inverted
         size="sm"
         icon-left="arrow-down"
-        class="self-center sm:self-start"
+        class="self-center content-sm:self-start"
         :sfx="{ press: 'ui.press' }"
         @press="seeRoadmap()"
       >

@@ -35,7 +35,7 @@ async function onSubmit() {
   <app-window
     data-testid="collection-create-container"
     data-palette="blue"
-    class="sm:w-150"
+    class="w-150! overlay-downgrade-flush:w-full!"
     :title="t('lesson-collections.create.title')"
     @close="dismiss"
   >

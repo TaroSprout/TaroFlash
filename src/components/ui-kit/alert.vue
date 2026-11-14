@@ -50,7 +50,7 @@ function onKeydown(e: KeyboardEvent) {
   <div
     data-testid="ui-kit-alert"
     data-station="float"
-    class="pointer-events-auto rounded-2 shadow-lg max-xs:mx-4 max-xs:w-auto max-xs:max-w-full flex w-115 max-w-115 flex-col bg-surface"
+    class="pointer-events-auto rounded-2 shadow-lg @max-[512px]/stack:mx-4 @max-[512px]/stack:w-auto @max-[512px]/stack:max-w-full flex w-115 max-w-115 flex-col bg-surface"
   >
     <div data-testid="ui-kit-alert__body" class="flex flex-col gap-2 p-10">
       <h1 class="text-ink text-3xl">{{ title ?? t('ui-kit.alert.title-default') }}</h1>
@@ -59,7 +59,7 @@ function onKeydown(e: KeyboardEvent) {
 
     <div
       data-testid="ui-kit-alert__actions"
-      class="border-line divide-line max-xs:flex-col max-xs:divide-x-0 max-xs:divide-y flex w-full divide-x border-t"
+      class="border-line divide-line @max-[512px]/stack:flex-col @max-[512px]/stack:divide-x-0 @max-[512px]/stack:divide-y flex w-full divide-x border-t"
       @keydown="onKeydown"
     >
       <button

@@ -29,7 +29,7 @@ const { t } = useI18n()
 <template>
   <div
     data-testid="login-dialog"
-    class="w-full max-md:max-w-100 md:w-80 flex flex-col items-center gap-6 p-4"
+    class="w-80 overlay-downgrade-flush:w-full overlay-downgrade-flush:max-w-100 flex flex-col items-center gap-6 p-4"
   >
     <ui-button
       neutral
