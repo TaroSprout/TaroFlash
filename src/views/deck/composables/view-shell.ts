@@ -1,4 +1,4 @@
-import { computed, ref, watch, type InjectionKey } from 'vue'
+import { computed, ref, type InjectionKey } from 'vue'
 import { useLocalRef } from '@/composables/storage/local-ref'
 import { useMatchMedia } from '@/composables/ui/media-query'
 import { emitSfx } from '@/sfx/bus'
@@ -111,14 +111,6 @@ export function useDeckViewShell(modes: DeckModes) {
     emitSfx('ui.press')
     is_page_settings_open.value = false
   }
-
-  watch(
-    () => modes.mode.value,
-    (next) => {
-      if (next === 'edit' || next === 'reorder') sort_by.value = 'default'
-    },
-    { flush: 'sync' }
-  )
 
   return {
     mode,

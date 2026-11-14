@@ -208,14 +208,22 @@ describe.each([
   ['reorderMode', reorderMode, 'dialog.open']
 ])('%s', (_name, build, sfx) => {
   test('enters with its own sound and Esc leaves it', () => {
-    const mode = build()
+    const mode = build(vi.fn())
 
     expect(mode.sfx).toBe(sfx)
     expect(mode.esc_leaves).toBe(true)
   })
 
+  test('entering the mode calls the sort reset', () => {
+    const resetSort = vi.fn()
+
+    build(resetSort).on_enter()
+
+    expect(resetSort).toHaveBeenCalledOnce()
+  })
+
   test('declares the phone and the done key, with the phone also on the side dock top', () => {
-    const declaration = build().keys({ leave: vi.fn() })
+    const declaration = build(vi.fn()).keys({ leave: vi.fn() })
 
     expect(declaration.back_key).toBe(true)
     expect(declaration.bottom_dock.map((slot) => slot.kind)).toEqual(['taro-phone', 'key'])
@@ -225,7 +233,7 @@ describe.each([
 
   test('the done key is icon-only, yellow, the main key, and leaves the mode', () => {
     const leave = vi.fn()
-    const slot = build().keys({ leave }).bottom_dock[1]
+    const slot = build(vi.fn()).keys({ leave }).bottom_dock[1]
 
     expect(slot.main).toBe(true)
     expect(slot.key.icon_only).toBe(true)

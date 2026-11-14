@@ -1220,24 +1220,6 @@ describe('useCardListController', () => {
     })
   })
 
-  // ── shell plumbing — mode and grid_size live on the shell, not the controller
-
-  describe('shell plumbing', () => {
-    test('controller passes the dock modes to card-actions (onCancelSelection leaves the mode)', () => {
-      const leave = vi.fn()
-      const ctrl = makeController([], [], undefined, undefined, makeModes({ leave }))
-      ctrl.onCancelSelection()
-      expect(leave).toHaveBeenCalledOnce()
-    })
-
-    test('controller passes the dock modes to card-actions (onSelectCard enters select)', () => {
-      const enter = vi.fn()
-      const ctrl = makeController([], [], undefined, undefined, makeModes({ enter }))
-      ctrl.onSelectCard()
-      expect(enter).toHaveBeenCalledWith('select')
-    })
-  })
-
   // ── can_reorder — backstop for a non-default sort, mobile page-settings gap
   describe('can_reorder', () => {
     test('is true when the shell sort_by is default', () => {

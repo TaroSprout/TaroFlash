@@ -153,7 +153,14 @@ const DeckHeroStubWithProps = defineComponent({
 })
 
 function makeShell(mode = 'view') {
-  return { mode: ref(mode), is_view: ref(mode === 'view') }
+  const sort_by = ref('default')
+
+  return {
+    mode: ref(mode),
+    is_view: ref(mode === 'view'),
+    sort_by,
+    setSortBy: vi.fn((key) => (sort_by.value = key))
+  }
 }
 
 function makeEditor({ cards = [], isLoading = false } = {}) {
@@ -590,6 +597,19 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       }
     })
   }
+
+  describe.each(['edit', 'reorder'])('entering %s mode', (target) => {
+    test('resets a non-default sort back to default', () => {
+      mount()
+      const shell = useDeckViewShellMock.mock.results[0].value
+      const modes = useDeckViewShellMock.mock.calls[0][0]
+      shell.setSortBy('difficulty')
+
+      modes.enter(target)
+
+      expect(shell.sort_by.value).toBe('default')
+    })
+  })
 
   describe('deck_query.error watcher', () => {
     test('does not fire on mount when there is no error', () => {
