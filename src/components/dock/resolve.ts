@@ -14,7 +14,7 @@ export type DockKey = {
 } & ({ onPress: () => void } | { popover: string })
 
 export type DockMenuItem = Pick<DockKey, 'icon' | 'label' | 'disabled'> &
-  ({ onPick: () => void } | { popover: string })
+  ({ onPick: (anchor: HTMLElement | null) => void } | { popover: string })
 
 export type DockSlot =
   | { kind: 'taro-phone' }

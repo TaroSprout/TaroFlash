@@ -7,11 +7,11 @@ import { useCan } from '@/composables/can'
 import { useLocalRef } from '@/composables/storage/local-ref'
 import { useDockMode } from '@/composables/dock-mode'
 import { editDecksMode } from './composables/edit-decks-mode'
+import { useDashboardDock } from './composables/dashboard-dock'
 import DashboardShell from './dashboard-shell.vue'
 import DashboardSkeleton from './skeleton.vue'
 import DashboardSection from './dashboard-section.vue'
 import DashboardActionsPanel from './actions-panel/index.vue'
-import DashboardMobileFooter from './mobile-footer/index.vue'
 import ReviewInbox from './review-inbox/index.vue'
 import DeckGrid from './deck-grid/index.vue'
 import DeckGridSortOptions, { type SortOption } from './deck-grid/sort-options.vue'
@@ -71,6 +71,14 @@ const due_decks = computed(() => {
 })
 
 const show_skeleton = computed(() => !decks_data.value)
+
+useDashboardDock({
+  due_decks,
+  has_decks: computed(() => decks.value.length > 0),
+  editing_decks,
+  loading: show_skeleton,
+  enterEditDecks: onEnterEditDecks
+})
 </script>
 
 <template>
@@ -108,12 +116,5 @@ const show_skeleton = computed(() => !decks_data.value)
         <audio-reader-section v-if="can.useAudioReader.value" />
       </template>
     </dashboard-shell>
-
-    <dashboard-mobile-footer
-      :due_decks="due_decks"
-      :editing_decks="editing_decks"
-      :has_decks="decks.length > 0"
-      @toggle-edit-decks="onToggleEditDecks"
-    />
   </div>
 </template>
