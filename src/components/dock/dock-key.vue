@@ -72,7 +72,7 @@ function onPick(option: DropdownOption) {
     data-testid="dock-key"
     size="lg"
     :icon-left="dock_key.icon"
-    :icon-only="!is_main"
+    :icon-only="!is_main || dock_key.icon_only"
     :vertical="vertical && is_main"
     :neutral="!dock_key.palette"
     :data-palette="dock_key.palette"

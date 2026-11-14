@@ -144,6 +144,7 @@ function doneMode(sfx: SfxRole): DockMode {
           icon: 'stop',
           label: t('deck-view.dock.done-label'),
           palette: 'yellow',
+          icon_only: true,
           onPress: leave
         }
       }
