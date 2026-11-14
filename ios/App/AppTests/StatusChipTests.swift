@@ -138,6 +138,7 @@ final class StatusChipTests: XCTestCase {
 
         XCTAssertNil(chipDict(timed)?["duration"])
         XCTAssertNotNil(LayoutReport.startScriptSource(for: timed))
+        XCTAssertTrue(NSDictionary(dictionary: timed).isEqual(to: report))
     }
 
     func testWithDurationOfInfinityReturnsTheReportUnchanged() {
@@ -146,6 +147,7 @@ final class StatusChipTests: XCTestCase {
 
         XCTAssertNil(chipDict(timed)?["duration"])
         XCTAssertNotNil(LayoutReport.startScriptSource(for: timed))
+        XCTAssertTrue(NSDictionary(dictionary: timed).isEqual(to: report))
     }
 
     func testWithDurationWithoutAChipReturnsTheReportUnchanged() {
