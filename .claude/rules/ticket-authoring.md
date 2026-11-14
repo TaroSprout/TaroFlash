@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-11T00:00:00Z
+lastUpdated: 2026-11-14T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 # The board skills and the ticket-author agent name this file in their own body and read it; a
 # glob on their paths would not fire, since invoking a skill never reads its file.
@@ -73,6 +73,7 @@ renumbers ordered lists and the churn shows up as noise in the page history.
 | Section                  | Owner      | Notes                                                        |
 | ------------------------ | ---------- | ------------------------------------------------------------ |
 | `## Product description` | cut        | 1–3 lines, product terms                                     |
+| `## Scope`               | groom      | tech tasks under a Story only — see [Stories](#stories)      |
 | `## Repro`               | cut        | bugs only                                                    |
 | `## Acceptance criteria` | triage     | product-observable, one pass/fail each — see below           |
 | `## Tech details`        | groom      | terse companion criteria — the encoding the ACs can't carry  |
@@ -192,6 +193,23 @@ untouched` line is the "do not touch tests" rule in costume — delete it.
   unattended and cannot ask — a string the ticket didn't settle reaches the branch as a `COPY-TBD`
   that fails CI, so the cost of skipping the question is a red PR,
   not a guess.
+
+## Stories
+
+A Story's full body reaches every builder of its tech tasks as the brief's Story contract, so it
+holds what those tasks share and each task holds only its own. What a Story is and that it carries
+no decisions: → [`task-board-schema`](task-board-schema.md#stories).
+
+- **A Story's body is `## Product description` then `## Contract`, nothing else.**
+- **The Contract holds what two or more of its tech tasks need** — each published name with its
+  unit and meaning, the rules every task obeys, the files each task owns, and what is out of scope.
+- **A fact in the Contract appears on no tech task** — the task names it, never restates it.
+- **Ownership gives each file one task, or tasks chained by `Blocked By`.**
+- **A Contract that rests on another Story's names links that Story** instead of copying them.
+- **Each tech task carries `## Scope` after its Product description** — `Owns:` its files,
+  `Reads:` the Contract names it uses, `Leaves to:` neighbouring work as `<thing> → TARO-<n>`.
+- **Editing a Story never removes its Contract** — reshape it, or move a line to the task it
+  belongs to.
 
 ## Epics
 
