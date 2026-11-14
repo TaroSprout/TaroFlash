@@ -72,11 +72,13 @@ provide(cardSearchKey, search)
 const card_import = useCardImport({ editor, modes })
 provide(cardImportKey, card_import)
 
+const resetSort = () => shell.setSortBy('default')
+
 deck_modes.value = {
   select: selectMode(editor.selection, editor.actions),
   import: importMode(card_import, () => undefined),
-  edit: editMode(),
-  reorder: reorderMode()
+  edit: editMode(resetSort),
+  reorder: reorderMode(resetSort)
 }
 
 const mobile_editor = useMobileCardEditor(editor)

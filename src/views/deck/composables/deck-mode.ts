@@ -35,6 +35,13 @@ export function selectMode(selection: CardSelection, actions: CardActions): Dock
     () => selection.select_all_mode.value || selection.selected_count.value > 0
   )
 
+  const cancel_label = t('deck-view.dock.cancel-label')
+  const deselect_all_label = t('deck-view.dock.deselect-all-label')
+  const select_all_label = t('deck-view.dock.select-all-label')
+  const move_to_label = t('deck-view.dock.move-to-label')
+  const export_selected_label = t('deck-view.dock.export-selected-label')
+  const delete_label = t('deck-view.dock.delete-label')
+
   return {
     sfx: 'ui.select',
     esc_leaves: true,
@@ -44,15 +51,13 @@ export function selectMode(selection: CardSelection, actions: CardActions): Dock
       declare([
         {
           kind: 'key',
-          key: { icon: 'close', label: t('deck-view.dock.cancel-label'), onPress: leave }
+          key: { icon: 'close', label: cancel_label, onPress: leave }
         },
         {
           kind: 'key',
           key: {
             icon: selection.all_cards_selected.value ? 'close-window-remove' : 'data-check',
-            label: selection.all_cards_selected.value
-              ? t('deck-view.dock.deselect-all-label')
-              : t('deck-view.dock.select-all-label'),
+            label: selection.all_cards_selected.value ? deselect_all_label : select_all_label,
             onPress: () => selection.toggleSelectAll()
           }
         },
@@ -60,7 +65,7 @@ export function selectMode(selection: CardSelection, actions: CardActions): Dock
           kind: 'key',
           key: {
             icon: 'move-item',
-            label: t('deck-view.dock.move-to-label'),
+            label: move_to_label,
             disabled: !has_selection.value,
             onPress: () => actions.onMoveCards()
           }
@@ -69,7 +74,7 @@ export function selectMode(selection: CardSelection, actions: CardActions): Dock
           kind: 'key',
           key: {
             icon: 'card-lift',
-            label: t('deck-view.dock.export-selected-label'),
+            label: export_selected_label,
             disabled: !has_selection.value,
             onPress: () => actions.onExportSelection(null)
           }
@@ -79,7 +84,7 @@ export function selectMode(selection: CardSelection, actions: CardActions): Dock
           main: true,
           key: {
             icon: 'delete',
-            label: t('deck-view.dock.delete-label'),
+            label: delete_label,
             badge: selection.selected_count.value,
             palette: 'danger',
             disabled: !has_selection.value,
@@ -93,6 +98,10 @@ export function selectMode(selection: CardSelection, actions: CardActions): Dock
 export function importMode(card_import: CardImport, openSources: () => void): DockMode {
   const { t } = useI18n()
 
+  const cancel_label = t('deck-view.dock.cancel-label')
+  const import_label = t('deck-view.dock.import-label')
+  const import_options_label = t('deck-view.dock.import-options-label')
+
   return {
     sfx: 'ui.select',
     esc_leaves: false,
@@ -102,14 +111,14 @@ export function importMode(card_import: CardImport, openSources: () => void): Do
       declare([
         {
           kind: 'key',
-          key: { icon: 'close', label: t('deck-view.dock.cancel-label'), onPress: leave }
+          key: { icon: 'close', label: cancel_label, onPress: leave }
         },
         {
           kind: 'key',
           main: true,
           key: {
             icon: 'card-place',
-            label: t('deck-view.dock.import-label'),
+            label: import_label,
             badge: card_import.cards.value.length,
             palette: 'brand',
             loading: card_import.importing.value,
@@ -121,7 +130,7 @@ export function importMode(card_import: CardImport, openSources: () => void): Do
           kind: 'key',
           key: {
             icon: 'carat-down',
-            label: t('deck-view.dock.import-options-label'),
+            label: import_options_label,
             onPress: openSources
           }
         }
@@ -129,12 +138,15 @@ export function importMode(card_import: CardImport, openSources: () => void): Do
   }
 }
 
-function doneMode(sfx: SfxRole): DockMode {
+function doneMode(sfx: SfxRole, resetSort: () => void): DockMode {
   const { t } = useI18n()
+
+  const done_label = t('deck-view.dock.done-label')
 
   return {
     sfx,
     esc_leaves: true,
+    on_enter: resetSort,
     keys: ({ leave }) => {
       const phone: DockSlot = { kind: 'taro-phone' }
       const done: DockSlot = {
@@ -142,7 +154,7 @@ function doneMode(sfx: SfxRole): DockMode {
         main: true,
         key: {
           icon: 'stop',
-          label: t('deck-view.dock.done-label'),
+          label: done_label,
           palette: 'yellow',
           icon_only: true,
           onPress: leave
@@ -154,10 +166,10 @@ function doneMode(sfx: SfxRole): DockMode {
   }
 }
 
-export function editMode(): DockMode {
-  return doneMode('ui.select')
+export function editMode(resetSort: () => void): DockMode {
+  return doneMode('ui.select', resetSort)
 }
 
-export function reorderMode(): DockMode {
-  return doneMode('dialog.open')
+export function reorderMode(resetSort: () => void): DockMode {
+  return doneMode('dialog.open', resetSort)
 }
