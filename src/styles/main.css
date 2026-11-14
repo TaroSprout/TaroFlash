@@ -346,8 +346,15 @@
   color-scheme: dark;
 }
 
+@property --screen-fit-reserve {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 24px;
+}
+
 @utility screen-fit-height {
-  max-height: calc(100dvh - 48px);
+  --screen-fit-max-h: calc(100dvh - 24px - var(--screen-fit-reserve));
+  max-height: var(--screen-fit-max-h);
 }
 
 @utility lane-bleed {

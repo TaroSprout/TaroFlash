@@ -1,7 +1,8 @@
 .layout-frame {
   --header-height: calc(76px + env(safe-area-inset-top));
   --dock-lane-width: 0px;
-  --dock-clearance: 0px;
+  --dock-offset: 0px;
+  --dock-clearance: var(--dock-offset);
   --content-padding: 14px;
   --content-max: none;
   --content-start: max(var(--content-padding), env(safe-area-inset-left));
@@ -9,7 +10,11 @@
 }
 
 .layout-frame[data-layout-mode='bottom-dock'] {
-  --dock-clearance: calc(55px + max(14px, env(safe-area-inset-bottom) + 6px));
+  --dock-offset: calc(55px + max(14px, env(safe-area-inset-bottom) + 6px));
+}
+
+.layout-frame[data-layout-mode='bottom-dock'] [data-covered='true'] {
+  --dock-offset: calc(55px + 14px);
 }
 
 .layout-frame[data-layout-mode='side-dock'] {
