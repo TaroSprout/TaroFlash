@@ -370,9 +370,9 @@ describe('ReaderView', () => {
     await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
     expect(settingsSheet()).not.toBeNull()
 
-    settingsSheet().firstElementChild.dispatchEvent(
-      new PointerEvent('pointerdown', { bubbles: true })
-    )
+    overlay
+      .querySelector('[data-testid="reader__settings-backdrop"]')
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
     await flushPromises()
 
     expect(settingsSheet()).toBeNull()

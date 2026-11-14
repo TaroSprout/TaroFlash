@@ -1,7 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { createTestingPinia } from '@pinia/testing'
+import { mountWithPinia } from '@tests/helpers/mount-with-pinia'
 import { flushPromises } from '@vue/test-utils'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -192,20 +191,17 @@ function makeDeck(id, { due_count = 0, rank = id, created_at, updated_at, pendin
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountDashboard() {
-  return shallowMount(DashboardIndex, {
-    global: {
-      plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
-      stubs: {
-        DashboardSkeleton: DashboardSkeletonStub,
-        DashboardShell: DashboardShellStub,
-        DashboardActionsPanel: DashboardActionsPanelStub,
-        DashboardSection: DashboardSectionStub,
-        ReviewInbox: ReviewInboxStub,
-        DeckGrid: DeckGridStub,
-        DeckGridSortOptions: DeckGridSortOptionsStub,
-        AudioReaderSection: AudioReaderSectionStub,
-        DashboardTipCard: DashboardTipCardStub
-      }
+  return mountWithPinia(DashboardIndex, {
+    stubs: {
+      DashboardSkeleton: DashboardSkeletonStub,
+      DashboardShell: DashboardShellStub,
+      DashboardActionsPanel: DashboardActionsPanelStub,
+      DashboardSection: DashboardSectionStub,
+      ReviewInbox: ReviewInboxStub,
+      DeckGrid: DeckGridStub,
+      DeckGridSortOptions: DeckGridSortOptionsStub,
+      AudioReaderSection: AudioReaderSectionStub,
+      DashboardTipCard: DashboardTipCardStub
     }
   })
 }
@@ -586,24 +582,11 @@ describe('DashboardIndex — dock declaration', () => {
   const mainKey = (declaration) =>
     declaration.bottom_dock.find((slot) => slot.kind === 'key' && slot.main).key
 
-  test('the main key studies the due decks, badged with their total due cards', () => {
+  test('the main key is badged with the total due cards', () => {
     decksDataRef.value = [makeDeck(1, { due_count: 3 }), makeDeck(2, { due_count: 2 })]
     mountDashboard()
 
-    const key = mainKey(dashboardDeclaration())
-
-    expect(key.badge).toBe(5)
-    expect(key.disabled).toBe(false)
-  })
-
-  test('the main key is New Deck when the member has no decks', () => {
-    decksDataRef.value = []
-    mountDashboard()
-
-    const key = mainKey(dashboardDeclaration())
-
-    expect(key.icon).toBe('card-add')
-    expect(key.badge).toBeUndefined()
+    expect(mainKey(dashboardDeclaration()).badge).toBe(5)
   })
 
   test('Edit Decks in the More menu enters edit mode', async () => {

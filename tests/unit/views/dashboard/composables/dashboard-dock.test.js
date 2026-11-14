@@ -24,6 +24,7 @@ vi.mock('@/views/dashboard/composables/new-deck-action', () => ({
   useNewDeckAction: () => ({ creating_deck: creatingDeck, createNewDeck: mockCreateNewDeck })
 }))
 
+import { moreOf } from '@tests/helpers/dock-slots'
 import { useDashboardDock } from '@/views/dashboard/composables/dashboard-dock'
 
 function declare({
@@ -45,7 +46,6 @@ function declare({
 }
 
 const mainOf = (slots) => slots.find((slot) => slot.kind === 'key' && slot.main)
-const moreOf = (slots) => slots.find((slot) => slot.kind === 'more')
 
 beforeEach(() => {
   mockUseDockDeclaration.mockClear()

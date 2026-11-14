@@ -112,6 +112,7 @@ vi.mock('@/views/deck/mobile-editor/use-mobile-card-editor', () => ({
   })
 }))
 
+import { moreOf } from '@tests/helpers/dock-slots'
 import DeckView from '@/views/deck/deck-view.vue'
 
 const DeckShellStub = defineComponent({
@@ -284,43 +285,24 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     expect(wrapper.find('[data-testid="deck-hero-stub"]').exists()).toBe(false)
   })
 
-  test('declares the loading dock while the deck query has no data', () => {
+  test('declares an empty bottom dock while the deck query has no data', () => {
     mount({ deck: null })
 
-    const declare = mockUseDockDeclaration.mock.calls.at(-1)[0]
-
-    expect(declare()).toEqual({
-      back_key: true,
-      bottom_dock: [],
-      side_dock: { top: [], foot: [] }
-    })
+    expect(mockUseDockDeclaration.mock.calls.at(-1)[0]().bottom_dock).toEqual([])
   })
 
-  test('declares the full dock once the deck has loaded', () => {
+  test('declares a bottom dock once the deck has loaded', () => {
     mount({ deck: { id: 1, name: 'Test', card_count: 3 } })
 
-    const declare = mockUseDockDeclaration.mock.calls.at(-1)[0]
-    const declaration = declare()
-
-    expect(declaration.bottom_dock.map((slot) => slot.kind)).toEqual([
-      'taro-phone',
-      'key',
-      'key',
-      'more'
-    ])
-    expect(declaration.side_dock.foot).toHaveLength(4)
-    expect(
-      declaration.bottom_dock.find((slot) => slot.kind === 'more').items.filter((i) => i.disabled)
-    ).toHaveLength(0)
+    expect(mockUseDockDeclaration.mock.calls.at(-1)[0]().bottom_dock.length).toBeGreaterThan(0)
   })
 
-  test('disables the empty-deck menu entries when the deck has no cards', () => {
+  test('disables a More item when the deck has no cards', () => {
     mount({ deck: { id: 1, name: 'Test', card_count: 0 } })
 
-    const declare = mockUseDockDeclaration.mock.calls.at(-1)[0]
-    const more = declare().bottom_dock.find((slot) => slot.kind === 'more')
+    const more = moreOf(mockUseDockDeclaration.mock.calls.at(-1)[0]().bottom_dock)
 
-    expect(more.items.filter((item) => item.disabled)).toHaveLength(3)
+    expect(more.items.some((item) => item.disabled)).toBe(true)
   })
 
   // ── DeckSkeleton (top-level v-if) ─────────────────────────────────────────

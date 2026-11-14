@@ -11,6 +11,7 @@ vi.mock('@/components/dock/declarations', () => ({
   useDockDeclaration: mockUseDockDeclaration
 }))
 
+import { moreOf, moreItemFor } from '@tests/helpers/dock-slots'
 import { useDeckDock } from '@/views/deck/composables/deck-dock'
 
 const OPTIONS = [
@@ -32,10 +33,6 @@ function declare({ loading = false, has_cards = true, options = OPTIONS } = {}) 
 
   return { declaration, modes, surface, menu }
 }
-
-const moreOf = (slots) => slots.find((slot) => slot.kind === 'more')
-const itemFor = (declaration, label) =>
-  moreOf(declaration.bottom_dock).items.find((item) => item.label === label)
 
 beforeEach(() => {
   mockUseDockDeclaration.mockClear()
@@ -111,7 +108,7 @@ describe('useDeckDock', () => {
   ])('picking %s enters the %s mode instead of the menu handler', (label, mode) => {
     const { declaration, modes, menu } = declare()
 
-    itemFor(declaration, label).onPick(null)
+    moreItemFor(declaration.bottom_dock, label).onPick(null)
 
     expect(modes.enter).toHaveBeenCalledWith(mode)
     expect(menu.onSelect).not.toHaveBeenCalled()
@@ -121,7 +118,7 @@ describe('useDeckDock', () => {
     const { declaration, modes, menu } = declare()
     const anchor = document.createElement('div')
 
-    itemFor(declaration, 'Export').onPick(anchor)
+    moreItemFor(declaration.bottom_dock, 'Export').onPick(anchor)
 
     expect(menu.onSelect).toHaveBeenCalledExactlyOnceWith(OPTIONS[3], anchor)
     expect(modes.enter).not.toHaveBeenCalled()
@@ -130,7 +127,7 @@ describe('useDeckDock', () => {
   test('picking Appearance goes to the menu handler without a mode change', () => {
     const { declaration, modes, menu } = declare()
 
-    itemFor(declaration, 'Appearance').onPick(null)
+    moreItemFor(declaration.bottom_dock, 'Appearance').onPick(null)
 
     expect(menu.onSelect).toHaveBeenCalledExactlyOnceWith(OPTIONS[4], null)
     expect(modes.enter).not.toHaveBeenCalled()
