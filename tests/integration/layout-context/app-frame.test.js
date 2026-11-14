@@ -70,16 +70,15 @@ describe('AppFrame', () => {
 
     report(measurementOf(466, { right: 84, bottom: 34 }))
 
-    expect(app_lane_width).toBeGreaterThan(0)
+    expect(app_lane_width).toBe(107)
     await vi.waitFor(() => expect(dock.getBoundingClientRect().width).toBe(0))
   })
 
   test('the dock region keeps the app lane width on a side dock without an OS lane', async () => {
     await mountFrame(800, { right: 20 })
     const dock = wrapper.find('[data-testid="app-frame__dock"]').element
-    wrapper.element.style.setProperty('--dock-lane-width', '53px')
 
-    expect(dock.getBoundingClientRect().width).toBe(53)
+    expect(dock.getBoundingClientRect().width).toBe(107)
   })
 
   test('renders the page scroll region', async () => {

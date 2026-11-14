@@ -6,15 +6,17 @@ import { createTestingPinia } from '@pinia/testing'
 import { page } from 'vite-plus/test/browser/context'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
-import { shallowRef } from 'vue'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { CHIP } from '@tests/helpers/status-chip'
 import { inlineStyleOf } from '@tests/helpers/inline-style'
 
-const status_chip = shallowRef(null)
-
+const { status_chip, answer } = vi.hoisted(() => {
+  const status_chip = { value: null }
+  const answer = { value: { layout_mode: 'side-dock' } }
+  return { status_chip, answer }
+})
 vi.mock('@/layout-context/context', () => ({
-  useLayoutContext: () => ({ status_chip })
+  useLayoutContext: () => ({ status_chip, answer })
 }))
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -83,6 +85,7 @@ const labelsIn = (testid) =>
 
 beforeEach(() => {
   status_chip.value = null
+  answer.value = { layout_mode: 'side-dock' }
   mountOverlayLayers()
 })
 
