@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import DockKey from './dock-key.vue'
 import BackKey from './back-key.vue'
 import { dockKeyFadeIn, dockKeyFadeOut } from '@/utils/animations/dock-keys'
+import { useLayoutContext } from '@/layout-context/context'
 import type { DockSlot } from './resolve'
 
 type SideDockProps = {
@@ -11,7 +12,27 @@ type SideDockProps = {
   foot: DockSlot[]
 }
 
+const STATUS_CHIP_MOVE_FALLBACK_S = 0.5
+
 const { back_key, top, foot } = defineProps<SideDockProps>()
+
+const { status_chip } = useLayoutContext()
+
+const chip_style = computed(() => {
+  const chip = status_chip.value
+  const move = `${chip?.duration ?? STATUS_CHIP_MOVE_FALLBACK_S}s`
+
+  if (!chip) return { '--status-chip-move': move }
+
+  const middle = chip.x + chip.width / 2
+  const bottom = chip.y + chip.height
+
+  return {
+    '--status-chip-move': move,
+    '--status-chip-shift': `calc(${middle}px - 100vw + env(safe-area-inset-right) / 2)`,
+    '--status-chip-top': `max(0px, ${bottom}px - var(--header-height))`
+  }
+})
 
 const top_group = computed(() => keyed(top))
 const foot_group = computed(() => keyed(foot))
@@ -24,7 +45,8 @@ function keyed(group: DockSlot[]) {
 <template>
   <div
     data-testid="side-dock"
-    class="ui-kit-btn-tokens--xl dock-lane-glass pointer-events-auto absolute inset-0 mx-auto w-fit max-w-full px-4 rounded-(--btn-border-radius) flex flex-col items-center justify-between pt-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))]"
+    class="ui-kit-btn-tokens--xl dock-lane-glass pointer-events-auto absolute inset-0 mx-auto w-fit max-w-full px-4 rounded-(--btn-border-radius) flex flex-col items-center justify-between pt-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))] dock-lane-os:top-[var(--status-chip-top,0px)] dock-lane-os:translate-x-[var(--status-chip-shift,0px)] dock-lane-os:transition-[top,translate] dock-lane-os:duration-[var(--status-chip-move)]"
+    :style="chip_style"
   >
     <transition-group
       tag="div"
