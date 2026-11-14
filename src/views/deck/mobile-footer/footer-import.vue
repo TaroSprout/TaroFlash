@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import SourcePanel from '@/views/deck/card-import/source-panel.vue'
-import DestinationNote from '@/views/deck/card-import/destination-note.vue'
 import UiButton from '@/components/ui-kit/button.vue'
 import { inject } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -16,16 +14,6 @@ const draft = inject(cardImportKey)!
     data-testid="deck-footer-import"
     class="flex w-full flex-col px-(--dock-px) pt-(--dock-pt) pb-(--dock-pb)"
   >
-    <div
-      v-if="draft.is_expanded.value"
-      data-testid="deck-footer-import__controls"
-      class="flex w-full flex-col gap-3 pb-3"
-    >
-      <source-panel />
-
-      <destination-note />
-    </div>
-
     <div data-testid="deck-footer-import__bar" class="flex w-full items-center gap-2">
       <ui-button
         neutral
@@ -50,20 +38,6 @@ const draft = inject(cardImportKey)!
         @press="draft.commit"
       >
         {{ t('deck-view.card-import.import-button', { count: draft.cards.value.length }) }}
-      </ui-button>
-
-      <ui-button
-        neutral
-        variant="ghost"
-        data-testid="deck-footer-import__expand"
-        icon-only
-        icon-left="carat-down"
-        size="lg"
-        class="**:[.btn-icon]:transition-transform"
-        :class="draft.is_expanded.value ? undefined : '**:[.btn-icon]:rotate-180'"
-        @press="draft.toggleExpanded"
-      >
-        {{ t('deck-view.card-import.expand') }}
       </ui-button>
     </div>
   </div>

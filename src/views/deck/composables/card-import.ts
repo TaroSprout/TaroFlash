@@ -14,6 +14,7 @@ import {
   type CardImportRow,
   type SkippedImportLine
 } from '@/utils/card/csv'
+import type { SourceFoldInput } from '@/views/deck/card-import/source-fold'
 import type { CardListController } from './list-controller'
 import type { DeckModes } from './deck-mode'
 
@@ -26,10 +27,12 @@ export type CardImportSource = 'file' | 'text'
 export type CardImportLayout = 'grid' | 'list'
 
 /** What one source parsed to, held per source so switching between them keeps both. */
+export type SourceRefusal = CardImportRefusal | 'no-cards'
+
 type SourceResult = {
   cards: CardImportRow[]
   skipped: SkippedImportLine[]
-  refusal: CardImportRefusal | null
+  refusal: SourceRefusal | null
 }
 
 function emptyResult(): SourceResult {
@@ -65,9 +68,6 @@ export function useCardImport({ editor, modes }: Options) {
     text: emptyResult()
   })
   const importing = ref(false)
-  // The narrow bar opens showing the controls, since there is nothing to look
-  // at yet, and gets out of the way once there is.
-  const is_expanded = ref(true)
 
   const cards = computed(() => results.value[source.value].cards)
   const skipped = computed(() => results.value[source.value].skipped)
@@ -75,7 +75,7 @@ export function useCardImport({ editor, modes }: Options) {
 
   const has_cards = computed(() => cards.value.length > 0)
   const refusal_message = computed(() =>
-    refusal.value ? t(`deck-view.card-import.refusal.${refusal.value}`) : null
+    refusal.value ? t(`deck-view.card-import.source-popover.refusal.${refusal.value}`) : null
   )
 
   /** Throw away what the member is looking at now, leaving the other source as they left it. */
@@ -84,10 +84,12 @@ export function useCardImport({ editor, modes }: Options) {
     else pasted_text.value = ''
 
     results.value[source.value] = emptyResult()
-    is_expanded.value = true
   }
 
-  function applyResult(target: CardImportSource, result: ReturnType<typeof parseCardText>) {
+  function applyResult(
+    target: CardImportSource,
+    result: ReturnType<typeof parseCardText> | { ok: false; refusal: SourceRefusal }
+  ) {
     if (!result.ok) {
       results.value[target] = { ...emptyResult(), refusal: result.refusal }
       emitSfx('ui.rejected')
@@ -95,25 +97,32 @@ export function useCardImport({ editor, modes }: Options) {
     }
 
     results.value[target] = { cards: result.cards, skipped: result.skipped, refusal: null }
-    if (result.cards.length > 0) is_expanded.value = false
   }
 
   /** Read a picked or dropped file into the preview. A file we can't read leaves the draft untouched. */
-  async function loadFile(file: File) {
+  async function loadFile(file: File): Promise<SourceFoldInput> {
     if (!isImportableCardFile(file)) {
       file_name.value = null
       applyResult('file', { ok: false, refusal: 'invalid-type' })
-      return
+      return { ok: false, card_count: 0 }
     }
 
     const buffer = await file.arrayBuffer()
     const result = parseCardImport(buffer)
+
+    if (result.ok && result.cards.length === 0) {
+      file_name.value = null
+      applyResult('file', { ok: false, refusal: 'no-cards' })
+      return { ok: false, card_count: 0 }
+    }
 
     file_name.value = result.ok ? file.name : null
     applyResult('file', result)
 
     // Only the file lands with a chime — pasted text re-parses on every keystroke.
     if (result.ok) emitSfx('file.accepted')
+
+    return { ok: result.ok, card_count: result.ok ? result.cards.length : 0 }
   }
 
   /** Re-read the pasted box; every keystroke re-previews what it holds. */
@@ -134,11 +143,6 @@ export function useCardImport({ editor, modes }: Options) {
 
   function setLayout(next: CardImportLayout) {
     layout.value = next
-  }
-
-  function toggleExpanded() {
-    emitSfx('ui.press')
-    is_expanded.value = !is_expanded.value
   }
 
   // Silent when there is nothing to dismiss — a drag entering the zone clears the
@@ -162,7 +166,6 @@ export function useCardImport({ editor, modes }: Options) {
     file_name.value = null
     pasted_text.value = ''
     results.value = { file: emptyResult(), text: emptyResult() }
-    is_expanded.value = true
   }
 
   /** Leave the import; the dock mode's leave drops both sources' drafts. */
@@ -212,14 +215,12 @@ export function useCardImport({ editor, modes }: Options) {
     refusal,
     refusal_message,
     importing,
-    is_expanded,
     has_cards,
     clear,
     loadFile,
     loadText,
     setSource,
     setLayout,
-    toggleExpanded,
     dismissRefusal,
     openSkippedLines,
     discardDraft,
