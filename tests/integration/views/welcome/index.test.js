@@ -134,6 +134,13 @@ const WelcomeFooterStub = defineComponent({
   }
 })
 
+const LayoutFrameStub = defineComponent({
+  name: 'LayoutFrame',
+  setup(_props, { slots }) {
+    return () => h('div', { 'data-testid': 'layout-frame-stub' }, slots.default?.())
+  }
+})
+
 // ── Import ─────────────────────────────────────────────────────────────────────
 
 import WelcomeIndex from '@/views/welcome/index.vue'
@@ -158,6 +165,7 @@ function mountWelcome({ modalResponse = Promise.resolve(undefined) } = {}) {
         SectionPricing: SectionPricingStub,
         SectionRoadmap: SectionRoadmapStub,
         WelcomeFooter: WelcomeFooterStub,
+        LayoutFrame: LayoutFrameStub,
         // Sign-up dialog — referenced but never rendered directly in this view
         SignupDialog: true
       }
@@ -196,6 +204,15 @@ describe('WelcomeIndex', () => {
   test('renders the WelcomeFooter component', () => {
     const wrapper = mountWelcome()
     expect(wrapper.find('[data-testid="welcome-footer"]').exists()).toBe(true)
+  })
+
+  test('wraps the sections in a content column inside the layout frame', () => {
+    const wrapper = mountWelcome()
+    const content = wrapper.find('[data-testid="welcome"]').find('[data-testid="welcome__content"]')
+
+    expect(content.attributes('data-column')).toBe('content')
+    expect(content.find('[data-testid="splash"]').exists()).toBe(true)
+    expect(content.find('[data-testid="welcome-footer"]').exists()).toBe(true)
   })
 
   // ── openSignup sfx ────────────────────────────────────────────

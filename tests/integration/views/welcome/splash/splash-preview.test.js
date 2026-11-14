@@ -4,7 +4,18 @@ import { defineComponent, h } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
-const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
+const { mockEmitSfx, columnState } = vi.hoisted(() => ({
+  mockEmitSfx: vi.fn(),
+  columnState: { from_lg: null, atLeast: null, useColumnWidth: null }
+}))
+
+vi.mock('@/composables/ui/column-width', async () => {
+  const { ref } = await import('vue')
+  columnState.from_lg = ref(true)
+  columnState.atLeast = vi.fn(() => columnState.from_lg)
+  columnState.useColumnWidth = vi.fn(() => ({ atLeast: columnState.atLeast }))
+  return { useColumnWidth: columnState.useColumnWidth }
+})
 
 vi.mock('@/sfx/bus', () => ({
   emitSfx: mockEmitSfx,
@@ -51,7 +62,32 @@ function mountSplashPreview() {
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
 describe('SplashPreview', () => {
-  beforeEach(() => mockEmitSfx.mockClear())
+  beforeEach(() => {
+    mockEmitSfx.mockClear()
+    columnState.from_lg.value = true
+    columnState.atLeast.mockClear()
+    columnState.useColumnWidth.mockClear()
+  })
+
+  test('measures its own content column against the lg token', () => {
+    mountSplashPreview()
+    expect(columnState.useColumnWidth).toHaveBeenCalledWith(expect.anything(), 'content')
+    expect(columnState.atLeast).toHaveBeenCalledWith('--column-content-lg')
+  })
+
+  test('swaps the pinned preview for the design preview in a column below lg', () => {
+    columnState.from_lg.value = false
+    const wrapper = mountSplashPreview()
+    expect(wrapper.find('[data-testid="pinned-preview"]').exists()).toBe(false)
+  })
+
+  test('brings the pinned preview back when the column reaches lg', async () => {
+    columnState.from_lg.value = false
+    const wrapper = mountSplashPreview()
+    columnState.from_lg.value = true
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-testid="pinned-preview"]').exists()).toBe(true)
+  })
 
   // ── Structure ──────────────────────────────────────────────────────────────
 

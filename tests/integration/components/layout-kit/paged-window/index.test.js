@@ -5,12 +5,14 @@ import { setActivePinia, createPinia } from 'pinia'
 
 // ── Responsive mock ────────────────────────────────────────────────────────
 
+const { queriesSeen } = vi.hoisted(() => ({ queriesSeen: [] }))
+
 vi.mock('@/composables/ui/media-query', () => ({
-  useMediaQuery: () => ({ value: false }),
-  useMatchMedia: (query) => ({
+  useMatchMedia: () => ({ value: false }),
+  useMediaQuery: (query) => ({
     get value() {
-      // desktop_query 'w>=lg & fine' contains '&'; phone_query 'w<md' does not.
-      if (query.includes('&')) return globalThis.__isDesktop ?? false
+      queriesSeen.push(query)
+      if (query.includes('pointer: fine')) return globalThis.__isDesktop ?? false
       return globalThis.__isPhone ?? false
     }
   })
@@ -41,7 +43,11 @@ vi.mock('@/utils/animations/tab-slide', () => ({
 }))
 
 import PagedWindow from '@/components/layout-kit/paged-window/index.vue'
-import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
+import {
+  DESKTOP_QUERY,
+  PHONE_QUERY,
+  windowLayoutKey
+} from '@/components/layout-kit/paged-window/layout'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 
 const pages = [
@@ -125,6 +131,27 @@ describe('PagedWindow', () => {
 
   afterEach(() => {
     mounted_wrappers.splice(0).forEach((wrapper) => wrapper.unmount())
+  })
+
+  describe('layout queries', () => {
+    beforeEach(() => queriesSeen.splice(0))
+
+    test('reads the exported phone and desktop queries by default', () => {
+      mountWindow()
+      expect(queriesSeen).toContain(PHONE_QUERY)
+      expect(queriesSeen).toContain(DESKTOP_QUERY)
+    })
+
+    test('reads custom phone_query and desktop_query props instead of the defaults', () => {
+      mountWindow({
+        phone_query: 'not all and (min-width: 700px)',
+        desktop_query: '(min-width: 1100px)'
+      })
+      expect(queriesSeen).toContain('not all and (min-width: 700px)')
+      expect(queriesSeen).toContain('(min-width: 1100px)')
+      expect(queriesSeen).not.toContain(PHONE_QUERY)
+      expect(queriesSeen).not.toContain(DESKTOP_QUERY)
+    })
   })
 
   // ── pages prop drives sidebar + directory ────────────────────
