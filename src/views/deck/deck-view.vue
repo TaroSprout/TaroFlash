@@ -104,9 +104,12 @@ useEditorBreakpointSync(modes, editor, mobile_editor)
 const surface = useEditorSurface({ editor, shell, mobile_editor })
 const menu = useCardEditMenu({ editor, shell, surface })
 
+const deck_loading = computed(() => !deck.value)
+const deck_has_cards = computed(() => (deck.value?.card_count ?? 0) > 0)
+
 useDeckDock({
-  loading: computed(() => !deck.value),
-  has_cards: computed(() => (deck.value?.card_count ?? 0) > 0),
+  loading: deck_loading,
+  has_cards: deck_has_cards,
   modes,
   surface,
   menu

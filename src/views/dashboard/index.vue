@@ -72,9 +72,11 @@ const due_decks = computed(() => {
 
 const show_skeleton = computed(() => !decks_data.value)
 
+const has_decks = computed(() => decks.value.length > 0)
+
 useDashboardDock({
   due_decks,
-  has_decks: computed(() => decks.value.length > 0),
+  has_decks,
   editing_decks,
   loading: show_skeleton,
   enterEditDecks: onEnterEditDecks
