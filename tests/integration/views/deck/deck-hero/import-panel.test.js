@@ -43,12 +43,15 @@ describe('deck-hero/import-panel', () => {
     expect(wrapper.findComponent({ name: 'DestinationNote' }).exists()).toBe(true)
   })
 
-  test('leaves the source panel to the dock popover off desktop', () => {
-    layoutMode.value = 'phone'
-    const wrapper = mount()
-    expect(wrapper.findComponent({ name: 'SourcePanel' }).exists()).toBe(false)
-    expect(wrapper.findComponent({ name: 'DestinationNote' }).exists()).toBe(true)
-  })
+  test.each(['side-dock', 'bottom-dock'])(
+    'leaves the source panel to the dock popover in %s',
+    (layout_mode) => {
+      layoutMode.value = layout_mode
+      const wrapper = mount()
+      expect(wrapper.findComponent({ name: 'SourcePanel' }).exists()).toBe(false)
+      expect(wrapper.findComponent({ name: 'DestinationNote' }).exists()).toBe(true)
+    }
+  )
 
   test('the import button is disabled with no cards loaded', () => {
     const wrapper = mount(makeDraft({ has_cards: ref(false) }))

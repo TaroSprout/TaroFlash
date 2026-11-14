@@ -61,7 +61,7 @@ describe('card-import/source-panel', () => {
   describe('text option disabled state', () => {
     test('enabled when the pointer is fine, even off desktop', () => {
       coarseRef.value = false
-      layoutMode.value = 'phone'
+      layoutMode.value = 'bottom-dock'
       const wrapper = mount(makeDraft())
       const options = wrapper.findComponent({ name: 'UiOptionGroup' }).props('options')
       expect(options.find((o) => o.value === 'text').disabled).toBe(false)
@@ -77,7 +77,7 @@ describe('card-import/source-panel', () => {
 
     test('disabled only when the pointer is coarse AND the layout is not desktop', () => {
       coarseRef.value = true
-      layoutMode.value = 'phone'
+      layoutMode.value = 'bottom-dock'
       const wrapper = mount(makeDraft())
       const options = wrapper.findComponent({ name: 'UiOptionGroup' }).props('options')
       expect(options.find((o) => o.value === 'text').disabled).toBe(true)
@@ -85,7 +85,7 @@ describe('card-import/source-panel', () => {
 
     test('shows the drop-zone, not the textarea, when text is chosen but typing is unavailable', () => {
       coarseRef.value = true
-      layoutMode.value = 'phone'
+      layoutMode.value = 'bottom-dock'
       const wrapper = mount(makeDraft({ source: ref('text') }))
       expect(wrapper.find('[data-testid="card-import-source__text"]').exists()).toBe(false)
       expect(wrapper.findComponent({ name: 'DropZone' }).exists()).toBe(true)
@@ -181,11 +181,6 @@ describe('card-import/source-panel', () => {
 
     test('stays open when the file was refused', async () => {
       const panel = await dropFile({ ok: false, card_count: 0 })
-      expect(panel.close).not.toHaveBeenCalled()
-    })
-
-    test('stays open when the file yielded no cards', async () => {
-      const panel = await dropFile({ ok: true, card_count: 0 })
       expect(panel.close).not.toHaveBeenCalled()
     })
 

@@ -413,7 +413,7 @@ describe('useDeckViewShell', () => {
   })
 
   test('page settings stay closed off desktop even once opened', () => {
-    layoutMode.value.value = { layout_mode: 'phone' }
+    layoutMode.value.value = { layout_mode: 'side-dock' }
     const shell = useDeckViewShell(makeModes(), root)
     shell.openPageSettings()
     expect(shell.is_desktop_page_settings_open.value).toBe(false)
@@ -423,7 +423,7 @@ describe('useDeckViewShell', () => {
     layoutMode.value.value = { layout_mode: 'desktop' }
     const shell = useDeckViewShell(makeModes(), root)
     shell.openPageSettings()
-    layoutMode.value.value = { layout_mode: 'phone' }
+    layoutMode.value.value = { layout_mode: 'side-dock' }
     expect(shell.is_desktop_page_settings_open.value).toBe(false)
   })
 
@@ -431,7 +431,7 @@ describe('useDeckViewShell', () => {
     layoutMode.value.value = { layout_mode: 'desktop' }
     const shell = useDeckViewShell(makeModes(), root)
     shell.openPageSettings()
-    layoutMode.value.value = { layout_mode: 'phone' }
+    layoutMode.value.value = { layout_mode: 'side-dock' }
     layoutMode.value.value = { layout_mode: 'desktop' }
     expect(shell.is_desktop_page_settings_open.value).toBe(true)
   })
@@ -440,7 +440,7 @@ describe('useDeckViewShell', () => {
     layoutMode.value.value = { layout_mode: 'desktop' }
     const shell = useDeckViewShell(makeModes(), root)
     shell.openPageSettings()
-    layoutMode.value.value = { layout_mode: 'phone' }
+    layoutMode.value.value = { layout_mode: 'side-dock' }
     shell.closePageSettings()
     layoutMode.value.value = { layout_mode: 'desktop' }
     expect(shell.is_desktop_page_settings_open.value).toBe(false)
