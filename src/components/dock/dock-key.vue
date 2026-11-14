@@ -30,6 +30,8 @@ const is_main = computed(() => dock_slot.kind === 'key' && !!dock_slot.main)
 
 const is_icon_only = computed(() => vertical || !is_main.value || !!dock_key.value?.icon_only)
 
+const is_vertical = computed(() => vertical && dock_key.value?.badge !== undefined)
+
 const menu_options = computed<DropdownOption[]>(() => {
   if (dock_slot.kind !== 'more') return []
 
@@ -94,6 +96,7 @@ function onPick(option: DropdownOption) {
       size="lg"
       :icon-left="dock_key.icon"
       :icon-only="is_icon_only"
+      :vertical="is_vertical"
       :neutral="!dock_key.palette"
       :data-palette="dock_key.palette"
       :disabled="dock_key.disabled"
