@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button.vue'
-import { useMediaQuery } from '@/composables/ui/media-query'
+import { useLayoutContext } from '@/layout-context/context'
 
 type BackKeyProps = {
   look?: 'inverted' | 'faceless' | 'solid'
@@ -12,8 +13,9 @@ const { look = 'inverted' } = defineProps<BackKeyProps>()
 
 const router = useRouter()
 const { t } = useI18n()
+const { answer } = useLayoutContext()
 
-const is_narrow = useMediaQuery('not all and (min-width: 640px)')
+const is_narrow = computed(() => answer.value?.layout_mode === 'bottom-dock')
 
 function onBack() {
   if (router.options.history.state.back) router.go(-1)

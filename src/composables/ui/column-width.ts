@@ -20,7 +20,9 @@ function contentWidth(el: Element): number {
   const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
   const border = parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth)
 
-  return Math.max(0, el.getBoundingClientRect().width - padding - border)
+  const rect = el.getBoundingClientRect()
+
+  return Math.max(0, rect.width - padding - border)
 }
 
 function onResize(entries: ResizeObserverEntry[]) {
@@ -46,7 +48,8 @@ function claim(container: Element): Measurement {
     return existing
   }
 
-  const measurement: Measurement = { width: ref(contentWidth(container)), callers: 1 }
+  const initial_width = contentWidth(container)
+  const measurement: Measurement = { width: ref(initial_width), callers: 1 }
 
   measurements.set(container, measurement)
   sharedObserver().observe(container)

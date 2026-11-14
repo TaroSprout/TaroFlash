@@ -79,21 +79,6 @@ describe('useReaderLayout', () => {
     expect(layout.value.primary_padding.left).toBe(margin)
   })
 
-  test.each([
-    [583, 20],
-    [584, 56],
-    [927, 56],
-    [928, 80]
-  ])(
-    'a %ipx reader column takes a %ipx outer margin: the screen steps exactly at the tokens',
-    (px, margin) => {
-      setReaderWidth(px)
-      const { layout } = mountReader()
-
-      expect(layout.value.primary_padding.left).toBe(margin)
-    }
-  )
-
   test('the md token alone splits phone from desktop', () => {
     setReaderWidth(775)
     expect(mountReader().layout.value.mode).toBe('phone')

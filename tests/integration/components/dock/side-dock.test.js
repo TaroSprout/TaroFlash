@@ -20,6 +20,12 @@ vi.mock('@/composables/ui/media-query', () => ({
   useMatchMedia: vi.fn(() => ({ value: false }))
 }))
 
+vi.mock('@/layout-context/context', async () => {
+  const { shallowRef } = await import('vue')
+  const answer = shallowRef({ layout_mode: 'side-dock' })
+  return { useLayoutContext: () => ({ answer }) }
+})
+
 vi.mock('vue-router', () => ({
   useRouter: () => ({ go: vi.fn(), push: vi.fn(), options: { history: { state: { back: null } } } })
 }))

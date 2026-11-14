@@ -21,7 +21,12 @@ const { grid_style, grid_classes } = useCardGrid(() => size, 0, 0, align)
     data-testid="card-grid-skeleton"
     class="w-full h-full content-md:min-h-0 overflow-hidden py-2"
   >
-    <div class="opacity-30" :class="grid_classes" :style="grid_style">
+    <div
+      data-testid="card-grid-skeleton__grid"
+      class="opacity-30"
+      :class="grid_classes"
+      :style="grid_style"
+    >
       <div
         v-for="n in count"
         :key="n"
