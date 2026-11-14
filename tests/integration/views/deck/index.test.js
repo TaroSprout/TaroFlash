@@ -29,8 +29,22 @@ const { routerStub } = vi.hoisted(() => ({
   routerStub: { push: vi.fn(), currentRoute: { value: { name: 'deck' } } }
 }))
 
-vi.mock('@/layout-context/context', () => ({
-  useLayoutContext: () => ({ answer: ref({ layout_mode: 'side-dock' }) })
+const { layoutModeRef, mockOpenDockPopover } = vi.hoisted(() => ({
+  layoutModeRef: { value: 'side-dock' },
+  mockOpenDockPopover: vi.fn()
+}))
+
+vi.mock('@/layout-context/context', async () => {
+  const { computed } = await import('vue')
+  return {
+    useLayoutContext: () => ({
+      answer: computed(() => ({ layout_mode: layoutModeRef.value }))
+    })
+  }
+})
+vi.mock('@/components/dock/popovers', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openDockPopover: mockOpenDockPopover
 }))
 vi.mock('vue-router', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -273,6 +287,8 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     useCardSearchMock.mockReset()
     hasCardsRef.value = false
     mockUseDockDeclaration.mockClear()
+    mockOpenDockPopover.mockClear()
+    layoutModeRef.value = 'side-dock'
   })
 
   test('renders the deck-hero when the deck query has data', () => {
@@ -380,6 +396,24 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
 
     expect(controller_modes).toBe(shell_modes)
     expect(shell_modes.mode.value).toBeUndefined()
+  })
+
+  test('entering import mode on desktop does not open the import-sources popover', () => {
+    layoutModeRef.value = 'desktop'
+    mount()
+
+    useCardListControllerMock.mock.calls[0][0].modes.enter('import')
+
+    expect(mockOpenDockPopover).not.toHaveBeenCalled()
+  })
+
+  test('entering import mode below desktop opens the import-sources popover', () => {
+    layoutModeRef.value = 'side-dock'
+    mount()
+
+    useCardListControllerMock.mock.calls[0][0].modes.enter('import')
+
+    expect(mockOpenDockPopover).toHaveBeenCalledExactlyOnceWith('import-sources', null)
   })
 
   test('keeps the main layout stable across modes (no mode-dependent classes)', () => {

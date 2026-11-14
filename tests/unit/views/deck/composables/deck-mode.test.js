@@ -196,19 +196,23 @@ describe('importMode', () => {
     expect(declaration.bottom_dock).toHaveLength(3)
   })
 
-  test('cancel leaves, import commits, options reopen the sources', () => {
+  test('cancel leaves and import commits', () => {
     const leave = vi.fn()
     const card_import = makeImport({ has_cards: true })
-    const openSources = vi.fn()
-    const [cancel, commit, options] = keysOf(importMode(card_import, openSources).keys({ leave }))
+    const [cancel, commit] = keysOf(importMode(card_import, vi.fn()).keys({ leave }))
 
     cancel.onPress()
     commit.onPress()
-    options.onPress()
 
     expect(leave).toHaveBeenCalledOnce()
     expect(card_import.commit).toHaveBeenCalledOnce()
-    expect(openSources).toHaveBeenCalledOnce()
+  })
+
+  test('the options key names the import-sources popover and has no press handler', () => {
+    const options = keysOf(importMode(makeImport(), vi.fn()).keys({ leave: vi.fn() }))[2]
+
+    expect(options.popover).toBe('import-sources')
+    expect(options.onPress).toBeUndefined()
   })
 })
 
