@@ -1,7 +1,7 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 
 const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { ref: null } }))
 vi.mock('@/layout-context/context', async () => {
@@ -230,8 +230,7 @@ describe('deck-hero/index', () => {
     expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(false)
 
     layoutAnswer.ref.value = { layout_mode: 'desktop' }
-    await wrapper.vm.$nextTick()
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    await nextTick()
 
     expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(true)
   })

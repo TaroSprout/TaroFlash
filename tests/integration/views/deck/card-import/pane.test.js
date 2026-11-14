@@ -1,6 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 
 const { columnState } = vi.hoisted(() => ({ columnState: {} }))
 vi.mock('@/composables/ui/column-width', () => {
@@ -59,7 +59,7 @@ describe('card-import/pane', () => {
     expect(wrapper.findComponent({ name: 'PreviewList' }).exists()).toBe(true)
 
     columnState.roomy.value = false
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
     expect(wrapper.findComponent({ name: 'PreviewGrid' }).exists()).toBe(true)
   })

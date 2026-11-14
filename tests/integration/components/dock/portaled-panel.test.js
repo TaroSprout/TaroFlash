@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h, inject, ref } from 'vue'
+import { defineComponent, h, inject, nextTick, ref } from 'vue'
 
 const { popover } = vi.hoisted(() => ({ popover: { is_open: null, open: null, close: null } }))
 
@@ -61,7 +61,7 @@ describe('PortaledPanel', () => {
 
   test('is visible and interactive once its popover opens', async () => {
     popover.is_open.value = true
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
     expect(panel().attributes('hidden')).toBeUndefined()
     expect(panel().attributes('inert')).toBeUndefined()
@@ -73,7 +73,7 @@ describe('PortaledPanel', () => {
 
   test('names the panel and the anchored popover after the popover it serves', async () => {
     panel_name.value = 'import-sources'
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
     expect(wrapper.find('[data-testid="portaled-panel-import-sources"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="anchored-stub"]').attributes('data-name')).toBe(
