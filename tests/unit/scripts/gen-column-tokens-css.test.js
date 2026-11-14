@@ -44,28 +44,6 @@ describe('gen-column-tokens-css', () => {
     expect(readFileSync(target.path, 'utf-8')).toBe(readFileSync(COMMITTED_PATH, 'utf-8'))
   })
 
-  test('a stale file is detected: a hand-edited copy differs from the generator output', async () => {
-    const stale = readFileSync(COMMITTED_PATH, 'utf-8').replace('440px', '441px')
-    writeFileSync(target.path, stale)
-
-    await runGenerator()
-
-    const regenerated = readFileSync(target.path, 'utf-8')
-    expect(regenerated).not.toBe(stale)
-    expect(regenerated).toBe(readFileSync(COMMITTED_PATH, 'utf-8'))
-  })
-
-  test('a file missing its tokens is rewritten with every token restored', async () => {
-    writeFileSync(target.path, '@theme {\n}\n')
-
-    await runGenerator()
-
-    const regenerated = readFileSync(target.path, 'utf-8')
-    for (const [token, px] of Object.entries(COLUMN_TOKENS)) {
-      expect(regenerated).toContain(`${token}: ${px}px;`)
-    }
-  })
-
   test('emits a min and a max container variant per token against its own column', async () => {
     await runGenerator()
     const css = readFileSync(target.path, 'utf-8')

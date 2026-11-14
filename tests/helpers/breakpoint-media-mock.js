@@ -5,6 +5,7 @@ import { ref } from 'vue'
 // unlike responsive-mock's single is_mobile ref, which collapses every `w<...`
 // query onto one flag.
 const media_refs = new Map()
+const queries_requested = []
 
 function refFor(query) {
   let r = media_refs.get(query)
@@ -17,7 +18,20 @@ function refFor(query) {
 
 export const breakpointMediaMockModule = {
   useMatchMedia: (query) => refFor(query),
-  useMediaQuery: (media) => refFor(media)
+  useMediaQuery: (media) => {
+    queries_requested.push(media)
+    return refFor(media)
+  }
+}
+
+/** Sets the mocked match state for an exact media query string. */
+export function setMediaMatch(query, matches) {
+  refFor(query).value = matches
+}
+
+/** Every query string `useMediaQuery` has been called with, in call order. */
+export function mediaQueriesRequested() {
+  return queries_requested
 }
 
 /** Sets the mocked match state for a `w<<breakpoint>` query, e.g. `setBelowBreakpoint('md', true)`. */
@@ -27,4 +41,5 @@ export function setBelowBreakpoint(breakpoint, matches) {
 
 export function resetBreakpointMedia() {
   media_refs.forEach((r) => (r.value = false))
+  queries_requested.length = 0
 }

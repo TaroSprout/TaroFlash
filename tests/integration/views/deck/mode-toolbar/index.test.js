@@ -39,7 +39,7 @@ describe('mode-toolbar/index', () => {
     expect(wrapper.find('[data-testid="mode-select-stub"]').exists()).toBe(false)
   })
 
-  test('renders ModeSelect when selecting below xl (tablet range)', () => {
+  test('renders ModeSelect when selecting in a side-dock layout', () => {
     const wrapper = mount({ is_selecting: true, is_desktop: false })
     expect(wrapper.find('[data-testid="mode-select-stub"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="mode-view-stub"]').exists()).toBe(false)
@@ -57,14 +57,11 @@ describe('mode-toolbar/index', () => {
     expect(wrapper.find('[data-testid="mode-select-stub"]').exists()).toBe(false)
   })
 
-  test.each(['bottom-dock', 'side-dock'])(
-    'renders ModeSelect when selecting in a %s layout',
-    (layout_mode) => {
-      const wrapper = mount({ is_selecting: true, layout_mode })
-      expect(wrapper.find('[data-testid="mode-select-stub"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="mode-view-stub"]').exists()).toBe(false)
-    }
-  )
+  test.each(['bottom-dock'])('renders ModeSelect when selecting in a %s layout', (layout_mode) => {
+    const wrapper = mount({ is_selecting: true, layout_mode })
+    expect(wrapper.find('[data-testid="mode-select-stub"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="mode-view-stub"]').exists()).toBe(false)
+  })
 
   test('renders ModeSelect when selecting before the layout answer exists', () => {
     const wrapper = mount({ is_selecting: true })

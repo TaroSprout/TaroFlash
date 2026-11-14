@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { defineComponent, h, ref, Teleport } from 'vue'
-import { mount, flushPromises } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
+import { settleFrames } from '@tests/helpers/settle'
 import { COLUMN_TOKENS } from '@/utils/width-lines'
 
 const RealResizeObserver = window.ResizeObserver
@@ -23,11 +24,6 @@ class SpyResizeObserver extends RealResizeObserver {
     unobserve_calls.push(target)
     super.unobserve(target)
   }
-}
-
-async function settle() {
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-  await flushPromises()
 }
 
 function addHost(parent, attrs = {}) {
@@ -91,7 +87,7 @@ describe('useColumnWidth', () => {
       inner.style.width = '500px'
 
       const { api } = consume(inner)
-      await settle()
+      await settleFrames()
 
       expect(api.width.value).toBe(500)
     })
@@ -100,7 +96,7 @@ describe('useColumnWidth', () => {
       const host = container(584, 'content', '16px')
 
       const { api } = consume(host)
-      await settle()
+      await settleFrames()
 
       expect(api.width.value).toBe(584)
     })
@@ -111,7 +107,7 @@ describe('useColumnWidth', () => {
       dialog.style.width = '300px'
 
       const { api } = consume(dialog, 'reader')
-      await settle()
+      await settleFrames()
 
       expect(api.width.value).toBe(700)
     })
@@ -121,7 +117,7 @@ describe('useColumnWidth', () => {
       hosts.push(host)
 
       const { api } = consume(host)
-      await settle()
+      await settleFrames()
 
       expect(api.width.value).toBe(0)
       expect(observe_calls).toHaveLength(0)
@@ -142,7 +138,7 @@ describe('useColumnWidth', () => {
         }
       })
       wrappers.push(mount(Teleported, { attachTo: outside }))
-      await settle()
+      await settleFrames()
 
       expect(result.api.width.value).toBe(640)
     })
@@ -160,7 +156,7 @@ describe('useColumnWidth', () => {
         }
       })
       wrappers.push(mount(Teleported, { attachTo: addHost(inside) }))
-      await settle()
+      await settleFrames()
 
       expect(result.api.width.value).toBe(0)
     })
@@ -173,7 +169,7 @@ describe('useColumnWidth', () => {
 
       consume(a)
       consume(b)
-      await settle()
+      await settleFrames()
 
       expect(observers.size).toBe(1)
       expect(observe_calls).toEqual([a, b])
@@ -184,7 +180,7 @@ describe('useColumnWidth', () => {
 
       const first = consume(host)
       const second = consume(host)
-      await settle()
+      await settleFrames()
 
       expect(observe_calls).toEqual([host])
       expect(first.api.width.value).toBe(300)
@@ -196,7 +192,7 @@ describe('useColumnWidth', () => {
 
       const first = consume(host)
       const second = consume(host)
-      await settle()
+      await settleFrames()
 
       first.wrapper.unmount()
       expect(unobserve_calls).toHaveLength(0)
@@ -209,10 +205,10 @@ describe('useColumnWidth', () => {
       const host = container(300)
 
       const first = consume(host)
-      await settle()
+      await settleFrames()
       first.wrapper.unmount()
       consume(host)
-      await settle()
+      await settleFrames()
 
       expect(observe_calls).toEqual([host, host])
       expect(observers.size).toBe(1)
@@ -223,7 +219,7 @@ describe('useColumnWidth', () => {
       hosts.push(host)
 
       const { wrapper } = consume(host)
-      await settle()
+      await settleFrames()
       wrapper.unmount()
 
       expect(unobserve_calls).toHaveLength(0)
@@ -238,11 +234,11 @@ describe('useColumnWidth', () => {
 
         const { api } = consume(host)
         const at_least = api.atLeast(token)
-        await settle()
+        await settleFrames()
         expect(at_least.value).toBe(false)
 
         host.style.width = `${px}px`
-        await settle()
+        await settleFrames()
         expect(at_least.value).toBe(true)
       }
     )
@@ -252,7 +248,7 @@ describe('useColumnWidth', () => {
 
       const { api } = consume(host)
       const at_least = api.atLeast('--column-content-md')
-      await settle()
+      await settleFrames()
 
       expect(at_least.value).toBe(true)
     })
@@ -272,11 +268,11 @@ describe('useColumnWidth', () => {
       const host = container(300)
 
       const { api } = consume(host)
-      await settle()
+      await settleFrames()
       expect(api.width.value).toBe(300)
 
       host.style.width = '480px'
-      await settle()
+      await settleFrames()
 
       expect(api.width.value).toBe(480)
     })
@@ -286,10 +282,10 @@ describe('useColumnWidth', () => {
 
       const first = consume(host)
       const second = consume(host)
-      await settle()
+      await settleFrames()
 
       host.style.width = '700px'
-      await settle()
+      await settleFrames()
 
       expect(first.api.width.value).toBe(700)
       expect(second.api.width.value).toBe(700)
@@ -301,10 +297,10 @@ describe('useColumnWidth', () => {
 
       const first = consume(a)
       const second = consume(b)
-      await settle()
+      await settleFrames()
 
       a.style.width = '350px'
-      await settle()
+      await settleFrames()
 
       expect(first.api.width.value).toBe(350)
       expect(second.api.width.value).toBe(400)
@@ -314,7 +310,7 @@ describe('useColumnWidth', () => {
       const host = container(300)
 
       const { api } = consume(host)
-      await settle()
+      await settleFrames()
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
       api.width.value = 1
       warn.mockRestore()

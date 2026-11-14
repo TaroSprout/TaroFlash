@@ -138,21 +138,21 @@ describe('CardGridSkeleton (card-grid/skeleton.vue)', () => {
 
   test('grid style uses 169px columns for size="base"', () => {
     const wrapper = mountSkeleton({ size: 'base' })
-    expect(wrapper.find('.grid').attributes('style')).toContain(
+    expect(wrapper.find('[data-testid="card-grid-skeleton__grid"]').attributes('style')).toContain(
       'grid-template-columns: repeat(auto-fill, 169px)'
     )
   })
 
   test('grid style uses 221px columns for size="md" (default)', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('.grid').attributes('style')).toContain(
+    expect(wrapper.find('[data-testid="card-grid-skeleton__grid"]').attributes('style')).toContain(
       'grid-template-columns: repeat(auto-fill, 221px)'
     )
   })
 
   test('grid style uses 260px columns for size="xl"', () => {
     const wrapper = mountSkeleton({ size: 'xl' })
-    expect(wrapper.find('.grid').attributes('style')).toContain(
+    expect(wrapper.find('[data-testid="card-grid-skeleton__grid"]').attributes('style')).toContain(
       'grid-template-columns: repeat(auto-fill, 260px)'
     )
   })
@@ -162,17 +162,23 @@ describe('CardGridSkeleton (card-grid/skeleton.vue)', () => {
 
   test('gap is 5.2px for size="base" (8 * 0.65)', () => {
     const wrapper = mountSkeleton({ size: 'base' })
-    expect(wrapper.find('.grid').attributes('style')).toContain('gap: 5.2px')
+    expect(wrapper.find('[data-testid="card-grid-skeleton__grid"]').attributes('style')).toContain(
+      'gap: 5.2px'
+    )
   })
 
   test('gap is 6.8px for size="md" (8 * 0.85)', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('.grid').attributes('style')).toContain('gap: 6.8px')
+    expect(wrapper.find('[data-testid="card-grid-skeleton__grid"]').attributes('style')).toContain(
+      'gap: 6.8px'
+    )
   })
 
   test('gap is 8px for size="xl" (8 * 1)', () => {
     const wrapper = mountSkeleton({ size: 'xl' })
-    expect(wrapper.find('.grid').attributes('style')).toContain('gap: 8px')
+    expect(wrapper.find('[data-testid="card-grid-skeleton__grid"]').attributes('style')).toContain(
+      'gap: 8px'
+    )
   })
 
   // ── no deckViewShellKey injection needed ──────────────────────────────────
@@ -200,7 +206,8 @@ describe('CardGridSkeleton (card-grid/skeleton.vue)', () => {
     }
 
     function justify(wrapper) {
-      return getComputedStyle(wrapper.find('.grid').element).justifyContent
+      return getComputedStyle(wrapper.find('[data-testid="card-grid-skeleton__grid"]').element)
+        .justifyContent
     }
 
     afterEach(() => host?.remove())
@@ -211,7 +218,7 @@ describe('CardGridSkeleton (card-grid/skeleton.vue)', () => {
 
     test('start-aligns the grid in a side-dock layout', () => {
       layoutAnswer.current.value = { layout_mode: 'side-dock' }
-      expect(justify(mountAttached())).not.toBe('center')
+      expect(justify(mountAttached())).toBe('flex-start')
     })
 
     test('re-aligns when the layout mode changes', async () => {
@@ -221,7 +228,7 @@ describe('CardGridSkeleton (card-grid/skeleton.vue)', () => {
       layoutAnswer.current.value = { layout_mode: 'side-dock' }
       await wrapper.vm.$nextTick()
 
-      expect(justify(wrapper)).not.toBe('center')
+      expect(justify(wrapper)).toBe('flex-start')
     })
 
     test('centers before the layout answer exists', () => {

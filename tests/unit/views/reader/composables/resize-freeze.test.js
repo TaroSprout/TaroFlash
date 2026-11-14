@@ -78,8 +78,8 @@ async function resizeTo(el, width, height = el.clientHeight) {
 
 function withResizeFreeze({ viewport_el, ready = ref(true), loaded = ref(true) } = {}) {
   let result
-  const viewport = shallowRef(viewport_el ?? makeEl(0, 0))
-  column.width.value = viewport.value.clientWidth
+  const viewport = shallowRef(viewport_el === undefined ? makeEl(0, 0) : viewport_el)
+  column.width.value = viewport.value?.clientWidth ?? 0
   const layer = document.createElement('div')
 
   const host = createApp({
@@ -120,6 +120,28 @@ describe('useResizeFreeze', () => {
     expect(stage.value).toBe('resizing')
     expect(viewport_width.value).toBe(500)
     expect(mockTakeSnapshot).toHaveBeenCalledOnce()
+  })
+
+  test('reacts to a reader width change after mount', async () => {
+    const { viewport_width, viewport_height } = withResizeFreeze({ viewport_el: makeEl(500, 800) })
+
+    column.width.value = 640
+    await nextTick()
+
+    expect(viewport_width.value).toBe(640)
+    expect(viewport_height.value).toBe(800)
+  })
+
+  test('a width change before the viewport mounts does nothing', async () => {
+    const { viewport_width, viewport_height, stage } = withResizeFreeze({ viewport_el: null })
+
+    column.width.value = 640
+    await nextTick()
+
+    expect(viewport_width.value).toBe(0)
+    expect(viewport_height.value).toBe(0)
+    expect(stage.value).toBe('idle')
+    expect(mockTakeSnapshot).not.toHaveBeenCalled()
   })
 
   test('commits the column width rounded to a whole pixel', () => {

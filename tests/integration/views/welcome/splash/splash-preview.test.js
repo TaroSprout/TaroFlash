@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
+import { mountWith } from '@tests/helpers/mount'
 import { defineComponent, h } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -50,13 +50,7 @@ import SplashPreview from '@/views/welcome/splash/splash-preview.vue'
 // ── Mount helper ───────────────────────────────────────────────────────────────
 
 function mountSplashPreview() {
-  return shallowMount(SplashPreview, {
-    global: {
-      stubs: {
-        PinnedPreview: PinnedPreviewStub
-      }
-    }
-  })
+  return mountWith(SplashPreview, { shallow: true, stubs: { PinnedPreview: PinnedPreviewStub } })
 }
 
 // ── Tests ──────────────────────────────────────────────────────────────────────

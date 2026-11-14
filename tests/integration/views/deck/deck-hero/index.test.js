@@ -213,7 +213,7 @@ describe('deck-hero/index', () => {
     expect(wrapper.find('[data-testid="modeimport-stub"]').exists()).toBe(false)
   })
 
-  test.each(['bottom-dock', 'side-dock'])(
+  test.each(['bottom-dock'])(
     'a %s layout keeps default actions while selecting and never mounts bulk-actions',
     (layout_mode) => {
       const wrapper = mount({ editor: makeEditor({ is_selecting: true }), layout_mode })

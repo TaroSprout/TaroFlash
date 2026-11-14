@@ -192,11 +192,11 @@ describe('FeedbackBoard — loading state', () => {
 // The utility names are the only signal for this: the sizes never render in
 // this environment, and nothing else records which breakpoint owns them.
 
-describe('FeedbackBoard — fixed size', () => {
-  function rootClasses(wrapper) {
-    return wrapper.find('[data-testid="feedback-board"]').classes()
-  }
+const WINDOW_COLUMN = '[data-testid="feedback-board"] [data-testid="app-window__body"]'
 
+const WINDOW_FOOTER_COLUMN = '[data-testid="feedback-board"] [data-testid="app-window__footer"]'
+
+describe('FeedbackBoard — fixed size', () => {
   let host
 
   afterEach(() => host?.remove())
@@ -221,7 +221,7 @@ describe('FeedbackBoard — fixed size', () => {
   }
 
   function bodyInsetAt(wrapper, column_width) {
-    const column = wrapper.find('[data-column="window"]').element
+    const column = wrapper.find(WINDOW_COLUMN).element
     column.style.width = `${column_width}px`
 
     const body = wrapper.find('[data-testid="feedback-board__body"]').element
@@ -259,9 +259,7 @@ describe('FeedbackBoard — fixed size', () => {
     const token = COLUMN_TOKENS['--column-window-msm']
     const actions = wrapper.find('[data-testid="feedback-board__actions"]').element
     const inset = (px) => {
-      wrapper
-        .findAll('[data-column="window"]')
-        .forEach((el) => (el.element.style.width = `${px}px`))
+      wrapper.find(WINDOW_FOOTER_COLUMN).element.style.width = `${px}px`
       return parseFloat(getComputedStyle(actions).paddingLeft)
     }
 
