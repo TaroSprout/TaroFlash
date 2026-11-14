@@ -81,8 +81,8 @@ const { overflowing, progress, visible_fraction, scrollToProgress } =
   );
 }
 
-/* Below `md` the bar costs more width than it earns, so both the gutter and the bar itself
-   (`ui-kit/scroll-bar.vue`'s `md:pointer-fine:block`) drop out together at this breakpoint. */
+/* Keep this width in step with `ui-kit/scroll-bar.vue`'s `min-[832px]`: below it the bar costs
+   more width than it earns, so the gutter and the bar drop out together. */
 @media (pointer: fine) and (min-width: 52rem) {
   .scroll-region {
     --scroll-gutter: 2rem;
