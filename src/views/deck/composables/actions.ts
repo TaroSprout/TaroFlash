@@ -205,7 +205,14 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
     const filename = deckExportFilename(deck_query.data.value?.title)
     const csv = cardsToCsv(cards)
 
-    const outcome = await shareFile(filename, csv, 'text/csv', anchor)
+    let outcome: Awaited<ReturnType<typeof shareFile>>
+
+    try {
+      outcome = await shareFile(filename, csv, 'text/csv', anchor)
+    } catch {
+      notice.error(t('toast.error.cards-export-failed'))
+      return
+    }
 
     if (outcome === 'shared') {
       notice.success(t('toast.success.cards-exported', { count: cards.length }))
