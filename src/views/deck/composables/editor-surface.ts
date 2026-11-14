@@ -9,17 +9,17 @@ import {
 
 export type EditorSurface = ReturnType<typeof useEditorSurface>
 
-/**
- * Single source of truth for *which* card-editing surface the deck view uses
- * at the current viewport — the mobile dock editor below `md`, the desktop
- * mode-stack at md+. Every entry point routes through here.
- */
 type EditorSurfaceSources = {
   editor?: CardListController | null
   shell?: DeckViewShell | null
   mobile_editor?: MobileCardEditor | null
 }
 
+/**
+ * Single source of truth for *which* card-editing surface the deck view uses
+ * at the current viewport — the mobile dock editor below `md`, the desktop
+ * mode-stack at md+. Every entry point routes through here.
+ */
 export function useEditorSurface(sources: EditorSurfaceSources = {}) {
   const editor = sources.editor ?? inject(cardEditorKey, null)
   const shell = sources.shell ?? inject(deckViewShellKey, null)

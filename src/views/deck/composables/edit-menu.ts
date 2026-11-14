@@ -9,19 +9,18 @@ import type { DropdownOption } from '@/components/ui-kit/dropdown-button/index.v
 
 export type CardEditMenu = ReturnType<typeof useCardEditMenu>
 
-/**
- * Shared wiring for the deck view's edit affordance, used by both the desktop
- * deck-hero dropdown and the mobile footer dropdown so their options and
- * actions never drift.
- *
- * All options disable while rearranging — nothing else in the menu should be reachable mid-drag.
- */
 type CardEditMenuSources = {
   editor?: CardListController | null
   shell?: DeckViewShell | null
   surface?: EditorSurface
 }
 
+/**
+ * Shared wiring for the deck view's edit affordance, so every menu that offers it
+ * gets the same options and actions.
+ *
+ * All options disable while rearranging — nothing else in the menu should be reachable mid-drag.
+ */
 export function useCardEditMenu(sources: CardEditMenuSources = {}) {
   const { t } = useI18n()
   const editor = sources.editor ?? inject(cardEditorKey, null)
