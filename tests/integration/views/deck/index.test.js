@@ -310,7 +310,9 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
   test('declares a bottom dock once the deck has loaded', () => {
     mount({ deck: { id: 1, name: 'Test', card_count: 3 } })
 
-    expect(mockUseDockDeclaration.mock.calls.at(-1)[0]().bottom_dock.length).toBeGreaterThan(0)
+    const more = slotOfKind(mockUseDockDeclaration.mock.calls.at(-1)[0]().bottom_dock, 'more')
+
+    expect(more.items[0].disabled).toBe(false)
   })
 
   test('disables the Select item when the deck has no cards', () => {
