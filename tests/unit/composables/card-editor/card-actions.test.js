@@ -1,6 +1,7 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { ref } from 'vue'
 import { card } from '@tests/fixtures/card'
+import { fakeModes, spies } from '@tests/helpers/spies'
 
 const { modalOpenMock, alertWarnMock, emitSfxMock, mockT } = vi.hoisted(() => ({
   modalOpenMock: vi.fn(),
@@ -65,9 +66,7 @@ function makeSelection({ selected_ids = [], select_all = false, deselected = [] 
         if (c.id === undefined) return false
         return select_all ? !deselected.includes(c.id) : selected_ids.includes(c.id)
       }),
-    enterSelection: vi.fn(),
-    exitSelection: vi.fn(),
-    toggleSelectCard: vi.fn()
+    ...spies('enterSelection', 'exitSelection', 'toggleSelectCard')
   }
 }
 
@@ -106,8 +105,7 @@ function makeMutations() {
   return {
     deleteCards: vi.fn().mockResolvedValue(undefined),
     moveCards: vi.fn().mockResolvedValue(undefined),
-    insertCard: vi.fn(),
-    saveCard: vi.fn()
+    ...spies('insertCard', 'saveCard')
   }
 }
 
@@ -119,20 +117,12 @@ function makeAllCardsQuery(cards = []) {
   return { refetch: vi.fn().mockResolvedValue({ status: 'success', data: cards }) }
 }
 
-function makeModes(opts = {}) {
-  return {
-    mode: ref(opts.mode),
-    enter: opts.enter ?? vi.fn(),
-    leave: opts.leave ?? vi.fn()
-  }
-}
-
 function makeActions(opts = {}) {
   const list = opts.list ?? makeList()
   const selection = opts.selection ?? makeSelection()
   const mutations = opts.mutations ?? makeMutations()
   const deck_query = opts.deck_query ?? makeDeckQuery()
-  const modes = opts.modes ?? makeModes()
+  const modes = opts.modes ?? fakeModes()
   const all_cards_query = opts.all_cards_query ?? makeAllCardsQuery()
   mockUseAllCardsInDeckQuery.mockReturnValue(all_cards_query)
   const actions = useCardActions({
@@ -179,7 +169,7 @@ describe('useCardActions', () => {
     })
 
     test('already in select mode, toggles the id and plays the select sfx without re-entering', () => {
-      const { actions, selection, modes } = makeActions({ modes: makeModes({ mode: 'select' }) })
+      const { actions, selection, modes } = makeActions({ modes: fakeModes('select') })
       actions.onSelectCard(7)
       expect(modes.enter).not.toHaveBeenCalled()
       expect(selection.toggleSelectCard).toHaveBeenCalledWith(7)
@@ -232,7 +222,7 @@ describe('useCardActions', () => {
       const { actions, mutations, selection, deck_query, modes } = makeActions({
         list: makeList({ persisted }),
         selection: makeSelection({ selected_ids: [1] }),
-        modes: makeModes({ mode: 'select' })
+        modes: fakeModes('select')
       })
       await actions.onDeleteCards()
       expect(mutations.deleteCards).toHaveBeenCalledOnce()
@@ -247,7 +237,7 @@ describe('useCardActions', () => {
       const { actions, selection, deck_query, modes } = makeActions({
         list: makeList({ persisted }),
         selection: makeSelection({ selected_ids: [1] }),
-        modes: makeModes({ mode: 'edit' })
+        modes: fakeModes('edit')
       })
       await actions.onDeleteCards()
       expect(deck_query.refetch).toHaveBeenCalledOnce()
@@ -422,7 +412,7 @@ describe('useCardActions', () => {
       const { actions, selection, deck_query, modes } = makeActions({
         list: makeList({ persisted }),
         selection: makeSelection({ selected_ids: [7] }),
-        modes: makeModes({ mode: 'select' })
+        modes: fakeModes('select')
       })
       await actions.onMoveCards()
       expect(modes.leave).toHaveBeenCalledOnce()
@@ -436,7 +426,7 @@ describe('useCardActions', () => {
       const { actions, selection, deck_query, modes } = makeActions({
         list: makeList({ persisted }),
         selection: makeSelection({ selected_ids: [7] }),
-        modes: makeModes({ mode: 'edit' })
+        modes: fakeModes('edit')
       })
       await actions.onMoveCards()
       expect(selection.exitSelection).toHaveBeenCalledOnce()

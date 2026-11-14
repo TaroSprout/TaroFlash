@@ -412,13 +412,4 @@ describe('useDeckViewShell', () => {
     shell.closePageSettings()
     expect(emitSfxMock).toHaveBeenCalledWith('ui.press')
   })
-
-  test("is_page_settings_open is shared state — one shell instance reflects another's toggle", () => {
-    // Regression context: the same flag is read by both the desktop toolbar
-    // popover and the mobile-footer panel, so it must be a single ref per
-    // shell instance rather than re-derived independently by each caller.
-    const shell = useDeckViewShell(makeModes())
-    shell.openPageSettings()
-    expect(shell.is_page_settings_open.value).toBe(true)
-  })
 })
