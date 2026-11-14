@@ -5,8 +5,7 @@ import OverlayLayer from '@/overlay/layer.vue'
 import type { PlacementOption } from '@/overlay/types'
 import PageSettingsPanel from './page-settings-panel.vue'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
-import { useBelowMobileDockBreakpoint } from '@/components/mobile-dock/use-mobile-dock'
-import { computed, inject, useTemplateRef } from 'vue'
+import { inject, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ButtonProps } from '@/components/ui-kit/button.vue'
 
@@ -18,8 +17,8 @@ const { size = 'base' } = defineProps<PageSettingsProps>()
 
 const { t } = useI18n()
 
-const { is_page_settings_open, openPageSettings, closePageSettings } = inject(deckViewShellKey)!
-const is_mobile = useBelowMobileDockBreakpoint('md')
+const { is_desktop_page_settings_open, openPageSettings, closePageSettings } =
+  inject(deckViewShellKey)!
 const trigger = useTemplateRef<HTMLElement>('trigger')
 
 const PLACEMENT: PlacementOption = {
@@ -28,16 +27,12 @@ const PLACEMENT: PlacementOption = {
   gap: 4
 }
 
-// Gated so this popover's outside-click listener never attaches on mobile,
-// where the footer's own panel drives `is_page_settings_open` instead.
-const desktop_open = computed(() => is_page_settings_open.value && !is_mobile.value)
-
 function triggerEl() {
   return trigger.value ?? undefined
 }
 
 function toggle() {
-  if (is_page_settings_open.value) closePageSettings()
+  if (is_desktop_page_settings_open.value) closePageSettings()
   else openPageSettings()
 }
 </script>
@@ -50,7 +45,7 @@ function toggle() {
       :size="size"
       icon-left="page-setting"
       icon-only
-      :data-active="desktop_open"
+      :data-active="is_desktop_page_settings_open"
       @press="toggle"
     >
       {{ t('deck-view.page-settings.trigger') }}
@@ -58,7 +53,7 @@ function toggle() {
   </div>
 
   <overlay-layer
-    :open="desktop_open"
+    :open="is_desktop_page_settings_open"
     weight="light"
     :placement="PLACEMENT"
     :opener="triggerEl"

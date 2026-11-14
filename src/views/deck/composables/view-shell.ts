@@ -1,6 +1,7 @@
 import { computed, ref, type InjectionKey, type Ref } from 'vue'
 import { useLocalRef } from '@/composables/storage/local-ref'
 import { useColumnWidth } from '@/composables/ui/column-width'
+import { useLayoutContext } from '@/layout-context/context'
 import { emitSfx } from '@/sfx/bus'
 import type { SfxRole } from '@/sfx/roles'
 import type { DeckModes } from './deck-mode'
@@ -40,9 +41,10 @@ export function useDeckViewShell(modes: DeckModes, root: Readonly<Ref<HTMLElemen
 
   const is_rearranging = computed(() => modes.mode.value === 'reorder')
 
-  // Shared so the same trigger/panel pairing works as a desktop popover
-  // (mode-toolbar) or a full mobile-dock swap (mobile-footer).
-  const is_page_settings_open = ref(false)
+  const { answer } = useLayoutContext()
+  const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
+  const page_settings_open = ref(false)
+  const is_desktop_page_settings_open = computed(() => is_desktop.value && page_settings_open.value)
 
   // Resolvers waiting on the in-flight mode transition; drained by
   // `notifyModeSettled` when the mode-stack reports an entering pane settled.
@@ -106,12 +108,12 @@ export function useDeckViewShell(modes: DeckModes, root: Readonly<Ref<HTMLElemen
 
   function openPageSettings() {
     emitSfx('ui.press')
-    is_page_settings_open.value = true
+    page_settings_open.value = true
   }
 
   function closePageSettings() {
     emitSfx('ui.press')
-    is_page_settings_open.value = false
+    page_settings_open.value = false
   }
 
   return {
@@ -121,7 +123,7 @@ export function useDeckViewShell(modes: DeckModes, root: Readonly<Ref<HTMLElemen
     grid_face,
     sort_by,
     is_rearranging,
-    is_page_settings_open,
+    is_desktop_page_settings_open,
     setMode,
     notifyModeSettled,
     toggleMode,

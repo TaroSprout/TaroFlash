@@ -20,6 +20,9 @@ import ModeStack from './mode-stack.vue'
 import CardGridSkeleton from './card-grid/skeleton.vue'
 import CardGridEmpty from './card-grid/empty-state.vue'
 import DeckMobileFooter from './mobile-footer/index.vue'
+import PortaledPanel from '@/components/dock/portaled-panel.vue'
+import PageSettingsPanel from './mode-toolbar/page-settings-panel.vue'
+import SourcePanel from './card-import/source-panel.vue'
 import { useDeckQuery } from '@/api/decks'
 import {
   cardEditorKey,
@@ -163,5 +166,13 @@ const show_skeleton = computed(() => !deck.value)
     </deck-shell>
 
     <deck-mobile-footer />
+
+    <portaled-panel name="page-settings">
+      <page-settings-panel />
+    </portaled-panel>
+
+    <portaled-panel name="import-sources">
+      <source-panel class="w-70 max-w-full" />
+    </portaled-panel>
   </section>
 </template>

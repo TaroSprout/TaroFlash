@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import CardGridEmpty from '@/views/deck/card-grid/empty-state.vue'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
@@ -290,7 +290,7 @@ describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
   test('the skeleton follows the column when it crosses the sm token', async () => {
     const wrapper = mount()
     roomy.value.value = false
-    await wrapper.vm.$nextTick()
+    await nextTick()
     expect(wrapper.find('[data-testid="card-grid-skeleton-stub"]').attributes('data-size')).toBe(
       'base'
     )
