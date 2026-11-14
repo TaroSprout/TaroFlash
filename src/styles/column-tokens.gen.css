@@ -1,0 +1,190 @@
+/* GENERATED FILE — DO NOT EDIT.
+ *
+ * Source: src/utils/width-lines.ts
+ * Regenerate: pnpm gen:column-tokens-css
+ */
+
+@theme {
+  --column-content-xs: 484px;
+  --column-content-sm: 584px;
+  --column-content-md: 776px;
+  --column-content-mlg: 840px;
+  --column-content-lg: 928px;
+  --column-content-mxl: 1024px;
+  --column-content-xl: 1168px;
+  --column-dialog-sm: 480px;
+  --column-window-sm: 480px;
+  --column-window-md: 704px;
+  --column-window-lg: 832px;
+  --column-reader-sm: 584px;
+  --column-reader-md: 776px;
+  --column-reader-lg: 928px;
+}
+
+@custom-variant content-xs {
+  @container content (width >= 484px) {
+    @slot;
+  }
+}
+
+@custom-variant max-content-xs {
+  @container content (width < 484px) {
+    @slot;
+  }
+}
+
+@custom-variant content-sm {
+  @container content (width >= 584px) {
+    @slot;
+  }
+}
+
+@custom-variant max-content-sm {
+  @container content (width < 584px) {
+    @slot;
+  }
+}
+
+@custom-variant content-md {
+  @container content (width >= 776px) {
+    @slot;
+  }
+}
+
+@custom-variant max-content-md {
+  @container content (width < 776px) {
+    @slot;
+  }
+}
+
+@custom-variant content-mlg {
+  @container content (width >= 840px) {
+    @slot;
+  }
+}
+
+@custom-variant max-content-mlg {
+  @container content (width < 840px) {
+    @slot;
+  }
+}
+
+@custom-variant content-lg {
+  @container content (width >= 928px) {
+    @slot;
+  }
+}
+
+@custom-variant max-content-lg {
+  @container content (width < 928px) {
+    @slot;
+  }
+}
+
+@custom-variant content-mxl {
+  @container content (width >= 1024px) {
+    @slot;
+  }
+}
+
+@custom-variant max-content-mxl {
+  @container content (width < 1024px) {
+    @slot;
+  }
+}
+
+@custom-variant content-xl {
+  @container content (width >= 1168px) {
+    @slot;
+  }
+}
+
+@custom-variant max-content-xl {
+  @container content (width < 1168px) {
+    @slot;
+  }
+}
+
+@custom-variant dialog-sm {
+  @container dialog (width >= 480px) {
+    @slot;
+  }
+}
+
+@custom-variant max-dialog-sm {
+  @container dialog (width < 480px) {
+    @slot;
+  }
+}
+
+@custom-variant window-sm {
+  @container window (width >= 480px) {
+    @slot;
+  }
+}
+
+@custom-variant max-window-sm {
+  @container window (width < 480px) {
+    @slot;
+  }
+}
+
+@custom-variant window-md {
+  @container window (width >= 704px) {
+    @slot;
+  }
+}
+
+@custom-variant max-window-md {
+  @container window (width < 704px) {
+    @slot;
+  }
+}
+
+@custom-variant window-lg {
+  @container window (width >= 832px) {
+    @slot;
+  }
+}
+
+@custom-variant max-window-lg {
+  @container window (width < 832px) {
+    @slot;
+  }
+}
+
+@custom-variant reader-sm {
+  @container reader (width >= 584px) {
+    @slot;
+  }
+}
+
+@custom-variant max-reader-sm {
+  @container reader (width < 584px) {
+    @slot;
+  }
+}
+
+@custom-variant reader-md {
+  @container reader (width >= 776px) {
+    @slot;
+  }
+}
+
+@custom-variant max-reader-md {
+  @container reader (width < 776px) {
+    @slot;
+  }
+}
+
+@custom-variant reader-lg {
+  @container reader (width >= 928px) {
+    @slot;
+  }
+}
+
+@custom-variant max-reader-lg {
+  @container reader (width < 928px) {
+    @slot;
+  }
+}
