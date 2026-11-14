@@ -1,5 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { createApp, h, nextTick, ref } from 'vue'
+import { mountComposable } from '@tests/helpers/mount-composable'
 
 const { tokens, useColumnWidthMock } = vi.hoisted(() => ({
   tokens: {},
@@ -17,16 +18,6 @@ import { useReaderPrefs } from '@/views/reader/composables/reader-prefs'
 
 let app
 
-function host(setup) {
-  app = createApp({
-    setup() {
-      setup()
-      return () => null
-    }
-  })
-  app.mount(document.createElement('div'))
-}
-
 function setReaderWidth(px) {
   tokens['--column-reader-sm'].value = px >= 584
   tokens['--column-reader-md'].value = px >= 776
@@ -37,7 +28,7 @@ function mountReader({ width = ref(1000), height = ref(800) } = {}) {
   const el = ref(null)
   let layout
 
-  host(() => {
+  app = mountComposable(() => {
     layout = useReaderLayout({ width, height, el })
   })
 
@@ -108,7 +99,7 @@ describe('useReaderLayout', () => {
     const el = ref(null)
     let layout
 
-    host(() => {
+    app = mountComposable(() => {
       layout = useReaderLayout({ width: () => committed, height: () => 800, el })
     })
 
@@ -154,7 +145,7 @@ describe('injectReaderLayout', () => {
   test('outside a reader it reads as a phone with no viewport', () => {
     let layout
 
-    host(() => {
+    app = mountComposable(() => {
       layout = injectReaderLayout()
     })
 
@@ -166,7 +157,7 @@ describe('injectReaderLayout', () => {
   test('outside a reader it still follows the text size preference', () => {
     let layout
 
-    host(() => {
+    app = mountComposable(() => {
       layout = injectReaderLayout()
     })
     const medium = layout.value.type.size

@@ -1,6 +1,6 @@
 import '@/styles/main.css'
 import { describe, test, expect, afterEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { settleFrames } from '@tests/helpers/settle'
 import { page } from 'vite-plus/test/browser/context'
 import { computed } from 'vue'
@@ -111,8 +111,7 @@ describe('ReaderSkeleton', () => {
         attachTo: host,
         global: { provide: { [readerLayoutKey]: layout } }
       })
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      await flushPromises()
+      await settleFrames()
 
       const primary = wrapper.find('[data-testid="reader-skeleton__primary"]')
       expect(primary.element.style.width).toBe(`${layout.value.page_width}px`)

@@ -7,9 +7,7 @@ import {
   useWelcomeHeight
 } from '@/views/welcome/welcome-layout'
 
-const { fromXl, fromSm, shortHeight, useColumnWidthMock } = vi.hoisted(() => ({
-  fromXl: { value: null },
-  fromSm: { value: null },
+const { shortHeight, useColumnWidthMock } = vi.hoisted(() => ({
   shortHeight: { value: null },
   useColumnWidthMock: vi.fn()
 }))

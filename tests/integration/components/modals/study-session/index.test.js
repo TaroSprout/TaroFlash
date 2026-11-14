@@ -7,6 +7,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import StudySession from '@/views/study-session/index.vue'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { nextFrames } from '@tests/helpers/settle'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -337,29 +338,26 @@ function makeWrapper({ close = vi.fn(), deck_ids = [1] } = {}) {
   }
 }
 
-// Vue Transition JS hooks use 2x rAF even with :css="false".
-const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-
 /** Simulates the engine reaching "summary" — the shell's own transition into the summary phase. */
 async function finishSession(results = []) {
   results_ref.value = results
   state_ref.value = 'summary'
   await nextTick()
-  await nextFrame()
+  await nextFrames()
 }
 
 /** Simulates the controller opening the settings page. */
 async function openSettingsPage() {
   active_page_ref.value = 'settings'
   await nextTick()
-  await nextFrame()
+  await nextFrames()
 }
 
 /** Simulates the controller opening a summary category page. */
 async function openCategoryPage(category = 'stuck') {
   summary_category_ref.value = category
   await nextTick()
-  await nextFrame()
+  await nextFrames()
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -1051,7 +1049,7 @@ describe('StudySession (index.vue)', () => {
 
     summary_category_ref.value = null
     await nextTick()
-    await nextFrame()
+    await nextFrames()
 
     const pager = wrapper.findComponent({ name: 'DialogCardPager' })
     expect(pager.props('instant')).toBe(true)

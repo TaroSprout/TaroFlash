@@ -16,7 +16,7 @@ export type DeckGridItemPosition = { x: number; y: number }
 /**
  * Left-aligned wrap geometry for the dashboard deck grid — expresses the
  * `flex-wrap` layout as absolute offsets so a drag can read/animate a card's
- * resting slot without measuring the DOM. Card width is fixed per breakpoint;
+ * resting slot without measuring the DOM. Card width is fixed per size;
  * only `container_width` (how many fit per row) needs a live measurement.
  */
 export function useDeckGrid(

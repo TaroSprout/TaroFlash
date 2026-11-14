@@ -179,7 +179,8 @@ describe('dockStyle and readerVars', () => {
 
   test('a two-page spread drops the dock right inset to the spine', () => {
     expect(dockStyle(layout({ width: 1000 })).paddingRight).toBe('0px')
-    expect(dockStyle(layout({ width: 600, screen: 'md' })).paddingRight).not.toBe('0px')
+    const spec = layout({ width: 600, screen: 'md' })
+    expect(dockStyle(spec).paddingRight).toBe(`${spec.primary_padding.right}px`)
   })
 
   test('the custom properties carry the controls height and the feather', () => {

@@ -9,10 +9,9 @@ import { toolbarSwap } from '@/utils/animations/toolbar-swap'
 const { selection } = inject(cardEditorKey)!
 const { answer } = useLayoutContext()
 
-// The hero's own bulk-actions overlay only shows at xl (see deck-hero/index.vue)
-// — between md and xl it isn't sticky, so this toolbar (already sticky at
-// every width it renders at) absorbs bulk-select there instead.
 const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
+
+/** Select mode swaps in outside desktop layout only; desktop shows bulk actions in the deck hero. */
 const toolbarComponent = computed(() =>
   selection.is_selecting.value && !is_desktop.value ? ModeSelect : ModeView
 )

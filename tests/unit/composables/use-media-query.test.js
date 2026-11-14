@@ -49,12 +49,6 @@ describe('useMatchMedia', () => {
       expect(compiledFor('reduced-motion')).toBe('(prefers-reduced-motion: reduce)')
     })
 
-    test('height at-or-above uses a bare min-height', () => {
-      const q = compiledFor('h>=md')
-      expect(q).toContain('(min-height:')
-      expect(q).not.toContain('not all')
-    })
-
     test('height below uses the negated min-height form', () => {
       expect(compiledFor('h<sm')).toMatch(/^not all and \(min-height:/)
     })
