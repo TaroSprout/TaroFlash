@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mountWith } from '@tests/helpers/mount'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
@@ -79,7 +79,7 @@ describe('SplashPreview', () => {
     columnState.from_lg.value = false
     const wrapper = mountSplashPreview()
     columnState.from_lg.value = true
-    await wrapper.vm.$nextTick()
+    await nextTick()
     expect(wrapper.find('[data-testid="pinned-preview"]').exists()).toBe(true)
   })
 

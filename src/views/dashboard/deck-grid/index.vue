@@ -27,7 +27,7 @@ const container_el = useTemplateRef<HTMLElement>('container_el')
 const is_md = useColumnWidth(container_el, 'content').atLeast('--column-content-md')
 
 /**
- * Drives the reorder-grid geometry (cell width per breakpoint); the cards
+ * Drives the reorder-grid geometry (cell width per size); the cards
  * themselves are fluid and just fill the positioned cells.
  */
 const size = computed(() => (is_md.value ? 'sm' : 'xs'))

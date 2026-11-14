@@ -102,6 +102,7 @@ export function useColumnWidth(
     measurement.value = next_container ? claim(next_container) : null
   }
 
+  // A watcher, not onMounted: `el` swaps after mount (null behind a skeleton, or a component's `$el` changing).
   watch(el, attach, { immediate: true, flush: 'post' })
 
   return { width: readonly(width), atLeast }

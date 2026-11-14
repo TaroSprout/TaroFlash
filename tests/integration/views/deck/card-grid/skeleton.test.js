@@ -1,7 +1,9 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, shallowRef } from 'vue'
+import { defineComponent, h, nextTick, shallowRef } from 'vue'
+import { mountWith } from '@tests/helpers/mount'
+import { computedStyleOf } from '@tests/helpers/computed-style'
 import CardGridSkeleton from '@/views/deck/card-grid/skeleton.vue'
 
 const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { current: null } }))
@@ -42,12 +44,7 @@ const CardStub = defineComponent({
 
 // skeleton.vue accepts size/shimmer/count as props directly (no injection)
 function mountSkeleton(props = {}) {
-  return shallowMount(CardGridSkeleton, {
-    props,
-    global: {
-      stubs: { Card: CardStub }
-    }
-  })
+  return mountWith(CardGridSkeleton, { props, stubs: { Card: CardStub }, shallow: true })
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -206,8 +203,7 @@ describe('CardGridSkeleton (card-grid/skeleton.vue)', () => {
     }
 
     function justify(wrapper) {
-      return getComputedStyle(wrapper.find('[data-testid="card-grid-skeleton__grid"]').element)
-        .justifyContent
+      return computedStyleOf(wrapper, 'card-grid-skeleton__grid').justifyContent
     }
 
     afterEach(() => host?.remove())
@@ -226,7 +222,7 @@ describe('CardGridSkeleton (card-grid/skeleton.vue)', () => {
       expect(justify(wrapper)).toBe('center')
 
       layoutAnswer.current.value = { layout_mode: 'side-dock' }
-      await wrapper.vm.$nextTick()
+      await nextTick()
 
       expect(justify(wrapper)).toBe('flex-start')
     })

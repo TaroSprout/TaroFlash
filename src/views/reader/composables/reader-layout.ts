@@ -14,9 +14,9 @@ export type ReaderLayoutOptions = {
 }
 
 /**
- * The reader's layout spec, provided to everything under it. The window's breakpoint
+ * The reader's layout spec, provided to everything under it. The reader column's screen
  * is read as the viewport size commits, so a resize swaps the whole spec at once
- * rather than its breakpoint running ahead of its size.
+ * rather than its screen running ahead of its size.
  */
 export function useReaderLayout(options: ReaderLayoutOptions): ComputedRef<ReaderLayout> {
   const { width, height, el } = options
@@ -50,7 +50,7 @@ export function useReaderLayout(options: ReaderLayoutOptions): ComputedRef<Reade
 }
 
 /**
- * The layout of the reader this sits in. Outside one it follows the window alone,
+ * The layout of the reader this sits in. Outside one it falls back to the base screen,
  * with no viewport to size pages from.
  */
 export function injectReaderLayout(): ComputedRef<ReaderLayout> {
