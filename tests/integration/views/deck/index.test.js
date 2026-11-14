@@ -244,7 +244,7 @@ let attached_host
 
 function attachedHost() {
   attached_host = document.createElement('div')
-  attached_host.setAttribute('data-layout-mode', 'desktop')
+  attached_host.dataset.layoutMode = 'desktop'
   attached_host.style.setProperty('--header-height', `${HEADER_HEIGHT}px`)
   document.body.appendChild(attached_host)
 

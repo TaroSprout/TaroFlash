@@ -30,16 +30,13 @@ const Content = defineComponent({
 })
 
 let wrapper
+const panel_name = ref('page-settings')
 
-function mountPanel(name = 'page-settings') {
-  wrapper = mount(PortaledPanel, {
-    props: { name },
-    slots: { default: () => h(Content) },
-    global: { stubs: { AnchoredPopover: AnchoredPopoverStub } },
-    attachTo: document.body
-  })
-  return wrapper
-}
+const Host = defineComponent({
+  setup() {
+    return () => h(PortaledPanel, { name: panel_name.value }, { default: () => h(Content) })
+  }
+})
 
 const panel = () => wrapper.find('[data-testid^="portaled-panel-"]')
 
@@ -48,20 +45,21 @@ describe('PortaledPanel', () => {
     popover.is_open = ref(false)
     popover.open = vi.fn()
     popover.close = vi.fn()
+    panel_name.value = 'page-settings'
+    wrapper = mount(Host, {
+      global: { stubs: { AnchoredPopover: AnchoredPopoverStub } },
+      attachTo: document.body
+    })
   })
 
   afterEach(() => wrapper?.unmount())
 
   test('is hidden and inert while its popover is closed', () => {
-    mountPanel()
-
     expect(panel().attributes('hidden')).toBeDefined()
     expect(panel().attributes('inert')).toBeDefined()
   })
 
   test('is visible and interactive once its popover opens', async () => {
-    mountPanel()
-
     popover.is_open.value = true
     await wrapper.vm.$nextTick()
 
@@ -70,13 +68,12 @@ describe('PortaledPanel', () => {
   })
 
   test('keeps its content mounted while closed', () => {
-    mountPanel()
-
     expect(wrapper.find('[data-testid="content-close"]').exists()).toBe(true)
   })
 
-  test('names the panel and the anchored popover after the popover it serves', () => {
-    mountPanel('import-sources')
+  test('names the panel and the anchored popover after the popover it serves', async () => {
+    panel_name.value = 'import-sources'
+    await wrapper.vm.$nextTick()
 
     expect(wrapper.find('[data-testid="portaled-panel-import-sources"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="anchored-stub"]').attributes('data-name')).toBe(
@@ -85,8 +82,6 @@ describe('PortaledPanel', () => {
   })
 
   test('provides its content a close that closes the popover', async () => {
-    mountPanel()
-
     await wrapper.find('[data-testid="content-close"]').trigger('click')
 
     expect(popover.close).toHaveBeenCalledOnce()

@@ -52,7 +52,7 @@ const panel = computed(() => {
       <deck-details :deck="deck" />
 
       <Transition :css="false" @enter="scaleFadeEnter" @leave="scaleFadeLeave">
-        <mode-import v-if="panel === 'import'" class="max-[832px]:hidden" />
+        <mode-import v-if="panel === 'import'" class="hidden desktop:block" />
       </Transition>
 
       <div
@@ -76,7 +76,7 @@ const panel = computed(() => {
         <Transition :css="false" @enter="scaleFadeEnter" @leave="scaleFadeLeave">
           <import-panel
             v-if="panel === 'import'"
-            class="col-start-1 row-start-1 max-[832px]:hidden"
+            class="col-start-1 row-start-1 hidden desktop:block"
           />
         </Transition>
       </div>

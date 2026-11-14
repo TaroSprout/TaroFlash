@@ -2,6 +2,7 @@ import '@/styles/main.css'
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { mount, shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
+import { mountWith } from '@tests/helpers/mount'
 import FeedbackSkeleton from '@/components/feedback/skeleton.vue'
 import FeedbackCard from '@/components/feedback/feedback-card.vue'
 import MemberPolaroid from '@/components/member/member-polaroid.vue'
@@ -35,10 +36,7 @@ const AvatarImageStub = defineComponent({
 })
 
 function mountSkeleton(props = {}) {
-  return mount(FeedbackSkeleton, {
-    props,
-    global: { stubs: { AvatarImage: AvatarImageStub } }
-  })
+  return mountWith(FeedbackSkeleton, { props, stubs: { AvatarImage: AvatarImageStub } })
 }
 
 function mountFeedbackCardRow() {

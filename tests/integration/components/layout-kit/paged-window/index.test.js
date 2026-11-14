@@ -3,26 +3,16 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, inject } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 
-// ── Responsive mock ────────────────────────────────────────────────────────
-
-const { queriesSeen } = vi.hoisted(() => ({ queriesSeen: [] }))
-
-vi.mock('@/composables/ui/media-query', () => ({
-  useMatchMedia: () => ({ value: false }),
-  useMediaQuery: (query) => ({
-    get value() {
-      queriesSeen.push(query)
-      if (query.includes('pointer: fine')) return globalThis.__isDesktop ?? false
-      return globalThis.__isPhone ?? false
-    }
-  })
-}))
+vi.mock('@/composables/ui/media-query', async () => {
+  const m = await import('@tests/helpers/breakpoint-media-mock')
+  return m.breakpointMediaMockModule
+})
 
 function setDesktop(v) {
-  globalThis.__isDesktop = v
+  setMediaMatch(DESKTOP_QUERY, v)
 }
 function setPhone(v) {
-  globalThis.__isPhone = v
+  setMediaMatch(PHONE_QUERY, v)
 }
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
@@ -49,6 +39,11 @@ import {
   windowLayoutKey
 } from '@/components/layout-kit/paged-window/layout'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
+import {
+  mediaQueriesRequested,
+  resetBreakpointMedia,
+  setMediaMatch
+} from '@tests/helpers/breakpoint-media-mock'
 
 const pages = [
   { value: 'design', label: 'Design', icon: 'paint-brush' },
@@ -123,6 +118,7 @@ function mountWindow(props = {}, slots = {}, options = {}) {
 describe('PagedWindow', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    resetBreakpointMedia()
     setDesktop(true)
     setPhone(false)
     mockEmitSfx.mockClear()
@@ -134,12 +130,12 @@ describe('PagedWindow', () => {
   })
 
   describe('layout queries', () => {
-    beforeEach(() => queriesSeen.splice(0))
+    beforeEach(() => resetBreakpointMedia())
 
     test('reads the exported phone and desktop queries by default', () => {
       mountWindow()
-      expect(queriesSeen).toContain(PHONE_QUERY)
-      expect(queriesSeen).toContain(DESKTOP_QUERY)
+      expect(mediaQueriesRequested()).toContain(PHONE_QUERY)
+      expect(mediaQueriesRequested()).toContain(DESKTOP_QUERY)
     })
 
     test('reads custom phone_query and desktop_query props instead of the defaults', () => {
@@ -147,10 +143,10 @@ describe('PagedWindow', () => {
         phone_query: 'not all and (min-width: 700px)',
         desktop_query: '(min-width: 1100px)'
       })
-      expect(queriesSeen).toContain('not all and (min-width: 700px)')
-      expect(queriesSeen).toContain('(min-width: 1100px)')
-      expect(queriesSeen).not.toContain(PHONE_QUERY)
-      expect(queriesSeen).not.toContain(DESKTOP_QUERY)
+      expect(mediaQueriesRequested()).toContain('not all and (min-width: 700px)')
+      expect(mediaQueriesRequested()).toContain('(min-width: 1100px)')
+      expect(mediaQueriesRequested()).not.toContain(PHONE_QUERY)
+      expect(mediaQueriesRequested()).not.toContain(DESKTOP_QUERY)
     })
   })
 

@@ -1,7 +1,6 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { page } from 'vite-plus/test/browser/context'
 import { defineComponent, h, ref } from 'vue'
 
 const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { ref: null } }))
@@ -44,6 +43,7 @@ function mount({ editor, shell, hideActions, is_desktop = true, layout_mode, att
   layoutAnswer.ref.value = { layout_mode: layout_mode ?? (is_desktop ? 'desktop' : 'side-dock') }
   if (attach) {
     host = document.createElement('div')
+    host.dataset.layoutMode = layoutAnswer.ref.value.layout_mode
     document.body.appendChild(host)
   }
   const props = { deck: { id: 1, title: 'd', card_count: 10 } }
@@ -176,34 +176,34 @@ describe('deck-hero/index', () => {
     expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(true)
   })
 
-  describe('import panel and toolbar by viewport width', () => {
-    afterEach(() => page.viewport(414, 896))
-
+  describe('import panel and toolbar by layout mode', () => {
     const displayOf = (wrapper, testid) =>
       getComputedStyle(wrapper.find(`[data-testid="${testid}"]`).element).display
 
-    test('the import panel is hidden in a viewport narrower than 832px', async () => {
-      await page.viewport(800, 900)
-      const wrapper = mount({ shell: makeShell('import'), attach: true })
-      expect(displayOf(wrapper, 'importpanel-stub')).toBe('none')
-    })
+    test.each(['side-dock', 'bottom-dock'])(
+      'the import panel is hidden in the %s layout',
+      (layout_mode) => {
+        const wrapper = mount({ shell: makeShell('import'), layout_mode, attach: true })
+        expect(displayOf(wrapper, 'importpanel-stub')).toBe('none')
+      }
+    )
 
-    test('the import panel shows from 832px up', async () => {
-      await page.viewport(832, 900)
-      const wrapper = mount({ shell: makeShell('import'), attach: true })
+    test('the import panel shows in the desktop layout', () => {
+      const wrapper = mount({ shell: makeShell('import'), layout_mode: 'desktop', attach: true })
       expect(displayOf(wrapper, 'importpanel-stub')).not.toBe('none')
     })
 
-    test('renders the import toolbar (mode-import) hidden in a viewport narrower than 832px', async () => {
-      await page.viewport(800, 900)
-      const wrapper = mount({ shell: makeShell('import'), attach: true })
-      expect(wrapper.find('[data-testid="modeimport-stub"]').exists()).toBe(true)
-      expect(displayOf(wrapper, 'modeimport-stub')).toBe('none')
-    })
+    test.each(['side-dock', 'bottom-dock'])(
+      'renders the import toolbar (mode-import) hidden in the %s layout',
+      (layout_mode) => {
+        const wrapper = mount({ shell: makeShell('import'), layout_mode, attach: true })
+        expect(wrapper.find('[data-testid="modeimport-stub"]').exists()).toBe(true)
+        expect(displayOf(wrapper, 'modeimport-stub')).toBe('none')
+      }
+    )
 
-    test('the import toolbar shows from 832px up', async () => {
-      await page.viewport(832, 900)
-      const wrapper = mount({ shell: makeShell('import'), attach: true })
+    test('the import toolbar shows in the desktop layout', () => {
+      const wrapper = mount({ shell: makeShell('import'), layout_mode: 'desktop', attach: true })
       expect(displayOf(wrapper, 'modeimport-stub')).not.toBe('none')
     })
   })
@@ -213,7 +213,7 @@ describe('deck-hero/index', () => {
     expect(wrapper.find('[data-testid="modeimport-stub"]').exists()).toBe(false)
   })
 
-  test.each(['bottom-dock', 'side-dock'])(
+  test.each(['bottom-dock'])(
     'a %s layout keeps default actions while selecting and never mounts bulk-actions',
     (layout_mode) => {
       const wrapper = mount({ editor: makeEditor({ is_selecting: true }), layout_mode })

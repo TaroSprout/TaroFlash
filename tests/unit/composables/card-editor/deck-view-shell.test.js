@@ -390,13 +390,15 @@ describe('useDeckViewShell', () => {
     expect(shell.is_desktop_page_settings_open.value).toBe(false)
   })
 
-  test('openPageSettings sets is_desktop_page_settings_open to true', () => {
+  test('openPageSettings sets is_desktop_page_settings_open to true on desktop', () => {
+    layoutMode.value.value = { layout_mode: 'desktop' }
     const shell = useDeckViewShell(makeModes(), root)
     shell.openPageSettings()
     expect(shell.is_desktop_page_settings_open.value).toBe(true)
   })
 
   test('closePageSettings sets is_desktop_page_settings_open to false', () => {
+    layoutMode.value.value = { layout_mode: 'desktop' }
     const shell = useDeckViewShell(makeModes(), root)
     shell.openPageSettings()
     shell.closePageSettings()
@@ -415,14 +417,37 @@ describe('useDeckViewShell', () => {
     expect(emitSfxMock).toHaveBeenCalledWith('ui.press')
   })
 
-  test('the desktop page-settings panel closes when the layout leaves desktop', async () => {
+  test('page settings stay closed off desktop even once opened', () => {
+    layoutMode.value.value = { layout_mode: 'phone' }
+    const shell = useDeckViewShell(makeModes(), root)
+    shell.openPageSettings()
+    expect(shell.is_desktop_page_settings_open.value).toBe(false)
+  })
+
+  test('page settings close when the layout leaves desktop', () => {
     layoutMode.value.value = { layout_mode: 'desktop' }
     const shell = useDeckViewShell(makeModes(), root)
     shell.openPageSettings()
-    expect(shell.is_desktop_page_settings_open.value).toBe(true)
-
     layoutMode.value.value = { layout_mode: 'phone' }
-    await nextTick()
+    expect(shell.is_desktop_page_settings_open.value).toBe(false)
+  })
+
+  test('page settings reopen on returning to desktop if they were left open', () => {
+    layoutMode.value.value = { layout_mode: 'desktop' }
+    const shell = useDeckViewShell(makeModes(), root)
+    shell.openPageSettings()
+    layoutMode.value.value = { layout_mode: 'phone' }
+    layoutMode.value.value = { layout_mode: 'desktop' }
+    expect(shell.is_desktop_page_settings_open.value).toBe(true)
+  })
+
+  test('page settings stay closed on returning to desktop if closed meanwhile', () => {
+    layoutMode.value.value = { layout_mode: 'desktop' }
+    const shell = useDeckViewShell(makeModes(), root)
+    shell.openPageSettings()
+    layoutMode.value.value = { layout_mode: 'phone' }
+    shell.closePageSettings()
+    layoutMode.value.value = { layout_mode: 'desktop' }
     expect(shell.is_desktop_page_settings_open.value).toBe(false)
   })
 })

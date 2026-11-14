@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
-import { computed, defineComponent, h, nextTick, ref } from 'vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import ReaderView from '@/views/reader/index.vue'
 import ReaderControls from '@/views/reader/controls.vue'
 import ReaderSettings from '@/views/reader/reader-settings.vue'
@@ -71,20 +71,19 @@ vi.mock('@/composables/audio-reader/word-selection', () => ({
   useWordSelection: mockUseWordSelection
 }))
 
-vi.mock('@/composables/ui/media-query', async () => {
-  const { ref } = await import('vue')
-  const is_mobile = ref(false)
-  return { useMatchMedia: () => is_mobile, useMediaQuery: () => ({ value: false }) }
+const { is_wide } = vi.hoisted(() => ({ is_wide: { value: false } }))
+
+vi.mock('@/composables/ui/column-width', async () => {
+  const { computed } = await import('vue')
+  return {
+    useColumnWidth: () => ({
+      width: { value: 0 },
+      atLeast: () => computed(() => is_wide.value)
+    })
+  }
 })
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
-
-vi.mock('@/composables/ui/column-width', async () => {
-  const { useMatchMedia } = await import('@/composables/ui/media-query')
-  return {
-    useColumnWidth: () => ({ atLeast: () => computed(() => !useMatchMedia().value) })
-  }
-})
 
 function makePlayer(overrides = {}) {
   return {
@@ -161,25 +160,28 @@ function mountReader({
     }
   )
 
-  return shallowMount(ReaderView, {
+  const wrapper = shallowMount(ReaderView, {
     props: { collectionId: '1', lessonId: '2' },
+    attachTo: document.body,
     global: { stubs: { Teleport: false, ...stubs } }
   })
+  mounted.push(wrapper)
+  return wrapper
 }
 
-let overlay
+const mounted = []
+const settingsSheet = () => document.querySelector('[data-testid="reader__settings"]')
 
 beforeEach(() => {
-  useMatchMedia().value = true
+  is_wide.value = false
+  mountOverlayLayers()
   vi.clearAllMocks()
-  overlay = document.createElement('div')
-  overlay.setAttribute('data-overlay-layer', 'stack')
-  document.body.appendChild(overlay)
 })
 
-afterEach(() => overlay.remove())
-
-const settingsSheet = () => overlay.querySelector('[data-testid="reader__settings"]')
+afterEach(() => {
+  mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+  removeOverlayLayers()
+})
 
 describe('ReaderView', () => {
   test('declares the back key with no bottom dock and an empty side dock', () => {
@@ -274,7 +276,7 @@ describe('ReaderView', () => {
   })
 
   test('on desktop the settings open in the controls, not the sheet', async () => {
-    useMatchMedia().value = false
+    is_wide.value = true
     const wrapper = mountReader()
 
     await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
@@ -370,7 +372,7 @@ describe('ReaderView', () => {
     await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
     expect(settingsSheet()).not.toBeNull()
 
-    overlay
+    document
       .querySelector('[data-testid="reader__settings-backdrop"]')
       .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
     await flushPromises()
@@ -388,7 +390,7 @@ describe('ReaderView', () => {
   })
 
   test('on desktop a press on the page closes the settings popover and selects nothing', async () => {
-    useMatchMedia().value = false
+    is_wide.value = true
     const onPointerDown = vi.fn()
     const wrapper = mountReader({
       wordSelection: {

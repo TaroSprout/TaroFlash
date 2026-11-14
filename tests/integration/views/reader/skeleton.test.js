@@ -1,6 +1,7 @@
 import '@/styles/main.css'
 import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
+import { settleFrames } from '@tests/helpers/settle'
 import { page } from 'vite-plus/test/browser/context'
 import { computed } from 'vue'
 import ReaderSkeleton from '@/views/reader/skeleton.vue'
@@ -22,8 +23,7 @@ async function mountIn(width, gutter = 0) {
   document.body.appendChild(host)
   hosts.push(host)
   wrapper = mount(ReaderSkeleton, { attachTo: host })
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-  await flushPromises()
+  await settleFrames()
   return wrapper
 }
 

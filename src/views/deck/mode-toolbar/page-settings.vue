@@ -5,7 +5,7 @@ import OverlayLayer from '@/overlay/layer.vue'
 import type { PlacementOption } from '@/overlay/types'
 import PageSettingsPanel from './page-settings-panel.vue'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
-import { computed, inject, useTemplateRef } from 'vue'
+import { inject, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ButtonProps } from '@/components/ui-kit/button.vue'
 
@@ -27,8 +27,6 @@ const PLACEMENT: PlacementOption = {
   gap: 4
 }
 
-const desktop_open = computed(() => is_desktop_page_settings_open.value)
-
 function triggerEl() {
   return trigger.value ?? undefined
 }
@@ -47,7 +45,7 @@ function toggle() {
       :size="size"
       icon-left="page-setting"
       icon-only
-      :data-active="desktop_open"
+      :data-active="is_desktop_page_settings_open"
       @press="toggle"
     >
       {{ t('deck-view.page-settings.trigger') }}
@@ -55,7 +53,7 @@ function toggle() {
   </div>
 
   <overlay-layer
-    :open="desktop_open"
+    :open="is_desktop_page_settings_open"
     weight="light"
     :placement="PLACEMENT"
     :opener="triggerEl"

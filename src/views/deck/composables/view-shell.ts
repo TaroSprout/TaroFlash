@@ -1,4 +1,4 @@
-import { computed, ref, watch, type InjectionKey, type Ref } from 'vue'
+import { computed, ref, type InjectionKey, type Ref } from 'vue'
 import { useLocalRef } from '@/composables/storage/local-ref'
 import { useColumnWidth } from '@/composables/ui/column-width'
 import { useLayoutContext } from '@/layout-context/context'
@@ -43,7 +43,8 @@ export function useDeckViewShell(modes: DeckModes, root: Readonly<Ref<HTMLElemen
 
   const { answer } = useLayoutContext()
   const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
-  const is_desktop_page_settings_open = ref(false)
+  const page_settings_open = ref(false)
+  const is_desktop_page_settings_open = computed(() => is_desktop.value && page_settings_open.value)
 
   // Resolvers waiting on the in-flight mode transition; drained by
   // `notifyModeSettled` when the mode-stack reports an entering pane settled.
@@ -107,17 +108,13 @@ export function useDeckViewShell(modes: DeckModes, root: Readonly<Ref<HTMLElemen
 
   function openPageSettings() {
     emitSfx('ui.press')
-    is_desktop_page_settings_open.value = true
+    page_settings_open.value = true
   }
 
   function closePageSettings() {
     emitSfx('ui.press')
-    is_desktop_page_settings_open.value = false
+    page_settings_open.value = false
   }
-
-  watch(is_desktop, (desktop) => {
-    if (!desktop) is_desktop_page_settings_open.value = false
-  })
 
   return {
     mode,

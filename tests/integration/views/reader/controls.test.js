@@ -56,10 +56,8 @@ function makePlayer(overrides = {}) {
   }
 }
 
-function mountControls(props = {}, screen = 'lg') {
-  const layout = computed(() =>
-    readerLayout({ width: 1000, height: 800, screen, text_size: 'medium' })
-  )
+function mountControls(props = {}, screen = 'lg', height = 800) {
+  const layout = computed(() => readerLayout({ width: 1000, height, screen, text_size: 'medium' }))
 
   return shallowMount(Controls, {
     props: { player: makePlayer(), ...props },
@@ -205,16 +203,7 @@ describe('Controls', () => {
 
   describe('inside a reader', () => {
     function mountInReader(screen, height = 800) {
-      const layout = computed(() =>
-        readerLayout({ width: 1000, height, screen, text_size: 'medium' })
-      )
-      return shallowMount(Controls, {
-        props: { player: makePlayer(), settingsOpen: true },
-        global: {
-          provide: { [readerLayoutKey]: layout },
-          stubs: { UiIcon: UiIconStub, Scrubber: ScrubberStub, OverlayLayer: OverlayLayerStub }
-        }
-      })
+      return mountControls({ settingsOpen: true }, screen, height)
     }
 
     test("follows the reader's layout mode: a desktop layout opens the popover", () => {
