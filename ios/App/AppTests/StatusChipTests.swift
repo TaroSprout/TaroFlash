@@ -155,7 +155,15 @@ final class StatusChipTests: XCTestCase {
         let report = LayoutFixtures.report(chip: island)
         let source = try XCTUnwrap(LayoutReport.startScriptSource(for: report))
 
-        XCTAssertTrue(source.contains("\"status_chip\""))
+        let prefix = "window.__LAYOUT_START__ = "
+        let body = String(source.dropFirst(prefix.count).dropLast())
+        let parsed = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any]
+        )
+
+        XCTAssertTrue(source.hasPrefix(prefix))
+        XCTAssertTrue(source.hasSuffix(";"))
+        assertSameReport(parsed, report)
     }
 
     func testChipEventNameIsChip() {

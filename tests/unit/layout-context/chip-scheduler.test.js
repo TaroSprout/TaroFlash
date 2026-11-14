@@ -73,6 +73,7 @@ describe('createChipScheduler', () => {
     scheduler.onChip({ ...CHIP, x: 200 })
     scheduler.onChip({ ...CHIP, x: 300 })
     scheduler.onChip({ ...CHIP, x: 400 })
+    expect(requestAnimationFrame).toHaveBeenCalledTimes(1)
 
     runFrames()
     expect(status_chip.value).toEqual({ ...CHIP, x: 400 })

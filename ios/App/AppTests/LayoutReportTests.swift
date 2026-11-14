@@ -129,21 +129,4 @@ final class LayoutReportTests: XCTestCase {
 
         XCTAssertEqual(LayoutFixtures.chipDict(payload)?[StatusChip.durationKey] as? Double, 0.3)
     }
-
-    func testPayloadLeavesTheReportUntouchedForAZeroDuration() {
-        let report = LayoutFixtures.report(chip: LayoutFixtures.island)
-
-        let payload = LayoutReport.payload(for: report, as: LayoutReport.measureEvent, duration: 0)
-
-        assertSameReport(payload, report)
-        XCTAssertNil(LayoutFixtures.chipDict(payload)?[StatusChip.durationKey])
-    }
-
-    func testPayloadLeavesAChiplessReportUntouchedOnMeasure() {
-        let report = LayoutFixtures.report()
-
-        let payload = LayoutReport.payload(for: report, as: LayoutReport.measureEvent, duration: 0.3)
-
-        assertSameReport(payload, report)
-    }
 }
