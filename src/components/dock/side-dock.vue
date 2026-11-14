@@ -24,7 +24,7 @@ function keyed(group: DockSlot[]) {
 <template>
   <div
     data-testid="side-dock"
-    class="dock-lane-glass pointer-events-auto absolute inset-0 flex flex-col items-center justify-between pt-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))]"
+    class="ui-kit-btn-tokens--xl dock-lane-glass pointer-events-auto absolute inset-0 mx-auto w-fit max-w-full px-4 rounded-(--btn-border-radius) flex flex-col items-center justify-between pt-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))]"
   >
     <transition-group
       tag="div"
