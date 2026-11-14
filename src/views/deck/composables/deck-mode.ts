@@ -31,9 +31,7 @@ function declare(slots: DockSlot[], side_top: DockSlot[] = []): DockDeclaration 
 export function selectMode(selection: CardSelection, actions: CardActions): DockMode {
   const { t } = useI18n()
 
-  const has_selection = computed(
-    () => selection.select_all_mode.value || selection.selected_count.value > 0
-  )
+  const has_selection = computed(() => selection.selected_count.value > 0)
 
   const cancel_label = t('deck-view.dock.cancel-label')
   const deselect_all_label = t('deck-view.dock.deselect-all-label')
