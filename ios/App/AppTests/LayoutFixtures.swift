@@ -1,5 +1,6 @@
 import XCTest
 import UIKit
+import Capacitor
 @testable import App
 
 typealias Report = [String: Any]
