@@ -432,6 +432,23 @@ describe('AppWindow', () => {
     )
   })
 
+  test('window padding widens at the flush sheet point and not before', async () => {
+    const windowPx = (wrapper) =>
+      getComputedStyle(wrapper.find('[data-testid="app-window-root"]').element)
+        .getPropertyValue('--window-px')
+        .trim()
+
+    await page.viewport(900, 800)
+    const above = mountWindowAt('208')
+    expect(windowPx(above)).toBe('2rem')
+    above.unmount()
+
+    await page.viewport(700, 800)
+    const below = mountWindowAt('208')
+    expect(windowPx(below)).toBe('4.5rem')
+    below.unmount()
+  })
+
   // ── scroll_body prop ─────────────────────────────────────────
   // The body becomes the scrolling region only when opted in, and the header
   // fill (an opaque strip meant to occlude a lowered overlay) must not render

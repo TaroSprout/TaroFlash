@@ -49,8 +49,9 @@ describe('card-import/pane', () => {
   })
 
   test('measures its own content column against the md token', () => {
-    mount()
+    const wrapper = mount()
     expect(columnState.useColumnWidth).toHaveBeenCalledWith(expect.anything(), 'content')
+    expect(columnState.useColumnWidth.mock.calls.at(-1)[0].value).toBe(wrapper.element)
     expect(columnState.atLeast).toHaveBeenCalledWith('--column-content-md')
   })
 

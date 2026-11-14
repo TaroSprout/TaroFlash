@@ -26,7 +26,7 @@ const { answer } = useLayoutContext()
 const { is_searching } = inject(cardSearchKey)!
 
 const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
-const is_bottom_dock = computed(() => !answer.value || answer.value.layout_mode === 'bottom-dock')
+const is_bottom_dock = computed(() => answer.value?.layout_mode === 'bottom-dock')
 
 // Either mode turns the button into a yellow "stop …" toggle.
 const is_active_mode = computed(() => menu.is_editing.value || menu.is_rearranging.value)

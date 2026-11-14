@@ -112,9 +112,12 @@ describe('CardList (list.vue)', () => {
 
   test('measures its own content column against the md token', () => {
     setupVirtualizer({ items: makeVirtualItems([0]), totalSize: ROW_PITCH })
-    mount({ editor: makeEditor({ cards: [{ id: 1 }], can_reorder: ref(true) }) })
+    const wrapper = mount({ editor: makeEditor({ cards: [{ id: 1 }], can_reorder: ref(true) }) })
 
     expect(columnState.useColumnWidth).toHaveBeenCalledWith(expect.anything(), 'content')
+    expect(columnState.useColumnWidth.mock.calls[0][0].value).toBe(
+      wrapper.find('[data-testid="card-list"]').element
+    )
     expect(columnState.atLeast).toHaveBeenCalledWith('--column-content-md')
   })
 

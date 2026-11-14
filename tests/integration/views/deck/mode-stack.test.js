@@ -79,8 +79,9 @@ describe('ModeStack', () => {
   })
 
   test('measures the content column of its own stack against the md token', () => {
-    mount()
+    const wrapper = mount()
     expect(roomyState.useColumnWidth).toHaveBeenCalledWith(expect.anything(), 'content')
+    expect(roomyState.useColumnWidth.mock.calls[0][0].value).toBe(wrapper.element)
     expect(roomyState.atLeast).toHaveBeenCalledWith('--column-content-md')
   })
 

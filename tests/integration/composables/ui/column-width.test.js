@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { defineComponent, h, ref, Teleport } from 'vue'
+import { defineComponent, h, nextTick, ref, Teleport } from 'vue'
 import { mount } from '@vue/test-utils'
 import { settleFrames } from '@tests/helpers/settle'
 import { COLUMN_TOKENS } from '@/utils/width-lines'
@@ -96,8 +96,10 @@ describe('useColumnWidth', () => {
       const host = container(584, 'content', '16px')
 
       const { api } = consume(host)
-      await settleFrames()
+      await nextTick()
+      expect(api.width.value).toBe(584)
 
+      await settleFrames()
       expect(api.width.value).toBe(584)
     })
 
