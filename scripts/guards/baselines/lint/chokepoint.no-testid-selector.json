@@ -1,0 +1,15 @@
+{
+  "src/components/taro-phone/app-launcher.vue": 2,
+  "src/components/taro-phone/index.vue": 1,
+  "src/composables/card/face-image-upload.ts": 1,
+  "src/views/dashboard/deck-grid/use-deck-grid-reorder.ts": 2,
+  "src/views/deck/card-editor/list-item-card.vue": 1,
+  "src/views/deck/card-editor/list.vue": 2,
+  "src/views/deck/card-grid/delete-button.vue": 1,
+  "src/views/deck/card-grid/scroll-grid.vue": 2,
+  "src/views/deck/composables/editor-breakpoint-sync.ts": 1,
+  "src/views/deck/deck-hero/bulk-actions.vue": 1,
+  "src/views/deck/mobile-footer/footer-actions.vue": 1,
+  "src/views/deck/search-bar.vue": 1,
+  "src/views/reader/term-popover/term-sheet.vue": 2
+}
