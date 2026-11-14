@@ -6,7 +6,7 @@ import { useNoticeStore } from '@/stores/notice-store'
 import { useCan } from '@/composables/can'
 import { useLocalRef } from '@/composables/storage/local-ref'
 import { useDockMode } from '@/composables/dock-mode'
-import type { DockSlot } from '@/components/dock/resolve'
+import { editDecksMode } from './composables/edit-decks-mode'
 import DashboardShell from './dashboard-shell.vue'
 import DashboardSkeleton from './skeleton.vue'
 import DashboardSection from './dashboard-section.vue'
@@ -30,31 +30,7 @@ const can = useCan()
 
 const { data: decks_data, error: decks_error } = useMemberDecksQuery()
 const sort_by = useLocalRef<SortOption>('dashboard-deck-sort', 'custom')
-const dock_mode = useDockMode<'edit_decks'>(
-  {
-    edit_decks: {
-      sfx: 'dialog.open',
-      esc_leaves: true,
-      keys: ({ leave }) => {
-        const phone: DockSlot = { kind: 'taro-phone' }
-        const done: DockSlot = {
-          kind: 'key',
-          main: true,
-          key: {
-            icon: 'stop',
-            label: t('dashboard.dock.done-label'),
-            palette: 'yellow',
-            icon_only: true,
-            onPress: leave
-          }
-        }
-
-        return { bottom_dock: [phone, done], side_dock: { top: [phone], foot: [done] } }
-      }
-    }
-  },
-  () => 'dialog.close'
-)
+const dock_mode = useDockMode<'edit_decks'>({ edit_decks: editDecksMode() }, () => 'dialog.close')
 const editing_decks = computed(() => dock_mode.mode.value === 'edit_decks')
 /**
  * Edit mode always shows rank order — reorder curation only makes sense

@@ -1,4 +1,5 @@
 import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
+import { ref } from 'vue'
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 
 const { modalOpenMock, emitSfxMock, mockT } = vi.hoisted(() => ({
@@ -48,7 +49,7 @@ function makeEditor(opts = {}) {
 }
 
 function makeModes(opts = {}) {
-  return { leave: opts.leave ?? vi.fn() }
+  return { mode: ref(opts.mode ?? 'import'), leave: opts.leave ?? vi.fn() }
 }
 
 function makeFile(name = 'cards.csv') {
@@ -304,6 +305,26 @@ describe('useCardImport — commit', () => {
     expect(mockT).toHaveBeenCalledWith('toast.success.cards-imported', { count: 3 })
     expect(mockNotice.success).toHaveBeenCalledOnce()
     expect(leave).toHaveBeenCalledOnce()
+  })
+
+  test('a commit that resolves after import was left keeps the new mode and still toasts', async () => {
+    let resolveSave
+    bulkInsertMock.mockReturnValueOnce(new Promise((resolve) => (resolveSave = resolve)))
+    const leave = vi.fn()
+    const modes = makeModes({ leave })
+    const { draft } = setup({ modes })
+    primeCards(draft)
+
+    const pending = draft.commit()
+    await Promise.resolve()
+    modes.mode.value = 'select'
+    resolveSave([])
+    await pending
+
+    expect(mockNotice.success).toHaveBeenCalledOnce()
+    expect(leave).not.toHaveBeenCalled()
+    expect(modes.mode.value).toBe('select')
+    expect(draft.cards.value).toHaveLength(1)
   })
 
   test('a successful commit exits via close(), with no sfx argument — never the refusal chime', async () => {
