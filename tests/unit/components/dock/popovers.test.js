@@ -133,6 +133,22 @@ describe('useDockKeyNames', () => {
     expect(isDockPopoverNamed(second)).toBe(true)
   })
 
+  test('accepts a getter for the element and follows it', () => {
+    const name = uniqueName()
+    const element = shallowRef(makeElement())
+    inScope(() =>
+      useDockKeyNames(
+        () => [name],
+        () => element.value
+      )
+    )
+    expect(isDockPopoverNamed(name)).toBe(true)
+
+    element.value = null
+
+    expect(isDockPopoverNamed(name)).toBe(false)
+  })
+
   test('renaming a key moves the naming', () => {
     const first = uniqueName()
     const second = uniqueName()
@@ -416,6 +432,20 @@ describe('useDockPopover', () => {
     expect(useOverlayStore().layers[0].surface).toBe(next)
   })
 
+  test('accepts a getter for the panel and follows it while open', () => {
+    const name = uniqueName()
+    nameKey([name])
+    const panel = shallowRef(makeElement())
+    const { popover } = mountPopover(name, () => panel.value)
+    popover.open()
+    expect(useOverlayStore().layers[0].surface).toBe(panel.value)
+
+    const next = makeElement()
+    panel.value = next
+
+    expect(useOverlayStore().layers[0].surface).toBe(next)
+  })
+
   test('disposing the scope closes the layer and unregisters the popover', () => {
     const name = uniqueName()
     nameKey([name])
@@ -601,6 +631,33 @@ describe('useDockPopoverOpener', () => {
 
     second.click()
     expect(popover.is_open.value).toBe(true)
+  })
+
+  test('accepts a getter and moves its listener when the element it returns changes', () => {
+    const name = uniqueName()
+    const first = makeElement()
+    const second = makeElement()
+    const element = shallowRef(first)
+    inScope(() => useDockPopoverOpener(name, () => element.value))
+    const { popover } = mountPopover(name)
+
+    element.value = second
+    first.click()
+    expect(popover.is_open.value).toBe(false)
+
+    second.click()
+    expect(popover.is_open.value).toBe(true)
+  })
+
+  test('a getter returning null names nothing until it returns an element', () => {
+    const name = uniqueName()
+    const element = shallowRef(null)
+    inScope(() => useDockPopoverOpener(name, () => element.value))
+    expect(isDockPopoverNamed(name)).toBe(false)
+
+    element.value = makeElement()
+
+    expect(isDockPopoverNamed(name)).toBe(true)
   })
 
   test('tolerates a missing element', () => {

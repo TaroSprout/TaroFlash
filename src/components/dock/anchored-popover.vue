@@ -20,6 +20,7 @@ type Stand = {
 }
 
 const { name } = defineProps<AnchoredPopoverProps>()
+defineSlots<{ default(): unknown }>()
 
 const SCREEN_EDGE = 24
 const KEYBOARD_GAP = 8
@@ -119,8 +120,10 @@ function observe(
   if (!open || !el) return
 
   const observer = new ResizeObserver(place)
+
   observer.observe(el)
   if (key) observer.observe(key)
+
   const stopResize = onViewportResize(place)
 
   place()

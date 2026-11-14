@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, effectScope, h, nextTick, shallowRef } from 'vue'
-import { createPinia, setActivePinia } from 'pinia'
+import { createTestingPinia } from '@pinia/testing'
 import '@/styles/main.css'
 import { setKeyboardOpen } from '../../../helpers/keyboard-open-mock'
 import { setChromeCovered } from '../../../helpers/chrome-cover-mock'
@@ -47,6 +47,7 @@ import { useOverlayStore } from '@/overlay/stack'
 const NAME = 'test-popover'
 
 let wrapper
+let pinia
 let scope
 let key
 let key_ref
@@ -77,7 +78,7 @@ async function mountPopover(mode = 'bottom-dock') {
   wrapper = mount(AnchoredPopover, {
     props: { name: NAME },
     slots: { default: () => h(Content) },
-    global: { stubs: { transition: false } },
+    global: { plugins: [pinia], stubs: { transition: false } },
     attachTo: document.body
   })
   await flushPromises()
@@ -89,7 +90,7 @@ async function openPopover() {
 }
 
 beforeEach(() => {
-  setActivePinia(createPinia())
+  pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
   mountOverlayLayers()
   setKeyboardOpen(false)
   setChromeCovered(false)

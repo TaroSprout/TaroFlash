@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
-import { createPinia } from 'pinia'
+import { createTestingPinia } from '@pinia/testing'
 import { flushPromises } from '@vue/test-utils'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -203,7 +203,7 @@ function makeDeck(id, { due_count = 0, rank = id, created_at, updated_at, pendin
 function mountDashboard() {
   return shallowMount(DashboardIndex, {
     global: {
-      plugins: [createPinia()],
+      plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
       stubs: {
         DashboardSkeleton: DashboardSkeletonStub,
         DashboardShell: DashboardShellStub,

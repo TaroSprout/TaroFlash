@@ -22,13 +22,11 @@ const { answer } = useLayoutContext()
 const store = useTaroPhoneStore()
 const phone_base = useTemplateRef<InstanceType<typeof TaroPhoneBase>>('phone-base')
 const phone_sm = useTemplateRef<InstanceType<typeof TaroPhoneSm>>('phone-sm')
+const popover = useDockPopover('taro-phone', panelElement)
+useDockPopoverOpener('taro-phone', smallPhoneElement)
 
 const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
-const panel = computed<HTMLElement | null>(() => phone_base.value?.$el ?? null)
-const small_phone = computed<HTMLElement | null>(() => phone_sm.value?.$el ?? null)
 
-const popover = useDockPopover('taro-phone', panel)
-useDockPopoverOpener('taro-phone', small_phone)
 store.bind({ popover, is_desktop: () => is_desktop.value })
 
 shortcuts.register({
@@ -38,6 +36,14 @@ shortcuts.register({
 })
 
 onBeforeUnmount(() => store.bind(null))
+
+function panelElement(): HTMLElement | null {
+  return phone_base.value?.$el ?? null
+}
+
+function smallPhoneElement(): HTMLElement | null {
+  return phone_sm.value?.$el ?? null
+}
 
 function opensOnEsc() {
   return !store.is_open && !isDockModeOn() && isDockPopoverLive('taro-phone')

@@ -46,9 +46,14 @@ function useCardExport({ list, selection, deck_query, deck_id }: ExportArgs) {
   const all_cards_query = useAllCardsInDeckQuery(() => deck_id)
 
   /** Every card in the deck, in rank order — bypasses the grid's pagination. */
-  async function resolveAllCards(): Promise<Card[]> {
+  async function resolveAllCards(): Promise<Card[] | null> {
     const result = await all_cards_query.refetch()
-    return result.status === 'success' ? result.data : []
+    return result.status === 'success' ? result.data : null
+  }
+
+  function notifyExportFailed() {
+    const message = t('toast.error.cards-export-failed')
+    notice.error(message)
   }
 
   /** Share `cards` as CSV and toast the count once shared. No-op on an empty result. */
@@ -63,7 +68,7 @@ function useCardExport({ list, selection, deck_query, deck_id }: ExportArgs) {
     try {
       outcome = await shareFile(filename, csv, 'text/csv', anchor)
     } catch {
-      notice.error(t('toast.error.cards-export-failed'))
+      notifyExportFailed()
       return
     }
 
@@ -75,6 +80,8 @@ function useCardExport({ list, selection, deck_query, deck_id }: ExportArgs) {
   /** Exports the whole deck, whatever happens to be selected. */
   async function onExportCards(anchor: Element | null) {
     const cards = await resolveAllCards()
+
+    if (!cards) return notifyExportFailed()
 
     await exportCards(cards, anchor)
   }
@@ -94,6 +101,9 @@ function useCardExport({ list, selection, deck_query, deck_id }: ExportArgs) {
     }
 
     const all = await resolveAllCards()
+
+    if (!all) return notifyExportFailed()
+
     const picked = all.filter((card) => card.id !== undefined && selection.isCardSelected(card.id))
 
     await exportCards(picked, anchor)

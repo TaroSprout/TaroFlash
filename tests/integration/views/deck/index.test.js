@@ -3,7 +3,7 @@ import { shallowMount } from '@vue/test-utils'
 import { page } from 'vite-plus/test/browser/context'
 import '@/styles/main.css'
 import { defineComponent, h, ref, computed, isRef } from 'vue'
-import { createPinia } from 'pinia'
+import { createTestingPinia } from '@pinia/testing'
 
 const {
   useDeckQueryMock,
@@ -215,7 +215,7 @@ function mount({
     props: { id: '1' },
     attachTo,
     global: {
-      plugins: [createPinia()],
+      plugins: [createTestingPinia({ createSpy: vi.fn })],
       stubs: {
         DeckShell: DeckShellStub,
         DeckHero: withHideActionsCheck ? DeckHeroStubWithProps : DeckHeroStub,

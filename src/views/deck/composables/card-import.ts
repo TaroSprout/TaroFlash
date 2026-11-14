@@ -40,7 +40,7 @@ export const cardImportKey = Symbol('cardImport') as InjectionKey<CardImport>
 
 type Options = {
   editor: Pick<CardListController, 'deck_id' | 'guardAddCards' | 'handleLimitError'>
-  modes: Pick<DeckModes, 'leave'>
+  modes: Pick<DeckModes, 'mode' | 'leave'>
 }
 
 /**
@@ -198,7 +198,8 @@ export function useCardImport({ editor, modes }: Options) {
     }
 
     notice.success(t('toast.success.cards-imported', { count }))
-    close()
+
+    if (modes.mode.value === 'import') close()
   }
 
   return {
