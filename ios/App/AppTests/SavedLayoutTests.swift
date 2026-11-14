@@ -103,6 +103,53 @@ final class SavedLayoutTests: XCTestCase {
         }
     }
 
+    private let chip: [String: Any] = ["x": 120.0, "y": 11.0, "width": 126.0, "height": 37.0]
+
+    func testReportWithoutAChipHasNoChipKey() throws {
+        let rebuilt = try XCTUnwrap(SavedLayout.report(from: valid))
+
+        XCTAssertNil(rebuilt[StatusChip.reportKey])
+    }
+
+    func testReportKeepsAValidChip() throws {
+        var withChip = valid
+        withChip[StatusChip.reportKey] = chip
+
+        let rebuilt = try XCTUnwrap(SavedLayout.report(from: withChip))
+
+        XCTAssertTrue(NSDictionary(dictionary: rebuilt).isEqual(to: withChip))
+    }
+
+    func testReportDropsAMalformedChipButKeepsTheMeasurement() throws {
+        for bad: Any in ["chip", ["x": 1.0], ["x": 1.0, "y": 1.0, "width": 0.0, "height": 10.0],
+                         ["x": Double.nan, "y": 1.0, "width": 10.0, "height": 10.0]] {
+            var withChip = valid
+            withChip[StatusChip.reportKey] = bad
+
+            let rebuilt = try XCTUnwrap(SavedLayout.report(from: withChip))
+
+            XCTAssertNil(rebuilt[StatusChip.reportKey])
+            XCTAssertTrue(NSDictionary(dictionary: rebuilt).isEqual(to: valid))
+        }
+    }
+
+    func testReportRejectsAnInvalidMeasurementEvenWithAValidChip() {
+        var withChip = report(width: 0.0)
+        withChip[StatusChip.reportKey] = chip
+
+        XCTAssertNil(SavedLayout.report(from: withChip))
+    }
+
+    func testSaveThenLoadRoundTripsAChip() throws {
+        var withChip = valid
+        withChip[StatusChip.reportKey] = chip
+        SavedLayout.save(withChip, to: defaults)
+
+        let loaded = try XCTUnwrap(SavedLayout.load(from: defaults))
+
+        XCTAssertTrue(NSDictionary(dictionary: loaded).isEqual(to: withChip))
+    }
+
     func testLoadIsNilWhenNothingSaved() {
         XCTAssertNil(SavedLayout.load(from: defaults))
     }

@@ -18,8 +18,9 @@ function runFrames() {
 function fakeMeasurer() {
   const measurer = {
     report: undefined,
-    start: vi.fn((on_measure) => {
+    start: vi.fn((on_measure, on_chip) => {
       measurer.report = on_measure
+      measurer.chip = on_chip
     }),
     stop: vi.fn()
   }
@@ -136,5 +137,56 @@ describe('layout context', () => {
 
     expect(mod.pickMeasurer()).toBe(native_sentinel)
     expect(createWebMeasurer).not.toHaveBeenCalled()
+  })
+
+  test('the status chip is null before any report', () => {
+    mod.createLayoutContext(fakeMeasurer())
+
+    expect(mod.useLayoutContext().status_chip.value).toBeNull()
+  })
+
+  test('the measurer is handed a chip callback that updates the status chip', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    const chip = { x: 100, y: 10, width: 120, height: 36 }
+
+    measurer.chip(chip)
+
+    expect(mod.useLayoutContext().status_chip.value).toEqual(chip)
+  })
+
+  test('a later chip report lands on the next frame', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    measurer.chip({ x: 1, y: 1, width: 10, height: 10 })
+
+    measurer.chip(null)
+    expect(mod.useLayoutContext().status_chip.value).not.toBeNull()
+    runFrames()
+
+    expect(mod.useLayoutContext().status_chip.value).toBeNull()
+  })
+
+  test('re-creating cancels a pending chip so the old chip never lands', () => {
+    const first = fakeMeasurer()
+    mod.createLayoutContext(first)
+    first.chip({ x: 1, y: 1, width: 10, height: 10 })
+    first.chip({ x: 2, y: 2, width: 20, height: 20 })
+    const old_chip = mod.useLayoutContext().status_chip
+
+    mod.createLayoutContext(fakeMeasurer())
+    runFrames()
+
+    expect(old_chip.value).toEqual({ x: 1, y: 1, width: 10, height: 10 })
+  })
+
+  test('re-creating gives a fresh status chip that starts null', () => {
+    const first = fakeMeasurer()
+    mod.createLayoutContext(first)
+    first.chip({ x: 1, y: 1, width: 10, height: 10 })
+
+    mod.createLayoutContext(fakeMeasurer())
+
+    expect(mod.useLayoutContext().status_chip.value).toBeNull()
   })
 })
