@@ -63,15 +63,21 @@ describe('AppFrame', () => {
     expect(dock.find('[data-testid="dock-content"]').exists()).toBe(true)
   })
 
-  test('the dock region is as wide as the OS safe area on an OS dock lane, narrower than the app lane', async () => {
+  test('the dock region is as wide as the OS safe area inset on an OS dock lane, narrower than the app lane', async () => {
     await mountFrame(800)
     const dock = wrapper.find('[data-testid="app-frame__dock"]').element
     const app_lane_width = dock.getBoundingClientRect().width
 
     report(measurementOf(466, { right: 84, bottom: 34 }))
 
+    const probe = document.createElement('div')
+    probe.style.width = 'env(safe-area-inset-right)'
+    document.body.appendChild(probe)
+    const safe_area_width = probe.getBoundingClientRect().width
+    probe.remove()
+
     expect(app_lane_width).toBe(107)
-    await vi.waitFor(() => expect(dock.getBoundingClientRect().width).toBe(0))
+    await vi.waitFor(() => expect(dock.getBoundingClientRect().width).toBe(safe_area_width))
   })
 
   test('the dock region keeps the app lane width on a side dock without an OS lane', async () => {
