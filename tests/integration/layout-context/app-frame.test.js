@@ -7,13 +7,10 @@ import { h, nextTick } from 'vue'
 import { createLayoutContext } from '@/layout-context/context'
 import AppFrame from '@/layout-context/app-frame.vue'
 import { focusContentArea } from '@/layout-context/content-focus'
+import { measurementOf } from '@tests/helpers/layout-measurement'
 
 let wrapper
 let report
-
-function measurementOf(width, insets = {}) {
-  return { width, insets: { top: 0, right: 0, bottom: 0, left: 0, ...insets } }
-}
 
 async function mountFrame(width, insets) {
   createLayoutContext({
@@ -80,8 +77,9 @@ describe('AppFrame', () => {
   test('the dock region keeps the app lane width on a side dock without an OS lane', async () => {
     await mountFrame(800, { right: 20 })
     const dock = wrapper.find('[data-testid="app-frame__dock"]').element
+    wrapper.element.style.setProperty('--dock-lane-width', '53px')
 
-    expect(dock.getBoundingClientRect().width).toBeGreaterThan(0)
+    expect(dock.getBoundingClientRect().width).toBe(53)
   })
 
   test('renders the page scroll region', async () => {

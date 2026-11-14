@@ -9,6 +9,7 @@ import { motionStoreStub } from '@tests/fixtures/motion'
 import { shallowRef } from 'vue'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { CHIP } from '@tests/helpers/status-chip'
+import { inlineStyleOf } from '@tests/helpers/inline-style'
 
 const status_chip = shallowRef(null)
 
@@ -169,8 +170,7 @@ describe('SideDock — main keys', () => {
 })
 
 describe('SideDock — status chip', () => {
-  const styleOf = (name) =>
-    wrapper.get('[data-testid="side-dock"]').element.style.getPropertyValue(name)
+  const styleOf = (name) => inlineStyleOf(wrapper, '[data-testid="side-dock"]', name)
 
   test('with no chip it sets only the fallback move time', () => {
     mountDock()
@@ -199,7 +199,7 @@ describe('SideDock — status chip', () => {
     status_chip.value = { ...CHIP }
     mountDock()
 
-    expect(styleOf('--status-chip-shift')).toContain('px')
+    expect(styleOf('--status-chip-shift')).toContain(`${CHIP.x + CHIP.width / 2}px`)
     expect(styleOf('--status-chip-top')).toContain(`${CHIP.y + CHIP.height}px`)
     expect(styleOf('--status-chip-bottom')).toBe('')
   })
