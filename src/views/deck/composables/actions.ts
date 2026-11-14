@@ -63,7 +63,8 @@ function useCardExport({ list, selection, deck_query, deck_id }: ExportArgs) {
     try {
       outcome = await shareFile(filename, csv, 'text/csv', anchor)
     } catch {
-      notice.error(t('toast.error.cards-export-failed'))
+      const message = t('toast.error.cards-export-failed')
+      notice.error(message)
       return
     }
 
