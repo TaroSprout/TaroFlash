@@ -88,7 +88,8 @@ describe('frameRule', () => {
   })
 
   test('the top inset leaves the layout mode unchanged', () => {
-    expect(answerFor(466, { top: 81 }).layout_mode).toBe(answerFor(466, { top: 82 }).layout_mode)
+    expect(answerFor(466, { top: 81 }).layout_mode).toBe('bottom-dock')
+    expect(answerFor(466, { top: 82 }).layout_mode).toBe('bottom-dock')
   })
 
   test.each([
