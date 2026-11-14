@@ -21,16 +21,18 @@ function hasEditableFocus(): boolean {
   return el.isContentEditable || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'
 }
 
+function readViewport<T>(read: (viewport: VisualViewport) => T): T | undefined {
+  const viewport = window.visualViewport
+
+  return viewport ? read(viewport) : undefined
+}
+
 function onKeyboardWeb(listener: KeyboardListener): () => void {
   const coarse = window.matchMedia('(pointer: coarse)')
   let max_height = 0
   let timeout: ReturnType<typeof setTimeout> | undefined
 
-  function measure() {
-    const viewport = window.visualViewport
-
-    if (!viewport) return
-
+  function settle(viewport: VisualViewport) {
     if (!coarse.matches) {
       max_height = viewport.height
       listener(false)
@@ -40,6 +42,10 @@ function onKeyboardWeb(listener: KeyboardListener): () => void {
     max_height = Math.max(max_height, viewport.height)
     const is_open = max_height - viewport.height > THRESHOLD_PX && hasEditableFocus()
     listener(is_open)
+  }
+
+  function measure() {
+    readViewport(settle)
   }
 
   function update() {
@@ -82,12 +88,12 @@ export const onKeyboard: (listener: KeyboardListener) => () => void = Capacitor.
   ? onKeyboardApp
   : onKeyboardWeb
 
-function keyboardInsetWeb(): number {
-  const viewport = window.visualViewport
-
-  if (!viewport) return 0
-
+function insetBelow(viewport: VisualViewport): number {
   return Math.max(0, window.innerHeight - (viewport.offsetTop + viewport.height))
+}
+
+function keyboardInsetWeb(): number {
+  return readViewport(insetBelow) ?? 0
 }
 
 function keyboardInsetApp(): number {
@@ -101,11 +107,12 @@ export const keyboardInset: () => number = Capacitor.isNativePlatform()
   : keyboardInsetWeb
 
 export function onViewportResize(listener: () => void): () => void {
-  window.addEventListener('resize', listener)
-  window.visualViewport?.addEventListener('resize', listener)
+  const viewport = window.visualViewport
+  const targets: EventTarget[] = viewport ? [window, viewport] : [window]
+
+  for (const target of targets) target.addEventListener('resize', listener)
 
   return () => {
-    window.removeEventListener('resize', listener)
-    window.visualViewport?.removeEventListener('resize', listener)
+    for (const target of targets) target.removeEventListener('resize', listener)
   }
 }
