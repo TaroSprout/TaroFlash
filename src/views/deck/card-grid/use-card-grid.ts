@@ -65,7 +65,8 @@ export function useCardGrid(
     const col = index % cols
 
     const full_row_width = cols * cell_width.value + (cols - 1) * gap.value
-    const free_x = Math.max(0, toValue(container_width) - full_row_width)
+    const container = toValue(container_width)
+    const free_x = Math.max(0, container - full_row_width)
     const offset_x = toValue(align) === 'center' ? free_x / 2 : 0
 
     return { x: offset_x + col * (cell_width.value + gap.value), y: row * row_pitch.value }

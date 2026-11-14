@@ -65,7 +65,7 @@ export function useResizeFreeze(options: ResizeFreezeOptions): ResizeFreeze {
     snapshot?.remove()
   })
 
-  watch(reader_width, onResize)
+  watch(reader_width, onResize) // The only hook into width changes: useColumnWidth keeps its ResizeObserver private.
 
   function onResize() {
     const el = viewport.value
