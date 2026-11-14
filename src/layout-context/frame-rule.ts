@@ -28,6 +28,8 @@ export const CAMERA_STRIP_MIN_INSET = 84
 function layoutMode({ width, insets }: Measurement, width_lines: WidthLines): LayoutMode {
   if (width >= width_lines.desktop) return 'desktop'
 
+  if (insets.right >= OS_DOCK_LANE_MIN_INSET) return 'side-dock'
+
   const app_width = width - insets.left - insets.right
 
   return app_width < width_lines.side_dock ? 'bottom-dock' : 'side-dock'
