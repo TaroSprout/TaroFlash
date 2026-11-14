@@ -81,8 +81,8 @@ describe('AppFrame', () => {
     expect(content.getAttribute('tabindex')).toBe('-1')
   })
 
-  test('the dock region stacks above the header region', async () => {
-    await mountFrame(800)
+  test('the dock region stacks above the header region on a bottom dock', async () => {
+    await mountFrame(300)
 
     const header_z = getComputedStyle(
       wrapper.find('[data-testid="app-frame__header"]').element
@@ -90,6 +90,17 @@ describe('AppFrame', () => {
     const dock_z = getComputedStyle(wrapper.find('[data-testid="app-frame__dock"]').element).zIndex
 
     expect(Number(dock_z)).toBeGreaterThan(Number(header_z))
+  })
+
+  test('the header region stacks above the dock region on a side dock', async () => {
+    await mountFrame(800)
+
+    const header_z = getComputedStyle(
+      wrapper.find('[data-testid="app-frame__header"]').element
+    ).zIndex
+    const dock_z = getComputedStyle(wrapper.find('[data-testid="app-frame__dock"]').element).zIndex
+
+    expect(Number(header_z)).toBeGreaterThan(Number(dock_z))
   })
 
   test('the content region spans the full width and pads its sides by the content edges', async () => {
