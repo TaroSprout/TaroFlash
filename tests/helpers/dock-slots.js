@@ -1,1 +1,1 @@
-export const moreOf = (slots) => slots.find((slot) => slot.kind === 'more')
+export const slotOfKind = (slots, kind) => slots.find((slot) => slot.kind === kind)

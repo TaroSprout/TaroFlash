@@ -126,7 +126,7 @@ vi.mock('@/views/deck/mobile-editor/use-mobile-card-editor', () => ({
   })
 }))
 
-import { moreOf } from '@tests/helpers/dock-slots'
+import { slotOfKind } from '@tests/helpers/dock-slots'
 import DeckView from '@/views/deck/deck-view.vue'
 
 const DeckShellStub = defineComponent({
@@ -316,7 +316,7 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
   test('disables the Select item when the deck has no cards', () => {
     mount({ deck: { id: 1, name: 'Test', card_count: 0 } })
 
-    const more = moreOf(mockUseDockDeclaration.mock.calls.at(-1)[0]().bottom_dock)
+    const more = slotOfKind(mockUseDockDeclaration.mock.calls.at(-1)[0]().bottom_dock, 'more')
 
     expect(more.items[0].disabled).toBe(true)
   })

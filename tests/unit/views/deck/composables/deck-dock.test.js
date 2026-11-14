@@ -11,7 +11,7 @@ vi.mock('@/components/dock/declarations', () => ({
   useDockDeclaration: mockUseDockDeclaration
 }))
 
-import { moreOf } from '@tests/helpers/dock-slots'
+import { slotOfKind } from '@tests/helpers/dock-slots'
 import { useDeckDock } from '@/views/deck/composables/deck-dock'
 
 const OPTIONS = [
@@ -96,7 +96,7 @@ describe('useDeckDock', () => {
   test('More carries one item per menu option, in order', () => {
     const { declaration } = declare()
 
-    expect(moreOf(declaration.bottom_dock).items.map((item) => item.label)).toEqual(
+    expect(slotOfKind(declaration.bottom_dock, 'more').items.map((item) => item.label)).toEqual(
       OPTIONS.map((option) => option.label)
     )
   })
@@ -108,7 +108,7 @@ describe('useDeckDock', () => {
   ])('picking %s enters the %s mode instead of the menu handler', (label, mode) => {
     const { declaration, modes, menu } = declare()
 
-    moreOf(declaration.bottom_dock)
+    slotOfKind(declaration.bottom_dock, 'more')
       .items.find((item) => item.label === label)
       .onPick(null)
 
@@ -120,7 +120,7 @@ describe('useDeckDock', () => {
     const { declaration, modes, menu } = declare()
     const anchor = document.createElement('div')
 
-    moreOf(declaration.bottom_dock)
+    slotOfKind(declaration.bottom_dock, 'more')
       .items.find((item) => item.label === 'Export')
       .onPick(anchor)
 
@@ -131,7 +131,7 @@ describe('useDeckDock', () => {
   test('picking Appearance goes to the menu handler without a mode change', () => {
     const { declaration, modes, menu } = declare()
 
-    moreOf(declaration.bottom_dock)
+    slotOfKind(declaration.bottom_dock, 'more')
       .items.find((item) => item.label === 'Appearance')
       .onPick(null)
 
@@ -142,7 +142,7 @@ describe('useDeckDock', () => {
   test('an empty deck disables Select, Rearrange and Export only', () => {
     const { declaration } = declare({ has_cards: false })
 
-    const disabled = moreOf(declaration.bottom_dock)
+    const disabled = slotOfKind(declaration.bottom_dock, 'more')
       .items.filter((item) => item.disabled)
       .map((item) => item.label)
 
@@ -152,7 +152,9 @@ describe('useDeckDock', () => {
   test('a deck with cards leaves every option enabled', () => {
     const { declaration } = declare({ has_cards: true })
 
-    expect(moreOf(declaration.bottom_dock).items.some((item) => item.disabled)).toBe(false)
+    expect(slotOfKind(declaration.bottom_dock, 'more').items.some((item) => item.disabled)).toBe(
+      false
+    )
   })
 
   test('an option the menu already disables stays disabled with cards', () => {
@@ -160,12 +162,12 @@ describe('useDeckDock', () => {
       options: [{ label: 'Import', value: 'import', icon: 'card-place', disabled: true }]
     })
 
-    expect(moreOf(declaration.bottom_dock).items[0].disabled).toBe(true)
+    expect(slotOfKind(declaration.bottom_dock, 'more').items[0].disabled).toBe(true)
   })
 
   test('an option without an icon falls back to an empty icon', () => {
     const { declaration } = declare({ options: [{ label: 'Bare', value: 'appearance' }] })
 
-    expect(moreOf(declaration.bottom_dock).items[0].icon).toBe('')
+    expect(slotOfKind(declaration.bottom_dock, 'more').items[0].icon).toBe('')
   })
 })

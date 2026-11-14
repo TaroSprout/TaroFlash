@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { mountWithPinia } from '@tests/helpers/mount-with-pinia'
 import { flushPromises } from '@vue/test-utils'
+import { slotOfKind } from '@tests/helpers/dock-slots'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -574,13 +575,10 @@ describe('DashboardIndex — dock declaration', () => {
   function dashboardDeclaration() {
     const declarations = mockUseDockDeclaration.mock.calls.map(([declare]) => declare())
 
-    return declarations.find((declaration) =>
-      declaration?.bottom_dock?.some((slot) => slot.kind === 'more')
-    )
+    return declarations.find((declaration) => slotOfKind(declaration?.bottom_dock ?? [], 'more'))
   }
 
-  const mainKey = (declaration) =>
-    declaration.bottom_dock.find((slot) => slot.kind === 'key' && slot.main).key
+  const mainKey = (declaration) => slotOfKind(declaration.bottom_dock, 'key').key
 
   test('the main key is badged with the total due cards', () => {
     decksDataRef.value = [makeDeck(1, { due_count: 3 }), makeDeck(2, { due_count: 2 })]
@@ -592,7 +590,7 @@ describe('DashboardIndex — dock declaration', () => {
   test('Edit Decks in the More menu enters edit mode', async () => {
     decksDataRef.value = [makeDeck(1)]
     const wrapper = mountDashboard()
-    const more = dashboardDeclaration().bottom_dock.find((slot) => slot.kind === 'more')
+    const more = slotOfKind(dashboardDeclaration().bottom_dock, 'more')
     expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(false)
 
     more.items[1].onPick()

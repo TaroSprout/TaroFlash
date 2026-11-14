@@ -24,7 +24,7 @@ vi.mock('@/views/dashboard/composables/new-deck-action', () => ({
   useNewDeckAction: () => ({ creating_deck: creatingDeck, createNewDeck: mockCreateNewDeck })
 }))
 
-import { moreOf } from '@tests/helpers/dock-slots'
+import { slotOfKind } from '@tests/helpers/dock-slots'
 import { useDashboardDock } from '@/views/dashboard/composables/dashboard-dock'
 
 function declare({
@@ -44,8 +44,6 @@ function declare({
 
   return mockUseDockDeclaration.mock.calls.at(-1)[0]()
 }
-
-const mainOf = (slots) => slots.find((slot) => slot.kind === 'key' && slot.main)
 
 beforeEach(() => {
   mockUseDockDeclaration.mockClear()
@@ -71,7 +69,7 @@ describe('useDashboardDock', () => {
       ]
     })
 
-    mainOf(declaration.bottom_dock).key.onPress()
+    slotOfKind(declaration.bottom_dock, 'key').key.onPress()
 
     expect(mockStart).toHaveBeenCalledWith([4, 9])
   })
@@ -83,7 +81,7 @@ describe('useDashboardDock', () => {
         { id: 9, due_count: 3 }
       ]
     })
-    const { key } = mainOf(declaration.bottom_dock)
+    const { key } = slotOfKind(declaration.bottom_dock, 'key')
 
     expect(key.badge).toBe(4)
     expect(key.disabled).toBe(false)
@@ -91,7 +89,7 @@ describe('useDashboardDock', () => {
 
   test('the bottom study badge is absent and the key disabled with nothing due', () => {
     const declaration = declare({ due_decks: [{ id: 1, due_count: 0 }] })
-    const { key } = mainOf(declaration.bottom_dock)
+    const { key } = slotOfKind(declaration.bottom_dock, 'key')
 
     expect(key.badge).toBeUndefined()
     expect(key.disabled).toBe(true)
@@ -100,12 +98,12 @@ describe('useDashboardDock', () => {
   test('the side study badge shows the due count even when it is zero', () => {
     const declaration = declare({ due_decks: [{ id: 1, due_count: 0 }] })
 
-    expect(mainOf(declaration.side_dock.foot).key.badge).toBe(0)
+    expect(slotOfKind(declaration.side_dock.foot, 'key').key.badge).toBe(0)
   })
 
   test('with no decks the main key is New Deck and creates one', () => {
     const declaration = declare({ due_decks: [], has_decks: false })
-    const { key } = mainOf(declaration.bottom_dock)
+    const { key } = slotOfKind(declaration.bottom_dock, 'key')
 
     key.onPress()
 
@@ -119,12 +117,12 @@ describe('useDashboardDock', () => {
     creatingDeck.value = true
     const declaration = declare({ due_decks: [], has_decks: false })
 
-    expect(mainOf(declaration.side_dock.foot).key.disabled).toBe(true)
+    expect(slotOfKind(declaration.side_dock.foot, 'key').key.disabled).toBe(true)
   })
 
   test('while loading the main key is the disabled, loading study key even with no decks', () => {
     const declaration = declare({ due_decks: [], has_decks: false, loading: true })
-    const { key } = mainOf(declaration.bottom_dock)
+    const { key } = slotOfKind(declaration.bottom_dock, 'key')
 
     expect(key.icon).toBe('book-flip-page')
     expect(key.loading).toBe(true)
@@ -134,7 +132,7 @@ describe('useDashboardDock', () => {
   test('the More menu lists New Deck then Edit Decks, each doing its action', () => {
     const enterEditDecks = vi.fn()
     const declaration = declare({ enterEditDecks })
-    const [new_deck, edit_decks] = moreOf(declaration.bottom_dock).items
+    const [new_deck, edit_decks] = slotOfKind(declaration.bottom_dock, 'more').items
 
     new_deck.onPick()
     edit_decks.onPick()
@@ -147,25 +145,25 @@ describe('useDashboardDock', () => {
     creatingDeck.value = true
     const declaration = declare()
 
-    expect(moreOf(declaration.bottom_dock).items[0].disabled).toBe(true)
+    expect(slotOfKind(declaration.bottom_dock, 'more').items[0].disabled).toBe(true)
   })
 
   test('New Deck in More disables while editing decks', () => {
     const declaration = declare({ editing_decks: true })
 
-    expect(moreOf(declaration.bottom_dock).items[0].disabled).toBe(true)
+    expect(slotOfKind(declaration.bottom_dock, 'more').items[0].disabled).toBe(true)
   })
 
   test('Edit Decks in More disables when there are no decks', () => {
     const declaration = declare({ has_decks: false, due_decks: [] })
 
-    expect(moreOf(declaration.bottom_dock).items[1].disabled).toBe(true)
+    expect(slotOfKind(declaration.bottom_dock, 'more').items[1].disabled).toBe(true)
   })
 
   test('both More items are enabled with decks, idle and not editing', () => {
     const declaration = declare()
 
-    expect(moreOf(declaration.bottom_dock).items.map((item) => item.disabled)).toEqual([
+    expect(slotOfKind(declaration.bottom_dock, 'more').items.map((item) => item.disabled)).toEqual([
       false,
       false
     ])
