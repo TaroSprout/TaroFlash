@@ -202,8 +202,12 @@ describe('SideDock — status chip', () => {
     status_chip.value = { ...CHIP }
     mountDock()
 
-    expect(styleOf('--status-chip-shift')).toContain(`${CHIP.x + CHIP.width / 2}px`)
-    expect(styleOf('--status-chip-top')).toContain(`${CHIP.y + CHIP.height}px`)
+    expect(styleOf('--status-chip-shift')).toBe(
+      `calc(${CHIP.x + CHIP.width / 2}px - 100vw + env(safe-area-inset-right) / 2)`
+    )
+    expect(styleOf('--status-chip-top')).toBe(
+      `max(0px, ${CHIP.y + CHIP.height}px - var(--header-height))`
+    )
     expect(styleOf('--status-chip-bottom')).toBe('')
   })
 
@@ -211,7 +215,10 @@ describe('SideDock — status chip', () => {
     status_chip.value = { ...CHIP, y: 800 }
     mountDock()
 
-    expect(styleOf('--status-chip-bottom')).toContain('800px')
+    expect(styleOf('--status-chip-shift')).toBe(
+      `calc(${CHIP.x + CHIP.width / 2}px - 100vw + env(safe-area-inset-right) / 2)`
+    )
+    expect(styleOf('--status-chip-bottom')).toBe('max(0px, 100dvh - 800px)')
     expect(styleOf('--status-chip-top')).toBe('')
   })
 

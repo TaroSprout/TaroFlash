@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, toRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LabeledSection from '@/components/layout-kit/labeled-section.vue'
 import FieldRow from '@/components/layout-kit/field-row.vue'
@@ -24,7 +24,7 @@ const {
 
 const is_coarse = useMatchMedia('coarse')
 const region = useTemplateRef<InstanceType<typeof ScrollRegion>>('region')
-const region_el = computed<HTMLElement | null>(() => region.value?.$el ?? null)
+const region_el = toRef((): HTMLElement | null => region.value?.$el ?? null)
 const is_roomy = useColumnWidth(region_el, 'dialog').atLeast('--column-dialog-md')
 
 /** Ratings mode is a boolean pref; the option group speaks string values. */

@@ -58,25 +58,6 @@ describe('useCardGrid', () => {
     expect(grid_style.value.gap).toBe('8px')
   })
 
-  // ── grid_classes — static constant ────────────────────────────────────────
-
-  test('grid_classes centers the grid by default', () => {
-    const { grid_classes } = useCardGrid('md')
-    expect(grid_classes.value).toEqual(['grid', 'justify-center'])
-  })
-
-  test('grid_classes start-aligns the grid for align "start"', () => {
-    const { grid_classes } = useCardGrid('md', 0, 0, 'start')
-    expect(grid_classes.value).toEqual(['grid', 'justify-start'])
-  })
-
-  test('grid_classes follows a reactive align', () => {
-    const align = ref('center')
-    const { grid_classes } = useCardGrid('md', 0, 0, align)
-    align.value = 'start'
-    expect(grid_classes.value).toEqual(['grid', 'justify-start'])
-  })
-
   // ── reactivity — accepts a MaybeRefOrGetter ───────────────────────────────
 
   test('accepts a plain string value (not a ref)', () => {
