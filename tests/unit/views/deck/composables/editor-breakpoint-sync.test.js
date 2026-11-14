@@ -88,7 +88,7 @@ describe('useEditorBreakpointSync — shrink (desktop → mobile)', () => {
   })
 
   test('does nothing when the desktop editor is not open (mode is view)', async () => {
-    const modes = fakeModes('view')
+    const modes = fakeModes()
     const editor = makeEditor()
     const mobile = makeMobileEditor()
 
@@ -104,7 +104,7 @@ describe('useEditorBreakpointSync — shrink (desktop → mobile)', () => {
 describe('useEditorBreakpointSync — grow (mobile → desktop)', () => {
   test('closes the mobile editor and enters desktop edit on the cursor card', async () => {
     is_mobile.value = true
-    const modes = fakeModes('view')
+    const modes = fakeModes()
     const editor = makeEditor()
     const mobile = makeMobileEditor({ is_open: true, current: { client_id: 'cid-cursor' } })
 
@@ -119,7 +119,7 @@ describe('useEditorBreakpointSync — grow (mobile → desktop)', () => {
 
   test('does nothing when the mobile editor is not open', async () => {
     is_mobile.value = true
-    const modes = fakeModes('view')
+    const modes = fakeModes()
     const editor = makeEditor()
     const mobile = makeMobileEditor({ is_open: false })
 
