@@ -145,7 +145,12 @@ function onClick(e: MouseEvent) {
     ]"
   >
     <div class="btn-content" data-testid="ui-kit-button__content">
-      <ui-icon v-if="iconLeft" class="btn-icon btn-icon--left" :src="iconLeft" />
+      <ui-icon
+        v-if="iconLeft"
+        data-testid="ui-kit-button__icon-left"
+        class="btn-icon btn-icon--left"
+        :src="iconLeft"
+      />
       <div v-if="!iconOnly" class="btn-label" data-testid="ui-kit-button__label">
         <slot></slot>
       </div>
@@ -156,7 +161,12 @@ function onClick(e: MouseEvent) {
       >
         {{ badge }}
       </span>
-      <ui-icon v-if="iconRight" class="btn-icon btn-icon--right" :src="iconRight" />
+      <ui-icon
+        v-if="iconRight"
+        data-testid="ui-kit-button__icon-right"
+        class="btn-icon btn-icon--right"
+        :src="iconRight"
+      />
     </div>
 
     <div v-if="has_trailing" class="btn-trailing" data-testid="ui-kit-button__trailing">
@@ -378,6 +388,16 @@ function onClick(e: MouseEvent) {
 .ui-kit-btn--vertical .btn-content {
   flex-direction: column;
   padding: var(--btn-padding-x) var(--btn-padding-y);
+}
+
+.ui-kit-btn.ui-kit-btn--icon-only.ui-kit-btn--vertical {
+  width: max-content;
+  min-width: var(--btn-height);
+  aspect-ratio: auto;
+}
+
+.ui-kit-btn--icon-only.ui-kit-btn--vertical .btn-content {
+  padding: var(--btn-padding);
 }
 
 .ui-kit-btn .btn-trailing {

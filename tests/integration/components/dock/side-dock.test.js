@@ -140,38 +140,21 @@ describe('SideDock — groups', () => {
 })
 
 describe('SideDock — main keys', () => {
-  test('a main key stacks its icon over its label', () => {
-    mountDock({ top: [key('Add', true)] })
+  test('a key with a badge stacks its icon above the count', () => {
+    mountDock({
+      top: [
+        {
+          kind: 'key',
+          key: { icon: 'plus', label: 'Add', badge: 3, onPress: () => {} },
+          main: false
+        }
+      ]
+    })
 
-    const button = wrapper.get('[data-testid="dock-key"]')
-
-    expect(button.classes()).toContain('ui-kit-btn--vertical')
+    expect(wrapper.get('[data-testid="dock-key"]').classes()).toContain('ui-kit-btn--vertical')
     expect(
       getComputedStyle(wrapper.get('[data-testid="ui-kit-button__content"]').element).flexDirection
     ).toBe('column')
-  })
-
-  test('a non-main key stays an unlabelled icon', () => {
-    mountDock({ top: [key('Add')] })
-
-    expect(wrapper.find('[data-testid="ui-kit-button__label"]').exists()).toBe(false)
-  })
-
-  test('a main key shows its label when the viewport is tall enough', async () => {
-    await page.viewport(800, 800)
-    mountDock({ top: [key('Add', true)] })
-
-    expect(
-      getComputedStyle(wrapper.get('[data-testid="ui-kit-button__label"]').element).display
-    ).not.toBe('none')
-  })
-
-  test('a main key drops to icon-only below 450px tall', async () => {
-    await page.viewport(800, 400)
-    mountDock({ top: [key('Add', true)] })
-
-    expect(
-      getComputedStyle(wrapper.get('[data-testid="ui-kit-button__label"]').element).display
-    ).toBe('none')
+    expect(wrapper.get('[data-testid="ui-kit-button__badge"]').text()).toBe('3')
   })
 })

@@ -47,8 +47,8 @@ function makeEditor(opts = {}) {
   }
 }
 
-function makeShell(opts = {}) {
-  return { exitMode: opts.exitMode ?? vi.fn() }
+function makeModes(opts = {}) {
+  return { leave: opts.leave ?? vi.fn() }
 }
 
 function makeFile(name = 'cards.csv') {
@@ -60,9 +60,9 @@ function makeFile(name = 'cards.csv') {
 
 function setup(opts = {}) {
   const editor = opts.editor ?? makeEditor(opts.editorOpts)
-  const shell = opts.shell ?? makeShell(opts.shellOpts)
-  const draft = useCardImport({ editor, shell })
-  return { draft, editor, shell }
+  const modes = opts.modes ?? makeModes(opts.modesOpts)
+  const draft = useCardImport({ editor, modes })
+  return { draft, editor, modes }
 }
 
 beforeEach(() => {
@@ -289,10 +289,10 @@ describe('useCardImport — commit', () => {
     expect(mockNotice.error).toHaveBeenCalled()
   })
 
-  test('toasts cards-imported with the real count, then exits the mode and clears both drafts', async () => {
-    const exitMode = vi.fn()
-    const shell = makeShell({ exitMode })
-    const { draft } = setup({ shell })
+  test('toasts cards-imported with the real count, then leaves the mode', async () => {
+    const leave = vi.fn()
+    const modes = makeModes({ leave })
+    const { draft } = setup({ modes })
     primeCards(draft, [
       { front_text: 'a', back_text: 'b' },
       { front_text: 'c', back_text: 'd' },
@@ -303,21 +303,19 @@ describe('useCardImport — commit', () => {
 
     expect(mockT).toHaveBeenCalledWith('toast.success.cards-imported', { count: 3 })
     expect(mockNotice.success).toHaveBeenCalledOnce()
-    expect(exitMode).toHaveBeenCalledOnce()
-    expect(draft.cards.value).toEqual([])
-    expect(draft.has_cards.value).toBe(false)
+    expect(leave).toHaveBeenCalledOnce()
   })
 
   test('a successful commit exits via close(), with no sfx argument — never the refusal chime', async () => {
-    const exitMode = vi.fn()
-    const shell = makeShell({ exitMode })
-    const { draft } = setup({ shell })
+    const leave = vi.fn()
+    const modes = makeModes({ leave })
+    const { draft } = setup({ modes })
     primeCards(draft)
 
     await draft.commit()
 
-    expect(exitMode).toHaveBeenCalledWith()
-    expect(exitMode).not.toHaveBeenCalledWith('ui.rejected')
+    expect(leave).toHaveBeenCalledWith()
+    expect(leave).not.toHaveBeenCalledWith('ui.rejected')
   })
 
   test('nothing reaches the deck before commit runs — loadText/loadFile never call the mutation', () => {
@@ -492,10 +490,44 @@ describe('useCardImport — dismissRefusal / toggleExpanded', () => {
 })
 
 describe('useCardImport — close / dismiss exit paths', () => {
-  test('close() drops both sources and exits with the default mode chime', async () => {
-    const exitMode = vi.fn()
-    const shell = makeShell({ exitMode })
-    const { draft } = setup({ shell })
+  test('close() leaves the mode with the default mode chime', () => {
+    const leave = vi.fn()
+    const { draft } = setup({ modes: makeModes({ leave }) })
+
+    draft.close()
+
+    expect(leave).toHaveBeenCalledWith()
+  })
+
+  test('dismiss() leaves the mode with the refusal chime', () => {
+    const leave = vi.fn()
+    const { draft } = setup({ modes: makeModes({ leave }) })
+
+    draft.dismiss()
+
+    expect(leave).toHaveBeenCalledWith('ui.rejected')
+  })
+
+  test('close() and dismiss() leave the draft in place — the mode leave owns discarding it', () => {
+    const { draft } = setup()
+    draft.setSource('text')
+    parseCardTextMock.mockReturnValue({
+      ok: true,
+      cards: [{ front_text: 'a', back_text: 'b' }],
+      skipped: []
+    })
+    draft.loadText('seed')
+
+    draft.close()
+    draft.dismiss()
+
+    expect(draft.cards.value).toHaveLength(1)
+  })
+})
+
+describe('useCardImport — discardDraft', () => {
+  test('drops both sources and re-expands the panel', async () => {
+    const { draft } = setup()
     draft.setSource('text')
     parseCardTextMock.mockReturnValue({
       ok: true,
@@ -504,40 +536,21 @@ describe('useCardImport — close / dismiss exit paths', () => {
     })
     draft.loadText('a,b')
     draft.setSource('file')
-    isImportableCardFileMock.mockReturnValue(true)
     parseCardImportMock.mockReturnValue({
       ok: true,
       cards: [{ front_text: 'x', back_text: 'y' }],
       skipped: []
     })
     await draft.loadFile(makeFile('deck.csv'))
+    draft.toggleExpanded()
 
-    draft.close()
+    draft.discardDraft()
 
-    expect(exitMode).toHaveBeenCalledWith()
-    draft.setSource('text')
-    expect(draft.pasted_text.value).toBe('')
-    expect(draft.cards.value).toEqual([])
-    draft.setSource('file')
+    expect(draft.is_expanded.value).toBe(true)
     expect(draft.file_name.value).toBeNull()
     expect(draft.cards.value).toEqual([])
-  })
-
-  test('dismiss() drops both sources and exits with digi_powerdown', () => {
-    const exitMode = vi.fn()
-    const shell = makeShell({ exitMode })
-    const { draft } = setup({ shell })
     draft.setSource('text')
-    parseCardTextMock.mockReturnValue({
-      ok: true,
-      cards: [{ front_text: 'a', back_text: 'b' }],
-      skipped: []
-    })
-    draft.loadText('a,b')
-
-    draft.dismiss()
-
-    expect(exitMode).toHaveBeenCalledWith('ui.rejected')
     expect(draft.pasted_text.value).toBe('')
+    expect(draft.cards.value).toEqual([])
   })
 })

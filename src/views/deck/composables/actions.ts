@@ -9,7 +9,7 @@ import type { useDeckQuery } from '@/api/decks'
 import { cardsToCsv, deckExportFilename } from '@/utils/card/csv'
 import { shareFile } from '@/platform/share'
 import type { VirtualCardList } from './virtual-list'
-import type { DeckViewShell } from './view-shell'
+import type { DeckModes } from './deck-mode'
 
 export type CardActions = ReturnType<typeof useCardActions>
 
@@ -21,7 +21,85 @@ type Args = {
   mutations: CardMutations
   deck_query: Pick<DeckQuery, 'refetch' | 'data'>
   deck_id: number
-  shell: Pick<DeckViewShell, 'exitMode'>
+  modes: Pick<DeckModes, 'mode' | 'enter' | 'leave' | 'leaveSilently'>
+}
+
+type ResolvedMove = NonNullable<ReturnType<typeof resolveMoveArgs>>
+
+function buildMoveVars(resolved: ResolvedMove, target_deck_id: number) {
+  if (!('card_ids' in resolved.args)) {
+    return { target_deck_id, ...resolved.args, count: resolved.count }
+  }
+
+  const source_deck_ids = Array.from(
+    new Set(resolved.preview_cards.map((c) => c.deck_id).filter((id) => id !== undefined))
+  )
+
+  return { target_deck_id, card_ids: resolved.args.card_ids, source_deck_ids }
+}
+
+type ExportArgs = Pick<Args, 'list' | 'selection' | 'deck_query' | 'deck_id'>
+
+function useCardExport({ list, selection, deck_query, deck_id }: ExportArgs) {
+  const { t } = useI18n()
+  const notice = useNoticeStore()
+  const all_cards_query = useAllCardsInDeckQuery(() => deck_id)
+
+  /** Every card in the deck, in rank order — bypasses the grid's pagination. */
+  async function resolveAllCards(): Promise<Card[]> {
+    const result = await all_cards_query.refetch()
+    return result.status === 'success' ? result.data : []
+  }
+
+  /** Share `cards` as CSV and toast the count once shared. No-op on an empty result. */
+  async function exportCards(cards: Card[], anchor: Element | null) {
+    if (cards.length === 0) return
+
+    const filename = deckExportFilename(deck_query.data.value?.title)
+    const csv = cardsToCsv(cards)
+
+    let outcome: Awaited<ReturnType<typeof shareFile>>
+
+    try {
+      outcome = await shareFile(filename, csv, 'text/csv', anchor)
+    } catch {
+      notice.error(t('toast.error.cards-export-failed'))
+      return
+    }
+
+    if (outcome === 'shared') {
+      notice.success(t('toast.success.cards-exported', { count: cards.length }))
+    }
+  }
+
+  /** Exports the whole deck, whatever happens to be selected. */
+  async function onExportCards(anchor: Element | null) {
+    const cards = await resolveAllCards()
+
+    await exportCards(cards, anchor)
+  }
+
+  /**
+   * Exports the picked cards.
+   *
+   * Under "select all" the pick is held as exclusions, so it covers cards the
+   * grid never loaded — that case reads the deck in full before filtering.
+   */
+  async function onExportSelection(anchor: Element | null) {
+    if (!selection.select_all_mode.value) {
+      const picked = selection.filterSelected(list.persisted_cards.value)
+
+      await exportCards(picked, anchor)
+      return
+    }
+
+    const all = await resolveAllCards()
+    const picked = all.filter((card) => card.id !== undefined && selection.isCardSelected(card.id))
+
+    await exportCards(picked, anchor)
+  }
+
+  return { onExportCards, onExportSelection }
 }
 
 /**
@@ -29,11 +107,16 @@ type Args = {
  * selection, exit mode. Composes modal / alert / sfx around the underlying
  * mutations so the controller doesn't carry that UI baggage.
  */
-export function useCardActions({ list, selection, mutations, deck_query, deck_id, shell }: Args) {
+export function useCardActions({ list, selection, mutations, deck_query, deck_id, modes }: Args) {
   const { t } = useI18n()
   const notice = useNoticeStore()
   const { confirmDelete, openMoveModal } = useCardPrompts()
-  const all_cards_query = useAllCardsInDeckQuery(() => deck_id)
+  const { onExportCards, onExportSelection } = useCardExport({
+    list,
+    selection,
+    deck_query,
+    deck_id
+  })
 
   /**
    * The promoted placeholders a deck-wide write clears: everything created
@@ -47,15 +130,20 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
       .filter((id): id is number => id !== null && !kept.has(id))
   }
 
+  function dropSelection() {
+    if (modes.mode.value === 'select') modes.leaveSilently()
+    else selection.exitSelection()
+  }
+
   /** Cleanup applied after any successful delete: drop selection, refetch. */
   async function afterDelete() {
-    selection.exitSelection()
+    dropSelection()
     await deck_query.refetch()
   }
 
   /** Cleanup applied after any successful move: drop selection, refetch source deck. */
   async function afterMove() {
-    selection.exitSelection()
+    dropSelection()
     await deck_query.refetch()
   }
 
@@ -134,9 +222,10 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
    * latter passes no id to enter selection mode without altering anything.
    */
   function onSelectCard(id?: number) {
+    if (modes.mode.value === 'select') emitSfx('ui.select')
+    else modes.enter('select')
+
     if (id !== undefined) selection.toggleSelectCard(id)
-    selection.enterSelection()
-    emitSfx('ui.select')
   }
 
   /**
@@ -151,18 +240,7 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
     if (!resolved) return
 
     async function move(target_deck_id: number) {
-      const vars =
-        'card_ids' in resolved!.args
-          ? {
-              target_deck_id,
-              card_ids: resolved!.args.card_ids,
-              source_deck_ids: Array.from(
-                new Set(
-                  resolved!.preview_cards.map((c) => c.deck_id).filter((id) => id !== undefined)
-                )
-              )
-            }
-          : { target_deck_id, ...resolved!.args, count: resolved!.count }
+      const vars = buildMoveVars(resolved!, target_deck_id)
 
       await mutations.moveCards(vars)
     }
@@ -181,64 +259,9 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
     await afterMove()
   }
 
-  /** Exit the current mode: drop selection, return to view mode. */
-  function onCancel() {
-    emitSfx('dialog.close')
-    shell.exitMode()
-    selection.exitSelection()
-  }
-
-  /** Exit selection mode only (keeps the current editor mode). */
+  /** Leave bulk select. */
   function onCancelSelection() {
-    emitSfx('ui.deselect')
-    selection.exitSelection()
-  }
-
-  /** Every card in the deck, in rank order — bypasses the grid's pagination. */
-  async function resolveAllCards(): Promise<Card[]> {
-    const result = await all_cards_query.refetch()
-    return result.status === 'success' ? result.data : []
-  }
-
-  /** Share `cards` as CSV and toast the count once shared. No-op on an empty result. */
-  async function exportCards(cards: Card[], anchor: Element | null) {
-    if (cards.length === 0) return
-
-    const filename = deckExportFilename(deck_query.data.value?.title)
-    const csv = cardsToCsv(cards)
-
-    const outcome = await shareFile(filename, csv, 'text/csv', anchor)
-
-    if (outcome === 'shared') {
-      notice.success(t('toast.success.cards-exported', { count: cards.length }))
-    }
-  }
-
-  /** Exports the whole deck, whatever happens to be selected. */
-  async function onExportCards(anchor: Element | null) {
-    const cards = await resolveAllCards()
-
-    await exportCards(cards, anchor)
-  }
-
-  /**
-   * Exports the picked cards.
-   *
-   * Under "select all" the pick is held as exclusions, so it covers cards the
-   * grid never loaded — that case reads the deck in full before filtering.
-   */
-  async function onExportSelection(anchor: Element | null) {
-    if (!selection.select_all_mode.value) {
-      const picked = selection.filterSelected(list.persisted_cards.value)
-
-      await exportCards(picked, anchor)
-      return
-    }
-
-    const all = await resolveAllCards()
-    const picked = all.filter((card) => card.id !== undefined && selection.isCardSelected(card.id))
-
-    await exportCards(picked, anchor)
+    modes.leave()
   }
 
   return {
@@ -246,7 +269,6 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
     onDeleteCardImmediate,
     onSelectCard,
     onMoveCards,
-    onCancel,
     onCancelSelection,
     onExportCards,
     onExportSelection

@@ -9,6 +9,7 @@ import { useCardSelection, useCardMutations, useCardLimitGate } from '@/composab
 import { useNoticeStore } from '@/stores/notice-store'
 import { rankBetween, resolveRankNeighbours } from '@/utils/card/rank'
 import { emitSfx } from '@/sfx/bus'
+import type { DeckModes } from './deck-mode'
 import type { DeckViewShell } from './view-shell'
 
 export type CardListController = ReturnType<typeof useCardListController>
@@ -18,6 +19,7 @@ export const cardEditorKey = Symbol('cardEditor') as InjectionKey<CardListContro
 type Options = {
   deck_id: number
   shell: Pick<DeckViewShell, 'exitMode' | 'setMode' | 'sort_by'>
+  modes: DeckModes
   search_query: Ref<string>
 }
 
@@ -215,7 +217,7 @@ export function useCardListController(opts: Options) {
     mutations,
     deck_query,
     deck_id: opts.deck_id,
-    shell: opts.shell
+    modes: opts.modes
   })
 
   /**

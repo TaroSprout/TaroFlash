@@ -37,7 +37,7 @@ function onOptionTap(option: DropdownOption, e: MouseEvent) {
 
 <template>
   <div
-    class="bg-surface text-ink outline-line flex flex-col max-h-[calc(100dvh-48px)] overflow-y-auto rounded-(--btn-border-radius) p-1.5 text-(length:--btn-font-size) leading-(--btn-font-size--line-height) outline-1"
+    class="bg-surface text-ink outline-line flex flex-col screen-fit-height overflow-y-auto rounded-(--btn-border-radius) p-1.5 text-(length:--btn-font-size) leading-(--btn-font-size--line-height) outline-1"
     :class="`ui-kit-btn-tokens--${size}`"
     data-station="float"
     data-testid="dropdown-button__menu"

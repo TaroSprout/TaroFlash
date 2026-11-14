@@ -3,12 +3,25 @@ import { mount, flushPromises, DOMWrapper } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
 import { createTestingPinia } from '@pinia/testing'
+import { effectScope, shallowRef } from 'vue'
 import { useOverlayStore } from '@/overlay/stack'
+import { isDockPopoverNamed, useDockPopover } from '@/components/dock/popovers'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
+
+vi.mock('@/layout-context/context', async () => {
+  const { shallowRef } = await import('vue')
+  const answer = shallowRef({ layout_mode: 'bottom-dock' })
+  return { useLayoutContext: () => ({ answer }) }
+})
+
+vi.mock('@/composables/ui/keyboard', async () => {
+  const m = await import('../../../helpers/keyboard-open-mock')
+  return m.keyboardOpenMockModule
+})
 
 vi.mock('@/sfx/bus', () => ({
   emitSfx: vi.fn(),
@@ -32,6 +45,7 @@ vi.mock('@/utils/animations/popover', () => ({
 }))
 
 import DockKey from '@/components/dock/dock-key.vue'
+import UiIcon from '@/components/ui-kit/icon.vue'
 
 const { t } = createI18n({ locale: 'en-us', legacy: false, messages }).global
 
@@ -139,22 +153,67 @@ describe('DockKey — key slot', () => {
     expect(wrapper.find('[data-testid="ui-kit-button__badge"]').exists()).toBe(false)
   })
 
-  test('vertical stacks a main key', () => {
-    mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }, true), { vertical: true })
+  test('a vertical key with a badge stacks its icon above the count', () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Add', badge: 3, onPress: vi.fn() }), {
+      vertical: true
+    })
+
+    expect(button().classes()).toContain('ui-kit-btn--vertical')
+    expect(wrapper.get('[data-testid="ui-kit-button__badge"]').text()).toBe('3')
+  })
+
+  test('a vertical key with a zero badge still stacks', () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Add', badge: 0, onPress: vi.fn() }), {
+      vertical: true
+    })
 
     expect(button().classes()).toContain('ui-kit-btn--vertical')
   })
 
-  test('vertical leaves a non-main key unstacked', () => {
-    mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }), { vertical: true })
+  test('a vertical key without a badge is not stacked', () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }, true), { vertical: true })
 
     expect(button().classes()).not.toContain('ui-kit-btn--vertical')
   })
 
-  test('a main key is not stacked unless vertical', () => {
-    mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }, true))
+  test('a vertical key is icon-only even when it is the main key', () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }, true), { vertical: true })
+
+    expect(wrapper.find('[data-testid="ui-kit-button__label"]').exists()).toBe(false)
+    expect(button().classes()).toContain('ui-kit-btn--icon-only')
+  })
+
+  test('a badged vertical main key is icon-only and stacked', () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Add', badge: 2, onPress: vi.fn() }, true), {
+      vertical: true
+    })
+
+    expect(button().classes()).toContain('ui-kit-btn--icon-only')
+    expect(button().classes()).toContain('ui-kit-btn--vertical')
+  })
+
+  test('a badged key is not stacked unless vertical', () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Add', badge: 3, onPress: vi.fn() }, true))
 
     expect(button().classes()).not.toContain('ui-kit-btn--vertical')
+  })
+
+  test('a main key marked icon_only drops its inline label', () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Add', icon_only: true, onPress: vi.fn() }, true))
+
+    expect(wrapper.find('[data-testid="ui-kit-button__label"]').exists()).toBe(false)
+  })
+
+  test('an icon-only key without aria_label is still named by its label', () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Add', icon_only: true, onPress: vi.fn() }, true))
+
+    expect(button().attributes('aria-label')).toBe('Add')
+  })
+
+  test('renders the key icon', () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }))
+
+    expect(wrapper.findComponent(UiIcon).props('src')).toBe('plus')
   })
 
   test('a popover key renders and ignores a press without throwing', async () => {
@@ -179,6 +238,60 @@ describe('DockKey — TaroPhone slot', () => {
     mountKey({ kind: 'taro-phone' })
 
     expect(wrapper.find('[data-testid="ui-kit-button__label"]').exists()).toBe(false)
+  })
+
+  test('uses the phone icon', () => {
+    mountKey({ kind: 'taro-phone' })
+
+    expect(wrapper.findComponent(UiIcon).props('src')).toBe('phone')
+  })
+
+  test('names the taro-phone popover so it can anchor to the key', () => {
+    mountKey({ kind: 'taro-phone' })
+
+    expect(isDockPopoverNamed('taro-phone')).toBe(true)
+  })
+
+  test('pressing it toggles the registered taro-phone popover', async () => {
+    mountKey({ kind: 'taro-phone' })
+    const popover_scope = effectScope()
+    const popover = popover_scope.run(() => useDockPopover('taro-phone', shallowRef(null)))
+
+    await button().trigger('click')
+    expect(popover.is_open.value).toBe(true)
+
+    await button().trigger('click')
+    expect(popover.is_open.value).toBe(false)
+    popover_scope.stop()
+  })
+})
+
+describe('DockKey — anchor root', () => {
+  test('wraps the button in an anchor element', () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }))
+
+    expect(
+      wrapper.get('[data-testid="dock-key__anchor"]').find('[data-testid="dock-key"]').exists()
+    ).toBe(true)
+  })
+
+  test('a popover key names its popover on the anchor and stops once unmounted', () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Open', popover: 'dock-key-test-popover' }))
+    expect(isDockPopoverNamed('dock-key-test-popover')).toBe(true)
+
+    wrapper.unmount()
+    wrapper = undefined
+
+    expect(isDockPopoverNamed('dock-key-test-popover')).toBe(false)
+  })
+
+  test('a more slot names the popovers of its items', () => {
+    mountKey({
+      kind: 'more',
+      items: [{ icon: 'plus', label: 'Pop', popover: 'dock-key-test-more' }]
+    })
+
+    expect(isDockPopoverNamed('dock-key-test-more')).toBe(true)
   })
 })
 
@@ -233,8 +346,10 @@ describe('DockKey — More slot', () => {
     expect(onPick).not.toHaveBeenCalled()
   })
 
-  test('picking a popover item calls nothing', async () => {
+  test('picking a popover item opens its popover', async () => {
     const onPick = vi.fn()
+    const popover_scope = effectScope()
+    const popover = popover_scope.run(() => useDockPopover('x', shallowRef(null)))
     mountKey({ kind: 'more', items: items(onPick) })
     await trigger().trigger('click')
     await flushPromises()
@@ -242,6 +357,8 @@ describe('DockKey — More slot', () => {
     await options()[2].trigger('click')
 
     expect(onPick).not.toHaveBeenCalled()
+    expect(popover.is_open.value).toBe(true)
+    popover_scope.stop()
   })
 
   test('a disabled item cannot be picked', async () => {
