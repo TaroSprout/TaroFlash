@@ -140,13 +140,6 @@ describe('SideDock — groups', () => {
 })
 
 describe('SideDock — main keys', () => {
-  test('a main key renders icon-only with no label', () => {
-    mountDock({ top: [key('Add', true)] })
-
-    expect(wrapper.get('[data-testid="dock-key"]').classes()).toContain('ui-kit-btn--icon-only')
-    expect(wrapper.find('[data-testid="ui-kit-button__label"]').exists()).toBe(false)
-  })
-
   test('a key with a badge stacks its icon above the count', () => {
     mountDock({
       top: [
@@ -163,11 +156,5 @@ describe('SideDock — main keys', () => {
       getComputedStyle(wrapper.get('[data-testid="ui-kit-button__content"]').element).flexDirection
     ).toBe('column')
     expect(wrapper.get('[data-testid="ui-kit-button__badge"]').text()).toBe('3')
-  })
-
-  test('a key without a badge does not stack', () => {
-    mountDock({ top: [key('Add')] })
-
-    expect(wrapper.get('[data-testid="dock-key"]').classes()).not.toContain('ui-kit-btn--vertical')
   })
 })

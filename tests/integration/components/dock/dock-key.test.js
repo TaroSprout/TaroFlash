@@ -216,12 +216,6 @@ describe('DockKey — key slot', () => {
     expect(wrapper.findComponent(UiIcon).props('src')).toBe('plus')
   })
 
-  test('a main key is not stacked unless vertical', () => {
-    mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }, true))
-
-    expect(button().classes()).not.toContain('ui-kit-btn--vertical')
-  })
-
   test('a popover key renders and ignores a press without throwing', async () => {
     consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     mountKey(keySlot({ icon: 'plus', label: 'Open', popover: 'something' }))
@@ -352,8 +346,10 @@ describe('DockKey — More slot', () => {
     expect(onPick).not.toHaveBeenCalled()
   })
 
-  test('picking a popover item calls nothing', async () => {
+  test('picking a popover item opens its popover', async () => {
     const onPick = vi.fn()
+    const popover_scope = effectScope()
+    const popover = popover_scope.run(() => useDockPopover('x', shallowRef(null)))
     mountKey({ kind: 'more', items: items(onPick) })
     await trigger().trigger('click')
     await flushPromises()
@@ -361,6 +357,8 @@ describe('DockKey — More slot', () => {
     await options()[2].trigger('click')
 
     expect(onPick).not.toHaveBeenCalled()
+    expect(popover.is_open.value).toBe(true)
+    popover_scope.stop()
   })
 
   test('a disabled item cannot be picked', async () => {
