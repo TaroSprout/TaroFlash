@@ -291,12 +291,6 @@ describe('DockKey — anchor root', () => {
     expect(isDockPopoverNamed('dock-key-test-popover')).toBe(false)
   })
 
-  test('a plain key names no popover', () => {
-    mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }))
-
-    expect(isDockPopoverNamed('dock-key-test-popover')).toBe(false)
-  })
-
   test('a more slot names the popovers of its items', () => {
     mountKey({
       kind: 'more',

@@ -96,7 +96,7 @@ async function mountPhone(mode = 'desktop') {
 
 const smallPhone = () => document.querySelector('[data-testid="phone__home-button"]')
 const basePhone = () => document.querySelector('[data-testid="phone__body"]')
-const closeButton = () => basePhone()?.querySelector('button')
+const closeButton = () => document.querySelector('[data-testid="phone__close"]')
 
 async function openFromSmallPhone() {
   smallPhone().closest('[data-testid="phone"]').click()

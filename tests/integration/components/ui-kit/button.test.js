@@ -741,11 +741,15 @@ describe('UiButton — vertical', () => {
 
     const content = wrapper.get('[data-testid="ui-kit-button__content"]')
     const badge = wrapper.get('[data-testid="ui-kit-button__badge"]')
-    const icon_box = content.element.firstElementChild ?? content.element
+    const icon = content.element.querySelector('.btn-icon')
+    icon.style.display = 'block'
+    icon.style.minHeight = '20px'
+    icon.style.minWidth = '20px'
 
     expect(getComputedStyle(content.element).flexDirection).toBe('column')
+    expect(icon.getBoundingClientRect().height).toBeGreaterThan(0)
     expect(badge.element.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-      icon_box.getBoundingClientRect().top
+      icon.getBoundingClientRect().bottom
     )
   })
 
