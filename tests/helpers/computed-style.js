@@ -1,3 +1,5 @@
+import { testidEl } from './testid-el'
+
 export function computedStyleOf(wrapper, testid) {
-  return getComputedStyle(wrapper.find(`[data-testid="${testid}"]`).element)
+  return getComputedStyle(testidEl(wrapper, testid).element)
 }

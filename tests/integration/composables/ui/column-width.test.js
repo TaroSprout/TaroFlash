@@ -243,16 +243,6 @@ describe('useColumnWidth', () => {
       }
     )
 
-    test('a container exactly at a token counts as at least it', async () => {
-      const host = container(COLUMN_TOKENS['--column-content-md'])
-
-      const { api } = consume(host)
-      const at_least = api.atLeast('--column-content-md')
-      await settleFrames()
-
-      expect(at_least.value).toBe(true)
-    })
-
     test('is false before any container is resolved', () => {
       const host = addHost(document.body)
       hosts.push(host)

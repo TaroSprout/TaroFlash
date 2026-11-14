@@ -50,7 +50,7 @@ function scrollToRoadmap() {
       ref="content_area"
       data-testid="welcome__content"
       data-column="content"
-      class="w-full pr-(--dock-lane-width)"
+      class="w-full pl-(--content-start) pr-(--content-end) [--welcome-bleed-end:calc(var(--content-end)-var(--dock-lane-width))] *:-ml-(--content-start) *:-mr-(--welcome-bleed-end)"
     >
       <splash :signup="openSignup" :see-more="scrollToContent" />
       <section-features ref="features" :see-roadmap="scrollToRoadmap" />
