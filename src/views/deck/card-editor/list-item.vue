@@ -54,7 +54,7 @@ function onClick(e: MouseEvent) {
     data-testid="card-list-item"
     :data-id="card.id"
     :data-dragging="dragging"
-    class="group/listitem relative grid w-full grid-cols-1 sm:grid-cols-[1fr_auto_1fr] sm:gap-x-6 place-items-center rounded-6 bg-transparent p-0 sm:p-6 transition-[color,background-color,box-shadow] duration-150 ease-in-out hover:not-focus-within:bg-raised-tint data-[dragging=true]:not-focus-within:bg-raised-tint data-[dragging=true]:shadow-sm"
+    class="group/listitem relative grid w-full grid-cols-1 content-sm:grid-cols-[1fr_auto_1fr] content-sm:gap-x-6 place-items-center rounded-6 bg-transparent p-0 content-sm:p-6 transition-[color,background-color,box-shadow] duration-150 ease-in-out hover:not-focus-within:bg-raised-tint data-[dragging=true]:not-focus-within:bg-raised-tint data-[dragging=true]:shadow-sm"
     :class="{
       'cursor-pointer': is_selecting,
       'focus-within:bg-raised hover:focus-within:bg-raised': !is_selecting
@@ -63,7 +63,7 @@ function onClick(e: MouseEvent) {
   >
     <button
       data-testid="card-list-item__reorder"
-      class="hidden h-12 w-12 cursor-grab touch-none items-center justify-center rounded-full bg-raised text-lg text-ink sm:flex group-focus-within/listitem:bg-surface row-span-2"
+      class="hidden h-12 w-12 cursor-grab touch-none items-center justify-center rounded-full bg-raised text-lg text-ink content-sm:flex group-focus-within/listitem:bg-surface row-span-2"
       v-sfx="dragging ? {} : { hover: 'ui.hover' }"
       @click.stop
       @pointerdown="emit('reorderPointerdown', $event)"
@@ -88,7 +88,7 @@ function onClick(e: MouseEvent) {
 
     <item-options
       v-if="!is_selecting"
-      class="hidden sm:grid opacity-0 pointer-events-none transition-opacity duration-100 ease-in-out group-hover/listitem:opacity-100 group-hover/listitem:pointer-events-auto group-data-[dragging=true]/listitem:opacity-0! group-data-[dragging=true]/listitem:pointer-events-none! group-focus-within/listitem:opacity-100 group-focus-within/listitem:pointer-events-auto row-span-2"
+      class="hidden content-sm:grid opacity-0 pointer-events-none transition-opacity duration-100 ease-in-out group-hover/listitem:opacity-100 group-hover/listitem:pointer-events-auto group-data-[dragging=true]/listitem:opacity-0! group-data-[dragging=true]/listitem:pointer-events-none! group-focus-within/listitem:opacity-100 group-focus-within/listitem:pointer-events-auto row-span-2"
       @move="onMoveCards(card.id!)"
       @delete="onDeleteCards(card.id!)"
     />

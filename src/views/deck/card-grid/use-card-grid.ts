@@ -1,4 +1,5 @@
 import { type CardGridSize } from '@/views/deck/composables/view-shell'
+import { useLayoutContext } from '@/layout-context/context'
 import { computed, toValue, type CSSProperties, type MaybeRefOrGetter } from 'vue'
 
 const REFERENCE_CARD_WIDTH = 260
@@ -11,7 +12,12 @@ const CARD_SCALE: Record<CardGridSize, number> = {
   xl: 1
 }
 
-const GRID_CLASSES = ['grid', 'justify-center']
+const GRID_CLASSES: Record<CardGridAlign, string[]> = {
+  center: ['grid', 'justify-center'],
+  start: ['grid', 'justify-start']
+}
+
+export type CardGridAlign = 'center' | 'start'
 
 export type GridItemPosition = { x: number; y: number }
 
@@ -23,7 +29,8 @@ export type GridItemPosition = { x: number; y: number }
 export function useCardGrid(
   grid_size: MaybeRefOrGetter<CardGridSize>,
   container_width: MaybeRefOrGetter<number> = 0,
-  item_count: MaybeRefOrGetter<number> = 0
+  item_count: MaybeRefOrGetter<number> = 0,
+  align: MaybeRefOrGetter<CardGridAlign> = 'center'
 ) {
   const card_scale = computed(() => CARD_SCALE[toValue(grid_size)])
   const cell_width = computed(() => REFERENCE_CARD_WIDTH * card_scale.value)
@@ -39,6 +46,8 @@ export function useCardGrid(
   })
 
   const row_count = computed(() => Math.ceil(toValue(item_count) / columns.value))
+
+  const grid_classes = computed(() => GRID_CLASSES[toValue(align)])
 
   // Auto-fill grid for non-virtualized callers (the skeleton).
   const grid_style = computed<CSSProperties>(() => ({
@@ -56,7 +65,8 @@ export function useCardGrid(
     const col = index % cols
 
     const full_row_width = cols * cell_width.value + (cols - 1) * gap.value
-    const offset_x = Math.max(0, (toValue(container_width) - full_row_width) / 2)
+    const free_x = Math.max(0, toValue(container_width) - full_row_width)
+    const offset_x = toValue(align) === 'center' ? free_x / 2 : 0
 
     return { x: offset_x + col * (cell_width.value + gap.value), y: row * row_pitch.value }
   }
@@ -68,7 +78,15 @@ export function useCardGrid(
     row_count,
     row_pitch,
     grid_style,
-    grid_classes: GRID_CLASSES,
+    grid_classes,
     itemPosition
   }
+}
+
+export function useCardGridAlign() {
+  const { answer } = useLayoutContext()
+
+  return computed<CardGridAlign>(() =>
+    answer.value?.layout_mode === 'side-dock' ? 'start' : 'center'
+  )
 }
