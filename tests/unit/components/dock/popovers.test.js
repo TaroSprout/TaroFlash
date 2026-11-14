@@ -283,7 +283,11 @@ describe('useDockPopover', () => {
 
     const [layer] = useOverlayStore().layers
     expect(layer.weight).toBe('light')
-    expect([...layer.closes_on].sort()).toEqual(['close', 'esc', 'outside'])
+    expect([...layer.closes_on].sort((a, b) => a.localeCompare(b))).toEqual([
+      'close',
+      'esc',
+      'outside'
+    ])
   })
 
   test('the layer is anchored to the naming key', () => {
