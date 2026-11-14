@@ -125,6 +125,12 @@ export function createNativeMeasurer(): Measurer {
     report_chip?.(chipOf(message))
   }
 
+  function applyStart({ status_chip, ...measurement }: NativeReport) {
+    has_plugin_reported = true
+    report?.(measurement)
+    if (status_chip) report_chip?.(status_chip)
+  }
+
   function listen() {
     unlisteners = [
       listenToLayoutPlugin('rotate', (message) => onPluginMessage(message, 'rotation')),
@@ -142,15 +148,8 @@ export function createNativeMeasurer(): Measurer {
 
     const starting_values = parseReport(window.__LAYOUT_START__)
 
-    if (starting_values) {
-      const { status_chip, ...measurement } = starting_values
-
-      has_plugin_reported = true
-      on_measure(measurement)
-      if (status_chip) on_chip?.(status_chip)
-    } else {
-      silence_timer = setTimeout(startFallback, PLUGIN_SILENCE_MS)
-    }
+    if (starting_values) applyStart(starting_values)
+    else silence_timer = setTimeout(startFallback, PLUGIN_SILENCE_MS)
 
     listen()
   }
