@@ -134,6 +134,7 @@ defineExpose({ viewport })
   >
     <div
       data-testid="dialog-card__content"
+      data-column="dialog"
       class="content-grid relative h-full w-full [row-gap:inherit]"
       :class="[
         gridRowsClass(),

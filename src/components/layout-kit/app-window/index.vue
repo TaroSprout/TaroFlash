@@ -156,6 +156,7 @@ const root_style = computed(() => ({
 
         <div
           data-testid="app-window__body"
+          data-column="window"
           :data-scroll-body="scroll_body || undefined"
           :data-window-edge="slots.footer ? undefined : 'bottom'"
           class="scroll-hidden relative min-h-0 flex-1 bg-surface overlay-downgrade-flush:pl-(--content-start) overlay-downgrade-flush:pr-(--content-end)"
