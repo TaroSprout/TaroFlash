@@ -5,6 +5,7 @@
  */
 
 @theme {
+  --column-content-2xs: 440px;
   --column-content-xs: 484px;
   --column-content-sm: 584px;
   --column-content-md: 776px;
@@ -19,6 +20,18 @@
   --column-reader-sm: 584px;
   --column-reader-md: 776px;
   --column-reader-lg: 928px;
+}
+
+@custom-variant content-2xs {
+  @container content (width >= 440px) {
+    @slot;
+  }
+}
+
+@custom-variant max-content-2xs {
+  @container content (width < 440px) {
+    @slot;
+  }
 }
 
 @custom-variant content-xs {

@@ -13,6 +13,7 @@ export type ColumnName = 'content' | 'dialog' | 'window' | 'reader'
 export type ColumnToken = `--column-${ColumnName}-${string}`
 
 export const COLUMN_TOKENS = Object.freeze({
+  '--column-content-2xs': 440,
   '--column-content-xs': 484,
   '--column-content-sm': 584,
   '--column-content-md': 776,
