@@ -1,63 +1,74 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import type { OpenOverlayResult } from '@/overlay/open'
+import type { DockPopover } from '@/components/dock/popovers'
+import { emitSfx } from '@/sfx/bus'
+
+type TaroPhoneBinding = {
+  popover: DockPopover
+  is_desktop: () => boolean
+}
 
 export const useTaroPhoneStore = defineStore('taro-phone', () => {
-  const is_open = ref(false)
-  const notifications = ref<Record<string, number>>({})
-  const was_hidden_for_app_modal = ref(false)
+  const binding = shallowRef<TaroPhoneBinding | null>(null)
 
-  const notification_count = computed(() =>
-    Object.values(notifications.value).reduce((sum, n) => sum + n, 0)
-  )
+  let quiet = false
+  let pending_reopen = false
+
+  const is_open = computed(() => binding.value?.popover.is_open.value ?? false)
+
+  function bind(next: TaroPhoneBinding | null) {
+    binding.value = next
+  }
 
   function open() {
-    is_open.value = true
+    binding.value?.popover.open()
   }
 
   function close() {
-    is_open.value = false
+    binding.value?.popover.close()
   }
 
-  /** Hide the phone while an app-launched modal is open, reopening once it closes. */
+  function quietly(change: () => void) {
+    quiet = true
+    change()
+    quiet = false
+  }
+
+  function reopenAfterApp() {
+    if (!pending_reopen) return
+
+    pending_reopen = false
+
+    if (binding.value?.is_desktop()) quietly(open)
+  }
+
   function openApp(result: OpenOverlayResult<unknown>) {
-    was_hidden_for_app_modal.value = true
-    is_open.value = false
+    pending_reopen = true
+    quietly(close)
 
-    result.result.finally(() => {
-      if (!was_hidden_for_app_modal.value) return
-
-      was_hidden_for_app_modal.value = false
-      is_open.value = true
-    })
+    void result.result.finally(reopenAfterApp)
   }
 
-  /** Reset the phone to its logged-out baseline so no stale open state leaks
-   * into the next session (e.g. firing a close sfx on the first click). */
   function reset() {
-    is_open.value = false
-    was_hidden_for_app_modal.value = false
-    notifications.value = {}
+    pending_reopen = false
+    quietly(close)
   }
 
-  function notify(app_id: string, count: number) {
-    notifications.value = { ...notifications.value, [app_id]: count }
+  function playToggle(now_open: boolean) {
+    if (quiet) return
+
+    emitSfx(now_open ? 'phone.open' : 'phone.close')
   }
 
-  function clearNotification(app_id: string) {
-    const { [app_id]: _, ...rest } = notifications.value
-    notifications.value = rest
-  }
+  watch(is_open, playToggle, { flush: 'sync' })
 
   return {
     is_open,
-    notifications,
-    notification_count,
+    bind,
     open,
     close,
     openApp,
-    reset,
-    notify,
-    clearNotification
+    reset
   }
 })

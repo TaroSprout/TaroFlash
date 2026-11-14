@@ -703,6 +703,65 @@ describe('UiButton — vertical', () => {
     expect(getComputedStyle(content.element).flexDirection).toBe('column')
   })
 
+  test('an icon-only button stays a square', () => {
+    mountVertical({ iconOnly: true })
+
+    const style = getComputedStyle(wrapper.get('[data-testid="ui-kit-button"]').element)
+
+    expect(style.aspectRatio).toBe('1 / 1')
+  })
+
+  test('a vertical icon-only button gives up the square so a badge can widen it', () => {
+    mountVertical({ iconOnly: true, vertical: true, badge: '9999999+' })
+    const element = wrapper.get('[data-testid="ui-kit-button"]').element
+    const wide = element.getBoundingClientRect().width
+    const aspect_ratio = getComputedStyle(element).aspectRatio
+    wrapper.unmount()
+
+    mountVertical({ iconOnly: true })
+    const square = wrapper.get('[data-testid="ui-kit-button"]').element.getBoundingClientRect()
+
+    expect(aspect_ratio).toBe('auto')
+    expect(wide).toBeGreaterThan(square.width)
+  })
+
+  test('a vertical icon-only button never narrows below the square width', () => {
+    mountVertical({ iconOnly: true })
+    const square = wrapper.get('[data-testid="ui-kit-button"]').element.getBoundingClientRect()
+    wrapper.unmount()
+
+    mountVertical({ iconOnly: true, vertical: true, badge: 1 })
+    const element = wrapper.get('[data-testid="ui-kit-button"]').element
+
+    expect(element.getBoundingClientRect().width).toBeGreaterThanOrEqual(square.width)
+  })
+
+  test('a vertical icon-only button stacks the icon above the badge', () => {
+    mountVertical({ iconOnly: true, vertical: true, badge: 4 })
+
+    const content = wrapper.get('[data-testid="ui-kit-button__content"]')
+    const badge = wrapper.get('[data-testid="ui-kit-button__badge"]')
+    const icon = wrapper.get('[data-testid="ui-kit-button__icon-left"]').element
+    icon.style.display = 'block'
+    icon.style.minHeight = '20px'
+    icon.style.minWidth = '20px'
+
+    expect(getComputedStyle(content.element).flexDirection).toBe('column')
+    expect(icon.getBoundingClientRect().height).toBeGreaterThan(0)
+    expect(badge.element.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      icon.getBoundingClientRect().bottom
+    )
+  })
+
+  test('a vertical icon-only button pads its content evenly rather than by the label axes', () => {
+    mountVertical({ iconOnly: true, vertical: true, badge: 4 })
+
+    const content = wrapper.get('[data-testid="ui-kit-button__content"]')
+    const style = getComputedStyle(content.element)
+
+    expect(style.paddingTop).toBe(style.paddingLeft)
+  })
+
   test('lays the content out in a row by default', () => {
     mountVertical()
 

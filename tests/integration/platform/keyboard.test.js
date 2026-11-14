@@ -326,3 +326,117 @@ describe('onKeyboard in the app', () => {
     expect(root()).toBe('0px')
   })
 })
+
+describe('keyboardInset', () => {
+  test('on the web, is the layout viewport height not covered by the visual viewport', async () => {
+    vi.stubGlobal('visualViewport', makeViewport(500))
+    vi.stubGlobal('innerHeight', 800)
+    const { keyboardInset } = await load(false)
+
+    expect(keyboardInset()).toBe(300)
+  })
+
+  test('on the web, accounts for the visual viewport scroll offset', async () => {
+    const viewport = makeViewport(500)
+    viewport.offsetTop = 100
+    vi.stubGlobal('visualViewport', viewport)
+    vi.stubGlobal('innerHeight', 800)
+    const { keyboardInset } = await load(false)
+
+    expect(keyboardInset()).toBe(200)
+  })
+
+  test('on the web, never goes negative', async () => {
+    vi.stubGlobal('visualViewport', makeViewport(900))
+    vi.stubGlobal('innerHeight', 800)
+    const { keyboardInset } = await load(false)
+
+    expect(keyboardInset()).toBe(0)
+  })
+
+  test('on the web, is 0 without a visualViewport', async () => {
+    vi.stubGlobal('visualViewport', undefined)
+    const { keyboardInset } = await load(false)
+
+    expect(keyboardInset()).toBe(0)
+  })
+
+  test('in the app, reads --keyboard-height', async () => {
+    document.documentElement.style.setProperty('--keyboard-height', '336px')
+    const { keyboardInset } = await load(true)
+
+    expect(keyboardInset()).toBe(336)
+  })
+
+  test('in the app, is 0 when --keyboard-height is unset', async () => {
+    const { keyboardInset } = await load(true)
+
+    expect(keyboardInset()).toBe(0)
+  })
+})
+
+describe('onViewportResize', () => {
+  test('fires on a window resize', async () => {
+    vi.stubGlobal('visualViewport', makeViewport(800))
+    const { onViewportResize } = await load(false)
+    const listener = vi.fn()
+    const stop = onViewportResize(listener)
+
+    window.dispatchEvent(new Event('resize'))
+
+    expect(listener).toHaveBeenCalledOnce()
+    stop()
+  })
+
+  test('fires on a visual viewport resize', async () => {
+    const viewport = makeViewport(800)
+    vi.stubGlobal('visualViewport', viewport)
+    const { onViewportResize } = await load(false)
+    const listener = vi.fn()
+    const stop = onViewportResize(listener)
+
+    viewport.dispatchEvent(new Event('resize'))
+
+    expect(listener).toHaveBeenCalledOnce()
+    stop()
+  })
+
+  test('stops firing once unsubscribed', async () => {
+    const viewport = makeViewport(800)
+    vi.stubGlobal('visualViewport', viewport)
+    const { onViewportResize } = await load(false)
+    const listener = vi.fn()
+
+    onViewportResize(listener)()
+    window.dispatchEvent(new Event('resize'))
+    viewport.dispatchEvent(new Event('resize'))
+
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  test('unsubscribing detaches from the viewport it subscribed to, even after the global is swapped', async () => {
+    const original = makeViewport(800)
+    vi.stubGlobal('visualViewport', original)
+    const { onViewportResize } = await load(false)
+    const listener = vi.fn()
+    const stop = onViewportResize(listener)
+
+    vi.stubGlobal('visualViewport', makeViewport(800))
+    stop()
+    original.dispatchEvent(new Event('resize'))
+
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  test('still fires on a window resize without a visualViewport', async () => {
+    vi.stubGlobal('visualViewport', undefined)
+    const { onViewportResize } = await load(false)
+    const listener = vi.fn()
+    const stop = onViewportResize(listener)
+
+    window.dispatchEvent(new Event('resize'))
+
+    expect(listener).toHaveBeenCalledOnce()
+    stop()
+  })
+})

@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { computed, onBeforeUnmount, useTemplateRef } from 'vue'
 import { useShortcuts } from '@/composables/shortcuts'
-import { useOverlayStore } from '@/overlay/stack'
 import { useMatchMedia } from '@/composables/ui/media-query'
+import { isDockModeOn } from '@/composables/dock-mode'
+import { useLayoutContext } from '@/layout-context/context'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
-import { emitSfx } from '@/sfx/bus'
+import { isDockPopoverLive, useDockPopover, useDockPopoverOpener } from '@/components/dock/popovers'
+import AnchoredPopover from '@/components/dock/anchored-popover.vue'
 import TaroPhoneSm from '@/components/taro-phone/taro-phone-sm.vue'
 import TaroPhoneBase from '@/components/taro-phone/taro-phone-base.vue'
 import {
@@ -14,50 +17,36 @@ import {
 } from '@/utils/animations/phone'
 
 const shortcuts = useShortcuts('taro-phone', { priority: 'background' })
-const overlay = useOverlayStore()
 const is_pointer_coarse = useMatchMedia('coarse')
+const { answer } = useLayoutContext()
 const store = useTaroPhoneStore()
+const phone_base = useTemplateRef<InstanceType<typeof TaroPhoneBase>>('phone-base')
+const phone_sm = useTemplateRef<InstanceType<typeof TaroPhoneSm>>('phone-sm')
+const popover = useDockPopover('taro-phone', panelElement)
+useDockPopoverOpener('taro-phone', smallPhoneElement)
+
+const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
+
+store.bind({ popover, is_desktop: () => is_desktop.value })
 
 shortcuts.register({
   combo: 'esc',
-  handler: togglePhone
+  when: opensOnEsc,
+  handler: store.open
 })
 
-function togglePhone() {
-  if (store.is_open) {
-    closePhone()
-  } else {
-    openPhone()
-  }
+onBeforeUnmount(() => store.bind(null))
+
+function panelElement(): HTMLElement | null {
+  return phone_base.value?.$el ?? null
 }
 
-function openPhone() {
-  store.open()
-  emitSfx('phone.open')
-  document.addEventListener('pointerdown', onPageClick)
+function smallPhoneElement(): HTMLElement | null {
+  return phone_sm.value?.$el ?? null
 }
 
-function closePhone() {
-  store.close()
-  emitSfx('phone.close')
-  document.removeEventListener('pointerdown', onPageClick)
-}
-
-// Listens on pointerdown (not click) so outside-detection runs before any
-// click handler in the interaction — e.g. an overlay's own close button — has a
-// chance to mutate the overlay stack/is_open first, which would otherwise race
-// against this check.
-function onPageClick(e: Event) {
-  if (!store.is_open) return
-
-  if (!isInsidePhone(e) && overlay.mounted.length === 0) {
-    closePhone()
-  }
-}
-
-function isInsidePhone(e: Event) {
-  const path = (e.composedPath?.() ?? []) as EventTarget[]
-  return path.some((n) => n instanceof HTMLElement && n.matches?.('[data-testid="phone"]'))
+function opensOnEsc() {
+  return !store.is_open && !isDockModeOn() && isDockPopoverLive('taro-phone')
 }
 
 function onOpenBasePhone(el: Element, done: () => void) {
@@ -81,6 +70,7 @@ function onClosePhoneSm(el: Element, done: () => void) {
 
 <template>
   <div
+    v-if="is_desktop"
     data-testid="phone-stage"
     class="fixed inset-0 z-100 flex justify-center pointer-events-none pt-safe-0 pb-safe-0"
   >
@@ -89,14 +79,23 @@ function onClosePhoneSm(el: Element, done: () => void) {
       class="w-full max-w-(--content-max) flex items-center justify-center mx-safe-(--content-padding) relative"
     >
       <transition :css="false" @enter="onOpenBasePhone" @leave="onCloseBasePhone">
-        <taro-phone-base v-if="store.is_open" class="z-10" @close="closePhone" />
+        <taro-phone-base
+          v-if="store.is_open"
+          ref="phone-base"
+          class="absolute top-7 right-0 z-10"
+          @close="store.close"
+        />
       </transition>
 
       <transition :css="false" @enter="onOpenPhoneSm" @leave="onClosePhoneSm">
-        <taro-phone-sm v-if="!store.is_open" @open="openPhone" />
+        <taro-phone-sm v-show="!store.is_open" ref="phone-sm" />
       </transition>
     </div>
   </div>
+
+  <anchored-popover v-else name="taro-phone">
+    <taro-phone-base ref="phone-base" @close="store.close" />
+  </anchored-popover>
 </template>
 
 <style>

@@ -30,6 +30,12 @@ vi.mock('@/stores/session', () => ({
   useSessionStore: () => ({ logout: mockLogout })
 }))
 
+const { mockPhoneClose } = vi.hoisted(() => ({ mockPhoneClose: vi.fn() }))
+
+vi.mock('@/stores/taro-phone', () => ({
+  useTaroPhoneStore: () => ({ close: mockPhoneClose })
+}))
+
 function makeWrapper() {
   return mount(LogoutApp)
 }
@@ -37,6 +43,7 @@ function makeWrapper() {
 beforeEach(() => {
   mockAlertWarn.mockReset()
   mockLogout.mockReset()
+  mockPhoneClose.mockReset()
   mockAlertWarn.mockImplementation(() => ({
     response: new Promise((resolve) => alertResponse._setResolve(resolve))
   }))
@@ -47,6 +54,17 @@ describe('LogoutApp — confirm flow', () => {
     const wrapper = makeWrapper()
     await wrapper.find('[data-testid="phone-app"]').trigger('click')
     expect(mockAlertWarn).toHaveBeenCalledOnce()
+  })
+
+  test('closes the phone before showing the confirm alert', async () => {
+    const wrapper = makeWrapper()
+
+    await wrapper.find('[data-testid="phone-app"]').trigger('click')
+
+    expect(mockPhoneClose).toHaveBeenCalledOnce()
+    expect(mockPhoneClose.mock.invocationCallOrder[0]).toBeLessThan(
+      mockAlertWarn.mock.invocationCallOrder[0]
+    )
   })
 
   test('confirming the alert calls session.logout()', async () => {
