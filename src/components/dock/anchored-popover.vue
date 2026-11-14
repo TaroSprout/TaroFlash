@@ -11,6 +11,7 @@ import { popoverSide } from './popover-side'
 
 type AnchoredPopoverProps = {
   name: string
+  keep_mounted?: boolean
 }
 
 type Stand = {
@@ -19,7 +20,8 @@ type Stand = {
   right?: number
 }
 
-const { name } = defineProps<AnchoredPopoverProps>()
+const { name, keep_mounted = false } = defineProps<AnchoredPopoverProps>()
+const emit = defineEmits<{ 'after-leave': [] }>()
 defineSlots<{ default(): unknown }>()
 
 const SCREEN_EDGE = 24
@@ -54,6 +56,15 @@ const box_style = computed(() => {
     '--anchored-popover-bottom': inset === null ? undefined : `${inset + KEYBOARD_GAP}px`
   }
 })
+
+const box_attrs = computed(() => ({
+  'data-testid': 'anchored-popover',
+  'data-side': side.value,
+  'data-covered': is_covered.value,
+  class:
+    'pointer-events-auto fixed flex flex-col origin-bottom-right max-w-[calc(100vw-48px)] screen-fit-height [--anchored-popover-bottom:calc(var(--dock-offset)+8px)] data-[side=above]:bottom-(--anchored-popover-bottom) data-[side=above]:[--screen-fit-reserve:var(--anchored-popover-bottom)] data-[side=left]:right-[calc(var(--dock-lane-width)+4px)]',
+  style: box_style.value
+}))
 
 function clamp(value: number, room: number) {
   const upper = Math.min(value, room - SCREEN_EDGE)
@@ -147,6 +158,7 @@ function onAfterLeave() {
   keyboard_inset.value = null
   last_key_rect = null
   last_dock_rect = null
+  emit('after-leave')
 }
 
 watch(
@@ -164,16 +176,26 @@ watch([answer, is_keyboard_open, is_covered], place, { flush: 'post' })
 
 <template>
   <Teleport defer :to="target">
-    <Transition :css="false" @enter="onEnter" @leave="onLeave" @after-leave="onAfterLeave">
-      <div
-        v-if="is_open"
-        ref="box"
-        data-testid="anchored-popover"
-        :data-side="side"
-        :data-covered="is_covered"
-        class="pointer-events-auto fixed flex flex-col origin-bottom-right max-w-[calc(100vw-48px)] screen-fit-height [--anchored-popover-bottom:calc(var(--dock-offset)+8px)] data-[side=above]:bottom-(--anchored-popover-bottom) data-[side=above]:[--screen-fit-reserve:var(--anchored-popover-bottom)] data-[side=left]:right-[calc(var(--dock-lane-width)+4px)]"
-        :style="box_style"
-      >
+    <Transition
+      v-if="keep_mounted"
+      :css="false"
+      @enter="onEnter"
+      @leave="onLeave"
+      @after-leave="onAfterLeave"
+    >
+      <div v-show="is_open" ref="box" v-bind="box_attrs">
+        <div
+          data-testid="anchored-popover__scroller"
+          class="-m-(--bevel-sm) min-h-0 flex-1 overflow-y-auto"
+        >
+          <div data-testid="anchored-popover__content" class="p-(--bevel-sm)">
+            <slot />
+          </div>
+        </div>
+      </div>
+    </Transition>
+    <Transition v-else :css="false" @enter="onEnter" @leave="onLeave" @after-leave="onAfterLeave">
+      <div v-if="is_open" ref="box" v-bind="box_attrs">
         <div
           data-testid="anchored-popover__scroller"
           class="-m-(--bevel-sm) min-h-0 flex-1 overflow-y-auto"
