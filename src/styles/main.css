@@ -15,6 +15,7 @@
 @import '@/styles/jiggle.css';
 @import '@/styles/outline-utils.css';
 @import '@/styles/safe-area-utils.css';
+@import '@/styles/columns.css';
 
 @theme {
   --*: initial;
@@ -220,17 +221,6 @@
   --bevel-md: 5px;
   --bevel-lg: 6px;
 
-  /* Breakpoints */
-  --breakpoint-xs: 32rem;
-  --breakpoint-sm: 40rem;
-  --breakpoint-msm: 44rem;
-  --breakpoint-md: 52rem;
-  --breakpoint-mlg: 56rem;
-  --breakpoint-lg: 64rem;
-  --breakpoint-mxl: 70rem;
-  --breakpoint-xl: 80rem;
-  --breakpoint-2xl: 96rem;
-
   /* Other Utilities */
   --aspect-card: 7 / 8;
   /* The enshrined full card width — study session / editors. All fluid card
@@ -289,6 +279,7 @@
    imports, so its `@theme` durations and easings survive the reset that wipes
    every token declared before it. */
 @import '@/styles/motion.gen.css';
+@import '@/styles/column-tokens.gen.css';
 
 /* Background-pattern images. Declared after the `--*: initial` reset above so it
    doesn't wipe them. `static` forces every var to be emitted even when no

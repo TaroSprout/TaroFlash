@@ -20,6 +20,15 @@ vi.mock('@/composables/ui/media-query', () => ({
   useMatchMedia: vi.fn(() => ({ value: false }))
 }))
 
+const { status_chip, answer } = vi.hoisted(() => {
+  const status_chip = { value: null }
+  const answer = { value: { layout_mode: 'side-dock' } }
+  return { status_chip, answer }
+})
+vi.mock('@/layout-context/context', () => ({
+  useLayoutContext: () => ({ status_chip, answer })
+}))
+
 vi.mock('vue-router', () => ({
   useRouter: () => ({ go: vi.fn(), push: vi.fn(), options: { history: { state: { back: null } } } })
 }))

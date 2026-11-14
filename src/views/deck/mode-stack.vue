@@ -14,7 +14,7 @@ import {
   type ModeSwitchViewport
 } from '@/utils/animations/deck-view/card-overlay'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useColumnWidth } from '@/composables/ui/column-width'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 
 type ModeStackProps = {
@@ -25,11 +25,8 @@ const { sticky_header = null } = defineProps<ModeStackProps>()
 
 const shell = inject(deckViewShellKey)!
 
-// The overlay travels up from below the fold on a wide screen. There is no fold
-// to travel from on a phone, where the pane fills the width, so it crossfades.
-const is_mobile = useMatchMedia('w<md')
-
 const stack = useTemplateRef<HTMLElement>('stack')
+const is_roomy = useColumnWidth(stack, 'content').atLeast('--column-content-md')
 // A Set, not a counter — delete is idempotent, so an interrupted transition can't unbalance it.
 const sliding_panes = ref(new Set<Element>())
 // Holds the clip from mode-switch until the entering pane's transition starts
@@ -38,6 +35,10 @@ const switch_pending = ref(false)
 const clip_min_height = ref(0)
 
 let viewport: ModeSwitchViewport = { from_y: 0, settle_y: 0, stack_top: 0 }
+
+// The overlay travels up from below the fold on a wide screen. There is no fold
+// to travel from on a phone, where the pane fills the width, so it crossfades.
+const is_mobile = computed(() => !is_roomy.value)
 
 const overlay_pane = computed(() =>
   shell.is_view.value ? null : DECK_MODES[shell.mode.value].pane

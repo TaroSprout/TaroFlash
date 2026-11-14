@@ -1,5 +1,6 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, toValue, watch } from 'vue'
 import type { MaybeRefOrGetter, Ref, ShallowRef } from 'vue'
+import { useColumnWidth } from '@/composables/ui/column-width'
 import { revealSnapshot, scaleSnapshot, takeSnapshot } from '@/utils/animations/reader-freeze'
 import type { ReaderPhase, ResizeStage } from './reader-phase'
 
@@ -28,6 +29,8 @@ export type ResizeFreeze = {
  */
 export function useResizeFreeze(options: ResizeFreezeOptions): ResizeFreeze {
   const { viewport, layers, phase } = options
+
+  const { width: reader_width } = useColumnWidth(viewport, 'reader')
 
   const viewport_width = ref(0)
   const viewport_height = ref(0)
@@ -62,12 +65,14 @@ export function useResizeFreeze(options: ResizeFreezeOptions): ResizeFreeze {
     snapshot?.remove()
   })
 
+  watch(reader_width, onResize) // The only hook into width changes: useColumnWidth keeps its ResizeObserver private.
+
   function onResize() {
     const el = viewport.value
 
     if (!el) return
 
-    const w = el.clientWidth
+    const w = Math.round(reader_width.value)
     const h = el.clientHeight
 
     // While loading, the skeleton follows the size itself; a snapshot would freeze a blank page.

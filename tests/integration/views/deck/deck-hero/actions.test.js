@@ -1,9 +1,8 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { flushPromises, shallowMount } from '@vue/test-utils'
+import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref, useAttrs } from 'vue'
 
 const { mockOpenDeckSettings } = vi.hoisted(() => ({ mockOpenDeckSettings: vi.fn() }))
-const { mockUseMatchMedia } = vi.hoisted(() => ({ mockUseMatchMedia: vi.fn() }))
 const { mockFadeEnter, mockFadeLeave } = vi.hoisted(() => ({
   mockFadeEnter: vi.fn((_el, done) => done?.()),
   mockFadeLeave: vi.fn((_el, done) => done?.())
@@ -16,11 +15,6 @@ vi.mock('@/composables/deck/settings-modal', () => ({
 const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { value: null } }))
 vi.mock('@/layout-context/context', () => ({
   useLayoutContext: () => ({ answer: layoutAnswer })
-}))
-
-vi.mock('@/composables/ui/media-query', () => ({
-  useMediaQuery: () => ({ value: false }),
-  useMatchMedia: mockUseMatchMedia
 }))
 
 vi.mock('@/utils/animations/fade', () => ({
@@ -86,14 +80,9 @@ const SearchBarStub = defineComponent({
   setup: () => () => h('div', { 'data-testid': 'search-bar-stub' })
 })
 
-// Wait for Vue Transition JS hooks
-async function flushTransition() {
-  await nextTick()
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-  await flushPromises()
-}
-
+import UiButton from '@/components/ui-kit/button.vue'
 import Actions from '@/views/deck/deck-hero/actions.vue'
+import { settleFrames } from '@tests/helpers/settle'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
 import { cardSearchKey } from '@/views/deck/composables/card-search'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
@@ -129,10 +118,13 @@ function mount({
   mobile_editor,
   search = makeSearch(),
   is_mobile = false,
+  layout_mode,
+  no_layout = false,
   isSelecting = false
 } = {}) {
-  mockUseMatchMedia.mockReturnValue(ref(is_mobile))
-  layoutAnswer.value = { layout_mode: is_mobile ? 'bottom-dock' : 'side-dock' }
+  layoutAnswer.value = no_layout
+    ? null
+    : { layout_mode: layout_mode ?? (is_mobile ? 'bottom-dock' : 'desktop') }
   const provide = { [cardSearchKey]: search }
   if (editor !== undefined) provide[cardEditorKey] = editor
   if (shell !== undefined) provide[deckViewShellKey] = shell
@@ -161,7 +153,6 @@ const appearanceBtn = (w) => optionBtns(w)[4]
 describe('deck-hero/actions', () => {
   beforeEach(() => {
     mockOpenDeckSettings.mockClear()
-    mockUseMatchMedia.mockReturnValue(ref(false))
     mockUseDeckQuery.mockReturnValue({ data: ref(null) })
   })
 
@@ -206,7 +197,8 @@ describe('deck-hero/actions', () => {
     expect(wrapper.find('[data-testid="deck-hero__mobile-actions-rest"]').exists()).toBe(false)
 
     search.is_searching.value = false
-    await flushTransition()
+    await nextTick()
+    await settleFrames()
 
     expect(wrapper.find('[data-testid="deck-hero__mobile-actions-rest"]').exists()).toBe(true)
   })
@@ -361,5 +353,102 @@ describe('deck-hero/actions', () => {
   test('does not disable the edit-cards dropdown when not isSelecting', () => {
     const wrapper = mount({ isSelecting: false })
     expect(editBtn(wrapper).attributes('disabled')).toBeUndefined()
+  })
+
+  test.each(['bottom-dock', 'side-dock'])(
+    'a %s layout renders the search bar with the study button and no edit dropdown',
+    (layout_mode) => {
+      const wrapper = mount({ layout_mode })
+      expect(wrapper.find('[data-testid="deck-hero__mobile-actions"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="search-bar-stub"]').exists()).toBe(true)
+      expect(editBtn(wrapper).exists()).toBe(false)
+    }
+  )
+
+  test('a desktop layout renders the study button and the edit dropdown with no search bar', () => {
+    const wrapper = mount({ layout_mode: 'desktop' })
+    expect(wrapper.find('[data-testid="deck-hero__mobile-actions"]').exists()).toBe(false)
+    expect(editBtn(wrapper).exists()).toBe(true)
+  })
+
+  test('before the layout answer exists the search bar layout renders', () => {
+    const wrapper = mount({ no_layout: true })
+    expect(wrapper.find('[data-testid="deck-hero__mobile-actions"]').exists()).toBe(true)
+  })
+
+  describe('Edit Cards key', () => {
+    const editKey = (w) => w.find('[data-testid="deck-hero__edit-key"]')
+
+    test('shows in the bottom-dock layout', () => {
+      const wrapper = mount({ layout_mode: 'bottom-dock', shell: makeShell() })
+      expect(editKey(wrapper).exists()).toBe(true)
+    })
+
+    test('is hidden before the layout answer exists', () => {
+      const wrapper = mount({ no_layout: true, shell: makeShell() })
+      expect(editKey(wrapper).exists()).toBe(false)
+    })
+
+    test.each(['side-dock', 'desktop'])('is hidden in the %s layout', (layout_mode) => {
+      const wrapper = mount({ layout_mode, shell: makeShell() })
+      expect(editKey(wrapper).exists()).toBe(false)
+    })
+
+    test('is hidden while the deck is in edit mode', () => {
+      const wrapper = mount({ layout_mode: 'bottom-dock', shell: makeShell({ mode: 'edit' }) })
+      expect(editKey(wrapper).exists()).toBe(false)
+    })
+
+    test('is hidden while the deck is rearranging', () => {
+      const wrapper = mount({
+        layout_mode: 'bottom-dock',
+        shell: makeShell({ is_rearranging: true })
+      })
+      expect(editKey(wrapper).exists()).toBe(false)
+    })
+
+    test('is hidden along with the rest-actions while searching', () => {
+      const wrapper = mount({
+        layout_mode: 'bottom-dock',
+        shell: makeShell(),
+        search: makeSearch({ is_searching: true })
+      })
+      expect(editKey(wrapper).exists()).toBe(false)
+    })
+
+    test('reappears when the mode is left', async () => {
+      const shell = makeShell({ mode: 'edit' })
+      const wrapper = mount({ layout_mode: 'bottom-dock', shell })
+      expect(editKey(wrapper).exists()).toBe(false)
+
+      shell.mode.value = 'view'
+      await nextTick()
+      await settleFrames()
+
+      expect(editKey(wrapper).exists()).toBe(true)
+    })
+
+    test('pressing it opens the mobile editor', () => {
+      const mobile_editor = makeMobileEditor()
+      const wrapper = mount({ layout_mode: 'bottom-dock', shell: makeShell(), mobile_editor })
+
+      editKey(wrapper).findComponent(UiButton).vm.$emit('press')
+
+      expect(mobile_editor.open_at).toHaveBeenCalledOnce()
+    })
+
+    test('is disabled while selecting', () => {
+      const wrapper = mount({
+        layout_mode: 'bottom-dock',
+        shell: makeShell(),
+        isSelecting: true
+      })
+      expect(editKey(wrapper).findComponent(UiButton).props('disabled')).toBe(true)
+    })
+
+    test('is enabled when not selecting', () => {
+      const wrapper = mount({ layout_mode: 'bottom-dock', shell: makeShell() })
+      expect(editKey(wrapper).findComponent(UiButton).props('disabled')).toBe(false)
+    })
   })
 })

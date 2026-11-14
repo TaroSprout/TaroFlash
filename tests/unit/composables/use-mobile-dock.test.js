@@ -111,27 +111,27 @@ describe('useMobileDock', () => {
     test('while two fills overlap, the newest claim wins', async () => {
       const { is_visible } = useMobileDock()
       claim('md')
-      claim('sm')
+      claim('mxl')
       await nextTick()
 
       await setBelow('md', true)
       expect(is_visible.value).toBe(false)
 
-      await setBelow('sm', true)
+      await setBelow('mxl', true)
       expect(is_visible.value).toBe(true)
     })
 
     test('releasing the newest claim drops back to the still-open older claim', async () => {
       const { is_visible } = useMobileDock()
       claim('md')
-      const releaseSm = claim('sm')
+      const releaseSm = claim('mxl')
       await nextTick()
 
-      await setBelow('sm', true)
+      await setBelow('mxl', true)
       expect(is_visible.value).toBe(true)
 
       releaseSm()
-      await setBelow('sm', true)
+      await setBelow('mxl', true)
       await setBelow('md', false)
       expect(is_visible.value).toBe(false)
 
@@ -142,14 +142,14 @@ describe('useMobileDock', () => {
     test('claims are id-keyed — releasing an older claim out of order never drops the newer one', async () => {
       const { is_visible } = useMobileDock()
       const releaseMd = claim('md')
-      claim('sm')
+      claim('mxl')
       await nextTick()
 
       // Release the older (bottom-of-stack) claim while the newer one is still open.
       releaseMd()
       await nextTick()
 
-      await setBelow('sm', true)
+      await setBelow('mxl', true)
       expect(is_visible.value).toBe(true)
     })
   })

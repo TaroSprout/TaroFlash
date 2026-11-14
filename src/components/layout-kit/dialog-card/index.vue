@@ -124,7 +124,7 @@ defineExpose({ viewport })
   <div
     data-testid="dialog-card"
     data-station="window"
-    class="pointer-events-auto relative gap-y-4 overflow-hidden [--dialog-px:1.5rem] sm:[--dialog-px:2rem]"
+    class="pointer-events-auto relative gap-y-4 overflow-hidden [--dialog-px:2rem] overlay-downgrade-flush:[--dialog-px:1.5rem]"
     :class="[
       SIZE_CLASSES[size],
       bg_class,
@@ -134,6 +134,7 @@ defineExpose({ viewport })
   >
     <div
       data-testid="dialog-card__content"
+      data-column="dialog"
       class="content-grid relative h-full w-full [row-gap:inherit]"
       :class="[
         gridRowsClass(),

@@ -47,14 +47,14 @@ watch(status, (current) => {
   <app-window
     data-testid="feedback-board"
     data-palette="green"
-    class="msm:h-196 msm:w-170 [--scroll-content-inset:--spacing(5)] msm:[--scroll-content-inset:--spacing(20)]"
+    class="h-196 w-170! overlay-downgrade-flush:w-full! [--scroll-content-inset:--spacing(5)] window-msm:[&_[data-column=window]>*]:[--scroll-content-inset:--spacing(20)]"
     :title="t('feedback-board.title')"
     scroll_body
     @close="dismiss()"
   >
     <div
       data-testid="feedback-board__body"
-      class="flex flex-col gap-5 pr-(--scroll-content-pad-end) pl-5 msm:pl-20"
+      class="flex flex-col gap-5 pr-(--scroll-content-pad-end) pl-5 window-msm:pl-20"
     >
       <div data-testid="feedback-board__list" class="flex flex-col gap-2">
         <p data-testid="feedback-board__intro" class="text-ink-muted pb-3 text-base text-center">
@@ -102,7 +102,7 @@ watch(status, (current) => {
     </div>
 
     <template #footer>
-      <div data-testid="feedback-board__actions" class="px-5 pt-2 pb-6 msm:px-20">
+      <div data-testid="feedback-board__actions" class="px-5 pt-2 pb-6 window-msm:px-20">
         <ui-button
           data-testid="feedback-board__submit-button"
           data-palette="green"

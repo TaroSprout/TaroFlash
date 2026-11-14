@@ -49,54 +49,13 @@ describe('useMatchMedia', () => {
       expect(compiledFor('reduced-motion')).toBe('(prefers-reduced-motion: reduce)')
     })
 
-    test('width at-or-above uses a bare min-width', () => {
-      const q = compiledFor('w>=md')
-      expect(q).toContain('(min-width:')
-      expect(q).not.toContain('not all')
-    })
-
-    test('width below uses the Safari-safe `not all and (min-width)` form', () => {
-      expect(compiledFor('w<md')).toMatch(/^not all and \(min-width:/)
-    })
-
-    test('w<mlg compiles to the L3 max-width form (not all and min-width)', () => {
-      expect(compiledFor('w<mlg')).toMatch(/^not all and \(min-width:/)
-    })
-
-    test('w>=mlg compiles to a bare min-width form', () => {
-      const q = compiledFor('w>=mlg')
-      expect(q).toMatch(/^\(min-width:/)
-      expect(q).not.toContain('not all')
-    })
-
-    test('mlg is accepted as a valid breakpoint token (no throw)', () => {
-      expect(() => compiledFor('w<mlg')).not.toThrow()
-      expect(() => compiledFor('w>=mlg')).not.toThrow()
-    })
-
-    test('w<mxl compiles to the L3 max-width form (not all and min-width)', () => {
-      expect(compiledFor('w<mxl')).toMatch(/^not all and \(min-width:/)
-    })
-
-    test('w>=mxl compiles to a bare min-width form', () => {
-      const q = compiledFor('w>=mxl')
-      expect(q).toMatch(/^\(min-width:/)
-      expect(q).not.toContain('not all')
-    })
-
-    test('mxl is accepted as a valid breakpoint token (no throw)', () => {
-      expect(() => compiledFor('w<mxl')).not.toThrow()
-      expect(() => compiledFor('w>=mxl')).not.toThrow()
-    })
-
-    test('height at-or-above uses a bare min-height', () => {
-      const q = compiledFor('h>=lg')
-      expect(q).toContain('(min-height:')
-      expect(q).not.toContain('not all')
-    })
-
     test('height below uses the negated min-height form', () => {
       expect(compiledFor('h<sm')).toMatch(/^not all and \(min-height:/)
+    })
+
+    test('height steps compile to their pixel thresholds', () => {
+      expect(compiledFor('h>=sm')).toBe('(min-height: 640px)')
+      expect(compiledFor('h>=md')).toBe('(min-height: 832px)')
     })
 
     test('tolerates surrounding whitespace', () => {
@@ -106,28 +65,22 @@ describe('useMatchMedia', () => {
 
   describe('combinators', () => {
     test('`|` comma-joins each atom as a standalone OR clause', () => {
-      const q = compiledFor('w<md | h<sm')
+      const q = compiledFor('h<sm | coarse')
       expect(q.split(', ')).toHaveLength(2)
-      expect(q).toContain('not all and (min-width:')
       expect(q).toContain('not all and (min-height:')
+      expect(q).toContain('(pointer: coarse)')
     })
 
     test('`&` joins atoms into one conjunction clause', () => {
-      const q = compiledFor('w>=lg & fine')
+      const q = compiledFor('h>=md & fine')
       expect(q).toContain(' and ')
-      expect(q).toContain('(min-width:')
+      expect(q).toContain('(min-height:')
       expect(q).toContain('(pointer: fine)')
       expect(q).not.toContain(',')
     })
 
-    test('tablet token compiles to three OR clauses including coarse', () => {
-      const q = compiledFor('w<lg | h<lg | coarse')
-      expect(q.split(', ')).toHaveLength(3)
-      expect(q).toContain('(pointer: coarse)')
-    })
-
     test('whitespace around the combinator is optional', () => {
-      expect(compiledFor('w<md|h<sm')).toBe(compiledFor('w<md | h<sm'))
+      expect(compiledFor('h<sm|coarse')).toBe(compiledFor('h<sm | coarse'))
     })
   })
 
@@ -158,8 +111,8 @@ describe('useMatchMedia', () => {
 
   describe('caching', () => {
     test('same token returns the same ref and queries matchMedia once', () => {
-      const a = useMatchMedia('w<md | h<sm')
-      const b = useMatchMedia('w<md | h<sm')
+      const a = useMatchMedia('h<sm | coarse')
+      const b = useMatchMedia('h<sm | coarse')
       expect(a).toBe(b)
       expect(window.matchMedia).toHaveBeenCalledTimes(1)
     })
@@ -180,8 +133,17 @@ describe('useMatchMedia', () => {
 
   describe('invalid queries throw', () => {
     test('mixing `&` and `|`', () => {
-      expect(() => useMatchMedia('w<md & h<sm | coarse')).toThrow(/mix/)
+      expect(() => useMatchMedia('h<sm & fine | coarse')).toThrow(/mix/)
     })
+
+    test.each(['w>=md', 'w<md', 'w>=lg', 'w<mlg', 'w>=mxl', 'w<sm'])(
+      'width atom %s is no longer a media atom',
+      (atom) => {
+        expect(() => useMatchMedia(atom)).toThrow(/unknown atom/)
+        expect(() => useMatchMedia(`${atom} | coarse`)).toThrow(/unknown atom/)
+        expect(() => useMatchMedia(`${atom} & fine`)).toThrow(/unknown atom/)
+      }
+    )
 
     test('unknown atom', () => {
       expect(() => useMatchMedia('w<<md')).toThrow(/unknown atom/)
@@ -189,7 +151,7 @@ describe('useMatchMedia', () => {
     })
 
     test('a `<` atom under `&` (would need max-* support)', () => {
-      expect(() => useMatchMedia('w<md & fine')).toThrow(/"<" atoms/)
+      expect(() => useMatchMedia('h<md & fine')).toThrow(/"<" atoms/)
     })
   })
 

@@ -6,6 +6,7 @@ import UiTextarea from '@/components/ui-kit/textarea.vue'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMatchMedia } from '@/composables/ui/media-query'
+import { useBelowMobileDockBreakpoint } from '@/components/mobile-dock/use-mobile-dock'
 import { cardImportKey, type CardImportSource } from '@/views/deck/composables/card-import'
 
 const { t } = useI18n()
@@ -15,7 +16,7 @@ const draft = inject(cardImportKey)!
 // A "below" atom can't be combined with `&`, so the two halves are matched apart
 // and joined here.
 const is_coarse = useMatchMedia('coarse')
-const is_narrow = useMatchMedia('w<md')
+const is_narrow = useBelowMobileDockBreakpoint('md')
 
 // On a phone the panel sits in the bottom bar, which the keyboard closes the
 // moment a field in it takes focus — so typing can't be offered there.

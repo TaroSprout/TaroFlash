@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { createApp } from 'vue'
 import { usePerfOverlay } from '@/composables/dev/use-perf-overlay'
 import { PERF_BUDGET } from '@/utils/motion/perf-budget'
+import { mountComposable } from '@tests/helpers/mount-composable'
 
 const { mockStart, mockStop, mockSnapshot, mockScanPerf } = vi.hoisted(() => ({
   mockStart: vi.fn(),
@@ -26,13 +26,9 @@ let app
 let result
 
 function mountHost() {
-  app = createApp({
-    setup() {
-      result = usePerfOverlay()
-      return () => null
-    }
+  app = mountComposable(() => {
+    result = usePerfOverlay()
   })
-  app.mount(document.createElement('div'))
 }
 
 beforeEach(() => {

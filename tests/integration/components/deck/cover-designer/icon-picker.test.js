@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import IconPicker from '@/views/deck/cover-designer/icon-picker.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
+import { testidEl } from '@tests/helpers/testid-el'
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
@@ -20,7 +21,7 @@ function makePicker(props = {}) {
 }
 
 function optionIcon(wrapper, name) {
-  return wrapper.find(`[data-testid="icon-picker__option-${name}"]`).findComponent(UiIcon)
+  return testidEl(wrapper, `icon-picker__option-${name}`).findComponent(UiIcon)
 }
 
 beforeEach(() => {
@@ -31,7 +32,7 @@ describe('IconPicker', () => {
   test('renders one option per supported icon', () => {
     const wrapper = makePicker()
     SUPPORTED_ICONS.forEach((name) => {
-      expect(wrapper.find(`[data-testid="icon-picker__option-${name}"]`).exists()).toBe(true)
+      expect(testidEl(wrapper, `icon-picker__option-${name}`).exists()).toBe(true)
     })
   })
 

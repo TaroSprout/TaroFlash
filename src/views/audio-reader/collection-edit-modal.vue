@@ -133,7 +133,7 @@ watch(
   <app-window
     data-testid="collection-edit-container"
     data-palette="blue"
-    class="max-h-[90dvh] sm:w-180"
+    class="max-h-[90dvh] w-180! overlay-downgrade-flush:w-full!"
     :title="collection?.title"
     @close="dismiss"
   >

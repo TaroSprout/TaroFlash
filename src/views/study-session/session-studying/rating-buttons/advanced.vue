@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { type Grade, Rating } from 'ts-fsrs'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button.vue'
 import UiButtonGroup, { type ButtonGroupOption } from '@/components/ui-kit/button-group.vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useColumnWidth } from '@/composables/ui/column-width'
 import { usePrimedGrade } from '../card/primed-grade-context'
 import { useInjectedStudySessionController } from '@/views/study-session/composables/session-controller'
 
@@ -18,11 +18,13 @@ const emit = defineEmits<{
   (e: 'rated', grade: Grade): void
 }>()
 
-const is_mobile = useMatchMedia('w<md')
+const root = useTemplateRef<HTMLElement>('root')
+const is_roomy = useColumnWidth(root, 'dialog').atLeast('--column-dialog-sm')
 
 const { show_button_preview, rating_times } = useInjectedStudySessionController()
 
 /** Replaces every button's icon/word with its projected interval; falls back to icons until times are frozen. */
+const is_mobile = computed(() => !is_roomy.value)
 const preview_on = computed(
   () => show_button_preview.value && !!rating_times.value.bare[Rating.Good]
 )
@@ -45,7 +47,7 @@ const success_options = computed<ButtonGroupOption[]>(() => {
 </script>
 
 <template>
-  <div data-testid="rating-buttons__advanced" class="flex w-full items-center gap-1.5">
+  <div ref="root" data-testid="rating-buttons__advanced" class="flex w-full items-center gap-1.5">
     <ui-button
       data-testid="rating-buttons__again"
       data-palette="red"
