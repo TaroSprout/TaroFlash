@@ -46,13 +46,15 @@ function isOther(namer_id: number) {
 }
 
 function setNamer(namer: Namer) {
-  const rest = namers.value.filter(isOther(namer.id))
+  const is_other = isOther(namer.id)
+  const rest = namers.value.filter(is_other)
 
   namers.value = [...rest, namer]
 }
 
 function removeNamer(namer_id: number) {
-  const rest = namers.value.filter(isOther(namer_id))
+  const is_other = isOther(namer_id)
+  const rest = namers.value.filter(is_other)
 
   if (rest.length !== namers.value.length) namers.value = rest
 }

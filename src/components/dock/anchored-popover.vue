@@ -16,12 +16,14 @@ type AnchoredPopoverProps = {
 type Stand = {
   left?: number
   top?: number
+  right?: number
 }
 
 const { name } = defineProps<AnchoredPopoverProps>()
 
 const SCREEN_EDGE = 24
 const KEYBOARD_GAP = 8
+const SIDE_DOCK_GAP = 4
 
 const { answer } = useLayoutContext()
 const { is_covered } = useBottomChromeCover()
@@ -33,19 +35,21 @@ const stand = shallowRef<Stand>({})
 const keyboard_inset = shallowRef<number | null>(null)
 
 let last_key_rect: DOMRect | null = null
+let last_dock_rect: DOMRect | null = null
 
 const target = overlayTarget('stack')
 const side = computed(() => popoverSide(answer.value?.layout_mode))
 const is_open = computed(() => !!layer.value && side.value !== 'none')
 
 const box_style = computed(() => {
-  const { left, top } = stand.value
+  const { left, top, right } = stand.value
   const inset = keyboard_inset.value
 
   return {
     zIndex: (layer.value?.seq ?? 0) * 2,
     left: left === undefined ? undefined : `${left}px`,
     top: top === undefined ? undefined : `${top}px`,
+    right: right === undefined ? undefined : `${right}px`,
     '--anchored-popover-bottom': inset === null ? undefined : `${inset + KEYBOARD_GAP}px`
   }
 })
@@ -69,11 +73,28 @@ function standAbove(el: HTMLElement, key_rect: DOMRect): Stand {
   return { left }
 }
 
+function sideDockRect(): DOMRect | null {
+  const key = key_element.value
+
+  if (!key) return last_dock_rect
+
+  const dock = key.closest('[data-testid="side-dock"]')
+
+  return dock?.getBoundingClientRect() ?? null
+}
+
 function standLeft(el: HTMLElement, key_rect: DOMRect): Stand {
   const height = el.offsetHeight
   const top = clamp(key_rect.bottom - height, window.innerHeight - height)
+  const dock_rect = sideDockRect()
 
-  return { top }
+  last_dock_rect = dock_rect
+
+  if (!dock_rect) return { top }
+
+  const right = document.documentElement.clientWidth - dock_rect.left + SIDE_DOCK_GAP
+
+  return { top, right }
 }
 
 function place() {
@@ -122,6 +143,7 @@ function onAfterLeave() {
   stand.value = {}
   keyboard_inset.value = null
   last_key_rect = null
+  last_dock_rect = null
 }
 
 watch(
