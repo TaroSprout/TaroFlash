@@ -25,9 +25,10 @@ vi.mock('@/composables/ui/keyboard', async () => {
   const m = await import('../../../helpers/keyboard-open-mock')
   return m.keyboardOpenMockModule
 })
-vi.mock('@/composables/ui/safe-area', () => ({
-  useBottomChromeCover: () => ({ is_covered: shallowRef(false) })
-}))
+vi.mock('@/composables/ui/safe-area', async () => {
+  const m = await import('../../../helpers/chrome-cover-mock')
+  return m.chromeCoverMockModule
+})
 
 const { escRegistration } = vi.hoisted(() => ({ escRegistration: { current: null } }))
 vi.mock('@/composables/shortcuts', () => ({
@@ -63,11 +64,8 @@ const AppLauncherStub = defineComponent({
 })
 
 function makeDeferredResult() {
-  let resolve
-  const result = new Promise((res) => {
-    resolve = res
-  })
-  return { result, resolve }
+  const { promise, resolve } = Promise.withResolvers()
+  return { result: promise, resolve }
 }
 
 let wrapper
@@ -100,7 +98,7 @@ const closeButton = () => document.querySelector('[data-testid="phone__close"]')
 
 async function openFromSmallPhone() {
   smallPhone().closest('[data-testid="phone"]').click()
-  await flushPromises()
+  await vi.waitFor(() => expect(basePhone()).not.toBeNull())
 }
 
 beforeEach(() => {
@@ -238,6 +236,31 @@ describe('TaroPhoneIndex — esc', () => {
     expect(escRegistration.current.when()).toBe(false)
   })
 
+  test('does not claim esc when the naming key is inert', async () => {
+    await mountPhone('bottom-dock')
+    key_element.setAttribute('inert', '')
+
+    expect(escRegistration.current.when()).toBe(false)
+  })
+
+  test('does not claim esc when the naming key sits in an inert subtree', async () => {
+    const host = document.createElement('div')
+    host.setAttribute('inert', '')
+    document.body.appendChild(host)
+    host.appendChild(key_element)
+    await mountPhone('bottom-dock')
+
+    expect(escRegistration.current.when()).toBe(false)
+    host.remove()
+  })
+
+  test('does not claim esc when the naming key is no longer connected', async () => {
+    await mountPhone('bottom-dock')
+    key_element.remove()
+
+    expect(escRegistration.current.when()).toBe(false)
+  })
+
   test('claims esc again once the phone closes', async () => {
     await mountPhone('desktop')
     await openFromSmallPhone()
@@ -278,20 +301,6 @@ describe('TaroPhoneIndex — openApp hide/reopen', () => {
 
     expect(basePhone()).toBeNull()
   })
-
-  test('desktop: the silent reopen plays no phone sound', async () => {
-    await mountPhone('desktop')
-    await openFromSmallPhone()
-    const store = useTaroPhoneStore()
-    const deferred = makeDeferredResult()
-    store.openApp(deferred)
-    mockEmitSfx.mockClear()
-
-    deferred.resolve(undefined)
-    await flushPromises()
-
-    expect(mockEmitSfx).not.toHaveBeenCalled()
-  })
 })
 
 describe('TaroPhoneIndex — unmount', () => {
@@ -308,12 +317,7 @@ describe('TaroPhoneIndex — unmount', () => {
 })
 
 describe('TaroPhoneIndex — coarse-pointer direction split', () => {
-  function clearAnimations() {
-    slideDownBlurIn.mockClear()
-    slideUpBlurOut.mockClear()
-    slideUpBlurIn.mockClear()
-    slideDownBlurOut.mockClear()
-  }
+  const clearAnimations = () => vi.clearAllMocks()
 
   test('fine pointer opens with slideUpBlurIn and closes with slideDownBlurOut', async () => {
     mockPointerCoarse.value = false

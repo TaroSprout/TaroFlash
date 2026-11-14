@@ -4,11 +4,12 @@ import { defineComponent, effectScope, h, nextTick, shallowRef } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import '@/styles/main.css'
 import { setKeyboardOpen } from '../../../helpers/keyboard-open-mock'
+import { setChromeCovered } from '../../../helpers/chrome-cover-mock'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
-const { answer, is_covered, inset } = await vi.hoisted(async () => {
+const { answer, inset } = await vi.hoisted(async () => {
   const { shallowRef } = await import('vue')
-  return { answer: shallowRef(null), is_covered: shallowRef(false), inset: { value: 0 } }
+  return { answer: shallowRef(null), inset: { value: 0 } }
 })
 
 vi.mock('@/layout-context/context', () => ({ useLayoutContext: () => ({ answer }) }))
@@ -18,9 +19,10 @@ vi.mock('@/composables/ui/keyboard', async () => {
   return m.keyboardOpenMockModule
 })
 
-vi.mock('@/composables/ui/safe-area', () => ({
-  useBottomChromeCover: () => ({ is_covered })
-}))
+vi.mock('@/composables/ui/safe-area', async () => {
+  const m = await import('../../../helpers/chrome-cover-mock')
+  return m.chromeCoverMockModule
+})
 
 vi.mock('@/platform/keyboard', async (importOriginal) => {
   const original = await importOriginal()
@@ -90,7 +92,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
   mountOverlayLayers()
   setKeyboardOpen(false)
-  is_covered.value = false
+  setChromeCovered(false)
   inset.value = 0
   key = document.createElement('button')
   document.body.appendChild(key)
@@ -192,7 +194,7 @@ describe('AnchoredPopover — visibility', () => {
   })
 
   test('reports whether the bottom chrome is covered', async () => {
-    is_covered.value = true
+    setChromeCovered(true)
     await mountPopover()
 
     await openPopover()
@@ -332,17 +334,20 @@ describe('AnchoredPopover — keyboard', () => {
   })
 
   test('forgets its placement once it has left', async () => {
-    inset.value = 300
-    setKeyboardOpen(true)
+    const outside = document.createElement('button')
+    document.body.appendChild(outside)
+    scope.run(() => useDockPopoverOpener(NAME, shallowRef(outside)))
     await mountPopover('bottom-dock')
     await openPopover()
+    await vi.waitFor(() => expect(box().style.left).not.toBe(''))
     useOverlayStore().closeAll()
     await flushPromises()
 
-    setKeyboardOpen(false)
-    inset.value = 0
-    await openPopover()
+    key_ref.value = null
+    openDockPopover(NAME, outside)
+    await flushPromises()
 
-    expect(box().style.getPropertyValue('--anchored-popover-bottom')).toBe('')
+    expect(box().style.left).toBe('')
+    outside.remove()
   })
 })

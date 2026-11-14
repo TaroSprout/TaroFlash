@@ -741,7 +741,7 @@ describe('UiButton — vertical', () => {
 
     const content = wrapper.get('[data-testid="ui-kit-button__content"]')
     const badge = wrapper.get('[data-testid="ui-kit-button__badge"]')
-    const icon = content.element.querySelector('.btn-icon')
+    const icon = wrapper.get('[data-testid="ui-kit-button__icon-left"]').element
     icon.style.display = 'block'
     icon.style.minHeight = '20px'
     icon.style.minWidth = '20px'

@@ -17,6 +17,7 @@ vi.mock('@/composables/ui/keyboard', async () => {
 
 import { useOverlayStore } from '@/overlay/stack'
 import {
+  isDockPopoverLive,
   isDockPopoverNamed,
   openDockPopover,
   pressDockPopover,
@@ -42,8 +43,10 @@ function inScope(fn) {
 }
 
 function makeElement(parent = document.body) {
-  const element = document.createElement('button')
-  parent.appendChild(element)
+  return track(parent.appendChild(document.createElement('button')))
+}
+
+function track(element) {
   elements.push(element)
   return element
 }
@@ -61,7 +64,7 @@ function mountPopover(name, panel = shallowRef(null)) {
 }
 
 async function settleNaming() {
-  await new Promise((resolve) => requestAnimationFrame(resolve))
+  await new Promise(requestAnimationFrame)
   await nextTick()
 }
 
@@ -183,6 +186,56 @@ describe('useDockKeyElement', () => {
     const { value } = inScope(() => useDockKeyElement(name))
 
     expect(value.value).toBe(detached)
+  })
+})
+
+describe('isDockPopoverLive', () => {
+  function inertElement() {
+    const host = document.createElement('div')
+    host.setAttribute('inert', '')
+    document.body.appendChild(host)
+    elements.push(host)
+    return makeElement(host)
+  }
+
+  test('is false when nothing names the popover', () => {
+    expect(isDockPopoverLive(uniqueName())).toBe(false)
+  })
+
+  test('is true while a connected, non-inert key names it', () => {
+    const name = uniqueName()
+    nameKey([name])
+
+    expect(isDockPopoverLive(name)).toBe(true)
+  })
+
+  test('is false when the only naming key is detached', () => {
+    const name = uniqueName()
+    nameKey([name], document.createElement('button'))
+
+    expect(isDockPopoverLive(name)).toBe(false)
+  })
+
+  test('is false when the only naming key sits inside an inert subtree', () => {
+    const name = uniqueName()
+    nameKey([name], inertElement())
+
+    expect(isDockPopoverLive(name)).toBe(false)
+  })
+
+  test('is true when one of several naming keys is live', () => {
+    const name = uniqueName()
+    nameKey([name], inertElement())
+    nameKey([name])
+
+    expect(isDockPopoverLive(name)).toBe(true)
+  })
+
+  test('counts an opener element as naming it', () => {
+    const name = uniqueName()
+    inScope(() => useDockPopoverOpener(name, shallowRef(makeElement())))
+
+    expect(isDockPopoverLive(name)).toBe(true)
   })
 })
 

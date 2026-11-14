@@ -414,6 +414,20 @@ describe('onViewportResize', () => {
     expect(listener).not.toHaveBeenCalled()
   })
 
+  test('unsubscribing detaches from the viewport it subscribed to, even after the global is swapped', async () => {
+    const original = makeViewport(800)
+    vi.stubGlobal('visualViewport', original)
+    const { onViewportResize } = await load(false)
+    const listener = vi.fn()
+    const stop = onViewportResize(listener)
+
+    vi.stubGlobal('visualViewport', makeViewport(800))
+    stop()
+    original.dispatchEvent(new Event('resize'))
+
+    expect(listener).not.toHaveBeenCalled()
+  })
+
   test('still fires on a window resize without a visualViewport', async () => {
     vi.stubGlobal('visualViewport', undefined)
     const { onViewportResize } = await load(false)

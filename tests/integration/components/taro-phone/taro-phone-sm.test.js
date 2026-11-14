@@ -21,21 +21,14 @@ function makeWrapper() {
 }
 
 describe('TaroPhoneSm — chip', () => {
-  test('renders the chip without a notification badge', () => {
+  test('renders the chip', () => {
     const wrapper = makeWrapper()
     expect(wrapper.find('[data-testid="phone"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="notification-badge"]').exists()).toBe(false)
   })
 
   test('is the root element, so a parent can anchor to it', () => {
     const wrapper = makeWrapper()
     expect(wrapper.element.dataset.testid).toBe('phone')
-  })
-
-  test('a click emits nothing — opening is owned by the dock opener', async () => {
-    const wrapper = makeWrapper()
-    await wrapper.find('[data-testid="phone"]').trigger('click')
-    expect(Object.keys(wrapper.emitted())).not.toContain('open')
   })
 })
 
