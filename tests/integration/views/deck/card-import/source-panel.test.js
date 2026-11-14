@@ -8,8 +8,8 @@ const { coarseRef, narrowRef } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/composables/ui/media-query', () => ({
-  useMediaQuery: () => ({ value: false }),
-  useMatchMedia: (query) => (query === 'coarse' ? coarseRef : narrowRef)
+  useMediaQuery: () => narrowRef,
+  useMatchMedia: () => coarseRef
 }))
 
 import SourcePanel from '@/views/deck/card-import/source-panel.vue'

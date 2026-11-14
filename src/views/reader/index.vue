@@ -363,7 +363,11 @@ watch(layout, reflowLayout, { immediate: true })
           data-testid="reader__settings"
           class="pointer-events-auto fixed inset-0 z-40 flex items-end justify-center @min-[640px]/stack:items-center"
         >
-          <div class="absolute inset-0 bg-ink/20" @pointerdown.self="settings_open = false" />
+          <div
+            data-testid="reader__settings-backdrop"
+            class="absolute inset-0 bg-ink/20"
+            @pointerdown.self="settings_open = false"
+          />
           <div
             data-station="float"
             class="relative max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-7 bg-surface px-safe-[var(--dock-px,0px)] pt-(--dock-pt) pb-safe-0 shadow-lg ring-1 ring-line @min-[640px]/stack:rounded-7"

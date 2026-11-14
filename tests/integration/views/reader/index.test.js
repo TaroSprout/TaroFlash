@@ -1,7 +1,7 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import ReaderView from '@/views/reader/index.vue'
 import ReaderControls from '@/views/reader/controls.vue'
 import ReaderSettings from '@/views/reader/reader-settings.vue'
@@ -65,10 +65,16 @@ vi.mock('@/composables/audio-reader/word-selection', () => ({
   useWordSelection: mockUseWordSelection
 }))
 
-vi.mock('@/composables/ui/media-query', async () => {
-  const { ref } = await import('vue')
-  const is_mobile = ref(false)
-  return { useMatchMedia: () => is_mobile, useMediaQuery: () => ({ value: false }) }
+const { is_wide } = vi.hoisted(() => ({ is_wide: { value: false } }))
+
+vi.mock('@/composables/ui/column-width', async () => {
+  const { computed } = await import('vue')
+  return {
+    useColumnWidth: () => ({
+      width: { value: 0 },
+      atLeast: () => computed(() => is_wide.value)
+    })
+  }
 })
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -148,15 +154,27 @@ function mountReader({
     }
   )
 
-  return shallowMount(ReaderView, {
+  const wrapper = shallowMount(ReaderView, {
     props: { collectionId: '1', lessonId: '2' },
-    global: { stubs }
+    attachTo: document.body,
+    global: { stubs: { Teleport: false, ...stubs } }
   })
+  mounted.push(wrapper)
+  return wrapper
 }
 
+const mounted = []
+const settingsSheet = () => document.querySelector('[data-testid="reader__settings"]')
+
 beforeEach(() => {
-  useMatchMedia().value = true
+  is_wide.value = false
+  mountOverlayLayers()
   vi.clearAllMocks()
+})
+
+afterEach(() => {
+  mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+  removeOverlayLayers()
 })
 
 describe('ReaderView', () => {
@@ -230,23 +248,23 @@ describe('ReaderView', () => {
   test('opening settings from the controls shows the settings sheet, closing it hides it', async () => {
     const wrapper = mountReader()
 
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
+    expect(settingsSheet()).toBeNull()
 
     await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(true)
+    expect(settingsSheet()).not.toBeNull()
 
     await wrapper.findComponent(ReaderSettings).vm.$emit('close')
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
+    expect(settingsSheet()).toBeNull()
   })
 
   test('on desktop the settings open in the controls, not the sheet', async () => {
-    useMatchMedia().value = false
+    is_wide.value = true
     const wrapper = mountReader()
 
     await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
 
     expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(true)
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
+    expect(settingsSheet()).toBeNull()
 
     await wrapper.findComponent(ReaderControls).vm.$emit('close-settings')
     expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(false)
@@ -334,13 +352,14 @@ describe('ReaderView', () => {
     const wrapper = mountReader()
 
     await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(true)
+    expect(settingsSheet()).not.toBeNull()
 
-    const backdrop = wrapper.find('[data-testid="reader__settings"] .absolute.inset-0')
-    await backdrop.trigger('pointerdown')
+    document
+      .querySelector('[data-testid="reader__settings-backdrop"]')
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
+    expect(settingsSheet()).toBeNull()
   })
 
   test("hands the sync pagination's spread key lookup", () => {
@@ -353,7 +372,7 @@ describe('ReaderView', () => {
   })
 
   test('on desktop a press on the page closes the settings popover and selects nothing', async () => {
-    useMatchMedia().value = false
+    is_wide.value = true
     const onPointerDown = vi.fn()
     const wrapper = mountReader({
       wordSelection: {

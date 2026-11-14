@@ -4,9 +4,10 @@ import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
-import { setBelowBreakpoint, resetBreakpointMedia } from '../../../helpers/breakpoint-media-mock'
+import { shallowRef } from 'vue'
 
-const { mockGo, mockPush, mockHistoryState, mockEmitSfx } = vi.hoisted(() => ({
+const { mockGo, mockPush, mockHistoryState, mockEmitSfx, mockAnswer } = vi.hoisted(() => ({
+  mockAnswer: { current: null },
   mockGo: vi.fn(),
   mockPush: vi.fn(),
   mockHistoryState: { back: '/previous' },
@@ -20,10 +21,9 @@ vi.mock('@/sfx/bus', () => ({
   emitHoverSfx: vi.fn()
 }))
 
-vi.mock('@/composables/ui/media-query', async () => {
-  const m = await import('../../../helpers/breakpoint-media-mock')
-  return m.breakpointMediaMockModule
-})
+vi.mock('@/layout-context/context', () => ({
+  useLayoutContext: () => ({ answer: mockAnswer.current })
+}))
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({
@@ -51,7 +51,7 @@ const label = () => wrapper.find('[data-testid="ui-kit-button__label"]')
 
 beforeEach(() => {
   mockHistoryState.back = '/previous'
-  resetBreakpointMedia()
+  mockAnswer.current = shallowRef({ layout_mode: 'side-dock' })
 })
 
 afterEach(() => {
@@ -118,7 +118,7 @@ describe('BackKey — looks', () => {
     expect(button().classes()).toContain('ui-kit-btn--icon-only')
   })
 
-  test('inverted is an icon-only small button from the sm breakpoint up', () => {
+  test('inverted is an icon-only small button outside the bottom-dock layout', () => {
     mountKey('inverted')
 
     expect(button().classes()).toContain('ui-kit-btn--sm')
@@ -126,16 +126,16 @@ describe('BackKey — looks', () => {
     expect(label().exists()).toBe(false)
   })
 
-  test('inverted shows its label below the sm breakpoint', () => {
-    setBelowBreakpoint('sm', true)
+  test('inverted shows its label in the bottom-dock layout', () => {
+    mockAnswer.current.value = { layout_mode: 'bottom-dock' }
     mountKey('inverted')
 
     expect(button().classes()).not.toContain('ui-kit-btn--icon-only')
     expect(label().text()).toBe(backLabel)
   })
 
-  test.each(['faceless', 'solid'])('%s stays icon-only below the sm breakpoint', (look) => {
-    setBelowBreakpoint('sm', true)
+  test.each(['faceless', 'solid'])('%s stays icon-only in the bottom-dock layout', (look) => {
+    mockAnswer.current.value = { layout_mode: 'bottom-dock' }
     mountKey(look)
 
     expect(label().exists()).toBe(false)
