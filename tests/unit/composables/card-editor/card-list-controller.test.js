@@ -2,6 +2,7 @@ import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
 import { card } from '@tests/fixtures/card'
+import { fakeModes } from '@tests/helpers/spies'
 
 const {
   cardsInfiniteQueryMock,
@@ -128,13 +129,7 @@ function makeShell(overrides = {}) {
   }
 }
 
-function makeModes(overrides = {}) {
-  return {
-    mode: overrides.mode ?? ref(undefined),
-    enter: overrides.enter ?? vi.fn(),
-    leave: overrides.leave ?? vi.fn()
-  }
-}
+const makeModes = (overrides = {}) => ({ ...fakeModes(), ...overrides })
 
 // Returns the controller with `deck_query` attached so refetch + reactive
 // data assertions can target the same handle the controller uses internally.

@@ -42,7 +42,8 @@ export function useDockMode<M extends string>(
 
     mode.value = next
     definition(next).on_enter?.()
-    emitSfx(sfx ?? definition(next).sfx)
+    const role = sfx ?? definition(next).sfx
+    emitSfx(role)
   }
 
   function exit(): M | undefined {
@@ -60,7 +61,10 @@ export function useDockMode<M extends string>(
   function leave(sfx?: SfxRole) {
     const from = exit()
 
-    if (from) emitSfx(sfx ?? base_sfx(from))
+    if (!from) return
+
+    const role = sfx ?? base_sfx(from)
+    emitSfx(role)
   }
 
   function leaveSilently() {

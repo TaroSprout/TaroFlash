@@ -1,5 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { ref, nextTick } from 'vue'
+import { fakeModes, stateWithSpies } from '@tests/helpers/spies'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -12,25 +13,12 @@ import { useEditorBreakpointSync } from '@/views/deck/composables/editor-breakpo
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function makeModes(mode = 'edit') {
-  return {
-    mode: ref(mode),
-    leave: vi.fn(),
-    enter: vi.fn()
-  }
-}
-
 function makeEditor(pending = null) {
   return { pending_focus_client_id: ref(pending) }
 }
 
 function makeMobileEditor({ is_open = false, current = null } = {}) {
-  return {
-    is_open: ref(is_open),
-    current: ref(current),
-    open_at: vi.fn(),
-    close: vi.fn()
-  }
+  return stateWithSpies({ is_open, current }, 'open_at', 'close')
 }
 
 // Focus a fake desktop editor row so `document.activeElement.closest(...)`
@@ -62,7 +50,7 @@ afterEach(() => {
 
 describe('useEditorBreakpointSync — shrink (desktop → mobile)', () => {
   test('leaves desktop edit and opens the mobile editor on the focused card', async () => {
-    const modes = makeModes('edit')
+    const modes = fakeModes('edit')
     const editor = makeEditor()
     const mobile = makeMobileEditor()
     focusDesktopRow('cid-focused')
@@ -76,7 +64,7 @@ describe('useEditorBreakpointSync — shrink (desktop → mobile)', () => {
   })
 
   test('falls back to the staged card awaiting focus when nothing is focused', async () => {
-    const modes = makeModes('edit')
+    const modes = fakeModes('edit')
     const editor = makeEditor('cid-staged')
     const mobile = makeMobileEditor()
 
@@ -88,7 +76,7 @@ describe('useEditorBreakpointSync — shrink (desktop → mobile)', () => {
   })
 
   test('opens the mobile editor at its default when no card is focused or staged', async () => {
-    const modes = makeModes('edit')
+    const modes = fakeModes('edit')
     const editor = makeEditor()
     const mobile = makeMobileEditor()
 
@@ -100,7 +88,7 @@ describe('useEditorBreakpointSync — shrink (desktop → mobile)', () => {
   })
 
   test('does nothing when the desktop editor is not open (mode is view)', async () => {
-    const modes = makeModes('view')
+    const modes = fakeModes('view')
     const editor = makeEditor()
     const mobile = makeMobileEditor()
 
@@ -116,7 +104,7 @@ describe('useEditorBreakpointSync — shrink (desktop → mobile)', () => {
 describe('useEditorBreakpointSync — grow (mobile → desktop)', () => {
   test('closes the mobile editor and enters desktop edit on the cursor card', async () => {
     is_mobile.value = true
-    const modes = makeModes('view')
+    const modes = fakeModes('view')
     const editor = makeEditor()
     const mobile = makeMobileEditor({ is_open: true, current: { client_id: 'cid-cursor' } })
 
@@ -131,7 +119,7 @@ describe('useEditorBreakpointSync — grow (mobile → desktop)', () => {
 
   test('does nothing when the mobile editor is not open', async () => {
     is_mobile.value = true
-    const modes = makeModes('view')
+    const modes = fakeModes('view')
     const editor = makeEditor()
     const mobile = makeMobileEditor({ is_open: false })
 

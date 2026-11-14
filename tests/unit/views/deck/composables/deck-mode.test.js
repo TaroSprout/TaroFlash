@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { ref } from 'vue'
+import { spies, stateWithSpies } from '@tests/helpers/spies'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key) => key }) }))
 
@@ -12,33 +12,22 @@ import {
 } from '@/views/deck/composables/deck-mode'
 
 function makeSelection({ select_all = false, count = 0, all_selected = false } = {}) {
-  return {
-    select_all_mode: ref(select_all),
-    selected_count: ref(count),
-    all_cards_selected: ref(all_selected),
-    enterSelection: vi.fn(),
-    exitSelection: vi.fn(),
-    toggleSelectAll: vi.fn()
-  }
+  return stateWithSpies(
+    { select_all_mode: select_all, selected_count: count, all_cards_selected: all_selected },
+    'enterSelection',
+    'exitSelection',
+    'toggleSelectAll'
+  )
 }
 
-function makeActions() {
-  return {
-    onMoveCards: vi.fn(),
-    onExportSelection: vi.fn(),
-    onDeleteCards: vi.fn()
-  }
-}
+const makeActions = () => spies('onMoveCards', 'onExportSelection', 'onDeleteCards')
 
-function makeImport({ cards = [], importing = false, has_cards = false } = {}) {
-  return {
-    cards: ref(cards),
-    importing: ref(importing),
-    has_cards: ref(has_cards),
-    discardDraft: vi.fn(),
-    commit: vi.fn()
-  }
-}
+const makeImport = (state) =>
+  stateWithSpies(
+    { cards: [], importing: false, has_cards: false, ...state },
+    'discardDraft',
+    'commit'
+  )
 
 function keysOf(declaration) {
   return declaration.bottom_dock.filter((slot) => slot.kind === 'key').map((slot) => slot.key)
@@ -208,22 +197,18 @@ describe.each([
   ['reorderMode', reorderMode, 'dialog.open']
 ])('%s', (_name, build, sfx) => {
   test('enters with its own sound and Esc leaves it', () => {
-    const mode = build(vi.fn())
+    const mode = build()
 
     expect(mode.sfx).toBe(sfx)
     expect(mode.esc_leaves).toBe(true)
   })
 
-  test('entering the mode calls the sort reset', () => {
-    const resetSort = vi.fn()
-
-    build(resetSort).on_enter()
-
-    expect(resetSort).toHaveBeenCalledOnce()
+  test('declares no enter hook of its own', () => {
+    expect(build().on_enter).toBeUndefined()
   })
 
   test('declares the phone and the done key, with the phone also on the side dock top', () => {
-    const declaration = build(vi.fn()).keys({ leave: vi.fn() })
+    const declaration = build().keys({ leave: vi.fn() })
 
     expect(declaration.back_key).toBe(true)
     expect(declaration.bottom_dock.map((slot) => slot.kind)).toEqual(['taro-phone', 'key'])
@@ -233,7 +218,7 @@ describe.each([
 
   test('the done key is icon-only, yellow, the main key, and leaves the mode', () => {
     const leave = vi.fn()
-    const slot = build(vi.fn()).keys({ leave }).bottom_dock[1]
+    const slot = build().keys({ leave }).bottom_dock[1]
 
     expect(slot.main).toBe(true)
     expect(slot.key.icon_only).toBe(true)

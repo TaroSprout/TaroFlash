@@ -23,12 +23,16 @@ const { mockNotice } = vi.hoisted(() => ({
   mockNotice: { error: vi.fn(), success: vi.fn(), warn: vi.fn() }
 }))
 
+const { routerStub } = vi.hoisted(() => ({
+  routerStub: { push: vi.fn(), currentRoute: { value: { name: 'deck' } } }
+}))
+
 vi.mock('@/layout-context/context', () => ({
   useLayoutContext: () => ({ answer: ref({ layout_mode: 'side-dock' }) })
 }))
 vi.mock('vue-router', async (importOriginal) => ({
   ...(await importOriginal()),
-  useRouter: () => ({ push: vi.fn(), currentRoute: { value: { name: 'deck' } } })
+  useRouter: () => routerStub
 }))
 vi.mock('@/stores/notice-store', () => ({ useNoticeStore: () => mockNotice }))
 

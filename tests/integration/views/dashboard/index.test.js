@@ -52,9 +52,14 @@ vi.mock('@/stores/notice-store', () => ({
 // must resolve. None of this behavior is under test here — it's covered
 // directly in deck-grid/index.test.js and actions-panel/index.test.js.
 
+const { dashboardRoute, routerStub } = vi.hoisted(() => {
+  const route = { name: 'dashboard', params: {} }
+  return { dashboardRoute: route, routerStub: { push: vi.fn(), currentRoute: { value: route } } }
+})
+
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: vi.fn(), currentRoute: { value: { name: 'dashboard' } } }),
-  useRoute: () => ({ name: 'dashboard', params: {} })
+  useRouter: () => routerStub,
+  useRoute: () => dashboardRoute
 }))
 
 vi.mock('@/composables/deck/actions', () => ({
