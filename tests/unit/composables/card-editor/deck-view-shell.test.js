@@ -54,11 +54,6 @@ describe('useDeckViewShell', () => {
     expect(shell.is_view.value).toBe(true)
   })
 
-  test('grid_size defaults to md', () => {
-    const shell = useDeckViewShell(makeModes(), root)
-    expect(shell.grid_size.value).toBe('md')
-  })
-
   describe('grid_size default from the content column width', () => {
     test('measures the content column of the root element against the md token', () => {
       useDeckViewShell(makeModes(), root)

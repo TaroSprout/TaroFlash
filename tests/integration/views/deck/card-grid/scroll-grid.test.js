@@ -708,12 +708,18 @@ describe('card-grid/scroll-grid', () => {
   })
 
   describe('align from the layout mode', () => {
+    const HOST_WIDTH = 1000
+    const XL_CELL_WIDTH = 260
+    const XL_GAP = 8
+    const XL_COLUMNS = Math.floor((HOST_WIDTH + XL_GAP) / (XL_CELL_WIDTH + XL_GAP))
+    const XL_USED_WIDTH = XL_COLUMNS * XL_CELL_WIDTH + (XL_COLUMNS - 1) * XL_GAP
+    const centred_x = (HOST_WIDTH - XL_USED_WIDTH) / 2
     let host
 
     function mountInHost(layout_mode) {
       layoutAnswer.current.value = { layout_mode }
       host = document.createElement('div')
-      host.style.width = '1000px'
+      host.style.width = `${HOST_WIDTH}px`
       document.body.appendChild(host)
 
       const search = makeSearch({
@@ -747,12 +753,12 @@ describe('card-grid/scroll-grid', () => {
 
     test('a desktop layout centers the columns in the free width', () => {
       mountInHost('desktop')
-      expect(reorderCaptured.opts.geometry.position(0).x).toBeGreaterThan(0)
+      expect(reorderCaptured.opts.geometry.position(0).x).toBe(centred_x)
     })
 
     test('the drag positions follow the layout mode when it changes', async () => {
       mountInHost('desktop')
-      expect(reorderCaptured.opts.geometry.position(0).x).toBeGreaterThan(0)
+      expect(reorderCaptured.opts.geometry.position(0).x).toBe(centred_x)
 
       layoutAnswer.current.value = { layout_mode: 'side-dock' }
       await nextTick()
@@ -773,7 +779,7 @@ describe('card-grid/scroll-grid', () => {
       await flushPromises()
 
       const first = wrapper.find('[data-testid="card-grid__item"]')
-      expect(first.element.style.transform).not.toBe('translate(0px, 0px)')
+      expect(first.element.style.transform).toBe(`translate(${centred_x}px, 0px)`)
     })
   })
 })
