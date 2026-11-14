@@ -6,7 +6,15 @@ import { createTestingPinia } from '@pinia/testing'
 import { page } from 'vite-plus/test/browser/context'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { shallowRef } from 'vue'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
+import { CHIP } from '@tests/helpers/status-chip'
+
+const status_chip = shallowRef(null)
+
+vi.mock('@/layout-context/context', () => ({
+  useLayoutContext: () => ({ status_chip })
+}))
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -73,6 +81,7 @@ const labelsIn = (testid) =>
     .map((button) => button.attributes('aria-label'))
 
 beforeEach(() => {
+  status_chip.value = null
   mountOverlayLayers()
 })
 
@@ -156,5 +165,58 @@ describe('SideDock — main keys', () => {
       getComputedStyle(wrapper.get('[data-testid="ui-kit-button__content"]').element).flexDirection
     ).toBe('column')
     expect(wrapper.get('[data-testid="ui-kit-button__badge"]').text()).toBe('3')
+  })
+})
+
+describe('SideDock — status chip', () => {
+  const styleOf = (name) =>
+    wrapper.get('[data-testid="side-dock"]').element.style.getPropertyValue(name)
+
+  test('with no chip it sets only the fallback move time', () => {
+    mountDock()
+
+    expect(styleOf('--status-chip-move')).toBe('0.5s')
+    expect(styleOf('--status-chip-shift')).toBe('')
+    expect(styleOf('--status-chip-top')).toBe('')
+    expect(styleOf('--status-chip-bottom')).toBe('')
+  })
+
+  test('a chip with a move time uses it for the move', () => {
+    status_chip.value = { ...CHIP, duration: 0.25 }
+    mountDock()
+
+    expect(styleOf('--status-chip-move')).toBe('0.25s')
+  })
+
+  test('a chip without a move time falls back to the default move', () => {
+    status_chip.value = { ...CHIP }
+    mountDock()
+
+    expect(styleOf('--status-chip-move')).toBe('0.5s')
+  })
+
+  test('a chip in the upper half starts the dock below the chip', () => {
+    status_chip.value = { ...CHIP }
+    mountDock()
+
+    expect(styleOf('--status-chip-shift')).toContain('px')
+    expect(styleOf('--status-chip-top')).toContain(`${CHIP.y + CHIP.height}px`)
+    expect(styleOf('--status-chip-bottom')).toBe('')
+  })
+
+  test('a chip at the lane foot ends the dock above the chip', () => {
+    status_chip.value = { ...CHIP, y: 800 }
+    mountDock()
+
+    expect(styleOf('--status-chip-bottom')).toContain('800px')
+    expect(styleOf('--status-chip-top')).toBe('')
+  })
+
+  test('a chip exactly at the vertical midpoint counts as upper half', () => {
+    status_chip.value = { ...CHIP, y: window.innerHeight / 2 - CHIP.height / 2 }
+    mountDock()
+
+    expect(styleOf('--status-chip-top')).not.toBe('')
+    expect(styleOf('--status-chip-bottom')).toBe('')
   })
 })
