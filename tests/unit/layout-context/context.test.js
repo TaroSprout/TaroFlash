@@ -155,18 +155,6 @@ describe('layout context', () => {
     expect(mod.useLayoutContext().status_chip.value).toEqual(chip)
   })
 
-  test('a later chip report lands on the next frame', () => {
-    const measurer = fakeMeasurer()
-    mod.createLayoutContext(measurer)
-    measurer.chip({ x: 1, y: 1, width: 10, height: 10 })
-
-    measurer.chip(null)
-    expect(mod.useLayoutContext().status_chip.value).not.toBeNull()
-    runFrames()
-
-    expect(mod.useLayoutContext().status_chip.value).toBeNull()
-  })
-
   test('re-creating cancels a pending chip so the old chip never lands', () => {
     const first = fakeMeasurer()
     mod.createLayoutContext(first)

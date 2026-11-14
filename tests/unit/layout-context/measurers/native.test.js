@@ -20,6 +20,7 @@ import {
   parseReport,
   parseStatusChip
 } from '@/layout-context/measurers/native'
+import { CHIP } from '../../../helpers/status-chip'
 
 function reportOf(width = 800, insets = { top: 1, right: 2, bottom: 3, left: 4 }) {
   return { width, insets }
@@ -63,17 +64,13 @@ describe('parseReport', () => {
   })
 })
 
-function chipOf(overrides = {}) {
-  return { x: 100, y: 10, width: 120, height: 36, ...overrides }
-}
-
 describe('parseStatusChip', () => {
   test('a valid chip parses to its frame', () => {
-    expect(parseStatusChip(chipOf())).toEqual(chipOf())
+    expect(parseStatusChip(CHIP)).toEqual(CHIP)
   })
 
   test('a positive duration is kept', () => {
-    expect(parseStatusChip(chipOf({ duration: 0.35 }))).toEqual(chipOf({ duration: 0.35 }))
+    expect(parseStatusChip({ ...CHIP, duration: 0.35 })).toEqual({ ...CHIP, duration: 0.35 })
   })
 
   test.each([
@@ -82,11 +79,11 @@ describe('parseStatusChip', () => {
     ['NaN', NaN],
     ['a string', '0.3']
   ])('a duration of %s is dropped while the chip stays valid', (_label, duration) => {
-    expect(parseStatusChip(chipOf({ duration }))).toEqual(chipOf())
+    expect(parseStatusChip({ ...CHIP, duration })).toEqual(CHIP)
   })
 
   test('a zero or negative x and y are valid', () => {
-    expect(parseStatusChip(chipOf({ x: 0, y: -4 }))).toEqual(chipOf({ x: 0, y: -4 }))
+    expect(parseStatusChip({ ...CHIP, x: 0, y: -4 })).toEqual({ ...CHIP, x: 0, y: -4 })
   })
 
   test.each([
@@ -97,12 +94,12 @@ describe('parseStatusChip', () => {
     ['a missing y', { x: 1, width: 10, height: 10 }],
     ['a missing width', { x: 1, y: 1, height: 10 }],
     ['a missing height', { x: 1, y: 1, width: 10 }],
-    ['a non-numeric x', chipOf({ x: '1' })],
-    ['an infinite y', chipOf({ y: Infinity })],
-    ['a NaN x', chipOf({ x: NaN })],
-    ['a zero width', chipOf({ width: 0 })],
-    ['a negative height', chipOf({ height: -3 })],
-    ['an infinite width', chipOf({ width: Infinity })]
+    ['a non-numeric x', { ...CHIP, x: '1' }],
+    ['an infinite y', { ...CHIP, y: Infinity }],
+    ['a NaN x', { ...CHIP, x: NaN }],
+    ['a zero width', { ...CHIP, width: 0 }],
+    ['a negative height', { ...CHIP, height: -3 }],
+    ['an infinite width', { ...CHIP, width: Infinity }]
   ])('%s is rejected', (_label, value) => {
     expect(parseStatusChip(value)).toBeUndefined()
   })
@@ -110,9 +107,9 @@ describe('parseStatusChip', () => {
 
 describe('parseReport with a status chip', () => {
   test('a valid chip rides along on the report', () => {
-    expect(parseReport({ ...reportOf(), status_chip: chipOf() })).toEqual({
+    expect(parseReport({ ...reportOf(), status_chip: CHIP })).toEqual({
       ...reportOf(),
-      status_chip: chipOf()
+      status_chip: CHIP
     })
   })
 
@@ -121,14 +118,14 @@ describe('parseReport with a status chip', () => {
   })
 
   test('a malformed chip is dropped and the measurement survives', () => {
-    const parsed = parseReport({ ...reportOf(), status_chip: chipOf({ width: 0 }) })
+    const parsed = parseReport({ ...reportOf(), status_chip: { ...CHIP, width: 0 } })
 
     expect(parsed).toEqual(reportOf())
     expect(parsed).not.toHaveProperty('status_chip')
   })
 
   test('a valid chip does not rescue an invalid measurement', () => {
-    expect(parseReport({ ...reportOf(0), status_chip: chipOf() })).toBeUndefined()
+    expect(parseReport({ ...reportOf(0), status_chip: CHIP })).toBeUndefined()
   })
 })
 
@@ -252,7 +249,7 @@ describe('createNativeMeasurer', () => {
   })
 
   test('starting values with a chip report the measurement without the chip, then the chip', () => {
-    window.__LAYOUT_START__ = { ...reportOf(390), status_chip: chipOf() }
+    window.__LAYOUT_START__ = { ...reportOf(390), status_chip: CHIP }
     const report = vi.fn()
     const chip = vi.fn()
 
@@ -260,7 +257,7 @@ describe('createNativeMeasurer', () => {
 
     expect(report).toHaveBeenCalledWith(reportOf(390))
     expect(chip).toHaveBeenCalledTimes(1)
-    expect(chip).toHaveBeenCalledWith(chipOf())
+    expect(chip).toHaveBeenCalledWith(CHIP)
   })
 
   test('starting values without a chip do not report a chip', () => {
@@ -273,7 +270,7 @@ describe('createNativeMeasurer', () => {
   })
 
   test('starting values with a chip tolerate a missing chip callback', () => {
-    window.__LAYOUT_START__ = { ...reportOf(390), status_chip: chipOf() }
+    window.__LAYOUT_START__ = { ...reportOf(390), status_chip: CHIP }
     const report = vi.fn()
 
     expect(() => createNativeMeasurer().start(report)).not.toThrow()
@@ -285,10 +282,10 @@ describe('createNativeMeasurer', () => {
     const chip = vi.fn()
     createNativeMeasurer().start(report, chip)
 
-    layout.listeners.measure({ ...reportOf(500), status_chip: chipOf({ duration: 0.3 }) })
+    layout.listeners.measure({ ...reportOf(500), status_chip: { ...CHIP, duration: 0.3 } })
 
     expect(report).toHaveBeenCalledWith(reportOf(500), undefined)
-    expect(chip).toHaveBeenCalledWith(chipOf({ duration: 0.3 }))
+    expect(chip).toHaveBeenCalledWith({ ...CHIP, duration: 0.3 })
   })
 
   test('a measure message without a chip sends null', () => {
@@ -304,7 +301,7 @@ describe('createNativeMeasurer', () => {
     const chip = vi.fn()
     createNativeMeasurer().start(vi.fn(), chip)
 
-    layout.listeners.measure({ ...reportOf(500), status_chip: chipOf({ height: 0 }) })
+    layout.listeners.measure({ ...reportOf(500), status_chip: { ...CHIP, height: 0 } })
 
     expect(chip).toHaveBeenCalledWith(null)
   })
@@ -314,7 +311,7 @@ describe('createNativeMeasurer', () => {
     const chip = vi.fn()
     createNativeMeasurer().start(report, chip)
 
-    layout.listeners.rotate({ ...reportOf(700), status_chip: chipOf() })
+    layout.listeners.rotate({ ...reportOf(700), status_chip: CHIP })
 
     expect(report).toHaveBeenCalledWith(reportOf(700), 'rotation')
     expect(chip).not.toHaveBeenCalled()
@@ -324,9 +321,7 @@ describe('createNativeMeasurer', () => {
     const report = vi.fn()
     createNativeMeasurer().start(report)
 
-    expect(() =>
-      layout.listeners.measure({ ...reportOf(500), status_chip: chipOf() })
-    ).not.toThrow()
+    expect(() => layout.listeners.measure({ ...reportOf(500), status_chip: CHIP })).not.toThrow()
     expect(report).toHaveBeenCalledWith(reportOf(500), undefined)
   })
 
@@ -334,7 +329,7 @@ describe('createNativeMeasurer', () => {
     const chip = vi.fn()
     createNativeMeasurer().start(vi.fn(), chip)
 
-    layout.listeners.measure({ width: 0, status_chip: chipOf() })
+    layout.listeners.measure({ width: 0, status_chip: CHIP })
 
     expect(chip).not.toHaveBeenCalled()
   })
@@ -344,9 +339,9 @@ describe('createNativeMeasurer', () => {
     const chip = vi.fn()
     createNativeMeasurer().start(report, chip)
 
-    layout.listeners.chip({ ...reportOf(500), status_chip: chipOf({ x: 140 }) })
+    layout.listeners.chip({ ...reportOf(500), status_chip: { ...CHIP, x: 140 } })
 
-    expect(chip).toHaveBeenCalledWith(chipOf({ x: 140 }))
+    expect(chip).toHaveBeenCalledWith({ ...CHIP, x: 140 })
     expect(report).not.toHaveBeenCalled()
   })
 
@@ -354,7 +349,7 @@ describe('createNativeMeasurer', () => {
     const chip = vi.fn()
     createNativeMeasurer().start(vi.fn(), chip)
 
-    layout.listeners.chip({ status_chip: chipOf() })
+    layout.listeners.chip({ status_chip: CHIP })
     vi.advanceTimersByTime(1000)
 
     expect(web.start).toHaveBeenCalledTimes(1)
@@ -362,7 +357,7 @@ describe('createNativeMeasurer', () => {
 
   test.each([
     ['no chip', { width: 500 }],
-    ['a malformed chip', { status_chip: chipOf({ width: -1 }) }],
+    ['a malformed chip', { status_chip: { ...CHIP, width: -1 } }],
     ['null', null],
     ['a non-object', 'chip']
   ])('a chip event with %s sends null', (_label, message) => {
@@ -377,7 +372,7 @@ describe('createNativeMeasurer', () => {
   test('a chip event tolerates a missing chip callback', () => {
     createNativeMeasurer().start(vi.fn())
 
-    expect(() => layout.listeners.chip({ status_chip: chipOf() })).not.toThrow()
+    expect(() => layout.listeners.chip({ status_chip: CHIP })).not.toThrow()
   })
 
   test('stop unlistens the chip event', () => {
@@ -395,8 +390,8 @@ describe('createNativeMeasurer', () => {
     measurer.start(vi.fn(), chip)
     measurer.stop()
 
-    layout.listeners.chip({ status_chip: chipOf() })
-    layout.listeners.measure({ ...reportOf(500), status_chip: chipOf() })
+    layout.listeners.chip({ status_chip: CHIP })
+    layout.listeners.measure({ ...reportOf(500), status_chip: CHIP })
 
     expect(chip).not.toHaveBeenCalled()
   })

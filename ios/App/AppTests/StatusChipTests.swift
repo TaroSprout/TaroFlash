@@ -4,12 +4,7 @@ import Capacitor
 @testable import App
 
 final class StatusChipTests: XCTestCase {
-    private let insets = UIEdgeInsets(top: 47, left: 3, bottom: 34, right: 5)
-    private let island = CGRect(x: 120, y: 11, width: 126, height: 37)
-
-    private func chipDict(_ report: [String: Any]) -> [String: Any]? {
-        return report[StatusChip.reportKey] as? [String: Any]
-    }
+    private let island = LayoutFixtures.island
 
     func testPickIsNilForNoRegions() {
         XCTAssertNil(StatusChip.pick(from: []))
@@ -39,7 +34,7 @@ final class StatusChipTests: XCTestCase {
     func testMakeProducesExactlyTheFourFrameKeysAsDoubles() {
         let chip = StatusChip.make(frame: island)
 
-        XCTAssertEqual(Set(chip.keys), ["x", "y", "width", "height"])
+        XCTAssertEqual(Set(chip.keys), Set(LayoutFixtures.frameKeys))
         XCTAssertEqual(chip["x"] as? Double, 120)
         XCTAssertEqual(chip["y"] as? Double, 11)
         XCTAssertEqual(chip["width"] as? Double, 126)
@@ -57,7 +52,7 @@ final class StatusChipTests: XCTestCase {
     }
 
     func testFrameIsNilForEachMissingKey() {
-        for key in ["x", "y", "width", "height"] {
+        for key in LayoutFixtures.frameKeys {
             var chip = StatusChip.make(frame: island)
             chip.removeValue(forKey: key)
 
@@ -73,8 +68,8 @@ final class StatusChipTests: XCTestCase {
     }
 
     func testFrameIsNilForNaNAndInfiniteValues() {
-        for key in ["x", "y", "width", "height"] {
-            for bad in [Double.nan, Double.infinity, -Double.infinity] {
+        for key in LayoutFixtures.frameKeys {
+            for bad in LayoutFixtures.nonFinite {
                 var chip = StatusChip.make(frame: island)
                 chip[key] = bad
 
@@ -103,71 +98,52 @@ final class StatusChipTests: XCTestCase {
     }
 
     func testWithDurationAddsDurationToTheChip() throws {
-        let report = LayoutReport.make(width: 390, insets: insets, chip: island)
+        let report = LayoutFixtures.report(chip: island)
         let timed = StatusChip.withDuration(report, 0.35)
-        let chip = try XCTUnwrap(chipDict(timed))
+        let chip = try XCTUnwrap(LayoutFixtures.chipDict(timed))
 
         XCTAssertEqual(chip["duration"] as? Double, 0.35)
         XCTAssertEqual(chip["x"] as? Double, 120)
     }
 
     func testWithDurationLeavesMeasurementKeysUntouched() {
-        let report = LayoutReport.make(width: 390, insets: insets, chip: island)
+        let report = LayoutFixtures.report(chip: island)
         let timed = StatusChip.withDuration(report, 0.35)
 
         XCTAssertEqual(timed["width"] as? Double, 390)
-        XCTAssertTrue(NSDictionary(dictionary: timed["insets"] as! [String: Any])
-            .isEqual(to: report["insets"] as! [String: Any]))
+        XCTAssertEqual(LayoutFixtures.insetsDict(timed), LayoutFixtures.insetsDict(report))
     }
 
-    func testWithDurationOfZeroReturnsTheReportUnchanged() {
-        let report = LayoutReport.make(width: 390, insets: insets, chip: island)
+    func testWithDurationOfZeroNegativeOrNonFiniteReturnsTheReportUnchanged() {
+        let report = LayoutFixtures.report(chip: island)
 
-        XCTAssertTrue(NSDictionary(dictionary: StatusChip.withDuration(report, 0)).isEqual(to: report))
-    }
+        for bad in [0, -0.3, .nan, .infinity] {
+            let timed = StatusChip.withDuration(report, bad)
 
-    func testWithDurationOfNegativeReturnsTheReportUnchanged() {
-        let report = LayoutReport.make(width: 390, insets: insets, chip: island)
-
-        XCTAssertTrue(NSDictionary(dictionary: StatusChip.withDuration(report, -0.3)).isEqual(to: report))
-    }
-
-    func testWithDurationOfNaNReturnsTheReportUnchanged() {
-        let report = LayoutReport.make(width: 390, insets: insets, chip: island)
-        let timed = StatusChip.withDuration(report, .nan)
-
-        XCTAssertNil(chipDict(timed)?["duration"])
-        XCTAssertNotNil(LayoutReport.startScriptSource(for: timed))
-        XCTAssertTrue(NSDictionary(dictionary: timed).isEqual(to: report))
-    }
-
-    func testWithDurationOfInfinityReturnsTheReportUnchanged() {
-        let report = LayoutReport.make(width: 390, insets: insets, chip: island)
-        let timed = StatusChip.withDuration(report, .infinity)
-
-        XCTAssertNil(chipDict(timed)?["duration"])
-        XCTAssertNotNil(LayoutReport.startScriptSource(for: timed))
-        XCTAssertTrue(NSDictionary(dictionary: timed).isEqual(to: report))
+            XCTAssertNil(LayoutFixtures.chipDict(timed)?["duration"], "\(bad)")
+            XCTAssertNotNil(LayoutReport.startScriptSource(for: timed), "\(bad)")
+            assertSameReport(timed, report)
+        }
     }
 
     func testWithDurationWithoutAChipReturnsTheReportUnchanged() {
-        let report = LayoutReport.make(width: 390, insets: insets)
+        let report = LayoutFixtures.report()
         let timed = StatusChip.withDuration(report, 0.35)
 
         XCTAssertNil(timed[StatusChip.reportKey])
-        XCTAssertTrue(NSDictionary(dictionary: timed).isEqual(to: report))
+        assertSameReport(timed, report)
     }
 
     func testWithoutRemovesTheChipOnly() {
-        let report = LayoutReport.make(width: 390, insets: insets, chip: island)
+        let report = LayoutFixtures.report(chip: island)
         let bare = StatusChip.without(report)
 
         XCTAssertEqual(Set(bare.keys), ["width", "insets"])
     }
 
     func testMakeWithAChipEmitsTheShapeParseStatusChipAccepts() throws {
-        let report = LayoutReport.make(width: 390, insets: insets, chip: island)
-        let chip = try XCTUnwrap(chipDict(report))
+        let report = LayoutFixtures.report(chip: island)
+        let chip = try XCTUnwrap(LayoutFixtures.chipDict(report))
 
         XCTAssertEqual(Set(report.keys), ["width", "insets", "status_chip"])
         XCTAssertTrue(chip.values.allSatisfy { ($0 as? Double)?.isFinite == true })
@@ -176,7 +152,7 @@ final class StatusChipTests: XCTestCase {
     }
 
     func testStartScriptSourceCarriesTheChip() throws {
-        let report = LayoutReport.make(width: 390, insets: insets, chip: island)
+        let report = LayoutFixtures.report(chip: island)
         let source = try XCTUnwrap(LayoutReport.startScriptSource(for: report))
 
         XCTAssertTrue(source.contains("\"status_chip\""))
@@ -187,59 +163,59 @@ final class StatusChipTests: XCTestCase {
     }
 
     func testIsSameLayoutIsFalseWithoutALastReport() {
-        let report = LayoutReport.make(width: 390, insets: insets, chip: island)
+        let report = LayoutFixtures.report(chip: island)
 
         XCTAssertFalse(LayoutReport.isSameLayout(report, as: nil))
     }
 
     func testIsSameLayoutIgnoresAChipOnlyDifference() {
-        let last = LayoutReport.make(width: 390, insets: insets, chip: island)
-        let next = LayoutReport.make(width: 390, insets: insets, chip: island.offsetBy(dx: 10, dy: 0))
+        let last = LayoutFixtures.report(chip: island)
+        let next = LayoutFixtures.report(chip: island.offsetBy(dx: 10, dy: 0))
 
         XCTAssertTrue(LayoutReport.isSameLayout(next, as: last))
     }
 
     func testIsSameLayoutIgnoresAChipAppearingOrVanishing() {
-        let bare = LayoutReport.make(width: 390, insets: insets)
-        let chipped = LayoutReport.make(width: 390, insets: insets, chip: island)
+        let bare = LayoutFixtures.report()
+        let chipped = LayoutFixtures.report(chip: island)
 
         XCTAssertTrue(LayoutReport.isSameLayout(chipped, as: bare))
         XCTAssertTrue(LayoutReport.isSameLayout(bare, as: chipped))
     }
 
     func testIsSameLayoutIsFalseWhenWidthDiffers() {
-        let last = LayoutReport.make(width: 390, insets: insets, chip: island)
-        let next = LayoutReport.make(width: 844, insets: insets, chip: island)
+        let last = LayoutFixtures.report(chip: island)
+        let next = LayoutFixtures.report(width: 844, chip: island)
 
         XCTAssertFalse(LayoutReport.isSameLayout(next, as: last))
     }
 
     func testIsSameLayoutIsFalseWhenAnInsetDiffers() {
         let changed = UIEdgeInsets(top: 20, left: 3, bottom: 34, right: 5)
-        let last = LayoutReport.make(width: 390, insets: insets, chip: island)
-        let next = LayoutReport.make(width: 390, insets: changed, chip: island)
+        let last = LayoutFixtures.report(chip: island)
+        let next = LayoutFixtures.report(insets: changed, chip: island)
 
         XCTAssertFalse(LayoutReport.isSameLayout(next, as: last))
     }
 
     func testIsRepeatSeesAChipOnlyDifferenceThatIsSameLayoutIgnores() {
-        let last = LayoutReport.make(width: 390, insets: insets, chip: island)
-        let next = LayoutReport.make(width: 390, insets: insets, chip: island.offsetBy(dx: 10, dy: 0))
+        let last = LayoutFixtures.report(chip: island)
+        let next = LayoutFixtures.report(chip: island.offsetBy(dx: 10, dy: 0))
 
         XCTAssertFalse(LayoutReport.isRepeat(next, of: last))
         XCTAssertTrue(LayoutReport.isSameLayout(next, as: last))
     }
 
     func testIsRepeatIsTrueForIdenticalReportsWithAChip() {
-        let last = LayoutReport.make(width: 390, insets: insets, chip: island)
-        let next = LayoutReport.make(width: 390, insets: insets, chip: island)
+        let last = LayoutFixtures.report(chip: island)
+        let next = LayoutFixtures.report(chip: island)
 
         XCTAssertTrue(LayoutReport.isRepeat(next, of: last))
     }
 
     func testIsRepeatIsFalseWhenAChipAppears() {
-        let last = LayoutReport.make(width: 390, insets: insets)
-        let next = LayoutReport.make(width: 390, insets: insets, chip: island)
+        let last = LayoutFixtures.report()
+        let next = LayoutFixtures.report(chip: island)
 
         XCTAssertFalse(LayoutReport.isRepeat(next, of: last))
     }
