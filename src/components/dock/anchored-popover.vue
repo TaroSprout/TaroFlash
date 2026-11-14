@@ -51,7 +51,9 @@ const box_style = computed(() => {
 })
 
 function clamp(value: number, room: number) {
-  return Math.max(SCREEN_EDGE, Math.min(value, room - SCREEN_EDGE))
+  const upper = Math.min(value, room - SCREEN_EDGE)
+
+  return Math.max(SCREEN_EDGE, upper)
 }
 
 function keyboardClearance(): number | null {
