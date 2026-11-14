@@ -145,7 +145,12 @@ function onClick(e: MouseEvent) {
     ]"
   >
     <div class="btn-content" data-testid="ui-kit-button__content">
-      <ui-icon v-if="iconLeft" class="btn-icon btn-icon--left" :src="iconLeft" />
+      <ui-icon
+        v-if="iconLeft"
+        data-testid="ui-kit-button__icon-left"
+        class="btn-icon btn-icon--left"
+        :src="iconLeft"
+      />
       <div v-if="!iconOnly" class="btn-label" data-testid="ui-kit-button__label">
         <slot></slot>
       </div>
@@ -156,7 +161,12 @@ function onClick(e: MouseEvent) {
       >
         {{ badge }}
       </span>
-      <ui-icon v-if="iconRight" class="btn-icon btn-icon--right" :src="iconRight" />
+      <ui-icon
+        v-if="iconRight"
+        data-testid="ui-kit-button__icon-right"
+        class="btn-icon btn-icon--right"
+        :src="iconRight"
+      />
     </div>
 
     <div v-if="has_trailing" class="btn-trailing" data-testid="ui-kit-button__trailing">
