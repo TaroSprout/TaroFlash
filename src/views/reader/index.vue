@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { overlayTarget } from '@/layout-context/overlay-layers'
 import { computed, nextTick, onBeforeUnmount, provide, ref, useTemplateRef, watch } from 'vue'
 import { useLessonReader, lessonReaderKey } from './composables/lesson-reader'
 import { useReaderProgress } from './composables/reader-progress'
@@ -82,7 +83,7 @@ const { viewport_width, viewport_height, stage } = useResizeFreeze({
   phase: () => phase.value
 })
 
-const layout = useReaderLayout({ width: viewport_width, height: viewport_height })
+const layout = useReaderLayout({ width: viewport_width, height: viewport_height, el: viewport })
 // On desktop the controls show the settings as a popover; the sheet is mobile's.
 const is_mobile = computed(() => layout.value.mode === 'phone')
 const two_page = computed(() => layout.value.two_page)
@@ -254,7 +255,13 @@ watch(layout, reflowLayout, { immediate: true })
 </script>
 
 <template>
-  <section data-testid="reader" class="relative" :class="READER_FRAME_CLASS" :style="reader_style">
+  <section
+    data-testid="reader"
+    data-column="reader"
+    class="relative"
+    :class="READER_FRAME_CLASS"
+    :style="reader_style"
+  >
     <div
       ref="viewport"
       data-testid="reader__viewport"
@@ -349,21 +356,23 @@ watch(layout, reflowLayout, { immediate: true })
       @play-from-here="playFromHere"
     />
 
-    <transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
-      <div
-        v-if="settings_open && is_mobile"
-        data-testid="reader__settings"
-        class="fixed inset-0 z-40 flex items-end justify-center sm:items-center"
-      >
-        <div class="absolute inset-0 bg-ink/20" @pointerdown.self="settings_open = false" />
+    <Teleport defer :to="overlayTarget('stack')">
+      <transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
         <div
-          data-station="float"
-          class="relative max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-7 bg-surface px-safe-[var(--dock-px,0px)] pt-(--dock-pt) pb-safe-0 shadow-lg ring-1 ring-line sm:rounded-7"
+          v-if="settings_open && is_mobile"
+          data-testid="reader__settings"
+          class="pointer-events-auto fixed inset-0 z-40 flex items-end justify-center @min-[640px]/stack:items-center"
         >
-          <reader-settings :player="player" @close="settings_open = false" />
+          <div class="absolute inset-0 bg-ink/20" @pointerdown.self="settings_open = false" />
+          <div
+            data-station="float"
+            class="relative max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-7 bg-surface px-safe-[var(--dock-px,0px)] pt-(--dock-pt) pb-safe-0 shadow-lg ring-1 ring-line @min-[640px]/stack:rounded-7"
+          >
+            <reader-settings :player="player" @close="settings_open = false" />
+          </div>
         </div>
-      </div>
-    </transition>
+      </transition>
+    </Teleport>
 
     <audio ref="audio" data-testid="reader__audio" :src="audio_url ?? undefined" class="hidden" />
   </section>
