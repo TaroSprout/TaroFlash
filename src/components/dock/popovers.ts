@@ -144,7 +144,11 @@ export function useDockKeyElement(name: string): Readonly<Ref<HTMLElement | null
 export function useDockPopoverLayer(name: string): ComputedRef<Layer | undefined> {
   const store = useOverlayStore()
 
-  return computed(() => store.find(entries.value.get(name)?.layer_id))
+  return computed(() => {
+    const layer_id = entries.value.get(name)?.layer_id
+
+    return store.find(layer_id)
+  })
 }
 
 export function useDockPopoverOpener(
@@ -203,6 +207,8 @@ export function useDockPopover(
 
     if (is_open.value) return
 
+    const closes_on = new Set(DEFAULT_CLOSES_ON)
+
     store.add({
       id: layer_id,
       weight: 'light',
@@ -211,7 +217,7 @@ export function useDockPopover(
         side: () => (side.value === 'left' ? 'left' : 'top')
       },
       opener: currentOpener,
-      closes_on: new Set(DEFAULT_CLOSES_ON),
+      closes_on,
       onClose: onLayerClose
     })
     store.setSurface(layer_id, panel.value ?? undefined)
