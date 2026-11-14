@@ -127,6 +127,7 @@ function onClick(e: MouseEvent) {
       `ui-kit-btn--${variant}`,
       {
         'ui-kit-btn--icon-only': iconOnly,
+        'ui-kit-btn--badged': badge !== undefined,
         'ui-kit-btn--vertical': vertical,
         'ui-kit-btn--neutral': neutral,
         'ui-kit-btn--inverted': inverted,
@@ -369,6 +370,12 @@ function onClick(e: MouseEvent) {
      out too narrow and the button visually overflows it. */
   width: var(--btn-height);
   aspect-ratio: 1/1;
+}
+
+.ui-kit-btn.ui-kit-btn--icon-only.ui-kit-btn--badged {
+  width: max-content;
+  min-width: var(--btn-height);
+  aspect-ratio: auto;
 }
 
 .ui-kit-btn.ui-kit-btn--vertical {
