@@ -96,7 +96,7 @@ describe('DashboardShell (views/dashboard/dashboard-shell.vue)', () => {
   })
 
   test('bottom-dock keeps the shell centred by auto margins under its width cap', async () => {
-    const { shell } = await mountShellInFrame(400, 1100)
+    const { shell } = await mountShellInFrame(400, 1000)
     const style = getComputedStyle(shell)
 
     expect(parseFloat(style.marginLeft)).toBeGreaterThan(0)

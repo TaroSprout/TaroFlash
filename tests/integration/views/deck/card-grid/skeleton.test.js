@@ -1,7 +1,13 @@
-import { describe, test, expect, vi } from 'vite-plus/test'
+import '@/styles/main.css'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, shallowRef } from 'vue'
 import CardGridSkeleton from '@/views/deck/card-grid/skeleton.vue'
+
+const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { current: null } }))
+vi.mock('@/layout-context/context', () => ({
+  useLayoutContext: () => ({ answer: layoutAnswer.current })
+}))
 
 // Stub GSAP so card transition hooks don't error
 vi.mock('gsap', () => ({ gsap: { fromTo: vi.fn(), to: vi.fn() } }))
@@ -45,6 +51,10 @@ function mountSkeleton(props = {}) {
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
+
+beforeEach(() => {
+  layoutAnswer.current = shallowRef({ layout_mode: 'desktop' })
+})
 
 describe('CardGridSkeleton (card-grid/skeleton.vue)', () => {
   // ── default props ──────────────────────────────────────────────────────────
@@ -172,5 +182,51 @@ describe('CardGridSkeleton (card-grid/skeleton.vue)', () => {
     const wrapper = mountSkeleton()
     expect(wrapper.find('[data-testid="card-grid-skeleton"]').exists()).toBe(true)
     expect(wrapper.findAll('[data-testid="card-grid-skeleton__item"]')).toHaveLength(40)
+  })
+
+  describe('grid alignment from the layout mode', () => {
+    let host
+
+    function mountAttached(props = {}) {
+      host = document.createElement('div')
+      host.style.width = '1000px'
+      document.body.appendChild(host)
+
+      return shallowMount(CardGridSkeleton, {
+        props,
+        attachTo: host,
+        global: { stubs: { Card: CardStub } }
+      })
+    }
+
+    function justify(wrapper) {
+      return getComputedStyle(wrapper.find('.grid').element).justifyContent
+    }
+
+    afterEach(() => host?.remove())
+
+    test('centers the grid in a desktop layout', () => {
+      expect(justify(mountAttached())).toBe('center')
+    })
+
+    test('start-aligns the grid in a side-dock layout', () => {
+      layoutAnswer.current.value = { layout_mode: 'side-dock' }
+      expect(justify(mountAttached())).not.toBe('center')
+    })
+
+    test('re-aligns when the layout mode changes', async () => {
+      const wrapper = mountAttached()
+      expect(justify(wrapper)).toBe('center')
+
+      layoutAnswer.current.value = { layout_mode: 'side-dock' }
+      await wrapper.vm.$nextTick()
+
+      expect(justify(wrapper)).not.toBe('center')
+    })
+
+    test('centers before the layout answer exists', () => {
+      layoutAnswer.current.value = null
+      expect(justify(mountAttached())).toBe('center')
+    })
   })
 })

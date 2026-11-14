@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref, shallowRef } from 'vue'
 
 // Wraps the real useWindowVirtualizer so existing tests keep exercising real
 // geometry, while exposing a spy on the returned virtualizer's `measure` so
@@ -65,6 +65,11 @@ vi.mock('@/composables/ui/press-hold', () => ({
 vi.mock('@/utils/animations/list-item', () => ({
   liftListItem: liftListItemMock,
   dropListItem: dropListItemMock
+}))
+
+const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { current: null } }))
+vi.mock('@/layout-context/context', () => ({
+  useLayoutContext: () => ({ answer: layoutAnswer.current })
 }))
 
 const GridItemStub = defineComponent({
@@ -138,6 +143,7 @@ function mountScrollGrid(editor = makeEditor(), shell = makeShell(), search = ma
 
 describe('card-grid/scroll-grid', () => {
   beforeEach(() => {
+    layoutAnswer.current = shallowRef({ layout_mode: 'desktop' })
     localStorage.clear()
     reorderStartMock.mockClear()
     pressHoldArmMock.mockClear()
@@ -698,6 +704,76 @@ describe('card-grid/scroll-grid', () => {
       expect(reorderCaptured.opts.geometry.position(0)).toEqual(
         expect.objectContaining({ x: expect.any(Number), y: expect.any(Number) })
       )
+    })
+  })
+
+  describe('align from the layout mode', () => {
+    let host
+
+    function mountInHost(layout_mode) {
+      layoutAnswer.current.value = { layout_mode }
+      host = document.createElement('div')
+      host.style.width = '1000px'
+      document.body.appendChild(host)
+
+      const search = makeSearch({
+        displayed_cards: Array.from({ length: 5 }, (_, i) => ({
+          id: i + 1,
+          client_id: `c${i + 1}`,
+          front_text: 'q',
+          back_text: 'a'
+        }))
+      })
+
+      return shallowMount(ScrollGrid, {
+        attachTo: host,
+        global: {
+          provide: {
+            [cardEditorKey]: makeEditor(),
+            [deckViewShellKey]: makeShell({ grid_size: 'xl' }),
+            [cardSearchKey]: search
+          },
+          stubs: { GridItem: GridItemStub }
+        }
+      })
+    }
+
+    afterEach(() => host?.remove())
+
+    test('a side-dock layout starts the first column at the left edge', () => {
+      mountInHost('side-dock')
+      expect(reorderCaptured.opts.geometry.position(0).x).toBe(0)
+    })
+
+    test('a desktop layout centers the columns in the free width', () => {
+      mountInHost('desktop')
+      expect(reorderCaptured.opts.geometry.position(0).x).toBeGreaterThan(0)
+    })
+
+    test('the drag positions follow the layout mode when it changes', async () => {
+      mountInHost('desktop')
+      expect(reorderCaptured.opts.geometry.position(0).x).toBeGreaterThan(0)
+
+      layoutAnswer.current.value = { layout_mode: 'side-dock' }
+      await nextTick()
+
+      expect(reorderCaptured.opts.geometry.position(0).x).toBe(0)
+    })
+
+    test('rendered cards sit at the left edge in a side-dock layout', async () => {
+      const wrapper = mountInHost('side-dock')
+      await flushPromises()
+
+      const first = wrapper.find('[data-testid="card-grid__item"]')
+      expect(first.element.style.transform).toBe('translate(0px, 0px)')
+    })
+
+    test('rendered cards are offset from the left edge in a desktop layout', async () => {
+      const wrapper = mountInHost('desktop')
+      await flushPromises()
+
+      const first = wrapper.find('[data-testid="card-grid__item"]')
+      expect(first.element.style.transform).not.toBe('translate(0px, 0px)')
     })
   })
 })
