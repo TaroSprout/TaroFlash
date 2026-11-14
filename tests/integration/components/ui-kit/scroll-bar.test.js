@@ -1,6 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { page } from 'vite-plus/test/browser/context'
 import UiScrollBar from '@/components/ui-kit/scroll-bar.vue'
 import '@/styles/main.css'
 
@@ -8,11 +7,13 @@ import '@/styles/main.css'
 
 let _activeWrappers = []
 
-beforeEach(() => page.viewport(900, 600))
+let _activeHosts = []
 
 afterEach(() => {
   for (const w of _activeWrappers) w.unmount()
   _activeWrappers = []
+  for (const h of _activeHosts) h.remove()
+  _activeHosts = []
 })
 
 async function waitForUpdate() {
@@ -22,9 +23,16 @@ async function waitForUpdate() {
 
 // Consumers give the bar a real fixed height via CSS — give it one here so the
 // track/thumb geometry math has something to work with.
-function mountScrollBar(props = {}, { trackHeight = 100 } = {}) {
+function mountScrollBar(props = {}, { trackHeight = 100, layout_mode = 'desktop' } = {}) {
+  let attachTo = document.body
+  if (layout_mode) {
+    attachTo = document.createElement('div')
+    attachTo.setAttribute('data-layout-mode', layout_mode)
+    document.body.appendChild(attachTo)
+    _activeHosts.push(attachTo)
+  }
   const wrapper = mount(UiScrollBar, {
-    attachTo: document.body,
+    attachTo,
     props: { progress: 0, visible_fraction: 0.25, ...props },
     attrs: { style: `height: ${trackHeight}px` }
   })
@@ -200,20 +208,28 @@ describe('UiScrollBar — pointercancel and unmount leave dragging false with ca
 // ── Visibility variant ──────────────────────────────────────────
 
 describe('UiScrollBar — track visibility', () => {
-  test('is hidden below 832px wide', async () => {
-    await page.viewport(800, 600)
-    const wrapper = mountScrollBar()
+  test.each(['side-dock', 'desktop'])(
+    'is shown in the %s layout with a fine pointer',
+    async (layout_mode) => {
+      const wrapper = mountScrollBar({}, { layout_mode })
+      await waitForUpdate()
+
+      expect(getComputedStyle(track(wrapper).element).display).toBe('block')
+    }
+  )
+
+  test('is hidden in the bottom-dock layout', async () => {
+    const wrapper = mountScrollBar({}, { layout_mode: 'bottom-dock' })
     await waitForUpdate()
 
     expect(getComputedStyle(track(wrapper).element).display).toBe('none')
   })
 
-  test('is shown from 832px wide with a fine pointer', async () => {
-    await page.viewport(900, 600)
-    const wrapper = mountScrollBar()
+  test('is hidden before any layout answer exists', async () => {
+    const wrapper = mountScrollBar({}, { layout_mode: null })
     await waitForUpdate()
 
-    expect(getComputedStyle(track(wrapper).element).display).toBe('block')
+    expect(getComputedStyle(track(wrapper).element).display).toBe('none')
   })
 })
 

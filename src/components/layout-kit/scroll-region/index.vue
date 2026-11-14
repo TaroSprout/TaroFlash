@@ -81,10 +81,10 @@ const { overflowing, progress, visible_fraction, scrollToProgress } =
   );
 }
 
-/* Keep this width in step with `ui-kit/scroll-bar.vue`'s `min-[832px]`: below it the bar costs
-   more width than it earns, so the gutter and the bar drop out together. */
-@media (pointer: fine) and (min-width: 52rem) {
-  .scroll-region {
+/* Switch on the same layout modes and fine pointer as `ui-kit/scroll-bar.vue`'s `block` variants, so
+   the gutter is never reserved without a bar in it, or a bar shown without a gutter. */
+@media (pointer: fine) {
+  :where([data-layout-mode='side-dock'], [data-layout-mode='desktop']) .scroll-region {
     --scroll-gutter: 2rem;
   }
 }
