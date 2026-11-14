@@ -60,23 +60,14 @@ const FooterImportStub = defineComponent({
 import MobileFooter from '@/views/deck/mobile-footer/index.vue'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { cardEditorKey } from '@/views/deck/composables'
-import { cardImportKey } from '@/views/deck/composables/card-import'
 
-function mount({
-  page_settings_open = false,
-  is_selecting = false,
-  mode = 'view',
-  is_expanded = ref(true),
-  attachTo
-} = {}) {
-  const is_expanded_ref = typeof is_expanded === 'object' ? is_expanded : ref(is_expanded)
+function mount({ is_selecting = false, mode = 'view' } = {}) {
+  const mode_ref = typeof mode === 'object' ? mode : ref(mode)
   return shallowMount(MobileFooter, {
-    attachTo,
     global: {
       provide: {
-        [deckViewShellKey]: { is_page_settings_open: ref(page_settings_open), mode: ref(mode) },
-        [cardEditorKey]: { selection: { is_selecting: ref(is_selecting) } },
-        [cardImportKey]: { is_expanded: is_expanded_ref }
+        [deckViewShellKey]: { mode: mode_ref },
+        [cardEditorKey]: { selection: { is_selecting: ref(is_selecting) } }
       },
       stubs: {
         MobileDock: MobileDockStub,
@@ -103,19 +94,16 @@ describe('mobile-footer/index', () => {
     expect(releaseSwapMock).toHaveBeenCalledOnce()
   })
 
-  test('renders footer-import under a stable key — the same node persists across an is_expanded flip', async () => {
-    const is_expanded = ref(true)
-    const wrapper = mount({ mode: 'import', is_expanded, attachTo: document.body })
+  test('swaps footer-import for footer-actions when the shell leaves import mode', async () => {
+    const mode = ref('import')
+    const wrapper = mount({ mode })
+    expect(wrapper.find('[data-testid="footer-import-stub"]').exists()).toBe(true)
 
-    const before = wrapper.find('[data-testid="footer-import-stub"]').element
-
-    is_expanded.value = false
+    mode.value = 'view'
     await nextTick()
 
-    const after = wrapper.find('[data-testid="footer-import-stub"]').element
-    expect(after).toBe(before)
-
-    wrapper.unmount()
+    expect(wrapper.find('[data-testid="footer-actions-stub"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="footer-import-stub"]').exists()).toBe(false)
   })
 
   test('shows footer-actions by default (nothing open)', () => {
@@ -123,19 +111,8 @@ describe('mobile-footer/index', () => {
     expect(wrapper.find('[data-testid="footer-actions-stub"]').exists()).toBe(true)
   })
 
-  test('keeps footer-actions when is_page_settings_open is true', () => {
-    const wrapper = mount({ page_settings_open: true })
-    expect(wrapper.find('[data-testid="footer-actions-stub"]').exists()).toBe(true)
-  })
-
   test('shows footer-bulk-actions when selecting', () => {
     const wrapper = mount({ is_selecting: true })
-    expect(wrapper.find('[data-testid="footer-bulk-actions-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="footer-actions-stub"]').exists()).toBe(false)
-  })
-
-  test('bulk-actions replaces footer-actions when selecting with page settings open', () => {
-    const wrapper = mount({ is_selecting: true, page_settings_open: true })
     expect(wrapper.find('[data-testid="footer-bulk-actions-stub"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="footer-actions-stub"]').exists()).toBe(false)
   })

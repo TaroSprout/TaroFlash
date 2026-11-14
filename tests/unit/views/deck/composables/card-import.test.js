@@ -213,7 +213,7 @@ describe('useCardImport — loadFile outcome', () => {
     expect(outcome).toEqual({ ok: false, card_count: 0 })
     expect(draft.refusal.value).toBe('no-cards')
     expect(draft.refusal_message.value).toBe(
-      'deck-view.card-import.source-popover.refusal.no-cards'
+      'deck-view.card-import.source-popover.refusal.no-cards-error'
     )
     expect(draft.file_name.value).toBeNull()
     expect(draft.has_cards.value).toBe(false)
@@ -481,7 +481,7 @@ describe('useCardImport — dismissRefusal', () => {
     await draft.loadFile(makeFile('virus.exe'))
 
     expect(draft.refusal_message.value).toBe(
-      'deck-view.card-import.source-popover.refusal.invalid-type'
+      'deck-view.card-import.source-popover.refusal.invalid-type-error'
     )
   })
 
