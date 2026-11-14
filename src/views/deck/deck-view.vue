@@ -77,8 +77,8 @@ const resetSort = () => shell.setSortBy('default')
 deck_modes.value = {
   select: selectMode(editor.selection, editor.actions),
   import: importMode(card_import, () => undefined),
-  edit: editMode(resetSort),
-  reorder: reorderMode(resetSort)
+  edit: { ...editMode(), on_enter: resetSort },
+  reorder: { ...reorderMode(), on_enter: resetSort }
 }
 
 const mobile_editor = useMobileCardEditor(editor)

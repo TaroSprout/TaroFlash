@@ -138,7 +138,7 @@ export function importMode(card_import: CardImport, openSources: () => void): Do
   }
 }
 
-function doneMode(sfx: SfxRole, resetSort: () => void): DockMode {
+function doneMode(sfx: SfxRole): DockMode {
   const { t } = useI18n()
 
   const done_label = t('deck-view.dock.done-label')
@@ -146,7 +146,6 @@ function doneMode(sfx: SfxRole, resetSort: () => void): DockMode {
   return {
     sfx,
     esc_leaves: true,
-    on_enter: resetSort,
     keys: ({ leave }) => {
       const phone: DockSlot = { kind: 'taro-phone' }
       const done: DockSlot = {
@@ -166,10 +165,10 @@ function doneMode(sfx: SfxRole, resetSort: () => void): DockMode {
   }
 }
 
-export function editMode(resetSort: () => void): DockMode {
-  return doneMode('ui.select', resetSort)
+export function editMode(): DockMode {
+  return doneMode('ui.select')
 }
 
-export function reorderMode(resetSort: () => void): DockMode {
-  return doneMode('dialog.open', resetSort)
+export function reorderMode(): DockMode {
+  return doneMode('dialog.open')
 }
