@@ -36,6 +36,7 @@ import {
 } from '@/views/deck/composables'
 import { useDeckDock } from '@/views/deck/composables/deck-dock'
 import { openDockPopover } from '@/components/dock/popovers'
+import { useLayoutContext } from '@/layout-context/context'
 import { deckViewShellKey, useDeckViewShell } from '@/views/deck/composables/view-shell'
 import { mobileCardEditorKey, useMobileCardEditor } from './mobile-editor/use-mobile-card-editor'
 
@@ -81,9 +82,16 @@ provide(cardImportKey, card_import)
 
 const resetSort = () => shell.setSortBy('default')
 
+const { answer: layout_answer } = useLayoutContext()
+const openImportSources = () => {
+  if (layout_answer.value?.layout_mode === 'desktop') return
+
+  openDockPopover('import-sources', null)
+}
+
 deck_modes.value = {
   select: selectMode(editor.selection, editor.actions),
-  import: importMode(card_import, () => openDockPopover('import-sources', null)),
+  import: importMode(card_import, openImportSources),
   edit: { ...editMode(), on_enter: resetSort },
   reorder: { ...reorderMode(), on_enter: resetSort }
 }
