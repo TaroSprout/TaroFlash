@@ -1,6 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 
 const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { ref: null } }))
 vi.mock('@/layout-context/context', async () => {
@@ -63,12 +63,11 @@ describe('mode-toolbar/index', () => {
     expect(wrapper.find('[data-testid="mode-view-stub"]').exists()).toBe(false)
   })
 
-  test('renders ModeSelect when selecting before the layout answer exists', () => {
+  test('renders ModeSelect when selecting before the layout answer exists', async () => {
     const wrapper = mount({ is_selecting: true })
     layoutAnswer.ref.value = null
-    return wrapper.vm.$nextTick().then(() => {
-      expect(wrapper.find('[data-testid="mode-select-stub"]').exists()).toBe(true)
-    })
+    await nextTick()
+    expect(wrapper.find('[data-testid="mode-select-stub"]').exists()).toBe(true)
   })
 
   test('swaps ModeSelect for ModeView when the layout becomes desktop while selecting', async () => {
@@ -76,8 +75,7 @@ describe('mode-toolbar/index', () => {
     expect(wrapper.find('[data-testid="mode-select-stub"]').exists()).toBe(true)
 
     layoutAnswer.ref.value = { layout_mode: 'desktop' }
-    await wrapper.vm.$nextTick()
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    await nextTick()
 
     expect(wrapper.find('[data-testid="mode-view-stub"]').exists()).toBe(true)
   })

@@ -1,5 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { createApp, nextTick } from 'vue'
+import { nextTick } from 'vue'
+import { mountComposable } from '@tests/helpers/mount-composable'
 import { setActivePinia, createPinia } from 'pinia'
 
 const { mockLock, mockUnlock, mockRegister, mockClearScope, mockDispose, containers } = vi.hoisted(
@@ -34,16 +35,6 @@ import { registerLayer, registerModal } from '@tests/fixtures/overlay'
 
 let app
 
-function mountGuards() {
-  app = createApp({
-    setup() {
-      useOverlayGuards()
-      return () => null
-    }
-  })
-  app.mount(document.createElement('div'))
-}
-
 beforeEach(() => {
   setActivePinia(createPinia())
   containers.length = 0
@@ -59,7 +50,7 @@ afterEach(() => {
 
 describe('useOverlayGuards', () => {
   test('a modal layer locks scroll and arms esc', async () => {
-    mountGuards()
+    app = mountComposable(useOverlayGuards)
 
     registerModal(useOverlayStore(), { id: 'a' })
     await nextTick()
@@ -71,7 +62,7 @@ describe('useOverlayGuards', () => {
 
   test('esc asks only the top layer to close, with reason esc', async () => {
     const store = useOverlayStore()
-    mountGuards()
+    app = mountComposable(useOverlayGuards)
     const onCloseModal = vi.fn()
     const onClosePop = vi.fn()
 
@@ -87,7 +78,7 @@ describe('useOverlayGuards', () => {
 
   test('esc is armed once however many layers stack', async () => {
     const store = useOverlayStore()
-    mountGuards()
+    app = mountComposable(useOverlayGuards)
 
     registerModal(store, { id: 'a' })
     registerLayer(store, { id: 'b' })
@@ -97,7 +88,7 @@ describe('useOverlayGuards', () => {
   })
 
   test('a light layer alone does not lock page scroll', async () => {
-    mountGuards()
+    app = mountComposable(useOverlayGuards)
 
     registerLayer(useOverlayStore(), { id: 'pop' })
     await nextTick()
@@ -108,7 +99,7 @@ describe('useOverlayGuards', () => {
 
   test('closing the last layer unlocks scroll and disarms esc', async () => {
     const store = useOverlayStore()
-    mountGuards()
+    app = mountComposable(useOverlayGuards)
     registerModal(store, { id: 'a' })
     await nextTick()
     mockUnlock.mockClear()
@@ -123,7 +114,7 @@ describe('useOverlayGuards', () => {
 
   test('esc re-arms after the stack emptied and refilled', async () => {
     const store = useOverlayStore()
-    mountGuards()
+    app = mountComposable(useOverlayGuards)
     registerLayer(store, { id: 'a' })
     await nextTick()
     store.remove('a')
@@ -137,7 +128,7 @@ describe('useOverlayGuards', () => {
 
   test('scroll stays live inside the top modal surface', async () => {
     const store = useOverlayStore()
-    mountGuards()
+    app = mountComposable(useOverlayGuards)
     const surface = document.createElement('div')
 
     registerModal(store, { id: 'modal', surface: () => surface })
@@ -148,7 +139,7 @@ describe('useOverlayGuards', () => {
   })
 
   test('unmounting disposes the shortcut scope', () => {
-    mountGuards()
+    app = mountComposable(useOverlayGuards)
 
     app.unmount()
     app = undefined

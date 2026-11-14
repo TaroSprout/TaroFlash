@@ -1,22 +1,13 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { createApp, nextTick } from 'vue'
+import { nextTick } from 'vue'
 import { flushPromises } from '@vue/test-utils'
+import { mountComposable } from '@tests/helpers/mount-composable'
 import { setActivePinia, createPinia } from 'pinia'
 import { useLightDismiss } from '@/overlay/behaviors/light-dismiss'
 import { useOverlayStore } from '@/overlay/stack'
 import { makeLayerInit, makeModalInit, registerLayer } from '@tests/fixtures/overlay'
 
 let app
-
-function mountDismiss() {
-  app = createApp({
-    setup() {
-      useLightDismiss()
-      return () => null
-    }
-  })
-  app.mount(document.createElement('div'))
-}
 
 function element(tag = 'div') {
   const el = document.createElement(tag)
@@ -68,7 +59,7 @@ describe('useLightDismiss', () => {
   test('a tap outside closes the light layer for reason outside', async () => {
     const onClose = vi.fn()
     const outside = element()
-    mountDismiss()
+    app = mountComposable(useLightDismiss)
     await open(makeLayerInit('pop', { surface: () => element(), onClose }))
 
     tap(outside)
@@ -81,7 +72,7 @@ describe('useLightDismiss', () => {
   test('the tap that closes it never reaches the element underneath', async () => {
     const outside = element('button')
     const seen = spyOn(outside)
-    mountDismiss()
+    app = mountComposable(useLightDismiss)
     await open(makeLayerInit('pop', { surface: () => element() }))
 
     tap(outside)
@@ -94,7 +85,7 @@ describe('useLightDismiss', () => {
     const inner = element('button')
     surface.appendChild(inner)
     const seen = spyOn(inner)
-    mountDismiss()
+    app = mountComposable(useLightDismiss)
     await open(makeLayerInit('pop', { surface: () => surface }))
 
     tap(inner)
@@ -108,7 +99,7 @@ describe('useLightDismiss', () => {
   test('a tap on the opener leaves the layer open and lets the press through', async () => {
     const opener = element('button')
     const seen = spyOn(opener)
-    mountDismiss()
+    app = mountComposable(useLightDismiss)
     await open(makeLayerInit('pop', { surface: () => element(), opener: () => opener }))
 
     tap(opener)
@@ -121,7 +112,7 @@ describe('useLightDismiss', () => {
   test('a tap on an element the layer passes through leaves it open and lets the press through', async () => {
     const word = element('span')
     const seen = spyOn(word)
-    mountDismiss()
+    app = mountComposable(useLightDismiss)
     await open(
       makeLayerInit('pop', {
         surface: () => element(),
@@ -138,7 +129,7 @@ describe('useLightDismiss', () => {
 
   test('a swallowed outside mousedown is default-prevented', async () => {
     const outside = element('button')
-    mountDismiss()
+    app = mountComposable(useLightDismiss)
     await open(makeLayerInit('pop', { surface: () => element() }))
 
     firePointer(outside, 'pointerdown')
@@ -150,7 +141,7 @@ describe('useLightDismiss', () => {
 
   test('an opener mousedown is not default-prevented', async () => {
     const opener = element('button')
-    mountDismiss()
+    app = mountComposable(useLightDismiss)
     await open(makeLayerInit('pop', { surface: () => element(), opener: () => opener }))
 
     firePointer(opener, 'pointerdown')
@@ -162,7 +153,7 @@ describe('useLightDismiss', () => {
 
   test('a passes-through mousedown is not default-prevented', async () => {
     const word = element('span')
-    mountDismiss()
+    app = mountComposable(useLightDismiss)
     await open(
       makeLayerInit('pop', {
         surface: () => element(),
@@ -179,7 +170,7 @@ describe('useLightDismiss', () => {
 
   test('a cancelled press leaves its pointerdown unprevented', async () => {
     const outside = element()
-    mountDismiss()
+    app = mountComposable(useLightDismiss)
     await open(makeLayerInit('pop', { surface: () => element() }))
 
     const event = new PointerEvent('pointerdown', {
@@ -194,7 +185,7 @@ describe('useLightDismiss', () => {
 
   test('a cancelled press (a swipe) leaves the layer open', async () => {
     const outside = element()
-    mountDismiss()
+    app = mountComposable(useLightDismiss)
     await open(makeLayerInit('pop', { surface: () => element() }))
 
     firePointer(outside, 'pointerdown')
@@ -207,7 +198,7 @@ describe('useLightDismiss', () => {
 
   test('a click with no preceding press outside does not close the layer', async () => {
     const outside = element()
-    mountDismiss()
+    app = mountComposable(useLightDismiss)
     await open(makeLayerInit('pop', { surface: () => element() }))
 
     fire(outside, 'click')
@@ -222,7 +213,7 @@ describe('useLightDismiss', () => {
     lower_surface.appendChild(inside_lower)
     const onCloseUpper = vi.fn()
     const onCloseLower = vi.fn()
-    mountDismiss()
+    app = mountComposable(useLightDismiss)
     await open(makeLayerInit('lower', { surface: () => lower_surface, onClose: onCloseLower }))
     await open(
       makeLayerInit('upper', {
@@ -253,7 +244,7 @@ describe('useLightDismiss', () => {
     lower_surface.append(opener, sibling)
     const onCloseUpper = vi.fn()
     const onCloseLower = vi.fn()
-    mountDismiss()
+    app = mountComposable(useLightDismiss)
     await open(makeLayerInit('lower', { surface: () => lower_surface, onClose: onCloseLower }))
     await open(
       makeLayerInit('upper', {
@@ -272,7 +263,7 @@ describe('useLightDismiss', () => {
 
   test('a layer that does not list outside stays open after the tap', async () => {
     const outside = element()
-    mountDismiss()
+    app = mountComposable(useLightDismiss)
     await open(makeLayerInit('pop', { surface: () => element(), closes_on: new Set(['esc']) }))
 
     tap(outside)
@@ -284,7 +275,7 @@ describe('useLightDismiss', () => {
   test('a tap is not swallowed when only a modal is open', async () => {
     const outside = element('button')
     const seen = spyOn(outside)
-    mountDismiss()
+    app = mountComposable(useLightDismiss)
     await open(makeModalInit('modal'))
 
     tap(outside)
@@ -296,7 +287,7 @@ describe('useLightDismiss', () => {
   test('a tap stops being swallowed once the last light layer closes', async () => {
     const outside = element('button')
     const seen = spyOn(outside)
-    mountDismiss()
+    app = mountComposable(useLightDismiss)
     await open(makeLayerInit('pop', { surface: () => element() }))
 
     useOverlayStore().remove('pop')
@@ -309,7 +300,7 @@ describe('useLightDismiss', () => {
   test('unmounting stops the listeners', async () => {
     const outside = element('button')
     const seen = spyOn(outside)
-    mountDismiss()
+    app = mountComposable(useLightDismiss)
     await open(makeLayerInit('pop', { surface: () => element() }))
 
     app.unmount()
@@ -330,7 +321,7 @@ describe('useLightDismiss', () => {
 
     test('a page scroll closes an opted-in layer for reason scroll', async () => {
       const onClose = vi.fn()
-      mountDismiss()
+      app = mountComposable(useLightDismiss)
       await open(makeLayerInit('pop', { surface: () => element(), closes_on: scrolling, onClose }))
 
       scroll(document)
@@ -343,7 +334,7 @@ describe('useLightDismiss', () => {
     test('the scroll of an outside element closes an opted-in layer', async () => {
       const onClose = vi.fn()
       const outside = element()
-      mountDismiss()
+      app = mountComposable(useLightDismiss)
       await open(makeLayerInit('pop', { surface: () => element(), closes_on: scrolling, onClose }))
 
       scroll(outside)
@@ -357,7 +348,7 @@ describe('useLightDismiss', () => {
       const inner = element()
       surface.appendChild(inner)
       const onClose = vi.fn()
-      mountDismiss()
+      app = mountComposable(useLightDismiss)
       await open(makeLayerInit('pop', { surface: () => surface, closes_on: scrolling, onClose }))
 
       scroll(inner)
@@ -369,7 +360,7 @@ describe('useLightDismiss', () => {
 
     test('a layer that does not list scroll stays open', async () => {
       const onClose = vi.fn()
-      mountDismiss()
+      app = mountComposable(useLightDismiss)
       await open(makeLayerInit('pop', { surface: () => element(), onClose }))
 
       scroll(document)
@@ -382,7 +373,7 @@ describe('useLightDismiss', () => {
     test('the scroll listener is removed once no light layer is left', async () => {
       const add = vi.spyOn(window, 'addEventListener')
       const remove = vi.spyOn(window, 'removeEventListener')
-      mountDismiss()
+      app = mountComposable(useLightDismiss)
       await open(makeLayerInit('pop', { surface: () => element(), closes_on: scrolling }))
 
       useOverlayStore().remove('pop')
