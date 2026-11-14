@@ -64,8 +64,9 @@ describe('SplashPreview', () => {
   })
 
   test('measures its own content column against the lg token', () => {
-    mountSplashPreview()
+    const wrapper = mountSplashPreview()
     expect(columnState.useColumnWidth).toHaveBeenCalledWith(expect.anything(), 'content')
+    expect(columnState.useColumnWidth.mock.calls[0][0].value).toBe(wrapper.element)
     expect(columnState.atLeast).toHaveBeenCalledWith('--column-content-lg')
   })
 

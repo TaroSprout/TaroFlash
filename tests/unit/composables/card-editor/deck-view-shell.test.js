@@ -381,6 +381,7 @@ describe('useDeckViewShell', () => {
   })
 
   test('is_desktop_page_settings_open starts false', () => {
+    layoutMode.value.value = { layout_mode: 'desktop' }
     const shell = useDeckViewShell(makeModes(), root)
     expect(shell.is_desktop_page_settings_open.value).toBe(false)
   })
