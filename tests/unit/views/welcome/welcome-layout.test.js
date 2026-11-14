@@ -1,5 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { createApp, ref } from 'vue'
+import { ref } from 'vue'
+import { mountComposable } from '@tests/helpers/mount-composable'
 import {
   welcomeWidthKey,
   welcomeHeightKey,
@@ -26,13 +27,9 @@ const root = ref(null)
 
 function withProvideLayout(composable) {
   let result
-  const app = createApp({
-    setup() {
-      result = composable(root)
-      return () => {}
-    }
+  const app = mountComposable(() => {
+    result = composable(root)
   })
-  app.mount(document.createElement('div'))
   return [result, app]
 }
 
@@ -169,17 +166,12 @@ describe('provideWelcomeLayout', () => {
 describe('useWelcomeWidth', () => {
   test('returns the injected width computed ref', () => {
     let injected
-    const app = createApp({
-      setup() {
-        const [{ width }] = [{ width: ref('desktop') }]
+    const app = mountComposable(
+      () => {
         injected = useWelcomeWidth()
-        return () => {}
-      }
-    })
-
-    // Provide the key manually so inject resolves.
-    app.provide(welcomeWidthKey, ref('tablet'))
-    app.mount(document.createElement('div'))
+      },
+      { provide: [[welcomeWidthKey, ref('tablet')]] }
+    )
 
     expect(injected?.value).toBe('tablet')
     app.unmount()
@@ -189,15 +181,12 @@ describe('useWelcomeWidth', () => {
 describe('useWelcomeHeight', () => {
   test('returns the injected height computed ref', () => {
     let injected
-    const app = createApp({
-      setup() {
+    const app = mountComposable(
+      () => {
         injected = useWelcomeHeight()
-        return () => {}
-      }
-    })
-
-    app.provide(welcomeHeightKey, ref('short'))
-    app.mount(document.createElement('div'))
+      },
+      { provide: [[welcomeHeightKey, ref('short')]] }
+    )
 
     expect(injected?.value).toBe('short')
     app.unmount()
