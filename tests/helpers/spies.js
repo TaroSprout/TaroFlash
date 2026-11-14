@@ -11,5 +11,5 @@ export function stateWithSpies(state, ...names) {
 }
 
 export function fakeModes(mode) {
-  return stateWithSpies({ mode }, 'enter', 'leave')
+  return stateWithSpies({ mode }, 'enter', 'leave', 'leaveSilently')
 }

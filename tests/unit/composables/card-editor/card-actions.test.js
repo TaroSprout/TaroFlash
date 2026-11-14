@@ -227,8 +227,10 @@ describe('useCardActions', () => {
       await actions.onDeleteCards()
       expect(mutations.deleteCards).toHaveBeenCalledOnce()
       expect(deck_query.refetch).toHaveBeenCalledOnce()
-      expect(modes.leave).toHaveBeenCalledOnce()
+      expect(modes.leaveSilently).toHaveBeenCalledOnce()
+      expect(modes.leave).not.toHaveBeenCalled()
       expect(selection.exitSelection).not.toHaveBeenCalled()
+      expect(emitSfxMock).not.toHaveBeenCalledWith('ui.deselect')
     })
 
     test('runs cleanup on confirm outside select mode: refetch + exitSelection, mode untouched', async () => {
@@ -242,6 +244,7 @@ describe('useCardActions', () => {
       await actions.onDeleteCards()
       expect(deck_query.refetch).toHaveBeenCalledOnce()
       expect(modes.leave).not.toHaveBeenCalled()
+      expect(modes.leaveSilently).not.toHaveBeenCalled()
       expect(selection.exitSelection).toHaveBeenCalledOnce()
     })
 
@@ -415,8 +418,10 @@ describe('useCardActions', () => {
         modes: fakeModes('select')
       })
       await actions.onMoveCards()
-      expect(modes.leave).toHaveBeenCalledOnce()
+      expect(modes.leaveSilently).toHaveBeenCalledOnce()
+      expect(modes.leave).not.toHaveBeenCalled()
       expect(selection.exitSelection).not.toHaveBeenCalled()
+      expect(emitSfxMock).not.toHaveBeenCalledWith('ui.deselect')
       expect(deck_query.refetch).toHaveBeenCalledOnce()
     })
 

@@ -168,6 +168,18 @@ describe('useDockMode — leaving', () => {
     expect(emitSfxMock).toHaveBeenCalledWith('ui.rejected')
   })
 
+  test('leaveSilently clears the mode and runs on_leave without any sound', () => {
+    const { dock, modes } = host()
+    dock.enter('a')
+    emitSfxMock.mockClear()
+
+    dock.leaveSilently()
+
+    expect(dock.mode.value).toBeUndefined()
+    expect(modes.a.on_leave).toHaveBeenCalledOnce()
+    expect(emitSfxMock).not.toHaveBeenCalled()
+  })
+
   test('leave with no active mode does nothing', () => {
     const { dock, modes } = host()
 
