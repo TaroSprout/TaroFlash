@@ -55,7 +55,8 @@ watch(deck_query.error, (err) => {
 const deck_modes = shallowRef<Record<DeckMode, DockMode>>()
 const modes = useDockMode<DeckMode>(() => deck_modes.value!, deckBaseSfx)
 
-const shell = useDeckViewShell(modes)
+const deck_view = useTemplateRef<HTMLElement>('deck_view')
+const shell = useDeckViewShell(modes, deck_view)
 provide(deckViewShellKey, shell)
 
 // query text is owned here so it can be fed into the list controller (for the
@@ -108,11 +109,16 @@ const show_skeleton = computed(() => !deck.value)
 <template>
   <deck-skeleton v-if="show_skeleton" />
 
-  <section v-else data-testid="deck-view" class="flex flex-col pt-(--page-pt) gap-3">
+  <section
+    v-else
+    ref="deck_view"
+    data-testid="deck-view"
+    class="flex flex-col pt-(--page-pt) gap-3"
+  >
     <deck-shell>
       <template #hero>
         <deck-hero
-          class="relative z-30 xl:sticky xl:top-[calc(var(--header-height)+--spacing(6))]"
+          class="relative z-30 desktop:sticky desktop:top-[calc(var(--header-height)+--spacing(6))]"
           :deck="deck!"
           :image-url="image_url"
           :hide-actions="view_state === 'empty'"
@@ -123,10 +129,10 @@ const show_skeleton = computed(() => !deck.value)
         <div
           data-testid="deck-view__main"
           :data-mode="shell.mode.value"
-          class="relative w-full"
+          class="relative w-full side-dock:w-[calc(100%+var(--content-padding))] side-dock:mr-[calc(var(--content-padding)*-1)]"
           :class="
             fills_viewport
-              ? 'xl:flex xl:flex-col xl:h-[calc(100dvh-var(--header-height)-var(--spacing)*6)]'
+              ? 'desktop:flex desktop:flex-col desktop:h-[calc(100dvh-var(--header-height)-var(--spacing)*6)]'
               : 'pb-[1rem]'
           "
         >
@@ -134,7 +140,7 @@ const show_skeleton = computed(() => !deck.value)
             v-if="shell.mode.value !== 'import'"
             ref="toolbar"
             data-testid="deck-view__toolbar"
-            class="sticky top-[calc(var(--header-height)+--spacing(6))] z-20 max-md:hidden"
+            class="sticky top-[calc(var(--header-height)+--spacing(6))] z-20 hidden desktop:block"
           >
             <div
               data-testid="deck-view__toolbar-backing"
@@ -148,10 +154,10 @@ const show_skeleton = computed(() => !deck.value)
           <card-grid-empty
             v-if="view_state === 'empty'"
             data-testid="deck-view__empty"
-            class="md:mt-6"
+            class="desktop:mt-6"
           />
-          <card-grid-skeleton v-else-if="view_state === 'loading'" class="md:mt-6" />
-          <mode-stack v-else class="md:mt-6" :sticky_header="toolbar" />
+          <card-grid-skeleton v-else-if="view_state === 'loading'" class="desktop:mt-6" />
+          <mode-stack v-else class="desktop:mt-6" :sticky_header="toolbar" />
         </div>
       </template>
     </deck-shell>
