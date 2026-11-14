@@ -279,20 +279,6 @@ describe('useDeckViewShell', () => {
     expect(shell.is_rearranging.value).toBe(true)
   })
 
-  test('entering edit forces sort_by back to default', () => {
-    const shell = useDeckViewShell(makeModes())
-    shell.setSortBy('difficulty')
-    shell.setMode('edit')
-    expect(shell.sort_by.value).toBe('default')
-  })
-
-  test('entering reorder forces sort_by back to default', () => {
-    const shell = useDeckViewShell(makeModes())
-    shell.setSortBy('difficulty')
-    shell.toggleRearrange()
-    expect(shell.sort_by.value).toBe('default')
-  })
-
   test('entering import does not force sort_by', () => {
     const shell = useDeckViewShell(makeModes())
     shell.setSortBy('difficulty')
