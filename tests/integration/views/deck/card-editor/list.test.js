@@ -107,6 +107,7 @@ function mount(options = {}) {
 describe('CardList (list.vue)', () => {
   beforeEach(() => {
     useWindowVirtualizerMock.mockReset()
+    columnState.useColumnWidth.mockClear()
     columnState.roomy.value = true
   })
 

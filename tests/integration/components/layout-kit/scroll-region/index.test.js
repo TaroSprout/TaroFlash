@@ -200,26 +200,15 @@ describe('ScrollRegion — the handle band plus the published end padding equal 
 })
 
 describe('ScrollRegion — gutter and handle follow the layout mode', () => {
-  function gutterOf(wrapper) {
-    return getComputedStyle(root(wrapper).element).getPropertyValue('--scroll-gutter').trim()
-  }
-
   test.each(['side-dock', 'desktop'])(
-    'in the %s layout the gutter is 2rem',
+    'in the %s layout the gutter is 2rem and the handle is displayed',
     async (layout_mode) => {
       const wrapper = mountRegion({ layout_mode, height: 100, contentHeight: 500 })
       await waitForUpdate()
 
-      expect(gutterOf(wrapper)).toBe('2rem')
-    }
-  )
-
-  test.each(['side-dock', 'desktop'])(
-    'in the %s layout the handle is displayed',
-    async (layout_mode) => {
-      const wrapper = mountRegion({ layout_mode, height: 100, contentHeight: 500 })
-      await waitForUpdate()
-
+      expect(
+        getComputedStyle(root(wrapper).element).getPropertyValue('--scroll-gutter').trim()
+      ).toBe('2rem')
       expect(getComputedStyle(handle(wrapper).element).display).toBe('block')
     }
   )
@@ -228,7 +217,9 @@ describe('ScrollRegion — gutter and handle follow the layout mode', () => {
     const wrapper = mountRegion({ layout_mode: 'bottom-dock', height: 100, contentHeight: 500 })
     await waitForUpdate()
 
-    expect(['', '0px', '0']).toContain(gutterOf(wrapper))
+    expect(getComputedStyle(root(wrapper).element).getPropertyValue('--scroll-gutter').trim()).toBe(
+      '0px'
+    )
     expect(getComputedStyle(handle(wrapper).element).display).toBe('none')
   })
 
@@ -236,7 +227,9 @@ describe('ScrollRegion — gutter and handle follow the layout mode', () => {
     const wrapper = mountRegion({ height: 100, contentHeight: 500 })
     await waitForUpdate()
 
-    expect(['', '0px', '0']).toContain(gutterOf(wrapper))
+    expect(getComputedStyle(root(wrapper).element).getPropertyValue('--scroll-gutter').trim()).toBe(
+      '0px'
+    )
     expect(getComputedStyle(handle(wrapper).element).display).toBe('none')
   })
 })
