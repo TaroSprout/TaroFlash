@@ -15,6 +15,7 @@ const emit = defineEmits<{
   >
     <div data-testid="phone__body" class="relative h-full">
       <ui-button
+        data-testid="phone__close"
         neutral
         class="absolute! top-0 right-0 shadow-xs z-10"
         icon-left="close"
