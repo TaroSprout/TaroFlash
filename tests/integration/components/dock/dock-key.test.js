@@ -293,6 +293,31 @@ describe('DockKey — anchor root', () => {
 
     expect(isDockPopoverNamed('dock-key-test-more')).toBe(true)
   })
+
+  test('moves its naming when the slot changes to another popover', async () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Open', popover: 'dock-key-test-before' }))
+
+    await wrapper.setProps({
+      dock_slot: keySlot({ icon: 'plus', label: 'Open', popover: 'dock-key-test-after' })
+    })
+
+    expect(isDockPopoverNamed('dock-key-test-before')).toBe(false)
+    expect(isDockPopoverNamed('dock-key-test-after')).toBe(true)
+  })
+
+  test('moves its naming when the slot changes to a more slot', async () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Open', popover: 'dock-key-test-single' }))
+
+    await wrapper.setProps({
+      dock_slot: {
+        kind: 'more',
+        items: [{ icon: 'plus', label: 'Pop', popover: 'dock-key-test-item' }]
+      }
+    })
+
+    expect(isDockPopoverNamed('dock-key-test-single')).toBe(false)
+    expect(isDockPopoverNamed('dock-key-test-item')).toBe(true)
+  })
 })
 
 describe('DockKey — More slot', () => {
