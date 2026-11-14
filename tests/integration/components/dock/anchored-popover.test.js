@@ -73,10 +73,10 @@ function placeKey({ left, top, width = 40, height = 40 }) {
   })
 }
 
-async function mountPopover(mode = 'bottom-dock') {
+async function mountPopover(mode = 'bottom-dock', props = {}) {
   answer.value = { layout_mode: mode }
   wrapper = mount(AnchoredPopover, {
-    props: { name: NAME },
+    props: { name: NAME, ...props },
     slots: { default: () => h(Content) },
     global: { plugins: [pinia], stubs: { transition: false } },
     attachTo: document.body
@@ -406,5 +406,75 @@ describe('AnchoredPopover — keyboard', () => {
 
     expect(box().style.left).toBe('')
     outside.remove()
+  })
+})
+
+describe('AnchoredPopover — keep_mounted', () => {
+  test('keeps the box and its slot in the DOM while closed', async () => {
+    await mountPopover('bottom-dock', { keep_mounted: true })
+
+    expect(box()).not.toBeNull()
+    expect(content()).not.toBeNull()
+  })
+
+  test('hides the box once the popover has closed', async () => {
+    await mountPopover('bottom-dock', { keep_mounted: true })
+    await openPopover()
+    expect(box().style.display).not.toBe('none')
+
+    useOverlayStore().closeAll()
+    await flushPromises()
+
+    expect(box()).not.toBeNull()
+    expect(box().style.display).toBe('none')
+  })
+
+  test('keeps the slot content mounted across a close and reopen', async () => {
+    await mountPopover('bottom-dock', { keep_mounted: true })
+    await openPopover()
+    const before = content()
+
+    useOverlayStore().closeAll()
+    await flushPromises()
+    await openPopover()
+
+    expect(content()).toBe(before)
+  })
+
+  test('plays the pop-in on open and the pop-out on close', async () => {
+    await mountPopover('bottom-dock', { keep_mounted: true })
+
+    await openPopover()
+    expect(popoverPopIn).toHaveBeenCalledOnce()
+
+    useOverlayStore().closeAll()
+    await flushPromises()
+    expect(popoverPopOut).toHaveBeenCalledOnce()
+  })
+
+  test('emits after-leave once the close animation finishes, not before', async () => {
+    let finish
+    popoverPopOut.mockReturnValueOnce({ done: new Promise((resolve) => (finish = resolve)) })
+    await mountPopover('bottom-dock', { keep_mounted: true })
+    await openPopover()
+
+    useOverlayStore().closeAll()
+    await flushPromises()
+    expect(wrapper.emitted('after-leave')).toBeUndefined()
+
+    finish()
+    await flushPromises()
+    expect(wrapper.emitted('after-leave')).toHaveLength(1)
+  })
+
+  test('the default mode still removes the box once closed', async () => {
+    await mountPopover('bottom-dock')
+    await openPopover()
+    expect(box()).not.toBeNull()
+
+    useOverlayStore().closeAll()
+    await flushPromises()
+
+    expect(box()).toBeNull()
   })
 })
