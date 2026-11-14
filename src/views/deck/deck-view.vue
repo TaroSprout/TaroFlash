@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, provide, ref, shallowRef, toRef, useTemplateRef, watch } from 'vue'
 import { useDockMode, type DockMode } from '@/composables/dock-mode'
 import {
   deckBaseSfx,
@@ -104,8 +104,13 @@ useEditorBreakpointSync(modes, editor, mobile_editor)
 const surface = useEditorSurface({ editor, shell, mobile_editor })
 const menu = useCardEditMenu({ editor, shell, surface })
 
-const deck_loading = computed(() => !deck.value)
-const deck_has_cards = computed(() => (deck.value?.card_count ?? 0) > 0)
+useDeckDock({
+  loading: toRef(() => !deck.value),
+  has_cards: toRef(() => (deck.value?.card_count ?? 0) > 0),
+  modes,
+  surface,
+  menu
+})
 
 const view_state = computed<'loading' | 'empty' | 'ready'>(() => {
   if (editor.list.all_cards.value.length > 0) return 'ready'
@@ -124,14 +129,6 @@ const fills_viewport = computed(
 )
 
 const show_skeleton = computed(() => !deck.value)
-
-useDeckDock({
-  loading: deck_loading,
-  has_cards: deck_has_cards,
-  modes,
-  surface,
-  menu
-})
 </script>
 
 <template>
