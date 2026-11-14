@@ -10,11 +10,9 @@ const { t } = useI18n()
   <section
     data-testid="welcome-pricing"
     data-palette="green"
-    class="w-full bg-(--color-accent) py-25 content-sm:py-30 content-mlg:py-40 wave-top-[30px] bgx-bank-note bgx-size-32 bgx-opacity-10"
+    class="bg-(--color-accent) pl-(--content-start) pr-(--welcome-bleed-end) py-25 content-sm:py-30 content-mlg:py-40 wave-top-[30px] bgx-bank-note bgx-size-32 bgx-opacity-10"
   >
-    <div
-      class="w-full max-w-(--page-width) mx-auto px-safe-4 content-sm:px-safe-16 flex flex-col gap-14 items-center"
-    >
+    <div class="w-full max-w-(--page-width) mx-auto flex flex-col gap-14 items-center">
       <section-header
         on-accent
         :heading="t('welcome-view.pricing.heading')"
