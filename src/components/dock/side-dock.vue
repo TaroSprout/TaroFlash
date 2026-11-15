@@ -4,7 +4,7 @@ import DockKey from './dock-key.vue'
 import BackKey from './back-key.vue'
 import { dockPillKeyEnter, dockPillKeyLeave } from '@/utils/animations/dock-pill'
 import { useStageHeight } from '@/components/layout-kit/stage/use-stage-height'
-import type { DockSlot } from './resolve'
+import { dockSlotKey, type DockSlot } from './resolve'
 
 type SideDockProps = {
   back_key: boolean
@@ -30,7 +30,15 @@ const top_group = computed(() => keyed(top))
 const foot_group = computed(() => keyed(foot))
 
 function keyed(group: DockSlot[]) {
-  return group.map((dock_slot, index) => ({ id: `${dock_slot.kind}-${index}`, dock_slot }))
+  const seen = new Map<string, number>()
+
+  return group.map((dock_slot) => {
+    const base = dockSlotKey(dock_slot)
+    const count = seen.get(base) ?? 0
+    seen.set(base, count + 1)
+
+    return { id: count ? `${base}#${count}` : base, dock_slot }
+  })
 }
 </script>
 
