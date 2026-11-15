@@ -3,12 +3,14 @@ import { computed } from 'vue'
 import BottomDock from './bottom-dock.vue'
 import SideDock from './side-dock.vue'
 import { useResolvedDock } from './declarations'
-import { useLayoutContext } from '@/layout-context/context'
+import { useDockGeometry, useLayoutContext } from '@/layout-context/context'
 import { useKeyboardOpen } from '@/composables/ui/keyboard'
 import { dockSlideIn, dockSlideOut } from '@/utils/animations/dock-slide'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
+import { cancelDockLeave, pinDockBox } from '@/utils/animations/dock-leave-pin'
 
 const { answer } = useLayoutContext()
+const { previous } = useDockGeometry()
 const resolved = useResolvedDock()
 const { is_open: is_keyboard_open } = useKeyboardOpen()
 
@@ -30,14 +32,42 @@ const show_side = computed(() => {
 
   return resolved.value.back_key || top.length > 0 || foot.length > 0
 })
+
+function pinLeavingDock(el: Element, dock_mode: 'bottom-dock' | 'side-dock') {
+  const box = previous.value
+
+  if (layout_mode.value === dock_mode || !box) return
+
+  pinDockBox(el, box)
+}
+
+function onBottomLeave(el: Element, done: () => void) {
+  pinLeavingDock(el, 'bottom-dock')
+  dockSlideOut(el, done)
+}
+
+function onSideLeave(el: Element, done: () => void) {
+  pinLeavingDock(el, 'side-dock')
+  fadeLeave(el, done)
+}
 </script>
 
 <template>
-  <transition :css="false" @enter="dockSlideIn" @leave="dockSlideOut">
+  <transition
+    :css="false"
+    @enter="dockSlideIn"
+    @leave="onBottomLeave"
+    @leave-cancelled="cancelDockLeave"
+  >
     <bottom-dock v-if="show_bottom" :dock_slots="bottom_slots" />
   </transition>
 
-  <transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
+  <transition
+    :css="false"
+    @enter="fadeEnter"
+    @leave="onSideLeave"
+    @leave-cancelled="cancelDockLeave"
+  >
     <side-dock
       v-if="show_side"
       :back_key="resolved.back_key"
