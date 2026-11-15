@@ -139,14 +139,13 @@ final class StatusChipGeometryTests: XCTestCase {
         XCTAssertEqual(axis, lens.midX, accuracy: accuracy)
     }
 
-    func testTheOffsetLearnedFromACameraRecoversTheAxisWhenTheCameraIsGone() {
-        let lens = camera(midX: rightLaneChip.maxX - capturedOffset, in: rightLaneChip)
-        let learned = StatusChip.offset(of: lens, in: rightLaneChip, isRightLane: true)
+    func testTheOffsetLearnedFromALeftLaneCameraRecoversTheAxisFromALoneLeftLaneChip() {
+        let lens = camera(midX: leftLaneChip.minX + capturedOffset, in: leftLaneChip)
+        let learned = StatusChip.offset(of: lens, in: leftLaneChip, isRightLane: false)
 
-        let withCamera = StatusChip.axisX(of: rightLaneChip, camera: lens, offset: learned, isRightLane: true)
-        let withoutCamera = StatusChip.axisX(of: rightLaneChip, camera: nil, offset: learned, isRightLane: true)
+        let recovered = StatusChip.axisX(of: leftLaneChip, camera: nil, offset: learned, isRightLane: false)
 
-        XCTAssertEqual(withCamera, withoutCamera, accuracy: accuracy)
+        XCTAssertEqual(recovered, lens.midX, accuracy: accuracy)
     }
 
     func testMakeCarriesAFiniteAxisAsADouble() {
@@ -199,8 +198,10 @@ final class StatusChipGeometryTests: XCTestCase {
     }
 
     func testStartScriptSourceIsNilForANonFiniteViewportHeight() {
-        let report: Report = ["width": 390.0, LayoutReport.viewportHeightKey: Double.nan]
+        for bad in [Double.nan, Double.infinity] {
+            let report: Report = ["width": 390.0, LayoutReport.viewportHeightKey: bad]
 
-        XCTAssertNil(LayoutReport.startScriptSource(for: report))
+            XCTAssertNil(LayoutReport.startScriptSource(for: report))
+        }
     }
 }

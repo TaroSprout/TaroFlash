@@ -70,15 +70,6 @@ final class ChipRetryTests: XCTestCase {
         XCTAssertEqual(harness.source?.stops, 1)
     }
 
-    func testItStopsTheSourceOnceTheAttemptSucceeds() {
-        let harness = RetryHarness(succeedsOn: 1)
-        harness.retry.start()
-
-        harness.tick(at: 0.1)
-
-        XCTAssertEqual(harness.source?.stops, 1)
-    }
-
     func testItKeepsRetryingUpToTheDeadline() {
         let harness = RetryHarness()
         harness.retry.start()

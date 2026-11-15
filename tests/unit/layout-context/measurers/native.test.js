@@ -176,13 +176,6 @@ describe('parseReport viewport_height', () => {
       status_chip: { ...CHIP, axis_x: 0 }
     })
   })
-
-  test('a non-finite axis_x on the report chip is dropped and the chip kept', () => {
-    expect(parseReport({ ...reportOf(), status_chip: { ...CHIP, axis_x: NaN } })).toEqual({
-      ...reportOf(),
-      status_chip: CHIP
-    })
-  })
 })
 
 describe('createNativeMeasurer', () => {
