@@ -62,9 +62,13 @@ describe('no-magic-lengths-in-geometry', () => {
 
   it('flags a raw px or rem length in css under the dock and layout-context', () => {
     const result = check({
-      'src/layout-context/a.css': '.a {\n  width: 24px;\n  --x: 1.5rem;\n  margin: 0 8px;\n}'
+      'src/layout-context/a.css': '.a {\n  width: 24px;\n  padding: 1.5rem;\n  margin: 0 8px;\n}'
     })
-    expect(where(result)).toEqual(['src/layout-context/a.css:2', 'src/layout-context/a.css:4'])
+    expect(where(result)).toEqual([
+      'src/layout-context/a.css:2',
+      'src/layout-context/a.css:3',
+      'src/layout-context/a.css:4'
+    ])
   })
 
   it('does not count a bare-length custom property in css', () => {
