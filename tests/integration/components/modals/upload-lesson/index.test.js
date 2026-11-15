@@ -61,7 +61,7 @@ const ScriptSelectStub = defineComponent({
 })
 
 import UploadLesson from '@/views/audio-reader/upload-lesson-modal/index.vue'
-import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
+import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

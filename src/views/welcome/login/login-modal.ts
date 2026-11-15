@@ -1,4 +1,4 @@
-import { useOverlay } from '@/composables/overlay/use-overlay'
+import { useOverlay } from '@/overlay'
 import LoginSheet from './sheet.vue'
 
 /** Opens the login dialog as a mobile sheet on small viewports. */
@@ -7,7 +7,7 @@ export function useLoginModal() {
 
   function open_login() {
     return open<boolean>(LoginSheet, {
-      presentation: 'dialog',
+      placement: { base: 'center', sheet_below: '208' },
       open_sfx: 'dialog.open',
       close_sfx: 'dialog.close'
     })

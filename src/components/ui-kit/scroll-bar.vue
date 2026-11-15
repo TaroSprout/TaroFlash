@@ -123,7 +123,7 @@ function onTrackPointerDown(e: PointerEvent) {
   <div
     ref="track"
     data-testid="ui-kit-scroll-bar"
-    class="ui-kit-scroll-bar md:pointer-fine:block hidden"
+    class="ui-kit-scroll-bar side-dock:pointer-fine:block desktop:pointer-fine:block hidden"
     @pointerdown.prevent="onTrackPointerDown"
   >
     <div

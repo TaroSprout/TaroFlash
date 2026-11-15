@@ -8,14 +8,14 @@ import UiTextarea from '@/components/ui-kit/textarea.vue'
 import UiButton from '@/components/ui-kit/button.vue'
 import { useSubmitFeedbackMutation } from '@/api/feedback'
 import { useNoticeStore } from '@/stores/notice-store'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext } from '@/overlay'
 import { emitSfx } from '@/sfx/bus'
 
 const TITLE_MAX_CHARS = 80
 const BODY_MAX_CHARS = 500
 
 const { t } = useI18n()
-const { close } = useOverlayContext()
+const { close } = useLayerContext()
 const notice = useNoticeStore()
 const submitFeedback = useSubmitFeedbackMutation()
 

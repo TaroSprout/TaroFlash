@@ -1,18 +1,10 @@
 import { ref, type Ref } from 'vue'
 
-export type BreakpointKey = 'sm' | 'msm' | 'md' | 'mlg' | 'lg' | 'mxl' | 'xl' | '2xl'
+export type HeightStep = 'sm' | 'md'
 
-let styles = getComputedStyle(document.documentElement)
-
-const BREAKPOINTS: Record<BreakpointKey, string> = {
-  sm: styles.getPropertyValue('--breakpoint-sm'),
-  msm: styles.getPropertyValue('--breakpoint-msm'),
-  md: styles.getPropertyValue('--breakpoint-md'),
-  mlg: styles.getPropertyValue('--breakpoint-mlg'),
-  lg: styles.getPropertyValue('--breakpoint-lg'),
-  mxl: styles.getPropertyValue('--breakpoint-mxl'),
-  xl: styles.getPropertyValue('--breakpoint-xl'),
-  '2xl': styles.getPropertyValue('--breakpoint-2xl')
+const HEIGHT_STEPS: Record<HeightStep, string> = {
+  sm: '640px',
+  md: '832px'
 }
 
 const POINTER = {
@@ -29,28 +21,23 @@ const MOTION = {
   'reduced-motion': '(prefers-reduced-motion: reduce)'
 } as const
 
-type DimensionAtom = { axis: 'width' | 'height'; below: boolean; length: string }
+type DimensionAtom = { below: boolean; length: string }
 type FeatureAtom = { feature: string }
 type Atom = DimensionAtom | FeatureAtom
 
-// `w>=md`, `w<sm`, `h>=lg`, `h<sm` — axis, comparison, breakpoint token.
-const DIMENSION = /^([wh])(>=|<)(sm|msm|md|mlg|lg|mxl|xl|2xl)$/
+const DIMENSION = /^h(>=|<)(sm|md)$/
 
 function isDimension(atom: Atom): atom is DimensionAtom {
-  return 'axis' in atom
+  return 'length' in atom
 }
 
-/** Parse one atom (`w>=lg`, `h<sm`, `fine`, `dark`) into its structured form. */
+/** Parse one atom (`h<sm`, `fine`, `dark`) into its structured form. */
 function parseAtom(token: string): Atom {
   const dimension = DIMENSION.exec(token)
 
   if (dimension) {
-    const [, axis, comparison, breakpoint] = dimension
-    return {
-      axis: axis === 'w' ? 'width' : 'height',
-      below: comparison === '<',
-      length: BREAKPOINTS[breakpoint as BreakpointKey]
-    }
+    const [, comparison, step] = dimension
+    return { below: comparison === '<', length: HEIGHT_STEPS[step as HeightStep] }
   }
 
   if (token in POINTER) return { feature: POINTER[token as keyof typeof POINTER] }
@@ -61,13 +48,13 @@ function parseAtom(token: string): Atom {
 }
 
 /**
- * Writes a "below this width" as a negated minimum, never as `max-width` — the
+ * Writes a "below this height" as a negated minimum, never as `max-width` — the
  * negated form is the one every Safari version gets right.
  */
 function orClause(atom: Atom): string {
   if (!isDimension(atom)) return atom.feature
 
-  const feature = `(min-${atom.axis}: ${atom.length})`
+  const feature = `(min-height: ${atom.length})`
   return atom.below ? `not all and ${feature}` : feature
 }
 
@@ -81,7 +68,7 @@ function andFeature(atom: Atom): string {
     throw new Error('useMatchMedia: "<" atoms are only valid with "|", not "&"')
   }
 
-  return `(min-${atom.axis}: ${atom.length})`
+  return `(min-height: ${atom.length})`
 }
 
 /** Compile a token query into a single CSS media-query string. */
@@ -132,11 +119,15 @@ function matchCached(media: string): Ref<boolean> {
 
 /**
  * Reactive boolean for a responsive condition, written as a token query like
- * `w>=md & fine`.
+ * `h>=sm & fine`.
  *
  * The returned ref is app-lifetime cached and shared across callers; it never
  * tears down, so it's safe to read from setup, render, or transition hooks.
  */
 export function useMatchMedia(query: string): Ref<boolean> {
   return matchCached(compile(query))
+}
+
+export function useMediaQuery(media: string): Ref<boolean> {
+  return matchCached(media)
 }

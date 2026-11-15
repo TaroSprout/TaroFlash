@@ -13,7 +13,7 @@ import { useNoticeStore } from '@/stores/notice-store'
 import { emitSfx } from '@/sfx/bus'
 import { SKELETON_COVER } from '@/utils/cover'
 import { shake } from '@/utils/animations/shake'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext } from '@/overlay'
 
 export type MoveCardsModalResponse = {
   deck_id: number
@@ -30,7 +30,7 @@ type MoveCardsModalProps = {
 const { cards, current_deck_id, count, move } = defineProps<MoveCardsModalProps>()
 
 const { t } = useI18n()
-const { close } = useOverlayContext()
+const { close } = useLayerContext()
 
 const SKELETON_ROW_COUNT = 4
 

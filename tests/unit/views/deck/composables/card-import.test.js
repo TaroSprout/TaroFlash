@@ -1,3 +1,5 @@
+import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
+import { ref } from 'vue'
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 
 const { modalOpenMock, emitSfxMock, mockT } = vi.hoisted(() => ({
@@ -21,7 +23,7 @@ const { parseCardImportMock, parseCardTextMock, isImportableCardFileMock } = vi.
 }))
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: mockT }) }))
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: () => ({ open: modalOpenMock, closeAll: vi.fn() })
 }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
@@ -46,8 +48,8 @@ function makeEditor(opts = {}) {
   }
 }
 
-function makeShell(opts = {}) {
-  return { exitMode: opts.exitMode ?? vi.fn() }
+function makeModes(opts = {}) {
+  return { mode: ref(opts.mode ?? 'import'), leave: opts.leave ?? vi.fn() }
 }
 
 function makeFile(name = 'cards.csv') {
@@ -59,9 +61,9 @@ function makeFile(name = 'cards.csv') {
 
 function setup(opts = {}) {
   const editor = opts.editor ?? makeEditor(opts.editorOpts)
-  const shell = opts.shell ?? makeShell(opts.shellOpts)
-  const draft = useCardImport({ editor, shell })
-  return { draft, editor, shell }
+  const modes = opts.modes ?? makeModes(opts.modesOpts)
+  const draft = useCardImport({ editor, modes })
+  return { draft, editor, modes }
 }
 
 beforeEach(() => {
@@ -76,33 +78,6 @@ beforeEach(() => {
   parseCardTextMock.mockReset()
   isImportableCardFileMock.mockReset()
   isImportableCardFileMock.mockReturnValue(true)
-})
-
-describe('useCardImport — is_expanded', () => {
-  test('starts true', () => {
-    const { draft } = setup()
-    expect(draft.is_expanded.value).toBe(true)
-  })
-
-  test('flips to false the moment a parse yields at least one card', () => {
-    const { draft } = setup()
-    draft.setSource('text')
-    parseCardTextMock.mockReturnValue({
-      ok: true,
-      cards: [{ front_text: 'a', back_text: 'b' }],
-      skipped: []
-    })
-    draft.loadText('a,b')
-    expect(draft.is_expanded.value).toBe(false)
-  })
-
-  test('stays true when a parse yields zero cards', () => {
-    const { draft } = setup()
-    draft.setSource('text')
-    parseCardTextMock.mockReturnValue({ ok: true, cards: [], skipped: [] })
-    draft.loadText('#directive')
-    expect(draft.is_expanded.value).toBe(true)
-  })
 })
 
 describe('useCardImport — setSource keeps each source draft', () => {
@@ -192,6 +167,61 @@ describe('useCardImport — loadFile / isImportableCardFile', () => {
   })
 })
 
+describe('useCardImport — loadFile outcome', () => {
+  test('reports ok with the card count when the file parses to cards', async () => {
+    parseCardImportMock.mockReturnValue({
+      ok: true,
+      cards: [
+        { front_text: 'a', back_text: 'b' },
+        { front_text: 'c', back_text: 'd' }
+      ],
+      skipped: []
+    })
+    const { draft } = setup()
+
+    const outcome = await draft.loadFile(makeFile('deck.csv'))
+
+    expect(outcome).toEqual({ ok: true, card_count: 2 })
+  })
+
+  test('reports not ok with no cards when the file type is refused', async () => {
+    isImportableCardFileMock.mockReturnValue(false)
+    const { draft } = setup()
+
+    const outcome = await draft.loadFile(makeFile('virus.exe'))
+
+    expect(outcome).toEqual({ ok: false, card_count: 0 })
+  })
+
+  test('reports not ok when the parser refuses the file', async () => {
+    parseCardImportMock.mockReturnValue({ ok: false, refusal: 'undecodable' })
+    const { draft } = setup()
+
+    const outcome = await draft.loadFile(makeFile('deck.csv'))
+
+    expect(outcome).toEqual({ ok: false, card_count: 0 })
+    expect(draft.refusal.value).toBe('undecodable')
+    expect(draft.file_name.value).toBeNull()
+  })
+
+  test('refuses a file that yields zero cards under the no-cards key', async () => {
+    parseCardImportMock.mockReturnValue({ ok: true, cards: [], skipped: [{ line: 1, text: 'x' }] })
+    const { draft } = setup()
+
+    const outcome = await draft.loadFile(makeFile('empty.csv'))
+
+    expect(outcome).toEqual({ ok: false, card_count: 0 })
+    expect(draft.refusal.value).toBe('no-cards')
+    expect(draft.refusal_message.value).toBe(
+      'deck-view.card-import.source-popover.refusal.no-cards-error'
+    )
+    expect(draft.file_name.value).toBeNull()
+    expect(draft.has_cards.value).toBe(false)
+    expect(emitSfxMock).toHaveBeenCalledWith('ui.rejected')
+    expect(emitSfxMock).not.toHaveBeenCalledWith('file.accepted')
+  })
+})
+
 describe('useCardImport — sfx contract', () => {
   test('loadFile chimes music_plink_ok only when the parse succeeds', async () => {
     isImportableCardFileMock.mockReturnValue(true)
@@ -228,12 +258,6 @@ describe('useCardImport — sfx contract', () => {
     draft.loadText('a,b')
 
     expect(emitSfxMock).not.toHaveBeenCalledWith('file.accepted')
-  })
-
-  test('toggleExpanded emits ui.press', () => {
-    const { draft } = setup()
-    draft.toggleExpanded()
-    expect(emitSfxMock).toHaveBeenCalledWith('ui.press')
   })
 })
 
@@ -288,10 +312,10 @@ describe('useCardImport — commit', () => {
     expect(mockNotice.error).toHaveBeenCalled()
   })
 
-  test('toasts cards-imported with the real count, then exits the mode and clears both drafts', async () => {
-    const exitMode = vi.fn()
-    const shell = makeShell({ exitMode })
-    const { draft } = setup({ shell })
+  test('toasts cards-imported with the real count, then leaves the mode', async () => {
+    const leave = vi.fn()
+    const modes = makeModes({ leave })
+    const { draft } = setup({ modes })
     primeCards(draft, [
       { front_text: 'a', back_text: 'b' },
       { front_text: 'c', back_text: 'd' },
@@ -302,21 +326,39 @@ describe('useCardImport — commit', () => {
 
     expect(mockT).toHaveBeenCalledWith('toast.success.cards-imported', { count: 3 })
     expect(mockNotice.success).toHaveBeenCalledOnce()
-    expect(exitMode).toHaveBeenCalledOnce()
-    expect(draft.cards.value).toEqual([])
-    expect(draft.has_cards.value).toBe(false)
+    expect(leave).toHaveBeenCalledOnce()
+  })
+
+  test('a commit that resolves after import was left keeps the new mode and still toasts', async () => {
+    let resolveSave
+    bulkInsertMock.mockReturnValueOnce(new Promise((resolve) => (resolveSave = resolve)))
+    const leave = vi.fn()
+    const modes = makeModes({ leave })
+    const { draft } = setup({ modes })
+    primeCards(draft)
+
+    const pending = draft.commit()
+    await Promise.resolve()
+    modes.mode.value = 'select'
+    resolveSave([])
+    await pending
+
+    expect(mockNotice.success).toHaveBeenCalledOnce()
+    expect(leave).not.toHaveBeenCalled()
+    expect(modes.mode.value).toBe('select')
+    expect(draft.cards.value).toHaveLength(1)
   })
 
   test('a successful commit exits via close(), with no sfx argument — never the refusal chime', async () => {
-    const exitMode = vi.fn()
-    const shell = makeShell({ exitMode })
-    const { draft } = setup({ shell })
+    const leave = vi.fn()
+    const modes = makeModes({ leave })
+    const { draft } = setup({ modes })
     primeCards(draft)
 
     await draft.commit()
 
-    expect(exitMode).toHaveBeenCalledWith()
-    expect(exitMode).not.toHaveBeenCalledWith('ui.rejected')
+    expect(leave).toHaveBeenCalledWith()
+    expect(leave).not.toHaveBeenCalledWith('ui.rejected')
   })
 
   test('nothing reaches the deck before commit runs — loadText/loadFile never call the mutation', () => {
@@ -410,7 +452,7 @@ describe('useCardImport — clear resets only the active source', () => {
   })
 })
 
-describe('useCardImport — dismissRefusal / toggleExpanded', () => {
+describe('useCardImport — dismissRefusal', () => {
   test('dismissRefusal clears the refusal', async () => {
     isImportableCardFileMock.mockReturnValue(false)
     const { draft } = setup()
@@ -431,15 +473,6 @@ describe('useCardImport — dismissRefusal / toggleExpanded', () => {
     expect(emitSfxMock).not.toHaveBeenCalled()
   })
 
-  test('toggleExpanded flips is_expanded', () => {
-    const { draft } = setup()
-    expect(draft.is_expanded.value).toBe(true)
-    draft.toggleExpanded()
-    expect(draft.is_expanded.value).toBe(false)
-    draft.toggleExpanded()
-    expect(draft.is_expanded.value).toBe(true)
-  })
-
   test('refusal_message is null with no refusal, and a translated string once one is set', async () => {
     isImportableCardFileMock.mockReturnValue(false)
     const { draft } = setup()
@@ -447,7 +480,9 @@ describe('useCardImport — dismissRefusal / toggleExpanded', () => {
 
     await draft.loadFile(makeFile('virus.exe'))
 
-    expect(draft.refusal_message.value).toBe('deck-view.card-import.refusal.invalid-type')
+    expect(draft.refusal_message.value).toBe(
+      'deck-view.card-import.source-popover.refusal.invalid-type-error'
+    )
   })
 
   test('clearing the pasted text back to blank resets cards/skipped/refusal without a re-parse', () => {
@@ -486,14 +521,49 @@ describe('useCardImport — dismissRefusal / toggleExpanded', () => {
     expect(modalOpenMock).toHaveBeenCalledOnce()
     const [, options] = modalOpenMock.mock.calls[0]
     expect(options.props.lines).toEqual([skipped_line])
+    expect(options.placement).toEqual(dialogCardPlacement('sm'))
   })
 })
 
 describe('useCardImport — close / dismiss exit paths', () => {
-  test('close() drops both sources and exits with the default mode chime', async () => {
-    const exitMode = vi.fn()
-    const shell = makeShell({ exitMode })
-    const { draft } = setup({ shell })
+  test('close() leaves the mode with the default mode chime', () => {
+    const leave = vi.fn()
+    const { draft } = setup({ modes: makeModes({ leave }) })
+
+    draft.close()
+
+    expect(leave).toHaveBeenCalledWith()
+  })
+
+  test('dismiss() leaves the mode with the refusal chime', () => {
+    const leave = vi.fn()
+    const { draft } = setup({ modes: makeModes({ leave }) })
+
+    draft.dismiss()
+
+    expect(leave).toHaveBeenCalledWith('ui.rejected')
+  })
+
+  test('close() and dismiss() leave the draft in place — the mode leave owns discarding it', () => {
+    const { draft } = setup()
+    draft.setSource('text')
+    parseCardTextMock.mockReturnValue({
+      ok: true,
+      cards: [{ front_text: 'a', back_text: 'b' }],
+      skipped: []
+    })
+    draft.loadText('seed')
+
+    draft.close()
+    draft.dismiss()
+
+    expect(draft.cards.value).toHaveLength(1)
+  })
+})
+
+describe('useCardImport — discardDraft', () => {
+  test('drops both sources', async () => {
+    const { draft } = setup()
     draft.setSource('text')
     parseCardTextMock.mockReturnValue({
       ok: true,
@@ -502,40 +572,18 @@ describe('useCardImport — close / dismiss exit paths', () => {
     })
     draft.loadText('a,b')
     draft.setSource('file')
-    isImportableCardFileMock.mockReturnValue(true)
     parseCardImportMock.mockReturnValue({
       ok: true,
       cards: [{ front_text: 'x', back_text: 'y' }],
       skipped: []
     })
     await draft.loadFile(makeFile('deck.csv'))
+    draft.discardDraft()
 
-    draft.close()
-
-    expect(exitMode).toHaveBeenCalledWith()
-    draft.setSource('text')
-    expect(draft.pasted_text.value).toBe('')
-    expect(draft.cards.value).toEqual([])
-    draft.setSource('file')
     expect(draft.file_name.value).toBeNull()
     expect(draft.cards.value).toEqual([])
-  })
-
-  test('dismiss() drops both sources and exits with digi_powerdown', () => {
-    const exitMode = vi.fn()
-    const shell = makeShell({ exitMode })
-    const { draft } = setup({ shell })
     draft.setSource('text')
-    parseCardTextMock.mockReturnValue({
-      ok: true,
-      cards: [{ front_text: 'a', back_text: 'b' }],
-      skipped: []
-    })
-    draft.loadText('a,b')
-
-    draft.dismiss()
-
-    expect(exitMode).toHaveBeenCalledWith('ui.rejected')
     expect(draft.pasted_text.value).toBe('')
+    expect(draft.cards.value).toEqual([])
   })
 })

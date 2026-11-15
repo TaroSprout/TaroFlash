@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount } from '@vue/test-utils'
 import { ref, nextTick } from 'vue'
 import BulkActionsBar from '@/views/study-session/session-summary/bulk-actions-bar.vue'
@@ -44,6 +45,8 @@ function mountBar(controller) {
 function hover(el) {
   el.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
 }
+
+beforeEach(mountOverlayLayers)
 
 describe('BulkActionsBar (session-summary/bulk-actions-bar.vue)', () => {
   beforeEach(() => {

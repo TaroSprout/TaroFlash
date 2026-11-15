@@ -3,12 +3,12 @@ import { computed, provide, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppWindow, { type AppWindowProps } from '@/components/layout-kit/app-window/index.vue'
 import DirectoryPage, { type DirectoryPageGroup } from './directory-page.vue'
-import { useWindowLayout, windowLayoutKey } from './layout'
+import { DESKTOP_QUERY, PHONE_QUERY, useWindowLayout, windowLayoutKey } from './layout'
 import { usePageTransition } from './page-transition'
 import type { OptionsPanelEntry } from '@/components/ui-kit/options-panel/index.vue'
 import { emitSfx } from '@/sfx/bus'
 import type { SfxOptions } from '@/sfx/roles'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext } from '@/overlay'
 import uid from '@/utils/uid'
 import UiButton from '@/components/ui-kit/button.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
@@ -30,7 +30,7 @@ export type PagedWindowGroup = {
 
 type PagedWindowFrameProps = Pick<
   AppWindowProps,
-  'pattern_config' | 'title' | 'header_border' | 'show_close_button' | 'scroll_body' | 'sheet_at'
+  'pattern_config' | 'title' | 'header_border' | 'show_close_button' | 'scroll_body'
 >
 
 export type PagedWindowProps = PagedWindowFrameProps & {
@@ -54,9 +54,8 @@ const {
   show_close_button = true,
   header_border = 'wave',
   scroll_body = false,
-  sheet_at,
-  phone_query = 'w<md',
-  desktop_query = 'w>=lg & fine',
+  phone_query = PHONE_QUERY,
+  desktop_query = DESKTOP_QUERY,
   between,
   sfx = {},
   stretch_page = false
@@ -64,7 +63,7 @@ const {
 
 const { t } = useI18n()
 
-const { dismiss } = useOverlayContext()
+const { dismiss } = useLayerContext()
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -176,7 +175,6 @@ function onDirectoryNavigate(value: string) {
     :scroll_body="scroll_body"
     :window_px="window_px"
     :class="content_inset_class"
-    :sheet_at="sheet_at"
     @close="onFrameClose"
   >
     <template v-if="$slots.overlay" #overlay><slot name="overlay"></slot></template>

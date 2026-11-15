@@ -15,7 +15,10 @@ onUnmounted(() => (document.documentElement.style.overflow = ''))
 </script>
 
 <template>
-  <div data-testid="dashboard-skeleton" class="w-full min-h-[calc(100dvh-var(--nav-height))]">
+  <div
+    data-testid="dashboard-skeleton"
+    class="w-full min-h-[calc(100dvh-var(--header-height)-var(--spacing)*6)]"
+  >
     <dashboard-shell>
       <template #left>
         <dashboard-actions-panel-skeleton />

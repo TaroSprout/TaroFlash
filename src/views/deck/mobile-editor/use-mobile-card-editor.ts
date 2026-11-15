@@ -1,6 +1,7 @@
+import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { computed, ref, shallowRef } from 'vue'
 import { emitSfx } from '@/sfx/bus'
-import { useOverlay } from '@/composables/overlay/use-overlay'
+import { useOverlay } from '@/overlay'
 import type { CardListController } from '@/views/deck/composables'
 import { mobileCardEditorKey } from './mobile-card-editor-key'
 import MobileEditor from './index.vue'
@@ -59,8 +60,10 @@ export function useMobileCardEditor(controller: CardListController) {
 
     if (close_modal) return
 
+    const placement = dialogCardPlacement('lg')
+
     const overlay = open(MobileEditor, {
-      presentation: 'popup',
+      placement,
       props: { api }
     })
     close_modal = () => overlay.close(undefined)

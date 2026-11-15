@@ -1,6 +1,11 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises, DOMWrapper } from '@vue/test-utils'
+import { createApp } from 'vue'
+import { setActivePinia, createPinia } from 'pinia'
+import { useLightDismiss } from '@/overlay/behaviors/light-dismiss'
+import { useOverlayStore } from '@/overlay/stack'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -18,21 +23,15 @@ vi.mock('gsap', () => ({
   }
 }))
 
-// Real @floating-ui/vue positioning is irrelevant to this component's logic
-// and adds real DOM measurement work — stub it flat like popover.test.js does.
-vi.mock('@floating-ui/vue', () => ({
-  useFloating: vi.fn(() => ({
-    placement: { value: 'bottom-start' },
-    middlewareData: { value: {} },
-    floatingStyles: { value: {} }
-  })),
-  shift: vi.fn(() => ({})),
-  flip: vi.fn(() => ({})),
-  autoUpdate: vi.fn(),
-  arrow: vi.fn(() => ({})),
-  offset: vi.fn(() => ({})),
-  hide: vi.fn(() => ({})),
-  size: vi.fn(() => ({}))
+vi.mock('@/utils/animations/overlay', () => ({
+  playEnter: vi.fn(() => ({ done: Promise.resolve() })),
+  playLeave: vi.fn(() => ({ done: Promise.resolve() }))
+}))
+
+vi.mock('@/utils/animations/popover', () => ({
+  popoverFade: vi.fn(() => ({ done: Promise.resolve() })),
+  popoverPopIn: vi.fn(() => ({ done: Promise.resolve() })),
+  popoverPopOut: vi.fn(() => ({ done: Promise.resolve() }))
 }))
 
 import DropdownButton from '@/components/ui-kit/dropdown-button/index.vue'
@@ -51,14 +50,39 @@ function mountDropdown(props = {}, slots = {}) {
 
 const primaryButton = (w) => w.find('[data-testid="dropdown-button__button"]')
 const caretTrigger = (w) => w.find('[data-testid="dropdown-button__trigger"]')
+const inDocument = (selector) => new DOMWrapper(document.body).find(selector)
 const popover = (w) => w.find('[data-testid="dropdown-button"]')
 
+let dismiss_app
+
+function tap(target) {
+  const init = { bubbles: true, cancelable: true, composed: true }
+  target.dispatchEvent(new PointerEvent('pointerdown', init))
+  target.dispatchEvent(new MouseEvent('mousedown', init))
+  target.dispatchEvent(new PointerEvent('pointerup', init))
+  target.dispatchEvent(new MouseEvent('mouseup', init))
+  target.dispatchEvent(new MouseEvent('click', init))
+}
+
 describe('DropdownButton', () => {
-  beforeEach(() => mockEmitSfx.mockClear())
+  beforeEach(() => {
+    mockEmitSfx.mockClear()
+    setActivePinia(createPinia())
+    mountOverlayLayers()
+    dismiss_app = createApp({
+      setup() {
+        useLightDismiss()
+        return () => null
+      }
+    })
+    dismiss_app.mount(document.createElement('div'))
+  })
 
   afterEach(() => {
+    dismiss_app.unmount()
     wrappers.forEach((w) => w.unmount())
     wrappers.length = 0
+    removeOverlayLayers()
     document.body.innerHTML = ''
   })
 
@@ -123,7 +147,8 @@ describe('DropdownButton', () => {
     await caretTrigger(wrapper).trigger('click')
     expect(popover(wrapper).attributes('data-active')).toBe('true')
 
-    await wrapper.find('[data-testid="dropdown-button__option"]').trigger('click')
+    await inDocument('[data-testid="dropdown-button__option"]').trigger('click')
+    await flushPromises()
 
     expect(wrapper.emitted('select')).toEqual([[{ value: 'a', label: 'Option A' }]])
     expect(popover(wrapper).attributes('data-active')).toBe('false')
@@ -136,20 +161,11 @@ describe('DropdownButton', () => {
   test('the opened menu carries data-station="float"', async () => {
     const wrapper = mountDropdown({ options: [{ value: 'a', label: 'Option A' }] })
     await caretTrigger(wrapper).trigger('click')
+    await flushPromises()
 
-    const menu = wrapper.find('[data-testid="dropdown-button__menu"]')
-    expect(menu.attributes('data-station')).toBe('float')
-  })
-
-  // ── @close from the popover ──────────────────────────────────────────────
-
-  test('popover close event closes the dropdown', async () => {
-    const wrapper = mountDropdown()
-    await caretTrigger(wrapper).trigger('click')
-    expect(popover(wrapper).attributes('data-active')).toBe('true')
-
-    await wrapper.findComponent({ name: 'Popover' }).vm.$emit('close')
-    expect(popover(wrapper).attributes('data-active')).toBe('false')
+    expect(inDocument('[data-testid="dropdown-button__menu"]').attributes('data-station')).toBe(
+      'float'
+    )
   })
 
   // ── openOnTrigger — whole label region opens the popover ────────────────────
@@ -181,7 +197,89 @@ describe('DropdownButton', () => {
       { panel: '<div data-testid="custom-panel">Custom</div>' }
     )
     await caretTrigger(wrapper).trigger('click')
-    expect(wrapper.find('[data-testid="custom-panel"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="dropdown-button__option"]').exists()).toBe(false)
+    await flushPromises()
+
+    expect(inDocument('[data-testid="custom-panel"]').exists()).toBe(true)
+    expect(inDocument('[data-testid="dropdown-button__option"]').exists()).toBe(false)
+  })
+
+  // ── layer registration ────────────────────────────────────────────────────
+
+  test('opening the menu registers a light layer and closing it releases the layer', async () => {
+    const store = useOverlayStore()
+    const wrapper = mountDropdown({ options: [{ value: 'a', label: 'Option A' }] })
+
+    await caretTrigger(wrapper).trigger('click')
+    await flushPromises()
+    expect(store.layers).toHaveLength(1)
+    expect(store.layers[0].weight).toBe('light')
+
+    await caretTrigger(wrapper).trigger('click')
+    await flushPromises()
+    expect(store.layers).toHaveLength(0)
+    expect(popover(wrapper).attributes('data-active')).toBe('false')
+  })
+
+  test('opening dropdown B while A is open closes A', async () => {
+    const a = mountDropdown()
+    const b = mountDropdown()
+
+    await caretTrigger(a).trigger('click')
+    expect(popover(a).attributes('data-active')).toBe('true')
+
+    await caretTrigger(b).trigger('click')
+    await flushPromises()
+
+    expect(popover(b).attributes('data-active')).toBe('true')
+    expect(popover(a).attributes('data-active')).toBe('false')
+    expect(useOverlayStore().layers).toHaveLength(1)
+  })
+
+  test('unmounting an open dropdown leaves the next open unaffected', async () => {
+    const a = mountDropdown()
+    await caretTrigger(a).trigger('click')
+    a.unmount()
+    expect(useOverlayStore().layers).toHaveLength(0)
+
+    const b = mountDropdown()
+    await caretTrigger(b).trigger('click')
+    const c = mountDropdown()
+    await caretTrigger(c).trigger('click')
+    await flushPromises()
+
+    expect(popover(c).attributes('data-active')).toBe('true')
+    expect(popover(b).attributes('data-active')).toBe('false')
+  })
+
+  test('a tap outside closes the open menu', async () => {
+    const wrapper = mountDropdown({ options: [{ value: 'a', label: 'Option A' }] })
+    await caretTrigger(wrapper).trigger('click')
+    const outside = document.createElement('div')
+    document.body.appendChild(outside)
+
+    tap(outside)
+    await flushPromises()
+
+    expect(popover(wrapper).attributes('data-active')).toBe('false')
+  })
+
+  test('a tap on the caret trigger itself toggles rather than closing then reopening', async () => {
+    const wrapper = mountDropdown()
+    await caretTrigger(wrapper).trigger('click')
+
+    tap(caretTrigger(wrapper).element)
+    await flushPromises()
+
+    expect(popover(wrapper).attributes('data-active')).toBe('false')
+  })
+
+  test('esc closes the open menu', async () => {
+    const wrapper = mountDropdown()
+    await caretTrigger(wrapper).trigger('click')
+
+    await useOverlayStore().layers[0].requestClose('esc')
+    await flushPromises()
+
+    expect(popover(wrapper).attributes('data-active')).toBe('false')
   })
 })

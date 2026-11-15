@@ -1,6 +1,7 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { ref } from 'vue'
 import { card } from '@tests/fixtures/card'
+import { fakeModes, spies } from '@tests/helpers/spies'
 
 const { modalOpenMock, alertWarnMock, emitSfxMock, mockT } = vi.hoisted(() => ({
   modalOpenMock: vi.fn(),
@@ -28,7 +29,7 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: mockT })
 }))
 vi.mock('@/composables/alert', () => ({ useAlert: () => ({ warn: alertWarnMock }) }))
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: () => ({ open: modalOpenMock })
 }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
@@ -65,9 +66,7 @@ function makeSelection({ selected_ids = [], select_all = false, deselected = [] 
         if (c.id === undefined) return false
         return select_all ? !deselected.includes(c.id) : selected_ids.includes(c.id)
       }),
-    enterSelection: vi.fn(),
-    exitSelection: vi.fn(),
-    toggleSelectCard: vi.fn()
+    ...spies('enterSelection', 'exitSelection', 'toggleSelectCard')
   }
 }
 
@@ -106,8 +105,7 @@ function makeMutations() {
   return {
     deleteCards: vi.fn().mockResolvedValue(undefined),
     moveCards: vi.fn().mockResolvedValue(undefined),
-    insertCard: vi.fn(),
-    saveCard: vi.fn()
+    ...spies('insertCard', 'saveCard')
   }
 }
 
@@ -119,16 +117,12 @@ function makeAllCardsQuery(cards = []) {
   return { refetch: vi.fn().mockResolvedValue({ status: 'success', data: cards }) }
 }
 
-function makeShell(opts = {}) {
-  return { exitMode: opts.exitMode ?? vi.fn() }
-}
-
 function makeActions(opts = {}) {
   const list = opts.list ?? makeList()
   const selection = opts.selection ?? makeSelection()
   const mutations = opts.mutations ?? makeMutations()
   const deck_query = opts.deck_query ?? makeDeckQuery()
-  const shell = opts.shell ?? makeShell()
+  const modes = opts.modes ?? fakeModes()
   const all_cards_query = opts.all_cards_query ?? makeAllCardsQuery()
   mockUseAllCardsInDeckQuery.mockReturnValue(all_cards_query)
   const actions = useCardActions({
@@ -137,9 +131,9 @@ function makeActions(opts = {}) {
     mutations,
     deck_query,
     deck_id: opts.deck_id ?? 10,
-    shell
+    modes
   })
-  return { actions, list, selection, mutations, deck_query, shell, all_cards_query }
+  return { actions, list, selection, mutations, deck_query, modes, all_cards_query }
 }
 
 describe('useCardActions', () => {
@@ -160,38 +154,32 @@ describe('useCardActions', () => {
   // ── onSelectCard ──────────────────────────────────────────────────────────
 
   describe('onSelectCard', () => {
-    test('toggles selection for the given id and enters selection mode', () => {
-      const { actions, selection } = makeActions()
+    test('enters select mode and toggles selection for the given id', () => {
+      const { actions, selection, modes } = makeActions()
       actions.onSelectCard(7)
+      expect(modes.enter).toHaveBeenCalledWith('select')
       expect(selection.toggleSelectCard).toHaveBeenCalledWith(7)
-      expect(selection.enterSelection).toHaveBeenCalledOnce()
+    })
+
+    test('without id, just enters select mode', () => {
+      const { actions, selection, modes } = makeActions()
+      actions.onSelectCard()
+      expect(modes.enter).toHaveBeenCalledWith('select')
+      expect(selection.toggleSelectCard).not.toHaveBeenCalled()
+    })
+
+    test('already in select mode, toggles the id and plays the select sfx without re-entering', () => {
+      const { actions, selection, modes } = makeActions({ modes: fakeModes('select') })
+      actions.onSelectCard(7)
+      expect(modes.enter).not.toHaveBeenCalled()
+      expect(selection.toggleSelectCard).toHaveBeenCalledWith(7)
       expect(emitSfxMock).toHaveBeenCalledWith('ui.select')
     })
 
-    test('without id, just enters selection mode', () => {
-      const { actions, selection } = makeActions()
-      actions.onSelectCard()
-      expect(selection.toggleSelectCard).not.toHaveBeenCalled()
-      expect(selection.enterSelection).toHaveBeenCalledOnce()
-    })
-  })
-
-  // ── onCancel ──────────────────────────────────────────────────────────────
-
-  describe('onCancel', () => {
-    test('calls shell.exitMode, exits selection, and emits the cancel sfx', () => {
-      const exitMode = vi.fn()
-      const { actions, selection } = makeActions({ shell: makeShell({ exitMode }) })
-      actions.onCancel()
-      expect(exitMode).toHaveBeenCalledOnce()
-      expect(selection.exitSelection).toHaveBeenCalledOnce()
-      expect(emitSfxMock).toHaveBeenCalledWith('dialog.close')
-    })
-
-    test('does not refetch the deck', () => {
-      const { actions, deck_query } = makeActions()
-      actions.onCancel()
-      expect(deck_query.refetch).not.toHaveBeenCalled()
+    test('entering select mode leaves the sound to the mode, not the action', () => {
+      const { actions } = makeActions()
+      actions.onSelectCard(7)
+      expect(emitSfxMock).not.toHaveBeenCalled()
     })
   })
 
@@ -228,19 +216,35 @@ describe('useCardActions', () => {
       expect(args.cards.map((c) => c.id)).toEqual([7])
     })
 
-    test('runs cleanup on confirm: refetch + exitSelection (mode is NOT reset)', async () => {
+    test('runs cleanup on confirm in select mode: refetch + leaves the mode', async () => {
       alertWarnMock.mockReturnValueOnce({ response: Promise.resolve(true) })
       const persisted = [makeCard({ id: 1 })]
-      const exitMode = vi.fn()
-      const { actions, mutations, selection, deck_query } = makeActions({
+      const { actions, mutations, selection, deck_query, modes } = makeActions({
         list: makeList({ persisted }),
         selection: makeSelection({ selected_ids: [1] }),
-        shell: makeShell({ exitMode })
+        modes: fakeModes('select')
       })
       await actions.onDeleteCards()
       expect(mutations.deleteCards).toHaveBeenCalledOnce()
       expect(deck_query.refetch).toHaveBeenCalledOnce()
-      expect(exitMode).not.toHaveBeenCalled()
+      expect(modes.leaveSilently).toHaveBeenCalledOnce()
+      expect(modes.leave).not.toHaveBeenCalled()
+      expect(selection.exitSelection).not.toHaveBeenCalled()
+      expect(emitSfxMock).not.toHaveBeenCalledWith('ui.deselect')
+    })
+
+    test('runs cleanup on confirm outside select mode: refetch + exitSelection, mode untouched', async () => {
+      alertWarnMock.mockReturnValueOnce({ response: Promise.resolve(true) })
+      const persisted = [makeCard({ id: 1 })]
+      const { actions, selection, deck_query, modes } = makeActions({
+        list: makeList({ persisted }),
+        selection: makeSelection({ selected_ids: [1] }),
+        modes: fakeModes('edit')
+      })
+      await actions.onDeleteCards()
+      expect(deck_query.refetch).toHaveBeenCalledOnce()
+      expect(modes.leave).not.toHaveBeenCalled()
+      expect(modes.leaveSilently).not.toHaveBeenCalled()
       expect(selection.exitSelection).toHaveBeenCalledOnce()
     })
 
@@ -405,19 +409,34 @@ describe('useCardActions', () => {
       expect(emitSfxMock).toHaveBeenCalledWith('dialog.open')
     })
 
-    test('runs cleanup after a successful move: exitSelection + refetch (mode unchanged)', async () => {
+    test('runs cleanup after a successful move in select mode: leaves the mode + refetch', async () => {
       modalOpenMock.mockReturnValueOnce({ result: Promise.resolve({ deck_id: 42 }) })
       const persisted = [makeCard({ id: 7 })]
-      const exitMode = vi.fn()
-      const { actions, selection, deck_query } = makeActions({
+      const { actions, selection, deck_query, modes } = makeActions({
         list: makeList({ persisted }),
         selection: makeSelection({ selected_ids: [7] }),
-        shell: makeShell({ exitMode })
+        modes: fakeModes('select')
+      })
+      await actions.onMoveCards()
+      expect(modes.leaveSilently).toHaveBeenCalledOnce()
+      expect(modes.leave).not.toHaveBeenCalled()
+      expect(selection.exitSelection).not.toHaveBeenCalled()
+      expect(emitSfxMock).not.toHaveBeenCalledWith('ui.deselect')
+      expect(deck_query.refetch).toHaveBeenCalledOnce()
+    })
+
+    test('runs cleanup after a successful move outside select mode: exitSelection + refetch', async () => {
+      modalOpenMock.mockReturnValueOnce({ result: Promise.resolve({ deck_id: 42 }) })
+      const persisted = [makeCard({ id: 7 })]
+      const { actions, selection, deck_query, modes } = makeActions({
+        list: makeList({ persisted }),
+        selection: makeSelection({ selected_ids: [7] }),
+        modes: fakeModes('edit')
       })
       await actions.onMoveCards()
       expect(selection.exitSelection).toHaveBeenCalledOnce()
+      expect(modes.leave).not.toHaveBeenCalled()
       expect(deck_query.refetch).toHaveBeenCalledOnce()
-      expect(exitMode).not.toHaveBeenCalled()
     })
 
     test('select-all mode: the move closure passes { source_deck_id, except_ids } to mutation', async () => {
@@ -503,11 +522,12 @@ describe('useCardActions', () => {
   // ── onCancelSelection ────────────────────────────────────────────────────
 
   describe('onCancelSelection', () => {
-    test('exits selection mode and emits the digi-powerdown sfx', () => {
-      const { actions, selection } = makeActions()
+    test('leaves the mode, leaving selection and sound to it', () => {
+      const { actions, selection, modes } = makeActions()
       actions.onCancelSelection()
-      expect(selection.exitSelection).toHaveBeenCalledOnce()
-      expect(emitSfxMock).toHaveBeenCalledWith('ui.deselect')
+      expect(modes.leave).toHaveBeenCalledOnce()
+      expect(selection.exitSelection).not.toHaveBeenCalled()
+      expect(emitSfxMock).not.toHaveBeenCalled()
     })
   })
 
@@ -555,6 +575,40 @@ describe('useCardActions', () => {
       expect(mockNotice.success).not.toHaveBeenCalled()
     })
 
+    test('toasts the export error and no success toast when the share rejects', async () => {
+      mockShareFile.mockRejectedValue(new Error('share failed'))
+      const cards = [makeCard({ id: 1 })]
+      const { actions } = makeActions({ all_cards_query: makeAllCardsQuery(cards) })
+
+      await actions.onExportCards(null)
+
+      expect(mockNotice.error).toHaveBeenCalledExactlyOnceWith('toast.error.cards-export-failed')
+      expect(mockNotice.success).not.toHaveBeenCalled()
+    })
+
+    test('does not toast an error when the share sheet is dismissed', async () => {
+      mockShareFile.mockResolvedValue('dismissed')
+      const cards = [makeCard({ id: 1 })]
+      const { actions } = makeActions({ all_cards_query: makeAllCardsQuery(cards) })
+
+      await actions.onExportCards(null)
+
+      expect(mockNotice.error).not.toHaveBeenCalled()
+    })
+
+    test('toasts the export error when the all-cards fetch fails', async () => {
+      const all_cards_query = {
+        refetch: vi.fn().mockResolvedValue({ status: 'error', data: undefined })
+      }
+      const { actions } = makeActions({ all_cards_query })
+
+      await actions.onExportCards()
+
+      expect(mockNotice.error).toHaveBeenCalledExactlyOnceWith('toast.error.cards-export-failed')
+      expect(mockShareFile).not.toHaveBeenCalled()
+      expect(mockNotice.success).not.toHaveBeenCalled()
+    })
+
     test('is a no-op on an empty deck: no download, no toast', async () => {
       const { actions } = makeActions({ all_cards_query: makeAllCardsQuery([]) })
 
@@ -562,6 +616,7 @@ describe('useCardActions', () => {
 
       expect(mockShareFile).not.toHaveBeenCalled()
       expect(mockNotice.success).not.toHaveBeenCalled()
+      expect(mockNotice.error).not.toHaveBeenCalled()
     })
   })
 
@@ -588,6 +643,20 @@ describe('useCardActions', () => {
 
       expect(all_cards_query.refetch).toHaveBeenCalledOnce()
       expect(mockCardsToCsv).toHaveBeenCalledWith([all_cards[0], all_cards[2]])
+    })
+
+    test('select-all mode toasts the export error when the all-cards fetch fails', async () => {
+      const all_cards_query = {
+        refetch: vi.fn().mockResolvedValue({ status: 'error', data: undefined })
+      }
+      const selection = makeSelection({ select_all: true })
+      const { actions } = makeActions({ selection, all_cards_query })
+
+      await actions.onExportSelection()
+
+      expect(mockNotice.error).toHaveBeenCalledExactlyOnceWith('toast.error.cards-export-failed')
+      expect(mockShareFile).not.toHaveBeenCalled()
+      expect(mockNotice.success).not.toHaveBeenCalled()
     })
 
     test('select-all mode with everything deselected is a no-op: no download, no toast', async () => {

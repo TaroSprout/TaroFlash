@@ -34,15 +34,12 @@ function mountSkeleton(overrides = {}) {
 
 describe('DashboardSkeleton (views/dashboard/skeleton.vue)', () => {
   beforeEach(() => {
-    // nav-bar sets this at runtime (src/views/app-shell/nav-bar/index.vue); a
-    // known value here lets the viewport-fill assertion resolve a real px
-    // number instead of an invalid calc() with an unset custom property.
-    document.documentElement.style.setProperty('--nav-height', '64px')
+    document.documentElement.style.setProperty('--header-height', '64px')
   })
 
   afterEach(() => {
     document.documentElement.style.overflow = ''
-    document.documentElement.style.removeProperty('--nav-height')
+    document.documentElement.style.removeProperty('--header-height')
   })
 
   test('sets document.documentElement.style.overflow to "hidden" on mount', () => {
@@ -63,12 +60,12 @@ describe('DashboardSkeleton (views/dashboard/skeleton.vue)', () => {
     expect(wrapper.find('[data-testid="dashboard-skeleton"]').exists()).toBe(true)
   })
 
-  test('the root fills the viewport below the nav', () => {
+  test('the root fills the viewport below the header and its gap', () => {
     const wrapper = mountSkeleton({ attachTo: document.body })
     const root = wrapper.find('[data-testid="dashboard-skeleton"]').element
     const min_height = Number.parseFloat(getComputedStyle(root).minHeight)
 
-    expect(min_height).toBeCloseTo(window.innerHeight - 64, 0)
+    expect(min_height).toBeCloseTo(window.innerHeight - 64 - 24, 0)
     wrapper.unmount()
   })
 

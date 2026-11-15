@@ -1,22 +1,33 @@
-import { inject } from 'vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
-import { cardEditorKey } from './list-controller'
-import { deckViewShellKey } from './view-shell'
-import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-editor'
+import { computed, inject } from 'vue'
+import { useLayoutContext } from '@/layout-context'
+import { cardEditorKey, type CardListController } from './list-controller'
+import { deckViewShellKey, type DeckViewShell } from './view-shell'
+import {
+  mobileCardEditorKey,
+  type MobileCardEditor
+} from '@/views/deck/mobile-editor/use-mobile-card-editor'
 
 export type EditorSurface = ReturnType<typeof useEditorSurface>
+
+type EditorSurfaceSources = {
+  editor?: CardListController | null
+  shell?: DeckViewShell | null
+  mobile_editor?: MobileCardEditor | null
+}
 
 /**
  * Single source of truth for *which* card-editing surface the deck view uses
  * at the current viewport — the mobile dock editor below `md`, the desktop
  * mode-stack at md+. Every entry point routes through here.
  */
-export function useEditorSurface() {
-  const editor = inject(cardEditorKey, null)
-  const shell = inject(deckViewShellKey, null)
-  const mobile_editor = inject(mobileCardEditorKey, null)
+export function useEditorSurface(sources: EditorSurfaceSources = {}) {
+  const editor = sources.editor ?? inject(cardEditorKey, null)
+  const shell = sources.shell ?? inject(deckViewShellKey, null)
+  const mobile_editor = sources.mobile_editor ?? inject(mobileCardEditorKey, null)
 
-  const is_mobile = useMatchMedia('w<md')
+  const { answer } = useLayoutContext()
+
+  const is_mobile = computed(() => answer.value?.layout_mode === 'bottom-dock')
 
   /** Stage a fresh card and open it on the surface that fits the viewport. */
   function openNewCard() {

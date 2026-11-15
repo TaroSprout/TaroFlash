@@ -5,7 +5,7 @@ import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
 import DialogCardBody from '@/components/layout-kit/dialog-card/dialog-card-body.vue'
 import UiButton from '@/components/ui-kit/button.vue'
 import { useChangeCard, type ChangeCardResponse } from './use-change-cc'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext } from '@/overlay'
 import { policy } from '@/platform/policy'
 import { openExternal } from '@/platform/links'
 
@@ -18,7 +18,7 @@ type ChangeCardModalProps = {
 const { has_existing_card = false } = defineProps<ChangeCardModalProps>()
 
 const { t } = useI18n()
-const { close, dismiss } = useOverlayContext()
+const { close, dismiss } = useLayerContext()
 const is_website = policy.payments === 'website'
 const change_card = is_website ? null : useChangeCard(close)
 const is_loading = computed(() => change_card?.is_loading.value ?? false)

@@ -677,3 +677,127 @@ describe('UiButton', () => {
     })
   })
 })
+
+describe('UiButton — vertical', () => {
+  let wrapper
+
+  function mountVertical(props = {}) {
+    wrapper = shallowMount(UiButton, {
+      props: { iconLeft: 'plus', ...props },
+      slots: { default: 'Label' },
+      global: { stubs: { UiTooltip: UiTooltipSlotStub } },
+      attachTo: document.body
+    })
+
+    return wrapper
+  }
+
+  afterEach(() => wrapper?.unmount())
+
+  test('stacks the content in a column when vertical', () => {
+    mountVertical({ vertical: true })
+
+    const content = wrapper.get('[data-testid="ui-kit-button__content"]')
+
+    expect(wrapper.get('[data-testid="ui-kit-button"]').classes()).toContain('ui-kit-btn--vertical')
+    expect(getComputedStyle(content.element).flexDirection).toBe('column')
+  })
+
+  test('an icon-only button stays a square', () => {
+    mountVertical({ iconOnly: true })
+
+    const style = getComputedStyle(wrapper.get('[data-testid="ui-kit-button"]').element)
+
+    expect(style.aspectRatio).toBe('1 / 1')
+  })
+
+  test('a vertical icon-only button gives up the square so a badge can widen it', () => {
+    mountVertical({ iconOnly: true, vertical: true, badge: '9999999+' })
+    const element = wrapper.get('[data-testid="ui-kit-button"]').element
+    const wide = element.getBoundingClientRect().width
+    const aspect_ratio = getComputedStyle(element).aspectRatio
+    wrapper.unmount()
+
+    mountVertical({ iconOnly: true })
+    const square = wrapper.get('[data-testid="ui-kit-button"]').element.getBoundingClientRect()
+
+    expect(aspect_ratio).toBe('auto')
+    expect(wide).toBeGreaterThan(square.width)
+  })
+
+  test('a vertical icon-only button never narrows below the square width', () => {
+    mountVertical({ iconOnly: true })
+    const square = wrapper.get('[data-testid="ui-kit-button"]').element.getBoundingClientRect()
+    wrapper.unmount()
+
+    mountVertical({ iconOnly: true, vertical: true, badge: 1 })
+    const element = wrapper.get('[data-testid="ui-kit-button"]').element
+
+    expect(element.getBoundingClientRect().width).toBeGreaterThanOrEqual(square.width)
+  })
+
+  test('a vertical icon-only button stacks the icon above the badge', () => {
+    mountVertical({ iconOnly: true, vertical: true, badge: 4 })
+
+    const content = wrapper.get('[data-testid="ui-kit-button__content"]')
+    const badge = wrapper.get('[data-testid="ui-kit-button__badge"]')
+    const icon = wrapper.get('[data-testid="ui-kit-button__icon-left"]').element
+    icon.style.display = 'block'
+    icon.style.minHeight = '20px'
+    icon.style.minWidth = '20px'
+
+    expect(getComputedStyle(content.element).flexDirection).toBe('column')
+    expect(icon.getBoundingClientRect().height).toBeGreaterThan(0)
+    expect(badge.element.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      icon.getBoundingClientRect().bottom
+    )
+  })
+
+  test('a vertical icon-only button pads its content evenly rather than by the label axes', () => {
+    mountVertical({ iconOnly: true, vertical: true, badge: 4 })
+
+    const content = wrapper.get('[data-testid="ui-kit-button__content"]')
+    const style = getComputedStyle(content.element)
+
+    expect(style.paddingTop).toBe(style.paddingLeft)
+  })
+
+  test('lays the content out in a row by default', () => {
+    mountVertical()
+
+    const content = wrapper.get('[data-testid="ui-kit-button__content"]')
+
+    expect(wrapper.get('[data-testid="ui-kit-button"]').classes()).not.toContain(
+      'ui-kit-btn--vertical'
+    )
+    expect(getComputedStyle(content.element).flexDirection).toBe('row')
+  })
+})
+
+describe('UiButton — badge', () => {
+  const badge = (wrapper) => wrapper.find('[data-testid="ui-kit-button__badge"]')
+
+  test('draws a zero count', () => {
+    const wrapper = mountButtonWithSlots({ badge: 0 }, { default: 'Label' })
+
+    expect(badge(wrapper).text()).toBe('0')
+  })
+
+  test('draws a string value', () => {
+    const wrapper = mountButtonWithSlots({ badge: '9+' }, { default: 'Label' })
+
+    expect(badge(wrapper).text()).toBe('9+')
+  })
+
+  test('is absent when undefined', () => {
+    const wrapper = mountButtonWithSlots({}, { default: 'Label' })
+
+    expect(badge(wrapper).exists()).toBe(false)
+  })
+
+  test('is drawn when icon-only', () => {
+    const wrapper = mountButtonWithSlots({ badge: 3, iconOnly: true, iconLeft: 'plus' })
+
+    expect(badge(wrapper).text()).toBe('3')
+  })
+})

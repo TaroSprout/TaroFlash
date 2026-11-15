@@ -1,3 +1,4 @@
+import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ChangeCcModal, { type ChangeCardResponse } from './change-cc-modal.vue'
@@ -6,7 +7,7 @@ import {
   useSetDefaultPaymentMethodMutation,
   useDetachPaymentMethodMutation
 } from '@/api/billing'
-import { useOverlay } from '@/composables/overlay/use-overlay'
+import { useOverlay } from '@/overlay'
 import { useNoticeStore } from '@/stores/notice-store'
 
 /**
@@ -34,8 +35,10 @@ export function useChangeCcClick() {
   async function onChangeCardClick() {
     const old_ids = payment_methods.value.map((m) => m.id)
 
+    const placement = dialogCardPlacement('lg')
+
     const response = await open<ChangeCardResponse>(ChangeCcModal, {
-      presentation: 'popup',
+      placement,
       props: { has_existing_card: !!default_card.value }
     }).result
 

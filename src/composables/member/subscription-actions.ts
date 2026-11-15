@@ -1,9 +1,10 @@
+import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { useI18n } from 'vue-i18n'
 import { useCancelSubscriptionMutation, useResumeSubscriptionMutation } from '@/api/billing'
 import { useMemberDeckCountQuery } from '@/api/decks'
 import { useAlert } from '@/composables/alert'
 import { useNoticeStore } from '@/stores/notice-store'
-import { useOverlay } from '@/composables/overlay/use-overlay'
+import { useOverlay } from '@/overlay'
 import Checkout from '@/components/billing/checkout-modal/index.vue'
 import { FREE_DECK_LIMIT } from '@/config/plans'
 
@@ -24,7 +25,9 @@ export function useSubscriptionActions() {
   const { data: deckCount } = useMemberDeckCountQuery()
 
   async function onUpgrade() {
-    const { result } = open(Checkout, { presentation: 'popup' })
+    const placement = dialogCardPlacement('md')
+
+    const { result } = open(Checkout, { placement })
     await result
   }
 

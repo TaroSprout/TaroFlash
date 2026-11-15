@@ -22,6 +22,8 @@
     "build:email-templates": "node scripts/build-email-templates.mjs",
     "gen:palette-css": "node scripts/gen-palette-css.ts",
     "gen:motion-css": "node scripts/gen-motion-css.ts",
+    "gen:sheet-points-css": "node scripts/gen-sheet-points-css.ts",
+    "gen:column-tokens-css": "node scripts/gen-column-tokens-css.ts",
     "capacitor:sync:before": "node scripts/copy-app-icon.mjs",
     "ios:build": "doppler run --config prd -- vp build && cap sync ios",
     "ios:run": "vp run ios:build && cap run ios",

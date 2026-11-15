@@ -1,0 +1,175 @@
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { mount, flushPromises } from '@vue/test-utils'
+import { defineComponent, h, inject, ref, shallowRef } from 'vue'
+import { createTestingPinia } from '@pinia/testing'
+import { setKeyboardOpen } from '../../../helpers/keyboard-open-mock'
+import { setChromeCovered } from '../../../helpers/chrome-cover-mock'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
+
+const { answer } = await vi.hoisted(async () => {
+  const { shallowRef } = await import('vue')
+  return { answer: shallowRef(null) }
+})
+
+vi.mock('@/layout-context/context', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useLayoutContext: () => ({ answer })
+}))
+
+vi.mock('@/composables/ui/keyboard', async () => {
+  const m = await import('../../../helpers/keyboard-open-mock')
+  return m.keyboardOpenMockModule
+})
+
+vi.mock('@/composables/ui/safe-area', async () => {
+  const m = await import('../../../helpers/chrome-cover-mock')
+  return m.chromeCoverMockModule
+})
+
+vi.mock('@/utils/animations/popover', async (importOriginal) => ({
+  ...(await importOriginal()),
+  popoverPopIn: vi.fn(() => ({ done: Promise.resolve() })),
+  popoverPopOut: vi.fn(() => ({ done: Promise.resolve() }))
+}))
+
+import PortaledPanel from '@/components/dock/portaled-panel.vue'
+import { portaledPanelKey } from '@/components/dock/portaled-panel-key'
+import { popoverPopOut } from '@/utils/animations/popover'
+import { openDockPopover, useDockKeyNames } from '@/components/dock/popovers'
+import { useOverlayStore } from '@/overlay/stack'
+
+let wrapper
+let pinia
+let key
+
+const Content = defineComponent({
+  setup() {
+    const panel = inject(portaledPanelKey)
+    const count = ref(0)
+    return () =>
+      h('div', [
+        h('button', { 'data-testid': 'content-close', onClick: () => panel.close() }, 'close'),
+        h('button', { 'data-testid': 'content-bump', onClick: () => count.value++ }, 'bump'),
+        h('span', { 'data-testid': 'content-count' }, String(count.value))
+      ])
+  }
+})
+
+const Keys = defineComponent({
+  setup() {
+    useDockKeyNames(() => ['page-settings'], shallowRef(key))
+    return () => null
+  }
+})
+
+const Host = defineComponent({
+  setup() {
+    return () => [
+      h(Keys),
+      h(PortaledPanel, { name: 'page-settings' }, { default: () => h(Content) })
+    ]
+  }
+})
+
+const panel = () => document.querySelector('[data-testid="portaled-panel-page-settings"]')
+const count = () => document.querySelector('[data-testid="content-count"]')
+
+async function click(testid) {
+  document.querySelector(`[data-testid="${testid}"]`).click()
+  await flushPromises()
+}
+
+async function openPanel() {
+  openDockPopover('page-settings', key)
+  await flushPromises()
+}
+
+function holdPopOut() {
+  let finish
+  popoverPopOut.mockReturnValueOnce({ done: new Promise((resolve) => (finish = resolve)) })
+  return () => finish()
+}
+
+beforeEach(async () => {
+  pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
+  mountOverlayLayers()
+  setKeyboardOpen(false)
+  setChromeCovered(false)
+  answer.value = { layout_mode: 'bottom-dock' }
+  key = document.createElement('button')
+  document.body.appendChild(key)
+  wrapper = mount(Host, {
+    global: { plugins: [pinia], stubs: { transition: false } },
+    attachTo: document.body
+  })
+  await flushPromises()
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  key.remove()
+  removeOverlayLayers()
+  vi.clearAllMocks()
+})
+
+describe('PortaledPanel with the real AnchoredPopover', () => {
+  test('is hidden and inert while its popover is closed', () => {
+    expect(panel().hasAttribute('hidden')).toBe(true)
+    expect(panel().hasAttribute('inert')).toBe(true)
+  })
+
+  test('is visible and interactive once its popover opens', async () => {
+    await openPanel()
+
+    expect(panel().hasAttribute('hidden')).toBe(false)
+    expect(panel().hasAttribute('inert')).toBe(false)
+  })
+
+  test('keeps its content mounted, with its state, across a close and reopen', async () => {
+    await openPanel()
+    await click('content-bump')
+    expect(count().textContent).toBe('1')
+
+    await click('content-close')
+    expect(count()).not.toBeNull()
+
+    await openPanel()
+    expect(count().textContent).toBe('1')
+  })
+
+  test('goes inert immediately on close but only hides after the close animation', async () => {
+    const finish = holdPopOut()
+    await openPanel()
+
+    await click('content-close')
+    expect(panel().hasAttribute('inert')).toBe(true)
+    expect(panel().hasAttribute('hidden')).toBe(false)
+
+    finish()
+    await flushPromises()
+    expect(panel().hasAttribute('hidden')).toBe(true)
+  })
+
+  test('stays visible when the popover reopens before the close animation ends', async () => {
+    const finish = holdPopOut()
+    await openPanel()
+    await click('content-close')
+
+    await openPanel()
+    finish()
+    await flushPromises()
+
+    expect(panel().hasAttribute('hidden')).toBe(false)
+    expect(panel().hasAttribute('inert')).toBe(false)
+  })
+
+  test('hands its content a close that closes the popover', async () => {
+    await openPanel()
+    expect(useOverlayStore().layers).toHaveLength(1)
+
+    await click('content-close')
+
+    expect(useOverlayStore().layers).toHaveLength(0)
+  })
+})

@@ -1,6 +1,16 @@
-import { computed, inject, provide, ref, toValue, watch } from 'vue'
-import type { ComputedRef, InjectionKey, MaybeRefOrGetter, Ref } from 'vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import {
+  computed,
+  inject,
+  provide,
+  ref,
+  toValue,
+  watch,
+  type ComputedRef,
+  type InjectionKey,
+  type MaybeRefOrGetter,
+  type Ref
+} from 'vue'
+import { useColumnWidth } from '@/composables/ui/column-width'
 import { readerLayout, type ReaderLayout, type ReaderScreen } from '@/utils/reader/layout'
 import { useReaderPrefs } from './reader-prefs'
 
@@ -10,16 +20,17 @@ export type ReaderLayoutOptions = {
   // The reader viewport's committed size.
   width: MaybeRefOrGetter<number>
   height: MaybeRefOrGetter<number>
+  el: Readonly<Ref<HTMLElement | null>>
 }
 
 /**
- * The reader's layout spec, provided to everything under it. The window's breakpoint
+ * The reader's layout spec, provided to everything under it. The reader column's screen
  * is read as the viewport size commits, so a resize swaps the whole spec at once
- * rather than its breakpoint running ahead of its size.
+ * rather than its screen running ahead of its size.
  */
 export function useReaderLayout(options: ReaderLayoutOptions): ComputedRef<ReaderLayout> {
-  const { width, height } = options
-  const live = useLiveScreen()
+  const { width, height, el } = options
+  const live = useLiveScreen(el)
   const { text_size } = useReaderPrefs()
 
   const screen = ref<ReaderScreen>(live.value)
@@ -49,7 +60,7 @@ export function useReaderLayout(options: ReaderLayoutOptions): ComputedRef<Reade
 }
 
 /**
- * The layout of the reader this sits in. Outside one it follows the window alone,
+ * The layout of the reader this sits in. Outside one it falls back to the base screen,
  * with no viewport to size pages from.
  */
 export function injectReaderLayout(): ComputedRef<ReaderLayout> {
@@ -57,24 +68,24 @@ export function injectReaderLayout(): ComputedRef<ReaderLayout> {
 
   if (provided) return provided
 
-  const live = useLiveScreen()
   const { text_size } = useReaderPrefs()
   return computed(() =>
-    readerLayout({ width: 0, height: 0, screen: live.value, text_size: text_size.value })
+    readerLayout({ width: 0, height: 0, screen: 'base', text_size: text_size.value })
   )
 }
 
-function useLiveScreen(): Readonly<Ref<ReaderScreen>> {
-  const below_sm = useMatchMedia('w<sm')
-  const below_md = useMatchMedia('w<md')
-  const below_lg = useMatchMedia('w<lg')
+function useLiveScreen(el: Readonly<Ref<HTMLElement | null>>): Readonly<Ref<ReaderScreen>> {
+  const { atLeast } = useColumnWidth(el, 'reader')
+  const from_sm = atLeast('--column-reader-sm')
+  const from_md = atLeast('--column-reader-md')
+  const from_lg = atLeast('--column-reader-lg')
 
   return computed(() => {
-    if (below_sm.value) return 'base'
-    if (below_md.value) return 'sm'
-    if (below_lg.value) return 'md'
+    if (from_lg.value) return 'lg'
+    if (from_md.value) return 'md'
+    if (from_sm.value) return 'sm'
 
-    return 'lg'
+    return 'base'
   })
 }
 

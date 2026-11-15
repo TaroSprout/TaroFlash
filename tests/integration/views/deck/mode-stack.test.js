@@ -2,10 +2,24 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { ref, nextTick } from 'vue'
 
-const { isMobileRef } = vi.hoisted(() => ({ isMobileRef: { value: false } }))
-vi.mock('@/composables/ui/media-query', () => ({
-  useMatchMedia: () => isMobileRef
+const { isMobileRef, roomyState } = vi.hoisted(() => ({
+  isMobileRef: {},
+  roomyState: { roomy: null, useColumnWidth: null }
 }))
+vi.mock('@/composables/ui/column-width', async () => {
+  const { ref } = await import('vue')
+  roomyState.roomy = ref(true)
+  Object.defineProperty(isMobileRef, 'value', {
+    get: () => !roomyState.roomy.value,
+    set: (v) => {
+      roomyState.roomy.value = !v
+    }
+  })
+  const atLeast = vi.fn(() => roomyState.roomy)
+  roomyState.useColumnWidth = vi.fn(() => ({ atLeast }))
+  roomyState.atLeast = atLeast
+  return { useColumnWidth: roomyState.useColumnWidth }
+})
 
 vi.mock('@/utils/animations/deck-view/card-overlay', () => ({
   captureModeSwitch: vi.fn(() => ({ from_y: 0, settle_y: 0, stack_top: 0 })),
@@ -62,6 +76,13 @@ describe('ModeStack', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     isMobileRef.value = false
+  })
+
+  test('measures the content column of its own stack against the md token', () => {
+    const wrapper = mount()
+    expect(roomyState.useColumnWidth).toHaveBeenCalledWith(expect.anything(), 'content')
+    expect(roomyState.useColumnWidth.mock.calls[0][0].value).toBe(wrapper.element)
+    expect(roomyState.atLeast).toHaveBeenCalledWith('--column-content-md')
   })
 
   test('renders the mode-stack root as a positioned container', () => {
