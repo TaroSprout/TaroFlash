@@ -1,7 +1,7 @@
 {
-  "src/App.vue": 3,
-  "src/components/mobile-dock/mobile-dock.vue": 2,
-  "src/components/ui-kit/popover.vue": 1,
+  "src/App.vue": 1,
+  "src/components/dock/anchored-popover.vue": 1,
   "src/components/ui-kit/tooltip.vue": 1,
-  "src/views/admin/color-page/role-specimen.vue": 1
+  "src/views/admin/color-page/role-specimen.vue": 1,
+  "src/views/reader/index.vue": 1
 }

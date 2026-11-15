@@ -3,16 +3,13 @@ import { createApp, effectScope } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import { useShortcuts } from '@/composables/shortcuts'
 import { useShortcutStore } from '@/stores/shortcut-store'
+import { mountComposable } from '@tests/helpers/mount-composable'
 
 function withSetup(setup) {
   let result
-  const app = createApp({
-    setup() {
-      result = setup()
-      return () => {}
-    }
+  const app = mountComposable(() => {
+    result = setup()
   })
-  app.mount(document.createElement('div'))
   return { result, app }
 }
 

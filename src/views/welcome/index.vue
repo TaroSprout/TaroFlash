@@ -12,6 +12,7 @@ import SectionFeatures from './section-features/index.vue'
 import SectionPricing from './section-pricing/index.vue'
 import SectionRoadmap from './section-roadmap/index.vue'
 import WelcomeFooter from '@/views/welcome/welcome-footer.vue'
+import { LayoutFrame } from '@/layout-context'
 
 const session = useSessionStore()
 const route = useRoute()
@@ -19,8 +20,9 @@ const { open: openSignup } = useSignupModal()
 const resetPasswordModal = useResetPasswordModal()
 const features = useTemplateRef('features')
 const roadmap = useTemplateRef('roadmap')
+const content_area = useTemplateRef<HTMLElement>('content_area')
 
-provideWelcomeLayout()
+provideWelcomeLayout(content_area)
 useThemeStatusBarText()
 
 // A recovery mount returns early — captureReturnDestination only runs for a normal signed-out visit.
@@ -43,9 +45,18 @@ function scrollToRoadmap() {
 </script>
 
 <template>
-  <splash :signup="openSignup" :see-more="scrollToContent" />
-  <section-features ref="features" :see-roadmap="scrollToRoadmap" />
-  <section-pricing />
-  <section-roadmap ref="roadmap" />
-  <welcome-footer />
+  <layout-frame data-testid="welcome">
+    <main
+      ref="content_area"
+      data-testid="welcome__content"
+      data-column="content"
+      class="w-full pl-(--content-start) pr-(--content-end) [--welcome-bleed-end:calc(var(--content-end)-var(--dock-lane-width))] *:-ml-(--content-start) *:-mr-(--welcome-bleed-end)"
+    >
+      <splash :signup="openSignup" :see-more="scrollToContent" />
+      <section-features ref="features" :see-roadmap="scrollToRoadmap" />
+      <section-pricing />
+      <section-roadmap ref="roadmap" />
+      <welcome-footer />
+    </main>
+  </layout-frame>
 </template>

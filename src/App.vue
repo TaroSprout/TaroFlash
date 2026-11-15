@@ -4,19 +4,19 @@ import { useI18n } from 'vue-i18n'
 import { useNoticeStore } from '@/stores/notice-store'
 import NoticeToast from '@/components/ui-kit/notice/toast.vue'
 import NoticePanel from '@/components/ui-kit/notice/panel.vue'
-import OverlayHost from '@/components/overlay/host.vue'
+import { OverlayHost } from '@/overlay'
+import { OverlayFrame, overlayTarget } from '@/layout-context'
 import { springScaleIn } from '@/utils/animations/modal'
 import { noticeToastListLeave } from '@/utils/animations/notice-toast'
 import { applyMemberVolumes, setupAudio } from '@/sfx/volume-seam'
 import { installAudioLifecycle } from '@/sfx/lifecycle'
 import { useSessionStore } from '@/stores/session'
-import { onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
+import { onMounted, onBeforeUnmount, defineAsyncComponent, watch } from 'vue'
 import logger from '@/utils/logger'
 import { useThemeStore } from '@/stores/theme'
 import { useMotionStore } from '@/stores/motion'
 import { useMemberStore } from '@/stores/member'
 import { withMemberPreferencesDefaults } from '@/utils/member/preferences'
-import { watch } from 'vue'
 
 const { t } = useI18n()
 const notice = useNoticeStore()
@@ -102,7 +102,9 @@ onBeforeUnmount(() => {
 <template>
   <router-view />
 
-  <teleport to="[notice-toast-container]">
+  <overlay-frame />
+
+  <teleport defer :to="overlayTarget('toasts')">
     <transition-group
       :css="false"
       move-class="transition-transform duration-200 ease-out"
@@ -118,18 +120,14 @@ onBeforeUnmount(() => {
     </transition-group>
   </teleport>
 
-  <teleport to="[notice-panel-container]">
-    <notice-panel
-      v-for="item in notice.panel_notices"
-      :key="item.id"
-      :notice="item"
-      @close="notice.removeNotice"
-    />
-  </teleport>
+  <notice-panel
+    v-for="item in notice.panel_notices"
+    :key="item.id"
+    :notice="item"
+    @close="notice.removeNotice"
+  />
 
-  <teleport to="[data-testid='app-modal-container']">
-    <overlay-host />
-  </teleport>
+  <overlay-host />
 
   <component :is="PerfOverlay" v-if="PerfOverlay" />
 </template>

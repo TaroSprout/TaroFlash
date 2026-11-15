@@ -1,7 +1,7 @@
 import { watch } from 'vue'
 import { useEditorSurface } from './editor-surface'
 import type { CardListController } from './list-controller'
-import type { DeckViewShell } from './view-shell'
+import type { DeckModes } from './deck-mode'
 import type { MobileCardEditor } from '../mobile-editor/use-mobile-card-editor'
 
 /**
@@ -11,7 +11,7 @@ import type { MobileCardEditor } from '../mobile-editor/use-mobile-card-editor'
  * surface and opens the other on the same card.
  */
 export function useEditorBreakpointSync(
-  shell: DeckViewShell,
+  modes: DeckModes,
   editor: CardListController,
   mobile_editor: MobileCardEditor
 ) {
@@ -31,10 +31,10 @@ export function useEditorBreakpointSync(
   // a just-staged card awaiting focus, then to the first card (`open_at`'s
   // default). No-op unless the desktop editor is actually open.
   function shrinkToMobile() {
-    if (shell.mode.value !== 'edit') return
+    if (modes.mode.value !== 'edit') return
 
     const target = focusedDesktopClientId() ?? editor.pending_focus_client_id.value ?? undefined
-    shell.exitMode()
+    modes.leave()
     mobile_editor.open_at(target)
   }
 
@@ -45,7 +45,7 @@ export function useEditorBreakpointSync(
 
     editor.pending_focus_client_id.value = mobile_editor.current.value?.client_id ?? null
     mobile_editor.close()
-    shell.setMode('edit')
+    modes.enter('edit')
   }
 
   watch(is_mobile, (mobile) => (mobile ? shrinkToMobile() : growToDesktop()))

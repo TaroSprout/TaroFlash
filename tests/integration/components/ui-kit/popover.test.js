@@ -1,419 +1,224 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import '@/styles/main.css'
+
+import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h, nextTick } from 'vue'
-import { useFloating } from '@floating-ui/vue'
+import { defineComponent, h, nextTick, reactive, ref } from 'vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
+import { useAnchoredPlacement } from '@/overlay/placement/anchored'
 
-// ── Hoisted mocks ─────────────────────────────────────────────────────────────
+let wrappers = []
+let anchors = []
+let placement_result
 
-// Mutable state objects shared between the mock factory and the tests.
-// vi.hoisted runs before module imports so Vue's ref() is not available here —
-// plain objects with a `.value` property work just as well for the mock.
-const { floatingState } = vi.hoisted(() => {
-  const floatingState = {
-    placement: { value: 'top' },
-    middlewareData: { value: {} },
-    floatingStyles: { value: {} }
-  }
-  return { floatingState }
-})
+function makeAnchor(parent = document.body) {
+  const el = document.createElement('button')
+  el.style.cssText = 'position: fixed; left: 300px; top: 300px; width: 80px; height: 30px;'
+  parent.appendChild(el)
+  anchors.push(el)
+  return el
+}
 
-const { sizeMock } = vi.hoisted(() => ({
-  sizeMock: vi.fn(() => ({}))
-}))
-
-vi.mock('@floating-ui/vue', () => ({
-  useFloating: vi.fn(() => ({
-    placement: floatingState.placement,
-    middlewareData: floatingState.middlewareData,
-    floatingStyles: floatingState.floatingStyles
-  })),
-  shift: vi.fn(() => ({})),
-  flip: vi.fn(() => ({})),
-  autoUpdate: vi.fn(),
-  arrow: vi.fn(() => ({})),
-  offset: vi.fn(() => ({})),
-  hide: vi.fn(() => ({})),
-  size: sizeMock
-}))
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-// Integration tests run in Chromium browser mode. <Teleport> and <Transition>
-// are Vue built-ins that shallowMount stubs away, preventing content from
-// rendering. We use full mount + attachTo: document.body so the component tree
-// is inserted into the live document and wrapper.find() traverses it fully.
-
-const wrappers = []
-
-function mountPopover(props = {}, slots = {}, mountOptions = {}) {
-  const wrapper = mount(UiPopover, {
-    props,
-    slots,
-    attachTo: document.body,
-    ...mountOptions
+function mountWithFrame(
+  initial_props = {},
+  { side = 'bottom', anchor = makeAnchor(), slots } = {}
+) {
+  const props = reactive({ ...initial_props })
+  const Harness = defineComponent({
+    setup() {
+      const floating = ref(null)
+      placement_result = useAnchoredPlacement(
+        () => ({ anchor: () => anchor, side, fallback_placements: [side] }),
+        floating,
+        () => true
+      )
+      return () =>
+        h(
+          'div',
+          { ref: (el) => (floating.value = el), style: placement_result.style.value },
+          h(UiPopover, props, slots ?? { default: () => h('span', { 'data-testid': 'content' }) })
+        )
+    }
   })
+  const wrapper = mount(Harness, { attachTo: document.body })
+  wrappers.push(wrapper)
+  wrapper.popover_props = props
+  return wrapper
+}
+
+function mountBare(props = {}, slots = {}) {
+  const wrapper = mount(UiPopover, { props, slots, attachTo: document.body })
   wrappers.push(wrapper)
   return wrapper
 }
 
-// ── Tests ─────────────────────────────────────────────────────────────────────
+afterEach(() => {
+  while (wrappers.length > 0) wrappers.pop().unmount()
+  while (anchors.length > 0) anchors.pop().remove()
+})
 
-describe('UiPopover', () => {
-  beforeEach(() => {
-    floatingState.placement.value = 'top'
-    floatingState.middlewareData.value = {}
-    useFloating.mockClear()
-    sizeMock.mockClear()
+describe('UiPopover content', () => {
+  test('renders the default slot', () => {
+    const wrapper = mountBare({}, { default: () => h('span', { 'data-testid': 'content' }) })
+
+    expect(wrapper.find('[data-testid="content"]').exists()).toBe(true)
   })
 
-  afterEach(() => {
-    wrappers.forEach((w) => w.unmount())
-    wrappers.length = 0
-    document.body.innerHTML = ''
+  test('renders the arrow by default and omits it with use_arrow false', () => {
+    expect(mountBare().find('[data-testid="ui-kit-popover__arrow"]').exists()).toBe(true)
+    expect(
+      mountBare({ use_arrow: false }).find('[data-testid="ui-kit-popover__arrow"]').exists()
+    ).toBe(false)
   })
 
-  // ── Structure ──────────────────────────────────────────────────────────────
-
-  test('renders the container element', () => {
-    const wrapper = mountPopover()
-    expect(wrapper.find('[data-testid="ui-kit-popover-container"]').exists()).toBe(true)
-  })
-
-  // ── open prop — popover visibility ─────────────────────────────────────────
-
-  test('popover is not visible when open=false and mode=click', () => {
-    const wrapper = mountPopover({ open: false, mode: 'click' })
-    expect(wrapper.find('[data-testid="ui-kit-popover"]').exists()).toBe(false)
-  })
-
-  test('popover is visible when open=true and mode=click', () => {
-    const wrapper = mountPopover({ open: true, mode: 'click' })
-    expect(wrapper.find('[data-testid="ui-kit-popover"]').exists()).toBe(true)
-  })
-
-  test('popover is always rendered when mode=hover', () => {
-    const wrapper = mountPopover({ open: false, mode: 'hover' })
-    expect(wrapper.find('[data-testid="ui-kit-popover"]').exists()).toBe(true)
-  })
-
-  // ── arrow rendering ────────────────────────────────────────────────────────
-
-  test('renders arrow element by default (use_arrow=true)', () => {
-    const wrapper = mountPopover({ open: true })
-    expect(wrapper.find('[data-testid="ui-kit-popover__arrow"]').exists()).toBe(true)
-  })
-
-  test('does not render arrow when use_arrow=false', () => {
-    const wrapper = mountPopover({ open: true, use_arrow: false })
-    expect(wrapper.find('[data-testid="ui-kit-popover__arrow"]').exists()).toBe(false)
-  })
-
-  // ── arrow slot ─────────────────────────────────────────────────────────────
-
-  test('custom arrow slot renders in place of the default arrow', () => {
-    const wrapper = mountPopover(
-      { open: true },
-      { arrow: '<div data-testid="custom-arrow">▲</div>' }
+  test('the arrow slot replaces the default triangle and receives the side', () => {
+    const wrapper = mountBare(
+      {},
+      { arrow: ({ side }) => h('i', { 'data-testid': 'custom-arrow' }, side) }
     )
-    expect(wrapper.find('[data-testid="custom-arrow"]').exists()).toBe(true)
+
+    expect(wrapper.find('[data-testid="custom-arrow"]').text()).toBe('top')
   })
 
-  // ── arrowStyle — staticSide placement ─────────────────────────────────────
+  test('the diamond shape draws a plain box arrow instead of the svg triangle', () => {
+    const triangle = mountBare()
+    const diamond = mountBare({ arrow_shape: 'diamond' })
 
-  test('arrowStyle sets bottom offset for top placement', () => {
-    floatingState.placement.value = 'top'
-    const wrapper = mountPopover({ open: true })
-    const arrowEl = wrapper.find('[data-testid="ui-kit-popover__arrow"]')
-    expect(arrowEl.attributes('style')).toContain('bottom: -10px')
+    expect(triangle.find('[data-testid="ui-kit-popover__arrow"] svg').exists()).toBe(true)
+    expect(diamond.find('[data-testid="ui-kit-popover__arrow"] svg').exists()).toBe(false)
   })
 
-  test('arrowStyle sets top offset for bottom placement', () => {
-    floatingState.placement.value = 'bottom'
-    const wrapper = mountPopover({ open: true })
-    const arrowEl = wrapper.find('[data-testid="ui-kit-popover__arrow"]')
-    expect(arrowEl.attributes('style')).toContain('top: -10px')
+  test('stamps the station it paints in', () => {
+    const wrapper = mountBare({ station: 'float' })
+
+    expect(wrapper.find('[data-testid="ui-kit-popover"]').attributes('data-station')).toBe('float')
   })
 
-  test('arrowStyle sets right offset for left placement', () => {
-    floatingState.placement.value = 'left'
-    const wrapper = mountPopover({ open: true })
-    const arrowEl = wrapper.find('[data-testid="ui-kit-popover__arrow"]')
-    expect(arrowEl.attributes('style')).toContain('right: -10px')
+  test('the arrow box is twice arrow_size wide and high', () => {
+    const wrapper = mountBare({ arrow_size: 8 })
+
+    const style = wrapper.find('[data-testid="ui-kit-popover__arrow"]').element.style
+    expect(style.width).toBe('16px')
+    expect(style.height).toBe('16px')
+  })
+})
+
+describe('UiPopover shadow', () => {
+  test('shadow true casts a drop shadow round the panel', () => {
+    const wrapper = mountBare({ shadow: true })
+
+    const style = getComputedStyle(wrapper.find('[data-testid="ui-kit-popover"]').element)
+    expect(style.filter).toContain('drop-shadow')
   })
 
-  test('arrowStyle sets left offset for right placement', () => {
-    floatingState.placement.value = 'right'
-    const wrapper = mountPopover({ open: true })
-    const arrowEl = wrapper.find('[data-testid="ui-kit-popover__arrow"]')
-    expect(arrowEl.attributes('style')).toContain('left: -10px')
+  test('no shadow prop casts none', () => {
+    const wrapper = mountBare()
+
+    const style = getComputedStyle(wrapper.find('[data-testid="ui-kit-popover"]').element)
+    expect(style.filter).toBe('none')
   })
 
-  // ── arrowStyle — x/y from middlewareData ──────────────────────────────────
+  test('shadow bevel-sm draws the bevel, not the soft drop shadow', () => {
+    const soft = mountBare({ shadow: true })
+    const bevel = mountBare({ shadow: 'bevel-sm' })
 
-  test('arrowStyle positions arrow using x from middlewareData', async () => {
-    floatingState.placement.value = 'top'
-    floatingState.middlewareData.value = { arrow: { x: 30 } }
-    const wrapper = mountPopover({ open: true })
-    await nextTick()
-    const arrowEl = wrapper.find('[data-testid="ui-kit-popover__arrow"]')
-    expect(arrowEl.attributes('style')).toContain('left: 30px')
+    const filter = (wrapper) =>
+      getComputedStyle(wrapper.find('[data-testid="ui-kit-popover"]').element).filter
+
+    expect(filter(bevel)).toContain('drop-shadow')
+    expect(filter(bevel)).not.toBe(filter(soft))
+  })
+})
+
+describe('UiPopover inside an anchored placement', () => {
+  test('without a frame the popover reads as the top side', () => {
+    const wrapper = mountBare()
+
+    expect(wrapper.find('[data-testid="ui-kit-popover__arrow"]').element.style.bottom).toBe('-10px')
   })
 
-  test('arrowStyle positions arrow using y from middlewareData', async () => {
-    floatingState.placement.value = 'right'
-    floatingState.middlewareData.value = { arrow: { y: 15 } }
-    const wrapper = mountPopover({ open: true })
-    await nextTick()
-    const arrowEl = wrapper.find('[data-testid="ui-kit-popover__arrow"]')
-    expect(arrowEl.attributes('style')).toContain('top: 15px')
+  test.each([
+    ['top', 'bottom'],
+    ['bottom', 'top'],
+    ['left', 'right'],
+    ['right', 'left']
+  ])('on the %s side the arrow sits on the %s edge', async (side, edge) => {
+    const wrapper = mountWithFrame({}, { side })
+    await flushPromises()
+
+    expect(
+      wrapper.find('[data-testid="ui-kit-popover__arrow"]').element.style.getPropertyValue(edge)
+    ).toBe('-10px')
   })
 
-  // ── anchor_rect — virtual reference element ─────────────────────────────────
+  test('the arrow offset follows arrow_size', async () => {
+    const wrapper = mountWithFrame({ arrow_size: 6 }, { side: 'bottom' })
+    await flushPromises()
 
-  test('anchors against a virtual element returning the provided rect when anchor_rect is set', () => {
-    const rect = new DOMRect(10, 20, 30, 40)
-    mountPopover({ open: true, anchor_rect: rect })
-
-    const reference = useFloating.mock.calls.at(-1)[0]
-    expect(reference.value.getBoundingClientRect()).toBe(rect)
+    expect(wrapper.find('[data-testid="ui-kit-popover__arrow"]').element.style.top).toBe('-6px')
   })
 
-  test('falls back to the trigger element when anchor_rect is not provided', () => {
-    mountPopover({ open: true })
+  test('publishes its look to the placement', async () => {
+    mountWithFrame({ transition_duration: 250, pop: false, arrow_size: 7 })
+    await flushPromises()
 
-    const reference = useFloating.mock.calls.at(-1)[0]
-    expect(reference.value).toBeInstanceOf(HTMLElement)
+    expect(placement_result.look.value.fade_ms).toBe(250)
+    expect(placement_result.look.value.pop).toBe(false)
+    expect(placement_result.look.value.arrow_size).toBe(7)
+    expect(placement_result.look.value.arrow_el).not.toBeNull()
+    expect(placement_result.look.value.arrow_reach).toBe(7)
   })
 
-  // ── close event on outside click ───────────────────────────────────────────
+  test('a prop change reaches the placement look', async () => {
+    const wrapper = mountWithFrame({ transition_duration: 100 })
+    await flushPromises()
 
-  test('outside-click listener fires in capture phase (sees clicks even when stopPropagation is used)', async () => {
-    const wrapper = mountPopover({ open: false, mode: 'click' })
-    await wrapper.setProps({ open: true })
-
-    const outside = document.createElement('button')
-    document.body.appendChild(outside)
-
-    // Simulate a child handler that swallows bubble-phase events.
-    outside.addEventListener('click', (e) => e.stopPropagation())
-    outside.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await nextTick()
-
-    outside.remove()
-    expect(wrapper.emitted('close')).toHaveLength(1)
-  })
-
-  test('emits close when a click occurs outside the container (mode=click)', async () => {
-    // The watcher only registers the click listener on the open false→true transition.
-    const wrapper = mountPopover({ open: false, mode: 'click' })
-    await wrapper.setProps({ open: true })
-
-    // Create an element outside the component and click it — `document` itself
-    // doesn't support `.closest()` which the handler requires.
-    const outside = document.createElement('div')
-    document.body.appendChild(outside)
-    outside.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await nextTick()
-
-    outside.remove()
-
-    expect(wrapper.emitted('close')).toHaveLength(1)
-  })
-
-  // ── anchor_el — a click inside it never reads as outside ─────
-
-  test('a click inside anchor_el does not emit close', async () => {
-    const anchor = document.createElement('button')
-    document.body.appendChild(anchor)
-
-    const wrapper = mountPopover({ open: false, mode: 'click', anchor_el: anchor })
-    await wrapper.setProps({ open: true })
-
-    anchor.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    wrapper.popover_props.transition_duration = 400
+    wrapper.popover_props.pop = false
     await nextTick()
 
-    anchor.remove()
-    expect(wrapper.emitted('close')).toBeFalsy()
+    expect(placement_result.look.value.fade_ms).toBe(400)
+    expect(placement_result.look.value.pop).toBe(false)
   })
 
-  test('a click outside both the container and anchor_el still emits close', async () => {
-    const anchor = document.createElement('button')
-    document.body.appendChild(anchor)
+  test('pop defaults on', async () => {
+    mountWithFrame()
+    await flushPromises()
 
-    const wrapper = mountPopover({ open: false, mode: 'click', anchor_el: anchor })
-    await wrapper.setProps({ open: true })
-
-    const outside = document.createElement('div')
-    document.body.appendChild(outside)
-    outside.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await nextTick()
-
-    anchor.remove()
-    outside.remove()
-    expect(wrapper.emitted('close')).toHaveLength(1)
+    expect(placement_result.look.value.pop).toBe(true)
   })
 
-  // ── teleported layer class ────────────────────────────────────
+  test('without an arrow the placement reserves no arrow reach', async () => {
+    mountWithFrame({ use_arrow: false })
+    await flushPromises()
 
-  test('a teleported popover carries the teleported layer class', () => {
-    mountPopover({ open: true, teleport: true })
-    const panel = document.body.querySelector('[data-testid="ui-kit-popover"]')
-    expect(panel.classList.contains('ui-kit-popover--teleported')).toBe(true)
+    expect(placement_result.look.value.arrow_el).toBeNull()
+    expect(placement_result.look.value.arrow_reach).toBe(0)
   })
 
-  test('a non-teleported popover does not carry the teleported layer class', () => {
-    const wrapper = mountPopover({ open: true, teleport: false })
-    const panel = wrapper.find('[data-testid="ui-kit-popover"]')
-    expect(panel.classes()).not.toContain('ui-kit-popover--teleported')
+  test('a diamond arrow reaches half its diagonal past the edge', async () => {
+    mountWithFrame({ arrow_shape: 'diamond', arrow_size: 10 })
+    await flushPromises()
+
+    expect(placement_result.look.value.arrow_reach).toBeCloseTo(10 * Math.SQRT2)
   })
 
-  // ── default (no teleport) — panel renders inline ───────────────────────────
+  test('takes the palette of the anchor scope', async () => {
+    const scope = document.createElement('section')
+    scope.dataset.palette = 'danger'
+    document.body.appendChild(scope)
+    anchors.push(scope)
+    const wrapper = mountWithFrame({}, { anchor: makeAnchor(scope) })
+    await flushPromises()
 
-  test('default: panel renders inside the container (not teleported)', () => {
-    const wrapper = mountPopover({ open: true })
-    // The panel must be a descendant of the container — content stays inline
-    // when teleport is not set (default disabled teleport).
-    const container = wrapper.find('[data-testid="ui-kit-popover-container"]')
-    expect(container.find('[data-testid="ui-kit-popover"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="ui-kit-popover"]').attributes('data-palette')).toBe('danger')
   })
 
-  // ── teleport=true — panel renders to body ─────────────────────────────────
+  test('carries no palette when the anchor sits outside any scope', async () => {
+    const wrapper = mountWithFrame()
+    await flushPromises()
 
-  test('panel renders to <body> and is present when open=true with teleport=true', () => {
-    mountPopover({ open: true, teleport: true })
-    const panel = document.body.querySelector('[data-testid="ui-kit-popover"]')
-    expect(panel).not.toBeNull()
-  })
-
-  test('panel is absent in the DOM when open=false with teleport=true', () => {
-    mountPopover({ open: false, teleport: true })
-    const panel = document.body.querySelector('[data-testid="ui-kit-popover"]')
-    expect(panel).toBeNull()
-  })
-
-  // ── teleport + click-outside ───────────────────────────────────────────────
-
-  test('click-outside closes a teleported popover', async () => {
-    const wrapper = mountPopover({ open: false, mode: 'click', teleport: true })
-    await wrapper.setProps({ open: true })
-
-    const outside = document.createElement('div')
-    document.body.appendChild(outside)
-    outside.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await nextTick()
-
-    outside.remove()
-    expect(wrapper.emitted('close')).toHaveLength(1)
-  })
-
-  test('click inside the teleported panel does NOT close the popover', async () => {
-    const wrapper = mountPopover({ open: false, mode: 'click', teleport: true })
-    await wrapper.setProps({ open: true })
-
-    const panel = document.body.querySelector('[data-testid="ui-kit-popover"]')
-    expect(panel).not.toBeNull()
-
-    panel.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await nextTick()
-
-    expect(wrapper.emitted('close')).toBeFalsy()
-  })
-
-  // ── match_reference_width prop — size middleware wiring ─────────
-
-  test('match_reference_width=true causes the size middleware to be included', () => {
-    mountPopover({ open: true, match_reference_width: true })
-    // The `size` middleware factory must have been called to build the middleware array
-    expect(sizeMock).toHaveBeenCalledOnce()
-  })
-
-  test('match_reference_width=false (default) does NOT include the size middleware', () => {
-    mountPopover({ open: true })
-    expect(sizeMock).not.toHaveBeenCalled()
-  })
-
-  test('match_reference_width=false leaves the popover with no inline minWidth set', () => {
-    // Without the size middleware the floating element carries no minWidth from
-    // floating-ui — the mock returns empty floatingStyles so nothing is injected.
-    const wrapper = mountPopover({ open: true, match_reference_width: false })
-    const panel = wrapper.find('[data-testid="ui-kit-popover"]')
-    const style = panel.attributes('style') ?? ''
-    expect(style).not.toContain('min-width')
-  })
-
-  // ── teleport restates the trigger's palette, never a depth ────
-  // Teleporting to <body> severs DOM inheritance for data-palette, so the
-  // popover restates it explicitly on the teleported node. It no longer walks
-  // an ancestor data-depth — that concept is gone.
-
-  describe('teleported palette inheritance', () => {
-    test('restates the trigger-ancestor data-palette on the teleported node when open', async () => {
-      const Parent = defineComponent({
-        setup() {
-          return () =>
-            h(
-              'div',
-              { 'data-palette': 'mint' },
-              h(
-                UiPopover,
-                { teleport: true, open: true },
-                { trigger: () => h('button', 'trigger'), default: () => 'content' }
-              )
-            )
-        }
-      })
-      const wrapper = mount(Parent, { attachTo: document.body })
-      wrappers.push(wrapper)
-      await nextTick()
-
-      const panel = document.body.querySelector('[data-testid="ui-kit-popover"]')
-      expect(panel.getAttribute('data-palette')).toBe('mint')
-    })
-
-    test('the teleported node carries no data-depth attribute', () => {
-      mountPopover({ open: true, teleport: true })
-      const panel = document.body.querySelector('[data-testid="ui-kit-popover"]')
-      expect(panel.hasAttribute('data-depth')).toBe(false)
-    })
-
-    test('non-teleported (inline) popovers get no inherited_context restated', () => {
-      const wrapper = mountPopover({ open: true, teleport: false })
-      const panel = wrapper.find('[data-testid="ui-kit-popover"]')
-      expect(panel.attributes('data-palette')).toBeUndefined()
-    })
-  })
-
-  describe('driver-based fade transition', () => {
-    test('a transition_duration of 0 completes the enter fade instantly', async () => {
-      const wrapper = mountPopover({ open: false, mode: 'click', transition_duration: 0 })
-      await wrapper.setProps({ open: true })
-      await flushPromises()
-
-      const panel = wrapper.find('[data-testid="ui-kit-popover"]')
-      expect(panel.exists()).toBe(true)
-      expect(getComputedStyle(panel.element).opacity).toBe('1')
-    })
-
-    test('the popover panel never carries a Vue transition class', async () => {
-      const wrapper = mountPopover({ open: false, mode: 'click', transition_duration: 0 })
-      await wrapper.setProps({ open: true })
-      await flushPromises()
-
-      const panel = wrapper.find('[data-testid="ui-kit-popover"]')
-      const classes = panel.classes()
-      expect(classes.some((c) => c.startsWith('v-enter') || c.startsWith('v-leave'))).toBe(false)
-    })
-
-    test('closing resolves the leave fade and removes the panel from the DOM', async () => {
-      const wrapper = mountPopover({ open: true, mode: 'click', transition_duration: 0 })
-      await flushPromises()
-      expect(wrapper.find('[data-testid="ui-kit-popover"]').exists()).toBe(true)
-
-      await wrapper.setProps({ open: false })
-      await flushPromises()
-
-      expect(wrapper.find('[data-testid="ui-kit-popover"]').exists()).toBe(false)
-    })
+    expect(
+      wrapper.find('[data-testid="ui-kit-popover"]').attributes('data-palette')
+    ).toBeUndefined()
   })
 })

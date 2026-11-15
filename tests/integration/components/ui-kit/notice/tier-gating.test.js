@@ -1,12 +1,16 @@
 import '@/styles/main.css' // required so the backdrop-filter assertion below reads a real value instead of passing vacuously
 
-import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
+import { createTestingPinia } from '@pinia/testing'
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
 vi.mock('@/composables/ui/gestures', () => ({ useGestures: () => ({ register: vi.fn() }) }))
-vi.mock('@/composables/ui/media-query', () => ({ useMatchMedia: () => ({ value: false }) }))
+vi.mock('@/composables/ui/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
+  useMatchMedia: () => ({ value: false })
+}))
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => ({ factors: { duration: 1 } }) }))
 vi.mock('gsap', () => ({
   gsap: {
@@ -57,6 +61,8 @@ const UiButtonStub = defineComponent({
 })
 
 import NoticePanel from '@/components/ui-kit/notice/panel.vue'
+import OverlayHost from '@/overlay/host.vue'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 function makeNotice(overrides = {}) {
   return {
@@ -73,10 +79,15 @@ function makeNotice(overrides = {}) {
 const mounted = []
 
 async function mountPanel(notice) {
-  const wrapper = mount(NoticePanel, {
-    props: { notice },
+  const Root = defineComponent({
+    setup() {
+      return () => [h(OverlayHost), h(NoticePanel, { notice })]
+    }
+  })
+  const wrapper = mount(Root, {
     attachTo: document.body,
     global: {
+      plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
       stubs: { UiIcon: UiIconStub, UiButton: UiButtonStub, Transition: false, transition: false }
     }
   })
@@ -86,20 +97,23 @@ async function mountPanel(notice) {
 }
 
 describe('NoticePanel tier gating (data-motion)', () => {
+  beforeEach(() => {
+    mountOverlayLayers()
+  })
+
   afterEach(() => {
     document.documentElement.removeAttribute('data-motion')
     while (mounted.length > 0) mounted.pop().unmount()
+    removeOverlayLayers()
   })
 
   test.each(['lean', 'minimal'])(
     'data-motion="%s": the backdrop dims without blurring',
     async (tier) => {
       document.documentElement.setAttribute('data-motion', tier)
-      const wrapper = await mountPanel(makeNotice({ backdrop: true }))
+      await mountPanel(makeNotice({ backdrop: true }))
 
-      const style = getComputedStyle(
-        wrapper.find('[data-testid="ui-kit-notice-panel-backdrop"]').element
-      )
+      const style = getComputedStyle(document.querySelector('[data-testid="overlay-backdrop"]'))
       expect(style.backdropFilter).toBe('none')
       expect(style.backgroundColor).toBe('oklab(0 0 0 / 0.1)')
     }
@@ -107,11 +121,9 @@ describe('NoticePanel tier gating (data-motion)', () => {
 
   test('data-motion="full": the backdrop dims and blurs', async () => {
     document.documentElement.setAttribute('data-motion', 'full')
-    const wrapper = await mountPanel(makeNotice({ backdrop: true }))
+    await mountPanel(makeNotice({ backdrop: true }))
 
-    const style = getComputedStyle(
-      wrapper.find('[data-testid="ui-kit-notice-panel-backdrop"]').element
-    )
+    const style = getComputedStyle(document.querySelector('[data-testid="overlay-backdrop"]'))
     expect(style.backdropFilter).toBe('blur(4px)')
     expect(style.backgroundColor).toBe('oklab(0 0 0 / 0.1)')
   })

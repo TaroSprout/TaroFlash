@@ -1,6 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, provide, ref, useTemplateRef, watch } from 'vue'
-import type { ComponentPublicInstance } from 'vue'
+import {
+  computed,
+  onMounted,
+  provide,
+  ref,
+  useTemplateRef,
+  watch,
+  type ComponentPublicInstance
+} from 'vue'
 import { useI18n } from 'vue-i18n'
 import DeckAside from './deck-aside.vue'
 import DeckSaveButton from './deck-save-button.vue'
@@ -11,7 +18,7 @@ import { useDeckEditor, deckEditorKey } from '@/composables/deck/editor'
 import { useDeckDangerActions, deckDangerActionsKey } from '@/composables/deck/danger-actions'
 import type { WindowLayout } from '@/components/layout-kit/paged-window/layout'
 import { useAlert } from '@/composables/alert'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext } from '@/overlay'
 import DeckPinnedPreview from '@/components/deck/pinned-preview.vue'
 import PagedWindow, {
   type PagedWindowGroup,
@@ -43,7 +50,7 @@ const PAGE_COMPONENTS = {
 
 const { t } = useI18n()
 
-const { close, onCloseRequest, entered: after_enter } = useOverlayContext()
+const { close, onCloseRequest, entered: after_enter } = useLayerContext()
 
 const editor = useDeckEditor(deck)
 provide(deckEditorKey, editor)
@@ -183,14 +190,13 @@ watch([preview_el, aside_el], ([preview]) => {
     :stretch_page="is_full_bleed"
     :pattern_config="{ pattern: 'endless-clouds' }"
     :between="runChromeSync"
-    sheet_at="w<md | h<md"
     v-model:active="active_page"
     @back="onChromeBack"
   >
     <template #header-content>
       <div
         data-testid="deck-settings__header"
-        class="w-full flex flex-col max-md:items-center max-md:text-center"
+        class="w-full flex flex-col overlay-downgrade-flush:items-center overlay-downgrade-flush:text-center"
         :class="layout_mode === 'tablet' && 'pt-4'"
       >
         <h1 data-testid="deck-settings__header-title" class="flex items-center gap-3 text-5xl">

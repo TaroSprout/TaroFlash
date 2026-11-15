@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, computed, ref, nextTick } from 'vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -180,7 +180,7 @@ const PagedWindowStub = defineComponent({
 
 import { setActivePinia, createPinia } from 'pinia'
 import SettingsApp from '@/views/settings/index.vue'
-import { useOverlayStore } from '@/stores/overlay-stack'
+import { useOverlayStore } from '@/overlay/stack'
 import AvatarPickerModal from '@/components/member/avatar-picker-modal.vue'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 
@@ -423,8 +423,8 @@ describe('settings app — member-card avatar edit wiring', () => {
     await wrapper.find('[data-testid="member-card-stub"]').trigger('click')
 
     const store = useOverlayStore()
-    expect(store.entries).toHaveLength(1)
-    expect(store.entries[0].component).toBe(AvatarPickerModal)
+    expect(store.layers).toHaveLength(1)
+    expect(store.layers[0].mount.component).toBe(AvatarPickerModal)
   })
 })
 

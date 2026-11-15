@@ -10,7 +10,7 @@ import { memberCoverBindings } from '@/components/member/cover'
 import { useStudyModal } from '@/views/study-session/composables/study-modal'
 import { useSettingsModal } from '@/composables/settings/use-settings-modal'
 import { useNewDeckAction } from '../composables/new-deck-action'
-import { useMobileDock } from '@/components/mobile-dock/use-mobile-dock'
+import { useLayoutContext } from '@/layout-context'
 import { totalDueCardCount } from '@/utils/deck/due'
 
 type DashboardActionsPanelProps = {
@@ -34,8 +34,9 @@ const member_store = useMemberStore()
 const study_session = useStudyModal()
 const settings_modal = useSettingsModal()
 const { creating_deck, createNewDeck } = useNewDeckAction()
-// Never re-derive this from a media query: it has to say what the dock itself hides on.
-const { is_visible: dock_on_screen } = useMobileDock()
+const { answer } = useLayoutContext()
+
+const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
 
 const root_bindings = computed(() => memberCoverBindings(member_store.cover))
 const due_card_count = computed(() => totalDueCardCount(due_decks))
@@ -109,19 +110,19 @@ async function onSelect(value: string) {
 
     <template #body>
       <ui-options-panel
+        v-if="is_desktop"
         :entries="deck_entries"
         size="lg"
-        class="max-mxl:hidden"
         data-testid="dashboard-actions-panel__deck-options"
         @select="onSelect"
       />
 
       <ui-button
+        v-if="is_desktop"
         data-testid="dashboard-actions-panel__study-button"
         size="xl"
         icon-left="book-flip-page"
-        :data-palette="dock_on_screen ? undefined : 'brand'"
-        :neutral="dock_on_screen"
+        data-palette="brand"
         full-width
         :disabled="editing_decks || due_card_count === 0"
         @press="onStudyAll"

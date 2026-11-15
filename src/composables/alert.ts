@@ -1,4 +1,4 @@
-import { useOverlay } from '@/composables/overlay/use-overlay'
+import { useOverlay } from '@/overlay'
 import alert, { type AlertType } from '@/components/ui-kit/alert.vue'
 import type { SfxRole } from '@/sfx/roles'
 
@@ -35,7 +35,6 @@ export function useAlert() {
     const { openAudio = 'notice.error', cancelAudio = 'dialog.dismiss', ...props } = args ?? {}
 
     const { result, close } = open<boolean>(alert, {
-      presentation: 'popup',
       open_sfx: openAudio,
       props: { type, cancelAudio, ...props }
     })

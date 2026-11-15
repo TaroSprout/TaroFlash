@@ -3,23 +3,16 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, inject } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 
-// ── Responsive mock ────────────────────────────────────────────────────────
-
-vi.mock('@/composables/ui/media-query', () => ({
-  useMatchMedia: (query) => ({
-    get value() {
-      // desktop_query 'w>=lg & fine' contains '&'; phone_query 'w<md' does not.
-      if (query.includes('&')) return globalThis.__isDesktop ?? false
-      return globalThis.__isPhone ?? false
-    }
-  })
-}))
+vi.mock('@/composables/ui/media-query', async () => {
+  const m = await import('@tests/helpers/breakpoint-media-mock')
+  return m.breakpointMediaMockModule
+})
 
 function setDesktop(v) {
-  globalThis.__isDesktop = v
+  setMediaMatch(DESKTOP_QUERY, v)
 }
 function setPhone(v) {
-  globalThis.__isPhone = v
+  setMediaMatch(PHONE_QUERY, v)
 }
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
@@ -40,8 +33,17 @@ vi.mock('@/utils/animations/tab-slide', () => ({
 }))
 
 import PagedWindow from '@/components/layout-kit/paged-window/index.vue'
-import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
+import {
+  DESKTOP_QUERY,
+  PHONE_QUERY,
+  windowLayoutKey
+} from '@/components/layout-kit/paged-window/layout'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
+import {
+  mediaQueriesRequested,
+  resetBreakpointMedia,
+  setMediaMatch
+} from '@tests/helpers/breakpoint-media-mock'
 
 const pages = [
   { value: 'design', label: 'Design', icon: 'paint-brush' },
@@ -116,6 +118,7 @@ function mountWindow(props = {}, slots = {}, options = {}) {
 describe('PagedWindow', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    resetBreakpointMedia()
     setDesktop(true)
     setPhone(false)
     mockEmitSfx.mockClear()
@@ -124,6 +127,27 @@ describe('PagedWindow', () => {
 
   afterEach(() => {
     mounted_wrappers.splice(0).forEach((wrapper) => wrapper.unmount())
+  })
+
+  describe('layout queries', () => {
+    beforeEach(() => resetBreakpointMedia())
+
+    test('reads the exported phone and desktop queries by default', () => {
+      mountWindow()
+      expect(mediaQueriesRequested()).toContain(PHONE_QUERY)
+      expect(mediaQueriesRequested()).toContain(DESKTOP_QUERY)
+    })
+
+    test('reads custom phone_query and desktop_query props instead of the defaults', () => {
+      mountWindow({
+        phone_query: 'not all and (min-width: 700px)',
+        desktop_query: '(min-width: 1100px)'
+      })
+      expect(mediaQueriesRequested()).toContain('not all and (min-width: 700px)')
+      expect(mediaQueriesRequested()).toContain('(min-width: 1100px)')
+      expect(mediaQueriesRequested()).not.toContain(PHONE_QUERY)
+      expect(mediaQueriesRequested()).not.toContain(DESKTOP_QUERY)
+    })
   })
 
   // ── pages prop drives sidebar + directory ────────────────────

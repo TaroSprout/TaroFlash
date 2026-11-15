@@ -8,7 +8,7 @@ import { useResetPasswordActions } from '@/composables/auth/use-reset-password-a
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { emitSfx } from '@/sfx/bus'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext } from '@/overlay'
 
 const SUCCESS_DISPLAY_MS = 1400
 
@@ -18,7 +18,7 @@ function wait(ms: number) {
 
 const { t } = useI18n()
 const router = useRouter()
-const { close } = useOverlayContext()
+const { close } = useLayerContext()
 
 const { password, confirm_password, loading, errors, success, submit } = useResetPasswordActions()
 

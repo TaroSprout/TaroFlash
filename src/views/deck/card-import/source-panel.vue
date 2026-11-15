@@ -6,20 +6,19 @@ import UiTextarea from '@/components/ui-kit/textarea.vue'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMatchMedia } from '@/composables/ui/media-query'
+import { useLayoutContext } from '@/layout-context'
+import { portaledPanelKey } from '@/components/dock'
 import { cardImportKey, type CardImportSource } from '@/views/deck/composables/card-import'
+import { foldSources } from './source-fold'
 
 const { t } = useI18n()
 
 const draft = inject(cardImportKey)!
-
-// A "below" atom can't be combined with `&`, so the two halves are matched apart
-// and joined here.
+const popover = inject(portaledPanelKey, null)
+const { answer } = useLayoutContext()
 const is_coarse = useMatchMedia('coarse')
-const is_narrow = useMatchMedia('w<md')
 
-// On a phone the panel sits in the bottom bar, which the keyboard closes the
-// moment a field in it takes focus — so typing can't be offered there.
-const no_typing = computed(() => is_coarse.value && is_narrow.value)
+const no_typing = computed(() => is_coarse.value && answer.value?.layout_mode !== 'desktop')
 
 const source_options = computed<{ value: CardImportSource; label: string; disabled?: boolean }[]>(
   () => [
@@ -34,6 +33,12 @@ const pasted_text = computed({
   get: () => draft.pasted_text.value,
   set: (value: string) => draft.loadText(value)
 })
+
+async function onFile(file: File) {
+  const outcome = await draft.loadFile(file)
+
+  if (foldSources(outcome) === 'close') popover?.close()
+}
 </script>
 
 <template>
@@ -49,7 +54,7 @@ const pasted_text = computed({
     <drop-zone
       v-if="!show_text && !draft.file_name.value"
       :error="draft.refusal_message.value"
-      @file="draft.loadFile"
+      @file="onFile"
       @dismiss-error="draft.dismissRefusal"
     />
 

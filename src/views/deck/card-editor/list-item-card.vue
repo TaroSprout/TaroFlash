@@ -118,7 +118,7 @@ defineExpose({ focusEditor, hasFocusWithin })
     ref="list-item-card"
     data-testid="list-item-card"
     :data-client-id="card.client_id"
-    class="flex w-full flex-col justify-center gap-6 md:flex-row"
+    class="flex w-full flex-col justify-center gap-6 content-md:flex-row"
     @focusin="onFocusIn"
     @focusout="onFocusOut"
   >

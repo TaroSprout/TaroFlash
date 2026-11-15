@@ -1,0 +1,157 @@
+import '@/styles/main.css'
+
+import { describe, test, expect, afterEach } from 'vite-plus/test'
+import { mount } from '@vue/test-utils'
+import { defineComponent, h, nextTick, Teleport } from 'vue'
+import { createLayoutContext } from '@/layout-context/context'
+import OverlayFrame from '@/layout-context/overlay-frame.vue'
+import { OVERLAY_LAYERS, overlayTarget } from '@/layout-context/overlay-layers'
+
+let wrapper
+let report
+let source
+
+function measurementOf(width) {
+  return { width, insets: { top: 0, right: 0, bottom: 0, left: 0 } }
+}
+
+async function mountFrame(width = 800) {
+  createLayoutContext({
+    start: (on_measure) => {
+      report = on_measure
+    },
+    stop: () => {}
+  })
+  wrapper = mount(OverlayFrame, { attachTo: document.body })
+  report(measurementOf(width))
+  await nextTick()
+  return wrapper
+}
+
+function layer(name) {
+  return wrapper.find(`[data-testid="overlay-frame__layer-${name}"]`)
+}
+
+afterEach(() => {
+  source?.unmount()
+  source = undefined
+  wrapper?.unmount()
+  wrapper = undefined
+})
+
+describe('OverlayFrame', () => {
+  test('renders the two layers in paint order: the stack, then the toasts above it', async () => {
+    await mountFrame()
+
+    const order = ['stack', 'toasts']
+    const elements = order.map((name) => layer(name).element)
+
+    elements.forEach((el, i) => {
+      if (i === 0) return
+      expect(elements[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING
+      )
+    })
+    expect(wrapper.findAll('[data-testid^="overlay-frame__layer-"]')).toHaveLength(2)
+  })
+
+  test.each(OVERLAY_LAYERS)(
+    'the overlayTarget selector for %s resolves to its layer',
+    async (name) => {
+      await mountFrame()
+
+      expect(document.querySelector(overlayTarget(name))).toBe(layer(name).element)
+    }
+  )
+
+  test('a deferred teleport lands content in its layer', async () => {
+    await mountFrame()
+    const Source = defineComponent({
+      setup() {
+        return () =>
+          h(Teleport, { defer: true, to: overlayTarget('toasts') }, [
+            h('span', { 'data-testid': 'teleported' })
+          ])
+      }
+    })
+
+    source = mount(Source, { attachTo: document.body })
+    await nextTick()
+
+    expect(layer('toasts').find('[data-testid="teleported"]').exists()).toBe(true)
+    expect(layer('stack').find('[data-testid="teleported"]').exists()).toBe(false)
+  })
+
+  test('a deferred teleport mounted before the frame still lands in its layer', async () => {
+    const Source = defineComponent({
+      setup() {
+        return () =>
+          h(Teleport, { defer: true, to: overlayTarget('stack') }, [
+            h('span', { 'data-testid': 'teleported' })
+          ])
+      }
+    })
+    const Host = defineComponent({
+      setup() {
+        return () => [h(Source), h(OverlayFrame)]
+      }
+    })
+    createLayoutContext({
+      start: (on_measure) => {
+        report = on_measure
+      },
+      stop: () => {}
+    })
+
+    wrapper = mount(Host, { attachTo: document.body })
+    report(measurementOf(800))
+    await nextTick()
+
+    expect(layer('stack').find('[data-testid="teleported"]').exists()).toBe(true)
+  })
+
+  test('the stack layer resets the dock clearance to 0px', async () => {
+    await mountFrame(300)
+
+    const clearance = getComputedStyle(layer('stack').element).getPropertyValue('--dock-clearance')
+
+    expect(clearance.trim()).toBe('0px')
+  })
+
+  test('the stack layer keeps the frame dock offset while zeroing the clearance', async () => {
+    await mountFrame(300)
+
+    const frame_offset = getComputedStyle(wrapper.find('[data-testid="overlay-frame"]').element)
+      .getPropertyValue('--dock-offset')
+      .trim()
+    const stack_style = getComputedStyle(layer('stack').element)
+
+    expect(frame_offset).not.toBe('')
+    expect(frame_offset).not.toBe('0px')
+    expect(stack_style.getPropertyValue('--dock-offset').trim()).toBe(frame_offset)
+    expect(stack_style.getPropertyValue('--dock-clearance').trim()).toBe('0px')
+  })
+
+  test.each(['toasts'])('the %s layer keeps the frame dock clearance', async (name) => {
+    await mountFrame(300)
+
+    const frame_clearance = getComputedStyle(wrapper.find('[data-testid="overlay-frame"]').element)
+      .getPropertyValue('--dock-clearance')
+      .trim()
+    const clearance = getComputedStyle(layer(name).element)
+      .getPropertyValue('--dock-clearance')
+      .trim()
+
+    expect(frame_clearance).not.toBe('0px')
+    expect(frame_clearance).not.toBe('')
+    expect(clearance).toBe(frame_clearance)
+  })
+
+  test('the frame itself does not catch pointer events', async () => {
+    await mountFrame()
+
+    const style = getComputedStyle(wrapper.find('[data-testid="overlay-frame"]').element)
+
+    expect(style.pointerEvents).toBe('none')
+  })
+})

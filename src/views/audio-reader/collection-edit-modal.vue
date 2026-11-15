@@ -11,7 +11,7 @@ import {
 } from '@/api/lessons'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useAlert } from '@/composables/alert'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext } from '@/overlay'
 import { useUploadLessonModal } from '@/composables/audio-reader/upload-lesson-modal'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import UiButton from '@/components/ui-kit/button.vue'
@@ -30,7 +30,7 @@ const { collection_id } = defineProps<{
 const { t } = useI18n()
 const router = useRouter()
 const notice = useNoticeStore()
-const { close, dismiss } = useOverlayContext()
+const { close, dismiss } = useLayerContext()
 const alert = useAlert()
 const upload_modal = useUploadLessonModal()
 const delete_lesson = useDeleteLessonMutation()
@@ -133,8 +133,7 @@ watch(
   <app-window
     data-testid="collection-edit-container"
     data-palette="blue"
-    class="max-h-[90dvh] sm:w-180"
-    sheet_at="w<sm | h<sm"
+    class="max-h-[90dvh] w-180! overlay-downgrade-flush:w-full!"
     :title="collection?.title"
     @close="dismiss"
   >

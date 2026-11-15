@@ -3,7 +3,7 @@ import { usePrompt } from '@/composables/prompt'
 
 const { mockOpen } = vi.hoisted(() => ({ mockOpen: vi.fn() }))
 
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: vi.fn(() => ({ open: mockOpen }))
 }))
 
@@ -61,13 +61,10 @@ describe('usePrompt — ask()', () => {
     )
   })
 
-  test('opens with popup presentation', () => {
+  test('opens with the default centred placement', () => {
     const { ask } = usePrompt()
     ask({ title: 'Name it', confirmLabel: 'Create' })
-    expect(mockOpen).toHaveBeenCalledWith(
-      anyComponent,
-      expect.objectContaining({ presentation: 'popup' })
-    )
+    expect(mockOpen.mock.calls[0][1].placement).toBeUndefined()
   })
 
   test('forwards title, message, label, placeholder, initialValue, confirmLabel, cancelLabel, maxLength as props', () => {

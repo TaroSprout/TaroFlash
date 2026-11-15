@@ -1,4 +1,7 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import '@/styles/main.css'
+import { COLUMN_TOKENS } from '@/utils/width-lines'
+import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, ref, nextTick } from 'vue'
@@ -27,7 +30,7 @@ vi.mock('@/api/feedback', () => ({
   useSubmitFeedbackMutation: () => ({ mutateAsync: vi.fn(), isLoading: { value: false } })
 }))
 
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: () => ({ open: modalOpenMock })
 }))
 
@@ -177,7 +180,7 @@ describe('FeedbackBoard — loading state', () => {
     await wrapper.find('[data-testid="feedback-board__submit-button"]').trigger('click')
 
     expect(modalOpenMock).toHaveBeenCalledWith(FeedbackSubmitDialog, {
-      presentation: 'popup'
+      placement: dialogCardPlacement('lg')
     })
   })
 })
@@ -189,23 +192,78 @@ describe('FeedbackBoard — loading state', () => {
 // The utility names are the only signal for this: the sizes never render in
 // this environment, and nothing else records which breakpoint owns them.
 
+const WINDOW_COLUMN = '[data-testid="feedback-board"] [data-testid="app-window__body"]'
+
+const WINDOW_FOOTER_COLUMN = '[data-testid="feedback-board"] [data-testid="app-window__footer"]'
+
 describe('FeedbackBoard — fixed size', () => {
-  function rootClasses(wrapper) {
-    return wrapper.find('[data-testid="app-window-root"]').classes()
+  let host
+
+  afterEach(() => host?.remove())
+
+  function mountAttached() {
+    host = document.createElement('div')
+    document.body.appendChild(host)
+
+    return shallowMount(FeedbackBoard, {
+      attachTo: host,
+      global: {
+        renderStubDefaultSlot: true,
+        stubs: {
+          AppWindow: false,
+          UiButton: false,
+          FeedbackCard: FeedbackCardStub,
+          FeedbackSkeleton: FeedbackSkeletonStub
+        },
+        provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ dismiss: vi.fn() }) }
+      }
+    })
   }
 
-  test('gates every fixed width and height on the same breakpoint', () => {
-    const { wrapper } = mountBoard()
-    const sized = rootClasses(wrapper).filter((c) => /(^|:)[wh]-\d/.test(c))
+  function bodyInsetAt(wrapper, column_width) {
+    const column = wrapper.find(WINDOW_COLUMN).element
+    column.style.width = `${column_width}px`
 
-    expect(sized.length).toBeGreaterThan(0)
-    for (const c of sized) expect(c.startsWith('msm:')).toBe(true)
+    const body = wrapper.find('[data-testid="feedback-board__body"]').element
+    return parseFloat(getComputedStyle(body).paddingLeft)
+  }
+
+  test('keeps a fixed size whatever the window column measures', () => {
+    const wrapper = mountAttached()
+    const root = wrapper.find('[data-testid="feedback-board"]').element
+    const before = root.getBoundingClientRect()
+    bodyInsetAt(wrapper, 300)
+
+    const after = root.getBoundingClientRect()
+    expect(after.width).toBe(before.width)
+    expect(after.height).toBe(before.height)
   })
 
-  test('never turns its fixed size on at a breakpoint narrower than the size itself', () => {
-    const { wrapper } = mountBoard()
+  test('the body gets its wide inset exactly at the window-msm token', () => {
+    const wrapper = mountAttached()
+    const token = COLUMN_TOKENS['--column-window-msm']
 
-    expect(rootClasses(wrapper)).toEqual(expect.arrayContaining(['msm:w-170', 'msm:h-196']))
+    expect(bodyInsetAt(wrapper, token - 1)).toBeLessThan(bodyInsetAt(wrapper, token))
+  })
+
+  test('the body keeps one inset at every column width below the token', () => {
+    const wrapper = mountAttached()
+
+    expect(bodyInsetAt(wrapper, 300)).toBe(
+      bodyInsetAt(wrapper, COLUMN_TOKENS['--column-window-msm'] - 1)
+    )
+  })
+
+  test('the footer actions follow the same token', () => {
+    const wrapper = mountAttached()
+    const token = COLUMN_TOKENS['--column-window-msm']
+    const actions = wrapper.find('[data-testid="feedback-board__actions"]').element
+    const inset = (px) => {
+      wrapper.find(WINDOW_FOOTER_COLUMN).element.style.width = `${px}px`
+      return parseFloat(getComputedStyle(actions).paddingLeft)
+    }
+
+    expect(inset(token - 1)).toBeLessThan(inset(token))
   })
 
   test('leaves the gap below the wall to the footer, not the body', () => {
@@ -224,6 +282,7 @@ describe('FeedbackBoard — close wiring', () => {
     const { wrapper, dismiss } = mountBoard()
     await wrapper.findComponent(AppWindow).vm.$emit('close')
     expect(dismiss).toHaveBeenCalledOnce()
+    expect(dismiss.mock.calls[0]).toEqual([])
   })
 })
 
@@ -239,7 +298,7 @@ describe('FeedbackBoard — submit dialog wiring', () => {
     const { wrapper } = mountBoard()
     await wrapper.find('[data-testid="feedback-board__submit-button"]').trigger('click')
     expect(modalOpenMock).toHaveBeenCalledWith(FeedbackSubmitDialog, {
-      presentation: 'popup'
+      placement: dialogCardPlacement('lg')
     })
   })
 

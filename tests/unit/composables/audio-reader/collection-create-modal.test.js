@@ -4,7 +4,7 @@ import CollectionCreate from '@/views/audio-reader/collection-create-modal.vue'
 
 const { mockOpen } = vi.hoisted(() => ({ mockOpen: vi.fn() }))
 
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: vi.fn(() => ({ open: mockOpen }))
 }))
 
@@ -17,14 +17,14 @@ describe('useCollectionCreateModal', () => {
     mockOpen.mockReset()
   })
 
-  test('opens with dialog presentation and the open/close sfx roles', () => {
+  test('opens with placement and the open/close sfx roles', () => {
     mockOpen.mockReturnValueOnce(makeOverlayResult(undefined))
 
     const { open } = useCollectionCreateModal()
     open()
 
     expect(mockOpen).toHaveBeenCalledWith(CollectionCreate, {
-      presentation: 'dialog',
+      placement: { base: 'center', sheet_below: '160x160' },
       open_sfx: 'dialog.open',
       close_sfx: 'dialog.close'
     })

@@ -1,4 +1,5 @@
-import { useOverlay } from '@/composables/overlay/use-overlay'
+import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
+import { useOverlay } from '@/overlay'
 import StudySession from '@/views/study-session/index.vue'
 
 export function useStudyModal() {
@@ -11,9 +12,11 @@ export function useStudyModal() {
    * ids (and a refresh-resume can reopen from persisted ids alone).
    */
   function start(deck_ids: number[]) {
+    const placement = dialogCardPlacement('lg')
+
     return open(StudySession, {
       props: { deck_ids },
-      presentation: 'popup',
+      placement,
       open_sfx: 'notice.info'
     }).result
   }

@@ -3,8 +3,7 @@ import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { SfxRole } from '@/sfx/roles'
 import { emitSfx } from '@/sfx/bus'
-import OverlaySurface from '@/components/overlay/overlay-surface/index.vue'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext } from '@/overlay'
 
 export type AlertType = 'warn' | 'info'
 
@@ -19,7 +18,7 @@ const { cancelLabel, confirmLabel, cancelAudio, confirmAudio, type } = definePro
 }>()
 
 const { t } = useI18n()
-const { close } = useOverlayContext()
+const { close } = useLayerContext()
 
 const cancel_btn = useTemplateRef('cancel_btn')
 const confirm_btn = useTemplateRef('confirm_btn')
@@ -48,52 +47,50 @@ function onKeydown(e: KeyboardEvent) {
 </script>
 
 <template>
-  <overlay-surface mode="popup">
-    <div
-      data-testid="ui-kit-alert"
-      data-station="float"
-      class="pointer-events-auto rounded-2 shadow-lg max-xs:mx-4 max-xs:w-auto max-xs:max-w-full flex w-115 max-w-115 flex-col bg-surface"
-    >
-      <div data-testid="ui-kit-alert__body" class="flex flex-col gap-2 p-10">
-        <h1 class="text-ink text-3xl">{{ title ?? t('ui-kit.alert.title-default') }}</h1>
-        <p class="text-ink-muted">{{ message ?? t('ui-kit.alert.message-default') }}</p>
-      </div>
-
-      <div
-        data-testid="ui-kit-alert__actions"
-        class="border-line divide-line max-xs:flex-col max-xs:divide-x-0 max-xs:divide-y flex w-full divide-x border-t"
-        @keydown="onKeydown"
-      >
-        <button
-          ref="cancel_btn"
-          data-testid="ui-kit-alert__cancel"
-          class="ui-kit-alert__cancel group"
-          @click="onCancel"
-          v-sfx="{ hover: 'ui.hover' }"
-        >
-          {{ cancelText }}
-          <div class="ui-kit-alert__hover-effect group-hover:opacity-100! group-focus:opacity-100!">
-            <span>{{ cancelText }}</span>
-          </div>
-        </button>
-
-        <button
-          v-if="confirmLabel"
-          ref="confirm_btn"
-          data-testid="ui-kit-alert__confirm"
-          :data-palette="palette"
-          class="ui-kit-alert__confirm group"
-          @click="onConfirm"
-          v-sfx="{ hover: 'ui.hover' }"
-        >
-          {{ confirmText }}
-          <div class="ui-kit-alert__hover-effect group-hover:opacity-100! group-focus:opacity-100!">
-            <span>{{ confirmText }}</span>
-          </div>
-        </button>
-      </div>
+  <div
+    data-testid="ui-kit-alert"
+    data-station="float"
+    class="pointer-events-auto rounded-2 shadow-lg @max-[512px]/stack:mx-4 @max-[512px]/stack:w-auto @max-[512px]/stack:max-w-full flex w-115 max-w-115 flex-col bg-surface"
+  >
+    <div data-testid="ui-kit-alert__body" class="flex flex-col gap-2 p-10">
+      <h1 class="text-ink text-3xl">{{ title ?? t('ui-kit.alert.title-default') }}</h1>
+      <p class="text-ink-muted">{{ message ?? t('ui-kit.alert.message-default') }}</p>
     </div>
-  </overlay-surface>
+
+    <div
+      data-testid="ui-kit-alert__actions"
+      class="border-line divide-line @max-[512px]/stack:flex-col @max-[512px]/stack:divide-x-0 @max-[512px]/stack:divide-y flex w-full divide-x border-t"
+      @keydown="onKeydown"
+    >
+      <button
+        ref="cancel_btn"
+        data-testid="ui-kit-alert__cancel"
+        class="ui-kit-alert__cancel group"
+        @click="onCancel"
+        v-sfx="{ hover: 'ui.hover' }"
+      >
+        {{ cancelText }}
+        <div class="ui-kit-alert__hover-effect group-hover:opacity-100! group-focus:opacity-100!">
+          <span>{{ cancelText }}</span>
+        </div>
+      </button>
+
+      <button
+        v-if="confirmLabel"
+        ref="confirm_btn"
+        data-testid="ui-kit-alert__confirm"
+        :data-palette="palette"
+        class="ui-kit-alert__confirm group"
+        @click="onConfirm"
+        v-sfx="{ hover: 'ui.hover' }"
+      >
+        {{ confirmText }}
+        <div class="ui-kit-alert__hover-effect group-hover:opacity-100! group-focus:opacity-100!">
+          <span>{{ confirmText }}</span>
+        </div>
+      </button>
+    </div>
+  </div>
 </template>
 
 <style>

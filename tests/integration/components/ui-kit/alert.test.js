@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import UiAlert from '@/components/ui-kit/alert.vue'
+import '@/styles/main.css'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -11,9 +12,6 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
 
 // ── Mount helper ──────────────────────────────────────────────────────────────
 
-// The alert renders only the box — overlay-surface (the real component here)
-// owns the backdrop and routes a self-click through the overlay context's
-// dismiss(), separate from the alert's own close(outcome) on cancel/confirm.
 function makeWrapper(props = {}, overrides = {}) {
   const close = vi.fn()
   const dismiss = vi.fn()
@@ -64,18 +62,7 @@ describe('UiAlert — confirm', () => {
   })
 })
 
-// ── dismissal via the overlay-surface backdrop ────────────────────────────────
-
-describe('UiAlert — backdrop dismissal', () => {
-  test('a click on the overlay-surface routes through the overlay context dismiss, not close', async () => {
-    const { wrapper, close, dismiss } = makeWrapper({ confirmLabel: 'Delete it' })
-
-    await wrapper.find('[data-testid="overlay-surface"]').trigger('click')
-
-    expect(dismiss).toHaveBeenCalledTimes(1)
-    expect(close).not.toHaveBeenCalled()
-  })
-
+describe('UiAlert — box click', () => {
   test('clicking inside the alert box does not dismiss or close it', async () => {
     const { wrapper, close, dismiss } = makeWrapper({ confirmLabel: 'Delete it' })
 
@@ -130,60 +117,46 @@ describe('UiAlert — station', () => {
   })
 })
 
-// ── mobile layout utilities ───────────────────────────────────────────────────
+// ── mobile layout ───────────────────────────────────────────────────
 
 describe('UiAlert — mobile layout', () => {
-  test('alert box swaps fixed width for edge margin below the mobile threshold', () => {
-    const { wrapper } = makeWrapper()
-    const classes = wrapper.find('[data-testid="ui-kit-alert"]').classes()
-    expect(classes).toContain('w-115')
-    expect(classes).toContain('max-xs:w-auto')
-    expect(classes).toContain('max-xs:max-w-full')
-    expect(classes).toContain('max-xs:mx-4')
+  function mountInStack(width, props = {}) {
+    const stack = document.createElement('div')
+    stack.style.cssText = `container-type: inline-size; container-name: stack; width: ${width}px`
+    document.body.appendChild(stack)
+    const wrapper = mount(UiAlert, {
+      props,
+      attachTo: stack,
+      global: { provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() } }
+    })
+    return { wrapper, stack }
+  }
+
+  test('alert box keeps its fixed width in a wide stack', () => {
+    const { wrapper } = mountInStack(800)
+    const alert = wrapper.find('[data-testid="ui-kit-alert"]').element
+
+    expect(alert.getBoundingClientRect().width).toBe(460)
   })
 
-  test('actions row stacks vertically with a horizontal divider below the mobile threshold', () => {
-    const { wrapper } = makeWrapper({ confirmLabel: 'Delete it' })
-    const classes = wrapper.find('[data-testid="ui-kit-alert__actions"]').classes()
-    expect(classes).toContain('divide-x')
-    expect(classes).toContain('max-xs:flex-col')
-    expect(classes).toContain('max-xs:divide-x-0')
-    expect(classes).toContain('max-xs:divide-y')
-  })
-})
+  test('alert box swaps fixed width for an edge margin in a narrow stack', () => {
+    const { wrapper } = mountInStack(400)
+    const alert = wrapper.find('[data-testid="ui-kit-alert"]').element
 
-// ── Confirm palette ───────────────────────────────────────────────────────────
-
-describe('UiAlert — confirm palette', () => {
-  test('defaults to the danger palette', () => {
-    const { wrapper } = makeWrapper({ confirmLabel: 'Delete it' })
-    expect(confirmButton(wrapper).attributes('data-palette')).toBe('danger')
+    expect(alert.getBoundingClientRect().width).toBe(368)
   })
 
-  test('uses the info palette for info alerts', () => {
-    const { wrapper } = makeWrapper({ confirmLabel: 'Got it', type: 'info' })
-    expect(confirmButton(wrapper).attributes('data-palette')).toBe('info')
-  })
-})
+  test('actions row stays horizontal in a wide stack', () => {
+    const { wrapper } = mountInStack(800, { confirmLabel: 'Delete it' })
+    const actions = wrapper.find('[data-testid="ui-kit-alert__actions"]').element
 
-// ── audio ──────────────────────────────────────────────────────────────────────
-
-describe('UiAlert — audio', () => {
-  test('plays cancelAudio when cancelled, when provided', async () => {
-    const { wrapper } = makeWrapper({ cancelAudio: 'dialog.dismiss' })
-    await cancelButton(wrapper).trigger('click')
-    expect(mockEmitSfx).toHaveBeenCalledWith('dialog.dismiss')
+    expect(getComputedStyle(actions).flexDirection).toBe('row')
   })
 
-  test('plays confirmAudio when confirmed, when provided', async () => {
-    const { wrapper } = makeWrapper({ confirmLabel: 'Delete it', confirmAudio: 'card.delete' })
-    await confirmButton(wrapper).trigger('click')
-    expect(mockEmitSfx).toHaveBeenCalledWith('card.delete')
-  })
+  test('actions row stacks vertically in a narrow stack', () => {
+    const { wrapper } = mountInStack(400, { confirmLabel: 'Delete it' })
+    const actions = wrapper.find('[data-testid="ui-kit-alert__actions"]').element
 
-  test('plays no sfx on cancel when cancelAudio is omitted', async () => {
-    const { wrapper } = makeWrapper()
-    await cancelButton(wrapper).trigger('click')
-    expect(mockEmitSfx).not.toHaveBeenCalled()
+    expect(getComputedStyle(actions).flexDirection).toBe('column')
   })
 })

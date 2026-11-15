@@ -45,3 +45,11 @@ export function deepEqual(a: unknown, b: unknown): boolean {
 function definedKeys(obj: Record<string, unknown>): string[] {
   return Object.keys(obj).filter((key) => obj[key] !== undefined)
 }
+
+export function hasSameValues<T extends object>(
+  previous: T,
+  next: T,
+  keys: readonly (keyof T)[]
+): boolean {
+  return keys.every((key) => previous[key] === next[key])
+}
