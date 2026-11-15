@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
+import { nextTick } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -164,6 +165,15 @@ describe('BottomDock — placement', () => {
     wrapper.element.parentElement.style.setProperty('--bottom-dock-edge', '4px')
 
     expect(computedStyleOf(wrapper, 'bottom-dock').marginBottom).toBe('4px')
+  })
+
+  test('reads the previous box while marked as data-dock-box previous', async () => {
+    mountInFrame()
+
+    wrapper.get('[data-testid="bottom-dock"]').element.setAttribute('data-dock-box', 'previous')
+    await nextTick()
+
+    expect(computedStyleOf(wrapper, 'bottom-dock').bottom).toBe('90px')
   })
 })
 
