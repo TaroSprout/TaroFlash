@@ -40,7 +40,7 @@ function slotIdentity(dock_slot: DockSlot) {
   <div
     data-testid="bottom-dock"
     data-station="float"
-    class="bottom-dock ui-kit-btn-tokens--lg dock-glass pointer-events-auto absolute bottom-(--dock-box-bottom) left-(--dock-box-start) right-(--dock-box-end) mx-(--bottom-dock-edge) h-(--bottom-dock-height) rounded-(--bottom-dock-radius) ring-1 ring-line transform-[translateZ(0)] px-(--bottom-dock-pad) pt-(--bottom-dock-pad)"
+    class="bottom-dock ui-kit-btn-tokens--lg dock-glass pointer-events-auto absolute bottom-(--dock-box-bottom) left-(--dock-box-start) right-(--dock-box-end) mx-(--bottom-dock-edge) mb-(--bottom-dock-edge) h-(--bottom-dock-height) rounded-(--bottom-dock-radius) ring-1 ring-line transform-[translateZ(0)] px-(--bottom-dock-pad) pt-(--bottom-dock-pad)"
   >
     <transition-group
       tag="div"
