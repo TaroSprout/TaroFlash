@@ -2,6 +2,24 @@ src/components/dock/declarations.ts :: markScreenLoading: (screen: ScreenName) =
 src/components/dock/declarations.ts :: markScreenReady: (screen: ScreenName) => void
 src/components/dock/declarations.ts :: useDockDeclaration: (declare: () => DockDeclaration | undefined) => void
 src/components/dock/declarations.ts :: useResolvedDock: () => Readonly<Ref<ResolvedDock, ResolvedDock>>
+src/components/dock/index.ts :: AnchoredPopover: any
+src/components/dock/index.ts :: BackKey: any
+src/components/dock/index.ts :: Dock: any
+src/components/dock/index.ts :: PortaledPanel: any
+src/components/dock/index.ts :: isDockPopoverLive: (name: string) => boolean
+src/components/dock/index.ts :: markScreenLoading: (screen: ScreenName) => void
+src/components/dock/index.ts :: markScreenReady: (screen: ScreenName) => void
+src/components/dock/index.ts :: openDockPopover: (name: string, opener: HTMLElement | null) => void
+src/components/dock/index.ts :: portaledPanelKey: InjectionKey<PortaledPanelContext>
+src/components/dock/index.ts :: type DockDeclaration :: export type DockDeclaration = { back_key?: boolean bottom_dock?: DockSlot[] | null side_dock?: { top?: DockSlot[]; foot?: DockSlot[] } | null }
+src/components/dock/index.ts :: type DockKey :: export type DockKey = { icon: string label: string aria_label?: string icon_only?: boolean badge?: number | string palette?: DockPalette disabled?: boolean loading?: boolean } & ({ onPress: () => void } | { popover: string })
+src/components/dock/index.ts :: type DockMenuItem :: export type DockMenuItem = Pick<DockKey, 'icon' | 'label' | 'disabled'> & ({ onPick: (anchor: HTMLElement | null) => void } | { popover: string })
+src/components/dock/index.ts :: type DockPopover :: export type DockPopover = { is_open: Readonly<Ref<boolean>> open: () => void close: () => void }
+src/components/dock/index.ts :: type DockSlot :: export type DockSlot = | { kind: 'taro-phone' } | { kind: 'more'; items: DockMenuItem[] } | { kind: 'key'; key: DockKey; main?: boolean }
+src/components/dock/index.ts :: useDockDeclaration: (declare: () => DockDeclaration | undefined) => void
+src/components/dock/index.ts :: useDockPopover: (name: string, panel: MaybeRefOrGetter<HTMLElement | null>) => DockPopover
+src/components/dock/index.ts :: useDockPopoverOpener: (name: string, element: MaybeRefOrGetter<HTMLElement | null>) => void
+src/components/dock/index.ts :: useResolvedDock: () => Readonly<Ref<ResolvedDock, ResolvedDock>>
 src/components/dock/popover-side.ts :: popoverSide: (mode: LayoutMode | undefined) => PopoverSide
 src/components/dock/popover-side.ts :: type PopoverSide :: export type PopoverSide = 'above' | 'left' | 'none'
 src/components/dock/popovers.ts :: isDockPopoverLive: (name: string) => boolean
