@@ -1,6 +1,12 @@
 import { onBeforeUnmount, type Ref } from 'vue'
 import { motion } from '@/utils/motion/driver'
-import type { MotionContext, MotionHandle } from '@/utils/motion/types'
+import type {
+  Drive,
+  DriveOptions,
+  DrivenChange,
+  MotionContext,
+  MotionHandle
+} from '@/utils/motion/types'
 import { reserveHeightTween } from './height-budget'
 
 const DEFAULT_DURATION = 200
@@ -9,20 +15,7 @@ const NOOP = () => {}
 
 type Axis = 'height' | 'width'
 
-export type DriveOptions = {
-  duration?: number
-  ease?: string
-  from?: number
-  handBack?: boolean
-  onSettled?: () => void
-}
-
-export type DrivenChange = {
-  settled: Promise<void>
-  cancel: () => void
-}
-
-export type Drive = (target: number, options?: DriveOptions) => DrivenChange
+export type { Drive, DriveOptions, DrivenChange }
 
 type DriverState = {
   box: Ref<HTMLElement | null>

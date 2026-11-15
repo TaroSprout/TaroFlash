@@ -1,12 +1,10 @@
 import { gsap } from 'gsap'
+import type { Drive, DriveOptions } from '@/utils/motion/types'
 
 const DURATION = 0.32
 const HIDDEN_SCALE = 0.94
 
-type DriveHeightOptions = { duration: number; ease: string; handBack?: boolean }
-type DriveHeight = (target: number, options: DriveHeightOptions) => { settled: Promise<void> }
-
-const HEIGHT_TIMING: DriveHeightOptions = {
+const HEIGHT_TIMING: DriveOptions = {
   duration: DURATION,
   ease: 'power2.inOut',
   handBack: true
@@ -17,7 +15,7 @@ type PopScrimRevealOptions = {
   // height. For narrow layouts, where the reserved space costs more than the
   // steady height is worth.
   collapse?: boolean
-  driveHeight?: DriveHeight
+  driveHeight?: Drive
   content?: HTMLElement
 }
 

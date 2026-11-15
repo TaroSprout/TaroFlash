@@ -1,10 +1,8 @@
 import { motion } from '@/utils/motion/driver'
 import { pinOutOfFlow } from './pin-out-of-flow'
+import type { Drive } from '@/utils/motion/types'
 
 const FADE_DURATION = 150
-
-type DriveHeightOptions = { duration: number; ease: string; from?: number; handBack?: boolean }
-type DriveHeight = (target: number, options: DriveHeightOptions) => { settled: Promise<void> }
 
 function pillParts(el: Element) {
   const keys = el.parentElement as HTMLElement
@@ -19,11 +17,12 @@ function flowChildren(keys: HTMLElement) {
   )
 }
 
-export function dockPillKeyEnter(driveHeight: DriveHeight) {
+export function dockPillKeyEnter(driveHeight: Drive) {
   return (el: Element, done: () => void) => {
     const { keys } = pillParts(el)
     const siblings = flowChildren(keys).filter((child) => child !== el)
-    const gap = parseFloat(getComputedStyle(keys).rowGap) || 0
+    const row_gap = getComputedStyle(keys).rowGap
+    const gap = parseFloat(row_gap) || 0
 
     const to = keys.offsetHeight
     const from = siblings.length ? to - (el as HTMLElement).offsetHeight - gap : 0
@@ -46,7 +45,7 @@ export function dockPillKeyEnter(driveHeight: DriveHeight) {
   }
 }
 
-export function dockPillKeyLeave(driveHeight: DriveHeight) {
+export function dockPillKeyLeave(driveHeight: Drive) {
   return (el: Element, done: () => void) => {
     const { keys, pill } = pillParts(el)
 
