@@ -4,7 +4,7 @@ import CollectionEdit from '@/views/audio-reader/collection-edit-modal.vue'
 
 const { mockOpen } = vi.hoisted(() => ({ mockOpen: vi.fn() }))
 
-vi.mock('@/overlay/open', () => ({
+vi.mock('@/composables/overlay/use-overlay', () => ({
   useOverlay: vi.fn(() => ({ open: mockOpen }))
 }))
 
@@ -17,7 +17,7 @@ describe('useCollectionEditModal', () => {
     mockOpen.mockReset()
   })
 
-  test('opens with the collection_id prop, placement, and the open/close sfx roles', () => {
+  test('opens with the collection_id prop, dialog presentation, and the open/close sfx roles', () => {
     mockOpen.mockReturnValueOnce(makeOverlayResult(undefined))
 
     const { open } = useCollectionEditModal()
@@ -25,7 +25,7 @@ describe('useCollectionEditModal', () => {
 
     expect(mockOpen).toHaveBeenCalledWith(CollectionEdit, {
       props: { collection_id: 42 },
-      placement: { base: 'center', sheet_below: '160x160' },
+      presentation: 'dialog',
       open_sfx: 'dialog.open',
       close_sfx: 'dialog.close'
     })

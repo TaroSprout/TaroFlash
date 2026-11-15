@@ -1,4 +1,4 @@
-import { useOverlay } from '@/overlay'
+import { useOverlay } from '@/composables/overlay/use-overlay'
 import DeckSettings, {
   type ActivePage,
   type DeckSettingsResponse
@@ -20,7 +20,7 @@ export function useDeckSettingsModal() {
   function open_deck_settings(deck: Deck, options: OpenOptions = {}) {
     return open<DeckSettingsResponse>(DeckSettings, {
       props: { deck, initial_page: options.tab, initial_side: options.side },
-      placement: { base: 'center', sheet_below: '208x208' },
+      presentation: 'dialog',
       open_sfx: 'dialog.open',
       close_sfx: 'dialog.close'
     })

@@ -38,6 +38,18 @@
   <body class="bg-surface h-full">
     <div id="app" class="flex flex-col md:items-center h-full"></div>
 
+    <section
+      data-testid="app-modal-container"
+      class="pointer-events-none touch-none fixed inset-0 z-100 flex items-center justify-center"
+    ></section>
+    <section
+      notice-toast-container
+      class="pointer-events-none touch-none fixed inset-0 z-100 flex flex-col items-center xs:items-end gap-2 px-safe-4 pb-safe-4 pt-safe-4 xs:pt-(--nav-height,4rem)"
+    ></section>
+    <section
+      notice-panel-container
+      class="pointer-events-none touch-none fixed inset-0 z-101 flex items-center justify-center px-safe-4 pt-safe-0 pb-keyboard"
+    ></section>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

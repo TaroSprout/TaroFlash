@@ -1,10 +1,18 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
-import { settleFrames } from '@tests/helpers/settle'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
+
+// Vue Test Utils stubs the built-in <transition> by default (no lifecycle
+// hooks fire). Wait through the real JS-hook cycle — 2x rAF even with
+// `:css="false"` — so onLeave/onEnter run for real against the gsap mock.
+async function flushTransition() {
+  await nextTick()
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+  await flushPromises()
+}
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -203,8 +211,7 @@ describe('AccountAccessContent — page routing (5 pages)', () => {
   test('switching pages runs the leave/enter transition hooks (gsap-mocked)', async () => {
     const wrapper = mountContent('menu')
     await wrapper.setProps({ page: 'email' })
-    await nextTick()
-    await settleFrames()
+    await flushTransition()
     expect(wrapper.find('[data-testid="email-section-stub"]').exists()).toBe(true)
   })
 })

@@ -1,9 +1,8 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { mount, flushPromises, DOMWrapper } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
-import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
-import OverlayHost from '@/overlay/host.vue'
+import OverlayHost from '@/components/overlay/host.vue'
 import { useMobileCardEditor } from '@/views/deck/mobile-editor/use-mobile-card-editor'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -13,8 +12,8 @@ const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
 
 vi.mock('@/utils/animations/overlay', () => ({
-  playEnter: vi.fn(() => ({ done: Promise.resolve() })),
-  playLeave: vi.fn(() => ({ done: Promise.resolve() }))
+  playEnter: vi.fn((_el, done) => done()),
+  playLeave: vi.fn((_el, done) => done())
 }))
 
 vi.mock('@/composables/ui/scroll-lock', () => ({
@@ -24,6 +23,17 @@ vi.mock('@/composables/ui/scroll-lock', () => ({
 vi.mock('@/composables/shortcuts', () => ({
   useShortcuts: vi.fn(() => ({ register: vi.fn(), dispose: vi.fn(), clearScope: vi.fn() }))
 }))
+
+// This suite exercises the real overlay mechanism end-to-end — mobile-editor's
+// api ref bundle is handed to `useOverlay().open()` as `props`, stored on the
+// Pinia overlay stack, then spread onto the mounted component via
+// `v-bind="entry.props"` in overlay-entry.vue. A shallow fake-context mount
+// would hide the regression this guards: without `markRaw` on the stored
+// props, Pinia's `reactive()` deep-wraps the bundle and auto-unwraps its
+// nested refs (`cards`, `index`, …) at store-write time, so the mounted
+// component receives already-unwrapped snapshots instead of live refs and
+// `cards.value` reads back `undefined`. Only mounting through the real
+// overlay-host/overlay-entry pipeline proves the refs survive live.
 
 const FaceEditorStub = defineComponent({
   name: 'FaceEditor',
@@ -87,16 +97,12 @@ function mountHost() {
 
 beforeEach(() => {
   setActivePinia(createPinia())
-  mountOverlayLayers()
   mockEmitSfx.mockClear()
 })
 
 afterEach(() => {
   while (mounted.length > 0) mounted.pop().unmount()
-  removeOverlayLayers()
 })
-
-const inDocument = () => new DOMWrapper(document.body)
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
@@ -110,24 +116,24 @@ describe('mobile-editor/index (real overlay mechanism)', () => {
 
     editor.open_at('cid-1')
 
-    mountHost()
+    const wrapper = mountHost()
     await flushPromises()
 
-    expect(inDocument().find('[data-testid="mobile-card-editor"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="mobile-card-editor"]').exists()).toBe(true)
     // dialog-card title comes from index.vue's own destructure of `index`/`cards`
     // off the api prop — reading `.value` through both refs.
-    expect(inDocument().find('[data-testid="dialog-card-header__title"]').text()).toBe('1 / 2')
+    expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe('1 / 2')
     // editor-header (nested descendant) also resolves the same injected context
-    expect(inDocument().find('[data-testid="mobile-card-editor__header-end"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="mobile-card-editor__header-end"]').exists()).toBe(true)
     // editor-stage resolves the current card through the injected context —
     // this specifically reads through `cards.value` to find the current card.
-    expect(inDocument().find('[data-testid="face-editor-stub"]').text()).toBe('cid-1')
+    expect(wrapper.find('[data-testid="face-editor-stub"]').text()).toBe('cid-1')
     // editor-controls resolves has_prev/has_next through the injected context
     expect(
-      inDocument().find('[data-testid="mobile-card-editor__prev"]').attributes('aria-disabled')
+      wrapper.find('[data-testid="mobile-card-editor__prev"]').attributes('aria-disabled')
     ).toBe('true')
     expect(
-      inDocument().find('[data-testid="mobile-card-editor__next"]').attributes('aria-disabled')
+      wrapper.find('[data-testid="mobile-card-editor__next"]').attributes('aria-disabled')
     ).toBeUndefined()
   })
 
@@ -138,10 +144,10 @@ describe('mobile-editor/index (real overlay mechanism)', () => {
     const editor = useMobileCardEditor(controller)
     editor.open_at('cid-1')
 
-    mountHost()
+    const wrapper = mountHost()
     await flushPromises()
 
-    const toolbar = inDocument().find('[data-testid="dialog-card__toolbar"]')
+    const toolbar = wrapper.find('[data-testid="dialog-card__toolbar"]')
     expect(toolbar.exists()).toBe(true)
     expect(toolbar.find('[data-testid="mobile-card-editor__prev"]').exists()).toBe(true)
   })
@@ -154,14 +160,14 @@ describe('mobile-editor/index (real overlay mechanism)', () => {
     const editor = useMobileCardEditor(controller)
 
     editor.open_at('cid-1')
-    mountHost()
+    const wrapper = mountHost()
     await flushPromises()
 
     editor.open_at('cid-2')
     await flushPromises()
 
-    expect(inDocument().findAll('[data-testid="mobile-card-editor"]')).toHaveLength(1)
-    expect(inDocument().find('[data-testid="face-editor-stub"]').text()).toBe('cid-2')
+    expect(wrapper.findAll('[data-testid="mobile-card-editor"]')).toHaveLength(1)
+    expect(wrapper.find('[data-testid="face-editor-stub"]').text()).toBe('cid-2')
   })
 
   test('a full close-then-reopen cycle works: dialog-card close dismisses the overlay, and a later open_at reopens it', async () => {
@@ -169,18 +175,18 @@ describe('mobile-editor/index (real overlay mechanism)', () => {
     const editor = useMobileCardEditor(controller)
 
     editor.open_at('cid-1')
-    mountHost()
+    const wrapper = mountHost()
     await flushPromises()
 
-    await inDocument().find('[data-testid="dialog-card__close"]').trigger('click')
+    await wrapper.find('[data-testid="dialog-card__close"]').trigger('click')
     await flushPromises()
 
-    expect(inDocument().find('[data-testid="mobile-card-editor"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="mobile-card-editor"]').exists()).toBe(false)
 
     editor.open_at('cid-1')
     await flushPromises()
 
-    expect(inDocument().find('[data-testid="mobile-card-editor"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="mobile-card-editor"]').exists()).toBe(true)
   })
 
   test('onClosed fires (resetting internal state) when the overlay is dismissed via backdrop, not just via close()', async () => {
@@ -188,18 +194,18 @@ describe('mobile-editor/index (real overlay mechanism)', () => {
     const editor = useMobileCardEditor(controller)
 
     editor.open_at('cid-1')
-    mountHost()
+    const wrapper = mountHost()
     await flushPromises()
 
-    await inDocument().find('[data-testid="overlay-backdrop"]').trigger('click')
+    await wrapper.find('[data-testid="overlay-backdrop"]').trigger('click')
     await flushPromises()
 
-    expect(inDocument().find('[data-testid="mobile-card-editor"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="mobile-card-editor"]').exists()).toBe(false)
 
     editor.open_at('cid-1')
     await flushPromises()
 
-    expect(inDocument().find('[data-testid="mobile-card-editor"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="mobile-card-editor"]').exists()).toBe(true)
   })
 
   test('reconcileCursor still closes the real overlay when deleting the last card empties the deck', async () => {
@@ -207,7 +213,7 @@ describe('mobile-editor/index (real overlay mechanism)', () => {
     const editor = useMobileCardEditor(controller)
 
     editor.open_at('cid-1')
-    mountHost()
+    const wrapper = mountHost()
     await flushPromises()
 
     controller.actions.onDeleteCards.mockImplementationOnce(async () => {
@@ -217,7 +223,7 @@ describe('mobile-editor/index (real overlay mechanism)', () => {
     await editor.deleteCard()
     await flushPromises()
 
-    expect(inDocument().find('[data-testid="mobile-card-editor"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="mobile-card-editor"]').exists()).toBe(false)
   })
 
   // ── live-ref survival through the stored overlay props ────────
@@ -232,10 +238,10 @@ describe('mobile-editor/index (real overlay mechanism)', () => {
     const editor = useMobileCardEditor(controller)
 
     editor.open_at('cid-1')
-    mountHost()
+    const wrapper = mountHost()
     await flushPromises()
 
-    expect(inDocument().find('[data-testid="dialog-card-header__title"]').text()).toBe('1 / 1')
+    expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe('1 / 1')
 
     controller.list.all_cards.value = [
       ...controller.list.all_cards.value,
@@ -243,6 +249,6 @@ describe('mobile-editor/index (real overlay mechanism)', () => {
     ]
     await flushPromises()
 
-    expect(inDocument().find('[data-testid="dialog-card-header__title"]').text()).toBe('1 / 2')
+    expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe('1 / 2')
   })
 })

@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount, flushPromises } from '@vue/test-utils'
 
 import CardGridDeleteButton from '@/views/deck/card-grid/delete-button.vue'
@@ -23,8 +22,6 @@ function mountDeleteButton({ props = {}, editor } = {}) {
     editor: ed
   }
 }
-
-beforeEach(mountOverlayLayers)
 
 describe('card-grid/delete-button', () => {
   beforeEach(() => {

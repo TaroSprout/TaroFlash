@@ -1,13 +1,6 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { ref } from 'vue'
-
-const { layoutMode } = vi.hoisted(() => ({ layoutMode: { value: 'desktop' } }))
-
-vi.mock('@/layout-context/context', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useLayoutContext: () => ({ answer: { value: { layout_mode: layoutMode.value } } })
-}))
 import ImportPanel from '@/views/deck/deck-hero/import-panel.vue'
 import { cardImportKey } from '@/views/deck/composables/card-import'
 
@@ -34,25 +27,11 @@ function importButton(wrapper) {
 }
 
 describe('deck-hero/import-panel', () => {
-  beforeEach(() => {
-    layoutMode.value = 'desktop'
-  })
-
-  test('renders the source panel and destination note on desktop', () => {
+  test('renders the source panel and destination note', () => {
     const wrapper = mount()
     expect(wrapper.findComponent({ name: 'SourcePanel' }).exists()).toBe(true)
     expect(wrapper.findComponent({ name: 'DestinationNote' }).exists()).toBe(true)
   })
-
-  test.each(['side-dock', 'bottom-dock'])(
-    'leaves the source panel to the dock popover in %s',
-    (layout_mode) => {
-      layoutMode.value = layout_mode
-      const wrapper = mount()
-      expect(wrapper.findComponent({ name: 'SourcePanel' }).exists()).toBe(false)
-      expect(wrapper.findComponent({ name: 'DestinationNote' }).exists()).toBe(true)
-    }
-  )
 
   test('the import button is disabled with no cards loaded', () => {
     const wrapper = mount(makeDraft({ has_cards: ref(false) }))

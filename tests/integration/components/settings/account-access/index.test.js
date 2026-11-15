@@ -16,7 +16,7 @@ vi.mock('gsap', () => ({
 }))
 
 import AccountAccessModal from '@/views/settings/account-access/index.vue'
-import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
+import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────

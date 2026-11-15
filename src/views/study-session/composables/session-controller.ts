@@ -8,11 +8,12 @@ import { useSessionCards } from './session-cards'
 import { useSessionPrefs } from './session-prefs'
 import { useRatingTimes } from './rating-times'
 import { useSummarySelection } from './summary-selection'
-import { usePersistedSession, type PersistedSession } from './session-persistence'
+import { usePersistedSession } from './session-persistence'
 import { buildDeckResolution, provideDeckResolution } from '../deck-resolution'
 import { useFlushDeckReviews, useCloseStudySessionMutation } from '@/api/reviews'
 import { useSessionEarningsQuery, type SessionEarnings } from '@/api/rewards'
 import { useCapabilities } from '@/api/capabilities'
+import type { PersistedSession } from './session-persistence'
 import type { SummaryCategory } from '../session-summary/aggregate'
 
 export type StudySessionController = ReturnType<typeof useStudySessionController>

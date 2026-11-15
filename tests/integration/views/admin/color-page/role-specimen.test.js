@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import RoleSpecimen from '@/views/admin/color-page/role-specimen.vue'
@@ -31,8 +30,6 @@ function mountSpecimen(props = {}) {
   wrappers.push(wrapper)
   return wrapper
 }
-
-beforeEach(mountOverlayLayers)
 
 describe('RoleSpecimen', () => {
   beforeEach(() => {

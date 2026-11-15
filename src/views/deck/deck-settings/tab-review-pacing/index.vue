@@ -27,16 +27,13 @@ provide(presetActionsKey, usePresetActions(pacing, editor))
     data-testid="tab-review-pacing"
     class="@container flex-1 px-(--deck-settings-padding) pt-0.5 pb-(--deck-settings-padding)"
   >
-    <preset-header class="pb-4 overlay-downgrade-flush:pb-0" />
+    <preset-header class="md:pb-4" />
 
     <div
       data-testid="tab-review-pacing__columns"
-      class="grid flex-1 grid-cols-1 gap-12 overlay-downgrade-flush:gap-8 @min-[46rem]:grid-cols-2"
+      class="grid flex-1 grid-cols-1 gap-8 @min-[46rem]:grid-cols-2 md:gap-12"
     >
-      <div
-        data-testid="tab-review-pacing__deck-column"
-        class="flex flex-col gap-12 overlay-downgrade-flush:gap-8"
-      >
+      <div data-testid="tab-review-pacing__deck-column" class="flex flex-col gap-8 md:gap-12">
         <general-section />
         <limits-section />
       </div>

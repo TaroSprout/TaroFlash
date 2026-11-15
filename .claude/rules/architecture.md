@@ -12,17 +12,16 @@ paths:
 
 ## Layout
 
-| Directory             | Purpose                                                                                                                                         |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/api/`            | Supabase calls — RPC + table ops per entity: `billing`, `cards`, `decks`, `feedback`, `lessons`, `media`, `members`, `review-pacing`, `reviews` |
-| `src/components/`     | Vue components; `ui-kit/` and `layout-kit/` hold the base primitives                                                                            |
-| `src/composables/`    | Reusable composition functions (modal, alert, prompt, shortcuts, settings, storage, fsrs, can, per-domain folders)                              |
-| `src/stores/`         | Pinia stores: `session`, `member`, `theme`, `notice-store`, `shortcut-store`, `taro-phone`                                                      |
-| `src/layout-context/` | Layout Context: the frame rule, the app-wide layout answer and its measurers; `frame.vue` sets the frame flags, `frame.css` the frame regions   |
-| `src/views/`          | Routed pages; `authenticated.vue` wraps the protected routes                                                                                    |
-| `src/styles/`         | Global CSS + TailwindCSS 4 config; `stations.css` holds the neutral roles, `palettes.gen.css` (generated) the accent roles                      |
-| `src/sfx/`            | Custom audio engine behind the `v-sfx` directive                                                                                                |
-| `types/`              | Shared TypeScript types — outside `src/`                                                                                                        |
+| Directory          | Purpose                                                                                                                                         |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/api/`         | Supabase calls — RPC + table ops per entity: `billing`, `cards`, `decks`, `feedback`, `lessons`, `media`, `members`, `review-pacing`, `reviews` |
+| `src/components/`  | Vue components; `ui-kit/` and `layout-kit/` hold the base primitives                                                                            |
+| `src/composables/` | Reusable composition functions (modal, alert, prompt, shortcuts, settings, storage, fsrs, can, per-domain folders)                              |
+| `src/stores/`      | Pinia stores: `session`, `member`, `theme`, `notice-store`, `shortcut-store`, `taro-phone`                                                      |
+| `src/views/`       | Routed pages; `authenticated.vue` wraps the protected routes                                                                                    |
+| `src/styles/`      | Global CSS + TailwindCSS 4 config; `stations.css` holds the neutral roles, `palettes.gen.css` (generated) the accent roles                      |
+| `src/sfx/`         | Custom audio engine behind the `v-sfx` directive                                                                                                |
+| `types/`           | Shared TypeScript types — outside `src/`                                                                                                        |
 
 - **Routing** — public routes (welcome, auth callback, legal) vs authenticated routes behind
   `authenticated.vue`. Main authenticated views: dashboard (deck list), deck study view.

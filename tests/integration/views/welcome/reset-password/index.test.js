@@ -63,7 +63,7 @@ vi.mock('@/composables/auth/use-reset-password-actions', () => ({
 }))
 
 import ResetPasswordModal from '@/views/welcome/reset-password/index.vue'
-import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
+import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
 // ── Mount helper ─────────────────────────────────────────────────────────────

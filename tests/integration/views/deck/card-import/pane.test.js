@@ -1,13 +1,11 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { nextTick, ref } from 'vue'
+import { ref } from 'vue'
 
-const { columnState } = vi.hoisted(() => ({ columnState: {} }))
-vi.mock('@/composables/ui/column-width', () => {
-  columnState.atLeast = vi.fn()
-  columnState.useColumnWidth = vi.fn(() => ({ atLeast: columnState.atLeast }))
-  return { useColumnWidth: columnState.useColumnWidth }
-})
+const matchMediaMock = vi.fn()
+vi.mock('@/composables/ui/media-query', () => ({
+  useMatchMedia: (...args) => matchMediaMock(...args)
+}))
 
 import Pane from '@/views/deck/card-import/pane.vue'
 import { cardImportKey } from '@/views/deck/composables/card-import'
@@ -17,8 +15,7 @@ function makeDraft({ has_cards = false, layout = 'grid' } = {}) {
 }
 
 function mount(draft = makeDraft(), isMobile = false) {
-  columnState.roomy = ref(!isMobile)
-  columnState.atLeast.mockReturnValue(columnState.roomy)
+  matchMediaMock.mockReturnValue(ref(isMobile))
   return shallowMount(Pane, { global: { provide: { [cardImportKey]: draft } } })
 }
 
@@ -46,22 +43,5 @@ describe('card-import/pane', () => {
     const wrapper = mount(makeDraft({ has_cards: true, layout: 'list' }), true)
     expect(wrapper.findComponent({ name: 'PreviewGrid' }).exists()).toBe(true)
     expect(wrapper.findComponent({ name: 'PreviewList' }).exists()).toBe(false)
-  })
-
-  test('measures its own content column against the md token', () => {
-    const wrapper = mount()
-    expect(columnState.useColumnWidth).toHaveBeenCalledWith(expect.anything(), 'content')
-    expect(columnState.useColumnWidth.mock.calls.at(-1)[0].value).toBe(wrapper.element)
-    expect(columnState.atLeast).toHaveBeenCalledWith('--column-content-md')
-  })
-
-  test('the preview swaps to the grid when the column drops below md', async () => {
-    const wrapper = mount(makeDraft({ has_cards: true, layout: 'list' }), false)
-    expect(wrapper.findComponent({ name: 'PreviewList' }).exists()).toBe(true)
-
-    columnState.roomy.value = false
-    await nextTick()
-
-    expect(wrapper.findComponent({ name: 'PreviewGrid' }).exists()).toBe(true)
   })
 })

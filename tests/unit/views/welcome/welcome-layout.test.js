@@ -1,100 +1,125 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { ref } from 'vue'
-import { mountComposable } from '@tests/helpers/mount-composable'
+import { createApp, ref } from 'vue'
 import {
   welcomeWidthKey,
   welcomeHeightKey,
   useWelcomeWidth,
-  useWelcomeHeight,
-  provideWelcomeLayout
+  useWelcomeHeight
 } from '@/views/welcome/welcome-layout'
 
-const { shortHeight, useColumnWidthMock } = vi.hoisted(() => ({
-  shortHeight: { value: null },
-  useColumnWidthMock: vi.fn()
-}))
+// ── Mocks ──────────────────────────────────────────────────────────────────────
 
-vi.mock('@/composables/ui/column-width', () => ({ useColumnWidth: useColumnWidthMock }))
+// Shared reactive refs that tests can flip to simulate breakpoint changes.
+// provideWelcomeLayout calls useMatchMedia with three queries:
+//   'w<xl'  → below_xl (true = below xl, false = desktop)
+//   'w<sm'  → below_sm (true = mobile, false = tablet/desktop)
+//   'h<md'  → short_height
+let belowXl = ref(false)
+let belowSm = ref(false)
+let belowMd = ref(false)
 
 vi.mock('@/composables/ui/media-query', () => ({
-  useMatchMedia: (query) => (query === 'h<md' ? shortHeight.value : ref(false))
+  useMatchMedia: (query) => {
+    if (query === 'w<xl') return belowXl
+    if (query === 'w<sm') return belowSm
+    if (query === 'h<md') return belowMd
+    return ref(false)
+  }
 }))
+
+import { provideWelcomeLayout } from '@/views/welcome/welcome-layout'
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
-const root = ref(null)
-
 function withProvideLayout(composable) {
   let result
-  const app = mountComposable(() => {
-    result = composable(root)
+  const app = createApp({
+    setup() {
+      result = composable()
+      return () => {}
+    }
   })
+  app.mount(document.createElement('div'))
   return [result, app]
 }
 
 // ── Setup ──────────────────────────────────────────────────────────────────────
 
-const atLeastRefs = {}
-
 beforeEach(() => {
-  atLeastRefs['--column-content-xl'] = ref(true)
-  atLeastRefs['--column-content-sm'] = ref(true)
-  shortHeight.value = ref(false)
-  useColumnWidthMock.mockReset()
-  useColumnWidthMock.mockImplementation(() => ({ atLeast: (token) => atLeastRefs[token] }))
+  belowXl.value = false
+  belowSm.value = false
+  belowMd.value = false
 })
-
-function setTier({ xl, sm }) {
-  atLeastRefs['--column-content-xl'].value = xl
-  atLeastRefs['--column-content-sm'].value = sm
-}
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
 describe('provideWelcomeLayout', () => {
-  describe('width computed', () => {
-    test('measures the content column of the root element', () => {
-      withProvideLayout(provideWelcomeLayout)[1].unmount()
-      expect(useColumnWidthMock).toHaveBeenCalledWith(root, 'content')
-    })
+  // ── width axis — three tiers ──────────────────────────────────
 
-    test('is "desktop" when the content column reaches the xl token', () => {
-      setTier({ xl: true, sm: true })
+  describe('width computed', () => {
+    // desktop at/above xl (w<xl=false)
+    test('is "desktop" when viewport is at/above xl', () => {
+      belowXl.value = false
       const [{ width }, app] = withProvideLayout(provideWelcomeLayout)
       expect(width.value).toBe('desktop')
       app.unmount()
     })
 
-    test('is "tablet" below the xl token but at the sm token', () => {
-      setTier({ xl: false, sm: true })
+    // tablet between sm and xl
+    test('is "tablet" when viewport is below xl but at/above sm', () => {
+      belowXl.value = true
+      belowSm.value = false
       const [{ width }, app] = withProvideLayout(provideWelcomeLayout)
       expect(width.value).toBe('tablet')
       app.unmount()
     })
 
-    test('is "mobile" below the sm token', () => {
-      setTier({ xl: false, sm: false })
+    // mobile below sm — was previously unreachable, now must work
+    test('is "mobile" when viewport is below sm', () => {
+      belowXl.value = true
+      belowSm.value = true
       const [{ width }, app] = withProvideLayout(provideWelcomeLayout)
       expect(width.value).toBe('mobile')
       app.unmount()
     })
 
-    test('updates reactively when the xl threshold flips', () => {
-      setTier({ xl: true, sm: true })
+    // boundary: xl not lg — desktop only unwraps at xl
+    test('uses w<xl (not w<lg) as the desktop boundary', () => {
+      // Verify the query key is w<xl — mock only returns belowXl for that key.
+      // If the source used w<lg instead, this ref would stay false and width
+      // would read as 'desktop' even when we set belowXl=true.
+      belowXl.value = true
+      const [{ width }, app] = withProvideLayout(provideWelcomeLayout)
+      expect(width.value).not.toBe('desktop')
+      app.unmount()
+    })
+
+    // boundary: sm for mobile — not md or xs
+    test('uses w<sm as the mobile boundary', () => {
+      belowXl.value = true
+      belowSm.value = true
+      const [{ width }, app] = withProvideLayout(provideWelcomeLayout)
+      expect(width.value).toBe('mobile')
+      app.unmount()
+    })
+
+    test('width updates reactively when belowXl changes', () => {
+      belowXl.value = false
       const [{ width }, app] = withProvideLayout(provideWelcomeLayout)
       expect(width.value).toBe('desktop')
 
-      atLeastRefs['--column-content-xl'].value = false
+      belowXl.value = true
       expect(width.value).toBe('tablet')
       app.unmount()
     })
 
-    test('updates reactively when the sm threshold flips', () => {
-      setTier({ xl: false, sm: true })
+    test('width updates reactively when belowSm changes', () => {
+      belowXl.value = true
+      belowSm.value = false
       const [{ width }, app] = withProvideLayout(provideWelcomeLayout)
       expect(width.value).toBe('tablet')
 
-      atLeastRefs['--column-content-sm'].value = false
+      belowSm.value = true
       expect(width.value).toBe('mobile')
       app.unmount()
     })
@@ -104,25 +129,25 @@ describe('provideWelcomeLayout', () => {
 
   describe('height computed', () => {
     test('is "tall" when viewport height is at/above md', () => {
-      shortHeight.value.value = false
+      belowMd.value = false
       const [{ height }, app] = withProvideLayout(provideWelcomeLayout)
       expect(height.value).toBe('tall')
       app.unmount()
     })
 
     test('is "short" when viewport height is below md', () => {
-      shortHeight.value.value = true
+      belowMd.value = true
       const [{ height }, app] = withProvideLayout(provideWelcomeLayout)
       expect(height.value).toBe('short')
       app.unmount()
     })
 
-    test('height updates reactively when the height query changes', () => {
-      shortHeight.value.value = false
+    test('height updates reactively when belowMd changes', () => {
+      belowMd.value = false
       const [{ height }, app] = withProvideLayout(provideWelcomeLayout)
       expect(height.value).toBe('tall')
 
-      shortHeight.value.value = true
+      belowMd.value = true
       expect(height.value).toBe('short')
       app.unmount()
     })
@@ -141,8 +166,9 @@ describe('provideWelcomeLayout', () => {
     })
 
     test('width and height are independent axes', () => {
-      setTier({ xl: false, sm: true })
-      shortHeight.value.value = false
+      belowXl.value = true
+      belowSm.value = false
+      belowMd.value = false
       const [{ width, height }, app] = withProvideLayout(provideWelcomeLayout)
       expect(width.value).toBe('tablet')
       expect(height.value).toBe('tall')
@@ -150,8 +176,9 @@ describe('provideWelcomeLayout', () => {
     })
 
     test('mobile width and short height are independent', () => {
-      setTier({ xl: false, sm: false })
-      shortHeight.value.value = true
+      belowXl.value = true
+      belowSm.value = true
+      belowMd.value = true
       const [{ width, height }, app] = withProvideLayout(provideWelcomeLayout)
       expect(width.value).toBe('mobile')
       expect(height.value).toBe('short')
@@ -165,12 +192,17 @@ describe('provideWelcomeLayout', () => {
 describe('useWelcomeWidth', () => {
   test('returns the injected width computed ref', () => {
     let injected
-    const app = mountComposable(
-      () => {
+    const app = createApp({
+      setup() {
+        const [{ width }] = [{ width: ref('desktop') }]
         injected = useWelcomeWidth()
-      },
-      { provide: [[welcomeWidthKey, ref('tablet')]] }
-    )
+        return () => {}
+      }
+    })
+
+    // Provide the key manually so inject resolves.
+    app.provide(welcomeWidthKey, ref('tablet'))
+    app.mount(document.createElement('div'))
 
     expect(injected?.value).toBe('tablet')
     app.unmount()
@@ -180,12 +212,15 @@ describe('useWelcomeWidth', () => {
 describe('useWelcomeHeight', () => {
   test('returns the injected height computed ref', () => {
     let injected
-    const app = mountComposable(
-      () => {
+    const app = createApp({
+      setup() {
         injected = useWelcomeHeight()
-      },
-      { provide: [[welcomeHeightKey, ref('short')]] }
-    )
+        return () => {}
+      }
+    })
+
+    app.provide(welcomeHeightKey, ref('short'))
+    app.mount(document.createElement('div'))
 
     expect(injected?.value).toBe('short')
     app.unmount()

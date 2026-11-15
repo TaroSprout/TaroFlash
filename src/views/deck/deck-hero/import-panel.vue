@@ -2,22 +2,18 @@
 import SourcePanel from '@/views/deck/card-import/source-panel.vue'
 import DestinationNote from '@/views/deck/card-import/destination-note.vue'
 import UiButton from '@/components/ui-kit/button.vue'
-import { computed, inject } from 'vue'
+import { inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useLayoutContext } from '@/layout-context'
 import { cardImportKey } from '@/views/deck/composables/card-import'
 
 const { t } = useI18n()
 
 const draft = inject(cardImportKey)!
-const { answer } = useLayoutContext()
-
-const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
 </script>
 
 <template>
   <div data-testid="deck-hero__import-panel" class="flex w-full flex-col gap-3">
-    <source-panel v-if="is_desktop" />
+    <source-panel />
 
     <ui-button
       data-testid="deck-hero__import-button"

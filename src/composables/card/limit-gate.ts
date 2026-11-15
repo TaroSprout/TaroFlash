@@ -1,9 +1,8 @@
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Checkout from '@/components/billing/checkout-modal/index.vue'
 import { useAlert } from '@/composables/alert'
-import { useOverlay } from '@/overlay'
+import { useOverlay } from '@/composables/overlay/use-overlay'
 import { useCan } from '@/composables/can'
 
 // Raised by `enforce_deck_card_limit` when a write exceeds the plan's card cap.
@@ -44,11 +43,7 @@ export function useCardLimitGate(deck: MaybeRefOrGetter<Deck | undefined>) {
       confirmLabel: t('errors.card-limit-reached.upgrade-cta')
     }).response
 
-    if (!confirmed) return
-
-    const placement = dialogCardPlacement('md')
-
-    open(Checkout, { placement })
+    if (confirmed) open(Checkout, { presentation: 'dialog' })
   }
 
   /**

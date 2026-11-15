@@ -1,4 +1,3 @@
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { useCardPrompts } from '@/composables/card/prompts'
 
@@ -18,7 +17,7 @@ vi.mock('@/composables/alert', () => ({
   useAlert: () => ({ warn: alertWarnMock })
 }))
 
-vi.mock('@/overlay/open', () => ({
+vi.mock('@/composables/overlay/use-overlay', () => ({
   useOverlay: () => ({ open: modalOpenMock })
 }))
 
@@ -128,7 +127,7 @@ describe('useCardPrompts — openMoveModal', () => {
     expect(options.props.move).toBe(move)
   })
 
-  test('opens the modal with placement', async () => {
+  test('opens the modal with popup presentation', async () => {
     modalOpenMock.mockReturnValueOnce({ result: Promise.resolve(undefined) })
     const { openMoveModal } = useCardPrompts()
 
@@ -136,7 +135,7 @@ describe('useCardPrompts — openMoveModal', () => {
 
     expect(modalOpenMock).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ placement: dialogCardPlacement('md') })
+      expect.objectContaining({ presentation: 'popup' })
     )
   })
 

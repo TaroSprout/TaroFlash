@@ -7,7 +7,6 @@ import TunerToolbar from './tuner-toolbar.vue'
 import { injectColorTuner } from './use-color-tuner'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
-import { OverlayLayer, type PlacementOption } from '@/overlay'
 import { emitSfx } from '@/sfx/bus'
 
 const { t } = useI18n()
@@ -30,24 +29,11 @@ function onClose() {
 
 const picked = computed(() => tuner.shadeOf(picked_id.value))
 
-const PLACEMENT: PlacementOption = {
-  anchor: () => anchor_rect.value ?? anchor_el.value ?? undefined,
-  side: 'right'
-}
-
 // A rect anchor is a fixed point the popover can't re-derive on its own, so the body scrolling out
 // from under an open editor has to be read back here or the editor hangs over the wrong swatch.
 onMounted(() => window.addEventListener('scroll', remeasure, true))
 
 onBeforeUnmount(() => window.removeEventListener('scroll', remeasure, true))
-
-function anchorEl() {
-  return anchor_el.value ?? undefined
-}
-
-function passesThrough(target: Element) {
-  return !!anchor_el.value?.contains(target)
-}
 
 function oklchLOf(hsl: { h: number; s: number; l: number }) {
   return oklchOf(hsl).l.toFixed(3)
@@ -163,18 +149,18 @@ watch(
       </section>
     </div>
 
-    <overlay-layer
+    <ui-popover
       :open="!!picked"
-      weight="light"
-      :placement="PLACEMENT"
-      :opener="anchorEl"
-      :passes-through="passesThrough"
+      :anchor_rect="anchor_rect"
+      :anchor_el="anchor_el"
+      position="right"
+      :use_arrow="false"
+      shadow
+      teleport
       @close="onClose"
     >
-      <ui-popover :use_arrow="false" shadow>
-        <shade-editor v-if="picked" :key="picked.id" :shade="picked" />
-      </ui-popover>
-    </overlay-layer>
+      <shade-editor v-if="picked" :key="picked.id" :shade="picked" />
+    </ui-popover>
   </div>
 </template>
 

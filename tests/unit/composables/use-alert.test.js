@@ -3,7 +3,7 @@ import { useAlert } from '@/composables/alert'
 
 const { mockOpen } = vi.hoisted(() => ({ mockOpen: vi.fn() }))
 
-vi.mock('@/overlay/open', () => ({
+vi.mock('@/composables/overlay/use-overlay', () => ({
   useOverlay: vi.fn(() => ({ open: mockOpen }))
 }))
 
@@ -62,10 +62,13 @@ describe('useAlert', () => {
       )
     })
 
-    test('opens with the default centred placement', () => {
+    test('opens with popup presentation', () => {
       const { warn } = useAlert()
       warn()
-      expect(mockOpen.mock.calls[0][1].placement).toBeUndefined()
+      expect(mockOpen).toHaveBeenCalledWith(
+        anyComponent,
+        expect.objectContaining({ presentation: 'popup' })
+      )
     })
 
     test('opens with type: warn', () => {
@@ -138,10 +141,13 @@ describe('useAlert', () => {
       )
     })
 
-    test('opens with the default centred placement', () => {
+    test('opens with popup presentation', () => {
       const { info } = useAlert()
       info()
-      expect(mockOpen.mock.calls[0][1].placement).toBeUndefined()
+      expect(mockOpen).toHaveBeenCalledWith(
+        anyComponent,
+        expect.objectContaining({ presentation: 'popup' })
+      )
     })
   })
 })

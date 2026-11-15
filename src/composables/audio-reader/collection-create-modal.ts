@@ -1,4 +1,4 @@
-import { useOverlay } from '@/overlay'
+import { useOverlay } from '@/composables/overlay/use-overlay'
 import CollectionCreate, {
   type CollectionCreateResponse
 } from '@/views/audio-reader/collection-create-modal.vue'
@@ -12,7 +12,7 @@ export function useCollectionCreateModal() {
 
   function open_collection_create() {
     return open<CollectionCreateResponse>(CollectionCreate, {
-      placement: { base: 'center', sheet_below: '160x160' },
+      presentation: 'dialog',
       open_sfx: 'dialog.open',
       close_sfx: 'dialog.close'
     })

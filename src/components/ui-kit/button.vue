@@ -18,7 +18,6 @@ export type ButtonProps = {
   neutral?: boolean
   inverted?: boolean
   iconOnly?: boolean
-  vertical?: boolean
   roundedFull?: boolean
   iconRight?: string
   iconLeft?: string
@@ -39,7 +38,6 @@ export type ButtonProps = {
   // Keep the muted disabled styling but still let clicks reach the handler —
   // used to surface a validation error when the user clicks a blocked action.
   clickWhenDisabled?: boolean
-  badge?: number | string
 }
 
 const {
@@ -47,7 +45,6 @@ const {
   variant = 'solid',
   neutral = false,
   iconOnly = false,
-  vertical = false,
   iconRight,
   iconLeft,
   fancyHover = true,
@@ -57,8 +54,7 @@ const {
   playOnTap = true,
   tapAnimate = false,
   disabled = false,
-  clickWhenDisabled = false,
-  badge
+  clickWhenDisabled = false
 } = defineProps<ButtonProps>()
 
 // The button owns its action: consumers listen on @press, not native @click, so
@@ -127,7 +123,6 @@ function onClick(e: MouseEvent) {
       `ui-kit-btn--${variant}`,
       {
         'ui-kit-btn--icon-only': iconOnly,
-        'ui-kit-btn--vertical': vertical,
         'ui-kit-btn--neutral': neutral,
         'ui-kit-btn--inverted': inverted,
         'ui-kit-btn--split': has_trailing,
@@ -145,28 +140,11 @@ function onClick(e: MouseEvent) {
     ]"
   >
     <div class="btn-content" data-testid="ui-kit-button__content">
-      <ui-icon
-        v-if="iconLeft"
-        data-testid="ui-kit-button__icon-left"
-        class="btn-icon btn-icon--left"
-        :src="iconLeft"
-      />
+      <ui-icon v-if="iconLeft" class="btn-icon btn-icon--left" :src="iconLeft" />
       <div v-if="!iconOnly" class="btn-label" data-testid="ui-kit-button__label">
         <slot></slot>
       </div>
-      <span
-        v-if="badge !== undefined"
-        data-testid="ui-kit-button__badge"
-        class="rounded-full px-2 bg-(--btn-text-color) text-(--btn-bg-color)"
-      >
-        {{ badge }}
-      </span>
-      <ui-icon
-        v-if="iconRight"
-        data-testid="ui-kit-button__icon-right"
-        class="btn-icon btn-icon--right"
-        :src="iconRight"
-      />
+      <ui-icon v-if="iconRight" class="btn-icon btn-icon--right" :src="iconRight" />
     </div>
 
     <div v-if="has_trailing" class="btn-trailing" data-testid="ui-kit-button__trailing">
@@ -369,6 +347,8 @@ function onClick(e: MouseEvent) {
 }
 
 .ui-kit-btn.ui-kit-btn--icon-only {
+  --btn-padding: 8px;
+  --btn-border-radius: var(--radius-4);
   /* Width should equal --btn-height (a square button) — expressed as an
      explicit value rather than relying on `aspect-ratio` to transfer size
      onto `width: max-content`. Safari's grid/flex auto-track intrinsic-size
@@ -379,30 +359,74 @@ function onClick(e: MouseEvent) {
   aspect-ratio: 1/1;
 }
 
-.ui-kit-btn.ui-kit-btn--vertical {
-  height: auto;
-}
-
-.ui-kit-btn--vertical .btn-content {
-  flex-direction: column;
-  padding: var(--btn-padding-x) var(--btn-padding-y);
-}
-
-.ui-kit-btn.ui-kit-btn--icon-only.ui-kit-btn--vertical {
-  width: max-content;
-  min-width: var(--btn-height);
-  aspect-ratio: auto;
-}
-
-.ui-kit-btn--icon-only.ui-kit-btn--vertical .btn-content {
-  padding: var(--btn-padding);
-}
-
 .ui-kit-btn .btn-trailing {
   display: flex;
 }
 .ui-kit-btn--split .btn-content {
   justify-content: flex-start;
+}
+
+/* Button sizes — the `-tokens-` alias exposes the same custom properties to
+   non-button elements (e.g. the dropdown-button menu) without the base layout. */
+.ui-kit-btn.ui-kit-btn--xl,
+.ui-kit-btn-tokens--xl {
+  --btn-font-size: var(--text-xl);
+  --btn-font-size--line-height: var(--text-xl--line-height);
+  --btn-border-radius: 22.5px;
+  --btn-gap: 10px;
+  --btn-padding-y: 14px;
+  --btn-padding-x: 24px;
+  --btn-height: 50px;
+  --icon-size: 18px;
+
+  &.ui-kit-btn--icon-only {
+    --btn-padding: 14px;
+  }
+}
+.ui-kit-btn.ui-kit-btn--lg,
+.ui-kit-btn-tokens--lg {
+  --btn-font-size: var(--text-xl);
+  --btn-font-size--line-height: var(--text-xl--line-height);
+  --btn-border-radius: 19px;
+  --btn-gap: 6px;
+  --btn-padding-y: 10px;
+  --btn-padding-x: 20px;
+  --btn-height: 45px;
+  --icon-size: 20px;
+
+  &.ui-kit-btn--icon-only {
+    --btn-padding: 10px;
+  }
+}
+.ui-kit-btn.ui-kit-btn--base,
+.ui-kit-btn-tokens--base {
+  --btn-font-size: var(--text-base);
+  --btn-font-size--line-height: var(--text-base--line-height);
+  --btn-border-radius: 18px;
+  --btn-gap: 8px;
+  --btn-padding-y: 6px;
+  --btn-padding-x: 14px;
+  --btn-height: 40px;
+  --icon-size: 18px;
+
+  &.ui-kit-btn--icon-only {
+    --btn-padding: 8px;
+  }
+}
+.ui-kit-btn.ui-kit-btn--sm,
+.ui-kit-btn-tokens--sm {
+  --btn-font-size: var(--text-base);
+  --btn-font-size--line-height: var(--text-base--line-height);
+  --btn-border-radius: 13px;
+  --btn-gap: 8px;
+  --btn-padding-y: 4px;
+  --btn-padding-x: 12px;
+  --icon-size: 16px;
+  --btn-height: 30px;
+
+  &.ui-kit-btn--icon-only {
+    --btn-padding: 7px;
+  }
 }
 
 .ui-kit-btn:focus-visible {

@@ -10,7 +10,7 @@ import { PAGE_META, type PageValue } from './pages'
 import { useMemberDangerActions, memberDangerActionsKey } from '@/composables/member/danger-actions'
 import type { WindowLayout } from '@/components/layout-kit/paged-window/layout'
 import { useAlert } from '@/composables/alert'
-import { useLayerContext } from '@/overlay'
+import { useOverlayContext } from '@/composables/overlay/overlay-context'
 import { useAvatarPicker } from './use-avatar-picker'
 import MemberCard from '@/components/member/member-card.vue'
 import UiPinnedCard from '@/components/ui-kit/pinned-card.vue'
@@ -36,7 +36,7 @@ const PAGE_COMPONENTS = {
 
 const { t } = useI18n()
 
-const { close, onCloseRequest } = useLayerContext()
+const { close, onCloseRequest } = useOverlayContext()
 
 const editor = useMemberEditor()
 provide(memberEditorKey, editor)
@@ -148,7 +148,8 @@ watch(layout_mode, (mode) => {
     ]"
     :pages="pages"
     :groups="groups"
-    phone_query="not all and (min-width: 896px)"
+    phone_query="w<mlg"
+    sheet_at="w<mlg | h<md"
     :pattern_config="{ pattern: 'diagonal-stripes', pattern_size: '48px', pattern_opacity: '0.15' }"
     v-model:active="active_page"
     @back="onChromeBack"

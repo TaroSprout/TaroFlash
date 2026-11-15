@@ -7,8 +7,9 @@ import UiIcon from '@/components/ui-kit/icon.vue'
 import UiProgressBar from '@/components/ui-kit/progress-bar.vue'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import ScriptSelect from './script-select.vue'
-import { useStartLessonMutation, EdgeFunctionError, type LessonUploadProgress } from '@/api/lessons'
-import { useLayerContext } from '@/overlay'
+import { useStartLessonMutation, EdgeFunctionError } from '@/api/lessons'
+import type { LessonUploadProgress } from '@/api/lessons'
+import { useOverlayContext } from '@/composables/overlay/overlay-context'
 
 export type UploadLessonResponse = Lesson | undefined
 
@@ -22,7 +23,7 @@ const { collection_id } = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { close, dismiss } = useLayerContext()
+const { close, dismiss } = useOverlayContext()
 const start = useStartLessonMutation()
 
 const title = ref('')
@@ -110,7 +111,8 @@ function errorKeyFor(error: unknown): string {
   <app-window
     data-testid="upload-lesson-container"
     data-palette="blue"
-    class="w-150! overlay-downgrade-flush:w-full!"
+    class="sm:w-150"
+    sheet_at="w<sm | h<sm"
     :title="t('audio-reader.upload.title')"
     @close="dismiss"
   >

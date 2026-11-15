@@ -15,7 +15,7 @@ import { useWindowVirtualizer, defaultRangeExtractor } from '@tanstack/vue-virtu
 import { cardEditorKey } from '@/views/deck/composables'
 import { usePinScrollWhileTyping } from '@/composables/ui/pin-scroll-while-typing'
 import { useParentScrollMargin } from '@/composables/ui/parent-scroll-margin'
-import { useColumnWidth } from '@/composables/ui/column-width'
+import { useMatchMedia } from '@/composables/ui/media-query'
 import { useReorderDrag } from '@/composables/use-reorder-drag'
 import { liftListItem, dropListItem } from '@/utils/animations/list-item'
 
@@ -37,7 +37,7 @@ const {
 const { all_cards } = list
 
 const list_el = useTemplateRef<HTMLElement>('list_el')
-const is_above_md = useColumnWidth(list_el, 'content').atLeast('--column-content-md')
+const is_above_md = useMatchMedia('w>=md')
 
 const { scroll_margin } = useParentScrollMargin(list_el, {
   onMeasure: () => virtualizer.value.measure()

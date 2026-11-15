@@ -4,7 +4,6 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount } from '@vue/test-utils'
 // `vite-plus/test` has no browser-interaction export; the real pointer that
 // drives :hover comes from the browser-mode runtime.
@@ -94,8 +93,6 @@ async function unhoverAndSettle(wrapper) {
   await userEvent.unhover(rootEl(wrapper))
   await new Promise((resolve) => setTimeout(resolve, 400))
 }
-
-beforeEach(mountOverlayLayers)
 
 describe('UiPinnedCard — structure', () => {
   test('renders the root container', () => {

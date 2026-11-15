@@ -1,6 +1,6 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { nextTick, ref } from 'vue'
+import { ref } from 'vue'
 import { Rating } from 'ts-fsrs'
 import AdvancedRatingButtons from '@/views/study-session/session-studying/rating-buttons/advanced.vue'
 import { PrimedGradeKey } from '@/views/study-session/session-studying/card/primed-grade-context'
@@ -22,18 +22,10 @@ vi.mock('@/views/study-session/composables/session-controller', () => ({
   useInjectedStudySessionController: () => ({ show_button_preview, rating_times })
 }))
 
-const hosts = []
-
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function mountAdvanced({ primed_grade = null, roomy = false } = {}) {
-  const dialog = document.createElement('div')
-  dialog.dataset.column = 'dialog'
-  dialog.style.width = roomy ? '700px' : '300px'
-  document.body.appendChild(dialog)
-  hosts.push(dialog)
+function mountAdvanced({ primed_grade = null } = {}) {
   return mount(AdvancedRatingButtons, {
-    attachTo: dialog,
     global: { provide: { [PrimedGradeKey]: ref(primed_grade) } }
   })
 }
@@ -41,8 +33,6 @@ function mountAdvanced({ primed_grade = null, roomy = false } = {}) {
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('AdvancedRatingButtons', () => {
-  afterEach(() => hosts.splice(0).forEach((host) => host.remove()))
-
   beforeEach(() => {
     show_button_preview.value = false
     rating_times.value = { bare: {}, label: {} }
@@ -167,9 +157,8 @@ describe('AdvancedRatingButtons', () => {
 
   // ── success-group labels are untouched by the fail-button key swap ─
 
-  test('renders Tough/Good/Easy on the success-group buttons when preview is off', async () => {
-    const wrapper = mountAdvanced({ roomy: true })
-    await nextTick()
+  test('renders Tough/Good/Easy on the success-group buttons when preview is off', () => {
+    const wrapper = mountAdvanced()
     const buttons = wrapper.findAll('[data-testid="ui-button-group__button"]')
     expect(buttons[0].text()).toContain('Tough')
     expect(buttons[1].text()).toContain('Good')

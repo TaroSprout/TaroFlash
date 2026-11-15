@@ -4,7 +4,7 @@ import DeckSettings from '@/views/deck/deck-settings/index.vue'
 
 const { mockOpen } = vi.hoisted(() => ({ mockOpen: vi.fn() }))
 
-vi.mock('@/overlay/open', () => ({
+vi.mock('@/composables/overlay/use-overlay', () => ({
   useOverlay: vi.fn(() => ({ open: mockOpen }))
 }))
 
@@ -17,7 +17,7 @@ describe('useDeckSettingsModal', () => {
     mockOpen.mockReset()
   })
 
-  test('opens with placement, open/close sfx roles, and the deck prop', () => {
+  test('opens with dialog presentation, open/close sfx roles, and the deck prop', () => {
     const deck = { id: 42, title: 'A' }
     mockOpen.mockReturnValueOnce(makeOverlayResult(undefined))
 
@@ -25,7 +25,7 @@ describe('useDeckSettingsModal', () => {
     open(deck)
 
     expect(mockOpen).toHaveBeenCalledWith(DeckSettings, {
-      placement: { base: 'center', sheet_below: '208x208' },
+      presentation: 'dialog',
       open_sfx: 'dialog.open',
       close_sfx: 'dialog.close',
       props: { deck, initial_page: undefined, initial_side: undefined }

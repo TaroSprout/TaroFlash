@@ -1,19 +1,14 @@
-import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
+import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import UiScrollBar from '@/components/ui-kit/scroll-bar.vue'
-import '@/styles/main.css'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 let _activeWrappers = []
 
-let _activeHosts = []
-
 afterEach(() => {
   for (const w of _activeWrappers) w.unmount()
   _activeWrappers = []
-  for (const h of _activeHosts) h.remove()
-  _activeHosts = []
 })
 
 async function waitForUpdate() {
@@ -23,16 +18,9 @@ async function waitForUpdate() {
 
 // Consumers give the bar a real fixed height via CSS — give it one here so the
 // track/thumb geometry math has something to work with.
-function mountScrollBar(props = {}, { trackHeight = 100, layout_mode = 'desktop' } = {}) {
-  let attachTo = document.body
-  if (layout_mode) {
-    attachTo = document.createElement('div')
-    attachTo.setAttribute('data-layout-mode', layout_mode)
-    document.body.appendChild(attachTo)
-    _activeHosts.push(attachTo)
-  }
+function mountScrollBar(props = {}, { trackHeight = 100 } = {}) {
   const wrapper = mount(UiScrollBar, {
-    attachTo,
+    attachTo: document.body,
     props: { progress: 0, visible_fraction: 0.25, ...props },
     attrs: { style: `height: ${trackHeight}px` }
   })
@@ -206,30 +194,32 @@ describe('UiScrollBar — pointercancel and unmount leave dragging false with ca
 })
 
 // ── Visibility variant ──────────────────────────────────────────
+// The whole md-breakpoint fix rides on this one compound class — a plain
+// `pointer-fine:block` would show the bar below 832px again, and dropping the
+// `pointer-fine:` half would show it on a coarse (touch) pointer at any width.
 
-describe('UiScrollBar — track visibility', () => {
-  test.each(['side-dock', 'desktop'])(
-    'is shown in the %s layout with a fine pointer',
-    async (layout_mode) => {
-      const wrapper = mountScrollBar({}, { layout_mode })
-      await waitForUpdate()
-
-      expect(getComputedStyle(track(wrapper).element).display).toBe('block')
-    }
-  )
-
-  test('is hidden in the bottom-dock layout', async () => {
-    const wrapper = mountScrollBar({}, { layout_mode: 'bottom-dock' })
+describe('UiScrollBar — track visibility class', () => {
+  test('carries the compound md:pointer-fine:block variant alongside hidden', async () => {
+    const wrapper = mountScrollBar()
     await waitForUpdate()
 
-    expect(getComputedStyle(track(wrapper).element).display).toBe('none')
+    const classes = track(wrapper).classes()
+    expect(classes).toContain('md:pointer-fine:block')
+    expect(classes).toContain('hidden')
   })
 
-  test('is hidden before any layout answer exists', async () => {
-    const wrapper = mountScrollBar({}, { layout_mode: null })
+  test('never regresses to a bare pointer-fine:block missing the md gate', async () => {
+    const wrapper = mountScrollBar()
     await waitForUpdate()
 
-    expect(getComputedStyle(track(wrapper).element).display).toBe('none')
+    expect(track(wrapper).classes()).not.toContain('pointer-fine:block')
+  })
+
+  test('never regresses to a bare md:block missing the coarse-pointer suppression', async () => {
+    const wrapper = mountScrollBar()
+    await waitForUpdate()
+
+    expect(track(wrapper).classes()).not.toContain('md:block')
   })
 })
 

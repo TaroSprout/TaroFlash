@@ -1,11 +1,10 @@
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { useForgotPasswordModal } from '@/views/welcome/forgot-password/forgot-password-modal'
 import ForgotPasswordModal from '@/views/welcome/forgot-password/index.vue'
 
 const { mockOpen } = vi.hoisted(() => ({ mockOpen: vi.fn() }))
 
-vi.mock('@/overlay/open', () => ({
+vi.mock('@/composables/overlay/use-overlay', () => ({
   useOverlay: vi.fn(() => ({ open: mockOpen }))
 }))
 
@@ -14,14 +13,14 @@ describe('useForgotPasswordModal — call shape', () => {
     mockOpen.mockReset()
   })
 
-  test('opens the forgot-password modal with placement', () => {
+  test('opens the forgot-password modal with popup presentation', () => {
     mockOpen.mockReturnValueOnce({ result: Promise.resolve(undefined) })
 
     const { open } = useForgotPasswordModal()
     open()
 
     expect(mockOpen).toHaveBeenCalledWith(ForgotPasswordModal, {
-      placement: dialogCardPlacement('sm')
+      presentation: 'popup'
     })
   })
 

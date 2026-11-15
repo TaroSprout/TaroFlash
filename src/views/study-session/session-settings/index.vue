@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, toRef, useTemplateRef } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LabeledSection from '@/components/layout-kit/labeled-section.vue'
 import FieldRow from '@/components/layout-kit/field-row.vue'
@@ -7,7 +7,6 @@ import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 import UiToggle from '@/components/ui-kit/toggle.vue'
 import UiOptionGroup from '@/components/ui-kit/option-group.vue'
 import { useMatchMedia } from '@/composables/ui/media-query'
-import { useColumnWidth } from '@/composables/ui/column-width'
 import { useInjectedStudySessionController } from '../composables/session-controller'
 
 type RatingsMode = 'simple' | 'advanced'
@@ -23,17 +22,13 @@ const {
 } = useInjectedStudySessionController()
 
 const is_coarse = useMatchMedia('coarse')
-const region = useTemplateRef<InstanceType<typeof ScrollRegion>>('region')
-const region_el = toRef((): HTMLElement | null => region.value?.$el ?? null)
-const is_roomy = useColumnWidth(region_el, 'dialog').atLeast('--column-dialog-md')
+const is_mobile = useMatchMedia('w<sm')
 
 /** Ratings mode is a boolean pref; the option group speaks string values. */
 const ratings_mode = computed<RatingsMode>({
   get: () => (show_all_ratings.value ? 'advanced' : 'simple'),
   set: (value) => (show_all_ratings.value = value === 'advanced')
 })
-
-const is_mobile = computed(() => !is_roomy.value)
 
 const option_size = computed(() => (is_coarse.value ? 'base' : 'sm'))
 
@@ -51,7 +46,6 @@ const ordering_options = computed(() => [
 
 <template>
   <scroll-region
-    ref="region"
     data-testid="session-settings"
     class="flex h-full w-full flex-col"
     scroller_class="gap-6 overflow-x-hidden pb-6"

@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { OverlayLayer, type PlacementOption } from '@/overlay'
+import { computed } from 'vue'
+import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
+import { dockSlideIn, dockSlideOut } from '@/utils/animations/dock-slide'
+import { injectReaderLayout } from '../composables/reader-layout'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import TermCard from './term-card.vue'
 
@@ -27,70 +30,90 @@ const emit = defineEmits<{
   (e: 'play-from-here'): void
 }>()
 
-const PLACEMENT: PlacementOption = {
-  base: {
-    anchor: () => selection?.rect,
-    side: 'right-start',
-    gap: 6,
-    fallback_placements: ['left-start', 'bottom', 'top'],
-    padding: 16,
-    flip_cross_axis: false,
-    fit_viewport: true
-  },
-  sheet_below: '208'
+// Desktop anchors a popover to the selected word; mobile slides up a sheet.
+// On desktop the popover draws the bevel round the card and its arrow as one shape.
+const layout = injectReaderLayout()
+const is_mobile = computed(() => layout.value.mode === 'phone')
+
+// The scrim fades while the sheet slides up from the bottom edge, as the mobile dock does.
+function sheetParts(el: Element) {
+  return {
+    scrim: el.querySelector('[data-testid="term-sheet__backdrop"]'),
+    card: el.querySelector('[data-testid="term-sheet__card"]')
+  }
 }
 
-function openerEl() {
-  return anchorEl ?? undefined
+function sheetEnter(el: Element, done: () => void) {
+  const { scrim, card } = sheetParts(el)
+
+  if (!scrim || !card) return fadeEnter(el, done)
+
+  fadeEnter(scrim, () => {})
+  dockSlideIn(card, done)
 }
 
-function passesThrough(target: Element) {
-  return !!anchorEl?.contains(target)
-}
+function sheetLeave(el: Element, done: () => void) {
+  const { scrim, card } = sheetParts(el)
 
-function closeSheet() {
-  emit('close')
+  if (!scrim || !card) return fadeLeave(el, done)
+
+  fadeLeave(scrim, () => {})
+  dockSlideOut(card, done)
 }
 </script>
 
 <template>
-  <overlay-layer
+  <ui-popover
+    v-if="!is_mobile"
     :open="open && !!selection"
-    weight="light"
-    :placement="PLACEMENT"
-    :opener="openerEl"
-    :passes-through="passesThrough"
+    :anchor_rect="selection?.rect ?? null"
+    :anchor_el="anchorEl"
+    position="right-start"
+    :gap="6"
+    :fallback_placements="['left-start', 'bottom', 'top']"
+    :padding="16"
+    :flip_cross_axis="false"
+    fit_viewport
+    shadow="bevel-sm"
+    station="float"
+    :arrow_size="12"
+    teleport
+    data-testid="term-sheet"
     @close="emit('close')"
   >
-    <template #default="{ placement }">
-      <ui-popover
-        v-if="placement === 'anchored'"
-        shadow="bevel-sm"
-        station="float"
-        :arrow_size="12"
-        data-testid="term-sheet"
-      >
-        <div
-          v-if="selection"
-          data-testid="term-sheet__card"
-          class="max-h-(--popover-available-height) w-110 overflow-y-auto rounded-7 bg-surface p-5"
-        >
-          <term-card
-            :term="selection.term"
-            :sentence="selection.sentence"
-            :target_lang="targetLang"
-            :existing_decks="existingDecks"
-            @close="emit('close')"
-            @play-from-here="emit('play-from-here')"
-          />
-        </div>
-      </ui-popover>
+    <div
+      v-if="selection"
+      data-testid="term-sheet__card"
+      class="max-h-(--popover-available-height) w-110 overflow-y-auto rounded-7 bg-surface p-5"
+    >
+      <term-card
+        :term="selection.term"
+        :sentence="selection.sentence"
+        :target_lang="targetLang"
+        :existing_decks="existingDecks"
+        @close="emit('close')"
+        @play-from-here="emit('play-from-here')"
+      />
+    </div>
+  </ui-popover>
+
+  <transition v-else :css="false" @enter="sheetEnter" @leave="sheetLeave">
+    <div
+      v-if="open && selection"
+      data-testid="term-sheet"
+      class="fixed inset-0 z-40 flex items-end justify-center"
+      @pointerdown.self="emit('close')"
+    >
+      <div
+        data-testid="term-sheet__backdrop"
+        class="absolute inset-0 bg-black/10"
+        @pointerdown.self="emit('close')"
+      />
 
       <div
-        v-else-if="selection"
         data-station="float"
         data-testid="term-sheet__card"
-        class="pointer-events-auto relative max-h-[85dvh] w-full overflow-y-auto rounded-t-7 bg-surface px-safe-(--dock-px) pt-(--dock-pt) pb-(--dock-pb) bevel-sheet [--dock-pb:calc(--spacing(2)+env(safe-area-inset-bottom))] [--dock-pt:1rem] [--dock-px:1.25rem]"
+        class="relative max-h-[85dvh] w-full overflow-y-auto rounded-t-7 bg-surface px-safe-(--dock-px) pt-(--dock-pt) pb-(--dock-pb) bevel-sheet [--dock-pb:calc(--spacing(2)+env(safe-area-inset-bottom))] [--dock-pt:1rem] [--dock-px:1.25rem]"
       >
         <term-card
           :term="selection.term"
@@ -98,11 +121,11 @@ function closeSheet() {
           :target_lang="targetLang"
           :existing_decks="existingDecks"
           show_back
-          @back="closeSheet"
-          @close="closeSheet"
+          @back="emit('close')"
+          @close="emit('close')"
           @play-from-here="emit('play-from-here')"
         />
       </div>
-    </template>
-  </overlay-layer>
+    </div>
+  </transition>
 </template>

@@ -47,6 +47,6 @@ const has_overrides = computed(() => override_count.value > 0)
       {{ t('deck.settings-modal.review-pacing.subheading') }}
     </p>
 
-    <ui-divider class="mt-2 overlay-downgrade-flush:hidden" />
+    <ui-divider class="mt-2 max-md:hidden" />
   </div>
 </template>

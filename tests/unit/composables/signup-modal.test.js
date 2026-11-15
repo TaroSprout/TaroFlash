@@ -7,7 +7,7 @@ const { mockOpen, mockTrackSignupStarted } = vi.hoisted(() => ({
   mockTrackSignupStarted: vi.fn()
 }))
 
-vi.mock('@/overlay/open', () => ({
+vi.mock('@/composables/overlay/use-overlay', () => ({
   useOverlay: vi.fn(() => ({ open: mockOpen }))
 }))
 
@@ -60,7 +60,7 @@ describe('useSignupModal', () => {
     expect(mockTrackSignupStarted).toHaveBeenCalledTimes(2)
   })
 
-  test('opens with placement', () => {
+  test('opens with dialog presentation', () => {
     const { result } = makeOverlayResult()
     mockOpen.mockReturnValueOnce({ result })
 
@@ -68,7 +68,7 @@ describe('useSignupModal', () => {
 
     expect(mockOpen).toHaveBeenCalledWith(
       SignupDialog,
-      expect.objectContaining({ placement: { base: 'center', sheet_below: '160x208' } })
+      expect.objectContaining({ presentation: 'dialog' })
     )
   })
 

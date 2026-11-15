@@ -1,4 +1,4 @@
-import { useOverlay } from '@/overlay'
+import { useOverlay } from '@/composables/overlay/use-overlay'
 import CollectionEdit, {
   type CollectionEditResponse
 } from '@/views/audio-reader/collection-edit-modal.vue'
@@ -13,7 +13,7 @@ export function useCollectionEditModal() {
   function open_collection_edit(collection_id: number) {
     return open<CollectionEditResponse>(CollectionEdit, {
       props: { collection_id },
-      placement: { base: 'center', sheet_below: '160x160' },
+      presentation: 'dialog',
       open_sfx: 'dialog.open',
       close_sfx: 'dialog.close'
     })

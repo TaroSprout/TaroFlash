@@ -17,14 +17,14 @@ import { emitSfx } from '@/sfx/bus'
 import { clearPersistedSession } from './composables/session-persistence'
 import { provideStudySessionController } from './composables/session-controller'
 import { providePrimedGrade } from './session-studying/card/primed-grade-context'
-import { useLayerContext } from '@/overlay'
+import { useOverlayContext } from '@/composables/overlay/overlay-context'
 
 const { deck_ids } = defineProps<{
   deck_ids: number[]
 }>()
 
 const { t } = useI18n()
-const { close, onCloseRequest } = useLayerContext()
+const { close, onCloseRequest } = useOverlayContext()
 
 const {
   state,

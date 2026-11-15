@@ -1,7 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { computed } from 'vue'
-import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
 // The `?raw` suffix inlines the file as a string at build time.
 import advancedRevealSource from '@/views/deck/deck-settings/tab-review-pacing/advanced-reveal.vue?raw'
 
@@ -16,6 +14,13 @@ const { mockPopScrimReveal } = vi.hoisted(() => ({ mockPopScrimReveal: vi.fn() }
 vi.mock('@/utils/animations/scrim-reveal', () => ({ popScrimReveal: mockPopScrimReveal }))
 
 const { mockIsPhone } = vi.hoisted(() => ({ mockIsPhone: { value: false } }))
+vi.mock('@/composables/ui/media-query', () => ({
+  useMatchMedia: () => ({
+    get value() {
+      return mockIsPhone.value
+    }
+  })
+}))
 
 const { mockDriveHeight } = vi.hoisted(() => ({
   mockDriveHeight: vi.fn(() => ({ settled: Promise.resolve(), cancel: vi.fn() }))
@@ -33,10 +38,7 @@ const mounted_wrappers = []
 function makeWrapper() {
   const wrapper = mount(AdvancedReveal, {
     slots: { default: '<div data-testid="advanced-reveal-content">content</div>' },
-    global: {
-      mocks: { $t: (k) => k },
-      provide: { [windowLayoutKey]: computed(() => (mockIsPhone.value ? 'phone' : 'tablet')) }
-    },
+    global: { mocks: { $t: (k) => k } },
     attachTo: document.body
   })
   mounted_wrappers.push(wrapper)

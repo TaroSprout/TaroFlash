@@ -43,13 +43,7 @@ function focusApp(index: number, emit_hover_sfx = true) {
 }
 
 function activateFocused() {
-  const app = _getApps()[active_index]
-
-  if (!app) return false
-
-  app.click()
-
-  return true
+  _getApps()[active_index]?.click()
 }
 
 function onMouseOverApp(e: MouseEvent) {

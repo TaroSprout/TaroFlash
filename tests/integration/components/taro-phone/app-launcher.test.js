@@ -169,22 +169,6 @@ describe('AppLauncher — enter activates the focused app', () => {
 
     expect(click_spy).toHaveBeenCalledOnce()
   })
-
-  test('enter consumes the key after clicking a picked app', () => {
-    makeWrapper()
-    handlers['arrowright']()
-
-    expect(handlers['enter']()).toBe(true)
-  })
-
-  test('enter is not consumed and clicks nothing before an arrow-key pick', () => {
-    makeWrapper()
-    const apps = document.querySelectorAll('[data-testid="phone-app"]')
-    const click_spies = Array.from(apps, (app) => vi.spyOn(app, 'click'))
-
-    expect(handlers['enter']()).toBe(false)
-    click_spies.forEach((spy) => expect(spy).not.toHaveBeenCalled())
-  })
 })
 
 describe('AppLauncher — admin app is gated by can.moderateFeedback', () => {

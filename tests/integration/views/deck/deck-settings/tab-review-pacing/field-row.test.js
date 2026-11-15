@@ -1,5 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
+import { describe, test, expect, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { h, ref } from 'vue'
 import FieldRow from '@/views/deck/deck-settings/tab-review-pacing/field-row.vue'
@@ -15,8 +14,6 @@ function makeField({ overridden = false, reset = vi.fn() } = {}) {
 function makeWrapper(props = {}, slots = {}) {
   return mount(FieldRow, { props, slots })
 }
-
-beforeEach(mountOverlayLayers)
 
 describe('FieldRow', () => {
   test('renders the label', () => {

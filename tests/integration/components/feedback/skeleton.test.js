@@ -2,7 +2,6 @@ import '@/styles/main.css'
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { mount, shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import { mountWith } from '@tests/helpers/mount'
 import FeedbackSkeleton from '@/components/feedback/skeleton.vue'
 import FeedbackCard from '@/components/feedback/feedback-card.vue'
 import MemberPolaroid from '@/components/member/member-polaroid.vue'
@@ -35,6 +34,13 @@ const AvatarImageStub = defineComponent({
   setup: () => () => h('div', { 'data-testid': 'avatar-image-stub' })
 })
 
+function mountSkeleton(props = {}) {
+  return mount(FeedbackSkeleton, {
+    props,
+    global: { stubs: { AvatarImage: AvatarImageStub } }
+  })
+}
+
 function mountFeedbackCardRow() {
   return shallowMount(FeedbackCard, {
     props: {
@@ -54,23 +60,17 @@ function mountFeedbackCardRow() {
 
 describe('FeedbackSkeleton (components/feedback/skeleton.vue)', () => {
   test('defaults to 4 placeholder items', () => {
-    const wrapper = mountWith(FeedbackSkeleton, { stubs: { AvatarImage: AvatarImageStub } })
+    const wrapper = mountSkeleton()
     expect(wrapper.findAll('[data-testid="feedback-skeleton__item"]')).toHaveLength(4)
   })
 
   test('renders the count prop worth of placeholder items', () => {
-    const wrapper = mountWith(FeedbackSkeleton, {
-      props: { count: 2 },
-      stubs: { AvatarImage: AvatarImageStub }
-    })
+    const wrapper = mountSkeleton({ count: 2 })
     expect(wrapper.findAll('[data-testid="feedback-skeleton__item"]')).toHaveLength(2)
   })
 
   test('renders content and vote-wrap placeholders in every item', () => {
-    const wrapper = mountWith(FeedbackSkeleton, {
-      props: { count: 2 },
-      stubs: { AvatarImage: AvatarImageStub }
-    })
+    const wrapper = mountSkeleton({ count: 2 })
     expect(wrapper.findAll('[data-testid="feedback-skeleton__content"]')).toHaveLength(2)
     expect(wrapper.findAll('[data-testid="feedback-skeleton__vote-wrap"]')).toHaveLength(2)
   })
@@ -81,10 +81,7 @@ describe('FeedbackSkeleton (components/feedback/skeleton.vue)', () => {
   // "sm", not a div reproducing its geometry.
 
   test('renders the polaroid in every item through the real MemberPolaroid component', () => {
-    const wrapper = mountWith(FeedbackSkeleton, {
-      props: { count: 3 },
-      stubs: { AvatarImage: AvatarImageStub }
-    })
+    const wrapper = mountSkeleton({ count: 3 })
     expect(wrapper.findAllComponents(MemberPolaroid)).toHaveLength(3)
 
     // The call site's own data-testid falls through onto the component root,
@@ -97,20 +94,14 @@ describe('FeedbackSkeleton (components/feedback/skeleton.vue)', () => {
   })
 
   test('the photo placeholder fills the real member-polaroid photo slot, not the fallback avatar', () => {
-    const wrapper = mountWith(FeedbackSkeleton, {
-      props: { count: 1 },
-      stubs: { AvatarImage: AvatarImageStub }
-    })
+    const wrapper = mountSkeleton({ count: 1 })
     const photo_container = wrapper.find('[data-testid="member-polaroid__photo"]')
     expect(photo_container.find('[data-testid="avatar-image-stub"]').exists()).toBe(false)
     expect(photo_container.find('[data-testid="feedback-skeleton__photo"]').exists()).toBe(true)
   })
 
   test('the polaroid stamps the constant data-station="float" via the real component', () => {
-    const wrapper = mountWith(FeedbackSkeleton, {
-      props: { count: 1 },
-      stubs: { AvatarImage: AvatarImageStub }
-    })
+    const wrapper = mountSkeleton({ count: 1 })
     expect(wrapper.find('[data-testid="member-polaroid__frame"]').attributes('data-station')).toBe(
       'float'
     )
@@ -123,18 +114,12 @@ describe('FeedbackSkeleton (components/feedback/skeleton.vue)', () => {
   // both sides at test time rather than hard-coding either one's offsets.
 
   test('mounts the real MemberPolaroid component, not a hand-rolled copy', () => {
-    const wrapper = mountWith(FeedbackSkeleton, {
-      props: { count: 1 },
-      stubs: { AvatarImage: AvatarImageStub }
-    })
+    const wrapper = mountSkeleton({ count: 1 })
     expect(wrapper.findComponent(MemberPolaroid).exists()).toBe(true)
   })
 
   test('the skeleton polaroid matches the real feedback row polaroid: same size, same positioning classes', () => {
-    const skeleton_polaroid = mountWith(FeedbackSkeleton, {
-      props: { count: 1 },
-      stubs: { AvatarImage: AvatarImageStub }
-    }).findComponent(MemberPolaroid)
+    const skeleton_polaroid = mountSkeleton({ count: 1 }).findComponent(MemberPolaroid)
     const row_polaroid = mountFeedbackCardRow().findComponent(MemberPolaroid)
 
     expect(skeleton_polaroid.exists()).toBe(true)

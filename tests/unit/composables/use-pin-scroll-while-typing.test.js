@@ -1,12 +1,21 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { ref } from 'vue'
+import { createApp, ref } from 'vue'
 import { usePinScrollWhileTyping } from '@/composables/ui/pin-scroll-while-typing'
-import { mountComposable } from '@tests/helpers/mount-composable'
+
+// ── Host-app helper ────────────────────────────────────────────────────────────
+// Mounts a minimal Vue app so onMounted / onUnmounted lifecycle hooks run.
 
 function withSetup(composable) {
+  const app = createApp({
+    setup() {
+      composable()
+      return () => null
+    }
+  })
+
   const el = document.createElement('div')
   document.body.appendChild(el)
-  const app = mountComposable(composable, { attachTo: el })
+  app.mount(el)
 
   return {
     unmount: () => {

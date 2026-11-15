@@ -1,6 +1,6 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { computed, defineComponent, h, reactive, ref, useAttrs } from 'vue'
+import { defineComponent, h, reactive, ref, useAttrs } from 'vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -19,8 +19,9 @@ import { resetResponsive } from '../../../helpers/responsive-mock'
 import TabProfile from '@/views/settings/tab-profile/index.vue'
 import { memberEditorKey } from '@/composables/member/editor'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
-import { useOverlayStore } from '@/overlay/stack'
+import { useOverlayStore } from '@/stores/overlay-stack'
 import AvatarPickerModal from '@/components/member/avatar-picker-modal.vue'
+import { computed } from 'vue'
 
 const InputStub = defineComponent({
   name: 'UiInput',
@@ -225,8 +226,8 @@ describe('TabProfile', () => {
       await wrapper.find('[data-testid="member-badge-stub"]').trigger('click')
 
       const store = useOverlayStore()
-      expect(store.layers).toHaveLength(1)
-      expect(store.layers[0].mount.component).toBe(AvatarPickerModal)
+      expect(store.entries).toHaveLength(1)
+      expect(store.entries[0].component).toBe(AvatarPickerModal)
     })
   })
 })

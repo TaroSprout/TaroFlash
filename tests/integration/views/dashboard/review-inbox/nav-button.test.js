@@ -1,7 +1,5 @@
-import { describe, test, expect, vi, afterEach, beforeEach } from 'vite-plus/test'
-import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
-import { mount, flushPromises } from '@vue/test-utils'
-import { userEvent } from 'vite-plus/test/browser'
+import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { mount } from '@vue/test-utils'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -21,8 +19,7 @@ import ReviewInboxNavButton from '@/views/dashboard/review-inbox/nav-button.vue'
 
 function mountButton(props) {
   return mount(ReviewInboxNavButton, {
-    props,
-    attachTo: document.body
+    props
   })
 }
 
@@ -33,8 +30,6 @@ afterEach(() => {
 })
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
-
-beforeEach(mountOverlayLayers)
 
 describe('ReviewInboxNavButton — direction', () => {
   test('renders review-inbox__prev-btn testid for direction=prev', () => {
@@ -72,18 +67,14 @@ describe('ReviewInboxNavButton — press event', () => {
 describe('ReviewInboxNavButton — icon-only label surfaces as a tooltip', () => {
   test('surfaces the next-button label as a tooltip on focus', async () => {
     const wrapper = mountButton({ direction: 'next' })
-    await userEvent.keyboard('{Tab}')
-    wrapper.find('[data-testid="review-inbox__next-btn"]').element.focus()
-    await flushPromises()
+    await wrapper.find('[data-testid="review-inbox__next-btn"]').trigger('focusin')
     const tooltip = document.body.querySelector('[data-testid="ui-tooltip"]')
     expect(tooltip?.textContent).toBe('Next')
   })
 
   test('surfaces the prev-button label as a tooltip on focus', async () => {
     const wrapper = mountButton({ direction: 'prev' })
-    await userEvent.keyboard('{Tab}')
-    wrapper.find('[data-testid="review-inbox__prev-btn"]').element.focus()
-    await flushPromises()
+    await wrapper.find('[data-testid="review-inbox__prev-btn"]').trigger('focusin')
     const tooltip = document.body.querySelector('[data-testid="ui-tooltip"]')
     expect(tooltip?.textContent).toBe('Previous')
   })

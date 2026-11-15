@@ -12,17 +12,8 @@ const { pressHoldArmMock, pressHoldCancelMock } = vi.hoisted(() => ({
   pressHoldCancelMock: vi.fn()
 }))
 
-const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { value: null } }))
-vi.mock('@/layout-context/context', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useLayoutContext: () => ({ answer: layoutAnswer })
-}))
-
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: mockEmitHoverSfx }))
-vi.mock('@/composables/ui/media-query', () => ({
-  useMediaQuery: () => ({ value: false }),
-  useMatchMedia: mockUseMatchMedia
-}))
+vi.mock('@/composables/ui/media-query', () => ({ useMatchMedia: mockUseMatchMedia }))
 vi.mock('@/composables/ui/press-hold', () => ({
   usePressHold: () => ({ arm: pressHoldArmMock, cancel: pressHoldCancelMock })
 }))
@@ -143,7 +134,6 @@ function mountGridItem({
   const ed = editor ?? makeEditor()
   const is_mobile_ref = ref(is_mobile)
   mockUseMatchMedia.mockReturnValue(is_mobile_ref)
-  layoutAnswer.value = { layout_mode: is_mobile ? 'bottom-dock' : 'side-dock' }
   const provide = { [cardEditorKey]: ed }
   if (mobile_editor !== undefined) provide[mobileCardEditorKey] = mobile_editor
   return {

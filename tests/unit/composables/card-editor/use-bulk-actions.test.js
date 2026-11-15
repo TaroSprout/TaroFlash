@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { ref } from 'vue'
+import { createApp, ref } from 'vue'
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 
@@ -10,7 +10,6 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
 
 import { useBulkActions } from '@/views/deck/composables/bulk-actions'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
-import { mountComposable } from '@tests/helpers/mount-composable'
 
 function makeEditor({
   selected_count = 0,
@@ -35,12 +34,17 @@ function makeEditor({
 
 function withSetup(composable, { provide } = {}) {
   let result
-  const app = mountComposable(
-    () => {
+  const app = createApp({
+    setup() {
       result = composable()
-    },
-    { provide }
-  )
+      return () => {}
+    }
+  })
+  if (provide) {
+    const entries = Array.isArray(provide) ? provide : Object.entries(provide)
+    entries.forEach(([k, v]) => app.provide(k, v))
+  }
+  app.mount(document.createElement('div'))
   return [result, app]
 }
 

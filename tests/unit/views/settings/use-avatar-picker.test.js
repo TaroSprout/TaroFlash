@@ -1,10 +1,9 @@
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { reactive } from 'vue'
 
 const { modalOpenMock } = vi.hoisted(() => ({ modalOpenMock: vi.fn() }))
 
-vi.mock('@/overlay/open', () => ({
+vi.mock('@/composables/overlay/use-overlay', () => ({
   useOverlay: () => ({ open: modalOpenMock })
 }))
 
@@ -30,18 +29,6 @@ describe('useAvatarPicker', () => {
 
     await expect(onEditAvatar()).resolves.toBeUndefined()
     expect(modalOpenMock).toHaveBeenCalledOnce()
-  })
-
-  test('opens the picker with the large dialog-card placement', async () => {
-    modalOpenMock.mockReturnValue({ result: Promise.resolve(undefined) })
-    const { onEditAvatar } = useAvatarPicker(makeEditor(undefined))
-
-    await onEditAvatar()
-
-    expect(modalOpenMock).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ placement: dialogCardPlacement('lg') })
-    )
   })
 
   test('assigns editor.draft.cover_config.avatar when the modal resolves with a truthy avatar', async () => {

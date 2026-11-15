@@ -1,14 +1,5 @@
-import {
-  computed,
-  onScopeDispose,
-  ref,
-  shallowRef,
-  toValue,
-  useTemplateRef,
-  watch,
-  type InjectionKey,
-  type MaybeRefOrGetter
-} from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, toValue, useTemplateRef, watch } from 'vue'
+import type { InjectionKey, MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { emitSfx } from '@/sfx/bus'
 import { useNoticeStore } from '@/stores/notice-store'
@@ -22,9 +13,9 @@ import { useReaderPrefs } from './reader-prefs'
 import {
   groupSentencesIntoParagraphs,
   mergeSentencesToParagraph,
-  PARAGRAPH_DENSITY_TARGET_LENGTHS,
-  type SentenceWords
+  PARAGRAPH_DENSITY_TARGET_LENGTHS
 } from '@/utils/transcript'
+import type { SentenceWords } from '@/utils/transcript'
 import { chapterStarts, sameSentences, sentencesFromRows } from '@/utils/lesson/transcript'
 import {
   buildCardTermMap,

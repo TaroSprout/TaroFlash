@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, inject, useTemplateRef } from 'vue'
+import { useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import UiTooltip from '@/components/ui-kit/tooltip.vue'
 import { popScrimReveal } from '@/utils/animations/scrim-reveal'
 import { emitSfx } from '@/sfx/bus'
 import { useLocalRef } from '@/composables/storage/local-ref'
-import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
+import { useMatchMedia } from '@/composables/ui/media-query'
 import { useStageHeight } from '@/components/layout-kit/stage/use-stage-height'
 
 defineSlots<{
@@ -24,7 +24,7 @@ const revealed = useLocalRef(ADVANCED_REVEALED_KEY, false)
 // Tracks paged-window's own phone breakpoint, so the panel collapses exactly
 // when the tab drops to a single column and the reserved height would push the
 // save button off screen.
-const layout_mode = inject(windowLayoutKey)!
+const is_phone = useMatchMedia('w<md')
 
 // Each layer's at-rest opacity is class-driven so the restored state paints
 // correctly on first render; from the first toggle onwards gsap's inline
@@ -35,8 +35,6 @@ const fields = useTemplateRef<HTMLElement>('fields')
 const fields_content = useTemplateRef<HTMLElement>('fields_content')
 
 const { driveHeight } = useStageHeight(fields, fields_content, { active: () => false })
-
-const is_phone = computed(() => layout_mode.value === 'phone')
 
 function toggleRevealed() {
   if (!scrim.value || !badge_content.value || !fields.value || !fields_content.value) return
@@ -89,10 +87,7 @@ function toggleRevealed() {
       ref="fields"
       data-testid="advanced-reveal__fields"
       class="col-start-1 row-start-1"
-      :class="
-        !revealed &&
-        'pointer-events-none opacity-0 overlay-downgrade-flush:h-0 overlay-downgrade-flush:overflow-hidden'
-      "
+      :class="!revealed && 'pointer-events-none opacity-0 max-md:h-0 max-md:overflow-hidden'"
     >
       <div
         ref="fields_content"

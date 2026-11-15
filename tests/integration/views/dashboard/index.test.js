@@ -1,15 +1,12 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { defineComponent, h, nextTick, ref } from 'vue'
-import { mountWithPinia } from '@tests/helpers/mount-with-pinia'
-import { flushPromises } from '@vue/test-utils'
-import { slotOfKind } from '@tests/helpers/dock-slots'
+import { shallowMount } from '@vue/test-utils'
+import { defineComponent, h, ref } from 'vue'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { noticeErrorMock, mockEmitSfx, mockUseDockDeclaration } = vi.hoisted(() => ({
+const { noticeErrorMock, mockEmitSfx } = vi.hoisted(() => ({
   noticeErrorMock: vi.fn(),
-  mockEmitSfx: vi.fn(),
-  mockUseDockDeclaration: vi.fn()
+  mockEmitSfx: vi.fn()
 }))
 
 // Reactive state shared between mock factories and tests. Created at module
@@ -53,19 +50,9 @@ vi.mock('@/stores/notice-store', () => ({
 // must resolve. None of this behavior is under test here — it's covered
 // directly in deck-grid/index.test.js and actions-panel/index.test.js.
 
-const { dashboardRoute, routerStub } = vi.hoisted(() => {
-  const route = { name: 'dashboard', params: {} }
-  return { dashboardRoute: route, routerStub: { push: vi.fn(), currentRoute: { value: route } } }
-})
-
 vi.mock('vue-router', () => ({
-  useRouter: () => routerStub,
-  useRoute: () => dashboardRoute
-}))
-
-vi.mock('@/components/dock/declarations', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useDockDeclaration: mockUseDockDeclaration
+  useRouter: () => ({ push: vi.fn() }),
+  useRoute: () => ({ name: 'dashboard', params: {} })
 }))
 
 vi.mock('@/composables/deck/actions', () => ({
@@ -77,7 +64,6 @@ vi.mock('@/composables/deck/settings-modal', () => ({
 }))
 
 vi.mock('@/composables/ui/media-query', () => ({
-  useMediaQuery: () => ({ value: false }),
   useMatchMedia: () => ref(true)
 }))
 
@@ -180,6 +166,20 @@ const DashboardTipCardStub = defineComponent({
   setup: () => () => h('div', { 'data-testid': 'dashboard-tip-card-stub' })
 })
 
+const DashboardMobileFooterStub = defineComponent({
+  name: 'DashboardMobileFooter',
+  props: ['due_decks', 'editing_decks'],
+  emits: ['toggle-edit-decks'],
+  setup(props) {
+    return () =>
+      h('div', {
+        'data-testid': 'dashboard-mobile-footer',
+        'data-due-count': props.due_decks.length,
+        'data-editing-decks': String(!!props.editing_decks)
+      })
+  }
+})
+
 // ── Component import (after mocks) ────────────────────────────────────────────
 
 import DashboardIndex from '@/views/dashboard/index.vue'
@@ -193,17 +193,20 @@ function makeDeck(id, { due_count = 0, rank = id, created_at, updated_at, pendin
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountDashboard() {
-  return mountWithPinia(DashboardIndex, {
-    stubs: {
-      DashboardSkeleton: DashboardSkeletonStub,
-      DashboardShell: DashboardShellStub,
-      DashboardActionsPanel: DashboardActionsPanelStub,
-      DashboardSection: DashboardSectionStub,
-      ReviewInbox: ReviewInboxStub,
-      DeckGrid: DeckGridStub,
-      DeckGridSortOptions: DeckGridSortOptionsStub,
-      AudioReaderSection: AudioReaderSectionStub,
-      DashboardTipCard: DashboardTipCardStub
+  return shallowMount(DashboardIndex, {
+    global: {
+      stubs: {
+        DashboardSkeleton: DashboardSkeletonStub,
+        DashboardShell: DashboardShellStub,
+        DashboardActionsPanel: DashboardActionsPanelStub,
+        DashboardSection: DashboardSectionStub,
+        ReviewInbox: ReviewInboxStub,
+        DeckGrid: DeckGridStub,
+        DeckGridSortOptions: DeckGridSortOptionsStub,
+        AudioReaderSection: AudioReaderSectionStub,
+        DashboardTipCard: DashboardTipCardStub,
+        DashboardMobileFooter: DashboardMobileFooterStub
+      }
     }
   })
 }
@@ -211,7 +214,6 @@ function mountDashboard() {
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 beforeEach(() => {
-  mockUseDockDeclaration.mockClear()
   decksDataRef.value = []
   decksErrorRef.value = null
   useAudioReaderRef.value = false
@@ -396,46 +398,6 @@ describe('DashboardIndex — edit-decks toggle', () => {
   })
 })
 
-describe('DashboardIndex — edit-decks dock mode', () => {
-  function pressEsc() {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-    return flushPromises()
-  }
-
-  test('Esc leaves edit mode and plays dialog.close', async () => {
-    const wrapper = mountDashboard()
-    await wrapper.find('[data-testid="dashboard-actions-panel"]').trigger('click')
-    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(true)
-    mockEmitSfx.mockClear()
-
-    await pressEsc()
-
-    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(false)
-    expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
-    wrapper.unmount()
-  })
-
-  test('Esc outside edit mode does nothing', async () => {
-    const wrapper = mountDashboard()
-
-    await pressEsc()
-
-    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(false)
-    expect(mockEmitSfx).not.toHaveBeenCalled()
-    wrapper.unmount()
-  })
-
-  test('unmounting while editing is silent', async () => {
-    const wrapper = mountDashboard()
-    await wrapper.find('[data-testid="dashboard-actions-panel"]').trigger('click')
-    mockEmitSfx.mockClear()
-
-    wrapper.unmount()
-
-    expect(mockEmitSfx).not.toHaveBeenCalled()
-  })
-})
-
 describe('DashboardIndex — rearrange wiring', () => {
   test('selecting Rearrange while not editing enters edit mode', async () => {
     const wrapper = mountDashboard()
@@ -572,60 +534,17 @@ describe('DashboardIndex — left column layout', () => {
   })
 })
 
-describe('DashboardIndex — dock declaration', () => {
-  function dashboardDeclaration() {
-    const declarations = mockUseDockDeclaration.mock.calls.map(([declare]) => declare())
-
-    return declarations.find((declaration) => slotOfKind(declaration?.bottom_dock ?? [], 'more'))
-  }
-
-  const mainKey = (declaration) => slotOfKind(declaration.bottom_dock, 'key').key
-
-  test('the main key is badged with the total due cards', () => {
-    decksDataRef.value = [makeDeck(1, { due_count: 3 }), makeDeck(2, { due_count: 2 })]
-    mountDashboard()
-
-    expect(mainKey(dashboardDeclaration()).badge).toBe(5)
-  })
-
-  test('the main key is the loading study key while the decks query has no data', () => {
-    decksDataRef.value = undefined
-    mountDashboard()
-
-    const key = mainKey(dashboardDeclaration())
-
-    expect(key.loading).toBe(true)
-    expect(key.disabled).toBe(true)
-  })
-
-  test('the main key becomes New Deck once the loaded list is empty', () => {
-    decksDataRef.value = []
-    mountDashboard()
-
-    const key = mainKey(dashboardDeclaration())
-
-    expect(key.loading).toBeUndefined()
-    expect(key.icon).toBe('card-add')
-  })
-
-  test('Edit Decks is disabled when there are no decks', () => {
-    decksDataRef.value = []
-    mountDashboard()
-
-    const more = slotOfKind(dashboardDeclaration().bottom_dock, 'more')
-
-    expect(more.items[1].disabled).toBe(true)
-  })
-
-  test('Edit Decks in the More menu enters edit mode', async () => {
-    decksDataRef.value = [makeDeck(1)]
+describe('DashboardIndex — mobile footer', () => {
+  test('mounts unconditionally, forwarding due_decks and editing_decks', async () => {
+    decksDataRef.value = [makeDeck(1, { due_count: 3 })]
     const wrapper = mountDashboard()
-    const more = slotOfKind(dashboardDeclaration().bottom_dock, 'more')
-    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(false)
+    const footer = wrapper.findComponent(DashboardMobileFooterStub)
 
-    more.items[1].onPick()
-    await nextTick()
+    expect(footer.exists()).toBe(true)
+    expect(footer.props('due_decks')).toHaveLength(1)
+    expect(footer.props('editing_decks')).toBe(false)
 
-    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(true)
+    await wrapper.find('[data-testid="dashboard-actions-panel"]').trigger('click')
+    expect(wrapper.findComponent(DashboardMobileFooterStub).props('editing_decks')).toBe(true)
   })
 })

@@ -1,5 +1,4 @@
-import { describe, test, expect, afterEach, vi, beforeEach } from 'vite-plus/test'
-import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
+import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import SessionHeaderNavButton from '@/views/study-session/session-header-nav-button.vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -17,8 +16,6 @@ function mountButton(props = {}) {
 function hover(el) {
   el.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
 }
-
-beforeEach(mountOverlayLayers)
 
 describe('SessionHeaderNavButton', () => {
   // A hovered icon-only button Teleports its tooltip label to document.body;

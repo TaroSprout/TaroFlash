@@ -25,7 +25,7 @@ function featureLabel(feature: PlanFeature) {
   <div
     data-testid="plan-option"
     data-station="panel"
-    class="w-full h-full content-mlg:min-w-94 flex flex-col gap-5 rounded-9 p-12 bg-surface text-ink"
+    class="w-full h-full mlg:min-w-94 flex flex-col gap-5 rounded-9 p-12 bg-surface text-ink"
   >
     <div data-testid="plan-option__header" class="flex items-center justify-between gap-4">
       <p data-testid="plan-option__name" class="text-3xl">{{ name }}</p>

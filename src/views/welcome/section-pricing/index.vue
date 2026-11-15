@@ -10,9 +10,11 @@ const { t } = useI18n()
   <section
     data-testid="welcome-pricing"
     data-palette="green"
-    class="bg-(--color-accent) pl-(--content-start) pr-(--welcome-bleed-end) py-25 content-sm:py-30 content-mlg:py-40 wave-top-[30px] bgx-bank-note bgx-size-32 bgx-opacity-10"
+    class="w-full bg-(--color-accent) py-25 sm:py-30 mlg:py-40 wave-top-[30px] bgx-bank-note bgx-size-32 bgx-opacity-10"
   >
-    <div class="w-full max-w-(--page-width) mx-auto flex flex-col gap-14 items-center">
+    <div
+      class="w-full max-w-(--page-width) mx-auto px-safe-4 sm:px-safe-16 flex flex-col gap-14 items-center"
+    >
       <section-header
         on-accent
         :heading="t('welcome-view.pricing.heading')"
@@ -23,7 +25,7 @@ const { t } = useI18n()
 
       <p
         data-testid="welcome-pricing__footnote"
-        class="text-(--color-on-accent) text-center text-lg whitespace-normal content-xs:whitespace-pre-line *:[span]:bg-(--color-on-accent) *:[span]:text-(--color-accent-text) *:[span]:px-1 *:[span]:py-0.5 *:[span]:rounded-1.5 *:[span]:inline-block px-1"
+        class="text-(--color-on-accent) text-center text-lg whitespace-normal xs:whitespace-pre-line *:[span]:bg-(--color-on-accent) *:[span]:text-(--color-accent-text) *:[span]:px-1 *:[span]:py-0.5 *:[span]:rounded-1.5 *:[span]:inline-block px-1"
         v-html="t('welcome-view.pricing.footnote')"
       ></p>
     </div>

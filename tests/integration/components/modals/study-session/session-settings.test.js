@@ -1,7 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount, flushPromises } from '@vue/test-utils'
-import { userEvent } from 'vite-plus/test/browser'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import SessionSettings from '@/views/study-session/session-settings/index.vue'
 
@@ -43,7 +41,6 @@ const { mediaState } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/composables/ui/media-query', () => ({
-  useMediaQuery: () => ({ value: false }),
   useMatchMedia: vi.fn((query) =>
     query === 'coarse' ? mediaState.is_coarse : mediaState.is_mobile
   )
@@ -52,7 +49,7 @@ vi.mock('@/composables/ui/media-query', () => ({
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountSettings() {
-  return mount(SessionSettings, { attachTo: document.body })
+  return mount(SessionSettings)
 }
 
 function findOption(wrapper, label) {
@@ -62,8 +59,6 @@ function findOption(wrapper, label) {
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
-
-beforeEach(mountOverlayLayers)
 
 describe('SessionSettings', () => {
   beforeEach(() => {
@@ -130,7 +125,7 @@ describe('SessionSettings', () => {
     const trigger = wrapper
       .find('[data-testid="session-settings__rating"] [data-testid="field-row__label"]')
       .find('.ui-tooltip-trigger')
-    await userEvent.hover(trigger.element)
+    trigger.element.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
     await flushPromises()
 
     const tooltip = document.body.querySelector('[data-testid="ui-tooltip"]')

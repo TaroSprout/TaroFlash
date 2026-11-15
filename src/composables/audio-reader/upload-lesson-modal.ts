@@ -1,4 +1,4 @@
-import { useOverlay } from '@/overlay'
+import { useOverlay } from '@/composables/overlay/use-overlay'
 import UploadLesson, {
   type UploadLessonResponse
 } from '@/views/audio-reader/upload-lesson-modal/index.vue'
@@ -13,7 +13,7 @@ export function useUploadLessonModal() {
   function open_upload_lesson(collection_id: number) {
     return open<UploadLessonResponse>(UploadLesson, {
       props: { collection_id },
-      placement: { base: 'center', sheet_below: '160x160' },
+      presentation: 'dialog',
       open_sfx: 'dialog.open',
       close_sfx: 'dialog.close'
     })

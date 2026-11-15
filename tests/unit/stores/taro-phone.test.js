@@ -1,157 +1,107 @@
-import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
+import { describe, test, expect, beforeEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
-import { ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
 
-const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
-vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
+// ── Helpers ───────────────────────────────────────────────────────────────────
 
+/** Mimics OpenOverlayResult<unknown> — a promise the caller controls from outside. */
 function makeDeferredResult() {
   let resolve
-  let reject
-  const result = new Promise((res, rej) => {
+  const result = new Promise((res) => {
     resolve = res
-    reject = rej
   })
-  return { result, resolve, reject }
+  return { result, resolve }
 }
 
-function boundStore(is_desktop = true) {
-  const store = useTaroPhoneStore()
-  const is_open = ref(false)
-  const popover = {
-    is_open,
-    open: vi.fn(() => {
-      is_open.value = true
-    }),
-    close: vi.fn(() => {
-      is_open.value = false
-    })
-  }
-  store.bind({ popover, is_desktop: () => is_desktop })
-  return { store, popover }
-}
+// ── Setup ─────────────────────────────────────────────────────────────────────
 
 beforeEach(() => {
   setActivePinia(createPinia())
-  mockEmitSfx.mockClear()
 })
 
-describe('useTaroPhoneStore — unbound', () => {
-  test('is closed and ignores open and close', () => {
+// ── open / close ──────────────────────────────────────────────────────────────
+
+describe('useTaroPhoneStore — open / close', () => {
+  test('open sets is_open to true', () => {
     const store = useTaroPhoneStore()
-
     store.open()
-    store.close()
-
-    expect(store.is_open).toBe(false)
+    expect(store.is_open).toBe(true)
   })
 
-  test('openApp on an unbound store reopens nothing', async () => {
+  test('close sets is_open to false', () => {
     const store = useTaroPhoneStore()
-    const deferred = makeDeferredResult()
-
-    store.openApp(deferred)
-    deferred.resolve(undefined)
-    await flushPromises()
-
+    store.open()
+    store.close()
     expect(store.is_open).toBe(false)
   })
 })
 
-describe('useTaroPhoneStore — bind', () => {
-  test('open and close drive the bound popover', () => {
-    const { store, popover } = boundStore()
+// ── openApp — hide/reopen contract ────────────────────────────────
 
+describe('useTaroPhoneStore — openApp hide/reopen contract', () => {
+  test('hides the phone synchronously when called', () => {
+    const store = useTaroPhoneStore()
     store.open()
-    expect(popover.open).toHaveBeenCalledOnce()
-    expect(store.is_open).toBe(true)
+    const deferred = makeDeferredResult()
 
-    store.close()
-    expect(popover.close).toHaveBeenCalledOnce()
+    store.openApp(deferred)
+
     expect(store.is_open).toBe(false)
   })
 
-  test('is_open follows the bound popover', () => {
-    const { store, popover } = boundStore()
+  test('reopens the phone once result.result resolves', async () => {
+    const store = useTaroPhoneStore()
+    store.open()
+    const deferred = makeDeferredResult()
 
-    popover.is_open.value = true
+    store.openApp(deferred)
+    expect(store.is_open).toBe(false)
+
+    deferred.resolve(undefined)
+    await flushPromises()
 
     expect(store.is_open).toBe(true)
-  })
-
-  test('binding null detaches the popover', () => {
-    const { store, popover } = boundStore()
-    store.open()
-
-    store.bind(null)
-    store.close()
-
-    expect(store.is_open).toBe(false)
-    expect(popover.close).not.toHaveBeenCalled()
   })
 })
 
-describe('useTaroPhoneStore — openApp', () => {
-  test('closes the phone synchronously', () => {
-    const { store } = boundStore()
+// ── openApp — idempotency against double resolution ──────────────
+
+describe('useTaroPhoneStore — openApp idempotency', () => {
+  test('a stale finally does not force is_open back to true once was_hidden_for_app_modal was already cleared', async () => {
+    const store = useTaroPhoneStore()
     store.open()
 
-    store.openApp(makeDeferredResult())
-
-    expect(store.is_open).toBe(false)
-  })
-
-  test('reopens the phone once the app settles on desktop', async () => {
-    const { store } = boundStore(true)
-    store.open()
-    const deferred = makeDeferredResult()
-
-    store.openApp(deferred)
-    deferred.resolve(undefined)
-    await flushPromises()
-
-    expect(store.is_open).toBe(true)
-  })
-
-  test('does not reopen the phone off desktop', async () => {
-    const { store, popover } = boundStore(false)
-    store.open()
-    const deferred = makeDeferredResult()
-
-    store.openApp(deferred)
-    deferred.resolve(undefined)
-    await flushPromises()
-
-    expect(store.is_open).toBe(false)
-    expect(popover.open).toHaveBeenCalledOnce()
-  })
-
-  test('a stale second app settling does not reopen a phone the user closed', async () => {
-    const { store, popover } = boundStore()
-    store.open()
     const first = makeDeferredResult()
     const second = makeDeferredResult()
 
     store.openApp(first)
     store.openApp(second)
+    expect(store.is_open).toBe(false)
+
+    // First app's modal closes — reopens the phone and clears the hide flag.
     first.resolve(undefined)
     await flushPromises()
     expect(store.is_open).toBe(true)
 
+    // User manually closes the phone after the reopen.
     store.close()
+    expect(store.is_open).toBe(false)
+
+    // Second app's modal (stale) resolves afterwards — its .finally must see
+    // was_hidden_for_app_modal already false and bail without forcing is_open.
     second.resolve(undefined)
     await flushPromises()
 
     expect(store.is_open).toBe(false)
-    expect(popover.open).toHaveBeenCalledTimes(2)
   })
 })
+
+// ── reset — logout teardown ──────────────────────────────────────
 
 describe('useTaroPhoneStore — reset', () => {
-  test('closes the phone', () => {
-    const { store } = boundStore()
+  test('closes the phone so no stale open state leaks into the next session', () => {
+    const store = useTaroPhoneStore()
     store.open()
 
     store.reset()
@@ -159,8 +109,18 @@ describe('useTaroPhoneStore — reset', () => {
     expect(store.is_open).toBe(false)
   })
 
-  test('cancels a pending reopen', async () => {
-    const { store } = boundStore()
+  test('clears notifications', () => {
+    const store = useTaroPhoneStore()
+    store.notify('settings', 3)
+    store.notify('feedback', 2)
+
+    store.reset()
+
+    expect(store.notification_count).toBe(0)
+  })
+
+  test('clears the app-modal hide flag so a stale finally cannot reopen the phone', async () => {
+    const store = useTaroPhoneStore()
     store.open()
     const deferred = makeDeferredResult()
     store.openApp(deferred)
@@ -173,66 +133,46 @@ describe('useTaroPhoneStore — reset', () => {
   })
 })
 
-describe('useTaroPhoneStore — sounds', () => {
-  test('opening plays the phone open sound', () => {
-    const { store } = boundStore()
+// ── notify / clearNotification / notification_count ───────────────────────────
 
-    store.open()
-
-    expect(mockEmitSfx).toHaveBeenCalledExactlyOnceWith('phone.open')
+describe('useTaroPhoneStore — notifications', () => {
+  test('notify sets a notification count for an app', () => {
+    const store = useTaroPhoneStore()
+    store.notify('settings', 3)
+    expect(store.notifications.settings).toBe(3)
   })
 
-  test('closing plays the phone close sound', () => {
-    const { store } = boundStore()
-    store.open()
-    mockEmitSfx.mockClear()
-
-    store.close()
-
-    expect(mockEmitSfx).toHaveBeenCalledExactlyOnceWith('phone.close')
+  test('notify overwrites an existing notification', () => {
+    const store = useTaroPhoneStore()
+    store.notify('settings', 1)
+    store.notify('settings', 5)
+    expect(store.notifications.settings).toBe(5)
   })
 
-  test('a popover dismissed from outside the store still plays the close sound', () => {
-    const { store, popover } = boundStore()
-    store.open()
-    mockEmitSfx.mockClear()
-
-    popover.is_open.value = false
-
-    expect(mockEmitSfx).toHaveBeenCalledExactlyOnceWith('phone.close')
+  test('clearNotification removes the entry for that app', () => {
+    const store = useTaroPhoneStore()
+    store.notify('settings', 3)
+    store.clearNotification('settings')
+    expect(store.notifications.settings).toBeUndefined()
   })
 
-  test('hiding the phone for an app is silent', () => {
-    const { store } = boundStore()
-    store.open()
-    mockEmitSfx.mockClear()
-
-    store.openApp(makeDeferredResult())
-
-    expect(mockEmitSfx).not.toHaveBeenCalled()
+  test('clearNotification leaves other apps untouched', () => {
+    const store = useTaroPhoneStore()
+    store.notify('settings', 3)
+    store.notify('feedback', 2)
+    store.clearNotification('settings')
+    expect(store.notifications.feedback).toBe(2)
   })
 
-  test('the reopen after an app is silent', async () => {
-    const { store } = boundStore()
-    store.open()
-    const deferred = makeDeferredResult()
-    store.openApp(deferred)
-    mockEmitSfx.mockClear()
-
-    deferred.resolve(undefined)
-    await flushPromises()
-
-    expect(store.is_open).toBe(true)
-    expect(mockEmitSfx).not.toHaveBeenCalled()
+  test('notification_count sums all notification values', () => {
+    const store = useTaroPhoneStore()
+    store.notify('settings', 3)
+    store.notify('feedback', 2)
+    expect(store.notification_count).toBe(5)
   })
 
-  test('reset is silent', () => {
-    const { store } = boundStore()
-    store.open()
-    mockEmitSfx.mockClear()
-
-    store.reset()
-
-    expect(mockEmitSfx).not.toHaveBeenCalled()
+  test('notification_count is 0 when there are no notifications', () => {
+    const store = useTaroPhoneStore()
+    expect(store.notification_count).toBe(0)
   })
 })

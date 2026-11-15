@@ -1,4 +1,3 @@
-import '@/styles/main.css'
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
@@ -37,15 +36,8 @@ function mountSkeleton() {
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
-let wrapper
-let host
-
 describe('DeckSkeleton (views/deck/skeleton.vue)', () => {
   afterEach(() => {
-    wrapper?.unmount()
-    wrapper = undefined
-    host?.remove()
-    host = undefined
     // Ensure overflow is cleaned up between tests regardless of unmount order
     document.documentElement.style.overflow = ''
   })
@@ -70,27 +62,6 @@ describe('DeckSkeleton (views/deck/skeleton.vue)', () => {
   test('renders the root section with data-testid="deck-skeleton"', () => {
     const wrapper = mountSkeleton()
     expect(wrapper.find('[data-testid="deck-skeleton"]').exists()).toBe(true)
-  })
-
-  test('adds no side padding of its own, leaving the edges to the frame', () => {
-    host = document.createElement('div')
-    host.style.setProperty('--content-padding', '19px')
-    document.body.appendChild(host)
-    wrapper = mount(DeckSkeleton, {
-      attachTo: host,
-      global: {
-        stubs: {
-          DeckHeroSkeleton: DeckHeroSkeletonStub,
-          ModeToolbarSkeleton: ModeToolbarSkeletonStub,
-          CardGridSkeleton: CardGridSkeletonStub
-        }
-      }
-    })
-
-    const style = getComputedStyle(wrapper.find('[data-testid="deck-skeleton"]').element)
-
-    expect(style.paddingLeft).toBe('0px')
-    expect(style.paddingRight).toBe('0px')
   })
 
   test('includes DeckHeroSkeleton sub-skeleton', () => {

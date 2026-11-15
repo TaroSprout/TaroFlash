@@ -6,7 +6,6 @@ import RoleSpecimen from './role-specimen.vue'
 import TunerToolbar from './tuner-toolbar.vue'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
 import UiPopover from '@/components/ui-kit/popover.vue'
-import { OverlayLayer, type PlacementOption } from '@/overlay'
 import { emitSfx } from '@/sfx/bus'
 
 type PickedRole = {
@@ -22,11 +21,6 @@ const layout = inject(windowLayoutKey, undefined)
 
 const picked = ref<PickedRole | null>(null)
 
-const PLACEMENT: PlacementOption = {
-  anchor: () => picked.value?.rect,
-  side: 'right'
-}
-
 const columns = computed(() => (layout?.value === 'phone' ? 'grid-cols-2' : 'grid-cols-4'))
 
 function activeRole(mode: Mode, station: StationName): RoleName | null {
@@ -39,14 +33,6 @@ function activeRole(mode: Mode, station: StationName): RoleName | null {
 function onClose() {
   if (picked.value) emitSfx('ui.press')
   picked.value = null
-}
-
-function pickedEl() {
-  return picked.value?.el
-}
-
-function passesThrough(target: Element) {
-  return !!picked.value?.el.contains(target)
 }
 
 function onPick(mode: Mode, station: StationName, role: RoleName, el: HTMLElement) {
@@ -74,22 +60,22 @@ function onPick(mode: Mode, station: StationName, role: RoleName, el: HTMLElemen
       </template>
     </div>
 
-    <overlay-layer
+    <ui-popover
       :open="!!picked"
-      weight="light"
-      :placement="PLACEMENT"
-      :opener="pickedEl"
-      :passes-through="passesThrough"
+      :anchor_rect="picked?.rect ?? null"
+      :anchor_el="picked?.el ?? null"
+      position="right"
+      :use_arrow="false"
+      shadow
+      teleport
       @close="onClose"
     >
-      <ui-popover :use_arrow="false" shadow>
-        <role-editor
-          v-if="picked"
-          :mode="picked.mode"
-          :station="picked.station"
-          :role="picked.role"
-        />
-      </ui-popover>
-    </overlay-layer>
+      <role-editor
+        v-if="picked"
+        :mode="picked.mode"
+        :station="picked.station"
+        :role="picked.role"
+      />
+    </ui-popover>
   </div>
 </template>

@@ -56,7 +56,7 @@ const DialogCardBodyStub = defineComponent({
 import AvatarPickerModal from '@/components/member/avatar-picker-modal.vue'
 import AvatarImage from '@/components/member/avatar-image.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
-import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
+import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
 function mountModal({ close = vi.fn(), ...props } = {}) {

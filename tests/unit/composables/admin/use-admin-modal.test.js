@@ -6,7 +6,7 @@ const { mockOpen } = vi.hoisted(() => ({
   mockOpen: vi.fn()
 }))
 
-vi.mock('@/overlay/open', () => ({
+vi.mock('@/composables/overlay/use-overlay', () => ({
   useOverlay: vi.fn(() => ({ open: mockOpen }))
 }))
 
@@ -22,6 +22,7 @@ describe('useAdminModal — call shape', () => {
     open()
 
     expect(mockOpen).toHaveBeenCalledWith(AdminComponent, {
+      presentation: 'dialog',
       open_sfx: 'dialog.open',
       close_sfx: 'dialog.close'
     })

@@ -1,18 +1,22 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { ref } from 'vue'
+import { createApp, ref } from 'vue'
 import { useParentScrollMargin } from '@/composables/ui/parent-scroll-margin'
-import { mountComposable } from '@tests/helpers/mount-composable'
+
+// ── Host-app helper ────────────────────────────────────────────────────────────
+// Mounts a minimal Vue app so onMounted / onBeforeUnmount lifecycle hooks run.
 
 function withSetup(composable) {
   let result
+  const app = createApp({
+    setup() {
+      result = composable()
+      return () => null
+    }
+  })
+
   const el = document.createElement('div')
   document.body.appendChild(el)
-  const app = mountComposable(
-    () => {
-      result = composable()
-    },
-    { attachTo: el }
-  )
+  app.mount(el)
 
   return {
     result,

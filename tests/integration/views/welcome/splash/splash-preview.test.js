@@ -1,21 +1,10 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mountWith } from '@tests/helpers/mount'
-import { defineComponent, h, nextTick } from 'vue'
+import { shallowMount } from '@vue/test-utils'
+import { defineComponent, h } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
-const { mockEmitSfx, columnState } = vi.hoisted(() => ({
-  mockEmitSfx: vi.fn(),
-  columnState: { from_lg: null, atLeast: null, useColumnWidth: null }
-}))
-
-vi.mock('@/composables/ui/column-width', async () => {
-  const { ref } = await import('vue')
-  columnState.from_lg = ref(true)
-  columnState.atLeast = vi.fn(() => columnState.from_lg)
-  columnState.useColumnWidth = vi.fn(() => ({ atLeast: columnState.atLeast }))
-  return { useColumnWidth: columnState.useColumnWidth }
-})
+const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 
 vi.mock('@/sfx/bus', () => ({
   emitSfx: mockEmitSfx,
@@ -50,39 +39,19 @@ import SplashPreview from '@/views/welcome/splash/splash-preview.vue'
 // ── Mount helper ───────────────────────────────────────────────────────────────
 
 function mountSplashPreview() {
-  return mountWith(SplashPreview, { shallow: true, stubs: { PinnedPreview: PinnedPreviewStub } })
+  return shallowMount(SplashPreview, {
+    global: {
+      stubs: {
+        PinnedPreview: PinnedPreviewStub
+      }
+    }
+  })
 }
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
 
 describe('SplashPreview', () => {
-  beforeEach(() => {
-    mockEmitSfx.mockClear()
-    columnState.from_lg.value = true
-    columnState.atLeast.mockClear()
-    columnState.useColumnWidth.mockClear()
-  })
-
-  test('measures its own content column against the lg token', () => {
-    const wrapper = mountSplashPreview()
-    expect(columnState.useColumnWidth).toHaveBeenCalledWith(expect.anything(), 'content')
-    expect(columnState.useColumnWidth.mock.calls[0][0].value).toBe(wrapper.element)
-    expect(columnState.atLeast).toHaveBeenCalledWith('--column-content-lg')
-  })
-
-  test('swaps the pinned preview for the design preview in a column below lg', () => {
-    columnState.from_lg.value = false
-    const wrapper = mountSplashPreview()
-    expect(wrapper.find('[data-testid="pinned-preview"]').exists()).toBe(false)
-  })
-
-  test('brings the pinned preview back when the column reaches lg', async () => {
-    columnState.from_lg.value = false
-    const wrapper = mountSplashPreview()
-    columnState.from_lg.value = true
-    await nextTick()
-    expect(wrapper.find('[data-testid="pinned-preview"]').exists()).toBe(true)
-  })
+  beforeEach(() => mockEmitSfx.mockClear())
 
   // ── Structure ──────────────────────────────────────────────────────────────
 

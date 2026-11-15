@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { readerLayout, paddingStyle, dockStyle, readerVars } from '@/utils/reader/layout'
+import { readerLayout, paddingStyle } from '@/utils/reader/layout'
 
 function layout(overrides = {}) {
   return readerLayout({ width: 1000, height: 800, screen: 'lg', text_size: 'medium', ...overrides })
@@ -163,31 +163,5 @@ describe('paddingStyle', () => {
       paddingBottom: 'var(--x)',
       paddingLeft: '20px'
     })
-  })
-})
-
-describe('dockStyle and readerVars', () => {
-  test('the dock is as wide as the page and inset by the primary margins', () => {
-    const spec = layout({ width: 1000, screen: 'lg' })
-
-    expect(dockStyle(spec)).toEqual({
-      width: `${spec.page_width}px`,
-      paddingLeft: `${spec.primary_padding.left}px`,
-      paddingRight: `${spec.primary_padding.right}px`
-    })
-  })
-
-  test('a two-page spread drops the dock right inset to the spine', () => {
-    expect(dockStyle(layout({ width: 1000 })).paddingRight).toBe('0px')
-    const spec = layout({ width: 600, screen: 'md' })
-    expect(dockStyle(spec).paddingRight).toBe(`${spec.primary_padding.right}px`)
-  })
-
-  test('the custom properties carry the controls height and the feather', () => {
-    const spec = layout()
-
-    expect(readerVars(spec)).toBe(
-      `--reader-controls-h: ${spec.controls_h}px; --reader-feather: ${spec.feather}px`
-    )
   })
 })

@@ -2,16 +2,13 @@ import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 
-const { layoutMode, emitSfxMock } = vi.hoisted(() => ({
-  layoutMode: { value: 'desktop' },
-  emitSfxMock: vi.fn()
+const { mockUseMatchMedia } = vi.hoisted(() => ({
+  mockUseMatchMedia: vi.fn()
 }))
 
-vi.mock('@/layout-context/context', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useLayoutContext: () => ({ answer: { value: { layout_mode: layoutMode.value } } })
+vi.mock('@/composables/ui/media-query', () => ({
+  useMatchMedia: mockUseMatchMedia
 }))
-vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
 
 // UiButton emits 'press' on click so parent @press handlers fire.
 const UiButtonStub = defineComponent({
@@ -89,7 +86,6 @@ const UiSelectMenuStub = defineComponent({
 
 import PageSettingsPanel from '@/views/deck/mode-toolbar/page-settings-panel.vue'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
-import { portaledPanelKey } from '@/components/dock/portaled-panel-key'
 
 function makeShell({
   grid_size_val = 'md',
@@ -110,13 +106,12 @@ function makeShell({
   }
 }
 
-function mountPanel(shell = makeShell(), { panel = null } = {}) {
-  const provide = { [deckViewShellKey]: shell }
-  if (panel) provide[portaledPanelKey] = panel
+function mountPanel(shell = makeShell(), { is_mobile = false } = {}) {
+  mockUseMatchMedia.mockReturnValue(ref(is_mobile))
   return {
     wrapper: shallowMount(PageSettingsPanel, {
       global: {
-        provide,
+        provide: { [deckViewShellKey]: shell },
         stubs: {
           UiButton: UiButtonStub,
           UiOptionGroup: UiOptionGroupStub,
@@ -130,25 +125,15 @@ function mountPanel(shell = makeShell(), { panel = null } = {}) {
 
 describe('PageSettingsPanel', () => {
   beforeEach(() => {
-    layoutMode.value = 'desktop'
-    emitSfxMock.mockReset()
+    mockUseMatchMedia.mockReset()
   })
 
   // ── Close button ────────────────────────────────────────────────────────
 
-  test('close button calls closePageSettings when no popover wraps the panel', async () => {
+  test('close button calls closePageSettings', async () => {
     const { wrapper, shell } = mountPanel()
     await wrapper.find('[data-testid="page-settings-panel__close"]').trigger('click')
     expect(shell.closePageSettings).toHaveBeenCalledOnce()
-  })
-
-  test('close button closes the wrapping popover instead of the shell, with a press sound', async () => {
-    const panel = { close: vi.fn() }
-    const { wrapper, shell } = mountPanel(makeShell(), { panel })
-    await wrapper.find('[data-testid="page-settings-panel__close"]').trigger('click')
-    expect(panel.close).toHaveBeenCalledOnce()
-    expect(shell.closePageSettings).not.toHaveBeenCalled()
-    expect(emitSfxMock).toHaveBeenCalledWith('ui.press')
   })
 
   // ── Card face options ──────────────────────────────────────────────────────

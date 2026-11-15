@@ -82,10 +82,11 @@ import {
   isNewAccountSession,
   refreshSession
 } from '@/api/session'
-import { consumeOAuthPopupFlag, runOAuthFlow } from '@/platform/auth'
+import { consumeOAuthPopupFlag } from '@/platform/auth'
 import { AUTH_STORAGE_KEY } from '@/supabase-client'
 import { AuthRetryableFetchError } from '@supabase/supabase-js'
 import logger from '@/utils/logger'
+import { runOAuthFlow } from '@/platform/auth'
 
 beforeEach(() => {
   Object.values(mocks).forEach((m) => m.mockReset())

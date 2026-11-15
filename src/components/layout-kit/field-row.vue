@@ -22,9 +22,7 @@ defineSlots<{
     data-testid="field-row"
     class="group flex justify-between gap-4"
     :class="
-      stack
-        ? 'flex-row items-center gap-4 overlay-downgrade-flush:flex-col overlay-downgrade-flush:items-start overlay-downgrade-flush:gap-2'
-        : 'items-center'
+      stack ? 'flex-col items-start gap-2 md:flex-row md:items-center md:gap-4' : 'items-center'
     "
   >
     <span data-testid="field-row__label" class="flex items-center gap-2 text-ink-muted">
@@ -42,7 +40,7 @@ defineSlots<{
     <div
       data-testid="field-row__control"
       class="relative flex items-center gap-1"
-      :class="stack && 'w-auto overlay-downgrade-flush:w-full'"
+      :class="stack && 'w-full md:w-auto'"
     >
       <slot></slot>
     </div>

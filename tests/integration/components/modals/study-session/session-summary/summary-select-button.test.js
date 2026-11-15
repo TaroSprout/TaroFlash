@@ -1,5 +1,4 @@
-import { describe, test, expect, afterEach, vi, beforeEach } from 'vite-plus/test'
-import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
+import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import SummarySelectButton from '@/views/study-session/session-summary/summary-select-button.vue'
@@ -17,8 +16,6 @@ function mountButton(props = {}) {
 function hover(el) {
   el.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
 }
-
-beforeEach(mountOverlayLayers)
 
 describe('SummarySelectButton', () => {
   // A hovered icon-only button Teleports its tooltip label to document.body —

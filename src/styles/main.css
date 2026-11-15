@@ -5,7 +5,7 @@
 @import '@/styles/palettes.gen.css';
 @import '@/styles/custom-styles.css';
 @import '@/styles/custom-variants.css';
-@import '@/styles/overlay-downgrade.gen.css';
+@import '@/styles/overlay-downgrade.css';
 @import '@/styles/overlay-recede.css';
 @import '@/styles/border-utils.css';
 @import '@/styles/bevel-utils.css';
@@ -15,8 +15,6 @@
 @import '@/styles/jiggle.css';
 @import '@/styles/outline-utils.css';
 @import '@/styles/safe-area-utils.css';
-@import '@/styles/columns.css';
-@import '@/styles/button-sizes.css';
 
 @theme {
   --*: initial;
@@ -222,6 +220,17 @@
   --bevel-md: 5px;
   --bevel-lg: 6px;
 
+  /* Breakpoints */
+  --breakpoint-xs: 32rem;
+  --breakpoint-sm: 40rem;
+  --breakpoint-msm: 44rem;
+  --breakpoint-md: 52rem;
+  --breakpoint-mlg: 56rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-mxl: 70rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+
   /* Other Utilities */
   --aspect-card: 7 / 8;
   /* The enshrined full card width — study session / editors. All fluid card
@@ -237,7 +246,6 @@
   --page-width: 1570px;
   --blur-md: 24px;
   --blur-4: 4px;
-  --blur-16: 16px;
 
   /* Typography */
   --font-primary: 'Tilt Neon', sans-serif;
@@ -280,7 +288,6 @@
    imports, so its `@theme` durations and easings survive the reset that wipes
    every token declared before it. */
 @import '@/styles/motion.gen.css';
-@import '@/styles/column-tokens.gen.css';
 
 /* Background-pattern images. Declared after the `--*: initial` reset above so it
    doesn't wipe them. `static` forces every var to be emitted even when no
@@ -336,51 +343,4 @@
 }
 :root[data-mode='dark'] {
   color-scheme: dark;
-}
-
-@property --screen-fit-reserve {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 24px;
-}
-
-@utility screen-fit-height {
-  --screen-fit-max-h: calc(100dvh - 24px - var(--screen-fit-reserve));
-  max-height: var(--screen-fit-max-h);
-}
-
-@utility lane-bleed {
-  @variant side-dock {
-    margin-right: calc(-1 * var(--content-end));
-    padding-right: var(--content-end);
-    scroll-padding-right: var(--content-end);
-  }
-}
-
-@utility dock-glass {
-  background-color: var(--color-surface);
-
-  @variant tier-full {
-    background-color: color-mix(in srgb, var(--color-surface) 70%, transparent);
-    backdrop-filter: blur(var(--blur-16));
-  }
-
-  @media (prefers-reduced-transparency: reduce) {
-    @variant tier-full {
-      background-color: var(--color-surface);
-      backdrop-filter: none;
-    }
-  }
-}
-
-@utility dock-lane-glass {
-  @variant tier-full {
-    backdrop-filter: blur(var(--blur-16));
-  }
-
-  @media (prefers-reduced-transparency: reduce) {
-    @variant tier-full {
-      backdrop-filter: none;
-    }
-  }
 }

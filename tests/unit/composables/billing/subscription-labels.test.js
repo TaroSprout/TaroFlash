@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
-import { ref } from 'vue'
+import { createApp, ref } from 'vue'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
 
@@ -10,7 +10,6 @@ vi.mock('@/utils/billing', () => ({
 }))
 
 import { useSubscriptionLabels } from '@/composables/billing/subscription-labels'
-import { mountComposable } from '@tests/helpers/mount-composable'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -18,13 +17,15 @@ let app = null
 
 function withSetup(composable) {
   let result
-  const i18n = createI18n({ locale: 'en-us', legacy: false, messages })
-  app = mountComposable(
-    () => {
+  app = createApp({
+    setup() {
       result = composable()
-    },
-    { plugins: [i18n] }
-  )
+      return () => null
+    }
+  })
+  const i18n = createI18n({ locale: 'en-us', legacy: false, messages })
+  app.use(i18n)
+  app.mount(document.createElement('div'))
   return result
 }
 

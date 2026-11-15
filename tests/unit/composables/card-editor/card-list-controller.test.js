@@ -2,7 +2,6 @@ import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
 import { card } from '@tests/fixtures/card'
-import { fakeModes } from '@tests/helpers/spies'
 
 const {
   cardsInfiniteQueryMock,
@@ -73,7 +72,7 @@ vi.mock('@/composables/alert', () => ({
   useAlert: () => ({ warn: alertWarnMock })
 }))
 
-vi.mock('@/overlay/open', () => ({
+vi.mock('@/composables/overlay/use-overlay', () => ({
   useOverlay: () => ({ open: modalOpenMock })
 }))
 
@@ -129,8 +128,6 @@ function makeShell(overrides = {}) {
   }
 }
 
-const makeModes = (overrides = {}) => ({ ...fakeModes(), ...overrides })
-
 // Returns the controller with `deck_query` attached so refetch + reactive
 // data assertions can target the same handle the controller uses internally.
 // Mocks `useDeckQuery` for the lifetime of the call so both the controller
@@ -139,24 +136,12 @@ const makeModes = (overrides = {}) => ({ ...fakeModes(), ...overrides })
 // Returns the controller flattened — sub-namespaces (list/selection/actions)
 // are spread onto the root for ergonomic test destructuring. Real consumers
 // reach in via the grouped surface; the flatten happens here only.
-function makeController(
-  persisted = [],
-  ids = persisted.map((c) => c.id),
-  deck_query,
-  shell,
-  modes
-) {
+function makeController(persisted = [], ids = persisted.map((c) => c.id), deck_query, shell) {
   const dq = deck_query ?? makeDeckQuery(ids.length)
   const sh = shell ?? makeShell()
   cardsInfiniteQueryMock.mockReturnValueOnce(makeCardsQuery(persisted))
   deckQueryMock.mockReturnValue(dq)
-  const md = modes ?? makeModes()
-  const controller = useCardListController({
-    deck_id: 10,
-    shell: sh,
-    modes: md,
-    search_query: ref('')
-  })
+  const controller = useCardListController({ deck_id: 10, shell: sh, search_query: ref('') })
   return {
     ...controller,
     ...controller.list,
@@ -173,8 +158,7 @@ function makeController(
     addCardAtTop: controller.addCardAtTop,
     claimFocus: controller.claimFocus,
     deck_query: dq,
-    shell: sh,
-    modes: md
+    shell: sh
   }
 }
 
@@ -598,7 +582,6 @@ describe('useCardListController', () => {
       const controller = useCardListController({
         deck_id: 10,
         shell: makeShell(),
-        modes: makeModes(),
         search_query: ref('')
       })
 
@@ -1003,7 +986,7 @@ describe('useCardListController', () => {
       const dq = { data: ref(null), refetch: vi.fn() }
       cardsInfiniteQueryMock.mockReturnValueOnce(makeCardsQuery([]))
       deckQueryMock.mockReturnValue(dq)
-      const ctrl = useCardListController({ deck_id: 10, shell: makeShell(), modes: makeModes() })
+      const ctrl = useCardListController({ deck_id: 10, shell: makeShell() })
       expect(ctrl.card_count.value).toBe(0)
     })
 
@@ -1215,6 +1198,18 @@ describe('useCardListController', () => {
     })
   })
 
+  // ── shell plumbing — mode and grid_size live on the shell, not the controller
+
+  describe('shell plumbing', () => {
+    test('controller passes shell.exitMode to card-actions (onCancel calls exitMode)', () => {
+      const exitMode = vi.fn()
+      const sh = makeShell({ exitMode })
+      const ctrl = makeController([], [], undefined, sh)
+      ctrl.onCancel()
+      expect(exitMode).toHaveBeenCalledOnce()
+    })
+  })
+
   // ── can_reorder — backstop for a non-default sort, mobile page-settings gap
   describe('can_reorder', () => {
     test('is true when the shell sort_by is default', () => {
@@ -1248,12 +1243,7 @@ describe('useCardListController', () => {
       cards_query.isLoading.value = false
       cardsInfiniteQueryMock.mockReturnValueOnce(cards_query)
       deckQueryMock.mockReturnValue(makeDeckQuery())
-      const ctrl = useCardListController({
-        deck_id: 10,
-        shell: makeShell(),
-        modes: makeModes(),
-        search_query: ref('')
-      })
+      const ctrl = useCardListController({ deck_id: 10, shell: makeShell(), search_query: ref('') })
       expect(ctrl.hasNextPage.value).toBe(true)
       expect(ctrl.isLoading.value).toBe(false)
     })
@@ -1262,12 +1252,7 @@ describe('useCardListController', () => {
       const cards_query = makeCardsQuery([])
       cardsInfiniteQueryMock.mockReturnValueOnce(cards_query)
       deckQueryMock.mockReturnValue(makeDeckQuery())
-      const ctrl = useCardListController({
-        deck_id: 10,
-        shell: makeShell(),
-        modes: makeModes(),
-        search_query: ref('')
-      })
+      const ctrl = useCardListController({ deck_id: 10, shell: makeShell(), search_query: ref('') })
       const sentinel = { value: null }
       ctrl.observeSentinel(sentinel)
       expect(useInfiniteScrollMock).toHaveBeenCalledOnce()
@@ -1283,12 +1268,7 @@ describe('useCardListController', () => {
       cards_query.isLoading.value = false
       cardsInfiniteQueryMock.mockReturnValueOnce(cards_query)
       deckQueryMock.mockReturnValue(makeDeckQuery())
-      const ctrl = useCardListController({
-        deck_id: 10,
-        shell: makeShell(),
-        modes: makeModes(),
-        search_query: ref('')
-      })
+      const ctrl = useCardListController({ deck_id: 10, shell: makeShell(), search_query: ref('') })
       ctrl.observeSentinel({ value: null })
       const [, , options] = useInfiniteScrollMock.mock.calls[0]
       expect(options.enabled()).toBe(true)
@@ -1303,47 +1283,32 @@ describe('useCardListController', () => {
   // ── intent handlers — onCancel / onSelectCard / onDeleteCards / onMoveCards ─
 
   describe('intent handlers', () => {
-    test('onCancelSelection leaves the select mode without refetching', () => {
-      const leave = vi.fn()
+    test('onCancel calls shell.exitMode, exits selection, and clears selection', async () => {
+      const exitMode = vi.fn()
+      const sh = makeShell({ exitMode })
       const deck_query = makeDeckQuery()
-      const ctrl = makeController(
-        [makeCard({ id: 1 })],
-        [1],
-        deck_query,
-        undefined,
-        makeModes({ leave })
-      )
-      ctrl.onCancelSelection()
-      expect(leave).toHaveBeenCalledOnce()
+      const ctrl = makeController([makeCard({ id: 1 })], [1], deck_query, sh)
+      ctrl.selectCard(1)
+      ctrl.enterSelection()
+      await ctrl.onCancel()
+      expect(exitMode).toHaveBeenCalledOnce()
+      expect(ctrl.is_selecting.value).toBe(false)
+      expect(ctrl.selected_card_ids.value).toEqual([])
       expect(deck_query.refetch).not.toHaveBeenCalled()
     })
 
-    test('onSelectCard enters select mode and toggles the id', () => {
-      const enter = vi.fn()
-      const ctrl = makeController(
-        [makeCard({ id: 1 })],
-        [1],
-        undefined,
-        undefined,
-        makeModes({ enter })
-      )
+    test('onSelectCard toggles the id and enters selection mode', () => {
+      const ctrl = makeController([makeCard({ id: 1 })], [1])
       ctrl.onSelectCard(1)
-      expect(enter).toHaveBeenCalledWith('select')
       expect(ctrl.isCardSelected(1)).toBe(true)
+      expect(ctrl.is_selecting.value).toBe(true)
     })
 
-    test('onSelectCard without id enters select mode without mutating selection', () => {
-      const enter = vi.fn()
-      const ctrl = makeController(
-        [makeCard({ id: 1 })],
-        [1],
-        undefined,
-        undefined,
-        makeModes({ enter })
-      )
+    test('onSelectCard without id just enters selection mode without mutating selection', () => {
+      const ctrl = makeController([makeCard({ id: 1 })], [1])
       ctrl.onSelectCard()
-      expect(enter).toHaveBeenCalledWith('select')
       expect(ctrl.selected_card_ids.value).toEqual([])
+      expect(ctrl.is_selecting.value).toBe(true)
     })
 
     test('onDeleteCards skips deletion when the user cancels the confirm alert', async () => {

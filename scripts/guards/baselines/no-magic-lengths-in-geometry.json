@@ -1,7 +1,1 @@
-{
-  "src/components/dock/anchored-popover.vue": 1,
-  "src/components/dock/bottom-dock.vue": 1,
-  "src/layout-context/app-frame.vue": 1,
-  "src/layout-context/frame.css": 10,
-  "src/layout-context/overlay-frame.vue": 1
-}
+{}

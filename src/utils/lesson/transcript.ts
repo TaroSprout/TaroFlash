@@ -2,7 +2,8 @@
 // renders. Each sentence's words are its own row's words; nothing is regrouped by
 // time or searched across the book.
 
-import { sentenceSeparator, type DisplayWord, type SentenceWords } from '@/utils/transcript'
+import { sentenceSeparator } from '@/utils/transcript'
+import type { DisplayWord, SentenceWords } from '@/utils/transcript'
 
 /**
  * Build the reader's sentences from the rows, in order. A word's `index` runs

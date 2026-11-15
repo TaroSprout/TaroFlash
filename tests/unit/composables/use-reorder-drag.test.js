@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { createApp } from 'vue'
 
 // jsdom does not implement PointerEvent; shim it as a MouseEvent subclass so
 // clientY / button are readable and window.dispatchEvent works correctly.
@@ -16,7 +17,6 @@ const { emitSfxMock } = vi.hoisted(() => ({ emitSfxMock: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
 
 import { useReorderDrag } from '@/composables/use-reorder-drag'
-import { mountComposable } from '@tests/helpers/mount-composable'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -28,9 +28,13 @@ const PITCH = 100
  */
 function withSetup(composable) {
   let result
-  const app = mountComposable(() => {
-    result = composable()
+  const app = createApp({
+    setup() {
+      result = composable()
+      return () => {}
+    }
   })
+  app.mount(document.createElement('div'))
   return { result, app }
 }
 

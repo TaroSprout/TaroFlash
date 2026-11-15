@@ -105,7 +105,7 @@ const LessonCardStub = defineComponent({
 // ── Component import (after mocks) ────────────────────────────────────────────
 
 import CollectionEditModal from '@/views/audio-reader/collection-edit-modal.vue'
-import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
+import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────

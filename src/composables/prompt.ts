@@ -1,4 +1,4 @@
-import { useOverlay } from '@/overlay'
+import { useOverlay } from '@/composables/overlay/use-overlay'
 import prompt from '@/components/ui-kit/prompt.vue'
 import type { SfxRole } from '@/sfx/roles'
 
@@ -31,6 +31,7 @@ export function usePrompt() {
     const { openAudio = 'notice.error', cancelAudio = 'dialog.dismiss', ...props } = args
 
     const { result } = open<string>(prompt, {
+      presentation: 'popup',
       open_sfx: openAudio,
       props: { cancelAudio, ...props }
     })

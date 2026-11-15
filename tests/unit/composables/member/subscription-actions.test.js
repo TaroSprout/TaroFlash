@@ -1,6 +1,5 @@
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { ref } from 'vue'
+import { createApp, ref } from 'vue'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
 
@@ -53,7 +52,7 @@ vi.mock('@/stores/notice-store', () => ({
   useNoticeStore: () => ({ success: noticeSuccessMock, error: noticeErrorMock })
 }))
 
-vi.mock('@/overlay/open', () => ({
+vi.mock('@/composables/overlay/use-overlay', () => ({
   useOverlay: () => ({ open: modalOpenMock })
 }))
 
@@ -62,7 +61,6 @@ vi.mock('@/components/billing/checkout-modal/index.vue', () => ({
 }))
 
 import { useSubscriptionActions } from '@/composables/member/subscription-actions'
-import { mountComposable } from '@tests/helpers/mount-composable'
 
 // ── Setup ─────────────────────────────────────────────────────────────────────
 
@@ -70,13 +68,15 @@ let app = null
 
 function withSetup(composable) {
   let result
-  const i18n = createI18n({ locale: 'en-us', legacy: false, messages })
-  app = mountComposable(
-    () => {
+  app = createApp({
+    setup() {
       result = composable()
-    },
-    { plugins: [i18n] }
-  )
+      return () => null
+    }
+  })
+  const i18n = createI18n({ locale: 'en-us', legacy: false, messages })
+  app.use(i18n)
+  app.mount(document.createElement('div'))
   return result
 }
 
@@ -107,7 +107,7 @@ describe('useSubscriptionActions — onUpgrade', () => {
     expect(modalOpenMock).toHaveBeenCalledOnce()
     expect(modalOpenMock).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Checkout' }),
-      expect.objectContaining({ placement: dialogCardPlacement('md') })
+      expect.objectContaining({ presentation: 'popup' })
     )
   })
 })

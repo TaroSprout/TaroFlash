@@ -1,15 +1,14 @@
-import '@/styles/main.css'
-import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 
-const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { ref: null } }))
-vi.mock('@/layout-context/context', async (importOriginal) => {
-  const actual = await importOriginal()
-  const { shallowRef } = await import('vue')
-  layoutAnswer.ref = shallowRef(null)
-  return { ...actual, useLayoutContext: () => ({ answer: layoutAnswer.ref }) }
-})
+const { mockUseMatchMedia } = vi.hoisted(() => ({
+  mockUseMatchMedia: vi.fn()
+}))
+
+vi.mock('@/composables/ui/media-query', () => ({
+  useMatchMedia: mockUseMatchMedia
+}))
 
 const ChildStub = (name) =>
   defineComponent({
@@ -33,20 +32,8 @@ function makeShell(mode = 'view') {
   return { mode: ref(mode) }
 }
 
-let host
-
-afterEach(() => {
-  host?.remove()
-  host = undefined
-})
-
-function mount({ editor, shell, hideActions, is_desktop = true, layout_mode, attach } = {}) {
-  layoutAnswer.ref.value = { layout_mode: layout_mode ?? (is_desktop ? 'desktop' : 'side-dock') }
-  if (attach) {
-    host = document.createElement('div')
-    host.dataset.layoutMode = layoutAnswer.ref.value.layout_mode
-    document.body.appendChild(host)
-  }
+function mount({ editor, shell, hideActions, is_desktop = true } = {}) {
+  mockUseMatchMedia.mockReturnValue(ref(is_desktop))
   const props = { deck: { id: 1, title: 'd', card_count: 10 } }
   if (hideActions !== undefined) props.hideActions = hideActions
   const provide = {}
@@ -54,7 +41,6 @@ function mount({ editor, shell, hideActions, is_desktop = true, layout_mode, att
   if (shell !== undefined) provide[deckViewShellKey] = shell
   return shallowMount(DeckHero, {
     props,
-    attachTo: host,
     global: {
       provide,
       stubs: {
@@ -109,19 +95,19 @@ describe('deck-hero/index', () => {
 
   // ── bulk-actions overlay gated to true desktop ─────────────────
 
-  test('keeps default actions mounted (not swapped) outside the desktop layout while selecting', () => {
+  test('keeps default actions mounted (not swapped) below xl while selecting', () => {
     const wrapper = mount({ editor: makeEditor({ is_selecting: true }), is_desktop: false })
     expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(false)
   })
 
-  test('passes isSelecting through to actions outside the desktop layout while selecting', () => {
+  test('passes isSelecting through to actions below xl while selecting', () => {
     const wrapper = mount({ editor: makeEditor({ is_selecting: true }), is_desktop: false })
     const actions = wrapper.findComponent({ name: 'Actions' })
     expect(actions.props('isSelecting')).toBe(true)
   })
 
-  test('mounts bulk-actions overlay only in the desktop layout while selecting', () => {
+  test('mounts bulk-actions overlay only at true desktop while selecting', () => {
     const wrapper = mount({ editor: makeEditor({ is_selecting: true }), is_desktop: true })
     expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(false)
@@ -177,62 +163,19 @@ describe('deck-hero/index', () => {
     expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(true)
   })
 
-  describe('import panel and toolbar by layout mode', () => {
-    const displayOf = (wrapper, testid) =>
-      getComputedStyle(wrapper.find(`[data-testid="${testid}"]`).element).display
+  test('the import panel is hidden below md', () => {
+    const wrapper = mount({ shell: makeShell('import') })
+    expect(wrapper.find('[data-testid="importpanel-stub"]').classes()).toContain('max-md:hidden')
+  })
 
-    test.each(['side-dock', 'bottom-dock'])(
-      'the import panel is hidden in the %s layout',
-      (layout_mode) => {
-        const wrapper = mount({ shell: makeShell('import'), layout_mode, attach: true })
-        expect(displayOf(wrapper, 'importpanel-stub')).toBe('none')
-      }
-    )
-
-    test('the import panel shows in the desktop layout', () => {
-      const wrapper = mount({ shell: makeShell('import'), layout_mode: 'desktop', attach: true })
-      expect(displayOf(wrapper, 'importpanel-stub')).not.toBe('none')
-    })
-
-    test.each(['side-dock', 'bottom-dock'])(
-      'renders the import toolbar (mode-import) hidden in the %s layout',
-      (layout_mode) => {
-        const wrapper = mount({ shell: makeShell('import'), layout_mode, attach: true })
-        expect(wrapper.find('[data-testid="modeimport-stub"]').exists()).toBe(true)
-        expect(displayOf(wrapper, 'modeimport-stub')).toBe('none')
-      }
-    )
-
-    test('the import toolbar shows in the desktop layout', () => {
-      const wrapper = mount({ shell: makeShell('import'), layout_mode: 'desktop', attach: true })
-      expect(displayOf(wrapper, 'modeimport-stub')).not.toBe('none')
-    })
+  test('renders the import toolbar (mode-import) above the actions panel, hidden below md', () => {
+    const wrapper = mount({ shell: makeShell('import') })
+    expect(wrapper.find('[data-testid="modeimport-stub"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="modeimport-stub"]').classes()).toContain('max-md:hidden')
   })
 
   test('does not render the import toolbar when shell.mode is view', () => {
     const wrapper = mount({ shell: makeShell('view') })
     expect(wrapper.find('[data-testid="modeimport-stub"]').exists()).toBe(false)
-  })
-
-  test.each(['bottom-dock'])(
-    'a %s layout keeps default actions while selecting and never mounts bulk-actions',
-    (layout_mode) => {
-      const wrapper = mount({ editor: makeEditor({ is_selecting: true }), layout_mode })
-      expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(false)
-    }
-  )
-
-  test('selection swaps to bulk-actions when the layout becomes desktop', async () => {
-    const wrapper = mount({
-      editor: makeEditor({ is_selecting: true }),
-      layout_mode: 'side-dock'
-    })
-    expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(false)
-
-    layoutAnswer.ref.value = { layout_mode: 'desktop' }
-    await nextTick()
-
-    expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(true)
   })
 })

@@ -1,12 +1,8 @@
-import { computed, ref, type InjectionKey, type Ref } from 'vue'
+import { computed, ref, type InjectionKey } from 'vue'
 import { useLocalRef } from '@/composables/storage/local-ref'
-import { useColumnWidth } from '@/composables/ui/column-width'
-import { useLayoutContext } from '@/layout-context'
+import { useMatchMedia } from '@/composables/ui/media-query'
 import { emitSfx } from '@/sfx/bus'
 import type { SfxRole } from '@/sfx/roles'
-import type { DeckModes } from './deck-mode'
-
-export type DeckViewMode = 'view' | 'edit' | 'import'
 
 export type DeckViewShell = ReturnType<typeof useDeckViewShell>
 
@@ -26,25 +22,22 @@ export const deckViewShellKey = Symbol('deckViewShell') as InjectionKey<DeckView
  * `setMode` / `toggleMode` / `exitMode` are the single seam every mode change
  * funnels through. The pane/chrome each mode maps to lives in `deck/modes.ts`.
  */
-export function useDeckViewShell(modes: DeckModes, root: Readonly<Ref<HTMLElement | null>>) {
-  const mode = computed<DeckViewMode>(() =>
-    modes.mode.value === 'edit' || modes.mode.value === 'import' ? modes.mode.value : 'view'
-  )
+export function useDeckViewShell() {
+  const mode = ref<CardEditorMode>('view')
 
-  const is_roomy = useColumnWidth(root, 'content').atLeast('--column-content-md')
-  const picked_grid_size = useLocalRef<CardGridSize | null>('deck-grid-size', null)
-  const grid_size = computed<CardGridSize>(
-    () => picked_grid_size.value ?? (is_roomy.value ? 'md' : 'base')
-  )
+  // First-time default only — `useLocalRef` ignores it once a choice is stored.
+  const is_mobile = useMatchMedia('w<md').value
+  const grid_size = useLocalRef<CardGridSize>('deck-grid-size', is_mobile ? 'base' : 'md')
   const grid_face = useLocalRef<Exclude<CardSide, 'cover'>>('deck-grid-face', 'front')
   const sort_by = ref<CardSortKey>('default')
 
-  const is_rearranging = computed(() => modes.mode.value === 'reorder')
+  // Drag-to-reorder toggle for the base grid. Lives here (not in the card
+  // controller) because it's a view-pane interaction state, like `grid_size`.
+  const is_rearranging = ref(false)
 
-  const { answer } = useLayoutContext()
-  const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
-  const page_settings_open = ref(false)
-  const is_desktop_page_settings_open = computed(() => is_desktop.value && page_settings_open.value)
+  // Shared so the same trigger/panel pairing works as a desktop popover
+  // (mode-toolbar) or a full mobile-dock swap (mobile-footer).
+  const is_page_settings_open = ref(false)
 
   // Resolvers waiting on the in-flight mode transition; drained by
   // `notifyModeSettled` when the mode-stack reports an entering pane settled.
@@ -52,17 +45,31 @@ export function useDeckViewShell(modes: DeckModes, root: Readonly<Ref<HTMLElemen
 
   const is_view = computed(() => mode.value === 'view')
 
-  function setMode(new_mode: DeckViewMode, chime?: SfxRole): Promise<void> {
+  /**
+   * Switch the deck view to `new_mode`, resolving once that pane's enter
+   * transition finishes (`notifyModeSettled`, from the mode-stack's GSAP
+   * completion). `mode` flips synchronously; only the promise is deferred.
+   */
+  function setMode(new_mode: CardEditorMode, chime: SfxRole = 'ui.select'): Promise<void> {
     if (mode.value === new_mode) return Promise.resolve()
 
+    emitSfx(chime)
+
+    // Reordering only applies to the base grid; leaving the view drops it.
+    if (new_mode !== 'view') is_rearranging.value = false
+
+    // A drop can only express a position when the screen is already the rank order.
+    if (new_mode === 'edit') sort_by.value = 'default'
+
     const settled = new Promise<void>((resolve) => settle_waiters.add(resolve))
-
-    if (new_mode === 'view') modes.leave(chime)
-    else modes.enter(new_mode, chime)
-
+    mode.value = new_mode
     return settled
   }
 
+  /**
+   * Resolve everyone waiting on the current transition. Called by the
+   * mode-stack when an entering pane finishes its GSAP animation.
+   */
   function notifyModeSettled() {
     const waiters = [...settle_waiters]
     settle_waiters.clear()
@@ -70,7 +77,7 @@ export function useDeckViewShell(modes: DeckModes, root: Readonly<Ref<HTMLElemen
   }
 
   /** Enter `target`, or fall back to the base view when it's already active. */
-  function toggleMode(target: DeckViewMode) {
+  function toggleMode(target: CardEditorMode) {
     return setMode(mode.value === target ? 'view' : target)
   }
 
@@ -81,7 +88,7 @@ export function useDeckViewShell(modes: DeckModes, root: Readonly<Ref<HTMLElemen
 
   /** Set the card render size for the deck grid (Small / Base / Full). */
   function setGridSize(size: CardGridSize) {
-    picked_grid_size.value = size
+    grid_size.value = size
   }
 
   /** Set which face the deck grid renders by default (front / back). */
@@ -97,23 +104,27 @@ export function useDeckViewShell(modes: DeckModes, root: Readonly<Ref<HTMLElemen
     if (sort_by.value === key) return
 
     sort_by.value = key
-    if (key !== 'default' && is_rearranging.value) modes.leave()
+    if (key !== 'default') is_rearranging.value = false
   }
 
-  /** Flip drag-to-reorder on the base grid. */
+  /** Flip drag-to-reorder on the base grid; turning it on returns to the view. */
   function toggleRearrange() {
-    if (is_rearranging.value) modes.leave()
-    else modes.enter('reorder')
+    is_rearranging.value = !is_rearranging.value
+    emitSfx(is_rearranging.value ? 'dialog.open' : 'dialog.close')
+    if (is_rearranging.value) {
+      mode.value = 'view'
+      sort_by.value = 'default'
+    }
   }
 
   function openPageSettings() {
     emitSfx('ui.press')
-    page_settings_open.value = true
+    is_page_settings_open.value = true
   }
 
   function closePageSettings() {
     emitSfx('ui.press')
-    page_settings_open.value = false
+    is_page_settings_open.value = false
   }
 
   return {
@@ -123,7 +134,7 @@ export function useDeckViewShell(modes: DeckModes, root: Readonly<Ref<HTMLElemen
     grid_face,
     sort_by,
     is_rearranging,
-    is_desktop_page_settings_open,
+    is_page_settings_open,
     setMode,
     notifyModeSettled,
     toggleMode,

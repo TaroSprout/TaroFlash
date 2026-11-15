@@ -1,10 +1,9 @@
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { useAccountAccessModal } from '@/composables/settings/use-account-access-modal'
 
 const { mockOpen } = vi.hoisted(() => ({ mockOpen: vi.fn() }))
 
-vi.mock('@/overlay/open', () => ({
+vi.mock('@/composables/overlay/use-overlay', () => ({
   useOverlay: vi.fn(() => ({ open: mockOpen }))
 }))
 
@@ -17,14 +16,14 @@ describe('useAccountAccessModal — call shape', () => {
     mockOpen.mockReset()
   })
 
-  test('opens the account-access component with placement', () => {
+  test('opens the account-access component with popup presentation', () => {
     mockOpen.mockReturnValueOnce({ result: Promise.resolve(undefined) })
 
     const { open } = useAccountAccessModal()
     open()
 
     expect(mockOpen).toHaveBeenCalledWith(accountAccessComponentMatcher, {
-      placement: dialogCardPlacement('sm')
+      presentation: 'popup'
     })
   })
 

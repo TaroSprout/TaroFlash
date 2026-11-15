@@ -1,7 +1,5 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
-import { mount, flushPromises } from '@vue/test-utils'
-import { userEvent } from 'vite-plus/test/browser'
+import { describe, test, expect, vi } from 'vite-plus/test'
+import { mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
@@ -52,13 +50,10 @@ function makeWrapper(editor = makeEditor()) {
         [settingsCloseKey]: close
       },
       mocks: { $t: (k) => k }
-    },
-    attachTo: document.body
+    }
   })
   return { wrapper, close }
 }
-
-beforeEach(mountOverlayLayers)
 
 describe('SettingsAside', () => {
   test('renders the aside root', () => {
@@ -88,9 +83,7 @@ describe('SettingsAside', () => {
   test('the edit-account button surfaces its label as a tooltip on focus', async () => {
     const { wrapper } = makeWrapper()
     const button = wrapper.find('[data-testid="settings-aside__edit-account-button"]')
-    await userEvent.keyboard('{Tab}')
-    button.element.focus()
-    await flushPromises()
+    await button.trigger('focusin')
     const tooltip = document.body.querySelector('[data-testid="ui-tooltip"]')
     expect(tooltip?.textContent).toBe('Edit')
   })

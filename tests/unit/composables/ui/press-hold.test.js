@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { createApp } from 'vue'
 import { usePressHold } from '@/composables/ui/press-hold'
-import { mountComposable } from '@tests/helpers/mount-composable'
 
 // jsdom does not implement PointerEvent; shim it as a MouseEvent subclass so
 // clientX/clientY/pointerType are readable.
@@ -27,14 +27,15 @@ function pointerEvent(type, opts = {}) {
 
 function withSetup(composable) {
   let result
+  const app = createApp({
+    setup() {
+      result = composable()
+      return () => {}
+    }
+  })
   const el = document.createElement('div')
   document.body.appendChild(el)
-  const app = mountComposable(
-    () => {
-      result = composable()
-    },
-    { attachTo: el }
-  )
+  app.mount(el)
   return { result, app, el }
 }
 

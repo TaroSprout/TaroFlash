@@ -14,7 +14,7 @@ const width = useWelcomeWidth()
   <nav
     v-if="height !== 'short' || width === 'desktop'"
     data-testid="welcome-hero__nav"
-    class="w-full max-w-(--page-width) mx-auto flex justify-between items-center relative z-5"
+    class="w-full max-w-(--page-width) mx-auto px-safe-4 sm:px-safe-16 flex justify-between items-center relative z-5"
   >
     <div data-testid="welcome-hero__brand" class="flex items-center gap-1">
       <ui-icon src="logo" class="size-9 text-ink" />

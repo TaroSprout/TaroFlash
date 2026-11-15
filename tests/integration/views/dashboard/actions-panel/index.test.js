@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, shallowRef, useAttrs } from 'vue'
+import { defineComponent, h, nextTick, ref, useAttrs } from 'vue'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -11,8 +11,8 @@ const { mockStartStudy, mockCreateDeck, mockEmitSfx, mockOpenSettings } = vi.hoi
   mockOpenSettings: vi.fn()
 }))
 
-// Module-level, not vi.hoisted, so Vue's shallowRef() is available.
-const mockLayoutAnswer = shallowRef({ layout_mode: 'desktop' })
+// Module-level, not vi.hoisted, so Vue's ref() is available.
+const mockDockVisible = ref(false)
 
 vi.mock('@/views/study-session/composables/study-modal', () => ({
   useStudyModal: () => ({ start: mockStartStudy })
@@ -35,9 +35,8 @@ vi.mock('@/sfx/bus', () => ({
   emitHoverSfx: vi.fn()
 }))
 
-vi.mock('@/layout-context/context', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useLayoutContext: () => ({ answer: mockLayoutAnswer })
+vi.mock('@/components/mobile-dock/use-mobile-dock', () => ({
+  useMobileDock: () => ({ is_visible: mockDockVisible })
 }))
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
@@ -132,7 +131,7 @@ beforeEach(() => {
   mockCreateDeck.mockClear()
   mockCreateDeck.mockResolvedValue({ id: 1 })
   mockEmitSfx.mockClear()
-  mockLayoutAnswer.value = { layout_mode: 'desktop' }
+  mockDockVisible.value = false
   mockOpenSettings.mockClear()
 })
 
@@ -253,42 +252,30 @@ describe('DashboardActionsPanel — study button', () => {
   })
 })
 
-describe('DashboardActionsPanel — hero gating on layout mode', () => {
-  const study = '[data-testid="dashboard-actions-panel__study-button"]'
-  const options = '[data-testid="dashboard-actions-panel__deck-options"]'
-
-  test('desktop shows the brand study button and the deck options', () => {
+describe('DashboardActionsPanel — study button emphasis swap with the dock', () => {
+  test('drops data-palette and goes neutral when the mobile dock is on screen', () => {
+    mockDockVisible.value = true
     const wrapper = mount([{ id: 1, due_count: 1 }], false)
-
-    expect(wrapper.find(study).attributes('data-palette')).toBe('brand')
-    expect(wrapper.find(options).exists()).toBe(true)
+    const button = wrapper.find('[data-testid="dashboard-actions-panel__study-button"]')
+    expect(button.attributes('data-palette')).toBeUndefined()
+    expect(button.attributes('neutral')).toBe('true')
   })
 
-  test.each(['side-dock', 'bottom-dock'])(
-    '%s hides the study button and the deck options',
-    (mode) => {
-      mockLayoutAnswer.value = { layout_mode: mode }
-      const wrapper = mount([{ id: 1, due_count: 1 }], false)
-
-      expect(wrapper.find(study).exists()).toBe(false)
-      expect(wrapper.find(options).exists()).toBe(false)
-    }
-  )
-
-  test('hides the hero while the layout has not been measured yet', () => {
-    mockLayoutAnswer.value = null
+  test('renders data-palette="brand" and drops neutral when the mobile dock is off screen', () => {
+    mockDockVisible.value = false
     const wrapper = mount([{ id: 1, due_count: 1 }], false)
-
-    expect(wrapper.find(study).exists()).toBe(false)
-    expect(wrapper.find(options).exists()).toBe(false)
+    const button = wrapper.find('[data-testid="dashboard-actions-panel__study-button"]')
+    expect(button.attributes('data-palette')).toBe('brand')
+    expect(button.attributes('neutral')).toBe('false')
   })
 
-  test('follows the layout leaving desktop after mount', async () => {
+  test('follows the dock going on screen after mount', async () => {
     const wrapper = mount([{ id: 1, due_count: 1 }], false)
-    mockLayoutAnswer.value = { layout_mode: 'side-dock' }
+    mockDockVisible.value = true
     await nextTick()
-
-    expect(wrapper.find(study).exists()).toBe(false)
+    const button = wrapper.find('[data-testid="dashboard-actions-panel__study-button"]')
+    expect(button.attributes('data-palette')).toBeUndefined()
+    expect(button.attributes('neutral')).toBe('true')
   })
 })
 

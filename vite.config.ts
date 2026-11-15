@@ -127,8 +127,7 @@ export default defineConfig({
         }
       ],
       'no-floating-promises': 'off',
-      'max-depth': ['error', 2],
-      'no-duplicate-imports': 'error'
+      'max-depth': ['error', 2]
     }
   },
   plugins: [

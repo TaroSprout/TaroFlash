@@ -1,4 +1,3 @@
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
@@ -14,7 +13,7 @@ vi.mock('@/composables/alert', () => ({
   useAlert: () => ({ warn: alertWarnMock })
 }))
 
-vi.mock('@/overlay/open', () => ({
+vi.mock('@/composables/overlay/use-overlay', () => ({
   useOverlay: () => ({ open: modalOpenMock })
 }))
 
@@ -148,7 +147,7 @@ describe('guardAddCards', () => {
     await guardAddCards()
     expect(modalOpenMock).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ placement: dialogCardPlacement('md') })
+      expect.objectContaining({ presentation: 'dialog' })
     )
   })
 

@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { reactive } from 'vue'
-import { deepClone, deepEqual, hasSameValues } from '@/utils/object'
+import { deepClone, deepEqual } from '@/utils/object'
 
 describe('deepClone', () => {
   test('returns primitives as-is', () => {
@@ -85,31 +85,5 @@ describe('deepEqual', () => {
     expect(deepEqual({}, { a: null })).toBe(false)
     expect(deepEqual({ a: null }, { a: null })).toBe(true)
     expect(deepEqual({ a: null }, { a: 1 })).toBe(false)
-  })
-})
-
-describe('hasSameValues', () => {
-  test('true when every named key matches', () => {
-    expect(hasSameValues({ a: 1, b: 2 }, { a: 1, b: 2 }, ['a', 'b'])).toBe(true)
-  })
-
-  test('false when any named key differs', () => {
-    expect(hasSameValues({ a: 1, b: 2 }, { a: 1, b: 3 }, ['a', 'b'])).toBe(false)
-  })
-
-  test('keys not named are ignored', () => {
-    expect(hasSameValues({ a: 1, extra: 1 }, { a: 1, extra: 2 }, ['a'])).toBe(true)
-  })
-
-  test('an empty key list is always true', () => {
-    expect(hasSameValues({ a: 1 }, { a: 2 }, [])).toBe(true)
-  })
-
-  test('compares by identity, so equal nested objects differ', () => {
-    expect(hasSameValues({ a: { n: 1 } }, { a: { n: 1 } }, ['a'])).toBe(false)
-  })
-
-  test('a key missing on one side differs from a defined value', () => {
-    expect(hasSameValues({ a: 1 }, {}, ['a'])).toBe(false)
   })
 })

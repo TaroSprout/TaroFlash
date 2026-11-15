@@ -1,14 +1,14 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 
-const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { ref: null } }))
-vi.mock('@/layout-context/context', async (importOriginal) => {
-  const actual = await importOriginal()
-  const { shallowRef } = await import('vue')
-  layoutAnswer.ref = shallowRef(null)
-  return { ...actual, useLayoutContext: () => ({ answer: layoutAnswer.ref }) }
-})
+const { mockUseMatchMedia } = vi.hoisted(() => ({
+  mockUseMatchMedia: vi.fn()
+}))
+
+vi.mock('@/composables/ui/media-query', () => ({
+  useMatchMedia: mockUseMatchMedia
+}))
 
 const ModeViewStub = defineComponent({
   name: 'ModeView',
@@ -23,8 +23,8 @@ const ModeSelectStub = defineComponent({
 import ModeToolbar from '@/views/deck/mode-toolbar/index.vue'
 import { cardEditorKey } from '@/views/deck/composables'
 
-function mount({ is_selecting = false, is_desktop = false, layout_mode } = {}) {
-  layoutAnswer.ref.value = { layout_mode: layout_mode ?? (is_desktop ? 'desktop' : 'side-dock') }
+function mount({ is_selecting = false, is_desktop = false } = {}) {
+  mockUseMatchMedia.mockReturnValue(ref(is_desktop))
   return shallowMount(ModeToolbar, {
     global: {
       provide: { [cardEditorKey]: { selection: { is_selecting: ref(is_selecting) } } },
@@ -40,7 +40,7 @@ describe('mode-toolbar/index', () => {
     expect(wrapper.find('[data-testid="mode-select-stub"]').exists()).toBe(false)
   })
 
-  test('renders ModeSelect when selecting in a side-dock layout', () => {
+  test('renders ModeSelect when selecting below xl (tablet range)', () => {
     const wrapper = mount({ is_selecting: true, is_desktop: false })
     expect(wrapper.find('[data-testid="mode-select-stub"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="mode-view-stub"]').exists()).toBe(false)
@@ -56,28 +56,5 @@ describe('mode-toolbar/index', () => {
     const wrapper = mount({ is_selecting: false, is_desktop: true })
     expect(wrapper.find('[data-testid="mode-view-stub"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="mode-select-stub"]').exists()).toBe(false)
-  })
-
-  test.each(['bottom-dock'])('renders ModeSelect when selecting in a %s layout', (layout_mode) => {
-    const wrapper = mount({ is_selecting: true, layout_mode })
-    expect(wrapper.find('[data-testid="mode-select-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="mode-view-stub"]').exists()).toBe(false)
-  })
-
-  test('renders ModeSelect when selecting before the layout answer exists', async () => {
-    const wrapper = mount({ is_selecting: true })
-    layoutAnswer.ref.value = null
-    await nextTick()
-    expect(wrapper.find('[data-testid="mode-select-stub"]').exists()).toBe(true)
-  })
-
-  test('swaps ModeSelect for ModeView when the layout becomes desktop while selecting', async () => {
-    const wrapper = mount({ is_selecting: true, layout_mode: 'side-dock' })
-    expect(wrapper.find('[data-testid="mode-select-stub"]').exists()).toBe(true)
-
-    layoutAnswer.ref.value = { layout_mode: 'desktop' }
-    await nextTick()
-
-    expect(wrapper.find('[data-testid="mode-view-stub"]').exists()).toBe(true)
   })
 })

@@ -1,4 +1,3 @@
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { useI18n } from 'vue-i18n'
 import { useUpsertDeckMutation } from '@/api/decks'
 // Trap: decks barrel cycle drops runtime exports
@@ -7,7 +6,7 @@ import { useUpsertDeckMutation } from '@/api/decks'
 // uninitialised when the view loads.
 import { DeckLimitError } from '@/api/decks/mutations/upsert'
 import { useAlert } from '@/composables/alert'
-import { useOverlay } from '@/overlay'
+import { useOverlay } from '@/composables/overlay/use-overlay'
 import { useCan } from '@/composables/can'
 import { useNoticeStore } from '@/stores/notice-store'
 import Checkout from '@/components/billing/checkout-modal/index.vue'
@@ -30,12 +29,9 @@ export function useDeckActions() {
       message: t('errors.deck-limit-reached.message'),
       confirmLabel: t('errors.deck-limit-reached.upgrade-cta')
     }).response
-
-    if (!confirmed) return
-
-    const placement = dialogCardPlacement('md')
-
-    open(Checkout, { placement })
+    if (confirmed) {
+      open(Checkout, { presentation: 'dialog' })
+    }
   }
 
   /**

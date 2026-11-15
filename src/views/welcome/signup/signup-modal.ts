@@ -1,4 +1,4 @@
-import { useOverlay } from '@/overlay'
+import { useOverlay } from '@/composables/overlay/use-overlay'
 import { useTracking } from '@/composables/tracking'
 import SignupDialog from './index.vue'
 
@@ -13,7 +13,7 @@ export function useSignupModal() {
 
     return open<boolean>(SignupDialog, {
       props: { payment },
-      placement: { base: 'center', sheet_below: '160x208' },
+      presentation: 'dialog',
       open_sfx: 'dialog.open',
       close_sfx: 'dialog.close'
     })

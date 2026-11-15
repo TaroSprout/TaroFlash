@@ -2,7 +2,6 @@
 import { computed, ref, useTemplateRef, watch, onBeforeUnmount } from 'vue'
 import { useFloating, flip, autoUpdate, offset, type Placement } from '@floating-ui/vue'
 import { useMatchMedia } from '@/composables/ui/media-query'
-import { overlayTarget, PASSIVE_LAYER } from '@/layout-context'
 
 const {
   text,
@@ -32,6 +31,16 @@ const popoverRef = useTemplateRef<HTMLElement>('ui-tooltip')
 const is_active = ref(false)
 const is_coarse_pointer = useMatchMedia('coarse')
 
+// Gates both DOM mount and autoUpdate, so unused tooltips stay out of the DOM.
+// Coarse pointers never show one — there's no hover, only a tap-driven focus.
+const should_show = computed(
+  () => !suppress && !is_coarse_pointer.value && (visible || is_active.value)
+)
+
+// Rough heuristic — good enough to tell whether `text` will wrap onto more
+// than one line at `max_chars`, so we can give wrapped tooltips extra breathing room.
+const is_multiline = computed(() => (text?.length ?? 0) > max_chars)
+
 const { floatingStyles, update } = useFloating(triggerRef, popoverRef, {
   placement: position,
   strategy: 'fixed',
@@ -43,13 +52,23 @@ const { floatingStyles, update } = useFloating(triggerRef, popoverRef, {
   ]
 })
 
-const should_show = computed(
-  () => !suppress && !is_coarse_pointer.value && (visible || is_active.value)
-)
-
-const is_multiline = computed(() => (text?.length ?? 0) > max_chars)
-
 let stop_auto_update: (() => void) | null = null
+
+watch(
+  () => ({
+    show: should_show.value,
+    trigger: triggerRef.value,
+    popover: popoverRef.value
+  }),
+  ({ show, trigger, popover }) => {
+    stop_auto_update?.()
+    stop_auto_update = null
+    if (show && trigger && popover) {
+      stop_auto_update = autoUpdate(trigger, popover, update)
+    }
+  },
+  { flush: 'post' }
+)
 
 onBeforeUnmount(() => stop_auto_update?.())
 
@@ -64,30 +83,6 @@ function onPointerLeave(e: PointerEvent) {
 
   is_active.value = false
 }
-
-function onFocusIn(e: FocusEvent) {
-  const target = e.target as HTMLElement
-
-  if (!target.matches(':focus-visible')) return
-
-  is_active.value = true
-}
-
-watch(
-  () => ({
-    show: should_show.value,
-    trigger: triggerRef.value,
-    popover: popoverRef.value
-  }),
-  ({ show, trigger, popover }) => {
-    stop_auto_update?.()
-    stop_auto_update = null
-    if (show && trigger && popover) {
-      stop_auto_update = autoUpdate(trigger, popover, update, { animationFrame: true })
-    }
-  },
-  { flush: 'post' }
-)
 </script>
 
 <template>
@@ -97,18 +92,18 @@ watch(
     class="ui-tooltip-trigger"
     @pointerenter="onPointerEnter"
     @pointerleave="onPointerLeave"
-    @focusin="onFocusIn"
+    @focusin="is_active = true"
     @focusout="is_active = false"
   >
     <slot></slot>
-    <Teleport v-if="should_show" :to="overlayTarget(PASSIVE_LAYER)">
+    <Teleport v-if="should_show" to="body">
       <div
         ref="ui-tooltip"
         data-testid="ui-tooltip"
         data-station="float"
         :data-multiline="is_multiline"
         :style="{ ...floatingStyles, maxWidth: `${max_chars}ch` }"
-        class="ui-tooltip ui-tooltip--visible rounded-4 text-sm text-center pointer-events-none select-none"
+        class="ui-tooltip ui-tooltip--visible rounded-4 text-sm text-center pointer-events-none z-102 select-none"
         :class="[is_multiline ? 'py-3 px-3' : 'py-1.5 px-2', 'bg-surface text-ink']"
       >
         <slot name="tooltip">{{ text }}</slot>

@@ -1,7 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { nextTick, ref } from 'vue'
+import { createApp, defineComponent, nextTick, ref } from 'vue'
 import { useCoverCarousel } from '@/views/study-session/composables/cover-carousel'
-import { mountComposable } from '@tests/helpers/mount-composable'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -29,10 +28,18 @@ vi.mock('@/utils/animations/cover-carousel', () => ({
  */
 function withSetup(composable) {
   let result
-  const app = mountComposable(() => {
-    result = composable()
-  })
-  return { result, unmount: () => app.unmount() }
+  let app
+
+  app = createApp(
+    defineComponent({
+      setup() {
+        result = composable()
+        return () => null
+      }
+    })
+  )
+  app.mount(document.createElement('div'))
+  return { result, unmount: () => app?.unmount() }
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────

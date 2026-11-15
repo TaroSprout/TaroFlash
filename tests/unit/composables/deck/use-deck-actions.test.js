@@ -1,4 +1,3 @@
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 
 const { upsertMock, canCreateDeck, mockWarn, mockModalOpen, mockNoticeError } = vi.hoisted(() => ({
@@ -25,7 +24,7 @@ vi.mock('@/composables/alert', () => ({
   useAlert: () => ({ warn: mockWarn })
 }))
 
-vi.mock('@/overlay/open', () => ({
+vi.mock('@/composables/overlay/use-overlay', () => ({
   useOverlay: () => ({ open: mockModalOpen })
 }))
 
@@ -72,14 +71,14 @@ describe('useDeckActions', () => {
       })
     })
 
-    test('opens the checkout overlay (placement) when the member confirms upgrade', async () => {
+    test('opens the checkout overlay (dialog presentation) when the member confirms upgrade', async () => {
       mockWarn.mockReturnValue(makeAlertResponse(Promise.resolve(true)))
 
       const { guardCreateDeck } = useDeckActions()
       await guardCreateDeck()
 
       expect(mockModalOpen).toHaveBeenCalledWith(expect.objectContaining({ name: 'Checkout' }), {
-        placement: dialogCardPlacement('md')
+        presentation: 'dialog'
       })
     })
 

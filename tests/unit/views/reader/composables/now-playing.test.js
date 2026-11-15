@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { ref } from 'vue'
+import { createApp, ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 
 const { collectionQueryMock, setNowPlayingMock, setPositionMock, setAudioModeMock, clearMock } =
@@ -20,7 +20,6 @@ vi.mock('@/platform/audio', () => ({
 }))
 
 import { useLessonNowPlaying } from '@/views/reader/composables/now-playing'
-import { mountComposable } from '@tests/helpers/mount-composable'
 
 function makePlayer() {
   return {
@@ -43,9 +42,13 @@ describe('useLessonNowPlaying', () => {
   let collection
 
   function mount() {
-    app = mountComposable(() => {
-      useLessonNowPlaying(player, lesson)
+    app = createApp({
+      setup() {
+        useLessonNowPlaying(player, lesson)
+        return () => {}
+      }
     })
+    app.mount(document.createElement('div'))
   }
 
   function lastHandlers() {

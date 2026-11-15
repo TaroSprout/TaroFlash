@@ -2,7 +2,6 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
-import { mountWithPinia } from '@tests/helpers/mount-with-pinia'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
@@ -35,7 +34,7 @@ vi.mock('@/sfx/bus', () => ({
   emitHoverSfx: vi.fn()
 }))
 
-vi.mock('@/overlay/open', () => ({
+vi.mock('@/composables/overlay/use-overlay', () => ({
   useOverlay: () => ({ open: mocks.modalOpen })
 }))
 
@@ -135,13 +134,6 @@ const WelcomeFooterStub = defineComponent({
   }
 })
 
-const LayoutFrameStub = defineComponent({
-  name: 'LayoutFrame',
-  setup(_props, { slots }) {
-    return () => h('div', { 'data-testid': 'layout-frame-stub' }, slots.default?.())
-  }
-})
-
 // ── Import ─────────────────────────────────────────────────────────────────────
 
 import WelcomeIndex from '@/views/welcome/index.vue'
@@ -151,17 +143,24 @@ import WelcomeIndex from '@/views/welcome/index.vue'
 function mountWelcome({ modalResponse = Promise.resolve(undefined) } = {}) {
   mocks.modalOpen.mockReturnValue({ result: modalResponse })
 
-  return mountWithPinia(WelcomeIndex, {
-    initialState: {},
-    stubs: {
-      Splash: SplashStub,
-      SectionFeatures: SectionFeaturesStub,
-      SectionPricing: SectionPricingStub,
-      SectionRoadmap: SectionRoadmapStub,
-      WelcomeFooter: WelcomeFooterStub,
-      LayoutFrame: LayoutFrameStub,
-      frame: LayoutFrameStub,
-      SignupDialog: true
+  return shallowMount(WelcomeIndex, {
+    global: {
+      plugins: [
+        createTestingPinia({
+          createSpy: vi.fn,
+          stubActions: false,
+          initialState: {}
+        })
+      ],
+      stubs: {
+        Splash: SplashStub,
+        SectionFeatures: SectionFeaturesStub,
+        SectionPricing: SectionPricingStub,
+        SectionRoadmap: SectionRoadmapStub,
+        WelcomeFooter: WelcomeFooterStub,
+        // Sign-up dialog — referenced but never rendered directly in this view
+        SignupDialog: true
+      }
     }
   })
 }
@@ -197,15 +196,6 @@ describe('WelcomeIndex', () => {
   test('renders the WelcomeFooter component', () => {
     const wrapper = mountWelcome()
     expect(wrapper.find('[data-testid="welcome-footer"]').exists()).toBe(true)
-  })
-
-  test('wraps the sections in a content column inside the layout frame', () => {
-    const wrapper = mountWelcome()
-    const content = wrapper.find('[data-testid="welcome"]').find('[data-testid="welcome__content"]')
-
-    expect(content.attributes('data-column')).toBe('content')
-    expect(content.find('[data-testid="splash"]').exists()).toBe(true)
-    expect(content.find('[data-testid="welcome-footer"]').exists()).toBe(true)
   })
 
   // ── openSignup sfx ────────────────────────────────────────────

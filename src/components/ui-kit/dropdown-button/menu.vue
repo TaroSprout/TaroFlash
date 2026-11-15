@@ -37,7 +37,7 @@ function onOptionTap(option: DropdownOption, e: MouseEvent) {
 
 <template>
   <div
-    class="bg-surface text-ink outline-line flex flex-col screen-fit-height overflow-y-auto rounded-(--btn-border-radius) p-1.5 text-(length:--btn-font-size) leading-(--btn-font-size--line-height) outline-1"
+    class="bg-surface text-ink outline-line flex flex-col overflow-hidden rounded-(--btn-border-radius) p-1.5 text-(length:--btn-font-size) leading-(--btn-font-size--line-height) outline-1"
     :class="`ui-kit-btn-tokens--${size}`"
     data-station="float"
     data-testid="dropdown-button__menu"
@@ -54,7 +54,7 @@ function onOptionTap(option: DropdownOption, e: MouseEvent) {
         <button
           type="button"
           :disabled="option.disabled"
-          class="group/option relative flex w-full shrink-0 cursor-pointer items-center gap-(--btn-gap) overflow-hidden rounded-[calc(var(--btn-border-radius)-6px)] py-(--btn-padding-y) px-[calc(var(--btn-padding-x)-6px)] text-start whitespace-nowrap data-[active=true]:bg-raised-tint data-[active=true]:text-ink disabled:cursor-default disabled:opacity-disabled"
+          class="group/option relative flex w-full cursor-pointer items-center gap-(--btn-gap) overflow-hidden rounded-[calc(var(--btn-border-radius)-6px)] py-(--btn-padding-y) px-[calc(var(--btn-padding-x)-6px)] text-start whitespace-nowrap data-[active=true]:bg-raised-tint data-[active=true]:text-ink disabled:cursor-default disabled:opacity-disabled"
           :data-active="option.selected || null"
           :data-tapping="tapping_value === option.value || null"
           data-testid="dropdown-button__option"

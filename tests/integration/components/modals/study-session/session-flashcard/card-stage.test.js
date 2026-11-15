@@ -1,7 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
-import { nextFrames } from '@tests/helpers/settle'
 import CardStage from '@/views/study-session/session-studying/card/card-stage.vue'
 import { PrimedGradeKey } from '@/views/study-session/session-studying/card/primed-grade-context'
 
@@ -169,6 +168,9 @@ const CardStub = defineComponent({
 function makeCard(id = 1) {
   return { id, deck_id: 1, front: 'Q', back: 'A', state: 'unreviewed' }
 }
+
+// Vue Transition JS hooks use 2x rAF even with :css="false".
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
 
 function mountCardStage(overrides = {}) {
   loading.value = overrides.loading ?? false
@@ -394,7 +396,7 @@ describe('CardStage', () => {
       active_card_el: el,
       covers: [{ id: 1 }, { id: 2 }]
     })
-    await nextFrames()
+    await nextFrame()
 
     expect(mockCycleCoverCard).toHaveBeenCalledWith(el, expect.any(Function))
   })
@@ -407,12 +409,12 @@ describe('CardStage', () => {
       active_card_el: el,
       covers: [{ id: 1 }, { id: 2 }]
     })
-    await nextFrames()
+    await nextFrame()
     const timeline = mockCycleCoverCard.mock.results.at(-1)?.value
 
     mock_active_card_el.value = undefined
     await nextTick()
-    await nextFrames()
+    await nextFrame()
 
     // No element left to reset — stopping the carousel only kills the in-flight timeline.
     expect(timeline.kill).toHaveBeenCalled()
@@ -426,7 +428,7 @@ describe('CardStage', () => {
       loading.value = false
       active_card.value = makeCard()
       display_side.value = 'cover'
-      await nextFrames()
+      await nextFrame()
 
       expect(mockCoverCardBeforeEnter).toHaveBeenCalled()
       expect(mockCoverCardEnter).toHaveBeenCalled()
@@ -437,7 +439,7 @@ describe('CardStage', () => {
       loading.value = false
       active_card.value = makeCard()
       display_side.value = 'front'
-      await nextFrames()
+      await nextFrame()
 
       expect(mockCoverCardBeforeEnter).not.toHaveBeenCalled()
       expect(mockCoverCardEnter).not.toHaveBeenCalled()
@@ -448,7 +450,7 @@ describe('CardStage', () => {
       loading.value = false
       active_card.value = makeCard()
       display_side.value = 'cover'
-      await nextFrames()
+      await nextFrame()
       const tween = mockCoverCardEnter.mock.results.at(-1)?.value
 
       wrapper.unmount()

@@ -7,7 +7,21 @@ const DIALOG_RISE = '200px' // structural geometry, not a vocabulary travel toke
 const SHEET_TRAVEL = '100%' // structural geometry, not a vocabulary travel token
 const POPUP_SCALE = 0.8 // structural geometry, not a vocabulary travel token
 
-export type OverlayMotion = 'rise' | 'pop'
+type OverlayMode = 'dialog' | 'popup'
+
+/** `data-overlay-mode` stamped by the surface; anything but `popup` is a dialog. */
+function readMode(el: HTMLElement): OverlayMode {
+  return el.dataset.overlayMode === 'popup' ? 'popup' : 'dialog'
+}
+
+/**
+ * True when the CSS downgrade variant has painted the sheet marker onto this
+ * element. Read from computed style so the timeline choice tracks the exact
+ * same `--breakpoint-*` tokens the `overlay-downgrade` variant keys off.
+ */
+function isDowngraded(el: HTMLElement): boolean {
+  return getComputedStyle(el).getPropertyValue('--overlay-downgraded').trim() === '1'
+}
 
 const dialogEnterMotion = defineMotion({
   from: { translateY: DIALOG_RISE, opacity: 0 },
@@ -57,16 +71,25 @@ const popupLeaveMotion = defineMotion({
   interrupt: 'snap-complete'
 })
 
-export function playEnter(el: HTMLElement, kind: OverlayMotion, is_sheet: boolean): MotionHandle {
-  if (kind === 'pop') return popupEnterMotion(el)
-  if (is_sheet) return sheetEnterMotion(el)
+/**
+ * Play an overlay's enter animation, dispatching on `data-overlay-mode`.
+ * Dialogs slide-and-fade, or rise from the bottom edge when the downgrade
+ * marker is set (sheet layout); popups spring-scale in.
+ */
+export function playEnter(el: HTMLElement): MotionHandle {
+  if (readMode(el) === 'popup') return popupEnterMotion(el)
+  if (isDowngraded(el)) return sheetEnterMotion(el)
 
   return dialogEnterMotion(el)
 }
 
-export function playLeave(el: HTMLElement, kind: OverlayMotion, is_sheet: boolean): MotionHandle {
-  if (kind === 'pop') return popupLeaveMotion(el)
-  if (is_sheet) return sheetLeaveMotion(el)
+/**
+ * Play an overlay's leave animation — the inverse of `playEnter`, dispatched
+ * the same way.
+ */
+export function playLeave(el: HTMLElement): MotionHandle {
+  if (readMode(el) === 'popup') return popupLeaveMotion(el)
+  if (isDowngraded(el)) return sheetLeaveMotion(el)
 
   return dialogLeaveMotion(el)
 }

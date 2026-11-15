@@ -7,7 +7,7 @@ import AvatarImage from './avatar-image.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import { AVATAR_KEYS } from './avatars'
 import { emitSfx } from '@/sfx/bus'
-import { useLayerContext } from '@/overlay'
+import { useOverlayContext } from '@/composables/overlay/overlay-context'
 
 type AvatarPickerModalProps = {
   selected?: string
@@ -16,7 +16,7 @@ type AvatarPickerModalProps = {
 const { selected } = defineProps<AvatarPickerModalProps>()
 
 const { t } = useI18n()
-const { close } = useLayerContext()
+const { close } = useOverlayContext()
 
 onMounted(() => {
   emitSfx('dialog.open-chime')

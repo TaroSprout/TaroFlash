@@ -1,8 +1,9 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mountWithPinia } from '@tests/helpers/mount-with-pinia'
+import { mount } from '@vue/test-utils'
+import { createTestingPinia } from '@pinia/testing'
 import { defineComponent, h } from 'vue'
 import FeedbackSubmitDialog from '@/components/feedback/feedback-submit-dialog.vue'
-import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
+import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 import { useNoticeStore } from '@/stores/notice-store'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
@@ -98,17 +99,19 @@ const UiButtonStub = defineComponent({
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountDialog(close = vi.fn()) {
-  const wrapper = mountWithPinia(FeedbackSubmitDialog, {
-    full: true,
-    provide: {
-      [dialogCardViewportKey]: { value: 'desktop' },
-      [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ close })
-    },
-    stubs: {
-      DialogCard: DialogCardStub,
-      UiInput: UiInputStub,
-      UiTextarea: UiTextareaStub,
-      UiButton: UiButtonStub
+  const wrapper = mount(FeedbackSubmitDialog, {
+    global: {
+      plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
+      provide: {
+        [dialogCardViewportKey]: { value: 'desktop' },
+        [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ close })
+      },
+      stubs: {
+        DialogCard: DialogCardStub,
+        UiInput: UiInputStub,
+        UiTextarea: UiTextareaStub,
+        UiButton: UiButtonStub
+      }
     }
   })
   return { wrapper, close }

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { overlayTarget } from '@/layout-context'
-import { useDockDeclaration } from '@/components/dock'
 import { computed, nextTick, onBeforeUnmount, provide, ref, useTemplateRef, watch } from 'vue'
 import { useLessonReader, lessonReaderKey } from './composables/lesson-reader'
 import { useReaderProgress } from './composables/reader-progress'
@@ -10,10 +8,11 @@ import { useReaderLocator } from './composables/reader-locator'
 import { useResizeFreeze } from './composables/resize-freeze'
 import { useReaderLayout } from './composables/reader-layout'
 import { useReaderPhase } from './composables/reader-phase'
-import { useReaderPageContent } from './composables/page-content'
 import { useWordSelection, type WordRange } from '@/composables/audio-reader/word-selection'
 import { spreadOfPage } from '@/utils/reader/spread'
 import { dockStyle, paddingStyle, READER_FRAME_CLASS, readerVars } from '@/utils/reader/layout'
+import { pageSlices } from '@/utils/reader/slices'
+import { pageBandSentence, sentenceOfWordMap } from '@/utils/reader/band'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import BookMeasure from './book-measure.vue'
 import PageStrip from './page-strip.vue'
@@ -22,6 +21,7 @@ import ReaderControls from './controls.vue'
 import ReaderSettings from './reader-settings.vue'
 import ReaderSkeleton from './skeleton.vue'
 import TranslationBand from './translation-band.vue'
+import type { SentenceWords } from '@/utils/transcript'
 import TermSheet from './term-popover/term-sheet.vue'
 
 type ReaderProps = {
@@ -30,8 +30,6 @@ type ReaderProps = {
 }
 
 const { collectionId, lessonId } = defineProps<ReaderProps>()
-
-useDockDeclaration(() => ({ back_key: true, bottom_dock: null, side_dock: { top: [], foot: [] } }))
 
 const collection_id = computed(() => Number(collectionId))
 const lesson_id = computed(() => Number(lessonId))
@@ -84,7 +82,7 @@ const { viewport_width, viewport_height, stage } = useResizeFreeze({
   phase: () => phase.value
 })
 
-const layout = useReaderLayout({ width: viewport_width, height: viewport_height, el: viewport })
+const layout = useReaderLayout({ width: viewport_width, height: viewport_height })
 // On desktop the controls show the settings as a popover; the sheet is mobile's.
 const is_mobile = computed(() => layout.value.mode === 'phone')
 const two_page = computed(() => layout.value.two_page)
@@ -187,14 +185,6 @@ const selectionApi = useWordSelection({
   matchRangeAt
 })
 
-const { bandOfPage, slicesForPage } = useReaderPageContent({
-  pages,
-  pageFootprints,
-  paragraphs: shown_paragraphs,
-  sentences: shown_sentences,
-  active_word: () => active_word.value
-})
-
 // A press on the page while the desktop settings popover is open closes it, and only
 // that. Word selection swallows clicks inside the page, so the popover's own
 // outside-click check never sees them.
@@ -210,6 +200,30 @@ function onViewportPointerDown(event: PointerEvent) {
 // A phone keeps a tighter gap above its controls, and stacks the times under the track.
 const reader_style = computed(() => readerVars(layout.value))
 
+const sentence_of_word = computed(() => sentenceOfWordMap(shown_sentences.value))
+
+// Each primary page carries its own band, so a page slides in with its translation
+// already showing.
+function bandOfPage(page_index: number) {
+  const footprint = pageFootprints.value[page_index] ?? 0
+  const page = pages.value[page_index]
+
+  if (!page || page.empty || footprint <= 0) return null
+
+  return { height: footprint, translation: sentenceOfPage(page_index)?.translation ?? null }
+}
+
+// The sentence a page's band translates (see pageBandSentence): the one the audio is
+// on, whatever page is showing.
+function sentenceOfPage(page_index: number): SentenceWords | null {
+  return pageBandSentence(
+    pages.value[page_index],
+    sentence_of_word.value.get(active_word.value) ?? null,
+    shown_sentences.value,
+    sentence_of_word.value
+  )
+}
+
 async function reflowLayout() {
   await nextTick()
   applyLayout()
@@ -223,6 +237,14 @@ function applyLayout() {
   measure_key.value = layout.value.key
 }
 
+function slicesForPage(page_index: number) {
+  const page = pages.value[page_index]
+
+  if (!page || page.empty) return []
+
+  return pageSlices(shown_paragraphs.value, page.word_start_index, page.word_end_index)
+}
+
 function matchRangeAt(index: number): WordRange | null {
   const match = matches.value.get(index)
   return match ? { lo: match.lo, hi: match.hi } : null
@@ -232,13 +254,7 @@ watch(layout, reflowLayout, { immediate: true })
 </script>
 
 <template>
-  <section
-    data-testid="reader"
-    data-column="reader"
-    class="relative"
-    :class="READER_FRAME_CLASS"
-    :style="reader_style"
-  >
+  <section data-testid="reader" class="relative" :class="READER_FRAME_CLASS" :style="reader_style">
     <div
       ref="viewport"
       data-testid="reader__viewport"
@@ -333,27 +349,21 @@ watch(layout, reflowLayout, { immediate: true })
       @play-from-here="playFromHere"
     />
 
-    <Teleport defer :to="overlayTarget('stack')">
-      <transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
+    <transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
+      <div
+        v-if="settings_open && is_mobile"
+        data-testid="reader__settings"
+        class="fixed inset-0 z-40 flex items-end justify-center sm:items-center"
+      >
+        <div class="absolute inset-0 bg-ink/20" @pointerdown.self="settings_open = false" />
         <div
-          v-if="settings_open && is_mobile"
-          data-testid="reader__settings"
-          class="pointer-events-auto fixed inset-0 z-40 flex items-end justify-center @min-[640px]/stack:items-center"
+          data-station="float"
+          class="relative max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-7 bg-surface px-safe-[var(--dock-px,0px)] pt-(--dock-pt) pb-safe-0 shadow-lg ring-1 ring-line sm:rounded-7"
         >
-          <div
-            data-testid="reader__settings-backdrop"
-            class="absolute inset-0 bg-ink/20"
-            @pointerdown.self="settings_open = false"
-          />
-          <div
-            data-station="float"
-            class="relative max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-7 bg-surface px-safe-[var(--dock-px,0px)] pt-(--dock-pt) pb-safe-0 shadow-lg ring-1 ring-line @min-[640px]/stack:rounded-7"
-          >
-            <reader-settings :player="player" @close="settings_open = false" />
-          </div>
+          <reader-settings :player="player" @close="settings_open = false" />
         </div>
-      </transition>
-    </Teleport>
+      </div>
+    </transition>
 
     <audio ref="audio" data-testid="reader__audio" :src="audio_url ?? undefined" class="hidden" />
   </section>

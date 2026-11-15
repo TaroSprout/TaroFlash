@@ -108,48 +108,6 @@ describe('ToastNotice', () => {
     expect(wrapper.find('[data-testid="ui-kit-notice-toast__close"]').exists()).toBe(true)
   })
 
-  describe('width by layout mode', () => {
-    const hosts = []
-
-    afterEach(() => {
-      while (hosts.length) hosts.pop().remove()
-    })
-
-    async function widthIn(layout_mode) {
-      const host = document.createElement('div')
-      host.dataset.layoutMode = layout_mode
-      host.style.cssText = 'width: 600px; display: flex; flex-direction: column;'
-      document.body.appendChild(host)
-      hosts.push(host)
-      const wrapper = shallowMount(ToastNotice, {
-        props: { notice: makeNotice({}) },
-        attachTo: host,
-        global: { stubs: { UiIcon: UiIconStub, UiButton: UiButtonStub } }
-      })
-      mounted_wrappers.push(wrapper)
-      await flushPromises()
-      const width = getComputedStyle(
-        wrapper.find('[data-testid="ui-kit-notice-toast"]').element
-      ).width
-      return width
-    }
-
-    test('fills the available width on a bottom dock', async () => {
-      const width = await widthIn('bottom-dock')
-      expect(width).toBe('600px')
-    })
-
-    test('is 288px wide on a side dock', async () => {
-      const width = await widthIn('side-dock')
-      expect(width).toBe('288px')
-    })
-
-    test('is 288px wide on desktop', async () => {
-      const width = await widthIn('desktop')
-      expect(width).toBe('288px')
-    })
-  })
-
   test('stamps the constant data-station="float"', async () => {
     const wrapper = await mountToast(makeNotice({}))
     expect(wrapper.find('[data-testid="ui-kit-notice-toast"]').attributes('data-station')).toBe(

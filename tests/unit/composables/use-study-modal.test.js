@@ -1,4 +1,3 @@
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { useStudyModal } from '@/views/study-session/composables/study-modal'
 import StudySession from '@/views/study-session/index.vue'
@@ -7,7 +6,7 @@ import StudySession from '@/views/study-session/index.vue'
 
 const { mockOpen } = vi.hoisted(() => ({ mockOpen: vi.fn() }))
 
-vi.mock('@/overlay/open', () => ({
+vi.mock('@/composables/overlay/use-overlay', () => ({
   useOverlay: vi.fn(() => ({ open: mockOpen }))
 }))
 
@@ -24,7 +23,7 @@ describe('useStudyModal', () => {
     start([1])
 
     expect(mockOpen).toHaveBeenCalledWith(StudySession, {
-      placement: dialogCardPlacement('lg'),
+      presentation: 'popup',
       open_sfx: 'notice.info',
       props: { deck_ids: [1] }
     })

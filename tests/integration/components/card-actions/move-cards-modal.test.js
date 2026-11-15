@@ -192,7 +192,7 @@ const ScrollBarStub = defineComponent({
 
 import MoveCardsModal from '@/components/card-actions/move-cards-modal.vue'
 import { useNoticeStore } from '@/stores/notice-store'
-import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
+import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
 function makeCard(overrides = {}) {

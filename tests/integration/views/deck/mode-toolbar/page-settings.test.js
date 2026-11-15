@@ -1,18 +1,41 @@
-import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { mount, flushPromises, DOMWrapper } from '@vue/test-utils'
-import { createTestingPinia } from '@pinia/testing'
+import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
+import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 
-vi.mock('@/utils/animations/overlay', () => ({
-  playEnter: vi.fn(() => ({ done: Promise.resolve() })),
-  playLeave: vi.fn(() => ({ done: Promise.resolve() }))
+const { mockUseMatchMedia } = vi.hoisted(() => ({
+  mockUseMatchMedia: vi.fn()
 }))
 
-vi.mock('@/utils/animations/popover', () => ({
-  popoverFade: vi.fn(() => ({ done: Promise.resolve() })),
-  popoverPopIn: vi.fn(() => ({ done: Promise.resolve() })),
-  popoverPopOut: vi.fn(() => ({ done: Promise.resolve() }))
+vi.mock('@/composables/ui/media-query', () => ({
+  useMatchMedia: mockUseMatchMedia
 }))
+
+// Stub UiPopover so we control open/close behavior without real floating UI or
+// Teleport. The stub renders the trigger/default/arrow slots, and exposes a
+// `data-open` attribute so tests can inspect open state via the prop. It also
+// emits the "close" event when a test triggers it.
+const UiPopoverStub = defineComponent({
+  name: 'UiPopover',
+  inheritAttrs: false,
+  props: ['open', 'position', 'gap', 'transition_duration', 'shadow', 'teleport'],
+  emits: ['close'],
+  setup(props, { slots }) {
+    const attrs = useAttrs()
+    return () =>
+      h(
+        'div',
+        {
+          'data-testid': attrs['data-testid'] ?? 'ui-popover-stub',
+          'data-open': String(props.open)
+        },
+        [
+          h('div', { 'data-testid': 'popover-trigger-slot' }, slots.trigger?.()),
+          h('div', { 'data-testid': 'popover-default-slot' }, slots.default?.()),
+          h('div', { 'data-testid': 'popover-arrow-slot' }, slots.arrow?.())
+        ]
+      )
+  }
+})
 
 // UiButton emits 'press' on click so parent @press handlers fire.
 const UiButtonStub = defineComponent({
@@ -40,123 +63,113 @@ const PageSettingsPanelStub = defineComponent({
 
 import PageSettings from '@/views/deck/mode-toolbar/page-settings.vue'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
-import { useOverlayStore } from '@/overlay/stack'
-import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
-
-let pinia
-let mounted = []
 
 function makeShell({ is_open = false } = {}) {
-  const is_desktop_page_settings_open = ref(is_open)
+  const is_page_settings_open = ref(is_open)
   const openPageSettings = vi.fn(() => {
-    is_desktop_page_settings_open.value = true
+    is_page_settings_open.value = true
   })
   const closePageSettings = vi.fn(() => {
-    is_desktop_page_settings_open.value = false
+    is_page_settings_open.value = false
   })
-  return { is_desktop_page_settings_open, openPageSettings, closePageSettings }
+  return { is_page_settings_open, openPageSettings, closePageSettings }
 }
 
-async function mountPageSettings(shell = makeShell()) {
-  pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
-  const wrapper = mount(PageSettings, {
-    attachTo: document.body,
-    global: {
-      plugins: [pinia],
-      provide: { [deckViewShellKey]: shell },
-      stubs: { UiButton: UiButtonStub, PageSettingsPanel: PageSettingsPanelStub }
-    }
-  })
-  mounted.push(wrapper)
-  await flushPromises()
-  return { wrapper, shell }
+function mountPageSettings(shell = makeShell(), { is_mobile = false } = {}) {
+  mockUseMatchMedia.mockReturnValue(ref(is_mobile))
+  return {
+    wrapper: shallowMount(PageSettings, {
+      global: {
+        provide: { [deckViewShellKey]: shell },
+        stubs: {
+          UiPopover: UiPopoverStub,
+          UiButton: UiButtonStub,
+          PageSettingsPanel: PageSettingsPanelStub
+        }
+      }
+    }),
+    shell
+  }
 }
-
-const inDocument = (selector) => new DOMWrapper(document.body).find(selector)
 
 describe('PageSettings (mode-toolbar)', () => {
   beforeEach(() => {
-    mountOverlayLayers()
-  })
-
-  afterEach(() => {
-    while (mounted.length > 0) mounted.pop().unmount()
-    removeOverlayLayers()
+    mockUseMatchMedia.mockReset()
   })
 
   // ── Trigger toggle ────────────────────────────────────────────────────────
 
-  test('clicking the trigger opens the shared page settings state and the layer', async () => {
-    const { wrapper, shell } = await mountPageSettings()
-
-    await wrapper.find('[data-testid="page-settings__trigger"]').trigger('click')
-    await flushPromises()
-
+  test('clicking the trigger opens the shared page settings state', async () => {
+    const { wrapper, shell } = mountPageSettings()
+    const trigger = wrapper.find('[data-testid="page-settings__trigger"]')
+    await trigger.trigger('click')
     expect(shell.openPageSettings).toHaveBeenCalledOnce()
-    expect(useOverlayStore(pinia).layers).toHaveLength(1)
+    expect(wrapper.find('[data-testid="page-settings"]').attributes('data-open')).toBe('true')
   })
 
   test('clicking the trigger again closes it', async () => {
-    const { wrapper, shell } = await mountPageSettings()
+    const { wrapper, shell } = mountPageSettings()
     const trigger = wrapper.find('[data-testid="page-settings__trigger"]')
-
     await trigger.trigger('click')
     await trigger.trigger('click')
-    await flushPromises()
-
     expect(shell.closePageSettings).toHaveBeenCalledOnce()
-    expect(useOverlayStore(pinia).layers).toHaveLength(0)
+    expect(wrapper.find('[data-testid="page-settings"]').attributes('data-open')).toBe('false')
   })
 
-  test('opens as a light layer below its trigger', async () => {
-    const { wrapper } = await mountPageSettings(makeShell({ is_open: true }))
-
-    const [layer] = useOverlayStore(pinia).layers
-    expect(layer.weight).toBe('light')
-    expect(layer.placement.side).toBe('bottom')
-    expect(layer.placement.anchor()).toBe(wrapper.find('[data-testid="page-settings"]').element)
-  })
-
-  test('the panel stamps the constant data-station="float"', async () => {
-    await mountPageSettings(makeShell({ is_open: true }))
-
-    expect(inDocument('[data-testid="page-settings__panel"]').attributes('data-station')).toBe(
+  test('the panel stamps the constant data-station="float"', () => {
+    const { wrapper } = mountPageSettings()
+    expect(wrapper.find('[data-testid="page-settings__panel"]').attributes('data-station')).toBe(
       'float'
     )
   })
 
-  test('opens no layer while the shell flag is false', async () => {
-    await mountPageSettings(makeShell({ is_open: false }))
+  // ── desktop_open gating ───────────────────────────────────────
+  // Regression: the desktop popover is only CSS-hidden below `md`, still
+  // mounted — so its own `open` prop must be false on mobile even when the
+  // shared is_page_settings_open flag is true (set by the mobile footer's
+  // panel), or its outside-click listener treats footer taps as "click outside".
 
-    expect(useOverlayStore(pinia).layers).toHaveLength(0)
+  test('desktop_open is false on mobile even when is_page_settings_open is true', () => {
+    const shell = makeShell({ is_open: true })
+    const { wrapper } = mountPageSettings(shell, { is_mobile: true })
+    expect(wrapper.find('[data-testid="page-settings"]').attributes('data-open')).toBe('false')
   })
 
-  test('trigger data-active follows the shell flag', async () => {
-    const { wrapper, shell } = await mountPageSettings()
-    const trigger = wrapper.find('[data-testid="page-settings__trigger"]')
-    expect(trigger.attributes('data-active')).toBe('false')
+  test('desktop_open is true above mobile when is_page_settings_open is true', () => {
+    const shell = makeShell({ is_open: true })
+    const { wrapper } = mountPageSettings(shell, { is_mobile: false })
+    expect(wrapper.find('[data-testid="page-settings"]').attributes('data-open')).toBe('true')
+  })
 
-    shell.openPageSettings()
-    await flushPromises()
+  test('desktop_open is false above mobile when is_page_settings_open is false', () => {
+    const shell = makeShell({ is_open: false })
+    const { wrapper } = mountPageSettings(shell, { is_mobile: false })
+    expect(wrapper.find('[data-testid="page-settings"]').attributes('data-open')).toBe('false')
+  })
 
-    expect(trigger.attributes('data-active')).toBe('true')
+  // ── data-active on trigger tracks desktop_open ─────────────────────────────
+
+  test('trigger data-active reflects desktop_open, not raw is_page_settings_open', () => {
+    const shell = makeShell({ is_open: true })
+    const { wrapper } = mountPageSettings(shell, { is_mobile: true })
+    expect(wrapper.find('[data-testid="page-settings__trigger"]').attributes('data-active')).toBe(
+      'false'
+    )
   })
 
   // ── Panel content delegation ────────────────────────────────────────────────
 
-  test('renders page-settings-panel inside the popover', async () => {
-    await mountPageSettings(makeShell({ is_open: true }))
-
-    expect(inDocument('[data-testid="page-settings-panel-stub"]').exists()).toBe(true)
+  test('renders page-settings-panel inside the popover', () => {
+    const { wrapper } = mountPageSettings()
+    expect(wrapper.find('[data-testid="page-settings-panel-stub"]').exists()).toBe(true)
   })
 
-  test.each(['esc', 'outside'])('a %s close request calls closePageSettings', async (reason) => {
-    const { shell } = await mountPageSettings(makeShell({ is_open: true }))
-    const store = useOverlayStore(pinia)
+  // ── Popover close handler ─────────────────────────────────────────────────
 
-    await store.requestClose(store.layers[0].id, reason)
-    await flushPromises()
-
+  test('popover close event calls closePageSettings (covers the close handler)', async () => {
+    const { wrapper, shell } = mountPageSettings()
+    await wrapper.find('[data-testid="page-settings__trigger"]').trigger('click')
+    await wrapper.findComponent({ name: 'UiPopover' }).vm.$emit('close')
     expect(shell.closePageSettings).toHaveBeenCalledOnce()
   })
 })

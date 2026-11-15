@@ -15,11 +15,7 @@ function onSettingsClicked() {
 </script>
 
 <template>
-  <deck-thumbnail
-    class="relative w-(--card-w-md) side-dock:w-[200px] side-dock:[@media(height<450px)]:w-[128px] side-dock:max-content-2xs:w-[220px]"
-    :deck="deck"
-    @press="onSettingsClicked"
-  >
+  <deck-thumbnail class="relative w-(--card-w-md)" :deck="deck" @press="onSettingsClicked">
     <template #actions>
       <ui-button
         data-testid="deck-hero__settings-button"

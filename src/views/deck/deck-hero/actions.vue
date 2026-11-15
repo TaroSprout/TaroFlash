@@ -4,9 +4,8 @@ import StudyButton from './study-button.vue'
 import SearchBar from '@/views/deck/search-bar.vue'
 import { computed, inject, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import UiButton from '@/components/ui-kit/button.vue'
-import { cardSearchKey, useCardEditMenu, useEditorSurface } from '@/views/deck/composables'
-import { useLayoutContext } from '@/layout-context'
+import { cardSearchKey, useCardEditMenu } from '@/views/deck/composables'
+import { useMatchMedia } from '@/composables/ui/media-query'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 
 type ActionsProps = {
@@ -20,20 +19,12 @@ const { deck, isSelecting = false } = defineProps<ActionsProps>()
 
 const { t } = useI18n()
 const menu = useCardEditMenu()
-const surface = useEditorSurface()
 const edit_action = useTemplateRef<HTMLElement>('edit_action')
-const { answer } = useLayoutContext()
+const is_mobile = useMatchMedia('w<md')
 const { is_searching } = inject(cardSearchKey)!
-
-const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
-const is_bottom_dock = computed(() => answer.value?.layout_mode === 'bottom-dock')
 
 // Either mode turns the button into a yellow "stop …" toggle.
 const is_active_mode = computed(() => menu.is_editing.value || menu.is_rearranging.value)
-
-const shows_edit_key = computed(
-  () => is_bottom_dock.value && !is_active_mode.value && !is_searching.value
-)
 
 const edit_label = computed(() => {
   if (menu.is_editing.value) return t('deck-view.actions.stop-editing')
@@ -44,9 +35,9 @@ const edit_label = computed(() => {
 </script>
 
 <template>
-  <div data-testid="deck-hero__actions" class="w-full flex flex-row desktop:flex-col gap-2">
+  <div data-testid="deck-hero__actions" class="w-full flex flex-row xl:flex-col gap-2">
     <div
-      v-if="!is_desktop"
+      v-if="is_mobile"
       data-testid="deck-hero__mobile-actions"
       class="relative flex w-full flex-row items-center gap-2"
     >
@@ -63,23 +54,6 @@ const edit_label = computed(() => {
           <div data-testid="deck-hero__study-action" class="pointer-events-auto min-w-0 flex-1">
             <study-button :deck="deck" :disabled="isSelecting" />
           </div>
-
-          <div
-            v-if="shows_edit_key"
-            data-testid="deck-hero__edit-key"
-            class="pointer-events-auto shrink-0"
-          >
-            <ui-button
-              data-testid="deck-hero__edit-button"
-              icon-left="edit"
-              icon-only
-              size="xl"
-              :disabled="isSelecting"
-              @press="surface.startEditing()"
-            >
-              {{ t('deck-view.actions.edit-cards') }}
-            </ui-button>
-          </div>
         </div>
       </Transition>
     </div>
@@ -89,10 +63,10 @@ const edit_label = computed(() => {
     </div>
 
     <div
-      v-if="is_desktop"
+      v-if="!is_mobile"
       ref="edit_action"
       data-testid="deck-hero__edit-action"
-      class="shrink-0 desktop:w-full"
+      class="shrink-0 xl:w-full"
     >
       <ui-dropdown-button
         data-testid="overview-panel__settings-button"

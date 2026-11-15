@@ -1,12 +1,8 @@
-import { onScopeDispose, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { onScopeDispose, toValue, watch } from 'vue'
+import type { MaybeRefOrGetter } from 'vue'
 import { useLessonCollectionQuery } from '@/api/lessons'
-import {
-  clearNowPlaying,
-  setAudioMode,
-  setNowPlaying,
-  setPosition,
-  type NowPlayingHandlers
-} from '@/platform/audio'
+import { clearNowPlaying, setAudioMode, setNowPlaying, setPosition } from '@/platform/audio'
+import type { NowPlayingHandlers } from '@/platform/audio'
 import type { AudioPlayer } from './audio-player'
 
 // The Now Playing card's artwork, the app icon.

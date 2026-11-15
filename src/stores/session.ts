@@ -44,7 +44,7 @@ import { useTaroPhoneStore } from '@/stores/taro-phone'
 import { clearPersistedSession } from '@/views/study-session/composables/session-persistence'
 import { consumeReturnDestination } from '@/composables/auth/return-destination'
 import { useTracking } from '@/composables/tracking'
-import { useOverlayStore } from '@/overlay'
+import { useOverlayStore } from '@/stores/overlay-stack'
 
 /** Why a session was torn down without the member asking to log out. */
 export type ForceLogoutReason = 'expired' | 'account-deleted'

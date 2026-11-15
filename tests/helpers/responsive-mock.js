@@ -29,8 +29,7 @@ export const responsiveMockModule = {
     if (query.includes('&')) return has_sidebar
     if (query.startsWith('w<')) return is_mobile
     return ref(false)
-  },
-  useMediaQuery: () => ref(false)
+  }
 }
 
 export function setSidebar(v) {

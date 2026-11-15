@@ -1,43 +1,30 @@
 import '@/styles/main.css'
 import { describe, test, expect, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import { settleFrames } from '@tests/helpers/settle'
+import { mount, flushPromises } from '@vue/test-utils'
 import { page } from 'vite-plus/test/browser/context'
-import { computed } from 'vue'
 import ReaderSkeleton from '@/views/reader/skeleton.vue'
-import { readerLayoutKey } from '@/views/reader/composables/reader-layout'
-import { readerLayout } from '@/utils/reader/layout'
 
 let wrapper
-let hosts = []
 
-afterEach(() => {
-  wrapper?.unmount()
-  hosts.forEach((host) => host.remove())
-  hosts = []
-})
+afterEach(() => wrapper?.unmount())
 
 async function mountIn(width, gutter = 0) {
   const host = document.createElement('div')
-  host.style.cssText = `width: ${width}px; --header-height: 0px; --content-padding: ${gutter}px`
+  host.style.cssText = `width: ${width}px; --nav-height: 0px; --page-px: ${gutter}px`
   document.body.appendChild(host)
-  hosts.push(host)
   wrapper = mount(ReaderSkeleton, { attachTo: host })
-  await settleFrames()
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  await flushPromises()
   return wrapper
 }
 
 describe('ReaderSkeleton', () => {
   test('wears the reader frame, so its viewport is the reader viewport', () => {
-    const host = document.createElement('div')
-    host.style.setProperty('--header-height', '80px')
-    document.body.appendChild(host)
-    hosts.push(host)
-    wrapper = mount(ReaderSkeleton, { attachTo: host })
+    wrapper = mount(ReaderSkeleton)
 
-    const frame = wrapper.find('[data-testid="reader-skeleton"]').element
-
-    expect(frame.getBoundingClientRect().height).toBe(window.innerHeight - 80 - 24)
+    expect(wrapper.find('[data-testid="reader-skeleton"]').classes()).toContain(
+      'h-[calc(100dvh-var(--nav-height))]'
+    )
   })
 
   test('draws nothing inside until its viewport is measured', () => {
@@ -59,7 +46,7 @@ describe('ReaderSkeleton', () => {
   describe('on a phone on its side', () => {
     afterEach(() => page.viewport(414, 896))
 
-    test('adds no side padding on a short window, so two pages fit', async () => {
+    test("drops the app's gutter on a short window, so two pages fit", async () => {
       // A Duo open beside its 107px safe area: the app gets 783 × 626.
       await page.viewport(783, 626)
       await mountIn(783, 56)
@@ -69,53 +56,12 @@ describe('ReaderSkeleton', () => {
       expect(wrapper.find('[data-testid="reader-skeleton__secondary"]').exists()).toBe(true)
     })
 
-    test('adds no side padding of its own on a window tall enough not to be compact', async () => {
+    test('keeps the gutter on a window tall enough not to be compact', async () => {
       await page.viewport(783, 900)
       await mountIn(783, 56)
 
       const frame = wrapper.find('[data-testid="reader-skeleton"]').element
-      expect(getComputedStyle(frame).paddingLeft).toBe('0px')
-    })
-  })
-
-  describe('column ownership', () => {
-    test('without a reader it is its own reader column', () => {
-      wrapper = mount(ReaderSkeleton)
-
-      expect(wrapper.find('[data-testid="reader-skeleton"]').attributes('data-column')).toBe(
-        'reader'
-      )
-    })
-
-    test('inside a reader it leaves the column to the reader', () => {
-      const layout = computed(() =>
-        readerLayout({ width: 1000, height: 800, screen: 'lg', text_size: 'medium' })
-      )
-      wrapper = mount(ReaderSkeleton, { global: { provide: { [readerLayoutKey]: layout } } })
-
-      expect(wrapper.find('[data-testid="reader-skeleton"]').attributes('data-column')).toBe(
-        undefined
-      )
-    })
-
-    test('inside a reader it lays its pages out from the reader layout', async () => {
-      const layout = computed(() =>
-        readerLayout({ width: 1000, height: 800, screen: 'lg', text_size: 'medium' })
-      )
-      const host = document.createElement('div')
-      host.setAttribute('data-column', 'reader')
-      host.style.cssText = 'width: 1000px; --header-height: 0px'
-      document.body.appendChild(host)
-      hosts.push(host)
-      wrapper = mount(ReaderSkeleton, {
-        attachTo: host,
-        global: { provide: { [readerLayoutKey]: layout } }
-      })
-      await settleFrames()
-
-      const primary = wrapper.find('[data-testid="reader-skeleton__primary"]')
-      expect(primary.element.style.width).toBe(`${layout.value.page_width}px`)
-      expect(wrapper.find('[data-testid="reader-skeleton__secondary"]').exists()).toBe(true)
+      expect(getComputedStyle(frame).paddingLeft).toBe('56px')
     })
   })
 })

@@ -8,7 +8,7 @@ import ModeImport from '@/views/deck/mode-toolbar/mode-import.vue'
 import { computed, inject } from 'vue'
 import { cardEditorKey } from '@/views/deck/composables'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
-import { useLayoutContext } from '@/layout-context'
+import { useMatchMedia } from '@/composables/ui/media-query'
 import {
   scaleFadeEnter,
   scaleFadeLeave,
@@ -27,9 +27,10 @@ const { deck, hideActions = false } = defineProps<DeckHeroProps>()
 const editor = inject(cardEditorKey, null)
 const shell = inject(deckViewShellKey, null)
 const is_selecting = editor?.selection.is_selecting
-const { answer } = useLayoutContext()
-
-const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
+// The hero is only sticky from xl up (see deck/index.vue) — below that the
+// bulk-actions overlay has nothing stable to float above, so bulk-select
+// there is handled elsewhere (mobile dock below md, mode-view between).
+const is_desktop = useMatchMedia('w>=xl')
 
 const panel = computed(() => {
   if (shell?.mode.value === 'import') return 'import'
@@ -41,18 +42,18 @@ const panel = computed(() => {
 <template>
   <div
     data-testid="deck-hero"
-    class="flex max-w-full flex-col items-center gap-6 side-dock:flex-row side-dock:items-end side-dock:max-content-2xs:flex-col side-dock:max-content-2xs:items-start side-dock:max-content-2xs:gap-4 desktop:w-max desktop:flex-col desktop:items-start"
+    class="flex max-w-full flex-col items-center gap-6 md:flex-row md:items-end xl:w-max xl:flex-col xl:items-start"
   >
     <thumbnail :deck="deck" />
 
     <div
       data-testid="deck-hero__details-wrap"
-      class="flex w-full flex-col gap-6 side-dock:min-w-0 side-dock:max-w-[380px] side-dock:flex-1 side-dock:max-content-2xs:gap-4 desktop:flex-none"
+      class="flex w-full flex-col gap-6 md:min-w-0 md:flex-1 xl:flex-none"
     >
       <deck-details :deck="deck" />
 
       <Transition :css="false" @enter="scaleFadeEnter" @leave="scaleFadeLeave">
-        <mode-import v-if="panel === 'import'" class="hidden desktop:block" />
+        <mode-import v-if="panel === 'import'" class="max-md:hidden" />
       </Transition>
 
       <div
@@ -74,10 +75,7 @@ const panel = computed(() => {
         </Transition>
 
         <Transition :css="false" @enter="scaleFadeEnter" @leave="scaleFadeLeave">
-          <import-panel
-            v-if="panel === 'import'"
-            class="col-start-1 row-start-1 hidden desktop:block"
-          />
+          <import-panel v-if="panel === 'import'" class="col-start-1 row-start-1 max-md:hidden" />
         </Transition>
       </div>
     </div>

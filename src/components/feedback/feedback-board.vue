@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { useI18n } from 'vue-i18n'
 import { useTemplateRef, watch } from 'vue'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
@@ -8,22 +7,20 @@ import FeedbackCard from './feedback-card.vue'
 import FeedbackSkeleton from './skeleton.vue'
 import FeedbackSubmitDialog from './feedback-submit-dialog.vue'
 import { useFeedbackItemsQuery } from '@/api/feedback'
-import { useOverlay, useLayerContext } from '@/overlay'
+import { useOverlay } from '@/composables/overlay/use-overlay'
+import { useOverlayContext } from '@/composables/overlay/overlay-context'
 import { emitSfx } from '@/sfx/bus'
 import { shake } from '@/utils/animations/shake'
 
 const { t } = useI18n()
 const { open } = useOverlay()
-const { dismiss } = useLayerContext()
+const { dismiss } = useOverlayContext()
 const { data: items, status, refetch } = useFeedbackItemsQuery()
 const error_message = useTemplateRef<HTMLElement>('error_message')
 
 function onSubmitPress() {
   emitSfx('dialog.open-chime')
-
-  const placement = dialogCardPlacement('lg')
-
-  open(FeedbackSubmitDialog, { placement })
+  open(FeedbackSubmitDialog, { presentation: 'popup' })
 }
 
 // A repeat failure holds `status` at 'error' on both sides, so check it after the refetch
@@ -49,14 +46,15 @@ watch(status, (current) => {
   <app-window
     data-testid="feedback-board"
     data-palette="green"
-    class="h-196 w-170! overlay-downgrade-flush:w-full! [--scroll-content-inset:--spacing(5)] window-msm:[&_[data-column=window]>*]:[--scroll-content-inset:--spacing(20)]"
+    class="msm:h-196 msm:w-170 [--scroll-content-inset:1.25rem] msm:[--scroll-content-inset:5rem]"
+    sheet_at="w<msm | h<md"
     :title="t('feedback-board.title')"
     scroll_body
-    @close="dismiss()"
+    @close="dismiss"
   >
     <div
       data-testid="feedback-board__body"
-      class="flex flex-col gap-5 pr-(--scroll-content-pad-end) pl-5 window-msm:pl-20"
+      class="flex flex-col gap-5 pr-(--scroll-content-pad-end) pl-5 msm:pl-20"
     >
       <div data-testid="feedback-board__list" class="flex flex-col gap-2">
         <p data-testid="feedback-board__intro" class="text-ink-muted pb-3 text-base text-center">
@@ -104,7 +102,7 @@ watch(status, (current) => {
     </div>
 
     <template #footer>
-      <div data-testid="feedback-board__actions" class="px-5 pt-2 pb-6 window-msm:px-20">
+      <div data-testid="feedback-board__actions" class="px-5 pt-2 pb-6 msm:px-20">
         <ui-button
           data-testid="feedback-board__submit-button"
           data-palette="green"

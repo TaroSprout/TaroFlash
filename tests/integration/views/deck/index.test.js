@@ -1,9 +1,6 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { page } from 'vite-plus/test/browser/context'
-import '@/styles/main.css'
 import { defineComponent, h, ref, computed, isRef } from 'vue'
-import { createTestingPinia } from '@pinia/testing'
 
 const {
   useDeckQueryMock,
@@ -23,39 +20,6 @@ const { mockNotice } = vi.hoisted(() => ({
   mockNotice: { error: vi.fn(), success: vi.fn(), warn: vi.fn() }
 }))
 
-const { mockUseDockDeclaration } = vi.hoisted(() => ({ mockUseDockDeclaration: vi.fn() }))
-
-const { routerStub } = vi.hoisted(() => ({
-  routerStub: { push: vi.fn(), currentRoute: { value: { name: 'deck' } } }
-}))
-
-const { layoutModeRef, mockOpenDockPopover } = vi.hoisted(() => ({
-  layoutModeRef: { value: 'side-dock' },
-  mockOpenDockPopover: vi.fn()
-}))
-
-vi.mock('@/layout-context/context', async (importOriginal) => {
-  const actual = await importOriginal()
-  const { computed } = await import('vue')
-  return {
-    ...actual,
-    useLayoutContext: () => ({
-      answer: computed(() => ({ layout_mode: layoutModeRef.value }))
-    })
-  }
-})
-vi.mock('@/components/dock/popovers', async (importOriginal) => ({
-  ...(await importOriginal()),
-  openDockPopover: mockOpenDockPopover
-}))
-vi.mock('vue-router', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useRouter: () => routerStub
-}))
-vi.mock('@/components/dock/declarations', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useDockDeclaration: mockUseDockDeclaration
-}))
 vi.mock('@/stores/notice-store', () => ({ useNoticeStore: () => mockNotice }))
 
 // card-face-uploader (reached statically via mode-stack → list-item-card) now
@@ -129,7 +93,6 @@ vi.mock('@/views/deck/mobile-editor/use-mobile-card-editor', () => ({
   })
 }))
 
-import { slotOfKind } from '@tests/helpers/dock-slots'
 import DeckView from '@/views/deck/deck-view.vue'
 
 const DeckShellStub = defineComponent({
@@ -180,15 +143,7 @@ const DeckHeroStubWithProps = defineComponent({
 })
 
 function makeShell(mode = 'view') {
-  const sort_by = ref('default')
-
-  return {
-    mode: ref(mode),
-    is_view: ref(mode === 'view'),
-    is_rearranging: ref(false),
-    sort_by,
-    setSortBy: vi.fn((key) => (sort_by.value = key))
-  }
+  return { mode: ref(mode), is_view: ref(mode === 'view') }
 }
 
 function makeEditor({ cards = [], isLoading = false } = {}) {
@@ -222,8 +177,7 @@ function mount({
   editorOpts = {},
   searchOpts = {},
   withHideActionsCheck = false,
-  hasCards = false,
-  attachTo
+  hasCards = false
 } = {}) {
   hasCardsRef.value = hasCards
   useDeckQueryMock.mockReturnValue(makeDeckQuery(deck))
@@ -237,9 +191,7 @@ function mount({
   useCardSearchMock.mockReturnValue(makeSearch(searchOpts))
   return shallowMount(DeckView, {
     props: { id: '1' },
-    attachTo,
     global: {
-      plugins: [createTestingPinia({ createSpy: vi.fn })],
       stubs: {
         DeckShell: DeckShellStub,
         DeckHero: withHideActionsCheck ? DeckHeroStubWithProps : DeckHeroStub,
@@ -254,33 +206,6 @@ function mount({
   })
 }
 
-const HEADER_HEIGHT = 80
-const HEADER_GAP = 24
-
-let attached_host
-
-function attachedHost() {
-  attached_host = document.createElement('div')
-  attached_host.dataset.layoutMode = 'desktop'
-  attached_host.style.setProperty('--header-height', `${HEADER_HEIGHT}px`)
-  document.body.appendChild(attached_host)
-
-  return attached_host
-}
-
-function mainHeight(wrapper) {
-  return getComputedStyle(wrapper.find('[data-testid="deck-view__main"]').element).height
-}
-
-function viewportFillHeight() {
-  return `${window.innerHeight - HEADER_HEIGHT - HEADER_GAP}px`
-}
-
-afterEach(() => {
-  attached_host?.remove()
-  attached_host = undefined
-})
-
 describe('DeckView (views/deck/deck-view.vue)', () => {
   beforeEach(() => {
     useDeckQueryMock.mockReset()
@@ -289,9 +214,6 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     useCardSortMock.mockReset()
     useCardSearchMock.mockReset()
     hasCardsRef.value = false
-    mockUseDockDeclaration.mockClear()
-    mockOpenDockPopover.mockClear()
-    layoutModeRef.value = 'side-dock'
   })
 
   test('renders the deck-hero when the deck query has data', () => {
@@ -304,26 +226,9 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     expect(wrapper.find('[data-testid="deck-hero-stub"]').exists()).toBe(false)
   })
 
-  test('declares an empty bottom dock while the deck query has no data', () => {
-    mount({ deck: null })
-
-    expect(mockUseDockDeclaration.mock.calls.at(-1)[0]().bottom_dock).toEqual([])
-  })
-
-  test('declares a bottom dock once the deck has loaded', () => {
-    mount({ deck: { id: 1, name: 'Test', card_count: 3 } })
-
-    const more = slotOfKind(mockUseDockDeclaration.mock.calls.at(-1)[0]().bottom_dock, 'more')
-
-    expect(more.items[0].disabled).toBe(false)
-  })
-
-  test('disables the Select item when the deck has no cards', () => {
-    mount({ deck: { id: 1, name: 'Test', card_count: 0 } })
-
-    const more = slotOfKind(mockUseDockDeclaration.mock.calls.at(-1)[0]().bottom_dock, 'more')
-
-    expect(more.items[0].disabled).toBe(true)
+  test('always mounts deck-mobile-footer, unconditionally of viewport', () => {
+    const wrapper = mount({ deck: { id: 1, name: 'Test' } })
+    expect(wrapper.findComponent({ name: 'DeckMobileFooter' }).exists()).toBe(true)
   })
 
   // ── DeckSkeleton (top-level v-if) ─────────────────────────────────────────
@@ -394,33 +299,6 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     expect(useCardListControllerMock).toHaveBeenCalledWith(expect.objectContaining({ deck_id: 1 }))
   })
 
-  test('hands the one dock-mode instance to both the shell and the list controller', () => {
-    mount()
-    const shell_modes = useDeckViewShellMock.mock.calls[0][0]
-    const controller_modes = useCardListControllerMock.mock.calls[0][0].modes
-
-    expect(controller_modes).toBe(shell_modes)
-    expect(shell_modes.mode.value).toBeUndefined()
-  })
-
-  test('entering import mode on desktop does not open the import-sources popover', () => {
-    layoutModeRef.value = 'desktop'
-    mount()
-
-    useCardListControllerMock.mock.calls[0][0].modes.enter('import')
-
-    expect(mockOpenDockPopover).not.toHaveBeenCalled()
-  })
-
-  test('entering import mode below desktop opens the import-sources popover', () => {
-    layoutModeRef.value = 'side-dock'
-    mount()
-
-    useCardListControllerMock.mock.calls[0][0].modes.enter('import')
-
-    expect(mockOpenDockPopover).toHaveBeenCalledExactlyOnceWith('import-sources', null)
-  })
-
   test('keeps the main layout stable across modes (no mode-dependent classes)', () => {
     const view = mount({ mode: 'view' })
     const edit = mount({ mode: 'edit' })
@@ -455,25 +333,18 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     expect(wrapper.find('[data-testid="deck-view__toolbar"]').exists()).toBe(true)
   })
 
-  test('import mode with no cards fills the viewport, no bottom padding', async () => {
-    await page.viewport(1400, 900)
-    const wrapper = mount({ mode: 'import', hasCards: false, attachTo: attachedHost() })
+  test('import mode with no cards fills the viewport, no bottom padding', () => {
+    const wrapper = mount({ mode: 'import', hasCards: false })
     const main = wrapper.find('[data-testid="deck-view__main"]')
-    expect(mainHeight(wrapper)).toBe(viewportFillHeight())
+    expect(main.classes()).toContain('xl:h-[calc(100dvh-var(--nav-height))]')
     expect(main.classes().some((c) => c.startsWith('pb-'))).toBe(false)
   })
 
-  test('import mode with cards parsed switches to the padded scrolling branch', async () => {
-    await page.viewport(1400, 900)
-    const wrapper = mount({
-      mode: 'import',
-      hasCards: true,
-      editorOpts: { cards: [{ id: 1 }] },
-      attachTo: attachedHost()
-    })
+  test('import mode with cards parsed switches to the padded scrolling branch', () => {
+    const wrapper = mount({ mode: 'import', hasCards: true, editorOpts: { cards: [{ id: 1 }] } })
     const main = wrapper.find('[data-testid="deck-view__main"]')
     expect(main.classes().some((c) => c.startsWith('pb-'))).toBe(true)
-    expect(mainHeight(wrapper)).not.toBe(viewportFillHeight())
+    expect(main.classes()).not.toContain('xl:h-[calc(100dvh-var(--nav-height))]')
   })
 
   // The dock clearance moved to the shared <main> in authenticated.vue — a
@@ -613,14 +484,10 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     expect(hero.attributes('data-hide-actions')).toBe('false')
   })
 
-  test('a plain (non-import) empty deck still fills the viewport', async () => {
-    await page.viewport(1400, 900)
-    const wrapper = mount({
-      mode: 'view',
-      editorOpts: { cards: [], isLoading: false },
-      attachTo: attachedHost()
-    })
-    expect(mainHeight(wrapper)).toBe(viewportFillHeight())
+  test('a plain (non-import) empty deck still fills the viewport', () => {
+    const wrapper = mount({ mode: 'view', editorOpts: { cards: [], isLoading: false } })
+    const main = wrapper.find('[data-testid="deck-view__main"]')
+    expect(main.classes()).toContain('xl:h-[calc(100dvh-var(--nav-height))]')
   })
 
   // ── useCardSearch wiring ─────────────────────────────────────
@@ -664,19 +531,6 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       }
     })
   }
-
-  describe.each(['edit', 'reorder'])('entering %s mode', (target) => {
-    test('resets a non-default sort back to default', () => {
-      mount()
-      const shell = useDeckViewShellMock.mock.results[0].value
-      const modes = useDeckViewShellMock.mock.calls[0][0]
-      shell.setSortBy('difficulty')
-
-      modes.enter(target)
-
-      expect(shell.sort_by.value).toBe('default')
-    })
-  })
 
   describe('deck_query.error watcher', () => {
     test('does not fire on mount when there is no error', () => {

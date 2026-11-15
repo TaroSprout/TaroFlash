@@ -29,7 +29,7 @@ const HOLD_TOLERANCE = 8
  * handling, idle jiggle styling, and the `move_deck` mutation call. Mirrors
  * the deck-view card grid's reorder feel (`views/deck/card-grid/scroll-grid.vue`),
  * minus virtualization — the dashboard's deck count doesn't need it, so
- * positions come from the fixed per-size card size instead of DOM
+ * positions come from the fixed per-breakpoint card size instead of DOM
  * measurement.
  */
 export function useDeckGridReorder(
