@@ -118,17 +118,17 @@ describe('OverlayFrame', () => {
     expect(clearance.trim()).toBe('0px')
   })
 
-  test('the stack layer keeps the frame dock offset while zeroing the clearance', async () => {
+  test('the stack layer keeps the frame dock geometry while zeroing the clearance', async () => {
     await mountFrame(300)
 
-    const frame_offset = getComputedStyle(wrapper.find('[data-testid="overlay-frame"]').element)
-      .getPropertyValue('--dock-offset')
+    const frame_axis = getComputedStyle(wrapper.find('[data-testid="overlay-frame"]').element)
+      .getPropertyValue('--dock-axis')
       .trim()
     const stack_style = getComputedStyle(layer('stack').element)
 
-    expect(frame_offset).not.toBe('')
-    expect(frame_offset).not.toBe('0px')
-    expect(stack_style.getPropertyValue('--dock-offset').trim()).toBe(frame_offset)
+    expect(frame_axis).not.toBe('')
+    expect(frame_axis).not.toBe('0px')
+    expect(stack_style.getPropertyValue('--dock-axis').trim()).toBe(frame_axis)
     expect(stack_style.getPropertyValue('--dock-clearance').trim()).toBe('0px')
   })
 
