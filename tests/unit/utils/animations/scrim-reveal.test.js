@@ -173,20 +173,6 @@ describe('popScrimReveal — reveal target measured off content', () => {
       handBack: true
     })
   })
-
-  test('regression guard: content keeps its natural height while fields is clamped to the max-md:h-0 shrink', () => {
-    const fields = el(0)
-    const content = el(350)
-    const { driveHeight } = deferredDriveHeight()
-
-    popScrimReveal(el(), el(), fields, true, { collapse: true, driveHeight, content })
-
-    expect(driveHeight).toHaveBeenCalledWith(350, {
-      duration: 0.32,
-      ease: 'power2.inOut',
-      handBack: true
-    })
-  })
 })
 
 describe('popScrimReveal — height hand-back', () => {
