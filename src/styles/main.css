@@ -360,8 +360,12 @@
   background-color: var(--color-surface);
 
   @variant tier-full {
-    background-color: color-mix(in srgb, var(--color-surface) 70%, transparent);
+    background-color: color-mix(in srgb, white 85%, transparent);
     backdrop-filter: blur(var(--blur-16));
+
+    @variant dark {
+      background-color: color-mix(in srgb, black 80%, transparent);
+    }
   }
 
   @media (prefers-reduced-transparency: reduce) {
