@@ -10,7 +10,7 @@ enum StatusChip {
     private static let frameKeys = ["x", "y", "width", "height"]
 
     static func pick(from regions: [CGRect]) -> CGRect? {
-        guard regions.count > 1 else { return nil }
+        guard !regions.isEmpty else { return nil }
 
         let largest = regions.max { $0.width * $0.height < $1.width * $1.height }
 
@@ -30,11 +30,22 @@ enum StatusChip {
             && chip.minX >= lane.minX - topTolerance && chip.maxX <= lane.maxX + topTolerance
     }
 
-    static func axisX(of chip: CGRect, in regions: [CGRect]) -> CGFloat {
+    static func camera(in chip: CGRect, from regions: [CGRect]) -> CGRect? {
         let inner = regions.filter { $0 != chip && chip.contains($0) && $0.width > 0 && $0.height > 0 }
-        let camera = inner.min { $0.width * $0.height < $1.width * $1.height }
 
-        return (camera ?? chip).midX
+        return inner.min { $0.width * $0.height < $1.width * $1.height }
+    }
+
+    static func offset(of camera: CGRect, in chip: CGRect, isRightLane: Bool) -> CGFloat {
+        return isRightLane ? chip.maxX - camera.midX : camera.midX - chip.minX
+    }
+
+    static func axisX(of chip: CGRect, camera: CGRect?, offset: CGFloat?, isRightLane: Bool) -> CGFloat {
+        if let camera = camera { return camera.midX }
+
+        guard let offset = offset else { return chip.midX }
+
+        return isRightLane ? chip.maxX - offset : chip.minX + offset
     }
 
     static func make(frame: CGRect, axisX: CGFloat? = nil) -> [String: Any] {
@@ -82,6 +93,22 @@ enum StatusChip {
         bare.removeValue(forKey: reportKey)
 
         return bare
+    }
+}
+
+enum ChipOffset {
+    static let defaultsKey = "LayoutContext.chipOffset"
+
+    static func load(from defaults: UserDefaults) -> CGFloat? {
+        guard let value = defaults.object(forKey: defaultsKey) as? Double, value.isFinite, value > 0 else { return nil }
+
+        return CGFloat(value)
+    }
+
+    static func save(_ offset: CGFloat, to defaults: UserDefaults) {
+        guard offset.isFinite, offset > 0 else { return }
+
+        defaults.set(Double(offset), forKey: defaultsKey)
     }
 }
 
@@ -189,6 +216,11 @@ enum SavedLayout {
 
 final class StatusChipReader {
     private var lastReading: ChipReading?
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
 
     static var isSupported: Bool {
         #if compiler(>=6.4)
@@ -222,7 +254,22 @@ final class StatusChipReader {
 
         guard let chip = StatusChip.pick(from: regions) else { return }
 
-        lastReading = ChipReading(frame: chip, axisX: StatusChip.axisX(of: chip, in: regions))
+        let isRightLane = view.safeAreaInsets.right > 0
+        let isPlausible = StatusChip.isPlausible(chip, bounds: view.bounds, insets: view.safeAreaInsets)
+        let camera = StatusChip.camera(in: chip, from: regions)
+
+        if isPlausible, let camera = camera {
+            ChipOffset.save(StatusChip.offset(of: camera, in: chip, isRightLane: isRightLane), to: defaults)
+        }
+
+        let axis = StatusChip.axisX(
+            of: chip,
+            camera: camera,
+            offset: ChipOffset.load(from: defaults),
+            isRightLane: isRightLane
+        )
+
+        lastReading = ChipReading(frame: chip, axisX: axis)
         #endif
     }
 }
@@ -329,7 +376,7 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     private var isAwaitingLaunchNavigation = false
     private let chipReader = StatusChipReader()
     private lazy var pendingChip = PendingChipReport { [weak self] report, duration in
-        self?.send(report, as: LayoutReport.chipEvent, duration: duration)
+        self?.send(report, as: LayoutReport.chipEvent, duration: duration, persist: true)
     }
     private lazy var chipRetry = ChipRetry { [weak self] in
         self?.retryChip() ?? true
@@ -422,7 +469,7 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
             guard let view = self.hostView, view.window?.windowScene === scene,
                   let report = self.currentReport() else { return }
 
-            self.send(report, as: LayoutReport.measureEvent)
+            self.send(report, as: LayoutReport.measureEvent, persist: true)
         }
     }
 
@@ -436,7 +483,12 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
             return pendingChip.queue(report, duration: animationDuration)
         }
 
-        send(report, as: LayoutReport.event(isTransitioning: isTransitioning), duration: animationDuration)
+        send(
+            report,
+            as: LayoutReport.event(isTransitioning: isTransitioning),
+            duration: animationDuration,
+            persist: !isTransitioning
+        )
     }
 
     func willTransition(with coordinator: UIViewControllerTransitionCoordinator) {
@@ -449,7 +501,7 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
         }, completion: { _ in
             self.isTransitioning = false
             guard let report = self.currentReport() else { return }
-            self.send(report, as: LayoutReport.measureEvent)
+            self.send(report, as: LayoutReport.measureEvent, persist: true)
 
             if report[StatusChip.reportKey] == nil, StatusChipReader.isSupported { self.chipRetry.start() }
         })
@@ -461,12 +513,12 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
         guard report[StatusChip.reportKey] != nil else { return false }
 
         let event = LayoutReport.isSameLayout(report, as: lastReport) ? LayoutReport.chipEvent : LayoutReport.measureEvent
-        send(report, as: event)
+        send(report, as: event, persist: true)
 
         return true
     }
 
-    private func send(_ report: [String: Any], as event: String, duration: TimeInterval = 0) {
+    private func send(_ report: [String: Any], as event: String, duration: TimeInterval = 0, persist: Bool = false) {
         if event != LayoutReport.chipEvent { pendingChip.cancel() }
 
         lastReport = report
@@ -474,7 +526,8 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
 
         guard hasListeners(LayoutReport.measureEvent) else { return }
 
-        SavedLayout.save(report, to: defaults)
+        if persist { SavedLayout.save(report, to: defaults) }
+
         onPageReport?()
     }
 
@@ -485,7 +538,7 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
 
         DispatchQueue.main.async {
             guard let report = self.currentReport() ?? self.lastReport else { return }
-            self.send(report, as: LayoutReport.measureEvent)
+            self.send(report, as: LayoutReport.measureEvent, persist: !self.isTransitioning)
         }
     }
 }
