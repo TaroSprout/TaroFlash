@@ -10,7 +10,7 @@ import {
 import type { Book, BookMeasure, BookMeasureOptions } from './book-measure-types'
 import { createGeometryCache } from './geometry-cache'
 import { useMeasureScheduler } from './measure-scheduler'
-import { contiguousRun } from './paragraph-run'
+import { contiguousRun } from '@/utils/reader/paragraph-run'
 
 export type { BookMeasure, BookMeasureOptions }
 

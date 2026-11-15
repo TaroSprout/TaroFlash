@@ -1,6 +1,6 @@
 import { onBeforeUnmount, shallowRef, toValue, type MaybeRefOrGetter, type ShallowRef } from 'vue'
 import type { ParagraphGeometry } from '@/utils/reader/measure'
-import { clampParagraph } from './paragraph-run'
+import { clampParagraph } from '@/utils/reader/paragraph-run'
 
 type IdleDeadline = { timeRemaining: () => number }
 
