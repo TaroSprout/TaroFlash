@@ -7,5 +7,5 @@ export const measurementOf = (width, insets = {}, extra = {}) => ({
 export const sideDockMeasurement = (extra = {}) =>
   measurementOf(951, { right: 84, bottom: 21 }, { viewport_height: 669, ...extra })
 
-export const bottomDockMeasurement = () =>
-  measurementOf(390, { bottom: 34 }, { viewport_height: 844 })
+export const bottomDockMeasurement = (extra = {}) =>
+  measurementOf(390, { bottom: 34 }, { viewport_height: 844, ...extra })

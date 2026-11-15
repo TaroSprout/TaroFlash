@@ -1,5 +1,9 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { sideDockMeasurement, bottomDockMeasurement } from '@tests/helpers/layout-measurement'
+import {
+  sideDockMeasurement,
+  bottomDockMeasurement,
+  measurementOf
+} from '@tests/helpers/layout-measurement'
 
 let frames
 let next_frame_id
@@ -168,10 +172,12 @@ describe('useDockGeometry', () => {
     const outgoing = geometry.value
     measurer.report(bottomDockMeasurement())
     runFrames()
+    const before = geometry.value
 
-    measurer.report(bottomDockMeasurement({ viewport_height: 700 }))
+    measurer.report(measurementOf(390, { bottom: 20 }, { viewport_height: 844 }))
     runFrames()
 
+    expect(geometry.value).not.toBe(before)
     expect(previous.value).toEqual(outgoing)
   })
 
