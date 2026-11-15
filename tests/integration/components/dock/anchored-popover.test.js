@@ -304,17 +304,25 @@ describe('AnchoredPopover — side dock placement', () => {
   })
 
   test('keeps the right edge it measured once the key element goes away', async () => {
+    publishDockBox({ top: 76, bottom: 0, start: 0, axis: 0 })
+    placeKey({ left: 260, top: 100 })
     const outside = document.createElement('button')
     document.body.appendChild(outside)
     scope.run(() => useDockPopoverOpener(NAME, shallowRef(outside)))
     await mountPopover('side-dock')
     await openPopover()
     await vi.waitFor(() => expect(box().style.right).toBe(standRight(260)))
+    const first_top = box().style.top
 
     key_ref.value = null
-    content().style.width = '160px'
-    await vi.waitFor(() => expect(box().getBoundingClientRect().width).toBeGreaterThan(150))
+    content().style.height = '220px'
+    await vi.waitFor(() => expect(box().style.top).not.toBe(first_top))
 
+    const height = box().offsetHeight
+    const lowest = window.innerHeight - 24 - height
+    expect(box().style.top).toBe(
+      `clamp(24px, var(--dock-box-top) + ${140 - 76}px - ${height}px, ${lowest}px)`
+    )
     expect(box().style.right).toBe(standRight(260))
     outside.remove()
   })
