@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount, DOMWrapper, flushPromises } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import { createPinia } from 'pinia'
+import { createTestingPinia } from '@pinia/testing'
 import { createGsapTimelineMock, motionStoreStub } from '@tests/fixtures/motion'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -118,7 +118,7 @@ const menu = () => inDocument().find('[data-testid="dropdown-button__menu"]')
 describe('UiDropdownButton', () => {
   beforeEach(() => {
     mockEmitSfx.mockClear()
-    pinia = createPinia()
+    pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
     mountOverlayLayers()
   })
 

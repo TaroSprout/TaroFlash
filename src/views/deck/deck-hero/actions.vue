@@ -6,7 +6,7 @@ import { computed, inject, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button.vue'
 import { cardSearchKey, useCardEditMenu, useEditorSurface } from '@/views/deck/composables'
-import { useLayoutContext } from '@/layout-context/context'
+import { useLayoutContext } from '@/layout-context'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 
 type ActionsProps = {

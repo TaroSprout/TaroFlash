@@ -6,8 +6,7 @@ import RoleSpecimen from './role-specimen.vue'
 import TunerToolbar from './tuner-toolbar.vue'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
 import UiPopover from '@/components/ui-kit/popover.vue'
-import OverlayLayer from '@/overlay/layer.vue'
-import type { PlacementOption } from '@/overlay/types'
+import { OverlayLayer, type PlacementOption } from '@/overlay'
 import { emitSfx } from '@/sfx/bus'
 
 type PickedRole = {

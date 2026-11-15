@@ -1,4 +1,4 @@
-import type { PlacementOption, SheetPoint } from '@/overlay/types'
+import type { PlacementOption, SheetPoint } from '@/overlay'
 
 export type DialogCardSize = 'sm' | 'md' | 'lg'
 

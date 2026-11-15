@@ -63,7 +63,8 @@ vi.mock('vue-router', () => ({
   useRoute: () => dashboardRoute
 }))
 
-vi.mock('@/components/dock/declarations', () => ({
+vi.mock('@/components/dock/declarations', async (importOriginal) => ({
+  ...(await importOriginal()),
   useDockDeclaration: mockUseDockDeclaration
 }))
 

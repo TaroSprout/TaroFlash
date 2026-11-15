@@ -1,7 +1,7 @@
 import { computed, ref, type InjectionKey, type Ref } from 'vue'
 import { useLocalRef } from '@/composables/storage/local-ref'
 import { useColumnWidth } from '@/composables/ui/column-width'
-import { useLayoutContext } from '@/layout-context/context'
+import { useLayoutContext } from '@/layout-context'
 import { emitSfx } from '@/sfx/bus'
 import type { SfxRole } from '@/sfx/roles'
 import type { DeckModes } from './deck-mode'

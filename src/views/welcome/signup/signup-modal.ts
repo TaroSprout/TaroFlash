@@ -1,4 +1,4 @@
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import { useTracking } from '@/composables/tracking'
 import SignupDialog from './index.vue'
 

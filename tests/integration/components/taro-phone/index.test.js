@@ -18,7 +18,8 @@ const { answer, geometry, dock_mode } = await vi.hoisted(async () => {
   const { shallowRef } = await import('vue')
   return { answer: shallowRef(null), geometry: shallowRef(null), dock_mode: { on: false } }
 })
-vi.mock('@/layout-context/context', () => ({
+vi.mock('@/layout-context/context', async (importOriginal) => ({
+  ...(await importOriginal()),
   useLayoutContext: () => ({ answer }),
   useDockGeometry: () => ({ geometry, previous: { value: null } })
 }))

@@ -1,5 +1,5 @@
 import { onScopeDispose, watch } from 'vue'
-import { focusContentArea } from '@/layout-context/content-focus'
+import { focusContentArea } from '@/layout-context'
 import { useOverlayStore } from '../stack'
 import type { Layer } from '../types'
 
@@ -36,56 +36,80 @@ function focusWithin(root: HTMLElement) {
   root.focus({ preventScroll: true })
 }
 
-export function useLayerFocus() {
-  const store = useOverlayStore()
+function focusIsLost(surface: HTMLElement | undefined): boolean {
+  const active = document.activeElement
 
+  if (!active || active === document.body || !active.isConnected) return true
+
+  return !!surface && surface.contains(active)
+}
+
+function focusDroppedFrom(held_focus: WeakMap<HTMLElement, HTMLElement>, surface: HTMLElement) {
+  const held = held_focus.get(surface)
+  const active = document.activeElement
+
+  if (!held || held.isConnected) return false
+
+  return !active || active === document.body || !active.isConnected
+}
+
+function focusParkedOn(held_focus: WeakMap<HTMLElement, HTMLElement>, surface: HTMLElement) {
+  if (held_focus.get(surface) !== surface) return false
+
+  return document.activeElement === surface && !surface.matches(FOCUSABLE)
+}
+
+function trapTab(e: KeyboardEvent, surface: HTMLElement | undefined) {
+  if (!isShowing(surface)) return
+
+  const items = focusables(surface)
+
+  if (items.length === 0) {
+    e.preventDefault()
+    return
+  }
+
+  const first = items[0]
+  const last = items[items.length - 1]
+  const active = document.activeElement
+  const at_edge = e.shiftKey ? active === first : active === last
+
+  if (surface.contains(active) && !at_edge) return
+
+  e.preventDefault()
+  const target = e.shiftKey ? last : first
+  target.focus()
+}
+
+function returnFocus(
+  store: ReturnType<typeof useOverlayStore>,
+  layer: Layer,
+  surface: HTMLElement | undefined
+) {
+  if (!focusIsLost(surface)) return
+
+  const opener = layer.opener?.()
+
+  if (isShowing(opener)) return focusWithin(opener)
+
+  const host = store.find(layer.host)?.surface
+
+  if (isShowing(host)) return focusWithin(host)
+
+  focusContentArea()
+}
+
+function reclaimFocus(held_focus: WeakMap<HTMLElement, HTMLElement>, surface: HTMLElement) {
+  if (!isShowing(surface)) return
+  if (focusDroppedFrom(held_focus, surface)) return focusWithin(surface)
+  if (!focusParkedOn(held_focus, surface)) return
+
+  focusables(surface)[0]?.focus({ preventScroll: true })
+}
+
+function createSurfaceObservers() {
   const observers = new Map<string, MutationObserver>()
   const held_focus = new WeakMap<HTMLElement, HTMLElement>()
-
-  function focusIsLost(surface: HTMLElement | undefined): boolean {
-    const active = document.activeElement
-
-    if (!active || active === document.body || !active.isConnected) return true
-
-    return !!surface && surface.contains(active)
-  }
-
-  function returnFocus(layer: Layer, surface: HTMLElement | undefined) {
-    if (!focusIsLost(surface)) return
-
-    const opener = layer.opener?.()
-
-    if (isShowing(opener)) return focusWithin(opener)
-
-    const host = store.find(layer.host)?.surface
-
-    if (isShowing(host)) return focusWithin(host)
-
-    focusContentArea()
-  }
-
-  function focusDroppedFrom(surface: HTMLElement): boolean {
-    const held = held_focus.get(surface)
-    const active = document.activeElement
-
-    if (!held || held.isConnected) return false
-
-    return !active || active === document.body || !active.isConnected
-  }
-
-  function focusParkedOn(surface: HTMLElement): boolean {
-    if (held_focus.get(surface) !== surface) return false
-
-    return document.activeElement === surface && !surface.matches(FOCUSABLE)
-  }
-
-  function reclaimFocus(surface: HTMLElement) {
-    if (!isShowing(surface)) return
-    if (focusDroppedFrom(surface)) return focusWithin(surface)
-    if (!focusParkedOn(surface)) return
-
-    focusables(surface)[0]?.focus({ preventScroll: true })
-  }
 
   function holdFocus(e: FocusEvent) {
     const surface = e.currentTarget as HTMLElement
@@ -93,7 +117,7 @@ export function useLayerFocus() {
   }
 
   function observeSurface(layer_id: string, surface: HTMLElement) {
-    const observer = new MutationObserver(() => reclaimFocus(surface))
+    const observer = new MutationObserver(() => reclaimFocus(held_focus, surface))
     observer.observe(surface, { childList: true, subtree: true })
     surface.addEventListener('focusin', holdFocus)
     observers.set(layer_id, observer)
@@ -109,6 +133,20 @@ export function useLayerFocus() {
     held_focus.delete(surface)
   }
 
+  function disconnectAll() {
+    for (const observer of observers.values()) observer.disconnect()
+
+    observers.clear()
+  }
+
+  return { held_focus, observeSurface, stopObserving, disconnectAll }
+}
+
+export function useLayerFocus() {
+  const store = useOverlayStore()
+
+  const { held_focus, observeSurface, stopObserving, disconnectAll } = createSurfaceObservers()
+
   function takeFocus(layer: Layer, surface: HTMLElement, known: HTMLElement | undefined) {
     if (known !== surface) {
       stopObserving(layer.id, known)
@@ -116,14 +154,14 @@ export function useLayerFocus() {
     }
 
     if (surface.contains(document.activeElement)) return
-    if (known) return reclaimFocus(surface)
+    if (known) return reclaimFocus(held_focus, surface)
 
     focusWithin(surface)
   }
 
   function releaseLayer({ layer, surface }: SurfaceSnapshot) {
     stopObserving(layer.id, surface)
-    returnFocus(layer, surface)
+    returnFocus(store, layer, surface)
   }
 
   function snapshot(): SurfaceSnapshot[] {
@@ -150,35 +188,13 @@ export function useLayerFocus() {
 
   function stopAll() {
     for (const { layer, surface } of snapshot()) stopObserving(layer.id, surface)
-    for (const observer of observers.values()) observer.disconnect()
-
-    observers.clear()
+    disconnectAll()
   }
 
   function onKeydown(e: KeyboardEvent) {
     if (e.key !== 'Tab') return
 
-    const surface = store.top?.surface
-
-    if (!isShowing(surface)) return
-
-    const items = focusables(surface)
-
-    if (items.length === 0) {
-      e.preventDefault()
-      return
-    }
-
-    const first = items[0]
-    const last = items[items.length - 1]
-    const active = document.activeElement
-    const at_edge = e.shiftKey ? active === first : active === last
-
-    if (surface.contains(active) && !at_edge) return
-
-    e.preventDefault()
-    const target = e.shiftKey ? last : first
-    target.focus()
+    trapTab(e, store.top?.surface)
   }
 
   document.addEventListener('keydown', onKeydown, true)

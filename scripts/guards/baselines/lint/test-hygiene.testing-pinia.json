@@ -1,9 +1,5 @@
 {
   "tests/fixtures/pinia.js": 2,
-  "tests/integration/components/ui-kit/dropdown-button.test.js": 1,
-  "tests/integration/components/ui-kit/notice/panel.test.js": 1,
-  "tests/integration/components/ui-kit/notice/tier-gating.test.js": 1,
-  "tests/integration/views/deck/mode-toolbar/page-settings.test.js": 1,
   "tests/unit/api/capabilities/mutations/capability-grants.test.js": 1,
   "tests/unit/api/capabilities/mutations/update-capability.test.js": 1,
   "tests/unit/api/decks/deck-count-shared-cache.test.js": 1,
