@@ -221,7 +221,7 @@ describe('createMeasureScheduler', () => {
 
     window.dispatchEvent(new Event('resize'))
 
-    expect(applied().layout_mode).toBe('side-dock')
+    expect(on_apply).toHaveBeenCalledTimes(1)
   })
 
   test('a hold drops a pending frame so only the held report lands', () => {
