@@ -10,13 +10,30 @@ type BottomDockProps = {
 
 const { dock_slots } = defineProps<BottomDockProps>()
 
-const row = computed(() =>
-  dock_slots.map((dock_slot, index) => ({
-    id: `${dock_slot.kind}-${index}`,
-    dock_slot,
-    is_main: dock_slot.kind === 'key' && !!dock_slot.main
-  }))
-)
+const row = computed(() => {
+  const seen = new Map<string, number>()
+
+  return dock_slots.map((dock_slot) => {
+    const identity = slotIdentity(dock_slot)
+    const occurrence = seen.get(identity) ?? 0
+    seen.set(identity, occurrence + 1)
+
+    return {
+      id: occurrence ? `${identity}#${occurrence}` : identity,
+      dock_slot,
+      is_main: dock_slot.kind === 'key' && !!dock_slot.main
+    }
+  })
+})
+
+function slotIdentity(dock_slot: DockSlot) {
+  if (dock_slot.kind !== 'key') return dock_slot.kind
+
+  const { key } = dock_slot
+  const target = 'popover' in key ? `popover:${key.popover}` : `press:${key.label}:${key.icon}`
+
+  return `key:${target}`
+}
 </script>
 
 <template>
