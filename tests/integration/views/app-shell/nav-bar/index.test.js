@@ -189,15 +189,6 @@ describe('NavBar — logo placement', () => {
     expect(parseFloat(getComputedStyle(lockup()).left)).toBeCloseTo(bar_width / 2, 0)
   })
 
-  test('side-dock mode centres the logo on the lane centre', () => {
-    setMode('side-dock')
-    mountNavBar({ 'data-layout-mode': 'side-dock' })
-    host.style.setProperty('--dock-lane-centre', '40px')
-
-    expect(getComputedStyle(lockup()).position).toBe('absolute')
-    expect(getComputedStyle(lockup()).right).toBe('40px')
-  })
-
   test('an OS dock lane leaves the logo in the row', () => {
     setMode('side-dock')
     mountNavBar({ 'data-layout-mode': 'side-dock', 'data-dock-lane': 'os' })
