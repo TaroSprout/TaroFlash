@@ -6,14 +6,11 @@ import { defineComponent, h, nextTick, Teleport } from 'vue'
 import { createLayoutContext } from '@/layout-context/context'
 import OverlayFrame from '@/layout-context/overlay-frame.vue'
 import { OVERLAY_LAYERS, overlayTarget } from '@/layout-context/overlay-layers'
+import { measurementOf } from '@tests/helpers/layout-measurement'
 
 let wrapper
 let report
 let source
-
-function measurementOf(width, insets = {}) {
-  return { width, insets: { top: 0, right: 0, bottom: 0, left: 0, ...insets } }
-}
 
 async function mountFrame(width = 800, insets = {}) {
   createLayoutContext({
@@ -124,14 +121,22 @@ describe('OverlayFrame', () => {
     expect(stack_clearance).toBe(frame_clearance)
   })
 
-  test('the toasts layer clears the published dock lane on a side dock', async () => {
+  test('the toasts layer clears an OS dock lane by its width', async () => {
     await mountFrame(800, { right: 84 })
-    const lane_clear = getComputedStyle(layer('toasts').element)
-      .getPropertyValue('--dock-lane-clear')
-      .trim()
 
-    expect(lane_clear).toBe('84px')
-    expect(parseFloat(getComputedStyle(layer('toasts').element).paddingRight)).toBe(100)
+    expect(parseFloat(getComputedStyle(layer('toasts').element).paddingRight)).toBe(84)
+  })
+
+  test('the toasts layer keeps its base gap beside the app dock lane', async () => {
+    await mountFrame(800)
+
+    expect(parseFloat(getComputedStyle(layer('toasts').element).paddingRight)).toBe(16 + 107)
+  })
+
+  test('the toasts layer clears the app dock lane and the right inset together', async () => {
+    await mountFrame(800, { right: 40 })
+
+    expect(parseFloat(getComputedStyle(layer('toasts').element).paddingRight)).toBe(40 + 107)
   })
 
   test('the toasts layer keeps its base side padding when there is no dock lane', async () => {
