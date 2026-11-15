@@ -7,8 +7,7 @@ import UiIcon from '@/components/ui-kit/icon.vue'
 import UiProgressBar from '@/components/ui-kit/progress-bar.vue'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import ScriptSelect from './script-select.vue'
-import { useStartLessonMutation, EdgeFunctionError } from '@/api/lessons'
-import type { LessonUploadProgress } from '@/api/lessons'
+import { useStartLessonMutation, EdgeFunctionError, type LessonUploadProgress } from '@/api/lessons'
 import { useLayerContext } from '@/overlay'
 
 export type UploadLessonResponse = Lesson | undefined

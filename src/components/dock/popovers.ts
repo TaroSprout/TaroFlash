@@ -9,8 +9,7 @@ import {
   type MaybeRefOrGetter,
   type Ref
 } from 'vue'
-import { useOverlayStore } from '@/overlay'
-import { DEFAULT_CLOSES_ON, type Layer, type PlacementOption } from '@/overlay'
+import { useOverlayStore, DEFAULT_CLOSES_ON, type Layer, type PlacementOption } from '@/overlay'
 import { useLayoutContext } from '@/layout-context'
 import { useKeyboardOpen } from '@/composables/ui/keyboard'
 import { popoverSide, type PopoverSide } from './popover-side'

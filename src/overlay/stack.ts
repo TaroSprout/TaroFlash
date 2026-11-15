@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, markRaw, reactive } from 'vue'
-import type { ComputedRef } from 'vue'
+import { computed, markRaw, reactive, type ComputedRef } from 'vue'
 import type { CloseReason, Layer, LayerInit } from './types'
 
 type OverlayStore = {

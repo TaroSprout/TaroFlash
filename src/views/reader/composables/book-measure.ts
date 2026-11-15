@@ -1,14 +1,23 @@
-import { computed, onBeforeUnmount, ref, shallowRef, toValue, watch } from 'vue'
-import type { ComputedRef, MaybeRefOrGetter, ShallowRef } from 'vue'
+import {
+  computed,
+  onBeforeUnmount,
+  ref,
+  shallowRef,
+  toValue,
+  watch,
+  type ComputedRef,
+  type MaybeRefOrGetter,
+  type ShallowRef
+} from 'vue'
 import type { SentenceWords } from '@/utils/transcript'
 import type { MeasuredWord } from '@/utils/reader/pagination'
-import type {
-  BookGeometry,
-  ParagraphGeometry,
-  SentenceBand,
-  WordGeometry
+import {
+  type BookGeometry,
+  type ParagraphGeometry,
+  type SentenceBand,
+  type WordGeometry,
+  stitchMeasuredWords
 } from '@/utils/reader/measure'
-import { stitchMeasuredWords } from '@/utils/reader/measure'
 
 export type BookMeasureOptions = {
   measure_host: Readonly<ShallowRef<HTMLElement | null>>

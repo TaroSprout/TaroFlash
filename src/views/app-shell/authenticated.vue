@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import NavBar from '@/views/app-shell/nav-bar/index.vue'
 import TaroPhone from '@/components/taro-phone/index.vue'
-import { Dock } from '@/components/dock'
+import { Dock, markScreenLoading, markScreenReady } from '@/components/dock'
 import RouteSkeleton from '@/views/app-shell/route-skeleton.vue'
 import { AppFrame } from '@/layout-context'
 import { computed, onScopeDispose, watch } from 'vue'
@@ -13,7 +13,6 @@ import { useRouteTransition } from '@/composables/ui/route-transition'
 import { useResumeStudySession } from '@/views/study-session/composables/session-resume'
 import { useMemberStore } from '@/stores/member'
 import { usePendingDeletionNotice } from '@/composables/member/pending-deletion-notice'
-import { markScreenLoading, markScreenReady } from '@/components/dock'
 
 const { show_skeleton_overlay, onSuspensePending, onSuspenseResolve, onLeave, onEnter } =
   useRouteTransition()

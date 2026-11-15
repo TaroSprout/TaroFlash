@@ -1,5 +1,13 @@
-import { computed, inject, provide, shallowRef, watch } from 'vue'
-import type { ComputedRef, InjectionKey, Ref } from 'vue'
+import {
+  computed,
+  inject,
+  provide,
+  shallowRef,
+  watch,
+  type ComputedRef,
+  type InjectionKey,
+  type Ref
+} from 'vue'
 import {
   arrow,
   autoUpdate,

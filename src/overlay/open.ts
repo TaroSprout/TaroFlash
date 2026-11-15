@@ -1,5 +1,4 @@
-import { markRaw } from 'vue'
-import type { Component } from 'vue'
+import { markRaw, type Component } from 'vue'
 import { emitSfx } from '@/sfx/bus'
 import uid from '@/utils/uid'
 import { focusedOpener } from './opener'
