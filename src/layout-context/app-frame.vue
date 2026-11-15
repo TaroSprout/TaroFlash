@@ -42,7 +42,7 @@ function focusContent() {
 
     <div
       data-testid="app-frame__dock"
-      class="pointer-events-none fixed top-(--header-height) right-0 bottom-0 z-60 side-dock:z-40 w-(--dock-lane-width) dock-lane-os:w-[env(safe-area-inset-right)]"
+      class="pointer-events-none fixed inset-0 z-60 side-dock:z-40"
     >
       <slot name="dock" />
     </div>
