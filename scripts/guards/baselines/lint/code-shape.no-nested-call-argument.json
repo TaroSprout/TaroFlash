@@ -102,7 +102,7 @@
   "src/utils/animations/deck-view/card-overlay.ts": 3,
   "src/utils/animations/modal.ts": 1,
   "src/utils/animations/route-slide.ts": 4,
-  "src/utils/animations/tab-slide.ts": 10,
+  "src/utils/animations/tab-slide.ts": 8,
   "src/utils/animations/toolbar-swap.ts": 2,
   "src/utils/animations/transcript-scroll.ts": 3,
   "src/utils/audio-reader/duration.ts": 1,
