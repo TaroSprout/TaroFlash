@@ -71,6 +71,56 @@ afterEach(() => {
 })
 
 describe('dockPillKeyEnter', () => {
+  test('the first key in an empty group grows the pill from 0 to the keys height', () => {
+    buildPill({ keys_height: 60 })
+    const { driveHeight } = fakeDrive()
+    const el = addKey()
+
+    dockPillKeyEnter(driveHeight)(el, vi.fn())
+
+    expect(driveHeight).toHaveBeenCalledWith(60, {
+      duration: 0.15,
+      ease: 'ease-out',
+      from: 0,
+      handBack: true
+    })
+  })
+
+  test('a key joining existing keys grows the pill from the height without it and the row gap', () => {
+    buildPill({ keys_height: 120, row_gap: '10px' })
+    addKey(30)
+    const { driveHeight } = fakeDrive()
+    const el = addKey(40)
+
+    dockPillKeyEnter(driveHeight)(el, vi.fn())
+
+    expect(driveHeight.mock.calls[0][1].from).toBe(120 - 40 - 10)
+    expect(driveHeight.mock.calls[0][0]).toBe(120)
+  })
+
+  test('a sibling that is already leaving does not count as an existing key', () => {
+    buildPill({ keys_height: 70 })
+    const leaving = addKey(30)
+    leaving.style.position = 'absolute'
+    const { driveHeight } = fakeDrive()
+    const el = addKey(40)
+
+    dockPillKeyEnter(driveHeight)(el, vi.fn())
+
+    expect(driveHeight.mock.calls[0][1].from).toBe(0)
+  })
+
+  test('a row gap that is not a length counts as no gap', () => {
+    buildPill({ keys_height: 100, row_gap: 'normal' })
+    addKey(30)
+    const { driveHeight } = fakeDrive()
+    const el = addKey(40)
+
+    dockPillKeyEnter(driveHeight)(el, vi.fn())
+
+    expect(driveHeight.mock.calls[0][1].from).toBe(60)
+  })
+
   test('fades the key in from 0 to 1 and clears its inline style on completion', () => {
     buildPill()
     const { driveHeight } = fakeDrive()
@@ -105,6 +155,39 @@ describe('dockPillKeyEnter', () => {
 })
 
 describe('dockPillKeyLeave', () => {
+  test('shrinks the pill from its current height to the height of the keys that remain', () => {
+    buildPill({ pill_height: 140, keys_height: 90 })
+    const { driveHeight } = fakeDrive()
+    addKey(30)
+    const el = addKey(40)
+    mockPin.mockImplementation((node) => {
+      node.style.position = 'absolute'
+    })
+
+    dockPillKeyLeave(driveHeight)(el, vi.fn())
+
+    expect(driveHeight).toHaveBeenCalledWith(90, {
+      duration: 0.15,
+      ease: 'ease-in',
+      from: 140,
+      handBack: true
+    })
+  })
+
+  test('the last key leaving collapses the pill to 0', () => {
+    buildPill({ pill_height: 80, keys_height: 80 })
+    const { driveHeight } = fakeDrive()
+    const el = addKey(40)
+    mockPin.mockImplementation((node) => {
+      node.style.position = 'absolute'
+    })
+
+    dockPillKeyLeave(driveHeight)(el, vi.fn())
+
+    expect(driveHeight.mock.calls[0][0]).toBe(0)
+    expect(driveHeight.mock.calls[0][1].from).toBe(80)
+  })
+
   test('makes the leaving key inert and pins it out of flow, frozen', () => {
     buildPill()
     const { driveHeight } = fakeDrive()
