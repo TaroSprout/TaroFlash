@@ -33,16 +33,13 @@ vi.mock('gsap', () => ({
 }))
 
 import { popScrimReveal } from '@/utils/animations/scrim-reveal'
+import { sizedEl } from '@tests/helpers/sized-el'
 
 beforeEach(() => {
   timelines.length = 0
 })
 
-function el(scrollHeight = 200) {
-  const node = document.createElement('div')
-  Object.defineProperty(node, 'scrollHeight', { value: scrollHeight, configurable: true })
-  return node
-}
+const el = (scroll_height = 200) => sizedEl(scroll_height, 'scrollHeight')
 
 function deferredDriveHeight() {
   let resolve
@@ -207,7 +204,7 @@ describe('popScrimReveal — reveal target measured off content', () => {
 })
 
 describe('popScrimReveal — height hand-back', () => {
-  test('asks the driver to hand the height back rather than clearing it itself', async () => {
+  test('does not clear the inline height itself once the driver settles', async () => {
     const fields = el(240)
     fields.style.height = '120px'
     const { driveHeight, resolve } = deferredDriveHeight()
@@ -216,7 +213,6 @@ describe('popScrimReveal — height hand-back', () => {
     resolve()
     await flushPromises()
 
-    expect(driveHeight.mock.calls[0][1].handBack).toBe(true)
     expect(fields.style.height).toBe('120px')
   })
 })

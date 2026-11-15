@@ -146,6 +146,7 @@ describe('compositor-only/no-layout-tween', () => {
   test('reports the line and column of the offending key in a ts file', () => {
     const reports = lint(`const a = 1\ngsap.to(el, { height: 10 })`)
     expect(reports[0].loc.line).toBe(2)
+    expect(reports[0].loc.column).toBe(14)
     expect(reports[0].message).toContain('Line 2:')
   })
 

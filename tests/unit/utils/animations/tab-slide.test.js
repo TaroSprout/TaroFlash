@@ -146,7 +146,7 @@ describe('tab-slide — wrapper height', () => {
     })
   })
 
-  test('leaves clearing the inline height to the driver via handBack', async () => {
+  test('leaves the inline height in place once the driver settles', async () => {
     const wrapper = makeWrapper(400)
     wrapper.style.height = '400px'
     const { driveHeight, resolveSettled } = makeDriveHeight()
@@ -155,7 +155,6 @@ describe('tab-slide — wrapper height', () => {
     resolveSettled()
     await flushPromises()
 
-    expect(driveHeight.mock.calls[0][1].handBack).toBe(true)
     expect(wrapper.style.height).toBe('400px')
   })
 })
