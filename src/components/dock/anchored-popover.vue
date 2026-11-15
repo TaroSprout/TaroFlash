@@ -6,7 +6,7 @@ import { useKeyboardOpen } from '@/composables/ui/keyboard'
 import { keyboardInset, onViewportResize } from '@/platform/keyboard'
 import { popoverPopIn, popoverPopOut } from '@/utils/animations/popover'
 import { useDockKeyElement, useDockPopoverLayer } from './popovers'
-import { popoverSide } from './popover-side'
+import { popoverSide, type PopoverSide } from './popover-side'
 
 type AnchoredPopoverProps = {
   name: string
@@ -14,10 +14,14 @@ type AnchoredPopoverProps = {
 }
 
 type Stand = {
-  left?: number
-  top?: number
-  right?: number
+  left?: string
+  top?: string
+  right?: string
 }
+
+type Room = { width: number; height: number }
+
+type ObservedSource = [HTMLElement | null, HTMLElement | null, boolean, PopoverSide, boolean]
 
 const { name, keep_mounted = false } = defineProps<AnchoredPopoverProps>()
 const emit = defineEmits<{ 'after-leave': [] }>()
@@ -41,17 +45,11 @@ const side = computed(() => popoverSide(answer.value?.layout_mode))
 const is_open = computed(() => !!layer.value && side.value !== 'none')
 
 const box_style = computed(() => {
-  const { left, top, right } = stand.value
   const inset = keyboard_inset.value
 
   return {
+    ...stand.value,
     zIndex: (layer.value?.seq ?? 0) * 2,
-    left: left === undefined ? undefined : `${left}px`,
-    top: top === undefined ? undefined : `${top}px`,
-    right:
-      right === undefined
-        ? undefined
-        : `calc(${right}px + var(--side-dock-pad) + var(--dock-popover-gap-beside))`,
     '--anchored-popover-bottom': inset === null ? undefined : `${inset + KEYBOARD_GAP}px`
   }
 })
@@ -76,19 +74,42 @@ function keyboardClearance(): number | null {
   return keyboardInset()
 }
 
-function standAbove(el: HTMLElement, key_rect: DOMRect): Stand {
-  const width = el.offsetWidth
-  const left = clamp(key_rect.right - width, window.innerWidth - width)
+function publishedLength(el: HTMLElement, property: string): number {
+  const value = getComputedStyle(el).getPropertyValue(property)
 
-  return { left }
+  return parseFloat(value) || 0
 }
 
-function standLeft(el: HTMLElement, key_rect: DOMRect): Stand {
-  const height = el.offsetHeight
-  const top = clamp(key_rect.bottom - height, window.innerHeight - height)
-  const right = document.documentElement.clientWidth - key_rect.left
+function standAbove(el: HTMLElement, key_rect: DOMRect, room: Room): Stand {
+  const width = el.offsetWidth
+  const left = clamp(key_rect.right - width, room.width - width)
 
-  return { top, right }
+  return { left: `${left}px` }
+}
+
+function keyBottom(el: HTMLElement, key_rect: DOMRect, room: Room): string {
+  const box_top = publishedLength(el, '--dock-box-top')
+  const box_foot = room.height - publishedLength(el, '--dock-box-bottom')
+  const from_top = key_rect.bottom - box_top
+  const from_foot = box_foot - key_rect.bottom
+
+  if (from_foot < from_top) return `${room.height - from_foot}px - var(--dock-box-bottom)`
+
+  return `var(--dock-box-top) + ${from_top}px`
+}
+
+function standLeft(el: HTMLElement, key_rect: DOMRect, room: Room): Stand {
+  const height = el.offsetHeight
+  const key_bottom = keyBottom(el, key_rect, room)
+  const lowest = room.height - SCREEN_EDGE - height
+  const axis = publishedLength(el, '--dock-box-start') + publishedLength(el, '--dock-axis')
+  const from_axis = axis - key_rect.left
+  const edge = document.documentElement.clientWidth + from_axis
+
+  return {
+    top: `clamp(${SCREEN_EDGE}px, ${key_bottom} - ${height}px, ${lowest}px)`,
+    right: `calc(${edge}px - var(--dock-box-start) - var(--dock-axis) + var(--side-dock-pad) + var(--dock-popover-gap-beside))`
+  }
 }
 
 function place() {
@@ -96,20 +117,18 @@ function place() {
 
   if (!is_open.value || !el) return
 
-  const key_rect = key_element.value?.getBoundingClientRect() ?? last_key_rect
+  const rect = key_element.value?.getBoundingClientRect() ?? last_key_rect
 
-  if (!key_rect) return
+  if (!rect) return
 
-  last_key_rect = key_rect
+  const room = { width: window.innerWidth, height: window.innerHeight }
+
+  last_key_rect = rect
   keyboard_inset.value = keyboardClearance()
-  stand.value = side.value === 'left' ? standLeft(el, key_rect) : standAbove(el, key_rect)
+  stand.value = side.value === 'left' ? standLeft(el, rect, room) : standAbove(el, rect, room)
 }
 
-function observe(
-  [el, key, open]: [HTMLElement | null, HTMLElement | null, boolean],
-  _: unknown,
-  onCleanup: (fn: () => void) => void
-) {
+function observe([el, key, open]: ObservedSource, _: unknown, onCleanup: (fn: () => void) => void) {
   if (!open || !el) return
 
   const observer = new ResizeObserver(place)
@@ -143,16 +162,16 @@ function onAfterLeave() {
 }
 
 watch(
-  () =>
-    [box.value, key_element.value, is_open.value] as [
-      HTMLElement | null,
-      HTMLElement | null,
-      boolean
-    ],
+  (): ObservedSource => [
+    box.value,
+    key_element.value,
+    is_open.value,
+    side.value,
+    is_keyboard_open.value
+  ],
   observe,
   { flush: 'post' }
 )
-watch([answer, is_keyboard_open], place, { flush: 'post' })
 </script>
 
 <template>
