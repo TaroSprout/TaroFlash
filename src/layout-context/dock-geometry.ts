@@ -50,6 +50,7 @@ const BOTTOM_DOCK_INDICATOR_GAP = 6
 const SIDE_DOCK_PAD = 8
 const POPOVER_GAP_ABOVE = 8
 const POPOVER_GAP_BESIDE = 4
+const CHIP_TOP_EDGE_TOLERANCE = 2
 
 const DOCK_METRICS = {
   bottom_dock_edge: BOTTOM_DOCK_EDGE,
@@ -114,11 +115,16 @@ function sideLaneBox({ insets, viewport }: DockGeometryInput, lane: Lane): DockB
   }
 }
 
+function isAtTopEdge(chip: StatusChip): boolean {
+  return Math.abs(chip.y) <= CHIP_TOP_EDGE_TOLERANCE
+}
+
 function laneChip(
   { status_chip, viewport }: DockGeometryInput,
   lane_box: DockBox
 ): StatusChip | null {
-  if (!status_chip || !overlapsLane(status_chip, lane_box, viewport)) return null
+  if (!status_chip || !isAtTopEdge(status_chip)) return null
+  if (!overlapsLane(status_chip, lane_box, viewport)) return null
 
   return status_chip
 }
