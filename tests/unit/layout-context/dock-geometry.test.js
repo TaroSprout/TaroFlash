@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { dockGeometry } from '@/layout-context/dock-geometry'
+import { overridable } from '@tests/helpers/overridable'
 
 const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 }
 
@@ -61,70 +62,90 @@ describe('dockGeometry — safe_bottom', () => {
   })
 })
 
+const LANE_X = 951 - 84
+const LANE_W = 84
+
+const laneChip = overridable({ x: LANE_X, y: 0, width: LANE_W, height: 84 })
+
 describe('dockGeometry — status chip in side-dock mode', () => {
-  test('a chip far from y 0 is ignored: default box top, axis at the lane centre', () => {
+  test('a chip at the top of the lane clears the box below it and sets the axis from axis_x', () => {
     const baseline = dockGeometry(input())
 
-    const geometry = dockGeometry(
-      input({ status_chip: { x: 777, y: 382, width: 174, height: 84 } })
-    )
-
-    expect(geometry.box_top).toBe(baseline.box_top)
-    expect(geometry.box_bottom).toBe(0)
-    expect(geometry.axis).toBe(951 - geometry.lane_centre - geometry.box_start)
-    expect(geometry.axis).toBe(baseline.axis)
-  })
-
-  test('a chip at y near 0 overlapping the lane clears the box and sets the axis from axis_x', () => {
-    const baseline = dockGeometry(input())
-    const chip = { x: 777, y: 0, width: 174, height: 84, axis_x: 880 }
-
-    const geometry = dockGeometry(input({ status_chip: chip }))
+    const geometry = dockGeometry(input({ status_chip: laneChip({ axis_x: 909 }) }))
 
     expect(geometry.box_top).toBe(84)
     expect(geometry.box_top).toBeGreaterThan(baseline.box_top)
-    expect(geometry.axis).toBe(880 - geometry.box_start)
+    expect(geometry.box_bottom).toBe(0)
+    expect(geometry.axis).toBe(909 - geometry.box_start)
   })
 
-  test('a chip within the top-edge tolerance counts as at the top edge', () => {
+  test('a chip partway down with the longer stretch above ends the box above it', () => {
+    const geometry = dockGeometry(input({ status_chip: laneChip({ y: 382 }) }))
+
+    expect(geometry.box_bottom).toBe(669 - 382)
+    expect(geometry.box_top).toBe(dockGeometry(input()).box_top)
+  })
+
+  test('a chip partway down with the longer stretch below starts the box under it', () => {
+    const geometry = dockGeometry(input({ status_chip: laneChip({ y: 150 }) }))
+
+    expect(geometry.box_top).toBe(150 + 84)
+    expect(geometry.box_bottom).toBe(0)
+  })
+
+  test('a chip with equal stretches above and below sends the box to the upper piece', () => {
+    const geometry = dockGeometry(input({ status_chip: laneChip({ y: 330, height: 85 }) }))
+
+    expect(geometry.box_bottom).toBe(669 - 330)
+    expect(geometry.box_top).toBe(dockGeometry(input()).box_top)
+  })
+
+  test('a chip at the foot of the lane ends the box above it', () => {
+    const geometry = dockGeometry(input({ status_chip: laneChip({ y: 669 - 84 }) }))
+
+    expect(geometry.box_bottom).toBe(84)
+    expect(geometry.box_top).toBe(dockGeometry(input()).box_top)
+  })
+
+  test('the turned closed Duo bottom-right camera chip ends the box above it', () => {
     const geometry = dockGeometry(
-      input({ status_chip: { x: 777, y: 2, width: 174, height: 84, axis_x: 880 } })
+      input({ status_chip: laneChip({ y: 669 - 174, height: 174, axis_x: 909 }) })
     )
 
-    expect(geometry.axis).toBe(880 - geometry.box_start)
+    expect(geometry.box_bottom).toBe(174)
+    expect(geometry.box_top).toBe(dockGeometry(input()).box_top)
+    expect(geometry.axis).toBe(909 - geometry.box_start)
   })
 
-  test('a chip just past the tolerance is ignored', () => {
+  test('a chip that ends at the header edge does not overlap the lane and is rejected', () => {
     const baseline = dockGeometry(input())
+    const geometry = dockGeometry(input({ status_chip: laneChip({ height: baseline.box_top }) }))
 
+    expect(geometry.box_top).toBe(baseline.box_top)
+  })
+
+  test('a chip that reaches one point into the lane counts', () => {
+    const baseline = dockGeometry(input())
     const geometry = dockGeometry(
-      input({ status_chip: { x: 777, y: 3, width: 174, height: 84, axis_x: 880 } })
+      input({ status_chip: laneChip({ height: baseline.box_top + 1 }) })
     )
 
-    expect(geometry.axis).toBe(baseline.axis)
+    expect(geometry.box_top).toBe(baseline.box_top + 1)
   })
 
   test('an axis falls back to the chip centre when the chip carries no axis_x', () => {
-    const geometry = dockGeometry(input({ status_chip: { x: 777, y: 0, width: 174, height: 84 } }))
+    const geometry = dockGeometry(input({ status_chip: laneChip() }))
 
-    expect(geometry.axis).toBe(777 + 174 / 2 - geometry.box_start)
+    expect(geometry.axis).toBe(LANE_X + LANE_W / 2 - geometry.box_start)
   })
 
-  test('a top-edge chip clear of the lane columns leaves the box untouched', () => {
+  test('a chip clear of the lane columns leaves the box untouched', () => {
     const baseline = dockGeometry(input())
 
     const geometry = dockGeometry(input({ status_chip: { x: 100, y: 0, width: 174, height: 84 } }))
 
     expect(geometry.box_top).toBe(baseline.box_top)
     expect(geometry.axis).toBe(baseline.axis)
-  })
-
-  test('a chip at the foot of the lane ends the box above it when there is more room above', () => {
-    const geometry = dockGeometry(
-      input({ status_chip: { x: 777, y: 0, width: 174, height: 669, axis_x: 880 } })
-    )
-
-    expect(geometry.box_bottom).toBe(669 - 0)
   })
 
   test('the app lane ignores the chip axis and centres on the app lane', () => {
@@ -137,11 +158,12 @@ describe('dockGeometry — status chip in side-dock mode', () => {
           camera_corner: 'none'
         },
         insets: NO_INSETS,
-        status_chip: { x: 777, y: 0, width: 174, height: 84, axis_x: 880 }
+        status_chip: { x: 951 - 107, y: 0, width: 107, height: 84, axis_x: 880 }
       })
     )
 
     expect(geometry.lane_width).toBe(107)
+    expect(geometry.box_top).toBe(84)
     expect(geometry.axis).toBe(951 - geometry.lane_centre - geometry.box_start)
   })
 })
