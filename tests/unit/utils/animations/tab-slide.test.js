@@ -139,20 +139,23 @@ describe('tab-slide — wrapper height', () => {
 
     tabSlideEnter(ref('forward'), ref(wrapper), driveHeight)(makeEl(220))
 
-    expect(driveHeight).toHaveBeenCalledWith(220, { duration: 0.2, ease: 'power2.out' })
+    expect(driveHeight).toHaveBeenCalledWith(220, {
+      duration: 0.2,
+      ease: 'power2.out',
+      handBack: true
+    })
   })
 
-  test('clears the wrapper inline height once the driven change settles', async () => {
+  test('leaves clearing the inline height to the driver via handBack', async () => {
     const wrapper = makeWrapper(400)
     wrapper.style.height = '400px'
     const { driveHeight, resolveSettled } = makeDriveHeight()
 
     tabSlideEnter(ref('forward'), ref(wrapper), driveHeight)(makeEl(220))
-    expect(wrapper.style.height).toBe('400px')
-
     resolveSettled()
     await flushPromises()
 
-    expect(wrapper.style.height).toBe('')
+    expect(driveHeight.mock.calls[0][1].handBack).toBe(true)
+    expect(wrapper.style.height).toBe('400px')
   })
 })

@@ -1,5 +1,5 @@
 {
-  "tests/unit/components/layout-kit/stage/use-stage-height.test.js": 6,
+  "tests/unit/components/layout-kit/stage/use-stage-height.test.js": 3,
   "tests/unit/composables/card-editor/deck-view-shell.test.js": 1,
   "tests/unit/views/reader/composables/audio-player.test.js": 3
 }
