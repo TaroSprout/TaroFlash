@@ -10,6 +10,11 @@ src/layout-context/context.ts :: type MeasureSink :: export type MeasureSink = (
 src/layout-context/context.ts :: type Measurer :: export type Measurer = { start: (on_measure: MeasureSink, on_chip?: ChipSink) => void stop: () => void }
 src/layout-context/context.ts :: type StatusChip :: export type StatusChip = { x: number y: number width: number height: number duration?: number }
 src/layout-context/context.ts :: useLayoutContext: () => { answer: Readonly<Ref<LayoutAnswer | null, LayoutAnswer | null>>; status_chip: Readonly<Ref<StatusChip | null, StatusChip | null>>; }
+src/layout-context/dock-geometry.ts :: dockGeometry: (input: DockGeometryInput) => DockGeometry
+src/layout-context/dock-geometry.ts :: type DockBox :: export type DockBox = { box_top: number box_bottom: number box_start: number box_end: number }
+src/layout-context/dock-geometry.ts :: type DockGeometry :: export type DockGeometry = DockBox & { lane_width: number lane_clear: number lane_centre: number axis: number safe_bottom: number move: number bottom_dock_edge: number bottom_dock_pad: number bottom_dock_key_height: number bottom_dock_indicator_gap: number side_dock_pad: number popover_gap_above: number popover_gap_beside: number bottom_dock_height: number clearance: number }
+src/layout-context/dock-geometry.ts :: type DockGeometryInput :: export type DockGeometryInput = { answer: LayoutAnswer insets: Insets viewport: Viewport status_chip: StatusChip | null is_bottom_covered: boolean }
+src/layout-context/dock-geometry.ts :: type Viewport :: export type Viewport = { width: number; height: number }
 src/layout-context/frame-batch.ts :: createFrameBatch: <T>(apply: (value: T) => void) => FrameBatch<T>
 src/layout-context/frame-batch.ts :: type FrameBatch :: export type FrameBatch<T> = { queue: (value: T) => void cancel: () => void }
 src/layout-context/frame-flags.ts :: frameFlags: (answer: LayoutAnswer | null) => FrameFlags
