@@ -34,12 +34,18 @@ const easingLines = Object.entries(EASINGS).map(([name, ease]) => `  --ease-${na
 
 const travelLines = Object.entries(TRAVEL).map(([px, value]) => `  --travel-${px}: ${value}px;`)
 
-const theme = ['@theme {', ...durationLines, '', ...easingLines, '}'].join('\n')
-const root = [':root {', ...travelLines, '}'].join('\n')
+export function render(): string {
+  const theme = ['@theme {', ...durationLines, '', ...easingLines, '}'].join('\n')
+  const root = [':root {', ...travelLines, '}'].join('\n')
 
-writeFileSync(OUT, `${HEADER}\n${theme}\n\n${root}\n`)
+  return `${HEADER}\n${theme}\n\n${root}\n`
+}
 
-// eslint-disable-next-line no-console -- codegen CLI: status line is the intended output
-console.log(
-  `Wrote ${durationLines.length} durations, ${easingLines.length} easings, ${travelLines.length} travel steps to ${OUT}`
-)
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  writeFileSync(OUT, render())
+
+  // eslint-disable-next-line no-console -- codegen CLI: status line is the intended output
+  console.log(
+    `Wrote ${durationLines.length} durations, ${easingLines.length} easings, ${travelLines.length} travel steps to ${OUT}`
+  )
+}

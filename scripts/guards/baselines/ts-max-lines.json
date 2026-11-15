@@ -1,0 +1,9 @@
+{
+  "src/api/session.ts": 107,
+  "src/composables/audio-reader/word-selection.ts": 211,
+  "src/stores/session.ts": 20,
+  "src/views/admin/color-page/use-color-tuner.ts": 103,
+  "src/views/reader/composables/book-measure.ts": 114,
+  "src/views/study-session/composables/session-controller.ts": 23,
+  "src/views/study-session/composables/session-engine.ts": 9
+}
