@@ -30,9 +30,13 @@ function settleDriven(state: DriverState) {
   state.settle = null
 }
 
-function stopCurrent(state: DriverState) {
+function releaseReservation(state: DriverState) {
   state.release()
   state.release = NOOP
+}
+
+function stopCurrent(state: DriverState) {
+  releaseReservation(state)
 
   state.handle?.cancel()
   state.handle = null
@@ -46,8 +50,12 @@ function sizeOf(el: HTMLElement, axis: Axis) {
   return axis === 'height' ? el.offsetHeight : el.offsetWidth
 }
 
-function finish(state: DriverState, el: HTMLElement, axis: Axis, options: DriveOptions) {
+function handBack(el: HTMLElement, axis: Axis, options: DriveOptions) {
   if (options.handBack) el.style.removeProperty(axis)
+}
+
+function finish(state: DriverState, el: HTMLElement, axis: Axis, options: DriveOptions) {
+  handBack(el, axis, options)
 
   options.onSettled?.()
   settleDriven(state)
@@ -76,8 +84,7 @@ function runAxisTween(
   void state.handle.done.then(() => {
     if (gen !== state.generation) return
 
-    state.release()
-    state.release = NOOP
+    releaseReservation(state)
 
     state.handle = null
     el.style.removeProperty('overflow')
@@ -110,6 +117,23 @@ function snapTo(
   finish(state, el, axis, options)
 }
 
+function beginDrive(state: DriverState, el: HTMLElement, axis: Axis, options: DriveOptions) {
+  const settled = new Promise<void>((resolve) => {
+    state.settle = resolve
+  })
+
+  if (options.from !== undefined) el.style[axis] = `${options.from}px`
+
+  const from = options.from ?? sizeOf(el, axis)
+
+  return { settled, from }
+}
+
+function settleUnchanged(state: DriverState, el: HTMLElement, axis: Axis, options: DriveOptions) {
+  handBack(el, axis, options)
+  settleDriven(state)
+}
+
 function startDrive(
   state: DriverState,
   el: HTMLElement,
@@ -117,16 +141,10 @@ function startDrive(
   target: number,
   options: DriveOptions
 ) {
-  const settled = new Promise<void>((resolve) => {
-    state.settle = resolve
-  })
-
-  if (options.from !== undefined) el.style[axis] = `${options.from}px`
-  const from = options.from ?? sizeOf(el, axis)
+  const { settled, from } = beginDrive(state, el, axis, options)
 
   if (from === target) {
-    if (options.handBack) el.style.removeProperty(axis)
-    settleDriven(state)
+    settleUnchanged(state, el, axis, options)
     return drivenChange(settled, NOOP)
   }
 
