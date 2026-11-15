@@ -43,14 +43,10 @@ const { floatingStyles, update } = useFloating(triggerRef, popoverRef, {
   ]
 })
 
-// Gates both DOM mount and autoUpdate, so unused tooltips stay out of the DOM.
-// Coarse pointers never show one — there's no hover, only a tap-driven focus.
 const should_show = computed(
   () => !suppress && !is_coarse_pointer.value && (visible || is_active.value)
 )
 
-// Rough heuristic — good enough to tell whether `text` will wrap onto more
-// than one line at `max_chars`, so we can give wrapped tooltips extra breathing room.
 const is_multiline = computed(() => (text?.length ?? 0) > max_chars)
 
 let stop_auto_update: (() => void) | null = null
