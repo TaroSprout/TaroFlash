@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue'
-import { overlayTarget } from '@/layout-context/overlay-layers'
+import { overlayTarget } from '@/layout-context'
 import { useOverlayStore } from './stack'
 import { useOverlayGuards } from './behaviors/guards'
 import { useOverlayRecede } from './behaviors/recede'
@@ -25,7 +25,8 @@ function onScrimClick() {
 }
 
 function keepRendered(mounted: Layer[]) {
-  const known = new Set(rendered.value.map((layer) => layer.id))
+  const rendered_ids = rendered.value.map((layer) => layer.id)
+  const known = new Set(rendered_ids)
   const added = mounted.filter((layer) => !known.has(layer.id))
 
   if (added.length > 0) rendered.value = [...rendered.value, ...added]

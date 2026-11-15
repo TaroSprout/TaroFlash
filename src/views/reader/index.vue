@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { overlayTarget } from '@/layout-context/overlay-layers'
-import { useDockDeclaration } from '@/components/dock/declarations'
+import { overlayTarget } from '@/layout-context'
+import { useDockDeclaration } from '@/components/dock'
 import { computed, nextTick, onBeforeUnmount, provide, ref, useTemplateRef, watch } from 'vue'
 import { useLessonReader, lessonReaderKey } from './composables/lesson-reader'
 import { useReaderProgress } from './composables/reader-progress'
@@ -10,11 +10,10 @@ import { useReaderLocator } from './composables/reader-locator'
 import { useResizeFreeze } from './composables/resize-freeze'
 import { useReaderLayout } from './composables/reader-layout'
 import { useReaderPhase } from './composables/reader-phase'
+import { useReaderPageContent } from './composables/page-content'
 import { useWordSelection, type WordRange } from '@/composables/audio-reader/word-selection'
 import { spreadOfPage } from '@/utils/reader/spread'
 import { dockStyle, paddingStyle, READER_FRAME_CLASS, readerVars } from '@/utils/reader/layout'
-import { pageSlices } from '@/utils/reader/slices'
-import { pageBandSentence, sentenceOfWordMap } from '@/utils/reader/band'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import BookMeasure from './book-measure.vue'
 import PageStrip from './page-strip.vue'
@@ -23,7 +22,6 @@ import ReaderControls from './controls.vue'
 import ReaderSettings from './reader-settings.vue'
 import ReaderSkeleton from './skeleton.vue'
 import TranslationBand from './translation-band.vue'
-import type { SentenceWords } from '@/utils/transcript'
 import TermSheet from './term-popover/term-sheet.vue'
 
 type ReaderProps = {
@@ -189,6 +187,14 @@ const selectionApi = useWordSelection({
   matchRangeAt
 })
 
+const { bandOfPage, slicesForPage } = useReaderPageContent({
+  pages,
+  pageFootprints,
+  paragraphs: shown_paragraphs,
+  sentences: shown_sentences,
+  active_word: () => active_word.value
+})
+
 // A press on the page while the desktop settings popover is open closes it, and only
 // that. Word selection swallows clicks inside the page, so the popover's own
 // outside-click check never sees them.
@@ -204,30 +210,6 @@ function onViewportPointerDown(event: PointerEvent) {
 // A phone keeps a tighter gap above its controls, and stacks the times under the track.
 const reader_style = computed(() => readerVars(layout.value))
 
-const sentence_of_word = computed(() => sentenceOfWordMap(shown_sentences.value))
-
-// Each primary page carries its own band, so a page slides in with its translation
-// already showing.
-function bandOfPage(page_index: number) {
-  const footprint = pageFootprints.value[page_index] ?? 0
-  const page = pages.value[page_index]
-
-  if (!page || page.empty || footprint <= 0) return null
-
-  return { height: footprint, translation: sentenceOfPage(page_index)?.translation ?? null }
-}
-
-// The sentence a page's band translates (see pageBandSentence): the one the audio is
-// on, whatever page is showing.
-function sentenceOfPage(page_index: number): SentenceWords | null {
-  return pageBandSentence(
-    pages.value[page_index],
-    sentence_of_word.value.get(active_word.value) ?? null,
-    shown_sentences.value,
-    sentence_of_word.value
-  )
-}
-
 async function reflowLayout() {
   await nextTick()
   applyLayout()
@@ -239,14 +221,6 @@ function applyLayout() {
   full_height.value = layout.value.full_height
   measure_width.value = width
   measure_key.value = layout.value.key
-}
-
-function slicesForPage(page_index: number) {
-  const page = pages.value[page_index]
-
-  if (!page || page.empty) return []
-
-  return pageSlices(shown_paragraphs.value, page.word_start_index, page.word_end_index)
 }
 
 function matchRangeAt(index: number): WordRange | null {

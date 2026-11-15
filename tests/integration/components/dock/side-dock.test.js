@@ -15,7 +15,8 @@ const { status_chip, answer } = vi.hoisted(() => {
   const answer = { value: { layout_mode: 'side-dock' } }
   return { status_chip, answer }
 })
-vi.mock('@/layout-context/context', () => ({
+vi.mock('@/layout-context/context', async (importOriginal) => ({
+  ...(await importOriginal()),
   useLayoutContext: () => ({ status_chip, answer })
 }))
 

@@ -13,7 +13,7 @@ import { useNoticeStore } from '@/stores/notice-store'
 import { emitSfx } from '@/sfx/bus'
 import { SKELETON_COVER } from '@/utils/cover'
 import { shake } from '@/utils/animations/shake'
-import { useLayerContext } from '@/overlay/context'
+import { useLayerContext } from '@/overlay'
 
 export type MoveCardsModalResponse = {
   deck_id: number

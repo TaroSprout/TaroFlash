@@ -1,4 +1,4 @@
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import CollectionEdit, {
   type CollectionEditResponse
 } from '@/views/audio-reader/collection-edit-modal.vue'

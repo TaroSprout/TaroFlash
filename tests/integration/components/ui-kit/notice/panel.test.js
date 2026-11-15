@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount, flushPromises, DOMWrapper } from '@vue/test-utils'
-import { createPinia } from 'pinia'
+import { createTestingPinia } from '@pinia/testing'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
@@ -108,7 +108,7 @@ function inStack() {
 }
 
 async function mountPanel(notice) {
-  pinia = createPinia()
+  pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
   const wrapper = mount(NoticePanel, {
     props: { notice },
     attachTo: document.body,

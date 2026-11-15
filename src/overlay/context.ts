@@ -1,5 +1,4 @@
-import { inject, provide } from 'vue'
-import type { InjectionKey, Ref } from 'vue'
+import { inject, provide, type InjectionKey, type Ref } from 'vue'
 import type { CloseReason, LayerVeto, ResolvedPlacement } from './types'
 
 export type LayerContext = {

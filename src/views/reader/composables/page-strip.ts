@@ -1,5 +1,16 @@
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, toValue, watch } from 'vue'
-import type { ComputedRef, MaybeRefOrGetter, Ref, ShallowRef } from 'vue'
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  toValue,
+  watch,
+  type ComputedRef,
+  type MaybeRefOrGetter,
+  type Ref,
+  type ShallowRef
+} from 'vue'
 import { useMotionStore } from '@/stores/motion'
 import { spreadIndexOf } from '@/utils/reader/spread'
 
