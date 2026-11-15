@@ -1,7 +1,7 @@
 import { useI18n } from 'vue-i18n'
 import { useDockMode, type DockMode } from '@/composables/dock-mode'
 import type { CardSelection } from '@/composables/card'
-import type { DockDeclaration, DockKey, DockSlot } from '@/components/dock/resolve'
+import type { DockDeclaration, DockKey, DockSlot } from '@/components/dock'
 import type { SfxRole } from '@/sfx/roles'
 import type { CardActions } from './actions'
 import type { CardImport } from './card-import'

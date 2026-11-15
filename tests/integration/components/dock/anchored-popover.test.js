@@ -11,7 +11,8 @@ const { answer, inset } = await vi.hoisted(async () => {
   return { answer: shallowRef(null), inset: { value: 0 } }
 })
 
-vi.mock('@/layout-context/context', () => ({
+vi.mock('@/layout-context/context', async (importOriginal) => ({
+  ...(await importOriginal()),
   useLayoutContext: () => ({ answer })
 }))
 
@@ -25,7 +26,8 @@ vi.mock('@/platform/keyboard', async (importOriginal) => {
   return { ...original, keyboardInset: () => inset.value }
 })
 
-vi.mock('@/utils/animations/popover', () => ({
+vi.mock('@/utils/animations/popover', async (importOriginal) => ({
+  ...(await importOriginal()),
   popoverPopIn: vi.fn(() => ({ done: Promise.resolve() })),
   popoverPopOut: vi.fn(() => ({ done: Promise.resolve() }))
 }))

@@ -1,4 +1,4 @@
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import SettingsComponent from '@/views/settings/index.vue'
 
 /** Opens the settings modal. Shared by the phone launcher and any other settings entry point. */

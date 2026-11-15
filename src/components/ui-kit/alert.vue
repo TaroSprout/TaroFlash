@@ -3,7 +3,7 @@ import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { SfxRole } from '@/sfx/roles'
 import { emitSfx } from '@/sfx/bus'
-import { useLayerContext } from '@/overlay/context'
+import { useLayerContext } from '@/overlay'
 
 export type AlertType = 'warn' | 'info'
 

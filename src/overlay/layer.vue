@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import { overlayTarget, PASSIVE_LAYER } from '@/layout-context/overlay-layers'
+import { computed, onBeforeUnmount, ref, shallowRef, toRef, watch } from 'vue'
+import { overlayTarget, PASSIVE_LAYER } from '@/layout-context'
 import { playEnter, playLeave } from '@/utils/animations/overlay'
 import { popoverFade, popoverPopIn, popoverPopOut } from '@/utils/animations/popover'
 import uid from '@/utils/uid'
@@ -60,21 +60,22 @@ const id = layer?.id ?? uid()
 const surface = shallowRef<HTMLElement | null>(null)
 const last_seq = ref(layer?.seq ?? 0)
 
-const options = computed(() => layer?.placement ?? placement)
+const options = toRef(() => layer?.placement ?? placement)
 const resolved = useResolvedPlacement(() => options.value)
-const resolved_weight = computed<LayerWeight>(() => layer?.weight ?? weight)
-const is_passive = computed(() => resolved_weight.value === 'passive')
-const record = computed(() => store.find(id))
-const shown = computed(() => (is_passive.value ? open : !!record.value))
+const resolved_weight = toRef((): LayerWeight => layer?.weight ?? weight)
+const is_passive = toRef(() => resolved_weight.value === 'passive')
+const record = toRef(() => store.find(id))
+const shown = toRef(() => (is_passive.value ? open : !!record.value))
 const point = sheetPointOf(options.value)
 const is_center_base = !anchoredOf(options.value)
-const target = computed(() => overlayTarget(is_passive.value ? PASSIVE_LAYER : 'stack'))
 
 const anchored = useAnchoredPlacement(
   () => anchoredOf(options.value),
   surface,
   () => shown.value && resolved.value === 'anchored'
 )
+
+const target = computed(() => overlayTarget(is_passive.value ? PASSIVE_LAYER : 'stack'))
 
 const surface_class = computed(() => {
   if (is_center_base) return centerSurfaceClass(options.value)
@@ -117,12 +118,13 @@ function onStackClose(reason: CloseReason) {
 function register() {
   if (record.value || weight === 'passive') return
 
+  const closes_on = new Set(closesOn ?? DEFAULT_CLOSES_ON)
   const added = store.add({
     id,
     weight,
     placement,
     opener: opener ?? focusedOpener(),
-    closes_on: new Set(closesOn ?? DEFAULT_CLOSES_ON),
+    closes_on,
     passes_through: passesThrough,
     veto,
     onClose: onStackClose

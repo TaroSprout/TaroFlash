@@ -25,7 +25,6 @@ const revealed = useLocalRef(ADVANCED_REVEALED_KEY, false)
 // when the tab drops to a single column and the reserved height would push the
 // save button off screen.
 const layout_mode = inject(windowLayoutKey)!
-const is_phone = computed(() => layout_mode.value === 'phone')
 
 // Each layer's at-rest opacity is class-driven so the restored state paints
 // correctly on first render; from the first toggle onwards gsap's inline
@@ -36,6 +35,8 @@ const fields = useTemplateRef<HTMLElement>('fields')
 const fields_content = useTemplateRef<HTMLElement>('fields_content')
 
 const { driveHeight } = useStageDriver(fields)
+
+const is_phone = computed(() => layout_mode.value === 'phone')
 
 function toggleRevealed() {
   if (!scrim.value || !badge_content.value || !fields.value || !fields_content.value) return

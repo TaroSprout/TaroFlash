@@ -14,12 +14,16 @@ const { answer, resolved, previous, leaves } = await vi.hoisted(async () => {
   }
 })
 
-vi.mock('@/layout-context/context', () => ({
+vi.mock('@/layout-context/context', async (importOriginal) => ({
+  ...(await importOriginal()),
   useLayoutContext: () => ({ answer }),
   useDockGeometry: () => ({ geometry: { value: null }, previous })
 }))
 
-vi.mock('@/components/dock/declarations', () => ({ useResolvedDock: () => resolved }))
+vi.mock('@/components/dock/declarations', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useResolvedDock: () => resolved
+}))
 
 vi.mock('@/composables/ui/keyboard', async () => {
   const m = await import('../../../helpers/keyboard-open-mock')
