@@ -4,10 +4,15 @@
  */
 import { readFileSync } from 'node:fs'
 
-const FORBIDDEN_KEY =
-  /[{,]\s*(width|height|top|left|right|bottom|margin\w*|padding\w*|filter|backdropFilter)\s*:/g
+const LAYOUT_KEYS =
+  'width|height|top|left|right|bottom|margin\\w*|padding\\w*|filter|backdropFilter'
+
+const FORBIDDEN_KEY = new RegExp(`[{,]\\s*(?<key>${LAYOUT_KEYS})\\s*:`)
+const FORBIDDEN_PROPERTY = new RegExp(`,\\s*(?<quote>['"\`])(?<key>${LAYOUT_KEYS})\\k<quote>`)
 
 const TWEEN_CALL = /\.(to|from|fromTo)\s*\(/g
+const QUICK_CALL = /\.(quickTo|quickSetter)\s*\(/g
+const ANIMATE_CALL = /\.(animate)\s*\(/g
 
 // Chains whose root resolves to one of these are treated as a GSAP tween call;
 // anything else (`Array.from(...)`, a stray `.to(...)`) is left alone.
@@ -172,19 +177,81 @@ function looksLikeGsap(segments) {
   return segments[0] === 'ctx' && segments[1] === 'tl'
 }
 
+function layoutOffender(pattern, args) {
+  const offender = pattern.exec(args)
+  if (!offender) return null
+
+  const key = offender.groups.key
+  return { index: offender.index + offender[0].indexOf(key), key }
+}
+
+const keyOffender = (args) => layoutOffender(FORBIDDEN_KEY, args)
+const propertyOffender = (args) => layoutOffender(FORBIDDEN_PROPERTY, args)
+
+function firstArgument(args) {
+  for (let i = 0; i < args.length; i++) {
+    const ch = args[i]
+    const isQuote = ch === '"' || ch === "'" || ch === '`'
+    if (isQuote) i = skipStringLiteral(args, i) - 1
+    else if (ch === '(' || ch === '[' || ch === '{') i = matchingClose(args, i)
+    else if (ch === ',') return args.slice(0, i)
+    if (i < 0) return args
+  }
+  return args
+}
+
+const CALL_FORMS = [
+  { call: TWEEN_CALL, gsap_only: true, form: () => 'GSAP tween', offender: keyOffender },
+  {
+    call: QUICK_CALL,
+    gsap_only: true,
+    form: (method) => `GSAP ${method}()`,
+    offender: propertyOffender
+  },
+  {
+    call: ANIMATE_CALL,
+    gsap_only: false,
+    form: () => 'Web Animations animate()',
+    offender: (args) => {
+      const keyframes = firstArgument(args)
+      return keyOffender(keyframes)
+    }
+  }
+]
+
 /** `{ message, loc }` for one offender, either a real position or this repo's Vue-SFC fallback. */
-function reportFor(filename, where, key) {
-  const message = `Line ${where.line}:${where.column + 1} — GSAP tween animates '${key}', which forces a layout/paint every frame instead of running on the compositor. Only transform-family properties and opacity are allowed here (src/utils/motion/types.ts's MotionVars). Route height/layout motion through the stage primitive (src/components/layout-kit/stage/), or, if it's a tracked pre-existing exception, suppress this one line with an "oxlint-disable-next-line compositor-only/no-layout-tween -- <reason>, follow-on: <ticket>" comment naming the follow-on migration.`
+function reportFor(filename, where, form, key) {
+  const message = `Line ${where.line}:${where.column + 1} — ${form} animates '${key}', which forces a layout/paint every frame instead of running on the compositor. Only transform-family properties and opacity are allowed here (src/utils/motion/types.ts's MotionVars). Route height/layout motion through the stage primitive (src/components/layout-kit/stage/), or, if it's a tracked pre-existing exception, suppress this one line with an "oxlint-disable-next-line compositor-only/no-layout-tween -- <reason>, follow-on: <ticket>" comment naming the follow-on migration.`
   // A Vue SFC only parses its <script> block, so put the line in the message and `loc` at the top.
   if (filename.endsWith('.vue')) return { message, loc: { line: 1, column: 0 } }
   return { message, loc: { line: where.line, column: where.column } }
+}
+
+function offendersIn(code, { call: pattern, gsap_only, form, offender }) {
+  const found = []
+  for (const call of code.matchAll(pattern)) {
+    const dotIdx = call.index
+    if (gsap_only && !looksLikeGsap(chainRoot(code, dotIdx))) continue
+
+    const openIdx = dotIdx + call[0].length - 1
+    const closeIdx = matchingClose(code, openIdx)
+    if (closeIdx < 0) continue
+
+    const args = code.slice(openIdx + 1, closeIdx)
+    const hit = offender(args)
+    if (!hit) continue
+
+    const label = form(call[1])
+    found.push({ offset: openIdx + 1 + hit.index, form: label, key: hit.key })
+  }
+  return found
 }
 
 const noLayoutTween = {
   meta: {
     docs: {
       description:
-        'A GSAP tween animates only transform/opacity, never a layout property or filter, outside the stage primitive.'
+        'A GSAP tween or quick setter, or a Web Animations animate() call, animates only transform/opacity, never a layout property or filter, outside the stage primitive.'
     }
   },
   create(context) {
@@ -197,24 +264,11 @@ const noLayoutTween = {
         if (raw === null) return
         const code = stripComments(raw)
 
-        for (const call of code.matchAll(TWEEN_CALL)) {
-          const dotIdx = call.index
-          if (!looksLikeGsap(chainRoot(code, dotIdx))) continue
-
-          const openIdx = dotIdx + call[0].length - 1
-          const closeIdx = matchingClose(code, openIdx)
-          if (closeIdx < 0) continue
-
-          const args = code.slice(openIdx + 1, closeIdx)
-          const offender = FORBIDDEN_KEY.exec(args)
-          FORBIDDEN_KEY.lastIndex = 0
-          if (!offender) continue
-
-          const where = positionOf(
-            raw,
-            openIdx + 1 + offender.index + offender[0].indexOf(offender[1])
-          )
-          context.report(reportFor(context.filename, where, offender[1]))
+        for (const call_form of CALL_FORMS) {
+          for (const hit of offendersIn(code, call_form)) {
+            const where = positionOf(raw, hit.offset)
+            context.report(reportFor(context.filename, where, hit.form, hit.key))
+          }
         }
       }
     }
