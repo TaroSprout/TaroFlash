@@ -25,7 +25,8 @@ export function useSubscriptionActions() {
   const { data: deckCount } = useMemberDeckCountQuery()
 
   async function onUpgrade() {
-    const { result } = open(Checkout, { placement: dialogCardPlacement('md') })
+    const placement = dialogCardPlacement('md')
+    const { result } = open(Checkout, { placement })
     await result
   }
 

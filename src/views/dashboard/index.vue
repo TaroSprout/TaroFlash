@@ -30,7 +30,8 @@ const can = useCan()
 
 const { data: decks_data, error: decks_error } = useMemberDecksQuery()
 const sort_by = useLocalRef<SortOption>('dashboard-deck-sort', 'custom')
-const dock_mode = useDockMode<'edit_decks'>({ edit_decks: editDecksMode() }, () => 'dialog.close')
+const edit_decks_mode = editDecksMode()
+const dock_mode = useDockMode<'edit_decks'>({ edit_decks: edit_decks_mode }, () => 'dialog.close')
 const editing_decks = toRef(() => dock_mode.mode.value === 'edit_decks')
 /**
  * Edit mode always shows rank order — reorder curation only makes sense
@@ -40,7 +41,10 @@ const editing_decks = toRef(() => dock_mode.mode.value === 'edit_decks')
 const effective_sort = toRef(() => (editing_decks.value ? 'custom' : sort_by.value))
 const show_skeleton = toRef(() => !decks_data.value)
 const has_decks = toRef(() => (decks_data.value ?? []).length > 0)
-const due_decks = toRef(() => dueDecks(orderedDecks()))
+const due_decks = toRef(() => {
+  const ordered = orderedDecks()
+  return dueDecks(ordered)
+})
 
 useDashboardDock({
   due_decks,

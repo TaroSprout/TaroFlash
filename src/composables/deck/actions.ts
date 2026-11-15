@@ -30,9 +30,10 @@ export function useDeckActions() {
       message: t('errors.deck-limit-reached.message'),
       confirmLabel: t('errors.deck-limit-reached.upgrade-cta')
     }).response
-    if (confirmed) {
-      open(Checkout, { placement: dialogCardPlacement('md') })
-    }
+    if (!confirmed) return
+
+    const placement = dialogCardPlacement('md')
+    open(Checkout, { placement })
   }
 
   /**

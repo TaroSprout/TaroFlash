@@ -21,7 +21,8 @@ const error_message = useTemplateRef<HTMLElement>('error_message')
 
 function onSubmitPress() {
   emitSfx('dialog.open-chime')
-  open(FeedbackSubmitDialog, { placement: dialogCardPlacement('lg') })
+  const placement = dialogCardPlacement('lg')
+  open(FeedbackSubmitDialog, { placement })
 }
 
 // A repeat failure holds `status` at 'error' on both sides, so check it after the refetch

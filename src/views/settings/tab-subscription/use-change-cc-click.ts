@@ -35,8 +35,9 @@ export function useChangeCcClick() {
   async function onChangeCardClick() {
     const old_ids = payment_methods.value.map((m) => m.id)
 
+    const placement = dialogCardPlacement('lg')
     const response = await open<ChangeCardResponse>(ChangeCcModal, {
-      placement: dialogCardPlacement('lg'),
+      placement,
       props: { has_existing_card: !!default_card.value }
     }).result
 

@@ -7,7 +7,8 @@ export function useResetPasswordModal() {
   const { open } = useOverlay()
 
   function open_reset_password() {
-    return open<boolean>(ResetPasswordModal, { placement: dialogCardPlacement('sm') })
+    const placement = dialogCardPlacement('sm')
+    return open<boolean>(ResetPasswordModal, { placement })
   }
 
   return { open: open_reset_password }

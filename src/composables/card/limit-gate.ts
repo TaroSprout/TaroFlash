@@ -44,7 +44,10 @@ export function useCardLimitGate(deck: MaybeRefOrGetter<Deck | undefined>) {
       confirmLabel: t('errors.card-limit-reached.upgrade-cta')
     }).response
 
-    if (confirmed) open(Checkout, { placement: dialogCardPlacement('md') })
+    if (!confirmed) return
+
+    const placement = dialogCardPlacement('md')
+    open(Checkout, { placement })
   }
 
   /**

@@ -12,9 +12,11 @@ export function useStudyModal() {
    * ids (and a refresh-resume can reopen from persisted ids alone).
    */
   function start(deck_ids: number[]) {
+    const placement = dialogCardPlacement('lg')
+
     return open(StudySession, {
       props: { deck_ids },
-      placement: dialogCardPlacement('lg'),
+      placement,
       open_sfx: 'notice.info'
     }).result
   }

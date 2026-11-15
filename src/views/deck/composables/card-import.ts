@@ -156,9 +156,11 @@ export function useCardImport({ editor, modes }: Options) {
 
   /** Show the lines the file held that couldn't become cards. Read-only — it changes nothing. */
   function openSkippedLines() {
+    const placement = dialogCardPlacement('sm')
+
     open(SkippedLinesDialog, {
       props: { lines: skipped.value },
-      placement: dialogCardPlacement('sm')
+      placement
     })
   }
 

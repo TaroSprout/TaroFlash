@@ -31,7 +31,10 @@ export function useCardImageGate() {
       confirmLabel: t('errors.card-images-paid.upgrade-cta')
     }).response
 
-    if (confirmed) open(Checkout, { placement: dialogCardPlacement('md') })
+    if (!confirmed) return false
+
+    const placement = dialogCardPlacement('md')
+    open(Checkout, { placement })
     return false
   }
 

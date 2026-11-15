@@ -7,7 +7,8 @@ export function useAccountAccessModal() {
   const { open } = useOverlay()
 
   function open_account_access() {
-    return open(AccountAccessModal, { placement: dialogCardPlacement('sm') })
+    const placement = dialogCardPlacement('sm')
+    return open(AccountAccessModal, { placement })
   }
 
   return { open: open_account_access }

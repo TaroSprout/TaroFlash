@@ -7,7 +7,8 @@ export function useForgotPasswordModal() {
   const { open } = useOverlay()
 
   function open_forgot_password() {
-    return open<boolean>(ForgotPasswordModal, { placement: dialogCardPlacement('sm') })
+    const placement = dialogCardPlacement('sm')
+    return open<boolean>(ForgotPasswordModal, { placement })
   }
 
   return { open: open_forgot_password }
