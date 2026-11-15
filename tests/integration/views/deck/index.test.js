@@ -34,9 +34,11 @@ const { layoutModeRef, mockOpenDockPopover } = vi.hoisted(() => ({
   mockOpenDockPopover: vi.fn()
 }))
 
-vi.mock('@/layout-context/context', async () => {
+vi.mock('@/layout-context/context', async (importOriginal) => {
+  const actual = await importOriginal()
   const { computed } = await import('vue')
   return {
+    ...actual,
     useLayoutContext: () => ({
       answer: computed(() => ({ layout_mode: layoutModeRef.value }))
     }),
@@ -51,7 +53,8 @@ vi.mock('vue-router', async (importOriginal) => ({
   ...(await importOriginal()),
   useRouter: () => routerStub
 }))
-vi.mock('@/components/dock/declarations', () => ({
+vi.mock('@/components/dock/declarations', async (importOriginal) => ({
+  ...(await importOriginal()),
   useDockDeclaration: mockUseDockDeclaration
 }))
 vi.mock('@/stores/notice-store', () => ({ useNoticeStore: () => mockNotice }))

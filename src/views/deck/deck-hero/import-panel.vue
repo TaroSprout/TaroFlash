@@ -4,7 +4,7 @@ import DestinationNote from '@/views/deck/card-import/destination-note.vue'
 import UiButton from '@/components/ui-kit/button.vue'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useLayoutContext } from '@/layout-context/context'
+import { useLayoutContext } from '@/layout-context'
 import { cardImportKey } from '@/views/deck/composables/card-import'
 
 const { t } = useI18n()

@@ -1,4 +1,4 @@
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import UploadLesson, {
   type UploadLessonResponse
 } from '@/views/audio-reader/upload-lesson-modal/index.vue'

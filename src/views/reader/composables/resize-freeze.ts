@@ -1,5 +1,14 @@
-import { nextTick, onBeforeUnmount, onMounted, ref, toValue, watch } from 'vue'
-import type { MaybeRefOrGetter, Ref, ShallowRef } from 'vue'
+import {
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  toValue,
+  watch,
+  type MaybeRefOrGetter,
+  type Ref,
+  type ShallowRef
+} from 'vue'
 import { useColumnWidth } from '@/composables/ui/column-width'
 import { revealSnapshot, scaleSnapshot, takeSnapshot } from '@/utils/animations/reader-freeze'
 import type { ReaderPhase, ResizeStage } from './reader-phase'

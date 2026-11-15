@@ -1,6 +1,5 @@
 import { onScopeDispose, readonly, ref, toValue, type MaybeRefOrGetter } from 'vue'
-import { useDockDeclaration } from '@/components/dock/declarations'
-import type { DockDeclaration } from '@/components/dock/resolve'
+import { useDockDeclaration, type DockDeclaration } from '@/components/dock'
 import { useShortcuts } from '@/composables/shortcuts'
 import { emitSfx } from '@/sfx/bus'
 import type { SfxRole } from '@/sfx/roles'

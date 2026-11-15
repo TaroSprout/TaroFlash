@@ -1,5 +1,4 @@
-import { onMounted, readonly, ref, watch } from 'vue'
-import type { Ref } from 'vue'
+import { onMounted, readonly, ref, watch, type Ref } from 'vue'
 
 export type ReaderLocatorOptions = {
   // The key (first word) of the laid-out spread holding `word`, or undefined when

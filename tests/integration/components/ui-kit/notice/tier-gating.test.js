@@ -3,7 +3,7 @@ import '@/styles/main.css' // required so the backdrop-filter assertion below re
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
-import { createPinia } from 'pinia'
+import { createTestingPinia } from '@pinia/testing'
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
 vi.mock('@/composables/ui/gestures', () => ({ useGestures: () => ({ register: vi.fn() }) }))
@@ -87,7 +87,7 @@ async function mountPanel(notice) {
   const wrapper = mount(Root, {
     attachTo: document.body,
     global: {
-      plugins: [createPinia()],
+      plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
       stubs: { UiIcon: UiIconStub, UiButton: UiButtonStub, Transition: false, transition: false }
     }
   })

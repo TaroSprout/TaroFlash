@@ -12,10 +12,11 @@ import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
-vi.mock('@/layout-context/context', async () => {
+vi.mock('@/layout-context/context', async (importOriginal) => {
+  const actual = await importOriginal()
   const { shallowRef } = await import('vue')
   const answer = shallowRef({ layout_mode: 'bottom-dock' })
-  return { useLayoutContext: () => ({ answer }) }
+  return { ...actual, useLayoutContext: () => ({ answer }) }
 })
 
 vi.mock('@/composables/ui/keyboard', async () => {

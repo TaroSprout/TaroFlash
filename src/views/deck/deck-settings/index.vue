@@ -1,6 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, provide, ref, useTemplateRef, watch } from 'vue'
-import type { ComponentPublicInstance } from 'vue'
+import {
+  computed,
+  onMounted,
+  provide,
+  ref,
+  useTemplateRef,
+  watch,
+  type ComponentPublicInstance
+} from 'vue'
 import { useI18n } from 'vue-i18n'
 import DeckAside from './deck-aside.vue'
 import DeckSaveButton from './deck-save-button.vue'
@@ -11,7 +18,7 @@ import { useDeckEditor, deckEditorKey } from '@/composables/deck/editor'
 import { useDeckDangerActions, deckDangerActionsKey } from '@/composables/deck/danger-actions'
 import type { WindowLayout } from '@/components/layout-kit/paged-window/layout'
 import { useAlert } from '@/composables/alert'
-import { useLayerContext } from '@/overlay/context'
+import { useLayerContext } from '@/overlay'
 import DeckPinnedPreview from '@/components/deck/pinned-preview.vue'
 import PagedWindow, {
   type PagedWindowGroup,
