@@ -5,6 +5,7 @@ import Capacitor
 enum StatusChip {
     static let reportKey = "status_chip"
     static let durationKey = "duration"
+    static let axisKey = "axis_x"
 
     private static let frameKeys = ["x", "y", "width", "height"]
 
@@ -18,13 +19,30 @@ enum StatusChip {
         return chip
     }
 
-    static func make(frame: CGRect) -> [String: Any] {
-        return [
+    static func axisX(of chip: CGRect, in regions: [CGRect]) -> CGFloat {
+        let inner = regions.filter { $0 != chip && chip.contains($0) && $0.width > 0 && $0.height > 0 }
+        let camera = inner.min { $0.width * $0.height < $1.width * $1.height }
+
+        return (camera ?? chip).midX
+    }
+
+    static func make(frame: CGRect, axisX: CGFloat? = nil) -> [String: Any] {
+        var chip: [String: Any] = [
             "x": Double(frame.origin.x),
             "y": Double(frame.origin.y),
             "width": Double(frame.width),
             "height": Double(frame.height)
         ]
+
+        if let axisX = axisX, axisX.isFinite { chip[axisKey] = Double(axisX) }
+
+        return chip
+    }
+
+    static func axisX(from value: Any?) -> CGFloat? {
+        guard let record = value as? [String: Any], let axis = record[axisKey] as? Double, axis.isFinite else { return nil }
+
+        return CGFloat(axis)
     }
 
     static func frame(from value: Any?) -> CGRect? {
@@ -56,12 +74,24 @@ enum StatusChip {
     }
 }
 
+struct ChipReading {
+    let frame: CGRect
+    let axisX: CGFloat
+}
+
 enum LayoutReport {
     static let measureEvent = "measure"
     static let rotateEvent = "rotate"
     static let chipEvent = "chip"
+    static let viewportHeightKey = "viewport_height"
 
-    static func make(width: CGFloat, insets: UIEdgeInsets, chip: CGRect? = nil) -> [String: Any] {
+    static func make(
+        width: CGFloat,
+        insets: UIEdgeInsets,
+        chip: CGRect? = nil,
+        axisX: CGFloat? = nil,
+        viewportHeight: CGFloat? = nil
+    ) -> [String: Any] {
         var report: [String: Any] = [
             "width": Double(width),
             "insets": [
@@ -72,7 +102,9 @@ enum LayoutReport {
             ]
         ]
 
-        if let chip = chip { report[StatusChip.reportKey] = StatusChip.make(frame: chip) }
+        if let chip = chip { report[StatusChip.reportKey] = StatusChip.make(frame: chip, axisX: axisX) }
+
+        if let height = viewportHeight, height.isFinite, height > 0 { report[viewportHeightKey] = Double(height) }
 
         return report
     }
@@ -122,10 +154,14 @@ enum SavedLayout {
 
         guard edges.count == insetEdges.count, edges.allSatisfy({ $0.isFinite }) else { return nil }
 
+        let height = (record[LayoutReport.viewportHeightKey] as? Double).map { CGFloat($0) }
+
         return LayoutReport.make(
             width: CGFloat(width),
             insets: UIEdgeInsets(top: edges[0], left: edges[3], bottom: edges[2], right: edges[1]),
-            chip: StatusChip.frame(from: record[StatusChip.reportKey])
+            chip: StatusChip.frame(from: record[StatusChip.reportKey]),
+            axisX: StatusChip.axisX(from: record[StatusChip.reportKey]),
+            viewportHeight: height
         )
     }
 
@@ -141,28 +177,27 @@ enum SavedLayout {
 }
 
 final class StatusChipReader {
-    private var lastFrame: CGRect?
+    private var lastReading: ChipReading?
 
-    func seed(from report: [String: Any]?) {
-        lastFrame = report.flatMap { StatusChip.frame(from: $0[StatusChip.reportKey]) }
+    func current(in view: UIView, isTransitioning: Bool) -> ChipReading? {
+        guard !isTransitioning, view.window?.windowScene?.activationState == .foregroundActive else { return nil }
+
+        refresh(in: view)
+
+        return lastReading
     }
 
-    func current(in view: UIView, isTransitioning: Bool) -> CGRect? {
-        refresh(in: view, isTransitioning: isTransitioning)
+    private func refresh(in view: UIView) {
+        lastReading = nil
 
-        return lastFrame
-    }
-
-    private func refresh(in view: UIView, isTransitioning: Bool) {
         #if compiler(>=6.4)
         guard #available(iOS 27.1, *) else { return }
-        guard !isTransitioning, view.window?.windowScene?.activationState == .foregroundActive else { return }
 
         let regions = view.reservedRegions(kind: .occlusion).map { $0.frame }
 
         guard let chip = StatusChip.pick(from: regions) else { return }
 
-        lastFrame = chip
+        lastReading = ChipReading(frame: chip, axisX: StatusChip.axisX(of: chip, in: regions))
         #endif
     }
 }
@@ -238,6 +273,12 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
             name: .capacitorDecidePolicyForNavigationAction,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(sceneDidActivate(_:)),
+            name: UIScene.didActivateNotification,
+            object: nil
+        )
     }
 
     deinit {
@@ -246,7 +287,6 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
 
     func attach(to view: UIView) {
         hostView = view
-        chipReader.seed(from: SavedLayout.load(from: defaults))
     }
 
     private func currentReport() -> [String: Any]? {
@@ -254,7 +294,13 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
 
         let chip = chipReader.current(in: view, isTransitioning: isTransitioning)
 
-        return LayoutReport.make(width: view.bounds.width, insets: view.safeAreaInsets, chip: chip)
+        return LayoutReport.make(
+            width: view.bounds.width,
+            insets: view.safeAreaInsets,
+            chip: chip?.frame,
+            axisX: chip?.axisX,
+            viewportHeight: view.bounds.height
+        )
     }
 
     func installLaunchStartScript() {
@@ -291,6 +337,17 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
         }
 
         installStartScript()
+    }
+
+    @objc private func sceneDidActivate(_ notification: Notification) {
+        guard let scene = notification.object as? UIScene else { return }
+
+        DispatchQueue.main.async {
+            guard let view = self.hostView, view.window?.windowScene === scene,
+                  let report = self.currentReport() else { return }
+
+            self.send(report, as: LayoutReport.measureEvent)
+        }
     }
 
     func layoutDidChange(animationDuration: TimeInterval) {
