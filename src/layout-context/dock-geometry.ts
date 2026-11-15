@@ -135,7 +135,7 @@ export function dockGeometry(input: DockGeometryInput): DockGeometry {
   const lane = dockLaneSize(input)
   const is_side_dock = input.answer.layout_mode === 'side-dock'
   const box = is_side_dock ? sideDockBox(input, lane) : bottomDockBox(input)
-  const reaches_foot = box.box_bottom === 0 && !input.is_bottom_covered
+  const reaches_foot = !is_side_dock && box.box_bottom === 0 && !input.is_bottom_covered
   const safe_bottom = reaches_foot ? input.insets.bottom : 0
 
   return {
