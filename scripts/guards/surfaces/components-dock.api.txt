@@ -16,6 +16,7 @@ src/components/dock/popovers.ts :: useDockPopoverLayer: (name: string) => Comput
 src/components/dock/popovers.ts :: useDockPopoverOpener: (name: string, element: MaybeRefOrGetter<HTMLElement | null>) => void
 src/components/dock/portaled-panel-key.ts :: portaledPanelKey: InjectionKey<PortaledPanelContext>
 src/components/dock/portaled-panel-key.ts :: type PortaledPanelContext :: export type PortaledPanelContext = { close: () => void }
+src/components/dock/resolve.ts :: dockSlotKey: (slot: DockSlot) => string
 src/components/dock/resolve.ts :: resolveDock: (declarations: DockDeclaration[]) => ResolvedDock
 src/components/dock/resolve.ts :: type DockDeclaration :: export type DockDeclaration = { back_key?: boolean bottom_dock?: DockSlot[] | null side_dock?: { top?: DockSlot[]; foot?: DockSlot[] } | null }
 src/components/dock/resolve.ts :: type DockKey :: export type DockKey = { icon: string label: string aria_label?: string icon_only?: boolean badge?: number | string palette?: DockPalette disabled?: boolean loading?: boolean } & ({ onPress: () => void } | { popover: string })
