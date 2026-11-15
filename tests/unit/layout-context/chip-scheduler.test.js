@@ -111,7 +111,8 @@ describe('createChipScheduler', () => {
     ['x', { x: 101 }],
     ['y', { y: 11 }],
     ['width', { width: 121 }],
-    ['height', { height: 37 }]
+    ['height', { height: 37 }],
+    ['axis_x', { axis_x: 400 }]
   ])('a change in %s replaces the chip', (_label, change) => {
     scheduler.onChip(CHIP)
 

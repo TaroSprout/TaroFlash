@@ -14,6 +14,7 @@ describe('viewportHeight', () => {
 
   test('follows the window as it resizes', () => {
     vi.stubGlobal('innerHeight', 669)
+    expect(viewportHeight()).toBe(669)
 
     vi.stubGlobal('innerHeight', 951)
 

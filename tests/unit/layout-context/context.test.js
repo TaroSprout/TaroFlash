@@ -126,6 +126,19 @@ describe('layout context', () => {
     expect(mod.useLayoutContext().answer.value.layout_mode).toBe('desktop')
   })
 
+  test('a later report with an equal answer keeps the same answer object', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    const { answer } = mod.useLayoutContext()
+    measurer.report(measurementOf(800))
+    const first = answer.value
+
+    measurer.report(measurementOf(900))
+    runFrames()
+
+    expect(answer.value).toBe(first)
+  })
+
   test('pickMeasurer returns the web measurer', () => {
     expect(mod.pickMeasurer()).toBe(sentinel)
     expect(createWebMeasurer).toHaveBeenCalledTimes(1)

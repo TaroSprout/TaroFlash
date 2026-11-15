@@ -1,11 +1,8 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { shallowRef, watch } from 'vue'
 import { createMeasureScheduler } from '@/layout-context/measure-scheduler'
-import { isSameAnswer } from '@/layout-context/frame-rule'
 
 let frames
 let next_frame_id
-let answer
 let on_apply
 let cancels
 
@@ -21,6 +18,10 @@ function runFrames() {
   queued.forEach((callback) => callback())
 }
 
+function applied() {
+  return on_apply.mock.lastCall?.[1]
+}
+
 function measurementOf(width) {
   return { width, insets: { top: 0, right: 0, bottom: 0, left: 0 } }
 }
@@ -28,10 +29,7 @@ function measurementOf(width) {
 beforeEach(() => {
   frames = new Map()
   next_frame_id = 1
-  answer = shallowRef(null)
-  on_apply = vi.fn((_measurement, next) => {
-    if (!isSameAnswer(answer.value, next)) answer.value = next
-  })
+  on_apply = vi.fn()
   cancels = []
   vi.stubGlobal('innerWidth', 1024)
   vi.stubGlobal(
@@ -61,7 +59,7 @@ describe('createMeasureScheduler', () => {
 
     onMeasure(measurementOf(800))
 
-    expect(answer.value.layout_mode).toBe('side-dock')
+    expect(applied().layout_mode).toBe('side-dock')
     expect(requestAnimationFrame).not.toHaveBeenCalled()
   })
 
@@ -71,16 +69,14 @@ describe('createMeasureScheduler', () => {
 
     onMeasure(measurementOf(1400))
 
-    expect(answer.value.layout_mode).toBe('side-dock')
+    expect(applied().layout_mode).toBe('side-dock')
     runFrames()
-    expect(answer.value.layout_mode).toBe('desktop')
+    expect(applied().layout_mode).toBe('desktop')
   })
 
   test('reports within one frame schedule one frame and the last wins', () => {
     const { onMeasure } = makeScheduler()
     onMeasure(measurementOf(800))
-    const seen = vi.fn()
-    watch(answer, seen, { flush: 'sync' })
 
     onMeasure(measurementOf(1400))
     onMeasure(measurementOf(1500))
@@ -88,8 +84,8 @@ describe('createMeasureScheduler', () => {
 
     expect(requestAnimationFrame).toHaveBeenCalledTimes(1)
     runFrames()
-    expect(answer.value.layout_mode).toBe('bottom-dock')
-    expect(seen).toHaveBeenCalledTimes(1)
+    expect(applied().layout_mode).toBe('bottom-dock')
+    expect(on_apply).toHaveBeenCalledTimes(2)
   })
 
   test('a report after a flushed frame schedules a new frame', () => {
@@ -102,7 +98,7 @@ describe('createMeasureScheduler', () => {
 
     expect(requestAnimationFrame).toHaveBeenCalledTimes(2)
     runFrames()
-    expect(answer.value.layout_mode).toBe('bottom-dock')
+    expect(applied().layout_mode).toBe('bottom-dock')
   })
 
   test('on_apply receives the measurement, its framed answer and the cause', () => {
@@ -147,7 +143,7 @@ describe('createMeasureScheduler', () => {
     runFrames()
 
     expect(cancelAnimationFrame).toHaveBeenCalledTimes(1)
-    expect(answer.value.layout_mode).toBe('side-dock')
+    expect(applied().layout_mode).toBe('side-dock')
   })
 
   test('cancel with nothing pending cancels no frame', () => {
@@ -168,7 +164,7 @@ describe('createMeasureScheduler', () => {
     onMeasure(measurementOf(300))
     runFrames()
 
-    expect(answer.value.layout_mode).toBe('bottom-dock')
+    expect(applied().layout_mode).toBe('bottom-dock')
   })
 
   test('the first report applies at once even when tagged as a rotation', () => {
@@ -176,7 +172,7 @@ describe('createMeasureScheduler', () => {
 
     onMeasure(measurementOf(800), 'rotation')
 
-    expect(answer.value.layout_mode).toBe('side-dock')
+    expect(applied().layout_mode).toBe('side-dock')
     expect(requestAnimationFrame).not.toHaveBeenCalled()
   })
 
@@ -188,9 +184,9 @@ describe('createMeasureScheduler', () => {
     runFrames()
 
     expect(requestAnimationFrame).not.toHaveBeenCalled()
-    expect(answer.value.layout_mode).toBe('side-dock')
+    expect(applied().layout_mode).toBe('side-dock')
     window.dispatchEvent(new Event('resize'))
-    expect(answer.value.layout_mode).toBe('desktop')
+    expect(applied().layout_mode).toBe('desktop')
   })
 
   test('reports arriving during a hold replace the held one', () => {
@@ -203,7 +199,7 @@ describe('createMeasureScheduler', () => {
 
     expect(requestAnimationFrame).not.toHaveBeenCalled()
     window.dispatchEvent(new Event('resize'))
-    expect(answer.value.layout_mode).toBe('bottom-dock')
+    expect(applied().layout_mode).toBe('bottom-dock')
   })
 
   test('a report after the release schedules a frame again', () => {
@@ -216,7 +212,7 @@ describe('createMeasureScheduler', () => {
 
     expect(requestAnimationFrame).toHaveBeenCalledTimes(1)
     runFrames()
-    expect(answer.value.layout_mode).toBe('bottom-dock')
+    expect(applied().layout_mode).toBe('bottom-dock')
   })
 
   test('a resize with nothing held changes nothing', () => {
@@ -225,7 +221,7 @@ describe('createMeasureScheduler', () => {
 
     window.dispatchEvent(new Event('resize'))
 
-    expect(answer.value.layout_mode).toBe('side-dock')
+    expect(applied().layout_mode).toBe('side-dock')
   })
 
   test('a hold drops a pending frame so only the held report lands', () => {
@@ -236,9 +232,9 @@ describe('createMeasureScheduler', () => {
     onMeasure(measurementOf(1400), 'rotation')
     runFrames()
 
-    expect(answer.value.layout_mode).toBe('side-dock')
+    expect(applied().layout_mode).toBe('side-dock')
     window.dispatchEvent(new Event('resize'))
-    expect(answer.value.layout_mode).toBe('desktop')
+    expect(applied().layout_mode).toBe('desktop')
   })
 
   test('a rotation report matching the page width applies at once without listening for resize', () => {
@@ -249,7 +245,7 @@ describe('createMeasureScheduler', () => {
 
     onMeasure(measurementOf(1400), 'rotation')
 
-    expect(answer.value.layout_mode).toBe('desktop')
+    expect(applied().layout_mode).toBe('desktop')
     expect(add).not.toHaveBeenCalledWith('resize', expect.anything())
     add.mockRestore()
   })
@@ -263,10 +259,10 @@ describe('createMeasureScheduler', () => {
     onMeasure(measurementOf(1400))
     runFrames()
 
-    expect(answer.value.layout_mode).toBe('desktop')
+    expect(applied().layout_mode).toBe('desktop')
     onMeasure(measurementOf(300))
     runFrames()
-    expect(answer.value.layout_mode).toBe('bottom-dock')
+    expect(applied().layout_mode).toBe('bottom-dock')
   })
 
   test('a non-rotation report matching the page width releases a hold', () => {
@@ -277,7 +273,7 @@ describe('createMeasureScheduler', () => {
 
     onMeasure(measurementOf(300))
 
-    expect(answer.value.layout_mode).toBe('bottom-dock')
+    expect(applied().layout_mode).toBe('bottom-dock')
     onMeasure(measurementOf(1400))
     expect(requestAnimationFrame).toHaveBeenCalledTimes(1)
   })
@@ -290,6 +286,6 @@ describe('createMeasureScheduler', () => {
     cancel()
     window.dispatchEvent(new Event('resize'))
 
-    expect(answer.value.layout_mode).toBe('side-dock')
+    expect(applied().layout_mode).toBe('side-dock')
   })
 })
