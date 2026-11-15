@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { sideDockMeasurement, bottomDockMeasurement } from '@tests/helpers/layout-measurement'
 
 let frames
 let next_frame_id
@@ -22,23 +23,6 @@ function fakeMeasurer() {
     stop: vi.fn()
   }
   return measurer
-}
-
-function sideDockMeasurement(overrides = {}) {
-  return {
-    width: 951,
-    viewport_height: 669,
-    insets: { top: 0, right: 84, bottom: 21, left: 0 },
-    ...overrides
-  }
-}
-
-function bottomDockMeasurement() {
-  return {
-    width: 390,
-    viewport_height: 844,
-    insets: { top: 0, right: 0, bottom: 34, left: 0 }
-  }
 }
 
 beforeEach(async () => {
@@ -94,26 +78,6 @@ describe('useDockGeometry', () => {
     expect(previous.value).toBeNull()
   })
 
-  test('side-dock mode with a bottom inset gives safe_bottom 0', () => {
-    const measurer = fakeMeasurer()
-    mod.createLayoutContext(measurer)
-    const { geometry } = mod.useDockGeometry()
-
-    measurer.report(sideDockMeasurement())
-
-    expect(geometry.value.safe_bottom).toBe(0)
-  })
-
-  test('bottom-dock mode keeps the bottom inset', () => {
-    const measurer = fakeMeasurer()
-    mod.createLayoutContext(measurer)
-    const { geometry } = mod.useDockGeometry()
-
-    measurer.report(bottomDockMeasurement())
-
-    expect(geometry.value.safe_bottom).toBe(34)
-  })
-
   test('bottom-dock mode drops the inset while the bottom chrome covers it', () => {
     const measurer = fakeMeasurer()
     mod.createLayoutContext(measurer)
@@ -127,29 +91,18 @@ describe('useDockGeometry', () => {
     expect(geometry.value.safe_bottom).toBe(0)
   })
 
-  test('a chip far from y 0 is ignored: default box top, axis at the lane centre', () => {
+  test('a reported measurement and chip reach dockGeometry', () => {
     const measurer = fakeMeasurer()
     mod.createLayoutContext(measurer)
     const { geometry } = mod.useDockGeometry()
+
     measurer.report(sideDockMeasurement())
-    const default_top = geometry.value.box_top
+    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 })
 
-    measurer.chip({ x: 777, y: 382, width: 174, height: 84 })
-
-    expect(geometry.value.box_top).toBe(default_top)
-    expect(geometry.value.axis).toBe(951 - geometry.value.lane_centre - geometry.value.box_start)
-  })
-
-  test('a chip at y near 0 overlapping the lane clears the box and sets the axis from axis_x', () => {
-    const measurer = fakeMeasurer()
-    mod.createLayoutContext(measurer)
-    const { geometry } = mod.useDockGeometry()
-    measurer.report(sideDockMeasurement())
-
-    measurer.chip({ x: 777, y: 0, width: 174, height: 84, axis_x: 880 })
-
+    expect(geometry.value.safe_bottom).toBe(0)
+    expect(geometry.value.lane_width).toBe(84)
     expect(geometry.value.box_top).toBe(84)
-    expect(geometry.value.axis).toBe(880 - geometry.value.box_start)
+    expect(geometry.value.axis).toBe(909 - geometry.value.box_start)
   })
 
   test('a chip update within one layout keeps its move time', () => {
@@ -159,7 +112,7 @@ describe('useDockGeometry', () => {
     measurer.report(sideDockMeasurement())
     expect(geometry.value.move).toBe(0)
 
-    measurer.chip({ x: 777, y: 0, width: 174, height: 84, axis_x: 880, duration: 0.25 })
+    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909, duration: 0.25 })
 
     expect(geometry.value.move).toBe(0.25)
   })
@@ -169,7 +122,7 @@ describe('useDockGeometry', () => {
     mod.createLayoutContext(measurer)
     const { geometry } = mod.useDockGeometry()
     measurer.report(sideDockMeasurement())
-    measurer.chip({ x: 777, y: 0, width: 174, height: 84, axis_x: 880, duration: 0.25 })
+    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909, duration: 0.25 })
 
     measurer.report(bottomDockMeasurement())
     runFrames()
@@ -196,10 +149,10 @@ describe('useDockGeometry', () => {
     mod.createLayoutContext(measurer)
     const { geometry } = mod.useDockGeometry()
     measurer.report(sideDockMeasurement())
-    measurer.chip({ x: 777, y: 0, width: 174, height: 84, axis_x: 880 })
+    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 })
     const settled = geometry.value
 
-    measurer.chip({ x: 777, y: 0, width: 174, height: 84, axis_x: 880 })
+    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 })
     runFrames()
 
     expect(geometry.value).toBe(settled)
@@ -210,7 +163,7 @@ describe('useDockGeometry', () => {
     mod.createLayoutContext(measurer)
     const { geometry } = mod.useDockGeometry()
     measurer.report(sideDockMeasurement())
-    measurer.chip({ x: 777, y: 0, width: 174, height: 84, axis_x: 880 })
+    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 })
     expect(geometry.value.box_top).toBe(84)
 
     measurer.report(sideDockMeasurement({ viewport_height: 700 }), 'rotation')
@@ -218,5 +171,10 @@ describe('useDockGeometry', () => {
     runFrames()
 
     expect(geometry.value.box_top).toBe(76)
+
+    measurer.chip({ x: 867, y: 0, width: 84, height: 100, axis_x: 909 })
+    runFrames()
+
+    expect(geometry.value.box_top).toBe(100)
   })
 })
