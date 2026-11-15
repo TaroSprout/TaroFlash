@@ -41,22 +41,15 @@ type Lane = { width: number; clear: number; centre: number }
 const HEADER_BASE_HEIGHT = 76
 const APP_LANE_WIDTH = 107
 const CHIP_MOVE_FALLBACK_S = 0.5
-const BOTTOM_DOCK_EDGE = 4
-const BOTTOM_DOCK_PAD = 10
-const BOTTOM_DOCK_KEY_HEIGHT = 45
-const BOTTOM_DOCK_INDICATOR_GAP = 6
-const SIDE_DOCK_PAD = 8
-const POPOVER_GAP_ABOVE = 8
-const POPOVER_GAP_BESIDE = 4
 
 const DOCK_METRICS = {
-  bottom_dock_edge: BOTTOM_DOCK_EDGE,
-  bottom_dock_pad: BOTTOM_DOCK_PAD,
-  bottom_dock_key_height: BOTTOM_DOCK_KEY_HEIGHT,
-  bottom_dock_indicator_gap: BOTTOM_DOCK_INDICATOR_GAP,
-  side_dock_pad: SIDE_DOCK_PAD,
-  popover_gap_above: POPOVER_GAP_ABOVE,
-  popover_gap_beside: POPOVER_GAP_BESIDE
+  bottom_dock_edge: 4,
+  bottom_dock_pad: 10,
+  bottom_dock_key_height: 45,
+  bottom_dock_indicator_gap: 6,
+  side_dock_pad: 8,
+  popover_gap_above: 8,
+  popover_gap_beside: 4
 }
 
 function chipMove(input: DockGeometryInput): number {
@@ -134,15 +127,18 @@ function dockAxis(input: DockGeometryInput, box: DockBox, lane: Lane): number {
 }
 
 function bottomDockHeight(safe_bottom: number): number {
-  const foot = Math.max(BOTTOM_DOCK_PAD, safe_bottom - BOTTOM_DOCK_EDGE + BOTTOM_DOCK_INDICATOR_GAP)
+  const foot = Math.max(
+    DOCK_METRICS.bottom_dock_pad,
+    safe_bottom - DOCK_METRICS.bottom_dock_edge + DOCK_METRICS.bottom_dock_indicator_gap
+  )
 
-  return BOTTOM_DOCK_PAD + BOTTOM_DOCK_KEY_HEIGHT + foot
+  return DOCK_METRICS.bottom_dock_pad + DOCK_METRICS.bottom_dock_key_height + foot
 }
 
 function dockClearance({ answer, insets }: DockGeometryInput): number {
   if (answer.layout_mode !== 'bottom-dock') return 0
 
-  return BOTTOM_DOCK_EDGE + bottomDockHeight(insets.bottom)
+  return DOCK_METRICS.bottom_dock_edge + bottomDockHeight(insets.bottom)
 }
 
 function safeBottom(input: DockGeometryInput, box: DockBox): number {
