@@ -82,6 +82,23 @@ describe('parseStatusChip', () => {
     expect(parseStatusChip({ ...CHIP, duration })).toEqual(CHIP)
   })
 
+  test.each([
+    ['positive', 418.17],
+    ['zero', 0],
+    ['negative', -12]
+  ])('a finite %s axis_x is kept', (_label, axis_x) => {
+    expect(parseStatusChip({ ...CHIP, axis_x })).toEqual({ ...CHIP, axis_x })
+  })
+
+  test.each([
+    ['NaN', NaN],
+    ['Infinity', Infinity],
+    ['-Infinity', -Infinity],
+    ['a string', '418']
+  ])('an axis_x of %s is dropped while the chip stays valid', (_label, axis_x) => {
+    expect(parseStatusChip({ ...CHIP, axis_x })).toEqual(CHIP)
+  })
+
   test('a zero or negative x and y are valid', () => {
     expect(parseStatusChip({ ...CHIP, x: 0, y: -4 })).toEqual({ ...CHIP, x: 0, y: -4 })
   })
@@ -126,6 +143,45 @@ describe('parseReport with a status chip', () => {
 
   test('a valid chip does not rescue an invalid measurement', () => {
     expect(parseReport({ ...reportOf(0), status_chip: CHIP })).toBeUndefined()
+  })
+})
+
+describe('parseReport viewport_height', () => {
+  test('a positive viewport_height is kept', () => {
+    expect(parseReport({ ...reportOf(), viewport_height: 669 })).toEqual({
+      ...reportOf(),
+      viewport_height: 669
+    })
+  })
+
+  test.each([
+    ['zero', 0],
+    ['negative', -669],
+    ['NaN', NaN],
+    ['Infinity', Infinity],
+    ['a string', '669']
+  ])(
+    'a viewport_height of %s is dropped while the measurement is kept',
+    (_label, viewport_height) => {
+      const parsed = parseReport({ ...reportOf(), viewport_height })
+
+      expect(parsed).toEqual(reportOf())
+      expect(parsed).not.toHaveProperty('viewport_height')
+    }
+  )
+
+  test('an axis_x on the report chip is kept', () => {
+    expect(parseReport({ ...reportOf(), status_chip: { ...CHIP, axis_x: 0 } })).toEqual({
+      ...reportOf(),
+      status_chip: { ...CHIP, axis_x: 0 }
+    })
+  })
+
+  test('a non-finite axis_x on the report chip is dropped and the chip kept', () => {
+    expect(parseReport({ ...reportOf(), status_chip: { ...CHIP, axis_x: NaN } })).toEqual({
+      ...reportOf(),
+      status_chip: CHIP
+    })
   })
 })
 

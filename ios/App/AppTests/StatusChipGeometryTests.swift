@@ -19,36 +19,62 @@ final class StatusChipGeometryTests: XCTestCase {
         return CGRect(x: midX - 12, y: chip.minY + 20, width: 24, height: 24)
     }
 
-    func testIsPlausibleRejectsTheRotatedChipThatIsFarFromTheTop() {
-        XCTAssertFalse(StatusChip.isPlausible(rotatedChip, bounds: rotatedBounds, insets: rightInset))
+    private func assertPlausible(
+        _ chip: CGRect,
+        _ expected: Bool,
+        bounds: CGRect = CGRect(x: 0, y: 0, width: 951, height: 669),
+        insets: UIEdgeInsets = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 84),
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        XCTAssertEqual(StatusChip.isPlausible(chip, bounds: bounds, insets: insets), expected, file: file, line: line)
+    }
+
+    func testIsPlausibleRejectsTheStaleRotatedChip() {
+        assertPlausible(rotatedChip, false)
     }
 
     func testIsPlausibleAcceptsAChipAtTheTopFillingTheRightLane() {
-        XCTAssertTrue(StatusChip.isPlausible(rightLaneChip, bounds: rightLaneBounds, insets: rightInset))
+        assertPlausible(rightLaneChip, true, bounds: rightLaneBounds)
     }
 
-    func testIsPlausibleAcceptsAChipAtTheTopFillingTheLeftLane() {
+    func testIsPlausibleAcceptsAChipPartwayDownTheLane() {
+        assertPlausible(CGRect(x: 867, y: 382, width: 84, height: 84), true)
+    }
+
+    func testIsPlausibleAcceptsAChipAtTheFootOfTheLane() {
+        assertPlausible(CGRect(x: 867, y: 669 - 84, width: 84, height: 84), true)
+    }
+
+    func testIsPlausibleAcceptsAChipFillingTheLeftLaneWhenTheRightInsetIsZero() {
         let leftInset = UIEdgeInsets(top: 0, left: 84, bottom: 0, right: 0)
 
-        XCTAssertTrue(StatusChip.isPlausible(leftLaneChip, bounds: rightLaneBounds, insets: leftInset))
+        assertPlausible(leftLaneChip, true, bounds: rightLaneBounds, insets: leftInset)
+    }
+
+    func testIsPlausibleChecksTheLeftLaneWhenTheRightInsetIsZero() {
+        let leftInset = UIEdgeInsets(top: 0, left: 84, bottom: 0, right: 0)
+
+        assertPlausible(rightLaneChip, false, bounds: rightLaneBounds, insets: leftInset)
     }
 
     func testIsPlausibleRejectsZeroInsets() {
-        XCTAssertFalse(StatusChip.isPlausible(rightLaneChip, bounds: rightLaneBounds, insets: .zero))
+        assertPlausible(rightLaneChip, false, bounds: rightLaneBounds, insets: .zero)
     }
 
-    func testIsPlausibleToleratesATopEdgeWithinTwoPoints() {
-        let nearTop = rightLaneChip.offsetBy(dx: 0, dy: StatusChip.topTolerance)
-        let pastTolerance = rightLaneChip.offsetBy(dx: 0, dy: StatusChip.topTolerance + 1)
+    func testIsPlausibleToleratesTheColumnEdgesWithinTwoPoints() {
+        let tolerance = StatusChip.edgeTolerance
+        let width: CGFloat = 84
+        let laneMinX: CGFloat = 951 - 84
 
-        XCTAssertTrue(StatusChip.isPlausible(nearTop, bounds: rightLaneBounds, insets: rightInset))
-        XCTAssertFalse(StatusChip.isPlausible(pastTolerance, bounds: rightLaneBounds, insets: rightInset))
+        assertPlausible(CGRect(x: laneMinX - tolerance, y: 100, width: width, height: 84), true)
+        assertPlausible(CGRect(x: laneMinX - tolerance - 1, y: 100, width: width, height: 84), false)
+        assertPlausible(CGRect(x: 951 + tolerance - width, y: 100, width: width, height: 84), true)
+        assertPlausible(CGRect(x: 951 + tolerance + 1 - width, y: 100, width: width, height: 84), false)
     }
 
     func testIsPlausibleRejectsAChipOutsideTheLaneColumns() {
-        let outside = CGRect(x: 100, y: 0, width: 84, height: 174)
-
-        XCTAssertFalse(StatusChip.isPlausible(outside, bounds: rightLaneBounds, insets: rightInset))
+        assertPlausible(CGRect(x: 100, y: 0, width: 84, height: 174), false, bounds: rightLaneBounds)
     }
 
     func testCameraIsTheSmallestRegionInsideTheChip() throws {

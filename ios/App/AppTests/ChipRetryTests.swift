@@ -3,83 +3,131 @@ import UIKit
 import Capacitor
 @testable import App
 
+private final class FakeFrameSource: FrameSource {
+    let onTick: () -> Void
+    private(set) var starts = 0
+    private(set) var stops = 0
+
+    init(onTick: @escaping () -> Void) {
+        self.onTick = onTick
+    }
+
+    func start() { starts += 1 }
+    func stop() { stops += 1 }
+}
+
+private final class RetryHarness {
+    var time: CFTimeInterval = 0
+    var attempts = 0
+    var source: FakeFrameSource?
+    private var succeedsOn: Int?
+
+    init(succeedsOn: Int? = nil) {
+        self.succeedsOn = succeedsOn
+    }
+
+    lazy var retry = ChipRetry(
+        timeout: 1.5,
+        now: { [unowned self] in self.time },
+        makeSource: { [unowned self] onTick in
+            let fake = FakeFrameSource(onTick: onTick)
+            self.source = fake
+            return fake
+        },
+        attempt: { [unowned self] in
+            self.attempts += 1
+            guard let target = self.succeedsOn else { return false }
+            return self.attempts >= target
+        }
+    )
+
+    func tick(at seconds: CFTimeInterval) {
+        time = seconds
+        source?.onTick()
+    }
+}
+
 final class ChipRetryTests: XCTestCase {
-    private func settle(for seconds: TimeInterval) {
-        let passed = expectation(description: "frames pass")
-        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { passed.fulfill() }
-        wait(for: [passed], timeout: seconds + 5)
+    func testStartStartsTheSourceWithoutAttemptingYet() {
+        let harness = RetryHarness()
+
+        harness.retry.start()
+
+        XCTAssertEqual(harness.source?.starts, 1)
+        XCTAssertEqual(harness.attempts, 0)
     }
 
-    func testStartRunsTheAttemptEveryFrameUntilItSucceeds() {
-        var attempts = 0
-        let succeeded = expectation(description: "attempt succeeds")
-        let retry = ChipRetry {
-            attempts += 1
-            if attempts == 3 { succeeded.fulfill() }
-            return attempts >= 3
-        }
+    func testEachTickRunsTheAttemptUntilItSucceeds() {
+        let harness = RetryHarness(succeedsOn: 3)
+        harness.retry.start()
 
-        retry.start()
-        wait(for: [succeeded], timeout: 5)
-        settle(for: 0.2)
+        harness.tick(at: 0.1)
+        harness.tick(at: 0.2)
+        XCTAssertEqual(harness.source?.stops, 0)
+        harness.tick(at: 0.3)
 
-        XCTAssertEqual(attempts, 3)
+        XCTAssertEqual(harness.attempts, 3)
     }
 
-    func testItStopsRetryingAfterTheAttemptSucceeds() {
-        var attempts = 0
-        let first = expectation(description: "first attempt")
-        let retry = ChipRetry {
-            attempts += 1
-            first.fulfill()
-            return true
-        }
+    func testItStopsTheSourceOnceTheAttemptSucceeds() {
+        let harness = RetryHarness(succeedsOn: 1)
+        harness.retry.start()
 
-        retry.start()
-        wait(for: [first], timeout: 5)
-        settle(for: 0.2)
+        harness.tick(at: 0.1)
 
-        XCTAssertEqual(attempts, 1)
+        XCTAssertEqual(harness.source?.stops, 1)
     }
 
-    func testCancelStopsFurtherAttempts() {
-        var attempts = 0
-        let first = expectation(description: "first attempt")
-        first.assertForOverFulfill = false
-        let retry = ChipRetry {
-            attempts += 1
-            first.fulfill()
-            return false
-        }
+    func testItKeepsRetryingUpToTheDeadline() {
+        let harness = RetryHarness()
+        harness.retry.start()
 
-        retry.start()
-        wait(for: [first], timeout: 5)
-        retry.cancel()
-        let atCancel = attempts
-        settle(for: 0.2)
+        harness.tick(at: 1.0)
+        harness.tick(at: 1.49)
 
-        XCTAssertEqual(attempts, atCancel)
+        XCTAssertEqual(harness.attempts, 2)
+        XCTAssertEqual(harness.source?.stops, 0)
     }
 
-    func testItGivesUpOnceTheTimeoutPasses() {
-        var attempts = 0
-        let retry = ChipRetry {
-            attempts += 1
-            return false
-        }
+    func testItStopsTheSourceAtTheDeadline() {
+        let harness = RetryHarness()
+        harness.retry.start()
 
-        retry.start()
-        settle(for: 2.0)
-        let atTimeout = attempts
-        settle(for: 0.3)
+        harness.tick(at: 1.5)
 
-        XCTAssertGreaterThan(atTimeout, 0)
-        XCTAssertEqual(attempts, atTimeout)
+        XCTAssertEqual(harness.attempts, 1)
+        XCTAssertEqual(harness.source?.stops, 1)
     }
 
-    func testCancelBeforeStartIsHarmless() {
-        let retry = ChipRetry { false }
+    func testTheDeadlineCountsFromWhenStartWasCalled() {
+        let harness = RetryHarness()
+        harness.time = 10
+        harness.retry.start()
 
-        retry.cancel()
+        harness.tick(at: 11.4)
+        XCTAssertEqual(harness.source?.stops, 0)
+        harness.tick(at: 11.5)
+
+        XCTAssertEqual(harness.source?.stops, 1)
+    }
+
+    func testCancelStopsTheSource() {
+        let harness = RetryHarness()
+        harness.retry.start()
+
+        harness.retry.cancel()
+
+        XCTAssertEqual(harness.source?.stops, 1)
+    }
+
+    func testCancelBeforeStartLeavesStartRunningTheAttemptOnce() {
+        let harness = RetryHarness()
+
+        harness.retry.cancel()
+        harness.retry.start()
+        harness.tick(at: 0.1)
+
+        XCTAssertEqual(harness.source?.starts, 1)
+        XCTAssertEqual(harness.attempts, 1)
     }
 }
