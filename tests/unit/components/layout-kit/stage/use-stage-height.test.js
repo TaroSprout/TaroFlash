@@ -348,6 +348,7 @@ describe('useStageHeight', () => {
       const { driveHeight } = withSetup(box, content)
 
       const { settled } = driveHeight(120, { duration: 0.42, ease: 'power2.out', onSettled })
+      expect(onSettled).not.toHaveBeenCalled()
       motionHandles[0].resolveDone()
       await settled
 
@@ -356,20 +357,6 @@ describe('useStageHeight', () => {
         { height: 40 },
         expect.objectContaining({ height: 120, duration: 0.42, ease: 'power2.out' })
       )
-      expect(onSettled).toHaveBeenCalledOnce()
-    })
-
-    test("the caller's onSettled fires once the tween settles", async () => {
-      const box = ref(makeBox(40))
-      const content = ref(makeContent(40))
-      const onSettled = vi.fn()
-      const { driveHeight } = withSetup(box, content)
-
-      const { settled } = driveHeight(120, { duration: 0.3, ease: 'linear', onSettled })
-      expect(onSettled).not.toHaveBeenCalled()
-      motionHandles[0].resolveDone()
-      await settled
-
       expect(onSettled).toHaveBeenCalledOnce()
     })
 

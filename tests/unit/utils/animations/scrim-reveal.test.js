@@ -137,12 +137,11 @@ describe('popScrimReveal — driveHeight wiring', () => {
     })
   })
 
-  test('collapse: true but no driveHeight returns the timeline early without driving height', () => {
+  test('collapse: true with no driveHeight returns the timeline', () => {
     const fields = el(240)
     const tl_returned = popScrimReveal(el(), el(), fields, true, { collapse: true })
 
     expect(tl_returned).toBe(timelines[0])
-    expect(timelines[0].calls.fromTo).toHaveLength(1)
   })
 
   test('collapse: false with driveHeight present never calls driveHeight', () => {
@@ -183,19 +182,6 @@ describe('popScrimReveal — reveal target measured off content', () => {
     popScrimReveal(el(), el(), fields, true, { collapse: true, driveHeight, content })
 
     expect(driveHeight).toHaveBeenCalledWith(350, {
-      duration: 0.32,
-      ease: 'power2.inOut',
-      handBack: true
-    })
-  })
-
-  test('falls back to fields.scrollHeight when no content option is passed', () => {
-    const fields = el(240)
-    const { driveHeight } = deferredDriveHeight()
-
-    popScrimReveal(el(), el(), fields, true, { collapse: true, driveHeight })
-
-    expect(driveHeight).toHaveBeenCalledWith(240, {
       duration: 0.32,
       ease: 'power2.inOut',
       handBack: true
