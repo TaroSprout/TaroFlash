@@ -1,9 +1,13 @@
-import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { page } from 'vite-plus/test/browser'
 import { mount } from '@vue/test-utils'
+import { createTestingPinia } from '@pinia/testing'
 import { nextTick } from 'vue'
 import { createLayoutContext } from '@/layout-context/context'
 import Frame from '@/layout-context/frame.vue'
+import { dockGeometry } from '@/layout-context/dock-geometry'
+import UiButton from '@/components/ui-kit/button.vue'
+import { measurementOf } from '@tests/helpers/layout-measurement'
 
 let wrapper
 let report
@@ -15,10 +19,6 @@ function startContext() {
     },
     stop: () => {}
   })
-}
-
-function measurementOf(width, insets = {}) {
-  return { width, insets: { top: 0, right: 0, bottom: 0, left: 0, ...insets } }
 }
 
 function mountFrame() {
@@ -133,6 +133,30 @@ describe('LayoutFrame — published dock geometry', () => {
     const frame = await mountFrameAt(800)
 
     expect(published(frame, '--dock-move')).toBe('0s')
+  })
+})
+
+describe('LayoutFrame — bottom dock key height', () => {
+  test('frame.css and dock-geometry match the ui-kit lg button height', async () => {
+    const frame = await mountFrameAt(400, { bottom: 34 })
+    const button = mount(UiButton, {
+      props: { size: 'lg' },
+      attachTo: frame,
+      global: { plugins: [createTestingPinia({ createSpy: vi.fn })] }
+    })
+    const button_height = getComputedStyle(button.element).getPropertyValue('--btn-height').trim()
+    const css_height = getComputedStyle(frame).getPropertyValue('--bottom-dock-key-height').trim()
+    const geometry = dockGeometry({
+      answer: { layout_mode: 'bottom-dock', dock_lane: 'none' },
+      insets: { top: 0, right: 0, bottom: 34, left: 0 },
+      viewport: { width: 400, height: 800 },
+      status_chip: null,
+      is_bottom_covered: false
+    })
+    button.unmount()
+
+    expect(css_height).toBe(button_height)
+    expect(`${geometry.bottom_dock_key_height}px`).toBe(button_height)
   })
 })
 
