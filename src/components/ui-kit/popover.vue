@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, useTemplateRef } from 'vue'
-import { useAnchoredFrame, type AnchoredLook } from '@/overlay/placement/anchored'
+import { useAnchoredFrame, type AnchoredLook } from '@/overlay'
 
 type PopoverProps = {
   transition_duration?: number

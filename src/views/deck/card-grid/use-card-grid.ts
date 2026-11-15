@@ -1,5 +1,5 @@
 import { type CardGridSize } from '@/views/deck/composables/view-shell'
-import { useLayoutContext } from '@/layout-context/context'
+import { useLayoutContext } from '@/layout-context'
 import { computed, toValue, type CSSProperties, type MaybeRefOrGetter } from 'vue'
 
 const REFERENCE_CARD_WIDTH = 260

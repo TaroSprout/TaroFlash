@@ -7,7 +7,8 @@ function isDowngraded(el: HTMLElement): boolean {
   return getComputedStyle(el).getPropertyValue('--overlay-downgraded').trim() === '1'
 }
 
-const receded_ids = reactive(new Set<string>())
+const receded_set = new Set<string>()
+const receded_ids = reactive(receded_set)
 
 export function isReceded(id: string): boolean {
   return receded_ids.has(id)

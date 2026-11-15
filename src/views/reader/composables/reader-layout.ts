@@ -1,5 +1,15 @@
-import { computed, inject, provide, ref, toValue, watch } from 'vue'
-import type { ComputedRef, InjectionKey, MaybeRefOrGetter, Ref } from 'vue'
+import {
+  computed,
+  inject,
+  provide,
+  ref,
+  toValue,
+  watch,
+  type ComputedRef,
+  type InjectionKey,
+  type MaybeRefOrGetter,
+  type Ref
+} from 'vue'
 import { useColumnWidth } from '@/composables/ui/column-width'
 import { readerLayout, type ReaderLayout, type ReaderScreen } from '@/utils/reader/layout'
 import { useReaderPrefs } from './reader-prefs'

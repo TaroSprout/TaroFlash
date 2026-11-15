@@ -12,7 +12,7 @@ import SectionFeatures from './section-features/index.vue'
 import SectionPricing from './section-pricing/index.vue'
 import SectionRoadmap from './section-roadmap/index.vue'
 import WelcomeFooter from '@/views/welcome/welcome-footer.vue'
-import LayoutFrame from '@/layout-context/frame.vue'
+import { LayoutFrame } from '@/layout-context'
 
 const session = useSessionStore()
 const route = useRoute()

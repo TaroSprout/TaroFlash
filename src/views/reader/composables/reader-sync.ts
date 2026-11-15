@@ -1,5 +1,4 @@
-import { onBeforeUnmount, toValue, watch } from 'vue'
-import type { MaybeRefOrGetter } from 'vue'
+import { onBeforeUnmount, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import type { ReaderPhase } from './reader-phase'
 
 const SETTLE_TIMEOUT_MS = 1000

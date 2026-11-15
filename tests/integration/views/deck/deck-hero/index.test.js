@@ -4,10 +4,11 @@ import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 
 const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { ref: null } }))
-vi.mock('@/layout-context/context', async () => {
+vi.mock('@/layout-context/context', async (importOriginal) => {
+  const actual = await importOriginal()
   const { shallowRef } = await import('vue')
   layoutAnswer.ref = shallowRef(null)
-  return { useLayoutContext: () => ({ answer: layoutAnswer.ref }) }
+  return { ...actual, useLayoutContext: () => ({ answer: layoutAnswer.ref }) }
 })
 
 const ChildStub = (name) =>

@@ -4,7 +4,7 @@ import { useCancelSubscriptionMutation, useResumeSubscriptionMutation } from '@/
 import { useMemberDeckCountQuery } from '@/api/decks'
 import { useAlert } from '@/composables/alert'
 import { useNoticeStore } from '@/stores/notice-store'
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import Checkout from '@/components/billing/checkout-modal/index.vue'
 import { FREE_DECK_LIMIT } from '@/config/plans'
 
@@ -25,7 +25,9 @@ export function useSubscriptionActions() {
   const { data: deckCount } = useMemberDeckCountQuery()
 
   async function onUpgrade() {
-    const { result } = open(Checkout, { placement: dialogCardPlacement('md') })
+    const placement = dialogCardPlacement('md')
+
+    const { result } = open(Checkout, { placement })
     await result
   }
 

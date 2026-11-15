@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h, reactive, ref, useAttrs } from 'vue'
+import { computed, defineComponent, h, reactive, ref, useAttrs } from 'vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -21,7 +21,6 @@ import { memberEditorKey } from '@/composables/member/editor'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
 import { useOverlayStore } from '@/overlay/stack'
 import AvatarPickerModal from '@/components/member/avatar-picker-modal.vue'
-import { computed } from 'vue'
 
 const InputStub = defineComponent({
   name: 'UiInput',

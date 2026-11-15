@@ -4,7 +4,7 @@ import { useQueryCache } from '@pinia/colada'
 import { useCreateSubscriptionMutation } from '@/api/billing'
 import { useCurrentMemberQuery } from '@/api/members'
 import { useCheckoutElements } from '@/composables/billing/use-checkout-elements'
-import { useLayerContext } from '@/overlay/context'
+import { useLayerContext } from '@/overlay'
 import { emitSfx } from '@/sfx/bus'
 
 export type CheckoutResponse = { upgraded: boolean }
