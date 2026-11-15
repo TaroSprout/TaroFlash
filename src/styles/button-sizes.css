@@ -1,5 +1,3 @@
-/* Button sizes — the `-tokens-` alias exposes the same custom properties to
-   non-button elements (e.g. the dropdown-button menu) without the base layout. */
 .ui-kit-btn.ui-kit-btn--icon-only {
   --btn-padding: 8px;
   --btn-border-radius: var(--radius-4);

@@ -5,8 +5,6 @@ import { clampParagraph } from '@/utils/reader/paragraph-run'
 type IdleDeadline = { timeRemaining: () => number }
 
 const MIN_SLICE_MS = 3
-// Paragraphs put in the hidden host at once. Rendering a whole book there in one go
-// freezes the page for as long as it takes to lay out every word.
 const RENDER_BATCH = 12
 
 function scheduleIdle(run: (deadline: IdleDeadline) => void): () => void {
@@ -24,9 +22,6 @@ function scheduleIdle(run: (deadline: IdleDeadline) => void): () => void {
   return () => clearTimeout(timer)
 }
 
-// The `count` nearest paragraphs to the anchor that this width hasn't measured
-// yet — scanning outward so measurement always ripples from the reading position,
-// re-prioritising around a new anchor after a seek.
 function nearestUnmeasured(
   map: Map<number, ParagraphGeometry>,
   total: number,
@@ -65,7 +60,6 @@ export function useMeasureScheduler(options: MeasureSchedulerOptions) {
   const { measure_host, width, anchor_paragraph, targetMap, targetTotal } = options
   const { measureParagraph, commitIfWhole } = options
 
-  // The array positions rendered into the hidden host for measuring now.
   const batch = shallowRef<number[]>([])
 
   let alive = true
@@ -108,8 +102,6 @@ export function useMeasureScheduler(options: MeasureSchedulerOptions) {
 
     if (!host || w <= 0) return
 
-    // At least one paragraph per tick — the idle deadline forced by the timeout
-    // can be near zero, and progress must not stall behind a busy main thread.
     let position = nextInBatch()
     while (position !== undefined) {
       if (!measureParagraph(host, position)) break
@@ -119,7 +111,6 @@ export function useMeasureScheduler(options: MeasureSchedulerOptions) {
 
     if (commitIfWhole()) return
 
-    // The batch is done: render the next one, measured once it is in the DOM.
     if (nextInBatch() === undefined) fillBatch()
 
     if (targetMap().size < targetTotal()) pump()

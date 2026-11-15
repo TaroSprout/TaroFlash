@@ -25,8 +25,6 @@ function nearestMeasured(
   return null
 }
 
-// The maximal block of already-measured paragraphs whose indices are contiguous
-// and contain the anchor — the only run whose stitched coordinates are sound.
 export function contiguousRun(
   map: Map<number, ParagraphGeometry>,
   anchor_paragraph: number,

@@ -3,11 +3,6 @@ import type { ParagraphGeometry } from '@/utils/reader/measure'
 
 const signatures = new WeakMap<SentenceWords, string>()
 
-/**
- * Everything about a paragraph that changes its measured geometry: its position,
- * its words with their displays and readings, and the translation its bands show.
- * Two paragraphs with one signature measure the same at one layout.
- */
 function signatureOf(paragraph: SentenceWords): string {
   let signature = signatures.get(paragraph)
   if (signature === undefined) {
@@ -24,7 +19,6 @@ export function createGeometryCache() {
   const cache = new Map<string, Map<string, ParagraphGeometry>>()
   const gap_cache = new Map<string, number>()
 
-  // A book's geometry this layout already holds, by paragraph position.
   function fromCache(key: string, paragraphs: SentenceWords[]): Map<number, ParagraphGeometry> {
     const store = cache.get(key)
     const map = new Map<number, ParagraphGeometry>()
@@ -46,7 +40,6 @@ export function createGeometryCache() {
     cache.set(key, store)
   }
 
-  // Only the geometry of the paragraphs still in play is worth keeping.
   function prune(paragraphs: SentenceWords[]) {
     const live = new Set<string>()
     for (const paragraph of paragraphs) {
