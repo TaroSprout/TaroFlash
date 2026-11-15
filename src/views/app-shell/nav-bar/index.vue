@@ -74,28 +74,6 @@ const back_key_look = computed(() =>
   translate: 50% -50%;
 }
 
-.layout-frame[data-layout-mode='side-dock'][data-dock-lane='app'][data-top-status-bar='true']
-  .nav-bar__leaf {
-  right: auto;
-  left: 50%;
-  translate: -50% -50%;
-}
-
-.layout-frame[data-layout-mode='side-dock'][data-dock-lane='os'] .nav-bar__leaf {
-  position: static;
-  translate: none;
-}
-
-.layout-frame[data-camera-corner='top-left'][data-layout-mode='bottom-dock'] .nav-bar__leaf,
-.layout-frame[data-camera-corner='top-left'][data-dock-lane='app'][data-top-status-bar='true']
-  .nav-bar__leaf {
-  left: env(safe-area-inset-left);
-  right: env(safe-area-inset-left);
-  width: fit-content;
-  margin-inline: auto;
-  translate: 0 -50%;
-}
-
 .layout-frame[data-layout-mode='desktop'] .nav-bar__back-key {
   position: absolute;
   left: calc(var(--content-start) - var(--content-padding) + 16px);
