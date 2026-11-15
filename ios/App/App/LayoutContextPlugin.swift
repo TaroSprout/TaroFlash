@@ -19,6 +19,17 @@ enum StatusChip {
         return chip
     }
 
+    static let topTolerance: CGFloat = 2
+
+    static func isPlausible(_ chip: CGRect, bounds: CGRect, insets: UIEdgeInsets) -> Bool {
+        let lane = insets.right > 0
+            ? CGRect(x: bounds.width - insets.right, y: 0, width: insets.right, height: bounds.height)
+            : CGRect(x: 0, y: 0, width: insets.left, height: bounds.height)
+
+        return lane.width > 0 && abs(chip.minY) <= topTolerance
+            && chip.minX >= lane.minX - topTolerance && chip.maxX <= lane.maxX + topTolerance
+    }
+
     static func axisX(of chip: CGRect, in regions: [CGRect]) -> CGFloat {
         let inner = regions.filter { $0 != chip && chip.contains($0) && $0.width > 0 && $0.height > 0 }
         let camera = inner.min { $0.width * $0.height < $1.width * $1.height }
@@ -179,12 +190,26 @@ enum SavedLayout {
 final class StatusChipReader {
     private var lastReading: ChipReading?
 
+    static var isSupported: Bool {
+        #if compiler(>=6.4)
+        if #available(iOS 27.1, *) { return true }
+        #endif
+
+        return false
+    }
+
     func current(in view: UIView, isTransitioning: Bool) -> ChipReading? {
         guard !isTransitioning, view.window?.windowScene?.activationState == .foregroundActive else { return nil }
 
         refresh(in: view)
 
-        return lastReading
+        guard let reading = lastReading,
+              StatusChip.isPlausible(reading.frame, bounds: view.bounds, insets: view.safeAreaInsets) else {
+            lastReading = nil
+            return nil
+        }
+
+        return reading
     }
 
     private func refresh(in view: UIView) {
@@ -202,11 +227,39 @@ final class StatusChipReader {
     }
 }
 
-final class PendingChipReport: NSObject {
+final class FrameTicker: NSObject {
+    private let onTick: () -> Void
+    private var frameLink: CADisplayLink?
+
+    var isRunning: Bool { return frameLink != nil }
+
+    init(onTick: @escaping () -> Void) {
+        self.onTick = onTick
+    }
+
+    func start() {
+        guard frameLink == nil else { return }
+
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.add(to: .main, forMode: .common)
+        frameLink = link
+    }
+
+    @objc private func tick() {
+        onTick()
+    }
+
+    func stop() {
+        frameLink?.invalidate()
+        frameLink = nil
+    }
+}
+
+final class PendingChipReport {
     private let onFlush: ([String: Any], TimeInterval) -> Void
     private var report: [String: Any]?
     private var duration: TimeInterval = 0
-    private var frameLink: CADisplayLink?
+    private lazy var ticker = FrameTicker { [weak self] in self?.flush() }
 
     init(onFlush: @escaping ([String: Any], TimeInterval) -> Void) {
         self.onFlush = onFlush
@@ -214,17 +267,12 @@ final class PendingChipReport: NSObject {
 
     func queue(_ report: [String: Any], duration: TimeInterval) {
         self.report = report
-
         self.duration = duration
 
-        guard frameLink == nil else { return }
-
-        let link = CADisplayLink(target: self, selector: #selector(flush))
-        link.add(to: .main, forMode: .common)
-        frameLink = link
+        ticker.start()
     }
 
-    @objc private func flush() {
+    private func flush() {
         let report = self.report
         let duration = self.duration
 
@@ -236,10 +284,35 @@ final class PendingChipReport: NSObject {
     }
 
     func cancel() {
-        frameLink?.invalidate()
-        frameLink = nil
+        ticker.stop()
         report = nil
         duration = 0
+    }
+}
+
+final class ChipRetry {
+    private static let timeout: CFTimeInterval = 1.5
+
+    private let attempt: () -> Bool
+    private var deadline: CFTimeInterval = 0
+    private lazy var ticker = FrameTicker { [weak self] in self?.step() }
+
+    init(attempt: @escaping () -> Bool) {
+        self.attempt = attempt
+    }
+
+    func start() {
+        deadline = CACurrentMediaTime() + Self.timeout
+
+        ticker.start()
+    }
+
+    private func step() {
+        if attempt() || CACurrentMediaTime() >= deadline { cancel() }
+    }
+
+    func cancel() {
+        ticker.stop()
     }
 }
 
@@ -257,6 +330,9 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     private let chipReader = StatusChipReader()
     private lazy var pendingChip = PendingChipReport { [weak self] report, duration in
         self?.send(report, as: LayoutReport.chipEvent, duration: duration)
+    }
+    private lazy var chipRetry = ChipRetry { [weak self] in
+        self?.retryChip() ?? true
     }
     private let defaults = UserDefaults.standard
 
@@ -365,6 +441,7 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
 
     func willTransition(with coordinator: UIViewControllerTransitionCoordinator) {
         isTransitioning = true
+        chipRetry.cancel()
 
         coordinator.animate(alongsideTransition: { _ in
             guard let report = self.currentReport() else { return }
@@ -373,7 +450,20 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
             self.isTransitioning = false
             guard let report = self.currentReport() else { return }
             self.send(report, as: LayoutReport.measureEvent)
+
+            if report[StatusChip.reportKey] == nil, StatusChipReader.isSupported { self.chipRetry.start() }
         })
+    }
+
+    private func retryChip() -> Bool {
+        guard !isTransitioning, let report = currentReport() else { return false }
+
+        guard report[StatusChip.reportKey] != nil else { return false }
+
+        let event = LayoutReport.isSameLayout(report, as: lastReport) ? LayoutReport.chipEvent : LayoutReport.measureEvent
+        send(report, as: event)
+
+        return true
     }
 
     private func send(_ report: [String: Any], as event: String, duration: TimeInterval = 0) {
