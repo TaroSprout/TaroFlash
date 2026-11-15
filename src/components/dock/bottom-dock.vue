@@ -12,10 +12,10 @@ const { dock_slots } = defineProps<BottomDockProps>()
 
 const row = computed(() => keyed(dock_slots))
 
-function keyed(dock_slots: DockSlot[]) {
+function keyed(slots: DockSlot[]) {
   const seen = new Map<string, number>()
 
-  return dock_slots.map((dock_slot) => {
+  return slots.map((dock_slot) => {
     const identity = slotIdentity(dock_slot)
     const occurrence = seen.get(identity) ?? 0
     seen.set(identity, occurrence + 1)
