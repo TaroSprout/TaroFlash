@@ -56,7 +56,7 @@ function scanDeclarations(
 function scanStyleBlocks(file: string, text: string, found: Violation[]): void {
   for (const block of text.matchAll(STYLE_BLOCK)) {
     const offset = block.index + block[0].indexOf(block[1])
-    scanDeclarations(file, block[1], offset, text, found)
+    scanDeclarations(file, block[1], offset, text, found, true)
   }
 }
 
