@@ -2,7 +2,6 @@
 import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 import { useLayoutContext } from '@/layout-context/context'
 import { overlayTarget } from '@/layout-context/overlay-layers'
-import { useBottomChromeCover } from '@/composables/ui/safe-area'
 import { useKeyboardOpen } from '@/composables/ui/keyboard'
 import { keyboardInset, onViewportResize } from '@/platform/keyboard'
 import { popoverPopIn, popoverPopOut } from '@/utils/animations/popover'
@@ -26,10 +25,8 @@ defineSlots<{ default(): unknown }>()
 
 const SCREEN_EDGE = 24
 const KEYBOARD_GAP = 8
-const SIDE_DOCK_GAP = 4
 
 const { answer } = useLayoutContext()
-const { is_covered } = useBottomChromeCover()
 const { is_open: is_keyboard_open } = useKeyboardOpen()
 const key_element = useDockKeyElement(name)
 const layer = useDockPopoverLayer(name)
@@ -38,7 +35,6 @@ const stand = shallowRef<Stand>({})
 const keyboard_inset = shallowRef<number | null>(null)
 
 let last_key_rect: DOMRect | null = null
-let last_dock_rect: DOMRect | null = null
 
 const target = overlayTarget('stack')
 const side = computed(() => popoverSide(answer.value?.layout_mode))
@@ -52,7 +48,10 @@ const box_style = computed(() => {
     zIndex: (layer.value?.seq ?? 0) * 2,
     left: left === undefined ? undefined : `${left}px`,
     top: top === undefined ? undefined : `${top}px`,
-    right: right === undefined ? undefined : `${right}px`,
+    right:
+      right === undefined
+        ? undefined
+        : `calc(${right}px + var(--side-dock-pad) + var(--dock-popover-gap-beside))`,
     '--anchored-popover-bottom': inset === null ? undefined : `${inset + KEYBOARD_GAP}px`
   }
 })
@@ -60,9 +59,8 @@ const box_style = computed(() => {
 const box_attrs = computed(() => ({
   'data-testid': 'anchored-popover',
   'data-side': side.value,
-  'data-covered': is_covered.value,
   class:
-    'pointer-events-auto fixed flex flex-col origin-bottom-right max-w-[calc(100vw-48px)] screen-fit-height [--anchored-popover-bottom:calc(var(--dock-offset)+8px)] data-[side=above]:bottom-(--anchored-popover-bottom) data-[side=above]:[--screen-fit-reserve:var(--anchored-popover-bottom)] data-[side=left]:right-[calc(var(--dock-lane-width)+4px)]',
+    'pointer-events-auto fixed flex flex-col origin-bottom-right max-w-[calc(100vw-48px)] screen-fit-height [--anchored-popover-bottom:calc(var(--bottom-dock-edge)+var(--bottom-dock-height)+var(--dock-popover-gap-above))] data-[side=above]:bottom-(--anchored-popover-bottom) data-[side=above]:[--screen-fit-reserve:var(--anchored-popover-bottom)] data-[side=left]:transition-[top,right] data-[side=left]:duration-(--dock-move)',
   style: box_style.value
 }))
 
@@ -85,26 +83,10 @@ function standAbove(el: HTMLElement, key_rect: DOMRect): Stand {
   return { left }
 }
 
-function sideDockRect(): DOMRect | null {
-  const key = key_element.value
-
-  if (!key) return last_dock_rect
-
-  const dock = key.closest('[data-testid="side-dock"]')
-
-  return dock?.getBoundingClientRect() ?? null
-}
-
 function standLeft(el: HTMLElement, key_rect: DOMRect): Stand {
   const height = el.offsetHeight
   const top = clamp(key_rect.bottom - height, window.innerHeight - height)
-  const dock_rect = sideDockRect()
-
-  last_dock_rect = dock_rect
-
-  if (!dock_rect) return { top }
-
-  const right = document.documentElement.clientWidth - dock_rect.left + SIDE_DOCK_GAP
+  const right = document.documentElement.clientWidth - key_rect.left
 
   return { top, right }
 }
@@ -157,7 +139,6 @@ function onAfterLeave() {
   stand.value = {}
   keyboard_inset.value = null
   last_key_rect = null
-  last_dock_rect = null
   emit('after-leave')
 }
 
@@ -171,7 +152,7 @@ watch(
   observe,
   { flush: 'post' }
 )
-watch([answer, is_keyboard_open, is_covered], place, { flush: 'post' })
+watch([answer, is_keyboard_open], place, { flush: 'post' })
 </script>
 
 <template>
