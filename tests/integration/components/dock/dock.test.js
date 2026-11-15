@@ -8,9 +8,15 @@ const { answer, resolved } = await vi.hoisted(async () => {
   return { answer: shallowRef(null), resolved: shallowRef(null) }
 })
 
-vi.mock('@/layout-context/context', () => ({ useLayoutContext: () => ({ answer }) }))
+vi.mock('@/layout-context/context', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useLayoutContext: () => ({ answer })
+}))
 
-vi.mock('@/components/dock/declarations', () => ({ useResolvedDock: () => resolved }))
+vi.mock('@/components/dock/declarations', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useResolvedDock: () => resolved
+}))
 
 vi.mock('@/composables/ui/keyboard', async () => {
   const m = await import('../../../helpers/keyboard-open-mock')

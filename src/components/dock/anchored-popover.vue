@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowRef, useTemplateRef, watch } from 'vue'
-import { useLayoutContext } from '@/layout-context/context'
-import { overlayTarget } from '@/layout-context/overlay-layers'
+import { useLayoutContext, overlayTarget } from '@/layout-context'
 import { useBottomChromeCover } from '@/composables/ui/safe-area'
 import { useKeyboardOpen } from '@/composables/ui/keyboard'
 import { keyboardInset, onViewportResize } from '@/platform/keyboard'

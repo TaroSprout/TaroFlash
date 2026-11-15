@@ -1,4 +1,4 @@
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import prompt from '@/components/ui-kit/prompt.vue'
 import type { SfxRole } from '@/sfx/roles'
 

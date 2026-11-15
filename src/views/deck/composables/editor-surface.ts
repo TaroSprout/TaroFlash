@@ -1,5 +1,5 @@
 import { computed, inject } from 'vue'
-import { useLayoutContext } from '@/layout-context/context'
+import { useLayoutContext } from '@/layout-context'
 import { cardEditorKey, type CardListController } from './list-controller'
 import { deckViewShellKey, type DeckViewShell } from './view-shell'
 import {

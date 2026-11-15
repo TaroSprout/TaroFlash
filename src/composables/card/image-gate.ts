@@ -2,7 +2,7 @@ import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placeme
 import { useI18n } from 'vue-i18n'
 import Checkout from '@/components/billing/checkout-modal/index.vue'
 import { useAlert } from '@/composables/alert'
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import { useCan } from '@/composables/can'
 
 /**
@@ -31,7 +31,11 @@ export function useCardImageGate() {
       confirmLabel: t('errors.card-images-paid.upgrade-cta')
     }).response
 
-    if (confirmed) open(Checkout, { placement: dialogCardPlacement('md') })
+    if (!confirmed) return false
+
+    const placement = dialogCardPlacement('md')
+
+    open(Checkout, { placement })
     return false
   }
 

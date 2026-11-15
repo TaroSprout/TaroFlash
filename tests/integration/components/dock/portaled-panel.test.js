@@ -11,7 +11,10 @@ const { answer } = await vi.hoisted(async () => {
   return { answer: shallowRef(null) }
 })
 
-vi.mock('@/layout-context/context', () => ({ useLayoutContext: () => ({ answer }) }))
+vi.mock('@/layout-context/context', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useLayoutContext: () => ({ answer })
+}))
 
 vi.mock('@/composables/ui/keyboard', async () => {
   const m = await import('../../../helpers/keyboard-open-mock')
@@ -23,7 +26,8 @@ vi.mock('@/composables/ui/safe-area', async () => {
   return m.chromeCoverMockModule
 })
 
-vi.mock('@/utils/animations/popover', () => ({
+vi.mock('@/utils/animations/popover', async (importOriginal) => ({
+  ...(await importOriginal()),
   popoverPopIn: vi.fn(() => ({ done: Promise.resolve() })),
   popoverPopOut: vi.fn(() => ({ done: Promise.resolve() }))
 }))
