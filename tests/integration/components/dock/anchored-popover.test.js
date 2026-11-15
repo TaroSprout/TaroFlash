@@ -4,24 +4,21 @@ import { defineComponent, effectScope, h, nextTick, shallowRef } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import '@/styles/main.css'
 import { setKeyboardOpen } from '../../../helpers/keyboard-open-mock'
-import { setChromeCovered } from '../../../helpers/chrome-cover-mock'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
-const { answer, inset } = await vi.hoisted(async () => {
+const { answer, geometry, inset } = await vi.hoisted(async () => {
   const { shallowRef } = await import('vue')
-  return { answer: shallowRef(null), inset: { value: 0 } }
+  return { answer: shallowRef(null), geometry: shallowRef(null), inset: { value: 0 } }
 })
 
-vi.mock('@/layout-context/context', () => ({ useLayoutContext: () => ({ answer }) }))
+vi.mock('@/layout-context/context', () => ({
+  useLayoutContext: () => ({ answer }),
+  useDockGeometry: () => ({ geometry, previous: { value: null } })
+}))
 
 vi.mock('@/composables/ui/keyboard', async () => {
   const m = await import('../../../helpers/keyboard-open-mock')
   return m.keyboardOpenMockModule
-})
-
-vi.mock('@/composables/ui/safe-area', async () => {
-  const m = await import('../../../helpers/chrome-cover-mock')
-  return m.chromeCoverMockModule
 })
 
 vi.mock('@/platform/keyboard', async (importOriginal) => {
@@ -93,8 +90,8 @@ beforeEach(() => {
   pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
   mountOverlayLayers()
   setKeyboardOpen(false)
-  setChromeCovered(false)
   inset.value = 0
+  geometry.value = null
   key = document.createElement('button')
   document.body.appendChild(key)
   key_ref = shallowRef(key)
@@ -193,15 +190,6 @@ describe('AnchoredPopover — visibility', () => {
     const [layer] = useOverlayStore().layers
     expect(box().style.zIndex).toBe(String(layer.seq * 2))
   })
-
-  test('reports whether the bottom chrome is covered', async () => {
-    setChromeCovered(true)
-    await mountPopover()
-
-    await openPopover()
-
-    expect(box().dataset.covered).toBe('true')
-  })
 })
 
 describe('AnchoredPopover — bottom dock placement', () => {
@@ -287,61 +275,30 @@ describe('AnchoredPopover — side dock placement', () => {
     expect(box().getBoundingClientRect().top).toBe(24)
   })
 
-  test('stands 4px past the left edge of the side dock holding its key', async () => {
-    const dock = document.createElement('div')
-    dock.dataset.testid = 'side-dock'
-    Object.assign(dock.style, {
-      position: 'fixed',
-      left: '600px',
-      top: '0px',
-      width: '80px',
-      height: '300px'
-    })
-    document.body.appendChild(dock)
-    dock.appendChild(key)
+  const standRight = (key_left) =>
+    `calc(${document.documentElement.clientWidth - key_left}px + var(--side-dock-pad) + var(--dock-popover-gap-beside))`
+
+  test('stands its right edge past the left edge of its key by the dock pad and beside gap', async () => {
     await mountPopover('side-dock')
 
     await openPopover()
 
-    expect(box().style.right).toBe(`${document.documentElement.clientWidth - 600 + 4}px`)
-    dock.remove()
+    expect(box().style.right).toBe(standRight(260))
   })
 
-  test('sets no inline right without a side dock around the key', async () => {
-    await mountPopover('side-dock')
-
-    await openPopover()
-    await vi.waitFor(() => expect(box().style.top).not.toBe(''))
-
-    expect(box().style.right).toBe('')
-  })
-
-  test('keeps the side dock edge it measured once the key element goes away', async () => {
-    const dock = document.createElement('div')
-    dock.dataset.testid = 'side-dock'
-    Object.assign(dock.style, {
-      position: 'fixed',
-      left: '600px',
-      top: '0px',
-      width: '80px',
-      height: '300px'
-    })
-    document.body.appendChild(dock)
-    dock.appendChild(key)
+  test('keeps the right edge it measured once the key element goes away', async () => {
     const outside = document.createElement('button')
     document.body.appendChild(outside)
     scope.run(() => useDockPopoverOpener(NAME, shallowRef(outside)))
     await mountPopover('side-dock')
     await openPopover()
-    const expected = `${document.documentElement.clientWidth - 600 + 4}px`
-    await vi.waitFor(() => expect(box().style.right).toBe(expected))
+    await vi.waitFor(() => expect(box().style.right).toBe(standRight(260)))
 
     key_ref.value = null
     content().style.width = '160px'
     await vi.waitFor(() => expect(box().getBoundingClientRect().width).toBeGreaterThan(150))
 
-    expect(box().style.right).toBe(expected)
-    dock.remove()
+    expect(box().style.right).toBe(standRight(260))
     outside.remove()
   })
 
@@ -354,6 +311,72 @@ describe('AnchoredPopover — side dock placement', () => {
 
     expect(box().dataset.side).toBe('left')
     expect(box().style.top).not.toBe('')
+  })
+})
+
+describe('AnchoredPopover — dock geometry changes', () => {
+  const dockGeometry = (overrides) => ({
+    box_top: 76,
+    box_bottom: 0,
+    box_start: 800,
+    axis: 40,
+    ...overrides
+  })
+
+  test('a side-dock box follows a key near the top when the dock box top moves down', async () => {
+    placeKey({ left: 260, top: 100 })
+    geometry.value = dockGeometry()
+    await mountPopover('side-dock')
+    await openPopover()
+    await vi.waitFor(() => expect(box().getBoundingClientRect().bottom).toBeCloseTo(140, 0))
+
+    geometry.value = dockGeometry({ box_top: 126 })
+    await nextTick()
+
+    expect(box().getBoundingClientRect().bottom).toBeCloseTo(190, 0)
+  })
+
+  test('a side-dock box follows a key near the foot when the dock box bottom moves up', async () => {
+    const key_top = window.innerHeight - 100
+    placeKey({ left: 260, top: key_top })
+    geometry.value = dockGeometry()
+    await mountPopover('side-dock')
+    await openPopover()
+    await vi.waitFor(() =>
+      expect(box().getBoundingClientRect().bottom).toBeCloseTo(key_top + 40, 0)
+    )
+
+    geometry.value = dockGeometry({ box_bottom: 30 })
+    await nextTick()
+
+    expect(box().getBoundingClientRect().bottom).toBeCloseTo(key_top + 40 - 30, 0)
+  })
+
+  test('a side-dock box follows its key when the dock axis moves', async () => {
+    placeKey({ left: 260, top: 360 })
+    geometry.value = dockGeometry()
+    await mountPopover('side-dock')
+    await openPopover()
+    await vi.waitFor(() => expect(box().style.right).not.toBe(''))
+
+    geometry.value = dockGeometry({ axis: 70 })
+    await nextTick()
+
+    expect(box().style.right).toBe(
+      `calc(${document.documentElement.clientWidth - 290}px + var(--side-dock-pad) + var(--dock-popover-gap-beside))`
+    )
+  })
+
+  test('a bottom-dock box re-places from the live key rect when the geometry changes', async () => {
+    geometry.value = dockGeometry()
+    await mountPopover('bottom-dock')
+    await openPopover()
+
+    placeKey({ left: 200, top: 400 })
+    geometry.value = dockGeometry({ box_bottom: 30 })
+    await nextTick()
+
+    expect(box().getBoundingClientRect().right).toBeCloseTo(240, 0)
   })
 })
 
