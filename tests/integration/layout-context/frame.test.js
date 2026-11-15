@@ -109,6 +109,7 @@ describe('LayoutFrame — published dock geometry', () => {
     const frame = mountFrame()
 
     expect(published(frame, '--dock-box-top')).toBe('')
+    expect(published(frame, '--dock-prev-box-top')).toBe('')
   })
 
   test('publishes the dock box, lane and axis for an OS lane', async () => {
@@ -133,6 +134,21 @@ describe('LayoutFrame — published dock geometry', () => {
     const frame = await mountFrameAt(800)
 
     expect(published(frame, '--dock-move')).toBe('0s')
+  })
+
+  test('publishes the outgoing box as --dock-prev-* after the layout changes', async () => {
+    const frame = await mountFrameAt(800, { right: 84 })
+    expect(published(frame, '--dock-prev-box-top')).toBe('')
+
+    report(measurementOf(400, { bottom: 34 }))
+    await vi.waitFor(() => expect(frame.getAttribute('data-layout-mode')).toBe('bottom-dock'))
+
+    expect(published(frame, '--dock-prev-box-top')).toBe('76px')
+    expect(published(frame, '--dock-prev-box-bottom')).toBe('0px')
+    expect(published(frame, '--dock-prev-box-start')).not.toBe('')
+    expect(published(frame, '--dock-prev-box-end')).toBe('0px')
+    expect(published(frame, '--dock-prev-axis')).toBe('42px')
+    expect(published(frame, '--dock-box-top')).toBe('0px')
   })
 })
 

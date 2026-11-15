@@ -1,14 +1,22 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { defineComponent, nextTick } from 'vue'
 import { setKeyboardOpen } from '../../../helpers/keyboard-open-mock'
 
-const { answer, resolved } = await vi.hoisted(async () => {
+const { answer, resolved, previous, leaves } = await vi.hoisted(async () => {
   const { shallowRef } = await import('vue')
-  return { answer: shallowRef(null), resolved: shallowRef(null) }
+  return {
+    answer: shallowRef(null),
+    resolved: shallowRef(null),
+    previous: shallowRef(null),
+    leaves: { held: false, seen: [], pending: [] }
+  }
 })
 
-vi.mock('@/layout-context/context', () => ({ useLayoutContext: () => ({ answer }) }))
+vi.mock('@/layout-context/context', () => ({
+  useLayoutContext: () => ({ answer }),
+  useDockGeometry: () => ({ geometry: { value: null }, previous })
+}))
 
 vi.mock('@/components/dock/declarations', () => ({ useResolvedDock: () => resolved }))
 
@@ -17,14 +25,21 @@ vi.mock('@/composables/ui/keyboard', async () => {
   return m.keyboardOpenMockModule
 })
 
+function leave(el, done) {
+  leaves.seen.push({ el, box: el.getAttribute('data-dock-box') })
+  if (leaves.held) return leaves.pending.push({ el, done })
+
+  done()
+}
+
 vi.mock('@/utils/animations/dock-slide', () => ({
   dockSlideIn: (_el, done) => done(),
-  dockSlideOut: (_el, done) => done()
+  dockSlideOut: leave
 }))
 
 vi.mock('@/utils/animations/fade', () => ({
   fadeEnter: (_el, done) => done(),
-  fadeLeave: (_el, done) => done()
+  fadeLeave: leave
 }))
 
 import Dock from '@/components/dock/dock.vue'
@@ -47,7 +62,7 @@ function dockOf(overrides = {}) {
 async function mountDock(mode, dock) {
   answer.value = mode ? { layout_mode: mode } : null
   resolved.value = dock
-  wrapper = shallowMount(Dock)
+  wrapper = shallowMount(Dock, { global: { stubs: { transition: false } } })
   await nextTick()
 
   return wrapper
@@ -56,7 +71,13 @@ async function mountDock(mode, dock) {
 const bottom = () => wrapper.findComponent(BottomDock)
 const side = () => wrapper.findComponent(SideDock)
 
-beforeEach(() => setKeyboardOpen(false))
+beforeEach(() => {
+  setKeyboardOpen(false)
+  previous.value = null
+  leaves.held = false
+  leaves.seen.length = 0
+  leaves.pending.length = 0
+})
 
 afterEach(() => {
   wrapper?.unmount()
@@ -175,5 +196,71 @@ describe('Dock — other layouts', () => {
 
     expect(bottom().exists()).toBe(false)
     expect(side().exists()).toBe(false)
+  })
+})
+
+describe('Dock — leaving dock position', () => {
+  const GEOMETRY = { box_top: 76 }
+
+  test('a bottom dock leaving for side-dock mode is pinned to the previous box', async () => {
+    previous.value = GEOMETRY
+    await mountDock('bottom-dock', dockOf({ bottom_dock: [slot('a')] }))
+
+    answer.value = { layout_mode: 'side-dock' }
+    await nextTick()
+
+    expect(leaves.seen.map((leaving) => leaving.box)).toEqual(['previous'])
+  })
+
+  test('a side dock leaving for bottom-dock mode is pinned to the previous box', async () => {
+    previous.value = GEOMETRY
+    await mountDock('side-dock', dockOf({ back_key: true }))
+
+    answer.value = { layout_mode: 'bottom-dock' }
+    await nextTick()
+
+    expect(leaves.seen.map((leaving) => leaving.box)).toEqual(['previous'])
+  })
+
+  test('a dock leaving while its own mode is still current is not pinned', async () => {
+    previous.value = GEOMETRY
+    await mountDock('bottom-dock', dockOf({ bottom_dock: [slot('a')] }))
+
+    resolved.value = dockOf({ bottom_dock: [] })
+    await nextTick()
+
+    expect(leaves.seen.map((leaving) => leaving.box)).toEqual([null])
+  })
+
+  test('a mode switch with no previous geometry leaves the dock unpinned', async () => {
+    await mountDock('bottom-dock', dockOf({ bottom_dock: [slot('a')] }))
+
+    answer.value = { layout_mode: 'side-dock' }
+    await nextTick()
+
+    expect(leaves.seen.map((leaving) => leaving.box)).toEqual([null])
+  })
+
+  test.each([
+    ['bottom', 0],
+    ['side', 1]
+  ])('a cancelled %s dock leave unpins the dock element', async (_name, index) => {
+    const hooks = []
+    const TransitionProbe = defineComponent({
+      inheritAttrs: false,
+      setup(_props, { attrs, slots }) {
+        hooks.push(attrs)
+        return () => slots.default?.()
+      }
+    })
+    answer.value = { layout_mode: 'bottom-dock' }
+    resolved.value = dockOf({ bottom_dock: [slot('a')] })
+    wrapper = shallowMount(Dock, { global: { stubs: { transition: TransitionProbe } } })
+    const el = document.createElement('div')
+    el.setAttribute('data-dock-box', 'previous')
+
+    hooks[index].onLeaveCancelled(el)
+
+    expect(el.hasAttribute('data-dock-box')).toBe(false)
   })
 })
