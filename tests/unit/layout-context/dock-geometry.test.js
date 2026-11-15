@@ -53,11 +53,12 @@ describe('dockGeometry — safe_bottom', () => {
     const flat = dockGeometry(bottomDockInput({ insets: NO_INSETS }))
     const inset = dockGeometry(bottomDockInput())
 
-    expect(inset.bottom_dock_height).toBeGreaterThan(flat.bottom_dock_height)
+    expect(flat.bottom_dock_height).toBe(65)
+    expect(inset.bottom_dock_height).toBe(91)
   })
 
   test('only bottom-dock mode reserves clearance for the dock', () => {
-    expect(dockGeometry(bottomDockInput()).clearance).toBeGreaterThan(0)
+    expect(dockGeometry(bottomDockInput()).clearance).toBe(95)
     expect(dockGeometry(input()).clearance).toBe(0)
   })
 })
