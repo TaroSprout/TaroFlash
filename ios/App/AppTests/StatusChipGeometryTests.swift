@@ -152,8 +152,8 @@ final class StatusChipGeometryTests: XCTestCase {
     func testMakeCarriesAFiniteAxisAsADouble() {
         let chip = StatusChip.make(frame: rightLaneChip, axisX: 418.17)
 
-        XCTAssertEqual(chip[StatusChip.axisKey] as? Double, 418.17)
-        XCTAssertEqual(Set(chip.keys), ["x", "y", "width", "height", StatusChip.axisKey])
+        XCTAssertEqual(chip["axis_x"] as? Double, 418.17)
+        XCTAssertEqual(Set(chip.keys), ["x", "y", "width", "height", "axis_x"])
     }
 
     func testMakeDropsANonFiniteAxis() {
@@ -191,7 +191,7 @@ final class StatusChipGeometryTests: XCTestCase {
         let zero = LayoutReport.make(width: 390, insets: .zero, viewportHeight: 0)
         let nan = LayoutReport.make(width: 390, insets: .zero, viewportHeight: .nan)
 
-        XCTAssertEqual(valid[LayoutReport.viewportHeightKey] as? Double, 844)
+        XCTAssertEqual(valid["viewport_height"] as? Double, 844)
         XCTAssertNil(zero[LayoutReport.viewportHeightKey])
         XCTAssertNil(nan[LayoutReport.viewportHeightKey])
     }
