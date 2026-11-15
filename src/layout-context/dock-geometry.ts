@@ -49,6 +49,20 @@ const SIDE_DOCK_PAD = 8
 const POPOVER_GAP_ABOVE = 8
 const POPOVER_GAP_BESIDE = 4
 
+const DOCK_METRICS = {
+  bottom_dock_edge: BOTTOM_DOCK_EDGE,
+  bottom_dock_pad: BOTTOM_DOCK_PAD,
+  bottom_dock_key_height: BOTTOM_DOCK_KEY_HEIGHT,
+  bottom_dock_indicator_gap: BOTTOM_DOCK_INDICATOR_GAP,
+  side_dock_pad: SIDE_DOCK_PAD,
+  popover_gap_above: POPOVER_GAP_ABOVE,
+  popover_gap_beside: POPOVER_GAP_BESIDE
+}
+
+function chipMove(input: DockGeometryInput): number {
+  return input.status_chip?.duration ?? CHIP_MOVE_FALLBACK_S
+}
+
 function dockLaneSize({ answer, insets }: DockGeometryInput): Lane {
   if (answer.dock_lane === 'app') {
     return {
@@ -151,14 +165,8 @@ export function dockGeometry(input: DockGeometryInput): DockGeometry {
     lane_centre: lane.centre,
     axis: dockAxis(input, box, lane),
     safe_bottom,
-    move: input.status_chip?.duration ?? CHIP_MOVE_FALLBACK_S,
-    bottom_dock_edge: BOTTOM_DOCK_EDGE,
-    bottom_dock_pad: BOTTOM_DOCK_PAD,
-    bottom_dock_key_height: BOTTOM_DOCK_KEY_HEIGHT,
-    bottom_dock_indicator_gap: BOTTOM_DOCK_INDICATOR_GAP,
-    side_dock_pad: SIDE_DOCK_PAD,
-    popover_gap_above: POPOVER_GAP_ABOVE,
-    popover_gap_beside: POPOVER_GAP_BESIDE,
+    move: chipMove(input),
+    ...DOCK_METRICS,
     bottom_dock_height: bottomDockHeight(safe_bottom),
     clearance: dockClearance(input)
   }
