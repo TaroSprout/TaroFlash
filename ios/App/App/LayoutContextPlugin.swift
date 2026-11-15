@@ -302,13 +302,20 @@ protocol FrameSource: AnyObject {
 }
 
 final class FrameTicker: NSObject, FrameSource {
-    private let onTick: () -> Void
+    private let onTick: () -> Bool
     private var frameLink: CADisplayLink?
 
     var isRunning: Bool { return frameLink != nil }
 
-    init(onTick: @escaping () -> Void) {
+    init(whileAlive onTick: @escaping () -> Bool) {
         self.onTick = onTick
+    }
+
+    convenience init(onTick: @escaping () -> Void) {
+        self.init(whileAlive: {
+            onTick()
+            return true
+        })
     }
 
     func start() {
@@ -320,7 +327,7 @@ final class FrameTicker: NSObject, FrameSource {
     }
 
     @objc private func tick() {
-        onTick()
+        if !onTick() { stop() }
     }
 
     func stop() {
@@ -333,16 +340,26 @@ final class PendingChipReport {
     private let onFlush: ([String: Any], TimeInterval) -> Void
     private var report: [String: Any]?
     private var duration: TimeInterval = 0
-    private lazy var ticker = FrameTicker { [weak self] in self?.flush() }
+    private var ticker: FrameTicker?
 
     init(onFlush: @escaping ([String: Any], TimeInterval) -> Void) {
         self.onFlush = onFlush
+    }
+
+    deinit {
+        ticker?.stop()
     }
 
     func queue(_ report: [String: Any], duration: TimeInterval) {
         self.report = report
         self.duration = duration
 
+        let ticker = self.ticker ?? FrameTicker(whileAlive: { [weak self] in
+            guard let self = self else { return false }
+            self.flush()
+            return true
+        })
+        self.ticker = ticker
         ticker.start()
     }
 
@@ -358,7 +375,7 @@ final class PendingChipReport {
     }
 
     func cancel() {
-        ticker.stop()
+        ticker?.stop()
         report = nil
         duration = 0
     }
@@ -374,7 +391,7 @@ final class ChipRetry {
     private let timeout: CFTimeInterval
     private var deadline: CFTimeInterval = 0
     private let makeSource: MakeSource
-    private lazy var source: FrameSource = makeSource { [weak self] in self?.step() }
+    private var source: FrameSource?
 
     init(
         timeout: CFTimeInterval = ChipRetry.defaultTimeout,
@@ -388,9 +405,15 @@ final class ChipRetry {
         self.makeSource = makeSource
     }
 
+    deinit {
+        source?.stop()
+    }
+
     func start() {
         deadline = now() + timeout
 
+        let source = self.source ?? makeSource { [weak self] in self?.step() }
+        self.source = source
         source.start()
     }
 
@@ -399,7 +422,7 @@ final class ChipRetry {
     }
 
     func cancel() {
-        source.stop()
+        source?.stop()
     }
 }
 
