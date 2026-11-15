@@ -109,23 +109,8 @@ jobs:
           git fetch --no-tags --depth=1 origin "$BASE_REF"
           node scripts/guards/shrink-only.ts FETCH_HEAD
 
-  # Deliberately unconditional — no paths filter, no `needs`. A required status
-  # that skips is indistinguishable from one that passed.
-  copy-tbd:
-    runs-on: ubuntu-latest
-
-    permissions:
-      contents: read
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
       - name: Check for unsigned-off copy
+        if: ${{ !cancelled() }}
         run: node scripts/copy-tbd-check.mjs
 
   test:
