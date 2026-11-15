@@ -11,7 +11,11 @@ type BottomDockProps = {
 const { dock_slots } = defineProps<BottomDockProps>()
 
 const row = computed(() =>
-  dock_slots.map((dock_slot, index) => ({ id: `${dock_slot.kind}-${index}`, dock_slot }))
+  dock_slots.map((dock_slot, index) => ({
+    id: `${dock_slot.kind}-${index}`,
+    dock_slot,
+    is_main: dock_slot.kind === 'key' && !!dock_slot.main
+  }))
 )
 </script>
 
@@ -24,12 +28,17 @@ const row = computed(() =>
     <transition-group
       tag="div"
       data-testid="bottom-dock__row"
-      class="relative flex items-start gap-(--bottom-dock-gap)"
+      class="relative flex items-start justify-center gap-(--bottom-dock-gap)"
       :css="false"
       @enter="dockKeyFadeIn"
       @leave="dockKeyFadeOut"
     >
-      <div v-for="{ id, dock_slot } in row" :key="id" data-testid="bottom-dock__slot">
+      <div
+        v-for="{ id, dock_slot, is_main } in row"
+        :key="id"
+        data-testid="bottom-dock__slot"
+        :class="is_main && 'min-w-0 flex-1 *:*:flex-1'"
+      >
         <dock-key :dock_slot="dock_slot" />
       </div>
     </transition-group>
