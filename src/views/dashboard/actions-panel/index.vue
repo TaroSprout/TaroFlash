@@ -10,7 +10,7 @@ import { memberCoverBindings } from '@/components/member/cover'
 import { useStudyModal } from '@/views/study-session/composables/study-modal'
 import { useSettingsModal } from '@/composables/settings/use-settings-modal'
 import { useNewDeckAction } from '../composables/new-deck-action'
-import { useLayoutContext } from '@/layout-context/context'
+import { useLayoutContext } from '@/layout-context'
 import { totalDueCardCount } from '@/utils/deck/due'
 
 type DashboardActionsPanelProps = {

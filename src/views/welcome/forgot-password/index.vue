@@ -7,7 +7,7 @@ import ForgotPasswordSuccess from './success.vue'
 import { useForgotPasswordActions } from '@/composables/auth/use-forgot-password-actions'
 import { useI18n } from 'vue-i18n'
 import { emitSfx } from '@/sfx/bus'
-import { useLayerContext } from '@/overlay/context'
+import { useLayerContext } from '@/overlay'
 
 const { t } = useI18n()
 const { close } = useLayerContext()

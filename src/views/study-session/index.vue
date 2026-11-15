@@ -17,7 +17,7 @@ import { emitSfx } from '@/sfx/bus'
 import { clearPersistedSession } from './composables/session-persistence'
 import { provideStudySessionController } from './composables/session-controller'
 import { providePrimedGrade } from './session-studying/card/primed-grade-context'
-import { useLayerContext } from '@/overlay/context'
+import { useLayerContext } from '@/overlay'
 
 const { deck_ids } = defineProps<{
   deck_ids: number[]

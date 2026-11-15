@@ -5,7 +5,7 @@ import DialogCardHeader from './dialog-card-header.vue'
 import { provideDialogCardViewport, type DialogCardViewport } from './dialog-card-viewport.ts'
 import type { DialogCardSize } from './placement'
 import UiButton from '@/components/ui-kit/button.vue'
-import { useLayerContext } from '@/overlay/context'
+import { useLayerContext } from '@/overlay'
 import { useThemeStatusBarText } from '@/composables/ui/theme-status-bar-text'
 import type { SfxOptions } from '@/sfx/roles'
 

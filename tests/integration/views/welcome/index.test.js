@@ -163,6 +163,7 @@ function mountWelcome({ modalResponse = Promise.resolve(undefined) } = {}) {
       SectionRoadmap: SectionRoadmapStub,
       WelcomeFooter: WelcomeFooterStub,
       LayoutFrame: LayoutFrameStub,
+      frame: LayoutFrameStub,
       SignupDialog: true
     }
   })

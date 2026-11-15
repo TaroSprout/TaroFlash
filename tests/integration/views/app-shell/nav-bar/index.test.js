@@ -21,9 +21,15 @@ vi.mock('@/platform/status-bar', () => ({ setStatusBarText: mockSetStatusBarText
 
 vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({}) }))
 
-vi.mock('@/layout-context/context', () => ({ useLayoutContext: () => ({ answer }) }))
+vi.mock('@/layout-context/context', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useLayoutContext: () => ({ answer })
+}))
 
-vi.mock('@/components/dock/declarations', () => ({ useResolvedDock: () => resolved }))
+vi.mock('@/components/dock/declarations', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useResolvedDock: () => resolved
+}))
 
 let wrapper
 let host

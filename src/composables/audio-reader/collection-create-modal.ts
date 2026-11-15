@@ -1,4 +1,4 @@
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import CollectionCreate, {
   type CollectionCreateResponse
 } from '@/views/audio-reader/collection-create-modal.vue'

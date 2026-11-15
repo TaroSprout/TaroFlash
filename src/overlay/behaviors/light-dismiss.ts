@@ -8,42 +8,48 @@ function holds(el: HTMLElement | undefined, target: Node): boolean {
   return !!el && el.contains(target)
 }
 
+function letsThrough(layer: Layer, target: Element): boolean {
+  if (holds(layer.surface, target)) return true
+  if (holds(layer.opener?.(), target)) return true
+
+  return layer.passes_through?.(target) ?? false
+}
+
+function pressedOutside(layers: Layer[], target: Element): Layer[] {
+  const outside: Layer[] = []
+
+  for (let i = layers.length - 1; i >= 0; i--) {
+    const layer = layers[i]
+
+    if (layer.weight !== 'light' || letsThrough(layer, target)) break
+
+    outside.push(layer)
+  }
+
+  return outside
+}
+
+function swallow(e: Event) {
+  e.stopPropagation()
+  e.stopImmediatePropagation()
+}
+
+function closesOnScroll(layer: Layer, target: Node): boolean {
+  if (layer.weight !== 'light' || !layer.closes_on.has('scroll')) return false
+
+  return !holds(layer.surface, target)
+}
+
 export function useLightDismiss() {
   const store = useOverlayStore()
 
   let pending: Layer[] = []
   let listening = false
 
-  function letsThrough(layer: Layer, target: Element): boolean {
-    if (holds(layer.surface, target)) return true
-    if (holds(layer.opener?.(), target)) return true
-
-    return layer.passes_through?.(target) ?? false
-  }
-
-  function pressedOutside(target: Element): Layer[] {
-    const outside: Layer[] = []
-
-    for (let i = store.layers.length - 1; i >= 0; i--) {
-      const layer = store.layers[i]
-
-      if (layer.weight !== 'light' || letsThrough(layer, target)) break
-
-      outside.push(layer)
-    }
-
-    return outside
-  }
-
-  function swallow(e: Event) {
-    e.stopPropagation()
-    e.stopImmediatePropagation()
-  }
-
   function onPressStart(e: Event) {
     if (!(e.target instanceof Element)) return
 
-    pending = pressedOutside(e.target)
+    pending = pressedOutside(store.layers, e.target)
 
     if (pending.length > 0) swallow(e)
   }
@@ -69,12 +75,6 @@ export function useLightDismiss() {
     swallow(e)
 
     for (const layer of closing) layer.requestClose('outside')
-  }
-
-  function closesOnScroll(layer: Layer, target: Node): boolean {
-    if (layer.weight !== 'light' || !layer.closes_on.has('scroll')) return false
-
-    return !holds(layer.surface, target)
   }
 
   function onScroll(e: Event) {

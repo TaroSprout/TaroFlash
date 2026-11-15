@@ -1,7 +1,6 @@
 import { useMutation, useQueryCache, type EntryKey } from '@pinia/colada'
 import type { CardBase } from '@type/card'
-import { deleteCards, deleteCardsInDeck, type DeleteCardsInDeckParams } from '../db'
-import type { CardsPage } from '../db'
+import { deleteCards, deleteCardsInDeck, type DeleteCardsInDeckParams, type CardsPage } from '../db'
 import { invalidateAllCardCounts, invalidateCardIndex, invalidateDeck } from './_invalidate'
 
 type QueryCache = ReturnType<typeof useQueryCache>
