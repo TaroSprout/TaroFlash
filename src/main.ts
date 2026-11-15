@@ -8,7 +8,7 @@ import { i18n } from '@/i18n'
 import { vSfx } from '@/sfx/directive'
 import { useSessionStore } from '@/stores/session'
 import { installExternalLinks } from '@/platform/links'
-import { createLayoutContext, pickMeasurer } from '@/layout-context/context'
+import { createLayoutContext, pickMeasurer } from '@/layout-context'
 
 // The router's own scrollBehavior (savedPosition ?? {top: 0}) only runs on
 // client-side navigations — a hard refresh bypasses it entirely and falls to

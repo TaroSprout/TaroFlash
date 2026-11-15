@@ -64,7 +64,8 @@ const { mockMarkScreenLoading, mockMarkScreenReady } = vi.hoisted(() => ({
   mockMarkScreenReady: vi.fn()
 }))
 
-vi.mock('@/components/dock/declarations', () => ({
+vi.mock('@/components/dock/declarations', async (importOriginal) => ({
+  ...(await importOriginal()),
   markScreenLoading: mockMarkScreenLoading,
   markScreenReady: mockMarkScreenReady,
   useResolvedDock: vi.fn(),

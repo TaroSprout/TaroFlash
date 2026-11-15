@@ -4,7 +4,8 @@ import { ref } from 'vue'
 
 const { layoutMode } = vi.hoisted(() => ({ layoutMode: { value: 'desktop' } }))
 
-vi.mock('@/layout-context/context', () => ({
+vi.mock('@/layout-context/context', async (importOriginal) => ({
+  ...(await importOriginal()),
   useLayoutContext: () => ({ answer: { value: { layout_mode: layoutMode.value } } })
 }))
 import ImportPanel from '@/views/deck/deck-hero/import-panel.vue'

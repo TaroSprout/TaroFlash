@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { mount, flushPromises, DOMWrapper } from '@vue/test-utils'
-import { createPinia } from 'pinia'
+import { createTestingPinia } from '@pinia/testing'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 
 vi.mock('@/utils/animations/overlay', () => ({
@@ -58,7 +58,7 @@ function makeShell({ is_open = false } = {}) {
 }
 
 async function mountPageSettings(shell = makeShell()) {
-  pinia = createPinia()
+  pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
   const wrapper = mount(PageSettings, {
     attachTo: document.body,
     global: {

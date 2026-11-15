@@ -1,6 +1,6 @@
 import { computed, type ComputedRef, type InjectionKey, type WritableComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { usePresetsQuery } from '@/api/review-pacing'
+import { usePresetsQuery, type ReviewPacingValues } from '@/api/review-pacing'
 import {
   LEARNING_STEP_PRESETS,
   RELEARNING_STEP_PRESETS,
@@ -9,7 +9,6 @@ import {
   type RelearningStepsKey
 } from '@/utils/review-pacing/defaults'
 import type { DeckDraft } from '@/composables/deck/editor'
-import type { ReviewPacingValues } from '@/api/review-pacing'
 
 type PlainFieldKey = 'desired_retention' | 'leech_threshold' | 'learning_steps' | 'relearning_steps'
 type CapFieldKey = 'max_reviews_per_day' | 'max_new_per_day' | 'max_interval'

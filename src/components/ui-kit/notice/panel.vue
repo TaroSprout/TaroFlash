@@ -6,7 +6,7 @@ import UiButton from '@/components/ui-kit/button.vue'
 import { NOTICE_ICON, NOTICE_PALETTE } from './state-config'
 import { useSwipeDismiss } from './use-swipe-dismiss'
 import { usePausableTimer } from './use-pausable-timer'
-import OverlayLayer from '@/overlay/layer.vue'
+import { OverlayLayer } from '@/overlay'
 import { emitSfx } from '@/sfx/bus'
 import { type Notice, type NoticeAction } from '@/stores/notice-store'
 

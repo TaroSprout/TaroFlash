@@ -7,7 +7,7 @@ import { useUpsertDeckMutation } from '@/api/decks'
 // uninitialised when the view loads.
 import { DeckLimitError } from '@/api/decks/mutations/upsert'
 import { useAlert } from '@/composables/alert'
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import { useCan } from '@/composables/can'
 import { useNoticeStore } from '@/stores/notice-store'
 import Checkout from '@/components/billing/checkout-modal/index.vue'
@@ -30,9 +30,12 @@ export function useDeckActions() {
       message: t('errors.deck-limit-reached.message'),
       confirmLabel: t('errors.deck-limit-reached.upgrade-cta')
     }).response
-    if (confirmed) {
-      open(Checkout, { placement: dialogCardPlacement('md') })
-    }
+
+    if (!confirmed) return
+
+    const placement = dialogCardPlacement('md')
+
+    open(Checkout, { placement })
   }
 
   /**

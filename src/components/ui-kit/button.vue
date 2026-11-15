@@ -369,8 +369,6 @@ function onClick(e: MouseEvent) {
 }
 
 .ui-kit-btn.ui-kit-btn--icon-only {
-  --btn-padding: 8px;
-  --btn-border-radius: var(--radius-4);
   /* Width should equal --btn-height (a square button) — expressed as an
      explicit value rather than relying on `aspect-ratio` to transfer size
      onto `width: max-content`. Safari's grid/flex auto-track intrinsic-size
@@ -405,69 +403,6 @@ function onClick(e: MouseEvent) {
 }
 .ui-kit-btn--split .btn-content {
   justify-content: flex-start;
-}
-
-/* Button sizes — the `-tokens-` alias exposes the same custom properties to
-   non-button elements (e.g. the dropdown-button menu) without the base layout. */
-.ui-kit-btn.ui-kit-btn--xl,
-.ui-kit-btn-tokens--xl {
-  --btn-font-size: var(--text-xl);
-  --btn-font-size--line-height: var(--text-xl--line-height);
-  --btn-border-radius: 22.5px;
-  --btn-gap: 10px;
-  --btn-padding-y: 14px;
-  --btn-padding-x: 24px;
-  --btn-height: 50px;
-  --icon-size: 18px;
-
-  &.ui-kit-btn--icon-only {
-    --btn-padding: 14px;
-  }
-}
-.ui-kit-btn.ui-kit-btn--lg,
-.ui-kit-btn-tokens--lg {
-  --btn-font-size: var(--text-xl);
-  --btn-font-size--line-height: var(--text-xl--line-height);
-  --btn-border-radius: 19px;
-  --btn-gap: 6px;
-  --btn-padding-y: 10px;
-  --btn-padding-x: 20px;
-  --btn-height: 45px;
-  --icon-size: 20px;
-
-  &.ui-kit-btn--icon-only {
-    --btn-padding: 10px;
-  }
-}
-.ui-kit-btn.ui-kit-btn--base,
-.ui-kit-btn-tokens--base {
-  --btn-font-size: var(--text-base);
-  --btn-font-size--line-height: var(--text-base--line-height);
-  --btn-border-radius: 18px;
-  --btn-gap: 8px;
-  --btn-padding-y: 6px;
-  --btn-padding-x: 14px;
-  --btn-height: 40px;
-  --icon-size: 18px;
-
-  &.ui-kit-btn--icon-only {
-    --btn-padding: 8px;
-  }
-}
-.ui-kit-btn.ui-kit-btn--sm,
-.ui-kit-btn-tokens--sm {
-  --btn-font-size: var(--text-base);
-  --btn-font-size--line-height: var(--text-base--line-height);
-  --btn-border-radius: 13px;
-  --btn-gap: 8px;
-  --btn-padding-y: 4px;
-  --btn-padding-x: 12px;
-  --icon-size: 16px;
-  --btn-height: 30px;
-
-  &.ui-kit-btn--icon-only {
-    --btn-padding: 7px;
-  }
 }
 
 .ui-kit-btn:focus-visible {

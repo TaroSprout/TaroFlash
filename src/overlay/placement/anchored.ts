@@ -1,5 +1,13 @@
-import { computed, inject, provide, shallowRef, watch } from 'vue'
-import type { ComputedRef, InjectionKey, Ref } from 'vue'
+import {
+  computed,
+  inject,
+  provide,
+  shallowRef,
+  watch,
+  type ComputedRef,
+  type InjectionKey,
+  type Ref
+} from 'vue'
 import {
   arrow,
   autoUpdate,
@@ -76,12 +84,66 @@ function sizeMiddleware(placement: AnchoredPlacement): Middleware[] {
   ]
 }
 
-function resolveSide(placement: AnchoredPlacement | undefined): Placement {
-  const side = placement?.side
+function resolveSide(placement: () => AnchoredPlacement | undefined): Placement {
+  const side = placement()?.side
 
   if (typeof side === 'function') return side()
 
   return side ?? DEFAULT_SIDE
+}
+
+function transformOrigin(
+  side: AnchoredSide,
+  look: AnchoredLook,
+  at: { x?: number; y?: number } | undefined
+): string {
+  const reach = `${look.arrow_reach}px`
+  const half = look.arrow_size
+
+  if (look.arrow_el && at) {
+    const along_x = `${(at.x ?? 0) + half}px`
+    const along_y = `${(at.y ?? 0) + half}px`
+
+    if (side === 'right') return `-${reach} ${along_y}`
+    if (side === 'left') return `calc(100% + ${reach}) ${along_y}`
+    if (side === 'bottom') return `${along_x} -${reach}`
+
+    return `${along_x} calc(100% + ${reach})`
+  }
+
+  return {
+    right: 'left center',
+    left: 'right center',
+    bottom: 'center top',
+    top: 'center bottom'
+  }[side]
+}
+
+function anchoredMiddleware(
+  options: AnchoredPlacement,
+  look: ComputedRef<AnchoredLook>,
+  arrow_el: ComputedRef<HTMLElement | null>
+): Middleware[] {
+  const padding = options.padding ?? DEFAULT_PADDING
+  const gap = options.gap ?? DEFAULT_GAP
+
+  return [
+    offset(() => look.value.arrow_reach + gap),
+    shift({ padding }),
+    flip({
+      fallbackPlacements: options.fallback_placements ?? DEFAULT_FALLBACKS,
+      crossAxis: options.flip_cross_axis ?? true
+    }),
+    ...sizeMiddleware(options),
+    arrow({ element: arrow_el, padding: ARROW_PADDING }),
+    hide()
+  ]
+}
+
+function paletteOf(anchor: Anchor | undefined): string | undefined {
+  if (!(anchor instanceof HTMLElement)) return undefined
+
+  return anchor.closest<HTMLElement>('[data-palette]')?.dataset.palette
 }
 
 export function useAnchoredPlacement(
@@ -106,20 +168,7 @@ export function useAnchoredPlacement(
 
     if (!options) return []
 
-    const padding = options.padding ?? DEFAULT_PADDING
-    const gap = options.gap ?? DEFAULT_GAP
-
-    return [
-      offset(() => look.value.arrow_reach + gap),
-      shift({ padding }),
-      flip({
-        fallbackPlacements: options.fallback_placements ?? DEFAULT_FALLBACKS,
-        crossAxis: options.flip_cross_axis ?? true
-      }),
-      ...sizeMiddleware(options),
-      arrow({ element: arrow_el, padding: ARROW_PADDING }),
-      hide()
-    ]
+    return anchoredMiddleware(options, look, arrow_el)
   })
 
   const floating_el = computed(() => (active() ? floating.value : null))
@@ -130,11 +179,7 @@ export function useAnchoredPlacement(
     floatingStyles,
     isPositioned
   } = useFloating(reference, floating_el, {
-    placement: () => {
-      const options = placement()
-
-      return resolveSide(options)
-    },
+    placement: () => resolveSide(placement),
     strategy: 'fixed',
     transform: false,
     whileElementsMounted: autoUpdate,
@@ -145,29 +190,7 @@ export function useAnchoredPlacement(
   const arrow_at = computed(() => middlewareData.value.arrow)
   const hidden = computed(() => !!middlewareData.value.hide?.referenceHidden)
 
-  const origin = computed(() => {
-    const at = arrow_at.value
-    const reach = `${look.value.arrow_reach}px`
-    const half = look.value.arrow_size
-
-    if (look.value.arrow_el && at) {
-      const along_x = `${(at.x ?? 0) + half}px`
-      const along_y = `${(at.y ?? 0) + half}px`
-
-      if (side.value === 'right') return `-${reach} ${along_y}`
-      if (side.value === 'left') return `calc(100% + ${reach}) ${along_y}`
-      if (side.value === 'bottom') return `${along_x} -${reach}`
-
-      return `${along_x} calc(100% + ${reach})`
-    }
-
-    return {
-      right: 'left center',
-      left: 'right center',
-      bottom: 'center top',
-      top: 'center bottom'
-    }[side.value]
-  })
+  const origin = computed(() => transformOrigin(side.value, look.value, arrow_at.value))
 
   const style = computed(() => ({
     ...floatingStyles.value,
@@ -175,19 +198,14 @@ export function useAnchoredPlacement(
     visibility: hidden.value ? ('hidden' as const) : undefined
   }))
 
-  const palette = computed(() => {
-    const anchor = placement()?.anchor()
+  const palette = computed(() => paletteOf(placement()?.anchor()))
 
-    if (!(anchor instanceof HTMLElement)) return undefined
-
-    return anchor.closest<HTMLElement>('[data-palette]')?.dataset.palette
-  })
-
-  function registerLook(source: () => AnchoredLook) {
-    look_source.value = source
+  const frame: AnchoredFrame = {
+    palette,
+    side,
+    arrow_at,
+    registerLook: (source) => (look_source.value = source)
   }
-
-  const frame: AnchoredFrame = { palette, side, arrow_at, registerLook }
 
   provide(ANCHORED_FRAME_KEY, frame)
 
