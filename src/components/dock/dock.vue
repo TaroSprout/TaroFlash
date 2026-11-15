@@ -7,7 +7,6 @@ import { useDockGeometry, useLayoutContext } from '@/layout-context/context'
 import { useKeyboardOpen } from '@/composables/ui/keyboard'
 import { dockSlideIn, dockSlideOut } from '@/utils/animations/dock-slide'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
-import { cancelDockLeave, pinDockBox } from '@/utils/animations/dock-leave-pin'
 
 const { answer } = useLayoutContext()
 const { previous } = useDockGeometry()
@@ -34,11 +33,13 @@ const show_side = computed(() => {
 })
 
 function pinLeavingDock(el: Element, dock_mode: 'bottom-dock' | 'side-dock') {
-  const box = previous.value
+  if (layout_mode.value === dock_mode || !previous.value) return
 
-  if (layout_mode.value === dock_mode || !box) return
+  el.setAttribute('data-dock-box', 'previous')
+}
 
-  pinDockBox(el, box)
+function unpinLeavingDock(el: Element) {
+  el.removeAttribute('data-dock-box')
 }
 
 function onBottomLeave(el: Element, done: () => void) {
@@ -57,7 +58,7 @@ function onSideLeave(el: Element, done: () => void) {
     :css="false"
     @enter="dockSlideIn"
     @leave="onBottomLeave"
-    @leave-cancelled="cancelDockLeave"
+    @leave-cancelled="unpinLeavingDock"
   >
     <bottom-dock v-if="show_bottom" :dock_slots="bottom_slots" />
   </transition>
@@ -66,7 +67,7 @@ function onSideLeave(el: Element, done: () => void) {
     :css="false"
     @enter="fadeEnter"
     @leave="onSideLeave"
-    @leave-cancelled="cancelDockLeave"
+    @leave-cancelled="unpinLeavingDock"
   >
     <side-dock
       v-if="show_side"
