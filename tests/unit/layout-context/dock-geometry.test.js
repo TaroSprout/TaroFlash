@@ -118,6 +118,42 @@ describe('dockGeometry — status chip in side-dock mode', () => {
     expect(geometry.axis).toBe(909 - geometry.box_start)
   })
 
+  test('the stale rotated chip outside the lane column is rejected', () => {
+    const baseline = dockGeometry(input())
+
+    const geometry = dockGeometry(
+      input({ status_chip: { x: 777, y: 382, width: 174, height: 84, axis_x: 864 } })
+    )
+
+    expect(geometry.box_top).toBe(baseline.box_top)
+    expect(geometry.box_bottom).toBe(0)
+    expect(geometry.axis).toBe(baseline.axis)
+  })
+
+  test('a chip 2pt left of the lane column still counts', () => {
+    const geometry = dockGeometry(input({ status_chip: laneChip({ x: LANE_X - 2 }) }))
+
+    expect(geometry.box_top).toBe(84)
+  })
+
+  test('a chip more than 2pt left of the lane column is rejected', () => {
+    const geometry = dockGeometry(input({ status_chip: laneChip({ x: LANE_X - 3 }) }))
+
+    expect(geometry.box_top).toBe(dockGeometry(input()).box_top)
+  })
+
+  test('a chip ending 2pt past the viewport edge still counts', () => {
+    const geometry = dockGeometry(input({ status_chip: laneChip({ x: 951 + 2 - LANE_W }) }))
+
+    expect(geometry.box_top).toBe(84)
+  })
+
+  test('a chip ending more than 2pt past the viewport edge is rejected', () => {
+    const geometry = dockGeometry(input({ status_chip: laneChip({ x: 951 + 3 - LANE_W }) }))
+
+    expect(geometry.box_top).toBe(dockGeometry(input()).box_top)
+  })
+
   test('a chip that ends at the header edge does not overlap the lane and is rejected', () => {
     const baseline = dockGeometry(input())
     const geometry = dockGeometry(input({ status_chip: laneChip({ height: baseline.box_top }) }))
