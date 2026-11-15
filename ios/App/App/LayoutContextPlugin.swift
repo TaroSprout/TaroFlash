@@ -7,8 +7,6 @@ enum StatusChip {
     static let durationKey = "duration"
     static let axisKey = "axis_x"
 
-    private static let frameKeys = ["x", "y", "width", "height"]
-
     static func pick(from regions: [CGRect]) -> CGRect? {
         guard !regions.isEmpty else { return nil }
 
@@ -19,15 +17,21 @@ enum StatusChip {
         return chip
     }
 
-    static let topTolerance: CGFloat = 2
+    static let edgeTolerance: CGFloat = 2
 
-    static func isPlausible(_ chip: CGRect, bounds: CGRect, insets: UIEdgeInsets) -> Bool {
-        let lane = insets.right > 0
+    static func lane(in bounds: CGRect, insets: UIEdgeInsets) -> CGRect {
+        return insets.right > 0
             ? CGRect(x: bounds.width - insets.right, y: 0, width: insets.right, height: bounds.height)
             : CGRect(x: 0, y: 0, width: insets.left, height: bounds.height)
+    }
 
-        return lane.width > 0 && abs(chip.minY) <= topTolerance
-            && chip.minX >= lane.minX - topTolerance && chip.maxX <= lane.maxX + topTolerance
+    static func isPlausible(_ chip: CGRect, bounds: CGRect, insets: UIEdgeInsets) -> Bool {
+        let lane = lane(in: bounds, insets: insets)
+        let slack = edgeTolerance
+
+        return lane.width > 0
+            && chip.minX >= lane.minX - slack && chip.maxX <= lane.maxX + slack
+            && chip.minY >= bounds.minY - slack && chip.maxY <= bounds.maxY + slack
     }
 
     static func camera(in chip: CGRect, from regions: [CGRect]) -> CGRect? {
@@ -48,6 +52,20 @@ enum StatusChip {
         return isRightLane ? chip.maxX - offset : chip.minX + offset
     }
 
+    static func make(frame: CGRect, axisX: CGFloat? = nil) -> [String: Any] { ChipRecord.make(frame: frame, axisX: axisX) }
+
+    static func axisX(from value: Any?) -> CGFloat? { ChipRecord.axisX(from: value) }
+
+    static func frame(from value: Any?) -> CGRect? { ChipRecord.frame(from: value) }
+
+    static func withDuration(_ report: [String: Any], _ duration: TimeInterval) -> [String: Any] { ChipRecord.withDuration(report, duration) }
+
+    static func without(_ report: [String: Any]) -> [String: Any] { ChipRecord.without(report) }
+}
+
+enum ChipRecord {
+    private static let frameKeys = ["x", "y", "width", "height"]
+
     static func make(frame: CGRect, axisX: CGFloat? = nil) -> [String: Any] {
         var chip: [String: Any] = [
             "x": Double(frame.origin.x),
@@ -56,13 +74,13 @@ enum StatusChip {
             "height": Double(frame.height)
         ]
 
-        if let axisX = axisX, axisX.isFinite { chip[axisKey] = Double(axisX) }
+        if let axisX = axisX, axisX.isFinite { chip[StatusChip.axisKey] = Double(axisX) }
 
         return chip
     }
 
     static func axisX(from value: Any?) -> CGFloat? {
-        guard let record = value as? [String: Any], let axis = record[axisKey] as? Double, axis.isFinite else { return nil }
+        guard let record = value as? [String: Any], let axis = record[StatusChip.axisKey] as? Double, axis.isFinite else { return nil }
 
         return CGFloat(axis)
     }
@@ -79,18 +97,18 @@ enum StatusChip {
     }
 
     static func withDuration(_ report: [String: Any], _ duration: TimeInterval) -> [String: Any] {
-        guard duration > 0, duration.isFinite, var chip = report[reportKey] as? [String: Any] else { return report }
+        guard duration > 0, duration.isFinite, var chip = report[StatusChip.reportKey] as? [String: Any] else { return report }
 
         var timed = report
-        chip[durationKey] = Double(duration)
-        timed[reportKey] = chip
+        chip[StatusChip.durationKey] = Double(duration)
+        timed[StatusChip.reportKey] = chip
 
         return timed
     }
 
     static func without(_ report: [String: Any]) -> [String: Any] {
         var bare = report
-        bare.removeValue(forKey: reportKey)
+        bare.removeValue(forKey: StatusChip.reportKey)
 
         return bare
     }
@@ -252,13 +270,18 @@ final class StatusChipReader {
 
         let regions = view.reservedRegions(kind: .occlusion).map { $0.frame }
 
-        guard let chip = StatusChip.pick(from: regions) else { return }
+        lastReading = reading(from: regions, in: view)
+        #endif
+    }
 
-        let isRightLane = view.safeAreaInsets.right > 0
-        let isPlausible = StatusChip.isPlausible(chip, bounds: view.bounds, insets: view.safeAreaInsets)
+    private func reading(from regions: [CGRect], in view: UIView) -> ChipReading? {
+        guard let chip = StatusChip.pick(from: regions) else { return nil }
+
+        let insets = view.safeAreaInsets
+        let isRightLane = insets.right > 0
         let camera = StatusChip.camera(in: chip, from: regions)
 
-        if isPlausible, let camera = camera {
+        if StatusChip.isPlausible(chip, bounds: view.bounds, insets: insets), let camera = camera {
             ChipOffset.save(StatusChip.offset(of: camera, in: chip, isRightLane: isRightLane), to: defaults)
         }
 
@@ -269,12 +292,16 @@ final class StatusChipReader {
             isRightLane: isRightLane
         )
 
-        lastReading = ChipReading(frame: chip, axisX: axis)
-        #endif
+        return ChipReading(frame: chip, axisX: axis)
     }
 }
 
-final class FrameTicker: NSObject {
+protocol FrameSource: AnyObject {
+    func start()
+    func stop()
+}
+
+final class FrameTicker: NSObject, FrameSource {
     private let onTick: () -> Void
     private var frameLink: CADisplayLink?
 
@@ -338,81 +365,94 @@ final class PendingChipReport {
 }
 
 final class ChipRetry {
-    private static let timeout: CFTimeInterval = 1.5
+    typealias MakeSource = (@escaping () -> Void) -> FrameSource
+
+    private static let defaultTimeout: CFTimeInterval = 1.5
 
     private let attempt: () -> Bool
+    private let now: () -> CFTimeInterval
+    private let timeout: CFTimeInterval
     private var deadline: CFTimeInterval = 0
-    private lazy var ticker = FrameTicker { [weak self] in self?.step() }
+    private let makeSource: MakeSource
+    private lazy var source: FrameSource = makeSource { [weak self] in self?.step() }
 
-    init(attempt: @escaping () -> Bool) {
+    init(
+        timeout: CFTimeInterval = ChipRetry.defaultTimeout,
+        now: @escaping () -> CFTimeInterval = CACurrentMediaTime,
+        makeSource: @escaping MakeSource = { FrameTicker(onTick: $0) },
+        attempt: @escaping () -> Bool
+    ) {
         self.attempt = attempt
+        self.now = now
+        self.timeout = timeout
+        self.makeSource = makeSource
     }
 
     func start() {
-        deadline = CACurrentMediaTime() + Self.timeout
+        deadline = now() + timeout
 
-        ticker.start()
+        source.start()
     }
 
     private func step() {
-        if attempt() || CACurrentMediaTime() >= deadline { cancel() }
+        if attempt() || now() >= deadline { cancel() }
     }
 
     func cancel() {
-        ticker.stop()
+        source.stop()
     }
 }
 
-@objc(LayoutContextPlugin)
-public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
-    public let identifier = "LayoutContextPlugin"
-    public let jsName = "LayoutContext"
-    public let pluginMethods: [CAPPluginMethod] = []
 
-    private weak var hostView: UIView?
-    private var startScript: WKUserScript?
-    private var lastReport: [String: Any]?
-    private var isTransitioning = false
-    private var isAwaitingLaunchNavigation = false
-    private let chipReader = StatusChipReader()
+final class ReportSender {
+    private(set) var last: [String: Any]?
+    var onPageReport: (() -> Void)?
+
+    private let defaults: UserDefaults
+    private let emit: (String, [String: Any]) -> Void
+    private let hasListeners: () -> Bool
     private lazy var pendingChip = PendingChipReport { [weak self] report, duration in
         self?.send(report, as: LayoutReport.chipEvent, duration: duration, persist: true)
     }
-    private lazy var chipRetry = ChipRetry { [weak self] in
-        self?.retryChip() ?? true
-    }
-    private let defaults = UserDefaults.standard
 
-    var onPageReport: (() -> Void)?
-
-    var hasSavedReport: Bool {
-        return SavedLayout.load(from: defaults) != nil
+    init(defaults: UserDefaults, hasListeners: @escaping () -> Bool, emit: @escaping (String, [String: Any]) -> Void) {
+        self.defaults = defaults
+        self.hasListeners = hasListeners
+        self.emit = emit
     }
 
-    override public func load() {
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(willNavigate(_:)),
-            name: .capacitorDecidePolicyForNavigationAction,
-            object: nil
-        )
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(sceneDidActivate(_:)),
-            name: UIScene.didActivateNotification,
-            object: nil
-        )
+    func queueChip(_ report: [String: Any], duration: TimeInterval) {
+        last = report
+        pendingChip.queue(report, duration: duration)
     }
 
-    deinit {
-        NotificationCenter.default.removeObserver(self)
+    func send(_ report: [String: Any], as event: String, duration: TimeInterval = 0, persist: Bool = false) {
+        if event != LayoutReport.chipEvent { pendingChip.cancel() }
+
+        last = report
+        emit(event, LayoutReport.payload(for: report, as: event, duration: duration))
+
+        guard hasListeners() else { return }
+
+        if persist { SavedLayout.save(report, to: defaults) }
+
+        onPageReport?()
+    }
+}
+
+final class LayoutReporter {
+    weak var hostView: UIView?
+    private(set) var isTransitioning = false
+
+    private let sender: ReportSender
+    private let chipReader = StatusChipReader()
+    private lazy var chipRetry = ChipRetry { [weak self] in self?.retryChip() ?? true }
+
+    init(sender: ReportSender) {
+        self.sender = sender
     }
 
-    func attach(to view: UIView) {
-        hostView = view
-    }
-
-    private func currentReport() -> [String: Any]? {
+    func currentReport() -> [String: Any]? {
         guard let view = hostView, view.window != nil, view.bounds.width > 0 else { return nil }
 
         let chip = chipReader.current(in: view, isTransitioning: isTransitioning)
@@ -426,28 +466,126 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
         )
     }
 
+    func layoutDidChange(animationDuration: TimeInterval) {
+        guard let report = currentReport() else { return }
+
+        if LayoutReport.isRepeat(report, of: sender.last) { return }
+
+        if !isTransitioning, LayoutReport.isSameLayout(report, as: sender.last) {
+            return sender.queueChip(report, duration: animationDuration)
+        }
+
+        sender.send(
+            report,
+            as: LayoutReport.event(isTransitioning: isTransitioning),
+            duration: animationDuration,
+            persist: !isTransitioning
+        )
+    }
+
+    func willTransition(with coordinator: UIViewControllerTransitionCoordinator) {
+        isTransitioning = true
+        chipRetry.cancel()
+
+        coordinator.animate(alongsideTransition: { _ in
+            guard let report = self.currentReport() else { return }
+            self.sender.send(report, as: LayoutReport.rotateEvent)
+        }, completion: { _ in
+            self.isTransitioning = false
+            guard let report = self.currentReport() else { return }
+            self.sender.send(report, as: LayoutReport.measureEvent, persist: true)
+
+            if report[StatusChip.reportKey] == nil, StatusChipReader.isSupported { self.chipRetry.start() }
+        })
+    }
+
+    private func retryChip() -> Bool {
+        guard !isTransitioning, let report = currentReport(), report[StatusChip.reportKey] != nil else { return false }
+
+        let isSame = LayoutReport.isSameLayout(report, as: sender.last)
+        sender.send(report, as: isSame ? LayoutReport.chipEvent : LayoutReport.measureEvent, persist: true)
+
+        return true
+    }
+}
+
+final class StartScript {
+    private var script: WKUserScript?
+
+    func install(_ report: [String: Any]?, into controller: WKUserContentController) {
+        let others = controller.userScripts.filter { $0 !== script }
+        controller.removeAllUserScripts()
+        others.forEach { controller.addUserScript($0) }
+        script = nil
+
+        guard let report = report, let source = LayoutReport.startScriptSource(for: report) else { return }
+
+        let installed = WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        controller.addUserScript(installed)
+        script = installed
+    }
+}
+
+@objc(LayoutContextPlugin)
+public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "LayoutContextPlugin"
+    public let jsName = "LayoutContext"
+    public let pluginMethods: [CAPPluginMethod] = []
+
+    private var isAwaitingLaunchNavigation = false
+    private let startScript = StartScript()
+    private let defaults = UserDefaults.standard
+    private lazy var sender = ReportSender(
+        defaults: defaults,
+        hasListeners: { [weak self] in self?.hasListeners(LayoutReport.measureEvent) ?? false },
+        emit: { [weak self] event, payload in self?.notifyListeners(event, data: payload) }
+    )
+    private lazy var reporter = LayoutReporter(sender: sender)
+
+    var onPageReport: (() -> Void)? {
+        get { return sender.onPageReport }
+        set { sender.onPageReport = newValue }
+    }
+
+    var hasSavedReport: Bool {
+        return SavedLayout.load(from: defaults) != nil
+    }
+
+    override public func load() {
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(willNavigate(_:)), name: .capacitorDecidePolicyForNavigationAction, object: nil)
+        center.addObserver(self, selector: #selector(sceneDidActivate(_:)), name: UIScene.didActivateNotification, object: nil)
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    func attach(to view: UIView) {
+        reporter.hostView = view
+    }
+
+    func layoutDidChange(animationDuration: TimeInterval) {
+        reporter.layoutDidChange(animationDuration: animationDuration)
+    }
+
+    func willTransition(with coordinator: UIViewControllerTransitionCoordinator) {
+        reporter.willTransition(with: coordinator)
+    }
+
     func installLaunchStartScript() {
         isAwaitingLaunchNavigation = true
-        installStartScript(with: SavedLayout.load(from: defaults) ?? currentReport())
+        installStartScript(with: SavedLayout.load(from: defaults) ?? reporter.currentReport())
     }
 
     func installStartScript() {
-        installStartScript(with: currentReport())
+        installStartScript(with: reporter.currentReport())
     }
 
     private func installStartScript(with report: [String: Any]?) {
         guard let controller = bridge?.webView?.configuration.userContentController else { return }
 
-        let others = controller.userScripts.filter { $0 !== startScript }
-        controller.removeAllUserScripts()
-        others.forEach { controller.addUserScript($0) }
-        startScript = nil
-
-        guard let report = report, let source = LayoutReport.startScriptSource(for: report) else { return }
-
-        let script = WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
-        controller.addUserScript(script)
-        startScript = script
+        startScript.install(report, into: controller)
     }
 
     @objc private func willNavigate(_ notification: Notification) {
@@ -466,69 +604,11 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
         guard let scene = notification.object as? UIScene else { return }
 
         DispatchQueue.main.async {
-            guard let view = self.hostView, view.window?.windowScene === scene,
-                  let report = self.currentReport() else { return }
+            guard let view = self.reporter.hostView, view.window?.windowScene === scene,
+                  let report = self.reporter.currentReport() else { return }
 
-            self.send(report, as: LayoutReport.measureEvent, persist: true)
+            self.sender.send(report, as: LayoutReport.measureEvent, persist: true)
         }
-    }
-
-    func layoutDidChange(animationDuration: TimeInterval) {
-        guard let report = currentReport() else { return }
-
-        if LayoutReport.isRepeat(report, of: lastReport) { return }
-
-        if !isTransitioning, LayoutReport.isSameLayout(report, as: lastReport) {
-            lastReport = report
-            return pendingChip.queue(report, duration: animationDuration)
-        }
-
-        send(
-            report,
-            as: LayoutReport.event(isTransitioning: isTransitioning),
-            duration: animationDuration,
-            persist: !isTransitioning
-        )
-    }
-
-    func willTransition(with coordinator: UIViewControllerTransitionCoordinator) {
-        isTransitioning = true
-        chipRetry.cancel()
-
-        coordinator.animate(alongsideTransition: { _ in
-            guard let report = self.currentReport() else { return }
-            self.send(report, as: LayoutReport.rotateEvent)
-        }, completion: { _ in
-            self.isTransitioning = false
-            guard let report = self.currentReport() else { return }
-            self.send(report, as: LayoutReport.measureEvent, persist: true)
-
-            if report[StatusChip.reportKey] == nil, StatusChipReader.isSupported { self.chipRetry.start() }
-        })
-    }
-
-    private func retryChip() -> Bool {
-        guard !isTransitioning, let report = currentReport() else { return false }
-
-        guard report[StatusChip.reportKey] != nil else { return false }
-
-        let event = LayoutReport.isSameLayout(report, as: lastReport) ? LayoutReport.chipEvent : LayoutReport.measureEvent
-        send(report, as: event, persist: true)
-
-        return true
-    }
-
-    private func send(_ report: [String: Any], as event: String, duration: TimeInterval = 0, persist: Bool = false) {
-        if event != LayoutReport.chipEvent { pendingChip.cancel() }
-
-        lastReport = report
-        notifyListeners(event, data: LayoutReport.payload(for: report, as: event, duration: duration))
-
-        guard hasListeners(LayoutReport.measureEvent) else { return }
-
-        if persist { SavedLayout.save(report, to: defaults) }
-
-        onPageReport?()
     }
 
     override public func addEventListener(_ eventName: String, listener: CAPPluginCall) {
@@ -537,8 +617,8 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
         guard eventName == LayoutReport.measureEvent else { return }
 
         DispatchQueue.main.async {
-            guard let report = self.currentReport() ?? self.lastReport else { return }
-            self.send(report, as: LayoutReport.measureEvent, persist: !self.isTransitioning)
+            guard let report = self.reporter.currentReport() ?? self.sender.last else { return }
+            self.sender.send(report, as: LayoutReport.measureEvent, persist: !self.reporter.isTransitioning)
         }
     }
 }
