@@ -64,11 +64,37 @@ describe('no-magic-lengths-in-geometry', () => {
     const result = check({
       'src/layout-context/a.css': '.a {\n  width: 24px;\n  --x: 1.5rem;\n  margin: 0 8px;\n}'
     })
-    expect(where(result)).toEqual([
-      'src/layout-context/a.css:2',
-      'src/layout-context/a.css:3',
-      'src/layout-context/a.css:4'
-    ])
+    expect(where(result)).toEqual(['src/layout-context/a.css:2', 'src/layout-context/a.css:4'])
+  })
+
+  it('does not count a bare-length custom property in css', () => {
+    expect(
+      check({ 'src/layout-context/a.css': ':root {\n  --x: 10px;\n  --y: 1.5rem;\n}' })
+    ).toEqual([])
+  })
+
+  it('does not count a bare-length custom property in a vue style block', () => {
+    expect(
+      check({
+        'src/components/dock/a.vue':
+          '<template><div /></template>\n<style>\n.a {\n  --x: 10px;\n}\n</style>'
+      })
+    ).toEqual([])
+  })
+
+  it('still counts a custom property whose value is not a bare length', () => {
+    const result = check({
+      'src/layout-context/a.css': ':root {\n  --x: calc(100% - 10px);\n  --y: 10px 4px;\n}'
+    })
+    expect(where(result)).toEqual(['src/layout-context/a.css:2', 'src/layout-context/a.css:3'])
+  })
+
+  it('still counts a literal in a regular property of a vue style block next to a bare custom property', () => {
+    const result = check({
+      'src/components/dock/a.vue':
+        '<template><div /></template>\n<style>\n.a {\n  --x: 10px;\n  width: 10px;\n}\n</style>'
+    })
+    expect(where(result)).toEqual(['src/components/dock/a.vue:5'])
   })
 
   it('allows 0px and 1px', () => {

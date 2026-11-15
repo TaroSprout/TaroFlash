@@ -17,8 +17,8 @@ function startContext() {
   })
 }
 
-function measurementOf(width) {
-  return { width, insets: { top: 0, right: 0, bottom: 0, left: 0 } }
+function measurementOf(width, insets = {}) {
+  return { width, insets: { top: 0, right: 0, bottom: 0, left: 0, ...insets } }
 }
 
 function mountFrame() {
@@ -27,9 +27,9 @@ function mountFrame() {
   return wrapper.get('[data-testid="layout-frame"]').element
 }
 
-async function mountFrameAt(width) {
+async function mountFrameAt(width, insets) {
   const frame = mountFrame()
-  report(measurementOf(width))
+  report(measurementOf(width, insets))
   await nextTick()
   return frame
 }
@@ -99,6 +99,40 @@ describe('LayoutFrame', () => {
     })
 
     expect(wrapper.find('[data-testid="frame-child"]').exists()).toBe(true)
+  })
+})
+
+describe('LayoutFrame — published dock geometry', () => {
+  const published = (frame, name) => frame.style.getPropertyValue(name)
+
+  test('publishes no dock geometry before the first report', () => {
+    const frame = mountFrame()
+
+    expect(published(frame, '--dock-box-top')).toBe('')
+  })
+
+  test('publishes the dock box, lane and axis for an OS lane', async () => {
+    const frame = await mountFrameAt(800, { right: 84, bottom: 21 })
+
+    expect(published(frame, '--dock-lane-width')).toBe('84px')
+    expect(published(frame, '--dock-lane-clear')).toBe('84px')
+    expect(published(frame, '--dock-lane-centre')).toBe('42px')
+    expect(published(frame, '--dock-box-top')).toBe('76px')
+    expect(published(frame, '--dock-box-bottom')).toBe('0px')
+    expect(published(frame, '--dock-axis')).toBe('42px')
+    expect(published(frame, '--dock-safe-bottom')).toBe('0px')
+  })
+
+  test('publishes the bottom inset as the safe bottom on a bottom dock', async () => {
+    const frame = await mountFrameAt(400, { bottom: 34 })
+
+    expect(published(frame, '--dock-safe-bottom')).toBe('34px')
+  })
+
+  test('the first layout publishes a zero move so the dock does not glide in', async () => {
+    const frame = await mountFrameAt(800)
+
+    expect(published(frame, '--dock-move')).toBe('0s')
   })
 })
 
