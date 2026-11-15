@@ -158,7 +158,7 @@ jobs:
   # secrets, no signing.
   build-ios:
     needs: changes
-    if: false && needs.changes.outputs.ios == 'true'
+    if: false && needs.changes.outputs.ios == 'true' && github.base_ref == 'master'
     runs-on: macos-latest
 
     permissions:
