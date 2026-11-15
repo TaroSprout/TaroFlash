@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { clampParagraph, contiguousRun } from '@/views/reader/composables/paragraph-run'
+import { clampParagraph, contiguousRun } from '@/utils/reader/paragraph-run'
 
 function mapOf(...positions) {
   return new Map(positions.map((position) => [position, { position }]))
