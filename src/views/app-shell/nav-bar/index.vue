@@ -74,6 +74,11 @@ const back_key_look = computed(() =>
   translate: 50% -50%;
 }
 
+.layout-frame[data-layout-mode='side-dock'][data-dock-lane='os'] .nav-bar__leaf {
+  position: static;
+  translate: none;
+}
+
 .layout-frame[data-layout-mode='desktop'] .nav-bar__back-key {
   position: absolute;
   left: calc(var(--content-start) - var(--content-padding) + 16px);
