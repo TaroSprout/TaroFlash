@@ -1,6 +1,12 @@
-import { dockKeyFadeIn, dockKeyFadeOut } from './dock-keys'
+import { motion } from '@/utils/motion/driver'
+import { pinOutOfFlow } from './pin-out-of-flow'
 
-const PILL_DURATION = 0.15
+const FADE_DURATION = 150
+
+type DriveHeightOptions = { duration: number; ease: string }
+type DriveHeight = (target: number, options: DriveHeightOptions) => { settled: Promise<void> }
+
+const latestDrive = new WeakMap<HTMLElement, number>()
 
 function pillParts(el: Element) {
   const keys = el.parentElement as HTMLElement
@@ -15,48 +21,78 @@ function flowChildren(keys: HTMLElement) {
   )
 }
 
-function tweenPill(pill: HTMLElement, from: number, to: number, onComplete: () => void) {
-  pill.getAnimations().forEach((animation) => animation.cancel())
+function drivePill(
+  driveHeight: DriveHeight,
+  pill: HTMLElement,
+  target: number,
+  options: DriveHeightOptions
+) {
+  const id = (latestDrive.get(pill) ?? 0) + 1
+  latestDrive.set(pill, id)
 
-  const animation = pill.animate([{ height: `${from}px` }, { height: `${to}px` }], {
-    duration: PILL_DURATION * 1000,
-    easing: 'ease-in-out'
+  const { settled } = driveHeight(target, options)
+
+  return settled.then(() => {
+    if (latestDrive.get(pill) !== id) return
+
+    pill.style.height = ''
   })
-
-  animation.onfinish = onComplete
-  animation.oncancel = onComplete
 }
 
-function joinDone(done: () => void) {
-  let pending = 2
+export function dockPillKeyEnter(driveHeight: DriveHeight) {
+  return (el: Element, done: () => void) => {
+    const { keys, pill } = pillParts(el)
+    const siblings = flowChildren(keys).filter((child) => child !== el)
+    const gap = parseFloat(getComputedStyle(keys).rowGap) || 0
 
-  return () => {
-    pending -= 1
-    if (pending === 0) done()
+    const to = keys.offsetHeight
+    const from = siblings.length ? to - (el as HTMLElement).offsetHeight - gap : 0
+
+    pill.style.height = `${from}px`
+
+    let pillSettled: Promise<void> = Promise.resolve()
+
+    const handle = motion(
+      (node, ctx) => {
+        const duration = ctx.duration(FADE_DURATION)
+        const ease = ctx.ease('out')
+
+        pillSettled = drivePill(driveHeight, pill, to, { duration, ease })
+
+        ctx.tl.fromTo(node, { opacity: 0 }, { opacity: 1, duration, ease }, 0)
+      },
+      { clearOnComplete: true }
+    )(el as HTMLElement)
+
+    void Promise.all([handle.done, pillSettled]).then(done)
   }
 }
 
-export function dockPillKeyEnter(el: Element, done: () => void) {
-  const { keys, pill } = pillParts(el)
-  const finish = joinDone(done)
-  const siblings = flowChildren(keys).filter((child) => child !== el)
-  const gap = parseFloat(getComputedStyle(keys).rowGap) || 0
+export function dockPillKeyLeave(driveHeight: DriveHeight) {
+  return (el: Element, done: () => void) => {
+    const { keys, pill } = pillParts(el)
 
-  const to = keys.offsetHeight
-  const from = siblings.length ? to - (el as HTMLElement).offsetHeight - gap : 0
+    pill.style.height = `${pill.offsetHeight}px`
 
-  tweenPill(pill, from, to, finish)
-  dockKeyFadeIn(el, finish)
-}
+    let pillSettled: Promise<void> = Promise.resolve()
 
-export function dockPillKeyLeave(el: Element, done: () => void) {
-  const { keys, pill } = pillParts(el)
-  const finish = joinDone(done)
-  const from = keys.offsetHeight
+    const handle = motion(
+      (node, ctx) => {
+        node.inert = true
+        pinOutOfFlow(node, { freeze: true })
 
-  dockKeyFadeOut(el, finish)
+        const to = flowChildren(keys).length ? keys.offsetHeight : 0
 
-  const to = flowChildren(keys).length ? keys.offsetHeight : 0
+        const duration = ctx.duration(FADE_DURATION)
+        const ease = ctx.ease('in')
 
-  tweenPill(pill, from, to, finish)
+        pillSettled = drivePill(driveHeight, pill, to, { duration, ease })
+
+        ctx.tl.to(node, { opacity: 0, duration, ease })
+      },
+      { interrupt: 'snap-complete' }
+    )(el as HTMLElement)
+
+    void Promise.all([handle.done, pillSettled]).then(done)
+  }
 }

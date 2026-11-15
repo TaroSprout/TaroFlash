@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import DockKey from './dock-key.vue'
 import BackKey from './back-key.vue'
 import { dockPillKeyEnter, dockPillKeyLeave } from '@/utils/animations/dock-pill'
+import { useStageHeight } from '@/components/layout-kit/stage/use-stage-height'
 import type { DockSlot } from './resolve'
 
 type SideDockProps = {
@@ -12,6 +13,18 @@ type SideDockProps = {
 }
 
 const { back_key, top, foot } = defineProps<SideDockProps>()
+
+const top_pill = ref<HTMLElement | null>(null)
+const foot_pill = ref<HTMLElement | null>(null)
+const no_content = ref<HTMLElement | null>(null)
+
+const { driveHeight: driveTopPill } = useStageHeight(top_pill, no_content)
+const { driveHeight: driveFootPill } = useStageHeight(foot_pill, no_content)
+
+const top_enter = dockPillKeyEnter(driveTopPill)
+const top_leave = dockPillKeyLeave(driveTopPill)
+const foot_enter = dockPillKeyEnter(driveFootPill)
+const foot_leave = dockPillKeyLeave(driveFootPill)
 
 const top_group = computed(() => keyed(top))
 const foot_group = computed(() => keyed(foot))
@@ -31,6 +44,7 @@ function keyed(group: DockSlot[]) {
       class="side-dock__rail absolute inset-y-0 left-(--dock-axis) -translate-x-1/2 w-max flex flex-col items-center justify-between transition-[left] duration-(--dock-move)"
     >
       <div
+        ref="top_pill"
         data-testid="side-dock__top-pill"
         class="side-dock__pill dock-lane-glass pointer-events-auto data-[empty=true]:h-0"
         :data-empty="!back_key && !top_group.length"
@@ -40,8 +54,8 @@ function keyed(group: DockSlot[]) {
           data-testid="side-dock__top"
           class="side-dock__keys relative flex flex-col items-center"
           :css="false"
-          @enter="dockPillKeyEnter"
-          @leave="dockPillKeyLeave"
+          @enter="top_enter"
+          @leave="top_leave"
         >
           <div v-if="back_key" key="back-key" data-testid="side-dock__back-key">
             <back-key look="solid" />
@@ -53,6 +67,7 @@ function keyed(group: DockSlot[]) {
       </div>
 
       <div
+        ref="foot_pill"
         data-testid="side-dock__foot-pill"
         class="side-dock__pill dock-lane-glass pointer-events-auto data-[empty=true]:h-0"
         :data-empty="!foot_group.length"
@@ -62,8 +77,8 @@ function keyed(group: DockSlot[]) {
           data-testid="side-dock__foot"
           class="side-dock__keys relative flex flex-col items-center"
           :css="false"
-          @enter="dockPillKeyEnter"
-          @leave="dockPillKeyLeave"
+          @enter="foot_enter"
+          @leave="foot_leave"
         >
           <div v-for="{ id, dock_slot } in foot_group" :key="id" data-testid="side-dock__slot">
             <dock-key :dock_slot="dock_slot" vertical />
