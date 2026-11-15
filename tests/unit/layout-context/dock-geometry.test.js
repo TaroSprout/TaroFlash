@@ -114,6 +114,42 @@ describe('dockGeometry — status chip in side-dock mode', () => {
     expect(geometry.box_top).toBe(dockGeometry(input()).box_top)
   })
 
+  test('the stale rotated chip outside the lane column is rejected', () => {
+    const baseline = dockGeometry(input())
+
+    const geometry = dockGeometry(
+      input({ status_chip: { x: 777, y: 382, width: 174, height: 84, axis_x: 864 } })
+    )
+
+    expect(geometry.box_top).toBe(baseline.box_top)
+    expect(geometry.box_bottom).toBe(0)
+    expect(geometry.axis).toBe(baseline.axis)
+  })
+
+  test('a chip 2pt left of the lane column still counts', () => {
+    const geometry = dockGeometry(input({ status_chip: laneChip({ x: LANE_X - 2 }) }))
+
+    expect(geometry.box_top).toBe(84)
+  })
+
+  test('a chip more than 2pt left of the lane column is rejected', () => {
+    const geometry = dockGeometry(input({ status_chip: laneChip({ x: LANE_X - 3 }) }))
+
+    expect(geometry.box_top).toBe(dockGeometry(input()).box_top)
+  })
+
+  test('a chip ending 2pt past the viewport edge still counts', () => {
+    const geometry = dockGeometry(input({ status_chip: laneChip({ x: 951 + 2 - LANE_W }) }))
+
+    expect(geometry.box_top).toBe(84)
+  })
+
+  test('a chip ending more than 2pt past the viewport edge is rejected', () => {
+    const geometry = dockGeometry(input({ status_chip: laneChip({ x: 951 + 3 - LANE_W }) }))
+
+    expect(geometry.box_top).toBe(dockGeometry(input()).box_top)
+  })
+
   test('a chip that ends at the header edge does not overlap the lane and is rejected', () => {
     const baseline = dockGeometry(input())
     const geometry = dockGeometry(input({ status_chip: laneChip({ height: baseline.box_top }) }))
@@ -130,7 +166,18 @@ describe('dockGeometry — status chip in side-dock mode', () => {
     expect(geometry.box_top).toBe(baseline.box_top + 1)
   })
 
-  test('in the os lane the axis follows the chip centre, not the lane centre', () => {
+  test('in the os lane the axis follows axis_x, not the chip or lane centre', () => {
+    const baseline = dockGeometry(input())
+    const geometry = dockGeometry(
+      input({ status_chip: laneChip({ x: 880, width: 40, axis_x: 890 }) })
+    )
+
+    expect(baseline.axis).toBe(42)
+    expect(geometry.axis).toBe(890 - geometry.box_start)
+    expect(geometry.axis).toBe(23)
+  })
+
+  test('in the os lane a chip without axis_x centres the axis on the chip, not the lane', () => {
     const baseline = dockGeometry(input())
     const geometry = dockGeometry(input({ status_chip: laneChip({ x: 880, width: 40 }) }))
 
@@ -139,7 +186,7 @@ describe('dockGeometry — status chip in side-dock mode', () => {
     expect(geometry.axis).toBe(33)
   })
 
-  test('in the app lane the axis stays at the lane centre, whatever the chip centre', () => {
+  test('in the app lane the axis stays at the lane centre, whatever the chip centre or axis_x', () => {
     const geometry = dockGeometry(
       input({
         answer: {
@@ -149,7 +196,7 @@ describe('dockGeometry — status chip in side-dock mode', () => {
           camera_corner: 'none'
         },
         insets: NO_INSETS,
-        status_chip: { x: 860, y: 0, width: 40, height: 84 }
+        status_chip: { x: 860, y: 0, width: 40, height: 84, axis_x: 870 }
       })
     )
 

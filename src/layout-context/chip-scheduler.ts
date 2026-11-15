@@ -8,7 +8,7 @@ export type ChipScheduler = {
   cancel: () => void
 }
 
-const CHIP_FRAME_KEYS = ['x', 'y', 'width', 'height'] as const
+const CHIP_FRAME_KEYS = ['x', 'y', 'width', 'height', 'axis_x'] as const
 
 function isSameChip(previous: StatusChip | null, next: StatusChip | null): boolean {
   if (!previous || !next) return previous === next

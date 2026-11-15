@@ -17,6 +17,7 @@ export type Insets = { top: number; right: number; bottom: number; left: number 
 export type Measurement = {
   width: number
   insets: Insets
+  viewport_height?: number
 }
 
 export const OS_DOCK_LANE_MIN_INSET = 84

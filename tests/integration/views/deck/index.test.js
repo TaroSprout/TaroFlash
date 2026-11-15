@@ -41,7 +41,8 @@ vi.mock('@/layout-context/context', async (importOriginal) => {
     ...actual,
     useLayoutContext: () => ({
       answer: computed(() => ({ layout_mode: layoutModeRef.value }))
-    })
+    }),
+    useDockGeometry: () => ({ geometry: computed(() => null), previous: computed(() => null) })
   }
 })
 vi.mock('@/components/dock/popovers', async (importOriginal) => ({
