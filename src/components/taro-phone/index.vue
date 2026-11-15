@@ -3,10 +3,14 @@ import { computed, onBeforeUnmount, useTemplateRef } from 'vue'
 import { useShortcuts } from '@/composables/shortcuts'
 import { useMatchMedia } from '@/composables/ui/media-query'
 import { isDockModeOn } from '@/composables/dock-mode'
-import { useLayoutContext } from '@/layout-context/context'
+import { useLayoutContext } from '@/layout-context'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
-import { isDockPopoverLive, useDockPopover, useDockPopoverOpener } from '@/components/dock/popovers'
-import AnchoredPopover from '@/components/dock/anchored-popover.vue'
+import {
+  isDockPopoverLive,
+  useDockPopover,
+  useDockPopoverOpener,
+  AnchoredPopover
+} from '@/components/dock'
 import TaroPhoneSm from '@/components/taro-phone/taro-phone-sm.vue'
 import TaroPhoneBase from '@/components/taro-phone/taro-phone-base.vue'
 import {

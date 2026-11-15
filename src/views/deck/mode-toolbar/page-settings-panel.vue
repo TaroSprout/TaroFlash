@@ -7,8 +7,8 @@ import {
   type CardGridSize,
   type CardSortKey
 } from '@/views/deck/composables/view-shell'
-import { portaledPanelKey } from '@/components/dock/portaled-panel-key'
-import { useLayoutContext } from '@/layout-context/context'
+import { portaledPanelKey } from '@/components/dock'
+import { useLayoutContext } from '@/layout-context'
 import { emitSfx } from '@/sfx/bus'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'

@@ -8,7 +8,7 @@ import UiTextarea from '@/components/ui-kit/textarea.vue'
 import UiButton from '@/components/ui-kit/button.vue'
 import { useSubmitFeedbackMutation } from '@/api/feedback'
 import { useNoticeStore } from '@/stores/notice-store'
-import { useLayerContext } from '@/overlay/context'
+import { useLayerContext } from '@/overlay'
 import { emitSfx } from '@/sfx/bus'
 
 const TITLE_MAX_CHARS = 80

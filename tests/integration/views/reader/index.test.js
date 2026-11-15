@@ -42,7 +42,8 @@ const {
   mockUseDockDeclaration: vi.fn()
 }))
 
-vi.mock('@/components/dock/declarations', () => ({
+vi.mock('@/components/dock/declarations', async (importOriginal) => ({
+  ...(await importOriginal()),
   useDockDeclaration: mockUseDockDeclaration
 }))
 

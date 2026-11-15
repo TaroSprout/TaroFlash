@@ -1,4 +1,4 @@
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import DeckSettings, {
   type ActivePage,
   type DeckSettingsResponse
