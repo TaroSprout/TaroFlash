@@ -3,24 +3,21 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, inject, ref, shallowRef } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { setKeyboardOpen } from '../../../helpers/keyboard-open-mock'
-import { setChromeCovered } from '../../../helpers/chrome-cover-mock'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
-const { answer } = await vi.hoisted(async () => {
+const { answer, geometry } = await vi.hoisted(async () => {
   const { shallowRef } = await import('vue')
-  return { answer: shallowRef(null) }
+  return { answer: shallowRef(null), geometry: shallowRef(null) }
 })
 
-vi.mock('@/layout-context/context', () => ({ useLayoutContext: () => ({ answer }) }))
+vi.mock('@/layout-context/context', () => ({
+  useLayoutContext: () => ({ answer }),
+  useDockGeometry: () => ({ geometry, previous: shallowRef(null) })
+}))
 
 vi.mock('@/composables/ui/keyboard', async () => {
   const m = await import('../../../helpers/keyboard-open-mock')
   return m.keyboardOpenMockModule
-})
-
-vi.mock('@/composables/ui/safe-area', async () => {
-  const m = await import('../../../helpers/chrome-cover-mock')
-  return m.chromeCoverMockModule
 })
 
 vi.mock('@/utils/animations/popover', () => ({
@@ -90,7 +87,6 @@ beforeEach(async () => {
   pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
   mountOverlayLayers()
   setKeyboardOpen(false)
-  setChromeCovered(false)
   answer.value = { layout_mode: 'bottom-dock' }
   key = document.createElement('button')
   document.body.appendChild(key)

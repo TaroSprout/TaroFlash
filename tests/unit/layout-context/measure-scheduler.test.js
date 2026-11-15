@@ -1,14 +1,16 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowRef, watch } from 'vue'
 import { createMeasureScheduler } from '@/layout-context/measure-scheduler'
+import { isSameAnswer } from '@/layout-context/frame-rule'
 
 let frames
 let next_frame_id
 let answer
+let on_apply
 let cancels
 
 function makeScheduler() {
-  const scheduler = createMeasureScheduler(answer)
+  const scheduler = createMeasureScheduler(on_apply)
   cancels.push(scheduler.cancel)
   return scheduler
 }
@@ -27,6 +29,9 @@ beforeEach(() => {
   frames = new Map()
   next_frame_id = 1
   answer = shallowRef(null)
+  on_apply = vi.fn((_measurement, next) => {
+    if (!isSameAnswer(answer.value, next)) answer.value = next
+  })
   cancels = []
   vi.stubGlobal('innerWidth', 1024)
   vi.stubGlobal(
@@ -100,18 +105,37 @@ describe('createMeasureScheduler', () => {
     expect(answer.value.layout_mode).toBe('bottom-dock')
   })
 
-  test('an unchanged answer is not rewritten', () => {
+  test('on_apply receives the measurement, its framed answer and the cause', () => {
+    const { onMeasure } = makeScheduler()
+    const first = measurementOf(800)
+    const second = measurementOf(1400)
+
+    onMeasure(first)
+    onMeasure(second, 'rotation')
+    window.dispatchEvent(new Event('resize'))
+
+    expect(on_apply).toHaveBeenNthCalledWith(
+      1,
+      first,
+      expect.objectContaining({ layout_mode: 'side-dock' }),
+      undefined
+    )
+    expect(on_apply).toHaveBeenNthCalledWith(
+      2,
+      second,
+      expect.objectContaining({ layout_mode: 'desktop' }),
+      'rotation'
+    )
+  })
+
+  test('every report that is applied reaches on_apply, even with an unchanged answer', () => {
     const { onMeasure } = makeScheduler()
     onMeasure(measurementOf(800))
-    const first = answer.value
-    const seen = vi.fn()
-    watch(answer, seen, { flush: 'sync' })
 
     onMeasure(measurementOf(900))
     runFrames()
 
-    expect(seen).not.toHaveBeenCalled()
-    expect(answer.value).toBe(first)
+    expect(on_apply).toHaveBeenCalledTimes(2)
   })
 
   test('cancel drops a pending frame so its report never lands', () => {
