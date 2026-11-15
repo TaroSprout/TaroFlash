@@ -1,5 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
+import { sizedEl } from '@tests/helpers/sized-el'
 
 const { mockPin, state } = vi.hoisted(() => ({
   mockPin: vi.fn(),
@@ -31,15 +32,9 @@ import { dockPillKeyEnter, dockPillKeyLeave } from '@/utils/animations/dock-pill
 let pill
 let keys
 
-function box(height) {
-  const el = document.createElement('div')
-  Object.defineProperty(el, 'offsetHeight', { configurable: true, get: () => height })
-  return el
-}
-
 function buildPill({ pill_height = 100, keys_height = 80, row_gap = '10px' } = {}) {
-  pill = box(pill_height)
-  keys = box(keys_height)
+  pill = sizedEl(pill_height)
+  keys = sizedEl(keys_height)
   keys.style.display = 'flex'
   keys.style.flexDirection = 'column'
   keys.style.rowGap = row_gap
@@ -48,7 +43,7 @@ function buildPill({ pill_height = 100, keys_height = 80, row_gap = '10px' } = {
 }
 
 function addKey(height = 30) {
-  const el = box(height)
+  const el = sizedEl(height)
   keys.appendChild(el)
   return el
 }
@@ -110,7 +105,7 @@ describe('dockPillKeyEnter', () => {
 })
 
 describe('dockPillKeyLeave', () => {
-  test('makes the leaving key inert and pins it out of flow, frozen, before measuring', () => {
+  test('makes the leaving key inert and pins it out of flow, frozen', () => {
     buildPill()
     const { driveHeight } = fakeDrive()
     const el = addKey()

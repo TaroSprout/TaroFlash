@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { sizedEl } from '@tests/helpers/sized-el'
 
 const { mockSet, mockTo } = vi.hoisted(() => ({
   mockSet: vi.fn(),
@@ -16,24 +17,18 @@ beforeEach(() => {
   mockTo.mockImplementation((_el, opts) => opts.onComplete?.())
 })
 
-function elWithWidth(width) {
-  const el = document.createElement('div')
-  Object.defineProperty(el, 'offsetWidth', { value: width, configurable: true })
-  return el
-}
-
 // ── margin collapses instantly, never tweens ──────────────────────
 
 describe('retractAside — the negative margin is set instantly, never tweened', () => {
   test('applies marginRight via gsap.set, not gsap.to', async () => {
-    const el = elWithWidth(120)
+    const el = sizedEl(120, 'offsetWidth')
     await retractAside(el)
 
     expect(mockSet).toHaveBeenCalledWith(el, { marginRight: -120, x: -120 })
   })
 
   test('the tween only animates x/opacity — marginRight never appears in a gsap.to call', async () => {
-    const el = elWithWidth(120)
+    const el = sizedEl(120, 'offsetWidth')
     await retractAside(el)
 
     for (const [, opts] of mockTo.mock.calls) {
@@ -47,7 +42,7 @@ describe('retractAside — the negative margin is set instantly, never tweened',
     mockTo.mockImplementation((_el, opts) => {
       resolveTween = () => opts.onComplete()
     })
-    const el = elWithWidth(80)
+    const el = sizedEl(80, 'offsetWidth')
 
     let resolved = false
     retractAside(el).then(() => (resolved = true))
@@ -62,7 +57,7 @@ describe('retractAside — the negative margin is set instantly, never tweened',
 
 describe('restoreAside — reverse of retractAside, margin restored instantly at the end', () => {
   test('tweens x back in and opacity to 1, without touching marginRight in the tween', async () => {
-    const el = elWithWidth(100)
+    const el = sizedEl(100, 'offsetWidth')
     await restoreAside(el)
 
     const [, opts] = mockTo.mock.calls[0]
@@ -71,7 +66,7 @@ describe('restoreAside — reverse of retractAside, margin restored instantly at
   })
 
   test('clears the margin/transform/visibility/opacity via gsap.set once the tween completes', async () => {
-    const el = elWithWidth(100)
+    const el = sizedEl(100, 'offsetWidth')
     await restoreAside(el)
 
     expect(mockSet).toHaveBeenCalledWith(el, {
@@ -84,7 +79,7 @@ describe('restoreAside — reverse of retractAside, margin restored instantly at
     mockTo.mockImplementation((_el, opts) => {
       resolveTween = () => opts.onComplete()
     })
-    const el = elWithWidth(60)
+    const el = sizedEl(60, 'offsetWidth')
 
     let resolved = false
     restoreAside(el).then(() => (resolved = true))
@@ -103,7 +98,7 @@ describe('restoreAside — reverse of retractAside, margin restored instantly at
 
 describe('snapAside — jumps straight to a pose with no animation', () => {
   test('retracted=true sets the collapsed margin, zero x offset, and hides it', () => {
-    const el = elWithWidth(90)
+    const el = sizedEl(90, 'offsetWidth')
     snapAside(el, true)
 
     expect(mockSet).toHaveBeenCalledWith(el, { marginRight: -90, x: 0, autoAlpha: 0 })
@@ -111,7 +106,7 @@ describe('snapAside — jumps straight to a pose with no animation', () => {
   })
 
   test('retracted=false clears every prop this module ever sets', () => {
-    const el = elWithWidth(90)
+    const el = sizedEl(90, 'offsetWidth')
     snapAside(el, false)
 
     expect(mockSet).toHaveBeenCalledWith(el, {
