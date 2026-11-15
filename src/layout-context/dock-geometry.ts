@@ -38,6 +38,8 @@ export type DockGeometry = DockBox & {
 
 type Lane = { width: number; clear: number; centre: number }
 
+type Placement = { box: DockBox; chip: StatusChip | null }
+
 const HEADER_BASE_HEIGHT = 76
 const APP_LANE_WIDTH = 107
 const CHIP_MOVE_FALLBACK_S = 0.5
@@ -92,7 +94,7 @@ function overlapsLane(chip: StatusChip, box: DockBox, viewport: Viewport): boole
 }
 
 function clearOfChip(box: DockBox, chip: StatusChip | null, viewport: Viewport): DockBox {
-  if (!chip || !overlapsLane(chip, box, viewport)) return box
+  if (!chip) return box
 
   const chip_bottom = chip.y + chip.height
   const above = Math.max(0, chip.y - box.box_top)
@@ -103,32 +105,45 @@ function clearOfChip(box: DockBox, chip: StatusChip | null, viewport: Viewport):
   return { ...box, box_top: chip_bottom }
 }
 
-function sideDockBox(input: DockGeometryInput, lane: Lane): DockBox {
-  const { insets, viewport, status_chip } = input
-  const lane_box: DockBox = {
+function sideLaneBox({ insets, viewport }: DockGeometryInput, lane: Lane): DockBox {
+  return {
     box_top: HEADER_BASE_HEIGHT + insets.top,
     box_bottom: 0,
     box_start: viewport.width - lane.clear,
     box_end: lane.clear - lane.width
   }
+}
 
-  return clearOfChip(lane_box, status_chip, viewport)
+function laneChip(
+  { status_chip, viewport }: DockGeometryInput,
+  lane_box: DockBox
+): StatusChip | null {
+  if (!status_chip || !overlapsLane(status_chip, lane_box, viewport)) return null
+
+  return status_chip
+}
+
+function chipAxisX(chip: StatusChip): number {
+  return chip.axis_x ?? chip.x + chip.width / 2
 }
 
 function bottomDockBox({ insets }: DockGeometryInput): DockBox {
   return { box_top: 0, box_bottom: 0, box_start: insets.left, box_end: insets.right }
 }
 
-function dockAxis(input: DockGeometryInput, box: DockBox, lane: Lane): number {
-  const { answer, viewport, status_chip } = input
+function dockAxis(
+  input: DockGeometryInput,
+  box: DockBox,
+  lane: Lane,
+  chip: StatusChip | null
+): number {
+  const { answer, viewport } = input
 
   if (answer.layout_mode !== 'side-dock') {
     return (viewport.width - box.box_start - box.box_end) / 2
   }
 
-  if (answer.dock_lane === 'os' && status_chip) {
-    return status_chip.x + status_chip.width / 2 - box.box_start
-  }
+  if (answer.dock_lane === 'os' && chip) return chipAxisX(chip) - box.box_start
 
   return viewport.width - lane.centre - box.box_start
 }
@@ -145,6 +160,16 @@ function dockClearance({ answer, insets }: DockGeometryInput): number {
   return BOTTOM_DOCK_EDGE + bottomDockHeight(insets.bottom)
 }
 
+function dockPlacement(input: DockGeometryInput, lane: Lane): Placement {
+  if (input.answer.layout_mode !== 'side-dock') return { box: bottomDockBox(input), chip: null }
+
+  const lane_box = sideLaneBox(input, lane)
+  const chip = laneChip(input, lane_box)
+  const box = clearOfChip(lane_box, chip, input.viewport)
+
+  return { box, chip }
+}
+
 function safeBottom(input: DockGeometryInput, box: DockBox): number {
   if (input.answer.layout_mode === 'side-dock') return 0
   if (box.box_bottom !== 0 || input.is_bottom_covered) return 0
@@ -154,8 +179,7 @@ function safeBottom(input: DockGeometryInput, box: DockBox): number {
 
 export function dockGeometry(input: DockGeometryInput): DockGeometry {
   const lane = dockLaneSize(input)
-  const is_side_dock = input.answer.layout_mode === 'side-dock'
-  const box = is_side_dock ? sideDockBox(input, lane) : bottomDockBox(input)
+  const { box, chip } = dockPlacement(input, lane)
   const safe_bottom = safeBottom(input, box)
 
   return {
@@ -163,7 +187,7 @@ export function dockGeometry(input: DockGeometryInput): DockGeometry {
     lane_width: lane.width,
     lane_clear: lane.clear,
     lane_centre: lane.centre,
-    axis: dockAxis(input, box, lane),
+    axis: dockAxis(input, box, lane, chip),
     safe_bottom,
     move: chipMove(input),
     ...DOCK_METRICS,

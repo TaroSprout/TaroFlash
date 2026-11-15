@@ -1,6 +1,6 @@
 import { computed, shallowRef, type ComputedRef, type Ref, type ShallowRef } from 'vue'
-import type { Insets, LayoutAnswer, Measurement } from './frame-rule'
-import { createMeasureScheduler } from './measure-scheduler'
+import { isSameAnswer, type Insets, type LayoutAnswer, type Measurement } from './frame-rule'
+import { createMeasureScheduler, type MeasureApplied } from './measure-scheduler'
 import { createChipScheduler } from './chip-scheduler'
 import { createFrameBatch } from './frame-batch'
 import { dockGeometry, type DockGeometry, type Viewport } from './dock-geometry'
@@ -9,6 +9,7 @@ import { createWebMeasurer } from './measurers/web'
 import { viewportHeight } from './measurers/viewport'
 import { runtime } from '@/platform/runtime'
 import { bottomChromeCover } from '@/platform/safe-area'
+import { hasSameValues } from '@/utils/object'
 
 export type MeasureCause = 'rotation'
 
@@ -18,6 +19,7 @@ export type StatusChip = {
   width: number
   height: number
   duration?: number
+  axis_x?: number
 }
 
 export type MeasureSink = (measurement: Measurement, cause?: MeasureCause) => void
@@ -31,9 +33,17 @@ export type Measurer = {
 
 type Measured = { insets: Insets; viewport: Viewport }
 
+type Layout = {
+  answer: LayoutAnswer
+  measured: Measured
+  stale_chip: StatusChip | null
+}
+
 type DockGeometryState = {
   current: DockGeometry | null
   previous: DockGeometry | null
+  layout: Layout | null
+  is_bottom_covered: boolean
 }
 
 type LayoutContext = {
@@ -53,15 +63,31 @@ export function pickMeasurer(): Measurer {
 }
 
 function measuredOf(measurement: Measurement): Measured {
-  const height = viewportHeight()
+  const height = measurement.viewport_height ?? viewportHeight()
 
   return { insets: measurement.insets, viewport: { width: measurement.width, height } }
+}
+
+const INSET_KEYS = ['top', 'right', 'bottom', 'left'] as const
+
+const VIEWPORT_KEYS = ['width', 'height'] as const
+
+function isSameMeasured(previous: Measured, next: Measured): boolean {
+  if (!hasSameValues(previous.insets, next.insets, INSET_KEYS)) return false
+
+  return hasSameValues(previous.viewport, next.viewport, VIEWPORT_KEYS)
 }
 
 function isSameGeometry(previous: DockGeometry, next: DockGeometry): boolean {
   const keys = Object.keys(next) as (keyof DockGeometry)[]
 
-  return keys.every((key) => previous[key] === next[key])
+  return keys.every((key) => key === 'move' || previous[key] === next[key])
+}
+
+function knownChip(layout: Layout, chip: StatusChip | null): StatusChip | null {
+  if (chip === layout.stale_chip) return null
+
+  return chip
 }
 
 function createCoverInput(is_bottom_covered: ShallowRef<boolean>) {
@@ -91,42 +117,78 @@ function createCoverInput(is_bottom_covered: ShallowRef<boolean>) {
 }
 
 function createDockGeometry(
-  answer: ShallowRef<LayoutAnswer | null>,
-  measured: ShallowRef<Measured | null>,
+  layout: ShallowRef<Layout | null>,
   status_chip: ShallowRef<StatusChip | null>,
   is_bottom_covered: ShallowRef<boolean>
 ): ComputedRef<DockGeometryState> {
-  return computed((last?: DockGeometryState) => {
-    const outgoing = last?.current ?? null
+  return computed((last?: DockGeometryState) =>
+    nextGeometryState(last, layout.value, status_chip.value, is_bottom_covered.value)
+  )
+}
 
-    if (!answer.value || !measured.value) return { current: null, previous: outgoing }
+function nextGeometryState(
+  last: DockGeometryState | undefined,
+  layout: Layout | null,
+  chip: StatusChip | null,
+  is_bottom_covered: boolean
+): DockGeometryState {
+  const outgoing = last?.current ?? null
+  const inputs = { layout, is_bottom_covered }
 
-    const current = dockGeometry({
-      answer: answer.value,
-      insets: measured.value.insets,
-      viewport: measured.value.viewport,
-      status_chip: status_chip.value,
-      is_bottom_covered: is_bottom_covered.value
-    })
+  if (!layout) return { current: null, previous: outgoing, ...inputs }
 
-    if (last && outgoing && isSameGeometry(outgoing, current)) return last
-
-    return { current, previous: outgoing }
+  const status_chip = knownChip(layout, chip)
+  const geometry = dockGeometry({
+    answer: layout.answer,
+    insets: layout.measured.insets,
+    viewport: layout.measured.viewport,
+    status_chip,
+    is_bottom_covered
   })
+  const is_chip_move = last?.layout === layout && last.is_bottom_covered === is_bottom_covered
+  const current = is_chip_move ? geometry : { ...geometry, move: 0 }
+
+  if (last && outgoing && isSameGeometry(outgoing, current)) return { ...last, ...inputs }
+
+  return { current, previous: outgoing, ...inputs }
+}
+
+function createLayoutInput(
+  answer: ShallowRef<LayoutAnswer | null>,
+  layout: ShallowRef<Layout | null>,
+  status_chip: ShallowRef<StatusChip | null>
+): MeasureApplied {
+  return (measurement, next, cause) => {
+    const measured = measuredOf(measurement)
+    const is_rotation = cause === 'rotation'
+    const is_same_answer = isSameAnswer(answer.value, next)
+    const current = layout.value
+
+    if (current && !is_rotation && is_same_answer && isSameMeasured(current.measured, measured)) {
+      return
+    }
+
+    const resolved = is_same_answer && answer.value ? answer.value : next
+    const stale_chip = is_rotation ? status_chip.value : null
+
+    layout.value = { answer: resolved, measured, stale_chip }
+    answer.value = resolved
+
+    if (is_rotation) status_chip.value = null
+  }
 }
 
 export function createLayoutContext(measurer: Measurer): void {
   const answer = shallowRef<LayoutAnswer | null>(null)
-  const measured = shallowRef<Measured | null>(null)
+  const layout = shallowRef<Layout | null>(null)
   const status_chip = shallowRef<StatusChip | null>(null)
   const is_bottom_covered = shallowRef(false)
 
-  const scheduler = createMeasureScheduler(answer, (measurement) => {
-    measured.value = measuredOf(measurement)
-  })
+  const on_layout = createLayoutInput(answer, layout, status_chip)
+  const scheduler = createMeasureScheduler(on_layout)
   const chip_scheduler = createChipScheduler(status_chip)
   const cover_input = createCoverInput(is_bottom_covered)
-  const dock_geometry = createDockGeometry(answer, measured, status_chip, is_bottom_covered)
+  const dock_geometry = createDockGeometry(layout, status_chip, is_bottom_covered)
 
   function cancel() {
     scheduler.cancel()

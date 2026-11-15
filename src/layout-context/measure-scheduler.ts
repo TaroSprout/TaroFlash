@@ -1,6 +1,5 @@
-import type { ShallowRef } from 'vue'
 import { WIDTH_LINES } from '@/utils/width-lines'
-import { frameRule, isSameAnswer, type LayoutAnswer, type Measurement } from './frame-rule'
+import { frameRule, type LayoutAnswer, type Measurement } from './frame-rule'
 import type { MeasureCause } from './context'
 import { createFrameBatch } from './frame-batch'
 
@@ -9,59 +8,60 @@ export type MeasureScheduler = {
   cancel: () => void
 }
 
-export type MeasureApplied = (measurement: Measurement) => void
+export type MeasureApplied = (
+  measurement: Measurement,
+  answer: LayoutAnswer,
+  cause?: MeasureCause
+) => void
 
-export function createMeasureScheduler(
-  answer: ShallowRef<LayoutAnswer | null>,
-  on_apply: MeasureApplied
-): MeasureScheduler {
+type Report = { measurement: Measurement; cause?: MeasureCause }
+
+export function createMeasureScheduler(on_apply: MeasureApplied): MeasureScheduler {
   let has_reported = false
-  let held: Measurement | undefined
+  let held: Report | undefined
 
-  function apply(measurement: Measurement) {
-    const next = frameRule(measurement, WIDTH_LINES)
+  function apply({ measurement, cause }: Report) {
+    const answer = frameRule(measurement, WIDTH_LINES)
 
-    on_apply(measurement)
-
-    if (isSameAnswer(answer.value, next)) return
-
-    answer.value = next
+    on_apply(measurement, answer, cause)
   }
 
   const batch = createFrameBatch(apply)
 
   function release() {
-    const measurement = held
+    const report = held
 
     window.removeEventListener('resize', release)
     held = undefined
     batch.cancel()
 
-    if (measurement) apply(measurement)
+    if (report) apply(report)
   }
 
-  function hold(measurement: Measurement) {
-    if (window.innerWidth === measurement.width) {
-      held = measurement
+  function hold(report: Report) {
+    if (window.innerWidth === report.measurement.width) {
+      held = report
       return release()
     }
 
     if (!held) window.addEventListener('resize', release)
 
-    held = measurement
+    held = report
     batch.cancel()
   }
 
   function onMeasure(measurement: Measurement, cause?: MeasureCause) {
+    const report = { measurement, cause }
+
     if (!has_reported) {
       has_reported = true
-      apply(measurement)
+      apply(report)
       return
     }
 
-    if (cause === 'rotation' || held) return hold(measurement)
+    if (cause === 'rotation' || held) return hold(report)
 
-    batch.queue(measurement)
+    batch.queue(report)
   }
 
   function cancel() {
