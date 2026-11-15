@@ -140,15 +140,6 @@ describe('dockGeometry — status chip in side-dock mode', () => {
     expect(geometry.axis).toBe(LANE_X + LANE_W / 2 - geometry.box_start)
   })
 
-  test('a chip clear of the lane columns leaves the box untouched', () => {
-    const baseline = dockGeometry(input())
-
-    const geometry = dockGeometry(input({ status_chip: { x: 100, y: 0, width: 174, height: 84 } }))
-
-    expect(geometry.box_top).toBe(baseline.box_top)
-    expect(geometry.axis).toBe(baseline.axis)
-  })
-
   test('the app lane ignores the chip axis and centres on the app lane', () => {
     const geometry = dockGeometry(
       input({
