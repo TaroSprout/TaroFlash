@@ -238,6 +238,39 @@ describe('useStageDriver', () => {
     })
   })
 
+  describe('reservation release', () => {
+    test("a superseded tween's late completion leaves the newer reservation held", async () => {
+      const first_release = vi.fn()
+      const second_release = vi.fn()
+      mockReserveHeightTween.mockReturnValueOnce(first_release).mockReturnValueOnce(second_release)
+      const { driveHeight } = withSetup(makeBox({ height: 40 }))
+
+      driveHeight(100)
+      const second = driveHeight(160)
+      motionHandles[0].resolveDone()
+      await motionHandles[0].done
+
+      expect(first_release).toHaveBeenCalledTimes(1)
+      expect(second_release).not.toHaveBeenCalled()
+      motionHandles[1].resolveDone()
+      await second.settled
+      expect(second_release).toHaveBeenCalledTimes(1)
+    })
+
+    test('a natural completion releases once and a later cancel does not release again', async () => {
+      const release = vi.fn()
+      mockReserveHeightTween.mockReturnValue(release)
+      const { driveHeight, cancel } = withSetup(makeBox({ height: 40 }))
+
+      const { settled } = driveHeight(120)
+      motionHandles[0].resolveDone()
+      await settled
+      cancel()
+
+      expect(release).toHaveBeenCalledTimes(1)
+    })
+  })
+
   describe('from / handBack / onSettled', () => {
     test('from pins the start size before tweening from it', () => {
       const box = makeBox({ height: 40 })
