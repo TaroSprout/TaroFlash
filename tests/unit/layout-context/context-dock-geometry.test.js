@@ -144,6 +144,55 @@ describe('useDockGeometry', () => {
     expect(geometry.value.safe_bottom).toBe(34)
   })
 
+  test('previous survives a chip report after a mode switch', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    const { geometry, previous } = mod.useDockGeometry()
+    measurer.report(sideDockMeasurement())
+    const outgoing = geometry.value
+    measurer.report(bottomDockMeasurement())
+    runFrames()
+    expect(previous.value).toEqual(outgoing)
+
+    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 })
+    runFrames()
+
+    expect(previous.value).toEqual(outgoing)
+  })
+
+  test('previous survives a same-mode re-measure after a mode switch', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    const { geometry, previous } = mod.useDockGeometry()
+    measurer.report(sideDockMeasurement())
+    const outgoing = geometry.value
+    measurer.report(bottomDockMeasurement())
+    runFrames()
+
+    measurer.report(bottomDockMeasurement({ viewport_height: 700 }))
+    runFrames()
+
+    expect(previous.value).toEqual(outgoing)
+  })
+
+  test('a later mode switch replaces previous with the geometry it left', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    const { geometry, previous } = mod.useDockGeometry()
+    measurer.report(sideDockMeasurement())
+    const first = geometry.value
+    measurer.report(bottomDockMeasurement())
+    runFrames()
+    const second = geometry.value
+    expect(previous.value).toEqual(first)
+
+    measurer.report(sideDockMeasurement())
+    runFrames()
+
+    expect(previous.value).toEqual(second)
+    expect(previous.value).not.toEqual(first)
+  })
+
   test('a chip re-reported with identical frame leaves the geometry object untouched', () => {
     const measurer = fakeMeasurer()
     mod.createLayoutContext(measurer)
