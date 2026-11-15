@@ -189,6 +189,7 @@ export function useStageDriver(box: Ref<HTMLElement | null>) {
 
   function claim() {
     stopCurrent(state)
+
     const gen = state.generation
 
     return () => gen === state.generation
