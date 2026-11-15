@@ -8,6 +8,7 @@ export function useForgotPasswordModal() {
 
   function open_forgot_password() {
     const placement = dialogCardPlacement('sm')
+
     return open<boolean>(ForgotPasswordModal, { placement })
   }
 

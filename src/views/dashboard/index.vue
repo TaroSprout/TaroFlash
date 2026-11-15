@@ -43,6 +43,7 @@ const show_skeleton = toRef(() => !decks_data.value)
 const has_decks = toRef(() => (decks_data.value ?? []).length > 0)
 const due_decks = toRef(() => {
   const ordered = orderedDecks()
+
   return dueDecks(ordered)
 })
 

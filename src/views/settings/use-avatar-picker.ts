@@ -9,6 +9,7 @@ export function useAvatarPicker(editor: MemberEditor) {
 
   async function onEditAvatar() {
     const placement = dialogCardPlacement('lg')
+
     const avatar = await open<string>(AvatarPickerModal, {
       placement,
       props: { selected: editor.draft.cover_config.avatar ?? 'frog' }

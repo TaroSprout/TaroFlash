@@ -47,6 +47,7 @@ export function useCardLimitGate(deck: MaybeRefOrGetter<Deck | undefined>) {
     if (!confirmed) return
 
     const placement = dialogCardPlacement('md')
+
     open(Checkout, { placement })
   }
 

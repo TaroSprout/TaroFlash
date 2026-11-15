@@ -8,6 +8,7 @@ export function useResetPasswordModal() {
 
   function open_reset_password() {
     const placement = dialogCardPlacement('sm')
+
     return open<boolean>(ResetPasswordModal, { placement })
   }
 

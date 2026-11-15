@@ -26,6 +26,7 @@ export function useSubscriptionActions() {
 
   async function onUpgrade() {
     const placement = dialogCardPlacement('md')
+
     const { result } = open(Checkout, { placement })
     await result
   }

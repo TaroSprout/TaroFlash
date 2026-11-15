@@ -61,6 +61,7 @@ export function useMobileCardEditor(controller: CardListController) {
     if (close_modal) return
 
     const placement = dialogCardPlacement('lg')
+
     const overlay = open(MobileEditor, {
       placement,
       props: { api }

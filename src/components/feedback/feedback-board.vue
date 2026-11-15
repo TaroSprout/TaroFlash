@@ -21,7 +21,9 @@ const error_message = useTemplateRef<HTMLElement>('error_message')
 
 function onSubmitPress() {
   emitSfx('dialog.open-chime')
+
   const placement = dialogCardPlacement('lg')
+
   open(FeedbackSubmitDialog, { placement })
 }
 

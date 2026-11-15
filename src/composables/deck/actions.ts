@@ -34,6 +34,7 @@ export function useDeckActions() {
     if (!confirmed) return
 
     const placement = dialogCardPlacement('md')
+
     open(Checkout, { placement })
   }
 

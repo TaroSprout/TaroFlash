@@ -8,6 +8,7 @@ export function useAccountAccessModal() {
 
   function open_account_access() {
     const placement = dialogCardPlacement('sm')
+
     return open(AccountAccessModal, { placement })
   }
 

@@ -34,6 +34,7 @@ export function useCardImageGate() {
     if (!confirmed) return false
 
     const placement = dialogCardPlacement('md')
+
     open(Checkout, { placement })
     return false
   }
