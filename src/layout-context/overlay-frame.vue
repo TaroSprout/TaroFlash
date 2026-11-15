@@ -3,9 +3,9 @@ import LayoutFrame from './frame.vue'
 import { OVERLAY_LAYERS, type OverlayLayer } from './overlay-layers'
 
 const LAYER_CLASSES: Record<OverlayLayer, string> = {
-  stack: '@container/stack [--dock-clearance:0px]',
+  stack: '@container/stack',
   toasts:
-    '@container/toasts flex flex-col items-center gap-2 pt-safe-4 pl-[max(16px,env(safe-area-inset-left))] pr-[calc(max(16px,env(safe-area-inset-right))+var(--dock-lane-width))] pb-[calc(16px+max(env(safe-area-inset-bottom),var(--dock-clearance)))] side-dock:items-end side-dock:pt-(--header-height) desktop:items-end desktop:pt-(--header-height)'
+    '@container/toasts flex flex-col items-center gap-2 pt-safe-4 pl-[max(16px,env(safe-area-inset-left))] pr-[max(calc(16px+var(--dock-lane-clear)),env(safe-area-inset-right))] pb-[calc(16px+max(env(safe-area-inset-bottom),var(--dock-clearance)))] side-dock:items-end side-dock:pt-(--header-height) desktop:items-end desktop:pt-(--header-height)'
 }
 </script>
 
