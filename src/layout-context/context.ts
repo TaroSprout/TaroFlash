@@ -133,6 +133,31 @@ function createDockGeometry(
   )
 }
 
+function carriedPrevious(
+  last: DockGeometryState | undefined,
+  layout_mode: LayoutMode,
+  outgoing: DockGeometry | null
+): DockGeometry | null {
+  const last_mode = last?.layout_mode ?? null
+
+  if (layout_mode === last_mode) return last?.previous ?? null
+
+  return outgoing
+}
+
+function withMove(
+  geometry: DockGeometry,
+  last: DockGeometryState | undefined,
+  layout: Layout,
+  is_bottom_covered: boolean
+): DockGeometry {
+  const is_chip_move = last?.layout === layout && last.is_bottom_covered === is_bottom_covered
+
+  if (is_chip_move) return geometry
+
+  return { ...geometry, move: 0 }
+}
+
 function nextGeometryState(
   last: DockGeometryState | undefined,
   layout: Layout | null,
@@ -140,9 +165,10 @@ function nextGeometryState(
   is_bottom_covered: boolean
 ): DockGeometryState {
   const outgoing = last?.current ?? null
-  const last_mode = last?.layout_mode ?? null
 
   if (!layout) {
+    const last_mode = last?.layout_mode ?? null
+
     return { current: null, previous: outgoing, layout, layout_mode: last_mode, is_bottom_covered }
   }
 
@@ -157,13 +183,11 @@ function nextGeometryState(
     status_chip,
     is_bottom_covered
   })
-
-  const is_chip_move = last?.layout === layout && last.is_bottom_covered === is_bottom_covered
-  const current = is_chip_move ? geometry : { ...geometry, move: 0 }
+  const current = withMove(geometry, last, layout, is_bottom_covered)
 
   if (last && outgoing && isSameGeometry(outgoing, current)) return { ...last, ...inputs }
 
-  const previous = layout_mode === last_mode ? (last?.previous ?? null) : outgoing
+  const previous = carriedPrevious(last, layout_mode, outgoing)
 
   return { current, previous, ...inputs }
 }
