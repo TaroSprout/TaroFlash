@@ -1,5 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
 import { createTestingPinia } from '@pinia/testing'
@@ -142,6 +143,32 @@ describe('SideDock — groups', () => {
     const foot = wrapper.get('[data-testid="side-dock__foot"]').element.getBoundingClientRect()
 
     expect(top.bottom).toBeLessThanOrEqual(foot.top)
+  })
+})
+
+describe('SideDock — leaving width', () => {
+  function mountInFrame() {
+    const frame = document.createElement('div')
+    frame.style.cssText =
+      'position:relative;height:600px;width:300px;--dock-box-top:0px;--dock-box-bottom:0px;--dock-box-end:0px;--dock-lane-width:100px;--dock-prev-lane-width:60px;--dock-axis:50px'
+    document.body.appendChild(frame)
+    mountDock({ top: [keySlot('a')] })
+    frame.appendChild(wrapper.element)
+  }
+
+  test('takes the current lane width by default', () => {
+    mountInFrame()
+
+    expect(getComputedStyle(wrapper.get('[data-testid="side-dock"]').element).width).toBe('100px')
+  })
+
+  test('takes the previous lane width while marked as data-dock-box previous', async () => {
+    mountInFrame()
+
+    wrapper.get('[data-testid="side-dock"]').element.setAttribute('data-dock-box', 'previous')
+    await nextTick()
+
+    expect(getComputedStyle(wrapper.get('[data-testid="side-dock"]').element).width).toBe('60px')
   })
 })
 

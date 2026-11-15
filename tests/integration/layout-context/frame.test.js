@@ -150,6 +150,32 @@ describe('LayoutFrame — published dock geometry', () => {
     expect(published(frame, '--dock-prev-axis')).toBe('42px')
     expect(published(frame, '--dock-box-top')).toBe('0px')
   })
+
+  test('publishes the outgoing lane width as --dock-prev-lane-width', async () => {
+    const frame = await mountFrameAt(800, { right: 84 })
+    const outgoing_lane_width = published(frame, '--dock-lane-width')
+    expect(published(frame, '--dock-prev-lane-width')).toBe('')
+
+    report(measurementOf(400, { bottom: 34 }))
+    await vi.waitFor(() => expect(frame.getAttribute('data-layout-mode')).toBe('bottom-dock'))
+
+    expect(outgoing_lane_width).not.toBe('0px')
+    expect(published(frame, '--dock-prev-lane-width')).toBe(outgoing_lane_width)
+    expect(published(frame, '--dock-lane-width')).toBe('0px')
+  })
+
+  test('publishes the outgoing safe bottom and sizes the previous bottom dock from it', async () => {
+    const frame = await mountFrameAt(400, { bottom: 34 })
+    expect(published(frame, '--dock-prev-safe-bottom')).toBe('')
+
+    report(measurementOf(800, { right: 84 }))
+    await vi.waitFor(() => expect(frame.getAttribute('data-layout-mode')).toBe('side-dock'))
+
+    expect(published(frame, '--dock-prev-safe-bottom')).toBe('34px')
+    expect(published(frame, '--dock-safe-bottom')).toBe('0px')
+    expect(probe(frame, 'height: var(--bottom-dock-prev-height)').height).toBe(91)
+    expect(probe(frame, 'height: var(--bottom-dock-height)').height).toBe(65)
+  })
 })
 
 describe('LayoutFrame — bottom dock key height', () => {
