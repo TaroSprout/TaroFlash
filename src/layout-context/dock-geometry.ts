@@ -131,12 +131,18 @@ function dockClearance({ answer, insets }: DockGeometryInput): number {
   return BOTTOM_DOCK_EDGE + bottomDockHeight(insets.bottom)
 }
 
+function safeBottom(input: DockGeometryInput, box: DockBox): number {
+  if (input.answer.layout_mode === 'side-dock') return 0
+  if (box.box_bottom !== 0 || input.is_bottom_covered) return 0
+
+  return input.insets.bottom
+}
+
 export function dockGeometry(input: DockGeometryInput): DockGeometry {
   const lane = dockLaneSize(input)
   const is_side_dock = input.answer.layout_mode === 'side-dock'
   const box = is_side_dock ? sideDockBox(input, lane) : bottomDockBox(input)
-  const reaches_foot = !is_side_dock && box.box_bottom === 0 && !input.is_bottom_covered
-  const safe_bottom = reaches_foot ? input.insets.bottom : 0
+  const safe_bottom = safeBottom(input, box)
 
   return {
     ...box,
