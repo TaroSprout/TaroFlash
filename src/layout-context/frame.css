@@ -88,6 +88,12 @@
   initial-value: 0px;
 }
 
+@property --dock-prev-safe-bottom {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 @property --dock-move {
   syntax: '<time>';
   inherits: true;
@@ -114,6 +120,13 @@
       max(
         var(--bottom-dock-pad),
         var(--dock-safe-bottom) - var(--bottom-dock-edge) + var(--bottom-dock-indicator-gap)
+      )
+  );
+  --bottom-dock-prev-height: calc(
+    var(--bottom-dock-pad) + var(--bottom-dock-key-height) +
+      max(
+        var(--bottom-dock-pad),
+        var(--dock-prev-safe-bottom) - var(--bottom-dock-edge) + var(--bottom-dock-indicator-gap)
       )
   );
   --content-padding: 14px;

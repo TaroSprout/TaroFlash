@@ -69,4 +69,8 @@ function slotIdentity(dock_slot: DockSlot) {
   --bottom-dock-gap: 10px;
   --bottom-dock-radius: calc(var(--btn-border-radius) + var(--bottom-dock-pad));
 }
+
+.bottom-dock[data-dock-box='previous'] {
+  height: var(--bottom-dock-prev-height);
+}
 </style>
