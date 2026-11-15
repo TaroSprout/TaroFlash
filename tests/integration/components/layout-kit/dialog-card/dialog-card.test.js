@@ -4,6 +4,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { mount, shallowMount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { page } from 'vite-plus/test/browser/context'
+import { computedStyleOf } from '@tests/helpers/computed-style'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -372,9 +373,6 @@ describe('DialogCard', () => {
       })
     }
 
-    const railStyle = () =>
-      getComputedStyle(host.find('[data-testid="dialog-card__close-rail"]').element)
-
     afterEach(async () => {
       host?.unmount()
       host = undefined
@@ -385,7 +383,7 @@ describe('DialogCard', () => {
       await page.viewport(700, 800)
       mountUnderLane('app')
 
-      const style = railStyle()
+      const style = computedStyleOf(host, 'dialog-card__close-rail')
 
       expect(style.position).toBe('fixed')
       expect(style.right).toBe('20px')
@@ -396,14 +394,14 @@ describe('DialogCard', () => {
       await page.viewport(700, 800)
       mountUnderLane('os')
 
-      expect(railStyle().position).not.toBe('fixed')
+      expect(computedStyleOf(host, 'dialog-card__close-rail').position).not.toBe('fixed')
     })
 
     test('above the downgrade point the rail stays in the header flow', async () => {
       await page.viewport(900, 800)
       mountUnderLane('app')
 
-      expect(railStyle().position).not.toBe('fixed')
+      expect(computedStyleOf(host, 'dialog-card__close-rail').position).not.toBe('fixed')
     })
   })
 
