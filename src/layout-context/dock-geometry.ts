@@ -50,7 +50,7 @@ const BOTTOM_DOCK_INDICATOR_GAP = 6
 const SIDE_DOCK_PAD = 8
 const POPOVER_GAP_ABOVE = 8
 const POPOVER_GAP_BESIDE = 4
-const CHIP_TOP_EDGE_TOLERANCE = 2
+const CHIP_COLUMN_TOLERANCE = 2
 
 const DOCK_METRICS = {
   bottom_dock_edge: BOTTOM_DOCK_EDGE,
@@ -82,16 +82,16 @@ function dockLaneSize({ answer, insets }: DockGeometryInput): Lane {
   return { width: 0, clear: 0, centre: 0 }
 }
 
-function overlapsLane(chip: StatusChip, box: DockBox, viewport: Viewport): boolean {
+function fitsLaneColumn(chip: StatusChip, box: DockBox, viewport: Viewport): boolean {
   const lane_top = box.box_top
   const lane_foot = viewport.height - box.box_bottom
-  const lane_start = box.box_start
-  const lane_end = viewport.width - box.box_end
+  const lane_start = box.box_start - CHIP_COLUMN_TOLERANCE
+  const lane_end = viewport.width - box.box_end + CHIP_COLUMN_TOLERANCE
 
   const crosses_rows = chip.y < lane_foot && chip.y + chip.height > lane_top
-  const crosses_columns = chip.x < lane_end && chip.x + chip.width > lane_start
+  const within_columns = chip.x >= lane_start && chip.x + chip.width <= lane_end
 
-  return crosses_rows && crosses_columns
+  return crosses_rows && within_columns
 }
 
 function clearOfChip(box: DockBox, chip: StatusChip | null, viewport: Viewport): DockBox {
@@ -115,16 +115,12 @@ function sideLaneBox({ insets, viewport }: DockGeometryInput, lane: Lane): DockB
   }
 }
 
-function isAtTopEdge(chip: StatusChip): boolean {
-  return Math.abs(chip.y) <= CHIP_TOP_EDGE_TOLERANCE
-}
-
 function laneChip(
   { status_chip, viewport }: DockGeometryInput,
   lane_box: DockBox
 ): StatusChip | null {
-  if (!status_chip || !isAtTopEdge(status_chip)) return null
-  if (!overlapsLane(status_chip, lane_box, viewport)) return null
+  if (!status_chip) return null
+  if (!fitsLaneColumn(status_chip, lane_box, viewport)) return null
 
   return status_chip
 }
