@@ -7,7 +7,6 @@ import { createTestingPinia } from '@pinia/testing'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
-import { setChromeCovered } from '../../../helpers/chrome-cover-mock'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -20,11 +19,6 @@ vi.mock('@/composables/ui/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: vi.fn(() => ({ value: false }))
 }))
-
-vi.mock('@/composables/ui/safe-area', async () => {
-  const m = await import('../../../helpers/chrome-cover-mock')
-  return m.chromeCoverMockModule
-})
 
 vi.mock('@/utils/animations/dock-keys', () => ({
   dockKeyFadeIn: (_el, done) => done(),
@@ -84,27 +78,14 @@ afterEach(() => {
   removeOverlayLayers()
   wrapper?.unmount()
   wrapper = undefined
-  setChromeCovered(false)
   document.body.innerHTML = ''
 })
 
 describe('BottomDock — row order', () => {
-  test('puts the main key in the middle of an even number of other keys', () => {
-    mountDock([key('a'), key('b'), key('main', true), key('c'), key('d')])
-
-    expect(rowOrder()).toEqual(['a', 'b', 'main', 'c', 'd'])
-  })
-
-  test('puts the main key after the larger half when the others are odd', () => {
-    mountDock([key('a'), key('b'), key('c'), key('main', true)])
-
-    expect(rowOrder()).toEqual(['a', 'b', 'main', 'c'])
-  })
-
-  test('moves a main key declared first into the middle', () => {
+  test('keeps declaration order, leaving a main key where it was declared', () => {
     mountDock([key('main', true), key('a'), key('b')])
 
-    expect(rowOrder()).toEqual(['a', 'main', 'b'])
+    expect(rowOrder()).toEqual(['main', 'a', 'b'])
   })
 
   test('keeps a lone main key', () => {
@@ -148,36 +129,78 @@ describe('BottomDock — row order', () => {
   })
 })
 
-describe('BottomDock — Safari bar', () => {
-  test('is not marked covered when browser chrome leaves the bottom strip clear', () => {
-    setChromeCovered(false)
-    mountDock([key('a')])
+describe('BottomDock — main key width', () => {
+  test('the main key cell grows to fill the row while the others hug their content', () => {
+    mountDock([key('a'), key('main', true)])
 
-    expect(wrapper.get('[data-testid="bottom-dock"]').attributes('data-covered')).toBe('false')
+    const [other, main] = wrapper
+      .findAll('[data-testid="bottom-dock__slot"]')
+      .map((cell) => getComputedStyle(cell.element).flexGrow)
+
+    expect(other).toBe('0')
+    expect(main).toBe('1')
+  })
+})
+
+describe('BottomDock — placement', () => {
+  const FRAME_VARS =
+    '--dock-box-bottom:10px;--dock-box-start:0px;--dock-box-end:0px;--dock-prev-box-bottom:90px;--dock-prev-box-start:0px;--dock-prev-box-end:0px;--bottom-dock-height:60px'
+
+  function mountInFrame() {
+    const frame = document.createElement('div')
+    frame.style.cssText = `position:relative;height:400px;width:300px;${FRAME_VARS}`
+    document.body.appendChild(frame)
+    mountDock([key('a')])
+    frame.appendChild(wrapper.element)
+  }
+
+  const bottomOf = () => getComputedStyle(wrapper.get('[data-testid="bottom-dock"]').element).bottom
+
+  test('is absolutely positioned and sits at the frame box bottom', () => {
+    mountInFrame()
+
+    expect(getComputedStyle(wrapper.get('[data-testid="bottom-dock"]').element).position).toBe(
+      'absolute'
+    )
+    expect(bottomOf()).toBe('10px')
+  })
+})
+
+describe('BottomDock — key identity', () => {
+  const cellNodes = () =>
+    wrapper.findAll('[data-testid="bottom-dock__slot"]').map((cell) => cell.element)
+
+  test('reordering keys moves their elements rather than recreating them', async () => {
+    const a = key('a')
+    const b = key('b')
+    mountDock([a, b])
+    const [node_a, node_b] = cellNodes()
+
+    await wrapper.setProps({ dock_slots: [b, a] })
+
+    expect(cellNodes()).toEqual([node_b, node_a])
   })
 
-  test('is marked covered when browser chrome already sits over the bottom strip', () => {
-    setChromeCovered(true)
-    mountDock([key('a')])
+  test('a popover key and a press key with the same label are distinct identities', async () => {
+    const press = key('same')
+    const popover = { kind: 'key', key: { icon: 'plus', label: 'same', popover: 'p' } }
+    mountDock([press, popover])
+    const [node_press, node_popover] = cellNodes()
 
-    expect(wrapper.get('[data-testid="bottom-dock"]').attributes('data-covered')).toBe('true')
+    await wrapper.setProps({ dock_slots: [popover, press] })
+
+    expect(cellNodes()).toEqual([node_popover, node_press])
   })
 
-  test('follows the cover state as it changes', async () => {
-    mountDock([key('a')])
+  test('two identical keys both render and keep their elements when a third is added', async () => {
+    const dup = key('a')
+    mountDock([dup, dup])
+    const [first, second] = cellNodes()
+    expect(first).not.toBe(second)
 
-    setChromeCovered(true)
-    await nextTick()
+    await wrapper.setProps({ dock_slots: [dup, dup, key('b')] })
 
-    expect(wrapper.get('[data-testid="bottom-dock"]').attributes('data-covered')).toBe('true')
-  })
-
-  test('pins to the bottom edge', () => {
-    mountDock([key('a')])
-
-    const style = getComputedStyle(wrapper.get('[data-testid="bottom-dock"]').element)
-
-    expect(style.position).toBe('fixed')
-    expect(style.bottom).toBe('0px')
+    expect(cellNodes().slice(0, 2)).toEqual([first, second])
+    expect(cellNodes()).toHaveLength(3)
   })
 })
