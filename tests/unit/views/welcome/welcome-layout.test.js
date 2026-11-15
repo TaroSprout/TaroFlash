@@ -5,7 +5,8 @@ import {
   welcomeWidthKey,
   welcomeHeightKey,
   useWelcomeWidth,
-  useWelcomeHeight
+  useWelcomeHeight,
+  provideWelcomeLayout
 } from '@/views/welcome/welcome-layout'
 
 const { shortHeight, useColumnWidthMock } = vi.hoisted(() => ({
@@ -18,8 +19,6 @@ vi.mock('@/composables/ui/column-width', () => ({ useColumnWidth: useColumnWidth
 vi.mock('@/composables/ui/media-query', () => ({
   useMatchMedia: (query) => (query === 'h<md' ? shortHeight.value : ref(false))
 }))
-
-import { provideWelcomeLayout } from '@/views/welcome/welcome-layout'
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
