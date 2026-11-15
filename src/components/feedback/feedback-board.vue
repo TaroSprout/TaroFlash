@@ -8,8 +8,7 @@ import FeedbackCard from './feedback-card.vue'
 import FeedbackSkeleton from './skeleton.vue'
 import FeedbackSubmitDialog from './feedback-submit-dialog.vue'
 import { useFeedbackItemsQuery } from '@/api/feedback'
-import { useOverlay } from '@/overlay/open'
-import { useLayerContext } from '@/overlay/context'
+import { useOverlay, useLayerContext } from '@/overlay'
 import { emitSfx } from '@/sfx/bus'
 import { shake } from '@/utils/animations/shake'
 
@@ -21,7 +20,10 @@ const error_message = useTemplateRef<HTMLElement>('error_message')
 
 function onSubmitPress() {
   emitSfx('dialog.open-chime')
-  open(FeedbackSubmitDialog, { placement: dialogCardPlacement('lg') })
+
+  const placement = dialogCardPlacement('lg')
+
+  open(FeedbackSubmitDialog, { placement })
 }
 
 // A repeat failure holds `status` at 'error' on both sides, so check it after the refetch

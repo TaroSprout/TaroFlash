@@ -2,7 +2,7 @@
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import LoginDialog from './dialog.vue'
 import { useI18n } from 'vue-i18n'
-import { useLayerContext } from '@/overlay/context'
+import { useLayerContext } from '@/overlay'
 
 const { t } = useI18n()
 const { close, dismiss } = useLayerContext()

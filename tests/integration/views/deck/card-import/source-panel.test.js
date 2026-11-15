@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
-import { ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 
 const { coarseRef, layoutMode } = vi.hoisted(() => ({
   coarseRef: { value: false },
@@ -12,13 +12,65 @@ vi.mock('@/composables/ui/media-query', () => ({
   useMatchMedia: () => coarseRef
 }))
 
-vi.mock('@/layout-context/context', () => ({
+vi.mock('@/layout-context/context', async (importOriginal) => ({
+  ...(await importOriginal()),
   useLayoutContext: () => ({ answer: { value: { layout_mode: layoutMode.value } } })
 }))
 
 import SourcePanel from '@/views/deck/card-import/source-panel.vue'
 import { cardImportKey } from '@/views/deck/composables/card-import'
 import { portaledPanelKey } from '@/components/dock/portaled-panel-key'
+
+const dropped = { file: null }
+
+const DropZoneStub = defineComponent({
+  name: 'DropZone',
+  props: ['error'],
+  emits: ['file', 'dismiss-error'],
+  setup(_props, { emit }) {
+    return () => [
+      h('button', {
+        'data-testid': 'drop-zone__file',
+        onClick: () => emit('file', dropped.file)
+      }),
+      h('button', { 'data-testid': 'drop-zone__dismiss', onClick: () => emit('dismiss-error') })
+    ]
+  }
+})
+
+const UiOptionGroupStub = defineComponent({
+  name: 'UiOptionGroup',
+  props: ['options', 'value'],
+  emits: ['update:value'],
+  setup(_props, { emit }) {
+    return () =>
+      h('button', {
+        'data-testid': 'card-import-source__choice',
+        onClick: () => emit('update:value', 'text')
+      })
+  }
+})
+
+const UiTextareaStub = defineComponent({
+  name: 'UiTextarea',
+  props: ['value'],
+  emits: ['update:value'],
+  setup(_props, { emit }) {
+    return () =>
+      h('button', {
+        'data-testid': 'card-import-source__text',
+        onClick: () => emit('update:value', 'front,back')
+      })
+  }
+})
+
+const UiButtonStub = defineComponent({
+  name: 'UiButton',
+  emits: ['press'],
+  setup(_props, { emit, slots }) {
+    return () => h('button', { onClick: () => emit('press') }, slots.default?.())
+  }
+})
 
 function makeDraft(overrides = {}) {
   return {
@@ -41,13 +93,18 @@ function mount(draft = makeDraft(), panel = null) {
   const provide = { [cardImportKey]: draft }
   if (panel) provide[portaledPanelKey] = panel
 
-  return shallowMount(SourcePanel, { global: { provide, renderStubDefaultSlot: true } })
-}
-
-function findButton(wrapper, testid) {
-  return wrapper
-    .findAllComponents({ name: 'UiButton' })
-    .find((c) => c.attributes('data-testid') === testid)
+  return shallowMount(SourcePanel, {
+    global: {
+      provide,
+      renderStubDefaultSlot: true,
+      stubs: {
+        DropZone: DropZoneStub,
+        UiOptionGroup: UiOptionGroupStub,
+        UiTextarea: UiTextareaStub,
+        UiButton: UiButtonStub
+      }
+    }
+  })
 }
 
 describe('card-import/source-panel', () => {
@@ -116,7 +173,7 @@ describe('card-import/source-panel', () => {
   test('clicking clear-file calls draft.clear', async () => {
     const draft = makeDraft({ source: ref('file'), file_name: ref('cards.csv') })
     const wrapper = mount(draft)
-    await findButton(wrapper, 'card-import-source__clear-file').vm.$emit('press')
+    await wrapper.find('[data-testid="card-import-source__clear-file"]').trigger('click')
     expect(draft.clear).toHaveBeenCalledOnce()
   })
 
@@ -124,28 +181,29 @@ describe('card-import/source-panel', () => {
     const draft = makeDraft({ source: ref('file'), file_name: ref(null) })
     const wrapper = mount(draft)
     const file = new File(['a,b'], 'cards.csv', { type: 'text/csv' })
-    await wrapper.findComponent({ name: 'DropZone' }).vm.$emit('file', file)
+    dropped.file = file
+    await wrapper.find('[data-testid="drop-zone__file"]').trigger('click')
     expect(draft.loadFile).toHaveBeenCalledWith(file)
   })
 
   test('drop-zone dismiss-error event calls draft.dismissRefusal', async () => {
     const draft = makeDraft({ source: ref('file'), file_name: ref(null) })
     const wrapper = mount(draft)
-    await wrapper.findComponent({ name: 'DropZone' }).vm.$emit('dismiss-error')
+    await wrapper.find('[data-testid="drop-zone__dismiss"]').trigger('click')
     expect(draft.dismissRefusal).toHaveBeenCalledOnce()
   })
 
   test('the source choice group calls draft.setSource on update', async () => {
     const draft = makeDraft()
     const wrapper = mount(draft)
-    await wrapper.findComponent({ name: 'UiOptionGroup' }).vm.$emit('update:value', 'text')
+    await wrapper.find('[data-testid="card-import-source__choice"]').trigger('click')
     expect(draft.setSource).toHaveBeenCalledWith('text')
   })
 
   test('typing in the textarea calls draft.loadText with the new value', async () => {
     const draft = makeDraft({ source: ref('text') })
     const wrapper = mount(draft)
-    await wrapper.findComponent({ name: 'UiTextarea' }).vm.$emit('update:value', 'front,back')
+    await wrapper.find('[data-testid="card-import-source__text"]').trigger('click')
     expect(draft.loadText).toHaveBeenCalledWith('front,back')
   })
 
@@ -157,9 +215,9 @@ describe('card-import/source-panel', () => {
   test('shows the skipped-lines button when lines were skipped, and clicking opens them', async () => {
     const draft = makeDraft({ skipped: ref([{ line: 1, text: 'bad' }]) })
     const wrapper = mount(draft)
-    const button = findButton(wrapper, 'card-import-source__skipped-notice')
+    const button = wrapper.find('[data-testid="card-import-source__skipped-notice"]')
     expect(button.exists()).toBe(true)
-    await button.vm.$emit('press')
+    await button.trigger('click')
     expect(draft.openSkippedLines).toHaveBeenCalledOnce()
   })
 
@@ -169,7 +227,8 @@ describe('card-import/source-panel', () => {
     async function dropFile(outcome, panel = { close: vi.fn() }) {
       const draft = makeDraft({ loadFile: vi.fn().mockResolvedValue(outcome) })
       const wrapper = mount(draft, panel)
-      await wrapper.findComponent({ name: 'DropZone' }).vm.$emit('file', file())
+      dropped.file = file()
+      await wrapper.find('[data-testid="drop-zone__file"]').trigger('click')
       await flushPromises()
       return panel
     }
@@ -187,7 +246,8 @@ describe('card-import/source-panel', () => {
     test('loads the file without error when no popover wraps it', async () => {
       const draft = makeDraft({ loadFile: vi.fn().mockResolvedValue({ ok: true, card_count: 2 }) })
       const wrapper = mount(draft)
-      await wrapper.findComponent({ name: 'DropZone' }).vm.$emit('file', file())
+      dropped.file = file()
+      await wrapper.find('[data-testid="drop-zone__file"]').trigger('click')
       await flushPromises()
       expect(draft.loadFile).toHaveBeenCalledOnce()
     })

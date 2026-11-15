@@ -3,7 +3,7 @@ import { toValue, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Checkout from '@/components/billing/checkout-modal/index.vue'
 import { useAlert } from '@/composables/alert'
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import { useCan } from '@/composables/can'
 
 // Raised by `enforce_deck_card_limit` when a write exceeds the plan's card cap.
@@ -44,7 +44,11 @@ export function useCardLimitGate(deck: MaybeRefOrGetter<Deck | undefined>) {
       confirmLabel: t('errors.card-limit-reached.upgrade-cta')
     }).response
 
-    if (confirmed) open(Checkout, { placement: dialogCardPlacement('md') })
+    if (!confirmed) return
+
+    const placement = dialogCardPlacement('md')
+
+    open(Checkout, { placement })
   }
 
   /**

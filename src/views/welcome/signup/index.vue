@@ -6,7 +6,7 @@ import { useSignupActions } from '@/composables/auth/use-signup-actions'
 import { useI18n } from 'vue-i18n'
 import { useSessionStore } from '@/stores/session'
 import { useAlert } from '@/composables/alert'
-import { useLayerContext } from '@/overlay/context'
+import { useLayerContext } from '@/overlay'
 
 const { t } = useI18n()
 const session = useSessionStore()

@@ -11,7 +11,8 @@ import { keySlot } from '@tests/helpers/dock-slots'
 import { testidAll, testidEl, testidNodes } from '@tests/helpers/testid-el'
 
 const { answer } = vi.hoisted(() => ({ answer: { value: { layout_mode: 'side-dock' } } }))
-vi.mock('@/layout-context/context', () => ({
+vi.mock('@/layout-context/context', async (importOriginal) => ({
+  ...(await importOriginal()),
   useLayoutContext: () => ({ answer })
 }))
 

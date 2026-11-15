@@ -14,7 +14,8 @@ vi.mock('@/composables/deck/settings-modal', () => ({
 }))
 
 const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { value: null } }))
-vi.mock('@/layout-context/context', () => ({
+vi.mock('@/layout-context/context', async (importOriginal) => ({
+  ...(await importOriginal()),
   useLayoutContext: () => ({ answer: layoutAnswer })
 }))
 

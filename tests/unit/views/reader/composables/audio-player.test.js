@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { ref, nextTick } from 'vue'
-import { createApp } from 'vue'
+import { ref, nextTick, createApp } from 'vue'
 
 // Stub rAF/cAF so tick() doesn't spin in jsdom
 let rafCallback = null

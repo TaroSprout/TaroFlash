@@ -11,7 +11,7 @@ import {
 } from '@/api/lessons'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useAlert } from '@/composables/alert'
-import { useLayerContext } from '@/overlay/context'
+import { useLayerContext } from '@/overlay'
 import { useUploadLessonModal } from '@/composables/audio-reader/upload-lesson-modal'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import UiButton from '@/components/ui-kit/button.vue'

@@ -1,7 +1,11 @@
 import { computed, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useDockDeclaration } from '@/components/dock/declarations'
-import type { DockKey, DockMenuItem, DockSlot } from '@/components/dock/resolve'
+import {
+  useDockDeclaration,
+  type DockKey,
+  type DockMenuItem,
+  type DockSlot
+} from '@/components/dock'
 import { useStudyModal } from '@/views/study-session/composables/study-modal'
 import { totalDueCardCount } from '@/utils/deck/due'
 import { useNewDeckAction } from './new-deck-action'
