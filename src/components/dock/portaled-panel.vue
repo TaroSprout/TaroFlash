@@ -12,6 +12,7 @@ const { name } = defineProps<PortaledPanelProps>()
 defineSlots<{ default(): unknown }>()
 
 const { root, is_open, close } = usePortaledPanel(name)
+provide(portaledPanelKey, { close })
 const is_hidden = shallowRef(!is_open.value)
 
 function onAfterLeave() {
@@ -21,8 +22,6 @@ function onAfterLeave() {
 watch(is_open, (open) => {
   if (open) is_hidden.value = false
 })
-
-provide(portaledPanelKey, { close })
 </script>
 
 <template>

@@ -30,7 +30,7 @@ const OverlayLayerStub = defineComponent({
   name: 'OverlayLayer',
   props: ['open', 'weight', 'placement', 'opener'],
   emits: ['close'],
-  setup(props, { slots }) {
+  setup(props, { slots, emit }) {
     return () =>
       h(
         'div',
@@ -39,7 +39,13 @@ const OverlayLayerStub = defineComponent({
           'data-open': String(props.open),
           'data-weight': props.weight
         },
-        props.open ? slots.default?.() : null
+        [
+          h('button', {
+            'data-testid': 'layer-stub__dismiss',
+            onClick: () => emit('close', 'outside')
+          }),
+          props.open ? slots.default?.() : null
+        ]
       )
   }
 })
@@ -63,7 +69,12 @@ function mountControls(props = {}, screen = 'lg', height = 800) {
     props: { player: makePlayer(), ...props },
     global: {
       provide: { [readerLayoutKey]: layout },
-      stubs: { UiIcon: UiIconStub, Scrubber: ScrubberStub, OverlayLayer: OverlayLayerStub }
+      stubs: {
+        UiIcon: UiIconStub,
+        Scrubber: ScrubberStub,
+        OverlayLayer: OverlayLayerStub,
+        layer: OverlayLayerStub
+      }
     }
   })
 }
@@ -178,7 +189,7 @@ describe('Controls', () => {
     test('a close from the layer emits close-settings', async () => {
       const wrapper = mountControls({ settingsOpen: true })
 
-      wrapper.findComponent(OverlayLayerStub).vm.$emit('close', 'outside')
+      await wrapper.find('[data-testid="layer-stub__dismiss"]').trigger('click')
 
       expect(wrapper.emitted('close-settings')).toHaveLength(1)
     })
@@ -193,7 +204,12 @@ describe('Controls', () => {
       const wrapper = shallowMount(Controls, {
         props: { player: makePlayer(), settingsOpen: true },
         global: {
-          stubs: { UiIcon: UiIconStub, Scrubber: ScrubberStub, OverlayLayer: OverlayLayerStub }
+          stubs: {
+            UiIcon: UiIconStub,
+            Scrubber: ScrubberStub,
+            OverlayLayer: OverlayLayerStub,
+            layer: OverlayLayerStub
+          }
         }
       })
 

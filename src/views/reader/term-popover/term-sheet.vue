@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import OverlayLayer from '@/overlay/layer.vue'
-import type { PlacementOption } from '@/overlay/types'
+import { OverlayLayer, type PlacementOption } from '@/overlay'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import TermCard from './term-card.vue'
 

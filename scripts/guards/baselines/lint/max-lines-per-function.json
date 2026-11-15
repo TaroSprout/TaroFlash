@@ -1,6 +1,5 @@
 {
   "scripts/build-email-templates.mjs": 1,
-  "src/components/dock/popovers.ts": 1,
   "src/components/layout-kit/scroll-region/use-scroll-metrics.ts": 1,
   "src/components/layout-kit/stage/use-stage-height.ts": 1,
   "src/composables/audio-reader/word-selection.ts": 1,
@@ -12,10 +11,6 @@
   "src/composables/deck/cover-image.ts": 1,
   "src/composables/deck/editor.ts": 1,
   "src/composables/use-reorder-drag.ts": 1,
-  "src/overlay/behaviors/focus.ts": 1,
-  "src/overlay/behaviors/light-dismiss.ts": 1,
-  "src/overlay/placement/anchored.ts": 1,
-  "src/overlay/stack.ts": 1,
   "src/sfx/lifecycle.ts": 1,
   "src/stores/notice-store.ts": 1,
   "src/stores/session.ts": 1,

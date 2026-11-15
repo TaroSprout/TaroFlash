@@ -5,7 +5,7 @@ import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
 import UiButton from '@/components/ui-kit/button.vue'
 import AccountAccessContent, { type AccountAccessContentPage } from './account-access-content.vue'
 import { emitSfx } from '@/sfx/bus'
-import { useLayerContext } from '@/overlay/context'
+import { useLayerContext } from '@/overlay'
 
 const { t } = useI18n()
 const { close, dismiss } = useLayerContext()

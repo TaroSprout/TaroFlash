@@ -1,4 +1,4 @@
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import alert, { type AlertType } from '@/components/ui-kit/alert.vue'
 import type { SfxRole } from '@/sfx/roles'
 

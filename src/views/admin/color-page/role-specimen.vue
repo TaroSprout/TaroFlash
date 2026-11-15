@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { autoUpdate } from '@floating-ui/vue'
 import type { Mode, RoleName, StationName } from './catalog'
 import { injectColorTuner } from './use-color-tuner'
-import { overlayTarget, PASSIVE_LAYER } from '@/layout-context/overlay-layers'
+import { overlayTarget, PASSIVE_LAYER } from '@/layout-context'
 
 type RoleSpecimenProps = {
   mode: Mode

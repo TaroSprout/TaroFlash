@@ -68,7 +68,8 @@ vi.mock('@/utils/animations/list-item', () => ({
 }))
 
 const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { current: null } }))
-vi.mock('@/layout-context/context', () => ({
+vi.mock('@/layout-context/context', async (importOriginal) => ({
+  ...(await importOriginal()),
   useLayoutContext: () => ({ answer: layoutAnswer.current })
 }))
 

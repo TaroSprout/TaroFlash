@@ -1,4 +1,4 @@
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import FeedbackBoard from '@/components/feedback/feedback-board.vue'
 
 /** Opens the feedback board modal. Shared by the phone launcher and any other entry point. */

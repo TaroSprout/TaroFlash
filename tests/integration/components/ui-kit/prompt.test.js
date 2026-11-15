@@ -13,7 +13,8 @@ const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
 
-vi.mock('@floating-ui/vue', () => ({
+vi.mock('@floating-ui/vue', async (importOriginal) => ({
+  ...(await importOriginal()),
   useFloating: vi.fn(() => ({
     floatingStyles: { value: {} },
     update: vi.fn()
