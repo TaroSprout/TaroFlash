@@ -49,18 +49,11 @@ const { mockUseMotionStore } = vi.hoisted(() => ({
 vi.mock('@/stores/motion', () => ({ useMotionStore: mockUseMotionStore }))
 
 import { tabSlideEnter, tabSlideLeave } from '@/utils/animations/tab-slide'
+import { sizedEl } from '@tests/helpers/sized-el'
 
-function makeEl(scrollHeight = 200) {
-  const el = document.createElement('div')
-  Object.defineProperty(el, 'scrollHeight', { value: scrollHeight, configurable: true })
-  return el
-}
+const makeEl = (scroll_height = 200) => sizedEl(scroll_height, 'scrollHeight')
 
-function makeWrapper(offsetHeight = 400) {
-  const el = document.createElement('div')
-  Object.defineProperty(el, 'offsetHeight', { value: offsetHeight, configurable: true })
-  return el
-}
+const makeWrapper = (offset_height = 400) => sizedEl(offset_height)
 
 const noWrapper = () => ref(undefined)
 
