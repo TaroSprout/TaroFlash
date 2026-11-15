@@ -33,7 +33,7 @@ function isMain(dock_slot: DockSlot) {
     data-testid="bottom-dock"
     data-station="float"
     :data-covered="is_covered"
-    class="dock-glass pointer-events-auto fixed bottom-0 left-[calc(env(safe-area-inset-left)+4px)] right-[calc(env(safe-area-inset-right)+4px)] rounded-t-6 ring-1 ring-line transform-[translateZ(0)] px-2.5 [--bottom-dock-pb:max(14px,calc(env(safe-area-inset-bottom)+6px))] data-[covered=true]:[--bottom-dock-pb:14px] h-[calc(55px+var(--bottom-dock-pb))] pb-(--bottom-dock-pb)"
+    class="dock-glass pointer-events-auto absolute bottom-(--dock-box-bottom) left-(--dock-box-start) right-(--dock-box-end) mx-(--bottom-dock-edge) rounded-t-6 ring-1 ring-line transform-[translateZ(0)] px-2.5 [--bottom-dock-pb:max(14px,calc(env(safe-area-inset-bottom)+6px))] data-[covered=true]:[--bottom-dock-pb:14px] h-[calc(55px+var(--bottom-dock-pb))] pb-(--bottom-dock-pb)"
   >
     <transition-group
       tag="div"
