@@ -166,7 +166,11 @@ function startDrive(
 function drive(state: DriverState, axis: Axis, target: number, options: DriveOptions = {}) {
   const el = state.box.value
 
-  if (!el) return drivenChange(Promise.resolve(), NOOP)
+  if (!el) {
+    const settled = Promise.resolve()
+
+    return drivenChange(settled, NOOP)
+  }
 
   stopCurrent(state)
 
