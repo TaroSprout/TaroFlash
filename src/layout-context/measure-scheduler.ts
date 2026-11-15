@@ -9,12 +9,19 @@ export type MeasureScheduler = {
   cancel: () => void
 }
 
-export function createMeasureScheduler(answer: ShallowRef<LayoutAnswer | null>): MeasureScheduler {
+export type MeasureApplied = (measurement: Measurement) => void
+
+export function createMeasureScheduler(
+  answer: ShallowRef<LayoutAnswer | null>,
+  on_apply: MeasureApplied
+): MeasureScheduler {
   let has_reported = false
   let held: Measurement | undefined
 
   function apply(measurement: Measurement) {
     const next = frameRule(measurement, WIDTH_LINES)
+
+    on_apply(measurement)
 
     if (isSameAnswer(answer.value, next)) return
 
