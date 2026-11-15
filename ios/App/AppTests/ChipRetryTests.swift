@@ -67,6 +67,7 @@ final class ChipRetryTests: XCTestCase {
         harness.tick(at: 0.3)
 
         XCTAssertEqual(harness.attempts, 3)
+        XCTAssertEqual(harness.source?.stops, 1)
     }
 
     func testItStopsTheSourceOnceTheAttemptSucceeds() {

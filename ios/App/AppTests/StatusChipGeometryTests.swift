@@ -190,10 +190,12 @@ final class StatusChipGeometryTests: XCTestCase {
         let valid = LayoutReport.make(width: 390, insets: .zero, viewportHeight: 844)
         let zero = LayoutReport.make(width: 390, insets: .zero, viewportHeight: 0)
         let nan = LayoutReport.make(width: 390, insets: .zero, viewportHeight: .nan)
+        let infinite = LayoutReport.make(width: 390, insets: .zero, viewportHeight: .infinity)
 
         XCTAssertEqual(valid["viewport_height"] as? Double, 844)
         XCTAssertNil(zero[LayoutReport.viewportHeightKey])
         XCTAssertNil(nan[LayoutReport.viewportHeightKey])
+        XCTAssertNil(infinite[LayoutReport.viewportHeightKey])
     }
 
     func testStartScriptSourceIsNilForANonFiniteViewportHeight() {
