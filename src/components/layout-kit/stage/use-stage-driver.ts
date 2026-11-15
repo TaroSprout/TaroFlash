@@ -74,10 +74,10 @@ function runAxisTween(
   )(el)
 
   void state.handle.done.then(() => {
+    if (gen !== state.generation) return
+
     state.release()
     state.release = NOOP
-
-    if (gen !== state.generation) return
 
     state.handle = null
     el.style.removeProperty('overflow')
