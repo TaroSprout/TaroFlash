@@ -2,11 +2,13 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
-import { nextTick } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
+import { keySlot } from '@tests/helpers/dock-slots'
+import { computedStyleOf } from '@tests/helpers/computed-style'
+import { testidNodes } from '@tests/helpers/testid-el'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -46,12 +48,6 @@ const { t } = createI18n({ locale: 'en-us', legacy: false, messages }).global
 
 let wrapper
 
-const key = (label, main = false) => ({
-  kind: 'key',
-  key: { icon: 'plus', label, onPress: () => {} },
-  main
-})
-
 function mountDock(dock_slots) {
   wrapper = mount(BottomDock, {
     props: { dock_slots },
@@ -83,19 +79,19 @@ afterEach(() => {
 
 describe('BottomDock — row order', () => {
   test('keeps declaration order, leaving a main key where it was declared', () => {
-    mountDock([key('main', true), key('a'), key('b')])
+    mountDock([keySlot('main', true), keySlot('a'), keySlot('b')])
 
     expect(rowOrder()).toEqual(['main', 'a', 'b'])
   })
 
   test('keeps a lone main key', () => {
-    mountDock([key('main', true)])
+    mountDock([keySlot('main', true)])
 
     expect(rowOrder()).toEqual(['main'])
   })
 
   test('keeps declaration order among keys when none is main', () => {
-    mountDock([key('a'), key('b'), key('c')])
+    mountDock([keySlot('a'), keySlot('b'), keySlot('c')])
 
     expect(rowOrder()).toEqual(['a', 'b', 'c'])
   })
@@ -103,7 +99,7 @@ describe('BottomDock — row order', () => {
   test('places TaroPhone and More like any other non-main slot', () => {
     mountDock([
       { kind: 'taro-phone' },
-      key('main', true),
+      keySlot('main', true),
       { kind: 'more', items: [{ icon: 'plus', label: 'x', onPick: () => {} }] }
     ])
 
@@ -111,7 +107,7 @@ describe('BottomDock — row order', () => {
   })
 
   test('renders one cell per slot', () => {
-    mountDock([key('a'), key('b'), key('c')])
+    mountDock([keySlot('a'), keySlot('b'), keySlot('c')])
 
     expect(wrapper.findAll('[data-testid="bottom-dock__slot"]')).toHaveLength(3)
   })
@@ -123,7 +119,7 @@ describe('BottomDock — row order', () => {
   })
 
   test('shows the label only on the main key', () => {
-    mountDock([key('a'), key('main', true)])
+    mountDock([keySlot('a'), keySlot('main', true)])
 
     expect(wrapper.findAll('[data-testid="ui-kit-button__label"]')).toHaveLength(1)
   })
@@ -131,7 +127,7 @@ describe('BottomDock — row order', () => {
 
 describe('BottomDock — main key width', () => {
   test('the main key cell grows to fill the row while the others hug their content', () => {
-    mountDock([key('a'), key('main', true)])
+    mountDock([keySlot('a'), keySlot('main', true)])
 
     const [other, main] = wrapper
       .findAll('[data-testid="bottom-dock__slot"]')
@@ -150,57 +146,69 @@ describe('BottomDock — placement', () => {
     const frame = document.createElement('div')
     frame.style.cssText = `position:relative;height:400px;width:300px;${FRAME_VARS}`
     document.body.appendChild(frame)
-    mountDock([key('a')])
+    mountDock([keySlot('a')])
     frame.appendChild(wrapper.element)
   }
-
-  const bottomOf = () => getComputedStyle(wrapper.get('[data-testid="bottom-dock"]').element).bottom
 
   test('is absolutely positioned and sits at the frame box bottom', () => {
     mountInFrame()
 
-    expect(getComputedStyle(wrapper.get('[data-testid="bottom-dock"]').element).position).toBe(
-      'absolute'
-    )
-    expect(bottomOf()).toBe('10px')
+    const style = computedStyleOf(wrapper, 'bottom-dock')
+
+    expect(style.position).toBe('absolute')
+    expect(style.bottom).toBe('10px')
+  })
+
+  test('keeps the bottom dock edge as a margin under the row', () => {
+    mountInFrame()
+    wrapper.element.parentElement.style.setProperty('--bottom-dock-edge', '4px')
+
+    expect(computedStyleOf(wrapper, 'bottom-dock').marginBottom).toBe('4px')
   })
 })
 
 describe('BottomDock — key identity', () => {
-  const cellNodes = () =>
-    wrapper.findAll('[data-testid="bottom-dock__slot"]').map((cell) => cell.element)
+  const cellNodes = () => testidNodes(wrapper, 'bottom-dock__slot')
 
   test('reordering keys moves their elements rather than recreating them', async () => {
-    const a = key('a')
-    const b = key('b')
+    const a = keySlot('a')
+    const b = keySlot('b')
     mountDock([a, b])
     const [node_a, node_b] = cellNodes()
 
     await wrapper.setProps({ dock_slots: [b, a] })
 
-    expect(cellNodes()).toEqual([node_b, node_a])
+    const [first, second] = cellNodes()
+
+    expect(first).toBe(node_b)
+    expect(second).toBe(node_a)
   })
 
   test('a popover key and a press key with the same label are distinct identities', async () => {
-    const press = key('same')
+    const press = keySlot('same')
     const popover = { kind: 'key', key: { icon: 'plus', label: 'same', popover: 'p' } }
     mountDock([press, popover])
     const [node_press, node_popover] = cellNodes()
 
     await wrapper.setProps({ dock_slots: [popover, press] })
 
-    expect(cellNodes()).toEqual([node_popover, node_press])
+    const [first, second] = cellNodes()
+
+    expect(first).toBe(node_popover)
+    expect(second).toBe(node_press)
   })
 
   test('two identical keys both render and keep their elements when a third is added', async () => {
-    const dup = key('a')
+    const dup = keySlot('a')
     mountDock([dup, dup])
     const [first, second] = cellNodes()
     expect(first).not.toBe(second)
 
-    await wrapper.setProps({ dock_slots: [dup, dup, key('b')] })
+    await wrapper.setProps({ dock_slots: [dup, dup, keySlot('b')] })
 
-    expect(cellNodes().slice(0, 2)).toEqual([first, second])
-    expect(cellNodes()).toHaveLength(3)
+    const nodes = cellNodes()
+    expect(nodes).toHaveLength(3)
+    expect(nodes[0]).toBe(first)
+    expect(nodes[1]).toBe(second)
   })
 })
