@@ -8,7 +8,7 @@ import { useResetPasswordActions } from '@/composables/auth/use-reset-password-a
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { emitSfx } from '@/sfx/bus'
-import { useLayerContext } from '@/overlay/context'
+import { useLayerContext } from '@/overlay'
 
 const SUCCESS_DISPLAY_MS = 1400
 

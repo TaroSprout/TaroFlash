@@ -1,5 +1,5 @@
 import { computed, inject, provide, type ComputedRef, type InjectionKey } from 'vue'
-import { useLayerContext } from '@/overlay/context'
+import { useLayerContext } from '@/overlay'
 
 export type DialogCardViewport = 'mobile' | 'desktop'
 

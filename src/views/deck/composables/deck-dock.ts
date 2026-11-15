@@ -1,7 +1,11 @@
 import type { Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useDockDeclaration } from '@/components/dock/declarations'
-import type { DockDeclaration, DockMenuItem, DockSlot } from '@/components/dock/resolve'
+import {
+  useDockDeclaration,
+  type DockDeclaration,
+  type DockMenuItem,
+  type DockSlot
+} from '@/components/dock'
 import type { DropdownOption } from '@/components/ui-kit/dropdown-button/index.vue'
 import type { CardEditMenu } from './edit-menu'
 import type { EditorSurface } from './editor-surface'

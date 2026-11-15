@@ -18,7 +18,10 @@ const { answer, dock_mode } = await vi.hoisted(async () => {
   const { shallowRef } = await import('vue')
   return { answer: shallowRef(null), dock_mode: { on: false } }
 })
-vi.mock('@/layout-context/context', () => ({ useLayoutContext: () => ({ answer }) }))
+vi.mock('@/layout-context/context', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useLayoutContext: () => ({ answer })
+}))
 vi.mock('@/composables/dock-mode', () => ({ isDockModeOn: () => dock_mode.on }))
 
 vi.mock('@/composables/ui/keyboard', async () => {

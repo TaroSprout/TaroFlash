@@ -1,5 +1,4 @@
-import { markRaw } from 'vue'
-import type { Component } from 'vue'
+import { markRaw, type Component } from 'vue'
 import { emitSfx } from '@/sfx/bus'
 import uid from '@/utils/uid'
 import { focusedOpener } from './opener'
@@ -29,12 +28,14 @@ export function useOverlay() {
 
     const raw_component = markRaw(component)
 
+    const closes_on = new Set(opts.closes_on ?? DEFAULT_CLOSES_ON)
+
     store.add({
       id,
       weight: opts.weight ?? 'modal',
       placement: opts.placement ?? 'center',
       opener: opts.opener ?? focusedOpener(),
-      closes_on: new Set(opts.closes_on ?? DEFAULT_CLOSES_ON),
+      closes_on,
       passes_through: opts.passes_through,
       veto: opts.veto,
       mount: {

@@ -5,7 +5,7 @@ import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
 import DialogCardBody from '@/components/layout-kit/dialog-card/dialog-card-body.vue'
 import UiButton from '@/components/ui-kit/button.vue'
 import { useChangeCard, type ChangeCardResponse } from './use-change-cc'
-import { useLayerContext } from '@/overlay/context'
+import { useLayerContext } from '@/overlay'
 import { policy } from '@/platform/policy'
 import { openExternal } from '@/platform/links'
 

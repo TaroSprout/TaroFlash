@@ -8,7 +8,7 @@ import ModeImport from '@/views/deck/mode-toolbar/mode-import.vue'
 import { computed, inject } from 'vue'
 import { cardEditorKey } from '@/views/deck/composables'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
-import { useLayoutContext } from '@/layout-context/context'
+import { useLayoutContext } from '@/layout-context'
 import {
   scaleFadeEnter,
   scaleFadeLeave,

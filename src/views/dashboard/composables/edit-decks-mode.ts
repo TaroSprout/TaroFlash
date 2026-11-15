@@ -1,6 +1,6 @@
 import { useI18n } from 'vue-i18n'
 import type { DockMode } from '@/composables/dock-mode'
-import type { DockSlot } from '@/components/dock/resolve'
+import type { DockSlot } from '@/components/dock'
 
 export function editDecksMode(): DockMode {
   const { t } = useI18n()

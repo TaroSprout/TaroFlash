@@ -19,7 +19,7 @@ import ModeToolbarSkeleton from './mode-toolbar/skeleton.vue'
 import ModeStack from './mode-stack.vue'
 import CardGridSkeleton from './card-grid/skeleton.vue'
 import CardGridEmpty from './card-grid/empty-state.vue'
-import PortaledPanel from '@/components/dock/portaled-panel.vue'
+import { PortaledPanel, openDockPopover } from '@/components/dock'
 import PageSettingsPanel from './mode-toolbar/page-settings-panel.vue'
 import SourcePanel from './card-import/source-panel.vue'
 import { useDeckQuery } from '@/api/decks'
@@ -35,8 +35,7 @@ import {
   useEditorSurface
 } from '@/views/deck/composables'
 import { useDeckDock } from '@/views/deck/composables/deck-dock'
-import { openDockPopover } from '@/components/dock/popovers'
-import { useLayoutContext } from '@/layout-context/context'
+import { useLayoutContext } from '@/layout-context'
 import { deckViewShellKey, useDeckViewShell } from '@/views/deck/composables/view-shell'
 import { mobileCardEditorKey, useMobileCardEditor } from './mobile-editor/use-mobile-card-editor'
 
@@ -46,18 +45,13 @@ const { id: deck_id } = defineProps<{
 
 const { t } = useI18n()
 const notice = useNoticeStore()
-
-const id = computed(() => Number(deck_id))
+const id = toRef(() => Number(deck_id))
 
 const image_url = ref<string | undefined>()
 const toolbar = useTemplateRef<HTMLElement>('toolbar')
 
 const deck_query = useDeckQuery(id)
 const deck = deck_query.data
-
-watch(deck_query.error, (err) => {
-  if (err) notice.error(t('deck-view.load-error'))
-})
 
 const deck_modes = shallowRef<Record<DeckMode, DockMode>>()
 const modes = useDockMode<DeckMode>(() => deck_modes.value!, deckBaseSfx)
@@ -80,20 +74,18 @@ provide(cardSearchKey, search)
 const card_import = useCardImport({ editor, modes })
 provide(cardImportKey, card_import)
 
-const resetSort = () => shell.setSortBy('default')
-
 const { answer: layout_answer } = useLayoutContext()
-const openImportSources = () => {
-  if (layout_answer.value?.layout_mode === 'desktop') return
 
-  openDockPopover('import-sources', null)
-}
+const select_mode = selectMode(editor.selection, editor.actions)
+const import_mode = importMode(card_import, openImportSources)
+const edit_mode = editMode()
+const reorder_mode = reorderMode()
 
 deck_modes.value = {
-  select: selectMode(editor.selection, editor.actions),
-  import: importMode(card_import, openImportSources),
-  edit: { ...editMode(), on_enter: resetSort },
-  reorder: { ...reorderMode(), on_enter: resetSort }
+  select: select_mode,
+  import: import_mode,
+  edit: { ...edit_mode, on_enter: resetSort },
+  reorder: { ...reorder_mode, on_enter: resetSort }
 }
 
 const mobile_editor = useMobileCardEditor(editor)
@@ -104,9 +96,12 @@ useEditorBreakpointSync(modes, editor, mobile_editor)
 const surface = useEditorSurface({ editor, shell, mobile_editor })
 const menu = useCardEditMenu({ editor, shell, surface })
 
+const dock_loading = toRef(() => !deck.value)
+const dock_has_cards = toRef(() => (deck.value?.card_count ?? 0) > 0)
+
 useDeckDock({
-  loading: toRef(() => !deck.value),
-  has_cards: toRef(() => (deck.value?.card_count ?? 0) > 0),
+  loading: dock_loading,
+  has_cards: dock_has_cards,
   modes,
   surface,
   menu
@@ -129,6 +124,20 @@ const fills_viewport = computed(
 )
 
 const show_skeleton = computed(() => !deck.value)
+
+function resetSort() {
+  shell.setSortBy('default')
+}
+
+function openImportSources() {
+  if (layout_answer.value?.layout_mode === 'desktop') return
+
+  openDockPopover('import-sources', null)
+}
+
+watch(deck_query.error, (err) => {
+  if (err) notice.error(t('deck-view.load-error'))
+})
 </script>
 
 <template>

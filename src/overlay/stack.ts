@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, markRaw, reactive } from 'vue'
-import type { ComputedRef } from 'vue'
+import { computed, markRaw, reactive, type ComputedRef } from 'vue'
 import type { CloseReason, Layer, LayerInit } from './types'
 
 type OverlayStore = {
@@ -29,6 +28,58 @@ function settle(layer: Layer, outcome: unknown, reason: CloseReason) {
 
 let next_seq = 1
 
+function findHost(layers: Layer[], init: LayerInit): string | undefined {
+  const opener = init.opener?.()
+
+  if (!opener) return undefined
+
+  for (let i = layers.length - 1; i >= 0; i--) {
+    const candidate = layers[i]
+
+    if (candidate.weight === 'light' && candidate.surface?.contains(opener)) return candidate.id
+  }
+
+  return undefined
+}
+
+function hostChain(
+  find: (id: string | undefined) => Layer | undefined,
+  host_id: string | undefined
+): Set<string> {
+  const chain = new Set<string>()
+  let current = find(host_id)
+
+  while (current && !chain.has(current.id)) {
+    chain.add(current.id)
+    current = find(current.host)
+  }
+
+  return chain
+}
+
+function buildLayer(
+  init: LayerInit,
+  host: string | undefined,
+  requestClose: (id: string, reason: CloseReason) => Promise<void>
+): Layer {
+  let markEntered!: () => void
+  const entered = new Promise<void>((resolve) => {
+    markEntered = resolve
+  })
+
+  const mount = init.mount && { ...init.mount, props: markRaw(init.mount.props) }
+
+  return {
+    ...init,
+    mount,
+    seq: next_seq++,
+    host,
+    entered,
+    markEntered,
+    requestClose: (reason) => void requestClose(init.id, reason)
+  }
+}
+
 export const useOverlayStore = defineStore('overlay', (): OverlayStore => {
   const layers = reactive<Layer[]>([])
 
@@ -42,64 +93,19 @@ export const useOverlayStore = defineStore('overlay', (): OverlayStore => {
     return layers.find((layer) => layer.id === id)
   }
 
-  function findHost(init: LayerInit): string | undefined {
-    const opener = init.opener?.()
-
-    if (!opener) return undefined
-
-    for (let i = layers.length - 1; i >= 0; i--) {
-      const candidate = layers[i]
-
-      if (candidate.weight === 'light' && candidate.surface?.contains(opener)) return candidate.id
-    }
-
-    return undefined
-  }
-
-  function hostChain(host_id: string | undefined): Set<string> {
-    const chain = new Set<string>()
-    let current = find(host_id)
-
-    while (current && !chain.has(current.id)) {
-      chain.add(current.id)
-      current = find(current.host)
-    }
-
-    return chain
-  }
-
   function displaceLightLayers(keep: Set<string>) {
     const displaced = layers.filter((layer) => layer.weight === 'light' && !keep.has(layer.id))
 
     for (const layer of displaced) void requestClose(layer.id, 'displaced')
   }
 
-  function buildLayer(init: LayerInit, host: string | undefined): Layer {
-    let markEntered!: () => void
-    const entered = new Promise<void>((resolve) => {
-      markEntered = resolve
-    })
-
-    const mount = init.mount && { ...init.mount, props: markRaw(init.mount.props) }
-
-    return {
-      ...init,
-      mount,
-      seq: next_seq++,
-      host,
-      entered,
-      markEntered,
-      requestClose: (reason) => void requestClose(init.id, reason)
-    }
-  }
-
   function add(init: LayerInit): Layer {
-    const host = init.weight === 'light' ? findHost(init) : undefined
-    const keep = init.weight === 'light' ? hostChain(host) : new Set<string>()
+    const host = init.weight === 'light' ? findHost(layers, init) : undefined
+    const keep = init.weight === 'light' ? hostChain(find, host) : new Set<string>()
 
     displaceLightLayers(keep)
 
-    const layer = buildLayer(init, host)
+    const layer = buildLayer(init, host, requestClose)
     layers.push(layer)
 
     return layers[layers.length - 1]

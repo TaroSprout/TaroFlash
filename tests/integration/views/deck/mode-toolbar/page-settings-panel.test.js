@@ -7,7 +7,8 @@ const { layoutMode, emitSfxMock } = vi.hoisted(() => ({
   emitSfxMock: vi.fn()
 }))
 
-vi.mock('@/layout-context/context', () => ({
+vi.mock('@/layout-context/context', async (importOriginal) => ({
+  ...(await importOriginal()),
   useLayoutContext: () => ({ answer: { value: { layout_mode: layoutMode.value } } })
 }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))

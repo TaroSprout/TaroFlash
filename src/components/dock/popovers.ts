@@ -9,11 +9,10 @@ import {
   type MaybeRefOrGetter,
   type Ref
 } from 'vue'
-import { useOverlayStore } from '@/overlay/stack'
-import { DEFAULT_CLOSES_ON, type Layer } from '@/overlay/types'
-import { useLayoutContext } from '@/layout-context/context'
+import { useOverlayStore, DEFAULT_CLOSES_ON, type Layer, type PlacementOption } from '@/overlay'
+import { useLayoutContext } from '@/layout-context'
 import { useKeyboardOpen } from '@/composables/ui/keyboard'
-import { popoverSide } from './popover-side'
+import { popoverSide, type PopoverSide } from './popover-side'
 
 type NamerKind = 'key' | 'outside'
 
@@ -38,7 +37,8 @@ export type DockPopover = {
 }
 
 const namers = shallowRef<Namer[]>([])
-const entries = shallowRef<ReadonlyMap<string, DockPopoverEntry>>(new Map())
+const no_entries: ReadonlyMap<string, DockPopoverEntry> = new Map()
+const entries = shallowRef(no_entries)
 
 let next_namer = 0
 let next_popover = 0
@@ -199,6 +199,16 @@ export function useDockPopoverOpener(
   )
 }
 
+function keyAnchoredPlacement(
+  key_element: Readonly<Ref<HTMLElement | null>>,
+  side: Readonly<Ref<PopoverSide>>
+): PlacementOption {
+  return {
+    anchor: () => key_element.value ?? undefined,
+    side: () => (side.value === 'left' ? 'left' : 'top')
+  }
+}
+
 export function useDockPopover(
   name: string,
   panel: MaybeRefOrGetter<HTMLElement | null>
@@ -224,10 +234,6 @@ export function useDockPopover(
     return namerElement(name) ?? undefined
   }
 
-  function onLayerClose() {
-    opener.value = null
-  }
-
   function open(from?: HTMLElement) {
     if (from) opener.value = from
 
@@ -235,16 +241,15 @@ export function useDockPopover(
 
     const closes_on = new Set(DEFAULT_CLOSES_ON)
 
+    const placement = keyAnchoredPlacement(key_element, side)
+
     store.add({
       id: layer_id,
       weight: 'light',
-      placement: {
-        anchor: () => key_element.value ?? undefined,
-        side: () => (side.value === 'left' ? 'left' : 'top')
-      },
+      placement,
       opener: currentOpener,
       closes_on,
-      onClose: onLayerClose
+      onClose: () => (opener.value = null)
     })
     store.setSurface(layer_id, toValue(panel) ?? undefined)
   }
