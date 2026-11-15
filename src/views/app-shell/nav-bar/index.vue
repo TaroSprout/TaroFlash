@@ -69,7 +69,7 @@ const back_key_look = computed(() =>
 
 .layout-frame[data-layout-mode='side-dock'] .nav-bar__leaf {
   position: absolute;
-  right: calc(env(safe-area-inset-right) + var(--dock-lane-width) / 2);
+  right: var(--dock-lane-centre);
   top: 50%;
   translate: 50% -50%;
 }

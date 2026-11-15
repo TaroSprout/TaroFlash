@@ -116,7 +116,7 @@ const root_style = computed(() => ({
         <div
           v-if="show_builtin_close"
           data-testid="app-window__close-slot"
-          class="absolute top-0 p-4 left-0 z-40 overlay-downgrade-flush:top-[env(safe-area-inset-top)] overlay-downgrade-flush:flex overlay-downgrade-flush:h-[calc(var(--header-height)-env(safe-area-inset-top))] overlay-downgrade-flush:items-center overlay-downgrade-flush:py-0 dock-lane-app:overlay-downgrade-flush:right-[env(safe-area-inset-right)] dock-lane-app:overlay-downgrade-flush:left-auto dock-lane-app:overlay-downgrade-flush:w-(--dock-lane-width) dock-lane-app:overlay-downgrade-flush:justify-center dock-lane-app:overlay-downgrade-flush:p-0"
+          class="absolute top-0 p-4 left-0 z-40 overlay-downgrade-flush:top-[env(safe-area-inset-top)] overlay-downgrade-flush:flex overlay-downgrade-flush:h-[calc(var(--header-height)-env(safe-area-inset-top))] overlay-downgrade-flush:items-center overlay-downgrade-flush:py-0 dock-lane-app:overlay-downgrade-flush:right-(--dock-box-end) dock-lane-app:overlay-downgrade-flush:left-auto dock-lane-app:overlay-downgrade-flush:w-(--dock-lane-width) dock-lane-app:overlay-downgrade-flush:justify-center dock-lane-app:overlay-downgrade-flush:p-0"
         >
           <ui-button
             :icon-left="close_icon"

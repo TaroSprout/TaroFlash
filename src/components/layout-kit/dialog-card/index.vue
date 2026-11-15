@@ -162,7 +162,7 @@ defineExpose({ viewport })
               <div
                 v-if="show_close_button"
                 data-testid="dialog-card__close-rail"
-                class="dock-lane-app:overlay-downgrade:fixed dock-lane-app:overlay-downgrade:top-[env(safe-area-inset-top)] dock-lane-app:overlay-downgrade:right-[env(safe-area-inset-right)] dock-lane-app:overlay-downgrade:flex dock-lane-app:overlay-downgrade:h-[calc(var(--header-height)-env(safe-area-inset-top))] dock-lane-app:overlay-downgrade:w-(--dock-lane-width) dock-lane-app:overlay-downgrade:items-center dock-lane-app:overlay-downgrade:justify-center"
+                class="dock-lane-app:overlay-downgrade:fixed dock-lane-app:overlay-downgrade:top-[env(safe-area-inset-top)] dock-lane-app:overlay-downgrade:right-(--dock-box-end) dock-lane-app:overlay-downgrade:flex dock-lane-app:overlay-downgrade:h-[calc(var(--header-height)-env(safe-area-inset-top))] dock-lane-app:overlay-downgrade:w-(--dock-lane-width) dock-lane-app:overlay-downgrade:items-center dock-lane-app:overlay-downgrade:justify-center"
               >
                 <ui-button
                   neutral
