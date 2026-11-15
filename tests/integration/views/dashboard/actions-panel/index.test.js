@@ -35,7 +35,8 @@ vi.mock('@/sfx/bus', () => ({
   emitHoverSfx: vi.fn()
 }))
 
-vi.mock('@/layout-context/context', () => ({
+vi.mock('@/layout-context/context', async (importOriginal) => ({
+  ...(await importOriginal()),
   useLayoutContext: () => ({ answer: mockLayoutAnswer })
 }))
 

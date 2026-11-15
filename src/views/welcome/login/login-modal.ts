@@ -1,4 +1,4 @@
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import LoginSheet from './sheet.vue'
 
 /** Opens the login dialog as a mobile sheet on small viewports. */

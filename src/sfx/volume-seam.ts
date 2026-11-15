@@ -1,6 +1,5 @@
 import player from './player'
-import { toBusVolumes } from '@/utils/member/preferences'
-import type { ResolvedMemberPreferences } from '@/utils/member/preferences'
+import { toBusVolumes, type ResolvedMemberPreferences } from '@/utils/member/preferences'
 
 // The one door between what the member set on the audio screen and what the
 // player actually plays at. Nothing outside this module reaches the player.

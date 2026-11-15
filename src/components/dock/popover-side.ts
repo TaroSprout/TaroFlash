@@ -1,4 +1,4 @@
-import type { LayoutMode } from '@/layout-context/frame-rule'
+import type { LayoutMode } from '@/layout-context'
 
 export type PopoverSide = 'above' | 'left' | 'none'
 

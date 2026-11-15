@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton, { type ButtonProps } from '@/components/ui-kit/button.vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
-import OverlayLayer from '@/overlay/layer.vue'
-import type { PlacementOption } from '@/overlay/types'
+import { OverlayLayer, type PlacementOption } from '@/overlay'
 import PageSettingsPanel from './page-settings-panel.vue'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { inject, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ButtonProps } from '@/components/ui-kit/button.vue'
 
 type PageSettingsProps = {
   size?: ButtonProps['size']

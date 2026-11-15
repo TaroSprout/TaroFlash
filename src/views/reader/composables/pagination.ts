@@ -1,7 +1,9 @@
-import { computed, toValue } from 'vue'
-import type { ComputedRef, MaybeRefOrGetter } from 'vue'
-import type { MeasuredWord } from '@/utils/reader/pagination'
-import { foldAnchored, pageIndexOfWord as pageIndexIn } from '@/utils/reader/pagination'
+import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
+import {
+  type MeasuredWord,
+  foldAnchored,
+  pageIndexOfWord as pageIndexIn
+} from '@/utils/reader/pagination'
 import { spreadKeys, spreadOfPage } from '@/utils/reader/spread'
 
 export type PaginationOptions = {
