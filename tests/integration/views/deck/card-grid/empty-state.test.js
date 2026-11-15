@@ -20,7 +20,8 @@ const { roomy, atLeastMock, useColumnWidthMock } = vi.hoisted(() => {
 vi.mock('@/composables/ui/column-width', () => ({ useColumnWidth: useColumnWidthMock }))
 
 const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { value: null } }))
-vi.mock('@/layout-context/context', () => ({
+vi.mock('@/layout-context/context', async (importOriginal) => ({
+  ...(await importOriginal()),
   useLayoutContext: () => ({ answer: layoutAnswer })
 }))
 

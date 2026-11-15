@@ -10,10 +10,11 @@ vi.mock('@/composables/ui/media-query', () => ({
   useMatchMedia: () => ({ value: false })
 }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
-vi.mock('@/layout-context/context', async () => {
+vi.mock('@/layout-context/context', async (importOriginal) => {
+  const actual = await importOriginal()
   const { shallowRef } = await import('vue')
   const answer = shallowRef({ layout_mode: 'desktop' })
-  return { useLayoutContext: () => ({ answer }) }
+  return { ...actual, useLayoutContext: () => ({ answer }) }
 })
 vi.mock('@/composables/shortcuts', () => ({
   useShortcuts: () => ({ register: vi.fn() })
