@@ -75,6 +75,7 @@ function runAxisTween(
 
   void state.handle.done.then(() => {
     state.release()
+    state.release = NOOP
 
     if (gen !== state.generation) return
 
@@ -84,13 +85,38 @@ function runAxisTween(
   })
 }
 
-function drive(state: DriverState, axis: Axis, target: number, options: DriveOptions = {}) {
-  const el = state.box.value
+function drivenChange(settled: Promise<void>, cancel: () => void) {
+  return { settled, cancel }
+}
 
-  if (!el) return { settled: Promise.resolve(), cancel: NOOP }
+function cancelGeneration(state: DriverState) {
+  const gen = state.generation
 
-  stopCurrent(state)
+  return () => {
+    if (gen !== state.generation) return
 
+    stopCurrent(state)
+  }
+}
+
+function snapTo(
+  state: DriverState,
+  el: HTMLElement,
+  axis: Axis,
+  target: number,
+  options: DriveOptions
+) {
+  el.style[axis] = `${target}px`
+  finish(state, el, axis, options)
+}
+
+function startDrive(
+  state: DriverState,
+  el: HTMLElement,
+  axis: Axis,
+  target: number,
+  options: DriveOptions
+) {
   const settled = new Promise<void>((resolve) => {
     state.settle = resolve
   })
@@ -101,30 +127,32 @@ function drive(state: DriverState, axis: Axis, target: number, options: DriveOpt
   if (from === target) {
     if (options.handBack) el.style.removeProperty(axis)
     settleDriven(state)
-    return { settled, cancel: NOOP }
+    return drivenChange(settled, NOOP)
   }
 
   const reserved = reserveHeightTween()
 
   if (!reserved) {
-    el.style[axis] = `${target}px`
-    finish(state, el, axis, options)
-    return { settled, cancel: NOOP }
+    snapTo(state, el, axis, target, options)
+    return drivenChange(settled, NOOP)
   }
 
   state.release = reserved
-  const gen = state.generation
+  const cancel = cancelGeneration(state)
 
   runAxisTween(state, el, axis, [from, target], options)
 
-  return {
-    settled,
-    cancel: () => {
-      if (gen !== state.generation) return
+  return drivenChange(settled, cancel)
+}
 
-      stopCurrent(state)
-    }
-  }
+function drive(state: DriverState, axis: Axis, target: number, options: DriveOptions = {}) {
+  const el = state.box.value
+
+  if (!el) return drivenChange(Promise.resolve(), NOOP)
+
+  stopCurrent(state)
+
+  return startDrive(state, el, axis, target, options)
 }
 
 export function useStageDriver(box: Ref<HTMLElement | null>) {
