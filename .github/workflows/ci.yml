@@ -130,7 +130,7 @@ jobs:
 
   test:
     needs: changes
-    if: needs.changes.outputs.frontend == 'true' || github.event_name == 'push'
+    if: (needs.changes.outputs.frontend == 'true' && github.base_ref == 'master') || github.event_name == 'push'
     runs-on: ubuntu-24.04
 
     permissions:
