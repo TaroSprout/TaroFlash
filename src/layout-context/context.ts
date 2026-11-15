@@ -1,5 +1,11 @@
 import { computed, shallowRef, type ComputedRef, type Ref, type ShallowRef } from 'vue'
-import { isSameAnswer, type Insets, type LayoutAnswer, type Measurement } from './frame-rule'
+import {
+  isSameAnswer,
+  type Insets,
+  type LayoutAnswer,
+  type LayoutMode,
+  type Measurement
+} from './frame-rule'
 import { createMeasureScheduler, type MeasureApplied } from './measure-scheduler'
 import { createChipScheduler } from './chip-scheduler'
 import { createFrameBatch } from './frame-batch'
@@ -43,6 +49,7 @@ type DockGeometryState = {
   current: DockGeometry | null
   previous: DockGeometry | null
   layout: Layout | null
+  layout_mode: LayoutMode | null
   is_bottom_covered: boolean
 }
 
@@ -133,9 +140,14 @@ function nextGeometryState(
   is_bottom_covered: boolean
 ): DockGeometryState {
   const outgoing = last?.current ?? null
-  const inputs = { layout, is_bottom_covered }
+  const last_mode = last?.layout_mode ?? null
 
-  if (!layout) return { current: null, previous: outgoing, ...inputs }
+  if (!layout) {
+    return { current: null, previous: outgoing, layout, layout_mode: last_mode, is_bottom_covered }
+  }
+
+  const layout_mode = layout.answer.layout_mode
+  const inputs = { layout, layout_mode, is_bottom_covered }
 
   const status_chip = knownChip(layout, chip)
   const geometry = dockGeometry({
@@ -145,12 +157,15 @@ function nextGeometryState(
     status_chip,
     is_bottom_covered
   })
+
   const is_chip_move = last?.layout === layout && last.is_bottom_covered === is_bottom_covered
   const current = is_chip_move ? geometry : { ...geometry, move: 0 }
 
   if (last && outgoing && isSameGeometry(outgoing, current)) return { ...last, ...inputs }
 
-  return { current, previous: outgoing, ...inputs }
+  const previous = layout_mode === last_mode ? (last?.previous ?? null) : outgoing
+
+  return { current, previous, ...inputs }
 }
 
 function createLayoutInput(
