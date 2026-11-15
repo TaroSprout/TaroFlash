@@ -195,7 +195,8 @@ function nextGeometryState(
 function createLayoutInput(
   answer: ShallowRef<LayoutAnswer | null>,
   layout: ShallowRef<Layout | null>,
-  status_chip: ShallowRef<StatusChip | null>
+  status_chip: ShallowRef<StatusChip | null>,
+  cancelPendingChip: () => void
 ): MeasureApplied {
   return (measurement, next, cause) => {
     const measured = measuredOf(measurement)
@@ -213,7 +214,10 @@ function createLayoutInput(
     layout.value = { answer: resolved, measured, stale_chip }
     answer.value = resolved
 
-    if (is_rotation) status_chip.value = null
+    if (!is_rotation) return
+
+    cancelPendingChip()
+    status_chip.value = null
   }
 }
 
@@ -223,9 +227,9 @@ export function createLayoutContext(measurer: Measurer): void {
   const status_chip = shallowRef<StatusChip | null>(null)
   const is_bottom_covered = shallowRef(false)
 
-  const on_layout = createLayoutInput(answer, layout, status_chip)
-  const scheduler = createMeasureScheduler(on_layout)
   const chip_scheduler = createChipScheduler(status_chip)
+  const on_layout = createLayoutInput(answer, layout, status_chip, chip_scheduler.cancel)
+  const scheduler = createMeasureScheduler(on_layout)
   const cover_input = createCoverInput(is_bottom_covered)
   const dock_geometry = createDockGeometry(layout, status_chip, is_bottom_covered)
 
