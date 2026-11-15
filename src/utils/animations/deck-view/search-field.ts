@@ -1,8 +1,12 @@
 import { gsap } from 'gsap'
-import type { DriveWidth } from '@/components/layout-kit/stage/use-stage-height'
 
 const DURATION = 0.3
 const EASE = 'power3.out'
+
+type DriveWidth = (
+  target: number,
+  options: { duration: number; ease: string }
+) => { settled: Promise<void> }
 
 /** Reveal the search input by widening it from 0 to `width`px through the stage width driver as it fades in. */
 export function expandSearchInput(

@@ -7,7 +7,7 @@ import { popScrimReveal } from '@/utils/animations/scrim-reveal'
 import { emitSfx } from '@/sfx/bus'
 import { useLocalRef } from '@/composables/storage/local-ref'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
-import { useStageHeight } from '@/components/layout-kit/stage/use-stage-height'
+import { useStageDriver } from '@/components/layout-kit/stage/use-stage-driver'
 
 defineSlots<{
   default(): any
@@ -35,7 +35,7 @@ const badge_content = useTemplateRef<HTMLElement>('badge_content')
 const fields = useTemplateRef<HTMLElement>('fields')
 const fields_content = useTemplateRef<HTMLElement>('fields_content')
 
-const { driveHeight } = useStageHeight(fields, fields_content, { active: () => false })
+const { driveHeight } = useStageDriver(fields)
 
 function toggleRevealed() {
   if (!scrim.value || !badge_content.value || !fields.value || !fields_content.value) return

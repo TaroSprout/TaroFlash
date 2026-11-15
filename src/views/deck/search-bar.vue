@@ -7,7 +7,7 @@ import { emitSfx } from '@/sfx/bus'
 import { cardSearchKey } from '@/views/deck/composables'
 import { expandSearchInput, collapseSearchInput } from '@/utils/animations/deck-view/search-field'
 import { usePinScrollWhileTyping } from '@/composables/ui/pin-scroll-while-typing'
-import { useStageHeight } from '@/components/layout-kit/stage/use-stage-height'
+import { useStageDriver } from '@/components/layout-kit/stage/use-stage-driver'
 
 type SearchBarProps = {
   size?: 'sm' | 'base' | 'lg' | 'xl'
@@ -36,7 +36,7 @@ const field = shallowRef<HTMLElement | null>(null)
 
 usePinScrollWhileTyping(container)
 
-const { driveWidth } = useStageHeight(field, input, { active: () => false }) // only driveWidth's manual calls resize this box
+const { driveWidth } = useStageDriver(field)
 
 const draft = ref('')
 

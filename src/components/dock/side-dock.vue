@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import DockKey from './dock-key.vue'
 import BackKey from './back-key.vue'
 import { dockPillKeyEnter, dockPillKeyLeave } from '@/utils/animations/dock-pill'
-import { useStageHeight } from '@/components/layout-kit/stage/use-stage-height'
+import { useStageDriver } from '@/components/layout-kit/stage/use-stage-driver'
 import { dockSlotKey, type DockSlot } from './resolve'
 
 type SideDockProps = {
@@ -16,10 +16,9 @@ const { back_key, top, foot } = defineProps<SideDockProps>()
 
 const top_pill = ref<HTMLElement | null>(null)
 const foot_pill = ref<HTMLElement | null>(null)
-const no_content = ref<HTMLElement | null>(null)
 
-const { driveHeight: driveTopPill } = useStageHeight(top_pill, no_content)
-const { driveHeight: driveFootPill } = useStageHeight(foot_pill, no_content)
+const { driveHeight: driveTopPill } = useStageDriver(top_pill)
+const { driveHeight: driveFootPill } = useStageDriver(foot_pill)
 
 const top_enter = dockPillKeyEnter(driveTopPill)
 const top_leave = dockPillKeyLeave(driveTopPill)

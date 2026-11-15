@@ -1,10 +1,6 @@
 import { motion } from '@/utils/motion/driver'
 import type { Ref } from 'vue'
 import type { Motion } from '@/utils/motion/types'
-import type {
-  DriveHeightOptions,
-  DrivenHeightChange
-} from '@/components/layout-kit/stage/use-stage-height'
 
 const ENTER_DURATION = 200
 const LEAVE_DURATION = 150
@@ -12,7 +8,8 @@ const SLIDE = 48
 
 type Direction = Ref<'forward' | 'back'>
 type Wrapper = Ref<HTMLElement | null>
-type DriveHeight = (target: number, options: DriveHeightOptions) => DrivenHeightChange
+type DriveHeightOptions = { duration: number; ease: string; handBack?: boolean }
+type DriveHeight = (target: number, options: DriveHeightOptions) => { settled: Promise<void> }
 
 /**
  * Slides a tab in or out, the way drilling into a menu and backing out of it
@@ -49,14 +46,11 @@ export function tabSlideEnter(
 ): Motion {
   return motion(
     (el, ctx) => {
-      const box = wrapper.value
-      if (box) {
-        const { settled } = driveHeight(el.scrollHeight, {
+      if (wrapper.value) {
+        driveHeight(el.scrollHeight, {
           duration: ctx.duration(ENTER_DURATION),
-          ease: ctx.ease('out')
-        })
-        void settled.then(() => {
-          box.style.height = ''
+          ease: ctx.ease('out'),
+          handBack: true
         })
       }
 
