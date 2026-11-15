@@ -10,7 +10,9 @@ type BottomDockProps = {
 
 const { dock_slots } = defineProps<BottomDockProps>()
 
-const row = computed(() => {
+const row = computed(() => keyed(dock_slots))
+
+function keyed(dock_slots: DockSlot[]) {
   const seen = new Map<string, number>()
 
   return dock_slots.map((dock_slot) => {
@@ -24,7 +26,7 @@ const row = computed(() => {
       is_main: dock_slot.kind === 'key' && !!dock_slot.main
     }
   })
-})
+}
 
 function slotIdentity(dock_slot: DockSlot) {
   if (dock_slot.kind !== 'key') return dock_slot.kind
