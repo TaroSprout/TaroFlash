@@ -8,7 +8,7 @@ src/layout-context/context.ts :: type ChipSink :: export type ChipSink = (chip: 
 src/layout-context/context.ts :: type MeasureCause :: export type MeasureCause = 'rotation'
 src/layout-context/context.ts :: type MeasureSink :: export type MeasureSink = (measurement: Measurement, cause?: MeasureCause) => void
 src/layout-context/context.ts :: type Measurer :: export type Measurer = { start: (on_measure: MeasureSink, on_chip?: ChipSink) => void stop: () => void }
-src/layout-context/context.ts :: type StatusChip :: export type StatusChip = { x: number y: number width: number height: number duration?: number }
+src/layout-context/context.ts :: type StatusChip :: export type StatusChip = { x: number y: number width: number height: number duration?: number axis_x?: number }
 src/layout-context/context.ts :: useDockGeometry: () => { geometry: Readonly<Ref<DockGeometry | null, DockGeometry | null>>; previous: Readonly<Ref<DockGeometry | null, DockGeometry | null>>; }
 src/layout-context/context.ts :: useLayoutContext: () => { answer: Readonly<Ref<LayoutAnswer | null, LayoutAnswer | null>>; status_chip: Readonly<Ref<StatusChip | null, StatusChip | null>>; }
 src/layout-context/dock-geometry.ts :: dockGeometry: (input: DockGeometryInput) => DockGeometry
@@ -30,9 +30,9 @@ src/layout-context/frame-rule.ts :: type DockLane :: export type DockLane = 'non
 src/layout-context/frame-rule.ts :: type Insets :: export type Insets = { top: number; right: number; bottom: number; left: number }
 src/layout-context/frame-rule.ts :: type LayoutAnswer :: export type LayoutAnswer = { layout_mode: LayoutMode dock_lane: DockLane has_top_status_bar: boolean camera_corner: CameraCorner }
 src/layout-context/frame-rule.ts :: type LayoutMode :: export type LayoutMode = 'bottom-dock' | 'side-dock' | 'desktop'
-src/layout-context/frame-rule.ts :: type Measurement :: export type Measurement = { width: number insets: Insets }
-src/layout-context/measure-scheduler.ts :: createMeasureScheduler: (answer: ShallowRef<LayoutAnswer | null>, on_apply: MeasureApplied) => MeasureScheduler
-src/layout-context/measure-scheduler.ts :: type MeasureApplied :: export type MeasureApplied = (measurement: Measurement) => void
+src/layout-context/frame-rule.ts :: type Measurement :: export type Measurement = { width: number insets: Insets viewport_height?: number }
+src/layout-context/measure-scheduler.ts :: createMeasureScheduler: (on_apply: MeasureApplied) => MeasureScheduler
+src/layout-context/measure-scheduler.ts :: type MeasureApplied :: export type MeasureApplied = ( measurement: Measurement, answer: LayoutAnswer, cause?: MeasureCause ) => void
 src/layout-context/measure-scheduler.ts :: type MeasureScheduler :: export type MeasureScheduler = { onMeasure: (measurement: Measurement, cause?: MeasureCause) => void cancel: () => void }
 src/layout-context/measurers/native.ts :: createNativeMeasurer: () => Measurer
 src/layout-context/measurers/native.ts :: parseReport: (value: unknown) => NativeReport | undefined
