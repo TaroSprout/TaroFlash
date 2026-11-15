@@ -449,6 +449,68 @@ describe('AppWindow', () => {
     below.unmount()
   })
 
+  describe('close slot under an app dock lane', () => {
+    function mountUnderLane(dock_lane) {
+      const Parent = defineComponent({
+        setup() {
+          return () =>
+            h(
+              'div',
+              {
+                'data-sheet-below': '208',
+                'data-dock-lane': dock_lane,
+                style:
+                  'display: flex; flex-direction: column; min-height: 800px; --dock-box-end: 20px; --dock-lane-width: 107px'
+              },
+              h(AppWindow)
+            )
+        }
+      })
+      return mount(Parent, {
+        attachTo: document.body,
+        global: {
+          stubs: { UiButton: UiButtonStub },
+          provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
+        }
+      })
+    }
+
+    const closeSlotStyle = (wrapper) =>
+      getComputedStyle(wrapper.find('[data-testid="app-window__close-slot"]').element)
+
+    test('once flush, the close slot is centred in the dock lane using the published box end and lane width', async () => {
+      await page.viewport(700, 800)
+      const wrapper = mountUnderLane('app')
+
+      const style = closeSlotStyle(wrapper)
+
+      expect(style.right).toBe('20px')
+      expect(style.width).toBe('107px')
+      expect(style.justifyContent).toBe('center')
+      wrapper.unmount()
+    })
+
+    test('without an app dock lane the close slot keeps its left corner', async () => {
+      await page.viewport(700, 800)
+      const wrapper = mountUnderLane('os')
+
+      const style = closeSlotStyle(wrapper)
+
+      expect(style.left).toBe('0px')
+      expect(style.width).not.toBe('107px')
+      wrapper.unmount()
+    })
+
+    test('above the flush point the close slot ignores the dock lane', async () => {
+      await page.viewport(900, 800)
+      const wrapper = mountUnderLane('app')
+
+      expect(closeSlotStyle(wrapper).left).toBe('0px')
+      expect(closeSlotStyle(wrapper).width).not.toBe('107px')
+      wrapper.unmount()
+    })
+  })
+
   // ── scroll_body prop ─────────────────────────────────────────
   // The body becomes the scrolling region only when opted in, and the header
   // fill (an opaque strip meant to occlude a lowered overlay) must not render

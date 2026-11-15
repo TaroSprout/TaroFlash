@@ -1,8 +1,9 @@
 import '@/styles/main.css'
 
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount, shallowMount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
+import { page } from 'vite-plus/test/browser/context'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -343,6 +344,68 @@ describe('DialogCard', () => {
   })
 
   // ── show_close_button ────────────────────────────────────────────────────────
+
+  describe('close rail under an app dock lane', () => {
+    let host
+
+    function mountUnderLane(dock_lane) {
+      const Parent = defineComponent({
+        setup() {
+          return () =>
+            h(
+              'div',
+              {
+                'data-sheet-below': '208',
+                'data-dock-lane': dock_lane,
+                style: '--dock-box-end: 20px; --dock-lane-width: 107px'
+              },
+              h(DialogCard)
+            )
+        }
+      })
+      host = mount(Parent, {
+        attachTo: document.body,
+        global: {
+          stubs: { UiButton: UiButtonStub, DialogCardHeader: false },
+          provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ placement }) }
+        }
+      })
+    }
+
+    const railStyle = () =>
+      getComputedStyle(host.find('[data-testid="dialog-card__close-rail"]').element)
+
+    afterEach(async () => {
+      host?.unmount()
+      host = undefined
+      await page.viewport(414, 896)
+    })
+
+    test('once downgraded, the rail is fixed to the dock lane using the published box end and lane width', async () => {
+      await page.viewport(700, 800)
+      mountUnderLane('app')
+
+      const style = railStyle()
+
+      expect(style.position).toBe('fixed')
+      expect(style.right).toBe('20px')
+      expect(style.width).toBe('107px')
+    })
+
+    test('without an app dock lane the rail stays in the header flow', async () => {
+      await page.viewport(700, 800)
+      mountUnderLane('os')
+
+      expect(railStyle().position).not.toBe('fixed')
+    })
+
+    test('above the downgrade point the rail stays in the header flow', async () => {
+      await page.viewport(900, 800)
+      mountUnderLane('app')
+
+      expect(railStyle().position).not.toBe('fixed')
+    })
+  })
 
   describe('show_close_button', () => {
     test('defaults to true — renders the fallback header close button when a title/no header slot is given', () => {

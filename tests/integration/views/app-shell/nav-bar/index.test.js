@@ -189,10 +189,10 @@ describe('NavBar — logo placement', () => {
     expect(parseFloat(getComputedStyle(lockup()).left)).toBeCloseTo(bar_width / 2, 0)
   })
 
-  test('side-dock mode pins the logo to the lane edge', () => {
+  test('side-dock mode centres the logo on the lane centre', () => {
     setMode('side-dock')
     mountNavBar({ 'data-layout-mode': 'side-dock' })
-    host.style.setProperty('--dock-lane-width', '80px')
+    host.style.setProperty('--dock-lane-centre', '40px')
 
     expect(getComputedStyle(lockup()).position).toBe('absolute')
     expect(getComputedStyle(lockup()).right).toBe('40px')
@@ -218,10 +218,10 @@ describe('NavBar — logo placement', () => {
     expect(parseFloat(getComputedStyle(lockup()).left)).toBeCloseTo(bar_width / 2, 0)
   })
 
-  test('an app dock lane without a top status bar still pins the logo to the lane edge', () => {
+  test('an app dock lane without a top status bar still centres the logo on the lane centre', () => {
     setMode('side-dock')
     mountNavBar({ 'data-layout-mode': 'side-dock', 'data-dock-lane': 'app' })
-    host.style.setProperty('--dock-lane-width', '80px')
+    host.style.setProperty('--dock-lane-centre', '40px')
 
     expect(getComputedStyle(lockup()).right).toBe('40px')
   })
