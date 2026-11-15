@@ -7,16 +7,10 @@ import { page } from 'vite-plus/test/browser/context'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
-import { CHIP } from '@tests/helpers/status-chip'
-import { inlineStyleOf } from '@tests/helpers/inline-style'
 
-const { status_chip, answer } = vi.hoisted(() => {
-  const status_chip = { value: null }
-  const answer = { value: { layout_mode: 'side-dock' } }
-  return { status_chip, answer }
-})
+const { answer } = vi.hoisted(() => ({ answer: { value: { layout_mode: 'side-dock' } } }))
 vi.mock('@/layout-context/context', () => ({
-  useLayoutContext: () => ({ status_chip, answer })
+  useLayoutContext: () => ({ answer })
 }))
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -84,7 +78,6 @@ const labelsIn = (testid) =>
     .map((button) => button.attributes('aria-label'))
 
 beforeEach(() => {
-  status_chip.value = null
   answer.value = { layout_mode: 'side-dock' }
   mountOverlayLayers()
 })
@@ -143,7 +136,12 @@ describe('SideDock — groups', () => {
   })
 
   test('puts the top group above the foot group', () => {
+    const frame = document.createElement('div')
+    frame.style.cssText =
+      'position:relative;height:600px;width:300px;--dock-box-top:0px;--dock-box-bottom:0px;--dock-box-end:0px;--dock-lane-width:100px;--dock-axis:50px'
+    document.body.appendChild(frame)
     mountDock({ top: [key('a')], foot: [key('b')] })
+    frame.appendChild(wrapper.element)
 
     const top = wrapper.get('[data-testid="side-dock__top"]').element.getBoundingClientRect()
     const foot = wrapper.get('[data-testid="side-dock__foot"]').element.getBoundingClientRect()
@@ -172,61 +170,53 @@ describe('SideDock — main keys', () => {
   })
 })
 
-describe('SideDock — status chip', () => {
-  const styleOf = (name) => inlineStyleOf(wrapper, '[data-testid="side-dock"]', name)
+describe('SideDock — key identity', () => {
+  const slotNodes = (testid) =>
+    wrapper
+      .get(`[data-testid="${testid}"]`)
+      .findAll('[data-testid="side-dock__slot"]')
+      .map((slot) => slot.element)
 
-  test('with no chip it sets only the fallback move time', () => {
-    mountDock()
+  test('reordering the top keys moves their elements rather than recreating them', async () => {
+    const a = key('a')
+    const b = key('b')
+    mountDock({ top: [a, b] })
+    const [node_a, node_b] = slotNodes('side-dock__top')
 
-    expect(styleOf('--status-chip-move')).toBe('0.5s')
-    expect(styleOf('--status-chip-shift')).toBe('')
-    expect(styleOf('--status-chip-top')).toBe('')
-    expect(styleOf('--status-chip-bottom')).toBe('')
+    await wrapper.setProps({ top: [b, a] })
+
+    expect(slotNodes('side-dock__top')).toEqual([node_b, node_a])
   })
 
-  test('a chip with a move time uses it for the move', () => {
-    status_chip.value = { ...CHIP, duration: 0.25 }
-    mountDock()
+  test('reordering the foot keys moves their elements rather than recreating them', async () => {
+    const a = key('a')
+    const b = key('b')
+    mountDock({ foot: [a, b] })
+    const [node_a, node_b] = slotNodes('side-dock__foot')
 
-    expect(styleOf('--status-chip-move')).toBe('0.25s')
+    await wrapper.setProps({ foot: [b, a] })
+
+    expect(slotNodes('side-dock__foot')).toEqual([node_b, node_a])
   })
 
-  test('a chip without a move time falls back to the default move', () => {
-    status_chip.value = { ...CHIP }
-    mountDock()
+  test('two identical keys in one group both render, each with its own element', () => {
+    mountDock({ top: [key('a'), key('a')] })
 
-    expect(styleOf('--status-chip-move')).toBe('0.5s')
+    const nodes = slotNodes('side-dock__top')
+
+    expect(nodes).toHaveLength(2)
+    expect(nodes[0]).not.toBe(nodes[1])
   })
 
-  test('a chip in the upper half starts the dock below the chip', () => {
-    status_chip.value = { ...CHIP }
-    mountDock()
+  test('a duplicated key keeps the element of its first occurrence when a third is added', async () => {
+    const dup = key('a')
+    mountDock({ top: [dup, dup] })
+    const [first, second] = slotNodes('side-dock__top')
 
-    expect(styleOf('--status-chip-shift')).toBe(
-      `calc(${CHIP.x + CHIP.width / 2}px - 100vw + env(safe-area-inset-right) / 2)`
-    )
-    expect(styleOf('--status-chip-top')).toBe(
-      `max(0px, ${CHIP.y + CHIP.height}px - var(--header-height))`
-    )
-    expect(styleOf('--status-chip-bottom')).toBe('')
-  })
+    await wrapper.setProps({ top: [dup, dup, key('b')] })
 
-  test('a chip at the lane foot ends the dock above the chip', () => {
-    status_chip.value = { ...CHIP, y: 800 }
-    mountDock()
-
-    expect(styleOf('--status-chip-shift')).toBe(
-      `calc(${CHIP.x + CHIP.width / 2}px - 100vw + env(safe-area-inset-right) / 2)`
-    )
-    expect(styleOf('--status-chip-bottom')).toBe('max(0px, 100dvh - 800px)')
-    expect(styleOf('--status-chip-top')).toBe('')
-  })
-
-  test('a chip exactly at the vertical midpoint counts as upper half', () => {
-    status_chip.value = { ...CHIP, y: window.innerHeight / 2 - CHIP.height / 2 }
-    mountDock()
-
-    expect(styleOf('--status-chip-top')).not.toBe('')
-    expect(styleOf('--status-chip-bottom')).toBe('')
+    const nodes = slotNodes('side-dock__top')
+    expect(nodes.slice(0, 2)).toEqual([first, second])
+    expect(nodes).toHaveLength(3)
   })
 })

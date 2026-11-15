@@ -1,0 +1,150 @@
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { flushPromises } from '@vue/test-utils'
+
+const { mockPin, state } = vi.hoisted(() => ({
+  mockPin: vi.fn(),
+  state: { tl: null, options: null, resolveDone: null }
+}))
+
+vi.mock('@/utils/motion/driver', () => ({
+  motion: (build, options) => (el) => {
+    state.options = options
+    state.tl = { fromTo: vi.fn(), to: vi.fn() }
+    build(el, {
+      tl: state.tl,
+      duration: (value) => value / 1000,
+      ease: (value) => `ease-${value}`
+    })
+
+    return {
+      done: new Promise((resolve) => {
+        state.resolveDone = resolve
+      })
+    }
+  }
+}))
+
+vi.mock('@/utils/animations/pin-out-of-flow', () => ({ pinOutOfFlow: mockPin }))
+
+import { dockPillKeyEnter, dockPillKeyLeave } from '@/utils/animations/dock-pill'
+
+let pill
+let keys
+
+function box(height) {
+  const el = document.createElement('div')
+  Object.defineProperty(el, 'offsetHeight', { configurable: true, get: () => height })
+  return el
+}
+
+function buildPill({ pill_height = 100, keys_height = 80, row_gap = '10px' } = {}) {
+  pill = box(pill_height)
+  keys = box(keys_height)
+  keys.style.display = 'flex'
+  keys.style.flexDirection = 'column'
+  keys.style.rowGap = row_gap
+  pill.appendChild(keys)
+  document.body.appendChild(pill)
+}
+
+function addKey(height = 30) {
+  const el = box(height)
+  keys.appendChild(el)
+  return el
+}
+
+function fakeDrive() {
+  let settle
+  const driveHeight = vi.fn(() => ({
+    settled: new Promise((resolve) => {
+      settle = resolve
+    })
+  }))
+
+  return { driveHeight, settle: () => settle() }
+}
+
+beforeEach(() => {
+  mockPin.mockReset()
+  state.tl = null
+  state.options = null
+})
+
+afterEach(() => {
+  pill?.remove()
+  pill = undefined
+})
+
+describe('dockPillKeyEnter', () => {
+  test('fades the key in from 0 to 1 and clears its inline style on completion', () => {
+    buildPill()
+    const { driveHeight } = fakeDrive()
+    const el = addKey()
+
+    dockPillKeyEnter(driveHeight)(el, vi.fn())
+
+    expect(state.tl.fromTo).toHaveBeenCalledWith(
+      el,
+      { opacity: 0 },
+      { opacity: 1, duration: 0.15, ease: 'ease-out' },
+      0
+    )
+    expect(state.options).toEqual({ clearOnComplete: true })
+  })
+
+  test('signals done only after both the fade and the pill resize have finished', async () => {
+    buildPill()
+    const { driveHeight, settle } = fakeDrive()
+    const done = vi.fn()
+    const el = addKey()
+
+    dockPillKeyEnter(driveHeight)(el, done)
+    state.resolveDone()
+    await flushPromises()
+    expect(done).not.toHaveBeenCalled()
+
+    settle()
+    await flushPromises()
+    expect(done).toHaveBeenCalledOnce()
+  })
+})
+
+describe('dockPillKeyLeave', () => {
+  test('makes the leaving key inert and pins it out of flow, frozen, before measuring', () => {
+    buildPill()
+    const { driveHeight } = fakeDrive()
+    const el = addKey()
+
+    dockPillKeyLeave(driveHeight)(el, vi.fn())
+
+    expect(el.inert).toBe(true)
+    expect(mockPin).toHaveBeenCalledWith(el, { freeze: true })
+  })
+
+  test('fades the key out and snaps to completion if interrupted', () => {
+    buildPill()
+    const { driveHeight } = fakeDrive()
+    const el = addKey()
+
+    dockPillKeyLeave(driveHeight)(el, vi.fn())
+
+    expect(state.tl.to).toHaveBeenCalledWith(el, { opacity: 0, duration: 0.15, ease: 'ease-in' })
+    expect(state.options).toEqual({ interrupt: 'snap-complete' })
+  })
+
+  test('signals done only after both the fade and the pill resize have finished', async () => {
+    buildPill()
+    const { driveHeight, settle } = fakeDrive()
+    const done = vi.fn()
+    const el = addKey()
+
+    dockPillKeyLeave(driveHeight)(el, done)
+    settle()
+    await flushPromises()
+    expect(done).not.toHaveBeenCalled()
+
+    state.resolveDone()
+    await flushPromises()
+    expect(done).toHaveBeenCalledOnce()
+  })
+})

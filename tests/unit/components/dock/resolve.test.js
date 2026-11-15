@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { resolveDock } from '@/components/dock/resolve'
+import { resolveDock, dockSlotKey } from '@/components/dock/resolve'
 
 const key = (label, main = false) => ({
   kind: 'key',
@@ -122,5 +122,48 @@ describe('resolveDock', () => {
 
       expect(resolved.bottom_dock[0].key.icon_only).toBeUndefined()
     })
+  })
+})
+
+describe('dockSlotKey', () => {
+  const press = (label, icon = 'plus') => ({
+    kind: 'key',
+    key: { icon, label, onPress: () => {} }
+  })
+  const popover = (name, icon = 'plus') => ({
+    kind: 'key',
+    key: { icon, label: 'ignored', popover: name }
+  })
+
+  test('the taro-phone and more slots key by their kind', () => {
+    expect(dockSlotKey({ kind: 'taro-phone' })).toBe('taro-phone')
+    expect(dockSlotKey({ kind: 'more', items: [] })).toBe('more')
+  })
+
+  test('a press key keys by its label and icon', () => {
+    expect(dockSlotKey(press('Add', 'plus'))).toBe('key|press:Add|plus')
+  })
+
+  test('a popover key keys by its popover name and icon, not its label', () => {
+    expect(dockSlotKey(popover('page-settings', 'gear'))).toBe('key|popover:page-settings|gear')
+  })
+
+  test('the key is independent of the slot position, handler identity and main flag', () => {
+    const first = { ...press('Add'), main: true }
+    const second = press('Add')
+
+    expect(dockSlotKey(first)).toBe(dockSlotKey(second))
+  })
+
+  test('keys that differ in label, icon or kind differ', () => {
+    const keys = [
+      dockSlotKey(press('Add', 'plus')),
+      dockSlotKey(press('Edit', 'plus')),
+      dockSlotKey(press('Add', 'pencil')),
+      dockSlotKey(popover('Add', 'plus')),
+      dockSlotKey({ kind: 'more', items: [] })
+    ]
+
+    expect(new Set(keys).size).toBe(keys.length)
   })
 })
