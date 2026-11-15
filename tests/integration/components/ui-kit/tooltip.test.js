@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
-import { userEvent } from 'vitest/browser'
+import { userEvent } from 'vite-plus/test/browser'
 import UiTooltip from '@/components/ui-kit/tooltip.vue'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 

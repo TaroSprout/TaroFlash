@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount, flushPromises } from '@vue/test-utils'
-import { userEvent } from 'vitest/browser'
+import { userEvent } from 'vite-plus/test/browser'
 import { ref } from 'vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
 

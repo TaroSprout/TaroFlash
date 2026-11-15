@@ -1,15 +1,12 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeAll } from 'vite-plus/test'
 import { COLUMN_TOKENS, columnOf, variantOf } from '@/utils/width-lines'
-
-const { target } = vi.hoisted(() => ({ target: { path: '' } }))
 
 vi.mock('node:url', async (importOriginal) => {
   const actual = await importOriginal()
-  const fileURLToPathMock = vi.fn(() => target.path)
+  const fileURLToPathMock = vi.fn(() => '/tmp/column-tokens.gen.css')
   return {
     ...actual,
     fileURLToPath: fileURLToPathMock,
@@ -19,35 +16,20 @@ vi.mock('node:url', async (importOriginal) => {
 
 const COMMITTED_PATH = resolve(process.cwd(), 'src/styles/column-tokens.gen.css')
 
-let dir
-
-async function runGenerator() {
-  vi.resetModules()
-  vi.spyOn(console, 'log').mockImplementation(() => {})
-  await import('../../../scripts/gen-column-tokens-css.ts')
-}
-
-beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'column-tokens-'))
-  target.path = join(dir, 'column-tokens.gen.css')
-})
-
-afterEach(() => {
-  rmSync(dir, { recursive: true, force: true })
-  vi.restoreAllMocks()
-})
+let css
 
 describe('gen-column-tokens-css', () => {
-  test('committed column-tokens.gen.css matches what the generator produces from the token table', async () => {
-    await runGenerator()
+  beforeAll(async () => {
+    const { render } = await import('../../../scripts/gen-column-tokens-css.ts')
 
-    expect(readFileSync(target.path, 'utf-8')).toBe(readFileSync(COMMITTED_PATH, 'utf-8'))
+    css = render()
   })
 
-  test('emits a min and a max container variant per token against its own column', async () => {
-    await runGenerator()
-    const css = readFileSync(target.path, 'utf-8')
+  test('committed column-tokens.gen.css matches what the generator produces from the token table', () => {
+    expect(css).toBe(readFileSync(COMMITTED_PATH, 'utf-8'))
+  })
 
+  test('emits a min and a max container variant per token against its own column', () => {
     for (const [token, px] of Object.entries(COLUMN_TOKENS)) {
       const name = variantOf(token)
       const column = columnOf(token)
@@ -61,9 +43,7 @@ describe('gen-column-tokens-css', () => {
     }
   })
 
-  test('carries the generated-file header', async () => {
-    await runGenerator()
-
-    expect(readFileSync(target.path, 'utf-8')).toMatch(/^\/\* GENERATED FILE — DO NOT EDIT\./)
+  test('carries the generated-file header', () => {
+    expect(css).toMatch(/^\/\* GENERATED FILE — DO NOT EDIT\./)
   })
 })
