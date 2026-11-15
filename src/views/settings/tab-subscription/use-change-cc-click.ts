@@ -7,7 +7,7 @@ import {
   useSetDefaultPaymentMethodMutation,
   useDetachPaymentMethodMutation
 } from '@/api/billing'
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import { useNoticeStore } from '@/stores/notice-store'
 
 /**

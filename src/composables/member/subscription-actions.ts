@@ -4,7 +4,7 @@ import { useCancelSubscriptionMutation, useResumeSubscriptionMutation } from '@/
 import { useMemberDeckCountQuery } from '@/api/decks'
 import { useAlert } from '@/composables/alert'
 import { useNoticeStore } from '@/stores/notice-store'
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import Checkout from '@/components/billing/checkout-modal/index.vue'
 import { FREE_DECK_LIMIT } from '@/config/plans'
 

@@ -2,10 +2,10 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useStatusBarText } from '@/composables/ui/status-bar-text'
-import { useLayoutContext } from '@/layout-context/context'
-import { useResolvedDock } from '@/components/dock/declarations'
+import { useLayoutContext } from '@/layout-context'
+import { useResolvedDock } from '@/components/dock'
 import UiIcon from '@/components/ui-kit/icon.vue'
-import BackKey from '@/components/dock/back-key.vue'
+import { BackKey } from '@/components/dock'
 
 const route = useRoute()
 const { answer } = useLayoutContext()

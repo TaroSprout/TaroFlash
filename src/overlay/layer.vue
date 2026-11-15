@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import { overlayTarget, PASSIVE_LAYER } from '@/layout-context/overlay-layers'
+import { overlayTarget, PASSIVE_LAYER } from '@/layout-context'
 import { playEnter, playLeave } from '@/utils/animations/overlay'
 import { popoverFade, popoverPopIn, popoverPopOut } from '@/utils/animations/popover'
 import uid from '@/utils/uid'

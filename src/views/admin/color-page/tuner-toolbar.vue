@@ -5,8 +5,8 @@ import { buildExportText } from './export-text'
 import { injectColorTuner } from './use-color-tuner'
 import UiButton from '@/components/ui-kit/button.vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
-import OverlayLayer from '@/overlay/layer.vue'
-import type { PlacementOption } from '@/overlay/types'
+import { OverlayLayer } from '@/overlay'
+import type { PlacementOption } from '@/overlay'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 
 const { t } = useI18n()

@@ -1,5 +1,5 @@
 import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import ResetPasswordModal from './index.vue'
 
 /** Opens the post-recovery reset-password modal. */

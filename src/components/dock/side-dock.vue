@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import DockKey from './dock-key.vue'
 import BackKey from './back-key.vue'
 import { dockKeyFadeIn, dockKeyFadeOut } from '@/utils/animations/dock-keys'
-import { useLayoutContext, type StatusChip } from '@/layout-context/context'
+import { useLayoutContext, type StatusChip } from '@/layout-context'
 import type { DockSlot } from './resolve'
 
 type SideDockProps = {

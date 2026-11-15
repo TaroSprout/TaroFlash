@@ -9,7 +9,7 @@ import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import ScriptSelect from './script-select.vue'
 import { useStartLessonMutation, EdgeFunctionError } from '@/api/lessons'
 import type { LessonUploadProgress } from '@/api/lessons'
-import { useLayerContext } from '@/overlay/context'
+import { useLayerContext } from '@/overlay'
 
 export type UploadLessonResponse = Lesson | undefined
 

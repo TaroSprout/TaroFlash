@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { overlayTarget } from '@/layout-context/overlay-layers'
-import { useDockDeclaration } from '@/components/dock/declarations'
+import { overlayTarget } from '@/layout-context'
+import { useDockDeclaration } from '@/components/dock'
 import { computed, nextTick, onBeforeUnmount, provide, ref, useTemplateRef, watch } from 'vue'
 import { useLessonReader, lessonReaderKey } from './composables/lesson-reader'
 import { useReaderProgress } from './composables/reader-progress'

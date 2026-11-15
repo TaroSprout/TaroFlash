@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue'
-import { overlayTarget } from '@/layout-context/overlay-layers'
+import { overlayTarget } from '@/layout-context'
 import { useOverlayStore } from './stack'
 import { useOverlayGuards } from './behaviors/guards'
 import { useOverlayRecede } from './behaviors/recede'

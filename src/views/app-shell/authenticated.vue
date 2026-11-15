@@ -1,19 +1,19 @@
 <script setup lang="ts">
 import NavBar from '@/views/app-shell/nav-bar/index.vue'
 import TaroPhone from '@/components/taro-phone/index.vue'
-import Dock from '@/components/dock/dock.vue'
+import { Dock } from '@/components/dock'
 import RouteSkeleton from '@/views/app-shell/route-skeleton.vue'
-import AppFrame from '@/layout-context/app-frame.vue'
+import { AppFrame } from '@/layout-context'
 import { computed, onScopeDispose, watch } from 'vue'
 import { useRoute, type RouteRecordNameGeneric } from 'vue-router'
 import { useQueryCache } from '@pinia/colada'
 import { onRefresh, setRefreshable } from '@/platform/refresh'
-import { useOverlayStore } from '@/overlay/stack'
+import { useOverlayStore } from '@/overlay'
 import { useRouteTransition } from '@/composables/ui/route-transition'
 import { useResumeStudySession } from '@/views/study-session/composables/session-resume'
 import { useMemberStore } from '@/stores/member'
 import { usePendingDeletionNotice } from '@/composables/member/pending-deletion-notice'
-import { markScreenLoading, markScreenReady } from '@/components/dock/declarations'
+import { markScreenLoading, markScreenReady } from '@/components/dock'
 
 const { show_skeleton_overlay, onSuspensePending, onSuspenseResolve, onLeave, onEnter } =
   useRouteTransition()

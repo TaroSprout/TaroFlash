@@ -7,7 +7,7 @@ import { useUpsertDeckMutation } from '@/api/decks'
 // uninitialised when the view loads.
 import { DeckLimitError } from '@/api/decks/mutations/upsert'
 import { useAlert } from '@/composables/alert'
-import { useOverlay } from '@/overlay/open'
+import { useOverlay } from '@/overlay'
 import { useCan } from '@/composables/can'
 import { useNoticeStore } from '@/stores/notice-store'
 import Checkout from '@/components/billing/checkout-modal/index.vue'

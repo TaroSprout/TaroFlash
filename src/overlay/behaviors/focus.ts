@@ -1,5 +1,5 @@
 import { onScopeDispose, watch } from 'vue'
-import { focusContentArea } from '@/layout-context/content-focus'
+import { focusContentArea } from '@/layout-context'
 import { useOverlayStore } from '../stack'
 import type { Layer } from '../types'
 

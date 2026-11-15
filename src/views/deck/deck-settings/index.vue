@@ -11,7 +11,7 @@ import { useDeckEditor, deckEditorKey } from '@/composables/deck/editor'
 import { useDeckDangerActions, deckDangerActionsKey } from '@/composables/deck/danger-actions'
 import type { WindowLayout } from '@/components/layout-kit/paged-window/layout'
 import { useAlert } from '@/composables/alert'
-import { useLayerContext } from '@/overlay/context'
+import { useLayerContext } from '@/overlay'
 import DeckPinnedPreview from '@/components/deck/pinned-preview.vue'
 import PagedWindow, {
   type PagedWindowGroup,
