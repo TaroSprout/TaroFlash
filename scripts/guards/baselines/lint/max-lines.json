@@ -1,6 +1,5 @@
 {
   "src/api/session.ts": 1,
-  "src/components/ui-kit/popover.vue": 1,
   "src/composables/audio-reader/word-selection.ts": 1,
   "src/stores/session.ts": 1,
   "src/views/admin/color-page/use-color-tuner.ts": 1,

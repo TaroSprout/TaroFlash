@@ -1,1 +1,40 @@
-
+src/components/dock/declarations.ts :: markScreenLoading: (screen: ScreenName) => void
+src/components/dock/declarations.ts :: markScreenReady: (screen: ScreenName) => void
+src/components/dock/declarations.ts :: useDockDeclaration: (declare: () => DockDeclaration | undefined) => void
+src/components/dock/declarations.ts :: useResolvedDock: () => Readonly<Ref<ResolvedDock, ResolvedDock>>
+src/components/dock/popover-side.ts :: popoverSide: (mode: LayoutMode | undefined) => PopoverSide
+src/components/dock/popover-side.ts :: type PopoverSide :: export type PopoverSide = 'above' | 'left' | 'none'
+src/components/dock/popovers.ts :: isDockPopoverLive: (name: string) => boolean
+src/components/dock/popovers.ts :: isDockPopoverNamed: (name: string) => boolean
+src/components/dock/popovers.ts :: openDockPopover: (name: string, opener: HTMLElement | null) => void
+src/components/dock/popovers.ts :: pressDockPopover: (name: string, opener: HTMLElement | null) => void
+src/components/dock/popovers.ts :: type DockPopover :: export type DockPopover = { is_open: Readonly<Ref<boolean>> open: () => void close: () => void }
+src/components/dock/popovers.ts :: useDockKeyElement: (name: string) => Readonly<Ref<HTMLElement | null, HTMLElement | null>>
+src/components/dock/popovers.ts :: useDockKeyNames: (names: () => string[], element: Readonly<Ref<HTMLElement | null, HTMLElement | null>>) => void
+src/components/dock/popovers.ts :: useDockPopover: (name: string, panel: MaybeRefOrGetter<HTMLElement | null>) => DockPopover
+src/components/dock/popovers.ts :: useDockPopoverLayer: (name: string) => ComputedRef<Layer | undefined>
+src/components/dock/popovers.ts :: useDockPopoverOpener: (name: string, element: MaybeRefOrGetter<HTMLElement | null>) => void
+src/components/dock/portaled-panel-key.ts :: portaledPanelKey: InjectionKey<PortaledPanelContext>
+src/components/dock/portaled-panel-key.ts :: type PortaledPanelContext :: export type PortaledPanelContext = { close: () => void }
+src/components/dock/resolve.ts :: resolveDock: (declarations: DockDeclaration[]) => ResolvedDock
+src/components/dock/resolve.ts :: type DockDeclaration :: export type DockDeclaration = { back_key?: boolean bottom_dock?: DockSlot[] | null side_dock?: { top?: DockSlot[]; foot?: DockSlot[] } | null }
+src/components/dock/resolve.ts :: type DockKey :: export type DockKey = { icon: string label: string aria_label?: string icon_only?: boolean badge?: number | string palette?: DockPalette disabled?: boolean loading?: boolean } & ({ onPress: () => void } | { popover: string })
+src/components/dock/resolve.ts :: type DockMenuItem :: export type DockMenuItem = Pick<DockKey, 'icon' | 'label' | 'disabled'> & ({ onPick: (anchor: HTMLElement | null) => void } | { popover: string })
+src/components/dock/resolve.ts :: type DockPalette :: export type DockPalette = keyof typeof PALETTES | keyof typeof SEMANTIC_ALIASES
+src/components/dock/resolve.ts :: type DockSlot :: export type DockSlot = | { kind: 'taro-phone' } | { kind: 'more'; items: DockMenuItem[] } | { kind: 'key'; key: DockKey; main?: boolean }
+src/components/dock/resolve.ts :: type ResolvedDock :: export type ResolvedDock = { back_key: boolean bottom_dock: DockSlot[] | null side_dock: { top: DockSlot[]; foot: DockSlot[] } | null }
+src/components/dock/use-portaled-panel.ts :: type PanelPopover :: export type PanelPopover = 'page-settings' | 'import-sources'
+src/components/dock/use-portaled-panel.ts :: usePortaledPanel: (name: PanelPopover) => { root: Ref<HTMLElement | null, HTMLElement | null>; is_open: Readonly<Ref<boolean, boolean>>; open: () => void; close: () => void; }
+src/components/dock/anchored-popover.vue :: prop name: string
+src/components/dock/anchored-popover.vue :: prop keep_mounted?: boolean
+src/components/dock/anchored-popover.vue :: emit 'after-leave': []
+src/components/dock/anchored-popover.vue :: slot default(): unknown
+src/components/dock/back-key.vue :: prop look?: 'inverted' | 'faceless' | 'solid'
+src/components/dock/bottom-dock.vue :: prop dock_slots: DockSlot[]
+src/components/dock/dock-key.vue :: prop dock_slot: DockSlot
+src/components/dock/dock-key.vue :: prop vertical?: boolean
+src/components/dock/portaled-panel.vue :: prop name: PanelPopover
+src/components/dock/portaled-panel.vue :: slot default(): unknown
+src/components/dock/side-dock.vue :: prop back_key: boolean
+src/components/dock/side-dock.vue :: prop top: DockSlot[]
+src/components/dock/side-dock.vue :: prop foot: DockSlot[]
