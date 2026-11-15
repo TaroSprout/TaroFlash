@@ -14,11 +14,14 @@ vi.mock('@/composables/ui/media-query', () => ({
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: vi.fn() }))
 
-const { answer, dock_mode } = await vi.hoisted(async () => {
+const { answer, geometry, dock_mode } = await vi.hoisted(async () => {
   const { shallowRef } = await import('vue')
-  return { answer: shallowRef(null), dock_mode: { on: false } }
+  return { answer: shallowRef(null), geometry: shallowRef(null), dock_mode: { on: false } }
 })
-vi.mock('@/layout-context/context', () => ({ useLayoutContext: () => ({ answer }) }))
+vi.mock('@/layout-context/context', () => ({
+  useLayoutContext: () => ({ answer }),
+  useDockGeometry: () => ({ geometry, previous: { value: null } })
+}))
 vi.mock('@/composables/dock-mode', () => ({ isDockModeOn: () => dock_mode.on }))
 
 vi.mock('@/composables/ui/keyboard', async () => {

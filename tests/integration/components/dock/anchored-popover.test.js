@@ -31,6 +31,7 @@ vi.mock('@/utils/animations/popover', () => ({
   popoverPopOut: vi.fn(() => ({ done: Promise.resolve() }))
 }))
 
+import { overridable } from '@tests/helpers/overridable'
 import AnchoredPopover from '@/components/dock/anchored-popover.vue'
 import { popoverPopIn, popoverPopOut } from '@/utils/animations/popover'
 import {
@@ -315,13 +316,7 @@ describe('AnchoredPopover — side dock placement', () => {
 })
 
 describe('AnchoredPopover — dock geometry changes', () => {
-  const dockGeometry = (overrides) => ({
-    box_top: 76,
-    box_bottom: 0,
-    box_start: 800,
-    axis: 40,
-    ...overrides
-  })
+  const dockGeometry = overridable({ box_top: 76, box_bottom: 0, box_start: 800, axis: 40 })
 
   test('a side-dock box follows a key near the top when the dock box top moves down', async () => {
     placeKey({ left: 260, top: 100 })

@@ -51,20 +51,18 @@ vi.mock('@/utils/animations/list-item', () => ({
 }))
 
 import ListItemCard from '@/views/deck/card-editor/list-item-card.vue'
+import { overridable } from '@tests/helpers/overridable'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
 import { useNoticeStore } from '@/stores/notice-store'
 
-function makeCard(overrides = {}) {
-  return {
-    id: 1,
-    client_id: 'c1',
-    deck_id: 10,
-    front_text: 'Q',
-    back_text: 'A',
-    rank: 1000,
-    ...overrides
-  }
-}
+const makeCard = overridable({
+  id: 1,
+  client_id: 'c1',
+  deck_id: 10,
+  front_text: 'Q',
+  back_text: 'A',
+  rank: 1000
+})
 
 function makeProvide({ is_selecting = ref(false) } = {}) {
   return {

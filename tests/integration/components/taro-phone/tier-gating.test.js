@@ -13,7 +13,9 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
 vi.mock('@/layout-context/context', async () => {
   const { shallowRef } = await import('vue')
   const answer = shallowRef({ layout_mode: 'desktop' })
-  return { useLayoutContext: () => ({ answer }) }
+  const geometry = shallowRef(null)
+  const previous = shallowRef(null)
+  return { useLayoutContext: () => ({ answer }), useDockGeometry: () => ({ geometry, previous }) }
 })
 vi.mock('@/composables/shortcuts', () => ({
   useShortcuts: () => ({ register: vi.fn() })
