@@ -8,6 +8,7 @@ import { playwright } from './tests/browser-provider.ts'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import tailwindcss from '@tailwindcss/vite'
+import { lintBaselineOverrides } from './scripts/guards/lint-baseline.ts'
 
 export default defineConfig({
   server: {
@@ -32,10 +33,14 @@ export default defineConfig({
   lint: {
     ignorePatterns: ['dist/**', 'supabase/**'],
     jsPlugins: [
+      './scripts/lint-rules/chokepoint.js',
       './scripts/lint-rules/code-shape.js',
       './scripts/lint-rules/comment-authoring.js',
       './scripts/lint-rules/compositor-only.js',
-      './scripts/lint-rules/platform.js'
+      './scripts/lint-rules/layers.js',
+      './scripts/lint-rules/modules.js',
+      './scripts/lint-rules/platform.js',
+      './scripts/lint-rules/test-hygiene.js'
     ],
     options: {
       typeAware: true,
@@ -63,6 +68,15 @@ export default defineConfig({
         }
       },
       {
+        files: ['tests/**'],
+        rules: {
+          'test-hygiene/testing-pinia': 'error',
+          'test-hygiene/no-fixed-wait': 'error',
+          'test-hygiene/no-vm-read': 'error',
+          'test-hygiene/assertion-required': 'error'
+        }
+      },
+      {
         files: ['src/**'],
         rules: {
           'platform/only-in-platform': 'error'
@@ -71,13 +85,47 @@ export default defineConfig({
       {
         files: ['src/**'],
         rules: {
-          'no-nested-ternary': 'error',
-          'code-shape/blank-line-around-early-return': 'error'
+          'chokepoint/only-in-measurers': 'error',
+          'chokepoint/no-testid-selector': 'error',
+          'layers/one-way': 'error'
         }
-      }
+      },
+      {
+        files: ['src/**'],
+        rules: {
+          'no-nested-ternary': 'error',
+          'code-shape/blank-line-around-early-return': 'error',
+          'code-shape/no-nested-call-argument': 'error',
+          'code-shape/vue-script-order': 'error'
+        }
+      },
+      {
+        files: ['src/**'],
+        rules: {
+          'modules/public-entry': 'error'
+        }
+      },
+      {
+        files: ['src/**', 'scripts/**'],
+        rules: {
+          'max-lines': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
+          'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }]
+        }
+      },
+      ...lintBaselineOverrides()
     ],
     rules: {
       'no-console': 'warn',
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            { name: 'vite', message: "Import from 'vite-plus' instead." },
+            { name: 'vitest', message: "Import from 'vite-plus/test' instead." }
+          ],
+          patterns: [{ group: ['vitest/*'], message: "Import from 'vite-plus/test/*' instead." }]
+        }
+      ],
       'no-floating-promises': 'off',
       'max-depth': ['error', 2]
     }

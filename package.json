@@ -18,6 +18,7 @@
     "lint": "oxlint",
     "format": "vp fmt src/",
     "copy-tbd:check": "node scripts/copy-tbd-check.mjs",
+    "guards": "node scripts/guards/run.ts",
     "build:email-templates": "node scripts/build-email-templates.mjs",
     "gen:palette-css": "node scripts/gen-palette-css.ts",
     "gen:motion-css": "node scripts/gen-motion-css.ts",

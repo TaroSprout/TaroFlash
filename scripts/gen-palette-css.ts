@@ -66,12 +66,18 @@ function block(prefixes: string[], palette: string, rendition: PaletteRendition)
   return lines.join('\n')
 }
 
-const blocks = Object.entries(PALETTES).flatMap(([name, definition]) => [
-  block([''], name, definition.light),
-  block(["[data-mode='dark'] ", "[data-mode='dark']"], name, definition.dark)
-])
+export function render(): string {
+  const blocks = Object.entries(PALETTES).flatMap(([name, definition]) => [
+    block([''], name, definition.light),
+    block(["[data-mode='dark'] ", "[data-mode='dark']"], name, definition.dark)
+  ])
 
-writeFileSync(OUT, `${HEADER}\n${blocks.join('\n\n')}\n`)
+  return `${HEADER}\n${blocks.join('\n\n')}\n`
+}
 
-// eslint-disable-next-line no-console -- codegen CLI: status line is the intended output
-console.log(`Wrote ${Object.keys(PALETTES).length * 2} blocks to ${OUT}`)
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  writeFileSync(OUT, render())
+
+  // eslint-disable-next-line no-console -- codegen CLI: status line is the intended output
+  console.log(`Wrote ${Object.keys(PALETTES).length * 2} blocks to ${OUT}`)
+}

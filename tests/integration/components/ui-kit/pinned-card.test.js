@@ -7,7 +7,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { mount } from '@vue/test-utils'
 // `vite-plus/test` has no browser-interaction export; the real pointer that
 // drives :hover comes from the browser-mode runtime.
-import { userEvent } from 'vitest/browser'
+import { userEvent } from 'vite-plus/test/browser'
 import UiPinnedCard from '@/components/ui-kit/pinned-card.vue'
 
 const { mockEmitHoverSfx } = vi.hoisted(() => ({ mockEmitHoverSfx: vi.fn() }))

@@ -1,0 +1,15 @@
+{
+  "tests/helpers/scroll-settle.js": 1,
+  "tests/integration/components/card/index.test.js": 2,
+  "tests/integration/components/ui-kit/dropdown-button/caret.test.js": 2,
+  "tests/integration/components/ui-kit/pinned-card.test.js": 2,
+  "tests/integration/views/dashboard/dashboard-shell.test.js": 1,
+  "tests/integration/views/deck/card-editor/list.test.js": 1,
+  "tests/unit/composables/card-editor/card-list-controller.test.js": 1,
+  "tests/unit/composables/study-session/card-preview.test.js": 3,
+  "tests/unit/composables/study-session/session-cards.test.js": 14,
+  "tests/unit/composables/study-session/session-engine.test.js": 1,
+  "tests/unit/platform/refresh.test.js": 1,
+  "tests/unit/sfx/lifecycle.test.js": 1,
+  "tests/unit/views/app-shell/composables/page-anchor.test.js": 4
+}

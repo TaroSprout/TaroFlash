@@ -72,6 +72,7 @@ jobs:
 
     permissions:
       contents: read
+      pull-requests: read
 
     steps:
       - name: Checkout
@@ -83,7 +84,26 @@ jobs:
         run: pnpm exec vp lint
 
       - name: Run type-check
+        if: ${{ !cancelled() }}
         run: pnpm type-check
+
+      - name: Run structural guards
+        if: ${{ !cancelled() }}
+        run: node scripts/guards/run.ts
+
+      - name: Check allowlists only shrink
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json labels -q '.labels[].name' | grep -qx allowlist-reset; then
+            echo "allowlist-reset label present; skipping the shrink-only gate."
+            exit 0
+          fi
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          node scripts/guards/shrink-only.ts FETCH_HEAD
 
   # Deliberately unconditional — no paths filter, no `needs`. A required status
   # that skips is indistinguishable from one that passed.

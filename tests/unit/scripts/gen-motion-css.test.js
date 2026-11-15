@@ -3,18 +3,6 @@ import { resolve } from 'node:path'
 
 import { describe, test, expect, vi, beforeAll } from 'vite-plus/test'
 
-// Stub writeFileSync so the real generator runs and its output can be captured, never overwriting the committed file.
-const { writeFileSyncMock } = vi.hoisted(() => ({ writeFileSyncMock: vi.fn() }))
-vi.mock('node:fs', async (importOriginal) => {
-  const actual = await importOriginal()
-  return {
-    ...actual,
-    writeFileSync: writeFileSyncMock,
-    default: { ...actual.default, writeFileSync: writeFileSyncMock }
-  }
-})
-
-// import.meta.url isn't a real file:// URL under the test runner, so stub fileURLToPath to a throwaway path.
 vi.mock('node:url', async (importOriginal) => {
   const actual = await importOriginal()
   const fileURLToPathMock = vi.fn(() => '/tmp/motion.gen.css')
@@ -31,10 +19,9 @@ let regenerated
 
 describe('gen-motion-css', () => {
   beforeAll(async () => {
-    await import('../../../scripts/gen-motion-css.ts')
+    const { render } = await import('../../../scripts/gen-motion-css.ts')
 
-    expect(writeFileSyncMock).toHaveBeenCalledOnce()
-    regenerated = writeFileSyncMock.mock.calls[0][1]
+    regenerated = render()
   })
 
   test('committed motion.gen.css matches what the generator produces from the vocabulary', () => {
