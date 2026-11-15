@@ -32,9 +32,15 @@ function variant(name: string, include_height: boolean): string {
   return [`@custom-variant ${name} {`, ...rules, '}'].join('\n')
 }
 
-const css = [variant('overlay-downgrade', true), variant('overlay-downgrade-flush', false)]
+export function render(): string {
+  const css = [variant('overlay-downgrade', true), variant('overlay-downgrade-flush', false)]
 
-writeFileSync(OUT, `${css.join('\n\n')}\n`)
+  return `${css.join('\n\n')}\n`
+}
 
-// eslint-disable-next-line no-console -- codegen CLI: status line is the intended output
-console.log(`Wrote ${SHEET_POINTS.length} sheet points to ${OUT}`)
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  writeFileSync(OUT, render())
+
+  // eslint-disable-next-line no-console -- codegen CLI: status line is the intended output
+  console.log(`Wrote ${SHEET_POINTS.length} sheet points to ${OUT}`)
+}

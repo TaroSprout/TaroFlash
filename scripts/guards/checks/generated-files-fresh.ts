@@ -1,5 +1,7 @@
+import { render as renderColumnTokens } from '../../gen-column-tokens-css.ts'
 import { render as renderMotion } from '../../gen-motion-css.ts'
 import { render as renderPalettes } from '../../gen-palette-css.ts'
+import { render as renderSheetPoints } from '../../gen-sheet-points-css.ts'
 import { readRepoFile, trackedFiles } from '../files.ts'
 import type { GuardCheck, Violation } from '../types.ts'
 
@@ -11,7 +13,17 @@ type Generator = {
 
 const GENERATORS: Generator[] = [
   { file: 'src/styles/palettes.gen.css', script: 'gen:palette-css', render: renderPalettes },
-  { file: 'src/styles/motion.gen.css', script: 'gen:motion-css', render: renderMotion }
+  { file: 'src/styles/motion.gen.css', script: 'gen:motion-css', render: renderMotion },
+  {
+    file: 'src/styles/overlay-downgrade.gen.css',
+    script: 'gen:sheet-points-css',
+    render: renderSheetPoints
+  },
+  {
+    file: 'src/styles/column-tokens.gen.css',
+    script: 'gen:column-tokens-css',
+    render: renderColumnTokens
+  }
 ]
 
 function firstDifferingLine(expected: string, actual: string): number {

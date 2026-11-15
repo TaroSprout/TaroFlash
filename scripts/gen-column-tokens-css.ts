@@ -44,10 +44,16 @@ function tokenVariants(token: KnownColumnToken): string[] {
   ]
 }
 
-const theme = ['@theme {', ...tokens.map(themeLine), '}'].join('\n')
-const variants = tokens.flatMap(tokenVariants)
+export function render(): string {
+  const theme = ['@theme {', ...tokens.map(themeLine), '}'].join('\n')
+  const variants = tokens.flatMap(tokenVariants)
 
-writeFileSync(OUT, `${HEADER}\n${[theme, ...variants].join('\n\n')}\n`)
+  return `${HEADER}\n${[theme, ...variants].join('\n\n')}\n`
+}
 
-// eslint-disable-next-line no-console -- codegen CLI: status line is the intended output
-console.log(`Wrote ${tokens.length} column tokens to ${OUT}`)
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  writeFileSync(OUT, render())
+
+  // eslint-disable-next-line no-console -- codegen CLI: status line is the intended output
+  console.log(`Wrote ${tokens.length} column tokens to ${OUT}`)
+}
