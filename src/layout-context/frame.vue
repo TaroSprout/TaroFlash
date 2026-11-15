@@ -19,7 +19,8 @@ const previous_style = computed(() => {
     '--dock-prev-box-bottom': `${outgoing.box_bottom}px`,
     '--dock-prev-box-start': `${outgoing.box_start}px`,
     '--dock-prev-box-end': `${outgoing.box_end}px`,
-    '--dock-prev-axis': `${outgoing.axis}px`
+    '--dock-prev-axis': `${outgoing.axis}px`,
+    '--dock-prev-lane-width': `${outgoing.lane_width}px`
   }
 })
 

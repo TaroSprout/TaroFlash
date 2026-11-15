@@ -45,7 +45,7 @@ function keyed(group: DockSlot[]) {
 <template>
   <div
     data-testid="side-dock"
-    class="side-dock group/side-dock ui-kit-btn-tokens--xl absolute top-(--dock-box-top) bottom-(--dock-box-bottom) right-(--dock-box-end) data-[dock-box=previous]:top-(--dock-prev-box-top) data-[dock-box=previous]:bottom-(--dock-prev-box-bottom) data-[dock-box=previous]:right-(--dock-prev-box-end) w-(--dock-lane-width) transition-[top,bottom] duration-(--dock-move)"
+    class="side-dock group/side-dock ui-kit-btn-tokens--xl absolute top-(--dock-box-top) bottom-(--dock-box-bottom) right-(--dock-box-end) data-[dock-box=previous]:top-(--dock-prev-box-top) data-[dock-box=previous]:bottom-(--dock-prev-box-bottom) data-[dock-box=previous]:right-(--dock-prev-box-end) w-(--dock-lane-width) data-[dock-box=previous]:w-(--dock-prev-lane-width) transition-[top,bottom] duration-(--dock-move)"
   >
     <div
       data-testid="side-dock__rail"

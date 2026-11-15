@@ -52,6 +52,12 @@
   initial-value: 0px;
 }
 
+@property --dock-prev-lane-width {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 @property --dock-lane-width {
   syntax: '<length>';
   inherits: true;
