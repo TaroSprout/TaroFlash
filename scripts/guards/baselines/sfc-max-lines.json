@@ -1,6 +1,6 @@
 {
   "src/components/layout-kit/paged-window/index.vue": 6,
-  "src/components/ui-kit/button.vue": 157,
+  "src/components/ui-kit/button.vue": 155,
   "src/views/reader/index.vue": 89,
   "src/views/reader/term-popover/term-card.vue": 81,
   "src/views/study-session/index.vue": 21,

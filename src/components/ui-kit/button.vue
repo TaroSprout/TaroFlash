@@ -369,8 +369,6 @@ function onClick(e: MouseEvent) {
 }
 
 .ui-kit-btn.ui-kit-btn--icon-only {
-  --btn-padding: 8px;
-  --btn-border-radius: var(--radius-4);
   /* Width should equal --btn-height (a square button) — expressed as an
      explicit value rather than relying on `aspect-ratio` to transfer size
      onto `width: max-content`. Safari's grid/flex auto-track intrinsic-size
