@@ -134,6 +134,32 @@ describe('dockSlotKey', () => {
     expect(dockSlotKey(popoverSlot('page-settings', 'gear'))).toBe('key|popover:page-settings|gear')
   })
 
+  test('a press key with an id keys on the id alone, ignoring label and icon', () => {
+    const slot = (label, icon) => ({
+      kind: 'key',
+      key: { id: 'select-all', label, icon, onPress: () => {} }
+    })
+
+    expect(dockSlotKey(slot('Select all', 'plus'))).toBe('key|press:select-all')
+    expect(dockSlotKey(slot('Deselect all', 'minus'))).toBe(dockSlotKey(slot('Select all', 'plus')))
+  })
+
+  test('press keys with different ids differ even when label and icon match', () => {
+    const slot = (id) => ({
+      kind: 'key',
+      key: { id, label: 'Add', icon: 'plus', onPress: () => {} }
+    })
+
+    expect(dockSlotKey(slot('a'))).not.toBe(dockSlotKey(slot('b')))
+  })
+
+  test('a popover key ignores an id and keys by popover name and icon', () => {
+    const slot = popoverSlot('page-settings', 'gear')
+    slot.key.id = 'x'
+
+    expect(dockSlotKey(slot)).toBe('key|popover:page-settings|gear')
+  })
+
   test('the key is independent of the slot position, handler identity and main flag', () => {
     const first = { ...keySlot('Add'), main: true }
     const second = keySlot('Add')

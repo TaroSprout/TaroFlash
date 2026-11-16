@@ -198,6 +198,34 @@ describe('SideDock — key identity', () => {
     expect(second).toBe(node_a)
   })
 
+  test('a key with a stable id keeps its element when its label and icon change', async () => {
+    const before = {
+      kind: 'key',
+      key: { id: 'select-all', icon: 'plus', label: 'Select all', onPress: () => {} }
+    }
+    const after = {
+      kind: 'key',
+      key: { id: 'select-all', icon: 'minus', label: 'Deselect all', onPress: () => {} }
+    }
+    mountDock({ top: [before] })
+    const [node] = slotNodes('side-dock__top')
+
+    await wrapper.setProps({ top: [after] })
+
+    const nodes = slotNodes('side-dock__top')
+    expect(nodes).toHaveLength(1)
+    expect(nodes[0]).toBe(node)
+  })
+
+  test('a key without an id is recreated when its label changes', async () => {
+    mountDock({ top: [keySlot('a')] })
+    const [node] = slotNodes('side-dock__top')
+
+    await wrapper.setProps({ top: [keySlot('b')] })
+
+    expect(slotNodes('side-dock__top')[0]).not.toBe(node)
+  })
+
   test('two identical keys in one group both render, each with its own element', () => {
     mountDock({ top: [keySlot('a'), keySlot('a')] })
 
@@ -264,5 +292,11 @@ describe('SideDock — placement', () => {
     mountInFrame()
 
     expect(computedStyleOf(wrapper, 'side-dock__rail').left).toBe('40px')
+  })
+
+  test('starts the top pill 12px below the top of the rail', () => {
+    mountInFrame()
+
+    expect(computedStyleOf(wrapper, 'side-dock__rail').paddingTop).toBe('12px')
   })
 })
