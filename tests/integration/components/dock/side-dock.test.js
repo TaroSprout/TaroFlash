@@ -327,3 +327,28 @@ describe('SideDock — placement', () => {
     expect(computedStyleOf(wrapper, 'side-dock__rail').paddingTop).toBe('12px')
   })
 })
+
+describe('SideDock — foot padding while leaving', () => {
+  function mountWithSafeBottoms() {
+    const frame = document.createElement('div')
+    frame.style.cssText =
+      'position:relative;height:400px;width:300px;--dock-safe-bottom:7px;--dock-prev-safe-bottom:31px'
+    document.body.appendChild(frame)
+    mountDock({ foot: [keySlot('a')] })
+    frame.appendChild(wrapper.element)
+  }
+
+  test('pads the rail foot with the current safe bottom while unpinned', () => {
+    mountWithSafeBottoms()
+
+    expect(computedStyleOf(wrapper, 'side-dock__rail').paddingBottom).toBe('31px')
+  })
+
+  test('pads the rail foot with the previous safe bottom while marked as data-dock-box previous', async () => {
+    mountWithSafeBottoms()
+    wrapper.element.setAttribute('data-dock-box', 'previous')
+    await nextTick()
+
+    expect(computedStyleOf(wrapper, 'side-dock__rail').paddingBottom).toBe('55px')
+  })
+})
