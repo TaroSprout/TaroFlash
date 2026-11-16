@@ -64,7 +64,7 @@ function onPress() {
   if (!key) return
   if ('popover' in key) return pressDockPopover(key.popover, anchor.value)
 
-  key.onPress()
+  key.onPress(anchor.value)
 }
 
 function onPick(option: DropdownOption) {

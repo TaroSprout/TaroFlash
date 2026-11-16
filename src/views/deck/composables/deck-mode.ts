@@ -86,7 +86,7 @@ function selectionActionKeys(
     icon: 'card-lift',
     label: labels.export_selected,
     disabled,
-    onPress: () => actions.onExportSelection(null)
+    onPress: (anchor) => actions.onExportSelection(anchor)
   })
   const remove = mainKeySlot({
     icon: 'delete',

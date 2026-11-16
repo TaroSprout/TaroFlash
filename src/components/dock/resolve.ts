@@ -12,7 +12,7 @@ export type DockKey = {
   palette?: DockPalette
   disabled?: boolean
   loading?: boolean
-} & ({ onPress: () => void } | { popover: string })
+} & ({ onPress: (anchor: HTMLElement | null) => void } | { popover: string })
 
 export type DockMenuItem = Pick<DockKey, 'icon' | 'label' | 'disabled'> &
   ({ onPick: (anchor: HTMLElement | null) => void } | { popover: string })
