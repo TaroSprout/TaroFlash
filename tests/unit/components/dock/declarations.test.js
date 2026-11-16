@@ -7,11 +7,7 @@ import {
   useDockDeclaration,
   useResolvedDock
 } from '@/components/dock/declarations'
-
-const key = (label) => ({
-  kind: 'key',
-  key: { icon: 'plus', label, onPress: () => {} }
-})
+import { keySlot } from '@tests/helpers/dock-slots'
 
 let apps
 let router
@@ -124,8 +120,8 @@ describe('useResolvedDock', () => {
     const resolved = mountResolved()
 
     mountDeclaration(() => ({ back_key: true }))
-    mountDeclaration(() => ({ bottom_dock: [key('a')] }))
-    mountDeclaration(() => ({ side_dock: { top: [key('b')] } }))
+    mountDeclaration(() => ({ bottom_dock: [keySlot('a')] }))
+    mountDeclaration(() => ({ side_dock: { top: [keySlot('b')] } }))
     await nextTick()
 
     expect(frames).toHaveLength(1)
@@ -165,11 +161,11 @@ describe('useDockDeclaration', () => {
     const resolved = mountResolved()
     const Child = defineComponent({
       setup() {
-        useDockDeclaration(() => ({ bottom_dock: [key('child')] }))
+        useDockDeclaration(() => ({ bottom_dock: [keySlot('child')] }))
         return () => null
       }
     })
-    mountDeclaration(() => ({ bottom_dock: [key('parent')] }), Child)
+    mountDeclaration(() => ({ bottom_dock: [keySlot('parent')] }), Child)
     await settle()
 
     expect(resolved.value.bottom_dock.map((slot) => slot.key.label)).toEqual(['child'])
@@ -180,13 +176,13 @@ describe('useDockDeclaration', () => {
     const show_child = ref(true)
     const Child = defineComponent({
       setup() {
-        useDockDeclaration(() => ({ bottom_dock: [key('child')] }))
+        useDockDeclaration(() => ({ bottom_dock: [keySlot('child')] }))
         return () => null
       }
     })
     const Parent = defineComponent({
       setup() {
-        useDockDeclaration(() => ({ bottom_dock: [key('parent')] }))
+        useDockDeclaration(() => ({ bottom_dock: [keySlot('parent')] }))
         return () => (show_child.value ? h(Child) : null)
       }
     })
@@ -215,8 +211,8 @@ describe('useDockDeclaration', () => {
     const resolved = mountResolved()
     const first_on = ref(true)
     const second_on = ref(false)
-    mountDeclaration(() => (first_on.value ? { bottom_dock: [key('first')] } : undefined))
-    mountDeclaration(() => (second_on.value ? { bottom_dock: [key('second')] } : undefined))
+    mountDeclaration(() => (first_on.value ? { bottom_dock: [keySlot('first')] } : undefined))
+    mountDeclaration(() => (second_on.value ? { bottom_dock: [keySlot('second')] } : undefined))
     await settle()
 
     expect(resolved.value.bottom_dock.map((slot) => slot.key.label)).toEqual(['first'])
@@ -246,7 +242,7 @@ describe('useDockDeclaration', () => {
 describe('the loading dock', () => {
   test('a loading screen resolves to the back key alone, ignoring its declarations', async () => {
     const resolved = mountResolved()
-    mountDeclaration(() => ({ bottom_dock: [key('a')], side_dock: { top: [key('b')] } }))
+    mountDeclaration(() => ({ bottom_dock: [keySlot('a')], side_dock: { top: [keySlot('b')] } }))
     await settle()
 
     markScreenLoading('a')
@@ -261,7 +257,7 @@ describe('the loading dock', () => {
 
   test('marking the screen ready restores its declarations', async () => {
     const resolved = mountResolved()
-    mountDeclaration(() => ({ bottom_dock: [key('a')] }))
+    mountDeclaration(() => ({ bottom_dock: [keySlot('a')] }))
     markScreenLoading('a')
     await settle()
 
@@ -295,7 +291,7 @@ describe('the loading dock', () => {
 
   test('another screen loading does not affect the current one', async () => {
     const resolved = mountResolved()
-    mountDeclaration(() => ({ bottom_dock: [key('a')] }))
+    mountDeclaration(() => ({ bottom_dock: [keySlot('a')] }))
 
     markScreenLoading('b')
     await settle()

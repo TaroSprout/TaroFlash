@@ -2,12 +2,13 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
-import { nextTick } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
-import { setChromeCovered } from '../../../helpers/chrome-cover-mock'
+import { keySlot } from '@tests/helpers/dock-slots'
+import { computedStyleOf } from '@tests/helpers/computed-style'
+import { testidNodes } from '@tests/helpers/testid-el'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -20,11 +21,6 @@ vi.mock('@/composables/ui/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: vi.fn(() => ({ value: false }))
 }))
-
-vi.mock('@/composables/ui/safe-area', async () => {
-  const m = await import('../../../helpers/chrome-cover-mock')
-  return m.chromeCoverMockModule
-})
 
 vi.mock('@/utils/animations/dock-keys', () => ({
   dockKeyFadeIn: (_el, done) => done(),
@@ -52,12 +48,6 @@ const { t } = createI18n({ locale: 'en-us', legacy: false, messages }).global
 
 let wrapper
 
-const key = (label, main = false) => ({
-  kind: 'key',
-  key: { icon: 'plus', label, onPress: () => {} },
-  main
-})
-
 function mountDock(dock_slots) {
   wrapper = mount(BottomDock, {
     props: { dock_slots },
@@ -84,37 +74,24 @@ afterEach(() => {
   removeOverlayLayers()
   wrapper?.unmount()
   wrapper = undefined
-  setChromeCovered(false)
   document.body.innerHTML = ''
 })
 
 describe('BottomDock — row order', () => {
-  test('puts the main key in the middle of an even number of other keys', () => {
-    mountDock([key('a'), key('b'), key('main', true), key('c'), key('d')])
+  test('keeps declaration order, leaving a main key where it was declared', () => {
+    mountDock([keySlot('main', true), keySlot('a'), keySlot('b')])
 
-    expect(rowOrder()).toEqual(['a', 'b', 'main', 'c', 'd'])
-  })
-
-  test('puts the main key after the larger half when the others are odd', () => {
-    mountDock([key('a'), key('b'), key('c'), key('main', true)])
-
-    expect(rowOrder()).toEqual(['a', 'b', 'main', 'c'])
-  })
-
-  test('moves a main key declared first into the middle', () => {
-    mountDock([key('main', true), key('a'), key('b')])
-
-    expect(rowOrder()).toEqual(['a', 'main', 'b'])
+    expect(rowOrder()).toEqual(['main', 'a', 'b'])
   })
 
   test('keeps a lone main key', () => {
-    mountDock([key('main', true)])
+    mountDock([keySlot('main', true)])
 
     expect(rowOrder()).toEqual(['main'])
   })
 
   test('keeps declaration order among keys when none is main', () => {
-    mountDock([key('a'), key('b'), key('c')])
+    mountDock([keySlot('a'), keySlot('b'), keySlot('c')])
 
     expect(rowOrder()).toEqual(['a', 'b', 'c'])
   })
@@ -122,7 +99,7 @@ describe('BottomDock — row order', () => {
   test('places TaroPhone and More like any other non-main slot', () => {
     mountDock([
       { kind: 'taro-phone' },
-      key('main', true),
+      keySlot('main', true),
       { kind: 'more', items: [{ icon: 'plus', label: 'x', onPick: () => {} }] }
     ])
 
@@ -130,7 +107,7 @@ describe('BottomDock — row order', () => {
   })
 
   test('renders one cell per slot', () => {
-    mountDock([key('a'), key('b'), key('c')])
+    mountDock([keySlot('a'), keySlot('b'), keySlot('c')])
 
     expect(wrapper.findAll('[data-testid="bottom-dock__slot"]')).toHaveLength(3)
   })
@@ -142,74 +119,136 @@ describe('BottomDock — row order', () => {
   })
 
   test('shows the label only on the main key', () => {
-    mountDock([key('a'), key('main', true)])
+    mountDock([keySlot('a'), keySlot('main', true)])
 
     expect(wrapper.findAll('[data-testid="ui-kit-button__label"]')).toHaveLength(1)
   })
 })
 
-describe('BottomDock — Safari bar', () => {
-  test('is not marked covered when browser chrome leaves the bottom strip clear', () => {
-    setChromeCovered(false)
-    mountDock([key('a')])
+describe('BottomDock — main key width', () => {
+  function mountSized(dock_slots) {
+    const container = document.createElement('div')
+    container.style.cssText = 'display:flex;width:400px'
+    document.body.appendChild(container)
+    mountDock(dock_slots)
+    container.appendChild(wrapper.element)
+  }
 
-    expect(wrapper.get('[data-testid="bottom-dock"]').attributes('data-covered')).toBe('false')
-  })
+  const widths = () =>
+    wrapper.findAll('[data-testid="bottom-dock__slot"]').map((cell) => ({
+      cell: cell.element.getBoundingClientRect().width,
+      button: cell.get('[data-testid="dock-key"]').element.getBoundingClientRect().width
+    }))
 
-  test('is marked covered when browser chrome already sits over the bottom strip', () => {
-    setChromeCovered(true)
-    mountDock([key('a')])
+  test('the main key button fills its cell while the others hug their content', () => {
+    mountSized([keySlot('a'), keySlot('main', true)])
 
-    expect(wrapper.get('[data-testid="bottom-dock"]').attributes('data-covered')).toBe('true')
-  })
+    const [other, main] = widths()
 
-  test('follows the cover state as it changes', async () => {
-    mountDock([key('a')])
-
-    setChromeCovered(true)
-    await nextTick()
-
-    expect(wrapper.get('[data-testid="bottom-dock"]').attributes('data-covered')).toBe('true')
+    expect(main.cell).toBeGreaterThan(other.cell)
+    expect(main.button).toBeCloseTo(main.cell, 0)
+    expect(other.button).toBeCloseTo(other.cell, 0)
   })
 })
 
 describe('BottomDock — placement', () => {
   const FRAME_VARS =
-    '--dock-box-bottom:10px;--dock-box-start:6px;--dock-box-end:8px;--bottom-dock-edge:4px'
+    '--dock-box-bottom:10px;--dock-box-start:0px;--dock-box-end:0px;--dock-prev-box-bottom:90px;--dock-prev-box-start:0px;--dock-prev-box-end:0px;--bottom-dock-height:60px'
 
   function mountInFrame() {
     const frame = document.createElement('div')
     frame.style.cssText = `position:relative;height:400px;width:300px;${FRAME_VARS}`
     document.body.appendChild(frame)
-    mountDock([key('a')])
+    mountDock([keySlot('a')])
     frame.appendChild(wrapper.element)
   }
 
-  const dockStyle = () => getComputedStyle(wrapper.get('[data-testid="bottom-dock"]').element)
-
-  test('is absolutely positioned', () => {
+  test('is absolutely positioned and sits at the frame box bottom', () => {
     mountInFrame()
 
-    expect(dockStyle().position).toBe('absolute')
+    const style = computedStyleOf(wrapper, 'bottom-dock')
+
+    expect(style.position).toBe('absolute')
+    expect(style.bottom).toBe('10px')
   })
 
-  test('sits at the frame dock box bottom', () => {
+  test('keeps the bottom dock edge as a margin under the row', () => {
     mountInFrame()
+    wrapper.element.parentElement.style.setProperty('--bottom-dock-edge', '4px')
 
-    expect(dockStyle().bottom).toBe('10px')
+    expect(computedStyleOf(wrapper, 'bottom-dock').marginBottom).toBe('4px')
+  })
+})
+
+describe('BottomDock — key identity', () => {
+  const cellNodes = () => testidNodes(wrapper, 'bottom-dock__slot')
+
+  test('reordering keys moves their elements rather than recreating them', async () => {
+    const a = keySlot('a')
+    const b = keySlot('b')
+    mountDock([a, b])
+    const [node_a, node_b] = cellNodes()
+
+    await wrapper.setProps({ dock_slots: [b, a] })
+
+    const [first, second] = cellNodes()
+
+    expect(first).toBe(node_b)
+    expect(second).toBe(node_a)
   })
 
-  test('spans between the frame dock box start and end', () => {
-    mountInFrame()
+  test('a popover key and a press key with the same label are distinct identities', async () => {
+    const press = keySlot('same')
+    const popover = { kind: 'key', key: { icon: 'plus', label: 'same', popover: 'p' } }
+    mountDock([press, popover])
+    const [node_press, node_popover] = cellNodes()
 
-    expect(dockStyle().left).toBe('6px')
-    expect(dockStyle().right).toBe('8px')
+    await wrapper.setProps({ dock_slots: [popover, press] })
+
+    const [first, second] = cellNodes()
+
+    expect(first).toBe(node_popover)
+    expect(second).toBe(node_press)
   })
 
-  test('keeps the dock edge as a horizontal margin', () => {
-    mountInFrame()
+  test('two identical keys both render and keep their elements when a third is added', async () => {
+    const dup = keySlot('a')
+    mountDock([dup, dup])
+    const [first, second] = cellNodes()
+    expect(first).not.toBe(second)
 
-    expect(dockStyle().marginLeft).toBe('4px')
-    expect(dockStyle().marginRight).toBe('4px')
+    await wrapper.setProps({ dock_slots: [dup, dup, keySlot('b')] })
+
+    const nodes = cellNodes()
+    expect(nodes).toHaveLength(3)
+    expect(nodes[0]).toBe(first)
+    expect(nodes[1]).toBe(second)
+  })
+
+  test('a press key with an id keeps its element when its label and icon change', async () => {
+    const before = {
+      kind: 'key',
+      key: { id: 'toggle', icon: 'plus', label: 'one', onPress: () => {} }
+    }
+    const after = {
+      kind: 'key',
+      key: { id: 'toggle', icon: 'close-window-remove', label: 'two', onPress: () => {} }
+    }
+    mountDock([before])
+    const [node] = cellNodes()
+
+    await wrapper.setProps({ dock_slots: [after] })
+
+    expect(cellNodes()).toEqual([node])
+    expect(wrapper.get('[data-testid="dock-key"]').attributes('aria-label')).toBe('two')
+  })
+
+  test('a press key without an id is recreated when its label changes', async () => {
+    mountDock([keySlot('one')])
+    const [node] = cellNodes()
+
+    await wrapper.setProps({ dock_slots: [keySlot('two')] })
+
+    expect(cellNodes()[0]).not.toBe(node)
   })
 })

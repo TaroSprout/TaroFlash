@@ -61,6 +61,7 @@ function selectAllKey(selection: CardSelection, labels: DockLabels): DockSlot {
   const all_selected = selection.all_cards_selected.value
 
   return keySlot({
+    id: 'select-all',
     icon: all_selected ? 'close-window-remove' : 'data-check',
     label: all_selected ? labels.deselect_all : labels.select_all,
     onPress: () => selection.toggleSelectAll()

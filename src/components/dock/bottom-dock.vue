@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import DockKey from './dock-key.vue'
-import { useBottomChromeCover } from '@/composables/ui/safe-area'
 import { dockKeyFadeIn, dockKeyFadeOut } from '@/utils/animations/dock-keys'
 import type { DockSlot } from './resolve'
 
@@ -11,20 +10,32 @@ type BottomDockProps = {
 
 const { dock_slots } = defineProps<BottomDockProps>()
 
-const { is_covered } = useBottomChromeCover()
+const row = computed(() => keyed(dock_slots))
 
-const row = computed(() => {
-  const mains = dock_slots.filter(isMain)
-  const others = dock_slots.filter((dock_slot) => !isMain(dock_slot))
-  const middle = Math.ceil(others.length / 2)
+function keyed(slots: DockSlot[]) {
+  const seen = new Map<string, number>()
 
-  return [...others.slice(0, middle), ...mains, ...others.slice(middle)].map(
-    (dock_slot, index) => ({ id: `${dock_slot.kind}-${index}`, dock_slot })
-  )
-})
+  return slots.map((dock_slot) => {
+    const identity = slotIdentity(dock_slot)
+    const occurrence = seen.get(identity) ?? 0
+    seen.set(identity, occurrence + 1)
 
-function isMain(dock_slot: DockSlot) {
-  return dock_slot.kind === 'key' && !!dock_slot.main
+    return {
+      id: occurrence ? `${identity}#${occurrence}` : identity,
+      dock_slot,
+      is_main: dock_slot.kind === 'key' && !!dock_slot.main
+    }
+  })
+}
+
+function slotIdentity(dock_slot: DockSlot) {
+  if (dock_slot.kind !== 'key') return dock_slot.kind
+
+  const { key } = dock_slot
+  const target =
+    'popover' in key ? `popover:${key.popover}` : `press:${key.id ?? `${key.label}:${key.icon}`}`
+
+  return `key:${target}`
 }
 </script>
 
@@ -32,18 +43,22 @@ function isMain(dock_slot: DockSlot) {
   <div
     data-testid="bottom-dock"
     data-station="float"
-    :data-covered="is_covered"
-    class="dock-glass pointer-events-auto absolute bottom-(--dock-box-bottom) left-(--dock-box-start) right-(--dock-box-end) mx-(--bottom-dock-edge) rounded-t-6 ring-1 ring-line transform-[translateZ(0)] px-2.5 [--bottom-dock-pb:max(14px,calc(env(safe-area-inset-bottom)+6px))] data-[covered=true]:[--bottom-dock-pb:14px] h-[calc(55px+var(--bottom-dock-pb))] pb-(--bottom-dock-pb)"
+    class="ui-kit-btn-tokens--lg dock-glass pointer-events-auto absolute bottom-(--dock-box-bottom) left-(--dock-box-start) right-(--dock-box-end) mx-(--bottom-dock-edge) mb-(--bottom-dock-edge) h-(--bottom-dock-height) rounded-[calc(var(--btn-border-radius)+var(--bottom-dock-pad))] ring-1 ring-line transform-[translateZ(0)] px-(--bottom-dock-pad) pt-(--bottom-dock-pad)"
   >
     <transition-group
       tag="div"
       data-testid="bottom-dock__row"
-      class="relative flex h-full items-center justify-between"
+      class="relative flex items-start justify-center gap-(--bottom-dock-gap)"
       :css="false"
       @enter="dockKeyFadeIn"
       @leave="dockKeyFadeOut"
     >
-      <div v-for="{ id, dock_slot } in row" :key="id" data-testid="bottom-dock__slot">
+      <div
+        v-for="{ id, dock_slot, is_main } in row"
+        :key="id"
+        data-testid="bottom-dock__slot"
+        :class="is_main && 'min-w-0 flex-1'"
+      >
         <dock-key :dock_slot="dock_slot" />
       </div>
     </transition-group>
