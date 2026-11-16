@@ -171,13 +171,45 @@ describe('BottomDock — Safari bar', () => {
 
     expect(wrapper.get('[data-testid="bottom-dock"]').attributes('data-covered')).toBe('true')
   })
+})
 
-  test('pins to the bottom edge', () => {
+describe('BottomDock — placement', () => {
+  const FRAME_VARS =
+    '--dock-box-bottom:10px;--dock-box-start:6px;--dock-box-end:8px;--bottom-dock-edge:4px'
+
+  function mountInFrame() {
+    const frame = document.createElement('div')
+    frame.style.cssText = `position:relative;height:400px;width:300px;${FRAME_VARS}`
+    document.body.appendChild(frame)
     mountDock([key('a')])
+    frame.appendChild(wrapper.element)
+  }
 
-    const style = getComputedStyle(wrapper.get('[data-testid="bottom-dock"]').element)
+  const dockStyle = () => getComputedStyle(wrapper.get('[data-testid="bottom-dock"]').element)
 
-    expect(style.position).toBe('fixed')
-    expect(style.bottom).toBe('0px')
+  test('is absolutely positioned', () => {
+    mountInFrame()
+
+    expect(dockStyle().position).toBe('absolute')
+  })
+
+  test('sits at the frame dock box bottom', () => {
+    mountInFrame()
+
+    expect(dockStyle().bottom).toBe('10px')
+  })
+
+  test('spans between the frame dock box start and end', () => {
+    mountInFrame()
+
+    expect(dockStyle().left).toBe('6px')
+    expect(dockStyle().right).toBe('8px')
+  })
+
+  test('keeps the dock edge as a horizontal margin', () => {
+    mountInFrame()
+
+    expect(dockStyle().marginLeft).toBe('4px')
+    expect(dockStyle().marginRight).toBe('4px')
   })
 })

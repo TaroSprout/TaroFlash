@@ -63,28 +63,24 @@ describe('AppFrame', () => {
     expect(dock.find('[data-testid="dock-content"]').exists()).toBe(true)
   })
 
-  test('the dock region is as wide as the OS safe area inset on an OS dock lane, narrower than the app lane', async () => {
-    await mountFrame(800)
+  test('the dock region is a fixed full-viewport layer that lets pointer events through', async () => {
+    await mountFrame(800, { right: 84 })
     const dock = wrapper.find('[data-testid="app-frame__dock"]').element
-    const app_lane_width = dock.getBoundingClientRect().width
+    const rect = dock.getBoundingClientRect()
+    const style = getComputedStyle(dock)
 
-    report(measurementOf(466, { right: 84, bottom: 34 }))
-
-    const probe = document.createElement('div')
-    probe.style.width = 'env(safe-area-inset-right)'
-    document.body.appendChild(probe)
-    const safe_area_width = probe.getBoundingClientRect().width
-    probe.remove()
-
-    expect(app_lane_width).toBe(107)
-    await vi.waitFor(() => expect(dock.getBoundingClientRect().width).toBe(safe_area_width))
+    expect(style.position).toBe('fixed')
+    expect(style.pointerEvents).toBe('none')
+    expect(rect.width).toBe(window.innerWidth)
+    expect(rect.height).toBe(window.innerHeight)
   })
 
-  test('the dock region keeps the app lane width on a side dock without an OS lane', async () => {
-    await mountFrame(800, { right: 20 })
-    const dock = wrapper.find('[data-testid="app-frame__dock"]').element
+  test('the dock region keeps the same full-viewport box on a bottom dock', async () => {
+    await mountFrame(300)
+    const rect = wrapper.find('[data-testid="app-frame__dock"]').element.getBoundingClientRect()
 
-    expect(dock.getBoundingClientRect().width).toBe(107)
+    expect(rect.width).toBe(window.innerWidth)
+    expect(rect.height).toBe(window.innerHeight)
   })
 
   test('renders the page scroll region', async () => {
