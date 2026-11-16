@@ -143,6 +143,29 @@ describe('compositor-only/no-layout-tween', () => {
     expect(reports).toHaveLength(0)
   })
 
+  test('flags animate() keyframes whose layout key is quoted', () => {
+    const reports = lint(`el.animate({ 'height': ['0px', '40px'] }, 200)`)
+    expect(reports).toHaveLength(1)
+    expect(reports[0].message).toContain("'height'")
+  })
+
+  test('flags gsap.quickSetter on a dashed layout property', () => {
+    const reports = lint(`const set = gsap.quickSetter(el, 'margin-left', 'px')`)
+    expect(reports).toHaveLength(1)
+    expect(reports[0].message).toContain("'margin-left'")
+  })
+
+  test('flags a quoted dashed layout key in a gsap.to vars object', () => {
+    const reports = lint(`gsap.to(el, { 'margin-top': 4 })`)
+    expect(reports).toHaveLength(1)
+    expect(reports[0].message).toContain("'margin-top'")
+  })
+
+  test('allows a quoted compositor key beside an unquoted one', () => {
+    const reports = lint(`gsap.to(el, { x: 4, 'opacity': 1 })`)
+    expect(reports).toHaveLength(0)
+  })
+
   test('reports the line and column of the offending key in a ts file', () => {
     const reports = lint(`const a = 1\ngsap.to(el, { height: 10 })`)
     expect(reports[0].loc.line).toBe(2)
