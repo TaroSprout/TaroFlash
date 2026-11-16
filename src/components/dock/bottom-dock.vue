@@ -32,7 +32,8 @@ function slotIdentity(dock_slot: DockSlot) {
   if (dock_slot.kind !== 'key') return dock_slot.kind
 
   const { key } = dock_slot
-  const target = 'popover' in key ? `popover:${key.popover}` : `press:${key.label}:${key.icon}`
+  const target =
+    'popover' in key ? `popover:${key.popover}` : `press:${key.id ?? `${key.label}:${key.icon}`}`
 
   return `key:${target}`
 }

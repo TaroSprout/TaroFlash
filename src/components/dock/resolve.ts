@@ -3,6 +3,7 @@ import type { PALETTES, SEMANTIC_ALIASES } from '@/utils/palette/registry'
 export type DockPalette = keyof typeof PALETTES | keyof typeof SEMANTIC_ALIASES
 
 export type DockKey = {
+  id?: string
   icon: string
   label: string
   aria_label?: string
