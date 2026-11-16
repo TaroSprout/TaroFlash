@@ -120,28 +120,29 @@ describe('AppFrame', () => {
     expect(Number(header_z)).toBeGreaterThan(Number(dock_z))
   })
 
-  test('the content region spans the full width and pads its sides by the content edges', async () => {
+  test('the content region spans the full width and its column pads its sides by the content edges', async () => {
     await mountFrame(800)
-    const content = wrapper.find('[data-testid="app-frame__content"]').element
+    const main = wrapper.find('[data-testid="app-frame__content"]').element
+    const content = wrapper.find('[data-testid="app-frame__column"]').element
     const frame = wrapper.find('[data-testid="app-frame"]').element
 
-    expect(content.getBoundingClientRect().width).toBe(frame.getBoundingClientRect().width)
+    expect(main.getBoundingClientRect().width).toBe(frame.getBoundingClientRect().width)
     expect(getComputedStyle(content).paddingLeft).toBe('28px')
     expect(getComputedStyle(content).paddingRight).toBe('135px')
   })
 
-  test('the content region pads its sides by the content padding on a bottom dock', async () => {
+  test('the content column pads its sides by the content padding on a bottom dock', async () => {
     await mountFrame(300)
-    const content = wrapper.find('[data-testid="app-frame__content"]').element
+    const content = wrapper.find('[data-testid="app-frame__column"]').element
 
     expect(getComputedStyle(content).paddingLeft).toBe('14px')
     expect(getComputedStyle(content).paddingRight).toBe('14px')
   })
 
-  test('the content region is centred by equal side padding on desktop only', async () => {
+  test('the content column is centred by equal side padding on desktop only', async () => {
     await page.viewport(1800, 900)
     await mountFrame(1800)
-    const content = wrapper.find('[data-testid="app-frame__content"]').element
+    const content = wrapper.find('[data-testid="app-frame__column"]').element
 
     expect(getComputedStyle(content).paddingLeft).toBe('171px')
     expect(getComputedStyle(content).paddingRight).toBe('171px')
@@ -152,18 +153,30 @@ describe('AppFrame', () => {
     await vi.waitFor(() => expect(getComputedStyle(content).paddingLeft).toBe('28px'))
   })
 
-  test('the content region reserves the dock clearance as bottom padding on a bottom dock', async () => {
+  test('the content column reserves the dock clearance as bottom padding on a bottom dock', async () => {
     await mountFrame(300)
-    const content = wrapper.find('[data-testid="app-frame__content"]').element
+    const content = wrapper.find('[data-testid="app-frame__column"]').element
 
     expect(parseFloat(getComputedStyle(content).paddingBottom)).toBe(69)
   })
 
-  test('the content region reserves no bottom padding without a bottom dock', async () => {
+  test('the content column reserves no bottom padding without a bottom dock', async () => {
     await mountFrame(800)
-    const content = wrapper.find('[data-testid="app-frame__content"]').element
+    const content = wrapper.find('[data-testid="app-frame__column"]').element
 
     expect(getComputedStyle(content).paddingBottom).toBe('0px')
+  })
+
+  test('the content column sits inside the clipping main, which carries no padding', async () => {
+    await mountFrame(800)
+    const main = wrapper.find('[data-testid="app-frame__content"]').element
+    const column = main.querySelector('[data-column="content"]')
+
+    expect(column).toBe(wrapper.find('[data-testid="app-frame__column"]').element)
+    expect(getComputedStyle(main).overflow).toBe('clip')
+    expect(getComputedStyle(main).paddingLeft).toBe('0px')
+    expect(getComputedStyle(main).paddingRight).toBe('0px')
+    expect(getComputedStyle(main).paddingBottom).toBe('0px')
   })
 
   describe('lane-bleed', () => {
@@ -186,7 +199,7 @@ describe('AppFrame', () => {
       report(measurementOf(width))
       await nextTick()
       return {
-        content: getComputedStyle(wrapper.find('[data-testid="app-frame__content"]').element),
+        content: getComputedStyle(wrapper.find('[data-testid="app-frame__column"]').element),
         row: getComputedStyle(wrapper.find('[data-testid="bleed-row"]').element),
         plain: getComputedStyle(wrapper.find('[data-testid="plain-row"]').element)
       }
