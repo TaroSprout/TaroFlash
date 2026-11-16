@@ -7,6 +7,7 @@ import { page } from 'vite-plus/test/browser/context'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
+import { computedStyleOf } from '@tests/helpers/computed-style'
 
 // Real Chromium viewport resize genuinely re-evaluates the `overlay-downgrade`
 // media-query gate, unlike jsdom — matches the pattern in
@@ -72,7 +73,9 @@ function mountWindow(props = {}, slots = {}, attrs = {}, { attach = false } = {}
   })
 }
 
-function mountWindowAt(sheet_below, props = {}, attrs = {}) {
+const PARENT_STYLE = 'display: flex; flex-direction: column; min-height: 800px'
+
+function mountWindowAt(sheet_below, props = {}, attrs = {}, { dock_lane, parent_style = '' } = {}) {
   const Parent = defineComponent({
     setup() {
       return () =>
@@ -80,7 +83,8 @@ function mountWindowAt(sheet_below, props = {}, attrs = {}) {
           'div',
           {
             'data-sheet-below': sheet_below,
-            style: 'display: flex; flex-direction: column; min-height: 800px'
+            ...(dock_lane && { 'data-dock-lane': dock_lane }),
+            style: `${PARENT_STYLE}; ${parent_style}`
           },
           h(AppWindow, { ...props, ...attrs })
         )
@@ -447,6 +451,45 @@ describe('AppWindow', () => {
     const below = mountWindowAt('208')
     expect(windowPx(below)).toBe('4.5rem')
     below.unmount()
+  })
+
+  describe('close slot under an app dock lane', () => {
+    const LANE_STYLE = '--dock-box-end: 20px; --dock-lane-width: 107px'
+
+    const mountUnderLane = (dock_lane) =>
+      mountWindowAt('208', {}, {}, { dock_lane, parent_style: LANE_STYLE })
+
+    test('once flush, the close slot is centred in the dock lane using the published box end and lane width', async () => {
+      await page.viewport(700, 800)
+      const wrapper = mountUnderLane('app')
+
+      const style = computedStyleOf(wrapper, 'app-window__close-slot')
+
+      expect(style.right).toBe('20px')
+      expect(style.width).toBe('107px')
+      expect(style.justifyContent).toBe('center')
+      wrapper.unmount()
+    })
+
+    test('without an app dock lane the close slot keeps its left corner', async () => {
+      await page.viewport(700, 800)
+      const wrapper = mountUnderLane('os')
+
+      const style = computedStyleOf(wrapper, 'app-window__close-slot')
+
+      expect(style.left).toBe('0px')
+      expect(style.width).not.toBe('107px')
+      wrapper.unmount()
+    })
+
+    test('above the flush point the close slot ignores the dock lane', async () => {
+      await page.viewport(900, 800)
+      const wrapper = mountUnderLane('app')
+
+      expect(computedStyleOf(wrapper, 'app-window__close-slot').left).toBe('0px')
+      expect(computedStyleOf(wrapper, 'app-window__close-slot').width).not.toBe('107px')
+      wrapper.unmount()
+    })
   })
 
   // ── scroll_body prop ─────────────────────────────────────────

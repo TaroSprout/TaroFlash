@@ -1,8 +1,11 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import '@/styles/main.css'
+
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
+import { defineComponent, h } from 'vue'
 import { mountWithPinia } from '@tests/helpers/mount-with-pinia'
+import { computedStyleOf } from '@tests/helpers/computed-style'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
@@ -333,5 +336,53 @@ describe('WelcomeIndex', () => {
 
       expect(mocks.captureReturnDestination).toHaveBeenCalledWith('/deck/123')
     })
+  })
+})
+
+describe('WelcomeIndex bleed edge', () => {
+  let host
+  let wrapper
+
+  function mountUnderLane(dock_lane) {
+    mocks.modalOpen.mockReturnValue({ result: Promise.resolve(undefined) })
+    host = document.createElement('div')
+    host.setAttribute('data-dock-lane', dock_lane)
+    host.style.cssText = '--content-end: 150px; --content-start: 20px; --dock-lane-width: 107px'
+    document.body.appendChild(host)
+
+    wrapper = shallowMount(WelcomeIndex, {
+      attachTo: host,
+      global: {
+        plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
+        stubs: {
+          Splash: SplashStub,
+          SectionFeatures: SectionFeaturesStub,
+          SectionPricing: SectionPricingStub,
+          SectionRoadmap: SectionRoadmapStub,
+          WelcomeFooter: WelcomeFooterStub,
+          LayoutFrame: LayoutFrameStub,
+          SignupDialog: true
+        }
+      }
+    })
+  }
+
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    host?.remove()
+    host = undefined
+  })
+
+  test('an app dock lane bleeds the sections to the content end less the lane width', () => {
+    mountUnderLane('app')
+
+    expect(parseFloat(computedStyleOf(wrapper, 'splash').marginRight)).toBe(-(150 - 107))
+  })
+
+  test('an OS dock lane bleeds the sections all the way to the content end', () => {
+    mountUnderLane('os')
+
+    expect(parseFloat(computedStyleOf(wrapper, 'splash').marginRight)).toBe(-150)
   })
 })

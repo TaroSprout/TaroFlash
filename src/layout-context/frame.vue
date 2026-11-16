@@ -4,6 +4,8 @@ import { useDockGeometry, useLayoutContext } from './context'
 import { frameFlags } from './frame-flags'
 import './frame.css'
 
+defineOptions({ name: 'LayoutFrame' })
+
 const { answer } = useLayoutContext()
 const { geometry } = useDockGeometry()
 
