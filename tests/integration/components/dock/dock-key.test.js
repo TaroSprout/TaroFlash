@@ -79,13 +79,15 @@ afterEach(() => {
 })
 
 describe('DockKey — key slot', () => {
-  test('calls onPress with no arguments', async () => {
+  test('calls onPress with its anchor element', async () => {
     const onPress = vi.fn()
     mountKey(keySlot({ icon: 'plus', label: 'Add', onPress }))
 
     await button().trigger('click')
 
-    expect(onPress).toHaveBeenCalledExactlyOnceWith()
+    const anchor = wrapper.find('[data-testid="dock-key__anchor"]').element
+    expect(anchor).toBeInstanceOf(HTMLElement)
+    expect(onPress).toHaveBeenCalledExactlyOnceWith(anchor)
   })
 
   test('does not call onPress while disabled', async () => {

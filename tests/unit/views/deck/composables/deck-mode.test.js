@@ -151,11 +151,12 @@ describe('selectMode', () => {
     )
 
     move.onPress()
-    export_key.onPress()
+    const anchor = document.createElement('div')
+    export_key.onPress(anchor)
     remove.onPress()
 
     expect(actions.onMoveCards).toHaveBeenCalledOnce()
-    expect(actions.onExportSelection).toHaveBeenCalledWith(null)
+    expect(actions.onExportSelection).toHaveBeenCalledExactlyOnceWith(anchor)
     expect(actions.onDeleteCards).toHaveBeenCalledOnce()
   })
 })
