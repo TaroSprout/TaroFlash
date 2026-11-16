@@ -246,6 +246,70 @@ describe('dockPillKeyLeave — pill width', () => {
   })
 })
 
+describe('dockPillKeyLeave — overlapping leaves on one pill', () => {
+  function overlappingDrive() {
+    let settle_previous
+    let settle_latest
+    const driveHeight = vi.fn(() => {
+      settle_previous?.()
+
+      return {
+        settled: new Promise((resolve) => {
+          settle_previous = resolve
+          settle_latest = resolve
+        })
+      }
+    })
+
+    return { driveHeight, settleLatest: () => settle_latest() }
+  }
+
+  test('the first leave finishing keeps the width the second leave still holds', async () => {
+    buildPill()
+    Object.defineProperty(pill, 'offsetWidth', { configurable: true, get: () => 66 })
+    const { driveHeight } = overlappingDrive()
+    const done_a = vi.fn()
+    const done_b = vi.fn()
+    const key_a = addKey()
+    const key_b = addKey()
+
+    dockPillKeyLeave(driveHeight)(key_a, done_a)
+    const finishFadeA = state.resolveDone
+    dockPillKeyLeave(driveHeight)(key_b, done_b)
+
+    finishFadeA()
+    await flushPromises()
+
+    expect(done_a).toHaveBeenCalledOnce()
+    expect(done_b).not.toHaveBeenCalled()
+    expect(pill.style.width).toBe('66px')
+  })
+
+  test('the last leave finishing clears the width and calls its done', async () => {
+    buildPill()
+    Object.defineProperty(pill, 'offsetWidth', { configurable: true, get: () => 66 })
+    const { driveHeight, settleLatest } = overlappingDrive()
+    const done_a = vi.fn()
+    const done_b = vi.fn()
+    const key_a = addKey()
+    const key_b = addKey()
+
+    dockPillKeyLeave(driveHeight)(key_a, done_a)
+    const finishFadeA = state.resolveDone
+    dockPillKeyLeave(driveHeight)(key_b, done_b)
+    const finishFadeB = state.resolveDone
+
+    finishFadeA()
+    await flushPromises()
+    finishFadeB()
+    settleLatest()
+    await flushPromises()
+
+    expect(done_b).toHaveBeenCalledOnce()
+    expect(pill.style.width).toBe('')
+  })
+})
+
 describe('dockPillKeyLeave', () => {
   test('shrinks the pill from its current height to the height of the keys that remain', () => {
     buildPill({ pill_height: 140, keys_height: 90 })
