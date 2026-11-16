@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import DockKey from './dock-key.vue'
 import BackKey from './back-key.vue'
-import { dockKeyFadeIn, dockKeyFadeOut } from '@/utils/animations/dock-keys'
-import type { DockSlot } from './resolve'
+import { dockPillKeyEnter, dockPillKeyLeave } from '@/utils/animations/dock-pill'
+import { useStageHeight } from '@/components/layout-kit/stage/use-stage-height'
+import { dockSlotKey, type DockSlot } from './resolve'
 
 type SideDockProps = {
   back_key: boolean
@@ -13,51 +14,109 @@ type SideDockProps = {
 
 const { back_key, top, foot } = defineProps<SideDockProps>()
 
+const top_pill = ref<HTMLElement | null>(null)
+const foot_pill = ref<HTMLElement | null>(null)
+const no_content = ref<HTMLElement | null>(null)
+
+const { driveHeight: driveTopPill } = useStageHeight(top_pill, no_content)
+const { driveHeight: driveFootPill } = useStageHeight(foot_pill, no_content)
+
+const top_enter = dockPillKeyEnter(driveTopPill)
+const top_leave = dockPillKeyLeave(driveTopPill)
+const foot_enter = dockPillKeyEnter(driveFootPill)
+const foot_leave = dockPillKeyLeave(driveFootPill)
+
 const top_group = computed(() => keyed(top))
 const foot_group = computed(() => keyed(foot))
 
 function keyed(group: DockSlot[]) {
-  return group.map((dock_slot, index) => ({ id: `${dock_slot.kind}-${index}`, dock_slot }))
+  const seen = new Map<string, number>()
+
+  return group.map((dock_slot) => {
+    const base = dockSlotKey(dock_slot)
+    const count = seen.get(base) ?? 0
+    seen.set(base, count + 1)
+
+    return { id: count ? `${base}#${count}` : base, dock_slot }
+  })
 }
 </script>
 
 <template>
   <div
     data-testid="side-dock"
-    class="ui-kit-btn-tokens--xl absolute top-(--dock-box-top) bottom-(--dock-box-bottom) right-(--dock-box-end) w-(--dock-lane-width) transition-[top,bottom] duration-(--dock-move)"
+    class="side-dock ui-kit-btn-tokens--xl absolute top-(--dock-box-top) bottom-(--dock-box-bottom) right-(--dock-box-end) w-(--dock-lane-width) transition-[top,bottom] duration-(--dock-move)"
   >
     <div
       data-testid="side-dock__rail"
-      class="dock-lane-glass pointer-events-auto absolute inset-y-0 left-(--dock-axis) -translate-x-1/2 w-max px-4 rounded-(--btn-border-radius) flex flex-col items-center justify-between pt-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))] transition-[left] duration-(--dock-move)"
+      class="side-dock__rail absolute inset-y-0 left-(--dock-axis) -translate-x-1/2 w-max flex flex-col items-center justify-between transition-[left] duration-(--dock-move)"
     >
-      <transition-group
-        tag="div"
-        data-testid="side-dock__top"
-        class="relative flex flex-col items-center gap-3"
-        :css="false"
-        @enter="dockKeyFadeIn"
-        @leave="dockKeyFadeOut"
+      <div
+        ref="top_pill"
+        data-testid="side-dock__top-pill"
+        class="side-dock__pill dock-lane-glass pointer-events-auto data-[empty=true]:h-0"
+        :data-empty="!back_key && !top_group.length"
       >
-        <div v-if="back_key" key="back-key" data-testid="side-dock__back-key">
-          <back-key look="solid" />
-        </div>
-        <div v-for="{ id, dock_slot } in top_group" :key="id" data-testid="side-dock__slot">
-          <dock-key :dock_slot="dock_slot" vertical />
-        </div>
-      </transition-group>
+        <transition-group
+          tag="div"
+          data-testid="side-dock__top"
+          class="side-dock__keys relative flex flex-col items-center"
+          :css="false"
+          @enter="top_enter"
+          @leave="top_leave"
+        >
+          <div v-if="back_key" key="back-key" data-testid="side-dock__back-key">
+            <back-key look="solid" />
+          </div>
+          <div v-for="{ id, dock_slot } in top_group" :key="id" data-testid="side-dock__slot">
+            <dock-key :dock_slot="dock_slot" vertical />
+          </div>
+        </transition-group>
+      </div>
 
-      <transition-group
-        tag="div"
-        data-testid="side-dock__foot"
-        class="relative flex flex-col items-center gap-3"
-        :css="false"
-        @enter="dockKeyFadeIn"
-        @leave="dockKeyFadeOut"
+      <div
+        ref="foot_pill"
+        data-testid="side-dock__foot-pill"
+        class="side-dock__pill dock-lane-glass pointer-events-auto data-[empty=true]:h-0"
+        :data-empty="!foot_group.length"
       >
-        <div v-for="{ id, dock_slot } in foot_group" :key="id" data-testid="side-dock__slot">
-          <dock-key :dock_slot="dock_slot" vertical />
-        </div>
-      </transition-group>
+        <transition-group
+          tag="div"
+          data-testid="side-dock__foot"
+          class="side-dock__keys relative flex flex-col items-center"
+          :css="false"
+          @enter="foot_enter"
+          @leave="foot_leave"
+        >
+          <div v-for="{ id, dock_slot } in foot_group" :key="id" data-testid="side-dock__slot">
+            <dock-key :dock_slot="dock_slot" vertical />
+          </div>
+        </transition-group>
+      </div>
     </div>
   </div>
 </template>
+
+<style scoped>
+.side-dock {
+  --side-dock-gap: 10px;
+  --side-dock-foot-gap: 24px;
+  --side-dock-top-gap: 12px;
+  --side-dock-pill-radius: calc(var(--btn-border-radius) + var(--side-dock-pad));
+}
+
+.side-dock__rail {
+  padding-top: var(--side-dock-top-gap);
+  padding-bottom: calc(var(--side-dock-foot-gap) + var(--dock-safe-bottom));
+}
+
+.side-dock__pill {
+  overflow: hidden;
+  border-radius: var(--side-dock-pill-radius);
+}
+
+.side-dock__keys {
+  padding: var(--side-dock-pad);
+  gap: var(--side-dock-gap);
+}
+</style>
