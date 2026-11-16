@@ -110,6 +110,10 @@ function keyed(group: DockSlot[]) {
   padding-bottom: calc(var(--side-dock-foot-gap) + var(--dock-safe-bottom));
 }
 
+.side-dock[data-dock-box='previous'] .side-dock__rail {
+  padding-bottom: calc(var(--side-dock-foot-gap) + var(--dock-prev-safe-bottom));
+}
+
 .side-dock__pill {
   overflow: hidden;
   border-radius: var(--side-dock-pill-radius);
