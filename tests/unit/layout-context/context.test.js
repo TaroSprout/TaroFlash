@@ -163,28 +163,58 @@ describe('layout context', () => {
     mod.createLayoutContext(measurer)
     const chip = { x: 100, y: 10, width: 120, height: 36 }
 
-    measurer.chip(chip)
+    measurer.chip(chip, 0)
 
     expect(mod.useLayoutContext().status_chip.value).toEqual(chip)
   })
 
-  test('re-creating cancels a pending chip so the old chip never lands', () => {
-    const first = fakeMeasurer()
-    mod.createLayoutContext(first)
-    first.chip({ x: 1, y: 1, width: 10, height: 10 })
-    first.chip({ x: 2, y: 2, width: 20, height: 20 })
-    const old_chip = mod.useLayoutContext().status_chip
+  test('the chip lands at once, with no frame to wait for', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
 
-    mod.createLayoutContext(fakeMeasurer())
-    runFrames()
+    measurer.chip({ x: 1, y: 1, width: 10, height: 10 }, 0)
 
-    expect(old_chip.value).toEqual({ x: 1, y: 1, width: 10, height: 10 })
+    expect(frames.size).toBe(0)
+    expect(mod.useLayoutContext().status_chip.value).toEqual({ x: 1, y: 1, width: 10, height: 10 })
+  })
+
+  test('a null chip clears the status chip', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    measurer.chip({ x: 1, y: 1, width: 10, height: 10 }, 0.2)
+
+    measurer.chip(null, 0.2)
+
+    expect(mod.useLayoutContext().status_chip.value).toBeNull()
+  })
+
+  test('an unchanged chip keeps the same object', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    measurer.chip({ x: 1, y: 1, width: 10, height: 10, axis_x: 5 }, 0)
+    const first = mod.useLayoutContext().status_chip.value
+
+    measurer.chip({ x: 1, y: 1, width: 10, height: 10, axis_x: 5 }, 0.3)
+
+    expect(mod.useLayoutContext().status_chip.value).toBe(first)
+  })
+
+  test('a chip that differs in any field replaces the previous one', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    measurer.chip({ x: 1, y: 1, width: 10, height: 10, axis_x: 5 }, 0)
+    const first = mod.useLayoutContext().status_chip.value
+
+    measurer.chip({ x: 1, y: 1, width: 10, height: 10, axis_x: 6 }, 0)
+
+    expect(mod.useLayoutContext().status_chip.value).not.toBe(first)
+    expect(mod.useLayoutContext().status_chip.value.axis_x).toBe(6)
   })
 
   test('re-creating gives a fresh status chip that starts null', () => {
     const first = fakeMeasurer()
     mod.createLayoutContext(first)
-    first.chip({ x: 1, y: 1, width: 10, height: 10 })
+    first.chip({ x: 1, y: 1, width: 10, height: 10 }, 0)
 
     mod.createLayoutContext(fakeMeasurer())
 
