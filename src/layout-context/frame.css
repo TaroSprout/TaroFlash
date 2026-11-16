@@ -68,6 +68,7 @@
   --header-height: calc(76px + env(safe-area-inset-top));
   --bottom-dock-edge: 4px;
   --bottom-dock-pad: 10px;
+  --bottom-dock-gap: 10px;
   --bottom-dock-key-height: 45px;
   --bottom-dock-indicator-gap: 6px;
   --side-dock-pad: 8px;
