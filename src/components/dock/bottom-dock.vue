@@ -56,7 +56,7 @@ function slotIdentity(dock_slot: DockSlot) {
         v-for="{ id, dock_slot, is_main } in row"
         :key="id"
         data-testid="bottom-dock__slot"
-        :class="is_main && 'min-w-0 flex-1 *:*:flex-1'"
+        :class="is_main && 'min-w-0 flex-1'"
       >
         <dock-key :dock_slot="dock_slot" />
       </div>
