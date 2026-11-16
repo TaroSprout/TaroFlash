@@ -41,7 +41,7 @@ function isPositiveNumber(value: unknown): value is number {
 export function parseStatusChip(value: unknown): StatusChip | undefined {
   if (typeof value !== 'object' || value === null) return undefined
 
-  const { x, y, width, height, duration } = value as Record<string, unknown>
+  const { x, y, width, height, duration, axis_x } = value as Record<string, unknown>
 
   if (!isFiniteNumber(x) || !isFiniteNumber(y)) return undefined
   if (!isPositiveNumber(width) || !isPositiveNumber(height)) return undefined
@@ -50,13 +50,15 @@ export function parseStatusChip(value: unknown): StatusChip | undefined {
 
   if (isPositiveNumber(duration)) chip.duration = duration
 
+  if (isFiniteNumber(axis_x)) chip.axis_x = axis_x
+
   return chip
 }
 
 export function parseReport(value: unknown): NativeReport | undefined {
   if (typeof value !== 'object' || value === null) return undefined
 
-  const { width, insets, status_chip } = value as Record<string, unknown>
+  const { width, insets, status_chip, viewport_height } = value as Record<string, unknown>
 
   if (!isFiniteNumber(width) || width <= 0) return undefined
 
@@ -66,9 +68,12 @@ export function parseReport(value: unknown): NativeReport | undefined {
 
   const chip = parseStatusChip(status_chip)
 
-  if (!chip) return { width, insets: parsed_insets }
-
-  return { width, insets: parsed_insets, status_chip: chip }
+  return {
+    width,
+    insets: parsed_insets,
+    ...(isPositiveNumber(viewport_height) && { viewport_height }),
+    ...(chip && { status_chip: chip })
+  }
 }
 
 function chipOf(value: unknown): StatusChip | null {
