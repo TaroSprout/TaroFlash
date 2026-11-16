@@ -15,7 +15,7 @@ const {
   mockSlideEnter,
   mockSlideLeave,
   mockMotionTransition,
-  mockUseStageHeight,
+  mockUseStageDriver,
   mockDriveHeight
 } = vi.hoisted(() => {
   const mockSlideEnter = vi.fn((_el, done) => done?.())
@@ -29,7 +29,7 @@ const {
     mockSlideEnter,
     mockSlideLeave,
     mockMotionTransition: vi.fn(() => ({ onEnter: mockSlideEnter, onLeave: mockSlideLeave })),
-    mockUseStageHeight: vi.fn(() => ({ driveHeight: mockDriveHeight })),
+    mockUseStageDriver: vi.fn(() => ({ driveHeight: mockDriveHeight })),
     mockDriveHeight
   }
 })
@@ -48,8 +48,8 @@ vi.mock('@/utils/motion/transition', () => ({
   motionTransition: mockMotionTransition
 }))
 
-vi.mock('@/components/layout-kit/stage/use-stage-height', () => ({
-  useStageHeight: mockUseStageHeight
+vi.mock('@/components/layout-kit/stage/use-stage-driver', () => ({
+  useStageDriver: mockUseStageDriver
 }))
 
 import { usePageTransition } from '@/components/layout-kit/paged-window/page-transition'
@@ -71,7 +71,7 @@ function makeLayout(mode = 'tablet') {
 beforeEach(() => {
   vi.clearAllMocks()
   mockMotionTransition.mockReturnValue({ onEnter: mockSlideEnter, onLeave: mockSlideLeave })
-  mockUseStageHeight.mockReturnValue({ driveHeight: mockDriveHeight })
+  mockUseStageDriver.mockReturnValue({ driveHeight: mockDriveHeight })
 })
 
 // ── nav_direction ─────────────────────────────────────────────────────────────
@@ -106,18 +106,16 @@ describe('usePageTransition — shared slide composition', () => {
 })
 
 describe('usePageTransition — stage height wiring', () => {
-  test('wires driveHeight from useStageHeight, called with the outlet and a null content ref', () => {
+  test('wires driveHeight from useStageDriver, called with the outlet', () => {
     const { layout_mode } = makeLayout('phone')
     const outlet = ref(document.createElement('div'))
     usePageTransition(layout_mode, outlet)
 
-    expect(mockUseStageHeight).toHaveBeenCalledOnce()
-    const [box_arg, content_arg] = mockUseStageHeight.mock.calls[0]
-    expect(box_arg).toBe(outlet)
-    expect(content_arg.value).toBeNull()
+    expect(mockUseStageDriver).toHaveBeenCalledOnce()
+    expect(mockUseStageDriver.mock.calls[0][0]).toBe(outlet)
   })
 
-  test('the injected driveHeight passed to tabSlideEnter is the one useStageHeight returned', () => {
+  test('the injected driveHeight passed to tabSlideEnter is the one useStageDriver returned', () => {
     const { layout_mode } = makeLayout('phone')
     usePageTransition(layout_mode, ref(document.createElement('div')))
 

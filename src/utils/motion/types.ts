@@ -71,3 +71,18 @@ export interface MotionHandle {
 
 /** An invokable motion — `defineMotion` and `motion` both compile to this. */
 export type Motion = (el: HTMLElement) => MotionHandle
+
+export type DriveOptions = {
+  duration?: number
+  ease?: string
+  from?: number
+  handBack?: boolean
+  onSettled?: () => void
+}
+
+export type DrivenChange = {
+  settled: Promise<void>
+  cancel: () => void
+}
+
+export type Drive = (target: number, options?: DriveOptions) => DrivenChange

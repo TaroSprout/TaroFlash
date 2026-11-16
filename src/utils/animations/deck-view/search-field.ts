@@ -1,5 +1,5 @@
 import { gsap } from 'gsap'
-import type { DriveWidth } from '@/components/layout-kit/stage/use-stage-height'
+import type { Drive } from '@/utils/motion/types'
 
 const DURATION = 0.3
 const EASE = 'power3.out'
@@ -8,7 +8,7 @@ const EASE = 'power3.out'
 export function expandSearchInput(
   input: HTMLElement,
   width: number,
-  driveWidth: DriveWidth,
+  driveWidth: Drive,
   done?: () => void
 ) {
   gsap.fromTo(
@@ -22,7 +22,7 @@ export function expandSearchInput(
 }
 
 /** Reverse of {@link expandSearchInput}: collapse the input back to nothing through the stage width driver. */
-export function collapseSearchInput(input: HTMLElement, driveWidth: DriveWidth, done?: () => void) {
+export function collapseSearchInput(input: HTMLElement, driveWidth: Drive, done?: () => void) {
   gsap.to(input, { opacity: 0, duration: DURATION, ease: EASE, overwrite: 'auto' })
 
   const change = driveWidth(0, { duration: DURATION, ease: EASE })

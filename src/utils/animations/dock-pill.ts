@@ -1,12 +1,8 @@
 import { motion } from '@/utils/motion/driver'
 import { pinOutOfFlow } from './pin-out-of-flow'
+import type { Drive, MotionContext, MotionOptions } from '@/utils/motion/types'
 
 const FADE_DURATION = 150
-
-type DriveHeightOptions = { duration: number; ease: string }
-type DriveHeight = (target: number, options: DriveHeightOptions) => { settled: Promise<void> }
-
-const latestDrive = new WeakMap<HTMLElement, number>()
 
 function pillParts(el: Element) {
   const keys = el.parentElement as HTMLElement
@@ -21,66 +17,88 @@ function flowChildren(keys: HTMLElement) {
   )
 }
 
-function drivePill(
-  driveHeight: DriveHeight,
-  pill: HTMLElement,
-  target: number,
-  options: DriveHeightOptions
-) {
-  const id = (latestDrive.get(pill) ?? 0) + 1
-  latestDrive.set(pill, id)
+function pillEnterSpan(el: Element) {
+  const { keys, pill } = pillParts(el)
+  const siblings = flowChildren(keys).filter((child) => child !== el)
+  const row_gap = getComputedStyle(keys).rowGap
+  const gap = parseFloat(row_gap) || 0
 
-  const { settled } = driveHeight(target, options)
+  const to = keys.offsetHeight
+  const resting = siblings.length ? to - (el as HTMLElement).offsetHeight - gap : 0
+  const from = pill.style.height ? pill.offsetHeight : resting
 
-  return settled.then(() => {
-    if (latestDrive.get(pill) !== id) return
-
-    pill.style.height = ''
-    pill.style.width = ''
-  })
+  return { from, to }
 }
 
-export function dockPillKeyEnter(driveHeight: DriveHeight) {
+function runPillMotion(
+  el: Element,
+  driveHeight: Drive,
+  build: (node: HTMLElement, ctx: MotionContext, drive: Drive) => void,
+  motionOptions: MotionOptions,
+  done: () => void
+) {
+  let pillSettled: Promise<void> = Promise.resolve()
+
+  const handle = motion((node, ctx) => {
+    build(node, ctx, (target, options) => {
+      const change = driveHeight(target, options)
+      pillSettled = change.settled
+
+      return change
+    })
+  }, motionOptions)(el as HTMLElement)
+
+  void Promise.all([handle.done, pillSettled]).then(done)
+}
+
+const widthHolder = new WeakMap<HTMLElement, object>()
+
+function holdWidth(pill: HTMLElement) {
+  const token = {}
+  widthHolder.set(pill, token)
+  pill.style.width = `${pill.offsetWidth}px`
+
+  return token
+}
+
+function releaseWidth(pill: HTMLElement, token: object, done: () => void) {
+  if (widthHolder.get(pill) === token) pill.style.width = ''
+
+  done()
+}
+
+export function dockPillKeyEnter(driveHeight: Drive) {
   return (el: Element, done: () => void) => {
-    const { keys, pill } = pillParts(el)
-    const siblings = flowChildren(keys).filter((child) => child !== el)
-    const gap = parseFloat(getComputedStyle(keys).rowGap) || 0
+    const { from, to } = pillEnterSpan(el)
 
-    const to = keys.offsetHeight
-    const resting = siblings.length ? to - (el as HTMLElement).offsetHeight - gap : 0
-    const from = pill.style.height ? pill.offsetHeight : resting
-
-    pill.style.height = `${from}px`
-
-    let pillSettled: Promise<void> = Promise.resolve()
-
-    const handle = motion(
-      (node, ctx) => {
+    runPillMotion(
+      el,
+      driveHeight,
+      (node, ctx, drive) => {
         const duration = ctx.duration(FADE_DURATION)
         const ease = ctx.ease('out')
 
-        pillSettled = drivePill(driveHeight, pill, to, { duration, ease })
+        drive(to, { duration, ease, from, handBack: true })
 
         ctx.tl.fromTo(node, { opacity: 0 }, { opacity: 1, duration, ease }, 0)
       },
-      { clearOnComplete: true }
-    )(el as HTMLElement)
-
-    void Promise.all([handle.done, pillSettled]).then(done)
+      { clearOnComplete: true },
+      done
+    )
   }
 }
 
-export function dockPillKeyLeave(driveHeight: DriveHeight) {
+export function dockPillKeyLeave(driveHeight: Drive) {
   return (el: Element, done: () => void) => {
     const { keys, pill } = pillParts(el)
 
-    pill.style.height = `${pill.offsetHeight}px`
-    pill.style.width = `${pill.offsetWidth}px`
+    const from = pill.offsetHeight
+    const width_token = holdWidth(pill)
 
-    let pillSettled: Promise<void> = Promise.resolve()
-
-    const handle = motion(
-      (node, ctx) => {
+    runPillMotion(
+      el,
+      driveHeight,
+      (node, ctx, drive) => {
         node.inert = true
         pinOutOfFlow(node, { freeze: true })
 
@@ -89,13 +107,12 @@ export function dockPillKeyLeave(driveHeight: DriveHeight) {
         const duration = ctx.duration(FADE_DURATION)
         const ease = ctx.ease('in')
 
-        pillSettled = drivePill(driveHeight, pill, to, { duration, ease })
+        drive(to, { duration, ease, from, handBack: true })
 
         ctx.tl.to(node, { opacity: 0, duration, ease })
       },
-      { interrupt: 'snap-complete' }
-    )(el as HTMLElement)
-
-    void Promise.all([handle.done, pillSettled]).then(done)
+      { interrupt: 'snap-complete' },
+      () => releaseWidth(pill, width_token, done)
+    )
   }
 }
