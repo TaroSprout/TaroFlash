@@ -1,13 +1,20 @@
-import { listenToLayoutPlugin } from '@/platform/layout'
+import { didPaint, getSnapshot, listenToLayoutPlugin } from '@/platform/layout'
 import type { Insets, Measurement } from '../frame-rule'
 import type { ChipSink, MeasureCause, MeasureSink, Measurer, StatusChip } from '../context'
 import { createWebMeasurer } from './web'
 
 export type NativeReport = Measurement & { status_chip?: StatusChip }
 
+type NativeDelivery = {
+  revision: number
+  report: NativeReport
+  cause?: MeasureCause
+  duration: number
+}
+
 declare global {
   interface Window {
-    __LAYOUT_START__?: NativeReport
+    __LAYOUT_START__?: unknown
   }
 }
 
@@ -41,14 +48,12 @@ function isPositiveNumber(value: unknown): value is number {
 export function parseStatusChip(value: unknown): StatusChip | undefined {
   if (typeof value !== 'object' || value === null) return undefined
 
-  const { x, y, width, height, duration, axis_x } = value as Record<string, unknown>
+  const { x, y, width, height, axis_x } = value as Record<string, unknown>
 
   if (!isFiniteNumber(x) || !isFiniteNumber(y)) return undefined
   if (!isPositiveNumber(width) || !isPositiveNumber(height)) return undefined
 
   const chip: StatusChip = { x, y, width, height }
-
-  if (isPositiveNumber(duration)) chip.duration = duration
 
   if (isFiniteNumber(axis_x)) chip.axis_x = axis_x
 
@@ -76,20 +81,56 @@ export function parseReport(value: unknown): NativeReport | undefined {
   }
 }
 
-function chipOf(value: unknown): StatusChip | null {
-  if (typeof value !== 'object' || value === null) return null
+function parseDelivery(value: unknown): NativeDelivery | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
 
-  return parseStatusChip((value as Record<string, unknown>).status_chip) ?? null
+  const { revision, snapshot, cause, duration } = value as Record<string, unknown>
+
+  if (!isFiniteNumber(revision)) return undefined
+
+  const report = parseReport(snapshot)
+
+  if (!report) return undefined
+
+  return {
+    revision,
+    report,
+    cause: cause === 'rotation' ? 'rotation' : undefined,
+    duration: isPositiveNumber(duration) ? duration : 0
+  }
+}
+
+function createPaintAnnouncer() {
+  let frames = new Set<number>()
+
+  function announce(revision: number) {
+    const frame = requestAnimationFrame(() => {
+      frames.delete(frame)
+      didPaint({ revision })
+    })
+
+    frames.add(frame)
+  }
+
+  function cancel() {
+    for (const frame of frames) cancelAnimationFrame(frame)
+
+    frames = new Set()
+  }
+
+  return { announce, cancel }
 }
 
 export function createNativeMeasurer(): Measurer {
   const fallback = createWebMeasurer()
   let report: MeasureSink | undefined
   let report_chip: ChipSink | undefined
-  let unlisteners: (() => void)[] = []
+  let unlisten: (() => void) | undefined
   let silence_timer: ReturnType<typeof setTimeout> | undefined
   let has_plugin_reported = false
   let is_falling_back = false
+  let last_revision: number | undefined
+  const paint = createPaintAnnouncer()
 
   function stopFallback() {
     clearTimeout(silence_timer)
@@ -110,56 +151,50 @@ export function createNativeMeasurer(): Measurer {
     fallback.start(report)
   }
 
-  function onPluginMessage(message: unknown, cause?: MeasureCause) {
-    const parsed = parseReport(message)
+  function apply(message: unknown) {
+    const delivery = parseDelivery(message)
 
-    if (!report || !parsed) return
+    if (!report || !delivery) return
+    if (last_revision !== undefined && delivery.revision <= last_revision) return
 
-    const { status_chip, ...measurement } = parsed
+    const { status_chip, ...measurement } = delivery.report
 
+    last_revision = delivery.revision
     has_plugin_reported = true
     stopFallback()
-    report(measurement, cause)
-
-    if (cause !== 'rotation') report_chip?.(status_chip ?? null)
+    report(measurement, delivery.cause)
+    report_chip?.(status_chip ?? null, delivery.duration)
+    paint.announce(delivery.revision)
   }
 
-  function applyStart({ status_chip, ...measurement }: NativeReport) {
-    has_plugin_reported = true
-    report?.(measurement)
-    if (status_chip) report_chip?.(status_chip)
-  }
-
-  function onChipMessage(message: unknown) {
-    const chip = chipOf(message)
-
-    report_chip?.(chip)
+  function readSnapshot() {
+    getSnapshot()
+      .then(apply)
+      .catch(() => {})
   }
 
   function start(on_measure: MeasureSink, on_chip?: ChipSink) {
     report = on_measure
     report_chip = on_chip
 
-    const starting_values = parseReport(window.__LAYOUT_START__)
+    apply(window.__LAYOUT_START__)
 
-    if (starting_values) applyStart(starting_values)
-    else silence_timer = setTimeout(startFallback, PLUGIN_SILENCE_MS)
+    if (!has_plugin_reported) silence_timer = setTimeout(startFallback, PLUGIN_SILENCE_MS)
 
-    unlisteners = [
-      listenToLayoutPlugin('rotate', (message) => onPluginMessage(message, 'rotation')),
-      listenToLayoutPlugin('measure', (message) => onPluginMessage(message)),
-      listenToLayoutPlugin('chip', onChipMessage)
-    ]
+    unlisten = listenToLayoutPlugin(apply)
+    readSnapshot()
   }
 
   function stop() {
     report = undefined
     report_chip = undefined
+    last_revision = undefined
+    has_plugin_reported = false
     stopFallback()
 
-    for (const unlisten of unlisteners) unlisten()
-
-    unlisteners = []
+    paint.cancel()
+    unlisten?.()
+    unlisten = undefined
   }
 
   return { start, stop }

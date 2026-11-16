@@ -7,7 +7,6 @@ import {
   type Measurement
 } from './frame-rule'
 import { createMeasureScheduler, type MeasureApplied } from './measure-scheduler'
-import { createChipScheduler } from './chip-scheduler'
 import { createFrameBatch } from './frame-batch'
 import { dockGeometry, type DockGeometry, type Viewport } from './dock-geometry'
 import { createNativeMeasurer } from './measurers/native'
@@ -24,13 +23,12 @@ export type StatusChip = {
   y: number
   width: number
   height: number
-  duration?: number
   axis_x?: number
 }
 
 export type MeasureSink = (measurement: Measurement, cause?: MeasureCause) => void
 
-export type ChipSink = (chip: StatusChip | null) => void
+export type ChipSink = (chip: StatusChip | null, duration: number) => void
 
 export type Measurer = {
   start: (on_measure: MeasureSink, on_chip?: ChipSink) => void
@@ -42,7 +40,6 @@ type Measured = { insets: Insets; viewport: Viewport }
 type Layout = {
   answer: LayoutAnswer
   measured: Measured
-  stale_chip: StatusChip | null
 }
 
 type DockGeometryState = {
@@ -56,6 +53,7 @@ type DockGeometryState = {
 type LayoutContext = {
   answer: ShallowRef<LayoutAnswer | null>
   status_chip: ShallowRef<StatusChip | null>
+  chip_duration: ShallowRef<number>
   dock_geometry: ComputedRef<DockGeometryState>
   measurer: Measurer
   cancel: () => void
@@ -91,10 +89,25 @@ function isSameGeometry(previous: DockGeometry, next: DockGeometry): boolean {
   return keys.every((key) => key === 'move' || previous[key] === next[key])
 }
 
-function knownChip(layout: Layout, chip: StatusChip | null): StatusChip | null {
-  if (chip === layout.stale_chip) return null
+const CHIP_KEYS = ['x', 'y', 'width', 'height', 'axis_x'] as const
 
-  return chip
+function isSameChip(previous: StatusChip | null, next: StatusChip | null): boolean {
+  if (!previous || !next) return previous === next
+
+  return hasSameValues(previous, next, CHIP_KEYS)
+}
+
+function createChipInput(
+  status_chip: ShallowRef<StatusChip | null>,
+  chip_duration: ShallowRef<number>
+): ChipSink {
+  return (chip, duration) => {
+    chip_duration.value = duration
+
+    if (isSameChip(status_chip.value, chip)) return
+
+    status_chip.value = chip
+  }
 }
 
 function createCoverInput(is_bottom_covered: ShallowRef<boolean>) {
@@ -126,10 +139,16 @@ function createCoverInput(is_bottom_covered: ShallowRef<boolean>) {
 function createDockGeometry(
   layout: ShallowRef<Layout | null>,
   status_chip: ShallowRef<StatusChip | null>,
+  chip_duration: ShallowRef<number>,
   is_bottom_covered: ShallowRef<boolean>
 ): ComputedRef<DockGeometryState> {
   return computed((last?: DockGeometryState) =>
-    nextGeometryState(last, layout.value, status_chip.value, is_bottom_covered.value)
+    nextGeometryState(
+      last,
+      layout.value,
+      { chip: status_chip.value, duration: chip_duration.value },
+      is_bottom_covered.value
+    )
   )
 }
 
@@ -161,7 +180,7 @@ function withMove(
 function nextGeometryState(
   last: DockGeometryState | undefined,
   layout: Layout | null,
-  chip: StatusChip | null,
+  { chip, duration }: { chip: StatusChip | null; duration: number },
   is_bottom_covered: boolean
 ): DockGeometryState {
   const outgoing = last?.current ?? null
@@ -175,12 +194,12 @@ function nextGeometryState(
   const layout_mode = layout.answer.layout_mode
   const inputs = { layout, layout_mode, is_bottom_covered }
 
-  const status_chip = knownChip(layout, chip)
   const geometry = dockGeometry({
     answer: layout.answer,
     insets: layout.measured.insets,
     viewport: layout.measured.viewport,
-    status_chip,
+    status_chip: chip,
+    duration,
     is_bottom_covered
   })
   const current = withMove(geometry, last, layout, is_bottom_covered)
@@ -194,9 +213,7 @@ function nextGeometryState(
 
 function createLayoutInput(
   answer: ShallowRef<LayoutAnswer | null>,
-  layout: ShallowRef<Layout | null>,
-  status_chip: ShallowRef<StatusChip | null>,
-  cancelPendingChip: () => void
+  layout: ShallowRef<Layout | null>
 ): MeasureApplied {
   return (measurement, next, cause) => {
     const measured = measuredOf(measurement)
@@ -209,15 +226,9 @@ function createLayoutInput(
     }
 
     const resolved = is_same_answer && answer.value ? answer.value : next
-    const stale_chip = is_rotation ? status_chip.value : null
 
-    layout.value = { answer: resolved, measured, stale_chip }
+    layout.value = { answer: resolved, measured }
     answer.value = resolved
-
-    if (!is_rotation) return
-
-    cancelPendingChip()
-    status_chip.value = null
   }
 }
 
@@ -227,22 +238,23 @@ export function createLayoutContext(measurer: Measurer): void {
   const status_chip = shallowRef<StatusChip | null>(null)
   const is_bottom_covered = shallowRef(false)
 
-  const chip_scheduler = createChipScheduler(status_chip)
-  const on_layout = createLayoutInput(answer, layout, status_chip, chip_scheduler.cancel)
+  const chip_duration = shallowRef(0)
+
+  const on_chip = createChipInput(status_chip, chip_duration)
+  const on_layout = createLayoutInput(answer, layout)
   const scheduler = createMeasureScheduler(on_layout)
   const cover_input = createCoverInput(is_bottom_covered)
-  const dock_geometry = createDockGeometry(layout, status_chip, is_bottom_covered)
+  const dock_geometry = createDockGeometry(layout, status_chip, chip_duration, is_bottom_covered)
 
   function cancel() {
     scheduler.cancel()
-    chip_scheduler.cancel()
     cover_input.cancel()
   }
 
   context?.measurer.stop()
   context?.cancel()
-  context = { answer, status_chip, dock_geometry, measurer, cancel }
-  measurer.start(scheduler.onMeasure, chip_scheduler.onChip)
+  context = { answer, status_chip, chip_duration, dock_geometry, measurer, cancel }
+  measurer.start(scheduler.onMeasure, on_chip)
 }
 
 function activeContext(caller: string): LayoutContext {
