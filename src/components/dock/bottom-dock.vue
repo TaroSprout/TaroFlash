@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import DockKey from './dock-key.vue'
 import { dockKeyFadeIn, dockKeyFadeOut } from '@/utils/animations/dock-keys'
-import type { DockSlot } from './resolve'
+import { dockSlotKey, type DockSlot } from './resolve'
 
 type BottomDockProps = {
   dock_slots: DockSlot[]
@@ -16,7 +16,7 @@ function keyed(slots: DockSlot[]) {
   const seen = new Map<string, number>()
 
   return slots.map((dock_slot) => {
-    const identity = slotIdentity(dock_slot)
+    const identity = dockSlotKey(dock_slot)
     const occurrence = seen.get(identity) ?? 0
     seen.set(identity, occurrence + 1)
 
@@ -26,16 +26,6 @@ function keyed(slots: DockSlot[]) {
       is_main: dock_slot.kind === 'key' && !!dock_slot.main
     }
   })
-}
-
-function slotIdentity(dock_slot: DockSlot) {
-  if (dock_slot.kind !== 'key') return dock_slot.kind
-
-  const { key } = dock_slot
-  const target =
-    'popover' in key ? `popover:${key.popover}` : `press:${key.id ?? `${key.label}:${key.icon}`}`
-
-  return `key:${target}`
 }
 </script>
 

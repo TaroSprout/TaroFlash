@@ -73,9 +73,12 @@ function fillGroups({ top, foot }: SideGroups) {
 export function dockSlotKey(slot: DockSlot): string {
   if (slot.kind !== 'key') return slot.kind
 
-  const target = 'popover' in slot.key ? `popover:${slot.key.popover}` : `press:${slot.key.label}`
+  const { key } = slot
 
-  return `key|${target}|${slot.key.icon}`
+  if ('popover' in key) return `key|popover:${key.popover}|${key.icon}`
+  if (key.id) return `key|press:${key.id}`
+
+  return `key|press:${key.label}|${key.icon}`
 }
 
 export function resolveDock(declarations: DockDeclaration[]): ResolvedDock {
