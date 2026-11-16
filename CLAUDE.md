@@ -8,6 +8,11 @@
   no test run, no subagent dispatch, even when the fix is small and obvious. Name the fix in your
   answer, or write it into the ticket; building it waits for a separate ask to build it.
 - **Wiring logic doesn't license inventing UI.** When I ask you to wire up state, behaviour, or a composable, write the script side — refs, computeds, handlers — plus only the structural markup the logic actually needs. Building UI out of **existing paradigms** (`ui-kit` / `layout-kit` primitives, an established pattern from a sibling view) is fine. Inventing novel controls, layouts, or one-off styled elements I didn't ask for is not — expose the state and let me build it.
+- **A failing lint rule or guard means refactor the code, never loosen the rule.** Don't raise a cap,
+  downgrade a rule to `warn`/`off`, grow a baseline, add a suppression directive (`oxlint-disable`, `@ts-expect-error`,
+  `@ts-ignore`), widen an ignore, apply `allowlist-reset`, or move code out of a rule's reach — find
+  why the code fails and fix that. When the refactor needs my decisions, ask about the refactor,
+  never whether to loosen.
 - **A subagent call is background or foreground on purpose, never by accident.** Dispatch with
   `run_in_background` whenever the subagent's work should outlive an interrupt — anything you don't
   need synchronously to keep going. Only wait on a subagent in the foreground when
