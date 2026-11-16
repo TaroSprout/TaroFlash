@@ -51,8 +51,19 @@ function runPillMotion(
   void Promise.all([handle.done, pillSettled]).then(done)
 }
 
-function releaseWidth(pill: HTMLElement, done: () => void) {
-  pill.style.width = ''
+const widthHolder = new WeakMap<HTMLElement, object>()
+
+function holdWidth(pill: HTMLElement) {
+  const token = {}
+  widthHolder.set(pill, token)
+  pill.style.width = `${pill.offsetWidth}px`
+
+  return token
+}
+
+function releaseWidth(pill: HTMLElement, token: object, done: () => void) {
+  if (widthHolder.get(pill) === token) pill.style.width = ''
+
   done()
 }
 
@@ -82,7 +93,7 @@ export function dockPillKeyLeave(driveHeight: Drive) {
     const { keys, pill } = pillParts(el)
 
     const from = pill.offsetHeight
-    pill.style.width = `${pill.offsetWidth}px`
+    const width_token = holdWidth(pill)
 
     runPillMotion(
       el,
@@ -101,7 +112,7 @@ export function dockPillKeyLeave(driveHeight: Drive) {
         ctx.tl.to(node, { opacity: 0, duration, ease })
       },
       { interrupt: 'snap-complete' },
-      () => releaseWidth(pill, done)
+      () => releaseWidth(pill, width_token, done)
     )
   }
 }
