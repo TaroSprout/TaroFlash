@@ -6,16 +6,13 @@ import { defineComponent, h, nextTick, Teleport } from 'vue'
 import { createLayoutContext } from '@/layout-context/context'
 import OverlayFrame from '@/layout-context/overlay-frame.vue'
 import { OVERLAY_LAYERS, overlayTarget } from '@/layout-context/overlay-layers'
+import { measurementOf } from '@tests/helpers/layout-measurement'
 
 let wrapper
 let report
 let source
 
-function measurementOf(width) {
-  return { width, insets: { top: 0, right: 0, bottom: 0, left: 0 } }
-}
-
-async function mountFrame(width = 800) {
+async function mountFrame(width = 800, insets = {}) {
   createLayoutContext({
     start: (on_measure) => {
       report = on_measure
@@ -23,7 +20,7 @@ async function mountFrame(width = 800) {
     stop: () => {}
   })
   wrapper = mount(OverlayFrame, { attachTo: document.body })
-  report(measurementOf(width))
+  report(measurementOf(width, insets))
   await nextTick()
   return wrapper
 }
@@ -110,26 +107,42 @@ describe('OverlayFrame', () => {
     expect(layer('stack').find('[data-testid="teleported"]').exists()).toBe(true)
   })
 
-  test('the stack layer resets the dock clearance to 0px', async () => {
+  test('the stack layer inherits the frame dock clearance rather than resetting it', async () => {
     await mountFrame(300)
 
-    const clearance = getComputedStyle(layer('stack').element).getPropertyValue('--dock-clearance')
+    const frame_clearance = getComputedStyle(wrapper.find('[data-testid="overlay-frame"]').element)
+      .getPropertyValue('--dock-clearance')
+      .trim()
+    const stack_clearance = getComputedStyle(layer('stack').element)
+      .getPropertyValue('--dock-clearance')
+      .trim()
 
-    expect(clearance.trim()).toBe('0px')
+    expect(frame_clearance).not.toBe('0px')
+    expect(stack_clearance).toBe(frame_clearance)
   })
 
-  test('the stack layer keeps the frame dock geometry while zeroing the clearance', async () => {
+  test('the toasts layer keeps its 16px gap beyond an OS dock lane width', async () => {
+    await mountFrame(800, { right: 84 })
+
+    expect(parseFloat(getComputedStyle(layer('toasts').element).paddingRight)).toBe(16 + 84)
+  })
+
+  test('the toasts layer keeps its base gap beside the app dock lane', async () => {
+    await mountFrame(800)
+
+    expect(parseFloat(getComputedStyle(layer('toasts').element).paddingRight)).toBe(16 + 107)
+  })
+
+  test('the toasts layer clears the app dock lane and the right inset together', async () => {
+    await mountFrame(800, { right: 40 })
+
+    expect(parseFloat(getComputedStyle(layer('toasts').element).paddingRight)).toBe(40 + 107)
+  })
+
+  test('the toasts layer keeps its base side padding when there is no dock lane', async () => {
     await mountFrame(300)
 
-    const frame_axis = getComputedStyle(wrapper.find('[data-testid="overlay-frame"]').element)
-      .getPropertyValue('--dock-axis')
-      .trim()
-    const stack_style = getComputedStyle(layer('stack').element)
-
-    expect(frame_axis).not.toBe('')
-    expect(frame_axis).not.toBe('0px')
-    expect(stack_style.getPropertyValue('--dock-axis').trim()).toBe(frame_axis)
-    expect(stack_style.getPropertyValue('--dock-clearance').trim()).toBe('0px')
+    expect(parseFloat(getComputedStyle(layer('toasts').element).paddingRight)).toBe(16)
   })
 
   test.each(['toasts'])('the %s layer keeps the frame dock clearance', async (name) => {

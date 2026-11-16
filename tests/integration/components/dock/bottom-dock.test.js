@@ -127,15 +127,28 @@ describe('BottomDock — row order', () => {
 })
 
 describe('BottomDock — main key width', () => {
-  test('the main key cell grows to fill the row while the others hug their content', () => {
-    mountDock([keySlot('a'), keySlot('main', true)])
+  function mountSized(dock_slots) {
+    const container = document.createElement('div')
+    container.style.cssText = 'display:flex;width:400px'
+    document.body.appendChild(container)
+    mountDock(dock_slots)
+    container.appendChild(wrapper.element)
+  }
 
-    const [other, main] = wrapper
-      .findAll('[data-testid="bottom-dock__slot"]')
-      .map((cell) => getComputedStyle(cell.element).flexGrow)
+  const widths = () =>
+    wrapper.findAll('[data-testid="bottom-dock__slot"]').map((cell) => ({
+      cell: cell.element.getBoundingClientRect().width,
+      button: cell.get('[data-testid="dock-key"]').element.getBoundingClientRect().width
+    }))
 
-    expect(other).toBe('0')
-    expect(main).toBe('1')
+  test('the main key button fills its cell while the others hug their content', () => {
+    mountSized([keySlot('a'), keySlot('main', true)])
+
+    const [other, main] = widths()
+
+    expect(main.cell).toBeGreaterThan(other.cell)
+    expect(main.button).toBeCloseTo(main.cell, 0)
+    expect(other.button).toBeCloseTo(other.cell, 0)
   })
 })
 
@@ -235,5 +248,32 @@ describe('BottomDock — key identity', () => {
     expect(nodes).toHaveLength(3)
     expect(nodes[0]).toBe(first)
     expect(nodes[1]).toBe(second)
+  })
+
+  test('a press key with an id keeps its element when its label and icon change', async () => {
+    const before = {
+      kind: 'key',
+      key: { id: 'toggle', icon: 'plus', label: 'one', onPress: () => {} }
+    }
+    const after = {
+      kind: 'key',
+      key: { id: 'toggle', icon: 'close-window-remove', label: 'two', onPress: () => {} }
+    }
+    mountDock([before])
+    const [node] = cellNodes()
+
+    await wrapper.setProps({ dock_slots: [after] })
+
+    expect(cellNodes()).toEqual([node])
+    expect(wrapper.get('[data-testid="dock-key"]').attributes('aria-label')).toBe('two')
+  })
+
+  test('a press key without an id is recreated when its label changes', async () => {
+    mountDock([keySlot('one')])
+    const [node] = cellNodes()
+
+    await wrapper.setProps({ dock_slots: [keySlot('two')] })
+
+    expect(cellNodes()[0]).not.toBe(node)
   })
 })

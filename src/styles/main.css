@@ -136,6 +136,8 @@
      one tuning pass for light, one for dark. Dark in stations.css. */
   --color-mat: var(--color-brown-200);
 
+  --color-glass: color-mix(in srgb, var(--color-white) 85%, transparent);
+
   /* The single fade every unavailable control wears. */
   --opacity-disabled: 40%;
 
@@ -361,12 +363,8 @@
   background-color: var(--color-surface);
 
   @variant tier-full {
-    background-color: color-mix(in srgb, white 85%, transparent);
+    background-color: var(--color-glass);
     backdrop-filter: blur(var(--blur-16));
-
-    @variant dark {
-      background-color: color-mix(in srgb, black 80%, transparent);
-    }
   }
 
   @media (prefers-reduced-transparency: reduce) {

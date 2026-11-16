@@ -3,6 +3,7 @@ import type { PALETTES, SEMANTIC_ALIASES } from '@/utils/palette/registry'
 export type DockPalette = keyof typeof PALETTES | keyof typeof SEMANTIC_ALIASES
 
 export type DockKey = {
+  id?: string
   icon: string
   label: string
   aria_label?: string
@@ -72,9 +73,12 @@ function fillGroups({ top, foot }: SideGroups) {
 export function dockSlotKey(slot: DockSlot): string {
   if (slot.kind !== 'key') return slot.kind
 
-  const target = 'popover' in slot.key ? `popover:${slot.key.popover}` : `press:${slot.key.label}`
+  const { key } = slot
 
-  return `key|${target}|${slot.key.icon}`
+  if ('popover' in key) return `key|popover:${key.popover}|${key.icon}`
+  if (key.id) return `key|press:${key.id}`
+
+  return `key|press:${key.label}|${key.icon}`
 }
 
 export function resolveDock(declarations: DockDeclaration[]): ResolvedDock {

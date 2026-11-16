@@ -36,6 +36,7 @@ function drivePill(
     if (latestDrive.get(pill) !== id) return
 
     pill.style.height = ''
+    pill.style.width = ''
   })
 }
 
@@ -46,7 +47,8 @@ export function dockPillKeyEnter(driveHeight: DriveHeight) {
     const gap = parseFloat(getComputedStyle(keys).rowGap) || 0
 
     const to = keys.offsetHeight
-    const from = siblings.length ? to - (el as HTMLElement).offsetHeight - gap : 0
+    const resting = siblings.length ? to - (el as HTMLElement).offsetHeight - gap : 0
+    const from = pill.style.height ? pill.offsetHeight : resting
 
     pill.style.height = `${from}px`
 
@@ -73,6 +75,7 @@ export function dockPillKeyLeave(driveHeight: DriveHeight) {
     const { keys, pill } = pillParts(el)
 
     pill.style.height = `${pill.offsetHeight}px`
+    pill.style.width = `${pill.offsetWidth}px`
 
     let pillSettled: Promise<void> = Promise.resolve()
 
