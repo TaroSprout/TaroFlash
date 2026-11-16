@@ -1,8 +1,85 @@
+@property --dock-box-top {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --dock-box-bottom {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --dock-box-start {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --dock-box-end {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --dock-lane-width {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --dock-lane-clear {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --dock-lane-centre {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --dock-axis {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --dock-safe-bottom {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --dock-move {
+  syntax: '<time>';
+  inherits: true;
+  initial-value: 0.5s;
+}
+
+@property --dock-clearance {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 .layout-frame {
   --header-height: calc(76px + env(safe-area-inset-top));
-  --dock-lane-width: 0px;
-  --dock-offset: 0px;
-  --dock-clearance: var(--dock-offset);
+  --bottom-dock-edge: 4px;
+  --bottom-dock-pad: 10px;
+  --bottom-dock-key-height: 45px;
+  --bottom-dock-indicator-gap: 6px;
+  --side-dock-pad: 8px;
+  --dock-popover-gap-above: 8px;
+  --dock-popover-gap-beside: 4px;
+  --bottom-dock-height: calc(
+    var(--bottom-dock-pad) + var(--bottom-dock-key-height) +
+      max(
+        var(--bottom-dock-pad),
+        var(--dock-safe-bottom) - var(--bottom-dock-edge) + var(--bottom-dock-indicator-gap)
+      )
+  );
   --content-padding: 14px;
   --content-max: none;
   --content-start: max(var(--content-padding), env(safe-area-inset-left));
@@ -10,20 +87,18 @@
 }
 
 .layout-frame[data-layout-mode='bottom-dock'] {
-  --dock-offset: calc(55px + max(14px, env(safe-area-inset-bottom) + 6px));
-}
-
-.layout-frame[data-layout-mode='bottom-dock'] [data-covered='true'] {
-  --dock-offset: calc(55px + 14px);
+  --dock-clearance: calc(
+    var(--bottom-dock-edge) + var(--bottom-dock-pad) + var(--bottom-dock-key-height) +
+      max(
+        var(--bottom-dock-pad),
+        env(safe-area-inset-bottom) - var(--bottom-dock-edge) + var(--bottom-dock-indicator-gap)
+      )
+  );
 }
 
 .layout-frame[data-layout-mode='side-dock'] {
   --content-padding: 28px;
-  --content-end: calc(env(safe-area-inset-right) + var(--dock-lane-width) + var(--content-padding));
-}
-
-.layout-frame[data-dock-lane='app'] {
-  --dock-lane-width: 107px;
+  --content-end: calc(var(--dock-lane-clear) + var(--content-padding));
 }
 
 .layout-frame[data-layout-mode='desktop'] {

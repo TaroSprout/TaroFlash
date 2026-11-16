@@ -1,9 +1,13 @@
-import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { page } from 'vite-plus/test/browser'
 import { mount } from '@vue/test-utils'
+import { createTestingPinia } from '@pinia/testing'
 import { nextTick } from 'vue'
 import { createLayoutContext } from '@/layout-context/context'
 import Frame from '@/layout-context/frame.vue'
+import { dockGeometry } from '@/layout-context/dock-geometry'
+import UiButton from '@/components/ui-kit/button.vue'
+import { measurementOf } from '@tests/helpers/layout-measurement'
 
 let wrapper
 let report
@@ -17,19 +21,15 @@ function startContext() {
   })
 }
 
-function measurementOf(width) {
-  return { width, insets: { top: 0, right: 0, bottom: 0, left: 0 } }
-}
-
 function mountFrame() {
   startContext()
   wrapper = mount(Frame, { attachTo: document.body })
   return wrapper.get('[data-testid="layout-frame"]').element
 }
 
-async function mountFrameAt(width) {
+async function mountFrameAt(width, insets) {
   const frame = mountFrame()
-  report(measurementOf(width))
+  report(measurementOf(width, insets))
   await nextTick()
   return frame
 }
@@ -99,6 +99,64 @@ describe('LayoutFrame', () => {
     })
 
     expect(wrapper.find('[data-testid="frame-child"]').exists()).toBe(true)
+  })
+})
+
+describe('LayoutFrame — published dock geometry', () => {
+  const published = (frame, name) => frame.style.getPropertyValue(name)
+
+  test('publishes no dock geometry before the first report', () => {
+    const frame = mountFrame()
+
+    expect(published(frame, '--dock-box-top')).toBe('')
+  })
+
+  test('publishes the dock box, lane and axis for an OS lane', async () => {
+    const frame = await mountFrameAt(800, { right: 84, bottom: 21 })
+
+    expect(published(frame, '--dock-lane-width')).toBe('84px')
+    expect(published(frame, '--dock-lane-clear')).toBe('84px')
+    expect(published(frame, '--dock-lane-centre')).toBe('42px')
+    expect(published(frame, '--dock-box-top')).toBe('76px')
+    expect(published(frame, '--dock-box-bottom')).toBe('0px')
+    expect(published(frame, '--dock-axis')).toBe('42px')
+    expect(published(frame, '--dock-safe-bottom')).toBe('0px')
+  })
+
+  test('publishes the bottom inset as the safe bottom on a bottom dock', async () => {
+    const frame = await mountFrameAt(400, { bottom: 34 })
+
+    expect(published(frame, '--dock-safe-bottom')).toBe('34px')
+  })
+
+  test('the first layout publishes a zero move so the dock does not glide in', async () => {
+    const frame = await mountFrameAt(800)
+
+    expect(published(frame, '--dock-move')).toBe('0s')
+  })
+})
+
+describe('LayoutFrame — bottom dock key height', () => {
+  test('frame.css and dock-geometry match the ui-kit lg button height', async () => {
+    const frame = await mountFrameAt(400, { bottom: 34 })
+    const button = mount(UiButton, {
+      props: { size: 'lg' },
+      attachTo: frame,
+      global: { plugins: [createTestingPinia({ createSpy: vi.fn })] }
+    })
+    const button_height = getComputedStyle(button.element).getPropertyValue('--btn-height').trim()
+    const css_height = getComputedStyle(frame).getPropertyValue('--bottom-dock-key-height').trim()
+    const geometry = dockGeometry({
+      answer: { layout_mode: 'bottom-dock', dock_lane: 'none' },
+      insets: { top: 0, right: 0, bottom: 34, left: 0 },
+      viewport: { width: 400, height: 800 },
+      status_chip: null,
+      is_bottom_covered: false
+    })
+    button.unmount()
+
+    expect(css_height).toBe(button_height)
+    expect(`${geometry.bottom_dock_key_height}px`).toBe(button_height)
   })
 })
 
