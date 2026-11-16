@@ -133,6 +133,17 @@ describe('selectMode', () => {
     expect(all.icon).toBe('close-window-remove')
   })
 
+  test('the select-all key keeps one id across both selection states', () => {
+    const idle = keysOf(selectMode(makeSelection(), makeActions()).keys({ leave: vi.fn() }))[1]
+    const all = keysOf(
+      selectMode(makeSelection({ all_selected: true }), makeActions()).keys({ leave: vi.fn() })
+    )[1]
+
+    expect(idle.id).toBe('select-all')
+    expect(all.id).toBe(idle.id)
+    expect(all.label).not.toBe(idle.label)
+  })
+
   test('move, export and delete keys call their actions', () => {
     const actions = makeActions()
     const [, , move, export_key, remove] = keysOf(
