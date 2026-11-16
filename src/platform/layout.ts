@@ -1,14 +1,11 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 
-export type LayoutPluginEvent = 'measure' | 'rotate' | 'chip'
-
 type LayoutPluginListener = (message: unknown) => void
 
 interface LayoutContextPlugin {
-  addListener(
-    event: LayoutPluginEvent,
-    listener: LayoutPluginListener
-  ): Promise<PluginListenerHandle>
+  addListener(event: 'layout', listener: LayoutPluginListener): Promise<PluginListenerHandle>
+  getSnapshot(): Promise<unknown>
+  didPaint(options: { revision: number }): Promise<void>
 }
 
 let plugin: LayoutContextPlugin | undefined
@@ -18,13 +15,20 @@ function getPlugin(): LayoutContextPlugin {
   return plugin
 }
 
-export function listenToLayoutPlugin(
-  event: LayoutPluginEvent,
-  listener: LayoutPluginListener
-): () => void {
-  const handle = getPlugin().addListener(event, listener)
+export function listenToLayoutPlugin(listener: LayoutPluginListener): () => void {
+  const handle = getPlugin().addListener('layout', listener)
 
   return () => {
     handle.then((registered) => registered.remove()).catch(() => {})
   }
+}
+
+export function getSnapshot(): Promise<unknown> {
+  return getPlugin().getSnapshot()
+}
+
+export function didPaint({ revision }: { revision: number }): void {
+  getPlugin()
+    .didPaint({ revision })
+    .catch(() => {})
 }

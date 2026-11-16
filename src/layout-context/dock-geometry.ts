@@ -8,6 +8,7 @@ export type DockGeometryInput = {
   insets: Insets
   viewport: Viewport
   status_chip: StatusChip | null
+  duration: number
   is_bottom_covered: boolean
 }
 
@@ -56,7 +57,7 @@ const DOCK_METRICS = {
 }
 
 function chipMove(input: DockGeometryInput): number {
-  return input.status_chip?.duration ?? CHIP_MOVE_FALLBACK_S
+  return input.duration > 0 ? input.duration : CHIP_MOVE_FALLBACK_S
 }
 
 function dockLaneSize({ answer, insets }: DockGeometryInput): Lane {
