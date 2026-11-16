@@ -33,7 +33,7 @@ function keyed(slots: DockSlot[]) {
   <div
     data-testid="bottom-dock"
     data-station="float"
-    class="ui-kit-btn-tokens--lg dock-glass pointer-events-auto absolute bottom-(--dock-box-bottom) left-(--dock-box-start) right-(--dock-box-end) mx-(--bottom-dock-edge) mb-(--bottom-dock-edge) h-(--bottom-dock-height) rounded-[calc(var(--btn-border-radius)+var(--bottom-dock-pad))] ring-1 ring-line transform-[translateZ(0)] px-(--bottom-dock-pad) pt-(--bottom-dock-pad)"
+    class="ui-kit-btn-tokens--lg dock-glass pointer-events-auto absolute bottom-(--dock-box-bottom) left-(--dock-box-start) right-(--dock-box-end) data-[dock-box=previous]:bottom-(--dock-prev-box-bottom) data-[dock-box=previous]:left-(--dock-prev-box-start) data-[dock-box=previous]:right-(--dock-prev-box-end) mx-(--bottom-dock-edge) mb-(--bottom-dock-edge) h-(--bottom-dock-height) data-[dock-box=previous]:h-(--bottom-dock-prev-height) rounded-[calc(var(--btn-border-radius)+var(--bottom-dock-pad))] ring-1 ring-line transform-[translateZ(0)] px-(--bottom-dock-pad) pt-(--bottom-dock-pad)"
   >
     <transition-group
       tag="div"

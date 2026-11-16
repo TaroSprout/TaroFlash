@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
+import { nextTick } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
@@ -153,7 +154,7 @@ describe('BottomDock — main key width', () => {
 
 describe('BottomDock — placement', () => {
   const FRAME_VARS =
-    '--dock-box-bottom:10px;--dock-box-start:0px;--dock-box-end:0px;--dock-prev-box-bottom:90px;--dock-prev-box-start:0px;--dock-prev-box-end:0px;--bottom-dock-height:60px'
+    '--dock-box-bottom:10px;--dock-box-start:0px;--dock-box-end:0px;--dock-prev-box-bottom:90px;--dock-prev-box-start:0px;--dock-prev-box-end:0px;--bottom-dock-height:60px;--bottom-dock-prev-height:75px'
 
   function mountInFrame() {
     const frame = document.createElement('div')
@@ -177,6 +178,30 @@ describe('BottomDock — placement', () => {
     wrapper.element.parentElement.style.setProperty('--bottom-dock-edge', '4px')
 
     expect(computedStyleOf(wrapper, 'bottom-dock').marginBottom).toBe('4px')
+  })
+
+  test('reads the previous box while marked as data-dock-box previous', async () => {
+    mountInFrame()
+
+    wrapper.get('[data-testid="bottom-dock"]').element.setAttribute('data-dock-box', 'previous')
+    await nextTick()
+
+    expect(computedStyleOf(wrapper, 'bottom-dock').bottom).toBe('90px')
+  })
+
+  test('keeps the current dock height until it is marked as data-dock-box previous', () => {
+    mountInFrame()
+
+    expect(computedStyleOf(wrapper, 'bottom-dock').height).toBe('60px')
+  })
+
+  test('takes the previous dock height while marked as data-dock-box previous', async () => {
+    mountInFrame()
+
+    wrapper.get('[data-testid="bottom-dock"]').element.setAttribute('data-dock-box', 'previous')
+    await nextTick()
+
+    expect(computedStyleOf(wrapper, 'bottom-dock').height).toBe('75px')
   })
 })
 

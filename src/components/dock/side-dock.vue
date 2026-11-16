@@ -45,11 +45,11 @@ function keyed(group: DockSlot[]) {
 <template>
   <div
     data-testid="side-dock"
-    class="side-dock ui-kit-btn-tokens--xl absolute top-(--dock-box-top) bottom-(--dock-box-bottom) right-(--dock-box-end) w-(--dock-lane-width) transition-[top,bottom] duration-(--dock-move)"
+    class="side-dock group/side-dock ui-kit-btn-tokens--xl absolute top-(--dock-box-top) bottom-(--dock-box-bottom) right-(--dock-box-end) data-[dock-box=previous]:top-(--dock-prev-box-top) data-[dock-box=previous]:bottom-(--dock-prev-box-bottom) data-[dock-box=previous]:right-(--dock-prev-box-end) w-(--dock-lane-width) data-[dock-box=previous]:w-(--dock-prev-lane-width) transition-[top,bottom] duration-(--dock-move)"
   >
     <div
       data-testid="side-dock__rail"
-      class="side-dock__rail absolute inset-y-0 left-(--dock-axis) -translate-x-1/2 w-max flex flex-col items-center justify-between transition-[left] duration-(--dock-move)"
+      class="side-dock__rail absolute inset-y-0 left-(--dock-axis) group-data-[dock-box=previous]/side-dock:left-(--dock-prev-axis) -translate-x-1/2 w-max flex flex-col items-center justify-between transition-[left] duration-(--dock-move)"
     >
       <div
         ref="top_pill"
@@ -108,6 +108,10 @@ function keyed(group: DockSlot[]) {
 .side-dock__rail {
   padding-top: var(--side-dock-top-gap);
   padding-bottom: calc(var(--side-dock-foot-gap) + var(--dock-safe-bottom));
+}
+
+.side-dock[data-dock-box='previous'] .side-dock__rail {
+  padding-bottom: calc(var(--side-dock-foot-gap) + var(--dock-prev-safe-bottom));
 }
 
 .side-dock__pill {

@@ -22,6 +22,42 @@
   initial-value: 0px;
 }
 
+@property --dock-prev-box-top {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --dock-prev-box-bottom {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --dock-prev-box-start {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --dock-prev-box-end {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --dock-prev-axis {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --dock-prev-lane-width {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 @property --dock-lane-width {
   syntax: '<length>';
   inherits: true;
@@ -47,6 +83,12 @@
 }
 
 @property --dock-safe-bottom {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --dock-prev-safe-bottom {
   syntax: '<length>';
   inherits: true;
   initial-value: 0px;
@@ -79,6 +121,13 @@
       max(
         var(--bottom-dock-pad),
         var(--dock-safe-bottom) - var(--bottom-dock-edge) + var(--bottom-dock-indicator-gap)
+      )
+  );
+  --bottom-dock-prev-height: calc(
+    var(--bottom-dock-pad) + var(--bottom-dock-key-height) +
+      max(
+        var(--bottom-dock-pad),
+        var(--dock-prev-safe-bottom) - var(--bottom-dock-edge) + var(--bottom-dock-indicator-gap)
       )
   );
   --content-padding: 14px;
