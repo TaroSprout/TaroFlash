@@ -18,13 +18,14 @@ function flowChildren(keys: HTMLElement) {
 }
 
 function pillEnterSpan(el: Element) {
-  const { keys } = pillParts(el)
+  const { keys, pill } = pillParts(el)
   const siblings = flowChildren(keys).filter((child) => child !== el)
   const row_gap = getComputedStyle(keys).rowGap
   const gap = parseFloat(row_gap) || 0
 
   const to = keys.offsetHeight
-  const from = siblings.length ? to - (el as HTMLElement).offsetHeight - gap : 0
+  const resting = siblings.length ? to - (el as HTMLElement).offsetHeight - gap : 0
+  const from = pill.style.height ? pill.offsetHeight : resting
 
   return { from, to }
 }
@@ -48,6 +49,11 @@ function runPillMotion(
   }, motionOptions)(el as HTMLElement)
 
   void Promise.all([handle.done, pillSettled]).then(done)
+}
+
+function releaseWidth(pill: HTMLElement, done: () => void) {
+  pill.style.width = ''
+  done()
 }
 
 export function dockPillKeyEnter(driveHeight: Drive) {
@@ -76,6 +82,7 @@ export function dockPillKeyLeave(driveHeight: Drive) {
     const { keys, pill } = pillParts(el)
 
     const from = pill.offsetHeight
+    pill.style.width = `${pill.offsetWidth}px`
 
     runPillMotion(
       el,
@@ -94,7 +101,7 @@ export function dockPillKeyLeave(driveHeight: Drive) {
         ctx.tl.to(node, { opacity: 0, duration, ease })
       },
       { interrupt: 'snap-complete' },
-      done
+      () => releaseWidth(pill, done)
     )
   }
 }

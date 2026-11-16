@@ -154,6 +154,82 @@ describe('dockPillKeyEnter', () => {
   })
 })
 
+describe('dockPillKeyEnter — pill height', () => {
+  test('from rest it starts at the height without the entering key', () => {
+    buildPill({ keys_height: 106 })
+    addKey(40)
+    const { driveHeight } = fakeDrive()
+    const el = addKey(40)
+
+    dockPillKeyEnter(driveHeight)(el, vi.fn())
+
+    expect(pill.style.height).toBe('56px')
+    expect(driveHeight).toHaveBeenCalledWith(106, { duration: 0.15, ease: 'ease-out' })
+  })
+
+  test('mid-resize it starts from the pill current height, not a guessed resting height', () => {
+    buildPill({ pill_height: 75, keys_height: 106 })
+    pill.style.height = '75px'
+    addKey(40)
+    addKey(40)
+    const { driveHeight } = fakeDrive()
+    const el = addKey(40)
+
+    dockPillKeyEnter(driveHeight)(el, vi.fn())
+
+    expect(pill.style.height).toBe('75px')
+  })
+})
+
+describe('dockPillKeyLeave — pill size', () => {
+  test('freezes the pill width and height while the drive runs', () => {
+    buildPill({ pill_height: 66 })
+    Object.defineProperty(pill, 'offsetWidth', { configurable: true, get: () => 66 })
+    const { driveHeight } = fakeDrive()
+    const el = addKey()
+
+    dockPillKeyLeave(driveHeight)(el, vi.fn())
+
+    expect(pill.style.width).toBe('66px')
+    expect(pill.style.height).toBe('66px')
+  })
+
+  test('clears both width and height once the drive settles', async () => {
+    buildPill()
+    const { driveHeight, settle } = fakeDrive()
+    const el = addKey()
+
+    dockPillKeyLeave(driveHeight)(el, vi.fn())
+    settle()
+    await flushPromises()
+
+    expect(pill.style.width).toBe('')
+    expect(pill.style.height).toBe('')
+  })
+
+  test('a superseded drive does not clear the size the newer drive is holding', async () => {
+    buildPill()
+    const first = fakeDrive()
+    const second = fakeDrive()
+    const el_a = addKey()
+    const el_b = addKey()
+
+    dockPillKeyLeave(first.driveHeight)(el_a, vi.fn())
+    dockPillKeyLeave(second.driveHeight)(el_b, vi.fn())
+    first.settle()
+    await flushPromises()
+
+    expect(pill.style.width).not.toBe('')
+    expect(pill.style.height).not.toBe('')
+
+    second.settle()
+    await flushPromises()
+
+    expect(pill.style.width).toBe('')
+    expect(pill.style.height).toBe('')
+  })
+})
+
 describe('dockPillKeyLeave', () => {
   test('shrinks the pill from its current height to the height of the keys that remain', () => {
     buildPill({ pill_height: 140, keys_height: 90 })

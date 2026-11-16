@@ -100,11 +100,17 @@ function keyed(group: DockSlot[]) {
 .side-dock {
   --side-dock-gap: 10px;
   --side-dock-foot-gap: 24px;
+  --side-dock-top-gap: 12px;
   --side-dock-pill-radius: calc(var(--btn-border-radius) + var(--side-dock-pad));
 }
 
 .side-dock__rail {
+  padding-top: var(--side-dock-top-gap);
   padding-bottom: calc(var(--side-dock-foot-gap) + var(--dock-safe-bottom));
+}
+
+.side-dock[data-dock-box='previous'] .side-dock__rail {
+  padding-bottom: calc(var(--side-dock-foot-gap) + var(--dock-prev-safe-bottom));
 }
 
 .side-dock__pill {
