@@ -5,9 +5,9 @@
 import { readFileSync } from 'node:fs'
 
 const LAYOUT_KEYS =
-  'width|height|top|left|right|bottom|margin\\w*|padding\\w*|filter|backdropFilter'
+  'width|height|top|left|right|bottom|margin[\\w-]*|padding[\\w-]*|filter|backdropFilter|backdrop-filter'
 
-const FORBIDDEN_KEY = new RegExp(`[{,]\\s*(?<key>${LAYOUT_KEYS})\\s*:`)
+const FORBIDDEN_KEY = new RegExp(`[{,]\\s*(?<quote>['"\`]?)(?<key>${LAYOUT_KEYS})\\k<quote>\\s*:`)
 const FORBIDDEN_PROPERTY = new RegExp(`,\\s*(?<quote>['"\`])(?<key>${LAYOUT_KEYS})\\k<quote>`)
 
 const TWEEN_CALL = /\.(to|from|fromTo)\s*\(/g
