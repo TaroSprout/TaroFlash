@@ -34,10 +34,15 @@ function focusContent() {
       ref="content-area"
       tabindex="-1"
       data-testid="app-frame__content"
-      data-column="content"
-      class="relative overflow-clip outline-none w-full pl-(--content-start) pr-(--content-end) pb-(--dock-clearance)"
+      class="relative overflow-clip outline-none w-full"
     >
-      <slot />
+      <div
+        data-testid="app-frame__column"
+        data-column="content"
+        class="pl-(--content-start) pr-(--content-end) pb-(--dock-clearance)"
+      >
+        <slot />
+      </div>
     </main>
 
     <div
