@@ -4,7 +4,6 @@ import { defineComponent, effectScope, h, nextTick, shallowRef } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import '@/styles/main.css'
 import { setKeyboardOpen } from '../../../helpers/keyboard-open-mock'
-import { setChromeCovered } from '../../../helpers/chrome-cover-mock'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 const { answer, inset } = await vi.hoisted(async () => {
@@ -20,11 +19,6 @@ vi.mock('@/layout-context/context', async (importOriginal) => ({
 vi.mock('@/composables/ui/keyboard', async () => {
   const m = await import('../../../helpers/keyboard-open-mock')
   return m.keyboardOpenMockModule
-})
-
-vi.mock('@/composables/ui/safe-area', async () => {
-  const m = await import('../../../helpers/chrome-cover-mock')
-  return m.chromeCoverMockModule
 })
 
 vi.mock('@/platform/keyboard', async (importOriginal) => {
@@ -49,6 +43,21 @@ import {
 import { useOverlayStore } from '@/overlay/stack'
 
 const NAME = 'test-popover'
+
+const DOCK_BOX_PROPERTIES = [
+  '--dock-box-top',
+  '--dock-box-bottom',
+  '--dock-box-start',
+  '--dock-axis'
+]
+
+function publishDockBox({ top = 76, bottom = 0, start = 800, axis = 40 } = {}) {
+  const root = document.documentElement.style
+  root.setProperty('--dock-box-top', `${top}px`)
+  root.setProperty('--dock-box-bottom', `${bottom}px`)
+  root.setProperty('--dock-box-start', `${start}px`)
+  root.setProperty('--dock-axis', `${axis}px`)
+}
 
 let wrapper
 let pinia
@@ -97,7 +106,6 @@ beforeEach(() => {
   pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
   mountOverlayLayers()
   setKeyboardOpen(false)
-  setChromeCovered(false)
   inset.value = 0
   key = document.createElement('button')
   document.body.appendChild(key)
@@ -111,6 +119,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  for (const property of DOCK_BOX_PROPERTIES)
+    document.documentElement.style.removeProperty(property)
   wrapper?.unmount()
   wrapper = undefined
   scope.stop()
@@ -197,15 +207,6 @@ describe('AnchoredPopover — visibility', () => {
     const [layer] = useOverlayStore().layers
     expect(box().style.zIndex).toBe(String(layer.seq * 2))
   })
-
-  test('reports whether the bottom chrome is covered', async () => {
-    setChromeCovered(true)
-    await mountPopover()
-
-    await openPopover()
-
-    expect(box().dataset.covered).toBe('true')
-  })
 })
 
 describe('AnchoredPopover — bottom dock placement', () => {
@@ -273,6 +274,8 @@ describe('AnchoredPopover — bottom dock placement', () => {
 })
 
 describe('AnchoredPopover — side dock placement', () => {
+  beforeEach(() => publishDockBox({ top: 0, bottom: 0, start: 0, axis: 0 }))
+
   test('bottom-aligns the box to its key', async () => {
     placeKey({ left: 700, top: 360 })
     await mountPopover('side-dock')
@@ -291,61 +294,38 @@ describe('AnchoredPopover — side dock placement', () => {
     expect(box().getBoundingClientRect().top).toBe(24)
   })
 
-  test('stands 4px past the left edge of the side dock holding its key', async () => {
-    const dock = document.createElement('div')
-    dock.dataset.testid = 'side-dock'
-    Object.assign(dock.style, {
-      position: 'fixed',
-      left: '600px',
-      top: '0px',
-      width: '80px',
-      height: '300px'
-    })
-    document.body.appendChild(dock)
-    dock.appendChild(key)
+  const standRight = (key_left) =>
+    `calc(${document.documentElement.clientWidth - key_left}px - var(--dock-box-start) - var(--dock-axis) + var(--side-dock-pad) + var(--dock-popover-gap-beside))`
+
+  test('stands its right edge past the left edge of its key by the dock pad and beside gap', async () => {
     await mountPopover('side-dock')
 
     await openPopover()
 
-    expect(box().style.right).toBe(`${document.documentElement.clientWidth - 600 + 4}px`)
-    dock.remove()
+    expect(box().style.right).toBe(standRight(260))
   })
 
-  test('sets no inline right without a side dock around the key', async () => {
-    await mountPopover('side-dock')
-
-    await openPopover()
-    await vi.waitFor(() => expect(box().style.top).not.toBe(''))
-
-    expect(box().style.right).toBe('')
-  })
-
-  test('keeps the side dock edge it measured once the key element goes away', async () => {
-    const dock = document.createElement('div')
-    dock.dataset.testid = 'side-dock'
-    Object.assign(dock.style, {
-      position: 'fixed',
-      left: '600px',
-      top: '0px',
-      width: '80px',
-      height: '300px'
-    })
-    document.body.appendChild(dock)
-    dock.appendChild(key)
+  test('keeps the right edge it measured once the key element goes away', async () => {
+    publishDockBox({ top: 76, bottom: 0, start: 0, axis: 0 })
+    placeKey({ left: 260, top: 100 })
     const outside = document.createElement('button')
     document.body.appendChild(outside)
     scope.run(() => useDockPopoverOpener(NAME, shallowRef(outside)))
     await mountPopover('side-dock')
     await openPopover()
-    const expected = `${document.documentElement.clientWidth - 600 + 4}px`
-    await vi.waitFor(() => expect(box().style.right).toBe(expected))
+    await vi.waitFor(() => expect(box().style.right).toBe(standRight(260)))
+    const first_top = box().style.top
 
     key_ref.value = null
-    content().style.width = '160px'
-    await vi.waitFor(() => expect(box().getBoundingClientRect().width).toBeGreaterThan(150))
+    content().style.height = '220px'
+    await vi.waitFor(() => expect(box().style.top).not.toBe(first_top))
 
-    expect(box().style.right).toBe(expected)
-    dock.remove()
+    const height = box().offsetHeight
+    const lowest = window.innerHeight - 24 - height
+    expect(box().style.top).toBe(
+      `clamp(24px, var(--dock-box-top) + ${140 - 76}px - ${height}px, ${lowest}px)`
+    )
+    expect(box().style.right).toBe(standRight(260))
     outside.remove()
   })
 
@@ -358,6 +338,45 @@ describe('AnchoredPopover — side dock placement', () => {
 
     expect(box().dataset.side).toBe('left')
     expect(box().style.top).not.toBe('')
+  })
+})
+
+describe('AnchoredPopover — side dock placement from the dock box', () => {
+  test('a key near the top stands its top from the dock box top', async () => {
+    publishDockBox({ top: 76, start: 800, axis: 40 })
+    placeKey({ left: 260, top: 100 })
+    await mountPopover('side-dock')
+
+    await openPopover()
+
+    const height = box().offsetHeight
+    const lowest = window.innerHeight - 24 - height
+    expect(box().style.top).toBe(
+      `clamp(24px, var(--dock-box-top) + ${140 - 76}px - ${height}px, ${lowest}px)`
+    )
+    expect(box().style.right).toBe(
+      `calc(${document.documentElement.clientWidth + (800 + 40 - 260)}px - var(--dock-box-start) - var(--dock-axis) + var(--side-dock-pad) + var(--dock-popover-gap-beside))`
+    )
+  })
+
+  test('a key near the foot stands its top from the dock box bottom', async () => {
+    publishDockBox({ bottom: 30, start: 800, axis: 40 })
+    const key_top = window.innerHeight - 100
+    placeKey({ left: 260, top: key_top })
+    await mountPopover('side-dock')
+
+    await openPopover()
+
+    const height = box().offsetHeight
+    const lowest = window.innerHeight - 24 - height
+    const key_bottom = key_top + 40
+    const from_foot = window.innerHeight - 30 - key_bottom
+    expect(box().style.top).toBe(
+      `clamp(24px, ${window.innerHeight - from_foot}px - var(--dock-box-bottom) - ${height}px, ${lowest}px)`
+    )
+    expect(box().style.right).toBe(
+      `calc(${document.documentElement.clientWidth + (800 + 40 - 260)}px - var(--dock-box-start) - var(--dock-axis) + var(--side-dock-pad) + var(--dock-popover-gap-beside))`
+    )
   })
 })
 

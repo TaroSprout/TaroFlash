@@ -14,7 +14,13 @@ vi.mock('@/layout-context/context', async (importOriginal) => {
   const actual = await importOriginal()
   const { shallowRef } = await import('vue')
   const answer = shallowRef({ layout_mode: 'desktop' })
-  return { ...actual, useLayoutContext: () => ({ answer }) }
+  const geometry = shallowRef(null)
+  const previous = shallowRef(null)
+  return {
+    ...actual,
+    useLayoutContext: () => ({ answer }),
+    useDockGeometry: () => ({ geometry, previous })
+  }
 })
 vi.mock('@/composables/shortcuts', () => ({
   useShortcuts: () => ({ register: vi.fn() })

@@ -1,5 +1,4 @@
 {
-  "src/components/dock/anchored-popover.vue": 1,
   "src/components/taro-phone/app-launcher.vue": 2,
   "src/composables/card/face-image-upload.ts": 1,
   "src/views/dashboard/deck-grid/use-deck-grid-reorder.ts": 2,
