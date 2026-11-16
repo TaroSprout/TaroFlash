@@ -121,10 +121,10 @@ describe('OverlayFrame', () => {
     expect(stack_clearance).toBe(frame_clearance)
   })
 
-  test('the toasts layer clears an OS dock lane by its width', async () => {
+  test('the toasts layer keeps its 16px gap beyond an OS dock lane width', async () => {
     await mountFrame(800, { right: 84 })
 
-    expect(parseFloat(getComputedStyle(layer('toasts').element).paddingRight)).toBe(84)
+    expect(parseFloat(getComputedStyle(layer('toasts').element).paddingRight)).toBe(16 + 84)
   })
 
   test('the toasts layer keeps its base gap beside the app dock lane', async () => {
