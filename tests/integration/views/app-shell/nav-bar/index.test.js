@@ -195,15 +195,6 @@ describe('NavBar — logo placement', () => {
     expect(parseFloat(getComputedStyle(lockup()).left)).toBeCloseTo(bar_width / 2, 0)
   })
 
-  test('side-dock mode pins the logo to the lane edge', () => {
-    setMode('side-dock')
-    mountNavBar({ 'data-layout-mode': 'side-dock' })
-    host.style.setProperty('--dock-lane-width', '80px')
-
-    expect(getComputedStyle(lockup()).position).toBe('absolute')
-    expect(getComputedStyle(lockup()).right).toBe('40px')
-  })
-
   test('an OS dock lane leaves the logo in the row', () => {
     setMode('side-dock')
     mountNavBar({ 'data-layout-mode': 'side-dock', 'data-dock-lane': 'os' })
@@ -211,43 +202,37 @@ describe('NavBar — logo placement', () => {
     expect(getComputedStyle(lockup()).position).toBe('static')
   })
 
-  test('an app dock lane under a top status bar centres the logo over the bar', () => {
-    setMode('side-dock')
-    mountNavBar({
-      'data-layout-mode': 'side-dock',
-      'data-dock-lane': 'app',
-      'data-top-status-bar': 'true'
-    })
-    const bar_width = wrapper.element.getBoundingClientRect().width
+  test.each([
+    ['with', { 'data-top-status-bar': 'true' }],
+    ['without', {}]
+  ])(
+    'an app dock lane %s a top status bar centres the logo on the lane centre',
+    (_label, extra) => {
+      setMode('side-dock')
+      mountNavBar({ 'data-layout-mode': 'side-dock', 'data-dock-lane': 'app', ...extra })
+      host.style.setProperty('--dock-lane-centre', '40px')
 
-    expect(getComputedStyle(lockup()).position).toBe('absolute')
-    expect(parseFloat(getComputedStyle(lockup()).left)).toBeCloseTo(bar_width / 2, 0)
-  })
+      expect(getComputedStyle(lockup()).position).toBe('absolute')
+      expect(getComputedStyle(lockup()).right).toBe('40px')
+    }
+  )
 
-  test('an app dock lane without a top status bar still pins the logo to the lane edge', () => {
-    setMode('side-dock')
-    mountNavBar({ 'data-layout-mode': 'side-dock', 'data-dock-lane': 'app' })
-    host.style.setProperty('--dock-lane-width', '80px')
-
-    expect(getComputedStyle(lockup()).right).toBe('40px')
-  })
-
-  test('a top-left camera on a bottom dock keeps the logo out of the horizontal centring translate', () => {
+  test('a top-left camera does not move the logo off the bottom dock centre', () => {
     setMode('bottom-dock')
     mountNavBar({ 'data-layout-mode': 'bottom-dock' })
-    const centred = getComputedStyle(lockup()).translate
+    const plain = getComputedStyle(lockup())
+    const expected = { left: plain.left, translate: plain.translate }
     wrapper.unmount()
     host.remove()
 
     mountNavBar({ 'data-layout-mode': 'bottom-dock', 'data-camera-corner': 'top-left' })
     const style = getComputedStyle(lockup())
 
-    expect(centred.split(' ')[0]).not.toBe('0px')
-    expect(style.translate.split(' ')[0]).toBe('0px')
-    expect(style.left).toBe('0px')
+    expect(style.left).toBe(expected.left)
+    expect(style.translate).toBe(expected.translate)
   })
 
-  test('a top-left camera under an app dock lane with a top status bar offsets the logo from the camera', () => {
+  test('a top-left camera under an app dock lane keeps the logo on the lane centre', () => {
     setMode('side-dock')
     mountNavBar({
       'data-layout-mode': 'side-dock',
@@ -255,8 +240,21 @@ describe('NavBar — logo placement', () => {
       'data-top-status-bar': 'true',
       'data-camera-corner': 'top-left'
     })
+    host.style.setProperty('--dock-lane-centre', '40px')
 
-    expect(getComputedStyle(lockup()).translate.split(' ')[0]).toBe('0px')
+    expect(getComputedStyle(lockup()).right).toBe('40px')
+  })
+
+  test('a top-left camera under an OS dock lane leaves the logo static in the row', () => {
+    setMode('side-dock')
+    mountNavBar({
+      'data-layout-mode': 'side-dock',
+      'data-dock-lane': 'os',
+      'data-camera-corner': 'top-left'
+    })
+
+    expect(getComputedStyle(lockup()).position).toBe('static')
+    expect(getComputedStyle(lockup()).translate).toBe('none')
   })
 
   test('desktop mode leaves the logo in the row', () => {

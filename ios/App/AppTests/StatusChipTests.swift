@@ -10,8 +10,8 @@ final class StatusChipTests: XCTestCase {
         XCTAssertNil(StatusChip.pick(from: []))
     }
 
-    func testPickIsNilForASingleRegion() {
-        XCTAssertNil(StatusChip.pick(from: [island]))
+    func testPickReturnsALoneRegion() {
+        XCTAssertEqual(StatusChip.pick(from: [island]), island)
     }
 
     func testPickReturnsTheLargestRegionWhenItContainsTheRest() {

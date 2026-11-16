@@ -27,6 +27,7 @@
 
   --color-knockout: var(--color-black);
   --color-mat: var(--color-stone-900);
+  --color-glass: color-mix(in srgb, var(--color-black) 80%, transparent);
 }
 
 /* Light lives in main.css @theme, so unattributed content behaves as `page`. */

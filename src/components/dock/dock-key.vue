@@ -97,6 +97,7 @@ function onPick(option: DropdownOption) {
       size="lg"
       :icon-left="dock_key.icon"
       :icon-only="is_icon_only"
+      :full-width="is_main && !vertical"
       :vertical="is_vertical"
       :neutral="!dock_key.palette"
       :data-palette="dock_key.palette"

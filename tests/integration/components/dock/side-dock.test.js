@@ -7,6 +7,7 @@ import { page } from 'vite-plus/test/browser/context'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
+import { computedStyleOf } from '@tests/helpers/computed-style'
 import { keySlot } from '@tests/helpers/dock-slots'
 import { testidAll, testidEl, testidNodes } from '@tests/helpers/testid-el'
 
@@ -217,5 +218,51 @@ describe('SideDock — key identity', () => {
     expect(nodes).toHaveLength(3)
     expect(nodes[0]).toBe(first)
     expect(nodes[1]).toBe(second)
+  })
+})
+
+describe('SideDock — placement', () => {
+  const FRAME_VARS =
+    '--dock-box-top:20px;--dock-box-bottom:30px;--dock-box-end:12px;--dock-lane-width:80px;--dock-axis:40px;--dock-move:0.3s'
+
+  function mountInFrame() {
+    const frame = document.createElement('div')
+    frame.style.cssText = `position:relative;height:400px;width:300px;${FRAME_VARS}`
+    document.body.appendChild(frame)
+    mountDock()
+    frame.appendChild(wrapper.element)
+
+    return frame
+  }
+
+  test('is absolutely positioned between the frame box top and bottom', () => {
+    mountInFrame()
+
+    const style = computedStyleOf(wrapper, 'side-dock')
+
+    expect(style.position).toBe('absolute')
+    expect(style.top).toBe('20px')
+    expect(style.bottom).toBe('30px')
+  })
+
+  test('sits at the frame box end with the lane width', () => {
+    mountInFrame()
+
+    const style = computedStyleOf(wrapper, 'side-dock')
+
+    expect(style.right).toBe('12px')
+    expect(style.width).toBe('80px')
+  })
+
+  test('moves with the frame move time', () => {
+    mountInFrame()
+
+    expect(computedStyleOf(wrapper, 'side-dock').transitionDuration).toBe('0.3s')
+  })
+
+  test('puts the rail on the dock axis', () => {
+    mountInFrame()
+
+    expect(computedStyleOf(wrapper, 'side-dock__rail').left).toBe('40px')
   })
 })

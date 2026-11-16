@@ -32,7 +32,8 @@ function slotIdentity(dock_slot: DockSlot) {
   if (dock_slot.kind !== 'key') return dock_slot.kind
 
   const { key } = dock_slot
-  const target = 'popover' in key ? `popover:${key.popover}` : `press:${key.label}:${key.icon}`
+  const target =
+    'popover' in key ? `popover:${key.popover}` : `press:${key.id ?? `${key.label}:${key.icon}`}`
 
   return `key:${target}`
 }
@@ -42,7 +43,7 @@ function slotIdentity(dock_slot: DockSlot) {
   <div
     data-testid="bottom-dock"
     data-station="float"
-    class="bottom-dock ui-kit-btn-tokens--lg dock-glass pointer-events-auto absolute bottom-(--dock-box-bottom) left-(--dock-box-start) right-(--dock-box-end) mx-(--bottom-dock-edge) mb-(--bottom-dock-edge) h-(--bottom-dock-height) rounded-(--bottom-dock-radius) ring-1 ring-line transform-[translateZ(0)] px-(--bottom-dock-pad) pt-(--bottom-dock-pad)"
+    class="ui-kit-btn-tokens--lg dock-glass pointer-events-auto absolute bottom-(--dock-box-bottom) left-(--dock-box-start) right-(--dock-box-end) mx-(--bottom-dock-edge) mb-(--bottom-dock-edge) h-(--bottom-dock-height) rounded-[calc(var(--btn-border-radius)+var(--bottom-dock-pad))] ring-1 ring-line transform-[translateZ(0)] px-(--bottom-dock-pad) pt-(--bottom-dock-pad)"
   >
     <transition-group
       tag="div"
@@ -56,17 +57,10 @@ function slotIdentity(dock_slot: DockSlot) {
         v-for="{ id, dock_slot, is_main } in row"
         :key="id"
         data-testid="bottom-dock__slot"
-        :class="is_main && 'min-w-0 flex-1 *:*:flex-1'"
+        :class="is_main && 'min-w-0 flex-1'"
       >
         <dock-key :dock_slot="dock_slot" />
       </div>
     </transition-group>
   </div>
 </template>
-
-<style scoped>
-.bottom-dock {
-  --bottom-dock-gap: 10px;
-  --bottom-dock-radius: calc(var(--btn-border-radius) + var(--bottom-dock-pad));
-}
-</style>
