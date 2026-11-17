@@ -7,7 +7,7 @@ import type {
   ResolvedPlacement,
   SheetPoint
 } from '../types'
-import { sheetPointMedia } from './sheet-points'
+import { sheetPointFlushMedia, sheetPointMedia } from './sheet-points'
 
 const NEVER: Ref<boolean> = ref(false)
 
@@ -41,6 +41,12 @@ export function useSheetPoint(point: SheetPoint | undefined): Ref<boolean> {
   const media = sheetPointMedia(point)
 
   return useMediaQuery(media)
+}
+
+export function useSheetFlush(point: SheetPoint | undefined): Ref<boolean> {
+  if (!point) return NEVER
+
+  return useMediaQuery(sheetPointFlushMedia(point))
 }
 
 export function useResolvedPlacement(
