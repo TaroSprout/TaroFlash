@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { measurementOf } from '@tests/helpers/layout-measurement'
 
 let frames
 let next_frame_id
@@ -18,17 +19,14 @@ function runFrames() {
 function fakeMeasurer() {
   const measurer = {
     report: undefined,
-    start: vi.fn((on_measure, on_chip) => {
+    start: vi.fn((on_measure, on_chip, on_snapshot) => {
       measurer.report = on_measure
       measurer.chip = on_chip
+      measurer.snapshot = on_snapshot
     }),
     stop: vi.fn()
   }
   return measurer
-}
-
-function measurementOf(width) {
-  return { width, insets: { top: 0, right: 0, bottom: 0, left: 0 } }
 }
 
 beforeEach(async () => {
@@ -86,6 +84,19 @@ describe('layout context', () => {
     mod.createLayoutContext(measurer)
 
     expect(measurer.start).toHaveBeenCalledTimes(1)
+  })
+
+  test('a snapshot through the sink is applied at once without a frame', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    measurer.report(measurementOf(800))
+    const on_applied = vi.fn()
+
+    measurer.snapshot(measurementOf(1400), undefined, on_applied)
+
+    expect(mod.useLayoutContext().answer.value.layout_mode).toBe('desktop')
+    expect(on_applied).toHaveBeenCalledTimes(1)
+    expect(frames.size).toBe(0)
   })
 
   test('re-creating stops the previous measurer only', () => {
@@ -163,31 +174,210 @@ describe('layout context', () => {
     mod.createLayoutContext(measurer)
     const chip = { x: 100, y: 10, width: 120, height: 36 }
 
-    measurer.chip(chip)
+    measurer.chip(chip, 0)
 
     expect(mod.useLayoutContext().status_chip.value).toEqual(chip)
   })
 
-  test('re-creating cancels a pending chip so the old chip never lands', () => {
-    const first = fakeMeasurer()
-    mod.createLayoutContext(first)
-    first.chip({ x: 1, y: 1, width: 10, height: 10 })
-    first.chip({ x: 2, y: 2, width: 20, height: 20 })
-    const old_chip = mod.useLayoutContext().status_chip
+  test('the chip lands at once, with no frame to wait for', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
 
-    mod.createLayoutContext(fakeMeasurer())
-    runFrames()
+    measurer.chip({ x: 1, y: 1, width: 10, height: 10 }, 0)
 
-    expect(old_chip.value).toEqual({ x: 1, y: 1, width: 10, height: 10 })
+    expect(frames.size).toBe(0)
+    expect(mod.useLayoutContext().status_chip.value).toEqual({ x: 1, y: 1, width: 10, height: 10 })
+  })
+
+  test('a null chip clears the status chip', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    measurer.chip({ x: 1, y: 1, width: 10, height: 10 }, 0.2)
+
+    measurer.chip(null, 0.2)
+
+    expect(mod.useLayoutContext().status_chip.value).toBeNull()
+  })
+
+  test('an unchanged chip keeps the same object', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    measurer.chip({ x: 1, y: 1, width: 10, height: 10, axis_x: 5 }, 0)
+    const first = mod.useLayoutContext().status_chip.value
+
+    measurer.chip({ x: 1, y: 1, width: 10, height: 10, axis_x: 5 }, 0.3)
+
+    expect(mod.useLayoutContext().status_chip.value).toBe(first)
+  })
+
+  test('a chip that differs in any field replaces the previous one', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    measurer.chip({ x: 1, y: 1, width: 10, height: 10, axis_x: 5 }, 0)
+    const first = mod.useLayoutContext().status_chip.value
+
+    measurer.chip({ x: 1, y: 1, width: 10, height: 10, axis_x: 6 }, 0)
+
+    expect(mod.useLayoutContext().status_chip.value).not.toBe(first)
+    expect(mod.useLayoutContext().status_chip.value.axis_x).toBe(6)
   })
 
   test('re-creating gives a fresh status chip that starts null', () => {
     const first = fakeMeasurer()
     mod.createLayoutContext(first)
-    first.chip({ x: 1, y: 1, width: 10, height: 10 })
+    first.chip({ x: 1, y: 1, width: 10, height: 10 }, 0)
 
     mod.createLayoutContext(fakeMeasurer())
 
     expect(mod.useLayoutContext().status_chip.value).toBeNull()
+  })
+
+  test('openPaintGate does nothing before a context exists', () => {
+    expect(() => mod.openPaintGate()).not.toThrow()
+  })
+
+  test('openPaintGate does nothing on the web measurer', () => {
+    mod.createLayoutContext(mod.pickMeasurer())
+
+    expect(() => mod.openPaintGate()).not.toThrow()
+    expect(createNativeMeasurer).not.toHaveBeenCalled()
+  })
+
+  test('openPaintGate opens the native measurer gate when it is active', () => {
+    runtime.mockReturnValue('app')
+    native_sentinel.openPaintGate = vi.fn()
+    mod.createLayoutContext(mod.pickMeasurer())
+
+    mod.openPaintGate()
+
+    expect(native_sentinel.openPaintGate).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('openPaintGateAfterFirstRender', () => {
+  function deferred() {
+    const handle = {}
+    handle.promise = new Promise((resolve, reject) => {
+      handle.resolve = resolve
+      handle.reject = reject
+    })
+    return handle
+  }
+
+  function routerOf(ready) {
+    return { isReady: vi.fn(() => ready.promise) }
+  }
+
+  function frameRequested() {
+    return vi.waitFor(() => expect(frames.size).toBe(1))
+  }
+
+  function activeNative() {
+    runtime.mockReturnValue('app')
+    native_sentinel.openPaintGate = vi.fn()
+    mod.createLayoutContext(mod.pickMeasurer())
+  }
+
+  test('the gate stays closed until the router is ready', async () => {
+    activeNative()
+    const ready = deferred()
+    const router = routerOf(ready)
+
+    const done = mod.openPaintGateAfterFirstRender(router)
+    await vi.waitFor(() => expect(router.isReady).toHaveBeenCalledTimes(1))
+    runFrames()
+
+    expect(requestAnimationFrame).not.toHaveBeenCalled()
+    expect(native_sentinel.openPaintGate).not.toHaveBeenCalled()
+
+    ready.resolve()
+    await frameRequested()
+    runFrames()
+    await done
+
+    expect(native_sentinel.openPaintGate).toHaveBeenCalledTimes(1)
+  })
+
+  test('once the router is ready the gate still waits for an animation frame', async () => {
+    activeNative()
+    const ready = deferred()
+
+    const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
+    ready.resolve()
+    await frameRequested()
+
+    expect(native_sentinel.openPaintGate).not.toHaveBeenCalled()
+
+    runFrames()
+    await done
+
+    expect(native_sentinel.openPaintGate).toHaveBeenCalledTimes(1)
+  })
+
+  test('the frame is not requested at the call, only once the router is ready', async () => {
+    activeNative()
+    const ready = deferred()
+
+    const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
+
+    expect(requestAnimationFrame).not.toHaveBeenCalled()
+
+    ready.resolve()
+    await frameRequested()
+    runFrames()
+    await done
+  })
+
+  test('the gate still opens when the router readiness rejects', async () => {
+    activeNative()
+    const ready = deferred()
+
+    const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
+    ready.reject(new Error('navigation failed'))
+    await frameRequested()
+    runFrames()
+
+    await expect(done).resolves.toBeUndefined()
+    expect(native_sentinel.openPaintGate).toHaveBeenCalledTimes(1)
+  })
+
+  test('the gate opens exactly once', async () => {
+    activeNative()
+    const ready = deferred()
+
+    const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
+    ready.resolve()
+    await frameRequested()
+    runFrames()
+    await done
+    runFrames()
+
+    expect(frames.size).toBe(0)
+    expect(native_sentinel.openPaintGate).toHaveBeenCalledTimes(1)
+    expect(requestAnimationFrame).toHaveBeenCalledTimes(1)
+  })
+
+  test('with no context it still resolves without throwing', async () => {
+    const ready = deferred()
+
+    const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
+    ready.resolve()
+    await frameRequested()
+    runFrames()
+
+    await expect(done).resolves.toBeUndefined()
+  })
+
+  test('with the web measurer it resolves and never builds a native one', async () => {
+    mod.createLayoutContext(mod.pickMeasurer())
+    const ready = deferred()
+
+    const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
+    ready.resolve()
+    await frameRequested()
+    runFrames()
+
+    await expect(done).resolves.toBeUndefined()
+    expect(createNativeMeasurer).not.toHaveBeenCalled()
   })
 })

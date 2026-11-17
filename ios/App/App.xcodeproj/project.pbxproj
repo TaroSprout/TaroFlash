@@ -27,13 +27,8 @@
 		A1B2C3D40000000000000081 /* OcclusionSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000082 /* OcclusionSource.swift */; };
 		A1B2C3D40000000000000091 /* ChipLocator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000092 /* ChipLocator.swift */; };
 		A1B2C3D4000000000000B101 /* LayoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000B102 /* LayoutStore.swift */; };
+		A1B2C3D4000000000000A101 /* PaintGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000A102 /* PaintGate.swift */; };
 		A1B2C3D4000000000000B111 /* LayoutTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000B112 /* LayoutTracker.swift */; };
-		A1B2C3D4000000000000D001 /* StatusChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000D002 /* StatusChip.swift */; };
-		A1B2C3D4000000000000D101 /* LayoutReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000D102 /* LayoutReport.swift */; };
-		A1B2C3D4000000000000D201 /* StatusChipReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000D202 /* StatusChipReader.swift */; };
-		A1B2C3D4000000000000D301 /* ChipScheduling.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000D302 /* ChipScheduling.swift */; };
-		A1B2C3D4000000000000D401 /* LayoutReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000D402 /* LayoutReporter.swift */; };
-		A1B2C3D4000000000000D501 /* StartScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000D502 /* StartScript.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -70,13 +65,8 @@
 		A1B2C3D40000000000000082 /* OcclusionSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OcclusionSource.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000092 /* ChipLocator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChipLocator.swift; sourceTree = "<group>"; };
 		A1B2C3D4000000000000B102 /* LayoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutStore.swift; sourceTree = "<group>"; };
+		A1B2C3D4000000000000A102 /* PaintGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaintGate.swift; sourceTree = "<group>"; };
 		A1B2C3D4000000000000B112 /* LayoutTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutTracker.swift; sourceTree = "<group>"; };
-		A1B2C3D4000000000000D002 /* StatusChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusChip.swift; sourceTree = "<group>"; };
-		A1B2C3D4000000000000D102 /* LayoutReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutReport.swift; sourceTree = "<group>"; };
-		A1B2C3D4000000000000D202 /* StatusChipReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusChipReader.swift; sourceTree = "<group>"; };
-		A1B2C3D4000000000000D302 /* ChipScheduling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChipScheduling.swift; sourceTree = "<group>"; };
-		A1B2C3D4000000000000D402 /* LayoutReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutReporter.swift; sourceTree = "<group>"; };
-		A1B2C3D4000000000000D502 /* StartScript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartScript.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000101 /* AppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -135,12 +125,8 @@
 				A1B2C3D40000000000000092 /* ChipLocator.swift */,
 				A1B2C3D4000000000000B102 /* LayoutStore.swift */,
 				A1B2C3D4000000000000B112 /* LayoutTracker.swift */,
-				A1B2C3D4000000000000D002 /* StatusChip.swift */,
-				A1B2C3D4000000000000D102 /* LayoutReport.swift */,
-				A1B2C3D4000000000000D202 /* StatusChipReader.swift */,
-				A1B2C3D4000000000000D302 /* ChipScheduling.swift */,
-				A1B2C3D4000000000000D402 /* LayoutReporter.swift */,
-				A1B2C3D4000000000000D502 /* StartScript.swift */,
+				A1B2C3D40000000000000052 /* LayoutContextPlugin.swift */,
+				A1B2C3D4000000000000A102 /* PaintGate.swift */,
 			);
 			path = LayoutContext;
 			sourceTree = "<group>";
@@ -154,7 +140,6 @@
 				A1B2C3D40000000000000012 /* FileSharePlugin.swift */,
 				A1B2C3D40000000000000032 /* AudioSessionPlugin.swift */,
 				A1B2C3D40000000000000042 /* WebAuthSessionPlugin.swift */,
-				A1B2C3D40000000000000052 /* LayoutContextPlugin.swift */,
 				A1B2C3D4000000000000C001 /* LayoutContext */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -296,13 +281,8 @@
 				A1B2C3D40000000000000081 /* OcclusionSource.swift in Sources */,
 				A1B2C3D40000000000000091 /* ChipLocator.swift in Sources */,
 				A1B2C3D4000000000000B101 /* LayoutStore.swift in Sources */,
+				A1B2C3D4000000000000A101 /* PaintGate.swift in Sources */,
 				A1B2C3D4000000000000B111 /* LayoutTracker.swift in Sources */,
-				A1B2C3D4000000000000D001 /* StatusChip.swift in Sources */,
-				A1B2C3D4000000000000D101 /* LayoutReport.swift in Sources */,
-				A1B2C3D4000000000000D201 /* StatusChipReader.swift in Sources */,
-				A1B2C3D4000000000000D301 /* ChipScheduling.swift in Sources */,
-				A1B2C3D4000000000000D401 /* LayoutReporter.swift in Sources */,
-				A1B2C3D4000000000000D501 /* StartScript.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
