@@ -1,7 +1,7 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { createApp, effectScope } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
-import { useShortcuts } from '@/composables/shortcuts'
+import { useShortcuts } from '@/stores/shortcuts'
 import { useShortcutStore } from '@/stores/shortcut-store'
 import { mountComposable } from '@tests/helpers/mount-composable'
 

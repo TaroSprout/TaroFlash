@@ -5,7 +5,7 @@ import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
-vi.mock('@/composables/ui/media-query', async () => {
+vi.mock('@/platform/media-query', async () => {
   const m = await import('../../../helpers/responsive-mock')
   return m.responsiveMockModule
 })

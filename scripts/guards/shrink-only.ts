@@ -22,6 +22,31 @@ function baseCounts(ref: string, path: string): Counts {
   }
 }
 
+function renamesSince(ref: string): Map<string, string> {
+  const output = execFileSync(
+    'git',
+    ['diff', '-M', '-z', '--name-status', '--diff-filter=R', ref],
+    {
+      cwd: REPO_ROOT,
+      encoding: 'utf8'
+    }
+  )
+  const fields = output.split('\0')
+  const renames = new Map<string, string>()
+  for (let index = 0; index + 2 < fields.length; index += 3) {
+    renames.set(fields[index + 2], fields[index + 1])
+  }
+  return renames
+}
+
+function followRenames(base: Counts, renames: Map<string, string>): Counts {
+  const followed = { ...base }
+  for (const [to, from] of renames) {
+    if (from in base && !(to in base)) followed[to] = base[from]
+  }
+  return followed
+}
+
 function growth(path: string, base: Counts, current: Counts): string[] {
   return Object.entries(current)
     .filter(([file, count]) => count > (base[file] ?? 0))
@@ -36,9 +61,11 @@ function main(): void {
   }
 
   const paths = trackedFiles('scripts/guards/baselines/**/*.json')
-  const grown = paths.flatMap((path) =>
-    growth(path, baseCounts(ref, path), toCounts(readRepoFile(path)))
-  )
+  const renames = renamesSince(ref)
+  const grown = paths.flatMap((path) => {
+    const base = followRenames(baseCounts(ref, path), renames)
+    return growth(path, base, toCounts(readRepoFile(path)))
+  })
 
   if (grown.length === 0) {
     process.stdout.write(`Allowlists only shrank against ${ref}.\n`)

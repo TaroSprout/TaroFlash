@@ -6,7 +6,7 @@ import FieldRow from '@/components/layout-kit/field-row.vue'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 import UiToggle from '@/components/ui-kit/toggle.vue'
 import UiOptionGroup from '@/components/ui-kit/option-group.vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/platform/media-query'
 import { useColumnWidth } from '@/composables/ui/column-width'
 import { useInjectedStudySessionController } from '../composables/session-controller'
 

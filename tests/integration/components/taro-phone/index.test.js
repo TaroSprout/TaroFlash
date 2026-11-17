@@ -6,7 +6,7 @@ import { setKeyboardOpen } from '../../../helpers/keyboard-open-mock'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 const { mockPointerCoarse } = vi.hoisted(() => ({ mockPointerCoarse: { value: false } }))
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: () => mockPointerCoarse
 }))
@@ -35,7 +35,7 @@ vi.mock('@/composables/ui/safe-area', async () => {
 })
 
 const { escRegistration } = vi.hoisted(() => ({ escRegistration: { current: null } }))
-vi.mock('@/composables/shortcuts', () => ({
+vi.mock('@/stores/shortcuts', () => ({
   useShortcuts: () => ({
     register: (reg) => {
       if (reg.combo === 'esc') escRegistration.current = reg

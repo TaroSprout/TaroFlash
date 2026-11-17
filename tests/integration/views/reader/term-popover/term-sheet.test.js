@@ -8,7 +8,7 @@ import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-
 
 const { medias } = vi.hoisted(() => ({ medias: {} }))
 
-vi.mock('@/composables/ui/media-query', async (importOriginal) => {
+vi.mock('@/platform/media-query', async (importOriginal) => {
   const { ref } = await import('vue')
   return { ...(await importOriginal()), useMediaQuery: (media) => (medias[media] ??= ref(false)) }
 })

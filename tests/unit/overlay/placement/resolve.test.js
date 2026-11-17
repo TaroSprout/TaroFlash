@@ -3,7 +3,7 @@ import { ref } from 'vue'
 
 const { useMediaQuery, medias } = vi.hoisted(() => ({ useMediaQuery: vi.fn(), medias: {} }))
 
-vi.mock('@/composables/ui/media-query', () => ({ useMediaQuery }))
+vi.mock('@/platform/media-query', () => ({ useMediaQuery }))
 
 import {
   anchoredOf,

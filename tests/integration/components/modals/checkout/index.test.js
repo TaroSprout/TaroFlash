@@ -41,7 +41,7 @@ vi.mock('@/platform/links', () => ({ openExternal: mockOpenExternal }))
 // mocking it here lets tests flip the resolved viewport for checkout's default
 // 'w<sm | h<sm' query.
 const capturedQueries = []
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   useMatchMedia: vi.fn(() => ({ value: false })),
   useMediaQuery: vi.fn((query) => {
     capturedQueries.push(query)

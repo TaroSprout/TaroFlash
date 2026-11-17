@@ -7,7 +7,6 @@
   "src/composables/audio-reader/word-selection.ts": 8,
   "src/composables/ui/column-width.ts": 2,
   "src/composables/ui/infinite-scroll.ts": 1,
-  "src/composables/ui/media-query.ts": 1,
   "src/composables/ui/parent-scroll-margin.ts": 2,
   "src/composables/use-reorder-drag.ts": 1,
   "src/overlay/behaviors/focus.ts": 2,

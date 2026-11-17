@@ -86,8 +86,8 @@ Use this first. Match words in the raw ticket to a starting path, then grep from
 
 ## Composables, stores, api
 
-- **Global composables (`src/composables/`):** `alert`, `can`, `draft`, `fsrs`, `last-deck`, `modal`, `prompt`, `shortcuts`, `use-reorder-drag`; grouped `audio-reader/ auth/ billing/ card/ deck/ feedback/ member/ settings/ storage/ ui/` (ui has the big set: gestures, keyboard, media-query, depth, safe-area, scroll-lock, infinite-scroll, animated-height, press-hold, staged-tap, route-transition, numeric-input, …). Feature-specific `use-*.ts` are **colocated** in views, not here.
-- **Stores (`src/stores/`):** `member` (profile/role), `session` (auth), `theme` (dark/palette), `notice-store` (toasts), `shortcut-store`, `taro-phone`.
+- **Global composables (`src/composables/`):** `alert`, `can`, `draft`, `fsrs`, `last-deck`, `modal`, `prompt`, `use-reorder-drag`; grouped `audio-reader/ auth/ billing/ card/ deck/ feedback/ member/ settings/ storage/ ui/` (ui has the big set: gestures, keyboard, depth, safe-area, infinite-scroll, animated-height, press-hold, staged-tap, route-transition, numeric-input, …). Feature-specific `use-*.ts` are **colocated** in views, not here.
+- **Stores (`src/stores/`):** `member` (profile/role), `session` (auth), `theme` (dark/palette), `notice-store` (toasts), `shortcut-store`, `shortcuts` (`useShortcuts`), `taro-phone`.
 - **`src/api/` topology:** per domain `db/` (raw Supabase builders) → `queries/` (Pinia Colada `useQuery`) → `mutations/` (`useMutation` + `_invalidate.ts`) → `index.ts` barrel. Domains: `billing cards decks feedback lessons media members review-pacing reviews`; plus flat `api/session.ts`.
 - **Styles (`src/styles/`):** `main.css` (entry), `palettes.gen.css` (generated), Tailwind v4 `@utility` layers `bg-utils` (`bgx-*`), `border-utils`, `bevel-utils`, `outline-utils`, `depth`, `shimmer` (skeleton), `mobile-modal-variant`.
 

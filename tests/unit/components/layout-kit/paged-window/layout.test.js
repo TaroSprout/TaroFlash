@@ -5,7 +5,7 @@ const DESKTOP = '(min-width: 1024px) and (pointer: fine)'
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   useMediaQuery: vi.fn()
 }))
 
@@ -23,7 +23,7 @@ beforeEach(async () => {
   phoneRef = ref(false)
   desktopRef = ref(false)
   ;({ useWindowLayout } = await import('@/components/layout-kit/paged-window/layout'))
-  ;({ useMediaQuery } = await import('@/composables/ui/media-query'))
+  ;({ useMediaQuery } = await import('@/platform/media-query'))
 
   useMediaQuery.mockImplementation((query) => {
     if (query === DESKTOP) return desktopRef

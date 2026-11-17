@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { createApp } from 'vue'
-import { useScrollLock } from '@/composables/ui/scroll-lock'
+import { useScrollLock } from '@/platform/scroll-lock'
 
 let app = null
 let root = null

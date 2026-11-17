@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { effectScope } from 'vue'
 
-vi.mock('@/composables/shortcuts', () => ({
+vi.mock('@/stores/shortcuts', () => ({
   useShortcuts: () => ({ register: vi.fn() })
 }))
 vi.mock('@/components/dock/declarations', () => ({ useDockDeclaration: vi.fn() }))

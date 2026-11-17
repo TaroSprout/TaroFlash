@@ -6,7 +6,7 @@ import UiButton from '@/components/ui-kit/button.vue'
 import { NOTICE_ICON, NOTICE_PALETTE } from './state-config'
 import { useSwipeDismiss } from './use-swipe-dismiss'
 import { usePausableTimer } from './use-pausable-timer'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/platform/media-query'
 import { emitSfx } from '@/sfx/bus'
 import { type Notice, type NoticeAction } from '@/stores/notice-store'
 

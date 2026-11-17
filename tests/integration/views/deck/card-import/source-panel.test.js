@@ -7,7 +7,7 @@ const { coarseRef, layoutMode } = vi.hoisted(() => ({
   layoutMode: { value: 'desktop' }
 }))
 
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: () => coarseRef
 }))

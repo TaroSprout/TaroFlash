@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { useShortcuts } from '@/composables/shortcuts'
+import { useShortcuts } from '@/stores/shortcuts'
 import { emitHoverSfx } from '@/sfx/bus'
 import { useCan } from '@/composables/can'
 import SettingsApp from '@/components/taro-phone/apps/settings-app.vue'

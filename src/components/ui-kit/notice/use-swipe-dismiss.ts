@@ -1,7 +1,7 @@
 import { watch, type Ref } from 'vue'
 import { gsap } from 'gsap'
 import { useGestures } from '@/composables/ui/gestures'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/platform/media-query'
 
 export type SwipeDirection = 'up' | 'down'
 

@@ -7,7 +7,7 @@ const { mockRegister } = vi.hoisted(() => ({ mockRegister: vi.fn() }))
 vi.mock('@/composables/ui/gestures', () => ({ useGestures: () => ({ register: mockRegister }) }))
 
 const { mockCoarse } = vi.hoisted(() => ({ mockCoarse: { ref: null } }))
-vi.mock('@/composables/ui/media-query', () => ({ useMatchMedia: () => mockCoarse.ref }))
+vi.mock('@/platform/media-query', () => ({ useMatchMedia: () => mockCoarse.ref }))
 
 vi.mock('gsap', () => ({
   gsap: {
