@@ -22,6 +22,12 @@
 		A1B2C3D40000000000000031 /* AudioSessionPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000032 /* AudioSessionPlugin.swift */; };
 		A1B2C3D40000000000000041 /* WebAuthSessionPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000042 /* WebAuthSessionPlugin.swift */; };
 		A1B2C3D40000000000000051 /* LayoutContextPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000052 /* LayoutContextPlugin.swift */; };
+		A1B2C3D40000000000000061 /* LayoutSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000062 /* LayoutSnapshot.swift */; };
+		A1B2C3D40000000000000071 /* LayoutObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000072 /* LayoutObserver.swift */; };
+		A1B2C3D40000000000000081 /* OcclusionSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000082 /* OcclusionSource.swift */; };
+		A1B2C3D40000000000000091 /* ChipLocator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000092 /* ChipLocator.swift */; };
+		A1B2C3D4000000000000B101 /* LayoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000B102 /* LayoutStore.swift */; };
+		A1B2C3D4000000000000B111 /* LayoutTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000B112 /* LayoutTracker.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -53,6 +59,12 @@
 		A1B2C3D40000000000000032 /* AudioSessionPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSessionPlugin.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000042 /* WebAuthSessionPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebAuthSessionPlugin.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000052 /* LayoutContextPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutContextPlugin.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000062 /* LayoutSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutSnapshot.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000072 /* LayoutObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutObserver.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000082 /* OcclusionSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OcclusionSource.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000092 /* ChipLocator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChipLocator.swift; sourceTree = "<group>"; };
+		A1B2C3D4000000000000B102 /* LayoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutStore.swift; sourceTree = "<group>"; };
+		A1B2C3D4000000000000B112 /* LayoutTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutTracker.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000101 /* AppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -102,6 +114,19 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		A1B2C3D4000000000000C001 /* LayoutContext */ = {
+			isa = PBXGroup;
+			children = (
+				A1B2C3D40000000000000062 /* LayoutSnapshot.swift */,
+				A1B2C3D40000000000000072 /* LayoutObserver.swift */,
+				A1B2C3D40000000000000082 /* OcclusionSource.swift */,
+				A1B2C3D40000000000000092 /* ChipLocator.swift */,
+				A1B2C3D4000000000000B102 /* LayoutStore.swift */,
+				A1B2C3D4000000000000B112 /* LayoutTracker.swift */,
+			);
+			path = LayoutContext;
+			sourceTree = "<group>";
+		};
 		504EC3061FED79650016851F /* App */ = {
 			isa = PBXGroup;
 			children = (
@@ -112,6 +137,7 @@
 				A1B2C3D40000000000000032 /* AudioSessionPlugin.swift */,
 				A1B2C3D40000000000000042 /* WebAuthSessionPlugin.swift */,
 				A1B2C3D40000000000000052 /* LayoutContextPlugin.swift */,
+				A1B2C3D4000000000000C001 /* LayoutContext */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -247,6 +273,12 @@
 				A1B2C3D40000000000000031 /* AudioSessionPlugin.swift in Sources */,
 				A1B2C3D40000000000000041 /* WebAuthSessionPlugin.swift in Sources */,
 				A1B2C3D40000000000000051 /* LayoutContextPlugin.swift in Sources */,
+				A1B2C3D40000000000000061 /* LayoutSnapshot.swift in Sources */,
+				A1B2C3D40000000000000071 /* LayoutObserver.swift in Sources */,
+				A1B2C3D40000000000000081 /* OcclusionSource.swift in Sources */,
+				A1B2C3D40000000000000091 /* ChipLocator.swift in Sources */,
+				A1B2C3D4000000000000B101 /* LayoutStore.swift in Sources */,
+				A1B2C3D4000000000000B111 /* LayoutTracker.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
