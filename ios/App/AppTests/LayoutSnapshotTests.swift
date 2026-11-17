@@ -68,4 +68,33 @@ final class LayoutSnapshotTests: XCTestCase {
     func testSnapshotsWithADifferentChipAreNotEqual() {
         XCTAssertNotEqual(snapshot(chip: chip), snapshot())
     }
+
+    private let nonFinite: [CGFloat] = [.nan, .infinity, -.infinity]
+
+    private func chip(replacing field: Int, with value: CGFloat) -> LayoutSnapshot.Chip {
+        var fields: [CGFloat] = [120, 11, 126, 37, 418.5]
+        fields[field] = value
+
+        return LayoutSnapshot.Chip(x: fields[0], y: fields[1], width: fields[2], height: fields[3], axisX: fields[4])
+    }
+
+    func testAChipWithEveryFieldFiniteIsFinite() {
+        XCTAssertTrue(chip.isFinite)
+    }
+
+    func testAChipIsNotFiniteWhenAnyOneFieldIsNonFinite() {
+        let names = ["x", "y", "width", "height", "axisX"]
+
+        for (index, name) in names.enumerated() {
+            for bad in nonFinite {
+                XCTAssertFalse(chip(replacing: index, with: bad).isFinite, "\(name) = \(bad)")
+            }
+        }
+    }
+
+    func testASnapshotWithNoChipAndFiniteValuesEncodes() throws {
+        let data = try JSONEncoder().encode(snapshot())
+
+        XCTAssertFalse(data.isEmpty)
+    }
 }

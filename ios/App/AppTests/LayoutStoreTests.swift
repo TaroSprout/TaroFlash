@@ -183,4 +183,29 @@ final class LayoutStoreTests: XCTestCase {
             XCTAssertNil(store.loadOffset(), "\(bad)")
         }
     }
+
+    func testSaveStillSavesWhenTheChipHasANonFiniteField() throws {
+        let fields: [(CGFloat) -> LayoutSnapshot.Chip] = [
+            { LayoutSnapshot.Chip(x: $0, y: 11, width: 126, height: 37, axisX: 418.5) },
+            { LayoutSnapshot.Chip(x: 120, y: $0, width: 126, height: 37, axisX: 418.5) },
+            { LayoutSnapshot.Chip(x: 120, y: 11, width: $0, height: 37, axisX: 418.5) },
+            { LayoutSnapshot.Chip(x: 120, y: 11, width: 126, height: $0, axisX: 418.5) },
+            { LayoutSnapshot.Chip(x: 120, y: 11, width: 126, height: 37, axisX: $0) }
+        ]
+        let insets = LayoutSnapshot.Insets(top: 47, right: 5, bottom: 34, left: 3)
+
+        for make in fields {
+            for bad in [CGFloat.nan, CGFloat.infinity, -CGFloat.infinity] {
+                store.save(snapshot(width: 390, height: 844, insets: insets, chip: make(bad)))
+
+                let loaded = try XCTUnwrap(store.load(), "\(bad)")
+                XCTAssertEqual(loaded.width, 390)
+                XCTAssertEqual(loaded.viewportHeight, 844)
+                XCTAssertEqual(loaded.insets, insets)
+                XCTAssertNil(loaded.statusChip)
+
+                defaults.removeObject(forKey: LayoutStore.snapshotKey)
+            }
+        }
+    }
 }
