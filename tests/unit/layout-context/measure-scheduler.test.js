@@ -1,5 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { createMeasureScheduler } from '@/layout-context/measure-scheduler'
+import { measurementOf } from '@tests/helpers/layout-measurement'
 
 let frames
 let next_frame_id
@@ -20,10 +21,6 @@ function runFrames() {
 
 function applied() {
   return on_apply.mock.lastCall?.[1]
-}
-
-function measurementOf(width) {
-  return { width, insets: { top: 0, right: 0, bottom: 0, left: 0 } }
 }
 
 beforeEach(() => {
@@ -51,6 +48,7 @@ beforeEach(() => {
 afterEach(() => {
   cancels.forEach((cancel) => cancel())
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 describe('createMeasureScheduler', () => {
@@ -247,7 +245,6 @@ describe('createMeasureScheduler', () => {
 
     expect(applied().layout_mode).toBe('desktop')
     expect(add).not.toHaveBeenCalledWith('resize', expect.anything())
-    add.mockRestore()
   })
 
   test('a rotation then a same-width report at the already-resized width leaves nothing held', () => {
