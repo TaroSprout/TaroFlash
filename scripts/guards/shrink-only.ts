@@ -23,18 +23,20 @@ function baseCounts(ref: string, path: string): Counts {
 }
 
 function renamesSince(ref: string): Map<string, string> {
-  const output = execFileSync('git', ['diff', '-M', '--name-status', '--diff-filter=R', ref], {
-    cwd: REPO_ROOT,
-    encoding: 'utf8'
-  })
-  const pairs = output
-    .split('\n')
-    .filter(Boolean)
-    .map((line): [string, string] => {
-      const [, from, to] = line.split('\t')
-      return [to, from]
-    })
-  return new Map(pairs)
+  const output = execFileSync(
+    'git',
+    ['diff', '-M', '-z', '--name-status', '--diff-filter=R', ref],
+    {
+      cwd: REPO_ROOT,
+      encoding: 'utf8'
+    }
+  )
+  const fields = output.split('\0')
+  const renames = new Map<string, string>()
+  for (let index = 0; index + 2 < fields.length; index += 3) {
+    renames.set(fields[index + 2], fields[index + 1])
+  }
+  return renames
 }
 
 function followRenames(base: Counts, renames: Map<string, string>): Counts {
