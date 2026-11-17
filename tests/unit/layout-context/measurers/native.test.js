@@ -423,7 +423,9 @@ describe('createNativeMeasurer', () => {
 
     test('a stale delivery announces no paint', () => {
       const snapshot = applyingSink()
-      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
+      const measurer = createNativeMeasurer()
+      measurer.start(vi.fn(), undefined, snapshot)
+      measurer.openPaintGate()
       layout.listener(deliveryOf(5, reportOf(500)))
       runFrames()
       layout.didPaint.mockClear()
@@ -603,6 +605,7 @@ describe('createNativeMeasurer', () => {
       const snapshot = applyingSink()
       const measurer = createNativeMeasurer()
       measurer.start(vi.fn(), undefined, snapshot)
+      measurer.openPaintGate()
       layout.listener(deliveryOf(3, reportOf(500)))
 
       measurer.stop()
