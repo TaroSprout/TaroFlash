@@ -37,6 +37,8 @@ export type DockGeometry = DockBox & {
   clearance: number
 }
 
+export type DockPopoverClearance = { beside: number; above: number }
+
 type Lane = { width: number; clear: number; centre: number }
 
 type Placement = { box: DockBox; chip: StatusChip | null }
@@ -192,5 +194,12 @@ export function dockGeometry(input: DockGeometryInput): DockGeometry {
     ...DOCK_METRICS,
     bottom_dock_height: bottomDockHeight(safe_bottom),
     clearance: dockClearance(input)
+  }
+}
+
+export function dockPopoverClearance(geometry: DockGeometry): DockPopoverClearance {
+  return {
+    beside: geometry.side_dock_pad + geometry.popover_gap_beside,
+    above: geometry.bottom_dock_edge + geometry.bottom_dock_height + geometry.popover_gap_above
   }
 }
