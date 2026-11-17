@@ -3,27 +3,20 @@ import '@/styles/main.css' // required so the overlay-downgrade computed-style a
 import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { mount, shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import { page } from 'vite-plus/test/browser/context'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 import { computedStyleOf } from '@tests/helpers/computed-style'
-
-// Real Chromium viewport resize genuinely re-evaluates the `overlay-downgrade`
-// media-query gate, unlike jsdom — matches the pattern in
-// tests/integration/components/layout-kit/scroll-region/index.test.js.
-const DEFAULT_VIEWPORT = [414, 896]
 
 let _heightCapWrappers = []
 
 afterEach(async () => {
   for (const w of _heightCapWrappers) w.unmount()
   _heightCapWrappers = []
-  await page.viewport(...DEFAULT_VIEWPORT)
 })
 
-function mountWindowWithHeightCap(sheet_below) {
-  const wrapper = mountWindowAt(sheet_below, {}, { style: 'height: 300px' })
+function mountWindowWithHeightCap(downgrade) {
+  const wrapper = mountWindowAt(downgrade, {}, { style: 'height: 300px' })
   _heightCapWrappers.push(wrapper)
   return wrapper
 }
@@ -75,14 +68,23 @@ function mountWindow(props = {}, slots = {}, attrs = {}, { attach = false } = {}
 
 const PARENT_STYLE = 'display: flex; flex-direction: column; min-height: 800px'
 
-function mountWindowAt(sheet_below, props = {}, attrs = {}, { dock_lane, parent_style = '' } = {}) {
+function downgradeAttrs(downgrade) {
+  if (!downgrade) return {}
+
+  return {
+    'data-placement': 'sheet',
+    ...(downgrade === 'flush' && { 'data-sheet-flush': '' })
+  }
+}
+
+function mountWindowAt(downgrade, props = {}, attrs = {}, { dock_lane, parent_style = '' } = {}) {
   const Parent = defineComponent({
     setup() {
       return () =>
         h(
           'div',
           {
-            'data-sheet-below': sheet_below,
+            ...downgradeAttrs(downgrade),
             ...(dock_lane && { 'data-dock-lane': dock_lane }),
             style: `${PARENT_STYLE}; ${parent_style}`
           },
@@ -307,7 +309,7 @@ describe('AppWindow', () => {
     ).toBe('32px')
     not_downgraded.unmount()
 
-    const downgraded = mountWindowAt('160x160')
+    const downgraded = mountWindowAt('sheet')
     expect(
       getComputedStyle(downgraded.find('[data-testid="app-window-container"]').element)
         .borderBottomLeftRadius
@@ -320,16 +322,14 @@ describe('AppWindow', () => {
   // variant, never the width-or-height one.
 
   test('keeps the persistent side shadow and flushes it only on the width-axis variant', async () => {
-    await page.viewport(1200, 500)
-    const height_only = mountWindowAt('160x160')
+    const height_only = mountWindowAt('sheet')
     const persistent_shadow = getComputedStyle(
       height_only.find('[data-testid="app-window-container"]').element
     ).boxShadow
     expect(persistent_shadow).toContain('6px 6px')
     height_only.unmount()
 
-    await page.viewport(...DEFAULT_VIEWPORT)
-    const width_axis = mountWindowAt('160x160')
+    const width_axis = mountWindowAt('flush')
     const flushed_shadow = getComputedStyle(
       width_axis.find('[data-testid="app-window-container"]').element
     ).boxShadow
@@ -349,7 +349,7 @@ describe('AppWindow', () => {
     ).toBe('0px')
     not_downgraded.unmount()
 
-    const downgraded = mountWindowAt('160x160')
+    const downgraded = mountWindowAt('sheet')
     const downgraded_margin_top = getComputedStyle(
       downgraded.find('[data-testid="app-window-root"]').element
     ).marginTop
@@ -358,30 +358,25 @@ describe('AppWindow', () => {
   })
 
   // Collapses to content height on either dock axis — the browser-verified
-  // double-scroll fix. A real Chromium viewport resize genuinely re-evaluates
-  // the `overlay-downgrade` media-query gate, so this drives the actual cap
-  // release rather than reading the stylesheet text.
+  // double-scroll fix.
 
   describe('root wrapper drops the height cap once downgraded, on either dock axis', () => {
     test('keeps the caller-set height cap while not downgraded', async () => {
-      await page.viewport(1200, 1200)
-      const wrapper = mountWindowWithHeightCap('160x160')
+      const wrapper = mountWindowWithHeightCap()
       expect(getComputedStyle(wrapper.find('[data-testid="app-window-root"]').element).height).toBe(
         '300px'
       )
     })
 
     test('drops the height cap once the width axis alone downgrades', async () => {
-      await page.viewport(300, 1200)
-      const wrapper = mountWindowWithHeightCap('160x160')
+      const wrapper = mountWindowWithHeightCap('flush')
       expect(
         getComputedStyle(wrapper.find('[data-testid="app-window-root"]').element).height
       ).not.toBe('300px')
     })
 
     test('drops the height cap once the height axis alone downgrades', async () => {
-      await page.viewport(1200, 300)
-      const wrapper = mountWindowWithHeightCap('160x160')
+      const wrapper = mountWindowWithHeightCap('sheet')
       expect(
         getComputedStyle(wrapper.find('[data-testid="app-window-root"]').element).height
       ).not.toBe('300px')
@@ -442,13 +437,11 @@ describe('AppWindow', () => {
         .getPropertyValue('--window-px')
         .trim()
 
-    await page.viewport(900, 800)
-    const above = mountWindowAt('208')
+    const above = mountWindowAt()
     expect(windowPx(above)).toBe('2rem')
     above.unmount()
 
-    await page.viewport(700, 800)
-    const below = mountWindowAt('208')
+    const below = mountWindowAt('flush')
     expect(windowPx(below)).toBe('4.5rem')
     below.unmount()
   })
@@ -456,11 +449,10 @@ describe('AppWindow', () => {
   describe('close slot under an app dock lane', () => {
     const LANE_STYLE = '--dock-box-end: 20px; --dock-lane-width: 107px'
 
-    const mountUnderLane = (dock_lane) =>
-      mountWindowAt('208', {}, {}, { dock_lane, parent_style: LANE_STYLE })
+    const mountUnderLane = (dock_lane, downgrade = 'flush') =>
+      mountWindowAt(downgrade, {}, {}, { dock_lane, parent_style: LANE_STYLE })
 
     test('once flush, the close slot is centred in the dock lane using the published box end and lane width', async () => {
-      await page.viewport(700, 800)
       const wrapper = mountUnderLane('app')
 
       const style = computedStyleOf(wrapper, 'app-window__close-slot')
@@ -472,7 +464,6 @@ describe('AppWindow', () => {
     })
 
     test('without an app dock lane the close slot keeps its left corner', async () => {
-      await page.viewport(700, 800)
       const wrapper = mountUnderLane('os')
 
       const style = computedStyleOf(wrapper, 'app-window__close-slot')
@@ -483,8 +474,7 @@ describe('AppWindow', () => {
     })
 
     test('above the flush point the close slot ignores the dock lane', async () => {
-      await page.viewport(900, 800)
-      const wrapper = mountUnderLane('app')
+      const wrapper = mountUnderLane('app', null)
 
       expect(computedStyleOf(wrapper, 'app-window__close-slot').left).toBe('0px')
       expect(computedStyleOf(wrapper, 'app-window__close-slot').width).not.toBe('107px')
