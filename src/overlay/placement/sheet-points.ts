@@ -10,21 +10,4 @@ export function sheetPointSize(point: SheetPoint): SheetPointSize {
   return height === undefined ? { width } : { width, height }
 }
 
-function belowWidth(width: number): string {
-  return `not all and (min-width: ${width}px)`
-}
-
-export function sheetPointMedia(point: SheetPoint): string {
-  const { width, height } = sheetPointSize(point)
-  const clauses = [belowWidth(width)]
-
-  if (height !== undefined) clauses.push(`not all and (min-height: ${height}px)`)
-
-  return clauses.join(', ')
-}
-
-export function sheetPointFlushMedia(point: SheetPoint): string {
-  return belowWidth(sheetPointSize(point).width)
-}
-
 export { SHEET_POINTS }

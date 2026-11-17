@@ -3,12 +3,18 @@ import { mount, flushPromises, DOMWrapper } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
+import { resetViewport, setViewport } from '@tests/helpers/viewport'
 import OverlayHost from '@/overlay/host.vue'
 import { useMobileCardEditor } from '@/views/deck/mobile-editor/use-mobile-card-editor'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
+
+vi.mock('@/layout-context', async (importOriginal) => {
+  const { viewport } = await import('@tests/helpers/viewport')
+  return { ...(await importOriginal()), useViewport: () => viewport }
+})
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
 
@@ -87,6 +93,7 @@ function mountHost() {
 
 beforeEach(() => {
   setActivePinia(createPinia())
+  setViewport({ width: 414, height: 896 })
   mountOverlayLayers()
   mockEmitSfx.mockClear()
 })
@@ -94,6 +101,7 @@ beforeEach(() => {
 afterEach(() => {
   while (mounted.length > 0) mounted.pop().unmount()
   removeOverlayLayers()
+  resetViewport()
 })
 
 const inDocument = () => new DOMWrapper(document.body)

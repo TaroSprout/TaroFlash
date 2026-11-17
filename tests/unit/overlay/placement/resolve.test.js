@@ -1,9 +1,11 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { ref } from 'vue'
+import { WIDE, resetViewport, setViewport, viewport } from '@tests/helpers/viewport'
 
-const { useMediaQuery, medias } = vi.hoisted(() => ({ useMediaQuery: vi.fn(), medias: {} }))
-
-vi.mock('@/platform/media-query', () => ({ useMediaQuery }))
+vi.mock('@/layout-context', async () => {
+  const { viewport } = await import('@tests/helpers/viewport')
+  return { useViewport: () => viewport }
+})
 
 import {
   anchoredOf,
@@ -15,14 +17,11 @@ import {
   useSheetFlush,
   useSheetPoint
 } from '@/overlay/placement/resolve'
-import { sheetPointFlushMedia, sheetPointMedia } from '@/overlay/placement/sheet-points'
 
 const anchored = { anchor: () => undefined }
 
 beforeEach(() => {
-  for (const key of Object.keys(medias)) delete medias[key]
-  useMediaQuery.mockReset()
-  useMediaQuery.mockImplementation((media) => (medias[media] ??= ref(false)))
+  resetViewport()
 })
 
 describe('placement shape helpers', () => {
@@ -58,38 +57,96 @@ describe('placement shape helpers', () => {
 })
 
 describe('useSheetPoint', () => {
-  test('is never true without a point and does not query media', () => {
+  test('is never true without a point', () => {
+    setViewport({ width: 10, height: 10 })
+
     expect(useSheetPoint(undefined).value).toBe(false)
-    expect(useMediaQuery).not.toHaveBeenCalled()
   })
 
-  test('queries the media string of its point', () => {
-    useSheetPoint('208')
+  test('is false for a null viewport', () => {
+    viewport.value = null
 
-    expect(useMediaQuery).toHaveBeenCalledWith(sheetPointMedia('208'))
+    expect(useSheetPoint('208').value).toBe(false)
+    expect(useSheetPoint('160x208').value).toBe(false)
+  })
+
+  test('a width-only point flips between width 831 and 832', () => {
+    setViewport({ width: 831, height: 1000 })
+    expect(useSheetPoint('208').value).toBe(true)
+
+    setViewport({ width: 832, height: 1000 })
+    expect(useSheetPoint('208').value).toBe(false)
+  })
+
+  test('a width-only point ignores the height', () => {
+    setViewport({ width: 1400, height: 1 })
+
+    expect(useSheetPoint('208').value).toBe(false)
+  })
+
+  test('a width-by-height point downgrades on height alone', () => {
+    setViewport({ width: 1400, height: 831 })
+    expect(useSheetPoint('160x208').value).toBe(true)
+
+    setViewport({ width: 1400, height: 832 })
+    expect(useSheetPoint('160x208').value).toBe(false)
+  })
+
+  test('a width-by-height point downgrades on width alone', () => {
+    setViewport({ width: 639, height: 1000 })
+    expect(useSheetPoint('160x208').value).toBe(true)
+
+    setViewport({ width: 640, height: 1000 })
+    expect(useSheetPoint('160x208').value).toBe(false)
+  })
+
+  test('follows the viewport as it changes', () => {
+    const below = useSheetPoint('208')
+    expect(below.value).toBe(false)
+
+    setViewport({ width: 400, height: 1000 })
+    expect(below.value).toBe(true)
+
+    setViewport(WIDE)
+    expect(below.value).toBe(false)
   })
 })
 
 describe('useSheetFlush', () => {
-  test('is never true without a point and does not query media', () => {
+  test('is never true without a point', () => {
+    setViewport({ width: 10, height: 10 })
+
     expect(useSheetFlush(undefined).value).toBe(false)
-    expect(useMediaQuery).not.toHaveBeenCalled()
   })
 
-  test('queries the width-only flush media of its point', () => {
-    useSheetFlush('160x208')
+  test('is false for a null viewport', () => {
+    viewport.value = null
 
-    expect(useMediaQuery).toHaveBeenCalledWith(sheetPointFlushMedia('160x208'))
+    expect(useSheetFlush('208').value).toBe(false)
   })
 
-  test('follows the flush media independently of the sheet media', () => {
-    const flush = useSheetFlush('160x208')
+  test('flips between width 639 and 640 for a width-by-height point', () => {
+    setViewport({ width: 639, height: 1000 })
+    expect(useSheetFlush('160x208').value).toBe(true)
 
-    medias[sheetPointMedia('160x208')] = ref(true)
-    expect(flush.value).toBe(false)
+    setViewport({ width: 640, height: 1000 })
+    expect(useSheetFlush('160x208').value).toBe(false)
+  })
 
-    medias[sheetPointFlushMedia('160x208')].value = true
+  test('ignores a height-only downgrade', () => {
+    setViewport({ width: 1400, height: 100 })
+
+    expect(useSheetFlush('160x208').value).toBe(false)
+  })
+
+  test('follows the viewport as it changes', () => {
+    const flush = useSheetFlush('208')
+
+    setViewport({ width: 400, height: 1000 })
     expect(flush.value).toBe(true)
+
+    setViewport(WIDE)
+    expect(flush.value).toBe(false)
   })
 })
 
@@ -110,10 +167,10 @@ describe('useResolvedPlacement', () => {
   test('a sheet form flips to sheet when the viewport drops below the point and back again', () => {
     const resolved = useResolvedPlacement({ base: anchored, sheet_below: '208' })
 
-    medias[sheetPointMedia('208')].value = true
+    setViewport({ width: 400, height: 1000 })
     expect(resolved.value).toBe('sheet')
 
-    medias[sheetPointMedia('208')].value = false
+    setViewport(WIDE)
     expect(resolved.value).toBe('anchored')
   })
 

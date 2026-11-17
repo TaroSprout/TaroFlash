@@ -4,12 +4,11 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/tes
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
+import { PHONE, WIDE, resetViewport, setViewport } from '@tests/helpers/viewport'
 
-const { medias } = vi.hoisted(() => ({ medias: {} }))
-
-vi.mock('@/platform/media-query', async (importOriginal) => {
-  const { ref } = await import('vue')
-  return { ...(await importOriginal()), useMediaQuery: (media) => (medias[media] ??= ref(false)) }
+vi.mock('@/layout-context', async (importOriginal) => {
+  const { viewport } = await import('@tests/helpers/viewport')
+  return { ...(await importOriginal()), useViewport: () => viewport }
 })
 
 vi.mock('@/utils/animations/overlay', () => ({
@@ -33,7 +32,6 @@ import UiPopover from '@/components/ui-kit/popover.vue'
 import { useLayerFocus } from '@/overlay/behaviors/focus'
 import { useOverlayStore } from '@/overlay/stack'
 import { useLayerContext } from '@/overlay/context'
-import { sheetPointFlushMedia, sheetPointMedia } from '@/overlay/placement/sheet-points'
 import { playEnter, playLeave } from '@/utils/animations/overlay'
 import { dockSlideIn, dockSlideOut } from '@/utils/animations/dock-slide'
 import { popoverFade, popoverPopIn } from '@/utils/animations/popover'
@@ -74,7 +72,7 @@ function surface() {
 beforeEach(() => {
   setActivePinia(createPinia())
   mountOverlayLayers()
-  for (const key of Object.keys(medias)) delete medias[key]
+  resetViewport()
   vi.clearAllMocks()
   captured = undefined
 })
@@ -205,7 +203,7 @@ describe('OverlayLayer mounted already open', () => {
   })
 
   test('a layer below its sheet point slides in', async () => {
-    medias[sheetPointMedia('208')] = ref(true)
+    setViewport(PHONE)
     mountLayer({
       open: true,
       weight: 'light',
@@ -423,7 +421,7 @@ describe('OverlayLayer placement', () => {
     playEnter.mockClear()
     playLeave.mockClear()
 
-    medias[sheetPointMedia('208')].value = true
+    setViewport(PHONE)
     await flushPromises()
 
     expect(surface()).toBe(before)
@@ -439,11 +437,11 @@ describe('OverlayLayer placement', () => {
     mountLayer({ open: true, placement: sheet })
     await flushPromises()
 
-    medias[sheetPointMedia('208')].value = true
+    setViewport(PHONE)
     await flushPromises()
     expect(captured.placement.value).toBe('sheet')
 
-    medias[sheetPointMedia('208')].value = false
+    setViewport(WIDE)
     await flushPromises()
     expect(captured.placement.value).toBe('center')
   })
@@ -461,7 +459,7 @@ describe('OverlayLayer placement', () => {
   })
 
   test('a full-bleed sheet form pops, flagged as a sheet below its point', async () => {
-    medias[sheetPointMedia('208')] = { value: true }
+    setViewport(PHONE)
     const wrapper = mountLayer({
       open: false,
       placement: { base: 'center', sheet_below: '208', full_bleed: true }
@@ -487,17 +485,17 @@ describe('OverlayLayer placement', () => {
       mountLayer({ open: true, placement: tall_sheet })
       await flushPromises()
 
-      medias[sheetPointFlushMedia('160x208')].value = true
+      setViewport(PHONE)
       await flushPromises()
       expect(surface().hasAttribute('data-sheet-flush')).toBe(true)
 
-      medias[sheetPointFlushMedia('160x208')].value = false
+      setViewport(WIDE)
       await flushPromises()
       expect(surface().hasAttribute('data-sheet-flush')).toBe(false)
     })
 
     test('a height-only downgrade is a sheet placement without the flush marker', async () => {
-      medias[sheetPointMedia('160x208')] = ref(true)
+      setViewport({ width: 1000, height: 800 })
       mountLayer({ open: true, placement: tall_sheet })
       await flushPromises()
 
@@ -595,7 +593,7 @@ describe('OverlayLayer anchored base below its sheet point', () => {
   const placement = { base: { anchor: () => document.body }, sheet_below: '208' }
 
   test('enters and leaves with the sheet slide, not the popover motion', async () => {
-    medias[sheetPointMedia('208')] = ref(true)
+    setViewport(PHONE)
     const wrapper = mountLayer({ open: false, weight: 'light', placement })
 
     await wrapper.setProps({ open: true })
@@ -610,7 +608,7 @@ describe('OverlayLayer anchored base below its sheet point', () => {
   })
 
   test('a click on the sheet surface itself does not close it', async () => {
-    medias[sheetPointMedia('208')] = ref(true)
+    setViewport(PHONE)
     const wrapper = mountLayer({ open: true, weight: 'light', placement })
     await flushPromises()
 

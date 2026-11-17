@@ -1,5 +1,5 @@
 import { computed, ref, toValue, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
-import { useMediaQuery } from '@/platform/media-query'
+import { useViewport } from '@/layout-context'
 import type {
   AnchoredPlacement,
   BasePlacement,
@@ -7,7 +7,7 @@ import type {
   ResolvedPlacement,
   SheetPoint
 } from '../types'
-import { sheetPointFlushMedia, sheetPointMedia } from './sheet-points'
+import { sheetPointSize } from './sheet-points'
 
 const NEVER: Ref<boolean> = ref(false)
 
@@ -38,17 +38,23 @@ export function anchoredOf(placement: PlacementOption): AnchoredPlacement | unde
 export function useSheetPoint(point: SheetPoint | undefined): Ref<boolean> {
   if (!point) return NEVER
 
-  const media = sheetPointMedia(point)
+  const viewport = useViewport()
+  const { width, height } = sheetPointSize(point)
 
-  return useMediaQuery(media)
+  return computed(() => {
+    if (!viewport.value) return false
+
+    return viewport.value.width < width || (height !== undefined && viewport.value.height < height)
+  })
 }
 
 export function useSheetFlush(point: SheetPoint | undefined): Ref<boolean> {
   if (!point) return NEVER
 
-  const media = sheetPointFlushMedia(point)
+  const viewport = useViewport()
+  const { width } = sheetPointSize(point)
 
-  return useMediaQuery(media)
+  return computed(() => !!viewport.value && viewport.value.width < width)
 }
 
 export function useResolvedPlacement(

@@ -2,15 +2,14 @@ import '@/styles/main.css'
 
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
+import { PHONE, WIDE, resetViewport, setViewport } from '@tests/helpers/viewport'
 
-const { medias } = vi.hoisted(() => ({ medias: {} }))
-
-vi.mock('@/platform/media-query', async (importOriginal) => {
-  const { ref } = await import('vue')
-  return { ...(await importOriginal()), useMediaQuery: (media) => (medias[media] ??= ref(false)) }
+vi.mock('@/layout-context', async (importOriginal) => {
+  const { viewport } = await import('@tests/helpers/viewport')
+  return { ...(await importOriginal()), useViewport: () => viewport }
 })
 
 vi.mock('@/utils/animations/overlay', () => ({
@@ -28,12 +27,9 @@ import TermSheet from '@/views/reader/term-popover/term-sheet.vue'
 import { useOverlayGuards } from '@/overlay/behaviors/guards'
 import { useLayerFocus } from '@/overlay/behaviors/focus'
 import { useLightDismiss } from '@/overlay/behaviors/light-dismiss'
-import { sheetPointMedia } from '@/overlay/placement/sheet-points'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import { useOverlay } from '@/overlay/open'
 import { useOverlayStore } from '@/overlay/stack'
-
-const PHONE_MEDIA = sheetPointMedia('208')
 
 const BehaviorHost = defineComponent({
   name: 'BehaviorHost',
@@ -85,7 +81,7 @@ let helpers = []
 let buttons = []
 
 function setPhone(value) {
-  ;(medias[PHONE_MEDIA] ??= ref(false)).value = value
+  setViewport(value ? PHONE : WIDE)
 }
 
 function mountSheet(props = {}) {
@@ -131,7 +127,7 @@ function sheetQuery(testid) {
 }
 
 beforeEach(() => {
-  for (const key of Object.keys(medias)) delete medias[key]
+  resetViewport()
   pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
   mountOverlayLayers()
 })
