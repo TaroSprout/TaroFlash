@@ -268,8 +268,8 @@ describe('openPaintGateAfterFirstRender', () => {
     return { isReady: vi.fn(() => ready.promise) }
   }
 
-  async function settle() {
-    for (let i = 0; i < 20; i++) await Promise.resolve()
+  function frameRequested() {
+    return vi.waitFor(() => expect(frames.size).toBe(1))
   }
 
   function activeNative() {
@@ -281,18 +281,21 @@ describe('openPaintGateAfterFirstRender', () => {
   test('the gate stays closed until the router is ready', async () => {
     activeNative()
     const ready = deferred()
+    const router = routerOf(ready)
 
-    const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
-    await settle()
+    const done = mod.openPaintGateAfterFirstRender(router)
+    await vi.waitFor(() => expect(router.isReady).toHaveBeenCalledTimes(1))
     runFrames()
-    await settle()
 
+    expect(requestAnimationFrame).not.toHaveBeenCalled()
     expect(native_sentinel.openPaintGate).not.toHaveBeenCalled()
 
     ready.resolve()
-    await settle()
+    await frameRequested()
     runFrames()
     await done
+
+    expect(native_sentinel.openPaintGate).toHaveBeenCalledTimes(1)
   })
 
   test('once the router is ready the gate still waits for an animation frame', async () => {
@@ -301,9 +304,8 @@ describe('openPaintGateAfterFirstRender', () => {
 
     const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
     ready.resolve()
-    await settle()
+    await frameRequested()
 
-    expect(frames.size).toBe(1)
     expect(native_sentinel.openPaintGate).not.toHaveBeenCalled()
 
     runFrames()
@@ -312,17 +314,16 @@ describe('openPaintGateAfterFirstRender', () => {
     expect(native_sentinel.openPaintGate).toHaveBeenCalledTimes(1)
   })
 
-  test('the frame is requested only after the next tick, not at the call', async () => {
+  test('the frame is not requested at the call, only once the router is ready', async () => {
     activeNative()
     const ready = deferred()
 
     const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
-    await settle()
 
     expect(requestAnimationFrame).not.toHaveBeenCalled()
 
     ready.resolve()
-    await settle()
+    await frameRequested()
     runFrames()
     await done
   })
@@ -333,7 +334,7 @@ describe('openPaintGateAfterFirstRender', () => {
 
     const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
     ready.reject(new Error('navigation failed'))
-    await settle()
+    await frameRequested()
     runFrames()
 
     await expect(done).resolves.toBeUndefined()
@@ -346,12 +347,12 @@ describe('openPaintGateAfterFirstRender', () => {
 
     const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
     ready.resolve()
-    await settle()
+    await frameRequested()
     runFrames()
     await done
-    await settle()
     runFrames()
 
+    expect(frames.size).toBe(0)
     expect(native_sentinel.openPaintGate).toHaveBeenCalledTimes(1)
     expect(requestAnimationFrame).toHaveBeenCalledTimes(1)
   })
@@ -361,7 +362,7 @@ describe('openPaintGateAfterFirstRender', () => {
 
     const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
     ready.resolve()
-    await settle()
+    await frameRequested()
     runFrames()
 
     await expect(done).resolves.toBeUndefined()
@@ -373,7 +374,7 @@ describe('openPaintGateAfterFirstRender', () => {
 
     const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
     ready.resolve()
-    await settle()
+    await frameRequested()
     runFrames()
 
     await expect(done).resolves.toBeUndefined()
