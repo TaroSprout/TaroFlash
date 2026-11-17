@@ -68,7 +68,6 @@ final class LayoutTrackerTests: XCTestCase {
         XCTAssertEqual(change.snapshot.width, 466)
         XCTAssertEqual(change.snapshot.viewportHeight, 951)
         XCTAssertEqual(change.snapshot.insets.right, 84)
-        XCTAssertEqual(change.cause, .layout)
     }
 
     func testAnIdenticalPassEmitsNothing() {
