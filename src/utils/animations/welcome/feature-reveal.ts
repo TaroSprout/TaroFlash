@@ -1,6 +1,5 @@
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { getCurrentScope, onScopeDispose } from 'vue'
 import { useMotionStore } from '@/stores/motion'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -65,9 +64,6 @@ export function createFeatureReveal(
     for (const call of pending) call.kill()
     pending.clear()
   }
-
-  // Auto-cleanup only fires when this is built inside a scope; the welcome section builds it outside one, so it drives kill() itself on resize and unmount, mirroring the motion driver's handle.
-  if (getCurrentScope()) onScopeDispose(kill)
 
   return { kill }
 }

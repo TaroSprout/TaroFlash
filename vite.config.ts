@@ -40,7 +40,8 @@ export default defineConfig({
       './scripts/lint-rules/layers.js',
       './scripts/lint-rules/modules.js',
       './scripts/lint-rules/platform.js',
-      './scripts/lint-rules/test-hygiene.js'
+      './scripts/lint-rules/test-hygiene.js',
+      './scripts/lint-rules/utils.js'
     ],
     options: {
       typeAware: true,
@@ -103,6 +104,12 @@ export default defineConfig({
         files: ['src/**'],
         rules: {
           'modules/public-entry': 'error'
+        }
+      },
+      {
+        files: ['src/utils/**'],
+        rules: {
+          'utils/no-reactive-state': 'error'
         }
       },
       {
