@@ -52,15 +52,36 @@ final class StartScriptTests: XCTestCase {
         }
     }
 
-    func testSourceIsNilForANonFiniteChip() {
-        let chip = LayoutSnapshot.Chip(x: .nan, y: 0, width: .infinity, height: -.infinity, axisX: 0)
-        let snapshot = LayoutSnapshot(
-            width: 390,
-            viewportHeight: 844,
-            insets: LayoutSnapshot.Insets(top: 0, right: 0, bottom: 0, left: 0),
-            statusChip: chip
-        )
+    func testSourceDropsANonFiniteChipAndKeepsTheMessage() throws {
+        for bad in [CGFloat.nan, .infinity, -.infinity] {
+            let chip = LayoutSnapshot.Chip(x: bad, y: 0, width: bad, height: bad, axisX: bad)
+            let snapshot = LayoutSnapshot(
+                width: 390,
+                viewportHeight: 844,
+                insets: LayoutSnapshot.Insets(top: 0, right: 0, bottom: 0, left: 0),
+                statusChip: chip
+            )
 
-        XCTAssertNil(StartScript.source(for: LayoutObserver.Revised(revision: 1, snapshot: snapshot)))
+            let source = try XCTUnwrap(StartScript.source(for: LayoutObserver.Revised(revision: 1, snapshot: snapshot)))
+            let json = String(source.dropFirst(prefix.count).dropLast())
+            let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+            let nested = try XCTUnwrap(object["snapshot"] as? [String: Any])
+
+            XCTAssertNil(nested["status_chip"])
+            XCTAssertEqual(nested["width"] as? Double, 390)
+        }
+    }
+
+    func testSourceIsNilForNonFiniteViewportHeight() {
+        for bad in [CGFloat.nan, .infinity, -.infinity] {
+            let snapshot = LayoutSnapshot(
+                width: 390,
+                viewportHeight: bad,
+                insets: LayoutSnapshot.Insets(top: 0, right: 0, bottom: 0, left: 0),
+                statusChip: nil
+            )
+
+            XCTAssertNil(StartScript.source(for: LayoutObserver.Revised(revision: 1, snapshot: snapshot)))
+        }
     }
 }

@@ -66,12 +66,11 @@ final class PaintGateTests: XCTestCase {
     func testRecordPaintReturnsWhetherTheActiveLayoutHasPainted() {
         var gate = PaintGate()
 
-        XCTAssertEqual(gate.recordPaint(1), gate.hasPaintedActiveLayout)
+        XCTAssertFalse(gate.recordPaint(1))
 
         gate.recordActive(3)
-        XCTAssertEqual(gate.recordPaint(2), gate.hasPaintedActiveLayout)
-        XCTAssertEqual(gate.recordPaint(3), gate.hasPaintedActiveLayout)
-        XCTAssertTrue(gate.hasPaintedActiveLayout)
+        XCTAssertFalse(gate.recordPaint(2))
+        XCTAssertTrue(gate.recordPaint(3))
     }
 
     func testAPaintRecordedBeforeActivationOpensOnceAnEqualOrLowerActiveRevisionArrives() {
