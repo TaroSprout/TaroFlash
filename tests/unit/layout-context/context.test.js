@@ -72,6 +72,22 @@ describe('layout context', () => {
     )
   })
 
+  test('useViewport throws before the context is created', () => {
+    expect(() => mod.useViewport()).toThrow('useViewport: createLayoutContext has not run')
+  })
+
+  test('the viewport is null before the first measurement, then the measured size', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    const viewport = mod.useViewport()
+    expect(viewport.value).toBeNull()
+
+    measurer.report(measurementOf(800, {}, { viewport_height: 600 }))
+    runFrames()
+
+    expect(viewport.value).toEqual({ width: 800, height: 600 })
+  })
+
   test('the answer is null before any report', () => {
     mod.createLayoutContext(fakeMeasurer())
 

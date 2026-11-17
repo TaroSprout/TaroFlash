@@ -4,12 +4,11 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/tes
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, markRaw, ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
+import { PHONE, WIDE, resetViewport, setViewport } from '@tests/helpers/viewport'
 
-const { medias } = vi.hoisted(() => ({ medias: {} }))
-
-vi.mock('@/platform/media-query', async (importOriginal) => {
-  const { ref } = await import('vue')
-  return { ...(await importOriginal()), useMediaQuery: (media) => (medias[media] ??= ref(false)) }
+vi.mock('@/layout-context', async (importOriginal) => {
+  const { viewport } = await import('@tests/helpers/viewport')
+  return { ...(await importOriginal()), useViewport: () => viewport }
 })
 
 vi.mock('@/utils/animations/overlay', () => ({
@@ -36,7 +35,6 @@ import { useLayerContext } from '@/overlay/context'
 import { playEnter, playLeave } from '@/utils/animations/overlay'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
-import { sheetPointMedia } from '@/overlay/placement/sheet-points'
 import { makeLayerInit } from '@tests/fixtures/overlay'
 
 const EntryComponent = defineComponent({
@@ -110,7 +108,7 @@ beforeEach(() => {
   playLeave.mockClear()
   fadeEnter.mockClear()
   fadeLeave.mockClear()
-  for (const key of Object.keys(medias)) delete medias[key]
+  resetViewport()
 })
 
 afterEach(() => {
@@ -166,7 +164,7 @@ describe('OverlayHost rendering', () => {
     await mountHost()
     const before = surfaceFor('e1')
 
-    medias[sheetPointMedia('208')].value = true
+    setViewport(PHONE)
     await flushPromises()
 
     expect(surfaceFor('e1')).toBe(before)
@@ -472,7 +470,7 @@ describe('OverlayHost motion', () => {
     const store = useOverlayStore()
     openModal(store, 'e1', { placement: { base: 'center', sheet_below: '208' } })
     await mountHost()
-    medias[sheetPointMedia('208')].value = true
+    setViewport(PHONE)
     await flushPromises()
 
     store.remove('e1')
