@@ -78,10 +78,10 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
 
     var onPaintProgress: (() -> Void)?
 
-    private(set) var activeRevision: Int?
-    private(set) var paintedRevision: Int?
+    private(set) var paintGate = PaintGate()
 
-    private let savedSnapshot = LayoutStore().load()
+    private let store: LayoutStore
+    private let savedSnapshot: LayoutSnapshot?
     private let startScript = StartScript()
     @MainActor private lazy var observer = makeObserver()
 
@@ -89,10 +89,10 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
         return savedSnapshot != nil
     }
 
-    var hasPaintedActiveLayout: Bool {
-        guard let active = activeRevision, let painted = paintedRevision else { return false }
-
-        return painted >= active
+    init(store: LayoutStore = LayoutStore()) {
+        self.store = store
+        savedSnapshot = store.load()
+        super.init()
     }
 
     override public func load() {
@@ -146,7 +146,7 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @MainActor private func makeObserver() -> LayoutObserver {
-        let observer = LayoutObserver()
+        let observer = LayoutObserver(store: store)
         observer.onChange = { [weak self] change in self?.send(change) }
 
         return observer
@@ -159,15 +159,15 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @MainActor private func recordActiveRevision() {
-        guard activeRevision == nil, let latest = observer.latest,
-              observer.hostView?.window?.windowScene?.activationState == .foregroundActive else { return }
+        guard let latest = observer.latest,
+              observer.hostView?.window?.windowScene?.activationState == .foregroundActive,
+              paintGate.recordActive(latest.revision) else { return }
 
-        activeRevision = latest.revision
         onPaintProgress?()
     }
 
     @MainActor private func recordPaint(_ revision: Int) {
-        paintedRevision = max(paintedRevision ?? revision, revision)
+        paintGate.recordPaint(revision)
         onPaintProgress?()
     }
 

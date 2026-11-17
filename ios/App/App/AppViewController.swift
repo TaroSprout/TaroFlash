@@ -75,7 +75,7 @@ class AppViewController: CAPBridgeViewController {
     }
 
     private func hideSplashOncePainted() {
-        guard layoutContextPlugin.hasPaintedActiveLayout else { return }
+        guard layoutContextPlugin.paintGate.hasPaintedActiveLayout else { return }
 
         splashView?.removeFromSuperview()
         splashView = nil

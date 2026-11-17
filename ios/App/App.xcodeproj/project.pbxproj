@@ -27,6 +27,7 @@
 		A1B2C3D40000000000000081 /* OcclusionSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000082 /* OcclusionSource.swift */; };
 		A1B2C3D40000000000000091 /* ChipLocator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000092 /* ChipLocator.swift */; };
 		A1B2C3D400000000000000101 /* LayoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D400000000000000102 /* LayoutStore.swift */; };
+		A1B2C3D4000000000000A101 /* PaintGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000A102 /* PaintGate.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -62,6 +63,7 @@
 		A1B2C3D40000000000000072 /* LayoutObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutObserver.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000082 /* OcclusionSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OcclusionSource.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000092 /* ChipLocator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChipLocator.swift; sourceTree = "<group>"; };
+		A1B2C3D4000000000000A102 /* PaintGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaintGate.swift; sourceTree = "<group>"; };
 		A1B2C3D400000000000000102 /* LayoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutStore.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000101 /* AppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -127,6 +129,7 @@
 				A1B2C3D40000000000000082 /* OcclusionSource.swift */,
 				A1B2C3D40000000000000092 /* ChipLocator.swift */,
 				A1B2C3D400000000000000102 /* LayoutStore.swift */,
+				A1B2C3D4000000000000A102 /* PaintGate.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -267,6 +270,7 @@
 				A1B2C3D40000000000000081 /* OcclusionSource.swift in Sources */,
 				A1B2C3D40000000000000091 /* ChipLocator.swift in Sources */,
 				A1B2C3D400000000000000101 /* LayoutStore.swift in Sources */,
+				A1B2C3D4000000000000A101 /* PaintGate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
