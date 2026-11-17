@@ -17,7 +17,11 @@ public class WebAuthSessionPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticat
             call.reject("Missing or invalid url")
             return
         }
-        guard let callbackScheme = call.getString("callbackScheme"), !callbackScheme.isEmpty else {
+        guard let callbackScheme = call.getString("callbackScheme") else {
+            call.reject("Missing callbackScheme")
+            return
+        }
+        guard !callbackScheme.isEmpty else {
             call.reject("Missing callbackScheme")
             return
         }
