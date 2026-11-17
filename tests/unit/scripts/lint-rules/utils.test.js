@@ -56,6 +56,20 @@ describe('utils/no-reactive-state', () => {
     expect(messages[0]).toContain("imports only types from 'vue'")
   })
 
+  test.each(['vue', 'pinia'])('flags a backtick dynamic import of %s', (name) => {
+    const messages = lint('const m = import(`' + name + '`)')
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain(`imports only types from '${name}'`)
+  })
+
+  test('passes a backtick dynamic import of another package', () => {
+    expect(lint('const m = import(`gsap`)')).toEqual([])
+  })
+
+  test('passes a backtick dynamic import with a substitution', () => {
+    expect(lint('const name = "vue"; const m = import(`${name}`)')).toEqual([])
+  })
+
   test('flags a named re-export', () => {
     expect(lint(`export { ref } from 'vue'`)).toHaveLength(1)
   })
