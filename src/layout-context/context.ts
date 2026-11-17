@@ -28,10 +28,16 @@ export type StatusChip = {
 
 export type MeasureSink = (measurement: Measurement, cause?: MeasureCause) => void
 
+export type SnapshotSink = (
+  measurement: Measurement,
+  cause: MeasureCause | undefined,
+  on_applied: () => void
+) => void
+
 export type ChipSink = (chip: StatusChip | null, duration: number) => void
 
 export type Measurer = {
-  start: (on_measure: MeasureSink, on_chip?: ChipSink) => void
+  start: (on_measure: MeasureSink, on_chip?: ChipSink, on_snapshot?: SnapshotSink) => void
   stop: () => void
 }
 
@@ -237,7 +243,6 @@ export function createLayoutContext(measurer: Measurer): void {
   const layout = shallowRef<Layout | null>(null)
   const status_chip = shallowRef<StatusChip | null>(null)
   const is_bottom_covered = shallowRef(false)
-
   const chip_duration = shallowRef(0)
 
   const on_chip = createChipInput(status_chip, chip_duration)
@@ -254,7 +259,7 @@ export function createLayoutContext(measurer: Measurer): void {
   context?.measurer.stop()
   context?.cancel()
   context = { answer, status_chip, chip_duration, dock_geometry, measurer, cancel }
-  measurer.start(scheduler.onMeasure, on_chip)
+  measurer.start(scheduler.onMeasure, on_chip, scheduler.onSnapshot)
 }
 
 function activeContext(caller: string): LayoutContext {

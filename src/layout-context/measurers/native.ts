@@ -1,6 +1,13 @@
 import { didPaint, getSnapshot, listenToLayoutPlugin } from '@/platform/layout'
 import type { Insets, Measurement } from '../frame-rule'
-import type { ChipSink, MeasureCause, MeasureSink, Measurer, StatusChip } from '../context'
+import type {
+  ChipSink,
+  MeasureCause,
+  MeasureSink,
+  Measurer,
+  SnapshotSink,
+  StatusChip
+} from '../context'
 import { createWebMeasurer } from './web'
 
 export type NativeReport = Measurement & { status_chip?: StatusChip }
@@ -124,7 +131,7 @@ function createPaintAnnouncer() {
 export function createNativeMeasurer(): Measurer {
   const fallback = createWebMeasurer()
   let report: MeasureSink | undefined
-  let report_chip: ChipSink | undefined
+  let sinks: { chip?: ChipSink; snapshot?: SnapshotSink } = {}
   let unlisten: (() => void) | undefined
   let silence_timer: ReturnType<typeof setTimeout> | undefined
   let has_plugin_reported = false
@@ -154,7 +161,7 @@ export function createNativeMeasurer(): Measurer {
   function apply(message: unknown) {
     const delivery = parseDelivery(message)
 
-    if (!report || !delivery) return
+    if (!report || !sinks.snapshot || !delivery) return
     if (last_revision !== undefined && delivery.revision <= last_revision) return
 
     const { status_chip, ...measurement } = delivery.report
@@ -162,9 +169,8 @@ export function createNativeMeasurer(): Measurer {
     last_revision = delivery.revision
     has_plugin_reported = true
     stopFallback()
-    report(measurement, delivery.cause)
-    report_chip?.(status_chip ?? null, delivery.duration)
-    paint.announce(delivery.revision)
+    sinks.chip?.(status_chip ?? null, delivery.duration)
+    sinks.snapshot(measurement, delivery.cause, () => paint.announce(delivery.revision))
   }
 
   function readSnapshot() {
@@ -173,9 +179,9 @@ export function createNativeMeasurer(): Measurer {
       .catch(() => {})
   }
 
-  function start(on_measure: MeasureSink, on_chip?: ChipSink) {
+  function start(on_measure: MeasureSink, on_chip?: ChipSink, on_snapshot?: SnapshotSink) {
     report = on_measure
-    report_chip = on_chip
+    sinks = { chip: on_chip, snapshot: on_snapshot }
 
     apply(window.__LAYOUT_START__)
 
@@ -187,7 +193,7 @@ export function createNativeMeasurer(): Measurer {
 
   function stop() {
     report = undefined
-    report_chip = undefined
+    sinks = {}
     last_revision = undefined
     has_plugin_reported = false
     stopFallback()
