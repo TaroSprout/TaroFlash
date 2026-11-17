@@ -20,9 +20,10 @@ function fakeMeasurer() {
   const measurer = {
     report: undefined,
     chip: undefined,
-    start: vi.fn((on_measure, on_chip) => {
+    start: vi.fn((on_measure, on_chip, on_snapshot) => {
       measurer.report = on_measure
       measurer.chip = on_chip
+      measurer.snapshot = on_snapshot
     }),
     stop: vi.fn()
   }
@@ -101,7 +102,7 @@ describe('useDockGeometry', () => {
     const { geometry } = mod.useDockGeometry()
 
     measurer.report(sideDockMeasurement())
-    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 })
+    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 }, 0)
 
     expect(geometry.value.safe_bottom).toBe(0)
     expect(geometry.value.lane_width).toBe(84)
@@ -116,7 +117,7 @@ describe('useDockGeometry', () => {
     measurer.report(sideDockMeasurement())
     expect(geometry.value.move).toBe(0)
 
-    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909, duration: 0.25 })
+    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 }, 0.25)
 
     expect(geometry.value.move).toBe(0.25)
   })
@@ -126,7 +127,7 @@ describe('useDockGeometry', () => {
     mod.createLayoutContext(measurer)
     const { geometry } = mod.useDockGeometry()
     measurer.report(sideDockMeasurement())
-    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909, duration: 0.25 })
+    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 }, 0.25)
 
     measurer.report(bottomDockMeasurement())
     runFrames()
@@ -158,7 +159,7 @@ describe('useDockGeometry', () => {
     runFrames()
     expect(previous.value).toEqual(outgoing)
 
-    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 })
+    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 }, 0)
     runFrames()
 
     expect(previous.value).toEqual(outgoing)
@@ -204,32 +205,60 @@ describe('useDockGeometry', () => {
     mod.createLayoutContext(measurer)
     const { geometry } = mod.useDockGeometry()
     measurer.report(sideDockMeasurement())
-    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 })
+    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 }, 0)
     const settled = geometry.value
 
-    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 })
+    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 }, 0)
     runFrames()
 
     expect(geometry.value).toBe(settled)
   })
 
-  test('a chip held over from before a rotation is ignored until a fresh chip arrives', () => {
+  test('a snapshot with no chip clears the chip from the geometry', () => {
     const measurer = fakeMeasurer()
     mod.createLayoutContext(measurer)
     const { geometry } = mod.useDockGeometry()
     measurer.report(sideDockMeasurement())
-    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 })
+    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 }, 0)
     expect(geometry.value.box_top).toBe(84)
 
-    measurer.report(sideDockMeasurement({ viewport_height: 700 }), 'rotation')
-    window.dispatchEvent(new Event('resize'))
-    runFrames()
+    measurer.chip(null, 0)
 
     expect(geometry.value.box_top).toBe(76)
+  })
 
-    measurer.chip({ x: 867, y: 0, width: 84, height: 100, axis_x: 909 })
+  test('a rotation report then its chip lands without waiting for a frame', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    const { geometry } = mod.useDockGeometry()
+    measurer.report(sideDockMeasurement())
+    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 }, 0)
+    expect(geometry.value.box_top).toBe(84)
+    measurer.chip({ x: 867, y: 0, width: 84, height: 90, axis_x: 909 }, 0.4)
+    expect(geometry.value.move).toBe(0.4)
+
+    measurer.report(
+      sideDockMeasurement({ insets: { top: 0, right: 90, bottom: 21, left: 0 } }),
+      'rotation'
+    )
+    window.dispatchEvent(new Event('resize'))
     runFrames()
+    expect(geometry.value.move).toBe(0)
+    measurer.chip({ x: 867, y: 0, width: 84, height: 100, axis_x: 909 }, 0.3)
 
     expect(geometry.value.box_top).toBe(100)
+    expect(geometry.value.move).toBe(0.3)
+  })
+
+  test('a chip with a zero duration moves with the 0.5s fallback', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    const { geometry } = mod.useDockGeometry()
+    measurer.report(sideDockMeasurement())
+    expect(geometry.value.move).toBe(0)
+
+    measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 }, 0)
+
+    expect(geometry.value.move).toBe(0.5)
   })
 })

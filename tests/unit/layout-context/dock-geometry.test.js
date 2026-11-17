@@ -15,6 +15,7 @@ function input(overrides = {}) {
     insets: { ...NO_INSETS, right: 84 },
     viewport: { width: 951, height: 669 },
     status_chip: null,
+    duration: 0,
     is_bottom_covered: false,
     ...overrides
   }
@@ -208,16 +209,20 @@ describe('dockGeometry — status chip in side-dock mode', () => {
 })
 
 describe('dockGeometry — chip move', () => {
-  test('uses the chip duration for move', () => {
+  test('uses a positive duration for move', () => {
     const geometry = dockGeometry(
-      input({ status_chip: { x: 777, y: 382, width: 174, height: 84, duration: 0.25 } })
+      input({ status_chip: { x: 777, y: 382, width: 174, height: 84 }, duration: 0.25 })
     )
 
     expect(geometry.move).toBe(0.25)
   })
 
-  test('falls back to the default move without a chip or duration', () => {
-    expect(dockGeometry(input()).move).toBe(0.5)
+  test('falls back to 0.5s for a zero duration', () => {
+    expect(dockGeometry(input({ duration: 0 })).move).toBe(0.5)
+  })
+
+  test('falls back to 0.5s for a negative duration', () => {
+    expect(dockGeometry(input({ duration: -1 })).move).toBe(0.5)
   })
 })
 
