@@ -253,3 +253,130 @@ describe('layout context', () => {
     expect(native_sentinel.openPaintGate).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('openPaintGateAfterFirstRender', () => {
+  function deferred() {
+    const handle = {}
+    handle.promise = new Promise((resolve, reject) => {
+      handle.resolve = resolve
+      handle.reject = reject
+    })
+    return handle
+  }
+
+  function routerOf(ready) {
+    return { isReady: vi.fn(() => ready.promise) }
+  }
+
+  function settle() {
+    return new Promise((resolve) => setTimeout(resolve, 0))
+  }
+
+  function activeNative() {
+    runtime.mockReturnValue('app')
+    native_sentinel.openPaintGate = vi.fn()
+    mod.createLayoutContext(mod.pickMeasurer())
+  }
+
+  test('the gate stays closed until the router is ready', async () => {
+    activeNative()
+    const ready = deferred()
+
+    const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
+    await settle()
+    runFrames()
+    await settle()
+
+    expect(native_sentinel.openPaintGate).not.toHaveBeenCalled()
+
+    ready.resolve()
+    await settle()
+    runFrames()
+    await done
+  })
+
+  test('once the router is ready the gate still waits for an animation frame', async () => {
+    activeNative()
+    const ready = deferred()
+
+    const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
+    ready.resolve()
+    await settle()
+
+    expect(frames.size).toBe(1)
+    expect(native_sentinel.openPaintGate).not.toHaveBeenCalled()
+
+    runFrames()
+    await done
+
+    expect(native_sentinel.openPaintGate).toHaveBeenCalledTimes(1)
+  })
+
+  test('the frame is requested only after the next tick, not at the call', async () => {
+    activeNative()
+    const ready = deferred()
+
+    const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
+    await settle()
+
+    expect(requestAnimationFrame).not.toHaveBeenCalled()
+
+    ready.resolve()
+    await settle()
+    runFrames()
+    await done
+  })
+
+  test('the gate still opens when the router readiness rejects', async () => {
+    activeNative()
+    const ready = deferred()
+
+    const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
+    ready.reject(new Error('navigation failed'))
+    await settle()
+    runFrames()
+
+    await expect(done).resolves.toBeUndefined()
+    expect(native_sentinel.openPaintGate).toHaveBeenCalledTimes(1)
+  })
+
+  test('the gate opens exactly once', async () => {
+    activeNative()
+    const ready = deferred()
+
+    const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
+    ready.resolve()
+    await settle()
+    runFrames()
+    await done
+    await settle()
+    runFrames()
+
+    expect(native_sentinel.openPaintGate).toHaveBeenCalledTimes(1)
+    expect(requestAnimationFrame).toHaveBeenCalledTimes(1)
+  })
+
+  test('with no context it still resolves without throwing', async () => {
+    const ready = deferred()
+
+    const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
+    ready.resolve()
+    await settle()
+    runFrames()
+
+    await expect(done).resolves.toBeUndefined()
+  })
+
+  test('with the web measurer it resolves and never builds a native one', async () => {
+    mod.createLayoutContext(mod.pickMeasurer())
+    const ready = deferred()
+
+    const done = mod.openPaintGateAfterFirstRender(routerOf(ready))
+    ready.resolve()
+    await settle()
+    runFrames()
+
+    await expect(done).resolves.toBeUndefined()
+    expect(createNativeMeasurer).not.toHaveBeenCalled()
+  })
+})
