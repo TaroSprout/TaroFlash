@@ -41,15 +41,15 @@ class AppViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(WebAuthSessionPlugin())
         bridge?.registerPluginInstance(layoutContextPlugin)
         layoutContextPlugin.attach(to: view)
-        layoutContextPlugin.onPageReport = { [weak self] in self?.hideSplash() }
+        layoutContextPlugin.onPaintProgress = { [weak self] in self?.hideSplashOncePainted() }
     }
 
     override func viewDidLoad() {}
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        loadWebViewOnFirstLayout()
         layoutContextPlugin.layoutDidChange(animationDuration: UIView.inheritedAnimationDuration)
+        loadWebViewOnFirstLayout()
     }
 
     override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
@@ -62,9 +62,9 @@ class AppViewController: CAPBridgeViewController {
 
         hasLoadedWebView = true
 
-        if !layoutContextPlugin.hasSavedReport { showSplash() }
+        if !layoutContextPlugin.hasSavedSnapshot { showSplash() }
 
-        layoutContextPlugin.installLaunchStartScript()
+        layoutContextPlugin.adoptLaunchSnapshot()
         loadWebView()
     }
 
@@ -74,7 +74,9 @@ class AppViewController: CAPBridgeViewController {
         splashView = splash
     }
 
-    private func hideSplash() {
+    private func hideSplashOncePainted() {
+        guard layoutContextPlugin.paintGate.hasPaintedActiveLayout else { return }
+
         splashView?.removeFromSuperview()
         splashView = nil
     }
