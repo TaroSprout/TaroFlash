@@ -3,7 +3,7 @@ import DropZone from './drop-zone.vue'
 import UiButton from '@/components/ui-kit/button.vue'
 import UiOptionGroup from '@/components/ui-kit/option-group.vue'
 import UiTextarea from '@/components/ui-kit/textarea.vue'
-import { computed, inject } from 'vue'
+import { computed, inject, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMatchMedia } from '@/platform/media-query'
 import { useLayoutContext } from '@/layout-context'
@@ -39,6 +39,12 @@ async function onFile(file: File) {
 
   if (foldSources(outcome) === 'close') popover?.close()
 }
+
+function leaveTextWhenTypingIsOff(off: boolean) {
+  if (off && draft.source.value === 'text') draft.setSource('file')
+}
+
+watch(no_typing, leaveTextWhenTypingIsOff, { immediate: true })
 </script>
 
 <template>

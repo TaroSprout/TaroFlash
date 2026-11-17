@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue'
 import { overlayTarget } from '@/layout-context'
+import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import { useOverlayStore } from './stack'
 import { useOverlayGuards } from './behaviors/guards'
 import { useOverlayRecede } from './behaviors/recede'
@@ -41,14 +42,7 @@ watch(() => store.mounted, keepRendered, { immediate: true })
 
 <template>
   <Teleport defer :to="overlayTarget('stack')">
-    <transition
-      enter-from-class="opacity-0"
-      enter-to-class="opacity-100"
-      enter-active-class="transition-[opacity] ease-in-out duration-100"
-      leave-from-class="opacity-100"
-      leave-to-class="opacity-0"
-      leave-active-class="transition-[opacity] ease-in-out duration-100"
-    >
+    <transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
       <div
         v-if="store.top_modal"
         data-testid="overlay-backdrop"
