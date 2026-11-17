@@ -9,6 +9,14 @@ function isTypeOnly(node) {
   })
 }
 
+function staticSource(source) {
+  if (source?.type === 'Literal' && typeof source.value === 'string') return source.value
+  if (source?.type === 'TemplateLiteral' && source.expressions.length === 0) {
+    return source.quasis[0].value.cooked
+  }
+  return null
+}
+
 function message(source) {
   return `src/utils/ holds no reactive state or lifecycle, so it imports only types from '${source}'. Move the reactive piece to src/composables/.`
 }
@@ -24,10 +32,10 @@ const noReactiveState = {
     if (/\.(test|spec)\.[cm]?[jt]sx?$/.test(context.filename)) return {}
 
     function check(node, source) {
-      if (source?.type !== 'Literal' || typeof source.value !== 'string') return
-      if (!REACTIVE_PACKAGES.has(source.value)) return
+      const name = staticSource(source)
+      if (!REACTIVE_PACKAGES.has(name)) return
       if (node.type !== 'ImportExpression' && isTypeOnly(node)) return
-      context.report({ node, message: message(source.value) })
+      context.report({ node, message: message(name) })
     }
 
     return {
