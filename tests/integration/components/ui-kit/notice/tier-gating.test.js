@@ -16,6 +16,7 @@ vi.mock('gsap', () => ({
   gsap: {
     set: vi.fn(),
     to: vi.fn((_el, opts) => opts?.onComplete?.()),
+    fromTo: vi.fn((_el, _from, opts) => opts?.onComplete?.()),
     isTweening: vi.fn(() => false),
     timeline: () => {
       const state = { onComplete: null }
