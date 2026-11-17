@@ -122,6 +122,17 @@ describe('shrink-only', () => {
       expect(shrinkOnly(sandbox, ref).status).toBe(0)
     })
 
+    it('passes when a non-ASCII path is renamed to another non-ASCII path at the same count', () => {
+      const sandbox = createSandbox()
+      git(sandbox, 'config', 'core.quotePath', 'true')
+      sandbox.write('src/café.ts', 'export const value = 1\n')
+      sandbox.write(BASE, '{"src/café.ts":2}')
+      const ref = commit(sandbox, 'base')
+      git(sandbox, 'mv', 'src/café.ts', 'src/naïve.ts')
+      sandbox.write(BASE, '{"src/naïve.ts":2}')
+      expect(shrinkOnly(sandbox, ref).status).toBe(0)
+    })
+
     it('fails when the entry moves to the renamed path with a higher count', () => {
       const { sandbox, ref } = renamedSandbox()
       sandbox.write(BASE, '{"src/new.ts":3}')
