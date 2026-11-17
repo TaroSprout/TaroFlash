@@ -107,7 +107,7 @@
 }
 
 .layout-frame {
-  --header-height: calc(76px + env(safe-area-inset-top));
+  --header-height: calc(var(--spacing) * 19 + env(safe-area-inset-top));
   --bottom-dock-edge: 4px;
   --bottom-dock-pad: 10px;
   --bottom-dock-gap: 10px;
@@ -155,9 +155,11 @@
   --content-padding: 56px;
   --content-max: 1570px;
   --content-start: calc(
-    max(var(--content-padding), env(safe-area-inset-left)) + max(0px, (100vw - 1570px) / 2)
+    max(var(--content-padding), env(safe-area-inset-left)) +
+      max(0px, (100vw - var(--content-max)) / 2)
   );
   --content-end: calc(
-    max(var(--content-padding), env(safe-area-inset-right)) + max(0px, (100vw - 1570px) / 2)
+    max(var(--content-padding), env(safe-area-inset-right)) +
+      max(0px, (100vw - var(--content-max)) / 2)
   );
 }
