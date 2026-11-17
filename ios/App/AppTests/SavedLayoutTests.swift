@@ -19,8 +19,17 @@ final class SavedLayoutTests: XCTestCase {
         super.tearDown()
     }
 
-    private func assertRejected(width: Any? = 390.0, insets: Any? = LayoutFixtures.rawInsets, _ message: String = "", line: UInt = #line) {
-        XCTAssertNil(SavedLayout.report(from: LayoutFixtures.rawReport(width: width, insets: insets)), message, line: line)
+    private func assertRejected(
+        width: Any? = 390.0,
+        insets: Any? = LayoutFixtures.rawInsets,
+        _ message: String = "",
+        line: UInt = #line
+    ) {
+        XCTAssertNil(
+            SavedLayout.report(from: LayoutFixtures.rawReport(width: width, insets: insets)),
+            message,
+            line: line
+        )
     }
 
     func testReportAcceptsValidReportAndRebuildsIt() throws {

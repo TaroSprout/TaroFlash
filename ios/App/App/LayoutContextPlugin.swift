@@ -52,13 +52,17 @@ enum StatusChip {
         return isRightLane ? chip.maxX - offset : chip.minX + offset
     }
 
-    static func make(frame: CGRect, axisX: CGFloat? = nil) -> [String: Any] { ChipRecord.make(frame: frame, axisX: axisX) }
+    static func make(frame: CGRect, axisX: CGFloat? = nil) -> [String: Any] {
+        ChipRecord.make(frame: frame, axisX: axisX)
+    }
 
     static func axisX(from value: Any?) -> CGFloat? { ChipRecord.axisX(from: value) }
 
     static func frame(from value: Any?) -> CGRect? { ChipRecord.frame(from: value) }
 
-    static func withDuration(_ report: [String: Any], _ duration: TimeInterval) -> [String: Any] { ChipRecord.withDuration(report, duration) }
+    static func withDuration(_ report: [String: Any], _ duration: TimeInterval) -> [String: Any] {
+        ChipRecord.withDuration(report, duration)
+    }
 
     static func without(_ report: [String: Any]) -> [String: Any] { ChipRecord.without(report) }
 }
@@ -80,7 +84,9 @@ enum ChipRecord {
     }
 
     static func axisX(from value: Any?) -> CGFloat? {
-        guard let record = value as? [String: Any], let axis = record[StatusChip.axisKey] as? Double, axis.isFinite else { return nil }
+        guard let record = value as? [String: Any] else { return nil }
+        guard let axis = record[StatusChip.axisKey] as? Double else { return nil }
+        guard axis.isFinite else { return nil }
 
         return CGFloat(axis)
     }
@@ -97,7 +103,8 @@ enum ChipRecord {
     }
 
     static func withDuration(_ report: [String: Any], _ duration: TimeInterval) -> [String: Any] {
-        guard duration > 0, duration.isFinite, var chip = report[StatusChip.reportKey] as? [String: Any] else { return report }
+        guard duration > 0, duration.isFinite else { return report }
+        guard var chip = report[StatusChip.reportKey] as? [String: Any] else { return report }
 
         var timed = report
         chip[StatusChip.durationKey] = Double(duration)
@@ -118,7 +125,8 @@ enum ChipOffset {
     static let defaultsKey = "LayoutContext.chipOffset"
 
     static func load(from defaults: UserDefaults) -> CGFloat? {
-        guard let value = defaults.object(forKey: defaultsKey) as? Double, value.isFinite, value > 0 else { return nil }
+        guard let value = defaults.object(forKey: defaultsKey) as? Double else { return nil }
+        guard value.isFinite, value > 0 else { return nil }
 
         return CGFloat(value)
     }
@@ -202,9 +210,10 @@ enum SavedLayout {
     private static let insetEdges = ["top", "right", "bottom", "left"]
 
     static func report(from value: Any?) -> [String: Any]? {
-        guard let record = value as? [String: Any],
-              let width = record["width"] as? Double, width.isFinite, width > 0,
-              let insets = record["insets"] as? [String: Any] else { return nil }
+        guard let record = value as? [String: Any] else { return nil }
+        guard let width = record["width"] as? Double else { return nil }
+        guard width.isFinite, width > 0 else { return nil }
+        guard let insets = record["insets"] as? [String: Any] else { return nil }
 
         let edges = insetEdges.compactMap { insets[$0] as? Double }
 
@@ -426,7 +435,6 @@ final class ChipRetry {
     }
 }
 
-
 final class ReportSender {
     private(set) var last: [String: Any]?
     var onPageReport: (() -> Void)?
@@ -576,8 +584,18 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
 
     override public func load() {
         let center = NotificationCenter.default
-        center.addObserver(self, selector: #selector(willNavigate(_:)), name: .capacitorDecidePolicyForNavigationAction, object: nil)
-        center.addObserver(self, selector: #selector(sceneDidActivate(_:)), name: UIScene.didActivateNotification, object: nil)
+        center.addObserver(
+            self,
+            selector: #selector(willNavigate(_:)),
+            name: .capacitorDecidePolicyForNavigationAction,
+            object: nil
+        )
+        center.addObserver(
+            self,
+            selector: #selector(sceneDidActivate(_:)),
+            name: UIScene.didActivateNotification,
+            object: nil
+        )
     }
 
     deinit {
@@ -612,8 +630,8 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc private func willNavigate(_ notification: Notification) {
-        guard let action = notification.object as? WKNavigationAction,
-              action.targetFrame?.isMainFrame == true else { return }
+        guard let action = notification.object as? WKNavigationAction else { return }
+        guard action.targetFrame?.isMainFrame == true else { return }
 
         if isAwaitingLaunchNavigation {
             isAwaitingLaunchNavigation = false

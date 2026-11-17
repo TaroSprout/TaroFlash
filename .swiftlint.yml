@@ -8,7 +8,7 @@ excluded:
   - ios/App/build
   - ios/App/DerivedData
   - ios/App/App/Generated
-  - "**/.build"
+  - '**/.build'
 
 disabled_rules:
   - file_length
@@ -28,7 +28,7 @@ line_length:
 
 custom_rules:
   cast_binding_with_extra_conditions:
-    name: "Cast binding with extra conditions"
+    name: 'Cast binding with extra conditions'
     regex: '\b(?:guard|if)\b[^\n{]*\blet\s+\w+\s*=[^\n,{]*\bas\?[^\n,{]*,[ \t]*[^\n{]*'
-    message: "Split the as? binding onto its own line from the other conditions"
+    message: 'Split the as? binding onto its own line from the other conditions'
     severity: error

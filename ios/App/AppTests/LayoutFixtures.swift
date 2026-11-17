@@ -23,7 +23,11 @@ enum LayoutFixtures {
         return record
     }
 
-    static func report(width: CGFloat = 390, insets: UIEdgeInsets = LayoutFixtures.insets, chip: CGRect? = nil) -> Report {
+    static func report(
+        width: CGFloat = 390,
+        insets: UIEdgeInsets = LayoutFixtures.insets,
+        chip: CGRect? = nil
+    ) -> Report {
         return LayoutReport.make(width: width, insets: insets, chip: chip)
     }
 
@@ -41,5 +45,10 @@ enum LayoutFixtures {
 }
 
 func assertSameReport(_ actual: Report, _ expected: Report, file: StaticString = #filePath, line: UInt = #line) {
-    XCTAssertTrue(NSDictionary(dictionary: actual).isEqual(to: expected), "\(actual) != \(expected)", file: file, line: line)
+    XCTAssertTrue(
+        NSDictionary(dictionary: actual).isEqual(to: expected),
+        "\(actual) != \(expected)",
+        file: file,
+        line: line
+    )
 }
