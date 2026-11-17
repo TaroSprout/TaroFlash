@@ -59,7 +59,13 @@ enum ChipLocator {
         let learned = camera.map { self.offset(of: $0, in: chip, isRightLane: isRightLane) }
         let axis = axisX(of: chip, camera: camera, offset: offset, isRightLane: isRightLane)
 
-        let located = LayoutSnapshot.Chip(x: chip.minX, y: chip.minY, width: chip.width, height: chip.height, axisX: axis)
+        let located = LayoutSnapshot.Chip(
+            x: chip.minX,
+            y: chip.minY,
+            width: chip.width,
+            height: chip.height,
+            axisX: axis
+        )
 
         guard located.isFinite else { return nil }
 

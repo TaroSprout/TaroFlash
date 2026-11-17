@@ -24,7 +24,12 @@ final class LayoutObserver: NSObject {
         self.tracker = LayoutTracker(store: store)
         super.init()
 
-        center.addObserver(self, selector: #selector(sceneDidActivate(_:)), name: UIScene.didActivateNotification, object: nil)
+        center.addObserver(
+            self,
+            selector: #selector(sceneDidActivate(_:)),
+            name: UIScene.didActivateNotification,
+            object: nil
+        )
     }
 
     @discardableResult
@@ -62,8 +67,8 @@ final class LayoutObserver: NSObject {
     }
 
     @objc private func sceneDidActivate(_ notification: Notification) {
-        guard let scene = notification.object as? UIScene,
-              let view = hostView, view.window?.windowScene === scene else { return }
+        guard let scene = notification.object as? UIScene else { return }
+        guard let view = hostView, view.window?.windowScene === scene else { return }
 
         view.setNeedsLayout()
     }

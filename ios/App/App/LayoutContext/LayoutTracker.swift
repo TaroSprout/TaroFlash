@@ -54,7 +54,12 @@ struct LayoutTracker {
         let snapshot = LayoutSnapshot(
             width: bounds.width,
             viewportHeight: bounds.height,
-            insets: LayoutSnapshot.Insets(top: insets.top, right: insets.right, bottom: insets.bottom, left: insets.left),
+            insets: LayoutSnapshot.Insets(
+                top: insets.top,
+                right: insets.right,
+                bottom: insets.bottom,
+                left: insets.left
+            ),
             statusChip: location?.chip
         )
 
