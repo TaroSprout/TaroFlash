@@ -48,7 +48,7 @@ final class LayoutObserver: NSObject {
     }
 
     func willTransition(with coordinator: UIViewControllerTransitionCoordinator) {
-        tracker.transitionDidBegin()
+        if let change = tracker.transitionDidBegin() { onChange?(change) }
 
         coordinator.animate(alongsideTransition: nil) { [weak self] _ in
             self?.transitionDidEnd()

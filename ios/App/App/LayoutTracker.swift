@@ -62,8 +62,16 @@ struct LayoutTracker {
         return Change(revision: revised.revision, snapshot: revised.snapshot, cause: cause, duration: duration)
     }
 
-    mutating func transitionDidBegin() {
+    mutating func transitionDidBegin() -> Change? {
         activeTransitions += 1
+
+        guard var snapshot = latest?.snapshot, snapshot.statusChip != nil else { return nil }
+
+        snapshot.statusChip = nil
+
+        guard let revised = record(snapshot) else { return nil }
+
+        return Change(revision: revised.revision, snapshot: revised.snapshot, cause: .rotation, duration: 0)
     }
 
     mutating func transitionDidEnd() {
