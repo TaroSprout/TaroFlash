@@ -4,7 +4,7 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/tes
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, markRaw, ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
-import { PHONE, WIDE, resetViewport, setViewport } from '@tests/helpers/viewport'
+import { PHONE, resetViewport, setViewport } from '@tests/helpers/viewport'
 
 vi.mock('@/layout-context', async (importOriginal) => {
   const { viewport } = await import('@tests/helpers/viewport')
