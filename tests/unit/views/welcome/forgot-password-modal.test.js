@@ -1,4 +1,4 @@
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
+import { dialogCardPlacement } from '@/overlay/placement/dialog-card'
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { useForgotPasswordModal } from '@/views/welcome/forgot-password/forgot-password-modal'
 import ForgotPasswordModal from '@/views/welcome/forgot-password/index.vue'

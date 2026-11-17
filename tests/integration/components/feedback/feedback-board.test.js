@@ -1,6 +1,6 @@
 import '@/styles/main.css'
 import { COLUMN_TOKENS } from '@/utils/width-lines'
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
+import { dialogCardPlacement } from '@/overlay/placement/dialog-card'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import { shallowMount, flushPromises } from '@vue/test-utils'

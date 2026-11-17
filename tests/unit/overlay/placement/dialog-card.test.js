@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
+import { dialogCardPlacement } from '@/overlay/placement/dialog-card'
 
 describe('dialogCardPlacement', () => {
   test('is a centred, full-bleed sheet form', () => {

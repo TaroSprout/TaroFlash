@@ -18,7 +18,10 @@ function focusContent() {
 </script>
 
 <template>
-  <frame data-testid="app-frame" class="flex flex-col min-h-dvh w-full shrink-0 [--page-pt:1.5rem]">
+  <frame
+    data-testid="app-frame"
+    class="flex flex-col min-h-dvh w-full shrink-0 [--page-pt:--spacing(5.25)]"
+  >
     <div data-testid="app-frame__header" class="sticky top-0 z-50 w-full transform-[translateZ(0)]">
       <slot name="header" />
 

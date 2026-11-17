@@ -1,4 +1,4 @@
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
+import { dialogCardPlacement } from '@/overlay/placement/dialog-card'
 import { ref } from 'vue'
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 

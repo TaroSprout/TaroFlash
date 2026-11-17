@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { useI18n } from 'vue-i18n'
 import { useTemplateRef, watch } from 'vue'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
@@ -8,7 +7,7 @@ import FeedbackCard from './feedback-card.vue'
 import FeedbackSkeleton from './skeleton.vue'
 import FeedbackSubmitDialog from './feedback-submit-dialog.vue'
 import { useFeedbackItemsQuery } from '@/api/feedback'
-import { useOverlay, useLayerContext } from '@/overlay'
+import { dialogCardPlacement, useOverlay, useLayerContext } from '@/overlay'
 import { emitSfx } from '@/sfx/bus'
 import { shake } from '@/utils/animations/shake'
 
