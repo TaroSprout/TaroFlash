@@ -13,7 +13,7 @@ const { mockIsCoarse } = vi.hoisted(() => {
   return { mockIsCoarse }
 })
 
-vi.mock('@/utils/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: vi.fn(() => mockIsCoarse.ref)
 }))

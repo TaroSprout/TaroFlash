@@ -35,7 +35,7 @@ vi.mock('@/composables/deck/editor', () => ({
   })
 }))
 
-vi.mock('@/utils/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   // fine pointer — staged-tap fires the press action immediately, no
   // animation timing to advance in the test
   useMatchMedia: () => ref(false)

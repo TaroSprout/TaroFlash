@@ -5,7 +5,7 @@ import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
-vi.mock('@/utils/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: () => ({ value: false })
 }))

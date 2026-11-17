@@ -16,7 +16,7 @@ const { shortHeight, useColumnWidthMock } = vi.hoisted(() => ({
 
 vi.mock('@/composables/ui/column-width', () => ({ useColumnWidth: useColumnWidthMock }))
 
-vi.mock('@/utils/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   useMatchMedia: (query) => (query === 'h<md' ? shortHeight.value : ref(false))
 }))
 

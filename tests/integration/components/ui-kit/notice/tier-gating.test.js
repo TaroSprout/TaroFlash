@@ -7,7 +7,7 @@ import { createTestingPinia } from '@pinia/testing'
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
 vi.mock('@/composables/ui/gestures', () => ({ useGestures: () => ({ register: vi.fn() }) }))
-vi.mock('@/utils/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: () => ({ value: false })
 }))

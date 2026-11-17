@@ -42,7 +42,7 @@ const { mediaState } = vi.hoisted(() => ({
   mediaState: { is_coarse: { value: false }, is_mobile: { value: false } }
 }))
 
-vi.mock('@/utils/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: vi.fn((query) =>
     query === 'coarse' ? mediaState.is_coarse : mediaState.is_mobile

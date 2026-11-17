@@ -1,5 +1,5 @@
 import { computed, type ComputedRef, type InjectionKey } from 'vue'
-import { useMediaQuery } from '@/utils/ui/media-query'
+import { useMediaQuery } from '@/platform/media-query'
 
 export type WindowLayout = 'phone' | 'tablet' | 'desktop'
 

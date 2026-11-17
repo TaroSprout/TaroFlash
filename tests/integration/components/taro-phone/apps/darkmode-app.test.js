@@ -4,7 +4,7 @@ import { createTestingPinia } from '@pinia/testing'
 import DarkmodeApp from '@/components/taro-phone/apps/darkmode-app.vue'
 import { useThemeStore } from '@/stores/theme'
 
-vi.mock('@/utils/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   useMatchMedia: () => ({ value: false })
 }))
 

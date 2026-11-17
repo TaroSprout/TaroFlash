@@ -7,7 +7,7 @@ import { setActivePinia, createPinia } from 'pinia'
 
 const { medias } = vi.hoisted(() => ({ medias: {} }))
 
-vi.mock('@/utils/ui/media-query', async (importOriginal) => {
+vi.mock('@/platform/media-query', async (importOriginal) => {
   const { ref } = await import('vue')
   return { ...(await importOriginal()), useMediaQuery: (media) => (medias[media] ??= ref(false)) }
 })
@@ -17,7 +17,7 @@ vi.mock('@/utils/animations/overlay', () => ({
   playLeave: vi.fn(() => ({ done: Promise.resolve() }))
 }))
 
-vi.mock('@/utils/ui/scroll-lock', () => ({
+vi.mock('@/platform/scroll-lock', () => ({
   useScrollLock: () => ({ lock: vi.fn(), unlock: vi.fn() })
 }))
 

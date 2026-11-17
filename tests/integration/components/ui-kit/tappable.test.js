@@ -23,7 +23,7 @@ vi.mock('@/sfx/bus', () => ({
   emitHoverSfx: mockEmitHoverSfx
 }))
 
-vi.mock('@/utils/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   useMatchMedia: (query) => (query === 'fine' ? fineRef : coarseRef)
 }))
 

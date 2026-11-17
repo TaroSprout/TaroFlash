@@ -20,7 +20,7 @@ describe('useMatchMedia', () => {
     // Reset module cache so the internal query cache starts fresh each test.
     vi.resetModules()
     window.matchMedia = vi.fn(() => createMockMql(false))
-    ;({ useMatchMedia, useMediaQuery } = await import('@/utils/ui/media-query'))
+    ;({ useMatchMedia, useMediaQuery } = await import('@/platform/media-query'))
   })
 
   function compiledFor(token) {

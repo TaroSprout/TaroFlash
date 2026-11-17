@@ -17,7 +17,7 @@ vi.mock('@/utils/animations/overlay', () => ({
   playLeave: vi.fn(() => ({ done: Promise.resolve() }))
 }))
 
-vi.mock('@/utils/ui/scroll-lock', () => ({
+vi.mock('@/platform/scroll-lock', () => ({
   useScrollLock: () => ({ lock: vi.fn(), unlock: vi.fn() })
 }))
 

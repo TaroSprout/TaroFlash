@@ -14,7 +14,7 @@ vi.mock('@/sfx/config', () => ({
   SOUNDS: {},
   BUS_DEFAULTS: { interface: 5, hover: 5 }
 }))
-vi.mock('@/utils/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   useMatchMedia: (query) => (query === 'fine' ? fineRef : coarseRef)
 }))
 

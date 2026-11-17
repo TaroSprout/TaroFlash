@@ -12,7 +12,7 @@ const { coarseRef, mockEmitSfx, mockLoadAvatarUrl } = vi.hoisted(() => ({
   mockLoadAvatarUrl: vi.fn()
 }))
 
-vi.mock('@/utils/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   useMatchMedia: () => coarseRef
 }))
 

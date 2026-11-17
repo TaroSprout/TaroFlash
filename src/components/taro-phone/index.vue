@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, useTemplateRef } from 'vue'
 import { useShortcuts } from '@/stores/shortcuts'
-import { useMatchMedia } from '@/utils/ui/media-query'
+import { useMatchMedia } from '@/platform/media-query'
 import { isDockModeOn } from '@/composables/dock-mode'
 import { useLayoutContext } from '@/layout-context'
 import { useTaroPhoneStore } from '@/stores/taro-phone'

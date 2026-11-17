@@ -39,7 +39,7 @@ vi.mock('@/sfx/bus', () => ({
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
-vi.mock('@/utils/ui/media-query', () => ({ useMatchMedia: () => ref(false) }))
+vi.mock('@/platform/media-query', () => ({ useMatchMedia: () => ref(false) }))
 
 function mountRow(item, overrides = {}) {
   grantsData.ref = ref(overrides.grants ?? [])

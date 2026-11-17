@@ -5,7 +5,7 @@ import UiToggle from '@/components/ui-kit/toggle.vue'
 import UiOptionGroup from '@/components/ui-kit/option-group.vue'
 import LabeledSection from '@/components/layout-kit/labeled-section.vue'
 import { deckEditorKey } from '@/composables/deck/editor'
-import { useMatchMedia } from '@/utils/ui/media-query'
+import { useMatchMedia } from '@/platform/media-query'
 
 const { t } = useI18n()
 const { draft } = inject(deckEditorKey)!

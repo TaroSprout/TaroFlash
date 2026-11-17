@@ -3,7 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, inject } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 
-vi.mock('@/utils/ui/media-query', async () => {
+vi.mock('@/platform/media-query', async () => {
   const m = await import('@tests/helpers/breakpoint-media-mock')
   return m.breakpointMediaMockModule
 })

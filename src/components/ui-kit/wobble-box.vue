@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useId } from 'vue'
-import { useMatchMedia } from '@/utils/ui/media-query'
+import { useMatchMedia } from '@/platform/media-query'
 
 const { seed = 7 } = defineProps<{
   /** Turbulence seed — vary it to give reused instances a different wobble. */

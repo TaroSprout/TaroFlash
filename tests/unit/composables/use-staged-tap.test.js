@@ -21,7 +21,7 @@ const {
   }
 })
 
-vi.mock('@/utils/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   useMatchMedia: mockUseMatchMedia
 }))
 

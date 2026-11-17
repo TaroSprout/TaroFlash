@@ -6,7 +6,7 @@ import { setKeyboardOpen } from '../../../helpers/keyboard-open-mock'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 const { mockPointerCoarse } = vi.hoisted(() => ({ mockPointerCoarse: { value: false } }))
-vi.mock('@/utils/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: () => mockPointerCoarse
 }))

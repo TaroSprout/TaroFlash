@@ -5,7 +5,7 @@ import {
   type StagedTapPhase,
   useStagedTap
 } from '@/composables/ui/staged-tap'
-import { useMatchMedia } from '@/utils/ui/media-query'
+import { useMatchMedia } from '@/platform/media-query'
 import type { SfxOptions } from '@/sfx/roles'
 
 type UiTappableProps = {
