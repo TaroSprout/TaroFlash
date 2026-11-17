@@ -569,15 +569,6 @@ describe('createNativeMeasurer', () => {
       expect(layout.didPaint).toHaveBeenCalledWith({ revision: 2 })
     })
 
-    test('a snapshot the sink never confirms announces no paint', () => {
-      createNativeMeasurer().start(vi.fn(), undefined, vi.fn())
-
-      layout.listener(deliveryOf(3, reportOf(500)))
-      runFrames()
-
-      expect(layout.didPaint).not.toHaveBeenCalled()
-    })
-
     test('paint is announced only when the sink invokes on_applied', () => {
       const snapshot = vi.fn()
       createNativeMeasurer().start(vi.fn(), undefined, snapshot)
