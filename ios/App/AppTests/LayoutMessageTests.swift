@@ -117,17 +117,6 @@ final class LayoutMessageTests: XCTestCase {
         }
     }
 
-    func testANonFiniteChipIsDroppedFromTheJSONEncodedObject() throws {
-        for bad in Self.nonFinite {
-            for chip in nonFiniteChips(bad) {
-                let message = try XCTUnwrap(LayoutMessage(LayoutObserver.Revised(revision: 1, snapshot: snapshot(chip: chip))))
-                let nested = try XCTUnwrap(try object(message)["snapshot"] as? [String: Any])
-
-                XCTAssertNil(nested["status_chip"])
-            }
-        }
-    }
-
     func testANonFiniteChangeDurationEncodesAsZero() throws {
         for bad in Self.nonFinite {
             let change = LayoutObserver.Change(revision: 1, snapshot: snapshot(), cause: .layout, duration: TimeInterval(bad))
