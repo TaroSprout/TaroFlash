@@ -232,8 +232,15 @@ describe('useDockGeometry', () => {
     const { geometry } = mod.useDockGeometry()
     measurer.report(sideDockMeasurement())
     measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 }, 0)
+    expect(geometry.value.box_top).toBe(84)
+    measurer.chip({ x: 867, y: 0, width: 84, height: 90, axis_x: 909 }, 0.5)
+    expect(geometry.value.move).toBe(0.5)
 
-    measurer.report(sideDockMeasurement({ viewport_height: 700 }), 'rotation')
+    measurer.report(
+      sideDockMeasurement({ insets: { top: 0, right: 90, bottom: 21, left: 0 } }),
+      'rotation'
+    )
+    window.dispatchEvent(new Event('resize'))
     runFrames()
     expect(geometry.value.move).toBe(0)
     measurer.chip({ x: 867, y: 0, width: 84, height: 100, axis_x: 909 }, 0.3)

@@ -271,7 +271,7 @@ describe('createNativeMeasurer', () => {
       expect(snapshot).not.toHaveBeenCalled()
     })
 
-    test('the starting chip is reported after the measurement with a zero duration', () => {
+    test('the starting chip is reported before the measurement with a zero duration', () => {
       window.__LAYOUT_START__ = deliveryOf(1, { ...reportOf(390), status_chip: CHIP })
       const snapshot = vi.fn()
       const chip = vi.fn()
@@ -281,6 +281,7 @@ describe('createNativeMeasurer', () => {
       expect(snapshot).toHaveBeenCalledWith(reportOf(390), undefined, expect.any(Function))
       expect(chip).toHaveBeenCalledTimes(1)
       expect(chip).toHaveBeenCalledWith(CHIP, 0)
+      expect(chip.mock.invocationCallOrder[0]).toBeLessThan(snapshot.mock.invocationCallOrder[0])
     })
 
     test('a starting snapshot with no chip clears the chip', () => {
@@ -466,7 +467,7 @@ describe('createNativeMeasurer', () => {
       expect(snapshot).toHaveBeenCalledWith(reportOf(700), undefined, expect.any(Function))
     })
 
-    test('a delivery reports the measurement without the chip, then the chip with its duration', () => {
+    test('a delivery reports the chip with its duration, then the measurement without the chip', () => {
       const snapshot = vi.fn()
       const chip = vi.fn()
       createNativeMeasurer().start(vi.fn(), chip, snapshot)
@@ -475,6 +476,7 @@ describe('createNativeMeasurer', () => {
 
       expect(snapshot).toHaveBeenCalledWith(reportOf(500), undefined, expect.any(Function))
       expect(chip).toHaveBeenCalledWith(CHIP, 0.3)
+      expect(chip.mock.invocationCallOrder[0]).toBeLessThan(snapshot.mock.invocationCallOrder[0])
     })
 
     test.each([
