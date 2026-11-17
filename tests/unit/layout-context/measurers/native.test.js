@@ -538,7 +538,9 @@ describe('createNativeMeasurer', () => {
 
     test('didPaint is sent with the applied revision on the next frame', () => {
       const snapshot = applyingSink()
-      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
+      const measurer = createNativeMeasurer()
+      measurer.start(vi.fn(), undefined, snapshot)
+      measurer.openPaintGate()
 
       layout.listener(deliveryOf(3, reportOf(500)))
       runFrames()
@@ -549,7 +551,9 @@ describe('createNativeMeasurer', () => {
 
     test('each apply announces its own revision', () => {
       const snapshot = applyingSink()
-      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
+      const measurer = createNativeMeasurer()
+      measurer.start(vi.fn(), undefined, snapshot)
+      measurer.openPaintGate()
 
       layout.listener(deliveryOf(3, reportOf(500)))
       runFrames()
@@ -562,8 +566,10 @@ describe('createNativeMeasurer', () => {
     test('the starting snapshot announces its paint', () => {
       const snapshot = applyingSink()
       window.__LAYOUT_START__ = deliveryOf(2, reportOf(390))
+      const measurer = createNativeMeasurer()
 
-      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
+      measurer.start(vi.fn(), undefined, snapshot)
+      measurer.openPaintGate()
       runFrames()
 
       expect(layout.didPaint).toHaveBeenCalledWith({ revision: 2 })
@@ -571,7 +577,9 @@ describe('createNativeMeasurer', () => {
 
     test('paint is announced only when the sink invokes on_applied', () => {
       const snapshot = vi.fn()
-      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
+      const measurer = createNativeMeasurer()
+      measurer.start(vi.fn(), undefined, snapshot)
+      measurer.openPaintGate()
       layout.listener(deliveryOf(3, reportOf(500)))
       runFrames()
       expect(layout.didPaint).not.toHaveBeenCalled()
@@ -596,6 +604,80 @@ describe('createNativeMeasurer', () => {
       const measurer = createNativeMeasurer()
       measurer.start(vi.fn(), undefined, snapshot)
       layout.listener(deliveryOf(3, reportOf(500)))
+
+      measurer.stop()
+      runFrames()
+
+      expect(layout.didPaint).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('first-paint gate', () => {
+    test('applies send no didPaint while the gate is closed', () => {
+      const measurer = createNativeMeasurer()
+      measurer.start(vi.fn(), undefined, applyingSink())
+
+      layout.listener(deliveryOf(3, reportOf(500)))
+      layout.listener(deliveryOf(4, reportOf(600)))
+      runFrames()
+
+      expect(layout.didPaint).not.toHaveBeenCalled()
+    })
+
+    test('opening sends one didPaint for the highest applied revision on the next frame', () => {
+      const measurer = createNativeMeasurer()
+      measurer.start(vi.fn(), undefined, applyingSink())
+      layout.listener(deliveryOf(3, reportOf(500)))
+      layout.listener(deliveryOf(5, reportOf(600)))
+      layout.listener(deliveryOf(4, reportOf(700)))
+
+      measurer.openPaintGate()
+      expect(layout.didPaint).not.toHaveBeenCalled()
+      runFrames()
+
+      expect(layout.didPaint.mock.calls).toEqual([[{ revision: 5 }]])
+    })
+
+    test('opening with nothing held sends nothing', () => {
+      const measurer = createNativeMeasurer()
+      measurer.start(vi.fn(), undefined, applyingSink())
+
+      measurer.openPaintGate()
+      runFrames()
+
+      expect(layout.didPaint).not.toHaveBeenCalled()
+    })
+
+    test('after opening, each apply announces its own revision', () => {
+      const measurer = createNativeMeasurer()
+      measurer.start(vi.fn(), undefined, applyingSink())
+      layout.listener(deliveryOf(3, reportOf(500)))
+      measurer.openPaintGate()
+      runFrames()
+
+      layout.listener(deliveryOf(4, reportOf(600)))
+      runFrames()
+
+      expect(layout.didPaint.mock.calls).toEqual([[{ revision: 3 }], [{ revision: 4 }]])
+    })
+
+    test('opening twice announces the held revision once', () => {
+      const measurer = createNativeMeasurer()
+      measurer.start(vi.fn(), undefined, applyingSink())
+      layout.listener(deliveryOf(3, reportOf(500)))
+
+      measurer.openPaintGate()
+      measurer.openPaintGate()
+      runFrames()
+
+      expect(layout.didPaint.mock.calls).toEqual([[{ revision: 3 }]])
+    })
+
+    test('stop cancels the pending gate frame', () => {
+      const measurer = createNativeMeasurer()
+      measurer.start(vi.fn(), undefined, applyingSink())
+      layout.listener(deliveryOf(3, reportOf(500)))
+      measurer.openPaintGate()
 
       measurer.stop()
       runFrames()

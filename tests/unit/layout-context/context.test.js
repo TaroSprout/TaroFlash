@@ -231,4 +231,25 @@ describe('layout context', () => {
 
     expect(mod.useLayoutContext().status_chip.value).toBeNull()
   })
+
+  test('openPaintGate does nothing before a context exists', () => {
+    expect(() => mod.openPaintGate()).not.toThrow()
+  })
+
+  test('openPaintGate does nothing on the web measurer', () => {
+    mod.createLayoutContext(mod.pickMeasurer())
+
+    expect(() => mod.openPaintGate()).not.toThrow()
+    expect(createNativeMeasurer).not.toHaveBeenCalled()
+  })
+
+  test('openPaintGate opens the native measurer gate when it is active', () => {
+    runtime.mockReturnValue('app')
+    native_sentinel.openPaintGate = vi.fn()
+    mod.createLayoutContext(mod.pickMeasurer())
+
+    mod.openPaintGate()
+
+    expect(native_sentinel.openPaintGate).toHaveBeenCalledTimes(1)
+  })
 })
