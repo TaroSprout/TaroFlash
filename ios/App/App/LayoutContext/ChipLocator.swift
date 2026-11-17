@@ -13,7 +13,8 @@ enum ChipLocator {
 
         let largest = regions.max { $0.width * $0.height < $1.width * $1.height }
 
-        guard let chip = largest, regions.allSatisfy({ chip.contains($0) }) else { return nil }
+        guard let chip = largest else { return nil }
+        guard regions.allSatisfy(chip.contains) else { return nil }
 
         return chip
     }
@@ -52,7 +53,8 @@ enum ChipLocator {
     }
 
     static func locate(in regions: [CGRect], bounds: CGRect, insets: UIEdgeInsets, offset: CGFloat?) -> Location? {
-        guard let chip = pick(from: regions), isPlausible(chip, bounds: bounds, insets: insets) else { return nil }
+        guard let chip = pick(from: regions) else { return nil }
+        guard isPlausible(chip, bounds: bounds, insets: insets) else { return nil }
 
         let isRightLane = insets.right > 0
         let camera = camera(in: chip, from: regions)
