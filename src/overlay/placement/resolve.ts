@@ -46,7 +46,9 @@ export function useSheetPoint(point: SheetPoint | undefined): Ref<boolean> {
 export function useSheetFlush(point: SheetPoint | undefined): Ref<boolean> {
   if (!point) return NEVER
 
-  return useMediaQuery(sheetPointFlushMedia(point))
+  const media = sheetPointFlushMedia(point)
+
+  return useMediaQuery(media)
 }
 
 export function useResolvedPlacement(
