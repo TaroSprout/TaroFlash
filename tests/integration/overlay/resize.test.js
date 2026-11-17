@@ -1,0 +1,92 @@
+import '@/styles/main.css'
+
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
+import { mount, flushPromises } from '@vue/test-utils'
+import { h } from 'vue'
+import { setActivePinia, createPinia } from 'pinia'
+import { page } from 'vite-plus/test/browser/context'
+
+vi.mock('@/utils/animations/overlay', () => ({
+  playEnter: vi.fn(() => ({ done: Promise.resolve() })),
+  playLeave: vi.fn(() => ({ done: Promise.resolve() }))
+}))
+
+import OverlayLayer from '@/overlay/layer.vue'
+import AppWindow from '@/components/layout-kit/app-window/index.vue'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
+
+const RESTING_VIEWPORT = [414, 896]
+const WIDE_TALL = [1000, 1000]
+const WIDE_SHORT = [1000, 600]
+const NARROW = [500, 1000]
+
+let wrapper
+
+function surface() {
+  return document.querySelector('[data-testid="overlay-layer"]')
+}
+
+function windowShadow() {
+  return getComputedStyle(document.querySelector('[data-testid="app-window-container"]')).boxShadow
+}
+
+async function resizeTo([width, height], expectedPlacement, expectedFlush) {
+  await page.viewport(width, height)
+  await vi.waitFor(() => {
+    expect(surface().dataset.placement).toBe(expectedPlacement)
+    expect(surface().hasAttribute('data-sheet-flush')).toBe(expectedFlush)
+  })
+  await flushPromises()
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  mountOverlayLayers()
+})
+
+afterEach(async () => {
+  wrapper?.unmount()
+  wrapper = undefined
+  removeOverlayLayers()
+  await page.viewport(...RESTING_VIEWPORT)
+})
+
+describe('a real overlay layer holding an app window under a real resize', () => {
+  test('height alone sheets the layer, width flushes it, and growing back restores both', async () => {
+    await page.viewport(...WIDE_TALL)
+    wrapper = mount(OverlayLayer, {
+      attachTo: document.body,
+      props: {
+        open: true,
+        weight: 'modal',
+        placement: { base: 'center', sheet_below: '160x208' }
+      },
+      slots: { default: () => h(AppWindow) },
+      global: { stubs: { transition: false } }
+    })
+    await flushPromises()
+
+    expect(surface().dataset.placement).toBe('center')
+    expect(surface().hasAttribute('data-sheet-flush')).toBe(false)
+    expect(windowShadow()).toContain('6px 6px')
+
+    await resizeTo(WIDE_SHORT, 'sheet', false)
+
+    expect(surface().dataset.placement).toBe('sheet')
+    expect(surface().hasAttribute('data-sheet-flush')).toBe(false)
+    expect(windowShadow()).toContain('6px 6px')
+
+    await resizeTo(NARROW, 'sheet', true)
+
+    expect(surface().dataset.placement).toBe('sheet')
+    expect(surface().hasAttribute('data-sheet-flush')).toBe(true)
+    expect(windowShadow()).not.toContain('6px 6px')
+    expect(windowShadow()).toContain('1px 0px 0px 0px')
+
+    await resizeTo(WIDE_TALL, 'center', false)
+
+    expect(surface().dataset.placement).toBe('center')
+    expect(surface().hasAttribute('data-sheet-flush')).toBe(false)
+    expect(windowShadow()).toContain('6px 6px')
+  })
+})
