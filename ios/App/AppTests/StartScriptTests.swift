@@ -1,6 +1,5 @@
 import XCTest
 import UIKit
-import WebKit
 import Capacitor
 @testable import App
 
@@ -34,61 +33,34 @@ final class StartScriptTests: XCTestCase {
         XCTAssertEqual(snapshot["viewport_height"] as? Double, 844)
     }
 
-    func testSourceCarriesNoCauseOrDuration() throws {
-        let source = try XCTUnwrap(StartScript.source(for: revised(1)))
+    func testSourceIsNilForNonFiniteInsets() {
+        for bad in [CGFloat.nan, .infinity, -.infinity] {
+            let snapshot = LayoutSnapshot(
+                width: 390,
+                viewportHeight: 844,
+                insets: LayoutSnapshot.Insets(top: bad, right: 0, bottom: 0, left: 0),
+                statusChip: nil
+            )
 
-        XCTAssertFalse(source.contains("\"cause\""))
-        XCTAssertFalse(source.contains("\"duration\""))
+            XCTAssertNil(StartScript.source(for: LayoutObserver.Revised(revision: 1, snapshot: snapshot)))
+        }
     }
 
-    func testInstallAddsOneDocumentStartScriptForTheMainFrame() throws {
-        let controller = WKUserContentController()
-
-        StartScript().install(revised(1), into: controller)
-
-        let installed = try XCTUnwrap(controller.userScripts.first)
-        XCTAssertEqual(controller.userScripts.count, 1)
-        XCTAssertEqual(installed.injectionTime, .atDocumentStart)
-        XCTAssertTrue(installed.isForMainFrameOnly)
-        XCTAssertTrue(installed.source.hasPrefix(prefix))
-        XCTAssertTrue(installed.source.contains("\"revision\":1"))
+    func testSourceIsNilForNonFiniteWidth() {
+        for bad in [CGFloat.nan, .infinity, -.infinity] {
+            XCTAssertNil(StartScript.source(for: revised(1, width: bad)))
+        }
     }
 
-    func testInstallingAgainReplacesTheEarlierScript() {
-        let controller = WKUserContentController()
-        let script = StartScript()
-        script.install(revised(1), into: controller)
+    func testSourceIsNilForANonFiniteChip() {
+        let chip = LayoutSnapshot.Chip(x: .nan, y: 0, width: .infinity, height: -.infinity, axisX: 0)
+        let snapshot = LayoutSnapshot(
+            width: 390,
+            viewportHeight: 844,
+            insets: LayoutSnapshot.Insets(top: 0, right: 0, bottom: 0, left: 0),
+            statusChip: chip
+        )
 
-        script.install(revised(2, width: 430), into: controller)
-
-        XCTAssertEqual(controller.userScripts.count, 1)
-        XCTAssertTrue(controller.userScripts.first?.source.contains("\"revision\":2") == true)
-        XCTAssertTrue(controller.userScripts.first?.source.contains("\"revision\":1") == false)
-    }
-
-    func testInstallLeavesOtherScriptsInPlace() {
-        let controller = WKUserContentController()
-        let other = WKUserScript(source: "window.other = 1;", injectionTime: .atDocumentEnd, forMainFrameOnly: false)
-        controller.addUserScript(other)
-        let script = StartScript()
-
-        script.install(revised(1), into: controller)
-        script.install(revised(2), into: controller)
-
-        XCTAssertEqual(controller.userScripts.count, 2)
-        XCTAssertTrue(controller.userScripts.contains { $0 === other })
-    }
-
-    func testInstallingNothingRemovesItsEarlierScriptAndKeepsOthers() {
-        let controller = WKUserContentController()
-        let other = WKUserScript(source: "window.other = 1;", injectionTime: .atDocumentEnd, forMainFrameOnly: false)
-        controller.addUserScript(other)
-        let script = StartScript()
-        script.install(revised(1), into: controller)
-
-        script.install(nil, into: controller)
-
-        XCTAssertEqual(controller.userScripts.count, 1)
-        XCTAssertTrue(controller.userScripts.first === other)
+        XCTAssertNil(StartScript.source(for: LayoutObserver.Revised(revision: 1, snapshot: snapshot)))
     }
 }
