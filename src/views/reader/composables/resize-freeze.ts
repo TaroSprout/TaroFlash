@@ -11,6 +11,7 @@ import {
 } from 'vue'
 import { useColumnWidth } from '@/composables/ui/column-width'
 import { revealSnapshot, scaleSnapshot, takeSnapshot } from '@/utils/animations/reader-freeze'
+import { nextFrame } from '@/utils/next-frame'
 import type { ReaderPhase, ResizeStage } from './reader-phase'
 
 const SETTLE_MS = 300
@@ -110,7 +111,7 @@ export function useResizeFreeze(options: ResizeFreezeOptions): ResizeFreeze {
 
     // Committed only after the render: until it, the old layout still reads as ready.
     await nextTick()
-    await new Promise((resolve) => requestAnimationFrame(resolve))
+    await nextFrame()
     if (settling === change) stage.value = 'committed'
   }
 

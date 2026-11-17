@@ -268,8 +268,8 @@ describe('openPaintGateAfterFirstRender', () => {
     return { isReady: vi.fn(() => ready.promise) }
   }
 
-  function settle() {
-    return new Promise((resolve) => setTimeout(resolve, 0))
+  async function settle() {
+    for (let i = 0; i < 20; i++) await Promise.resolve()
   }
 
   function activeNative() {

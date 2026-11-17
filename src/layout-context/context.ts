@@ -16,6 +16,7 @@ import { viewportHeight } from './measurers/viewport'
 import { runtime } from '@/platform/runtime'
 import { bottomChromeCover } from '@/platform/safe-area'
 import { hasSameValues } from '@/utils/object'
+import { nextFrame } from '@/utils/next-frame'
 
 export type MeasureCause = 'rotation'
 
@@ -274,7 +275,7 @@ export async function openPaintGateAfterFirstRender(router: Router): Promise<voi
   } catch {}
 
   await nextTick()
-  await new Promise((resolve) => requestAnimationFrame(resolve))
+  await nextFrame()
   openPaintGate()
 }
 
