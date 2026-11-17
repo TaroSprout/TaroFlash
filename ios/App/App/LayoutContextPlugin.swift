@@ -12,7 +12,8 @@ enum StatusChip {
 
         let largest = regions.max { $0.width * $0.height < $1.width * $1.height }
 
-        guard let chip = largest, regions.allSatisfy({ chip.contains($0) }) else { return nil }
+        guard let chip = largest else { return nil }
+        guard regions.allSatisfy(chip.contains) else { return nil }
 
         return chip
     }
@@ -78,7 +79,9 @@ enum ChipRecord {
             "height": Double(frame.height)
         ]
 
-        if let axisX = axisX, axisX.isFinite { chip[StatusChip.axisKey] = Double(axisX) }
+        if let axisX = axisX {
+            if axisX.isFinite { chip[StatusChip.axisKey] = Double(axisX) }
+        }
 
         return chip
     }
@@ -168,14 +171,16 @@ enum LayoutReport {
 
         if let chip = chip { report[StatusChip.reportKey] = StatusChip.make(frame: chip, axisX: axisX) }
 
-        if let height = viewportHeight, height.isFinite, height > 0 { report[viewportHeightKey] = Double(height) }
+        if let height = viewportHeight {
+            if height.isFinite, height > 0 { report[viewportHeightKey] = Double(height) }
+        }
 
         return report
     }
 
     static func startScriptSource(for report: [String: Any]) -> String? {
-        guard JSONSerialization.isValidJSONObject(report),
-              let data = try? JSONSerialization.data(withJSONObject: report),
+        guard JSONSerialization.isValidJSONObject(report) else { return nil }
+        guard let data = try? JSONSerialization.data(withJSONObject: report),
               let json = String(data: data, encoding: .utf8) else { return nil }
 
         return "window.__LAYOUT_START__ = \(json);"
@@ -262,8 +267,11 @@ final class StatusChipReader {
 
         refresh(in: view)
 
-        guard let reading = lastReading,
-              StatusChip.isPlausible(reading.frame, bounds: view.bounds, insets: view.safeAreaInsets) else {
+        guard let reading = lastReading else {
+            lastReading = nil
+            return nil
+        }
+        guard StatusChip.isPlausible(reading.frame, bounds: view.bounds, insets: view.safeAreaInsets) else {
             lastReading = nil
             return nil
         }
@@ -290,8 +298,10 @@ final class StatusChipReader {
         let isRightLane = insets.right > 0
         let camera = StatusChip.camera(in: chip, from: regions)
 
-        if StatusChip.isPlausible(chip, bounds: view.bounds, insets: insets), let camera = camera {
-            ChipOffset.save(StatusChip.offset(of: camera, in: chip, isRightLane: isRightLane), to: defaults)
+        if StatusChip.isPlausible(chip, bounds: view.bounds, insets: insets) {
+            if let camera = camera {
+                ChipOffset.save(StatusChip.offset(of: camera, in: chip, isRightLane: isRightLane), to: defaults)
+            }
         }
 
         let axis = StatusChip.axisX(
@@ -484,7 +494,8 @@ final class LayoutReporter {
     }
 
     func currentReport() -> [String: Any]? {
-        guard let view = hostView, view.window != nil, view.bounds.width > 0 else { return nil }
+        guard let view = hostView else { return nil }
+        guard view.window != nil, view.bounds.width > 0 else { return nil }
 
         let chip = chipReader.current(in: view, isTransitioning: isTransitioning)
 
@@ -531,7 +542,9 @@ final class LayoutReporter {
     }
 
     private func retryChip() -> Bool {
-        guard !isTransitioning, let report = currentReport(), report[StatusChip.reportKey] != nil else { return false }
+        guard !isTransitioning else { return false }
+        guard let report = currentReport() else { return false }
+        guard report[StatusChip.reportKey] != nil else { return false }
 
         let isSame = LayoutReport.isSameLayout(report, as: sender.last)
         sender.send(report, as: isSame ? LayoutReport.chipEvent : LayoutReport.measureEvent, persist: true)
@@ -645,8 +658,9 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
         guard let scene = notification.object as? UIScene else { return }
 
         DispatchQueue.main.async {
-            guard let view = self.reporter.hostView, view.window?.windowScene === scene,
-                  let report = self.reporter.currentReport() else { return }
+            guard let view = self.reporter.hostView else { return }
+            guard view.window?.windowScene === scene else { return }
+            guard let report = self.reporter.currentReport() else { return }
 
             self.sender.send(report, as: LayoutReport.measureEvent, persist: true)
         }
