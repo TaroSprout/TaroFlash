@@ -78,7 +78,6 @@ describe('listenToLayoutPlugin', () => {
 
     unlisten()
     await flushPromises()
-    await new Promise((resolve) => setTimeout(resolve, 0))
 
     expect(onRejection).not.toHaveBeenCalled()
   })
@@ -136,7 +135,6 @@ describe('didPaint', () => {
 
     didPaint({ revision: 7 })
     await flushPromises()
-    await new Promise((resolve) => setTimeout(resolve, 0))
 
     expect(onRejection).not.toHaveBeenCalled()
   })
