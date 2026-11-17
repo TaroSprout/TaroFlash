@@ -95,7 +95,8 @@ final class LayoutMessageTests: XCTestCase {
         for bad in Self.nonFinite {
             for broken in nonFiniteSnapshots(bad) {
                 XCTAssertNil(LayoutMessage(LayoutObserver.Revised(revision: 1, snapshot: broken)))
-                XCTAssertNil(LayoutMessage(LayoutObserver.Change(revision: 1, snapshot: broken, cause: .layout, duration: 0)))
+                let change = LayoutObserver.Change(revision: 1, snapshot: broken, cause: .layout, duration: 0)
+                XCTAssertNil(LayoutMessage(change))
             }
         }
     }
@@ -105,7 +106,8 @@ final class LayoutMessageTests: XCTestCase {
             for chip in nonFiniteChips(bad) {
                 let broken = snapshot(chip: chip)
                 let revised = try XCTUnwrap(LayoutMessage(LayoutObserver.Revised(revision: 1, snapshot: broken)))
-                let change = try XCTUnwrap(LayoutMessage(LayoutObserver.Change(revision: 1, snapshot: broken, cause: .layout, duration: 0.2)))
+                let rawChange = LayoutObserver.Change(revision: 1, snapshot: broken, cause: .layout, duration: 0.2)
+                let change = try XCTUnwrap(LayoutMessage(rawChange))
 
                 for message in [revised, change] {
                     let nested = try XCTUnwrap(try emitted(message)["snapshot"] as? [String: Any])
@@ -119,7 +121,12 @@ final class LayoutMessageTests: XCTestCase {
 
     func testANonFiniteChangeDurationEncodesAsZero() throws {
         for bad in Self.nonFinite {
-            let change = LayoutObserver.Change(revision: 1, snapshot: snapshot(), cause: .layout, duration: TimeInterval(bad))
+            let change = LayoutObserver.Change(
+                revision: 1,
+                snapshot: snapshot(),
+                cause: .layout,
+                duration: TimeInterval(bad)
+            )
             let message = try XCTUnwrap(LayoutMessage(change))
 
             XCTAssertEqual(try emitted(message)["duration"] as? Double, 0)
