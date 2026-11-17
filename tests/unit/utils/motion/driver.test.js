@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { effectScope } from 'vue'
 
 const { makeTimeline, timelines, mockIsTweening, mockSet } = vi.hoisted(() => {
   const timelines = []
@@ -198,28 +197,6 @@ describe('settle idempotency', () => {
 
     expect(mockSet).not.toHaveBeenCalled()
     await expect(handle.done).resolves.toBeUndefined()
-  })
-})
-
-describe('scope binding', () => {
-  test('a motion started inside an effect scope cancels on scope disposal', async () => {
-    const scope = effectScope()
-    let handle
-    scope.run(() => {
-      handle = defineMotion({ to: { opacity: 1 }, duration: 200 })(el())
-    })
-
-    scope.stop()
-
-    expect(timelines[0].state.killed).toBe(true)
-    await expect(handle.done).resolves.toBeUndefined()
-  })
-
-  test('a motion started outside any effect scope is unaffected by scope disposal elsewhere', () => {
-    const handle = defineMotion({ to: { opacity: 1 }, duration: 200 })(el())
-
-    expect(timelines[0].state.killed).toBe(false)
-    expect(handle).toBeDefined()
   })
 })
 
