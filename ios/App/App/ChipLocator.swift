@@ -61,6 +61,8 @@ enum ChipLocator {
 
         let located = LayoutSnapshot.Chip(x: chip.minX, y: chip.minY, width: chip.width, height: chip.height, axisX: axis)
 
+        guard located.isFinite else { return nil }
+
         return Location(chip: located, learnedOffset: learned)
     }
 }

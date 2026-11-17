@@ -20,6 +20,9 @@ struct LayoutStore {
     }
 
     func save(_ snapshot: LayoutSnapshot) {
+        var snapshot = snapshot
+        if snapshot.statusChip?.isFinite == false { snapshot.statusChip = nil }
+
         guard Self.isUsable(snapshot), let data = try? JSONEncoder().encode(snapshot) else { return }
 
         defaults.set(data, forKey: Self.snapshotKey)
@@ -44,5 +47,6 @@ struct LayoutStore {
         return snapshot.width.isFinite && snapshot.width > 0
             && snapshot.viewportHeight.isFinite && snapshot.viewportHeight > 0
             && edges.allSatisfy { $0.isFinite }
+            && snapshot.statusChip?.isFinite != false
     }
 }

@@ -15,6 +15,10 @@ struct LayoutSnapshot: Codable, Equatable {
         var height: CGFloat
         var axisX: CGFloat
 
+        var isFinite: Bool {
+            return [x, y, width, height, axisX].allSatisfy { $0.isFinite }
+        }
+
         enum CodingKeys: String, CodingKey {
             case x, y, width, height
             case axisX = "axis_x"
