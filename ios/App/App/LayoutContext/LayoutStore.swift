@@ -13,8 +13,8 @@ struct LayoutStore {
 
     func load() -> LayoutSnapshot? {
         guard let data = defaults.data(forKey: Self.snapshotKey),
-              let snapshot = try? JSONDecoder().decode(LayoutSnapshot.self, from: data),
-              Self.isUsable(snapshot) else { return nil }
+              let snapshot = try? JSONDecoder().decode(LayoutSnapshot.self, from: data) else { return nil }
+        guard Self.isUsable(snapshot) else { return nil }
 
         return snapshot
     }
@@ -23,7 +23,8 @@ struct LayoutStore {
         var snapshot = snapshot
         if snapshot.statusChip?.isFinite == false { snapshot.statusChip = nil }
 
-        guard Self.isUsable(snapshot), let data = try? JSONEncoder().encode(snapshot) else { return }
+        guard Self.isUsable(snapshot) else { return }
+        guard let data = try? JSONEncoder().encode(snapshot) else { return }
 
         defaults.set(data, forKey: Self.snapshotKey)
     }

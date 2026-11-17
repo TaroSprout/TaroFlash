@@ -38,7 +38,8 @@ final class LayoutObserver: NSObject {
     }
 
     func layoutDidChange(animationDuration: TimeInterval) {
-        guard let view = hostView, view.window != nil else { return }
+        guard let view = hostView else { return }
+        guard view.window != nil else { return }
 
         let source = self.source
         let change = tracker.layoutPass(
@@ -68,7 +69,8 @@ final class LayoutObserver: NSObject {
 
     @objc private func sceneDidActivate(_ notification: Notification) {
         guard let scene = notification.object as? UIScene else { return }
-        guard let view = hostView, view.window?.windowScene === scene else { return }
+        guard let view = hostView else { return }
+        guard view.window?.windowScene === scene else { return }
 
         view.setNeedsLayout()
     }

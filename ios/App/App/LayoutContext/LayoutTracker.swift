@@ -74,7 +74,8 @@ struct LayoutTracker {
     mutating func transitionDidBegin() -> Change? {
         activeTransitions += 1
 
-        guard var snapshot = latest?.snapshot, snapshot.statusChip != nil else { return nil }
+        guard var snapshot = latest?.snapshot else { return nil }
+        guard snapshot.statusChip != nil else { return nil }
 
         snapshot.statusChip = nil
 
