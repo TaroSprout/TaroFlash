@@ -2,20 +2,25 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 
-const { coarseRef, layoutMode } = vi.hoisted(() => ({
-  coarseRef: { value: false },
-  layoutMode: { value: 'desktop' }
-}))
+const { coarseRef, layoutMode } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return { coarseRef: ref(false), layoutMode: ref('desktop') }
+})
 
 vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: () => coarseRef
 }))
 
-vi.mock('@/layout-context/context', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useLayoutContext: () => ({ answer: { value: { layout_mode: layoutMode.value } } })
-}))
+vi.mock('@/layout-context/context', async (importOriginal) => {
+  const { computed } = await import('vue')
+  return {
+    ...(await importOriginal()),
+    useLayoutContext: () => ({
+      answer: computed(() => ({ layout_mode: layoutMode.value }))
+    })
+  }
+})
 
 import SourcePanel from '@/views/deck/card-import/source-panel.vue'
 import { cardImportKey } from '@/views/deck/composables/card-import'
@@ -146,6 +151,44 @@ describe('card-import/source-panel', () => {
       const wrapper = mount(makeDraft({ source: ref('text') }))
       expect(wrapper.find('[data-testid="card-import-source__text"]').exists()).toBe(false)
       expect(wrapper.findComponent({ name: 'DropZone' }).exists()).toBe(true)
+    })
+  })
+
+  describe('leaving the text source when typing is unavailable', () => {
+    test('switches to file on mount when text is active and typing is unavailable', () => {
+      coarseRef.value = true
+      layoutMode.value = 'bottom-dock'
+      const draft = makeDraft({ source: ref('text') })
+      mount(draft)
+      expect(draft.setSource).toHaveBeenCalledWith('file')
+    })
+
+    test('switches to file when typing becomes unavailable after mount', async () => {
+      const draft = makeDraft({ source: ref('text') })
+      mount(draft)
+      expect(draft.setSource).not.toHaveBeenCalled()
+
+      coarseRef.value = true
+      layoutMode.value = 'bottom-dock'
+      await flushPromises()
+
+      expect(draft.setSource).toHaveBeenCalledWith('file')
+    })
+
+    test('leaves the source alone when typing is available', () => {
+      coarseRef.value = false
+      layoutMode.value = 'desktop'
+      const draft = makeDraft({ source: ref('text') })
+      mount(draft)
+      expect(draft.setSource).not.toHaveBeenCalled()
+    })
+
+    test('leaves the source alone when it is already file', () => {
+      coarseRef.value = true
+      layoutMode.value = 'bottom-dock'
+      const draft = makeDraft({ source: ref('file') })
+      mount(draft)
+      expect(draft.setSource).not.toHaveBeenCalled()
     })
   })
 

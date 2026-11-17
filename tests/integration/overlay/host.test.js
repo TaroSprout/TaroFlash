@@ -17,6 +17,11 @@ vi.mock('@/utils/animations/overlay', () => ({
   playLeave: vi.fn(() => ({ done: Promise.resolve() }))
 }))
 
+vi.mock('@/utils/animations/fade', () => ({
+  fadeEnter: vi.fn((_el, done) => done()),
+  fadeLeave: vi.fn((_el, done) => done())
+}))
+
 vi.mock('@/platform/scroll-lock', () => ({
   useScrollLock: () => ({ lock: vi.fn(), unlock: vi.fn() })
 }))
@@ -29,6 +34,7 @@ import OverlayHost from '@/overlay/host.vue'
 import { useOverlayStore } from '@/overlay/stack'
 import { useLayerContext } from '@/overlay/context'
 import { playEnter, playLeave } from '@/utils/animations/overlay'
+import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { sheetPointMedia } from '@/overlay/placement/sheet-points'
 import { makeLayerInit } from '@tests/fixtures/overlay'
@@ -102,6 +108,8 @@ beforeEach(() => {
   mountOverlayLayers()
   playEnter.mockClear()
   playLeave.mockClear()
+  fadeEnter.mockClear()
+  fadeLeave.mockClear()
   for (const key of Object.keys(medias)) delete medias[key]
 })
 
@@ -408,6 +416,36 @@ describe('OverlayHost motion', () => {
     store.remove('e1')
 
     await vi.waitFor(() => expect(backdrop()).toBeNull())
+  })
+
+  test('the dim fades in when a modal opens', async () => {
+    await mountHost()
+
+    openModal(useOverlayStore())
+    await flushPromises()
+
+    expect(fadeEnter).toHaveBeenCalledWith(backdrop(), expect.any(Function))
+  })
+
+  test('the dim stays rendered until its fade out completes', async () => {
+    const store = useOverlayStore()
+    let finishFade
+    fadeLeave.mockImplementationOnce((_el, done) => {
+      finishFade = done
+    })
+    openModal(store)
+    await mountHost()
+
+    store.remove('e1')
+    await flushPromises()
+
+    expect(fadeLeave).toHaveBeenCalledOnce()
+    expect(backdrop()).not.toBeNull()
+
+    finishFade()
+    await flushPromises()
+
+    expect(backdrop()).toBeNull()
   })
 
   test('a layer opened on the stack plays its enter motion', async () => {
