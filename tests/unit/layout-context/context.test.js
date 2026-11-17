@@ -88,6 +88,27 @@ describe('layout context', () => {
     expect(viewport.value).toEqual({ width: 800, height: 600 })
   })
 
+  test('an existing viewport ref follows later width and height changes under the same answer', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    const viewport = mod.useViewport()
+    const { answer } = mod.useLayoutContext()
+
+    measurer.report(measurementOf(1400, {}, { viewport_height: 900 }))
+    runFrames()
+    const first_answer = answer.value
+
+    measurer.report(measurementOf(1500, {}, { viewport_height: 900 }))
+    runFrames()
+    expect(answer.value).toBe(first_answer)
+    expect(viewport.value).toEqual({ width: 1500, height: 900 })
+
+    measurer.report(measurementOf(1500, {}, { viewport_height: 700 }))
+    runFrames()
+    expect(answer.value).toBe(first_answer)
+    expect(viewport.value).toEqual({ width: 1500, height: 700 })
+  })
+
   test('the answer is null before any report', () => {
     mod.createLayoutContext(fakeMeasurer())
 
