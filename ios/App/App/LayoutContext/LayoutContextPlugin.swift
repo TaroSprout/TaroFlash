@@ -41,7 +41,8 @@ struct LayoutMessage: Encodable, Equatable {
 
 enum LaunchSnapshot {
     static func merge(live: LayoutSnapshot, saved: LayoutSnapshot?) -> LayoutSnapshot {
-        guard live.statusChip == nil, let chip = saved?.statusChip else { return live }
+        guard live.statusChip == nil else { return live }
+        guard let chip = saved?.statusChip else { return live }
 
         let frame = CGRect(x: chip.x, y: chip.y, width: chip.width, height: chip.height)
         let bounds = CGRect(x: 0, y: 0, width: live.width, height: live.viewportHeight)
@@ -139,7 +140,8 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @MainActor func adoptLaunchSnapshot() {
-        guard !observer.isTransitioning, let live = observer.latest?.snapshot else { return }
+        guard !observer.isTransitioning else { return }
+        guard let live = observer.latest?.snapshot else { return }
 
         observer.adopt(LaunchSnapshot.merge(live: live, saved: savedSnapshot))
     }
@@ -177,9 +179,9 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @MainActor private func recordActiveRevision() {
-        guard let latest = observer.latest,
-              observer.hostView?.window?.windowScene?.activationState == .foregroundActive,
-              paintGate.recordActive(latest.revision) else { return }
+        guard let latest = observer.latest else { return }
+        guard observer.hostView?.window?.windowScene?.activationState == .foregroundActive else { return }
+        guard paintGate.recordActive(latest.revision) else { return }
 
         onPaintProgress?()
     }
@@ -191,8 +193,8 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @MainActor @objc private func willNavigate(_ notification: Notification) {
         guard let action = notification.object as? WKNavigationAction else { return }
-        guard action.targetFrame?.isMainFrame == true,
-              let controller = bridge?.webView?.configuration.userContentController else { return }
+        guard action.targetFrame?.isMainFrame == true else { return }
+        guard let controller = bridge?.webView?.configuration.userContentController else { return }
 
         startScript.install(observer.latest, into: controller)
     }
