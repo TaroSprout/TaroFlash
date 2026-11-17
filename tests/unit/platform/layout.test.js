@@ -91,6 +91,25 @@ describe('getSnapshot', () => {
     await expect(getSnapshot()).resolves.toBe(snapshot)
   })
 
+  test.each([
+    ['undefined', undefined],
+    ['null', null],
+    ['an empty object', {}],
+    ['a result with no revision', { snapshot: { width: 390 } }],
+    ['a non-numeric revision', { revision: '3', snapshot: { width: 390 } }]
+  ])('resolves null for %s', async (_label, result) => {
+    plugin.getSnapshot.mockResolvedValue(result)
+
+    await expect(getSnapshot()).resolves.toBeNull()
+  })
+
+  test('a revision of 0 is a valid snapshot', async () => {
+    const snapshot = { revision: 0, snapshot: { width: 390 } }
+    plugin.getSnapshot.mockResolvedValue(snapshot)
+
+    await expect(getSnapshot()).resolves.toBe(snapshot)
+  })
+
   test('rejects when the plugin rejects', async () => {
     plugin.getSnapshot.mockRejectedValue(new Error('no plugin'))
 

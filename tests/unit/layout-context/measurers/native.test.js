@@ -42,6 +42,10 @@ function runFrames() {
   queued.forEach((callback) => callback())
 }
 
+function applyingSink() {
+  return vi.fn((_measurement, _cause, on_applied) => on_applied())
+}
+
 function deliveryOf(revision, snapshot = reportOf(), extra = {}) {
   return { revision, snapshot, ...extra }
 }
@@ -212,33 +216,36 @@ describe('createNativeMeasurer', () => {
   describe('the starting delivery', () => {
     test('reports the starting snapshot without a cause', () => {
       window.__LAYOUT_START__ = deliveryOf(1, reportOf(390))
-      const report = vi.fn()
+      const snapshot = vi.fn()
 
-      createNativeMeasurer().start(report)
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
 
-      expect(report).toHaveBeenCalledTimes(1)
-      expect(report).toHaveBeenCalledWith(reportOf(390), undefined)
+      expect(snapshot).toHaveBeenCalledTimes(1)
+      expect(snapshot).toHaveBeenCalledWith(reportOf(390), undefined, expect.any(Function))
     })
 
     test('a starting snapshot keeps the web fallback from ever starting', () => {
+      const snapshot = vi.fn()
       window.__LAYOUT_START__ = deliveryOf(1, reportOf(390))
 
-      createNativeMeasurer().start(vi.fn())
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
       vi.advanceTimersByTime(5000)
 
       expect(web.start).not.toHaveBeenCalled()
     })
 
     test('asks the plugin for exactly one snapshot', () => {
+      const snapshot = vi.fn()
       window.__LAYOUT_START__ = deliveryOf(1, reportOf(390))
 
-      createNativeMeasurer().start(vi.fn())
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
 
       expect(layout.getSnapshot).toHaveBeenCalledTimes(1)
     })
 
     test('subscribes to the plugin', () => {
-      createNativeMeasurer().start(vi.fn())
+      const snapshot = vi.fn()
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
 
       expect(layout.listener).toBeTypeOf('function')
     })
@@ -246,81 +253,84 @@ describe('createNativeMeasurer', () => {
     test('a malformed start reports nothing and the fallback still arms', () => {
       window.__LAYOUT_START__ = deliveryOf(1, { width: 0, insets: reportOf().insets })
       const report = vi.fn()
+      const snapshot = vi.fn()
 
-      createNativeMeasurer().start(report)
+      createNativeMeasurer().start(report, undefined, snapshot)
 
-      expect(report).not.toHaveBeenCalled()
+      expect(snapshot).not.toHaveBeenCalled()
       vi.advanceTimersByTime(1000)
       expect(web.start).toHaveBeenCalledWith(report)
     })
 
     test('a start without a revision is ignored', () => {
       window.__LAYOUT_START__ = { snapshot: reportOf(390) }
-      const report = vi.fn()
+      const snapshot = vi.fn()
 
-      createNativeMeasurer().start(report)
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
 
-      expect(report).not.toHaveBeenCalled()
+      expect(snapshot).not.toHaveBeenCalled()
     })
 
     test('the starting chip is reported after the measurement with a zero duration', () => {
       window.__LAYOUT_START__ = deliveryOf(1, { ...reportOf(390), status_chip: CHIP })
-      const report = vi.fn()
+      const snapshot = vi.fn()
       const chip = vi.fn()
 
-      createNativeMeasurer().start(report, chip)
+      createNativeMeasurer().start(vi.fn(), chip, snapshot)
 
-      expect(report).toHaveBeenCalledWith(reportOf(390), undefined)
+      expect(snapshot).toHaveBeenCalledWith(reportOf(390), undefined, expect.any(Function))
       expect(chip).toHaveBeenCalledTimes(1)
       expect(chip).toHaveBeenCalledWith(CHIP, 0)
     })
 
     test('a starting snapshot with no chip clears the chip', () => {
+      const snapshot = vi.fn()
       window.__LAYOUT_START__ = deliveryOf(1, reportOf(390))
       const chip = vi.fn()
 
-      createNativeMeasurer().start(vi.fn(), chip)
+      createNativeMeasurer().start(vi.fn(), chip, snapshot)
 
       expect(chip).toHaveBeenCalledWith(null, 0)
     })
 
     test('tolerates a missing chip callback', () => {
       window.__LAYOUT_START__ = deliveryOf(1, { ...reportOf(390), status_chip: CHIP })
-      const report = vi.fn()
+      const snapshot = vi.fn()
 
-      expect(() => createNativeMeasurer().start(report)).not.toThrow()
-      expect(report).toHaveBeenCalledWith(reportOf(390), undefined)
+      expect(() => createNativeMeasurer().start(vi.fn(), undefined, snapshot)).not.toThrow()
+      expect(snapshot).toHaveBeenCalledWith(reportOf(390), undefined, expect.any(Function))
     })
   })
 
   describe('the snapshot read', () => {
     test('a snapshot the read resolves with is applied', async () => {
       layout.getSnapshot = vi.fn(() => Promise.resolve(deliveryOf(4, reportOf(500))))
-      const report = vi.fn()
+      const snapshot = vi.fn()
 
-      createNativeMeasurer().start(report)
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
       await vi.advanceTimersByTimeAsync(0)
 
-      expect(report).toHaveBeenCalledWith(reportOf(500), undefined)
+      expect(snapshot).toHaveBeenCalledWith(reportOf(500), undefined, expect.any(Function))
     })
 
     test('a snapshot at the revision the start already applied is ignored', async () => {
       window.__LAYOUT_START__ = deliveryOf(2, reportOf(390))
       layout.getSnapshot = vi.fn(() => Promise.resolve(deliveryOf(2, reportOf(500))))
-      const report = vi.fn()
+      const snapshot = vi.fn()
 
-      createNativeMeasurer().start(report)
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
       await vi.advanceTimersByTimeAsync(0)
 
-      expect(report).toHaveBeenCalledTimes(1)
-      expect(report).toHaveBeenCalledWith(reportOf(390), undefined)
+      expect(snapshot).toHaveBeenCalledTimes(1)
+      expect(snapshot).toHaveBeenCalledWith(reportOf(390), undefined, expect.any(Function))
     })
 
     test('a rejected read leaves the fallback armed without throwing', async () => {
       layout.getSnapshot = vi.fn(() => Promise.reject(new Error('no plugin')))
       const report = vi.fn()
+      const snapshot = vi.fn()
 
-      createNativeMeasurer().start(report)
+      createNativeMeasurer().start(report, undefined, snapshot)
       await vi.advanceTimersByTimeAsync(1000)
 
       expect(web.start).toHaveBeenCalledWith(report)
@@ -330,8 +340,9 @@ describe('createNativeMeasurer', () => {
   describe('silence fallback', () => {
     test('falls back to the web measurer after 1s of silence', () => {
       const report = vi.fn()
+      const snapshot = vi.fn()
 
-      createNativeMeasurer().start(report)
+      createNativeMeasurer().start(report, undefined, snapshot)
       vi.advanceTimersByTime(999)
       expect(web.start).not.toHaveBeenCalled()
       vi.advanceTimersByTime(1)
@@ -340,36 +351,36 @@ describe('createNativeMeasurer', () => {
     })
 
     test("the plugin's first valid delivery before the deadline cancels the fallback", () => {
-      const report = vi.fn()
-      createNativeMeasurer().start(report)
+      const snapshot = vi.fn()
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
 
       layout.listener(deliveryOf(1, reportOf(500)))
       vi.advanceTimersByTime(5000)
 
       expect(web.start).not.toHaveBeenCalled()
-      expect(report).toHaveBeenCalledWith(reportOf(500), undefined)
+      expect(snapshot).toHaveBeenCalledWith(reportOf(500), undefined, expect.any(Function))
     })
 
     test("the plugin's first valid delivery after the fallback started stops the fallback", () => {
-      const report = vi.fn()
-      createNativeMeasurer().start(report)
+      const snapshot = vi.fn()
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
       vi.advanceTimersByTime(1000)
 
       layout.listener(deliveryOf(1, reportOf(500)))
 
       expect(web.stop).toHaveBeenCalledTimes(1)
-      expect(report).toHaveBeenCalledWith(reportOf(500), undefined)
+      expect(snapshot).toHaveBeenCalledWith(reportOf(500), undefined, expect.any(Function))
     })
 
     test('a malformed delivery is ignored and leaves the fallback armed', () => {
-      const report = vi.fn()
-      createNativeMeasurer().start(report)
+      const snapshot = vi.fn()
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
 
       layout.listener(deliveryOf(1, { width: 0 }))
       layout.listener(null)
       layout.listener('layout')
 
-      expect(report).not.toHaveBeenCalled()
+      expect(snapshot).not.toHaveBeenCalled()
       vi.advanceTimersByTime(1000)
       expect(web.start).toHaveBeenCalledTimes(1)
     })
@@ -377,40 +388,41 @@ describe('createNativeMeasurer', () => {
 
   describe('revision gating', () => {
     test('a revision above the applied one is applied', () => {
-      const report = vi.fn()
-      createNativeMeasurer().start(report)
+      const snapshot = vi.fn()
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
 
       layout.listener(deliveryOf(1, reportOf(500)))
       layout.listener(deliveryOf(2, reportOf(600)))
 
-      expect(report).toHaveBeenLastCalledWith(reportOf(600), undefined)
-      expect(report).toHaveBeenCalledTimes(2)
+      expect(snapshot).toHaveBeenLastCalledWith(reportOf(600), undefined, expect.any(Function))
+      expect(snapshot).toHaveBeenCalledTimes(2)
     })
 
     test('a stale revision is ignored', () => {
-      const report = vi.fn()
+      const snapshot = vi.fn()
       const chip = vi.fn()
-      createNativeMeasurer().start(report, chip)
+      createNativeMeasurer().start(vi.fn(), chip, snapshot)
       layout.listener(deliveryOf(5, reportOf(500)))
 
       layout.listener(deliveryOf(3, reportOf(700)))
 
-      expect(report).toHaveBeenCalledTimes(1)
+      expect(snapshot).toHaveBeenCalledTimes(1)
       expect(chip).toHaveBeenCalledTimes(1)
     })
 
     test('a repeat of the applied revision is ignored', () => {
-      const report = vi.fn()
-      createNativeMeasurer().start(report)
+      const snapshot = vi.fn()
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
       layout.listener(deliveryOf(5, reportOf(500)))
 
       layout.listener(deliveryOf(5, reportOf(700)))
 
-      expect(report).toHaveBeenCalledTimes(1)
+      expect(snapshot).toHaveBeenCalledTimes(1)
     })
 
     test('a stale delivery announces no paint', () => {
-      createNativeMeasurer().start(vi.fn())
+      const snapshot = applyingSink()
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
       layout.listener(deliveryOf(5, reportOf(500)))
       runFrames()
       layout.didPaint.mockClear()
@@ -422,46 +434,46 @@ describe('createNativeMeasurer', () => {
     })
 
     test('after stop and start the revision counter begins again', () => {
-      const report = vi.fn()
+      const snapshot = vi.fn()
       const measurer = createNativeMeasurer()
-      measurer.start(report)
+      measurer.start(vi.fn(), undefined, snapshot)
       layout.listener(deliveryOf(5, reportOf(500)))
       measurer.stop()
 
-      measurer.start(report)
+      measurer.start(vi.fn(), undefined, snapshot)
       layout.listener(deliveryOf(1, reportOf(600)))
 
-      expect(report).toHaveBeenLastCalledWith(reportOf(600), undefined)
+      expect(snapshot).toHaveBeenLastCalledWith(reportOf(600), undefined, expect.any(Function))
     })
   })
 
   describe('cause and chip', () => {
     test('a rotation cause is passed through', () => {
-      const report = vi.fn()
-      createNativeMeasurer().start(report)
+      const snapshot = vi.fn()
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
 
       layout.listener(deliveryOf(1, reportOf(700), { cause: 'rotation' }))
 
-      expect(report).toHaveBeenCalledWith(reportOf(700), 'rotation')
+      expect(snapshot).toHaveBeenCalledWith(reportOf(700), 'rotation', expect.any(Function))
     })
 
-    test('an unknown cause is treated as no cause', () => {
-      const report = vi.fn()
-      createNativeMeasurer().start(report)
+    test.each([['layout'], ['resize']])('a cause of %s is treated as no cause', (cause) => {
+      const snapshot = vi.fn()
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
 
-      layout.listener(deliveryOf(1, reportOf(700), { cause: 'resize' }))
+      layout.listener(deliveryOf(1, reportOf(700), { cause }))
 
-      expect(report).toHaveBeenCalledWith(reportOf(700), undefined)
+      expect(snapshot).toHaveBeenCalledWith(reportOf(700), undefined, expect.any(Function))
     })
 
     test('a delivery reports the measurement without the chip, then the chip with its duration', () => {
-      const report = vi.fn()
+      const snapshot = vi.fn()
       const chip = vi.fn()
-      createNativeMeasurer().start(report, chip)
+      createNativeMeasurer().start(vi.fn(), chip, snapshot)
 
       layout.listener(deliveryOf(1, { ...reportOf(500), status_chip: CHIP }, { duration: 0.3 }))
 
-      expect(report).toHaveBeenCalledWith(reportOf(500), undefined)
+      expect(snapshot).toHaveBeenCalledWith(reportOf(500), undefined, expect.any(Function))
       expect(chip).toHaveBeenCalledWith(CHIP, 0.3)
     })
 
@@ -472,8 +484,9 @@ describe('createNativeMeasurer', () => {
       ['a string', '0.3'],
       ['absent', undefined]
     ])('a duration that is %s becomes 0', (_label, duration) => {
+      const snapshot = vi.fn()
       const chip = vi.fn()
-      createNativeMeasurer().start(vi.fn(), chip)
+      createNativeMeasurer().start(vi.fn(), chip, snapshot)
 
       layout.listener(deliveryOf(1, { ...reportOf(500), status_chip: CHIP }, { duration }))
 
@@ -481,8 +494,9 @@ describe('createNativeMeasurer', () => {
     })
 
     test('a snapshot with no chip sends null', () => {
+      const snapshot = vi.fn()
       const chip = vi.fn()
-      createNativeMeasurer().start(vi.fn(), chip)
+      createNativeMeasurer().start(vi.fn(), chip, snapshot)
 
       layout.listener(deliveryOf(1, reportOf(500), { duration: 0.2 }))
 
@@ -490,8 +504,9 @@ describe('createNativeMeasurer', () => {
     })
 
     test('a snapshot with a malformed chip sends null', () => {
+      const snapshot = vi.fn()
       const chip = vi.fn()
-      createNativeMeasurer().start(vi.fn(), chip)
+      createNativeMeasurer().start(vi.fn(), chip, snapshot)
 
       layout.listener(deliveryOf(1, { ...reportOf(500), status_chip: { ...CHIP, height: 0 } }))
 
@@ -499,19 +514,20 @@ describe('createNativeMeasurer', () => {
     })
 
     test('a delivery tolerates a missing chip callback', () => {
-      const report = vi.fn()
-      createNativeMeasurer().start(report)
+      const snapshot = vi.fn()
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
 
       expect(() =>
         layout.listener(deliveryOf(1, { ...reportOf(500), status_chip: CHIP }))
       ).not.toThrow()
-      expect(report).toHaveBeenCalledWith(reportOf(500), undefined)
+      expect(snapshot).toHaveBeenCalledWith(reportOf(500), undefined, expect.any(Function))
     })
   })
 
   describe('paint announcements', () => {
     test('didPaint is not sent until the next animation frame', () => {
-      createNativeMeasurer().start(vi.fn())
+      const snapshot = applyingSink()
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
 
       layout.listener(deliveryOf(3, reportOf(500)))
 
@@ -519,7 +535,8 @@ describe('createNativeMeasurer', () => {
     })
 
     test('didPaint is sent with the applied revision on the next frame', () => {
-      createNativeMeasurer().start(vi.fn())
+      const snapshot = applyingSink()
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
 
       layout.listener(deliveryOf(3, reportOf(500)))
       runFrames()
@@ -529,7 +546,8 @@ describe('createNativeMeasurer', () => {
     })
 
     test('each apply announces its own revision', () => {
-      createNativeMeasurer().start(vi.fn())
+      const snapshot = applyingSink()
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
 
       layout.listener(deliveryOf(3, reportOf(500)))
       runFrames()
@@ -540,17 +558,50 @@ describe('createNativeMeasurer', () => {
     })
 
     test('the starting snapshot announces its paint', () => {
+      const snapshot = applyingSink()
       window.__LAYOUT_START__ = deliveryOf(2, reportOf(390))
 
-      createNativeMeasurer().start(vi.fn())
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
       runFrames()
 
       expect(layout.didPaint).toHaveBeenCalledWith({ revision: 2 })
     })
 
+    test('a snapshot the sink never confirms announces no paint', () => {
+      createNativeMeasurer().start(vi.fn(), undefined, vi.fn())
+
+      layout.listener(deliveryOf(3, reportOf(500)))
+      runFrames()
+
+      expect(layout.didPaint).not.toHaveBeenCalled()
+    })
+
+    test('paint is announced only when the sink invokes on_applied', () => {
+      const snapshot = vi.fn()
+      createNativeMeasurer().start(vi.fn(), undefined, snapshot)
+      layout.listener(deliveryOf(3, reportOf(500)))
+      runFrames()
+      expect(layout.didPaint).not.toHaveBeenCalled()
+
+      snapshot.mock.lastCall[2]()
+      runFrames()
+
+      expect(layout.didPaint).toHaveBeenCalledWith({ revision: 3 })
+    })
+
+    test('the on_measure sink never receives a native delivery', () => {
+      const report = vi.fn()
+      createNativeMeasurer().start(report, undefined, vi.fn())
+
+      layout.listener(deliveryOf(3, reportOf(500)))
+
+      expect(report).not.toHaveBeenCalled()
+    })
+
     test('stop cancels frames still pending', () => {
+      const snapshot = applyingSink()
       const measurer = createNativeMeasurer()
-      measurer.start(vi.fn())
+      measurer.start(vi.fn(), undefined, snapshot)
       layout.listener(deliveryOf(3, reportOf(500)))
 
       measurer.stop()
@@ -562,8 +613,9 @@ describe('createNativeMeasurer', () => {
 
   describe('stop', () => {
     test('before the deadline cancels the fallback and unlistens', () => {
+      const snapshot = vi.fn()
       const measurer = createNativeMeasurer()
-      measurer.start(vi.fn())
+      measurer.start(vi.fn(), undefined, snapshot)
 
       measurer.stop()
       vi.advanceTimersByTime(5000)
@@ -573,8 +625,9 @@ describe('createNativeMeasurer', () => {
     })
 
     test('while falling back stops the web measurer', () => {
+      const snapshot = vi.fn()
       const measurer = createNativeMeasurer()
-      measurer.start(vi.fn())
+      measurer.start(vi.fn(), undefined, snapshot)
       vi.advanceTimersByTime(1000)
 
       measurer.stop()
@@ -583,16 +636,16 @@ describe('createNativeMeasurer', () => {
     })
 
     test('nothing is reported after stop', () => {
-      const report = vi.fn()
+      const snapshot = vi.fn()
       const chip = vi.fn()
       const measurer = createNativeMeasurer()
-      measurer.start(report, chip)
+      measurer.start(vi.fn(), chip, snapshot)
       const listener = layout.listener
       measurer.stop()
 
       listener(deliveryOf(1, { ...reportOf(500), status_chip: CHIP }))
 
-      expect(report).not.toHaveBeenCalled()
+      expect(snapshot).not.toHaveBeenCalled()
       expect(chip).not.toHaveBeenCalled()
     })
 
@@ -604,15 +657,15 @@ describe('createNativeMeasurer', () => {
             resolve = done
           })
       )
-      const report = vi.fn()
+      const snapshot = vi.fn()
       const measurer = createNativeMeasurer()
-      measurer.start(report)
+      measurer.start(vi.fn(), undefined, snapshot)
       measurer.stop()
 
       resolve(deliveryOf(1, reportOf(500)))
       await vi.advanceTimersByTimeAsync(0)
 
-      expect(report).not.toHaveBeenCalled()
+      expect(snapshot).not.toHaveBeenCalled()
     })
   })
 })
