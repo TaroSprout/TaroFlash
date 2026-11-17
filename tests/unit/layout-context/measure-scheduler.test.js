@@ -289,3 +289,128 @@ describe('createMeasureScheduler', () => {
     expect(applied().layout_mode).toBe('side-dock')
   })
 })
+
+describe('onSnapshot', () => {
+  test('applies at once without a frame and calls on_applied', () => {
+    const { onSnapshot } = makeScheduler()
+    const on_applied = vi.fn()
+
+    onSnapshot(measurementOf(800), undefined, on_applied)
+
+    expect(applied().layout_mode).toBe('side-dock')
+    expect(requestAnimationFrame).not.toHaveBeenCalled()
+    expect(on_applied).toHaveBeenCalledTimes(1)
+  })
+
+  test('on_applied fires after on_apply', () => {
+    const order = []
+    on_apply.mockImplementation(() => order.push('apply'))
+    const { onSnapshot } = makeScheduler()
+
+    onSnapshot(measurementOf(800), undefined, () => order.push('applied'))
+
+    expect(order).toEqual(['apply', 'applied'])
+  })
+
+  test('a later non-rotation snapshot applies at once rather than batching', () => {
+    const { onSnapshot } = makeScheduler()
+    onSnapshot(measurementOf(800), undefined, vi.fn())
+
+    onSnapshot(measurementOf(1400), undefined, vi.fn())
+
+    expect(applied().layout_mode).toBe('desktop')
+    expect(requestAnimationFrame).not.toHaveBeenCalled()
+  })
+
+  test('a rotation snapshot is held until resize and announces when released', () => {
+    const { onSnapshot } = makeScheduler()
+    onSnapshot(measurementOf(800), undefined, vi.fn())
+    const on_applied = vi.fn()
+
+    onSnapshot(measurementOf(1400), 'rotation', on_applied)
+
+    expect(applied().layout_mode).toBe('side-dock')
+    expect(on_applied).not.toHaveBeenCalled()
+    window.dispatchEvent(new Event('resize'))
+    expect(applied().layout_mode).toBe('desktop')
+    expect(on_applied).toHaveBeenCalledTimes(1)
+  })
+
+  test('a rotation snapshot matching the page width applies and announces at once', () => {
+    vi.stubGlobal('innerWidth', 1400)
+    const { onSnapshot } = makeScheduler()
+    onSnapshot(measurementOf(800), undefined, vi.fn())
+    const on_applied = vi.fn()
+
+    onSnapshot(measurementOf(1400), 'rotation', on_applied)
+
+    expect(applied().layout_mode).toBe('desktop')
+    expect(on_applied).toHaveBeenCalledTimes(1)
+  })
+
+  test('an active hold also holds a non-rotation snapshot', () => {
+    const { onSnapshot } = makeScheduler()
+    onSnapshot(measurementOf(800), undefined, vi.fn())
+    onSnapshot(measurementOf(1400), 'rotation', vi.fn())
+    const on_applied = vi.fn()
+
+    onSnapshot(measurementOf(300), undefined, on_applied)
+
+    expect(applied().layout_mode).toBe('side-dock')
+    expect(on_applied).not.toHaveBeenCalled()
+    window.dispatchEvent(new Event('resize'))
+    expect(applied().layout_mode).toBe('bottom-dock')
+    expect(on_applied).toHaveBeenCalledTimes(1)
+  })
+
+  test('a held report superseded by a newer one never announces', () => {
+    const { onSnapshot } = makeScheduler()
+    onSnapshot(measurementOf(800), undefined, vi.fn())
+    const superseded = vi.fn()
+    const latest = vi.fn()
+    onSnapshot(measurementOf(1400), 'rotation', superseded)
+
+    onSnapshot(measurementOf(300), undefined, latest)
+    window.dispatchEvent(new Event('resize'))
+
+    expect(superseded).not.toHaveBeenCalled()
+    expect(latest).toHaveBeenCalledTimes(1)
+  })
+
+  test('cancel drops a held report so it never announces', () => {
+    const { onSnapshot, cancel } = makeScheduler()
+    onSnapshot(measurementOf(800), undefined, vi.fn())
+    const on_applied = vi.fn()
+    onSnapshot(measurementOf(1400), 'rotation', on_applied)
+
+    cancel()
+    window.dispatchEvent(new Event('resize'))
+
+    expect(applied().layout_mode).toBe('side-dock')
+    expect(on_applied).not.toHaveBeenCalled()
+  })
+
+  test('cancels a pending batched web report', () => {
+    const { onMeasure, onSnapshot } = makeScheduler()
+    onMeasure(measurementOf(800))
+    onMeasure(measurementOf(300))
+
+    onSnapshot(measurementOf(1400), undefined, vi.fn())
+    runFrames()
+
+    expect(cancelAnimationFrame).toHaveBeenCalledTimes(1)
+    expect(applied().layout_mode).toBe('desktop')
+    expect(on_apply).toHaveBeenCalledTimes(2)
+  })
+
+  test('after a snapshot a web report is batched rather than applied as the first', () => {
+    const { onMeasure, onSnapshot } = makeScheduler()
+    onSnapshot(measurementOf(800), undefined, vi.fn())
+
+    onMeasure(measurementOf(1400))
+
+    expect(applied().layout_mode).toBe('side-dock')
+    runFrames()
+    expect(applied().layout_mode).toBe('desktop')
+  })
+})

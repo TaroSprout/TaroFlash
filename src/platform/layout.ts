@@ -2,9 +2,11 @@ import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 
 type LayoutPluginListener = (message: unknown) => void
 
+export type LayoutSnapshot = { revision: number; snapshot: unknown }
+
 interface LayoutContextPlugin {
   addListener(event: 'layout', listener: LayoutPluginListener): Promise<PluginListenerHandle>
-  getSnapshot(): Promise<unknown>
+  getSnapshot(): Promise<LayoutSnapshot | null>
   didPaint(options: { revision: number }): Promise<void>
 }
 
@@ -23,8 +25,12 @@ export function listenToLayoutPlugin(listener: LayoutPluginListener): () => void
   }
 }
 
-export function getSnapshot(): Promise<unknown> {
-  return getPlugin().getSnapshot()
+export async function getSnapshot(): Promise<LayoutSnapshot | null> {
+  const result = await getPlugin().getSnapshot()
+
+  if (typeof result?.revision !== 'number') return null
+
+  return result
 }
 
 export function didPaint({ revision }: { revision: number }): void {

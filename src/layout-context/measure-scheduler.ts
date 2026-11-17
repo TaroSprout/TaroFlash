@@ -1,10 +1,11 @@
 import { WIDTH_LINES } from '@/utils/width-lines'
 import { frameRule, type LayoutAnswer, type Measurement } from './frame-rule'
-import type { MeasureCause } from './context'
+import type { MeasureCause, SnapshotSink } from './context'
 import { createFrameBatch } from './frame-batch'
 
 export type MeasureScheduler = {
   onMeasure: (measurement: Measurement, cause?: MeasureCause) => void
+  onSnapshot: SnapshotSink
   cancel: () => void
 }
 
@@ -14,16 +15,17 @@ export type MeasureApplied = (
   cause?: MeasureCause
 ) => void
 
-type Report = { measurement: Measurement; cause?: MeasureCause }
+type Report = { measurement: Measurement; cause?: MeasureCause; on_applied?: () => void }
 
 export function createMeasureScheduler(on_apply: MeasureApplied): MeasureScheduler {
   let has_reported = false
   let held: Report | undefined
 
-  function apply({ measurement, cause }: Report) {
+  function apply({ measurement, cause, on_applied }: Report) {
     const answer = frameRule(measurement, WIDTH_LINES)
 
     on_apply(measurement, answer, cause)
+    on_applied?.()
   }
 
   const batch = createFrameBatch(apply)
@@ -64,11 +66,25 @@ export function createMeasureScheduler(on_apply: MeasureApplied): MeasureSchedul
     batch.queue(report)
   }
 
+  function onSnapshot(
+    measurement: Measurement,
+    cause: MeasureCause | undefined,
+    on_applied: () => void
+  ) {
+    const report = { measurement, cause, on_applied }
+
+    if (cause === 'rotation' || held) return hold(report)
+
+    has_reported = true
+    batch.cancel()
+    apply(report)
+  }
+
   function cancel() {
     window.removeEventListener('resize', release)
     held = undefined
     batch.cancel()
   }
 
-  return { onMeasure, cancel }
+  return { onMeasure, onSnapshot, cancel }
 }
