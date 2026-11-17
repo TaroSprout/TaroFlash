@@ -8,18 +8,34 @@ struct LayoutMessage: Encodable, Equatable {
     let cause: String?
     let duration: TimeInterval?
 
-    init(_ revised: LayoutObserver.Revised) {
+    init?(_ revised: LayoutObserver.Revised) {
+        guard let snapshot = Self.finite(revised.snapshot) else { return nil }
+
         revision = revised.revision
-        snapshot = revised.snapshot
+        self.snapshot = snapshot
         cause = nil
         duration = nil
     }
 
-    init(_ change: LayoutObserver.Change) {
+    init?(_ change: LayoutObserver.Change) {
+        guard let snapshot = Self.finite(change.snapshot) else { return nil }
+
         revision = change.revision
-        snapshot = change.snapshot
+        self.snapshot = snapshot
         cause = change.cause.rawValue
-        duration = change.duration
+        duration = change.duration.isFinite ? change.duration : 0
+    }
+
+    private static func finite(_ snapshot: LayoutSnapshot) -> LayoutSnapshot? {
+        let insets = snapshot.insets
+        let values = [snapshot.width, snapshot.viewportHeight, insets.top, insets.right, insets.bottom, insets.left]
+
+        guard values.allSatisfy({ $0.isFinite }) else { return nil }
+
+        var snapshot = snapshot
+        if snapshot.statusChip?.isFinite == false { snapshot.statusChip = nil }
+
+        return snapshot
     }
 }
 
@@ -45,7 +61,8 @@ final class StartScript {
     private var script: WKUserScript?
 
     static func source(for revised: LayoutObserver.Revised) -> String? {
-        guard let data = try? JSONEncoder().encode(LayoutMessage(revised)),
+        guard let message = LayoutMessage(revised),
+              let data = try? JSONEncoder().encode(message),
               let json = String(data: data, encoding: .utf8) else { return nil }
 
         return "window.__LAYOUT_START__ = \(json);"
@@ -129,9 +146,9 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func getSnapshot(_ call: CAPPluginCall) {
         Task { @MainActor [weak self] in
-            guard let latest = self?.observer.latest else { return call.resolve() }
+            guard let latest = self?.observer.latest, let message = LayoutMessage(latest) else { return call.resolve() }
 
-            call.resolve(with: LayoutMessage(latest))
+            call.resolve(with: message)
         }
     }
 
@@ -153,7 +170,8 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func send(_ change: LayoutObserver.Change) {
-        guard let payload = try? JSValueEncoder().encodeJSObject(LayoutMessage(change)) else { return }
+        guard let message = LayoutMessage(change),
+              let payload = try? JSValueEncoder().encodeJSObject(message) else { return }
 
         notifyListeners(Self.layoutEvent, data: payload)
     }
