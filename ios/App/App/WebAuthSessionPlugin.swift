@@ -30,7 +30,10 @@ public class WebAuthSessionPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticat
                 return
             }
 
-            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: callbackScheme) { [weak self] callbackURL, error in
+            let session = ASWebAuthenticationSession(
+                url: url,
+                callbackURLScheme: callbackScheme
+            ) { [weak self] callbackURL, error in
                 self?.session = nil
 
                 if let error = error {

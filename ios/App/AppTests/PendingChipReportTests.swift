@@ -44,9 +44,10 @@ final class PendingChipReportTests: XCTestCase {
         pending.queue(["id": 1], duration: 0.3)
         pending.cancel()
 
-        let settled = expectation(description: "frames pass")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { settled.fulfill() }
-        wait(for: [settled], timeout: 5)
+        let frameElapsed = expectation(description: "next frame flushes a control report")
+        let control = PendingChipReport { _, _ in frameElapsed.fulfill() }
+        control.queue(["id": 2], duration: 0.3)
+        wait(for: [frameElapsed], timeout: 5)
 
         XCTAssertEqual(flushCount, 0)
     }
