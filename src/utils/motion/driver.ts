@@ -1,5 +1,4 @@
 import { gsap } from 'gsap'
-import { getCurrentScope, onScopeDispose } from 'vue'
 import { useMotionStore } from '@/stores/motion'
 import { DURATIONS, EASINGS, TRAVEL } from './vocabulary'
 import type {
@@ -42,7 +41,7 @@ function resolveEase(token: EaseToken): string {
   return EASINGS[token].gsap
 }
 
-/** Runs a build function on a paused GSAP timeline against `el`, returning a handle. Called outside a Vue scope, the caller must `cancel()` the returned handle itself — auto-cleanup only fires inside an active scope. */
+/** Runs a build function on a paused GSAP timeline against `el`, returning a handle. */
 function runMotion(
   el: HTMLElement,
   build: (ctx: MotionContext) => void,
@@ -107,8 +106,6 @@ function runMotion(
   function finish() {
     tl.progress(1)
   }
-
-  if (getCurrentScope()) onScopeDispose(cancel)
 
   return {
     done,
