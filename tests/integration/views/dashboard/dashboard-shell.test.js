@@ -39,7 +39,7 @@ async function mountShellInFrame(width, viewport_width = width) {
   report({ width, insets: { top: 0, right: 0, bottom: 0, left: 0 } })
   await nextTick()
   return {
-    content: wrapper.find('[data-testid="app-frame__content"]').element,
+    column: wrapper.find('[data-testid="app-frame__column"]').element,
     shell: wrapper.find('[data-testid="dashboard-shell"]').element,
     row: wrapper.find('[data-testid="bleed-row"]').element
   }
@@ -81,9 +81,9 @@ describe('DashboardShell (views/dashboard/dashboard-shell.vue)', () => {
   })
 
   test('side-dock below the desktop width: the right margin is 0 and the right edge meets the content end', async () => {
-    const { content, shell } = await mountShellInFrame(1100)
+    const { column, shell } = await mountShellInFrame(1100)
     const content_end =
-      content.getBoundingClientRect().right - parseFloat(getComputedStyle(content).paddingRight)
+      column.getBoundingClientRect().right - parseFloat(getComputedStyle(column).paddingRight)
 
     expect(getComputedStyle(shell).marginRight).toBe('0px')
     expect(shell.getBoundingClientRect().right).toBeCloseTo(content_end, 1)

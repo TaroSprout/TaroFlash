@@ -1,0 +1,68 @@
+included:
+  - ios/App/App
+  - ios/App/AppTests
+
+excluded:
+  - ios/App/App/public
+  - ios/App/Pods
+  - ios/App/build
+  - ios/App/DerivedData
+  - ios/App/App/Generated
+  - '**/.build'
+
+function_body_length:
+  warning: 60
+  error: 60
+
+file_length:
+  warning: 250
+  error: 250
+  ignore_comment_only_lines: true
+
+identifier_name:
+  excluded:
+    - x
+    - y
+    - on
+    - id
+
+line_length:
+  warning: 120
+  error: 120
+  ignores_urls: true
+  ignores_comments: true
+
+custom_rules:
+  cast_binding_with_extra_conditions:
+    name: 'Cast binding with extra conditions'
+    regex: '(?<!#)\b(?:guard|if)\b(?:(?!\belse\b)[^{])*?\blet\s+\w+\s*=[^,{]*?\bas\?[^,{\n]*\s*,'
+    message: 'Split the as? binding onto its own line from the other conditions'
+    severity: error
+  binding_with_extra_conditions:
+    name: 'Binding with extra conditions'
+    regex: '(?<!#)\b(?:guard|if)\s++(?:(?:[^,(){}\[\]]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|\[(?:[^\[\]]|\[[^\[\]]*\])*\])+,\s*+)*?(?:(?:let|var|case)\b(?:[^,(){}\[\]]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|\[(?:[^\[\]]|\[[^\[\]]*\])*\])+,\s*+(?!(?:let|var|case)\b)|(?!(?:let|var|case)\b)(?:[^,(){}\[\]]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|\[(?:[^\[\]]|\[[^\[\]]*\])*\])+,\s*+(?:let|var|case)\b)'
+    message: 'Unwrap the optional in its own guard or if, then check the condition separately'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+    severity: error
+  no_print:
+    name: 'No print'
+    regex: '\b(print|debugPrint|NSLog|dump)\('
+    message: 'Do not use print, debugPrint, NSLog or dump'
+    severity: error
+  no_fixed_wait:
+    name: 'No fixed wait'
+    regex: '\b(sleep|usleep|Task\.sleep)\(|asyncAfter\('
+    message: 'Do not wait a fixed time in tests'
+    included:
+      - ios/App/AppTests
+    severity: error
+  geometry_chokepoint:
+    name: 'Geometry chokepoint'
+    regex: 'safeAreaInsets|UIScreen\.main'
+    message: 'Read safe area and screen geometry only in the layout context files'
+    excluded:
+      - ios/App/App/LayoutContext/
+      - ios/App/App/LayoutContextPlugin.swift
+    severity: error
