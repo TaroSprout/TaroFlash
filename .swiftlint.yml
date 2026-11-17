@@ -10,8 +10,14 @@ excluded:
   - ios/App/App/Generated
   - '**/.build'
 
-disabled_rules:
-  - file_length
+function_body_length:
+  warning: 60
+  error: 60
+
+file_length:
+  warning: 250
+  error: 250
+  ignore_comment_only_lines: true
 
 identifier_name:
   excluded:
@@ -31,4 +37,24 @@ custom_rules:
     name: 'Cast binding with extra conditions'
     regex: '\b(?:guard|if)\b[^\n{]*\blet\s+\w+\s*=[^\n,{]*\bas\?[^\n,{]*,[ \t]*[^\n{]*'
     message: 'Split the as? binding onto its own line from the other conditions'
+    severity: error
+  no_print:
+    name: 'No print'
+    regex: '\b(print|debugPrint|NSLog|dump)\('
+    message: 'Do not use print, debugPrint, NSLog or dump'
+    severity: error
+  no_fixed_wait:
+    name: 'No fixed wait'
+    regex: '\b(sleep|usleep|Task\.sleep)\(|asyncAfter\('
+    message: 'Do not wait a fixed time in tests'
+    included:
+      - ios/App/AppTests
+    severity: error
+  geometry_chokepoint:
+    name: 'Geometry chokepoint'
+    regex: 'safeAreaInsets|UIScreen\.main'
+    message: 'Read safe area and screen geometry only in the layout context files'
+    excluded:
+      - ios/App/App/LayoutContext/
+      - ios/App/App/LayoutContextPlugin.swift
     severity: error
