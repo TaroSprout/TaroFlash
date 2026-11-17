@@ -1,6 +1,12 @@
 export { default as AppFrame } from './app-frame.vue'
 export { focusContentArea } from './content-focus'
-export { createLayoutContext, pickMeasurer, useDockGeometry, useLayoutContext } from './context'
+export {
+  createLayoutContext,
+  openPaintGate,
+  pickMeasurer,
+  useDockGeometry,
+  useLayoutContext
+} from './context'
 export type { StatusChip } from './context'
 export type { LayoutMode } from './frame-rule'
 export { default as LayoutFrame } from './frame.vue'
