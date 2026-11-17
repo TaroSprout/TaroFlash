@@ -1,4 +1,5 @@
-import { computed, shallowRef, type ComputedRef, type Ref, type ShallowRef } from 'vue'
+import { computed, nextTick, shallowRef, type ComputedRef, type Ref, type ShallowRef } from 'vue'
+import type { Router } from 'vue-router'
 import {
   isSameAnswer,
   type Insets,
@@ -265,6 +266,16 @@ export function createLayoutContext(measurer: Measurer): void {
 
 export function openPaintGate(): void {
   context?.measurer.openPaintGate?.()
+}
+
+export async function openPaintGateAfterFirstRender(router: Router): Promise<void> {
+  try {
+    await router.isReady()
+  } catch {}
+
+  await nextTick()
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  openPaintGate()
 }
 
 function activeContext(caller: string): LayoutContext {

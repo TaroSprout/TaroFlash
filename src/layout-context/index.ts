@@ -3,6 +3,7 @@ export { focusContentArea } from './content-focus'
 export {
   createLayoutContext,
   openPaintGate,
+  openPaintGateAfterFirstRender,
   pickMeasurer,
   useDockGeometry,
   useLayoutContext
