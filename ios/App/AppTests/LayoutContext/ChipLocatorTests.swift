@@ -191,7 +191,12 @@ final class ChipLocatorTests: XCTestCase {
     func testLocateIsNilWhenTheRegionsAreNotNestedInOnePick() {
         let apart = CGRect(x: 0, y: 500, width: 20, height: 20)
 
-        let located = ChipLocator.locate(in: [rightLaneChip, apart], bounds: laneBounds, insets: rightInset, offset: nil)
+        let located = ChipLocator.locate(
+            in: [rightLaneChip, apart],
+            bounds: laneBounds,
+            insets: rightInset,
+            offset: nil
+        )
 
         XCTAssertNil(located)
     }
@@ -277,7 +282,8 @@ final class ChipLocatorTests: XCTestCase {
         ]
 
         for region in broken {
-            XCTAssertNil(ChipLocator.locate(in: [region], bounds: laneBounds, insets: rightInset, offset: nil), "\(region)")
+            let located = ChipLocator.locate(in: [region], bounds: laneBounds, insets: rightInset, offset: nil)
+            XCTAssertNil(located, "\(region)")
         }
     }
 }

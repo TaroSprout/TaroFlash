@@ -38,9 +38,9 @@ final class LayoutSnapshotTests: XCTestCase {
 
     func testEncodesTheChipFrameAndAxisAsNumbersUnderSnakeCaseKeys() throws {
         let encoded = try object(snapshot(chip: chip))
-        let status_chip = try XCTUnwrap(encoded["status_chip"] as? [String: Double])
+        let chipJSON = try XCTUnwrap(encoded["status_chip"] as? [String: Double])
 
-        XCTAssertEqual(status_chip, ["x": 120, "y": 11, "width": 126, "height": 37, "axis_x": 418.5])
+        XCTAssertEqual(chipJSON, ["x": 120, "y": 11, "width": 126, "height": 37, "axis_x": 418.5])
     }
 
     func testLeavesOutTheChipKeyWhenThereIsNoChip() throws {
