@@ -11,6 +11,8 @@ vi.mock('@/utils/animations/overlay', () => ({
   playLeave: vi.fn(() => ({ done: Promise.resolve() }))
 }))
 
+import { createLayoutContext } from '@/layout-context/context'
+import { createWebMeasurer } from '@/layout-context/measurers/web'
 import OverlayLayer from '@/overlay/layer.vue'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
@@ -21,6 +23,7 @@ const WIDE_SHORT = [1000, 600]
 const NARROW = [500, 1000]
 
 let wrapper
+let measurer
 
 function surface() {
   return document.querySelector('[data-testid="overlay-layer"]')
@@ -48,12 +51,17 @@ afterEach(async () => {
   wrapper?.unmount()
   wrapper = undefined
   removeOverlayLayers()
+  measurer?.stop()
+  measurer = undefined
   await page.viewport(...RESTING_VIEWPORT)
 })
 
 describe('a real overlay layer holding an app window under a real resize', () => {
   test('height alone sheets the layer, width flushes it, and growing back restores both', async () => {
     await page.viewport(...WIDE_TALL)
+    await vi.waitFor(() => expect(window.innerWidth).toBe(WIDE_TALL[0]))
+    measurer = createWebMeasurer()
+    createLayoutContext(measurer)
     wrapper = mount(OverlayLayer, {
       attachTo: document.body,
       props: {
