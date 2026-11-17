@@ -1,4 +1,3 @@
-// swiftlint:disable file_length
 import UIKit
 import WebKit
 import Capacitor
