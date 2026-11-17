@@ -258,4 +258,26 @@ final class ChipLocatorTests: XCTestCase {
         XCTAssertEqual(located.chip.axisX, rightLaneChip.midX, accuracy: accuracy)
         XCTAssertNil(located.learnedOffset)
     }
+
+    func testLocateIsNilWhenTheStoredOffsetMakesTheAxisNonFinite() {
+        for bad in [CGFloat.nan, CGFloat.infinity, -CGFloat.infinity] {
+            XCTAssertNil(
+                ChipLocator.locate(in: [rightLaneChip], bounds: laneBounds, insets: rightInset, offset: bad),
+                "\(bad)"
+            )
+        }
+    }
+
+    func testLocateIsNilForANonFiniteRegion() {
+        let broken = [
+            CGRect(x: CGFloat.nan, y: 0, width: 84, height: 174),
+            CGRect(x: 382, y: CGFloat.nan, width: 84, height: 174),
+            CGRect(x: 382, y: 0, width: CGFloat.infinity, height: 174),
+            CGRect(x: 382, y: 0, width: 84, height: CGFloat.infinity)
+        ]
+
+        for region in broken {
+            XCTAssertNil(ChipLocator.locate(in: [region], bounds: laneBounds, insets: rightInset, offset: nil), "\(region)")
+        }
+    }
 }
