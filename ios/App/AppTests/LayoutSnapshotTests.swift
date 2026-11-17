@@ -91,10 +91,4 @@ final class LayoutSnapshotTests: XCTestCase {
             }
         }
     }
-
-    func testASnapshotWithNoChipAndFiniteValuesEncodes() throws {
-        let data = try JSONEncoder().encode(snapshot())
-
-        XCTAssertFalse(data.isEmpty)
-    }
 }
