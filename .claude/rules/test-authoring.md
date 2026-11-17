@@ -45,8 +45,8 @@ on every PR.
   transitions) is needed.
 - Prefer `shallowMount` over `mount` unless a child's behaviour is under test.
 - Coverage target 100 %, minimum 85 %.
-- Run: `vp test`, `vp test --project Unit|Integration|Contract`, `vp test <file>`, or `deno test`
-  from `supabase/functions/`. Contract tests need `supabase start`.
+- Run: `vp test <file…>`, or `deno test <file>` from `supabase/functions/` — never the full suite
+  or a whole `--project` ([`CLAUDE.md`](../../CLAUDE.md)). Contract tests need `supabase start`.
 
 ## Blackbox
 
