@@ -266,10 +266,11 @@ describe('AnchoredPopover — bottom dock placement', () => {
   test('re-places when the key moves', async () => {
     await mountPopover('bottom-dock')
     await openPopover()
+    expect(surface().getBoundingClientRect().right).toBeCloseTo(300, 0)
 
-    placeKey({ left: 200, top: 400, width: 100 })
+    placeKey({ left: 200, top: 400 })
 
-    await vi.waitFor(() => expect(surface().getBoundingClientRect().right).toBeCloseTo(300, 0))
+    await vi.waitFor(() => expect(surface().getBoundingClientRect().right).toBeCloseTo(240, 0))
   })
 })
 
