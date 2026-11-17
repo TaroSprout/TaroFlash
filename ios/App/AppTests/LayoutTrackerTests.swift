@@ -314,4 +314,80 @@ final class LayoutTrackerTests: XCTestCase {
 
         XCTAssertNil(pass())
     }
+
+    private func nonFinitePass(field: Int, value: CGFloat) -> LayoutTracker.Change? {
+        var w = bounds.width
+        var h = bounds.height
+        var top = insets.top
+        var right = insets.right
+        var bottom = insets.bottom
+        var left = insets.left
+        switch field {
+        case 0: w = value
+        case 1: h = value
+        case 2: top = value
+        case 3: right = value
+        case 4: bottom = value
+        default: left = value
+        }
+        return tracker.layoutPass(
+            bounds: CGRect(x: 0, y: 0, width: w, height: h),
+            insets: UIEdgeInsets(top: top, left: left, bottom: bottom, right: right),
+            isActive: true,
+            animationDuration: 0,
+            regions: {
+                self.regionCalls += 1
+                return [self.chipRect, self.camera]
+            }
+        )
+    }
+
+    func testANonFiniteBoundsOrInsetFieldIsIgnoredAndSavesNothing() {
+        let names = ["width", "height", "top", "right", "bottom", "left"]
+        let values: [CGFloat] = [.nan, .infinity, -.infinity]
+
+        for field in 0..<names.count {
+            for value in values {
+                let tracker0 = LayoutTracker(store: store)
+                tracker = tracker0
+                pass()
+                let before = tracker.latest
+                regionCalls = 0
+                defaults.removeObject(forKey: LayoutStore.snapshotKey)
+                defaults.removeObject(forKey: LayoutStore.offsetKey)
+
+                let change = nonFinitePass(field: field, value: value)
+
+                XCTAssertNil(change, "\(names[field]) = \(value)")
+                XCTAssertEqual(tracker.latest, before, "\(names[field]) = \(value)")
+                XCTAssertEqual(tracker.latest?.revision, before?.revision, "\(names[field]) = \(value)")
+                XCTAssertNil(defaults.object(forKey: LayoutStore.snapshotKey), "\(names[field]) = \(value)")
+                XCTAssertNil(defaults.object(forKey: LayoutStore.offsetKey), "\(names[field]) = \(value)")
+            }
+        }
+    }
+
+    func testANonFinitePassBetweenTwoIdenticalSnapshotsDoesNotReEmit() throws {
+        let first = try XCTUnwrap(pass())
+
+        XCTAssertNil(nonFinitePass(field: 0, value: .nan))
+        XCTAssertNil(pass())
+        XCTAssertEqual(tracker.latest?.revision, first.revision)
+    }
+
+    func testANonFinitePassDoesNotConsumeARevision() throws {
+        let first = try XCTUnwrap(pass())
+
+        XCTAssertNil(nonFinitePass(field: 3, value: .infinity))
+
+        let next = try XCTUnwrap(pass(bounds: CGRect(x: 0, y: 0, width: 430, height: 951)))
+        XCTAssertEqual(next.revision, first.revision + 1)
+    }
+
+    func testTheRegionClosureIsNotCalledForANonFinitePass() {
+        XCTAssertNil(nonFinitePass(field: 1, value: -.infinity))
+        XCTAssertNil(nonFinitePass(field: 2, value: .nan))
+
+        XCTAssertEqual(regionCalls, 0)
+    }
 }
