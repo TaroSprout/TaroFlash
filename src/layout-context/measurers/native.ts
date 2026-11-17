@@ -187,7 +187,9 @@ export function createNativeMeasurer(): Measurer {
 
     last_revision = delivery.revision
     has_plugin_reported = true
+
     stopFallback()
+
     sinks.chip?.(status_chip ?? null, delivery.duration)
     sinks.snapshot(measurement, delivery.cause, () => paint.announce(delivery.revision))
   }
@@ -215,6 +217,7 @@ export function createNativeMeasurer(): Measurer {
     sinks = {}
     last_revision = undefined
     has_plugin_reported = false
+
     stopFallback()
 
     paint.cancel()
