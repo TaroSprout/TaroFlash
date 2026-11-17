@@ -74,18 +74,18 @@ final class LayoutStoreTests: XCTestCase {
 
     func testSaveRejectsAZeroOrNegativeWidth() {
         store.save(snapshot(width: 0))
-        XCTAssertNil(store.load())
+        XCTAssertNil(defaults.data(forKey: LayoutStore.snapshotKey))
 
         store.save(snapshot(width: -390))
-        XCTAssertNil(store.load())
+        XCTAssertNil(defaults.data(forKey: LayoutStore.snapshotKey))
     }
 
     func testSaveRejectsAZeroOrNegativeHeight() {
         store.save(snapshot(height: 0))
-        XCTAssertNil(store.load())
+        XCTAssertNil(defaults.data(forKey: LayoutStore.snapshotKey))
 
         store.save(snapshot(height: -1))
-        XCTAssertNil(store.load())
+        XCTAssertNil(defaults.data(forKey: LayoutStore.snapshotKey))
     }
 
     func testSaveRejectsANonFiniteWidthOrHeight() {
@@ -94,7 +94,7 @@ final class LayoutStoreTests: XCTestCase {
             store.save(snapshot(height: bad))
         }
 
-        XCTAssertNil(store.load())
+        XCTAssertNil(defaults.data(forKey: LayoutStore.snapshotKey))
     }
 
     func testSaveRejectsANonFiniteInsetOnAnyEdge() {
@@ -105,7 +105,7 @@ final class LayoutStoreTests: XCTestCase {
             store.save(snapshot(insets: LayoutSnapshot.Insets(top: 0, right: 0, bottom: 0, left: bad)))
         }
 
-        XCTAssertNil(store.load())
+        XCTAssertNil(defaults.data(forKey: LayoutStore.snapshotKey))
     }
 
     func testSavingAnInvalidSnapshotKeepsThePreviousValidOne() {
