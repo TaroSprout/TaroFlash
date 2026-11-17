@@ -190,8 +190,8 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @MainActor @objc private func willNavigate(_ notification: Notification) {
-        guard let action = notification.object as? WKNavigationAction,
-              action.targetFrame?.isMainFrame == true,
+        guard let action = notification.object as? WKNavigationAction else { return }
+        guard action.targetFrame?.isMainFrame == true,
               let controller = bridge?.webView?.configuration.userContentController else { return }
 
         startScript.install(observer.latest, into: controller)
