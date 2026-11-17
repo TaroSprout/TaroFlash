@@ -2,13 +2,28 @@ import '@/styles/main.css'
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, ref, shallowRef } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import { PHONE, WIDE, resetViewport, setViewport } from '@tests/helpers/viewport'
 
+const dock_geometry = await vi.hoisted(async () => {
+  const { shallowRef } = await import('vue')
+  return shallowRef({
+    side_dock_pad: 10,
+    popover_gap_beside: 6,
+    bottom_dock_edge: 8,
+    bottom_dock_height: 60,
+    popover_gap_above: 12
+  })
+})
+
 vi.mock('@/layout-context', async (importOriginal) => {
   const { viewport } = await import('@tests/helpers/viewport')
-  return { ...(await importOriginal()), useViewport: () => viewport }
+  return {
+    ...(await importOriginal()),
+    useViewport: () => viewport,
+    useDockGeometry: () => ({ geometry: dock_geometry })
+  }
 })
 
 vi.mock('@/utils/animations/overlay', () => ({
@@ -34,7 +49,7 @@ import { useOverlayStore } from '@/overlay/stack'
 import { useLayerContext } from '@/overlay/context'
 import { playEnter, playLeave } from '@/utils/animations/overlay'
 import { dockSlideIn, dockSlideOut } from '@/utils/animations/dock-slide'
-import { popoverFade, popoverPopIn } from '@/utils/animations/popover'
+import { popoverFade, popoverPopIn, popoverPopOut } from '@/utils/animations/popover'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 let wrappers = []
@@ -759,5 +774,247 @@ describe('OverlayLayer provided context', () => {
     await flushPromises()
 
     expect(captured.placement.value).toBe('center')
+  })
+})
+
+describe('OverlayLayer layerId binding', () => {
+  function addRecord(id = 'bound-layer', overrides = {}) {
+    return useOverlayStore().add({
+      id,
+      weight: 'light',
+      placement: 'center',
+      opener: () => undefined,
+      closes_on: new Set(['esc', 'outside', 'close']),
+      ...overrides
+    })
+  }
+
+  test('renders nothing until the bound record exists in the store', async () => {
+    mountLayer({ layerId: 'bound-layer' })
+    await flushPromises()
+    expect(surface()).toBeNull()
+
+    addRecord()
+    await flushPromises()
+
+    expect(surface()).not.toBeNull()
+    expect(surface().dataset.overlayId).toBe('bound-layer')
+  })
+
+  test('never registers a record of its own, even when open is true', async () => {
+    addRecord()
+    mountLayer({ layerId: 'bound-layer', open: true })
+    await flushPromises()
+
+    expect(useOverlayStore().layers).toHaveLength(1)
+  })
+
+  test('removing the record removes the surface', async () => {
+    addRecord()
+    mountLayer({ layerId: 'bound-layer' })
+    await flushPromises()
+
+    useOverlayStore().remove('bound-layer')
+    await flushPromises()
+
+    expect(surface()).toBeNull()
+  })
+
+  test('unmounting leaves the record in the store', async () => {
+    addRecord()
+    const wrapper = mountLayer({ layerId: 'bound-layer' })
+    await flushPromises()
+
+    wrapper.unmount()
+    wrappers = wrappers.filter((w) => w !== wrapper)
+
+    expect(useOverlayStore().find('bound-layer')).toBeDefined()
+  })
+
+  test('toggling open does not add or remove the bound record', async () => {
+    addRecord()
+    const wrapper = mountLayer({ layerId: 'bound-layer', open: true })
+    await flushPromises()
+
+    await wrapper.setProps({ open: false })
+    await flushPromises()
+
+    expect(useOverlayStore().find('bound-layer')).toBeDefined()
+  })
+
+  test('the surface z-index follows the record seq', async () => {
+    const record = addRecord()
+    mountLayer({ layerId: 'bound-layer' })
+    await flushPromises()
+
+    expect(surface().style.zIndex).toBe(String(record.seq * 2))
+  })
+
+  test('a record re-added under the same id restacks the surface by its new seq', async () => {
+    const first = addRecord()
+    mountLayer({ layerId: 'bound-layer' })
+    await flushPromises()
+    useOverlayStore().remove('bound-layer')
+    addRecord('other-layer')
+    const second = addRecord()
+    await flushPromises()
+
+    expect(second.seq).toBeGreaterThan(first.seq)
+    expect(surface().style.zIndex).toBe(String(second.seq * 2))
+  })
+})
+
+describe('OverlayLayer keepMounted', () => {
+  test('keeps the surface and slot in the DOM while closed, hidden', async () => {
+    mountLayer({ keepMounted: true })
+    await flushPromises()
+
+    expect(surface()).not.toBeNull()
+    expect(document.querySelector('[data-testid="layer-inner"]')).not.toBeNull()
+    expect(surface().style.display).toBe('none')
+  })
+
+  test('opening shows the surface and registers the layer', async () => {
+    const wrapper = mountLayer({ keepMounted: true })
+
+    await wrapper.setProps({ open: true })
+    await flushPromises()
+
+    expect(surface().style.display).not.toBe('none')
+    expect(useOverlayStore().layers).toHaveLength(1)
+  })
+
+  test('closing hides the surface without unmounting the slot content', async () => {
+    const wrapper = mountLayer({ keepMounted: true, open: true })
+    await flushPromises()
+    const before = document.querySelector('[data-testid="layer-inner"]')
+
+    await wrapper.setProps({ open: false })
+    await flushPromises()
+
+    expect(surface().style.display).toBe('none')
+    expect(document.querySelector('[data-testid="layer-inner"]')).toBe(before)
+    expect(useOverlayStore().layers).toHaveLength(0)
+  })
+
+  test('does not play an enter motion for a layer that never opened', async () => {
+    mountLayer({ keepMounted: true })
+    await flushPromises()
+
+    expect(playEnter).not.toHaveBeenCalled()
+  })
+
+  test('plays the enter motion on open and the leave motion on close', async () => {
+    const wrapper = mountLayer({ keepMounted: true })
+    await flushPromises()
+
+    await wrapper.setProps({ open: true })
+    await flushPromises()
+    expect(playEnter).toHaveBeenCalledOnce()
+
+    await wrapper.setProps({ open: false })
+    await flushPromises()
+    expect(playLeave).toHaveBeenCalledOnce()
+  })
+
+  test('emits after-leave once the leave motion has ended', async () => {
+    const wrapper = mountLayer({ keepMounted: true, open: true })
+    await flushPromises()
+
+    await wrapper.setProps({ open: false })
+    await flushPromises()
+
+    expect(wrapper.emitted('after-leave')).toHaveLength(1)
+  })
+
+  test('without keepMounted a closed surface is not in the DOM', async () => {
+    mountLayer()
+    await flushPromises()
+
+    expect(surface()).toBeNull()
+  })
+})
+
+describe('OverlayLayer docked placement', () => {
+  const side = shallowRef('left')
+  let anchor
+
+  function docked() {
+    return { kind: 'docked', anchor: () => anchor, side: () => side.value }
+  }
+
+  beforeEach(() => {
+    side.value = 'left'
+    anchor = document.createElement('button')
+    anchor.style.cssText = 'position: fixed; left: 300px; top: 300px; width: 80px; height: 30px;'
+    document.body.appendChild(anchor)
+  })
+
+  afterEach(() => anchor.remove())
+
+  test('resolves to docked', async () => {
+    mountLayer({ open: true, weight: 'light', placement: docked() })
+    await flushPromises()
+
+    expect(surface().dataset.placement).toBe('docked')
+    expect(captured.placement.value).toBe('docked')
+  })
+
+  test('positions beside the anchor with the dock pad and beside gap', async () => {
+    mountLayer({ open: true, weight: 'light', placement: docked() })
+    await flushPromises()
+
+    expect(surface().getBoundingClientRect().right).toBeCloseTo(300 - 16, 0)
+  })
+
+  test('an above side rests its bottom at the dock clearance', async () => {
+    side.value = 'above'
+    mountLayer({ open: true, weight: 'light', placement: docked() })
+    await flushPromises()
+
+    expect(surface().style.bottom).toBe('80px')
+  })
+
+  test('an undefined side shows nothing, though the layer is registered', async () => {
+    side.value = undefined
+    mountLayer({ open: true, weight: 'light', placement: docked() })
+    await flushPromises()
+
+    expect(surface()).toBeNull()
+    expect(useOverlayStore().layers).toHaveLength(1)
+  })
+
+  test('the surface appears once the side becomes defined', async () => {
+    side.value = undefined
+    mountLayer({ open: true, weight: 'light', placement: docked() })
+    await flushPromises()
+
+    side.value = 'left'
+    await flushPromises()
+
+    expect(surface()).not.toBeNull()
+  })
+
+  test('pops in after placement and pops out on leave, never fading', async () => {
+    const wrapper = mountLayer({ open: true, weight: 'light', placement: docked() })
+    await flushPromises()
+
+    expect(popoverPopIn).toHaveBeenCalledOnce()
+    expect(popoverFade).not.toHaveBeenCalled()
+
+    await wrapper.setProps({ open: false })
+    await flushPromises()
+
+    expect(popoverPopOut).toHaveBeenCalledOnce()
+  })
+
+  test('a click on a docked surface does not close it', async () => {
+    mountLayer({ open: true, weight: 'light', placement: docked() })
+    await flushPromises()
+
+    surface().click()
+    await flushPromises()
+
+    expect(useOverlayStore().layers).toHaveLength(1)
   })
 })

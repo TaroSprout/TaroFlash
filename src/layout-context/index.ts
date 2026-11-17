@@ -10,7 +10,8 @@ export {
   useViewport
 } from './context'
 export type { StatusChip } from './context'
-export type { Viewport } from './dock-geometry'
+export { dockPopoverClearance } from './dock-geometry'
+export type { DockPopoverClearance, Viewport } from './dock-geometry'
 export type { LayoutMode } from './frame-rule'
 export { default as LayoutFrame } from './frame.vue'
 export { default as OverlayFrame } from './overlay-frame.vue'

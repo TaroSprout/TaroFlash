@@ -23,7 +23,15 @@ export type AnchoredPlacement = {
   fit_viewport?: boolean
 }
 
-export type BasePlacement = 'center' | AnchoredPlacement
+export type DockedSide = 'left' | 'above'
+
+export type DockedPlacement = {
+  kind: 'docked'
+  anchor: () => HTMLElement | undefined
+  side: () => DockedSide | undefined
+}
+
+export type BasePlacement = 'center' | AnchoredPlacement | DockedPlacement
 
 export type SheetPlacement = {
   base: BasePlacement
@@ -33,7 +41,7 @@ export type SheetPlacement = {
 
 export type PlacementOption = BasePlacement | SheetPlacement
 
-export type ResolvedPlacement = 'center' | 'anchored' | 'sheet'
+export type ResolvedPlacement = 'center' | 'anchored' | 'docked' | 'sheet'
 
 export type CloseReason = 'outside' | 'esc' | 'close' | 'displaced' | 'scroll'
 

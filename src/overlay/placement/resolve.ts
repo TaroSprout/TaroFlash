@@ -3,6 +3,7 @@ import { useViewport } from '@/layout-context'
 import type {
   AnchoredPlacement,
   BasePlacement,
+  DockedPlacement,
   PlacementOption,
   ResolvedPlacement,
   SheetPoint
@@ -29,10 +30,34 @@ export function isFullBleed(placement: PlacementOption): boolean {
   return isSheetForm(placement) && placement.full_bleed === true
 }
 
+function isDocked(base: BasePlacement): base is DockedPlacement {
+  return typeof base === 'object' && 'kind' in base && base.kind === 'docked'
+}
+
 export function anchoredOf(placement: PlacementOption): AnchoredPlacement | undefined {
   const base = basePlacementOf(placement)
 
-  return base === 'center' ? undefined : base
+  if (base === 'center' || isDocked(base)) return undefined
+
+  return base
+}
+
+export function dockedOf(placement: PlacementOption): DockedPlacement | undefined {
+  const base = basePlacementOf(placement)
+
+  return isDocked(base) ? base : undefined
+}
+
+export function isPlaceable(placement: PlacementOption): boolean {
+  const docked = dockedOf(placement)
+
+  return !docked || docked.side() !== undefined
+}
+
+function baseKind(base: BasePlacement): Exclude<ResolvedPlacement, 'sheet'> {
+  if (base === 'center') return 'center'
+
+  return isDocked(base) ? 'docked' : 'anchored'
 }
 
 export function useSheetPoint(point: SheetPoint | undefined): Ref<boolean> {
@@ -68,7 +93,8 @@ export function useResolvedPlacement(
     if (below_point.value) return 'sheet'
 
     const current_placement = toValue(placement)
+    const base = basePlacementOf(current_placement)
 
-    return basePlacementOf(current_placement) === 'center' ? 'center' : 'anchored'
+    return baseKind(base)
   })
 }

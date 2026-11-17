@@ -9,10 +9,9 @@ import {
   type MaybeRefOrGetter,
   type Ref
 } from 'vue'
-import { useOverlayStore, DEFAULT_CLOSES_ON, type Layer, type PlacementOption } from '@/overlay'
+import { useOverlayStore, DEFAULT_CLOSES_ON, type DockedPlacement } from '@/overlay'
 import { useLayoutContext } from '@/layout-context'
-import { useKeyboardOpen } from '@/composables/ui/keyboard'
-import { popoverSide, type PopoverSide } from './popover-side'
+import { popoverSide } from './popover-side'
 
 type NamerKind = 'key' | 'outside'
 
@@ -25,9 +24,15 @@ type Namer = {
 
 type DockPopoverEntry = {
   layer_id: string
+  placement: DockedPlacement
   open: (opener?: HTMLElement) => void
   close: () => void
   is_open: () => boolean
+}
+
+export type DockPopoverBinding = {
+  layer_id: string
+  placement: DockedPlacement
 }
 
 export type DockPopover = {
@@ -167,13 +172,13 @@ export function useDockKeyElement(name: string): Readonly<Ref<HTMLElement | null
   return computed(() => keyElement(name))
 }
 
-export function useDockPopoverLayer(name: string): ComputedRef<Layer | undefined> {
-  const store = useOverlayStore()
-
+export function useDockPopoverBinding(name: string): ComputedRef<DockPopoverBinding | undefined> {
   return computed(() => {
-    const layer_id = entries.value.get(name)?.layer_id
+    const entry = entries.value.get(name)
 
-    return store.find(layer_id)
+    if (!entry) return undefined
+
+    return { layer_id: entry.layer_id, placement: entry.placement }
   })
 }
 
@@ -199,13 +204,15 @@ export function useDockPopoverOpener(
   )
 }
 
-function keyAnchoredPlacement(
-  key_element: Readonly<Ref<HTMLElement | null>>,
-  side: Readonly<Ref<PopoverSide>>
-): PlacementOption {
+function useKeyDockedPlacement(name: string): DockedPlacement {
+  const { answer } = useLayoutContext()
+  const key_element = useDockKeyElement(name)
+  const side = computed(() => popoverSide(answer.value?.layout_mode))
+
   return {
+    kind: 'docked',
     anchor: () => key_element.value ?? undefined,
-    side: () => (side.value === 'left' ? 'left' : 'top')
+    side: () => (side.value === 'none' ? undefined : side.value)
   }
 }
 
@@ -214,17 +221,13 @@ export function useDockPopover(
   panel: MaybeRefOrGetter<HTMLElement | null>
 ): DockPopover {
   const store = useOverlayStore()
-  const { answer } = useLayoutContext()
-  const { is_open: is_keyboard_open } = useKeyboardOpen()
-  const key_element = useDockKeyElement(name)
   const layer_id = `dock-popover-${name}-${next_popover++}`
   const opener = shallowRef<HTMLElement | null>(null)
 
   const is_open = computed(() => !!store.find(layer_id))
-  const side = computed(() => popoverSide(answer.value?.layout_mode))
   const is_named = computed(() => isDockPopoverNamed(name))
-  const keeps_without_key = computed(() => side.value === 'above' && is_keyboard_open.value)
-  const is_unnamed = computed(() => is_open.value && !is_named.value && !keeps_without_key.value)
+  const is_unnamed = computed(() => is_open.value && !is_named.value)
+  const placement = useKeyDockedPlacement(name)
 
   function currentOpener(): HTMLElement | undefined {
     const held = opener.value
@@ -240,8 +243,6 @@ export function useDockPopover(
     if (is_open.value) return
 
     const closes_on = new Set(DEFAULT_CLOSES_ON)
-
-    const placement = keyAnchoredPlacement(key_element, side)
 
     store.add({
       id: layer_id,
@@ -272,7 +273,13 @@ export function useDockPopover(
     if (is_open.value) store.setSurface(layer_id, element ?? undefined)
   }
 
-  const entry: DockPopoverEntry = { layer_id, open, close, is_open: () => is_open.value }
+  const entry: DockPopoverEntry = {
+    layer_id,
+    placement,
+    open,
+    close,
+    is_open: () => is_open.value
+  }
 
   setEntry(name, entry)
 

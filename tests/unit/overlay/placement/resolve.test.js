@@ -10,7 +10,9 @@ vi.mock('@/layout-context', async () => {
 import {
   anchoredOf,
   basePlacementOf,
+  dockedOf,
   isFullBleed,
+  isPlaceable,
   isSheetForm,
   sheetPointOf,
   useResolvedPlacement,
@@ -19,6 +21,7 @@ import {
 } from '@/overlay/placement/resolve'
 
 const anchored = { anchor: () => undefined }
+const docked = (side) => ({ kind: 'docked', anchor: () => undefined, side: () => side })
 
 beforeEach(() => {
   resetViewport()
@@ -53,6 +56,27 @@ describe('placement shape helpers', () => {
     expect(anchoredOf({ base: anchored, sheet_below: '208' })).toBe(anchored)
     expect(anchoredOf('center')).toBeUndefined()
     expect(anchoredOf({ base: 'center', sheet_below: '208' })).toBeUndefined()
+  })
+
+  test('anchoredOf is undefined for a docked base', () => {
+    expect(anchoredOf(docked('left'))).toBeUndefined()
+  })
+
+  test('dockedOf returns the docked base, also inside a sheet form, or undefined', () => {
+    const base = docked('above')
+
+    expect(dockedOf(base)).toBe(base)
+    expect(dockedOf({ base, sheet_below: '208' })).toBe(base)
+    expect(dockedOf(anchored)).toBeUndefined()
+    expect(dockedOf('center')).toBeUndefined()
+  })
+
+  test('isPlaceable is false only for a docked base whose side is undefined', () => {
+    expect(isPlaceable(docked('left'))).toBe(true)
+    expect(isPlaceable(docked('above'))).toBe(true)
+    expect(isPlaceable(docked(undefined))).toBe(false)
+    expect(isPlaceable(anchored)).toBe(true)
+    expect(isPlaceable('center')).toBe(true)
   })
 })
 
@@ -157,6 +181,10 @@ describe('useResolvedPlacement', () => {
 
   test('an anchored base resolves to anchored', () => {
     expect(useResolvedPlacement(anchored).value).toBe('anchored')
+  })
+
+  test('a docked base resolves to docked', () => {
+    expect(useResolvedPlacement(docked('left')).value).toBe('docked')
   })
 
   test('a sheet form resolves to its base while the viewport is above the point', () => {
