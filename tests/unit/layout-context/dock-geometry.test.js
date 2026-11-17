@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { dockGeometry } from '@/layout-context/dock-geometry'
+import { dockGeometry, dockPopoverClearance } from '@/layout-context/dock-geometry'
 import { overridable } from '@tests/helpers/overridable'
 
 const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 }
@@ -249,5 +249,35 @@ describe('dockGeometry — lanes', () => {
     )
 
     expect(geometry.axis).toBe((390 - 30 - 10) / 2)
+  })
+})
+
+describe('dockPopoverClearance', () => {
+  test('beside is the side-dock pad plus the beside gap', () => {
+    const geometry = dockGeometry(input())
+
+    expect(dockPopoverClearance(geometry).beside).toBe(
+      geometry.side_dock_pad + geometry.popover_gap_beside
+    )
+  })
+
+  test('above is the bottom-dock edge, height and above gap', () => {
+    const geometry = dockGeometry(bottomDockInput())
+
+    expect(dockPopoverClearance(geometry).above).toBe(
+      geometry.bottom_dock_edge + geometry.bottom_dock_height + geometry.popover_gap_above
+    )
+  })
+
+  test('reads its figures from the geometry it is handed', () => {
+    const geometry = {
+      side_dock_pad: 3,
+      popover_gap_beside: 5,
+      bottom_dock_edge: 7,
+      bottom_dock_height: 11,
+      popover_gap_above: 13
+    }
+
+    expect(dockPopoverClearance(geometry)).toEqual({ beside: 8, above: 31 })
   })
 })
