@@ -109,8 +109,10 @@ function parseDelivery(value: unknown): NativeDelivery | undefined {
 
 function createPaintAnnouncer() {
   let frames = new Set<number>()
+  let is_open = false
+  let held_revision: number | undefined
 
-  function announce(revision: number) {
+  function schedule(revision: number) {
     const frame = requestAnimationFrame(() => {
       frames.delete(frame)
       didPaint({ revision })
@@ -119,13 +121,30 @@ function createPaintAnnouncer() {
     frames.add(frame)
   }
 
+  function announce(revision: number) {
+    if (is_open) return schedule(revision)
+
+    held_revision = Math.max(held_revision ?? revision, revision)
+  }
+
+  function open() {
+    if (is_open) return
+
+    is_open = true
+
+    if (held_revision === undefined) return
+
+    schedule(held_revision)
+    held_revision = undefined
+  }
+
   function cancel() {
     for (const frame of frames) cancelAnimationFrame(frame)
 
     frames = new Set()
   }
 
-  return { announce, cancel }
+  return { announce, open, cancel }
 }
 
 export function createNativeMeasurer(): Measurer {
@@ -203,5 +222,5 @@ export function createNativeMeasurer(): Measurer {
     unlisten = undefined
   }
 
-  return { start, stop }
+  return { start, stop, openPaintGate: paint.open }
 }

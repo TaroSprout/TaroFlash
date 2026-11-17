@@ -1,14 +1,14 @@
 import './styles/main.css'
 import App from './App.vue'
 import router from './router'
-import { createApp } from 'vue'
+import { createApp, nextTick } from 'vue'
 import { createPinia } from 'pinia'
 import { PiniaColada, PiniaColadaQueryHooksPlugin } from '@pinia/colada'
 import { i18n } from '@/i18n'
 import { vSfx } from '@/sfx/directive'
 import { useSessionStore } from '@/stores/session'
 import { installExternalLinks } from '@/platform/links'
-import { createLayoutContext, pickMeasurer } from '@/layout-context'
+import { createLayoutContext, openPaintGate, pickMeasurer } from '@/layout-context'
 
 // The router's own scrollBehavior (savedPosition ?? {top: 0}) only runs on
 // client-side navigations — a hard refresh bypasses it entirely and falls to
@@ -62,3 +62,9 @@ app.directive('sfx', vSfx)
 app.mount('#app')
 
 sessionStorage.removeItem('stale-chunk-reload')
+
+router
+  .isReady()
+  .catch(() => {})
+  .then(nextTick)
+  .then(() => requestAnimationFrame(openPaintGate))

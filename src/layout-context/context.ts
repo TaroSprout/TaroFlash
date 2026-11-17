@@ -39,6 +39,7 @@ export type ChipSink = (chip: StatusChip | null, duration: number) => void
 export type Measurer = {
   start: (on_measure: MeasureSink, on_chip?: ChipSink, on_snapshot?: SnapshotSink) => void
   stop: () => void
+  openPaintGate?: () => void
 }
 
 type Measured = { insets: Insets; viewport: Viewport }
@@ -260,6 +261,10 @@ export function createLayoutContext(measurer: Measurer): void {
   context?.cancel()
   context = { answer, status_chip, chip_duration, dock_geometry, measurer, cancel }
   measurer.start(scheduler.onMeasure, on_chip, scheduler.onSnapshot)
+}
+
+export function openPaintGate(): void {
+  context?.measurer.openPaintGate?.()
 }
 
 function activeContext(caller: string): LayoutContext {
