@@ -33,7 +33,7 @@ beforeEach(async () => {
 })
 
 afterEach(() => {
-  if (onRejection) window.removeEventListener('unhandledrejection', onRejection)
+  if (onRejection) process.off('unhandledRejection', onRejection)
   onRejection = undefined
 })
 
@@ -74,10 +74,11 @@ describe('listenToLayoutPlugin', () => {
     const unlisten = listenToLayoutPlugin(vi.fn())
 
     onRejection = vi.fn()
-    window.addEventListener('unhandledrejection', onRejection)
+    process.on('unhandledRejection', onRejection)
 
     unlisten()
     await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve, 0))
 
     expect(onRejection).not.toHaveBeenCalled()
   })
@@ -125,12 +126,17 @@ describe('didPaint', () => {
   })
 
   test('a failed call does not reject', async () => {
-    plugin.didPaint.mockRejectedValue(new Error('no plugin'))
+    plugin.registerPlugin.mockReturnValue({
+      addListener: plugin.addListener,
+      getSnapshot: plugin.getSnapshot,
+      didPaint: () => Promise.reject(new Error('no plugin'))
+    })
     onRejection = vi.fn()
-    window.addEventListener('unhandledrejection', onRejection)
+    process.on('unhandledRejection', onRejection)
 
     didPaint({ revision: 7 })
     await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve, 0))
 
     expect(onRejection).not.toHaveBeenCalled()
   })
