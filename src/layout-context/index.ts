@@ -6,9 +6,11 @@ export {
   openPaintGateAfterFirstRender,
   pickMeasurer,
   useDockGeometry,
-  useLayoutContext
+  useLayoutContext,
+  useViewport
 } from './context'
 export type { StatusChip } from './context'
+export type { Viewport } from './dock-geometry'
 export type { LayoutMode } from './frame-rule'
 export { default as LayoutFrame } from './frame.vue'
 export { default as OverlayFrame } from './overlay-frame.vue'

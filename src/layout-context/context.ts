@@ -61,6 +61,7 @@ type DockGeometryState = {
 
 type LayoutContext = {
   answer: ShallowRef<LayoutAnswer | null>
+  layout: ShallowRef<Layout | null>
   status_chip: ShallowRef<StatusChip | null>
   chip_duration: ShallowRef<number>
   dock_geometry: ComputedRef<DockGeometryState>
@@ -261,7 +262,7 @@ export function createLayoutContext(measurer: Measurer): void {
 
   context?.measurer.stop()
   context?.cancel()
-  context = { answer, status_chip, chip_duration, dock_geometry, measurer, cancel }
+  context = { answer, layout, status_chip, chip_duration, dock_geometry, measurer, cancel }
   measurer.start(scheduler.onMeasure, on_chip, scheduler.onSnapshot)
 }
 
@@ -304,4 +305,10 @@ export function useDockGeometry(): {
     geometry: computed(() => dock_geometry.value.current),
     previous: computed(() => dock_geometry.value.previous)
   }
+}
+
+export function useViewport(): Readonly<Ref<Viewport | null>> {
+  const { layout } = activeContext('useViewport')
+
+  return computed(() => layout.value?.measured.viewport ?? null)
 }
