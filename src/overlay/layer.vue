@@ -8,7 +8,7 @@ import { focusedOpener } from './opener'
 import { useOverlayStore } from './stack'
 import { provideLayerContext } from './context'
 import { isReceded } from './behaviors/recede'
-import { anchoredOf, sheetPointOf, useResolvedPlacement } from './placement/resolve'
+import { anchoredOf, sheetPointOf, useResolvedPlacement, useSheetFlush } from './placement/resolve'
 import { centerMotion, centerSurfaceClass } from './placement/center'
 import { useAnchoredPlacement } from './placement/anchored'
 import { ANCHORED_SHEET_CLASS, sheetEnter, sheetLeave } from './placement/sheet'
@@ -67,6 +67,7 @@ const is_passive = toRef(() => resolved_weight.value === 'passive')
 const record = toRef(() => store.find(id))
 const shown = toRef(() => (is_passive.value ? open : !!record.value))
 const point = sheetPointOf(options.value)
+const is_sheet_flush = useSheetFlush(point)
 const is_center_base = !anchoredOf(options.value)
 
 const anchored = useAnchoredPlacement(
@@ -225,8 +226,8 @@ watch(() => open, syncOpen, { immediate: true })
         :data-overlay-id="id"
         :data-weight="resolved_weight"
         :data-placement="resolved"
+        :data-sheet-flush="is_sheet_flush || undefined"
         :data-placement-base="is_center_base ? 'center' : 'anchored'"
-        :data-sheet-below="point"
         :data-scroll-live="resolved_weight === 'modal' ? undefined : ''"
         :data-receded="receded"
         :inert="receded"

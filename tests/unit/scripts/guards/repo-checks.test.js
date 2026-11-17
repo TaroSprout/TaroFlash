@@ -74,13 +74,11 @@ describe('generated-files-fresh', () => {
   const GEN_FILES = {
     'src/styles/palettes.gen.css': 'p1\np2\n',
     'src/styles/motion.gen.css': 'm1\n',
-    'src/styles/overlay-downgrade.gen.css': 's1\n',
     'src/styles/column-tokens.gen.css': 'c1\n'
   }
   const generators = (overrides = {}) => ({
     'scripts/gen-palette-css.ts': gen(overrides.palette ?? 'p1\np2\n'),
     'scripts/gen-motion-css.ts': gen(overrides.motion ?? 'm1\n'),
-    'scripts/gen-sheet-points-css.ts': gen(overrides.sheetPoints ?? 's1\n'),
     'scripts/gen-column-tokens-css.ts': gen(overrides.columnTokens ?? 'c1\n')
   })
   const check = (files, overrides) =>

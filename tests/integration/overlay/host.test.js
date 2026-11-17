@@ -157,7 +157,7 @@ describe('OverlayHost rendering', () => {
     const surface = surfaceFor('e1')
     expect(surface.dataset.placement).toBe('center')
     expect(surface.dataset.weight).toBe('modal')
-    expect(surface.dataset.sheetBelow).toBe('208')
+    expect(surface.hasAttribute('data-sheet-flush')).toBe(false)
   })
 
   test('the surface placement flips to sheet below its point without reopening the layer', async () => {

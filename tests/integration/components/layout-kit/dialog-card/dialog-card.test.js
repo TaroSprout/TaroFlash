@@ -3,7 +3,6 @@ import '@/styles/main.css'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount, shallowMount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { page } from 'vite-plus/test/browser/context'
 import { computedStyleOf } from '@tests/helpers/computed-style'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -349,14 +348,14 @@ describe('DialogCard', () => {
   describe('close rail under an app dock lane', () => {
     let host
 
-    function mountUnderLane(dock_lane) {
+    function mountUnderLane(dock_lane, downgraded = true) {
       const Parent = defineComponent({
         setup() {
           return () =>
             h(
               'div',
               {
-                'data-sheet-below': '208',
+                ...(downgraded && { 'data-placement': 'sheet' }),
                 'data-dock-lane': dock_lane,
                 style: '--dock-box-end: 20px; --dock-lane-width: 107px'
               },
@@ -376,11 +375,9 @@ describe('DialogCard', () => {
     afterEach(async () => {
       host?.unmount()
       host = undefined
-      await page.viewport(414, 896)
     })
 
     test('once downgraded, the rail is fixed to the dock lane using the published box end and lane width', async () => {
-      await page.viewport(700, 800)
       mountUnderLane('app')
 
       const style = computedStyleOf(host, 'dialog-card__close-rail')
@@ -391,15 +388,13 @@ describe('DialogCard', () => {
     })
 
     test('without an app dock lane the rail stays in the header flow', async () => {
-      await page.viewport(700, 800)
       mountUnderLane('os')
 
       expect(computedStyleOf(host, 'dialog-card__close-rail').position).not.toBe('fixed')
     })
 
-    test('above the downgrade point the rail stays in the header flow', async () => {
-      await page.viewport(900, 800)
-      mountUnderLane('app')
+    test('without a sheet placement the rail stays in the header flow', async () => {
+      mountUnderLane('app', false)
 
       expect(computedStyleOf(host, 'dialog-card__close-rail').position).not.toBe('fixed')
     })

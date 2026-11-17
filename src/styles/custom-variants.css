@@ -88,3 +88,15 @@
     @slot;
   }
 }
+
+@custom-variant overlay-downgrade {
+  &:where([data-placement='sheet'], [data-placement='sheet'] *) {
+    @slot;
+  }
+}
+
+@custom-variant overlay-downgrade-flush {
+  &:where([data-sheet-flush], [data-sheet-flush] *) {
+    @slot;
+  }
+}

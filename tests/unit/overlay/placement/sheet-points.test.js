@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import {
   SHEET_POINTS,
   SPACING_PX,
+  sheetPointFlushMedia,
   sheetPointMedia,
   sheetPointSize
 } from '@/overlay/placement/sheet-points'
@@ -17,6 +18,16 @@ describe('sheetPointSize', () => {
 
   test('every listed point resolves to a positive width', () => {
     for (const point of SHEET_POINTS) expect(sheetPointSize(point).width).toBeGreaterThan(0)
+  })
+})
+
+describe('sheetPointFlushMedia', () => {
+  test('a width-only point negates only the min-width query', () => {
+    expect(sheetPointFlushMedia('208')).toBe('not all and (min-width: 832px)')
+  })
+
+  test('a width-by-height point drops the height clause', () => {
+    expect(sheetPointFlushMedia('160x208')).toBe('not all and (min-width: 640px)')
   })
 })
 

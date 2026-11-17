@@ -12,9 +12,10 @@ import {
   isSheetForm,
   sheetPointOf,
   useResolvedPlacement,
+  useSheetFlush,
   useSheetPoint
 } from '@/overlay/placement/resolve'
-import { sheetPointMedia } from '@/overlay/placement/sheet-points'
+import { sheetPointFlushMedia, sheetPointMedia } from '@/overlay/placement/sheet-points'
 
 const anchored = { anchor: () => undefined }
 
@@ -66,6 +67,29 @@ describe('useSheetPoint', () => {
     useSheetPoint('208')
 
     expect(useMediaQuery).toHaveBeenCalledWith(sheetPointMedia('208'))
+  })
+})
+
+describe('useSheetFlush', () => {
+  test('is never true without a point and does not query media', () => {
+    expect(useSheetFlush(undefined).value).toBe(false)
+    expect(useMediaQuery).not.toHaveBeenCalled()
+  })
+
+  test('queries the width-only flush media of its point', () => {
+    useSheetFlush('160x208')
+
+    expect(useMediaQuery).toHaveBeenCalledWith(sheetPointFlushMedia('160x208'))
+  })
+
+  test('follows the flush media independently of the sheet media', () => {
+    const flush = useSheetFlush('160x208')
+
+    medias[sheetPointMedia('160x208')] = ref(true)
+    expect(flush.value).toBe(false)
+
+    medias[sheetPointFlushMedia('160x208')].value = true
+    expect(flush.value).toBe(true)
   })
 })
 

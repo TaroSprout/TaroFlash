@@ -33,7 +33,7 @@ import UiPopover from '@/components/ui-kit/popover.vue'
 import { useLayerFocus } from '@/overlay/behaviors/focus'
 import { useOverlayStore } from '@/overlay/stack'
 import { useLayerContext } from '@/overlay/context'
-import { sheetPointMedia } from '@/overlay/placement/sheet-points'
+import { sheetPointFlushMedia, sheetPointMedia } from '@/overlay/placement/sheet-points'
 import { playEnter, playLeave } from '@/utils/animations/overlay'
 import { dockSlideIn, dockSlideOut } from '@/utils/animations/dock-slide'
 import { popoverFade, popoverPopIn } from '@/utils/animations/popover'
@@ -473,11 +473,51 @@ describe('OverlayLayer placement', () => {
     expect(playEnter).toHaveBeenLastCalledWith(expect.any(HTMLElement), 'pop', true)
   })
 
-  test('the surface exposes the sheet point it switches at', async () => {
-    mountLayer({ open: true, placement: sheet })
-    await flushPromises()
+  describe('flush marker', () => {
+    const tall_sheet = { base: 'center', sheet_below: '160x208' }
 
-    expect(surface().dataset.sheetBelow).toBe('208')
+    test('is absent while the flush media does not match', async () => {
+      mountLayer({ open: true, placement: tall_sheet })
+      await flushPromises()
+
+      expect(surface().hasAttribute('data-sheet-flush')).toBe(false)
+    })
+
+    test('is present once the flush media matches and follows it back off', async () => {
+      mountLayer({ open: true, placement: tall_sheet })
+      await flushPromises()
+
+      medias[sheetPointFlushMedia('160x208')].value = true
+      await flushPromises()
+      expect(surface().hasAttribute('data-sheet-flush')).toBe(true)
+
+      medias[sheetPointFlushMedia('160x208')].value = false
+      await flushPromises()
+      expect(surface().hasAttribute('data-sheet-flush')).toBe(false)
+    })
+
+    test('a height-only downgrade is a sheet placement without the flush marker', async () => {
+      medias[sheetPointMedia('160x208')] = ref(true)
+      mountLayer({ open: true, placement: tall_sheet })
+      await flushPromises()
+
+      expect(surface().dataset.placement).toBe('sheet')
+      expect(surface().hasAttribute('data-sheet-flush')).toBe(false)
+    })
+
+    test('a layer without a sheet point never carries the marker', async () => {
+      mountLayer({ open: true })
+      await flushPromises()
+
+      expect(surface().hasAttribute('data-sheet-flush')).toBe(false)
+    })
+
+    test('no longer renders the sheet point attribute', async () => {
+      mountLayer({ open: true, placement: sheet })
+      await flushPromises()
+
+      expect(surface().hasAttribute('data-sheet-below')).toBe(false)
+    })
   })
 
   test('a centre base is marked as such and an anchored base as anchored', async () => {
