@@ -24,7 +24,7 @@ import {
   useDockKeyElement,
   useDockKeyNames,
   useDockPopover,
-  useDockPopoverLayer,
+  useDockPopoverBinding,
   useDockPopoverOpener
 } from '@/components/dock/popovers'
 
@@ -325,7 +325,9 @@ describe('useDockPopover', () => {
 
     popover.open()
 
-    expect(useOverlayStore().layers[0].placement.side()).toBe('top')
+    const [layer] = useOverlayStore().layers
+    expect(layer.placement.kind).toBe('docked')
+    expect(layer.placement.side()).toBe('above')
   })
 
   test('a side dock places the popover to the left of its key', () => {
@@ -497,15 +499,29 @@ describe('useDockPopover', () => {
     expect(popover.is_open.value).toBe(true)
   })
 
-  test('a bottom-dock popover stays open without its key while the keyboard is open', async () => {
+  test('a bottom-dock popover closes when the keyboard opens and its key unmounts', async () => {
     const name = uniqueName()
     answer.value = { layout_mode: 'bottom-dock' }
     const { scope } = nameKey([name])
     const { popover } = mountPopover(name)
     popover.open()
-    setKeyboardOpen(true)
+    expect(popover.is_open.value).toBe(true)
 
+    setKeyboardOpen(true)
     scope.stop()
+    await settleNaming()
+
+    expect(popover.is_open.value).toBe(false)
+  })
+
+  test('a bottom-dock popover stays open while the keyboard opens and its key remains', async () => {
+    const name = uniqueName()
+    answer.value = { layout_mode: 'bottom-dock' }
+    nameKey([name])
+    const { popover } = mountPopover(name)
+    popover.open()
+
+    setKeyboardOpen(true)
     await settleNaming()
 
     expect(popover.is_open.value).toBe(true)
@@ -565,23 +581,62 @@ describe('openDockPopover / pressDockPopover', () => {
   })
 })
 
-describe('useDockPopoverLayer', () => {
-  test('is undefined while closed and the layer while open', () => {
+describe('useDockPopoverBinding', () => {
+  test('is undefined for a name nobody registered', () => {
+    const { value: binding } = inScope(() => useDockPopoverBinding(uniqueName()))
+
+    expect(binding.value).toBeUndefined()
+  })
+
+  test('carries the layer id and docked placement of the registered popover', () => {
     const name = uniqueName()
-    nameKey([name])
+    const { element } = nameKey([name])
     const { popover } = mountPopover(name)
-    const { value: layer } = inScope(() => useDockPopoverLayer(name))
-    expect(layer.value).toBeUndefined()
+    const { value: binding } = inScope(() => useDockPopoverBinding(name))
 
     popover.open()
 
-    expect(layer.value).toBe(useOverlayStore().layers[0])
+    expect(binding.value.layer_id).toBe(useOverlayStore().layers[0].id)
+    expect(binding.value.placement.kind).toBe('docked')
+    expect(binding.value.placement.anchor()).toBe(element)
   })
 
-  test('is undefined for a name nobody registered', () => {
-    const { value: layer } = inScope(() => useDockPopoverLayer(uniqueName()))
+  test('is available before the popover opens', () => {
+    const name = uniqueName()
+    nameKey([name])
+    mountPopover(name)
 
-    expect(layer.value).toBeUndefined()
+    const { value: binding } = inScope(() => useDockPopoverBinding(name))
+
+    expect(binding.value.layer_id).toBeTypeOf('string')
+    expect(useOverlayStore().layers).toHaveLength(0)
+  })
+
+  test('its placement side follows the layout mode and is undefined on desktop', () => {
+    const name = uniqueName()
+    nameKey([name])
+    mountPopover(name)
+    const { value: binding } = inScope(() => useDockPopoverBinding(name))
+
+    answer.value = { layout_mode: 'side-dock' }
+    expect(binding.value.placement.side()).toBe('left')
+
+    answer.value = { layout_mode: 'bottom-dock' }
+    expect(binding.value.placement.side()).toBe('above')
+
+    answer.value = { layout_mode: 'desktop' }
+    expect(binding.value.placement.side()).toBeUndefined()
+  })
+
+  test('is undefined again once the popover scope is disposed', () => {
+    const name = uniqueName()
+    nameKey([name])
+    const { scope } = mountPopover(name)
+    const { value: binding } = inScope(() => useDockPopoverBinding(name))
+
+    scope.stop()
+
+    expect(binding.value).toBeUndefined()
   })
 })
 
