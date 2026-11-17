@@ -1,6 +1,6 @@
 import { onUnmounted, watchEffect } from 'vue'
 import { useScrollLock } from '@/utils/ui/scroll-lock'
-import { useShortcuts } from '@/composables/shortcuts'
+import { useShortcuts } from '@/stores/shortcuts'
 import { useOverlayStore } from '../stack'
 
 export function useOverlayGuards() {

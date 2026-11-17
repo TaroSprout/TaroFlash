@@ -22,7 +22,7 @@ vi.mock('@/layout-context/context', async (importOriginal) => {
     useDockGeometry: () => ({ geometry, previous })
   }
 })
-vi.mock('@/composables/shortcuts', () => ({
+vi.mock('@/stores/shortcuts', () => ({
   useShortcuts: () => ({ register: vi.fn() })
 }))
 

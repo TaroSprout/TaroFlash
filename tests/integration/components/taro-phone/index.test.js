@@ -35,7 +35,7 @@ vi.mock('@/composables/ui/safe-area', async () => {
 })
 
 const { escRegistration } = vi.hoisted(() => ({ escRegistration: { current: null } }))
-vi.mock('@/composables/shortcuts', () => ({
+vi.mock('@/stores/shortcuts', () => ({
   useShortcuts: () => ({
     register: (reg) => {
       if (reg.combo === 'esc') escRegistration.current = reg

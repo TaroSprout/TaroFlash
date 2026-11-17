@@ -21,7 +21,7 @@ vi.mock('@/utils/ui/scroll-lock', () => ({
   }
 }))
 
-vi.mock('@/composables/shortcuts', () => ({
+vi.mock('@/stores/shortcuts', () => ({
   useShortcuts: () => ({
     register: mockRegister,
     clearScope: mockClearScope,

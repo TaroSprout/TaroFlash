@@ -21,7 +21,7 @@ vi.mock('@/utils/ui/scroll-lock', () => ({
   useScrollLock: () => ({ lock: vi.fn(), unlock: vi.fn() })
 }))
 
-vi.mock('@/composables/shortcuts', () => ({
+vi.mock('@/stores/shortcuts', () => ({
   useShortcuts: () => ({ register: vi.fn(), clearScope: vi.fn(), dispose: vi.fn() })
 }))
 

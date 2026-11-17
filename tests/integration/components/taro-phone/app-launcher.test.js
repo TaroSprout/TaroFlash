@@ -9,7 +9,7 @@ vi.mock('@/sfx/bus', () => ({ emitHoverSfx: mockEmitHoverSfx, emitSfx: vi.fn() }
 // Capture the handlers app-launcher registers so tests can fire them directly
 // instead of routing through the global shortcut store / active-namespace gate.
 const handlers = {}
-vi.mock('@/composables/shortcuts', () => ({
+vi.mock('@/stores/shortcuts', () => ({
   useShortcuts: () => ({
     register: (regs) => {
       for (const r of [].concat(regs)) handlers[r.combo] = r.handler

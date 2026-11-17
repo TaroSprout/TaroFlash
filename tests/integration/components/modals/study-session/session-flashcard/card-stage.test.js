@@ -101,7 +101,7 @@ vi.mock('@/composables/ui/gestures', () => ({
   useGestures: vi.fn(() => ({ register: mockRegister }))
 }))
 
-vi.mock('@/composables/shortcuts', () => ({
+vi.mock('@/stores/shortcuts', () => ({
   useShortcuts: vi.fn(() => ({
     register: vi.fn(),
     dispose: vi.fn(),

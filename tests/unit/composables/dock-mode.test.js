@@ -8,7 +8,7 @@ const { emitSfxMock, registerMock, declarations } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
-vi.mock('@/composables/shortcuts', () => ({
+vi.mock('@/stores/shortcuts', () => ({
   useShortcuts: () => ({ register: registerMock })
 }))
 vi.mock('@/components/dock/declarations', () => ({
