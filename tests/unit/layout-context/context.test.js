@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { measurementOf } from '@tests/helpers/layout-measurement'
 
 let frames
 let next_frame_id
@@ -18,17 +19,14 @@ function runFrames() {
 function fakeMeasurer() {
   const measurer = {
     report: undefined,
-    start: vi.fn((on_measure, on_chip) => {
+    start: vi.fn((on_measure, on_chip, on_snapshot) => {
       measurer.report = on_measure
       measurer.chip = on_chip
+      measurer.snapshot = on_snapshot
     }),
     stop: vi.fn()
   }
   return measurer
-}
-
-function measurementOf(width) {
-  return { width, insets: { top: 0, right: 0, bottom: 0, left: 0 } }
 }
 
 beforeEach(async () => {
@@ -86,6 +84,19 @@ describe('layout context', () => {
     mod.createLayoutContext(measurer)
 
     expect(measurer.start).toHaveBeenCalledTimes(1)
+  })
+
+  test('a snapshot through the sink is applied at once without a frame', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    measurer.report(measurementOf(800))
+    const on_applied = vi.fn()
+
+    measurer.snapshot(measurementOf(1400), undefined, on_applied)
+
+    expect(mod.useLayoutContext().answer.value.layout_mode).toBe('desktop')
+    expect(on_applied).toHaveBeenCalledTimes(1)
+    expect(frames.size).toBe(0)
   })
 
   test('re-creating stops the previous measurer only', () => {

@@ -20,9 +20,10 @@ function fakeMeasurer() {
   const measurer = {
     report: undefined,
     chip: undefined,
-    start: vi.fn((on_measure, on_chip) => {
+    start: vi.fn((on_measure, on_chip, on_snapshot) => {
       measurer.report = on_measure
       measurer.chip = on_chip
+      measurer.snapshot = on_snapshot
     }),
     stop: vi.fn()
   }
@@ -233,8 +234,8 @@ describe('useDockGeometry', () => {
     measurer.report(sideDockMeasurement())
     measurer.chip({ x: 867, y: 0, width: 84, height: 84, axis_x: 909 }, 0)
     expect(geometry.value.box_top).toBe(84)
-    measurer.chip({ x: 867, y: 0, width: 84, height: 90, axis_x: 909 }, 0.5)
-    expect(geometry.value.move).toBe(0.5)
+    measurer.chip({ x: 867, y: 0, width: 84, height: 90, axis_x: 909 }, 0.4)
+    expect(geometry.value.move).toBe(0.4)
 
     measurer.report(
       sideDockMeasurement({ insets: { top: 0, right: 90, bottom: 21, left: 0 } }),
