@@ -105,4 +105,40 @@ describe('shrink-only', () => {
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('lint/max-lines.json: a.ts allows 4, base allowed 1')
   })
+
+  describe('renamed source files', () => {
+    const renamedSandbox = () => {
+      const sandbox = createSandbox()
+      sandbox.write('src/old.ts', 'export const value = 1\n')
+      sandbox.write(BASE, '{"src/old.ts":2}')
+      const ref = commit(sandbox, 'base')
+      git(sandbox, 'mv', 'src/old.ts', 'src/new.ts')
+      return { sandbox, ref }
+    }
+
+    it('passes when the entry moves to the renamed path at the same count', () => {
+      const { sandbox, ref } = renamedSandbox()
+      sandbox.write(BASE, '{"src/new.ts":2}')
+      expect(shrinkOnly(sandbox, ref).status).toBe(0)
+    })
+
+    it('fails when the entry moves to the renamed path with a higher count', () => {
+      const { sandbox, ref } = renamedSandbox()
+      sandbox.write(BASE, '{"src/new.ts":3}')
+      const result = shrinkOnly(sandbox, ref)
+      expect(result.status).toBe(1)
+      expect(result.stderr).toContain(`${BASE}: src/new.ts allows 3, base allowed 2`)
+    })
+
+    it('fails for a brand-new file that is not a rename of a baselined one', () => {
+      const { sandbox, ref } = renamedSandbox()
+      sandbox.write('src/fresh.ts', 'export const other = 2\n')
+      git(sandbox, 'add', 'src/fresh.ts')
+      sandbox.write(BASE, '{"src/new.ts":2,"src/fresh.ts":1}')
+      const result = shrinkOnly(sandbox, ref)
+      expect(result.status).toBe(1)
+      expect(result.stderr).toContain('src/fresh.ts allows 1, base allowed 0')
+      expect(result.stderr).not.toContain('src/new.ts allows')
+    })
+  })
 })
