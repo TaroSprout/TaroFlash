@@ -107,6 +107,18 @@ function parseDelivery(value: unknown): NativeDelivery | undefined {
   }
 }
 
+function readLayoutStart(): NativeDelivery | undefined {
+  return parseDelivery(window.__LAYOUT_START__)
+}
+
+function onParsedDelivery(apply: (delivery: NativeDelivery) => void) {
+  return (message: unknown) => {
+    const delivery = parseDelivery(message)
+
+    if (delivery) apply(delivery)
+  }
+}
+
 function createPaintAnnouncer() {
   let frames = new Set<number>()
   let is_open = false
@@ -177,10 +189,8 @@ export function createNativeMeasurer(): Measurer {
     fallback.start(report)
   }
 
-  function apply(message: unknown) {
-    const delivery = parseDelivery(message)
-
-    if (!report || !sinks.snapshot || !delivery) return
+  function apply(delivery: NativeDelivery) {
+    if (!report || !sinks.snapshot) return
     if (last_revision !== undefined && delivery.revision <= last_revision) return
 
     const { status_chip, ...measurement } = delivery.report
@@ -194,9 +204,11 @@ export function createNativeMeasurer(): Measurer {
     sinks.snapshot(measurement, delivery.cause, () => paint.announce(delivery.revision))
   }
 
+  const receive = onParsedDelivery(apply)
+
   function readSnapshot() {
     getSnapshot()
-      .then(apply)
+      .then(receive)
       .catch(() => {})
   }
 
@@ -204,11 +216,13 @@ export function createNativeMeasurer(): Measurer {
     report = on_measure
     sinks = { chip: on_chip, snapshot: on_snapshot }
 
-    apply(window.__LAYOUT_START__)
+    const layout_start = readLayoutStart()
+
+    if (layout_start) apply(layout_start)
 
     if (!has_plugin_reported) silence_timer = setTimeout(startFallback, PLUGIN_SILENCE_MS)
 
-    unlisten = listenToLayoutPlugin(apply)
+    unlisten = listenToLayoutPlugin(receive)
     readSnapshot()
   }
 
