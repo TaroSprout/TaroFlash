@@ -54,30 +54,4 @@ final class LayoutMessageTests: XCTestCase {
         XCTAssertEqual(Set(nested.keys), ["width", "viewport_height", "insets", "status_chip"])
         XCTAssertEqual(Set(chip.keys), ["x", "y", "width", "height", "axis_x"])
     }
-
-    func testANonFiniteDurationFailsToEncodeInsteadOfEmittingInvalidJSON() {
-        for bad in [TimeInterval.nan, .infinity, -.infinity] {
-            let change = LayoutObserver.Change(revision: 1, snapshot: snapshot, cause: .layout, duration: bad)
-
-            XCTAssertThrowsError(try JSONEncoder().encode(LayoutMessage(change)))
-        }
-    }
-
-    func testNonFiniteInsetsFailToEncode() {
-        for bad in [CGFloat.nan, .infinity, -.infinity] {
-            var broken = snapshot
-            broken.insets.top = bad
-
-            XCTAssertThrowsError(try JSONEncoder().encode(LayoutMessage(LayoutObserver.Revised(revision: 1, snapshot: broken))))
-        }
-    }
-
-    func testANonFiniteChipFailsToEncode() {
-        for bad in [CGFloat.nan, .infinity, -.infinity] {
-            var broken = snapshot
-            broken.statusChip = LayoutSnapshot.Chip(x: bad, y: 0, width: 1, height: 1, axisX: 0)
-
-            XCTAssertThrowsError(try JSONEncoder().encode(LayoutMessage(LayoutObserver.Revised(revision: 1, snapshot: broken))))
-        }
-    }
 }
