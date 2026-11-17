@@ -5,7 +5,7 @@ import LogoutApp from '@/components/taro-phone/apps/logout-app.vue'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/utils/ui/media-query', () => ({
   useMatchMedia: () => ({ value: false })
 }))
 

@@ -1,5 +1,5 @@
 import { computed, ref, toValue, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
-import { useMediaQuery } from '@/composables/ui/media-query'
+import { useMediaQuery } from '@/utils/ui/media-query'
 import type {
   AnchoredPlacement,
   BasePlacement,

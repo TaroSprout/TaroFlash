@@ -5,7 +5,7 @@ import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import TaroPhoneIndex from '@/components/taro-phone/index.vue'
 
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/utils/ui/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: () => ({ value: false })
 }))

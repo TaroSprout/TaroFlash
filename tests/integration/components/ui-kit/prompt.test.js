@@ -24,7 +24,7 @@ vi.mock('@floating-ui/vue', async (importOriginal) => ({
   autoUpdate: vi.fn(() => () => {})
 }))
 
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/utils/ui/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: vi.fn(() => ({ value: false }))
 }))

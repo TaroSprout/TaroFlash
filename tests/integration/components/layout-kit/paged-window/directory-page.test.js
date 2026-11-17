@@ -5,7 +5,7 @@ import { motionStoreStub } from '@tests/fixtures/motion'
 import DirectoryPage from '@/components/layout-kit/paged-window/directory-page.vue'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
 
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/utils/ui/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: () => ({ value: false })
 }))

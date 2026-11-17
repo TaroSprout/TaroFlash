@@ -14,7 +14,7 @@ vi.mock('@/composables/ui/gestures', () => ({ useGestures: () => ({ register: mo
 // `mockCoarse` is a plain container so it can be assigned inside vi.hoisted
 // (where Vue's `ref` is not yet importable). The real ref is created below.
 const { mockCoarse } = vi.hoisted(() => ({ mockCoarse: { ref: null } }))
-vi.mock('@/composables/ui/media-query', () => ({ useMatchMedia: () => mockCoarse.ref }))
+vi.mock('@/utils/ui/media-query', () => ({ useMatchMedia: () => mockCoarse.ref }))
 
 const coarseRef = ref(false)
 mockCoarse.ref = coarseRef

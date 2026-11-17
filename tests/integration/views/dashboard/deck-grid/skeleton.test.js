@@ -6,7 +6,7 @@ const { useMatchMediaMock } = vi.hoisted(() => ({
   useMatchMediaMock: vi.fn()
 }))
 
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/utils/ui/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: useMatchMediaMock
 }))

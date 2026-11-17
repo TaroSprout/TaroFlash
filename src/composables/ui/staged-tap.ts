@@ -1,5 +1,5 @@
 import { onScopeDispose, ref } from 'vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/utils/ui/media-query'
 import { useMotionStore } from '@/stores/motion'
 import { BUTTON_TAP_DURATION, playButtonSweep, playButtonTap } from '@/utils/animations/button-tap'
 import { emitSfx } from '@/sfx/bus'

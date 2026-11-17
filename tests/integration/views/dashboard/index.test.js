@@ -76,7 +76,7 @@ vi.mock('@/composables/deck/settings-modal', () => ({
   useDeckSettingsModal: () => ({ open: vi.fn() })
 }))
 
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/utils/ui/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: () => ref(true)
 }))

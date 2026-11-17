@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import UiBurst from '@/components/ui-kit/burst.vue'
 import UiImage from '@/components/ui-kit/image.vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/utils/ui/media-query'
 import { useStagedTap } from '@/composables/ui/staged-tap'
 
 type AppShellProps = {

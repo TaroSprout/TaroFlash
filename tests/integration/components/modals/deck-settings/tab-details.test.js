@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { defineComponent, h, reactive, ref, computed, useAttrs } from 'vue'
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/utils/ui/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: () => ({ value: false })
 }))

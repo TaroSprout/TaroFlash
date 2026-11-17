@@ -1,6 +1,6 @@
 import { computed, inject, provide, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import { useColumnWidth } from '@/composables/ui/column-width'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/utils/ui/media-query'
 
 /**
  * The welcome page's responsive width tier, split at two boundaries: `desktop`

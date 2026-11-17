@@ -2,10 +2,10 @@ import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 
-vi.mock('@/composables/ui/media-query')
+vi.mock('@/utils/ui/media-query')
 
 import { useMotionStore } from '@/stores/motion'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/utils/ui/media-query'
 import { MOTION_TIER_FACTORS } from '@/utils/motion/tier'
 
 function setHardware({ device_memory, cores }) {

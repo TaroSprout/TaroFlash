@@ -19,7 +19,7 @@ const { coarseRef, mockEmitSfx, mockPlayButtonTap, mockPlayButtonSweep } = vi.ho
   }
 })
 
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/utils/ui/media-query', () => ({
   useMatchMedia: () => coarseRef
 }))
 

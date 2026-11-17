@@ -14,7 +14,7 @@ const { mockLock, mockUnlock, mockRegister, mockClearScope, mockDispose, contain
   })
 )
 
-vi.mock('@/composables/ui/scroll-lock', () => ({
+vi.mock('@/utils/ui/scroll-lock', () => ({
   useScrollLock: (container) => {
     containers.push(container)
     return { lock: mockLock, unlock: mockUnlock }
