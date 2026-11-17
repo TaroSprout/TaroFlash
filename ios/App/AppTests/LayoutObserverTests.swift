@@ -434,11 +434,21 @@ final class LayoutObserverTests: XCTestCase {
         XCTAssertEqual(host.layoutRequests, before + 1)
     }
 
-    func testActivatingAnotherSceneDoesNothing() throws {
+    func testANonSceneNotificationDoesNothing() throws {
         try attachToActiveScene()
         let before = host.layoutRequests
 
         center.post(name: UIScene.didActivateNotification, object: NSObject())
+
+        XCTAssertEqual(host.layoutRequests, before)
+    }
+
+    func testActivatingASceneTheHostIsNotInDoesNothing() throws {
+        attachWithoutAScene()
+        let scene = try XCTUnwrap(activeScene)
+        let before = host.layoutRequests
+
+        center.post(name: UIScene.didActivateNotification, object: scene)
 
         XCTAssertEqual(host.layoutRequests, before)
     }

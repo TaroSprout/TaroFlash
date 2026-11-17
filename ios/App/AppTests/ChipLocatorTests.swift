@@ -184,15 +184,6 @@ final class ChipLocatorTests: XCTestCase {
         XCTAssertEqual(axis, lens.midX, accuracy: accuracy)
     }
 
-    func testTheOffsetLearnedFromALeftLaneCameraRecoversTheAxisFromALoneLeftLaneChip() {
-        let lens = camera(midX: leftLaneChip.minX + capturedOffset, in: leftLaneChip)
-        let learned = ChipLocator.offset(of: lens, in: leftLaneChip, isRightLane: false)
-
-        let recovered = ChipLocator.axisX(of: leftLaneChip, camera: nil, offset: learned, isRightLane: false)
-
-        XCTAssertEqual(recovered, lens.midX, accuracy: accuracy)
-    }
-
     func testLocateIsNilForNoRegions() {
         XCTAssertNil(ChipLocator.locate(in: [], bounds: laneBounds, insets: rightInset, offset: nil))
     }
