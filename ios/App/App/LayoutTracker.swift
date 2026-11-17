@@ -42,6 +42,10 @@ struct LayoutTracker {
         regions: () -> [CGRect]
     ) -> Change? {
         guard bounds.width > 0, bounds.height > 0 else { return nil }
+        guard
+            bounds.width.isFinite, bounds.height.isFinite,
+            insets.top.isFinite, insets.right.isFinite, insets.bottom.isFinite, insets.left.isFinite
+        else { return nil }
 
         let location = locateChip(bounds: bounds, insets: insets, isActive: isActive, regions: regions)
 
