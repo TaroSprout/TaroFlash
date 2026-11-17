@@ -136,10 +136,10 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func didPaint(_ call: CAPPluginCall) {
-        let revision = call.getInt("revision")
+        guard let revision = call.getInt("revision") else { return call.reject("didPaint requires a revision") }
 
         Task { @MainActor [weak self] in
-            if let revision = revision { self?.recordPaint(revision) }
+            self?.recordPaint(revision)
 
             call.resolve()
         }
