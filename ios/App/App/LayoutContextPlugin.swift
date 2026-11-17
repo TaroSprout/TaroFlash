@@ -12,7 +12,8 @@ enum StatusChip {
 
         let largest = regions.max { $0.width * $0.height < $1.width * $1.height }
 
-        guard let chip = largest, regions.allSatisfy({ chip.contains($0) }) else { return nil }
+        guard let chip = largest else { return nil }
+        guard regions.allSatisfy(chip.contains) else { return nil }
 
         return chip
     }
@@ -52,13 +53,17 @@ enum StatusChip {
         return isRightLane ? chip.maxX - offset : chip.minX + offset
     }
 
-    static func make(frame: CGRect, axisX: CGFloat? = nil) -> [String: Any] { ChipRecord.make(frame: frame, axisX: axisX) }
+    static func make(frame: CGRect, axisX: CGFloat? = nil) -> [String: Any] {
+        ChipRecord.make(frame: frame, axisX: axisX)
+    }
 
     static func axisX(from value: Any?) -> CGFloat? { ChipRecord.axisX(from: value) }
 
     static func frame(from value: Any?) -> CGRect? { ChipRecord.frame(from: value) }
 
-    static func withDuration(_ report: [String: Any], _ duration: TimeInterval) -> [String: Any] { ChipRecord.withDuration(report, duration) }
+    static func withDuration(_ report: [String: Any], _ duration: TimeInterval) -> [String: Any] {
+        ChipRecord.withDuration(report, duration)
+    }
 
     static func without(_ report: [String: Any]) -> [String: Any] { ChipRecord.without(report) }
 }
@@ -74,13 +79,17 @@ enum ChipRecord {
             "height": Double(frame.height)
         ]
 
-        if let axisX = axisX, axisX.isFinite { chip[StatusChip.axisKey] = Double(axisX) }
+        if let axisX = axisX {
+            if axisX.isFinite { chip[StatusChip.axisKey] = Double(axisX) }
+        }
 
         return chip
     }
 
     static func axisX(from value: Any?) -> CGFloat? {
-        guard let record = value as? [String: Any], let axis = record[StatusChip.axisKey] as? Double, axis.isFinite else { return nil }
+        guard let record = value as? [String: Any] else { return nil }
+        guard let axis = record[StatusChip.axisKey] as? Double else { return nil }
+        guard axis.isFinite else { return nil }
 
         return CGFloat(axis)
     }
@@ -97,7 +106,8 @@ enum ChipRecord {
     }
 
     static func withDuration(_ report: [String: Any], _ duration: TimeInterval) -> [String: Any] {
-        guard duration > 0, duration.isFinite, var chip = report[StatusChip.reportKey] as? [String: Any] else { return report }
+        guard duration > 0, duration.isFinite else { return report }
+        guard var chip = report[StatusChip.reportKey] as? [String: Any] else { return report }
 
         var timed = report
         chip[StatusChip.durationKey] = Double(duration)
@@ -118,7 +128,8 @@ enum ChipOffset {
     static let defaultsKey = "LayoutContext.chipOffset"
 
     static func load(from defaults: UserDefaults) -> CGFloat? {
-        guard let value = defaults.object(forKey: defaultsKey) as? Double, value.isFinite, value > 0 else { return nil }
+        guard let value = defaults.object(forKey: defaultsKey) as? Double else { return nil }
+        guard value.isFinite, value > 0 else { return nil }
 
         return CGFloat(value)
     }
@@ -160,14 +171,16 @@ enum LayoutReport {
 
         if let chip = chip { report[StatusChip.reportKey] = StatusChip.make(frame: chip, axisX: axisX) }
 
-        if let height = viewportHeight, height.isFinite, height > 0 { report[viewportHeightKey] = Double(height) }
+        if let height = viewportHeight {
+            if height.isFinite, height > 0 { report[viewportHeightKey] = Double(height) }
+        }
 
         return report
     }
 
     static func startScriptSource(for report: [String: Any]) -> String? {
-        guard JSONSerialization.isValidJSONObject(report),
-              let data = try? JSONSerialization.data(withJSONObject: report),
+        guard JSONSerialization.isValidJSONObject(report) else { return nil }
+        guard let data = try? JSONSerialization.data(withJSONObject: report),
               let json = String(data: data, encoding: .utf8) else { return nil }
 
         return "window.__LAYOUT_START__ = \(json);"
@@ -202,9 +215,10 @@ enum SavedLayout {
     private static let insetEdges = ["top", "right", "bottom", "left"]
 
     static func report(from value: Any?) -> [String: Any]? {
-        guard let record = value as? [String: Any],
-              let width = record["width"] as? Double, width.isFinite, width > 0,
-              let insets = record["insets"] as? [String: Any] else { return nil }
+        guard let record = value as? [String: Any] else { return nil }
+        guard let width = record["width"] as? Double else { return nil }
+        guard width.isFinite, width > 0 else { return nil }
+        guard let insets = record["insets"] as? [String: Any] else { return nil }
 
         let edges = insetEdges.compactMap { insets[$0] as? Double }
 
@@ -253,8 +267,11 @@ final class StatusChipReader {
 
         refresh(in: view)
 
-        guard let reading = lastReading,
-              StatusChip.isPlausible(reading.frame, bounds: view.bounds, insets: view.safeAreaInsets) else {
+        guard let reading = lastReading else {
+            lastReading = nil
+            return nil
+        }
+        guard StatusChip.isPlausible(reading.frame, bounds: view.bounds, insets: view.safeAreaInsets) else {
             lastReading = nil
             return nil
         }
@@ -281,8 +298,10 @@ final class StatusChipReader {
         let isRightLane = insets.right > 0
         let camera = StatusChip.camera(in: chip, from: regions)
 
-        if StatusChip.isPlausible(chip, bounds: view.bounds, insets: insets), let camera = camera {
-            ChipOffset.save(StatusChip.offset(of: camera, in: chip, isRightLane: isRightLane), to: defaults)
+        if StatusChip.isPlausible(chip, bounds: view.bounds, insets: insets) {
+            if let camera = camera {
+                ChipOffset.save(StatusChip.offset(of: camera, in: chip, isRightLane: isRightLane), to: defaults)
+            }
         }
 
         let axis = StatusChip.axisX(
@@ -426,7 +445,6 @@ final class ChipRetry {
     }
 }
 
-
 final class ReportSender {
     private(set) var last: [String: Any]?
     var onPageReport: (() -> Void)?
@@ -476,7 +494,8 @@ final class LayoutReporter {
     }
 
     func currentReport() -> [String: Any]? {
-        guard let view = hostView, view.window != nil, view.bounds.width > 0 else { return nil }
+        guard let view = hostView else { return nil }
+        guard view.window != nil, view.bounds.width > 0 else { return nil }
 
         let chip = chipReader.current(in: view, isTransitioning: isTransitioning)
 
@@ -523,7 +542,9 @@ final class LayoutReporter {
     }
 
     private func retryChip() -> Bool {
-        guard !isTransitioning, let report = currentReport(), report[StatusChip.reportKey] != nil else { return false }
+        guard !isTransitioning else { return false }
+        guard let report = currentReport() else { return false }
+        guard report[StatusChip.reportKey] != nil else { return false }
 
         let isSame = LayoutReport.isSameLayout(report, as: sender.last)
         sender.send(report, as: isSame ? LayoutReport.chipEvent : LayoutReport.measureEvent, persist: true)
@@ -576,8 +597,18 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
 
     override public func load() {
         let center = NotificationCenter.default
-        center.addObserver(self, selector: #selector(willNavigate(_:)), name: .capacitorDecidePolicyForNavigationAction, object: nil)
-        center.addObserver(self, selector: #selector(sceneDidActivate(_:)), name: UIScene.didActivateNotification, object: nil)
+        center.addObserver(
+            self,
+            selector: #selector(willNavigate(_:)),
+            name: .capacitorDecidePolicyForNavigationAction,
+            object: nil
+        )
+        center.addObserver(
+            self,
+            selector: #selector(sceneDidActivate(_:)),
+            name: UIScene.didActivateNotification,
+            object: nil
+        )
     }
 
     deinit {
@@ -612,8 +643,8 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc private func willNavigate(_ notification: Notification) {
-        guard let action = notification.object as? WKNavigationAction,
-              action.targetFrame?.isMainFrame == true else { return }
+        guard let action = notification.object as? WKNavigationAction else { return }
+        guard action.targetFrame?.isMainFrame == true else { return }
 
         if isAwaitingLaunchNavigation {
             isAwaitingLaunchNavigation = false
@@ -627,8 +658,9 @@ public class LayoutContextPlugin: CAPPlugin, CAPBridgedPlugin {
         guard let scene = notification.object as? UIScene else { return }
 
         DispatchQueue.main.async {
-            guard let view = self.reporter.hostView, view.window?.windowScene === scene,
-                  let report = self.reporter.currentReport() else { return }
+            guard let view = self.reporter.hostView else { return }
+            guard view.window?.windowScene === scene else { return }
+            guard let report = self.reporter.currentReport() else { return }
 
             self.sender.send(report, as: LayoutReport.measureEvent, persist: true)
         }

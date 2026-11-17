@@ -16,6 +16,7 @@
     "build-only": "vp build",
     "type-check": "vue-tsc --build --force",
     "lint": "oxlint",
+    "lint:swift": "swiftlint lint --strict",
     "format": "vp fmt src/",
     "copy-tbd:check": "node scripts/copy-tbd-check.mjs",
     "guards": "node scripts/guards/run.ts",

@@ -10,7 +10,10 @@ final class LayoutReportTests: XCTestCase {
         let report = LayoutFixtures.report()
 
         XCTAssertEqual(Set(report.keys), ["width", "insets"])
-        XCTAssertEqual(Set(LayoutFixtures.insetsDict(report)?.keys.map { $0 } ?? []), ["top", "right", "bottom", "left"])
+        XCTAssertEqual(
+            Set(LayoutFixtures.insetsDict(report)?.keys.map { $0 } ?? []),
+            ["top", "right", "bottom", "left"]
+        )
     }
 
     func testMakeConvertsWidthToDouble() {
