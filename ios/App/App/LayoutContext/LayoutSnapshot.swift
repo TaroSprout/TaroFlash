@@ -8,22 +8,7 @@ struct LayoutSnapshot: Codable, Equatable {
         var left: CGFloat
     }
 
-    struct Chip: Codable, Equatable {
-        var x: CGFloat
-        var y: CGFloat
-        var width: CGFloat
-        var height: CGFloat
-        var axisX: CGFloat
-
-        var isFinite: Bool {
-            return [x, y, width, height, axisX].allSatisfy { $0.isFinite }
-        }
-
-        enum CodingKeys: String, CodingKey {
-            case x, y, width, height
-            case axisX = "axis_x"
-        }
-    }
+    typealias Chip = LayoutChip
 
     var width: CGFloat
     var viewportHeight: CGFloat
@@ -34,5 +19,22 @@ struct LayoutSnapshot: Codable, Equatable {
         case width, insets
         case viewportHeight = "viewport_height"
         case statusChip = "status_chip"
+    }
+}
+
+struct LayoutChip: Codable, Equatable {
+    var x: CGFloat
+    var y: CGFloat
+    var width: CGFloat
+    var height: CGFloat
+    var axisX: CGFloat
+
+    var isFinite: Bool {
+        return [x, y, width, height, axisX].allSatisfy { $0.isFinite }
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case x, y, width, height
+        case axisX = "axis_x"
     }
 }

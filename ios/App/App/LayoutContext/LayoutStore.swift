@@ -29,15 +29,23 @@ struct LayoutStore {
     }
 
     func loadOffset() -> CGFloat? {
-        guard let value = defaults.object(forKey: Self.offsetKey) as? Double, value.isFinite, value > 0 else { return nil }
+        guard let value = defaults.object(forKey: Self.offsetKey) as? Double else { return nil }
 
-        return CGFloat(value)
+        let offset = CGFloat(value)
+
+        guard Self.isUsableOffset(offset) else { return nil }
+
+        return offset
     }
 
     func saveOffset(_ offset: CGFloat) {
-        guard offset.isFinite, offset > 0 else { return }
+        guard Self.isUsableOffset(offset) else { return }
 
         defaults.set(Double(offset), forKey: Self.offsetKey)
+    }
+
+    private static func isUsableOffset(_ offset: CGFloat) -> Bool {
+        return offset.isFinite && offset > 0
     }
 
     private static func isUsable(_ snapshot: LayoutSnapshot) -> Bool {
