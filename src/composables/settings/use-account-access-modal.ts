@@ -1,5 +1,4 @@
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
-import { useOverlay } from '@/overlay'
+import { dialogCardPlacement, useOverlay } from '@/overlay'
 import AccountAccessModal from '@/views/settings/account-access/index.vue'
 
 /** Opens the email/password/Google account-access modal from the settings aside. */

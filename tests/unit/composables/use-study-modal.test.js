@@ -1,4 +1,4 @@
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
+import { dialogCardPlacement } from '@/overlay/placement/dialog-card'
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { useStudyModal } from '@/views/study-session/composables/study-modal'
 import StudySession from '@/views/study-session/index.vue'

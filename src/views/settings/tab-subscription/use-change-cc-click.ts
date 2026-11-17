@@ -1,4 +1,3 @@
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ChangeCcModal, { type ChangeCardResponse } from './change-cc-modal.vue'
@@ -7,7 +6,7 @@ import {
   useSetDefaultPaymentMethodMutation,
   useDetachPaymentMethodMutation
 } from '@/api/billing'
-import { useOverlay } from '@/overlay'
+import { dialogCardPlacement, useOverlay } from '@/overlay'
 import { useNoticeStore } from '@/stores/notice-store'
 
 /**

@@ -1,7 +1,6 @@
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import { computed, ref, shallowRef } from 'vue'
 import { emitSfx } from '@/sfx/bus'
-import { useOverlay } from '@/overlay'
+import { dialogCardPlacement, useOverlay } from '@/overlay'
 import type { CardListController } from '@/views/deck/composables'
 import { mobileCardEditorKey } from './mobile-card-editor-key'
 import MobileEditor from './index.vue'

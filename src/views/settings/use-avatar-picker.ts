@@ -1,7 +1,6 @@
-import { dialogCardPlacement } from '@/components/layout-kit/dialog-card/placement'
 import AvatarPickerModal from '@/components/member/avatar-picker-modal.vue'
 import type { MemberEditor } from '@/composables/member/editor'
-import { useOverlay } from '@/overlay'
+import { dialogCardPlacement, useOverlay } from '@/overlay'
 
 /** Opens the avatar picker and stages the chosen avatar onto the member editor's cover. */
 export function useAvatarPicker(editor: MemberEditor) {
