@@ -48,7 +48,7 @@ function open(): void {
     closable: false,
     actions: [
       { label: recover_label, onClick: onRecover },
-      { label: sign_out_label, onClick: () => session.logout(), closesOnClick: true }
+      { label: sign_out_label, onClick: () => {}, closesOnClick: true }
     ],
     onDismiss
   })
@@ -63,7 +63,7 @@ function dismiss(): void {
 
 function onDismiss(): void {
   panel = null
-  if (member.pending_deletion) session.logout()
+  session.logout()
 }
 
 async function onRecover(): Promise<void> {
