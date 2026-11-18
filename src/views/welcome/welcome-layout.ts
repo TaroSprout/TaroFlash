@@ -1,5 +1,5 @@
 import { computed, inject, provide, type ComputedRef, type InjectionKey } from 'vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/composables/ui'
 
 /**
  * The welcome page's responsive width tier, split at two boundaries: `desktop`

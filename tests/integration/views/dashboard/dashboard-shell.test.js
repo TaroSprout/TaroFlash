@@ -2,7 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { createApp, h } from 'vue'
 import DashboardShell from '@/views/dashboard/dashboard-shell.vue'
-import { providePageAnchor } from '@/views/app-shell/composables/page-anchor'
+import { providePageAnchor } from '@/composables/page-anchor'
 
 function mountShell(slots) {
   return mount(DashboardShell, { slots })

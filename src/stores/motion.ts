@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/composables/ui'
 import {
   MOTION_TIER_FACTORS,
   tierFromSignals,

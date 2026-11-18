@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import AppShell from '@/components/taro-phone/app-shell.vue'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
-import { useFeedbackModal } from '@/composables/feedback/use-feedback-modal'
+import { useFeedbackModal } from '@/composables/feedback'
 
 const { t } = useI18n()
 const phone = useTaroPhoneStore()

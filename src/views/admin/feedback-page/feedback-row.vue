@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import MemberPolaroid from '@/components/member/member-polaroid.vue'
+import { MemberPolaroid } from '@/components/member'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import UiToggle from '@/components/ui-kit/toggle.vue'
 import UiSelectMenu from '@/components/ui-kit/select-menu.vue'

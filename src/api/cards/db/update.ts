@@ -1,7 +1,7 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
 import { isoNow } from '@/utils/date'
-import { uploadImage, insertMedia } from '@/api/media/db'
+import { uploadImage, insertMedia } from '@/api/media'
 import { useMemberStore } from '@/stores/member'
 import { hashFile } from '@/utils/hash'
 import { buildCardPayload } from '@/utils/card/payload'

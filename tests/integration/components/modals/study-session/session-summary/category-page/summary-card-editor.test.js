@@ -6,14 +6,18 @@ import SummaryCardEditor from '@/views/study-session/session-summary/category-pa
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
-vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
+vi.mock('@/sfx/bus', async (importOriginal) => ({
+  ...(await importOriginal()),
+  emitSfx: mockEmitSfx
+}))
 
 const { mockRegisterSummaryEditor, mockUnregisterSummaryEditor } = vi.hoisted(() => ({
   mockRegisterSummaryEditor: vi.fn(),
   mockUnregisterSummaryEditor: vi.fn()
 }))
 
-vi.mock('@/views/study-session/composables/session-controller', () => ({
+vi.mock('@/views/study-session/composables/session-controller', async (importOriginal) => ({
+  ...(await importOriginal()),
   useInjectedStudySessionController: () => ({
     registerSummaryEditor: mockRegisterSummaryEditor,
     unregisterSummaryEditor: mockUnregisterSummaryEditor

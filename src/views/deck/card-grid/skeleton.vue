@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import Card from '@/components/card/index.vue'
 import { SKELETON_COVER } from '@/utils/cover'
-import { useCardGrid } from './use-card-grid'
-import { type CardGridSize } from '@/views/deck/composables/view-shell'
+import { useCardGrid, type CardGridSize } from '@/composables/card'
 
 type CardGridSkeletonProps = {
   shimmer?: boolean

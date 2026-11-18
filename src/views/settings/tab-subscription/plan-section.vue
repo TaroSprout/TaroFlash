@@ -7,7 +7,7 @@ import PlanActions from './plan-actions.vue'
 import PaidFeatures from './paid-features.vue'
 import type { useSubscriptionQuery } from '@/api/billing'
 import { useMemberStore } from '@/stores/member'
-import { useSubscriptionLabels } from '@/composables/billing/subscription-labels'
+import { useSubscriptionLabels } from '@/composables/billing'
 import { PLANS } from '@/config/plans'
 
 type SubscriptionQuery = ReturnType<typeof useSubscriptionQuery>

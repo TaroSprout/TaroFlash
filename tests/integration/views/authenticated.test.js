@@ -5,7 +5,7 @@ import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada, useQueryCache } from '@pinia/colada'
 import AuthenticatedView from '@/views/app-shell/authenticated.vue'
 import { useOverlayStore } from '@/stores/overlay-stack'
-import { usePageAnchorClaim } from '@/views/app-shell/composables/page-anchor'
+import { usePageAnchorClaim } from '@/composables/page-anchor'
 
 const FakeRouteComponent = defineComponent({
   name: 'FakeRouteComponent',

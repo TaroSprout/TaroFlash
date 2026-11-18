@@ -5,7 +5,7 @@ import UiOptionGroup from '@/components/ui-kit/option-group.vue'
 import UiTextarea from '@/components/ui-kit/textarea.vue'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/composables/ui'
 import { cardImportKey, type CardImportSource } from '@/views/deck/composables/card-import'
 
 const { t } = useI18n()

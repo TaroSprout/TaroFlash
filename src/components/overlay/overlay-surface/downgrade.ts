@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import type { Ref } from 'vue'
-import { useMatchMedia, type BreakpointKey } from '@/composables/ui/media-query'
+import { useMatchMedia, type BreakpointKey } from '@/composables/ui'
 
 export type OverlayDowngrade = {
   data_below_w: BreakpointKey | undefined

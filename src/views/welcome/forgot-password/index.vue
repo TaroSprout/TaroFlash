@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from 'vue'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
-import DialogCardPager from '@/components/layout-kit/dialog-card/dialog-card-pager.vue'
+import { DialogCardPager } from '@/components/layout-kit/dialog-card'
 import ForgotPasswordForm from './form.vue'
 import ForgotPasswordSuccess from './success.vue'
-import { useForgotPasswordActions } from '@/composables/auth/use-forgot-password-actions'
+import { useForgotPasswordActions } from '@/composables/auth'
 import { useI18n } from 'vue-i18n'
 import { emitSfx } from '@/sfx/bus'
 import { useOverlayContext } from '@/composables/overlay/overlay-context'

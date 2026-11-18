@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import GridItem from './grid-item.vue'
-import { useCardGrid } from './use-card-grid'
+import { useCardGrid } from '@/composables/card'
 import { cardEditorKey, cardSearchKey, type CardWithClientId } from '@/views/deck/composables'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useWindowVirtualizer, defaultRangeExtractor } from '@tanstack/vue-virtual'
-import { useParentScrollMargin } from '@/composables/ui/parent-scroll-margin'
+import { useParentScrollMargin, useGridReflow, usePressHold } from '@/composables/ui'
 import { useReorderDrag } from '@/composables/use-reorder-drag'
-import { useGridReflow } from '@/composables/ui/grid-reflow'
-import { usePressHold } from '@/composables/ui/press-hold'
 import { liftListItem, dropListItem } from '@/utils/animations/list-item'
 
 type VisibleItem = { index: number; card: CardWithClientId; x: number; y: number }

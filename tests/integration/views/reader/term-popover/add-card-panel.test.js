@@ -24,7 +24,8 @@ const {
   emitSfxMock: vi.fn()
 }))
 
-vi.mock('@/api/decks', () => ({
+vi.mock('@/api/decks', async (importOriginal) => ({
+  ...(await importOriginal()),
   useMemberDecksQuery: () => ({ data: decksDataRef })
 }))
 
@@ -49,6 +50,7 @@ vi.mock('@/composables/card', () => ({
   // image_editing is true), which pulls these from the composable barrel —
   // the module graph resolves regardless of whether that branch renders here.
   CARD_IMAGE_MAX_BYTES: 2 * 1024 * 1024,
+  useImageReveal: () => ({ decoded: { value: true }, onLoad: vi.fn() }),
   useFaceImageUpload: () => ({
     accept: { value: '' },
     onFileChange: vi.fn(),

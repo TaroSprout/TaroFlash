@@ -27,7 +27,8 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({ name: 'dashboard', params: {} })
 }))
 
-vi.mock('@/composables/deck/editor', () => ({
+vi.mock('@/composables/deck/editor', async (importOriginal) => ({
+  ...(await importOriginal()),
   useDeckEditor: () => ({
     deleting: mockDeletingRef,
     resetting_reviews: ref(false),

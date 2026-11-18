@@ -1,6 +1,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, toValue, watch } from 'vue'
 import type { MaybeRefOrGetter, Ref, ShallowRef } from 'vue'
-import { useStagedTap } from '@/composables/ui/staged-tap'
+import { useStagedTap } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import { tap as hapticTap } from '@/platform/haptics'
 import { cleanTerm, markTermInSentence, type SentenceWords } from '@/utils/transcript'

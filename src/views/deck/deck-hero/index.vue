@@ -8,7 +8,7 @@ import ModeImport from '@/views/deck/mode-toolbar/mode-import.vue'
 import { computed, inject } from 'vue'
 import { cardEditorKey } from '@/views/deck/composables'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/composables/ui'
 import {
   scaleFadeEnter,
   scaleFadeLeave,

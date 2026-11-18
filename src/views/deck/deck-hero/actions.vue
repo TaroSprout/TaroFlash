@@ -5,7 +5,7 @@ import SearchBar from '@/views/deck/search-bar.vue'
 import { computed, inject, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { cardSearchKey, useCardEditMenu } from '@/views/deck/composables'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/composables/ui'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 
 type ActionsProps = {

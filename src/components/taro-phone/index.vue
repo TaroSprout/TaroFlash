@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useShortcuts } from '@/composables/shortcuts'
 import { useOverlayStore } from '@/stores/overlay-stack'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/composables/ui'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
 import { emitSfx } from '@/sfx/bus'
 import TaroPhoneSm from '@/components/taro-phone/taro-phone-sm.vue'

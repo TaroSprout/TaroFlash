@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { useThemeStatusBarText } from '@/composables/ui/theme-status-bar-text'
+import { useThemeStatusBarText } from '@/composables/ui'
 import { useSessionStore } from '@/stores/session'
 import { onMounted, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSignupModal } from './signup/signup-modal'
 import { useResetPasswordModal } from './reset-password/reset-password-modal'
-import { captureReturnDestination } from '@/composables/auth/return-destination'
+import { captureReturnDestination } from '@/composables/auth'
 import { provideWelcomeLayout } from './welcome-layout'
 import Splash from './splash/index.vue'
 import SectionFeatures from './section-features/index.vue'

@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { inject } from 'vue'
-import MobileDock from '@/components/mobile-dock/mobile-dock.vue'
+import { MobileDock, useMobileDock } from '@/components/mobile-dock'
 import CrossfadeResize from '@/components/layout-kit/crossfade-resize.vue'
 import MobilePageSettings from './page-settings.vue'
 import FooterActions from './footer-actions.vue'
 import FooterBulkActions from './footer-bulk-actions.vue'
 import FooterImport from './footer-import.vue'
-import { useMobileDock } from '@/components/mobile-dock/use-mobile-dock'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { cardEditorKey } from '@/views/deck/composables'
 

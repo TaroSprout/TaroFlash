@@ -3,7 +3,7 @@ import { shallowMount } from '@vue/test-utils'
 import { ref } from 'vue'
 
 const { useCardGridMock } = vi.hoisted(() => ({ useCardGridMock: vi.fn() }))
-vi.mock('@/views/deck/card-grid/use-card-grid', async (importOriginal) => {
+vi.mock('@/composables/card/use-card-grid', async (importOriginal) => {
   const actual = await importOriginal()
   useCardGridMock.mockImplementation(actual.useCardGrid)
   return { useCardGrid: (...args) => useCardGridMock(...args) }

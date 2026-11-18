@@ -3,7 +3,7 @@ import UiInput from '@/components/ui-kit/input.vue'
 import UiButton from '@/components/ui-kit/button.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import { useI18n } from 'vue-i18n'
-import type { ForgotPasswordFieldErrors } from '@/composables/auth/use-forgot-password-actions'
+import type { ForgotPasswordFieldErrors } from '@/composables/auth'
 
 type ForgotPasswordFormProps = {
   errors?: ForgotPasswordFieldErrors

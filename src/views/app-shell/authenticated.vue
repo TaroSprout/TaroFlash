@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import NavBar from '@/views/app-shell/nav-bar/index.vue'
 import TaroPhone from '@/components/taro-phone/index.vue'
-import MobileDockHost from '@/components/mobile-dock/mobile-dock-host.vue'
+import { MobileDockHost } from '@/components/mobile-dock'
 import RouteSkeleton from '@/views/app-shell/route-skeleton.vue'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 import { computed, onScopeDispose, watch } from 'vue'
@@ -9,11 +9,11 @@ import { useRoute } from 'vue-router'
 import { useQueryCache } from '@pinia/colada'
 import { onRefresh, setRefreshable } from '@/platform/refresh'
 import { useOverlayStore } from '@/stores/overlay-stack'
-import { providePageAnchor } from '@/views/app-shell/composables/page-anchor'
-import { useRouteTransition } from '@/composables/ui/route-transition'
-import { useResumeStudySession } from '@/views/study-session/composables/session-resume'
+import { providePageAnchor } from '@/composables/page-anchor'
+import { useRouteTransition } from '@/composables/ui'
+import { useResumeStudySession } from '@/views/study-session'
 import { useMemberStore } from '@/stores/member'
-import { usePendingDeletionNotice } from '@/composables/member/pending-deletion-notice'
+import { usePendingDeletionNotice } from '@/composables/member'
 
 const { show_skeleton_overlay, onSuspensePending, onSuspenseResolve, onLeave, onEnter } =
   useRouteTransition()

@@ -2,7 +2,7 @@
 import { computed, type CSSProperties } from 'vue'
 import UiDivider from '@/components/ui-kit/divider.vue'
 import SummaryCard from './summary-card.vue'
-import { useCardGrid } from '@/views/deck/card-grid/use-card-grid'
+import { useCardGrid } from '@/composables/card'
 import type { StudyCard } from '@/views/study-session/composables/session-engine'
 
 type CategorySectionProps = {

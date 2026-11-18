@@ -1,6 +1,6 @@
 import { onBeforeUnmount, watch, type Ref } from 'vue'
 import { emitSfx } from '@/sfx/bus'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/composables/ui'
 
 /**
  * Matches the "+4" gap fudge use-scroll.ts uses for its own page-size math,

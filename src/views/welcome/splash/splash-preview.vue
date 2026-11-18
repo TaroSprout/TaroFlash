@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import PinnedPreview from '@/components/deck/pinned-preview.vue'
-import DeckDesignPreview from '@/components/deck/deck-design-preview.vue'
+import { PinnedPreview, DeckDesignPreview } from '@/components/deck'
 import { ref } from 'vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 
 const is_below_lg = useMatchMedia('w<lg')

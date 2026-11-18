@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import SpinboxButton from './button.vue'
-import { useNumericInput } from '@/composables/ui/numeric-input'
+import { useNumericInput } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 
 type SpinboxProps = {

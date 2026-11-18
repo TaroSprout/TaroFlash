@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import DashboardActionsPanelShell from './shell.vue'
-import MemberPolaroid from '@/components/member/member-polaroid.vue'
+import { MemberPolaroid } from '@/components/member'
 </script>
 
 <template>

@@ -26,7 +26,7 @@ vi.mock('@/platform/auth', () => ({
   consumeOAuthPopupFlag: mocks.consumeOAuthPopupFlag
 }))
 
-vi.mock('@/composables/auth/return-destination', () => ({
+vi.mock('@/composables/auth', () => ({
   consumeReturnDestination: mocks.consumeReturnDestination
 }))
 

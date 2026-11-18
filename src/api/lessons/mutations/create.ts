@@ -1,7 +1,7 @@
 import { useMutation, useQueryCache } from '@pinia/colada'
 import { useMemberStore } from '@/stores/member'
 import uid from '@/utils/uid'
-import type { ChunkProgress } from '@/composables/audio-reader/audio-chunker'
+import type { ChunkProgress } from '@/composables/audio-reader'
 import { uploadLessonAudio, deleteLessonAudioPaths } from '../db/audio'
 import { startLessonTranscription } from '../db/ai'
 

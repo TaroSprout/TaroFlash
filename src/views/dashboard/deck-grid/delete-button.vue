@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button.vue'
-import { useDeckEditor } from '@/composables/deck/editor'
-import { useDeckDangerActions } from '@/composables/deck/danger-actions'
+import { useDeckEditor, useDeckDangerActions } from '@/composables/deck'
 
 type DeckGridDeleteButtonProps = {
   deck: Deck

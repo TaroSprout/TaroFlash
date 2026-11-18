@@ -20,7 +20,8 @@ const { mockRegisterActiveCard, mockUnregisterActiveCard } = vi.hoisted(() => ({
   mockUnregisterActiveCard: vi.fn()
 }))
 
-vi.mock('@/views/study-session/composables/session-controller', () => ({
+vi.mock('@/views/study-session/composables/session-controller', async (importOriginal) => ({
+  ...(await importOriginal()),
   useInjectedStudySessionController: () => ({
     registerActiveCard: mockRegisterActiveCard,
     unregisterActiveCard: mockUnregisterActiveCard

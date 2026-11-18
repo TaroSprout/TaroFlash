@@ -1,4 +1,4 @@
-import type { CardReviewResult } from '@/views/study-session/composables/session-engine'
+import type { CardReviewResult } from '@type/study-session'
 
 export type MaturityBand = 'forming' | 'familiar' | 'strong' | 'mastered'
 

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import FaceEditor from '@/components/card/face-editor.vue'
+import { FaceEditor } from '@/components/card'
 import { useI18n } from 'vue-i18n'
 import { inject, onMounted, ref, useTemplateRef } from 'vue'
 import { cardEditorKey, type CardWithClientId } from '@/views/deck/composables'
 import { emitSfx } from '@/sfx/bus'
-import { useWindowRefocusGuard } from '@/composables/ui/window-refocus-guard'
+import { useWindowRefocusGuard } from '@/composables/ui'
 import { expandListItemIn } from '@/utils/animations/list-item'
 import { useNoticeStore } from '@/stores/notice-store'
 

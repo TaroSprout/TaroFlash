@@ -3,9 +3,9 @@ import { ref } from 'vue'
 import {
   type StagedTapAnimate,
   type StagedTapPhase,
-  useStagedTap
-} from '@/composables/ui/staged-tap'
-import { useMatchMedia } from '@/composables/ui/media-query'
+  useStagedTap,
+  useMatchMedia
+} from '@/composables/ui'
 import type { SfxOptions } from '@/sfx/roles'
 
 type UiTappableProps = {

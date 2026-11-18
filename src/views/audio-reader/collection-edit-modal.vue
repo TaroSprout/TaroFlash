@@ -12,7 +12,7 @@ import {
 import { useNoticeStore } from '@/stores/notice-store'
 import { useAlert } from '@/composables/alert'
 import { useOverlayContext } from '@/composables/overlay/overlay-context'
-import { useUploadLessonModal } from '@/composables/audio-reader/upload-lesson-modal'
+import { useUploadLessonModal } from '@/composables/audio-reader'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import UiButton from '@/components/ui-kit/button.vue'
 import LessonCard from '@/views/audio-reader/lesson-card.vue'

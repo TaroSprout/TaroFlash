@@ -6,7 +6,7 @@ import { provideDialogCardViewport, type DialogCardViewport } from './dialog-car
 import UiButton from '@/components/ui-kit/button.vue'
 import OverlaySurface from '@/components/overlay/overlay-surface/index.vue'
 import { useOverlayContext } from '@/composables/overlay/overlay-context'
-import { useThemeStatusBarText } from '@/composables/ui/theme-status-bar-text'
+import { useThemeStatusBarText } from '@/composables/ui'
 import type { SfxOptions } from '@/sfx/roles'
 
 export type DialogCardSize = 'sm' | 'md' | 'lg'

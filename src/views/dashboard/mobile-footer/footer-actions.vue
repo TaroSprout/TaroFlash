@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button.vue'
 import { computed } from 'vue'
-import { useStudyModal } from '@/views/study-session/composables/study-modal'
+import { useStudyModal } from '@/views/study-session'
 import { useNewDeckAction } from '../composables/new-deck-action'
 import { totalDueCardCount } from '@/utils/deck/due'
 

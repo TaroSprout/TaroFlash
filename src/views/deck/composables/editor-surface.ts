@@ -1,5 +1,5 @@
 import { inject } from 'vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/composables/ui'
 import { cardEditorKey } from './list-controller'
 import { deckViewShellKey } from './view-shell'
 import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-editor'

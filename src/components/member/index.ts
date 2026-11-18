@@ -1,0 +1,6 @@
+export { default as AvatarImage } from './avatar-image.vue'
+export { default as AvatarPickerModal } from './avatar-picker-modal.vue'
+export { memberCoverBindings } from './cover'
+export { default as MemberBadge } from './member-badge.vue'
+export { default as MemberCard } from './member-card.vue'
+export { default as MemberPolaroid } from './member-polaroid.vue'

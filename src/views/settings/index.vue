@@ -5,14 +5,18 @@ import SettingsAside from './settings-aside.vue'
 import SettingsSaveButton from './settings-save-button.vue'
 import { settingsCloseKey } from './layout'
 import { emitSfx } from '@/sfx/bus'
-import { useMemberEditor, memberEditorKey } from '@/composables/member/editor'
+import {
+  useMemberEditor,
+  memberEditorKey,
+  useMemberDangerActions,
+  memberDangerActionsKey
+} from '@/composables/member'
 import { PAGE_META, type PageValue } from './pages'
-import { useMemberDangerActions, memberDangerActionsKey } from '@/composables/member/danger-actions'
-import type { WindowLayout } from '@/components/layout-kit/paged-window/layout'
+import type { WindowLayout } from '@/components/layout-kit/paged-window'
 import { useAlert } from '@/composables/alert'
 import { useOverlayContext } from '@/composables/overlay/overlay-context'
 import { useAvatarPicker } from './use-avatar-picker'
-import MemberCard from '@/components/member/member-card.vue'
+import { MemberCard } from '@/components/member'
 import UiPinnedCard from '@/components/ui-kit/pinned-card.vue'
 import PagedWindow, {
   type PagedWindowGroup,

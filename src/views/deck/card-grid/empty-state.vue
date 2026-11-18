@@ -6,8 +6,9 @@ import UiDropdownButton, {
 import UiIcon from '@/components/ui-kit/icon.vue'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useMatchMedia } from '@/composables/ui/media-query'
-import { deckViewShellKey, type CardGridSize } from '@/views/deck/composables/view-shell'
+import { useMatchMedia } from '@/composables/ui'
+import { deckViewShellKey } from '@/views/deck/composables/view-shell'
+import type { CardGridSize } from '@/composables/card'
 import { useEditorSurface } from '@/views/deck/composables'
 
 type EmptyStateProps = {
