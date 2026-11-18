@@ -13,7 +13,7 @@ import { providePageAnchor } from '@/composables/page-anchor'
 import { useRouteTransition } from '@/composables/ui'
 import { useResumeStudySession } from '@/views/study-session'
 import { useMemberStore } from '@/stores/member'
-import { usePendingDeletionNotice } from '@/composables/member'
+import PendingDeletionNotice from '@/views/app-shell/pending-deletion-notice.vue'
 
 const { show_skeleton_overlay, onSuspensePending, onSuspenseResolve, onLeave, onEnter } =
   useRouteTransition()
@@ -48,21 +48,6 @@ const page_scroll_style = computed(() => {
 const stopRefresh = onRefresh(async () => {
   await query_cache.invalidateQueries()
 })
-
-/**
- * A suspended (pending-deletion) member is admitted to the shell and sees
- * the route skeleton — the checkpoint no longer diverts them to welcome.
- * The restore dialog opens over that skeleton once the member row confirms
- * the pending state. `immediate` so a cold load on an already-suspended
- * member still fires when the row resolves.
- */
-watch(
-  () => member.pending_deletion,
-  (pending) => {
-    if (pending) usePendingDeletionNotice().open()
-  },
-  { immediate: true }
-)
 
 watch(
   () => route.meta.refreshable === true && overlays.entries.length === 0, // Pull-to-refresh is on only for a refreshable route with no overlay open, so a pull inside a modal never refreshes the page behind it.
@@ -113,6 +98,7 @@ onScopeDispose(() => {
     />
 
     <mobile-dock-host />
+    <pending-deletion-notice v-if="member.pending_deletion" />
   </div>
 </template>
 

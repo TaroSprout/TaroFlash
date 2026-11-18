@@ -80,7 +80,6 @@
   "src/composables/draft.ts": 2,
   "src/composables/last-deck.ts": 2,
   "src/composables/member/danger-actions.ts": 6,
-  "src/composables/member/pending-deletion-notice.ts": 8,
   "src/composables/member/subscription-actions.ts": 7,
   "src/composables/overlay/use-overlay.ts": 1,
   "src/composables/storage/local-ref.ts": 1,
