@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { Linter } from 'eslint'
 import { describe, expect, test } from 'vite-plus/test'
-import plugin from '../../../../scripts/lint-rules/modules.js'
+import plugin, { isEntryFile, moduleOf } from '../../../../scripts/lint-rules/modules.js'
 
 const linter = new Linter({ configType: 'flat' })
 
@@ -20,60 +20,130 @@ function lint(source, path = 'src/views/home/x.js') {
     .map((m) => m.message)
 }
 
-describe('modules/public-entry', () => {
-  test('reports an import of a module internal', () => {
-    const messages = lint(`import a from '@/overlay/internal'`)
-    expect(messages).toHaveLength(1)
-    expect(messages[0]).toContain('reaches inside src/overlay')
-    expect(messages[0]).toContain('@/overlay')
+describe('moduleOf', () => {
+  test.each([
+    ['src/composables/deck/foo.ts', 'src/composables/deck'],
+    ['src/api/decks/mutations/upsert.ts', 'src/api/decks'],
+    ['src/views/deck-settings/index.vue', 'src/views/deck-settings'],
+    ['src/components/ui-kit/button/index.vue', 'src/components/ui-kit/button'],
+    ['src/components/layout-kit/paged-window/x.vue', 'src/components/layout-kit/paged-window']
+  ])('%s belongs to %s', (path, root) => {
+    expect(moduleOf(path)).toBe(root)
   })
 
-  test.each(['@/overlay', '@/overlay/index', '@/overlay/index.ts'])('allows %s', (specifier) => {
-    expect(lint(`import a from '${specifier}'`)).toEqual([])
+  test.each([
+    'src/utils/x/y.ts',
+    'src/assets/img/a.svg',
+    'src/composables/overlay/x.ts',
+    'src/components/overlay/x.vue',
+    'src/composables/loose.ts',
+    'src/components/ui-kit/loose.vue',
+    'tests/x.js'
+  ])('%s belongs to no module', (path) => {
+    expect(moduleOf(path)).toBeNull()
+  })
+})
+
+describe('isEntryFile', () => {
+  test.each(['index', 'index.ts', 'index.js', 'index.vue'])('%s is an entry', (name) => {
+    expect(isEntryFile(name)).toBe(true)
+  })
+
+  test.each(['indexes.ts', 'foo.ts', 'index.css'])('%s is not an entry', (name) => {
+    expect(isEntryFile(name)).toBe(false)
+  })
+})
+
+describe('modules/public-entry', () => {
+  test('reports an import of a pattern-derived module internal', () => {
+    const messages = lint(`import a from '@/composables/deck/foo'`)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('reaches inside src/composables/deck')
+    expect(messages[0]).toContain('@/composables/deck')
+  })
+
+  test.each(['@/composables/deck', '@/composables/deck/index', '@/composables/deck/index.ts'])(
+    'allows %s',
+    (specifier) => {
+      expect(lint(`import a from '${specifier}'`)).toEqual([])
+    }
+  )
+
+  test('allows index.vue as the module entry', () => {
+    expect(lint(`import a from '@/views/deck-settings/index.vue'`)).toEqual([])
+  })
+
+  test('allows the bare module folder', () => {
+    expect(lint(`import a from '@/views/deck-settings'`)).toEqual([])
   })
 
   test('reports a nested internal path', () => {
-    expect(lint(`import a from '@/layout-context/measurers/width'`)).toHaveLength(1)
+    expect(lint(`import a from '@/api/decks/mutations/upsert'`)).toHaveLength(1)
   })
 
-  test('reports an internal of the dock component module', () => {
-    expect(lint(`import a from '@/components/dock/dock-item.vue'`)).toHaveLength(1)
+  test('reports an internal of a kit component folder', () => {
+    const messages = lint(`import a from '@/components/ui-kit/button/inner.vue'`)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('reaches inside src/components/ui-kit/button')
+  })
+
+  test('allows the entry of a kit component folder', () => {
+    expect(lint(`import a from '@/components/ui-kit/button'`)).toEqual([])
+    expect(lint(`import a from '@/components/ui-kit/button/index.vue'`)).toEqual([])
+  })
+
+  test('allows a deep import of an excluded folder', () => {
+    expect(lint(`import a from '@/utils/x/y'`)).toEqual([])
+    expect(lint(`import a from '@/composables/overlay/internal'`)).toEqual([])
+    expect(lint(`import a from '@/components/overlay/internal.vue'`)).toEqual([])
   })
 
   test('allows an import inside the same module', () => {
-    expect(lint(`import a from '@/overlay/internal'`, 'src/overlay/other.js')).toEqual([])
+    expect(
+      lint(`import a from '@/composables/deck/internal'`, 'src/composables/deck/other.js')
+    ).toEqual([])
   })
 
   test('allows a relative import inside the same module', () => {
-    expect(lint(`import a from './internal'`, 'src/overlay/other.js')).toEqual([])
+    expect(lint(`import a from './internal'`, 'src/composables/deck/other.js')).toEqual([])
+  })
+
+  test('allows a sibling import inside the same kit folder', () => {
+    expect(lint(`import a from './inner.vue'`, 'src/components/ui-kit/button/index.js')).toEqual([])
+  })
+
+  test('reports a sibling kit component folder import', () => {
+    expect(
+      lint(`import a from '../input/inner.vue'`, 'src/components/ui-kit/button/index.js')
+    ).toHaveLength(1)
   })
 
   test('reports a relative import reaching into a module', () => {
-    expect(lint(`import a from '../../overlay/internal'`)).toHaveLength(1)
+    expect(lint(`import a from '../../composables/deck/internal'`)).toHaveLength(1)
   })
 
   test('allows a relative import of the index', () => {
-    expect(lint(`import a from '../../overlay/index'`)).toEqual([])
+    expect(lint(`import a from '../../composables/deck/index'`)).toEqual([])
   })
 
-  test('ignores modules that do not own an entry', () => {
-    expect(lint(`import a from '@/utils/internal'`)).toEqual([])
+  test('ignores a path outside any module', () => {
+    expect(lint(`import a from '@/stores/internal'`)).toEqual([])
   })
 
   test('ignores a package import', () => {
-    expect(lint(`import a from 'overlay/internal'`)).toEqual([])
+    expect(lint(`import a from 'composables/deck/internal'`)).toEqual([])
   })
 
-  test('reports a dynamic import', () => {
-    expect(lint(`const m = import('@/overlay/internal')`)).toHaveLength(1)
+  test('allows a dynamic import', () => {
+    expect(lint(`const m = import('@/composables/deck/internal')`)).toEqual([])
   })
 
   test('reports a named re-export', () => {
-    expect(lint(`export { a } from '@/overlay/internal'`)).toHaveLength(1)
+    expect(lint(`export { a } from '@/composables/deck/internal'`)).toHaveLength(1)
   })
 
   test('reports a star re-export', () => {
-    expect(lint(`export * from '@/overlay/internal'`)).toHaveLength(1)
+    expect(lint(`export * from '@/composables/deck/internal'`)).toHaveLength(1)
   })
 
   test('ignores a local export without a source', () => {
@@ -81,6 +151,6 @@ describe('modules/public-entry', () => {
   })
 
   test('skips files outside src', () => {
-    expect(lint(`import a from '@/overlay/internal'`, 'tests/x.js')).toEqual([])
+    expect(lint(`import a from '@/composables/deck/internal'`, 'tests/x.js')).toEqual([])
   })
 })

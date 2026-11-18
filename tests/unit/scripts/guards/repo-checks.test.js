@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { cleanupSandboxes, createSandbox } from './sandbox.js'
@@ -127,6 +128,68 @@ describe('generated-files-fresh', () => {
         message: 'Generated file has no known generator'
       }
     ])
+  })
+})
+
+describe('module-has-entry', () => {
+  const rule = readFileSync(resolve(REPO, 'scripts/lint-rules/modules.js'), 'utf8')
+  const check = (files) =>
+    createSandbox({
+      files,
+      untracked: { 'scripts/lint-rules/modules.js': rule },
+      checks: ['module-has-entry']
+    }).runCheck('module-has-entry')
+
+  it('passes a module that has an index.ts', () => {
+    expect(
+      check({ 'src/composables/deck/index.ts': 'x', 'src/composables/deck/a.ts': 'x' })
+    ).toEqual([])
+  })
+
+  it('passes a module whose entry is index.vue', () => {
+    expect(
+      check({ 'src/views/deck-settings/index.vue': 'x', 'src/views/deck-settings/a.ts': 'x' })
+    ).toEqual([])
+  })
+
+  it('flags a module with no index', () => {
+    expect(check({ 'src/composables/deck/a.ts': 'x' })).toEqual([
+      {
+        file: 'src/composables/deck',
+        line: 1,
+        message:
+          'src/composables/deck has no index file. Add src/composables/deck/index.ts re-exporting what outside code imports.'
+      }
+    ])
+  })
+
+  it('does not count a nested index as the module entry', () => {
+    expect(where(check({ 'src/api/decks/mutations/index.ts': 'x' }))).toEqual(['src/api/decks:1'])
+  })
+
+  it('passes an excluded folder without an index', () => {
+    expect(
+      check({
+        'src/utils/x/a.ts': 'x',
+        'src/composables/overlay/a.ts': 'x',
+        'src/components/overlay/a.vue': 'x'
+      })
+    ).toEqual([])
+  })
+
+  it('flags a kit component folder with no index', () => {
+    expect(where(check({ 'src/components/ui-kit/button/a.vue': 'x' }))).toEqual([
+      'src/components/ui-kit/button:1'
+    ])
+  })
+
+  it('passes a kit component folder with an index', () => {
+    expect(
+      check({
+        'src/components/ui-kit/button/index.vue': 'x',
+        'src/components/ui-kit/button/a.vue': 'x'
+      })
+    ).toEqual([])
   })
 })
 
