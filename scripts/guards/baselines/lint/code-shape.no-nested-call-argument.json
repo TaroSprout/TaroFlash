@@ -145,7 +145,6 @@
   "src/views/deck/card-editor/list-item-card.vue": 1,
   "src/views/deck/card-editor/list.vue": 1,
   "src/views/deck/card-grid/scroll-grid.vue": 2,
-  "src/views/deck/card-grid/use-card-grid.ts": 1,
   "src/views/deck/card-import/preview-grid.vue": 2,
   "src/views/deck/card-import/preview-list.vue": 1,
   "src/views/deck/composables/actions.ts": 7,

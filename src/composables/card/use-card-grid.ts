@@ -1,5 +1,7 @@
-import { type CardGridSize } from '@/views/deck/composables/view-shell'
 import { computed, toValue, type CSSProperties, type MaybeRefOrGetter } from 'vue'
+
+/** Card render size for the deck grid — Small / Base / Full in the toolbar. */
+export type CardGridSize = 'base' | 'md' | 'xl'
 
 const REFERENCE_CARD_WIDTH = 260
 const REFERENCE_GAP = 8
@@ -35,7 +37,9 @@ export function useCardGrid(
 
     if (width <= 0) return 1
 
-    return Math.max(1, Math.floor((width + gap.value) / (cell_width.value + gap.value)))
+    const fitted = Math.floor((width + gap.value) / (cell_width.value + gap.value))
+
+    return Math.max(1, fitted)
   })
 
   const row_count = computed(() => Math.ceil(toValue(item_count) / columns.value))

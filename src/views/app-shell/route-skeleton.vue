@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Skeleton as DashboardSkeleton } from '@/views/dashboard'
-import DeckSkeleton from '@/views/deck/skeleton.vue'
+import { Skeleton as DeckSkeleton } from '@/views/deck'
 import { Skeleton as ReaderSkeleton } from '@/views/reader'
 
 defineProps<{ name: string | symbol | null | undefined }>()

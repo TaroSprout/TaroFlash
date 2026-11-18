@@ -62,6 +62,5 @@
   "src/views/dashboard/dashboard-shell.vue": 1,
   "src/views/dashboard/mobile-footer/footer-actions.vue": 1,
   "src/views/dashboard/review-inbox/index.vue": 1,
-  "src/views/deck/deck-hero/study-button.vue": 1,
-  "src/views/study-session/session-summary/category-page/category-section.vue": 1
+  "src/views/deck/deck-hero/study-button.vue": 1
 }

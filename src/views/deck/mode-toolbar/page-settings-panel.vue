@@ -2,11 +2,8 @@
 import UiButton from '@/components/ui-kit/button.vue'
 import UiSelectMenu from '@/components/ui-kit/select-menu.vue'
 import UiOptionGroup from '@/components/ui-kit/option-group.vue'
-import {
-  deckViewShellKey,
-  type CardGridSize,
-  type CardSortKey
-} from '@/views/deck/composables/view-shell'
+import { deckViewShellKey, type CardSortKey } from '@/views/deck/composables/view-shell'
+import type { CardGridSize } from '@/composables/card'
 import { useMatchMedia } from '@/composables/ui'
 import { inject } from 'vue'
 import { useI18n } from 'vue-i18n'
