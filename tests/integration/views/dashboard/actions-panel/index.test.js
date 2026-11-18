@@ -35,7 +35,8 @@ vi.mock('@/sfx/bus', () => ({
   emitHoverSfx: vi.fn()
 }))
 
-vi.mock('@/components/mobile-dock/use-mobile-dock', () => ({
+vi.mock('@/components/mobile-dock/use-mobile-dock', async (importOriginal) => ({
+  ...(await importOriginal()),
   useMobileDock: () => ({ is_visible: mockDockVisible })
 }))
 

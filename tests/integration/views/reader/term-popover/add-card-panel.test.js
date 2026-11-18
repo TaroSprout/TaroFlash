@@ -24,7 +24,8 @@ const {
   emitSfxMock: vi.fn()
 }))
 
-vi.mock('@/api/decks', () => ({
+vi.mock('@/api/decks', async (importOriginal) => ({
+  ...(await importOriginal()),
   useMemberDecksQuery: () => ({ data: decksDataRef })
 }))
 
@@ -40,7 +41,8 @@ vi.mock('@/composables/last-deck', () => ({
   useLastDeck: () => ({ last_deck_id: { value: null }, setLastDeck: setLastDeckMock })
 }))
 
-vi.mock('@/composables/card', () => ({
+vi.mock('@/composables/card', async (importOriginal) => ({
+  ...(await importOriginal()),
   useCardLimitGate: () => ({
     guardAddCards: guardAddCardsMock,
     handleLimitError: handleLimitErrorMock
