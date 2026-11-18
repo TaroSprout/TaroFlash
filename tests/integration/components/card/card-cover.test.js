@@ -4,7 +4,8 @@ import { shallowRef } from 'vue'
 import CardCover from '@/components/card/card-cover.vue'
 
 const revealFaceImageMock = vi.fn()
-vi.mock('@/utils/animations/face-image', () => ({
+vi.mock('@/utils/animations/face-image', async (importOriginal) => ({
+  ...(await importOriginal()),
   revealFaceImage: (...args) => revealFaceImageMock(...args)
 }))
 

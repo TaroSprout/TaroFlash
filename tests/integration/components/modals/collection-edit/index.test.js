@@ -31,7 +31,8 @@ const {
 // Must be a real Vue ref so the component's watch(lessons_error) is valid.
 const lessonsErrorRef = ref(null)
 
-vi.mock('@/api/lessons', () => ({
+vi.mock('@/api/lessons', async (importOriginal) => ({
+  ...(await importOriginal()),
   useLessonCollectionQuery: () => ({
     data: collectionDataRef
   }),

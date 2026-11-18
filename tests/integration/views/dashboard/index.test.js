@@ -50,7 +50,8 @@ vi.mock('@/stores/notice-store', () => ({
 // must resolve. None of this behavior is under test here — it's covered
 // directly in deck-grid/index.test.js and actions-panel/index.test.js.
 
-vi.mock('vue-router', () => ({
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal()),
   useRouter: () => ({ push: vi.fn() }),
   useRoute: () => ({ name: 'dashboard', params: {} })
 }))

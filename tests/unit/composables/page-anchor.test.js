@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { createApp, defineComponent, h, ref } from 'vue'
-import { providePageAnchor, usePageAnchorClaim } from '@/views/app-shell/composables/page-anchor'
+import { providePageAnchor, usePageAnchorClaim } from '@/composables/page-anchor'
 
 // ── Host-app helper ────────────────────────────────────────────────────────────
 // Mounts a real Vue tree so onBeforeUnmount fires for the claiming pane on its
