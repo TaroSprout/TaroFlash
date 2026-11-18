@@ -10,7 +10,7 @@ import {
   type Ref,
   type ShallowRef
 } from 'vue'
-import { useStagedTap } from '@/composables/ui/staged-tap'
+import { useStagedTap } from '@/composables/ui'
 import { cleanTerm, markTermInSentence, type SentenceWords } from '@/utils/transcript'
 import {
   moveReaderCursor,

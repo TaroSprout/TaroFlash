@@ -4,7 +4,7 @@ import PreviewGrid from './preview-grid.vue'
 import PreviewList from './preview-list.vue'
 import { computed, inject, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useColumnWidth } from '@/composables/ui/column-width'
+import { useColumnWidth } from '@/composables/ui'
 import { cardImportKey } from '@/views/deck/composables/card-import'
 
 const { t } = useI18n()

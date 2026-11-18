@@ -3,11 +3,13 @@ import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLessonCollectionsQuery } from '@/api/lessons'
 import { useNoticeStore } from '@/stores/notice-store'
-import { useOpenCollection } from '@/composables/audio-reader/open-collection'
-import { useCollectionCreateModal } from '@/composables/audio-reader/collection-create-modal'
-import { useCollectionEditModal } from '@/composables/audio-reader/collection-edit-modal'
+import {
+  useOpenCollection,
+  useCollectionCreateModal,
+  useCollectionEditModal
+} from '@/composables/audio-reader'
 import UiButton from '@/components/ui-kit/button.vue'
-import CollectionCard from '@/views/audio-reader/collection-card.vue'
+import { CollectionCard } from '@/views/audio-reader'
 
 const { t } = useI18n()
 const notice = useNoticeStore()

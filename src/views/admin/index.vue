@@ -2,7 +2,7 @@
 import { computed, provide, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PagedWindow, { type Page } from '@/components/layout-kit/paged-window/index.vue'
-import type { WindowLayout } from '@/components/layout-kit/paged-window/layout'
+import type { WindowLayout } from '@/components/layout-kit/paged-window'
 import PalettePage from './color-page/palette-page.vue'
 import RolesPage from './color-page/roles-page.vue'
 import { colorTunerKey, useColorTuner } from './color-page/use-color-tuner'

@@ -1,23 +1,31 @@
-import { describe, test, expect } from 'vite-plus/test'
+import { describe, test, expect, vi } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
 
 // ── Stubs ──────────────────────────────────────────────────────────────────────
 
-const DashboardSkeletonStub = defineComponent({
-  name: 'DashboardSkeleton',
-  setup: () => () => h('div', { 'data-testid': 'dashboard-skeleton' })
-})
+const { DashboardSkeletonStub, DeckSkeletonStub, ReaderSkeletonStub } = await vi.hoisted(
+  async () => {
+    const { defineComponent, h } = await import('vue')
+    return {
+      DashboardSkeletonStub: defineComponent({
+        name: 'DashboardSkeleton',
+        setup: () => () => h('div', { 'data-testid': 'dashboard-skeleton' })
+      }),
+      DeckSkeletonStub: defineComponent({
+        name: 'DeckSkeleton',
+        setup: () => () => h('div', { 'data-testid': 'deck-skeleton' })
+      }),
+      ReaderSkeletonStub: defineComponent({
+        name: 'ReaderSkeleton',
+        setup: () => () => h('div', { 'data-testid': 'reader-skeleton' })
+      })
+    }
+  }
+)
 
-const DeckSkeletonStub = defineComponent({
-  name: 'DeckSkeleton',
-  setup: () => () => h('div', { 'data-testid': 'deck-skeleton' })
-})
-
-const ReaderSkeletonStub = defineComponent({
-  name: 'ReaderSkeleton',
-  setup: () => () => h('div', { 'data-testid': 'reader-skeleton' })
-})
+vi.mock('@/views/dashboard', () => ({ Skeleton: DashboardSkeletonStub }))
+vi.mock('@/views/deck', () => ({ Skeleton: DeckSkeletonStub }))
+vi.mock('@/views/reader', () => ({ Skeleton: ReaderSkeletonStub }))
 
 // ── Imports ───────────────────────────────────────────────────────────────────
 

@@ -1,15 +1,10 @@
 import { useI18n } from 'vue-i18n'
-import { useUpsertDeckMutation } from '@/api/decks'
-// Trap: decks barrel cycle drops runtime exports
-// Straight from the defining module, not the barrel: the decks barrel and this
-// composable form an import cycle, and a class read back through it is still
-// uninitialised when the view loads.
-import { DeckLimitError } from '@/api/decks/mutations/upsert'
+import { useUpsertDeckMutation, DeckLimitError } from '@/api/decks'
 import { useAlert } from '@/composables/alert'
 import { dialogCardPlacement, useOverlay } from '@/overlay'
 import { useCan } from '@/composables/can'
 import { useNoticeStore } from '@/stores/notice-store'
-import Checkout from '@/components/billing/checkout-modal/index.vue'
+import { CheckoutModal as Checkout } from '@/components/billing'
 
 export function useDeckActions() {
   const { t } = useI18n()

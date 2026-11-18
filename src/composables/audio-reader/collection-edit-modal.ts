@@ -1,7 +1,8 @@
 import { useOverlay } from '@/overlay'
-import CollectionEdit, {
+import {
+  CollectionEditModal as CollectionEdit,
   type CollectionEditResponse
-} from '@/views/audio-reader/collection-edit-modal.vue'
+} from '@/views/audio-reader'
 
 /**
  * Open the edit-collection modal (manage a collection's chapters + danger zone)

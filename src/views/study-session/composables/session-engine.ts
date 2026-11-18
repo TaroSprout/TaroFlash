@@ -5,6 +5,7 @@ import { useNoticeStore } from '@/stores/notice-store'
 import { emitSfx } from '@/sfx/bus'
 import { useReviewSaver } from './review-saver'
 import type { SaveReviewVars } from '@/api/reviews'
+import type { CardReviewResult } from '@type/study-session'
 
 export type StudyCard = Card & { state: ReviewState }
 
@@ -21,22 +22,6 @@ const SUMMARY_HOLD_MS = 1000
 
 /** loading -> cover -> studying -> summary. The single lifecycle source. */
 export type SessionState = 'loading' | 'cover' | 'studying' | 'summary'
-
-/**
- * Per-card snapshot captured at the moment of review, before the card's FSRS
- * state is overwritten. This is the raw material the post-session summary
- * aggregates — the "before" interval is lost otherwise. `deck_id` rides along so
- * the summary can resolve each card's own deck's leech threshold.
- */
-export type CardReviewResult = {
-  card_id: number
-  deck_id?: number
-  is_new: boolean
-  before_interval: number
-  after_interval: number
-  lapses: number
-  passed: boolean
-}
 
 type SessionEngineDeps = {
   /** Per-deck FSRS scheduler for the given card's deck. */

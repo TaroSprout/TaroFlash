@@ -4,7 +4,7 @@ import { MODES, STATIONS, type Mode, type RoleName, type StationName } from './c
 import RoleEditor from './role-editor.vue'
 import RoleSpecimen from './role-specimen.vue'
 import TunerToolbar from './tuner-toolbar.vue'
-import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
+import { windowLayoutKey } from '@/components/layout-kit/paged-window'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import { OverlayLayer, type PlacementOption } from '@/overlay'
 import { emitSfx } from '@/sfx/bus'

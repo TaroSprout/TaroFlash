@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import PinnedPreview from '@/components/deck/pinned-preview.vue'
-import DeckDesignPreview from '@/components/deck/deck-design-preview.vue'
+import { PinnedPreview, DeckDesignPreview } from '@/components/deck'
 import { computed, ref, useTemplateRef } from 'vue'
-import { useColumnWidth } from '@/composables/ui/column-width'
+import { useColumnWidth } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 
 const root = useTemplateRef<HTMLElement>('root')

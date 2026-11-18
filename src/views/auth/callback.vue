@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { supabase } from '@/supabase-client'
 import { isNewAccountSession } from '@/api/session'
 import { consumeOAuthPopupFlag } from '@/platform/auth'
-import { consumeReturnDestination } from '@/composables/auth/return-destination'
+import { consumeReturnDestination } from '@/composables/return-destination'
 import { useTracking } from '@/composables/tracking'
 
 const router = useRouter()

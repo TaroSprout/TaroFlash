@@ -27,7 +27,8 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({ name: 'dashboard', params: {} })
 }))
 
-vi.mock('@/composables/deck/editor', () => ({
+vi.mock('@/composables/deck/editor', async (importOriginal) => ({
+  ...(await importOriginal()),
   useDeckEditor: () => ({
     deleting: mockDeletingRef,
     resetting_reviews: ref(false),
@@ -38,7 +39,8 @@ vi.mock('@/composables/deck/editor', () => ({
 vi.mock('@/platform/media-query', () => ({
   // fine pointer — staged-tap fires the press action immediately, no
   // animation timing to advance in the test
-  useMatchMedia: () => ref(false)
+  useMatchMedia: () => ref(false),
+  useMediaQuery: () => ref(false)
 }))
 
 vi.mock('gsap', () => {

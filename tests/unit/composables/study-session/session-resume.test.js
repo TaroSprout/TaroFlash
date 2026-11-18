@@ -13,7 +13,7 @@ vi.mock('@/views/study-session/composables/study-modal', () => ({
   useStudyModal: () => ({ start: startMock })
 }))
 
-vi.mock('@/views/study-session/composables/session-persistence', () => ({
+vi.mock('@/composables/study-session/session-persistence', () => ({
   readPersistedSession: (...args) => readPersistedSessionMock(...args)
 }))
 

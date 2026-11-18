@@ -5,7 +5,7 @@ import AccountAccessMenu, { type AccountAccessPage } from './account-access-menu
 import EmailSection from './email-section.vue'
 import PasswordSection from './password-section.vue'
 import SuccessPanel from './success-panel.vue'
-import DialogCardPager from '@/components/layout-kit/dialog-card/dialog-card-pager.vue'
+import { DialogCardPager } from '@/components/layout-kit/dialog-card'
 import { useSessionStore } from '@/stores/session'
 
 export type AccountAccessContentPage =

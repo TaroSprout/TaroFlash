@@ -4,7 +4,8 @@ import { useCardSelection } from '@/composables/card'
 import { useSummaryCardEdit } from './summary-card-edit'
 import { useSummaryCardActions } from './summary-card-actions'
 import { aggregateSession, type SummaryCategory } from '../session-summary/aggregate'
-import type { CardReviewResult, StudyCard } from './session-engine'
+import type { StudyCard } from './session-engine'
+import type { CardReviewResult } from '@type/study-session'
 
 type UseSummarySelectionOptions = {
   cards: Ref<StudyCard[]>

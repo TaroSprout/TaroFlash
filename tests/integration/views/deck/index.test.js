@@ -66,7 +66,8 @@ vi.mock('@/stores/notice-store', () => ({ useNoticeStore: () => mockNotice }))
 // deck/editor composables pull useUpsertDeckMutation and useDeleteDeckMutation
 // from this same barrel too — the mock must expose all of it or ESM linking of
 // the graph fails.
-vi.mock('@/api/decks', () => ({
+vi.mock('@/api/decks', async (importOriginal) => ({
+  ...(await importOriginal()),
   useDeckQuery: useDeckQueryMock,
   useMemberDeckCountQuery: () => ({ data: { value: 0 }, refresh: vi.fn() }),
   useMemberDecksQuery: () => ({ data: { value: [] }, refresh: vi.fn() }),

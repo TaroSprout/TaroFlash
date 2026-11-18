@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import MemberPolaroid from '@/components/member/member-polaroid.vue'
+import { MemberPolaroid } from '@/components/member'
 
 type FeedbackSkeletonProps = {
   count?: number

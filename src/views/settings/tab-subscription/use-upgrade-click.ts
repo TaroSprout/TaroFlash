@@ -1,4 +1,4 @@
-import { useSubscriptionActions } from '@/composables/member/subscription-actions'
+import { useSubscriptionActions } from '@/composables/member'
 
 /** Opens the upgrade flow. */
 export function useUpgradeClick() {

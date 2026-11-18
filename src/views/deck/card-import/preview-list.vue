@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Card from '@/components/card/index.vue'
-import { useParentScrollMargin } from '@/composables/ui/parent-scroll-margin'
+import { useParentScrollMargin } from '@/composables/ui'
 import { computed, inject, useTemplateRef } from 'vue'
 import { useWindowVirtualizer } from '@tanstack/vue-virtual'
 import { CARD_LIST_ROW_PITCH } from '@/views/deck/card-editor/row-pitch'

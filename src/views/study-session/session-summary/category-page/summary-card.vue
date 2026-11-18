@@ -8,7 +8,7 @@ import UiDropdownButton, {
 } from '@/components/ui-kit/dropdown-button/index.vue'
 import { useDeckResolution } from '@/views/study-session/deck-resolution'
 import { useInjectedStudySessionController } from '@/views/study-session/composables/session-controller'
-import { usePressHold } from '@/composables/ui/press-hold'
+import { usePressHold } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import type { StudyCard } from '@/views/study-session/composables/session-engine'
 

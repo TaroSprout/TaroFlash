@@ -1,7 +1,7 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
 import type { ReviewLog } from 'ts-fsrs'
-import type { SessionEarnings } from '@/api/rewards/db'
+import type { SessionEarnings } from '@/api/rewards'
 
 export async function saveReview(
   card_id: number,

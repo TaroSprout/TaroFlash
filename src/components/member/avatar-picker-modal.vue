@@ -2,7 +2,7 @@
 import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
-import DialogCardBody from '@/components/layout-kit/dialog-card/dialog-card-body.vue'
+import { DialogCardBody } from '@/components/layout-kit/dialog-card'
 import AvatarImage from './avatar-image.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import { AVATAR_KEYS } from './avatars'

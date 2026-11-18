@@ -5,7 +5,7 @@ import {
   crossfadeResizeEnter,
   crossfadeResizeLeave
 } from '@/utils/animations/crossfade-resize'
-import { useStageHeight } from '@/components/layout-kit/stage/use-stage-height'
+import { useStageHeight } from '@/components/layout-kit/stage'
 
 type CrossfadeResizeProps = {
   /** Snaps the wrapper's height instead of tweening it; set false only for panes with heavy DOM (a long transcript) — see the perf note in `crossfadeResizeEnter`. */

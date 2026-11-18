@@ -1,4 +1,4 @@
-import { useLocalRef } from '@/composables/storage/local-ref'
+import { useLocalRef } from '@/composables/storage'
 import type { ParagraphDensity } from '@/utils/transcript'
 import type { ReaderTextSize } from '@/utils/reader/layout'
 

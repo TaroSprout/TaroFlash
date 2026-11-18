@@ -41,7 +41,7 @@ vi.mock('@/api/cards', () => ({
   }
 }))
 
-vi.mock('@/views/study-session/composables/session-persistence', () => ({
+vi.mock('@/composables/study-session/session-persistence', () => ({
   readPersistedSession: (...args) => readPersistedSessionMock(...args)
 }))
 

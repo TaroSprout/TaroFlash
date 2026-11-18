@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
@@ -12,7 +12,8 @@ const { collectionsDataRef, openCollectionMock, editModalOpenMock, createModalOp
     createModalOpenMock: vi.fn().mockReturnValue({ result: Promise.resolve(undefined) })
   }))
 
-vi.mock('@/api/lessons', () => ({
+vi.mock('@/api/lessons', async (importOriginal) => ({
+  ...(await importOriginal()),
   useLessonCollectionsQuery: () => ({
     data: collectionsDataRef,
     error: { value: null }

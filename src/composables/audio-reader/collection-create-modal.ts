@@ -1,7 +1,8 @@
 import { useOverlay } from '@/overlay'
-import CollectionCreate, {
+import {
+  CollectionCreateModal as CollectionCreate,
   type CollectionCreateResponse
-} from '@/views/audio-reader/collection-create-modal.vue'
+} from '@/views/audio-reader'
 
 /**
  * Open the create-collection modal. Resolves to the created LessonCollection,

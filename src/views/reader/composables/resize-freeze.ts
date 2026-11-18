@@ -9,7 +9,7 @@ import {
   type Ref,
   type ShallowRef
 } from 'vue'
-import { useColumnWidth } from '@/composables/ui/column-width'
+import { useColumnWidth } from '@/composables/ui'
 import { revealSnapshot, scaleSnapshot, takeSnapshot } from '@/utils/animations/reader-freeze'
 import { nextFrame } from '@/utils/next-frame'
 import type { ReaderPhase, ResizeStage } from './reader-phase'

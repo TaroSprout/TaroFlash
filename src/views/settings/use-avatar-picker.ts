@@ -1,5 +1,5 @@
-import AvatarPickerModal from '@/components/member/avatar-picker-modal.vue'
-import type { MemberEditor } from '@/composables/member/editor'
+import { AvatarPickerModal } from '@/components/member'
+import { type MemberEditor } from '@/composables/member'
 import { dialogCardPlacement, useOverlay } from '@/overlay'
 
 /** Opens the avatar picker and stages the chosen avatar onto the member editor's cover. */

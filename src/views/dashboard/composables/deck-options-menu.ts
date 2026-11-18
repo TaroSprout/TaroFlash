@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { useAlert } from '@/composables/alert'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useDeleteDeckMutation } from '@/api/decks'
-import { useDeckSettingsModal } from '@/composables/deck/settings-modal'
+import { useDeckSettingsModal } from '@/composables/deck'
 import type { DropdownOption } from '@/components/ui-kit/dropdown-button/index.vue'
 
 export type DeckOptionsMenu = ReturnType<typeof useDeckOptionsMenu>

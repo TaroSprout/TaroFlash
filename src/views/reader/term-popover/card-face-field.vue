@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import FaceEditor from '@/components/card/face-editor.vue'
+import { FaceEditor } from '@/components/card'
 
 type CardFaceFieldProps = {
   side: 'front' | 'back'

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import UiSlider from '@/components/ui-kit/slider.vue'
 import UiToggle from '@/components/ui-kit/toggle.vue'
 import LabeledSection from '@/components/layout-kit/labeled-section.vue'
-import { memberEditorKey } from '@/composables/member/editor'
+import { memberEditorKey } from '@/composables/member'
 import { discardVolumePreview, previewMemberVolumes } from '@/sfx/volume-seam'
 
 const { t } = useI18n()

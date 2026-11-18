@@ -2,7 +2,7 @@ import { ref, type ComputedRef, type Ref } from 'vue'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import { tabSlideEnter, tabSlideLeave } from '@/utils/animations/tab-slide'
 import { motionTransition } from '@/utils/motion/transition'
-import { useStageDriver } from '@/components/layout-kit/stage/use-stage-driver'
+import { useStageDriver } from '@/components/layout-kit/stage'
 import type { WindowLayout } from './layout'
 
 type PageTransitionOptions = {

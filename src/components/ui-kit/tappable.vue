@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import {
-  type StagedTapAnimate,
-  type StagedTapPhase,
-  useStagedTap
-} from '@/composables/ui/staged-tap'
+import { type StagedTapAnimate, type StagedTapPhase, useStagedTap } from '@/composables/ui'
 import { useMatchMedia } from '@/platform/media-query'
 import type { SfxOptions } from '@/sfx/roles'
 

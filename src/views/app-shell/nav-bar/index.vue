@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { useStatusBarText } from '@/composables/ui/status-bar-text'
+import { useStatusBarText } from '@/composables/ui'
 import { useLayoutContext } from '@/layout-context'
 import { BackKey } from '@/components/dock'
 import { useResolvedDock } from '@/composables/dock'

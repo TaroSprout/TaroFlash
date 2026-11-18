@@ -20,7 +20,8 @@ const { mockRegisterActiveCard, mockUnregisterActiveCard } = vi.hoisted(() => ({
   mockUnregisterActiveCard: vi.fn()
 }))
 
-vi.mock('@/views/study-session/composables/session-controller', () => ({
+vi.mock('@/views/study-session/composables/session-controller', async (importOriginal) => ({
+  ...(await importOriginal()),
   useInjectedStudySessionController: () => ({
     registerActiveCard: mockRegisterActiveCard,
     unregisterActiveCard: mockUnregisterActiveCard
@@ -146,7 +147,7 @@ describe('StudyCard', () => {
   // ── Fling direction per grade ────────────────────────────────
 
   test('rate(Again) flings card left (direction -1)', async () => {
-    const wrapper = mountStudyCard({ side: 'back' })
+    mountStudyCard({ side: 'back' })
     await flushPromises()
 
     rate(Rating.Again)
@@ -158,7 +159,7 @@ describe('StudyCard', () => {
   })
 
   test('rate(Hard) flings card right (direction +1)', async () => {
-    const wrapper = mountStudyCard({ side: 'back' })
+    mountStudyCard({ side: 'back' })
     await flushPromises()
 
     rate(Rating.Hard)
@@ -170,7 +171,7 @@ describe('StudyCard', () => {
   })
 
   test('rate(Easy) flings card right (direction +1)', async () => {
-    const wrapper = mountStudyCard({ side: 'back' })
+    mountStudyCard({ side: 'back' })
     await flushPromises()
 
     rate(Rating.Easy)
@@ -213,7 +214,7 @@ describe('StudyCard', () => {
   })
 
   test('rate(Hard) plays ok sfx (not locancel)', async () => {
-    const wrapper = mountStudyCard({ side: 'back' })
+    mountStudyCard({ side: 'back' })
     await flushPromises()
 
     rate(Rating.Hard)
@@ -473,7 +474,7 @@ describe('StudyCard', () => {
   // ── rate() / fling animation ───────────────────────────────────────────────
 
   test('rate(Good) plays study.card.grade-good sfx', async () => {
-    const wrapper = mountStudyCard({ side: 'back' })
+    mountStudyCard({ side: 'back' })
     await flushPromises()
 
     rate(Rating.Good)
@@ -483,7 +484,7 @@ describe('StudyCard', () => {
   })
 
   test('rate(Again) plays study.card.grade-again sfx', async () => {
-    const wrapper = mountStudyCard({ side: 'back' })
+    mountStudyCard({ side: 'back' })
     await flushPromises()
 
     rate(Rating.Again)
@@ -830,7 +831,7 @@ describe('StudyCard', () => {
   })
 
   test('arrowright shortcut is a no-op while is_animating is true', async () => {
-    const wrapper = mountStudyCard({ side: 'back' })
+    mountStudyCard({ side: 'back' })
     await flushPromises()
 
     // Start a fling to set is_animating = true
@@ -848,7 +849,7 @@ describe('StudyCard', () => {
   })
 
   test('arrowleft shortcut is a no-op while is_animating is true', async () => {
-    const wrapper = mountStudyCard({ side: 'back' })
+    mountStudyCard({ side: 'back' })
     await flushPromises()
 
     // Start a fling to set is_animating = true

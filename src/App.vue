@@ -2,8 +2,7 @@
 import { RouterView } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useNoticeStore } from '@/stores/notice-store'
-import NoticeToast from '@/components/ui-kit/notice/toast.vue'
-import NoticePanel from '@/components/ui-kit/notice/panel.vue'
+import { Panel as NoticePanel, Toast as NoticeToast } from '@/components/ui-kit/notice'
 import { OverlayHost } from '@/overlay'
 import { OverlayFrame, overlayTarget } from '@/layout-context'
 import { springScaleIn } from '@/utils/animations/modal'
@@ -27,7 +26,7 @@ const member = useMemberStore()
 
 // `false` in a production build, so the dynamic import below is dead code Rollup drops from the bundle.
 const PerfOverlay = import.meta.env.DEV
-  ? defineAsyncComponent(() => import('@/components/dev/perf-overlay.vue'))
+  ? defineAsyncComponent(() => import('@/components/dev').then((module) => module.PerfOverlay))
   : null
 
 watch(

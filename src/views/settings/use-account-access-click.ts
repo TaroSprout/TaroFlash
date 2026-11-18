@@ -1,4 +1,4 @@
-import { useAccountAccessModal } from '@/composables/settings/use-account-access-modal'
+import { useAccountAccessModal } from '@/composables/settings'
 
 /** Opens the account-access modal. */
 export function useAccountAccessClick() {
