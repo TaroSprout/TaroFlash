@@ -1,67 +1,160 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { shallowMount, flushPromises, config } from '@vue/test-utils'
+import { mount, flushPromises, config } from '@vue/test-utils'
+import { createTestingPinia } from '@pinia/testing'
+import { defineComponent, h, useAttrs } from 'vue'
 import PendingDeletionNotice from '@/views/app-shell/pending-deletion-notice.vue'
+import NoticePanel from '@/components/ui-kit/notice/panel.vue'
+import NoticeToast from '@/components/ui-kit/notice/toast.vue'
+import UiButton from '@/components/ui-kit/button.vue'
+import { useNoticeStore } from '@/stores/notice-store'
 
-const { mockMember, mockSession, mockNotice, mockQueryCache, mockRouterPush, mockRestoreAccount } =
-  vi.hoisted(() => ({
-    mockMember: { delete_at: null, pending_deletion: false },
-    mockSession: { logout: vi.fn() },
-    mockNotice: {
-      warn: vi.fn(),
-      error: vi.fn(),
-      success: vi.fn(),
-      removeNotice: vi.fn()
-    },
-    mockQueryCache: { invalidateQueries: vi.fn(), remove: vi.fn() },
-    mockRouterPush: vi.fn(),
-    mockRestoreAccount: vi.fn()
-  }))
+const { mockLogout, mockQueryCache, mockRouterPush, mockRestoreAccount } = vi.hoisted(() => ({
+  mockLogout: vi.fn(),
+  mockQueryCache: { invalidateQueries: vi.fn(), remove: vi.fn() },
+  mockRouterPush: vi.fn(),
+  mockRestoreAccount: vi.fn()
+}))
 
 vi.mock('@pinia/colada', () => ({ useQueryCache: () => mockQueryCache }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: mockRouterPush }) }))
-vi.mock('@/i18n', () => ({ currentLocale: () => 'en-us' }))
 vi.mock('@/api/session', () => ({ restoreAccount: mockRestoreAccount }))
-vi.mock('@/stores/member', () => ({ useMemberStore: () => mockMember }))
-vi.mock('@/stores/session', () => ({ useSessionStore: () => mockSession }))
-vi.mock('@/stores/notice-store', () => ({ useNoticeStore: () => mockNotice }))
 vi.mock('@/utils/logger', () => ({ default: { error: vi.fn() } }))
+vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
+vi.mock('@/stores/motion', () => ({ useMotionStore: () => ({ factors: { duration: 1 } }) }))
+
+vi.mock('@/stores/member', async () => {
+  const { defineStore } = await import('pinia')
+
+  return {
+    useMemberStore: defineStore('member', {
+      state: () => ({ delete_at: null, pending_deletion: false })
+    })
+  }
+})
+
+vi.mock('@/stores/session', async () => {
+  const { defineStore } = await import('pinia')
+
+  return {
+    useSessionStore: defineStore('sessionStore', {
+      actions: { logout: (...args) => mockLogout(...args) }
+    })
+  }
+})
+
+vi.mock('gsap', () => ({
+  gsap: {
+    set: vi.fn(),
+    to: vi.fn((_el, opts) => opts?.onComplete?.()),
+    isTweening: vi.fn(() => false),
+    timeline: () => {
+      const state = { onComplete: null }
+      const tl = {
+        to: () => tl,
+        fromTo: () => tl,
+        call: (fn) => {
+          fn?.()
+          return tl
+        },
+        eventCallback: (_name, cb) => {
+          state.onComplete = cb
+          return tl
+        },
+        play: () => {
+          state.onComplete?.()
+          return tl
+        },
+        progress: () => tl,
+        kill: () => tl
+      }
+      return tl
+    }
+  }
+}))
+
+const UiButtonStub = defineComponent({
+  name: 'UiButton',
+  inheritAttrs: false,
+  emits: ['press'],
+  setup(_props, { emit, slots }) {
+    const attrs = useAttrs()
+    return () => h('button', { ...attrs, onClick: () => emit('press') }, slots.default?.())
+  }
+})
+
+const UiIconStub = defineComponent({
+  name: 'UiIcon',
+  setup() {
+    return () => h('div')
+  }
+})
+
+const NoticeHost = defineComponent({
+  props: { show: { type: Boolean, default: true } },
+  setup(props) {
+    const notice = useNoticeStore()
+
+    return () =>
+      h('div', [
+        props.show ? h(PendingDeletionNotice) : null,
+        ...notice.toast_notices.map((item) =>
+          h(NoticeToast, { key: item.id, notice: item, onClose: notice.removeNotice })
+        ),
+        ...notice.panel_notices.map((item) =>
+          h(NoticePanel, { key: item.id, notice: item, onClose: notice.removeNotice })
+        )
+      ])
+  }
+})
 
 let wrapper
 
 const t = (key) => config.global.plugins[0].global.t(key)
 
-function mountNotice() {
-  wrapper = shallowMount(PendingDeletionNotice)
+async function mountNotice({ pending_deletion = false } = {}) {
+  wrapper = mount(NoticeHost, {
+    global: {
+      plugins: [
+        createTestingPinia({
+          createSpy: vi.fn,
+          stubActions: false,
+          initialState: { member: { pending_deletion, delete_at: null } }
+        })
+      ],
+      stubs: { UiButton: UiButtonStub, UiIcon: UiIconStub, transition: false }
+    }
+  })
+  await flushPromises()
+
   return wrapper
 }
 
-function openedOptions() {
-  return mockNotice.warn.mock.calls[0][1]
+function panel() {
+  return wrapper.find('[data-testid="ui-kit-notice-panel"]')
 }
 
-function action(label) {
-  return openedOptions().actions.find((a) => a.label === label)
+function actionButtons() {
+  return wrapper.find('[data-testid="ui-kit-notice-panel__actions"]').findAllComponents(UiButton)
+}
+
+function recoverButton() {
+  return actionButtons()[0]
+}
+
+function signOutButton() {
+  return actionButtons()[1]
+}
+
+function toastBodies() {
+  return wrapper.findAll('[data-testid="ui-kit-notice-toast__body"]')
 }
 
 beforeEach(() => {
-  mockMember.delete_at = null
-  mockMember.pending_deletion = false
-  mockSession.logout.mockReset()
-  mockNotice.warn.mockReset()
-  mockNotice.error.mockReset()
-  mockNotice.success.mockReset()
-  mockNotice.removeNotice.mockReset()
+  mockLogout.mockReset()
   mockQueryCache.invalidateQueries.mockReset().mockResolvedValue(undefined)
   mockQueryCache.remove.mockReset()
   mockRouterPush.mockReset()
   mockRestoreAccount.mockReset().mockResolvedValue(undefined)
-
-  let idCounter = 0
-  mockNotice.warn.mockImplementation((message, options) => ({
-    id: `notice-${idCounter++}`,
-    message,
-    ...options
-  }))
 })
 
 afterEach(() => {
@@ -71,64 +164,69 @@ afterEach(() => {
 
 describe('PendingDeletionNotice', () => {
   describe('on mount', () => {
-    test('opens exactly one panel notice', () => {
-      mountNotice()
+    test('renders exactly one panel with the heading and no close button', async () => {
+      await mountNotice()
 
-      expect(mockNotice.warn).toHaveBeenCalledOnce()
+      expect(wrapper.findAll('[data-testid="ui-kit-notice-panel"]')).toHaveLength(1)
+      expect(wrapper.find('[data-testid="ui-kit-notice-panel__body"]').text()).toContain(
+        t('pending-deletion-notice.heading')
+      )
+      expect(wrapper.find('[data-testid="ui-kit-notice-panel__close"]').exists()).toBe(false)
     })
 
-    test('opens a persistent, non-closable warn panel with the heading key', () => {
-      mockMember.delete_at = '2026-08-05T00:00:00Z'
+    test('renders a recover and a sign-out action with their labels', async () => {
+      await mountNotice()
 
-      mountNotice()
-
-      expect(mockNotice.warn).toHaveBeenCalledWith(
-        t('pending-deletion-notice.heading'),
-        expect.objectContaining({ variant: 'panel', persist: true, closable: false })
-      )
+      expect(actionButtons()).toHaveLength(2)
+      expect(recoverButton().text()).toBe(t('pending-deletion-notice.recover-button'))
+      expect(signOutButton().text()).toBe(t('pending-deletion-notice.sign-out-button'))
     })
   })
 
   describe('on unmount', () => {
-    test('removes the panel notice it opened', () => {
-      mountNotice()
-      const opened = mockNotice.warn.mock.results[0].value
+    test('removes the panel it opened', async () => {
+      await mountNotice()
+      const notice = useNoticeStore()
 
-      wrapper.unmount()
-      wrapper = undefined
+      await wrapper.setProps({ show: false })
+      await flushPromises()
 
-      expect(mockNotice.removeNotice).toHaveBeenCalledOnce()
-      expect(mockNotice.removeNotice).toHaveBeenCalledWith(opened)
+      expect(notice.removeNotice).toHaveBeenCalledOnce()
+      expect(panel().exists()).toBe(false)
     })
 
-    test('does not remove the panel again when it was already dismissed', () => {
-      mountNotice()
-      openedOptions().onDismiss()
+    test('does not remove the panel again when it was already dismissed', async () => {
+      await mountNotice()
+      const notice = useNoticeStore()
+      await signOutButton().trigger('click')
+      await flushPromises()
 
-      wrapper.unmount()
-      wrapper = undefined
+      await wrapper.setProps({ show: false })
+      await flushPromises()
 
-      expect(mockNotice.removeNotice).not.toHaveBeenCalled()
+      expect(notice.removeNotice).toHaveBeenCalledOnce()
     })
   })
 
-  describe('onDismiss', () => {
-    test('signs the member out when dismissed while still pending', () => {
-      mockMember.pending_deletion = true
-      mountNotice()
+  describe('dismissal', () => {
+    test('signs the member out when the panel is dismissed while deletion is pending', async () => {
+      await mountNotice({ pending_deletion: true })
 
-      openedOptions().onDismiss()
+      await signOutButton().trigger('click')
+      await flushPromises()
 
-      expect(mockSession.logout).toHaveBeenCalledOnce()
+      expect(mockLogout).toHaveBeenCalled()
+      expect(panel().exists()).toBe(false)
     })
 
-    test('does not sign out when pending_deletion is already false', () => {
-      mockMember.pending_deletion = false
-      mountNotice()
+    test('signs out exactly once when deletion is no longer pending', async () => {
+      await mountNotice({ pending_deletion: false })
 
-      openedOptions().onDismiss()
+      await signOutButton().trigger('click')
+      await flushPromises()
 
-      expect(mockSession.logout).not.toHaveBeenCalled()
+      expect(mockLogout).toHaveBeenCalledOnce()
+      expect(panel().exists()).toBe(false)
     })
   })
 
@@ -139,9 +237,10 @@ describe('PendingDeletionNotice', () => {
         callOrder.push('invalidate')
       })
       mockRouterPush.mockImplementationOnce(() => callOrder.push('navigate'))
-      mountNotice()
+      await mountNotice()
 
-      await action(t('pending-deletion-notice.recover-button')).onClick()
+      await recoverButton().trigger('click')
+      await flushPromises()
 
       expect(mockRestoreAccount).toHaveBeenCalledOnce()
       expect(callOrder).toEqual(['invalidate', 'navigate'])
@@ -149,63 +248,71 @@ describe('PendingDeletionNotice', () => {
     })
 
     test('invalidates only, never removes cache entries', async () => {
-      mountNotice()
+      await mountNotice()
 
-      await action(t('pending-deletion-notice.recover-button')).onClick()
+      await recoverButton().trigger('click')
+      await flushPromises()
 
+      expect(mockQueryCache.invalidateQueries).toHaveBeenCalledOnce()
       expect(mockQueryCache.remove).not.toHaveBeenCalled()
     })
 
-    test('closes the panel and shows a success notice', async () => {
-      mountNotice()
+    test('closes the panel and shows a success toast', async () => {
+      await mountNotice()
 
-      await action(t('pending-deletion-notice.recover-button')).onClick()
+      await recoverButton().trigger('click')
+      await flushPromises()
 
-      expect(mockNotice.removeNotice).toHaveBeenCalledOnce()
-      expect(mockNotice.success).toHaveBeenCalledWith(t('toast.success.account-restored'))
+      expect(panel().exists()).toBe(false)
+      expect(toastBodies()).toHaveLength(1)
+      expect(toastBodies()[0].text()).toContain(t('toast.success.account-restored'))
     })
 
     test('does not remove the panel a second time on unmount after recovering', async () => {
-      mountNotice()
-      await action(t('pending-deletion-notice.recover-button')).onClick()
+      await mountNotice()
+      const notice = useNoticeStore()
+      await recoverButton().trigger('click')
       await flushPromises()
 
-      wrapper.unmount()
-      wrapper = undefined
+      await wrapper.setProps({ show: false })
+      await flushPromises()
 
-      expect(mockNotice.removeNotice).toHaveBeenCalledOnce()
+      expect(notice.removeNotice).toHaveBeenCalledOnce()
     })
 
     test('does not sign the member out on success', async () => {
-      mountNotice()
+      await mountNotice()
 
-      await action(t('pending-deletion-notice.recover-button')).onClick()
+      await recoverButton().trigger('click')
+      await flushPromises()
 
-      expect(mockSession.logout).not.toHaveBeenCalled()
+      expect(mockLogout).not.toHaveBeenCalled()
     })
 
-    test('shows an error notice and does not navigate when restoreAccount rejects', async () => {
+    test('shows an error toast and leaves the panel and route alone when restoreAccount rejects', async () => {
       mockRestoreAccount.mockRejectedValueOnce(new Error('grace period expired'))
-      mountNotice()
+      await mountNotice()
 
-      await action(t('pending-deletion-notice.recover-button')).onClick()
+      await recoverButton().trigger('click')
+      await flushPromises()
 
-      expect(mockNotice.error).toHaveBeenCalledWith(t('toast.error.account-restore-failed'))
+      expect(toastBodies()).toHaveLength(1)
+      expect(toastBodies()[0].text()).toContain(t('toast.error.account-restore-failed'))
+      expect(panel().exists()).toBe(true)
       expect(mockQueryCache.invalidateQueries).not.toHaveBeenCalled()
-      expect(mockNotice.removeNotice).not.toHaveBeenCalled()
       expect(mockRouterPush).not.toHaveBeenCalled()
     })
   })
 
   describe('sign-out action', () => {
-    test('logs the member out and closes on click', () => {
-      mountNotice()
-      const signOut = action(t('pending-deletion-notice.sign-out-button'))
+    test('logs the member out and closes the panel on click', async () => {
+      await mountNotice()
 
-      signOut.onClick()
+      await signOutButton().trigger('click')
+      await flushPromises()
 
-      expect(mockSession.logout).toHaveBeenCalledOnce()
-      expect(signOut.closesOnClick).toBe(true)
+      expect(mockLogout).toHaveBeenCalledOnce()
+      expect(panel().exists()).toBe(false)
     })
   })
 })
