@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import NavBar from '@/views/app-shell/nav-bar/index.vue'
 import TaroPhone from '@/components/taro-phone/index.vue'
-import { Dock, markScreenLoading, markScreenReady } from '@/components/dock'
+import { Dock } from '@/components/dock'
+import { markScreenLoading, markScreenReady } from '@/composables/dock'
 import RouteSkeleton from '@/views/app-shell/route-skeleton.vue'
 import { AppFrame } from '@/layout-context'
 import { computed, onScopeDispose, watch } from 'vue'

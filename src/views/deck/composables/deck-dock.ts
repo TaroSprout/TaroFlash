@@ -5,7 +5,7 @@ import {
   type DockDeclaration,
   type DockMenuItem,
   type DockSlot
-} from '@/components/dock'
+} from '@/composables/dock'
 import type { DropdownOption } from '@/components/ui-kit/dropdown-button/index.vue'
 import type { CardEditMenu } from './edit-menu'
 import type { EditorSurface } from './editor-surface'

@@ -7,7 +7,7 @@ import { computed, inject, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMatchMedia } from '@/platform/media-query'
 import { useLayoutContext } from '@/layout-context'
-import { portaledPanelKey } from '@/components/dock'
+import { portaledPanelKey } from '@/composables/dock'
 import { cardImportKey, type CardImportSource } from '@/views/deck/composables/card-import'
 import { foldSources } from './source-fold'
 

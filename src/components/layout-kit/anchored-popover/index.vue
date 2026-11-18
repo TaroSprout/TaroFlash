@@ -2,8 +2,7 @@
 import { computed } from 'vue'
 import { useLayoutContext } from '@/layout-context'
 import { OverlayLayer } from '@/overlay'
-import { useDockPopoverBinding } from './popovers'
-import { popoverSide } from './popover-side'
+import { popoverSide, useDockPopoverBinding } from '@/composables/dock'
 
 type AnchoredPopoverProps = {
   name: string

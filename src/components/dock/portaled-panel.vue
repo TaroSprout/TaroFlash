@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { provide, shallowRef, watch } from 'vue'
-import AnchoredPopover from './anchored-popover.vue'
-import { portaledPanelKey } from './portaled-panel-key'
-import { usePortaledPanel, type PanelPopover } from './use-portaled-panel'
+import AnchoredPopover from '@/components/layout-kit/anchored-popover/index.vue'
+import { portaledPanelKey, usePortaledPanel, type PanelPopover } from '@/composables/dock'
 
 type PortaledPanelProps = {
   name: PanelPopover

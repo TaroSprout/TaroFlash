@@ -11,6 +11,7 @@ import {
 } from 'vue'
 import { useOverlayStore, DEFAULT_CLOSES_ON, type DockedPlacement } from '@/overlay'
 import { useLayoutContext } from '@/layout-context'
+import type { DockPopover } from '@type/dock'
 import { popoverSide } from './popover-side'
 
 type NamerKind = 'key' | 'outside'
@@ -33,12 +34,6 @@ type DockPopoverEntry = {
 export type DockPopoverBinding = {
   layer_id: string
   placement: DockedPlacement
-}
-
-export type DockPopover = {
-  is_open: Readonly<Ref<boolean>>
-  open: () => void
-  close: () => void
 }
 
 const namers = shallowRef<Namer[]>([])

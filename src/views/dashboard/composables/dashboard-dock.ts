@@ -5,7 +5,7 @@ import {
   type DockKey,
   type DockMenuItem,
   type DockSlot
-} from '@/components/dock'
+} from '@/composables/dock'
 import { useStudyModal } from '@/views/study-session/composables/study-modal'
 import { totalDueCardCount } from '@/utils/deck/due'
 import { useNewDeckAction } from './new-deck-action'

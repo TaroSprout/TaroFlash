@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import DockKey from './dock-key.vue'
 import { dockKeyFadeIn, dockKeyFadeOut } from '@/utils/animations/dock-keys'
-import { dockSlotKey, type DockSlot } from './resolve'
+import { dockSlotKey, type DockSlot } from '@/composables/dock'
 
 type BottomDockProps = {
   dock_slots: DockSlot[]
