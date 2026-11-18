@@ -4,7 +4,7 @@ import {
   usePersistedSession,
   readPersistedSession,
   clearPersistedSession
-} from '@/views/study-session/composables/session-persistence'
+} from '@/composables/study-session/session-persistence'
 
 const STORAGE_KEY = 'study-session'
 

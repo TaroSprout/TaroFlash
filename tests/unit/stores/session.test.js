@@ -84,7 +84,7 @@ vi.mock('@/stores/overlay-stack', () => ({
   useOverlayStore: () => ({ closeAll: mockCloseAllModals })
 }))
 vi.mock('@/stores/taro-phone', () => ({ useTaroPhoneStore: () => ({ reset: mockTaroPhoneReset }) }))
-vi.mock('@/views/study-session/composables/session-persistence', () => ({
+vi.mock('@/composables/study-session/session-persistence', () => ({
   clearPersistedSession: mockClearPersistedSession
 }))
 vi.mock('@/composables/auth/return-destination', () => ({
