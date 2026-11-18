@@ -71,7 +71,9 @@ async function onRecover(): Promise<void> {
     await restoreAccount()
   } catch (e) {
     logger.error(`Restore failed: ${(e as Error).message}`)
+
     const message = t('toast.error.account-restore-failed')
+
     notice.error(message)
     return
   }
@@ -79,7 +81,9 @@ async function onRecover(): Promise<void> {
   await query_cache.invalidateQueries()
 
   dismiss()
+
   const message = t('toast.success.account-restored')
+
   notice.success(message)
   router.push({ name: 'dashboard' })
 }
