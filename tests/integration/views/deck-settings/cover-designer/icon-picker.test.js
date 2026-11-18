@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import IconPicker from '@/views/deck/cover-designer/icon-picker.vue'
+import IconPicker from '@/views/deck-settings/cover-designer/icon-picker.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))

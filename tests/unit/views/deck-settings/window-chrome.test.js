@@ -41,7 +41,7 @@ vi.mock('@/utils/animations/aside-retract', () => ({
   snapAside: mockSnapAside
 }))
 
-import { useWindowChrome } from '@/views/deck/deck-settings/window-chrome'
+import { useWindowChrome } from '@/views/deck-settings/window-chrome'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

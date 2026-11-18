@@ -1,9 +1,9 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick, reactive, ref, computed, useAttrs } from 'vue'
-import DeckSaveButton from '@/views/deck/deck-settings/deck-save-button.vue'
+import DeckSaveButton from '@/views/deck-settings/deck-save-button.vue'
 import { deckEditorKey } from '@/composables/deck/editor'
-import { deckSettingsCloseKey } from '@/views/deck/deck-settings/layout'
+import { deckSettingsCloseKey } from '@/views/deck-settings/layout'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 

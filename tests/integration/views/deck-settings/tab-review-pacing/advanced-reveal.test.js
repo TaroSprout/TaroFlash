@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 // The `?raw` suffix inlines the file as a string at build time.
-import advancedRevealSource from '@/views/deck/deck-settings/tab-review-pacing/advanced-reveal.vue?raw'
+import advancedRevealSource from '@/views/deck-settings/tab-review-pacing/advanced-reveal.vue?raw'
 
 const LOCAL_STORAGE_KEY = 'deck-settings-advanced-revealed'
 
@@ -29,7 +29,7 @@ vi.mock('@/components/layout-kit/stage/use-stage-height', () => ({
   useStageHeight: () => ({ driveHeight: mockDriveHeight })
 }))
 
-import AdvancedReveal from '@/views/deck/deck-settings/tab-review-pacing/advanced-reveal.vue'
+import AdvancedReveal from '@/views/deck-settings/tab-review-pacing/advanced-reveal.vue'
 
 // ── Fixture ───────────────────────────────────────────────────────────────────
 

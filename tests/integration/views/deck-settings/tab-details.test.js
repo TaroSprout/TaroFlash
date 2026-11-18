@@ -5,11 +5,11 @@ import { defineComponent, h, reactive, ref, computed, useAttrs } from 'vue'
 vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
 vi.mock('@/composables/ui/media-query', () => ({ useMatchMedia: () => ({ value: false }) }))
 
-import TabDetails from '@/views/deck/deck-settings/tab-details/index.vue'
-import DeckSaveButton from '@/views/deck/deck-settings/deck-save-button.vue'
+import TabDetails from '@/views/deck-settings/tab-details/index.vue'
+import DeckSaveButton from '@/views/deck-settings/deck-save-button.vue'
 import { deckEditorKey } from '@/composables/deck/editor'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
-import { deckSettingsCloseKey } from '@/views/deck/deck-settings/layout'
+import { deckSettingsCloseKey } from '@/views/deck-settings/layout'
 
 vi.mock('@/stores/notice-store', () => ({
   useNoticeStore: () => ({ error: vi.fn(), success: vi.fn(), warn: vi.fn() })

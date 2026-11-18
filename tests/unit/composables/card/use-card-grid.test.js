@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { ref } from 'vue'
-import { useCardGrid } from '@/views/deck/card-grid/use-card-grid'
+import { useCardGrid } from '@/composables/card/use-card-grid'
 
 // Module-private constants:
 //   XL_CARD_WIDTH = 260, XL_GAP = 8

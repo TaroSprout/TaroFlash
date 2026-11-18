@@ -1,7 +1,7 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, reactive, ref, computed } from 'vue'
-import TabDesign from '@/views/deck/deck-settings/tab-design/index.vue'
+import TabDesign from '@/views/deck-settings/tab-design/index.vue'
 import { deckEditorKey } from '@/composables/deck/editor'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
 import { motionStoreStub } from '@tests/fixtures/motion'

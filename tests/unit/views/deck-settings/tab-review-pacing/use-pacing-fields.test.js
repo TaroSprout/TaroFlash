@@ -16,7 +16,7 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (key) => key })
 }))
 
-import { usePacingFields } from '@/views/deck/deck-settings/tab-review-pacing/use-pacing-fields'
+import { usePacingFields } from '@/views/deck-settings/tab-review-pacing/use-pacing-fields'
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 

@@ -19,6 +19,7 @@ vi.mock('@/api/review-pacing', () => ({
   useSaveDeckPacingMutation: () => ({ mutateAsync: vi.fn() })
 }))
 vi.mock('@/api/decks', () => ({
+  DeckLimitError: class DeckLimitError extends Error {},
   useMemberDecksQuery: () => ({ data: mockDecksData }),
   useMemberDeckCountQuery: () => ({ data: { value: 0 } }),
   useDeckQuery: () => ({ data: { value: undefined } }),
@@ -48,7 +49,7 @@ const DeckSaveButtonStub = defineComponent({
   setup: () => () => h('div', { 'data-testid': 'deck-save-button-stub' })
 })
 
-import TabReviewPacing from '@/views/deck/deck-settings/tab-review-pacing/index.vue'
+import TabReviewPacing from '@/views/deck-settings/tab-review-pacing/index.vue'
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 

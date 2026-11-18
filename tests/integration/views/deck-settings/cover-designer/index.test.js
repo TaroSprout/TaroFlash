@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { reactive, defineComponent, h } from 'vue'
-import CoverDesigner from '@/views/deck/cover-designer/index.vue'
+import CoverDesigner from '@/views/deck-settings/cover-designer/index.vue'
 import { SUPPORTED_ICONS } from '@/utils/cover'
 
 function slotlessStub(name) {

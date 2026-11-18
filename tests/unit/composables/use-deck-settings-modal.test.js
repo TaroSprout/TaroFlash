@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { useDeckSettingsModal } from '@/composables/deck/settings-modal'
-import DeckSettings from '@/views/deck/deck-settings/index.vue'
+import DeckSettings from '@/views/deck-settings/index.vue'
 
 const { mockOpen } = vi.hoisted(() => ({ mockOpen: vi.fn() }))
 

@@ -2,7 +2,7 @@ import { describe, test, expect, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, reactive, ref, useAttrs } from 'vue'
 import { deckEditorKey } from '@/composables/deck/editor'
-import GeneralSection from '@/views/deck/deck-settings/tab-review-pacing/general-section.vue'
+import GeneralSection from '@/views/deck-settings/tab-review-pacing/general-section.vue'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 

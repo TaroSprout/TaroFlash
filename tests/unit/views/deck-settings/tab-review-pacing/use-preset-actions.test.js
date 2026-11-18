@@ -30,7 +30,7 @@ vi.mock('@/stores/notice-store', () => ({ useNoticeStore: () => mockNotice }))
 const { mockT } = vi.hoisted(() => ({ mockT: vi.fn((key) => key) }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: mockT }) }))
 
-import { usePresetActions } from '@/views/deck/deck-settings/tab-review-pacing/use-preset-actions'
+import { usePresetActions } from '@/views/deck-settings/tab-review-pacing/use-preset-actions'
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 

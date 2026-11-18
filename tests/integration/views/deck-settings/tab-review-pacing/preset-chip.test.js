@@ -1,15 +1,15 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
-import { pacingFieldsKey } from '@/views/deck/deck-settings/tab-review-pacing/use-pacing-fields'
-import { presetActionsKey } from '@/views/deck/deck-settings/tab-review-pacing/use-preset-actions'
+import { pacingFieldsKey } from '@/views/deck-settings/tab-review-pacing/use-pacing-fields'
+import { presetActionsKey } from '@/views/deck-settings/tab-review-pacing/use-preset-actions'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: vi.fn() }))
 
-import PresetChip from '@/views/deck/deck-settings/tab-review-pacing/preset-chip.vue'
+import PresetChip from '@/views/deck-settings/tab-review-pacing/preset-chip.vue'
 
 // ── Stub ──────────────────────────────────────────────────────────────────────
 

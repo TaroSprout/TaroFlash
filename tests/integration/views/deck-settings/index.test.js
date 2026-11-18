@@ -1,8 +1,8 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, computed, ref, nextTick } from 'vue'
-import DeckSettings from '@/views/deck/deck-settings/index.vue'
-import { deck as deckFixture } from '../../../../fixtures/deck'
+import DeckSettings from '@/views/deck-settings/index.vue'
+import { deck as deckFixture } from '../../../fixtures/deck'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 
 // Shared reactive layout mode the PagedWindowStub reads from — driven directly
@@ -61,7 +61,9 @@ const { mockUseMemberDeckCountQuery, mockUseDeckActions } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/api/decks', () => ({
-  useMemberDeckCountQuery: mockUseMemberDeckCountQuery
+  DeckLimitError: class DeckLimitError extends Error {},
+  useMemberDeckCountQuery: mockUseMemberDeckCountQuery,
+  useMemberDecksQuery: () => ({ data: { value: [] } })
 }))
 
 vi.mock('@/composables/deck/actions', () => ({
@@ -72,7 +74,7 @@ vi.mock('@/composables/deck/actions', () => ({
 // contract (edge-on timing, no-op guards) is covered by
 // tests/unit/views/deck/deck-settings/window-chrome.test.js. Here we only
 // care that deck-settings calls it correctly.
-vi.mock('@/views/deck/deck-settings/window-chrome', () => ({
+vi.mock('@/views/deck-settings/window-chrome', () => ({
   useWindowChrome: () => ({
     is_tucked: chromeIsTucked,
     tuck: mockChromeTuck,
@@ -129,19 +131,19 @@ function makeTabStub(testid) {
     }
   }
 }
-vi.mock('@/views/deck/deck-settings/tab-details/index.vue', makeTabStub('tab-details-stub'))
-vi.mock('@/views/deck/deck-settings/tab-design/index.vue', makeTabStub('tab-design-stub'))
+vi.mock('@/views/deck-settings/tab-details/index.vue', makeTabStub('tab-details-stub'))
+vi.mock('@/views/deck-settings/tab-design/index.vue', makeTabStub('tab-design-stub'))
 vi.mock(
-  '@/views/deck/deck-settings/tab-review-pacing/index.vue',
+  '@/views/deck-settings/tab-review-pacing/index.vue',
   makeTabStub('tab-review-pacing-stub')
 )
 vi.mock(
-  '@/views/deck/deck-settings/tab-review-history/index.vue',
+  '@/views/deck-settings/tab-review-history/index.vue',
   makeTabStub('tab-review-history-stub')
 )
-vi.mock('@/views/deck/deck-settings/tab-danger-zone/index.vue', makeTabStub('tab-danger-zone-stub'))
+vi.mock('@/views/deck-settings/tab-danger-zone/index.vue', makeTabStub('tab-danger-zone-stub'))
 
-vi.mock('@/views/deck/deck-settings/deck-aside.vue', async () => {
+vi.mock('@/views/deck-settings/deck-aside.vue', async () => {
   const { defineComponent, h } = await import('vue')
   return {
     default: defineComponent({
@@ -154,7 +156,7 @@ vi.mock('@/views/deck/deck-settings/deck-aside.vue', async () => {
   }
 })
 
-vi.mock('@/views/deck/deck-settings/deck-save-button.vue', async () => {
+vi.mock('@/views/deck-settings/deck-save-button.vue', async () => {
   const { defineComponent, h } = await import('vue')
   return {
     default: defineComponent({

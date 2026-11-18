@@ -2,8 +2,8 @@ import { describe, test, expect, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 import { deckEditorKey } from '@/composables/deck/editor'
-import { pacingFieldsKey } from '@/views/deck/deck-settings/tab-review-pacing/use-pacing-fields'
-import LimitsSection from '@/views/deck/deck-settings/tab-review-pacing/limits-section.vue'
+import { pacingFieldsKey } from '@/views/deck-settings/tab-review-pacing/use-pacing-fields'
+import LimitsSection from '@/views/deck-settings/tab-review-pacing/limits-section.vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))

@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import TabReviewHistory from '@/views/deck/deck-settings/tab-review-history/index.vue'
+import TabReviewHistory from '@/views/deck-settings/tab-review-history/index.vue'
 
 function makeTab() {
   return mount(TabReviewHistory, {
