@@ -10,7 +10,7 @@ import {
   type MaybeRefOrGetter,
   type Ref
 } from 'vue'
-import { useColumnWidth } from '@/composables/ui/column-width'
+import { useColumnWidth } from '@/composables/ui'
 import { readerLayout, type ReaderLayout, type ReaderScreen } from '@/utils/reader/layout'
 import { useReaderPrefs } from './reader-prefs'
 

@@ -7,7 +7,7 @@ import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 import UiToggle from '@/components/ui-kit/toggle.vue'
 import UiOptionGroup from '@/components/ui-kit/option-group.vue'
 import { useMatchMedia } from '@/platform/media-query'
-import { useColumnWidth } from '@/composables/ui/column-width'
+import { useColumnWidth } from '@/composables/ui'
 import { useInjectedStudySessionController } from '../composables/session-controller'
 
 type RatingsMode = 'simple' | 'advanced'

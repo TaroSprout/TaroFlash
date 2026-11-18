@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { cardEditorKey, type CardListController } from './list-controller'
 import { deckViewShellKey, type DeckViewShell } from './view-shell'
 import { useEditorSurface, type EditorSurface } from './editor-surface'
-import { useDeckSettingsModal } from '@/composables/deck/settings-modal'
+import { useDeckSettingsModal } from '@/composables/deck'
 import { useDeckQuery } from '@/api/decks'
 import type { DropdownOption } from '@/components/ui-kit/dropdown-button/index.vue'
 

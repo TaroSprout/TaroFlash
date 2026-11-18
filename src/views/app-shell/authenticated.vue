@@ -10,10 +10,10 @@ import { useRoute, type RouteRecordNameGeneric } from 'vue-router'
 import { useQueryCache } from '@pinia/colada'
 import { onRefresh, setRefreshable } from '@/platform/refresh'
 import { useOverlayStore } from '@/overlay'
-import { useRouteTransition } from '@/composables/ui/route-transition'
-import { useResumeStudySession } from '@/views/study-session/composables/session-resume'
+import { useRouteTransition } from '@/composables/ui'
+import { useResumeStudySession } from '@/views/study-session'
 import { useMemberStore } from '@/stores/member'
-import { usePendingDeletionNotice } from '@/composables/member/pending-deletion-notice'
+import PendingDeletionNotice from '@/views/app-shell/pending-deletion-notice.vue'
 
 const { show_skeleton_overlay, onSuspensePending, onSuspenseResolve, onLeave, onEnter } =
   useRouteTransition()
@@ -45,21 +45,6 @@ function onScreenResolve(screen: RouteRecordNameGeneric | undefined) {
   onSuspenseResolve()
   markScreenReady(screen)
 }
-
-/**
- * A suspended (pending-deletion) member is admitted to the shell and sees
- * the route skeleton — the checkpoint no longer diverts them to welcome.
- * The restore dialog opens over that skeleton once the member row confirms
- * the pending state. `immediate` so a cold load on an already-suspended
- * member still fires when the row resolves.
- */
-watch(
-  () => member.pending_deletion,
-  (pending) => {
-    if (pending) usePendingDeletionNotice().open()
-  },
-  { immediate: true }
-)
 
 watch(
   () => route.meta.refreshable === true && overlays.mounted.length === 0, // Pull-to-refresh is on only for a refreshable route with no overlay open, so a pull inside a modal never refreshes the page behind it.
@@ -99,5 +84,7 @@ onScopeDispose(() => {
       <taro-phone />
       <dock />
     </template>
+
+    <pending-deletion-notice v-if="member.pending_deletion" />
   </app-frame>
 </template>

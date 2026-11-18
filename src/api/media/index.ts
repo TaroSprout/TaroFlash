@@ -1,2 +1,2 @@
 export * from './mutations'
-export { getImageUrl, cardImageUrl, insertMedia, deleteDeckCoverImage } from './db'
+export { getImageUrl, cardImageUrl, insertMedia, deleteDeckCoverImage, uploadImage } from './db'

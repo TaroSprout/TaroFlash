@@ -6,7 +6,7 @@ import {
   type DockMenuItem,
   type DockSlot
 } from '@/composables/dock'
-import { useStudyModal } from '@/views/study-session/composables/study-modal'
+import { useStudyModal } from '@/views/study-session'
 import { totalDueCardCount } from '@/utils/deck/due'
 import { useNewDeckAction } from './new-deck-action'
 

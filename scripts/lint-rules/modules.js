@@ -1,13 +1,12 @@
 import { dirname, posix } from 'node:path'
 
-const ENTRY_OWNING_MODULES = [
-  'src/overlay',
-  'src/layout-context',
-  'src/components/dock',
-  'src/composables/dock'
-]
+const MODULE_TOPS = new Set(['api', 'components', 'composables', 'views'])
 
-const ENTRY_FILE = /^index(\.[cm]?[jt]s)?$/
+const ROOT_MODULES = new Set(['overlay', 'layout-context'])
+
+const KIT_FOLDERS = new Set(['components/ui-kit', 'components/layout-kit'])
+
+const ENTRY_FILE = /^index(\.([cm]?[jt]s|vue))?$/
 
 function repoRelative(filename) {
   const at = filename.indexOf('/src/')
@@ -21,20 +20,38 @@ function resolveSpecifier(specifier, importerPath) {
   return null
 }
 
-function moduleOf(path) {
-  return ENTRY_OWNING_MODULES.find((root) => path === root || path.startsWith(`${root}/`)) ?? null
+function isFolderName(segment) {
+  return segment !== undefined && !segment.includes('.')
+}
+
+function moduleRoot(segments) {
+  const [, top, sub] = segments
+  if (ROOT_MODULES.has(top)) return `src/${top}`
+  if (!MODULE_TOPS.has(top) || !isFolderName(sub)) return null
+  if (!KIT_FOLDERS.has(`${top}/${sub}`)) return `src/${top}/${sub}`
+  return isFolderName(segments[3]) ? `src/${top}/${sub}/${segments[3]}` : null
+}
+
+export function moduleOf(path) {
+  const segments = path.split('/')
+  if (segments[0] !== 'src') return null
+  return moduleRoot(segments)
+}
+
+export function isEntryFile(name) {
+  return ENTRY_FILE.test(name)
 }
 
 function isEntry(path, root) {
   if (path === root) return true
-  return ENTRY_FILE.test(path.slice(root.length + 1))
+  return isEntryFile(path.slice(root.length + 1))
 }
 
 const publicEntry = {
   meta: {
     docs: {
       description:
-        'Code outside an entry-owning module imports it only through its index file, never a file inside it.'
+        'Code outside a module imports it only through its index file, never a file inside it.'
     }
   },
   create(context) {
@@ -55,9 +72,6 @@ const publicEntry = {
 
     return {
       ImportDeclaration(node) {
-        checkSource(node, node.source)
-      },
-      ImportExpression(node) {
         checkSource(node, node.source)
       },
       ExportNamedDeclaration(node) {

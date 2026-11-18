@@ -2,7 +2,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSessionBootstrapQuery, useCardsByIdsQuery } from '@/api/cards'
 import { useNoticeStore } from '@/stores/notice-store'
-import { readPersistedSession, type PersistedSession } from './session-persistence'
+import { readPersistedSession, type PersistedSession } from '@/composables/study-session'
 
 type UseSessionCardsOptions = {
   deckIds: () => number[]

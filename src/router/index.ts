@@ -6,12 +6,12 @@ import { isPasswordRecoveryUrl } from '@/api/session'
 import { prefetchMemberById } from '@/api/members'
 import { prefetchResolvedCapabilities } from '@/api/capabilities'
 import { useTracking } from '@/composables/tracking'
-import AuthenticatedView from '@/views/app-shell/authenticated.vue'
+import { Authenticated as AuthenticatedView } from '@/views/app-shell'
 
 const WelcomeView = () => import('@/views/welcome/index.vue')
 const PrivacyPolicyView = () => import('@/views/privacy-policy.vue')
 const TermsOfServiceView = () => import('@/views/terms-of-service.vue')
-const AuthCallbackView = () => import('@/views/auth/callback.vue')
+const AuthCallbackView = () => import('@/views/auth').then((module) => module.Callback)
 const Dashboard = () => import('@/views/dashboard/index.vue')
 const DeckView = () => import('@/views/deck/deck-view.vue')
 const LessonView = () => import('@/views/reader/index.vue')

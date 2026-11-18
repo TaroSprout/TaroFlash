@@ -7,7 +7,7 @@ import UiDropdownButton, {
 import CardGridDeleteButton from './delete-button.vue'
 import { emitSfx } from '@/sfx/bus'
 import { inject, ref, useTemplateRef, watch } from 'vue'
-import { usePressHold } from '@/composables/ui/press-hold'
+import { usePressHold } from '@/composables/ui'
 import {
   cardEditorKey,
   useCardItemOptionsMenu,

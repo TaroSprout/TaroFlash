@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import DeckThumbnail from '@/components/deck/deck-thumbnail.vue'
+import { DeckThumbnail } from '@/components/deck'
 import UiButton from '@/components/ui-kit/button.vue'
 import { useI18n } from 'vue-i18n'
-import { useDeckSettingsModal } from '@/composables/deck/settings-modal'
+import { useDeckSettingsModal } from '@/composables/deck'
 
 const { deck } = defineProps<{ deck: Deck }>()
 

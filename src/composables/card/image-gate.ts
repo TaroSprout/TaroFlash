@@ -1,5 +1,5 @@
 import { useI18n } from 'vue-i18n'
-import Checkout from '@/components/billing/checkout-modal/index.vue'
+import { CheckoutModal as Checkout } from '@/components/billing'
 import { useAlert } from '@/composables/alert'
 import { dialogCardPlacement, useOverlay } from '@/overlay'
 import { useCan } from '@/composables/can'

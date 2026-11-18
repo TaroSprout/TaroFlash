@@ -25,7 +25,7 @@
   "src/composables/audio-reader/upload-lesson-modal.ts": 1,
   "src/composables/card/image-gate.ts": 1,
   "src/composables/card/limit-gate.ts": 1,
-  "src/composables/card/prompts.ts": 1,
+  "src/composables/card-prompts.ts": 1,
   "src/composables/deck/actions.ts": 1,
   "src/composables/deck/settings-modal.ts": 1,
   "src/composables/feedback/use-feedback-modal.ts": 1,
@@ -53,6 +53,5 @@
   "src/views/dashboard/audio-reader-section.vue": 1,
   "src/views/dashboard/composables/dashboard-dock.ts": 1,
   "src/views/dashboard/review-inbox/index.vue": 1,
-  "src/views/deck/deck-hero/study-button.vue": 1,
-  "src/views/study-session/session-summary/category-page/category-section.vue": 1
+  "src/views/deck/deck-hero/study-button.vue": 1
 }

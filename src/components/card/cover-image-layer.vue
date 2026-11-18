@@ -3,7 +3,7 @@ import { onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button.vue'
 import FaceOverlay from './face-overlay.vue'
-import { type CoverImage } from '@/composables/deck/cover-image'
+import type { CoverImage } from '@/composables/deck'
 
 type CoverImageLayerProps = {
   cover_image: CoverImage

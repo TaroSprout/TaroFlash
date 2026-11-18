@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import DockKey from './dock-key.vue'
 import BackKey from './back-key.vue'
 import { dockPillKeyEnter, dockPillKeyLeave } from '@/utils/animations/dock-pill'
-import { useStageDriver } from '@/components/layout-kit/stage/use-stage-driver'
+import { useStageDriver } from '@/components/layout-kit/stage'
 import { dockSlotKey, type DockSlot } from '@/composables/dock'
 
 type SideDockProps = {

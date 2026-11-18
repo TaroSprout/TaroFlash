@@ -12,7 +12,8 @@ const { collectionsDataRef, openCollectionMock, editModalOpenMock, createModalOp
     createModalOpenMock: vi.fn().mockReturnValue({ result: Promise.resolve(undefined) })
   }))
 
-vi.mock('@/api/lessons', () => ({
+vi.mock('@/api/lessons', async (importOriginal) => ({
+  ...(await importOriginal()),
   useLessonCollectionsQuery: () => ({
     data: collectionsDataRef,
     error: { value: null }

@@ -31,7 +31,7 @@ const { mockClearPersistedSession } = vi.hoisted(() => ({
   mockClearPersistedSession: vi.fn()
 }))
 
-vi.mock('@/views/study-session/composables/session-persistence', async (importOriginal) => {
+vi.mock('@/composables/study-session/session-persistence', async (importOriginal) => {
   const actual = await importOriginal()
   return {
     ...actual,

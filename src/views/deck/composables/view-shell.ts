@@ -1,17 +1,15 @@
 import { computed, ref, type InjectionKey, type Ref } from 'vue'
-import { useLocalRef } from '@/composables/storage/local-ref'
-import { useColumnWidth } from '@/composables/ui/column-width'
+import { useLocalRef } from '@/composables/storage'
+import { useColumnWidth } from '@/composables/ui'
 import { useLayoutContext } from '@/layout-context'
 import { emitSfx } from '@/sfx/bus'
+import type { CardGridSize } from '@/composables/card'
 import type { SfxRole } from '@/sfx/roles'
 import type { DeckModes } from './deck-mode'
 
 export type DeckViewMode = 'view' | 'edit' | 'import'
 
 export type DeckViewShell = ReturnType<typeof useDeckViewShell>
-
-/** Card render size for the deck grid — Small / Base / Full in the toolbar. */
-export type CardGridSize = 'base' | 'md' | 'xl'
 
 /** How the base grid orders cards. `default` is the deck's own rank order. */
 export type CardSortKey = 'default' | 'difficulty'

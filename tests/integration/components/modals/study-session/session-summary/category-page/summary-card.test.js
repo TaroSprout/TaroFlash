@@ -17,17 +17,22 @@ const { pressHoldArmMock, pressHoldCancelMock } = vi.hoisted(() => ({
 
 const { capturedController } = vi.hoisted(() => ({ capturedController: { current: null } }))
 
-vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
+vi.mock('@/sfx/bus', async (importOriginal) => ({
+  ...(await importOriginal()),
+  emitSfx: mockEmitSfx
+}))
 
 vi.mock('@/composables/ui/press-hold', () => ({
   usePressHold: () => ({ arm: pressHoldArmMock, cancel: pressHoldCancelMock })
 }))
 
-vi.mock('@/views/study-session/deck-resolution', () => ({
+vi.mock('@/views/study-session/deck-resolution', async (importOriginal) => ({
+  ...(await importOriginal()),
   useDeckResolution: () => ({ appearanceFor: mockAppearanceFor })
 }))
 
-vi.mock('@/views/study-session/composables/session-controller', () => ({
+vi.mock('@/views/study-session/composables/session-controller', async (importOriginal) => ({
+  ...(await importOriginal()),
   useInjectedStudySessionController: () => capturedController.current
 }))
 

@@ -1,8 +1,5 @@
 import { useOverlay } from '@/overlay'
-import DeckSettings, {
-  type ActivePage,
-  type DeckSettingsResponse
-} from '@/views/deck/deck-settings/index.vue'
+import { DeckSettings, type ActivePage, type DeckSettingsResponse } from '@/views/deck-settings'
 
 type OpenOptions = {
   tab?: ActivePage

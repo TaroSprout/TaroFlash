@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, toRef, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { readerLayoutKey, useReaderLayout } from './composables/reader-layout'
-import { useColumnWidth } from '@/composables/ui/column-width'
+import { useColumnWidth } from '@/composables/ui'
 import { dockStyle, paddingStyle, READER_FRAME_CLASS, readerVars } from '@/utils/reader/layout'
 import { SPREAD_GAP } from '@/utils/reader/spread'
 import PageSkeleton from './page-skeleton.vue'

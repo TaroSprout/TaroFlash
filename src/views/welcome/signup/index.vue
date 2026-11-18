@@ -2,7 +2,7 @@
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import UiButton from '@/components/ui-kit/button.vue'
 import SignupForm from './form.vue'
-import { useSignupActions } from '@/composables/auth/use-signup-actions'
+import { useSignupActions } from '@/composables/auth'
 import { useI18n } from 'vue-i18n'
 import { useSessionStore } from '@/stores/session'
 import { useAlert } from '@/composables/alert'

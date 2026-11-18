@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import Card from '@/components/card/index.vue'
-import { useCardGrid } from '@/views/deck/card-grid/use-card-grid'
-import { useParentScrollMargin } from '@/composables/ui/parent-scroll-margin'
+import { useCardGrid, type CardGridSize } from '@/composables/card'
+import { useParentScrollMargin } from '@/composables/ui'
 import { computed, inject, useTemplateRef } from 'vue'
 import { useWindowVirtualizer } from '@tanstack/vue-virtual'
 import { cardEditorKey } from '@/views/deck/composables'
 import { cardImportKey } from '@/views/deck/composables/card-import'
-import { type CardGridSize } from '@/views/deck/composables/view-shell'
 
 const OVERSCAN = 2
 // The preview is a fixed size rather than the member's chosen one — they are

@@ -1,6 +1,6 @@
 import { onMounted } from 'vue'
 import { useStudyModal } from './study-modal'
-import { readPersistedSession } from './session-persistence'
+import { readPersistedSession } from '@/composables/study-session'
 
 /**
  * Reopens an in-progress study session after a page refresh. sessionStorage

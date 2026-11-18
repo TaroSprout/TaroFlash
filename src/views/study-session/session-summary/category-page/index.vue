@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import DialogCardBody from '@/components/layout-kit/dialog-card/dialog-card-body.vue'
+import { DialogCardBody } from '@/components/layout-kit/dialog-card'
 import CategorySection from './category-section.vue'
 import SummaryCardEditor from './summary-card-editor.vue'
 import { aggregateSession, type SummaryCategory } from '../aggregate'
 import { useDeckResolution } from '@/views/study-session/deck-resolution'
 import { useInjectedStudySessionController } from '@/views/study-session/composables/session-controller'
-import type { CardReviewResult, StudyCard } from '@/views/study-session/composables/session-engine'
+import type { StudyCard } from '@/views/study-session/composables/session-engine'
+import type { CardReviewResult } from '@type/study-session'
 
 type CategoryPageProps = {
   results: CardReviewResult[]

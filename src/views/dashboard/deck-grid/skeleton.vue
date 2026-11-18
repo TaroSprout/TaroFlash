@@ -2,7 +2,7 @@
 import { computed, useTemplateRef } from 'vue'
 import Card from '@/components/card/index.vue'
 import { SKELETON_COVER } from '@/utils/cover'
-import { useColumnWidth } from '@/composables/ui/column-width'
+import { useColumnWidth } from '@/composables/ui'
 
 type DeckGridSkeletonProps = {
   count?: number

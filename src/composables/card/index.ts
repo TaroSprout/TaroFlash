@@ -3,8 +3,14 @@
 
 export { useCardMutations, type CardMutations } from './mutations'
 export { useCardSelection, type CardSelection } from './selection'
-export { useCardPrompts } from './prompts'
 export { useFaceImageUpload, CARD_IMAGE_MAX_BYTES } from './face-image-upload'
 export { useImageDropzone, type ImageFileError } from './image-dropzone'
 export { useCardImageGate } from './image-gate'
+export { useImageReveal } from './image-reveal'
 export { useCardLimitGate } from './limit-gate'
+export {
+  useCardGrid,
+  useCardGridAlign,
+  type CardGridSize,
+  type CardGridAlign
+} from './use-card-grid'

@@ -42,8 +42,8 @@ const AppFrameStub = defineComponent({
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { mockUseResumeStudySession, mockUseRouteTransition, mockMemberStoreState, mockOpenNotice } =
-  vi.hoisted(() => ({
+const { mockUseResumeStudySession, mockUseRouteTransition, mockMemberStoreState } = vi.hoisted(
+  () => ({
     mockUseResumeStudySession: vi.fn(),
     // A real ref, not a plain `{ value: false }` object — the component reads
     // `show_skeleton_overlay.value` through the `show_skeleton` computed, so
@@ -55,9 +55,9 @@ const { mockUseResumeStudySession, mockUseRouteTransition, mockMemberStoreState,
       onLeave: vi.fn(),
       onEnter: vi.fn()
     })),
-    mockMemberStoreState: { pending_deletion: false },
-    mockOpenNotice: vi.fn()
-  }))
+    mockMemberStoreState: { pending_deletion: false }
+  })
+)
 
 const { mockMarkScreenLoading, mockMarkScreenReady } = vi.hoisted(() => ({
   mockMarkScreenLoading: vi.fn(),
@@ -116,9 +116,10 @@ vi.mock('@/stores/member', () => ({
   useMemberStore: () => reactive(mockMemberStoreState)
 }))
 
-vi.mock('@/composables/member/pending-deletion-notice', () => ({
-  usePendingDeletionNotice: () => ({ open: mockOpenNotice })
-}))
+const PendingDeletionNoticeStub = defineComponent({
+  name: 'PendingDeletionNotice',
+  setup: () => () => h('div', { 'data-testid': 'pending-deletion-notice-stub' })
+})
 
 // The reactive proxy itself, so tests mutate through it (writes to the raw
 // target below would bypass Vue's reactivity trap and never trigger the watch).
@@ -149,6 +150,7 @@ function mountAuthenticated({
         AppFrame: AppFrameStub,
         NavBar: true,
         TaroPhone: true,
+        PendingDeletionNotice: PendingDeletionNoticeStub,
         RouteSkeleton: true,
         RouterView: renderRouteSlot ? routerViewStub : true,
         // Real Suspense so the matched-component branch (not just the
@@ -168,7 +170,6 @@ describe('AuthenticatedView', () => {
     mockUseResumeStudySession.mockClear()
     mockUseRouteTransition.mockClear()
     mockMemberStore.pending_deletion = false
-    mockOpenNotice.mockClear()
     mockSetRefreshable.mockClear()
     mockOnRefresh.mockClear()
     reactive(mockRoute).meta = {}
@@ -243,39 +244,50 @@ describe('AuthenticatedView', () => {
     })
   })
 
-  // ── pending-deletion watcher ───────────────────────────────────
+  // ── pending-deletion notice ────────────────────────────────────
 
-  describe('pending-deletion watcher', () => {
-    test('opens the pending-deletion notice immediately on a cold load of an already-suspended member', async () => {
+  describe('pending-deletion notice', () => {
+    test('renders the pending-deletion notice on a cold load of an already-suspended member', async () => {
       mockMemberStore.pending_deletion = true
 
-      mountAuthenticated()
+      const wrapper = mountAuthenticated()
       await flushPromises()
 
-      expect(mockOpenNotice).toHaveBeenCalledOnce()
+      expect(wrapper.find('[data-testid="pending-deletion-notice-stub"]').exists()).toBe(true)
     })
 
-    test('does not open the notice on mount for a member in good standing', async () => {
+    test('does not render the notice for a member in good standing', async () => {
       mockMemberStore.pending_deletion = false
 
-      mountAuthenticated()
+      const wrapper = mountAuthenticated()
       await flushPromises()
 
-      expect(mockOpenNotice).not.toHaveBeenCalled()
+      expect(wrapper.find('[data-testid="pending-deletion-notice-stub"]').exists()).toBe(false)
     })
 
     // the member row resolves after the shell has already mounted
     // (query lands async) — the watcher must react to that later flip, not
     // just the immediate value at mount time.
-    test('opens the notice when pending_deletion flips true after mount', async () => {
-      mountAuthenticated()
+    test('renders the notice when pending_deletion flips true after mount', async () => {
+      const wrapper = mountAuthenticated()
       await flushPromises()
-      expect(mockOpenNotice).not.toHaveBeenCalled()
+      expect(wrapper.find('[data-testid="pending-deletion-notice-stub"]').exists()).toBe(false)
 
       mockMemberStore.pending_deletion = true
       await flushPromises()
 
-      expect(mockOpenNotice).toHaveBeenCalledOnce()
+      expect(wrapper.find('[data-testid="pending-deletion-notice-stub"]').exists()).toBe(true)
+    })
+
+    test('removes the notice when pending_deletion flips back to false', async () => {
+      mockMemberStore.pending_deletion = true
+      const wrapper = mountAuthenticated()
+      await flushPromises()
+
+      mockMemberStore.pending_deletion = false
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="pending-deletion-notice-stub"]').exists()).toBe(false)
     })
 
     // the checkpoint no longer diverts a pending-deletion member to

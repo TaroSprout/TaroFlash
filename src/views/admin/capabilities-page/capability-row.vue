@@ -7,7 +7,7 @@ import UiButton from '@/components/ui-kit/button.vue'
 import UiTappable from '@/components/ui-kit/tappable.vue'
 import SectionList from '@/components/layout-kit/section-list.vue'
 import FieldRow from '@/components/layout-kit/field-row.vue'
-import AvatarImage from '@/components/member/avatar-image.vue'
+import { AvatarImage } from '@/components/member'
 import {
   useUpdateCapabilityMutation,
   useCapabilityGrantsQuery,

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Card from '@/components/card/index.vue'
-import { type CoverImage } from '@/composables/deck/cover-image'
+import type { CoverImage } from '@/composables/deck'
 
 type DeckPreviewProps = {
   cover: DeckCover

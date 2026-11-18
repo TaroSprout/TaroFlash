@@ -2,7 +2,7 @@ import { onBeforeUnmount, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQueryCache } from '@pinia/colada'
 import { useCreateSetupIntentMutation } from '@/api/billing'
-import { useCheckoutElements } from '@/composables/billing/use-checkout-elements'
+import { useCheckoutElements } from '@/composables/billing'
 import { emitSfx } from '@/sfx/bus'
 
 export type ChangeCardResponse = { added: boolean; paymentMethodId: string | null }

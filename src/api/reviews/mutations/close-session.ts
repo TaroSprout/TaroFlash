@@ -1,6 +1,6 @@
 import { useMutation } from '@pinia/colada'
 import { useCapabilities } from '@/api/capabilities'
-import type { SessionEarnings } from '@/api/rewards/db'
+import type { SessionEarnings } from '@/api/rewards'
 import { closeStudySession } from '../db'
 
 /**

@@ -6,8 +6,8 @@ import { debounce } from '@/utils/debounce'
 import { emitSfx } from '@/sfx/bus'
 import { cardSearchKey } from '@/views/deck/composables'
 import { expandSearchInput, collapseSearchInput } from '@/utils/animations/deck-view/search-field'
-import { usePinScrollWhileTyping } from '@/composables/ui/pin-scroll-while-typing'
-import { useStageDriver } from '@/components/layout-kit/stage/use-stage-driver'
+import { usePinScrollWhileTyping } from '@/composables/ui'
+import { useStageDriver } from '@/components/layout-kit/stage'
 
 type SearchBarProps = {
   size?: 'sm' | 'base' | 'lg' | 'xl'

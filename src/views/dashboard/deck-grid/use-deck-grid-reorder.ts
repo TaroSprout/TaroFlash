@@ -13,7 +13,7 @@ import { useNoticeStore } from '@/stores/notice-store'
 import { useI18n } from 'vue-i18n'
 import { liftListItem, dropListItem } from '@/utils/animations/list-item'
 import { useReorderDrag } from '@/composables/use-reorder-drag'
-import { usePressHold } from '@/composables/ui/press-hold'
+import { usePressHold } from '@/composables/ui'
 import { resolveReorderAnchor } from '@/utils/reorder'
 import { useDeckGrid, type DeckGridCellSize } from './use-deck-grid'
 
