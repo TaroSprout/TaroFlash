@@ -45,7 +45,7 @@ vi.mock('@/layout-context/context', async (importOriginal) => {
     useDockGeometry: () => ({ geometry: computed(() => null), previous: computed(() => null) })
   }
 })
-vi.mock('@/components/dock/popovers', async (importOriginal) => ({
+vi.mock('@/composables/dock/popovers', async (importOriginal) => ({
   ...(await importOriginal()),
   openDockPopover: mockOpenDockPopover
 }))
@@ -53,7 +53,7 @@ vi.mock('vue-router', async (importOriginal) => ({
   ...(await importOriginal()),
   useRouter: () => routerStub
 }))
-vi.mock('@/components/dock/declarations', async (importOriginal) => ({
+vi.mock('@/composables/dock/declarations', async (importOriginal) => ({
   ...(await importOriginal()),
   useDockDeclaration: mockUseDockDeclaration
 }))

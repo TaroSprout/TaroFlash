@@ -24,7 +24,7 @@ vi.mock('@/layout-context/context', async (importOriginal) => {
 
 import SourcePanel from '@/views/deck/card-import/source-panel.vue'
 import { cardImportKey } from '@/views/deck/composables/card-import'
-import { portaledPanelKey } from '@/components/dock/portaled-panel-key'
+import { portaledPanelKey } from '@/composables/dock/portaled-panel-key'
 
 const dropped = { file: null }
 

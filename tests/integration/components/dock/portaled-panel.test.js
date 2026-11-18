@@ -28,9 +28,9 @@ vi.mock('@/utils/animations/popover', async (importOriginal) => ({
 }))
 
 import PortaledPanel from '@/components/dock/portaled-panel.vue'
-import { portaledPanelKey } from '@/components/dock/portaled-panel-key'
+import { portaledPanelKey } from '@/composables/dock/portaled-panel-key'
 import { popoverPopOut } from '@/utils/animations/popover'
-import { openDockPopover, useDockKeyNames } from '@/components/dock/popovers'
+import { openDockPopover, useDockKeyNames } from '@/composables/dock/popovers'
 import { useOverlayStore } from '@/overlay/stack'
 
 let wrapper

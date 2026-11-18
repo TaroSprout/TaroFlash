@@ -4,7 +4,7 @@ import { effectScope } from 'vue'
 vi.mock('@/stores/shortcuts', () => ({
   useShortcuts: () => ({ register: vi.fn() })
 }))
-vi.mock('@/components/dock/declarations', () => ({ useDockDeclaration: vi.fn() }))
+vi.mock('@/composables/dock/declarations', () => ({ useDockDeclaration: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
 
 import { isDockModeOn, useDockMode } from '@/composables/dock-mode'

@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { popoverSide } from '@/components/dock/popover-side'
+import { popoverSide } from '@/composables/dock/popover-side'
 
 describe('popoverSide', () => {
   test('a bottom dock opens its popover above', () => {

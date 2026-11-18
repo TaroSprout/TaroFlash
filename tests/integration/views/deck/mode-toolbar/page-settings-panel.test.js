@@ -89,7 +89,7 @@ const UiSelectMenuStub = defineComponent({
 
 import PageSettingsPanel from '@/views/deck/mode-toolbar/page-settings-panel.vue'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
-import { portaledPanelKey } from '@/components/dock/portaled-panel-key'
+import { portaledPanelKey } from '@/composables/dock/portaled-panel-key'
 
 function makeShell({
   grid_size_val = 'md',

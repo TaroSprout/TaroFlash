@@ -20,7 +20,7 @@ vi.mock('@/layout-context/context', async (importOriginal) => ({
   useDockGeometry: () => ({ geometry: { value: null }, previous })
 }))
 
-vi.mock('@/components/dock/declarations', async (importOriginal) => ({
+vi.mock('@/composables/dock/declarations', async (importOriginal) => ({
   ...(await importOriginal()),
   useResolvedDock: () => resolved
 }))
