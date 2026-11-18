@@ -1,9 +1,5 @@
 import { useI18n } from 'vue-i18n'
 import { useUpsertDeckMutation, DeckLimitError } from '@/api/decks'
-// Trap: decks barrel cycle drops runtime exports
-// Straight from the defining module, not the barrel: the decks barrel and this
-// composable form an import cycle, and a class read back through it is still
-// uninitialised when the view loads.
 import { useAlert } from '@/composables/alert'
 import { dialogCardPlacement, useOverlay } from '@/overlay'
 import { useCan } from '@/composables/can'
