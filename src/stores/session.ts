@@ -42,7 +42,7 @@ import logger from '@/utils/logger'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
 import { clearPersistedSession } from '@/composables/study-session'
-import { consumeReturnDestination } from '@/composables/auth'
+import { consumeReturnDestination } from '@/composables/return-destination'
 import { useTracking } from '@/composables/tracking'
 import { useOverlayStore } from '@/stores/overlay-stack'
 
