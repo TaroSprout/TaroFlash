@@ -132,8 +132,7 @@ jobs:
 
       - uses: ./.github/actions/setup-node
 
-      - name: Install Playwright Chromium
-        run: pnpm exec playwright install chromium
+      - uses: ./.github/actions/setup-playwright
 
       - name: Run tests (shard ${{ matrix.shard }}/3)
         run: pnpm exec vp test run --project Unit --project Integration --shard=${{ matrix.shard }}/3
