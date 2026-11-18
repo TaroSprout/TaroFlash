@@ -193,6 +193,7 @@ describe('PendingDeletionNotice', () => {
 
       expect(notice.removeNotice).toHaveBeenCalledOnce()
       expect(panel().exists()).toBe(false)
+      expect(mockLogout).not.toHaveBeenCalled()
     })
 
     test('does not remove the panel again when it was already dismissed', async () => {
@@ -205,28 +206,6 @@ describe('PendingDeletionNotice', () => {
       await flushPromises()
 
       expect(notice.removeNotice).toHaveBeenCalledOnce()
-    })
-  })
-
-  describe('dismissal', () => {
-    test('signs the member out when the panel is dismissed while deletion is pending', async () => {
-      await mountNotice({ pending_deletion: true })
-
-      await signOutButton().trigger('click')
-      await flushPromises()
-
-      expect(mockLogout).toHaveBeenCalled()
-      expect(panel().exists()).toBe(false)
-    })
-
-    test('signs out exactly once when deletion is no longer pending', async () => {
-      await mountNotice({ pending_deletion: false })
-
-      await signOutButton().trigger('click')
-      await flushPromises()
-
-      expect(mockLogout).toHaveBeenCalledOnce()
-      expect(panel().exists()).toBe(false)
     })
   })
 
@@ -305,14 +284,28 @@ describe('PendingDeletionNotice', () => {
   })
 
   describe('sign-out action', () => {
-    test('logs the member out and closes the panel on click', async () => {
-      await mountNotice()
+    test.each([true, false])(
+      'logs the member out exactly once and closes the panel when pending_deletion is %s',
+      async (pending_deletion) => {
+        await mountNotice({ pending_deletion })
 
+        await signOutButton().trigger('click')
+        await flushPromises()
+
+        expect(mockLogout).toHaveBeenCalledOnce()
+        expect(panel().exists()).toBe(false)
+      }
+    )
+
+    test('does not log out again when unmounted after signing out', async () => {
+      await mountNotice()
       await signOutButton().trigger('click')
       await flushPromises()
 
+      await wrapper.setProps({ show: false })
+      await flushPromises()
+
       expect(mockLogout).toHaveBeenCalledOnce()
-      expect(panel().exists()).toBe(false)
     })
   })
 })
