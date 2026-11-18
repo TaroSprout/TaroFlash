@@ -24,7 +24,7 @@ vi.mock('vue-router', () => ({
   RouterView: { template: '<div />' }
 }))
 
-vi.mock('@/composables/auth/return-destination', () => ({
+vi.mock('@/composables/return-destination', () => ({
   captureReturnDestination: mocks.captureReturnDestination,
   consumeReturnDestination: vi.fn()
 }))

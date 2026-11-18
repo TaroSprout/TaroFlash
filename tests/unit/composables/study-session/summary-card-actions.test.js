@@ -28,7 +28,9 @@ vi.mock('@/composables/card', () => ({
     insertCard: vi.fn(),
     setCardImage: vi.fn(),
     deleteCardImage: vi.fn()
-  }),
+  })
+}))
+vi.mock('@/composables/card-prompts', () => ({
   useCardPrompts: () => ({
     confirmDelete: confirmDeleteMock,
     openMoveModal: openMoveModalMock

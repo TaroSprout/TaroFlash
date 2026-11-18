@@ -2,7 +2,7 @@ import { describe, test, expect, beforeEach } from 'vite-plus/test'
 import {
   captureReturnDestination,
   consumeReturnDestination
-} from '@/composables/auth/return-destination'
+} from '@/composables/return-destination'
 
 const STORAGE_KEY = 'auth-return-destination'
 
