@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import MobileDock from '@/components/mobile-dock/mobile-dock.vue'
+import { MobileDock } from '@/components/mobile-dock'
 import FooterActions from './footer-actions.vue'
 
 type DashboardMobileFooterProps = {

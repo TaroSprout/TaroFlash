@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { useStagedTap } from '@/composables/ui/staged-tap'
+import { useStagedTap } from '@/composables/ui'
 
 type ScriptOption = { value: TranscriptScript; label: string }
 

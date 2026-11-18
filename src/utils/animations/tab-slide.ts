@@ -1,10 +1,7 @@
 import { motion } from '@/utils/motion/driver'
 import type { Ref } from 'vue'
 import type { Motion } from '@/utils/motion/types'
-import type {
-  DriveHeightOptions,
-  DrivenHeightChange
-} from '@/components/layout-kit/stage/use-stage-height'
+import type { DriveHeightOptions, DrivenHeightChange } from '@/components/layout-kit/stage'
 
 const ENTER_DURATION = 200
 const LEAVE_DURATION = 150

@@ -9,7 +9,7 @@ import { useMemberDecksQuery } from '@/api/decks'
 import { useAlert } from '@/composables/alert'
 import { usePrompt } from '@/composables/prompt'
 import { useNoticeStore } from '@/stores/notice-store'
-import type { DeckEditor } from '@/composables/deck/editor'
+import type { DeckEditor } from '@/composables/deck'
 import type { PacingFields } from './use-pacing-fields'
 
 // A wrapper rather than `T | undefined` because delete resolves to void — a bare

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, shallowRef, type ComponentPublicInstance } from 'vue'
 import { SKELETON_COVER, coverBindings, coverIconPalette } from '@/utils/cover'
-import { useImageReveal } from '@/composables/card/image-reveal'
-import { type CoverImage } from '@/composables/deck/cover-image'
+import { useImageReveal } from '@/composables/card'
+import type { CoverImage } from '@/composables/deck'
 import UiIcon from '@/components/ui-kit/icon.vue'
 
 const { cover, cover_image } = defineProps<{

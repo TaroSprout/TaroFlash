@@ -3,7 +3,7 @@ import ModeView from './mode-view.vue'
 import ModeSelect from './mode-select.vue'
 import { computed, inject } from 'vue'
 import { cardEditorKey } from '@/views/deck/composables'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/composables/ui'
 import { toolbarSwap } from '@/utils/animations/toolbar-swap'
 
 const { selection } = inject(cardEditorKey)!

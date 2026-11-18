@@ -1,6 +1,6 @@
 import { computed, inject, provide, ref, toValue, watch } from 'vue'
 import type { ComputedRef, InjectionKey, MaybeRefOrGetter, Ref } from 'vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/composables/ui'
 import { readerLayout, type ReaderLayout, type ReaderScreen } from '@/utils/reader/layout'
 import { useReaderPrefs } from './reader-prefs'
 

@@ -2,7 +2,7 @@
 import { inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button.vue'
-import { memberEditorKey } from '@/composables/member/editor'
+import { memberEditorKey } from '@/composables/member'
 import { settingsCloseKey } from './layout'
 import { emitSfx } from '@/sfx/bus'
 import { useNoticeStore } from '@/stores/notice-store'

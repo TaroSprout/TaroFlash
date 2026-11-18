@@ -5,9 +5,9 @@ import CoverDesigner from '@/views/deck/cover-designer/index.vue'
 import CardDesigner from './card-designer/index.vue'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import UiOptionGroup from '@/components/ui-kit/option-group.vue'
-import DeckDesignPreview from '@/components/deck/deck-design-preview.vue'
-import { deckEditorKey } from '@/composables/deck/editor'
-import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
+import { DeckDesignPreview } from '@/components/deck'
+import { deckEditorKey } from '@/composables/deck'
+import { windowLayoutKey } from '@/components/layout-kit/paged-window'
 import DeckSaveButton from '../deck-save-button.vue'
 
 type SideTab = { value: CardSide; label: string }

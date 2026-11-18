@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ReviewInboxItem from './item.vue'
 import ReviewInboxNavButton from './nav-button.vue'
-import { useStudyModal } from '@/views/study-session/composables/study-modal'
+import { useStudyModal } from '@/views/study-session'
 import { useReviewInboxScroll } from './use-scroll'
 import { useReviewInboxTickSfx } from './use-tick-sfx'
 import { emitSfx } from '@/sfx/bus'

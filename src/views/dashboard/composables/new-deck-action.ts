@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useDeckActions } from '@/composables/deck/actions'
+import { useDeckActions } from '@/composables/deck'
 import { buildNewDeckPayload } from '@/utils/deck/defaults'
 import { emitSfx } from '@/sfx/bus'
 

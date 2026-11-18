@@ -2,13 +2,12 @@
 import { computed, onMounted, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import DeckGridItem from './item.vue'
-import NewDeckCard from '@/components/deck/new-deck-card.vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { NewDeckCard } from '@/components/deck'
+import { useMatchMedia, useGridReflow } from '@/composables/ui'
 import { popDeckIn, popDeckOut } from '@/utils/animations/deck-grid'
 import { useDeckGridReorder } from './use-deck-grid-reorder'
-import { useDeckGrace } from '@/composables/deck/grace'
+import { useDeckGrace } from '@/composables/deck'
 import { useNewDeckAction } from '../composables/new-deck-action'
-import { useGridReflow } from '@/composables/ui/grid-reflow'
 
 type DeckGridProps = {
   decks: Deck[]

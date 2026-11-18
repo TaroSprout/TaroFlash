@@ -14,7 +14,7 @@ import {
   type ModeSwitchViewport
 } from '@/utils/animations/deck-view/card-overlay'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/composables/ui'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 
 type ModeStackProps = {

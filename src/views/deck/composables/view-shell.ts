@@ -1,6 +1,6 @@
 import { computed, ref, type InjectionKey } from 'vue'
-import { useLocalRef } from '@/composables/storage/local-ref'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useLocalRef } from '@/composables/storage'
+import { useMatchMedia } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import type { SfxRole } from '@/sfx/roles'
 

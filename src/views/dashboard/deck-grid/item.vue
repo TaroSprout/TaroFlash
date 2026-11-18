@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
-import DeckThumbnail from '@/components/deck/deck-thumbnail.vue'
+import { DeckThumbnail } from '@/components/deck'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import UiDropdownButton, {
   type DropdownOption
 } from '@/components/ui-kit/dropdown-button/index.vue'
 import DeckGridDeleteButton from './delete-button.vue'
 import { useDeckOptionsMenu } from '@/views/dashboard/composables/deck-options-menu'
-import { usePressHold } from '@/composables/ui/press-hold'
+import { usePressHold } from '@/composables/ui'
 
 type DeckGridItemProps = {
   deck: Deck

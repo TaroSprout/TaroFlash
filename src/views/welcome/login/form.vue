@@ -4,7 +4,7 @@ import UiButton from '@/components/ui-kit/button.vue'
 import UiDivider from '@/components/ui-kit/divider.vue'
 import { useI18n } from 'vue-i18n'
 import type { OAuthProvider } from '@/api/session'
-import type { LoginFieldErrors } from '@/composables/auth/use-login-actions'
+import type { LoginFieldErrors } from '@/composables/auth'
 
 const {
   errors = {},

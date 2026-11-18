@@ -8,7 +8,7 @@ import {
   type LearningStepsKey,
   type RelearningStepsKey
 } from '@/utils/review-pacing/defaults'
-import type { DeckDraft } from '@/composables/deck/editor'
+import type { DeckDraft } from '@/composables/deck'
 import type { ReviewPacingValues } from '@/api/review-pacing'
 
 type PlainFieldKey = 'desired_retention' | 'leech_threshold' | 'learning_steps' | 'relearning_steps'

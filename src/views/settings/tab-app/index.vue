@@ -3,7 +3,7 @@ import { inject } from 'vue'
 import SectionList from '@/components/layout-kit/section-list.vue'
 import AudioSection from './audio-section.vue'
 import SettingsSaveButton from '../settings-save-button.vue'
-import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
+import { windowLayoutKey } from '@/components/layout-kit/paged-window'
 
 const layout_mode = inject(windowLayoutKey)!
 </script>

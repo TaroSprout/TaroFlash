@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import LoginForm from './form.vue'
-import { useLoginActions } from '@/composables/auth/use-login-actions'
+import { useLoginActions } from '@/composables/auth'
 import { useForgotPasswordModal } from '../forgot-password/forgot-password-modal'
 import { useSessionStore } from '@/stores/session'
 

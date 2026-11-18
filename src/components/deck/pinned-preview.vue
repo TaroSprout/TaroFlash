@@ -2,7 +2,7 @@
 import DeckDesignPreview from './deck-design-preview.vue'
 import Card from '@/components/card/index.vue'
 import UiPinnedCard from '@/components/ui-kit/pinned-card.vue'
-import { type CoverImage } from '@/composables/deck/cover-image'
+import type { CoverImage } from '@/composables/deck'
 
 type DeckPinnedPreviewProps = {
   cover: DeckCover

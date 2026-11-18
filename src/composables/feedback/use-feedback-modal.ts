@@ -1,5 +1,5 @@
 import { useOverlay } from '@/composables/overlay/use-overlay'
-import FeedbackBoard from '@/components/feedback/feedback-board.vue'
+import { FeedbackBoard } from '@/components/feedback'
 
 /** Opens the feedback board modal. Shared by the phone launcher and any other entry point. */
 export function useFeedbackModal() {

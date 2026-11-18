@@ -4,8 +4,8 @@ import { useI18n } from 'vue-i18n'
 import UiToggle from '@/components/ui-kit/toggle.vue'
 import UiOptionGroup from '@/components/ui-kit/option-group.vue'
 import LabeledSection from '@/components/layout-kit/labeled-section.vue'
-import { deckEditorKey } from '@/composables/deck/editor'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { deckEditorKey } from '@/composables/deck'
+import { useMatchMedia } from '@/composables/ui'
 
 const { t } = useI18n()
 const { draft } = inject(deckEditorKey)!

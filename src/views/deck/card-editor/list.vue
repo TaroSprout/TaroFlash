@@ -13,9 +13,7 @@ import {
 import { useI18n } from 'vue-i18n'
 import { useWindowVirtualizer, defaultRangeExtractor } from '@tanstack/vue-virtual'
 import { cardEditorKey } from '@/views/deck/composables'
-import { usePinScrollWhileTyping } from '@/composables/ui/pin-scroll-while-typing'
-import { useParentScrollMargin } from '@/composables/ui/parent-scroll-margin'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { usePinScrollWhileTyping, useParentScrollMargin, useMatchMedia } from '@/composables/ui'
 import { useReorderDrag } from '@/composables/use-reorder-drag'
 import { liftListItem, dropListItem } from '@/utils/animations/list-item'
 

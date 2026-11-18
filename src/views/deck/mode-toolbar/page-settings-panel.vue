@@ -7,7 +7,7 @@ import {
   type CardGridSize,
   type CardSortKey
 } from '@/views/deck/composables/view-shell'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/composables/ui'
 import { inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 

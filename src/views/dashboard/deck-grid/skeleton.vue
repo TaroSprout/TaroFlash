@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import Card from '@/components/card/index.vue'
 import { SKELETON_COVER } from '@/utils/cover'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/composables/ui'
 
 type DeckGridSkeletonProps = {
   count?: number

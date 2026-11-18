@@ -1,6 +1,5 @@
 import { computed, effectScope, ref, watchEffect } from 'vue'
-import { useKeyboardOpen } from '@/composables/ui/keyboard'
-import { useMatchMedia, type BreakpointKey } from '@/composables/ui/media-query'
+import { useKeyboardOpen, useMatchMedia, type BreakpointKey } from '@/composables/ui'
 
 /** Width the dock shows below when a `<mobile-dock>` fill names none of its own. */
 export const DEFAULT_BREAKPOINT: BreakpointKey = 'xl'

@@ -4,7 +4,7 @@ import { type Grade, Rating } from 'ts-fsrs'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button.vue'
 import UiButtonGroup, { type ButtonGroupOption } from '@/components/ui-kit/button-group.vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/composables/ui'
 import { usePrimedGrade } from '../card/primed-grade-context'
 import { useInjectedStudySessionController } from '@/views/study-session/composables/session-controller'
 

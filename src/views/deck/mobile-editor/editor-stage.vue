@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, useTemplateRef, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
-import FaceEditor from '@/components/card/face-editor.vue'
+import { FaceEditor } from '@/components/card'
 import { mobileCardEditorKey } from './use-mobile-card-editor'
 
 const { t } = useI18n()

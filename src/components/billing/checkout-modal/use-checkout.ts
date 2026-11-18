@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { useQueryCache } from '@pinia/colada'
 import { useCreateSubscriptionMutation } from '@/api/billing'
 import { useCurrentMemberQuery } from '@/api/members'
-import { useCheckoutElements } from '@/composables/billing/use-checkout-elements'
+import { useCheckoutElements } from '@/composables/billing'
 import { useOverlayContext } from '@/composables/overlay/overlay-context'
 import { emitSfx } from '@/sfx/bus'
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import DialogCardBody from '@/components/layout-kit/dialog-card/dialog-card-body.vue'
+import { DialogCardBody } from '@/components/layout-kit/dialog-card'
 import CategorySection from './category-section.vue'
 import SummaryCardEditor from './summary-card-editor.vue'
 import { aggregateSession, type SummaryCategory } from '../aggregate'

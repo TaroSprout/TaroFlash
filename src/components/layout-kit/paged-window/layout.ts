@@ -1,5 +1,5 @@
 import { computed, type ComputedRef, type InjectionKey } from 'vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/composables/ui'
 
 export type WindowLayout = 'phone' | 'tablet' | 'desktop'
 

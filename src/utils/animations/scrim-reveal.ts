@@ -1,8 +1,5 @@
 import { gsap } from 'gsap'
-import type {
-  DriveHeightOptions,
-  DrivenHeightChange
-} from '@/components/layout-kit/stage/use-stage-height'
+import type { DriveHeightOptions, DrivenHeightChange } from '@/components/layout-kit/stage'
 
 const DURATION = 0.32
 const HIDDEN_SCALE = 0.94

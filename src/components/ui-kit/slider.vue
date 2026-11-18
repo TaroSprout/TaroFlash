@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
-import { useGestures } from '@/composables/ui/gestures'
+import { useGestures } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import type { Bus } from '@/sfx/config'
 

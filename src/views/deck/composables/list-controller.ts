@@ -1,6 +1,6 @@
 import { computed, ref, shallowRef, toValue, type InjectionKey, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useInfiniteScroll } from '@/composables/ui/infinite-scroll'
+import { useInfiniteScroll } from '@/composables/ui'
 import { useCardsInDeckInfiniteQuery } from '@/api/cards'
 import { useDeckQuery } from '@/api/decks'
 import { useVirtualCardList, type CardEntry } from './virtual-list'

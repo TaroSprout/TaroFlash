@@ -5,9 +5,9 @@ import UiIcon from '@/components/ui-kit/icon.vue'
 import UiTooltip from '@/components/ui-kit/tooltip.vue'
 import { popScrimReveal } from '@/utils/animations/scrim-reveal'
 import { emitSfx } from '@/sfx/bus'
-import { useLocalRef } from '@/composables/storage/local-ref'
-import { useMatchMedia } from '@/composables/ui/media-query'
-import { useStageHeight } from '@/components/layout-kit/stage/use-stage-height'
+import { useLocalRef } from '@/composables/storage'
+import { useMatchMedia } from '@/composables/ui'
+import { useStageHeight } from '@/components/layout-kit/stage'
 
 defineSlots<{
   default(): any

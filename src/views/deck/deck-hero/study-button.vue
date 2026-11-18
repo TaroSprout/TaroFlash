@@ -2,7 +2,7 @@
 import UiButton from '@/components/ui-kit/button.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useStudyModal } from '@/views/study-session/composables/study-modal'
+import { useStudyModal } from '@/views/study-session'
 
 type StudyButtonProps = {
   deck: Deck

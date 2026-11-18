@@ -1,4 +1,4 @@
-import { useSessionRef } from '@/composables/storage/session-ref'
+import { useSessionRef } from '@/composables/storage'
 import type { CardReviewResult } from './session-engine'
 
 const STORAGE_KEY = 'study-session'

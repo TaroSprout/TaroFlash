@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { useMobileDock } from './use-mobile-dock'
-import { useStageHeight } from '@/components/layout-kit/stage/use-stage-height'
-import { useBottomChromeCover } from '@/composables/ui/safe-area'
+import { useStageHeight } from '@/components/layout-kit/stage'
+import { useBottomChromeCover } from '@/composables/ui'
 import { dockSlideIn, dockSlideOut } from '@/utils/animations/dock-slide'
 
 const { el, is_visible, is_flush, setHeightOwner } = useMobileDock()

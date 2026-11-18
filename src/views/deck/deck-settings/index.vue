@@ -7,12 +7,16 @@ import DeckSaveButton from './deck-save-button.vue'
 import { deckSettingsCloseKey } from './layout'
 import { useWindowChrome } from './window-chrome'
 import { emitSfx } from '@/sfx/bus'
-import { useDeckEditor, deckEditorKey } from '@/composables/deck/editor'
-import { useDeckDangerActions, deckDangerActionsKey } from '@/composables/deck/danger-actions'
-import type { WindowLayout } from '@/components/layout-kit/paged-window/layout'
+import {
+  useDeckEditor,
+  deckEditorKey,
+  useDeckDangerActions,
+  deckDangerActionsKey
+} from '@/composables/deck'
+import type { WindowLayout } from '@/components/layout-kit/paged-window'
 import { useAlert } from '@/composables/alert'
 import { useOverlayContext } from '@/composables/overlay/overlay-context'
-import DeckPinnedPreview from '@/components/deck/pinned-preview.vue'
+import { PinnedPreview as DeckPinnedPreview } from '@/components/deck'
 import PagedWindow, {
   type PagedWindowGroup,
   type Page
