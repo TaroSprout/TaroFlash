@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
-import { usePageAnchorClaim } from '@/views/app-shell'
+import { usePageAnchorClaim } from '@/composables/page-anchor'
 
 defineSlots<{
   left(): unknown
