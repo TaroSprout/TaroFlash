@@ -40,6 +40,26 @@ describe('modules/public-entry', () => {
     expect(lint(`import a from '@/components/dock/dock-item.vue'`)).toHaveLength(1)
   })
 
+  test('reports an internal of the dock composable module', () => {
+    const messages = lint(`import a from '@/composables/dock/declarations'`)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('reaches inside src/composables/dock')
+    expect(messages[0]).toContain('@/composables/dock')
+  })
+
+  test.each(['@/composables/dock', '@/composables/dock/index', '@/composables/dock/index.ts'])(
+    'allows %s',
+    (specifier) => {
+      expect(lint(`import a from '${specifier}'`)).toEqual([])
+    }
+  )
+
+  test('allows an import of a sibling inside the dock composable module', () => {
+    expect(
+      lint(`import a from '@/composables/dock/declarations'`, 'src/composables/dock/other.ts')
+    ).toEqual([])
+  })
+
   test('allows an import inside the same module', () => {
     expect(lint(`import a from '@/overlay/internal'`, 'src/overlay/other.js')).toEqual([])
   })
