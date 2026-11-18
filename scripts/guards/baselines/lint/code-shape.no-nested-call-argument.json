@@ -72,7 +72,7 @@
   "src/composables/card/face-image-upload.ts": 3,
   "src/composables/card/image-gate.ts": 3,
   "src/composables/card/limit-gate.ts": 3,
-  "src/composables/card/prompts.ts": 3,
+  "src/composables/card-prompts.ts": 3,
   "src/composables/deck/actions.ts": 4,
   "src/composables/deck/cover-image.ts": 1,
   "src/composables/deck/danger-actions.ts": 9,

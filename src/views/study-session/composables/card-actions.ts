@@ -1,6 +1,7 @@
 import { type MaybeRefOrGetter, type Ref, toValue } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useCardMutations, useCardPrompts } from '@/composables/card'
+import { useCardMutations } from '@/composables/card'
+import { useCardPrompts } from '@/composables/card-prompts'
 import { useNoticeStore } from '@/stores/notice-store'
 import type { StudyCard } from './session-engine'
 
