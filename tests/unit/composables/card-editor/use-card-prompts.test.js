@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { useCardPrompts } from '@/composables/card/prompts'
+import { useCardPrompts } from '@/composables/card-prompts'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
