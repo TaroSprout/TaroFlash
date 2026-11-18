@@ -5,12 +5,8 @@ import { useMatchMedia } from '@/platform/media-query'
 import { isDockModeOn } from '@/composables/dock-mode'
 import { useLayoutContext } from '@/layout-context'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
-import {
-  isDockPopoverLive,
-  useDockPopover,
-  useDockPopoverOpener,
-  AnchoredPopover
-} from '@/components/dock'
+import { isDockPopoverLive, useDockPopover, useDockPopoverOpener } from '@/composables/dock'
+import AnchoredPopover from '@/components/layout-kit/anchored-popover/index.vue'
 import TaroPhoneSm from '@/components/taro-phone/taro-phone-sm.vue'
 import TaroPhoneBase from '@/components/taro-phone/taro-phone-base.vue'
 import {

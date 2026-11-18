@@ -26,7 +26,7 @@ vi.mock('@/layout-context/context', async (importOriginal) => ({
   useLayoutContext: () => ({ answer })
 }))
 
-vi.mock('@/components/dock/declarations', async (importOriginal) => ({
+vi.mock('@/composables/dock/declarations', async (importOriginal) => ({
   ...(await importOriginal()),
   useResolvedDock: () => resolved
 }))

@@ -3,7 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, effectScope, h, shallowRef } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import '@/styles/main.css'
-import { setKeyboardOpen } from '../../../helpers/keyboard-open-mock'
+import { setKeyboardOpen } from '../../../../helpers/keyboard-open-mock'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 const { answer, geometry } = await vi.hoisted(async () => {
@@ -31,7 +31,7 @@ vi.mock('@/layout-context/context', async (importOriginal) => {
 })
 
 vi.mock('@/composables/ui/keyboard', async () => {
-  const m = await import('../../../helpers/keyboard-open-mock')
+  const m = await import('../../../../helpers/keyboard-open-mock')
   return m.keyboardOpenMockModule
 })
 
@@ -41,9 +41,9 @@ vi.mock('@/utils/animations/popover', async (importOriginal) => ({
   popoverPopOut: vi.fn(() => ({ done: Promise.resolve() }))
 }))
 
-import AnchoredPopover from '@/components/dock/anchored-popover.vue'
+import AnchoredPopover from '@/components/layout-kit/anchored-popover/index.vue'
 import { popoverPopIn, popoverPopOut } from '@/utils/animations/popover'
-import { openDockPopover, useDockKeyNames, useDockPopover } from '@/components/dock/popovers'
+import { openDockPopover, useDockKeyNames, useDockPopover } from '@/composables/dock/popovers'
 import { useOverlayStore } from '@/overlay/stack'
 
 const NAME = 'test-popover'

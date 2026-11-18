@@ -11,7 +11,7 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
 vi.mock('@/stores/shortcuts', () => ({
   useShortcuts: () => ({ register: registerMock })
 }))
-vi.mock('@/components/dock/declarations', () => ({
+vi.mock('@/composables/dock/declarations', () => ({
   useDockDeclaration: (declare) => declarations.push(declare)
 }))
 

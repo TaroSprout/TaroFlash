@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import BottomDock from './bottom-dock.vue'
 import SideDock from './side-dock.vue'
-import { useResolvedDock } from './declarations'
+import { useResolvedDock } from '@/composables/dock'
 import { useDockGeometry, useLayoutContext } from '@/layout-context'
 import { useKeyboardOpen } from '@/composables/ui/keyboard'
 import { dockSlideIn, dockSlideOut } from '@/utils/animations/dock-slide'

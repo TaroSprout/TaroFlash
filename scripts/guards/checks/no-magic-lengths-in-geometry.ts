@@ -65,9 +65,12 @@ const check: GuardCheck = {
   description: 'Dock and layout-context geometry uses tokens, not raw px/rem literals',
   run() {
     const found: Violation[] = []
-    const files = trackedFiles('src/components/dock', 'src/layout-context').filter((file) =>
-      /\.(css|vue|ts)$/.test(file)
-    )
+    const files = trackedFiles(
+      'src/components/dock',
+      'src/composables/dock',
+      'src/components/layout-kit/anchored-popover',
+      'src/layout-context'
+    ).filter((file) => /\.(css|vue|ts)$/.test(file))
     for (const file of files) {
       const text = readRepoFile(file)
       if (file.endsWith('.css')) scanDeclarations(file, text, 0, text, found, true)

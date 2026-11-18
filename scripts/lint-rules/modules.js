@@ -1,6 +1,11 @@
 import { dirname, posix } from 'node:path'
 
-const ENTRY_OWNING_MODULES = ['src/overlay', 'src/layout-context', 'src/components/dock']
+const ENTRY_OWNING_MODULES = [
+  'src/overlay',
+  'src/layout-context',
+  'src/components/dock',
+  'src/composables/dock'
+]
 
 const ENTRY_FILE = /^index(\.[cm]?[jt]s)?$/
 

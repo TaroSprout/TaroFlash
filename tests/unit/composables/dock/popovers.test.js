@@ -26,7 +26,7 @@ import {
   useDockPopover,
   useDockPopoverBinding,
   useDockPopoverOpener
-} from '@/components/dock/popovers'
+} from '@/composables/dock/popovers'
 
 let scopes
 let elements

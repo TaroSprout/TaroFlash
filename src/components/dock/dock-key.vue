@@ -5,8 +5,14 @@ import UiButton from '@/components/ui-kit/button.vue'
 import UiDropdownButton, {
   type DropdownOption
 } from '@/components/ui-kit/dropdown-button/index.vue'
-import type { DockKey, DockMenuItem, DockSlot } from './resolve'
-import { openDockPopover, pressDockPopover, useDockKeyNames } from './popovers'
+import {
+  openDockPopover,
+  pressDockPopover,
+  useDockKeyNames,
+  type DockKey,
+  type DockMenuItem,
+  type DockSlot
+} from '@/composables/dock'
 
 type DockKeyProps = {
   dock_slot: DockSlot

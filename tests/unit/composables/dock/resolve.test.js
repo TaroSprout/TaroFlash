@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { resolveDock, dockSlotKey } from '@/components/dock/resolve'
+import { resolveDock, dockSlotKey } from '@/composables/dock/resolve'
 import { keySlot, popoverSlot } from '@tests/helpers/dock-slots'
 
 describe('resolveDock', () => {

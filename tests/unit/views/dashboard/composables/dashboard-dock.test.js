@@ -12,7 +12,7 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (key) => key })
 }))
 
-vi.mock('@/components/dock/declarations', () => ({
+vi.mock('@/composables/dock/declarations', () => ({
   useDockDeclaration: mockUseDockDeclaration
 }))
 

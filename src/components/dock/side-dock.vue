@@ -4,7 +4,7 @@ import DockKey from './dock-key.vue'
 import BackKey from './back-key.vue'
 import { dockPillKeyEnter, dockPillKeyLeave } from '@/utils/animations/dock-pill'
 import { useStageDriver } from '@/components/layout-kit/stage/use-stage-driver'
-import { dockSlotKey, type DockSlot } from './resolve'
+import { dockSlotKey, type DockSlot } from '@/composables/dock'
 
 type SideDockProps = {
   back_key: boolean

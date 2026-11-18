@@ -6,7 +6,7 @@ import {
   markScreenReady,
   useDockDeclaration,
   useResolvedDock
-} from '@/components/dock/declarations'
+} from '@/composables/dock/declarations'
 import { keySlot } from '@tests/helpers/dock-slots'
 
 let apps

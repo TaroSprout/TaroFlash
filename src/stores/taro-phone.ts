@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, shallowRef, watch } from 'vue'
 import type { OpenOverlayResult } from '@/overlay'
-import type { DockPopover } from '@/components/dock'
+import type { DockPopover } from '@type/dock'
 import { emitSfx } from '@/sfx/bus'
 
 type TaroPhoneBinding = {

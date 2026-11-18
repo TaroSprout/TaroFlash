@@ -3,7 +3,8 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useStatusBarText } from '@/composables/ui/status-bar-text'
 import { useLayoutContext } from '@/layout-context'
-import { useResolvedDock, BackKey } from '@/components/dock'
+import { BackKey } from '@/components/dock'
+import { useResolvedDock } from '@/composables/dock'
 import UiIcon from '@/components/ui-kit/icon.vue'
 
 const route = useRoute()

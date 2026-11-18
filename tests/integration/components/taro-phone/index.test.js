@@ -58,7 +58,7 @@ vi.mock('@/utils/animations/popover', () => ({
 
 const { slideDownBlurIn, slideUpBlurOut, slideUpBlurIn, slideDownBlurOut } =
   await import('@/utils/animations/phone')
-const { useDockKeyNames } = await import('@/components/dock/popovers')
+const { useDockKeyNames } = await import('@/composables/dock/popovers')
 const { useTaroPhoneStore } = await import('@/stores/taro-phone')
 const { default: TaroPhoneIndex } = await import('@/components/taro-phone/index.vue')
 
