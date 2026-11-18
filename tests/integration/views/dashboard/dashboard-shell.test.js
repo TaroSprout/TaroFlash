@@ -1,8 +1,12 @@
-import { describe, test, expect } from 'vite-plus/test'
+import { describe, test, expect, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { createApp, h } from 'vue'
 import DashboardShell from '@/views/dashboard/dashboard-shell.vue'
 import { providePageAnchor } from '@/views/app-shell/composables/page-anchor'
+
+vi.mock('@/views/app-shell', async () => ({
+  usePageAnchorClaim: (await import('@/views/app-shell/composables/page-anchor')).usePageAnchorClaim
+}))
 
 function mountShell(slots) {
   return mount(DashboardShell, { slots })

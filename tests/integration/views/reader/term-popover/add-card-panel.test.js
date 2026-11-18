@@ -41,8 +41,7 @@ vi.mock('@/composables/last-deck', () => ({
   useLastDeck: () => ({ last_deck_id: { value: null }, setLastDeck: setLastDeckMock })
 }))
 
-vi.mock('@/composables/card', async (importOriginal) => ({
-  ...(await importOriginal()),
+vi.mock('@/composables/card', () => ({
   useCardLimitGate: () => ({
     guardAddCards: guardAddCardsMock,
     handleLimitError: handleLimitErrorMock
@@ -51,6 +50,7 @@ vi.mock('@/composables/card', async (importOriginal) => ({
   // image_editing is true), which pulls these from the composable barrel —
   // the module graph resolves regardless of whether that branch renders here.
   CARD_IMAGE_MAX_BYTES: 2 * 1024 * 1024,
+  useImageReveal: () => ({ decoded: { value: true }, onLoad: vi.fn() }),
   useFaceImageUpload: () => ({
     accept: { value: '' },
     onFileChange: vi.fn(),
