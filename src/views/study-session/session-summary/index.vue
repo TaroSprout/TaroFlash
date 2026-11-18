@@ -8,7 +8,7 @@ import StatsPanel from './stats-panel.vue'
 import { aggregateSession, type SummaryCategory } from './aggregate'
 import { useDeckResolution } from '@/views/study-session/deck-resolution'
 import { useCapabilities } from '@/api/capabilities'
-import type { CardReviewResult } from '@/views/study-session/composables/session-engine'
+import type { CardReviewResult } from '@type/study-session'
 import type { SessionEarnings } from '@/api/rewards'
 
 const { results, earnings } = defineProps<{
