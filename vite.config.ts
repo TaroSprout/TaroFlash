@@ -195,7 +195,7 @@ export default defineConfig({
       }
     ],
     coverage: {
-      enabled: true,
+      enabled: false,
       include: ['src/**/*.{ts,vue}'],
       reporter: ['text', 'html', 'json', 'json-summary'],
       reportOnFailure: true,
