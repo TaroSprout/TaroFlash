@@ -7,8 +7,6 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/tes
 import { mount, shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
-vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
-
 import DeckPreview from '@/components/deck/deck-design-preview.vue'
 
 const CardStub = defineComponent({

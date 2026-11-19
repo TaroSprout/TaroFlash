@@ -10,8 +10,6 @@ import PinnedPreview from '@/components/deck/pinned-preview.vue'
 
 // ui-pinned-card renders v-sfx when hover_lift is on; register the real
 // directive over a mocked bus so mounting doesn't warn or play sound.
-vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
-
 import { vSfx } from '@/sfx/directive'
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────

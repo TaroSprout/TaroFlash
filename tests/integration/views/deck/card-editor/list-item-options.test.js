@@ -8,11 +8,6 @@ vi.mock('@/utils/animations/button-tap', () => ({
   BUTTON_TAP_DURATION: 0.1
 }))
 
-vi.mock('@/sfx/bus', () => ({
-  emitSfx: vi.fn(),
-  emitHoverSfx: vi.fn()
-}))
-
 // UiButton stub: forward attrs (including data-testid) onto the rendered button.
 // Map onClick → emit('press') so @press handlers in the parent component fire.
 const UiButtonStub = defineComponent({

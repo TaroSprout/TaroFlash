@@ -35,9 +35,6 @@ vi.mock('@/sfx/bus', () => ({
   emitStudySfx: vi.fn()
 }))
 
-vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
-
-import { motionStoreStub } from '@tests/fixtures/motion'
 import UiButton from '@/components/ui-kit/button.vue'
 import UiTooltip from '@/components/ui-kit/tooltip.vue'
 

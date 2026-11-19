@@ -1,5 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 
+vi.unmock('@/sfx/bus')
+
 const { mockRoleDef } = vi.hoisted(() => ({
   mockRoleDef: vi.fn()
 }))

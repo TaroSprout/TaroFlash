@@ -18,8 +18,6 @@ vi.mock('@/composables/last-deck', async () => {
   return { useLastDeck: () => ({ last_deck_id: ref(lastDeckState.id), setLastDeck: vi.fn() }) }
 })
 
-vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
-
 vi.mock('gsap', () => ({
   gsap: {
     fromTo: vi.fn((_el, _from, to) => to?.onComplete?.()),

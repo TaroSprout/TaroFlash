@@ -1,5 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 
+vi.unmock('@/sfx/bus')
+
 // Bus defaults mirror BUS_DEFAULTS in config.ts (5 → 1.0× multiplier).
 const BUS_DEFAULTS = { interface: 5, hover: 5 }
 

@@ -11,11 +11,6 @@ const { mockSubmit, mockSubmitOAuth, mockOnAuthenticated, mockForgotOpen } = vi.
   mockForgotOpen: vi.fn()
 }))
 
-vi.mock('@/sfx/bus', () => ({
-  emitSfx: vi.fn(),
-  emitHoverSfx: vi.fn()
-}))
-
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (key) => key })
 }))

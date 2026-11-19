@@ -5,9 +5,6 @@ import { defineComponent, h, ref, nextTick } from 'vue'
 import FeedbackBoard from '@/components/feedback/feedback-board.vue'
 import FeedbackSubmitDialog from '@/components/feedback/feedback-submit-dialog.vue'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
-import { motionStoreStub } from '@tests/fixtures/motion'
-
-vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 

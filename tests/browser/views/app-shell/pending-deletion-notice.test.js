@@ -19,7 +19,6 @@ vi.mock('@pinia/colada', () => ({ useQueryCache: () => mockQueryCache }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: mockRouterPush }) }))
 vi.mock('@/api/session', () => ({ restoreAccount: mockRestoreAccount }))
 vi.mock('@/utils/logger', () => ({ default: { error: vi.fn() } }))
-vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => ({ factors: { duration: 1 } }) }))
 
 vi.mock('@/stores/member', async () => {
