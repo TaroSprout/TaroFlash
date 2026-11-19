@@ -161,7 +161,7 @@ export default defineConfig({
           name: { label: 'Unit', color: 'blue' },
           include: ['tests/unit/**/*.test.js'],
           environment: 'jsdom',
-          setupFiles: ['./tests/setup.js']
+          setupFiles: ['./tests/setup.js', './tests/setup-mocks.js']
         }
       },
       {
@@ -172,7 +172,11 @@ export default defineConfig({
         test: {
           name: { label: 'Browser', color: 'green' },
           include: ['tests/browser/**/*.test.js'],
-          setupFiles: ['./tests/setup-browser.js', './tests/setup-overlay.js'],
+          setupFiles: [
+            './tests/setup-browser.js',
+            './tests/setup-overlay.js',
+            './tests/setup-mocks.js'
+          ],
           browser: {
             enabled: true,
             headless: true,
@@ -187,7 +191,12 @@ export default defineConfig({
           name: { label: 'Integration', color: 'cyan' },
           include: ['tests/integration/**/*.test.js'],
           environment: 'jsdom',
-          setupFiles: ['./tests/setup.js', './tests/setup-overlay.js']
+          setupFiles: [
+            './tests/setup.js',
+            './tests/setup-overlay.js',
+            './tests/setup-mocks.js',
+            './tests/setup-motion-mock.js'
+          ]
         }
       },
       {

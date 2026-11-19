@@ -121,11 +121,6 @@ vi.mock('@/stores/notice-store', () => ({
   useNoticeStore: () => ({ error: vi.fn(), success: vi.fn(), warn: vi.fn() })
 }))
 
-vi.mock('@/sfx/bus', () => ({
-  emitSfx: vi.fn(),
-  emitHoverSfx: vi.fn()
-}))
-
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (key) => key })
 }))

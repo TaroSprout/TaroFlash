@@ -1,15 +1,7 @@
-import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { motionStoreStub } from '@tests/fixtures/motion'
-
-vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
-
-vi.mock('@/sfx/bus', () => ({
-  emitSfx: vi.fn(),
-  emitHoverSfx: vi.fn()
-}))
 
 // ── Imports ───────────────────────────────────────────────────────────────────
 

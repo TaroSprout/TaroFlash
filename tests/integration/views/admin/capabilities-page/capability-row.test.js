@@ -1,7 +1,6 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { ref } from 'vue'
-import { motionStoreStub } from '@tests/fixtures/motion'
 import CapabilityRow from '@/views/admin/capabilities-page/capability-row.vue'
 import AvatarImage from '@/components/member/avatar-image.vue'
 
@@ -31,13 +30,6 @@ vi.mock('@/api/capabilities', () => ({
 vi.mock('@/api/members', () => ({
   useMemberSearchQuery: () => ({ data: searchResultsData.ref })
 }))
-
-vi.mock('@/sfx/bus', () => ({
-  emitSfx: vi.fn(),
-  emitHoverSfx: vi.fn()
-}))
-
-vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
 vi.mock('@/composables/ui/media-query', () => ({ useMatchMedia: () => ref(false) }))
 

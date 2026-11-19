@@ -49,11 +49,6 @@ vi.mock('gsap', () => {
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
-vi.mock('@/sfx/bus', () => ({
-  emitSfx: vi.fn(),
-  emitHoverSfx: vi.fn()
-}))
-
 // ── Component import (after mocks) ────────────────────────────────────────────
 
 import { createGsapTimelineMock, motionStoreStub } from '@tests/fixtures/motion'

@@ -6,11 +6,6 @@ import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
-vi.mock('@/sfx/bus', () => ({
-  emitSfx: vi.fn(),
-  emitHoverSfx: vi.fn()
-}))
-
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
 // mockIsMobile is shaped like a real Vue ref (`__v_isRef` + a `value`

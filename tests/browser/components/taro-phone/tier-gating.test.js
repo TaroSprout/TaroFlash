@@ -6,7 +6,6 @@ import { createTestingPinia } from '@pinia/testing'
 import TaroPhoneIndex from '@/components/taro-phone/index.vue'
 
 vi.mock('@/composables/ui/media-query', () => ({ useMatchMedia: () => ({ value: false }) }))
-vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
 vi.mock('@/composables/shortcuts', () => ({
   useShortcuts: () => ({ register: vi.fn() })
 }))

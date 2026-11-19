@@ -4,11 +4,6 @@ import { defineComponent, h } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
-vi.mock('@/sfx/bus', () => ({
-  emitSfx: vi.fn(),
-  emitHoverSfx: vi.fn()
-}))
-
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (key) => key })
 }))
