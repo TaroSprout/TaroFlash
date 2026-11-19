@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-12T00:00:00Z
+lastUpdated: 2026-11-19T00:00:00Z
 paths:
   - 'tests/**/*'
   - 'vite.config.ts'
@@ -32,17 +32,19 @@ default — pass `--coverage` for a report.
 
 ## Type selection
 
-| Type            | Env                   | Use for                                                                                                                 |
-| --------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **Unit**        | jsdom (Node)          | Pure functions, utilities, non-rendering composables, store logic                                                       |
-| **Integration** | Chromium (browser)    | Vue components — anything that renders HTML or uses real browser APIs                                                   |
-| **Contract**    | Node + local Supabase | `src/api/<domain>/db/*` — catches schema-cache drift, broken FK embeds, RLS regressions. Lives in `tests/contract/api/` |
-| **Deno**        | Deno                  | `supabase/functions/<name>/` — colocated `index.test.ts`, fake supabase via `_shared/test-utils.ts`, never real network |
-| **XCTest**      | iOS Simulator         | Pure Swift types under `ios/App/App/` — `ios/App/AppTests/`, governed by the [`ios`](./test-authoring/ios.md) spoke     |
+| Type            | Env                   | Use for                                                                                                                      |
+| --------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Unit**        | jsdom (Node)          | Pure functions, utilities, non-rendering composables, store logic                                                            |
+| **Integration** | jsdom (Node)          | Vue components — anything that renders HTML. Lives in `tests/integration/`                                                   |
+| **Browser**     | Chromium (browser)    | A component test needing real layout, observers, animation frames, focus, clipboard, or `page`/`userEvent`. `tests/browser/` |
+| **Contract**    | Node + local Supabase | `src/api/<domain>/db/*` — catches schema-cache drift, broken FK embeds, RLS regressions. Lives in `tests/contract/api/`      |
+| **Deno**        | Deno                  | `supabase/functions/<name>/` — colocated `index.test.ts`, fake supabase via `_shared/test-utils.ts`, never real network      |
+| **XCTest**      | iOS Simulator         | Pure Swift types under `ios/App/App/` — `ios/App/AppTests/`, governed by the [`ios`](./test-authoring/ios.md) spoke          |
 
-- Files mirror source: `src/components/foo/bar.vue` → `tests/integration/components/foo/bar.test.js`.
-- Default to jsdom unless rendering or a real browser API (matchMedia, layout, focus, clipboard,
-  transitions) is needed.
+- Files mirror source: `src/components/foo/bar.vue` → `tests/integration/components/foo/bar.test.js`,
+  or the same path under `tests/browser/` for a Browser test.
+- A component test goes in `tests/integration/` (jsdom) unless it needs real layout, observers,
+  animation frames, focus, clipboard, or `page`/`userEvent` — only then `tests/browser/`.
 - Prefer `shallowMount` over `mount` unless a child's behaviour is under test.
 - Coverage target 100 %, minimum 85 %.
 - Run: `vp test <file…>`, or `deno test <file>` from `supabase/functions/` (scope:
@@ -101,7 +103,7 @@ default — pass `--coverage` for a report.
   mocks, and `afterEach(() => app?.unmount())` so `onUnmounted` fires. Wire `createTestingPinia`
   into that host app with `app.use(...)` before mounting when a store is involved.
 
-## Browser mode
+## Browser mode — `tests/browser/` only
 
 **Stubs need render functions** — Vite ships runtime-only Vue, so a stub defined with a `template`
 string silently renders nothing in Chromium:
@@ -122,10 +124,10 @@ const Stub = defineComponent({
   `setup-browser.js`.
 - Teleport works natively here. In jsdom, either stub `{ Teleport: true }` to keep content in the
   wrapper tree, or `attachTo: document.body` and query via `document.querySelector`.
-- **Always headless** — `headless: true` on the Integration project in `vite.config.ts`. Never pass
+- **Always headless** — `headless: true` on the Browser project in `vite.config.ts`. Never pass
   `--browser.headless=false` and never run `vp test --ui`: a window stealing focus breaks the user's
   flow. Ask first if a flaky test genuinely needs a visual debug.
-- **`tests/setup-browser.js` loads no stylesheet** — an Integration file gets Tailwind's utilities
+- **`tests/setup-browser.js` loads no stylesheet** — a Browser file gets Tailwind's utilities
   only if it imports `@/styles/main.css` itself. Without that import, `getComputedStyle` reads
   unstyled values (`transform: none`, empty backgrounds) on every element, styled or not. A styled
   value reading back empty means the import is missing, not that the value is unobservable — add the
@@ -143,6 +145,7 @@ const Stub = defineComponent({
 
 ## Reject
 
+- A file under `tests/browser/` that uses no browser-only API.
 - Waiting on a timer or animation without a concrete trigger.
 - A missing `await` before an async-rendered query.
 - Mutable state shared across tests with no `beforeEach`/`afterEach` reset.
