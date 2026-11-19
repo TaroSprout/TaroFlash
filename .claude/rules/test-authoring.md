@@ -12,8 +12,8 @@ paths:
 fake, and what to reject. Read once the work under test is done, or on a standalone request for test
 work — never mid-work. The five shared principles live in [`authoring`](./authoring.md).
 
-Vitest on jsdom; `tests/fixtures/` holds the MSW handlers and Faker builders; CI enforces coverage
-on every PR.
+Vitest on jsdom; `tests/fixtures/` holds the MSW handlers and Faker builders; coverage is off by
+default — pass `--coverage` for a report.
 
 ## A failing test accuses the source first
 

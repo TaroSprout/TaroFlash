@@ -385,8 +385,8 @@ If anything was deferred, skipped, or needed a judgment call instead of a real f
 
 ## Notes
 
-- **Coverage percentages are deliberately not read here — don't re-add that.** They aren't comparable across runs, because the instrumented file set varies with what a given run touched: one PR reported 94.77% lines against a denominator ~620 lines smaller than its neighbours, which reads as a 5pp regression and isn't one. Chasing it costs a round of tests written for a problem that doesn't exist. CI's own gate on the branch's uncovered files is a different thing and is watched like any other check.
-- **The Step 10 watch covers every check, not just tests.** Coverage, knowledge pointers, unfinished-work markers, types — a red check is a red check, and the PR isn't done until all of them settle green.
+- **Coverage percentages are deliberately not read here — don't re-add that.** They aren't comparable across runs, because the instrumented file set varies with what a given run touched: one PR reported 94.77% lines against a denominator ~620 lines smaller than its neighbours, which reads as a 5pp regression and isn't one. Chasing it costs a round of tests written for a problem that doesn't exist.
+- **The Step 10 watch covers every check, not just tests.** Knowledge pointers, unfinished-work markers, types — a red check is a red check, and the PR isn't done until all of them settle green.
 - **Scope is always `<base>..<branch>`.** Never rewrite or rename anything already on the base.
 - Don't prefix subjects with ticket numbers; belong in body as `Refs: PROJ-123` trailer if used.
 - Don't add co-author trailers during rename — leave authorship alone.
