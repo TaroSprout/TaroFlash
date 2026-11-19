@@ -163,8 +163,9 @@ vp test tests/integration/components/ui-kit/toggle.test.js
 
 Target **~90% line coverage of each touched file** (higher if achievable without test bloat) AND satisfy every cross-cutting obligation passed by the orchestrator.
 
-Integration tests run in **Chromium browser mode**, not jsdom — see `.claude/rules/test-authoring.md`
-§ Browser mode for stub shape, GSAP mocks, and query rules before writing component tests.
+Component tests default to jsdom under `tests/integration/`; only one needing a real browser goes under
+`tests/browser/` (Chromium) — see `.claude/rules/test-authoring.md` § Type selection, and § Browser mode
+for stub shape, GSAP mocks, and query rules before writing one.
 
 ## Step 6 — Validate all tests pass
 

@@ -170,15 +170,24 @@ export default defineConfig({
           exclude: ['vite-plus/test']
         },
         test: {
-          name: { label: 'Integration', color: 'green' },
-          include: ['tests/integration/**/*.test.js'],
-          setupFiles: ['./tests/setup-browser.js'],
+          name: { label: 'Browser', color: 'green' },
+          include: ['tests/browser/**/*.test.js'],
+          setupFiles: ['./tests/setup-browser.js', './tests/setup-overlay.js'],
           browser: {
             enabled: true,
             headless: true,
             provider: playwright(),
             instances: [{ browser: 'chromium' }]
           }
+        }
+      },
+      {
+        extends: true,
+        test: {
+          name: { label: 'Integration', color: 'cyan' },
+          include: ['tests/integration/**/*.test.js'],
+          environment: 'jsdom',
+          setupFiles: ['./tests/setup.js', './tests/setup-overlay.js']
         }
       },
       {

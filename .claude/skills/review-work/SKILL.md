@@ -90,7 +90,8 @@ altitude. Hold every changed line against the concern's rule family:
 
 - **`code-style`** — each of the six spokes against the shape of every changed function.
 - **`test-authoring`** — the decidable per-line gates: blackbox querying (`data-testid` only, never
-  tag/class/role/text), the awaiting rules, the whole `## Reject` list, and hand-assigning upstream
+  tag/class/role/text), the awaiting rules, the whole `## Reject` list (a `tests/browser/` file that uses no browser-only
+  API included), and hand-assigning upstream
   state instead of triggering it. Not the "accuses the source first" procedure — that's a workflow,
   not a per-line gate.
   For a Swift file under `ios/App/AppTests/**`, the `ios` spoke's decidable gates replace the
