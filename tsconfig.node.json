@@ -8,7 +8,6 @@
     "playwright.config.*",
     "src/plugins/vite-datauri.ts",
     "tests/browser-provider.ts",
-    "tests/integration/browser-files.ts",
     "scripts/guards/lint-baseline.ts"
   ],
   "compilerOptions": {

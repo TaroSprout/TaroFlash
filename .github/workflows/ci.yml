@@ -135,7 +135,7 @@ jobs:
       - uses: ./.github/actions/setup-playwright
 
       - name: Run tests (shard ${{ matrix.shard }}/3)
-        run: pnpm exec vp test run --project Unit --project Integration --project 'Integration (jsdom)' --shard=${{ matrix.shard }}/3
+        run: pnpm exec vp test run --project Unit --project Integration --project Browser --shard=${{ matrix.shard }}/3
 
   # macOS minutes cost more than Linux, so this runs only when the paths filter
   # says the native build could be affected. It only has to compile: no

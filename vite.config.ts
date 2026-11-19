@@ -3,9 +3,8 @@ import { resolve, dirname } from 'node:path'
 import svgLoader from 'vite-svg-loader'
 import dataUriPlugin from './src/plugins/vite-datauri.ts'
 import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite'
-import { defineConfig, configDefaults, coverageConfigDefaults } from 'vite-plus'
+import { defineConfig, coverageConfigDefaults } from 'vite-plus'
 import { playwright } from './tests/browser-provider.ts'
-import { browserIntegrationFiles } from './tests/integration/browser-files.ts'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import tailwindcss from '@tailwindcss/vite'
@@ -171,8 +170,8 @@ export default defineConfig({
           exclude: ['vite-plus/test']
         },
         test: {
-          name: { label: 'Integration', color: 'green' },
-          include: browserIntegrationFiles,
+          name: { label: 'Browser', color: 'green' },
+          include: ['tests/browser/**/*.test.js'],
           setupFiles: ['./tests/setup-browser.js', './tests/setup-overlay.js'],
           browser: {
             enabled: true,
@@ -185,9 +184,8 @@ export default defineConfig({
       {
         extends: true,
         test: {
-          name: { label: 'Integration (jsdom)', color: 'cyan' },
+          name: { label: 'Integration', color: 'cyan' },
           include: ['tests/integration/**/*.test.js'],
-          exclude: [...configDefaults.exclude, ...browserIntegrationFiles],
           environment: 'jsdom',
           setupFiles: ['./tests/setup.js', './tests/setup-overlay.js']
         }
