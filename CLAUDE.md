@@ -23,10 +23,9 @@
   it.** A quick check standing in for a slower one, a report standing in for opening the file
   yourself, an echoed response standing in for confirmation: none of these prove anything beyond what
   they actually inspect.
-- **No one writes a code comment except the `comment-author` agent.** Not a builder, not an ad hoc
-  edit — everyone else produces comment-free code. Exempt (not comments): a machine directive
-  (`eslint-`, `@ts-`/`@ts-expect-error`, `istanbul ignore`, `c8 ignore`) and `COPY-TBD`. Shape and gates: [`comment-authoring`](.claude/knowledge/comment-authoring.md) — read by
-  name, never auto-loaded.
+- **Delete every code comment on a line your diff adds — new, moved, or carried over with relocated
+  code alike.** Exempt (not comments): a machine directive (`eslint-`, `@ts-`/`@ts-expect-error`,
+  `istanbul ignore`, `c8 ignore`) and `COPY-TBD`. A comment on a line the diff doesn't add stays put.
 - Confirm this file loaded by printing message to console on startup.
 
 # Where the knowledge lives
@@ -41,21 +40,21 @@ Always in context alongside this file: [`toolchain`](.claude/rules/toolchain.md)
 [`response-authoring`](.claude/rules/response-authoring.md) (how you reply to me).
 
 **Writing anything gets a spec.** [`authoring`](.claude/rules/authoring.md) holds the five principles
-every artifact shares; each `*-authoring` sibling adds what is specific to a rule, comment, ticket, test,
+every artifact shares; each `*-authoring` sibling adds what is specific to a rule, ticket, test,
 commit, or reply — and [`rule-authoring`](.claude/rules/rule-authoring.md) shapes them all.
 
-| Working on                               | Loads / read                                                                                                                                                                                                                                        |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Where code lives, which doc governs it   | [`architecture`](.claude/rules/architecture.md)                                                                                                                                                                                                     |
-| Any `.ts` / `.vue`                       | [`code-style`](.claude/rules/code-style.md), [`FE-formatting`](.claude/rules/FE-formatting.md), [`animations`](.claude/rules/animations.md), [`safari-gotchas`](.claude/rules/safari-gotchas.md) — comments are the golden rule above, not this row |
-| A `.vue` file                            | [`vue-templates`](.claude/rules/vue-templates.md), [`vue-script-order`](.claude/rules/vue-script-order.md), [`vue-props`](.claude/rules/vue-props.md), [`css`](.claude/rules/css.md), [`theming`](.claude/rules/theming.md)                         |
-| Copy, locales                            | [`i18n`](.claude/rules/i18n.md)                                                                                                                                                                                                                     |
-| `src/api/`, server data & caching        | [`server-state`](.claude/rules/server-state.md)                                                                                                                                                                                                     |
-| `src/composables/`                       | [`composables`](.claude/rules/composables.md)                                                                                                                                                                                                       |
-| `src/views/`                             | [`skeleton-loading`](.claude/rules/skeleton-loading.md), [`study-session-architecture`](.claude/rules/study-session-architecture.md)                                                                                                                |
-| `src/sfx/`                               | [`sfx`](.claude/rules/sfx.md)                                                                                                                                                                                                                       |
-| `supabase/` — migrations, RLS, functions | [`supabase`](.claude/rules/supabase.md) — **never `supabase db reset`**, always `migration up`                                                                                                                                                      |
-| `tests/`, `ios/App/AppTests/`            | [`test-authoring`](.claude/rules/test-authoring.md) (Swift: its [`ios`](.claude/rules/test-authoring/ios.md) spoke) — once the work under test is done                                                                                              |
-| Code lookups, the quality-delta gate     | [`ripwire`](.claude/knowledge/ripwire.md) — read by name; it doesn't auto-load                                                                                                                                                                      |
-| Skills and agents                        | [`skill-authoring`](.claude/rules/skill-authoring.md)                                                                                                                                                                                               |
-| Tickets — "cut a ticket", "file that"    | [`ticket-authoring`](.claude/rules/ticket-authoring.md) + [`task-board-schema`](.claude/rules/task-board-schema.md) — read by name; they don't auto-load                                                                                            |
+| Working on                               | Loads / read                                                                                                                                                                                                                |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where code lives, which doc governs it   | [`architecture`](.claude/rules/architecture.md)                                                                                                                                                                             |
+| Any `.ts` / `.vue`                       | [`code-style`](.claude/rules/code-style.md), [`FE-formatting`](.claude/rules/FE-formatting.md), [`animations`](.claude/rules/animations.md), [`safari-gotchas`](.claude/rules/safari-gotchas.md)                            |
+| A `.vue` file                            | [`vue-templates`](.claude/rules/vue-templates.md), [`vue-script-order`](.claude/rules/vue-script-order.md), [`vue-props`](.claude/rules/vue-props.md), [`css`](.claude/rules/css.md), [`theming`](.claude/rules/theming.md) |
+| Copy, locales                            | [`i18n`](.claude/rules/i18n.md)                                                                                                                                                                                             |
+| `src/api/`, server data & caching        | [`server-state`](.claude/rules/server-state.md)                                                                                                                                                                             |
+| `src/composables/`                       | [`composables`](.claude/rules/composables.md)                                                                                                                                                                               |
+| `src/views/`                             | [`skeleton-loading`](.claude/rules/skeleton-loading.md), [`study-session-architecture`](.claude/rules/study-session-architecture.md)                                                                                        |
+| `src/sfx/`                               | [`sfx`](.claude/rules/sfx.md)                                                                                                                                                                                               |
+| `supabase/` — migrations, RLS, functions | [`supabase`](.claude/rules/supabase.md) — **never `supabase db reset`**, always `migration up`                                                                                                                              |
+| `tests/`, `ios/App/AppTests/`            | [`test-authoring`](.claude/rules/test-authoring.md) (Swift: its [`ios`](.claude/rules/test-authoring/ios.md) spoke) — once the work under test is done                                                                      |
+| Code lookups, the quality-delta gate     | [`ripwire`](.claude/knowledge/ripwire.md) — read by name; it doesn't auto-load                                                                                                                                              |
+| Skills and agents                        | [`skill-authoring`](.claude/rules/skill-authoring.md)                                                                                                                                                                       |
+| Tickets — "cut a ticket", "file that"    | [`ticket-authoring`](.claude/rules/ticket-authoring.md) + [`task-board-schema`](.claude/rules/task-board-schema.md) — read by name; they don't auto-load                                                                    |
