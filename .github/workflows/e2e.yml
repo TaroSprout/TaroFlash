@@ -19,8 +19,9 @@ jobs:
 
       - uses: ./.github/actions/setup-node
 
-      - name: Install Playwright Chromium
-        run: pnpm exec playwright install chromium --with-deps
+      - uses: ./.github/actions/setup-playwright
+        with:
+          with-deps: 'true'
 
       - name: Install Supabase CLI
         uses: supabase/setup-cli@v1

@@ -5,7 +5,6 @@ import TabApp from '@/views/settings/tab-app/index.vue'
 import { memberEditorKey } from '@/composables/member/editor'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
 
-vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
 // Break config→player→config circular dep.
 vi.mock('@/sfx/config', () => ({
   SOUNDS: {},

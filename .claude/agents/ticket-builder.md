@@ -96,9 +96,8 @@ you waiting on something.
   "work better" or "look consistent" — a hover state to keep a restyled background legible, a related
   prop nudged to match — is still unrequested scope; the requester decides whether it's needed, not
   you. An adjacent defect you spot goes in the report.
-- **You write no code comments, ever.** CLAUDE.md's golden rule reserves that to the
-  `comment-author` agent — the one carve-out is a machine directive (`eslint-`, `@ts-`, `istanbul
-ignore`, `c8 ignore`) or `COPY-TBD`. How you verified something, or a prompt
+- **You add no code comments, ever** — CLAUDE.md's golden rule deletes any your diff adds, moved
+  ones included, bar its machine-directive and `COPY-TBD` exemptions. How you verified something, or a prompt
   asking you to show your work or explain a mechanism, is report prose in your Output section, never
   a comment in the diff — regardless of what the prompt demanded of the run that wrote it.
 

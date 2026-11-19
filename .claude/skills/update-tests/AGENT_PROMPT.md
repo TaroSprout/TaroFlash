@@ -10,7 +10,7 @@ The goal is **~90% line coverage of the touched files**, nothing more. Do **not*
 
 Two cheap tools do everything:
 
-- **`vp test --no-coverage <test-file>`** — iterate on a single test file in ~10–30s. Use freely while writing (Steps 4/6).
+- **`vp test <test-file>`** — iterate on a single test file in ~10–30s. Use freely while writing (Steps 4/6).
 - **Scoped coverage run** — run only the touched files' mirror test files with coverage narrowed to the touched source via `--coverage.include`. This is the only coverage run you need (Step 0 to scope, Step 7b to confirm).
 
 The crash warning in Step 4 ("coverage against a subset can crash the provider") only applies when coverage instruments the whole `src/**` while you run a handful of tests. Narrowing `coverage.include` to exactly the touched files bounds the work and is safe.
@@ -24,7 +24,7 @@ The crash warning in Step 4 ("coverage against a subset can crash the provider")
 3. Run those test files together, with coverage narrowed to the touched source:
 
 ```sh
-vp test \
+vp test --coverage \
   --coverage.include='src/path/to/changed-a.ts' \
   --coverage.include='src/path/to/changed-b.vue' \
   tests/unit/path/to/changed-a.test.js \
@@ -143,16 +143,16 @@ Don't shy away from a higher-cost tier if it's the only way to cover a critical 
 Before writing any new tests, run the relevant existing test files to establish a baseline.
 
 ```bash
-vp test --no-coverage <path-to-test-file>
+vp test <path-to-test-file>
 ```
 
 For example:
 
 ```bash
-vp test --no-coverage tests/integration/components/ui-kit/toggle.test.js
+vp test tests/integration/components/ui-kit/toggle.test.js
 ```
 
-**Always use `--no-coverage` when running targeted file paths.** Running with coverage against a subset of files can crash the coverage provider.
+**Never add `--coverage` to a targeted run without narrowing `--coverage.include`.** Coverage is off by default; instrumenting all of `src/**` against a subset of files can crash the coverage provider.
 
 ### Interpreting results
 
@@ -163,8 +163,9 @@ vp test --no-coverage tests/integration/components/ui-kit/toggle.test.js
 
 Target **~90% line coverage of each touched file** (higher if achievable without test bloat) AND satisfy every cross-cutting obligation passed by the orchestrator.
 
-Integration tests run in **Chromium browser mode**, not jsdom — see `.claude/rules/test-authoring.md`
-§ Browser mode for stub shape, GSAP mocks, and query rules before writing component tests.
+Component tests default to jsdom under `tests/integration/`; only one needing a real browser goes under
+`tests/browser/` (Chromium) — see `.claude/rules/test-authoring.md` § Type selection, and § Browser mode
+for stub shape, GSAP mocks, and query rules before writing one.
 
 ## Step 6 — Validate all tests pass
 
@@ -202,7 +203,7 @@ Once all tests are written and passing, review the full set of new tests against
 After all new tests are passing, re-run the **same scoped coverage command from Step 0** — same `--coverage.include` set, now also including any brand-new test files you wrote. This is the only re-measure; reuse its log, don't re-run to double-check.
 
 ```sh
-vp test \
+vp test --coverage \
   --coverage.include='src/path/to/changed-a.ts' \
   --coverage.include='src/path/to/changed-b.vue' \
   tests/unit/path/to/changed-a.test.js \

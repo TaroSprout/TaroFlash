@@ -13,11 +13,6 @@ vi.mock('@/platform/media-query', () => ({
   useMatchMedia: () => coarseRef
 }))
 
-vi.mock('@/sfx/bus', () => ({
-  emitSfx: vi.fn(),
-  emitHoverSfx: vi.fn()
-}))
-
 // GSAP pulled in transitively via Card
 vi.mock('gsap', () => ({ gsap: { fromTo: vi.fn(), to: vi.fn() } }))
 

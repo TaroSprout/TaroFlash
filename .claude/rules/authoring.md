@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-08-08T00:00:00Z
+lastUpdated: 2026-11-19T00:00:00Z
 paths:
   - 'CLAUDE.md'
   - '.claude/**/*.md'
@@ -9,7 +9,7 @@ paths:
 # Authoring
 
 **Owns the five principles every written artifact obeys** — a rule, a ticket, a
-test, a commit message, a code comment, a reply. The sibling `*-authoring` specs add what is
+test, a commit message, a reply. The sibling `*-authoring` specs add what is
 specific to their artifact and link here for these five; none of them restates one.
 
 - **Delete-test.** Remove the sentence. If no future decision changes, it stays removed. Rationale,
@@ -18,7 +18,7 @@ specific to their artifact and link here for these five; none of them restates o
   - Good: `Invalidate the query key after a mutation.`
 - **Say it once.** One fact, one home. Every other place that needs it links there — a second copy
   is a second thing to update, and the two disagree within a month.
-  - Bad: a migration rule repeated in the ticket, the commit, and the code comment.
+  - Bad: a migration rule repeated in the ticket, the commit, and the PR body.
   - Good: stated in `supabase.md`; the other three link it.
 - **No hedging.** Cut `consider`, `generally`, `where possible`, `try to`, and `or`/`either`
   alternatives. A hedge is an unresolved decision wearing a hat — resolve it or mark it open.

@@ -8,11 +8,6 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
-vi.mock('@/sfx/bus', () => ({
-  emitSfx: vi.fn(),
-  emitHoverSfx: vi.fn()
-}))
-
 // ── Imports ───────────────────────────────────────────────────────────────────
 
 import ReviewInboxNavButton from '@/views/dashboard/review-inbox/nav-button.vue'

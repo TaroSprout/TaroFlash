@@ -13,8 +13,6 @@ vi.mock('@/api/feedback', () => ({
   useToggleFeedbackVoteMutation: () => ({ mutateAsync: vi.fn(), isLoading: { value: false } })
 }))
 
-vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
-
 vi.mock('@/stores/notice-store', () => ({
   useNoticeStore: () => ({ error: vi.fn() })
 }))

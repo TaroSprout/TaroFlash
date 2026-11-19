@@ -19,7 +19,7 @@ A spaced repetition flashcard app built with Vue 3 and Supabase. Uses the FSRS a
 vp install       # install dependencies
 vp dev           # start dev server
 vp build         # production build
-vp test          # run tests with coverage
+vp test          # run tests (add --coverage for a report)
 vp check         # format + lint + type-check
 ```
 

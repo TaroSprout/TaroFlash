@@ -33,11 +33,8 @@ vi.mock('@/utils/animations/button-tap', () => ({
   playButtonSweep: vi.fn(() => ({ mark: vi.fn(() => Promise.resolve()), done: Promise.resolve() }))
 }))
 
-vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
-
 // ── Component import (after mocks) ────────────────────────────────────────────
 
-import { motionStoreStub } from '@tests/fixtures/motion'
 import UiTappable from '@/components/ui-kit/tappable.vue'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

@@ -5,7 +5,6 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 
-vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
 vi.mock('@/composables/ui/gestures', () => ({ useGestures: () => ({ register: vi.fn() }) }))
 vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => ({ value: false }),

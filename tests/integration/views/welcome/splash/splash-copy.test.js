@@ -1,7 +1,5 @@
-import { describe, test, expect, vi } from 'vite-plus/test'
+import { describe, test, expect } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-
-vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
 
 import SplashCopy from '@/views/welcome/splash/splash-copy.vue'
 

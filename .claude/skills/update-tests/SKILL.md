@@ -68,7 +68,7 @@ full suite — to confirm they pass. Scope by the touched-file set you already g
 
 | Touched scope            | Command                                                                                                           |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `src/` or `tests/**`     | `vp test --no-coverage <changed test files…>`                                                                     |
+| `src/` or `tests/**`     | `vp test <changed test files…>`                                                                                   |
 | `supabase/functions/**`  | `cd supabase/functions && deno test --allow-net --allow-env --allow-read <changed test files…>`                   |
 | `supabase/migrations/**` | `supabase test db` — pgTAP has no per-file scoping in the CLI, but it's DB-only and fast (needs `supabase start`) |
 

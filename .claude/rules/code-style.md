@@ -1,14 +1,12 @@
 ---
-lastUpdated: 2026-05-17T00:00:00Z
+lastUpdated: 2026-11-19T00:00:00Z
 paths:
   - 'src/**/*.{ts,vue}'
 ---
 
 # Code Style
 
-**Owns how a function is shaped.** Six rules, one spoke each; apply every edit. Comments are
-[`comment-authoring`](../knowledge/comment-authoring.md)'s — and, per CLAUDE.md's golden rule, only
-the `comment-author` agent writes one.
+**Owns how a function is shaped.** Six rules, one spoke each; apply every edit.
 
 ## Spokes
 
