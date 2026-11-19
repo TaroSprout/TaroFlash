@@ -3,8 +3,9 @@ import { resolve, dirname } from 'node:path'
 import svgLoader from 'vite-svg-loader'
 import dataUriPlugin from './src/plugins/vite-datauri.ts'
 import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite'
-import { defineConfig, coverageConfigDefaults } from 'vite-plus'
+import { defineConfig, configDefaults, coverageConfigDefaults } from 'vite-plus'
 import { playwright } from './tests/browser-provider.ts'
+import { browserIntegrationFiles } from './tests/integration/browser-files.ts'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import tailwindcss from '@tailwindcss/vite'
@@ -171,14 +172,24 @@ export default defineConfig({
         },
         test: {
           name: { label: 'Integration', color: 'green' },
-          include: ['tests/integration/**/*.test.js'],
-          setupFiles: ['./tests/setup-browser.js'],
+          include: browserIntegrationFiles,
+          setupFiles: ['./tests/setup-browser.js', './tests/setup-overlay.js'],
           browser: {
             enabled: true,
             headless: true,
             provider: playwright(),
             instances: [{ browser: 'chromium' }]
           }
+        }
+      },
+      {
+        extends: true,
+        test: {
+          name: { label: 'Integration (jsdom)', color: 'cyan' },
+          include: ['tests/integration/**/*.test.js'],
+          exclude: [...configDefaults.exclude, ...browserIntegrationFiles],
+          environment: 'jsdom',
+          setupFiles: ['./tests/setup.js', './tests/setup-overlay.js']
         }
       },
       {
