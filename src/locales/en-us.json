@@ -34,6 +34,7 @@
   "feedback-submit-dialog.body-placeholder": "Add some details (optional)",
   "feedback-submit-dialog.submit-button": "Submit",
   "admin.header.title": "Admin Tools",
+  "admin.index.pages-heading": "Admin Tools",
   "admin.page.feedback": "Feedback",
   "admin.feedback-page.empty": "No feedback yet.",
   "admin.feedback-page.published-label": "Published",
