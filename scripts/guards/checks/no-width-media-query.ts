@@ -8,7 +8,7 @@ const VIEWPORT_VARIANT =
   /(?<![\w@-])(?:(?:max-)?(?:xs|sm|msm|md|mlg|lg|mxl|xl|2xl)|min-\[[^\]\s]+\]|max-\[[^\]\s]+\]):(?=[a-z[!@(-])/g
 
 const VIEWPORT_WIDTH_READ =
-  /\b(?:(?:inner|outer)Width|screen\??\.(?:width|availWidth)|visualViewport\??\.width|documentElement\??\.clientWidth)\b/g
+  /\b(?:(?:inner|outer)Width|screen\s*\??\.\s*(?:width|availWidth)|visualViewport\s*\??\.\s*width|documentElement\s*\??\.\s*clientWidth)\b/g
 
 const MESSAGES = {
   media: 'Width media queries are retired; size against the named container or column tokens',
