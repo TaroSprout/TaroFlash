@@ -90,6 +90,25 @@ describe('no-width-media-query', () => {
     expect(flagged(text, 'src/a.ts')).toBe(false)
   })
 
+  it('does not flag a viewport width read inside the layout-context measurers', () => {
+    expect(flagged('const w = window.innerWidth', 'src/layout-context/measurers/viewport.ts')).toBe(
+      false
+    )
+  })
+
+  it.each(['src/layout-context/measure-scheduler.ts', 'src/platform/device.ts'])(
+    'flags a viewport width read in %s',
+    (file) => {
+      expect(flagged('const w = window.innerWidth', file)).toBe(true)
+    }
+  )
+
+  it('still flags a width media string inside the layout-context measurers', () => {
+    expect(
+      flagged("matchMedia('(min-width: 640px)')", 'src/layout-context/measurers/viewport.ts')
+    ).toBe(true)
+  })
+
   it('reports each line once even when several patterns hit it', () => {
     const result = run('no-width-media-query', {
       'src/a.vue': 'a\nclass="md:flex lg:flex"\n'
