@@ -15,13 +15,14 @@ describe('useAdminModal — call shape', () => {
     mockOpen.mockReset()
   })
 
-  test('opens the Admin component as a dialog, with the open/close sfx wired through useOverlay', () => {
+  test('opens the Admin component as a centred dialog that becomes a sheet below 240x224, with the open/close sfx wired through useOverlay', () => {
     mockOpen.mockReturnValueOnce({ result: Promise.resolve(undefined), close: vi.fn() })
 
     const { open } = useAdminModal()
     open()
 
     expect(mockOpen).toHaveBeenCalledWith(AdminComponent, {
+      placement: { base: 'center', sheet_below: '240x224' },
       open_sfx: 'dialog.open',
       close_sfx: 'dialog.close'
     })

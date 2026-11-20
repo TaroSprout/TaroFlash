@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h, inject } from 'vue'
+import { defineComponent, h, inject, ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 
 vi.mock('@/platform/media-query', async () => {
@@ -8,11 +8,18 @@ vi.mock('@/platform/media-query', async () => {
   return m.breakpointMediaMockModule
 })
 
+vi.mock('@/layout-context', async () => {
+  const { viewport } = await import('@tests/helpers/viewport')
+  return { useViewport: () => viewport }
+})
+
+const placement = ref('center')
+
 function setDesktop(v) {
-  setMediaMatch(DESKTOP_QUERY, v)
+  setMediaMatch('fine', v)
 }
 function setPhone(v) {
-  setMediaMatch(PHONE_QUERY, v)
+  placement.value = v ? 'sheet' : 'center'
 }
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
@@ -33,17 +40,10 @@ vi.mock('@/utils/animations/tab-slide', () => ({
 }))
 
 import PagedWindow from '@/components/layout-kit/paged-window/index.vue'
-import {
-  DESKTOP_QUERY,
-  PHONE_QUERY,
-  windowLayoutKey
-} from '@/components/layout-kit/paged-window/layout'
+import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
-import {
-  mediaQueriesRequested,
-  resetBreakpointMedia,
-  setMediaMatch
-} from '@tests/helpers/breakpoint-media-mock'
+import { resetBreakpointMedia, setMediaMatch } from '@tests/helpers/breakpoint-media-mock'
+import { resetViewport, setViewport } from '@tests/helpers/viewport'
 
 const pages = [
   { value: 'design', label: 'Design', icon: 'paint-brush' },
@@ -101,12 +101,12 @@ const mockDismiss = vi.fn()
 
 function mountWindow(props = {}, slots = {}, options = {}) {
   const wrapper = mount(PagedWindow, {
-    props: { pages, groups, ...props },
+    props: { pages, groups, sidebar_above: '240', ...props },
     slots,
     attachTo: document.body,
     global: {
       stubs: { AppWindow: AppWindowStub, transition: false },
-      provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ dismiss: mockDismiss }) },
+      provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ dismiss: mockDismiss, placement }) },
       ...options.global
     },
     ...options
@@ -119,6 +119,7 @@ describe('PagedWindow', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     resetBreakpointMedia()
+    resetViewport()
     setDesktop(true)
     setPhone(false)
     mockEmitSfx.mockClear()
@@ -129,24 +130,30 @@ describe('PagedWindow', () => {
     mounted_wrappers.splice(0).forEach((wrapper) => wrapper.unmount())
   })
 
-  describe('layout queries', () => {
-    beforeEach(() => resetBreakpointMedia())
-
-    test('reads the exported phone and desktop queries by default', () => {
-      mountWindow()
-      expect(mediaQueriesRequested()).toContain(PHONE_QUERY)
-      expect(mediaQueriesRequested()).toContain(DESKTOP_QUERY)
+  describe('layout mode', () => {
+    test('is desktop when the viewport fits sidebar_above and the pointer is fine', () => {
+      setViewport({ width: 960, height: 800 })
+      expect(mountWindow().vm.layout_mode).toBe('desktop')
     })
 
-    test('reads custom phone_query and desktop_query props instead of the defaults', () => {
-      mountWindow({
-        phone_query: 'not all and (min-width: 700px)',
-        desktop_query: '(min-width: 1100px)'
-      })
-      expect(mediaQueriesRequested()).toContain('not all and (min-width: 700px)')
-      expect(mediaQueriesRequested()).toContain('(min-width: 1100px)')
-      expect(mediaQueriesRequested()).not.toContain(PHONE_QUERY)
-      expect(mediaQueriesRequested()).not.toContain(DESKTOP_QUERY)
+    test('is tablet when the viewport is narrower than sidebar_above', () => {
+      setViewport({ width: 959, height: 800 })
+      expect(mountWindow().vm.layout_mode).toBe('tablet')
+    })
+
+    test('sidebar_above moves the desktop threshold', () => {
+      setViewport({ width: 960, height: 800 })
+      expect(mountWindow({ sidebar_above: '272' }).vm.layout_mode).toBe('tablet')
+    })
+
+    test('is tablet on a coarse pointer even when the viewport fits', () => {
+      setDesktop(false)
+      expect(mountWindow().vm.layout_mode).toBe('tablet')
+    })
+
+    test('is phone when the overlay placement resolves to a sheet', () => {
+      setPhone(true)
+      expect(mountWindow().vm.layout_mode).toBe('phone')
     })
   })
 
@@ -381,9 +388,9 @@ describe('PagedWindow', () => {
         }
       })
       const wrapper = mount(PagedWindow, {
-        props: { pages, groups, active: 'design' },
+        props: { pages, groups, sidebar_above: '240', active: 'design' },
         slots: { default: () => h(InjectingPage) },
-        global: { provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() } }
+        global: { provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ placement }) } }
       })
       expect(wrapper.find('[data-testid="injected-layout"]').text()).toBe('desktop')
     })
