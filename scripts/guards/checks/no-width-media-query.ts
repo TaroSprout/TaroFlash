@@ -10,6 +10,8 @@ const VIEWPORT_VARIANT =
 const VIEWPORT_WIDTH_READ =
   /\b(?:(?:inner|outer)Width|screen\s*\??\.\s*(?:width|availWidth)|visualViewport\s*\??\.\s*width|documentElement\s*\??\.\s*clientWidth)\b/g
 
+const MEASURER_DIR = 'src/layout-context/measurers/'
+
 const MESSAGES = {
   media: 'Width media queries are retired; size against the named container or column tokens',
   matchMedia: 'Width media strings are retired; read the layout context instead of the viewport',
@@ -47,7 +49,9 @@ const check: GuardCheck = {
       collect(file, text, MEDIA_WIDTH, MESSAGES.media, seen, found)
       collect(file, text, MEDIA_STRING, MESSAGES.matchMedia, seen, found)
       collect(file, text, VIEWPORT_VARIANT, MESSAGES.variant, seen, found)
-      collect(file, text, VIEWPORT_WIDTH_READ, MESSAGES.viewportRead, seen, found)
+      if (!file.startsWith(MEASURER_DIR)) {
+        collect(file, text, VIEWPORT_WIDTH_READ, MESSAGES.viewportRead, seen, found)
+      }
     }
     return found
   }
