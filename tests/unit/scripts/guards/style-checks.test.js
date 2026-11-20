@@ -40,6 +40,56 @@ describe('no-width-media-query', () => {
     expect(flagged(text, 'src/a.vue')).toBe(false)
   })
 
+  it.each([
+    'const w = window.innerWidth',
+    'const w = innerWidth',
+    'const w = window.outerWidth',
+    'const w = window?.innerWidth',
+    'const w = screen.width',
+    'const w = window.screen.availWidth',
+    'const w = screen?.width',
+    'const w = screen?.availWidth',
+    'const w = window.visualViewport.width',
+    'const w = window.visualViewport?.width',
+    'const w = visualViewport?.width',
+    'const w = document.documentElement.clientWidth',
+    'const w = document.documentElement?.clientWidth',
+    'const w = document?.documentElement?.clientWidth',
+    'const w = window.screen .width',
+    'const w = screen\n  .availWidth',
+    'const w = screen\n  ?.width',
+    'const w = window.visualViewport\n  ?.width',
+    'const w = visualViewport .\n  width',
+    'const w = document.documentElement\n.clientWidth',
+    'const w = document.documentElement\n  ?.clientWidth'
+  ])('flags the viewport width read %s with the viewportRead message', (text) => {
+    const result = run('no-width-media-query', { 'src/a.ts': text })
+    expect(result).toHaveLength(1)
+    expect(result[0].message).toBe(
+      'Viewport width reads are retired; read the layout context instead of the viewport'
+    )
+  })
+
+  it.each([
+    'const h = window.innerHeight',
+    'const h = window.outerHeight',
+    'const w = el.clientWidth',
+    'const w = this.$el.clientWidth',
+    'const h = document.documentElement.clientHeight',
+    'const h = screen.height',
+    'const h = screen.availHeight',
+    'const h = window.visualViewport.height',
+    'const h = visualViewport?.height',
+    'const h = visualViewport\n  ?.height',
+    'const h = screen\n  .availHeight',
+    'const h = document.documentElement\n.clientHeight',
+    'const w = inner_width',
+    'const w = myInnerWidth',
+    'const w = innerWidths'
+  ])('does not flag the near-miss %s', (text) => {
+    expect(flagged(text, 'src/a.ts')).toBe(false)
+  })
+
   it('reports each line once even when several patterns hit it', () => {
     const result = run('no-width-media-query', {
       'src/a.vue': 'a\nclass="md:flex lg:flex"\n'
