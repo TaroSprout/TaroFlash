@@ -50,6 +50,11 @@ vi.mock('@/composables/billing/use-checkout-elements', () => ({
 
 import { useCheckout } from '@/components/billing/checkout-modal/use-checkout'
 
+const SYNC_MAX_ATTEMPTS = 8
+const SYNC_INTERVAL_MS = 750
+const SUCCESS_DISPLAY_MS = 1400
+const SYNC_WINDOW_MS = SYNC_MAX_ATTEMPTS * SYNC_INTERVAL_MS + SUCCESS_DISPLAY_MS
+
 // ── Setup ──────────────────────────────────────────────────────────────────────
 
 let app = null
@@ -110,7 +115,7 @@ describe('useCheckout — status precedence', () => {
     const submitPromise = onSubmit()
     elementsState.load_error.value = true
     elementsState.is_loading.value = true
-    await vi.runAllTimersAsync()
+    await vi.advanceTimersByTimeAsync(SYNC_WINDOW_MS)
     await submitPromise
 
     expect(status.value).toBe('success')
@@ -174,7 +179,7 @@ describe('useCheckout — onSubmit success path', () => {
     const { onSubmit } = withSetup(() => useCheckout(close))
 
     const submitPromise = onSubmit()
-    await vi.runAllTimersAsync()
+    await vi.advanceTimersByTimeAsync(SYNC_WINDOW_MS)
     await submitPromise
 
     expect(mockRefetch).toHaveBeenCalledTimes(3)
@@ -188,7 +193,7 @@ describe('useCheckout — onSubmit success path', () => {
     const { onSubmit } = withSetup(() => useCheckout(close))
 
     const submitPromise = onSubmit()
-    await vi.runAllTimersAsync()
+    await vi.advanceTimersByTimeAsync(SYNC_WINDOW_MS)
     await submitPromise
 
     expect(mockRefetch).toHaveBeenCalledTimes(8)
@@ -202,7 +207,7 @@ describe('useCheckout — onSubmit success path', () => {
     const { onSubmit, status } = withSetup(() => useCheckout(close))
 
     const submitPromise = onSubmit()
-    await vi.runAllTimersAsync()
+    await vi.advanceTimersByTimeAsync(SYNC_WINDOW_MS)
     await submitPromise
 
     expect(mockInvalidateQueries).toHaveBeenCalledWith({ key: ['billing'] })
@@ -220,7 +225,7 @@ describe('useCheckout — onSubmit success path', () => {
     const { onSubmit } = withSetup(() => useCheckout(vi.fn()))
 
     const submitPromise = onSubmit()
-    await vi.runAllTimersAsync()
+    await vi.advanceTimersByTimeAsync(SYNC_WINDOW_MS)
     await submitPromise
 
     expect(mockInvalidateQueries).toHaveBeenCalledWith({ key: ['decks'] })
@@ -265,7 +270,7 @@ describe('useCheckout — request-close veto', () => {
     const { onSubmit } = withSetup(() => useCheckout(vi.fn()))
 
     const submitPromise = onSubmit()
-    await vi.runAllTimersAsync()
+    await vi.advanceTimersByTimeAsync(SYNC_WINDOW_MS)
     await submitPromise
 
     expect(captured_veto()).toBe(true)
