@@ -115,6 +115,18 @@ function mountWindow(props = {}, slots = {}, options = {}) {
   return wrapper
 }
 
+const LayoutProbe = defineComponent({
+  setup() {
+    const layout = inject(windowLayoutKey)
+    return () => h('div', { 'data-testid': 'layout-probe' }, layout?.value)
+  }
+})
+
+function layoutModeOf(props) {
+  const wrapper = mountWindow({ active: 'design', ...props }, { default: () => h(LayoutProbe) })
+  return wrapper.find('[data-testid="layout-probe"]').text()
+}
+
 describe('PagedWindow', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -133,27 +145,27 @@ describe('PagedWindow', () => {
   describe('layout mode', () => {
     test('is desktop when the viewport fits sidebar_above and the pointer is fine', () => {
       setViewport({ width: 960, height: 800 })
-      expect(mountWindow().vm.layout_mode).toBe('desktop')
+      expect(layoutModeOf()).toBe('desktop')
     })
 
     test('is tablet when the viewport is narrower than sidebar_above', () => {
       setViewport({ width: 959, height: 800 })
-      expect(mountWindow().vm.layout_mode).toBe('tablet')
+      expect(layoutModeOf()).toBe('tablet')
     })
 
     test('sidebar_above moves the desktop threshold', () => {
       setViewport({ width: 960, height: 800 })
-      expect(mountWindow({ sidebar_above: '272' }).vm.layout_mode).toBe('tablet')
+      expect(layoutModeOf({ sidebar_above: '272' })).toBe('tablet')
     })
 
     test('is tablet on a coarse pointer even when the viewport fits', () => {
       setDesktop(false)
-      expect(mountWindow().vm.layout_mode).toBe('tablet')
+      expect(layoutModeOf()).toBe('tablet')
     })
 
     test('is phone when the overlay placement resolves to a sheet', () => {
       setPhone(true)
-      expect(mountWindow().vm.layout_mode).toBe('phone')
+      expect(layoutModeOf()).toBe('phone')
     })
   })
 
