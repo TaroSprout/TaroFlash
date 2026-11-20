@@ -1,5 +1,5 @@
 import { computed, ref, toValue, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
-import { useViewport } from '@/layout-context'
+import { useViewport, type Viewport } from '@/layout-context'
 import type {
   AnchoredPlacement,
   BasePlacement,
@@ -8,7 +8,7 @@ import type {
   ResolvedPlacement,
   SheetPoint
 } from '../types'
-import { sheetPointSize } from './sheet-points'
+import { sheetPointSize, type SheetPointSize, type SpacingPoint } from './sheet-points'
 
 const NEVER: Ref<boolean> = ref(false)
 
@@ -60,17 +60,24 @@ function baseKind(base: BasePlacement): Exclude<ResolvedPlacement, 'sheet'> {
   return isDocked(base) ? 'docked' : 'anchored'
 }
 
+function fitsViewport(viewport: Viewport, { width, height }: SheetPointSize): boolean {
+  return viewport.width >= width && (height === undefined || viewport.height >= height)
+}
+
+export function useViewportFits(point: SpacingPoint): Ref<boolean> {
+  const viewport = useViewport()
+  const size = sheetPointSize(point)
+
+  return computed(() => !!viewport.value && fitsViewport(viewport.value, size))
+}
+
 export function useSheetPoint(point: SheetPoint | undefined): Ref<boolean> {
   if (!point) return NEVER
 
   const viewport = useViewport()
-  const { width, height } = sheetPointSize(point)
+  const size = sheetPointSize(point)
 
-  return computed(() => {
-    if (!viewport.value) return false
-
-    return viewport.value.width < width || (height !== undefined && viewport.value.height < height)
-  })
+  return computed(() => !!viewport.value && !fitsViewport(viewport.value, size))
 }
 
 export function useSheetFlush(point: SheetPoint | undefined): Ref<boolean> {
@@ -79,7 +86,7 @@ export function useSheetFlush(point: SheetPoint | undefined): Ref<boolean> {
   const viewport = useViewport()
   const { width } = sheetPointSize(point)
 
-  return computed(() => !!viewport.value && viewport.value.width < width)
+  return computed(() => !!viewport.value && !fitsViewport(viewport.value, { width }))
 }
 
 export function useResolvedPlacement(

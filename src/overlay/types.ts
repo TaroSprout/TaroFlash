@@ -6,7 +6,15 @@ export type LayerWeight = 'modal' | 'light' | 'passive'
 
 export type StackWeight = Exclude<LayerWeight, 'passive'>
 
-export const SHEET_POINTS = ['160x160', '160x208', '176x208', '208', '208x208', '224x208'] as const
+export const SHEET_POINTS = [
+  '160x160',
+  '160x208',
+  '176x208',
+  '208',
+  '208x208',
+  '224x208',
+  '240x224'
+] as const
 
 export type SheetPoint = (typeof SHEET_POINTS)[number]
 
