@@ -7,10 +7,14 @@ const MEDIA_STRING =
 const VIEWPORT_VARIANT =
   /(?<![\w@-])(?:(?:max-)?(?:xs|sm|msm|md|mlg|lg|mxl|xl|2xl)|min-\[[^\]\s]+\]|max-\[[^\]\s]+\]):(?=[a-z[!@(-])/g
 
+const VIEWPORT_WIDTH_READ =
+  /\b(?:(?:inner|outer)Width|screen\s*\??\.\s*(?:width|availWidth)|visualViewport\s*\??\.\s*width|documentElement\s*\??\.\s*clientWidth)\b/g
+
 const MESSAGES = {
   media: 'Width media queries are retired; size against the named container or column tokens',
   matchMedia: 'Width media strings are retired; read the layout context instead of the viewport',
-  variant: 'Viewport breakpoint variants are retired; use a container-width variant'
+  variant: 'Viewport breakpoint variants are retired; use a container-width variant',
+  viewportRead: 'Viewport width reads are retired; read the layout context instead of the viewport'
 }
 
 function collect(
@@ -33,7 +37,7 @@ function collect(
 const check: GuardCheck = {
   id: 'no-width-media-query',
   description:
-    'No viewport-width media queries, width media strings, or viewport breakpoint variants',
+    'No viewport-width media queries, width media strings, viewport breakpoint variants, or viewport width reads',
   run() {
     const found: Violation[] = []
     const files = trackedFiles('src').filter((file) => /\.(css|vue|ts)$/.test(file))
@@ -43,6 +47,7 @@ const check: GuardCheck = {
       collect(file, text, MEDIA_WIDTH, MESSAGES.media, seen, found)
       collect(file, text, MEDIA_STRING, MESSAGES.matchMedia, seen, found)
       collect(file, text, VIEWPORT_VARIANT, MESSAGES.variant, seen, found)
+      collect(file, text, VIEWPORT_WIDTH_READ, MESSAGES.viewportRead, seen, found)
     }
     return found
   }
