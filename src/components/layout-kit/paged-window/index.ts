@@ -1,1 +1,1 @@
-export { windowLayoutKey, type WindowLayout } from './layout'
+export { windowLayoutKey, type SidebarPoint, type WindowLayout } from './layout'

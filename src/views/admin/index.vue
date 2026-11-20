@@ -47,6 +47,7 @@ const layout_mode = computed<WindowLayout>(() => pager.value?.layout_mode ?? 'ph
     ]"
     :title="t('admin.header.title')"
     :pages="pages"
+    sidebar_above="272"
     scroll_body
     v-model:active="active_page"
   >

@@ -152,7 +152,7 @@ watch(layout_mode, (mode) => {
     ]"
     :pages="pages"
     :groups="groups"
-    phone_query="not all and (min-width: 896px)"
+    sidebar_above="256"
     :pattern_config="{ pattern: 'diagonal-stripes', pattern_size: '48px', pattern_opacity: '0.15' }"
     v-model:active="active_page"
     @back="onChromeBack"
