@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-19T00:00:00Z
+lastUpdated: 2026-11-21T00:00:00Z
 paths:
   - 'src/**/*.{ts,vue}'
 ---
@@ -17,6 +17,11 @@ paths:
   - Bad: `onDelete(clicked_row_id)` — couples a low-level helper to one UI source, and starts lying
     the moment a keyboard shortcut, context menu, or programmatic flow calls it.
   - Good: `onDelete(additional_card_id)` — describes what the argument does here.
+- **Type a shared surface's value set open unless the declaring module branches on one of its
+  members.** The `no-caller-value-allowlist` guard enforces this.
+  - Bad: `type SidebarPoint = '240' | '256' | '272'` — the module only parses the string, so each
+    new caller edits the callee's list.
+  - Good: `sidebar_above: SpacingPoint`.
 
 ## Don't wrap a promise just to re-yield it
 
