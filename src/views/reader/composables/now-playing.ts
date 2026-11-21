@@ -28,6 +28,11 @@ export function useLessonNowPlaying(
     seekTo: (seconds) => player.seek(seconds)
   }
 
+  onScopeDispose(() => {
+    setAudioMode('ambient')
+    clearNowPlaying()
+  })
+
   function showCard(title: string | undefined, artist: string | undefined) {
     if (!title) return
 
@@ -64,10 +69,5 @@ export function useLessonNowPlaying(
   // Ask for playback audio while playing, so it sounds through the silent switch and on the lock screen.
   watch(player.is_playing, (playing) => setAudioMode(playing ? 'playback' : 'ambient'), {
     immediate: true
-  })
-
-  onScopeDispose(() => {
-    setAudioMode('ambient')
-    clearNowPlaying()
   })
 }

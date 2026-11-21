@@ -34,6 +34,13 @@ export function useReaderLocator(options: ReaderLocatorOptions): ReaderLocator {
   const locator = ref(0)
   const fold_anchor = ref(0)
 
+  // Watched from mount: the spreads come from pages the caller folds from `fold_anchor` later.
+  onMounted(() => {
+    watch([locator, () => spreadKeyOf(locator.value)], ([word, start]) => place(word, start), {
+      immediate: true
+    })
+  })
+
   // Where the locator last sat on a laid-out spread.
   let held: { word: number; start: number } | undefined
 
@@ -49,13 +56,6 @@ export function useReaderLocator(options: ReaderLocatorOptions): ReaderLocator {
 
     fold_anchor.value = held?.word === word ? held.start : word
   }
-
-  // Watched from mount: the spreads come from pages the caller folds from `fold_anchor` later.
-  onMounted(() => {
-    watch([locator, () => spreadKeyOf(locator.value)], ([word, start]) => place(word, start), {
-      immediate: true
-    })
-  })
 
   return { locator: readonly(locator), fold_anchor: readonly(fold_anchor), moveTo }
 }
