@@ -1,2 +1,3 @@
 export { useSessionStore, type ForceLogoutReason } from './store'
-export { sessionEvents, setSignedInDestination } from './lifecycle'
+export { sessionEvents } from './events'
+export { setSignedInDestination } from './destination'

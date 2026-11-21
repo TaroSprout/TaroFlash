@@ -39,9 +39,9 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQueryCache } from '@pinia/colada'
 import logger from '@/utils/logger'
-import { resolveSignedInDestination, sessionEvents } from './lifecycle'
+import { resolveSignedInDestination } from './destination'
+import { sessionEvents } from './events'
 import { useNoticeStore } from '@/stores/notice-store'
-import { useTaroPhoneStore } from '@/stores/taro-phone'
 
 /** Why a session was torn down without the member asking to log out. */
 export type ForceLogoutReason = 'expired' | 'account-deleted'
@@ -59,7 +59,6 @@ export const useSessionStore = defineStore('sessionStore', () => {
   const { t } = useI18n()
   const notice = useNoticeStore()
   const queryCache = useQueryCache()
-  const taroPhone = useTaroPhoneStore()
 
   const user = ref<User | undefined>(undefined)
   const has_password = ref(false)
@@ -302,7 +301,6 @@ export const useSessionStore = defineStore('sessionStore', () => {
     clearResolved()
     sessionEvents.reset.emit()
     clearQueryCache()
-    taroPhone.reset()
   }
 
   // Trap: an ended session's token keeps working until it is cleared

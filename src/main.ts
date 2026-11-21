@@ -8,6 +8,7 @@ import { i18n } from '@/i18n'
 import { vSfx } from '@/sfx/directive'
 import { sessionEvents, setSignedInDestination, useSessionStore } from '@/stores/session'
 import { useOverlayStore } from '@/overlay'
+import { useTaroPhoneStore } from '@/stores/taro-phone'
 import { clearPersistedSession } from '@/composables/study-session'
 import { consumeReturnDestination } from '@/composables/return-destination'
 import { useTracking } from '@/composables/tracking'
@@ -67,6 +68,12 @@ function closeOverlays() {
   overlayStore.closeAll()
 }
 
+function resetTaroPhone() {
+  const taroPhone = useTaroPhoneStore(pinia)
+
+  taroPhone.reset()
+}
+
 function trackSignupCompleted() {
   const tracking = useTracking()
 
@@ -75,6 +82,7 @@ function trackSignupCompleted() {
 
 sessionEvents.signedIn.on(closeOverlays)
 sessionEvents.reset.on(closeOverlays)
+sessionEvents.reset.on(resetTaroPhone)
 sessionEvents.reset.on(clearPersistedSession)
 sessionEvents.newAccount.on(trackSignupCompleted)
 setSignedInDestination(consumeReturnDestination)
