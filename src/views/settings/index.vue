@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, provide, ref, useTemplateRef, watch } from 'vue'
+import { computed, provide, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SettingsAside from './settings-aside.vue'
 import SettingsSaveButton from './settings-save-button.vue'
@@ -100,10 +100,6 @@ const aside_clearance_class = computed(() =>
     ? 'pt-[calc(var(--preview-clearance)-var(--spacing)*4)]'
     : 'pt-(--preview-clearance)'
 )
-
-// Open/close sfx live here, not per-callsite, so every launcher sounds identical — mirrors the deck-settings modal.
-onMounted(() => emitSfx('dialog.open'))
-onBeforeUnmount(() => emitSfx('dialog.close'))
 
 onCloseRequest(async () => {
   if (!editor.is_dirty.value) return true

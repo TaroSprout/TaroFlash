@@ -6,7 +6,7 @@ import {
   type DockMenuItem,
   type DockSlot
 } from '@/composables/dock'
-import { useStudyModal } from '@/views/study-session'
+import { openModal } from '@/overlay'
 import { totalDueCardCount } from '@/utils/deck/due'
 import { useNewDeckAction } from './new-deck-action'
 
@@ -20,7 +20,6 @@ export type DashboardDockState = {
 
 export function useDashboardDock(state: DashboardDockState): void {
   const { t } = useI18n()
-  const study_session = useStudyModal()
   const { creating_deck, createNewDeck } = useNewDeckAction()
 
   const due_count = computed(() => totalDueCardCount(state.due_decks.value))
@@ -28,7 +27,7 @@ export function useDashboardDock(state: DashboardDockState): void {
   function studyAll() {
     const deck_ids = state.due_decks.value.map((deck) => deck.id)
 
-    study_session.start(deck_ids)
+    openModal('study-session', { deck_ids })
   }
 
   function studyKey(badge: number | undefined): DockKey {

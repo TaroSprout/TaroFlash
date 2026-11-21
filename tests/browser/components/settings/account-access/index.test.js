@@ -128,17 +128,3 @@ describe('AccountAccessModal — header title reflects content.title', () => {
     expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe('Update Email')
   })
 })
-
-describe('AccountAccessModal — sfx', () => {
-  test('plays dialog.open-chime on mount', () => {
-    makeWrapper()
-    expect(mockEmitSfx).toHaveBeenCalledWith('dialog.open-chime')
-  })
-
-  test('plays dialog.close on unmount', () => {
-    const { wrapper } = makeWrapper()
-    mockEmitSfx.mockClear()
-    wrapper.unmount()
-    expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
-  })
-})

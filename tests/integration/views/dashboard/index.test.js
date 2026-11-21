@@ -27,12 +27,7 @@ vi.mock('@/api/decks', () => ({
   // imports useDeleteDeckMutation.
   useMoveDeckMutation: () => ({ mutateAsync: () => Promise.resolve() }),
   useDeleteDeckMutation: () => ({ mutateAsync: () => Promise.resolve() }),
-  useUpsertDeckMutation: () => ({ mutateAsync: () => Promise.resolve() }),
-  // Same story: the actions panel's polaroid opens settings via
-  // useSettingsModal, which statically imports views/settings/index.vue ->
-  // tab-subscription/use-upgrade-click.ts -> composables/member/
-  // subscription-actions.ts, and that imports useMemberDeckCountQuery.
-  useMemberDeckCountQuery: () => ({ data: ref(0) })
+  useUpsertDeckMutation: () => ({ mutateAsync: () => Promise.resolve() })
 }))
 
 vi.mock('@/sfx/bus', () => ({
@@ -72,8 +67,9 @@ vi.mock('@/composables/deck/actions', () => ({
   useDeckActions: () => ({ createDeck: vi.fn() })
 }))
 
-vi.mock('@/composables/deck/settings-modal', () => ({
-  useDeckSettingsModal: () => ({ open: vi.fn() })
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: vi.fn()
 }))
 
 vi.mock('@/platform/media-query', () => ({
@@ -87,10 +83,6 @@ vi.mock('@/composables/storage/local-ref', () => ({
 
 vi.mock('@/stores/member', () => ({
   useMemberStore: () => ({ display_name: 'Test User', description: '', cover: {} })
-}))
-
-vi.mock('@/views/study-session/composables/study-modal', () => ({
-  useStudyModal: () => ({ start: vi.fn() })
 }))
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────

@@ -12,6 +12,8 @@ import { consumeReturnDestination } from '@/composables/return-destination'
 import { useTracking } from '@/composables/tracking'
 import { installExternalLinks } from '@/platform/links'
 import { createLayoutContext, openPaintGateAfterFirstRender, pickMeasurer } from '@/layout-context'
+import { installModals } from '@/overlay'
+import { MODALS } from '@/modals'
 
 // The router's own scrollBehavior (savedPosition ?? {top: 0}) only runs on
 // client-side navigations — a hard refresh bypasses it entirely and falls to
@@ -44,6 +46,8 @@ const pinia = createPinia()
 
 app.use(pinia)
 app.use(i18n)
+
+installModals(MODALS)
 app.use(router)
 
 // Deferred to call-time: the store's own setup() calls useI18n()/useRouter(),

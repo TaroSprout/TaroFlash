@@ -14,8 +14,9 @@ vi.mock('@/api/decks', () => ({
 }))
 
 const { mockSettingsOpen } = vi.hoisted(() => ({ mockSettingsOpen: vi.fn() }))
-vi.mock('@/composables/deck/settings-modal', () => ({
-  useDeckSettingsModal: () => ({ open: mockSettingsOpen })
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: mockSettingsOpen
 }))
 
 const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { value: null } }))
@@ -291,7 +292,11 @@ describe('useCardEditMenu — onSelect', () => {
     const r = setup()
     app = r.app
     r.result.onSelect({ value: 'appearance' })
-    expect(mockSettingsOpen).toHaveBeenCalledWith(deck, { tab: 'design', side: 'front' })
+    expect(mockSettingsOpen).toHaveBeenCalledWith('deck-settings', {
+      deck,
+      initial_page: 'design',
+      initial_side: 'front'
+    })
   })
 
   test('onSelect({value:"appearance"}) is a no-op when deck data is null', () => {

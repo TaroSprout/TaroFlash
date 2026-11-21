@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { cardEditorKey, type CardListController } from './list-controller'
 import { deckViewShellKey, type DeckViewShell } from './view-shell'
 import { useEditorSurface, type EditorSurface } from './editor-surface'
-import { useDeckSettingsModal } from '@/composables/deck'
+import { openModal } from '@/overlay'
 import { useDeckQuery } from '@/api/decks'
 import type { DropdownOption } from '@/components/ui-kit/dropdown-button/index.vue'
 
@@ -26,7 +26,6 @@ export function useCardEditMenu(sources: CardEditMenuSources = {}) {
   const editor = sources.editor ?? inject(cardEditorKey, null)
   const shell = sources.shell ?? inject(deckViewShellKey, null)
   const surface = sources.surface ?? useEditorSurface()
-  const settings = useDeckSettingsModal()
 
   const deck_query = useDeckQuery(() => editor?.deck_id ?? -1)
 
@@ -75,7 +74,7 @@ export function useCardEditMenu(sources: CardEditMenuSources = {}) {
 
   function openAppearance() {
     const deck = deck_query.data.value
-    if (deck) settings.open(deck, { tab: 'design', side: 'front' })
+    if (deck) openModal('deck-settings', { deck, initial_page: 'design', initial_side: 'front' })
   }
 
   /**

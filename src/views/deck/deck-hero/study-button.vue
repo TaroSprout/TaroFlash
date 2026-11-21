@@ -2,7 +2,7 @@
 import UiButton from '@/components/ui-kit/button.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useStudyModal } from '@/views/study-session'
+import { openModal } from '@/overlay'
 
 type StudyButtonProps = {
   deck: Deck
@@ -12,13 +12,12 @@ type StudyButtonProps = {
 const { deck, disabled = false } = defineProps<StudyButtonProps>()
 
 const { t } = useI18n()
-const study_session = useStudyModal()
 
 const has_due_cards = computed(() => (deck.due_count ?? 0) > 0)
 const is_disabled = computed(() => disabled || !has_due_cards.value)
 
 function onStudyClicked() {
-  study_session.start([deck.id])
+  openModal('study-session', { deck_ids: [deck.id] })
 }
 </script>
 

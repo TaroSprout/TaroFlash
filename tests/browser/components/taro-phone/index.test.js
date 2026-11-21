@@ -67,9 +67,9 @@ const AppLauncherStub = defineComponent({
   setup: () => () => h('div', { 'data-testid': 'app-launcher-stub' })
 })
 
-function makeDeferredResult() {
+function makeDeferredClose() {
   const { promise, resolve } = Promise.withResolvers()
-  return { result: promise, resolve }
+  return { promise, resolve }
 }
 
 let wrapper
@@ -281,9 +281,9 @@ describe('TaroPhoneIndex — openApp hide/reopen', () => {
     await mountPhone('desktop')
     await openFromSmallPhone()
     const store = useTaroPhoneStore()
-    const deferred = makeDeferredResult()
+    const deferred = makeDeferredClose()
 
-    store.openApp(deferred)
+    store.openApp(deferred.promise)
     await flushPromises()
     expect(basePhone()).toBeNull()
 
@@ -297,9 +297,9 @@ describe('TaroPhoneIndex — openApp hide/reopen', () => {
     const store = useTaroPhoneStore()
     store.open()
     await flushPromises()
-    const deferred = makeDeferredResult()
+    const deferred = makeDeferredClose()
 
-    store.openApp(deferred)
+    store.openApp(deferred.promise)
     deferred.resolve(undefined)
     await flushPromises()
 

@@ -4,8 +4,9 @@ import { defineComponent, h, useAttrs } from 'vue'
 
 const { mockStartStudy } = vi.hoisted(() => ({ mockStartStudy: vi.fn() }))
 
-vi.mock('@/views/study-session/composables/study-modal', () => ({
-  useStudyModal: () => ({ start: mockStartStudy })
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: mockStartStudy
 }))
 
 const UiButtonStub = defineComponent({
@@ -52,7 +53,7 @@ describe('deck-hero/study-button', () => {
   test('clicking study button starts a study session for the deck', async () => {
     const wrapper = mount({ id: 7 })
     await studyBtn(wrapper).trigger('click')
-    expect(mockStartStudy).toHaveBeenCalledWith([7])
+    expect(mockStartStudy).toHaveBeenCalledWith('study-session', { deck_ids: [7] })
   })
 
   test('renders the deck due_count inside the study button', () => {
@@ -93,6 +94,6 @@ describe('deck-hero/study-button', () => {
   test('clicking the enabled study button starts the session', async () => {
     const wrapper = mount({ id: 3, due_count: 5 })
     await studyBtn(wrapper).trigger('click')
-    expect(mockStartStudy).toHaveBeenCalledWith([3])
+    expect(mockStartStudy).toHaveBeenCalledWith('study-session', { deck_ids: [3] })
   })
 })

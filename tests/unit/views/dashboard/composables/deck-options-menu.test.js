@@ -5,13 +5,14 @@ const { mockNotice } = vi.hoisted(() => ({ mockNotice: { error: vi.fn() } }))
 const { mockDeleteMutation } = vi.hoisted(() => ({
   mockDeleteMutation: { mutateAsync: vi.fn() }
 }))
-const { mockSettingsModal } = vi.hoisted(() => ({ mockSettingsModal: { open: vi.fn() } }))
+const { mockOpenModal } = vi.hoisted(() => ({ mockOpenModal: vi.fn() }))
 
 vi.mock('@/composables/alert', () => ({ useAlert: () => mockAlert }))
 vi.mock('@/stores/notice-store', () => ({ useNoticeStore: () => mockNotice }))
 vi.mock('@/api/decks', () => ({ useDeleteDeckMutation: () => mockDeleteMutation }))
-vi.mock('@/composables/deck/settings-modal', () => ({
-  useDeckSettingsModal: () => mockSettingsModal
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: mockOpenModal
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key) => key }) }))
 
@@ -27,7 +28,7 @@ beforeEach(() => {
   mockAlert.warn.mockReset()
   mockNotice.error.mockReset()
   mockDeleteMutation.mutateAsync.mockReset().mockResolvedValue(undefined)
-  mockSettingsModal.open.mockReset()
+  mockOpenModal.mockReset()
 })
 
 describe('useDeckOptionsMenu — options', () => {
@@ -41,7 +42,7 @@ describe('useDeckOptionsMenu — onSelect dispatch', () => {
   test('settings option opens the settings modal with the deck', () => {
     const { onSelect } = useDeckOptionsMenu({ onRearrange: vi.fn() })
     onSelect({ label: 'Settings', value: 'settings' }, DECK)
-    expect(mockSettingsModal.open).toHaveBeenCalledWith(DECK)
+    expect(mockOpenModal).toHaveBeenCalledWith('deck-settings', { deck: DECK })
   })
 
   test('rearrange option calls the onRearrange callback', () => {

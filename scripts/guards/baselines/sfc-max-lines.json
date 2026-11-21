@@ -3,6 +3,6 @@
   "src/components/ui-kit/button.vue": 155,
   "src/views/reader/index.vue": 89,
   "src/views/reader/term-popover/term-card.vue": 81,
-  "src/views/study-session/index.vue": 21,
+  "src/views/study-session/index.vue": 20,
   "src/views/study-session/session-studying/card/study-card.vue": 55
 }
