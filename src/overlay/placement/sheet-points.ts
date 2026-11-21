@@ -1,8 +1,6 @@
-import { SHEET_POINTS } from '../types.ts'
+import type { SpacingPoint } from '../types.ts'
 
 export const SPACING_PX = 4
-
-export type SpacingPoint = `${number}` | `${number}x${number}`
 
 export type SheetPointSize = { width: number; height?: number }
 
@@ -11,5 +9,3 @@ export function sheetPointSize(point: SpacingPoint): SheetPointSize {
 
   return height === undefined ? { width } : { width, height }
 }
-
-export { SHEET_POINTS }

@@ -16,5 +16,5 @@ export type {
   Layer,
   PlacementOption,
   ResolvedPlacement,
-  SheetPoint
+  SpacingPoint
 } from './types'

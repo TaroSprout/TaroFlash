@@ -6,17 +6,7 @@ export type LayerWeight = 'modal' | 'light' | 'passive'
 
 export type StackWeight = Exclude<LayerWeight, 'passive'>
 
-export const SHEET_POINTS = [
-  '160x160',
-  '160x208',
-  '176x208',
-  '208',
-  '208x208',
-  '224x208',
-  '240x224'
-] as const
-
-export type SheetPoint = (typeof SHEET_POINTS)[number]
+export type SpacingPoint = `${number}` | `${number}x${number}`
 
 export type Anchor = HTMLElement | DOMRect | VirtualElement
 
@@ -43,7 +33,7 @@ export type BasePlacement = 'center' | AnchoredPlacement | DockedPlacement
 
 export type SheetPlacement = {
   base: BasePlacement
-  sheet_below: SheetPoint
+  sheet_below: SpacingPoint
   full_bleed?: boolean
 }
 

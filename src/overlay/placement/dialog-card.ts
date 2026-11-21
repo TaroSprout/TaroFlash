@@ -1,8 +1,8 @@
-import type { PlacementOption, SheetPoint } from '../types.ts'
+import type { PlacementOption, SpacingPoint } from '../types.ts'
 
 export type DialogCardSize = 'sm' | 'md' | 'lg'
 
-const SIZE_SHEET_POINT: Record<DialogCardSize, SheetPoint> = {
+const SIZE_SHEET_POINT: Record<DialogCardSize, SpacingPoint> = {
   sm: '160x160',
   md: '160x160',
   lg: '160x208'
