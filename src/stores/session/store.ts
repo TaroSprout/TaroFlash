@@ -39,7 +39,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQueryCache } from '@pinia/colada'
 import logger from '@/utils/logger'
-import { resolveSignedInDestination, sessionEvents } from '@/stores/session-lifecycle'
+import { resolveSignedInDestination, sessionEvents } from './lifecycle'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
 

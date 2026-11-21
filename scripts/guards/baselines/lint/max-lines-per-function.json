@@ -13,7 +13,7 @@
   "src/composables/use-reorder-drag.ts": 1,
   "src/sfx/lifecycle.ts": 1,
   "src/stores/notice-store.ts": 1,
-  "src/stores/session.ts": 1,
+  "src/stores/session/store.ts": 1,
   "src/stores/shortcut-store.ts": 1,
   "src/views/admin/color-page/use-color-tuner.ts": 1,
   "src/views/dashboard/deck-grid/use-deck-grid-reorder.ts": 1,

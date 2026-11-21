@@ -89,7 +89,7 @@
   "src/sfx/engine.ts": 3,
   "src/sfx/volume-seam.ts": 2,
   "src/stores/motion.ts": 1,
-  "src/stores/session.ts": 4,
+  "src/stores/session/store.ts": 4,
   "src/stores/shortcut-store.ts": 1,
   "src/utils/animations/deck-view/card-overlay.ts": 3,
   "src/utils/animations/modal.ts": 1,
