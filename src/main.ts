@@ -64,11 +64,13 @@ app.use(PiniaColada, {
 
 function closeOverlays() {
   const overlayStore = useOverlayStore(pinia)
+
   overlayStore.closeAll()
 }
 
 function trackSignupCompleted() {
   const tracking = useTracking()
+
   tracking.trackSignupCompleted()
 }
 
