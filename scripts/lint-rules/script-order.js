@@ -59,7 +59,7 @@ function groupOfStatement(statement, { subscriptions = false, computedNames = ne
   if (node.type === 'FunctionDeclaration') return FUNCTIONS
 
   if (node.type === 'ExpressionStatement') {
-    if (providesComputed(node.expression, computedNames)) return COMPUTED
+    if (feedsOnComputed(node.expression, computedNames)) return COMPUTED
 
     const name = calleeNameOf(node.expression)
     return name ? groupOfCall(name) : null
@@ -71,6 +71,7 @@ function groupOfStatement(statement, { subscriptions = false, computedNames = ne
   if (FUNCTION_TYPES.has(init?.type)) return FUNCTIONS
 
   if (subscriptions && isSubscription(init)) return LIFECYCLE
+  if (feedsOnComputed(init, computedNames)) return COMPUTED
 
   const name = calleeNameOf(init)
   return name ? groupOfCall(name) : null
@@ -85,11 +86,31 @@ function isSubscription(expression) {
   )
 }
 
-function providesComputed(expression, computedNames) {
-  if (calleeNameOf(expression) !== 'provide') return false
+function feedsOnComputed(expression, computedNames) {
+  const name = calleeNameOf(expression)
+  if (name !== 'provide' && !COMPOSABLE_NAME.test(name ?? '')) return false
 
-  const value = expression.arguments[1]
-  return value?.type === 'Identifier' && computedNames.has(value.name)
+  const call = expression.type === 'AwaitExpression' ? expression.argument : expression
+  return call.arguments.some((argument) => referencesAny(argument, computedNames))
+}
+
+function isNameSlot(node, key) {
+  if (node.computed) return false
+  if (node.type === 'MemberExpression') return key === 'property'
+  return node.type === 'Property' && key === 'key'
+}
+
+function childNodesOf(node) {
+  return Object.entries(node)
+    .filter(([key]) => key !== 'parent' && !isNameSlot(node, key))
+    .flatMap(([, value]) => (Array.isArray(value) ? value : [value]))
+    .filter((value) => typeof value?.type === 'string')
+}
+
+function referencesAny(node, names) {
+  if (node.type === 'Identifier') return names.has(node.name)
+
+  return childNodesOf(node).some((child) => referencesAny(child, names))
 }
 
 function computedNamesOf(statements) {
