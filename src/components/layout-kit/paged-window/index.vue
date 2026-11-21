@@ -3,12 +3,12 @@ import { computed, provide, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppWindow, { type AppWindowProps } from '@/components/layout-kit/app-window/index.vue'
 import DirectoryPage, { type DirectoryPageGroup } from './directory-page.vue'
-import { useWindowLayout, windowLayoutKey, type SidebarPoint } from './layout'
+import { useWindowLayout, windowLayoutKey } from './layout'
 import { usePageTransition } from './page-transition'
 import type { OptionsPanelEntry } from '@/components/ui-kit/options-panel/index.vue'
 import { emitSfx } from '@/sfx/bus'
 import type { SfxOptions } from '@/sfx/roles'
-import { useLayerContext } from '@/overlay'
+import { useLayerContext, type SpacingPoint } from '@/overlay'
 import uid from '@/utils/uid'
 import UiButton from '@/components/ui-kit/button.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
@@ -36,7 +36,7 @@ type PagedWindowFrameProps = Pick<
 export type PagedWindowProps = PagedWindowFrameProps & {
   pages?: Page[]
   groups?: PagedWindowGroup[]
-  sidebar_above: SidebarPoint
+  sidebar_above: SpacingPoint
   between?: () => void | Promise<void>
   sfx?: SfxOptions
   /** Stretches the page column to the full content height instead of sizing to its content, so a page can pin its own footer to the bottom. Off by default. */

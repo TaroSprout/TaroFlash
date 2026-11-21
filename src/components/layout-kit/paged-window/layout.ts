@@ -1,5 +1,5 @@
 import { computed, type ComputedRef, type InjectionKey, type Ref } from 'vue'
-import { useViewportFits, type ResolvedPlacement } from '@/overlay'
+import { useViewportFits, type ResolvedPlacement, type SpacingPoint } from '@/overlay'
 import { useMatchMedia } from '@/platform/media-query'
 
 export type WindowLayout = 'phone' | 'tablet' | 'desktop'
@@ -7,13 +7,9 @@ export type WindowLayout = 'phone' | 'tablet' | 'desktop'
 /** Current window layout, provided by paged-window for its pages to inject. */
 export const windowLayoutKey: InjectionKey<ComputedRef<WindowLayout>> = Symbol('window-layout')
 
-const SIDEBAR_POINTS = ['240', '256', '272'] as const
-
-export type SidebarPoint = (typeof SIDEBAR_POINTS)[number]
-
 type WindowLayoutOptions = {
   placement: Readonly<Ref<ResolvedPlacement>>
-  sidebar_above: SidebarPoint
+  sidebar_above: SpacingPoint
 }
 
 export function useWindowLayout({ placement, sidebar_above }: WindowLayoutOptions) {
