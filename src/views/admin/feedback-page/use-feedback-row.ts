@@ -21,15 +21,6 @@ export function useFeedbackRow(item: Ref<FeedbackItem>) {
   const published = ref(item.value.visibility === 'public')
   const status = ref(item.value.status)
 
-  watch(
-    () => item.value.visibility,
-    (visibility) => (published.value = visibility === 'public')
-  )
-  watch(
-    () => item.value.status,
-    (next) => (status.value = next)
-  )
-
   const status_options = computed(() =>
     STATUS_ORDER.map((value) => ({ value, label: t(`admin.feedback-page.status.${value}`) }))
   )
@@ -62,6 +53,15 @@ export function useFeedbackRow(item: Ref<FeedbackItem>) {
       notice.error(t('toast.error.admin-feedback-update-failed'))
     }
   }
+
+  watch(
+    () => item.value.visibility,
+    (visibility) => (published.value = visibility === 'public')
+  )
+  watch(
+    () => item.value.status,
+    (next) => (status.value = next)
+  )
 
   return { published, status, status_options, onPublishedChange, onStatusChange }
 }

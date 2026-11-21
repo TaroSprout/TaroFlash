@@ -31,6 +31,20 @@ export function useParentScrollMargin(
   let resize_observer: ResizeObserver | undefined
   let resize_timer: ReturnType<typeof setTimeout> | undefined
 
+  onMounted(() => {
+    measure()
+    resize_observer = new ResizeObserver(onBodyResize)
+    resize_observer.observe(document.body)
+
+    const container = el.value?.parentElement
+    if (container) resize_observer.observe(container)
+  })
+
+  onBeforeUnmount(() => {
+    clearTimeout(resize_timer)
+    resize_observer?.disconnect()
+  })
+
   function measure() {
     const container = el.value?.parentElement
 
@@ -47,20 +61,6 @@ export function useParentScrollMargin(
     clearTimeout(resize_timer)
     resize_timer = setTimeout(measure, RESIZE_DEBOUNCE_MS)
   }
-
-  onMounted(() => {
-    measure()
-    resize_observer = new ResizeObserver(onBodyResize)
-    resize_observer.observe(document.body)
-
-    const container = el.value?.parentElement
-    if (container) resize_observer.observe(container)
-  })
-
-  onBeforeUnmount(() => {
-    clearTimeout(resize_timer)
-    resize_observer?.disconnect()
-  })
 
   return { scroll_margin, container_width, measured, measure }
 }

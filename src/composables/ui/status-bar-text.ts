@@ -19,15 +19,15 @@ export function useStatusBarText(text: MaybeRefOrGetter<StatusBarText>) {
   const claim: Claim = { text: () => toValue(text) }
   claims.push(claim)
 
-  const stop = watchEffect(() => {
-    const current = claim.text()
-    if (claims[claims.length - 1] === claim) setStatusBarText(current)
-  })
-
   onScopeDispose(() => {
     stop()
     const index = claims.indexOf(claim)
     if (index !== -1) claims.splice(index, 1)
     apply()
+  })
+
+  const stop = watchEffect(() => {
+    const current = claim.text()
+    if (claims[claims.length - 1] === claim) setStatusBarText(current)
   })
 }

@@ -36,15 +36,6 @@ export function useReaderLayout(options: ReaderLayoutOptions): ComputedRef<Reade
   const screen = ref<ReaderScreen>(live.value)
   const rem = ref(rootRem())
 
-  watch(
-    [() => toValue(width), () => toValue(height)],
-    () => {
-      screen.value = live.value
-      rem.value = rootRem()
-    },
-    { flush: 'sync' }
-  )
-
   const layout = computed(() =>
     readerLayout({
       width: toValue(width),
@@ -56,6 +47,16 @@ export function useReaderLayout(options: ReaderLayoutOptions): ComputedRef<Reade
   )
 
   provide(readerLayoutKey, layout)
+
+  watch(
+    [() => toValue(width), () => toValue(height)],
+    () => {
+      screen.value = live.value
+      rem.value = rootRem()
+    },
+    { flush: 'sync' }
+  )
+
   return layout
 }
 

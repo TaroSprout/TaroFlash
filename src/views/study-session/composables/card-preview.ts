@@ -20,21 +20,13 @@ export function useCardPreview(next_card: ComputedRef<StudyCard | undefined>) {
       : 'none'
   }))
 
-  watch(
-    () => next_card.value?.id,
-    () => {
-      preview_progress.value = 0
-      preview_transition_duration.value = 0
-    }
-  )
+  let resolveFlip: (() => void) | null = null
+  onUnmounted(() => resolveFlip?.())
 
   function onDragProgress(progress: number, duration: number) {
     preview_transition_duration.value = duration
     preview_progress.value = progress
   }
-
-  let resolveFlip: (() => void) | null = null
-  onUnmounted(() => resolveFlip?.())
 
   function onNextCardFlipped() {
     resolveFlip?.()
@@ -55,6 +47,14 @@ export function useCardPreview(next_card: ComputedRef<StudyCard | undefined>) {
       next_card_side.value = 'cover'
     })
   }
+
+  watch(
+    () => next_card.value?.id,
+    () => {
+      preview_progress.value = 0
+      preview_transition_duration.value = 0
+    }
+  )
 
   return {
     next_card_side,

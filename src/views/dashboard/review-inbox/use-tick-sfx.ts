@@ -24,6 +24,8 @@ export function useReviewInboxTickSfx(items_el: Ref<HTMLElement | null>) {
   let last_index = 0
   let raf = 0
 
+  onBeforeUnmount(detach)
+
   function onScroll() {
     if (raf) return
 
@@ -63,6 +65,4 @@ export function useReviewInboxTickSfx(items_el: Ref<HTMLElement | null>) {
     },
     { immediate: true }
   )
-
-  onBeforeUnmount(detach)
 }

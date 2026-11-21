@@ -112,14 +112,6 @@ export function usePacingFields(deck: Deck, draft: DeckDraft): PacingFields {
   // it's the preset relationship being reported, not any one field's state.
   const override_count = computed(() => Object.keys(draft.pacing_overrides).length)
 
-  /** A cap as displayed. Caps are nullable, so only key presence distinguishes pinned-uncapped from absent. */
-  function resolvedCap(key: CapFieldKey) {
-    if (key in draft.pacing_overrides) return draft.pacing_overrides[key] ?? null
-    if (selected_preset.value) return selected_preset.value[key]
-
-    return deck[key] ?? null
-  }
-
   // Every field as it's currently displayed, collected into one preset-shaped
   // payload — fork and push both promote exactly this.
   const resolved_pacing = computed<ReviewPacingValues>(() => {
@@ -135,6 +127,13 @@ export function usePacingFields(deck: Deck, draft: DeckDraft): PacingFields {
 
     return values as ReviewPacingValues
   })
+
+  function resolvedCap(key: CapFieldKey) {
+    if (key in draft.pacing_overrides) return draft.pacing_overrides[key] ?? null
+    if (selected_preset.value) return selected_preset.value[key]
+
+    return deck[key] ?? null
+  }
 
   /** Un-pins every field at once, so the deck follows the preset outright again. */
   function resetAllOverrides() {

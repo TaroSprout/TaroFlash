@@ -25,6 +25,16 @@ export function useCoverCarousel(
 
   let timeline: gsap.core.Timeline | undefined
 
+  onMounted(() => {
+    watch(
+      () => active.value && !!cardEl(),
+      (ready) => (ready ? runBeat() : stop()),
+      { immediate: true }
+    )
+  })
+
+  onUnmounted(stop)
+
   function runBeat() {
     const el = cardEl()
 
@@ -42,16 +52,6 @@ export function useCoverCarousel(
     if (el) resetCoverCard(el)
     index.value = 0
   }
-
-  onMounted(() => {
-    watch(
-      () => active.value && !!cardEl(),
-      (ready) => (ready ? runBeat() : stop()),
-      { immediate: true }
-    )
-  })
-
-  onUnmounted(stop)
 
   return { current_cover }
 }

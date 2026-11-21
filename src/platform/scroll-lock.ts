@@ -11,6 +11,8 @@ export function useScrollLock(container: MaybeRefOrGetter<HTMLElement | null | u
   let scroll_locked = false
   let touch_start_y = 0
 
+  onUnmounted(unlock)
+
   function scrollableAncestor(node: Node, root: HTMLElement): HTMLElement | null {
     let el = node instanceof HTMLElement ? node : node.parentElement
     while (el && root.contains(el)) {
@@ -92,8 +94,6 @@ export function useScrollLock(container: MaybeRefOrGetter<HTMLElement | null | u
     window.removeEventListener('touchmove', onTouchMove)
     window.removeEventListener('wheel', onWheel)
   }
-
-  onUnmounted(unlock)
 
   return { lock, unlock }
 }

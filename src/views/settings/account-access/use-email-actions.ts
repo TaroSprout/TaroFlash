@@ -24,11 +24,12 @@ export function useEmailActions() {
   const notice = useNoticeStore()
   const { t } = useI18n()
 
-  const current_email = computed(() => member.email ?? '')
   const email = ref('')
   const loading = ref(false)
   const error = ref('')
   const pending = ref(false)
+
+  const current_email = computed(() => member.email ?? '')
 
   function validate(): boolean {
     const current = member.email

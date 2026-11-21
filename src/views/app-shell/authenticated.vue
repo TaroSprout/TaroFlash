@@ -36,6 +36,11 @@ const stopRefresh = onRefresh(async () => {
   await query_cache.invalidateQueries()
 })
 
+onScopeDispose(() => {
+  setRefreshable(false)
+  stopRefresh()
+})
+
 function onScreenPending(screen: RouteRecordNameGeneric | undefined) {
   onSuspensePending()
   markScreenLoading(screen)
@@ -51,11 +56,6 @@ watch(
   (on) => setRefreshable(on),
   { immediate: true }
 )
-
-onScopeDispose(() => {
-  setRefreshable(false)
-  stopRefresh()
-})
 </script>
 
 <template>
