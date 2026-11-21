@@ -262,3 +262,57 @@ describe('code-shape/vue-script-order in setup stores and composables', () => {
     expect(store(`watch(a, () => {})\nonScopeDispose(() => {})`)).toHaveLength(1)
   })
 })
+
+describe('code-shape/vue-script-order provide of a computed', () => {
+  const vue = (source) => lint(source, 'src/components/card.vue')
+  const store = (body) =>
+    lint(`const useStore = defineStore('s', () => {\n${body}\n})`, 'src/stores/s.js')
+  const composable = (body) => lint(`function useThing() {\n${body}\n}`, 'src/composables/x.js')
+
+  const ordered = `const layout = computed(() => 1)\nprovide(key, layout)\nfunction go() {}`
+  const afterFunction = `const layout = computed(() => 1)\nfunction go() {}\nprovide(key, layout)`
+
+  test('allows provide of a computed between the computed and functions in a composable', () => {
+    expect(composable(ordered)).toEqual([])
+  })
+
+  test('allows provide of a computed between the computed and functions in a .vue file', () => {
+    expect(vue(ordered)).toEqual([])
+  })
+
+  test('allows provide of a computed between the computed and functions in a store', () => {
+    expect(store(ordered)).toEqual([])
+  })
+
+  test('reports provide of a computed placed after a function declaration', () => {
+    const messages = composable(afterFunction)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('computed statement sits below functions')
+  })
+
+  test('reports provide of a computed placed after a function in a .vue file', () => {
+    expect(vue(afterFunction)).toHaveLength(1)
+  })
+
+  test('reports provide of a use-composable result placed after a computed', () => {
+    const messages = composable(
+      `const editor = useEditor()\nconst layout = computed(() => 1)\nprovide(key, editor)`
+    )
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('composables and state statement sits below computed')
+  })
+
+  test('does not treat provide of a call result as computed', () => {
+    const messages = composable(
+      `const layout = computed(() => 1)\nprovide(key, someCall())`
+    ).filter((message) => message.includes('sits below'))
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('composables and state statement sits below computed')
+  })
+
+  test('does not treat provide of a member access as computed', () => {
+    const messages = composable(`const layout = computed(() => 1)\nprovide(key, obj.prop)`)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('composables and state statement sits below computed')
+  })
+})
