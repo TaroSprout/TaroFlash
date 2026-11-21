@@ -23,6 +23,7 @@ lastUpdated: 2026-11-21T00:00:00Z
 - **Never ask.** No `AskUserQuestion`, no "should I…". Every judgement below has a default; apply it and move on.
 - **Never push, never touch a remote branch.** Network calls are limited to `git fetch` and read-only `gh` queries.
 - **The protected branch is never deleted.** It is the checked-out branch of the main checkout (`master` under `--master`).
+- **`master` is never deleted**, with or without `--force`. Every check in Step 5 would pass for it trivially, and Step 7 merges from it.
 - **Every deleted branch's tip SHA goes in the report**, so `git branch <name> <sha>` brings it back.
 
 ## Step 1: snapshot
@@ -42,13 +43,14 @@ If the session itself runs inside a linked worktree, that worktree's branch is t
 For every tree with changes (`git -C <tree> status --porcelain` non-empty), starting with the main checkout:
 
 ```sh
-git -C <tree> add -A
+git -C <tree> status --porcelain -z --untracked-files=all
+git -C <tree> add -- <each path listed>
 git -C <tree> commit --no-verify -m "chore(wip): save uncommitted work before prune"
 ```
 
-`--no-verify` because a WIP snapshot must land even when hooks would reject it. A tree on a detached HEAD first gets a branch: `git -C <tree> switch -c prune/detached-<short-sha>`.
+Stage the paths `status` listed, by name, never `add -A`. This is the one place the skill overrides the "leave the user's uncommitted edits alone" rule in [`commit-authoring`](../../rules/commit-authoring.md): saving them is the whole point.
 
-Then, under `--master`, `git checkout master` in the main checkout.
+`--no-verify` because a WIP snapshot must land even when hooks would reject it. A tree on a detached HEAD first gets a branch: `git -C <tree> switch -c prune/detached-<short-sha>`.
 
 ## Step 3: remove every worktree
 
@@ -59,7 +61,11 @@ git worktree unlock <path> 2>/dev/null
 git worktree remove <path>
 ```
 
-Step 2 already committed it, so `remove` needs no `--force`. If it still refuses (a leftover untracked or ignored file), run `git -C <path> status --short --ignored`, commit what is tracked-worthy, then `git worktree remove --force <path>`. Finish with `git worktree prune`.
+Step 2 already committed it, so `remove` needs no `--force`. Never pass `--force`. If it still refuses, keep the worktree and its branch, and mark the branch `left (worktree has unsaved files)`. Finish with `git worktree prune`.
+
+## Step 3b: `--master` only
+
+`git checkout master` in the main checkout. Step 3 has already freed `master` from any worktree that held it. If a kept worktree still holds `master`, skip the switch, keep the original protected branch, and mark `master` `left (checked out in a worktree)`.
 
 ## Step 4: update `master`
 
@@ -70,12 +76,12 @@ If the fast-forward fails because local `master` has diverged, leave it and mark
 
 ## Step 5: classify each branch
 
-Skip the protected branch. Under `--force`, mark every remaining branch `delete` and go to Step 6.
+Skip the protected branch and `master`. Under `--force`, mark every remaining branch `delete` and go to Step 6.
 
 Otherwise, run the checks in order and stop at the first one that settles it:
 
 1. **Merged.** `git merge-base --is-ancestor <branch> master` means delete.
-2. **PR merged.** `gh pr list --state merged --head <branch> --json number,mergedAt` returns anything, meaning delete. This catches squash and rebase merges.
+2. **PR merged.** `gh pr list --state merged --head <branch> --json number,headRefOid` returns a PR whose `headRefOid` is the branch's current tip (or a descendant of it: `git merge-base --is-ancestor <tip> <headRefOid>`), meaning delete. This catches squash and rebase merges. A tip with commits past the merged PR's head, including a Step 2 WIP commit, falls through to checks 3–5, run only over `<headRefOid>..<branch>`.
 3. **Patches upstream.** `git cherry master <branch>`. If every line starts with `-`, every commit is already on `master`, meaning delete.
 4. **Empty.** `git diff master...<branch>` is empty, meaning delete.
 5. **Re-implemented.** Read the branch's own change, `git diff $(git merge-base master <branch>) <branch>` together with its commit subjects. Then read what `master` did to the same files since the fork point: `git log --oneline <merge-base>..master -- <files>` and the diffs of the relevant commits. Delete when `master` already delivers the same intent, even when the code differs (different names, structure, or approach). Keep when the branch still adds behaviour `master` lacks. A branch that only partly landed is kept.
@@ -94,7 +100,9 @@ git branch -D <branch>
 
 For each kept branch other than `master`:
 
-1. If it has an upstream that is ahead, fast-forward it first: `git fetch origin <branch>:<branch>` (skip silently if not a fast-forward).
+1. If it has an upstream that is ahead, fast-forward it first (skip silently if not a fast-forward). Step 1's `git fetch` already updated the remote refs.
+   - The protected branch, checked out: `git merge --ff-only @{u}`.
+   - Any other branch: `git fetch origin <branch>:<branch>`.
 2. Merge `master` into it. Never rebase, since a kept branch may already be pushed.
    - The protected branch, checked out: `git merge --no-edit master`.
    - Any other branch: in a temporary worktree, so the main checkout never moves:
