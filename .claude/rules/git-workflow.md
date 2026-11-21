@@ -55,3 +55,13 @@ on.
    subagent inherits the dispatcher's own worktree sandbox and is hard-blocked from writing to any
    other worktree — including one it creates itself with `git worktree add`, or one handed to it by
    path in its prompt.
+
+## Branch names
+
+- **A branch is `<type>-<slug>`, joined by a dash, never a slash** — `<type>` is a
+  [`commit-authoring`](./commit-authoring.md) type and `<slug>` is 3–6 lowercase kebab-case words.
+  - Bad: `fix/deck-due-count`
+  - Good: `fix-deck-due-count`
+- **A slash only prefixes a group that holds several live branches at once** — `REL/<epic>` for an
+  epic's release branch, `<epic>/<slug>` for a ticket branch built off it.
+- **A bot-created branch (`dependabot/…`) keeps the name its bot gave it.**

@@ -57,7 +57,7 @@ before you write (→ [`git-workflow`](../rules/git-workflow.md)).
   it carries commits nobody named; nothing else surfaces that until it rides forward in your first
   commit. If it doesn't match, rebase onto the named base yourself before doing anything else.
 - **A fresh ticket or freeform build renames** the worktree's existing branch to a conventional name
-  (`git branch -m feat/…`). Never `git checkout -b`, which orphans the placeholder branch as junk. **A
+  (`git branch -m feat-…`, per [`git-workflow`](../rules/git-workflow.md#branch-names)). Never `git checkout -b`, which orphans the placeholder branch as junk. **A
   fix is already on its target branch** — commit onto it as-is, no rename.
 - If a change ever lands on the shared checkout, **stop and report it** — don't revert it yourself.
   Never `git checkout` / `git restore` a file there, and never bare `git stash` / `git stash pop`
