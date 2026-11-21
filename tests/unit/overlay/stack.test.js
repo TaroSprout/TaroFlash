@@ -1,6 +1,7 @@
-import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { setActivePinia, createPinia } from 'pinia'
 import { useOverlayStore } from '@/overlay/stack'
+import { sessionEvents } from '@/stores/session'
 import { makeLayerInit, makeModalInit } from '@tests/fixtures/overlay'
 
 function element(parent = document.body) {
@@ -15,6 +16,10 @@ beforeEach(() => {
   setActivePinia(createPinia())
   store = useOverlayStore()
   document.body.innerHTML = ''
+})
+
+afterEach(() => {
+  store.$dispose()
 })
 
 describe('overlay stack add', () => {
@@ -333,5 +338,52 @@ describe('overlay stack closeAll', () => {
 
   test('closeAll on an empty stack does nothing', () => {
     expect(() => store.closeAll()).not.toThrow()
+  })
+})
+
+describe('overlay stack session events', () => {
+  test.each([
+    ['signedIn', sessionEvents.signedIn],
+    ['reset', sessionEvents.reset]
+  ])('%s closes every open layer, settling mounts with undefined', (_name, event) => {
+    const settle = vi.fn()
+    const onClose = vi.fn()
+    store.add(makeModalInit('a', { mount: { component: {}, props: {}, settle } }))
+    store.add(makeLayerInit('b', { onClose }))
+
+    event.emit()
+
+    expect(store.layers).toHaveLength(0)
+    expect(settle).toHaveBeenCalledWith(undefined)
+    expect(onClose).toHaveBeenCalledWith('close')
+  })
+
+  test.each([
+    ['signedIn', sessionEvents.signedIn],
+    ['reset', sessionEvents.reset]
+  ])('%s no longer touches a disposed store', (_name, event) => {
+    const onClose = vi.fn()
+    store.add(makeLayerInit('a', { onClose }))
+
+    store.$dispose()
+    event.emit()
+
+    expect(onClose).not.toHaveBeenCalled()
+    expect(store.layers).toHaveLength(1)
+  })
+
+  test('a store built after another was disposed is the only one an event reaches', () => {
+    const staleClose = vi.fn()
+    store.add(makeLayerInit('stale', { onClose: staleClose }))
+    store.$dispose()
+    setActivePinia(createPinia())
+    store = useOverlayStore()
+    const freshClose = vi.fn()
+    store.add(makeLayerInit('fresh', { onClose: freshClose }))
+
+    sessionEvents.reset.emit()
+
+    expect(freshClose).toHaveBeenCalledOnce()
+    expect(staleClose).not.toHaveBeenCalled()
   })
 })

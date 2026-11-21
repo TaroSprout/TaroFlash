@@ -1,8 +1,9 @@
-import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
+import { sessionEvents } from '@/stores/session'
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
@@ -36,6 +37,10 @@ function boundStore(is_desktop = true) {
 beforeEach(() => {
   setActivePinia(createPinia())
   mockEmitSfx.mockClear()
+})
+
+afterEach(() => {
+  useTaroPhoneStore().$dispose()
 })
 
 describe('useTaroPhoneStore — unbound', () => {
@@ -170,6 +175,42 @@ describe('useTaroPhoneStore — reset', () => {
     await flushPromises()
 
     expect(store.is_open).toBe(false)
+  })
+})
+
+describe('useTaroPhoneStore — session reset event', () => {
+  test('closes the phone quietly and cancels a pending reopen', async () => {
+    const { store } = boundStore()
+    store.open()
+    const deferred = makeDeferredResult()
+    store.openApp(deferred)
+    mockEmitSfx.mockClear()
+
+    sessionEvents.reset.emit()
+    deferred.resolve(undefined)
+    await flushPromises()
+
+    expect(store.is_open).toBe(false)
+    expect(mockEmitSfx).not.toHaveBeenCalled()
+  })
+
+  test('closes an open phone', () => {
+    const { store } = boundStore()
+    store.open()
+
+    sessionEvents.reset.emit()
+
+    expect(store.is_open).toBe(false)
+  })
+
+  test('stops reacting once the store is disposed', () => {
+    const { store } = boundStore()
+    store.open()
+
+    store.$dispose()
+    sessionEvents.reset.emit()
+
+    expect(store.is_open).toBe(true)
   })
 })
 
