@@ -3,12 +3,12 @@ import { computed, provide, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppWindow, { type AppWindowProps } from '@/components/layout-kit/app-window/index.vue'
 import DirectoryPage, { type DirectoryPageGroup } from './directory-page.vue'
-import { DESKTOP_QUERY, PHONE_QUERY, useWindowLayout, windowLayoutKey } from './layout'
+import { useWindowLayout, windowLayoutKey } from './layout'
 import { usePageTransition } from './page-transition'
 import type { OptionsPanelEntry } from '@/components/ui-kit/options-panel/index.vue'
 import { emitSfx } from '@/sfx/bus'
 import type { SfxOptions } from '@/sfx/roles'
-import { useLayerContext } from '@/overlay'
+import { useLayerContext, type SpacingPoint } from '@/overlay'
 import uid from '@/utils/uid'
 import UiButton from '@/components/ui-kit/button.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
@@ -36,8 +36,7 @@ type PagedWindowFrameProps = Pick<
 export type PagedWindowProps = PagedWindowFrameProps & {
   pages?: Page[]
   groups?: PagedWindowGroup[]
-  phone_query?: string
-  desktop_query?: string
+  sidebar_above: SpacingPoint
   between?: () => void | Promise<void>
   sfx?: SfxOptions
   /** Stretches the page column to the full content height instead of sizing to its content, so a page can pin its own footer to the bottom. Off by default. */
@@ -54,8 +53,7 @@ const {
   show_close_button = true,
   header_border = 'wave',
   scroll_body = false,
-  phone_query = PHONE_QUERY,
-  desktop_query = DESKTOP_QUERY,
+  sidebar_above,
   between,
   sfx = {},
   stretch_page = false
@@ -63,7 +61,7 @@ const {
 
 const { t } = useI18n()
 
-const { dismiss } = useLayerContext()
+const { dismiss, placement } = useLayerContext()
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -83,7 +81,7 @@ defineSlots<{
 
 const active = defineModel<string | null>('active', { default: null })
 
-const { layout_mode, window_px } = useWindowLayout({ phone_query, desktop_query })
+const { layout_mode, window_px } = useWindowLayout({ placement, sidebar_above })
 provide(windowLayoutKey, layout_mode)
 
 const outlet = useTemplateRef<HTMLElement>('outlet')

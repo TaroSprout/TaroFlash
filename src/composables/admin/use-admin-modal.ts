@@ -7,6 +7,7 @@ export function useAdminModal() {
 
   function open_admin() {
     return open(AdminComponent, {
+      placement: { base: 'center', sheet_below: '240x224' },
       open_sfx: 'dialog.open',
       close_sfx: 'dialog.close'
     })

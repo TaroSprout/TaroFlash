@@ -2,6 +2,7 @@ import { WIDTH_LINES } from '@/utils/width-lines'
 import { frameRule, type LayoutAnswer, type Measurement } from './frame-rule'
 import type { MeasureCause, SnapshotSink } from './context'
 import { createFrameBatch } from './frame-batch'
+import { viewportWidth } from './measurers/viewport'
 
 export type MeasureScheduler = {
   onMeasure: (measurement: Measurement, cause?: MeasureCause) => void
@@ -41,7 +42,7 @@ export function createMeasureScheduler(on_apply: MeasureApplied): MeasureSchedul
   }
 
   function hold(report: Report) {
-    if (window.innerWidth === report.measurement.width) {
+    if (viewportWidth() === report.measurement.width) {
       held = report
       return release()
     }

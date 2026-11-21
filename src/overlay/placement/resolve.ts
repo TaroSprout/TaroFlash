@@ -1,20 +1,20 @@
 import { computed, ref, toValue, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
-import { useViewport } from '@/layout-context'
+import { useViewport, type Viewport } from '@/layout-context'
 import type {
   AnchoredPlacement,
   BasePlacement,
   DockedPlacement,
   PlacementOption,
   ResolvedPlacement,
-  SheetPoint
+  SpacingPoint
 } from '../types'
-import { sheetPointSize } from './sheet-points'
+import { sheetPointSize, type SheetPointSize } from './sheet-points'
 
 const NEVER: Ref<boolean> = ref(false)
 
 export function isSheetForm(
   placement: PlacementOption
-): placement is Extract<PlacementOption, { sheet_below: SheetPoint }> {
+): placement is Extract<PlacementOption, { sheet_below: SpacingPoint }> {
   return typeof placement === 'object' && 'sheet_below' in placement
 }
 
@@ -22,7 +22,7 @@ export function basePlacementOf(placement: PlacementOption): BasePlacement {
   return isSheetForm(placement) ? placement.base : placement
 }
 
-export function sheetPointOf(placement: PlacementOption): SheetPoint | undefined {
+export function sheetPointOf(placement: PlacementOption): SpacingPoint | undefined {
   return isSheetForm(placement) ? placement.sheet_below : undefined
 }
 
@@ -60,26 +60,33 @@ function baseKind(base: BasePlacement): Exclude<ResolvedPlacement, 'sheet'> {
   return isDocked(base) ? 'docked' : 'anchored'
 }
 
-export function useSheetPoint(point: SheetPoint | undefined): Ref<boolean> {
+function fitsViewport(viewport: Viewport, { width, height }: SheetPointSize): boolean {
+  return viewport.width >= width && (height === undefined || viewport.height >= height)
+}
+
+export function useViewportFits(point: SpacingPoint): Ref<boolean> {
+  const viewport = useViewport()
+  const size = sheetPointSize(point)
+
+  return computed(() => !!viewport.value && fitsViewport(viewport.value, size))
+}
+
+export function useSheetPoint(point: SpacingPoint | undefined): Ref<boolean> {
   if (!point) return NEVER
 
   const viewport = useViewport()
-  const { width, height } = sheetPointSize(point)
+  const size = sheetPointSize(point)
 
-  return computed(() => {
-    if (!viewport.value) return false
-
-    return viewport.value.width < width || (height !== undefined && viewport.value.height < height)
-  })
+  return computed(() => !!viewport.value && !fitsViewport(viewport.value, size))
 }
 
-export function useSheetFlush(point: SheetPoint | undefined): Ref<boolean> {
+export function useSheetFlush(point: SpacingPoint | undefined): Ref<boolean> {
   if (!point) return NEVER
 
   const viewport = useViewport()
   const { width } = sheetPointSize(point)
 
-  return computed(() => !!viewport.value && viewport.value.width < width)
+  return computed(() => !!viewport.value && !fitsViewport(viewport.value, { width }))
 }
 
 export function useResolvedPlacement(

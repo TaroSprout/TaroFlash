@@ -1,36 +1,24 @@
-import { computed, type ComputedRef, type InjectionKey } from 'vue'
-import { useMediaQuery } from '@/platform/media-query'
+import { computed, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import { useViewportFits, type ResolvedPlacement, type SpacingPoint } from '@/overlay'
+import { useMatchMedia } from '@/platform/media-query'
 
 export type WindowLayout = 'phone' | 'tablet' | 'desktop'
 
 /** Current window layout, provided by paged-window for its pages to inject. */
 export const windowLayoutKey: InjectionKey<ComputedRef<WindowLayout>> = Symbol('window-layout')
 
-export const PHONE_QUERY = 'not all and (min-width: 832px)'
-export const DESKTOP_QUERY = '(min-width: 1024px) and (pointer: fine)'
-
 type WindowLayoutOptions = {
-  phone_query?: string
-  desktop_query?: string
+  placement: Readonly<Ref<ResolvedPlacement>>
+  sidebar_above: SpacingPoint
 }
 
-/**
- * Resolves a window's tri-state layout from breakpoint queries and derives the
- * matching horizontal padding token.
- *
- * `desktop` requires `desktop_query` to be set and matched; otherwise the window
- * only ever toggles between `phone` and `tablet`.
- */
-export function useWindowLayout(opts?: WindowLayoutOptions) {
-  const phone_query = opts?.phone_query ?? PHONE_QUERY
-  const desktop_query = opts?.desktop_query
-
-  const is_phone = useMediaQuery(phone_query)
-  const is_desktop = desktop_query ? useMediaQuery(desktop_query) : null
+export function useWindowLayout({ placement, sidebar_above }: WindowLayoutOptions) {
+  const fits_sidebar = useViewportFits(sidebar_above)
+  const is_fine_pointer = useMatchMedia('fine')
 
   const layout_mode = computed<WindowLayout>(() => {
-    if (is_phone.value) return 'phone'
-    if (is_desktop?.value) return 'desktop'
+    if (placement.value === 'sheet') return 'phone'
+    if (fits_sidebar.value && is_fine_pointer.value) return 'desktop'
 
     return 'tablet'
   })

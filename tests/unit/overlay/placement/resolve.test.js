@@ -17,7 +17,8 @@ import {
   sheetPointOf,
   useResolvedPlacement,
   useSheetFlush,
-  useSheetPoint
+  useSheetPoint,
+  useViewportFits
 } from '@/overlay/placement/resolve'
 
 const anchored = { anchor: () => undefined }
@@ -124,6 +125,17 @@ describe('useSheetPoint', () => {
     expect(useSheetPoint('160x208').value).toBe(false)
   })
 
+  test('the 240x224 point flips on width 959/960 and on height 895/896', () => {
+    setViewport({ width: 959, height: 896 })
+    expect(useSheetPoint('240x224').value).toBe(true)
+
+    setViewport({ width: 960, height: 895 })
+    expect(useSheetPoint('240x224').value).toBe(true)
+
+    setViewport({ width: 960, height: 896 })
+    expect(useSheetPoint('240x224').value).toBe(false)
+  })
+
   test('follows the viewport as it changes', () => {
     const below = useSheetPoint('208')
     expect(below.value).toBe(false)
@@ -157,6 +169,14 @@ describe('useSheetFlush', () => {
     expect(useSheetFlush('160x208').value).toBe(false)
   })
 
+  test('the 240x224 point flushes on width 959 and not at 960', () => {
+    setViewport({ width: 959, height: 1000 })
+    expect(useSheetFlush('240x224').value).toBe(true)
+
+    setViewport({ width: 960, height: 100 })
+    expect(useSheetFlush('240x224').value).toBe(false)
+  })
+
   test('ignores a height-only downgrade', () => {
     setViewport({ width: 1400, height: 100 })
 
@@ -171,6 +191,57 @@ describe('useSheetFlush', () => {
 
     setViewport(WIDE)
     expect(flush.value).toBe(false)
+  })
+})
+
+describe('useViewportFits', () => {
+  test('is false before any viewport is measured', () => {
+    viewport.value = null
+
+    expect(useViewportFits('240').value).toBe(false)
+    expect(useViewportFits('240x224').value).toBe(false)
+  })
+
+  test('a width-only point is true at exactly its width and false one pixel below', () => {
+    setViewport({ width: 960, height: 1 })
+    expect(useViewportFits('240').value).toBe(true)
+
+    setViewport({ width: 959, height: 1000 })
+    expect(useViewportFits('240').value).toBe(false)
+  })
+
+  test('a width-only point ignores the height', () => {
+    setViewport({ width: 1400, height: 1 })
+
+    expect(useViewportFits('256').value).toBe(true)
+  })
+
+  test('a width-by-height point is true when both axes meet it exactly', () => {
+    setViewport({ width: 960, height: 896 })
+
+    expect(useViewportFits('240x224').value).toBe(true)
+  })
+
+  test('a width-by-height point is false when only the width falls short', () => {
+    setViewport({ width: 959, height: 896 })
+
+    expect(useViewportFits('240x224').value).toBe(false)
+  })
+
+  test('a width-by-height point is false when only the height falls short', () => {
+    setViewport({ width: 960, height: 895 })
+
+    expect(useViewportFits('240x224').value).toBe(false)
+  })
+
+  test('follows the viewport as it changes', () => {
+    const fits = useViewportFits('272')
+
+    setViewport({ width: 1087, height: 1000 })
+    expect(fits.value).toBe(false)
+
+    setViewport({ width: 1088, height: 1000 })
+    expect(fits.value).toBe(true)
   })
 })
 

@@ -6,7 +6,15 @@ export type { OpenOverlayResult } from './open'
 export { useAnchoredFrame } from './placement/anchored'
 export type { AnchoredLook } from './placement/anchored'
 export { dialogCardPlacement } from './placement/dialog-card'
+export { useViewportFits } from './placement/resolve'
 export type { DialogCardSize } from './placement/dialog-card'
 export { useOverlayStore } from './stack'
 export { DEFAULT_CLOSES_ON } from './types'
-export type { DockedPlacement, DockedSide, Layer, PlacementOption, SheetPoint } from './types'
+export type {
+  DockedPlacement,
+  DockedSide,
+  Layer,
+  PlacementOption,
+  ResolvedPlacement,
+  SpacingPoint
+} from './types'
