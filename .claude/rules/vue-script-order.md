@@ -1,13 +1,14 @@
 ---
-lastUpdated: 2026-08-08T00:00:00Z
+lastUpdated: 2026-11-21T00:00:00Z
 paths:
   - 'src/**/*.vue'
+  - 'src/**/*.ts'
 ---
 
-# Vue `<script setup>` ordering
+# Script ordering
 
-**Owns the top-to-bottom order of `<script setup>` declarations.** Reaches you editing any `.vue`
-file's script block.
+**Owns the top-to-bottom order of `<script setup>` declarations, Pinia setup-store bodies, and
+composable bodies.** Reaches you editing any `.vue` file's script block or any `.ts` file under `src/`.
 
 - **Declarations live in fixed top-to-bottom order below — no mid-file `ref` / `computed` /
   `function` sprinkled near its first use.**
@@ -26,10 +27,13 @@ file's script block.
 
 ## Rules
 
+- A Pinia setup store (the function passed to `defineStore`) and a composable (a top-level function named `useX`) follow the same order inside the function body, ignoring the final `return`.
+- A subscription (`const off = source.on(...)`) and `onScopeDispose()` sit in the lifecycle group.
+
 - Group each bucket together. Don't interleave (e.g. don't put a `function` between two `computed`s).
 - All `type` / `interface` declarations sit at the top, above defines — even when only used by one bucket.
 - State refs (`ref`, `reactive`) belong with composables — they're the file's "setup" surface.
-- `provide()` calls go right after the composable that produced the value.
+- `provide()` calls go right after whatever produced the value — after its composable, or in the computed group when the value is a `computed` declared in the same body.
 - Lifecycle goes after computed because hooks usually orchestrate state declared above and don't depend on local functions.
 - Watchers go last — they react to everything else and frequently call the functions declared above them.
 

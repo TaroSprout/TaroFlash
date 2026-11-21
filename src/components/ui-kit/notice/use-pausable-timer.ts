@@ -21,6 +21,8 @@ export function usePausableTimer(
   let remaining = options.delay ?? 0
   let started_at = 0
 
+  onBeforeUnmount(stop)
+
   function start() {
     if (options.persist || handle) return
 
@@ -59,8 +61,6 @@ export function usePausableTimer(
     },
     { immediate: true }
   )
-
-  onBeforeUnmount(stop)
 
   return { stop }
 }

@@ -53,13 +53,13 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
   // The key of the spread on screen, as the window was built with it.
   const shown = ref(toValue(position))
   const spreads = shallowRef<WindowSpread[]>([])
+  const at_rest = ref(true)
   const center = computed(() =>
     Math.max(
       spreads.value.findIndex((s) => s.key === shown.value),
       0
     )
   )
-  const at_rest = ref(true)
 
   // The key a programmatic slide is heading for; the strip is moving but no reader is.
   let slide_key: number | null = null

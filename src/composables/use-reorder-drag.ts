@@ -83,6 +83,8 @@ export function useReorderDrag(opts: ReorderDragOptions) {
 
   const target_index = ref<number | null>(null)
 
+  onBeforeUnmount(stopTracking)
+
   /** Px vector from slot `b`'s resting spot to slot `a`'s. */
   function slotDelta(a: number, b: number): ReorderOffset {
     const pa = geometry.position(a)
@@ -244,8 +246,6 @@ export function useReorderDrag(opts: ReorderDragOptions) {
     window.addEventListener('pointercancel', onEnd)
     window.addEventListener('touchmove', preventTouchScroll, { passive: false })
   }
-
-  onBeforeUnmount(stopTracking)
 
   return {
     dragging_index: computed(() => from_index.value),

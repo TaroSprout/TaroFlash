@@ -25,13 +25,6 @@ export function useCardEdit(
   const saving = ref(false)
   const mutations = useCardMutations(deck_id)
 
-  watch(
-    () => active_card.value?.id,
-    () => {
-      editing.value = false
-    }
-  )
-
   function start() {
     if (!active_card.value) return
 
@@ -58,6 +51,13 @@ export function useCardEdit(
       saving.value = false
     }
   }
+
+  watch(
+    () => active_card.value?.id,
+    () => {
+      editing.value = false
+    }
+  )
 
   return { editing, saving, start, stop, update }
 }

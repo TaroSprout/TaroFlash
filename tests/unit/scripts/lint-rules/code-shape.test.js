@@ -150,4 +150,169 @@ describe('code-shape/vue-script-order', () => {
     const source = `const c = computed(() => 1)\nconst n = ref(0)`
     expect(lint(source, 'src/composables/x.js')).toEqual([])
   })
+
+  test('does not treat a .vue const .on(...) as lifecycle', () => {
+    expect(vue(`const off = bus.on('x', () => {})\nconst n = ref(0)`)).toEqual([])
+  })
+
+  test('classifies onScopeDispose as lifecycle in a .vue file', () => {
+    expect(vue(`function go() {}\nonScopeDispose(() => {})`)).toHaveLength(1)
+  })
+})
+
+describe('code-shape/vue-script-order in setup stores and composables', () => {
+  const store = (body) =>
+    lint(`const useStore = defineStore('s', () => {\n${body}\n})`, 'src/stores/s.js')
+  const composable = (source) => lint(source, 'src/composables/x.js')
+
+  test('allows an ordered setup store body', () => {
+    expect(
+      store(
+        `const n = ref(0)\nconst c = computed(() => n.value)\nfunction go() {}\nwatch(n, () => {})\nreturn { n }`
+      )
+    ).toEqual([])
+  })
+
+  test('reports an out-of-order setup store body', () => {
+    const messages = store(`function go() {}\nconst n = ref(0)\nreturn { n }`)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('composables and state statement sits below functions')
+  })
+
+  test('checks a setup store given as a function expression', () => {
+    const source = `const useStore = defineStore('s', function () {\nfunction go() {}\nconst n = ref(0)\n})`
+    expect(lint(source, 'src/stores/s.js')).toHaveLength(1)
+  })
+
+  test('does not check an options store', () => {
+    const source = `const useStore = defineStore('s', { state: () => ({}) })`
+    expect(lint(source, 'src/stores/s.js')).toEqual([])
+  })
+
+  test('reports a misordered useX function declaration', () => {
+    expect(composable(`function useThing() {\nfunction go() {}\nconst n = ref(0)\n}`)).toHaveLength(
+      1
+    )
+  })
+
+  test('reports a misordered exported useX const arrow', () => {
+    expect(
+      composable(`export const useThing = () => {\nfunction go() {}\nconst n = ref(0)\n}`)
+    ).toHaveLength(1)
+  })
+
+  test('reports a misordered non-exported useX function', () => {
+    expect(
+      composable(`const useThing = function () {\nfunction go() {}\nconst n = ref(0)\n}`)
+    ).toHaveLength(1)
+  })
+
+  test('allows an ordered composable', () => {
+    expect(
+      composable(
+        `export function useThing() {\nconst n = ref(0)\nfunction go() {}\nreturn { n, go }\n}`
+      )
+    ).toEqual([])
+  })
+
+  test('does not check a function not named useX', () => {
+    expect(composable(`function build() {\nfunction go() {}\nconst n = ref(0)\n}`)).toEqual([])
+  })
+
+  test('does not check a lowercase-after-use function', () => {
+    expect(composable(`function user() {\nfunction go() {}\nconst n = ref(0)\n}`)).toEqual([])
+  })
+
+  test('ignores the final return of a composable', () => {
+    expect(composable(`function useThing() {\nfunction go() {}\nreturn { go }\n}`)).toEqual([])
+  })
+
+  test('ignores the final return of a setup store', () => {
+    expect(store(`watch(a, () => {})\nreturn { a }`)).toEqual([])
+  })
+
+  test('classes const off = x.on(...) as lifecycle in a composable', () => {
+    const messages = composable(
+      `function useThing() {\nfunction go() {}\nconst off = bus.on('x', go)\n}`
+    )
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('lifecycle statement sits below functions')
+  })
+
+  test('allows const off = x.on(...) between computed and functions in a composable', () => {
+    const body = `const c = computed(() => 1)\nconst off = bus.on('x', () => {})\nfunction go() {}`
+    expect(composable(`function useThing() {\n${body}\n}`)).toEqual([])
+  })
+
+  test('classes const off = x.on(...) as lifecycle in a store', () => {
+    expect(store(`function go() {}\nconst off = bus.on('x', go)`)).toHaveLength(1)
+  })
+
+  test('reports computed placed after a const .on(...) subscription', () => {
+    expect(store(`const off = bus.on('x', () => {})\nconst c = computed(() => 1)`)).toHaveLength(1)
+  })
+
+  test('classes onScopeDispose as lifecycle in a composable', () => {
+    expect(
+      composable(`function useThing() {\nfunction go() {}\nonScopeDispose(() => {})\n}`)
+    ).toHaveLength(1)
+  })
+
+  test('classes onScopeDispose as lifecycle in a store', () => {
+    expect(store(`watch(a, () => {})\nonScopeDispose(() => {})`)).toHaveLength(1)
+  })
+})
+
+describe('code-shape/vue-script-order provide of a computed', () => {
+  const vue = (source) => lint(source, 'src/components/card.vue')
+  const store = (body) =>
+    lint(`const useStore = defineStore('s', () => {\n${body}\n})`, 'src/stores/s.js')
+  const composable = (body) => lint(`function useThing() {\n${body}\n}`, 'src/composables/x.js')
+
+  const ordered = `const layout = computed(() => 1)\nprovide(key, layout)\nfunction go() {}`
+  const afterFunction = `const layout = computed(() => 1)\nfunction go() {}\nprovide(key, layout)`
+
+  test('allows provide of a computed between the computed and functions in a composable', () => {
+    expect(composable(ordered)).toEqual([])
+  })
+
+  test('allows provide of a computed between the computed and functions in a .vue file', () => {
+    expect(vue(ordered)).toEqual([])
+  })
+
+  test('allows provide of a computed between the computed and functions in a store', () => {
+    expect(store(ordered)).toEqual([])
+  })
+
+  test('reports provide of a computed placed after a function declaration', () => {
+    const messages = composable(afterFunction)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('computed statement sits below functions')
+  })
+
+  test('reports provide of a computed placed after a function in a .vue file', () => {
+    expect(vue(afterFunction)).toHaveLength(1)
+  })
+
+  test('reports provide of a use-composable result placed after a computed', () => {
+    const messages = composable(
+      `const editor = useEditor()\nconst layout = computed(() => 1)\nprovide(key, editor)`
+    )
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('composables and state statement sits below computed')
+  })
+
+  test('does not treat provide of a call result as computed', () => {
+    const messages = composable(
+      `const layout = computed(() => 1)\nprovide(key, someCall())`
+    ).filter((message) => message.includes('sits below'))
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('composables and state statement sits below computed')
+  })
+
+  test('does not treat provide of a member access as computed', () => {
+    const messages = composable(`const layout = computed(() => 1)\nprovide(key, obj.prop)`)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('composables and state statement sits below computed')
+  })
 })

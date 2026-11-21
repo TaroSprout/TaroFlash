@@ -22,6 +22,8 @@ export function useOverlayGuards(
   const shortcuts = useShortcuts('overlay')
   const scroll_lock = useScrollLock(getScrollRoot)
 
+  onUnmounted(() => shortcuts.dispose())
+
   function closeTop() {
     const top = store.entries.at(-1)
     if (top) requestClose(top)
@@ -36,8 +38,6 @@ export function useOverlayGuards(
     scroll_lock.unlock()
     shortcuts.clearScope()
   }
-
-  onUnmounted(() => shortcuts.dispose())
 
   watchEffect(() => {
     if (store.entries.length > 0) activate()

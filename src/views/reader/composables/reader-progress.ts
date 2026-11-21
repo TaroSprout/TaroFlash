@@ -47,6 +47,11 @@ export function useReaderProgress(
   // moment it's safe to reveal the reader without showing the seek jump.
   const restored = computed(() => restored_lesson.value === toValue(lessonId))
 
+  onUnmounted(() => {
+    document.removeEventListener('visibilitychange', onHidden)
+    if (player.loaded.value) save(player.current_time.value)
+  })
+
   function save(position: number) {
     saved_at = position
     set_progress.mutate({
@@ -78,10 +83,6 @@ export function useReaderProgress(
   }
 
   document.addEventListener('visibilitychange', onHidden)
-  onUnmounted(() => {
-    document.removeEventListener('visibilitychange', onHidden)
-    if (player.loaded.value) save(player.current_time.value)
-  })
 
   watch([() => collection.value, player.loaded, () => toValue(lessonId)], restore, {
     immediate: true

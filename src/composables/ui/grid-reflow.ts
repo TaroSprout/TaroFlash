@@ -14,6 +14,8 @@ export function useGridReflow(count: MaybeRefOrGetter<number>) {
   // Items at setup mean the list already arrived, so the next change is a real edit.
   let arrived = toValue(count) > 0
 
+  onScopeDispose(() => window.clearTimeout(reflow_timeout))
+
   watch(
     () => toValue(count),
     (next) => {
@@ -29,8 +31,6 @@ export function useGridReflow(count: MaybeRefOrGetter<number>) {
       }, GRID_REFLOW_DURATION)
     }
   )
-
-  onScopeDispose(() => window.clearTimeout(reflow_timeout))
 
   return { reflowing }
 }

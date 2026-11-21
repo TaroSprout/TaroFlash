@@ -11,6 +11,22 @@ export function usePinScrollWhileTyping(
 ) {
   let anchor_y: number | null = null
 
+  onMounted(() => {
+    document.addEventListener('beforeinput', onBeforeInput, true)
+    document.addEventListener('focusout', release, true)
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('wheel', release, { passive: true })
+    window.addEventListener('touchmove', release, { passive: true })
+  })
+
+  onUnmounted(() => {
+    document.removeEventListener('beforeinput', onBeforeInput, true)
+    document.removeEventListener('focusout', release, true)
+    window.removeEventListener('scroll', onScroll, true)
+    window.removeEventListener('wheel', release)
+    window.removeEventListener('touchmove', release)
+  })
+
   function inEditor(target: EventTarget | null): boolean {
     const root = toValue(container)
 
@@ -34,20 +50,4 @@ export function usePinScrollWhileTyping(
   function release() {
     anchor_y = null
   }
-
-  onMounted(() => {
-    document.addEventListener('beforeinput', onBeforeInput, true)
-    document.addEventListener('focusout', release, true)
-    window.addEventListener('scroll', onScroll, true)
-    window.addEventListener('wheel', release, { passive: true })
-    window.addEventListener('touchmove', release, { passive: true })
-  })
-
-  onUnmounted(() => {
-    document.removeEventListener('beforeinput', onBeforeInput, true)
-    document.removeEventListener('focusout', release, true)
-    window.removeEventListener('scroll', onScroll, true)
-    window.removeEventListener('wheel', release)
-    window.removeEventListener('touchmove', release)
-  })
 }

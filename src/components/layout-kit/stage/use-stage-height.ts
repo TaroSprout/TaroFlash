@@ -80,6 +80,8 @@ export function useStageHeight(
   let release: () => void = NOOP
   let drivenSettle: (() => void) | null = null
 
+  onBeforeUnmount(() => stopCurrent())
+
   function handBack() {
     const el = box.value
 
@@ -323,8 +325,6 @@ export function useStageHeight(
       claims.value = Math.max(0, claims.value - 1)
     }
   }
-
-  onBeforeUnmount(() => stopCurrent())
 
   watch(
     content,
