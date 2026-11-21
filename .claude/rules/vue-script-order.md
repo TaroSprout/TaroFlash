@@ -33,7 +33,7 @@ composable bodies.** Reaches you editing any `.vue` file's script block or any `
 - Group each bucket together. Don't interleave (e.g. don't put a `function` between two `computed`s).
 - All `type` / `interface` declarations sit at the top, above defines — even when only used by one bucket.
 - State refs (`ref`, `reactive`) belong with composables — they're the file's "setup" surface.
-- `provide()` calls go right after the composable that produced the value.
+- `provide()` calls go right after whatever produced the value — after its composable, or in the computed group when the value is a `computed` declared in the same body.
 - Lifecycle goes after computed because hooks usually orchestrate state declared above and don't depend on local functions.
 - Watchers go last — they react to everything else and frequently call the functions declared above them.
 

@@ -57,7 +57,7 @@ function groupOfCall(name) {
 }
 
 /** Which `<script setup>` group a top-level statement belongs to, or null when it does not name its own group. */
-function groupOfStatement(statement, { subscriptions = false } = {}) {
+function groupOfStatement(statement, { subscriptions = false, computedNames = new Set() } = {}) {
   const node =
     statement.type.startsWith('Export') && statement.declaration ? statement.declaration : statement
 
@@ -66,6 +66,8 @@ function groupOfStatement(statement, { subscriptions = false } = {}) {
   if (node.type === 'FunctionDeclaration') return FUNCTIONS
 
   if (node.type === 'ExpressionStatement') {
+    if (providesComputed(node.expression, computedNames)) return COMPUTED
+
     const name = calleeNameOf(node.expression)
     return name ? groupOfCall(name) : null
   }
@@ -91,13 +93,37 @@ function isSubscription(expression) {
   )
 }
 
+function providesComputed(expression, computedNames) {
+  if (calleeNameOf(expression) !== 'provide') return false
+
+  const value = expression.arguments[1]
+  return value?.type === 'Identifier' && computedNames.has(value.name)
+}
+
+function computedNamesOf(statements) {
+  const names = new Set()
+
+  for (const statement of statements) {
+    const node = declarationOf(statement)
+    if (node.type !== 'VariableDeclaration' || node.declarations.length !== 1) continue
+
+    const [declarator] = node.declarations
+    if (declarator.id.type === 'Identifier' && calleeNameOf(declarator.init) === 'computed') {
+      names.add(declarator.id.name)
+    }
+  }
+
+  return names
+}
+
 function checkScriptOrder(context, statements, options) {
+  const groupOptions = { ...options, computedNames: computedNamesOf(statements) }
   let highest = IMPORTS
 
   for (const statement of statements) {
     if (options?.skipReturn && statement.type === 'ReturnStatement') continue
 
-    const group = groupOfStatement(statement, options)
+    const group = groupOfStatement(statement, groupOptions)
     if (group === null) continue
 
     if (group >= highest) {
