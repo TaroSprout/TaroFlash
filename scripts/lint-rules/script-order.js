@@ -1,8 +1,3 @@
-/**
- * Oxlint rule `code-shape/vue-script-order`: the fixed group order of a Vue script, a Pinia
- * setup store, and a composable. Registered by code-shape.js.
- */
-
 const SCRIPT_GROUPS = [
   'imports',
   'types',
@@ -40,7 +35,6 @@ const STATE_CALLS = new Set([
 ])
 const FUNCTION_TYPES = new Set(['ArrowFunctionExpression', 'FunctionExpression'])
 
-/** The called name of `name(...)`, looking through `await`, or null when the expression is not a plain call. */
 function calleeNameOf(expression) {
   const call = expression?.type === 'AwaitExpression' ? expression.argument : expression
   if (call?.type !== 'CallExpression' || call.callee.type !== 'Identifier') return null
@@ -56,7 +50,6 @@ function groupOfCall(name) {
   return null
 }
 
-/** Which `<script setup>` group a top-level statement belongs to, or null when it does not name its own group. */
 function groupOfStatement(statement, { subscriptions = false, computedNames = new Set() } = {}) {
   const node =
     statement.type.startsWith('Export') && statement.declaration ? statement.declaration : statement
@@ -83,7 +76,6 @@ function groupOfStatement(statement, { subscriptions = false, computedNames = ne
   return name ? groupOfCall(name) : null
 }
 
-/** Whether the expression is `target.on(...)`, a subscription whose return value is its unsubscribe handle. */
 function isSubscription(expression) {
   return (
     expression?.type === 'CallExpression' &&
@@ -164,7 +156,6 @@ function composableBodyOf(node) {
   return functionBodyOf(declarator?.init)
 }
 
-/** The statement lists of the top-level functions named `useX`. */
 function composableBodies(statements) {
   return statements.map((statement) => composableBodyOf(declarationOf(statement))).filter(Boolean)
 }
