@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { SHEET_POINTS, SPACING_PX, sheetPointSize } from '@/overlay/placement/sheet-points'
+import { SPACING_PX, sheetPointSize } from '@/overlay/placement/sheet-points'
 
 describe('sheetPointSize', () => {
   test('a width-only point scales its units by the spacing step', () => {
@@ -14,11 +14,22 @@ describe('sheetPointSize', () => {
     expect(sheetPointSize('240x224')).toEqual({ width: 960, height: 896 })
   })
 
-  test('a spacing point outside the sheet list resolves the same way', () => {
+  test('an arbitrary width-only point resolves the same way', () => {
     expect(sheetPointSize('256')).toEqual({ width: 1024 })
   })
 
-  test('every listed point resolves to a positive width', () => {
-    for (const point of SHEET_POINTS) expect(sheetPointSize(point).width).toBeGreaterThan(0)
+  test.each(['160x160', '160x208', '176x208', '208x208', '224x208', '240x224'])(
+    'the %s point resolves both axes to positive pixels',
+    (point) => {
+      const [width, height] = point.split('x').map(Number)
+      expect(sheetPointSize(point)).toEqual({
+        width: width * SPACING_PX,
+        height: height * SPACING_PX
+      })
+    }
+  )
+
+  test.each(['208', '256'])('the width-only %s point carries no height', (point) => {
+    expect(sheetPointSize(point)).toEqual({ width: Number(point) * SPACING_PX })
   })
 })
