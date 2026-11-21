@@ -103,7 +103,7 @@ const router = createRouter({
       // Merged onto every child, so the whole shell is signed-in-only.
       meta: {
         requiresAuth: true,
-        modals: ['settings', 'account-access', 'admin', 'study-session']
+        modals: ['settings', 'account-access', 'admin', 'feedback', 'study-session']
       },
       children: [
         {
@@ -113,8 +113,6 @@ const router = createRouter({
           meta: {
             refreshable: true,
             modals: [
-              'study-session',
-              'settings',
               'deck-settings',
               'collection-create',
               'collection-edit',
@@ -127,7 +125,7 @@ const router = createRouter({
           name: 'deck',
           component: DeckView,
           props: true,
-          meta: { refreshable: true, modals: ['study-session', 'deck-settings'] }
+          meta: { refreshable: true, modals: ['deck-settings'] }
         },
         {
           path: 'audio-reader/collection/:collectionId/lesson/:lessonId',
