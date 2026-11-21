@@ -1,9 +1,6 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
-import {
-  resolveSignedInDestination,
-  sessionEvents,
-  setSignedInDestination
-} from '@/stores/session-lifecycle'
+import { sessionEvents, setSignedInDestination } from '@/stores/session'
+import { resolveSignedInDestination } from '@/stores/session/lifecycle'
 
 describe('session-lifecycle', () => {
   const unsubscribers = []

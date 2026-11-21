@@ -107,8 +107,7 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ push: mockPush })
 }))
 
-import { useSessionStore } from '@/stores/session'
-import { sessionEvents, setSignedInDestination } from '@/stores/session-lifecycle'
+import { useSessionStore, sessionEvents, setSignedInDestination } from '@/stores/session'
 
 let unsubscribers = []
 
