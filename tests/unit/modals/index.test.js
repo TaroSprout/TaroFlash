@@ -6,6 +6,7 @@ import StudySession from '@/views/study-session/index.vue'
 import { AccountAccess } from '@/views/settings'
 import { DeckSettings } from '@/views/deck-settings'
 import { CollectionCreateModal, CollectionEditModal, UploadLessonModal } from '@/views/audio-reader'
+import { FeedbackBoard } from '@/components/feedback'
 
 const DIALOG_SOUNDS = { open_sfx: 'dialog.open', close_sfx: 'dialog.close' }
 
@@ -17,6 +18,7 @@ describe('MODALS', () => {
       'collection-create',
       'collection-edit',
       'deck-settings',
+      'feedback',
       'settings',
       'study-session',
       'upload-lesson'
@@ -31,7 +33,8 @@ describe('MODALS', () => {
     ['deck-settings', DeckSettings],
     ['collection-create', CollectionCreateModal],
     ['collection-edit', CollectionEditModal],
-    ['upload-lesson', UploadLessonModal]
+    ['upload-lesson', UploadLessonModal],
+    ['feedback', FeedbackBoard]
   ])('%s loads its page component', async (key, component) => {
     await expect(MODALS[key].load()).resolves.toBe(component)
   })
@@ -52,7 +55,8 @@ describe('MODALS', () => {
     ['deck-settings', { base: 'center', sheet_below: '208x208' }, DIALOG_SOUNDS],
     ['collection-create', { base: 'center', sheet_below: '160x160' }, DIALOG_SOUNDS],
     ['collection-edit', { base: 'center', sheet_below: '160x160' }, DIALOG_SOUNDS],
-    ['upload-lesson', { base: 'center', sheet_below: '160x160' }, DIALOG_SOUNDS]
+    ['upload-lesson', { base: 'center', sheet_below: '160x160' }, DIALOG_SOUNDS],
+    ['feedback', { base: 'center', sheet_below: '176x208' }, DIALOG_SOUNDS]
   ])('%s opens with its placement and sounds', (key, placement, sounds) => {
     const { placement: actual_placement, open_sfx, close_sfx } = MODALS[key]
 

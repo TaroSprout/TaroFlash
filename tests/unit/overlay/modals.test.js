@@ -42,7 +42,7 @@ describe('openModal', () => {
     document.body.innerHTML = ''
   })
 
-  test('throws when no modal table was installed', async () => {
+  test('throws in dev when no modal table was installed', async () => {
     vi.resetModules()
     const fresh = await import('@/overlay/modals')
 

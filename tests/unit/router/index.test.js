@@ -379,6 +379,7 @@ describe('router — the single auth checkpoint', () => {
         'settings',
         'account-access',
         'admin',
+        'feedback',
         'study-session',
         'deck-settings',
         'collection-create',
@@ -394,6 +395,7 @@ describe('router — the single auth checkpoint', () => {
         'settings',
         'account-access',
         'admin',
+        'feedback',
         'study-session',
         'deck-settings'
       ])
@@ -406,6 +408,7 @@ describe('router — the single auth checkpoint', () => {
         'settings',
         'account-access',
         'admin',
+        'feedback',
         'study-session'
       ])
     })
