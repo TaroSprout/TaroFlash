@@ -49,16 +49,16 @@ const stopRefresh = onRefresh(async () => {
   await query_cache.invalidateQueries()
 })
 
+onScopeDispose(() => {
+  setRefreshable(false)
+  stopRefresh()
+})
+
 watch(
   () => route.meta.refreshable === true && overlays.entries.length === 0, // Pull-to-refresh is on only for a refreshable route with no overlay open, so a pull inside a modal never refreshes the page behind it.
   (on) => setRefreshable(on),
   { immediate: true }
 )
-
-onScopeDispose(() => {
-  setRefreshable(false)
-  stopRefresh()
-})
 </script>
 
 <template>

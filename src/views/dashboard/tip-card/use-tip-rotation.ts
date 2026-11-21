@@ -13,9 +13,9 @@ export function useTipRotation() {
         }, ROTATE_INTERVAL_MS)
       : undefined
 
-  onBeforeUnmount(() => clearInterval(timer))
-
   const tip = computed(() => TIPS[index.value])
+
+  onBeforeUnmount(() => clearInterval(timer))
 
   return { tip }
 }
