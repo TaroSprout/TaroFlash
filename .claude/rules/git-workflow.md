@@ -59,7 +59,8 @@ on.
 ## Branch names
 
 - **A branch is `<type>-<slug>`, joined by a dash, never a slash** — `<type>` is a
-  [`commit-authoring`](./commit-authoring.md) type and `<slug>` is 3–6 lowercase kebab-case words.
+  [`commit-authoring`](./commit-authoring.md) type, or `integration` for `/work`'s local
+  integration branch, and `<slug>` is 3–6 lowercase kebab-case words.
   - Bad: `fix/deck-due-count`
   - Good: `fix-deck-due-count`
 - **A slash only prefixes a group that holds several live branches at once** — `REL/<epic>` for an
