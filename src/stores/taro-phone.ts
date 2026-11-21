@@ -47,11 +47,11 @@ export const useTaroPhoneStore = defineStore('taro-phone', () => {
     if (binding.value?.is_desktop()) quietly(open)
   }
 
-  function openApp(closed: Promise<unknown>) {
+  function openApp(close_promise: Promise<unknown>) {
     pending_reopen = true
     quietly(close)
 
-    void closed.finally(reopenAfterApp)
+    void close_promise.finally(reopenAfterApp)
   }
 
   function reset() {
