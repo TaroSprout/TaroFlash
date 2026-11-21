@@ -76,7 +76,6 @@ const { mockIsNewAccountSession, mockTrackSignupCompleted } = vi.hoisted(() => (
 vi.mock('@/stores/notice-store', () => ({ useNoticeStore: () => mockNotice }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key) => key }) }))
 vi.mock('@pinia/colada', () => ({ useQueryCache: () => mockQueryCache }))
-vi.mock('@/stores/taro-phone', () => ({ useTaroPhoneStore: () => ({ reset: mockTaroPhoneReset }) }))
 
 vi.mock('@/api/session', () => ({
   getSession: mockGetSession,
@@ -155,6 +154,7 @@ beforeEach(() => {
   unsubscribers = [
     sessionEvents.signedIn.on(mockCloseAllModals),
     sessionEvents.reset.on(mockCloseAllModals),
+    sessionEvents.reset.on(mockTaroPhoneReset),
     sessionEvents.reset.on(mockClearPersistedSession),
     sessionEvents.newAccount.on(mockTrackSignupCompleted)
   ]
