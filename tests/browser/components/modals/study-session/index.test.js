@@ -748,14 +748,14 @@ describe('StudySession (index.vue)', () => {
       expect(close).not.toHaveBeenCalled()
     })
 
-    test('during summary, the close button calls onClosed() directly — sfx, clear persisted session, close()', async () => {
+    test('during summary, the close button calls onClosed() directly — clear persisted session, close(), no sfx of its own', async () => {
       const { wrapper, close } = makeWrapper()
       await finishSession([])
 
       await wrapper.find('[data-testid="session-header__close"]').trigger('click')
 
       expect(mockRequestClose).not.toHaveBeenCalled()
-      expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
+      expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
       expect(mockClearPersistedSession).toHaveBeenCalledOnce()
       expect(close).toHaveBeenCalledOnce()
     })
@@ -771,7 +771,7 @@ describe('StudySession (index.vue)', () => {
 
       requestVetoClose()
 
-      expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
+      expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
       expect(mockClearPersistedSession).toHaveBeenCalledOnce()
       expect(close).toHaveBeenCalledOnce()
       expect(mockCloseSettings).not.toHaveBeenCalled()
@@ -823,14 +823,14 @@ describe('StudySession (index.vue)', () => {
       expect(close).not.toHaveBeenCalled()
     })
 
-    test('during summary, esc/backdrop calls onClosed() — sfx + clearPersistedSession + close()', async () => {
+    test('during summary, esc/backdrop calls onClosed() — clearPersistedSession + close(), no sfx of its own', async () => {
       const { close } = makeWrapper()
       await finishSession([])
 
       requestVetoClose()
 
       expect(mockRequestClose).not.toHaveBeenCalled()
-      expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
+      expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
       expect(mockClearPersistedSession).toHaveBeenCalledOnce()
       expect(close).toHaveBeenCalledOnce()
     })
@@ -941,13 +941,13 @@ describe('StudySession (index.vue)', () => {
     expect(wrapper.find('[data-testid="session-summary__close"]').exists()).toBe(false)
   })
 
-  test('the toolbar close button calls onClosed (sfx + clear + close)', async () => {
+  test('the toolbar close button calls onClosed (clear + close, no sfx of its own)', async () => {
     const { wrapper, close } = makeWrapper()
 
     await finishSession([])
     await wrapper.find('[data-testid="session-summary__close"]').trigger('click')
 
-    expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
+    expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
     expect(mockClearPersistedSession).toHaveBeenCalledOnce()
     expect(close).toHaveBeenCalledOnce()
   })

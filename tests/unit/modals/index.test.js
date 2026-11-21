@@ -50,7 +50,7 @@ describe('MODALS', () => {
     [
       'study-session',
       { base: 'center', sheet_below: '160x208', full_bleed: true },
-      { open_sfx: 'notice.info', close_sfx: undefined }
+      { open_sfx: 'notice.info', close_sfx: 'dialog.close' }
     ],
     ['deck-settings', { base: 'center', sheet_below: '208x208' }, DIALOG_SOUNDS],
     ['collection-create', { base: 'center', sheet_below: '160x160' }, DIALOG_SOUNDS],
