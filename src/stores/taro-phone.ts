@@ -18,6 +18,10 @@ export const useTaroPhoneStore = defineStore('taro-phone', () => {
 
   const is_open = computed(() => binding.value?.popover.is_open.value ?? false)
 
+  const removeResetHandler = sessionEvents.reset.on(reset)
+
+  onScopeDispose(removeResetHandler)
+
   function bind(next: TaroPhoneBinding | null) {
     binding.value = next
   }
@@ -55,10 +59,6 @@ export const useTaroPhoneStore = defineStore('taro-phone', () => {
     pending_reopen = false
     quietly(close)
   }
-
-  const stopOnReset = sessionEvents.reset.on(reset)
-
-  onScopeDispose(stopOnReset)
 
   function playToggle(now_open: boolean) {
     if (quiet) return

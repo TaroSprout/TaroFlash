@@ -88,6 +88,14 @@ export const useOverlayStore = defineStore('overlay', (): OverlayStore => {
   const top = computed(() => layers.at(-1))
   const top_modal = computed(() => layers.filter((layer) => layer.weight === 'modal').at(-1))
 
+  const removeSignedInHandler = sessionEvents.signedIn.on(closeAll)
+  const removeResetHandler = sessionEvents.reset.on(closeAll)
+
+  onScopeDispose(() => {
+    removeSignedInHandler()
+    removeResetHandler()
+  })
+
   function find(id: string | undefined): Layer | undefined {
     if (!id) return undefined
 
@@ -143,14 +151,6 @@ export const useOverlayStore = defineStore('overlay', (): OverlayStore => {
 
     for (const layer of closing) settle(layer, undefined, 'close')
   }
-
-  const stopOnSignedIn = sessionEvents.signedIn.on(closeAll)
-  const stopOnReset = sessionEvents.reset.on(closeAll)
-
-  onScopeDispose(() => {
-    stopOnSignedIn()
-    stopOnReset()
-  })
 
   return {
     layers,
