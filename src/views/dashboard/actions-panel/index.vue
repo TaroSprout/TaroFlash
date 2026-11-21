@@ -6,8 +6,7 @@ import { MemberPolaroid, memberCoverBindings } from '@/components/member'
 import UiOptionsPanel, { type OptionsPanelEntry } from '@/components/ui-kit/options-panel/index.vue'
 import UiButton from '@/components/ui-kit/button.vue'
 import { useMemberStore } from '@/stores/member'
-import { useStudyModal } from '@/views/study-session'
-import { useSettingsModal } from '@/composables/settings'
+import { openModal } from '@/overlay'
 import { useNewDeckAction } from '../composables/new-deck-action'
 import { useLayoutContext } from '@/layout-context'
 import { totalDueCardCount } from '@/utils/deck/due'
@@ -30,8 +29,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const member_store = useMemberStore()
-const study_session = useStudyModal()
-const settings_modal = useSettingsModal()
 const { creating_deck, createNewDeck } = useNewDeckAction()
 const { answer } = useLayoutContext()
 
@@ -60,11 +57,13 @@ const deck_entries = computed<OptionsPanelEntry[]>(() => [
 ])
 
 function onStudyAll() {
-  study_session.start(due_decks.map((deck) => deck.id))
+  const deck_ids = due_decks.map((deck) => deck.id)
+
+  openModal('study-session', { deck_ids })
 }
 
 function onOpenSettings() {
-  settings_modal.open()
+  openModal('settings')
 }
 
 async function onSelect(value: string) {

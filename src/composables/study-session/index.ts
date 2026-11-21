@@ -4,3 +4,4 @@ export {
   clearPersistedSession
 } from './session-persistence'
 export type { PersistedSession } from './session-persistence'
+export { useResumeStudySession } from './session-resume'
