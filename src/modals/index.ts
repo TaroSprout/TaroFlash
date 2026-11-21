@@ -42,6 +42,12 @@ export const MODALS: ModalTable = {
     open_sfx: 'dialog.open',
     close_sfx: 'dialog.close'
   },
+  feedback: {
+    load: () => import('@/components/feedback').then((module) => module.FeedbackBoard),
+    placement: { base: 'center', sheet_below: '176x208' },
+    open_sfx: 'dialog.open',
+    close_sfx: 'dialog.close'
+  },
   'upload-lesson': {
     load: () => import('@/views/audio-reader').then((module) => module.UploadLessonModal),
     placement: { base: 'center', sheet_below: '160x160' },
