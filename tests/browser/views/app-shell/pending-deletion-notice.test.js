@@ -35,8 +35,14 @@ vi.mock('@/stores/member', async () => {
 
 vi.mock('@/stores/session', async () => {
   const { defineStore } = await import('pinia')
+  const { createEventHook } = await import('@/utils/event-hook')
 
   return {
+    sessionEvents: {
+      signedIn: createEventHook(),
+      reset: createEventHook(),
+      newAccount: createEventHook()
+    },
     useSessionStore: defineStore('sessionStore', {
       actions: { logout: (...args) => mockLogout(...args) }
     })

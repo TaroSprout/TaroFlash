@@ -32,7 +32,10 @@ const mockSession = {
     return sessionState.hasPassword
   }
 }
-vi.mock('@/stores/session', () => ({ useSessionStore: () => mockSession }))
+vi.mock('@/stores/session', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useSessionStore: () => mockSession
+}))
 
 import AccountAccessContent from '@/views/settings/account-access/account-access-content.vue'
 
