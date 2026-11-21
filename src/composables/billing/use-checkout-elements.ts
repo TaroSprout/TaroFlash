@@ -113,7 +113,6 @@ export function useCheckoutElements(options: UseCheckoutElementsOptions) {
     }
   }
 
-  // Post-flush: the appearance is read off the live element, not computed from the flag.
   watch(
     is_dark,
     () => {

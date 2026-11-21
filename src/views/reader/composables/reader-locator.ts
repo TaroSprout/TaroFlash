@@ -34,7 +34,6 @@ export function useReaderLocator(options: ReaderLocatorOptions): ReaderLocator {
   const locator = ref(0)
   const fold_anchor = ref(0)
 
-  // Watched from mount: the spreads come from pages the caller folds from `fold_anchor` later.
   onMounted(() => {
     watch([locator, () => spreadKeyOf(locator.value)], ([word, start]) => place(word, start), {
       immediate: true

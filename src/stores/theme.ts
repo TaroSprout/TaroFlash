@@ -31,7 +31,6 @@ export const useThemeStore = defineStore('theme', () => {
     setMode(order[(order.indexOf(mode.value) + 1) % order.length])
   }
 
-  // The only place light-or-dark reaches the page. A second writer drifts from `is_dark`.
   watchEffect(() => {
     const resolved = is_dark.value ? 'dark' : 'light'
     document.documentElement.setAttribute('data-mode', resolved)

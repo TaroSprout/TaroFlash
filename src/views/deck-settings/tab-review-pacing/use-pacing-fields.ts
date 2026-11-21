@@ -129,7 +129,6 @@ export function usePacingFields(deck: Deck, draft: DeckDraft): PacingFields {
     return values as ReviewPacingValues
   })
 
-  /** A cap as displayed. Caps are nullable, so only key presence distinguishes pinned-uncapped from absent. */
   function resolvedCap(key: CapFieldKey) {
     if (key in draft.pacing_overrides) return draft.pacing_overrides[key] ?? null
     if (selected_preset.value) return selected_preset.value[key]
