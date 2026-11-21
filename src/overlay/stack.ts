@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
-import { computed, markRaw, reactive, type ComputedRef } from 'vue'
+import { computed, markRaw, onScopeDispose, reactive, type ComputedRef } from 'vue'
+import { sessionEvents } from '@/stores/session'
 import type { CloseReason, Layer, LayerInit } from './types'
 
 type OverlayStore = {
@@ -142,6 +143,14 @@ export const useOverlayStore = defineStore('overlay', (): OverlayStore => {
 
     for (const layer of closing) settle(layer, undefined, 'close')
   }
+
+  const stopOnSignedIn = sessionEvents.signedIn.on(closeAll)
+  const stopOnReset = sessionEvents.reset.on(closeAll)
+
+  onScopeDispose(() => {
+    stopOnSignedIn()
+    stopOnReset()
+  })
 
   return {
     layers,
