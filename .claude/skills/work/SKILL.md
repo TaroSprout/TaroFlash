@@ -167,7 +167,7 @@ concurrently. Each `Agent` takes `subagent_type: ticket-builder`, `isolation: wo
 ticket's `Assignee` lowercased (`fable`/`opus`/`sonnet`), or `sonnet` for freeform.
 
 The prompt carries **only the payload**: the payload file's path (or, for freeform, the instruction text
-itself), the worktree's absolute path, and the conventional branch name to rename to. How a build behaves is
+itself), the worktree's absolute path, and the branch name to rename to, per [`git-workflow`](../../rules/git-workflow.md#branch-names). How a build behaves is
 [`ticket-builder`](../../agents/ticket-builder.md)'s own definition — never restated here.
 
 - **`ticket-builder` has no `Agent` and no `Skill` tool** — a depth-two agent reports to nobody the orchestrator
@@ -370,7 +370,7 @@ Nothing already in flight is disturbed.
 
 ## Integration branch
 
-**A run producing more than one PR builds `integration/<epic-or-run-slug>`**: its base — `master`, or the
+**A run producing more than one PR builds `integration-<epic-or-run-slug>`**: its base — `master`, or the
 release branch chosen at § THE GATE — plus a merge of every live ticket branch. The home tree checks it out at
 step 0 and **stays on it for the rest of the run** — that is the tree the user's dev server points at, showing
 every wave at once. It is local only, never a PR, and re-derivable at any moment (re-merge the base plus the

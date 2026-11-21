@@ -180,13 +180,11 @@ PR titles in GitHub UI default to:
 
 So branch name is primary lever for good default title with multiple commits. Even with single commit, tidy branch name reads better in PR list and branch sidebar.
 
-Compare name to commit subjects. If still fits, keep. Else derive a kebab-case slug:
+Compare name to commit subjects. If it still fits, keep it — even a slash name predating [`git-workflow`](../../rules/git-workflow.md#branch-names), since renaming a branch with an open PR closes that PR. Else derive a `<type>-<slug>` name per that rule, where the slug:
 
-- 3–6 words
 - Describes primary change (feature focus or primary refactor)
-- Lowercase, hyphen-separated
 - No ticket prefix unless repo convention uses one (check recent merged via `gh pr list --state merged --limit 10`)
-- Humanises into clean sentence — e.g. `study-session-inline-edit-cleanup` → "Study session inline edit cleanup"
+- Humanises into clean sentence — e.g. `refactor-study-session-inline-edit` → "Refactor study session inline edit"
 
 Rename directly — no approval pause. Record old → new in the Step 11 report:
 
