@@ -16,8 +16,9 @@ vi.mock('@/composables/dock/declarations', () => ({
   useDockDeclaration: mockUseDockDeclaration
 }))
 
-vi.mock('@/views/study-session/composables/study-modal', () => ({
-  useStudyModal: () => ({ start: mockStart })
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: mockStart
 }))
 
 vi.mock('@/views/dashboard/composables/new-deck-action', () => ({
@@ -71,7 +72,7 @@ describe('useDashboardDock', () => {
 
     slotOfKind(declaration.bottom_dock, 'key').key.onPress()
 
-    expect(mockStart).toHaveBeenCalledWith([4, 9])
+    expect(mockStart).toHaveBeenCalledWith('study-session', { deck_ids: [4, 9] })
   })
 
   test('the bottom study badge is the total due count', () => {

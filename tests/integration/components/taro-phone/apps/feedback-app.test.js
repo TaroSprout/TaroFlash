@@ -22,13 +22,13 @@ vi.mock('@/composables/feedback/use-feedback-modal', () => ({
 
 describe('FeedbackApp — openApp wiring', () => {
   test('pressing the app launches the feedback modal through phone.openApp', async () => {
-    const modal_result = { response: Promise.resolve(undefined) }
+    const modal_result = { result: Promise.resolve(undefined), close: vi.fn() }
     mockFeedbackModalOpen.mockReturnValueOnce(modal_result)
 
     const wrapper = mount(FeedbackApp)
     await wrapper.find('[data-testid="phone-app"]').trigger('click')
 
     expect(mockFeedbackModalOpen).toHaveBeenCalledOnce()
-    expect(mockOpenApp).toHaveBeenCalledWith(modal_result)
+    expect(mockOpenApp).toHaveBeenCalledWith(modal_result.result)
   })
 })

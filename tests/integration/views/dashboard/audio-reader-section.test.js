@@ -4,13 +4,11 @@ import { defineComponent, h } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
-const { collectionsDataRef, openCollectionMock, editModalOpenMock, createModalOpenMock } =
-  vi.hoisted(() => ({
-    collectionsDataRef: { value: [] },
-    openCollectionMock: vi.fn(),
-    editModalOpenMock: vi.fn(),
-    createModalOpenMock: vi.fn().mockReturnValue({ result: Promise.resolve(undefined) })
-  }))
+const { collectionsDataRef, openCollectionMock, openModalMock } = vi.hoisted(() => ({
+  collectionsDataRef: { value: [] },
+  openCollectionMock: vi.fn(),
+  openModalMock: vi.fn()
+}))
 
 vi.mock('@/api/lessons', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -24,12 +22,9 @@ vi.mock('@/composables/audio-reader/open-collection', () => ({
   useOpenCollection: () => ({ openCollection: openCollectionMock })
 }))
 
-vi.mock('@/composables/audio-reader/collection-edit-modal', () => ({
-  useCollectionEditModal: () => ({ open: editModalOpenMock })
-}))
-
-vi.mock('@/composables/audio-reader/collection-create-modal', () => ({
-  useCollectionCreateModal: () => ({ open: createModalOpenMock })
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: openModalMock
 }))
 
 vi.mock('@/stores/notice-store', () => ({
@@ -102,8 +97,7 @@ function mountSection() {
 beforeEach(() => {
   collectionsDataRef.value = []
   openCollectionMock.mockClear()
-  editModalOpenMock.mockClear()
-  createModalOpenMock.mockReturnValue({ result: Promise.resolve(undefined) })
+  openModalMock.mockReset().mockResolvedValue(undefined)
 })
 
 describe('AudioReaderSection', () => {
@@ -151,11 +145,13 @@ describe('AudioReaderSection', () => {
   })
 
   describe('editing a collection', () => {
-    test('clicking a collection card edit calls editModal.open with the collection id', async () => {
+    test('clicking a collection card edit opens the collection-edit modal for the collection id', async () => {
       collectionsDataRef.value = COLLECTIONS
       const wrapper = mountSection()
       await wrapper.find('[data-testid="collection-card__edit"]').trigger('click')
-      expect(editModalOpenMock).toHaveBeenCalledWith(COLLECTIONS[0].id)
+      expect(openModalMock).toHaveBeenCalledWith('collection-edit', {
+        collection_id: COLLECTIONS[0].id
+      })
     })
   })
 
@@ -163,24 +159,25 @@ describe('AudioReaderSection', () => {
     test('clicking audio-reader-section__new opens the create modal', async () => {
       const wrapper = mountSection()
       await wrapper.find('[data-testid="audio-reader-section__new"]').trigger('click')
-      expect(createModalOpenMock).toHaveBeenCalled()
+      expect(openModalMock).toHaveBeenCalledWith('collection-create')
     })
 
     test('opens edit modal for the new collection when the create modal resolves with one', async () => {
       const newCollection = { id: 99, title: 'New', lesson_count: 0, created_at: '' }
-      createModalOpenMock.mockReturnValue({ result: Promise.resolve(newCollection) })
+      openModalMock.mockResolvedValueOnce(newCollection)
       const wrapper = mountSection()
       await wrapper.find('[data-testid="audio-reader-section__new"]').trigger('click')
       await flushPromises()
-      expect(editModalOpenMock).toHaveBeenCalledWith(newCollection.id)
+      expect(openModalMock).toHaveBeenLastCalledWith('collection-edit', {
+        collection_id: newCollection.id
+      })
     })
 
     test('does not open edit modal when the create modal is cancelled', async () => {
-      createModalOpenMock.mockReturnValue({ result: Promise.resolve(undefined) })
       const wrapper = mountSection()
       await wrapper.find('[data-testid="audio-reader-section__new"]').trigger('click')
       await flushPromises()
-      expect(editModalOpenMock).not.toHaveBeenCalled()
+      expect(openModalMock).toHaveBeenCalledExactlyOnceWith('collection-create')
     })
   })
 })

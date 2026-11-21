@@ -20,8 +20,9 @@ const hasOverflowRef = ref(false)
 const canScrollPrevRef = ref(false)
 const canScrollNextRef = ref(false)
 
-vi.mock('@/views/study-session/composables/study-modal', () => ({
-  useStudyModal: () => ({ start: studyStartMock })
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: studyStartMock
 }))
 
 vi.mock('@/views/dashboard/review-inbox/use-scroll', () => ({
@@ -185,7 +186,7 @@ describe('ReviewInbox — clicking an item starts a study session for just that 
     const decks = makeDecks(3)
     const wrapper = mountInbox(decks)
     await wrapper.findAll('[data-testid="review-inbox-item"]')[1].trigger('click')
-    expect(studyStartMock).toHaveBeenCalledWith([decks[1].id])
+    expect(studyStartMock).toHaveBeenCalledWith('study-session', { deck_ids: [decks[1].id] })
   })
 
   test('does not play digi_powerdown when not editing', async () => {

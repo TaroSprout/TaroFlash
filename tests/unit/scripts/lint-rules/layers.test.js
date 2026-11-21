@@ -57,6 +57,18 @@ describe('layers/one-way', () => {
     expect(lint(`import a from '@/components/deck/card'`, 'src/views/home/x.js')).toEqual([])
   })
 
+  test('allows the modal table to lazy-load a view', () => {
+    expect(lint(`const m = import('@/views/settings/index.vue')`, 'src/modals/index.js')).toEqual(
+      []
+    )
+  })
+
+  test('reports a view importing the modal table', () => {
+    const messages = lint(`import { MODALS } from '@/modals'`, 'src/views/home/x.js')
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('views/home must not import modals (higher layer)')
+  })
+
   test('reports a ui-kit import of a higher layer', () => {
     expect(
       lint(`import a from '@/components/deck/card'`, 'src/components/ui-kit/x.js')

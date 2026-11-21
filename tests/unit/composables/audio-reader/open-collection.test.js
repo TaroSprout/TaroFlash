@@ -21,8 +21,9 @@ vi.mock('@/api/lessons', () => ({
   resolveCollectionEntryLesson: mockResolveEntry
 }))
 
-vi.mock('@/composables/audio-reader/collection-edit-modal', () => ({
-  useCollectionEditModal: () => ({ open: mockEditModalOpen })
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: mockEditModalOpen
 }))
 
 vi.mock('@/stores/notice-store', () => ({
@@ -59,7 +60,7 @@ describe('useOpenCollection', () => {
 
     await openCollection(collection)
 
-    expect(mockEditModalOpen).toHaveBeenCalledWith(5)
+    expect(mockEditModalOpen).toHaveBeenCalledWith('collection-edit', { collection_id: 5 })
     expect(mockRouterPush).not.toHaveBeenCalled()
   })
 
