@@ -108,12 +108,7 @@ vi.mock('vue-router', () => ({
 }))
 
 import { useSessionStore } from '@/stores/session'
-import {
-  onNewAccount,
-  onSessionReset,
-  onSessionSignedIn,
-  setSignedInDestination
-} from '@/stores/session-lifecycle'
+import { sessionEvents, setSignedInDestination } from '@/stores/session-lifecycle'
 
 let unsubscribers = []
 
@@ -159,10 +154,10 @@ beforeEach(() => {
   mockTrackSignupCompleted.mockReset()
 
   unsubscribers = [
-    onSessionSignedIn(mockCloseAllModals),
-    onSessionReset(mockCloseAllModals),
-    onSessionReset(mockClearPersistedSession),
-    onNewAccount(mockTrackSignupCompleted)
+    sessionEvents.signedIn.on(mockCloseAllModals),
+    sessionEvents.reset.on(mockCloseAllModals),
+    sessionEvents.reset.on(mockClearPersistedSession),
+    sessionEvents.newAccount.on(mockTrackSignupCompleted)
   ]
   setSignedInDestination(mockConsumeReturnDestination)
 })
@@ -647,7 +642,7 @@ describe('useSessionStore', () => {
 
     test('runs a handler registered after setup, and stops once it unsubscribes', () => {
       const handler = vi.fn()
-      const unsubscribe = onSessionSignedIn(handler)
+      const unsubscribe = sessionEvents.signedIn.on(handler)
       const store = useSessionStore()
       store.onAuthenticated()
       unsubscribe()
