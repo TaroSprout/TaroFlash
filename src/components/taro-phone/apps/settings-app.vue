@@ -2,14 +2,15 @@
 import { useI18n } from 'vue-i18n'
 import AppShell from '@/components/taro-phone/app-shell.vue'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
-import { useSettingsModal } from '@/composables/settings'
+import { openModal } from '@/overlay'
 
 const { t } = useI18n()
 const phone = useTaroPhoneStore()
-const settingsModal = useSettingsModal()
 
 function onPress() {
-  phone.openApp(settingsModal.open())
+  const closed = openModal('settings')
+
+  phone.openApp(closed)
 }
 </script>
 

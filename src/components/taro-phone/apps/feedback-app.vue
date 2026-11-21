@@ -9,7 +9,9 @@ const phone = useTaroPhoneStore()
 const feedbackModal = useFeedbackModal()
 
 function onPress() {
-  phone.openApp(feedbackModal.open())
+  const { result } = feedbackModal.open()
+
+  phone.openApp(result)
 }
 </script>
 
