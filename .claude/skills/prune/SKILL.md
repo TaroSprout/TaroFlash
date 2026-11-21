@@ -1,0 +1,119 @@
+---
+name: prune
+description: Fully autonomous local git cleanup. Removes every worktree, deletes every local branch whose work already reached `master` (merged, squash-merged, or re-implemented differently), commits any uncommitted work, and brings every surviving branch up to date with `master`. Never deletes the checked-out branch. Never asks a question. Ends with a bare two-list report. Trigger on `/prune`, "prune my branches", "clean up stale branches", "clear my worktrees". User-invoked only.
+disable-model-invocation: true
+allowed-tools: Read, Bash, Glob, Grep
+argument-hint: '[--master] [--force]'
+arguments:
+  - name: --master
+    description: Commit any uncommitted work on the current branch, then check out `master` before anything else runs. `master` becomes the one protected branch.
+  - name: --force
+    description: Skip the merged/re-implemented checks and delete every local branch except the checked-out one.
+lastUpdated: 2026-11-21T00:00:00Z
+---
+
+## Args
+
+- **`--master`**: the first step after the snapshot. Commits any uncommitted work on the current branch (Step 2), then runs `git checkout master`. From then on `master` is the protected branch, and the branch you were on goes through the same checks as every other branch.
+- **`--force`**: replaces Step 5's checks with "delete". Every local branch except the protected one is deleted, whatever its state. Worktrees are still committed before they are removed (Step 3), so the report's SHAs keep everything recoverable.
+- **`--master --force`**: leaves exactly one local branch, an up-to-date `master`.
+
+## Fully autonomous
+
+- **Never ask.** No `AskUserQuestion`, no "should I…". Every judgement below has a default; apply it and move on.
+- **Never push, never touch a remote branch.** Network calls are limited to `git fetch` and read-only `gh` queries.
+- **The protected branch is never deleted.** It is the checked-out branch of the main checkout (`master` under `--master`).
+- **Every deleted branch's tip SHA goes in the report**, so `git branch <name> <sha>` brings it back.
+
+## Step 1: snapshot
+
+```sh
+git rev-parse --show-toplevel
+git branch --show-current
+git fetch origin --prune
+git worktree list --porcelain
+git for-each-ref --format='%(refname:short) %(objectname:short) %(upstream:short)' refs/heads
+```
+
+If the session itself runs inside a linked worktree, that worktree's branch is the protected one and that worktree is not removed.
+
+## Step 2: commit uncommitted work
+
+For every tree with changes (`git -C <tree> status --porcelain` non-empty), starting with the main checkout:
+
+```sh
+git -C <tree> add -A
+git -C <tree> commit --no-verify -m "chore(wip): save uncommitted work before prune"
+```
+
+`--no-verify` because a WIP snapshot must land even when hooks would reject it. A tree on a detached HEAD first gets a branch: `git -C <tree> switch -c prune/detached-<short-sha>`.
+
+Then, under `--master`, `git checkout master` in the main checkout.
+
+## Step 3: remove every worktree
+
+For each linked worktree (all entries in `git worktree list` except the main checkout and a protected session worktree):
+
+```sh
+git worktree unlock <path> 2>/dev/null
+git worktree remove <path>
+```
+
+Step 2 already committed it, so `remove` needs no `--force`. If it still refuses (a leftover untracked or ignored file), run `git -C <path> status --short --ignored`, commit what is tracked-worthy, then `git worktree remove --force <path>`. Finish with `git worktree prune`.
+
+## Step 4: update `master`
+
+- Checked out: `git pull --ff-only origin master`.
+- Not checked out: `git fetch origin master:master`.
+
+If the fast-forward fails because local `master` has diverged, leave it and mark it `left (master diverged)`.
+
+## Step 5: classify each branch
+
+Skip the protected branch. Under `--force`, mark every remaining branch `delete` and go to Step 6.
+
+Otherwise, run the checks in order and stop at the first one that settles it:
+
+1. **Merged.** `git merge-base --is-ancestor <branch> master` means delete.
+2. **PR merged.** `gh pr list --state merged --head <branch> --json number,mergedAt` returns anything, meaning delete. This catches squash and rebase merges.
+3. **Patches upstream.** `git cherry master <branch>`. If every line starts with `-`, every commit is already on `master`, meaning delete.
+4. **Empty.** `git diff master...<branch>` is empty, meaning delete.
+5. **Re-implemented.** Read the branch's own change, `git diff $(git merge-base master <branch>) <branch>` together with its commit subjects. Then read what `master` did to the same files since the fork point: `git log --oneline <merge-base>..master -- <files>` and the diffs of the relevant commits. Delete when `master` already delivers the same intent, even when the code differs (different names, structure, or approach). Keep when the branch still adds behaviour `master` lacks. A branch that only partly landed is kept.
+
+When the evidence for 5 is ambiguous, keep. A wrongly kept branch costs one more `/prune`; a wrongly deleted one costs work.
+
+## Step 6: delete
+
+```sh
+git branch -D <branch>
+```
+
+`-D`, because squash-merged and re-implemented branches are never "merged" in git's sense. Record `<branch> <sha>` for the report.
+
+## Step 7: update every kept branch
+
+For each kept branch other than `master`:
+
+1. If it has an upstream that is ahead, fast-forward it first: `git fetch origin <branch>:<branch>` (skip silently if not a fast-forward).
+2. Merge `master` into it. Never rebase, since a kept branch may already be pushed.
+   - The protected branch, checked out: `git merge --no-edit master`.
+   - Any other branch: in a temporary worktree, so the main checkout never moves:
+     ```sh
+     tmp=$(mktemp -d)
+     git worktree add "$tmp" <branch>
+     git -C "$tmp" merge --no-edit master
+     git worktree remove "$tmp"
+     ```
+3. On a conflict, run `git merge --abort` in the tree that merged, leave the branch at its old tip, and mark it `left (conflict)`. Always remove the temporary worktree, even after a failure.
+
+## Step 8: report
+
+Print exactly this and nothing else. No heading, no summary, no explanation. An empty list prints `- none`.
+
+```
+deleted
+- <branch> <sha>
+left
+- <branch>
+- <branch> (conflict)
+```
