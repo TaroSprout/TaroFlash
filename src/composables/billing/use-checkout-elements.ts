@@ -77,16 +77,6 @@ export function useCheckoutElements(options: UseCheckoutElementsOptions) {
     payment_element?.destroy()
   })
 
-  // Post-flush: the appearance is read off the live element, not computed from the flag.
-  watch(
-    is_dark,
-    () => {
-      const host = container_ref.value ?? document.documentElement
-      checkout?.changeAppearance(getStripeAppearance(host))
-    },
-    { flush: 'post' }
-  )
-
   async function confirm(): Promise<ConfirmOutcome> {
     if (!checkout) return { status: 'error', message: options.genericErrorMessage }
 
@@ -122,6 +112,16 @@ export function useCheckoutElements(options: UseCheckoutElementsOptions) {
       is_submitting.value = false
     }
   }
+
+  // Post-flush: the appearance is read off the live element, not computed from the flag.
+  watch(
+    is_dark,
+    () => {
+      const host = container_ref.value ?? document.documentElement
+      checkout?.changeAppearance(getStripeAppearance(host))
+    },
+    { flush: 'post' }
+  )
 
   return { container_ref, is_loading, is_submitting, is_ready, load_error, confirm }
 }

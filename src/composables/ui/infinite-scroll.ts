@@ -31,6 +31,9 @@ export function useInfiniteScroll(
   const root_margin = options.root_margin ?? '200px'
   let observer: IntersectionObserver | undefined
 
+  onMounted(attach)
+  onBeforeUnmount(detach)
+
   function handle_entries(entries: IntersectionObserverEntry[]) {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue
@@ -50,9 +53,6 @@ export function useInfiniteScroll(
     observer?.disconnect()
     observer = undefined
   }
-
-  onMounted(attach)
-  onBeforeUnmount(detach)
 
   // The sentinel can mount lazily, so re-attach whenever the ref changes element.
   watch(sentinel_ref, (el) => {

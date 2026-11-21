@@ -18,6 +18,8 @@ import { useStatusBarText } from './status-bar-text'
 export function useThemeStatusBarText(active: MaybeRefOrGetter<boolean> = true) {
   let claim: EffectScope | undefined
 
+  onScopeDispose(() => claim?.stop())
+
   watch(
     () => toValue(active),
     (is_active) => {
@@ -34,6 +36,4 @@ export function useThemeStatusBarText(active: MaybeRefOrGetter<boolean> = true) 
     },
     { immediate: true }
   )
-
-  onScopeDispose(() => claim?.stop())
 }

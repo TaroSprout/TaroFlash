@@ -27,6 +27,15 @@ export function useSwipeDismiss(
   const { register } = useGestures()
   const is_coarse = useMatchMedia('coarse')
 
+  function allowedDelta(dy: number): number {
+    if (dy < 0) return options.directions.includes('up') ? dy : 0
+
+    return options.directions.includes('down') ? dy : 0
+  }
+
+  function snapBack(el: HTMLElement) {
+    gsap.to(el, { y: 0, duration: SNAP_BACK_DURATION, ease: 'expo.out' })
+  }
   watch(
     el_ref,
     (el, _prev, onCleanup) => {
@@ -44,14 +53,4 @@ export function useSwipeDismiss(
     },
     { immediate: true }
   )
-
-  function allowedDelta(dy: number): number {
-    if (dy < 0) return options.directions.includes('up') ? dy : 0
-
-    return options.directions.includes('down') ? dy : 0
-  }
-
-  function snapBack(el: HTMLElement) {
-    gsap.to(el, { y: 0, duration: SNAP_BACK_DURATION, ease: 'expo.out' })
-  }
 }

@@ -54,6 +54,9 @@ export function useScrollMetrics(target: Ref<ScrollTarget>) {
   let settle_timer = 0
   let last_max_scroll = -1
 
+  onMounted(() => (mounted.value = true))
+  onBeforeUnmount(detach)
+
   function schedule() {
     if (frame) return
 
@@ -195,9 +198,6 @@ export function useScrollMetrics(target: Ref<ScrollTarget>) {
 
     measure()
   }
-
-  onMounted(() => (mounted.value = true))
-  onBeforeUnmount(detach)
 
   watch(
     // Hold the first lookup until mount — a selector searched during setup finds nothing and never retries.
