@@ -240,10 +240,6 @@ export function useWordGesture(options: WordGestureOptions) {
     suppress_gesture_click: false
   }
 
-  const blockScroll = (event: TouchEvent) => blockScrollWhileSelecting(g, event)
-  const swallowClick = (event: MouseEvent) => swallowGestureClick(g, event)
-  const disarmClick = () => disarmGestureClick(g)
-
   onMounted(() => {
     g.content.value?.addEventListener('touchmove', blockScroll, { passive: false })
     window.addEventListener('click', swallowClick, true)
@@ -256,6 +252,10 @@ export function useWordGesture(options: WordGestureOptions) {
     window.removeEventListener('pointerdown', disarmClick, true)
     cancelLongPress(g)
   })
+
+  const blockScroll = (event: TouchEvent) => blockScrollWhileSelecting(g, event)
+  const swallowClick = (event: MouseEvent) => swallowGestureClick(g, event)
+  const disarmClick = () => disarmGestureClick(g)
 
   return {
     focus_index: g.focus_index,

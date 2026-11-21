@@ -27,6 +27,18 @@ export function useDockMode<M extends string>(
   const mode = ref<M>()
   const shortcuts = useShortcuts(`dock-mode-${next_scope++}`, { priority: 'low' })
 
+  shortcuts.register({ combo: 'esc', when: () => !!mode.value, handler: onEsc })
+
+  useDockDeclaration(() => {
+    const current = mode.value
+
+    if (!current) return undefined
+
+    return definition(current).keys({ leave: () => leave() })
+  })
+
+  onScopeDispose(leaveSilently)
+
   function definition(target: M): DockMode {
     return toValue(modes)[target]
   }
@@ -79,18 +91,6 @@ export function useDockMode<M extends string>(
 
     return true
   }
-
-  shortcuts.register({ combo: 'esc', when: () => !!mode.value, handler: onEsc })
-
-  useDockDeclaration(() => {
-    const current = mode.value
-
-    if (!current) return undefined
-
-    return definition(current).keys({ leave: () => leave() })
-  })
-
-  onScopeDispose(leaveSilently)
 
   return { mode: readonly(mode), enter, leave, leaveSilently }
 }

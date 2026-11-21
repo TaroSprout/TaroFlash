@@ -147,6 +147,12 @@ export function useLayerFocus() {
 
   const { held_focus, observeSurface, stopObserving, disconnectAll } = createSurfaceObservers()
 
+  document.addEventListener('keydown', onKeydown, true)
+  onScopeDispose(() => {
+    document.removeEventListener('keydown', onKeydown, true)
+    stopAll()
+  })
+
   function takeFocus(layer: Layer, surface: HTMLElement, known: HTMLElement | undefined) {
     if (known !== surface) {
       stopObserving(layer.id, known)
@@ -196,12 +202,6 @@ export function useLayerFocus() {
 
     trapTab(e, store.top?.surface)
   }
-
-  document.addEventListener('keydown', onKeydown, true)
-  onScopeDispose(() => {
-    document.removeEventListener('keydown', onKeydown, true)
-    stopAll()
-  })
 
   watch(snapshot, onSurfacesChange, { flush: 'post' })
 }

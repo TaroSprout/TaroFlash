@@ -25,29 +25,23 @@ export const deckViewShellKey = Symbol('deckViewShell') as InjectionKey<DeckView
  * funnels through. The pane/chrome each mode maps to lives in `deck/modes.ts`.
  */
 export function useDeckViewShell(modes: DeckModes, root: Readonly<Ref<HTMLElement | null>>) {
+  const is_roomy = useColumnWidth(root, 'content').atLeast('--column-content-md')
+  const picked_grid_size = useLocalRef<CardGridSize | null>('deck-grid-size', null)
+  const grid_face = useLocalRef<Exclude<CardSide, 'cover'>>('deck-grid-face', 'front')
+  const sort_by = ref<CardSortKey>('default')
+  const { answer } = useLayoutContext()
+  const page_settings_open = ref(false)
+  const settle_waiters = new Set<() => void>()
+
   const mode = computed<DeckViewMode>(() =>
     modes.mode.value === 'edit' || modes.mode.value === 'import' ? modes.mode.value : 'view'
   )
-
-  const is_roomy = useColumnWidth(root, 'content').atLeast('--column-content-md')
-  const picked_grid_size = useLocalRef<CardGridSize | null>('deck-grid-size', null)
   const grid_size = computed<CardGridSize>(
     () => picked_grid_size.value ?? (is_roomy.value ? 'md' : 'base')
   )
-  const grid_face = useLocalRef<Exclude<CardSide, 'cover'>>('deck-grid-face', 'front')
-  const sort_by = ref<CardSortKey>('default')
-
   const is_rearranging = computed(() => modes.mode.value === 'reorder')
-
-  const { answer } = useLayoutContext()
   const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
-  const page_settings_open = ref(false)
   const is_desktop_page_settings_open = computed(() => is_desktop.value && page_settings_open.value)
-
-  // Resolvers waiting on the in-flight mode transition; drained by
-  // `notifyModeSettled` when the mode-stack reports an entering pane settled.
-  const settle_waiters = new Set<() => void>()
-
   const is_view = computed(() => mode.value === 'view')
 
   function setMode(new_mode: DeckViewMode, chime?: SfxRole): Promise<void> {

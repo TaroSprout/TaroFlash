@@ -24,6 +24,18 @@ export function useDashboardDock(state: DashboardDockState): void {
 
   const due_count = computed(() => totalDueCardCount(state.due_decks.value))
 
+  useDockDeclaration(() => {
+    const phone: DockSlot = { kind: 'taro-phone' }
+    const more = moreSlot()
+    const bottom_main = mainSlot(due_count.value > 0 ? due_count.value : undefined)
+    const side_main = mainSlot(due_count.value)
+
+    return {
+      bottom_dock: [phone, bottom_main, more],
+      side_dock: { top: [phone], foot: [side_main, more] }
+    }
+  })
+
   function studyAll() {
     const deck_ids = state.due_decks.value.map((deck) => deck.id)
 
@@ -75,16 +87,4 @@ export function useDashboardDock(state: DashboardDockState): void {
 
     return { kind: 'more', items: [new_deck, edit_decks] }
   }
-
-  useDockDeclaration(() => {
-    const phone: DockSlot = { kind: 'taro-phone' }
-    const more = moreSlot()
-    const bottom_main = mainSlot(due_count.value > 0 ? due_count.value : undefined)
-    const side_main = mainSlot(due_count.value)
-
-    return {
-      bottom_dock: [phone, bottom_main, more],
-      side_dock: { top: [phone], foot: [side_main, more] }
-    }
-  })
 }

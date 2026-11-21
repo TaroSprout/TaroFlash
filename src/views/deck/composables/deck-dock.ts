@@ -35,6 +35,7 @@ const LOADING_DECLARATION: DockDeclaration = {
 
 export function useDeckDock(state: DeckDockState): void {
   const { t } = useI18n()
+  useDockDeclaration(() => (state.loading.value ? LOADING_DECLARATION : declaration()))
 
   function pick(option: DropdownOption, anchor: HTMLElement | null) {
     const option_key = String(option.value)
@@ -92,6 +93,4 @@ export function useDeckDock(state: DeckDockState): void {
       side_dock: { top: [phone], foot: [new_card, edit_cards, page_settings, more] }
     }
   }
-
-  useDockDeclaration(() => (state.loading.value ? LOADING_DECLARATION : declaration()))
 }

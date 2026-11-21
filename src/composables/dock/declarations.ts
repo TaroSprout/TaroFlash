@@ -103,9 +103,8 @@ export function useDockDeclaration(declare: () => DockDeclaration | undefined): 
 
   provide(DEPTH_KEY, depth)
 
-  watch(declare, (value) => updateEntry({ id, screen, depth, value }), { immediate: true })
-
   onScopeDispose(() => removeEntry(id))
+  watch(declare, (value) => updateEntry({ id, screen, depth, value }), { immediate: true })
 }
 
 export function useResolvedDock(): Readonly<Ref<ResolvedDock>> {

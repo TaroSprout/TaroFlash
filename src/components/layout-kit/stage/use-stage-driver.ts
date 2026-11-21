@@ -180,6 +180,8 @@ function drive(state: DriverState, axis: Axis, target: number, options: DriveOpt
 export function useStageDriver(box: Ref<HTMLElement | null>) {
   const state: DriverState = { box, generation: 0, handle: null, release: NOOP, settle: null }
 
+  onBeforeUnmount(cancel)
+
   const driveHeight: Drive = (target, options) => drive(state, 'height', target, options)
   const driveWidth: Drive = (target, options) => drive(state, 'width', target, options)
 
@@ -194,8 +196,6 @@ export function useStageDriver(box: Ref<HTMLElement | null>) {
 
     return () => gen === state.generation
   }
-
-  onBeforeUnmount(cancel)
 
   return { driveHeight, driveWidth, claim, cancel }
 }

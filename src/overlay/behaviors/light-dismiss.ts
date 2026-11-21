@@ -46,6 +46,8 @@ export function useLightDismiss() {
   let pending: Layer[] = []
   let listening = false
 
+  onScopeDispose(unlisten)
+
   function onPressStart(e: Event) {
     if (!(e.target instanceof Element)) return
 
@@ -108,8 +110,6 @@ export function useLightDismiss() {
     window.removeEventListener('click', onClick, true)
     window.removeEventListener('scroll', onScroll, true)
   }
-
-  onScopeDispose(unlisten)
 
   watchEffect(() => {
     const has_light = store.layers.some((layer) => layer.weight === 'light')

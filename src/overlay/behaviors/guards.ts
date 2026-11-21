@@ -10,6 +10,8 @@ export function useOverlayGuards() {
 
   let esc_armed = false
 
+  onUnmounted(() => shortcuts.dispose())
+
   function closeTop() {
     store.top?.requestClose('esc')
   }
@@ -25,8 +27,6 @@ export function useOverlayGuards() {
     esc_armed = false
     shortcuts.clearScope()
   }
-
-  onUnmounted(() => shortcuts.dispose())
 
   watchEffect(() => {
     if (store.top) armEsc()

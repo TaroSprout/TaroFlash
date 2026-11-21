@@ -200,14 +200,12 @@ export function useAnchoredPlacement(
 
   const palette = computed(() => paletteOf(placement()?.anchor()))
 
-  const frame: AnchoredFrame = {
+  provide(ANCHORED_FRAME_KEY, {
     palette,
     side,
     arrow_at,
     registerLook: (source) => (look_source.value = source)
-  }
-
-  provide(ANCHORED_FRAME_KEY, frame)
+  })
 
   function placed(): Promise<void> {
     if (isPositioned.value) return Promise.resolve()

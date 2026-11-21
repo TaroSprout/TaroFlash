@@ -121,6 +121,7 @@ function useNamer(
 ) {
   const id = next_namer++
 
+  onScopeDispose(() => removeNamer(id))
   function sync([current_names, current_element]: [string[], HTMLElement | null]) {
     if (!current_element || current_names.length === 0) return removeNamer(id)
 
@@ -131,8 +132,6 @@ function useNamer(
     immediate: true,
     flush: 'sync'
   })
-
-  onScopeDispose(() => removeNamer(id))
 }
 
 export function isDockPopoverNamed(name: string): boolean {
@@ -218,11 +217,16 @@ export function useDockPopover(
   const store = useOverlayStore()
   const layer_id = `dock-popover-${name}-${next_popover++}`
   const opener = shallowRef<HTMLElement | null>(null)
+  const placement = useKeyDockedPlacement(name)
 
   const is_open = computed(() => !!store.find(layer_id))
   const is_named = computed(() => isDockPopoverNamed(name))
   const is_unnamed = computed(() => is_open.value && !is_named.value)
-  const placement = useKeyDockedPlacement(name)
+
+  onScopeDispose(() => {
+    removeEntry(name, entry)
+    close()
+  })
 
   function currentOpener(): HTMLElement | undefined {
     const held = opener.value
@@ -277,11 +281,6 @@ export function useDockPopover(
   }
 
   setEntry(name, entry)
-
-  onScopeDispose(() => {
-    removeEntry(name, entry)
-    close()
-  })
 
   watch(() => toValue(panel), syncSurface, { flush: 'sync' })
   watch(is_unnamed, checkNaming)
