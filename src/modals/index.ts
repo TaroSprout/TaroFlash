@@ -22,7 +22,8 @@ export const MODALS: ModalTable = {
   'study-session': {
     load: () => import('@/views/study-session/index.vue').then((module) => module.default),
     placement: dialogCardPlacement('lg'),
-    open_sfx: 'notice.info'
+    open_sfx: 'notice.info',
+    close_sfx: 'dialog.close'
   },
   'deck-settings': {
     load: () => import('@/views/deck-settings').then((module) => module.DeckSettings),
