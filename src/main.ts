@@ -7,12 +7,7 @@ import { PiniaColada, PiniaColadaQueryHooksPlugin } from '@pinia/colada'
 import { i18n } from '@/i18n'
 import { vSfx } from '@/sfx/directive'
 import { useSessionStore } from '@/stores/session'
-import {
-  onNewAccount,
-  onSessionReset,
-  onSessionSignedIn,
-  setSignedInDestination
-} from '@/stores/session-lifecycle'
+import { sessionEvents, setSignedInDestination } from '@/stores/session-lifecycle'
 import { useOverlayStore } from '@/overlay'
 import { clearPersistedSession } from '@/composables/study-session'
 import { consumeReturnDestination } from '@/composables/return-destination'
@@ -77,10 +72,10 @@ function trackSignupCompleted() {
   tracking.trackSignupCompleted()
 }
 
-onSessionSignedIn(closeOverlays)
-onSessionReset(closeOverlays)
-onSessionReset(clearPersistedSession)
-onNewAccount(trackSignupCompleted)
+sessionEvents.signedIn.on(closeOverlays)
+sessionEvents.reset.on(closeOverlays)
+sessionEvents.reset.on(clearPersistedSession)
+sessionEvents.newAccount.on(trackSignupCompleted)
 setSignedInDestination(consumeReturnDestination)
 
 app.directive('sfx', vSfx)

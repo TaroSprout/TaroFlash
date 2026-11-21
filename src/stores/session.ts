@@ -39,12 +39,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQueryCache } from '@pinia/colada'
 import logger from '@/utils/logger'
-import {
-  runNewAccountHandlers,
-  runSessionResetHandlers,
-  runSignedInHandlers,
-  resolveSignedInDestination
-} from '@/stores/session-lifecycle'
+import { resolveSignedInDestination, sessionEvents } from '@/stores/session-lifecycle'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
 
@@ -222,7 +217,7 @@ export const useSessionStore = defineStore('sessionStore', () => {
    */
   function onAuthenticated(): void {
     clearResolved()
-    runSignedInHandlers()
+    sessionEvents.signedIn.emit()
 
     // Wherever they were originally headed before being sent to sign in.
     const destination = resolveSignedInDestination()
@@ -240,7 +235,7 @@ export const useSessionStore = defineStore('sessionStore', () => {
     if (outcome === 'cancelled') return
 
     // Popup leg only: a redirect lands on /auth/callback in a fresh page load.
-    if (await isNewAccountSession()) runNewAccountHandlers()
+    if (await isNewAccountSession()) sessionEvents.newAccount.emit()
 
     onAuthenticated()
   }
@@ -305,7 +300,7 @@ export const useSessionStore = defineStore('sessionStore', () => {
     has_password.value = false
 
     clearResolved()
-    runSessionResetHandlers()
+    sessionEvents.reset.emit()
     clearQueryCache()
     taroPhone.reset()
   }
