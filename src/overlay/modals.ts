@@ -3,6 +3,7 @@ import type { SfxRole } from '@/sfx/roles'
 import { useOverlay } from './open'
 import { focusedOpener } from './opener'
 import type { PlacementOption } from './types'
+import { throwInDev } from '@/utils/throw-in-dev'
 
 export interface ModalRegistry {}
 
@@ -26,7 +27,7 @@ export type ModalTable = Record<ModalKey, ModalEntry>
 type ModalPropsArgs<K extends ModalKey> =
   Record<string, never> extends ModalProps<K> ? [props?: ModalProps<K>] : [props: ModalProps<K>]
 
-let table: ModalTable | undefined
+let table: Partial<ModalTable> = {}
 const loading = new Map<ModalKey, Promise<Component>>()
 const loaded = new Map<ModalKey, Component>()
 
@@ -37,9 +38,11 @@ export function installModals(entries: ModalTable) {
 }
 
 function entryOf(key: ModalKey): ModalEntry {
-  if (!table) throw new Error(`Modal "${String(key)}" opened before installModals()`)
+  const entry = table[key]
 
-  return table[key]
+  if (!entry) throwInDev(`Modal "${String(key)}" opened before installModals()`)
+
+  return entry as ModalEntry
 }
 
 function remember(key: ModalKey, component: Component) {
