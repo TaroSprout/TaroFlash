@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { setActivePinia, createPinia } from 'pinia'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -73,23 +73,9 @@ const { mockIsNewAccountSession, mockTrackSignupCompleted } = vi.hoisted(() => (
   mockTrackSignupCompleted: vi.fn()
 }))
 
-vi.mock('@/composables/tracking', () => ({
-  useTracking: () => ({ trackSignupCompleted: mockTrackSignupCompleted })
-}))
-
 vi.mock('@/stores/notice-store', () => ({ useNoticeStore: () => mockNotice }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key) => key }) }))
 vi.mock('@pinia/colada', () => ({ useQueryCache: () => mockQueryCache }))
-vi.mock('@/overlay/stack', () => ({
-  useOverlayStore: () => ({ closeAll: mockCloseAllModals })
-}))
-vi.mock('@/stores/taro-phone', () => ({ useTaroPhoneStore: () => ({ reset: mockTaroPhoneReset }) }))
-vi.mock('@/composables/study-session/session-persistence', () => ({
-  clearPersistedSession: mockClearPersistedSession
-}))
-vi.mock('@/composables/return-destination', () => ({
-  consumeReturnDestination: mockConsumeReturnDestination
-}))
 
 vi.mock('@/api/session', () => ({
   getSession: mockGetSession,
@@ -120,7 +106,9 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ push: mockPush })
 }))
 
-import { useSessionStore } from '@/stores/session'
+import { useSessionStore, sessionEvents, setSignedInDestination } from '@/stores/session'
+
+let unsubscribers = []
 
 // ── Setup ──────────────────────────────────────────────────────────────────────
 
@@ -162,6 +150,20 @@ beforeEach(() => {
   mockClearPersistedSession.mockReset()
   mockIsNewAccountSession.mockReset()
   mockTrackSignupCompleted.mockReset()
+
+  unsubscribers = [
+    sessionEvents.signedIn.on(mockCloseAllModals),
+    sessionEvents.reset.on(mockCloseAllModals),
+    sessionEvents.reset.on(mockTaroPhoneReset),
+    sessionEvents.reset.on(mockClearPersistedSession),
+    sessionEvents.newAccount.on(mockTrackSignupCompleted)
+  ]
+  setSignedInDestination(mockConsumeReturnDestination)
+})
+
+afterEach(() => {
+  unsubscribers.forEach((unsubscribe) => unsubscribe())
+  setSignedInDestination(() => null)
 })
 
 // ── Tests ──────────────────────────────────────────────────────────────────────
@@ -626,6 +628,25 @@ describe('useSessionStore', () => {
       store.onAuthenticated()
       expect(mockCloseAllModals).toHaveBeenCalledOnce()
       expect(mockPush).toHaveBeenCalledWith({ name: 'dashboard' })
+    })
+
+    test('runs the signed-in handlers before router.push — dialogs close before navigation', () => {
+      const callOrder = []
+      mockCloseAllModals.mockImplementation(() => callOrder.push('closeAll'))
+      mockPush.mockImplementation(() => callOrder.push('push'))
+      const store = useSessionStore()
+      store.onAuthenticated()
+      expect(callOrder).toEqual(['closeAll', 'push'])
+    })
+
+    test('runs a handler registered after setup, and stops once it unsubscribes', () => {
+      const handler = vi.fn()
+      const unsubscribe = sessionEvents.signedIn.on(handler)
+      const store = useSessionStore()
+      store.onAuthenticated()
+      unsubscribe()
+      store.onAuthenticated()
+      expect(handler).toHaveBeenCalledOnce()
     })
 
     // consumes the captured `?next=` destination and pushes it

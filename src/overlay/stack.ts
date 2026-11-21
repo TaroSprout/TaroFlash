@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
-import { computed, markRaw, reactive, type ComputedRef } from 'vue'
+import { computed, markRaw, onScopeDispose, reactive, type ComputedRef } from 'vue'
+import { sessionEvents } from '@/stores/session'
 import type { CloseReason, Layer, LayerInit } from './types'
 
 type OverlayStore = {
@@ -86,6 +87,14 @@ export const useOverlayStore = defineStore('overlay', (): OverlayStore => {
   const mounted = computed(() => layers.filter((layer) => !!layer.mount))
   const top = computed(() => layers.at(-1))
   const top_modal = computed(() => layers.filter((layer) => layer.weight === 'modal').at(-1))
+
+  const removeSignedInHandler = sessionEvents.signedIn.on(closeAll)
+  const removeResetHandler = sessionEvents.reset.on(closeAll)
+
+  onScopeDispose(() => {
+    removeSignedInHandler()
+    removeResetHandler()
+  })
 
   function find(id: string | undefined): Layer | undefined {
     if (!id) return undefined

@@ -1,6 +1,6 @@
 import { dirname, posix } from 'node:path'
 
-const MODULE_TOPS = new Set(['api', 'components', 'composables', 'views'])
+const MODULE_TOPS = new Set(['api', 'components', 'composables', 'stores', 'views'])
 
 const ROOT_MODULES = new Set(['overlay', 'layout-context'])
 

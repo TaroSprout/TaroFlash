@@ -6,7 +6,10 @@ import { createPinia } from 'pinia'
 import { PiniaColada, PiniaColadaQueryHooksPlugin } from '@pinia/colada'
 import { i18n } from '@/i18n'
 import { vSfx } from '@/sfx/directive'
-import { useSessionStore } from '@/stores/session'
+import { sessionEvents, setSignedInDestination, useSessionStore } from '@/stores/session'
+import { clearPersistedSession } from '@/composables/study-session'
+import { consumeReturnDestination } from '@/composables/return-destination'
+import { useTracking } from '@/composables/tracking'
 import { installExternalLinks } from '@/platform/links'
 import { createLayoutContext, openPaintGateAfterFirstRender, pickMeasurer } from '@/layout-context'
 
@@ -56,6 +59,16 @@ app.use(PiniaColada, {
   plugins: [PiniaColadaQueryHooksPlugin({ onError: handleAuthError })],
   mutationOptions: { onError: handleAuthError }
 })
+
+function trackSignupCompleted() {
+  const tracking = useTracking()
+
+  tracking.trackSignupCompleted()
+}
+
+sessionEvents.reset.on(clearPersistedSession)
+sessionEvents.newAccount.on(trackSignupCompleted)
+setSignedInDestination(consumeReturnDestination)
 
 app.directive('sfx', vSfx)
 

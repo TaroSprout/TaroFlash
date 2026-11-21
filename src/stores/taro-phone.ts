@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia'
-import { computed, shallowRef, watch } from 'vue'
+import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import type { OpenOverlayResult } from '@/overlay'
 import type { DockPopover } from '@type/dock'
 import { emitSfx } from '@/sfx/bus'
+import { sessionEvents } from '@/stores/session'
 
 type TaroPhoneBinding = {
   popover: DockPopover
@@ -16,6 +17,10 @@ export const useTaroPhoneStore = defineStore('taro-phone', () => {
   let pending_reopen = false
 
   const is_open = computed(() => binding.value?.popover.is_open.value ?? false)
+
+  const removeResetHandler = sessionEvents.reset.on(reset)
+
+  onScopeDispose(removeResetHandler)
 
   function bind(next: TaroPhoneBinding | null) {
     binding.value = next
