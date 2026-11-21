@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
-import type { OpenOverlayResult } from '@/overlay'
 import type { DockPopover } from '@type/dock'
 import { emitSfx } from '@/sfx/bus'
 import { sessionEvents } from '@/stores/session'
@@ -48,11 +47,11 @@ export const useTaroPhoneStore = defineStore('taro-phone', () => {
     if (binding.value?.is_desktop()) quietly(open)
   }
 
-  function openApp(result: OpenOverlayResult<unknown>) {
+  function openApp(close_promise: Promise<unknown>) {
     pending_reopen = true
     quietly(close)
 
-    void result.result.finally(reopenAfterApp)
+    void close_promise.finally(reopenAfterApp)
   }
 
   function reset() {

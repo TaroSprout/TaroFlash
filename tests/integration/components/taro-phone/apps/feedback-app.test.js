@@ -16,19 +16,20 @@ vi.mock('@/stores/taro-phone', () => ({
   useTaroPhoneStore: () => ({ openApp: mockOpenApp })
 }))
 
-vi.mock('@/composables/feedback/use-feedback-modal', () => ({
-  useFeedbackModal: () => ({ open: mockFeedbackModalOpen })
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: mockFeedbackModalOpen
 }))
 
 describe('FeedbackApp — openApp wiring', () => {
   test('pressing the app launches the feedback modal through phone.openApp', async () => {
-    const modal_result = { response: Promise.resolve(undefined) }
+    const modal_result = Promise.resolve(undefined)
     mockFeedbackModalOpen.mockReturnValueOnce(modal_result)
 
     const wrapper = mount(FeedbackApp)
     await wrapper.find('[data-testid="phone-app"]').trigger('click')
 
-    expect(mockFeedbackModalOpen).toHaveBeenCalledOnce()
+    expect(mockFeedbackModalOpen).toHaveBeenCalledExactlyOnceWith('feedback')
     expect(mockOpenApp).toHaveBeenCalledWith(modal_result)
   })
 })

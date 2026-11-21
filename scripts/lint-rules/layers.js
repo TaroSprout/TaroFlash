@@ -17,7 +17,8 @@ const RANKS = {
   'components/ui-kit': 9,
   'components/layout-kit': 10,
   'components/*': 11,
-  'views/*': 12
+  'views/*': 12,
+  modals: 13
 }
 
 const SHARED_COMPONENTS = new Set(['components/ui-kit', 'components/layout-kit'])

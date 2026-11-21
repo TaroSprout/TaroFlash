@@ -11,8 +11,7 @@ import {
 } from '@/api/lessons'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useAlert } from '@/composables/alert'
-import { useLayerContext } from '@/overlay'
-import { useUploadLessonModal } from '@/composables/audio-reader'
+import { openModal, useLayerContext } from '@/overlay'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import UiButton from '@/components/ui-kit/button.vue'
 import LessonCard from '@/views/audio-reader/lesson-card.vue'
@@ -32,7 +31,6 @@ const router = useRouter()
 const notice = useNoticeStore()
 const { close, dismiss } = useLayerContext()
 const alert = useAlert()
-const upload_modal = useUploadLessonModal()
 const delete_lesson = useDeleteLessonMutation()
 const retry_lesson = useRetryLessonMutation()
 const delete_collection = useDeleteLessonCollectionMutation()
@@ -65,7 +63,7 @@ function onOpenLesson(lesson: Lesson) {
 }
 
 function onUpload() {
-  upload_modal.open(collection_id)
+  openModal('upload-lesson', { collection_id })
 }
 
 async function onRetry(lesson: Lesson) {

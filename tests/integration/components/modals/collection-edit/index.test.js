@@ -46,8 +46,9 @@ vi.mock('@/api/lessons', async (importOriginal) => ({
   useDeleteLessonCollectionMutation: () => ({ mutateAsync: deleteCollectionMutateAsync })
 }))
 
-vi.mock('@/composables/audio-reader/upload-lesson-modal', () => ({
-  useUploadLessonModal: () => ({ open: uploadModalOpenMock })
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: uploadModalOpenMock
 }))
 
 vi.mock('@/stores/notice-store', () => ({
@@ -180,7 +181,7 @@ describe('CollectionEditModal', () => {
     test('collection-edit__upload opens the upload modal with the collection id', async () => {
       const { wrapper } = mountModal({ collection_id: 3 })
       await wrapper.find('[data-testid="collection-edit__upload"]').trigger('click')
-      expect(uploadModalOpenMock).toHaveBeenCalledWith(3)
+      expect(uploadModalOpenMock).toHaveBeenCalledWith('upload-lesson', { collection_id: 3 })
     })
   })
 

@@ -2,15 +2,14 @@
 import { DeckThumbnail } from '@/components/deck'
 import UiButton from '@/components/ui-kit/button.vue'
 import { useI18n } from 'vue-i18n'
-import { useDeckSettingsModal } from '@/composables/deck'
+import { openModal } from '@/overlay'
 
 const { deck } = defineProps<{ deck: Deck }>()
 
 const { t } = useI18n()
-const deck_settings_modal = useDeckSettingsModal()
 
 function onSettingsClicked() {
-  deck_settings_modal.open(deck)
+  openModal('deck-settings', { deck })
 }
 </script>
 

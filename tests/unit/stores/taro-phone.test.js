@@ -57,7 +57,7 @@ describe('useTaroPhoneStore — unbound', () => {
     const store = useTaroPhoneStore()
     const deferred = makeDeferredResult()
 
-    store.openApp(deferred)
+    store.openApp(deferred.result)
     deferred.resolve(undefined)
     await flushPromises()
 
@@ -103,7 +103,7 @@ describe('useTaroPhoneStore — openApp', () => {
     const { store } = boundStore()
     store.open()
 
-    store.openApp(makeDeferredResult())
+    store.openApp(makeDeferredResult().result)
 
     expect(store.is_open).toBe(false)
   })
@@ -113,7 +113,7 @@ describe('useTaroPhoneStore — openApp', () => {
     store.open()
     const deferred = makeDeferredResult()
 
-    store.openApp(deferred)
+    store.openApp(deferred.result)
     deferred.resolve(undefined)
     await flushPromises()
 
@@ -125,7 +125,7 @@ describe('useTaroPhoneStore — openApp', () => {
     store.open()
     const deferred = makeDeferredResult()
 
-    store.openApp(deferred)
+    store.openApp(deferred.result)
     deferred.resolve(undefined)
     await flushPromises()
 
@@ -139,8 +139,8 @@ describe('useTaroPhoneStore — openApp', () => {
     const first = makeDeferredResult()
     const second = makeDeferredResult()
 
-    store.openApp(first)
-    store.openApp(second)
+    store.openApp(first.result)
+    store.openApp(second.result)
     first.resolve(undefined)
     await flushPromises()
     expect(store.is_open).toBe(true)
@@ -168,7 +168,7 @@ describe('useTaroPhoneStore — reset', () => {
     const { store } = boundStore()
     store.open()
     const deferred = makeDeferredResult()
-    store.openApp(deferred)
+    store.openApp(deferred.result)
 
     store.reset()
     deferred.resolve(undefined)
@@ -183,7 +183,7 @@ describe('useTaroPhoneStore — session reset event', () => {
     const { store } = boundStore()
     store.open()
     const deferred = makeDeferredResult()
-    store.openApp(deferred)
+    store.openApp(deferred.result)
     mockEmitSfx.mockClear()
 
     sessionEvents.reset.emit()
@@ -248,7 +248,7 @@ describe('useTaroPhoneStore — sounds', () => {
     store.open()
     mockEmitSfx.mockClear()
 
-    store.openApp(makeDeferredResult())
+    store.openApp(makeDeferredResult().result)
 
     expect(mockEmitSfx).not.toHaveBeenCalled()
   })
@@ -257,7 +257,7 @@ describe('useTaroPhoneStore — sounds', () => {
     const { store } = boundStore()
     store.open()
     const deferred = makeDeferredResult()
-    store.openApp(deferred)
+    store.openApp(deferred.result)
     mockEmitSfx.mockClear()
 
     deferred.resolve(undefined)

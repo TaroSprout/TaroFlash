@@ -133,7 +133,6 @@ onCloseRequest(() => {
 
 /** Early close (close button / backdrop / esc before any review). */
 function onClosed() {
-  emitSfx('dialog.close')
   clearPersistedSession()
   close()
 }

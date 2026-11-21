@@ -11,7 +11,7 @@ import { useQueryCache } from '@pinia/colada'
 import { onRefresh, setRefreshable } from '@/platform/refresh'
 import { useOverlayStore } from '@/overlay'
 import { useRouteTransition } from '@/composables/ui'
-import { useResumeStudySession } from '@/views/study-session'
+import { useResumeStudySession } from '@/composables/study-session'
 import { useMemberStore } from '@/stores/member'
 import PendingDeletionNotice from '@/views/app-shell/pending-deletion-notice.vue'
 

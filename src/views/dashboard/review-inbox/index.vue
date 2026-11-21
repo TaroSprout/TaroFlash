@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ReviewInboxItem from './item.vue'
 import ReviewInboxNavButton from './nav-button.vue'
-import { useStudyModal } from '@/views/study-session'
+import { openModal } from '@/overlay'
 import { useReviewInboxScroll } from './use-scroll'
 import { useReviewInboxTickSfx } from './use-tick-sfx'
 import { emitSfx } from '@/sfx/bus'
@@ -13,7 +13,6 @@ type ReviewInboxProps = {
 
 const { due_decks, editing = false } = defineProps<ReviewInboxProps>()
 
-const study_session = useStudyModal()
 const { items_el, has_overflow, can_scroll_prev, can_scroll_next, prev, next } =
   useReviewInboxScroll(() => due_decks)
 
@@ -25,7 +24,7 @@ function onItemClicked(deck: Deck) {
     return
   }
 
-  study_session.start([deck.id])
+  openModal('study-session', { deck_ids: [deck.id] })
 }
 </script>
 

@@ -3,11 +3,12 @@ import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 
 const { mockOpenSettings } = vi.hoisted(() => ({
-  mockOpenSettings: vi.fn(() => ({ response: Promise.resolve(false) }))
+  mockOpenSettings: vi.fn(() => Promise.resolve(false))
 }))
 
-vi.mock('@/composables/deck/settings-modal', () => ({
-  useDeckSettingsModal: () => ({ open: mockOpenSettings })
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: mockOpenSettings
 }))
 
 const DeckThumbnailStub = defineComponent({
@@ -57,6 +58,8 @@ describe('deck-hero/thumbnail', () => {
     const wrapper = mount({ id: 7 })
     await wrapper.find('[data-testid="deck-thumbnail-stub"]').trigger('click')
     expect(mockOpenSettings).toHaveBeenCalledOnce()
-    expect(mockOpenSettings).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }))
+    expect(mockOpenSettings).toHaveBeenCalledWith('deck-settings', {
+      deck: expect.objectContaining({ id: 7 })
+    })
   })
 })

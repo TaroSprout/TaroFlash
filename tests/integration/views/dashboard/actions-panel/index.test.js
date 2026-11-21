@@ -4,22 +4,18 @@ import { defineComponent, h, nextTick, shallowRef, useAttrs } from 'vue'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { mockStartStudy, mockCreateDeck, mockEmitSfx, mockOpenSettings } = vi.hoisted(() => ({
-  mockStartStudy: vi.fn(),
+const { mockOpenModal, mockCreateDeck, mockEmitSfx } = vi.hoisted(() => ({
+  mockOpenModal: vi.fn(),
   mockCreateDeck: vi.fn(() => Promise.resolve({ id: 1 })),
-  mockEmitSfx: vi.fn(),
-  mockOpenSettings: vi.fn()
+  mockEmitSfx: vi.fn()
 }))
 
 // Module-level, not vi.hoisted, so Vue's shallowRef() is available.
 const mockLayoutAnswer = shallowRef({ layout_mode: 'desktop' })
 
-vi.mock('@/views/study-session/composables/study-modal', () => ({
-  useStudyModal: () => ({ start: mockStartStudy })
-}))
-
-vi.mock('@/composables/settings/use-settings-modal', () => ({
-  useSettingsModal: () => ({ open: mockOpenSettings })
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: mockOpenModal
 }))
 
 vi.mock('@/composables/deck/actions', () => ({
@@ -128,12 +124,11 @@ function mount(due_decks = [], editing_decks = false, has_decks = false, global_
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 beforeEach(() => {
-  mockStartStudy.mockClear()
+  mockOpenModal.mockClear()
   mockCreateDeck.mockClear()
   mockCreateDeck.mockResolvedValue({ id: 1 })
   mockEmitSfx.mockClear()
   mockLayoutAnswer.value = { layout_mode: 'desktop' }
-  mockOpenSettings.mockClear()
 })
 
 describe('DashboardActionsPanel — header', () => {
@@ -178,7 +173,7 @@ describe('DashboardActionsPanel — header', () => {
   test('clicking the polaroid wrapper opens the settings modal on its default tab', async () => {
     const wrapper = mount()
     await wrapper.find('[data-testid="dashboard-actions-panel__polaroid"]').trigger('click')
-    expect(mockOpenSettings).toHaveBeenCalledWith()
+    expect(mockOpenModal).toHaveBeenCalledWith('settings')
   })
 
   test('clicking the polaroid wrapper plays no sound', async () => {
@@ -208,7 +203,9 @@ describe('DashboardActionsPanel — study button', () => {
     ]
     const wrapper = mount(due_decks)
     await wrapper.find('[data-testid="dashboard-actions-panel__study-button"]').trigger('click')
-    expect(mockStartStudy).toHaveBeenCalledWith(due_decks.map((deck) => deck.id))
+    expect(mockOpenModal).toHaveBeenCalledWith('study-session', {
+      deck_ids: due_decks.map((deck) => deck.id)
+    })
   })
 
   test('is disabled while editing_decks is true', () => {

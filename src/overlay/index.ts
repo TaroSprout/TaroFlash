@@ -1,6 +1,15 @@
 export { useLayerContext } from './context'
 export { default as OverlayHost } from './host.vue'
 export { default as OverlayLayer } from './layer.vue'
+export { installModals, openModal, preloadModal, preloadModals } from './modals'
+export type {
+  ModalEntry,
+  ModalKey,
+  ModalProps,
+  ModalRegistry,
+  ModalResult,
+  ModalTable
+} from './modals'
 export { useOverlay } from './open'
 export type { OpenOverlayResult } from './open'
 export { useAnchoredFrame } from './placement/anchored'

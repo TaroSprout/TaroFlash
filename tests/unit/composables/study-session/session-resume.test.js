@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { useResumeStudySession } from '@/views/study-session/composables/session-resume'
+import { useResumeStudySession } from '@/composables/study-session/session-resume'
 import { mountComposable } from '@tests/helpers/mount-composable'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -9,8 +9,9 @@ const { startMock, readPersistedSessionMock } = vi.hoisted(() => ({
   readPersistedSessionMock: vi.fn()
 }))
 
-vi.mock('@/views/study-session/composables/study-modal', () => ({
-  useStudyModal: () => ({ start: startMock })
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: startMock
 }))
 
 vi.mock('@/composables/study-session/session-persistence', () => ({
@@ -68,7 +69,7 @@ describe('useResumeStudySession', () => {
 
     const { unmount } = withSetup(() => useResumeStudySession())
 
-    expect(startMock).toHaveBeenCalledWith([1, 2])
+    expect(startMock).toHaveBeenCalledWith('study-session', { deck_ids: [1, 2] })
     unmount()
   })
 })

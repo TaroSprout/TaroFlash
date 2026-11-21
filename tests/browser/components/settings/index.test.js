@@ -389,22 +389,6 @@ describe('settings app — close-interceptor unsaved-changes guard', () => {
   })
 })
 
-// ── Open / close sfx ──────────────────────────────────────────────────────────
-
-describe('settings app — open/close sfx', () => {
-  test('emits dialog.open on mount', () => {
-    makeWrapper()
-    expect(mockEmitSfx).toHaveBeenCalledWith('dialog.open')
-  })
-
-  test('emits dialog.close on unmount', () => {
-    const wrapper = makeWrapper()
-    mockEmitSfx.mockReset()
-    wrapper.unmount()
-    expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
-  })
-})
-
 // ── member-card avatar edit wiring ────────────────────────────────────────────
 
 describe('settings app — member-card avatar edit wiring', () => {

@@ -9,8 +9,9 @@ const { mockFadeEnter, mockFadeLeave } = vi.hoisted(() => ({
   mockFadeLeave: vi.fn((_el, done) => done?.())
 }))
 
-vi.mock('@/composables/deck/settings-modal', () => ({
-  useDeckSettingsModal: () => ({ open: mockOpenDeckSettings })
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: mockOpenDeckSettings
 }))
 
 const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { value: null } }))
@@ -264,9 +265,10 @@ describe('deck-hero/actions', () => {
     mockUseDeckQuery.mockReturnValue({ data: ref(deck) })
     const wrapper = mount({ deck: { id: 5 }, editor: makeEditor() })
     await appearanceBtn(wrapper).trigger('click')
-    expect(mockOpenDeckSettings).toHaveBeenCalledWith(expect.objectContaining({ id: 5 }), {
-      tab: 'design',
-      side: 'front'
+    expect(mockOpenDeckSettings).toHaveBeenCalledWith('deck-settings', {
+      deck: expect.objectContaining({ id: 5 }),
+      initial_page: 'design',
+      initial_side: 'front'
     })
   })
 
@@ -280,9 +282,10 @@ describe('deck-hero/actions', () => {
     mockUseDeckQuery.mockReturnValue({ data: ref(deck) })
     const wrapper = mount({ deck: { id: 9 } })
     await appearanceBtn(wrapper).trigger('click')
-    expect(mockOpenDeckSettings).toHaveBeenCalledWith(expect.objectContaining({ id: 9 }), {
-      tab: 'design',
-      side: 'front'
+    expect(mockOpenDeckSettings).toHaveBeenCalledWith('deck-settings', {
+      deck: expect.objectContaining({ id: 9 }),
+      initial_page: 'design',
+      initial_side: 'front'
     })
   })
 
