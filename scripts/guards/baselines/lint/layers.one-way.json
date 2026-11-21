@@ -34,7 +34,6 @@
   "src/composables/settings/use-account-access-modal.ts": 1,
   "src/composables/settings/use-settings-modal.ts": 1,
   "src/layout-context/app-frame.vue": 1,
-  "src/stores/session.ts": 4,
   "src/stores/taro-phone.ts": 1,
   "src/utils/animations/paged-reader.ts": 1,
   "src/utils/animations/reader-band.ts": 1,

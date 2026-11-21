@@ -7,6 +7,16 @@ import { PiniaColada, PiniaColadaQueryHooksPlugin } from '@pinia/colada'
 import { i18n } from '@/i18n'
 import { vSfx } from '@/sfx/directive'
 import { useSessionStore } from '@/stores/session'
+import {
+  onNewAccount,
+  onSessionReset,
+  onSessionSignedIn,
+  setSignedInDestination
+} from '@/stores/session-lifecycle'
+import { useOverlayStore } from '@/overlay'
+import { clearPersistedSession } from '@/composables/study-session'
+import { consumeReturnDestination } from '@/composables/return-destination'
+import { useTracking } from '@/composables/tracking'
 import { installExternalLinks } from '@/platform/links'
 import { createLayoutContext, openPaintGateAfterFirstRender, pickMeasurer } from '@/layout-context'
 
@@ -56,6 +66,22 @@ app.use(PiniaColada, {
   plugins: [PiniaColadaQueryHooksPlugin({ onError: handleAuthError })],
   mutationOptions: { onError: handleAuthError }
 })
+
+function closeOverlays() {
+  const overlayStore = useOverlayStore(pinia)
+  overlayStore.closeAll()
+}
+
+function trackSignupCompleted() {
+  const tracking = useTracking()
+  tracking.trackSignupCompleted()
+}
+
+onSessionSignedIn(closeOverlays)
+onSessionReset(closeOverlays)
+onSessionReset(clearPersistedSession)
+onNewAccount(trackSignupCompleted)
+setSignedInDestination(consumeReturnDestination)
 
 app.directive('sfx', vSfx)
 

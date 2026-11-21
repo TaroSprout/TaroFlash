@@ -39,12 +39,14 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQueryCache } from '@pinia/colada'
 import logger from '@/utils/logger'
+import {
+  runNewAccountHandlers,
+  runSessionResetHandlers,
+  runSignedInHandlers,
+  resolveSignedInDestination
+} from '@/stores/session-lifecycle'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
-import { clearPersistedSession } from '@/composables/study-session'
-import { consumeReturnDestination } from '@/composables/return-destination'
-import { useTracking } from '@/composables/tracking'
-import { useOverlayStore } from '@/overlay'
 
 /** Why a session was torn down without the member asking to log out. */
 export type ForceLogoutReason = 'expired' | 'account-deleted'
@@ -63,8 +65,6 @@ export const useSessionStore = defineStore('sessionStore', () => {
   const notice = useNoticeStore()
   const queryCache = useQueryCache()
   const taroPhone = useTaroPhoneStore()
-  const tracking = useTracking()
-  const overlayStore = useOverlayStore()
 
   const user = ref<User | undefined>(undefined)
   const has_password = ref(false)
@@ -222,9 +222,11 @@ export const useSessionStore = defineStore('sessionStore', () => {
    */
   function onAuthenticated(): void {
     clearResolved()
-    overlayStore.closeAll()
+    runSignedInHandlers()
+
     // Wherever they were originally headed before being sent to sign in.
-    router.push(consumeReturnDestination() ?? { name: 'dashboard' })
+    const destination = resolveSignedInDestination()
+    router.push(destination ?? { name: 'dashboard' })
   }
 
   async function signInOAuth(provider: OAuthProvider): Promise<void> {
@@ -238,7 +240,7 @@ export const useSessionStore = defineStore('sessionStore', () => {
     if (outcome === 'cancelled') return
 
     // Popup leg only: a redirect lands on /auth/callback in a fresh page load.
-    if (await isNewAccountSession()) tracking.trackSignupCompleted()
+    if (await isNewAccountSession()) runNewAccountHandlers()
 
     onAuthenticated()
   }
@@ -303,10 +305,9 @@ export const useSessionStore = defineStore('sessionStore', () => {
     has_password.value = false
 
     clearResolved()
-    overlayStore.closeAll()
+    runSessionResetHandlers()
     clearQueryCache()
     taroPhone.reset()
-    clearPersistedSession()
   }
 
   // Trap: an ended session's token keeps working until it is cleared
