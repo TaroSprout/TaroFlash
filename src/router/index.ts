@@ -173,16 +173,23 @@ function modalKeysOf(to: RouteLocationNormalized): ModalKey[] {
   return [...new Set(keys)]
 }
 
-let modal_preload: Promise<unknown> = Promise.resolve()
+type PreloadOutcome = { ok: true } | { ok: false; error: unknown }
+
+let modal_preload: Promise<PreloadOutcome> = Promise.resolve({ ok: true })
 
 router.beforeEach((to) => {
   const keys = modalKeysOf(to)
 
-  modal_preload = preloadModals(keys)
+  modal_preload = preloadModals(keys).then(
+    (): PreloadOutcome => ({ ok: true }),
+    (error: unknown): PreloadOutcome => ({ ok: false, error })
+  )
 })
 
 router.beforeResolve(async () => {
-  await modal_preload
+  const outcome = await modal_preload
+
+  if (!outcome.ok) throw outcome.error
 })
 
 const { trackPageview } = useTracking()
