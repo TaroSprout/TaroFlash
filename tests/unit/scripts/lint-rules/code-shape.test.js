@@ -316,3 +316,72 @@ describe('code-shape/vue-script-order provide of a computed', () => {
     expect(messages[0]).toContain('composables and state statement sits below computed')
   })
 })
+
+describe('code-shape/vue-script-order call fed by a computed', () => {
+  const vue = (source) => lint(source, 'src/components/card.vue')
+  const composable = (body) => lint(`function useThing() {\n${body}\n}`, 'src/composables/x.js')
+
+  test('allows a useX call reading a computed between the computed and functions', () => {
+    expect(
+      composable(`const ref_el = computed(() => 1)\nuseFloating(ref_el)\nfunction go() {}`)
+    ).toEqual([])
+  })
+
+  test('allows a destructured useX result reading a computed after the computed', () => {
+    expect(
+      composable(`const ref_el = computed(() => 1)\nconst { styles } = useFloating(ref_el)`)
+    ).toEqual([])
+  })
+
+  test('allows a useX call whose callback reads a computed after the computed', () => {
+    expect(
+      composable(`const count = computed(() => 1)\nuseDock(() => ({ badge: count.value }))`)
+    ).toEqual([])
+  })
+
+  test('allows a useX call reading a computed through an options object in a .vue file', () => {
+    expect(vue(`const mw = computed(() => [])\nuseFloating(a, b, { middleware: mw })`)).toEqual([])
+  })
+
+  test('allows an awaited useX call reading a computed after the computed', () => {
+    expect(vue(`const id = computed(() => 1)\nconst data = await useFetch(id)`)).toEqual([])
+  })
+
+  test('allows provide of an object literal holding a computed after the computed', () => {
+    expect(composable(`const side = computed(() => 1)\nprovide(key, { side })`)).toEqual([])
+  })
+
+  test('reports a useX call reading a computed placed after a function', () => {
+    const messages = composable(
+      `const ref_el = computed(() => 1)\nfunction go() {}\nuseFloating(ref_el)`
+    )
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('computed statement sits below functions')
+  })
+
+  test('reports a computed placed after a useX call reading an earlier computed', () => {
+    const messages = composable(
+      `const a = computed(() => 1)\nuseFloating(a)\nonMounted(() => {})\nconst b = computed(() => 2)`
+    )
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('computed statement sits below lifecycle')
+  })
+
+  test('does not treat a property named like a computed as reading it', () => {
+    const messages = composable(`const side = computed(() => 1)\nuseThing(obj.side)`)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('composables and state statement sits below computed')
+  })
+
+  test('does not treat an object key named like a computed as reading it', () => {
+    const messages = composable(`const side = computed(() => 1)\nuseThing({ side: 1 })`)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('composables and state statement sits below computed')
+  })
+
+  test('does not move a non-composable call reading a computed', () => {
+    const messages = composable(`const a = computed(() => 1)\nconst r = ref(a)`)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('composables and state statement sits below computed')
+  })
+})
