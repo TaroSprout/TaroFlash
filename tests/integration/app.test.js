@@ -59,6 +59,10 @@ vi.mock('@/sfx/lifecycle', () => ({
   installAudioLifecycle: mockInstallAudioLifecycle
 }))
 
+vi.mock('@/components/dev', () => ({
+  PerfOverlay: { render: () => null }
+}))
+
 // ── Mount helper ──────────────────────────────────────────────────────────────
 
 function mountApp() {
