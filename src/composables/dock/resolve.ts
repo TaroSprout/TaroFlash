@@ -8,7 +8,7 @@ export type DockKey = {
   label: string
   aria_label?: string
   icon_only?: boolean
-  badge?: number | string
+  badge?: number
   palette?: DockPalette
   disabled?: boolean
   loading?: boolean
