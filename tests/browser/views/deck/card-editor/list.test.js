@@ -28,13 +28,13 @@ vi.mock('@/composables/use-reorder-drag', () => ({
   useReorderDrag: useReorderDragMock
 }))
 const { columnState } = vi.hoisted(() => ({ columnState: { roomy: null, useColumnWidth: null } }))
-vi.mock('@/composables/ui/column-width', async () => {
+vi.mock('@/layout-context/column-width', async () => {
   const { ref } = await import('vue')
   columnState.roomy = ref(true)
   const atLeast = vi.fn(() => columnState.roomy)
   columnState.atLeast = atLeast
   columnState.useColumnWidth = vi.fn(() => ({ atLeast }))
-  return { useColumnWidth: columnState.useColumnWidth }
+  return { useColumnWidth: columnState.useColumnWidth, provideColumn: vi.fn() }
 })
 vi.mock('@/utils/animations/list-item', () => ({
   expandListItemIn: vi.fn(),
@@ -113,12 +113,9 @@ describe('CardList (list.vue)', () => {
 
   test('measures its own content column against the md token', () => {
     setupVirtualizer({ items: makeVirtualItems([0]), totalSize: ROW_PITCH })
-    const wrapper = mount({ editor: makeEditor({ cards: [{ id: 1 }], can_reorder: ref(true) }) })
+    mount({ editor: makeEditor({ cards: [{ id: 1 }], can_reorder: ref(true) }) })
 
-    expect(columnState.useColumnWidth).toHaveBeenCalledWith(expect.anything(), 'content')
-    expect(columnState.useColumnWidth.mock.calls[0][0].value).toBe(
-      wrapper.find('[data-testid="card-list"]').element
-    )
+    expect(columnState.useColumnWidth).toHaveBeenCalledWith('content')
     expect(columnState.atLeast).toHaveBeenCalledWith('--column-content-md')
   })
 

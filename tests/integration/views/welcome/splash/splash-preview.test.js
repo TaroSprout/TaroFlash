@@ -9,7 +9,7 @@ const { mockEmitSfx, columnState } = vi.hoisted(() => ({
   columnState: { from_lg: null, atLeast: null, useColumnWidth: null }
 }))
 
-vi.mock('@/composables/ui/column-width', async () => {
+vi.mock('@/layout-context/column-width', async () => {
   const { ref } = await import('vue')
   columnState.from_lg = ref(true)
   columnState.atLeast = vi.fn(() => columnState.from_lg)
@@ -63,10 +63,9 @@ describe('SplashPreview', () => {
     columnState.useColumnWidth.mockClear()
   })
 
-  test('measures its own content column against the lg token', () => {
-    const wrapper = mountSplashPreview()
-    expect(columnState.useColumnWidth).toHaveBeenCalledWith(expect.anything(), 'content')
-    expect(columnState.useColumnWidth.mock.calls[0][0].value).toBe(wrapper.element)
+  test('reads the injected content column against the lg token', () => {
+    mountSplashPreview()
+    expect(columnState.useColumnWidth).toHaveBeenCalledWith('content')
     expect(columnState.atLeast).toHaveBeenCalledWith('--column-content-lg')
   })
 

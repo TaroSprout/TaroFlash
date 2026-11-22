@@ -43,3 +43,11 @@ Object.defineProperty(window, 'matchMedia', {
 })
 
 global.__matchMedia = _matchMediaState
+
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+}

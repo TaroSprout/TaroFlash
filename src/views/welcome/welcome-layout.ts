@@ -1,5 +1,5 @@
-import { computed, inject, provide, type ComputedRef, type InjectionKey, type Ref } from 'vue'
-import { useColumnWidth } from '@/composables/ui'
+import { computed, inject, provide, type ComputedRef, type InjectionKey } from 'vue'
+import type { ColumnWidth } from '@/layout-context'
 import { useMatchMedia } from '@/platform/media-query'
 
 /**
@@ -25,8 +25,8 @@ export const welcomeHeightKey: InjectionKey<ComputedRef<WelcomeHeight>> = Symbol
  * welcome root; sections inject only the axis they care about via
  * `useWelcomeWidth()` / `useWelcomeHeight()`.
  */
-export function provideWelcomeLayout(el: Readonly<Ref<HTMLElement | null>>) {
-  const { atLeast } = useColumnWidth(el, 'content')
+export function provideWelcomeLayout(column: ColumnWidth) {
+  const { atLeast } = column
   const from_xl = atLeast('--column-content-xl')
   const from_sm = atLeast('--column-content-sm')
   const short_height = useMatchMedia('h<md')

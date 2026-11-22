@@ -8,9 +8,9 @@ vi.mock('@/platform/media-query', async () => {
   return m.breakpointMediaMockModule
 })
 
-vi.mock('@/layout-context', async () => {
+vi.mock('@/layout-context', async (importOriginal) => {
   const { viewport } = await import('@tests/helpers/viewport')
-  return { useViewport: () => viewport }
+  return { ...(await importOriginal()), useViewport: () => viewport }
 })
 
 const placement = ref('center')

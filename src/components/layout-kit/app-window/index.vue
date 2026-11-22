@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Trap: the root renders full-width — every caller sets its own width cap on non-mobile screens
 // Docking fires on either axis — running out of width or height, no distinction between them. A docked window drops whatever height its caller set and its body stops scrolling; the `overlay-surface` sheet it sits in is then the only scroller, and the body collapses to its content instead.
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { coverBindings } from '@/utils/cover'
 import {
@@ -13,6 +13,7 @@ import {
 } from './surface'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
+import { provideColumn } from '@/layout-context'
 
 type WindowPatternConfig = {
   palette?: PaletteName
@@ -47,6 +48,10 @@ const {
 } = defineProps<AppWindowProps>()
 
 const { t } = useI18n()
+
+const body_column = useTemplateRef<HTMLElement>('body-column')
+
+provideColumn(body_column, 'window')
 
 const slots = defineSlots<{
   sidebar?(): any
@@ -200,6 +205,7 @@ function railSurfaceCornerClass() {
         ></div>
 
         <div
+          ref="body-column"
           data-testid="app-window__body"
           data-column="window"
           :data-scroll-body="scroll_body || undefined"

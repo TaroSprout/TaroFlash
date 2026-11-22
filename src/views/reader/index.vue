@@ -7,8 +7,7 @@ import { useReaderProgress } from './composables/reader-progress'
 import { usePagination } from './composables/pagination'
 import { usePageAudioSync } from './composables/reader-sync'
 import { useReaderLocator } from './composables/reader-locator'
-import { useResizeFreeze } from './composables/resize-freeze'
-import { useReaderLayout } from './composables/reader-layout'
+import { useReaderFrame } from './composables/reader-frame'
 import { useReaderPhase } from './composables/reader-phase'
 import { useReaderPageContent } from './composables/page-content'
 import { useWordSelection, type WordRange } from '@/composables/audio-reader'
@@ -78,13 +77,12 @@ const measure_width = ref(0)
 // What the measure is cached under: the layout it measures at.
 const measure_key = ref('')
 
-const { viewport_width, viewport_height, stage } = useResizeFreeze({
+const { viewport_width, viewport_height, stage, layout } = useReaderFrame({
   viewport,
   layers: () => [surface.value, dock.value],
   phase: () => phase.value
 })
 
-const layout = useReaderLayout({ width: viewport_width, height: viewport_height, el: viewport })
 // On desktop the controls show the settings as a popover; the sheet is mobile's.
 const is_mobile = computed(() => layout.value.mode === 'phone')
 const two_page = computed(() => layout.value.two_page)
@@ -233,6 +231,7 @@ watch(layout, reflowLayout, { immediate: true })
 
 <template>
   <section
+    ref="reader-column"
     data-testid="reader"
     data-column="reader"
     class="relative"

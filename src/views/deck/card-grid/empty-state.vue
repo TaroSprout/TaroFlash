@@ -4,9 +4,9 @@ import UiDropdownButton, {
   type DropdownOption
 } from '@/components/ui-kit/dropdown-button/index.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
-import { computed, inject, useTemplateRef } from 'vue'
+import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useColumnWidth } from '@/composables/ui'
+import { useColumnWidth } from '@/layout-context'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import type { CardGridSize } from '@/composables/card'
 import { useEditorSurface } from '@/views/deck/composables'
@@ -27,8 +27,7 @@ const { t } = useI18n()
 const surface = useEditorSurface()
 const shell = inject(deckViewShellKey, null)
 
-const root = useTemplateRef<HTMLElement>('root')
-const is_roomy = useColumnWidth(root, 'content').atLeast('--column-content-sm')
+const is_roomy = useColumnWidth('content').atLeast('--column-content-sm')
 
 const skeleton_size = computed<CardGridSize>(() => size ?? (is_roomy.value ? 'md' : 'base'))
 
@@ -44,11 +43,7 @@ function onCreateButtonSelect(option: DropdownOption) {
 </script>
 
 <template>
-  <div
-    ref="root"
-    data-testid="card-grid-empty"
-    class="relative w-full flex justify-center desktop:flex-1"
-  >
+  <div data-testid="card-grid-empty" class="relative w-full flex justify-center desktop:flex-1">
     <card-grid-skeleton
       aria-hidden="true"
       :shimmer="false"

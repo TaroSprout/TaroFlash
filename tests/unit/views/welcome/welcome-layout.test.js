@@ -9,12 +9,7 @@ import {
   provideWelcomeLayout
 } from '@/views/welcome/welcome-layout'
 
-const { shortHeight, useColumnWidthMock } = vi.hoisted(() => ({
-  shortHeight: { value: null },
-  useColumnWidthMock: vi.fn()
-}))
-
-vi.mock('@/composables/ui/column-width', () => ({ useColumnWidth: useColumnWidthMock }))
+const { shortHeight } = vi.hoisted(() => ({ shortHeight: { value: null } }))
 
 vi.mock('@/platform/media-query', () => ({
   useMatchMedia: (query) => (query === 'h<md' ? shortHeight.value : ref(false))
@@ -22,12 +17,12 @@ vi.mock('@/platform/media-query', () => ({
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
-const root = ref(null)
+const atLeastMock = vi.fn()
 
 function withProvideLayout(composable) {
   let result
   const app = mountComposable(() => {
-    result = composable(root)
+    result = composable({ width: ref(0), atLeast: atLeastMock })
   })
   return [result, app]
 }
@@ -40,8 +35,8 @@ beforeEach(() => {
   atLeastRefs['--column-content-xl'] = ref(true)
   atLeastRefs['--column-content-sm'] = ref(true)
   shortHeight.value = ref(false)
-  useColumnWidthMock.mockReset()
-  useColumnWidthMock.mockImplementation(() => ({ atLeast: (token) => atLeastRefs[token] }))
+  atLeastMock.mockReset()
+  atLeastMock.mockImplementation((token) => atLeastRefs[token])
 })
 
 function setTier({ xl, sm }) {
@@ -53,9 +48,10 @@ function setTier({ xl, sm }) {
 
 describe('provideWelcomeLayout', () => {
   describe('width computed', () => {
-    test('measures the content column of the root element', () => {
+    test('reads the xl and sm tokens off the column handle it is given', () => {
       withProvideLayout(provideWelcomeLayout)[1].unmount()
-      expect(useColumnWidthMock).toHaveBeenCalledWith(root, 'content')
+      expect(atLeastMock).toHaveBeenCalledWith('--column-content-xl')
+      expect(atLeastMock).toHaveBeenCalledWith('--column-content-sm')
     })
 
     test('is "desktop" when the content column reaches the xl token', () => {
