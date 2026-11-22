@@ -1,15 +1,7 @@
 <script setup lang="ts">
-import {
-  computed,
-  onMounted,
-  provide,
-  ref,
-  useTemplateRef,
-  watch,
-  type ComponentPublicInstance
-} from 'vue'
+import { computed, onMounted, provide, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import DeckAside from './deck-aside.vue'
+import DeckRail from './deck-rail.vue'
 import DeckSaveButton from './deck-save-button.vue'
 import { deckSettingsCloseKey } from './layout'
 import { useWindowChrome } from './window-chrome'
@@ -23,7 +15,6 @@ import {
 import type { WindowLayout } from '@/components/layout-kit/paged-window'
 import { useAlert } from '@/composables/alert'
 import { useLayerContext } from '@/overlay'
-import { PinnedPreview as DeckPinnedPreview } from '@/components/deck'
 import PagedWindow, {
   type PagedWindowGroup,
   type Page
@@ -81,9 +72,12 @@ const active_page = ref<ActivePage | null>(initial_page ?? null)
 const pager = useTemplateRef<{ layout_mode: WindowLayout; displayed_page: string }>('pager')
 const active_page_ref = useTemplateRef<{ onChromeBack?: () => boolean }>('active_page_ref')
 
-const preview_el = useTemplateRef<HTMLElement>('preview_el')
-const aside_instance = useTemplateRef<ComponentPublicInstance>('aside_instance')
-const aside_el = computed(() => aside_instance.value?.$el as HTMLElement | undefined)
+const rail = useTemplateRef<{ preview_el: HTMLElement | null; aside_el: HTMLElement | undefined }>(
+  'rail'
+)
+
+const preview_el = computed(() => rail.value?.preview_el ?? null)
+const aside_el = computed(() => rail.value?.aside_el)
 
 const chrome = useWindowChrome(preview_el, aside_el)
 
@@ -221,41 +215,13 @@ watch([preview_el, aside_el], ([preview]) => {
     </template>
 
     <template v-if="layout_mode !== 'phone'" #rail>
-      <div data-testid="deck-settings__rail" class="flex flex-1 flex-col items-end gap-8 pb-8">
-        <div class="pt-6 pr-(--window-px)">
-          <div
-            ref="preview_el"
-            data-testid="deck-settings__pinned-preview"
-            :data-tucked="chrome.is_tucked.value"
-            :class="chrome.is_tucked.value && 'pointer-events-none'"
-          >
-            <deck-pinned-preview
-              :cover="editor.draft.cover_config"
-              :card_attributes="editor.draft.card_attributes"
-              :side="visible_side"
-              :tucked="chrome.is_tucked.value"
-              :front_text="editor.preview_front_text.value"
-              :back_text="editor.preview_back_text.value"
-              :cover_editing="displayed_page === 'design'"
-              :cover_image="editor.cover_image"
-              hover_lift
-              @update:side="onPreviewSide"
-            />
-          </div>
-        </div>
-
-        <div
-          data-testid="deck-settings__aside-track"
-          class="flex w-92 flex-1 flex-col overflow-x-clip"
-        >
-          <deck-aside
-            ref="aside_instance"
-            data-testid="deck-settings__aside"
-            class="flex-1"
-            :class="layout_mode === 'tablet' ? 'pr-22' : 'px-8'"
-          />
-        </div>
-      </div>
+      <deck-rail
+        ref="rail"
+        :tucked="chrome.is_tucked.value"
+        :side="visible_side"
+        :cover_editing="displayed_page === 'design'"
+        @update:side="onPreviewSide"
+      />
     </template>
   </paged-window>
 </template>
