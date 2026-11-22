@@ -65,6 +65,8 @@ const check: GuardCheck = {
   id: 'no-dead-data-selector',
   description:
     'A data-attribute selector must have at least one writer for that attribute name in src/**.',
+  why: 'A data-attribute selector that nothing writes is dead styling or dead logic, and it misstates which states a component exposes.',
+  fix: 'Delete the selector, or point it at the attribute the component really writes; a state that needs styling gets its data-attribute written by the component that owns that state.',
   run(): Violation[] {
     const files = trackedFiles('src').filter((file) => SCANNED_FILES.test(file))
     const sources = new Map(files.map((file) => [file, readRepoFile(file)]))

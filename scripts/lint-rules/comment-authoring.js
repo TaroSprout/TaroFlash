@@ -109,7 +109,7 @@ const singleLineBodyComment = {
           const inBody = bodies.some(([from, to]) => from <= start && end <= to)
           if (inBody && !DECLARATION.test(nextCodeLine(source.text, end))) {
             context.report({
-              message: `${run.length} consecutive // lines inside a function body, where the shape is one. Cut it to a single line.`,
+              message: `${run.length} consecutive // lines inside a function body, where the shape is one. Cut it to a single line, or extract the block into a function whose name says what the comment did.`,
               loc: run[0].loc
             })
           }

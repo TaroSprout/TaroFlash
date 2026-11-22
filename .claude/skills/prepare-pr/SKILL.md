@@ -201,7 +201,7 @@ vp lint
 pnpm type-check
 ```
 
-- Why `pnpm type-check` and not `vp check`: [`toolchain → The type-check gate`](../../rules/toolchain.md#the-type-check-gate).
+- Why `pnpm type-check` and not `vp check`: [`toolchain → The pre-push gate`](../../rules/toolchain.md#the-pre-push-gate).
 - If all clean → continue to the push.
 - If they report errors → fix them. Most lint hits are mechanical (unused import left by a refactor, `prefer-const`, missing return); `vp lint --fix` / `vp fmt <path>` handle the auto-fixable ones — name the paths you touched, per [`FE-formatting`](../../rules/FE-formatting.md). Type errors after a refactor are usually moved/renamed symbols or a changed signature — chase them to the changed call sites.
 - Re-run both until clean. Commit the fixes onto the branch with a `fix(<scope>):` or `chore(<scope>):` Conventional Commit (or amend into the commit that introduced the issue if it hasn't been pushed yet and belongs there) so the fix rides with the work it corrects.

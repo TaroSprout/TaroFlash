@@ -56,6 +56,8 @@ function unknownGenerated(): Violation[] {
 const check: GuardCheck = {
   id: 'generated-files-fresh',
   description: 'Committed *.gen.* files match what their generator emits',
+  why: 'A *.gen.* file is pure generator output, so a hand edit is lost on the next regeneration and the real source of truth drifts.',
+  fix: 'Change the generator or its input and rerun the generator script the violation names; a new generated file gets a generator registered in this check, never a hand-written body.',
   run: () => {
     const stale = GENERATORS.map(staleViolation).filter(
       (violation): violation is Violation => violation !== null

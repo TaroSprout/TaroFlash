@@ -124,7 +124,7 @@ const noNestedCallArgument = {
           context.report({
             node: inner,
             message:
-              "Assign this nested call to a named local before passing it, instead of calling it inside another call's argument list."
+              'Assign this nested call to a named local before passing it, so each step reads and debugs on its own line.'
           })
         }
       }

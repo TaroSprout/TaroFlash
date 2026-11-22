@@ -66,7 +66,7 @@ const publicEntry = {
       if (root === null || moduleOf(importerPath) === root || isEntry(target, root)) return
       context.report({
         node,
-        message: `${source.value} reaches inside ${root}. Import from ${root.replace(/^src/, '@')} (its index file) instead.`
+        message: `${source.value} reaches inside ${root}, coupling to internals it is free to move. Import from ${root.replace(/^src/, '@')} (its index file) instead.`
       })
     }
 
