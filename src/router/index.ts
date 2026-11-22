@@ -112,12 +112,7 @@ const router = createRouter({
           component: Dashboard,
           meta: {
             refreshable: true,
-            modals: [
-              'deck-settings',
-              'collection-create',
-              'collection-edit',
-              'upload-lesson'
-            ]
+            modals: ['deck-settings', 'collection-create', 'collection-edit', 'upload-lesson']
           }
         },
         {
