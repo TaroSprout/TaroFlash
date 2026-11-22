@@ -3,6 +3,7 @@ import { computed, provide, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppWindow, { type AppWindowProps } from '@/components/layout-kit/app-window/index.vue'
 import DirectoryPage, { type DirectoryPageGroup } from './directory-page.vue'
+import SidebarTabs from './sidebar-tabs.vue'
 import { useWindowLayout, windowLayoutKey } from './layout'
 import { usePageTransition } from './page-transition'
 import type { OptionsPanelEntry } from '@/components/ui-kit/options-panel/index.vue'
@@ -10,8 +11,6 @@ import { emitSfx } from '@/sfx/bus'
 import type { SfxOptions } from '@/sfx/roles'
 import { useLayerContext, type SpacingPoint } from '@/overlay'
 import uid from '@/utils/uid'
-import UiButton from '@/components/ui-kit/button.vue'
-import UiIcon from '@/components/ui-kit/icon.vue'
 
 export type Page = {
   label: string
@@ -36,6 +35,7 @@ type PagedWindowFrameProps = Pick<
 export type PagedWindowProps = PagedWindowFrameProps & {
   pages?: Page[]
   groups?: PagedWindowGroup[]
+  phone_below: SpacingPoint
   sidebar_above: SpacingPoint
   between?: () => void | Promise<void>
   sfx?: SfxOptions
@@ -53,6 +53,7 @@ const {
   show_close_button = true,
   header_border = 'wave',
   scroll_body = false,
+  phone_below,
   sidebar_above,
   between,
   sfx = {},
@@ -61,7 +62,7 @@ const {
 
 const { t } = useI18n()
 
-const { dismiss, placement } = useLayerContext()
+const { dismiss } = useLayerContext()
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -81,7 +82,7 @@ defineSlots<{
 
 const active = defineModel<string | null>('active', { default: null })
 
-const { layout_mode, window_px } = useWindowLayout({ placement, sidebar_above })
+const { layout_mode, window_px } = useWindowLayout({ phone_below, sidebar_above })
 provide(windowLayoutKey, layout_mode)
 
 const outlet = useTemplateRef<HTMLElement>('outlet')
@@ -90,7 +91,6 @@ const { nav_direction, onPageEnter, onPageLeave } = usePageTransition(layout_mod
 })
 
 const panel_id = `paged-window__panel--${uid()}`
-const page_id_prefix = `paged-window__page--${uid()}--`
 
 const has_sidebar = computed(() => layout_mode.value === 'desktop')
 const sidebar_pages = computed(() => (pages ?? []).filter((page) => page.sidebar !== false))
@@ -130,10 +130,6 @@ defineExpose({ layout_mode, displayed_page, has_sidebar })
 function toEntry(value: string): OptionsPanelEntry {
   const page = page_by_value.value.get(value)
   return { value, label: page?.label ?? value, icon: page?.icon, danger: page?.danger }
-}
-
-function pageId(value: string) {
-  return `${page_id_prefix}${value}`
 }
 
 function onFrameClose() {
@@ -182,51 +178,14 @@ function onDirectoryNavigate(value: string) {
     </template>
 
     <template v-if="has_sidebar" #sidebar>
-      <div
-        data-testid="paged-window__sidebar"
-        data-station="panel"
-        class="flex flex-col gap-10 p-4.5 shrink-0 bg-surface"
-      >
-        <ui-button
-          data-testid="paged-window__close-button"
-          icon-left="close"
-          icon-only
-          :aria-label="t('app-window.close-label')"
-          @press="dismiss()"
-        />
-
-        <div
-          data-testid="paged-window__tabs"
-          role="tablist"
-          aria-orientation="vertical"
-          class="flex flex-col gap-2"
-        >
-          <button
-            v-for="page in sidebar_pages"
-            :id="pageId(page.value)"
-            :key="page.value"
-            type="button"
-            role="tab"
-            data-testid="paged-window__tab"
-            :aria-selected="page.value === displayed_page"
-            :aria-controls="panel_id"
-            :tabindex="page.value === displayed_page ? 0 : -1"
-            :data-active="page.value === displayed_page"
-            :data-palette="page.danger ? 'danger' : undefined"
-            :class="[
-              'text-left py-3 px-4 rounded-4 flex items-center gap-3 cursor-pointer data-[active=false]:hover:[&_svg]:scale-120 data-[active=false]:hover:[&_svg]:rotate-6 [&_svg]:transition-transform [&_svg]:duration-75 focus:outline-none',
-              page.danger
-                ? 'text-(--color-accent-text) hover:bg-(--color-accent)/10 data-[active=true]:bg-(--color-accent) data-[active=true]:text-(--color-on-accent)'
-                : 'text-ink data-[active=true]:bg-(--color-accent) data-[active=true]:text-(--color-on-accent) hover:bg-(--color-raised) hover:text-(--color-ink)'
-            ]"
-            v-sfx="page.value === displayed_page ? {} : { hover: sfx.hover ?? 'ui.hover' }"
-            @click="selectPage(page.value)"
-          >
-            <ui-icon v-if="page.icon" :src="page.icon" class="w-6 h-6" />
-            {{ page.label }}
-          </button>
-        </div>
-      </div>
+      <sidebar-tabs
+        :pages="sidebar_pages"
+        :displayed_page="displayed_page"
+        :panel_id="panel_id"
+        :sfx="sfx"
+        @close="dismiss()"
+        @select="selectPage"
+      />
     </template>
 
     <div

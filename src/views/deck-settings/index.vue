@@ -191,6 +191,7 @@ watch([preview_el, aside_el], ([preview]) => {
     ]"
     :pages="pages"
     :groups="groups"
+    phone_below="208"
     sidebar_above="240"
     :stretch_page="is_full_bleed"
     :pattern_config="{ pattern: 'endless-clouds' }"

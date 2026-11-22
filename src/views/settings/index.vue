@@ -148,6 +148,7 @@ watch(layout_mode, (mode) => {
     ]"
     :pages="pages"
     :groups="groups"
+    phone_below="224"
     sidebar_above="256"
     :pattern_config="{ pattern: 'diagonal-stripes', pattern_size: '48px', pattern_opacity: '0.15' }"
     v-model:active="active_page"
