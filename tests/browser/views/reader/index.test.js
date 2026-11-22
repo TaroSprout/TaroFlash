@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { setActivePinia, createPinia } from 'pinia'
+import { createTestingPinia } from '@pinia/testing'
 import { PHONE, resetViewport, setViewport } from '@tests/helpers/viewport'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import ReaderView from '@/views/reader/index.vue'
@@ -175,7 +175,10 @@ function mountReader({
   const wrapper = shallowMount(ReaderView, {
     props: { collectionId: '1', lessonId: '2' },
     attachTo: document.body,
-    global: { stubs: { Teleport: false, transition: false, Layer: false, ...stubs } }
+    global: {
+      plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
+      stubs: { Teleport: false, transition: false, Layer: false, ...stubs }
+    }
   })
   mounted.push(wrapper)
   return wrapper
@@ -186,7 +189,6 @@ const settingsSheet = () => document.querySelector('[data-testid="reader__settin
 
 beforeEach(() => {
   is_wide.value = false
-  setActivePinia(createPinia())
   resetViewport()
   setViewport(PHONE)
   mountOverlayLayers()
