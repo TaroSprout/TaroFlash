@@ -87,6 +87,29 @@ function finishRatchet(snapshot: BaselineSnapshot): void {
   process.exit(1)
 }
 
+async function runCheck(check: GuardCheck, update: boolean, tallies: Tally[]): Promise<boolean> {
+  if (update && check.update) {
+    await runUpdate(check)
+    return false
+  }
+
+  const violations = await check.run()
+
+  if (update) {
+    writeBaseline(check.id, violations)
+    out(`${check.id}: baseline written (${violations.length} violations)`)
+    return false
+  }
+
+  tallies.push(tallyOf(check.id, violations))
+  const { over, stale } = diffBaseline(readBaseline(check.id), violations)
+
+  for (const { file, allowed, found } of over) reportOver(check, file, allowed, found)
+  for (const { file, allowed, actual } of stale) reportStale(check.id, file, allowed, actual)
+
+  return over.length > 0 || stale.length > 0
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2)
   const ratchet = args.includes('--ratchet')
@@ -97,32 +120,11 @@ async function main(): Promise<void> {
   let failed = false
   const tallies: Tally[] = []
 
-  for (const check of checks) {
-    if (update && check.update) {
-      await runUpdate(check)
-      continue
-    }
-
-    const violations = await check.run()
-
-    if (update) {
-      writeBaseline(check.id, violations)
-      out(`${check.id}: baseline written (${violations.length} violations)`)
-      continue
-    }
-
-    tallies.push(tallyOf(check.id, violations))
-    const { over, stale } = diffBaseline(readBaseline(check.id), violations)
-
-    for (const { file, allowed, found } of over) {
-      failed = true
-      reportOver(check, file, allowed, found)
-    }
-
-    for (const { file, allowed, actual } of stale) {
-      failed = true
-      reportStale(check.id, file, allowed, actual)
-    }
+  try {
+    for (const check of checks) failed = (await runCheck(check, update, tallies)) || failed
+  } catch (error) {
+    if (snapshot) restoreBaselines(snapshot)
+    throw error
   }
 
   if (snapshot) finishRatchet(snapshot)
