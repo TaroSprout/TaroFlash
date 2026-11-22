@@ -54,7 +54,7 @@ describe('run', () => {
     const result = sandbox.run()
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('baseline allows 2 but only 0 remain')
-    expect(result.stderr).toContain('run.ts one --update-baseline')
+    expect(result.stderr).toContain('run.ts one --ratchet')
   })
 
   it('--update-baseline writes sorted count baselines and exits 0', () => {
@@ -214,5 +214,67 @@ describe('run', () => {
     const result = sandbox.run()
     expect(result.status).not.toBe(0)
     expect(result.stderr).toContain('one.ts must declare a non-empty why and fix')
+  })
+
+  describe('--ratchet', () => {
+    const SEED = 'scripts/guards/baselines/seed.json'
+    const ONE = 'scripts/guards/baselines/one.json'
+    const growing = (files = ['a.ts', 'a.ts']) => ({ one: fakeCheck('one', files) })
+
+    it('lowers a count like a normal update and exits 0', () => {
+      const sandbox = createSandbox({ customChecks: growing(['a.ts']) })
+      sandbox.write(ONE, '{"a.ts":3}')
+      const result = sandbox.run('--ratchet')
+      expect(result.status).toBe(0)
+      expect(sandbox.read(ONE)).toBe('{\n  "a.ts": 1\n}\n')
+    })
+
+    it('refuses a grown count, restores every baseline, and prints the growth', () => {
+      const sandbox = createSandbox({ customChecks: growing() })
+      sandbox.write(ONE, '{"a.ts":1}')
+      sandbox.write(SEED, '{"z.ts":4}')
+      const result = sandbox.run('--ratchet')
+      expect(result.status).toBe(1)
+      expect(result.stderr).toContain('Ratchet refused')
+      expect(result.stderr).toContain(`${ONE}: a.ts allows 2, base allowed 1`)
+      expect(sandbox.read(ONE)).toBe('{"a.ts":1}')
+      expect(sandbox.read(SEED)).toBe('{"z.ts":4}')
+    })
+
+    it('refuses a brand-new baseline file and deletes it', () => {
+      const sandbox = createSandbox({ customChecks: growing(['a.ts']) })
+      sandbox.write(SEED, '{}')
+      const result = sandbox.run('--ratchet')
+      expect(result.status).toBe(1)
+      expect(result.stderr).toContain(`${ONE}: a.ts allows 1, base allowed 0`)
+      expect(sandbox.exists(ONE)).toBe(false)
+      expect(sandbox.read(SEED)).toBe('{}')
+    })
+
+    it("rolls back growth written by a check's own update()", () => {
+      const update = `,\n  update: () => { writeFileSync('scripts/guards/baselines/custom.json', '{"a.ts":5}'); return ['custom.json'] }`
+      const check = `import { writeFileSync } from 'node:fs'\n${fakeCheck('one', [], update)}`
+      const sandbox = createSandbox({ customChecks: { one: check } })
+      sandbox.write('scripts/guards/baselines/custom.json', '{"a.ts":1}')
+      const result = sandbox.run('--ratchet')
+      expect(result.status).toBe(1)
+      expect(result.stderr).toContain('custom.json: a.ts allows 5, base allowed 1')
+      expect(sandbox.read('scripts/guards/baselines/custom.json')).toBe('{"a.ts":1}')
+    })
+
+    it('wins over --update-baseline when both are passed', () => {
+      const sandbox = createSandbox({ customChecks: growing() })
+      sandbox.write(SEED, '{}')
+      const result = sandbox.run('--update-baseline', '--ratchet')
+      expect(result.status).toBe(1)
+      expect(sandbox.exists(ONE)).toBe(false)
+    })
+
+    it('leaves --update-baseline free to grow a baseline', () => {
+      const sandbox = createSandbox({ customChecks: growing() })
+      sandbox.write(SEED, '{}')
+      expect(sandbox.run('--update-baseline').status).toBe(0)
+      expect(sandbox.exists(ONE)).toBe(true)
+    })
   })
 })
