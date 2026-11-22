@@ -83,7 +83,7 @@ const SearchBarStub = defineComponent({
   setup: () => () => h('div', { 'data-testid': 'search-bar-stub' })
 })
 
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import Actions from '@/views/deck/deck-hero/actions.vue'
 import { settleFrames } from '@tests/helpers/settle'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'

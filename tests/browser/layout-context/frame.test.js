@@ -6,7 +6,7 @@ import { nextTick } from 'vue'
 import { createLayoutContext } from '@/layout-context/context'
 import Frame from '@/layout-context/frame.vue'
 import { dockGeometry } from '@/layout-context/dock-geometry'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { measurementOf } from '@tests/helpers/layout-measurement'
 
 let wrapper
