@@ -146,7 +146,7 @@ function checkScriptOrder(context, statements, options) {
 
     context.report({
       node: statement,
-      message: `This ${SCRIPT_GROUPS[group]} statement sits below ${SCRIPT_GROUPS[highest]}; keep the script groups in order: ${SCRIPT_GROUPS.join(', ')}.`
+      message: `This ${SCRIPT_GROUPS[group]} statement sits below ${SCRIPT_GROUPS[highest]}. Move it up into its group so every script reads in one fixed order: ${SCRIPT_GROUPS.join(', ')}.`
     })
   }
 }

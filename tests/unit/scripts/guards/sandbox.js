@@ -99,9 +99,13 @@ export function createSandbox({
       }
     },
     run(...args) {
+      return this.runIn({}, ...args)
+    },
+    runIn(env, ...args) {
       const result = spawnSync('node', ['scripts/guards/run.ts', ...args], {
         cwd: root,
-        encoding: 'utf8'
+        encoding: 'utf8',
+        env: { ...process.env, GITHUB_ACTIONS: '', ...env }
       })
       return { status: result.status, stdout: result.stdout, stderr: result.stderr }
     },

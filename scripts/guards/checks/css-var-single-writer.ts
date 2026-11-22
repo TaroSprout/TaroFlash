@@ -36,6 +36,8 @@ const check: GuardCheck = {
   id: 'css-var-single-writer',
   description:
     'Every frame/dock/header geometry custom property is written by exactly one file; a property written in several files reports every write site.',
+  why: 'Each frame, dock, header, content, and lane geometry variable has one owning file, so its value never depends on which stylesheet or script wrote it last.',
+  fix: 'Keep the write in the file that owns that geometry and make every other site read the variable; a site needing a different value gets its own variable published by the owner, never a second write.',
   run() {
     const files = trackedFiles('src/**/*.css', 'src/**/*.vue', 'src/**/*.ts')
     const byName = new Map<string, Write[]>()

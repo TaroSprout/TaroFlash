@@ -80,6 +80,8 @@ const check: GuardCheck = {
   id: 'lint-allowlist-counts',
   description:
     'Each lint allowlist entry holds exactly the number of violations its file still has.',
+  why: 'A lint allowlist records the exact debt per file, so a new violation cannot hide in slack a fixed one left behind.',
+  fix: "Over the count: refactor the new lint violations away as the rule's own message directs, never grow the allowlist. Under the count: run node scripts/guards/run.ts lint-allowlist-counts --update-baseline to lock in the drop.",
   run: () => {
     const allowlists = readLintAllowlists()
     const actual = countsByRule(fullLint(), new Set(allowlists.map(({ rule }) => rule)))

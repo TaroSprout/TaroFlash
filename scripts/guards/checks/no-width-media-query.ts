@@ -40,6 +40,8 @@ const check: GuardCheck = {
   id: 'no-width-media-query',
   description:
     'No viewport-width media queries, width media strings, viewport breakpoint variants, or viewport width reads',
+  why: 'Layout responds to the container and column it sits in, read through the layout context, never to the viewport width.',
+  fix: 'Swap the media query or breakpoint variant for a container-width variant or the column tokens, and replace a viewport width read with the layout context value.',
   run() {
     const found: Violation[] = []
     const files = trackedFiles('src').filter((file) => /\.(css|vue|ts)$/.test(file))

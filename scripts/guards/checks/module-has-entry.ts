@@ -17,6 +17,8 @@ function moduleEntries(files: string[]): Map<string, boolean> {
 const check: GuardCheck = {
   id: 'module-has-entry',
   description: 'Every module folder has an index file that outside code imports it through.',
+  why: 'A module folder is imported only through its index file, so its public surface is one file and its internals stay free to move.',
+  fix: 'Add an index.ts at the module root that re-exports exactly what outside code imports.',
   run(): Violation[] {
     const modules = moduleEntries(trackedFiles('src/**'))
     return [...modules]

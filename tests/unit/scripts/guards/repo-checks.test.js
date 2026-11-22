@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { cleanupSandboxes, createSandbox } from './sandbox.js'
@@ -190,6 +190,25 @@ describe('module-has-entry', () => {
         'src/components/ui-kit/button/a.vue': 'x'
       })
     ).toEqual([])
+  })
+})
+
+describe('every check', () => {
+  const CHECKS = resolve(REPO, 'scripts/guards/checks')
+  const names = readdirSync(CHECKS).filter((name) => name.endsWith('.ts'))
+  const explanationOf = (name) => {
+    const code = `const { default: check } = await import('./scripts/guards/checks/${name}')\nconsole.log(JSON.stringify({ why: check.why, fix: check.fix }))`
+    const result = spawnSync('node', ['--input-type=module', '-e', code], {
+      cwd: REPO,
+      encoding: 'utf8'
+    })
+    return JSON.parse(result.stdout)
+  }
+
+  it.each(names)('%s declares a non-empty why and fix', (name) => {
+    const { why, fix } = explanationOf(name)
+    expect(why.trim()).not.toBe('')
+    expect(fix.trim()).not.toBe('')
   })
 })
 
