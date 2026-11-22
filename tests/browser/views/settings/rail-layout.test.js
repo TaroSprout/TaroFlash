@@ -119,4 +119,24 @@ describe('settings window in a sheet-height setting under real layout', () => {
     expect(account_info.height).toBeGreaterThan(0)
     expect(account_info.top).toBeGreaterThanOrEqual(preview.bottom)
   })
+
+  test('the window keeps its designed height in a sheet, whatever the page holds', async () => {
+    await page.viewport(...TABLET_SHEET_VIEWPORT)
+    await vi.waitFor(() => expect(window.innerWidth).toBe(TABLET_SHEET_VIEWPORT[0]))
+    measurer = createWebMeasurer()
+    createLayoutContext(measurer)
+
+    wrapper = mountInSheet()
+    await flushPromises()
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="settings-container"]').dataset.layout).toBe(
+        'tablet'
+      )
+    )
+    await flushPromises()
+
+    const designed_height = 187 * 4
+
+    expect(box('settings-container').height).toBeGreaterThanOrEqual(designed_height)
+  })
 })
