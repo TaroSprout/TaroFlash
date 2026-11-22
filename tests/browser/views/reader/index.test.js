@@ -74,14 +74,13 @@ vi.mock('@/composables/audio-reader/word-selection', () => ({
 
 const { is_wide } = vi.hoisted(() => ({ is_wide: { value: false } }))
 
-vi.mock('@/composables/ui/column-width', async () => {
+vi.mock('@/layout-context/column-width', async () => {
   const { computed } = await import('vue')
-  return {
-    useColumnWidth: () => ({
-      width: { value: 0 },
-      atLeast: () => computed(() => is_wide.value)
-    })
-  }
+  const column = () => ({
+    width: { value: 0 },
+    atLeast: () => computed(() => is_wide.value)
+  })
+  return { useColumnWidth: column, provideColumn: column }
 })
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────

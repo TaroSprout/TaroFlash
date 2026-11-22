@@ -8,11 +8,7 @@ const { mockTakeSnapshot, mockRevealSnapshot, mockScaleSnapshot } = vi.hoisted((
   mockRevealSnapshot: vi.fn(() => Promise.resolve())
 }))
 
-const { column } = vi.hoisted(() => ({ column: { width: null, useColumnWidth: null } }))
-
-vi.mock('@/composables/ui/column-width', () => ({
-  useColumnWidth: (...args) => column.useColumnWidth(...args)
-}))
+const column = { width: null }
 
 vi.mock('@/utils/animations/reader-freeze', () => ({
   takeSnapshot: mockTakeSnapshot,
@@ -51,7 +47,6 @@ beforeEach(() => {
   )
   FakeResizeObserver.instances = []
   column.width = ref(0)
-  column.useColumnWidth = vi.fn(() => ({ width: column.width }))
 })
 
 afterEach(() => {
@@ -84,7 +79,12 @@ function withResizeFreeze({ viewport_el, ready = ref(true), loaded = ref(true) }
 
   const host = createApp({
     setup() {
-      result = useResizeFreeze({ viewport, layers: () => [layer, null], phase: () => phase.value })
+      result = useResizeFreeze({
+        viewport,
+        column_width: column.width,
+        layers: () => [layer, null],
+        phase: () => phase.value
+      })
       const phase = useReaderPhase({
         loaded,
         laid_out: ready,
@@ -103,12 +103,6 @@ function withResizeFreeze({ viewport_el, ready = ref(true), loaded = ref(true) }
 }
 
 describe('useResizeFreeze', () => {
-  test('reads the width from the reader column of the viewport', () => {
-    const { viewport } = withResizeFreeze({ viewport_el: makeEl(500, 800) })
-
-    expect(column.useColumnWidth).toHaveBeenCalledWith(viewport, 'reader')
-  })
-
   test('a change in the column width alone starts a freeze', async () => {
     const viewport_el = makeEl(500, 800)
     const { viewport_width, stage } = withResizeFreeze({ viewport_el })
