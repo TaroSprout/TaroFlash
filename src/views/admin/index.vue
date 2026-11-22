@@ -60,7 +60,7 @@ function onBack() {
     :data-layout="layout_mode"
     :class="[
       layout_mode === 'desktop' ? 'w-268!' : 'w-full! max-w-240',
-      layout_mode !== 'phone' && 'h-205'
+      layout_mode !== 'phone' && 'h-205 min-h-205'
     ]"
     :title="t('admin.header.title')"
     :pages="pages"
