@@ -1,5 +1,10 @@
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
+import type en_us from '@/locales/en-us.json'
+
+export type MessageKey = keyof typeof en_us
+
+export type Copy = MessageKey | { key: MessageKey; params: Record<string, unknown> }
 
 /**
  * The app's single i18n instance. Lives in its own module so non-component
@@ -25,6 +30,15 @@ export const i18n = createI18n({
  */
 export function t(key: string, named: Record<string, unknown> = {}): string {
   return i18n.global.t(key, named)
+}
+
+export function translate(copy: Copy): string
+export function translate(copy: Copy | undefined): string | undefined
+export function translate(copy: Copy | undefined): string | undefined {
+  if (copy === undefined) return undefined
+  if (typeof copy === 'string') return t(copy)
+
+  return t(copy.key, copy.params)
 }
 
 /** The active locale tag, for Intl formatters outside a component. */

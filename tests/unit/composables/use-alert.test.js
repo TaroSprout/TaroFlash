@@ -144,4 +144,37 @@ describe('useAlert', () => {
       expect(mockOpen.mock.calls[0][1].placement).toBeUndefined()
     })
   })
+
+  describe('Copy translation', () => {
+    test('translates title, message, confirmLabel and cancelLabel keys', () => {
+      const { warn } = useAlert()
+      warn({
+        title: 'ui-kit.alert.title-default',
+        message: 'ui-kit.alert.message-default',
+        confirmLabel: 'ui-kit.alert.continue',
+        cancelLabel: 'ui-kit.alert.cancel'
+      })
+      expect(mockOpen.mock.calls[0][1].props).toEqual(
+        expect.objectContaining({
+          title: 'Continue?',
+          message: 'Are you sure you want to continue?',
+          confirmLabel: 'Continue',
+          cancelLabel: 'Cancel'
+        })
+      )
+    })
+
+    test('translates a key + params message', () => {
+      const { info } = useAlert()
+      info({ message: { key: 'admin.color-tuner.change.recolor', params: { name: 'Sky' } } })
+      expect(mockOpen.mock.calls[0][1].props.message).toBe('Recolored Sky')
+    })
+
+    test('leaves omitted copy fields undefined', () => {
+      const { warn } = useAlert()
+      warn({ title: 'ui-kit.alert.title-default' })
+      expect(mockOpen.mock.calls[0][1].props.message).toBeUndefined()
+      expect(mockOpen.mock.calls[0][1].props.cancelLabel).toBeUndefined()
+    })
+  })
 })

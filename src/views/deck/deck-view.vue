@@ -9,7 +9,6 @@ import {
   selectMode,
   type DeckMode
 } from '@/views/deck/composables/deck-mode'
-import { useI18n } from 'vue-i18n'
 import { useNoticeStore } from '@/stores/notice-store'
 import DeckHero from '@/views/deck/deck-hero/index.vue'
 import DeckShell from './deck-shell.vue'
@@ -44,7 +43,6 @@ const { id: deck_id } = defineProps<{
   id: string
 }>()
 
-const { t } = useI18n()
 const notice = useNoticeStore()
 const id = toRef(() => Number(deck_id))
 
@@ -137,7 +135,7 @@ function openImportSources() {
 }
 
 watch(deck_query.error, (err) => {
-  if (err) notice.error(t('deck-view.load-error'))
+  if (err) notice.error('deck-view.load-error')
 })
 </script>
 

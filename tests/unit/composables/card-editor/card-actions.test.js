@@ -3,11 +3,10 @@ import { ref } from 'vue'
 import { card } from '@tests/fixtures/card'
 import { fakeModes, spies } from '@tests/helpers/spies'
 
-const { modalOpenMock, alertWarnMock, emitSfxMock, mockT } = vi.hoisted(() => ({
+const { modalOpenMock, alertWarnMock, emitSfxMock } = vi.hoisted(() => ({
   modalOpenMock: vi.fn(),
   alertWarnMock: vi.fn(),
-  emitSfxMock: vi.fn(),
-  mockT: vi.fn((key) => key)
+  emitSfxMock: vi.fn()
 }))
 
 const { mockPopDeckIn, mockPopDeckOut } = vi.hoisted(() => ({
@@ -25,9 +24,6 @@ const { mockUseAllCardsInDeckQuery, mockShareFile, mockCardsToCsv } = vi.hoisted
   mockCardsToCsv: vi.fn(() => 'csv-body')
 }))
 
-vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: mockT })
-}))
 vi.mock('@/composables/alert', () => ({ useAlert: () => ({ warn: alertWarnMock }) }))
 vi.mock('@/overlay/open', () => ({
   useOverlay: () => ({ open: modalOpenMock })
@@ -143,7 +139,6 @@ describe('useCardActions', () => {
     emitSfxMock.mockReset()
     mockNotice.error.mockReset()
     mockNotice.success.mockReset()
-    mockT.mockClear()
     mockShareFile.mockReset().mockResolvedValue('shared')
     mockCardsToCsv.mockReset().mockReturnValue('csv-body')
     mockUseAllCardsInDeckQuery.mockReset()
@@ -560,8 +555,10 @@ describe('useCardActions', () => {
         'text/csv',
         anchor
       )
-      expect(mockT).toHaveBeenCalledWith('toast.success.cards-exported', { count: 3 })
-      expect(mockNotice.success).toHaveBeenCalledWith('toast.success.cards-exported')
+      expect(mockNotice.success).toHaveBeenCalledWith({
+        key: 'toast.success.cards-exported',
+        params: { count: 3 }
+      })
     })
 
     test('does not toast when the share sheet is dismissed', async () => {
@@ -679,7 +676,10 @@ describe('useCardActions', () => {
 
       await actions.onExportSelection()
 
-      expect(mockT).toHaveBeenCalledWith('toast.success.cards-exported', { count: 2 })
+      expect(mockNotice.success).toHaveBeenCalledWith({
+        key: 'toast.success.cards-exported',
+        params: { count: 2 }
+      })
     })
 
     test('passes the anchor through to the share sheet in normal and select-all mode', async () => {

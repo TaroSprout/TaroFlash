@@ -262,7 +262,7 @@ describe('CollectionEditModal', () => {
       await flushPromises()
 
       expect(noticeErrorMock).toHaveBeenCalledWith(
-        "Couldn't delete that lesson. Try again.",
+        'collection-view.delete-error',
         expect.objectContaining({ variant: 'panel' })
       )
     })
@@ -291,7 +291,7 @@ describe('CollectionEditModal', () => {
       await flushPromises()
 
       expect(noticeErrorMock).toHaveBeenCalledWith(
-        "Couldn't restart that lesson. Try again.",
+        'collection-view.retry-error',
         expect.objectContaining({ variant: 'panel' })
       )
     })
@@ -329,7 +329,7 @@ describe('CollectionEditModal', () => {
       await flushPromises()
 
       expect(noticeErrorMock).toHaveBeenCalledWith(
-        "Couldn't delete that collection. Try again.",
+        'lesson-collections.section.delete-error',
         expect.objectContaining({ variant: 'panel' })
       )
       expect(closeMock).not.toHaveBeenCalled()
@@ -352,7 +352,7 @@ describe('CollectionEditModal', () => {
       lessonsErrorRef.value = new Error('network down')
       await flushPromises()
 
-      expect(noticeErrorMock).toHaveBeenCalledWith("Couldn't load these lessons. Please try again.")
+      expect(noticeErrorMock).toHaveBeenCalledWith('collection-view.lessons-load-error')
       wrapper.unmount()
     })
   })

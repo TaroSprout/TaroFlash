@@ -1,4 +1,3 @@
-import { useI18n } from 'vue-i18n'
 import { CheckoutModal as Checkout } from '@/components/billing'
 import { useAlert } from '@/composables/alert'
 import { dialogCardPlacement, useOverlay } from '@/overlay'
@@ -11,7 +10,6 @@ import { useCan } from '@/composables/can'
  * the subscription Checkout modal on confirm.
  */
 export function useCardImageGate() {
-  const { t } = useI18n()
   const alert = useAlert()
   const { open } = useOverlay()
   const can = useCan()
@@ -25,9 +23,9 @@ export function useCardImageGate() {
     if (can.useCardImages.value) return true
 
     const confirmed = await alert.warn({
-      title: t('errors.card-images-paid.title'),
-      message: t('errors.card-images-paid.message'),
-      confirmLabel: t('errors.card-images-paid.upgrade-cta')
+      title: 'errors.card-images-paid.title',
+      message: 'errors.card-images-paid.message',
+      confirmLabel: 'errors.card-images-paid.upgrade-cta'
     }).response
 
     if (!confirmed) return false

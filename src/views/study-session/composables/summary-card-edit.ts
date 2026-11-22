@@ -1,5 +1,4 @@
 import { computed, ref, type Ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useCardMutations } from '@/composables/card'
 import { useNoticeStore } from '@/stores/notice-store'
 import type { StudyCard } from './session-engine'
@@ -16,7 +15,6 @@ export function useSummaryCardEdit(
   cards: Ref<StudyCard[]>,
   updateCard: (card_id: number, values: Partial<Card>) => void
 ) {
-  const { t } = useI18n()
   const notice = useNoticeStore()
   const editing_card_id = ref<number | null>(null)
   const saving = ref(false)
@@ -44,7 +42,7 @@ export function useSummaryCardEdit(
       await mutations.saveCard(card, values)
       updateCard(card.id, values)
     } catch {
-      notice.error(t('toast.error.card-save-failed'))
+      notice.error('toast.error.card-save-failed')
     } finally {
       saving.value = false
     }

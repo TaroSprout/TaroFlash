@@ -1,5 +1,4 @@
 import { ref, type InjectionKey, type Ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAlert } from '@/composables/alert'
 import { useNoticeStore } from '@/stores/notice-store'
@@ -24,7 +23,6 @@ export const memberDangerActionsKey = Symbol(
  * so any tab can call the same handler without re-wiring emit chains.
  */
 export function useMemberDangerActions(close: () => void): MemberDangerActions {
-  const { t } = useI18n()
   const alert = useAlert()
   const notice = useNoticeStore()
   const router = useRouter()
@@ -34,9 +32,9 @@ export function useMemberDangerActions(close: () => void): MemberDangerActions {
 
   async function onDeleteAccount() {
     const confirmed = await alert.warn({
-      title: t('alert.delete-account.title'),
-      message: t('alert.delete-account.message'),
-      confirmLabel: t('alert.delete-account.confirm'),
+      title: 'alert.delete-account.title',
+      message: 'alert.delete-account.message',
+      confirmLabel: 'alert.delete-account.confirm',
       confirmAudio: 'card.delete'
     }).response
 
@@ -48,7 +46,7 @@ export function useMemberDangerActions(close: () => void): MemberDangerActions {
       await requestAccountDeletion()
     } catch {
       // The account is marked deleted before Stripe runs, so a failure here leaves it fully live.
-      notice.error(t('toast.error.account-delete-failed'))
+      notice.error('toast.error.account-delete-failed')
       return
     } finally {
       deleting_account.value = false
@@ -57,11 +55,11 @@ export function useMemberDangerActions(close: () => void): MemberDangerActions {
     // The server-side revoke doesn't clear this tab's still-usable local token.
     await session.discardRevokedSession()
 
-    notice.success(t('toast.success.account-deleted'), {
+    notice.success('toast.success.account-deleted', {
       variant: 'panel',
       closable: false,
       actions: [
-        { label: t('alert.delete-account.notice-action'), onClick: () => {}, closesOnClick: true }
+        { label: 'alert.delete-account.notice-action', onClick: () => {}, closesOnClick: true }
       ],
       onDismiss: () => {
         close()

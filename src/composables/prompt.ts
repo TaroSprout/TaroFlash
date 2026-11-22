@@ -1,15 +1,16 @@
 import { useOverlay } from '@/overlay'
 import prompt from '@/components/ui-kit/prompt.vue'
 import type { SfxRole } from '@/sfx/roles'
+import { translate, type Copy } from '@/i18n'
 
 type PromptArgs = {
-  title: string
-  message?: string
-  label?: string
-  placeholder?: string
+  title: Copy
+  message?: Copy
+  label?: Copy
+  placeholder?: Copy
   initialValue?: string
-  confirmLabel: string
-  cancelLabel?: string
+  confirmLabel: Copy
+  cancelLabel?: Copy
   maxLength?: number
   openAudio?: SfxRole
   cancelAudio?: SfxRole
@@ -28,11 +29,30 @@ export function usePrompt() {
   const { open } = useOverlay()
 
   function ask(args: PromptArgs) {
-    const { openAudio = 'notice.error', cancelAudio = 'dialog.dismiss', ...props } = args
+    const {
+      openAudio = 'notice.error',
+      cancelAudio = 'dialog.dismiss',
+      title,
+      message,
+      label,
+      placeholder,
+      confirmLabel,
+      cancelLabel,
+      ...props
+    } = args
+
+    const copy = {
+      title: translate(title),
+      message: translate(message),
+      label: translate(label),
+      placeholder: translate(placeholder),
+      confirmLabel: translate(confirmLabel),
+      cancelLabel: translate(cancelLabel)
+    }
 
     const { result } = open<string>(prompt, {
       open_sfx: openAudio,
-      props: { cancelAudio, ...props }
+      props: { cancelAudio, ...copy, ...props }
     })
 
     return { response: result }

@@ -35,6 +35,20 @@ describe('scrollHandleEnter', () => {
     )
   })
 
+  test('with fade off, grows the thumb without tweening opacity', () => {
+    scrollHandleEnter(el, done, { fade: false })
+
+    const opts = mockFrom.mock.calls[0][1]
+    expect(opts).not.toHaveProperty('opacity')
+    expect(opts['--thumb-overhang']).toBe('0px')
+  })
+
+  test('with fade explicitly on, still fades from 0', () => {
+    scrollHandleEnter(el, done, { fade: true })
+
+    expect(mockFrom.mock.calls[0][1].opacity).toBe(0)
+  })
+
   test('leaves the resting width and opacity to the stylesheet', () => {
     scrollHandleEnter(el, done)
 

@@ -34,7 +34,7 @@ async function onSave() {
     return
   }
 
-  notice.error(t('toast.error.deck-save-failed'))
+  notice.error('toast.error.deck-save-failed')
 }
 
 function onReset() {

@@ -36,9 +36,9 @@ import {
 } from '@/api/session'
 import { useRouter } from 'vue-router'
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useQueryCache } from '@pinia/colada'
 import logger from '@/utils/logger'
+import type { MessageKey } from '@/i18n'
 import { resolveSignedInDestination } from './destination'
 import { sessionEvents } from './events'
 import { useNoticeStore } from '@/stores/notice-store'
@@ -46,7 +46,10 @@ import { useNoticeStore } from '@/stores/notice-store'
 /** Why a session was torn down without the member asking to log out. */
 export type ForceLogoutReason = 'expired' | 'account-deleted'
 
-const FORCE_LOGOUT_COPY: Record<ForceLogoutReason, { message: string; sub_message?: string }> = {
+const FORCE_LOGOUT_COPY: Record<
+  ForceLogoutReason,
+  { message: MessageKey; sub_message?: MessageKey }
+> = {
   expired: { message: 'session.expired-error' },
   'account-deleted': {
     message: 'member.account-deleted',
@@ -56,7 +59,6 @@ const FORCE_LOGOUT_COPY: Record<ForceLogoutReason, { message: string; sub_messag
 
 export const useSessionStore = defineStore('sessionStore', () => {
   const router = useRouter()
-  const { t } = useI18n()
   const notice = useNoticeStore()
   const queryCache = useQueryCache()
 
@@ -133,7 +135,7 @@ export const useSessionStore = defineStore('sessionStore', () => {
       await supaLogout()
     } catch (e: any) {
       logger.error(`Error logging out: ${e.message}`)
-      notice.error(t('session.logout-error'))
+      notice.error('session.logout-error')
       return
     } finally {
       logging_out_intentionally = false
@@ -182,14 +184,12 @@ export const useSessionStore = defineStore('sessionStore', () => {
     const copy = FORCE_LOGOUT_COPY[reason]
 
     reset()
-    notice.warn(t(copy.message), {
-      subMessage: copy.sub_message ? t(copy.sub_message) : undefined,
+    notice.warn(copy.message, {
+      subMessage: copy.sub_message,
       variant: 'panel',
       persist: true,
       closable: false,
-      actions: [
-        { label: t('session.expired-error-action'), onClick: () => {}, closesOnClick: true }
-      ],
+      actions: [{ label: 'session.expired-error-action', onClick: () => {}, closesOnClick: true }],
       onDismiss: () => router.push({ name: 'welcome' })
     })
 
@@ -227,7 +227,7 @@ export const useSessionStore = defineStore('sessionStore', () => {
     const outcome = await supaSignInOAuth(provider)
 
     if (outcome === 'error') {
-      notice.error(t('login-dialog.errors.generic'))
+      notice.error('login-dialog.errors.generic')
       return
     }
 

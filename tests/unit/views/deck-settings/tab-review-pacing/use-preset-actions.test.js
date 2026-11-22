@@ -116,9 +116,14 @@ describe('usePresetActions — other_follower_count', () => {
     const { onDelete } = usePresetActions(pacing, editor)
     await onDelete()
 
-    const t_call = mockT.mock.calls.find(([key]) => key === 'alert.delete-preset.message')
-    expect(t_call[1]).toBe(1)
-    expect(t_call[2]).toEqual({ named: { name: MEMBER_PRESET.name, count: 1 } })
+    expect(mockAlert.warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: {
+          key: 'alert.delete-preset.message',
+          params: { name: MEMBER_PRESET.name, count: 1 }
+        }
+      })
+    )
   })
 
   test('reports 0 when the preset has no other followers besides the edited deck', async () => {
@@ -130,8 +135,14 @@ describe('usePresetActions — other_follower_count', () => {
     const { onDelete } = usePresetActions(pacing, editor)
     await onDelete()
 
-    const t_call = mockT.mock.calls.find(([key]) => key === 'alert.delete-preset.message')
-    expect(t_call[1]).toBe(0)
+    expect(mockAlert.warn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: {
+          key: 'alert.delete-preset.message',
+          params: { name: MEMBER_PRESET.name, count: 0 }
+        }
+      })
+    )
   })
 })
 

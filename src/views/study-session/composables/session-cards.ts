@@ -1,5 +1,4 @@
 import { onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useSessionBootstrapQuery, useCardsByIdsQuery } from '@/api/cards'
 import { useNoticeStore } from '@/stores/notice-store'
 import { readPersistedSession, type PersistedSession } from '@/composables/study-session'
@@ -29,7 +28,6 @@ type UseSessionCardsOptions = {
  * still come from the bootstrap (its card list is ignored on restore).
  */
 export function useSessionCards({ deckIds, seed, restore, onMissingDeck }: UseSessionCardsOptions) {
-  const { t } = useI18n()
   const notice = useNoticeStore()
 
   const loading = ref(true)
@@ -99,10 +97,10 @@ export function useSessionCards({ deckIds, seed, restore, onMissingDeck }: UseSe
   /** Bootstrap fetch failed — stop the spinner and offer a retry via a blocking panel. */
   function _handleLoadFailure() {
     loading.value = false
-    notice.error(t('study-session.load-error'), {
-      subMessage: t('study-session.load-error-sub'),
+    notice.error('study-session.load-error', {
+      subMessage: 'study-session.load-error-sub',
       variant: 'panel',
-      actions: [{ label: t('notice.retry-label'), onClick: load, closesOnClick: true }]
+      actions: [{ label: 'notice.retry-label', onClick: load, closesOnClick: true }]
     })
   }
 

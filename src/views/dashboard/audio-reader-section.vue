@@ -31,7 +31,7 @@ async function onCreate() {
 }
 
 watch(collections_error, (err) => {
-  if (err) notice.error(t('lesson-collections.section.load-error'))
+  if (err) notice.error('lesson-collections.section.load-error')
 })
 </script>
 

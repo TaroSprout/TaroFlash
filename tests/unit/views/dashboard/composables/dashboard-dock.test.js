@@ -8,7 +8,8 @@ const { mockUseDockDeclaration, mockStart, mockCreateNewDeck, creatingDeck } = v
   creatingDeck: { value: false }
 }))
 
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async (importOriginal) => ({
+  ...(await importOriginal()),
   useI18n: () => ({ t: (key) => key })
 }))
 

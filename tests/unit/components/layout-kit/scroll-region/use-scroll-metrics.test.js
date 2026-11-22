@@ -401,3 +401,92 @@ describe('useScrollMetrics — cleanup', () => {
     removeSpy.mockRestore()
   })
 })
+
+describe('useScrollMetrics — scrolling', () => {
+  const SCROLL_IDLE_MS = 1000
+
+  test('starts out not scrolling', async () => {
+    const setup = await withSetup(() => useScrollMetrics(ref(makeElement())))
+    unmount = setup.unmount
+
+    expect(setup.result.scrolling.value).toBe(false)
+  })
+
+  test('an element scroll event flips scrolling on, and it drops after the idle window', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const el = makeElement({ clientHeight: 100, scrollHeight: 300 })
+    const setup = await withSetup(() => useScrollMetrics(ref(el)))
+    unmount = setup.unmount
+
+    el.dispatchEvent(new Event('scroll'))
+    expect(setup.result.scrolling.value).toBe(true)
+
+    await vi.advanceTimersByTimeAsync(SCROLL_IDLE_MS - 1)
+    expect(setup.result.scrolling.value).toBe(true)
+
+    await vi.advanceTimersByTimeAsync(1)
+    expect(setup.result.scrolling.value).toBe(false)
+  })
+
+  test('a further scroll event restarts the idle window', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const el = makeElement({ clientHeight: 100, scrollHeight: 300 })
+    const setup = await withSetup(() => useScrollMetrics(ref(el)))
+    unmount = setup.unmount
+
+    el.dispatchEvent(new Event('scroll'))
+    await vi.advanceTimersByTimeAsync(600)
+    el.dispatchEvent(new Event('scroll'))
+    await vi.advanceTimersByTimeAsync(600)
+
+    expect(setup.result.scrolling.value).toBe(true)
+
+    await vi.advanceTimersByTimeAsync(400)
+
+    expect(setup.result.scrolling.value).toBe(false)
+  })
+
+  test('a page target reports scrolling from window scroll events', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const setup = await withSetup(() => useScrollMetrics(ref('html')))
+    unmount = setup.unmount
+
+    window.dispatchEvent(new Event('scroll'))
+    expect(setup.result.scrolling.value).toBe(true)
+
+    await vi.advanceTimersByTimeAsync(SCROLL_IDLE_MS)
+
+    expect(setup.result.scrolling.value).toBe(false)
+  })
+
+  test('swapping the target resets scrolling and stops the old element reporting it', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const first = makeElement({ clientHeight: 100, scrollHeight: 300 })
+    const target = ref(first)
+    const setup = await withSetup(() => useScrollMetrics(target))
+    unmount = setup.unmount
+
+    first.dispatchEvent(new Event('scroll'))
+    expect(setup.result.scrolling.value).toBe(true)
+
+    target.value = makeElement({ clientHeight: 100, scrollHeight: 300 })
+    await nextTick()
+    expect(setup.result.scrolling.value).toBe(false)
+
+    first.dispatchEvent(new Event('scroll'))
+    expect(setup.result.scrolling.value).toBe(false)
+  })
+
+  test('unmounting mid-scroll resets scrolling and clears the idle timer', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const el = makeElement({ clientHeight: 100, scrollHeight: 300 })
+    const setup = await withSetup(() => useScrollMetrics(ref(el)))
+
+    el.dispatchEvent(new Event('scroll'))
+    expect(vi.getTimerCount()).toBeGreaterThan(0)
+    setup.unmount()
+
+    expect(setup.result.scrolling.value).toBe(false)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})

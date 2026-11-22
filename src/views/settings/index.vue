@@ -105,10 +105,10 @@ onCloseRequest(async () => {
   if (!editor.is_dirty.value) return true
 
   const { response } = alert.warn({
-    title: t('settings.unsaved-alert.title'),
-    message: t('settings.unsaved-alert.message'),
-    confirmLabel: t('settings.unsaved-alert.confirm'),
-    cancelLabel: t('settings.unsaved-alert.cancel')
+    title: 'settings.unsaved-alert.title',
+    message: 'settings.unsaved-alert.message',
+    confirmLabel: 'settings.unsaved-alert.confirm',
+    cancelLabel: 'settings.unsaved-alert.cancel'
   })
   return await response
 })
@@ -148,6 +148,7 @@ watch(layout_mode, (mode) => {
     ]"
     :pages="pages"
     :groups="groups"
+    phone_below="224"
     sidebar_above="256"
     :pattern_config="{ pattern: 'diagonal-stripes', pattern_size: '48px', pattern_opacity: '0.15' }"
     v-model:active="active_page"

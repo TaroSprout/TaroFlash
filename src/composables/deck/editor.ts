@@ -1,5 +1,4 @@
 import { computed, ref, watch, type InjectionKey } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useUpsertDeckMutation, useDeleteDeckMutation } from '@/api/decks'
 import { useFirstCardInDeckQuery } from '@/api/cards'
 import { useResetDeckReviewsMutation } from '@/api/reviews'
@@ -48,7 +47,6 @@ export function useDeckEditor(deck?: Deck) {
   const active_side = ref<CardSide>('cover')
   const title_error = ref<string>()
 
-  const { t } = useI18n()
   const notice = useNoticeStore()
   const deck_actions = deck?.id ? undefined : useDeckActions()
   const upsert_mutation = useUpsertDeckMutation()
@@ -83,8 +81,8 @@ export function useDeckEditor(deck?: Deck) {
       const cause = err instanceof Error ? err.cause : undefined
       notice.error(
         cause === 'insert'
-          ? t('toast.error.cover-image-save-failed')
-          : t('toast.error.cover-image-upload-failed')
+          ? 'toast.error.cover-image-save-failed'
+          : 'toast.error.cover-image-upload-failed'
       )
       return null
     }
