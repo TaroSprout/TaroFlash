@@ -1,4 +1,3 @@
-import { useI18n } from 'vue-i18n'
 import { useCardMutations } from '@/composables/card'
 import { useCardPrompts } from '@/composables/card-prompts'
 import { useNoticeStore } from '@/stores/notice-store'
@@ -16,7 +15,6 @@ type UseSummaryCardActionsOptions = {
  * Reuses the same shared prompts / write seam so the dialogs and copy match.
  */
 export function useSummaryCardActions({ onRemoved }: UseSummaryCardActionsOptions) {
-  const { t } = useI18n()
   const notice = useNoticeStore()
   const { confirmDelete, openMoveModal } = useCardPrompts()
   const mutations = useCardMutations(() => undefined)
@@ -29,7 +27,7 @@ export function useSummaryCardActions({ onRemoved }: UseSummaryCardActionsOption
     try {
       await mutations.deleteCards({ cards: target })
     } catch {
-      notice.error(t('toast.error.delete-cards-failed'))
+      notice.error('toast.error.delete-cards-failed')
       return
     }
     target.forEach((card) => onRemoved(card.id))

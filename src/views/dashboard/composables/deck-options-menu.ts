@@ -43,9 +43,9 @@ export function useDeckOptionsMenu({ onRearrange }: DeckOptionsMenuConfig) {
    *  nav — the dashboard is never on the deleted deck's page). */
   async function deleteDeck(deck: Deck) {
     const confirmed = await alert.warn({
-      title: t('alert.delete-deck.title'),
-      message: t('alert.delete-deck.message'),
-      confirmLabel: t('alert.delete-deck.confirm'),
+      title: 'alert.delete-deck.title',
+      message: 'alert.delete-deck.message',
+      confirmLabel: 'alert.delete-deck.confirm',
       confirmAudio: 'card.delete'
     }).response
 
@@ -54,7 +54,7 @@ export function useDeckOptionsMenu({ onRearrange }: DeckOptionsMenuConfig) {
     try {
       await delete_mutation.mutateAsync(deck.id)
     } catch {
-      notice.error(t('toast.error.deck-delete-failed'))
+      notice.error('toast.error.deck-delete-failed')
     }
   }
 

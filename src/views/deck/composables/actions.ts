@@ -1,4 +1,3 @@
-import { useI18n } from 'vue-i18n'
 import { emitSfx } from '@/sfx/bus'
 import { popDeckIn, popDeckOut } from '@/utils/animations/deck-grid'
 import { useNoticeStore } from '@/stores/notice-store'
@@ -42,7 +41,6 @@ function buildMoveVars(resolved: ResolvedMove, target_deck_id: number) {
 type ExportArgs = Pick<Args, 'list' | 'selection' | 'deck_query' | 'deck_id'>
 
 function useCardExport({ list, selection, deck_query, deck_id }: ExportArgs) {
-  const { t } = useI18n()
   const notice = useNoticeStore()
   const all_cards_query = useAllCardsInDeckQuery(() => deck_id)
 
@@ -53,8 +51,7 @@ function useCardExport({ list, selection, deck_query, deck_id }: ExportArgs) {
   }
 
   function notifyExportFailed() {
-    const message = t('toast.error.cards-export-failed')
-    notice.error(message)
+    notice.error('toast.error.cards-export-failed')
   }
 
   /** Share `cards` as CSV and toast the count once shared. No-op on an empty result. */
@@ -74,7 +71,7 @@ function useCardExport({ list, selection, deck_query, deck_id }: ExportArgs) {
     }
 
     if (outcome === 'shared') {
-      notice.success(t('toast.success.cards-exported', { count: cards.length }))
+      notice.success({ key: 'toast.success.cards-exported', params: { count: cards.length } })
     }
   }
 
@@ -119,7 +116,6 @@ function useCardExport({ list, selection, deck_query, deck_id }: ExportArgs) {
  * mutations so the controller doesn't carry that UI baggage.
  */
 export function useCardActions({ list, selection, mutations, deck_query, deck_id, modes }: Args) {
-  const { t } = useI18n()
   const notice = useNoticeStore()
   const { confirmDelete, openMoveModal } = useCardPrompts()
   const { onExportCards, onExportSelection } = useCardExport({
@@ -183,7 +179,7 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
       await mutations.deleteCards(resolved.args)
     } catch {
       list.restoreTemps(retired)
-      notice.error(t('toast.error.delete-cards-failed'))
+      notice.error('toast.error.delete-cards-failed')
       return
     }
 
@@ -220,7 +216,7 @@ export function useCardActions({ list, selection, mutations, deck_query, deck_id
     } catch {
       list.restoreTemps(retired)
       popDeckIn(card_el, () => {})
-      notice.error(t('toast.error.delete-cards-failed'))
+      notice.error('toast.error.delete-cards-failed')
       return
     }
 

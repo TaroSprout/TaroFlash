@@ -35,7 +35,7 @@ async function onSave() {
     return
   }
 
-  notice.error(t('settings.save-error'))
+  notice.error('settings.save-error')
 }
 
 function onReset() {

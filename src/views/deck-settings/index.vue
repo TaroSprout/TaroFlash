@@ -68,10 +68,10 @@ onCloseRequest(async () => {
   if (!editor.is_dirty.value) return true
 
   const { response } = alert.warn({
-    title: t('deck.settings-modal.unsaved-alert.title'),
-    message: t('deck.settings-modal.unsaved-alert.message'),
-    confirmLabel: t('deck.settings-modal.unsaved-alert.confirm'),
-    cancelLabel: t('deck.settings-modal.unsaved-alert.cancel')
+    title: 'deck.settings-modal.unsaved-alert.title',
+    message: 'deck.settings-modal.unsaved-alert.message',
+    confirmLabel: 'deck.settings-modal.unsaved-alert.confirm',
+    cancelLabel: 'deck.settings-modal.unsaved-alert.cancel'
   })
   return await response
 })

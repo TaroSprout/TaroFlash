@@ -37,10 +37,10 @@ async function onSubmit() {
       type: UNCATEGORIZED_TYPE
     })
     emitSfx('notice.info')
-    notice.success(t('toast.success.feedback-submitted'))
+    notice.success('toast.success.feedback-submitted')
     close(true)
   } catch {
-    notice.error(t('toast.error.feedback-submit-failed'))
+    notice.error('toast.error.feedback-submit-failed')
   }
 }
 </script>

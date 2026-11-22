@@ -83,7 +83,7 @@ export function usePasswordActions() {
     }
 
     emitSfx('notice.error')
-    notice.error(t('account-access-modal.password.error'))
+    notice.error('account-access-modal.password.error')
     return 'error'
   }
 
@@ -97,7 +97,7 @@ export function usePasswordActions() {
 
     if (outcome === 'error') {
       emitSfx('notice.error')
-      notice.error(t('account-access-modal.password.error'))
+      notice.error('account-access-modal.password.error')
       return 'error'
     }
 
@@ -110,13 +110,13 @@ export function usePasswordActions() {
 
     if (outcome === 'rate-limited') {
       emitSfx('notice.error')
-      notice.error(t('account-access-modal.password.code-rate-limited'))
+      notice.error('account-access-modal.password.code-rate-limited')
       return 'error'
     }
 
     if (outcome === 'error') {
       emitSfx('notice.error')
-      notice.error(t('account-access-modal.password.code-request-error'))
+      notice.error('account-access-modal.password.code-request-error')
       return 'error'
     }
 
@@ -137,7 +137,7 @@ export function usePasswordActions() {
 
     if (outcome === 'error') {
       emitSfx('notice.error')
-      notice.error(t('account-access-modal.password.error'))
+      notice.error('account-access-modal.password.error')
       return 'error'
     }
 
@@ -172,15 +172,15 @@ export function usePasswordActions() {
     loading.value = false
 
     if (outcome === 'success') {
-      notice.success(t('account-access-modal.password.code-resent'))
+      notice.success('account-access-modal.password.code-resent')
       return
     }
 
     emitSfx('notice.error')
     notice.error(
       outcome === 'rate-limited'
-        ? t('account-access-modal.password.code-rate-limited')
-        : t('account-access-modal.password.code-request-error')
+        ? 'account-access-modal.password.code-rate-limited'
+        : 'account-access-modal.password.code-request-error'
     )
   }
 

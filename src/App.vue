@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
-import { useI18n } from 'vue-i18n'
 import { useNoticeStore } from '@/stores/notice-store'
 import { Panel as NoticePanel, Toast as NoticeToast } from '@/components/ui-kit/notice'
 import { OverlayHost } from '@/overlay'
@@ -17,7 +16,6 @@ import { useMotionStore } from '@/stores/motion'
 import { useMemberStore } from '@/stores/member'
 import { withMemberPreferencesDefaults } from '@/utils/member/preferences'
 
-const { t } = useI18n()
 const notice = useNoticeStore()
 const session = useSessionStore()
 const theme = useThemeStore()
@@ -34,11 +32,11 @@ watch(
   (err) => {
     if (!err) return
 
-    notice.error(t('member.load-error'), {
-      subMessage: t('member.load-error-sub'),
+    notice.error('member.load-error', {
+      subMessage: 'member.load-error-sub',
       variant: 'panel',
       closable: false,
-      actions: [{ label: t('notice.refresh-label'), onClick: () => location.reload() }]
+      actions: [{ label: 'notice.refresh-label', onClick: () => location.reload() }]
     })
   }
 )
