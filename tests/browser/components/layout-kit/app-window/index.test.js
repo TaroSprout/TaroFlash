@@ -129,23 +129,84 @@ describe('AppWindow', () => {
     expect(wrapper.find('[data-testid="app-window"]').exists()).toBe(true)
   })
 
-  test('always renders the overlay target outside the overflow-hidden inner', () => {
-    const wrapper = mountWindow()
-    expect(wrapper.find('[data-testid="app-window__overlay"]').exists()).toBe(true)
-  })
-
   test('always renders body slot area', () => {
     const wrapper = mountWindow()
     expect(wrapper.find('[data-testid="app-window__body"]').exists()).toBe(true)
   })
 
-  // ── overlay slot ───────────────────────────────────────────────────────────
+  // ── rail slot ──────────────────────────────────────────────────────────────
 
-  test('renders overlay slot content into the overlay target', () => {
-    const wrapper = mountWindow({}, { overlay: '<div data-testid="overlay-content">over</div>' })
+  test('renders the rail slot in the second column, spanning every row', () => {
+    const wrapper = mountWindow(
+      {},
+      { rail: '<div data-testid="rail-content">rail</div>' },
+      {},
+      { attach: true }
+    )
 
-    const overlay = wrapper.find('[data-testid="app-window__overlay"]')
-    expect(overlay.find('[data-testid="overlay-content"]').exists()).toBe(true)
+    const rail = wrapper.find('[data-testid="app-window__rail"]')
+    expect(rail.find('[data-testid="rail-content"]').exists()).toBe(true)
+    const style = getComputedStyle(rail.element)
+    expect(style.gridColumnStart).toBe('2')
+    expect(style.gridRowStart).toBe('1')
+    expect(style.gridRowEnd).toBe('-1')
+    wrapper.unmount()
+  })
+
+  test('renders neither the rail nor its surface without a rail slot', () => {
+    const wrapper = mountWindow()
+
+    expect(wrapper.find('[data-testid="app-window__rail"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="app-window__rail-surface"]').exists()).toBe(false)
+  })
+
+  test('paints the rail surface in the second column below the header', () => {
+    const wrapper = mountWindow({ title: 'T' }, { rail: '<div>rail</div>' }, {}, { attach: true })
+
+    const style = getComputedStyle(wrapper.find('[data-testid="app-window__rail-surface"]').element)
+    expect(style.gridColumnStart).toBe('2')
+    expect(style.gridRowStart).toBe('2')
+    wrapper.unmount()
+  })
+
+  test('body and footer stay in the first column by default', () => {
+    const wrapper = mountWindow(
+      {},
+      { rail: '<div>rail</div>', footer: '<div>foot</div>' },
+      {},
+      { attach: true }
+    )
+
+    for (const id of ['app-window__body', 'app-window__footer']) {
+      const style = getComputedStyle(wrapper.find(`[data-testid="${id}"]`).element)
+      expect(style.gridColumnStart).toBe('1')
+      expect(style.gridColumnEnd).toBe('auto')
+    }
+    wrapper.unmount()
+  })
+
+  test('span_rail stretches body and footer across both columns, and back when it clears', async () => {
+    const wrapper = mountWindow(
+      { span_rail: true },
+      { rail: '<div>rail</div>', footer: '<div>foot</div>' },
+      {},
+      { attach: true }
+    )
+
+    for (const id of ['app-window__body', 'app-window__footer']) {
+      expect(getComputedStyle(wrapper.find(`[data-testid="${id}"]`).element).gridColumnEnd).toBe(
+        '-1'
+      )
+    }
+
+    await wrapper.setProps({ span_rail: false })
+
+    for (const id of ['app-window__body', 'app-window__footer']) {
+      expect(getComputedStyle(wrapper.find(`[data-testid="${id}"]`).element).gridColumnEnd).toBe(
+        'auto'
+      )
+    }
+    wrapper.unmount()
   })
 
   // ── data-theme passes through via inheritAttrs ─────────────────────────────
@@ -296,11 +357,12 @@ describe('AppWindow', () => {
     expect(wrapper.find('[data-testid="sidebar-content"]').exists()).toBe(true)
   })
 
-  test('inner container clips with overflow-hidden + rounded corners, dropped once the sheet point is crossed', () => {
-    const wrapper = mountWindow()
-    const classes = wrapper.find('[data-testid="app-window-container"]').classes()
-    expect(classes).toContain('overflow-hidden')
-    expect(classes).toContain('rounded-b-8')
+  test('container never clips overflow, and its bottom corners drop once the sheet point is crossed', () => {
+    const attached = mountWindow({}, {}, {}, { attach: true })
+    expect(
+      getComputedStyle(attached.find('[data-testid="app-window-container"]').element).overflow
+    ).toBe('visible')
+    attached.unmount()
 
     const not_downgraded = mountWindow({}, {}, {}, { attach: true })
     expect(
