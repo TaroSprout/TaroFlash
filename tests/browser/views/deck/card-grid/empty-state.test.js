@@ -17,7 +17,10 @@ const { roomy, atLeastMock, useColumnWidthMock } = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/composables/ui/column-width', () => ({ useColumnWidth: useColumnWidthMock }))
+vi.mock('@/layout-context/column-width', () => ({
+  useColumnWidth: useColumnWidthMock,
+  provideColumn: vi.fn()
+}))
 
 const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { value: null } }))
 vi.mock('@/layout-context/context', async (importOriginal) => ({
@@ -281,10 +284,9 @@ describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
     expect(icon.attributes('data-src')).toBe('card-deck')
   })
 
-  test('measures its own content column against the sm token to detect a compact layout', () => {
-    const wrapper = mount()
-    expect(useColumnWidthMock).toHaveBeenCalledWith(expect.anything(), 'content')
-    expect(useColumnWidthMock.mock.calls[0][0].value).toBe(wrapper.element)
+  test('reads the injected content column against the sm token to detect a compact layout', () => {
+    mount()
+    expect(useColumnWidthMock).toHaveBeenCalledWith('content')
     expect(atLeastMock).toHaveBeenCalledWith('--column-content-sm')
   })
 

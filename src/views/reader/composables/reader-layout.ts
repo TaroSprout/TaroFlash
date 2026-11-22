@@ -10,8 +10,7 @@ import {
   type MaybeRefOrGetter,
   type Ref
 } from 'vue'
-import { useColumnWidth } from '@/composables/ui'
-import { useLayoutContext, useSafeInsets } from '@/layout-context'
+import { useLayoutContext, useSafeInsets, type ColumnWidth } from '@/layout-context'
 import { readerLayout, type ReaderLayout, type ReaderScreen } from '@/utils/reader/layout'
 import { useReaderPrefs } from './reader-prefs'
 
@@ -21,7 +20,7 @@ export type ReaderLayoutOptions = {
   // The reader viewport's committed size.
   width: MaybeRefOrGetter<number>
   height: MaybeRefOrGetter<number>
-  el: Readonly<Ref<HTMLElement | null>>
+  column: ColumnWidth
 }
 
 /**
@@ -30,8 +29,8 @@ export type ReaderLayoutOptions = {
  * rather than its screen running ahead of its size.
  */
 export function useReaderLayout(options: ReaderLayoutOptions): ComputedRef<ReaderLayout> {
-  const { width, height, el } = options
-  const live = useLiveScreen(el)
+  const { width, height, column } = options
+  const live = useLiveScreen(column)
   const { text_size } = useReaderPrefs()
   const insets = useSafeInsets()
   const { answer } = useLayoutContext()
@@ -80,8 +79,8 @@ export function injectReaderLayout(): ComputedRef<ReaderLayout> {
   )
 }
 
-function useLiveScreen(el: Readonly<Ref<HTMLElement | null>>): Readonly<Ref<ReaderScreen>> {
-  const { atLeast } = useColumnWidth(el, 'reader')
+function useLiveScreen(column: ColumnWidth): Readonly<Ref<ReaderScreen>> {
+  const { atLeast } = column
   const from_sm = atLeast('--column-reader-sm')
   const from_md = atLeast('--column-reader-md')
   const from_lg = atLeast('--column-reader-lg')

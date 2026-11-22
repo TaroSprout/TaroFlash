@@ -3,16 +3,18 @@ import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/tes
 import { mount } from '@vue/test-utils'
 import { settleFrames } from '@tests/helpers/settle'
 import { page } from 'vite-plus/test/browser/context'
-import { computed, ref } from 'vue'
+import { computed, defineComponent, h, ref, useTemplateRef } from 'vue'
 const { layoutContext } = vi.hoisted(() => ({
   layoutContext: { answer: { value: null }, insets: { value: null } }
 }))
 
-vi.mock('@/layout-context', () => ({
+vi.mock('@/layout-context', async (importOriginal) => ({
+  ...(await importOriginal()),
   useLayoutContext: () => ({ answer: layoutContext.answer }),
   useSafeInsets: () => layoutContext.insets
 }))
 
+import { provideColumn } from '@/layout-context'
 import ReaderSkeleton from '@/views/reader/skeleton.vue'
 import { readerLayoutKey } from '@/views/reader/composables/reader-layout'
 import { readerLayout } from '@/utils/reader/layout'
@@ -137,12 +139,47 @@ describe('ReaderSkeleton', () => {
       )
     })
 
-    test('inside a reader it lays its pages out from the reader layout', async () => {
+    test('without a reader it measures itself as the reader column and lays out a spread', async () => {
+      await mountIn(1000)
+
+      expect(wrapper.find('[data-testid="reader-skeleton__spread"]').exists()).toBe(true)
+    })
+
+    test('inside a reader it lays its pages out from the reader layout and the reader column', async () => {
+      const layout = computed(() =>
+        readerLayout({ width: 1000, height: 800, screen: 'lg', text_size: 'medium' })
+      )
+      const ReaderHost = defineComponent({
+        setup() {
+          const column = useTemplateRef('reader-column')
+          provideColumn(column, 'reader')
+          return () =>
+            h(
+              'div',
+              { ref: 'reader-column', style: 'width: 1000px; --header-height: 0px' },
+              h(ReaderSkeleton)
+            )
+        }
+      })
+      const host = document.createElement('div')
+      document.body.appendChild(host)
+      hosts.push(host)
+      wrapper = mount(ReaderHost, {
+        attachTo: host,
+        global: { provide: { [readerLayoutKey]: layout } }
+      })
+      await settleFrames()
+
+      const primary = wrapper.find('[data-testid="reader-skeleton__primary"]')
+      expect(primary.element.style.width).toBe(`${layout.value.page_width}px`)
+      expect(wrapper.find('[data-testid="reader-skeleton__secondary"]').exists()).toBe(true)
+    })
+
+    test('inside a reader with no reader column provided, it draws no spread', async () => {
       const layout = computed(() =>
         readerLayout({ width: 1000, height: 800, screen: 'lg', text_size: 'medium' })
       )
       const host = document.createElement('div')
-      host.setAttribute('data-column', 'reader')
       host.style.cssText = 'width: 1000px; --header-height: 0px'
       document.body.appendChild(host)
       hosts.push(host)
@@ -152,9 +189,7 @@ describe('ReaderSkeleton', () => {
       })
       await settleFrames()
 
-      const primary = wrapper.find('[data-testid="reader-skeleton__primary"]')
-      expect(primary.element.style.width).toBe(`${layout.value.page_width}px`)
-      expect(wrapper.find('[data-testid="reader-skeleton__secondary"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="reader-skeleton__spread"]').exists()).toBe(false)
     })
   })
 })

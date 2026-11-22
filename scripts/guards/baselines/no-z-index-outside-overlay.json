@@ -39,7 +39,7 @@
   "src/views/deck/mode-toolbar/index.vue": 2,
   "src/views/deck/skeleton.vue": 1,
   "src/views/reader/book-measure.vue": 2,
-  "src/views/reader/index.vue": 3,
+  "src/views/reader/index.vue": 2,
   "src/views/settings/tab-subscription/paid-features.vue": 1,
   "src/views/settings/tab-subscription/plan-pill.vue": 1,
   "src/views/study-session/index.vue": 3,

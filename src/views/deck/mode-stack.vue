@@ -14,7 +14,7 @@ import {
   type ModeSwitchViewport
 } from '@/utils/animations/deck-view/card-overlay'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
-import { useColumnWidth } from '@/composables/ui'
+import { useColumnWidth } from '@/layout-context'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 
 type ModeStackProps = {
@@ -26,7 +26,7 @@ const { sticky_header = null } = defineProps<ModeStackProps>()
 const shell = inject(deckViewShellKey)!
 
 const stack = useTemplateRef<HTMLElement>('stack')
-const is_roomy = useColumnWidth(stack, 'content').atLeast('--column-content-md')
+const is_roomy = useColumnWidth('content').atLeast('--column-content-md')
 // A Set, not a counter — delete is idempotent, so an interrupted transition can't unbalance it.
 const sliding_panes = ref(new Set<Element>())
 // Holds the clip from mode-switch until the entering pane's transition starts

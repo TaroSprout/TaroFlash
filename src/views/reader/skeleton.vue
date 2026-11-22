@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, toRef, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { readerLayoutKey, useReaderLayout } from './composables/reader-layout'
-import { useColumnWidth } from '@/composables/ui'
+import { provideColumn, useColumnWidth } from '@/layout-context'
 import {
   dockStyle,
   paddingStyle,
@@ -16,12 +16,14 @@ import ControlsSkeleton from './controls-skeleton.vue'
 
 // Laid out by the reader's own layout spec from the viewport it measures, so it is
 // the reader's spread, padding, rows, band and controls before any text is in.
+const root = useTemplateRef<HTMLElement>('root')
 const viewport = useTemplateRef<HTMLElement>('viewport')
 const reader_layout = inject(readerLayoutKey, null)
-const { width: reader_width } = useColumnWidth(viewport, 'reader')
+const column = reader_layout ? useColumnWidth('reader') : provideColumn(root, 'reader')
+const { width: reader_width } = column
 const height = ref(0)
 const width = toRef(() => Math.round(reader_width.value))
-const layout = reader_layout ?? useReaderLayout({ width, height, el: viewport })
+const layout = reader_layout ?? useReaderLayout({ width, height, column })
 
 const primary_style = computed(() =>
   paddingStyle(
@@ -46,6 +48,7 @@ onBeforeUnmount(() => observer?.disconnect())
 
 <template>
   <div
+    ref="root"
     data-testid="reader-skeleton"
     :data-column="reader_layout ? undefined : 'reader'"
     :class="reader_layout ? READER_BOX_CLASS : READER_FRAME_CLASS"

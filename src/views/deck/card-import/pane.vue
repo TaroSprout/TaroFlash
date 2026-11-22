@@ -2,17 +2,16 @@
 import CardGridEmpty from '@/views/deck/card-grid/empty-state.vue'
 import PreviewGrid from './preview-grid.vue'
 import PreviewList from './preview-list.vue'
-import { computed, inject, useTemplateRef } from 'vue'
+import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useColumnWidth } from '@/composables/ui'
+import { useColumnWidth } from '@/layout-context'
 import { cardImportKey } from '@/views/deck/composables/card-import'
 
 const { t } = useI18n()
 
 const { has_cards, layout } = inject(cardImportKey)!
 
-const root = useTemplateRef<HTMLElement>('root')
-const is_roomy = useColumnWidth(root, 'content').atLeast('--column-content-md')
+const is_roomy = useColumnWidth('content').atLeast('--column-content-md')
 
 const preview = computed(() =>
   layout.value === 'list' && is_roomy.value ? PreviewList : PreviewGrid
@@ -20,7 +19,7 @@ const preview = computed(() =>
 </script>
 
 <template>
-  <div ref="root" data-testid="card-import-pane" class="w-full">
+  <div data-testid="card-import-pane" class="w-full">
     <div
       v-if="!has_cards"
       data-testid="card-import-pane__empty-wrap"

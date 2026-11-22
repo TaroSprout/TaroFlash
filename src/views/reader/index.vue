@@ -1,19 +1,18 @@
 <script setup lang="ts">
-import { overlayTarget } from '@/layout-context'
 import { computed, nextTick, onBeforeUnmount, provide, ref, useTemplateRef, watch } from 'vue'
 import { useLessonReader, lessonReaderKey } from './composables/lesson-reader'
 import { useReaderProgress } from './composables/reader-progress'
 import { usePagination } from './composables/pagination'
 import { usePageAudioSync } from './composables/reader-sync'
 import { useReaderLocator } from './composables/reader-locator'
-import { useResizeFreeze } from './composables/resize-freeze'
-import { useReaderLayout } from './composables/reader-layout'
+import { useReaderFrame } from './composables/reader-frame'
 import { useReaderPhase } from './composables/reader-phase'
 import { useReaderPageContent } from './composables/page-content'
 import { useWordSelection, type WordRange } from '@/composables/audio-reader'
 import { spreadOfPage } from '@/utils/reader/spread'
 import { dockStyle, paddingStyle, READER_FRAME_CLASS, readerVars } from '@/utils/reader/layout'
-import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
+import { fadeLeave } from '@/utils/animations/fade'
+import { OverlayLayer, type PlacementOption } from '@/overlay'
 import BookMeasure from './book-measure.vue'
 import PageStrip from './page-strip.vue'
 import ReaderPage from './page.vue'
@@ -28,6 +27,8 @@ type ReaderProps = {
 }
 
 const { collectionId, lessonId } = defineProps<ReaderProps>()
+
+const SETTINGS_PLACEMENT: PlacementOption = { base: 'center', sheet_below: '160' }
 
 const collection_id = computed(() => Number(collectionId))
 const lesson_id = computed(() => Number(lessonId))
@@ -74,13 +75,12 @@ const measure_width = ref(0)
 // What the measure is cached under: the layout it measures at.
 const measure_key = ref('')
 
-const { viewport_width, viewport_height, stage } = useResizeFreeze({
+const { viewport_width, viewport_height, stage, layout } = useReaderFrame({
   viewport,
   layers: () => [surface.value, dock.value],
   phase: () => phase.value
 })
 
-const layout = useReaderLayout({ width: viewport_width, height: viewport_height, el: viewport })
 // On desktop the controls show the settings as a popover; the sheet is mobile's.
 const is_mobile = computed(() => layout.value.mode === 'phone')
 const two_page = computed(() => layout.value.two_page)
@@ -237,6 +237,7 @@ watch(layout, reflowLayout, { immediate: true })
 
 <template>
   <section
+    ref="reader-column"
     data-testid="reader"
     data-column="reader"
     class="relative"
@@ -326,27 +327,20 @@ watch(layout, reflowLayout, { immediate: true })
       @play-from-here="playFromHere"
     />
 
-    <Teleport defer :to="overlayTarget('stack')">
-      <transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
-        <div
-          v-if="settings_open && is_mobile"
-          data-testid="reader__settings"
-          class="pointer-events-auto fixed inset-0 z-40 flex items-end justify-center @min-[640px]/stack:items-center"
-        >
-          <div
-            data-testid="reader__settings-backdrop"
-            class="absolute inset-0 bg-ink/20"
-            @pointerdown.self="settings_open = false"
-          />
-          <div
-            data-station="float"
-            class="relative max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-7 bg-surface px-safe-[var(--dock-px,0px)] pt-(--dock-pt) pb-safe-0 shadow-lg ring-1 ring-line @min-[640px]/stack:rounded-7"
-          >
-            <reader-settings :player="player" @close="settings_open = false" />
-          </div>
-        </div>
-      </transition>
-    </Teleport>
+    <overlay-layer
+      :open="settings_open && is_mobile"
+      weight="modal"
+      :placement="SETTINGS_PLACEMENT"
+      @close="settings_open = false"
+    >
+      <div
+        data-testid="reader__settings"
+        data-station="float"
+        class="pointer-events-auto relative max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-7 bg-surface px-safe-[var(--dock-px,0px)] pt-(--dock-pt) pb-safe-0 shadow-lg ring-1 ring-line overlay-downgrade:mt-auto overlay-downgrade:rounded-b-none"
+      >
+        <reader-settings :player="player" @close="settings_open = false" />
+      </div>
+    </overlay-layer>
 
     <audio ref="audio" data-testid="reader__audio" :src="audio_url ?? undefined" class="hidden" />
   </section>

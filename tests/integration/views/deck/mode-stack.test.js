@@ -6,7 +6,7 @@ const { isMobileRef, roomyState } = vi.hoisted(() => ({
   isMobileRef: {},
   roomyState: { roomy: null, useColumnWidth: null }
 }))
-vi.mock('@/composables/ui/column-width', async () => {
+vi.mock('@/layout-context/column-width', async () => {
   const { ref } = await import('vue')
   roomyState.roomy = ref(true)
   Object.defineProperty(isMobileRef, 'value', {
@@ -78,10 +78,9 @@ describe('ModeStack', () => {
     isMobileRef.value = false
   })
 
-  test('measures the content column of its own stack against the md token', () => {
-    const wrapper = mount()
-    expect(roomyState.useColumnWidth).toHaveBeenCalledWith(expect.anything(), 'content')
-    expect(roomyState.useColumnWidth.mock.calls[0][0].value).toBe(wrapper.element)
+  test('reads the injected content column against the md token', () => {
+    mount()
+    expect(roomyState.useColumnWidth).toHaveBeenCalledWith('content')
     expect(roomyState.atLeast).toHaveBeenCalledWith('--column-content-md')
   })
 

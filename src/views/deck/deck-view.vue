@@ -55,8 +55,7 @@ const deck = deck_query.data
 const deck_modes = shallowRef<Record<DeckMode, DockMode>>()
 const modes = useDockMode<DeckMode>(() => deck_modes.value!, deckBaseSfx)
 
-const deck_view = useTemplateRef<HTMLElement>('deck_view')
-const shell = useDeckViewShell(modes, deck_view)
+const shell = useDeckViewShell(modes)
 provide(deckViewShellKey, shell)
 
 // query text is owned here so it can be fed into the list controller (for the
@@ -142,12 +141,7 @@ watch(deck_query.error, (err) => {
 <template>
   <deck-skeleton v-if="show_skeleton" />
 
-  <section
-    v-else
-    ref="deck_view"
-    data-testid="deck-view"
-    class="flex flex-col pt-(--page-pt) gap-3"
-  >
+  <section v-else data-testid="deck-view" class="flex flex-col pt-(--page-pt) gap-3">
     <deck-shell>
       <template #hero>
         <deck-hero

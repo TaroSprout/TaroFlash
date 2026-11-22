@@ -1,6 +1,8 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
+import { createTestingPinia } from '@pinia/testing'
+import { PHONE, resetViewport, setViewport } from '@tests/helpers/viewport'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import ReaderView from '@/views/reader/index.vue'
 import ReaderDock from '@/views/reader/dock.vue'
@@ -61,12 +63,6 @@ const { layoutContext } = vi.hoisted(() => ({
   layoutContext: { answer: { value: null }, insets: { value: null } }
 }))
 
-vi.mock('@/layout-context', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useLayoutContext: () => ({ answer: layoutContext.answer }),
-  useSafeInsets: () => layoutContext.insets
-}))
-
 vi.mock('@/views/reader/composables/lesson-reader', () => ({
   useLessonReader: mockUseLessonReader,
   lessonReaderKey: Symbol('lessonReader')
@@ -94,15 +90,29 @@ vi.mock('@/composables/audio-reader/word-selection', () => ({
 
 const { is_wide } = vi.hoisted(() => ({ is_wide: { value: false } }))
 
-vi.mock('@/composables/ui/column-width', async () => {
+vi.mock('@/layout-context/column-width', async () => {
   const { computed } = await import('vue')
+  const column = () => ({
+    width: { value: 0 },
+    atLeast: () => computed(() => is_wide.value)
+  })
+  return { useColumnWidth: column, provideColumn: column }
+})
+
+vi.mock('@/layout-context', async (importOriginal) => {
+  const { viewport } = await import('@tests/helpers/viewport')
   return {
-    useColumnWidth: () => ({
-      width: { value: 0 },
-      atLeast: () => computed(() => is_wide.value)
-    })
+    ...(await importOriginal()),
+    useViewport: () => viewport,
+    useLayoutContext: () => ({ answer: layoutContext.answer }),
+    useSafeInsets: () => layoutContext.insets
   }
 })
+
+vi.mock('@/utils/animations/overlay', () => ({
+  playEnter: vi.fn(() => ({ done: Promise.resolve() })),
+  playLeave: vi.fn(() => ({ done: Promise.resolve() }))
+}))
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -188,7 +198,14 @@ function mountReader({
     props: { collectionId: '1', lessonId: '2' },
     attachTo: document.body,
     global: {
-      stubs: { Teleport: false, BookMeasure: makeBookMeasureStub(bandHeightAt), ...stubs }
+      plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
+      stubs: {
+        Teleport: false,
+        transition: false,
+        Layer: false,
+        BookMeasure: makeBookMeasureStub(bandHeightAt),
+        ...stubs
+      }
     }
   })
   mounted.push(wrapper)
@@ -202,6 +219,8 @@ beforeEach(() => {
   layoutContext.answer = ref({ layout_mode: 'bottom-dock' })
   layoutContext.insets = ref({ top: 0, right: 0, bottom: 0, left: 0 })
   is_wide.value = false
+  resetViewport()
+  setViewport(PHONE)
   mountOverlayLayers()
   vi.clearAllMocks()
 })
@@ -304,9 +323,11 @@ describe('ReaderView', () => {
     expect(settingsSheet()).toBeNull()
 
     await wrapper.findComponent(ReaderDock).vm.$emit('open-settings')
+    await flushPromises()
     expect(settingsSheet()).not.toBeNull()
 
     await wrapper.findComponent(ReaderSettings).vm.$emit('close')
+    await flushPromises()
     expect(settingsSheet()).toBeNull()
   })
 
@@ -401,18 +422,18 @@ describe('ReaderView', () => {
     expect(sheet.props('open')).toBe(true)
   })
 
-  test('closing the settings sheet via the backdrop hides it', async () => {
+  test('pressing the overlay surface outside the settings panel closes the sheet', async () => {
     const wrapper = mountReader()
 
     await wrapper.findComponent(ReaderDock).vm.$emit('open-settings')
+    await flushPromises()
     expect(settingsSheet()).not.toBeNull()
 
-    document
-      .querySelector('[data-testid="reader__settings-backdrop"]')
-      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    document.querySelector('[data-testid="overlay-layer"]').click()
     await flushPromises()
 
     expect(settingsSheet()).toBeNull()
+    expect(wrapper.findComponent(ReaderDock).props('settingsOpen')).toBe(false)
   })
 
   test("hands the sync pagination's spread key lookup", () => {

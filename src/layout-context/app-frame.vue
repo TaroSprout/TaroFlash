@@ -2,11 +2,15 @@
 import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import Frame from './frame.vue'
 import { setContentFocusTarget } from './content-focus'
+import { provideColumn } from './column-width'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 
 defineExpose({ focusContent })
 
 const content_area = useTemplateRef<HTMLElement>('content-area')
+const content_column = useTemplateRef<HTMLElement>('content-column')
+
+provideColumn(content_column, 'content')
 
 onMounted(() => setContentFocusTarget(focusContent))
 
@@ -42,6 +46,7 @@ function focusContent() {
     >
       <div
         data-testid="app-frame__column"
+        ref="content-column"
         data-column="content"
         class="pl-(--content-start) pr-(--content-end) pb-(--dock-clearance)"
       >

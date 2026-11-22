@@ -2,24 +2,17 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/tes
 import { createApp, h, nextTick, ref } from 'vue'
 import { mountComposable } from '@tests/helpers/mount-composable'
 
-const { tokens, useColumnWidthMock, layoutContext } = vi.hoisted(() => ({
+const { tokens, layoutContext } = vi.hoisted(() => ({
   tokens: {},
-  useColumnWidthMock: vi.fn(),
   layoutContext: { answer: { value: null }, insets: { value: null } }
 }))
-
-vi.mock('@/composables/ui/column-width', () => ({ useColumnWidth: useColumnWidthMock }))
 
 vi.mock('@/layout-context', () => ({
   useLayoutContext: () => ({ answer: layoutContext.answer }),
   useSafeInsets: () => layoutContext.insets
 }))
 
-import {
-  injectReaderLayout,
-  readerLayoutKey,
-  useReaderLayout
-} from '@/views/reader/composables/reader-layout'
+import { injectReaderLayout, useReaderLayout } from '@/views/reader/composables/reader-layout'
 import { useReaderPrefs } from '@/views/reader/composables/reader-prefs'
 
 let app
@@ -30,15 +23,21 @@ function setReaderWidth(px) {
   tokens['--column-reader-lg'].value = px >= 928
 }
 
-function mountReader({ width = ref(1000), height = ref(800) } = {}) {
-  const el = ref(null)
+function makeColumn() {
+  return {
+    width: ref(0),
+    atLeast: vi.fn((token) => tokens[token])
+  }
+}
+
+function mountReader({ width = ref(1000), height = ref(800), column = makeColumn() } = {}) {
   let layout
 
   app = mountComposable(() => {
-    layout = useReaderLayout({ width, height, el })
+    layout = useReaderLayout({ width, height, column })
   })
 
-  return { layout, width, height, el }
+  return { layout, width, height, column }
 }
 
 beforeEach(() => {
@@ -49,8 +48,6 @@ beforeEach(() => {
   tokens['--column-reader-sm'] = ref(false)
   tokens['--column-reader-md'] = ref(false)
   tokens['--column-reader-lg'] = ref(false)
-  useColumnWidthMock.mockReset()
-  useColumnWidthMock.mockImplementation(() => ({ atLeast: (token) => tokens[token] }))
 })
 
 afterEach(() => {
@@ -59,10 +56,12 @@ afterEach(() => {
 })
 
 describe('useReaderLayout', () => {
-  test('measures the reader column of the element it is given', () => {
-    const { el } = mountReader()
+  test('reads the reader breakpoints off the column it is given', () => {
+    const { column } = mountReader()
 
-    expect(useColumnWidthMock).toHaveBeenCalledWith(el, 'reader')
+    expect(column.atLeast).toHaveBeenCalledWith('--column-reader-sm')
+    expect(column.atLeast).toHaveBeenCalledWith('--column-reader-md')
+    expect(column.atLeast).toHaveBeenCalledWith('--column-reader-lg')
   })
 
   test.each([
@@ -104,11 +103,14 @@ describe('useReaderLayout', () => {
   test('reads width and height from a getter as well as a ref', () => {
     setReaderWidth(1000)
     let committed = 1000
-    const el = ref(null)
     let layout
 
     app = mountComposable(() => {
-      layout = useReaderLayout({ width: () => committed, height: () => 800, el })
+      layout = useReaderLayout({
+        width: () => committed,
+        height: () => 800,
+        column: makeColumn()
+      })
     })
 
     expect(layout.value.page_width).toBeGreaterThan(0)
@@ -139,7 +141,7 @@ describe('useReaderLayout', () => {
 
     app = createApp({
       setup() {
-        layout = useReaderLayout({ width: ref(1000), height: ref(800), el: ref(null) })
+        layout = useReaderLayout({ width: ref(1000), height: ref(800), column: makeColumn() })
         return () => h(Child)
       }
     })

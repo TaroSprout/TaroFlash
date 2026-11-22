@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DialogCardHeader from './dialog-card-header.vue'
 import { provideDialogCardViewport, type DialogCardViewport } from './dialog-card-viewport.ts'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import { useLayerContext, type DialogCardSize } from '@/overlay'
 import { useThemeStatusBarText } from '@/composables/ui'
+import { provideColumn } from '@/layout-context'
 import type { SfxOptions } from '@/sfx/roles'
 
 export type { DialogCardSize }
@@ -80,6 +81,10 @@ const { dismiss } = useLayerContext()
 
 const viewport = provideDialogCardViewport()
 
+const content_column = useTemplateRef<HTMLElement>('content-column')
+
+provideColumn(content_column, 'dialog')
+
 // Full-screen on mobile, the card's surface sits behind the status bar instead of the nav bar's accent band.
 useThemeStatusBarText(() => viewport.value === 'mobile')
 
@@ -133,6 +138,7 @@ defineExpose({ viewport })
   >
     <div
       data-testid="dialog-card__content"
+      ref="content-column"
       data-column="dialog"
       class="content-grid relative h-full w-full [row-gap:inherit]"
       :class="[

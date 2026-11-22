@@ -3,7 +3,7 @@ import { shallowMount } from '@vue/test-utils'
 import { nextTick, ref } from 'vue'
 
 const { columnState } = vi.hoisted(() => ({ columnState: {} }))
-vi.mock('@/composables/ui/column-width', () => {
+vi.mock('@/layout-context/column-width', () => {
   columnState.atLeast = vi.fn()
   columnState.useColumnWidth = vi.fn(() => ({ atLeast: columnState.atLeast }))
   return { useColumnWidth: columnState.useColumnWidth }
@@ -48,10 +48,9 @@ describe('card-import/pane', () => {
     expect(wrapper.findComponent({ name: 'PreviewList' }).exists()).toBe(false)
   })
 
-  test('measures its own content column against the md token', () => {
-    const wrapper = mount()
-    expect(columnState.useColumnWidth).toHaveBeenCalledWith(expect.anything(), 'content')
-    expect(columnState.useColumnWidth.mock.calls.at(-1)[0].value).toBe(wrapper.element)
+  test('reads the injected content column against the md token', () => {
+    mount()
+    expect(columnState.useColumnWidth).toHaveBeenCalledWith('content')
     expect(columnState.atLeast).toHaveBeenCalledWith('--column-content-md')
   })
 
