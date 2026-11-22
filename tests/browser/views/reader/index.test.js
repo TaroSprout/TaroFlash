@@ -24,6 +24,24 @@ const PageStripSlotStub = defineComponent({
   }
 })
 
+const ReaderDockStub = defineComponent({
+  props: ReaderDock.props,
+  emits: ['open-settings', 'close-settings'],
+  setup(_props, { emit }) {
+    return () =>
+      h('div', [
+        h('button', {
+          'data-testid': 'dock-stub__open-settings',
+          onClick: () => emit('open-settings')
+        }),
+        h('button', {
+          'data-testid': 'dock-stub__close-settings',
+          onClick: () => emit('close-settings')
+        })
+      ])
+  }
+})
+
 function makeBookMeasureStub(bandHeightAt) {
   return defineComponent({
     props: BookMeasure.props,
@@ -204,6 +222,7 @@ function mountReader({
         transition: false,
         Layer: false,
         BookMeasure: makeBookMeasureStub(bandHeightAt),
+        ReaderDock: ReaderDockStub,
         ...stubs
       }
     }
@@ -322,7 +341,7 @@ describe('ReaderView', () => {
 
     expect(settingsSheet()).toBeNull()
 
-    await wrapper.findComponent(ReaderDock).vm.$emit('open-settings')
+    await wrapper.find('[data-testid="dock-stub__open-settings"]').trigger('click')
     await flushPromises()
     expect(settingsSheet()).not.toBeNull()
 
@@ -335,12 +354,12 @@ describe('ReaderView', () => {
     is_wide.value = true
     const wrapper = mountReader()
 
-    await wrapper.findComponent(ReaderDock).vm.$emit('open-settings')
+    await wrapper.find('[data-testid="dock-stub__open-settings"]').trigger('click')
 
     expect(wrapper.findComponent(ReaderDock).props('settingsOpen')).toBe(true)
     expect(settingsSheet()).toBeNull()
 
-    await wrapper.findComponent(ReaderDock).vm.$emit('close-settings')
+    await wrapper.find('[data-testid="dock-stub__close-settings"]').trigger('click')
     expect(wrapper.findComponent(ReaderDock).props('settingsOpen')).toBe(false)
   })
 
@@ -425,7 +444,7 @@ describe('ReaderView', () => {
   test('pressing the overlay surface outside the settings panel closes the sheet', async () => {
     const wrapper = mountReader()
 
-    await wrapper.findComponent(ReaderDock).vm.$emit('open-settings')
+    await wrapper.find('[data-testid="dock-stub__open-settings"]').trigger('click')
     await flushPromises()
     expect(settingsSheet()).not.toBeNull()
 
@@ -457,7 +476,7 @@ describe('ReaderView', () => {
         onPointerCancel: vi.fn()
       }
     })
-    await wrapper.findComponent(ReaderDock).vm.$emit('open-settings')
+    await wrapper.find('[data-testid="dock-stub__open-settings"]').trigger('click')
 
     await wrapper.find('[data-testid="reader__viewport"]').trigger('pointerdown')
 
@@ -557,8 +576,6 @@ describe('ReaderView', () => {
     await flushPromises()
 
     const options = mockUsePagination.mock.calls[0][0]
-    // Below sm: 32px above and below the page, and under the reduced page 56px of controls,
-    // 4px of stacked times and a 20px feather.
     expect(options.full_height()).toBe(736)
     expect(options.reduced_height()).toBe(656)
     expect(options.band_max()).toBe(308)

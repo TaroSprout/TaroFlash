@@ -330,7 +330,7 @@ describe('foldAnchored', () => {
         two_page: true,
         reduced_height: 50,
         full_height: 10,
-        bandHeightAt: (word_index) => (word_index === 4 ? 45 : 0),
+        bandHeightAt: (word_index) => (word_index === 5 ? 45 : 0),
         band_max: 50,
         anchor_word: 6
       })
@@ -346,5 +346,58 @@ describe('foldAnchored', () => {
     expect(result.anchor_page).toBe(4)
     expect(pageIndexOfWord(result.word_page, 4)).toBe(1)
     expect(pageIndexOfWord(result.word_page, 5)).toBe(3)
+  })
+  describe('backward band-only decision for a left page', () => {
+    const words = Array.from({ length: 15 }, (_, i) => word(i, 0, i * 10, i * 10 + 10))
+
+    const fold = (bandHeightAt) =>
+      foldAnchored(
+        paginationInput({
+          words,
+          split_mode: true,
+          two_page: true,
+          reduced_height: 50,
+          full_height: 50,
+          bandHeightAt,
+          band_max: 50,
+          anchor_word: 10
+        })
+      )
+
+    const shape = (result) => result.pages.map((p) => [p.start, p.end, p.footprint, p.empty])
+
+    const expectEveryWordPaged = (result) => {
+      for (const w of words) {
+        expect(pageIndexOfWord(result.word_page, w.index)).toBeGreaterThanOrEqual(0)
+      }
+    }
+
+    test('caps the left page band so its own tall sentence still leaves a line, rather than going band-only', () => {
+      const result = fold((word_index) => (word_index < 5 ? 45 : word_index < 10 ? 10 : 0))
+
+      expect(shape(result)).toEqual([
+        [0, 0, 0, true],
+        [0, 4, 0, false],
+        [4, 5, 40, false],
+        [5, 10, 0, false],
+        [10, 15, 0, false]
+      ])
+      expect(result.anchor_page).toBe(4)
+      expectEveryWordPaged(result)
+    })
+
+    test('a paired right page whose own sentence is too tall still gives a band-only left page', () => {
+      const result = fold((word_index) => (word_index >= 5 && word_index < 10 ? 45 : 0))
+
+      expect(shape(result)).toEqual([
+        [0, 0, 0, true],
+        [0, 5, 0, false],
+        [5, 5, 50, false],
+        [5, 10, 0, false],
+        [10, 15, 0, false]
+      ])
+      expect(result.anchor_page).toBe(4)
+      expectEveryWordPaged(result)
+    })
   })
 })
