@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { overlayTarget } from '@/layout-context'
 import { useDockDeclaration } from '@/composables/dock'
 import { computed, nextTick, onBeforeUnmount, provide, ref, useTemplateRef, watch } from 'vue'
 import { useLessonReader, lessonReaderKey } from './composables/lesson-reader'
@@ -13,7 +12,8 @@ import { useReaderPageContent } from './composables/page-content'
 import { useWordSelection, type WordRange } from '@/composables/audio-reader'
 import { spreadOfPage } from '@/utils/reader/spread'
 import { dockStyle, paddingStyle, READER_FRAME_CLASS, readerVars } from '@/utils/reader/layout'
-import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
+import { fadeLeave } from '@/utils/animations/fade'
+import { OverlayLayer, type PlacementOption } from '@/overlay'
 import BookMeasure from './book-measure.vue'
 import PageStrip from './page-strip.vue'
 import ReaderPage from './page.vue'
@@ -29,6 +29,8 @@ type ReaderProps = {
 }
 
 const { collectionId, lessonId } = defineProps<ReaderProps>()
+
+const SETTINGS_PLACEMENT: PlacementOption = { base: 'center', sheet_below: '160' }
 
 useDockDeclaration(() => ({ back_key: true, bottom_dock: null, side_dock: { top: [], foot: [] } }))
 
@@ -332,27 +334,20 @@ watch(layout, reflowLayout, { immediate: true })
       @play-from-here="playFromHere"
     />
 
-    <Teleport defer :to="overlayTarget('stack')">
-      <transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
-        <div
-          v-if="settings_open && is_mobile"
-          data-testid="reader__settings"
-          class="pointer-events-auto fixed inset-0 z-40 flex items-end justify-center @min-[640px]/stack:items-center"
-        >
-          <div
-            data-testid="reader__settings-backdrop"
-            class="absolute inset-0 bg-ink/20"
-            @pointerdown.self="settings_open = false"
-          />
-          <div
-            data-station="float"
-            class="relative max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-7 bg-surface px-safe-[var(--dock-px,0px)] pt-(--dock-pt) pb-safe-0 shadow-lg ring-1 ring-line @min-[640px]/stack:rounded-7"
-          >
-            <reader-settings :player="player" @close="settings_open = false" />
-          </div>
-        </div>
-      </transition>
-    </Teleport>
+    <overlay-layer
+      :open="settings_open && is_mobile"
+      weight="modal"
+      :placement="SETTINGS_PLACEMENT"
+      @close="settings_open = false"
+    >
+      <div
+        data-testid="reader__settings"
+        data-station="float"
+        class="pointer-events-auto relative max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-7 bg-surface px-safe-[var(--dock-px,0px)] pt-(--dock-pt) pb-safe-0 shadow-lg ring-1 ring-line overlay-downgrade:mt-auto overlay-downgrade:rounded-b-none"
+      >
+        <reader-settings :player="player" @close="settings_open = false" />
+      </div>
+    </overlay-layer>
 
     <audio ref="audio" data-testid="reader__audio" :src="audio_url ?? undefined" class="hidden" />
   </section>

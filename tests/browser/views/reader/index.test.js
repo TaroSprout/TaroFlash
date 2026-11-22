@@ -1,6 +1,8 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
+import { createTestingPinia } from '@pinia/testing'
+import { PHONE, resetViewport, setViewport } from '@tests/helpers/viewport'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import ReaderView from '@/views/reader/index.vue'
 import ReaderControls from '@/views/reader/controls.vue'
@@ -83,6 +85,16 @@ vi.mock('@/layout-context/column-width', async () => {
   return { useColumnWidth: column, provideColumn: column }
 })
 
+vi.mock('@/layout-context', async (importOriginal) => {
+  const { viewport } = await import('@tests/helpers/viewport')
+  return { ...(await importOriginal()), useViewport: () => viewport }
+})
+
+vi.mock('@/utils/animations/overlay', () => ({
+  playEnter: vi.fn(() => ({ done: Promise.resolve() })),
+  playLeave: vi.fn(() => ({ done: Promise.resolve() }))
+}))
+
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
 function makePlayer(overrides = {}) {
@@ -163,7 +175,10 @@ function mountReader({
   const wrapper = shallowMount(ReaderView, {
     props: { collectionId: '1', lessonId: '2' },
     attachTo: document.body,
-    global: { stubs: { Teleport: false, ...stubs } }
+    global: {
+      plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
+      stubs: { Teleport: false, transition: false, Layer: false, ...stubs }
+    }
   })
   mounted.push(wrapper)
   return wrapper
@@ -174,6 +189,8 @@ const settingsSheet = () => document.querySelector('[data-testid="reader__settin
 
 beforeEach(() => {
   is_wide.value = false
+  resetViewport()
+  setViewport(PHONE)
   mountOverlayLayers()
   vi.clearAllMocks()
 })
@@ -269,9 +286,11 @@ describe('ReaderView', () => {
     expect(settingsSheet()).toBeNull()
 
     await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
+    await flushPromises()
     expect(settingsSheet()).not.toBeNull()
 
     await wrapper.findComponent(ReaderSettings).vm.$emit('close')
+    await flushPromises()
     expect(settingsSheet()).toBeNull()
   })
 
@@ -366,18 +385,18 @@ describe('ReaderView', () => {
     expect(sheet.props('open')).toBe(true)
   })
 
-  test('closing the settings sheet via the backdrop hides it', async () => {
+  test('pressing the overlay surface outside the settings panel closes the sheet', async () => {
     const wrapper = mountReader()
 
     await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
+    await flushPromises()
     expect(settingsSheet()).not.toBeNull()
 
-    document
-      .querySelector('[data-testid="reader__settings-backdrop"]')
-      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    document.querySelector('[data-testid="overlay-layer"]').click()
     await flushPromises()
 
     expect(settingsSheet()).toBeNull()
+    expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(false)
   })
 
   test("hands the sync pagination's spread key lookup", () => {
