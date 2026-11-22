@@ -55,6 +55,8 @@ function scanStyleBlocks(file: string, text: string, found: Violation[]): void {
 const check: GuardCheck = {
   id: 'no-magic-lengths-in-geometry',
   description: 'Dock and layout-context geometry uses tokens, not raw px/rem literals',
+  why: "Dock and layout-context geometry derives from tokens and the frame's published variables, so one token change resizes the frame consistently.",
+  fix: 'Replace the literal with the matching token or frame variable (0px and 1px are allowed); a length with no token yet gets a new token, never an inline value.',
   run() {
     const found: Violation[] = []
     const files = trackedFiles('src/components/dock', 'src/layout-context').filter((file) =>

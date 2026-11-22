@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { diffBaseline, readBaseline, writeBaseline } from './baseline.ts'
 import { readLintAllowlists } from './lint-baseline.ts'
+import { reportOver, reportStale } from './report.ts'
 import type { GuardCheck, Violation } from './types.ts'
 
 const CHECKS_DIR = resolve(import.meta.dirname, 'checks')
@@ -14,7 +15,12 @@ async function loadChecks(): Promise<GuardCheck[]> {
   const modules = await Promise.all(
     files.map((name) => import(pathToFileURL(resolve(CHECKS_DIR, name)).href))
   )
-  return modules.map((module) => module.default as GuardCheck)
+  return modules.map((module, index) => explained(module.default as GuardCheck, files[index]))
+}
+
+function explained(check: GuardCheck, name: string): GuardCheck {
+  if (check.why?.trim() && check.fix?.trim()) return check
+  throw new Error(`${name} must declare a non-empty why and fix`)
 }
 
 function out(line: string): void {
@@ -23,11 +29,6 @@ function out(line: string): void {
 
 function err(line: string): void {
   process.stderr.write(`${line}\n`)
-}
-
-function reportOver(id: string, file: string, allowed: number, found: Violation[]): void {
-  err(`\n[${id}] ${file}: ${found.length} found, ${allowed} allowed`)
-  for (const violation of found) err(`  ${violation.file}:${violation.line}  ${violation.message}`)
 }
 
 type Tally = { id: string; violations: number; files: number }
@@ -94,14 +95,12 @@ async function main(): Promise<void> {
 
     for (const { file, allowed, found } of over) {
       failed = true
-      reportOver(check.id, file, allowed, found)
+      reportOver(check, file, allowed, found)
     }
 
     for (const { file, allowed, actual } of stale) {
       failed = true
-      err(
-        `\n[${check.id}] ${file}: baseline allows ${allowed} but only ${actual} remain. Run node scripts/guards/run.ts ${check.id} --update-baseline to lock in the drop.`
-      )
+      reportStale(check.id, file, allowed, actual)
     }
   }
 
