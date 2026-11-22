@@ -185,6 +185,66 @@ describe('useWindowChrome — drives the aside alongside the preview', () => {
   })
 })
 
+// ── is_retracted drives the rail span ─────────────────────────────────────────
+
+describe('useWindowChrome — is_retracted spans from tuck start to restore completion', () => {
+  test('starts false', () => {
+    const { chrome } = makeChrome()
+
+    expect(chrome.is_retracted.value).toBe(false)
+  })
+
+  test('tuck(): is_retracted is true as soon as the tuck starts, before any animation settles', async () => {
+    let resolveRetract
+    mockRetract.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveRetract = resolve
+        })
+    )
+    const { chrome } = makeChrome()
+
+    const tuckPromise = chrome.tuck()
+    expect(chrome.is_retracted.value).toBe(true)
+
+    resolveRetract()
+    await tuckPromise
+    expect(chrome.is_retracted.value).toBe(true)
+  })
+
+  test('restore(): is_retracted stays true past the edge-on flip and drops only once the animations finish', async () => {
+    const { chrome } = makeChrome()
+    await chrome.tuck()
+
+    let resolveRestore
+    mockRestore.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveRestore = resolve
+        })
+    )
+
+    const restorePromise = chrome.restore()
+    await Promise.resolve()
+    expect(chrome.is_tucked.value).toBe(false)
+    expect(chrome.is_retracted.value).toBe(true)
+
+    resolveRestore()
+    await restorePromise
+    expect(chrome.is_retracted.value).toBe(false)
+  })
+
+  test('snap(true) / snap(false) set is_retracted without animating', () => {
+    const { chrome } = makeChrome()
+
+    chrome.snap(true)
+    expect(chrome.is_retracted.value).toBe(true)
+
+    chrome.snap(false)
+    expect(chrome.is_retracted.value).toBe(false)
+  })
+})
+
 // ── snap ────────────────────────────────────────────────────────────────────────
 
 describe('useWindowChrome — snap jumps straight to a pose with no animation', () => {

@@ -1,47 +1,57 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { sizedEl } from '@tests/helpers/sized-el'
 
-const { mockSet, mockTo } = vi.hoisted(() => ({
-  mockSet: vi.fn(),
-  mockTo: vi.fn((_el, opts) => opts.onComplete?.())
-}))
+const { mockSet, mockTimeline, state } = vi.hoisted(() => {
+  const state = { vars: null, tweens: [] }
+  return {
+    state,
+    mockSet: vi.fn(),
+    mockTimeline: vi.fn((vars) => {
+      state.vars = vars
+      const tl = {
+        to: vi.fn((el, opts, position) => {
+          state.tweens.push({ el, opts, position })
+          return tl
+        })
+      }
+      return tl
+    })
+  }
+})
 
 vi.mock('gsap', () => ({
-  gsap: { set: mockSet, to: mockTo }
+  gsap: { set: mockSet, timeline: mockTimeline }
 }))
 
 import { retractAside, restoreAside, snapAside } from '@/utils/animations/aside-retract'
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mockTo.mockImplementation((_el, opts) => opts.onComplete?.())
+  state.vars = null
+  state.tweens = []
 })
 
-// ── margin collapses instantly, never tweens ──────────────────────
-
-describe('retractAside — the negative margin is set instantly, never tweened', () => {
-  test('applies marginRight via gsap.set, not gsap.to', async () => {
+describe('retractAside — slides out and fades, then leaves the layout', () => {
+  test('tweens x to its own width over 0.2s and fades to 0 over the first 0.1s, both from t=0', () => {
     const el = sizedEl(120, 'offsetWidth')
-    await retractAside(el)
+    retractAside(el)
 
-    expect(mockSet).toHaveBeenCalledWith(el, { marginRight: -120, x: -120 })
-  })
-
-  test('the tween only animates x/opacity — marginRight never appears in a gsap.to call', async () => {
-    const el = sizedEl(120, 'offsetWidth')
-    await retractAside(el)
-
-    for (const [, opts] of mockTo.mock.calls) {
-      expect(opts).not.toHaveProperty('marginRight')
-    }
-    expect(mockTo).toHaveBeenCalledWith(el, expect.objectContaining({ x: 0, autoAlpha: 0 }))
-  })
-
-  test('resolves once the tween completes', async () => {
-    let resolveTween
-    mockTo.mockImplementation((_el, opts) => {
-      resolveTween = () => opts.onComplete()
+    expect(state.tweens).toHaveLength(2)
+    expect(state.tweens[0]).toMatchObject({ el, opts: { x: 120, duration: 0.2 }, position: 0 })
+    expect(state.tweens[1]).toMatchObject({
+      el,
+      opts: { autoAlpha: 0, duration: 0.1 },
+      position: 0
     })
+  })
+
+  test('does not hide the element before the timeline completes', () => {
+    retractAside(sizedEl(120, 'offsetWidth'))
+
+    expect(mockSet).not.toHaveBeenCalled()
+  })
+
+  test('sets display none on complete and only then resolves', async () => {
     const el = sizedEl(80, 'offsetWidth')
 
     let resolved = false
@@ -49,68 +59,75 @@ describe('retractAside — the negative margin is set instantly, never tweened',
     await Promise.resolve()
     expect(resolved).toBe(false)
 
-    resolveTween()
+    state.vars.onComplete()
     await Promise.resolve()
+    expect(mockSet).toHaveBeenCalledWith(el, { display: 'none' })
     expect(resolved).toBe(true)
+  })
+
+  test('never tweens a margin', () => {
+    retractAside(sizedEl(120, 'offsetWidth'))
+
+    for (const { opts } of state.tweens) {
+      expect(opts).not.toHaveProperty('marginRight')
+    }
   })
 })
 
-describe('restoreAside — reverse of retractAside, margin restored instantly at the end', () => {
-  test('tweens x back in and opacity to 1, without touching marginRight in the tween', async () => {
+describe('restoreAside — reclaims the column first, then slides and fades back in', () => {
+  test('clears display immediately, before any tween', () => {
     const el = sizedEl(100, 'offsetWidth')
-    await restoreAside(el)
+    restoreAside(el)
 
-    const [, opts] = mockTo.mock.calls[0]
-    expect(opts).not.toHaveProperty('marginRight')
-    expect(opts).toMatchObject({ x: -100, autoAlpha: 1 })
+    expect(mockSet).toHaveBeenCalledWith(el, { clearProps: 'display' })
+    expect(state.tweens.length).toBeGreaterThan(0)
   })
 
-  test('clears the margin/transform/visibility/opacity via gsap.set once the tween completes', async () => {
+  test('tweens x to 0 over 0.2s from t=0 and fades to 1 over the last 0.1s', () => {
     const el = sizedEl(100, 'offsetWidth')
-    await restoreAside(el)
+    restoreAside(el)
 
-    expect(mockSet).toHaveBeenCalledWith(el, {
-      clearProps: 'transform,visibility,opacity,marginRight'
+    expect(state.tweens[0]).toMatchObject({ el, opts: { x: 0, duration: 0.2 }, position: 0 })
+    expect(state.tweens[1]).toMatchObject({
+      el,
+      opts: { autoAlpha: 1, duration: 0.1 },
+      position: 0.1
     })
   })
 
-  test('resolves only after the clearProps set runs', async () => {
-    let resolveTween
-    mockTo.mockImplementation((_el, opts) => {
-      resolveTween = () => opts.onComplete()
-    })
+  test('clears transform, visibility and opacity on complete and only then resolves', async () => {
     const el = sizedEl(60, 'offsetWidth')
 
     let resolved = false
     restoreAside(el).then(() => (resolved = true))
     await Promise.resolve()
     expect(resolved).toBe(false)
+    expect(mockSet).not.toHaveBeenCalledWith(el, {
+      clearProps: 'transform,visibility,opacity'
+    })
 
-    resolveTween()
+    state.vars.onComplete()
     await Promise.resolve()
+    expect(mockSet).toHaveBeenCalledWith(el, { clearProps: 'transform,visibility,opacity' })
     expect(resolved).toBe(true)
-    expect(mockSet).toHaveBeenCalledWith(
-      el,
-      expect.objectContaining({ clearProps: expect.any(String) })
-    )
   })
 })
 
 describe('snapAside — jumps straight to a pose with no animation', () => {
-  test('retracted=true sets the collapsed margin, zero x offset, and hides it', () => {
+  test('retracted=true offsets by its width, hides it, and drops it from layout', () => {
     const el = sizedEl(90, 'offsetWidth')
     snapAside(el, true)
 
-    expect(mockSet).toHaveBeenCalledWith(el, { marginRight: -90, x: 0, autoAlpha: 0 })
-    expect(mockTo).not.toHaveBeenCalled()
+    expect(mockSet).toHaveBeenCalledWith(el, { x: 90, autoAlpha: 0, display: 'none' })
+    expect(mockTimeline).not.toHaveBeenCalled()
   })
 
-  test('retracted=false clears every prop this module ever sets', () => {
+  test('retracted=false clears every prop this module sets, display included', () => {
     const el = sizedEl(90, 'offsetWidth')
     snapAside(el, false)
 
     expect(mockSet).toHaveBeenCalledWith(el, {
-      clearProps: 'transform,visibility,opacity,marginRight'
+      clearProps: 'transform,visibility,opacity,display'
     })
   })
 })
