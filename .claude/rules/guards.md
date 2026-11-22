@@ -21,6 +21,7 @@ list, the page outlet); the tab list is self-contained.`
 - **Lay out the refactors ranked by architectural quality, best design first and cheapest last, and
   recommend one.**
 - **Stop and ask the user before building any of them.**
+- **Ask about the refactor, never whether to loosen the rule.**
 - **Auto-fix's standing authorisation for CI failures does not cover a guard or custom lint failure**
   — it is a design decision, so Auto-fix stops and asks like any other run.
 - **Count-gaming is moving code out of the rule's reach, and banned** — shaving lines, merging props

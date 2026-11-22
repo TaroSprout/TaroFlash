@@ -12,9 +12,8 @@
 - **A failing lint rule or guard means refactor the code, never loosen the rule.** Don't raise a cap,
   downgrade a rule to `warn`/`off`, grow a baseline, add a suppression directive (`oxlint-disable`, `@ts-expect-error`,
   `@ts-ignore`), widen an ignore, apply `allowlist-reset`, or move code out of a rule's reach —
-  count-gaming included. Diagnose the design the rule exists to prevent, rank the refactors, and ask
-  me before building one, even under Auto-fix — never ask whether to loosen
-  ([`guards`](.claude/rules/guards.md)).
+  count-gaming included. On any guard or lint failure, read [`guards`](.claude/rules/guards.md)
+  before touching code.
 - **A subagent call is background or foreground on purpose, never by accident.** Dispatch with
   `run_in_background` whenever the subagent's work should outlive an interrupt — anything you don't
   need synchronously to keep going. Only wait on a subagent in the foreground when
