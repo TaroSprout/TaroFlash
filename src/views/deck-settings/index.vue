@@ -177,7 +177,7 @@ watch([preview_el, aside_el], ([preview]) => {
     :data-layout="layout_mode"
     :class="[
       layout_mode === 'desktop' ? 'w-238!' : 'w-full! max-w-205.5', // desktop : not desktop
-      layout_mode !== 'phone' && 'h-181.5', // table & desktop
+      layout_mode !== 'phone' && 'h-181.5 min-h-181.5',
       layout_mode === 'phone' // phone : not phone
         ? '[--deck-settings-padding:var(--window-px)]'
         : '[--deck-settings-padding:0px]',
