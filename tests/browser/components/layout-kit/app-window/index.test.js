@@ -2,7 +2,7 @@ import '@/styles/main.css' // required so the overlay-downgrade computed-style a
 
 import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { mount, shallowMount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
@@ -353,6 +353,46 @@ describe('AppWindow', () => {
   test('renders sidebar slot content', () => {
     const wrapper = mountWindow({}, { sidebar: '<div data-testid="sidebar-content">side</div>' })
     expect(wrapper.find('[data-testid="sidebar-content"]').exists()).toBe(true)
+  })
+
+  test('header top-left corner follows the sidebar slot as it comes and goes', async () => {
+    const show_sidebar = ref(true)
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h(
+            AppWindow,
+            { title: 'Window' },
+            show_sidebar.value
+              ? { sidebar: () => h('div', { 'data-testid': 'sidebar-content' }) }
+              : {}
+          )
+      }
+    })
+    const wrapper = mount(Host, {
+      attachTo: document.body,
+      global: {
+        stubs: { UiButton: UiButtonStub },
+        provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
+      }
+    })
+    const headerRadius = () =>
+      getComputedStyle(wrapper.find('[data-testid="app-window__header"]').element)
+        .borderTopLeftRadius
+
+    expect(headerRadius()).toBe('0px')
+
+    show_sidebar.value = false
+    await nextTick()
+
+    expect(headerRadius()).toBe('32px')
+
+    show_sidebar.value = true
+    await nextTick()
+
+    expect(headerRadius()).toBe('0px')
+
+    wrapper.unmount()
   })
 
   test('container never clips overflow, and its bottom corners drop once the sheet point is crossed', () => {
