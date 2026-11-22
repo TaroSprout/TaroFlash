@@ -1,13 +1,6 @@
 import { execFileSync } from 'node:child_process'
+import { type Counts, growth, toCounts } from './counts.ts'
 import { REPO_ROOT, readRepoFile, trackedFiles } from './files.ts'
-
-type Counts = Record<string, number>
-
-function toCounts(text: string): Counts {
-  const parsed = JSON.parse(text) as unknown
-  if (Array.isArray(parsed)) return Object.fromEntries(parsed.map((file: string) => [file, 1]))
-  return parsed as Counts
-}
 
 function baseCounts(ref: string, path: string): Counts {
   try {
@@ -45,12 +38,6 @@ function followRenames(base: Counts, renames: Map<string, string>): Counts {
     if (from in base && !(to in base)) followed[to] = base[from]
   }
   return followed
-}
-
-function growth(path: string, base: Counts, current: Counts): string[] {
-  return Object.entries(current)
-    .filter(([file, count]) => count > (base[file] ?? 0))
-    .map(([file, count]) => `${path}: ${file} allows ${count}, base allowed ${base[file] ?? 0}`)
 }
 
 function main(): void {
