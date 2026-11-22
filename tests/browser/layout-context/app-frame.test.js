@@ -98,12 +98,12 @@ describe('AppFrame', () => {
   })
 
   test.each([300, 800, 1400])(
-    'the page scroll region sits 8px from the viewport edge at width %i',
+    'the page scroll region sits 10px from the viewport edge at width %i',
     async (width) => {
       await mountFrame(width)
       const region = wrapper.find('[data-testid="page-scroll-region"]').element
 
-      expect(getComputedStyle(region).right).toBe('8px')
+      expect(getComputedStyle(region).right).toBe('10px')
     }
   )
 

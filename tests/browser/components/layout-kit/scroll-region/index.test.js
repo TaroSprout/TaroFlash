@@ -292,8 +292,6 @@ describe('ScrollRegion — data-scroll reflects who owns the scroller', () => {
   })
 })
 
-// ── The handle can wait for a scroll before it shows ────────────
-
 describe('ScrollRegion — reveal', () => {
   function mountReveal(reveal, extra = {}) {
     return mountRegion({
