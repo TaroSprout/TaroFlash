@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
-import { h, ref } from 'vue'
+import { mount, shallowMount } from '@vue/test-utils'
+import { defineComponent, h, nextTick, onMounted, ref } from 'vue'
 import PageStrip from '@/views/reader/page-strip.vue'
 
 const { mockUsePageStrip, captured } = vi.hoisted(() => ({
@@ -14,6 +14,35 @@ vi.mock('@/views/reader/composables/page-strip', () => ({
 
 function windowOf(indices, keys = indices.map((i) => i * 10)) {
   return ref(indices.map((index, n) => ({ id: index, key: keys[n], index })))
+}
+
+function mountExposed() {
+  const Host = defineComponent({
+    setup() {
+      const strip = ref(null)
+      const mounted = ref(false)
+      onMounted(() => (mounted.value = true))
+
+      return () =>
+        h('div', [
+          h(PageStrip, {
+            ref: strip,
+            pageCount: 4,
+            twoPage: false,
+            viewportWidth: 400,
+            spreadKeys: [0],
+            position: 0
+          }),
+          h('span', {
+            'data-testid': 'host__exposed',
+            'data-at-rest': mounted.value ? String(strip.value.at_rest) : '',
+            'data-destination': mounted.value ? String(strip.value.destination) : ''
+          })
+        ])
+    }
+  })
+
+  return mount(Host)
 }
 
 beforeEach(() => {
@@ -80,20 +109,13 @@ describe('PageStrip', () => {
     )
   })
 
-  test('exposes at_rest', () => {
-    const wrapper = shallowMount(PageStrip, {
-      props: { pageCount: 4, twoPage: false, viewportWidth: 400, spreadKeys: [0], position: 0 }
-    })
+  test('exposes at_rest and the composable destination to its parent', async () => {
+    const wrapper = mountExposed()
+    await nextTick()
 
-    expect(wrapper.vm.at_rest).toBe(true)
-  })
-
-  test('exposes the composable destination', () => {
-    const wrapper = shallowMount(PageStrip, {
-      props: { pageCount: 4, twoPage: false, viewportWidth: 400, spreadKeys: [0], position: 0 }
-    })
-
-    expect(wrapper.vm.destination).toBe(10)
+    const exposed = wrapper.find('[data-testid="host__exposed"]')
+    expect(exposed.attributes('data-at-rest')).toBe('true')
+    expect(exposed.attributes('data-destination')).toBe('10')
   })
 
   test.each([

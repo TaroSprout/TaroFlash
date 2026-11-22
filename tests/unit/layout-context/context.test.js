@@ -109,6 +109,35 @@ describe('layout context', () => {
     expect(viewport.value).toEqual({ width: 1500, height: 700 })
   })
 
+  test('safe insets are null before the context is created', () => {
+    expect(mod.useSafeInsets().value).toBeNull()
+  })
+
+  test('safe insets are null before the first measurement, then the measured insets', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    const insets = mod.useSafeInsets()
+    expect(insets.value).toBeNull()
+
+    measurer.report(measurementOf(390, { top: 47, bottom: 34 }, { viewport_height: 844 }))
+    runFrames()
+
+    expect(insets.value).toEqual({ top: 47, right: 0, bottom: 34, left: 0 })
+  })
+
+  test('safe insets follow a later inset change under the same answer', () => {
+    const measurer = fakeMeasurer()
+    mod.createLayoutContext(measurer)
+    const insets = mod.useSafeInsets()
+
+    measurer.report(measurementOf(390, { bottom: 34 }, { viewport_height: 844 }))
+    runFrames()
+    measurer.report(measurementOf(390, { bottom: 20 }, { viewport_height: 844 }))
+    runFrames()
+
+    expect(insets.value.bottom).toBe(20)
+  })
+
   test('the answer is null before any report', () => {
     mod.createLayoutContext(fakeMeasurer())
 

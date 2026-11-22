@@ -57,6 +57,16 @@ vi.mock('@/composables/dock/declarations', async (importOriginal) => ({
   useDockDeclaration: mockUseDockDeclaration
 }))
 
+const { layoutContext } = vi.hoisted(() => ({
+  layoutContext: { answer: { value: null }, insets: { value: null } }
+}))
+
+vi.mock('@/layout-context', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useLayoutContext: () => ({ answer: layoutContext.answer }),
+  useSafeInsets: () => layoutContext.insets
+}))
+
 vi.mock('@/views/reader/composables/lesson-reader', () => ({
   useLessonReader: mockUseLessonReader,
   lessonReaderKey: Symbol('lessonReader')
@@ -189,6 +199,8 @@ const mounted = []
 const settingsSheet = () => document.querySelector('[data-testid="reader__settings"]')
 
 beforeEach(() => {
+  layoutContext.answer = ref({ layout_mode: 'bottom-dock' })
+  layoutContext.insets = ref({ top: 0, right: 0, bottom: 0, left: 0 })
   is_wide.value = false
   mountOverlayLayers()
   vi.clearAllMocks()
@@ -200,16 +212,23 @@ afterEach(() => {
 })
 
 describe('ReaderView', () => {
-  test('declares the back key with no bottom dock and an empty side dock', () => {
+  test('declares no dock of its own — the reader dock does', () => {
     mountReader()
 
-    const declare = mockUseDockDeclaration.mock.calls[0][0]
+    expect(mockUseDockDeclaration).not.toHaveBeenCalled()
+  })
 
-    expect(declare()).toEqual({
-      back_key: true,
-      bottom_dock: null,
-      side_dock: { top: [], foot: [] }
-    })
+  test('keeps the full controls row in the page on a bottom-dock window', () => {
+    const wrapper = mountReader()
+
+    expect(wrapper.findComponent(ReaderDock).props('controls')).toBe('full')
+  })
+
+  test('leaves only the scrubber in the page on a side-dock window', () => {
+    layoutContext.answer.value = { layout_mode: 'side-dock' }
+    const wrapper = mountReader()
+
+    expect(wrapper.findComponent(ReaderDock).props('controls')).toBe('scrubber')
   })
 
   test('renders the reader root and viewport', () => {
@@ -486,7 +505,7 @@ describe('ReaderView', () => {
     expect(primary.paddingLeft).toBe('20px')
     expect(primary.paddingRight).toBe('20px')
     expect(primary.paddingBottom).toBe(
-      'calc(var(--reader-controls-h) + var(--reader-feather) + 0px)'
+      'calc(32px + calc(var(--reader-controls-h) + var(--reader-controls-foot) + var(--reader-feather) + 0px))'
     )
     expect(wrapper.find('[data-testid="reader__dock"]').attributes('style')).toContain(
       'width: 1000px'
@@ -517,10 +536,11 @@ describe('ReaderView', () => {
     await flushPromises()
 
     const options = mockUsePagination.mock.calls[0][0]
-    // Below sm: a 32px top, and 56px controls with a 20px feather under the reduced page.
-    expect(options.full_height()).toBe(768)
-    expect(options.reduced_height()).toBe(692)
-    expect(options.band_max()).toBe(344)
+    // Below sm: 32px above and below the page, and under the reduced page 56px of controls,
+    // 4px of stacked times and a 20px feather.
+    expect(options.full_height()).toBe(736)
+    expect(options.reduced_height()).toBe(656)
+    expect(options.band_max()).toBe(308)
   })
 
   test('keys the measure by the layout it measures at, without remounting it', async () => {
@@ -622,7 +642,7 @@ describe('ReaderView', () => {
 
       const primary = wrapper.find('[data-testid="reader__primary-page"]').element.style
       expect(primary.paddingBottom).toBe(
-        'calc(var(--reader-controls-h) + var(--reader-feather) + 80px)'
+        'calc(32px + calc(var(--reader-controls-h) + var(--reader-controls-foot) + var(--reader-feather) + 80px))'
       )
     })
 

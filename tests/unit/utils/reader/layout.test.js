@@ -37,8 +37,8 @@ describe('readerLayout', () => {
       compact: true,
       two_page: true,
       feather: 20,
-      primary_padding: { top: 32, left: 32, right: 0 },
-      secondary_padding: { top: 32, left: 0, right: 32 },
+      primary_padding: { top: 32, left: 32, right: 0, bottom: 32 },
+      secondary_padding: { top: 32, left: 0, right: 32, bottom: 32 },
       measure_width: 337
     })
     expect(spec.type.text).toBe('text-3xl leading-[2.5]')
@@ -71,24 +71,27 @@ describe('readerLayout', () => {
     expect(layout({ width: 600, screen: 'base' }).primary_padding).toEqual({
       top: 32,
       left: 20,
-      right: 20
+      right: 20,
+      bottom: 32
     })
     expect(layout({ width: 600, screen: 'sm' }).primary_padding).toEqual({
       top: 80,
       left: 56,
-      right: 56
+      right: 56,
+      bottom: 80
     })
     expect(layout({ width: 600, screen: 'lg' }).primary_padding).toEqual({
       top: 80,
       left: 80,
-      right: 80
+      right: 80,
+      bottom: 80
     })
   })
 
   test('a two-page spread keeps only the outer margins, the gutter running to the spine', () => {
     const spec = layout({ width: 1000, screen: 'md' })
-    expect(spec.primary_padding).toEqual({ top: 80, left: 56, right: 0 })
-    expect(spec.secondary_padding).toEqual({ top: 80, left: 0, right: 56 })
+    expect(spec.primary_padding).toEqual({ top: 80, left: 56, right: 0, bottom: 80 })
+    expect(spec.secondary_padding).toEqual({ top: 80, left: 0, right: 56, bottom: 80 })
   })
 
   test('text wraps in the primary page less its padding, in whole px', () => {
@@ -106,12 +109,12 @@ describe('readerLayout', () => {
 
   test("a page's text fills the viewport below its top padding, less the controls when reduced", () => {
     expect(layout({ height: 800, screen: 'lg' })).toMatchObject({
-      full_height: 720,
-      reduced_height: 608
+      full_height: 640,
+      reduced_height: 524
     })
     expect(layout({ height: 800, screen: 'base' })).toMatchObject({
-      full_height: 768,
-      reduced_height: 692
+      full_height: 736,
+      reduced_height: 656
     })
   })
 
@@ -127,7 +130,79 @@ describe('readerLayout', () => {
     const spec = layout({ width: 600, height: 801, screen: 'base' })
 
     expect(spec.two_page).toBe(false)
-    expect(spec.band_max).toBe(Math.round(801 * 0.5) - spec.controls_h)
+    const dock_base = spec.controls_h + spec.controls_foot + spec.primary_padding.bottom
+    expect(spec.band_max).toBe(Math.round(801 * 0.5) - dock_base)
+  })
+
+  test('the dock keeps the same gap below it as the page keeps above', () => {
+    expect(layout({ screen: 'base' }).primary_padding.bottom).toBe(32)
+    expect(layout({ screen: 'lg' }).primary_padding.bottom).toBe(80)
+    expect(layout({ height: 500, screen: 'md' }).primary_padding.bottom).toBe(32)
+  })
+
+  test('the page padding below the dock is what the bottom safe-area inset leaves of the page gap', () => {
+    expect(layout({ screen: 'base', safe_bottom: 20 }).primary_padding.bottom).toBe(12)
+    expect(layout({ screen: 'base', safe_bottom: 32 }).primary_padding.bottom).toBe(0)
+    expect(layout({ screen: 'base', safe_bottom: 34 }).primary_padding.bottom).toBe(0)
+    expect(layout({ screen: 'lg', safe_bottom: 34 }).primary_padding.bottom).toBe(46)
+  })
+
+  test('a bottom inset gives the text the room the dock padding no longer takes', () => {
+    const plain = layout({ screen: 'base' })
+    const notched = layout({ screen: 'base', safe_bottom: 20 })
+
+    expect(notched.reduced_height).toBe(plain.reduced_height + 20)
+    expect(notched.full_height).toBe(plain.full_height + 20)
+  })
+
+  test('stacked times hang below the controls row; inline ones do not', () => {
+    expect(layout({ width: 1000, screen: 'lg' })).toMatchObject({
+      scrubber: 'stacked',
+      controls_foot: 4
+    })
+    expect(layout({ width: 600, screen: 'lg' })).toMatchObject({
+      scrubber: 'inline',
+      controls_foot: 0
+    })
+  })
+
+  test('the stacked times overhang scales with the root font size and never goes negative', () => {
+    expect(layout({ width: 1000, screen: 'lg', rem: 20 }).controls_foot).toBe(0)
+    expect(layout({ width: 1000, screen: 'lg', rem: 12 }).controls_foot).toBe(9)
+  })
+
+  test('the stacked times overhang is taken off the reduced height and the single-page band', () => {
+    const stacked = layout({ width: 600, screen: 'base' })
+    const inline = layout({ width: 600, screen: 'lg' })
+
+    expect(stacked.reduced_height).toBe(
+      800 - 32 - (stacked.controls_h + stacked.controls_foot + 32) - stacked.feather
+    )
+    expect(inline.controls_foot).toBe(0)
+  })
+
+  test('in the side dock only the scrubber stays in the page, a rem tall and stacked', () => {
+    const spec = layout({ width: 1000, screen: 'lg', side_dock: true })
+
+    expect(spec).toMatchObject({ controls: 'scrubber', controls_h: 16, scrubber: 'stacked' })
+    expect(layout({ width: 600, screen: 'lg', side_dock: true }).scrubber).toBe('stacked')
+  })
+
+  test('outside the side dock the page carries the full controls row', () => {
+    expect(layout().controls).toBe('full')
+    expect(layout({ side_dock: false }).controls_h).toBe(56)
+  })
+
+  test('the side dock scrubber height scales with the root font size', () => {
+    expect(layout({ side_dock: true, rem: 20 }).controls_h).toBe(20)
+  })
+
+  test('the side dock frees the controls row height for the text', () => {
+    const full = layout({ width: 1000, screen: 'lg' })
+    const side = layout({ width: 1000, screen: 'lg', side_dock: true })
+
+    expect(side.reduced_height).toBeGreaterThan(full.reduced_height)
+    expect(side.full_height).toBe(full.full_height)
   })
 
   test('on two pages the band may grow to the reduced page height', () => {
@@ -171,12 +246,18 @@ describe('readerLayout', () => {
 
 describe('paddingStyle', () => {
   test('spells a padding out as inline px', () => {
-    expect(paddingStyle({ top: 32, left: 20, right: 0 }, 'var(--x)')).toEqual({
+    expect(paddingStyle({ top: 32, left: 20, right: 0, bottom: 12 }, 'var(--x)')).toEqual({
       paddingTop: '32px',
       paddingRight: '0px',
-      paddingBottom: 'var(--x)',
+      paddingBottom: 'calc(12px + var(--x))',
       paddingLeft: '20px'
     })
+  })
+
+  test('adds nothing above the bottom padding by default', () => {
+    expect(paddingStyle({ top: 0, left: 0, right: 0, bottom: 12 }).paddingBottom).toBe(
+      'calc(12px + 0px)'
+    )
   })
 })
 
@@ -187,7 +268,8 @@ describe('dockStyle and readerVars', () => {
     expect(dockStyle(spec)).toEqual({
       width: `${spec.page_width}px`,
       paddingLeft: `${spec.primary_padding.left}px`,
-      paddingRight: `${spec.primary_padding.right}px`
+      paddingRight: `${spec.primary_padding.right}px`,
+      paddingBottom: `${spec.primary_padding.bottom}px`
     })
   })
 
@@ -201,7 +283,7 @@ describe('dockStyle and readerVars', () => {
     const spec = layout()
 
     expect(readerVars(spec)).toBe(
-      `--reader-controls-h: ${spec.controls_h}px; --reader-feather: ${spec.feather}px`
+      `--reader-controls-h: ${spec.controls_h}px; --reader-controls-foot: ${spec.controls_foot}px; --reader-feather: ${spec.feather}px`
     )
   })
 })
