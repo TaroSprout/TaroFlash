@@ -356,6 +356,22 @@ describe('ScrollRegion — reveal', () => {
     expect(getComputedStyle(strip).display).toBe('block')
   })
 
+  test('scroll: the strip reaches past the region edge by the reach the host sets', async () => {
+    const wrapper = mountRegion({
+      layout_mode: 'desktop',
+      props: { reveal: 'scroll', gutter: 'none' },
+      attrs: { style: '--scroll-reveal-reach: 10px; --scroll-reveal-width: 28px;' }
+    })
+    await waitForUpdate()
+
+    const strip = getComputedStyle(
+      wrapper.find('[data-testid="scroll-region__reveal-strip"]').element
+    )
+
+    expect(strip.right).toBe('-10px')
+    expect(strip.width).toBe('28px')
+  })
+
   test('scroll: a region that fits has no reveal strip', async () => {
     const wrapper = mountRegion({
       layout_mode: 'desktop',
