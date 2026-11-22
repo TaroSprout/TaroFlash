@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import UiButton, { type ButtonProps } from '@/components/ui-kit/button.vue'
+import UiButton, { type ButtonProps } from '@/components/ui-kit/button/index.vue'
 import type { SfxOptions } from '@/sfx/roles'
 
 export type ButtonGroupOption = {

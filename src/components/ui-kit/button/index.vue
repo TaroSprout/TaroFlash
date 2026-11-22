@@ -2,6 +2,7 @@
 import { computed, useSlots } from 'vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import UiTooltip from '@/components/ui-kit/tooltip.vue'
+import ButtonBadge from './badge.vue'
 import { useStagedTap } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import type { SfxOptions } from '@/sfx/roles'
@@ -156,15 +157,12 @@ function onClick(e: MouseEvent) {
       <div v-if="!iconOnly" class="btn-label" data-testid="ui-kit-button__label">
         <slot></slot>
       </div>
-      <span v-if="badge !== undefined" data-testid="ui-kit-button__badge" class="btn-badge">
-        {{ badge }}
-        <span
-          v-if="badgeOverflow"
-          data-testid="ui-kit-button__badge-overflow"
-          class="btn-badge-overflow"
-          >+</span
-        >
-      </span>
+      <button-badge
+        v-if="badge !== undefined"
+        :value="badge"
+        :overflow="badgeOverflow"
+        :vertical="vertical"
+      />
       <ui-icon
         v-if="iconRight"
         data-testid="ui-kit-button__icon-right"
@@ -234,21 +232,6 @@ function onClick(e: MouseEvent) {
   initial-value: 0px;
 }
 @property --btn-padding-y {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-@property --btn-vertical-padding-y {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-@property --btn-vertical-padding-x {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-@property --btn-vertical-gap {
   syntax: '<length>';
   inherits: true;
   initial-value: 0px;
@@ -409,36 +392,6 @@ function onClick(e: MouseEvent) {
   flex-direction: column;
   gap: var(--btn-vertical-gap);
   padding: var(--btn-vertical-padding-y) var(--btn-vertical-padding-x);
-}
-
-.ui-kit-btn .btn-badge {
-  position: relative;
-  border-radius: 9999px;
-  padding-inline: calc(var(--spacing) * 2);
-  background-color: var(--btn-text-color);
-  color: var(--btn-bg-color);
-}
-
-.ui-kit-btn--vertical .btn-badge {
-  padding: 0;
-  background-color: transparent;
-  color: var(--btn-text-color);
-  font-variant-numeric: tabular-nums;
-}
-
-.ui-kit-btn .btn-badge-overflow {
-  position: absolute;
-  top: 0;
-  right: 0;
-  transform: translate(70%, -10%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.3em;
-  height: 1.3em;
-  font-size: 0.8em;
-  line-height: 1;
-  color: var(--btn-text-color);
 }
 
 .ui-kit-btn .btn-trailing {

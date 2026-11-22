@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { useLoginModal } from '../login/login-modal'
 import { useWelcomeWidth, useWelcomeHeight } from '../welcome-layout'
 

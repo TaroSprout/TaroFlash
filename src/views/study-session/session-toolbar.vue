@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import RatingButtons from './session-studying/rating-buttons/index.vue'
 import StudyFlipDoneFooter from './study-flip-done-footer.vue'
 import SummaryBulkActionsBar from './session-summary/bulk-actions-bar.vue'

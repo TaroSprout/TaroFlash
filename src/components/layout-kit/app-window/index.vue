@@ -10,7 +10,7 @@ import {
   WINDOW_HEADER_FILL_CLASS,
   type WindowHeaderBorder
 } from './surface'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 
 type WindowPatternConfig = {

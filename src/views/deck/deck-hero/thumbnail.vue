@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { DeckThumbnail } from '@/components/deck'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { useI18n } from 'vue-i18n'
 import { openModal } from '@/overlay'
 

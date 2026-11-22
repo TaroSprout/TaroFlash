@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { memberCoverBindings } from './cover'
 import AvatarImage from './avatar-image.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiTappable from '@/components/ui-kit/tappable.vue'
 
 type MemberBadgeProps = {

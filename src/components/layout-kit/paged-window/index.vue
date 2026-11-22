@@ -10,7 +10,7 @@ import { emitSfx } from '@/sfx/bus'
 import type { SfxOptions } from '@/sfx/roles'
 import { useLayerContext, type SpacingPoint } from '@/overlay'
 import uid from '@/utils/uid'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 
 export type Page = {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { useI18n } from 'vue-i18n'
 
 /** The leading nav action — the parent picks the mode, this only routes `press`. */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppLauncher from '@/components/taro-phone/app-launcher.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 
 const emit = defineEmits<{
   (e: 'close'): void
