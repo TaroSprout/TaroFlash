@@ -72,7 +72,7 @@ describe('lint-allowlist-counts run', () => {
     expect(result).toHaveLength(1)
     expect(result[0].file).toBe('b.ts')
     expect(result[0].message).toBe(
-      'max-lines: allowlist says 3 but only 1 remain. Run node scripts/guards/run.ts lint-allowlist-counts --update-baseline to lock in the drop.'
+      'max-lines: allowlist says 3 but only 1 remain. Run node scripts/guards/run.ts lint-allowlist-counts --ratchet to lock in the drop.'
     )
   })
 

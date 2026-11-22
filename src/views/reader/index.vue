@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useDockDeclaration } from '@/composables/dock'
 import { computed, nextTick, onBeforeUnmount, provide, ref, useTemplateRef, watch } from 'vue'
 import { useLessonReader, lessonReaderKey } from './composables/lesson-reader'
 import { useReaderProgress } from './composables/reader-progress'
@@ -17,10 +16,9 @@ import { OverlayLayer, type PlacementOption } from '@/overlay'
 import BookMeasure from './book-measure.vue'
 import PageStrip from './page-strip.vue'
 import ReaderPage from './page.vue'
-import ReaderControls from './controls.vue'
+import ReaderDock from './dock.vue'
 import ReaderSettings from './reader-settings.vue'
 import ReaderSkeleton from './skeleton.vue'
-import TranslationBand from './translation-band.vue'
 import TermSheet from './term-popover/term-sheet.vue'
 
 type ReaderProps = {
@@ -31,8 +29,6 @@ type ReaderProps = {
 const { collectionId, lessonId } = defineProps<ReaderProps>()
 
 const SETTINGS_PLACEMENT: PlacementOption = { base: 'center', sheet_below: '160' }
-
-useDockDeclaration(() => ({ back_key: true, bottom_dock: null, side_dock: { top: [], foot: [] } }))
 
 const collection_id = computed(() => Number(collectionId))
 const lesson_id = computed(() => Number(lessonId))
@@ -89,7 +85,7 @@ const { viewport_width, viewport_height, stage, layout } = useReaderFrame({
 const is_mobile = computed(() => layout.value.mode === 'phone')
 const two_page = computed(() => layout.value.two_page)
 const page_width = computed(() => layout.value.page_width)
-const split_cap = computed(() => layout.value.band_cap)
+const band_max = computed(() => layout.value.band_max)
 
 // The reading position drives what gets measured first, and the fold anchor it
 // derives is where pages assemble from.
@@ -104,9 +100,6 @@ const anchor_paragraph = computed(() => {
 })
 
 const primary_pad = computed(() => layout.value.primary_padding)
-const primary_page_style = computed(() =>
-  paddingStyle(primary_pad.value, 'var(--reader-controls-h)')
-)
 const secondary_page_style = computed(() => paddingStyle(layout.value.secondary_padding))
 const dock_style = computed(() => dockStyle(layout.value))
 
@@ -119,7 +112,7 @@ const { pages, page_count, pageFootprints, spread_keys, pageIndexOfWord, spreadK
     two_page: () => two_page.value,
     reduced_height: () => reduced_height.value,
     full_height: () => full_height.value,
-    split_cap: () => split_cap.value
+    band_max: () => band_max.value
   })
 
 function isLaidOut(word: number) {
@@ -159,6 +152,13 @@ const phase = useReaderPhase({
 // its re-layout under its own snapshot instead.
 const show_skeleton = computed(() => phase.value === 'loading')
 
+function primaryPageStyle(page_index: number) {
+  const footprint = pageFootprints.value[page_index] ?? 0
+  const bottom = `calc(var(--reader-controls-h) + var(--reader-controls-foot) + var(--reader-feather) + ${footprint}px)`
+
+  return paddingStyle(primary_pad.value, bottom)
+}
+
 // Swiping to another page leaves the word behind, so its popover closes as soon as
 // the strip starts to move.
 watch(
@@ -187,12 +187,16 @@ const selectionApi = useWordSelection({
   matchRangeAt
 })
 
-const { bandOfPage, slicesForPage } = useReaderPageContent({
+const { pinned_band, slicesForPage } = useReaderPageContent({
   pages,
   pageFootprints,
   paragraphs: shown_paragraphs,
   sentences: shown_sentences,
-  active_word: () => active_word.value
+  active_word: () => active_word.value,
+  spread_keys,
+  two_page: () => two_page.value,
+  pinned_spread_key: () => strip.value?.destination ?? locator.value,
+  bandHeightAt: (word_index) => measure.value?.bandHeightAt(word_index) ?? 0
 })
 
 // A press on the page while the desktop settings popover is open closes it, and only
@@ -276,14 +280,9 @@ watch(layout, reflowLayout, { immediate: true })
               v-if="primary"
               data-testid="reader__primary-page"
               class="flex h-full flex-col"
-              :style="primary_page_style"
+              :style="primaryPageStyle(pageIndex)"
             >
               <reader-page class="min-h-0 flex-1" :slices="slicesForPage(pageIndex)" />
-              <translation-band
-                v-if="bandOfPage(pageIndex)"
-                class="mb-(--reader-feather)"
-                v-bind="bandOfPage(pageIndex)!"
-              />
             </div>
             <div v-else class="h-full" :style="secondary_page_style">
               <reader-page :slices="slicesForPage(pageIndex)" />
@@ -295,24 +294,18 @@ watch(layout, reflowLayout, { immediate: true })
       <div
         ref="dock"
         data-testid="reader__dock"
-        class="absolute bottom-0 left-0 z-20 flex flex-col"
+        class="pointer-events-none absolute bottom-0 left-0 z-20 flex flex-col"
         :style="dock_style"
       >
-        <div
-          aria-hidden="true"
-          class="reader-dock-surface absolute inset-y-0 left-0 -z-10 bg-surface"
-          :style="{ right: 'calc(var(--reader-feather) * -1)' }"
+        <reader-dock
+          :player="player"
+          :band="pinned_band"
+          :settings-open="settings_open"
+          :scrubber-layout="layout.scrubber"
+          :controls="layout.controls"
+          @open-settings="settings_open = true"
+          @close-settings="settings_open = false"
         />
-
-        <div data-testid="reader__controls" class="flex h-(--reader-controls-h) items-center">
-          <reader-controls
-            :player="player"
-            :scrubber-layout="layout.scrubber"
-            :settings-open="settings_open"
-            @open-settings="settings_open = true"
-            @close-settings="settings_open = false"
-          />
-        </div>
       </div>
     </div>
 
@@ -352,25 +345,3 @@ watch(layout, reflowLayout, { immediate: true })
     <audio ref="audio" data-testid="reader__audio" :src="audio_url ?? undefined" class="hidden" />
   </section>
 </template>
-
-<style scoped>
-/**
- * Sits behind the controls only, so the bands riding on the pages stay clear of it,
- * and hides a right-hand page's text as it slides under the controls. Its top fade
- * is short enough to stay inside the controls' height.
- *
- * Feathers into an L-shaped fade by intersecting two gradient masks — WebKit has no
- * `mask-composite: intersect`, so `-webkit-mask-composite: source-in` is its spelling of the same
- * operation. Keep both properties; collapsing to one keyword breaks the feather on Safari.
- */
-.reader-dock-surface {
-  -webkit-mask-image:
-    linear-gradient(to bottom, transparent, #000 1rem),
-    linear-gradient(to left, transparent, #000 var(--reader-feather));
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to bottom, transparent, #000 1rem),
-    linear-gradient(to left, transparent, #000 var(--reader-feather));
-  mask-composite: intersect;
-}
-</style>

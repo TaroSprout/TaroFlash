@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { useDockPopover } from './popovers'
 
-export type PanelPopover = 'page-settings' | 'import-sources'
+export type PanelPopover = 'page-settings' | 'import-sources' | 'reader-settings'
 
 export function usePortaledPanel(name: PanelPopover) {
   const root = ref<HTMLElement | null>(null)

@@ -1,6 +1,7 @@
 import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 import {
   type MeasuredWord,
+  type PageRange,
   foldAnchored,
   pageIndexOfWord as pageIndexIn
 } from '@/utils/reader/pagination'
@@ -14,7 +15,7 @@ export type PaginationOptions = {
   two_page: MaybeRefOrGetter<boolean>
   reduced_height: MaybeRefOrGetter<number>
   full_height: MaybeRefOrGetter<number>
-  split_cap: MaybeRefOrGetter<number>
+  band_max: MaybeRefOrGetter<number>
 }
 
 export type ReaderPage = {
@@ -45,7 +46,7 @@ export function usePagination(options: PaginationOptions): Pagination {
     two_page,
     reduced_height,
     full_height,
-    split_cap
+    band_max
   } = options
 
   const table = computed(() => {
@@ -63,7 +64,7 @@ export function usePagination(options: PaginationOptions): Pagination {
       reduced_height: toValue(reduced_height),
       full_height: toValue(full_height),
       bandHeightAt,
-      split_cap: toValue(split_cap)
+      band_max: toValue(band_max)
     })
   })
 
@@ -73,7 +74,7 @@ export function usePagination(options: PaginationOptions): Pagination {
     return table.value.pages.map((range, index) => ({
       index,
       word_start_index: range.empty ? 0 : measured[range.start].index,
-      word_end_index: range.empty ? -1 : measured[range.end - 1].index,
+      word_end_index: lastWordOf(range, measured),
       footprint: range.footprint,
       empty: range.empty
     }))
@@ -104,4 +105,11 @@ export function usePagination(options: PaginationOptions): Pagination {
     pageIndexOfWord,
     spreadKeyOf
   }
+}
+
+function lastWordOf(range: PageRange, measured: MeasuredWord[]): number {
+  if (range.empty) return -1
+  if (range.end <= range.start) return measured[range.start].index - 1
+
+  return measured[range.end - 1].index
 }

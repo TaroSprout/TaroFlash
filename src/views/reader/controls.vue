@@ -7,7 +7,7 @@ import { OverlayLayer, type PlacementOption } from '@/overlay'
 import Scrubber from './scrubber.vue'
 import ReaderSettings from './reader-settings.vue'
 import { injectReaderLayout } from './composables/reader-layout'
-import { emitSfx } from '@/sfx/bus'
+import { playbackActions } from './composables/playback-actions'
 import type { AudioPlayer } from './composables/audio-player'
 
 type PagedControlsProps = {
@@ -15,8 +15,6 @@ type PagedControlsProps = {
   settingsOpen?: boolean
   scrubberLayout?: 'inline' | 'stacked'
 }
-
-const SKIP_SECONDS = 10
 
 const {
   player,
@@ -29,6 +27,7 @@ const emit = defineEmits<{ (e: 'open-settings'): void; (e: 'close-settings'): vo
 const { t } = useI18n()
 
 const settings_trigger = useTemplateRef<HTMLElement>('settings_trigger')
+const { toggle, skipForward, skipBack } = playbackActions(player)
 
 const SETTINGS_PLACEMENT: PlacementOption = {
   anchor: () => settings_trigger.value ?? undefined,
@@ -52,22 +51,6 @@ function settingsTriggerEl() {
 function toggleSettings() {
   if (settingsOpen) emit('close-settings')
   else emit('open-settings')
-}
-
-function toggle() {
-  emitSfx(player.is_playing.value ? 'dialog.open' : 'ui.press')
-  if (player.is_playing.value) player.pause()
-  else player.play()
-}
-
-function skipForward() {
-  emitSfx('ui.press')
-  player.skip(SKIP_SECONDS)
-}
-
-function skipBack() {
-  emitSfx('ui.press')
-  player.skip(-SKIP_SECONDS)
 }
 </script>
 

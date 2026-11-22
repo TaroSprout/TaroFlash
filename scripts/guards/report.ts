@@ -66,7 +66,7 @@ export function reportOver(
 }
 
 export function reportStale(id: string, file: string, allowed: number, actual: number): void {
-  const message = `baseline allows ${allowed} but only ${actual} remain. Run node scripts/guards/run.ts ${id} --update-baseline to lock in the drop.`
+  const message = `baseline allows ${allowed} but only ${actual} remain. Run node scripts/guards/run.ts ${id} --ratchet to lock in the drop.`
   err(`\n[${id}] ${file}: ${message}`)
   annotate(id, file, 1, message)
 }

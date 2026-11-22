@@ -3,6 +3,8 @@
   "permissions": {
     "allow": [
       "Bash(vp *)",
+      "Bash(node scripts/guards/run.ts --ratchet)",
+      "Bash(node scripts/guards/run.ts * --ratchet)",
       "Bash(git add tests/*)",
       "Bash(git commit*)",
       "Bash(git checkout -b *)",

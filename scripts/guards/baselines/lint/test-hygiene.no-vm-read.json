@@ -33,7 +33,7 @@
   "tests/browser/views/deck/card-import/preview-grid.test.js": 1,
   "tests/browser/views/deck/index.test.js": 3,
   "tests/browser/views/deck/search-bar.test.js": 3,
-  "tests/browser/views/reader/index.test.js": 7,
+  "tests/browser/views/reader/index.test.js": 2,
   "tests/browser/views/reader/term-popover/add-card-panel.test.js": 5,
   "tests/browser/views/reader/term-popover/term-card.test.js": 12,
   "tests/integration/components/card/face-editor.test.js": 7,
@@ -65,7 +65,6 @@
   "tests/integration/views/deck/mobile-editor/editor-stage.test.js": 1,
   "tests/integration/views/deck/mode-toolbar/card-count.test.js": 1,
   "tests/integration/views/deck/mode-toolbar/mode-import.test.js": 2,
-  "tests/integration/views/reader/page-strip.test.js": 1,
   "tests/integration/views/study-session/session-toolbar.test.js": 5,
   "tests/integration/views/welcome/login/dialog.test.js": 1,
   "tests/integration/views/welcome/login/sheet.test.js": 1

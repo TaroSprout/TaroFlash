@@ -344,4 +344,90 @@ describe('usePageStrip', () => {
       expect(el.scrollLeft).toBe(SIZE)
     })
   })
+
+  describe('destination', () => {
+    function drag(el, left) {
+      el.scrollLeft = left
+      el.dispatchEvent(new Event('scroll'))
+    }
+
+    test('is the shown spread at rest', async () => {
+      const { destination } = withPageStrip({ position: ref(20) })
+      await nextTick()
+
+      expect(destination.value).toBe(20)
+    })
+
+    test('turns to the next spread as soon as a drag heads there', async () => {
+      const { el, destination } = withPageStrip({ position: ref(20) })
+      await nextTick()
+
+      drag(el, SIZE + 40)
+
+      expect(destination.value).toBe(30)
+    })
+
+    test('turns to the previous spread as soon as a drag heads there', async () => {
+      const { el, destination } = withPageStrip({ position: ref(20) })
+      await nextTick()
+
+      drag(el, SIZE - 40)
+
+      expect(destination.value).toBe(10)
+    })
+
+    test('falls back to the shown spread when the drag reverses to its start', async () => {
+      const { el, destination } = withPageStrip({ position: ref(20) })
+      await nextTick()
+
+      drag(el, SIZE + 40)
+      expect(destination.value).toBe(30)
+
+      drag(el, SIZE)
+
+      expect(destination.value).toBe(20)
+    })
+
+    test('stays on the shown spread when a drag has no spread to head to', async () => {
+      const { el, destination } = withPageStrip({ position: ref(0) })
+      await nextTick()
+
+      drag(el, -40)
+
+      expect(destination.value).toBe(0)
+    })
+
+    test('names the destination of a programmatic slide immediately', async () => {
+      const position = ref(20)
+      const { destination } = withPageStrip({ position })
+      await nextTick()
+
+      position.value = 30
+      await nextTick()
+
+      expect(destination.value).toBe(30)
+    })
+
+    test('follows a drag the reader finishes onto the new spread', async () => {
+      const { el, destination, onTurn } = withPageStrip({ position: ref(20) })
+      await nextTick()
+
+      drag(el, SIZE + 40)
+      await swipe(el, 2 * SIZE)
+
+      expect(onTurn).toHaveBeenCalledWith(30)
+      expect(destination.value).toBe(30)
+    })
+
+    test('a drag that settles back on the shown spread leaves it the destination', async () => {
+      const { el, destination, onTurn } = withPageStrip({ position: ref(20) })
+      await nextTick()
+
+      drag(el, SIZE + 40)
+      await swipe(el, SIZE)
+
+      expect(onTurn).not.toHaveBeenCalled()
+      expect(destination.value).toBe(20)
+    })
+  })
 })

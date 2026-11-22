@@ -1,9 +1,19 @@
 import '@/styles/main.css'
-import { describe, test, expect, afterEach } from 'vite-plus/test'
+import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { settleFrames } from '@tests/helpers/settle'
 import { page } from 'vite-plus/test/browser/context'
-import { computed, defineComponent, h, useTemplateRef } from 'vue'
+import { computed, defineComponent, h, ref, useTemplateRef } from 'vue'
+const { layoutContext } = vi.hoisted(() => ({
+  layoutContext: { answer: { value: null }, insets: { value: null } }
+}))
+
+vi.mock('@/layout-context', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useLayoutContext: () => ({ answer: layoutContext.answer }),
+  useSafeInsets: () => layoutContext.insets
+}))
+
 import { provideColumn } from '@/layout-context'
 import ReaderSkeleton from '@/views/reader/skeleton.vue'
 import { readerLayoutKey } from '@/views/reader/composables/reader-layout'
@@ -11,6 +21,11 @@ import { readerLayout } from '@/utils/reader/layout'
 
 let wrapper
 let hosts = []
+
+beforeEach(() => {
+  layoutContext.answer = ref({ layout_mode: 'bottom-dock' })
+  layoutContext.insets = ref({ top: 0, right: 0, bottom: 0, left: 0 })
+})
 
 afterEach(() => {
   wrapper?.unmount()
@@ -38,7 +53,7 @@ describe('ReaderSkeleton', () => {
 
     const frame = wrapper.find('[data-testid="reader-skeleton"]').element
 
-    expect(frame.getBoundingClientRect().height).toBe(window.innerHeight - 80 - 24)
+    expect(frame.getBoundingClientRect().height).toBe(window.innerHeight - 80)
   })
 
   test('draws nothing inside until its viewport is measured', () => {
@@ -55,6 +70,31 @@ describe('ReaderSkeleton', () => {
     expect(primary.find('[data-testid="page-skeleton"]').exists()).toBe(true)
     expect(primary.find('[data-testid="band-skeleton"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="controls-skeleton"]').exists()).toBe(true)
+  })
+
+  test('holds the dock the page gap above the frame bottom, and the stacked times inside the dock', async () => {
+    await mountIn(400)
+
+    const dock = wrapper.find('[data-testid="controls-skeleton"]').element.parentElement
+    const frame = wrapper.find('[data-testid="reader-skeleton"]').element
+    const row = getComputedStyle(dock)
+    expect(row.height).toBe(getComputedStyle(frame).getPropertyValue('--reader-controls-h'))
+    expect(row.marginBottom).toBe(
+      getComputedStyle(frame).getPropertyValue('--reader-controls-foot')
+    )
+    expect(row.marginBottom).not.toBe('0px')
+    expect(getComputedStyle(dock.parentElement).paddingBottom).toBe('32px')
+  })
+
+  test('in the side dock the skeleton draws only the track, one rem tall, times stacked', async () => {
+    layoutContext.answer.value = { layout_mode: 'side-dock' }
+    await mountIn(400)
+
+    const controls = wrapper.find('[data-testid="controls-skeleton"]').element
+    expect(controls.children).toHaveLength(1)
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+    expect(getComputedStyle(controls.parentElement).height).toBe(`${rem}px`)
+    expect(wrapper.find('[data-testid="controls-skeleton__labels"]').exists()).toBe(true)
   })
 
   describe('on a phone on its side', () => {

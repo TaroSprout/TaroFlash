@@ -1,27 +1,46 @@
 <script setup lang="ts">
-// Reads as the page's next paragraph: it hangs from the text above, a paragraph's
-// gap below it, and a translation taller than its footprint scrolls.
+import { onMounted, useTemplateRef, watch } from 'vue'
+import { bandMotionSafe, resizeBand, setBand } from '@/utils/animations/reader-band'
+
 type TranslationBandProps = {
-  // Reserved height (px) for this page's band, from the pagination footprint.
   height: number
-  // The sentence translation this page shows.
   translation: string | null
+  capped: boolean
 }
 
-const { height, translation } = defineProps<TranslationBandProps>()
+const { height, translation, capped } = defineProps<TranslationBandProps>()
+
+const band = useTemplateRef<HTMLElement>('band')
+
+onMounted(() => {
+  if (band.value) setBand(band.value, height)
+})
+
+function onHeight(next: number) {
+  const el = band.value
+
+  if (!el) return
+  if (!bandMotionSafe()) return setBand(el, next)
+
+  resizeBand(el, next)
+}
+
+watch(() => height, onHeight)
 </script>
 
 <template>
   <div
+    ref="band"
     data-testid="reader-band"
-    class="shrink-0 overflow-hidden pt-6"
-    :style="{ height: `${height}px` }"
+    class="flex shrink-0 flex-col justify-end overflow-hidden"
+    :style="{ pointerEvents: capped ? 'auto' : 'none' }"
   >
     <div
       data-testid="reader-band__scroll"
-      class="flex h-full flex-col overflow-y-auto text-lg text-ink-muted leading-[1.5]"
+      class="shrink-0 overflow-y-auto pt-6 text-lg text-ink-muted leading-[1.5]"
+      :style="{ maxHeight: `${height}px` }"
     >
-      <div class="mt-auto">{{ translation }}</div>
+      {{ translation }}
     </div>
   </div>
 </template>

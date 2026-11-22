@@ -2,13 +2,17 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/tes
 import { createApp, h, nextTick, ref } from 'vue'
 import { mountComposable } from '@tests/helpers/mount-composable'
 
-const { tokens } = vi.hoisted(() => ({ tokens: {} }))
+const { tokens, layoutContext } = vi.hoisted(() => ({
+  tokens: {},
+  layoutContext: { answer: { value: null }, insets: { value: null } }
+}))
 
-import {
-  injectReaderLayout,
-  readerLayoutKey,
-  useReaderLayout
-} from '@/views/reader/composables/reader-layout'
+vi.mock('@/layout-context', () => ({
+  useLayoutContext: () => ({ answer: layoutContext.answer }),
+  useSafeInsets: () => layoutContext.insets
+}))
+
+import { injectReaderLayout, useReaderLayout } from '@/views/reader/composables/reader-layout'
 import { useReaderPrefs } from '@/views/reader/composables/reader-prefs'
 
 let app
@@ -37,6 +41,8 @@ function mountReader({ width = ref(1000), height = ref(800), column = makeColumn
 }
 
 beforeEach(() => {
+  layoutContext.answer = ref({ layout_mode: 'bottom-dock' })
+  layoutContext.insets = ref({ top: 0, right: 0, bottom: 0, left: 0 })
   localStorage.clear()
   useReaderPrefs().text_size.value = 'medium'
   tokens['--column-reader-sm'] = ref(false)
@@ -142,6 +148,60 @@ describe('useReaderLayout', () => {
     app.mount(document.createElement('div'))
 
     expect(injected).toBe(layout)
+  })
+})
+
+describe('useReaderLayout from the layout context', () => {
+  test('a bottom-dock window keeps the full controls row in the page', () => {
+    setReaderWidth(1000)
+
+    expect(mountReader().layout.value.controls).toBe('full')
+  })
+
+  test('a side-dock window moves the controls to the dock, leaving only the scrubber', () => {
+    setReaderWidth(1000)
+    layoutContext.answer.value = { layout_mode: 'side-dock' }
+
+    expect(mountReader().layout.value.controls).toBe('scrubber')
+  })
+
+  test('before the first measurement the controls stay in the page', () => {
+    setReaderWidth(1000)
+    layoutContext.answer.value = null
+
+    expect(mountReader().layout.value.controls).toBe('full')
+  })
+
+  test('follows the window switching to the side dock', () => {
+    setReaderWidth(1000)
+    const { layout } = mountReader()
+
+    layoutContext.answer.value = { layout_mode: 'side-dock' }
+
+    expect(layout.value.controls).toBe('scrubber')
+  })
+
+  test('the bottom safe-area inset trims the padding below the dock', () => {
+    setReaderWidth(1000)
+    layoutContext.insets.value = { top: 0, right: 0, bottom: 34, left: 0 }
+
+    expect(mountReader().layout.value.primary_padding.bottom).toBe(46)
+  })
+
+  test('without measured insets the dock keeps the whole page gap below it', () => {
+    setReaderWidth(1000)
+    layoutContext.insets.value = null
+
+    expect(mountReader().layout.value.primary_padding.bottom).toBe(80)
+  })
+
+  test('follows the inset changing', () => {
+    setReaderWidth(1000)
+    const { layout } = mountReader()
+
+    layoutContext.insets.value = { top: 0, right: 0, bottom: 20, left: 0 }
+
+    expect(layout.value.primary_padding.bottom).toBe(60)
   })
 })
 

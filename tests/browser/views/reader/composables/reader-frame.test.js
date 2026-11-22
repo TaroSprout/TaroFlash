@@ -1,7 +1,18 @@
-import { describe, test, expect, afterEach, beforeEach } from 'vite-plus/test'
-import { defineComponent, h, useTemplateRef } from 'vue'
+import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
+import { defineComponent, h, ref, useTemplateRef } from 'vue'
 import { mount } from '@vue/test-utils'
 import { settleFrames } from '@tests/helpers/settle'
+
+const { layoutContext } = vi.hoisted(() => ({
+  layoutContext: { answer: { value: null }, insets: { value: null } }
+}))
+
+vi.mock('@/layout-context', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useLayoutContext: () => ({ answer: layoutContext.answer }),
+  useSafeInsets: () => layoutContext.insets
+}))
+
 import { useColumnWidth } from '@/layout-context'
 import { useReaderFrame } from '@/views/reader/composables/reader-frame'
 import { useReaderPrefs } from '@/views/reader/composables/reader-prefs'
@@ -10,6 +21,8 @@ let wrapper
 let hosts = []
 
 beforeEach(() => {
+  layoutContext.answer = ref({ layout_mode: 'bottom-dock' })
+  layoutContext.insets = ref({ top: 0, right: 0, bottom: 0, left: 0 })
   localStorage.clear()
   useReaderPrefs().text_size.value = 'medium'
 })
