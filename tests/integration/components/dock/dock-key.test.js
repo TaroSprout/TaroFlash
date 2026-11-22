@@ -166,14 +166,15 @@ describe('DockKey — key slot', () => {
   })
 
   const overflow = () => wrapper.find('[data-testid="ui-kit-button__badge-overflow"]')
-  const badgeText = () => wrapper.get('[data-testid="ui-kit-button__badge"]').text()
+  const badgeText = () =>
+    wrapper.get('[data-testid="ui-kit-button__badge"]').text().replace(/\s+/g, '')
 
   test('a vertical key at exactly 99 shows 99 with no overflow flag', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', badge: 99, onPress: vi.fn() }), {
       vertical: true
     })
 
-    expect(badgeText()).toContain('99')
+    expect(badgeText()).toBe('99')
     expect(overflow().exists()).toBe(false)
   })
 
@@ -182,15 +183,14 @@ describe('DockKey — key slot', () => {
       vertical: true
     })
 
-    expect(badgeText()).toContain('99')
-    expect(badgeText()).not.toContain(String(badge))
+    expect(badgeText()).toBe('99+')
     expect(overflow().text()).toBe('+')
   })
 
   test('a non-vertical key keeps a badge above 99 uncapped', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', badge: 150, onPress: vi.fn() }, true))
 
-    expect(badgeText()).toContain('150')
+    expect(badgeText()).toBe('150')
     expect(overflow().exists()).toBe(false)
   })
 
