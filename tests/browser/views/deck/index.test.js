@@ -698,7 +698,7 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       await wrapper.vm.$nextTick()
 
       expect(mockNotice.error).toHaveBeenCalledTimes(1)
-      expect(mockNotice.error).toHaveBeenCalledWith("Couldn't load this deck. Please try again.")
+      expect(mockNotice.error).toHaveBeenCalledWith('deck-view.load-error')
     })
 
     test('does not fire again on an unrelated re-render once already truthy', async () => {

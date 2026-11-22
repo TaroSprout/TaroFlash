@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { setActivePinia, createPinia } from 'pinia'
 import { useNoticeStore } from '@/stores/notice-store'
 
@@ -197,6 +197,46 @@ describe('useNoticeStore', () => {
       store.info('first')
       store.removeNotice({ id: 'does-not-exist' })
       expect(store.notices).toHaveLength(1)
+    })
+  })
+
+  describe('Copy translation', () => {
+    test('translates a key message to its text', () => {
+      const store = useNoticeStore()
+      store.success('member.account-deleted')
+      expect(store.notices[0].message).toBe('This account no longer exists')
+    })
+
+    test('translates a key + params message', () => {
+      const store = useNoticeStore()
+      store.info({ key: 'admin.color-tuner.change.recolor', params: { name: 'Sky' } })
+      expect(store.notices[0].message).toBe('Recolored Sky')
+    })
+
+    test('translates subMessage', () => {
+      const store = useNoticeStore()
+      store.warn('member.account-deleted', { subMessage: 'member.account-deleted-sub' })
+      expect(store.notices[0].subMessage).toBe("This account was deleted and can't be recovered.")
+    })
+
+    test('leaves subMessage undefined when omitted', () => {
+      const store = useNoticeStore()
+      store.warn('member.account-deleted')
+      expect(store.notices[0].subMessage).toBeUndefined()
+    })
+
+    test('translates action labels and keeps the other action fields', () => {
+      const store = useNoticeStore()
+      const handler = vi.fn()
+      store.warn('member.account-deleted', {
+        actions: [
+          { label: 'ui-kit.alert.cancel', handler },
+          { label: { key: 'admin.color-tuner.change.add-shade', params: { name: 'Sky' } }, handler }
+        ]
+      })
+      const actions = store.notices[0].actions
+      expect(actions.map((a) => a.label)).toEqual(['Cancel', 'Added Sky'])
+      expect(actions[0].handler).toBe(handler)
     })
   })
 })

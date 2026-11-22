@@ -154,7 +154,7 @@ describe('settings-save-button — save behaviour', () => {
     const { wrapper } = makeWrapper({ is_dirty: true, save_result: 'error' })
     await wrapper.find('[data-testid="settings__save-button"]').trigger('click')
     await flushPromises()
-    expect(mockNotice.error).toHaveBeenCalledWith("Couldn't save your changes. Please try again.")
+    expect(mockNotice.error).toHaveBeenCalledWith('settings.save-error')
   })
 
   test('does NOT show an error notice when saveMember resolves "success"', async () => {

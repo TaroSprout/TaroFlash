@@ -23,10 +23,6 @@ vi.mock('@/components/billing/checkout-modal/index.vue', () => ({
   default: { name: 'Checkout' }
 }))
 
-vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: (key) => key })
-}))
-
 import { useCardImageGate } from '@/composables/card/image-gate'
 
 function makeAlertResponse(promise = Promise.resolve(undefined)) {
