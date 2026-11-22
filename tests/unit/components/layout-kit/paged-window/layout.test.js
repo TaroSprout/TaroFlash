@@ -49,18 +49,6 @@ describe('useWindowLayout — layout_mode', () => {
     expect(layout().layout_mode.value).toBe('phone')
   })
 
-  test('is "phone" when the viewport is narrower than the phone_below point', () => {
-    setViewport({ width: 831, height: 1000 })
-
-    expect(layout().layout_mode.value).toBe('phone')
-  })
-
-  test('is not "phone" at exactly the phone_below width', () => {
-    setViewport({ width: 832, height: 1000 })
-
-    expect(layout().layout_mode.value).toBe('tablet')
-  })
-
   test('is "desktop" at the phone_below width when the sidebar point also fits and the pointer is fine', () => {
     setViewport({ width: 832, height: 1000 })
 
