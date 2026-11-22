@@ -12,7 +12,7 @@ import SectionFeatures from './section-features/index.vue'
 import SectionPricing from './section-pricing/index.vue'
 import SectionRoadmap from './section-roadmap/index.vue'
 import WelcomeFooter from '@/views/welcome/welcome-footer.vue'
-import { LayoutFrame } from '@/layout-context'
+import { LayoutFrame, provideColumn } from '@/layout-context'
 
 const session = useSessionStore()
 const route = useRoute()
@@ -22,7 +22,9 @@ const features = useTemplateRef('features')
 const roadmap = useTemplateRef('roadmap')
 const content_area = useTemplateRef<HTMLElement>('content_area')
 
-provideWelcomeLayout(content_area)
+const column = provideColumn(content_area, 'content')
+
+provideWelcomeLayout(column)
 useThemeStatusBarText()
 
 // A recovery mount returns early — captureReturnDestination only runs for a normal signed-out visit.

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { overlayTarget } from '@/layout-context'
+import { overlayTarget, provideColumn } from '@/layout-context'
 import { useDockDeclaration } from '@/composables/dock'
 import { computed, nextTick, onBeforeUnmount, provide, ref, useTemplateRef, watch } from 'vue'
 import { useLessonReader, lessonReaderKey } from './composables/lesson-reader'
@@ -60,6 +60,7 @@ const {
 
 const { restored } = useReaderProgress(collection_id, lesson_id, player)
 
+const reader_column = useTemplateRef<HTMLElement>('reader-column')
 const viewport = useTemplateRef<HTMLElement>('viewport')
 const surface = useTemplateRef<HTMLElement>('surface')
 const dock = useTemplateRef<HTMLElement>('dock')
@@ -78,13 +79,16 @@ const measure_width = ref(0)
 // What the measure is cached under: the layout it measures at.
 const measure_key = ref('')
 
+const column = provideColumn(reader_column, 'reader')
+
 const { viewport_width, viewport_height, stage } = useResizeFreeze({
   viewport,
+  column_width: column.width,
   layers: () => [surface.value, dock.value],
   phase: () => phase.value
 })
 
-const layout = useReaderLayout({ width: viewport_width, height: viewport_height, el: viewport })
+const layout = useReaderLayout({ width: viewport_width, height: viewport_height, column })
 // On desktop the controls show the settings as a popover; the sheet is mobile's.
 const is_mobile = computed(() => layout.value.mode === 'phone')
 const two_page = computed(() => layout.value.two_page)
@@ -233,6 +237,7 @@ watch(layout, reflowLayout, { immediate: true })
 
 <template>
   <section
+    ref="reader-column"
     data-testid="reader"
     data-column="reader"
     class="relative"
