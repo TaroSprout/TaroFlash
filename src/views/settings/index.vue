@@ -123,7 +123,7 @@ watch(layout_mode, (mode) => {
     :data-layout="layout_mode"
     :class="[
       layout_mode === 'desktop' ? 'w-248!' : 'w-full! max-w-224',
-      layout_mode !== 'phone' && 'h-187',
+      layout_mode !== 'phone' && 'h-187 min-h-187',
       layout_mode === 'phone' ? '[--settings-padding:var(--window-px)]' : '[--settings-padding:0px]'
     ]"
     :pages="pages"
