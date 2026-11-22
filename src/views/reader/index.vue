@@ -1,23 +1,19 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, provide, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, provide, ref, useTemplateRef, watch } from 'vue'
 import { useLessonReader, lessonReaderKey } from './composables/lesson-reader'
 import { useReaderProgress } from './composables/reader-progress'
-import { usePagination } from './composables/pagination'
+import { useReaderBook } from './composables/reader-book'
 import { usePageAudioSync } from './composables/reader-sync'
-import { useReaderLocator } from './composables/reader-locator'
 import { useReaderFrame } from './composables/reader-frame'
 import { useReaderPhase } from './composables/reader-phase'
-import { useReaderPageContent } from './composables/page-content'
 import { useWordSelection, type WordRange } from '@/composables/audio-reader'
-import { spreadOfPage } from '@/utils/reader/spread'
 import { dockStyle, paddingStyle, READER_FRAME_CLASS, readerVars } from '@/utils/reader/layout'
 import { fadeLeave } from '@/utils/animations/fade'
-import { OverlayLayer, type PlacementOption } from '@/overlay'
 import BookMeasure from './book-measure.vue'
 import PageStrip from './page-strip.vue'
 import ReaderPage from './page.vue'
 import ReaderDock from './dock.vue'
-import ReaderSettings from './reader-settings.vue'
+import SettingsSheet from './settings-sheet.vue'
 import ReaderSkeleton from './skeleton.vue'
 import TermSheet from './term-popover/term-sheet.vue'
 
@@ -28,12 +24,7 @@ type ReaderProps = {
 
 const { collectionId, lessonId } = defineProps<ReaderProps>()
 
-const SETTINGS_PLACEMENT: PlacementOption = { base: 'center', sheet_below: '160' }
-
-const collection_id = computed(() => Number(collectionId))
-const lesson_id = computed(() => Number(lessonId))
-
-const reader = useLessonReader(lesson_id)
+const reader = useLessonReader(() => Number(lessonId))
 provide(lessonReaderKey, reader)
 
 const {
@@ -55,17 +46,16 @@ const {
   player
 } = reader
 
-const { restored } = useReaderProgress(collection_id, lesson_id, player)
+const { restored } = useReaderProgress(
+  () => Number(collectionId),
+  () => Number(lessonId),
+  player
+)
 
 const viewport = useTemplateRef<HTMLElement>('viewport')
 const surface = useTemplateRef<HTMLElement>('surface')
 const dock = useTemplateRef<HTMLElement>('dock')
 const measure = useTemplateRef<InstanceType<typeof BookMeasure>>('measure')
-
-// The book as measured, which the pages lay out. A refetch that changed the lesson
-// shows only once it has measured whole, so the page on screen never empties.
-const shown_paragraphs = computed(() => measure.value?.paragraphs ?? paragraphs.value)
-const shown_sentences = computed(() => measure.value?.sentences ?? sentences.value)
 const strip = useTemplateRef<InstanceType<typeof PageStrip>>('strip')
 
 const settings_open = ref(false)
@@ -75,98 +65,42 @@ const measure_width = ref(0)
 // What the measure is cached under: the layout it measures at.
 const measure_key = ref('')
 
-const { viewport_width, viewport_height, stage, layout } = useReaderFrame({
+const { viewport_width, stage, layout } = useReaderFrame({
   viewport,
   layers: () => [surface.value, dock.value],
   phase: () => phase.value
 })
 
-// On desktop the controls show the settings as a popover; the sheet is mobile's.
-const is_mobile = computed(() => layout.value.mode === 'phone')
-const two_page = computed(() => layout.value.two_page)
-const page_width = computed(() => layout.value.page_width)
-const band_max = computed(() => layout.value.band_max)
-
-// The reading position drives what gets measured first, and the fold anchor it
-// derives is where pages assemble from.
-const { locator, fold_anchor, moveTo } = useReaderLocator({
-  spreadKeyOf: (word) => spreadKeyOf(word)
-})
-const anchor_paragraph = computed(() => {
-  const position = shown_paragraphs.value.findIndex((p) =>
-    p.words.some((w) => w.index === locator.value)
-  )
-  return position < 0 ? 0 : position
-})
-
-const primary_pad = computed(() => layout.value.primary_padding)
-const secondary_page_style = computed(() => paddingStyle(layout.value.secondary_padding))
-const dock_style = computed(() => dockStyle(layout.value))
-
-const { pages, page_count, pageFootprints, spread_keys, pageIndexOfWord, spreadKeyOf } =
-  usePagination({
-    words: () => measure.value?.words ?? [],
-    anchor_word: () => fold_anchor.value,
-    bandHeightAt: (word_index) => measure.value?.bandHeightAt(word_index) ?? 0,
-    split_mode: true,
-    two_page: () => two_page.value,
-    reduced_height: () => reduced_height.value,
-    full_height: () => full_height.value,
-    band_max: () => band_max.value
-  })
-
-function isLaidOut(word: number) {
-  return pages.value.some(
-    (page) => !page.empty && word >= page.word_start_index && word <= page.word_end_index
-  )
-}
-
-const book_last_word = computed(() => shown_paragraphs.value.at(-1)?.words.at(-1)?.index ?? -1)
-
-// The locator's spread is ready once its pages are closed: a later page exists, or the
-// measured run reaches the book's end. The last page of the run is still growing
-// as paragraphs measure in, and revealing it would show it fill in line by line.
-// The fold anchor must be laid out too: a re-measure can anchor a paragraph behind
-// the locator, and its page would reflow when that paragraph measures in.
-const spread_laid_out = computed(() => {
-  if (!isLaidOut(locator.value) || !isLaidOut(fold_anchor.value)) return false
-
-  const page = pageIndexOfWord(locator.value)
-  const spread_end = two_page.value ? spreadOfPage(page, true) * 2 + 1 : page
-
-  if (spread_end < page_count.value - 1) return true
-
-  const measured = measure.value?.words ?? []
-  return measured.at(-1)?.index === book_last_word.value
+const {
+  locator,
+  moveTo,
+  paragraphs: shown_paragraphs,
+  anchor_paragraph,
+  page_count,
+  pageFootprints,
+  spread_keys,
+  spreadKeyOf,
+  laid_out,
+  pinned_band,
+  slicesForPage
+} = useReaderBook({
+  measured: () => measure.value,
+  paragraphs,
+  sentences,
+  active_word: () => active_word.value,
+  turn_destination: () => strip.value?.destination,
+  two_page: () => layout.value.two_page,
+  reduced_height: () => reduced_height.value,
+  full_height: () => full_height.value,
+  band_max: () => layout.value.band_max
 })
 
 const phase = useReaderPhase({
   loaded: () => !!lesson.value && restored.value,
-  laid_out: () => spread_laid_out.value,
+  laid_out,
   resize: () => stage.value,
   moving: () => !(strip.value?.at_rest ?? true)
 })
-
-// Veil the reader until the lesson is in, its resume point applied, and the reading
-// spread laid out — so the reveal shows a finished page, not a reflow. A resize hides
-// its re-layout under its own snapshot instead.
-const show_skeleton = computed(() => phase.value === 'loading')
-
-function primaryPageStyle(page_index: number) {
-  const footprint = pageFootprints.value[page_index] ?? 0
-  const bottom = `calc(var(--reader-controls-h) + var(--reader-controls-foot) + var(--reader-feather) + ${footprint}px)`
-
-  return paddingStyle(primary_pad.value, bottom)
-}
-
-// Swiping to another page leaves the word behind, so its popover closes as soon as
-// the strip starts to move.
-watch(
-  () => phase.value === 'turning',
-  (turning) => {
-    if (turning && popover_open.value) closeTerm()
-  }
-)
 
 const { onTurn } = usePageAudioSync({
   is_playing: () => player.is_playing.value,
@@ -187,17 +121,22 @@ const selectionApi = useWordSelection({
   matchRangeAt
 })
 
-const { pinned_band, slicesForPage } = useReaderPageContent({
-  pages,
-  pageFootprints,
-  paragraphs: shown_paragraphs,
-  sentences: shown_sentences,
-  active_word: () => active_word.value,
-  spread_keys,
-  two_page: () => two_page.value,
-  pinned_spread_key: () => strip.value?.destination ?? locator.value,
-  bandHeightAt: (word_index) => measure.value?.bandHeightAt(word_index) ?? 0
-})
+const is_mobile = computed(() => layout.value.mode === 'phone')
+
+const primary_pad = computed(() => layout.value.primary_padding)
+const secondary_page_style = computed(() => paddingStyle(layout.value.secondary_padding))
+const dock_style = computed(() => dockStyle(layout.value))
+
+const show_skeleton = computed(() => phase.value === 'loading')
+
+const reader_style = computed(() => readerVars(layout.value))
+
+function primaryPageStyle(page_index: number) {
+  const footprint = pageFootprints.value[page_index] ?? 0
+  const bottom = `calc(var(--reader-controls-h) + var(--reader-controls-foot) + var(--reader-feather) + ${footprint}px)`
+
+  return paddingStyle(primary_pad.value, bottom)
+}
 
 // A press on the page while the desktop settings popover is open closes it, and only
 // that. Word selection swallows clicks inside the page, so the popover's own
@@ -210,9 +149,6 @@ function onViewportPointerDown(event: PointerEvent) {
 
   selectionApi.onPointerDown(event)
 }
-
-// A phone keeps a tighter gap above its controls, and stacks the times under the track.
-const reader_style = computed(() => readerVars(layout.value))
 
 async function reflowLayout() {
   await nextTick()
@@ -231,6 +167,13 @@ function matchRangeAt(index: number): WordRange | null {
   const match = matches.value.get(index)
   return match ? { lo: match.lo, hi: match.hi } : null
 }
+
+watch(
+  () => phase.value === 'turning',
+  (turning) => {
+    if (turning && popover_open.value) closeTerm()
+  }
+)
 
 watch(layout, reflowLayout, { immediate: true })
 </script>
@@ -268,7 +211,7 @@ watch(layout, reflowLayout, { immediate: true })
         <page-strip
           ref="strip"
           :page-count="page_count"
-          :two-page="two_page"
+          :two-page="layout.two_page"
           :viewport-width="viewport_width"
           :spread-keys="spread_keys"
           :position="locator"
@@ -327,20 +270,11 @@ watch(layout, reflowLayout, { immediate: true })
       @play-from-here="playFromHere"
     />
 
-    <overlay-layer
+    <settings-sheet
       :open="settings_open && is_mobile"
-      weight="modal"
-      :placement="SETTINGS_PLACEMENT"
+      :player="player"
       @close="settings_open = false"
-    >
-      <div
-        data-testid="reader__settings"
-        data-station="float"
-        class="pointer-events-auto relative max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-7 bg-surface px-safe-[var(--dock-px,0px)] pt-(--dock-pt) pb-safe-0 shadow-lg ring-1 ring-line overlay-downgrade:mt-auto overlay-downgrade:rounded-b-none"
-      >
-        <reader-settings :player="player" @close="settings_open = false" />
-      </div>
-    </overlay-layer>
+    />
 
     <audio ref="audio" data-testid="reader__audio" :src="audio_url ?? undefined" class="hidden" />
   </section>

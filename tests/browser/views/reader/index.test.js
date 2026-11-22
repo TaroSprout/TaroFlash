@@ -221,6 +221,7 @@ function mountReader({
         Teleport: false,
         transition: false,
         Layer: false,
+        SettingsSheet: false,
         BookMeasure: makeBookMeasureStub(bandHeightAt),
         ReaderDock: ReaderDockStub,
         ...stubs
@@ -232,7 +233,7 @@ function mountReader({
 }
 
 const mounted = []
-const settingsSheet = () => document.querySelector('[data-testid="reader__settings"]')
+const settingsSheet = () => document.querySelector('[data-testid="settings-sheet__panel"]')
 
 beforeEach(() => {
   layoutContext.answer = ref({ layout_mode: 'bottom-dock' })
