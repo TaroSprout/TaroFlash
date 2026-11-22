@@ -19,3 +19,24 @@ export const WINDOW_HEADER_DEPTH: Record<WindowHeaderBorder, string> = {
   cloud: '0px',
   none: '0px'
 }
+
+type WindowCorners = {
+  top_left?: boolean
+  top_right?: boolean
+  bottom_left?: boolean
+  bottom_right?: boolean
+}
+
+export function windowCornerClass({
+  top_left,
+  top_right,
+  bottom_left,
+  bottom_right
+}: WindowCorners) {
+  return [
+    top_left && 'rounded-tl-8',
+    top_right && 'rounded-tr-8',
+    bottom_left && 'rounded-bl-8 overlay-downgrade:rounded-bl-none',
+    bottom_right && 'rounded-br-8 overlay-downgrade:rounded-br-none'
+  ]
+}
