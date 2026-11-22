@@ -165,6 +165,42 @@ describe('DockKey — key slot', () => {
     expect(wrapper.get('[data-testid="ui-kit-button__badge"]').text()).toBe('3')
   })
 
+  const overflow = () => wrapper.find('[data-testid="ui-kit-button__badge-overflow"]')
+  const badgeText = () => wrapper.get('[data-testid="ui-kit-button__badge"]').text()
+
+  test('a vertical key at exactly 99 shows 99 with no overflow flag', () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Add', badge: 99, onPress: vi.fn() }), {
+      vertical: true
+    })
+
+    expect(badgeText()).toContain('99')
+    expect(overflow().exists()).toBe(false)
+  })
+
+  test.each([100, 5000])('a vertical key with badge %i caps at 99 and flags overflow', (badge) => {
+    mountKey(keySlot({ icon: 'plus', label: 'Add', badge, onPress: vi.fn() }), {
+      vertical: true
+    })
+
+    expect(badgeText()).toContain('99')
+    expect(badgeText()).not.toContain(String(badge))
+    expect(overflow().text()).toBe('+')
+  })
+
+  test('a non-vertical key keeps a badge above 99 uncapped', () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Add', badge: 150, onPress: vi.fn() }, true))
+
+    expect(badgeText()).toContain('150')
+    expect(overflow().exists()).toBe(false)
+  })
+
+  test('a vertical key without a badge draws no badge or overflow flag', () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }), { vertical: true })
+
+    expect(wrapper.find('[data-testid="ui-kit-button__badge"]').exists()).toBe(false)
+    expect(overflow().exists()).toBe(false)
+  })
+
   test('a vertical key with a zero badge still stacks', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', badge: 0, onPress: vi.fn() }), {
       vertical: true
@@ -173,8 +209,20 @@ describe('DockKey — key slot', () => {
     expect(button().classes()).toContain('ui-kit-btn--vertical')
   })
 
-  test('a vertical key without a badge is not stacked', () => {
+  test('a vertical main key without a badge is still stacked', () => {
     mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }, true), { vertical: true })
+
+    expect(button().classes()).toContain('ui-kit-btn--vertical')
+  })
+
+  test('a vertical non-main key without a badge is not stacked', () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }), { vertical: true })
+
+    expect(button().classes()).not.toContain('ui-kit-btn--vertical')
+  })
+
+  test('a non-vertical main key without a badge is not stacked', () => {
+    mountKey(keySlot({ icon: 'plus', label: 'Add', onPress: vi.fn() }, true))
 
     expect(button().classes()).not.toContain('ui-kit-btn--vertical')
   })
