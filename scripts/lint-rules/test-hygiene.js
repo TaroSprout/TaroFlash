@@ -100,7 +100,7 @@ const noFixedWait = {
           context.report({
             node,
             message:
-              'A setTimeout-based wait is a fixed sleep. Await a concrete trigger: flushPromises, nextTick, expect.poll, or vi.advanceTimersByTime.'
+              'A setTimeout-based wait is a fixed sleep, slow on a fast run and flaky on a slow one. Await a concrete trigger: flushPromises, nextTick, expect.poll, or vi.advanceTimersByTime.'
           })
           return
         }
@@ -109,7 +109,7 @@ const noFixedWait = {
         if (first?.type !== 'Literal' || typeof first.value !== 'number') return
         context.report({
           node,
-          message: `${name}(${first.value}) is a fixed wait. Await a concrete trigger instead.`
+          message: `${name}(${first.value}) is a fixed wait, slow on a fast run and flaky on a slow one. Await a concrete trigger: flushPromises, nextTick, expect.poll, or vi.advanceTimersByTime.`
         })
       }
     }
