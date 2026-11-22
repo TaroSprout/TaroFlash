@@ -1,9 +1,10 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { Rating } from 'ts-fsrs'
 import AdvancedRatingButtons from '@/views/study-session/session-studying/rating-buttons/advanced.vue'
 import { PrimedGradeKey } from '@/views/study-session/session-studying/card/primed-grade-context'
+import { provideColumn } from '@/layout-context'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -27,15 +28,22 @@ const hosts = []
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountAdvanced({ primed_grade = null, roomy = false } = {}) {
-  const dialog = document.createElement('div')
-  dialog.dataset.column = 'dialog'
-  dialog.style.width = roomy ? '700px' : '300px'
-  document.body.appendChild(dialog)
-  hosts.push(dialog)
-  return mount(AdvancedRatingButtons, {
-    attachTo: dialog,
+  const Host = defineComponent({
+    setup() {
+      const el = ref(null)
+      provideColumn(el, 'dialog')
+      return () =>
+        h('div', { ref: el, style: { width: roomy ? '700px' : '300px' } }, h(AdvancedRatingButtons))
+    }
+  })
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  hosts.push(host)
+  const wrapper = mount(Host, {
+    attachTo: host,
     global: { provide: { [PrimedGradeKey]: ref(primed_grade) } }
   })
+  return wrapper.findComponent(AdvancedRatingButtons)
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
