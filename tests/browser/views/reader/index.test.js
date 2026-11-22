@@ -3,7 +3,7 @@ import { shallowMount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import ReaderView from '@/views/reader/index.vue'
-import ReaderControls from '@/views/reader/controls.vue'
+import ReaderDock from '@/views/reader/dock.vue'
 import ReaderSettings from '@/views/reader/reader-settings.vue'
 import PageStrip from '@/views/reader/page-strip.vue'
 import BookMeasure from '@/views/reader/book-measure.vue'
@@ -21,6 +21,16 @@ const PageStripSlotStub = defineComponent({
       ])
   }
 })
+
+function makeBookMeasureStub(bandHeightAt) {
+  return defineComponent({
+    props: BookMeasure.props,
+    setup(_props, { expose }) {
+      expose({ bandHeightAt })
+      return () => h('div')
+    }
+  })
+}
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -108,6 +118,7 @@ function makeReader(overrides = {}) {
   return {
     lesson: ref({ id: 1 }),
     paragraphs: ref([]),
+    sentences: ref([]),
     matches: ref(new Map()),
     audio_url: ref('https://example.test/audio.mp3'),
     active_word: ref(-1),
@@ -133,6 +144,8 @@ function mountReader({
   footprints = [],
   pageIndexOfWord = () => 0,
   spreadKeyOf = () => undefined,
+  spread_keys = [],
+  bandHeightAt = () => 0,
   onTurn = vi.fn(),
   stubs = {},
   resize = { viewport_width: ref(1000), viewport_height: ref(800), stage: ref('idle') },
@@ -146,7 +159,7 @@ function mountReader({
     page_count: ref(page_count),
     anchor_page: ref(0),
     pageFootprints: ref(footprints),
-    spread_keys: ref([]),
+    spread_keys: ref(spread_keys),
     pageIndexOfWord,
     spreadKeyOf
   })
@@ -164,7 +177,9 @@ function mountReader({
   const wrapper = shallowMount(ReaderView, {
     props: { collectionId: '1', lessonId: '2' },
     attachTo: document.body,
-    global: { stubs: { Teleport: false, ...stubs } }
+    global: {
+      stubs: { Teleport: false, BookMeasure: makeBookMeasureStub(bandHeightAt), ...stubs }
+    }
   })
   mounted.push(wrapper)
   return wrapper
@@ -269,7 +284,7 @@ describe('ReaderView', () => {
 
     expect(settingsSheet()).toBeNull()
 
-    await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
+    await wrapper.findComponent(ReaderDock).vm.$emit('open-settings')
     expect(settingsSheet()).not.toBeNull()
 
     await wrapper.findComponent(ReaderSettings).vm.$emit('close')
@@ -280,13 +295,13 @@ describe('ReaderView', () => {
     is_wide.value = true
     const wrapper = mountReader()
 
-    await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
+    await wrapper.findComponent(ReaderDock).vm.$emit('open-settings')
 
-    expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(true)
+    expect(wrapper.findComponent(ReaderDock).props('settingsOpen')).toBe(true)
     expect(settingsSheet()).toBeNull()
 
-    await wrapper.findComponent(ReaderControls).vm.$emit('close-settings')
-    expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(false)
+    await wrapper.findComponent(ReaderDock).vm.$emit('close-settings')
+    expect(wrapper.findComponent(ReaderDock).props('settingsOpen')).toBe(false)
   })
 
   test('forwards a page-strip turn to the onTurn handler by its spread key', async () => {
@@ -370,7 +385,7 @@ describe('ReaderView', () => {
   test('closing the settings sheet via the backdrop hides it', async () => {
     const wrapper = mountReader()
 
-    await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
+    await wrapper.findComponent(ReaderDock).vm.$emit('open-settings')
     expect(settingsSheet()).not.toBeNull()
 
     document
@@ -402,11 +417,11 @@ describe('ReaderView', () => {
         onPointerCancel: vi.fn()
       }
     })
-    await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
+    await wrapper.findComponent(ReaderDock).vm.$emit('open-settings')
 
     await wrapper.find('[data-testid="reader__viewport"]').trigger('pointerdown')
 
-    expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(false)
+    expect(wrapper.findComponent(ReaderDock).props('settingsOpen')).toBe(false)
     expect(onPointerDown).not.toHaveBeenCalled()
   })
 
@@ -470,7 +485,9 @@ describe('ReaderView', () => {
     expect(primary.paddingTop).toBe('32px')
     expect(primary.paddingLeft).toBe('20px')
     expect(primary.paddingRight).toBe('20px')
-    expect(primary.paddingBottom).toBe('var(--reader-controls-h)')
+    expect(primary.paddingBottom).toBe(
+      'calc(var(--reader-controls-h) + var(--reader-feather) + 0px)'
+    )
     expect(wrapper.find('[data-testid="reader__dock"]').attributes('style')).toContain(
       'width: 1000px'
     )
@@ -503,7 +520,7 @@ describe('ReaderView', () => {
     // Below sm: a 32px top, and 56px controls with a 20px feather under the reduced page.
     expect(options.full_height()).toBe(768)
     expect(options.reduced_height()).toBe(692)
-    expect(options.split_cap()).toBe(320)
+    expect(options.band_max()).toBe(344)
   })
 
   test('keys the measure by the layout it measures at, without remounting it', async () => {
@@ -572,26 +589,85 @@ describe('ReaderView', () => {
       words: [0, 1, 2].map((k) => ({ display: `w${3 * i + k}`, start: i, index: 3 * i + k }))
     }))
 
-    function mountOnPage(active_word) {
+    function mountOnPage(active_word, options = {}) {
       return mountReader({
         reader: makeReader({ sentences: ref(sentences), active_word: ref(active_word) }),
-        // The page on screen holds only sentence 2.
         pages: [{ word_start_index: 6, word_end_index: 8, footprint: 80, empty: false }],
         footprints: [80],
-        stubs: { PageStrip: PageStripSlotStub }
+        stubs: { PageStrip: PageStripSlotStub },
+        ...options
       })
     }
 
-    test('translates the sentence the audio is on, even from a page that does not hold it', () => {
-      const band = mountOnPage(1).findComponent(TranslationBand)
+    const pinnedBand = (wrapper) => wrapper.findComponent(ReaderDock).props('band')
 
-      expect(band.props('translation')).toBe('t0')
+    test('translates the sentence the audio is on, even from a page that does not hold it', () => {
+      expect(pinnedBand(mountOnPage(1)).translation).toBe('t0')
     })
 
     test('with no playhead yet, translates the sentence the page opens on', () => {
-      const band = mountOnPage(-1).findComponent(TranslationBand)
+      expect(pinnedBand(mountOnPage(-1)).translation).toBe('t2')
+    })
 
-      expect(band.props('translation')).toBe('t2')
+    test('pins the band in the dock at the page footprint, not inside the pages', () => {
+      const wrapper = mountOnPage(-1)
+
+      expect(pinnedBand(wrapper).height).toBe(80)
+      expect(wrapper.find('[data-testid="reader__dock"]').exists()).toBe(true)
+      expect(wrapper.findAllComponents(TranslationBand)).toHaveLength(0)
+    })
+
+    test('reserves the footprint under the primary page as bottom padding', () => {
+      const wrapper = mountOnPage(-1)
+
+      const primary = wrapper.find('[data-testid="reader__primary-page"]').element.style
+      expect(primary.paddingBottom).toBe(
+        'calc(var(--reader-controls-h) + var(--reader-feather) + 80px)'
+      )
+    })
+
+    test('is capped when the sentence measures taller than the height given', async () => {
+      const wrapper = mountOnPage(-1, { bandHeightAt: () => 120 })
+      await nextTick()
+
+      expect(pinnedBand(wrapper).capped).toBe(true)
+    })
+
+    test('is not capped when the sentence fits the height given', async () => {
+      const wrapper = mountOnPage(-1, { bandHeightAt: () => 80 })
+      await nextTick()
+
+      expect(pinnedBand(wrapper).capped).toBe(false)
+    })
+
+    test('follows the spread the strip is heading for, as soon as it is detected', async () => {
+      const destination = ref(0)
+      const HeadingStripStub = defineComponent({
+        setup(_props, { expose }) {
+          expose({ at_rest: ref(true), destination })
+          return () => h('div')
+        }
+      })
+      const wrapper = mountReader({
+        reader: makeReader({ sentences: ref(sentences), active_word: ref(-1) }),
+        pages: [
+          { word_start_index: 0, word_end_index: 2, footprint: 10, empty: false },
+          { word_start_index: 6, word_end_index: 8, footprint: 80, empty: false }
+        ],
+        footprints: [10, 80],
+        spread_keys: [0, 6],
+        stubs: { PageStrip: HeadingStripStub }
+      })
+
+      expect(pinnedBand(wrapper).height).toBe(10)
+
+      destination.value = 6
+      await nextTick()
+      expect(pinnedBand(wrapper)).toMatchObject({ height: 80, translation: 't2' })
+
+      destination.value = 0
+      await nextTick()
+      expect(pinnedBand(wrapper)).toMatchObject({ height: 10, translation: 't0' })
     })
   })
 

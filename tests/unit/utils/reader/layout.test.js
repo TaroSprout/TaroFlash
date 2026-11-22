@@ -123,8 +123,22 @@ describe('readerLayout', () => {
     })
   })
 
-  test('the band is capped at 40% of the viewport height', () => {
-    expect(layout({ height: 801 }).band_cap).toBe(320)
+  test('on a single page the band and controls share at most half the viewport height', () => {
+    const spec = layout({ width: 600, height: 801, screen: 'base' })
+
+    expect(spec.two_page).toBe(false)
+    expect(spec.band_max).toBe(Math.round(801 * 0.5) - spec.controls_h)
+  })
+
+  test('on two pages the band may grow to the reduced page height', () => {
+    const spec = layout({ width: 1000, height: 800, screen: 'lg' })
+
+    expect(spec.two_page).toBe(true)
+    expect(spec.band_max).toBe(spec.reduced_height)
+  })
+
+  test('the single-page band allowance never goes negative on a short viewport', () => {
+    expect(layout({ width: 600, height: 40, screen: 'base' }).band_max).toBe(0)
   })
 
   test('the type scale follows the text size, a step larger from sm up', () => {

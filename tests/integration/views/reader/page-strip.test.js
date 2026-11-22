@@ -22,7 +22,12 @@ beforeEach(() => {
   mockUsePageStrip.mockImplementation((options) => {
     captured.onTurn = options.onTurn
     captured.ready = options.ready
-    return { spreads: windowOf([0]), center: ref(0), at_rest: ref(true) }
+    return {
+      spreads: windowOf([0]),
+      center: ref(0),
+      at_rest: ref(true),
+      destination: ref(10)
+    }
   })
 })
 
@@ -81,6 +86,14 @@ describe('PageStrip', () => {
     })
 
     expect(wrapper.vm.at_rest).toBe(true)
+  })
+
+  test('exposes the composable destination', () => {
+    const wrapper = shallowMount(PageStrip, {
+      props: { pageCount: 4, twoPage: false, viewportWidth: 400, spreadKeys: [0], position: 0 }
+    })
+
+    expect(wrapper.vm.destination).toBe(10)
   })
 
   test.each([

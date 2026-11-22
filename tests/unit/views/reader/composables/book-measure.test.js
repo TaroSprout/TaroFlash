@@ -66,7 +66,8 @@ function withBookMeasure({
   measure_host,
   band_host,
   anchor_paragraph,
-  revision
+  revision,
+  sentences
 }) {
   let result
 
@@ -81,6 +82,7 @@ function withBookMeasure({
         measure_host: measure_host ?? shallowRef(null),
         band_host: band_host ?? shallowRef(null),
         paragraphs: () => paragraphs_ref.value,
+        sentences: sentences ? () => sentences.value : undefined,
         width: () => width_ref.value,
         layout_key: layout_key ? () => layout_key.value : undefined,
         anchor_paragraph: () => anchor_ref.value,
@@ -250,6 +252,47 @@ describe('useBookMeasure', () => {
 
     expect(bandHeightAt(0)).toBe(42)
     expect(bandHeightAt(2)).toBe(17)
+  })
+
+  test('bandHeightAt resolves a sentence band from any word the sentence carries', async () => {
+    const paragraphs = ref([paragraph(0, 4)])
+    const sentences = ref([
+      { ...paragraph(0, 2), index: 0, translation: 'one' },
+      {
+        ...paragraph(1, 2),
+        index: 1,
+        translation: 'two',
+        words: [2, 3].map((i) => ({ display: `w${i}`, start: i, index: i }))
+      }
+    ])
+    const width = ref(300)
+    const measure_host = shallowRef(buildMeasureHost(paragraphs.value))
+    const band_host = shallowRef(
+      buildBandHost([
+        [
+          0,
+          [
+            [0, 42],
+            [2, 17]
+          ]
+        ]
+      ])
+    )
+
+    const { bandHeightAt } = withBookMeasure({
+      paragraphs,
+      sentences,
+      width,
+      measure_host,
+      band_host
+    })
+
+    await drain()
+
+    expect(bandHeightAt(0)).toBe(42)
+    expect(bandHeightAt(1)).toBe(42)
+    expect(bandHeightAt(2)).toBe(17)
+    expect(bandHeightAt(3)).toBe(17)
   })
 
   test('bandHeightAt is 0 for a word no measured sentence starts at', async () => {
@@ -613,7 +656,7 @@ describe('useBookMeasure', () => {
         reduced_height: 999,
         full_height: 999,
         bandHeightAt: () => 0,
-        split_cap: 0
+        band_max: 0
       })
 
       const flat_words = words.value.map((w) => ({ ...w }))
@@ -624,7 +667,7 @@ describe('useBookMeasure', () => {
         reduced_height: 999,
         full_height: 999,
         bandHeightAt: () => 0,
-        split_cap: 0
+        band_max: 0
       })
 
       expect(adapter_result.cuts).toEqual(flat_result.cuts)

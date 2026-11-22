@@ -15,7 +15,7 @@ function paginationOptions(overrides = {}) {
     two_page: ref(false),
     reduced_height: ref(100),
     full_height: ref(100),
-    split_cap: ref(0),
+    band_max: ref(0),
     ...overrides
   }
 }
@@ -147,5 +147,32 @@ describe('usePagination', () => {
     words.value = []
 
     expect(page_count.value).toBe(0)
+  })
+
+  test('a band-only page holds no words and ends one before its start', () => {
+    const words = ref([word(7, 0, 0, 10), word(8, 0, 10, 20)])
+
+    const { pages, pageFootprints } = usePagination(
+      paginationOptions({
+        words,
+        anchor_word: ref(7),
+        split_mode: ref(true),
+        two_page: ref(true),
+        reduced_height: ref(50),
+        full_height: ref(50),
+        bandHeightAt: () => 45,
+        band_max: ref(50)
+      })
+    )
+
+    expect(pages.value[0]).toEqual({
+      index: 0,
+      word_start_index: 7,
+      word_end_index: 6,
+      footprint: 50,
+      empty: false
+    })
+    expect(pages.value[1]).toMatchObject({ word_start_index: 7, word_end_index: 8 })
+    expect(pageFootprints.value).toEqual([50, 0])
   })
 })

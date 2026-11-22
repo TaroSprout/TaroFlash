@@ -24,7 +24,7 @@ describe('computePagination', () => {
       reduced_height: 100,
       full_height: 999,
       bandHeightAt: () => 0,
-      split_cap: 0
+      band_max: 0
     })
 
     expect(result.cuts).toEqual([5])
@@ -54,15 +54,15 @@ describe('computePagination', () => {
       reduced_height: 60,
       full_height: 120,
       bandHeightAt,
-      split_cap: 15
+      band_max: 15
     })
 
-    expect(result.cuts).toEqual([4, 6])
-    expect(result.footprints).toEqual([15, 0, 5])
+    expect(result.cuts).toEqual([4, 6, 6])
+    expect(result.footprints).toEqual([15, 0, 60, 0])
     expect(pageIndexOfWord(result.word_page, 3)).toBe(0)
     expect(pageIndexOfWord(result.word_page, 4)).toBe(1)
     expect(pageIndexOfWord(result.word_page, 5)).toBe(1)
-    expect(pageIndexOfWord(result.word_page, 6)).toBe(2)
+    expect(pageIndexOfWord(result.word_page, 6)).toBe(3)
   })
 
   test('a page no sentence starts on reserves no band and fits more words', () => {
@@ -76,11 +76,98 @@ describe('computePagination', () => {
       reduced_height: 50,
       full_height: 999,
       bandHeightAt: (word_index) => (word_index === 0 ? 20 : 0),
-      split_cap: 30
+      band_max: 30
     })
 
     expect(result.cuts).toEqual([3, 8])
     expect(result.footprints).toEqual([20, 0, 0])
+  })
+
+  test('a page reserves the tallest band among sentences that carry over onto it', () => {
+    const words = Array.from({ length: 10 }, (_, i) => word(i, 0, i * 10, i * 10 + 10))
+
+    const result = computePagination({
+      words,
+      split_mode: true,
+      two_page: false,
+      reduced_height: 50,
+      full_height: 999,
+      bandHeightAt: (word_index) => (word_index <= 4 ? 20 : 0),
+      band_max: 30
+    })
+
+    expect(result.cuts).toEqual([3, 6])
+    expect(result.footprints).toEqual([20, 20, 0])
+  })
+
+  test('a band taller than band_max reserves band_max', () => {
+    const words = Array.from({ length: 3 }, (_, i) => word(i, 0, i * 10, i * 10 + 10))
+
+    const result = computePagination({
+      words,
+      split_mode: true,
+      two_page: false,
+      reduced_height: 50,
+      full_height: 999,
+      bandHeightAt: () => 100,
+      band_max: 20
+    })
+
+    expect(result.footprints).toEqual([20])
+  })
+
+  test('a single page never turns band-only, however tall the band', () => {
+    const words = [word(0, 0, 0, 10), word(1, 0, 10, 20)]
+
+    const result = computePagination({
+      words,
+      split_mode: true,
+      two_page: false,
+      reduced_height: 50,
+      full_height: 999,
+      bandHeightAt: () => 49,
+      band_max: 49
+    })
+
+    expect(result.cuts).toEqual([1])
+    expect(result.footprints).toEqual([49, 49])
+    expect(pageIndexOfWord(result.word_page, 0)).toBe(0)
+  })
+
+  test('a translation leaving less than a line on the left page makes it band-only and flows the words right', () => {
+    const words = [word(0, 0, 0, 10), word(1, 0, 10, 20)]
+
+    const result = computePagination({
+      words,
+      split_mode: true,
+      two_page: true,
+      reduced_height: 50,
+      full_height: 50,
+      bandHeightAt: () => 45,
+      band_max: 50
+    })
+
+    expect(result.cuts).toEqual([0])
+    expect(result.footprints).toEqual([50, 0])
+    expect(pageIndexOfWord(result.word_page, 0)).toBe(1)
+    expect(pageIndexOfWord(result.word_page, 1)).toBe(1)
+  })
+
+  test('a translation leaving exactly one line of text keeps the words on the left page', () => {
+    const words = [word(0, 0, 0, 10)]
+
+    const result = computePagination({
+      words,
+      split_mode: true,
+      two_page: true,
+      reduced_height: 50,
+      full_height: 50,
+      bandHeightAt: () => 40,
+      band_max: 50
+    })
+
+    expect(result.footprints).toEqual([40])
+    expect(pageIndexOfWord(result.word_page, 0)).toBe(0)
   })
 
   test('an unmeasured word index is a miss — page -1', () => {
@@ -91,7 +178,7 @@ describe('computePagination', () => {
       reduced_height: 100,
       full_height: 100,
       bandHeightAt: () => 0,
-      split_cap: 0
+      band_max: 0
     })
 
     expect(pageIndexOfWord(result.word_page, 999)).toBe(-1)
@@ -106,7 +193,7 @@ function paginationInput(overrides = {}) {
     reduced_height: 100,
     full_height: 999,
     bandHeightAt: () => 0,
-    split_cap: 0,
+    band_max: 0,
     ...overrides
   }
 }
@@ -162,7 +249,7 @@ describe('foldAnchored', () => {
       reduced_height: 60,
       full_height: 120,
       bandHeightAt,
-      split_cap: 15
+      band_max: 15
     })
     const flat = computePagination(input)
     const anchored = foldAnchored({ ...input, anchor_word: 0 })
@@ -207,5 +294,57 @@ describe('foldAnchored', () => {
     const result = foldAnchored({ ...input, anchor_word: 3 })
 
     expect(result.pages[0]).toMatchObject({ empty: true, start: 0, end: 0 })
+  })
+
+  test('a band-only left page opens the right page with the words it displaced', () => {
+    const words = Array.from({ length: 6 }, (_, i) => word(i, 0, i * 10, i * 10 + 10))
+
+    const result = foldAnchored(
+      paginationInput({
+        words,
+        split_mode: true,
+        two_page: true,
+        reduced_height: 50,
+        full_height: 50,
+        bandHeightAt: (word_index) => (word_index === 5 ? 45 : 0),
+        band_max: 50,
+        anchor_word: 5
+      })
+    )
+
+    expect(result.pages[0]).toMatchObject({ empty: true })
+    expect(result.pages[1]).toMatchObject({ start: 0, end: 5, footprint: 0 })
+    expect(result.pages[2]).toMatchObject({ start: 5, end: 5, footprint: 50, empty: false })
+    expect(result.pages[3]).toMatchObject({ start: 5, end: 6 })
+    expect(result.anchor_page).toBe(2)
+    expect(pageIndexOfWord(result.word_page, 5)).toBe(3)
+  })
+
+  test('packing backward turns a left page band-only and keeps walking without looping', () => {
+    const words = Array.from({ length: 7 }, (_, i) => word(i, 0, i * 10, i * 10 + 10))
+
+    const result = foldAnchored(
+      paginationInput({
+        words,
+        split_mode: true,
+        two_page: true,
+        reduced_height: 50,
+        full_height: 10,
+        bandHeightAt: (word_index) => (word_index === 4 ? 45 : 0),
+        band_max: 50,
+        anchor_word: 6
+      })
+    )
+
+    expect(result.pages.map((p) => [p.start, p.end, p.footprint])).toEqual([
+      [0, 4, 0],
+      [4, 5, 0],
+      [5, 5, 50],
+      [5, 6, 0],
+      [6, 7, 0]
+    ])
+    expect(result.anchor_page).toBe(4)
+    expect(pageIndexOfWord(result.word_page, 4)).toBe(1)
+    expect(pageIndexOfWord(result.word_page, 5)).toBe(3)
   })
 })
