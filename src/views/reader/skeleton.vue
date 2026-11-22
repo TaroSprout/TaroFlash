@@ -2,7 +2,13 @@
 import { computed, inject, toRef, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { readerLayoutKey, useReaderLayout } from './composables/reader-layout'
 import { useColumnWidth } from '@/composables/ui'
-import { dockStyle, paddingStyle, READER_FRAME_CLASS, readerVars } from '@/utils/reader/layout'
+import {
+  dockStyle,
+  paddingStyle,
+  READER_BOX_CLASS,
+  READER_FRAME_CLASS,
+  readerVars
+} from '@/utils/reader/layout'
 import { SPREAD_GAP } from '@/utils/reader/spread'
 import PageSkeleton from './page-skeleton.vue'
 import BandSkeleton, { BAND_SKELETON_H } from './band-skeleton.vue'
@@ -42,7 +48,7 @@ onBeforeUnmount(() => observer?.disconnect())
   <div
     data-testid="reader-skeleton"
     :data-column="reader_layout ? undefined : 'reader'"
-    :class="READER_FRAME_CLASS"
+    :class="reader_layout ? READER_BOX_CLASS : READER_FRAME_CLASS"
     :style="readerVars(layout)"
   >
     <div ref="viewport" data-testid="reader-skeleton__viewport" class="relative min-h-0 flex-1">

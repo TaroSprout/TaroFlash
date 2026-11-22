@@ -307,6 +307,10 @@ export function useDockGeometry(): {
   }
 }
 
+export function useSafeInsets(): Readonly<Ref<Insets | null>> {
+  return computed(() => context?.layout.value?.measured.insets ?? null)
+}
+
 export function useViewport(): Readonly<Ref<Viewport | null>> {
   const { layout } = activeContext('useViewport')
 

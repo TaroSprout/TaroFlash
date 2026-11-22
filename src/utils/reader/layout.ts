@@ -19,7 +19,7 @@ export type ReaderType = {
 }
 
 // Padding round a page's text, in px.
-export type PagePadding = { top: number; left: number; right: number }
+export type PagePadding = { top: number; left: number; right: number; bottom: number }
 
 export type ReaderLayout = {
   // Everything that changes how a paragraph wraps: a measure is reusable under the same key.
@@ -57,6 +57,7 @@ export type ReaderLayoutInput = {
   text_size: ReaderTextSize
   // The root font size, px.
   rem?: number
+  safe_bottom?: number
 }
 
 const SINGLE_PAGE_CHROME_SHARE = 0.5
@@ -139,13 +140,14 @@ const READER_TYPES: Record<ReaderTextSize, { base: ReaderType; sm: ReaderType }>
  * TWO_PAGE_MIN_CHARS a line, the inner margin dropped at the spine.
  */
 export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
-  const { width, height, screen, text_size, rem = 16 } = input
+  const { width, height, screen, text_size, rem = 16, safe_bottom = 0 } = input
 
   const mode: ReaderMode = screen === 'base' || screen === 'sm' ? 'phone' : 'desktop'
   const compact = (screen === 'sm' || screen === 'md') && height > 0 && height < COMPACT_MAX_HEIGHT
 
   const top = compact ? COMPACT_TOP : PAGE_TOP[screen]
   const x = compact ? COMPACT_X : PAGE_X[screen]
+  const bottom = Math.max(0, top - safe_bottom)
 
   const scale = READER_TYPES[text_size] ?? READER_TYPES.medium
   const type = screen === 'base' || compact ? scale.base : scale.sm
@@ -154,8 +156,8 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
     screen !== 'base' && (width - SPREAD_GAP) / 2 - x >= TWO_PAGE_MIN_CHARS * type.size
   const page_width = pageWidth(width, two_page)
 
-  const primary_padding = { top, left: x, right: two_page ? 0 : x }
-  const secondary_padding = { top, left: 0, right: x }
+  const primary_padding = { top, left: x, right: two_page ? 0 : x, bottom }
+  const secondary_padding = { top, left: 0, right: x, bottom }
 
   const controls_h = CONTROLS_H_REM * rem
   const feather = FEATHER_REM[compact ? 'phone' : mode] * rem
@@ -168,9 +170,9 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
   const scrubber =
     mode === 'desktop' && measure_width >= INLINE_SCRUBBER_MIN_WIDTH ? 'inline' : 'stacked'
   const controls_foot = scrubber === 'stacked' ? stackedTimesOverhang(controls_h, rem) : 0
-  const dock_base = controls_h + controls_foot
+  const dock_base = controls_h + controls_foot + bottom
 
-  const full_height = Math.max(0, Math.round(height - top))
+  const full_height = Math.max(0, Math.round(height - top - bottom))
   const reduced_height = Math.max(0, Math.round(height - top - dock_base - feather))
   const single_share = Math.round(height * SINGLE_PAGE_CHROME_SHARE)
   const single_band_max = Math.max(0, single_share - dock_base)
@@ -209,15 +211,18 @@ function stackedTimesOverhang(controls_h: number, rem: number): number {
 // side split into two pages.
 // A media query rather than the layout, so the gutter is right at first paint and never
 // changes the viewport the layout is measured from.
-export const READER_FRAME_CLASS =
-  'flex h-[calc(100dvh-var(--header-height)-var(--spacing)*6)] w-full flex-col overflow-hidden bg-surface pb-safe-4 content-sm:max-content-lg:[@media(height<40rem)]:px-safe-0'
+export const READER_BOX_CLASS =
+  'flex flex-col overflow-hidden bg-surface pb-safe-0 content-sm:max-content-lg:[@media(height<40rem)]:px-safe-0'
+
+export const READER_FRAME_CLASS = `h-[calc(100dvh-var(--header-height))] w-full dock-lane-app:w-[calc(100%+var(--dock-lane-width)/2-var(--bottom-dock-key-height)/2-var(--side-dock-pad))] ${READER_BOX_CLASS}`
 
 /** The controls dock under the primary page: its width, inset by the page's own margins. */
 export function dockStyle(layout: ReaderLayout) {
   return {
     width: `${layout.page_width}px`,
     paddingLeft: `${layout.primary_padding.left}px`,
-    paddingRight: `${layout.primary_padding.right}px`
+    paddingRight: `${layout.primary_padding.right}px`,
+    paddingBottom: `${layout.primary_padding.bottom}px`
   }
 }
 
@@ -227,11 +232,11 @@ export function readerVars(layout: ReaderLayout) {
 }
 
 /** A page's padding as an inline style. */
-export function paddingStyle(padding: PagePadding, bottom = '0px') {
+export function paddingStyle(padding: PagePadding, above_bottom = '0px') {
   return {
     paddingTop: `${padding.top}px`,
     paddingRight: `${padding.right}px`,
-    paddingBottom: bottom,
+    paddingBottom: `calc(${padding.bottom}px + ${above_bottom})`,
     paddingLeft: `${padding.left}px`
   }
 }
