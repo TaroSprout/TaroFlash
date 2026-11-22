@@ -1,14 +1,8 @@
 import { computed, onScopeDispose, readonly, ref, shallowRef, watch, type Ref } from 'vue'
-import { COLUMN_TOKENS, type ColumnName, type KnownColumnToken } from '@/utils/width-lines'
 
 type Measurement = {
   width: Ref<number>
   callers: number
-}
-
-export type ColumnWidth = {
-  width: Readonly<Ref<number>>
-  atLeast: (token: KnownColumnToken) => Readonly<Ref<boolean>>
 }
 
 const measurements = new Map<Element, Measurement>()
@@ -70,14 +64,9 @@ function release(container: Element) {
   observer?.unobserve(container)
 }
 
-function containerOf(el: HTMLElement, column: ColumnName): Element | null {
-  return el.closest(`[data-column='${column}']`)
-}
-
-export function useColumnWidth(
-  el: Readonly<Ref<HTMLElement | null | undefined>>,
-  column: ColumnName
-): ColumnWidth {
+export function measureColumn(
+  el: Readonly<Ref<HTMLElement | null | undefined>>
+): Readonly<Ref<number>> {
   const container = shallowRef<Element | null>(null)
   const measurement = shallowRef<Measurement | null>(null)
 
@@ -87,12 +76,8 @@ export function useColumnWidth(
     if (container.value) release(container.value)
   })
 
-  function atLeast(token: KnownColumnToken) {
-    return computed(() => width.value >= COLUMN_TOKENS[token])
-  }
-
   function attach(next: HTMLElement | null | undefined) {
-    const next_container = next ? containerOf(next, column) : null
+    const next_container = next ?? null
 
     if (next_container === container.value) return
 
@@ -102,8 +87,7 @@ export function useColumnWidth(
     measurement.value = next_container ? claim(next_container) : null
   }
 
-  // A watcher, not onMounted: `el` swaps after mount (null behind a skeleton, or a component's `$el` changing).
   watch(el, attach, { immediate: true, flush: 'post' })
 
-  return { width: readonly(width), atLeast }
+  return readonly(width)
 }

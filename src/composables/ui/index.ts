@@ -1,4 +1,3 @@
-export { useColumnWidth, type ColumnWidth } from './column-width'
 export { useGestures } from './gestures'
 export { useGridReflow } from './grid-reflow'
 export { useInfiniteScroll } from './infinite-scroll'
