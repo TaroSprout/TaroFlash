@@ -153,9 +153,9 @@ function onHandleEnter(el: Element, done: () => void) {
 .scroll-region > .scroll-region__reveal-strip {
   position: absolute;
   top: var(--scroll-track-inset-start, 0px);
-  right: 0;
+  right: calc(-1 * var(--scroll-reveal-reach, 0px));
   bottom: var(--scroll-track-inset-end, 0px);
-  width: 1rem;
+  width: var(--scroll-reveal-width, 1rem);
 }
 
 .scroll-region[data-reveal='scroll'] > .scroll-region__handle {
