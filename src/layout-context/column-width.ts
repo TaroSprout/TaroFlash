@@ -7,17 +7,11 @@ export type ColumnWidth = {
   atLeast: (token: KnownColumnToken) => Readonly<Ref<boolean>>
 }
 
-const column_keys = new Map<ColumnName, InjectionKey<ColumnWidth>>()
-
-function keyOf(column: ColumnName): InjectionKey<ColumnWidth> {
-  let key = column_keys.get(column)
-
-  if (!key) {
-    key = Symbol(`column-${column}`)
-    column_keys.set(column, key)
-  }
-
-  return key
+const COLUMN_KEYS: Record<ColumnName, InjectionKey<ColumnWidth>> = {
+  content: Symbol('column-content'),
+  dialog: Symbol('column-dialog'),
+  window: Symbol('column-window'),
+  reader: Symbol('column-reader')
 }
 
 function columnWidthOf(width: Readonly<Ref<number>>): ColumnWidth {
@@ -34,16 +28,13 @@ export function provideColumn(
 ): ColumnWidth {
   const measured = measureColumn(el)
   const column_width = columnWidthOf(measured)
-  const key = keyOf(column)
-
-  provide(key, column_width)
+  provide(COLUMN_KEYS[column], column_width)
 
   return column_width
 }
 
 export function useColumnWidth(column: ColumnName): ColumnWidth {
-  const key = keyOf(column)
-  const provided = inject(key, null)
+  const provided = inject(COLUMN_KEYS[column], null)
 
   if (provided) return provided
 
