@@ -39,7 +39,7 @@ const scroller = useTemplateRef<HTMLElement>('scroller')
 
 const slot_width = computed(() => pageWidth(viewportWidth, twoPage))
 
-const { spreads, at_rest } = usePageStrip({
+const { spreads, at_rest, destination } = usePageStrip({
   scroller,
   spread_keys: () => spreadKeys,
   item_size: () => viewportWidth,
@@ -48,7 +48,7 @@ const { spreads, at_rest } = usePageStrip({
   onTurn: (key) => emit('turn', key)
 })
 
-defineExpose({ at_rest })
+defineExpose({ at_rest, destination })
 
 // Its slots are keyed by side, not page number: earlier pages measuring in renumber
 // every page, and a renumbered slot would remount its words.

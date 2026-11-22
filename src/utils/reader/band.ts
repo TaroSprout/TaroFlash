@@ -1,8 +1,5 @@
 import type { SentenceWords } from '@/utils/transcript'
-
-// What a translation band shows. Each sentence's measured translation sizes the band
-// of the page it starts on; what the band shows is the sentence the audio is on, on
-// every page, and only with no playhead yet does a page fall back to its own text.
+import type { SentenceBand } from './measure'
 
 export type PageSpan = { word_start_index: number; word_end_index: number }
 
@@ -54,7 +51,9 @@ export function pageBandSentence(
 
   const opening = sentence_of_word.get(page.word_start_index)
 
-  if (opening && startsFrom(opening, page.word_start_index)) return opening
+  const holds_text = page.word_end_index >= page.word_start_index
+
+  if (opening && (!holds_text || startsFrom(opening, page.word_start_index))) return opening
 
   const next = opening ? sentences[opening.index + 1] : undefined
   const next_start = next ? (firstWord(next) ?? Infinity) : Infinity
@@ -67,5 +66,32 @@ export function sentenceOfWordMap(sentences: SentenceWords[]): Map<number, Sente
   for (const sentence of sentences) {
     for (const word of sentence.words) map.set(word.index, sentence)
   }
+  return map
+}
+
+export function bandHeightsByWord(
+  bands: SentenceBand[],
+  sentences: SentenceWords[]
+): Map<number, number> {
+  const starting = sentencesByFirstWord(sentences)
+  const map = new Map<number, number>()
+
+  for (const band of bands) {
+    const sentence = starting.get(band.word_index)
+    const words = sentence?.words.map((word) => word.index) ?? [band.word_index]
+    words.forEach((word) => map.set(word, band.height))
+  }
+
+  return map
+}
+
+function sentencesByFirstWord(sentences: SentenceWords[]): Map<number, SentenceWords> {
+  const map = new Map<number, SentenceWords>()
+
+  for (const sentence of sentences) {
+    const first = firstWord(sentence)
+    if (first !== undefined) map.set(first, sentence)
+  }
+
   return map
 }

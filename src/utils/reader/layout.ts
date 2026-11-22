@@ -40,8 +40,7 @@ export type ReaderLayout = {
   // The controls' height, and the fade between them and the text above (px).
   controls_h: number
   feather: number
-  // The tallest a page's translation band may grow (px).
-  band_cap: number
+  band_max: number
   // The width a page's text wraps in.
   measure_width: number
   // A page's text height with nothing below it, and with the controls below it.
@@ -59,9 +58,7 @@ export type ReaderLayoutInput = {
   rem?: number
 }
 
-// Reserve the active band up to this fraction of the page — a runaway translation
-// scrolls inside its band rather than eating the whole page.
-const BAND_CAP_RATIO = 0.4
+const SINGLE_PAGE_CHROME_SHARE = 0.5
 
 const CONTROLS_H_REM = 3.5
 const FEATHER_REM: Record<ReaderMode, number> = { phone: 1.25, desktop: 3.5 }
@@ -166,6 +163,8 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
   )
   const full_height = Math.max(0, Math.round(height - top))
   const reduced_height = Math.max(0, Math.round(height - top - controls_h - feather))
+  const single_share = Math.round(height * SINGLE_PAGE_CHROME_SHARE)
+  const single_band_max = Math.max(0, single_share - controls_h)
 
   const scrubber =
     mode === 'desktop' && measure_width >= INLINE_SCRUBBER_MIN_WIDTH ? 'inline' : 'stacked'
@@ -182,7 +181,7 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
     scrubber,
     controls_h,
     feather,
-    band_cap: Math.round(height * BAND_CAP_RATIO),
+    band_max: two_page ? reduced_height : single_band_max,
     measure_width,
     full_height,
     reduced_height

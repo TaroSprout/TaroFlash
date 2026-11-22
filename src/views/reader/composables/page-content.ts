@@ -1,8 +1,11 @@
 import { computed, type ComputedRef } from 'vue'
 import { pageBandSentence, sentenceOfWordMap } from '@/utils/reader/band'
 import { pageSlices } from '@/utils/reader/slices'
+import { spreadIndexOf } from '@/utils/reader/spread'
 import type { SentenceWords } from '@/utils/transcript'
 import type { ReaderPage } from './pagination'
+
+export type PageBand = { height: number; translation: string | null; capped: boolean }
 
 type ReaderPageContentOptions = {
   pages: ComputedRef<ReaderPage[]>
@@ -10,6 +13,10 @@ type ReaderPageContentOptions = {
   paragraphs: ComputedRef<SentenceWords[]>
   sentences: ComputedRef<SentenceWords[]>
   active_word: () => number
+  spread_keys: ComputedRef<number[]>
+  two_page: () => boolean
+  pinned_spread_key: () => number
+  bandHeightAt: (word_index: number) => number
 }
 
 export function useReaderPageContent({
@@ -17,9 +24,21 @@ export function useReaderPageContent({
   pageFootprints,
   paragraphs,
   sentences,
-  active_word
+  active_word,
+  spread_keys,
+  two_page,
+  pinned_spread_key,
+  bandHeightAt
 }: ReaderPageContentOptions) {
   const sentence_of_word = computed(() => sentenceOfWordMap(sentences.value))
+  const band_page = computed(() => {
+    const key = pinned_spread_key()
+    const found = spreadIndexOf(spread_keys.value, key)
+    const spread = Math.max(found, 0)
+
+    return two_page() ? spread * 2 : spread
+  })
+  const pinned_band = computed(() => bandOfPage(band_page.value))
 
   function sentenceOfPage(page_index: number): SentenceWords | null {
     const word = active_word()
@@ -33,13 +52,24 @@ export function useReaderPageContent({
     )
   }
 
-  function bandOfPage(page_index: number) {
-    const footprint = pageFootprints.value[page_index] ?? 0
+  function bandOfPage(page_index: number): PageBand {
     const page = pages.value[page_index]
 
-    if (!page || page.empty || footprint <= 0) return null
+    if (!page || page.empty) return { height: 0, translation: null, capped: false }
 
-    return { height: footprint, translation: sentenceOfPage(page_index)?.translation ?? null }
+    const height = Math.max(pageFootprints.value[page_index] ?? 0, 0)
+    const sentence = sentenceOfPage(page_index)
+    const translation = sentence?.translation ?? null
+
+    return { height, translation, capped: translation !== null && shownHeight(sentence) > height }
+  }
+
+  function shownHeight(sentence: SentenceWords | null): number {
+    const word = sentence?.words[0]
+
+    if (!word) return 0
+
+    return bandHeightAt(word.index)
   }
 
   function slicesForPage(page_index: number) {
@@ -50,5 +80,5 @@ export function useReaderPageContent({
     return pageSlices(paragraphs.value, page.word_start_index, page.word_end_index)
   }
 
-  return { bandOfPage, slicesForPage }
+  return { pinned_band, slicesForPage }
 }

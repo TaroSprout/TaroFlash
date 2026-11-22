@@ -11,6 +11,7 @@ import type { Book, BookMeasure, BookMeasureOptions } from './book-measure-types
 import { createGeometryCache } from './geometry-cache'
 import { useMeasureScheduler } from './measure-scheduler'
 import { contiguousRun } from '@/utils/reader/paragraph-run'
+import { bandHeightsByWord } from '@/utils/reader/band'
 
 export type { BookMeasure, BookMeasureOptions }
 
@@ -91,14 +92,9 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
     () => paragraph_count.value > 0 && measured.value.size >= paragraph_count.value
   )
 
-  // Band heights keyed by the first word of the sentence they translate — what the
-  // fold asks for, word by word.
   const band_by_word = computed(() => {
-    const map = new Map<number, number>()
-    for (const geometry of measured.value.values()) {
-      for (const band of geometry.bands) map.set(band.word_index, band.height)
-    }
-    return map
+    const bands = [...measured.value.values()].flatMap((geometry) => geometry.bands)
+    return bandHeightsByWord(bands, shown.value.sentences)
   })
 
   // The scheduler can only read a paragraph's rects once it's in the DOM.
@@ -248,8 +244,6 @@ export function useBookMeasure(options: BookMeasureOptions): BookMeasure {
     geometry_cache.rememberGap(key, value)
   }
 
-  // The band of the sentence starting at a word; 0 for a word no translated
-  // sentence starts at.
   function bandHeightAt(word_index: number): number {
     return band_by_word.value.get(word_index) ?? 0
   }
