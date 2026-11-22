@@ -262,6 +262,26 @@ describe('run', () => {
       expect(sandbox.read('scripts/guards/baselines/custom.json')).toBe('{"a.ts":1}')
     })
 
+    it('restores every baseline and exits non-zero when a later check throws', () => {
+      const throwing = `
+export default {
+  id: 'two',
+  description: 'fake',
+  why: 'why two',
+  fix: 'fix two',
+  run: () => { throw new Error('boom') }
+}
+`
+      const sandbox = createSandbox({ customChecks: { ...growing(), two: throwing } })
+      sandbox.write(ONE, '{"a.ts":1}')
+      sandbox.write(SEED, '{"z.ts":4}')
+      const result = sandbox.run('--ratchet')
+      expect(result.status).not.toBe(0)
+      expect(result.stderr).toContain('boom')
+      expect(sandbox.read(ONE)).toBe('{"a.ts":1}')
+      expect(sandbox.read(SEED)).toBe('{"z.ts":4}')
+    })
+
     it('wins over --update-baseline when both are passed', () => {
       const sandbox = createSandbox({ customChecks: growing() })
       sandbox.write(SEED, '{}')
