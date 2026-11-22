@@ -527,7 +527,7 @@ describe('useLessonReader', () => {
       error.value = new Error('lesson exploded')
       await nextTick()
 
-      expect(noticeErrorMock).toHaveBeenCalledWith("Couldn't load this lesson. Please try again.")
+      expect(noticeErrorMock).toHaveBeenCalledWith('lesson-reader.load-error')
     })
   })
 

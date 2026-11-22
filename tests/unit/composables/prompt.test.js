@@ -112,3 +112,36 @@ describe('usePrompt — ask()', () => {
     ).resolves.toBeUndefined()
   })
 })
+
+describe('usePrompt — Copy translation', () => {
+  test('translates copy fields and leaves initialValue raw', () => {
+    const { ask } = usePrompt()
+    ask({
+      title: 'ui-kit.alert.title-default',
+      message: { key: 'admin.color-tuner.change.recolor', params: { name: 'Sky' } },
+      label: 'ui-kit.alert.continue',
+      placeholder: 'ui-kit.alert.cancel',
+      initialValue: 'ui-kit.alert.cancel',
+      confirmLabel: 'ui-kit.alert.continue',
+      cancelLabel: 'ui-kit.alert.cancel'
+    })
+    expect(mockOpen.mock.calls[0][1].props).toEqual(
+      expect.objectContaining({
+        title: 'Continue?',
+        message: 'Recolored Sky',
+        label: 'Continue',
+        placeholder: 'Cancel',
+        initialValue: 'ui-kit.alert.cancel',
+        confirmLabel: 'Continue',
+        cancelLabel: 'Cancel'
+      })
+    )
+  })
+
+  test('leaves omitted optional copy undefined', () => {
+    const { ask } = usePrompt()
+    ask({ title: 'ui-kit.alert.title-default', confirmLabel: 'ui-kit.alert.continue' })
+    expect(mockOpen.mock.calls[0][1].props.message).toBeUndefined()
+    expect(mockOpen.mock.calls[0][1].props.cancelLabel).toBeUndefined()
+  })
+})

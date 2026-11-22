@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiImage from '@/components/ui-kit/image.vue'
 import UiWobbleBox from '@/components/ui-kit/wobble-box.vue'
 

@@ -14,9 +14,9 @@ function onPress() {
   phone.close()
 
   const { response } = alert.warn({
-    title: t('phone.apps.logout.title'),
-    message: t('phone.apps.logout.description'),
-    confirmLabel: t('phone.apps.logout.confirm'),
+    title: 'phone.apps.logout.title',
+    message: 'phone.apps.logout.description',
+    confirmLabel: 'phone.apps.logout.confirm',
     cancelAudio: 'dialog.dismiss',
     confirmAudio: 'ui.toggle-off'
   })

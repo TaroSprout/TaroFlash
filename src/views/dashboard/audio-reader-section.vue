@@ -5,7 +5,7 @@ import { useLessonCollectionsQuery } from '@/api/lessons'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useOpenCollection } from '@/composables/audio-reader'
 import { openModal } from '@/overlay'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { CollectionCard } from '@/views/audio-reader'
 
 const { t } = useI18n()
@@ -31,7 +31,7 @@ async function onCreate() {
 }
 
 watch(collections_error, (err) => {
-  if (err) notice.error(t('lesson-collections.section.load-error'))
+  if (err) notice.error('lesson-collections.section.load-error')
 })
 </script>
 

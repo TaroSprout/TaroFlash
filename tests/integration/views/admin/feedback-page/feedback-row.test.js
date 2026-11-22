@@ -4,7 +4,10 @@ import { defineComponent, h, ref, useAttrs } from 'vue'
 import FeedbackRow from '@/views/admin/feedback-page/feedback-row.vue'
 import MemberPolaroid from '@/components/member/member-polaroid.vue'
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k) => k }) }))
+vi.mock('vue-i18n', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useI18n: () => ({ t: (key) => key })
+}))
 
 const published = ref(true)
 const status = ref('new')

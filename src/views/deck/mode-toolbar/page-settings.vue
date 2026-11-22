@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import UiButton, { type ButtonProps } from '@/components/ui-kit/button.vue'
+import UiButton, { type ButtonProps } from '@/components/ui-kit/button/index.vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import { OverlayLayer, type PlacementOption } from '@/overlay'
 import PageSettingsPanel from './page-settings-panel.vue'

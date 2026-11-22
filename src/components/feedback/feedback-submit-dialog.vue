@@ -5,7 +5,7 @@ import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
 import { DialogCardBody } from '@/components/layout-kit/dialog-card'
 import UiInput from '@/components/ui-kit/input.vue'
 import UiTextarea from '@/components/ui-kit/textarea.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { useSubmitFeedbackMutation } from '@/api/feedback'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useLayerContext } from '@/overlay'
@@ -37,10 +37,10 @@ async function onSubmit() {
       type: UNCATEGORIZED_TYPE
     })
     emitSfx('notice.info')
-    notice.success(t('toast.success.feedback-submitted'))
+    notice.success('toast.success.feedback-submitted')
     close(true)
   } catch {
-    notice.error(t('toast.error.feedback-submit-failed'))
+    notice.error('toast.error.feedback-submit-failed')
   }
 }
 </script>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
-import { type ButtonProps } from '../button.vue'
+import { type ButtonProps } from '../button/index.vue'
 import { useStagedTap } from '@/composables/ui'
 import type { DropdownOption } from './types'
 

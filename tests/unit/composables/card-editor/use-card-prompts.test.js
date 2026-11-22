@@ -10,10 +10,6 @@ const { alertWarnMock, modalOpenMock, emitSfxMock } = vi.hoisted(() => ({
   emitSfxMock: vi.fn()
 }))
 
-vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: (key, params) => (params ? `${key}(${JSON.stringify(params)})` : key) })
-}))
-
 vi.mock('@/composables/alert', () => ({
   useAlert: () => ({ warn: alertWarnMock })
 }))
@@ -51,8 +47,8 @@ describe('useCardPrompts — confirmDelete', () => {
 
     expect(alertWarnMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: expect.stringContaining('alert.delete-card.title'),
-        message: expect.stringContaining('alert.delete-card.message'),
+        title: { key: 'alert.delete-card.title', params: { count: 1 } },
+        message: { key: 'alert.delete-card.message', params: { count: 1 } },
         confirmLabel: 'alert.delete-card.confirm'
       })
     )
@@ -65,8 +61,8 @@ describe('useCardPrompts — confirmDelete', () => {
     await confirmDelete(3)
 
     const args = alertWarnMock.mock.calls[0][0]
-    expect(args.title).toContain('"count":3')
-    expect(args.message).toContain('"count":3')
+    expect(args.title.params).toEqual({ count: 3 })
+    expect(args.message.params).toEqual({ count: 3 })
   })
 
   test('resolves to true when user confirms', async () => {

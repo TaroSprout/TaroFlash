@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { PLANS } from '@/config/plans'
 import { useUpgradeClick } from './use-upgrade-click'
 import UiTappable from '@/components/ui-kit/tappable.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 
 const { t } = useI18n()
 const { onUpgradeClick } = useUpgradeClick()

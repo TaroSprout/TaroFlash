@@ -3,7 +3,7 @@ import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount, flushPromises } from '@vue/test-utils'
 
 import CardGridDeleteButton from '@/views/deck/card-grid/delete-button.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { cardEditorKey } from '@/views/deck/composables'
 
 function makeEditor({ onDeleteCardImmediate = vi.fn() } = {}) {

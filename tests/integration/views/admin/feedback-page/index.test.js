@@ -3,7 +3,10 @@ import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 import FeedbackPage from '@/views/admin/feedback-page/index.vue'
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (k) => k }) }))
+vi.mock('vue-i18n', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useI18n: () => ({ t: (k) => k })
+}))
 
 const mockItems = ref(undefined)
 

@@ -177,7 +177,7 @@ describe('useSubscriptionActions — onCancel', () => {
 
     expect(alertWarnMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        message: 'Your plan will stay active until the end of the current period.'
+        message: 'settings.subscription.plan.cancel-confirm'
       })
     )
   })
@@ -191,8 +191,7 @@ describe('useSubscriptionActions — onCancel', () => {
 
     expect(alertWarnMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        message:
-          "Your plan stays active until the end of the current period. After that you're limited to 10 decks. You'll have 15 days to pick which to keep before the rest are deleted — or resubscribe to keep them all."
+        message: 'settings.subscription.plan.cancel-over-limit'
       })
     )
   })

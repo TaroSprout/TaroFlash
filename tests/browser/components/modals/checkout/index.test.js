@@ -51,7 +51,7 @@ vi.mock('@/platform/media-query', () => ({
 
 import Checkout from '@/components/billing/checkout-modal/index.vue'
 import CheckoutFooter from '@/components/billing/checkout-modal/checkout-footer.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 

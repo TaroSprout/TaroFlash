@@ -3,7 +3,8 @@ import { ref } from 'vue'
 
 const { mockUseDockDeclaration } = vi.hoisted(() => ({ mockUseDockDeclaration: vi.fn() }))
 
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async (importOriginal) => ({
+  ...(await importOriginal()),
   useI18n: () => ({ t: (key) => key })
 }))
 
@@ -83,6 +84,13 @@ describe('useDeckDock', () => {
     declaration.bottom_dock[2].key.onPress()
 
     expect(surface.openNewCard).toHaveBeenCalledOnce()
+  })
+
+  test('the new card key carries the brand palette in both docks', () => {
+    const { declaration } = declare()
+
+    expect(declaration.bottom_dock[2].key.palette).toBe('brand')
+    expect(declaration.side_dock.foot[0].key.palette).toBe('brand')
   })
 
   test('the side dock edit cards key starts editing', () => {

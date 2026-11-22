@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import DropZone from './drop-zone.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiOptionGroup from '@/components/ui-kit/option-group.vue'
 import UiTextarea from '@/components/ui-kit/textarea.vue'
 import { computed, inject, watch } from 'vue'

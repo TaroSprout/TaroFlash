@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiInput from '@/components/ui-kit/input.vue'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import { useCreateLessonCollectionMutation } from '@/api/lessons'

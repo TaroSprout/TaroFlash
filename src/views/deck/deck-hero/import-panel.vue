@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SourcePanel from '@/views/deck/card-import/source-panel.vue'
 import DestinationNote from '@/views/deck/card-import/destination-note.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLayoutContext } from '@/layout-context'

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiDivider from '@/components/ui-kit/divider.vue'
 import PresetChip from './preset-chip.vue'
 import { pacingFieldsKey } from './use-pacing-fields'

@@ -8,6 +8,8 @@ const OVERFLOW_SLACK_PX = 1
 // How long the measured overflow has to hold still before it counts as the resting one.
 const SETTLE_MS = 150
 
+const SCROLL_IDLE_MS = 1000
+
 function resolveTarget(target: ScrollTarget): HTMLElement | null {
   if (!target) return null
   if (typeof target !== 'string') return target
@@ -44,6 +46,7 @@ export function useScrollMetrics(target: Ref<ScrollTarget>) {
   const overflowing = ref(false)
   const progress = ref(0)
   const visible_fraction = ref(0)
+  const scrolling = ref(false)
 
   const mounted = ref(false)
 
@@ -53,6 +56,7 @@ export function useScrollMetrics(target: Ref<ScrollTarget>) {
   let mutation_obs: MutationObserver | null = null
   let settle_timer = 0
   let last_max_scroll = -1
+  let scroll_idle_timer = 0
 
   onMounted(() => (mounted.value = true))
   onBeforeUnmount(detach)
@@ -64,6 +68,18 @@ export function useScrollMetrics(target: Ref<ScrollTarget>) {
       frame = 0
       measure()
     })
+  }
+
+  function onScroll() {
+    scrolling.value = true
+
+    window.clearTimeout(scroll_idle_timer)
+    scroll_idle_timer = window.setTimeout(() => {
+      scroll_idle_timer = 0
+      scrolling.value = false
+    }, SCROLL_IDLE_MS)
+
+    schedule()
   }
 
   /** Restarts the settling clock whenever the amount of overflow moves, and measures again once it stops. */
@@ -134,7 +150,7 @@ export function useScrollMetrics(target: Ref<ScrollTarget>) {
   }
 
   function attachPage() {
-    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', schedule, { passive: true })
 
     // Never observe the page's own boxes: they're height-pinned and never grow.
@@ -143,7 +159,7 @@ export function useScrollMetrics(target: Ref<ScrollTarget>) {
   }
 
   function attachElement(scroller: HTMLElement) {
-    scroller.addEventListener('scroll', schedule, { passive: true })
+    scroller.addEventListener('scroll', onScroll, { passive: true })
 
     // A hidden host reports a size of 0 until it's revealed, which only an observer catches.
     resize_obs = new ResizeObserver(schedule)
@@ -164,9 +180,13 @@ export function useScrollMetrics(target: Ref<ScrollTarget>) {
     settle_timer = 0
     last_max_scroll = -1
 
-    window.removeEventListener('scroll', schedule)
+    window.clearTimeout(scroll_idle_timer)
+    scroll_idle_timer = 0
+    scrolling.value = false
+
+    window.removeEventListener('scroll', onScroll)
     window.removeEventListener('resize', schedule)
-    el?.removeEventListener('scroll', schedule)
+    el?.removeEventListener('scroll', onScroll)
 
     resize_obs?.disconnect()
     resize_obs = null
@@ -206,5 +226,5 @@ export function useScrollMetrics(target: Ref<ScrollTarget>) {
     { flush: 'post' }
   )
 
-  return { overflowing, progress, visible_fraction, scrollToProgress, measure }
+  return { overflowing, progress, visible_fraction, scrolling, scrollToProgress, measure }
 }

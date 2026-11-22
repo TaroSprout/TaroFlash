@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiSelectMenu from '@/components/ui-kit/select-menu.vue'
 import UiOptionGroup from '@/components/ui-kit/option-group.vue'
 import { deckViewShellKey, type CardSortKey } from '@/views/deck/composables/view-shell'

@@ -24,7 +24,7 @@ async function onToggleVote() {
     if (!was_voted) burst_id.value++
     await toggleVote.mutateAsync(item.id)
   } catch {
-    notice.error(t('toast.error.feedback-vote-failed'))
+    notice.error('toast.error.feedback-vote-failed')
   }
 }
 </script>

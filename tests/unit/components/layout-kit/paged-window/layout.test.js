@@ -16,16 +16,13 @@ vi.mock('@/platform/media-query', () => ({
 import { useMatchMedia } from '@/platform/media-query'
 import { useWindowLayout } from '@/components/layout-kit/paged-window/layout'
 
-let placement
-
-function layout(sidebar_above = '240') {
-  return useWindowLayout({ placement, sidebar_above })
+function layout(sidebar_above = '240', phone_below = '208') {
+  return useWindowLayout({ phone_below, sidebar_above })
 }
 
 beforeEach(() => {
   resetViewport()
   pointer.fine = ref(true)
-  placement = ref('center')
   vi.mocked(useMatchMedia).mockClear()
 })
 
@@ -46,29 +43,52 @@ describe('useWindowLayout — layout_mode', () => {
     expect(layout('240').layout_mode.value).toBe('tablet')
   })
 
-  test('is "tablet" while no viewport has been measured', () => {
+  test('is "phone" while no viewport has been measured, since nothing fits', () => {
     viewport.value = null
 
-    expect(layout().layout_mode.value).toBe('tablet')
-  })
-
-  test('is "phone" whenever the resolved placement is a sheet', () => {
-    placement.value = 'sheet'
-
     expect(layout().layout_mode.value).toBe('phone')
   })
 
-  test('a sheet placement wins over a wide viewport with a fine pointer', () => {
-    placement.value = 'sheet'
+  test('is "desktop" at the phone_below width when the sidebar point also fits and the pointer is fine', () => {
+    setViewport({ width: 832, height: 1000 })
+
+    expect(layout('208').layout_mode.value).toBe('desktop')
+  })
+
+  test('is "tablet" above phone_below when the sidebar point does not fit', () => {
+    setViewport({ width: 900, height: 1000 })
+
+    expect(layout('240').layout_mode.value).toBe('tablet')
+  })
+
+  test('is "tablet" above phone_below when the pointer is coarse', () => {
+    pointer.fine.value = false
     setViewport({ width: 1400, height: 1000 })
 
-    expect(layout().layout_mode.value).toBe('phone')
+    expect(layout().layout_mode.value).toBe('tablet')
   })
 
-  test('a non-sheet placement is never phone, even on a narrow viewport', () => {
-    setViewport({ width: 300, height: 1000 })
+  test('phone wins over a fitting sidebar point when phone_below does not fit', () => {
+    setViewport({ width: 700, height: 1000 })
 
-    expect(layout().layout_mode.value).toBe('tablet')
+    expect(layout('160', '224').layout_mode.value).toBe('phone')
+  })
+
+  test('a short viewport above phone_below is not forced to phone', () => {
+    setViewport({ width: 1400, height: 200 })
+
+    expect(layout().layout_mode.value).toBe('desktop')
+  })
+
+  test.each([
+    ['208', 831, 'phone'],
+    ['208', 832, 'tablet'],
+    ['224', 895, 'phone'],
+    ['224', 896, 'tablet']
+  ])('phone_below %s at width %i resolves to %s', (point, width, expected) => {
+    setViewport({ width, height: 1000 })
+
+    expect(layout('240', point).layout_mode.value).toBe(expected)
   })
 
   test.each([
@@ -102,13 +122,13 @@ describe('useWindowLayout — layout_mode', () => {
     expect(layout_mode.value).toBe('tablet')
   })
 
-  test('follows the placement as it resolves to and from a sheet', () => {
+  test('follows the viewport as it crosses the phone_below point', () => {
     const { layout_mode } = layout()
 
-    placement.value = 'sheet'
+    setViewport({ width: 800, height: 1000 })
     expect(layout_mode.value).toBe('phone')
 
-    placement.value = 'center'
+    setViewport({ width: 1400, height: 1000 })
     expect(layout_mode.value).toBe('desktop')
   })
 
@@ -127,7 +147,7 @@ describe('useWindowLayout — window_px', () => {
   })
 
   test('is "2rem" on phone', () => {
-    placement.value = 'sheet'
+    setViewport({ width: 700, height: 1000 })
 
     expect(layout().window_px.value).toBe('2rem')
   })
@@ -136,12 +156,12 @@ describe('useWindowLayout — window_px', () => {
     expect(layout().window_px.value).toBe('2rem')
   })
 
-  test('switches from 4.5rem to 2rem when the placement becomes a sheet', () => {
+  test('switches from 4.5rem to 2rem when the viewport drops below phone_below', () => {
     pointer.fine.value = false
     const { window_px } = layout()
     expect(window_px.value).toBe('4.5rem')
 
-    placement.value = 'sheet'
+    setViewport({ width: 700, height: 1000 })
     expect(window_px.value).toBe('2rem')
   })
 })

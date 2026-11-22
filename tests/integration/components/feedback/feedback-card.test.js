@@ -164,7 +164,7 @@ describe('FeedbackCard — vote toggle', () => {
     const wrapper = mountCard()
     await wrapper.find('[data-testid="feedback-card__vote"]').trigger('click')
     await flushPromises()
-    expect(mockNoticeError).toHaveBeenCalledWith("Couldn't register your vote. Please try again.")
+    expect(mockNoticeError).toHaveBeenCalledWith('toast.error.feedback-vote-failed')
   })
 
   test('does not show an error notice when the mutation succeeds', async () => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import SignupForm from './form.vue'
 import { useSignupActions } from '@/composables/auth'
 import { useI18n } from 'vue-i18n'
@@ -26,9 +26,9 @@ async function onSubmit() {
   // Only 'error' alerts — 'invalid' already shows inline field errors.
   if (result === 'error') {
     alert.warn({
-      title: t('signup-dialog.alert.error-title'),
-      message: t('signup-dialog.alert.error-message'),
-      cancelLabel: t('signup-dialog.alert.close')
+      title: 'signup-dialog.alert.error-title',
+      message: 'signup-dialog.alert.error-message',
+      cancelLabel: 'signup-dialog.alert.close'
     })
   }
 }

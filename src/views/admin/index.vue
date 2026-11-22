@@ -60,11 +60,12 @@ function onBack() {
     :data-layout="layout_mode"
     :class="[
       layout_mode === 'desktop' ? 'w-268!' : 'w-full! max-w-240',
-      layout_mode !== 'phone' && 'h-205'
+      layout_mode !== 'phone' && 'h-205 min-h-205'
     ]"
     :title="t('admin.header.title')"
     :pages="pages"
     :groups="groups"
+    phone_below="208"
     sidebar_above="272"
     scroll_body
     v-model:active="active_page"

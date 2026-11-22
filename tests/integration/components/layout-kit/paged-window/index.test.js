@@ -18,9 +18,6 @@ const placement = ref('center')
 function setDesktop(v) {
   setMediaMatch('fine', v)
 }
-function setPhone(v) {
-  placement.value = v ? 'sheet' : 'center'
-}
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
@@ -70,7 +67,8 @@ const AppWindowStub = defineComponent({
     close_label: { type: String, default: undefined },
     close_icon: { type: String, default: undefined },
     window_px: { type: String, default: undefined },
-    scroll_body: { type: Boolean, default: undefined }
+    scroll_body: { type: Boolean, default: undefined },
+    span_rail: { type: Boolean, default: undefined }
   },
   emits: ['close'],
   setup(props, { slots, emit }) {
@@ -83,10 +81,11 @@ const AppWindowStub = defineComponent({
           'data-close-label': props.close_label,
           'data-close-icon': props.close_icon,
           'data-scroll-body': String(props.scroll_body),
+          'data-span-rail': String(props.span_rail),
           onClick: () => emit('close')
         },
         [
-          slots.overlay?.(),
+          slots.rail?.(),
           slots.header?.(),
           slots['header-content']?.(),
           slots.sidebar?.(),
@@ -101,7 +100,7 @@ const mockDismiss = vi.fn()
 
 function mountWindow(props = {}, slots = {}, options = {}) {
   const wrapper = mount(PagedWindow, {
-    props: { pages, groups, sidebar_above: '240', ...props },
+    props: { pages, groups, phone_below: '208', sidebar_above: '240', ...props },
     slots,
     attachTo: document.body,
     global: {
@@ -132,8 +131,8 @@ describe('PagedWindow', () => {
     setActivePinia(createPinia())
     resetBreakpointMedia()
     resetViewport()
+    placement.value = 'center'
     setDesktop(true)
-    setPhone(false)
     mockEmitSfx.mockClear()
     mockDismiss.mockClear()
   })
@@ -163,8 +162,23 @@ describe('PagedWindow', () => {
       expect(layoutModeOf()).toBe('tablet')
     })
 
-    test('is phone when the overlay placement resolves to a sheet', () => {
-      setPhone(true)
+    test('is phone when the viewport is narrower than phone_below', () => {
+      setViewport({ width: 831, height: 800 })
+      expect(layoutModeOf()).toBe('phone')
+    })
+
+    test('phone_below moves the phone threshold', () => {
+      setViewport({ width: 831, height: 800 })
+      expect(layoutModeOf({ phone_below: '192' })).not.toBe('phone')
+    })
+
+    test('a sheet placement does not force phone on a wide viewport', () => {
+      placement.value = 'sheet'
+      expect(layoutModeOf()).toBe('desktop')
+    })
+
+    test('a centred placement is phone on a narrow viewport', () => {
+      setViewport({ width: 700, height: 800 })
       expect(layoutModeOf()).toBe('phone')
     })
   })
@@ -252,14 +266,13 @@ describe('PagedWindow', () => {
   describe('nullable active model', () => {
     test('active = null resolves to the directory on phone', () => {
       setDesktop(false)
-      setPhone(true)
+      setViewport({ width: 700, height: 800 })
       const wrapper = mountWindow({ active: null })
       expect(wrapper.find('[data-testid="directory-page"]').exists()).toBe(true)
     })
 
     test('active = null resolves to the directory on tablet', () => {
       setDesktop(false)
-      setPhone(false)
       const wrapper = mountWindow({ active: null })
       expect(wrapper.find('[data-testid="directory-page"]').exists()).toBe(true)
     })
@@ -400,7 +413,7 @@ describe('PagedWindow', () => {
         }
       })
       const wrapper = mount(PagedWindow, {
-        props: { pages, groups, sidebar_above: '240', active: 'design' },
+        props: { pages, groups, phone_below: '208', sidebar_above: '240', active: 'design' },
         slots: { default: () => h(InjectingPage) },
         global: { provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ placement }) } }
       })
@@ -460,9 +473,14 @@ describe('PagedWindow', () => {
 
   // ── Slot forwarding ────────────────────────────────────────────────────────
 
-  test('forwards overlay slot through to the underlying app-window', () => {
-    const wrapper = mountWindow({}, { overlay: '<div data-testid="overlay-content">over</div>' })
-    expect(wrapper.find('[data-testid="overlay-content"]').exists()).toBe(true)
+  test('forwards the rail slot through to the underlying app-window', () => {
+    const wrapper = mountWindow({}, { rail: '<div data-testid="rail-content">rail</div>' })
+    expect(wrapper.find('[data-testid="rail-content"]').exists()).toBe(true)
+  })
+
+  test('renders no rail content when no rail slot is given', () => {
+    const wrapper = mountWindow()
+    expect(wrapper.find('[data-testid="rail-content"]').exists()).toBe(false)
   })
 
   test('forwards header-content slot through to the underlying app-window', () => {
@@ -573,6 +591,22 @@ describe('PagedWindow — scroll_body', () => {
   test('forwards scroll_body: true to the frame', () => {
     const wrapper = mountWindow({ active: 'design', scroll_body: true })
     expect(wrapper.find('[data-testid="app-window-stub"]').attributes('data-scroll-body')).toBe(
+      'true'
+    )
+  })
+})
+
+describe('PagedWindow — span_rail', () => {
+  test('defaults span_rail to false on the frame', () => {
+    const wrapper = mountWindow({ active: 'design' })
+    expect(wrapper.find('[data-testid="app-window-stub"]').attributes('data-span-rail')).toBe(
+      'false'
+    )
+  })
+
+  test('forwards span_rail: true to the frame', () => {
+    const wrapper = mountWindow({ active: 'design', span_rail: true })
+    expect(wrapper.find('[data-testid="app-window-stub"]').attributes('data-span-rail')).toBe(
       'true'
     )
   })

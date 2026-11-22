@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Card from '@/components/card/index.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiTappable from '@/components/ui-kit/tappable.vue'
 import type { SfxOptions } from '@/sfx/roles'
 import { computed } from 'vue'
