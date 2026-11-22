@@ -224,9 +224,9 @@ function stackedTimesOverhang(controls_h: number, rem: number): number {
 // A media query rather than the layout, so the gutter is right at first paint and never
 // changes the viewport the layout is measured from.
 export const READER_BOX_CLASS =
-  'flex flex-col overflow-hidden bg-surface pb-safe-0 content-sm:max-content-lg:[@media(height<40rem)]:px-safe-0'
+  'flex flex-col overflow-hidden bg-surface pb-safe-0 content-sm:max-content-lg:[@media(height<40rem)]:pl-[env(safe-area-inset-left)] content-sm:max-content-lg:[@media(height<40rem)]:not-dock-lane-os:pr-[env(safe-area-inset-right)]'
 
-export const READER_FRAME_CLASS = `h-[calc(100dvh-var(--header-height))] w-full dock-lane-app:w-[calc(100%+var(--dock-lane-width)/2-var(--bottom-dock-key-height)/2-var(--side-dock-pad))] ${READER_BOX_CLASS}`
+export const READER_FRAME_CLASS = `h-[calc(100dvh-var(--header-height))] w-full side-dock:w-[calc(100%+var(--dock-axis)-var(--bottom-dock-key-height)/2-var(--side-dock-pad))] ${READER_BOX_CLASS}`
 
 /** The controls dock under the primary page: its width, inset by the page's own margins. */
 export function dockStyle(layout: ReaderLayout) {
