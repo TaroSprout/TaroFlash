@@ -1,8 +1,9 @@
 import '@/styles/main.css' // required so the handle's display reads a real computed value instead of passing vacuously
 
-import { describe, test, expect, afterEach } from 'vite-plus/test'
+import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
+import { userEvent } from 'vite-plus/test/browser'
 import { mount } from '@vue/test-utils'
-import { h } from 'vue'
+import { h, nextTick } from 'vue'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 import { waitForScrollSettle } from '../../../../helpers/scroll-settle'
 
@@ -288,6 +289,146 @@ describe('ScrollRegion — data-scroll reflects who owns the scroller', () => {
 
     expect(root(wrapper).attributes('data-scroll')).toBe('external')
     expect(getComputedStyle(root(wrapper).element).position).toBe('static')
+  })
+})
+
+describe('ScrollRegion — reveal', () => {
+  function mountReveal(reveal, extra = {}) {
+    return mountRegion({
+      layout_mode: 'desktop',
+      height: 100,
+      contentHeight: 500,
+      props: { reveal, ...extra }
+    })
+  }
+
+  function handleStyle(wrapper) {
+    return getComputedStyle(handle(wrapper).element)
+  }
+
+  function startDrag(wrapper) {
+    const thumb = wrapper.find('[data-testid="ui-kit-scroll-bar__thumb"]').element
+    thumb.setPointerCapture = () => {}
+    thumb.hasPointerCapture = () => true
+    thumb.releasePointerCapture = () => {}
+    thumb.dispatchEvent(
+      new PointerEvent('pointerdown', { clientY: 0, pointerId: 1, bubbles: true })
+    )
+  }
+
+  test('reveal defaults to always', async () => {
+    const wrapper = mountRegion({ height: 100, contentHeight: 500 })
+    await waitForUpdate()
+
+    expect(root(wrapper).attributes('data-reveal')).toBe('always')
+  })
+
+  test('always: the handle stays visible and interactive at rest, with no reveal strip', async () => {
+    const wrapper = mountReveal('always')
+    await waitForUpdate()
+
+    await vi.waitFor(() => expect(handleStyle(wrapper).opacity).toBe('1'))
+    expect(handleStyle(wrapper).pointerEvents).not.toBe('none')
+    expect(wrapper.find('[data-testid="scroll-region__reveal-strip"]').exists()).toBe(false)
+  })
+
+  test('scroll: the root carries data-reveal and starts not scrolling', async () => {
+    const wrapper = mountReveal('scroll')
+    await waitForUpdate()
+
+    expect(root(wrapper).attributes('data-reveal')).toBe('scroll')
+    expect(root(wrapper).attributes('data-scrolling')).toBe('false')
+  })
+
+  test('scroll: an overflowing region draws the reveal strip', async () => {
+    const wrapper = mountReveal('scroll')
+    await waitForUpdate()
+
+    expect(wrapper.find('[data-testid="scroll-region__reveal-strip"]').exists()).toBe(true)
+  })
+
+  test('scroll: the strip is drawn displayed in the desktop layout', async () => {
+    const wrapper = mountReveal('scroll')
+    await waitForUpdate()
+
+    const strip = wrapper.find('[data-testid="scroll-region__reveal-strip"]').element
+
+    expect(getComputedStyle(strip).display).toBe('block')
+  })
+
+  test('scroll: the strip reaches past the region edge by the reach the host sets', async () => {
+    const wrapper = mountRegion({
+      layout_mode: 'desktop',
+      props: { reveal: 'scroll', gutter: 'none' },
+      attrs: { style: '--scroll-reveal-reach: 10px; --scroll-reveal-width: 28px;' }
+    })
+    await waitForUpdate()
+
+    const strip = getComputedStyle(
+      wrapper.find('[data-testid="scroll-region__reveal-strip"]').element
+    )
+
+    expect(strip.right).toBe('-10px')
+    expect(strip.width).toBe('28px')
+  })
+
+  test('scroll: a region that fits has no reveal strip', async () => {
+    const wrapper = mountRegion({
+      layout_mode: 'desktop',
+      height: 100,
+      contentHeight: 50,
+      props: { reveal: 'scroll' }
+    })
+    await waitForUpdate()
+
+    expect(wrapper.find('[data-testid="scroll-region__reveal-strip"]').exists()).toBe(false)
+  })
+
+  test('scroll: the handle is transparent and ignores the pointer at rest', async () => {
+    const wrapper = mountReveal('scroll')
+    await waitForUpdate()
+
+    expect(handleStyle(wrapper).opacity).toBe('0')
+    expect(handleStyle(wrapper).pointerEvents).toBe('none')
+  })
+
+  test('scroll: scrolling shows the handle, and it hides again once scrolling stops', async () => {
+    const wrapper = mountReveal('scroll')
+    await waitForUpdate()
+
+    scroller(wrapper).element.dispatchEvent(new Event('scroll'))
+    await nextTick()
+
+    expect(root(wrapper).attributes('data-scrolling')).toBe('true')
+    await vi.waitFor(() => expect(handleStyle(wrapper).opacity).toBe('1'))
+    expect(handleStyle(wrapper).pointerEvents).not.toBe('none')
+
+    await vi.waitFor(() => expect(root(wrapper).attributes('data-scrolling')).toBe('false'), {
+      timeout: 2000
+    })
+    await vi.waitFor(() => expect(handleStyle(wrapper).opacity).toBe('0'))
+  })
+
+  test('scroll: hovering the region shows the handle, leaving hides it', async () => {
+    const wrapper = mountReveal('scroll')
+    await waitForUpdate()
+
+    await userEvent.hover(root(wrapper).element)
+    await vi.waitFor(() => expect(handleStyle(wrapper).opacity).toBe('1'))
+
+    await userEvent.unhover(root(wrapper).element)
+    await vi.waitFor(() => expect(handleStyle(wrapper).opacity).toBe('0'))
+  })
+
+  test('scroll: a thumb drag keeps the handle visible without scrolling or hovering', async () => {
+    const wrapper = mountReveal('scroll')
+    await waitForUpdate()
+    expect(handleStyle(wrapper).opacity).toBe('0')
+
+    startDrag(wrapper)
+    await nextTick()
+
+    await vi.waitFor(() => expect(handleStyle(wrapper).opacity).toBe('1'))
   })
 })
 
