@@ -185,8 +185,6 @@ describe('useWindowChrome — drives the aside alongside the preview', () => {
   })
 })
 
-// ── is_retracted drives the rail span ─────────────────────────────────────────
-
 describe('useWindowChrome — is_retracted spans from tuck start to restore completion', () => {
   test('starts false', () => {
     const { chrome } = makeChrome()

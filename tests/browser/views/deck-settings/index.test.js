@@ -447,8 +447,6 @@ describe('DeckSettings — onChromeBack falls through to the default back action
   })
 })
 
-// ── rail preview actions ────────────────────────────────────────────────────────────
-
 describe('DeckSettings — rail preview forwards side changes only on the design tab', () => {
   test('rail preview click forwards the new side to editor.setActiveSide on the design tab', async () => {
     const setActiveSide = vi.spyOn(mockEditor.editor, 'setActiveSide').mockImplementation(() => {})
@@ -631,8 +629,6 @@ describe('DeckSettings — layout poses across breakpoints', () => {
     expect(wrapper.find('[data-testid="deck-save-button-stub"]').exists()).toBe(true)
   })
 })
-
-// ── Rail placement, tuck z-order, and span ────────────────────────────────────
 
 describe('DeckSettings — the preview and aside live in the window rail', () => {
   test('renders the pinned preview and aside inside the rail slot, not an overlay', async () => {

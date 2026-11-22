@@ -134,8 +134,6 @@ describe('AppWindow', () => {
     expect(wrapper.find('[data-testid="app-window__body"]').exists()).toBe(true)
   })
 
-  // ── rail slot ──────────────────────────────────────────────────────────────
-
   test('renders the rail slot in the second column, spanning every row', () => {
     const wrapper = mountWindow(
       {},
