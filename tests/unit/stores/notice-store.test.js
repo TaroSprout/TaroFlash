@@ -227,16 +227,17 @@ describe('useNoticeStore', () => {
 
     test('translates action labels and keeps the other action fields', () => {
       const store = useNoticeStore()
-      const handler = vi.fn()
+      const onClick = vi.fn()
       store.warn('member.account-deleted', {
         actions: [
-          { label: 'ui-kit.alert.cancel', handler },
-          { label: { key: 'admin.color-tuner.change.add-shade', params: { name: 'Sky' } }, handler }
+          { label: 'ui-kit.alert.cancel', onClick },
+          { label: { key: 'admin.color-tuner.change.add-shade', params: { name: 'Sky' } }, onClick }
         ]
       })
       const actions = store.notices[0].actions
       expect(actions.map((a) => a.label)).toEqual(['Cancel', 'Added Sky'])
-      expect(actions[0].handler).toBe(handler)
+      expect(actions[0].onClick).toBe(onClick)
+      expect(actions[1].onClick).toBe(onClick)
     })
   })
 })

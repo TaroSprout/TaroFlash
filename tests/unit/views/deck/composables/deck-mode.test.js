@@ -1,7 +1,10 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { spies, stateWithSpies } from '@tests/helpers/spies'
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key) => key }) }))
+vi.mock('vue-i18n', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useI18n: () => ({ t: (key) => key })
+}))
 
 import {
   deckBaseSfx,

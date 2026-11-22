@@ -324,8 +324,11 @@ describe('useCardImport — commit', () => {
 
     await draft.commit()
 
-    expect(mockT).toHaveBeenCalledWith('toast.success.cards-imported', { count: 3 })
     expect(mockNotice.success).toHaveBeenCalledOnce()
+    expect(mockNotice.success).toHaveBeenCalledWith({
+      key: 'toast.success.cards-imported',
+      params: { count: 3 }
+    })
     expect(leave).toHaveBeenCalledOnce()
   })
 

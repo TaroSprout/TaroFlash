@@ -227,7 +227,7 @@ describe('useFaceImageUpload — onRemove sfx timing', () => {
     await result.onRemove()
     await flushPromises()
 
-    expect(mockNoticeError).toHaveBeenCalledWith('Failed to delete image')
+    expect(mockNoticeError).toHaveBeenCalledWith('toast.error.card-image-delete-failed')
     unmount()
   })
 
@@ -426,7 +426,7 @@ describe('useFaceImageUpload — uploadFile via onFile callback', () => {
     await onFile(new File(['x'], 'img.png', { type: 'image/png' }))
     await flushPromises()
 
-    expect(mockNoticeError).toHaveBeenCalledWith("Couldn't save image — try again")
+    expect(mockNoticeError).toHaveBeenCalledWith('toast.error.card-image-save-failed')
     expect(mockEmitSfx).not.toHaveBeenCalledWith('file.accepted')
     expect(result.pending.value).toBe(false)
     unmount()
@@ -439,7 +439,7 @@ describe('useFaceImageUpload — uploadFile via onFile callback', () => {
     await onFile(new File(['x'], 'img.png', { type: 'image/png' }))
     await flushPromises()
 
-    expect(mockNoticeError).toHaveBeenCalledWith("Couldn't upload image — try again")
+    expect(mockNoticeError).toHaveBeenCalledWith('toast.error.card-image-upload-failed')
     unmount()
   })
 
@@ -450,7 +450,7 @@ describe('useFaceImageUpload — uploadFile via onFile callback', () => {
     await onFile(new File(['x'], 'img.png', { type: 'image/png' }))
     await flushPromises()
 
-    expect(mockNoticeError).toHaveBeenCalledWith("Couldn't upload image — try again")
+    expect(mockNoticeError).toHaveBeenCalledWith('toast.error.card-image-upload-failed')
     unmount()
   })
 
