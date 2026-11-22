@@ -36,6 +36,7 @@ type PagedWindowFrameProps = Pick<
 export type PagedWindowProps = PagedWindowFrameProps & {
   pages?: Page[]
   groups?: PagedWindowGroup[]
+  phone_below: SpacingPoint
   sidebar_above: SpacingPoint
   between?: () => void | Promise<void>
   sfx?: SfxOptions
@@ -53,6 +54,7 @@ const {
   show_close_button = true,
   header_border = 'wave',
   scroll_body = false,
+  phone_below,
   sidebar_above,
   between,
   sfx = {},
@@ -61,7 +63,7 @@ const {
 
 const { t } = useI18n()
 
-const { dismiss, placement } = useLayerContext()
+const { dismiss } = useLayerContext()
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -81,7 +83,7 @@ defineSlots<{
 
 const active = defineModel<string | null>('active', { default: null })
 
-const { layout_mode, window_px } = useWindowLayout({ placement, sidebar_above })
+const { layout_mode, window_px } = useWindowLayout({ phone_below, sidebar_above })
 provide(windowLayoutKey, layout_mode)
 
 const outlet = useTemplateRef<HTMLElement>('outlet')
