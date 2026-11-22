@@ -166,9 +166,8 @@ const PagedWindowStub = defineComponent({
           },
           'account-access'
         ),
-        h('div', { 'data-testid': 'pw__aside' }, slots.aside?.()),
+        h('div', { 'data-testid': 'pw__rail' }, slots.rail?.()),
         h('div', { 'data-testid': 'pw__directory-footer' }, slots['directory-footer']?.()),
-        h('div', { 'data-testid': 'pw__overlay' }, slots.overlay?.()),
         h(
           'div',
           { 'data-testid': 'pw__default' },
@@ -428,29 +427,39 @@ describe('settings app — layout poses across breakpoints', () => {
     expect(wrapper.find('[data-testid="settings__pinned-preview"]').exists()).toBe(true)
   })
 
-  test('the aside reserves the preview room from a static class, never an inline measurement', async () => {
+  test('the pinned preview and aside live together in the rail slot, not an overlay', async () => {
     const wrapper = makeWrapper()
-    stub_layout_mode.value = 'desktop'
+    await nextTick()
+    await nextTick()
+
+    const rail = wrapper.find('[data-testid="pw__rail"]')
+    expect(rail.find('[data-testid="settings__rail"]').exists()).toBe(true)
+    expect(rail.find('[data-testid="settings__pinned-preview"]').exists()).toBe(true)
+    expect(rail.find('[data-testid="settings__aside"]').exists()).toBe(true)
+  })
+
+  test('the aside has no inline measurement and sits after the preview in the rail', async () => {
+    const wrapper = makeWrapper()
     await nextTick()
     await nextTick()
 
     const aside = wrapper.find('[data-testid="settings__aside"]')
-    expect(aside.classes()).toContain('pt-(--preview-clearance)')
+    const preview = wrapper.find('[data-testid="settings__pinned-preview"]')
     expect(aside.attributes('style')).toBeUndefined()
-    expect(wrapper.find('[data-testid="settings-container"]').classes()).toContain(
-      '[--preview-clearance:calc(var(--spacing)*60)]'
-    )
+    expect(
+      preview.element.compareDocumentPosition(aside.element) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
   })
 
-  test('tablet reserves the extra header step less than desktop, off the same constant', async () => {
+  test('tablet keeps the preview and aside in the rail too', async () => {
     const wrapper = makeWrapper()
     stub_layout_mode.value = 'tablet'
     await nextTick()
     await nextTick()
 
-    const aside = wrapper.find('[data-testid="settings__aside"]')
-    expect(aside.classes()).toContain('pt-[calc(var(--preview-clearance)-var(--spacing)*4)]')
-    expect(aside.attributes('style')).toBeUndefined()
+    const rail = wrapper.find('[data-testid="pw__rail"]')
+    expect(rail.find('[data-testid="settings__pinned-preview"]').exists()).toBe(true)
+    expect(rail.find('[data-testid="settings__aside"]').exists()).toBe(true)
   })
 
   test('phone drops the aside and preview, and shows the directory save button', async () => {
