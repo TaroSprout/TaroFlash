@@ -40,6 +40,7 @@ export type ButtonProps = {
   // used to surface a validation error when the user clicks a blocked action.
   clickWhenDisabled?: boolean
   badge?: number | string
+  badgeOverflow?: boolean
 }
 
 const {
@@ -58,7 +59,8 @@ const {
   tapAnimate = false,
   disabled = false,
   clickWhenDisabled = false,
-  badge
+  badge,
+  badgeOverflow = false
 } = defineProps<ButtonProps>()
 
 // The button owns its action: consumers listen on @press, not native @click, so
@@ -154,12 +156,14 @@ function onClick(e: MouseEvent) {
       <div v-if="!iconOnly" class="btn-label" data-testid="ui-kit-button__label">
         <slot></slot>
       </div>
-      <span
-        v-if="badge !== undefined"
-        data-testid="ui-kit-button__badge"
-        class="rounded-full px-2 bg-(--btn-text-color) text-(--btn-bg-color)"
-      >
+      <span v-if="badge !== undefined" data-testid="ui-kit-button__badge" class="btn-badge">
         {{ badge }}
+        <span
+          v-if="badgeOverflow"
+          data-testid="ui-kit-button__badge-overflow"
+          class="btn-badge-overflow"
+          >+</span
+        >
       </span>
       <ui-icon
         v-if="iconRight"
@@ -230,6 +234,21 @@ function onClick(e: MouseEvent) {
   initial-value: 0px;
 }
 @property --btn-padding-y {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --btn-vertical-padding-y {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --btn-vertical-padding-x {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --btn-vertical-gap {
   syntax: '<length>';
   inherits: true;
   initial-value: 0px;
@@ -381,21 +400,45 @@ function onClick(e: MouseEvent) {
 
 .ui-kit-btn.ui-kit-btn--vertical {
   height: auto;
+  min-height: calc(var(--btn-height) * 2);
+  width: var(--btn-height);
+  aspect-ratio: auto;
 }
 
 .ui-kit-btn--vertical .btn-content {
   flex-direction: column;
-  padding: var(--btn-padding-x) var(--btn-padding-y);
+  gap: var(--btn-vertical-gap);
+  padding: var(--btn-vertical-padding-y) var(--btn-vertical-padding-x);
 }
 
-.ui-kit-btn.ui-kit-btn--icon-only.ui-kit-btn--vertical {
-  width: max-content;
-  min-width: var(--btn-height);
-  aspect-ratio: auto;
+.ui-kit-btn .btn-badge {
+  position: relative;
+  border-radius: 9999px;
+  padding-inline: calc(var(--spacing) * 2);
+  background-color: var(--btn-text-color);
+  color: var(--btn-bg-color);
 }
 
-.ui-kit-btn--icon-only.ui-kit-btn--vertical .btn-content {
-  padding: var(--btn-padding);
+.ui-kit-btn--vertical .btn-badge {
+  padding: 0;
+  background-color: transparent;
+  color: var(--btn-text-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-kit-btn .btn-badge-overflow {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform: translate(70%, -10%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.3em;
+  height: 1.3em;
+  font-size: 0.8em;
+  line-height: 1;
+  color: var(--btn-text-color);
 }
 
 .ui-kit-btn .btn-trailing {
