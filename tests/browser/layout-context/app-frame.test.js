@@ -89,6 +89,24 @@ describe('AppFrame', () => {
     expect(wrapper.findAll('[data-testid="page-scroll-region"]')).toHaveLength(1)
   })
 
+  test('the page scroll region reveals on scroll and reserves no gutter', async () => {
+    await mountFrame(800)
+    const region = wrapper.find('[data-testid="page-scroll-region"]').element
+
+    expect(region.getAttribute('data-reveal')).toBe('scroll')
+    expect(region.getAttribute('data-gutter')).toBe('none')
+  })
+
+  test.each([300, 800, 1400])(
+    'the page scroll region sits 8px from the viewport edge at width %i',
+    async (width) => {
+      await mountFrame(width)
+      const region = wrapper.find('[data-testid="page-scroll-region"]').element
+
+      expect(getComputedStyle(region).right).toBe('8px')
+    }
+  )
+
   test('the content region is a main element with tabindex -1', async () => {
     await mountFrame(800)
 
