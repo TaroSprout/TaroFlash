@@ -13,7 +13,8 @@ import {
 import { useI18n } from 'vue-i18n'
 import { useWindowVirtualizer, defaultRangeExtractor } from '@tanstack/vue-virtual'
 import { cardEditorKey } from '@/views/deck/composables'
-import { useColumnWidth, useParentScrollMargin, usePinScrollWhileTyping } from '@/composables/ui'
+import { useParentScrollMargin, usePinScrollWhileTyping } from '@/composables/ui'
+import { useColumnWidth } from '@/layout-context'
 import { useReorderDrag } from '@/composables/use-reorder-drag'
 import { liftListItem, dropListItem } from '@/utils/animations/list-item'
 
@@ -35,7 +36,7 @@ const {
 const { all_cards } = list
 
 const list_el = useTemplateRef<HTMLElement>('list_el')
-const is_above_md = useColumnWidth(list_el, 'content').atLeast('--column-content-md')
+const is_above_md = useColumnWidth('content').atLeast('--column-content-md')
 
 const { scroll_margin } = useParentScrollMargin(list_el, {
   onMeasure: () => virtualizer.value.measure()

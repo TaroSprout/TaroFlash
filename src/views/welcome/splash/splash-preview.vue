@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { PinnedPreview, DeckDesignPreview } from '@/components/deck'
-import { computed, ref, useTemplateRef } from 'vue'
-import { useColumnWidth } from '@/composables/ui'
+import { computed, ref } from 'vue'
+import { useColumnWidth } from '@/layout-context'
 import { emitSfx } from '@/sfx/bus'
 
-const root = useTemplateRef<HTMLElement>('root')
-const is_from_lg = useColumnWidth(root, 'content').atLeast('--column-content-lg')
+const is_from_lg = useColumnWidth('content').atLeast('--column-content-lg')
 
 const preview_side = ref<CardSide>('cover')
 
@@ -29,11 +28,7 @@ function flipPreviewSide(side: CardSide) {
 </script>
 
 <template>
-  <div
-    ref="root"
-    data-testid="welcome-hero__preview"
-    class="flex justify-center content-md:justify-end"
-  >
+  <div data-testid="welcome-hero__preview" class="flex justify-center content-md:justify-end">
     <deck-design-preview
       v-if="is_below_lg"
       :cover="preview_cover"

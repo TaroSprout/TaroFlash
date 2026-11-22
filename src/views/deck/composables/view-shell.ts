@@ -1,7 +1,6 @@
-import { computed, ref, type InjectionKey, type Ref } from 'vue'
+import { computed, ref, type InjectionKey } from 'vue'
 import { useLocalRef } from '@/composables/storage'
-import { useColumnWidth } from '@/composables/ui'
-import { useLayoutContext } from '@/layout-context'
+import { useColumnWidth, useLayoutContext } from '@/layout-context'
 import { emitSfx } from '@/sfx/bus'
 import type { CardGridSize } from '@/composables/card'
 import type { SfxRole } from '@/sfx/roles'
@@ -24,8 +23,8 @@ export const deckViewShellKey = Symbol('deckViewShell') as InjectionKey<DeckView
  * `setMode` / `toggleMode` / `exitMode` are the single seam every mode change
  * funnels through. The pane/chrome each mode maps to lives in `deck/modes.ts`.
  */
-export function useDeckViewShell(modes: DeckModes, root: Readonly<Ref<HTMLElement | null>>) {
-  const is_roomy = useColumnWidth(root, 'content').atLeast('--column-content-md')
+export function useDeckViewShell(modes: DeckModes) {
+  const is_roomy = useColumnWidth('content').atLeast('--column-content-md')
   const picked_grid_size = useLocalRef<CardGridSize | null>('deck-grid-size', null)
   const grid_face = useLocalRef<Exclude<CardSide, 'cover'>>('deck-grid-face', 'front')
   const sort_by = ref<CardSortKey>('default')
