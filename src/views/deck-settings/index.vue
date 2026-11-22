@@ -187,13 +187,14 @@ watch([preview_el, aside_el], ([preview]) => {
       layout_mode === 'phone' // phone : not phone
         ? '[--deck-settings-padding:var(--window-px)]'
         : '[--deck-settings-padding:0px]',
-      chrome.is_tucked.value && '[--window-overlay-z:15]'
+      chrome.is_tucked.value && '[--window-rail-z:15]'
     ]"
     :pages="pages"
     :groups="groups"
     phone_below="208"
     sidebar_above="240"
     :stretch_page="is_full_bleed"
+    :span_rail="chrome.is_retracted.value"
     :pattern_config="{ pattern: 'endless-clouds' }"
     :between="runChromeSync"
     v-model:active="active_page"
@@ -215,41 +216,45 @@ watch([preview_el, aside_el], ([preview]) => {
       <component :is="PAGE_COMPONENTS[page as PageValue]" ref="active_page_ref" />
     </template>
 
-    <template #aside>
-      <deck-aside
-        v-if="layout_mode !== 'phone'"
-        ref="aside_instance"
-        data-testid="deck-settings__aside"
-        class="w-92 shrink-0 self-end pb-8"
-        :class="layout_mode === 'tablet' ? 'pt-66 pr-22' : 'pt-70 px-8'"
-      />
-    </template>
-
     <template #directory-footer>
       <deck-save-button v-if="layout_mode === 'phone'" />
     </template>
 
-    <template #overlay>
-      <div
-        v-if="layout_mode !== 'phone'"
-        ref="preview_el"
-        data-testid="deck-settings__pinned-preview"
-        :data-tucked="chrome.is_tucked.value"
-        class="absolute right-(--window-px) top-6"
-        :class="chrome.is_tucked.value ? 'pointer-events-none' : 'pointer-events-auto'"
-      >
-        <deck-pinned-preview
-          :cover="editor.draft.cover_config"
-          :card_attributes="editor.draft.card_attributes"
-          :side="visible_side"
-          :tucked="chrome.is_tucked.value"
-          :front_text="editor.preview_front_text.value"
-          :back_text="editor.preview_back_text.value"
-          :cover_editing="displayed_page === 'design'"
-          :cover_image="editor.cover_image"
-          hover_lift
-          @update:side="onPreviewSide"
-        />
+    <template v-if="layout_mode !== 'phone'" #rail>
+      <div data-testid="deck-settings__rail" class="flex flex-1 flex-col items-end gap-8 pb-8">
+        <div class="pt-6 pr-(--window-px)">
+          <div
+            ref="preview_el"
+            data-testid="deck-settings__pinned-preview"
+            :data-tucked="chrome.is_tucked.value"
+            :class="chrome.is_tucked.value && 'pointer-events-none'"
+          >
+            <deck-pinned-preview
+              :cover="editor.draft.cover_config"
+              :card_attributes="editor.draft.card_attributes"
+              :side="visible_side"
+              :tucked="chrome.is_tucked.value"
+              :front_text="editor.preview_front_text.value"
+              :back_text="editor.preview_back_text.value"
+              :cover_editing="displayed_page === 'design'"
+              :cover_image="editor.cover_image"
+              hover_lift
+              @update:side="onPreviewSide"
+            />
+          </div>
+        </div>
+
+        <div
+          data-testid="deck-settings__aside-track"
+          class="flex w-92 flex-1 flex-col overflow-x-clip"
+        >
+          <deck-aside
+            ref="aside_instance"
+            data-testid="deck-settings__aside"
+            class="flex-1"
+            :class="layout_mode === 'tablet' ? 'pr-22' : 'px-8'"
+          />
+        </div>
       </div>
     </template>
   </paged-window>
