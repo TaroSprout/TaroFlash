@@ -18,10 +18,6 @@ vi.mock('@/overlay/open', () => ({
   useOverlay: () => ({ open: modalOpenMock })
 }))
 
-vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: (key) => key })
-}))
-
 vi.mock('@/components/billing/checkout-modal/index.vue', () => ({ default: {} }))
 
 // `useCan().addCards` owns the cap comparison now — mock it directly with the

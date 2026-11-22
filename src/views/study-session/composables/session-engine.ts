@@ -1,5 +1,4 @@
 import { ref, computed, shallowRef } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { createEmptyCard, FSRS, Rating, type Grade, type RecordLog } from 'ts-fsrs'
 import { useNoticeStore } from '@/stores/notice-store'
 import { emitSfx } from '@/sfx/bus'
@@ -53,7 +52,6 @@ export function useSessionEngine({
   sessionId,
   onChange
 }: SessionEngineDeps) {
-  const { t } = useI18n()
   const notice = useNoticeStore()
 
   const saver = useReviewSaver()
@@ -370,8 +368,8 @@ export function useSessionEngine({
     card.state = 'failed'
     results.value = results.value.filter((r) => r.card_id !== card_id)
     onChange()
-    notice.error(t('study-session.review-save-error'), {
-      subMessage: t('study-session.review-save-error-sub')
+    notice.error('study-session.review-save-error', {
+      subMessage: 'study-session.review-save-error-sub'
     })
   }
 

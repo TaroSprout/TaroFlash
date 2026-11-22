@@ -52,7 +52,7 @@ async function onUpdate(side: 'front' | 'back', text: string) {
     await updateCard(card.id, { front_text: front_text.value, back_text: back_text.value })
   } catch {
     save_failed.value = true
-    notice.error(t('toast.error.card-save-failed'))
+    notice.error('toast.error.card-save-failed')
   }
 }
 

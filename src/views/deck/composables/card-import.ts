@@ -195,13 +195,13 @@ export function useCardImport({ editor, modes }: Options) {
     try {
       await bulk_insert.mutateAsync({ deck_id: editor.deck_id, cards: cards.value })
     } catch (error) {
-      if (!editor.handleLimitError(error)) notice.error(t('deck-view.card-import.error'))
+      if (!editor.handleLimitError(error)) notice.error('deck-view.card-import.error')
       return
     } finally {
       importing.value = false
     }
 
-    notice.success(t('toast.success.cards-imported', { count }))
+    notice.success({ key: 'toast.success.cards-imported', params: { count } })
 
     if (modes.mode.value === 'import') close()
   }

@@ -7,7 +7,6 @@ import {
   type MaybeRefOrGetter,
   type ShallowRef
 } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useCardMutations } from './mutations'
 import { useCardImageGate } from './image-gate'
 import { useImageDropzone } from './image-dropzone'
@@ -35,7 +34,6 @@ type UseFaceImageUploadOptions = {
  * Layout-agnostic — the consumer decides how to present `active`/`has_image`.
  */
 export function useFaceImageUpload({ card, side, fileInput, rootEl }: UseFaceImageUploadOptions) {
-  const { t } = useI18n()
   const notice = useNoticeStore()
   const { guardCardImage } = useCardImageGate()
   const mutations = useCardMutations(() => toValue(card).deck_id)
@@ -97,8 +95,8 @@ export function useFaceImageUpload({ card, side, fileInput, rootEl }: UseFaceIma
       const cause = err instanceof Error ? err.cause : undefined
       notice.error(
         cause === 'insert'
-          ? t('toast.error.card-image-save-failed')
-          : t('toast.error.card-image-upload-failed')
+          ? 'toast.error.card-image-save-failed'
+          : 'toast.error.card-image-upload-failed'
       )
       pending.value = false
       return
@@ -139,7 +137,7 @@ export function useFaceImageUpload({ card, side, fileInput, rootEl }: UseFaceIma
       await mutations.deleteCardImage(toValue(card).id!, toValue(side))
       emitSfx('card.delete')
     } catch {
-      notice.error(t('toast.error.card-image-delete-failed'))
+      notice.error('toast.error.card-image-delete-failed')
     } finally {
       pending.value = false
     }

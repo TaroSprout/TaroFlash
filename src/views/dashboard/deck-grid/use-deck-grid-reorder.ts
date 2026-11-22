@@ -10,7 +10,6 @@ import {
 } from 'vue'
 import { useMoveDeckMutation } from '@/api/decks'
 import { useNoticeStore } from '@/stores/notice-store'
-import { useI18n } from 'vue-i18n'
 import { liftListItem, dropListItem } from '@/utils/animations/list-item'
 import { useReorderDrag } from '@/composables/use-reorder-drag'
 import { usePressHold } from '@/composables/ui'
@@ -38,7 +37,6 @@ export function useDeckGridReorder(
   editing: MaybeRefOrGetter<boolean>,
   size: MaybeRefOrGetter<DeckGridCellSize>
 ) {
-  const { t } = useI18n()
   const notice = useNoticeStore()
   const move_deck_mutation = useMoveDeckMutation()
   const press_hold = usePressHold({ duration: HOLD_MS, tolerance: HOLD_TOLERANCE })
@@ -72,7 +70,7 @@ export function useDeckGridReorder(
 
     move_deck_mutation
       .mutateAsync({ deck_id: dragged.id, ...anchor })
-      .catch(() => notice.warn(t('toast.warn.reorder-failed')))
+      .catch(() => notice.warn('toast.warn.reorder-failed'))
   }
 
   const reorder = useReorderDrag({

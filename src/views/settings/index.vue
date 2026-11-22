@@ -105,10 +105,10 @@ onCloseRequest(async () => {
   if (!editor.is_dirty.value) return true
 
   const { response } = alert.warn({
-    title: t('settings.unsaved-alert.title'),
-    message: t('settings.unsaved-alert.message'),
-    confirmLabel: t('settings.unsaved-alert.confirm'),
-    cancelLabel: t('settings.unsaved-alert.cancel')
+    title: 'settings.unsaved-alert.title',
+    message: 'settings.unsaved-alert.message',
+    confirmLabel: 'settings.unsaved-alert.confirm',
+    cancelLabel: 'settings.unsaved-alert.cancel'
   })
   return await response
 })

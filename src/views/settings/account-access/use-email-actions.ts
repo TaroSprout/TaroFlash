@@ -65,7 +65,7 @@ export function useEmailActions() {
       return 'invalid'
     }
 
-    notice.error(t('account-access-modal.email.error'))
+    notice.error('account-access-modal.email.error')
     return 'error'
   }
 

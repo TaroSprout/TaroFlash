@@ -1,5 +1,4 @@
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useSessionStore } from '@/stores/session'
 import { useAlert } from '@/composables/alert'
 import { useNoticeStore } from '@/stores/notice-store'
@@ -12,7 +11,6 @@ import { useNoticeStore } from '@/stores/notice-store'
  */
 export function useGoogleActions() {
   const session = useSessionStore()
-  const { t } = useI18n()
   const alert = useAlert()
   const notice = useNoticeStore()
 
@@ -23,17 +21,17 @@ export function useGoogleActions() {
     try {
       await session.linkGoogleIdentity()
     } catch {
-      notice.error(t('account-access-modal.google.connect-error'), { variant: 'panel' })
+      notice.error('account-access-modal.google.connect-error', { variant: 'panel' })
     }
     loading.value = false
   }
 
   async function onDisconnect() {
     const { response } = alert.warn({
-      title: t('account-access-modal.google.disconnect-alert.title'),
-      message: t('account-access-modal.google.disconnect-alert.message'),
-      confirmLabel: t('account-access-modal.google.disconnect-alert.confirm'),
-      cancelLabel: t('account-access-modal.google.disconnect-alert.cancel')
+      title: 'account-access-modal.google.disconnect-alert.title',
+      message: 'account-access-modal.google.disconnect-alert.message',
+      confirmLabel: 'account-access-modal.google.disconnect-alert.confirm',
+      cancelLabel: 'account-access-modal.google.disconnect-alert.cancel'
     })
 
     if (!(await response)) return
@@ -42,7 +40,7 @@ export function useGoogleActions() {
     try {
       await session.unlinkGoogleIdentity()
     } catch {
-      notice.error(t('account-access-modal.google.disconnect-error'), { variant: 'panel' })
+      notice.error('account-access-modal.google.disconnect-error', { variant: 'panel' })
     }
     loading.value = false
   }

@@ -211,7 +211,7 @@ describe('DeckSaveButton — dirty with valid title', () => {
     await wrapper.find('[data-testid="deck-settings__save-button"]').trigger('click')
     await flushPromises()
 
-    expect(mockNotice.error).toHaveBeenCalledWith("Couldn't save this deck. Please try again.")
+    expect(mockNotice.error).toHaveBeenCalledWith('toast.error.deck-save-failed')
   })
 
   test('does NOT show an error notice when saveDeck resolves true', async () => {

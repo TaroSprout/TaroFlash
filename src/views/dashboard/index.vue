@@ -86,7 +86,7 @@ function onEnterEditDecks() {
 }
 
 watch(decks_error, (err) => {
-  if (err) notice.error(t('dashboard.decks-load-error'))
+  if (err) notice.error('dashboard.decks-load-error')
 })
 </script>
 

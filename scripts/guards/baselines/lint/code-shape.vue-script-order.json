@@ -16,7 +16,7 @@
   "src/components/ui-kit/select-menu.vue": 2,
   "src/components/ui-kit/spinbox/index.vue": 1,
   "src/composables/audio-reader/word-selection.ts": 5,
-  "src/composables/deck/editor.ts": 14,
+  "src/composables/deck/editor.ts": 13,
   "src/composables/member/editor.ts": 7,
   "src/views/admin/color-page/palette-page.vue": 3,
   "src/views/admin/color-page/shade-editor.vue": 5,

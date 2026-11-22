@@ -1,5 +1,4 @@
 import { computed, ref, type ComputedRef, type InjectionKey, type Ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 import {
   useDeletePresetMutation,
   useSaveDeckPacingMutation,
@@ -15,6 +14,8 @@ import type { PacingFields } from './use-pacing-fields'
 // A wrapper rather than `T | undefined` because delete resolves to void — a bare
 // undefined can't distinguish success from failure there.
 type WriteResult<T> = { ok: true; data: T } | { ok: false }
+
+type PresetWriteFailure = 'fork-failed' | 'push-failed' | 'rename-failed' | 'delete-failed'
 
 export type PresetActions = {
   // The system preset is shared app-wide, so it can only be forked — never
@@ -39,7 +40,6 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
   const { draft, rebase } = editor
   const deck = editor.deck!
 
-  const { t } = useI18n()
   const alert = useAlert()
   const prompt = usePrompt()
   const notice = useNoticeStore()
@@ -70,11 +70,11 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
   /** Saves the deck's current values as a brand-new preset and follows it. */
   async function onFork() {
     const name = await prompt.ask({
-      title: t('deck.settings-modal.review-pacing.fork-prompt-title'),
-      message: t('deck.settings-modal.review-pacing.fork-prompt-message'),
-      label: t('deck.settings-modal.review-pacing.name-label'),
-      placeholder: t('deck.settings-modal.review-pacing.name-placeholder'),
-      confirmLabel: t('deck.settings-modal.review-pacing.fork-prompt-confirm')
+      title: 'deck.settings-modal.review-pacing.fork-prompt-title',
+      message: 'deck.settings-modal.review-pacing.fork-prompt-message',
+      label: 'deck.settings-modal.review-pacing.name-label',
+      placeholder: 'deck.settings-modal.review-pacing.name-placeholder',
+      confirmLabel: 'deck.settings-modal.review-pacing.fork-prompt-confirm'
     }).response
 
     if (!name) return
@@ -94,7 +94,7 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
 
     if (!linked.ok) return
 
-    notice.success(t('toast.success.preset-created'))
+    notice.success('toast.success.preset-created')
   }
 
   /** Promotes the deck's overrides into the followed preset — hits every deck on it. */
@@ -104,11 +104,12 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
     if (!preset || preset.is_system) return
 
     const confirmed = await alert.warn({
-      title: t('alert.push-preset.title'),
-      message: t('alert.push-preset.message', other_follower_count.value, {
-        named: { name: preset.name, count: other_follower_count.value }
-      }),
-      confirmLabel: t('alert.push-preset.confirm')
+      title: 'alert.push-preset.title',
+      message: {
+        key: 'alert.push-preset.message',
+        params: { name: preset.name, count: other_follower_count.value }
+      },
+      confirmLabel: 'alert.push-preset.confirm'
     }).response
 
     if (!confirmed) return
@@ -131,7 +132,7 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
 
     if (!cleared.ok) return
 
-    notice.success(t('toast.success.preset-updated'))
+    notice.success('toast.success.preset-updated')
   }
 
   async function onRename() {
@@ -140,10 +141,10 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
     if (!preset || preset.is_system) return
 
     const name = await prompt.ask({
-      title: t('deck.settings-modal.review-pacing.rename-prompt-title'),
-      label: t('deck.settings-modal.review-pacing.name-label'),
+      title: 'deck.settings-modal.review-pacing.rename-prompt-title',
+      label: 'deck.settings-modal.review-pacing.name-label',
       initialValue: preset.name,
-      confirmLabel: t('deck.settings-modal.review-pacing.rename-prompt-confirm')
+      confirmLabel: 'deck.settings-modal.review-pacing.rename-prompt-confirm'
     }).response
 
     if (!name || name === preset.name) return
@@ -155,7 +156,7 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
 
     if (!saved.ok) return
 
-    notice.success(t('toast.success.preset-renamed'))
+    notice.success('toast.success.preset-renamed')
   }
 
   async function onDelete() {
@@ -164,11 +165,12 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
     if (!preset || preset.is_system) return
 
     const confirmed = await alert.warn({
-      title: t('alert.delete-preset.title'),
-      message: t('alert.delete-preset.message', other_follower_count.value, {
-        named: { name: preset.name, count: other_follower_count.value }
-      }),
-      confirmLabel: t('alert.delete-preset.confirm'),
+      title: 'alert.delete-preset.title',
+      message: {
+        key: 'alert.delete-preset.message',
+        params: { name: preset.name, count: other_follower_count.value }
+      },
+      confirmLabel: 'alert.delete-preset.confirm',
       confirmAudio: 'card.delete'
     }).response
 
@@ -185,7 +187,7 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
 
     if (!unlinked.ok) return
 
-    notice.success(t('toast.success.preset-deleted'))
+    notice.success('toast.success.preset-deleted')
   }
 
   /**
@@ -193,7 +195,7 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
    * then rebases just those keys so the modal doesn't report them as unsaved.
    * The rest of the draft stays staged and dirty, landing on Save as usual.
    */
-  function persistPacing(error_key: string) {
+  function persistPacing(error_key: PresetWriteFailure) {
     return runWrite(async () => {
       await save_pacing_mutation.mutateAsync({
         deck_id: deck.id,
@@ -205,12 +207,15 @@ export function usePresetActions(pacing: PacingFields, editor: DeckEditor): Pres
   }
 
   /** Runs a preset write under the shared busy flag, surfacing failures as a notice. */
-  async function runWrite<T>(write: () => Promise<T>, error_key: string): Promise<WriteResult<T>> {
+  async function runWrite<T>(
+    write: () => Promise<T>,
+    error_key: PresetWriteFailure
+  ): Promise<WriteResult<T>> {
     busy.value = true
     try {
       return { ok: true, data: await write() }
     } catch {
-      notice.error(t(`toast.error.preset-${error_key}`))
+      notice.error(`toast.error.preset-${error_key}`)
       return { ok: false }
     } finally {
       busy.value = false

@@ -1,5 +1,4 @@
 import { toValue, type MaybeRefOrGetter } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { CheckoutModal as Checkout } from '@/components/billing'
 import { useAlert } from '@/composables/alert'
 import { dialogCardPlacement, useOverlay } from '@/overlay'
@@ -31,16 +30,15 @@ function isCardLimitError(error: unknown): boolean {
  *   deck's live `card_count` as cards are inserted/removed.
  */
 export function useCardLimitGate(deck: MaybeRefOrGetter<Deck | undefined>) {
-  const { t } = useI18n()
   const alert = useAlert()
   const { open } = useOverlay()
   const can = useCan()
 
   async function promptUpgrade(): Promise<void> {
     const confirmed = await alert.warn({
-      title: t('errors.card-limit-reached.title'),
-      message: t('errors.card-limit-reached.message'),
-      confirmLabel: t('errors.card-limit-reached.upgrade-cta')
+      title: 'errors.card-limit-reached.title',
+      message: 'errors.card-limit-reached.message',
+      confirmLabel: 'errors.card-limit-reached.upgrade-cta'
     }).response
 
     if (!confirmed) return
