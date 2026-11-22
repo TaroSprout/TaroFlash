@@ -124,16 +124,22 @@ function packBackwardPage(
 ): { start: number; band: number } {
   const { words } = input
   const page_bottom = words[last].bottom
+  const paired = words[last + 1]
+  const paired_band = paired ? budgets.bandFor(primary, paired.index) : 0
 
-  let start = last
-  let band = budgets.bandFor(primary, words[last].index)
-
-  if (budgets.bandOnly(primary, words[last], band)) {
+  if (paired && budgets.bandOnly(primary, paired, paired_band)) {
     return { start: last + 1, band: input.reduced_height }
   }
 
+  const cap = backwardBandCap(input, budgets, words[last], primary)
+  const own = budgets.bandFor(primary, words[last].index)
+
+  let start = last
+  let band = Math.min(cap, own)
+
   for (let j = last - 1; j >= 0; j--) {
-    const candidate = Math.max(band, budgets.bandFor(primary, words[j].index))
+    const widest = Math.max(band, budgets.bandFor(primary, words[j].index))
+    const candidate = Math.min(cap, widest)
     if (page_bottom - words[j].top > budgets.baseBudget(primary) - candidate) break
 
     start = j
@@ -141,6 +147,19 @@ function packBackwardPage(
   }
 
   return { start, band }
+}
+
+function backwardBandCap(
+  input: PaginationInput,
+  budgets: Budgets,
+  last_word: MeasuredWord,
+  primary: boolean
+): number {
+  const own = budgets.bandFor(primary, last_word.index)
+
+  if (!budgets.bandOnly(primary, last_word, own)) return input.band_max
+
+  return Math.max(0, input.reduced_height - (last_word.bottom - last_word.top))
 }
 
 // Pack the words before `before` into pages from the bottom up, nearest page to
