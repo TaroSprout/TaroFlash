@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, provide, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import SettingsAside from './settings-aside.vue'
+import SettingsRail from './settings-rail.vue'
 import SettingsSaveButton from './settings-save-button.vue'
 import { settingsCloseKey } from './layout'
 import { emitSfx } from '@/sfx/bus'
@@ -15,9 +15,6 @@ import { PAGE_META, type PageValue } from './pages'
 import type { WindowLayout } from '@/components/layout-kit/paged-window'
 import { useAlert } from '@/composables/alert'
 import { useLayerContext } from '@/overlay'
-import { useAvatarPicker } from './use-avatar-picker'
-import { MemberCard } from '@/components/member'
-import UiPinnedCard from '@/components/ui-kit/pinned-card.vue'
 import PagedWindow, {
   type PagedWindowGroup,
   type Page
@@ -49,7 +46,6 @@ const danger = useMemberDangerActions(close)
 provide(memberDangerActionsKey, danger)
 
 const alert = useAlert()
-const { onEditAvatar } = useAvatarPicker(editor)
 
 const active_page = ref<ActivePage | null>(null)
 
@@ -87,19 +83,6 @@ const groups = computed<PagedWindowGroup[]>(() => [
 ])
 
 const header_title = computed(() => t('settings.header.title'))
-
-/*
- * The pinned preview floats out of flow over the aside's own column, so the aside holds its controls
- * clear of it. Every term of that reserve is fixed — the preview's `top-6` drop, the card's own box,
- * the air before the first control — so `--preview-clearance` on the window states it outright and
- * nothing is measured at runtime. Tablet's header carries the extra `pt-4` below, which starts its
- * aside that much lower down, so tablet reserves that much less.
- */
-const aside_clearance_class = computed(() =>
-  layout_mode.value === 'tablet'
-    ? 'pt-[calc(var(--preview-clearance)-var(--spacing)*4)]'
-    : 'pt-(--preview-clearance)'
-)
 
 onCloseRequest(async () => {
   if (!editor.is_dirty.value) return true
@@ -140,11 +123,8 @@ watch(layout_mode, (mode) => {
     :data-layout="layout_mode"
     :class="[
       layout_mode === 'desktop' ? 'w-248!' : 'w-full! max-w-224',
-      layout_mode !== 'phone' && 'h-187',
-      layout_mode === 'phone'
-        ? '[--settings-padding:var(--window-px)]'
-        : '[--settings-padding:0px]',
-      '[--preview-clearance:calc(var(--spacing)*60)]'
+      layout_mode !== 'phone' && 'h-187 min-h-187',
+      layout_mode === 'phone' ? '[--settings-padding:var(--window-px)]' : '[--settings-padding:0px]'
     ]"
     :pages="pages"
     :groups="groups"
@@ -172,40 +152,12 @@ watch(layout_mode, (mode) => {
       <component :is="PAGE_COMPONENTS[page as PageValue]" ref="active_page_ref" />
     </template>
 
-    <template #aside>
-      <settings-aside
-        v-if="layout_mode !== 'phone'"
-        data-testid="settings__aside"
-        class="shrink-0 self-end pb-8"
-        :class="[
-          aside_clearance_class,
-          layout_mode === 'tablet' ? 'w-110 pl-10 pr-26' : 'w-100 pl-8 pr-16'
-        ]"
-      />
-    </template>
-
     <template #directory-footer>
       <settings-save-button v-if="layout_mode === 'phone'" />
     </template>
 
-    <template #overlay>
-      <div
-        v-if="layout_mode !== 'phone'"
-        data-testid="settings__pinned-preview"
-        class="pointer-events-auto absolute right-(--window-px) top-6"
-      >
-        <ui-pinned-card data-testid="settings__pinned-preview-inner">
-          <member-card
-            :created-at="editor.created_at.value"
-            :display-name="editor.draft.display_name"
-            :card-comment="editor.draft.description"
-            :card-title="t('settings.preview.title-fallback')"
-            :cover="editor.draft.cover_config"
-            editable
-            @edit-avatar="onEditAvatar"
-          />
-        </ui-pinned-card>
-      </div>
+    <template v-if="layout_mode !== 'phone'" #rail>
+      <settings-rail />
     </template>
   </paged-window>
 </template>

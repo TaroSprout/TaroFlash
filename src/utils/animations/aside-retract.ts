@@ -1,43 +1,42 @@
 import { gsap } from 'gsap'
 
 const DURATION = 0.2
+const FADE_DURATION = DURATION / 2
 const EASE = 'power2.inOut'
 
-/**
- * Slides the aside off the right edge and hands its column back.
- *
- * Run this while the tab beside it is empty. The column collapses in one step
- * rather than over the slide — animating it would reflow the neighbouring
- * content on every frame — and that step is only invisible if there's nothing
- * there to jump.
- */
 export function retractAside(el: HTMLElement) {
   return new Promise<void>((resolve) => {
-    const width = el.offsetWidth
+    const tl = gsap.timeline({
+      onComplete: () => {
+        gsap.set(el, { display: 'none' })
+        resolve()
+      }
+    })
 
-    gsap.set(el, { marginRight: -width, x: -width })
-    gsap.to(el, { x: 0, autoAlpha: 0, duration: DURATION, ease: EASE, onComplete: resolve })
+    tl.to(el, { x: el.offsetWidth, duration: DURATION, ease: EASE }, 0)
+    tl.to(el, { autoAlpha: 0, duration: FADE_DURATION, ease: EASE }, 0)
   })
 }
 
 /** Reverse of {@link retractAside} — slides the aside back in and reclaims its column. */
 export function restoreAside(el: HTMLElement) {
+  gsap.set(el, { clearProps: 'display' })
+
   return new Promise<void>((resolve) => {
-    gsap.to(el, {
-      x: -el.offsetWidth,
-      autoAlpha: 1,
-      duration: DURATION,
-      ease: EASE,
+    const tl = gsap.timeline({
       onComplete: () => {
-        gsap.set(el, { clearProps: 'transform,visibility,opacity,marginRight' })
+        gsap.set(el, { clearProps: 'transform,visibility,opacity' })
         resolve()
       }
     })
+
+    tl.to(el, { x: 0, duration: DURATION, ease: EASE }, 0)
+    tl.to(el, { autoAlpha: 1, duration: FADE_DURATION, ease: EASE }, FADE_DURATION)
   })
 }
 
 /** Drops the aside straight into a pose with no animation, for the initial mount. */
 export function snapAside(el: HTMLElement, retracted: boolean) {
-  if (retracted) gsap.set(el, { marginRight: -el.offsetWidth, x: 0, autoAlpha: 0 })
-  else gsap.set(el, { clearProps: 'transform,visibility,opacity,marginRight' })
+  if (retracted) gsap.set(el, { x: el.offsetWidth, autoAlpha: 0, display: 'none' })
+  else gsap.set(el, { clearProps: 'transform,visibility,opacity,display' })
 }

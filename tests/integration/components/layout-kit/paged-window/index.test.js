@@ -67,7 +67,8 @@ const AppWindowStub = defineComponent({
     close_label: { type: String, default: undefined },
     close_icon: { type: String, default: undefined },
     window_px: { type: String, default: undefined },
-    scroll_body: { type: Boolean, default: undefined }
+    scroll_body: { type: Boolean, default: undefined },
+    span_rail: { type: Boolean, default: undefined }
   },
   emits: ['close'],
   setup(props, { slots, emit }) {
@@ -80,10 +81,11 @@ const AppWindowStub = defineComponent({
           'data-close-label': props.close_label,
           'data-close-icon': props.close_icon,
           'data-scroll-body': String(props.scroll_body),
+          'data-span-rail': String(props.span_rail),
           onClick: () => emit('close')
         },
         [
-          slots.overlay?.(),
+          slots.rail?.(),
           slots.header?.(),
           slots['header-content']?.(),
           slots.sidebar?.(),
@@ -471,9 +473,14 @@ describe('PagedWindow', () => {
 
   // ── Slot forwarding ────────────────────────────────────────────────────────
 
-  test('forwards overlay slot through to the underlying app-window', () => {
-    const wrapper = mountWindow({}, { overlay: '<div data-testid="overlay-content">over</div>' })
-    expect(wrapper.find('[data-testid="overlay-content"]').exists()).toBe(true)
+  test('forwards the rail slot through to the underlying app-window', () => {
+    const wrapper = mountWindow({}, { rail: '<div data-testid="rail-content">rail</div>' })
+    expect(wrapper.find('[data-testid="rail-content"]').exists()).toBe(true)
+  })
+
+  test('renders no rail content when no rail slot is given', () => {
+    const wrapper = mountWindow()
+    expect(wrapper.find('[data-testid="rail-content"]').exists()).toBe(false)
   })
 
   test('forwards header-content slot through to the underlying app-window', () => {
@@ -584,6 +591,22 @@ describe('PagedWindow — scroll_body', () => {
   test('forwards scroll_body: true to the frame', () => {
     const wrapper = mountWindow({ active: 'design', scroll_body: true })
     expect(wrapper.find('[data-testid="app-window-stub"]').attributes('data-scroll-body')).toBe(
+      'true'
+    )
+  })
+})
+
+describe('PagedWindow — span_rail', () => {
+  test('defaults span_rail to false on the frame', () => {
+    const wrapper = mountWindow({ active: 'design' })
+    expect(wrapper.find('[data-testid="app-window-stub"]').attributes('data-span-rail')).toBe(
+      'false'
+    )
+  })
+
+  test('forwards span_rail: true to the frame', () => {
+    const wrapper = mountWindow({ active: 'design', span_rail: true })
+    expect(wrapper.find('[data-testid="app-window-stub"]').attributes('data-span-rail')).toBe(
       'true'
     )
   })

@@ -33,7 +33,7 @@ function pageId(value: string) {
   <div
     data-testid="paged-window__sidebar"
     data-station="panel"
-    class="flex flex-col gap-10 p-4.5 shrink-0 bg-surface"
+    class="flex flex-col gap-10 p-4.5 shrink-0 bg-surface rounded-l-8 overlay-downgrade:rounded-bl-none"
   >
     <ui-button
       data-testid="paged-window__close-button"

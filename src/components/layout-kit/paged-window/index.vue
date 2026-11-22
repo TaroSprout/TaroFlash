@@ -29,7 +29,7 @@ export type PagedWindowGroup = {
 
 type PagedWindowFrameProps = Pick<
   AppWindowProps,
-  'pattern_config' | 'title' | 'header_border' | 'show_close_button' | 'scroll_body'
+  'pattern_config' | 'title' | 'header_border' | 'show_close_button' | 'scroll_body' | 'span_rail'
 >
 
 export type PagedWindowProps = PagedWindowFrameProps & {
@@ -53,6 +53,7 @@ const {
   show_close_button = true,
   header_border = 'wave',
   scroll_body = false,
+  span_rail = false,
   phone_below,
   sidebar_above,
   between,
@@ -73,8 +74,7 @@ const emit = defineEmits<{
 
 defineSlots<{
   default(props: { displayed_page: string }): any
-  aside(): any
-  overlay(): any
+  rail(): any
   header(): any
   'header-content'(): any
   'directory-footer'(): any
@@ -167,11 +167,12 @@ function onDirectoryNavigate(value: string) {
     :close_icon="back_mode ? 'arrow-back' : 'close'"
     :header_border="header_border"
     :scroll_body="scroll_body"
+    :span_rail="span_rail"
     :window_px="window_px"
     :class="content_inset_class"
     @close="onFrameClose"
   >
-    <template v-if="$slots.overlay" #overlay><slot name="overlay"></slot></template>
+    <template v-if="$slots.rail" #rail><slot name="rail"></slot></template>
     <template v-if="$slots.header" #header><slot name="header"></slot></template>
     <template v-if="$slots['header-content']" #header-content>
       <slot name="header-content"></slot>
@@ -241,8 +242,6 @@ function onDirectoryNavigate(value: string) {
           </transition>
         </div>
       </div>
-
-      <slot name="aside"></slot>
     </div>
   </app-window>
 </template>

@@ -8,6 +8,7 @@ import {
   WINDOW_HEADER_BORDER_CLASS,
   WINDOW_HEADER_DEPTH,
   WINDOW_HEADER_FILL_CLASS,
+  windowCornerClass,
   type WindowHeaderBorder
 } from './surface'
 import UiButton from '@/components/ui-kit/button/index.vue'
@@ -30,6 +31,7 @@ export type AppWindowProps = {
   window_px?: string
   /** Makes the body itself the scrolling region, so content runs under the header and is cut at the window's bottom edge. Off by default; a window whose pages manage their own overflow leaves it off. */
   scroll_body?: boolean
+  span_rail?: boolean
 }
 
 const {
@@ -40,14 +42,15 @@ const {
   close_icon = 'close',
   header_border = 'wave',
   window_px,
-  scroll_body = false
+  scroll_body = false,
+  span_rail = false
 } = defineProps<AppWindowProps>()
 
 const { t } = useI18n()
 
 const slots = defineSlots<{
-  sidebar(): any
-  overlay(): any
+  sidebar?(): any
+  rail?(): any
   header(): any
   'header-content'(): any
   default(): any
@@ -81,12 +84,43 @@ const header_bindings = computed(() =>
 
 const showHeader = computed(() => Boolean(slots.header || slots['header-content'] || title))
 
+const main_column_class = computed(() => (span_rail ? 'col-span-full' : 'col-start-1'))
+
 const root_style = computed(() => ({
   ...(window_px ? { '--window-px': window_px } : {}),
   ...(scroll_body && showHeader.value
     ? { '--window-header-depth': WINDOW_HEADER_DEPTH[header_border] }
     : {})
 }))
+
+function hasSidebar() {
+  return Boolean(slots.sidebar)
+}
+
+function railClaimed() {
+  return Boolean(slots.rail) && !span_rail
+}
+
+function headerCornerClass() {
+  return windowCornerClass({ top_left: !hasSidebar(), top_right: true })
+}
+
+function bodyCornerClass() {
+  return windowCornerClass({
+    top_left: !showHeader.value && !hasSidebar(),
+    top_right: !showHeader.value && !railClaimed(),
+    bottom_left: !slots.footer && !hasSidebar(),
+    bottom_right: !slots.footer && !railClaimed()
+  })
+}
+
+function footerCornerClass() {
+  return windowCornerClass({ bottom_left: !hasSidebar(), bottom_right: !railClaimed() })
+}
+
+function railSurfaceCornerClass() {
+  return windowCornerClass({ top_right: !showHeader.value, bottom_right: true })
+}
 </script>
 
 <template>
@@ -96,22 +130,15 @@ const root_style = computed(() => ({
     :style="root_style"
   >
     <div
-      data-testid="app-window__overlay"
-      class="absolute inset-0 pointer-events-none z-(--window-overlay-z,30)"
-    >
-      <slot name="overlay"></slot>
-    </div>
-
-    <div
       data-testid="app-window-container"
       data-station="window"
-      class="flex overflow-hidden w-full h-full rounded-t-8 rounded-b-8 overlay-downgrade:rounded-b-none bevel-lg overlay-downgrade-flush:bevel-sheet overlay-downgrade-flush:bg-surface"
+      class="flex w-full h-full rounded-t-8 rounded-b-8 overlay-downgrade:rounded-b-none bevel-lg overlay-downgrade-flush:bevel-sheet overlay-downgrade-flush:bg-surface"
     >
       <slot name="sidebar"></slot>
 
       <div
         data-testid="app-window"
-        class="relative flex w-full h-full flex-col overlay-downgrade-flush:pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--keyboard-height,0px)))]"
+        class="relative grid w-full h-full grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)_auto] overlay-downgrade-flush:pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--keyboard-height,0px)))]"
       >
         <div
           v-if="show_builtin_close"
@@ -129,20 +156,30 @@ const root_style = computed(() => ({
           </ui-button>
         </div>
 
-        <div v-if="showHeader" data-testid="app-window__header-slot" class="relative">
+        <div
+          v-if="showHeader"
+          data-testid="app-window__header-slot"
+          class="relative col-span-full row-start-1 grid grid-cols-subgrid"
+        >
           <slot name="header">
             <div
               data-testid="app-window__header"
               :data-header-border="header_border"
               v-bind="header_bindings"
               :class="[
-                'w-full flex justify-center items-center place-items-center px-(--window-px) pt-11.5 pb-14 gap-6 bg-(--color-accent) text-(--color-on-accent) relative z-10 overlay-downgrade-flush:h-[calc(var(--header-height)+32px)] overlay-downgrade-flush:pt-[env(safe-area-inset-top)] overlay-downgrade-flush:pb-[32px] overlay-downgrade-flush:pl-(--content-start) overlay-downgrade-flush:pr-(--content-end)',
-                header_border_class
+                'col-span-full grid grid-cols-subgrid pt-11.5 pb-14 bg-(--color-accent) text-(--color-on-accent) relative z-10 overlay-downgrade-flush:h-[calc(var(--header-height)+32px)] overlay-downgrade-flush:pt-[env(safe-area-inset-top)] overlay-downgrade-flush:pb-[32px]',
+                header_border_class,
+                headerCornerClass()
               ]"
             >
-              <slot name="header-content">
-                <h1 class="text-5xl">{{ title }}</h1>
-              </slot>
+              <div
+                data-testid="app-window__header-content"
+                class="col-start-1 flex justify-center items-center gap-6 px-(--window-px) overlay-downgrade-flush:pl-(--content-start) overlay-downgrade-flush:pr-(--content-end)"
+              >
+                <slot name="header-content">
+                  <h1 class="text-5xl">{{ title }}</h1>
+                </slot>
+              </div>
             </div>
           </slot>
 
@@ -155,11 +192,20 @@ const root_style = computed(() => ({
         </div>
 
         <div
+          v-if="slots.rail"
+          data-testid="app-window__rail-surface"
+          aria-hidden="true"
+          class="col-start-2 row-[2/-1] bg-surface"
+          :class="railSurfaceCornerClass()"
+        ></div>
+
+        <div
           data-testid="app-window__body"
           data-column="window"
           :data-scroll-body="scroll_body || undefined"
           :data-window-edge="slots.footer ? undefined : 'bottom'"
-          class="scroll-hidden relative min-h-0 flex-1 bg-surface overlay-downgrade-flush:pl-(--content-start) overlay-downgrade-flush:pr-(--content-end)"
+          class="scroll-hidden relative row-start-2 min-h-0 bg-surface overlay-downgrade-flush:pl-(--content-start) overlay-downgrade-flush:pr-(--content-end)"
+          :class="[main_column_class, bodyCornerClass()]"
         >
           <scroll-region
             v-if="scroll_body"
@@ -177,9 +223,18 @@ const root_style = computed(() => ({
           v-if="slots.footer"
           data-testid="app-window__footer"
           data-column="window"
-          class="bg-surface relative z-20 shrink-0 overlay-downgrade-flush:pl-(--content-start) overlay-downgrade-flush:pr-(--content-end)"
+          class="bg-surface relative z-20 row-start-3 overlay-downgrade-flush:pl-(--content-start) overlay-downgrade-flush:pr-(--content-end)"
+          :class="[main_column_class, footerCornerClass()]"
         >
           <slot name="footer"></slot>
+        </div>
+
+        <div
+          v-if="slots.rail"
+          data-testid="app-window__rail"
+          class="relative z-(--window-rail-z,30) col-start-2 row-span-full flex flex-col"
+        >
+          <slot name="rail"></slot>
         </div>
       </div>
     </div>
