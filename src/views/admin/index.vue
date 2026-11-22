@@ -65,6 +65,7 @@ function onBack() {
     :title="t('admin.header.title')"
     :pages="pages"
     :groups="groups"
+    phone_below="208"
     sidebar_above="272"
     scroll_body
     v-model:active="active_page"
