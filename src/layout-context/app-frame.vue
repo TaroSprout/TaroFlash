@@ -27,7 +27,7 @@ function focusContent() {
 
       <scroll-region
         data-testid="page-scroll-region"
-        class="absolute top-[calc(100%+var(--page-pt))] bottom-[calc(100%-100dvh+--spacing(10))] z-30 right-[max(--spacing(2.5),env(safe-area-inset-right))]"
+        class="absolute top-[calc(100%+var(--page-pt))] bottom-[calc(100%-100dvh+--spacing(10))] z-30 [--scroll-reveal-reach:max(--spacing(2.5),env(safe-area-inset-right))] [--scroll-reveal-width:--spacing(7)] right-(--scroll-reveal-reach)"
         target="html"
         gutter="none"
         reveal="scroll"
