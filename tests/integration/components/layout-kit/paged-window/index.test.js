@@ -18,9 +18,6 @@ const placement = ref('center')
 function setDesktop(v) {
   setMediaMatch('fine', v)
 }
-function setPhone(v) {
-  placement.value = v ? 'sheet' : 'center'
-}
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
@@ -101,7 +98,7 @@ const mockDismiss = vi.fn()
 
 function mountWindow(props = {}, slots = {}, options = {}) {
   const wrapper = mount(PagedWindow, {
-    props: { pages, groups, sidebar_above: '240', ...props },
+    props: { pages, groups, phone_below: '208', sidebar_above: '240', ...props },
     slots,
     attachTo: document.body,
     global: {
@@ -132,8 +129,8 @@ describe('PagedWindow', () => {
     setActivePinia(createPinia())
     resetBreakpointMedia()
     resetViewport()
+    placement.value = 'center'
     setDesktop(true)
-    setPhone(false)
     mockEmitSfx.mockClear()
     mockDismiss.mockClear()
   })
@@ -163,8 +160,23 @@ describe('PagedWindow', () => {
       expect(layoutModeOf()).toBe('tablet')
     })
 
-    test('is phone when the overlay placement resolves to a sheet', () => {
-      setPhone(true)
+    test('is phone when the viewport is narrower than phone_below', () => {
+      setViewport({ width: 831, height: 800 })
+      expect(layoutModeOf()).toBe('phone')
+    })
+
+    test('phone_below moves the phone threshold', () => {
+      setViewport({ width: 831, height: 800 })
+      expect(layoutModeOf({ phone_below: '192' })).not.toBe('phone')
+    })
+
+    test('a sheet placement does not force phone on a wide viewport', () => {
+      placement.value = 'sheet'
+      expect(layoutModeOf()).toBe('desktop')
+    })
+
+    test('a centred placement is phone on a narrow viewport', () => {
+      setViewport({ width: 700, height: 800 })
       expect(layoutModeOf()).toBe('phone')
     })
   })
@@ -252,14 +264,13 @@ describe('PagedWindow', () => {
   describe('nullable active model', () => {
     test('active = null resolves to the directory on phone', () => {
       setDesktop(false)
-      setPhone(true)
+      setViewport({ width: 700, height: 800 })
       const wrapper = mountWindow({ active: null })
       expect(wrapper.find('[data-testid="directory-page"]').exists()).toBe(true)
     })
 
     test('active = null resolves to the directory on tablet', () => {
       setDesktop(false)
-      setPhone(false)
       const wrapper = mountWindow({ active: null })
       expect(wrapper.find('[data-testid="directory-page"]').exists()).toBe(true)
     })
@@ -400,7 +411,7 @@ describe('PagedWindow', () => {
         }
       })
       const wrapper = mount(PagedWindow, {
-        props: { pages, groups, sidebar_above: '240', active: 'design' },
+        props: { pages, groups, phone_below: '208', sidebar_above: '240', active: 'design' },
         slots: { default: () => h(InjectingPage) },
         global: { provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ placement }) } }
       })
