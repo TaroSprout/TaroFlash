@@ -32,13 +32,23 @@ export function provideColumn(
   el: Readonly<Ref<HTMLElement | null | undefined>>,
   column: ColumnName
 ): ColumnWidth {
-  const column_width = columnWidthOf(measureColumn(el))
+  const measured = measureColumn(el)
+  const column_width = columnWidthOf(measured)
+  const key = keyOf(column)
 
-  provide(keyOf(column), column_width)
+  provide(key, column_width)
 
   return column_width
 }
 
 export function useColumnWidth(column: ColumnName): ColumnWidth {
-  return inject(keyOf(column), null) ?? columnWidthOf(readonly(ref(0)))
+  const key = keyOf(column)
+  const provided = inject(key, null)
+
+  if (provided) return provided
+
+  const zero = ref(0)
+  const unmeasured = readonly(zero)
+
+  return columnWidthOf(unmeasured)
 }
