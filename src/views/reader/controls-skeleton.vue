@@ -6,6 +6,7 @@ import { injectReaderLayout } from './composables/reader-layout'
 // when the layout keeps them inline), and settings.
 const layout = injectReaderLayout()
 const inline_times = computed(() => layout.value.scrubber === 'inline')
+const full = computed(() => layout.value.controls === 'full')
 </script>
 
 <template>
@@ -14,9 +15,11 @@ const inline_times = computed(() => layout.value.scrubber === 'inline')
     class="flex w-full min-w-0 items-center"
     :class="layout.compact ? 'gap-3' : 'gap-4'"
   >
-    <span class="shimmer relative size-9 shrink-0 rounded-full bg-skeleton" />
-    <span class="shimmer relative size-6 shrink-0 rounded-full bg-skeleton" />
-    <span class="shimmer relative size-6 shrink-0 rounded-full bg-skeleton" />
+    <template v-if="full">
+      <span class="shimmer relative size-9 shrink-0 rounded-full bg-skeleton" />
+      <span class="shimmer relative size-6 shrink-0 rounded-full bg-skeleton" />
+      <span class="shimmer relative size-6 shrink-0 rounded-full bg-skeleton" />
+    </template>
 
     <div class="relative flex min-w-0 flex-1 items-center gap-3">
       <span
@@ -41,6 +44,6 @@ const inline_times = computed(() => layout.value.scrubber === 'inline')
       </div>
     </div>
 
-    <span class="shimmer relative size-6 shrink-0 rounded-3 bg-skeleton" />
+    <span v-if="full" class="shimmer relative size-6 shrink-0 rounded-3 bg-skeleton" />
   </div>
 </template>

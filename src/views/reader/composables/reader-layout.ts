@@ -11,7 +11,7 @@ import {
   type Ref
 } from 'vue'
 import { useColumnWidth } from '@/composables/ui'
-import { useSafeInsets } from '@/layout-context'
+import { useLayoutContext, useSafeInsets } from '@/layout-context'
 import { readerLayout, type ReaderLayout, type ReaderScreen } from '@/utils/reader/layout'
 import { useReaderPrefs } from './reader-prefs'
 
@@ -34,6 +34,7 @@ export function useReaderLayout(options: ReaderLayoutOptions): ComputedRef<Reade
   const live = useLiveScreen(el)
   const { text_size } = useReaderPrefs()
   const insets = useSafeInsets()
+  const { answer } = useLayoutContext()
 
   const screen = ref<ReaderScreen>(live.value)
   const rem = ref(rootRem())
@@ -45,7 +46,8 @@ export function useReaderLayout(options: ReaderLayoutOptions): ComputedRef<Reade
       screen: screen.value,
       text_size: text_size.value,
       rem: rem.value,
-      safe_bottom: insets.value?.bottom ?? 0
+      safe_bottom: insets.value?.bottom ?? 0,
+      side_dock: answer.value?.layout_mode === 'side-dock'
     })
   )
 

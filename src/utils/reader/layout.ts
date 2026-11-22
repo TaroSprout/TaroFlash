@@ -7,6 +7,8 @@ export type ReaderScreen = 'base' | 'sm' | 'md' | 'lg'
 
 export type ReaderMode = 'phone' | 'desktop'
 
+export type ReaderControlsMode = 'full' | 'scrubber'
+
 export type ReaderType = {
   // The page's base text size and line height; the line height leaves room for the reading.
   text: string
@@ -37,6 +39,7 @@ export type ReaderLayout = {
   type: ReaderType
   // The track's times beside it, or under it where the dock is too narrow for both.
   scrubber: 'inline' | 'stacked'
+  controls: ReaderControlsMode
   // The controls' height, and the fade between them and the text above (px).
   controls_h: number
   controls_foot: number
@@ -58,11 +61,13 @@ export type ReaderLayoutInput = {
   // The root font size, px.
   rem?: number
   safe_bottom?: number
+  side_dock?: boolean
 }
 
 const SINGLE_PAGE_CHROME_SHARE = 0.5
 
 const CONTROLS_H_REM = 3.5
+const SCRUBBER_ONLY_H_REM = 1
 const TRACK_H_REM = 0.625
 const TIMES_GAP_REM = 0.25
 const TIMES_LINE_H = 23
@@ -140,7 +145,7 @@ const READER_TYPES: Record<ReaderTextSize, { base: ReaderType; sm: ReaderType }>
  * TWO_PAGE_MIN_CHARS a line, the inner margin dropped at the spine.
  */
 export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
-  const { width, height, screen, text_size, rem = 16, safe_bottom = 0 } = input
+  const { width, height, screen, text_size, rem = 16, safe_bottom = 0, side_dock = false } = input
 
   const mode: ReaderMode = screen === 'base' || screen === 'sm' ? 'phone' : 'desktop'
   const compact = (screen === 'sm' || screen === 'md') && height > 0 && height < COMPACT_MAX_HEIGHT
@@ -159,7 +164,8 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
   const primary_padding = { top, left: x, right: two_page ? 0 : x, bottom }
   const secondary_padding = { top, left: 0, right: x, bottom }
 
-  const controls_h = CONTROLS_H_REM * rem
+  const controls: ReaderControlsMode = side_dock ? 'scrubber' : 'full'
+  const controls_h = (side_dock ? SCRUBBER_ONLY_H_REM : CONTROLS_H_REM) * rem
   const feather = FEATHER_REM[compact ? 'phone' : mode] * rem
 
   // Whole px, as the browser reports a box's size.
@@ -167,8 +173,7 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
     0,
     Math.round(page_width - primary_padding.left - primary_padding.right)
   )
-  const scrubber =
-    mode === 'desktop' && measure_width >= INLINE_SCRUBBER_MIN_WIDTH ? 'inline' : 'stacked'
+  const scrubber = inlineScrubber(mode, measure_width, side_dock) ? 'inline' : 'stacked'
   const controls_foot = scrubber === 'stacked' ? stackedTimesOverhang(controls_h, rem) : 0
   const dock_base = controls_h + controls_foot + bottom
 
@@ -187,6 +192,7 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
     secondary_padding,
     type,
     scrubber,
+    controls,
     controls_h,
     controls_foot,
     feather,
@@ -195,6 +201,12 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
     full_height,
     reduced_height
   }
+}
+
+function inlineScrubber(mode: ReaderMode, measure_width: number, side_dock: boolean): boolean {
+  if (side_dock) return false
+
+  return mode === 'desktop' && measure_width >= INLINE_SCRUBBER_MIN_WIDTH
 }
 
 function stackedTimesOverhang(controls_h: number, rem: number): number {

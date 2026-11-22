@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { overlayTarget } from '@/layout-context'
-import { useDockDeclaration } from '@/composables/dock'
 import { computed, nextTick, onBeforeUnmount, provide, ref, useTemplateRef, watch } from 'vue'
 import { useLessonReader, lessonReaderKey } from './composables/lesson-reader'
 import { useReaderProgress } from './composables/reader-progress'
@@ -29,8 +28,6 @@ type ReaderProps = {
 }
 
 const { collectionId, lessonId } = defineProps<ReaderProps>()
-
-useDockDeclaration(() => ({ back_key: true, bottom_dock: null, side_dock: { top: [], foot: [] } }))
 
 const collection_id = computed(() => Number(collectionId))
 const lesson_id = computed(() => Number(lessonId))
@@ -304,6 +301,7 @@ watch(layout, reflowLayout, { immediate: true })
           :band="pinned_band"
           :settings-open="settings_open"
           :scrubber-layout="layout.scrubber"
+          :controls="layout.controls"
           @open-settings="settings_open = true"
           @close-settings="settings_open = false"
         />

@@ -1,19 +1,27 @@
 <script setup lang="ts">
+import { PortaledPanel } from '@/components/dock'
 import ReaderControls from './controls.vue'
+import ReaderSettings from './reader-settings.vue'
+import Scrubber from './scrubber.vue'
 import TranslationBand from './translation-band.vue'
 import type { AudioPlayer } from './composables/audio-player'
 import type { PageBand } from './composables/page-content'
+import { READER_SETTINGS_POPOVER, useReaderDock } from './composables/reader-dock'
+import type { ReaderControlsMode } from '@/utils/reader/layout'
 
 type ReaderDockProps = {
   player: AudioPlayer
   band: PageBand
   settingsOpen: boolean
   scrubberLayout: 'inline' | 'stacked'
+  controls: ReaderControlsMode
 }
 
-const { player, band, settingsOpen, scrubberLayout } = defineProps<ReaderDockProps>()
+const { player, band, settingsOpen, scrubberLayout, controls } = defineProps<ReaderDockProps>()
 
 const emit = defineEmits<{ (e: 'open-settings'): void; (e: 'close-settings'): void }>()
+
+useReaderDock(player)
 </script>
 
 <template>
@@ -29,7 +37,9 @@ const emit = defineEmits<{ (e: 'open-settings'): void; (e: 'close-settings'): vo
     data-testid="reader__controls"
     class="pointer-events-auto relative mb-(--reader-controls-foot) flex h-(--reader-controls-h) items-center"
   >
+    <scrubber v-if="controls === 'scrubber'" :player="player" :layout="scrubberLayout" />
     <reader-controls
+      v-else
       :player="player"
       :scrubber-layout="scrubberLayout"
       :settings-open="settingsOpen"
@@ -37,6 +47,12 @@ const emit = defineEmits<{ (e: 'open-settings'): void; (e: 'close-settings'): vo
       @close-settings="emit('close-settings')"
     />
   </div>
+
+  <portaled-panel :name="READER_SETTINGS_POPOVER">
+    <div data-testid="reader-dock__settings" class="w-70 max-w-full">
+      <reader-settings :player="player" :show_header="false" />
+    </div>
+  </portaled-panel>
 </template>
 
 <style scoped>
