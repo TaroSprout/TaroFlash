@@ -159,9 +159,18 @@ function onHandleEnter(el: Element, done: () => void) {
 }
 
 .scroll-region[data-reveal='scroll'] > .scroll-region__handle {
+  --thumb-overhang: 1px;
+
+  background-color: transparent;
+
   transition:
     var(--transition),
     opacity 0.2s ease-out;
+}
+
+.scroll-region[data-reveal='scroll'] > .scroll-region__handle::before,
+.scroll-region[data-reveal='scroll'] > .scroll-region__handle::after {
+  display: none;
 }
 
 .scroll-region[data-reveal='scroll']:not(
