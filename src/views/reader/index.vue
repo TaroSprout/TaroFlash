@@ -157,7 +157,7 @@ const show_skeleton = computed(() => phase.value === 'loading')
 
 function primaryPageStyle(page_index: number) {
   const footprint = pageFootprints.value[page_index] ?? 0
-  const bottom = `calc(var(--reader-controls-h) + var(--reader-feather) + ${footprint}px)`
+  const bottom = `calc(var(--reader-controls-h) + var(--reader-controls-foot) + var(--reader-feather) + ${footprint}px)`
 
   return paddingStyle(primary_pad.value, bottom)
 }

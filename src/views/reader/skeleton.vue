@@ -18,7 +18,10 @@ const width = toRef(() => Math.round(reader_width.value))
 const layout = reader_layout ?? useReaderLayout({ width, height, el: viewport })
 
 const primary_style = computed(() =>
-  paddingStyle(layout.value.primary_padding, 'var(--reader-controls-h)')
+  paddingStyle(
+    layout.value.primary_padding,
+    'calc(var(--reader-controls-h) + var(--reader-controls-foot))'
+  )
 )
 const secondary_style = computed(() => paddingStyle(layout.value.secondary_padding))
 const primary_rows_h = computed(() => layout.value.reduced_height - BAND_SKELETON_H)
@@ -68,12 +71,10 @@ onBeforeUnmount(() => observer?.disconnect())
         </div>
       </div>
 
-      <div
-        v-if="width > 0"
-        class="absolute bottom-0 left-0 flex h-(--reader-controls-h) items-center"
-        :style="dockStyle(layout)"
-      >
-        <controls-skeleton />
+      <div v-if="width > 0" class="absolute bottom-0 left-0" :style="dockStyle(layout)">
+        <div class="mb-(--reader-controls-foot) flex h-(--reader-controls-h) items-center">
+          <controls-skeleton />
+        </div>
       </div>
     </div>
   </div>

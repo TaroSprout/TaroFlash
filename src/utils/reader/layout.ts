@@ -39,6 +39,7 @@ export type ReaderLayout = {
   scrubber: 'inline' | 'stacked'
   // The controls' height, and the fade between them and the text above (px).
   controls_h: number
+  controls_foot: number
   feather: number
   band_max: number
   // The width a page's text wraps in.
@@ -61,6 +62,9 @@ export type ReaderLayoutInput = {
 const SINGLE_PAGE_CHROME_SHARE = 0.5
 
 const CONTROLS_H_REM = 3.5
+const TRACK_H_REM = 0.625
+const TIMES_GAP_REM = 0.25
+const TIMES_LINE_H = 23
 const FEATHER_REM: Record<ReaderMode, number> = { phone: 1.25, desktop: 3.5 }
 
 const PAGE_TOP: Record<ReaderScreen, number> = { base: 32, sm: 80, md: 80, lg: 80 }
@@ -161,13 +165,15 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
     0,
     Math.round(page_width - primary_padding.left - primary_padding.right)
   )
-  const full_height = Math.max(0, Math.round(height - top))
-  const reduced_height = Math.max(0, Math.round(height - top - controls_h - feather))
-  const single_share = Math.round(height * SINGLE_PAGE_CHROME_SHARE)
-  const single_band_max = Math.max(0, single_share - controls_h)
-
   const scrubber =
     mode === 'desktop' && measure_width >= INLINE_SCRUBBER_MIN_WIDTH ? 'inline' : 'stacked'
+  const controls_foot = scrubber === 'stacked' ? stackedTimesOverhang(controls_h, rem) : 0
+  const dock_base = controls_h + controls_foot
+
+  const full_height = Math.max(0, Math.round(height - top))
+  const reduced_height = Math.max(0, Math.round(height - top - dock_base - feather))
+  const single_share = Math.round(height * SINGLE_PAGE_CHROME_SHARE)
+  const single_band_max = Math.max(0, single_share - dock_base)
 
   return {
     key: [measure_width, type.text, type.reading, type.reading_inset].join('|'),
@@ -180,12 +186,20 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
     type,
     scrubber,
     controls_h,
+    controls_foot,
     feather,
     band_max: two_page ? reduced_height : single_band_max,
     measure_width,
     full_height,
     reduced_height
   }
+}
+
+function stackedTimesOverhang(controls_h: number, rem: number): number {
+  const below_centre = (TRACK_H_REM / 2 + TIMES_GAP_REM) * rem + TIMES_LINE_H
+  const overhang = Math.ceil(below_centre - controls_h / 2)
+
+  return Math.max(0, overhang)
 }
 
 // The reader's frame below the nav, shared by the reader and its skeleton so the
@@ -209,7 +223,7 @@ export function dockStyle(layout: ReaderLayout) {
 
 /** The custom properties the reader's pages and dock size themselves from. */
 export function readerVars(layout: ReaderLayout) {
-  return `--reader-controls-h: ${layout.controls_h}px; --reader-feather: ${layout.feather}px`
+  return `--reader-controls-h: ${layout.controls_h}px; --reader-controls-foot: ${layout.controls_foot}px; --reader-feather: ${layout.feather}px`
 }
 
 /** A page's padding as an inline style. */

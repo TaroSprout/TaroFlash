@@ -27,7 +27,7 @@ const emit = defineEmits<{ (e: 'open-settings'): void; (e: 'close-settings'): vo
 
   <div
     data-testid="reader__controls"
-    class="pointer-events-auto relative flex h-(--reader-controls-h) items-center"
+    class="pointer-events-auto relative mb-(--reader-controls-foot) flex h-(--reader-controls-h) items-center"
   >
     <reader-controls
       :player="player"
