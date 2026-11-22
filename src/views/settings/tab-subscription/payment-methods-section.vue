@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import LabeledSection from '@/components/layout-kit/labeled-section.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { useChangeCcClick } from './use-change-cc-click'
 import { formatCardExpiry } from '@/utils/billing'
 

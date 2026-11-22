@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { useI18n } from 'vue-i18n'
 
 const emit = defineEmits<{

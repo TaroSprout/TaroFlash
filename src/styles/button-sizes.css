@@ -11,6 +11,9 @@
   --btn-gap: 10px;
   --btn-padding-y: 14px;
   --btn-padding-x: 24px;
+  --btn-vertical-padding-y: 27px;
+  --btn-vertical-padding-x: 4px;
+  --btn-vertical-gap: 18px;
   --btn-height: 50px;
   --icon-size: 18px;
 
@@ -26,6 +29,9 @@
   --btn-gap: 6px;
   --btn-padding-y: 10px;
   --btn-padding-x: 20px;
+  --btn-vertical-padding-y: 24px;
+  --btn-vertical-padding-x: 4px;
+  --btn-vertical-gap: 16px;
   --btn-height: 45px;
   --icon-size: 20px;
 
@@ -41,6 +47,9 @@
   --btn-gap: 8px;
   --btn-padding-y: 6px;
   --btn-padding-x: 14px;
+  --btn-vertical-padding-y: 21px;
+  --btn-vertical-padding-x: 4px;
+  --btn-vertical-gap: 14px;
   --btn-height: 40px;
   --icon-size: 18px;
 
@@ -56,6 +65,9 @@
   --btn-gap: 8px;
   --btn-padding-y: 4px;
   --btn-padding-x: 12px;
+  --btn-vertical-padding-y: 16px;
+  --btn-vertical-padding-x: 3px;
+  --btn-vertical-gap: 11px;
   --icon-size: 16px;
   --btn-height: 30px;
 

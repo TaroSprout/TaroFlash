@@ -5,7 +5,7 @@ export type { DropdownOption } from './types'
 <script setup lang="ts">
 import { computed, ref, useAttrs, useTemplateRef } from 'vue'
 import type { Placement } from '@floating-ui/vue'
-import UiButton, { type ButtonProps } from '../button.vue'
+import UiButton, { type ButtonProps } from '../button/index.vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import { OverlayLayer, type PlacementOption } from '@/overlay'
 import DropdownCaret from './caret.vue'

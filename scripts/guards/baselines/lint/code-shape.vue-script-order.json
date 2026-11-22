@@ -11,7 +11,7 @@
   "src/components/layout-kit/paged-window/index.vue": 4,
   "src/components/layout-kit/stage/index.vue": 1,
   "src/components/member/member-card.vue": 2,
-  "src/components/ui-kit/button.vue": 1,
+  "src/components/ui-kit/button/index.vue": 1,
   "src/components/ui-kit/dropdown-button/index.vue": 1,
   "src/components/ui-kit/select-menu.vue": 2,
   "src/components/ui-kit/spinbox/index.vue": 1,

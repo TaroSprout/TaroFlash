@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ToolbarBase from '@/views/deck/mode-toolbar/toolbar-base.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiTag from '@/components/ui-kit/tag.vue'
 import UiOptionsPanel, { type OptionsPanelEntry } from '@/components/ui-kit/options-panel/index.vue'
 import { computed, useTemplateRef } from 'vue'

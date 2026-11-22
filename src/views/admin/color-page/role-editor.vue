@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Mode, RoleName, StationName } from './catalog'
 import { injectColorTuner } from './use-color-tuner'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiSelectMenu from '@/components/ui-kit/select-menu.vue'
 
 type RoleEditorProps = {

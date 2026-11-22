@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiIcon from '@/components/ui-kit/icon.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { NOTICE_ICON, NOTICE_PALETTE } from './state-config'
 import { useSwipeDismiss } from './use-swipe-dismiss'
 import { usePausableTimer } from './use-pausable-timer'

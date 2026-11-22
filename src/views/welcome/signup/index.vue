@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import SignupForm from './form.vue'
 import { useSignupActions } from '@/composables/auth'
 import { useI18n } from 'vue-i18n'

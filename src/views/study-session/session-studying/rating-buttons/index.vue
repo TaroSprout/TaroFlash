@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import SimpleRatingButtons from './simple.vue'
 import AdvancedRatingButtons from './advanced.vue'
 import { useInjectedStudySessionController } from '@/views/study-session/composables/session-controller'

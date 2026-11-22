@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import type { useSubscriptionQuery } from '@/api/billing'
 import { useUpgradeClick } from './use-upgrade-click'
 

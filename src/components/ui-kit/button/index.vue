@@ -2,6 +2,7 @@
 import { computed, useSlots } from 'vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import UiTooltip from '@/components/ui-kit/tooltip.vue'
+import ButtonBadge from './badge.vue'
 import { useStagedTap } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import type { SfxOptions } from '@/sfx/roles'
@@ -40,6 +41,7 @@ export type ButtonProps = {
   // used to surface a validation error when the user clicks a blocked action.
   clickWhenDisabled?: boolean
   badge?: number | string
+  badgeOverflow?: boolean
 }
 
 const {
@@ -58,7 +60,8 @@ const {
   tapAnimate = false,
   disabled = false,
   clickWhenDisabled = false,
-  badge
+  badge,
+  badgeOverflow = false
 } = defineProps<ButtonProps>()
 
 // The button owns its action: consumers listen on @press, not native @click, so
@@ -154,13 +157,12 @@ function onClick(e: MouseEvent) {
       <div v-if="!iconOnly" class="btn-label" data-testid="ui-kit-button__label">
         <slot></slot>
       </div>
-      <span
+      <button-badge
         v-if="badge !== undefined"
-        data-testid="ui-kit-button__badge"
-        class="rounded-full px-2 bg-(--btn-text-color) text-(--btn-bg-color)"
-      >
-        {{ badge }}
-      </span>
+        :value="badge"
+        :overflow="badgeOverflow"
+        :vertical="vertical"
+      />
       <ui-icon
         v-if="iconRight"
         data-testid="ui-kit-button__icon-right"
@@ -381,21 +383,15 @@ function onClick(e: MouseEvent) {
 
 .ui-kit-btn.ui-kit-btn--vertical {
   height: auto;
+  min-height: calc(var(--btn-height) * 2);
+  width: var(--btn-height);
+  aspect-ratio: auto;
 }
 
 .ui-kit-btn--vertical .btn-content {
   flex-direction: column;
-  padding: var(--btn-padding-x) var(--btn-padding-y);
-}
-
-.ui-kit-btn.ui-kit-btn--icon-only.ui-kit-btn--vertical {
-  width: max-content;
-  min-width: var(--btn-height);
-  aspect-ratio: auto;
-}
-
-.ui-kit-btn--icon-only.ui-kit-btn--vertical .btn-content {
-  padding: var(--btn-padding);
+  gap: var(--btn-vertical-gap);
+  padding: var(--btn-vertical-padding-y) var(--btn-vertical-padding-x);
 }
 
 .ui-kit-btn .btn-trailing {

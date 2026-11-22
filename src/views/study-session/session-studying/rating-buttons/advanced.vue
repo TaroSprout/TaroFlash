@@ -2,7 +2,7 @@
 import { computed, useTemplateRef } from 'vue'
 import { type Grade, Rating } from 'ts-fsrs'
 import { useI18n } from 'vue-i18n'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiButtonGroup, { type ButtonGroupOption } from '@/components/ui-kit/button-group.vue'
 import { useColumnWidth } from '@/composables/ui'
 import { usePrimedGrade } from '../card/primed-grade-context'

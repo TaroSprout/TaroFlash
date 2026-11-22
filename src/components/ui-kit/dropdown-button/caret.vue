@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
-import { type ButtonProps } from '../button.vue'
+import { type ButtonProps } from '../button/index.vue'
 import { flipEnter, flipLeave } from '@/utils/animations/flip'
 
 type DropdownCaretProps = {

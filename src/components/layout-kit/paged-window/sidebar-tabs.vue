@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import type { SfxOptions } from '@/sfx/roles'
 import uid from '@/utils/uid'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import type { Page } from './index.vue'
 

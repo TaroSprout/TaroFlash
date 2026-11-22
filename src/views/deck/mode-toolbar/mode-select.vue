@@ -2,7 +2,7 @@
 import ToolbarBase from './toolbar-base.vue'
 import PageSettings from './page-settings.vue'
 import SearchBar from '@/views/deck/search-bar.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiTag from '@/components/ui-kit/tag.vue'
 import { useI18n } from 'vue-i18n'
 import { useBulkActions } from '@/views/deck/composables'

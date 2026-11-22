@@ -13,7 +13,7 @@ import { useNoticeStore } from '@/stores/notice-store'
 import { useAlert } from '@/composables/alert'
 import { openModal, useLayerContext } from '@/overlay'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import LessonCard from '@/views/audio-reader/lesson-card.vue'
 import { isLessonReadable } from '@/utils/lesson/status'
 

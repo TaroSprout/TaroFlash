@@ -5,7 +5,7 @@ import { defineComponent, h, useAttrs } from 'vue'
 import PendingDeletionNotice from '@/views/app-shell/pending-deletion-notice.vue'
 import NoticePanel from '@/components/ui-kit/notice/panel.vue'
 import NoticeToast from '@/components/ui-kit/notice/toast.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { useNoticeStore } from '@/stores/notice-store'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 

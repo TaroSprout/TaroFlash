@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
+import '@/styles/main.css'
 
 const { coarseRef, mockEmitSfx, mockPlayButtonTap, mockPlayButtonSweep } = vi.hoisted(() => {
   function resolvedHandle() {
@@ -38,7 +39,7 @@ vi.mock('@/sfx/bus', () => ({
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
 import { motionStoreStub } from '@tests/fixtures/motion'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiTooltip from '@/components/ui-kit/tooltip.vue'
 
 function makeHandle() {
@@ -78,7 +79,7 @@ function mountButtonWithSlots(props = {}, slots = {}) {
   return shallowMount(UiButton, {
     props,
     slots,
-    global: { stubs: { UiTooltip: UiTooltipSlotStub } }
+    global: { stubs: { UiTooltip: UiTooltipSlotStub, ButtonBadge: false } }
   })
 }
 
@@ -634,7 +635,7 @@ describe('UiButton', () => {
     test('clickWhenDisabled=true with disabled=true lets the click propagate to the handler', async () => {
       const wrapper = shallowMount(UiButton, {
         props: { disabled: true, clickWhenDisabled: true },
-        global: { stubs: { UiTooltip: UiTooltipSlotStub } }
+        global: { stubs: { UiTooltip: UiTooltipSlotStub, ButtonBadge: false } }
       })
       const event = new MouseEvent('click', { bubbles: true, cancelable: true })
       const stopSpy = vi.spyOn(event, 'stopImmediatePropagation')
@@ -650,7 +651,7 @@ describe('UiButton', () => {
     test('disabled=true without clickWhenDisabled swallows the click (calls preventDefault)', async () => {
       const wrapper = shallowMount(UiButton, {
         props: { disabled: true, clickWhenDisabled: false },
-        global: { stubs: { UiTooltip: UiTooltipSlotStub } }
+        global: { stubs: { UiTooltip: UiTooltipSlotStub, ButtonBadge: false } }
       })
       const event = new MouseEvent('click', { bubbles: true, cancelable: true })
       const preventSpy = vi.spyOn(event, 'preventDefault')
@@ -666,7 +667,7 @@ describe('UiButton', () => {
       const wrapper = shallowMount(UiButton, {
         props: { disabled: true, clickWhenDisabled: true },
         attrs: { onClick: vi.fn() },
-        global: { stubs: { UiTooltip: UiTooltipSlotStub } }
+        global: { stubs: { UiTooltip: UiTooltipSlotStub, ButtonBadge: false } }
       })
       wrapper
         .find('[data-testid="ui-kit-button"]')
@@ -685,7 +686,7 @@ describe('UiButton — vertical', () => {
     wrapper = shallowMount(UiButton, {
       props: { iconLeft: 'plus', ...props },
       slots: { default: 'Label' },
-      global: { stubs: { UiTooltip: UiTooltipSlotStub } },
+      global: { stubs: { UiTooltip: UiTooltipSlotStub, ButtonBadge: false } },
       attachTo: document.body
     })
 
@@ -711,29 +712,23 @@ describe('UiButton — vertical', () => {
     expect(style.aspectRatio).toBe('1 / 1')
   })
 
-  test('a vertical icon-only button gives up the square so a badge can widen it', () => {
+  test('a vertical icon-only button keeps the square width however wide the badge is', () => {
+    mountVertical({ iconOnly: true })
+    const square = wrapper.get('[data-testid="ui-kit-button"]').element.getBoundingClientRect()
+    wrapper.unmount()
+
     mountVertical({ iconOnly: true, vertical: true, badge: '9999999+' })
     const element = wrapper.get('[data-testid="ui-kit-button"]').element
-    const wide = element.getBoundingClientRect().width
-    const aspect_ratio = getComputedStyle(element).aspectRatio
-    wrapper.unmount()
 
-    mountVertical({ iconOnly: true })
-    const square = wrapper.get('[data-testid="ui-kit-button"]').element.getBoundingClientRect()
-
-    expect(aspect_ratio).toBe('auto')
-    expect(wide).toBeGreaterThan(square.width)
+    expect(element.getBoundingClientRect().width).toBe(square.width)
   })
 
-  test('a vertical icon-only button never narrows below the square width', () => {
-    mountVertical({ iconOnly: true })
-    const square = wrapper.get('[data-testid="ui-kit-button"]').element.getBoundingClientRect()
-    wrapper.unmount()
+  test('a vertical icon-only button with no badge is at least twice as tall as it is wide', () => {
+    mountVertical({ iconOnly: true, vertical: true })
 
-    mountVertical({ iconOnly: true, vertical: true, badge: 1 })
-    const element = wrapper.get('[data-testid="ui-kit-button"]').element
+    const rect = wrapper.get('[data-testid="ui-kit-button"]').element.getBoundingClientRect()
 
-    expect(element.getBoundingClientRect().width).toBeGreaterThanOrEqual(square.width)
+    expect(rect.height).toBeGreaterThanOrEqual(rect.width * 2)
   })
 
   test('a vertical icon-only button stacks the icon above the badge', () => {
@@ -753,13 +748,13 @@ describe('UiButton — vertical', () => {
     )
   })
 
-  test('a vertical icon-only button pads its content evenly rather than by the label axes', () => {
+  test('a vertical icon-only button pads its content tighter sideways than vertically', () => {
     mountVertical({ iconOnly: true, vertical: true, badge: 4 })
 
     const content = wrapper.get('[data-testid="ui-kit-button__content"]')
     const style = getComputedStyle(content.element)
 
-    expect(style.paddingTop).toBe(style.paddingLeft)
+    expect(parseFloat(style.paddingLeft)).toBeLessThan(parseFloat(style.paddingTop))
   })
 
   test('lays the content out in a row by default', () => {
@@ -793,6 +788,36 @@ describe('UiButton — badge', () => {
     const wrapper = mountButtonWithSlots({}, { default: 'Label' })
 
     expect(badge(wrapper).exists()).toBe(false)
+  })
+
+  test('carries the badge class', () => {
+    const wrapper = mountButtonWithSlots({ badge: 3 }, { default: 'Label' })
+
+    expect(badge(wrapper).classes()).toContain('btn-badge')
+  })
+
+  test('draws no overflow flag by default', () => {
+    const wrapper = mountButtonWithSlots({ badge: 99 }, { default: 'Label' })
+
+    expect(wrapper.find('[data-testid="ui-kit-button__badge-overflow"]').exists()).toBe(false)
+  })
+
+  test('draws no overflow flag when the flag is false', () => {
+    const wrapper = mountButtonWithSlots({ badge: 99, badgeOverflow: false }, { default: 'Label' })
+
+    expect(wrapper.find('[data-testid="ui-kit-button__badge-overflow"]').exists()).toBe(false)
+  })
+
+  test('draws the overflow flag when flagged', () => {
+    const wrapper = mountButtonWithSlots({ badge: 99, badgeOverflow: true }, { default: 'Label' })
+
+    expect(wrapper.get('[data-testid="ui-kit-button__badge-overflow"]').text()).toBe('+')
+  })
+
+  test('draws no overflow flag when flagged but there is no badge', () => {
+    const wrapper = mountButtonWithSlots({ badgeOverflow: true }, { default: 'Label' })
+
+    expect(wrapper.find('[data-testid="ui-kit-button__badge-overflow"]').exists()).toBe(false)
   })
 
   test('is drawn when icon-only', () => {

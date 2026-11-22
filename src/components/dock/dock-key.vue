@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiDropdownButton, {
   type DropdownOption
 } from '@/components/ui-kit/dropdown-button/index.vue'
@@ -31,7 +31,13 @@ const is_main = computed(() => dock_slot.kind === 'key' && !!dock_slot.main)
 
 const is_icon_only = computed(() => vertical || !is_main.value || !!dock_key.value?.icon_only)
 
-const is_vertical = computed(() => vertical && dock_key.value?.badge !== undefined)
+const is_vertical = computed(
+  () => vertical && (is_main.value || dock_key.value?.badge !== undefined)
+)
+
+const is_badge_capped = computed(() => vertical && (dock_key.value?.badge ?? 0) > 99)
+
+const badge_value = computed(() => (is_badge_capped.value ? 99 : dock_key.value?.badge))
 
 const menu_options = computed<DropdownOption[]>(() => {
   if (dock_slot.kind !== 'more') return []
@@ -109,7 +115,8 @@ function onPick(option: DropdownOption) {
       :data-palette="dock_key.palette"
       :disabled="dock_key.disabled"
       :loading="dock_key.loading"
-      :badge="dock_key.badge"
+      :badge="badge_value"
+      :badge-overflow="is_badge_capped"
       :aria-label="dock_key.aria_label ?? dock_key.label"
       @press="onPress"
     >
