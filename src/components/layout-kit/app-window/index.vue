@@ -84,30 +84,7 @@ const header_bindings = computed(() =>
 
 const showHeader = computed(() => Boolean(slots.header || slots['header-content'] || title))
 
-const has_sidebar = computed(() => Boolean(slots.sidebar))
-const rail_claimed = computed(() => Boolean(slots.rail) && !span_rail)
 const main_column_class = computed(() => (span_rail ? 'col-span-full' : 'col-start-1'))
-
-const header_corner_class = computed(() =>
-  windowCornerClass({ top_left: !has_sidebar.value, top_right: true })
-)
-
-const body_corner_class = computed(() =>
-  windowCornerClass({
-    top_left: !showHeader.value && !has_sidebar.value,
-    top_right: !showHeader.value && !rail_claimed.value,
-    bottom_left: !slots.footer && !has_sidebar.value,
-    bottom_right: !slots.footer && !rail_claimed.value
-  })
-)
-
-const footer_corner_class = computed(() =>
-  windowCornerClass({ bottom_left: !has_sidebar.value, bottom_right: !rail_claimed.value })
-)
-
-const rail_surface_corner_class = computed(() =>
-  windowCornerClass({ top_right: !showHeader.value, bottom_right: true })
-)
 
 const root_style = computed(() => ({
   ...(window_px ? { '--window-px': window_px } : {}),
@@ -115,6 +92,35 @@ const root_style = computed(() => ({
     ? { '--window-header-depth': WINDOW_HEADER_DEPTH[header_border] }
     : {})
 }))
+
+function hasSidebar() {
+  return Boolean(slots.sidebar)
+}
+
+function railClaimed() {
+  return Boolean(slots.rail) && !span_rail
+}
+
+function headerCornerClass() {
+  return windowCornerClass({ top_left: !hasSidebar(), top_right: true })
+}
+
+function bodyCornerClass() {
+  return windowCornerClass({
+    top_left: !showHeader.value && !hasSidebar(),
+    top_right: !showHeader.value && !railClaimed(),
+    bottom_left: !slots.footer && !hasSidebar(),
+    bottom_right: !slots.footer && !railClaimed()
+  })
+}
+
+function footerCornerClass() {
+  return windowCornerClass({ bottom_left: !hasSidebar(), bottom_right: !railClaimed() })
+}
+
+function railSurfaceCornerClass() {
+  return windowCornerClass({ top_right: !showHeader.value, bottom_right: true })
+}
 </script>
 
 <template>
@@ -163,7 +169,7 @@ const root_style = computed(() => ({
               :class="[
                 'col-span-full grid grid-cols-subgrid pt-11.5 pb-14 bg-(--color-accent) text-(--color-on-accent) relative z-10 overlay-downgrade-flush:h-[calc(var(--header-height)+32px)] overlay-downgrade-flush:pt-[env(safe-area-inset-top)] overlay-downgrade-flush:pb-[32px]',
                 header_border_class,
-                header_corner_class
+                headerCornerClass()
               ]"
             >
               <div
@@ -190,7 +196,7 @@ const root_style = computed(() => ({
           data-testid="app-window__rail-surface"
           aria-hidden="true"
           class="col-start-2 row-[2/-1] bg-surface"
-          :class="rail_surface_corner_class"
+          :class="railSurfaceCornerClass()"
         ></div>
 
         <div
@@ -199,7 +205,7 @@ const root_style = computed(() => ({
           :data-scroll-body="scroll_body || undefined"
           :data-window-edge="slots.footer ? undefined : 'bottom'"
           class="scroll-hidden relative row-start-2 min-h-0 bg-surface overlay-downgrade-flush:pl-(--content-start) overlay-downgrade-flush:pr-(--content-end)"
-          :class="[main_column_class, body_corner_class]"
+          :class="[main_column_class, bodyCornerClass()]"
         >
           <scroll-region
             v-if="scroll_body"
@@ -218,7 +224,7 @@ const root_style = computed(() => ({
           data-testid="app-window__footer"
           data-column="window"
           class="bg-surface relative z-20 row-start-3 overlay-downgrade-flush:pl-(--content-start) overlay-downgrade-flush:pr-(--content-end)"
-          :class="[main_column_class, footer_corner_class]"
+          :class="[main_column_class, footerCornerClass()]"
         >
           <slot name="footer"></slot>
         </div>
