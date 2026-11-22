@@ -173,6 +173,11 @@ function onHandleEnter(el: Element, done: () => void) {
   display: none;
 }
 
+.scroll-region[data-gutter='outside'] > .scroll-region__reveal-strip {
+  right: calc(-1 * var(--scroll-gutter));
+  width: calc(1rem + var(--scroll-gutter));
+}
+
 .scroll-region[data-reveal='scroll']:not(
     [data-scrolling='true'],
     :hover,
