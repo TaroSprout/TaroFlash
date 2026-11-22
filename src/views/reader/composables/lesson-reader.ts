@@ -3,7 +3,6 @@ import {
   onScopeDispose,
   ref,
   shallowRef,
-  toValue,
   useTemplateRef,
   watch,
   type InjectionKey,
@@ -72,8 +71,7 @@ function sameMatches(prev: Map<number, CardMatch>, next: Map<number, CardMatch>)
 export function useLessonReader(id: MaybeRefOrGetter<number>) {
   const notice = useNoticeStore()
 
-  const lesson_id = computed(() => toValue(id))
-  const { data: lesson, error, refetch } = useLessonQuery(lesson_id)
+  const { data: lesson, error, refetch } = useLessonQuery(id)
 
   // The sentences, built straight from the stored rows. Held in a shallowRef that
   // only takes a refetch which changed something, so polling a lesson still being
@@ -85,43 +83,22 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
   // keeps the page on screen through it rather than starting over.
   const revision = ref(0)
   let shown_lesson: number | undefined
-
-  watch(
-    () => lesson.value?.sentences ?? [],
-    (rows) => {
-      const same_lesson = shown_lesson === lesson.value?.id
-      shown_lesson = lesson.value?.id
-      const next = sentencesFromRows(rows)
-      const next_chapters = chapterStarts(rows)
-      const unchanged =
-        sameSentences(sentences.value, next) && sameSet(chapter_starts.value, next_chapters)
-
-      if (unchanged) return
-
-      if (same_lesson && sentences.value.length && next.length) revision.value++
-      sentences.value = next
-      chapter_starts.value = next_chapters
-    },
-    { immediate: true }
-  )
-
-  // Flat, in book order: a word's index is its position here.
-  const words = computed(() => sentences.value.flatMap((sentence) => sentence.words))
-
-  // While the worker is still enriching the lesson, refetch it so its
-  // translations, readings, paragraphs and chapters appear as they land.
   let poll_timer: ReturnType<typeof setInterval> | undefined
-  watch(
-    () => lesson.value?.status === 'processing',
-    (enriching) => {
-      clearInterval(poll_timer)
-      if (enriching) poll_timer = setInterval(() => refetch(), ENRICH_POLL_MS)
-    },
-    { immediate: true }
-  )
-  onScopeDispose(() => clearInterval(poll_timer))
 
   const { paragraph_density, playback_rate: saved_playback_rate } = useReaderPrefs()
+  const { data: card_index } = useMemberCardIndexQuery()
+  const { data: decks } = useMemberDecksQuery()
+  const matches = shallowRef<Map<number, CardMatch>>(new Map())
+
+  const audio_el = useTemplateRef<HTMLAudioElement>('audio')
+  const player = useAudioPlayer(audio_el)
+  player.setPlaybackRate(saved_playback_rate.value)
+  useLessonNowPlaying(player, lesson)
+
+  const selection = ref<TermSelection | null>(null)
+  const popover_open = ref(false)
+
+  const words = computed(() => sentences.value.flatMap((sentence) => sentence.words))
 
   // Group sentences into paragraphs at the member's chosen density and fold each
   // group into one rendered block. A chapter's first sentence always begins a
@@ -137,14 +114,7 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
     return groups.map(mergeSentencesToParagraph)
   })
 
-  // The member-wide card index, mapped to normalized term → decks. Fetched once
-  // and reused across lessons; absent until it loads, so matches start empty.
-  const { data: card_index } = useMemberCardIndexQuery()
   const card_terms = computed(() => buildCardTermMap(card_index.value ?? []))
-
-  // Decks are already in cache for this page (the add-card control reads them);
-  // reuse them to colour each highlight by its owning deck's cover.
-  const { data: decks } = useMemberDecksQuery()
 
   const flat_words = computed(() => paragraphs.value.flatMap((p) => p.words))
 
@@ -159,36 +129,9 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
   // not total word count.
   const themed_matches = computed(() => raw_matches.value.map(themeMatch))
 
-  // Stable shallowRef: only emits a new Map when the match content actually
-  // changes. Guards against same-content refetch arrays producing a new Map
-  // reference that would retrigger painting matched words across the full
-  // transcript.
-  const matches = shallowRef<Map<number, CardMatch>>(new Map())
-  watch(
-    () => matchesByWord(themed_matches.value),
-    (next) => {
-      if (sameMatches(matches.value, next)) return
-
-      matches.value = next
-    },
-    { immediate: true }
-  )
-
   const audio_path = computed(() => lesson.value?.audio_path)
   const { data: audio_url } = useLessonAudioUrlQuery(audio_path)
-
-  const audio_el = useTemplateRef<HTMLAudioElement>('audio')
-  const player = useAudioPlayer(audio_el)
   const { active_index: active_word } = useTranscriptSync(words, player.current_time)
-
-  // Speed persists across lessons: seed the player from the saved rate, write changes back.
-  player.setPlaybackRate(saved_playback_rate.value)
-  watch(player.playback_rate, (rate) => (saved_playback_rate.value = rate))
-
-  useLessonNowPlaying(player, lesson)
-
-  const selection = ref<TermSelection | null>(null)
-  const popover_open = ref(false)
 
   // The decks already holding the open term — empty when it isn't a card yet.
   // Drives the term panel's add-button state regardless of how the term was
@@ -197,9 +140,7 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
     selection.value ? decksForTerm(card_terms.value, selection.value.term) : []
   )
 
-  watch(error, (err) => {
-    if (err) notice.error('lesson-reader.load-error')
-  })
+  onScopeDispose(() => clearInterval(poll_timer))
 
   // Colour a match by the cover of the first of its decks in the member's list:
   // a single-deck term gets that deck, a multi-deck term a deterministic home.
@@ -275,6 +216,50 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
 
     player.playClip(start, end)
   }
+
+  watch(
+    () => lesson.value?.sentences ?? [],
+    (rows) => {
+      const same_lesson = shown_lesson === lesson.value?.id
+      shown_lesson = lesson.value?.id
+      const next = sentencesFromRows(rows)
+      const next_chapters = chapterStarts(rows)
+      const unchanged =
+        sameSentences(sentences.value, next) && sameSet(chapter_starts.value, next_chapters)
+
+      if (unchanged) return
+
+      if (same_lesson && sentences.value.length && next.length) revision.value++
+      sentences.value = next
+      chapter_starts.value = next_chapters
+    },
+    { immediate: true }
+  )
+
+  watch(
+    () => lesson.value?.status === 'processing',
+    (enriching) => {
+      clearInterval(poll_timer)
+      if (enriching) poll_timer = setInterval(() => refetch(), ENRICH_POLL_MS)
+    },
+    { immediate: true }
+  )
+
+  watch(
+    () => matchesByWord(themed_matches.value),
+    (next) => {
+      if (sameMatches(matches.value, next)) return
+
+      matches.value = next
+    },
+    { immediate: true }
+  )
+
+  watch(player.playback_rate, (rate) => (saved_playback_rate.value = rate))
+
+  watch(error, (err) => {
+    if (err) notice.error('lesson-reader.load-error')
+  })
 
   return {
     lesson,

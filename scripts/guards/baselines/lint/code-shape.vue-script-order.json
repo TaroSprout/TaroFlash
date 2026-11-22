@@ -36,8 +36,6 @@
   "src/views/reader/book-measure.vue": 4,
   "src/views/reader/composables/audio-player.ts": 9,
   "src/views/reader/composables/book-measure.ts": 12,
-  "src/views/reader/composables/lesson-reader.ts": 32,
-  "src/views/reader/index.vue": 25,
   "src/views/reader/page-strip.vue": 2,
   "src/views/settings/account-access/account-access-content.vue": 3,
   "src/views/settings/index.vue": 1,
