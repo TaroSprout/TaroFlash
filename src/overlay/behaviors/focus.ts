@@ -1,5 +1,6 @@
 import { onScopeDispose, watch } from 'vue'
 import { focusContentArea } from '@/layout-context'
+import { isRendered } from '@/platform/rendered'
 import { useOverlayStore } from '../stack'
 import type { Layer } from '../types'
 
@@ -15,14 +16,10 @@ const FOCUSABLE = [
   '[tabindex]:not([tabindex="-1"])'
 ].join(',')
 
-function isShowing(el: HTMLElement | undefined): el is HTMLElement {
-  return !!el && el.isConnected && el.getClientRects().length > 0
-}
-
 function focusables(root: HTMLElement): HTMLElement[] {
   const nodes = root.querySelectorAll<HTMLElement>(FOCUSABLE)
   const all = Array.from(nodes)
-  return all.filter((el) => !el.closest('[inert]') && el.getClientRects().length > 0)
+  return all.filter((el) => !el.closest('[inert]') && isRendered(el))
 }
 
 function focusWithin(root: HTMLElement) {
@@ -60,7 +57,7 @@ function focusParkedOn(held_focus: WeakMap<HTMLElement, HTMLElement>, surface: H
 }
 
 function trapTab(e: KeyboardEvent, surface: HTMLElement | undefined) {
-  if (!isShowing(surface)) return
+  if (!isRendered(surface)) return
 
   const items = focusables(surface)
 
@@ -90,17 +87,17 @@ function returnFocus(
 
   const opener = layer.opener?.()
 
-  if (isShowing(opener)) return focusWithin(opener)
+  if (isRendered(opener)) return focusWithin(opener)
 
   const host = store.find(layer.host)?.surface
 
-  if (isShowing(host)) return focusWithin(host)
+  if (isRendered(host)) return focusWithin(host)
 
   focusContentArea()
 }
 
 function reclaimFocus(held_focus: WeakMap<HTMLElement, HTMLElement>, surface: HTMLElement) {
-  if (!isShowing(surface)) return
+  if (!isRendered(surface)) return
   if (focusDroppedFrom(held_focus, surface)) return focusWithin(surface)
   if (!focusParkedOn(held_focus, surface)) return
 
