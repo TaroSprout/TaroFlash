@@ -1,0 +1,112 @@
+import '@/styles/main.css'
+import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { mount } from '@vue/test-utils'
+import { defineComponent, h, useAttrs } from 'vue'
+
+const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { ref: null } }))
+vi.mock('@/layout-context/context', async (importOriginal) => {
+  const actual = await importOriginal()
+  const { shallowRef } = await import('vue')
+  layoutAnswer.ref = shallowRef(null)
+  return { ...actual, useLayoutContext: () => ({ answer: layoutAnswer.ref }) }
+})
+
+const DeckThumbnailStub = defineComponent({
+  name: 'DeckThumbnail',
+  inheritAttrs: false,
+  setup() {
+    const attrs = useAttrs()
+    return () => h('div', { ...attrs, 'data-testid': 'deck-thumbnail-stub' })
+  }
+})
+
+const ActionsStub = defineComponent({
+  name: 'Actions',
+  setup: () => () => h('div', { 'data-testid': 'actions-stub' })
+})
+
+import DeckHero from '@/views/deck/deck-hero/index.vue'
+import { computedStyleOf } from '@tests/helpers/computed-style'
+
+const STACKED_MODES = ['side-dock', 'bottom-dock']
+
+let host
+let wrapper
+
+function mountHero(layout_mode) {
+  layoutAnswer.ref.value = { layout_mode }
+  host = document.createElement('div')
+  host.dataset.layoutMode = layout_mode
+  document.body.appendChild(host)
+  wrapper = mount(DeckHero, {
+    props: { deck: { id: 1, title: 'd', description: 'a description', card_count: 10 } },
+    attachTo: host,
+    global: {
+      stubs: {
+        DeckThumbnail: DeckThumbnailStub,
+        Actions: ActionsStub,
+        UiButton: true,
+        BulkActions: true,
+        ImportPanel: true
+      }
+    }
+  })
+}
+
+function unmountHero() {
+  wrapper?.unmount()
+  host?.remove()
+  wrapper = undefined
+  host = undefined
+}
+
+afterEach(unmountHero)
+
+describe('deck-hero layout', () => {
+  test.each(STACKED_MODES)('%s stacks the hero as a centred column', (mode) => {
+    mountHero(mode)
+    const style = computedStyleOf(wrapper, 'deck-hero')
+    expect(style.flexDirection).toBe('column')
+    expect(style.alignItems).toBe('center')
+    expect(style.rowGap).toBe('24px')
+  })
+
+  test.each(STACKED_MODES)('%s renders the cover at card-w-md width', (mode) => {
+    mountHero(mode)
+    expect(computedStyleOf(wrapper, 'deck-thumbnail-stub').width).toBe('260px')
+  })
+
+  test.each(STACKED_MODES)('%s centres the details and description', (mode) => {
+    mountHero(mode)
+    expect(computedStyleOf(wrapper, 'deck-hero__details').alignItems).toBe('center')
+    expect(computedStyleOf(wrapper, 'overview-panel__description').textAlign).toBe('center')
+  })
+
+  test('side-dock renders every hero section the same as bottom-dock', () => {
+    const ids = [
+      'deck-hero',
+      'deck-hero__details-wrap',
+      'deck-thumbnail-stub',
+      'deck-hero__details'
+    ]
+    const read = (mode) => {
+      mountHero(mode)
+      const result = ids.map((id) => {
+        const s = computedStyleOf(wrapper, id)
+        return [s.flexDirection, s.alignItems, s.width, s.maxWidth, s.minWidth, s.rowGap, s.flex]
+      })
+      unmountHero()
+      return result
+    }
+    expect(read('side-dock')).toEqual(read('bottom-dock'))
+  })
+
+  test('desktop keeps the left-aligned column', () => {
+    mountHero('desktop')
+    expect(computedStyleOf(wrapper, 'deck-hero').flexDirection).toBe('column')
+    expect(computedStyleOf(wrapper, 'deck-hero').alignItems).toBe('flex-start')
+    expect(computedStyleOf(wrapper, 'deck-hero__details').alignItems).toBe('flex-start')
+    expect(computedStyleOf(wrapper, 'overview-panel__description').textAlign).toBe('left')
+    expect(computedStyleOf(wrapper, 'deck-thumbnail-stub').width).toBe('260px')
+  })
+})
