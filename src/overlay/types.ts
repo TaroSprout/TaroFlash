@@ -21,7 +21,7 @@ export type AnchoredPlacement = {
   fit_viewport?: boolean
 }
 
-export type DockedSide = 'left' | 'above'
+export type DockedSide = 'left' | 'above' | 'over'
 
 export type DockedPlacement = {
   kind: 'docked'

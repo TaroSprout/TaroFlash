@@ -16,16 +16,25 @@ const NO_CLEARANCE: DockPopoverClearance = Object.freeze({ beside: 0, above: 0 }
 
 const FLOATING_SIDES: Record<DockedSide, Placement> = {
   left: 'left-end',
-  above: 'top-end'
+  above: 'top-end',
+  over: 'bottom-end'
 }
 
 export const DOCKED_SURFACE_CLASS =
   'pointer-events-auto flex flex-col origin-bottom-right max-w-[calc(100vw-48px)] screen-fit-height'
 
 function dockedMiddleware(side: DockedSide | undefined, beside: number): Middleware[] {
+  if (side === 'over') return overMiddleware()
+
   const gap = side === 'left' ? beside : 0
 
   return [offset(gap), shift({ padding: SCREEN_EDGE })]
+}
+
+function overMiddleware(): Middleware[] {
+  const cover = offset(({ rects }) => -rects.reference.height)
+
+  return [cover, shift({ mainAxis: false, crossAxis: true })]
 }
 
 export function useDockedPlacement(

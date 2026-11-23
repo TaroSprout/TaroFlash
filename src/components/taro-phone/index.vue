@@ -24,7 +24,7 @@ const { answer } = useLayoutContext()
 const store = useTaroPhoneStore()
 const phone_base = useTemplateRef<InstanceType<typeof TaroPhoneBase>>('phone-base')
 const phone_sm = useTemplateRef<InstanceType<typeof TaroPhoneSm>>('phone-sm')
-const popover = useDockPopover('taro-phone', panelElement)
+const popover = useDockPopover('taro-phone', panelElement, { covers_key: true })
 useDockPopoverOpener('taro-phone', smallPhoneElement)
 
 const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')

@@ -9,12 +9,21 @@ import {
   type MaybeRefOrGetter,
   type Ref
 } from 'vue'
-import { useOverlayStore, DEFAULT_CLOSES_ON, type DockedPlacement } from '@/overlay'
+import {
+  useOverlayStore,
+  DEFAULT_CLOSES_ON,
+  type DockedPlacement,
+  type DockedSide
+} from '@/overlay'
 import { useLayoutContext } from '@/layout-context'
 import type { DockPopover } from '@type/dock'
-import { popoverSide } from './popover-side'
+import { popoverSide, type PopoverSide } from './popover-side'
 
 type NamerKind = 'key' | 'outside'
+
+type DockPopoverOptions = {
+  covers_key?: boolean
+}
 
 type Namer = {
   id: number
@@ -198,7 +207,7 @@ export function useDockPopoverOpener(
   )
 }
 
-function useKeyDockedPlacement(name: string): DockedPlacement {
+function useKeyDockedPlacement(name: string, covers_key: boolean): DockedPlacement {
   const { answer } = useLayoutContext()
   const key_element = useDockKeyElement(name)
   const side = computed(() => popoverSide(answer.value?.layout_mode))
@@ -206,18 +215,26 @@ function useKeyDockedPlacement(name: string): DockedPlacement {
   return {
     kind: 'docked',
     anchor: () => key_element.value ?? undefined,
-    side: () => (side.value === 'none' ? undefined : side.value)
+    side: () => dockedSide(side.value, covers_key)
   }
+}
+
+function dockedSide(side: PopoverSide, covers_key: boolean): DockedSide | undefined {
+  if (side === 'none') return undefined
+  if (side === 'left' && covers_key) return 'over'
+
+  return side
 }
 
 export function useDockPopover(
   name: string,
-  panel: MaybeRefOrGetter<HTMLElement | null>
+  panel: MaybeRefOrGetter<HTMLElement | null>,
+  { covers_key = false }: DockPopoverOptions = {}
 ): DockPopover {
   const store = useOverlayStore()
   const layer_id = `dock-popover-${name}-${next_popover++}`
   const opener = shallowRef<HTMLElement | null>(null)
-  const placement = useKeyDockedPlacement(name)
+  const placement = useKeyDockedPlacement(name, covers_key)
 
   const is_open = computed(() => !!store.find(layer_id))
   const is_named = computed(() => isDockPopoverNamed(name))
