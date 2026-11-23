@@ -81,11 +81,11 @@ describe('useDeckDock', () => {
     expect(surface.openNewCard).toHaveBeenCalledOnce()
   })
 
-  test('the new card key carries the brand palette in both docks', () => {
+  test('the new card key is neutral (no palette) in both docks', () => {
     const { declaration } = declare()
 
-    expect(declaration.bottom_dock[2].key.palette).toBe('brand')
-    expect(declaration.side_dock.foot[0].key.palette).toBe('brand')
+    expect(declaration.bottom_dock[2].key.palette).toBeUndefined()
+    expect(declaration.side_dock.foot[0].key.palette).toBeUndefined()
   })
 
   test('the side dock has no edit cards key', () => {
