@@ -66,7 +66,6 @@ function mount(draft = makeDraft()) {
 
 const importButton = (wrapper) => wrapper.get('[data-testid="deck-hero__import-button"]')
 const closeButton = (wrapper) => wrapper.get('[data-testid="deck-hero__import-close"]')
-const layoutSelect = (wrapper) => wrapper.get('[data-testid="deck-hero__import-layout"]')
 
 describe('deck-hero/import-panel', () => {
   beforeEach(() => {

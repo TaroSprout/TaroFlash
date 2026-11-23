@@ -1,6 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, ref, computed } from 'vue'
+import { defineComponent, h, computed } from 'vue'
 import { welcomeHeightKey } from '@/views/welcome/welcome-layout'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
