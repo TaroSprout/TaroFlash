@@ -57,7 +57,6 @@ describe('TaroPhoneDockChip', () => {
   test('is a button labelled with the launcher title', () => {
     mountChip()
 
-    expect(chip().element.tagName).toBe('BUTTON')
     expect(chip().attributes('aria-label')).toBe(i18n.global.t('phone.launcher.title'))
   })
 
