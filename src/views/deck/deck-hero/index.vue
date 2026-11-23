@@ -44,7 +44,10 @@ const panel = computed(() => {
   >
     <thumbnail :deck="deck" />
 
-    <div data-testid="deck-hero__details-wrap" class="flex w-full flex-col gap-6 desktop:flex-none">
+    <div
+      data-testid="deck-hero__details-wrap"
+      class="flex w-95 max-w-full flex-col gap-6 desktop:w-full desktop:flex-none"
+    >
       <deck-details :deck="deck" />
 
       <div
