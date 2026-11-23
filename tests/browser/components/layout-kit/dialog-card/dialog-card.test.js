@@ -1,6 +1,6 @@
 import '@/styles/main.css'
 
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount, shallowMount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 
@@ -328,6 +328,52 @@ describe('DialogCard', () => {
   })
 
   // ── show_close_button ────────────────────────────────────────────────────────
+
+  describe('close button under an app dock lane', () => {
+    let host
+
+    afterEach(() => {
+      host?.unmount()
+      host = undefined
+    })
+
+    test('with a sheet placement the close button stays in the header start slot, not fixed', () => {
+      placement.value = 'sheet'
+      const Parent = defineComponent({
+        setup() {
+          return () =>
+            h(
+              'div',
+              {
+                'data-placement': 'sheet',
+                'data-dock-lane': 'app',
+                style: '--dock-box-end: 20px; --dock-lane-width: 107px'
+              },
+              h(DialogCard)
+            )
+        }
+      })
+      host = mount(Parent, {
+        attachTo: document.body,
+        global: {
+          stubs: { UiButton: UiButtonStub, DialogCardHeader: false },
+          provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ placement }) }
+        }
+      })
+
+      const start = host.find('[data-testid="dialog-card-header__start"]')
+      const close = start.find('[data-testid="dialog-card__close"]')
+
+      expect(close.exists()).toBe(true)
+
+      const positions = []
+      for (let el = close.element; el && el !== start.element; el = el.parentElement) {
+        positions.push(getComputedStyle(el).position)
+      }
+
+      expect(positions).not.toContain('fixed')
+    })
+  })
 
   describe('show_close_button', () => {
     test('defaults to true — renders the fallback header close button when a title/no header slot is given', () => {
