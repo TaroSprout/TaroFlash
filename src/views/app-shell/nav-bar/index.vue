@@ -53,7 +53,8 @@ const back_key_look = computed(() =>
 </template>
 
 <style scoped>
-.layout-frame[data-layout-mode='bottom-dock'] .nav-bar__leaf {
+.layout-frame[data-layout-mode='bottom-dock'] .nav-bar__leaf,
+.layout-frame[data-layout-mode='side-dock'][data-dock-lane='app'] .nav-bar__leaf {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -65,18 +66,6 @@ const back_key_look = computed(() =>
   left: calc(env(safe-area-inset-left) + 14px);
   top: 50%;
   translate: 0 -50%;
-}
-
-.layout-frame[data-layout-mode='side-dock'] .nav-bar__leaf {
-  position: absolute;
-  right: var(--dock-lane-centre);
-  top: 50%;
-  translate: 50% -50%;
-}
-
-.layout-frame[data-layout-mode='side-dock'][data-dock-lane='os'] .nav-bar__leaf {
-  position: static;
-  translate: none;
 }
 
 .layout-frame[data-layout-mode='desktop'] .nav-bar__back-key {
