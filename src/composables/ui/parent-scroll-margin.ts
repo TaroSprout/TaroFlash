@@ -11,8 +11,6 @@ type Options = {
 }
 
 /**
- * Where a window-virtualized pane starts down the page.
- *
  * Measures the pane's parent rather than the pane: a pane is transformed while
  * the deck view swaps modes, which would corrupt its own rect. Re-measures
  * whenever the page resizes.

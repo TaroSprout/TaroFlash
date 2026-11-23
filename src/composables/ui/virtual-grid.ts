@@ -13,6 +13,21 @@ type VirtualGridOptions = {
 
 type VirtualGridItem = { index: number; detached: boolean }
 
+function rowItems(
+  row_index: number,
+  cols: number,
+  total: number,
+  detached: number | null
+): VirtualGridItem[] {
+  const start = row_index * cols
+  const length = Math.min(cols, total - start)
+
+  return Array.from({ length }, (_, offset) => ({
+    index: start + offset,
+    detached: row_index === detached
+  }))
+}
+
 export function useVirtualGrid(opts: VirtualGridOptions) {
   const { count, columns, row_pitch, measured, scroll_margin, overscan, pinned_index } = opts
 
@@ -70,17 +85,9 @@ export function useVirtualGrid(opts: VirtualGridOptions) {
   const visible_items = computed(() => {
     const cols = columns.value
     const total = count()
-    const items: VirtualGridItem[] = []
+    const detached = detached_row.value
 
-    for (const vrow of visible_rows.value) {
-      const start = vrow.index * cols
-
-      for (let i = start; i < start + cols && i < total; i++) {
-        items.push({ index: i, detached: vrow.index === detached_row.value })
-      }
-    }
-
-    return items
+    return visible_rows.value.flatMap((vrow) => rowItems(vrow.index, cols, total, detached))
   })
 
   watch([columns, row_pitch], () => virtualizer.value.measure())
