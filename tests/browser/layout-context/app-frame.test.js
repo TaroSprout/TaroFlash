@@ -12,7 +12,7 @@ import { measurementOf } from '@tests/helpers/layout-measurement'
 let wrapper
 let report
 
-async function mountFrame(width, insets) {
+async function mountFrame(width, insets, extra_slots = {}) {
   createLayoutContext({
     start: (on_measure) => {
       report = on_measure
@@ -24,7 +24,8 @@ async function mountFrame(width, insets) {
     slots: {
       header: () => h('span', { 'data-testid': 'header-content' }),
       default: () => h('span', { 'data-testid': 'main-content' }),
-      dock: () => h('span', { 'data-testid': 'dock-content' })
+      dock: () => h('span', { 'data-testid': 'dock-content' }),
+      ...extra_slots
     }
   })
   report(measurementOf(width, insets))
@@ -83,25 +84,36 @@ describe('AppFrame', () => {
     expect(rect.height).toBe(window.innerHeight)
   })
 
-  test('renders the page scroll region', async () => {
-    await mountFrame(800)
+  test('renders the page-scroll slot inside the page scroll wrapper', async () => {
+    await mountFrame(800, undefined, {
+      'page-scroll': () => h('span', { 'data-testid': 'page-scroll-content' })
+    })
 
-    expect(wrapper.findAll('[data-testid="page-scroll-region"]')).toHaveLength(1)
+    const region = wrapper.find('[data-testid="app-frame__page-scroll"]')
+
+    expect(region.find('[data-testid="page-scroll-content"]').exists()).toBe(true)
   })
 
-  test('the page scroll region reveals on scroll and reserves no gutter', async () => {
+  test('the page scroll wrapper sits inside the header region', async () => {
     await mountFrame(800)
-    const region = wrapper.find('[data-testid="page-scroll-region"]').element
 
-    expect(region.getAttribute('data-reveal')).toBe('scroll')
-    expect(region.getAttribute('data-gutter')).toBe('none')
+    const header = wrapper.find('[data-testid="app-frame__header"]')
+
+    expect(header.find('[data-testid="app-frame__page-scroll"]').exists()).toBe(true)
+  })
+
+  test('renders no scroll region when the page-scroll slot is empty', async () => {
+    await mountFrame(800)
+
+    expect(wrapper.find('[data-testid="page-scroll-region"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="app-frame__page-scroll"]').element.children).toHaveLength(0)
   })
 
   test.each([300, 800, 1400])(
-    'the page scroll region sits 10px from the viewport edge at width %i',
+    'the page scroll wrapper sits 10px from the viewport edge at width %i',
     async (width) => {
       await mountFrame(width)
-      const region = wrapper.find('[data-testid="page-scroll-region"]').element
+      const region = wrapper.find('[data-testid="app-frame__page-scroll"]').element
 
       expect(getComputedStyle(region).right).toBe('10px')
     }

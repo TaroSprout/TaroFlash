@@ -3,7 +3,6 @@ import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import Frame from './frame.vue'
 import { setContentFocusTarget } from './content-focus'
 import { provideColumn } from './column-width'
-import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 
 defineExpose({ focusContent })
 
@@ -29,13 +28,12 @@ function focusContent() {
     <div data-testid="app-frame__header" class="sticky top-0 z-50 w-full transform-[translateZ(0)]">
       <slot name="header" />
 
-      <scroll-region
-        data-testid="page-scroll-region"
+      <div
+        data-testid="app-frame__page-scroll"
         class="absolute top-[calc(100%+var(--page-pt))] bottom-[calc(100%-100dvh+--spacing(10))] z-30 [--scroll-reveal-reach:max(--spacing(2.5),env(safe-area-inset-right))] [--scroll-reveal-width:--spacing(7)] right-(--scroll-reveal-reach)"
-        target="html"
-        gutter="none"
-        reveal="scroll"
-      />
+      >
+        <slot name="page-scroll" />
+      </div>
     </div>
 
     <main

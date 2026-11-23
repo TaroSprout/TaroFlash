@@ -13,6 +13,7 @@ import { useOverlayStore } from '@/overlay'
 import { useRouteTransition } from '@/composables/ui'
 import { useResumeStudySession } from '@/composables/study-session'
 import { useMemberStore } from '@/stores/member'
+import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 import PendingDeletionNotice from '@/views/app-shell/pending-deletion-notice.vue'
 
 const { show_skeleton_overlay, onSuspensePending, onSuspenseResolve, onLeave, onEnter } =
@@ -62,6 +63,10 @@ watch(
   <app-frame>
     <template #header>
       <nav-bar />
+    </template>
+
+    <template #page-scroll>
+      <scroll-region data-testid="page-scroll-region" target="html" gutter="none" reveal="scroll" />
     </template>
 
     <router-view v-slot="{ Component, route }">
