@@ -1,22 +1,23 @@
 import '@/styles/main.css'
 import { describe, test, expect, afterEach, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent } from 'vue'
 import DashboardSkeleton from '@/views/dashboard/skeleton.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 const DashboardActionsPanelSkeletonStub = defineComponent({
   name: 'DashboardActionsPanelSkeleton',
-  setup: () => () => h('div', { 'data-testid': 'actions-panel-skeleton-stub' })
+  setup: () => slotStub('actions-panel-skeleton-stub')
 })
 
 const ReviewInboxSkeletonStub = defineComponent({
   name: 'ReviewInboxSkeleton',
-  setup: () => () => h('div', { 'data-testid': 'review-inbox-skeleton-stub' })
+  setup: () => slotStub('review-inbox-skeleton-stub')
 })
 
 const DeckGridSkeletonStub = defineComponent({
   name: 'DeckGridSkeleton',
-  setup: () => () => h('div', { 'data-testid': 'deck-grid-skeleton-stub' })
+  setup: () => slotStub('deck-grid-skeleton-stub')
 })
 
 function mountSkeleton(overrides = {}) {

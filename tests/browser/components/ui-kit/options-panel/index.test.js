@@ -8,6 +8,7 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: vi.fn() }))
 import { motionStoreStub } from '@tests/fixtures/motion'
 import OptionsPanel from '@/components/ui-kit/options-panel/index.vue'
 import { waitForScrollSettle } from '../../../../helpers/scroll-settle'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -167,10 +168,7 @@ describe('OptionsPanel', () => {
   })
 
   test('renders the overlay slot content absolutely positioned over the panel', () => {
-    const wrapper = makePanel(
-      {},
-      { slots: { overlay: () => h('div', { 'data-testid': 'overlay-content' }, 'overlay') } }
-    )
+    const wrapper = makePanel({}, { slots: { overlay: slotStub('overlay-content', 'overlay') } })
     const overlay = wrapper.find('[data-testid="options-panel__overlay"]')
     expect(overlay.exists()).toBe(true)
     expect(overlay.classes()).toContain('absolute')
@@ -184,8 +182,8 @@ describe('OptionsPanel', () => {
       {},
       {
         slots: {
-          leading: ({ entry }) => h('span', { 'data-testid': 'custom-leading' }, entry.value),
-          trailing: ({ entry }) => h('span', { 'data-testid': 'custom-trailing' }, entry.value)
+          leading: slotStub('custom-leading', ({ entry }) => entry.value, 'span'),
+          trailing: slotStub('custom-trailing', ({ entry }) => entry.value, 'span')
         }
       }
     )

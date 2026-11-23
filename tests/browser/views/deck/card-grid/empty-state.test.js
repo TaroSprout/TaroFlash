@@ -1,12 +1,13 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent } from 'vue'
 import { attachHost } from '@tests/helpers/mount-in-host'
 import { computedStyleOf } from '@tests/helpers/computed-style'
 import CardGridEmpty from '@/views/deck/card-grid/empty-state.vue'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
 import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-editor'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 const { layoutAnswer } = vi.hoisted(() => ({
   layoutAnswer: { value: { layout_mode: 'side-dock' } }
@@ -20,15 +21,15 @@ vi.mock('gsap', () => ({ gsap: { fromTo: vi.fn(), to: vi.fn() } }))
 
 const SkeletonStub = defineComponent({
   name: 'CardGridSkeleton',
-  setup: () => () => h('div', { 'data-testid': 'card-grid-skeleton-stub' })
+  setup: () => slotStub('card-grid-skeleton-stub')
 })
 
 const DropdownButtonStub = defineComponent({
   name: 'UiDropdownButton',
-  setup: () => () => h('div', { 'data-testid': 'ui-dropdown-button-stub' })
+  setup: () => slotStub('ui-dropdown-button-stub')
 })
 
-const CONTENT_MXL = 1024
+const CONTENT_MSM = 720
 
 let attached_host
 
@@ -56,8 +57,8 @@ afterEach(() => {
 })
 
 describe('CardGridEmpty overlay (card-grid/empty-state.vue)', () => {
-  test('side-dock at content-mxl fills the wrapper with no vertical padding', () => {
-    const wrapper = mountInContentColumn(CONTENT_MXL)
+  test('side-dock at content-msm fills the wrapper with no vertical padding', () => {
+    const wrapper = mountInContentColumn(CONTENT_MSM)
     const overlay = computedStyleOf(wrapper, 'card-grid-empty__overlay')
 
     expect(overlay.position).toBe('absolute')
@@ -65,8 +66,8 @@ describe('CardGridEmpty overlay (card-grid/empty-state.vue)', () => {
     expect(overlay.paddingBottom).toBe('0px')
   })
 
-  test('side-dock one pixel below content-mxl keeps the overlay in normal flow', () => {
-    const wrapper = mountInContentColumn(CONTENT_MXL - 1)
+  test('side-dock one pixel below content-msm keeps the overlay in normal flow', () => {
+    const wrapper = mountInContentColumn(CONTENT_MSM - 1)
     const overlay = computedStyleOf(wrapper, 'card-grid-empty__overlay')
 
     expect(overlay.position).not.toBe('absolute')

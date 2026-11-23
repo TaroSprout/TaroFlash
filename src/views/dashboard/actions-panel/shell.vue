@@ -23,7 +23,7 @@ defineSlots<{
     <div
       data-testid="dashboard-actions-panel-shell__body"
       data-station="panel"
-      class="cloud-top-[40px] rounded-b-8 flex flex-col gap-6 px-4 pt-14 pb-6 h-full max-content-mxl:justify-end"
+      class="cloud-top-[40px] rounded-b-8 flex flex-col gap-6 px-4 pt-14 pb-6 h-full max-content-msm:justify-end"
       :class="body_class"
     >
       <slot name="body" />

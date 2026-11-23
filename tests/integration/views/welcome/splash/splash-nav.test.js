@@ -1,6 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, ref, computed } from 'vue'
+import { defineComponent, h, computed } from 'vue'
 import { welcomeHeightKey } from '@/views/welcome/welcome-layout'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -33,14 +33,13 @@ const UiTooltipStub = defineComponent({
 
 const LoginDialogueStub = defineComponent({
   name: 'LoginDialogue',
-  setup() {
-    return () => h('div', { 'data-testid': 'login-dialogue' })
-  }
+  setup: () => slotStub('login-dialogue')
 })
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
 import SplashNav from '@/views/welcome/splash/splash-nav.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Mount helper ───────────────────────────────────────────────────────────────
 

@@ -13,6 +13,7 @@ import DeckSaveButton from '@/views/deck-settings/deck-save-button.vue'
 import { deckEditorKey } from '@/composables/deck/editor'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
 import { deckSettingsCloseKey } from '@/views/deck-settings/layout'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 vi.mock('@/stores/notice-store', () => ({
   useNoticeStore: () => ({ error: vi.fn(), success: vi.fn(), warn: vi.fn() })
@@ -94,9 +95,7 @@ const PassthroughStub = defineComponent({
 
 const SaveButtonStub = defineComponent({
   name: 'DeckSaveButton',
-  setup() {
-    return () => h('div', { 'data-testid': 'deck-save-button-stub' })
-  }
+  setup: () => slotStub('deck-save-button-stub')
 })
 
 function makeEditor(overrides = {}) {

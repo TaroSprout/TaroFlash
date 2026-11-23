@@ -1,35 +1,44 @@
 import '@/styles/main.css'
 import { describe, test, expect, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import DashboardTipCardSkeleton from '@/views/dashboard/tip-card/skeleton.vue'
+import { computedStyleOf } from '@tests/helpers/computed-style'
+import { mountInHost } from '@tests/helpers/mount-in-host'
 
 let wrapper
-let container
+let host
+
+function mountInContent(content_width) {
+  ;({ wrapper, host } = mountInHost(DashboardTipCardSkeleton, {
+    host_style: `width: ${content_width}px; padding-top: 100px`,
+    host_data: { layoutMode: 'desktop', column: 'content' }
+  }))
+}
 
 function mountSkeleton() {
-  // Offset away from the viewport's (0, 0) corner — the tape overhangs above
-  // the card's top edge, and a negative viewport coordinate is off-screen
-  // rather than merely clipped, so `elementFromPoint` returns null there
-  // regardless of what actually paints.
-  container = document.createElement('div')
-  container.style.paddingTop = '100px'
-  document.body.appendChild(container)
-
-  wrapper = mount(DashboardTipCardSkeleton, { attachTo: container })
-  // The root is `hidden md:flex` — force it visible for geometry assertions
-  // instead of depending on the headless viewport crossing the md breakpoint.
-  wrapper.element.style.display = 'flex'
+  mountInContent(720)
   return wrapper
 }
 
 afterEach(() => {
   wrapper?.unmount()
-  container?.remove()
+  host?.remove()
+  host = undefined
   wrapper = undefined
-  container = undefined
 })
 
 describe('DashboardTipCardSkeleton', () => {
+  test('is hidden one pixel below content-msm', () => {
+    mountInContent(719)
+    expect(computedStyleOf(wrapper, 'dashboard-tip-card-skeleton__frame').display).toBe('none')
+  })
+
+  test('is shown as a flex column at content-msm', () => {
+    mountInContent(720)
+    const style = computedStyleOf(wrapper, 'dashboard-tip-card-skeleton__frame')
+    expect(style.display).toBe('flex')
+    expect(style.flexDirection).toBe('column')
+  })
+
   test('renders the root with data-testid="dashboard-tip-card-skeleton"', () => {
     mountSkeleton()
     expect(wrapper.find('[data-testid="dashboard-tip-card-skeleton"]').exists()).toBe(true)

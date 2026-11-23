@@ -4,6 +4,7 @@ import { defineComponent, h, reactive, ref, computed } from 'vue'
 import TabDesign from '@/views/deck-settings/tab-design/index.vue'
 import { deckEditorKey } from '@/composables/deck/editor'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 const DeckPreviewStub = defineComponent({
   name: 'DeckDesignPreview',
@@ -44,16 +45,12 @@ const TabBarStub = defineComponent({
 
 const CoverDesignerStub = defineComponent({
   name: 'CoverDesigner',
-  setup() {
-    return () => h('div', { 'data-testid': 'cover-designer-stub' })
-  }
+  setup: () => slotStub('cover-designer-stub')
 })
 
 const CardDesignerStub = defineComponent({
   name: 'CardDesigner',
-  setup() {
-    return () => h('div', { 'data-testid': 'card-designer-stub' })
-  }
+  setup: () => slotStub('card-designer-stub')
 })
 
 function makeEditor(overrides = {}) {

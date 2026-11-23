@@ -27,7 +27,7 @@ const editor = inject(cardEditorKey, null)
 const shell = inject(deckViewShellKey, null)
 const is_selecting = editor?.selection.is_selecting
 
-const has_sidebar = useColumnWidth('content').atLeast('--column-content-mxl')
+const has_sidebar = useColumnWidth('content').atLeast('--column-content-msm')
 
 const panel = computed(() => {
   if (shell?.mode.value === 'import') return 'import'
@@ -39,13 +39,13 @@ const panel = computed(() => {
 <template>
   <div
     data-testid="deck-hero"
-    class="flex max-w-full flex-col items-center gap-3 content-mxl:w-max content-mxl:gap-6 content-mxl:flex-col content-mxl:items-start"
+    class="flex max-w-full flex-col items-center gap-3 content-msm:w-full content-msm:gap-6 content-msm:flex-col content-msm:items-start"
   >
     <thumbnail :deck="deck" />
 
     <div
       data-testid="deck-hero__details-wrap"
-      class="flex w-95 max-w-full flex-col gap-6 content-mxl:w-full content-mxl:flex-none"
+      class="flex w-95 max-w-full flex-col gap-6 content-msm:w-full content-msm:flex-none"
     >
       <deck-details :deck="deck" />
 
@@ -70,7 +70,7 @@ const panel = computed(() => {
         <Transition :css="false" @enter="scaleFadeEnter" @leave="scaleFadeLeave">
           <import-panel
             v-if="panel === 'import'"
-            class="col-start-1 row-start-1 hidden content-mxl:flex"
+            class="col-start-1 row-start-1 hidden content-msm:flex"
           />
         </Transition>
       </div>

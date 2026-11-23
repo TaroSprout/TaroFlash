@@ -80,7 +80,7 @@ describe('column tokens', () => {
   })
 
   test('content steps ascend with their name', () => {
-    const order = ['2xs', 'xs', 'sm', 'md', 'mlg', 'lg', 'mxl', 'xl']
+    const order = ['2xs', 'xs', 'sm', 'msm', 'md', 'mlg', 'lg', 'mxl', 'xl']
     const widths = order.map((step) => COLUMN_TOKENS[`--column-content-${step}`])
     expect(widths).toEqual([...widths].sort((a, b) => a - b))
     expect(new Set(widths).size).toBe(widths.length)

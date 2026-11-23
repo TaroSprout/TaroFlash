@@ -2,10 +2,11 @@ import '@/styles/main.css'
 
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
-import { defineComponent, effectScope, h, shallowRef } from 'vue'
+import { defineComponent, effectScope, shallowRef } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { setKeyboardOpen } from '../../../helpers/keyboard-open-mock'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 const { mockPointerCoarse } = vi.hoisted(() => ({ mockPointerCoarse: { value: false } }))
 vi.mock('@/platform/media-query', () => ({
@@ -68,7 +69,7 @@ const { default: TaroPhoneIndex } = await import('@/components/taro-phone/index.
 
 const AppLauncherStub = defineComponent({
   name: 'AppLauncher',
-  setup: () => () => h('div', { 'data-testid': 'app-launcher-stub' })
+  setup: () => slotStub('app-launcher-stub')
 })
 
 function makeDeferredClose() {

@@ -23,7 +23,7 @@ vi.mock('@/layout-context/column-width', async (importOriginal) => {
     ...actual,
     useColumnWidth: () => ({
       width: ref(0),
-      atLeast: (token) => computed(() => token === '--column-content-mxl' && sidebar.ref.value)
+      atLeast: (token) => computed(() => token === '--column-content-msm' && sidebar.ref.value)
     })
   }
 })
@@ -94,12 +94,12 @@ const StudyButtonStub = defineComponent({
 
 const PageSettingsStub = defineComponent({
   name: 'PageSettings',
-  setup: () => () => h('div', { 'data-testid': 'page-settings-stub' })
+  setup: () => slotStub('page-settings-stub')
 })
 
 const SearchBarStub = defineComponent({
   name: 'SearchBar',
-  setup: () => () => h('div', { 'data-testid': 'search-bar-stub' })
+  setup: () => slotStub('search-bar-stub')
 })
 
 import UiButton from '@/components/ui-kit/button/index.vue'
@@ -109,6 +109,7 @@ import { cardEditorKey } from '@/views/deck/composables/list-controller'
 import { cardSearchKey } from '@/views/deck/composables/card-search'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-editor'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 function makeEditor({ onSelectCard = vi.fn(), onExportCards = vi.fn(), newCard = vi.fn() } = {}) {
   return {
@@ -463,7 +464,7 @@ describe('deck-hero/actions', () => {
   })
 
   test.each(['side-dock', 'bottom-dock'])(
-    'a %s layout whose content reaches content-mxl gets the sidebar actions',
+    'a %s layout whose content reaches content-msm gets the sidebar actions',
     (layout_mode) => {
       const wrapper = mount({ layout_mode, has_sidebar: true })
       expect(wrapper.find('[data-testid="deck-hero__mobile-actions"]').exists()).toBe(false)
@@ -472,7 +473,7 @@ describe('deck-hero/actions', () => {
     }
   )
 
-  test('a desktop layout whose content is below content-mxl keeps the mobile actions', () => {
+  test('a desktop layout whose content is below content-msm keeps the mobile actions', () => {
     const wrapper = mount({ layout_mode: 'desktop', has_sidebar: false })
     expect(wrapper.find('[data-testid="deck-hero__mobile-actions"]').exists()).toBe(true)
     expect(editBtn(wrapper).exists()).toBe(false)

@@ -26,7 +26,7 @@ export function useDeckViewShell(modes: DeckModes) {
   const grid_face = useLocalRef<Exclude<CardSide, 'cover'>>('deck-grid-face', 'front')
   const sort_by = ref<CardSortKey>('default')
   const page_settings_open = ref(false)
-  const has_sidebar = useColumnWidth('content').atLeast('--column-content-mxl')
+  const has_sidebar = useColumnWidth('content').atLeast('--column-content-msm')
   const settle_waiters = new Set<() => void>()
 
   const mode = computed<DeckViewMode>(() =>

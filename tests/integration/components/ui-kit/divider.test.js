@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { h } from 'vue'
 import UiDivider from '@/components/ui-kit/divider.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 function mountDivider(props = {}, slots = {}) {
   return shallowMount(UiDivider, { props, slots })
@@ -46,19 +47,13 @@ describe('UiDivider', () => {
 
   describe('start/end slots', () => {
     test('renders content in the start slot to the left of the rule', () => {
-      const wrapper = mountDivider(
-        {},
-        { start: () => h('span', { 'data-testid': 'start-content' }, 'Left') }
-      )
+      const wrapper = mountDivider({}, { start: slotStub('start-content', 'Left', 'span') })
       expect(wrapper.find('[data-testid="start-content"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="start-content"]').text()).toBe('Left')
     })
 
     test('renders content in the end slot to the right of the rule', () => {
-      const wrapper = mountDivider(
-        {},
-        { end: () => h('span', { 'data-testid': 'end-content' }, 'Right') }
-      )
+      const wrapper = mountDivider({}, { end: slotStub('end-content', 'Right', 'span') })
       expect(wrapper.find('[data-testid="end-content"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="end-content"]').text()).toBe('Right')
     })
@@ -67,8 +62,8 @@ describe('UiDivider', () => {
       const wrapper = mountDivider(
         {},
         {
-          start: () => h('span', { 'data-testid': 'start-content' }, 'Left'),
-          end: () => h('span', { 'data-testid': 'end-content' }, 'Right')
+          start: slotStub('start-content', 'Left', 'span'),
+          end: slotStub('end-content', 'Right', 'span')
         }
       )
       expect(wrapper.find('[data-testid="start-content"]').exists()).toBe(true)

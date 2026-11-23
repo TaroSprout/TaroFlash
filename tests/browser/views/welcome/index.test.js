@@ -126,16 +126,12 @@ const SectionPricingStub = defineComponent({
 
 const SectionRoadmapStub = defineComponent({
   name: 'SectionRoadmap',
-  setup() {
-    return () => h('div', { 'data-testid': 'section-roadmap' })
-  }
+  setup: () => slotStub('section-roadmap')
 })
 
 const WelcomeFooterStub = defineComponent({
   name: 'WelcomeFooter',
-  setup() {
-    return () => h('div', { 'data-testid': 'welcome-footer' })
-  }
+  setup: () => slotStub('welcome-footer')
 })
 
 const LayoutFrameStub = defineComponent({
@@ -148,6 +144,7 @@ const LayoutFrameStub = defineComponent({
 // ── Import ─────────────────────────────────────────────────────────────────────
 
 import WelcomeIndex from '@/views/welcome/index.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Mount helper ───────────────────────────────────────────────────────────────
 

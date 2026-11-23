@@ -11,7 +11,7 @@ import {
 } from '@/views/deck/composables/deck-mode'
 import { useNoticeStore } from '@/stores/notice-store'
 import DeckHero from '@/views/deck/deck-hero/index.vue'
-import DeckShell from './deck-shell.vue'
+import SidebarLayout from '@/components/layout-kit/sidebar-layout.vue'
 import DeckSkeleton from './skeleton.vue'
 import ModeStack from './mode-stack.vue'
 import CardGridSkeleton from './card-grid/skeleton.vue'
@@ -136,10 +136,10 @@ watch(deck_query.error, (err) => {
   <deck-skeleton v-if="show_skeleton" />
 
   <section v-else data-testid="deck-view" class="flex flex-col pt-(--page-pt) gap-3">
-    <deck-shell>
-      <template #hero>
+    <sidebar-layout>
+      <template #sidebar>
         <deck-hero
-          class="relative z-30 side-dock:max-content-mxl:ml-(--content-padding) content-mxl:sticky content-mxl:top-[calc(var(--header-height)+--spacing(6))]"
+          class="side-dock:max-content-msm:pl-(--content-padding)"
           :deck="deck!"
           :image-url="image_url"
           :hide-actions="view_state === 'empty'"
@@ -153,7 +153,7 @@ watch(deck_query.error, (err) => {
           class="relative w-full side-dock:w-[calc(100%+var(--content-padding))] side-dock:mr-[calc(var(--content-padding)*-1)]"
           :class="
             fills_viewport
-              ? 'content-mxl:flex content-mxl:flex-col content-mxl:h-[calc(100dvh-var(--header-height)-var(--spacing)*6)]'
+              ? 'content-msm:flex content-msm:flex-col content-msm:h-[calc(100dvh-var(--header-height)-var(--spacing)*6)]'
               : 'pb-[1rem]'
           "
         >
@@ -162,7 +162,7 @@ watch(deck_query.error, (err) => {
           <mode-stack v-else />
         </div>
       </template>
-    </deck-shell>
+    </sidebar-layout>
 
     <portaled-panel name="page-settings">
       <page-settings-panel />

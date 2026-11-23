@@ -6,6 +6,7 @@ import { h, nextTick } from 'vue'
 import { createLayoutContext } from '@/layout-context/context'
 import AppFrame from '@/layout-context/app-frame.vue'
 import DashboardShell from '@/views/dashboard/dashboard-shell.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 let wrapper
 let host
@@ -32,7 +33,7 @@ async function mountShellInFrame(width, viewport_width = width) {
     slots: {
       default: () =>
         h(DashboardShell, null, {
-          right: () => h('div', { 'data-testid': 'bleed-row', class: 'edge-bleed' })
+          right: slotStub('bleed-row', undefined, 'div', { class: 'edge-bleed' })
         })
     }
   })
@@ -51,19 +52,19 @@ function mountShell(slots) {
 
 describe('DashboardShell (views/dashboard/dashboard-shell.vue)', () => {
   test('renders the left slot content inside the left column', () => {
-    wrapper = mountShell({ left: () => h('div', { 'data-testid': 'left-content' }) })
+    wrapper = mountShell({ left: slotStub('left-content') })
     const left_column = wrapper.find('[data-testid="dashboard-shell__left-column"]')
     expect(left_column.find('[data-testid="left-content"]').exists()).toBe(true)
   })
 
   test('renders the right slot content inside the right column', () => {
-    wrapper = mountShell({ right: () => h('div', { 'data-testid': 'right-content' }) })
+    wrapper = mountShell({ right: slotStub('right-content') })
     const right_column = wrapper.find('[data-testid="dashboard-shell__right-column"]')
     expect(right_column.find('[data-testid="right-content"]').exists()).toBe(true)
   })
 
   test('left slot content does not leak into the right column', () => {
-    wrapper = mountShell({ left: () => h('div', { 'data-testid': 'left-content' }) })
+    wrapper = mountShell({ left: slotStub('left-content') })
     const right_column = wrapper.find('[data-testid="dashboard-shell__right-column"]')
     expect(right_column.find('[data-testid="left-content"]').exists()).toBe(false)
   })
@@ -95,28 +96,34 @@ describe('DashboardShell (views/dashboard/dashboard-shell.vue)', () => {
     expect(getComputedStyle(shell).marginRight).toBe('0px')
   })
 
-  test('side-dock with a single column wider than the shell cap: an edge-bleed row spans the full window width', async () => {
-    const { row } = await mountShellInFrame(1120)
+  test('side-dock below content-msm: an edge-bleed row spans the full window width', async () => {
+    const { row } = await mountShellInFrame(600)
     const box = row.getBoundingClientRect()
 
     expect(box.left).toBeCloseTo(0, 1)
     expect(box.right).toBeCloseTo(document.documentElement.clientWidth, 1)
   })
 
-  test('at content-mxl the right column zeroes the start bleed and keeps the end bleed', async () => {
-    const { row } = await mountShellInFrame(1400)
+  test('at content-msm the right column zeroes the start bleed and keeps the end bleed', async () => {
+    const { row } = await mountShellInFrame(900)
     const style = getComputedStyle(row)
 
     expect(style.marginLeft).toBe('0px')
     expect(style.paddingLeft).toBe('0px')
-    expect(style.marginRight).toBe('-56px')
+    expect(style.marginRight).toBe('-135px')
   })
 
-  test('bottom-dock keeps the shell centred by auto margins under its width cap', async () => {
-    const { shell } = await mountShellInFrame(400, 1000)
+  test('bottom-dock at content-msm drops the auto margins and fills the column', async () => {
+    const { column, shell } = await mountShellInFrame(400, 1000)
     const style = getComputedStyle(shell)
+    const column_style = getComputedStyle(column)
+    const content_width =
+      column.getBoundingClientRect().width -
+      parseFloat(column_style.paddingLeft) -
+      parseFloat(column_style.paddingRight)
 
-    expect(parseFloat(style.marginLeft)).toBeGreaterThan(0)
-    expect(style.marginLeft).toBe(style.marginRight)
+    expect(style.marginLeft).toBe('0px')
+    expect(style.marginRight).toBe('0px')
+    expect(shell.getBoundingClientRect().width).toBeCloseTo(content_width, 1)
   })
 })

@@ -1,3 +1,4 @@
+import '@/styles/main.css'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 
@@ -10,16 +11,44 @@ vi.mock('gsap', () => ({
 
 import DashboardTipCard from '@/views/dashboard/tip-card/index.vue'
 import { TIPS } from '@/utils/tips/catalog'
+import { mountInHost } from '@tests/helpers/mount-in-host'
+import { computedStyleOf } from '@tests/helpers/computed-style'
+
+let wrapper
+let host
+
+function mountInContent(content_width) {
+  ;({ wrapper, host } = mountInHost(DashboardTipCard, {
+    host_style: `width: ${content_width}px`,
+    host_data: { layoutMode: 'desktop', column: 'content' }
+  }))
+}
 
 beforeEach(() => {
   vi.spyOn(Math, 'random')
 })
 
 afterEach(() => {
+  wrapper?.unmount()
+  host?.remove()
+  wrapper = undefined
+  host = undefined
   Math.random.mockRestore()
 })
 
 describe('DashboardTipCard', () => {
+  test('is hidden one pixel below content-msm', () => {
+    mountInContent(719)
+    expect(computedStyleOf(wrapper, 'dashboard-tip-card').display).toBe('none')
+  })
+
+  test('is shown as a flex column at content-msm', () => {
+    mountInContent(720)
+    const style = computedStyleOf(wrapper, 'dashboard-tip-card')
+    expect(style.display).toBe('flex')
+    expect(style.flexDirection).toBe('column')
+  })
+
   test('renders the title and body for the tip useTipRotation currently points to (not hardcoded to TIPS[0])', () => {
     // Force a non-first tip so the assertion only passes if the component
     // reads the live tip from the composable rather than TIPS[0].

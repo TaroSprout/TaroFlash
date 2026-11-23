@@ -30,6 +30,7 @@ import { useLightDismiss } from '@/overlay/behaviors/light-dismiss'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import { useOverlay } from '@/overlay/open'
 import { useOverlayStore } from '@/overlay/stack'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 const BehaviorHost = defineComponent({
   name: 'BehaviorHost',
@@ -43,9 +44,7 @@ const BehaviorHost = defineComponent({
 
 const ModalStub = defineComponent({
   name: 'ModalStub',
-  setup() {
-    return () => h('div', { 'data-testid': 'modal-stub' })
-  }
+  setup: () => slotStub('modal-stub')
 })
 
 const TermCardStub = defineComponent({

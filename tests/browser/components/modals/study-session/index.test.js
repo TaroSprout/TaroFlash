@@ -9,6 +9,7 @@ import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { nextFrames } from '@tests/helpers/settle'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 // DialogCard claims the status bar text; stubbed so it doesn't need the theme store.
@@ -234,9 +235,7 @@ vi.mock('@/views/study-session/composables/session-controller', () => ({
 
 const SessionStudyingStub = defineComponent({
   name: 'SessionStudying',
-  setup() {
-    return () => h('div', { 'data-testid': 'session-studying-stub' })
-  }
+  setup: () => slotStub('session-studying-stub')
 })
 
 const SessionSummaryStub = defineComponent({
@@ -264,16 +263,12 @@ const SessionSummaryStub = defineComponent({
 const SessionSummaryCategoryStub = defineComponent({
   name: 'SessionSummaryCategory',
   props: ['results', 'category'],
-  setup() {
-    return () => h('div', { 'data-testid': 'session-summary-category-stub' })
-  }
+  setup: () => slotStub('session-summary-category-stub')
 })
 
 const SessionSettingsStub = defineComponent({
   name: 'SessionSettings',
-  setup() {
-    return () => h('div', { 'data-testid': 'session-settings-stub' })
-  }
+  setup: () => slotStub('session-settings-stub')
 })
 
 // Rating buttons and the progress bar reach several session-controller fields
@@ -283,16 +278,12 @@ const SessionSettingsStub = defineComponent({
 const RatingButtonsStub = defineComponent({
   name: 'RatingButtons',
   emits: ['started'],
-  setup() {
-    return () => h('div', { 'data-testid': 'rating-buttons-stub' })
-  }
+  setup: () => slotStub('rating-buttons-stub')
 })
 
 const SessionProgressStub = defineComponent({
   name: 'SessionProgress',
-  setup() {
-    return () => h('div', { 'data-testid': 'session-progress-stub' })
-  }
+  setup: () => slotStub('session-progress-stub')
 })
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

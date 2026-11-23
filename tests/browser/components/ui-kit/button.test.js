@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, useAttrs } from 'vue'
+import { defineComponent, h } from 'vue'
 import '@/styles/main.css'
 
 const { coarseRef, mockEmitSfx, mockPlayButtonTap, mockPlayButtonSweep } = vi.hoisted(() => {
@@ -41,6 +41,7 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 import { motionStoreStub } from '@tests/fixtures/motion'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import UiTooltip from '@/components/ui-kit/tooltip.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 function makeHandle() {
   let resolve_mark
@@ -484,7 +485,6 @@ describe('UiButton', () => {
       mockPlayButtonTap.mockClear()
       mockPlayButtonSweep.mockClear()
 
-      const onClick = vi.fn()
       const wrapper = mountButtonWithSlots(
         { playOnTap: true },
         {
@@ -537,10 +537,7 @@ describe('UiButton', () => {
     })
 
     test('trailing slot content is rendered inside ui-kit-button__trailing', () => {
-      const wrapper = mountButtonWithSlots(
-        {},
-        { trailing: () => h('span', { 'data-testid': 'caret' }, '▼') }
-      )
+      const wrapper = mountButtonWithSlots({}, { trailing: slotStub('caret', '▼', 'span') })
       const trailing = wrapper.find('[data-testid="ui-kit-button__trailing"]')
       expect(trailing.find('[data-testid="caret"]').exists()).toBe(true)
     })
@@ -581,7 +578,6 @@ describe('UiButton', () => {
       mockPlayButtonTap.mockClear() // no tap animation on trailing clicks, and the primary consumer @click stays uncalled — trailing is its own handler
       mockPlayButtonSweep.mockClear()
 
-      const primaryClick = vi.fn()
       const wrapper = mountButtonWithSlots(
         { disabled: true, playOnTap: true },
         {
@@ -590,16 +586,6 @@ describe('UiButton', () => {
             h('div', { class: 'btn-trailing' }, [h('span', { 'data-testid': 'caret-inner' }, '▼')])
         }
       )
-      // Bind consumer onClick on the attrs so button.vue can see it
-      const wrapperWithAttrs = mountButtonWithSlots(
-        { disabled: true, playOnTap: true },
-        {
-          default: 'Label',
-          trailing: () =>
-            h('div', { class: 'btn-trailing' }, [h('span', { 'data-testid': 'caret-inner' }, '▼')])
-        }
-      )
-
       // dispatch on the trailing span — the capture handler must NOT call
       // stopImmediatePropagation (it returns early for in_trailing clicks)
       const caretInner = wrapper.find('[data-testid="caret-inner"]').element

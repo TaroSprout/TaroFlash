@@ -5,19 +5,20 @@ import { shallowMount } from '@vue/test-utils'
 
 const { DashboardSkeletonStub, DeckSkeletonStub, ReaderSkeletonStub } = await vi.hoisted(
   async () => {
-    const { defineComponent, h } = await import('vue')
+    const { defineComponent } = await import('vue')
+    const { slotStub } = await import('@tests/helpers/slot-stub')
     return {
       DashboardSkeletonStub: defineComponent({
         name: 'DashboardSkeleton',
-        setup: () => () => h('div', { 'data-testid': 'dashboard-skeleton' })
+        setup: () => slotStub('dashboard-skeleton')
       }),
       DeckSkeletonStub: defineComponent({
         name: 'DeckSkeleton',
-        setup: () => () => h('div', { 'data-testid': 'deck-skeleton' })
+        setup: () => slotStub('deck-skeleton')
       }),
       ReaderSkeletonStub: defineComponent({
         name: 'ReaderSkeleton',
-        setup: () => () => h('div', { 'data-testid': 'reader-skeleton' })
+        setup: () => slotStub('reader-skeleton')
       })
     }
   }

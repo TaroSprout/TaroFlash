@@ -7,6 +7,7 @@ import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 import { computedStyleOf } from '@tests/helpers/computed-style'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 let _heightCapWrappers = []
 
@@ -363,9 +364,7 @@ describe('AppWindow', () => {
           h(
             AppWindow,
             { title: 'Window' },
-            show_sidebar.value
-              ? { sidebar: () => h('div', { 'data-testid': 'sidebar-content' }) }
-              : {}
+            show_sidebar.value ? { sidebar: slotStub('sidebar-content') } : {}
           )
       }
     })

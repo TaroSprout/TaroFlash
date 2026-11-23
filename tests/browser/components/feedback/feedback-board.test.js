@@ -9,6 +9,7 @@ import FeedbackBoard from '@/components/feedback/feedback-board.vue'
 import FeedbackSubmitDialog from '@/components/feedback/feedback-submit-dialog.vue'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -50,9 +51,7 @@ const FeedbackCardStub = defineComponent({
 
 const FeedbackSkeletonStub = defineComponent({
   name: 'FeedbackSkeleton',
-  setup() {
-    return () => h('div', { 'data-testid': 'feedback-skeleton-stub' })
-  }
+  setup: () => slotStub('feedback-skeleton-stub')
 })
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

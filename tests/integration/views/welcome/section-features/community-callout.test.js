@@ -36,14 +36,13 @@ const UiButtonStub = defineComponent({
 const UiImageStub = defineComponent({
   name: 'UiImage',
   props: ['src', 'size'],
-  setup() {
-    return () => h('img', { 'data-testid': 'community-callout__image' })
-  }
+  setup: () => slotStub('community-callout__image', undefined, 'img')
 })
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
 import CommunityCallout from '@/views/welcome/section-features/community-callout.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Mount helper ───────────────────────────────────────────────────────────────
 
@@ -109,7 +108,7 @@ describe('CommunityCallout', () => {
     const second = vi.fn()
 
     const w1 = mountCallout({ seeRoadmap: first })
-    const w2 = mountCallout({ seeRoadmap: second })
+    mountCallout({ seeRoadmap: second })
 
     await w1.find('[data-testid="community-callout__roadmap-link"]').trigger('click')
 

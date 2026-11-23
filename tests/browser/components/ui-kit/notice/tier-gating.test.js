@@ -45,9 +45,7 @@ vi.mock('gsap', () => ({
 const UiIconStub = defineComponent({
   name: 'UiIcon',
   props: ['src'],
-  setup() {
-    return () => h('div', { 'data-testid': 'ui-icon-stub' })
-  }
+  setup: () => slotStub('ui-icon-stub')
 })
 
 const UiButtonStub = defineComponent({
@@ -63,6 +61,7 @@ const UiButtonStub = defineComponent({
 import NoticePanel from '@/components/ui-kit/notice/panel.vue'
 import OverlayHost from '@/overlay/host.vue'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 function makeNotice(overrides = {}) {
   return {

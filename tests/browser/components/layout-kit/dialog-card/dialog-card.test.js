@@ -39,6 +39,7 @@ const UiButtonStub = defineComponent({
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
 import { useThemeStatusBarText } from '@/composables/ui/theme-status-bar-text'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 const placement = ref('center')
 
@@ -91,7 +92,7 @@ describe('DialogCard', () => {
       placement.value = 'sheet'
       const wrapper = mountCard(
         {},
-        { default: (props) => h('div', { 'data-testid': 'slot-viewport' }, props.viewport) }
+        { default: slotStub('slot-viewport', (props) => props.viewport) }
       )
       expect(wrapper.find('[data-testid="slot-viewport"]').text()).toBe('mobile')
     })
@@ -102,7 +103,7 @@ describe('DialogCard', () => {
         placement.value = value
         const wrapper = mountCard(
           {},
-          { default: (props) => h('div', { 'data-testid': 'slot-viewport' }, props.viewport) }
+          { default: slotStub('slot-viewport', (props) => props.viewport) }
         )
         expect(wrapper.find('[data-testid="slot-viewport"]').text()).toBe('desktop')
       }
@@ -111,7 +112,7 @@ describe('DialogCard', () => {
     test('the viewport follows the placement when the layer flips at the sheet point', async () => {
       const wrapper = mountCard(
         {},
-        { default: (props) => h('div', { 'data-testid': 'slot-viewport' }, props.viewport) }
+        { default: slotStub('slot-viewport', (props) => props.viewport) }
       )
       expect(wrapper.find('[data-testid="slot-viewport"]').text()).toBe('desktop')
 
@@ -468,10 +469,7 @@ describe('DialogCard', () => {
     })
 
     test('a custom #header-start slot replaces the built-in close button', () => {
-      const wrapper = mountCard(
-        { title: 'x' },
-        { 'header-start': () => h('div', { 'data-testid': 'custom-header-start' }) }
-      )
+      const wrapper = mountCard({ title: 'x' }, { 'header-start': slotStub('custom-header-start') })
       expect(wrapper.find('[data-testid="custom-header-start"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="dialog-card__close"]').exists()).toBe(false)
     })
@@ -483,7 +481,7 @@ describe('DialogCard', () => {
     test('renders header-after slot content when provided', () => {
       const wrapper = mountCard(
         { title: 'x' },
-        { 'header-after': () => h('div', { 'data-testid': 'header-after-content' }) }
+        { 'header-after': slotStub('header-after-content') }
       )
       expect(wrapper.find('[data-testid="header-after-content"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="dialog-card-header__after"]').exists()).toBe(true)
@@ -499,10 +497,7 @@ describe('DialogCard', () => {
 
   describe('#header slot', () => {
     test('a custom #header slot replaces the built-in fallback header entirely', () => {
-      const wrapper = mountCard(
-        { title: 'x' },
-        { header: () => h('div', { 'data-testid': 'custom-header' }) }
-      )
+      const wrapper = mountCard({ title: 'x' }, { header: slotStub('custom-header') })
       expect(wrapper.find('[data-testid="custom-header"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="dialog-card__close"]').exists()).toBe(false)
     })
@@ -512,10 +507,7 @@ describe('DialogCard', () => {
 
   describe('#header-end slot', () => {
     test('renders header-end slot content when provided', () => {
-      const wrapper = mountCard(
-        { title: 'x' },
-        { 'header-end': () => h('div', { 'data-testid': 'header-end-content' }) }
-      )
+      const wrapper = mountCard({ title: 'x' }, { 'header-end': slotStub('header-end-content') })
       expect(wrapper.find('[data-testid="header-end-content"]').exists()).toBe(true)
     })
 

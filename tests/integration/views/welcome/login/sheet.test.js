@@ -1,7 +1,7 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent } from 'vue'
 
 vi.mock('vue-i18n', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -11,14 +11,13 @@ vi.mock('vue-i18n', async (importOriginal) => ({
 const LoginDialogStub = defineComponent({
   name: 'LoginDialog',
   props: ['close'],
-  setup() {
-    return () => h('div', { 'data-testid': 'login-dialog-stub' })
-  }
+  setup: () => slotStub('login-dialog-stub')
 })
 
 import LoginSheet from '@/views/welcome/login/sheet.vue'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

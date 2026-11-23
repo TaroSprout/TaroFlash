@@ -30,14 +30,13 @@ const UiDropdownButtonStub = defineComponent({
 
 const LoginDialogStub = defineComponent({
   name: 'LoginDialog',
-  setup() {
-    return () => h('div', { 'data-testid': 'login-dialog-stub' })
-  }
+  setup: () => slotStub('login-dialog-stub')
 })
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
 import LoginTrigger from '@/views/welcome/login/index.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Mount helper ───────────────────────────────────────────────────────────────
 

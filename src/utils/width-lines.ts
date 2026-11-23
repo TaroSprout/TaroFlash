@@ -16,6 +16,7 @@ export const COLUMN_TOKENS = Object.freeze({
   '--column-content-2xs': 440,
   '--column-content-xs': 484,
   '--column-content-sm': 584,
+  '--column-content-msm': 720,
   '--column-content-md': 776,
   '--column-content-mlg': 840,
   '--column-content-lg': 928,

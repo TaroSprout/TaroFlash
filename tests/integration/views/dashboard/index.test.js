@@ -89,7 +89,7 @@ vi.mock('@/stores/member', () => ({
 
 const DashboardSkeletonStub = defineComponent({
   name: 'DashboardSkeleton',
-  setup: () => () => h('div', { 'data-testid': 'dashboard-skeleton-stub' })
+  setup: () => slotStub('dashboard-skeleton-stub')
 })
 
 const DashboardShellStub = defineComponent({
@@ -162,19 +162,18 @@ const DeckGridSortOptionsStub = defineComponent({
 
 const AudioReaderSectionStub = defineComponent({
   name: 'AudioReaderSection',
-  setup() {
-    return () => h('div', { 'data-testid': 'audio-reader-section' })
-  }
+  setup: () => slotStub('audio-reader-section')
 })
 
 const DashboardTipCardStub = defineComponent({
   name: 'DashboardTipCard',
-  setup: () => () => h('div', { 'data-testid': 'dashboard-tip-card-stub' })
+  setup: () => slotStub('dashboard-tip-card-stub')
 })
 
 // ── Component import (after mocks) ────────────────────────────────────────────
 
 import DashboardIndex from '@/views/dashboard/index.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 

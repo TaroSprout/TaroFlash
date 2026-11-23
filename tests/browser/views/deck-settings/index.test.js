@@ -157,11 +157,12 @@ vi.mock('@/views/deck-settings/deck-aside.vue', async () => {
 })
 
 vi.mock('@/views/deck-settings/deck-save-button.vue', async () => {
-  const { defineComponent, h } = await import('vue')
+  const { defineComponent } = await import('vue')
+  const { slotStub } = await import('@tests/helpers/slot-stub')
   return {
     default: defineComponent({
       name: 'DeckSaveButton',
-      setup: () => () => h('div', { 'data-testid': 'deck-save-button-stub' })
+      setup: () => slotStub('deck-save-button-stub')
     })
   }
 })

@@ -8,6 +8,7 @@
   --column-content-2xs: 440px;
   --column-content-xs: 484px;
   --column-content-sm: 584px;
+  --column-content-msm: 720px;
   --column-content-md: 776px;
   --column-content-mlg: 840px;
   --column-content-lg: 928px;
@@ -53,6 +54,18 @@
 
 @custom-variant max-content-sm {
   @container content (width < 584px) {
+    @slot;
+  }
+}
+
+@custom-variant content-msm {
+  @container content (width >= 720px) {
+    @slot;
+  }
+}
+
+@custom-variant max-content-msm {
+  @container content (width < 720px) {
     @slot;
   }
 }

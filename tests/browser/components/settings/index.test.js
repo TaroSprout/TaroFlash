@@ -56,41 +56,45 @@ vi.mock('@/composables/alert', () => ({
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: vi.fn() }))
 
 vi.mock('@/views/settings/tab-profile/index.vue', async () => {
-  const { defineComponent, h } = await import('vue')
+  const { defineComponent } = await import('vue')
+  const { slotStub } = await import('@tests/helpers/slot-stub')
   return {
     default: defineComponent({
       name: 'TabProfile',
-      setup: () => () => h('div', { 'data-testid': 'tab-profile-stub' })
+      setup: () => slotStub('tab-profile-stub')
     })
   }
 })
 
 vi.mock('@/views/settings/tab-app/index.vue', async () => {
-  const { defineComponent, h } = await import('vue')
+  const { defineComponent } = await import('vue')
+  const { slotStub } = await import('@tests/helpers/slot-stub')
   return {
     default: defineComponent({
       name: 'TabApp',
-      setup: () => () => h('div', { 'data-testid': 'tab-app-stub' })
+      setup: () => slotStub('tab-app-stub')
     })
   }
 })
 
 vi.mock('@/views/settings/tab-danger-zone/index.vue', async () => {
-  const { defineComponent, h } = await import('vue')
+  const { defineComponent } = await import('vue')
+  const { slotStub } = await import('@tests/helpers/slot-stub')
   return {
     default: defineComponent({
       name: 'TabDangerZone',
-      setup: () => () => h('div', { 'data-testid': 'tab-danger-zone-stub' })
+      setup: () => slotStub('tab-danger-zone-stub')
     })
   }
 })
 
 vi.mock('@/views/settings/tab-subscription/index.vue', async () => {
-  const { defineComponent, h } = await import('vue')
+  const { defineComponent } = await import('vue')
+  const { slotStub } = await import('@tests/helpers/slot-stub')
   return {
     default: defineComponent({
       name: 'TabSubscription',
-      setup: () => () => h('div', { 'data-testid': 'tab-subscription-stub' })
+      setup: () => slotStub('tab-subscription-stub')
     })
   }
 })
@@ -109,21 +113,23 @@ vi.mock('@/views/settings/tab-account-access/index.vue', async () => {
 })
 
 vi.mock('@/views/settings/settings-aside.vue', async () => {
-  const { defineComponent, h } = await import('vue')
+  const { defineComponent } = await import('vue')
+  const { slotStub } = await import('@tests/helpers/slot-stub')
   return {
     default: defineComponent({
       name: 'SettingsAside',
-      setup: () => () => h('div', { 'data-testid': 'settings-aside-stub' })
+      setup: () => slotStub('settings-aside-stub')
     })
   }
 })
 
 vi.mock('@/views/settings/settings-save-button.vue', async () => {
-  const { defineComponent, h } = await import('vue')
+  const { defineComponent } = await import('vue')
+  const { slotStub } = await import('@tests/helpers/slot-stub')
   return {
     default: defineComponent({
       name: 'SettingsSaveButton',
-      setup: () => () => h('div', { 'data-testid': 'settings-save-button-stub' })
+      setup: () => slotStub('settings-save-button-stub')
     })
   }
 })

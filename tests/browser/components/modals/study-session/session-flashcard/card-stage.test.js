@@ -4,6 +4,7 @@ import { defineComponent, h, nextTick } from 'vue'
 import { nextFrames } from '@tests/helpers/settle'
 import CardStage from '@/views/study-session/session-studying/card/card-stage.vue'
 import { PrimedGradeKey } from '@/views/study-session/session-studying/card/primed-grade-context'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 // card-stage.vue no longer takes props or emits events — it self-injects the
@@ -150,18 +151,14 @@ const StudyCardEditStub = defineComponent({
   name: 'StudyCardEdit',
   props: ['card', 'side'],
   emits: ['update'],
-  setup() {
-    return () => h('div', { 'data-testid': 'study-card-edit-stub' })
-  }
+  setup: () => slotStub('study-card-edit-stub')
 })
 
 const CardStub = defineComponent({
   name: 'Card',
   props: ['side', 'card_attributes', 'cover_config'],
   emits: ['flip-complete'],
-  setup() {
-    return () => h('div', { 'data-testid': 'card-stub' })
-  }
+  setup: () => slotStub('card-stub')
 })
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

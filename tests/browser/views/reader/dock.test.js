@@ -11,6 +11,7 @@ vi.mock('@/views/reader/composables/reader-dock', () => ({
 }))
 
 import ReaderDock from '@/views/reader/dock.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 const hosts = []
 const mounted = []
@@ -41,23 +42,17 @@ const ControlsStub = defineComponent({
 
 const ScrubberStub = defineComponent({
   props: ['player', 'layout'],
-  setup() {
-    return () => h('div', { 'data-testid': 'scrubber-stub' })
-  }
+  setup: () => slotStub('scrubber-stub')
 })
 
 const BandStub = defineComponent({
   props: ['height', 'translation', 'capped'],
-  setup() {
-    return () => h('div', { 'data-testid': 'band-stub' })
-  }
+  setup: () => slotStub('band-stub')
 })
 
 const SettingsStub = defineComponent({
   props: ['player', 'show_header'],
-  setup() {
-    return () => h('div', { 'data-testid': 'settings-stub' })
-  }
+  setup: () => slotStub('settings-stub')
 })
 
 const PanelStub = defineComponent({

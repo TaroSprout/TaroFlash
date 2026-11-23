@@ -10,7 +10,7 @@ vi.mock('@/layout-context/column-width', async (importOriginal) => {
   return {
     ...(await importOriginal()),
     useColumnWidth: () => ({
-      atLeast: (token) => computed(() => token === '--column-content-mxl' && sidebar.ref.value)
+      atLeast: (token) => computed(() => token === '--column-content-msm' && sidebar.ref.value)
     })
   }
 })
@@ -66,20 +66,19 @@ function mount(draft = makeDraft()) {
 
 const importButton = (wrapper) => wrapper.get('[data-testid="deck-hero__import-button"]')
 const closeButton = (wrapper) => wrapper.get('[data-testid="deck-hero__import-close"]')
-const layoutSelect = (wrapper) => wrapper.get('[data-testid="deck-hero__import-layout"]')
 
 describe('deck-hero/import-panel', () => {
   beforeEach(() => {
     sidebar.ref.value = true
   })
 
-  test('renders the source panel and destination note when the content reaches content-mxl', () => {
+  test('renders the source panel and destination note when the content reaches content-msm', () => {
     const wrapper = mount()
     expect(wrapper.findComponent({ name: 'SourcePanel' }).exists()).toBe(true)
     expect(wrapper.findComponent({ name: 'DestinationNote' }).exists()).toBe(true)
   })
 
-  test('leaves the source panel to the dock popover below content-mxl', () => {
+  test('leaves the source panel to the dock popover below content-msm', () => {
     sidebar.ref.value = false
     const wrapper = mount()
     expect(wrapper.findComponent({ name: 'SourcePanel' }).exists()).toBe(false)
