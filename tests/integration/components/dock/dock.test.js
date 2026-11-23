@@ -57,7 +57,7 @@ function dockOf(overrides = {}) {
   return {
     back_key: false,
     bottom_dock: [],
-    side_dock: { top: [], foot: [] },
+    side_dock: { top: [], foot: [], phone: false },
     ...overrides
   }
 }
@@ -140,10 +140,10 @@ describe('Dock — side-dock mode', () => {
   test('shows the side dock with its back key and groups', async () => {
     const top = [keySlot('a')]
     const foot = [keySlot('b')]
-    await mountDock('side-dock', dockOf({ back_key: true, side_dock: { top, foot } }))
+    await mountDock('side-dock', dockOf({ back_key: true, side_dock: { top, foot, phone: true } }))
 
     expect(side().exists()).toBe(true)
-    expect(side().props()).toEqual({ back_key: true, top, foot })
+    expect(side().props()).toEqual({ back_key: true, top, foot, phone: true })
     expect(bottom().exists()).toBe(false)
   })
 
@@ -157,6 +157,25 @@ describe('Dock — side-dock mode', () => {
     await mountDock('side-dock', dockOf({ side_dock: { top: [], foot: [keySlot('b')] } }))
 
     expect(side().exists()).toBe(true)
+  })
+
+  test('shows the side dock for the phone alone, with no keys and no back key', async () => {
+    await mountDock('side-dock', dockOf({ side_dock: { top: [], foot: [], phone: true } }))
+
+    expect(side().exists()).toBe(true)
+    expect(side().props('phone')).toBe(true)
+  })
+
+  test('forwards the side-phone slot into the side dock phone slot', async () => {
+    answer.value = { layout_mode: 'side-dock' }
+    resolved.value = dockOf({ side_dock: { top: [], foot: [], phone: true } })
+    wrapper = shallowMount(Dock, {
+      global: { stubs: { transition: false, SideDock: false } },
+      slots: { 'side-phone': '<span data-testid="phone-slot-content" />' }
+    })
+    await nextTick()
+
+    expect(wrapper.find('[data-testid="phone-slot-content"]').exists()).toBe(true)
   })
 
   test('hides the side dock when nothing is in it and there is no back key', async () => {

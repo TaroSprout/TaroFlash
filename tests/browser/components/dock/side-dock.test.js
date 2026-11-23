@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
 import { createTestingPinia } from '@pinia/testing'
@@ -60,9 +60,10 @@ const { t } = createI18n({ locale: 'en-us', legacy: false, messages }).global
 
 let wrapper
 
-function mountDock(props = {}) {
+function mountDock(props = {}, slots = {}) {
   wrapper = mount(SideDock, {
-    props: { back_key: false, top: [], foot: [], ...props },
+    props: { back_key: false, top: [], foot: [], phone: false, ...props },
+    slots,
     global: { plugins: [createTestingPinia({ createSpy: vi.fn })] },
     attachTo: document.body
   })
@@ -86,6 +87,37 @@ afterEach(async () => {
   wrapper = undefined
   document.body.innerHTML = ''
   await page.viewport(414, 896)
+})
+
+describe('SideDock — phone', () => {
+  const phoneSlot = { phone: () => h('span', { 'data-testid': 'phone-slot-content' }) }
+
+  test('renders the phone slot content when phone is on', () => {
+    mountDock({ phone: true }, phoneSlot)
+
+    expect(
+      wrapper
+        .get('[data-testid="side-dock__phone"]')
+        .find('[data-testid="phone-slot-content"]')
+        .exists()
+    ).toBe(true)
+  })
+
+  test('renders no phone holder when phone is off', () => {
+    mountDock({ phone: false }, phoneSlot)
+
+    expect(wrapper.find('[data-testid="side-dock__phone"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="phone-slot-content"]').exists()).toBe(false)
+  })
+
+  test('sits above the top pill as the topmost item of the rail', () => {
+    mountDock({ phone: true, back_key: true }, phoneSlot)
+
+    const phone = testidEl(wrapper, 'side-dock__phone').element.getBoundingClientRect()
+    const pill = testidEl(wrapper, 'side-dock__top-pill').element.getBoundingClientRect()
+
+    expect(phone.bottom).toBeLessThanOrEqual(pill.top)
+  })
 })
 
 describe('SideDock — groups', () => {
@@ -325,6 +357,20 @@ describe('SideDock — placement', () => {
     mountInFrame()
 
     expect(computedStyleOf(wrapper, 'side-dock__rail').paddingTop).toBe('12px')
+  })
+
+  test.each([
+    ['app', '12px', 0.7],
+    ['os', '0px', 0.62]
+  ])('the %s lane sets a %s rail top padding and a %s phone scale', (lane, padding, scale) => {
+    const frame = mountInFrame()
+    frame.classList.add('layout-frame')
+    frame.dataset.dockLane = lane
+
+    expect(computedStyleOf(wrapper, 'side-dock__rail').paddingTop).toBe(padding)
+    expect(
+      getComputedStyle(wrapper.element).getPropertyValue('--side-dock-phone-scale').trim()
+    ).toBe(String(scale))
   })
 })
 
