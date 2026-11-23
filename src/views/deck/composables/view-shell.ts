@@ -26,13 +26,13 @@ export function useDeckViewShell(modes: DeckModes) {
   const grid_face = useLocalRef<Exclude<CardSide, 'cover'>>('deck-grid-face', 'front')
   const sort_by = ref<CardSortKey>('default')
   const page_settings_open = ref(false)
+  const has_sidebar = useColumnWidth('content').atLeast('--column-content-mxl')
   const settle_waiters = new Set<() => void>()
 
   const mode = computed<DeckViewMode>(() =>
     modes.mode.value === 'edit' || modes.mode.value === 'import' ? modes.mode.value : 'view'
   )
   const is_rearranging = computed(() => modes.mode.value === 'reorder')
-  const has_sidebar = useColumnWidth('content').atLeast('--column-content-mxl')
   const is_desktop_page_settings_open = computed(
     () => has_sidebar.value && page_settings_open.value
   )
