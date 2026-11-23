@@ -1,7 +1,7 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { effectScope, shallowRef } from 'vue'
 import { shallowMount } from '@vue/test-utils'
-import { createPinia, setActivePinia } from 'pinia'
+import { createTestingPinia } from '@pinia/testing'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
 
@@ -28,7 +28,9 @@ let wrapper
 let scope
 
 function mountChip() {
-  wrapper = shallowMount(DockChip, { global: { plugins: [i18n] }, attachTo: document.body })
+  const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
+  const options = { global: { plugins: [i18n, pinia] }, attachTo: document.body }
+  wrapper = shallowMount(DockChip, options)
 
   return wrapper
 }
@@ -41,10 +43,6 @@ function mountPopover() {
 
 const CHIP = '[data-testid="taro-phone-dock-chip"]'
 const chip = () => wrapper.get(CHIP)
-
-beforeEach(() => {
-  setActivePinia(createPinia())
-})
 
 afterEach(() => {
   wrapper?.unmount()
