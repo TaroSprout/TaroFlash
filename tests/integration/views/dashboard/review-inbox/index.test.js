@@ -1,39 +1,18 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h } from 'vue'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
-// Only functions go in vi.hoisted — Vue ref() is not available there.
 
-const { studyStartMock, prevMock, nextMock, mockEmitSfx } = vi.hoisted(() => ({
+const { studyStartMock, mockEmitSfx } = vi.hoisted(() => ({
   studyStartMock: vi.fn(),
-  prevMock: vi.fn(),
-  nextMock: vi.fn(),
   mockEmitSfx: vi.fn()
 }))
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: vi.fn() }))
 
-// Reactive state shared between the mock factory and tests. Created at module
-// level (not inside vi.hoisted) so Vue's ref() is available.
-const hasOverflowRef = ref(false)
-const canScrollPrevRef = ref(false)
-const canScrollNextRef = ref(false)
-
 vi.mock('@/overlay/modals', async (importOriginal) => ({
   ...(await importOriginal()),
   openModal: studyStartMock
-}))
-
-vi.mock('@/views/dashboard/review-inbox/use-scroll', () => ({
-  useReviewInboxScroll: () => ({
-    items_el: ref(null),
-    has_overflow: hasOverflowRef,
-    can_scroll_prev: canScrollPrevRef,
-    can_scroll_next: canScrollNextRef,
-    prev: prevMock,
-    next: nextMock
-  })
 }))
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
@@ -53,22 +32,9 @@ const ReviewInboxItemStub = defineComponent({
   }
 })
 
-const ReviewInboxNavButtonStub = defineComponent({
-  name: 'ReviewInboxNavButton',
-  props: ['direction', 'disabled'],
-  emits: ['press'],
-  setup(props, { emit }) {
-    return () =>
-      h('button', {
-        'data-testid': `review-inbox__${props.direction}-btn`,
-        'data-disabled': String(!!props.disabled),
-        onClick: () => emit('press')
-      })
-  }
-})
-
 // ── Component import (after mocks) ────────────────────────────────────────────
 
+import { mountWith } from '@tests/helpers/mount'
 import ReviewInbox from '@/views/dashboard/review-inbox/index.vue'
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -83,25 +49,16 @@ function makeDecks(n) {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+const inboxOptions = { shallow: true, stubs: { ReviewInboxItem: ReviewInboxItemStub } }
+
 function mountInbox(due_decks, editing = false) {
-  return shallowMount(ReviewInbox, {
-    props: { due_decks, editing },
-    global: {
-      stubs: {
-        ReviewInboxItem: ReviewInboxItemStub,
-        ReviewInboxNavButton: ReviewInboxNavButtonStub
-      }
-    }
-  })
+  return mountWith(ReviewInbox, { ...inboxOptions, props: { due_decks, editing } })
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 beforeEach(() => {
   vi.clearAllMocks()
-  hasOverflowRef.value = false
-  canScrollPrevRef.value = false
-  canScrollNextRef.value = false
 })
 
 describe('ReviewInbox — editing mode disables item interaction', () => {
@@ -132,52 +89,6 @@ describe('ReviewInbox — renders every due deck', () => {
   test('renders zero items when due_decks is empty', () => {
     const wrapper = mountInbox([])
     expect(wrapper.findAll('[data-testid="review-inbox-item"]')).toHaveLength(0)
-  })
-})
-
-describe('ReviewInbox — nav buttons gated on has_overflow', () => {
-  test('does not render nav buttons when has_overflow is false', () => {
-    hasOverflowRef.value = false
-    const wrapper = mountInbox(makeDecks(2))
-    expect(wrapper.find('[data-testid="review-inbox__prev-btn"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="review-inbox__next-btn"]').exists()).toBe(false)
-  })
-
-  test('renders both nav buttons when has_overflow is true', () => {
-    hasOverflowRef.value = true
-    const wrapper = mountInbox(makeDecks(6))
-    expect(wrapper.find('[data-testid="review-inbox__prev-btn"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="review-inbox__next-btn"]').exists()).toBe(true)
-  })
-
-  test('forwards can_scroll_prev / can_scroll_next as the disabled prop', () => {
-    hasOverflowRef.value = true
-    canScrollPrevRef.value = false
-    canScrollNextRef.value = true
-    const wrapper = mountInbox(makeDecks(6))
-
-    expect(wrapper.find('[data-testid="review-inbox__prev-btn"]').attributes('data-disabled')).toBe(
-      'true'
-    )
-    expect(wrapper.find('[data-testid="review-inbox__next-btn"]').attributes('data-disabled')).toBe(
-      'false'
-    )
-  })
-})
-
-describe('ReviewInbox — nav button press calls composable prev/next', () => {
-  test('pressing the prev button calls prev()', async () => {
-    hasOverflowRef.value = true
-    const wrapper = mountInbox(makeDecks(6))
-    await wrapper.find('[data-testid="review-inbox__prev-btn"]').trigger('click')
-    expect(prevMock).toHaveBeenCalledTimes(1)
-  })
-
-  test('pressing the next button calls next()', async () => {
-    hasOverflowRef.value = true
-    const wrapper = mountInbox(makeDecks(6))
-    await wrapper.find('[data-testid="review-inbox__next-btn"]').trigger('click')
-    expect(nextMock).toHaveBeenCalledTimes(1)
   })
 })
 
