@@ -1,5 +1,5 @@
 import '@/styles/main.css'
-import { describe, test, expect, vi } from 'vite-plus/test'
+import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { mountWith } from '@tests/helpers/mount'
@@ -42,6 +42,16 @@ function mountSkeleton(props = {}) {
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('CardGridSkeleton (card-grid/skeleton.vue)', () => {
+  let host
+  let attached
+
+  afterEach(() => {
+    attached?.unmount()
+    host?.remove()
+    attached = null
+    host = null
+  })
+
   // ── default props ──────────────────────────────────────────────────────────
 
   test('renders 40 skeleton items by default (count=40)', () => {
@@ -119,20 +129,17 @@ describe('CardGridSkeleton (card-grid/skeleton.vue)', () => {
   })
 
   test('lays the skeleton cells out as a css grid of auto-fill columns', () => {
-    const host = document.createElement('div')
+    host = document.createElement('div')
     host.style.width = '1000px'
     document.body.appendChild(host)
-    const wrapper = shallowMount(CardGridSkeleton, {
+    attached = shallowMount(CardGridSkeleton, {
       attachTo: host,
       global: { stubs: { Card: CardStub } }
     })
 
-    const style = computedStyleOf(wrapper, 'card-grid-skeleton__grid')
+    const style = computedStyleOf(attached, 'card-grid-skeleton__grid')
     expect(style.display).toBe('grid')
-    expect(style.gridTemplateColumns.split(' ').length).toBeGreaterThan(1)
-
-    wrapper.unmount()
-    host.remove()
+    expect(style.gridTemplateColumns.split(' ')).toHaveLength(5)
   })
 
   // ── no deckViewShellKey injection needed ──────────────────────────────────

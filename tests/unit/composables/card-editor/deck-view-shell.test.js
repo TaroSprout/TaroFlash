@@ -266,12 +266,6 @@ describe('useDeckViewShell', () => {
     expect(shell).not.toHaveProperty('setGridSize')
   })
 
-  test('a stored deck-grid-size is ignored', () => {
-    localStorage.setItem('deck-grid-size', JSON.stringify('xl'))
-    const shell = useDeckViewShell(makeModes())
-    expect(shell.grid_face.value).toBe('front')
-  })
-
   // ── sort_by / setSortBy ────────────────────────────────────────────────────
 
   test('sort_by starts as default', () => {

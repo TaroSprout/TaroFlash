@@ -2,6 +2,7 @@ import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/tes
 import { nextTick, ref } from 'vue'
 import { useVirtualGrid } from '@/composables/ui/virtual-grid'
 import { mountComposable } from '@tests/helpers/mount-composable'
+import { pluck } from '@tests/helpers/pluck'
 
 let app
 
@@ -31,7 +32,7 @@ function setup(overrides = {}) {
 }
 
 function indexes(result) {
-  return result.visible_items.value.map((item) => item.index)
+  return pluck(result.visible_items.value, 'index')
 }
 
 beforeEach(() => {
@@ -50,11 +51,7 @@ describe('useVirtualGrid', () => {
     const { result } = setup()
     await nextTick()
 
-    const items = indexes(result)
-    expect(items[0]).toBe(0)
-    expect(items.length).toBeGreaterThan(0)
-    expect(items.length).toBeLessThan(300)
-    expect(items.length % 3).toBe(0)
+    expect(indexes(result)).toEqual(Array.from({ length: 15 }, (_, i) => i))
   })
 
   test('renders nothing until the geometry has been measured', async () => {
@@ -69,6 +66,29 @@ describe('useVirtualGrid', () => {
     await nextTick()
 
     expect(indexes(result)).toEqual([0, 1, 2, 3])
+  })
+
+  test('renders no items for an empty list', async () => {
+    const { result } = setup({ count: ref(0) })
+    await nextTick()
+
+    expect(result.visible_items.value).toEqual([])
+  })
+
+  test('a pinned index with no rendered rows detaches nothing', async () => {
+    const { result } = setup({ count: ref(0), pinned: ref(5) })
+    await nextTick()
+
+    expect(result.visible_items.value).toEqual([])
+    expect(result.flow_first_row.value).toBeNull()
+  })
+
+  test('a detached last row holds only the remaining items', async () => {
+    const { result } = setup({ count: ref(302), pinned: ref(301) })
+    await nextTick()
+
+    const detached = result.visible_items.value.filter((item) => item.detached)
+    expect(pluck(detached, 'index')).toEqual([300, 301])
   })
 
   test('grid_offset is zero at the top of the page', async () => {

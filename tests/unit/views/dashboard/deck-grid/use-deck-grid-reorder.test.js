@@ -117,6 +117,7 @@ beforeEach(() => {
 afterEach(() => {
   app?.unmount()
   app = null
+  document.body.replaceChildren()
 })
 
 // ── reorderDeck (the onReorder callback wired into useReorderDrag) ────────────

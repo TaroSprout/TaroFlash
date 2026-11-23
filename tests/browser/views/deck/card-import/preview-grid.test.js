@@ -78,7 +78,9 @@ describe('card-import/preview-grid', () => {
     await flushPromises()
 
     const viewport = wrapper.find('[data-testid="card-import-preview-grid__viewport"]').element
-    expect(viewport.style.height).not.toBe('0px')
-    expect(viewport.style.height).not.toBe('')
+    const grid = wrapper.find('[data-testid="card-import-preview-grid__grid"]').element
+    const item = wrapper.find('[data-testid="card-import-preview-grid__item"]').element
+    const row_gap = parseFloat(getComputedStyle(grid).rowGap) || 0
+    expect(parseFloat(viewport.style.height)).toBeCloseTo(item.offsetHeight + row_gap, 0)
   })
 })

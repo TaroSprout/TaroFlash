@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { pluck } from '@tests/helpers/pluck'
 
 const {
   useMutationSpy,
@@ -57,7 +58,10 @@ function configFrom(hook) {
 }
 
 function invalidatedKeys() {
-  return invalidateSpy.mock.calls.map((c) => c[0].key)
+  return pluck(
+    invalidateSpy.mock.calls.map(([arg]) => arg),
+    'key'
+  )
 }
 
 describe('useUpsertCardsMutation', () => {

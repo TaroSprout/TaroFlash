@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { TransitionGroup, defineComponent, h, ref } from 'vue'
+import { TransitionGroup, defineComponent, h, nextTick, ref } from 'vue'
 import { popDeckOut } from '@/utils/animations/deck-grid'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -283,7 +283,7 @@ describe('DeckGrid — reflow transition', () => {
     expect(moveClassOf(wrapper)).toBeTruthy()
 
     vi.advanceTimersByTime(200)
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
     expect(moveClassOf(wrapper)).toBeUndefined()
     vi.useRealTimers()
@@ -298,9 +298,9 @@ describe('DeckGrid — reflow transition', () => {
   test('does not key reflow off reorder.dragging_index becoming null', async () => {
     const wrapper = mount([makeDeck(1), makeDeck(2)])
     reorderState.dragging_index.value = 1
-    await wrapper.vm.$nextTick()
+    await nextTick()
     reorderState.dragging_index.value = null
-    await wrapper.vm.$nextTick()
+    await nextTick()
     expect(moveClassOf(wrapper)).toBeUndefined()
   })
 })
