@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import UiInput from '@/components/ui-kit/input.vue'
 import UiDivider from '@/components/ui-kit/divider.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { useI18n } from 'vue-i18n'
 import type { OAuthProvider } from '@/api/session'
 import type { SignupFieldErrors } from '@/composables/auth'

@@ -6,7 +6,7 @@ const { useCardGridMock } = vi.hoisted(() => ({ useCardGridMock: vi.fn() }))
 vi.mock('@/composables/card/use-card-grid', async (importOriginal) => {
   const actual = await importOriginal()
   useCardGridMock.mockImplementation(actual.useCardGrid)
-  return { useCardGrid: (...args) => useCardGridMock(...args) }
+  return { ...actual, useCardGrid: (...args) => useCardGridMock(...args) }
 })
 
 import PreviewGrid from '@/views/deck/card-import/preview-grid.vue'

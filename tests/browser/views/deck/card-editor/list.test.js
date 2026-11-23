@@ -27,7 +27,15 @@ vi.mock('@tanstack/vue-virtual', () => ({
 vi.mock('@/composables/use-reorder-drag', () => ({
   useReorderDrag: useReorderDragMock
 }))
-vi.mock('@/composables/ui/media-query', () => ({ useMatchMedia: () => ref(true) }))
+const { columnState } = vi.hoisted(() => ({ columnState: { roomy: null, useColumnWidth: null } }))
+vi.mock('@/layout-context/column-width', async () => {
+  const { ref } = await import('vue')
+  columnState.roomy = ref(true)
+  const atLeast = vi.fn(() => columnState.roomy)
+  columnState.atLeast = atLeast
+  columnState.useColumnWidth = vi.fn(() => ({ atLeast }))
+  return { useColumnWidth: columnState.useColumnWidth, provideColumn: vi.fn() }
+})
 vi.mock('@/utils/animations/list-item', () => ({
   expandListItemIn: vi.fn(),
   liftListItem: vi.fn(),
@@ -99,6 +107,35 @@ function mount(options = {}) {
 describe('CardList (list.vue)', () => {
   beforeEach(() => {
     useWindowVirtualizerMock.mockReset()
+    columnState.useColumnWidth.mockClear()
+    columnState.roomy.value = true
+  })
+
+  test('measures its own content column against the md token', () => {
+    setupVirtualizer({ items: makeVirtualItems([0]), totalSize: ROW_PITCH })
+    mount({ editor: makeEditor({ cards: [{ id: 1 }], can_reorder: ref(true) }) })
+
+    expect(columnState.useColumnWidth).toHaveBeenCalledWith('content')
+    expect(columnState.atLeast).toHaveBeenCalledWith('--column-content-md')
+  })
+
+  test('drag-to-reorder is disabled in a content column narrower than md', () => {
+    columnState.roomy.value = false
+    setupVirtualizer({ items: makeVirtualItems([0]), totalSize: ROW_PITCH })
+    mount({ editor: makeEditor({ cards: [{ id: 1 }], can_reorder: ref(true) }) })
+
+    const [options] = useReorderDragMock.mock.calls.at(-1)
+    expect(options.enabled()).toBe(false)
+  })
+
+  test('drag-to-reorder follows the column crossing the md token', () => {
+    setupVirtualizer({ items: makeVirtualItems([0]), totalSize: ROW_PITCH })
+    mount({ editor: makeEditor({ cards: [{ id: 1 }], can_reorder: ref(true) }) })
+
+    const [options] = useReorderDragMock.mock.calls.at(-1)
+    expect(options.enabled()).toBe(true)
+    columnState.roomy.value = false
+    expect(options.enabled()).toBe(false)
   })
 
   // entering edit mode under a non-default sort still mounts this

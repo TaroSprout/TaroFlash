@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { deckDangerActionsKey } from '@/composables/deck'
 
 const { t } = useI18n()

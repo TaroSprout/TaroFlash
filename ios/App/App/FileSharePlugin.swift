@@ -28,10 +28,8 @@ public class FileSharePlugin: CAPPlugin, CAPBridgedPlugin {
 
             if let popover = sheet.popoverPresentationController {
                 popover.sourceView = webView
-                if let rect = call.getObject("rect"),
-                   let x = rect["x"] as? Double, let y = rect["y"] as? Double,
-                   let width = rect["width"] as? Double, let height = rect["height"] as? Double {
-                    popover.sourceRect = CGRect(x: x, y: y, width: width, height: height)
+                if let rect = Self.sourceRect(from: call.getObject("rect")) {
+                    popover.sourceRect = rect
                 } else {
                     popover.sourceRect = CGRect(x: webView.bounds.midX, y: webView.bounds.midY, width: 0, height: 0)
                 }
@@ -39,5 +37,15 @@ public class FileSharePlugin: CAPPlugin, CAPBridgedPlugin {
 
             presenter.present(sheet, animated: true)
         }
+    }
+
+    private static func sourceRect(from rect: JSObject?) -> CGRect? {
+        guard let rect else { return nil }
+        let x = rect["x"] as? Double
+        let y = rect["y"] as? Double
+        let width = rect["width"] as? Double
+        let height = rect["height"] as? Double
+        guard let x, let y, let width, let height else { return nil }
+        return CGRect(x: x, y: y, width: width, height: height)
     }
 }

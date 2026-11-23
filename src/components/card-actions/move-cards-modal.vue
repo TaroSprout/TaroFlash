@@ -4,7 +4,7 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 import Card from '@/components/card/index.vue'
 import { useI18n } from 'vue-i18n'
 import UiRadio from '@/components/ui-kit/radio.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
 import UiOptionsPanel, { type OptionsPanelEntry } from '@/components/ui-kit/options-panel/index.vue'
 import { useCardLimitGate } from '@/composables/card'
@@ -13,7 +13,7 @@ import { useNoticeStore } from '@/stores/notice-store'
 import { emitSfx } from '@/sfx/bus'
 import { SKELETON_COVER } from '@/utils/cover'
 import { shake } from '@/utils/animations/shake'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext } from '@/overlay'
 
 export type MoveCardsModalResponse = {
   deck_id: number
@@ -30,7 +30,7 @@ type MoveCardsModalProps = {
 const { cards, current_deck_id, count, move } = defineProps<MoveCardsModalProps>()
 
 const { t } = useI18n()
-const { close } = useOverlayContext()
+const { close } = useLayerContext()
 
 const SKELETON_ROW_COUNT = 4
 
@@ -78,10 +78,10 @@ async function onMove() {
   moving.value = true
   try {
     await move(selected_deck_id.value)
-    notice.success(t('toast.success.cards-moved', { count: moving_count.value }))
+    notice.success({ key: 'toast.success.cards-moved', params: { count: moving_count.value } })
     close({ deck_id: selected_deck_id.value })
   } catch (error) {
-    if (!handleLimitError(error)) notice.error(t('toast.error.move-cards-failed'))
+    if (!handleLimitError(error)) notice.error('toast.error.move-cards-failed')
   } finally {
     moving.value = false
   }

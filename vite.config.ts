@@ -134,7 +134,8 @@ export default defineConfig({
         }
       ],
       'no-floating-promises': 'off',
-      'max-depth': ['error', 2]
+      'max-depth': ['error', 2],
+      'no-duplicate-imports': 'error'
     }
   },
   plugins: [

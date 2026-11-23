@@ -7,6 +7,8 @@ export type ReaderScreen = 'base' | 'sm' | 'md' | 'lg'
 
 export type ReaderMode = 'phone' | 'desktop'
 
+export type ReaderControlsMode = 'full' | 'scrubber'
+
 export type ReaderType = {
   // The page's base text size and line height; the line height leaves room for the reading.
   text: string
@@ -19,7 +21,7 @@ export type ReaderType = {
 }
 
 // Padding round a page's text, in px.
-export type PagePadding = { top: number; left: number; right: number }
+export type PagePadding = { top: number; left: number; right: number; bottom: number }
 
 export type ReaderLayout = {
   // Everything that changes how a paragraph wraps: a measure is reusable under the same key.
@@ -37,11 +39,12 @@ export type ReaderLayout = {
   type: ReaderType
   // The track's times beside it, or under it where the dock is too narrow for both.
   scrubber: 'inline' | 'stacked'
+  controls: ReaderControlsMode
   // The controls' height, and the fade between them and the text above (px).
   controls_h: number
+  controls_foot: number
   feather: number
-  // The tallest a page's translation band may grow (px).
-  band_cap: number
+  band_max: number
   // The width a page's text wraps in.
   measure_width: number
   // A page's text height with nothing below it, and with the controls below it.
@@ -57,13 +60,17 @@ export type ReaderLayoutInput = {
   text_size: ReaderTextSize
   // The root font size, px.
   rem?: number
+  safe_bottom?: number
+  side_dock?: boolean
 }
 
-// Reserve the active band up to this fraction of the page — a runaway translation
-// scrolls inside its band rather than eating the whole page.
-const BAND_CAP_RATIO = 0.4
+const SINGLE_PAGE_CHROME_SHARE = 0.5
 
 const CONTROLS_H_REM = 3.5
+const SCRUBBER_ONLY_H_REM = 1
+const TRACK_H_REM = 0.625
+const TIMES_GAP_REM = 0.25
+const TIMES_LINE_H = 23
 const FEATHER_REM: Record<ReaderMode, number> = { phone: 1.25, desktop: 3.5 }
 
 const PAGE_TOP: Record<ReaderScreen, number> = { base: 32, sm: 80, md: 80, lg: 80 }
@@ -138,13 +145,14 @@ const READER_TYPES: Record<ReaderTextSize, { base: ReaderType; sm: ReaderType }>
  * TWO_PAGE_MIN_CHARS a line, the inner margin dropped at the spine.
  */
 export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
-  const { width, height, screen, text_size, rem = 16 } = input
+  const { width, height, screen, text_size, rem = 16, safe_bottom = 0, side_dock = false } = input
 
   const mode: ReaderMode = screen === 'base' || screen === 'sm' ? 'phone' : 'desktop'
   const compact = (screen === 'sm' || screen === 'md') && height > 0 && height < COMPACT_MAX_HEIGHT
 
   const top = compact ? COMPACT_TOP : PAGE_TOP[screen]
   const x = compact ? COMPACT_X : PAGE_X[screen]
+  const bottom = Math.max(0, top - safe_bottom)
 
   const scale = READER_TYPES[text_size] ?? READER_TYPES.medium
   const type = screen === 'base' || compact ? scale.base : scale.sm
@@ -153,10 +161,11 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
     screen !== 'base' && (width - SPREAD_GAP) / 2 - x >= TWO_PAGE_MIN_CHARS * type.size
   const page_width = pageWidth(width, two_page)
 
-  const primary_padding = { top, left: x, right: two_page ? 0 : x }
-  const secondary_padding = { top, left: 0, right: x }
+  const primary_padding = { top, left: x, right: two_page ? 0 : x, bottom }
+  const secondary_padding = { top, left: 0, right: x, bottom }
 
-  const controls_h = CONTROLS_H_REM * rem
+  const controls: ReaderControlsMode = side_dock ? 'scrubber' : 'full'
+  const controls_h = (side_dock ? SCRUBBER_ONLY_H_REM : CONTROLS_H_REM) * rem
   const feather = FEATHER_REM[compact ? 'phone' : mode] * rem
 
   // Whole px, as the browser reports a box's size.
@@ -164,11 +173,14 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
     0,
     Math.round(page_width - primary_padding.left - primary_padding.right)
   )
-  const full_height = Math.max(0, Math.round(height - top))
-  const reduced_height = Math.max(0, Math.round(height - top - controls_h - feather))
+  const scrubber = inlineScrubber(mode, measure_width, side_dock) ? 'inline' : 'stacked'
+  const controls_foot = scrubber === 'stacked' ? stackedTimesOverhang(controls_h, rem) : 0
+  const dock_base = controls_h + controls_foot + bottom
 
-  const scrubber =
-    mode === 'desktop' && measure_width >= INLINE_SCRUBBER_MIN_WIDTH ? 'inline' : 'stacked'
+  const full_height = Math.max(0, Math.round(height - top - bottom))
+  const reduced_height = Math.max(0, Math.round(height - top - dock_base - feather))
+  const single_share = Math.round(height * SINGLE_PAGE_CHROME_SHARE)
+  const single_band_max = Math.max(0, single_share - dock_base)
 
   return {
     key: [measure_width, type.text, type.reading, type.reading_inset].join('|'),
@@ -180,13 +192,28 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
     secondary_padding,
     type,
     scrubber,
+    controls,
     controls_h,
+    controls_foot,
     feather,
-    band_cap: Math.round(height * BAND_CAP_RATIO),
+    band_max: two_page ? reduced_height : single_band_max,
     measure_width,
     full_height,
     reduced_height
   }
+}
+
+function inlineScrubber(mode: ReaderMode, measure_width: number, side_dock: boolean): boolean {
+  if (side_dock) return false
+
+  return mode === 'desktop' && measure_width >= INLINE_SCRUBBER_MIN_WIDTH
+}
+
+function stackedTimesOverhang(controls_h: number, rem: number): number {
+  const below_centre = (TRACK_H_REM / 2 + TIMES_GAP_REM) * rem + TIMES_LINE_H
+  const overhang = Math.ceil(below_centre - controls_h / 2)
+
+  return Math.max(0, overhang)
 }
 
 // The reader's frame below the nav, shared by the reader and its skeleton so the
@@ -196,29 +223,32 @@ export function readerLayout(input: ReaderLayoutInput): ReaderLayout {
 // side split into two pages.
 // A media query rather than the layout, so the gutter is right at first paint and never
 // changes the viewport the layout is measured from.
-export const READER_FRAME_CLASS =
-  'flex h-[calc(100dvh-var(--nav-height))] w-full flex-col overflow-hidden bg-surface px-safe-(--page-px) pb-safe-4 sm:max-lg:[@media(height<40rem)]:px-safe-0'
+export const READER_BOX_CLASS =
+  'flex flex-col overflow-hidden bg-surface pb-safe-0 content-sm:max-content-lg:[@media(height<40rem)]:pl-[env(safe-area-inset-left)] content-sm:max-content-lg:[@media(height<40rem)]:not-dock-lane-os:pr-[env(safe-area-inset-right)]'
+
+export const READER_FRAME_CLASS = `h-[calc(100dvh-var(--header-height))] w-full side-dock:w-[calc(100%+var(--dock-axis)-var(--bottom-dock-key-height)/2-var(--side-dock-pad))] ${READER_BOX_CLASS}`
 
 /** The controls dock under the primary page: its width, inset by the page's own margins. */
 export function dockStyle(layout: ReaderLayout) {
   return {
     width: `${layout.page_width}px`,
     paddingLeft: `${layout.primary_padding.left}px`,
-    paddingRight: `${layout.primary_padding.right}px`
+    paddingRight: `${layout.primary_padding.right}px`,
+    paddingBottom: `${layout.primary_padding.bottom}px`
   }
 }
 
 /** The custom properties the reader's pages and dock size themselves from. */
 export function readerVars(layout: ReaderLayout) {
-  return `--reader-controls-h: ${layout.controls_h}px; --reader-feather: ${layout.feather}px`
+  return `--reader-controls-h: ${layout.controls_h}px; --reader-controls-foot: ${layout.controls_foot}px; --reader-feather: ${layout.feather}px`
 }
 
 /** A page's padding as an inline style. */
-export function paddingStyle(padding: PagePadding, bottom = '0px') {
+export function paddingStyle(padding: PagePadding, above_bottom = '0px') {
   return {
     paddingTop: `${padding.top}px`,
     paddingRight: `${padding.right}px`,
-    paddingBottom: bottom,
+    paddingBottom: `calc(${padding.bottom}px + ${above_bottom})`,
     paddingLeft: `${padding.left}px`
   }
 }

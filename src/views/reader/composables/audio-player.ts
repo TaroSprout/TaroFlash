@@ -1,5 +1,4 @@
 import { onUnmounted, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useNoticeStore } from '@/stores/notice-store'
 
 /**
@@ -14,7 +13,6 @@ import { useNoticeStore } from '@/stores/notice-store'
  * @param target - the audio element (template ref); binding follows it as it mounts/unmounts.
  */
 export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>) {
-  const { t } = useI18n()
   const notice = useNoticeStore()
 
   const current_time = ref(0)
@@ -199,7 +197,7 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
   function _reportPlayFailure(err: unknown) {
     if (err instanceof DOMException && err.name === 'AbortError') return
 
-    notice.error(t('audio-reader.player.play-error'))
+    notice.error('audio-reader.player.play-error')
   }
 
   function play() {

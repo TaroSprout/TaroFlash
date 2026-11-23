@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { computed, inject, ref, shallowRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { debounce } from '@/utils/debounce'
@@ -7,7 +7,7 @@ import { emitSfx } from '@/sfx/bus'
 import { cardSearchKey } from '@/views/deck/composables'
 import { expandSearchInput, collapseSearchInput } from '@/utils/animations/deck-view/search-field'
 import { usePinScrollWhileTyping } from '@/composables/ui'
-import { useStageHeight } from '@/components/layout-kit/stage'
+import { useStageDriver } from '@/components/layout-kit/stage'
 
 type SearchBarProps = {
   size?: 'sm' | 'base' | 'lg' | 'xl'
@@ -36,7 +36,7 @@ const field = shallowRef<HTMLElement | null>(null)
 
 usePinScrollWhileTyping(container)
 
-const { driveWidth } = useStageHeight(field, input, { active: () => false }) // only driveWidth's manual calls resize this box
+const { driveWidth } = useStageDriver(field)
 
 const draft = ref('')
 

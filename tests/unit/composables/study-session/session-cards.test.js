@@ -1,7 +1,8 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { createApp, nextTick } from 'vue'
+import { nextTick } from 'vue'
 import { useSessionCards } from '@/views/study-session/composables/session-cards'
 import { card } from '../../../fixtures/card'
+import { mountComposable } from '@tests/helpers/mount-composable'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -56,14 +57,9 @@ vi.mock('vue-i18n', () => ({
 
 function withSetup(composable) {
   let result
-  const app = createApp({
-    setup() {
-      result = composable()
-      return () => null
-    }
+  const app = mountComposable(() => {
+    result = composable()
   })
-  const el = document.createElement('div')
-  app.mount(el)
   return { result, unmount: () => app.unmount() }
 }
 

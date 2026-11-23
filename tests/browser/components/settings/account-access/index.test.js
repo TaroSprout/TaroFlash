@@ -16,7 +16,7 @@ vi.mock('gsap', () => ({
 }))
 
 import AccountAccessModal from '@/views/settings/account-access/index.vue'
-import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
+import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
@@ -126,19 +126,5 @@ describe('AccountAccessModal — header title reflects content.title', () => {
     const { wrapper } = makeWrapper()
     await wrapper.find('[data-testid="content-navigate-email"]').trigger('click')
     expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe('Update Email')
-  })
-})
-
-describe('AccountAccessModal — sfx', () => {
-  test('plays dialog.open-chime on mount', () => {
-    makeWrapper()
-    expect(mockEmitSfx).toHaveBeenCalledWith('dialog.open-chime')
-  })
-
-  test('plays dialog.close on unmount', () => {
-    const { wrapper } = makeWrapper()
-    mockEmitSfx.mockClear()
-    wrapper.unmount()
-    expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
   })
 })

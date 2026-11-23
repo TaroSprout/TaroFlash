@@ -6,8 +6,14 @@ import { createPinia } from 'pinia'
 import { PiniaColada, PiniaColadaQueryHooksPlugin } from '@pinia/colada'
 import { i18n } from '@/i18n'
 import { vSfx } from '@/sfx/directive'
-import { useSessionStore } from '@/stores/session'
+import { sessionEvents, setSignedInDestination, useSessionStore } from '@/stores/session'
+import { clearPersistedSession } from '@/composables/study-session'
+import { consumeReturnDestination } from '@/composables/return-destination'
+import { useTracking } from '@/composables/tracking'
 import { installExternalLinks } from '@/platform/links'
+import { createLayoutContext, openPaintGateAfterFirstRender, pickMeasurer } from '@/layout-context'
+import { installModals } from '@/overlay'
+import { MODALS } from '@/modals'
 
 // The router's own scrollBehavior (savedPosition ?? {top: 0}) only runs on
 // client-side navigations — a hard refresh bypasses it entirely and falls to
@@ -32,11 +38,16 @@ window.addEventListener('vite:preloadError', () => {
 
 installExternalLinks()
 
+const measurer = pickMeasurer()
+createLayoutContext(measurer)
+
 const app = createApp(App)
 const pinia = createPinia()
 
 app.use(pinia)
 app.use(i18n)
+
+installModals(MODALS)
 app.use(router)
 
 // Deferred to call-time: the store's own setup() calls useI18n()/useRouter(),
@@ -53,8 +64,20 @@ app.use(PiniaColada, {
   mutationOptions: { onError: handleAuthError }
 })
 
+function trackSignupCompleted() {
+  const tracking = useTracking()
+
+  tracking.trackSignupCompleted()
+}
+
+sessionEvents.reset.on(clearPersistedSession)
+sessionEvents.newAccount.on(trackSignupCompleted)
+setSignedInDestination(consumeReturnDestination)
+
 app.directive('sfx', vSfx)
 
 app.mount('#app')
 
 sessionStorage.removeItem('stale-chunk-reload')
+
+openPaintGateAfterFirstRender(router)

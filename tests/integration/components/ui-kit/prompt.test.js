@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount } from '@vue/test-utils'
 import UiPrompt from '@/components/ui-kit/prompt.vue'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
@@ -9,7 +10,8 @@ const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
 
-vi.mock('@floating-ui/vue', () => ({
+vi.mock('@floating-ui/vue', async (importOriginal) => ({
+  ...(await importOriginal()),
   useFloating: vi.fn(() => ({
     floatingStyles: { value: {} },
     update: vi.fn()
@@ -19,16 +21,13 @@ vi.mock('@floating-ui/vue', () => ({
   autoUpdate: vi.fn(() => () => {})
 }))
 
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
   useMatchMedia: vi.fn(() => ({ value: false }))
 }))
 
 // ── Mount helper ──────────────────────────────────────────────────────────────
 
-// The prompt renders only the box — overlay-surface (the real component
-// here) owns the backdrop and routes a self-click through the overlay
-// context's dismiss(), separate from the prompt's own close(outcome) on
-// cancel/confirm.
 function makeWrapper(props = {}, overrides = {}) {
   const close = vi.fn()
   const dismiss = vi.fn()
@@ -67,6 +66,7 @@ function errorTooltipText() {
 beforeEach(() => {
   mockEmitSfx.mockClear()
   document.body.innerHTML = ''
+  mountOverlayLayers()
 })
 
 // ── confirm ───────────────────────────────────────────────────────────────────
@@ -208,18 +208,7 @@ describe('UiPrompt — cancel', () => {
   })
 })
 
-// ── dismissal via the overlay-surface backdrop ────────────────────────────────
-
-describe('UiPrompt — backdrop dismissal', () => {
-  test('a click on the overlay-surface routes through the overlay context dismiss, not close', async () => {
-    const { wrapper, close, dismiss } = makeWrapper()
-
-    await wrapper.find('[data-testid="overlay-surface"]').trigger('click')
-
-    expect(dismiss).toHaveBeenCalledTimes(1)
-    expect(close).not.toHaveBeenCalled()
-  })
-
+describe('UiPrompt — box click', () => {
   test('clicking inside the prompt box does not dismiss or close it', async () => {
     const { wrapper, close, dismiss } = makeWrapper()
 

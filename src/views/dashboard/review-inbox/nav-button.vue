@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { useI18n } from 'vue-i18n'
 
 type ReviewInboxNavButtonProps = {
@@ -23,7 +23,7 @@ const { t } = useI18n()
     icon-only
     :disabled="disabled"
     class="absolute! top-1/2 z-20 -translate-y-2/3 shadow-xs"
-    :class="direction === 'prev' ? '-left-3 sm:-left-8' : '-right-3 sm:-right-8'"
+    :class="direction === 'prev' ? '-left-3 content-sm:-left-8' : '-right-3 content-sm:-right-8'"
     size="lg"
     :sfx="{ press: 'ui.press' }"
     @press="emit('press')"

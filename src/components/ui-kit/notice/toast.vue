@@ -2,11 +2,11 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiIcon from '@/components/ui-kit/icon.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { NOTICE_ICON, NOTICE_PALETTE } from './state-config'
 import { useSwipeDismiss } from './use-swipe-dismiss'
 import { usePausableTimer } from './use-pausable-timer'
-import { useMatchMedia } from '@/composables/ui'
+import { useMatchMedia } from '@/platform/media-query'
 import { emitSfx } from '@/sfx/bus'
 import { type Notice, type NoticeAction } from '@/stores/notice-store'
 
@@ -52,7 +52,7 @@ function onActionClick(action: NoticeAction) {
     data-testid="ui-kit-notice-toast"
     :data-palette="NOTICE_PALETTE[notice.state]"
     data-station="float"
-    class="group/notice-toast relative rounded-4 pointer-events-auto grid grid-cols-[auto_1fr] items-center w-full xs:w-72 gap-x-4 gap-y-3 bg-surface p-4 text-ink bevel-drop-sm"
+    class="group/notice-toast relative rounded-4 pointer-events-auto grid grid-cols-[auto_1fr] items-center w-full side-dock:w-72 desktop:w-72 gap-x-4 gap-y-3 bg-surface p-4 text-ink bevel-drop-sm"
   >
     <ui-icon
       :src="NOTICE_ICON[notice.state]"

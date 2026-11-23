@@ -2,14 +2,15 @@
 import { useI18n } from 'vue-i18n'
 import AppShell from '@/components/taro-phone/app-shell.vue'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
-import { useAdminModal } from '@/composables/admin'
+import { openModal } from '@/overlay'
 
 const { t } = useI18n()
 const phone = useTaroPhoneStore()
-const adminModal = useAdminModal()
 
 function onPress() {
-  phone.openApp(adminModal.open())
+  const close_promise = openModal('admin')
+
+  phone.openApp(close_promise)
 }
 </script>
 

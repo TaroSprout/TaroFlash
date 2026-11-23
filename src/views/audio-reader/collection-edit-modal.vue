@@ -11,10 +11,9 @@ import {
 } from '@/api/lessons'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useAlert } from '@/composables/alert'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
-import { useUploadLessonModal } from '@/composables/audio-reader'
+import { openModal, useLayerContext } from '@/overlay'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import LessonCard from '@/views/audio-reader/lesson-card.vue'
 import { isLessonReadable } from '@/utils/lesson/status'
 
@@ -30,9 +29,8 @@ const { collection_id } = defineProps<{
 const { t } = useI18n()
 const router = useRouter()
 const notice = useNoticeStore()
-const { close, dismiss } = useOverlayContext()
+const { close, dismiss } = useLayerContext()
 const alert = useAlert()
-const upload_modal = useUploadLessonModal()
 const delete_lesson = useDeleteLessonMutation()
 const retry_lesson = useRetryLessonMutation()
 const delete_collection = useDeleteLessonCollectionMutation()
@@ -65,22 +63,22 @@ function onOpenLesson(lesson: Lesson) {
 }
 
 function onUpload() {
-  upload_modal.open(collection_id)
+  openModal('upload-lesson', { collection_id })
 }
 
 async function onRetry(lesson: Lesson) {
   try {
     await retry_lesson.mutateAsync({ id: lesson.id, collection_id })
   } catch {
-    notice.error(t('collection-view.retry-error'), { variant: 'panel' })
+    notice.error('collection-view.retry-error', { variant: 'panel' })
   }
 }
 
 async function onDeleteLesson(lesson: Lesson) {
   const confirmed = await alert.warn({
-    title: t('alert.delete-lesson.title'),
-    message: t('alert.delete-lesson.message'),
-    confirmLabel: t('alert.delete-lesson.confirm'),
+    title: 'alert.delete-lesson.title',
+    message: 'alert.delete-lesson.message',
+    confirmLabel: 'alert.delete-lesson.confirm',
     confirmAudio: 'card.delete'
   }).response
 
@@ -89,15 +87,15 @@ async function onDeleteLesson(lesson: Lesson) {
   try {
     await delete_lesson.mutateAsync({ id: lesson.id, collection_id })
   } catch {
-    notice.error(t('collection-view.delete-error'), { variant: 'panel' })
+    notice.error('collection-view.delete-error', { variant: 'panel' })
   }
 }
 
 async function onDeleteCollection() {
   const confirmed = await alert.warn({
-    title: t('alert.delete-collection.title'),
-    message: t('alert.delete-collection.message'),
-    confirmLabel: t('alert.delete-collection.confirm'),
+    title: 'alert.delete-collection.title',
+    message: 'alert.delete-collection.message',
+    confirmLabel: 'alert.delete-collection.confirm',
     confirmAudio: 'card.delete'
   }).response
 
@@ -109,12 +107,12 @@ async function onDeleteCollection() {
     // The book is gone — leave any open chapter route for the dashboard.
     router.push({ name: 'dashboard' })
   } catch {
-    notice.error(t('lesson-collections.section.delete-error'), { variant: 'panel' })
+    notice.error('lesson-collections.section.delete-error', { variant: 'panel' })
   }
 }
 
 watch(lessons_error, (err) => {
-  if (err) notice.error(t('collection-view.lessons-load-error'))
+  if (err) notice.error('collection-view.lessons-load-error')
 })
 
 // Start/stop polling as lessons enter/leave the processing state, so a card
@@ -133,8 +131,7 @@ watch(
   <app-window
     data-testid="collection-edit-container"
     data-palette="blue"
-    class="max-h-[90dvh] sm:w-180"
-    sheet_at="w<sm | h<sm"
+    class="max-h-[90dvh] w-180! overlay-downgrade-flush:w-full!"
     :title="collection?.title"
     @close="dismiss"
   >

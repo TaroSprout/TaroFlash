@@ -1,5 +1,16 @@
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, toValue, watch } from 'vue'
-import type { ComputedRef, MaybeRefOrGetter, Ref, ShallowRef } from 'vue'
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  toValue,
+  watch,
+  type ComputedRef,
+  type MaybeRefOrGetter,
+  type Ref,
+  type ShallowRef
+} from 'vue'
 import { useMotionStore } from '@/stores/motion'
 import { spreadIndexOf } from '@/utils/reader/spread'
 
@@ -35,6 +46,7 @@ export type PageStrip = {
   // Where the shown spread sits in `spreads`.
   center: ComputedRef<number>
   at_rest: Ref<boolean>
+  destination: ComputedRef<number>
 }
 
 /**
@@ -54,12 +66,14 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
   const shown = ref(toValue(position))
   const spreads = shallowRef<WindowSpread[]>([])
   const at_rest = ref(true)
+  const heading = ref<number | null>(null)
   const center = computed(() =>
     Math.max(
       spreads.value.findIndex((s) => s.key === shown.value),
       0
     )
   )
+  const destination = computed(() => heading.value ?? shown.value)
 
   // The key a programmatic slide is heading for; the strip is moving but no reader is.
   let slide_key: number | null = null
@@ -67,6 +81,7 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
   let pending = false
   let idle_timer: ReturnType<typeof setTimeout> | undefined
   let has_scrollend = false
+  let last_left = 0
 
   onMounted(() => {
     const el = scroller.value
@@ -130,6 +145,7 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
     if (!el || !still()) return
 
     el.scrollLeft = center.value * toValue(item_size)
+    last_left = el.scrollLeft
   }
 
   function goTo(word: number) {
@@ -149,6 +165,7 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
 
     const to = neighbour * toValue(item_size)
     slide_key = spreads.value[neighbour].key
+    heading.value = slide_key
     el.scrollTo({ left: to, behavior: 'smooth' })
     if (!has_scrollend) armIdle()
   }
@@ -164,7 +181,24 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
     const resting = Math.abs(el.scrollLeft - center.value * toValue(item_size)) <= ALIGN_SLOP
     if (slide_key === null && !(at_rest.value && resting)) at_rest.value = false
 
+    trackHeading(el.scrollLeft)
     if (!has_scrollend) armIdle()
+  }
+
+  function trackHeading(left: number) {
+    const offset = left - center.value * toValue(item_size)
+    const delta = left - last_left
+    last_left = left
+
+    if (slide_key !== null || delta === 0) return
+
+    const direction = Math.sign(offset)
+    const away = Math.abs(offset) > ALIGN_SLOP && Math.sign(delta) === direction
+    heading.value = away ? neighbourKey(direction) : null
+  }
+
+  function neighbourKey(direction: number): number | null {
+    return spreads.value[center.value + direction]?.key ?? null
   }
 
   function onScrollEnd() {
@@ -194,6 +228,7 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
     const reader_turned = !sliding && !!landed && landed.key !== shown.value
 
     slide_key = null
+    heading.value = null
     at_rest.value = true
     if (landed) shown.value = landed.key
 
@@ -218,6 +253,7 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
 
       clearTimeout(idle_timer)
       slide_key = null
+      heading.value = null
       pending = false
       at_rest.value = true
       shown.value = toValue(position)
@@ -248,5 +284,5 @@ export function usePageStrip(options: PageStripOptions): PageStrip {
   // After the window re-renders, so the offset lands on the shown spread's new place.
   watch([spreads, () => toValue(item_size)], align, { flush: 'post' })
 
-  return { spreads, center, at_rest }
+  return { spreads, center, at_rest, destination }
 }

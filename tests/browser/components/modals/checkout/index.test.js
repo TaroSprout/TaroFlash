@@ -1,3 +1,5 @@
+import '@/styles/main.css'
+
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
@@ -39,8 +41,9 @@ vi.mock('@/platform/links', () => ({ openExternal: mockOpenExternal }))
 // mocking it here lets tests flip the resolved viewport for checkout's default
 // 'w<sm | h<sm' query.
 const capturedQueries = []
-vi.mock('@/composables/ui/media-query', () => ({
-  useMatchMedia: vi.fn((query) => {
+vi.mock('@/platform/media-query', () => ({
+  useMatchMedia: vi.fn(() => ({ value: false })),
+  useMediaQuery: vi.fn((query) => {
     capturedQueries.push(query)
     return mediaState.is_mobile
   })
@@ -48,9 +51,8 @@ vi.mock('@/composables/ui/media-query', () => ({
 
 import Checkout from '@/components/billing/checkout-modal/index.vue'
 import CheckoutFooter from '@/components/billing/checkout-modal/checkout-footer.vue'
-import UiButton from '@/components/ui-kit/button.vue'
-import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
-import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
+import UiButton from '@/components/ui-kit/button/index.vue'
+import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
 // ── Setup ──────────────────────────────────────────────────────────────────────
@@ -217,23 +219,6 @@ describe('Checkout — header', () => {
       wrapper.unmount()
     })
   })
-
-  // ── the overlay-surface backdrop routes through the same dismiss ───────────
-
-  test('a backdrop click on the dialog-card surface routes through the overlay context dismiss', async () => {
-    // DialogCard's SFC filename is index.vue, so its inferred component name
-    // isn't usable for findComponent({ name }) — resolve it by the imported
-    // component reference instead.
-    const dismiss = vi.fn()
-    const wrapper = mountCheckout({ dismiss })
-    expect(wrapper.findComponent(DialogCard).exists()).toBe(true)
-
-    // Checkout forwards data-testid="checkout" onto dialog-card, which lands
-    // on the overlay-surface root via fallthrough attrs.
-    await wrapper.find('[data-testid="checkout"]').trigger('click')
-
-    expect(dismiss).toHaveBeenCalledTimes(1)
-  })
 })
 
 // ── Footer ────────────────────────────────────────────────────────────────────
@@ -354,13 +339,6 @@ describe('Checkout — header lives outside the scroll-area, owned by dialog-car
 })
 
 // ── size prop default full_bleed_at ──────────────────────────────
-
-describe('Checkout — dialog-card size default full_bleed_at', () => {
-  test('uses the "w<sm | h<sm" query sourced from size="md", not a hardcoded/shared one', () => {
-    mountCheckout()
-    expect(capturedQueries).toContain('w<sm | h<sm')
-  })
-})
 
 // ── show_header/close_label/close_disabled passed through ───────
 

@@ -1,5 +1,4 @@
 import { type MaybeRefOrGetter, type Ref, toValue } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useCardMutations } from '@/composables/card'
 import { useCardPrompts } from '@/composables/card-prompts'
 import { useNoticeStore } from '@/stores/notice-store'
@@ -22,7 +21,6 @@ export function useActiveCardActions({
   deck_id,
   onRemoved
 }: UseActiveCardActionsOptions) {
-  const { t } = useI18n()
   const notice = useNoticeStore()
   const { confirmDelete, openMoveModal } = useCardPrompts()
   const mutations = useCardMutations(deck_id)
@@ -37,7 +35,7 @@ export function useActiveCardActions({
     try {
       await mutations.deleteCards({ cards: [card] })
     } catch {
-      notice.error(t('toast.error.delete-cards-failed'))
+      notice.error('toast.error.delete-cards-failed')
       return
     }
     onRemoved(card.id)

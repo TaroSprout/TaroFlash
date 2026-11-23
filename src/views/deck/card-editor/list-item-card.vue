@@ -52,7 +52,7 @@ async function onUpdate(side: 'front' | 'back', text: string) {
     await updateCard(card.id, { front_text: front_text.value, back_text: back_text.value })
   } catch {
     save_failed.value = true
-    notice.error(t('toast.error.card-save-failed'))
+    notice.error('toast.error.card-save-failed')
   }
 }
 
@@ -118,7 +118,7 @@ defineExpose({ focusEditor, hasFocusWithin })
     ref="list-item-card"
     data-testid="list-item-card"
     :data-client-id="card.client_id"
-    class="flex w-full flex-col justify-center gap-6 md:flex-row"
+    class="flex w-full flex-col justify-center gap-6 content-md:flex-row"
     @focusin="onFocusIn"
     @focusout="onFocusOut"
   >

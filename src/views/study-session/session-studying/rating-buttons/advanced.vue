@@ -2,9 +2,9 @@
 import { computed } from 'vue'
 import { type Grade, Rating } from 'ts-fsrs'
 import { useI18n } from 'vue-i18n'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiButtonGroup, { type ButtonGroupOption } from '@/components/ui-kit/button-group.vue'
-import { useMatchMedia } from '@/composables/ui'
+import { useColumnWidth } from '@/layout-context'
 import { usePrimedGrade } from '../card/primed-grade-context'
 import { useInjectedStudySessionController } from '@/views/study-session/composables/session-controller'
 
@@ -18,11 +18,12 @@ const emit = defineEmits<{
   (e: 'rated', grade: Grade): void
 }>()
 
-const is_mobile = useMatchMedia('w<md')
+const is_roomy = useColumnWidth('dialog').atLeast('--column-dialog-sm')
 
 const { show_button_preview, rating_times } = useInjectedStudySessionController()
 
 /** Replaces every button's icon/word with its projected interval; falls back to icons until times are frozen. */
+const is_mobile = computed(() => !is_roomy.value)
 const preview_on = computed(
   () => show_button_preview.value && !!rating_times.value.bare[Rating.Good]
 )

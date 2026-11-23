@@ -1,27 +1,31 @@
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { cardEditorKey } from './list-controller'
-import { deckViewShellKey } from './view-shell'
-import { useEditorSurface } from './editor-surface'
-import { useDeckSettingsModal } from '@/composables/deck'
+import { cardEditorKey, type CardListController } from './list-controller'
+import { deckViewShellKey, type DeckViewShell } from './view-shell'
+import { useEditorSurface, type EditorSurface } from './editor-surface'
+import { openModal } from '@/overlay'
 import { useDeckQuery } from '@/api/decks'
 import type { DropdownOption } from '@/components/ui-kit/dropdown-button/index.vue'
 
 export type CardEditMenu = ReturnType<typeof useCardEditMenu>
 
+type CardEditMenuSources = {
+  editor?: CardListController | null
+  shell?: DeckViewShell | null
+  surface?: EditorSurface
+}
+
 /**
- * Shared wiring for the deck view's edit affordance, used by both the desktop
- * deck-hero dropdown and the mobile footer dropdown so their options and
- * actions never drift.
+ * Shared wiring for the deck view's edit affordance, so every menu that offers it
+ * gets the same options and actions.
  *
  * All options disable while rearranging — nothing else in the menu should be reachable mid-drag.
  */
-export function useCardEditMenu() {
+export function useCardEditMenu(sources: CardEditMenuSources = {}) {
   const { t } = useI18n()
-  const editor = inject(cardEditorKey, null)
-  const shell = inject(deckViewShellKey, null)
-  const surface = useEditorSurface()
-  const settings = useDeckSettingsModal()
+  const editor = sources.editor ?? inject(cardEditorKey, null)
+  const shell = sources.shell ?? inject(deckViewShellKey, null)
+  const surface = sources.surface ?? useEditorSurface()
 
   const deck_query = useDeckQuery(() => editor?.deck_id ?? -1)
 
@@ -70,7 +74,7 @@ export function useCardEditMenu() {
 
   function openAppearance() {
     const deck = deck_query.data.value
-    if (deck) settings.open(deck, { tab: 'design', side: 'front' })
+    if (deck) openModal('deck-settings', { deck, initial_page: 'design', initial_side: 'front' })
   }
 
   /**

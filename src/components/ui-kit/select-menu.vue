@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import UiDropdownButton, {
   type DropdownOption
 } from '@/components/ui-kit/dropdown-button/index.vue'
-import type { ButtonProps } from '@/components/ui-kit/button.vue'
+import type { ButtonProps } from '@/components/ui-kit/button/index.vue'
 import { emitSfx } from '@/sfx/bus'
 
 defineOptions({ inheritAttrs: false })

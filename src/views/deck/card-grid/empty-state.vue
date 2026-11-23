@@ -6,7 +6,7 @@ import UiDropdownButton, {
 import UiIcon from '@/components/ui-kit/icon.vue'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useMatchMedia } from '@/composables/ui'
+import { useColumnWidth } from '@/layout-context'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import type { CardGridSize } from '@/composables/card'
 import { useEditorSurface } from '@/views/deck/composables'
@@ -27,10 +27,9 @@ const { t } = useI18n()
 const surface = useEditorSurface()
 const shell = inject(deckViewShellKey, null)
 
-// On the narrowest screens the md backdrop cards get cramped — drop to base.
-const is_compact = useMatchMedia('w<sm')
+const is_roomy = useColumnWidth('content').atLeast('--column-content-sm')
 
-const skeleton_size = computed<CardGridSize>(() => size ?? (is_compact.value ? 'base' : 'md'))
+const skeleton_size = computed<CardGridSize>(() => size ?? (is_roomy.value ? 'md' : 'base'))
 
 // Mirrors the deck menu's own import entry, so the empty deck can reach
 // import without first forcing a hand-created card.
@@ -44,7 +43,7 @@ function onCreateButtonSelect(option: DropdownOption) {
 </script>
 
 <template>
-  <div data-testid="card-grid-empty" class="relative w-full flex justify-center xl:flex-1">
+  <div data-testid="card-grid-empty" class="relative w-full flex justify-center desktop:flex-1">
     <card-grid-skeleton
       aria-hidden="true"
       :shimmer="false"
@@ -55,7 +54,7 @@ function onCreateButtonSelect(option: DropdownOption) {
 
     <div
       data-testid="card-grid-empty__overlay"
-      class="relative flex items-center justify-center pointer-events-none pt-18 pb-48 xl:absolute xl:inset-0 xl:py-0"
+      class="relative flex items-center justify-center pointer-events-none pt-18 pb-48 desktop:absolute desktop:inset-0 desktop:py-0"
     >
       <div
         data-testid="card-grid-empty__content"

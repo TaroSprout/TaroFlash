@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import UiInput from '@/components/ui-kit/input.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiDivider from '@/components/ui-kit/divider.vue'
 import { useI18n } from 'vue-i18n'
 import type { OAuthProvider } from '@/api/session'
@@ -29,7 +29,7 @@ const { t } = useI18n()
 <template>
   <div
     data-testid="login-dialog"
-    class="w-full max-md:max-w-100 md:w-80 flex flex-col items-center gap-6 p-4"
+    class="w-80 overlay-downgrade-flush:w-full overlay-downgrade-flush:max-w-100 flex flex-col items-center gap-6 p-4"
   >
     <ui-button
       neutral

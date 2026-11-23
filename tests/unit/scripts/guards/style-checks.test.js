@@ -90,6 +90,25 @@ describe('no-width-media-query', () => {
     expect(flagged(text, 'src/a.ts')).toBe(false)
   })
 
+  it('does not flag a viewport width read inside the layout-context measurers', () => {
+    expect(flagged('const w = window.innerWidth', 'src/layout-context/measurers/viewport.ts')).toBe(
+      false
+    )
+  })
+
+  it.each(['src/layout-context/measure-scheduler.ts', 'src/platform/device.ts'])(
+    'flags a viewport width read in %s',
+    (file) => {
+      expect(flagged('const w = window.innerWidth', file)).toBe(true)
+    }
+  )
+
+  it('still flags a width media string inside the layout-context measurers', () => {
+    expect(
+      flagged("matchMedia('(min-width: 640px)')", 'src/layout-context/measurers/viewport.ts')
+    ).toBe(true)
+  })
+
   it('reports each line once even when several patterns hit it', () => {
     const result = run('no-width-media-query', {
       'src/a.vue': 'a\nclass="md:flex lg:flex"\n'
@@ -112,13 +131,43 @@ describe('no-magic-lengths-in-geometry', () => {
 
   it('flags a raw px or rem length in css under the dock and layout-context', () => {
     const result = check({
-      'src/layout-context/a.css': '.a {\n  width: 24px;\n  --x: 1.5rem;\n  margin: 0 8px;\n}'
+      'src/layout-context/a.css': '.a {\n  width: 24px;\n  padding: 1.5rem;\n  margin: 0 8px;\n}'
     })
     expect(where(result)).toEqual([
       'src/layout-context/a.css:2',
       'src/layout-context/a.css:3',
       'src/layout-context/a.css:4'
     ])
+  })
+
+  it('does not count a bare-length custom property in css', () => {
+    expect(
+      check({ 'src/layout-context/a.css': ':root {\n  --x: 10px;\n  --y: 1.5rem;\n}' })
+    ).toEqual([])
+  })
+
+  it('does not count a bare-length custom property in a vue style block', () => {
+    expect(
+      check({
+        'src/components/dock/a.vue':
+          '<template><div /></template>\n<style>\n.a {\n  --x: 10px;\n}\n</style>'
+      })
+    ).toEqual([])
+  })
+
+  it('still counts a custom property whose value is not a bare length', () => {
+    const result = check({
+      'src/layout-context/a.css': ':root {\n  --x: calc(100% - 10px);\n  --y: 10px 4px;\n}'
+    })
+    expect(where(result)).toEqual(['src/layout-context/a.css:2', 'src/layout-context/a.css:3'])
+  })
+
+  it('still counts a literal in a regular property of a vue style block next to a bare custom property', () => {
+    const result = check({
+      'src/components/dock/a.vue':
+        '<template><div /></template>\n<style>\n.a {\n  --x: 10px;\n  width: 10px;\n}\n</style>'
+    })
+    expect(where(result)).toEqual(['src/components/dock/a.vue:5'])
   })
 
   it('allows 0px and 1px', () => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import GridItem from './grid-item.vue'
-import { useCardGrid } from '@/composables/card'
+import { useCardGrid, useCardGridAlign } from '@/composables/card'
 import { cardEditorKey, cardSearchKey, type CardWithClientId } from '@/views/deck/composables'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
@@ -38,10 +38,13 @@ const {
   measure: measureLayout
 } = useParentScrollMargin(grid_el, { onMeasure: () => virtualizer.value.measure() })
 
+const align = useCardGridAlign()
+
 const { cell_width, gap, columns, row_count, row_pitch, itemPosition } = useCardGrid(
   grid_size,
   container_width,
-  () => displayed_cards.value.length
+  () => displayed_cards.value.length,
+  align
 )
 
 // Shares the editor list's reorder engine; only the geometry differs — a

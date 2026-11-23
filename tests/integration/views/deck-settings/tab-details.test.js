@@ -2,7 +2,11 @@ import { describe, test, expect, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, reactive, ref, computed, useAttrs } from 'vue'
 
-vi.mock('@/composables/ui/media-query', () => ({ useMatchMedia: () => ({ value: false }) }))
+vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
+vi.mock('@/platform/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
+  useMatchMedia: () => ({ value: false })
+}))
 
 import TabDetails from '@/views/deck-settings/tab-details/index.vue'
 import DeckSaveButton from '@/views/deck-settings/deck-save-button.vue'

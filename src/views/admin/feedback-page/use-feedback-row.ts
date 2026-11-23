@@ -50,7 +50,7 @@ export function useFeedbackRow(item: Ref<FeedbackItem>) {
       })
     } catch {
       revert()
-      notice.error(t('toast.error.admin-feedback-update-failed'))
+      notice.error('toast.error.admin-feedback-update-failed')
     }
   }
 

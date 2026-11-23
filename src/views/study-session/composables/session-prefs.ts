@@ -1,5 +1,4 @@
 import { computed, reactive, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useMemberStore } from '@/stores/member'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useUpsertMemberMutation } from '@/api/members'
@@ -32,7 +31,6 @@ const PERSIST_KEY = 'session-prefs-persist'
  * can't seed defaults and later clobber real stored prefs on the first save.
  */
 export function useSessionPrefs() {
-  const { t } = useI18n()
   const member_store = useMemberStore()
   const notice = useNoticeStore()
   const upsert_member = useUpsertMemberMutation()
@@ -68,8 +66,8 @@ export function useSessionPrefs() {
             }
           })
           .catch(() => {
-            notice.error(t('study-session.settings-save-error'), {
-              subMessage: t('study-session.settings-save-error-sub')
+            notice.error('study-session.settings-save-error', {
+              subMessage: 'study-session.settings-save-error-sub'
             })
           })
       },

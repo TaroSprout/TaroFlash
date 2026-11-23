@@ -1,25 +1,21 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref, useAttrs } from 'vue'
+import { defineComponent, h, nextTick, shallowRef, useAttrs } from 'vue'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { mockStartStudy, mockCreateDeck, mockEmitSfx, mockOpenSettings } = vi.hoisted(() => ({
-  mockStartStudy: vi.fn(),
+const { mockOpenModal, mockCreateDeck, mockEmitSfx } = vi.hoisted(() => ({
+  mockOpenModal: vi.fn(),
   mockCreateDeck: vi.fn(() => Promise.resolve({ id: 1 })),
-  mockEmitSfx: vi.fn(),
-  mockOpenSettings: vi.fn()
+  mockEmitSfx: vi.fn()
 }))
 
-// Module-level, not vi.hoisted, so Vue's ref() is available.
-const mockDockVisible = ref(false)
+// Module-level, not vi.hoisted, so Vue's shallowRef() is available.
+const mockLayoutAnswer = shallowRef({ layout_mode: 'desktop' })
 
-vi.mock('@/views/study-session/composables/study-modal', () => ({
-  useStudyModal: () => ({ start: mockStartStudy })
-}))
-
-vi.mock('@/composables/settings/use-settings-modal', () => ({
-  useSettingsModal: () => ({ open: mockOpenSettings })
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: mockOpenModal
 }))
 
 vi.mock('@/composables/deck/actions', () => ({
@@ -35,9 +31,9 @@ vi.mock('@/sfx/bus', () => ({
   emitHoverSfx: vi.fn()
 }))
 
-vi.mock('@/components/mobile-dock/use-mobile-dock', async (importOriginal) => ({
+vi.mock('@/layout-context/context', async (importOriginal) => ({
   ...(await importOriginal()),
-  useMobileDock: () => ({ is_visible: mockDockVisible })
+  useLayoutContext: () => ({ answer: mockLayoutAnswer })
 }))
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
@@ -128,12 +124,11 @@ function mount(due_decks = [], editing_decks = false, has_decks = false, global_
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 beforeEach(() => {
-  mockStartStudy.mockClear()
+  mockOpenModal.mockClear()
   mockCreateDeck.mockClear()
   mockCreateDeck.mockResolvedValue({ id: 1 })
   mockEmitSfx.mockClear()
-  mockDockVisible.value = false
-  mockOpenSettings.mockClear()
+  mockLayoutAnswer.value = { layout_mode: 'desktop' }
 })
 
 describe('DashboardActionsPanel — header', () => {
@@ -178,7 +173,7 @@ describe('DashboardActionsPanel — header', () => {
   test('clicking the polaroid wrapper opens the settings modal on its default tab', async () => {
     const wrapper = mount()
     await wrapper.find('[data-testid="dashboard-actions-panel__polaroid"]').trigger('click')
-    expect(mockOpenSettings).toHaveBeenCalledWith()
+    expect(mockOpenModal).toHaveBeenCalledWith('settings')
   })
 
   test('clicking the polaroid wrapper plays no sound', async () => {
@@ -208,7 +203,9 @@ describe('DashboardActionsPanel — study button', () => {
     ]
     const wrapper = mount(due_decks)
     await wrapper.find('[data-testid="dashboard-actions-panel__study-button"]').trigger('click')
-    expect(mockStartStudy).toHaveBeenCalledWith(due_decks.map((deck) => deck.id))
+    expect(mockOpenModal).toHaveBeenCalledWith('study-session', {
+      deck_ids: due_decks.map((deck) => deck.id)
+    })
   })
 
   test('is disabled while editing_decks is true', () => {
@@ -253,30 +250,42 @@ describe('DashboardActionsPanel — study button', () => {
   })
 })
 
-describe('DashboardActionsPanel — study button emphasis swap with the dock', () => {
-  test('drops data-palette and goes neutral when the mobile dock is on screen', () => {
-    mockDockVisible.value = true
+describe('DashboardActionsPanel — hero gating on layout mode', () => {
+  const study = '[data-testid="dashboard-actions-panel__study-button"]'
+  const options = '[data-testid="dashboard-actions-panel__deck-options"]'
+
+  test('desktop shows the brand study button and the deck options', () => {
     const wrapper = mount([{ id: 1, due_count: 1 }], false)
-    const button = wrapper.find('[data-testid="dashboard-actions-panel__study-button"]')
-    expect(button.attributes('data-palette')).toBeUndefined()
-    expect(button.attributes('neutral')).toBe('true')
+
+    expect(wrapper.find(study).attributes('data-palette')).toBe('brand')
+    expect(wrapper.find(options).exists()).toBe(true)
   })
 
-  test('renders data-palette="brand" and drops neutral when the mobile dock is off screen', () => {
-    mockDockVisible.value = false
+  test.each(['side-dock', 'bottom-dock'])(
+    '%s hides the study button and the deck options',
+    (mode) => {
+      mockLayoutAnswer.value = { layout_mode: mode }
+      const wrapper = mount([{ id: 1, due_count: 1 }], false)
+
+      expect(wrapper.find(study).exists()).toBe(false)
+      expect(wrapper.find(options).exists()).toBe(false)
+    }
+  )
+
+  test('hides the hero while the layout has not been measured yet', () => {
+    mockLayoutAnswer.value = null
     const wrapper = mount([{ id: 1, due_count: 1 }], false)
-    const button = wrapper.find('[data-testid="dashboard-actions-panel__study-button"]')
-    expect(button.attributes('data-palette')).toBe('brand')
-    expect(button.attributes('neutral')).toBe('false')
+
+    expect(wrapper.find(study).exists()).toBe(false)
+    expect(wrapper.find(options).exists()).toBe(false)
   })
 
-  test('follows the dock going on screen after mount', async () => {
+  test('follows the layout leaving desktop after mount', async () => {
     const wrapper = mount([{ id: 1, due_count: 1 }], false)
-    mockDockVisible.value = true
+    mockLayoutAnswer.value = { layout_mode: 'side-dock' }
     await nextTick()
-    const button = wrapper.find('[data-testid="dashboard-actions-panel__study-button"]')
-    expect(button.attributes('data-palette')).toBeUndefined()
-    expect(button.attributes('neutral')).toBe('true')
+
+    expect(wrapper.find(study).exists()).toBe(false)
   })
 })
 

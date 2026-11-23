@@ -1,3 +1,4 @@
+import { dialogCardPlacement } from '@/overlay/placement/dialog-card'
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
@@ -13,12 +14,8 @@ vi.mock('@/composables/alert', () => ({
   useAlert: () => ({ warn: alertWarnMock })
 }))
 
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: () => ({ open: modalOpenMock })
-}))
-
-vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: (key) => key })
 }))
 
 vi.mock('@/components/billing/checkout-modal/index.vue', () => ({ default: {} }))
@@ -147,7 +144,7 @@ describe('guardAddCards', () => {
     await guardAddCards()
     expect(modalOpenMock).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ presentation: 'dialog' })
+      expect.objectContaining({ placement: dialogCardPlacement('md') })
     )
   })
 

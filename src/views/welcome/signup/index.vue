@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import SignupForm from './form.vue'
 import { useSignupActions } from '@/composables/auth'
 import { useI18n } from 'vue-i18n'
 import { useSessionStore } from '@/stores/session'
 import { useAlert } from '@/composables/alert'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext } from '@/overlay'
 
 const { t } = useI18n()
 const session = useSessionStore()
 const alert = useAlert()
-const { close, dismiss } = useOverlayContext()
+const { close, dismiss } = useLayerContext()
 
 const auth = useSignupActions()
 
@@ -26,9 +26,9 @@ async function onSubmit() {
   // Only 'error' alerts — 'invalid' already shows inline field errors.
   if (result === 'error') {
     alert.warn({
-      title: t('signup-dialog.alert.error-title'),
-      message: t('signup-dialog.alert.error-message'),
-      cancelLabel: t('signup-dialog.alert.close')
+      title: 'signup-dialog.alert.error-title',
+      message: 'signup-dialog.alert.error-message',
+      cancelLabel: 'signup-dialog.alert.close'
     })
   }
 }
@@ -38,8 +38,7 @@ async function onSubmit() {
   <app-window
     data-testid="signup-container"
     data-palette="blue"
-    class="sm:w-130"
-    sheet_at="w<sm | h<md"
+    class="w-130! overlay-downgrade-flush:w-full!"
     :title="t('signup-dialog.heading')"
     :pattern_config="{
       pattern: 'leaf',
@@ -49,7 +48,7 @@ async function onSubmit() {
   >
     <div
       data-testid="signup__body"
-      class="flex flex-col gap-8 py-8 px-6 sm:px-15 items-center relative"
+      class="flex flex-col gap-8 py-8 px-15 overlay-downgrade-flush:px-6 items-center relative"
     >
       <signup-form
         v-model:username="auth.username"

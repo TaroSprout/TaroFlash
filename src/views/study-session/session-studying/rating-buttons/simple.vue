@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { type Grade, Rating } from 'ts-fsrs'
 import { useI18n } from 'vue-i18n'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { usePrimedGrade } from '../card/primed-grade-context'
 import { useInjectedStudySessionController } from '@/views/study-session/composables/session-controller'
 

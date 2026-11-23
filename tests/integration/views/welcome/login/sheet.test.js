@@ -3,7 +3,8 @@ import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async (importOriginal) => ({
+  ...(await importOriginal()),
   useI18n: () => ({ t: (key) => key })
 }))
 
@@ -16,7 +17,7 @@ const LoginDialogStub = defineComponent({
 })
 
 import LoginSheet from '@/views/welcome/login/sheet.vue'
-import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
+import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

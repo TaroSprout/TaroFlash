@@ -2,14 +2,15 @@
 import { useI18n } from 'vue-i18n'
 import AppShell from '@/components/taro-phone/app-shell.vue'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
-import { useFeedbackModal } from '@/composables/feedback'
+import { openModal } from '@/overlay'
 
 const { t } = useI18n()
 const phone = useTaroPhoneStore()
-const feedbackModal = useFeedbackModal()
 
 function onPress() {
-  phone.openApp(feedbackModal.open())
+  const close_promise = openModal('feedback')
+
+  phone.openApp(close_promise)
 }
 </script>
 

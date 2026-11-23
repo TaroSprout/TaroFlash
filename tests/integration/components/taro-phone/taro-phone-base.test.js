@@ -3,7 +3,8 @@ import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import TaroPhoneBase from '@/components/taro-phone/taro-phone-base.vue'
 
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
   useMatchMedia: () => ({ value: false })
 }))
 

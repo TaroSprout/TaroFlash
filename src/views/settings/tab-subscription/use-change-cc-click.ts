@@ -1,12 +1,11 @@
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 import ChangeCcModal, { type ChangeCardResponse } from './change-cc-modal.vue'
 import {
   usePaymentMethodsQuery,
   useSetDefaultPaymentMethodMutation,
   useDetachPaymentMethodMutation
 } from '@/api/billing'
-import { useOverlay } from '@/composables/overlay/use-overlay'
+import { dialogCardPlacement, useOverlay } from '@/overlay'
 import { useNoticeStore } from '@/stores/notice-store'
 
 /**
@@ -14,7 +13,6 @@ import { useNoticeStore } from '@/stores/notice-store'
  * new default and detaches whatever card(s) it replaced.
  */
 export function useChangeCcClick() {
-  const { t } = useI18n()
   const { open } = useOverlay()
   const notice = useNoticeStore()
 
@@ -34,8 +32,10 @@ export function useChangeCcClick() {
   async function onChangeCardClick() {
     const old_ids = payment_methods.value.map((m) => m.id)
 
+    const placement = dialogCardPlacement('lg')
+
     const response = await open<ChangeCardResponse>(ChangeCcModal, {
-      presentation: 'popup',
+      placement,
       props: { has_existing_card: !!default_card.value }
     }).result
 
@@ -45,7 +45,7 @@ export function useChangeCcClick() {
     try {
       await set_default_mutation.mutateAsync(response.paymentMethodId)
     } catch {
-      notice.error(t('settings.subscription.payment-methods.set-default-error'), {
+      notice.error('settings.subscription.payment-methods.set-default-error', {
         variant: 'panel'
       })
       return
@@ -56,7 +56,7 @@ export function useChangeCcClick() {
       try {
         await detach_mutation.mutateAsync(id)
       } catch {
-        notice.error(t('settings.subscription.payment-methods.detach-error'), {
+        notice.error('settings.subscription.payment-methods.detach-error', {
           variant: 'panel'
         })
       }

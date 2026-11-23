@@ -1,12 +1,13 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount, flushPromises, config } from '@vue/test-utils'
+import { mount, flushPromises, config, DOMWrapper } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { defineComponent, h, useAttrs } from 'vue'
 import PendingDeletionNotice from '@/views/app-shell/pending-deletion-notice.vue'
 import NoticePanel from '@/components/ui-kit/notice/panel.vue'
 import NoticeToast from '@/components/ui-kit/notice/toast.vue'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { useNoticeStore } from '@/stores/notice-store'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 const { mockLogout, mockQueryCache, mockRouterPush, mockRestoreAccount } = vi.hoisted(() => ({
   mockLogout: vi.fn(),
@@ -19,6 +20,7 @@ vi.mock('@pinia/colada', () => ({ useQueryCache: () => mockQueryCache }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: mockRouterPush }) }))
 vi.mock('@/api/session', () => ({ restoreAccount: mockRestoreAccount }))
 vi.mock('@/utils/logger', () => ({ default: { error: vi.fn() } }))
+vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => ({ factors: { duration: 1 } }) }))
 
 vi.mock('@/stores/member', async () => {
@@ -33,8 +35,14 @@ vi.mock('@/stores/member', async () => {
 
 vi.mock('@/stores/session', async () => {
   const { defineStore } = await import('pinia')
+  const { createEventHook } = await import('@/utils/event-hook')
 
   return {
+    sessionEvents: {
+      signedIn: createEventHook(),
+      reset: createEventHook(),
+      newAccount: createEventHook()
+    },
     useSessionStore: defineStore('sessionStore', {
       actions: { logout: (...args) => mockLogout(...args) }
     })
@@ -129,11 +137,17 @@ async function mountNotice({ pending_deletion = false } = {}) {
 }
 
 function panel() {
-  return wrapper.find('[data-testid="ui-kit-notice-panel"]')
+  return page().find('[data-testid="ui-kit-notice-panel"]')
+}
+
+function page() {
+  return new DOMWrapper(document.body)
 }
 
 function actionButtons() {
-  return wrapper.find('[data-testid="ui-kit-notice-panel__actions"]').findAllComponents(UiButton)
+  const actions = document.querySelector('[data-testid="ui-kit-notice-panel__actions"]')
+
+  return wrapper.findAllComponents(UiButton).filter((button) => actions?.contains(button.element))
 }
 
 function recoverButton() {
@@ -149,6 +163,7 @@ function toastBodies() {
 }
 
 beforeEach(() => {
+  mountOverlayLayers()
   mockLogout.mockReset()
   mockQueryCache.invalidateQueries.mockReset().mockResolvedValue(undefined)
   mockQueryCache.remove.mockReset()
@@ -159,6 +174,7 @@ beforeEach(() => {
 afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
+  removeOverlayLayers()
 })
 
 describe('PendingDeletionNotice', () => {
@@ -166,11 +182,11 @@ describe('PendingDeletionNotice', () => {
     test('renders exactly one panel with the heading and no close button', async () => {
       await mountNotice()
 
-      expect(wrapper.findAll('[data-testid="ui-kit-notice-panel"]')).toHaveLength(1)
-      expect(wrapper.find('[data-testid="ui-kit-notice-panel__body"]').text()).toContain(
+      expect(page().findAll('[data-testid="ui-kit-notice-panel"]')).toHaveLength(1)
+      expect(page().find('[data-testid="ui-kit-notice-panel__body"]').text()).toContain(
         t('pending-deletion-notice.heading')
       )
-      expect(wrapper.find('[data-testid="ui-kit-notice-panel__close"]').exists()).toBe(false)
+      expect(page().find('[data-testid="ui-kit-notice-panel__close"]').exists()).toBe(false)
     })
 
     test('renders a recover and a sign-out action with their labels', async () => {

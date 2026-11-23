@@ -1,3 +1,4 @@
+import { dialogCardPlacement } from '@/overlay/placement/dialog-card'
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { useCardPrompts } from '@/composables/card-prompts'
 
@@ -9,15 +10,11 @@ const { alertWarnMock, modalOpenMock, emitSfxMock } = vi.hoisted(() => ({
   emitSfxMock: vi.fn()
 }))
 
-vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: (key, params) => (params ? `${key}(${JSON.stringify(params)})` : key) })
-}))
-
 vi.mock('@/composables/alert', () => ({
   useAlert: () => ({ warn: alertWarnMock })
 }))
 
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: () => ({ open: modalOpenMock })
 }))
 
@@ -50,8 +47,8 @@ describe('useCardPrompts — confirmDelete', () => {
 
     expect(alertWarnMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: expect.stringContaining('alert.delete-card.title'),
-        message: expect.stringContaining('alert.delete-card.message'),
+        title: { key: 'alert.delete-card.title', params: { count: 1 } },
+        message: { key: 'alert.delete-card.message', params: { count: 1 } },
         confirmLabel: 'alert.delete-card.confirm'
       })
     )
@@ -64,8 +61,8 @@ describe('useCardPrompts — confirmDelete', () => {
     await confirmDelete(3)
 
     const args = alertWarnMock.mock.calls[0][0]
-    expect(args.title).toContain('"count":3')
-    expect(args.message).toContain('"count":3')
+    expect(args.title.params).toEqual({ count: 3 })
+    expect(args.message.params).toEqual({ count: 3 })
   })
 
   test('resolves to true when user confirms', async () => {
@@ -127,7 +124,7 @@ describe('useCardPrompts — openMoveModal', () => {
     expect(options.props.move).toBe(move)
   })
 
-  test('opens the modal with popup presentation', async () => {
+  test('opens the modal with placement', async () => {
     modalOpenMock.mockReturnValueOnce({ result: Promise.resolve(undefined) })
     const { openMoveModal } = useCardPrompts()
 
@@ -135,7 +132,7 @@ describe('useCardPrompts — openMoveModal', () => {
 
     expect(modalOpenMock).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ presentation: 'popup' })
+      expect.objectContaining({ placement: dialogCardPlacement('md') })
     )
   })
 

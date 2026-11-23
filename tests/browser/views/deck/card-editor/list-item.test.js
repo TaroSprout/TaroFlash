@@ -23,19 +23,11 @@ const mocks = vi.hoisted(() => ({
 }))
 
 import ListItem from '@/views/deck/card-editor/list-item.vue'
+import { overridable } from '@tests/helpers/overridable'
 import ItemOptions from '@/views/deck/card-editor/list-item-options.vue'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
 
-function makeCard(overrides = {}) {
-  return {
-    id: 1,
-    deck_id: 10,
-    front_text: 'Q',
-    back_text: 'A',
-    rank: 1000,
-    ...overrides
-  }
-}
+const makeCard = overridable({ id: 1, deck_id: 10, front_text: 'Q', back_text: 'A', rank: 1000 })
 
 function makeProvide({ is_selecting = ref(false) } = {}) {
   return {

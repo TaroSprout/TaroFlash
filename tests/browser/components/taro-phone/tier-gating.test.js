@@ -5,8 +5,24 @@ import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import TaroPhoneIndex from '@/components/taro-phone/index.vue'
 
-vi.mock('@/composables/ui/media-query', () => ({ useMatchMedia: () => ({ value: false }) }))
-vi.mock('@/composables/shortcuts', () => ({
+vi.mock('@/platform/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
+  useMatchMedia: () => ({ value: false })
+}))
+vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
+vi.mock('@/layout-context/context', async (importOriginal) => {
+  const actual = await importOriginal()
+  const { shallowRef } = await import('vue')
+  const answer = shallowRef({ layout_mode: 'desktop' })
+  const geometry = shallowRef(null)
+  const previous = shallowRef(null)
+  return {
+    ...actual,
+    useLayoutContext: () => ({ answer }),
+    useDockGeometry: () => ({ geometry, previous })
+  }
+})
+vi.mock('@/stores/shortcuts', () => ({
   useShortcuts: () => ({ register: vi.fn() })
 }))
 

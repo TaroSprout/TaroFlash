@@ -11,7 +11,10 @@ const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: vi.fn(), emitStudySfx: vi.fn() }))
 
 const { coarseRef } = vi.hoisted(() => ({ coarseRef: { value: false } }))
-vi.mock('@/composables/ui/media-query', () => ({ useMatchMedia: () => coarseRef }))
+vi.mock('@/platform/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
+  useMatchMedia: () => coarseRef
+}))
 
 vi.mock('gsap', () => ({ gsap: { to: vi.fn((_el, opts) => opts?.onComplete?.()) } }))
 

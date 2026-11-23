@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiOptionGroup from '@/components/ui-kit/option-group.vue'
 import UiSelectMenu from '@/components/ui-kit/select-menu.vue'
 import { useReaderPrefs, type ReaderTextSize } from './composables/reader-prefs'

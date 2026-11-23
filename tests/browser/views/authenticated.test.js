@@ -1,11 +1,12 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h, reactive, ref, useTemplateRef } from 'vue'
+import { defineComponent, h, reactive, ref } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada, useQueryCache } from '@pinia/colada'
 import AuthenticatedView from '@/views/app-shell/authenticated.vue'
-import { useOverlayStore } from '@/stores/overlay-stack'
-import { usePageAnchorClaim } from '@/composables/page-anchor'
+import { useOverlayStore } from '@/overlay/stack'
+import Dock from '@/components/dock/dock.vue'
+import { makeModalInit } from '@tests/fixtures/overlay'
 
 const FakeRouteComponent = defineComponent({
   name: 'FakeRouteComponent',
@@ -27,6 +28,19 @@ function createRouterViewStub(component) {
 
 const RouterViewStub = createRouterViewStub(FakeRouteComponent)
 
+const AppFrameStub = defineComponent({
+  name: 'AppFrame',
+  setup(_props, { slots }) {
+    return () =>
+      h('div', { 'data-testid': 'app-frame' }, [
+        h('div', { 'data-testid': 'app-frame__header' }, slots.header?.()),
+        h('div', { 'data-testid': 'app-frame__page-scroll' }, slots['page-scroll']?.()),
+        h('div', { 'data-testid': 'app-frame__content' }, slots.default?.()),
+        h('div', { 'data-testid': 'app-frame__dock' }, slots.dock?.())
+      ])
+  }
+})
+
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
 const { mockUseResumeStudySession, mockUseRouteTransition, mockMemberStoreState } = vi.hoisted(
@@ -46,6 +60,32 @@ const { mockUseResumeStudySession, mockUseRouteTransition, mockMemberStoreState 
   })
 )
 
+const { mockMarkScreenLoading, mockMarkScreenReady } = vi.hoisted(() => ({
+  mockMarkScreenLoading: vi.fn(),
+  mockMarkScreenReady: vi.fn()
+}))
+
+vi.mock('@/composables/dock/declarations', async (importOriginal) => ({
+  ...(await importOriginal()),
+  markScreenLoading: mockMarkScreenLoading,
+  markScreenReady: mockMarkScreenReady,
+  useResolvedDock: vi.fn(),
+  useDockDeclaration: vi.fn()
+}))
+
+const SuspenseProbe = defineComponent({
+  name: 'SuspenseProbe',
+  emits: ['pending', 'resolve'],
+  setup(_props, { emit, slots }) {
+    return () =>
+      h('div', [
+        h('button', { 'data-testid': 'suspense-probe__pending', onClick: () => emit('pending') }),
+        h('button', { 'data-testid': 'suspense-probe__resolve', onClick: () => emit('resolve') }),
+        slots.default?.()
+      ])
+  }
+})
+
 const { mockRoute, mockSetRefreshable, mockOnRefresh } = vi.hoisted(() => ({
   mockRoute: { meta: {} },
   mockSetRefreshable: vi.fn(),
@@ -62,7 +102,7 @@ vi.mock('vue-router', async (importOriginal) => ({
   useRoute: () => reactive(mockRoute)
 }))
 
-vi.mock('@/views/study-session/composables/session-resume', () => ({
+vi.mock('@/composables/study-session/session-resume', () => ({
   useResumeStudySession: mockUseResumeStudySession
 }))
 
@@ -108,9 +148,9 @@ function mountAuthenticated({
     global: {
       plugins: [activePinia, PiniaColada],
       stubs: {
+        AppFrame: AppFrameStub,
         NavBar: true,
         TaroPhone: true,
-        MobileDockHost: true,
         PendingDeletionNotice: PendingDeletionNoticeStub,
         RouteSkeleton: true,
         RouterView: renderRouteSlot ? routerViewStub : true,
@@ -147,12 +187,23 @@ describe('AuthenticatedView', () => {
     expect(mockUseResumeStudySession).toHaveBeenCalledOnce()
   })
 
-  test('renders the nav-bar, taro-phone, and mobile-dock-host chrome', () => {
+  test('renders the nav-bar, taro-phone, and dock chrome', () => {
     const wrapper = mountAuthenticated()
 
     expect(wrapper.findComponent({ name: 'NavBar' }).exists()).toBe(true)
     expect(wrapper.findComponent({ name: 'TaroPhone' }).exists()).toBe(true)
-    expect(wrapper.findComponent({ name: 'MobileDockHost' }).exists()).toBe(true)
+    expect(wrapper.findComponent(Dock).exists()).toBe(true)
+  })
+
+  test('supplies the page scroll region to the frame, targeting the page and revealing on scroll', () => {
+    const wrapper = mountAuthenticated()
+    const slot = wrapper.find('[data-testid="app-frame__page-scroll"]')
+    const region = slot.find('[data-testid="page-scroll-region"]')
+
+    expect(region.exists()).toBe(true)
+    expect(region.attributes('target')).toBe('html')
+    expect(region.attributes('reveal')).toBe('scroll')
+    expect(region.attributes('gutter')).toBe('none')
   })
 
   test('renders the router-view outlet', () => {
@@ -167,6 +218,42 @@ describe('AuthenticatedView', () => {
 
     expect(wrapper.find('[data-testid="route-container"]').exists()).toBe(true)
     expect(wrapper.findComponent({ name: 'FakeRouteComponent' }).exists()).toBe(true)
+  })
+
+  describe('route loading', () => {
+    function mountProbed() {
+      return mountAuthenticated({
+        renderRouteSlot: true,
+        extraStubs: { Suspense: SuspenseProbe }
+      })
+    }
+
+    beforeEach(() => {
+      mockMarkScreenLoading.mockClear()
+      mockMarkScreenReady.mockClear()
+    })
+
+    test('marks the route loading and runs the transition hook when its suspense goes pending', async () => {
+      const wrapper = mountProbed()
+      await flushPromises()
+      const { onSuspensePending } = mockUseRouteTransition.mock.results.at(-1).value
+
+      await wrapper.get('[data-testid="suspense-probe__pending"]').trigger('click')
+
+      expect(mockMarkScreenLoading).toHaveBeenCalledExactlyOnceWith('fake-route')
+      expect(onSuspensePending).toHaveBeenCalledOnce()
+    })
+
+    test('marks the route ready and runs the transition hook when its suspense resolves', async () => {
+      const wrapper = mountProbed()
+      await flushPromises()
+      const { onSuspenseResolve } = mockUseRouteTransition.mock.results.at(-1).value
+
+      await wrapper.get('[data-testid="suspense-probe__resolve"]').trigger('click')
+
+      expect(mockMarkScreenReady).toHaveBeenCalledExactlyOnceWith('fake-route')
+      expect(onSuspenseResolve).toHaveBeenCalledOnce()
+    })
   })
 
   // ── pending-deletion notice ────────────────────────────────────
@@ -255,61 +342,45 @@ describe('AuthenticatedView', () => {
     })
   })
 
-  // ── page scroll region ─────────────────────────────────────────
-  //
-  // The shell mounts the only page-level scroll region; a pane elsewhere in
-  // the tree can claim its right edge, but nothing does by default.
-
-  describe('page scroll region', () => {
-    test('renders exactly one page-scroll-region', () => {
+  describe('app frame', () => {
+    test('puts the nav-bar in the header slot', () => {
       const wrapper = mountAuthenticated()
 
-      expect(wrapper.findAll('[data-testid="page-scroll-region"]')).toHaveLength(1)
+      const header = wrapper.find('[data-testid="app-frame__header"]')
+
+      expect(header.findComponent({ name: 'NavBar' }).exists()).toBe(true)
     })
 
-    test('carries no inline right style while nothing claims the anchor', () => {
+    test('puts the taro-phone in the dock slot', () => {
       const wrapper = mountAuthenticated()
 
-      const style = wrapper.find('[data-testid="page-scroll-region"]').attributes('style') ?? ''
-      expect(style).not.toContain('right')
+      const dock = wrapper.find('[data-testid="app-frame__dock"]')
+
+      expect(dock.findComponent({ name: 'TaroPhone' }).exists()).toBe(true)
     })
 
-    test('sets an inline right style once a pane claims the anchor', async () => {
-      const ClaimingPane = defineComponent({
-        name: 'ClaimingPane',
-        setup() {
-          const pane_ref = useTemplateRef('pane')
-          usePageAnchorClaim(pane_ref)
-          return () => h('div', { ref: 'pane', 'data-testid': 'claiming-pane' })
-        }
-      })
+    test('puts the dock in the dock slot', () => {
+      const wrapper = mountAuthenticated()
 
-      const wrapper = mountAuthenticated({
-        renderRouteSlot: true,
-        routerViewStub: createRouterViewStub(ClaimingPane),
-        extraStubs: { ClaimingPane: false }
-      })
+      const dock = wrapper.find('[data-testid="app-frame__dock"]')
+
+      expect(dock.findComponent(Dock).exists()).toBe(true)
+    })
+
+    test('puts the router-view outlet in the content slot', () => {
+      const wrapper = mountAuthenticated()
+
+      const content = wrapper.find('[data-testid="app-frame__content"]')
+
+      expect(content.findComponent({ name: 'RouterView' }).exists()).toBe(true)
+    })
+
+    test('renders no main of its own around the route container', async () => {
+      const wrapper = mountAuthenticated({ renderRouteSlot: true })
       await flushPromises()
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 
-      const style = wrapper.find('[data-testid="page-scroll-region"]').attributes('style') ?? ''
-      expect(style).toContain('right')
-    })
-  })
-
-  // ── main bottom clearance ──────────────────────────────────────
-  //
-  // The dashboard's last row used to sit under the mobile footer — clearance
-  // now comes from the shared <main>, not from any one view, so it must reserve
-  // room for a real dock height and collapse to zero once the dock is gone.
-
-  describe('main bottom clearance', () => {
-    test('carries the mobile-dock-height padding term, falling back to 0px when the dock is absent', () => {
-      const wrapper = mountAuthenticated()
-
-      expect(wrapper.find('[data-testid="authenticated__main"]').classes()).toContain(
-        'pb-[var(--mobile-dock-height,0px)]'
-      )
+      expect(wrapper.find('[data-testid="authenticated__main"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="route-container"]').exists()).toBe(true)
     })
   })
 
@@ -336,7 +407,7 @@ describe('AuthenticatedView', () => {
       await flushPromises()
       const overlays = useOverlayStore(activePinia)
 
-      overlays.push({ id: 'overlay-1', props: {}, settle: vi.fn() })
+      overlays.add(makeModalInit('overlay-1'))
       await flushPromises()
       expect(mockSetRefreshable).toHaveBeenLastCalledWith(false)
 
@@ -348,8 +419,8 @@ describe('AuthenticatedView', () => {
 
     test('stays off on a refreshable route mounted with an overlay already open', async () => {
       reactive(mockRoute).meta = { refreshable: true }
-      const pinia = createTestingPinia({ createSpy: vi.fn })
-      useOverlayStore(pinia).entries.push({ id: 'overlay-1' })
+      const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
+      useOverlayStore(pinia).add(makeModalInit('overlay-1'))
       activeWrapper = shallowMount(AuthenticatedView, {
         global: { plugins: [pinia, PiniaColada], stubs: { RouterView: true, Suspense: true } }
       })

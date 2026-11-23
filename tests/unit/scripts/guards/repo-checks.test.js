@@ -74,11 +74,13 @@ describe('generated-files-fresh', () => {
   const gen = (text) => `export function render() { return ${JSON.stringify(text)} }`
   const GEN_FILES = {
     'src/styles/palettes.gen.css': 'p1\np2\n',
-    'src/styles/motion.gen.css': 'm1\n'
+    'src/styles/motion.gen.css': 'm1\n',
+    'src/styles/column-tokens.gen.css': 'c1\n'
   }
   const generators = (overrides = {}) => ({
     'scripts/gen-palette-css.ts': gen(overrides.palette ?? 'p1\np2\n'),
-    'scripts/gen-motion-css.ts': gen(overrides.motion ?? 'm1\n')
+    'scripts/gen-motion-css.ts': gen(overrides.motion ?? 'm1\n'),
+    'scripts/gen-column-tokens-css.ts': gen(overrides.columnTokens ?? 'c1\n')
   })
   const check = (files, overrides) =>
     createSandbox({
@@ -167,14 +169,12 @@ describe('module-has-entry', () => {
     expect(where(check({ 'src/api/decks/mutations/index.ts': 'x' }))).toEqual(['src/api/decks:1'])
   })
 
-  it('passes an excluded folder without an index', () => {
-    expect(
-      check({
-        'src/utils/x/a.ts': 'x',
-        'src/composables/overlay/a.ts': 'x',
-        'src/components/overlay/a.vue': 'x'
-      })
-    ).toEqual([])
+  it('passes a folder outside any module without an index', () => {
+    expect(check({ 'src/utils/x/a.ts': 'x' })).toEqual([])
+  })
+
+  it('flags a root-level module with no index', () => {
+    expect(where(check({ 'src/layout-context/a.ts': 'x' }))).toEqual(['src/layout-context:1'])
   })
 
   it('flags a kit component folder with no index', () => {

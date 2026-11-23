@@ -3,15 +3,14 @@ import { computed, provide, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppWindow, { type AppWindowProps } from '@/components/layout-kit/app-window/index.vue'
 import DirectoryPage, { type DirectoryPageGroup } from './directory-page.vue'
+import SidebarTabs from './sidebar-tabs.vue'
 import { useWindowLayout, windowLayoutKey } from './layout'
 import { usePageTransition } from './page-transition'
 import type { OptionsPanelEntry } from '@/components/ui-kit/options-panel/index.vue'
 import { emitSfx } from '@/sfx/bus'
 import type { SfxOptions } from '@/sfx/roles'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext, type SpacingPoint } from '@/overlay'
 import uid from '@/utils/uid'
-import UiButton from '@/components/ui-kit/button.vue'
-import UiIcon from '@/components/ui-kit/icon.vue'
 
 export type Page = {
   label: string
@@ -30,14 +29,14 @@ export type PagedWindowGroup = {
 
 type PagedWindowFrameProps = Pick<
   AppWindowProps,
-  'pattern_config' | 'title' | 'header_border' | 'show_close_button' | 'scroll_body' | 'sheet_at'
+  'pattern_config' | 'title' | 'header_border' | 'show_close_button' | 'scroll_body' | 'span_rail'
 >
 
 export type PagedWindowProps = PagedWindowFrameProps & {
   pages?: Page[]
   groups?: PagedWindowGroup[]
-  phone_query?: string
-  desktop_query?: string
+  phone_below: SpacingPoint
+  sidebar_above: SpacingPoint
   between?: () => void | Promise<void>
   sfx?: SfxOptions
   /** Stretches the page column to the full content height instead of sizing to its content, so a page can pin its own footer to the bottom. Off by default. */
@@ -54,9 +53,9 @@ const {
   show_close_button = true,
   header_border = 'wave',
   scroll_body = false,
-  sheet_at,
-  phone_query = 'w<md',
-  desktop_query = 'w>=lg & fine',
+  span_rail = false,
+  phone_below,
+  sidebar_above,
   between,
   sfx = {},
   stretch_page = false
@@ -64,7 +63,7 @@ const {
 
 const { t } = useI18n()
 
-const { dismiss } = useOverlayContext()
+const { dismiss } = useLayerContext()
 
 const emit = defineEmits<{
   (e: 'close'): void
@@ -75,8 +74,7 @@ const emit = defineEmits<{
 
 defineSlots<{
   default(props: { displayed_page: string }): any
-  aside(): any
-  overlay(): any
+  rail(): any
   header(): any
   'header-content'(): any
   'directory-footer'(): any
@@ -84,7 +82,7 @@ defineSlots<{
 
 const active = defineModel<string | null>('active', { default: null })
 
-const { layout_mode, window_px } = useWindowLayout({ phone_query, desktop_query })
+const { layout_mode, window_px } = useWindowLayout({ phone_below, sidebar_above })
 provide(windowLayoutKey, layout_mode)
 
 const outlet = useTemplateRef<HTMLElement>('outlet')
@@ -93,7 +91,6 @@ const { nav_direction, onPageEnter, onPageLeave } = usePageTransition(layout_mod
 })
 
 const panel_id = `paged-window__panel--${uid()}`
-const page_id_prefix = `paged-window__page--${uid()}--`
 
 const has_sidebar = computed(() => layout_mode.value === 'desktop')
 const sidebar_pages = computed(() => (pages ?? []).filter((page) => page.sidebar !== false))
@@ -135,10 +132,6 @@ function toEntry(value: string): OptionsPanelEntry {
   return { value, label: page?.label ?? value, icon: page?.icon, danger: page?.danger }
 }
 
-function pageId(value: string) {
-  return `${page_id_prefix}${value}`
-}
-
 function onFrameClose() {
   if (!back_mode.value) return dismiss()
 
@@ -174,63 +167,26 @@ function onDirectoryNavigate(value: string) {
     :close_icon="back_mode ? 'arrow-back' : 'close'"
     :header_border="header_border"
     :scroll_body="scroll_body"
+    :span_rail="span_rail"
     :window_px="window_px"
     :class="content_inset_class"
-    :sheet_at="sheet_at"
     @close="onFrameClose"
   >
-    <template v-if="$slots.overlay" #overlay><slot name="overlay"></slot></template>
+    <template v-if="$slots.rail" #rail><slot name="rail"></slot></template>
     <template v-if="$slots.header" #header><slot name="header"></slot></template>
     <template v-if="$slots['header-content']" #header-content>
       <slot name="header-content"></slot>
     </template>
 
     <template v-if="has_sidebar" #sidebar>
-      <div
-        data-testid="paged-window__sidebar"
-        data-station="panel"
-        class="flex flex-col gap-10 p-4.5 shrink-0 bg-surface"
-      >
-        <ui-button
-          data-testid="paged-window__close-button"
-          icon-left="close"
-          icon-only
-          :aria-label="t('app-window.close-label')"
-          @press="dismiss()"
-        />
-
-        <div
-          data-testid="paged-window__tabs"
-          role="tablist"
-          aria-orientation="vertical"
-          class="flex flex-col gap-2"
-        >
-          <button
-            v-for="page in sidebar_pages"
-            :id="pageId(page.value)"
-            :key="page.value"
-            type="button"
-            role="tab"
-            data-testid="paged-window__tab"
-            :aria-selected="page.value === displayed_page"
-            :aria-controls="panel_id"
-            :tabindex="page.value === displayed_page ? 0 : -1"
-            :data-active="page.value === displayed_page"
-            :data-palette="page.danger ? 'danger' : undefined"
-            :class="[
-              'text-left py-3 px-4 rounded-4 flex items-center gap-3 cursor-pointer data-[active=false]:hover:[&_svg]:scale-120 data-[active=false]:hover:[&_svg]:rotate-6 [&_svg]:transition-transform [&_svg]:duration-75 focus:outline-none',
-              page.danger
-                ? 'text-(--color-accent-text) hover:bg-(--color-accent)/10 data-[active=true]:bg-(--color-accent) data-[active=true]:text-(--color-on-accent)'
-                : 'text-ink data-[active=true]:bg-(--color-accent) data-[active=true]:text-(--color-on-accent) hover:bg-(--color-raised) hover:text-(--color-ink)'
-            ]"
-            v-sfx="page.value === displayed_page ? {} : { hover: sfx.hover ?? 'ui.hover' }"
-            @click="selectPage(page.value)"
-          >
-            <ui-icon v-if="page.icon" :src="page.icon" class="w-6 h-6" />
-            {{ page.label }}
-          </button>
-        </div>
-      </div>
+      <sidebar-tabs
+        :pages="sidebar_pages"
+        :displayed_page="displayed_page"
+        :panel_id="panel_id"
+        :sfx="sfx"
+        @close="dismiss()"
+        @select="selectPage"
+      />
     </template>
 
     <div
@@ -286,8 +242,6 @@ function onDirectoryNavigate(value: string) {
           </transition>
         </div>
       </div>
-
-      <slot name="aside"></slot>
     </div>
   </app-window>
 </template>

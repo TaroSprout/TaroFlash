@@ -1,39 +1,22 @@
 import '@/styles/main.css' // required so the overlay-downgrade computed-style assertions below read real computed values instead of passing vacuously
 
-import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { mount, shallowMount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
-import { page } from 'vite-plus/test/browser/context'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
-
-// Real Chromium viewport resize genuinely re-evaluates the `overlay-downgrade`
-// media-query gate, unlike jsdom — matches the pattern in
-// tests/integration/components/layout-kit/scroll-region/index.test.js.
-const DEFAULT_VIEWPORT = [414, 896]
+import { computedStyleOf } from '@tests/helpers/computed-style'
 
 let _heightCapWrappers = []
 
 afterEach(async () => {
   for (const w of _heightCapWrappers) w.unmount()
   _heightCapWrappers = []
-  await page.viewport(...DEFAULT_VIEWPORT)
 })
 
-// Mounts with a real ancestor `data-below-w`/`data-below-h` stamp (via `sheet_at`)
-// and a non-important caller height, attached to the document so the root's
-// `overlay-downgrade:h-auto!` cascade actually lays out and can be measured.
-function mountWindowWithHeightCap(sheet_at) {
-  const wrapper = shallowMount(AppWindow, {
-    props: { sheet_at },
-    attrs: { style: 'height: 300px' },
-    attachTo: document.body,
-    global: {
-      stubs: { UiButton: UiButtonStub, OverlaySurface: false },
-      provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
-    }
-  })
+function mountWindowWithHeightCap(downgrade) {
+  const wrapper = mountWindowAt(downgrade, {}, { style: 'height: 300px' })
   _heightCapWrappers.push(wrapper)
   return wrapper
 }
@@ -77,7 +60,42 @@ function mountWindow(props = {}, slots = {}, attrs = {}, { attach = false } = {}
     attrs,
     ...(attach ? { attachTo: document.body } : {}),
     global: {
-      stubs: { UiButton: UiButtonStub, OverlaySurface: false },
+      stubs: { UiButton: UiButtonStub },
+      provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
+    }
+  })
+}
+
+const PARENT_STYLE = 'display: flex; flex-direction: column; min-height: 800px'
+
+function downgradeAttrs(downgrade) {
+  if (!downgrade) return {}
+
+  return {
+    'data-placement': 'sheet',
+    ...(downgrade === 'flush' && { 'data-sheet-flush': '' })
+  }
+}
+
+function mountWindowAt(downgrade, props = {}, attrs = {}, { dock_lane, parent_style = '' } = {}) {
+  const Parent = defineComponent({
+    setup() {
+      return () =>
+        h(
+          'div',
+          {
+            ...downgradeAttrs(downgrade),
+            ...(dock_lane && { 'data-dock-lane': dock_lane }),
+            style: `${PARENT_STYLE}; ${parent_style}`
+          },
+          h(AppWindow, { ...props, ...attrs })
+        )
+    }
+  })
+  return mount(Parent, {
+    attachTo: document.body,
+    global: {
+      stubs: { UiButton: UiButtonStub },
       provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
     }
   })
@@ -96,7 +114,7 @@ function mountWindowInsideStation(ambient_station, props = {}) {
   })
   return mount(Parent, {
     global: {
-      stubs: { UiButton: UiButtonStub, OverlaySurface: false },
+      stubs: { UiButton: UiButtonStub },
       provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
     }
   })
@@ -111,97 +129,115 @@ describe('AppWindow', () => {
     expect(wrapper.find('[data-testid="app-window"]').exists()).toBe(true)
   })
 
-  test('always renders the overlay target outside the overflow-hidden inner', () => {
-    const wrapper = mountWindow()
-    expect(wrapper.find('[data-testid="app-window__overlay"]').exists()).toBe(true)
-  })
-
-  // Backdrop clicks never close the window directly — they route through the
-  // overlay-surface into the veto pipeline via the provided dismiss().
-
-  test('a backdrop click routes through the overlay context dismiss, not a direct close', async () => {
-    const dismiss = vi.fn()
-    const wrapper = shallowMount(AppWindow, {
-      global: {
-        stubs: { UiButton: UiButtonStub, OverlaySurface: false },
-        provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ dismiss }) }
-      }
-    })
-    await wrapper.find('[data-testid="overlay-surface"]').trigger('click')
-    expect(dismiss).toHaveBeenCalledTimes(1)
-  })
-
   test('always renders body slot area', () => {
     const wrapper = mountWindow()
     expect(wrapper.find('[data-testid="app-window__body"]').exists()).toBe(true)
   })
 
-  // ── overlay slot ───────────────────────────────────────────────────────────
+  test('renders the rail slot in the second column, spanning every row', () => {
+    const wrapper = mountWindow(
+      {},
+      { rail: '<div data-testid="rail-content">rail</div>' },
+      {},
+      { attach: true }
+    )
 
-  test('renders overlay slot content into the overlay target', () => {
-    const wrapper = mountWindow({}, { overlay: '<div data-testid="overlay-content">over</div>' })
+    const rail = wrapper.find('[data-testid="app-window__rail"]')
+    expect(rail.find('[data-testid="rail-content"]').exists()).toBe(true)
+    const style = getComputedStyle(rail.element)
+    expect(style.gridColumnStart).toBe('2')
+    expect(style.gridRowStart).toBe('1')
+    expect(style.gridRowEnd).toBe('-1')
+    wrapper.unmount()
+  })
 
-    const overlay = wrapper.find('[data-testid="app-window__overlay"]')
-    expect(overlay.find('[data-testid="overlay-content"]').exists()).toBe(true)
+  test('renders neither the rail nor its surface without a rail slot', () => {
+    const wrapper = mountWindow()
+
+    expect(wrapper.find('[data-testid="app-window__rail"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="app-window__rail-surface"]').exists()).toBe(false)
+  })
+
+  test('paints the rail surface in the second column below the header', () => {
+    const wrapper = mountWindow({ title: 'T' }, { rail: '<div>rail</div>' }, {}, { attach: true })
+
+    const style = getComputedStyle(wrapper.find('[data-testid="app-window__rail-surface"]').element)
+    expect(style.gridColumnStart).toBe('2')
+    expect(style.gridRowStart).toBe('2')
+    wrapper.unmount()
+  })
+
+  test('body and footer stay in the first column by default', () => {
+    const wrapper = mountWindow(
+      {},
+      { rail: '<div>rail</div>', footer: '<div>foot</div>' },
+      {},
+      { attach: true }
+    )
+
+    for (const id of ['app-window__body', 'app-window__footer']) {
+      const style = getComputedStyle(wrapper.find(`[data-testid="${id}"]`).element)
+      expect(style.gridColumnStart).toBe('1')
+      expect(style.gridColumnEnd).toBe('auto')
+    }
+    wrapper.unmount()
+  })
+
+  test('span_rail stretches body and footer across both columns, and back when it clears', async () => {
+    const wrapper = mountWindow(
+      { span_rail: true },
+      { rail: '<div>rail</div>', footer: '<div>foot</div>' },
+      {},
+      { attach: true }
+    )
+
+    for (const id of ['app-window__body', 'app-window__footer']) {
+      expect(getComputedStyle(wrapper.find(`[data-testid="${id}"]`).element).gridColumnEnd).toBe(
+        '-1'
+      )
+    }
+
+    await wrapper.setProps({ span_rail: false })
+
+    for (const id of ['app-window__body', 'app-window__footer']) {
+      expect(getComputedStyle(wrapper.find(`[data-testid="${id}"]`).element).gridColumnEnd).toBe(
+        'auto'
+      )
+    }
+    wrapper.unmount()
   })
 
   // ── data-theme passes through via inheritAttrs ─────────────────────────────
 
-  test('forwards data-theme attribute to the overlay-surface root via inheritAttrs', () => {
+  test('forwards data-theme attribute to the window root via inheritAttrs', () => {
     const wrapper = mountWindow({}, {}, { 'data-theme': 'blue-500' })
-    expect(wrapper.find('[data-testid="overlay-surface"]').attributes('data-theme')).toBe(
+    expect(wrapper.find('[data-testid="app-window-root"]').attributes('data-theme')).toBe(
       'blue-500'
     )
   })
 
-  // ── caller class/style route to the window root, not the surface ─────────
-  // inheritAttrs is off — a size/class override from the caller lands on
-  // app-window-root, and the overlay-surface only receives the mechanism
-  // attrs (data-overlay-id, inert, …), never the caller's class/style.
+  test('a caller data-testid replaces the window root testid', () => {
+    const wrapper = mountWindow({}, {}, { 'data-testid': 'feedback-board' })
+    expect(wrapper.find('[data-testid="feedback-board"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="app-window-root"]').exists()).toBe(false)
+  })
 
-  test('routes a caller class to app-window-root, not the overlay-surface', () => {
+  test('routes a caller class to app-window-root', () => {
     const wrapper = mountWindow({}, {}, { class: 'w-248! h-187' }, { attach: true })
 
     const root_style = getComputedStyle(wrapper.find('[data-testid="app-window-root"]').element)
     expect(root_style.width).toBe('992px')
     expect(root_style.height).toBe('748px')
 
-    const surface_style = getComputedStyle(wrapper.find('[data-testid="overlay-surface"]').element)
-    expect(surface_style.width).not.toBe('992px')
-    expect(surface_style.height).not.toBe('748px')
-
     wrapper.unmount()
   })
 
-  test('routes a caller inline style to app-window-root, not the overlay-surface', () => {
+  test('routes a caller inline style to app-window-root', () => {
     const wrapper = mountWindow({}, {}, { style: { maxWidth: '40rem' } })
 
     expect(wrapper.find('[data-testid="app-window-root"]').attributes('style')).toContain(
       'max-width: 40rem'
     )
-    expect(wrapper.find('[data-testid="overlay-surface"]').attributes('style') ?? '').not.toContain(
-      'max-width'
-    )
-  })
-
-  test('the overlay-surface still receives non-class/style attrs and keeps its own full-viewport class', () => {
-    const wrapper = mountWindow(
-      {},
-      {},
-      { 'data-overlay-id': 'e1', inert: '', 'data-received': 'true' },
-      { attach: true }
-    )
-
-    const surface = wrapper.find('[data-testid="overlay-surface"]')
-    expect(surface.attributes('data-overlay-id')).toBe('e1')
-    expect(surface.attributes('inert')).toBe('')
-    expect(surface.attributes('data-received')).toBe('true')
-
-    const surface_style = getComputedStyle(surface.element)
-    expect(surface_style.top).toBe('0px')
-    expect(surface_style.left).toBe('0px')
-
-    wrapper.unmount()
   })
 
   // ── showHeader logic ───────────────────────────────────────────────────────
@@ -289,7 +325,7 @@ describe('AppWindow', () => {
     const def = shallowMount(AppWindow, {
       props: { title: 'x' },
       global: {
-        stubs: { UiButton: UiButtonSlotStub, OverlaySurface: false },
+        stubs: { UiButton: UiButtonSlotStub },
         provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
       }
     })
@@ -298,7 +334,7 @@ describe('AppWindow', () => {
     const override = shallowMount(AppWindow, {
       props: { title: 'x', close_label: 'Cancel' },
       global: {
-        stubs: { UiButton: UiButtonSlotStub, OverlaySurface: false },
+        stubs: { UiButton: UiButtonSlotStub },
         provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
       }
     })
@@ -319,11 +355,52 @@ describe('AppWindow', () => {
     expect(wrapper.find('[data-testid="sidebar-content"]').exists()).toBe(true)
   })
 
-  test('inner container clips with overflow-hidden + rounded corners, dropped once the surface downgrades', () => {
-    const wrapper = mountWindow()
-    const classes = wrapper.find('[data-testid="app-window-container"]').classes()
-    expect(classes).toContain('overflow-hidden')
-    expect(classes).toContain('rounded-b-8')
+  test('header top-left corner follows the sidebar slot as it comes and goes', async () => {
+    const show_sidebar = ref(true)
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h(
+            AppWindow,
+            { title: 'Window' },
+            show_sidebar.value
+              ? { sidebar: () => h('div', { 'data-testid': 'sidebar-content' }) }
+              : {}
+          )
+      }
+    })
+    const wrapper = mount(Host, {
+      attachTo: document.body,
+      global: {
+        stubs: { UiButton: UiButtonStub },
+        provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
+      }
+    })
+    const headerRadius = () =>
+      getComputedStyle(wrapper.find('[data-testid="app-window__header"]').element)
+        .borderTopLeftRadius
+
+    expect(headerRadius()).toBe('0px')
+
+    show_sidebar.value = false
+    await nextTick()
+
+    expect(headerRadius()).toBe('32px')
+
+    show_sidebar.value = true
+    await nextTick()
+
+    expect(headerRadius()).toBe('0px')
+
+    wrapper.unmount()
+  })
+
+  test('container never clips overflow, and its bottom corners drop once the sheet point is crossed', () => {
+    const attached = mountWindow({}, {}, {}, { attach: true })
+    expect(
+      getComputedStyle(attached.find('[data-testid="app-window-container"]').element).overflow
+    ).toBe('visible')
+    attached.unmount()
 
     const not_downgraded = mountWindow({}, {}, {}, { attach: true })
     expect(
@@ -332,7 +409,7 @@ describe('AppWindow', () => {
     ).toBe('32px')
     not_downgraded.unmount()
 
-    const downgraded = mountWindow({ sheet_at: 'w<2xl' }, {}, {}, { attach: true })
+    const downgraded = mountWindowAt('sheet')
     expect(
       getComputedStyle(downgraded.find('[data-testid="app-window-container"]').element)
         .borderBottomLeftRadius
@@ -344,15 +421,15 @@ describe('AppWindow', () => {
   // flushes it to a sheet edge, so the flush swap is gated to the width-only
   // variant, never the width-or-height one.
 
-  test('keeps the persistent side shadow and flushes it only on the width-axis variant', () => {
-    const height_only = mountWindow({ sheet_at: 'h<2xl' }, {}, {}, { attach: true })
+  test('keeps the persistent side shadow and flushes it only on the width-axis variant', async () => {
+    const height_only = mountWindowAt('sheet')
     const persistent_shadow = getComputedStyle(
       height_only.find('[data-testid="app-window-container"]').element
     ).boxShadow
     expect(persistent_shadow).toContain('6px 6px')
     height_only.unmount()
 
-    const width_axis = mountWindow({ sheet_at: 'w<2xl' }, {}, {}, { attach: true })
+    const width_axis = mountWindowAt('flush')
     const flushed_shadow = getComputedStyle(
       width_axis.find('[data-testid="app-window-container"]').element
     ).boxShadow
@@ -361,7 +438,7 @@ describe('AppWindow', () => {
     width_axis.unmount()
   })
 
-  test('root wrapper carries relative position and flips to bottom-aligned once the surface downgrades', () => {
+  test('root wrapper carries relative position and flips to bottom-aligned once the sheet point is crossed', () => {
     const wrapper = mountWindow()
     const classes = wrapper.find('[data-testid="app-window-root"]').classes()
     expect(classes).toContain('relative')
@@ -372,7 +449,7 @@ describe('AppWindow', () => {
     ).toBe('0px')
     not_downgraded.unmount()
 
-    const downgraded = mountWindow({ sheet_at: 'w<2xl' }, {}, {}, { attach: true })
+    const downgraded = mountWindowAt('sheet')
     const downgraded_margin_top = getComputedStyle(
       downgraded.find('[data-testid="app-window-root"]').element
     ).marginTop
@@ -381,30 +458,25 @@ describe('AppWindow', () => {
   })
 
   // Collapses to content height on either dock axis — the browser-verified
-  // double-scroll fix. A real Chromium viewport resize genuinely re-evaluates
-  // the `overlay-downgrade` media-query gate, so this drives the actual cap
-  // release rather than reading the stylesheet text.
+  // double-scroll fix.
 
   describe('root wrapper drops the height cap once downgraded, on either dock axis', () => {
     test('keeps the caller-set height cap while not downgraded', async () => {
-      await page.viewport(1200, 1200)
-      const wrapper = mountWindowWithHeightCap('w<sm | h<sm')
+      const wrapper = mountWindowWithHeightCap()
       expect(getComputedStyle(wrapper.find('[data-testid="app-window-root"]').element).height).toBe(
         '300px'
       )
     })
 
     test('drops the height cap once the width axis alone downgrades', async () => {
-      await page.viewport(300, 1200)
-      const wrapper = mountWindowWithHeightCap('w<sm | h<sm')
+      const wrapper = mountWindowWithHeightCap('flush')
       expect(
         getComputedStyle(wrapper.find('[data-testid="app-window-root"]').element).height
       ).not.toBe('300px')
     })
 
     test('drops the height cap once the height axis alone downgrades', async () => {
-      await page.viewport(1200, 300)
-      const wrapper = mountWindowWithHeightCap('w<sm | h<sm')
+      const wrapper = mountWindowWithHeightCap('sheet')
       expect(
         getComputedStyle(wrapper.find('[data-testid="app-window-root"]').element).height
       ).not.toBe('300px')
@@ -457,6 +529,57 @@ describe('AppWindow', () => {
     expect(wrapper.find('[data-testid="app-window-root"]').attributes('style')).toContain(
       '--window-px: 3rem'
     )
+  })
+
+  test('window padding widens at the flush sheet point and not before', async () => {
+    const windowPx = (wrapper) =>
+      getComputedStyle(wrapper.find('[data-testid="app-window-root"]').element)
+        .getPropertyValue('--window-px')
+        .trim()
+
+    const above = mountWindowAt()
+    expect(windowPx(above)).toBe('2rem')
+    above.unmount()
+
+    const below = mountWindowAt('flush')
+    expect(windowPx(below)).toBe('4.5rem')
+    below.unmount()
+  })
+
+  describe('close slot under an app dock lane', () => {
+    const LANE_STYLE = '--dock-box-end: 20px; --dock-lane-width: 107px'
+
+    const mountUnderLane = (dock_lane, downgrade = 'flush') =>
+      mountWindowAt(downgrade, {}, {}, { dock_lane, parent_style: LANE_STYLE })
+
+    test('once flush, the close slot is centred in the dock lane using the published box end and lane width', async () => {
+      const wrapper = mountUnderLane('app')
+
+      const style = computedStyleOf(wrapper, 'app-window__close-slot')
+
+      expect(style.right).toBe('20px')
+      expect(style.width).toBe('107px')
+      expect(style.justifyContent).toBe('center')
+      wrapper.unmount()
+    })
+
+    test('without an app dock lane the close slot keeps its left corner', async () => {
+      const wrapper = mountUnderLane('os')
+
+      const style = computedStyleOf(wrapper, 'app-window__close-slot')
+
+      expect(style.left).toBe('0px')
+      expect(style.width).not.toBe('107px')
+      wrapper.unmount()
+    })
+
+    test('above the flush point the close slot ignores the dock lane', async () => {
+      const wrapper = mountUnderLane('app', null)
+
+      expect(computedStyleOf(wrapper, 'app-window__close-slot').left).toBe('0px')
+      expect(computedStyleOf(wrapper, 'app-window__close-slot').width).not.toBe('107px')
+      wrapper.unmount()
+    })
   })
 
   // ── scroll_body prop ─────────────────────────────────────────

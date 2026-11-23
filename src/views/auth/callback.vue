@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
-import { useRouter } from 'vue-router'
 import { supabase } from '@/supabase-client'
 import { isNewAccountSession } from '@/api/session'
 import { consumeOAuthPopupFlag } from '@/platform/auth'
-import { consumeReturnDestination } from '@/composables/return-destination'
+import { useSessionStore } from '@/stores/session'
 import { useTracking } from '@/composables/tracking'
 
-const router = useRouter()
+const session = useSessionStore()
 const tracking = useTracking()
 
 onMounted(async () => {
@@ -22,7 +21,6 @@ onMounted(async () => {
   // Redirect flow: this tab resolves, so it tracks a new account.
   if (await isNewAccountSession()) tracking.trackSignupCompleted()
 
-  // Land on the destination stashed before the OAuth round trip, falling back to the dashboard.
-  router.push(consumeReturnDestination() ?? { name: 'dashboard' })
+  session.onAuthenticated()
 })
 </script>

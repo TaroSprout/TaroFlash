@@ -1,3 +1,4 @@
+import { dialogCardPlacement } from '@/overlay/placement/dialog-card'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { createApp } from 'vue'
 import { createI18n } from 'vue-i18n'
@@ -27,7 +28,7 @@ vi.mock('@/api/billing', () => ({
   useDetachPaymentMethodMutation: () => ({ mutateAsync: detachMutateMock })
 }))
 
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: () => ({ open: modalOpenMock })
 }))
 
@@ -94,6 +95,19 @@ describe('useChangeCcClick — default_card', () => {
 // ── mutation flow ─────────────────────────────────────────────────────────────
 
 describe('useChangeCcClick — mutation flow', () => {
+  test('opens the change-card modal with the large dialog-card placement', async () => {
+    queryState.data = { paymentMethods: [card('pm_old_1')], defaultPaymentMethodId: 'pm_old_1' }
+    modalOpenMock.mockReturnValue({ result: Promise.resolve(undefined) })
+    const { onChangeCardClick } = withSetup(() => useChangeCcClick())
+
+    await onChangeCardClick()
+
+    expect(modalOpenMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ placement: dialogCardPlacement('lg') })
+    )
+  })
+
   test('sets the new default and detaches every other previously-known id', async () => {
     queryState.data = {
       paymentMethods: [card('pm_old_1'), card('pm_old_2'), card('pm_old_3')],

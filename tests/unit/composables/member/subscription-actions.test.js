@@ -1,5 +1,6 @@
+import { dialogCardPlacement } from '@/overlay/placement/dialog-card'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { createApp, ref } from 'vue'
+import { ref } from 'vue'
 import { createI18n } from 'vue-i18n'
 import messages from '@intlify/unplugin-vue-i18n/messages'
 
@@ -52,7 +53,7 @@ vi.mock('@/stores/notice-store', () => ({
   useNoticeStore: () => ({ success: noticeSuccessMock, error: noticeErrorMock })
 }))
 
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: () => ({ open: modalOpenMock })
 }))
 
@@ -61,6 +62,7 @@ vi.mock('@/components/billing/checkout-modal/index.vue', () => ({
 }))
 
 import { useSubscriptionActions } from '@/composables/member/subscription-actions'
+import { mountComposable } from '@tests/helpers/mount-composable'
 
 // ── Setup ─────────────────────────────────────────────────────────────────────
 
@@ -68,15 +70,13 @@ let app = null
 
 function withSetup(composable) {
   let result
-  app = createApp({
-    setup() {
-      result = composable()
-      return () => null
-    }
-  })
   const i18n = createI18n({ locale: 'en-us', legacy: false, messages })
-  app.use(i18n)
-  app.mount(document.createElement('div'))
+  app = mountComposable(
+    () => {
+      result = composable()
+    },
+    { plugins: [i18n] }
+  )
   return result
 }
 
@@ -107,7 +107,7 @@ describe('useSubscriptionActions — onUpgrade', () => {
     expect(modalOpenMock).toHaveBeenCalledOnce()
     expect(modalOpenMock).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Checkout' }),
-      expect.objectContaining({ presentation: 'popup' })
+      expect.objectContaining({ placement: dialogCardPlacement('md') })
     )
   })
 })
@@ -177,7 +177,7 @@ describe('useSubscriptionActions — onCancel', () => {
 
     expect(alertWarnMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        message: 'Your plan will stay active until the end of the current period.'
+        message: 'settings.subscription.plan.cancel-confirm'
       })
     )
   })
@@ -191,8 +191,7 @@ describe('useSubscriptionActions — onCancel', () => {
 
     expect(alertWarnMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        message:
-          "Your plan stays active until the end of the current period. After that you're limited to 10 decks. You'll have 15 days to pick which to keep before the rest are deleted — or resubscribe to keep them all."
+        message: 'settings.subscription.plan.cancel-over-limit'
       })
     )
   })

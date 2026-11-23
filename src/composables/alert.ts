@@ -1,12 +1,13 @@
-import { useOverlay } from '@/composables/overlay/use-overlay'
+import { useOverlay } from '@/overlay'
 import alert, { type AlertType } from '@/components/ui-kit/alert.vue'
 import type { SfxRole } from '@/sfx/roles'
+import { translate, type Copy } from '@/i18n'
 
 type AlertArgs = {
-  title?: string
-  message?: string
-  confirmLabel?: string
-  cancelLabel?: string
+  title?: Copy
+  message?: Copy
+  confirmLabel?: Copy
+  cancelLabel?: Copy
   openAudio?: SfxRole
   cancelAudio?: SfxRole
   confirmAudio?: SfxRole
@@ -16,9 +17,6 @@ type AlertArgs = {
  * Confirm/cancel prompt opened on the overlay stack. `warn` and `info` both
  * resolve `response` to the user's choice — `true` on confirm, `false` (or
  * `undefined`) on cancel/dismiss.
- *
- * @example
- * if (await useAlert().warn({ title: t('...') }).response) { ... }
  */
 export function useAlert() {
   const { open } = useOverlay()
@@ -32,12 +30,26 @@ export function useAlert() {
   }
 
   function _openAlert(type: AlertType, args?: AlertArgs) {
-    const { openAudio = 'notice.error', cancelAudio = 'dialog.dismiss', ...props } = args ?? {}
+    const {
+      openAudio = 'notice.error',
+      cancelAudio = 'dialog.dismiss',
+      title,
+      message,
+      confirmLabel,
+      cancelLabel,
+      ...props
+    } = args ?? {}
+
+    const copy = {
+      title: translate(title),
+      message: translate(message),
+      confirmLabel: translate(confirmLabel),
+      cancelLabel: translate(cancelLabel)
+    }
 
     const { result, close } = open<boolean>(alert, {
-      presentation: 'popup',
       open_sfx: openAudio,
-      props: { type, cancelAudio, ...props }
+      props: { type, cancelAudio, ...copy, ...props }
     })
 
     return { response: result, close }

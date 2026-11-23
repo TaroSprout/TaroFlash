@@ -1,10 +1,10 @@
 import { dirname, posix } from 'node:path'
 
-const MODULE_TOPS = new Set(['api', 'components', 'composables', 'views'])
+const MODULE_TOPS = new Set(['api', 'components', 'composables', 'stores', 'views'])
+
+const ROOT_MODULES = new Set(['overlay', 'layout-context'])
 
 const KIT_FOLDERS = new Set(['components/ui-kit', 'components/layout-kit'])
-
-const EXCLUDED_MODULES = new Set(['src/components/overlay', 'src/composables/overlay'])
 
 const ENTRY_FILE = /^index(\.([cm]?[jt]s|vue))?$/
 
@@ -26,6 +26,7 @@ function isFolderName(segment) {
 
 function moduleRoot(segments) {
   const [, top, sub] = segments
+  if (ROOT_MODULES.has(top)) return `src/${top}`
   if (!MODULE_TOPS.has(top) || !isFolderName(sub)) return null
   if (!KIT_FOLDERS.has(`${top}/${sub}`)) return `src/${top}/${sub}`
   return isFolderName(segments[3]) ? `src/${top}/${sub}/${segments[3]}` : null
@@ -34,8 +35,7 @@ function moduleRoot(segments) {
 export function moduleOf(path) {
   const segments = path.split('/')
   if (segments[0] !== 'src') return null
-  const root = moduleRoot(segments)
-  return root === null || EXCLUDED_MODULES.has(root) ? null : root
+  return moduleRoot(segments)
 }
 
 export function isEntryFile(name) {

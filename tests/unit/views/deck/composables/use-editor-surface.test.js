@@ -1,12 +1,12 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { createApp, ref } from 'vue'
+import { createApp } from 'vue'
 import { config } from '@vue/test-utils'
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
-const { mockUseMatchMedia } = vi.hoisted(() => ({ mockUseMatchMedia: vi.fn() }))
-vi.mock('@/composables/ui/media-query', () => ({
-  useMatchMedia: mockUseMatchMedia
+const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { value: null } }))
+vi.mock('@/layout-context/context', () => ({
+  useLayoutContext: () => ({ answer: layoutAnswer })
 }))
 
 // ── Imports ───────────────────────────────────────────────────────────────────
@@ -49,7 +49,7 @@ function makeMobileEditor() {
 
 /** Mount useEditorSurface at the given viewport with all three surfaces provided. */
 function mountSurface({ is_mobile = false } = {}) {
-  mockUseMatchMedia.mockReturnValue(ref(is_mobile))
+  layoutAnswer.value = { layout_mode: is_mobile ? 'bottom-dock' : 'side-dock' }
   const editor = makeEditor()
   const shell = makeShell()
   const mobile_editor = makeMobileEditor()
@@ -74,16 +74,29 @@ afterEach(() => {
 })
 
 beforeEach(() => {
-  mockUseMatchMedia.mockReturnValue(ref(false))
+  layoutAnswer.value = null
 })
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('useEditorSurface', () => {
-  test('keys off the "w<md" breakpoint token', () => {
-    const ctx = mountSurface()
+  test('treats the bottom-dock layout mode as mobile', () => {
+    const ctx = mountSurface({ is_mobile: true })
     active = ctx.app
-    expect(mockUseMatchMedia).toHaveBeenCalledWith('w<md')
+    expect(ctx.surface.is_mobile.value).toBe(true)
+  })
+
+  test('treats any other layout mode as desktop', () => {
+    const ctx = mountSurface({ is_mobile: false })
+    active = ctx.app
+    expect(ctx.surface.is_mobile.value).toBe(false)
+  })
+
+  test('treats an unmeasured layout as desktop', () => {
+    const ctx = mountSurface()
+    layoutAnswer.value = null
+    active = ctx.app
+    expect(ctx.surface.is_mobile.value).toBe(false)
   })
 
   // ── openNewCard ─────────────────────────────────────────────────────────────
@@ -142,5 +155,38 @@ describe('useEditorSurface', () => {
       expect(ctx.surface.openCard('c1')).toBe(true)
       expect(ctx.mobile_editor.open_at).toHaveBeenCalledWith('c1')
     })
+  })
+})
+
+describe('useEditorSurface — sources argument', () => {
+  test('routes through the passed sources with nothing provided', () => {
+    layoutAnswer.value = { layout_mode: 'side-dock' }
+    const editor = makeEditor()
+    const shell = makeShell()
+    const mobile_editor = makeMobileEditor()
+    const [surface, app] = withSetup(() => useEditorSurface({ editor, shell, mobile_editor }))
+    active = app
+
+    surface.openNewCard()
+    surface.startEditing()
+
+    expect(editor.newCard).toHaveBeenCalledOnce()
+    expect(shell.toggleMode).toHaveBeenCalledWith('edit')
+    expect(mobile_editor.openNewCard).not.toHaveBeenCalled()
+  })
+
+  test('prefers a passed mobile editor over the provided one', () => {
+    layoutAnswer.value = { layout_mode: 'bottom-dock' }
+    const passed = makeMobileEditor()
+    const provided = makeMobileEditor()
+    const [surface, app] = withSetup(() => useEditorSurface({ mobile_editor: passed }), {
+      provide: { [mobileCardEditorKey]: provided }
+    })
+    active = app
+
+    surface.openNewCard()
+
+    expect(passed.openNewCard).toHaveBeenCalledOnce()
+    expect(provided.openNewCard).not.toHaveBeenCalled()
   })
 })

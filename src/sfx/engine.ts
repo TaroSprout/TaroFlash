@@ -6,6 +6,8 @@
  * aren't bound to a context, so a rebuild costs no reloading.
  */
 
+import { createEventHook } from '@/utils/event-hook'
+
 type AudioContextCtor = new () => AudioContext
 
 const RESUME_TIMEOUT_MS = 2000
@@ -13,8 +15,8 @@ const RESUME_TIMEOUT_MS = 2000
 let ctx: AudioContext | undefined
 let unlocked = false
 
-const state_listeners = new Set<() => void>()
-const unlock_listeners = new Set<() => void>()
+const state_changed = createEventHook()
+const unlocked_event = createEventHook()
 
 function resolveCtor(): AudioContextCtor | undefined {
   if (typeof window === 'undefined') return undefined
@@ -34,7 +36,7 @@ function notifyState(): void {
   } else {
     unlocked = false
   }
-  state_listeners.forEach((cb) => cb())
+  state_changed.emit()
 }
 
 // Call from both paths that can reach 'running': the statechange event, and
@@ -43,7 +45,7 @@ function markUnlocked(): void {
   if (unlocked) return
 
   unlocked = true
-  unlock_listeners.forEach((cb) => cb())
+  unlocked_event.emit()
 }
 
 /**
@@ -189,8 +191,7 @@ function unlock(force = false): void {
 }
 
 function onStateChange(cb: () => void): () => void {
-  state_listeners.add(cb)
-  return () => state_listeners.delete(cb)
+  return state_changed.on(cb)
 }
 
 function isUnlocked(): boolean {
@@ -198,9 +199,10 @@ function isUnlocked(): boolean {
 }
 
 function onUnlock(cb: () => void): () => void {
-  unlock_listeners.add(cb)
+  const unsubscribe = unlocked_event.on(cb)
   if (unlocked) cb()
-  return () => unlock_listeners.delete(cb)
+
+  return unsubscribe
 }
 
 function state(): AudioContextState | undefined {

@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, provide, ref, useTemplateRef, watch } from 'vue'
-import type { ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
-import DeckAside from './deck-aside.vue'
+import DeckRail from './deck-rail.vue'
 import DeckSaveButton from './deck-save-button.vue'
 import { deckSettingsCloseKey } from './layout'
 import { useWindowChrome } from './window-chrome'
@@ -15,8 +14,7 @@ import {
 } from '@/composables/deck'
 import type { WindowLayout } from '@/components/layout-kit/paged-window'
 import { useAlert } from '@/composables/alert'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
-import { PinnedPreview as DeckPinnedPreview } from '@/components/deck'
+import { useLayerContext } from '@/overlay'
 import PagedWindow, {
   type PagedWindowGroup,
   type Page
@@ -47,7 +45,7 @@ const PAGE_COMPONENTS = {
 
 const { t } = useI18n()
 
-const { close, onCloseRequest, entered: after_enter } = useOverlayContext()
+const { close, onCloseRequest, entered: after_enter } = useLayerContext()
 
 const editor = useDeckEditor(deck)
 provide(deckEditorKey, editor)
@@ -61,10 +59,10 @@ onCloseRequest(async () => {
   if (!editor.is_dirty.value) return true
 
   const { response } = alert.warn({
-    title: t('deck.settings-modal.unsaved-alert.title'),
-    message: t('deck.settings-modal.unsaved-alert.message'),
-    confirmLabel: t('deck.settings-modal.unsaved-alert.confirm'),
-    cancelLabel: t('deck.settings-modal.unsaved-alert.cancel')
+    title: 'deck.settings-modal.unsaved-alert.title',
+    message: 'deck.settings-modal.unsaved-alert.message',
+    confirmLabel: 'deck.settings-modal.unsaved-alert.confirm',
+    cancelLabel: 'deck.settings-modal.unsaved-alert.cancel'
   })
   return await response
 })
@@ -74,9 +72,12 @@ const active_page = ref<ActivePage | null>(initial_page ?? null)
 const pager = useTemplateRef<{ layout_mode: WindowLayout; displayed_page: string }>('pager')
 const active_page_ref = useTemplateRef<{ onChromeBack?: () => boolean }>('active_page_ref')
 
-const preview_el = useTemplateRef<HTMLElement>('preview_el')
-const aside_instance = useTemplateRef<ComponentPublicInstance>('aside_instance')
-const aside_el = computed(() => aside_instance.value?.$el as HTMLElement | undefined)
+const rail = useTemplateRef<{ preview_el: HTMLElement | null; aside_el: HTMLElement | undefined }>(
+  'rail'
+)
+
+const preview_el = computed(() => rail.value?.preview_el ?? null)
+const aside_el = computed(() => rail.value?.aside_el)
 
 const chrome = useWindowChrome(preview_el, aside_el)
 
@@ -176,25 +177,27 @@ watch([preview_el, aside_el], ([preview]) => {
     :data-layout="layout_mode"
     :class="[
       layout_mode === 'desktop' ? 'w-238!' : 'w-full! max-w-205.5', // desktop : not desktop
-      layout_mode !== 'phone' && 'h-181.5', // table & desktop
+      layout_mode !== 'phone' && 'h-181.5 min-h-181.5',
       layout_mode === 'phone' // phone : not phone
         ? '[--deck-settings-padding:var(--window-px)]'
         : '[--deck-settings-padding:0px]',
-      chrome.is_tucked.value && '[--window-overlay-z:15]'
+      chrome.is_tucked.value && '[--window-rail-z:15]'
     ]"
     :pages="pages"
     :groups="groups"
+    phone_below="208"
+    sidebar_above="240"
     :stretch_page="is_full_bleed"
+    :span_rail="chrome.is_retracted.value"
     :pattern_config="{ pattern: 'endless-clouds' }"
     :between="runChromeSync"
-    sheet_at="w<md | h<md"
     v-model:active="active_page"
     @back="onChromeBack"
   >
     <template #header-content>
       <div
         data-testid="deck-settings__header"
-        class="w-full flex flex-col max-md:items-center max-md:text-center"
+        class="w-full flex flex-col overlay-downgrade-flush:items-center overlay-downgrade-flush:text-center"
         :class="layout_mode === 'tablet' && 'pt-4'"
       >
         <h1 data-testid="deck-settings__header-title" class="flex items-center gap-3 text-5xl">
@@ -207,42 +210,18 @@ watch([preview_el, aside_el], ([preview]) => {
       <component :is="PAGE_COMPONENTS[page as PageValue]" ref="active_page_ref" />
     </template>
 
-    <template #aside>
-      <deck-aside
-        v-if="layout_mode !== 'phone'"
-        ref="aside_instance"
-        data-testid="deck-settings__aside"
-        class="w-92 shrink-0 self-end pb-8"
-        :class="layout_mode === 'tablet' ? 'pt-66 pr-22' : 'pt-70 px-8'"
-      />
-    </template>
-
     <template #directory-footer>
       <deck-save-button v-if="layout_mode === 'phone'" />
     </template>
 
-    <template #overlay>
-      <div
-        v-if="layout_mode !== 'phone'"
-        ref="preview_el"
-        data-testid="deck-settings__pinned-preview"
-        :data-tucked="chrome.is_tucked.value"
-        class="absolute right-(--window-px) top-6"
-        :class="chrome.is_tucked.value ? 'pointer-events-none' : 'pointer-events-auto'"
-      >
-        <deck-pinned-preview
-          :cover="editor.draft.cover_config"
-          :card_attributes="editor.draft.card_attributes"
-          :side="visible_side"
-          :tucked="chrome.is_tucked.value"
-          :front_text="editor.preview_front_text.value"
-          :back_text="editor.preview_back_text.value"
-          :cover_editing="displayed_page === 'design'"
-          :cover_image="editor.cover_image"
-          hover_lift
-          @update:side="onPreviewSide"
-        />
-      </div>
+    <template v-if="layout_mode !== 'phone'" #rail>
+      <deck-rail
+        ref="rail"
+        :tucked="chrome.is_tucked.value"
+        :side="visible_side"
+        :cover_editing="displayed_page === 'design'"
+        @update:side="onPreviewSide"
+      />
     </template>
   </paged-window>
 </template>

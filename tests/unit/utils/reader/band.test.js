@@ -1,5 +1,10 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { pageBandSentence, paragraphBandSentences, sentenceOfWordMap } from '@/utils/reader/band'
+import {
+  bandHeightsByWord,
+  pageBandSentence,
+  paragraphBandSentences,
+  sentenceOfWordMap
+} from '@/utils/reader/band'
 
 // Sentence i covers words [3i, 3i + 2].
 function sentence(index, translation = `t${index}`) {
@@ -80,5 +85,48 @@ describe('pageBandSentence', () => {
   test('a page wholly inside a carried-over sentence shows nothing', () => {
     const page = { word_start_index: 4, word_end_index: 5 }
     expect(pageBandSentence(page, null, SENTENCES, MAP)).toBeNull()
+  })
+})
+
+describe('pageBandSentence for a band-only page', () => {
+  test('with no playhead, shows the sentence the page opens on', () => {
+    const page = { word_start_index: 4, word_end_index: 3 }
+    expect(pageBandSentence(page, null, SENTENCES, MAP)).toBe(SENTENCES[1])
+  })
+
+  test('a page holding text still skips a sentence it opens mid-way', () => {
+    const page = { word_start_index: 4, word_end_index: 4 }
+    expect(pageBandSentence(page, null, SENTENCES, MAP)).toBeNull()
+  })
+})
+
+describe('bandHeightsByWord', () => {
+  test('gives every word of a sentence the height measured at its first word', () => {
+    const map = bandHeightsByWord(
+      [
+        { word_index: 0, height: 30 },
+        { word_index: 6, height: 50 }
+      ],
+      SENTENCES
+    )
+
+    expect([...map]).toEqual([
+      [0, 30],
+      [1, 30],
+      [2, 30],
+      [6, 50],
+      [7, 50],
+      [8, 50]
+    ])
+  })
+
+  test('keys a band only by its own word when no sentence starts there', () => {
+    const map = bandHeightsByWord([{ word_index: 99, height: 12 }], SENTENCES)
+
+    expect([...map]).toEqual([[99, 12]])
+  })
+
+  test('is empty with no bands', () => {
+    expect(bandHeightsByWord([], SENTENCES).size).toBe(0)
   })
 })

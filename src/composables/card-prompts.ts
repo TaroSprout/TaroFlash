@@ -1,6 +1,5 @@
-import { useI18n } from 'vue-i18n'
 import { useAlert } from '@/composables/alert'
-import { useOverlay } from '@/composables/overlay/use-overlay'
+import { dialogCardPlacement, useOverlay } from '@/overlay'
 import { emitSfx } from '@/sfx/bus'
 import { MoveCardsModal } from '@/components/card-actions'
 
@@ -12,16 +11,15 @@ import { MoveCardsModal } from '@/components/card-actions'
  * prompt.
  */
 export function useCardPrompts() {
-  const { t } = useI18n()
   const alert = useAlert()
   const { open } = useOverlay()
 
   /** Show the delete-N-cards confirm alert. Resolves to the user's choice. */
   function confirmDelete(count: number) {
     const { response } = alert.warn({
-      title: t('alert.delete-card.title', { count }),
-      message: t('alert.delete-card.message', { count }),
-      confirmLabel: t('alert.delete-card.confirm'),
+      title: { key: 'alert.delete-card.title', params: { count } },
+      message: { key: 'alert.delete-card.message', params: { count } },
+      confirmLabel: 'alert.delete-card.confirm',
       confirmAudio: 'card.delete'
     })
     return response
@@ -43,8 +41,10 @@ export function useCardPrompts() {
   ) {
     emitSfx('dialog.open')
 
+    const placement = dialogCardPlacement('md')
+
     const { result } = open<{ deck_id: number } | undefined>(MoveCardsModal, {
-      presentation: 'popup',
+      placement,
       props: { cards, count, current_deck_id, move }
     })
 

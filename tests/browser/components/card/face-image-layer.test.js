@@ -42,7 +42,7 @@ vi.mock('@/composables/card', () => {
     CARD_IMAGE_MAX_BYTES: 2 * 1024 * 1024
   }
 })
-vi.mock('@/composables/ui/media-query', () => ({ useMatchMedia: () => state.is_coarse }))
+vi.mock('@/platform/media-query', () => ({ useMatchMedia: () => state.is_coarse }))
 vi.mock('@/api/media', () => ({ cardImageUrl: (p) => `https://cdn/${p}` }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock, emitHoverSfx: vi.fn() }))
 vi.mock('@/utils/animations/button-tap', () => ({

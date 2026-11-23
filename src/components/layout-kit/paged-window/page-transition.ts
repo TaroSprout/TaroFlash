@@ -2,7 +2,7 @@ import { ref, type ComputedRef, type Ref } from 'vue'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import { tabSlideEnter, tabSlideLeave } from '@/utils/animations/tab-slide'
 import { motionTransition } from '@/utils/motion/transition'
-import { useStageHeight } from '@/components/layout-kit/stage'
+import { useStageDriver } from '@/components/layout-kit/stage'
 import type { WindowLayout } from './layout'
 
 type PageTransitionOptions = {
@@ -25,9 +25,7 @@ export function usePageTransition(
 ) {
   const nav_direction = ref<'forward' | 'back'>('forward')
 
-  // No content is ever observed here — the slide drives the outlet's height itself,
-  // imperatively, so the stage's own resize-tracking never runs alongside it.
-  const { driveHeight } = useStageHeight(outlet, ref<HTMLElement | null>(null))
+  const { driveHeight } = useStageDriver(outlet)
 
   // The phone slide runs through the shared driver; the direction and outlet
   // refs are read when each motion is invoked, so one instance covers every swap.

@@ -5,7 +5,7 @@ import AppShell from '@/components/taro-phone/app-shell.vue'
 
 const { coarseRef } = vi.hoisted(() => ({ coarseRef: { value: false } }))
 
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   useMatchMedia: () => coarseRef
 }))
 

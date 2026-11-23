@@ -2,20 +2,19 @@
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import LoginDialog from './dialog.vue'
 import { useI18n } from 'vue-i18n'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext } from '@/overlay'
 
 const { t } = useI18n()
-const { close, dismiss } = useOverlayContext()
+const { close, dismiss } = useLayerContext()
 </script>
 
 <template>
   <app-window
     data-testid="login-sheet"
     data-palette="blue"
-    sheet_at="w<md"
     :title="t('login-dialog.heading')"
     @close="dismiss"
-    class="md:max-w-100"
+    class="max-w-100 overlay-downgrade-flush:max-w-none"
   >
     <div data-testid="login-sheet__body" class="flex flex-col items-center p-4">
       <login-dialog :close="close" />

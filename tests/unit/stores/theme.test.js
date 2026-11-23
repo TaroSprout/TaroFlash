@@ -2,10 +2,10 @@ import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { nextTick, ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 
-vi.mock('@/composables/ui/media-query')
+vi.mock('@/platform/media-query')
 
 import { useThemeStore } from '@/stores/theme'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { useMatchMedia } from '@/platform/media-query'
 
 describe('theme store', () => {
   let system_dark

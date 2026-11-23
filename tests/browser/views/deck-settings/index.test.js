@@ -1,4 +1,6 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import '@/styles/main.css'
+
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, computed, ref, nextTick } from 'vue'
 import DeckSettings from '@/views/deck-settings/index.vue'
@@ -9,6 +11,8 @@ import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay
 // (not via wrapper.setProps, since VTU only allows setProps on the root
 // mounted component) so tests can simulate crossing breakpoints mid-test.
 const stub_layout_mode = ref('desktop')
+const chromeIsTucked = ref(false)
+const chromeIsRetracted = ref(false)
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -18,7 +22,6 @@ const {
   mockChromeTuck,
   mockChromeRestore,
   mockChromeSnap,
-  chromeIsTucked,
   afterEnterControls
 } = vi.hoisted(() => {
   let _resolve = null
@@ -41,7 +44,6 @@ const {
     mockChromeTuck: vi.fn().mockResolvedValue(undefined),
     mockChromeRestore: vi.fn().mockResolvedValue(undefined),
     mockChromeSnap: vi.fn(),
-    chromeIsTucked: { value: false },
     afterEnterControls
   }
 })
@@ -77,6 +79,7 @@ vi.mock('@/composables/deck/actions', () => ({
 vi.mock('@/views/deck-settings/window-chrome', () => ({
   useWindowChrome: () => ({
     is_tucked: chromeIsTucked,
+    is_retracted: chromeIsRetracted,
     tuck: mockChromeTuck,
     restore: mockChromeRestore,
     snap: mockChromeSnap
@@ -133,10 +136,7 @@ function makeTabStub(testid) {
 }
 vi.mock('@/views/deck-settings/tab-details/index.vue', makeTabStub('tab-details-stub'))
 vi.mock('@/views/deck-settings/tab-design/index.vue', makeTabStub('tab-design-stub'))
-vi.mock(
-  '@/views/deck-settings/tab-review-pacing/index.vue',
-  makeTabStub('tab-review-pacing-stub')
-)
+vi.mock('@/views/deck-settings/tab-review-pacing/index.vue', makeTabStub('tab-review-pacing-stub'))
 vi.mock(
   '@/views/deck-settings/tab-review-history/index.vue',
   makeTabStub('tab-review-history-stub')
@@ -202,7 +202,8 @@ const PagedWindowStub = defineComponent({
     pages: { type: Array, default: () => [] },
     groups: { type: Array, default: () => [] },
     between: { type: Function, default: undefined },
-    stretch_page: { type: Boolean, default: false }
+    stretch_page: { type: Boolean, default: false },
+    span_rail: { type: Boolean, default: false }
   },
   emits: ['close', 'back', 'select', 'reselect', 'update:active'],
   setup(props, { slots, emit, expose }) {
@@ -229,9 +230,8 @@ const PagedWindowStub = defineComponent({
           { 'data-testid': 'pw__select-design', onClick: () => emit('update:active', 'design') },
           'design'
         ),
-        h('div', { 'data-testid': 'pw__aside' }, slots.aside?.()),
+        h('div', { 'data-testid': 'pw__rail' }, slots.rail?.()),
         h('div', { 'data-testid': 'pw__directory-footer' }, slots['directory-footer']?.()),
-        h('div', { 'data-testid': 'pw__overlay' }, slots.overlay?.()),
         h(
           'div',
           { 'data-testid': 'pw__default' },
@@ -243,7 +243,9 @@ const PagedWindowStub = defineComponent({
 
 // ── Factory ───────────────────────────────────────────────────────────────────
 
-function makeWrapper(extraProps = {}) {
+const attached_wrappers = []
+
+function makeWrapper(extraProps = {}, { attach = false } = {}) {
   const close = vi.fn()
   const dismiss = vi.fn()
   let interceptor = null
@@ -260,11 +262,13 @@ function makeWrapper(extraProps = {}) {
   })
   const wrapper = mount(DeckSettings, {
     props: { deck: deckFixture.one({ overrides: { id: 1 } }), ...extraProps },
+    ...(attach ? { attachTo: document.body } : {}),
     global: {
       stubs: { PagedWindow: PagedWindowStub },
       provide: { [OVERLAY_CONTEXT_KEY]: overlay_context }
     }
   })
+  if (attach) attached_wrappers.push(wrapper)
   return { wrapper, close, dismiss, getInterceptor: () => interceptor }
 }
 
@@ -276,6 +280,10 @@ async function setLayout(mode) {
 
 // ── Reset ─────────────────────────────────────────────────────────────────────
 
+afterEach(() => {
+  for (const w of attached_wrappers.splice(0)) w.unmount()
+})
+
 beforeEach(() => {
   stub_layout_mode.value = 'desktop'
   mockAlertWarn.mockReset()
@@ -283,6 +291,7 @@ beforeEach(() => {
   mockChromeRestore.mockReset().mockResolvedValue(undefined)
   mockChromeSnap.mockReset()
   chromeIsTucked.value = false
+  chromeIsRetracted.value = false
   mockEditor.resetReviews.mockReset().mockResolvedValue(true)
   mockEditor.deleteDeck.mockReset().mockResolvedValue(true)
   mockEditor.saveDeck.mockReset().mockResolvedValue(true)
@@ -438,10 +447,8 @@ describe('DeckSettings — onChromeBack falls through to the default back action
   })
 })
 
-// ── overlay actions ────────────────────────────────────────────────────────────
-
-describe('DeckSettings — overlay preview forwards side changes only on the design tab', () => {
-  test('floating preview click forwards the new side to editor.setActiveSide on the design tab', async () => {
+describe('DeckSettings — rail preview forwards side changes only on the design tab', () => {
+  test('rail preview click forwards the new side to editor.setActiveSide on the design tab', async () => {
     const setActiveSide = vi.spyOn(mockEditor.editor, 'setActiveSide').mockImplementation(() => {})
     const { wrapper } = makeWrapper({ initial_page: 'design' })
     await nextTick()
@@ -452,7 +459,7 @@ describe('DeckSettings — overlay preview forwards side changes only on the des
     setActiveSide.mockRestore()
   })
 
-  test('floating preview click is a no-op when not on the design tab', async () => {
+  test('rail preview click is a no-op when not on the design tab', async () => {
     const setActiveSide = vi.spyOn(mockEditor.editor, 'setActiveSide').mockImplementation(() => {})
     const { wrapper } = makeWrapper({ initial_page: 'review-pacing' })
     await nextTick()
@@ -620,6 +627,95 @@ describe('DeckSettings — layout poses across breakpoints', () => {
     expect(wrapper.find('[data-testid="deck-settings__aside"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="deck-preview-stub"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="deck-save-button-stub"]').exists()).toBe(true)
+  })
+})
+
+describe('DeckSettings — the preview and aside live in the window rail', () => {
+  test('renders the pinned preview and aside inside the rail slot, not an overlay', async () => {
+    const { wrapper } = makeWrapper()
+    await nextTick()
+
+    const rail = wrapper.find('[data-testid="pw__rail"]')
+    expect(rail.find('[data-testid="deck-settings__rail"]').exists()).toBe(true)
+    expect(rail.find('[data-testid="deck-settings__pinned-preview"]').exists()).toBe(true)
+    expect(rail.find('[data-testid="deck-settings__aside-track"]').exists()).toBe(true)
+    expect(
+      rail
+        .find('[data-testid="deck-settings__aside-track"] [data-testid="deck-settings__aside"]')
+        .exists()
+    ).toBe(true)
+  })
+
+  test('clips the aside track horizontally so a retracting aside never spills out of the window', async () => {
+    const { wrapper } = makeWrapper({}, { attach: true })
+    await nextTick()
+
+    const track = wrapper.find('[data-testid="deck-settings__aside-track"]').element
+    expect(getComputedStyle(track).overflowX).toBe('clip')
+  })
+
+  test('renders no rail on phone layout', async () => {
+    const { wrapper } = makeWrapper()
+    await setLayout('phone')
+
+    expect(wrapper.find('[data-testid="deck-settings__rail"]').exists()).toBe(false)
+  })
+})
+
+describe('DeckSettings — tucking lowers the rail beneath the page and restoring raises it', () => {
+  function railZ(wrapper) {
+    return getComputedStyle(wrapper.find('[data-testid="deck-settings-container"]').element)
+      .getPropertyValue('--window-rail-z')
+      .trim()
+  }
+
+  test('sets --window-rail-z to 15 while tucked and clears it on restore', async () => {
+    const { wrapper } = makeWrapper({}, { attach: true })
+    await nextTick()
+    expect(railZ(wrapper)).toBe('')
+
+    chromeIsTucked.value = true
+    await nextTick()
+    expect(railZ(wrapper)).toBe('15')
+
+    chromeIsTucked.value = false
+    await nextTick()
+    expect(railZ(wrapper)).toBe('')
+  })
+
+  test('marks the pinned preview as tucked and non-interactive while tucked', async () => {
+    const { wrapper } = makeWrapper({}, { attach: true })
+    await nextTick()
+    const preview = () => wrapper.find('[data-testid="deck-settings__pinned-preview"]')
+    expect(preview().attributes('data-tucked')).toBe('false')
+    expect(getComputedStyle(preview().element).pointerEvents).not.toBe('none')
+
+    chromeIsTucked.value = true
+    await nextTick()
+
+    expect(preview().attributes('data-tucked')).toBe('true')
+    expect(getComputedStyle(preview().element).pointerEvents).toBe('none')
+  })
+})
+
+describe('DeckSettings — body and footer span the rail while it is retracted', () => {
+  test('passes span_rail false at rest', () => {
+    const { wrapper } = makeWrapper()
+
+    expect(wrapper.findComponent({ name: 'PagedWindow' }).props('span_rail')).toBe(false)
+  })
+
+  test('passes span_rail true once the chrome is retracted and false again after restore', async () => {
+    const { wrapper } = makeWrapper()
+    const pw = wrapper.findComponent({ name: 'PagedWindow' })
+
+    chromeIsRetracted.value = true
+    await nextTick()
+    expect(pw.props('span_rail')).toBe(true)
+
+    chromeIsRetracted.value = false
+    await nextTick()
+    expect(pw.props('span_rail')).toBe(false)
   })
 })
 

@@ -12,7 +12,7 @@ import { emitSfx } from '@/sfx/bus'
 import { type SfxOptions } from '@/sfx/roles'
 import { playButtonTap } from '@/utils/animations/button-tap'
 import { bytesToMbLabel } from '@/utils/file-size'
-import { useMatchMedia } from '@/composables/ui'
+import { useMatchMedia } from '@/platform/media-query'
 
 type FaceImageLayerProps = {
   card: Card

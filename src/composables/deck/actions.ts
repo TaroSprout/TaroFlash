@@ -1,17 +1,11 @@
-import { useI18n } from 'vue-i18n'
 import { useUpsertDeckMutation, DeckLimitError } from '@/api/decks'
-// Trap: decks barrel cycle drops runtime exports
-// Straight from the defining module, not the barrel: the decks barrel and this
-// composable form an import cycle, and a class read back through it is still
-// uninitialised when the view loads.
 import { useAlert } from '@/composables/alert'
-import { useOverlay } from '@/composables/overlay/use-overlay'
+import { dialogCardPlacement, useOverlay } from '@/overlay'
 import { useCan } from '@/composables/can'
 import { useNoticeStore } from '@/stores/notice-store'
 import { CheckoutModal as Checkout } from '@/components/billing'
 
 export function useDeckActions() {
-  const { t } = useI18n()
   const alert = useAlert()
   const { open } = useOverlay()
   const can = useCan()
@@ -24,13 +18,16 @@ export function useDeckActions() {
    */
   async function guardCreateDeck(): Promise<void> {
     const confirmed = await alert.warn({
-      title: t('errors.deck-limit-reached.title'),
-      message: t('errors.deck-limit-reached.message'),
-      confirmLabel: t('errors.deck-limit-reached.upgrade-cta')
+      title: 'errors.deck-limit-reached.title',
+      message: 'errors.deck-limit-reached.message',
+      confirmLabel: 'errors.deck-limit-reached.upgrade-cta'
     }).response
-    if (confirmed) {
-      open(Checkout, { presentation: 'dialog' })
-    }
+
+    if (!confirmed) return
+
+    const placement = dialogCardPlacement('md')
+
+    open(Checkout, { placement })
   }
 
   /**
@@ -51,7 +48,7 @@ export function useDeckActions() {
       if (error instanceof DeckLimitError) {
         await guardCreateDeck()
       } else {
-        notice.error(t('toast.error.deck-create-failed'))
+        notice.error('toast.error.deck-create-failed')
       }
       return null
     }

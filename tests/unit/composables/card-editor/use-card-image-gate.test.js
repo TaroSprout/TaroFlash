@@ -1,3 +1,4 @@
+import { dialogCardPlacement } from '@/overlay/placement/dialog-card'
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 
 const { canUseCardImages, mockWarn, mockModalOpen } = vi.hoisted(() => ({
@@ -14,16 +15,12 @@ vi.mock('@/composables/alert', () => ({
   useAlert: () => ({ warn: mockWarn })
 }))
 
-vi.mock('@/composables/overlay/use-overlay', () => ({
+vi.mock('@/overlay/open', () => ({
   useOverlay: () => ({ open: mockModalOpen })
 }))
 
 vi.mock('@/components/billing/checkout-modal/index.vue', () => ({
   default: { name: 'Checkout' }
-}))
-
-vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: (key) => key })
 }))
 
 import { useCardImageGate } from '@/composables/card/image-gate'
@@ -74,7 +71,7 @@ describe('useCardImageGate', () => {
 
     expect(result).toBe(false)
     expect(mockModalOpen).toHaveBeenCalledWith(expect.objectContaining({ name: 'Checkout' }), {
-      presentation: 'dialog'
+      placement: dialogCardPlacement('md')
     })
   })
 

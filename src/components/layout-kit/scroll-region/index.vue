@@ -10,19 +10,29 @@ type ScrollRegionProps = {
   /** An outside element that scrolls in this one's place — an element, a selector, or `html` for the page. */
   target?: ScrollTarget
   /** `outside` hangs the handle in a gutter beyond the region's edge; `inside` reserves that gutter within it. */
-  gutter?: 'outside' | 'inside'
+  gutter?: 'outside' | 'inside' | 'none'
+  reveal?: 'always' | 'scroll'
   /** Classes for the scrolling box itself — anything that has to sit inside the clipped area. */
   scroller_class?: string
 }
 
-const { target, gutter = 'outside', scroller_class = '' } = defineProps<ScrollRegionProps>()
+const {
+  target,
+  gutter = 'outside',
+  reveal = 'always',
+  scroller_class = ''
+} = defineProps<ScrollRegionProps>()
 
 const scroller_el = useTemplateRef<HTMLElement>('scroller')
 
 const scroll_target = computed<ScrollTarget>(() => target ?? scroller_el.value)
 
-const { overflowing, progress, visible_fraction, scrollToProgress } =
+const { overflowing, progress, visible_fraction, scrolling, scrollToProgress } =
   useScrollMetrics(scroll_target)
+
+function onHandleEnter(el: Element, done: () => void) {
+  scrollHandleEnter(el, done, { fade: reveal === 'always' })
+}
 </script>
 
 <template>
@@ -31,6 +41,8 @@ const { overflowing, progress, visible_fraction, scrollToProgress } =
     class="scroll-region"
     :data-gutter="gutter"
     :data-scroll="target ? 'external' : 'self'"
+    :data-reveal="reveal"
+    :data-scrolling="scrolling"
   >
     <div
       ref="scroller"
@@ -41,11 +53,17 @@ const { overflowing, progress, visible_fraction, scrollToProgress } =
       <slot></slot>
     </div>
 
-    <transition :css="false" @enter="scrollHandleEnter">
+    <div
+      v-if="reveal === 'scroll' && overflowing"
+      data-testid="scroll-region__reveal-strip"
+      class="scroll-region__reveal-strip side-dock:pointer-fine:block desktop:pointer-fine:block hidden overlay-downgrade:hidden!"
+    />
+
+    <transition :css="false" @enter="onHandleEnter">
       <ui-scroll-bar
         v-if="overflowing"
         data-testid="scroll-region__handle"
-        class="scroll-region__handle"
+        class="scroll-region__handle pointer-fine:in-data-[placement-base=center]:block overlay-downgrade:hidden!"
         :progress="progress"
         :visible_fraction="visible_fraction"
         @drag="scrollToProgress"
@@ -81,11 +99,17 @@ const { overflowing, progress, visible_fraction, scrollToProgress } =
   );
 }
 
-/* Below `md` the bar costs more width than it earns, so both the gutter and the bar itself
-   (`ui-kit/scroll-bar.vue`'s `md:pointer-fine:block`) drop out together at this breakpoint. */
-@media (pointer: fine) and (min-width: 52rem) {
-  .scroll-region {
+/* Switch on the same layout modes and fine pointer as `ui-kit/scroll-bar.vue`'s `block` variants, so
+   the gutter is never reserved without a bar in it, or a bar shown without a gutter. */
+@media (pointer: fine) {
+  :where([data-layout-mode='side-dock'], [data-layout-mode='desktop']) .scroll-region {
     --scroll-gutter: 2rem;
+  }
+}
+
+@media (pointer: fine) {
+  [data-placement-base='center'] .scroll-region {
+    --scroll-gutter: calc(2rem * (1 - var(--overlay-downgraded, 0)));
   }
 }
 
@@ -124,5 +148,49 @@ const { overflowing, progress, visible_fraction, scrollToProgress } =
 .scroll-region[data-scroll='self'][data-gutter='inside'] > .scroll-region__handle {
   right: calc(var(--scroll-handle-inset-end) + var(--scroll-handle-band) / 2);
   transform: translateX(50%);
+}
+
+.scroll-region > .scroll-region__reveal-strip {
+  position: absolute;
+  top: var(--scroll-track-inset-start, 0px);
+  right: calc(-1 * var(--scroll-reveal-reach, 0px));
+  bottom: var(--scroll-track-inset-end, 0px);
+  width: var(--scroll-reveal-width, 1rem);
+}
+
+.scroll-region[data-reveal='scroll'] > .scroll-region__handle {
+  --thumb-overhang: 1px;
+
+  background-color: transparent;
+
+  transition:
+    var(--transition),
+    opacity 0.2s ease-out;
+}
+
+.scroll-region[data-reveal='scroll'] > .scroll-region__handle::before,
+.scroll-region[data-reveal='scroll'] > .scroll-region__handle::after {
+  display: none;
+}
+
+.scroll-region[data-gutter='outside'] > .scroll-region__reveal-strip {
+  right: calc(-1 * var(--scroll-gutter));
+  width: calc(1rem + var(--scroll-gutter));
+}
+
+.scroll-region[data-reveal='scroll']:not(
+    [data-scrolling='true'],
+    :hover,
+    :has([data-active='true'])
+  )
+  > .scroll-region__handle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-region[data-reveal='scroll'] > .scroll-region__handle {
+    transition: var(--transition);
+  }
 }
 </style>

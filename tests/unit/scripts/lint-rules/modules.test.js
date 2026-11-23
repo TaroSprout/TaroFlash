@@ -26,7 +26,10 @@ describe('moduleOf', () => {
     ['src/api/decks/mutations/upsert.ts', 'src/api/decks'],
     ['src/views/deck-settings/index.vue', 'src/views/deck-settings'],
     ['src/components/ui-kit/button/index.vue', 'src/components/ui-kit/button'],
-    ['src/components/layout-kit/paged-window/x.vue', 'src/components/layout-kit/paged-window']
+    ['src/components/layout-kit/paged-window/x.vue', 'src/components/layout-kit/paged-window'],
+    ['src/overlay/stack.ts', 'src/overlay'],
+    ['src/layout-context/measurers/native.ts', 'src/layout-context'],
+    ['src/stores/session/store.ts', 'src/stores/session']
   ])('%s belongs to %s', (path, root) => {
     expect(moduleOf(path)).toBe(root)
   })
@@ -34,9 +37,8 @@ describe('moduleOf', () => {
   test.each([
     'src/utils/x/y.ts',
     'src/assets/img/a.svg',
-    'src/composables/overlay/x.ts',
-    'src/components/overlay/x.vue',
     'src/composables/loose.ts',
+    'src/stores/member.ts',
     'src/components/ui-kit/loose.vue',
     'tests/x.js'
   ])('%s belongs to no module', (path) => {
@@ -92,10 +94,35 @@ describe('modules/public-entry', () => {
     expect(lint(`import a from '@/components/ui-kit/button/index.vue'`)).toEqual([])
   })
 
-  test('allows a deep import of an excluded folder', () => {
+  test('allows a deep import of a folder outside any module', () => {
     expect(lint(`import a from '@/utils/x/y'`)).toEqual([])
-    expect(lint(`import a from '@/composables/overlay/internal'`)).toEqual([])
-    expect(lint(`import a from '@/components/overlay/internal.vue'`)).toEqual([])
+  })
+
+  test('reports an internal of a root-level module', () => {
+    const messages = lint(`import a from '@/overlay/stack'`)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('reaches inside src/overlay')
+    expect(messages[0]).toContain('@/overlay')
+  })
+
+  test('reports an internal of the dock composable module', () => {
+    const messages = lint(`import a from '@/composables/dock/declarations'`)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('reaches inside src/composables/dock')
+    expect(messages[0]).toContain('@/composables/dock')
+  })
+
+  test.each(['@/composables/dock', '@/composables/dock/index', '@/composables/dock/index.ts'])(
+    'allows %s',
+    (specifier) => {
+      expect(lint(`import a from '${specifier}'`)).toEqual([])
+    }
+  )
+
+  test('allows an import of a sibling inside the dock composable module', () => {
+    expect(
+      lint(`import a from '@/composables/dock/declarations'`, 'src/composables/dock/other.ts')
+    ).toEqual([])
   })
 
   test('allows an import inside the same module', () => {
@@ -124,6 +151,24 @@ describe('modules/public-entry', () => {
 
   test('allows a relative import of the index', () => {
     expect(lint(`import a from '../../composables/deck/index'`)).toEqual([])
+  })
+
+  test('reports an internal of a stores module', () => {
+    const messages = lint(`import a from '@/stores/session/store'`)
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('reaches inside src/stores/session')
+    expect(messages[0]).toContain('@/stores/session')
+  })
+
+  test.each(['@/stores/session', '@/stores/session/index', '@/stores/session/index.ts'])(
+    'allows %s',
+    (specifier) => {
+      expect(lint(`import a from '${specifier}'`)).toEqual([])
+    }
+  )
+
+  test('allows a flat store file outside any module', () => {
+    expect(lint(`import a from '@/stores/member'`)).toEqual([])
   })
 
   test('ignores a path outside any module', () => {

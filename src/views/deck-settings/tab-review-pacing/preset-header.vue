@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiDivider from '@/components/ui-kit/divider.vue'
 import PresetChip from './preset-chip.vue'
 import { pacingFieldsKey } from './use-pacing-fields'
@@ -47,6 +47,6 @@ const has_overrides = computed(() => override_count.value > 0)
       {{ t('deck.settings-modal.review-pacing.subheading') }}
     </p>
 
-    <ui-divider class="mt-2 max-md:hidden" />
+    <ui-divider class="mt-2 overlay-downgrade-flush:hidden" />
   </div>
 </template>

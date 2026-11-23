@@ -1,14 +1,16 @@
 import { AvatarPickerModal } from '@/components/member'
-import type { MemberEditor } from '@/composables/member'
-import { useOverlay } from '@/composables/overlay/use-overlay'
+import { type MemberEditor } from '@/composables/member'
+import { dialogCardPlacement, useOverlay } from '@/overlay'
 
 /** Opens the avatar picker and stages the chosen avatar onto the member editor's cover. */
 export function useAvatarPicker(editor: MemberEditor) {
   const { open } = useOverlay()
 
   async function onEditAvatar() {
+    const placement = dialogCardPlacement('lg')
+
     const avatar = await open<string>(AvatarPickerModal, {
-      presentation: 'popup',
+      placement,
       props: { selected: editor.draft.cover_config.avatar ?? 'frog' }
     }).result
 

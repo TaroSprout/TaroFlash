@@ -1,11 +1,5 @@
-import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
-import { motion } from '@/utils/motion/driver'
-import type { MotionContext, MotionHandle } from '@/utils/motion/types'
-import { reserveHeightTween } from './height-budget'
-
-const HEIGHT_DURATION = 200
-
-const NOOP = () => {}
+import { ref, watch, type Ref } from 'vue'
+import { useStageDriver, type DriveOptions } from './use-stage-driver'
 
 type StageHeightOptions = {
   /**
@@ -18,38 +12,6 @@ type StageHeightOptions = {
   onSettled?: () => void
   /** Sets the height in one frame with no tween, skipping the reserve-tween budget. */
   snap?: boolean
-}
-
-export type DriveHeightOptions = {
-  duration: number
-  ease: string
-}
-
-export type DrivenHeightChange = {
-  settled: Promise<void>
-  cancel: () => void
-}
-
-export type DriveWidthOptions = {
-  duration: number
-  ease: string
-}
-
-export type DrivenWidthChange = {
-  settled: Promise<void>
-  cancel: () => void
-}
-
-export type DriveWidth = (target: number, options: DriveWidthOptions) => DrivenWidthChange
-
-type TweenTiming = {
-  duration: (ctx: MotionContext) => number
-  ease: (ctx: MotionContext) => string
-}
-
-const AUTO_TIMING: TweenTiming = {
-  duration: (ctx) => ctx.duration(HEIGHT_DURATION),
-  ease: (ctx) => ctx.ease('out')
 }
 
 /**
@@ -70,17 +32,12 @@ export function useStageHeight(
   { active = () => true, onSettled, snap = false }: StageHeightOptions = {}
 ) {
   const claims = ref(0)
+  const driver = useStageDriver(box)
 
   let observer: ResizeObserver | null = null
   let last = 0
   // The box's height as it sits at rest — the height to tween from, since a resize fires only after the box has reflowed.
   let rested = 0
-  let generation = 0
-  let handle: MotionHandle | null = null
-  let release: () => void = NOOP
-  let drivenSettle: (() => void) | null = null
-
-  onBeforeUnmount(() => stopCurrent())
 
   function handBack() {
     const el = box.value
@@ -92,21 +49,8 @@ export function useStageHeight(
     rested = el.offsetHeight
   }
 
-  function settleDriven() {
-    drivenSettle?.()
-    drivenSettle = null
-  }
-
-  function stopCurrent() {
-    release()
-    release = NOOP
-
-    handle?.cancel()
-    handle = null
-
-    settleDriven()
-
-    generation++
+  function recordRested() {
+    rested = box.value?.offsetHeight ?? rested
   }
 
   /**
@@ -121,48 +65,21 @@ export function useStageHeight(
     return natural
   }
 
-  function runAxisTween(
-    el: HTMLElement,
-    axis: 'height' | 'width',
-    from: number,
-    target: number,
-    timing: TweenTiming,
-    done: () => void
-  ) {
-    const gen = generation
-
-    el.style.overflow = 'hidden'
-    handle = motion(
-      (node, ctx) => {
-        ctx.tl.fromTo(
-          node,
-          { [axis]: from },
-          { [axis]: target, duration: timing.duration(ctx), ease: timing.ease(ctx) }
-        )
-      },
-      { promote: false }
-    )(el)
-
-    void handle.done.then(() => {
-      release()
-
-      if (gen !== generation) return
-
-      handle = null
-      done()
-    })
-  }
-
   function snapTo(el: HTMLElement, target: number) {
-    const gen = generation
+    const isCurrent = driver.claim()
 
     el.style.height = `${target}px`
     requestAnimationFrame(() => {
-      if (gen !== generation) return
+      if (!isCurrent()) return
 
       handBack()
       onSettled?.()
     })
+  }
+
+  function settleAuto() {
+    recordRested()
+    onSettled?.()
   }
 
   function changeHeight() {
@@ -170,7 +87,7 @@ export function useStageHeight(
 
     if (!el || claims.value > 0) return
 
-    stopCurrent()
+    driver.cancel()
 
     // Tween from the tracked resting height; the box has already reflowed to the new content.
     const from = rested
@@ -180,117 +97,16 @@ export function useStageHeight(
 
     if (snap) return snapTo(el, target)
 
-    const reserved = reserveHeightTween()
-
-    if (!reserved) {
-      // No compositor budget left this tier — snap to the target and report it settled.
-      handBack()
-      onSettled?.()
-      return
-    }
-
-    release = reserved
-    runAxisTween(el, 'height', from, target, AUTO_TIMING, () => {
-      handBack()
-      onSettled?.()
-    })
+    driver.driveHeight(target, { from, handBack: true, onSettled: settleAuto })
   }
 
-  function driveHeight(target: number, { duration, ease }: DriveHeightOptions): DrivenHeightChange {
-    const el = box.value
-
-    if (!el) return { settled: Promise.resolve(), cancel: NOOP }
-
-    stopCurrent()
-
-    const settled = new Promise<void>((resolve) => {
-      drivenSettle = resolve
-    })
-
-    const from = el.offsetHeight
-
-    if (from === target) {
-      settleDriven()
-      return { settled, cancel: NOOP }
+  function driveHeight(target: number, options: DriveOptions = {}) {
+    function settleDriven() {
+      recordRested()
+      options.onSettled?.()
     }
 
-    const reserved = reserveHeightTween()
-
-    if (!reserved) {
-      el.style.height = `${target}px`
-      rested = target
-      settleDriven()
-      return { settled, cancel: NOOP }
-    }
-
-    release = reserved
-    const gen = generation
-    const timing: TweenTiming = { duration: () => duration, ease: () => ease }
-
-    runAxisTween(el, 'height', from, target, timing, () => {
-      el.style.removeProperty('overflow')
-      rested = el.offsetHeight
-      settleDriven()
-    })
-
-    return {
-      settled,
-      cancel: () => {
-        if (gen !== generation) return
-
-        stopCurrent()
-      }
-    }
-  }
-
-  /**
-   * Tweens the box's measured width to `target`, sharing `driveHeight`'s
-   * compositor-budget reservation and single-tween ownership — starting one
-   * cancels an in-flight change on the other axis.
-   */
-  function driveWidth(target: number, { duration, ease }: DriveWidthOptions): DrivenWidthChange {
-    const el = box.value
-
-    if (!el) return { settled: Promise.resolve(), cancel: NOOP }
-
-    stopCurrent()
-
-    const settled = new Promise<void>((resolve) => {
-      drivenSettle = resolve
-    })
-
-    const from = el.offsetWidth
-
-    if (from === target) {
-      settleDriven()
-      return { settled, cancel: NOOP }
-    }
-
-    const reserved = reserveHeightTween()
-
-    if (!reserved) {
-      el.style.width = `${target}px`
-      settleDriven()
-      return { settled, cancel: NOOP }
-    }
-
-    release = reserved
-    const gen = generation
-    const timing: TweenTiming = { duration: () => duration, ease: () => ease }
-
-    runAxisTween(el, 'width', from, target, timing, () => {
-      el.style.removeProperty('overflow')
-      settleDriven()
-    })
-
-    return {
-      settled,
-      cancel: () => {
-        if (gen !== generation) return
-
-        stopCurrent()
-      }
-    }
+    return driver.driveHeight(target, { ...options, onSettled: settleDriven })
   }
 
   function onResize() {
@@ -302,7 +118,7 @@ export function useStageHeight(
     last = target
 
     if (!active()) {
-      rested = box.value?.offsetHeight ?? rested
+      recordRested()
       return
     }
 
@@ -346,9 +162,9 @@ export function useStageHeight(
   watch(claims, (count) => {
     if (count === 0) return
 
-    stopCurrent()
+    driver.cancel()
     handBack()
   })
 
-  return { claimHeight, driveHeight, driveWidth }
+  return { claimHeight, driveHeight }
 }

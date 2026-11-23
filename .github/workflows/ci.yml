@@ -21,6 +21,7 @@ jobs:
       db: ${{ steps.filter.outputs.db }}
       contract: ${{ steps.filter.outputs.contract }}
       ios: ${{ steps.filter.outputs.ios }}
+      swift: ${{ steps.filter.outputs.swift }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -63,6 +64,9 @@ jobs:
               - 'vite.config.*'
               - '.github/workflows/ci.yml'
               - '.github/actions/**'
+            swift:
+              - 'ios/**'
+              - '.swiftlint.yml'
             ios:
               - 'ios/**'
               - 'capacitor.config.ts'
@@ -102,7 +106,6 @@ jobs:
       - name: Check allowlists only shrink
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
-          BASE_REF: ${{ github.base_ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -110,6 +113,7 @@ jobs:
             echo "allowlist-reset label present; skipping the shrink-only gate."
             exit 0
           fi
+          BASE_REF="$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json baseRefName -q .baseRefName)"
           git fetch --no-tags --depth=1 origin "$BASE_REF"
           node scripts/guards/shrink-only.ts FETCH_HEAD
 
@@ -141,13 +145,28 @@ jobs:
       - name: Run tests (shard ${{ matrix.shard }}/3)
         run: pnpm exec vp test run --project Unit --project Integration --project Browser --shard=${{ matrix.shard }}/3
 
+  lint-swift:
+    needs: changes
+    if: needs.changes.outputs.swift == 'true'
+    runs-on: ubuntu-latest
+    container: ghcr.io/realm/swiftlint:0.65.1
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run SwiftLint
+        run: swiftlint lint --strict
+
   # macOS minutes cost more than Linux, so this runs only when the paths filter
-  # says the native build could be affected. It only has to compile: no
-  # secrets, no signing.
+  # says the native build could be affected. It builds and runs the unit
+  # tests: no secrets, no signing.
   build-ios:
     needs: changes
     if: false && needs.changes.outputs.ios == 'true' && github.base_ref == 'master'
-    runs-on: macos-latest
+    runs-on: xcode-27
 
     permissions:
       contents: read
@@ -159,7 +178,7 @@ jobs:
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          xcode-version: '27.1'
 
       - uses: ./.github/actions/setup-node
 
@@ -169,14 +188,29 @@ jobs:
       - name: Sync the iOS project
         run: pnpm exec cap sync ios
 
-      - name: Build the iOS app
+      - name: Test the iOS app
+        working-directory: ios/App
         run: |
-          xcodebuild \
-            -project ios/App/App.xcodeproj \
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          for runtime, devices in sorted(json.load(sys.stdin)['devices'].items(), reverse=True):
+              if 'iOS' not in runtime:
+                  continue
+              for d in devices:
+                  if d['name'].startswith('iPhone'):
+                      print(d['udid'])
+                      sys.exit(0)
+          ")
+          if [ -z "$udid" ]; then
+            echo "No available iPhone simulator on this runner" >&2
+            exit 1
+          fi
+          xcodebuild test \
+            -project App.xcodeproj \
             -scheme App \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
-            build CODE_SIGNING_ALLOWED=NO
+            -destination "platform=iOS Simulator,id=$udid" \
+            CODE_SIGNING_ALLOWED=NO
 
   test-functions:
     needs: changes

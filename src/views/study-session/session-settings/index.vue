@@ -6,7 +6,8 @@ import FieldRow from '@/components/layout-kit/field-row.vue'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 import UiToggle from '@/components/ui-kit/toggle.vue'
 import UiOptionGroup from '@/components/ui-kit/option-group.vue'
-import { useMatchMedia } from '@/composables/ui'
+import { useMatchMedia } from '@/platform/media-query'
+import { useColumnWidth } from '@/layout-context'
 import { useInjectedStudySessionController } from '../composables/session-controller'
 
 type RatingsMode = 'simple' | 'advanced'
@@ -22,13 +23,15 @@ const {
 } = useInjectedStudySessionController()
 
 const is_coarse = useMatchMedia('coarse')
-const is_mobile = useMatchMedia('w<sm')
+const is_roomy = useColumnWidth('dialog').atLeast('--column-dialog-md')
 
 /** Ratings mode is a boolean pref; the option group speaks string values. */
 const ratings_mode = computed<RatingsMode>({
   get: () => (show_all_ratings.value ? 'advanced' : 'simple'),
   set: (value) => (show_all_ratings.value = value === 'advanced')
 })
+
+const is_mobile = computed(() => !is_roomy.value)
 
 const option_size = computed(() => (is_coarse.value ? 'base' : 'sm'))
 

@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
 import { useMemberStore } from '@/stores/member'
 import { useCan } from '@/composables/can'
@@ -7,6 +7,7 @@ import { prefetchMemberById } from '@/api/members'
 import { prefetchResolvedCapabilities } from '@/api/capabilities'
 import { useTracking } from '@/composables/tracking'
 import { Authenticated as AuthenticatedView } from '@/views/app-shell'
+import { preloadModals, type ModalKey } from '@/overlay'
 
 const WelcomeView = () => import('@/views/welcome/index.vue')
 const PrivacyPolicyView = () => import('@/views/privacy-policy.vue')
@@ -32,6 +33,7 @@ declare module 'vue-router' {
     marketing?: boolean
     /** App-only: turns on pull-to-refresh in the iOS app, which refetches every query; does nothing on the web. */
     refreshable?: boolean
+    modals?: ModalKey[]
   }
 }
 
@@ -99,20 +101,26 @@ const router = createRouter({
       component: AuthenticatedView,
       redirect: '/dashboard',
       // Merged onto every child, so the whole shell is signed-in-only.
-      meta: { requiresAuth: true },
+      meta: {
+        requiresAuth: true,
+        modals: ['settings', 'account-access', 'admin', 'feedback', 'study-session']
+      },
       children: [
         {
           path: 'dashboard',
           name: 'dashboard',
           component: Dashboard,
-          meta: { refreshable: true }
+          meta: {
+            refreshable: true,
+            modals: ['deck-settings', 'collection-create', 'collection-edit', 'upload-lesson']
+          }
         },
         {
           path: 'deck/:id',
           name: 'deck',
           component: DeckView,
           props: true,
-          meta: { refreshable: true }
+          meta: { refreshable: true, modals: ['deck-settings'] }
         },
         {
           path: 'audio-reader/collection/:collectionId/lesson/:lessonId',
@@ -150,6 +158,31 @@ router.beforeEach(async (to) => {
     await Promise.all([resolveMember(), resolveCapabilities()])
     if (!useCan()[to.meta.capability].value) return { name: 'dashboard' }
   }
+})
+
+function modalKeysOf(to: RouteLocationNormalized): ModalKey[] {
+  const keys = to.matched.flatMap((record) => record.meta.modals ?? [])
+
+  return [...new Set(keys)]
+}
+
+type PreloadOutcome = { ok: true } | { ok: false; error: unknown }
+
+let modal_preload: Promise<PreloadOutcome> = Promise.resolve({ ok: true })
+
+router.beforeEach((to) => {
+  const keys = modalKeysOf(to)
+
+  modal_preload = preloadModals(keys).then(
+    (): PreloadOutcome => ({ ok: true }),
+    (error: unknown): PreloadOutcome => ({ ok: false, error })
+  )
+})
+
+router.beforeResolve(async () => {
+  const outcome = await modal_preload
+
+  if (!outcome.ok) throw outcome.error
 })
 
 const { trackPageview } = useTracking()

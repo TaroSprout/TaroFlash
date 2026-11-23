@@ -1,23 +1,21 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
-import { useI18n } from 'vue-i18n'
 import { useNoticeStore } from '@/stores/notice-store'
-import { Toast as NoticeToast, Panel as NoticePanel } from '@/components/ui-kit/notice'
-import OverlayHost from '@/components/overlay/host.vue'
+import { Panel as NoticePanel, Toast as NoticeToast } from '@/components/ui-kit/notice'
+import { OverlayHost } from '@/overlay'
+import { OverlayFrame, overlayTarget } from '@/layout-context'
 import { springScaleIn } from '@/utils/animations/modal'
 import { noticeToastListLeave } from '@/utils/animations/notice-toast'
 import { applyMemberVolumes, setupAudio } from '@/sfx/volume-seam'
 import { installAudioLifecycle } from '@/sfx/lifecycle'
 import { useSessionStore } from '@/stores/session'
-import { onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
+import { onMounted, onBeforeUnmount, defineAsyncComponent, watch } from 'vue'
 import logger from '@/utils/logger'
 import { useThemeStore } from '@/stores/theme'
 import { useMotionStore } from '@/stores/motion'
 import { useMemberStore } from '@/stores/member'
 import { withMemberPreferencesDefaults } from '@/utils/member/preferences'
-import { watch } from 'vue'
 
-const { t } = useI18n()
 const notice = useNoticeStore()
 const session = useSessionStore()
 const theme = useThemeStore()
@@ -34,11 +32,11 @@ watch(
   (err) => {
     if (!err) return
 
-    notice.error(t('member.load-error'), {
-      subMessage: t('member.load-error-sub'),
+    notice.error('member.load-error', {
+      subMessage: 'member.load-error-sub',
       variant: 'panel',
       closable: false,
-      actions: [{ label: t('notice.refresh-label'), onClick: () => location.reload() }]
+      actions: [{ label: 'notice.refresh-label', onClick: () => location.reload() }]
     })
   }
 )
@@ -101,7 +99,9 @@ onBeforeUnmount(() => {
 <template>
   <router-view />
 
-  <teleport to="[notice-toast-container]">
+  <overlay-frame />
+
+  <teleport defer :to="overlayTarget('toasts')">
     <transition-group
       :css="false"
       move-class="transition-transform duration-200 ease-out"
@@ -117,18 +117,14 @@ onBeforeUnmount(() => {
     </transition-group>
   </teleport>
 
-  <teleport to="[notice-panel-container]">
-    <notice-panel
-      v-for="item in notice.panel_notices"
-      :key="item.id"
-      :notice="item"
-      @close="notice.removeNotice"
-    />
-  </teleport>
+  <notice-panel
+    v-for="item in notice.panel_notices"
+    :key="item.id"
+    :notice="item"
+    @close="notice.removeNotice"
+  />
 
-  <teleport to="[data-testid='app-modal-container']">
-    <overlay-host />
-  </teleport>
+  <overlay-host />
 
   <component :is="PerfOverlay" v-if="PerfOverlay" />
 </template>

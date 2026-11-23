@@ -1,156 +1,167 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { ref } from 'vue'
+import { resetViewport, setViewport, viewport } from '@tests/helpers/viewport'
 
-// ── Mocks ─────────────────────────────────────────────────────────────────────
+vi.mock('@/layout-context', async () => {
+  const { viewport } = await import('@tests/helpers/viewport')
+  return { useViewport: () => viewport }
+})
 
-vi.mock('@/composables/ui/media-query', () => ({
-  useMatchMedia: vi.fn()
+const { pointer } = vi.hoisted(() => ({ pointer: { fine: null } }))
+
+vi.mock('@/platform/media-query', () => ({
+  useMatchMedia: vi.fn(() => pointer.fine)
 }))
 
-// mediaRefs are created fresh each beforeEach via vi.resetModules + dynamic import.
-let phoneRef
-let desktopRef
-let useWindowLayout
-let useMatchMedia
+import { useMatchMedia } from '@/platform/media-query'
+import { useWindowLayout } from '@/components/layout-kit/paged-window/layout'
 
-beforeEach(async () => {
-  vi.resetModules()
-  vi.clearAllMocks()
+function layout(sidebar_above = '240', phone_below = '208') {
+  return useWindowLayout({ phone_below, sidebar_above })
+}
 
-  const { ref } = await import('vue')
-  phoneRef = ref(false)
-  desktopRef = ref(false)
-  ;({ useWindowLayout } = await import('@/components/layout-kit/paged-window/layout'))
-  ;({ useMatchMedia } = await import('@/composables/ui/media-query'))
-
-  // Default: queries containing '&' (desktop) → desktopRef; everything else → phoneRef
-  useMatchMedia.mockImplementation((query) => {
-    if (query.includes('&')) return desktopRef
-    return phoneRef
-  })
+beforeEach(() => {
+  resetViewport()
+  pointer.fine = ref(true)
+  vi.mocked(useMatchMedia).mockClear()
 })
-
-// ── layout_mode ───────────────────────────────────────────────────────────────
 
 describe('useWindowLayout — layout_mode', () => {
-  test('returns "tablet" when neither phone nor desktop query matches', () => {
-    phoneRef.value = false
-    desktopRef.value = false
-    const { layout_mode } = useWindowLayout({ phone_query: 'w<md', desktop_query: 'w>=lg & fine' })
+  test('is "desktop" when the viewport fits the sidebar point and the pointer is fine', () => {
+    expect(layout().layout_mode.value).toBe('desktop')
+  })
+
+  test('is "tablet" when the viewport fits the sidebar point but the pointer is coarse', () => {
+    pointer.fine.value = false
+
+    expect(layout().layout_mode.value).toBe('tablet')
+  })
+
+  test('is "tablet" when the pointer is fine but the viewport is narrower than the sidebar point', () => {
+    setViewport({ width: 959, height: 1000 })
+
+    expect(layout('240').layout_mode.value).toBe('tablet')
+  })
+
+  test('is "phone" while no viewport has been measured, since nothing fits', () => {
+    viewport.value = null
+
+    expect(layout().layout_mode.value).toBe('phone')
+  })
+
+  test('is "desktop" at the phone_below width when the sidebar point also fits and the pointer is fine', () => {
+    setViewport({ width: 832, height: 1000 })
+
+    expect(layout('208').layout_mode.value).toBe('desktop')
+  })
+
+  test('is "tablet" above phone_below when the sidebar point does not fit', () => {
+    setViewport({ width: 900, height: 1000 })
+
+    expect(layout('240').layout_mode.value).toBe('tablet')
+  })
+
+  test('is "tablet" above phone_below when the pointer is coarse', () => {
+    pointer.fine.value = false
+    setViewport({ width: 1400, height: 1000 })
+
+    expect(layout().layout_mode.value).toBe('tablet')
+  })
+
+  test('phone wins over a fitting sidebar point when phone_below does not fit', () => {
+    setViewport({ width: 700, height: 1000 })
+
+    expect(layout('160', '224').layout_mode.value).toBe('phone')
+  })
+
+  test('a short viewport above phone_below is not forced to phone', () => {
+    setViewport({ width: 1400, height: 200 })
+
+    expect(layout().layout_mode.value).toBe('desktop')
+  })
+
+  test.each([
+    ['208', 831, 'phone'],
+    ['208', 832, 'tablet'],
+    ['224', 895, 'phone'],
+    ['224', 896, 'tablet']
+  ])('phone_below %s at width %i resolves to %s', (point, width, expected) => {
+    setViewport({ width, height: 1000 })
+
+    expect(layout('240', point).layout_mode.value).toBe(expected)
+  })
+
+  test.each([
+    ['240', 959, 'tablet'],
+    ['240', 960, 'desktop'],
+    ['256', 1023, 'tablet'],
+    ['256', 1024, 'desktop'],
+    ['272', 1087, 'tablet'],
+    ['272', 1088, 'desktop']
+  ])('sidebar_above %s at width %i resolves to %s', (point, width, expected) => {
+    setViewport({ width, height: 1000 })
+
+    expect(layout(point).layout_mode.value).toBe(expected)
+  })
+
+  test('follows the viewport as it crosses the sidebar point', () => {
+    const { layout_mode } = layout('256')
+
+    setViewport({ width: 1000, height: 1000 })
     expect(layout_mode.value).toBe('tablet')
-  })
 
-  test('returns "phone" when phone_query matches', () => {
-    phoneRef.value = true
-    desktopRef.value = false
-    const { layout_mode } = useWindowLayout({ phone_query: 'w<md', desktop_query: 'w>=lg & fine' })
-    expect(layout_mode.value).toBe('phone')
-  })
-
-  test('returns "desktop" when desktop_query matches and phone does not', () => {
-    phoneRef.value = false
-    desktopRef.value = true
-    const { layout_mode } = useWindowLayout({ phone_query: 'w<md', desktop_query: 'w>=lg & fine' })
+    setViewport({ width: 1024, height: 1000 })
     expect(layout_mode.value).toBe('desktop')
   })
 
-  test('phone wins over desktop when both queries match simultaneously', () => {
-    phoneRef.value = true
-    desktopRef.value = true
-    const { layout_mode } = useWindowLayout({ phone_query: 'w<md', desktop_query: 'w>=lg & fine' })
-    expect(layout_mode.value).toBe('phone')
-  })
+  test('follows the pointer media ref', () => {
+    const { layout_mode } = layout()
+    expect(layout_mode.value).toBe('desktop')
 
-  test('never returns "desktop" when desktop_query is omitted', () => {
-    phoneRef.value = false
-    const { layout_mode } = useWindowLayout({ phone_query: 'w<md' })
-    expect(layout_mode.value).not.toBe('desktop')
+    pointer.fine.value = false
     expect(layout_mode.value).toBe('tablet')
   })
 
-  test('never returns "desktop" when called with no options at all', () => {
-    phoneRef.value = false
-    const { layout_mode } = useWindowLayout()
-    expect(layout_mode.value).not.toBe('desktop')
-    expect(layout_mode.value).toBe('tablet')
-  })
+  test('follows the viewport as it crosses the phone_below point', () => {
+    const { layout_mode } = layout()
 
-  test('layout_mode is reactive — updates when phone media ref changes', () => {
-    phoneRef.value = false
-    desktopRef.value = false
-    const { layout_mode } = useWindowLayout({ phone_query: 'w<md', desktop_query: 'w>=lg & fine' })
-    expect(layout_mode.value).toBe('tablet')
-
-    phoneRef.value = true
+    setViewport({ width: 800, height: 1000 })
     expect(layout_mode.value).toBe('phone')
 
-    phoneRef.value = false
-    expect(layout_mode.value).toBe('tablet')
-  })
-
-  test('layout_mode is reactive — updates when desktop media ref changes', () => {
-    phoneRef.value = false
-    desktopRef.value = false
-    const { layout_mode } = useWindowLayout({ phone_query: 'w<md', desktop_query: 'w>=lg & fine' })
-    expect(layout_mode.value).toBe('tablet')
-
-    desktopRef.value = true
+    setViewport({ width: 1400, height: 1000 })
     expect(layout_mode.value).toBe('desktop')
   })
-})
 
-// ── window_px ─────────────────────────────────────────────────────────────────
+  test('reads the fine-pointer query', () => {
+    layout()
 
-describe('useWindowLayout — window_px formula', () => {
-  test('returns "4.5rem" on tablet mode', () => {
-    phoneRef.value = false
-    desktopRef.value = false
-    const { window_px } = useWindowLayout({ phone_query: 'w<md', desktop_query: 'w>=lg & fine' })
-    expect(window_px.value).toBe('4.5rem')
-  })
-
-  test('returns "2rem" on phone mode', () => {
-    phoneRef.value = true
-    const { window_px } = useWindowLayout({ phone_query: 'w<md', desktop_query: 'w>=lg & fine' })
-    expect(window_px.value).toBe('2rem')
-  })
-
-  test('returns "2rem" on desktop mode', () => {
-    phoneRef.value = false
-    desktopRef.value = true
-    const { window_px } = useWindowLayout({ phone_query: 'w<md', desktop_query: 'w>=lg & fine' })
-    expect(window_px.value).toBe('2rem')
-  })
-
-  test('window_px is reactive — switches from 4.5rem to 2rem when phone activates', () => {
-    phoneRef.value = false
-    desktopRef.value = false
-    const { window_px } = useWindowLayout({ phone_query: 'w<md', desktop_query: 'w>=lg & fine' })
-    expect(window_px.value).toBe('4.5rem')
-
-    phoneRef.value = true
-    expect(window_px.value).toBe('2rem')
+    expect(useMatchMedia).toHaveBeenCalledWith('fine')
   })
 })
 
-// ── useMatchMedia call patterns ───────────────────────────────────────────────
+describe('useWindowLayout — window_px', () => {
+  test('is "4.5rem" on tablet', () => {
+    pointer.fine.value = false
 
-describe('useWindowLayout — defaults and query forwarding', () => {
-  test('defaults phone_query to "w<md" when not provided', () => {
-    useWindowLayout()
-    expect(useMatchMedia).toHaveBeenCalledWith('w<md')
+    expect(layout().window_px.value).toBe('4.5rem')
   })
 
-  test('does not call useMatchMedia with desktop_query when desktop_query is omitted', () => {
-    useWindowLayout({ phone_query: 'w<md' })
-    const calls = useMatchMedia.mock.calls.map((c) => c[0])
-    expect(calls).not.toContain('w>=lg & fine')
-    expect(calls).toHaveLength(1)
+  test('is "2rem" on phone', () => {
+    setViewport({ width: 700, height: 1000 })
+
+    expect(layout().window_px.value).toBe('2rem')
   })
 
-  test('calls useMatchMedia with both queries when both are provided', () => {
-    useWindowLayout({ phone_query: 'w<md', desktop_query: 'w>=lg & fine' })
-    const calls = useMatchMedia.mock.calls.map((c) => c[0])
-    expect(calls).toContain('w<md')
-    expect(calls).toContain('w>=lg & fine')
+  test('is "2rem" on desktop', () => {
+    expect(layout().window_px.value).toBe('2rem')
+  })
+
+  test('switches from 4.5rem to 2rem when the viewport drops below phone_below', () => {
+    pointer.fine.value = false
+    const { window_px } = layout()
+    expect(window_px.value).toBe('4.5rem')
+
+    setViewport({ width: 700, height: 1000 })
+    expect(window_px.value).toBe('2rem')
   })
 })

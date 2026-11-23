@@ -15,7 +15,7 @@ const TooltipStub = defineComponent({
   }
 })
 
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   useMatchMedia: vi.fn(() => ({ value: false }))
 }))
 

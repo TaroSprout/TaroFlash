@@ -1,5 +1,6 @@
 import { computed, inject, provide, type ComputedRef, type InjectionKey } from 'vue'
-import { useMatchMedia } from '@/composables/ui'
+import type { ColumnWidth } from '@/layout-context'
+import { useMatchMedia } from '@/platform/media-query'
 
 /**
  * The welcome page's responsive width tier, split at two boundaries: `desktop`
@@ -24,15 +25,16 @@ export const welcomeHeightKey: InjectionKey<ComputedRef<WelcomeHeight>> = Symbol
  * welcome root; sections inject only the axis they care about via
  * `useWelcomeWidth()` / `useWelcomeHeight()`.
  */
-export function provideWelcomeLayout() {
-  const below_xl = useMatchMedia('w<xl')
-  const below_sm = useMatchMedia('w<sm')
+export function provideWelcomeLayout(column: ColumnWidth) {
+  const { atLeast } = column
+  const from_xl = atLeast('--column-content-xl')
+  const from_sm = atLeast('--column-content-sm')
   const short_height = useMatchMedia('h<md')
 
   const width = computed<WelcomeWidth>(() => {
-    if (!below_xl.value) return 'desktop'
+    if (from_xl.value) return 'desktop'
 
-    return below_sm.value ? 'mobile' : 'tablet'
+    return from_sm.value ? 'tablet' : 'mobile'
   })
   const height = computed<WelcomeHeight>(() => (short_height.value ? 'short' : 'tall'))
 

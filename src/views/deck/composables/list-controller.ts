@@ -1,5 +1,4 @@
 import { computed, ref, shallowRef, toValue, type InjectionKey, type Ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useInfiniteScroll } from '@/composables/ui'
 import { useCardsInDeckInfiniteQuery } from '@/api/cards'
 import { useDeckQuery } from '@/api/decks'
@@ -9,6 +8,7 @@ import { useCardSelection, useCardMutations, useCardLimitGate } from '@/composab
 import { useNoticeStore } from '@/stores/notice-store'
 import { rankBetween, resolveRankNeighbours } from '@/utils/card/rank'
 import { emitSfx } from '@/sfx/bus'
+import type { DeckModes } from './deck-mode'
 import type { DeckViewShell } from './view-shell'
 
 export type CardListController = ReturnType<typeof useCardListController>
@@ -18,6 +18,7 @@ export const cardEditorKey = Symbol('cardEditor') as InjectionKey<CardListContro
 type Options = {
   deck_id: number
   shell: Pick<DeckViewShell, 'exitMode' | 'setMode' | 'sort_by'>
+  modes: DeckModes
   search_query: Ref<string>
 }
 
@@ -30,7 +31,6 @@ type Options = {
  * which mode is active.
  */
 export function useCardListController(opts: Options) {
-  const { t } = useI18n()
   const notice = useNoticeStore()
 
   const cards_query = useCardsInDeckInfiniteQuery(
@@ -206,7 +206,7 @@ export function useCardListController(opts: Options) {
 
     mutations
       .reorderCard({ card_id: dragged.id, deck_id: opts.deck_id, rank })
-      .catch(() => notice.warn(t('toast.warn.reorder-failed')))
+      .catch(() => notice.warn('toast.warn.reorder-failed'))
   }
 
   const actions = useCardActions({
@@ -215,7 +215,7 @@ export function useCardListController(opts: Options) {
     mutations,
     deck_query,
     deck_id: opts.deck_id,
-    shell: opts.shell
+    modes: opts.modes
   })
 
   /**

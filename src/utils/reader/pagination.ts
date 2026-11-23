@@ -11,9 +11,8 @@ export type PaginationInput = {
   two_page: boolean
   reduced_height: number
   full_height: number
-  // The band of the sentence starting at a word, 0 where none starts.
   bandHeightAt: (word_index: number) => number
-  split_cap: number
+  band_max: number
 }
 
 export type AnchoredPaginationInput = PaginationInput & {
@@ -43,68 +42,80 @@ export type AnchoredPaginationResult = {
 type Budgets = {
   bandFor: (primary: boolean, word_index: number) => number
   baseBudget: (primary: boolean) => number
+  bandOnly: (primary: boolean, word: MeasuredWord, band: number) => boolean
 }
 
-// A primary page reserves the tallest band among the sentences that start on it,
-// capped at split_cap; a page no sentence starts on reserves none.
+type OpenPage = {
+  start: number
+  primary: boolean
+  top: number
+  band: number
+}
+
 function budgetsOf(input: PaginationInput): Budgets {
-  const { split_mode, reduced_height, full_height, bandHeightAt, split_cap } = input
+  const { split_mode, two_page, reduced_height, full_height, bandHeightAt, band_max } = input
 
   const bandFor = (primary: boolean, word_index: number) => {
     if (!split_mode || !primary) return 0
 
-    return Math.min(split_cap, bandHeightAt(word_index))
+    return Math.min(band_max, bandHeightAt(word_index))
   }
 
   const baseBudget = (primary: boolean) => (primary ? reduced_height : full_height)
 
-  return { bandFor, baseBudget }
+  const bandOnly = (primary: boolean, word: MeasuredWord, band: number) =>
+    two_page && primary && band > 0 && word.bottom - word.top > reduced_height - band
+
+  return { bandFor, baseBudget, bandOnly }
 }
 
-// Walk forward from `from`, closing a page each time the next word overflows the
-// running budget. `primaryAt` reports whether the page at a given zero-based
-// offset within this walk is a primary (dock-bearing) page.
+function openPage(
+  input: PaginationInput,
+  budgets: Budgets,
+  pages: PageRange[],
+  start: number,
+  primaryAt: (offset: number) => boolean
+): OpenPage {
+  const word = input.words[start]
+  const primary = primaryAt(pages.length)
+  const band = budgets.bandFor(primary, word.index)
+
+  if (!budgets.bandOnly(primary, word, band)) return { start, primary, top: word.top, band }
+
+  pages.push({ start, end: start, footprint: input.reduced_height, empty: false })
+  return openPage(input, budgets, pages, start, primaryAt)
+}
+
 function walkForward(
   input: PaginationInput,
   from: number,
   primaryAt: (offset: number) => boolean
 ): PageRange[] {
   const { words } = input
-  const { bandFor, baseBudget } = budgetsOf(input)
+  const budgets = budgetsOf(input)
 
   const pages: PageRange[] = []
+  let page = openPage(input, budgets, pages, from, primaryAt)
 
-  let start = from
-  let offset = 0
-  let primary = primaryAt(0)
-  let page_top = words[from].top
-  let page_band = bandFor(primary, words[from].index)
-
-  for (let i = from; i < words.length; i++) {
+  for (let i = from + 1; i < words.length; i++) {
     const word = words[i]
-    const band = bandFor(primary, word.index)
-    const prospective = Math.max(page_band, band)
-    const budget = baseBudget(primary) - prospective
+    const band = budgets.bandFor(page.primary, word.index)
+    const prospective = Math.max(page.band, band)
 
-    if (i > start && word.bottom - page_top > budget) {
-      pages.push({ start, end: i, footprint: page_band, empty: false })
-      offset += 1
-      start = i
-      primary = primaryAt(offset)
-      page_top = word.top
-      page_band = bandFor(primary, word.index)
-    } else {
-      page_band = prospective
+    if (word.bottom - page.top <= budgets.baseBudget(page.primary) - prospective) {
+      page.band = prospective
+      continue
     }
+
+    pages.push({ start: page.start, end: i, footprint: page.band, empty: false })
+    page = openPage(input, budgets, pages, i, primaryAt)
   }
 
-  pages.push({ start, end: words.length, footprint: page_band, empty: false })
+  pages.push({ start: page.start, end: words.length, footprint: page.band, empty: false })
 
   return pages
 }
 
-// Fill one page upward from `last`, taking earlier words while the page fits its
-// parity's budget. Returns the page's start position and reserved band height.
 function packBackwardPage(
   input: PaginationInput,
   budgets: Budgets,
@@ -113,12 +124,22 @@ function packBackwardPage(
 ): { start: number; band: number } {
   const { words } = input
   const page_bottom = words[last].bottom
+  const paired = words[last + 1]
+  const paired_band = paired ? budgets.bandFor(primary, paired.index) : 0
+
+  if (paired && budgets.bandOnly(primary, paired, paired_band)) {
+    return { start: last + 1, band: input.reduced_height }
+  }
+
+  const cap = backwardBandCap(input, budgets, words[last], primary)
+  const own = budgets.bandFor(primary, words[last].index)
 
   let start = last
-  let band = budgets.bandFor(primary, words[last].index)
+  let band = Math.min(cap, own)
 
   for (let j = last - 1; j >= 0; j--) {
-    const candidate = Math.max(band, budgets.bandFor(primary, words[j].index))
+    const widest = Math.max(band, budgets.bandFor(primary, words[j].index))
+    const candidate = Math.min(cap, widest)
     if (page_bottom - words[j].top > budgets.baseBudget(primary) - candidate) break
 
     start = j
@@ -126,6 +147,19 @@ function packBackwardPage(
   }
 
   return { start, band }
+}
+
+function backwardBandCap(
+  input: PaginationInput,
+  budgets: Budgets,
+  last_word: MeasuredWord,
+  primary: boolean
+): number {
+  const own = budgets.bandFor(primary, last_word.index)
+
+  if (!budgets.bandOnly(primary, last_word, own)) return input.band_max
+
+  return Math.max(0, input.reduced_height - (last_word.bottom - last_word.top))
 }
 
 // Pack the words before `before` into pages from the bottom up, nearest page to

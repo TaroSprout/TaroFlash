@@ -35,6 +35,9 @@ export function useParentScrollMargin(
     measure()
     resize_observer = new ResizeObserver(onBodyResize)
     resize_observer.observe(document.body)
+
+    const container = el.value?.parentElement
+    if (container) resize_observer.observe(container)
   })
 
   onBeforeUnmount(() => {

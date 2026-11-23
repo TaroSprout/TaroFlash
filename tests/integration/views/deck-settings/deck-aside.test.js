@@ -5,6 +5,8 @@ import DeckAside from '@/views/deck-settings/deck-aside.vue'
 import { deckEditorKey } from '@/composables/deck/editor'
 import { deckSettingsCloseKey } from '@/views/deck-settings/layout'
 
+vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
+
 const InputStub = defineComponent({
   name: 'UiInput',
   props: {

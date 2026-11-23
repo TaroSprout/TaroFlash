@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { autoUpdate } from '@floating-ui/vue'
 import type { Mode, RoleName, StationName } from './catalog'
 import { injectColorTuner } from './use-color-tuner'
+import { overlayTarget, PASSIVE_LAYER } from '@/layout-context'
 
 type RoleSpecimenProps = {
   mode: Mode
@@ -149,11 +150,11 @@ watch(
       </button>
     </div>
 
-    <Teleport v-if="badge_role" to="body">
+    <Teleport v-if="badge_role" :to="overlayTarget(PASSIVE_LAYER)">
       <span
         ref="role-specimen-badge"
         data-testid="role-specimen__region-badge"
-        class="fixed z-102 rounded-2 bg-knockout px-1.5 py-0.5 text-xs text-(--color-accent-text) pointer-events-none"
+        class="fixed rounded-2 bg-knockout px-1.5 py-0.5 text-xs text-(--color-accent-text) pointer-events-none"
         :style="badge_style"
       >
         {{ badge_role }}

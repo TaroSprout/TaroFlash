@@ -46,8 +46,9 @@ vi.mock('@/api/lessons', async (importOriginal) => ({
   useDeleteLessonCollectionMutation: () => ({ mutateAsync: deleteCollectionMutateAsync })
 }))
 
-vi.mock('@/composables/audio-reader/upload-lesson-modal', () => ({
-  useUploadLessonModal: () => ({ open: uploadModalOpenMock })
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: uploadModalOpenMock
 }))
 
 vi.mock('@/stores/notice-store', () => ({
@@ -106,7 +107,7 @@ const LessonCardStub = defineComponent({
 // ── Component import (after mocks) ────────────────────────────────────────────
 
 import CollectionEditModal from '@/views/audio-reader/collection-edit-modal.vue'
-import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
+import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -180,7 +181,7 @@ describe('CollectionEditModal', () => {
     test('collection-edit__upload opens the upload modal with the collection id', async () => {
       const { wrapper } = mountModal({ collection_id: 3 })
       await wrapper.find('[data-testid="collection-edit__upload"]').trigger('click')
-      expect(uploadModalOpenMock).toHaveBeenCalledWith(3)
+      expect(uploadModalOpenMock).toHaveBeenCalledWith('upload-lesson', { collection_id: 3 })
     })
   })
 
@@ -261,7 +262,7 @@ describe('CollectionEditModal', () => {
       await flushPromises()
 
       expect(noticeErrorMock).toHaveBeenCalledWith(
-        "Couldn't delete that lesson. Try again.",
+        'collection-view.delete-error',
         expect.objectContaining({ variant: 'panel' })
       )
     })
@@ -290,7 +291,7 @@ describe('CollectionEditModal', () => {
       await flushPromises()
 
       expect(noticeErrorMock).toHaveBeenCalledWith(
-        "Couldn't restart that lesson. Try again.",
+        'collection-view.retry-error',
         expect.objectContaining({ variant: 'panel' })
       )
     })
@@ -328,7 +329,7 @@ describe('CollectionEditModal', () => {
       await flushPromises()
 
       expect(noticeErrorMock).toHaveBeenCalledWith(
-        "Couldn't delete that collection. Try again.",
+        'lesson-collections.section.delete-error',
         expect.objectContaining({ variant: 'panel' })
       )
       expect(closeMock).not.toHaveBeenCalled()
@@ -351,7 +352,7 @@ describe('CollectionEditModal', () => {
       lessonsErrorRef.value = new Error('network down')
       await flushPromises()
 
-      expect(noticeErrorMock).toHaveBeenCalledWith("Couldn't load these lessons. Please try again.")
+      expect(noticeErrorMock).toHaveBeenCalledWith('collection-view.lessons-load-error')
       wrapper.unmount()
     })
   })

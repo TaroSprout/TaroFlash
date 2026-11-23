@@ -14,13 +14,14 @@ vi.mock('@/api/decks', () => ({
 }))
 
 const { mockSettingsOpen } = vi.hoisted(() => ({ mockSettingsOpen: vi.fn() }))
-vi.mock('@/composables/deck/settings-modal', () => ({
-  useDeckSettingsModal: () => ({ open: mockSettingsOpen })
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: mockSettingsOpen
 }))
 
-const { mockUseMatchMedia } = vi.hoisted(() => ({ mockUseMatchMedia: vi.fn() }))
-vi.mock('@/composables/ui/media-query', () => ({
-  useMatchMedia: mockUseMatchMedia
+const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { value: null } }))
+vi.mock('@/layout-context/context', () => ({
+  useLayoutContext: () => ({ answer: layoutAnswer })
 }))
 
 // ── Imports ───────────────────────────────────────────────────────────────────
@@ -73,7 +74,7 @@ function makeMobileEditor() {
 }
 
 function setup({ editor, shell, mobile_editor, is_mobile = false } = {}) {
-  mockUseMatchMedia.mockReturnValue(ref(is_mobile))
+  layoutAnswer.value = { layout_mode: is_mobile ? 'bottom-dock' : 'side-dock' }
   const provide = {}
   if (editor !== undefined) provide[cardEditorKey] = editor
   if (shell !== undefined) provide[deckViewShellKey] = shell
@@ -291,7 +292,11 @@ describe('useCardEditMenu — onSelect', () => {
     const r = setup()
     app = r.app
     r.result.onSelect({ value: 'appearance' })
-    expect(mockSettingsOpen).toHaveBeenCalledWith(deck, { tab: 'design', side: 'front' })
+    expect(mockSettingsOpen).toHaveBeenCalledWith('deck-settings', {
+      deck,
+      initial_page: 'design',
+      initial_side: 'front'
+    })
   })
 
   test('onSelect({value:"appearance"}) is a no-op when deck data is null', () => {
@@ -310,5 +315,36 @@ describe('useCardEditMenu — onSelect', () => {
     expect(() => r.result.onSelect({ value: 'unknown' })).not.toThrow()
     expect(editor.actions.onSelectCard).not.toHaveBeenCalled()
     expect(shell.toggleRearrange).not.toHaveBeenCalled()
+  })
+})
+
+describe('useCardEditMenu — sources argument', () => {
+  test('uses the passed editor, shell and surface with nothing provided', () => {
+    const editor = makeEditor()
+    const shell = makeShell({ is_rearranging: true })
+    const surface = { startEditing: vi.fn() }
+    const [result, host] = withSetup(() => useCardEditMenu({ editor, shell, surface }))
+    app = host
+
+    result.onSelect({ value: 'select' })
+    result.onSelect({ value: 'edit' })
+
+    expect(editor.actions.onSelectCard).toHaveBeenCalledOnce()
+    expect(surface.startEditing).toHaveBeenCalledOnce()
+    expect(result.is_rearranging.value).toBe(true)
+  })
+
+  test('prefers a passed source over the provided one', () => {
+    const passed = makeShell({ is_rearranging: true })
+    const provided = makeShell({ is_rearranging: false })
+    const [result, host] = withSetup(() => useCardEditMenu({ shell: passed }), {
+      provide: { [deckViewShellKey]: provided }
+    })
+    app = host
+
+    result.onSelect({ value: 'rearrange' })
+
+    expect(passed.toggleRearrange).toHaveBeenCalledOnce()
+    expect(provided.toggleRearrange).not.toHaveBeenCalled()
   })
 })

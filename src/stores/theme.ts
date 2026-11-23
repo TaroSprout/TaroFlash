@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watchEffect } from 'vue'
-import { useMatchMedia } from '@/composables/ui'
+import { useMatchMedia } from '@/platform/media-query'
 import storage from '@/utils/storage'
 
 export type ThemeMode = 'light' | 'dark' | 'system'

@@ -40,7 +40,8 @@ vi.mock('@/views/dashboard/composables/new-deck-action', () => ({
   useNewDeckAction: () => ({ creating_deck: creatingDeckRef, createNewDeck: createNewDeckMock })
 }))
 
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
   useMatchMedia: () => isMatchMediaRef
 }))
 

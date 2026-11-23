@@ -1,9 +1,8 @@
-import { useI18n } from 'vue-i18n'
 import { useCancelSubscriptionMutation, useResumeSubscriptionMutation } from '@/api/billing'
 import { useMemberDeckCountQuery } from '@/api/decks'
 import { useAlert } from '@/composables/alert'
 import { useNoticeStore } from '@/stores/notice-store'
-import { useOverlay } from '@/composables/overlay/use-overlay'
+import { dialogCardPlacement, useOverlay } from '@/overlay'
 import { CheckoutModal as Checkout } from '@/components/billing'
 import { FREE_DECK_LIMIT } from '@/config/plans'
 
@@ -15,7 +14,6 @@ import { FREE_DECK_LIMIT } from '@/config/plans'
  * member dismisses the confirm-alert.
  */
 export function useSubscriptionActions() {
-  const { t } = useI18n()
   const alert = useAlert()
   const notice = useNoticeStore()
   const { open } = useOverlay()
@@ -24,7 +22,9 @@ export function useSubscriptionActions() {
   const { data: deckCount } = useMemberDeckCountQuery()
 
   async function onUpgrade() {
-    const { result } = open(Checkout, { presentation: 'popup' })
+    const placement = dialogCardPlacement('md')
+
+    const { result } = open(Checkout, { placement })
     await result
   }
 
@@ -32,32 +32,32 @@ export function useSubscriptionActions() {
     // Over the free deck limit, cancelling starts the 15-day downgrade grace.
     const over_limit = (deckCount.value ?? 0) > FREE_DECK_LIMIT
     const message = over_limit
-      ? t('settings.subscription.plan.cancel-over-limit')
-      : t('settings.subscription.plan.cancel-confirm')
+      ? 'settings.subscription.plan.cancel-over-limit'
+      : 'settings.subscription.plan.cancel-confirm'
 
     const { response } = alert.warn({
-      title: t('settings.subscription.plan.cancel-confirm-title'),
+      title: 'settings.subscription.plan.cancel-confirm-title',
       message,
-      confirmLabel: t('settings.subscription.plan.cancel-confirm-button'),
-      cancelLabel: t('settings.subscription.plan.cancel-abort')
+      confirmLabel: 'settings.subscription.plan.cancel-confirm-button',
+      cancelLabel: 'settings.subscription.plan.cancel-abort'
     })
 
     if (!(await response)) return
 
     try {
       await cancelMutation.mutateAsync(true)
-      notice.success(t('settings.subscription.plan.cancel-success'), { variant: 'panel' })
+      notice.success('settings.subscription.plan.cancel-success', { variant: 'panel' })
     } catch {
-      notice.error(t('settings.subscription.plan.cancel-error'), { variant: 'panel' })
+      notice.error('settings.subscription.plan.cancel-error', { variant: 'panel' })
     }
   }
 
   async function onResume() {
     try {
       await resumeMutation.mutateAsync()
-      notice.success(t('settings.subscription.plan.resume-success'), { variant: 'panel' })
+      notice.success('settings.subscription.plan.resume-success', { variant: 'panel' })
     } catch {
-      notice.error(t('settings.subscription.plan.resume-error'), { variant: 'panel' })
+      notice.error('settings.subscription.plan.resume-error', { variant: 'panel' })
     }
   }
 

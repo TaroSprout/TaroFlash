@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiInput from '@/components/ui-kit/input.vue'
 import AppWindow from '@/components/layout-kit/app-window/index.vue'
 import { useCreateLessonCollectionMutation } from '@/api/lessons'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext } from '@/overlay'
 
 export type CollectionCreateResponse = LessonCollection | undefined
 
 const { t } = useI18n()
-const { close, dismiss } = useOverlayContext()
+const { close, dismiss } = useLayerContext()
 const create = useCreateLessonCollectionMutation()
 
 const title = ref('')
@@ -35,8 +35,7 @@ async function onSubmit() {
   <app-window
     data-testid="collection-create-container"
     data-palette="blue"
-    class="sm:w-150"
-    sheet_at="w<sm | h<sm"
+    class="w-150! overlay-downgrade-flush:w-full!"
     :title="t('lesson-collections.create.title')"
     @close="dismiss"
   >

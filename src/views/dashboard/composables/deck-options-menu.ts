@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { useAlert } from '@/composables/alert'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useDeleteDeckMutation } from '@/api/decks'
-import { useDeckSettingsModal } from '@/composables/deck'
+import { openModal } from '@/overlay'
 import type { DropdownOption } from '@/components/ui-kit/dropdown-button/index.vue'
 
 export type DeckOptionsMenu = ReturnType<typeof useDeckOptionsMenu>
@@ -25,7 +25,6 @@ export function useDeckOptionsMenu({ onRearrange }: DeckOptionsMenuConfig) {
   const alert = useAlert()
   const notice = useNoticeStore()
   const delete_mutation = useDeleteDeckMutation()
-  const settings_modal = useDeckSettingsModal()
 
   const options = computed<DropdownOption[]>(() => [
     { label: t('dashboard.deck-options.settings'), value: 'settings', icon: 'build' },
@@ -35,7 +34,7 @@ export function useDeckOptionsMenu({ onRearrange }: DeckOptionsMenuConfig) {
 
   /** Dispatch a chosen option against `deck`. */
   function onSelect(option: DropdownOption, deck: Deck) {
-    if (option.value === 'settings') settings_modal.open(deck)
+    if (option.value === 'settings') openModal('deck-settings', { deck })
     else if (option.value === 'rearrange') onRearrange()
     else if (option.value === 'delete') deleteDeck(deck)
   }
@@ -44,9 +43,9 @@ export function useDeckOptionsMenu({ onRearrange }: DeckOptionsMenuConfig) {
    *  nav — the dashboard is never on the deleted deck's page). */
   async function deleteDeck(deck: Deck) {
     const confirmed = await alert.warn({
-      title: t('alert.delete-deck.title'),
-      message: t('alert.delete-deck.message'),
-      confirmLabel: t('alert.delete-deck.confirm'),
+      title: 'alert.delete-deck.title',
+      message: 'alert.delete-deck.message',
+      confirmLabel: 'alert.delete-deck.confirm',
       confirmAudio: 'card.delete'
     }).response
 
@@ -55,7 +54,7 @@ export function useDeckOptionsMenu({ onRearrange }: DeckOptionsMenuConfig) {
     try {
       await delete_mutation.mutateAsync(deck.id)
     } catch {
-      notice.error(t('toast.error.deck-delete-failed'))
+      notice.error('toast.error.deck-delete-failed')
     }
   }
 

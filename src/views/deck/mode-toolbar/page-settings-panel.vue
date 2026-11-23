@@ -1,18 +1,23 @@
 <script setup lang="ts">
-import UiButton from '@/components/ui-kit/button.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiSelectMenu from '@/components/ui-kit/select-menu.vue'
 import UiOptionGroup from '@/components/ui-kit/option-group.vue'
 import { deckViewShellKey, type CardSortKey } from '@/views/deck/composables/view-shell'
 import type { CardGridSize } from '@/composables/card'
-import { useMatchMedia } from '@/composables/ui'
-import { inject } from 'vue'
+import { portaledPanelKey } from '@/composables/dock'
+import { useLayoutContext } from '@/layout-context'
+import { emitSfx } from '@/sfx/bus'
+import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
 const { grid_size, setGridSize, grid_face, setGridFace, sort_by, setSortBy, closePageSettings } =
   inject(deckViewShellKey)!
-const is_mobile = useMatchMedia('w<md')
+const popover = inject(portaledPanelKey, null)
+const { answer } = useLayoutContext()
+
+const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
 
 const face_options = [
   { value: 'front' as const, label: t('deck-view.page-settings.face-front') },
@@ -29,10 +34,17 @@ const sort_options = [
   { value: 'default' as CardSortKey, label: t('deck-view.page-settings.sort-default') },
   { value: 'difficulty' as CardSortKey, label: t('deck-view.page-settings.sort-difficulty') }
 ]
+
+function onClose() {
+  if (!popover) return closePageSettings()
+
+  emitSfx('ui.press')
+  popover.close()
+}
 </script>
 
 <template>
-  <div data-testid="page-settings-panel" class="flex w-full md:w-70 pb-8 flex-col gap-6">
+  <div data-testid="page-settings-panel" class="flex w-70 max-w-full pb-8 flex-col gap-6">
     <header
       data-testid="page-settings-panel__header"
       class="grid w-full grid-cols-[1fr_auto_1fr] items-center"
@@ -42,9 +54,9 @@ const sort_options = [
         data-testid="page-settings-panel__close"
         icon-only
         icon-left="close"
-        :size="is_mobile ? 'base' : 'sm'"
+        :size="is_desktop ? 'sm' : 'base'"
         class="justify-self-start"
-        @press="closePageSettings"
+        @press="onClose"
       >
         {{ t('deck-view.page-settings.close-button') }}
       </ui-button>
@@ -60,7 +72,7 @@ const sort_options = [
     <div
       data-palette="blue"
       data-testid="page-settings-panel__settings"
-      class="mx-auto flex w-full max-w-70 md:max-w-60 flex-col gap-4"
+      class="mx-auto flex w-full max-w-60 flex-col gap-4"
     >
       <div data-testid="page-settings-panel__face" class="flex flex-col gap-2">
         <span class="text-sm text-ink-muted">

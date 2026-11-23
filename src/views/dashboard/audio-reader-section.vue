@@ -3,19 +3,14 @@ import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLessonCollectionsQuery } from '@/api/lessons'
 import { useNoticeStore } from '@/stores/notice-store'
-import {
-  useOpenCollection,
-  useCollectionCreateModal,
-  useCollectionEditModal
-} from '@/composables/audio-reader'
-import UiButton from '@/components/ui-kit/button.vue'
+import { useOpenCollection } from '@/composables/audio-reader'
+import { openModal } from '@/overlay'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { CollectionCard } from '@/views/audio-reader'
 
 const { t } = useI18n()
 const notice = useNoticeStore()
 const { openCollection } = useOpenCollection()
-const create_modal = useCollectionCreateModal()
-const edit_modal = useCollectionEditModal()
 
 const { data: collections_data, error: collections_error } = useLessonCollectionsQuery()
 const collections = computed(() => collections_data.value ?? [])
@@ -25,18 +20,18 @@ function onOpen(collection: LessonCollectionWithCount) {
 }
 
 function onEdit(collection: LessonCollectionWithCount) {
-  edit_modal.open(collection.id)
+  openModal('collection-edit', { collection_id: collection.id })
 }
 
 async function onCreate() {
   // A fresh collection has no chapters yet, so drop straight into its edit modal
   // to upload the first lesson.
-  const collection = await create_modal.open().result
-  if (collection) edit_modal.open(collection.id)
+  const collection = await openModal('collection-create')
+  if (collection) openModal('collection-edit', { collection_id: collection.id })
 }
 
 watch(collections_error, (err) => {
-  if (err) notice.error(t('lesson-collections.section.load-error'))
+  if (err) notice.error('lesson-collections.section.load-error')
 })
 </script>
 

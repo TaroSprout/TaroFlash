@@ -49,18 +49,11 @@ const { mockUseMotionStore } = vi.hoisted(() => ({
 vi.mock('@/stores/motion', () => ({ useMotionStore: mockUseMotionStore }))
 
 import { tabSlideEnter, tabSlideLeave } from '@/utils/animations/tab-slide'
+import { sizedEl } from '@tests/helpers/sized-el'
 
-function makeEl(scrollHeight = 200) {
-  const el = document.createElement('div')
-  Object.defineProperty(el, 'scrollHeight', { value: scrollHeight, configurable: true })
-  return el
-}
+const makeEl = (scroll_height = 200) => sizedEl(scroll_height, 'scrollHeight')
 
-function makeWrapper(offsetHeight = 400) {
-  const el = document.createElement('div')
-  Object.defineProperty(el, 'offsetHeight', { value: offsetHeight, configurable: true })
-  return el
-}
+const makeWrapper = (offset_height = 400) => sizedEl(offset_height)
 
 const noWrapper = () => ref(undefined)
 
@@ -139,20 +132,22 @@ describe('tab-slide — wrapper height', () => {
 
     tabSlideEnter(ref('forward'), ref(wrapper), driveHeight)(makeEl(220))
 
-    expect(driveHeight).toHaveBeenCalledWith(220, { duration: 0.2, ease: 'power2.out' })
+    expect(driveHeight).toHaveBeenCalledWith(220, {
+      duration: 0.2,
+      ease: 'power2.out',
+      handBack: true
+    })
   })
 
-  test('clears the wrapper inline height once the driven change settles', async () => {
+  test('leaves the inline height in place once the driver settles', async () => {
     const wrapper = makeWrapper(400)
     wrapper.style.height = '400px'
     const { driveHeight, resolveSettled } = makeDriveHeight()
 
     tabSlideEnter(ref('forward'), ref(wrapper), driveHeight)(makeEl(220))
-    expect(wrapper.style.height).toBe('400px')
-
     resolveSettled()
     await flushPromises()
 
-    expect(wrapper.style.height).toBe('')
+    expect(wrapper.style.height).toBe('400px')
   })
 })

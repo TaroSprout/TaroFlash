@@ -21,12 +21,14 @@ export function useWindowChrome(
   aside: Readonly<Ref<HTMLElement | null | undefined>>
 ) {
   const is_tucked = ref(false)
+  const is_retracted = ref(false)
 
   /** Flips the preview away and retracts the aside. No-op if already tucked. */
   async function tuck() {
     if (is_tucked.value) return
 
     emitSfx('nav.page-forward')
+    is_retracted.value = true
     await Promise.all([
       preview.value && tuckPinnedPreview(preview.value, () => (is_tucked.value = true)),
       aside.value && retractAside(aside.value)
@@ -44,6 +46,7 @@ export function useWindowChrome(
       aside.value && restoreAside(aside.value)
     ])
     is_tucked.value = false
+    is_retracted.value = false
   }
 
   /** Jumps straight to a pose without animating, for a window that opens on a full-bleed tab. */
@@ -51,7 +54,8 @@ export function useWindowChrome(
     if (preview.value) snapPinnedPreview(preview.value, tucked)
     if (aside.value) snapAside(aside.value, tucked)
     is_tucked.value = tucked
+    is_retracted.value = tucked
   }
 
-  return { is_tucked, tuck, restore, snap }
+  return { is_tucked, is_retracted, tuck, restore, snap }
 }

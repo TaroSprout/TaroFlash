@@ -342,7 +342,7 @@ describe('useDeckEditor', () => {
 
       const result = await editor.saveDeck()
 
-      expect(mockNoticeError).toHaveBeenCalledWith("Couldn't save image — try again")
+      expect(mockNoticeError).toHaveBeenCalledWith('toast.error.cover-image-save-failed')
       expect(mockUpsertMutateAsync).not.toHaveBeenCalled()
       expect(result).toBeNull()
       unmount()
@@ -354,7 +354,7 @@ describe('useDeckEditor', () => {
 
       const result = await editor.saveDeck()
 
-      expect(mockNoticeError).toHaveBeenCalledWith("Couldn't upload your image")
+      expect(mockNoticeError).toHaveBeenCalledWith('toast.error.cover-image-upload-failed')
       expect(mockUpsertMutateAsync).not.toHaveBeenCalled()
       expect(result).toBeNull()
       unmount()
@@ -366,7 +366,7 @@ describe('useDeckEditor', () => {
 
       await editor.saveDeck()
 
-      expect(mockNoticeError).toHaveBeenCalledWith("Couldn't upload your image")
+      expect(mockNoticeError).toHaveBeenCalledWith('toast.error.cover-image-upload-failed')
       unmount()
     })
 

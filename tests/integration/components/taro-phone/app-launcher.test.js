@@ -9,7 +9,7 @@ vi.mock('@/sfx/bus', () => ({ emitHoverSfx: mockEmitHoverSfx, emitSfx: vi.fn() }
 // Capture the handlers app-launcher registers so tests can fire them directly
 // instead of routing through the global shortcut store / active-namespace gate.
 const handlers = {}
-vi.mock('@/composables/shortcuts', () => ({
+vi.mock('@/stores/shortcuts', () => ({
   useShortcuts: () => ({
     register: (regs) => {
       for (const r of [].concat(regs)) handlers[r.combo] = r.handler
@@ -168,6 +168,22 @@ describe('AppLauncher — enter activates the focused app', () => {
     handlers['enter']()
 
     expect(click_spy).toHaveBeenCalledOnce()
+  })
+
+  test('enter consumes the key after clicking a picked app', () => {
+    makeWrapper()
+    handlers['arrowright']()
+
+    expect(handlers['enter']()).toBe(true)
+  })
+
+  test('enter is not consumed and clicks nothing before an arrow-key pick', () => {
+    makeWrapper()
+    const apps = document.querySelectorAll('[data-testid="phone-app"]')
+    const click_spies = Array.from(apps, (app) => vi.spyOn(app, 'click'))
+
+    expect(handlers['enter']()).toBe(false)
+    click_spies.forEach((spy) => expect(spy).not.toHaveBeenCalled())
   })
 })
 

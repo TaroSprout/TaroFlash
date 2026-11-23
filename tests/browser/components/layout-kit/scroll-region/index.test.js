@@ -1,15 +1,11 @@
-import { describe, test, expect, afterEach } from 'vite-plus/test'
+import '@/styles/main.css' // required so the handle's display reads a real computed value instead of passing vacuously
+
+import { describe, test, expect, afterEach, vi } from 'vite-plus/test'
+import { userEvent } from 'vite-plus/test/browser'
 import { mount } from '@vue/test-utils'
-import { h } from 'vue'
-import { page } from 'vite-plus/test/browser/context'
+import { h, nextTick } from 'vue'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 import { waitForScrollSettle } from '../../../../helpers/scroll-settle'
-
-// The default iframe viewport (414×896) sits below the `md` breakpoint the
-// scroll-region gutter now gates on — tests exercising the "gutter present"
-// path widen it explicitly and this restores it afterwards so later tests
-// don't inherit a wide viewport.
-const DEFAULT_VIEWPORT = [414, 896]
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 // Tailwind's utility classes aren't compiled in this test environment, so the
@@ -31,7 +27,6 @@ afterEach(async () => {
   _activeWrappers = []
   for (const h of _activeHosts) h.remove()
   _activeHosts = []
-  await page.viewport(...DEFAULT_VIEWPORT)
 })
 
 const waitForUpdate = waitForScrollSettle
@@ -64,10 +59,17 @@ function mountRegion({
   height = 100,
   contentHeight = 500,
   attachTo = document.body,
+  layout_mode = null,
   props = {},
   attrs = {},
   contentStyle = ''
 } = {}) {
+  if (layout_mode) {
+    attachTo = document.createElement('div')
+    attachTo.setAttribute('data-layout-mode', layout_mode)
+    document.body.appendChild(attachTo)
+    _activeHosts.push(attachTo)
+  }
   const wrapper = mount(ScrollRegion, {
     attachTo,
     props,
@@ -143,11 +145,9 @@ describe('ScrollRegion — handle resizes when content grows with no scroll or r
 // content column lands somewhere the design never put it.
 
 describe('ScrollRegion — the handle band plus the published end padding equal the declared inset', () => {
-  // These assert the inset/band split math, not the breakpoint gate itself —
-  // widen past `md` so the gutter these tests depend on is actually present.
   async function mountWithInset(inset) {
-    await page.viewport(900, 800)
     const wrapper = mountRegion({
+      layout_mode: 'desktop',
       height: 100,
       contentHeight: 500,
       props: { gutter: 'inside' },
@@ -179,8 +179,8 @@ describe('ScrollRegion — the handle band plus the published end padding equal 
   })
 
   test('a consumer that declares no inset gets the whole gutter as the band', async () => {
-    await page.viewport(900, 800)
     const wrapper = mountRegion({
+      layout_mode: 'desktop',
       height: 100,
       contentHeight: 500,
       props: { gutter: 'inside' },
@@ -200,32 +200,38 @@ describe('ScrollRegion — the handle band plus the published end padding equal 
   })
 })
 
-// ── The gutter costs nothing below the md breakpoint ────────────
-// A real Chromium viewport resize genuinely re-evaluates the `@media
-// (min-width: 52rem)` rule, unlike jsdom — so this drives the actual gate
-// rather than reading the stylesheet text.
+describe('ScrollRegion — gutter and handle follow the layout mode', () => {
+  test.each(['side-dock', 'desktop'])(
+    'in the %s layout the gutter is 2rem and the handle is displayed',
+    async (layout_mode) => {
+      const wrapper = mountRegion({ layout_mode, height: 100, contentHeight: 500 })
+      await waitForUpdate()
 
-describe('ScrollRegion — --scroll-gutter is width-gated at the md breakpoint', () => {
-  test('below 832px the gutter is 0 even with a fine pointer', async () => {
-    await page.viewport(700, 800)
-    const wrapper = mountRegion({ height: 100, contentHeight: 500 })
+      expect(
+        getComputedStyle(root(wrapper).element).getPropertyValue('--scroll-gutter').trim()
+      ).toBe('2rem')
+      expect(getComputedStyle(handle(wrapper).element).display).toBe('block')
+    }
+  )
+
+  test('in the bottom-dock layout the gutter is 0 and the handle is hidden', async () => {
+    const wrapper = mountRegion({ layout_mode: 'bottom-dock', height: 100, contentHeight: 500 })
     await waitForUpdate()
 
-    const gutter = getComputedStyle(root(wrapper).element)
-      .getPropertyValue('--scroll-gutter')
-      .trim()
-    expect(['', '0px', '0']).toContain(gutter)
+    expect(getComputedStyle(root(wrapper).element).getPropertyValue('--scroll-gutter').trim()).toBe(
+      '0px'
+    )
+    expect(getComputedStyle(handle(wrapper).element).display).toBe('none')
   })
 
-  test('at 832px and above with a fine pointer the gutter is 2rem', async () => {
-    await page.viewport(900, 800)
+  test('with no layout answer the gutter is 0 and the handle is hidden', async () => {
     const wrapper = mountRegion({ height: 100, contentHeight: 500 })
     await waitForUpdate()
 
-    const gutter = getComputedStyle(root(wrapper).element)
-      .getPropertyValue('--scroll-gutter')
-      .trim()
-    expect(gutter).toBe('2rem')
+    expect(getComputedStyle(root(wrapper).element).getPropertyValue('--scroll-gutter').trim()).toBe(
+      '0px'
+    )
+    expect(getComputedStyle(handle(wrapper).element).display).toBe('none')
   })
 })
 
@@ -286,12 +292,153 @@ describe('ScrollRegion — data-scroll reflects who owns the scroller', () => {
   })
 })
 
+describe('ScrollRegion — reveal', () => {
+  function mountReveal(reveal, extra = {}) {
+    return mountRegion({
+      layout_mode: 'desktop',
+      height: 100,
+      contentHeight: 500,
+      props: { reveal, ...extra }
+    })
+  }
+
+  function handleStyle(wrapper) {
+    return getComputedStyle(handle(wrapper).element)
+  }
+
+  function startDrag(wrapper) {
+    const thumb = wrapper.find('[data-testid="ui-kit-scroll-bar__thumb"]').element
+    thumb.setPointerCapture = () => {}
+    thumb.hasPointerCapture = () => true
+    thumb.releasePointerCapture = () => {}
+    thumb.dispatchEvent(
+      new PointerEvent('pointerdown', { clientY: 0, pointerId: 1, bubbles: true })
+    )
+  }
+
+  test('reveal defaults to always', async () => {
+    const wrapper = mountRegion({ height: 100, contentHeight: 500 })
+    await waitForUpdate()
+
+    expect(root(wrapper).attributes('data-reveal')).toBe('always')
+  })
+
+  test('always: the handle stays visible and interactive at rest, with no reveal strip', async () => {
+    const wrapper = mountReveal('always')
+    await waitForUpdate()
+
+    await vi.waitFor(() => expect(handleStyle(wrapper).opacity).toBe('1'))
+    expect(handleStyle(wrapper).pointerEvents).not.toBe('none')
+    expect(wrapper.find('[data-testid="scroll-region__reveal-strip"]').exists()).toBe(false)
+  })
+
+  test('scroll: the root carries data-reveal and starts not scrolling', async () => {
+    const wrapper = mountReveal('scroll')
+    await waitForUpdate()
+
+    expect(root(wrapper).attributes('data-reveal')).toBe('scroll')
+    expect(root(wrapper).attributes('data-scrolling')).toBe('false')
+  })
+
+  test('scroll: an overflowing region draws the reveal strip', async () => {
+    const wrapper = mountReveal('scroll')
+    await waitForUpdate()
+
+    expect(wrapper.find('[data-testid="scroll-region__reveal-strip"]').exists()).toBe(true)
+  })
+
+  test('scroll: the strip is drawn displayed in the desktop layout', async () => {
+    const wrapper = mountReveal('scroll')
+    await waitForUpdate()
+
+    const strip = wrapper.find('[data-testid="scroll-region__reveal-strip"]').element
+
+    expect(getComputedStyle(strip).display).toBe('block')
+  })
+
+  test('scroll: the strip reaches past the region edge by the reach the host sets', async () => {
+    const wrapper = mountRegion({
+      layout_mode: 'desktop',
+      props: { reveal: 'scroll', gutter: 'none' },
+      attrs: { style: '--scroll-reveal-reach: 10px; --scroll-reveal-width: 28px;' }
+    })
+    await waitForUpdate()
+
+    const strip = getComputedStyle(
+      wrapper.find('[data-testid="scroll-region__reveal-strip"]').element
+    )
+
+    expect(strip.right).toBe('-10px')
+    expect(strip.width).toBe('28px')
+  })
+
+  test('scroll: a region that fits has no reveal strip', async () => {
+    const wrapper = mountRegion({
+      layout_mode: 'desktop',
+      height: 100,
+      contentHeight: 50,
+      props: { reveal: 'scroll' }
+    })
+    await waitForUpdate()
+
+    expect(wrapper.find('[data-testid="scroll-region__reveal-strip"]').exists()).toBe(false)
+  })
+
+  test('scroll: the handle is transparent and ignores the pointer at rest', async () => {
+    const wrapper = mountReveal('scroll')
+    await waitForUpdate()
+
+    expect(handleStyle(wrapper).opacity).toBe('0')
+    expect(handleStyle(wrapper).pointerEvents).toBe('none')
+  })
+
+  test('scroll: scrolling shows the handle, and it hides again once scrolling stops', async () => {
+    const wrapper = mountReveal('scroll')
+    await waitForUpdate()
+
+    scroller(wrapper).element.dispatchEvent(new Event('scroll'))
+    await nextTick()
+
+    expect(root(wrapper).attributes('data-scrolling')).toBe('true')
+    await vi.waitFor(() => expect(handleStyle(wrapper).opacity).toBe('1'))
+    expect(handleStyle(wrapper).pointerEvents).not.toBe('none')
+
+    await vi.waitFor(() => expect(root(wrapper).attributes('data-scrolling')).toBe('false'), {
+      timeout: 2000
+    })
+    await vi.waitFor(() => expect(handleStyle(wrapper).opacity).toBe('0'))
+  })
+
+  test('scroll: hovering the region shows the handle, leaving hides it', async () => {
+    const wrapper = mountReveal('scroll')
+    await waitForUpdate()
+
+    await userEvent.hover(root(wrapper).element)
+    await vi.waitFor(() => expect(handleStyle(wrapper).opacity).toBe('1'))
+
+    await userEvent.unhover(root(wrapper).element)
+    await vi.waitFor(() => expect(handleStyle(wrapper).opacity).toBe('0'))
+  })
+
+  test('scroll: a thumb drag keeps the handle visible without scrolling or hovering', async () => {
+    const wrapper = mountReveal('scroll')
+    await waitForUpdate()
+    expect(handleStyle(wrapper).opacity).toBe('0')
+
+    startDrag(wrapper)
+    await nextTick()
+
+    await vi.waitFor(() => expect(handleStyle(wrapper).opacity).toBe('1'))
+  })
+})
+
 // ── Hidden host, revealed later ─────────────────────────────────
 
 describe('ScrollRegion — mounted inside a display:none host', () => {
   function mountHidden({ height = 100, contentHeight = 500 } = {}) {
     const host = document.createElement('div')
     host.style.display = 'none'
+    host.setAttribute('data-layout-mode', 'desktop')
     document.body.appendChild(host)
     _activeHosts.push(host)
 

@@ -68,7 +68,7 @@ function compare(
         {
           file,
           line: 1,
-          message: `${rule}: allowlist says ${count} but only ${found} remain. Run node scripts/guards/run.ts lint-allowlist-counts --update-baseline to lock in the drop.`
+          message: `${rule}: allowlist says ${count} but only ${found} remain. Run node scripts/guards/run.ts lint-allowlist-counts --ratchet to lock in the drop.`
         }
       ]
     }
@@ -81,7 +81,7 @@ const check: GuardCheck = {
   description:
     'Each lint allowlist entry holds exactly the number of violations its file still has.',
   why: 'A lint allowlist records the exact debt per file, so a new violation cannot hide in slack a fixed one left behind.',
-  fix: "Over the count: refactor the new lint violations away as the rule's own message directs, never grow the allowlist. Under the count: run node scripts/guards/run.ts lint-allowlist-counts --update-baseline to lock in the drop.",
+  fix: "Over the count: refactor the new lint violations away as the rule's own message directs, never grow the allowlist. Under the count: run node scripts/guards/run.ts lint-allowlist-counts --ratchet to lock in the drop.",
   run: () => {
     const allowlists = readLintAllowlists()
     const actual = countsByRule(fullLint(), new Set(allowlists.map(({ rule }) => rule)))

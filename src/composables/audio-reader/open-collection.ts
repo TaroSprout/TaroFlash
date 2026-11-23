@@ -1,7 +1,6 @@
 import { useRouter } from 'vue-router'
-import { useI18n } from 'vue-i18n'
 import { resolveCollectionEntryLesson } from '@/api/lessons'
-import { useCollectionEditModal } from '@/composables/audio-reader/collection-edit-modal'
+import { openModal } from '@/overlay'
 import { useNoticeStore } from '@/stores/notice-store'
 
 /**
@@ -15,21 +14,19 @@ import { useNoticeStore } from '@/stores/notice-store'
  */
 export function useOpenCollection() {
   const router = useRouter()
-  const { t } = useI18n()
   const notice = useNoticeStore()
-  const edit_modal = useCollectionEditModal()
 
   async function openCollection(collection: LessonCollection) {
     let lesson_id: number | null
     try {
       lesson_id = await resolveCollectionEntryLesson(collection)
     } catch {
-      notice.error(t('lesson-collections.open-error'))
+      notice.error('lesson-collections.open-error')
       return
     }
 
     if (!lesson_id) {
-      edit_modal.open(collection.id)
+      openModal('collection-edit', { collection_id: collection.id })
       return
     }
 

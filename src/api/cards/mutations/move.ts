@@ -1,6 +1,5 @@
 import { setInfiniteQueryData, useMutation, useQueryCache } from '@pinia/colada'
-import { moveCard, type MoveCardParams } from '../db'
-import type { CardsPage } from '../db'
+import { moveCard, type MoveCardParams, type CardsPage } from '../db'
 import { cardsInDeckQueryKey } from '../queries/cards-page'
 import { invalidateDeck } from './_invalidate'
 

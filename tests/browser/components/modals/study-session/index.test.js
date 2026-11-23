@@ -1,9 +1,14 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import '@/styles/main.css'
+
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick } from 'vue'
+import { setActivePinia, createPinia } from 'pinia'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import StudySession from '@/views/study-session/index.vue'
-import { OVERLAY_CONTEXT_KEY } from '@/composables/overlay/overlay-context'
+import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { nextFrames } from '@tests/helpers/settle'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 // DialogCard claims the status bar text; stubbed so it doesn't need the theme store.
@@ -52,19 +57,6 @@ const { mockSessionPaneEnter, mockSessionPaneLeave } = vi.hoisted(() => ({
 vi.mock('@/utils/animations/session-pane', () => ({
   sessionPaneEnter: mockSessionPaneEnter,
   sessionPaneLeave: mockSessionPaneLeave
-}))
-
-// Mock viewport so provideDialogCardViewport() doesn't hit real matchMedia.
-const { mediaState, capturedQueries } = vi.hoisted(() => ({
-  mediaState: { is_mobile: { value: false } },
-  capturedQueries: []
-}))
-
-vi.mock('@/composables/ui/media-query', () => ({
-  useMatchMedia: vi.fn((query) => {
-    capturedQueries.push(query)
-    return mediaState.is_mobile
-  })
 }))
 
 // Mock the session controller entirely — index.vue's own responsibility is the
@@ -331,6 +323,7 @@ function makeWrapper({ close = vi.fn(), deck_ids = [1] } = {}) {
         },
         provide: {
           [OVERLAY_CONTEXT_KEY]: {
+            placement: ref('center'),
             close,
             dismiss: vi.fn(),
             onCloseRequest: (fn) => {
@@ -345,35 +338,38 @@ function makeWrapper({ close = vi.fn(), deck_ids = [1] } = {}) {
   }
 }
 
-// Vue Transition JS hooks use 2x rAF even with :css="false".
-const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-
 /** Simulates the engine reaching "summary" — the shell's own transition into the summary phase. */
 async function finishSession(results = []) {
   results_ref.value = results
   state_ref.value = 'summary'
   await nextTick()
-  await nextFrame()
+  await nextFrames()
 }
 
 /** Simulates the controller opening the settings page. */
 async function openSettingsPage() {
   active_page_ref.value = 'settings'
   await nextTick()
-  await nextFrame()
+  await nextFrames()
 }
 
 /** Simulates the controller opening a summary category page. */
 async function openCategoryPage(category = 'stuck') {
   summary_category_ref.value = category
   await nextTick()
-  await nextFrame()
+  await nextFrames()
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('StudySession (index.vue)', () => {
+  afterEach(() => {
+    removeOverlayLayers()
+  })
+
   beforeEach(() => {
+    mountOverlayLayers()
+    setActivePinia(createPinia())
     mockEmitSfx.mockClear()
     mockEmitStudySfx.mockClear()
     mockClearPersistedSession.mockClear()
@@ -413,8 +409,6 @@ describe('StudySession (index.vue)', () => {
     prefs_are_default_ref.value = true
     session_earnings_ref.value = null
     capturedControllerOptions.current = null
-    mediaState.is_mobile.value = false
-    capturedQueries.length = 0
     captured_veto = undefined
   })
 
@@ -754,14 +748,14 @@ describe('StudySession (index.vue)', () => {
       expect(close).not.toHaveBeenCalled()
     })
 
-    test('during summary, the close button calls onClosed() directly — sfx, clear persisted session, close()', async () => {
+    test('during summary, the close button calls onClosed() directly — clear persisted session, close(), no sfx of its own', async () => {
       const { wrapper, close } = makeWrapper()
       await finishSession([])
 
       await wrapper.find('[data-testid="session-header__close"]').trigger('click')
 
       expect(mockRequestClose).not.toHaveBeenCalled()
-      expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
+      expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
       expect(mockClearPersistedSession).toHaveBeenCalledOnce()
       expect(close).toHaveBeenCalledOnce()
     })
@@ -777,7 +771,7 @@ describe('StudySession (index.vue)', () => {
 
       requestVetoClose()
 
-      expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
+      expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
       expect(mockClearPersistedSession).toHaveBeenCalledOnce()
       expect(close).toHaveBeenCalledOnce()
       expect(mockCloseSettings).not.toHaveBeenCalled()
@@ -829,14 +823,14 @@ describe('StudySession (index.vue)', () => {
       expect(close).not.toHaveBeenCalled()
     })
 
-    test('during summary, esc/backdrop calls onClosed() — sfx + clearPersistedSession + close()', async () => {
+    test('during summary, esc/backdrop calls onClosed() — clearPersistedSession + close(), no sfx of its own', async () => {
       const { close } = makeWrapper()
       await finishSession([])
 
       requestVetoClose()
 
       expect(mockRequestClose).not.toHaveBeenCalled()
-      expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
+      expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
       expect(mockClearPersistedSession).toHaveBeenCalledOnce()
       expect(close).toHaveBeenCalledOnce()
     })
@@ -947,13 +941,13 @@ describe('StudySession (index.vue)', () => {
     expect(wrapper.find('[data-testid="session-summary__close"]').exists()).toBe(false)
   })
 
-  test('the toolbar close button calls onClosed (sfx + clear + close)', async () => {
+  test('the toolbar close button calls onClosed (clear + close, no sfx of its own)', async () => {
     const { wrapper, close } = makeWrapper()
 
     await finishSession([])
     await wrapper.find('[data-testid="session-summary__close"]').trigger('click')
 
-    expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
+    expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
     expect(mockClearPersistedSession).toHaveBeenCalledOnce()
     expect(close).toHaveBeenCalledOnce()
   })
@@ -1002,14 +996,6 @@ describe('StudySession (index.vue)', () => {
     session_decks_ref.value = []
     const { wrapper } = makeWrapper()
     expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe('Multiple Decks')
-  })
-
-  // ── dialog-card size="lg" sources full_bleed_at="w<sm | h<md" ──────────────
-
-  test('size="lg" resolves full_bleed_at to "w<sm | h<md"', () => {
-    makeWrapper()
-    expect(capturedQueries).toContain('w<sm | h<md')
-    expect(capturedQueries).not.toContain('w<sm | h<sm')
   })
 
   // ── emitStudySfx fires in pane enter's onStart, not at phase-flip ─
@@ -1063,7 +1049,7 @@ describe('StudySession (index.vue)', () => {
 
     summary_category_ref.value = null
     await nextTick()
-    await nextFrame()
+    await nextFrames()
 
     const pager = wrapper.findComponent({ name: 'DialogCardPager' })
     expect(pager.props('instant')).toBe(true)
@@ -1106,6 +1092,7 @@ describe('StudySession (index.vue)', () => {
           },
           provide: {
             [OVERLAY_CONTEXT_KEY]: {
+              placement: ref('center'),
               close: vi.fn(),
               dismiss: vi.fn(),
               onCloseRequest: vi.fn(),

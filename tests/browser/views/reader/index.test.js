@@ -1,9 +1,11 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { useMatchMedia } from '@/composables/ui/media-query'
+import { createTestingPinia } from '@pinia/testing'
+import { PHONE, resetViewport, setViewport } from '@tests/helpers/viewport'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import ReaderView from '@/views/reader/index.vue'
-import ReaderControls from '@/views/reader/controls.vue'
+import ReaderDock from '@/views/reader/dock.vue'
 import ReaderSettings from '@/views/reader/reader-settings.vue'
 import PageStrip from '@/views/reader/page-strip.vue'
 import BookMeasure from '@/views/reader/book-measure.vue'
@@ -22,6 +24,34 @@ const PageStripSlotStub = defineComponent({
   }
 })
 
+const ReaderDockStub = defineComponent({
+  props: ReaderDock.props,
+  emits: ['open-settings', 'close-settings'],
+  setup(_props, { emit }) {
+    return () =>
+      h('div', [
+        h('button', {
+          'data-testid': 'dock-stub__open-settings',
+          onClick: () => emit('open-settings')
+        }),
+        h('button', {
+          'data-testid': 'dock-stub__close-settings',
+          onClick: () => emit('close-settings')
+        })
+      ])
+  }
+})
+
+function makeBookMeasureStub(bandHeightAt) {
+  return defineComponent({
+    props: BookMeasure.props,
+    setup(_props, { expose }) {
+      expose({ bandHeightAt })
+      return () => h('div')
+    }
+  })
+}
+
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
 const {
@@ -30,14 +60,25 @@ const {
   mockUsePagination,
   mockUsePageAudioSync,
   mockUseWordSelection,
-  mockUseResizeFreeze
+  mockUseResizeFreeze,
+  mockUseDockDeclaration
 } = vi.hoisted(() => ({
   mockUseLessonReader: vi.fn(),
   mockUseReaderProgress: vi.fn(),
   mockUsePagination: vi.fn(),
   mockUsePageAudioSync: vi.fn(),
   mockUseWordSelection: vi.fn(),
-  mockUseResizeFreeze: vi.fn()
+  mockUseResizeFreeze: vi.fn(),
+  mockUseDockDeclaration: vi.fn()
+}))
+
+vi.mock('@/composables/dock/declarations', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useDockDeclaration: mockUseDockDeclaration
+}))
+
+const { layoutContext } = vi.hoisted(() => ({
+  layoutContext: { answer: { value: null }, insets: { value: null } }
 }))
 
 vi.mock('@/views/reader/composables/lesson-reader', () => ({
@@ -65,11 +106,31 @@ vi.mock('@/composables/audio-reader/word-selection', () => ({
   useWordSelection: mockUseWordSelection
 }))
 
-vi.mock('@/composables/ui/media-query', async () => {
-  const { ref } = await import('vue')
-  const is_mobile = ref(false)
-  return { useMatchMedia: () => is_mobile }
+const { is_wide } = vi.hoisted(() => ({ is_wide: { value: false } }))
+
+vi.mock('@/layout-context/column-width', async () => {
+  const { computed } = await import('vue')
+  const column = () => ({
+    width: { value: 0 },
+    atLeast: () => computed(() => is_wide.value)
+  })
+  return { useColumnWidth: column, provideColumn: column }
 })
+
+vi.mock('@/layout-context', async (importOriginal) => {
+  const { viewport } = await import('@tests/helpers/viewport')
+  return {
+    ...(await importOriginal()),
+    useViewport: () => viewport,
+    useLayoutContext: () => ({ answer: layoutContext.answer }),
+    useSafeInsets: () => layoutContext.insets
+  }
+})
+
+vi.mock('@/utils/animations/overlay', () => ({
+  playEnter: vi.fn(() => ({ done: Promise.resolve() })),
+  playLeave: vi.fn(() => ({ done: Promise.resolve() }))
+}))
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -95,6 +156,7 @@ function makeReader(overrides = {}) {
   return {
     lesson: ref({ id: 1 }),
     paragraphs: ref([]),
+    sentences: ref([]),
     matches: ref(new Map()),
     audio_url: ref('https://example.test/audio.mp3'),
     active_word: ref(-1),
@@ -120,6 +182,8 @@ function mountReader({
   footprints = [],
   pageIndexOfWord = () => 0,
   spreadKeyOf = () => undefined,
+  spread_keys = [],
+  bandHeightAt = () => 0,
   onTurn = vi.fn(),
   stubs = {},
   resize = { viewport_width: ref(1000), viewport_height: ref(800), stage: ref('idle') },
@@ -133,7 +197,7 @@ function mountReader({
     page_count: ref(page_count),
     anchor_page: ref(0),
     pageFootprints: ref(footprints),
-    spread_keys: ref([]),
+    spread_keys: ref(spread_keys),
     pageIndexOfWord,
     spreadKeyOf
   })
@@ -148,18 +212,64 @@ function mountReader({
     }
   )
 
-  return shallowMount(ReaderView, {
+  const wrapper = shallowMount(ReaderView, {
     props: { collectionId: '1', lessonId: '2' },
-    global: { stubs }
+    attachTo: document.body,
+    global: {
+      plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
+      stubs: {
+        Teleport: false,
+        transition: false,
+        Layer: false,
+        SettingsSheet: false,
+        BookMeasure: makeBookMeasureStub(bandHeightAt),
+        ReaderDock: ReaderDockStub,
+        ...stubs
+      }
+    }
   })
+  mounted.push(wrapper)
+  return wrapper
 }
 
+const mounted = []
+const settingsSheet = () => document.querySelector('[data-testid="settings-sheet__panel"]')
+
 beforeEach(() => {
-  useMatchMedia().value = true
+  layoutContext.answer = ref({ layout_mode: 'bottom-dock' })
+  layoutContext.insets = ref({ top: 0, right: 0, bottom: 0, left: 0 })
+  is_wide.value = false
+  resetViewport()
+  setViewport(PHONE)
+  mountOverlayLayers()
   vi.clearAllMocks()
 })
 
+afterEach(() => {
+  mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+  removeOverlayLayers()
+})
+
 describe('ReaderView', () => {
+  test('declares no dock of its own — the reader dock does', () => {
+    mountReader()
+
+    expect(mockUseDockDeclaration).not.toHaveBeenCalled()
+  })
+
+  test('keeps the full controls row in the page on a bottom-dock window', () => {
+    const wrapper = mountReader()
+
+    expect(wrapper.findComponent(ReaderDock).props('controls')).toBe('full')
+  })
+
+  test('leaves only the scrubber in the page on a side-dock window', () => {
+    layoutContext.answer.value = { layout_mode: 'side-dock' }
+    const wrapper = mountReader()
+
+    expect(wrapper.findComponent(ReaderDock).props('controls')).toBe('scrubber')
+  })
+
   test('renders the reader root and viewport', () => {
     const wrapper = mountReader()
 
@@ -230,26 +340,28 @@ describe('ReaderView', () => {
   test('opening settings from the controls shows the settings sheet, closing it hides it', async () => {
     const wrapper = mountReader()
 
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
+    expect(settingsSheet()).toBeNull()
 
-    await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(true)
+    await wrapper.find('[data-testid="dock-stub__open-settings"]').trigger('click')
+    await flushPromises()
+    expect(settingsSheet()).not.toBeNull()
 
     await wrapper.findComponent(ReaderSettings).vm.$emit('close')
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
+    await flushPromises()
+    expect(settingsSheet()).toBeNull()
   })
 
   test('on desktop the settings open in the controls, not the sheet', async () => {
-    useMatchMedia().value = false
+    is_wide.value = true
     const wrapper = mountReader()
 
-    await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
+    await wrapper.find('[data-testid="dock-stub__open-settings"]').trigger('click')
 
-    expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(true)
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
+    expect(wrapper.findComponent(ReaderDock).props('settingsOpen')).toBe(true)
+    expect(settingsSheet()).toBeNull()
 
-    await wrapper.findComponent(ReaderControls).vm.$emit('close-settings')
-    expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(false)
+    await wrapper.find('[data-testid="dock-stub__close-settings"]').trigger('click')
+    expect(wrapper.findComponent(ReaderDock).props('settingsOpen')).toBe(false)
   })
 
   test('forwards a page-strip turn to the onTurn handler by its spread key', async () => {
@@ -330,17 +442,18 @@ describe('ReaderView', () => {
     expect(sheet.props('open')).toBe(true)
   })
 
-  test('closing the settings sheet via the backdrop hides it', async () => {
+  test('pressing the overlay surface outside the settings panel closes the sheet', async () => {
     const wrapper = mountReader()
 
-    await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(true)
+    await wrapper.find('[data-testid="dock-stub__open-settings"]').trigger('click')
+    await flushPromises()
+    expect(settingsSheet()).not.toBeNull()
 
-    const backdrop = wrapper.find('[data-testid="reader__settings"] .absolute.inset-0')
-    await backdrop.trigger('pointerdown')
+    document.querySelector('[data-testid="overlay-layer"]').click()
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="reader__settings"]').exists()).toBe(false)
+    expect(settingsSheet()).toBeNull()
+    expect(wrapper.findComponent(ReaderDock).props('settingsOpen')).toBe(false)
   })
 
   test("hands the sync pagination's spread key lookup", () => {
@@ -353,7 +466,7 @@ describe('ReaderView', () => {
   })
 
   test('on desktop a press on the page closes the settings popover and selects nothing', async () => {
-    useMatchMedia().value = false
+    is_wide.value = true
     const onPointerDown = vi.fn()
     const wrapper = mountReader({
       wordSelection: {
@@ -364,11 +477,11 @@ describe('ReaderView', () => {
         onPointerCancel: vi.fn()
       }
     })
-    await wrapper.findComponent(ReaderControls).vm.$emit('open-settings')
+    await wrapper.find('[data-testid="dock-stub__open-settings"]').trigger('click')
 
     await wrapper.find('[data-testid="reader__viewport"]').trigger('pointerdown')
 
-    expect(wrapper.findComponent(ReaderControls).props('settingsOpen')).toBe(false)
+    expect(wrapper.findComponent(ReaderDock).props('settingsOpen')).toBe(false)
     expect(onPointerDown).not.toHaveBeenCalled()
   })
 
@@ -432,7 +545,9 @@ describe('ReaderView', () => {
     expect(primary.paddingTop).toBe('32px')
     expect(primary.paddingLeft).toBe('20px')
     expect(primary.paddingRight).toBe('20px')
-    expect(primary.paddingBottom).toBe('var(--reader-controls-h)')
+    expect(primary.paddingBottom).toBe(
+      'calc(32px + calc(var(--reader-controls-h) + var(--reader-controls-foot) + var(--reader-feather) + 0px))'
+    )
     expect(wrapper.find('[data-testid="reader__dock"]').attributes('style')).toContain(
       'width: 1000px'
     )
@@ -462,10 +577,9 @@ describe('ReaderView', () => {
     await flushPromises()
 
     const options = mockUsePagination.mock.calls[0][0]
-    // Below sm: a 32px top, and 56px controls with a 20px feather under the reduced page.
-    expect(options.full_height()).toBe(768)
-    expect(options.reduced_height()).toBe(692)
-    expect(options.split_cap()).toBe(320)
+    expect(options.full_height()).toBe(736)
+    expect(options.reduced_height()).toBe(656)
+    expect(options.band_max()).toBe(308)
   })
 
   test('keys the measure by the layout it measures at, without remounting it', async () => {
@@ -534,26 +648,85 @@ describe('ReaderView', () => {
       words: [0, 1, 2].map((k) => ({ display: `w${3 * i + k}`, start: i, index: 3 * i + k }))
     }))
 
-    function mountOnPage(active_word) {
+    function mountOnPage(active_word, options = {}) {
       return mountReader({
         reader: makeReader({ sentences: ref(sentences), active_word: ref(active_word) }),
-        // The page on screen holds only sentence 2.
         pages: [{ word_start_index: 6, word_end_index: 8, footprint: 80, empty: false }],
         footprints: [80],
-        stubs: { PageStrip: PageStripSlotStub }
+        stubs: { PageStrip: PageStripSlotStub },
+        ...options
       })
     }
 
-    test('translates the sentence the audio is on, even from a page that does not hold it', () => {
-      const band = mountOnPage(1).findComponent(TranslationBand)
+    const pinnedBand = (wrapper) => wrapper.findComponent(ReaderDock).props('band')
 
-      expect(band.props('translation')).toBe('t0')
+    test('translates the sentence the audio is on, even from a page that does not hold it', () => {
+      expect(pinnedBand(mountOnPage(1)).translation).toBe('t0')
     })
 
     test('with no playhead yet, translates the sentence the page opens on', () => {
-      const band = mountOnPage(-1).findComponent(TranslationBand)
+      expect(pinnedBand(mountOnPage(-1)).translation).toBe('t2')
+    })
 
-      expect(band.props('translation')).toBe('t2')
+    test('pins the band in the dock at the page footprint, not inside the pages', () => {
+      const wrapper = mountOnPage(-1)
+
+      expect(pinnedBand(wrapper).height).toBe(80)
+      expect(wrapper.find('[data-testid="reader__dock"]').exists()).toBe(true)
+      expect(wrapper.findAllComponents(TranslationBand)).toHaveLength(0)
+    })
+
+    test('reserves the footprint under the primary page as bottom padding', () => {
+      const wrapper = mountOnPage(-1)
+
+      const primary = wrapper.find('[data-testid="reader__primary-page"]').element.style
+      expect(primary.paddingBottom).toBe(
+        'calc(32px + calc(var(--reader-controls-h) + var(--reader-controls-foot) + var(--reader-feather) + 80px))'
+      )
+    })
+
+    test('is capped when the sentence measures taller than the height given', async () => {
+      const wrapper = mountOnPage(-1, { bandHeightAt: () => 120 })
+      await nextTick()
+
+      expect(pinnedBand(wrapper).capped).toBe(true)
+    })
+
+    test('is not capped when the sentence fits the height given', async () => {
+      const wrapper = mountOnPage(-1, { bandHeightAt: () => 80 })
+      await nextTick()
+
+      expect(pinnedBand(wrapper).capped).toBe(false)
+    })
+
+    test('follows the spread the strip is heading for, as soon as it is detected', async () => {
+      const destination = ref(0)
+      const HeadingStripStub = defineComponent({
+        setup(_props, { expose }) {
+          expose({ at_rest: ref(true), destination })
+          return () => h('div')
+        }
+      })
+      const wrapper = mountReader({
+        reader: makeReader({ sentences: ref(sentences), active_word: ref(-1) }),
+        pages: [
+          { word_start_index: 0, word_end_index: 2, footprint: 10, empty: false },
+          { word_start_index: 6, word_end_index: 8, footprint: 80, empty: false }
+        ],
+        footprints: [10, 80],
+        spread_keys: [0, 6],
+        stubs: { PageStrip: HeadingStripStub }
+      })
+
+      expect(pinnedBand(wrapper).height).toBe(10)
+
+      destination.value = 6
+      await nextTick()
+      expect(pinnedBand(wrapper)).toMatchObject({ height: 80, translation: 't2' })
+
+      destination.value = 0
+      await nextTick()
+      expect(pinnedBand(wrapper)).toMatchObject({ height: 10, translation: 't0' })
     })
   })
 

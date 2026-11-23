@@ -1,9 +1,13 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick } from 'vue'
+import { computed, defineComponent, h, nextTick, ref } from 'vue'
 import Admin from '@/views/admin/index.vue'
 
 const manageCapabilities = { value: false }
+const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
+const stub_layout_mode = ref('desktop')
+
+vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: vi.fn() }))
 
 vi.mock('@/composables/can', () => ({
   useCan: () => ({ manageCapabilities })
@@ -54,19 +58,45 @@ const PagedWindowStub = defineComponent({
   props: {
     title: String,
     pages: { type: Array, default: () => [] },
-    active: String,
+    groups: { type: Array, default: () => [] },
+    active: { type: String, default: null },
     scroll_body: { type: Boolean, default: undefined }
   },
-  emits: ['close', 'update:active'],
-  setup(props, { slots, emit }) {
+  emits: ['close', 'back', 'update:active'],
+  setup(props, { slots, emit, expose }) {
+    const displayed_page = computed(() => {
+      if (props.active !== null) return props.active
+      return stub_layout_mode.value === 'desktop' ? props.pages[0].value : 'directory'
+    })
+    expose({ layout_mode: computed(() => stub_layout_mode.value), displayed_page })
+
     return () =>
       h('div', { 'data-testid': 'admin-container', 'data-title': props.title }, [
         h('button', { 'data-testid': 'pw__close', onClick: () => emit('close') }, 'close'),
-        h(
-          'div',
-          { 'data-testid': 'pw__default' },
-          slots.default?.({ displayed_page: props.active })
-        )
+        h('button', { 'data-testid': 'pw__back', onClick: () => emit('back') }, 'back'),
+        displayed_page.value === 'directory'
+          ? h(
+              'div',
+              { 'data-testid': 'pw__directory' },
+              props.groups.flatMap((group) => [
+                h('h2', { 'data-testid': `pw__group-heading--${group.key}` }, group.heading),
+                ...group.entries.map((value) =>
+                  h(
+                    'button',
+                    {
+                      'data-testid': `pw__entry--${value}`,
+                      onClick: () => emit('update:active', value)
+                    },
+                    value
+                  )
+                )
+              ])
+            )
+          : h(
+              'div',
+              { 'data-testid': 'pw__default' },
+              slots.default?.({ displayed_page: displayed_page.value })
+            )
       ])
   }
 })
@@ -81,6 +111,8 @@ function mountAdmin() {
 
 beforeEach(() => {
   manageCapabilities.value = false
+  stub_layout_mode.value = 'desktop'
+  mockEmitSfx.mockClear()
 })
 
 describe('Admin — chrome', () => {
@@ -110,10 +142,10 @@ describe('Admin — chrome', () => {
     ])
   })
 
-  test('active_page starts on feedback and follows the v-model:active binding', async () => {
+  test('active_page starts unset and follows the v-model:active binding', async () => {
     const { wrapper } = mountAdmin()
     const pw = wrapper.findComponent(PagedWindowStub)
-    expect(pw.props('active')).toBe('feedback')
+    expect(pw.props('active')).toBe(null)
 
     pw.vm.$emit('update:active', 'other')
     await nextTick()
@@ -162,5 +194,57 @@ describe('Admin — content', () => {
 
     expect(wrapper.find('[data-testid="capabilities-page-stub"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="feedback-page-stub"]').exists()).toBe(false)
+  })
+})
+
+describe('Admin — directory navigation', () => {
+  function entryValues(wrapper) {
+    return wrapper
+      .findAll('[data-testid^="pw__entry--"]')
+      .map((entry) => entry.attributes('data-testid').replace('pw__entry--', ''))
+  }
+
+  test('desktop lands on the feedback page, not the directory', () => {
+    const { wrapper } = mountAdmin()
+    expect(wrapper.find('[data-testid="pw__directory"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="feedback-page-stub"]').exists()).toBe(true)
+  })
+
+  test('a non-desktop layout shows the directory under the Admin Tools group', () => {
+    stub_layout_mode.value = 'phone'
+    const { wrapper } = mountAdmin()
+    expect(wrapper.find('[data-testid="pw__group-heading--admin"]').text()).toBe('Admin Tools')
+    expect(entryValues(wrapper)).toEqual(['feedback', 'palette', 'roles'])
+    expect(wrapper.find('[data-testid="feedback-page-stub"]').exists()).toBe(false)
+  })
+
+  test('the directory lists capabilities for an admin with manageCapabilities', () => {
+    stub_layout_mode.value = 'phone'
+    manageCapabilities.value = true
+    const { wrapper } = mountAdmin()
+    expect(entryValues(wrapper)).toEqual(['feedback', 'capabilities', 'palette', 'roles'])
+  })
+
+  test('selecting a directory entry shows that page', async () => {
+    stub_layout_mode.value = 'phone'
+    const { wrapper } = mountAdmin()
+
+    await wrapper.find('[data-testid="pw__entry--palette"]').trigger('click')
+
+    expect(wrapper.find('[data-testid="palette-page-stub"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="pw__directory"]').exists()).toBe(false)
+  })
+
+  test('back returns to the directory and plays the ui.press sfx', async () => {
+    stub_layout_mode.value = 'phone'
+    const { wrapper } = mountAdmin()
+    await wrapper.find('[data-testid="pw__entry--roles"]').trigger('click')
+    mockEmitSfx.mockClear()
+
+    await wrapper.find('[data-testid="pw__back"]').trigger('click')
+
+    expect(wrapper.find('[data-testid="pw__directory"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="roles-page-stub"]').exists()).toBe(false)
+    expect(mockEmitSfx).toHaveBeenCalledWith('ui.press')
   })
 })

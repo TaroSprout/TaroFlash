@@ -1,12 +1,23 @@
-import { nextTick, onBeforeUnmount, onMounted, ref, toValue, watch } from 'vue'
-import type { MaybeRefOrGetter, Ref, ShallowRef } from 'vue'
+import {
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  toValue,
+  watch,
+  type MaybeRefOrGetter,
+  type Ref,
+  type ShallowRef
+} from 'vue'
 import { revealSnapshot, scaleSnapshot, takeSnapshot } from '@/utils/animations/reader-freeze'
+import { nextFrame } from '@/utils/next-frame'
 import type { ReaderPhase, ResizeStage } from './reader-phase'
 
 const SETTLE_MS = 300
 
 export type ResizeFreezeOptions = {
   viewport: Readonly<ShallowRef<HTMLElement | null>>
+  column_width: Readonly<Ref<number>>
   // The layers the snapshot copies: everything the reader shows over the viewport.
   layers: () => (HTMLElement | null | undefined)[]
   // The reader's phase: the snapshot reveals once a committed size stops settling.
@@ -27,7 +38,7 @@ export type ResizeFreeze = {
  * and re-measure in between are never seen.
  */
 export function useResizeFreeze(options: ResizeFreezeOptions): ResizeFreeze {
-  const { viewport, layers, phase } = options
+  const { viewport, column_width: reader_width, layers, phase } = options
 
   const viewport_width = ref(0)
   const viewport_height = ref(0)
@@ -67,7 +78,7 @@ export function useResizeFreeze(options: ResizeFreezeOptions): ResizeFreeze {
 
     if (!el) return
 
-    const w = el.clientWidth
+    const w = Math.round(reader_width.value)
     const h = el.clientHeight
 
     // While loading, the skeleton follows the size itself; a snapshot would freeze a blank page.
@@ -96,7 +107,7 @@ export function useResizeFreeze(options: ResizeFreezeOptions): ResizeFreeze {
 
     // Committed only after the render: until it, the old layout still reads as ready.
     await nextTick()
-    await new Promise((resolve) => requestAnimationFrame(resolve))
+    await nextFrame()
     if (settling === change) stage.value = 'committed'
   }
 
@@ -114,6 +125,8 @@ export function useResizeFreeze(options: ResizeFreezeOptions): ResizeFreeze {
     viewport_width.value = w
     viewport_height.value = h
   }
+
+  watch(reader_width, onResize)
 
   return { viewport_width, viewport_height, stage }
 }

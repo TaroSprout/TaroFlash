@@ -5,8 +5,9 @@ import { createApp } from 'vue'
 
 const { mockOpen } = vi.hoisted(() => ({ mockOpen: vi.fn() }))
 
-vi.mock('@/composables/settings/use-account-access-modal', () => ({
-  useAccountAccessModal: () => ({ open: mockOpen })
+vi.mock('@/overlay/modals', async (importOriginal) => ({
+  ...(await importOriginal()),
+  openModal: mockOpen
 }))
 
 import { useAccountAccessClick } from '@/views/settings/use-account-access-click'
@@ -40,10 +41,10 @@ beforeEach(() => {
 
 describe('useAccountAccessClick', () => {
   test('onAccountAccessClick opens the account-access modal and awaits its response', async () => {
-    mockOpen.mockReturnValueOnce({ response: Promise.resolve(undefined) })
+    mockOpen.mockResolvedValueOnce(undefined)
     const { onAccountAccessClick } = withSetup(() => useAccountAccessClick())
 
     await expect(onAccountAccessClick()).resolves.toBeUndefined()
-    expect(mockOpen).toHaveBeenCalledOnce()
+    expect(mockOpen).toHaveBeenCalledExactlyOnceWith('account-access')
   })
 })

@@ -31,8 +31,8 @@ vi.mock('@/utils/animations/deck-view/search-field', () => ({
   collapseSearchInput: mockCollapseSearchInput
 }))
 
-vi.mock('@/components/layout-kit/stage/use-stage-height', () => ({
-  useStageHeight: () => ({ driveWidth: mockDriveWidth })
+vi.mock('@/components/layout-kit/stage/use-stage-driver', () => ({
+  useStageDriver: () => ({ driveWidth: mockDriveWidth })
 }))
 
 // ── Imports ───────────────────────────────────────────────────────────────────

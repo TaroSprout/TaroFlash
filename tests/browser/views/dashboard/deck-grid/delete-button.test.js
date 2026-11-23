@@ -36,10 +36,11 @@ vi.mock('@/composables/deck/editor', async (importOriginal) => ({
   })
 }))
 
-vi.mock('@/composables/ui/media-query', () => ({
+vi.mock('@/platform/media-query', () => ({
   // fine pointer — staged-tap fires the press action immediately, no
   // animation timing to advance in the test
-  useMatchMedia: () => ref(false)
+  useMatchMedia: () => ref(false),
+  useMediaQuery: () => ref(false)
 }))
 
 vi.mock('gsap', () => {

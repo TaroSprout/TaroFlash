@@ -17,14 +17,14 @@ import { emitSfx } from '@/sfx/bus'
 import { clearPersistedSession } from '@/composables/study-session'
 import { provideStudySessionController } from './composables/session-controller'
 import { providePrimedGrade } from './session-studying/card/primed-grade-context'
-import { useOverlayContext } from '@/composables/overlay/overlay-context'
+import { useLayerContext } from '@/overlay'
 
 const { deck_ids } = defineProps<{
   deck_ids: number[]
 }>()
 
 const { t } = useI18n()
-const { close, onCloseRequest } = useOverlayContext()
+const { close, onCloseRequest } = useLayerContext()
 
 const {
   state,
@@ -133,7 +133,6 @@ onCloseRequest(() => {
 
 /** Early close (close button / backdrop / esc before any review). */
 function onClosed() {
-  emitSfx('dialog.close')
   clearPersistedSession()
   close()
 }

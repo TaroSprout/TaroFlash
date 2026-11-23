@@ -33,16 +33,13 @@ vi.mock('gsap', () => ({
 }))
 
 import { popScrimReveal } from '@/utils/animations/scrim-reveal'
+import { sizedEl } from '@tests/helpers/sized-el'
 
 beforeEach(() => {
   timelines.length = 0
 })
 
-function el(scrollHeight = 200) {
-  const node = document.createElement('div')
-  Object.defineProperty(node, 'scrollHeight', { value: scrollHeight, configurable: true })
-  return node
-}
+const el = (scroll_height = 200) => sizedEl(scroll_height, 'scrollHeight')
 
 function deferredDriveHeight() {
   let resolve
@@ -120,7 +117,11 @@ describe('popScrimReveal — driveHeight wiring', () => {
 
     popScrimReveal(el(), el(), fields, true, { collapse: true, driveHeight })
 
-    expect(driveHeight).toHaveBeenCalledWith(240, { duration: 0.32, ease: 'power2.inOut' })
+    expect(driveHeight).toHaveBeenCalledWith(240, {
+      duration: 0.32,
+      ease: 'power2.inOut',
+      handBack: true
+    })
   })
 
   test('collapse + driveHeight + revealed=false drives down to 0', () => {
@@ -129,15 +130,18 @@ describe('popScrimReveal — driveHeight wiring', () => {
 
     popScrimReveal(el(), el(), fields, false, { collapse: true, driveHeight })
 
-    expect(driveHeight).toHaveBeenCalledWith(0, { duration: 0.32, ease: 'power2.inOut' })
+    expect(driveHeight).toHaveBeenCalledWith(0, {
+      duration: 0.32,
+      ease: 'power2.inOut',
+      handBack: true
+    })
   })
 
-  test('collapse: true but no driveHeight returns the timeline early without driving height', () => {
+  test('collapse: true with no driveHeight returns the timeline', () => {
     const fields = el(240)
     const tl_returned = popScrimReveal(el(), el(), fields, true, { collapse: true })
 
     expect(tl_returned).toBe(timelines[0])
-    expect(timelines[0].calls.fromTo).toHaveLength(1)
   })
 
   test('collapse: false with driveHeight present never calls driveHeight', () => {
@@ -163,36 +167,16 @@ describe('popScrimReveal — reveal target measured off content', () => {
 
     popScrimReveal(el(), el(), fields, true, { collapse: true, driveHeight, content })
 
-    expect(driveHeight).toHaveBeenCalledWith(300, { duration: 0.32, ease: 'power2.inOut' })
-  })
-
-  test('regression guard: content keeps its natural height while fields is clamped to the max-md:h-0 shrink', () => {
-    const fields = el(0)
-    const content = el(350)
-    const { driveHeight } = deferredDriveHeight()
-
-    popScrimReveal(el(), el(), fields, true, { collapse: true, driveHeight, content })
-
-    expect(driveHeight).toHaveBeenCalledWith(350, { duration: 0.32, ease: 'power2.inOut' })
-  })
-
-  test('falls back to fields.scrollHeight when no content option is passed', () => {
-    const fields = el(240)
-    const { driveHeight } = deferredDriveHeight()
-
-    popScrimReveal(el(), el(), fields, true, { collapse: true, driveHeight })
-
-    expect(driveHeight).toHaveBeenCalledWith(240, { duration: 0.32, ease: 'power2.inOut' })
+    expect(driveHeight).toHaveBeenCalledWith(300, {
+      duration: 0.32,
+      ease: 'power2.inOut',
+      handBack: true
+    })
   })
 })
 
-// ── settled cleanup, live vs superseded ───────────────────────────
-// A change's settled promise clears the inline height it left behind — but
-// only when it's still the live change for that element. A change superseded
-// by a later call must not stomp the newer tween's inline height.
-
-describe('popScrimReveal — settled cleanup clears the live change only', () => {
-  test('the live change clears fields.style.height once settled resolves', async () => {
+describe('popScrimReveal — height hand-back', () => {
+  test('does not clear the inline height itself once the driver settles', async () => {
     const fields = el(240)
     fields.style.height = '120px'
     const { driveHeight, resolve } = deferredDriveHeight()
@@ -201,39 +185,6 @@ describe('popScrimReveal — settled cleanup clears the live change only', () =>
     resolve()
     await flushPromises()
 
-    expect(fields.style.height).toBe('')
-  })
-
-  test('the live change clears fields.style.height once settled, even when a content option was passed', async () => {
-    const fields = el(0)
-    const content = el(350)
-    fields.style.height = '120px'
-    const { driveHeight, resolve } = deferredDriveHeight()
-
-    popScrimReveal(el(), el(), fields, true, { collapse: true, driveHeight, content })
-    resolve()
-    await flushPromises()
-
-    expect(fields.style.height).toBe('')
-  })
-
-  test('a superseded change settling does not clear the live tween height, but the live one does once it settles', async () => {
-    const fields = el(240)
-    const first = deferredDriveHeight()
-    const second = deferredDriveHeight()
-
-    popScrimReveal(el(), el(), fields, true, { collapse: true, driveHeight: first.driveHeight })
-    popScrimReveal(el(), el(), fields, false, { collapse: true, driveHeight: second.driveHeight })
-
-    fields.style.height = '77px'
-    first.resolve()
-    await flushPromises()
-
-    expect(fields.style.height).toBe('77px')
-
-    second.resolve()
-    await flushPromises()
-
-    expect(fields.style.height).toBe('')
+    expect(fields.style.height).toBe('120px')
   })
 })

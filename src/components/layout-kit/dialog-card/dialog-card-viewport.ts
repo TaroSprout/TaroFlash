@@ -1,15 +1,16 @@
 import { computed, inject, provide, type ComputedRef, type InjectionKey } from 'vue'
-import { useMatchMedia } from '@/composables/ui'
+import { useLayerContext } from '@/overlay'
 
 export type DialogCardViewport = 'mobile' | 'desktop'
 
 export const dialogCardViewportKey: InjectionKey<ComputedRef<DialogCardViewport>> =
   Symbol('dialog-card.viewport')
 
-/** Compute and provide the dialog-card's viewport mode from a full-bleed match-media query string. */
-export function provideDialogCardViewport(query: string) {
-  const is_mobile = useMatchMedia(query)
-  const viewport = computed<DialogCardViewport>(() => (is_mobile.value ? 'mobile' : 'desktop'))
+export function provideDialogCardViewport() {
+  const { placement } = useLayerContext()
+  const viewport = computed<DialogCardViewport>(() =>
+    placement.value === 'sheet' ? 'mobile' : 'desktop'
+  )
 
   provide(dialogCardViewportKey, viewport)
 
