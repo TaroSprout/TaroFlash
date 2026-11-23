@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import DeckShell from './deck-shell.vue'
+import SidebarLayout from '@/components/layout-kit/sidebar-layout.vue'
 import DeckHeroSkeleton from './deck-hero/skeleton.vue'
 import CardGridSkeleton from './card-grid/skeleton.vue'
 import { onMounted, onUnmounted } from 'vue'
@@ -10,11 +10,9 @@ onUnmounted(() => (document.documentElement.style.overflow = ''))
 
 <template>
   <section data-testid="deck-skeleton" class="h-full pt-(--page-pt) pb-24">
-    <deck-shell>
-      <template #hero>
-        <deck-hero-skeleton
-          class="relative z-30 side-dock:max-content-mxl:ml-(--content-padding) content-mxl:sticky content-mxl:top-[calc(var(--header-height)+--spacing(6))]"
-        />
+    <sidebar-layout>
+      <template #sidebar>
+        <deck-hero-skeleton class="side-dock:max-content-msm:pl-(--content-padding)" />
       </template>
 
       <template #main>
@@ -24,6 +22,6 @@ onUnmounted(() => (document.documentElement.style.overflow = ''))
           <card-grid-skeleton />
         </div>
       </template>
-    </deck-shell>
+    </sidebar-layout>
   </section>
 </template>

@@ -32,7 +32,7 @@ const { answer } = useLayoutContext()
 const { is_searching } = inject(cardSearchKey)!
 const { newCard } = inject(cardEditorKey)!
 
-const has_sidebar = useColumnWidth('content').atLeast('--column-content-mxl')
+const has_sidebar = useColumnWidth('content').atLeast('--column-content-msm')
 
 // Either mode turns the button into a yellow "stop …" toggle.
 const is_active_mode = computed(() => menu.is_editing.value || menu.is_rearranging.value)
@@ -50,7 +50,7 @@ const edit_label = computed(() => {
 </script>
 
 <template>
-  <div data-testid="deck-hero__actions" class="w-full flex flex-row content-mxl:flex-col gap-2">
+  <div data-testid="deck-hero__actions" class="w-full flex flex-row content-msm:flex-col gap-2">
     <div
       v-if="!has_sidebar"
       data-testid="deck-hero__mobile-actions"
@@ -98,7 +98,7 @@ const edit_label = computed(() => {
       v-if="has_sidebar"
       ref="edit_action"
       data-testid="deck-hero__edit-action"
-      class="shrink-0 content-mxl:w-full"
+      class="shrink-0 content-msm:w-full"
     >
       <ui-dropdown-button
         data-testid="overview-panel__settings-button"

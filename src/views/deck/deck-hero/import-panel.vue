@@ -12,7 +12,7 @@ const { t } = useI18n()
 
 const draft = inject(cardImportKey)!
 
-const has_sidebar = useColumnWidth('content').atLeast('--column-content-mxl')
+const has_sidebar = useColumnWidth('content').atLeast('--column-content-msm')
 
 const layout_options = computed<{ value: CardImportLayout; label: string }[]>(() => [
   { value: 'grid', label: t('deck-view.card-import.layout.grid') },
