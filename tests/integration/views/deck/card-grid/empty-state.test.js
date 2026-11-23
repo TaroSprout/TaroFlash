@@ -1,26 +1,12 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h } from 'vue'
 import CardGridEmpty from '@/views/deck/card-grid/empty-state.vue'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-editor'
 
 // ── Module-level mocks ────────────────────────────────────────────────────────
-
-const { roomy, atLeastMock, useColumnWidthMock } = vi.hoisted(() => {
-  const atLeastMock = vi.fn()
-  return {
-    roomy: { value: null },
-    atLeastMock,
-    useColumnWidthMock: vi.fn(() => ({ atLeast: atLeastMock }))
-  }
-})
-
-vi.mock('@/layout-context/column-width', () => ({
-  useColumnWidth: useColumnWidthMock,
-  provideColumn: vi.fn()
-}))
 
 const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { value: null } }))
 vi.mock('@/layout-context/context', async (importOriginal) => ({
@@ -37,7 +23,6 @@ const CardGridSkeletonStub = defineComponent({
   name: 'CardGridSkeleton',
   props: {
     shimmer: { type: Boolean, default: true },
-    size: String,
     count: Number
   },
   setup(props) {
@@ -45,7 +30,6 @@ const CardGridSkeletonStub = defineComponent({
       h('div', {
         'data-testid': 'card-grid-skeleton-stub',
         'data-shimmer': String(props.shimmer),
-        'data-size': props.size,
         'data-count': String(props.count)
       })
   }
@@ -111,16 +95,8 @@ function makeMobileEditor({ openNewCard } = {}) {
   return { openNewCard: openNewCard ?? vi.fn() }
 }
 
-function mount({
-  editor,
-  mobileEditor,
-  isCompact = false,
-  isMobile = false,
-  props = {},
-  shell
-} = {}) {
+function mount({ editor, mobileEditor, isMobile = false, props = {}, shell } = {}) {
   layoutAnswer.value = { layout_mode: isMobile ? 'bottom-dock' : 'side-dock' }
-  roomy.value = ref(!isCompact)
 
   const provide = {
     [cardEditorKey]: editor ?? makeEditor(),
@@ -144,13 +120,6 @@ function mount({
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
-  beforeEach(() => {
-    roomy.value = ref(true)
-    atLeastMock.mockReset()
-    atLeastMock.mockImplementation(() => roomy.value)
-    useColumnWidthMock.mockClear()
-  })
-
   // ── Structure / testids ─────────────────────────────────────
 
   test('renders card-grid-empty root', () => {
@@ -190,18 +159,6 @@ describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
     const wrapper = mount()
     const skeleton = wrapper.find('[data-testid="card-grid-skeleton-stub"]')
     expect(skeleton.attributes('data-count')).toBe('24')
-  })
-
-  test('skeleton has size="md" on wider screens (isCompact=false)', () => {
-    const wrapper = mount({ isCompact: false })
-    const skeleton = wrapper.find('[data-testid="card-grid-skeleton-stub"]')
-    expect(skeleton.attributes('data-size')).toBe('md')
-  })
-
-  test('skeleton has size="base" on narrow screens (isCompact=true)', () => {
-    const wrapper = mount({ isCompact: true })
-    const skeleton = wrapper.find('[data-testid="card-grid-skeleton-stub"]')
-    expect(skeleton.attributes('data-size')).toBe('base')
   })
 
   // ── create button — desktop vs mobile ────────────────────────
@@ -264,11 +221,6 @@ describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
     ).resolves.not.toThrow()
   })
 
-  // ── heading uses i18n key ────────────────────────────────────
-  // Browser tests load real i18n (setup-browser.js). We assert the element
-  // exists and contains non-empty translated text — this confirms the key
-  // is wired without hard-coding the English value.
-
   test('message element is non-empty (i18n key deck-view.empty-state.heading is wired)', () => {
     const wrapper = mount()
     const msg = wrapper.find('[data-testid="card-grid-empty__message"]')
@@ -282,32 +234,6 @@ describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
     const icon = wrapper.find('[data-testid="ui-icon-stub"]')
     expect(icon.exists()).toBe(true)
     expect(icon.attributes('data-src')).toBe('card-deck')
-  })
-
-  test('reads the injected content column against the sm token to detect a compact layout', () => {
-    mount()
-    expect(useColumnWidthMock).toHaveBeenCalledWith('content')
-    expect(atLeastMock).toHaveBeenCalledWith('--column-content-sm')
-  })
-
-  test('the skeleton follows the column when it crosses the sm token', async () => {
-    const wrapper = mount()
-    roomy.value.value = false
-    await nextTick()
-    expect(wrapper.find('[data-testid="card-grid-skeleton-stub"]').attributes('data-size')).toBe(
-      'base'
-    )
-  })
-
-  // ── New prop surface (icon/message/show_button/size) ────────
-
-  test('defaults are unchanged: card-deck icon, default heading, create button shown, viewport-derived size', () => {
-    const wrapper = mount()
-    expect(wrapper.find('[data-testid="ui-icon-stub"]').attributes('data-src')).toBe('card-deck')
-    expect(wrapper.find('[data-testid="card-grid-empty__create-button"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="card-grid-skeleton-stub"]').attributes('data-size')).toBe(
-      'md'
-    )
   })
 
   test('renders the icon the import pane asks for', () => {
@@ -326,12 +252,5 @@ describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
     const wrapper = mount({ props: { show_button: false } })
     expect(wrapper.find('[data-testid="card-grid-empty__create-button"]').exists()).toBe(false)
     expect(wrapper.findComponent({ name: 'UiDropdownButton' }).exists()).toBe(false)
-  })
-
-  test('an explicit size overrides the viewport-derived skeleton size', () => {
-    const wrapper = mount({ props: { size: 'base' }, isCompact: false })
-    expect(wrapper.find('[data-testid="card-grid-skeleton-stub"]').attributes('data-size')).toBe(
-      'base'
-    )
   })
 })

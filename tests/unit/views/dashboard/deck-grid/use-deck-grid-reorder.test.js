@@ -12,18 +12,6 @@ if (!globalThis.PointerEvent) {
   }
 }
 
-// jsdom does not implement ResizeObserver. Captures the most recently created
-// instance's callback so tests can simulate a resize by invoking it directly.
-let last_resize_observer_callback
-class ResizeObserverStub {
-  constructor(callback) {
-    last_resize_observer_callback = callback
-  }
-  observe() {}
-  disconnect() {}
-}
-globalThis.ResizeObserver = ResizeObserverStub
-
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
 const {
@@ -104,6 +92,15 @@ function pointerEvent(type, opts = {}) {
   return new PointerEvent(type, { bubbles: true, cancelable: true, ...opts })
 }
 
+function makeGrid() {
+  const el = document.createElement('div')
+  el.style.gridTemplateColumns = '192px 192px 192px'
+  el.style.columnGap = '12px'
+  el.style.rowGap = '12px'
+  document.body.appendChild(el)
+  return el
+}
+
 let app
 
 beforeEach(() => {
@@ -112,31 +109,25 @@ beforeEach(() => {
   liftListItemMock.mockClear()
   dropListItemMock.mockClear()
   reorderDragState.captured_opts = null
-  // useDeckGrid's cell_width reads --card-w-<token> off the document root via
-  // cardWidthPx() — jsdom won't resolve the real Tailwind theme vars.
-  document.documentElement.style.setProperty('--card-w-sm', '192px')
-  document.documentElement.style.setProperty('--card-w-xs', '172px')
 })
 
 afterEach(() => {
   app?.unmount()
   app = null
-  document.documentElement.style.removeProperty('--card-w-sm')
-  document.documentElement.style.removeProperty('--card-w-xs')
+  document.body.replaceChildren()
 })
 
 // ── reorderDeck (the onReorder callback wired into useReorderDrag) ────────────
 
 describe('useDeckGridReorder — reorderDeck (via the captured onReorder callback)', () => {
   test('resolves the anchor from the list-without-the-dragged-deck and calls moveDeck mutateAsync', () => {
-    const container_el = ref(document.createElement('div'))
+    const grid_el = ref(makeGrid())
     const decks = [deck(1), deck(2), deck(3)]
     ;({ app } = withSetup(() =>
       useDeckGridReorder(
-        container_el,
+        () => grid_el.value,
         () => decks,
-        () => true,
-        () => 'sm'
+        () => true
       )
     ))
 
@@ -146,14 +137,13 @@ describe('useDeckGridReorder — reorderDeck (via the captured onReorder callbac
   })
 
   test('is a no-op when the dragged deck has no id (e.g. a placeholder)', () => {
-    const container_el = ref(document.createElement('div'))
+    const grid_el = ref(makeGrid())
     const decks = [{ title: 'no id' }, deck(2)]
     ;({ app } = withSetup(() =>
       useDeckGridReorder(
-        container_el,
+        () => grid_el.value,
         () => decks,
-        () => true,
-        () => 'sm'
+        () => true
       )
     ))
 
@@ -164,14 +154,13 @@ describe('useDeckGridReorder — reorderDeck (via the captured onReorder callbac
 
   test('is a no-op when resolveReorderAnchor cannot find a persisted neighbour', () => {
     // Single deck — after removing the dragged deck, "without" is empty.
-    const container_el = ref(document.createElement('div'))
+    const grid_el = ref(makeGrid())
     const decks = [deck(1)]
     ;({ app } = withSetup(() =>
       useDeckGridReorder(
-        container_el,
+        () => grid_el.value,
         () => decks,
-        () => true,
-        () => 'sm'
+        () => true
       )
     ))
 
@@ -182,14 +171,13 @@ describe('useDeckGridReorder — reorderDeck (via the captured onReorder callbac
 
   test('shows a warning toast when the mutation rejects', async () => {
     mutateAsyncMock.mockRejectedValueOnce(new Error('network'))
-    const container_el = ref(document.createElement('div'))
+    const grid_el = ref(makeGrid())
     const decks = [deck(1), deck(2)]
     ;({ app } = withSetup(() =>
       useDeckGridReorder(
-        container_el,
+        () => grid_el.value,
         () => decks,
-        () => true,
-        () => 'sm'
+        () => true
       )
     ))
 
@@ -205,14 +193,13 @@ describe('useDeckGridReorder — reorderDeck (via the captured onReorder callbac
 
 describe('useDeckGridReorder — dragTransform', () => {
   test('builds a translate() string from the reorder engine offset', () => {
-    const container_el = ref(document.createElement('div'))
+    const grid_el = ref(makeGrid())
     let reorder
     ;({ app, result: reorder } = withSetup(() =>
       useDeckGridReorder(
-        container_el,
+        () => grid_el.value,
         () => [deck(1)],
-        () => true,
-        () => 'sm'
+        () => true
       )
     ))
 
@@ -222,14 +209,13 @@ describe('useDeckGridReorder — dragTransform', () => {
 
 describe('useDeckGridReorder — jiggleStyle', () => {
   test('varies delay and duration CSS custom properties per index', () => {
-    const container_el = ref(document.createElement('div'))
+    const grid_el = ref(makeGrid())
     let reorder
     ;({ app, result: reorder } = withSetup(() =>
       useDeckGridReorder(
-        container_el,
+        () => grid_el.value,
         () => [deck(1)],
-        () => true,
-        () => 'sm'
+        () => true
       )
     ))
 
@@ -240,14 +226,13 @@ describe('useDeckGridReorder — jiggleStyle', () => {
   })
 
   test('sets a lighter --jiggle-rotation than the deck-view card grid default', () => {
-    const container_el = ref(document.createElement('div'))
+    const grid_el = ref(makeGrid())
     let reorder
     ;({ app, result: reorder } = withSetup(() =>
       useDeckGridReorder(
-        container_el,
+        () => grid_el.value,
         () => [deck(1)],
-        () => true,
-        () => 'sm'
+        () => true
       )
     ))
 
@@ -259,15 +244,14 @@ describe('useDeckGridReorder — jiggleStyle', () => {
 
 describe('useDeckGridReorder — onItemPointerdown', () => {
   test('is a no-op when not editing', () => {
-    const container_el = ref(document.createElement('div'))
+    const grid_el = ref(makeGrid())
     let reorder
     let editing = false
     ;({ app, result: reorder } = withSetup(() =>
       useDeckGridReorder(
-        container_el,
+        () => grid_el.value,
         () => [deck(1)],
-        () => editing,
-        () => 'sm'
+        () => editing
       )
     ))
 
@@ -276,7 +260,7 @@ describe('useDeckGridReorder — onItemPointerdown', () => {
   })
 
   test('a mouse pointerdown begins the drag immediately (start is called on the drag engine)', () => {
-    const container_el = ref(document.createElement('div'))
+    const grid_el = ref(makeGrid())
     const item_el = document.createElement('div')
     item_el.dataset.testid = 'deck-grid__item'
     const thumb_el = document.createElement('div')
@@ -287,10 +271,9 @@ describe('useDeckGridReorder — onItemPointerdown', () => {
     let reorder
     ;({ app, result: reorder } = withSetup(() =>
       useDeckGridReorder(
-        container_el,
+        () => grid_el.value,
         () => [deck(1)],
-        () => true,
-        () => 'sm'
+        () => true
       )
     ))
 
@@ -306,14 +289,13 @@ describe('useDeckGridReorder — onItemPointerdown', () => {
   })
 
   test('does not lift anything when the pointerdown target has no matching deck-grid__item ancestor', () => {
-    const container_el = ref(document.createElement('div'))
+    const grid_el = ref(makeGrid())
     let reorder
     ;({ app, result: reorder } = withSetup(() =>
       useDeckGridReorder(
-        container_el,
+        () => grid_el.value,
         () => [deck(1)],
-        () => true,
-        () => 'sm'
+        () => true
       )
     ))
 
@@ -325,14 +307,13 @@ describe('useDeckGridReorder — onItemPointerdown', () => {
   })
 
   test('a touch pointerdown does not begin the drag before the hold elapses', () => {
-    const container_el = ref(document.createElement('div'))
+    const grid_el = ref(makeGrid())
     let reorder
     ;({ app, result: reorder } = withSetup(() =>
       useDeckGridReorder(
-        container_el,
+        () => grid_el.value,
         () => [deck(1)],
-        () => true,
-        () => 'sm'
+        () => true
       )
     ))
 
@@ -345,7 +326,7 @@ describe('useDeckGridReorder — onItemPointerdown', () => {
 
   test('a touch hold that elapses without moving begins the drag', () => {
     vi.useFakeTimers()
-    const container_el = ref(document.createElement('div'))
+    const grid_el = ref(makeGrid())
     const item_el = document.createElement('div')
     item_el.dataset.testid = 'deck-grid__item'
     const thumb_el = document.createElement('div')
@@ -356,10 +337,9 @@ describe('useDeckGridReorder — onItemPointerdown', () => {
     let reorder
     ;({ app, result: reorder } = withSetup(() =>
       useDeckGridReorder(
-        container_el,
+        () => grid_el.value,
         () => [deck(1)],
-        () => true,
-        () => 'sm'
+        () => true
       )
     ))
 
@@ -378,14 +358,13 @@ describe('useDeckGridReorder — onItemPointerdown', () => {
 
   test('moving the finger past the hold tolerance cancels the pending hold', () => {
     vi.useFakeTimers()
-    const container_el = ref(document.createElement('div'))
+    const grid_el = ref(makeGrid())
     let reorder
     ;({ app, result: reorder } = withSetup(() =>
       useDeckGridReorder(
-        container_el,
+        () => grid_el.value,
         () => [deck(1)],
-        () => true,
-        () => 'sm'
+        () => true
       )
     ))
 
@@ -403,110 +382,22 @@ describe('useDeckGridReorder — onItemPointerdown', () => {
   })
 })
 
-// ── measured / geometry passthrough ────────────────────────────────────────────
-
 describe('useDeckGridReorder — geometry passed to the drag engine', () => {
-  test('row_count includes the trailing new-deck tile in its item count', () => {
-    const container_el = ref(document.createElement('div'))
-    let reorder
-    ;({ app, result: reorder } = withSetup(() =>
-      useDeckGridReorder(
-        container_el,
-        () => [deck(1), deck(2)],
-        () => true,
-        () => 'sm'
-      )
-    ))
-
-    last_resize_observer_callback([{ contentRect: { width: 620 } }])
-
-    // 2 decks + 1 trailing new-deck tile = 3 items, 3 columns fit at 620px → 1 row
-    expect(reorder.row_count.value).toBe(1)
-  })
-
-  test('geometry.idealIndex maps a horizontal drag delta to a fractional column offset', () => {
-    const container_el = ref(document.createElement('div'))
+  test('geometry.position places an index at its column and row pitch offset', () => {
+    const grid_el = ref(makeGrid())
     ;({ app } = withSetup(() =>
       useDeckGridReorder(
-        container_el,
-        () => [deck(1), deck(2), deck(3)],
-        () => true,
-        () => 'sm'
-      )
-    ))
-
-    last_resize_observer_callback([{ contentRect: { width: 620 } }])
-
-    const { idealIndex } = reorderDragState.captured_opts.geometry
-    // 3 columns fit at 620px (cell_width 192 + gap 12 = 204px/slot). Dragging
-    // from index 0 by exactly one cell+gap width to the right lands on
-    // column 1 of the same row.
-    expect(idealIndex(0, 204, 0)).toBeCloseTo(1)
-  })
-
-  test('geometry.position delegates to itemPosition', () => {
-    const container_el = ref(document.createElement('div'))
-    ;({ app } = withSetup(() =>
-      useDeckGridReorder(
-        container_el,
+        () => grid_el.value,
         () => [deck(1), deck(2)],
-        () => true,
-        () => 'sm'
+        () => true
       )
     ))
 
-    expect(reorderDragState.captured_opts.geometry.position).toBeInstanceOf(Function)
-  })
-})
-
-describe('useDeckGridReorder — measured', () => {
-  test('is false until the container has been measured (width > 0)', () => {
-    const container_el = ref(document.createElement('div'))
-    let reorder
-    ;({ app, result: reorder } = withSetup(() =>
-      useDeckGridReorder(
-        container_el,
-        () => [deck(1)],
-        () => true,
-        () => 'sm'
-      )
-    ))
-
-    expect(reorder.measured.value).toBe(false)
-  })
-
-  test('becomes true once the resize observer reports a non-zero width', () => {
-    const container_el = ref(document.createElement('div'))
-    let reorder
-    ;({ app, result: reorder } = withSetup(() =>
-      useDeckGridReorder(
-        container_el,
-        () => [deck(1)],
-        () => true,
-        () => 'sm'
-      )
-    ))
-
-    last_resize_observer_callback([{ contentRect: { width: 620 } }])
-
-    expect(reorder.measured.value).toBe(true)
-    expect(reorder.cell_width.value).toBe(192)
-  })
-
-  test('ignores a resize entry callback fired with no entry', () => {
-    const container_el = ref(document.createElement('div'))
-    let reorder
-    ;({ app, result: reorder } = withSetup(() =>
-      useDeckGridReorder(
-        container_el,
-        () => [deck(1)],
-        () => true,
-        () => 'sm'
-      )
-    ))
-
-    expect(() => last_resize_observer_callback([])).not.toThrow()
-    expect(reorder.measured.value).toBe(false)
+    const { position } = reorderDragState.captured_opts.geometry
+    expect(position(1)).toEqual({ x: 204, y: 0 })
+    const { x, y } = position(4)
+    expect(x).toBe(204)
+    expect(y).toBeCloseTo(231.4286, 4)
   })
 })
 
@@ -514,7 +405,7 @@ describe('useDeckGridReorder — measured', () => {
 
 describe('useDeckGridReorder — settling the lifted card on drag end', () => {
   test('drops the lifted card once dragging_index returns to null', async () => {
-    const container_el = ref(document.createElement('div'))
+    const grid_el = ref(makeGrid())
     const item_el = document.createElement('div')
     item_el.dataset.testid = 'deck-grid__item'
     const thumb_el = document.createElement('div')
@@ -525,10 +416,9 @@ describe('useDeckGridReorder — settling the lifted card on drag end', () => {
     let reorder
     ;({ app, result: reorder } = withSetup(() =>
       useDeckGridReorder(
-        container_el,
+        () => grid_el.value,
         () => [deck(1), deck(2)],
-        () => true,
-        () => 'sm'
+        () => true
       )
     ))
 

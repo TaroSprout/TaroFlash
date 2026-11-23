@@ -8,9 +8,3 @@ export { useImageDropzone, type ImageFileError } from './image-dropzone'
 export { useCardImageGate } from './image-gate'
 export { useImageReveal } from './image-reveal'
 export { useCardLimitGate } from './limit-gate'
-export {
-  useCardGrid,
-  useCardGridAlign,
-  type CardGridSize,
-  type CardGridAlign
-} from './use-card-grid'

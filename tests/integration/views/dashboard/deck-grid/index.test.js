@@ -1,6 +1,7 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { TransitionGroup, defineComponent, h, nextTick, ref } from 'vue'
+import { popDeckOut } from '@/utils/animations/deck-grid'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -19,10 +20,6 @@ const isMatchMediaRef = ref(true)
 // without exercising the engine itself (that's use-deck-grid-reorder.test.js).
 // Created at module level (not inside vi.hoisted) so Vue's ref() is available.
 const reorderState = {
-  measured: ref(true),
-  row_count: ref(2),
-  row_pitch: ref(300),
-  cell_width: ref(192),
   dragging_index: ref(null)
 }
 
@@ -55,11 +52,6 @@ vi.mock('@/utils/animations/deck-grid', () => ({
 // test only needs to confirm the template wires its return values through.
 vi.mock('@/views/dashboard/deck-grid/use-deck-grid-reorder', () => ({
   useDeckGridReorder: () => ({
-    cell_width: reorderState.cell_width,
-    measured: reorderState.measured,
-    row_count: reorderState.row_count,
-    row_pitch: reorderState.row_pitch,
-    itemPosition: (index) => ({ x: index * 10, y: index * 20 }),
     dragging_index: reorderState.dragging_index,
     shouldTransition: () => false,
     dragTransform: () => 'translate(0px, 0px)',
@@ -72,7 +64,7 @@ vi.mock('@/views/dashboard/deck-grid/use-deck-grid-reorder', () => ({
 
 const DeckGridItemStub = defineComponent({
   name: 'DeckGridItem',
-  props: ['deck', 'size', 'rearranging', 'dragging', 'locked', 'pending'],
+  props: ['deck', 'rearranging', 'dragging', 'locked', 'pending'],
   emits: ['press', 'rearrange'],
   setup(props, { emit }) {
     return () =>
@@ -90,7 +82,7 @@ const DeckGridItemStub = defineComponent({
 
 const NewDeckCardStub = defineComponent({
   name: 'NewDeckCard',
-  props: ['size', 'disabled'],
+  props: ['disabled'],
   emits: ['press'],
   setup(props, { emit }) {
     return () =>
@@ -127,11 +119,12 @@ beforeEach(() => {
   vi.clearAllMocks()
   creatingDeckRef.value = false
   createNewDeckMock.mockResolvedValue(undefined)
-  reorderState.measured.value = true
-  reorderState.row_count.value = 2
-  reorderState.row_pitch.value = 300
-  reorderState.cell_width.value = 192
   reorderState.dragging_index.value = null
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
 describe('DeckGrid — renders one item per deck plus the new-deck-card last', () => {
@@ -271,61 +264,78 @@ describe('DeckGrid — editing mode forwards rearranging/dragging to each item',
   })
 })
 
+function moveClassOf(wrapper) {
+  return wrapper.findComponent(TransitionGroup).props('moveClass')
+}
+
 describe('DeckGrid — reflow transition', () => {
-  test('does not apply the transition class on the initial decks.length change from mount', async () => {
+  test('applies no move class on the initial decks.length change from mount', async () => {
     const wrapper = mount([])
     await wrapper.setProps({ decks: [makeDeck(1)] })
-    expect(wrapper.find('[data-testid="deck-grid__item"]').classes()).not.toContain(
-      'transition-transform'
-    )
+    expect(moveClassOf(wrapper)).toBeUndefined()
   })
 
-  test('applies the transition class on a genuine subsequent decks.length change (create/delete)', async () => {
+  test('applies a move class on a genuine subsequent decks.length change (create/delete)', async () => {
     const wrapper = mount([makeDeck(1)])
-    // First length change after mount is the skipped "initial load" firing.
     await wrapper.setProps({ decks: [makeDeck(1), makeDeck(2)] })
-    // Second length change is a real reflow (e.g. a delete).
-    await wrapper.setProps({ decks: [makeDeck(2)] })
-    expect(wrapper.find('[data-testid="deck-grid__item"]').classes()).toContain(
-      'transition-transform'
-    )
+    expect(moveClassOf(wrapper)).toBeTruthy()
   })
 
-  test('clears the transition class once REFLOW_TRANSITION_DURATION elapses', async () => {
+  test('clears the move class once the reflow duration elapses', async () => {
     vi.useFakeTimers()
     const wrapper = mount([makeDeck(1)])
     await wrapper.setProps({ decks: [makeDeck(1), makeDeck(2)] })
-    await wrapper.setProps({ decks: [makeDeck(2)] })
-    expect(wrapper.find('[data-testid="deck-grid__item"]').classes()).toContain(
-      'transition-transform'
-    )
+    expect(moveClassOf(wrapper)).toBeTruthy()
 
     vi.advanceTimersByTime(200)
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
-    expect(wrapper.find('[data-testid="deck-grid__item"]').classes()).not.toContain(
-      'transition-transform'
-    )
-    vi.useRealTimers()
+    expect(moveClassOf(wrapper)).toBeUndefined()
   })
 
-  test('does not apply the transition class for a same-length reorder (drag-drop resort)', async () => {
+  test('applies no move class for a same-length reorder (drag-drop resort)', async () => {
     const wrapper = mount([makeDeck(1), makeDeck(2)])
-    // Same length, different order — the reflow watcher is keyed off
-    // decks.length only, so this change must not fire it at all.
     await wrapper.setProps({ decks: [makeDeck(2), makeDeck(1)] })
-    const items = wrapper.findAll('[data-testid="deck-grid__item"]')
-    expect(items.every((i) => !i.classes().includes('transition-transform'))).toBe(true)
+    expect(moveClassOf(wrapper)).toBeUndefined()
   })
 
   test('does not key reflow off reorder.dragging_index becoming null', async () => {
     const wrapper = mount([makeDeck(1), makeDeck(2)])
     reorderState.dragging_index.value = 1
-    await wrapper.vm.$nextTick()
+    await nextTick()
     reorderState.dragging_index.value = null
-    await wrapper.vm.$nextTick()
-    const items = wrapper.findAll('[data-testid="deck-grid__item"]')
-    expect(items.every((i) => !i.classes().includes('transition-transform'))).toBe(true)
+    await nextTick()
+    expect(moveClassOf(wrapper)).toBeUndefined()
+  })
+})
+
+describe('DeckGrid — leaving decks', () => {
+  test('pins the leaving cell absolute at its measured box, then pops it out', async () => {
+    const measured = { offsetLeft: 12, offsetTop: 34, offsetWidth: 150, offsetHeight: 200 }
+    Object.entries(measured).forEach(([key, value]) => {
+      vi.spyOn(HTMLElement.prototype, key, 'get').mockReturnValue(value)
+    })
+    const wrapper = shallowMount(DeckGrid, {
+      props: { decks: [makeDeck(1)], editing: false },
+      global: {
+        stubs: {
+          DeckGridItem: DeckGridItemStub,
+          NewDeckCard: NewDeckCardStub,
+          TransitionGroup: false
+        }
+      }
+    })
+
+    await wrapper.setProps({ decks: [] })
+
+    expect(popDeckOut).toHaveBeenCalledOnce()
+    const [cell, done] = popDeckOut.mock.calls[0]
+    expect(cell.style.position).toBe('absolute')
+    expect(cell.style.left).toBe('12px')
+    expect(cell.style.top).toBe('34px')
+    expect(cell.style.width).toBe('150px')
+    expect(cell.style.height).toBe('200px')
+    expect(done).toBeTypeOf('function')
   })
 })
 
@@ -356,25 +366,5 @@ describe('DeckGrid — downgrade-grace lock forwarding', () => {
     const wrapper = mount(decks)
     const items = wrapper.findAllComponents(DeckGridItemStub)
     expect(items.every((item) => item.props('locked') === false)).toBe(true)
-  })
-})
-
-describe('DeckGrid — container height reflects reorder geometry', () => {
-  test('sets height from row_count * row_pitch once measured', () => {
-    reorderState.measured.value = true
-    reorderState.row_count.value = 3
-    reorderState.row_pitch.value = 250
-    const wrapper = mount([makeDeck(1)])
-    expect(wrapper.find('[data-testid="dashboard__decks"]').attributes('style')).toContain(
-      'height: 750px'
-    )
-  })
-
-  test('collapses height to 0 before the container is measured', () => {
-    reorderState.measured.value = false
-    const wrapper = mount([makeDeck(1)])
-    expect(wrapper.find('[data-testid="dashboard__decks"]').attributes('style')).toContain(
-      'height: 0px'
-    )
   })
 })

@@ -91,17 +91,10 @@ import PageSettingsPanel from '@/views/deck/mode-toolbar/page-settings-panel.vue
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { portaledPanelKey } from '@/composables/dock/portaled-panel-key'
 
-function makeShell({
-  grid_size_val = 'md',
-  grid_face_val = 'front',
-  sort_by_val = 'default'
-} = {}) {
-  const grid_size = ref(grid_size_val)
+function makeShell({ grid_face_val = 'front', sort_by_val = 'default' } = {}) {
   const grid_face = ref(grid_face_val)
   const sort_by = ref(sort_by_val)
   return {
-    grid_size,
-    setGridSize: vi.fn((size) => (grid_size.value = size)),
     grid_face,
     setGridFace: vi.fn((face) => (grid_face.value = face)),
     sort_by,
@@ -166,18 +159,9 @@ describe('PageSettingsPanel', () => {
     expect(shell.setGridFace).toHaveBeenCalledWith('back')
   })
 
-  // ── Card size options ──────────────────────────────────────────────────────
-
-  test('renders the card size option group with the current grid_size', () => {
-    const { wrapper } = mountPanel(makeShell({ grid_size_val: 'xl' }))
-    const group = wrapper.find('[data-testid="page-settings-panel__card-size"]')
-    expect(group.find('[data-testid="option-xl"]').attributes('data-active')).toBe('true')
-  })
-
-  test('selecting a card size option calls setGridSize with that value', async () => {
-    const { wrapper, shell } = mountPanel(makeShell({ grid_size_val: 'md' }))
-    await wrapper.find('[data-testid="option-base"]').trigger('click')
-    expect(shell.setGridSize).toHaveBeenCalledWith('base')
+  test('renders no card size option group', () => {
+    const { wrapper } = mountPanel()
+    expect(wrapper.find('[data-testid="page-settings-panel__card-size"]').exists()).toBe(false)
   })
 
   // ── Sort select field ──────────────────────────────────────────────────────
@@ -193,16 +177,5 @@ describe('PageSettingsPanel', () => {
     const { wrapper, shell } = mountPanel()
     await wrapper.find('[data-testid="ui-select-menu-stub__select-difficulty"]').trigger('click')
     expect(shell.setSortBy).toHaveBeenCalledWith('difficulty')
-  })
-
-  // ── Face and size are independent controls ───────────────────
-
-  test('changing card face does not affect card size selection', async () => {
-    const { wrapper, shell } = mountPanel(
-      makeShell({ grid_face_val: 'front', grid_size_val: 'md' })
-    )
-    await wrapper.find('[data-testid="option-back"]').trigger('click')
-    expect(shell.setGridFace).toHaveBeenCalledWith('back')
-    expect(shell.setGridSize).not.toHaveBeenCalled()
   })
 })
