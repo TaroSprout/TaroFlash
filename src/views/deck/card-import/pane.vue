@@ -23,7 +23,7 @@ const preview = computed(() =>
     <div
       v-if="!has_cards"
       data-testid="card-import-pane__empty-wrap"
-      class="flex flex-col desktop:h-[calc(100dvh-var(--header-height)-var(--spacing)*6)]"
+      class="flex flex-col content-mxl:h-[calc(100dvh-var(--header-height)-var(--spacing)*6)]"
     >
       <card-grid-empty
         data-testid="card-import-pane__empty"

@@ -13,7 +13,7 @@ onUnmounted(() => (document.documentElement.style.overflow = ''))
     <deck-shell>
       <template #hero>
         <deck-hero-skeleton
-          class="relative z-30 desktop:sticky desktop:top-[calc(var(--header-height)+--spacing(6))]"
+          class="relative z-30 side-dock:max-content-mxl:ml-(--content-padding) content-mxl:sticky content-mxl:top-[calc(var(--header-height)+--spacing(6))]"
         />
       </template>
 

@@ -12,7 +12,7 @@ import {
   useCardEditMenu,
   useEditorSurface
 } from '@/views/deck/composables'
-import { useLayoutContext } from '@/layout-context'
+import { useColumnWidth, useLayoutContext } from '@/layout-context'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 
 type ActionsProps = {
@@ -32,14 +32,13 @@ const { answer } = useLayoutContext()
 const { is_searching } = inject(cardSearchKey)!
 const { newCard } = inject(cardEditorKey)!
 
-const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
-const is_bottom_dock = computed(() => answer.value?.layout_mode === 'bottom-dock')
+const has_sidebar = useColumnWidth('content').atLeast('--column-content-mxl')
 
 // Either mode turns the button into a yellow "stop …" toggle.
 const is_active_mode = computed(() => menu.is_editing.value || menu.is_rearranging.value)
 
 const shows_edit_key = computed(
-  () => is_bottom_dock.value && !is_active_mode.value && !is_searching.value
+  () => !!answer.value && !has_sidebar.value && !is_active_mode.value && !is_searching.value
 )
 
 const edit_label = computed(() => {
@@ -51,9 +50,9 @@ const edit_label = computed(() => {
 </script>
 
 <template>
-  <div data-testid="deck-hero__actions" class="w-full flex flex-row desktop:flex-col gap-2">
+  <div data-testid="deck-hero__actions" class="w-full flex flex-row content-mxl:flex-col gap-2">
     <div
-      v-if="!is_desktop"
+      v-if="!has_sidebar"
       data-testid="deck-hero__mobile-actions"
       class="relative flex w-full flex-row items-center gap-2"
     >
@@ -96,10 +95,10 @@ const edit_label = computed(() => {
     </div>
 
     <div
-      v-if="is_desktop"
+      v-if="has_sidebar"
       ref="edit_action"
       data-testid="deck-hero__edit-action"
-      class="shrink-0 desktop:w-full"
+      class="shrink-0 content-mxl:w-full"
     >
       <ui-dropdown-button
         data-testid="overview-panel__settings-button"
@@ -117,7 +116,7 @@ const edit_label = computed(() => {
     </div>
 
     <div
-      v-if="is_desktop"
+      v-if="has_sidebar"
       data-testid="deck-hero__view-actions"
       class="relative flex w-full flex-row items-center justify-end gap-2"
     >

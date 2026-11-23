@@ -69,7 +69,7 @@ function onCreateDeckClicked() {
     ref="grid"
     tag="div"
     data-testid="dashboard__decks"
-    class="card-grid press-hold-guard relative w-full [--card-grid-gap-x:--spacing(3)] [--card-grid-gap-y:--spacing(8)]"
+    class="card-grid press-hold-guard relative w-full side-dock:w-[calc(100%+var(--content-padding))] side-dock:mr-[calc(var(--content-padding)*-1)] [--card-grid-gap-y:--spacing(8)]"
     :class="{ 'rearrange-no-select': editing }"
     :css="false"
     :move-class="reflowing ? 'transition-transform duration-200 ease-out' : undefined"

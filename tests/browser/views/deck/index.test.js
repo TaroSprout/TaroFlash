@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { shallowMount } from '@vue/test-utils'
 import { page } from 'vite-plus/test/browser/context'
 import '@/styles/main.css'
-import { defineComponent, h, ref, computed, isRef } from 'vue'
+import { defineComponent, h, ref, computed, isRef, useAttrs } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 
 const {
@@ -132,6 +132,8 @@ vi.mock('@/views/deck/mobile-editor/use-mobile-card-editor', () => ({
 }))
 
 import { slotOfKind } from '@tests/helpers/dock-slots'
+import { attachHost } from '@tests/helpers/mount-in-host'
+import { computedStyleOf } from '@tests/helpers/computed-style'
 import DeckView from '@/views/deck/deck-view.vue'
 
 const DeckShellStub = defineComponent({
@@ -165,6 +167,15 @@ const DeckSkeletonStub = defineComponent({
   setup: () => () => h('div', { 'data-testid': 'deck-skeleton-stub' })
 })
 
+const SizedDeckHeroStub = defineComponent({
+  name: 'DeckHero',
+  inheritAttrs: false,
+  setup() {
+    const attrs = useAttrs()
+    return () => h('div', { ...attrs, 'data-testid': 'deck-hero-stub', style: 'width: 260px' })
+  }
+})
+
 const DeckHeroStubWithProps = defineComponent({
   name: 'DeckHero',
   props: ['deck', 'imageUrl', 'hideActions'],
@@ -172,12 +183,13 @@ const DeckHeroStubWithProps = defineComponent({
     h('div', { 'data-testid': 'deck-hero-stub', 'data-hide-actions': String(props.hideActions) })
 })
 
-function makeShell(mode = 'view') {
+function makeShell(mode = 'view', has_sidebar = false) {
   const sort_by = ref('default')
 
   return {
     mode: ref(mode),
     is_view: ref(mode === 'view'),
+    has_sidebar: ref(has_sidebar),
     is_rearranging: ref(false),
     sort_by,
     setSortBy: vi.fn((key) => (sort_by.value = key))
@@ -216,11 +228,13 @@ function mount({
   searchOpts = {},
   withHideActionsCheck = false,
   hasCards = false,
+  realShell = false,
+  has_sidebar = false,
   attachTo
 } = {}) {
   hasCardsRef.value = hasCards
   useDeckQueryMock.mockReturnValue(makeDeckQuery(deck))
-  useDeckViewShellMock.mockReturnValue(makeShell(mode))
+  useDeckViewShellMock.mockReturnValue(makeShell(mode, has_sidebar))
   useCardListControllerMock.mockReturnValue(makeEditor(editorOpts))
   useCardSortMock.mockReturnValue({
     is_active: ref(false),
@@ -234,8 +248,12 @@ function mount({
     global: {
       plugins: [createTestingPinia({ createSpy: vi.fn })],
       stubs: {
-        DeckShell: DeckShellStub,
-        DeckHero: withHideActionsCheck ? DeckHeroStubWithProps : DeckHeroStub,
+        DeckShell: realShell ? false : DeckShellStub,
+        DeckHero: realShell
+          ? SizedDeckHeroStub
+          : withHideActionsCheck
+            ? DeckHeroStubWithProps
+            : DeckHeroStub,
         DeckSkeleton: DeckSkeletonStub,
         ModeStack: ModeStackStub,
         CardGridSkeleton: CardGridSkeletonStub,
@@ -250,17 +268,17 @@ const HEADER_GAP = 24
 
 let attached_host
 
-function attachedHost() {
-  attached_host = document.createElement('div')
-  attached_host.dataset.layoutMode = 'desktop'
-  attached_host.style.setProperty('--header-height', `${HEADER_HEIGHT}px`)
-  document.body.appendChild(attached_host)
+function attachedHost(layout_mode = 'desktop') {
+  attached_host = attachHost({
+    host_style: `--header-height: ${HEADER_HEIGHT}px`,
+    host_data: { layoutMode: layout_mode, column: 'content' }
+  })
 
   return attached_host
 }
 
 function mainHeight(wrapper) {
-  return getComputedStyle(wrapper.find('[data-testid="deck-view__main"]').element).height
+  return computedStyleOf(wrapper, 'deck-view__main').height
 }
 
 function viewportFillHeight() {
@@ -394,23 +412,29 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     expect(shell_modes.mode.value).toBeUndefined()
   })
 
-  test('entering import mode on desktop does not open the import-sources popover', () => {
-    layoutModeRef.value = 'desktop'
-    mount()
+  test.each(['desktop', 'side-dock', 'bottom-dock'])(
+    'entering import mode in %s with the sidebar hero does not open the import-sources popover',
+    (layout_mode) => {
+      layoutModeRef.value = layout_mode
+      mount({ has_sidebar: true })
 
-    useCardListControllerMock.mock.calls[0][0].modes.enter('import')
+      useCardListControllerMock.mock.calls[0][0].modes.enter('import')
 
-    expect(mockOpenDockPopover).not.toHaveBeenCalled()
-  })
+      expect(mockOpenDockPopover).not.toHaveBeenCalled()
+    }
+  )
 
-  test('entering import mode below desktop opens the import-sources popover', () => {
-    layoutModeRef.value = 'side-dock'
-    mount()
+  test.each(['desktop', 'side-dock', 'bottom-dock'])(
+    'entering import mode in %s without the sidebar hero opens the import-sources popover',
+    (layout_mode) => {
+      layoutModeRef.value = layout_mode
+      mount({ has_sidebar: false })
 
-    useCardListControllerMock.mock.calls[0][0].modes.enter('import')
+      useCardListControllerMock.mock.calls[0][0].modes.enter('import')
 
-    expect(mockOpenDockPopover).toHaveBeenCalledExactlyOnceWith('import-sources', null)
-  })
+      expect(mockOpenDockPopover).toHaveBeenCalledExactlyOnceWith('import-sources', null)
+    }
+  )
 
   test('keeps the main layout stable across modes (no mode-dependent classes)', () => {
     const view = mount({ mode: 'view' })
@@ -418,6 +442,39 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     const viewClasses = view.find('[data-testid="deck-view__main"]').classes()
     const editClasses = edit.find('[data-testid="deck-view__main"]').classes()
     expect(viewClasses).toEqual(editClasses)
+  })
+
+  test('side-dock centres the hero on the same axis as the card grid', () => {
+    layoutModeRef.value = 'side-dock'
+    const host = attachedHost('side-dock')
+    host.style.setProperty('--content-padding', '28px')
+    host.style.width = '600px'
+    const wrapper = mount({ realShell: true, attachTo: host })
+    const centre = (testid) => {
+      const rect = wrapper.find(`[data-testid="${testid}"]`).element.getBoundingClientRect()
+      return rect.left + rect.width / 2
+    }
+    expect(centre('deck-hero-stub')).toBe(centre('deck-view__main'))
+  })
+
+  test('side-dock drops the hero centring margin once the content reaches content-mxl', () => {
+    layoutModeRef.value = 'side-dock'
+    const host = attachedHost('side-dock')
+    host.style.setProperty('--content-padding', '28px')
+    host.style.width = '1100px'
+    const wrapper = mount({ realShell: true, attachTo: host })
+    const hero = wrapper.find('[data-testid="deck-hero-stub"]').element
+    expect(getComputedStyle(hero).marginLeft).toBe('0px')
+  })
+
+  test('side-dock gives the hero the content padding as start margin below content-mxl', () => {
+    layoutModeRef.value = 'side-dock'
+    const host = attachedHost('side-dock')
+    host.style.setProperty('--content-padding', '28px')
+    host.style.width = '1000px'
+    const wrapper = mount({ realShell: true, attachTo: host })
+    const hero = wrapper.find('[data-testid="deck-hero-stub"]').element
+    expect(getComputedStyle(hero).marginLeft).toBe('28px')
   })
 
   test('import mode with no cards fills the viewport, no bottom padding', async () => {

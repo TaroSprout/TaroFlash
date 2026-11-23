@@ -1,16 +1,29 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { nextTick, ref, shallowRef } from 'vue'
+import { nextTick, ref } from 'vue'
 
-const { emitSfxMock, layoutMode } = vi.hoisted(() => ({
+const { emitSfxMock, contentWidth } = vi.hoisted(() => ({
   emitSfxMock: vi.fn(),
-  layoutMode: { value: undefined }
+  contentWidth: { ref: null }
 }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
-vi.mock('@/layout-context/context', () => ({
-  useLayoutContext: () => ({ answer: layoutMode.value })
-}))
+vi.mock('@/layout-context/column-width', async (importOriginal) => {
+  const actual = await importOriginal()
+  const { shallowRef, computed } = await import('vue')
+  const { COLUMN_TOKENS } = await import('@/utils/width-lines')
+  contentWidth.ref = shallowRef(0)
+  return {
+    ...actual,
+    useColumnWidth: () => ({
+      width: contentWidth.ref,
+      atLeast: (token) => computed(() => contentWidth.ref.value >= COLUMN_TOKENS[token])
+    })
+  }
+})
 
 import { useDeckViewShell } from '@/views/deck/composables/view-shell'
+import { COLUMN_TOKENS } from '@/utils/width-lines'
+
+const SIDEBAR_WIDTH = COLUMN_TOKENS['--column-content-mxl']
 
 function makeModes() {
   const mode = ref()
@@ -30,7 +43,7 @@ function makeModes() {
 beforeEach(() => {
   localStorage.clear()
   emitSfxMock.mockReset()
-  layoutMode.value = shallowRef(null)
+  contentWidth.ref.value = 0
 })
 
 describe('useDeckViewShell', () => {
@@ -315,24 +328,33 @@ describe('useDeckViewShell', () => {
   })
 
   test('is_desktop_page_settings_open starts false', () => {
-    layoutMode.value.value = { layout_mode: 'desktop' }
+    contentWidth.ref.value = SIDEBAR_WIDTH
     const shell = useDeckViewShell(makeModes())
     expect(shell.is_desktop_page_settings_open.value).toBe(false)
   })
 
-  test('openPageSettings sets is_desktop_page_settings_open to true on desktop', () => {
-    layoutMode.value.value = { layout_mode: 'desktop' }
+  test('openPageSettings sets is_desktop_page_settings_open to true once the content reaches content-mxl', () => {
+    contentWidth.ref.value = SIDEBAR_WIDTH
     const shell = useDeckViewShell(makeModes())
     shell.openPageSettings()
     expect(shell.is_desktop_page_settings_open.value).toBe(true)
   })
 
   test('closePageSettings sets is_desktop_page_settings_open to false', () => {
-    layoutMode.value.value = { layout_mode: 'desktop' }
+    contentWidth.ref.value = SIDEBAR_WIDTH
     const shell = useDeckViewShell(makeModes())
     shell.openPageSettings()
     shell.closePageSettings()
     expect(shell.is_desktop_page_settings_open.value).toBe(false)
+  })
+
+  test('exposes has_sidebar from the content column against the content-mxl token', () => {
+    const shell = useDeckViewShell(makeModes())
+    expect(shell.has_sidebar.value).toBe(false)
+    contentWidth.ref.value = SIDEBAR_WIDTH
+    expect(shell.has_sidebar.value).toBe(true)
+    contentWidth.ref.value = SIDEBAR_WIDTH - 1
+    expect(shell.has_sidebar.value).toBe(false)
   })
 
   test('openPageSettings emits ui.press', () => {
@@ -347,37 +369,37 @@ describe('useDeckViewShell', () => {
     expect(emitSfxMock).toHaveBeenCalledWith('ui.press')
   })
 
-  test('page settings stay closed off desktop even once opened', () => {
-    layoutMode.value.value = { layout_mode: 'side-dock' }
+  test('page settings stay closed below content-mxl even once opened', () => {
+    contentWidth.ref.value = SIDEBAR_WIDTH - 1
     const shell = useDeckViewShell(makeModes())
     shell.openPageSettings()
     expect(shell.is_desktop_page_settings_open.value).toBe(false)
   })
 
-  test('page settings close when the layout leaves desktop', () => {
-    layoutMode.value.value = { layout_mode: 'desktop' }
+  test('page settings close when the layout drops below content-mxl', () => {
+    contentWidth.ref.value = SIDEBAR_WIDTH
     const shell = useDeckViewShell(makeModes())
     shell.openPageSettings()
-    layoutMode.value.value = { layout_mode: 'side-dock' }
+    contentWidth.ref.value = SIDEBAR_WIDTH - 1
     expect(shell.is_desktop_page_settings_open.value).toBe(false)
   })
 
-  test('page settings reopen on returning to desktop if they were left open', () => {
-    layoutMode.value.value = { layout_mode: 'desktop' }
+  test('page settings reopen on the content returning to content-mxl if they were left open', () => {
+    contentWidth.ref.value = SIDEBAR_WIDTH
     const shell = useDeckViewShell(makeModes())
     shell.openPageSettings()
-    layoutMode.value.value = { layout_mode: 'side-dock' }
-    layoutMode.value.value = { layout_mode: 'desktop' }
+    contentWidth.ref.value = SIDEBAR_WIDTH - 1
+    contentWidth.ref.value = SIDEBAR_WIDTH
     expect(shell.is_desktop_page_settings_open.value).toBe(true)
   })
 
-  test('page settings stay closed on returning to desktop if closed meanwhile', () => {
-    layoutMode.value.value = { layout_mode: 'desktop' }
+  test('page settings stay closed on the content returning to content-mxl if closed meanwhile', () => {
+    contentWidth.ref.value = SIDEBAR_WIDTH
     const shell = useDeckViewShell(makeModes())
     shell.openPageSettings()
-    layoutMode.value.value = { layout_mode: 'side-dock' }
+    contentWidth.ref.value = SIDEBAR_WIDTH - 1
     shell.closePageSettings()
-    layoutMode.value.value = { layout_mode: 'desktop' }
+    contentWidth.ref.value = SIDEBAR_WIDTH
     expect(shell.is_desktop_page_settings_open.value).toBe(false)
   })
 })
