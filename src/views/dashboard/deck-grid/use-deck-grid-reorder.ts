@@ -1,20 +1,10 @@
-import {
-  computed,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  watch,
-  type MaybeRefOrGetter,
-  type Ref,
-  toValue
-} from 'vue'
+import { computed, onBeforeUnmount, watch, type MaybeRefOrGetter, toValue } from 'vue'
 import { useMoveDeckMutation } from '@/api/decks'
 import { useNoticeStore } from '@/stores/notice-store'
 import { liftListItem, dropListItem } from '@/utils/animations/list-item'
 import { useReorderDrag } from '@/composables/use-reorder-drag'
-import { usePressHold } from '@/composables/ui'
+import { useGridGeometry, usePressHold } from '@/composables/ui'
 import { resolveReorderAnchor } from '@/utils/reorder'
-import { useDeckGrid, type DeckGridCellSize } from './use-deck-grid'
 
 /**
  * Touch picks a card up on a press-and-hold (like iOS), so a plain swipe still
@@ -23,38 +13,16 @@ import { useDeckGrid, type DeckGridCellSize } from './use-deck-grid'
 const HOLD_MS = 200
 const HOLD_TOLERANCE = 8
 
-/**
- * Drag-to-reorder for the dashboard deck grid: geometry, pointer/touch
- * handling, idle jiggle styling, and the `move_deck` mutation call. Mirrors
- * the deck-view card grid's reorder feel (`views/deck/card-grid/scroll-grid.vue`),
- * minus virtualization — the dashboard's deck count doesn't need it, so
- * positions come from the fixed per-size card size instead of DOM
- * measurement.
- */
 export function useDeckGridReorder(
-  container_el: Ref<HTMLElement | null>,
+  grid_el: () => HTMLElement | null | undefined,
   decks: MaybeRefOrGetter<Deck[]>,
-  editing: MaybeRefOrGetter<boolean>,
-  size: MaybeRefOrGetter<DeckGridCellSize>
+  editing: MaybeRefOrGetter<boolean>
 ) {
   const notice = useNoticeStore()
   const move_deck_mutation = useMoveDeckMutation()
   const press_hold = usePressHold({ duration: HOLD_MS, tolerance: HOLD_TOLERANCE })
 
-  const container_width = ref(0)
-  /**
-   * `container_width` starts at 0, so columns/row_count fall back to a single
-   * tall column for one frame — gate the rendered height on this so a refresh
-   * never briefly renders (and lays out scroll restoration against) a page
-   * several times its real height.
-   */
-  const measured = computed(() => container_width.value > 0)
-
-  const { cell_width, gap_x, columns, row_count, row_pitch, itemPosition } = useDeckGrid(
-    size,
-    container_width,
-    () => toValue(decks).length + 1 // + the trailing "new deck" tile
-  )
+  const { columns, column_pitch, row_pitch } = useGridGeometry(grid_el)
 
   /** Reposition `deck_id` relative to its neighbours, resolved from a drag drop index. */
   function reorderDeck(from: number, to: number) {
@@ -80,11 +48,14 @@ export function useDeckGridReorder(
     geometry: {
       idealIndex: (from, dx, dy) => {
         const cols = columns.value
-        const col = (from % cols) + dx / (cell_width.value + gap_x)
+        const col = (from % cols) + dx / column_pitch.value
         const row = Math.floor(from / cols) + dy / row_pitch.value
         return row * cols + Math.min(cols - 1, Math.max(0, col))
       },
-      position: itemPosition
+      position: (index) => ({
+        x: (index % columns.value) * column_pitch.value,
+        y: Math.floor(index / columns.value) * row_pitch.value
+      })
     }
   })
 
@@ -113,14 +84,6 @@ export function useDeckGridReorder(
    */
   let lifted_card: HTMLElement | null = null
 
-  /**
-   * Lift/drop must animate the innermost, transform-free element — the outer
-   * item carries the reactive `itemPosition` translate, and the middle
-   * wrapper carries the reactive drag-offset translate. GSAP caches whichever
-   * transform is on the element it tweens and rewrites the whole thing on
-   * drop, stomping either one (same reason `popDeckIn`/`popDeckOut` target
-   * the innermost child, not the position-carrying wrapper).
-   */
   function beginDrag(index: number, event: PointerEvent) {
     reorder.start(index, event)
 
@@ -144,22 +107,7 @@ export function useDeckGridReorder(
     press_hold.arm(event, () => beginDrag(index, event))
   }
 
-  let resize_observer: ResizeObserver | undefined
-
-  onMounted(() => {
-    if (!container_el.value) return
-
-    container_width.value = container_el.value.clientWidth
-    resize_observer = new ResizeObserver(([entry]) => {
-      if (entry) container_width.value = entry.contentRect.width
-    })
-    resize_observer.observe(container_el.value)
-  })
-
-  onBeforeUnmount(() => {
-    resize_observer?.disconnect()
-    press_hold.cancel()
-  })
+  onBeforeUnmount(() => press_hold.cancel())
 
   // Settle the lifted card the moment the engine clears dragging_index.
   watch(
@@ -173,11 +121,6 @@ export function useDeckGridReorder(
   )
 
   return {
-    cell_width,
-    measured,
-    row_count,
-    row_pitch,
-    itemPosition,
     dragging_index: computed(() => reorder.dragging_index.value),
     shouldTransition: reorder.shouldTransition,
     dragTransform,

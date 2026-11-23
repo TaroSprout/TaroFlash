@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, useTemplateRef } from 'vue'
+import { useTemplateRef, type ComponentPublicInstance } from 'vue'
 import { useRouter } from 'vue-router'
 import DeckGridItem from './item.vue'
 import { NewDeckCard } from '@/components/deck'
 import { useGridReflow } from '@/composables/ui'
-import { useColumnWidth } from '@/layout-context'
 import { popDeckIn, popDeckOut } from '@/utils/animations/deck-grid'
 import { useDeckGridReorder } from './use-deck-grid-reorder'
 import { useDeckGrace } from '@/composables/deck'
@@ -23,20 +22,12 @@ const emit = defineEmits<{
 
 const router = useRouter()
 const { creating_deck, createNewDeck } = useNewDeckAction()
-const container_el = useTemplateRef<HTMLElement>('container_el')
-const is_md = useColumnWidth('content').atLeast('--column-content-md')
-
-/**
- * Drives the reorder-grid geometry (cell width per size); the cards
- * themselves are fluid and just fill the positioned cells.
- */
-const size = computed(() => (is_md.value ? 'sm' : 'xs'))
+const grid = useTemplateRef<ComponentPublicInstance>('grid')
 
 const reorder = useDeckGridReorder(
-  container_el,
+  () => grid.value?.$el,
   () => decks,
-  () => editing,
-  size
+  () => editing
 )
 
 /**
@@ -45,13 +36,25 @@ const reorder = useDeckGridReorder(
  */
 const { lockedIds } = useDeckGrace(() => decks)
 
-// Slots slide to their new positions whenever the deck count changes.
 const { reflowing } = useGridReflow(() => decks.length)
 
 function onDeckClicked(deck: Deck) {
   if (deck.pending) return
 
   router.push({ name: 'deck', params: { id: deck.id } })
+}
+
+function onDeckLeave(cell: Element, done: () => void) {
+  const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = cell as HTMLElement
+  const style = (cell as HTMLElement).style
+
+  style.position = 'absolute'
+  style.left = `${offsetLeft}px`
+  style.top = `${offsetTop}px`
+  style.width = `${offsetWidth}px`
+  style.height = `${offsetHeight}px`
+
+  popDeckOut(cell, done)
 }
 
 function onCreateDeckClicked() {
@@ -62,66 +65,50 @@ function onCreateDeckClicked() {
 </script>
 
 <template>
-  <div
-    ref="container_el"
+  <transition-group
+    ref="grid"
+    tag="div"
     data-testid="dashboard__decks"
-    class="press-hold-guard relative w-full"
+    class="card-grid press-hold-guard relative w-full [--card-grid-gap-x:--spacing(3)] [--card-grid-gap-y:--spacing(8)]"
     :class="{ 'rearrange-no-select': editing }"
-    :style="{
-      height: reorder.measured.value
-        ? `${reorder.row_count.value * reorder.row_pitch.value}px`
-        : '0px'
-    }"
+    :css="false"
+    :move-class="reflowing ? 'transition-transform duration-200 ease-out' : undefined"
+    @enter="popDeckIn"
+    @leave="onDeckLeave"
   >
-    <transition-group tag="div" :css="false" @enter="popDeckIn" @leave="popDeckOut">
+    <div
+      v-for="(deck, index) in decks"
+      :key="deck.client_key ?? deck.id"
+      data-testid="deck-grid__item"
+      :data-deck-id="deck.id"
+      :class="{
+        'z-30': index === reorder.dragging_index.value,
+        'cursor-grabbing': index === reorder.dragging_index.value,
+        'cursor-grab': editing && !deck.pending && index !== reorder.dragging_index.value
+      }"
+      @pointerdown="!deck.pending && reorder.onItemPointerdown(index, $event)"
+    >
       <div
-        v-for="(deck, index) in decks"
-        :key="deck.client_key ?? deck.id"
-        data-testid="deck-grid__item"
-        :data-deck-id="deck.id"
-        class="absolute top-0 left-0"
-        :class="{
-          'z-30': index === reorder.dragging_index.value,
-          'cursor-grabbing': index === reorder.dragging_index.value,
-          'cursor-grab': editing && !deck.pending && index !== reorder.dragging_index.value,
-          'transition-transform duration-200 ease-out': reflowing
-        }"
-        :style="{
-          width: `${reorder.cell_width.value}px`,
-          transform: `translate(${reorder.itemPosition(index).x}px, ${reorder.itemPosition(index).y}px)`
-        }"
-        @pointerdown="!deck.pending && reorder.onItemPointerdown(index, $event)"
+        :class="{ 'transition-transform duration-150 ease-out': reorder.shouldTransition(index) }"
+        :style="{ transform: reorder.dragTransform(index) }"
       >
-        <div
-          :class="{ 'transition-transform duration-150 ease-out': reorder.shouldTransition(index) }"
-          :style="{ transform: reorder.dragTransform(index) }"
-        >
-          <DeckGridItem
-            :deck="deck"
-            :locked="lockedIds.has(deck.id)"
-            :pending="!!deck.pending"
-            :rearranging="editing && !deck.pending"
-            :dragging="index === reorder.dragging_index.value"
-            :style="reorder.jiggleStyle(index)"
-            @press="onDeckClicked(deck)"
-            @rearrange="emit('rearrange')"
-          />
-        </div>
+        <DeckGridItem
+          :deck="deck"
+          :locked="lockedIds.has(deck.id)"
+          :pending="!!deck.pending"
+          :rearranging="editing && !deck.pending"
+          :dragging="index === reorder.dragging_index.value"
+          :style="reorder.jiggleStyle(index)"
+          @press="onDeckClicked(deck)"
+          @rearrange="emit('rearrange')"
+        />
       </div>
+    </div>
 
-      <div
-        key="new-deck-card"
-        class="absolute top-0 left-0"
-        :class="{ 'transition-transform duration-200 ease-out': reflowing }"
-        :style="{
-          width: `${reorder.cell_width.value}px`,
-          transform: `translate(${reorder.itemPosition(decks.length).x}px, ${reorder.itemPosition(decks.length).y}px)`
-        }"
-      >
-        <NewDeckCard :disabled="creating_deck || editing" @press="onCreateDeckClicked" />
-      </div>
-    </transition-group>
-  </div>
+    <div key="new-deck-card">
+      <NewDeckCard :disabled="creating_deck || editing" @press="onCreateDeckClicked" />
+    </div>
+  </transition-group>
 </template>
 
 <style scoped>
