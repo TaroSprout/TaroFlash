@@ -188,9 +188,9 @@ describe('deck-hero/index', () => {
       }
     )
 
-    test('the import panel shows in the desktop layout', () => {
+    test('the import panel lays out as flex in the desktop layout', () => {
       const wrapper = mount({ shell: makeShell('import'), layout_mode: 'desktop', attach: true })
-      expect(displayOf(wrapper, 'importpanel-stub')).not.toBe('none')
+      expect(displayOf(wrapper, 'importpanel-stub')).toBe('flex')
     })
   })
 

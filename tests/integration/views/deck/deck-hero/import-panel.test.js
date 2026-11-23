@@ -112,14 +112,31 @@ describe('deck-hero/import-panel', () => {
     expect(draft.dismiss).toHaveBeenCalledOnce()
   })
 
-  test('the layout select is disabled while there are no cards', () => {
+  test('the layout select is absent while there are no cards', () => {
     const wrapper = mount(makeDraft({ has_cards: ref(false) }))
-    expect(layoutSelect(wrapper).attributes('disabled')).toBe('true')
+    expect(wrapper.find('[data-testid="deck-hero__import-layout"]').exists()).toBe(false)
   })
 
-  test('the layout select is enabled once cards are loaded', () => {
+  test('the layout select shows once cards are loaded', () => {
     const wrapper = mount(makeDraft({ has_cards: ref(true) }))
-    expect(layoutSelect(wrapper).attributes('disabled')).toBe('false')
+    expect(wrapper.find('[data-testid="deck-hero__import-layout"]').exists()).toBe(true)
+  })
+
+  test('orders the layout select, the actions row, then the destination note', () => {
+    const wrapper = mount(makeDraft({ has_cards: ref(true) }))
+    const children = [...wrapper.get('[data-testid="deck-hero__import-panel"]').element.children]
+    const layout = wrapper.get('[data-testid="deck-hero__import-layout"]').element
+    const actions = wrapper.get('[data-testid="deck-hero__import-actions"]').element
+    const note = wrapper.getComponent({ name: 'DestinationNote' }).element
+    expect(children.indexOf(layout)).toBeLessThan(children.indexOf(actions))
+    expect(children.indexOf(actions)).toBeLessThan(children.indexOf(note))
+  })
+
+  test('the import button and close sit in the same actions row', () => {
+    const wrapper = mount()
+    const row = wrapper.get('[data-testid="deck-hero__import-actions"]')
+    expect(row.find('[data-testid="deck-hero__import-button"]').exists()).toBe(true)
+    expect(row.find('[data-testid="deck-hero__import-close"]').exists()).toBe(true)
   })
 
   test('changing the layout select calls draft.setLayout', async () => {
