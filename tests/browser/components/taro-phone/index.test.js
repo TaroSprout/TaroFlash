@@ -1,3 +1,5 @@
+import '@/styles/main.css'
+
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, effectScope, h, shallowRef } from 'vue'
@@ -130,6 +132,16 @@ describe('TaroPhoneIndex — desktop', () => {
     expect(document.querySelector('[data-testid="phone-stage"]')).not.toBeNull()
     expect(smallPhone()).not.toBeNull()
     expect(basePhone()).toBeNull()
+  })
+
+  test('places the small phone itself, absolutely at the stage top right', async () => {
+    await mountPhone('desktop')
+
+    const style = getComputedStyle(smallPhone().closest('[data-testid="phone"]'))
+
+    expect(style.position).toBe('absolute')
+    expect(style.top).toBe('0px')
+    expect(style.right).toBe('0px')
   })
 
   test('clicking the small phone opens the base phone', async () => {
