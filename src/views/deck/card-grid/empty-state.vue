@@ -6,9 +6,7 @@ import UiDropdownButton, {
 import UiIcon from '@/components/ui-kit/icon.vue'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useColumnWidth } from '@/layout-context'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
-import type { CardGridSize } from '@/composables/card'
 import { useEditorSurface } from '@/views/deck/composables'
 
 type EmptyStateProps = {
@@ -16,20 +14,14 @@ type EmptyStateProps = {
   message?: string
   /** Off for a surface where the member is already part-way through adding cards, so there is nothing to invite. */
   show_button?: boolean
-  /** Size of the backdrop cards; left unset they follow the viewport, as the deck's own empty deck does. */
-  size?: CardGridSize
 }
 
-const { icon = 'card-deck', message, show_button = true, size } = defineProps<EmptyStateProps>()
+const { icon = 'card-deck', message, show_button = true } = defineProps<EmptyStateProps>()
 
 const { t } = useI18n()
 
 const surface = useEditorSurface()
 const shell = inject(deckViewShellKey, null)
-
-const is_roomy = useColumnWidth('content').atLeast('--column-content-sm')
-
-const skeleton_size = computed<CardGridSize>(() => size ?? (is_roomy.value ? 'md' : 'base'))
 
 // Mirrors the deck menu's own import entry, so the empty deck can reach
 // import without first forcing a hand-created card.
@@ -44,13 +36,7 @@ function onCreateButtonSelect(option: DropdownOption) {
 
 <template>
   <div data-testid="card-grid-empty" class="relative w-full flex justify-center desktop:flex-1">
-    <card-grid-skeleton
-      aria-hidden="true"
-      :shimmer="false"
-      :size="skeleton_size"
-      :count="24"
-      class="absolute inset-0"
-    />
+    <card-grid-skeleton aria-hidden="true" :shimmer="false" :count="24" class="absolute inset-0" />
 
     <div
       data-testid="card-grid-empty__overlay"
