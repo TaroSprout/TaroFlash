@@ -142,6 +142,7 @@ function itemOf(wrapper, card_id) {
 }
 
 let hosts = []
+let wrappers = []
 
 async function mountSettled(...args) {
   const wrapper = mountScrollGrid(...args)
@@ -160,7 +161,7 @@ function mountScrollGrid(
   document.body.appendChild(host)
   hosts.push(host)
 
-  return shallowMount(ScrollGrid, {
+  const wrapper = shallowMount(ScrollGrid, {
     attachTo: host,
     global: {
       provide: {
@@ -171,6 +172,9 @@ function mountScrollGrid(
       stubs: { GridItem: GridItemStub, ...stubs }
     }
   })
+  wrappers.push(wrapper)
+
+  return wrapper
 }
 
 describe('card-grid/scroll-grid', () => {
@@ -187,6 +191,8 @@ describe('card-grid/scroll-grid', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    wrappers.forEach((wrapper) => wrapper.unmount())
+    wrappers = []
     hosts.forEach((host) => host.remove())
     hosts = []
   })
