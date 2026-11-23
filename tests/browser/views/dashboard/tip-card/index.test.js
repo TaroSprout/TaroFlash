@@ -44,7 +44,9 @@ describe('DashboardTipCard', () => {
 
   test('is shown as a flex column at content-msm', () => {
     mountInContent(720)
-    expect(computedStyleOf(wrapper, 'dashboard-tip-card').display).toBe('flex')
+    const style = computedStyleOf(wrapper, 'dashboard-tip-card')
+    expect(style.display).toBe('flex')
+    expect(style.flexDirection).toBe('column')
   })
 
   test('renders the title and body for the tip useTipRotation currently points to (not hardcoded to TIPS[0])', () => {

@@ -46,14 +46,12 @@ import { COLUMN_TOKENS } from '@/utils/width-lines'
 
 const SIDEBAR_WIDTH = COLUMN_TOKENS['--column-content-msm']
 
-const SIDEBAR_COLUMN_WIDTH = 260
-
 const STACKED_MODES = ['side-dock', 'bottom-dock']
 
 let host
 let wrapper
 
-function mountHero(layout_mode, content_width = 600) {
+function mountHero(layout_mode, content_width = 600, column_width) {
   layoutAnswer.ref.value = { layout_mode }
   sidebar.ref.value = content_width >= COLUMN_TOKENS['--column-content-msm']
   host = document.createElement('div')
@@ -62,7 +60,7 @@ function mountHero(layout_mode, content_width = 600) {
   host.style.width = `${content_width}px`
   document.body.appendChild(host)
   const column = document.createElement('div')
-  column.style.width = sidebar.ref.value ? `${SIDEBAR_COLUMN_WIDTH}px` : '100%'
+  column.style.width = sidebar.ref.value ? (column_width ?? 'var(--card-w-md)') : '100%'
   host.appendChild(column)
   wrapper = mount(DeckHero, {
     props: { deck: { id: 1, title: 'd', description: 'a description', card_count: 10 } },
@@ -173,7 +171,9 @@ describe('deck-hero layout', () => {
       expect(parseFloat(style.rowGap)).toBe(unit * 6)
       expect(computedStyleOf(wrapper, 'deck-hero__details').alignItems).toBe('flex-start')
       expect(computedStyleOf(wrapper, 'overview-panel__description').textAlign).toBe('left')
-      expect(computedStyleOf(wrapper, 'deck-thumbnail-stub').width).toBe('260px')
+      expect(computedStyleOf(wrapper, 'deck-thumbnail-stub').width).toBe(
+        getComputedStyle(host.firstElementChild).width
+      )
     }
   )
 
@@ -187,6 +187,24 @@ describe('deck-hero layout', () => {
         .width
 
       expect(row_width).toBeCloseTo(cover_width, 0)
+    }
+  )
+
+  test.each(['desktop', 'side-dock', 'bottom-dock'])(
+    '%s at content-msm fills a column wider than the cover',
+    (mode) => {
+      mountHero(mode, SIDEBAR_WIDTH, '320px')
+      const column_width = testidEl(
+        wrapper,
+        'deck-hero'
+      ).element.parentElement.getBoundingClientRect().width
+      const hero_width = testidEl(wrapper, 'deck-hero').element.getBoundingClientRect().width
+      const row_width = testidEl(wrapper, 'deck-hero__details-wrap').element.getBoundingClientRect()
+        .width
+
+      expect(column_width).toBe(320)
+      expect(hero_width).toBeCloseTo(column_width, 0)
+      expect(row_width).toBeCloseTo(column_width, 0)
     }
   )
 })

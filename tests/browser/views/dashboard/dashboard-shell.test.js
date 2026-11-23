@@ -104,19 +104,25 @@ describe('DashboardShell (views/dashboard/dashboard-shell.vue)', () => {
   })
 
   test('at content-msm the right column zeroes the start bleed and keeps the end bleed', async () => {
-    const { row } = await mountShellInFrame(1400)
+    const { row } = await mountShellInFrame(900)
     const style = getComputedStyle(row)
 
     expect(style.marginLeft).toBe('0px')
     expect(style.paddingLeft).toBe('0px')
-    expect(style.marginRight).toBe('-56px')
+    expect(style.marginRight).toBe('-135px')
   })
 
   test('bottom-dock at content-msm drops the auto margins and fills the column', async () => {
-    const { shell } = await mountShellInFrame(400, 1000)
+    const { column, shell } = await mountShellInFrame(400, 1000)
     const style = getComputedStyle(shell)
+    const column_style = getComputedStyle(column)
+    const content_width =
+      column.getBoundingClientRect().width -
+      parseFloat(column_style.paddingLeft) -
+      parseFloat(column_style.paddingRight)
 
     expect(style.marginLeft).toBe('0px')
     expect(style.marginRight).toBe('0px')
+    expect(shell.getBoundingClientRect().width).toBeCloseTo(content_width, 1)
   })
 })
