@@ -90,7 +90,7 @@ afterEach(async () => {
 })
 
 describe('SideDock — phone', () => {
-  const phoneSlot = { phone: () => h('span', { 'data-testid': 'phone-slot-content' }) }
+  const phoneSlot = { phone: '<span data-testid="phone-slot-content" />' }
 
   test('renders the phone slot content when phone is on', () => {
     mountDock({ phone: true }, phoneSlot)

@@ -8,6 +8,7 @@ import { createLayoutContext } from '@/layout-context/context'
 import AppFrame from '@/layout-context/app-frame.vue'
 import { focusContentArea } from '@/layout-context/content-focus'
 import { measurementOf } from '@tests/helpers/layout-measurement'
+import { testidEl } from '@tests/helpers/testid-el'
 
 let wrapper
 let report
@@ -34,9 +35,7 @@ async function mountFrame(width, insets, extra_slots = {}) {
 }
 
 function zOf(region) {
-  const element = wrapper.find(`[data-testid="app-frame__${region}"]`).element
-
-  return Number(getComputedStyle(element).zIndex)
+  return Number(getComputedStyle(testidEl(wrapper, `app-frame__${region}`).element).zIndex)
 }
 
 afterEach(async () => {

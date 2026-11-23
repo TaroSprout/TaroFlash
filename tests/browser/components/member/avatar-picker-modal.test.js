@@ -58,6 +58,7 @@ import AvatarImage from '@/components/member/avatar-image.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
+import { mountInHost } from '@tests/helpers/mount-in-host'
 
 function mountModal({ close = vi.fn(), ...props } = {}) {
   return shallowMount(AvatarPickerModal, {
@@ -187,19 +188,14 @@ const OPTION_SELECTOR = '[data-testid^="avatar-picker-modal__option-"]'
 const ROW_TOLERANCE_PX = 2
 
 function mountAtWidth(width_px) {
-  const host = document.createElement('div')
-  host.style.width = `${width_px}px`
-  document.body.appendChild(host)
-
-  const wrapper = shallowMount(AvatarPickerModal, {
-    attachTo: host,
+  return mountInHost(AvatarPickerModal, {
+    host_style: `width: ${width_px}px`,
+    shallow: true,
     global: {
       stubs: { DialogCard: DialogCardStub, DialogCardBody: DialogCardBodyStub },
       directives: { sfx: {} }
     }
   })
-
-  return { wrapper, host }
 }
 
 function tileRects(wrapper) {
