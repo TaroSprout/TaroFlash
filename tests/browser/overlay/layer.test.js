@@ -1028,17 +1028,32 @@ describe('OverlayLayer docked placement', () => {
     })
 
     test('keeps the surface hidden until the anchor places it, then clears the hiding', async () => {
-      side.value = undefined
-      const layer_motion = motion()
-      mountLayer({ open: true, weight: 'light', placement: docked(), motion: layer_motion })
+      const anchor_ref = shallowRef(null)
+      let opacity_at_enter
+      const layer_motion = {
+        enter: vi.fn((el, done) => {
+          opacity_at_enter = el.style.opacity
+          done()
+        }),
+        leave: vi.fn((_el, done) => done())
+      }
+      mountLayer({
+        open: true,
+        weight: 'light',
+        placement: { kind: 'docked', anchor: () => anchor_ref.value, side: () => side.value },
+        motion: layer_motion
+      })
       await flushPromises()
+
+      expect(surface().style.opacity).toBe('0')
       expect(layer_motion.enter).not.toHaveBeenCalled()
 
-      side.value = 'left'
+      anchor_ref.value = anchor
       await flushPromises()
 
       expect(layer_motion.enter).toHaveBeenCalledOnce()
       expect(surface().style.opacity).toBe('')
+      expect(opacity_at_enter).toBe('')
     })
 
     test('hands the surface to motion.leave on close instead of popping out', async () => {
