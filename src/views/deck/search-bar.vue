@@ -38,7 +38,7 @@ usePinScrollWhileTyping(container)
 
 const { driveWidth } = useStageDriver(field)
 
-const draft = ref('')
+const draft = ref(query.value)
 
 const has_text = computed(() => draft.value.trim().length > 0)
 
@@ -123,7 +123,7 @@ function onLeave(el: Element, done: () => void) {
     :class="`ui-kit-btn-tokens--${size}`"
     @focusout="onFocusOut"
   >
-    <Transition :css="false" @enter="onEnter" @leave="onLeave">
+    <Transition appear :css="false" @enter="onEnter" @leave="onLeave">
       <div v-if="is_searching" data-testid="deck-search-bar__field" class="search-bar__field">
         <input
           ref="input"
