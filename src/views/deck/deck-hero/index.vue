@@ -71,7 +71,7 @@ const panel = computed(() => {
         <Transition :css="false" @enter="scaleFadeEnter" @leave="scaleFadeLeave">
           <import-panel
             v-if="panel === 'import'"
-            class="col-start-1 row-start-1 hidden desktop:block"
+            class="col-start-1 row-start-1 hidden desktop:flex"
           />
         </Transition>
       </div>
