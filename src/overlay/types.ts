@@ -21,7 +21,7 @@ export type AnchoredPlacement = {
   fit_viewport?: boolean
 }
 
-export type DockedSide = 'left' | 'above'
+export type DockedSide = 'left' | 'above' | 'over'
 
 export type DockedPlacement = {
   kind: 'docked'
@@ -44,6 +44,11 @@ export type ResolvedPlacement = 'center' | 'anchored' | 'docked' | 'sheet'
 export type CloseReason = 'outside' | 'esc' | 'close' | 'displaced' | 'scroll'
 
 export type LayerVeto = (reason: CloseReason) => boolean | Promise<boolean>
+
+export type LayerMotion = {
+  enter: (el: Element, done: () => void) => void
+  leave: (el: Element, done: () => void) => void
+}
 
 export type LayerOptions = {
   weight?: LayerWeight

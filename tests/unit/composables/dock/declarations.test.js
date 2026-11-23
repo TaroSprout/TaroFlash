@@ -93,7 +93,7 @@ describe('useResolvedDock', () => {
     expect(resolved.value).toEqual({
       back_key: false,
       bottom_dock: [],
-      side_dock: { top: [], foot: [] }
+      side_dock: { top: [], foot: [], phone: true }
     })
   })
 
@@ -251,7 +251,7 @@ describe('the loading dock', () => {
     expect(resolved.value).toEqual({
       back_key: true,
       bottom_dock: [],
-      side_dock: { top: [], foot: [] }
+      side_dock: { top: [], foot: [], phone: true }
     })
   })
 

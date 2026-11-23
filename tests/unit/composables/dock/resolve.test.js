@@ -7,7 +7,7 @@ describe('resolveDock', () => {
     expect(resolveDock([])).toEqual({
       back_key: false,
       bottom_dock: [],
-      side_dock: { top: [], foot: [] }
+      side_dock: { top: [], foot: [], phone: true }
     })
   })
 
@@ -62,13 +62,13 @@ describe('resolveDock', () => {
         { side_dock: { top: [keySlot('x')], foot } }
       ])
 
-      expect(resolved.side_dock).toEqual({ top, foot })
+      expect(resolved.side_dock).toEqual({ top, foot, phone: true })
     })
 
     test('a group nobody sets resolves to an empty list', () => {
       const top = [keySlot('top')]
 
-      expect(resolveDock([{ side_dock: { top } }]).side_dock).toEqual({ top, foot: [] })
+      expect(resolveDock([{ side_dock: { top } }]).side_dock).toEqual({ top, foot: [], phone: true })
     })
 
     test('declarations that leave it unset fall through', () => {
@@ -76,8 +76,23 @@ describe('resolveDock', () => {
 
       expect(resolveDock([{ back_key: true }, { side_dock: { foot } }]).side_dock).toEqual({
         top: [],
-        foot
+        foot,
+        phone: true
       })
+    })
+
+    test('phone is taken from the first declaration that sets it and defaults on', () => {
+      expect(
+        resolveDock([{ side_dock: { phone: false } }, { side_dock: { phone: true } }]).side_dock
+          .phone
+      ).toBe(false)
+      expect(resolveDock([{ side_dock: { top: [] } }]).side_dock.phone).toBe(true)
+    })
+
+    test('a phone-only declaration above null survives the null', () => {
+      expect(
+        resolveDock([{ side_dock: { phone: false } }, { side_dock: null }]).side_dock
+      ).toEqual({ top: [], foot: [], phone: false })
     })
 
     test('null with nothing above it resolves to null', () => {
@@ -95,7 +110,7 @@ describe('resolveDock', () => {
         { side_dock: { foot: [keySlot('foot')] } }
       ])
 
-      expect(resolved.side_dock).toEqual({ top, foot: [] })
+      expect(resolved.side_dock).toEqual({ top, foot: [], phone: true })
     })
   })
 

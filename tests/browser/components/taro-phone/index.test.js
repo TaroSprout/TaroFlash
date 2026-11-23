@@ -1,3 +1,5 @@
+import '@/styles/main.css'
+
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, effectScope, h, shallowRef } from 'vue'
@@ -56,9 +58,11 @@ vi.mock('@/utils/animations/popover', () => ({
   popoverPopOut: vi.fn(() => ({ done: Promise.resolve() }))
 }))
 
+const { popoverPopIn, popoverPopOut } = await import('@/utils/animations/popover')
 const { slideDownBlurIn, slideUpBlurOut, slideUpBlurIn, slideDownBlurOut } =
   await import('@/utils/animations/phone')
 const { useDockKeyNames } = await import('@/composables/dock/popovers')
+const { useOverlayStore } = await import('@/overlay')
 const { useTaroPhoneStore } = await import('@/stores/taro-phone')
 const { default: TaroPhoneIndex } = await import('@/components/taro-phone/index.vue')
 
@@ -132,6 +136,16 @@ describe('TaroPhoneIndex — desktop', () => {
     expect(basePhone()).toBeNull()
   })
 
+  test('places the small phone itself, absolutely at the stage top right', async () => {
+    await mountPhone('desktop')
+
+    const style = getComputedStyle(smallPhone().closest('[data-testid="phone"]'))
+
+    expect(style.position).toBe('absolute')
+    expect(style.top).toBe('0px')
+    expect(style.right).toBe('0px')
+  })
+
   test('clicking the small phone opens the base phone', async () => {
     await mountPhone('desktop')
 
@@ -191,6 +205,48 @@ describe('TaroPhoneIndex — small phone on desktop only', () => {
       expect(basePhone()).not.toBeNull()
     }
   )
+
+  test('side-dock opens and closes the base phone with the phone slide, not the pop', async () => {
+    await mountPhone('side-dock')
+    vi.clearAllMocks()
+
+    useTaroPhoneStore().open()
+    await flushPromises()
+    expect(slideUpBlurIn).toHaveBeenCalled()
+    expect(popoverPopIn).not.toHaveBeenCalled()
+
+    useTaroPhoneStore().close()
+    await flushPromises()
+    expect(slideDownBlurOut).toHaveBeenCalled()
+    expect(popoverPopOut).not.toHaveBeenCalled()
+  })
+
+  test('bottom-dock keeps the pop and plays no phone slide', async () => {
+    await mountPhone('bottom-dock')
+    vi.clearAllMocks()
+
+    useTaroPhoneStore().open()
+    await flushPromises()
+    expect(popoverPopIn).toHaveBeenCalled()
+    expect(slideUpBlurIn).not.toHaveBeenCalled()
+
+    useTaroPhoneStore().close()
+    await flushPromises()
+    expect(popoverPopOut).toHaveBeenCalled()
+    expect(slideDownBlurOut).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['side-dock', 'over'],
+    ['bottom-dock', 'above']
+  ])('%s docks the phone with placement side %s', async (mode, side) => {
+    await mountPhone(mode)
+
+    useTaroPhoneStore().open()
+    await flushPromises()
+
+    expect(useOverlayStore().layers.at(-1).placement.side()).toBe(side)
+  })
 
   test('the anchored popover is absent while the phone is closed', async () => {
     await mountPhone('bottom-dock')

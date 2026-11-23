@@ -840,7 +840,6 @@
   "deck-view.dock.done-label": "Done",
   "deck-view.dock.page-settings-label": "Page settings",
   "deck-view.dock.new-card-label": "New card",
-  "deck-view.dock.edit-cards-label": "Edit Cards",
   "deck-view.bulk-actions.count": "{count} selected",
   "deck-view.bulk-actions.select-all": "Select all",
   "deck-view.bulk-actions.deselect-all": "Deselect all",

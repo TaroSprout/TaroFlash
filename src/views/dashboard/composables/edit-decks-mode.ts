@@ -22,7 +22,7 @@ export function editDecksMode(): DockMode {
         }
       }
 
-      return { bottom_dock: [phone, done], side_dock: { top: [phone], foot: [done] } }
+      return { bottom_dock: [phone, done], side_dock: { top: [], foot: [done] } }
     }
   }
 }

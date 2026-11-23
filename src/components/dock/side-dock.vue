@@ -10,9 +10,12 @@ type SideDockProps = {
   back_key: boolean
   top: DockSlot[]
   foot: DockSlot[]
+  phone: boolean
 }
 
-const { back_key, top, foot } = defineProps<SideDockProps>()
+const { back_key, top, foot, phone } = defineProps<SideDockProps>()
+
+defineSlots<{ phone?: () => unknown }>()
 
 const top_pill = ref<HTMLElement | null>(null)
 const foot_pill = ref<HTMLElement | null>(null)
@@ -50,27 +53,37 @@ function keyed(group: DockSlot[]) {
       data-testid="side-dock__rail"
       class="side-dock__rail absolute inset-y-0 left-(--dock-axis) group-data-[dock-box=previous]/side-dock:left-(--dock-prev-axis) -translate-x-1/2 w-max flex flex-col items-center justify-between transition-[left] duration-(--dock-move)"
     >
-      <div
-        ref="top_pill"
-        data-testid="side-dock__top-pill"
-        class="side-dock__pill dock-lane-glass pointer-events-auto data-[empty=true]:h-0"
-        :data-empty="!back_key && !top_group.length"
-      >
-        <transition-group
-          tag="div"
-          data-testid="side-dock__top"
-          class="side-dock__keys relative flex flex-col items-center"
-          :css="false"
-          @enter="top_enter"
-          @leave="top_leave"
+      <div data-testid="side-dock__head" class="side-dock__head flex flex-col items-center">
+        <div
+          v-if="phone"
+          data-testid="side-dock__phone"
+          class="side-dock__phone pointer-events-auto"
         >
-          <div v-if="back_key" key="back-key" data-testid="side-dock__back-key">
-            <back-key look="solid" />
-          </div>
-          <div v-for="{ id, dock_slot } in top_group" :key="id" data-testid="side-dock__slot">
-            <dock-key :dock_slot="dock_slot" vertical />
-          </div>
-        </transition-group>
+          <slot name="phone" />
+        </div>
+
+        <div
+          ref="top_pill"
+          data-testid="side-dock__top-pill"
+          class="side-dock__pill dock-lane-glass pointer-events-auto data-[empty=true]:h-0"
+          :data-empty="!back_key && !top_group.length"
+        >
+          <transition-group
+            tag="div"
+            data-testid="side-dock__top"
+            class="side-dock__keys relative flex flex-col items-center"
+            :css="false"
+            @enter="top_enter"
+            @leave="top_leave"
+          >
+            <div v-if="back_key" key="back-key" data-testid="side-dock__back-key">
+              <back-key look="solid" />
+            </div>
+            <div v-for="{ id, dock_slot } in top_group" :key="id" data-testid="side-dock__slot">
+              <dock-key :dock_slot="dock_slot" vertical />
+            </div>
+          </transition-group>
+        </div>
       </div>
 
       <div
@@ -102,6 +115,15 @@ function keyed(group: DockSlot[]) {
   --side-dock-foot-gap: 24px;
   --side-dock-top-gap: 12px;
   --side-dock-pill-radius: calc(var(--btn-border-radius) + var(--side-dock-pad));
+  --side-dock-phone-scale: 0.7;
+  --side-dock-phone-hang: 2px;
+  --side-dock-phone-width: calc(var(--spacing) * 16.25 * var(--side-dock-phone-scale));
+  --side-dock-phone-height: calc(var(--spacing) * 22 * var(--side-dock-phone-scale));
+}
+
+.layout-frame[data-dock-lane='os'] .side-dock {
+  --side-dock-phone-scale: 0.62;
+  --side-dock-top-gap: 0px;
 }
 
 .side-dock__rail {
@@ -111,6 +133,23 @@ function keyed(group: DockSlot[]) {
 
 .side-dock[data-dock-box='previous'] .side-dock__rail {
   padding-bottom: calc(var(--side-dock-foot-gap) + var(--dock-prev-safe-bottom));
+}
+
+.side-dock__head {
+  gap: var(--side-dock-gap);
+}
+
+.side-dock__phone {
+  --phone-sm-scale: var(--side-dock-phone-scale);
+
+  width: var(--side-dock-phone-width);
+  height: var(--side-dock-phone-height);
+}
+
+.layout-frame[data-dock-lane='app'] .side-dock__phone {
+  margin-top: calc(
+    var(--side-dock-phone-hang) - var(--side-dock-top-gap) - var(--side-dock-phone-height)
+  );
 }
 
 .side-dock__pill {

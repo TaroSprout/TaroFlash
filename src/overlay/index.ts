@@ -23,6 +23,7 @@ export type {
   DockedPlacement,
   DockedSide,
   Layer,
+  LayerMotion,
   PlacementOption,
   ResolvedPlacement,
   SpacingPoint

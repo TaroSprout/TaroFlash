@@ -246,12 +246,12 @@ describe.each([
     expect(build().on_enter).toBeUndefined()
   })
 
-  test('declares the phone and the done key, with the phone also on the side dock top', () => {
+  test('declares the phone and the done key, keeping the phone off the side dock', () => {
     const declaration = build().keys({ leave: vi.fn() })
 
     expect(declaration.back_key).toBe(true)
     expect(declaration.bottom_dock.map((slot) => slot.kind)).toEqual(['taro-phone', 'key'])
-    expect(declaration.side_dock.top).toEqual([declaration.bottom_dock[0]])
+    expect(declaration.side_dock.top).toEqual([])
     expect(declaration.side_dock.foot).toEqual([declaration.bottom_dock[1]])
   })
 

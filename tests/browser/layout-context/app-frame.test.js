@@ -8,6 +8,7 @@ import { createLayoutContext } from '@/layout-context/context'
 import AppFrame from '@/layout-context/app-frame.vue'
 import { focusContentArea } from '@/layout-context/content-focus'
 import { measurementOf } from '@tests/helpers/layout-measurement'
+import { testidEl } from '@tests/helpers/testid-el'
 
 let wrapper
 let report
@@ -31,6 +32,10 @@ async function mountFrame(width, insets, extra_slots = {}) {
   report(measurementOf(width, insets))
   await nextTick()
   return wrapper
+}
+
+function zOf(region) {
+  return Number(getComputedStyle(testidEl(wrapper, `app-frame__${region}`).element).zIndex)
 }
 
 afterEach(async () => {
@@ -94,12 +99,13 @@ describe('AppFrame', () => {
     expect(region.find('[data-testid="page-scroll-content"]').exists()).toBe(true)
   })
 
-  test('the page scroll wrapper sits inside the header region', async () => {
+  test('the page scroll wrapper is its own layer outside the header region', async () => {
     await mountFrame(800)
 
     const header = wrapper.find('[data-testid="app-frame__header"]')
 
-    expect(header.find('[data-testid="app-frame__page-scroll"]').exists()).toBe(true)
+    expect(header.find('[data-testid="app-frame__page-scroll"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="app-frame__page-scroll"]').exists()).toBe(true)
   })
 
   test('renders no scroll region when the page-scroll slot is empty', async () => {
@@ -139,15 +145,17 @@ describe('AppFrame', () => {
     expect(Number(dock_z)).toBeGreaterThan(Number(header_z))
   })
 
-  test('the header region stacks above the dock region on a side dock', async () => {
+  test('on a side dock the header stacks under the dock and the dock under the page scroll', async () => {
     await mountFrame(800)
 
-    const header_z = getComputedStyle(
-      wrapper.find('[data-testid="app-frame__header"]').element
-    ).zIndex
-    const dock_z = getComputedStyle(wrapper.find('[data-testid="app-frame__dock"]').element).zIndex
+    expect(zOf('header')).toBeLessThan(zOf('dock'))
+    expect(zOf('dock')).toBeLessThan(zOf('page-scroll'))
+  })
 
-    expect(Number(header_z)).toBeGreaterThan(Number(dock_z))
+  test.each([300, 1400])('at width %i the page scroll stacks under the dock', async (width) => {
+    await mountFrame(width)
+
+    expect(zOf('page-scroll')).toBeLessThan(zOf('dock'))
   })
 
   test('the content region spans the full width and its column pads its sides by the content edges', async () => {

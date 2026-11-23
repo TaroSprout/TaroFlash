@@ -31,10 +31,10 @@ describe('editDecksMode', () => {
     expect(leave).toHaveBeenCalledOnce()
   })
 
-  test('the side dock puts the phone on top and the done key at the foot', () => {
+  test('the side dock holds only the done key at the foot', () => {
     const { bottom_dock, side_dock } = editDecksMode().keys({ leave: vi.fn() })
 
-    expect(side_dock.top).toEqual([bottom_dock[0]])
+    expect(side_dock.top).toEqual([])
     expect(side_dock.foot).toEqual([bottom_dock[1]])
   })
 })

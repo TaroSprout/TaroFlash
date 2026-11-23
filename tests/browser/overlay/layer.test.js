@@ -1008,6 +1008,91 @@ describe('OverlayLayer docked placement', () => {
     expect(popoverPopOut).toHaveBeenCalledOnce()
   })
 
+  describe('motion', () => {
+    function motion() {
+      return {
+        enter: vi.fn((_el, done) => done()),
+        leave: vi.fn((_el, done) => done())
+      }
+    }
+
+    test('hands the surface to motion.enter after placement instead of popping in', async () => {
+      const layer_motion = motion()
+      mountLayer({ open: true, weight: 'light', placement: docked(), motion: layer_motion })
+      await flushPromises()
+
+      expect(layer_motion.enter).toHaveBeenCalledOnce()
+      expect(layer_motion.enter).toHaveBeenCalledWith(surface(), expect.any(Function))
+      expect(surface().getBoundingClientRect().right).toBeCloseTo(300 - 16, 0)
+      expect(popoverPopIn).not.toHaveBeenCalled()
+    })
+
+    test('keeps the surface hidden until the anchor places it, then clears the hiding', async () => {
+      const anchor_ref = shallowRef(null)
+      let opacity_at_enter
+      const layer_motion = {
+        enter: vi.fn((el, done) => {
+          opacity_at_enter = el.style.opacity
+          done()
+        }),
+        leave: vi.fn((_el, done) => done())
+      }
+      mountLayer({
+        open: true,
+        weight: 'light',
+        placement: { kind: 'docked', anchor: () => anchor_ref.value, side: () => side.value },
+        motion: layer_motion
+      })
+      await flushPromises()
+
+      expect(surface().style.opacity).toBe('0')
+      expect(layer_motion.enter).not.toHaveBeenCalled()
+
+      anchor_ref.value = anchor
+      await flushPromises()
+
+      expect(layer_motion.enter).toHaveBeenCalledOnce()
+      expect(surface().style.opacity).toBe('')
+      expect(opacity_at_enter).toBe('')
+    })
+
+    test('hands the surface to motion.leave on close instead of popping out', async () => {
+      const layer_motion = motion()
+      const wrapper = mountLayer({
+        open: true,
+        weight: 'light',
+        placement: docked(),
+        motion: layer_motion
+      })
+      await flushPromises()
+
+      await wrapper.setProps({ open: false })
+      await flushPromises()
+
+      expect(layer_motion.leave).toHaveBeenCalledOnce()
+      expect(layer_motion.leave).toHaveBeenCalledWith(expect.any(HTMLElement), expect.any(Function))
+      expect(popoverPopOut).not.toHaveBeenCalled()
+    })
+
+    test('an anchored layer ignores motion', async () => {
+      const layer_motion = motion()
+      const wrapper = mountLayer({
+        open: false,
+        weight: 'light',
+        placement: { anchor: () => anchor },
+        motion: layer_motion
+      })
+
+      await wrapper.setProps({ open: true })
+      await flushPromises()
+      await wrapper.setProps({ open: false })
+      await flushPromises()
+
+      expect(layer_motion.enter).not.toHaveBeenCalled()
+      expect(layer_motion.leave).not.toHaveBeenCalled()
+    })
+  })
+
   test('a click on a docked surface does not close it', async () => {
     mountLayer({ open: true, weight: 'light', placement: docked() })
     await flushPromises()

@@ -27,13 +27,6 @@ function focusContent() {
   >
     <div data-testid="app-frame__header" class="sticky top-0 z-50 w-full transform-[translateZ(0)]">
       <slot name="header" />
-
-      <div
-        data-testid="app-frame__page-scroll"
-        class="absolute top-[calc(100%+var(--page-pt))] bottom-[calc(100%-100dvh+--spacing(10))] z-30 [--scroll-reveal-reach:max(--spacing(2.5),env(safe-area-inset-right))] [--scroll-reveal-width:--spacing(7)] right-(--scroll-reveal-reach)"
-      >
-        <slot name="page-scroll" />
-      </div>
     </div>
 
     <main
@@ -52,11 +45,15 @@ function focusContent() {
       </div>
     </main>
 
-    <div
-      data-testid="app-frame__dock"
-      class="pointer-events-none fixed inset-0 z-60 side-dock:z-40"
-    >
+    <div data-testid="app-frame__dock" class="pointer-events-none fixed inset-0 z-60">
       <slot name="dock" />
+    </div>
+
+    <div
+      data-testid="app-frame__page-scroll"
+      class="fixed top-[calc(var(--header-height)+var(--page-pt))] bottom-10 z-55 side-dock:z-65 [--scroll-reveal-reach:max(--spacing(2.5),env(safe-area-inset-right))] [--scroll-reveal-width:--spacing(7)] right-(--scroll-reveal-reach)"
+    >
+      <slot name="page-scroll" />
     </div>
   </frame>
 </template>

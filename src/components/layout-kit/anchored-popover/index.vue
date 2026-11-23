@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useLayoutContext } from '@/layout-context'
-import { OverlayLayer } from '@/overlay'
+import { OverlayLayer, type LayerMotion } from '@/overlay'
 import { popoverSide, useDockPopoverBinding } from '@/composables/dock'
 
 type AnchoredPopoverProps = {
   name: string
   keep_mounted?: boolean
+  motion?: LayerMotion
 }
 
-const { name, keep_mounted = false } = defineProps<AnchoredPopoverProps>()
+const { name, keep_mounted = false, motion } = defineProps<AnchoredPopoverProps>()
 const emit = defineEmits<{ 'after-leave': [] }>()
 defineSlots<{ default(): unknown }>()
 
@@ -27,6 +28,7 @@ const side = computed(() => popoverSide(answer.value?.layout_mode))
     weight="light"
     :placement="binding.placement"
     :keep-mounted="keep_mounted"
+    :motion="motion"
     @after-leave="emit('after-leave')"
   >
     <div data-testid="anchored-popover" :data-side="side" class="flex min-h-0 flex-col">

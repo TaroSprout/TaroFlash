@@ -32,7 +32,7 @@ export function useDashboardDock(state: DashboardDockState): void {
 
     return {
       bottom_dock: [phone, bottom_main, more],
-      side_dock: { top: [phone], foot: [side_main, more] }
+      side_dock: { top: [], foot: [side_main, more] }
     }
   })
 

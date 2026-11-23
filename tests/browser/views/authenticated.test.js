@@ -6,6 +6,7 @@ import { PiniaColada, useQueryCache } from '@pinia/colada'
 import AuthenticatedView from '@/views/app-shell/authenticated.vue'
 import { useOverlayStore } from '@/overlay/stack'
 import Dock from '@/components/dock/dock.vue'
+import { TaroPhoneDockChip } from '@/components/taro-phone'
 import { makeModalInit } from '@tests/fixtures/overlay'
 
 const FakeRouteComponent = defineComponent({
@@ -365,6 +366,20 @@ describe('AuthenticatedView', () => {
       const dock = wrapper.find('[data-testid="app-frame__dock"]')
 
       expect(dock.findComponent(Dock).exists()).toBe(true)
+    })
+
+    test('fills the dock side-phone slot with the taro-phone dock chip', () => {
+      const DockStub = defineComponent({
+        name: 'Dock',
+        setup(_props, { slots }) {
+          return () => h('div', { 'data-testid': 'dock-stub' }, slots['side-phone']?.())
+        }
+      })
+      const wrapper = mountAuthenticated({ extraStubs: { Dock: DockStub } })
+
+      const dock = wrapper.find('[data-testid="dock-stub"]')
+
+      expect(dock.findComponent(TaroPhoneDockChip).exists()).toBe(true)
     })
 
     test('puts the router-view outlet in the content slot', () => {

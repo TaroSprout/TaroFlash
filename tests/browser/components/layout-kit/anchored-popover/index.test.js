@@ -227,6 +227,37 @@ describe('AnchoredPopover — visibility', () => {
   })
 })
 
+describe('AnchoredPopover — motion', () => {
+  function motion() {
+    return {
+      enter: vi.fn((_el, done) => done()),
+      leave: vi.fn((_el, done) => done())
+    }
+  }
+
+  test('forwards motion to the layer, replacing the pop-in and pop-out', async () => {
+    const popover_motion = motion()
+    await mountPopover('side-dock', { motion: popover_motion })
+
+    await openPopover()
+    expect(popover_motion.enter).toHaveBeenCalledWith(surface(), expect.any(Function))
+    expect(popoverPopIn).not.toHaveBeenCalled()
+
+    useOverlayStore().closeAll()
+    await flushPromises()
+    expect(popover_motion.leave).toHaveBeenCalledOnce()
+    expect(popoverPopOut).not.toHaveBeenCalled()
+  })
+
+  test('without motion it keeps the pop', async () => {
+    await mountPopover('side-dock')
+
+    await openPopover()
+
+    expect(popoverPopIn).toHaveBeenCalledOnce()
+  })
+})
+
 describe('AnchoredPopover — bottom dock placement', () => {
   test('right-aligns the surface to its key', async () => {
     await mountPopover('bottom-dock')
