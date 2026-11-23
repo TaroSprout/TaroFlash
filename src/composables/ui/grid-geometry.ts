@@ -67,7 +67,9 @@ export function gridReorderGeometry(geometry: {
       const cols = columns.value
       const col = (from % cols) + dx / column_pitch.value
       const row = Math.floor(from / cols) + dy / row_pitch.value
-      return row * cols + Math.min(cols - 1, Math.max(0, col))
+      const clamped_col = Math.max(0, col)
+
+      return row * cols + Math.min(cols - 1, clamped_col)
     },
     position: (index) => ({
       x: (index % columns.value) * column_pitch.value,

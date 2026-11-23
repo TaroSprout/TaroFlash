@@ -61,18 +61,7 @@ const reorder = useReorderDrag({
   // Grows as infinite-scroll loads more rows mid-drag, so auto-scroll past the sentinel keeps going.
   maxScroll: () => scroll_margin.value + virtualizer.value.getTotalSize() - window.innerHeight,
   onReorder: reorderCard,
-  geometry: {
-    idealIndex: (from, dx, dy) => {
-      const cols = columns.value
-      const col = (from % cols) + dx / column_pitch.value
-      const row = Math.floor(from / cols) + dy / row_pitch.value
-      return row * cols + Math.min(cols - 1, Math.max(0, col))
-    },
-    position: (index) => ({
-      x: (index % columns.value) * column_pitch.value,
-      y: Math.floor(index / columns.value) * row_pitch.value
-    })
-  }
+  geometry: gridReorderGeometry(grid_geometry)
 })
 
 // Slots slide to their new positions whenever the card count changes — a

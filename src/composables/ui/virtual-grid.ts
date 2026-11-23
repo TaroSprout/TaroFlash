@@ -31,7 +31,11 @@ function rowItems(
 export function useVirtualGrid(opts: VirtualGridOptions) {
   const { count, columns, row_pitch, measured, scroll_margin, overscan, pinned_index } = opts
 
-  const row_count = computed(() => Math.ceil(count() / columns.value))
+  const row_count = computed(() => {
+    const total = count()
+
+    return Math.ceil(total / columns.value)
+  })
 
   const virtualizer_options = computed(() => ({
     count: measured.value ? row_count.value : 0,
