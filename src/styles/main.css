@@ -235,6 +235,9 @@
   --card-w-sm: 192px;
   --card-w-xs: 172px;
   --card-w-2xs: 102px;
+  --card-grid-min: var(--card-w-xs);
+  --card-grid-gap-x: 8px;
+  --card-grid-gap-y: 8px;
   --page-width: 1570px;
   --blur-md: 24px;
   --blur-4: 4px;
@@ -348,6 +351,13 @@
 @utility screen-fit-height {
   --screen-fit-max-h: calc(100dvh - 24px - var(--screen-fit-reserve));
   max-height: var(--screen-fit-max-h);
+}
+
+@utility card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--card-grid-min), 1fr));
+  column-gap: var(--card-grid-gap-x);
+  row-gap: var(--card-grid-gap-y);
 }
 
 @utility lane-bleed {

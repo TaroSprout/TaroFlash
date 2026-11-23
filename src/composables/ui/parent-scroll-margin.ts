@@ -11,7 +11,7 @@ type Options = {
 }
 
 /**
- * Where a window-virtualized pane starts down the page, and how wide it is.
+ * Where a window-virtualized pane starts down the page.
  *
  * Measures the pane's parent rather than the pane: a pane is transformed while
  * the deck view swaps modes, which would corrupt its own rect. Re-measures
@@ -24,9 +24,6 @@ export function useParentScrollMargin(
   options: Options = {}
 ) {
   const scroll_margin = ref(0)
-  const container_width = ref(0)
-  // Gates a caller's first paint so a frame sized from an unmeasured container never shows.
-  const measured = ref(false)
 
   let resize_observer: ResizeObserver | undefined
   let resize_timer: ReturnType<typeof setTimeout> | undefined
@@ -50,9 +47,7 @@ export function useParentScrollMargin(
 
     if (!container) return
 
-    container_width.value = container.clientWidth
     scroll_margin.value = container.getBoundingClientRect().top + window.scrollY
-    measured.value = true
 
     options.onMeasure?.()
   }
@@ -62,5 +57,5 @@ export function useParentScrollMargin(
     resize_timer = setTimeout(measure, RESIZE_DEBOUNCE_MS)
   }
 
-  return { scroll_margin, container_width, measured, measure }
+  return { scroll_margin, measure }
 }
