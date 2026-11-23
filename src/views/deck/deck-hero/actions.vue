@@ -33,13 +33,12 @@ const { is_searching } = inject(cardSearchKey)!
 const { newCard } = inject(cardEditorKey)!
 
 const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
-const is_bottom_dock = computed(() => answer.value?.layout_mode === 'bottom-dock')
 
 // Either mode turns the button into a yellow "stop …" toggle.
 const is_active_mode = computed(() => menu.is_editing.value || menu.is_rearranging.value)
 
 const shows_edit_key = computed(
-  () => is_bottom_dock.value && !is_active_mode.value && !is_searching.value
+  () => !!answer.value && !is_desktop.value && !is_active_mode.value && !is_searching.value
 )
 
 const edit_label = computed(() => {
