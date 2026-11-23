@@ -35,7 +35,8 @@ function useDockLabels() {
     delete: t('deck-view.dock.delete-label'),
     import: t('deck-view.dock.import-label'),
     import_options: t('deck-view.dock.import-options-label'),
-    done: t('deck-view.dock.done-label')
+    done: t('deck-view.dock.done-label'),
+    new_card: t('deck-view.dock.new-card-label')
   }
 }
 
@@ -114,10 +115,6 @@ function importKey(card_import: CardImport, labels: DockLabels): DockSlot {
   })
 }
 
-function importOptionsKey(labels: DockLabels): DockSlot {
-  return keySlot({ icon: 'carat-down', label: labels.import_options, popover: 'import-sources' })
-}
-
 function doneKey(labels: DockLabels, leave: () => void): DockSlot {
   return mainKeySlot({
     icon: 'stop',
@@ -157,14 +154,18 @@ export function importMode(card_import: CardImport, openSources: () => void): Do
     keys: ({ leave }) => {
       const cancel = cancelKey(labels, leave)
       const commit = importKey(card_import, labels)
-      const options = importOptionsKey(labels)
+      const options = keySlot({
+        icon: 'carat-down',
+        label: labels.import_options,
+        popover: 'import-sources'
+      })
 
       return declare([cancel, commit, options], [cancel])
     }
   }
 }
 
-function doneMode(sfx: SfxRole): DockMode {
+function doneMode(sfx: SfxRole, addCard?: () => void): DockMode {
   const labels = useDockLabels()
 
   return {
@@ -173,14 +174,19 @@ function doneMode(sfx: SfxRole): DockMode {
     keys: ({ leave }) => {
       const phone: DockSlot = { kind: 'taro-phone' }
       const done = doneKey(labels, leave)
+      const declaration = declare([phone, done])
 
-      return declare([phone, done])
+      if (!addCard) return declaration
+
+      const new_card = keySlot({ icon: 'card-add', label: labels.new_card, onPress: addCard })
+
+      return { ...declaration, side_dock: { top: [], foot: [new_card, done] } }
     }
   }
 }
 
-export function editMode(): DockMode {
-  return doneMode('ui.select')
+export function editMode(addCard: () => void): DockMode {
+  return doneMode('ui.select', addCard)
 }
 
 export function reorderMode(): DockMode {
