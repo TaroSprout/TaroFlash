@@ -34,6 +34,7 @@ const AppFrameStub = defineComponent({
     return () =>
       h('div', { 'data-testid': 'app-frame' }, [
         h('div', { 'data-testid': 'app-frame__header' }, slots.header?.()),
+        h('div', { 'data-testid': 'app-frame__page-scroll' }, slots['page-scroll']?.()),
         h('div', { 'data-testid': 'app-frame__content' }, slots.default?.()),
         h('div', { 'data-testid': 'app-frame__dock' }, slots.dock?.())
       ])
@@ -192,6 +193,17 @@ describe('AuthenticatedView', () => {
     expect(wrapper.findComponent({ name: 'NavBar' }).exists()).toBe(true)
     expect(wrapper.findComponent({ name: 'TaroPhone' }).exists()).toBe(true)
     expect(wrapper.findComponent(Dock).exists()).toBe(true)
+  })
+
+  test('supplies the page scroll region to the frame, targeting the page and revealing on scroll', () => {
+    const wrapper = mountAuthenticated()
+    const slot = wrapper.find('[data-testid="app-frame__page-scroll"]')
+    const region = slot.find('[data-testid="page-scroll-region"]')
+
+    expect(region.exists()).toBe(true)
+    expect(region.attributes('target')).toBe('html')
+    expect(region.attributes('reveal')).toBe('scroll')
+    expect(region.attributes('gutter')).toBe('none')
   })
 
   test('renders the router-view outlet', () => {
