@@ -66,4 +66,16 @@ describe('SidebarLayout (components/layout-kit/sidebar-layout.vue)', () => {
     mountLayout(720)
     expect(computedStyleOf(wrapper, 'sidebar-layout__sidebar').position).toBe('sticky')
   })
+
+  test('promotes the sticky sidebar to its own compositor layer at content-msm', () => {
+    mountLayout(720)
+    const transform = computedStyleOf(wrapper, 'sidebar-layout__sidebar').transform
+    expect(transform).not.toBe('none')
+    expect(transform).toMatch(/^matrix/)
+  })
+
+  test('leaves the stacked sidebar untransformed one pixel below content-msm', () => {
+    mountLayout(719)
+    expect(computedStyleOf(wrapper, 'sidebar-layout__sidebar').transform).toBe('none')
+  })
 })
