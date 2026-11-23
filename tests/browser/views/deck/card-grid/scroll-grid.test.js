@@ -707,11 +707,18 @@ describe('card-grid/scroll-grid', () => {
 
       reorderDraggingIndex.value = null
 
-      await vi.waitFor(() =>
+      await vi.waitFor(() => {
         expect(
           findByTestid(wrapper, 'grid-item-stub', (stub) => stub.attributes('data-card-id') === '1')
         ).toBeUndefined()
-      )
+        expect(
+          findByTestid(
+            wrapper,
+            'grid-item-stub',
+            (stub) => stub.attributes('data-card-id') === '150'
+          )?.exists()
+        ).toBe(true)
+      })
     })
   })
 })

@@ -165,7 +165,12 @@ describe('useVirtualGrid', () => {
 
     const pinned_items = result.visible_items.value.filter((item) => item.detached)
     expect(pinned_items.map((item) => item.index)).toEqual([150, 151, 152])
-    expect(result.visible_items.value.some((item) => !item.detached)).toBe(true)
+    expect(
+      pluck(
+        result.visible_items.value.filter((item) => !item.detached),
+        'index'
+      )
+    ).toEqual(Array.from({ length: 15 }, (_, i) => i))
   })
 
   test('a detached row above the window is not used as the first flow row', async () => {
