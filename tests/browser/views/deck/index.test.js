@@ -181,12 +181,13 @@ const DeckHeroStubWithProps = defineComponent({
     h('div', { 'data-testid': 'deck-hero-stub', 'data-hide-actions': String(props.hideActions) })
 })
 
-function makeShell(mode = 'view') {
+function makeShell(mode = 'view', has_sidebar = false) {
   const sort_by = ref('default')
 
   return {
     mode: ref(mode),
     is_view: ref(mode === 'view'),
+    has_sidebar: ref(has_sidebar),
     is_rearranging: ref(false),
     sort_by,
     setSortBy: vi.fn((key) => (sort_by.value = key))
@@ -226,11 +227,12 @@ function mount({
   withHideActionsCheck = false,
   hasCards = false,
   realShell = false,
+  has_sidebar = false,
   attachTo
 } = {}) {
   hasCardsRef.value = hasCards
   useDeckQueryMock.mockReturnValue(makeDeckQuery(deck))
-  useDeckViewShellMock.mockReturnValue(makeShell(mode))
+  useDeckViewShellMock.mockReturnValue(makeShell(mode, has_sidebar))
   useCardListControllerMock.mockReturnValue(makeEditor(editorOpts))
   useCardSortMock.mockReturnValue({
     is_active: ref(false),
@@ -409,23 +411,29 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     expect(shell_modes.mode.value).toBeUndefined()
   })
 
-  test('entering import mode on desktop does not open the import-sources popover', () => {
-    layoutModeRef.value = 'desktop'
-    mount()
+  test.each(['desktop', 'side-dock', 'bottom-dock'])(
+    'entering import mode in %s with the sidebar hero does not open the import-sources popover',
+    (layout_mode) => {
+      layoutModeRef.value = layout_mode
+      mount({ has_sidebar: true })
 
-    useCardListControllerMock.mock.calls[0][0].modes.enter('import')
+      useCardListControllerMock.mock.calls[0][0].modes.enter('import')
 
-    expect(mockOpenDockPopover).not.toHaveBeenCalled()
-  })
+      expect(mockOpenDockPopover).not.toHaveBeenCalled()
+    }
+  )
 
-  test('entering import mode below desktop opens the import-sources popover', () => {
-    layoutModeRef.value = 'side-dock'
-    mount()
+  test.each(['desktop', 'side-dock', 'bottom-dock'])(
+    'entering import mode in %s without the sidebar hero opens the import-sources popover',
+    (layout_mode) => {
+      layoutModeRef.value = layout_mode
+      mount({ has_sidebar: false })
 
-    useCardListControllerMock.mock.calls[0][0].modes.enter('import')
+      useCardListControllerMock.mock.calls[0][0].modes.enter('import')
 
-    expect(mockOpenDockPopover).toHaveBeenCalledExactlyOnceWith('import-sources', null)
-  })
+      expect(mockOpenDockPopover).toHaveBeenCalledExactlyOnceWith('import-sources', null)
+    }
+  )
 
   test('keeps the main layout stable across modes (no mode-dependent classes)', () => {
     const view = mount({ mode: 'view' })

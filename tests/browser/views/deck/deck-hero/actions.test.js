@@ -14,6 +14,20 @@ vi.mock('@/overlay/modals', async (importOriginal) => ({
   openModal: mockOpenDeckSettings
 }))
 
+const { sidebar } = vi.hoisted(() => ({ sidebar: { ref: null } }))
+vi.mock('@/layout-context/column-width', async (importOriginal) => {
+  const actual = await importOriginal()
+  const { ref, computed } = await import('vue')
+  sidebar.ref = ref(false)
+  return {
+    ...actual,
+    useColumnWidth: () => ({
+      width: ref(0),
+      atLeast: (token) => computed(() => token === '--column-content-mxl' && sidebar.ref.value)
+    })
+  }
+})
+
 const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { value: null } }))
 vi.mock('@/layout-context/context', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -129,11 +143,15 @@ function mount({
   is_mobile = false,
   layout_mode,
   no_layout = false,
+  has_sidebar,
   isSelecting = false
 } = {}) {
   layoutAnswer.value = no_layout
     ? null
     : { layout_mode: layout_mode ?? (is_mobile ? 'bottom-dock' : 'desktop') }
+  sidebar.ref.value =
+    has_sidebar ??
+    (!no_layout && (layout_mode ?? (is_mobile ? 'bottom-dock' : 'desktop')) === 'desktop')
   const provide = { [cardSearchKey]: search }
   provide[cardEditorKey] = editor ?? makeEditor()
   if (shell !== undefined) provide[deckViewShellKey] = shell
@@ -444,6 +462,23 @@ describe('deck-hero/actions', () => {
     expect(studyBtn(wrapper).exists()).toBe(true)
     expect(wrapper.find('[data-testid="deck-hero__mobile-actions"]').exists()).toBe(false)
     expect(editBtn(wrapper).exists()).toBe(true)
+  })
+
+  test.each(['side-dock', 'bottom-dock'])(
+    'a %s layout whose content reaches content-mxl gets the sidebar actions',
+    (layout_mode) => {
+      const wrapper = mount({ layout_mode, has_sidebar: true })
+      expect(wrapper.find('[data-testid="deck-hero__mobile-actions"]').exists()).toBe(false)
+      expect(editBtn(wrapper).exists()).toBe(true)
+      expect(viewActions(wrapper).exists()).toBe(true)
+    }
+  )
+
+  test('a desktop layout whose content is below content-mxl keeps the mobile actions', () => {
+    const wrapper = mount({ layout_mode: 'desktop', has_sidebar: false })
+    expect(wrapper.find('[data-testid="deck-hero__mobile-actions"]').exists()).toBe(true)
+    expect(editBtn(wrapper).exists()).toBe(false)
+    expect(viewActions(wrapper).exists()).toBe(false)
   })
 
   test('before the layout answer exists the search bar layout renders', () => {

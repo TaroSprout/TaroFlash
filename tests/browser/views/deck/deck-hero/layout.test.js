@@ -11,6 +11,20 @@ vi.mock('@/layout-context/context', async (importOriginal) => {
   return { ...actual, useLayoutContext: () => ({ answer: layoutAnswer.ref }) }
 })
 
+const { sidebar } = vi.hoisted(() => ({ sidebar: { ref: null } }))
+vi.mock('@/layout-context/column-width', async (importOriginal) => {
+  const actual = await importOriginal()
+  const { ref, computed } = await import('vue')
+  sidebar.ref = ref(false)
+  return {
+    ...actual,
+    useColumnWidth: () => ({
+      width: ref(0),
+      atLeast: (token) => computed(() => token === '--column-content-mxl' && sidebar.ref.value)
+    })
+  }
+})
+
 const DeckThumbnailStub = defineComponent({
   name: 'DeckThumbnail',
   inheritAttrs: false,
@@ -28,16 +42,22 @@ const ActionsStub = defineComponent({
 import DeckHero from '@/views/deck/deck-hero/index.vue'
 import { computedStyleOf } from '@tests/helpers/computed-style'
 import { testidEl } from '@tests/helpers/testid-el'
+import { COLUMN_TOKENS } from '@/utils/width-lines'
+
+const SIDEBAR_WIDTH = COLUMN_TOKENS['--column-content-mxl']
 
 const STACKED_MODES = ['side-dock', 'bottom-dock']
 
 let host
 let wrapper
 
-function mountHero(layout_mode) {
+function mountHero(layout_mode, content_width = 600) {
   layoutAnswer.ref.value = { layout_mode }
+  sidebar.ref.value = content_width >= COLUMN_TOKENS['--column-content-mxl']
   host = document.createElement('div')
   host.dataset.layoutMode = layout_mode
+  host.dataset.column = 'content'
+  host.style.width = `${content_width}px`
   document.body.appendChild(host)
   wrapper = mount(DeckHero, {
     props: { deck: { id: 1, title: 'd', description: 'a description', card_count: 10 } },
@@ -85,8 +105,7 @@ describe('deck-hero layout', () => {
   })
 
   test.each(STACKED_MODES)('%s makes the action row wider than the cover', (mode) => {
-    mountHero(mode)
-    host.style.width = '2000px'
+    mountHero(mode, SIDEBAR_WIDTH - 1)
     const unit = parseFloat(computedStyleOf(wrapper, 'deck-hero').getPropertyValue('--spacing'))
     const row_width = testidEl(wrapper, 'deck-hero__details-wrap').element.getBoundingClientRect()
       .width
@@ -127,26 +146,42 @@ describe('deck-hero layout', () => {
     expect(read('side-dock')).toEqual(read('bottom-dock'))
   })
 
-  test('desktop keeps the left-aligned column', () => {
-    mountHero('desktop')
-    expect(computedStyleOf(wrapper, 'deck-hero').flexDirection).toBe('column')
-    expect(computedStyleOf(wrapper, 'deck-hero').alignItems).toBe('flex-start')
-    expect(computedStyleOf(wrapper, 'deck-hero__details').alignItems).toBe('flex-start')
-    expect(computedStyleOf(wrapper, 'overview-panel__description').textAlign).toBe('left')
-    expect(computedStyleOf(wrapper, 'deck-thumbnail-stub').width).toBe('260px')
+  test('desktop below content-mxl stacks the hero as a centred column', () => {
+    mountHero('desktop', SIDEBAR_WIDTH - 1)
     const style = computedStyleOf(wrapper, 'deck-hero')
     const unit = parseFloat(style.getPropertyValue('--spacing'))
-    expect(parseFloat(style.rowGap)).toBe(unit * 6)
+    expect(style.flexDirection).toBe('column')
+    expect(style.alignItems).toBe('center')
+    expect(parseFloat(style.rowGap)).toBe(unit * 3)
+    expect(computedStyleOf(wrapper, 'deck-hero__details').alignItems).toBe('center')
+    expect(computedStyleOf(wrapper, 'overview-panel__description').textAlign).toBe('center')
   })
 
-  test('desktop keeps the action row as wide as the cover', () => {
-    mountHero('desktop')
-    host.style.width = '2000px'
-    const row_width = testidEl(wrapper, 'deck-hero__details-wrap').element.getBoundingClientRect()
-      .width
-    const cover_width = testidEl(wrapper, 'deck-thumbnail-stub').element.getBoundingClientRect()
-      .width
+  test.each(['desktop', 'side-dock', 'bottom-dock'])(
+    '%s at content-mxl keeps the left-aligned column',
+    (mode) => {
+      mountHero(mode, SIDEBAR_WIDTH)
+      const style = computedStyleOf(wrapper, 'deck-hero')
+      const unit = parseFloat(style.getPropertyValue('--spacing'))
+      expect(style.flexDirection).toBe('column')
+      expect(style.alignItems).toBe('flex-start')
+      expect(parseFloat(style.rowGap)).toBe(unit * 6)
+      expect(computedStyleOf(wrapper, 'deck-hero__details').alignItems).toBe('flex-start')
+      expect(computedStyleOf(wrapper, 'overview-panel__description').textAlign).toBe('left')
+      expect(computedStyleOf(wrapper, 'deck-thumbnail-stub').width).toBe('260px')
+    }
+  )
 
-    expect(row_width).toBeCloseTo(cover_width, 0)
-  })
+  test.each(['desktop', 'side-dock', 'bottom-dock'])(
+    '%s at content-mxl keeps the action row as wide as the cover',
+    (mode) => {
+      mountHero(mode, SIDEBAR_WIDTH)
+      const row_width = testidEl(wrapper, 'deck-hero__details-wrap').element.getBoundingClientRect()
+        .width
+      const cover_width = testidEl(wrapper, 'deck-thumbnail-stub').element.getBoundingClientRect()
+        .width
+
+      expect(row_width).toBeCloseTo(cover_width, 0)
+    }
+  )
 })
