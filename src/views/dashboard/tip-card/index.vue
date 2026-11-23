@@ -12,7 +12,7 @@ const { tip } = useTipRotation()
   <div
     data-testid="dashboard-tip-card"
     data-station="float"
-    class="mt-6 h-47.5 w-full rounded-4 relative hidden content-md:flex flex-col items-center justify-center gap-2 bg-surface px-10 text-center"
+    class="mt-6 h-47.5 w-full rounded-4 relative hidden content-msm:flex flex-col items-center justify-center gap-2 bg-surface px-10 text-center"
   >
     <ui-tape
       data-testid="dashboard-tip-card__tape"
