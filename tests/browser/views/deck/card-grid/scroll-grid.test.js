@@ -1,6 +1,7 @@
+import '@/styles/main.css'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref, shallowRef } from 'vue'
+import { TransitionGroup, defineComponent, h, nextTick, ref } from 'vue'
 
 // Wraps the real useWindowVirtualizer so existing tests keep exercising real
 // geometry, while exposing a spy on the returned virtualizer's `measure` so
@@ -67,22 +68,15 @@ vi.mock('@/utils/animations/list-item', () => ({
   dropListItem: dropListItemMock
 }))
 
-const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { current: null } }))
-vi.mock('@/layout-context/context', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useLayoutContext: () => ({ answer: layoutAnswer.current })
-}))
-
 const GridItemStub = defineComponent({
   name: 'GridItem',
-  props: ['card', 'side', 'scale', 'card_attributes', 'selected'],
+  props: ['card', 'side', 'card_attributes', 'selected'],
   setup(props) {
     return () =>
       h('div', {
         'data-testid': 'grid-item-stub',
         'data-card-id': props.card?.id,
         'data-side': props.side,
-        'data-scale': String(props.scale),
         'data-selected': String(props.selected)
       })
   }
@@ -111,9 +105,8 @@ function makeEditor({
   }
 }
 
-function makeShell({ grid_size = 'md', grid_face = 'front', is_rearranging = false } = {}) {
+function makeShell({ grid_face = 'front', is_rearranging = false } = {}) {
   return {
-    grid_size: ref(grid_size),
     grid_face: ref(grid_face),
     is_view: ref(true),
     is_rearranging: ref(is_rearranging),
@@ -129,8 +122,22 @@ function makeSearch({ is_active = false, displayed_cards = [], no_results = fals
   }
 }
 
+let hosts = []
+
+async function mountSettled(...args) {
+  const wrapper = mountScrollGrid(...args)
+  await flushPromises()
+  return wrapper
+}
+
 function mountScrollGrid(editor = makeEditor(), shell = makeShell(), search = makeSearch()) {
+  const host = document.createElement('div')
+  host.style.width = '1000px'
+  document.body.appendChild(host)
+  hosts.push(host)
+
   return shallowMount(ScrollGrid, {
+    attachTo: host,
     global: {
       provide: {
         [cardEditorKey]: editor,
@@ -144,7 +151,6 @@ function mountScrollGrid(editor = makeEditor(), shell = makeShell(), search = ma
 
 describe('card-grid/scroll-grid', () => {
   beforeEach(() => {
-    layoutAnswer.current = shallowRef({ layout_mode: 'desktop' })
     localStorage.clear()
     reorderStartMock.mockClear()
     pressHoldArmMock.mockClear()
@@ -155,10 +161,10 @@ describe('card-grid/scroll-grid', () => {
     reorderCaptured.opts = null
   })
 
-  // ── grid_size → virtualizer-driven height ────────────────────────────────
-  // The grid switched to @tanstack/vue-virtual absolute positioning;
-  // gridTemplateColumns is no longer applied — the card-grid div carries
-  // only a height from the virtualizer's total size.
+  afterEach(() => {
+    hosts.forEach((host) => host.remove())
+    hosts = []
+  })
 
   test('renders the grid container', () => {
     const wrapper = mountScrollGrid()
@@ -190,7 +196,7 @@ describe('card-grid/scroll-grid', () => {
 
   // ── displayed_cards (from cardSearchKey) drives the grid ─────────────────
 
-  test('renders one grid-item per card in displayed_cards', () => {
+  test('renders one grid-item per card in displayed_cards', async () => {
     const search = makeSearch({
       displayed_cards: [
         { id: 1, client_id: 'c1', front_text: 'q1', back_text: 'a1' },
@@ -198,16 +204,16 @@ describe('card-grid/scroll-grid', () => {
         { id: 3, client_id: 'c3', front_text: 'q3', back_text: 'a3' }
       ]
     })
-    const wrapper = mountScrollGrid(makeEditor(), makeShell(), search)
+    const wrapper = await mountSettled(makeEditor(), makeShell(), search)
     const items = wrapper.findAll('[data-testid="grid-item-stub"]')
     expect(items).toHaveLength(3)
   })
 
-  test('passes shell.grid_face as the side prop to its grid-items', () => {
+  test('passes shell.grid_face as the side prop to its grid-items', async () => {
     const search = makeSearch({
       displayed_cards: [{ id: 1, client_id: 'c1', front_text: 'q', back_text: 'a' }]
     })
-    const wrapper = mountScrollGrid(makeEditor(), makeShell({ grid_face: 'back' }), search)
+    const wrapper = await mountSettled(makeEditor(), makeShell({ grid_face: 'back' }), search)
     expect(wrapper.find('[data-testid="grid-item-stub"]').attributes('data-side')).toBe('back')
   })
 
@@ -216,21 +222,13 @@ describe('card-grid/scroll-grid', () => {
       displayed_cards: [{ id: 1, client_id: 'c1', front_text: 'q', back_text: 'a' }]
     })
     const shell = makeShell({ grid_face: 'front' })
-    const wrapper = mountScrollGrid(makeEditor(), shell, search)
+    const wrapper = await mountSettled(makeEditor(), shell, search)
     expect(wrapper.find('[data-testid="grid-item-stub"]').attributes('data-side')).toBe('front')
 
     shell.grid_face.value = 'back'
     await nextTick()
 
     expect(wrapper.find('[data-testid="grid-item-stub"]').attributes('data-side')).toBe('back')
-  })
-
-  test('passes a scale to its grid-items', () => {
-    const search = makeSearch({
-      displayed_cards: [{ id: 1, client_id: 'c1', front_text: 'q', back_text: 'a' }]
-    })
-    const wrapper = mountScrollGrid(makeEditor(), makeShell(), search)
-    expect(wrapper.find('[data-testid="grid-item-stub"]').attributes('data-scale')).toBeDefined()
   })
 
   test('does not render the infinite-scroll sentinel when hasNextPage is false', () => {
@@ -263,11 +261,11 @@ describe('card-grid/scroll-grid', () => {
     expect(wrapper.find('[data-testid="card-grid"]').exists()).toBe(true)
   })
 
-  test('grid-item selected is false when card.id is undefined', () => {
+  test('grid-item selected is false when card.id is undefined', async () => {
     const search = makeSearch({
       displayed_cards: [{ client_id: 'c1', front_text: 'q', back_text: 'a' }]
     })
-    const wrapper = mountScrollGrid(makeEditor(), makeShell(), search)
+    const wrapper = await mountSettled(makeEditor(), makeShell(), search)
     expect(wrapper.find('[data-testid="grid-item-stub"]').attributes('data-selected')).toBe('false')
   })
 
@@ -301,7 +299,7 @@ describe('card-grid/scroll-grid', () => {
     expect(wrapper.find('[data-testid="card-grid__sentinel"]').exists()).toBe(true)
   })
 
-  test('renders search result cards from displayed_cards with correct client_id keys', () => {
+  test('renders search result cards from displayed_cards with correct client_id keys', async () => {
     const search = makeSearch({
       is_active: true,
       displayed_cards: [
@@ -309,97 +307,19 @@ describe('card-grid/scroll-grid', () => {
         { id: 20, client_id: '20', front_text: 'result2', back_text: 'ans2' }
       ]
     })
-    const wrapper = mountScrollGrid(makeEditor(), makeShell(), search)
+    const wrapper = await mountSettled(makeEditor(), makeShell(), search)
     const items = wrapper.findAll('[data-testid="grid-item-stub"]')
     expect(items).toHaveLength(2)
     expect(items[0].attributes('data-card-id')).toBe('10')
     expect(items[1].attributes('data-card-id')).toBe('20')
   })
 
-  // ── body-resize debounce → single coalesced measureLayout() ──────────────
-  // document.body resizing (e.g. the mobile dock republishing its height into
-  // page padding) previously drove measureLayout synchronously on every single
-  // ResizeObserver firing, racing the virtualizer's own scroll tracking. A
-  // burst of firings within RESIZE_DEBOUNCE_MS must now coalesce into one
-  // measureLayout() call, and every measureLayout() run must pair its
-  // scroll_margin write with an explicit virtualizer.measure() call.
+  test('measures the virtualizer once the scroll margin has been measured', async () => {
+    captured_measure_spy.fn = null
+    mountScrollGrid()
+    await flushPromises()
 
-  describe('body resize debounce', () => {
-    let captured_ro_callback
-    let original_resize_observer
-
-    beforeEach(() => {
-      original_resize_observer = window.ResizeObserver
-      window.ResizeObserver = class {
-        constructor(callback) {
-          captured_ro_callback = callback
-        }
-        observe() {}
-        disconnect() {}
-      }
-      vi.useFakeTimers()
-    })
-
-    afterEach(() => {
-      vi.useRealTimers()
-      window.ResizeObserver = original_resize_observer
-    })
-
-    test('measureLayout pairs its scroll_margin write with an explicit virtualizer.measure() call', async () => {
-      mountScrollGrid()
-      await nextTick()
-
-      // measureLayout() already ran once synchronously in onMounted.
-      expect(captured_measure_spy.fn).toHaveBeenCalledTimes(1)
-    })
-
-    test('the is_view watcher remeasuring on return-to-grid also pairs with an explicit virtualizer.measure() call', async () => {
-      const shell = makeShell()
-      shell.is_view.value = false
-      mountScrollGrid(makeEditor(), shell)
-      await nextTick()
-      captured_measure_spy.fn.mockClear()
-
-      shell.is_view.value = true
-      await flushPromises()
-
-      expect(captured_measure_spy.fn).toHaveBeenCalledTimes(1)
-    })
-
-    test('a burst of ResizeObserver firings within the debounce window coalesces into a single measureLayout call', async () => {
-      const wrapper = mountScrollGrid()
-      await nextTick()
-      captured_measure_spy.fn.mockClear()
-
-      const container_el = wrapper.element.parentElement
-      const rect_spy = vi.spyOn(container_el, 'getBoundingClientRect')
-
-      captured_ro_callback([])
-      captured_ro_callback([])
-      captured_ro_callback([])
-      expect(rect_spy).not.toHaveBeenCalled()
-
-      vi.advanceTimersByTime(120)
-
-      expect(rect_spy).toHaveBeenCalledTimes(1)
-      expect(captured_measure_spy.fn).toHaveBeenCalledTimes(1)
-    })
-
-    test('unmounting clears the pending debounce timer so a queued measureLayout never fires after teardown', async () => {
-      const wrapper = mountScrollGrid()
-      await nextTick()
-      captured_measure_spy.fn.mockClear()
-
-      const container_el = wrapper.element.parentElement
-      const rect_spy = vi.spyOn(container_el, 'getBoundingClientRect')
-
-      captured_ro_callback([])
-      wrapper.unmount()
-
-      expect(() => vi.advanceTimersByTime(120)).not.toThrow()
-      expect(rect_spy).not.toHaveBeenCalled()
-      expect(captured_measure_spy.fn).not.toHaveBeenCalled()
-    })
+    expect(captured_measure_spy.fn).toHaveBeenCalled()
   })
 
   // ── reorder pointerdown mode arbitration ────────────────────
@@ -420,7 +340,7 @@ describe('card-grid/scroll-grid', () => {
 
     test('a mouse pointerdown in rearrange mode begins the drag immediately', async () => {
       const shell = makeShell({ is_rearranging: true })
-      const wrapper = mountScrollGrid(makeEditor(), shell, search(ONE_CARD))
+      const wrapper = await mountSettled(makeEditor(), shell, search(ONE_CARD))
 
       await firstItem(wrapper).trigger('pointerdown', { pointerType: 'mouse' })
 
@@ -430,7 +350,7 @@ describe('card-grid/scroll-grid', () => {
 
     test('a touch pointerdown in rearrange mode arms the hold instead of starting immediately', async () => {
       const shell = makeShell({ is_rearranging: true })
-      const wrapper = mountScrollGrid(makeEditor(), shell, search(ONE_CARD))
+      const wrapper = await mountSettled(makeEditor(), shell, search(ONE_CARD))
 
       await firstItem(wrapper).trigger('pointerdown', { pointerType: 'touch' })
 
@@ -440,7 +360,7 @@ describe('card-grid/scroll-grid', () => {
 
     test('the touch hold firing begins the drag', async () => {
       const shell = makeShell({ is_rearranging: true })
-      const wrapper = mountScrollGrid(makeEditor(), shell, search(ONE_CARD))
+      const wrapper = await mountSettled(makeEditor(), shell, search(ONE_CARD))
 
       await firstItem(wrapper).trigger('pointerdown', { pointerType: 'touch' })
       const onHold = pressHoldArmMock.mock.calls[0][1]
@@ -451,7 +371,7 @@ describe('card-grid/scroll-grid', () => {
 
     test('outside rearrange mode, pointerdown is a no-op (grid does not touch the drag engine)', async () => {
       const shell = makeShell({ is_rearranging: false })
-      const wrapper = mountScrollGrid(makeEditor(), shell, search(ONE_CARD))
+      const wrapper = await mountSettled(makeEditor(), shell, search(ONE_CARD))
 
       await firstItem(wrapper).trigger('pointerdown', { pointerType: 'touch' })
 
@@ -462,7 +382,7 @@ describe('card-grid/scroll-grid', () => {
     test('while search is active, pointerdown is a no-op even in rearrange mode', async () => {
       const shell = makeShell({ is_rearranging: true })
       const active_search = makeSearch({ is_active: true, displayed_cards: ONE_CARD })
-      const wrapper = mountScrollGrid(makeEditor(), shell, active_search)
+      const wrapper = await mountSettled(makeEditor(), shell, active_search)
 
       await firstItem(wrapper).trigger('pointerdown', { pointerType: 'touch' })
 
@@ -472,7 +392,7 @@ describe('card-grid/scroll-grid', () => {
 
     test('once the drag actually starts, the matching grid-item element is lifted', async () => {
       const shell = makeShell({ is_rearranging: true })
-      const wrapper = mountScrollGrid(makeEditor(), shell, search(ONE_CARD))
+      const wrapper = await mountSettled(makeEditor(), shell, search(ONE_CARD))
       const item_el = firstItem(wrapper).element
       const inner = document.createElement('div')
       inner.dataset.testid = 'grid-item'
@@ -491,7 +411,7 @@ describe('card-grid/scroll-grid', () => {
 
     test('settles the lifted card once the drag ends (dragging_index returns to null)', async () => {
       const shell = makeShell({ is_rearranging: true })
-      const wrapper = mountScrollGrid(makeEditor(), shell, search(ONE_CARD))
+      const wrapper = await mountSettled(makeEditor(), shell, search(ONE_CARD))
       const item_el = firstItem(wrapper).element
       const inner = document.createElement('div')
       inner.dataset.testid = 'grid-item'
@@ -516,8 +436,8 @@ describe('card-grid/scroll-grid', () => {
   describe('idle jiggle rotation', () => {
     const ONE_CARD = [{ id: 1, client_id: 'c1', front_text: 'q', back_text: 'a' }]
 
-    test('does not set --jiggle-rotation, leaving the shared 1.4deg default in effect', () => {
-      const wrapper = mountScrollGrid(
+    test('does not set --jiggle-rotation, leaving the shared 1.4deg default in effect', async () => {
+      const wrapper = await mountSettled(
         makeEditor(),
         makeShell(),
         makeSearch({ displayed_cards: ONE_CARD })
@@ -527,12 +447,12 @@ describe('card-grid/scroll-grid', () => {
       expect(style).not.toContain('--jiggle-rotation')
     })
 
-    test('still varies --jiggle-delay and --jiggle-duration per card index', () => {
+    test('still varies --jiggle-delay and --jiggle-duration per card index', async () => {
       const cards = [
         { id: 1, client_id: 'c1', front_text: 'q1', back_text: 'a1' },
         { id: 2, client_id: 'c2', front_text: 'q2', back_text: 'a2' }
       ]
-      const wrapper = mountScrollGrid(
+      const wrapper = await mountSettled(
         makeEditor(),
         makeShell(),
         makeSearch({ displayed_cards: cards })
@@ -568,6 +488,10 @@ describe('card-grid/scroll-grid', () => {
       }))
     }
 
+    function moveClassOf(wrapper) {
+      return wrapper.findComponent(TransitionGroup).props('moveClass')
+    }
+
     test('does not animate the cards.length change that fills a still-loading grid', async () => {
       const search = makeSearch({ displayed_cards: [] })
       const wrapper = mountScrollGrid(makeEditor(), makeShell(), search)
@@ -575,60 +499,39 @@ describe('card-grid/scroll-grid', () => {
       search.displayed_cards.value = cards(3)
       await nextTick()
 
-      expect(wrapper.find('[data-testid="card-grid__item"]').classes()).not.toContain(
-        'transition-transform'
-      )
+      expect(moveClassOf(wrapper)).toBeUndefined()
     })
 
     test('a grid mounted with cards already loaded animates its very first delete, not just later ones', async () => {
-      // Regression: the deck already has cards by the time this grid mounts
-      // (e.g. a warm query cache) — the first delete must slide the survivors
-      // exactly like every later one, not jump.
       const search = makeSearch({ displayed_cards: cards(3) })
       const wrapper = mountScrollGrid(makeEditor(), makeShell(), search)
 
       search.displayed_cards.value = cards(2)
       await nextTick()
 
-      expect(wrapper.find('[data-testid="card-grid__item"]').classes()).toContain(
-        'transition-transform'
-      )
+      expect(moveClassOf(wrapper)).toBeTruthy()
     })
 
     test('the first delete after that load slides the survivors, same as every later one', async () => {
-      // Fake timers go in *before* the mount so the reflow window's own
-      // setTimeout is fake too — installing them later would leave the first
-      // window open on a real timer and make the second assertion vacuous.
       vi.useFakeTimers()
       try {
         const search = makeSearch({ displayed_cards: [] })
         const wrapper = mountScrollGrid(makeEditor(), makeShell(), search)
 
-        // The list arrives — no animation, per the test above.
         search.displayed_cards.value = cards(3)
         await nextTick()
 
-        // First delete of the session.
         search.displayed_cards.value = cards(2)
         await nextTick()
-        expect(wrapper.find('[data-testid="card-grid__item"]').classes()).toContain(
-          'transition-transform'
-        )
+        expect(moveClassOf(wrapper)).toBeTruthy()
 
-        // Let that first window actually close, so the assertion below is
-        // about the *new* reflow the later delete opens, not the leftover one.
         vi.advanceTimersByTime(GRID_REFLOW_DURATION)
         await nextTick()
-        expect(wrapper.find('[data-testid="card-grid__item"]').classes()).not.toContain(
-          'transition-transform'
-        )
+        expect(moveClassOf(wrapper)).toBeUndefined()
 
-        // A later delete, in the same session — must animate the same way.
         search.displayed_cards.value = cards(1)
         await nextTick()
-        expect(wrapper.find('[data-testid="card-grid__item"]').classes()).toContain(
-          'transition-transform'
-        )
+        expect(moveClassOf(wrapper)).toBeTruthy()
       } finally {
         vi.useRealTimers()
       }
@@ -641,8 +544,17 @@ describe('card-grid/scroll-grid', () => {
       search.displayed_cards.value = [...cards(2)].reverse()
       await nextTick()
 
-      const items = wrapper.findAll('[data-testid="card-grid__item"]')
-      expect(items.every((i) => !i.classes().includes('transition-transform'))).toBe(true)
+      expect(moveClassOf(wrapper)).toBeUndefined()
+    })
+
+    test('pins a leaving card absolute so survivors reflow without it', () => {
+      const wrapper = mountScrollGrid(
+        makeEditor(),
+        makeShell(),
+        makeSearch({ displayed_cards: cards(2) })
+      )
+
+      expect(wrapper.findComponent(TransitionGroup).props('leaveActiveClass')).toBeTruthy()
     })
   })
 
@@ -684,7 +596,7 @@ describe('card-grid/scroll-grid', () => {
       expect(Number.isFinite(reorderCaptured.opts.maxScroll())).toBe(true)
     })
 
-    test('geometry.idealIndex computes a finite slot index from origin + drag delta', () => {
+    test('geometry.idealIndex computes a finite slot index from origin + drag delta', async () => {
       const search_state = makeSearch({
         displayed_cards: [
           { id: 1, client_id: 'c1', front_text: 'q', back_text: 'a' },
@@ -692,95 +604,91 @@ describe('card-grid/scroll-grid', () => {
           { id: 3, client_id: 'c3', front_text: 'q', back_text: 'a' }
         ]
       })
-      mountScrollGrid(makeEditor(), makeShell({ is_rearranging: true }), search_state)
+      await mountSettled(makeEditor(), makeShell({ is_rearranging: true }), search_state)
 
       const { idealIndex } = reorderCaptured.opts.geometry
       expect(Number.isFinite(idealIndex(0, 500, 0))).toBe(true)
       expect(Number.isFinite(idealIndex(1, -200, 100))).toBe(true)
     })
-
-    test('geometry.position delegates to itemPosition', () => {
-      mountScrollGrid()
-      expect(reorderCaptured.opts.geometry.position).toBeInstanceOf(Function)
-      expect(reorderCaptured.opts.geometry.position(0)).toEqual(
-        expect.objectContaining({ x: expect.any(Number), y: expect.any(Number) })
-      )
-    })
   })
 
-  describe('align from the layout mode', () => {
-    const HOST_WIDTH = 1000
-    const XL_CELL_WIDTH = 260
-    const XL_GAP = 8
-    const XL_COLUMNS = Math.floor((HOST_WIDTH + XL_GAP) / (XL_CELL_WIDTH + XL_GAP))
-    const XL_USED_WIDTH = XL_COLUMNS * XL_CELL_WIDTH + (XL_COLUMNS - 1) * XL_GAP
-    const centred_x = (HOST_WIDTH - XL_USED_WIDTH) / 2
-    let host
-
-    function mountInHost(layout_mode) {
-      layoutAnswer.current.value = { layout_mode }
-      host = document.createElement('div')
-      host.style.width = `${HOST_WIDTH}px`
-      document.body.appendChild(host)
-
-      const search = makeSearch({
-        displayed_cards: Array.from({ length: 5 }, (_, i) => ({
-          id: i + 1,
-          client_id: `c${i + 1}`,
-          front_text: 'q',
-          back_text: 'a'
-        }))
-      })
-
-      return shallowMount(ScrollGrid, {
-        attachTo: host,
-        global: {
-          provide: {
-            [cardEditorKey]: makeEditor(),
-            [deckViewShellKey]: makeShell({ grid_size: 'xl' }),
-            [cardSearchKey]: search
-          },
-          stubs: { GridItem: GridItemStub }
-        }
-      })
+  describe('measured grid geometry', () => {
+    function manyCards(n) {
+      return Array.from({ length: n }, (_, i) => ({
+        id: i + 1,
+        client_id: `c${i + 1}`,
+        front_text: 'q',
+        back_text: 'a'
+      }))
     }
 
-    afterEach(() => host?.remove())
-
-    test('a side-dock layout starts the first column at the left edge', () => {
-      mountInHost('side-dock')
-      expect(reorderCaptured.opts.geometry.position(0).x).toBe(0)
-    })
-
-    test('a desktop layout centers the columns in the free width', () => {
-      mountInHost('desktop')
-      expect(reorderCaptured.opts.geometry.position(0).x).toBe(centred_x)
-    })
-
-    test('the drag positions follow the layout mode when it changes', async () => {
-      mountInHost('desktop')
-      expect(reorderCaptured.opts.geometry.position(0).x).toBe(centred_x)
-
-      layoutAnswer.current.value = { layout_mode: 'side-dock' }
-      await nextTick()
-
-      expect(reorderCaptured.opts.geometry.position(0).x).toBe(0)
-    })
-
-    test('rendered cards sit at the left edge in a side-dock layout', async () => {
-      const wrapper = mountInHost('side-dock')
+    test('drag positions start at the grid origin', async () => {
+      mountScrollGrid(makeEditor(), makeShell(), makeSearch({ displayed_cards: manyCards(5) }))
       await flushPromises()
 
-      const first = wrapper.find('[data-testid="card-grid__item"]')
-      expect(first.element.style.transform).toBe('translate(0px, 0px)')
+      expect(reorderCaptured.opts.geometry.position(0)).toEqual({ x: 0, y: 0 })
     })
 
-    test('rendered cards are offset from the left edge in a desktop layout', async () => {
-      const wrapper = mountInHost('desktop')
+    test('drag positions follow the rendered cells of the css grid', async () => {
+      const wrapper = mountScrollGrid(
+        makeEditor(),
+        makeShell(),
+        makeSearch({ displayed_cards: manyCards(40) })
+      )
       await flushPromises()
 
-      const first = wrapper.find('[data-testid="card-grid__item"]')
-      expect(first.element.style.transform).toBe(`translate(${centred_x}px, 0px)`)
+      const items = wrapper.findAll('[data-testid="card-grid__item"]')
+      const { position } = reorderCaptured.opts.geometry
+      expect(position(1).x).toBeCloseTo(
+        items[1].element.offsetLeft - items[0].element.offsetLeft,
+        0
+      )
+    })
+
+    test('idealIndex moves one column per column pitch of horizontal drag', async () => {
+      mountScrollGrid(makeEditor(), makeShell(), makeSearch({ displayed_cards: manyCards(40) }))
+      await flushPromises()
+
+      const { idealIndex, position } = reorderCaptured.opts.geometry
+      expect(idealIndex(0, position(1).x, 0)).toBeCloseTo(1)
+    })
+
+    function itemOf(wrapper, card_id) {
+      return wrapper
+        .find(`[data-card-id="${card_id}"]`)
+        .element?.closest('[data-testid="card-grid__item"]')
+    }
+
+    async function mountDraggingFirstCard() {
+      const wrapper = await mountSettled(
+        makeEditor(),
+        makeShell({ is_rearranging: true }),
+        makeSearch({ displayed_cards: manyCards(300) })
+      )
+      reorderDraggingIndex.value = 0
+      await flushPromises()
+      window.scrollTo(0, 6000)
+      await vi.waitFor(() => expect(wrapper.find('[data-card-id="150"]').exists()).toBe(true))
+
+      return wrapper
+    }
+
+    afterEach(() => window.scrollTo(0, 0))
+
+    test('a dragged card scrolled out of the window stays rendered, pinned absolute', async () => {
+      const wrapper = await mountDraggingFirstCard()
+
+      expect(getComputedStyle(itemOf(wrapper, 1)).position).toBe('absolute')
+      expect(getComputedStyle(itemOf(wrapper, 150)).position).not.toBe('absolute')
+    })
+
+    test('releasing the drag drops the out-of-window card again', async () => {
+      const wrapper = await mountDraggingFirstCard()
+
+      reorderDraggingIndex.value = null
+      window.scrollTo(0, 9000)
+
+      await vi.waitFor(() => expect(wrapper.find('[data-card-id="1"]').exists()).toBe(false))
     })
   })
 })

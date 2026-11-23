@@ -66,8 +66,6 @@ describe('useParentScrollMargin', () => {
     // "measures the parent, not the element" assertion is meaningful.
     parent.getBoundingClientRect = () => ({ top: 100 })
     child.getBoundingClientRect = () => ({ top: 999 })
-    Object.defineProperty(parent, 'clientWidth', { value: 640, configurable: true })
-    Object.defineProperty(child, 'clientWidth', { value: 10, configurable: true })
     Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true })
   })
 
@@ -84,22 +82,32 @@ describe('useParentScrollMargin', () => {
     ;({ result, unmount } = withSetup(() => useParentScrollMargin(el)))
 
     expect(result.scroll_margin.value).toBe(100)
-    expect(result.container_width.value).toBe(640)
   })
 
-  test('does nothing when the element has no parent element', () => {
+  test('returns only scroll_margin and measure', () => {
+    const el = ref(child)
+    ;({ result, unmount } = withSetup(() => useParentScrollMargin(el)))
+
+    expect(Object.keys(result).sort()).toEqual(['measure', 'scroll_margin'])
+  })
+
+  test('leaves scroll_margin at 0 when the element has no parent element', () => {
     const detached = document.createElement('div')
     const el = ref(detached)
     ;({ result, unmount } = withSetup(() => useParentScrollMargin(el)))
 
-    expect(result.measured.value).toBe(false)
+    expect(result.scroll_margin.value).toBe(0)
   })
 
-  test('measured flips true only after the first measurement', () => {
+  test('measure() re-reads the parent position plus the window scroll offset', () => {
     const el = ref(child)
     ;({ result, unmount } = withSetup(() => useParentScrollMargin(el)))
 
-    expect(result.measured.value).toBe(true)
+    parent.getBoundingClientRect = () => ({ top: 40 })
+    window.scrollY = 300
+    result.measure()
+
+    expect(result.scroll_margin.value).toBe(340)
   })
 
   test('a burst of body resizes yields exactly one measure, debounced 120ms', () => {

@@ -1,18 +1,11 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { nextTick, ref, shallowRef } from 'vue'
 
-const { emitSfxMock, layoutMode, roomy, atLeastMock, useColumnWidthMock } = vi.hoisted(() => {
-  const atLeastMock = vi.fn()
-  return {
-    emitSfxMock: vi.fn(),
-    layoutMode: { value: undefined },
-    roomy: { value: undefined },
-    atLeastMock,
-    useColumnWidthMock: vi.fn(() => ({ atLeast: atLeastMock }))
-  }
-})
+const { emitSfxMock, layoutMode } = vi.hoisted(() => ({
+  emitSfxMock: vi.fn(),
+  layoutMode: { value: undefined }
+}))
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
-vi.mock('@/layout-context/column-width', () => ({ useColumnWidth: useColumnWidthMock }))
 vi.mock('@/layout-context/context', () => ({
   useLayoutContext: () => ({ answer: layoutMode.value })
 }))
@@ -37,11 +30,7 @@ function makeModes() {
 beforeEach(() => {
   localStorage.clear()
   emitSfxMock.mockReset()
-  roomy.value = ref(true)
   layoutMode.value = shallowRef(null)
-  atLeastMock.mockReset()
-  atLeastMock.mockImplementation(() => roomy.value)
-  useColumnWidthMock.mockClear()
 })
 
 describe('useDeckViewShell', () => {
@@ -55,40 +44,6 @@ describe('useDeckViewShell', () => {
   test('is_view is true when mode is view', () => {
     const shell = useDeckViewShell(makeModes())
     expect(shell.is_view.value).toBe(true)
-  })
-
-  describe('grid_size default from the content column width', () => {
-    test('measures the injected content column against the md token', () => {
-      useDeckViewShell(makeModes())
-      expect(useColumnWidthMock).toHaveBeenCalledWith('content')
-      expect(atLeastMock).toHaveBeenCalledWith('--column-content-md')
-    })
-
-    test('defaults to base (Dense) in a narrow column with no stored choice', () => {
-      roomy.value = ref(false)
-      const shell = useDeckViewShell(makeModes())
-      expect(shell.grid_size.value).toBe('base')
-    })
-
-    test('defaults to md in a roomy column with no stored choice', () => {
-      const shell = useDeckViewShell(makeModes())
-      expect(shell.grid_size.value).toBe('md')
-    })
-
-    test('follows the column when it crosses the token', () => {
-      roomy.value = ref(true)
-      const shell = useDeckViewShell(makeModes())
-      expect(shell.grid_size.value).toBe('md')
-      roomy.value.value = false
-      expect(shell.grid_size.value).toBe('base')
-    })
-
-    test('a stored choice is not overridden in a narrow column', () => {
-      localStorage.setItem('deck-grid-size', JSON.stringify('xl'))
-      roomy.value = ref(false)
-      const shell = useDeckViewShell(makeModes())
-      expect(shell.grid_size.value).toBe('xl')
-    })
   })
 
   // ── setMode ────────────────────────────────────────────────────────────────
@@ -283,23 +238,6 @@ describe('useDeckViewShell', () => {
     expect(shell.sort_by.value).toBe('difficulty')
   })
 
-  // ── setGridSize ────────────────────────────────────────────────────────────
-
-  test('setGridSize changes grid_size', () => {
-    const shell = useDeckViewShell(makeModes())
-    shell.setGridSize('xl')
-    expect(shell.grid_size.value).toBe('xl')
-  })
-
-  test('setGridSize persists across shell instances via localStorage', async () => {
-    const shell1 = useDeckViewShell(makeModes())
-    shell1.setGridSize('base')
-    await nextTick()
-
-    const shell2 = useDeckViewShell(makeModes())
-    expect(shell2.grid_size.value).toBe('base')
-  })
-
   // ── grid_face / setGridFace ──────────────────────────────────
 
   test('grid_face defaults to front', () => {
@@ -322,12 +260,16 @@ describe('useDeckViewShell', () => {
     expect(shell2.grid_face.value).toBe('back')
   })
 
-  test('setGridFace and setGridSize are independent settings', () => {
+  test('no longer exposes a card size setting', () => {
     const shell = useDeckViewShell(makeModes())
-    shell.setGridFace('back')
-    shell.setGridSize('xl')
-    expect(shell.grid_face.value).toBe('back')
-    expect(shell.grid_size.value).toBe('xl')
+    expect(shell).not.toHaveProperty('grid_size')
+    expect(shell).not.toHaveProperty('setGridSize')
+  })
+
+  test('a stored deck-grid-size is ignored', () => {
+    localStorage.setItem('deck-grid-size', JSON.stringify('xl'))
+    const shell = useDeckViewShell(makeModes())
+    expect(shell.grid_face.value).toBe('front')
   })
 
   // ── sort_by / setSortBy ────────────────────────────────────────────────────
