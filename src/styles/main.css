@@ -360,12 +360,39 @@
   row-gap: var(--card-grid-gap-y);
 }
 
-@utility lane-bleed {
-  @variant side-dock {
-    margin-right: calc(-1 * var(--content-end));
-    padding-right: var(--content-end);
-    scroll-padding-right: var(--content-end);
+@utility edge-bleed {
+  --edge-bleed-start-used: var(--edge-bleed-start, var(--content-start));
+  --edge-bleed-end-used: var(--edge-bleed-end, var(--content-end));
+  --edge-fade-floor: 0.05;
+
+  @variant desktop {
+    --edge-bleed-start-used: min(var(--edge-bleed-start, var(--content-start)), 56px);
+    --edge-bleed-end-used: min(var(--edge-bleed-end, var(--content-end)), 56px);
+    --edge-fade-floor: 0;
   }
+
+  margin-inline: calc(-1 * var(--edge-bleed-start-used)) calc(-1 * var(--edge-bleed-end-used));
+  padding-inline: var(--edge-bleed-start-used) var(--edge-bleed-end-used);
+  scroll-padding-inline: var(--edge-bleed-start-used) var(--edge-bleed-end-used);
+  mask-image: linear-gradient(
+    to right,
+    rgb(0 0 0 / var(--edge-fade-floor)) 0,
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.146))
+      calc(var(--edge-bleed-start-used) * 0.25),
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.5))
+      calc(var(--edge-bleed-start-used) * 0.5),
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.854))
+      calc(var(--edge-bleed-start-used) * 0.75),
+    #000 var(--edge-bleed-start-used),
+    #000 calc(100% - var(--edge-bleed-end-used)),
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.854))
+      calc(100% - var(--edge-bleed-end-used) * 0.75),
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.5))
+      calc(100% - var(--edge-bleed-end-used) * 0.5),
+    rgb(0 0 0 / calc(var(--edge-fade-floor) + (1 - var(--edge-fade-floor)) * 0.146))
+      calc(100% - var(--edge-bleed-end-used) * 0.25),
+    rgb(0 0 0 / var(--edge-fade-floor)) 100%
+  );
 }
 
 @utility dock-glass {
