@@ -12,14 +12,11 @@ import { useGridGeometry, gridReorderGeometry } from '@/composables/ui/grid-geom
 
 let els = []
 
-function grid({ columns = '100px 100px 100px', gap = '10px', row_gap = '6px', item_height } = {}) {
+function grid({ columns = '100px 100px 100px', gap = '10px', row_gap = '6px' } = {}) {
   const el = document.createElement('div')
   el.style.gridTemplateColumns = columns
   el.style.columnGap = gap
   el.style.rowGap = row_gap
-  const first = document.createElement('div')
-  if (item_height) first.style.height = item_height
-  el.appendChild(first)
   document.body.appendChild(el)
   els.push(el)
   return el
@@ -51,16 +48,24 @@ describe('useGridGeometry', () => {
     expect(geo.column_pitch.value).toBe(110)
   })
 
-  test('row pitch is the first item height plus the row gap', () => {
-    const geo = useGridGeometry(grid({ item_height: '140px' }))
-
-    expect(geo.row_pitch.value).toBe(146)
-  })
-
-  test('row pitch falls back to the cell aspect when the item has no measurable height', () => {
+  test('row pitch is the track width at the cell aspect plus the row gap', () => {
     const geo = useGridGeometry(grid())
 
-    expect(geo.row_pitch.value).toBeCloseTo(100 * (8 / 7) + 6)
+    expect(geo.row_pitch.value).toBeCloseTo(120.2857, 4)
+  })
+
+  test('row pitch ignores the height of the first child', () => {
+    const el = grid()
+    const first = document.createElement('div')
+    first.style.height = '140px'
+    el.appendChild(first)
+    const geo = useGridGeometry(el)
+
+    el.style.gridTemplateColumns = '80px 80px'
+    first.style.height = '300px'
+    geo.measure()
+
+    expect(geo.row_pitch.value).toBeCloseTo(97.4286, 4)
   })
 
   test('is measured once the grid has been read', () => {

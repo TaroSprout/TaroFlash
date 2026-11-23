@@ -97,9 +97,6 @@ function makeGrid() {
   el.style.gridTemplateColumns = '192px 192px 192px'
   el.style.columnGap = '12px'
   el.style.rowGap = '12px'
-  const first = document.createElement('div')
-  first.style.height = '200px'
-  el.appendChild(first)
   document.body.appendChild(el)
   return el
 }
@@ -398,7 +395,9 @@ describe('useDeckGridReorder — geometry passed to the drag engine', () => {
 
     const { position } = reorderDragState.captured_opts.geometry
     expect(position(1)).toEqual({ x: 204, y: 0 })
-    expect(position(4)).toEqual({ x: 204, y: 212 })
+    const { x, y } = position(4)
+    expect(x).toBe(204)
+    expect(y).toBeCloseTo(231.4286, 4)
   })
 })
 
