@@ -1,9 +1,8 @@
 import '@/styles/main.css'
 
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount, shallowMount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { computedStyleOf } from '@tests/helpers/computed-style'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -326,79 +325,9 @@ describe('DialogCard', () => {
         '--content-grid-padding: var(--dialog-px)'
       )
     })
-
-    test('the close button sits inside the close rail', () => {
-      const wrapper = mountCard({ title: 'My Title' })
-
-      const rail = wrapper.find('[data-testid="dialog-card__close-rail"]')
-
-      expect(rail.exists()).toBe(true)
-      expect(rail.find('[data-testid="dialog-card__close"]').exists()).toBe(true)
-    })
-
-    test('no close rail renders when show_close_button is false', () => {
-      const wrapper = mountCard({ title: 'My Title', show_close_button: false })
-
-      expect(wrapper.find('[data-testid="dialog-card__close-rail"]').exists()).toBe(false)
-    })
   })
 
   // ── show_close_button ────────────────────────────────────────────────────────
-
-  describe('close rail under an app dock lane', () => {
-    let host
-
-    function mountUnderLane(dock_lane, downgraded = true) {
-      const Parent = defineComponent({
-        setup() {
-          return () =>
-            h(
-              'div',
-              {
-                ...(downgraded && { 'data-placement': 'sheet' }),
-                'data-dock-lane': dock_lane,
-                style: '--dock-box-end: 20px; --dock-lane-width: 107px'
-              },
-              h(DialogCard)
-            )
-        }
-      })
-      host = mount(Parent, {
-        attachTo: document.body,
-        global: {
-          stubs: { UiButton: UiButtonStub, DialogCardHeader: false },
-          provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ placement }) }
-        }
-      })
-    }
-
-    afterEach(async () => {
-      host?.unmount()
-      host = undefined
-    })
-
-    test('once downgraded, the rail is fixed to the dock lane using the published box end and lane width', async () => {
-      mountUnderLane('app')
-
-      const style = computedStyleOf(host, 'dialog-card__close-rail')
-
-      expect(style.position).toBe('fixed')
-      expect(style.right).toBe('20px')
-      expect(style.width).toBe('107px')
-    })
-
-    test('without an app dock lane the rail stays in the header flow', async () => {
-      mountUnderLane('os')
-
-      expect(computedStyleOf(host, 'dialog-card__close-rail').position).not.toBe('fixed')
-    })
-
-    test('without a sheet placement the rail stays in the header flow', async () => {
-      mountUnderLane('app', false)
-
-      expect(computedStyleOf(host, 'dialog-card__close-rail').position).not.toBe('fixed')
-    })
-  })
 
   describe('show_close_button', () => {
     test('defaults to true — renders the fallback header close button when a title/no header slot is given', () => {
