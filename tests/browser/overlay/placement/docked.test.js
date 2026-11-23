@@ -165,6 +165,39 @@ describe('useDockedPlacement above side', () => {
   })
 })
 
+describe('useDockedPlacement over side', () => {
+  test('lands its top-right corner on the anchor top-right corner', async () => {
+    const { floating } = place({ side: 'over', anchor: anchorAt(500, 300) })
+    await flushPromises()
+
+    expect(rectOf(floating).top).toBeCloseTo(300, 0)
+    expect(rectOf(floating).right).toBeCloseTo(580, 0)
+  })
+
+  test('is not nudged off the anchor right edge when the anchor hugs the screen edge', async () => {
+    const anchor = anchorAt(window.innerWidth - 80, 300)
+    const { floating } = place({ side: 'over', anchor })
+    await flushPromises()
+
+    expect(rectOf(floating).right).toBeCloseTo(window.innerWidth, 0)
+  })
+
+  test('is not shifted vertically by the screen edge padding near the top', async () => {
+    const { floating } = place({ side: 'over', anchor: anchorAt(500, 0) })
+    await flushPromises()
+
+    expect(rectOf(floating).top).toBeCloseTo(0, 0)
+  })
+
+  test('reports its side and writes no bottom offset', async () => {
+    const { result, floating } = place({ side: 'over', anchor: anchorAt(500, 300) })
+    await flushPromises()
+
+    expect(result.side.value).toBe('over')
+    expect(floating.value.style.bottom).toBe('')
+  })
+})
+
 describe('useDockedPlacement clearance', () => {
   test('follows a geometry change', async () => {
     const { floating } = place({ side: 'above', anchor: anchorAt(260, 400) })
