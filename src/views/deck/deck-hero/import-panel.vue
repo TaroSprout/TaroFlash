@@ -5,15 +5,14 @@ import UiButton from '@/components/ui-kit/button/index.vue'
 import UiSelectMenu from '@/components/ui-kit/select-menu.vue'
 import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useLayoutContext } from '@/layout-context'
+import { useColumnWidth } from '@/layout-context'
 import { cardImportKey, type CardImportLayout } from '@/views/deck/composables/card-import'
 
 const { t } = useI18n()
 
 const draft = inject(cardImportKey)!
-const { answer } = useLayoutContext()
 
-const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
+const has_sidebar = useColumnWidth('content').atLeast('--column-content-mxl')
 
 const layout_options = computed<{ value: CardImportLayout; label: string }[]>(() => [
   { value: 'grid', label: t('deck-view.card-import.layout.grid') },
@@ -23,7 +22,7 @@ const layout_options = computed<{ value: CardImportLayout; label: string }[]>(()
 
 <template>
   <div data-testid="deck-hero__import-panel" class="flex w-full flex-col gap-3">
-    <source-panel v-if="is_desktop" />
+    <source-panel v-if="has_sidebar" />
 
     <ui-select-menu
       data-testid="deck-hero__import-layout"

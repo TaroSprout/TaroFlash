@@ -7,7 +7,7 @@ import ImportPanel from './import-panel.vue'
 import { computed, inject } from 'vue'
 import { cardEditorKey } from '@/views/deck/composables'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
-import { useLayoutContext } from '@/layout-context'
+import { useColumnWidth } from '@/layout-context'
 import {
   scaleFadeEnter,
   scaleFadeLeave,
@@ -26,27 +26,26 @@ const { deck, hideActions = false } = defineProps<DeckHeroProps>()
 const editor = inject(cardEditorKey, null)
 const shell = inject(deckViewShellKey, null)
 const is_selecting = editor?.selection.is_selecting
-const { answer } = useLayoutContext()
 
-const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
+const has_sidebar = useColumnWidth('content').atLeast('--column-content-mxl')
 
 const panel = computed(() => {
   if (shell?.mode.value === 'import') return 'import'
 
-  return is_desktop.value && is_selecting?.value ? 'bulk-actions' : 'actions'
+  return has_sidebar.value && is_selecting?.value ? 'bulk-actions' : 'actions'
 })
 </script>
 
 <template>
   <div
     data-testid="deck-hero"
-    class="flex max-w-full flex-col items-center gap-3 content-mxl:w-max desktop:gap-6 desktop:flex-col desktop:items-start"
+    class="flex max-w-full flex-col items-center gap-3 content-mxl:w-max content-mxl:gap-6 content-mxl:flex-col content-mxl:items-start"
   >
     <thumbnail :deck="deck" />
 
     <div
       data-testid="deck-hero__details-wrap"
-      class="flex w-95 max-w-full flex-col gap-6 desktop:w-full desktop:flex-none"
+      class="flex w-95 max-w-full flex-col gap-6 content-mxl:w-full content-mxl:flex-none"
     >
       <deck-details :deck="deck" />
 
@@ -71,7 +70,7 @@ const panel = computed(() => {
         <Transition :css="false" @enter="scaleFadeEnter" @leave="scaleFadeLeave">
           <import-panel
             v-if="panel === 'import'"
-            class="col-start-1 row-start-1 hidden desktop:block"
+            class="col-start-1 row-start-1 hidden content-mxl:block"
           />
         </Transition>
       </div>

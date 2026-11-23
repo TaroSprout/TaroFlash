@@ -1,6 +1,6 @@
 import { computed, ref, type InjectionKey } from 'vue'
 import { useLocalRef } from '@/composables/storage'
-import { useLayoutContext } from '@/layout-context'
+import { useColumnWidth } from '@/layout-context'
 import { emitSfx } from '@/sfx/bus'
 import type { SfxRole } from '@/sfx/roles'
 import type { DeckModes } from './deck-mode'
@@ -25,7 +25,6 @@ export const deckViewShellKey = Symbol('deckViewShell') as InjectionKey<DeckView
 export function useDeckViewShell(modes: DeckModes) {
   const grid_face = useLocalRef<Exclude<CardSide, 'cover'>>('deck-grid-face', 'front')
   const sort_by = ref<CardSortKey>('default')
-  const { answer } = useLayoutContext()
   const page_settings_open = ref(false)
   const settle_waiters = new Set<() => void>()
 
@@ -33,8 +32,10 @@ export function useDeckViewShell(modes: DeckModes) {
     modes.mode.value === 'edit' || modes.mode.value === 'import' ? modes.mode.value : 'view'
   )
   const is_rearranging = computed(() => modes.mode.value === 'reorder')
-  const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
-  const is_desktop_page_settings_open = computed(() => is_desktop.value && page_settings_open.value)
+  const has_sidebar = useColumnWidth('content').atLeast('--column-content-mxl')
+  const is_desktop_page_settings_open = computed(
+    () => has_sidebar.value && page_settings_open.value
+  )
   const is_view = computed(() => mode.value === 'view')
 
   function setMode(new_mode: DeckViewMode, chime?: SfxRole): Promise<void> {
@@ -102,6 +103,7 @@ export function useDeckViewShell(modes: DeckModes) {
     grid_face,
     sort_by,
     is_rearranging,
+    has_sidebar,
     is_desktop_page_settings_open,
     setMode,
     notifyModeSettled,
