@@ -209,8 +209,9 @@ describe('AppFrame', () => {
     expect(getComputedStyle(main).paddingBottom).toBe('0px')
   })
 
-  describe('lane-bleed', () => {
-    async function mountWithRow(width) {
+  describe('edge-bleed', () => {
+    async function mountWithRow(width, { row_style = {}, parent_style = {} } = {}) {
+      await page.viewport(Math.max(width, 414), 900)
       createLayoutContext({
         start: (on_measure) => {
           report = on_measure
@@ -220,10 +221,11 @@ describe('AppFrame', () => {
       wrapper = mount(AppFrame, {
         attachTo: document.body,
         slots: {
-          default: () => [
-            h('div', { 'data-testid': 'bleed-row', class: 'lane-bleed' }),
-            h('div', { 'data-testid': 'plain-row' })
-          ]
+          default: () =>
+            h('div', { 'data-testid': 'bleed-parent', style: parent_style }, [
+              h('div', { 'data-testid': 'bleed-row', class: 'edge-bleed', style: row_style }),
+              h('div', { 'data-testid': 'plain-row' })
+            ])
         }
       })
       report(measurementOf(width))
@@ -235,32 +237,171 @@ describe('AppFrame', () => {
       }
     }
 
-    test('side-dock: the row bleeds right by the content end and pads itself back by it', async () => {
+    function fadeStops(row) {
+      return [...row.maskImage.matchAll(/(-?[\d.]+)px/g)].map((m) => parseFloat(m[1]))
+    }
+
+    function maskStops(row) {
+      return [...row.maskImage.matchAll(/rgba?\(([^)]*)\)\s+([^,]+?)(?=,\s*rgb|\)$)/g)].map((m) => {
+        const channels = m[1].split(',').map((c) => parseFloat(c))
+        return { alpha: channels[3] ?? 1, position: m[2].trim() }
+      })
+    }
+
+    const EASED = [0.146, 0.5, 0.854]
+
+    function easedAlpha(floor, eased) {
+      return floor + (1 - floor) * eased
+    }
+
+    test('side-dock: the start fade runs from the floor at the screen edge to opaque at the column edge across the gutter', async () => {
       const { content, row } = await mountWithRow(800)
+      const gutter = parseFloat(content.paddingLeft)
+      const stops = maskStops(row)
+
+      expect(stops.slice(0, 5).map((stop) => stop.position)).toEqual(
+        [0, 0.25, 0.5, 0.75, 1].map((fraction) => `${gutter * fraction}px`)
+      )
+      expect(stops[0].alpha).toBeCloseTo(0.05, 2)
+      EASED.forEach((eased, index) => {
+        expect(stops[index + 1].alpha).toBeCloseTo(easedAlpha(0.05, eased), 2)
+      })
+      expect(stops[4].alpha).toBe(1)
+    })
+
+    test('side-dock: the end fade mirrors the start from the column edge to the floor at 100%', async () => {
+      const { content, row } = await mountWithRow(800)
+      const gutter = parseFloat(content.paddingRight)
+      const stops = maskStops(row)
+
+      expect(stops).toHaveLength(10)
+      expect(stops[5].alpha).toBe(1)
+      expect(stops.slice(5).map((stop) => stop.position)).toEqual([
+        `calc(100% - ${gutter}px)`,
+        `calc(100% - ${gutter * 0.75}px)`,
+        `calc(100% - ${gutter * 0.5}px)`,
+        `calc(100% - ${gutter * 0.25}px)`,
+        '100%'
+      ])
+      ;[...EASED].reverse().forEach((eased, index) => {
+        expect(stops[index + 6].alpha).toBeCloseTo(easedAlpha(0.05, eased), 2)
+      })
+      expect(stops[9].alpha).toBeCloseTo(0.05, 2)
+    })
+
+    test('desktop: the outermost stops fade fully out to 0 across the capped 56px strip', async () => {
+      const { row } = await mountWithRow(1800)
+      const stops = maskStops(row)
+
+      expect(stops[0].alpha).toBe(0)
+      expect(stops[0].position).toBe('0px')
+      expect(stops[4].position).toBe('56px')
+      expect(stops[9].alpha).toBe(0)
+      expect(stops[9].position).toBe('100%')
+      EASED.forEach((eased, index) => {
+        expect(stops[index + 1].alpha).toBeCloseTo(eased, 2)
+      })
+    })
+
+    test('--edge-fade-floor overrides the outer alpha', async () => {
+      const { row } = await mountWithRow(800, { row_style: { '--edge-fade-floor': '0.4' } })
+      const stops = maskStops(row)
+
+      expect(stops[0].alpha).toBeCloseTo(0.4, 2)
+      expect(stops[9].alpha).toBeCloseTo(0.4, 2)
+      expect(stops[2].alpha).toBeCloseTo(easedAlpha(0.4, 0.5), 2)
+    })
+
+    test('side-dock: the row bleeds both sides by the content gutters and pads itself back by them', async () => {
+      const { content, row } = await mountWithRow(800)
+      const start = parseFloat(content.paddingLeft)
       const end = parseFloat(content.paddingRight)
 
+      expect(start).toBeGreaterThan(0)
       expect(end).toBeGreaterThan(0)
+      expect(parseFloat(row.marginLeft)).toBe(-start)
       expect(parseFloat(row.marginRight)).toBe(-end)
+      expect(parseFloat(row.paddingLeft)).toBe(start)
       expect(parseFloat(row.paddingRight)).toBe(end)
+      expect(parseFloat(row.scrollPaddingLeft)).toBe(start)
       expect(parseFloat(row.scrollPaddingRight)).toBe(end)
     })
 
-    test('bottom-dock: the row neither bleeds nor pads', async () => {
-      const { row, plain } = await mountWithRow(300)
+    test('bottom-dock: the row bleeds both sides by the content padding', async () => {
+      const { content, row } = await mountWithRow(300)
+      const gutter = parseFloat(content.paddingLeft)
 
-      expect(row.marginRight).toBe('0px')
-      expect(row.paddingRight).toBe('0px')
-      expect(row.scrollPaddingRight).toBe(plain.scrollPaddingRight)
+      expect(gutter).toBeGreaterThan(0)
+      expect(parseFloat(row.marginLeft)).toBe(-gutter)
+      expect(parseFloat(row.marginRight)).toBe(-parseFloat(content.paddingRight))
+      expect(parseFloat(row.paddingLeft)).toBe(gutter)
     })
 
-    test('desktop: the row neither bleeds nor pads', async () => {
-      const { row, plain } = await mountWithRow(1400)
+    test('desktop: each side bleed is capped at 56px', async () => {
+      const { content, row } = await mountWithRow(1800)
 
+      expect(parseFloat(content.paddingLeft)).toBeGreaterThan(56)
+      expect(parseFloat(row.marginLeft)).toBe(-56)
+      expect(parseFloat(row.marginRight)).toBe(-56)
+      expect(parseFloat(row.paddingLeft)).toBe(56)
+      expect(parseFloat(row.paddingRight)).toBe(56)
+      expect(parseFloat(row.scrollPaddingLeft)).toBe(56)
+      expect(parseFloat(row.scrollPaddingRight)).toBe(56)
+    })
+
+    test('a narrow gutter fades across exactly its own width', async () => {
+      const { row } = await mountWithRow(300, { row_style: { '--edge-bleed-start': '10px' } })
+
+      expect(parseFloat(row.marginLeft)).toBe(-10)
+      expect(
+        maskStops(row)
+          .slice(0, 5)
+          .map((stop) => stop.position)
+      ).toEqual(['0px', '2.5px', '5px', '7.5px', '10px'])
+    })
+
+    test('zero bleed on a side clips hard with no fade on that side', async () => {
+      const { row } = await mountWithRow(800, {
+        row_style: { '--edge-bleed-start': '0px', '--edge-bleed-end': '0px' }
+      })
+
+      expect(row.marginLeft).toBe('0px')
       expect(row.marginRight).toBe('0px')
+      expect(row.paddingLeft).toBe('0px')
       expect(row.paddingRight).toBe('0px')
-      expect(row.scrollPaddingRight).toBe(plain.scrollPaddingRight)
+      expect(row.maskImage).not.toBe('none')
+      expect(fadeStops(row).length).toBeGreaterThan(0)
+      expect(fadeStops(row).every((stop) => stop === 0)).toBe(true)
+    })
+
+    test('--edge-bleed-start overrides only the start side', async () => {
+      const { content, row } = await mountWithRow(800, {
+        parent_style: { '--edge-bleed-start': '0px' }
+      })
+
+      expect(row.marginLeft).toBe('0px')
+      expect(row.paddingLeft).toBe('0px')
+      expect(parseFloat(row.marginRight)).toBe(-parseFloat(content.paddingRight))
+    })
+
+    test('--edge-bleed-end overrides only the end side', async () => {
+      const { content, row } = await mountWithRow(800, {
+        parent_style: { '--edge-bleed-end': '12px' }
+      })
+
+      expect(parseFloat(row.marginRight)).toBe(-12)
+      expect(parseFloat(row.paddingRight)).toBe(12)
+      expect(parseFloat(row.marginLeft)).toBe(-parseFloat(content.paddingLeft))
+    })
+
+    test('a row without the utility is untouched', async () => {
+      const { plain } = await mountWithRow(800)
+
+      expect(plain.marginLeft).toBe('0px')
+      expect(plain.maskImage).toBe('none')
     })
   })
+
   test('registers the content area as the content focus target on mount', async () => {
     await mountFrame(800)
 
