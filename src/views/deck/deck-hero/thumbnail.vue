@@ -15,7 +15,7 @@ function onSettingsClicked() {
 
 <template>
   <deck-thumbnail
-    class="relative w-(--card-w-md) side-dock:w-[200px] side-dock:[@media(height<450px)]:w-[128px] side-dock:max-content-2xs:w-[220px]"
+    class="relative w-(--card-w-md) side-dock:[@media(height<450px)]:w-[128px]"
     :deck="deck"
     card_count_always_visible
     @press="onSettingsClicked"

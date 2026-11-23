@@ -40,14 +40,11 @@ const panel = computed(() => {
 <template>
   <div
     data-testid="deck-hero"
-    class="flex max-w-full flex-col items-center gap-6 side-dock:flex-row side-dock:items-end side-dock:max-content-2xs:flex-col side-dock:max-content-2xs:items-start side-dock:max-content-2xs:gap-4 desktop:w-max desktop:flex-col desktop:items-start"
+    class="flex max-w-full flex-col items-center gap-6 desktop:w-max desktop:flex-col desktop:items-start"
   >
     <thumbnail :deck="deck" />
 
-    <div
-      data-testid="deck-hero__details-wrap"
-      class="flex w-full flex-col gap-6 side-dock:min-w-0 side-dock:max-w-[380px] side-dock:flex-1 side-dock:max-content-2xs:gap-4 desktop:flex-none"
-    >
+    <div data-testid="deck-hero__details-wrap" class="flex w-full flex-col gap-6 desktop:flex-none">
       <deck-details :deck="deck" />
 
       <div
