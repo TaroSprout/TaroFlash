@@ -27,6 +27,7 @@ const ActionsStub = defineComponent({
 
 import DeckHero from '@/views/deck/deck-hero/index.vue'
 import { computedStyleOf } from '@tests/helpers/computed-style'
+import { testidEl } from '@tests/helpers/testid-el'
 
 const STACKED_MODES = ['side-dock', 'bottom-dock']
 
@@ -83,6 +84,30 @@ describe('deck-hero layout', () => {
     expect(computedStyleOf(wrapper, 'overview-panel__description').textAlign).toBe('center')
   })
 
+  test.each(STACKED_MODES)('%s makes the action row wider than the cover', (mode) => {
+    mountHero(mode)
+    host.style.width = '2000px'
+    const unit = parseFloat(computedStyleOf(wrapper, 'deck-hero').getPropertyValue('--spacing'))
+    const row_width = testidEl(wrapper, 'deck-hero__details-wrap').element.getBoundingClientRect()
+      .width
+    const cover_width = testidEl(wrapper, 'deck-thumbnail-stub').element.getBoundingClientRect()
+      .width
+
+    expect(row_width).toBeCloseTo(unit * 95, 0)
+    expect(row_width).toBeGreaterThan(cover_width)
+  })
+
+  test.each(STACKED_MODES)('%s caps the action row at the available width', (mode) => {
+    mountHero(mode)
+    const unit = parseFloat(computedStyleOf(wrapper, 'deck-hero').getPropertyValue('--spacing'))
+    const narrow = unit * 95 - 40
+    host.style.width = `${narrow}px`
+    const row_width = testidEl(wrapper, 'deck-hero__details-wrap').element.getBoundingClientRect()
+      .width
+
+    expect(row_width).toBeCloseTo(narrow, 0)
+  })
+
   test('side-dock renders every hero section the same as bottom-dock', () => {
     const ids = [
       'deck-hero',
@@ -112,5 +137,16 @@ describe('deck-hero layout', () => {
     const style = computedStyleOf(wrapper, 'deck-hero')
     const unit = parseFloat(style.getPropertyValue('--spacing'))
     expect(parseFloat(style.rowGap)).toBe(unit * 6)
+  })
+
+  test('desktop keeps the action row as wide as the cover', () => {
+    mountHero('desktop')
+    host.style.width = '2000px'
+    const row_width = testidEl(wrapper, 'deck-hero__details-wrap').element.getBoundingClientRect()
+      .width
+    const cover_width = testidEl(wrapper, 'deck-thumbnail-stub').element.getBoundingClientRect()
+      .width
+
+    expect(row_width).toBeCloseTo(cover_width, 0)
   })
 })
