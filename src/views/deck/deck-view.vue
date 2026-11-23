@@ -142,7 +142,7 @@ watch(deck_query.error, (err) => {
     <deck-shell>
       <template #hero>
         <deck-hero
-          class="relative z-30 side-dock:ml-(--content-padding) desktop:sticky desktop:top-[calc(var(--header-height)+--spacing(6))]"
+          class="relative z-30 side-dock:max-content-mxl:ml-(--content-padding) content-mxl:sticky content-mxl:top-[calc(var(--header-height)+--spacing(6))]"
           :deck="deck!"
           :image-url="image_url"
           :hide-actions="view_state === 'empty'"
@@ -156,7 +156,7 @@ watch(deck_query.error, (err) => {
           class="relative w-full side-dock:w-[calc(100%+var(--content-padding))] side-dock:mr-[calc(var(--content-padding)*-1)]"
           :class="
             fills_viewport
-              ? 'desktop:flex desktop:flex-col desktop:h-[calc(100dvh-var(--header-height)-var(--spacing)*6)]'
+              ? 'content-mxl:flex content-mxl:flex-col content-mxl:h-[calc(100dvh-var(--header-height)-var(--spacing)*6)]'
               : 'pb-[1rem]'
           "
         >

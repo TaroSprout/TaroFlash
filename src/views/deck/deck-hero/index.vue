@@ -40,7 +40,7 @@ const panel = computed(() => {
 <template>
   <div
     data-testid="deck-hero"
-    class="flex max-w-full flex-col items-center gap-3 desktop:w-max desktop:gap-6 desktop:flex-col desktop:items-start"
+    class="flex max-w-full flex-col items-center gap-3 content-mxl:w-max desktop:gap-6 desktop:flex-col desktop:items-start"
   >
     <thumbnail :deck="deck" />
 

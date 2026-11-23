@@ -35,7 +35,7 @@ function onCreateButtonSelect(option: DropdownOption) {
 </script>
 
 <template>
-  <div data-testid="card-grid-empty" class="relative w-full flex justify-center desktop:flex-1">
+  <div data-testid="card-grid-empty" class="relative w-full flex justify-center content-mxl:flex-1">
     <card-grid-skeleton aria-hidden="true" :shimmer="false" :count="24" class="absolute inset-0" />
 
     <div
