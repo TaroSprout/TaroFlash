@@ -20,6 +20,7 @@ vi.mock('@/composables/ui/keyboard', async () => {
 import DockChip from '@/components/taro-phone/dock-chip.vue'
 import TaroPhoneSm from '@/components/taro-phone/taro-phone-sm.vue'
 import { isDockPopoverNamed, useDockPopover } from '@/composables/dock/popovers'
+import { useTaroPhoneStore } from '@/stores/taro-phone'
 
 const i18n = createI18n({ locale: 'en-us', legacy: false, messages })
 
@@ -85,5 +86,24 @@ describe('TaroPhoneDockChip', () => {
 
     await chip().trigger('click')
     expect(popover.is_open.value).toBe(false)
+  })
+
+  test('hides the small phone while the popover is open and shows it again once closed', async () => {
+    mountChip()
+    const popover = mountPopover()
+    useTaroPhoneStore().bind({ popover, is_desktop: () => false })
+    const phone = () => wrapper.findComponent(TaroPhoneSm)
+
+    expect(phone().isVisible()).toBe(true)
+
+    await chip().trigger('click')
+    expect(popover.is_open.value).toBe(true)
+    expect(phone().isVisible()).toBe(false)
+    expect(chip().exists()).toBe(true)
+
+    await chip().trigger('click')
+    expect(popover.is_open.value).toBe(false)
+    expect(phone().isVisible()).toBe(true)
+    expect(chip().exists()).toBe(true)
   })
 })
