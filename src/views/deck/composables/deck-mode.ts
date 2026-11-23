@@ -40,7 +40,7 @@ function useDockLabels() {
 }
 
 function declare(slots: DockSlot[], side_top: DockSlot[] = []): DockDeclaration {
-  const foot = slots.filter((slot) => !side_top.includes(slot))
+  const foot = slots.filter((slot) => !side_top.includes(slot) && slot.kind !== 'taro-phone')
 
   return { back_key: true, bottom_dock: slots, side_dock: { top: side_top, foot } }
 }
@@ -174,7 +174,7 @@ function doneMode(sfx: SfxRole): DockMode {
       const phone: DockSlot = { kind: 'taro-phone' }
       const done = doneKey(labels, leave)
 
-      return declare([phone, done], [phone])
+      return declare([phone, done])
     }
   }
 }

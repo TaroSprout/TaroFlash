@@ -25,16 +25,16 @@ export type DockSlot =
 export type DockDeclaration = {
   back_key?: boolean
   bottom_dock?: DockSlot[] | null
-  side_dock?: { top?: DockSlot[]; foot?: DockSlot[] } | null
+  side_dock?: { top?: DockSlot[]; foot?: DockSlot[]; phone?: boolean } | null
 }
 
 export type ResolvedDock = {
   back_key: boolean
   bottom_dock: DockSlot[] | null
-  side_dock: { top: DockSlot[]; foot: DockSlot[] } | null
+  side_dock: { top: DockSlot[]; foot: DockSlot[]; phone: boolean } | null
 }
 
-type SideGroups = { top?: DockSlot[]; foot?: DockSlot[] }
+type SideGroups = { top?: DockSlot[]; foot?: DockSlot[]; phone?: boolean }
 
 function resolveBackKey(declarations: DockDeclaration[]): boolean {
   const winner = declarations.find((declaration) => declaration.back_key !== undefined)
@@ -56,18 +56,23 @@ function resolveSideDock(declarations: DockDeclaration[]): ResolvedDock['side_do
   for (const { side_dock } of declarations) {
     if (side_dock === undefined) continue
 
-    if (side_dock === null) return groups.top || groups.foot ? fillGroups(groups) : null
+    if (side_dock === null) return hasAnyGroup(groups) ? fillGroups(groups) : null
 
     groups.top ??= side_dock.top
     groups.foot ??= side_dock.foot
-    if (groups.top && groups.foot) break
+    groups.phone ??= side_dock.phone
+    if (groups.top && groups.foot && groups.phone !== undefined) break
   }
 
   return fillGroups(groups)
 }
 
-function fillGroups({ top, foot }: SideGroups) {
-  return { top: top ?? [], foot: foot ?? [] }
+function hasAnyGroup({ top, foot, phone }: SideGroups): boolean {
+  return !!top || !!foot || phone !== undefined
+}
+
+function fillGroups({ top, foot, phone }: SideGroups) {
+  return { top: top ?? [], foot: foot ?? [], phone: phone ?? true }
 }
 
 export function dockSlotKey(slot: DockSlot): string {

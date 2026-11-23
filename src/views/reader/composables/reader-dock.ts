@@ -28,7 +28,6 @@ export function useReaderDock(player: AudioPlayer): void {
   }
 
   function declaration(): DockDeclaration {
-    const phone: DockSlot = { kind: 'taro-phone' }
     const skip_back: DockSlot = {
       kind: 'key',
       key: {
@@ -59,7 +58,7 @@ export function useReaderDock(player: AudioPlayer): void {
     return {
       back_key: true,
       bottom_dock: null,
-      side_dock: { top: [phone], foot: [skip_back, skip_forward, settings, playKey()] }
+      side_dock: { top: [], foot: [skip_back, skip_forward, settings, playKey()] }
     }
   }
 }

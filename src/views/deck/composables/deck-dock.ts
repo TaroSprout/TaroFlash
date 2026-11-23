@@ -91,7 +91,7 @@ export function useDeckDock(state: DeckDockState): void {
     return {
       back_key: true,
       bottom_dock: [phone, page_settings, new_card, more],
-      side_dock: { top: [phone], foot: [new_card, edit_cards, page_settings, more] }
+      side_dock: { top: [], foot: [new_card, edit_cards, page_settings, more] }
     }
   }
 }
