@@ -1,5 +1,5 @@
 export { useGestures } from './gestures'
-export { useGridGeometry } from './grid-geometry'
+export { useGridGeometry, gridReorderGeometry } from './grid-geometry'
 export { useGridReflow } from './grid-reflow'
 export { useInfiniteScroll } from './infinite-scroll'
 export { useKeyboardOpen } from './keyboard'

@@ -14,6 +14,7 @@ import {
 import { useI18n } from 'vue-i18n'
 import {
   useGridGeometry,
+  gridReorderGeometry,
   useGridReflow,
   useParentScrollMargin,
   usePressHold,
@@ -46,10 +47,10 @@ const { scroll_margin, measure: measureScrollMargin } = useParentScrollMargin(ro
   onMeasure: () => virtualizer.value.measure()
 })
 
-const { columns, cell_width, column_pitch, row_pitch, measured } = useGridGeometry(
-  () => grid.value?.$el,
-  { onMeasure: measureScrollMargin }
-)
+const grid_geometry = useGridGeometry(() => grid.value?.$el, {
+  onMeasure: measureScrollMargin
+})
+const { columns, cell_width, column_pitch, row_pitch, measured } = grid_geometry
 
 // Shares the editor list's reorder engine; only the geometry differs — a
 // card's ideal slot is read in 2-D (column + row).

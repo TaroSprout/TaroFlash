@@ -3,7 +3,7 @@ import { useMoveDeckMutation } from '@/api/decks'
 import { useNoticeStore } from '@/stores/notice-store'
 import { liftListItem, dropListItem } from '@/utils/animations/list-item'
 import { useReorderDrag } from '@/composables/use-reorder-drag'
-import { useGridGeometry, usePressHold } from '@/composables/ui'
+import { gridReorderGeometry, useGridGeometry, usePressHold } from '@/composables/ui'
 import { resolveReorderAnchor } from '@/utils/reorder'
 
 /**
@@ -22,7 +22,7 @@ export function useDeckGridReorder(
   const move_deck_mutation = useMoveDeckMutation()
   const press_hold = usePressHold({ duration: HOLD_MS, tolerance: HOLD_TOLERANCE })
 
-  const { columns, column_pitch, row_pitch } = useGridGeometry(grid_el)
+  const grid_geometry = useGridGeometry(grid_el)
 
   /** Reposition `deck_id` relative to its neighbours, resolved from a drag drop index. */
   function reorderDeck(from: number, to: number) {
@@ -45,18 +45,7 @@ export function useDeckGridReorder(
     count: () => toValue(decks).length,
     enabled: () => toValue(editing),
     onReorder: reorderDeck,
-    geometry: {
-      idealIndex: (from, dx, dy) => {
-        const cols = columns.value
-        const col = (from % cols) + dx / column_pitch.value
-        const row = Math.floor(from / cols) + dy / row_pitch.value
-        return row * cols + Math.min(cols - 1, Math.max(0, col))
-      },
-      position: (index) => ({
-        x: (index % columns.value) * column_pitch.value,
-        y: Math.floor(index / columns.value) * row_pitch.value
-      })
-    }
+    geometry: gridReorderGeometry(grid_geometry)
   })
 
   function dragTransform(index: number) {

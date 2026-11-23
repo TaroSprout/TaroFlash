@@ -1,5 +1,6 @@
-import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { computed, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
 import { measureColumn } from '@/layout-context'
+import type { ReorderGeometry } from '@/composables/use-reorder-drag'
 
 const CELL_ASPECT = 8 / 7
 
@@ -52,4 +53,25 @@ export function useGridGeometry(
   watch(width, measure, { flush: 'post', immediate: true })
 
   return { columns, cell_width, column_gap, row_gap, column_pitch, row_pitch, measured, measure }
+}
+
+export function gridReorderGeometry(geometry: {
+  columns: Ref<number>
+  column_pitch: Ref<number>
+  row_pitch: Ref<number>
+}): ReorderGeometry {
+  const { columns, column_pitch, row_pitch } = geometry
+
+  return {
+    idealIndex: (from, dx, dy) => {
+      const cols = columns.value
+      const col = (from % cols) + dx / column_pitch.value
+      const row = Math.floor(from / cols) + dy / row_pitch.value
+      return row * cols + Math.min(cols - 1, Math.max(0, col))
+    },
+    position: (index) => ({
+      x: (index % columns.value) * column_pitch.value,
+      y: Math.floor(index / columns.value) * row_pitch.value
+    })
+  }
 }
