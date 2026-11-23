@@ -454,8 +454,8 @@ describe('deck-hero/actions', () => {
   describe('Edit Cards key', () => {
     const editKey = (w) => w.find('[data-testid="deck-hero__edit-key"]')
 
-    test('shows in the bottom-dock layout', () => {
-      const wrapper = mount({ layout_mode: 'bottom-dock', shell: makeShell() })
+    test.each(['bottom-dock', 'side-dock'])('shows in the %s layout', (layout_mode) => {
+      const wrapper = mount({ layout_mode, shell: makeShell() })
       expect(editKey(wrapper).exists()).toBe(true)
     })
 
@@ -464,8 +464,8 @@ describe('deck-hero/actions', () => {
       expect(editKey(wrapper).exists()).toBe(false)
     })
 
-    test.each(['side-dock', 'desktop'])('is hidden in the %s layout', (layout_mode) => {
-      const wrapper = mount({ layout_mode, shell: makeShell() })
+    test('is hidden in the desktop layout', () => {
+      const wrapper = mount({ layout_mode: 'desktop', shell: makeShell() })
       expect(editKey(wrapper).exists()).toBe(false)
     })
 

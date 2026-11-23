@@ -68,7 +68,8 @@ describe('deck-hero layout', () => {
     const style = computedStyleOf(wrapper, 'deck-hero')
     expect(style.flexDirection).toBe('column')
     expect(style.alignItems).toBe('center')
-    expect(style.rowGap).toBe('24px')
+    const unit = parseFloat(style.getPropertyValue('--spacing'))
+    expect(parseFloat(style.rowGap)).toBe(unit * 3)
   })
 
   test.each(STACKED_MODES)('%s renders the cover at card-w-md width', (mode) => {
@@ -108,5 +109,8 @@ describe('deck-hero layout', () => {
     expect(computedStyleOf(wrapper, 'deck-hero__details').alignItems).toBe('flex-start')
     expect(computedStyleOf(wrapper, 'overview-panel__description').textAlign).toBe('left')
     expect(computedStyleOf(wrapper, 'deck-thumbnail-stub').width).toBe('260px')
+    const style = computedStyleOf(wrapper, 'deck-hero')
+    const unit = parseFloat(style.getPropertyValue('--spacing'))
+    expect(parseFloat(style.rowGap)).toBe(unit * 6)
   })
 })

@@ -36,9 +36,14 @@ describe('DeckShell layout (views/deck/deck-shell.vue)', () => {
     expect(style.alignItems).toBe('center')
   })
 
-  test.each(['side-dock', 'bottom-dock'])('%s keeps the 24px hero-to-grid gap', (layout_mode) => {
-    expect(mountShell(layout_mode).rowGap).toBe('24px')
-  })
+  test.each(['side-dock', 'bottom-dock'])(
+    '%s puts 10 spacing units between hero and grid',
+    (layout_mode) => {
+      const style = mountShell(layout_mode)
+      const unit = parseFloat(style.getPropertyValue('--spacing'))
+      expect(parseFloat(style.rowGap)).toBe(unit * 10)
+    }
+  )
 
   test('desktop lays hero beside main, top-aligned, with the 60px gap', () => {
     const style = mountShell('desktop')

@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { shallowMount } from '@vue/test-utils'
 import { page } from 'vite-plus/test/browser/context'
 import '@/styles/main.css'
-import { defineComponent, h, ref, computed, isRef } from 'vue'
+import { defineComponent, h, ref, computed, isRef, useAttrs } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 
 const {
@@ -165,6 +165,15 @@ const DeckSkeletonStub = defineComponent({
   setup: () => () => h('div', { 'data-testid': 'deck-skeleton-stub' })
 })
 
+const SizedDeckHeroStub = defineComponent({
+  name: 'DeckHero',
+  inheritAttrs: false,
+  setup() {
+    const attrs = useAttrs()
+    return () => h('div', { ...attrs, 'data-testid': 'deck-hero-stub', style: 'width: 260px' })
+  }
+})
+
 const DeckHeroStubWithProps = defineComponent({
   name: 'DeckHero',
   props: ['deck', 'imageUrl', 'hideActions'],
@@ -216,6 +225,7 @@ function mount({
   searchOpts = {},
   withHideActionsCheck = false,
   hasCards = false,
+  realShell = false,
   attachTo
 } = {}) {
   hasCardsRef.value = hasCards
@@ -234,8 +244,12 @@ function mount({
     global: {
       plugins: [createTestingPinia({ createSpy: vi.fn })],
       stubs: {
-        DeckShell: DeckShellStub,
-        DeckHero: withHideActionsCheck ? DeckHeroStubWithProps : DeckHeroStub,
+        DeckShell: realShell ? false : DeckShellStub,
+        DeckHero: realShell
+          ? SizedDeckHeroStub
+          : withHideActionsCheck
+            ? DeckHeroStubWithProps
+            : DeckHeroStub,
         DeckSkeleton: DeckSkeletonStub,
         ModeStack: ModeStackStub,
         CardGridSkeleton: CardGridSkeletonStub,
@@ -250,9 +264,9 @@ const HEADER_GAP = 24
 
 let attached_host
 
-function attachedHost() {
+function attachedHost(layout_mode = 'desktop') {
   attached_host = document.createElement('div')
-  attached_host.dataset.layoutMode = 'desktop'
+  attached_host.dataset.layoutMode = layout_mode
   attached_host.style.setProperty('--header-height', `${HEADER_HEIGHT}px`)
   document.body.appendChild(attached_host)
 
@@ -418,6 +432,19 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     const viewClasses = view.find('[data-testid="deck-view__main"]').classes()
     const editClasses = edit.find('[data-testid="deck-view__main"]').classes()
     expect(viewClasses).toEqual(editClasses)
+  })
+
+  test('side-dock centres the hero on the same axis as the card grid', () => {
+    layoutModeRef.value = 'side-dock'
+    const host = attachedHost('side-dock')
+    host.style.setProperty('--content-padding', '28px')
+    host.style.width = '600px'
+    const wrapper = mount({ realShell: true, attachTo: host })
+    const centre = (testid) => {
+      const rect = wrapper.find(`[data-testid="${testid}"]`).element.getBoundingClientRect()
+      return rect.left + rect.width / 2
+    }
+    expect(centre('deck-hero-stub')).toBe(centre('deck-view__main'))
   })
 
   test('import mode with no cards fills the viewport, no bottom padding', async () => {
