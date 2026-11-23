@@ -267,6 +267,7 @@ let attached_host
 function attachedHost(layout_mode = 'desktop') {
   attached_host = document.createElement('div')
   attached_host.dataset.layoutMode = layout_mode
+  attached_host.dataset.column = 'content'
   attached_host.style.setProperty('--header-height', `${HEADER_HEIGHT}px`)
   document.body.appendChild(attached_host)
 
@@ -445,6 +446,26 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       return rect.left + rect.width / 2
     }
     expect(centre('deck-hero-stub')).toBe(centre('deck-view__main'))
+  })
+
+  test('side-dock drops the hero centring margin once the content reaches content-mxl', () => {
+    layoutModeRef.value = 'side-dock'
+    const host = attachedHost('side-dock')
+    host.style.setProperty('--content-padding', '28px')
+    host.style.width = '1100px'
+    const wrapper = mount({ realShell: true, attachTo: host })
+    const hero = wrapper.find('[data-testid="deck-hero-stub"]').element
+    expect(getComputedStyle(hero).marginLeft).toBe('0px')
+  })
+
+  test('side-dock gives the hero the content padding as start margin below content-mxl', () => {
+    layoutModeRef.value = 'side-dock'
+    const host = attachedHost('side-dock')
+    host.style.setProperty('--content-padding', '28px')
+    host.style.width = '1000px'
+    const wrapper = mount({ realShell: true, attachTo: host })
+    const hero = wrapper.find('[data-testid="deck-hero-stub"]').element
+    expect(getComputedStyle(hero).marginLeft).toBe('28px')
   })
 
   test('import mode with no cards fills the viewport, no bottom padding', async () => {

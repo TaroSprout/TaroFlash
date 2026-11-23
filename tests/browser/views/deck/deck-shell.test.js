@@ -8,9 +8,11 @@ import { computedStyleOf } from '@tests/helpers/computed-style'
 let host
 let wrapper
 
-function mountShell(layout_mode) {
+function mountShell(layout_mode, content_width = 600) {
   host = document.createElement('div')
   host.dataset.layoutMode = layout_mode
+  host.dataset.column = 'content'
+  host.style.width = `${content_width}px`
   document.body.appendChild(host)
   wrapper = mount(DeckShell, {
     attachTo: host,
@@ -45,10 +47,23 @@ describe('DeckShell layout (views/deck/deck-shell.vue)', () => {
     }
   )
 
-  test('desktop lays hero beside main, top-aligned, with the 60px gap', () => {
-    const style = mountShell('desktop')
-    expect(style.flexDirection).toBe('row')
-    expect(style.alignItems).toBe('flex-start')
-    expect(style.columnGap).toBe('60px')
-  })
+  test.each(['side-dock', 'bottom-dock', 'desktop'])(
+    '%s lays hero beside main, top-aligned, with a 15-unit gap at content-mxl',
+    (layout_mode) => {
+      const style = mountShell(layout_mode, 1024)
+      expect(style.flexDirection).toBe('row')
+      expect(style.alignItems).toBe('flex-start')
+      const unit = parseFloat(style.getPropertyValue('--spacing'))
+      expect(parseFloat(style.columnGap)).toBe(unit * 15)
+    }
+  )
+
+  test.each(['side-dock', 'bottom-dock', 'desktop'])(
+    '%s stays stacked and centred just below content-mxl',
+    (layout_mode) => {
+      const style = mountShell(layout_mode, 1023)
+      expect(style.flexDirection).toBe('column')
+      expect(style.alignItems).toBe('center')
+    }
+  )
 })
