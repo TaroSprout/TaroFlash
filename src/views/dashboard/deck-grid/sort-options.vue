@@ -29,7 +29,7 @@ function onOptionClicked(option: SortOption) {
 <template>
   <div
     data-testid="deck-grid-sort-options"
-    class="flex gap-8 text-ink-muted overflow-x-auto scroll-hidden lane-bleed pb-2"
+    class="flex gap-8 text-ink-muted overflow-x-auto scroll-hidden edge-bleed pb-2"
   >
     <span
       v-for="option in OPTIONS"
