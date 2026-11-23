@@ -4,8 +4,7 @@ export type PopoverSide = 'above' | 'left' | 'none'
 
 const SIDES: Record<LayoutMode, PopoverSide> = {
   'bottom-dock': 'above',
-  'side-dock': 'left',
-  desktop: 'none'
+  'side-dock': 'left'
 }
 
 export function popoverSide(mode: LayoutMode | undefined): PopoverSide {

@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
 import { useStatusBarText } from '@/composables/ui'
 import { useLayoutContext } from '@/layout-context'
 import { BackKey } from '@/components/dock'
 import { useResolvedDock } from '@/composables/dock'
 import UiIcon from '@/components/ui-kit/icon.vue'
 
-const route = useRoute()
 const { answer } = useLayoutContext()
 const resolved = useResolvedDock()
 
@@ -15,16 +13,7 @@ useStatusBarText('light') // Keep light in both themes, not useThemeStatusBarTex
 
 const layout_mode = computed(() => answer.value?.layout_mode)
 
-const show_back_key = computed(() => {
-  if (layout_mode.value === 'bottom-dock') return resolved.value.back_key
-  if (layout_mode.value === 'side-dock') return false
-
-  return route.name !== 'dashboard'
-})
-
-const back_key_look = computed(() =>
-  layout_mode.value === 'bottom-dock' ? 'faceless' : 'inverted'
-)
+const show_back_key = computed(() => layout_mode.value === 'bottom-dock' && resolved.value.back_key)
 </script>
 
 <template>
@@ -41,7 +30,7 @@ const back_key_look = computed(() =>
       data-testid="nav-bar"
       class="relative flex w-full items-center gap-4 pl-(--content-start) pr-(--content-end)"
     >
-      <back-key v-if="show_back_key" :look="back_key_look" class="nav-bar__back-key" />
+      <back-key v-if="show_back_key" look="faceless" class="nav-bar__back-key" />
       <div
         data-testid="nav-bar__logo-lockup"
         class="nav-bar__leaf flex items-center text-(--color-on-accent)"
@@ -62,7 +51,7 @@ const back_key_look = computed(() =>
 }
 
 .layout-frame[data-layout-mode='side-dock'][data-dock-lane='app'] .nav-bar__leaf {
-  left: calc((var(--content-start) + 100% - var(--dock-lane-clear)) / 2);
+  left: calc((var(--content-start) + 100% - var(--dock-lane-clear) - var(--frame-gutter)) / 2);
 }
 
 .layout-frame[data-layout-mode='bottom-dock'] .nav-bar__back-key {
@@ -70,10 +59,5 @@ const back_key_look = computed(() =>
   left: calc(env(safe-area-inset-left) + 14px);
   top: 50%;
   translate: 0 -50%;
-}
-
-.layout-frame[data-layout-mode='desktop'] .nav-bar__back-key {
-  position: absolute;
-  left: calc(var(--content-start) - var(--content-padding) + 16px);
 }
 </style>

@@ -6,7 +6,6 @@ import UiTextarea from '@/components/ui-kit/textarea.vue'
 import { computed, inject, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMatchMedia } from '@/platform/media-query'
-import { useLayoutContext } from '@/layout-context'
 import { portaledPanelKey } from '@/composables/dock'
 import { cardImportKey, type CardImportSource } from '@/views/deck/composables/card-import'
 import { foldSources } from './source-fold'
@@ -15,10 +14,9 @@ const { t } = useI18n()
 
 const draft = inject(cardImportKey)!
 const popover = inject(portaledPanelKey, null)
-const { answer } = useLayoutContext()
 const is_coarse = useMatchMedia('coarse')
 
-const no_typing = computed(() => is_coarse.value && answer.value?.layout_mode !== 'desktop')
+const no_typing = computed(() => is_coarse.value)
 
 const source_options = computed<{ value: CardImportSource; label: string; disabled?: boolean }[]>(
   () => [
