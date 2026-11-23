@@ -2,6 +2,7 @@
 import NavBar from '@/views/app-shell/nav-bar/index.vue'
 import TaroPhone from '@/components/taro-phone/index.vue'
 import { Dock } from '@/components/dock'
+import { TaroPhoneDockChip } from '@/components/taro-phone'
 import { markScreenLoading, markScreenReady } from '@/composables/dock'
 import RouteSkeleton from '@/views/app-shell/route-skeleton.vue'
 import { AppFrame } from '@/layout-context'
@@ -87,7 +88,11 @@ watch(
 
     <template #dock>
       <taro-phone />
-      <dock />
+      <dock>
+        <template #side-phone>
+          <taro-phone-dock-chip />
+        </template>
+      </dock>
     </template>
 
     <pending-deletion-notice v-if="member.pending_deletion" />

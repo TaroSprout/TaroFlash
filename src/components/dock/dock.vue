@@ -9,6 +9,8 @@ import { dockSlideIn, dockSlideOut } from '@/utils/animations/dock-slide'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import { pinnedLeave } from '@/utils/animations/dock-leave'
 
+defineSlots<{ 'side-phone'?: () => unknown }>()
+
 const { answer } = useLayoutContext()
 const { previous } = useDockGeometry()
 const resolved = useResolvedDock()
@@ -18,7 +20,7 @@ const layout_mode = computed(() => answer.value?.layout_mode)
 
 const bottom_slots = computed(() => resolved.value.bottom_dock ?? [])
 
-const side_groups = computed(() => resolved.value.side_dock ?? { top: [], foot: [] })
+const side_groups = computed(() => resolved.value.side_dock ?? { top: [], foot: [], phone: false })
 
 const show_bottom = computed(
   () =>
@@ -28,9 +30,9 @@ const show_bottom = computed(
 const show_side = computed(() => {
   if (layout_mode.value !== 'side-dock' || !resolved.value.side_dock) return false
 
-  const { top, foot } = side_groups.value
+  const { top, foot, phone } = side_groups.value
 
-  return resolved.value.back_key || top.length > 0 || foot.length > 0
+  return phone || resolved.value.back_key || top.length > 0 || foot.length > 0
 })
 
 function isLeavingAcrossModes(dock_mode: 'bottom-dock' | 'side-dock') {
@@ -59,6 +61,11 @@ function onSideLeave(el: Element, done: () => void) {
       :back_key="resolved.back_key"
       :top="side_groups.top"
       :foot="side_groups.foot"
-    />
+      :phone="side_groups.phone"
+    >
+      <template #phone>
+        <slot name="side-phone" />
+      </template>
+    </side-dock>
   </transition>
 </template>
