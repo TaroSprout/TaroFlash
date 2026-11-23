@@ -6,7 +6,7 @@ import { SKELETON_COVER } from '@/utils/cover'
 <template>
   <div
     data-testid="deck-hero-skeleton"
-    class="flex max-w-full flex-col items-center gap-6 desktop:w-max desktop:flex-col desktop:items-start"
+    class="flex max-w-full flex-col items-center gap-3 desktop:w-max desktop:gap-6 desktop:flex-col desktop:items-start"
   >
     <card
       class="w-(--card-w-md) side-dock:[@media(height<450px)]:w-[128px]"
