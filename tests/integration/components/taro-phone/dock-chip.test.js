@@ -39,7 +39,8 @@ function mountPopover() {
   return scope.run(() => useDockPopover('taro-phone', shallowRef(null)))
 }
 
-const chip = () => wrapper.get('[data-testid="taro-phone-dock-chip"]')
+const CHIP = '[data-testid="taro-phone-dock-chip"]'
+const chip = () => wrapper.get(CHIP)
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -99,11 +100,11 @@ describe('TaroPhoneDockChip', () => {
     await chip().trigger('click')
     expect(popover.is_open.value).toBe(true)
     expect(phone().isVisible()).toBe(false)
-    expect(chip().exists()).toBe(true)
+    expect(wrapper.find(CHIP).exists()).toBe(true)
 
     await chip().trigger('click')
     expect(popover.is_open.value).toBe(false)
     expect(phone().isVisible()).toBe(true)
-    expect(chip().exists()).toBe(true)
+    expect(wrapper.find(CHIP).exists()).toBe(true)
   })
 })
