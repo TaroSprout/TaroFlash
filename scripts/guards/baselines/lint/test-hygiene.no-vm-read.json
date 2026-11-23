@@ -50,7 +50,6 @@
   "tests/integration/components/settings/tab-profile.test.js": 4,
   "tests/integration/components/settings/tab-subscription/paid-features.test.js": 2,
   "tests/integration/components/study-session/session-flashcard/study-card-edit.test.js": 1,
-  "tests/integration/views/dashboard/deck-grid/index.test.js": 1,
   "tests/integration/views/dashboard/index.test.js": 9,
   "tests/integration/views/deck-settings/card-designer.test.js": 2,
   "tests/integration/views/deck-settings/cover-designer/index.test.js": 6,

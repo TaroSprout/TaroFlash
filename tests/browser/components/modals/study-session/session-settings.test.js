@@ -56,10 +56,6 @@ function mountSettings() {
   return mount(SessionSettings, { attachTo: document.body })
 }
 
-function findOption(wrapper, label) {
-  return findByTestid(wrapper, 'ui-option-group__option', (el) => el.text() === label)
-}
-
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 beforeEach(mountOverlayLayers)
@@ -99,25 +95,43 @@ describe('SessionSettings', () => {
     test('reflects "Simple" as the active option when show_all_ratings is false', () => {
       mockShowAllRatings.value = false
       const wrapper = mountSettings()
-      expect(findOption(wrapper, 'Simple').attributes('data-active')).toBe('true')
+      expect(
+        findByTestid(wrapper, 'ui-option-group__option', (el) => el.text() === 'Simple').attributes(
+          'data-active'
+        )
+      ).toBe('true')
     })
 
     test('reflects "Advanced" as the active option when show_all_ratings is true', () => {
       mockShowAllRatings.value = true
       const wrapper = mountSettings()
-      expect(findOption(wrapper, 'Advanced').attributes('data-active')).toBe('true')
+      expect(
+        findByTestid(
+          wrapper,
+          'ui-option-group__option',
+          (el) => el.text() === 'Advanced'
+        ).attributes('data-active')
+      ).toBe('true')
     })
 
     test('tapping "Advanced" sets show_all_ratings to true', async () => {
       const wrapper = mountSettings()
-      await findOption(wrapper, 'Advanced').trigger('click')
+      await findByTestid(
+        wrapper,
+        'ui-option-group__option',
+        (el) => el.text() === 'Advanced'
+      ).trigger('click')
       expect(mockShowAllRatings.value).toBe(true)
     })
 
     test('tapping "Simple" sets show_all_ratings to false', async () => {
       mockShowAllRatings.value = true
       const wrapper = mountSettings()
-      await findOption(wrapper, 'Simple').trigger('click')
+      await findByTestid(
+        wrapper,
+        'ui-option-group__option',
+        (el) => el.text() === 'Simple'
+      ).trigger('click')
       expect(mockShowAllRatings.value).toBe(false)
     })
   })
@@ -220,14 +234,22 @@ describe('SessionSettings', () => {
     test('tapping "Shuffled" sets multi_deck_ordering to "random"', async () => {
       mockMultiDeckOrdering.value = 'sequential'
       const wrapper = mountSettings()
-      await findOption(wrapper, 'Shuffled').trigger('click')
+      await findByTestid(
+        wrapper,
+        'ui-option-group__option',
+        (el) => el.text() === 'Shuffled'
+      ).trigger('click')
       expect(mockMultiDeckOrdering.value).toBe('random')
     })
 
     test('tapping "Sequential" sets multi_deck_ordering to "sequential"', async () => {
       mockMultiDeckOrdering.value = 'random'
       const wrapper = mountSettings()
-      await findOption(wrapper, 'Sequential').trigger('click')
+      await findByTestid(
+        wrapper,
+        'ui-option-group__option',
+        (el) => el.text() === 'Sequential'
+      ).trigger('click')
       expect(mockMultiDeckOrdering.value).toBe('sequential')
     })
   })

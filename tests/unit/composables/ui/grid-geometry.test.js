@@ -105,7 +105,6 @@ describe('useGridGeometry', () => {
     el.style.gridTemplateColumns = '80px 80px'
     width_state.width.value = 300
     await nextTick()
-    await nextTick()
 
     expect(geo.columns.value).toBe(2)
     expect(geo.cell_width.value).toBe(80)

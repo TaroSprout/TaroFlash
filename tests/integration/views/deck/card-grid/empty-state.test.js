@@ -221,11 +221,6 @@ describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
     ).resolves.not.toThrow()
   })
 
-  // ── heading uses i18n key ────────────────────────────────────
-  // Browser tests load real i18n (setup-browser.js). We assert the element
-  // exists and contains non-empty translated text — this confirms the key
-  // is wired without hard-coding the English value.
-
   test('message element is non-empty (i18n key deck-view.empty-state.heading is wired)', () => {
     const wrapper = mount()
     const msg = wrapper.find('[data-testid="card-grid-empty__message"]')
@@ -239,12 +234,6 @@ describe('CardGridEmpty (card-grid/empty-state.vue)', () => {
     const icon = wrapper.find('[data-testid="ui-icon-stub"]')
     expect(icon.exists()).toBe(true)
     expect(icon.attributes('data-src')).toBe('card-deck')
-  })
-
-  test('defaults are unchanged: card-deck icon, default heading, create button shown', () => {
-    const wrapper = mount()
-    expect(wrapper.find('[data-testid="ui-icon-stub"]').attributes('data-src')).toBe('card-deck')
-    expect(wrapper.find('[data-testid="card-grid-empty__create-button"]').exists()).toBe(true)
   })
 
   test('renders the icon the import pane asks for', () => {

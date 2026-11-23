@@ -122,16 +122,28 @@ describe('useVirtualGrid', () => {
   })
 
   test('re-lays out the rows when the column count changes', async () => {
-    const { state, result } = setup({ count: ref(10) })
+    const { state, result } = setup({ count: ref(30) })
     await nextTick()
-    expect(indexes(result)).toHaveLength(10)
+    expect(indexes(result)).toEqual(Array.from({ length: 15 }, (_, i) => i))
 
     state.columns.value = 2
     await nextTick()
+
+    expect(indexes(result)).toEqual(Array.from({ length: 10 }, (_, i) => i))
+  })
+
+  test('the virtualizer row count is the item count divided by the columns, rounded up', async () => {
+    const { result } = setup({ count: ref(10) })
     await nextTick()
 
-    expect(indexes(result)).toHaveLength(10)
-    expect(result.virtualizer.value.options.count).toBe(5)
+    expect(result.virtualizer.value.options.count).toBe(4)
+  })
+
+  test('the virtualizer row count is zero for an empty list', async () => {
+    const { result } = setup({ count: ref(0) })
+    await nextTick()
+
+    expect(result.virtualizer.value.options.count).toBe(0)
   })
 
   test('items stay attached when no row is pinned', async () => {
@@ -176,9 +188,9 @@ describe('useVirtualGrid', () => {
   test('releasing the pinned item drops the detached row', async () => {
     const { state, result } = setup({ pinned: ref(150) })
     await nextTick()
+    expect(indexes(result)).toContain(150)
 
     state.pinned.value = null
-    await nextTick()
     await nextTick()
 
     expect(indexes(result)).not.toContain(150)

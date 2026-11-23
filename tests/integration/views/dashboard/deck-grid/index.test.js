@@ -124,6 +124,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
 describe('DeckGrid — renders one item per deck plus the new-deck-card last', () => {
@@ -309,25 +310,32 @@ describe('DeckGrid — reflow transition', () => {
 })
 
 describe('DeckGrid — leaving decks', () => {
-  test('pins the leaving cell absolute at its measured box, then pops it out', () => {
-    const wrapper = mount([makeDeck(1)])
-    const cell = document.createElement('div')
-    Object.defineProperties(cell, {
-      offsetLeft: { value: 12 },
-      offsetTop: { value: 34 },
-      offsetWidth: { value: 150 },
-      offsetHeight: { value: 200 }
+  test('pins the leaving cell absolute at its measured box, then pops it out', async () => {
+    const measured = { offsetLeft: 12, offsetTop: 34, offsetWidth: 150, offsetHeight: 200 }
+    Object.entries(measured).forEach(([key, value]) => {
+      vi.spyOn(HTMLElement.prototype, key, 'get').mockReturnValue(value)
     })
-    const done = vi.fn()
+    const wrapper = shallowMount(DeckGrid, {
+      props: { decks: [makeDeck(1)], editing: false },
+      global: {
+        stubs: {
+          DeckGridItem: DeckGridItemStub,
+          NewDeckCard: NewDeckCardStub,
+          TransitionGroup: false
+        }
+      }
+    })
 
-    wrapper.findComponent(TransitionGroup).vm.$emit('leave', cell, done)
+    await wrapper.setProps({ decks: [] })
 
+    expect(popDeckOut).toHaveBeenCalledOnce()
+    const [cell, done] = popDeckOut.mock.calls[0]
     expect(cell.style.position).toBe('absolute')
     expect(cell.style.left).toBe('12px')
     expect(cell.style.top).toBe('34px')
     expect(cell.style.width).toBe('150px')
     expect(cell.style.height).toBe('200px')
-    expect(popDeckOut).toHaveBeenCalledWith(cell, done)
+    expect(done).toBeTypeOf('function')
   })
 })
 

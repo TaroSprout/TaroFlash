@@ -15,7 +15,9 @@ if (!globalThis.PointerEvent) {
 const { emitSfxMock } = vi.hoisted(() => ({ emitSfxMock: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
 
+import { ref } from 'vue'
 import { useReorderDrag } from '@/composables/use-reorder-drag'
+import { gridReorderGeometry } from '@/composables/ui/grid-geometry'
 import { mountComposable } from '@tests/helpers/mount-composable'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -717,27 +719,18 @@ describe('useReorderDrag — 2-D grid geometry', () => {
   const CELL_PITCH = 100
   const ROW_PITCH = 120
 
-  // A minimal 3-column grid geometry: uniform cells, no clamping at row edges.
-  function makeGridGeometry() {
-    return {
-      idealIndex: (from, dx, dy) => {
-        const row = Math.floor(from / COLUMNS) + dy / ROW_PITCH
-        const col = (from % COLUMNS) + dx / CELL_PITCH
-        return row * COLUMNS + Math.min(COLUMNS - 1, Math.max(0, col))
-      },
-      position: (index) => ({
-        x: (index % COLUMNS) * CELL_PITCH,
-        y: Math.floor(index / COLUMNS) * ROW_PITCH
-      })
-    }
-  }
+  const geometry = gridReorderGeometry({
+    columns: ref(COLUMNS),
+    column_pitch: ref(CELL_PITCH),
+    row_pitch: ref(ROW_PITCH)
+  })
 
   let result
 
   beforeEach(() => {
     const setup = withSetup(() =>
       useReorderDrag({
-        geometry: makeGridGeometry(),
+        geometry,
         count: () => 9, // 3 rows × 3 columns
         enabled: () => true,
         onReorder: vi.fn()
@@ -749,15 +742,13 @@ describe('useReorderDrag — 2-D grid geometry', () => {
   })
 
   test('geometry: horizontal delta of one cell-pitch maps ideal to from+1', () => {
-    const geo = makeGridGeometry()
     // from=0, dx=CELL_PITCH, dy=0 → col = 0+1 = 1, row = 0 → ideal = 1 ≈ from+1
-    expect(geo.idealIndex(0, CELL_PITCH, 0)).toBeCloseTo(1)
+    expect(geometry.idealIndex(0, CELL_PITCH, 0)).toBeCloseTo(1)
   })
 
   test('geometry: vertical delta of one row-pitch maps ideal to from+columns', () => {
-    const geo = makeGridGeometry()
     // from=0, dx=0, dy=ROW_PITCH → col = 0, row = 0+1 = 1 → ideal = 3 = from+columns
-    expect(geo.idealIndex(0, 0, ROW_PITCH)).toBeCloseTo(COLUMNS)
+    expect(geometry.idealIndex(0, 0, ROW_PITCH)).toBeCloseTo(COLUMNS)
   })
 
   test('horizontal drag advances target_index by 1 column through the engine', () => {

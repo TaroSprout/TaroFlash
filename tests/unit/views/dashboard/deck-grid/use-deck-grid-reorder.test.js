@@ -386,49 +386,6 @@ describe('useDeckGridReorder — onItemPointerdown', () => {
 })
 
 describe('useDeckGridReorder — geometry passed to the drag engine', () => {
-  test('geometry.idealIndex maps a horizontal drag delta to a fractional column offset', () => {
-    const grid_el = ref(makeGrid())
-    ;({ app } = withSetup(() =>
-      useDeckGridReorder(
-        () => grid_el.value,
-        () => [deck(1), deck(2), deck(3)],
-        () => true
-      )
-    ))
-
-    const { idealIndex } = reorderDragState.captured_opts.geometry
-    expect(idealIndex(0, 204, 0)).toBeCloseTo(1)
-  })
-
-  test('geometry.idealIndex clamps the column inside the measured column count', () => {
-    const grid_el = ref(makeGrid())
-    ;({ app } = withSetup(() =>
-      useDeckGridReorder(
-        () => grid_el.value,
-        () => [deck(1), deck(2), deck(3)],
-        () => true
-      )
-    ))
-
-    const { idealIndex } = reorderDragState.captured_opts.geometry
-    expect(idealIndex(0, 5000, 0)).toBe(2)
-    expect(idealIndex(0, -5000, 0)).toBe(0)
-  })
-
-  test('geometry.idealIndex maps a vertical drag delta by the measured row pitch', () => {
-    const grid_el = ref(makeGrid())
-    ;({ app } = withSetup(() =>
-      useDeckGridReorder(
-        () => grid_el.value,
-        () => [deck(1), deck(2), deck(3)],
-        () => true
-      )
-    ))
-
-    const { idealIndex } = reorderDragState.captured_opts.geometry
-    expect(idealIndex(0, 0, 212)).toBeCloseTo(3)
-  })
-
   test('geometry.position places an index at its column and row pitch offset', () => {
     const grid_el = ref(makeGrid())
     ;({ app } = withSetup(() =>

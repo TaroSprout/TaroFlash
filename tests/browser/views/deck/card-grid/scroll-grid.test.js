@@ -133,16 +133,12 @@ function cards(n) {
   }))
 }
 
-function stubOf(wrapper, card_id) {
+function itemOf(wrapper, card_id) {
   return findByTestid(
     wrapper,
     'grid-item-stub',
     (stub) => stub.attributes('data-card-id') === String(card_id)
-  )
-}
-
-function itemOf(wrapper, card_id) {
-  return stubOf(wrapper, card_id)?.element.closest('[data-testid="card-grid__item"]')
+  )?.element.closest('[data-testid="card-grid__item"]')
 }
 
 let hosts = []
@@ -668,14 +664,6 @@ describe('card-grid/scroll-grid', () => {
       )
     })
 
-    test('idealIndex moves one column per column pitch of horizontal drag', async () => {
-      mountScrollGrid(makeEditor(), makeShell(), makeSearch({ displayed_cards: cards(40) }))
-      await flushPromises()
-
-      const { idealIndex, position } = reorderCaptured.opts.geometry
-      expect(idealIndex(0, position(1).x, 0)).toBeCloseTo(1)
-    })
-
     async function mountDraggingFirstCard() {
       const wrapper = await mountSettled(
         makeEditor(),
@@ -685,7 +673,15 @@ describe('card-grid/scroll-grid', () => {
       reorderDraggingIndex.value = 0
       await flushPromises()
       window.scrollTo(0, 6000)
-      await vi.waitFor(() => expect(stubOf(wrapper, 150)?.exists()).toBe(true))
+      await vi.waitFor(() =>
+        expect(
+          findByTestid(
+            wrapper,
+            'grid-item-stub',
+            (stub) => stub.attributes('data-card-id') === '150'
+          )?.exists()
+        ).toBe(true)
+      )
 
       return wrapper
     }
@@ -701,11 +697,22 @@ describe('card-grid/scroll-grid', () => {
 
     test('releasing the drag drops the out-of-window card again', async () => {
       const wrapper = await mountDraggingFirstCard()
+      expect(
+        findByTestid(
+          wrapper,
+          'grid-item-stub',
+          (stub) => stub.attributes('data-card-id') === '1'
+        )?.exists()
+      ).toBe(true)
 
       reorderDraggingIndex.value = null
       window.scrollTo(0, 9000)
 
-      await vi.waitFor(() => expect(stubOf(wrapper, 1)).toBeUndefined())
+      await vi.waitFor(() =>
+        expect(
+          findByTestid(wrapper, 'grid-item-stub', (stub) => stub.attributes('data-card-id') === '1')
+        ).toBeUndefined()
+      )
     })
   })
 })
