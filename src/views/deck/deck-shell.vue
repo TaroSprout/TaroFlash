@@ -8,7 +8,7 @@ defineSlots<{
 <template>
   <div
     data-testid="deck-shell"
-    class="flex flex-col items-center gap-6 content-md:gap-15 side-dock:items-start desktop:flex-row desktop:items-start"
+    class="flex flex-col items-center gap-6 desktop:gap-15 desktop:flex-row desktop:items-start"
   >
     <slot name="hero" />
     <slot name="main" />
