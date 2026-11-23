@@ -23,7 +23,7 @@ vi.mock('@/layout-context/column-width', async (importOriginal) => {
     ...actual,
     useColumnWidth: () => ({
       width: ref(0),
-      atLeast: (token) => computed(() => token === '--column-content-mxl' && sidebar.ref.value)
+      atLeast: (token) => computed(() => token === '--column-content-msm' && sidebar.ref.value)
     })
   }
 })
@@ -463,7 +463,7 @@ describe('deck-hero/actions', () => {
   })
 
   test.each(['side-dock', 'bottom-dock'])(
-    'a %s layout whose content reaches content-mxl gets the sidebar actions',
+    'a %s layout whose content reaches content-msm gets the sidebar actions',
     (layout_mode) => {
       const wrapper = mount({ layout_mode, has_sidebar: true })
       expect(wrapper.find('[data-testid="deck-hero__mobile-actions"]').exists()).toBe(false)
@@ -472,7 +472,7 @@ describe('deck-hero/actions', () => {
     }
   )
 
-  test('a desktop layout whose content is below content-mxl keeps the mobile actions', () => {
+  test('a desktop layout whose content is below content-msm keeps the mobile actions', () => {
     const wrapper = mount({ layout_mode: 'desktop', has_sidebar: false })
     expect(wrapper.find('[data-testid="deck-hero__mobile-actions"]').exists()).toBe(true)
     expect(editBtn(wrapper).exists()).toBe(false)

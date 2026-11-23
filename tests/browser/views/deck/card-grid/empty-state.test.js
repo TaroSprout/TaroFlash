@@ -28,7 +28,7 @@ const DropdownButtonStub = defineComponent({
   setup: () => () => h('div', { 'data-testid': 'ui-dropdown-button-stub' })
 })
 
-const CONTENT_MXL = 1024
+const CONTENT_MSM = 720
 
 let attached_host
 
@@ -56,8 +56,8 @@ afterEach(() => {
 })
 
 describe('CardGridEmpty overlay (card-grid/empty-state.vue)', () => {
-  test('side-dock at content-mxl fills the wrapper with no vertical padding', () => {
-    const wrapper = mountInContentColumn(CONTENT_MXL)
+  test('side-dock at content-msm fills the wrapper with no vertical padding', () => {
+    const wrapper = mountInContentColumn(CONTENT_MSM)
     const overlay = computedStyleOf(wrapper, 'card-grid-empty__overlay')
 
     expect(overlay.position).toBe('absolute')
@@ -65,8 +65,8 @@ describe('CardGridEmpty overlay (card-grid/empty-state.vue)', () => {
     expect(overlay.paddingBottom).toBe('0px')
   })
 
-  test('side-dock one pixel below content-mxl keeps the overlay in normal flow', () => {
-    const wrapper = mountInContentColumn(CONTENT_MXL - 1)
+  test('side-dock one pixel below content-msm keeps the overlay in normal flow', () => {
+    const wrapper = mountInContentColumn(CONTENT_MSM - 1)
     const overlay = computedStyleOf(wrapper, 'card-grid-empty__overlay')
 
     expect(overlay.position).not.toBe('absolute')

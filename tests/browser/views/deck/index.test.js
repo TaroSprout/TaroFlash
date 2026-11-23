@@ -136,12 +136,12 @@ import { attachHost } from '@tests/helpers/mount-in-host'
 import { computedStyleOf } from '@tests/helpers/computed-style'
 import DeckView from '@/views/deck/deck-view.vue'
 
-const DeckShellStub = defineComponent({
-  name: 'DeckShell',
+const SidebarLayoutStub = defineComponent({
+  name: 'SidebarLayout',
   setup:
     (_props, { slots }) =>
     () =>
-      h('div', { 'data-testid': 'deck-shell-stub' }, [slots.hero?.(), slots.main?.()])
+      h('div', { 'data-testid': 'sidebar-layout-stub' }, [slots.sidebar?.(), slots.main?.()])
 })
 
 const DeckHeroStub = defineComponent({
@@ -172,7 +172,16 @@ const SizedDeckHeroStub = defineComponent({
   inheritAttrs: false,
   setup() {
     const attrs = useAttrs()
-    return () => h('div', { ...attrs, 'data-testid': 'deck-hero-stub', style: 'width: 260px' })
+    return () =>
+      h(
+        'div',
+        {
+          ...attrs,
+          'data-testid': 'deck-hero-stub',
+          style: 'display: flex; flex-direction: column; align-items: center; max-width: 100%'
+        },
+        [h('div', { 'data-testid': 'deck-hero-stub__content', style: 'width: 260px' })]
+      )
   }
 })
 
@@ -248,7 +257,7 @@ function mount({
     global: {
       plugins: [createTestingPinia({ createSpy: vi.fn })],
       stubs: {
-        DeckShell: realShell ? false : DeckShellStub,
+        SidebarLayout: realShell ? false : SidebarLayoutStub,
         DeckHero: realShell
           ? SizedDeckHeroStub
           : withHideActionsCheck
@@ -454,27 +463,27 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       const rect = wrapper.find(`[data-testid="${testid}"]`).element.getBoundingClientRect()
       return rect.left + rect.width / 2
     }
-    expect(centre('deck-hero-stub')).toBe(centre('deck-view__main'))
+    expect(centre('deck-hero-stub__content')).toBe(centre('deck-view__main'))
   })
 
-  test('side-dock drops the hero centring margin once the content reaches content-mxl', () => {
+  test('side-dock drops the hero start padding once the content reaches content-msm', () => {
     layoutModeRef.value = 'side-dock'
     const host = attachedHost('side-dock')
     host.style.setProperty('--content-padding', '28px')
-    host.style.width = '1100px'
+    host.style.width = '800px'
     const wrapper = mount({ realShell: true, attachTo: host })
     const hero = wrapper.find('[data-testid="deck-hero-stub"]').element
-    expect(getComputedStyle(hero).marginLeft).toBe('0px')
+    expect(getComputedStyle(hero).paddingLeft).toBe('0px')
   })
 
-  test('side-dock gives the hero the content padding as start margin below content-mxl', () => {
+  test('side-dock gives the hero the content padding as start padding below content-msm', () => {
     layoutModeRef.value = 'side-dock'
     const host = attachedHost('side-dock')
     host.style.setProperty('--content-padding', '28px')
-    host.style.width = '1000px'
+    host.style.width = '700px'
     const wrapper = mount({ realShell: true, attachTo: host })
     const hero = wrapper.find('[data-testid="deck-hero-stub"]').element
-    expect(getComputedStyle(hero).marginLeft).toBe('28px')
+    expect(getComputedStyle(hero).paddingLeft).toBe('28px')
   })
 
   test('import mode with no cards fills the viewport, no bottom padding', async () => {
@@ -641,7 +650,7 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       props: { id: '1' },
       global: {
         stubs: {
-          DeckShell: DeckShellStub,
+          SidebarLayout: SidebarLayoutStub,
           DeckHero: DeckHeroStub,
           DeckSkeleton: DeckSkeletonStub,
           ModeStack: ModeStackStub,

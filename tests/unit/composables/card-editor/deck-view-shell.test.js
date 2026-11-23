@@ -23,7 +23,7 @@ vi.mock('@/layout-context/column-width', async (importOriginal) => {
 import { useDeckViewShell } from '@/views/deck/composables/view-shell'
 import { COLUMN_TOKENS } from '@/utils/width-lines'
 
-const SIDEBAR_WIDTH = COLUMN_TOKENS['--column-content-mxl']
+const SIDEBAR_WIDTH = COLUMN_TOKENS['--column-content-msm']
 
 function makeModes() {
   const mode = ref()
@@ -333,7 +333,7 @@ describe('useDeckViewShell', () => {
     expect(shell.is_desktop_page_settings_open.value).toBe(false)
   })
 
-  test('openPageSettings sets is_desktop_page_settings_open to true once the content reaches content-mxl', () => {
+  test('openPageSettings sets is_desktop_page_settings_open to true once the content reaches content-msm', () => {
     contentWidth.ref.value = SIDEBAR_WIDTH
     const shell = useDeckViewShell(makeModes())
     shell.openPageSettings()
@@ -348,7 +348,7 @@ describe('useDeckViewShell', () => {
     expect(shell.is_desktop_page_settings_open.value).toBe(false)
   })
 
-  test('exposes has_sidebar from the content column against the content-mxl token', () => {
+  test('exposes has_sidebar from the content column against the content-msm token', () => {
     const shell = useDeckViewShell(makeModes())
     expect(shell.has_sidebar.value).toBe(false)
     contentWidth.ref.value = SIDEBAR_WIDTH
@@ -369,14 +369,14 @@ describe('useDeckViewShell', () => {
     expect(emitSfxMock).toHaveBeenCalledWith('ui.press')
   })
 
-  test('page settings stay closed below content-mxl even once opened', () => {
+  test('page settings stay closed below content-msm even once opened', () => {
     contentWidth.ref.value = SIDEBAR_WIDTH - 1
     const shell = useDeckViewShell(makeModes())
     shell.openPageSettings()
     expect(shell.is_desktop_page_settings_open.value).toBe(false)
   })
 
-  test('page settings close when the layout drops below content-mxl', () => {
+  test('page settings close when the layout drops below content-msm', () => {
     contentWidth.ref.value = SIDEBAR_WIDTH
     const shell = useDeckViewShell(makeModes())
     shell.openPageSettings()
@@ -384,7 +384,7 @@ describe('useDeckViewShell', () => {
     expect(shell.is_desktop_page_settings_open.value).toBe(false)
   })
 
-  test('page settings reopen on the content returning to content-mxl if they were left open', () => {
+  test('page settings reopen on the content returning to content-msm if they were left open', () => {
     contentWidth.ref.value = SIDEBAR_WIDTH
     const shell = useDeckViewShell(makeModes())
     shell.openPageSettings()
@@ -393,7 +393,7 @@ describe('useDeckViewShell', () => {
     expect(shell.is_desktop_page_settings_open.value).toBe(true)
   })
 
-  test('page settings stay closed on the content returning to content-mxl if closed meanwhile', () => {
+  test('page settings stay closed on the content returning to content-msm if closed meanwhile', () => {
     contentWidth.ref.value = SIDEBAR_WIDTH
     const shell = useDeckViewShell(makeModes())
     shell.openPageSettings()

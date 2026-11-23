@@ -12,7 +12,7 @@ vi.mock('@/layout-context/column-width', async (importOriginal) => {
     ...actual,
     useColumnWidth: () => ({
       width: ref(0),
-      atLeast: (token) => computed(() => token === '--column-content-mxl' && sidebar.ref.value)
+      atLeast: (token) => computed(() => token === '--column-content-msm' && sidebar.ref.value)
     })
   }
 })
@@ -207,12 +207,12 @@ describe('deck-hero/index', () => {
       getComputedStyle(wrapper.find(`[data-testid="${testid}"]`).element).display
 
     test.each(['side-dock', 'bottom-dock', 'desktop'])(
-      'the import panel is hidden in the %s layout below content-mxl',
+      'the import panel is hidden in the %s layout below content-msm',
       (layout_mode) => {
         const wrapper = mount({
           shell: makeShell('import'),
           layout_mode,
-          content_width: 1023,
+          content_width: 719,
           attach: true
         })
         expect(displayOf(wrapper, 'importpanel-stub')).toBe('none')
@@ -220,12 +220,12 @@ describe('deck-hero/index', () => {
     )
 
     test.each(['side-dock', 'bottom-dock', 'desktop'])(
-      'the import panel shows in the %s layout from content-mxl',
+      'the import panel shows in the %s layout from content-msm',
       (layout_mode) => {
         const wrapper = mount({
           shell: makeShell('import'),
           layout_mode,
-          content_width: 1024,
+          content_width: 720,
           attach: true
         })
         expect(displayOf(wrapper, 'importpanel-stub')).toBe('flex')
@@ -234,7 +234,7 @@ describe('deck-hero/index', () => {
   })
 
   test.each(['side-dock', 'bottom-dock'])(
-    'a %s layout with content at content-mxl gets the sidebar hero while selecting',
+    'a %s layout with content at content-msm gets the sidebar hero while selecting',
     (layout_mode) => {
       const wrapper = mount({
         editor: makeEditor({ is_selecting: true }),
@@ -246,7 +246,7 @@ describe('deck-hero/index', () => {
     }
   )
 
-  test('a desktop layout with content below content-mxl keeps default actions while selecting', () => {
+  test('a desktop layout with content below content-msm keeps default actions while selecting', () => {
     const wrapper = mount({
       editor: makeEditor({ is_selecting: true }),
       layout_mode: 'desktop',
@@ -265,7 +265,7 @@ describe('deck-hero/index', () => {
     }
   )
 
-  test('selection swaps to bulk-actions when the content column reaches content-mxl', async () => {
+  test('selection swaps to bulk-actions when the content column reaches content-msm', async () => {
     const wrapper = mount({
       editor: makeEditor({ is_selecting: true }),
       layout_mode: 'side-dock'

@@ -95,15 +95,15 @@ describe('DashboardShell (views/dashboard/dashboard-shell.vue)', () => {
     expect(getComputedStyle(shell).marginRight).toBe('0px')
   })
 
-  test('side-dock with a single column wider than the shell cap: an edge-bleed row spans the full window width', async () => {
-    const { row } = await mountShellInFrame(1120)
+  test('side-dock below content-msm: an edge-bleed row spans the full window width', async () => {
+    const { row } = await mountShellInFrame(600)
     const box = row.getBoundingClientRect()
 
     expect(box.left).toBeCloseTo(0, 1)
     expect(box.right).toBeCloseTo(document.documentElement.clientWidth, 1)
   })
 
-  test('at content-mxl the right column zeroes the start bleed and keeps the end bleed', async () => {
+  test('at content-msm the right column zeroes the start bleed and keeps the end bleed', async () => {
     const { row } = await mountShellInFrame(1400)
     const style = getComputedStyle(row)
 
@@ -112,11 +112,11 @@ describe('DashboardShell (views/dashboard/dashboard-shell.vue)', () => {
     expect(style.marginRight).toBe('-56px')
   })
 
-  test('bottom-dock keeps the shell centred by auto margins under its width cap', async () => {
+  test('bottom-dock at content-msm drops the auto margins and fills the column', async () => {
     const { shell } = await mountShellInFrame(400, 1000)
     const style = getComputedStyle(shell)
 
-    expect(parseFloat(style.marginLeft)).toBeGreaterThan(0)
-    expect(style.marginLeft).toBe(style.marginRight)
+    expect(style.marginLeft).toBe('0px')
+    expect(style.marginRight).toBe('0px')
   })
 })

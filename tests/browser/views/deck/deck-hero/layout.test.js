@@ -20,7 +20,7 @@ vi.mock('@/layout-context/column-width', async (importOriginal) => {
     ...actual,
     useColumnWidth: () => ({
       width: ref(0),
-      atLeast: (token) => computed(() => token === '--column-content-mxl' && sidebar.ref.value)
+      atLeast: (token) => computed(() => token === '--column-content-msm' && sidebar.ref.value)
     })
   }
 })
@@ -44,7 +44,9 @@ import { computedStyleOf } from '@tests/helpers/computed-style'
 import { testidEl } from '@tests/helpers/testid-el'
 import { COLUMN_TOKENS } from '@/utils/width-lines'
 
-const SIDEBAR_WIDTH = COLUMN_TOKENS['--column-content-mxl']
+const SIDEBAR_WIDTH = COLUMN_TOKENS['--column-content-msm']
+
+const SIDEBAR_COLUMN_WIDTH = 260
 
 const STACKED_MODES = ['side-dock', 'bottom-dock']
 
@@ -53,15 +55,18 @@ let wrapper
 
 function mountHero(layout_mode, content_width = 600) {
   layoutAnswer.ref.value = { layout_mode }
-  sidebar.ref.value = content_width >= COLUMN_TOKENS['--column-content-mxl']
+  sidebar.ref.value = content_width >= COLUMN_TOKENS['--column-content-msm']
   host = document.createElement('div')
   host.dataset.layoutMode = layout_mode
   host.dataset.column = 'content'
   host.style.width = `${content_width}px`
   document.body.appendChild(host)
+  const column = document.createElement('div')
+  column.style.width = sidebar.ref.value ? `${SIDEBAR_COLUMN_WIDTH}px` : '100%'
+  host.appendChild(column)
   wrapper = mount(DeckHero, {
     props: { deck: { id: 1, title: 'd', description: 'a description', card_count: 10 } },
-    attachTo: host,
+    attachTo: column,
     global: {
       stubs: {
         DeckThumbnail: DeckThumbnailStub,
@@ -146,7 +151,7 @@ describe('deck-hero layout', () => {
     expect(read('side-dock')).toEqual(read('bottom-dock'))
   })
 
-  test('desktop below content-mxl stacks the hero as a centred column', () => {
+  test('desktop below content-msm stacks the hero as a centred column', () => {
     mountHero('desktop', SIDEBAR_WIDTH - 1)
     const style = computedStyleOf(wrapper, 'deck-hero')
     const unit = parseFloat(style.getPropertyValue('--spacing'))
@@ -158,7 +163,7 @@ describe('deck-hero layout', () => {
   })
 
   test.each(['desktop', 'side-dock', 'bottom-dock'])(
-    '%s at content-mxl keeps the left-aligned column',
+    '%s at content-msm keeps the left-aligned column',
     (mode) => {
       mountHero(mode, SIDEBAR_WIDTH)
       const style = computedStyleOf(wrapper, 'deck-hero')
@@ -173,7 +178,7 @@ describe('deck-hero layout', () => {
   )
 
   test.each(['desktop', 'side-dock', 'bottom-dock'])(
-    '%s at content-mxl keeps the action row as wide as the cover',
+    '%s at content-msm keeps the action row as wide as the cover',
     (mode) => {
       mountHero(mode, SIDEBAR_WIDTH)
       const row_width = testidEl(wrapper, 'deck-hero__details-wrap').element.getBoundingClientRect()
