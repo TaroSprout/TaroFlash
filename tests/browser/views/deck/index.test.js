@@ -146,10 +146,6 @@ const DeckHeroStub = defineComponent({
   name: 'DeckHero',
   setup: () => () => h('div', { 'data-testid': 'deck-hero-stub' })
 })
-const ModeToolbarStub = defineComponent({
-  name: 'ModeToolbar',
-  setup: () => () => h('div', { 'data-testid': 'mode-toolbar-stub' })
-})
 const ModeStackStub = defineComponent({
   name: 'ModeStack',
   setup: () => () => h('div', { 'data-testid': 'mode-stack-stub' })
@@ -162,11 +158,6 @@ const CardGridSkeletonStub = defineComponent({
 const CardGridEmptyStub = defineComponent({
   name: 'CardGridEmpty',
   setup: () => () => h('div', { 'data-testid': 'card-grid-empty-stub' })
-})
-
-const ModeToolbarSkeletonStub = defineComponent({
-  name: 'ModeToolbarSkeleton',
-  setup: () => () => h('div', { 'data-testid': 'mode-toolbar-skeleton-stub' })
 })
 
 const DeckSkeletonStub = defineComponent({
@@ -246,8 +237,6 @@ function mount({
         DeckShell: DeckShellStub,
         DeckHero: withHideActionsCheck ? DeckHeroStubWithProps : DeckHeroStub,
         DeckSkeleton: DeckSkeletonStub,
-        ModeToolbar: ModeToolbarStub,
-        ModeToolbarSkeleton: ModeToolbarSkeletonStub,
         ModeStack: ModeStackStub,
         CardGridSkeleton: CardGridSkeletonStub,
         CardGridEmpty: CardGridEmptyStub
@@ -431,32 +420,6 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     expect(viewClasses).toEqual(editClasses)
   })
 
-  test('pins the toolbar below the nav via a sticky wrapper', () => {
-    const wrapper = mount()
-    const toolbar = wrapper.find('[data-testid="deck-view__toolbar"]')
-    expect(toolbar.exists()).toBe(true)
-    expect(toolbar.classes()).toContain('sticky')
-  })
-
-  test('backs the sticky toolbar with a filler that covers the gap up to the nav', () => {
-    const wrapper = mount()
-    const backing = wrapper.find('[data-testid="deck-view__toolbar-backing"]')
-    expect(backing.exists()).toBe(true)
-    expect(backing.attributes('aria-hidden')).toBe('true')
-  })
-
-  // ── import mode: sticky toolbar hidden, layout branches on has_cards ──
-
-  test('hides the sticky toolbar entirely in import mode', () => {
-    const wrapper = mount({ mode: 'import' })
-    expect(wrapper.find('[data-testid="deck-view__toolbar"]').exists()).toBe(false)
-  })
-
-  test('the toolbar renders again outside import mode', () => {
-    const wrapper = mount({ mode: 'view' })
-    expect(wrapper.find('[data-testid="deck-view__toolbar"]').exists()).toBe(true)
-  })
-
   test('import mode with no cards fills the viewport, no bottom padding', async () => {
     await page.viewport(1400, 900)
     const wrapper = mount({ mode: 'import', hasCards: false, attachTo: attachedHost() })
@@ -485,26 +448,6 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     const main = wrapper.find('[data-testid="deck-view__main"]')
     expect(main.classes()).toContain('pb-[1rem]')
     expect(main.classes().some((c) => c.includes('mobile-dock-height'))).toBe(false)
-  })
-
-  // ── toolbar-skeleton swap ────────────────────────────────────
-
-  test('shows mode-toolbar-skeleton when view_state is "empty"', () => {
-    const wrapper = mount({ editorOpts: { cards: [], isLoading: false } })
-    expect(wrapper.find('[data-testid="mode-toolbar-skeleton-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="mode-toolbar-stub"]').exists()).toBe(false)
-  })
-
-  test('shows mode-toolbar (not skeleton) when view_state is "loading"', () => {
-    const wrapper = mount({ editorOpts: { cards: [], isLoading: true } })
-    expect(wrapper.find('[data-testid="mode-toolbar-skeleton-stub"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="mode-toolbar-stub"]').exists()).toBe(true)
-  })
-
-  test('shows mode-toolbar (not skeleton) when view_state is "ready"', () => {
-    const wrapper = mount({ editorOpts: { cards: [{ id: 1 }], isLoading: false } })
-    expect(wrapper.find('[data-testid="mode-toolbar-skeleton-stub"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="mode-toolbar-stub"]').exists()).toBe(true)
   })
 
   // ── deck-hero hide-actions driven by view_state ──────────────
@@ -564,8 +507,7 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
       searchOpts: { is_active: true }
     })
     expect(wrapper.find('[data-testid="deck-view__empty"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="mode-toolbar-skeleton-stub"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="mode-toolbar-stub"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="mode-stack-stub"]').exists()).toBe(true)
   })
 
   test('an active zero-result search does not hide deck-hero actions', () => {
@@ -591,18 +533,6 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     expect(wrapper.find('[data-testid="mode-stack-stub"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="deck-view__empty"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="card-grid-skeleton-stub"]').exists()).toBe(false)
-  })
-
-  test('the toolbar-skeleton branch does not render in import mode on a zero-card deck', () => {
-    const wrapper = mount({
-      mode: 'import',
-      editorOpts: { cards: [], isLoading: false }
-    })
-    expect(wrapper.find('[data-testid="mode-toolbar-skeleton-stub"]').exists()).toBe(false)
-    // The sticky toolbar wrapper itself is hidden for the whole of import
-    // mode, independent of view_state — see "hides the sticky toolbar
-    // entirely in import mode" above.
-    expect(wrapper.find('[data-testid="deck-view__toolbar"]').exists()).toBe(false)
   })
 
   test('deck-hero keeps its actions visible in import mode on a zero-card deck', () => {
@@ -657,8 +587,6 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
           DeckShell: DeckShellStub,
           DeckHero: DeckHeroStub,
           DeckSkeleton: DeckSkeletonStub,
-          ModeToolbar: ModeToolbarStub,
-          ModeToolbarSkeleton: ModeToolbarSkeletonStub,
           ModeStack: ModeStackStub,
           CardGridSkeleton: CardGridSkeletonStub,
           CardGridEmpty: CardGridEmptyStub

@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import ToolbarBase from '@/views/deck/mode-toolbar/toolbar-base.vue'
 import UiButton from '@/components/ui-kit/button/index.vue'
-import UiTag from '@/components/ui-kit/tag.vue'
 import UiOptionsPanel, { type OptionsPanelEntry } from '@/components/ui-kit/options-panel/index.vue'
 import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -51,32 +49,18 @@ function onSelect(value: string) {
 
 <template>
   <div ref="root" data-testid="bulk-actions" class="flex w-full flex-col gap-2">
-    <toolbar-base>
-      <template #left>
-        <ui-button
-          neutral
-          data-testid="bulk-actions__cancel"
-          icon-only
-          icon-left="close"
-          @press="onCancel"
-        >
-          {{ t('deck-view.bulk-actions.cancel') }}
-        </ui-button>
-      </template>
-
-      <template #right>
-        <ui-tag
-          data-testid="bulk-actions__count"
-          data-palette="purple"
-          fill-height
-          class="bgx-diagonal-stripes bgx-opacity-10"
-        >
-          {{ t('deck-view.bulk-actions.count', { count: selection.selected_count.value }) }}
-        </ui-tag>
-      </template>
-    </toolbar-base>
-
     <ui-options-panel :entries="nav_entries" size="lg" @select="onSelect" />
+
+    <ui-button
+      neutral
+      data-testid="bulk-actions__cancel"
+      icon-left="close"
+      full-width
+      size="xl"
+      @press="onCancel"
+    >
+      {{ t('deck-view.bulk-actions.cancel') }}
+    </ui-button>
 
     <ui-button
       data-testid="bulk-actions__delete"

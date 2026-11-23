@@ -104,6 +104,16 @@ describe('search-bar', () => {
     vi.clearAllMocks()
   })
 
+  test('remounting while searching restores the shared query in an expanded field', async () => {
+    const wrapper = mountSearchBar(makeSearch({ is_searching: true, query_value: 'Card 5' }))
+    await flushTransition()
+
+    expect(wrapper.find('[data-testid="deck-search-bar"]').attributes('data-expanded')).toBe('true')
+    expect(wrapper.find('[data-testid="deck-search-bar__field"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="deck-search-bar__input"]').element.value).toBe('Card 5')
+    expect(mockExpandSearchInput).toHaveBeenCalledOnce()
+  })
+
   // ── data-expanded state ────────────────────────────────────────────────────
 
   test('data-expanded is false when not searching', () => {

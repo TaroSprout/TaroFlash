@@ -90,7 +90,6 @@ function mount(editor = makeEditor()) {
 }
 
 const cancelBtn = (w) => w.find('[data-testid="bulk-actions__cancel"]')
-const countTag = (w) => w.find('[data-testid="bulk-actions__count"]')
 const navEntry = (w, value) => w.find(`[data-testid="options-panel__card"][data-value="${value}"]`)
 const selectAllEntry = (w) => navEntry(w, 'select-all')
 const moveEntry = (w) => navEntry(w, 'move')
@@ -112,9 +111,19 @@ describe('deck-hero/bulk-actions', () => {
     expect(selectAllEntry(wrapper).text()).toBe('Deselect all')
   })
 
-  test('renders the selected count in the count tag', () => {
-    const { wrapper } = mount(makeEditor({ selected_count: 3 }))
-    expect(countTag(wrapper).text()).toContain('3')
+  test('cancel shows its visible text label', () => {
+    const { wrapper } = mount()
+    expect(cancelBtn(wrapper).text()).toBe('Cancel')
+  })
+
+  test('renders the options panel, then cancel, then delete', () => {
+    const { wrapper } = mount()
+    const order = wrapper
+      .findAll(
+        '[data-testid="ui-options-panel"], [data-testid="bulk-actions__cancel"], [data-testid="bulk-actions__delete"]'
+      )
+      .map((e) => e.attributes('data-testid'))
+    expect(order).toEqual(['ui-options-panel', 'bulk-actions__cancel', 'bulk-actions__delete'])
   })
 
   test('delete is disabled when nothing is selected', () => {

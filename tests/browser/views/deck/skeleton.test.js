@@ -13,11 +13,6 @@ const DeckHeroSkeletonStub = defineComponent({
   setup: () => () => h('div', { 'data-testid': 'deck-hero-skeleton-stub' })
 })
 
-const ModeToolbarSkeletonStub = defineComponent({
-  name: 'ModeToolbarSkeleton',
-  setup: () => () => h('div', { 'data-testid': 'mode-toolbar-skeleton-stub' })
-})
-
 const CardGridSkeletonStub = defineComponent({
   name: 'CardGridSkeleton',
   setup: () => () => h('div', { 'data-testid': 'card-grid-skeleton-stub' })
@@ -28,7 +23,6 @@ function mountSkeleton() {
     global: {
       stubs: {
         DeckHeroSkeleton: DeckHeroSkeletonStub,
-        ModeToolbarSkeleton: ModeToolbarSkeletonStub,
         CardGridSkeleton: CardGridSkeletonStub
       }
     }
@@ -81,7 +75,6 @@ describe('DeckSkeleton (views/deck/skeleton.vue)', () => {
       global: {
         stubs: {
           DeckHeroSkeleton: DeckHeroSkeletonStub,
-          ModeToolbarSkeleton: ModeToolbarSkeletonStub,
           CardGridSkeleton: CardGridSkeletonStub
         }
       }
@@ -96,11 +89,6 @@ describe('DeckSkeleton (views/deck/skeleton.vue)', () => {
   test('includes DeckHeroSkeleton sub-skeleton', () => {
     const wrapper = mountSkeleton()
     expect(wrapper.find('[data-testid="deck-hero-skeleton-stub"]').exists()).toBe(true)
-  })
-
-  test('includes ModeToolbarSkeleton sub-skeleton', () => {
-    const wrapper = mountSkeleton()
-    expect(wrapper.find('[data-testid="mode-toolbar-skeleton-stub"]').exists()).toBe(true)
   })
 
   test('includes CardGridSkeleton sub-skeleton', () => {

@@ -4,7 +4,6 @@ import DeckDetails from './details.vue'
 import Actions from './actions.vue'
 import BulkActions from './bulk-actions.vue'
 import ImportPanel from './import-panel.vue'
-import ModeImport from '@/views/deck/mode-toolbar/mode-import.vue'
 import { computed, inject } from 'vue'
 import { cardEditorKey } from '@/views/deck/composables'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
@@ -51,10 +50,6 @@ const panel = computed(() => {
     >
       <deck-details :deck="deck" />
 
-      <Transition :css="false" @enter="scaleFadeEnter" @leave="scaleFadeLeave">
-        <mode-import v-if="panel === 'import'" class="hidden desktop:block" />
-      </Transition>
-
       <div
         v-if="!hideActions"
         data-testid="deck-hero__actions-wrap"
@@ -76,7 +71,7 @@ const panel = computed(() => {
         <Transition :css="false" @enter="scaleFadeEnter" @leave="scaleFadeLeave">
           <import-panel
             v-if="panel === 'import'"
-            class="col-start-1 row-start-1 hidden desktop:block"
+            class="col-start-1 row-start-1 hidden desktop:flex"
           />
         </Transition>
       </div>

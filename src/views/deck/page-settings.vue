@@ -1,17 +1,11 @@
 <script setup lang="ts">
-import UiButton, { type ButtonProps } from '@/components/ui-kit/button/index.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import { OverlayLayer, type PlacementOption } from '@/overlay'
 import PageSettingsPanel from './page-settings-panel.vue'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { inject, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-
-type PageSettingsProps = {
-  size?: ButtonProps['size']
-}
-
-const { size = 'base' } = defineProps<PageSettingsProps>()
 
 const { t } = useI18n()
 
@@ -21,7 +15,7 @@ const trigger = useTemplateRef<HTMLElement>('trigger')
 
 const PLACEMENT: PlacementOption = {
   anchor: () => trigger.value ?? undefined,
-  side: 'bottom',
+  side: 'right-start',
   gap: 4
 }
 
@@ -40,7 +34,7 @@ function toggle() {
     <ui-button
       neutral
       data-testid="page-settings__trigger"
-      :size="size"
+      size="lg"
       icon-left="page-setting"
       icon-only
       :data-active="is_desktop_page_settings_open"

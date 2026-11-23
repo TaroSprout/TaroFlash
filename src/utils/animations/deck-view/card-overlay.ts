@@ -14,15 +14,12 @@ export type ModeSwitchViewport = {
 
 // Call before the DOM patches — afterwards the measurements describe the new
 // mode rather than what the user is still looking at.
-export function captureModeSwitch(
-  stack: HTMLElement,
-  sticky_header?: HTMLElement | null
-): ModeSwitchViewport {
+export function captureModeSwitch(stack: HTMLElement): ModeSwitchViewport {
   const from_y = window.scrollY
   const stack_top = stack.getBoundingClientRect().top + from_y
-  const header_bottom = sticky_header?.getBoundingClientRect().bottom ?? 0
+  const header_offset = parseFloat(getComputedStyle(stack).scrollMarginTop) || 0
 
-  const settle_y = Math.min(from_y, Math.max(0, stack_top - header_bottom))
+  const settle_y = Math.min(from_y, Math.max(0, stack_top - header_offset))
   return { from_y, settle_y, stack_top }
 }
 

@@ -75,7 +75,6 @@ export function useDeckDock(state: DeckDockState): void {
       key: {
         icon: 'card-add',
         label: t('deck-view.dock.new-card-label'),
-        palette: 'brand',
         onPress: state.surface.openNewCard
       }
     }
