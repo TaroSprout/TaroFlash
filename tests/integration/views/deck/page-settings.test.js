@@ -38,7 +38,7 @@ const PageSettingsPanelStub = defineComponent({
   setup: () => () => h('div', { 'data-testid': 'page-settings-panel-stub' })
 })
 
-import PageSettings from '@/views/deck/mode-toolbar/page-settings.vue'
+import PageSettings from '@/views/deck/page-settings.vue'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { useOverlayStore } from '@/overlay/stack'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
@@ -74,7 +74,7 @@ async function mountPageSettings(shell = makeShell()) {
 
 const inDocument = (selector) => new DOMWrapper(document.body).find(selector)
 
-describe('PageSettings (mode-toolbar)', () => {
+describe('PageSettings', () => {
   beforeEach(() => {
     mountOverlayLayers()
   })
@@ -108,12 +108,12 @@ describe('PageSettings (mode-toolbar)', () => {
     expect(useOverlayStore(pinia).layers).toHaveLength(0)
   })
 
-  test('opens as a light layer below its trigger', async () => {
+  test('opens as a light layer to the right of its trigger', async () => {
     const { wrapper } = await mountPageSettings(makeShell({ is_open: true }))
 
     const [layer] = useOverlayStore(pinia).layers
     expect(layer.weight).toBe('light')
-    expect(layer.placement.side).toBe('bottom')
+    expect(layer.placement.side).toBe('right-start')
     expect(layer.placement.anchor()).toBe(wrapper.find('[data-testid="page-settings"]').element)
   })
 

@@ -14,6 +14,7 @@ vi.mock('@/overlay/modals', async (importOriginal) => ({
 const DeckThumbnailStub = defineComponent({
   name: 'DeckThumbnail',
   inheritAttrs: false,
+  props: { card_count_always_visible: Boolean },
   emits: ['press'],
   setup(_p, { slots, emit }) {
     const attrs = useAttrs()
@@ -52,6 +53,13 @@ describe('deck-hero/thumbnail', () => {
   test('renders the settings button in the thumbnail actions slot', () => {
     const wrapper = mount()
     expect(wrapper.find('[data-testid="deck-hero__settings-button"]').exists()).toBe(true)
+  })
+
+  test('keeps the card count always visible on the thumbnail', () => {
+    const wrapper = mount()
+    expect(
+      wrapper.findComponent({ name: 'DeckThumbnail' }).props('card_count_always_visible')
+    ).toBe(true)
   })
 
   test('clicking the thumbnail opens the settings modal with the deck', async () => {

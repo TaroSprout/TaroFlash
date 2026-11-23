@@ -87,7 +87,7 @@ const UiSelectMenuStub = defineComponent({
   }
 })
 
-import PageSettingsPanel from '@/views/deck/mode-toolbar/page-settings-panel.vue'
+import PageSettingsPanel from '@/views/deck/page-settings-panel.vue'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { portaledPanelKey } from '@/composables/dock/portaled-panel-key'
 

@@ -1,4 +1,5 @@
-import { describe, test, expect, vi } from 'vite-plus/test'
+import '@/styles/main.css'
+import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 
@@ -162,6 +163,33 @@ describe('DeckThumbnail', () => {
     test('renders the card-count label even when card_count is 0', () => {
       const wrapper = mountWithDeck({ card_count: 0 })
       expect(wrapper.find('[data-testid="deck-thumbnail__card-count"]').exists()).toBe(true)
+    })
+
+    describe('visibility', () => {
+      let wrapper
+
+      afterEach(() => wrapper?.unmount())
+
+      const opacityOf = (w) =>
+        getComputedStyle(w.get('[data-testid="deck-thumbnail__card-count"]').element).opacity
+
+      test('is hidden until hover by default', () => {
+        wrapper = shallowMount(DeckThumbnail, {
+          props: { deck: { title: 'd', card_count: 5 } },
+          global: { stubs: { UiTappable: UiTappableStub } },
+          attachTo: document.body
+        })
+        expect(opacityOf(wrapper)).toBe('0')
+      })
+
+      test('is visible without hover when card_count_always_visible is set', () => {
+        wrapper = shallowMount(DeckThumbnail, {
+          props: { deck: { title: 'd', card_count: 5 }, card_count_always_visible: true },
+          global: { stubs: { UiTappable: UiTappableStub } },
+          attachTo: document.body
+        })
+        expect(opacityOf(wrapper)).toBe('1')
+      })
     })
   })
 

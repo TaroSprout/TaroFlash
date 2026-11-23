@@ -58,11 +58,8 @@
   "tests/integration/views/deck-settings/tab-details.test.js": 1,
   "tests/integration/views/deck-settings/tab-review-pacing/general-section.test.js": 2,
   "tests/integration/views/deck-settings/tab-review-pacing/preset-chip.test.js": 1,
-  "tests/integration/views/deck/deck-hero/import-panel.test.js": 1,
   "tests/integration/views/deck/mobile-editor/editor-header.test.js": 4,
   "tests/integration/views/deck/mobile-editor/editor-stage.test.js": 1,
-  "tests/integration/views/deck/mode-toolbar/card-count.test.js": 1,
-  "tests/integration/views/deck/mode-toolbar/mode-import.test.js": 2,
   "tests/integration/views/study-session/session-toolbar.test.js": 5,
   "tests/integration/views/welcome/login/dialog.test.js": 1,
   "tests/integration/views/welcome/login/sheet.test.js": 1

@@ -62,8 +62,7 @@ function mount({ editor, shell, hideActions, is_desktop = true, layout_mode, att
         DeckDetails: ChildStub('DeckDetails'),
         Actions: ChildStub('Actions'),
         BulkActions: ChildStub('BulkActions'),
-        ImportPanel: ChildStub('ImportPanel'),
-        ModeImport: ChildStub('ModeImport')
+        ImportPanel: ChildStub('ImportPanel')
       }
     }
   })
@@ -177,7 +176,7 @@ describe('deck-hero/index', () => {
     expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(true)
   })
 
-  describe('import panel and toolbar by layout mode', () => {
+  describe('import panel by layout mode', () => {
     const displayOf = (wrapper, testid) =>
       getComputedStyle(wrapper.find(`[data-testid="${testid}"]`).element).display
 
@@ -193,25 +192,6 @@ describe('deck-hero/index', () => {
       const wrapper = mount({ shell: makeShell('import'), layout_mode: 'desktop', attach: true })
       expect(displayOf(wrapper, 'importpanel-stub')).not.toBe('none')
     })
-
-    test.each(['side-dock', 'bottom-dock'])(
-      'renders the import toolbar (mode-import) hidden in the %s layout',
-      (layout_mode) => {
-        const wrapper = mount({ shell: makeShell('import'), layout_mode, attach: true })
-        expect(wrapper.find('[data-testid="modeimport-stub"]').exists()).toBe(true)
-        expect(displayOf(wrapper, 'modeimport-stub')).toBe('none')
-      }
-    )
-
-    test('the import toolbar shows in the desktop layout', () => {
-      const wrapper = mount({ shell: makeShell('import'), layout_mode: 'desktop', attach: true })
-      expect(displayOf(wrapper, 'modeimport-stub')).not.toBe('none')
-    })
-  })
-
-  test('does not render the import toolbar when shell.mode is view', () => {
-    const wrapper = mount({ shell: makeShell('view') })
-    expect(wrapper.find('[data-testid="modeimport-stub"]').exists()).toBe(false)
   })
 
   test.each(['bottom-dock'])(

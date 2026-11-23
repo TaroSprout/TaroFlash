@@ -78,6 +78,11 @@ const StudyButtonStub = defineComponent({
     })
 })
 
+const PageSettingsStub = defineComponent({
+  name: 'PageSettings',
+  setup: () => () => h('div', { 'data-testid': 'page-settings-stub' })
+})
+
 const SearchBarStub = defineComponent({
   name: 'SearchBar',
   setup: () => () => h('div', { 'data-testid': 'search-bar-stub' })
@@ -91,8 +96,9 @@ import { cardSearchKey } from '@/views/deck/composables/card-search'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-editor'
 
-function makeEditor({ onSelectCard = vi.fn(), onExportCards = vi.fn() } = {}) {
+function makeEditor({ onSelectCard = vi.fn(), onExportCards = vi.fn(), newCard = vi.fn() } = {}) {
   return {
+    newCard,
     actions: { onSelectCard, onExportCards }
   }
 }
@@ -129,7 +135,7 @@ function mount({
     ? null
     : { layout_mode: layout_mode ?? (is_mobile ? 'bottom-dock' : 'desktop') }
   const provide = { [cardSearchKey]: search }
-  if (editor !== undefined) provide[cardEditorKey] = editor
+  provide[cardEditorKey] = editor ?? makeEditor()
   if (shell !== undefined) provide[deckViewShellKey] = shell
   if (mobile_editor !== undefined) provide[mobileCardEditorKey] = mobile_editor
   return shallowMount(Actions, {
@@ -137,9 +143,11 @@ function mount({
     global: {
       stubs: {
         UiButton: false,
+        UiTooltip: false,
         UiDropdownButton: UiDropdownButtonStub,
         StudyButton: StudyButtonStub,
         SearchBar: SearchBarStub,
+        PageSettings: PageSettingsStub,
         Transition: false
       },
       plugins: [createTestingPinia({ createSpy: vi.fn })],
@@ -162,20 +170,6 @@ describe('deck-hero/actions', () => {
   })
 
   // ── layout: desktop vs mobile ───────────────────────────────────────────────
-
-  test('renders study-button directly (no search-bar) above mobile', () => {
-    const wrapper = mount({ is_mobile: false })
-    expect(wrapper.find('[data-testid="deck-hero__study-action"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="search-bar-stub"]').exists()).toBe(false)
-    expect(studyBtn(wrapper).exists()).toBe(true)
-  })
-
-  test('renders the search-bar and study-button together on mobile', () => {
-    const wrapper = mount({ is_mobile: true })
-    expect(wrapper.find('[data-testid="deck-hero__mobile-actions"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="search-bar-stub"]').exists()).toBe(true)
-    expect(studyBtn(wrapper).exists()).toBe(true)
-  })
 
   test('passes the deck prop through to study-button', () => {
     const wrapper = mount({ deck: { id: 42 } })
@@ -206,6 +200,57 @@ describe('deck-hero/actions', () => {
     await settleFrames()
 
     expect(wrapper.find('[data-testid="deck-hero__mobile-actions-rest"]').exists()).toBe(true)
+  })
+
+  // ── desktop: view actions row ───────────────────────────────────────────────
+
+  const viewActions = (w) => w.find('[data-testid="deck-hero__view-actions"]')
+  const viewActionsRest = (w) => w.find('[data-testid="deck-hero__view-actions-rest"]')
+
+  test('desktop renders the view-actions row with search, page settings and New Card', () => {
+    const wrapper = mount({ layout_mode: 'desktop' })
+    expect(viewActions(wrapper).exists()).toBe(true)
+    expect(viewActions(wrapper).find('[data-testid="search-bar-stub"]').exists()).toBe(true)
+    expect(viewActions(wrapper).find('[data-testid="page-settings-stub"]').exists()).toBe(true)
+    expect(viewActions(wrapper).find('[data-testid="deck-hero__new-card-button"]').text()).toBe(
+      'New Card'
+    )
+  })
+
+  test.each(['side-dock', 'bottom-dock'])('a %s layout has no view-actions row', (layout_mode) => {
+    const wrapper = mount({ layout_mode })
+    expect(viewActions(wrapper).exists()).toBe(false)
+  })
+
+  test('before the layout answer exists there is no view-actions row', () => {
+    const wrapper = mount({ no_layout: true })
+    expect(viewActions(wrapper).exists()).toBe(false)
+  })
+
+  test('pressing New Card calls the editor newCard', async () => {
+    const editor = makeEditor()
+    const wrapper = mount({ layout_mode: 'desktop', editor })
+    await wrapper.get('[data-testid="deck-hero__new-card-button"]').trigger('click')
+    expect(editor.newCard).toHaveBeenCalledOnce()
+  })
+
+  test('the rest actions fade out of the view-actions row while searching', () => {
+    const wrapper = mount({ layout_mode: 'desktop', search: makeSearch({ is_searching: true }) })
+    expect(viewActions(wrapper).exists()).toBe(true)
+    expect(viewActionsRest(wrapper).exists()).toBe(false)
+    expect(viewActions(wrapper).find('[data-testid="search-bar-stub"]').exists()).toBe(true)
+  })
+
+  test('the rest actions return when searching stops', async () => {
+    const search = makeSearch({ is_searching: true })
+    const wrapper = mount({ layout_mode: 'desktop', search })
+    expect(viewActionsRest(wrapper).exists()).toBe(false)
+
+    search.is_searching.value = false
+    await nextTick()
+    await settleFrames()
+
+    expect(viewActionsRest(wrapper).exists()).toBe(true)
   })
 
   // ── edit-action (desktop only, dropdown) ─────────────────────────────────
@@ -372,8 +417,10 @@ describe('deck-hero/actions', () => {
     }
   )
 
-  test('a desktop layout renders the study button and the edit dropdown with no search bar', () => {
+  test('a desktop layout renders the study button and the edit dropdown with no mobile actions row', () => {
     const wrapper = mount({ layout_mode: 'desktop' })
+    expect(wrapper.find('[data-testid="deck-hero__study-action"]').exists()).toBe(true)
+    expect(studyBtn(wrapper).exists()).toBe(true)
     expect(wrapper.find('[data-testid="deck-hero__mobile-actions"]').exists()).toBe(false)
     expect(editBtn(wrapper).exists()).toBe(true)
   })

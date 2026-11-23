@@ -62,55 +62,39 @@ describe('card-overlay animations', () => {
       return el
     }
 
-    function makeHeader(rectBottom = 60) {
-      const el = document.createElement('div')
-      el.getBoundingClientRect = () => ({
-        top: 0,
-        bottom: rectBottom,
-        left: 0,
-        right: 0,
-        width: 0,
-        height: rectBottom,
-        x: 0,
-        y: 0,
-        toJSON: () => ({})
-      })
+    function stackWithMargin(rectTop, scroll_margin_top) {
+      document.body.replaceChildren()
+      const el = makeStack(rectTop)
+      el.style.scrollMarginTop = scroll_margin_top
+      document.body.appendChild(el)
       return el
     }
 
     test('above-stack regime: settle_y === from_y when user is scrolled above the stack', () => {
-      // from_y=50, stack_top=50+200=250, header_bottom=60 → stack_top-header_bottom=190
-      // min(50, max(0,190)) = min(50,190) = 50 → settle_y === from_y
       window.scrollY = 50
-      const stack = makeStack(200) // rect.top=200, stack_top = 200+50=250
-      const header = makeHeader(60)
-      const vp = captureModeSwitch(stack, header)
+      const stack = stackWithMargin(200, '60px')
+      const vp = captureModeSwitch(stack)
       expect(vp.settle_y).toBe(vp.from_y)
     })
 
-    test('deep-scroll regime: settle_y === stack_top - header_bottom when scrolled past stack', () => {
-      // from_y=600, rect.top at scroll 600 is -200 (stack_top absolute=400), header_bottom=60
-      // max(0, 400-60)=340, min(600,340)=340 → settle_y = stack_top - header_bottom
+    test('deep-scroll regime: settle_y === stack_top - scroll-margin-top when scrolled past stack', () => {
       window.scrollY = 600
-      const stack = makeStack(-200) // rect.top=-200 → stack_top = -200+600=400
-      const header = makeHeader(60)
-      const vp = captureModeSwitch(stack, header)
-      expect(vp.settle_y).toBe(400 - 60) // stack_top - header_bottom
+      const stack = stackWithMargin(-200, '60px')
+      const vp = captureModeSwitch(stack)
+      expect(vp.settle_y).toBe(400 - 60)
     })
 
-    test('with no header, header_bottom defaults to 0', () => {
-      window.scrollY = 0
-      const stack = makeStack(100) // stack_top=100
-      const vp = captureModeSwitch(stack, null)
-      // min(0, max(0, 100-0)) = min(0, 100) = 0
-      expect(vp.settle_y).toBe(0)
+    test('with no scroll-margin-top, the offset defaults to 0', () => {
+      window.scrollY = 600
+      const stack = stackWithMargin(-200, '')
+      const vp = captureModeSwitch(stack)
+      expect(vp.settle_y).toBe(400)
     })
 
-    test('with no header, settle_y clamps to 0 when stack_top is above viewport', () => {
+    test('settle_y clamps to 0 when stack_top is above the viewport', () => {
       window.scrollY = 0
-      const stack = makeStack(-50) // stack_top = -50
-      const vp = captureModeSwitch(stack, undefined)
-      // max(0, -50) = 0, min(0, 0) = 0
+      const stack = stackWithMargin(-50, '')
+      const vp = captureModeSwitch(stack)
       expect(vp.settle_y).toBe(0)
     })
 
