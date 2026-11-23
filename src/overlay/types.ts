@@ -45,6 +45,11 @@ export type CloseReason = 'outside' | 'esc' | 'close' | 'displaced' | 'scroll'
 
 export type LayerVeto = (reason: CloseReason) => boolean | Promise<boolean>
 
+export type LayerMotion = {
+  enter: (el: Element, done: () => void) => void
+  leave: (el: Element, done: () => void) => void
+}
+
 export type LayerOptions = {
   weight?: LayerWeight
   placement?: PlacementOption

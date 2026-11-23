@@ -25,6 +25,7 @@ import {
   DEFAULT_CLOSES_ON,
   type CloseReason,
   type Layer,
+  type LayerMotion,
   type LayerVeto,
   type LayerWeight,
   type PlacementOption,
@@ -42,6 +43,7 @@ type OverlayLayerProps = {
   layer?: Layer
   layerId?: string
   keepMounted?: boolean
+  motion?: LayerMotion
 }
 
 const {
@@ -54,7 +56,8 @@ const {
   veto,
   layer,
   layerId,
-  keepMounted = false
+  keepMounted = false,
+  motion
 } = defineProps<OverlayLayerProps>()
 
 const emit = defineEmits<{
@@ -225,11 +228,27 @@ function leaveAnchored(el: HTMLElement, done: () => void) {
 }
 
 function enterDocked(el: HTMLElement, done: () => void) {
+  if (motion) return enterDockedWith(motion, el, done)
+
   el.style.opacity = '0'
   void docked
     ?.placed()
     .then(() => popoverPopIn(el).done)
     .then(done)
+}
+
+function enterDockedWith(layer_motion: LayerMotion, el: HTMLElement, done: () => void) {
+  el.style.opacity = '0'
+  void docked?.placed().then(() => {
+    el.style.opacity = ''
+    layer_motion.enter(el, done)
+  })
+}
+
+function leaveDocked(el: HTMLElement, done: () => void) {
+  if (motion) return motion.leave(el, done)
+
+  void popoverPopOut(el).done.then(done)
 }
 
 function onEnter(el: Element, done: () => void) {
@@ -239,8 +258,8 @@ function onEnter(el: Element, done: () => void) {
   if (resolved.value === 'anchored') return enterAnchored(html_el, done)
   if (!is_center_base) return sheetEnter(html_el, done)
 
-  const motion = centerMotion(options.value)
-  void playEnter(html_el, motion, resolved.value === 'sheet').done.then(done)
+  const center_motion = centerMotion(options.value)
+  void playEnter(html_el, center_motion, resolved.value === 'sheet').done.then(done)
 }
 
 function onAfterEnter() {
@@ -250,12 +269,12 @@ function onAfterEnter() {
 function onLeave(el: Element, done: () => void) {
   const html_el = el as HTMLElement
 
-  if (resolved.value === 'docked') return void popoverPopOut(html_el).done.then(done)
+  if (resolved.value === 'docked') return leaveDocked(html_el, done)
   if (resolved.value === 'anchored') return leaveAnchored(html_el, done)
   if (!is_center_base) return sheetLeave(html_el, done)
 
-  const motion = centerMotion(options.value)
-  void playLeave(html_el, motion, resolved.value === 'sheet').done.then(done)
+  const center_motion = centerMotion(options.value)
+  void playLeave(html_el, center_motion, resolved.value === 'sheet').done.then(done)
 }
 
 watch(() => open, syncOpen, { immediate: true })
