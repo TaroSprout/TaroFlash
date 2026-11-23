@@ -19,7 +19,9 @@ function nearestSnapLeft(el: HTMLElement) {
   let best_distance = Infinity
 
   for (const child of Array.from(el.children)) {
-    const target = (child as HTMLElement).offsetLeft - padding
+    const raw_target = (child as HTMLElement).offsetLeft - padding
+    const capped = Math.min(raw_target, max)
+    const target = Math.max(0, capped)
     const distance = Math.abs(target - el.scrollLeft)
 
     if (distance >= best_distance) continue
@@ -28,9 +30,7 @@ function nearestSnapLeft(el: HTMLElement) {
     best_distance = distance
   }
 
-  const capped = Math.min(best, max)
-
-  return Math.max(0, capped)
+  return best
 }
 
 function snapToNearest(el: HTMLElement) {
