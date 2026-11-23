@@ -58,8 +58,8 @@ function nameKey(names, element = makeElement()) {
   return { element, element_ref, names_ref, scope }
 }
 
-function mountPopover(name, panel = shallowRef(null)) {
-  const { value, scope } = inScope(() => useDockPopover(name, panel))
+function mountPopover(name, panel = shallowRef(null), options) {
+  const { value, scope } = inScope(() => useDockPopover(name, panel, options))
   return { popover: value, scope, panel }
 }
 
@@ -339,6 +339,24 @@ describe('useDockPopover', () => {
     popover.open()
 
     expect(useOverlayStore().layers[0].placement.side()).toBe('left')
+  })
+
+  test.each([
+    ['side-dock', false, 'left'],
+    ['side-dock', true, 'over'],
+    ['bottom-dock', false, 'above'],
+    ['bottom-dock', true, 'above'],
+    ['desktop', false, undefined],
+    ['desktop', true, undefined]
+  ])('in %s with covers_key %s the placement side is %s', (layout_mode, covers_key, expected) => {
+    const name = uniqueName()
+    nameKey([name])
+    answer.value = { layout_mode }
+    const { popover } = mountPopover(name, undefined, { covers_key })
+
+    popover.open()
+
+    expect(useOverlayStore().layers[0].placement.side()).toBe(expected)
   })
 
   test('the layer reports the pressed key as its opener', () => {
