@@ -40,7 +40,7 @@ function onCreateButtonSelect(option: DropdownOption) {
 
     <div
       data-testid="card-grid-empty__overlay"
-      class="relative flex items-center justify-center pointer-events-none pt-18 pb-48 desktop:absolute desktop:inset-0 desktop:py-0"
+      class="relative flex items-center justify-center pointer-events-none pt-18 pb-48 content-mxl:absolute content-mxl:inset-0 content-mxl:py-0"
     >
       <div
         data-testid="card-grid-empty__content"
