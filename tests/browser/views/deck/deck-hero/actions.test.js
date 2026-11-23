@@ -220,8 +220,6 @@ describe('deck-hero/actions', () => {
     expect(wrapper.find('[data-testid="deck-hero__mobile-actions-rest"]').exists()).toBe(true)
   })
 
-  // ── desktop: view actions row ───────────────────────────────────────────────
-
   const viewActions = (w) => w.find('[data-testid="deck-hero__view-actions"]')
   const viewActionsRest = (w) => w.find('[data-testid="deck-hero__view-actions-rest"]')
 

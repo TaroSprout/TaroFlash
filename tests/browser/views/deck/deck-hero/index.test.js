@@ -228,7 +228,7 @@ describe('deck-hero/index', () => {
           content_width: 1024,
           attach: true
         })
-        expect(displayOf(wrapper, 'importpanel-stub')).not.toBe('none')
+        expect(displayOf(wrapper, 'importpanel-stub')).toBe('flex')
       }
     )
   })
