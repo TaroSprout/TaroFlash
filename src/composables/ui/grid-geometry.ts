@@ -36,15 +36,11 @@ export function useGridGeometry(
 
     if (!Number.isFinite(track_width)) return
 
-    const first_item = el.firstElementChild
-    const item_styles = first_item ? getComputedStyle(first_item) : null
-    const item_height = item_styles ? parseFloat(item_styles.height) : NaN
-
     columns.value = tracks.length
     cell_width.value = track_width
     column_gap.value = parseFloat(styles.columnGap) || 0
     row_gap.value = parseFloat(styles.rowGap) || 0
-    cell_height.value = Number.isFinite(item_height) ? item_height : track_width * CELL_ASPECT
+    cell_height.value = track_width * CELL_ASPECT
     measured.value = true
 
     options.onMeasure?.()
