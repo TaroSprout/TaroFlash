@@ -1,4 +1,7 @@
+import '@/styles/main.css'
+
 import { describe, test, expect, vi } from 'vite-plus/test'
+import { userEvent } from 'vite-plus/test/browser'
 import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import TaroPhoneSm from '@/components/taro-phone/taro-phone-sm.vue'
@@ -50,19 +53,70 @@ describe('TaroPhoneSm — hover rotation', () => {
   })
 })
 
-describe('TaroPhoneSm — hover scale', () => {
-  test('hover:scale-81 rides the resting scale-75, adding a scale step on top of the hover rotation', () => {
-    const wrapper = makeWrapper()
-    const classes = wrapper.find('[data-testid="phone"]').classes()
-    expect(classes).toContain('hover:scale-81')
-    expect(classes).toContain('hover:rotate-2')
+describe('TaroPhoneSm — scale', () => {
+  function mountInHost(host_style = '') {
+    const host = document.createElement('div')
+    host.style.cssText = host_style
+    document.body.appendChild(host)
+
+    const wrapper = mount(TaroPhoneSm, {
+      attachTo: host,
+      global: {
+        plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
+        directives: { sfx: {} }
+      }
+    })
+
+    return { wrapper, host }
+  }
+
+  function phoneOf(wrapper) {
+    return wrapper.find('[data-testid="phone"]').element
+  }
+
+  test('rests at 0.75 when the caller sets no scale', () => {
+    const { wrapper, host } = mountInHost()
+
+    expect(getComputedStyle(phoneOf(wrapper)).scale).toBe('0.75')
+
+    wrapper.unmount()
+    host.remove()
   })
 
-  test('rest keeps scale-75 and rotate-6 — the hover step never touches the resting values', () => {
-    const wrapper = makeWrapper()
-    const classes = wrapper.find('[data-testid="phone"]').classes()
-    expect(classes).toContain('scale-75')
-    expect(classes).toContain('rotate-6')
+  test('rests at the scale the caller sets through --phone-sm-scale', () => {
+    const { wrapper, host } = mountInHost('--phone-sm-scale: 0.6')
+
+    expect(getComputedStyle(phoneOf(wrapper)).scale).toBe('0.6')
+
+    wrapper.unmount()
+    host.remove()
+  })
+
+  test('hover straightens to rotate 2deg and grows the resting scale by 8%', async () => {
+    const { wrapper, host } = mountInHost('--phone-sm-scale: 0.5')
+    const phone = phoneOf(wrapper)
+
+    expect(getComputedStyle(phone).rotate).toBe('6deg')
+
+    await userEvent.hover(phone)
+
+    await expect.poll(() => getComputedStyle(phone).rotate).toBe('2deg')
+    await expect.poll(() => Number(getComputedStyle(phone).scale)).toBeCloseTo(0.54, 5)
+
+    await userEvent.unhover(phone)
+    await expect.poll(() => getComputedStyle(phone).rotate).toBe('6deg')
+
+    wrapper.unmount()
+    host.remove()
+  })
+
+  test('places itself nowhere — it is not absolutely positioned', () => {
+    const { wrapper, host } = mountInHost()
+
+    expect(getComputedStyle(phoneOf(wrapper)).position).toBe('static')
+
+    wrapper.unmount()
+    host.remove()
   })
 })
 

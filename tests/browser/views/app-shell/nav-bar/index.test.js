@@ -206,14 +206,15 @@ describe('NavBar — logo placement', () => {
     ['with', { 'data-top-status-bar': 'true' }],
     ['without', {}]
   ])(
-    'an app dock lane %s a top status bar centres the logo on the lane centre',
+    'an app dock lane %s a top status bar centres the logo across the full header width',
     (_label, extra) => {
       setMode('side-dock')
       mountNavBar({ 'data-layout-mode': 'side-dock', 'data-dock-lane': 'app', ...extra })
       host.style.setProperty('--dock-lane-centre', '40px')
+      const bar_width = wrapper.element.getBoundingClientRect().width
 
       expect(getComputedStyle(lockup()).position).toBe('absolute')
-      expect(getComputedStyle(lockup()).right).toBe('40px')
+      expect(parseFloat(getComputedStyle(lockup()).left)).toBeCloseTo(bar_width / 2, 0)
     }
   )
 
@@ -232,7 +233,7 @@ describe('NavBar — logo placement', () => {
     expect(style.translate).toBe(expected.translate)
   })
 
-  test('a top-left camera under an app dock lane keeps the logo on the lane centre', () => {
+  test('a top-left camera under an app dock lane keeps the logo centred across the header', () => {
     setMode('side-dock')
     mountNavBar({
       'data-layout-mode': 'side-dock',
@@ -241,8 +242,9 @@ describe('NavBar — logo placement', () => {
       'data-camera-corner': 'top-left'
     })
     host.style.setProperty('--dock-lane-centre', '40px')
+    const bar_width = wrapper.element.getBoundingClientRect().width
 
-    expect(getComputedStyle(lockup()).right).toBe('40px')
+    expect(parseFloat(getComputedStyle(lockup()).left)).toBeCloseTo(bar_width / 2, 0)
   })
 
   test('a top-left camera under an OS dock lane leaves the logo static in the row', () => {
