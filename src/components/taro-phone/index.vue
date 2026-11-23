@@ -88,7 +88,7 @@ function onClosePhoneSm(el: Element, done: () => void) {
       </transition>
 
       <transition :css="false" @enter="onOpenPhoneSm" @leave="onClosePhoneSm">
-        <taro-phone-sm v-show="!store.is_open" ref="phone-sm" />
+        <taro-phone-sm v-show="!store.is_open" ref="phone-sm" class="absolute top-0 right-0 mt-1" />
       </transition>
     </div>
   </div>
