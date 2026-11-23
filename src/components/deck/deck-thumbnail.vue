@@ -11,6 +11,7 @@ type DeckThumbnailProps = {
   hide_title?: boolean
   // Skips the hover-to-reveal fade — the corner action stays visible unconditionally.
   corner_action_always_visible?: boolean
+  card_count_always_visible?: boolean
   // True while the grid is in drag-to-reorder mode — the card is a drag handle, not tappable.
   rearranging?: boolean
   // True for the card currently being picked up — shows a lift shadow.
@@ -26,6 +27,7 @@ type DeckThumbnailProps = {
 const {
   deck,
   corner_action_always_visible = false,
+  card_count_always_visible = false,
   rearranging = false,
   dragging = false,
   active = false,
@@ -107,7 +109,12 @@ const is_locked = computed(() => locked ?? deck?.is_locked ?? false)
       <p
         v-if="deck?.card_count !== undefined"
         data-testid="deck-thumbnail__card-count"
-        class="absolute -top-4 right-0 bg-raised-tint p-1 px-2 rounded-t-3 rounded-bl-3 text-base text-center text-ink opacity-0 pointer-fine:group-hover/tappable:opacity-100"
+        class="absolute -top-4 right-0 bg-raised-tint p-1 px-2 rounded-t-3 rounded-bl-3 text-base text-center text-ink"
+        :class="
+          card_count_always_visible
+            ? 'opacity-100'
+            : 'opacity-0 pointer-fine:group-hover/tappable:opacity-100'
+        "
       >
         {{ t('deck-thumbnail.card-count-label', deck.card_count) }}
       </p>
