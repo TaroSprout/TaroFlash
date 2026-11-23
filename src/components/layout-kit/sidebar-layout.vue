@@ -12,7 +12,7 @@ defineSlots<{
   >
     <div
       data-testid="sidebar-layout__sidebar"
-      class="w-full content-msm:sticky content-msm:top-[calc(var(--header-height)+--spacing(6))]"
+      class="w-full content-msm:sticky content-msm:top-[calc(var(--header-height)+--spacing(6))] content-msm:transform-[translateZ(0)]"
     >
       <slot name="sidebar" />
     </div>
