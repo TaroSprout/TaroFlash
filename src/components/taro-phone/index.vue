@@ -16,6 +16,8 @@ import {
   slideDownBlurOut
 } from '@/utils/animations/phone'
 
+const PHONE_MOTION = { enter: onOpenBasePhone, leave: onCloseBasePhone }
+
 const shortcuts = useShortcuts('taro-phone', { priority: 'background' })
 const is_pointer_coarse = useMatchMedia('coarse')
 const { answer } = useLayoutContext()
@@ -26,6 +28,9 @@ const popover = useDockPopover('taro-phone', panelElement)
 useDockPopoverOpener('taro-phone', smallPhoneElement)
 
 const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
+const popover_motion = computed(() =>
+  answer.value?.layout_mode === 'side-dock' ? PHONE_MOTION : undefined
+)
 
 store.bind({ popover, is_desktop: () => is_desktop.value })
 
@@ -93,7 +98,7 @@ function onClosePhoneSm(el: Element, done: () => void) {
     </div>
   </div>
 
-  <anchored-popover v-else name="taro-phone">
+  <anchored-popover v-else name="taro-phone" :motion="popover_motion">
     <taro-phone-base ref="phone-base" @close="store.close" />
   </anchored-popover>
 </template>
