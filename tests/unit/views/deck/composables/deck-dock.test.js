@@ -64,18 +64,13 @@ describe('useDeckDock', () => {
     expect(declaration.bottom_dock[2].main).toBe(true)
   })
 
-  test('the side dock holds new card, edit cards, page settings, More below', () => {
+  test('the side dock holds new card, page settings, More below', () => {
     const { declaration } = declare()
 
     expect(declaration.side_dock.top).toEqual([])
-    expect(declaration.side_dock.foot.map((slot) => slot.kind)).toEqual([
-      'key',
-      'key',
-      'key',
-      'more'
-    ])
+    expect(declaration.side_dock.foot.map((slot) => slot.kind)).toEqual(['key', 'key', 'more'])
     expect(declaration.side_dock.foot[0].main).toBe(true)
-    expect(declaration.side_dock.foot[2].key.popover).toBe('page-settings')
+    expect(declaration.side_dock.foot[1].key.popover).toBe('page-settings')
   })
 
   test('the new card key opens a new card on the editor surface', () => {
@@ -93,12 +88,10 @@ describe('useDeckDock', () => {
     expect(declaration.side_dock.foot[0].key.palette).toBe('brand')
   })
 
-  test('the side dock edit cards key starts editing', () => {
-    const { declaration, surface } = declare()
+  test('the side dock has no edit cards key', () => {
+    const { declaration } = declare()
 
-    declaration.side_dock.foot[1].key.onPress()
-
-    expect(surface.startEditing).toHaveBeenCalledOnce()
+    expect(declaration.side_dock.foot.map((slot) => slot.key?.icon)).not.toContain('edit')
   })
 
   test('More carries one item per menu option, in order', () => {
