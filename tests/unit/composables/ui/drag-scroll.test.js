@@ -207,6 +207,20 @@ describe('useDragScroll', () => {
       expect(el.scrollTo).toHaveBeenCalledWith({ left: 300, behavior: 'smooth' })
     })
 
+    test('a release at the maximum scroll snaps to the end rather than an earlier card', async () => {
+      const offsets = Array.from({ length: 10 }, (_, index) => 14 + index * 114)
+      const strip = makeStrip({ offsets, scroll_width: 1156, client_width: 430 })
+      strip.style.scrollPaddingLeft = '14px'
+      await setup(strip)
+      el.scrollLeft = 700
+
+      down(el, { clientX: 200 })
+      move(174)
+      up()
+
+      expect(el.scrollTo).toHaveBeenCalledWith({ left: 726, behavior: 'smooth' })
+    })
+
     test('the snap target is clamped to zero', async () => {
       const strip = makeStrip({ offsets: [0, 100] })
       strip.style.scrollPaddingLeft = '30px'
