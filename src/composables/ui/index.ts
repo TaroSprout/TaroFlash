@@ -1,3 +1,4 @@
+export { useDragScroll } from './drag-scroll'
 export { useGestures } from './gestures'
 export { useGridGeometry, gridReorderGeometry } from './grid-geometry'
 export { useGridReflow } from './grid-reflow'
