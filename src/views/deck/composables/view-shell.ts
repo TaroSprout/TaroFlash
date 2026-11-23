@@ -1,8 +1,7 @@
 import { computed, ref, type InjectionKey } from 'vue'
 import { useLocalRef } from '@/composables/storage'
-import { useColumnWidth, useLayoutContext } from '@/layout-context'
+import { useLayoutContext } from '@/layout-context'
 import { emitSfx } from '@/sfx/bus'
-import type { CardGridSize } from '@/composables/card'
 import type { SfxRole } from '@/sfx/roles'
 import type { DeckModes } from './deck-mode'
 
@@ -24,8 +23,6 @@ export const deckViewShellKey = Symbol('deckViewShell') as InjectionKey<DeckView
  * funnels through. The pane/chrome each mode maps to lives in `deck/modes.ts`.
  */
 export function useDeckViewShell(modes: DeckModes) {
-  const is_roomy = useColumnWidth('content').atLeast('--column-content-md')
-  const picked_grid_size = useLocalRef<CardGridSize | null>('deck-grid-size', null)
   const grid_face = useLocalRef<Exclude<CardSide, 'cover'>>('deck-grid-face', 'front')
   const sort_by = ref<CardSortKey>('default')
   const { answer } = useLayoutContext()
@@ -34,9 +31,6 @@ export function useDeckViewShell(modes: DeckModes) {
 
   const mode = computed<DeckViewMode>(() =>
     modes.mode.value === 'edit' || modes.mode.value === 'import' ? modes.mode.value : 'view'
-  )
-  const grid_size = computed<CardGridSize>(
-    () => picked_grid_size.value ?? (is_roomy.value ? 'md' : 'base')
   )
   const is_rearranging = computed(() => modes.mode.value === 'reorder')
   const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
@@ -68,11 +62,6 @@ export function useDeckViewShell(modes: DeckModes) {
   /** Leave the current mode back to the base view. */
   function exitMode(chime?: SfxRole) {
     return setMode('view', chime)
-  }
-
-  /** Set the card render size for the deck grid (Small / Base / Full). */
-  function setGridSize(size: CardGridSize) {
-    picked_grid_size.value = size
   }
 
   /** Set which face the deck grid renders by default (front / back). */
@@ -110,7 +99,6 @@ export function useDeckViewShell(modes: DeckModes) {
   return {
     mode,
     is_view,
-    grid_size,
     grid_face,
     sort_by,
     is_rearranging,
@@ -119,7 +107,6 @@ export function useDeckViewShell(modes: DeckModes) {
     notifyModeSettled,
     toggleMode,
     exitMode,
-    setGridSize,
     setGridFace,
     setSortBy,
     toggleRearrange,
