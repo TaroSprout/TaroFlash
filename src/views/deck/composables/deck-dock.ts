@@ -79,19 +79,11 @@ export function useDeckDock(state: DeckDockState): void {
         onPress: state.surface.openNewCard
       }
     }
-    const edit_cards: DockSlot = {
-      kind: 'key',
-      key: {
-        icon: 'edit',
-        label: t('deck-view.dock.edit-cards-label'),
-        onPress: state.surface.startEditing
-      }
-    }
 
     return {
       back_key: true,
       bottom_dock: [phone, page_settings, new_card, more],
-      side_dock: { top: [], foot: [new_card, edit_cards, page_settings, more] }
+      side_dock: { top: [], foot: [new_card, page_settings, more] }
     }
   }
 }
