@@ -26,38 +26,42 @@ const layout_options = computed<{ value: CardImportLayout; label: string }[]>(()
     <source-panel v-if="is_desktop" />
 
     <ui-select-menu
+      v-if="draft.has_cards.value"
       data-testid="deck-hero__import-layout"
       size="lg"
       :options="layout_options"
-      :disabled="!draft.has_cards.value"
       :model-value="draft.layout.value"
       @update:model-value="draft.setLayout"
     />
 
-    <ui-button
-      data-testid="deck-hero__import-button"
-      data-palette="brand"
-      icon-left="card-place"
-      size="lg"
-      full-width
-      :loading="draft.importing.value"
-      :disabled="!draft.has_cards.value || draft.importing.value"
-      @press="draft.commit"
-    >
-      {{ t('deck-view.card-import.import-button', { count: draft.cards.value.length }) }}
-    </ui-button>
+    <div data-testid="deck-hero__import-actions" class="flex w-full flex-row items-center gap-2">
+      <div class="min-w-0 flex-1">
+        <ui-button
+          data-testid="deck-hero__import-button"
+          data-palette="brand"
+          icon-left="card-place"
+          size="lg"
+          full-width
+          :loading="draft.importing.value"
+          :disabled="!draft.has_cards.value || draft.importing.value"
+          @press="draft.commit"
+        >
+          {{ t('deck-view.card-import.import-button', { count: draft.cards.value.length }) }}
+        </ui-button>
+      </div>
+
+      <ui-button
+        neutral
+        data-testid="deck-hero__import-close"
+        icon-left="close"
+        icon-only
+        size="lg"
+        @press="draft.dismiss"
+      >
+        {{ t('deck-view.bulk-actions.cancel') }}
+      </ui-button>
+    </div>
 
     <destination-note />
-
-    <ui-button
-      neutral
-      data-testid="deck-hero__import-close"
-      icon-left="close"
-      size="lg"
-      full-width
-      @press="draft.dismiss"
-    >
-      {{ t('deck-view.bulk-actions.cancel') }}
-    </ui-button>
   </div>
 </template>
