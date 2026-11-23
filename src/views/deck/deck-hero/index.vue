@@ -4,7 +4,6 @@ import DeckDetails from './details.vue'
 import Actions from './actions.vue'
 import BulkActions from './bulk-actions.vue'
 import ImportPanel from './import-panel.vue'
-import ModeImport from '@/views/deck/mode-toolbar/mode-import.vue'
 import { computed, inject } from 'vue'
 import { cardEditorKey } from '@/views/deck/composables'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
@@ -50,10 +49,6 @@ const panel = computed(() => {
       class="flex w-full flex-col gap-6 side-dock:min-w-0 side-dock:max-w-[380px] side-dock:flex-1 side-dock:max-content-2xs:gap-4 desktop:flex-none"
     >
       <deck-details :deck="deck" />
-
-      <Transition :css="false" @enter="scaleFadeEnter" @leave="scaleFadeLeave">
-        <mode-import v-if="panel === 'import'" class="hidden desktop:block" />
-      </Transition>
 
       <div
         v-if="!hideActions"
