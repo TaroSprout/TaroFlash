@@ -17,12 +17,6 @@ import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 import { useColumnWidth } from '@/layout-context'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 
-type ModeStackProps = {
-  sticky_header?: HTMLElement | null
-}
-
-const { sticky_header = null } = defineProps<ModeStackProps>()
-
 const shell = inject(deckViewShellKey)!
 
 const stack = useTemplateRef<HTMLElement>('stack')
@@ -117,7 +111,7 @@ watch(
     if (!stack.value) return
 
     switch_pending.value = true
-    viewport = captureModeSwitch(stack.value, sticky_header)
+    viewport = captureModeSwitch(stack.value)
     clip_min_height.value = distanceToViewportBottom(viewport)
     window.scrollTo(0, viewport.settle_y)
   },
@@ -129,7 +123,7 @@ watch(
   <div
     ref="stack"
     data-testid="deck-view__mode-stack"
-    class="relative w-full"
+    class="relative w-full scroll-mt-(--header-height)"
     :class="{ 'overflow-hidden': is_transitioning }"
     :style="clip_style"
   >

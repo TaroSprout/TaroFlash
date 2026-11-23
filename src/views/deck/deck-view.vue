@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, ref, shallowRef, toRef, useTemplateRef, watch } from 'vue'
+import { computed, provide, ref, shallowRef, toRef, watch } from 'vue'
 import { useDockMode, type DockMode } from '@/composables/dock-mode'
 import {
   deckBaseSfx,
@@ -13,14 +13,12 @@ import { useNoticeStore } from '@/stores/notice-store'
 import DeckHero from '@/views/deck/deck-hero/index.vue'
 import DeckShell from './deck-shell.vue'
 import DeckSkeleton from './skeleton.vue'
-import ModeToolbar from './mode-toolbar/index.vue'
-import ModeToolbarSkeleton from './mode-toolbar/skeleton.vue'
 import ModeStack from './mode-stack.vue'
 import CardGridSkeleton from './card-grid/skeleton.vue'
 import CardGridEmpty from './card-grid/empty-state.vue'
 import { PortaledPanel } from '@/components/dock'
 import { openDockPopover } from '@/composables/dock'
-import PageSettingsPanel from './mode-toolbar/page-settings-panel.vue'
+import PageSettingsPanel from './page-settings-panel.vue'
 import SourcePanel from './card-import/source-panel.vue'
 import { useDeckQuery } from '@/api/decks'
 import {
@@ -47,7 +45,6 @@ const notice = useNoticeStore()
 const id = toRef(() => Number(deck_id))
 
 const image_url = ref<string | undefined>()
-const toolbar = useTemplateRef<HTMLElement>('toolbar')
 
 const deck_query = useDeckQuery(id)
 const deck = deck_query.data
@@ -163,28 +160,9 @@ watch(deck_query.error, (err) => {
               : 'pb-[1rem]'
           "
         >
-          <div
-            v-if="shell.mode.value !== 'import'"
-            ref="toolbar"
-            data-testid="deck-view__toolbar"
-            class="sticky top-[calc(var(--header-height)+--spacing(6))] z-20 hidden desktop:block"
-          >
-            <div
-              data-testid="deck-view__toolbar-backing"
-              aria-hidden="true"
-              class="absolute inset-x-0 bottom-0 top-[calc((var(--header-height)+--spacing(6))*-1)] -z-10 bg-surface"
-            ></div>
-            <mode-toolbar-skeleton v-if="view_state === 'empty'" />
-            <mode-toolbar v-else />
-          </div>
-
-          <card-grid-empty
-            v-if="view_state === 'empty'"
-            data-testid="deck-view__empty"
-            class="desktop:mt-6"
-          />
-          <card-grid-skeleton v-else-if="view_state === 'loading'" class="desktop:mt-6" />
-          <mode-stack v-else class="desktop:mt-6" :sticky_header="toolbar" />
+          <card-grid-empty v-if="view_state === 'empty'" data-testid="deck-view__empty" />
+          <card-grid-skeleton v-else-if="view_state === 'loading'" />
+          <mode-stack v-else />
         </div>
       </template>
     </deck-shell>
