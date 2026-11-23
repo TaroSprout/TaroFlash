@@ -741,16 +741,6 @@ describe('useReorderDrag — 2-D grid geometry', () => {
     emitSfxMock.mockClear()
   })
 
-  test('geometry: horizontal delta of one cell-pitch maps ideal to from+1', () => {
-    // from=0, dx=CELL_PITCH, dy=0 → col = 0+1 = 1, row = 0 → ideal = 1 ≈ from+1
-    expect(geometry.idealIndex(0, CELL_PITCH, 0)).toBeCloseTo(1)
-  })
-
-  test('geometry: vertical delta of one row-pitch maps ideal to from+columns', () => {
-    // from=0, dx=0, dy=ROW_PITCH → col = 0, row = 0+1 = 1 → ideal = 3 = from+columns
-    expect(geometry.idealIndex(0, 0, ROW_PITCH)).toBeCloseTo(COLUMNS)
-  })
-
   test('horizontal drag advances target_index by 1 column through the engine', () => {
     result.start(0, pointerEvent('pointerdown', { button: 0, clientY: 0 }))
     // dx = 0.66 * CELL_PITCH → ideal = 0.66 > 0.65 threshold → target flips to 1

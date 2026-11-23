@@ -706,7 +706,6 @@ describe('card-grid/scroll-grid', () => {
       ).toBe(true)
 
       reorderDraggingIndex.value = null
-      window.scrollTo(0, 9000)
 
       await vi.waitFor(() =>
         expect(

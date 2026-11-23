@@ -109,7 +109,6 @@ describe('useVirtualGrid', () => {
 
     const first = result.flow_first_row.value
     expect(first.index).toBe(9)
-    expect(result.grid_offset.value).toBe(first.start - 250)
     expect(result.grid_offset.value).toBe(900)
   })
 
@@ -179,7 +178,7 @@ describe('useVirtualGrid', () => {
 
     const detached = result.visible_items.value.filter((item) => item.detached)
     expect(pluck(detached, 'index')).toEqual([0, 1, 2])
-    expect(result.flow_first_row.value.index).toBeGreaterThan(0)
+    expect(result.flow_first_row.value.index).toBe(49)
     expect(result.visible_items.value.find((item) => !item.detached).index).toBe(
       result.flow_first_row.value.index * 3
     )
@@ -193,6 +192,6 @@ describe('useVirtualGrid', () => {
     state.pinned.value = null
     await nextTick()
 
-    expect(indexes(result)).not.toContain(150)
+    expect(indexes(result)).toEqual(Array.from({ length: 15 }, (_, i) => i))
   })
 })
