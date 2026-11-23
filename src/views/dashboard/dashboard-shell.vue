@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SidebarLayout from '@/components/layout-kit/sidebar-layout.vue'
+
 defineSlots<{
   left(): unknown
   right(): unknown
@@ -6,22 +8,26 @@ defineSlots<{
 </script>
 
 <template>
-  <div
+  <sidebar-layout
     data-testid="dashboard-shell"
-    class="grid grid-cols-[1fr] content-mxl:grid-cols-[345px_1fr] gap-x-15.5 gap-y-8 content-mxl:gap-y-0 pt-(--page-pt) pb-12 w-full max-w-229 mx-auto side-dock:max-w-none side-dock:mx-0 content-mxl:max-w-none content-mxl:mx-0"
+    class="pt-(--page-pt) pb-12 w-full max-w-229 mx-auto side-dock:max-w-none side-dock:mx-0 content-msm:max-w-none content-msm:mx-0"
   >
-    <div
-      data-testid="dashboard-shell__left-column"
-      class="flex justify-center content-xs:justify-start content-mxl:flex-col gap-6 self-start content-mxl:sticky content-mxl:top-[calc(var(--header-height)+--spacing(6))]"
-    >
-      <slot name="left" />
-    </div>
+    <template #sidebar>
+      <div
+        data-testid="dashboard-shell__left-column"
+        class="flex justify-center content-xs:justify-start content-msm:flex-col gap-6"
+      >
+        <slot name="left" />
+      </div>
+    </template>
 
-    <div
-      data-testid="dashboard-shell__right-column"
-      class="flex flex-col gap-y-13 min-w-0 content-mxl:[--edge-bleed-start:0px]"
-    >
-      <slot name="right" />
-    </div>
-  </div>
+    <template #main>
+      <div
+        data-testid="dashboard-shell__right-column"
+        class="flex flex-col gap-y-13 content-msm:[--edge-bleed-start:0px]"
+      >
+        <slot name="right" />
+      </div>
+    </template>
+  </sidebar-layout>
 </template>
