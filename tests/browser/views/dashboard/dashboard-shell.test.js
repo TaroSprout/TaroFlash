@@ -32,7 +32,7 @@ async function mountShellInFrame(width, viewport_width = width) {
     slots: {
       default: () =>
         h(DashboardShell, null, {
-          right: () => h('div', { 'data-testid': 'bleed-row', class: 'lane-bleed' })
+          right: () => h('div', { 'data-testid': 'bleed-row', class: 'edge-bleed' })
         })
     }
   })
@@ -80,19 +80,36 @@ describe('DashboardShell (views/dashboard/dashboard-shell.vue)', () => {
     expect(style.paddingRight).toBe('0px')
   })
 
-  test('side-dock below the desktop width: the right margin is 0 and the right edge meets the content end', async () => {
-    const { column, shell } = await mountShellInFrame(1100)
-    const content_end =
-      column.getBoundingClientRect().right - parseFloat(getComputedStyle(column).paddingRight)
+  test('side-dock with a single column wider than the shell cap: the shell fills the content area', async () => {
+    const { column, shell } = await mountShellInFrame(1120)
+    const column_style = getComputedStyle(column)
+    const column_box = column.getBoundingClientRect()
+    const content_start = column_box.left + parseFloat(column_style.paddingLeft)
+    const content_end = column_box.right - parseFloat(column_style.paddingRight)
+    const shell_box = shell.getBoundingClientRect()
 
+    expect(content_end - content_start).toBeGreaterThan(916)
+    expect(content_end - content_start).toBeLessThan(1024)
+    expect(shell_box.left).toBeCloseTo(content_start, 1)
+    expect(shell_box.right).toBeCloseTo(content_end, 1)
     expect(getComputedStyle(shell).marginRight).toBe('0px')
-    expect(shell.getBoundingClientRect().right).toBeCloseTo(content_end, 1)
   })
 
-  test('side-dock below the desktop width: a lane-bleed row reaches the window right edge', async () => {
-    const { row } = await mountShellInFrame(1100)
+  test('side-dock with a single column wider than the shell cap: an edge-bleed row spans the full window width', async () => {
+    const { row } = await mountShellInFrame(1120)
+    const box = row.getBoundingClientRect()
 
-    expect(row.getBoundingClientRect().right).toBeCloseTo(document.documentElement.clientWidth, 1)
+    expect(box.left).toBeCloseTo(0, 1)
+    expect(box.right).toBeCloseTo(document.documentElement.clientWidth, 1)
+  })
+
+  test('at content-mxl the right column zeroes the start bleed and keeps the end bleed', async () => {
+    const { row } = await mountShellInFrame(1400)
+    const style = getComputedStyle(row)
+
+    expect(style.marginLeft).toBe('0px')
+    expect(style.paddingLeft).toBe('0px')
+    expect(style.marginRight).toBe('-56px')
   })
 
   test('bottom-dock keeps the shell centred by auto margins under its width cap', async () => {
