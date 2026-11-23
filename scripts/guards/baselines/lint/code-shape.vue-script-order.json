@@ -22,7 +22,6 @@
   "src/views/admin/color-page/shade-editor.vue": 5,
   "src/views/admin/index.vue": 3,
   "src/views/dashboard/deck-grid/use-deck-grid-reorder.ts": 2,
-  "src/views/dashboard/review-inbox/use-scroll.ts": 5,
   "src/views/deck-settings/cover-designer/icon-picker.vue": 3,
   "src/views/deck-settings/index.vue": 1,
   "src/views/deck/card-editor/list-item-card.vue": 1,

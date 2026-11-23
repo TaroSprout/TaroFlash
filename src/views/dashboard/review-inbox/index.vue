@@ -1,9 +1,8 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import ReviewInboxItem from './item.vue'
-import ReviewInboxNavButton from './nav-button.vue'
 import { openModal } from '@/overlay'
-import { useReviewInboxScroll } from './use-scroll'
-import { useReviewInboxTickSfx } from './use-tick-sfx'
+import { useDragScroll } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 
 type ReviewInboxProps = {
@@ -13,10 +12,9 @@ type ReviewInboxProps = {
 
 const { due_decks, editing = false } = defineProps<ReviewInboxProps>()
 
-const { items_el, has_overflow, can_scroll_prev, can_scroll_next, prev, next } =
-  useReviewInboxScroll(() => due_decks)
+const items_el = ref<HTMLElement | null>(null)
 
-useReviewInboxTickSfx(items_el)
+useDragScroll(items_el)
 
 function onItemClicked(deck: Deck) {
   if (editing) {
@@ -30,17 +28,10 @@ function onItemClicked(deck: Deck) {
 
 <template>
   <div data-testid="review-inbox" class="relative w-full select-none flex -mt-1.5">
-    <review-inbox-nav-button
-      v-if="has_overflow"
-      direction="prev"
-      :disabled="!can_scroll_prev"
-      @press="prev"
-    />
-
     <div
       ref="items_el"
       data-testid="review-inbox__items"
-      class="flex-1 min-w-0 flex gap-3 overflow-x-auto overflow-y-hidden snap-x snap-mandatory scroll-px-4 scroll-hidden lane-bleed pt-1.5 rounded-4"
+      class="relative flex-1 min-w-0 flex gap-3 overflow-x-auto overflow-y-hidden snap-x snap-mandatory scroll-hidden edge-bleed data-dragging:*:cursor-grabbing pt-1.5 rounded-4"
     >
       <review-inbox-item
         v-for="deck in due_decks"
@@ -51,12 +42,5 @@ function onItemClicked(deck: Deck) {
         @click="onItemClicked(deck)"
       />
     </div>
-
-    <review-inbox-nav-button
-      v-if="has_overflow"
-      direction="next"
-      :disabled="!can_scroll_next"
-      @press="next"
-    />
   </div>
 </template>
