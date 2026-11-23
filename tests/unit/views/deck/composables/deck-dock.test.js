@@ -64,10 +64,10 @@ describe('useDeckDock', () => {
     expect(declaration.bottom_dock[2].main).toBe(true)
   })
 
-  test('the side dock holds the phone on top and new card, edit cards, page settings, More below', () => {
+  test('the side dock holds new card, edit cards, page settings, More below', () => {
     const { declaration } = declare()
 
-    expect(declaration.side_dock.top.map((slot) => slot.kind)).toEqual(['taro-phone'])
+    expect(declaration.side_dock.top).toEqual([])
     expect(declaration.side_dock.foot.map((slot) => slot.kind)).toEqual([
       'key',
       'key',

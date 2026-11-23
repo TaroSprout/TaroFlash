@@ -43,10 +43,10 @@ describe('useReaderDock', () => {
     expect(declaration.bottom_dock).toBeNull()
   })
 
-  test('the side dock holds the phone on top', () => {
+  test('the side dock top is empty', () => {
     const { declaration } = declare()
 
-    expect(declaration.side_dock.top).toEqual([{ kind: 'taro-phone' }])
+    expect(declaration.side_dock.top).toEqual([])
   })
 
   test('the foot orders skip back, skip forward, settings, then play', () => {

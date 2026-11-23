@@ -55,11 +55,11 @@ beforeEach(() => {
 })
 
 describe('useDashboardDock', () => {
-  test('lays out the phone, the main key and More on both docks', () => {
+  test('lays out the phone, the main key and More on the bottom dock and the main key and More on the side dock', () => {
     const declaration = declare()
 
     expect(declaration.bottom_dock.map((slot) => slot.kind)).toEqual(['taro-phone', 'key', 'more'])
-    expect(declaration.side_dock.top.map((slot) => slot.kind)).toEqual(['taro-phone'])
+    expect(declaration.side_dock.top).toEqual([])
     expect(declaration.side_dock.foot.map((slot) => slot.kind)).toEqual(['key', 'more'])
   })
 
