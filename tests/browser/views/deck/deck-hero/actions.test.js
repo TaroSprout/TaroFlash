@@ -217,6 +217,27 @@ describe('deck-hero/actions', () => {
     )
   })
 
+  test('the view-actions search bar and New Card use the lg size, and New Card is neutral with the card-add icon', () => {
+    const wrapper = mount({ layout_mode: 'desktop' })
+    const row = viewActions(wrapper)
+    expect(row.get('[data-testid="search-bar-stub"]').attributes('size')).toBe('lg')
+    const button = row.get('[data-testid="deck-hero__new-card-button"]')
+    expect(button.classes()).toContain('ui-kit-btn--lg')
+    expect(button.classes()).toContain('ui-kit-btn--neutral')
+    expect(button.attributes('data-palette')).toBeUndefined()
+    expect(row.findComponent(UiButton).props('iconLeft')).toBe('card-add')
+  })
+
+  test('the view-actions row orders New Card, page settings, then search', () => {
+    const wrapper = mount({ layout_mode: 'desktop' })
+    const order = viewActions(wrapper)
+      .findAll(
+        '[data-testid="deck-hero__new-card-button"], [data-testid="page-settings-stub"], [data-testid="search-bar-stub"]'
+      )
+      .map((e) => e.attributes('data-testid'))
+    expect(order).toEqual(['deck-hero__new-card-button', 'page-settings-stub', 'search-bar-stub'])
+  })
+
   test.each(['side-dock', 'bottom-dock'])('a %s layout has no view-actions row', (layout_mode) => {
     const wrapper = mount({ layout_mode })
     expect(viewActions(wrapper).exists()).toBe(false)
