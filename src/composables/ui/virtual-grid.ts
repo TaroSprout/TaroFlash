@@ -55,6 +55,7 @@ export function useVirtualGrid(opts: VirtualGridOptions) {
       scrollMargin: scroll_margin.value,
       rangeExtractor: (range: Parameters<typeof defaultRangeExtractor>[0]) => {
         const rows = defaultRangeExtractor(range)
+
         if (pinned === null) return rows
 
         if (rows.includes(pinned)) return rows
