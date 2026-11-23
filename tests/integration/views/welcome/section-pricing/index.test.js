@@ -14,14 +14,13 @@ const SectionHeaderStub = defineComponent({
 
 const PlanGridStub = defineComponent({
   name: 'PlanGrid',
-  setup() {
-    return () => h('div', { 'data-testid': 'plan-grid' })
-  }
+  setup: () => slotStub('plan-grid')
 })
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
 import SectionPricing from '@/views/welcome/section-pricing/index.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Mount helper ───────────────────────────────────────────────────────────────
 

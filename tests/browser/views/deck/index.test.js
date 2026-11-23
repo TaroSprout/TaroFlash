@@ -135,6 +135,7 @@ import { slotOfKind } from '@tests/helpers/dock-slots'
 import { attachHost } from '@tests/helpers/mount-in-host'
 import { computedStyleOf } from '@tests/helpers/computed-style'
 import DeckView from '@/views/deck/deck-view.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 const SidebarLayoutStub = defineComponent({
   name: 'SidebarLayout',
@@ -146,25 +147,25 @@ const SidebarLayoutStub = defineComponent({
 
 const DeckHeroStub = defineComponent({
   name: 'DeckHero',
-  setup: () => () => h('div', { 'data-testid': 'deck-hero-stub' })
+  setup: () => slotStub('deck-hero-stub')
 })
 const ModeStackStub = defineComponent({
   name: 'ModeStack',
-  setup: () => () => h('div', { 'data-testid': 'mode-stack-stub' })
+  setup: () => slotStub('mode-stack-stub')
 })
 const CardGridSkeletonStub = defineComponent({
   name: 'CardGridSkeleton',
-  setup: () => () => h('div', { 'data-testid': 'card-grid-skeleton-stub' })
+  setup: () => slotStub('card-grid-skeleton-stub')
 })
 
 const CardGridEmptyStub = defineComponent({
   name: 'CardGridEmpty',
-  setup: () => () => h('div', { 'data-testid': 'card-grid-empty-stub' })
+  setup: () => slotStub('card-grid-empty-stub')
 })
 
 const DeckSkeletonStub = defineComponent({
   name: 'DeckSkeleton',
-  setup: () => () => h('div', { 'data-testid': 'deck-skeleton-stub' })
+  setup: () => slotStub('deck-skeleton-stub')
 })
 
 const SizedDeckHeroStub = defineComponent({

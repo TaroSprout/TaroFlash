@@ -8,10 +8,11 @@ import { useOverlayStore } from '@/overlay/stack'
 import Dock from '@/components/dock/dock.vue'
 import { TaroPhoneDockChip } from '@/components/taro-phone'
 import { makeModalInit } from '@tests/fixtures/overlay'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 const FakeRouteComponent = defineComponent({
   name: 'FakeRouteComponent',
-  setup: () => () => h('div', { 'data-testid': 'fake-route-component' })
+  setup: () => slotStub('fake-route-component')
 })
 
 // Renders the `v-slot="{ Component, route }"` content for real, so the
@@ -120,7 +121,7 @@ vi.mock('@/stores/member', () => ({
 
 const PendingDeletionNoticeStub = defineComponent({
   name: 'PendingDeletionNotice',
-  setup: () => () => h('div', { 'data-testid': 'pending-deletion-notice-stub' })
+  setup: () => slotStub('pending-deletion-notice-stub')
 })
 
 // The reactive proxy itself, so tests mutate through it (writes to the raw

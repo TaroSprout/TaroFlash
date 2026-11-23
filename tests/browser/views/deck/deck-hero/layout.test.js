@@ -36,13 +36,14 @@ const DeckThumbnailStub = defineComponent({
 
 const ActionsStub = defineComponent({
   name: 'Actions',
-  setup: () => () => h('div', { 'data-testid': 'actions-stub' })
+  setup: () => slotStub('actions-stub')
 })
 
 import DeckHero from '@/views/deck/deck-hero/index.vue'
 import { computedStyleOf } from '@tests/helpers/computed-style'
 import { testidEl } from '@tests/helpers/testid-el'
 import { COLUMN_TOKENS } from '@/utils/width-lines'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 const SIDEBAR_WIDTH = COLUMN_TOKENS['--column-content-msm']
 

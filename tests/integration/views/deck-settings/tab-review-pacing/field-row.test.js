@@ -4,6 +4,7 @@ import { mount } from '@vue/test-utils'
 import { h, ref } from 'vue'
 import FieldRow from '@/views/deck-settings/tab-review-pacing/field-row.vue'
 import UiTooltip from '@/components/ui-kit/tooltip.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 function makeField({ overridden = false, reset = vi.fn() } = {}) {
   return { overridden: ref(overridden), reset }
@@ -37,17 +38,14 @@ describe('FieldRow', () => {
   })
 
   test('renders the default slot content unconditionally', () => {
-    const wrapper = makeWrapper(
-      { label: 'Max reviews' },
-      { default: () => h('div', { 'data-testid': 'trailing-control' }) }
-    )
+    const wrapper = makeWrapper({ label: 'Max reviews' }, { default: slotStub('trailing-control') })
     expect(wrapper.find('[data-testid="trailing-control"]').exists()).toBe(true)
   })
 
   test('renders the slot content even when a tooltip is also present', () => {
     const wrapper = makeWrapper(
       { label: 'Max reviews', tooltip: 'Caps daily review count' },
-      { default: () => h('div', { 'data-testid': 'trailing-control' }) }
+      { default: slotStub('trailing-control') }
     )
     expect(wrapper.find('[data-testid="trailing-control"]').exists()).toBe(true)
     expect(wrapper.findComponent(UiTooltip).exists()).toBe(true)

@@ -68,7 +68,11 @@ describe('resolveDock', () => {
     test('a group nobody sets resolves to an empty list', () => {
       const top = [keySlot('top')]
 
-      expect(resolveDock([{ side_dock: { top } }]).side_dock).toEqual({ top, foot: [], phone: true })
+      expect(resolveDock([{ side_dock: { top } }]).side_dock).toEqual({
+        top,
+        foot: [],
+        phone: true
+      })
     })
 
     test('declarations that leave it unset fall through', () => {
@@ -90,9 +94,9 @@ describe('resolveDock', () => {
     })
 
     test('a phone-only declaration above null survives the null', () => {
-      expect(
-        resolveDock([{ side_dock: { phone: false } }, { side_dock: null }]).side_dock
-      ).toEqual({ top: [], foot: [], phone: false })
+      expect(resolveDock([{ side_dock: { phone: false } }, { side_dock: null }]).side_dock).toEqual(
+        { top: [], foot: [], phone: false }
+      )
     })
 
     test('null with nothing above it resolves to null', () => {

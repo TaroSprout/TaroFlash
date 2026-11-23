@@ -1,12 +1,13 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent } from 'vue'
 import { attachHost } from '@tests/helpers/mount-in-host'
 import { computedStyleOf } from '@tests/helpers/computed-style'
 import CardGridEmpty from '@/views/deck/card-grid/empty-state.vue'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
 import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-editor'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 const { layoutAnswer } = vi.hoisted(() => ({
   layoutAnswer: { value: { layout_mode: 'side-dock' } }
@@ -20,12 +21,12 @@ vi.mock('gsap', () => ({ gsap: { fromTo: vi.fn(), to: vi.fn() } }))
 
 const SkeletonStub = defineComponent({
   name: 'CardGridSkeleton',
-  setup: () => () => h('div', { 'data-testid': 'card-grid-skeleton-stub' })
+  setup: () => slotStub('card-grid-skeleton-stub')
 })
 
 const DropdownButtonStub = defineComponent({
   name: 'UiDropdownButton',
-  setup: () => () => h('div', { 'data-testid': 'ui-dropdown-button-stub' })
+  setup: () => slotStub('ui-dropdown-button-stub')
 })
 
 const CONTENT_MSM = 720

@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { h } from 'vue'
 import DashboardSection from '@/views/dashboard/dashboard-section.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 function mountSection(props, slots) {
   return shallowMount(DashboardSection, { props, slots })
@@ -18,7 +19,7 @@ describe('DashboardSection — default slot', () => {
   test('renders default slot content inside the content area', () => {
     const wrapper = mountSection(
       { label: 'All Decks' },
-      { default: () => h('div', { 'data-testid': 'stub-content' }, 'content') }
+      { default: slotStub('stub-content', 'content') }
     )
     expect(
       wrapper
@@ -58,7 +59,7 @@ describe('DashboardSection — subheader slot', () => {
   test('renders the subheader wrapper with slot content when the subheader slot is provided', () => {
     const wrapper = mountSection(
       { label: 'All Decks' },
-      { subheader: () => h('div', { 'data-testid': 'stub-subheader' }, 'filters') }
+      { subheader: slotStub('stub-subheader', 'filters') }
     )
     const subheader = wrapper.find('[data-testid="dashboard-section__subheader"]')
     expect(subheader.exists()).toBe(true)

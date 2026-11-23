@@ -2,6 +2,7 @@ import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { h } from 'vue'
 import DialogCardBody from '@/components/layout-kit/dialog-card/dialog-card-body.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -15,7 +16,7 @@ function mountBody(props = {}) {
   const wrapper = mount(DialogCardBody, {
     props,
     attachTo: document.body,
-    slots: { default: () => h('div', { 'data-testid': 'body-content' }, 'content') }
+    slots: { default: slotStub('body-content', 'content') }
   })
   mounted.push(wrapper)
   return wrapper

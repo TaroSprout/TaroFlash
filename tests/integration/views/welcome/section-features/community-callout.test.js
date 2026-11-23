@@ -36,14 +36,13 @@ const UiButtonStub = defineComponent({
 const UiImageStub = defineComponent({
   name: 'UiImage',
   props: ['src', 'size'],
-  setup() {
-    return () => h('img', { 'data-testid': 'community-callout__image' })
-  }
+  setup: () => slotStub('community-callout__image', undefined, 'img')
 })
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
 import CommunityCallout from '@/views/welcome/section-features/community-callout.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Mount helper ───────────────────────────────────────────────────────────────
 

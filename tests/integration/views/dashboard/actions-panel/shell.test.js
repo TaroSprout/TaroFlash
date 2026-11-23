@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { h } from 'vue'
 import DashboardActionsPanelShell from '@/views/dashboard/actions-panel/shell.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 function mountShell(props, slots) {
   return mount(DashboardActionsPanelShell, { props, slots })
@@ -9,21 +10,18 @@ function mountShell(props, slots) {
 
 describe('DashboardActionsPanelShell (views/dashboard/actions-panel/shell.vue)', () => {
   test('renders the polaroid slot content', () => {
-    const wrapper = mountShell(
-      {},
-      { polaroid: () => h('div', { 'data-testid': 'polaroid-content' }) }
-    )
+    const wrapper = mountShell({}, { polaroid: slotStub('polaroid-content') })
     expect(wrapper.find('[data-testid="polaroid-content"]').exists()).toBe(true)
   })
 
   test('renders the header slot content inside the header wrapper', () => {
-    const wrapper = mountShell({}, { header: () => h('div', { 'data-testid': 'header-content' }) })
+    const wrapper = mountShell({}, { header: slotStub('header-content') })
     const header = wrapper.find('[data-testid="dashboard-actions-panel-shell__header"]')
     expect(header.find('[data-testid="header-content"]').exists()).toBe(true)
   })
 
   test('renders the body slot content inside the body wrapper', () => {
-    const wrapper = mountShell({}, { body: () => h('div', { 'data-testid': 'body-content' }) })
+    const wrapper = mountShell({}, { body: slotStub('body-content') })
     const body = wrapper.find('[data-testid="dashboard-actions-panel-shell__body"]')
     expect(body.find('[data-testid="body-content"]').exists()).toBe(true)
   })

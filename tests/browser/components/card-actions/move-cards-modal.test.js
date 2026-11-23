@@ -88,9 +88,7 @@ const CardStub = defineComponent({
     // string-array prop declaration with.
     shimmer: { type: Boolean }
   },
-  setup() {
-    return () => h('div', { 'data-testid': 'card-stub' })
-  }
+  setup: () => slotStub('card-stub')
 })
 
 const UiRadioStub = defineComponent({
@@ -194,6 +192,7 @@ import MoveCardsModal from '@/components/card-actions/move-cards-modal.vue'
 import { useNoticeStore } from '@/stores/notice-store'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 function makeCard(overrides = {}) {
   return card.one({ overrides })

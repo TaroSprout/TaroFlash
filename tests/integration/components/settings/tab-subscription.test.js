@@ -71,16 +71,12 @@ vi.mock('@/composables/billing/subscription-labels', async () => {
 const PlanSectionStub = defineComponent({
   name: 'PlanSection',
   props: ['subscriptionQuery'],
-  setup() {
-    return () => h('div', { 'data-testid': 'plan-section-stub' })
-  }
+  setup: () => slotStub('plan-section-stub')
 })
 
 const PaymentMethodsSectionStub = defineComponent({
   name: 'PaymentMethodsSection',
-  setup() {
-    return () => h('div', { 'data-testid': 'payment-methods-section-stub' })
-  }
+  setup: () => slotStub('payment-methods-section-stub')
 })
 
 const SectionListStub = defineComponent({
@@ -92,6 +88,7 @@ const SectionListStub = defineComponent({
 })
 
 import TabSubscription from '@/views/settings/tab-subscription/index.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Factory ───────────────────────────────────────────────────────────────────
 

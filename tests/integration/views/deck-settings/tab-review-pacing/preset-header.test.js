@@ -1,9 +1,10 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, ref } from 'vue'
 import { pacingFieldsKey } from '@/views/deck-settings/tab-review-pacing/use-pacing-fields'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import PresetHeader from '@/views/deck-settings/tab-review-pacing/preset-header.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -19,7 +20,7 @@ vi.mock('@/utils/animations/fade', () => ({ fadeEnter: mockFadeEnter, fadeLeave:
 
 const PresetChipStub = defineComponent({
   name: 'PresetChip',
-  setup: () => () => h('div', { 'data-testid': 'preset-chip-stub' })
+  setup: () => slotStub('preset-chip-stub')
 })
 
 // ── Fixture ───────────────────────────────────────────────────────────────────

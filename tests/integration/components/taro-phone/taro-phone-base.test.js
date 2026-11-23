@@ -1,7 +1,8 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent } from 'vue'
 import TaroPhoneBase from '@/components/taro-phone/taro-phone-base.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
@@ -10,7 +11,7 @@ vi.mock('@/platform/media-query', () => ({
 
 const AppLauncherStub = defineComponent({
   name: 'AppLauncher',
-  setup: () => () => h('div', { 'data-testid': 'app-launcher-stub' })
+  setup: () => slotStub('app-launcher-stub')
 })
 
 function makeWrapper() {

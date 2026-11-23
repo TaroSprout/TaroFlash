@@ -1,16 +1,15 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent } from 'vue'
 import SessionStudying from '@/views/study-session/session-studying/index.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 // index.vue is a bare shell around card-stage — no rate() relay anymore.
 
 const CardStageStub = defineComponent({
   name: 'CardStage',
-  setup() {
-    return () => h('div', { 'data-testid': 'card-stage-stub' })
-  }
+  setup: () => slotStub('card-stage-stub')
 })
 
 function mountSessionStudying(stubs = { CardStage: CardStageStub }) {

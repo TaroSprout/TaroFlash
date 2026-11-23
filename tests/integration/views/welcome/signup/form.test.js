@@ -40,9 +40,7 @@ const UiInputStub = defineComponent({
 
 const UiDividerStub = defineComponent({
   name: 'UiDivider',
-  setup() {
-    return () => h('hr', { 'data-testid': 'divider-stub' })
-  }
+  setup: () => slotStub('divider-stub', undefined, 'hr')
 })
 
 const UiButtonStub = defineComponent({
@@ -63,6 +61,7 @@ const UiButtonStub = defineComponent({
 // ── Import ─────────────────────────────────────────────────────────────────────
 
 import SignupForm from '@/views/welcome/signup/form.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Mount helper ───────────────────────────────────────────────────────────────
 

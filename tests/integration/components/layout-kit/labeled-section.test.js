@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { h } from 'vue'
 import LabeledSection from '@/components/layout-kit/labeled-section.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 describe('LabeledSection', () => {
   test('renders the label and root testid', () => {
@@ -13,7 +14,7 @@ describe('LabeledSection', () => {
   test('renders default slot content', () => {
     const wrapper = shallowMount(LabeledSection, {
       props: { label: 'Cards' },
-      slots: { default: () => h('div', { 'data-testid': 'child' }) }
+      slots: { default: slotStub('child') }
     })
     expect(
       wrapper.find('[data-testid="labeled-section__content"] [data-testid="child"]').exists()
@@ -42,7 +43,7 @@ describe('LabeledSection', () => {
   test('renders actions slot beside the label when provided', () => {
     const wrapper = shallowMount(LabeledSection, {
       props: { label: 'Cards' },
-      slots: { actions: () => h('div', { 'data-testid': 'child' }) }
+      slots: { actions: slotStub('child') }
     })
     const actions = wrapper.find('[data-testid="labeled-section__actions"]')
     expect(actions.exists()).toBe(true)

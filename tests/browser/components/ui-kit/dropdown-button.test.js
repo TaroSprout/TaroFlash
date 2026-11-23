@@ -83,6 +83,7 @@ import UiDropdownButton from '@/components/ui-kit/dropdown-button/index.vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import { useOverlayStore } from '@/overlay/stack'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 let pinia
 let mounted = []
@@ -96,7 +97,7 @@ function mountDropdown(props = {}, { attrs = {}, slots = {} } = {}) {
   const wrapper = mount(UiDropdownButton, {
     props: { options: DEFAULT_OPTIONS, ...props },
     attrs,
-    slots: { default: slots.default ?? (() => 'Edit Cards') },
+    slots: { default: () => 'Edit Cards', ...slots },
     attachTo: document.body,
     global: { plugins: [pinia], stubs: GLOBAL_STUBS }
   })
@@ -739,17 +740,15 @@ describe('UiDropdownButton', () => {
 
   describe('#panel slot', () => {
     function mountDropdownWithPanel(panelContent = 'panel-content', props = {}) {
-      const wrapper = mount(UiDropdownButton, {
-        props: { ...props },
-        attachTo: document.body,
-        slots: {
-          default: () => 'Trigger Label',
-          panel: () => h('div', { 'data-testid': 'custom-panel' }, panelContent)
-        },
-        global: { plugins: [pinia], stubs: GLOBAL_STUBS }
-      })
-      mounted.push(wrapper)
-      return wrapper
+      return mountDropdown(
+        { options: undefined, ...props },
+        {
+          slots: {
+            default: () => 'Trigger Label',
+            panel: slotStub('custom-panel', panelContent)
+          }
+        }
+      )
     }
 
     test('with #panel slot: panel content appears inside dropdown-button__menu', async () => {

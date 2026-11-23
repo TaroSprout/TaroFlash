@@ -33,14 +33,13 @@ const UiTooltipStub = defineComponent({
 
 const LoginDialogueStub = defineComponent({
   name: 'LoginDialogue',
-  setup() {
-    return () => h('div', { 'data-testid': 'login-dialogue' })
-  }
+  setup: () => slotStub('login-dialogue')
 })
 
 // ── Import ─────────────────────────────────────────────────────────────────────
 
 import SplashNav from '@/views/welcome/splash/splash-nav.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Mount helper ───────────────────────────────────────────────────────────────
 

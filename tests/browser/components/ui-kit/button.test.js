@@ -41,6 +41,7 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 import { motionStoreStub } from '@tests/fixtures/motion'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import UiTooltip from '@/components/ui-kit/tooltip.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 function makeHandle() {
   let resolve_mark
@@ -537,10 +538,7 @@ describe('UiButton', () => {
     })
 
     test('trailing slot content is rendered inside ui-kit-button__trailing', () => {
-      const wrapper = mountButtonWithSlots(
-        {},
-        { trailing: () => h('span', { 'data-testid': 'caret' }, '▼') }
-      )
+      const wrapper = mountButtonWithSlots({}, { trailing: slotStub('caret', '▼', 'span') })
       const trailing = wrapper.find('[data-testid="ui-kit-button__trailing"]')
       expect(trailing.find('[data-testid="caret"]').exists()).toBe(true)
     })

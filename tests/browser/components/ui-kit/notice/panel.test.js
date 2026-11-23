@@ -60,9 +60,7 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => ({ factors: { duration
 const UiIconStub = defineComponent({
   name: 'UiIcon',
   props: ['src'],
-  setup() {
-    return () => h('div', { 'data-testid': 'ui-icon-stub' })
-  }
+  setup: () => slotStub('ui-icon-stub')
 })
 
 const UiButtonStub = defineComponent({
@@ -87,6 +85,7 @@ import { gsap } from 'gsap'
 import NoticePanel from '@/components/ui-kit/notice/panel.vue'
 import { useOverlayStore } from '@/overlay/stack'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 function makeNotice(overrides = {}) {
   return {

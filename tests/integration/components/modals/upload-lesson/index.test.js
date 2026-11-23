@@ -55,14 +55,13 @@ const ScriptSelectStub = defineComponent({
   name: 'ScriptSelect',
   props: ['modelValue'],
   emits: ['update:modelValue'],
-  setup() {
-    return () => h('div', { 'data-testid': 'script-select-stub' })
-  }
+  setup: () => slotStub('script-select-stub')
 })
 
 import UploadLesson from '@/views/audio-reader/upload-lesson-modal/index.vue'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { makeOverlayContext } from '@tests/fixtures/overlay'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

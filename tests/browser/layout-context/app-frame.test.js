@@ -9,6 +9,7 @@ import AppFrame from '@/layout-context/app-frame.vue'
 import { focusContentArea } from '@/layout-context/content-focus'
 import { measurementOf } from '@tests/helpers/layout-measurement'
 import { testidEl } from '@tests/helpers/testid-el'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 let wrapper
 let report
@@ -23,9 +24,9 @@ async function mountFrame(width, insets, extra_slots = {}) {
   wrapper = mount(AppFrame, {
     attachTo: document.body,
     slots: {
-      header: () => h('span', { 'data-testid': 'header-content' }),
-      default: () => h('span', { 'data-testid': 'main-content' }),
-      dock: () => h('span', { 'data-testid': 'dock-content' }),
+      header: slotStub('header-content', undefined, 'span'),
+      default: slotStub('main-content', undefined, 'span'),
+      dock: slotStub('dock-content', undefined, 'span'),
       ...extra_slots
     }
   })
@@ -91,7 +92,7 @@ describe('AppFrame', () => {
 
   test('renders the page-scroll slot inside the page scroll wrapper', async () => {
     await mountFrame(800, undefined, {
-      'page-scroll': () => h('span', { 'data-testid': 'page-scroll-content' })
+      'page-scroll': slotStub('page-scroll-content', undefined, 'span')
     })
 
     const region = wrapper.find('[data-testid="app-frame__page-scroll"]')

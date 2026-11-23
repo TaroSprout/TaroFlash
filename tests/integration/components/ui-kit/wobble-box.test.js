@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import UiWobbleBox from '@/components/ui-kit/wobble-box.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 function mountWobbleBox(props = {}, slotContent) {
   return mount(UiWobbleBox, {
@@ -22,7 +23,7 @@ describe('UiWobbleBox', () => {
 
   test('renders default slot content', () => {
     const wrapper = mount(UiWobbleBox, {
-      slots: { default: () => h('span', { 'data-testid': 'slot-child' }, 'hello') }
+      slots: { default: slotStub('slot-child', 'hello', 'span') }
     })
     expect(wrapper.find('[data-testid="slot-child"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="slot-child"]').text()).toBe('hello')

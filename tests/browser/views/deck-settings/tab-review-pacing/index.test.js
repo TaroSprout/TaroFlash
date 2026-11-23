@@ -47,10 +47,11 @@ const SchedulingSectionStub = defineComponent({
 })
 const DeckSaveButtonStub = defineComponent({
   name: 'DeckSaveButton',
-  setup: () => () => h('div', { 'data-testid': 'deck-save-button-stub' })
+  setup: () => slotStub('deck-save-button-stub')
 })
 
 import TabReviewPacing from '@/views/deck-settings/tab-review-pacing/index.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 

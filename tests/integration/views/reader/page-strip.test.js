@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount, shallowMount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, onMounted, ref } from 'vue'
 import PageStrip from '@/views/reader/page-strip.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 const { mockUsePageStrip, captured } = vi.hoisted(() => ({
   mockUsePageStrip: vi.fn(),
@@ -76,7 +77,7 @@ describe('PageStrip', () => {
         position: 30
       },
       slots: {
-        default: (props) => h('div', { 'data-testid': 'slot-content' }, String(props.pageIndex))
+        default: slotStub('slot-content', (props) => String(props.pageIndex))
       }
     })
 

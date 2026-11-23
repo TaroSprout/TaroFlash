@@ -6,6 +6,7 @@ import { h, nextTick } from 'vue'
 import { createLayoutContext } from '@/layout-context/context'
 import AppFrame from '@/layout-context/app-frame.vue'
 import DashboardShell from '@/views/dashboard/dashboard-shell.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 let wrapper
 let host
@@ -32,7 +33,7 @@ async function mountShellInFrame(width, viewport_width = width) {
     slots: {
       default: () =>
         h(DashboardShell, null, {
-          right: () => h('div', { 'data-testid': 'bleed-row', class: 'edge-bleed' })
+          right: slotStub('bleed-row', undefined, 'div', { class: 'edge-bleed' })
         })
     }
   })
@@ -51,19 +52,19 @@ function mountShell(slots) {
 
 describe('DashboardShell (views/dashboard/dashboard-shell.vue)', () => {
   test('renders the left slot content inside the left column', () => {
-    wrapper = mountShell({ left: () => h('div', { 'data-testid': 'left-content' }) })
+    wrapper = mountShell({ left: slotStub('left-content') })
     const left_column = wrapper.find('[data-testid="dashboard-shell__left-column"]')
     expect(left_column.find('[data-testid="left-content"]').exists()).toBe(true)
   })
 
   test('renders the right slot content inside the right column', () => {
-    wrapper = mountShell({ right: () => h('div', { 'data-testid': 'right-content' }) })
+    wrapper = mountShell({ right: slotStub('right-content') })
     const right_column = wrapper.find('[data-testid="dashboard-shell__right-column"]')
     expect(right_column.find('[data-testid="right-content"]').exists()).toBe(true)
   })
 
   test('left slot content does not leak into the right column', () => {
-    wrapper = mountShell({ left: () => h('div', { 'data-testid': 'left-content' }) })
+    wrapper = mountShell({ left: slotStub('left-content') })
     const right_column = wrapper.find('[data-testid="dashboard-shell__right-column"]')
     expect(right_column.find('[data-testid="left-content"]').exists()).toBe(false)
   })

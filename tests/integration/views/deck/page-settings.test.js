@@ -35,13 +35,14 @@ const UiButtonStub = defineComponent({
 
 const PageSettingsPanelStub = defineComponent({
   name: 'PageSettingsPanel',
-  setup: () => () => h('div', { 'data-testid': 'page-settings-panel-stub' })
+  setup: () => slotStub('page-settings-panel-stub')
 })
 
 import PageSettings from '@/views/deck/page-settings.vue'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { useOverlayStore } from '@/overlay/stack'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 let pinia
 let mounted = []

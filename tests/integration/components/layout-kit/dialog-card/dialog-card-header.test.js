@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { h } from 'vue'
 import DialogCardHeader from '@/components/layout-kit/dialog-card/dialog-card-header.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -57,7 +58,7 @@ describe('DialogCardHeader', () => {
   })
 
   test('renders the end slot content', () => {
-    const wrapper = mountHeader({}, { end: () => h('button', { 'data-testid': 'end-btn' }) })
+    const wrapper = mountHeader({}, { end: slotStub('end-btn', undefined, 'button') })
     expect(
       wrapper.find('[data-testid="dialog-card-header__end"] [data-testid="end-btn"]').exists()
     ).toBe(true)
@@ -72,7 +73,7 @@ describe('DialogCardHeader', () => {
   // ── after slot ────────────────────────────────────────────────
 
   test('renders the after slot content when provided', () => {
-    const wrapper = mountHeader({}, { after: () => h('div', { 'data-testid': 'after-content' }) })
+    const wrapper = mountHeader({}, { after: slotStub('after-content') })
     expect(
       wrapper
         .find('[data-testid="dialog-card-header__after"] [data-testid="after-content"]')
@@ -86,14 +87,14 @@ describe('DialogCardHeader', () => {
   })
 
   test('the after wrapper is relative, so an absolutely-positioned child anchors to it', () => {
-    const wrapper = mountHeader({}, { after: () => h('div', { 'data-testid': 'after-content' }) })
+    const wrapper = mountHeader({}, { after: slotStub('after-content') })
     expect(wrapper.find('[data-testid="dialog-card-header__after"]').classes()).toContain(
       'relative'
     )
   })
 
   test('the after wrapper caps and centres its content to --content-grid-max-width', () => {
-    const wrapper = mountHeader({}, { after: () => h('div', { 'data-testid': 'after-content' }) })
+    const wrapper = mountHeader({}, { after: slotStub('after-content') })
     const classes = wrapper.find('[data-testid="dialog-card-header__after"]').classes()
     expect(classes).toContain('max-w-(--content-grid-max-width)')
     expect(classes).toContain('mx-auto')

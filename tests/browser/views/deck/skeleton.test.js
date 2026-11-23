@@ -1,8 +1,9 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent } from 'vue'
 import DeckSkeleton from '@/views/deck/skeleton.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 vi.mock('gsap', () => ({ gsap: { fromTo: vi.fn(), to: vi.fn() } }))
 
@@ -10,12 +11,12 @@ vi.mock('gsap', () => ({ gsap: { fromTo: vi.fn(), to: vi.fn() } }))
 
 const DeckHeroSkeletonStub = defineComponent({
   name: 'DeckHeroSkeleton',
-  setup: () => () => h('div', { 'data-testid': 'deck-hero-skeleton-stub' })
+  setup: () => slotStub('deck-hero-skeleton-stub')
 })
 
 const CardGridSkeletonStub = defineComponent({
   name: 'CardGridSkeleton',
-  setup: () => () => h('div', { 'data-testid': 'card-grid-skeleton-stub' })
+  setup: () => slotStub('card-grid-skeleton-stub')
 })
 
 function mountSkeleton() {

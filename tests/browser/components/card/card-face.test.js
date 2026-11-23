@@ -3,12 +3,13 @@ import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import CardFace from '@/components/card/card-face.vue'
 import { cardTextScale } from '@/utils/card/text-scale'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // TextEditor stub — no real rendering needed; just suppresses warnings
 const TextEditorStub = defineComponent({
   name: 'TextEditor',
   props: ['content', 'attributes', 'disabled'],
-  setup: () => () => h('div', { 'data-testid': 'text-editor-stub' })
+  setup: () => slotStub('text-editor-stub')
 })
 
 vi.mock('gsap', () => ({ gsap: { fromTo: vi.fn(), to: vi.fn() } }))

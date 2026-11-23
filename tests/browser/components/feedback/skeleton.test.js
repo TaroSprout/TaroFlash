@@ -1,11 +1,12 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { mount, shallowMount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent } from 'vue'
 import { mountWith } from '@tests/helpers/mount'
 import FeedbackSkeleton from '@/components/feedback/skeleton.vue'
 import FeedbackCard from '@/components/feedback/feedback-card.vue'
 import MemberPolaroid from '@/components/member/member-polaroid.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Mocks (FeedbackCard's own dependencies, so its real polaroid row renders) ──
 
@@ -21,16 +22,14 @@ vi.mock('@/stores/notice-store', () => ({
 
 const UiBurstStub = defineComponent({
   name: 'UiBurst',
-  setup() {
-    return () => h('div', { 'data-testid': 'ui-burst-stub' })
-  }
+  setup: () => slotStub('ui-burst-stub')
 })
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const AvatarImageStub = defineComponent({
   name: 'AvatarImage',
-  setup: () => () => h('div', { 'data-testid': 'avatar-image-stub' })
+  setup: () => slotStub('avatar-image-stub')
 })
 
 function mountFeedbackCardRow() {

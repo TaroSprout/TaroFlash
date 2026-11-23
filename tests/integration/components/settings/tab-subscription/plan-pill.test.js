@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { h } from 'vue'
 import PlanPill from '@/views/settings/tab-subscription/plan-pill.vue'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 function makePlanPill(props = {}, slots = {}) {
   return shallowMount(PlanPill, {
@@ -53,7 +54,7 @@ describe('plan-pill — loaded state', () => {
   test('renders the actions slot when not loading', () => {
     const wrapper = makePlanPill(
       { name: 'Builder', loading: false },
-      { actions: () => h('button', { 'data-testid': 'actions-slot-content' }, 'Cancel') }
+      { actions: slotStub('actions-slot-content', 'Cancel', 'button') }
     )
     expect(wrapper.find('[data-testid="plan-pill__actions"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="actions-slot-content"]').exists()).toBe(true)
@@ -76,7 +77,7 @@ describe('plan-pill — loading state', () => {
   test('suppresses the actions slot when loading=true', () => {
     const wrapper = makePlanPill(
       { name: 'Builder', loading: true },
-      { actions: () => h('button', { 'data-testid': 'actions-slot-content' }, 'Cancel') }
+      { actions: slotStub('actions-slot-content', 'Cancel', 'button') }
     )
     expect(wrapper.find('[data-testid="plan-pill__actions"]').exists()).toBe(false)
   })

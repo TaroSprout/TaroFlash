@@ -5,6 +5,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, nextTick, reactive, ref } from 'vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
 import { useAnchoredPlacement } from '@/overlay/placement/anchored'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 let wrappers = []
 let anchors = []
@@ -35,7 +36,7 @@ function mountWithFrame(
         h(
           'div',
           { ref: (el) => (floating.value = el), style: placement_result.style.value },
-          h(UiPopover, props, slots ?? { default: () => h('span', { 'data-testid': 'content' }) })
+          h(UiPopover, props, slots ?? { default: slotStub('content', undefined, 'span') })
         )
     }
   })
@@ -58,7 +59,7 @@ afterEach(() => {
 
 describe('UiPopover content', () => {
   test('renders the default slot', () => {
-    const wrapper = mountBare({}, { default: () => h('span', { 'data-testid': 'content' }) })
+    const wrapper = mountBare({}, { default: slotStub('content', undefined, 'span') })
 
     expect(wrapper.find('[data-testid="content"]').exists()).toBe(true)
   })
@@ -71,10 +72,7 @@ describe('UiPopover content', () => {
   })
 
   test('the arrow slot replaces the default triangle and receives the side', () => {
-    const wrapper = mountBare(
-      {},
-      { arrow: ({ side }) => h('i', { 'data-testid': 'custom-arrow' }, side) }
-    )
+    const wrapper = mountBare({}, { arrow: slotStub('custom-arrow', ({ side }) => side, 'i') })
 
     expect(wrapper.find('[data-testid="custom-arrow"]').text()).toBe('top')
   })

@@ -4,6 +4,7 @@ import { mountInHost } from '@tests/helpers/mount-in-host'
 import { h } from 'vue'
 import SidebarLayout from '@/components/layout-kit/sidebar-layout.vue'
 import { computedStyleOf } from '@tests/helpers/computed-style'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 let host
 let wrapper
@@ -13,8 +14,8 @@ function mountLayout(content_width) {
     host_style: `width: ${content_width}px`,
     host_data: { layoutMode: 'desktop', column: 'content' },
     slots: {
-      sidebar: () => h('div', { 'data-testid': 'sidebar-content' }),
-      main: () => h('div', { 'data-testid': 'main-content' })
+      sidebar: slotStub('sidebar-content'),
+      main: slotStub('main-content')
     }
   }))
 }

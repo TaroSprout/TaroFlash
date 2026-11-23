@@ -36,9 +36,9 @@ vi.mock('@/utils/animations/deck-view/card-overlay', () => ({
 // Panes in DECK_MODES are plain synchronous components; mock the whole
 // registry with synchronous stubs so shallowMount can find them by name.
 vi.mock('@/views/deck/modes.ts', async () => {
-  const { defineComponent, h } = await import('vue')
-  const makePane = (name, testid) =>
-    defineComponent({ name, setup: () => () => h('div', { 'data-testid': testid }) })
+  const { defineComponent } = await import('vue')
+  const { slotStub } = await import('@tests/helpers/slot-stub')
+  const makePane = (name, testid) => defineComponent({ name, setup: () => slotStub(testid) })
   const CardGrid = makePane('CardGrid', 'card-grid-stub')
   const CardEditor = makePane('CardEditor', 'card-editor-stub')
   const CardImportPane = makePane('CardImportPane', 'card-import-pane-stub')

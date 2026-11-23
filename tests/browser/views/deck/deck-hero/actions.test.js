@@ -94,12 +94,12 @@ const StudyButtonStub = defineComponent({
 
 const PageSettingsStub = defineComponent({
   name: 'PageSettings',
-  setup: () => () => h('div', { 'data-testid': 'page-settings-stub' })
+  setup: () => slotStub('page-settings-stub')
 })
 
 const SearchBarStub = defineComponent({
   name: 'SearchBar',
-  setup: () => () => h('div', { 'data-testid': 'search-bar-stub' })
+  setup: () => slotStub('search-bar-stub')
 })
 
 import UiButton from '@/components/ui-kit/button/index.vue'
@@ -109,6 +109,7 @@ import { cardEditorKey } from '@/views/deck/composables/list-controller'
 import { cardSearchKey } from '@/views/deck/composables/card-search'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
 import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-editor'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 function makeEditor({ onSelectCard = vi.fn(), onExportCards = vi.fn(), newCard = vi.fn() } = {}) {
   return {

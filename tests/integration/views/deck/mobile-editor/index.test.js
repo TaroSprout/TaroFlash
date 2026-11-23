@@ -6,6 +6,7 @@ import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-
 import { resetViewport, setViewport } from '@tests/helpers/viewport'
 import OverlayHost from '@/overlay/host.vue'
 import { useMobileCardEditor } from '@/views/deck/mobile-editor/use-mobile-card-editor'
+import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -42,9 +43,7 @@ const FaceEditorStub = defineComponent({
 const UiDropdownButtonStub = defineComponent({
   name: 'UiDropdownButton',
   props: ['options'],
-  setup() {
-    return () => h('div', { 'data-testid': 'mobile-card-editor__menu-stub' })
-  }
+  setup: () => slotStub('mobile-card-editor__menu-stub')
 })
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

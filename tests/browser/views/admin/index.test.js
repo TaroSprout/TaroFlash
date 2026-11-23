@@ -14,41 +14,45 @@ vi.mock('@/composables/can', () => ({
 }))
 
 vi.mock('@/views/admin/feedback-page/index.vue', async () => {
-  const { defineComponent, h } = await import('vue')
+  const { defineComponent } = await import('vue')
+  const { slotStub } = await import('@tests/helpers/slot-stub')
   return {
     default: defineComponent({
       name: 'FeedbackPage',
-      setup: () => () => h('div', { 'data-testid': 'feedback-page-stub' })
+      setup: () => slotStub('feedback-page-stub')
     })
   }
 })
 
 vi.mock('@/views/admin/color-page/palette-page.vue', async () => {
-  const { defineComponent, h } = await import('vue')
+  const { defineComponent } = await import('vue')
+  const { slotStub } = await import('@tests/helpers/slot-stub')
   return {
     default: defineComponent({
       name: 'PalettePage',
-      setup: () => () => h('div', { 'data-testid': 'palette-page-stub' })
+      setup: () => slotStub('palette-page-stub')
     })
   }
 })
 
 vi.mock('@/views/admin/color-page/roles-page.vue', async () => {
-  const { defineComponent, h } = await import('vue')
+  const { defineComponent } = await import('vue')
+  const { slotStub } = await import('@tests/helpers/slot-stub')
   return {
     default: defineComponent({
       name: 'RolesPage',
-      setup: () => () => h('div', { 'data-testid': 'roles-page-stub' })
+      setup: () => slotStub('roles-page-stub')
     })
   }
 })
 
 vi.mock('@/views/admin/capabilities-page/index.vue', async () => {
-  const { defineComponent, h } = await import('vue')
+  const { defineComponent } = await import('vue')
+  const { slotStub } = await import('@tests/helpers/slot-stub')
   return {
     default: defineComponent({
       name: 'CapabilitiesPage',
-      setup: () => () => h('div', { 'data-testid': 'capabilities-page-stub' })
+      setup: () => slotStub('capabilities-page-stub')
     })
   }
 })
