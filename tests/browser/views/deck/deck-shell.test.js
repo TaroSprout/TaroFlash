@@ -1,6 +1,6 @@
 import '@/styles/main.css'
 import { describe, test, expect, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
+import { mountInHost } from '@tests/helpers/mount-in-host'
 import { h } from 'vue'
 import DeckShell from '@/views/deck/deck-shell.vue'
 import { computedStyleOf } from '@tests/helpers/computed-style'
@@ -8,19 +8,20 @@ import { computedStyleOf } from '@tests/helpers/computed-style'
 let host
 let wrapper
 
+const SLOT_TESTIDS = { hero: 'hero-content', main: 'main-content' }
+
 function mountShell(layout_mode, content_width = 600) {
-  host = document.createElement('div')
-  host.dataset.layoutMode = layout_mode
-  host.dataset.column = 'content'
-  host.style.width = `${content_width}px`
-  document.body.appendChild(host)
-  wrapper = mount(DeckShell, {
-    attachTo: host,
-    slots: {
-      hero: () => h('div', { 'data-testid': 'hero-content' }),
-      main: () => h('div', { 'data-testid': 'main-content' })
-    }
-  })
+  const slots = Object.fromEntries(
+    Object.entries(SLOT_TESTIDS).map(([name, testid]) => [
+      name,
+      () => h('div', { 'data-testid': testid })
+    ])
+  )
+  ;({ wrapper, host } = mountInHost(DeckShell, {
+    host_style: `width: ${content_width}px`,
+    host_data: { layoutMode: layout_mode, column: 'content' },
+    slots
+  }))
   return computedStyleOf(wrapper, 'deck-shell')
 }
 

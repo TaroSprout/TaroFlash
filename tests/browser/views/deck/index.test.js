@@ -132,6 +132,8 @@ vi.mock('@/views/deck/mobile-editor/use-mobile-card-editor', () => ({
 }))
 
 import { slotOfKind } from '@tests/helpers/dock-slots'
+import { attachHost } from '@tests/helpers/mount-in-host'
+import { computedStyleOf } from '@tests/helpers/computed-style'
 import DeckView from '@/views/deck/deck-view.vue'
 
 const DeckShellStub = defineComponent({
@@ -267,17 +269,16 @@ const HEADER_GAP = 24
 let attached_host
 
 function attachedHost(layout_mode = 'desktop') {
-  attached_host = document.createElement('div')
-  attached_host.dataset.layoutMode = layout_mode
-  attached_host.dataset.column = 'content'
-  attached_host.style.setProperty('--header-height', `${HEADER_HEIGHT}px`)
-  document.body.appendChild(attached_host)
+  attached_host = attachHost({
+    host_style: `--header-height: ${HEADER_HEIGHT}px`,
+    host_data: { layoutMode: layout_mode, column: 'content' }
+  })
 
   return attached_host
 }
 
 function mainHeight(wrapper) {
-  return getComputedStyle(wrapper.find('[data-testid="deck-view__main"]').element).height
+  return computedStyleOf(wrapper, 'deck-view__main').height
 }
 
 function viewportFillHeight() {

@@ -6,6 +6,7 @@ import NavBar from '@/views/app-shell/nav-bar/index.vue'
 import BackKey from '@/components/dock/back-key.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import '@/styles/main.css'
+import { testidEl } from '@tests/helpers/testid-el'
 
 const { mockSetStatusBarText, answer, resolved, route } = await vi.hoisted(async () => {
   const { shallowRef, reactive } = await import('vue')
@@ -50,7 +51,7 @@ function mountNavBar(frame_attrs = {}) {
 
 const backKey = () => wrapper.findComponent(BackKey)
 const lockup = () => wrapper.get('[data-testid="nav-bar__logo-lockup"]').element
-const barWidth = () => wrapper.get('[data-testid="nav-bar"]').element.getBoundingClientRect().width
+const barWidth = () => testidEl(wrapper, 'nav-bar').element.getBoundingClientRect().width
 const contentCentre = (content_start, lane_clear) => (content_start + barWidth() - lane_clear) / 2
 
 beforeEach(() => {
