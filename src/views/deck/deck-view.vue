@@ -142,7 +142,7 @@ watch(deck_query.error, (err) => {
     <deck-shell>
       <template #hero>
         <deck-hero
-          class="relative z-30 desktop:sticky desktop:top-[calc(var(--header-height)+--spacing(6))]"
+          class="relative z-30 side-dock:ml-(--content-padding) desktop:sticky desktop:top-[calc(var(--header-height)+--spacing(6))]"
           :deck="deck!"
           :image-url="image_url"
           :hide-actions="view_state === 'empty'"
