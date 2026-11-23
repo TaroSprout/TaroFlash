@@ -3,78 +3,26 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DashboardActionsPanelShell from './shell.vue'
 import { MemberPolaroid, memberCoverBindings } from '@/components/member'
-import UiOptionsPanel, { type OptionsPanelEntry } from '@/components/ui-kit/options-panel/index.vue'
-import UiButton from '@/components/ui-kit/button/index.vue'
+import FieldRow from '@/components/layout-kit/field-row.vue'
 import { useMemberStore } from '@/stores/member'
 import { openModal } from '@/overlay'
-import { useNewDeckAction } from '../composables/new-deck-action'
-import { useLayoutContext } from '@/layout-context'
 import { totalDueCardCount } from '@/utils/deck/due'
 
 type DashboardActionsPanelProps = {
   due_decks: Deck[]
-  editing_decks?: boolean
-  has_decks?: boolean
+  deck_count: number
 }
 
-const {
-  due_decks,
-  editing_decks = false,
-  has_decks = false
-} = defineProps<DashboardActionsPanelProps>()
-
-const emit = defineEmits<{
-  'toggle-edit-decks': []
-}>()
+const { due_decks, deck_count } = defineProps<DashboardActionsPanelProps>()
 
 const { t } = useI18n()
 const member_store = useMemberStore()
-const { creating_deck, createNewDeck } = useNewDeckAction()
-const { answer } = useLayoutContext()
-
-const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
 
 const root_bindings = computed(() => memberCoverBindings(member_store.cover))
 const due_card_count = computed(() => totalDueCardCount(due_decks))
 
-const deck_entries = computed<OptionsPanelEntry[]>(() => [
-  {
-    value: 'new-deck',
-    label: t('dashboard.actions-panel.new-deck-label'),
-    trailingIcon: 'card-add',
-    disabled: creating_deck.value || editing_decks
-  },
-  {
-    value: 'edit-decks',
-    label: editing_decks
-      ? t('dashboard.actions-panel.done-editing-label')
-      : t('dashboard.actions-panel.edit-decks-label'),
-    trailingIcon: editing_decks ? 'stop' : 'pencil',
-    selected: editing_decks,
-    selectedPalette: 'yellow',
-    disabled: !editing_decks && !has_decks
-  }
-])
-
-function onStudyAll() {
-  const deck_ids = due_decks.map((deck) => deck.id)
-
-  openModal('study-session', { deck_ids })
-}
-
 function onOpenSettings() {
   openModal('settings')
-}
-
-async function onSelect(value: string) {
-  if (value === 'edit-decks') {
-    emit('toggle-edit-decks')
-    return
-  }
-
-  if (value !== 'new-deck' || creating_deck.value || editing_decks) return
-
-  await createNewDeck()
 }
 </script>
 
@@ -92,14 +40,14 @@ async function onSelect(value: string) {
         v-sfx="{ hover: 'ui.hover' }"
         @click="onOpenSettings"
       >
-        <member-polaroid :avatar="member_store.cover.avatar" interactive />
+        <member-polaroid :avatar="member_store.cover.avatar" size="sm" interactive />
       </div>
     </template>
 
     <template #header>
       <span
         data-testid="dashboard-actions-panel__header"
-        class="text-(--color-on-accent) block text-4xl font-semibold truncate"
+        class="text-(--color-on-accent) block text-3xl font-semibold truncate"
         :title="member_store.display_name || undefined"
       >
         {{ member_store.display_name || t('member-badge.name-placeholder') }}
@@ -107,30 +55,23 @@ async function onSelect(value: string) {
     </template>
 
     <template #body>
-      <ui-options-panel
-        v-if="is_desktop"
-        :entries="deck_entries"
-        size="lg"
-        data-testid="dashboard-actions-panel__deck-options"
-        @select="onSelect"
-      />
+      <div data-testid="dashboard-actions-panel__stats" class="flex flex-col gap-3 text-lg">
+        <field-row
+          data-testid="dashboard-actions-panel__deck-count"
+          icon="card-deck"
+          :label="t('dashboard.actions-panel.deck-count-label')"
+        >
+          <span class="text-ink text-2xl font-semibold">{{ deck_count }}</span>
+        </field-row>
 
-      <ui-button
-        v-if="is_desktop"
-        data-testid="dashboard-actions-panel__study-button"
-        size="xl"
-        icon-left="book-flip-page"
-        data-palette="brand"
-        full-width
-        :disabled="editing_decks || due_card_count === 0"
-        @press="onStudyAll"
-      >
-        {{
-          due_card_count === 0
-            ? t('dashboard.actions-panel.no-decks-due-label')
-            : t('dashboard.actions-panel.study-button', due_card_count)
-        }}
-      </ui-button>
+        <field-row
+          data-testid="dashboard-actions-panel__due-count"
+          icon="book-flip-page"
+          :label="t('dashboard.actions-panel.due-count-label')"
+        >
+          <span class="text-ink text-2xl font-semibold">{{ due_card_count }}</span>
+        </field-row>
+      </div>
     </template>
   </dashboard-actions-panel-shell>
 </template>
