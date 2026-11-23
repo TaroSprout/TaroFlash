@@ -7,6 +7,5 @@
   "src/views/deck/card-grid/delete-button.vue": 1,
   "src/views/deck/card-grid/scroll-grid.vue": 2,
   "src/views/deck/composables/editor-breakpoint-sync.ts": 1,
-  "src/views/deck/deck-hero/bulk-actions.vue": 1,
   "src/views/deck/search-bar.vue": 1
 }
