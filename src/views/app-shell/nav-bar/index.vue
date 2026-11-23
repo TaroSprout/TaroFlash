@@ -61,6 +61,10 @@ const back_key_look = computed(() =>
   translate: -50% -50%;
 }
 
+.layout-frame[data-layout-mode='side-dock'][data-dock-lane='app'] .nav-bar__leaf {
+  left: calc((var(--content-start) + 100% - var(--dock-lane-clear)) / 2);
+}
+
 .layout-frame[data-layout-mode='bottom-dock'] .nav-bar__back-key {
   position: absolute;
   left: calc(env(safe-area-inset-left) + 14px);
