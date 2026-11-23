@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
 import { mount, flushPromises } from '@vue/test-utils'
 import { userEvent } from 'vite-plus/test/browser'
+import { findByTestid } from '@tests/helpers/testid-el'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import SessionSettings from '@/views/study-session/session-settings/index.vue'
 
@@ -56,9 +57,7 @@ function mountSettings() {
 }
 
 function findOption(wrapper, label) {
-  return wrapper
-    .findAll('[data-testid="ui-option-group__option"]')
-    .find((el) => el.text() === label)
+  return findByTestid(wrapper, 'ui-option-group__option', (el) => el.text() === label)
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────

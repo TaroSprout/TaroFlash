@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { TransitionGroup, defineComponent, h, nextTick, ref } from 'vue'
 import { popDeckOut } from '@/utils/animations/deck-grid'
@@ -120,6 +120,10 @@ beforeEach(() => {
   creatingDeckRef.value = false
   createNewDeckMock.mockResolvedValue(undefined)
   reorderState.dragging_index.value = null
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('DeckGrid — renders one item per deck plus the new-deck-card last', () => {
@@ -286,7 +290,6 @@ describe('DeckGrid — reflow transition', () => {
     await nextTick()
 
     expect(moveClassOf(wrapper)).toBeUndefined()
-    vi.useRealTimers()
   })
 
   test('applies no move class for a same-length reorder (drag-drop resort)', async () => {

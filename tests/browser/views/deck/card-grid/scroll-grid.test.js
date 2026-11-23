@@ -3,6 +3,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { TransitionGroup, defineComponent, h, nextTick, ref } from 'vue'
 import { buildList } from '@tests/helpers/pluck'
+import { findByTestid } from '@tests/helpers/testid-el'
 
 // Wraps the real useWindowVirtualizer so existing tests keep exercising real
 // geometry, while exposing a spy on the returned virtualizer's `measure` so
@@ -133,9 +134,11 @@ function cards(n) {
 }
 
 function stubOf(wrapper, card_id) {
-  return wrapper
-    .findAll('[data-testid="grid-item-stub"]')
-    .find((stub) => stub.attributes('data-card-id') === String(card_id))
+  return findByTestid(
+    wrapper,
+    'grid-item-stub',
+    (stub) => stub.attributes('data-card-id') === String(card_id)
+  )
 }
 
 function itemOf(wrapper, card_id) {
@@ -187,6 +190,7 @@ describe('card-grid/scroll-grid', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     hosts.forEach((host) => host.remove())
     hosts = []
   })
@@ -358,7 +362,6 @@ describe('card-grid/scroll-grid', () => {
     })
 
     afterEach(() => {
-      vi.useRealTimers()
       window.ResizeObserver = RealResizeObserver
       body_resize_callback = undefined
     })
@@ -516,12 +519,6 @@ describe('card-grid/scroll-grid', () => {
     })
   })
 
-  // ── useReorderDrag options — real geometry/scroll closures ──
-  // The engine itself is mocked above (so pointerdown tests assert on wiring,
-  // not the engine's internals) — these tests invoke the captured option
-  // getters directly so the real count/enabled/topInset/maxScroll/geometry
-  // closures scroll-grid.vue builds are still exercised.
-
   // ── reflow transition ───────────────────────────────────────
   // A delete leaves a gap the survivors slide into. The very first delete
   // after a page load must slide exactly like every later one — the grid
@@ -555,27 +552,23 @@ describe('card-grid/scroll-grid', () => {
 
     test('the first delete after that load slides the survivors, same as every later one', async () => {
       vi.useFakeTimers()
-      try {
-        const search = makeSearch({ displayed_cards: [] })
-        const wrapper = mountScrollGrid(makeEditor(), makeShell(), search)
+      const search = makeSearch({ displayed_cards: [] })
+      const wrapper = mountScrollGrid(makeEditor(), makeShell(), search)
 
-        search.displayed_cards.value = cards(3)
-        await nextTick()
+      search.displayed_cards.value = cards(3)
+      await nextTick()
 
-        search.displayed_cards.value = cards(2)
-        await nextTick()
-        expect(moveClassOf(wrapper)).toBeTruthy()
+      search.displayed_cards.value = cards(2)
+      await nextTick()
+      expect(moveClassOf(wrapper)).toBeTruthy()
 
-        vi.advanceTimersByTime(GRID_REFLOW_DURATION)
-        await nextTick()
-        expect(moveClassOf(wrapper)).toBeUndefined()
+      vi.advanceTimersByTime(GRID_REFLOW_DURATION)
+      await nextTick()
+      expect(moveClassOf(wrapper)).toBeUndefined()
 
-        search.displayed_cards.value = cards(1)
-        await nextTick()
-        expect(moveClassOf(wrapper)).toBeTruthy()
-      } finally {
-        vi.useRealTimers()
-      }
+      search.displayed_cards.value = cards(1)
+      await nextTick()
+      expect(moveClassOf(wrapper)).toBeTruthy()
     })
 
     test('does not animate a same-length reorder (drag-drop resort)', async () => {
@@ -692,7 +685,7 @@ describe('card-grid/scroll-grid', () => {
       reorderDraggingIndex.value = 0
       await flushPromises()
       window.scrollTo(0, 6000)
-      await vi.waitFor(() => expect(stubOf(wrapper, 150)).toBeDefined())
+      await vi.waitFor(() => expect(stubOf(wrapper, 150)?.exists()).toBe(true))
 
       return wrapper
     }

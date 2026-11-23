@@ -8,7 +8,7 @@ const { measureColumnMock, width_state } = vi.hoisted(() => ({
 
 vi.mock('@/layout-context', () => ({ measureColumn: measureColumnMock }))
 
-import { useGridGeometry } from '@/composables/ui/grid-geometry'
+import { useGridGeometry, gridReorderGeometry } from '@/composables/ui/grid-geometry'
 
 let els = []
 
@@ -139,5 +139,40 @@ describe('useGridGeometry', () => {
 
     expect(measureColumnMock).toHaveBeenCalledOnce()
     expect(measureColumnMock.mock.calls[0][0].value).toBe(el.value)
+  })
+})
+
+describe('gridReorderGeometry', () => {
+  const geometry = () =>
+    gridReorderGeometry({ columns: ref(3), column_pitch: ref(110), row_pitch: ref(146) })
+
+  test('idealIndex stays put with no drag distance', () => {
+    expect(geometry().idealIndex(4, 0, 0)).toBe(4)
+  })
+
+  test('idealIndex moves a column per column pitch dragged', () => {
+    expect(geometry().idealIndex(3, 110, 0)).toBe(4)
+  })
+
+  test('idealIndex clamps to the first column at the left edge', () => {
+    expect(geometry().idealIndex(4, -1000, 0)).toBe(3)
+  })
+
+  test('idealIndex clamps to the last column at the right edge', () => {
+    expect(geometry().idealIndex(4, 1000, 0)).toBe(5)
+  })
+
+  test('idealIndex moves a row per row pitch dragged', () => {
+    expect(geometry().idealIndex(1, 0, 146)).toBe(4)
+    expect(geometry().idealIndex(4, 0, -146)).toBe(1)
+  })
+
+  test('position places an index by its column and row', () => {
+    expect(geometry().position(4)).toEqual({ x: 110, y: 146 })
+  })
+
+  test('position wraps to the next row after the last column', () => {
+    expect(geometry().position(2)).toEqual({ x: 220, y: 0 })
+    expect(geometry().position(3)).toEqual({ x: 0, y: 146 })
   })
 })

@@ -75,12 +75,13 @@ describe('useVirtualGrid', () => {
     expect(result.visible_items.value).toEqual([])
   })
 
-  test('a pinned index with no rendered rows detaches nothing', async () => {
-    const { result } = setup({ count: ref(0), pinned: ref(5) })
+  test('a pinned row that is the only rendered row stays attached', async () => {
+    const { result } = setup({ count: ref(3), pinned: ref(1) })
     await nextTick()
 
-    expect(result.visible_items.value).toEqual([])
-    expect(result.flow_first_row.value).toBeNull()
+    expect(indexes(result)).toEqual([0, 1, 2])
+    expect(result.visible_items.value.every((item) => !item.detached)).toBe(true)
+    expect(result.flow_first_row.value.index).toBe(0)
   })
 
   test('a detached last row holds only the remaining items', async () => {
@@ -96,6 +97,20 @@ describe('useVirtualGrid', () => {
     await nextTick()
 
     expect(result.grid_offset.value).toBe(0)
+  })
+
+  test('grid_offset is the first rendered row start relative to the scroll margin once scrolled', async () => {
+    const { result } = setup({ scroll_margin: ref(250) })
+    await nextTick()
+
+    window.scrollY = 1250
+    window.dispatchEvent(new Event('scroll'))
+    await nextTick()
+
+    const first = result.flow_first_row.value
+    expect(first.index).toBe(9)
+    expect(result.grid_offset.value).toBe(first.start - 250)
+    expect(result.grid_offset.value).toBe(900)
   })
 
   test('grid_offset is zero when there is nothing to render', async () => {
@@ -142,11 +157,20 @@ describe('useVirtualGrid', () => {
     expect(result.visible_items.value.some((item) => !item.detached)).toBe(true)
   })
 
-  test('the detached row is not used as the first flow row', async () => {
-    const { result } = setup({ pinned: ref(150) })
+  test('a detached row above the window is not used as the first flow row', async () => {
+    const { result } = setup({ pinned: ref(0) })
     await nextTick()
 
-    expect(result.flow_first_row.value.index).toBe(0)
+    window.scrollY = 5000
+    window.dispatchEvent(new Event('scroll'))
+    await nextTick()
+
+    const detached = result.visible_items.value.filter((item) => item.detached)
+    expect(pluck(detached, 'index')).toEqual([0, 1, 2])
+    expect(result.flow_first_row.value.index).toBeGreaterThan(0)
+    expect(result.visible_items.value.find((item) => !item.detached).index).toBe(
+      result.flow_first_row.value.index * 3
+    )
   })
 
   test('releasing the pinned item drops the detached row', async () => {

@@ -9,3 +9,7 @@ export function testidAll(wrapper, id) {
 export function testidNodes(wrapper, id) {
   return testidAll(wrapper, id).map((match) => match.element)
 }
+
+export function findByTestid(wrapper, id, predicate) {
+  return testidAll(wrapper, id).find(predicate)
+}
