@@ -210,7 +210,6 @@ describe('NavBar — logo placement', () => {
     (_label, extra) => {
       setMode('side-dock')
       mountNavBar({ 'data-layout-mode': 'side-dock', 'data-dock-lane': 'app', ...extra })
-      host.style.setProperty('--dock-lane-centre', '40px')
       const bar_width = wrapper.element.getBoundingClientRect().width
 
       expect(getComputedStyle(lockup()).position).toBe('absolute')
@@ -241,7 +240,6 @@ describe('NavBar — logo placement', () => {
       'data-top-status-bar': 'true',
       'data-camera-corner': 'top-left'
     })
-    host.style.setProperty('--dock-lane-centre', '40px')
     const bar_width = wrapper.element.getBoundingClientRect().width
 
     expect(parseFloat(getComputedStyle(lockup()).left)).toBeCloseTo(bar_width / 2, 0)
