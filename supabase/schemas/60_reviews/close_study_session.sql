@@ -69,7 +69,7 @@ BEGIN
           FROM public.paperclip_ledger pl
          WHERE pl.member_id = v_uid
            AND pl.source = 'session_base'
-           AND pl.occasion = p_session_id::text
+           AND pl.occasion = 'session:' || p_session_id::text
       ), 0) AS base_this,
       COALESCE((
         SELECT sum(pl.amount)

@@ -50,7 +50,7 @@ BEGIN
   END IF;
 
   IF v_base > 0 THEN
-    v_rewards := v_rewards || jsonb_build_object('kind', 'paperclips', 'amount', v_base, 'source', 'session_base', 'occasion', p_occasion_ref);
+    v_rewards := v_rewards || jsonb_build_object('kind', 'paperclips', 'amount', v_base, 'source', 'session_base', 'occasion', 'session:' || p_occasion_ref);
   END IF;
 
   IF v_bonus > 0 THEN

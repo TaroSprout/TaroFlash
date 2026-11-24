@@ -31,7 +31,7 @@ CREATE FUNCTION public.get_session_earnings(p_session_id uuid) RETURNS TABLE(bas
           FROM public.paperclip_ledger pl
          WHERE pl.member_id = public.active_member_id()
            AND pl.source = 'session_base'
-           AND pl.occasion = p_session_id::text
+           AND pl.occasion = 'session:' || p_session_id::text
       ), 0) AS base_this,
       COALESCE((
         SELECT sum(pl.amount)

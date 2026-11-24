@@ -316,7 +316,7 @@ BEGIN
           FROM public.paperclip_ledger pl
          WHERE pl.member_id = v_uid
            AND pl.source = 'session_base'
-           AND pl.occasion = p_session_id::text
+           AND pl.occasion = 'session:' || p_session_id::text
       ), 0) AS base_this,
       COALESCE((
         SELECT sum(pl.amount)
@@ -377,7 +377,7 @@ BEGIN
   END IF;
 
   IF v_base > 0 THEN
-    v_rewards := v_rewards || jsonb_build_object('kind', 'paperclips', 'amount', v_base, 'source', 'session_base', 'occasion', p_occasion_ref);
+    v_rewards := v_rewards || jsonb_build_object('kind', 'paperclips', 'amount', v_base, 'source', 'session_base', 'occasion', 'session:' || p_occasion_ref);
   END IF;
 
   IF v_bonus > 0 THEN
@@ -416,7 +416,7 @@ AS $function$
           FROM public.paperclip_ledger pl
          WHERE pl.member_id = public.active_member_id()
            AND pl.source = 'session_base'
-           AND pl.occasion = p_session_id::text
+           AND pl.occasion = 'session:' || p_session_id::text
       ), 0) AS base_this,
       COALESCE((
         SELECT sum(pl.amount)
@@ -497,7 +497,7 @@ grant all on function public.get_reward_bucket(p_bucket text) to authenticated;
 grant all on function public.get_reward_bucket(p_bucket text) to service_role;
 
 update public.paperclip_ledger pl
-   set occasion = case when pl.source = 'session_bonus' then 'session:' || mr.occasion_ref else mr.occasion_ref end
+   set occasion = case when pl.source in ('session_bonus', 'session_base') then 'session:' || mr.occasion_ref else mr.occasion_ref end
   from public.member_rewards mr
  where mr.id = pl.member_reward_id
    and mr.reward_rule_id is not null
