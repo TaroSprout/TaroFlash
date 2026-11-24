@@ -4,7 +4,7 @@
 -- Covers:
 --   • the per_card resolver's base = round(base_param * 1000 * correct_count)
 --   • the per_card resolver's bonus = floor(bonus_param * difficulty_factor) * 1000
---   • a bonus under one whole clip writes no session_bonus ledger row
+--   • a bonus under one whole clip writes no study.session_completion_bonus ledger row
 --   • crediting the same (member, rule, occasion-ref) twice pays once
 --   • counts whose resolved base and bonus are both 0 write neither a grant nor a ledger row
 --   • EXECUTE is service_role-only — anon/authenticated/PUBLIC are revoked
@@ -60,9 +60,9 @@ SELECT is_empty(
      WHERE mm.member_id = '51515151-5151-5151-5151-515151515151'::uuid
        AND mm.reward_rule_id = 900051
        AND mm.occasion_ref = 'occasion-base-only'
-       AND pl.source = 'session_bonus'
+       AND pl.source = 'study.session_completion_bonus'
   $$,
-  'a bonus under one whole clip writes no session_bonus ledger row'
+  'a bonus under one whole clip writes no study.session_completion_bonus ledger row'
 );
 
 
@@ -82,7 +82,7 @@ SELECT is(
     WHERE mm.member_id = '51515151-5151-5151-5151-515151515151'::uuid
       AND mm.reward_rule_id = 900051
       AND mm.occasion_ref = 'occasion-bonus'
-      AND pl.source = 'session_bonus'),
+      AND pl.source = 'study.session_completion_bonus'),
   1000::bigint,
   'the per_card resolver pays bonus = floor(0.2 * 5.5) * 1000 = 1000 thousandths'
 );
