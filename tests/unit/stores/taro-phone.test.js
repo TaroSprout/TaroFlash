@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
+import { flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { useTaroPhoneStore } from '@/stores/taro-phone'
 import { sessionEvents } from '@/stores/session'
@@ -8,17 +8,7 @@ import { sessionEvents } from '@/stores/session'
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
 
-function makeDeferredResult() {
-  let resolve
-  let reject
-  const result = new Promise((res, rej) => {
-    resolve = res
-    reject = rej
-  })
-  return { result, resolve, reject }
-}
-
-function boundStore(is_desktop = true) {
+function boundStore() {
   const store = useTaroPhoneStore()
   const is_open = ref(false)
   const popover = {
@@ -30,7 +20,7 @@ function boundStore(is_desktop = true) {
       is_open.value = false
     })
   }
-  store.bind({ popover, is_desktop: () => is_desktop })
+  store.bind({ popover })
   return { store, popover }
 }
 
@@ -53,13 +43,10 @@ describe('useTaroPhoneStore — unbound', () => {
     expect(store.is_open).toBe(false)
   })
 
-  test('openApp on an unbound store reopens nothing', async () => {
+  test('openApp on an unbound store stays closed', () => {
     const store = useTaroPhoneStore()
-    const deferred = makeDeferredResult()
 
-    store.openApp(deferred.result)
-    deferred.resolve(undefined)
-    await flushPromises()
+    store.openApp()
 
     expect(store.is_open).toBe(false)
   })
@@ -100,57 +87,14 @@ describe('useTaroPhoneStore — bind', () => {
 
 describe('useTaroPhoneStore — openApp', () => {
   test('closes the phone synchronously', () => {
-    const { store } = boundStore()
-    store.open()
-
-    store.openApp(makeDeferredResult().result)
-
-    expect(store.is_open).toBe(false)
-  })
-
-  test('reopens the phone once the app settles on desktop', async () => {
-    const { store } = boundStore(true)
-    store.open()
-    const deferred = makeDeferredResult()
-
-    store.openApp(deferred.result)
-    deferred.resolve(undefined)
-    await flushPromises()
-
-    expect(store.is_open).toBe(true)
-  })
-
-  test('does not reopen the phone off desktop', async () => {
-    const { store, popover } = boundStore(false)
-    store.open()
-    const deferred = makeDeferredResult()
-
-    store.openApp(deferred.result)
-    deferred.resolve(undefined)
-    await flushPromises()
-
-    expect(store.is_open).toBe(false)
-    expect(popover.open).toHaveBeenCalledOnce()
-  })
-
-  test('a stale second app settling does not reopen a phone the user closed', async () => {
     const { store, popover } = boundStore()
     store.open()
-    const first = makeDeferredResult()
-    const second = makeDeferredResult()
 
-    store.openApp(first.result)
-    store.openApp(second.result)
-    first.resolve(undefined)
-    await flushPromises()
-    expect(store.is_open).toBe(true)
+    store.openApp()
 
-    store.close()
-    second.resolve(undefined)
-    await flushPromises()
-
+    expect(popover.close).toHaveBeenCalledOnce()
+    expect(popover.open).toHaveBeenCalledOnce()
     expect(store.is_open).toBe(false)
-    expect(popover.open).toHaveBeenCalledTimes(2)
   })
 })
 
@@ -163,32 +107,15 @@ describe('useTaroPhoneStore — reset', () => {
 
     expect(store.is_open).toBe(false)
   })
-
-  test('cancels a pending reopen', async () => {
-    const { store } = boundStore()
-    store.open()
-    const deferred = makeDeferredResult()
-    store.openApp(deferred.result)
-
-    store.reset()
-    deferred.resolve(undefined)
-    await flushPromises()
-
-    expect(store.is_open).toBe(false)
-  })
 })
 
 describe('useTaroPhoneStore — session reset event', () => {
-  test('closes the phone quietly and cancels a pending reopen', async () => {
+  test('closes the phone quietly', () => {
     const { store } = boundStore()
     store.open()
-    const deferred = makeDeferredResult()
-    store.openApp(deferred.result)
     mockEmitSfx.mockClear()
 
     sessionEvents.reset.emit()
-    deferred.resolve(undefined)
-    await flushPromises()
 
     expect(store.is_open).toBe(false)
     expect(mockEmitSfx).not.toHaveBeenCalled()
@@ -248,22 +175,8 @@ describe('useTaroPhoneStore — sounds', () => {
     store.open()
     mockEmitSfx.mockClear()
 
-    store.openApp(makeDeferredResult().result)
+    store.openApp()
 
-    expect(mockEmitSfx).not.toHaveBeenCalled()
-  })
-
-  test('the reopen after an app is silent', async () => {
-    const { store } = boundStore()
-    store.open()
-    const deferred = makeDeferredResult()
-    store.openApp(deferred.result)
-    mockEmitSfx.mockClear()
-
-    deferred.resolve(undefined)
-    await flushPromises()
-
-    expect(store.is_open).toBe(true)
     expect(mockEmitSfx).not.toHaveBeenCalled()
   })
 

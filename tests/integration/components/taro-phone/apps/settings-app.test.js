@@ -22,13 +22,10 @@ vi.mock('@/overlay/modals', async (importOriginal) => ({
 
 describe('SettingsApp — openApp wiring', () => {
   test('pressing the app launches the settings modal through phone.openApp', async () => {
-    const modal_result = Promise.resolve(undefined)
-    mockSettingsModalOpen.mockReturnValueOnce(modal_result)
-
     const wrapper = mount(SettingsApp)
     await wrapper.find('[data-testid="phone-app"]').trigger('click')
 
     expect(mockSettingsModalOpen).toHaveBeenCalledExactlyOnceWith('settings')
-    expect(mockOpenApp).toHaveBeenCalledWith(modal_result)
+    expect(mockOpenApp).toHaveBeenCalledExactlyOnceWith()
   })
 })

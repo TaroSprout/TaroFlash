@@ -89,7 +89,7 @@ describe('TaroPhoneDockChip', () => {
   test('hides the small phone while the popover is open and shows it again once closed', async () => {
     mountChip()
     const popover = mountPopover()
-    useTaroPhoneStore().bind({ popover, is_desktop: () => false })
+    useTaroPhoneStore().bind({ popover })
     const phone = () => wrapper.findComponent(TaroPhoneSm)
 
     expect(phone().isVisible()).toBe(true)
