@@ -93,6 +93,7 @@ jobs:
           filters: |
             frontend:
               - 'src/**'
+              - 'shared/**'
               - 'public/**'
               - 'index.html'
               - 'package.json'
@@ -104,6 +105,7 @@ jobs:
               - 'supabase/migrations/**'
             functions:
               - 'supabase/functions/**'
+              - 'shared/**'
             config:
               - 'supabase/config.toml'
 
