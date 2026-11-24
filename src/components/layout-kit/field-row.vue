@@ -4,12 +4,13 @@ import UiIcon from '@/components/ui-kit/icon.vue'
 
 type FieldRowProps = {
   label: string
+  icon?: string
   tooltip?: string
   /** Stacks the label above the control below `md`, for wide controls that don't fit beside the label on narrow screens. */
   stack?: boolean
 }
 
-const { label, tooltip, stack = false } = defineProps<FieldRowProps>()
+const { label, icon, tooltip, stack = false } = defineProps<FieldRowProps>()
 
 defineSlots<{
   /** The row's control, right-aligned against the label. */
@@ -28,6 +29,7 @@ defineSlots<{
     "
   >
     <span data-testid="field-row__label" class="flex items-center gap-2 text-ink-muted">
+      <ui-icon v-if="icon" data-testid="field-row__icon" :src="icon" class="size-4 shrink-0" />
       {{ label }}
       <ui-tooltip
         v-if="tooltip"
