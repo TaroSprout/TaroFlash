@@ -1,0 +1,13 @@
+{
+  "src/api/billing/index.ts": 2,
+  "src/api/capabilities/index.ts": 2,
+  "src/api/cards/index.ts": 2,
+  "src/api/decks/index.ts": 2,
+  "src/api/feedback/index.ts": 2,
+  "src/api/lessons/index.ts": 2,
+  "src/api/media/index.ts": 1,
+  "src/api/members/index.ts": 2,
+  "src/api/review-pacing/index.ts": 2,
+  "src/api/reviews/index.ts": 1,
+  "src/api/rewards/index.ts": 1
+}

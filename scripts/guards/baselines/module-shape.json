@@ -1,0 +1,6 @@
+{
+  "src/views/admin": 2,
+  "src/views/study-session": 2,
+  "src/views/welcome": 2,
+  "supabase/functions/_shared": 2
+}
