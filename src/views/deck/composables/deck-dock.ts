@@ -82,7 +82,7 @@ export function useDeckDock(state: DeckDockState): void {
       kind: 'key',
       key: {
         icon: 'edit',
-        label: t('deck-view.actions.edit-cards'),
+        label: t('deck-view.dock.edit-label'),
         disabled: !state.has_cards.value,
         onPress: () => state.surface.startEditing()
       }

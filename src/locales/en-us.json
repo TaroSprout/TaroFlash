@@ -835,6 +835,7 @@
   "deck-view.dock.done-label": "Done",
   "deck-view.dock.page-settings-label": "Page settings",
   "deck-view.dock.new-card-label": "New card",
+  "deck-view.dock.edit-label": "Edit Cards",
   "deck-view.bulk-actions.move": "Move",
   "deck-view.bulk-actions.cancel": "Cancel",
   "deck-view.card-editor.list-item.front-placeholder": "Front",
