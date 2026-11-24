@@ -151,8 +151,8 @@ arithmetic; do not carry over its per-word component measurement, the pattern th
 replaces.`
 - **An existing structure in an area the epic rebuilds is cited as a constraint only when the epic
   keeps it.** A table, constraint, label or function the epic replaces, or hasn't ruled on, is today's
-  state — never a reason a line says "needs", "must" or "reuse"; leave it as an open fork for
-  `/groom`.
+  state — never a reason a line says "needs", "must" or "reuse".
+- **A replaced or unruled structure the ticket touches is left as an open fork for `/groom`.**
 - Money / auth / boundary claims: `CONFIRMED (verified against <source>)`, else `ASSUMED`.
 - A filepath only when it's the _answer_ (a new file's home, a confirmed root-cause location), never
   a line number.

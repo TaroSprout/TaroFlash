@@ -194,9 +194,10 @@ grep lands in the right place. Then go further than `/triage` did, because decis
   source before it goes into the question, the same as a standalone claim.
 - **Tag every existing structure by its fate under the epic before it reaches a decision.** When an
   epic rebuilds a system, each current table, constraint, label and function is _kept_ (the epic's
-  Shape or `Decided` tab says so), _replaced_, or _undecided_. Only a kept structure may be stated
-  as a constraint; a replaced or undecided one is put to the user as a fork — keep it, or build what
-  the epic's design implies — never the premise of a recommendation.
+  Shape or `Decided` tab says so), _replaced_, or _undecided_.
+- **Only a kept structure may be stated as a constraint.**
+- **A replaced or undecided structure goes to the user as a fork** — keep it, or build what the
+  epic's design implies — never as the premise of a recommendation.
   - Bad: `The per-card rule needs a stored rule row — every payment record points at one.`
   - Good: `Today every payment record points at a stored rule row; the epic moves rules into code — keep the row, or key payments by rule name?`
 - **Trace the failure modes.** For anything spanning two systems with no shared transaction, work
