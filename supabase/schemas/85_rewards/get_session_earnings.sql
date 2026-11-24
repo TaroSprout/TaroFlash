@@ -23,31 +23,22 @@ CREATE FUNCTION public.get_session_earnings(p_session_id uuid) RETURNS TABLE(bas
       COALESCE((
         SELECT sum(pl.amount)
           FROM public.paperclip_ledger pl
-          JOIN public.member_rewards mr ON mr.id = pl.member_reward_id
-          JOIN public.reward_rules rr ON rr.id = mr.reward_rule_id
-         WHERE mr.member_id = public.active_member_id()
-           AND rr.key = 'study.session_completion_bonus'
+         WHERE pl.member_id = public.active_member_id()
            AND pl.source = 'session_base'
       ), 0) AS base_cumulative,
       COALESCE((
         SELECT sum(pl.amount)
           FROM public.paperclip_ledger pl
-          JOIN public.member_rewards mr ON mr.id = pl.member_reward_id
-          JOIN public.reward_rules rr ON rr.id = mr.reward_rule_id
-         WHERE mr.member_id = public.active_member_id()
-           AND rr.key = 'study.session_completion_bonus'
-           AND mr.occasion_ref = p_session_id::text
+         WHERE pl.member_id = public.active_member_id()
            AND pl.source = 'session_base'
+           AND pl.occasion = p_session_id::text
       ), 0) AS base_this,
       COALESCE((
         SELECT sum(pl.amount)
           FROM public.paperclip_ledger pl
-          JOIN public.member_rewards mr ON mr.id = pl.member_reward_id
-          JOIN public.reward_rules rr ON rr.id = mr.reward_rule_id
-         WHERE mr.member_id = public.active_member_id()
-           AND rr.key = 'study.session_completion_bonus'
-           AND mr.occasion_ref = p_session_id::text
-           AND pl.source = 'session_bonus'
+         WHERE pl.member_id = public.active_member_id()
+           AND pl.source = 'study.session_completion_bonus'
+           AND pl.occasion = 'session:' || p_session_id::text
       ), 0) AS bonus_this
   ) t;
 $$;
