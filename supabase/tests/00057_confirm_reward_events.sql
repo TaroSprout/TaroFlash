@@ -16,11 +16,15 @@
 --     relabels session_bonus, and leaves a backfilled session unable to pay
 --     its bonus again through commit_reward_events
 --   • get_session_earnings reads a backfilled session's base/bonus/balance
+--   • capability_is_live_for resolves on, off, missing, and targeted (granted or
+--     not) for a given member, and is service_role only
+--   • with session_rewards off, commit_reward_events still records events and
+--     returns the state but writes no ledger rows
 -- =============================================================================
 
 BEGIN;
 
-SELECT plan(20);
+SELECT plan(31);
 
 -- ── Setup ─────────────────────────────────────────────────────────────────────
 
@@ -28,6 +32,14 @@ SELECT tests.create_user('57575757-5757-5757-5757-575757575701'::uuid, 'confirm_
 SELECT tests.create_user('57575757-5757-5757-5757-575757575702'::uuid, 'confirm_events_bob');
 SELECT tests.create_user('57575757-5757-5757-5757-575757575703'::uuid, 'confirm_events_pending');
 SELECT tests.create_user('57575757-5757-5757-5757-575757575704'::uuid, 'confirm_events_legacy');
+
+SELECT tests.create_user('57575757-5757-5757-5757-575757575705'::uuid, 'confirm_events_flag');
+SELECT tests.create_user('57575757-5757-5757-5757-575757575706'::uuid, 'confirm_events_admin');
+
+UPDATE public.members SET role = 'admin' WHERE id = '57575757-5757-5757-5757-575757575706';
+
+INSERT INTO public.capabilities (key, state) VALUES ('session_rewards', 'on')
+ON CONFLICT (key) DO UPDATE SET state = 'on';
 
 UPDATE public.members
    SET delete_at = now() + interval '30 days'
@@ -257,6 +269,100 @@ SELECT results_eq(
   $$ SELECT base, bonus, balance FROM public.get_session_earnings('b5700000-0000-0000-0000-0000000000a1'::uuid) $$,
   $$ VALUES (1::bigint, 1::bigint, 2::bigint) $$,
   'get_session_earnings reports a backfilled session''s base, bonus, and balance'
+);
+
+-- ── capability_is_live_for ───────────────────────────────────────────────────
+
+SET LOCAL role = 'postgres';
+SELECT tests.set_claims(NULL);
+
+INSERT INTO public.capabilities (key, state) VALUES
+  ('test_live_for_on', 'on'),
+  ('test_live_for_off', 'off'),
+  ('test_live_for_targeted', 'targeted');
+
+INSERT INTO public.capability_grants (key, member_id, granted_by)
+VALUES ('test_live_for_targeted', '57575757-5757-5757-5757-575757575705', '57575757-5757-5757-5757-575757575706');
+
+SELECT is(
+  public.capability_is_live_for('test_live_for_on', '57575757-5757-5757-5757-575757575702'::uuid),
+  true,
+  'capability_is_live_for is true for any member when the capability is on'
+);
+
+SELECT is(
+  public.capability_is_live_for('test_live_for_off', '57575757-5757-5757-5757-575757575705'::uuid),
+  false,
+  'capability_is_live_for is false for any member when the capability is off'
+);
+
+SELECT is(
+  public.capability_is_live_for('test_live_for_missing', '57575757-5757-5757-5757-575757575705'::uuid),
+  false,
+  'capability_is_live_for is false when no capability row exists'
+);
+
+SELECT is(
+  public.capability_is_live_for('test_live_for_targeted', '57575757-5757-5757-5757-575757575705'::uuid),
+  true,
+  'capability_is_live_for is true for the granted member of a targeted capability'
+);
+
+SELECT is(
+  public.capability_is_live_for('test_live_for_targeted', '57575757-5757-5757-5757-575757575702'::uuid),
+  false,
+  'capability_is_live_for is false for a non-granted member of a targeted capability'
+);
+
+SELECT is(
+  has_function_privilege('authenticated', 'public.capability_is_live_for(text, uuid)', 'EXECUTE')
+    OR has_function_privilege('anon', 'public.capability_is_live_for(text, uuid)', 'EXECUTE'),
+  false,
+  'neither anon nor authenticated can execute capability_is_live_for'
+);
+
+SELECT is(
+  has_function_privilege('service_role', 'public.capability_is_live_for(text, uuid)', 'EXECUTE'),
+  true,
+  'service_role can execute capability_is_live_for'
+);
+
+-- ── commit_reward_events with the flag off ───────────────────────────────────
+
+UPDATE public.capabilities SET state = 'off' WHERE key = 'session_rewards';
+
+SELECT is(
+  public.commit_reward_events(
+    '57575757-5757-5757-5757-575757575705'::uuid,
+    '[{"id":"e5700000-0000-0000-0000-000000000006","type":"card.rated","occurred_at":"2026-01-01T00:00:00Z","payload":{"card_id":"c1","session_id":"s5","rating":3,"difficulty":5},"buckets":["session:s5"]}]'::jsonb,
+    '[{"event_id":"e5700000-0000-0000-0000-000000000006","rule_key":"study.card_passed","occasion":"session:s5:card:c1","amount":200}]'::jsonb
+  ),
+  '{"recorded":["e5700000-0000-0000-0000-000000000006"],"paid":[],"balance":0,"remainder":0}'::jsonb,
+  'with the flag off a commit records the event, pays nothing, and returns a zero state'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.reward_events WHERE member_id = '57575757-5757-5757-5757-575757575705'),
+  1,
+  'with the flag off the event is still recorded'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.paperclip_ledger WHERE member_id = '57575757-5757-5757-5757-575757575705'),
+  0,
+  'with the flag off no ledger row is written'
+);
+
+UPDATE public.capabilities SET state = 'on' WHERE key = 'session_rewards';
+
+SELECT is(
+  public.commit_reward_events(
+    '57575757-5757-5757-5757-575757575705'::uuid,
+    '[{"id":"e5700000-0000-0000-0000-000000000006","type":"card.rated","occurred_at":"2026-01-01T00:00:00Z","payload":{"card_id":"c1","session_id":"s5","rating":3,"difficulty":5},"buckets":["session:s5"]}]'::jsonb,
+    '[{"event_id":"e5700000-0000-0000-0000-000000000006","rule_key":"study.card_passed","occasion":"session:s5:card:c1","amount":200}]'::jsonb
+  ) -> 'recorded',
+  '[]'::jsonb,
+  'an event recorded while the flag was off is not recorded again, so its grant never pays later'
 );
 
 SELECT * FROM finish();

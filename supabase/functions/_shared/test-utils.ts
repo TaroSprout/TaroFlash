@@ -90,3 +90,14 @@ export function makeFakeSupabase<Row>(opts: FakeSupabaseOpts<Row> = {}): {
 }
 
 export const noSleep = () => Promise.resolve()
+
+export function postRequest(
+  body: unknown,
+  headers: Record<string, string> = { Authorization: 'Bearer t' }
+): Request {
+  return new Request('http://localhost', {
+    method: 'POST',
+    headers,
+    body: typeof body === 'string' ? body : JSON.stringify(body)
+  })
+}

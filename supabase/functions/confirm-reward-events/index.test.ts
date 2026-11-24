@@ -1,5 +1,6 @@
 import { assertEquals } from '@std/assert'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { postRequest } from '../_shared/test-utils.ts'
 import { handler, type Deps } from './index.ts'
 
 const E1 = '11111111-1111-4111-8111-111111111111'
@@ -8,15 +9,13 @@ const USER = { id: 'user-1' }
 const AT = '2026-01-01T00:00:00Z'
 
 type Fake = {
-  member: { data: unknown; error: unknown }
   stored: { data: unknown; error: unknown }
   commit: { data: unknown; error: unknown }
   rpcCalls: { fn: string; args: any }[]
 }
 
-function makeFake(overrides: Partial<Fake> = {}) {
+function makeFake(overrides: Partial<Fake> = {}, user: { id: string } | null = USER) {
   const fake: Fake = {
-    member: { data: { delete_at: null }, error: null },
     stored: { data: [], error: null },
     commit: {
       data: { recorded: [], paid: [], balance: 0, remainder: 0 },
@@ -34,31 +33,16 @@ function makeFake(overrides: Partial<Fake> = {}) {
   }
 
   const admin = {
-    from: (table: string) => ({
-      select: () =>
-        table === 'members'
-          ? { eq: () => ({ maybeSingle: () => Promise.resolve(fake.member) }) }
-          : stored
-    }),
+    from: () => ({ select: () => stored }),
     rpc: (fn: string, args: any) => {
       fake.rpcCalls.push({ fn, args })
       return Promise.resolve(fake.commit)
     }
   } as unknown as SupabaseClient
 
-  return { fake, admin }
-}
+  const deps: Deps = { admin, getUser: () => Promise.resolve(user) }
 
-function deps(admin: SupabaseClient, user: { id: string } | null = USER): Deps {
-  return { admin, getUser: () => Promise.resolve(user) }
-}
-
-function post(body: unknown, headers: Record<string, string> = { Authorization: 'Bearer t' }) {
-  return new Request('http://localhost', {
-    method: 'POST',
-    headers,
-    body: typeof body === 'string' ? body : JSON.stringify(body)
-  })
+  return { fake, deps }
 }
 
 function rated(id: string, card: string) {
@@ -71,44 +55,44 @@ function rated(id: string, card: string) {
 }
 
 Deno.test('answers an OPTIONS preflight with 204', async () => {
-  const { admin } = makeFake()
+  const { deps } = makeFake()
 
-  const res = await handler(new Request('http://localhost', { method: 'OPTIONS' }), deps(admin))
+  const res = await handler(new Request('http://localhost', { method: 'OPTIONS' }), deps)
 
   assertEquals(res.status, 204)
 })
 
 Deno.test('rejects a non-POST method with 405', async () => {
-  const { admin } = makeFake()
+  const { deps } = makeFake()
 
-  const res = await handler(new Request('http://localhost', { method: 'GET' }), deps(admin))
+  const res = await handler(new Request('http://localhost', { method: 'GET' }), deps)
 
   assertEquals(res.status, 405)
   await res.body?.cancel()
 })
 
 Deno.test('returns 401 without an Authorization header', async () => {
-  const { admin } = makeFake()
+  const { deps } = makeFake()
 
-  const res = await handler(post({ events: [] }, {}), deps(admin))
+  const res = await handler(postRequest({ events: [] }, {}), deps)
 
   assertEquals(res.status, 401)
   await res.body?.cancel()
 })
 
 Deno.test('returns 401 when the token resolves to no user', async () => {
-  const { admin } = makeFake()
+  const { deps } = makeFake({}, null)
 
-  const res = await handler(post({ events: [] }), deps(admin, null))
+  const res = await handler(postRequest({ events: [] }), deps)
 
   assertEquals(res.status, 401)
   await res.body?.cancel()
 })
 
 Deno.test('returns 400 for a body that is not JSON', async () => {
-  const { admin, fake } = makeFake()
+  const { deps, fake } = makeFake()
 
-  const res = await handler(post('{nope'), deps(admin))
+  const res = await handler(postRequest('{nope'), deps)
 
   assertEquals(res.status, 400)
   assertEquals(fake.rpcCalls.length, 0)
@@ -116,58 +100,50 @@ Deno.test('returns 400 for a body that is not JSON', async () => {
 })
 
 Deno.test('returns 400 for a bad envelope without committing', async () => {
-  const { admin, fake } = makeFake()
+  const { deps, fake } = makeFake()
 
-  const res = await handler(post({ events: [{ id: 'nope' }] }), deps(admin))
+  const res = await handler(postRequest({ events: [{ id: 'nope' }] }), deps)
 
   assertEquals(res.status, 400)
   assertEquals(fake.rpcCalls.length, 0)
   await res.body?.cancel()
 })
 
-Deno.test('returns 403 when the member is pending deletion', async () => {
-  const { admin, fake } = makeFake({
-    member: { data: { delete_at: '2026-02-01T00:00:00Z' }, error: null }
+Deno.test('returns 403 when the commit refuses a member pending deletion', async () => {
+  const { deps, fake } = makeFake({
+    commit: { data: null, error: { code: 'P0002', message: 'No active member user-1' } }
   })
 
-  const res = await handler(post({ events: [rated(E1, 'c1')] }), deps(admin))
+  const res = await handler(postRequest({ events: [rated(E1, 'c1')] }), deps)
 
   assertEquals(res.status, 403)
-  assertEquals(fake.rpcCalls.length, 0)
-  await res.body?.cancel()
+  assertEquals(await res.text(), 'Forbidden')
+  assertEquals(fake.rpcCalls.length, 1)
+  assertEquals(fake.rpcCalls[0].args.p_member, USER.id)
 })
 
-Deno.test('returns 403 when the member row is missing', async () => {
-  const { admin } = makeFake({ member: { data: null, error: null } })
+Deno.test('returns 403 when the commit finds no member row', async () => {
+  const { deps } = makeFake({ commit: { data: null, error: { code: 'P0002' } } }, { id: 'ghost' })
 
-  const res = await handler(post({ events: [rated(E1, 'c1')] }), deps(admin))
-
-  assertEquals(res.status, 403)
-  await res.body?.cancel()
-})
-
-Deno.test('returns 403 when the commit reports a pending-deletion member', async () => {
-  const { admin } = makeFake({ commit: { data: null, error: { code: 'P0002' } } })
-
-  const res = await handler(post({ events: [rated(E1, 'c1')] }), deps(admin))
+  const res = await handler(postRequest({ events: [rated(E1, 'c1')] }), deps)
 
   assertEquals(res.status, 403)
   await res.body?.cancel()
 })
 
 Deno.test('returns 500 when the commit fails for another reason', async () => {
-  const { admin } = makeFake({ commit: { data: null, error: { code: 'XX000' } } })
+  const { deps } = makeFake({ commit: { data: null, error: { code: 'XX000' } } })
 
-  const res = await handler(post({ events: [rated(E1, 'c1')] }), deps(admin))
+  const res = await handler(postRequest({ events: [rated(E1, 'c1')] }), deps)
 
   assertEquals(res.status, 500)
   await res.body?.cancel()
 })
 
 Deno.test('returns 500 when loading the stored buckets fails', async () => {
-  const { admin } = makeFake({ stored: { data: null, error: { message: 'boom' } } })
+  const { deps } = makeFake({ stored: { data: null, error: { message: 'boom' } } })
 
-  const res = await handler(post({ events: [rated(E1, 'c1')] }), deps(admin))
+  const res = await handler(postRequest({ events: [rated(E1, 'c1')] }), deps)
 
   assertEquals(res.status, 500)
   await res.body?.cancel()
@@ -180,12 +156,12 @@ Deno.test('commits the planned events and grants and reports the outcome per eve
     occasion: 'session:s1:card:c1',
     amount: 200
   }
-  const { admin, fake } = makeFake({
+  const { deps, fake } = makeFake({
     commit: { data: { recorded: [E1], paid: [grant], balance: 3, remainder: 200 }, error: null }
   })
   const bogus = { id: E2, type: 'bogus', occurred_at: AT, payload: {} }
 
-  const res = await handler(post({ events: [rated(E1, 'c1'), bogus] }), deps(admin))
+  const res = await handler(postRequest({ events: [rated(E1, 'c1'), bogus] }), deps)
 
   assertEquals(res.status, 200)
   assertEquals(await res.json(), {
@@ -204,35 +180,29 @@ Deno.test('commits the planned events and grants and reports the outcome per eve
 })
 
 Deno.test('reports an event the database already held as a duplicate with its original grants', async () => {
+  const ledger = {
+    event_id: E1,
+    rule_key: 'study.card_passed',
+    occasion: 'session:s1:card:c1',
+    amount: 200
+  }
   const stored = {
     id: E1,
     type: 'card.rated',
     occurred_at: AT,
     payload: rated(E1, 'c1').payload,
     buckets: ['session:s1', 'not-a-key'],
-    paperclip_ledger: [{ source: 'study.card_passed', occasion: 'session:s1:card:c1', amount: 200 }]
+    paperclip_ledger: [ledger]
   }
-  const { admin, fake } = makeFake({
+  const { deps, fake } = makeFake({
     stored: { data: [stored], error: null },
     commit: {
-      data: {
-        recorded: [],
-        paid: [
-          {
-            event_id: E1,
-            rule_key: 'study.card_passed',
-            occasion: 'session:s1:card:c1',
-            amount: 200
-          }
-        ],
-        balance: 0,
-        remainder: 200
-      },
+      data: { recorded: [], paid: [ledger], balance: 0, remainder: 200 },
       error: null
     }
   })
 
-  const res = await handler(post({ events: [rated(E1, 'c1')] }), deps(admin))
+  const res = await handler(postRequest({ events: [rated(E1, 'c1')] }), deps)
   const body = await res.json()
 
   assertEquals(res.status, 200)
@@ -243,18 +213,18 @@ Deno.test('reports an event the database already held as a duplicate with its or
   assertEquals(fake.rpcCalls[0].args.p_grants, [])
 })
 
-Deno.test('ignores a stored row whose type is no longer recognised', async () => {
+Deno.test('ignores a stored row whose payload no longer parses', async () => {
   const stale = {
     id: E2,
-    type: 'retired.event',
+    type: 'card.rated',
     occurred_at: AT,
-    payload: {},
+    payload: { card_id: 'c2', session_id: 's1', rating: 3 },
     buckets: ['session:s1'],
     paperclip_ledger: []
   }
-  const { admin, fake } = makeFake({ stored: { data: [stale], error: null } })
+  const { deps, fake } = makeFake({ stored: { data: [stale], error: null } })
 
-  const res = await handler(post({ events: [rated(E1, 'c1')] }), deps(admin))
+  const res = await handler(postRequest({ events: [rated(E1, 'c1')] }), deps)
 
   assertEquals(res.status, 200)
   assertEquals(fake.rpcCalls[0].args.p_grants.length, 1)
