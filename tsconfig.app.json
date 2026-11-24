@@ -1,6 +1,14 @@
 {
   "extends": "@vue/tsconfig/tsconfig.dom.json",
-  "include": ["env.d.ts", "src/**/*", "src/**/*.vue", "tests", "types", "components.d.ts"],
+  "include": [
+    "env.d.ts",
+    "src/**/*",
+    "shared/**/*",
+    "src/**/*.vue",
+    "tests",
+    "types",
+    "components.d.ts"
+  ],
   "exclude": ["src/**/__tests__/*"],
   "compilerOptions": {
     "composite": true,
@@ -8,7 +16,8 @@
     "lib": ["es2022", "dom"],
     "paths": {
       "@/*": ["./src/*"],
-      "@type/*": ["./types/*"]
+      "@type/*": ["./types/*"],
+      "@shared/*": ["./shared/*"]
     },
     "typeRoots": ["./node_modules/@types", "types"]
   }

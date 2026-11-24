@@ -240,6 +240,7 @@ export default defineConfig({
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
       '@type': fileURLToPath(new URL('./types', import.meta.url)),
+      '@shared': fileURLToPath(new URL('./shared', import.meta.url)),
       '@tests': fileURLToPath(new URL('./tests', import.meta.url))
     }
   }
