@@ -136,6 +136,9 @@ Either way, no walls of text:
 - Options go in short lists or a table, never prose comparison.
 - Long detail belongs in the ticket body, not the chat.
 - Lead with the recommendation, then the trade-off.
+- **"Has to", "needs" and "requires" are reserved for constraints the epic keeps.** When the reason
+  is "the current system does X", say "today X" and ask whether the new design keeps it. A
+  `CONFIRMED` label proves a fact about today's code, not that the design should keep it.
 
 ## Procedure
 
@@ -189,6 +192,13 @@ grep lands in the right place. Then go further than `/triage` did, because decis
   step?" asserts the current behavior of both paths. Neither reads as an assertion needing a label,
   because it's dressed as the frame around a question rather than an answer — verify it against
   source before it goes into the question, the same as a standalone claim.
+- **Tag every existing structure by its fate under the epic before it reaches a decision.** When an
+  epic rebuilds a system, each current table, constraint, label and function is _kept_ (the epic's
+  Shape or `Decided` tab says so), _replaced_, or _undecided_. Only a kept structure may be stated
+  as a constraint; a replaced or undecided one is put to the user as a fork — keep it, or build what
+  the epic's design implies — never the premise of a recommendation.
+  - Bad: `The per-card rule needs a stored rule row — every payment record points at one.`
+  - Good: `Today every payment record points at a stored rule row; the epic moves rules into code — keep the row, or key payments by rule name?`
 - **Trace the failure modes.** For anything spanning two systems with no shared transaction, work
   out what breaks if one side succeeds and the other doesn't — the ordering is usually the decision.
 
@@ -356,6 +366,9 @@ it without guessing. Test it by asking:
   reused copy marked as reused?
 - Does any AC smuggle undecided design behind a competence claim, or grow into implementation mechanics (which belong on `## Tech details` lines)?
 - Was each seam this ticket touches surveyed for how its existing content is owned?
+- Does any AC or `## Tech details` line exist only because the old system works that way, in an area
+  the epic replaces — and if so, does the epic keep it (cite the `Decided` item), or was it put to
+  the user as a fork?
 - Do the ACs read as pure product language, with the technical encoding on companion `## Tech details` lines?
 
 ## Guardrails

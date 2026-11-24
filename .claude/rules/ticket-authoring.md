@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-14T00:00:00Z
+lastUpdated: 2026-11-24T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
 # The board skills and the ticket-author agent name this file in their own body and read it; a
 # glob on their paths would not fire, since invoking a skill never reads its file.
@@ -149,6 +149,10 @@ product language and skimmable. Omit the section when there's nothing technical 
   - Good: `Built from src/components/AudioReaderPrototype.vue (branch <name>) — reuse its pagination
 arithmetic; do not carry over its per-word component measurement, the pattern this rebuild
 replaces.`
+- **An existing structure in an area the epic rebuilds is cited as a constraint only when the epic
+  keeps it.** A table, constraint, label or function the epic replaces, or hasn't ruled on, is today's
+  state — never a reason a line says "needs", "must" or "reuse"; leave it as an open fork for
+  `/groom`.
 - Money / auth / boundary claims: `CONFIRMED (verified against <source>)`, else `ASSUMED`.
 - A filepath only when it's the _answer_ (a new file's home, a confirmed root-cause location), never
   a line number.
