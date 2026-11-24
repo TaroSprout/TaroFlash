@@ -32,7 +32,7 @@ type StoredRow = {
   occurred_at: string
   payload: Record<string, unknown>
   buckets: string[]
-  paperclip_ledger: { source: string; occasion: string | null; amount: number }[]
+  paperclip_ledger: LedgerRow[]
 }
 
 type Committed = RewardState & {
@@ -83,15 +83,6 @@ function toHeldEvent(row: StoredRow): HeldEvent | null {
   return { ...event, buckets }
 }
 
-function ledgerRows(row: StoredRow): LedgerRow[] {
-  return row.paperclip_ledger.map(({ source, occasion, amount }) => ({
-    event_id: row.id,
-    rule_key: source,
-    occasion,
-    amount
-  }))
-}
-
 async function loadBuckets(
   admin: SupabaseClient,
   memberId: string,
@@ -102,7 +93,7 @@ async function loadBuckets(
   const { data, error } = await admin
     .from('reward_events')
     .select(
-      'id, type, occurred_at, payload, buckets, paperclip_ledger!paperclip_ledger_member_id_event_id_fkey(source, occasion, amount)'
+      'id, type, occurred_at, payload, buckets, paperclip_ledger!paperclip_ledger_member_id_event_id_fkey(event_id, rule_key:source, occasion, amount)'
     )
     .eq('member_id', memberId)
     .overlaps('buckets', buckets)
@@ -113,7 +104,7 @@ async function loadBuckets(
   if (error) throw error
 
   const events = data.flatMap((row) => toHeldEvent(row) ?? [])
-  const paid = toPaid(data.flatMap(ledgerRows))
+  const paid = toPaid(data.flatMap(({ paperclip_ledger }) => paperclip_ledger))
 
   return { events, paid }
 }
