@@ -1,10 +1,10 @@
 ---
 name: review-work
-description: The code-review swarm `/work` runs before opening any PR — one review pass over a diff for a single concern (`--concern <name>`, e.g. `code-style`, `test-authoring`, `test-integrity`, `decision-conformance`, `quality-delta`) held against that concern's review lens with strong prejudice. A concern is a rule-family lens (every changed line held against a rule file), a semantic lens reasoning relationally (`test-integrity`, `decision-conformance`), or a measured lens reading `ripwire --quality-delta`'s gating rows (`quality-delta`). Report-only: it never edits or commits; the caller routes the fixes. `/work` § 4e fans out one `swarm-reviewer` per concern in the roster below over the integration branch; standalone it runs every concern over the current branch. Trigger on `/review-work`, "review the work", "harness review", "check code-style/test conformance". `/code-review` stays the separate, general correctness/bug-hunt tool — this swarm's lenses stay bounded to the roster below.
+description: The code-review swarm `/work` runs before opening any PR — one review pass over a diff for a single concern (`--concern <name>`, e.g. `code-style`, `test-authoring`, `test-integrity`, `decision-conformance`, `boundary`, `quality-delta`) held against that concern's review lens with strong prejudice. A concern is a rule-family lens (every changed line held against a rule file), a semantic lens reasoning relationally (`test-integrity`, `decision-conformance`, `boundary`), or a measured lens reading `ripwire --quality-delta`'s gating rows (`quality-delta`). Report-only: it never edits or commits; the caller routes the fixes. `/work` § 4e fans out one `swarm-reviewer` per concern in the roster below over the integration branch; standalone it runs every concern over the current branch. Trigger on `/review-work`, "review the work", "harness review", "check code-style/test conformance". `/code-review` stays the separate, general correctness/bug-hunt tool — this swarm's lenses stay bounded to the roster below.
 allowed-tools: Read, Grep, Glob, Bash
 arguments:
   - name: --concern <name>
-    description: The single concern to enforce — a row in the Concern roster (`code-style`, `test-authoring`, `test-integrity`, `decision-conformance`, `quality-delta`). Omit to run every roster row in sequence, for standalone human use.
+    description: The single concern to enforce — a row in the Concern roster (`code-style`, `test-authoring`, `test-integrity`, `decision-conformance`, `boundary`, `quality-delta`). Omit to run every roster row in sequence, for standalone human use.
   - name: --decisions <path>
     description: For `decision-conformance` only — the decisions file `/work` § 4e has `board-agent` write, holding every approved `Decided` item on the run's epics and the full body of every Story contract its tickets build. Without it the concern reports that it was skipped.
   - name: --base <ref>
@@ -49,6 +49,7 @@ a rule file — no new agent, no change to `/work` § 4e.
 | `test-authoring`       | rule-family | [`test-authoring`](../../rules/test-authoring.md); for `ios/App/AppTests/**`, its [`ios`](../../rules/test-authoring/ios.md) spoke instead | `tests/**`, `supabase/functions/**/*.test.ts`, `ios/App/AppTests/**`                           | sonnet |
 | `test-integrity`       | semantic    | [`test-authoring/integrity`](../../rules/test-authoring/integrity.md) + the [`ios`](../../rules/test-authoring/ios.md) spoke               | `tests/**`, `supabase/functions/**/*.test.ts`, `ios/App/AppTests/**`, `ios/App/App/**/*.swift` | opus   |
 | `decision-conformance` | semantic    | the `--decisions` file: every approved `Decided` item on the run's epics, plus each ticket's Story contract                                | `src/**`, `supabase/**`, `ios/**`                                                              | opus   |
+| `boundary`             | semantic    | the changed consumer code against the public entry of every module it imports, plus the `--decisions` file's Consumer contracts when given | `src/**`, `supabase/**`, `shared/**`                                                           | opus   |
 | `quality-delta`        | measured    | [`ripwire`](../../knowledge/ripwire.md) — its `## The quality gate` and `## The .vue blind spot` clusters                                  | every changed path ripwire indexes — `.vue` files are outside it                               | sonnet |
 
 ## Strong prejudice
@@ -110,6 +111,12 @@ altitude. Hold every changed line against the concern's rule family:
   row as a finding: its `kind`, `members` or `sym`, and `p=` location, with the required edit
   (extract the shared helper, split the function, reuse the existing helper the row names). Rows
   without `gating="1"` aren't findings. A missing binary is reported as `skipped`, never `clean`.
+
+- **`boundary`** — for each changed file that imports another module, flag code that validates,
+  parses, folds over or plans over that module's domain types: logic living outside its owner.
+  Required: move it behind the owning module's public entry, or report the surface gap
+  (`module X's surface is missing Y`) when the module doesn't export it yet. A consumer that only
+  supplies data and reads results passes.
 
 - **`decision-conformance`** — read the decisions file, then the whole diff against it: a change that
   contradicts a decision or a Story contract, a decision or contract term touching the run's tickets
