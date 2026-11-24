@@ -7,6 +7,7 @@ import {
   type RewardState
 } from '@shared/rewards'
 import { planBatch, sentBuckets, type HeldEvent, type Loaded, type Plan } from './batch.ts'
+import { gateStudyGrants } from './gate.ts'
 import { toPaid, type LedgerRow } from './keys.ts'
 import { toRewardEvent } from './payload.ts'
 import { parseBatch, type IncomingEvent } from './request.ts'
@@ -146,11 +147,12 @@ export async function handler(req: Request, deps: Deps): Promise<Response> {
   try {
     const loaded = await loadBuckets(admin, user.id, sentBuckets(incoming))
     const plan = planBatch(incoming, loaded)
+    const grants = await gateStudyGrants(admin, user.id, plan.grants)
 
     const { data, error } = await admin.rpc('commit_reward_events', {
       p_member: user.id,
       p_events: plan.events,
-      p_grants: plan.grants
+      p_grants: grants
     })
 
     if (error?.code === PENDING_DELETION) return err('Forbidden', 403)

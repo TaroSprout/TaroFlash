@@ -28,7 +28,7 @@ export type { Id, IdKind } from '@shared/rewards/registry/ids.ts'
 export { id, ID_KINDS } from '@shared/rewards/registry/ids.ts'
 export { isRewardKey, key, KEYS } from '@shared/rewards/registry/keys.ts'
 export type { RuleKey } from '@shared/rewards/registry/rules.ts'
-export { RULE_KEYS } from '@shared/rewards/registry/rules.ts'
+export { RULE_KEYS, STUDY_RULE_KEYS } from '@shared/rewards/registry/rules.ts'
 export { RULES } from '@shared/rewards/rules/index.ts'
 
 export const { bucketsFor, evaluate } = createEngine(RULES)

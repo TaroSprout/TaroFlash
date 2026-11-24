@@ -124,15 +124,13 @@ BEGIN
     END IF;
   END LOOP;
 
-  IF public.capability_is_live_for('session_rewards', p_member) THEN
-    INSERT INTO public.paperclip_ledger (member_id, amount, source, occasion, event_id)
-    SELECT p_member, (g.value ->> 'amount')::bigint, g.value ->> 'rule_key', g.value ->> 'occasion', (g.value ->> 'event_id')::uuid
-      FROM jsonb_array_elements(p_grants) WITH ORDINALITY AS g(value, ord)
-     WHERE (g.value ->> 'event_id')::uuid = ANY (v_recorded)
-       AND (g.value ->> 'amount')::bigint > 0
-     ORDER BY g.ord
-    ON CONFLICT (member_id, source, occasion) WHERE occasion IS NOT NULL DO NOTHING;
-  END IF;
+  INSERT INTO public.paperclip_ledger (member_id, amount, source, occasion, event_id)
+  SELECT p_member, (g.value ->> 'amount')::bigint, g.value ->> 'rule_key', g.value ->> 'occasion', (g.value ->> 'event_id')::uuid
+    FROM jsonb_array_elements(p_grants) WITH ORDINALITY AS g(value, ord)
+   WHERE (g.value ->> 'event_id')::uuid = ANY (v_recorded)
+     AND (g.value ->> 'amount')::bigint > 0
+   ORDER BY g.ord
+  ON CONFLICT (member_id, source, occasion) WHERE occasion IS NOT NULL DO NOTHING;
 
   v_sent := ARRAY(SELECT (e.value ->> 'id')::uuid FROM jsonb_array_elements(p_events) AS e(value));
 
