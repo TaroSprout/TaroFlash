@@ -12,9 +12,9 @@
 
 alter table "public"."reward_events" enable row level security;
 
-alter table "public"."paperclip_ledger" add column "event_id" uuid;
-
 alter table "public"."paperclip_ledger" add column "occasion" text;
+
+alter table "public"."paperclip_ledger" add column "event_id" uuid;
 
 CREATE INDEX paperclip_ledger_member_event_idx ON public.paperclip_ledger USING btree (member_id, event_id) WHERE (event_id IS NOT NULL);
 
