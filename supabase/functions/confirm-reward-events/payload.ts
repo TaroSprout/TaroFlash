@@ -1,4 +1,5 @@
 import { EVENTS, type EventType, type FieldKind, type RewardEvent } from '@shared/rewards'
+import { isFiniteNumber } from '@shared/guards.ts'
 import type { IncomingEvent } from './request.ts'
 
 function isEventType(type: string): type is EventType {
@@ -8,7 +9,7 @@ function isEventType(type: string): type is EventType {
 function hasField(payload: Record<string, unknown>, field: string, kind: FieldKind): boolean {
   const value = payload[field]
 
-  if (kind === 'number') return typeof value === 'number' && Number.isFinite(value)
+  if (kind === 'number') return isFiniteNumber(value)
 
   return typeof value === 'string' && value.length > 0
 }

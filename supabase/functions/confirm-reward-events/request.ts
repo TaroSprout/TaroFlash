@@ -1,3 +1,5 @@
+import { isFiniteNumber, isPlainObject } from '@shared/guards.ts'
+
 export const MAX_EVENTS = 100
 
 export type IncomingEvent = {
@@ -9,16 +11,12 @@ export type IncomingEvent = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 function isTimestamp(value: unknown): value is string {
-  return typeof value === 'string' && !Number.isNaN(Date.parse(value))
+  return typeof value === 'string' && isFiniteNumber(Date.parse(value))
 }
 
 function isIncomingEvent(value: unknown): value is IncomingEvent {
-  if (!isRecord(value)) return false
+  if (!isPlainObject(value)) return false
 
   const { id, type, occurred_at, payload } = value
 
@@ -27,7 +25,7 @@ function isIncomingEvent(value: unknown): value is IncomingEvent {
     UUID.test(id) &&
     typeof type === 'string' &&
     isTimestamp(occurred_at) &&
-    isRecord(payload)
+    isPlainObject(payload)
   )
 }
 
@@ -42,7 +40,7 @@ function firstById(events: readonly IncomingEvent[]): IncomingEvent[] {
 }
 
 export function parseBatch(body: unknown): IncomingEvent[] | null {
-  if (!isRecord(body) || !Array.isArray(body.events)) return null
+  if (!isPlainObject(body) || !Array.isArray(body.events)) return null
 
   const { events } = body
 
