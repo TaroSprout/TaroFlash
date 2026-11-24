@@ -13,6 +13,8 @@ type Fake = {
   commit: { data: unknown; error: unknown }
   flag: { data: unknown; error: unknown }
   rpcCalls: { fn: string; args: any }[]
+  pages: { data: unknown; error: unknown }[]
+  ranges: number[]
 }
 
 function makeFake(overrides: Partial<Fake> = {}, user: { id: string } | null = USER) {
@@ -24,6 +26,8 @@ function makeFake(overrides: Partial<Fake> = {}, user: { id: string } | null = U
     },
     flag: { data: true, error: null },
     rpcCalls: [],
+    pages: [],
+    ranges: [],
     ...overrides
   }
 
@@ -31,7 +35,11 @@ function makeFake(overrides: Partial<Fake> = {}, user: { id: string } | null = U
     eq: () => stored,
     overlaps: () => stored,
     order: () => stored,
-    returns: () => Promise.resolve(fake.stored)
+    range: (from: number) => {
+      fake.ranges.push(from)
+      return stored
+    },
+    returns: () => Promise.resolve(fake.pages[fake.ranges.length - 1] ?? fake.stored)
   }
 
   const admin = {
@@ -255,4 +263,40 @@ Deno.test('returns 500 without committing when the flag lookup fails', async () 
   assertEquals(res.status, 500)
   assertEquals(commitCalls(fake).length, 0)
   await res.body?.cancel()
+})
+
+Deno.test('reads every bucket page and plans over the events and paid rows of all of them', async () => {
+  const ledger = {
+    event_id: E1,
+    rule_key: 'study.card_passed',
+    occasion: 'session:s1:card:c1',
+    amount: 200
+  }
+  const filler = Array.from({ length: 1000 }, (_, i) => ({
+    ...rated(`00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, `f${i}`),
+    buckets: ['session:s1'],
+    paperclip_ledger: []
+  }))
+  const held = {
+    ...rated(E1, 'c1'),
+    buckets: ['session:s1'],
+    paperclip_ledger: [ledger]
+  }
+  const { deps, fake } = makeFake({
+    pages: [
+      { data: filler, error: null },
+      { data: [held], error: null }
+    ],
+    commit: { data: { recorded: [], paid: [ledger], balance: 0, remainder: 200 }, error: null }
+  })
+
+  const res = await handler(postRequest({ events: [rated(E1, 'c1')] }), deps)
+  const body = await res.json()
+
+  assertEquals(fake.ranges, [0, 1000])
+  assertEquals(body.events[E1], {
+    outcome: 'duplicate',
+    grants: [{ rule_key: 'study.card_passed', occasion: 'session:s1:card:c1', amount: 200 }]
+  })
+  assertEquals(commitCalls(fake)[0].args.p_grants, [])
 })
