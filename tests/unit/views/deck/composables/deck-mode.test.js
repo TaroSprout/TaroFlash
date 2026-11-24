@@ -231,8 +231,40 @@ describe('importMode', () => {
   })
 })
 
+describe('editMode side dock', () => {
+  test('puts a new-card key above the done key', () => {
+    const declaration = editMode(vi.fn()).keys({ leave: vi.fn() })
+
+    expect(declaration.side_dock.top).toEqual([])
+    expect(declaration.side_dock.foot).toHaveLength(2)
+    expect(declaration.side_dock.foot[0].key.icon).toBe('card-add')
+    expect(declaration.side_dock.foot[1]).toBe(declaration.bottom_dock[1])
+  })
+
+  test('the new-card key calls the add-card handler', () => {
+    const addCard = vi.fn()
+    const declaration = editMode(addCard).keys({ leave: vi.fn() })
+
+    declaration.side_dock.foot[0].key.onPress()
+
+    expect(addCard).toHaveBeenCalledOnce()
+  })
+
+  test('the bottom dock keeps only the phone and the done key', () => {
+    const declaration = editMode(vi.fn()).keys({ leave: vi.fn() })
+
+    expect(declaration.bottom_dock.map((slot) => slot.kind)).toEqual(['taro-phone', 'key'])
+  })
+
+  test('reorder mode has no new-card key in the side dock', () => {
+    const declaration = reorderMode().keys({ leave: vi.fn() })
+
+    expect(declaration.side_dock.foot.map((slot) => slot.key.icon)).not.toContain('card-add')
+  })
+})
+
 describe.each([
-  ['editMode', editMode, 'ui.select'],
+  ['editMode', () => editMode(), 'ui.select'],
   ['reorderMode', reorderMode, 'dialog.open']
 ])('%s', (_name, build, sfx) => {
   test('enters with its own sound and Esc leaves it', () => {
