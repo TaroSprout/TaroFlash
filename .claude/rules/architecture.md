@@ -1,12 +1,15 @@
 ---
-lastUpdated: 2026-05-17T00:00:00Z
+lastUpdated: 2026-11-24T00:00:00Z
 paths:
   - 'src/**/*.{ts,vue}'
+  - 'shared/**'
+  - 'supabase/functions/**'
 ---
 
 # Architecture Conventions
 
-**Scope: `src/` — where things live and which doc governs them.**
+**Scope: `src/` — where things live and which doc governs them — plus the module boundaries that
+also close `shared/` and `supabase/functions/`.**
 
 **TaroFlash** = spaced-repetition flashcard app (FSRS via `ts-fsrs`). Vue 3 SPA, Supabase backend.
 
@@ -29,6 +32,24 @@ paths:
 - **State** — session + member profile are global Pinia stores; most other state is local or
   composable-scoped.
 - **Card text** — a plain `contenteditable` editor (`src/components/card/text-editor.vue`).
+
+## Module boundaries
+
+A module is each folder under `shared/`, `supabase/functions/` (`_shared` included), `src/api/`,
+`src/stores/`, `src/views/` and `src/composables/`, plus `src/layout-context/`. The
+`module-shape`, `module-deep-import` and `module-public-surface` guards enforce these bullets.
+
+- **A new module gets `index.ts` and `public-api.txt` at its root in the commit that creates its
+  folder.**
+- **Every file in a module other than `index.ts` is internal** — no `internal/` folder needed.
+- **Code outside a module imports only its `index.ts`**, by alias or relative path alike.
+- **A module's own tests count as inside it**: colocated `*.test.ts`, and
+  `tests/{unit,integration,browser}/<module path without src/>/**`.
+- **`public-api.txt` lists every name `index.ts` exports, one per line**, changed in the same
+  commit as the entry.
+- **Never `export *` from a module entry.**
+- **Need an internal from outside? Add a module function that does the work and export it** —
+  never re-export the internal so its logic is rebuilt elsewhere.
 
 ## Spokes
 
