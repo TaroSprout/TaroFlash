@@ -1,4 +1,5 @@
 import { assertEquals, assertStringIncludes } from '@std/assert'
+import { postRequest } from '../_shared/test-utils.ts'
 import { handler, type Deps } from './index.ts'
 import { STRIPE_API_VERSION } from '../_shared/stripe.ts'
 
@@ -135,11 +136,7 @@ function subscriptionEvent(type: string, overrides: Record<string, unknown> = {}
 }
 
 function req(event: unknown, headers: Record<string, string> = { 'stripe-signature': 'sig_test' }) {
-  return new Request('http://localhost/stripe-webhook', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(event)
-  })
+  return postRequest(event, headers)
 }
 
 Deno.test('returns 405 for a non-POST request', async () => {
