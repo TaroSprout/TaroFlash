@@ -126,6 +126,19 @@ describe('utils/no-reactive-state', () => {
     expect(lint(`import { x } from 'lodash'\nexport * from './local'`)).toEqual([])
   })
 
+  test('words the message for shared/ files around Vue and Pinia state', () => {
+    const messages = lint(`import { ref } from 'vue'`, 'shared/rewards/thing.ts')
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('shared/ runs in both the app and Deno edge functions')
+    expect(messages[0]).toContain("imports only types from 'vue'")
+    expect(messages[0]).not.toContain('src/utils/ holds no reactive state')
+  })
+
+  test('keeps the src/utils message outside shared/', () => {
+    const [message] = lint(`import { ref } from 'vue'`)
+    expect(message).toContain('src/utils/ holds no reactive state or lifecycle')
+  })
+
   test.each(['src/utils/thing.test.js', 'src/utils/thing.spec.ts'])(
     'skips the test file %s',
     (path) => {
