@@ -142,11 +142,6 @@ describe('ToastNotice', () => {
       const width = await widthIn('side-dock')
       expect(width).toBe('288px')
     })
-
-    test('is 288px wide on desktop', async () => {
-      const width = await widthIn('desktop')
-      expect(width).toBe('288px')
-    })
   })
 
   test('stamps the constant data-station="float"', async () => {

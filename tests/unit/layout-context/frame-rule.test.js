@@ -9,12 +9,8 @@ function answerFor(width, insets = {}) {
 }
 
 describe('frameRule', () => {
-  test.each([
-    [1279, 'side-dock'],
-    [1280, 'desktop'],
-    [1281, 'desktop']
-  ])('window width %i picks %s', (width, mode) => {
-    expect(answerFor(width).layout_mode).toBe(mode)
+  test.each([1279, 1280, 1281, 2560])('window width %i picks side-dock', (width) => {
+    expect(answerFor(width).layout_mode).toBe('side-dock')
   })
 
   test.each([
@@ -41,16 +37,20 @@ describe('frameRule', () => {
     expect(answerFor(600, { top: 50, bottom: 50 }).layout_mode).toBe('side-dock')
   })
 
-  test('side insets never turn desktop off', () => {
-    expect(answerFor(1280, { left: 400, right: 400 }).layout_mode).toBe('desktop')
+  test('wide windows with side insets still shrink the app width below the side-dock line', () => {
+    expect(answerFor(1280, { left: 700 }).layout_mode).toBe('bottom-dock')
   })
 
   test('side-dock claims the app dock lane', () => {
     expect(answerFor(800).dock_lane).toBe('app')
   })
 
-  test.each([400, 1400])('width %i has no dock lane', (width) => {
-    expect(answerFor(width).dock_lane).toBe('none')
+  test('width 400 has no dock lane', () => {
+    expect(answerFor(400).dock_lane).toBe('none')
+  })
+
+  test('width 1400 claims the app dock lane', () => {
+    expect(answerFor(1400).dock_lane).toBe('app')
   })
 
   test('the web answer has no status bar and no camera corner', () => {
@@ -73,10 +73,10 @@ describe('frameRule', () => {
     })
   })
 
-  test('a right inset of 84 never beats desktop', () => {
+  test('a right inset of 84 claims the os lane at wide widths too', () => {
     expect(answerFor(1280, { right: 84 })).toMatchObject({
-      layout_mode: 'desktop',
-      dock_lane: 'none'
+      layout_mode: 'side-dock',
+      dock_lane: 'os'
     })
   })
 
@@ -117,7 +117,7 @@ describe('isSameAnswer', () => {
   })
 
   test.each([
-    ['layout_mode', 'desktop'],
+    ['layout_mode', 'bottom-dock'],
     ['dock_lane', 'os'],
     ['has_top_status_bar', true],
     ['camera_corner', 'top-left']

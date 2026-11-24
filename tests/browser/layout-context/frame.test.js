@@ -59,7 +59,8 @@ function regions(frame) {
     padding: probe(frame, 'padding-top: var(--content-padding)').paddingTop,
     start: probe(frame, 'padding-left: var(--content-start)').paddingLeft,
     end: probe(frame, 'padding-right: var(--content-end)').paddingRight,
-    max: probe(frame, 'max-width: var(--content-max)').maxWidth
+    max: probe(frame, 'max-width: var(--frame-max)').maxWidth,
+    gutter: probe(frame, 'padding-left: var(--frame-gutter)').paddingLeft
   }
 }
 
@@ -213,7 +214,8 @@ describe('frame.css regions at zero insets', () => {
       padding: 14,
       start: 14,
       end: 14,
-      max: 'none'
+      max: '1570px',
+      gutter: 0
     })
   })
 
@@ -227,7 +229,8 @@ describe('frame.css regions at zero insets', () => {
       padding: 14,
       start: 14,
       end: 14,
-      max: 'none'
+      max: '1570px',
+      gutter: 0
     })
   })
 
@@ -241,21 +244,23 @@ describe('frame.css regions at zero insets', () => {
       padding: 28,
       start: 28,
       end: 28 + 107,
-      max: 'none'
+      max: '1570px',
+      gutter: 0
     })
   })
 
-  test('desktop: padding 56, 1570 cap, no gutter while the viewport is within the cap', async () => {
+  test('wide side-dock: same padding and lane as narrow, 1570 cap, no gutter while within the cap', async () => {
     const frame = await mountFrameAt(1400)
 
     expect(regions(frame)).toEqual({
       header: 76,
-      dock_lane: 0,
+      dock_lane: 107,
       dock_clearance: 0,
-      padding: 56,
-      start: 56,
-      end: 56,
-      max: '1570px'
+      padding: 28,
+      start: 28,
+      end: 28 + 107,
+      max: '1570px',
+      gutter: 0
     })
   })
 
@@ -268,14 +273,15 @@ describe('frame.css regions at zero insets', () => {
       await page.viewport(414, 896)
     })
 
-    test('desktop: content is centred by a 115px gutter each side', async () => {
+    test('side-dock: a 115px gutter each side is added to the start and end', async () => {
       const frame = await mountFrameAt(1800)
 
       expect(regions(frame)).toMatchObject({
-        padding: 56,
-        start: 56 + 115,
-        end: 56 + 115,
-        max: '1570px'
+        padding: 28,
+        start: 28 + 115,
+        end: 28 + 107 + 115,
+        max: '1570px',
+        gutter: 115
       })
     })
   })

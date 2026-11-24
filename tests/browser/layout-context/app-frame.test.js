@@ -126,6 +126,14 @@ describe('AppFrame', () => {
     }
   )
 
+  test('the page scroll wrapper adds the frame gutter to its edge offset on a wide side dock', async () => {
+    await page.viewport(1800, 900)
+    await mountFrame(1800)
+    const region = wrapper.find('[data-testid="app-frame__page-scroll"]').element
+
+    expect(getComputedStyle(region).right).toBe('125px')
+  })
+
   test('the content region is a main element with tabindex -1', async () => {
     await mountFrame(800)
 
@@ -146,15 +154,18 @@ describe('AppFrame', () => {
     expect(Number(dock_z)).toBeGreaterThan(Number(header_z))
   })
 
-  test('on a side dock the header stacks under the dock and the dock under the page scroll', async () => {
-    await mountFrame(800)
+  test.each([800, 1400])(
+    'on a side dock at width %i the header stacks under the dock and the dock under the page scroll',
+    async (width) => {
+      await mountFrame(width)
 
-    expect(zOf('header')).toBeLessThan(zOf('dock'))
-    expect(zOf('dock')).toBeLessThan(zOf('page-scroll'))
-  })
+      expect(zOf('header')).toBeLessThan(zOf('dock'))
+      expect(zOf('dock')).toBeLessThan(zOf('page-scroll'))
+    }
+  )
 
-  test.each([300, 1400])('at width %i the page scroll stacks under the dock', async (width) => {
-    await mountFrame(width)
+  test('on a bottom dock the page scroll stacks under the dock', async () => {
+    await mountFrame(300)
 
     expect(zOf('page-scroll')).toBeLessThan(zOf('dock'))
   })
@@ -178,15 +189,16 @@ describe('AppFrame', () => {
     expect(getComputedStyle(content).paddingRight).toBe('14px')
   })
 
-  test('the content column is centred by equal side padding on desktop only', async () => {
+  test('the content column adds the frame gutter to both sides on a wide side dock', async () => {
     await page.viewport(1800, 900)
     await mountFrame(1800)
     const content = wrapper.find('[data-testid="app-frame__column"]').element
 
-    expect(getComputedStyle(content).paddingLeft).toBe('171px')
-    expect(getComputedStyle(content).paddingRight).toBe('171px')
+    expect(getComputedStyle(content).paddingLeft).toBe('143px')
+    expect(getComputedStyle(content).paddingRight).toBe('250px')
     expect(getComputedStyle(content).marginLeft).toBe('0px')
 
+    await page.viewport(800, 900)
     report(measurementOf(800))
 
     await vi.waitFor(() => expect(getComputedStyle(content).paddingLeft).toBe('28px'))
@@ -298,18 +310,14 @@ describe('AppFrame', () => {
       expect(stops[9].alpha).toBeCloseTo(0.05, 2)
     })
 
-    test('desktop: the outermost stops fade fully out to 0 across the capped 56px strip', async () => {
+    test('wide side-dock: the fade keeps the 0.05 floor and spans the bleed without the frame gutter', async () => {
       const { row } = await mountWithRow(1800)
       const stops = maskStops(row)
 
-      expect(stops[0].alpha).toBe(0)
+      expect(stops[0].alpha).toBeCloseTo(0.05, 2)
       expect(stops[0].position).toBe('0px')
-      expect(stops[4].position).toBe('56px')
-      expect(stops[9].alpha).toBe(0)
-      expect(stops[9].position).toBe('100%')
-      EASED.forEach((eased, index) => {
-        expect(stops[index + 1].alpha).toBeCloseTo(eased, 2)
-      })
+      expect(stops[4].position).toBe('28px')
+      expect(stops[9].alpha).toBeCloseTo(0.05, 2)
     })
 
     test('--edge-fade-floor overrides the outer alpha', async () => {
@@ -346,16 +354,16 @@ describe('AppFrame', () => {
       expect(parseFloat(row.paddingLeft)).toBe(gutter)
     })
 
-    test('desktop: each side bleed is capped at 56px', async () => {
+    test('wide side-dock: the bleed excludes the frame gutter on each side', async () => {
       const { content, row } = await mountWithRow(1800)
 
-      expect(parseFloat(content.paddingLeft)).toBeGreaterThan(56)
-      expect(parseFloat(row.marginLeft)).toBe(-56)
-      expect(parseFloat(row.marginRight)).toBe(-56)
-      expect(parseFloat(row.paddingLeft)).toBe(56)
-      expect(parseFloat(row.paddingRight)).toBe(56)
-      expect(parseFloat(row.scrollPaddingLeft)).toBe(56)
-      expect(parseFloat(row.scrollPaddingRight)).toBe(56)
+      expect(parseFloat(content.paddingLeft)).toBe(143)
+      expect(parseFloat(row.marginLeft)).toBe(-28)
+      expect(parseFloat(row.marginRight)).toBe(-135)
+      expect(parseFloat(row.paddingLeft)).toBe(28)
+      expect(parseFloat(row.paddingRight)).toBe(135)
+      expect(parseFloat(row.scrollPaddingLeft)).toBe(28)
+      expect(parseFloat(row.scrollPaddingRight)).toBe(135)
     })
 
     test('a narrow gutter fades across exactly its own width', async () => {

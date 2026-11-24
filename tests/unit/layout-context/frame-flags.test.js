@@ -26,7 +26,7 @@ describe('frameFlags', () => {
     expect(frameFlags({ ...answer, camera_corner: corner })['data-camera-corner']).toBe(corner)
   })
 
-  test.each(['bottom-dock', 'side-dock', 'desktop'])('mode %s is passed through', (mode) => {
+  test.each(['bottom-dock', 'side-dock'])('mode %s is passed through', (mode) => {
     expect(frameFlags({ ...answer, layout_mode: mode })['data-layout-mode']).toBe(mode)
   })
 

@@ -147,7 +147,7 @@ describe('ScrollRegion — handle resizes when content grows with no scroll or r
 describe('ScrollRegion — the handle band plus the published end padding equal the declared inset', () => {
   async function mountWithInset(inset) {
     const wrapper = mountRegion({
-      layout_mode: 'desktop',
+      layout_mode: 'side-dock',
       height: 100,
       contentHeight: 500,
       props: { gutter: 'inside' },
@@ -180,7 +180,7 @@ describe('ScrollRegion — the handle band plus the published end padding equal 
 
   test('a consumer that declares no inset gets the whole gutter as the band', async () => {
     const wrapper = mountRegion({
-      layout_mode: 'desktop',
+      layout_mode: 'side-dock',
       height: 100,
       contentHeight: 500,
       props: { gutter: 'inside' },
@@ -201,18 +201,15 @@ describe('ScrollRegion — the handle band plus the published end padding equal 
 })
 
 describe('ScrollRegion — gutter and handle follow the layout mode', () => {
-  test.each(['side-dock', 'desktop'])(
-    'in the %s layout the gutter is 2rem and the handle is displayed',
-    async (layout_mode) => {
-      const wrapper = mountRegion({ layout_mode, height: 100, contentHeight: 500 })
-      await waitForUpdate()
+  test('in the side-dock layout the gutter is 2rem and the handle is displayed', async () => {
+    const wrapper = mountRegion({ layout_mode: 'side-dock', height: 100, contentHeight: 500 })
+    await waitForUpdate()
 
-      expect(
-        getComputedStyle(root(wrapper).element).getPropertyValue('--scroll-gutter').trim()
-      ).toBe('2rem')
-      expect(getComputedStyle(handle(wrapper).element).display).toBe('block')
-    }
-  )
+    expect(getComputedStyle(root(wrapper).element).getPropertyValue('--scroll-gutter').trim()).toBe(
+      '2rem'
+    )
+    expect(getComputedStyle(handle(wrapper).element).display).toBe('block')
+  })
 
   test('in the bottom-dock layout the gutter is 0 and the handle is hidden', async () => {
     const wrapper = mountRegion({ layout_mode: 'bottom-dock', height: 100, contentHeight: 500 })
@@ -295,7 +292,7 @@ describe('ScrollRegion — data-scroll reflects who owns the scroller', () => {
 describe('ScrollRegion — reveal', () => {
   function mountReveal(reveal, extra = {}) {
     return mountRegion({
-      layout_mode: 'desktop',
+      layout_mode: 'side-dock',
       height: 100,
       contentHeight: 500,
       props: { reveal, ...extra }
@@ -347,7 +344,7 @@ describe('ScrollRegion — reveal', () => {
     expect(wrapper.find('[data-testid="scroll-region__reveal-strip"]').exists()).toBe(true)
   })
 
-  test('scroll: the strip is drawn displayed in the desktop layout', async () => {
+  test('scroll: the strip is drawn displayed in the side-dock layout', async () => {
     const wrapper = mountReveal('scroll')
     await waitForUpdate()
 
@@ -358,7 +355,7 @@ describe('ScrollRegion — reveal', () => {
 
   test('scroll: the strip reaches past the region edge by the reach the host sets', async () => {
     const wrapper = mountRegion({
-      layout_mode: 'desktop',
+      layout_mode: 'side-dock',
       props: { reveal: 'scroll', gutter: 'none' },
       attrs: { style: '--scroll-reveal-reach: 10px; --scroll-reveal-width: 28px;' }
     })
@@ -374,7 +371,7 @@ describe('ScrollRegion — reveal', () => {
 
   test('scroll: a region that fits has no reveal strip', async () => {
     const wrapper = mountRegion({
-      layout_mode: 'desktop',
+      layout_mode: 'side-dock',
       height: 100,
       contentHeight: 50,
       props: { reveal: 'scroll' }
@@ -438,7 +435,7 @@ describe('ScrollRegion — mounted inside a display:none host', () => {
   function mountHidden({ height = 100, contentHeight = 500 } = {}) {
     const host = document.createElement('div')
     host.style.display = 'none'
-    host.setAttribute('data-layout-mode', 'desktop')
+    host.setAttribute('data-layout-mode', 'side-dock')
     document.body.appendChild(host)
     _activeHosts.push(host)
 

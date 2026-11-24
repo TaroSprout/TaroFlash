@@ -23,7 +23,7 @@ async function waitForUpdate() {
 
 // Consumers give the bar a real fixed height via CSS — give it one here so the
 // track/thumb geometry math has something to work with.
-function mountScrollBar(props = {}, { trackHeight = 100, layout_mode = 'desktop' } = {}) {
+function mountScrollBar(props = {}, { trackHeight = 100, layout_mode = 'side-dock' } = {}) {
   let attachTo = document.body
   if (layout_mode) {
     attachTo = document.createElement('div')
@@ -208,15 +208,12 @@ describe('UiScrollBar — pointercancel and unmount leave dragging false with ca
 // ── Visibility variant ──────────────────────────────────────────
 
 describe('UiScrollBar — track visibility', () => {
-  test.each(['side-dock', 'desktop'])(
-    'is shown in the %s layout with a fine pointer',
-    async (layout_mode) => {
-      const wrapper = mountScrollBar({}, { layout_mode })
-      await waitForUpdate()
+  test('is shown in the side-dock layout with a fine pointer', async () => {
+    const wrapper = mountScrollBar({}, { layout_mode: 'side-dock' })
+    await waitForUpdate()
 
-      expect(getComputedStyle(track(wrapper).element).display).toBe('block')
-    }
-  )
+    expect(getComputedStyle(track(wrapper).element).display).toBe('block')
+  })
 
   test('is hidden in the bottom-dock layout', async () => {
     const wrapper = mountScrollBar({}, { layout_mode: 'bottom-dock' })
