@@ -78,13 +78,14 @@ function toHeldEvent(row: StoredRow): HeldEvent | null {
   return { ...event, buckets }
 }
 
-async function loadBuckets(
+const BUCKET_PAGE_SIZE = 1000
+
+async function fetchBucketPage(
   admin: SupabaseClient,
   memberId: string,
-  buckets: readonly RewardKey[]
-): Promise<Loaded> {
-  if (buckets.length === 0) return { events: [], paid: [] }
-
+  buckets: readonly RewardKey[],
+  from: number
+): Promise<StoredRow[]> {
   const { data, error } = await admin
     .from('reward_events')
     .select(
@@ -94,10 +95,37 @@ async function loadBuckets(
     .overlaps('buckets', buckets)
     .order('recorded_at')
     .order('id')
+    .range(from, from + BUCKET_PAGE_SIZE - 1)
     .returns<StoredRow[]>()
 
   if (error) throw error
 
+  return data
+}
+
+async function fetchBucketRows(
+  admin: SupabaseClient,
+  memberId: string,
+  buckets: readonly RewardKey[]
+): Promise<StoredRow[]> {
+  const rows: StoredRow[] = []
+
+  for (let from = 0; ; from += BUCKET_PAGE_SIZE) {
+    const page = await fetchBucketPage(admin, memberId, buckets, from)
+    rows.push(...page)
+
+    if (page.length < BUCKET_PAGE_SIZE) return rows
+  }
+}
+
+async function loadBuckets(
+  admin: SupabaseClient,
+  memberId: string,
+  buckets: readonly RewardKey[]
+): Promise<Loaded> {
+  if (buckets.length === 0) return { events: [], paid: [] }
+
+  const data = await fetchBucketRows(admin, memberId, buckets)
   const events = data.flatMap((row) => toHeldEvent(row) ?? [])
   const paid = toPaid(data.flatMap(({ paperclip_ledger }) => paperclip_ledger))
 
