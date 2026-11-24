@@ -192,6 +192,23 @@ describe('session-bonus rule', () => {
   test('a bonus that floors to 0 yields no grant', () => {
     expect(bonusFor([rated('a', 3, 10)])).toEqual([])
   })
+
+  test('15 cards at difficulty 4 land exactly on one whole clip', () => {
+    const events = Array.from({ length: 15 }, (_, i) => rated(`c${i}`, 3, 4))
+    expect(bonusFor(events)).toEqual([
+      { rule_key: 'study.session_completion_bonus', occasion: 'session:s1', amount: 1000 }
+    ])
+  })
+
+  test('15 cards just under difficulty 4 stay below the clip boundary', () => {
+    const events = Array.from({ length: 15 }, (_, i) => rated(`c${i}`, 3, 3.9999))
+    expect(bonusFor(events)).toEqual([])
+  })
+
+  test('float4 difficulties from a Postgres real column pay on the boundary', () => {
+    const events = Array.from({ length: 9 }, (_, i) => rated(`c${i}`, 3, Math.fround(6)))
+    expect(bonusFor(events)[0].amount).toBe(1000)
+  })
 })
 
 describe('engine', () => {
