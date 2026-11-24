@@ -236,7 +236,8 @@ BEGIN
       -- A payload omitting source is a milestone payout; session rewards set
       -- session_base/session_bonus explicitly, so no row is left unattributed.
       INSERT INTO public.paperclip_ledger (member_id, amount, source, member_reward_id, occasion)
-      VALUES (p_member, (v_reward ->> 'amount')::bigint, COALESCE(v_reward ->> 'source', 'milestone'), p_member_reward, v_reward ->> 'occasion');
+      VALUES (p_member, (v_reward ->> 'amount')::bigint, COALESCE(v_reward ->> 'source', 'milestone'), p_member_reward, v_reward ->> 'occasion')
+      ON CONFLICT (member_id, source, occasion) WHERE occasion IS NOT NULL DO NOTHING;
     ELSE
       RAISE EXCEPTION 'Unknown reward kind: %', v_kind;
     END IF;
