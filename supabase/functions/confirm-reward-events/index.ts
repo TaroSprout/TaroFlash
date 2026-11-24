@@ -61,18 +61,6 @@ async function readBody(req: Request): Promise<unknown> {
   }
 }
 
-async function isPendingDeletion(admin: SupabaseClient, memberId: string): Promise<boolean> {
-  const { data, error } = await admin
-    .from('members')
-    .select('delete_at')
-    .eq('id', memberId)
-    .maybeSingle()
-
-  if (error) throw error
-
-  return !data || data.delete_at !== null
-}
-
 function toHeldEvent(row: StoredRow): HeldEvent | null {
   const event = toRewardEvent(row)
 
@@ -150,8 +138,6 @@ export async function handler(req: Request, deps: Deps): Promise<Response> {
   const { admin } = deps
 
   try {
-    if (await isPendingDeletion(admin, user.id)) return err('Forbidden', 403)
-
     const loaded = await loadBuckets(admin, user.id, sentBuckets(incoming))
     const plan = planBatch(incoming, loaded)
 
