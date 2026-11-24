@@ -1,7 +1,13 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Grant, Paid, RewardKey, RewardState } from '@shared/rewards'
+import {
+  isRewardKey,
+  type Grant,
+  type Paid,
+  type RewardKey,
+  type RewardState
+} from '@shared/rewards'
 import { planBatch, sentBuckets, type HeldEvent, type Loaded, type Plan } from './batch.ts'
-import { isRewardKey, toPaid, type LedgerRow } from './keys.ts'
+import { toPaid, type LedgerRow } from './keys.ts'
 import { toRewardEvent } from './payload.ts'
 import { parseBatch, type IncomingEvent } from './request.ts'
 
