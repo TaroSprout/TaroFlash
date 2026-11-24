@@ -11,6 +11,7 @@ const AT = '2026-01-01T00:00:00Z'
 type Fake = {
   stored: { data: unknown; error: unknown }
   commit: { data: unknown; error: unknown }
+  flag: { data: unknown; error: unknown }
   rpcCalls: { fn: string; args: any }[]
 }
 
@@ -21,6 +22,7 @@ function makeFake(overrides: Partial<Fake> = {}, user: { id: string } | null = U
       data: { recorded: [], paid: [], balance: 0, remainder: 0 },
       error: null
     },
+    flag: { data: true, error: null },
     rpcCalls: [],
     ...overrides
   }
@@ -36,13 +38,17 @@ function makeFake(overrides: Partial<Fake> = {}, user: { id: string } | null = U
     from: () => ({ select: () => stored }),
     rpc: (fn: string, args: any) => {
       fake.rpcCalls.push({ fn, args })
-      return Promise.resolve(fake.commit)
+      return Promise.resolve(fn === 'capability_is_live_for' ? fake.flag : fake.commit)
     }
   } as unknown as SupabaseClient
 
   const deps: Deps = { admin, getUser: () => Promise.resolve(user) }
 
   return { fake, deps }
+}
+
+function commitCalls(fake: Fake) {
+  return fake.rpcCalls.filter(({ fn }) => fn === 'commit_reward_events')
 }
 
 function rated(id: string, card: string) {
@@ -118,8 +124,8 @@ Deno.test('returns 403 when the commit refuses a member pending deletion', async
 
   assertEquals(res.status, 403)
   assertEquals(await res.text(), 'Forbidden')
-  assertEquals(fake.rpcCalls.length, 1)
-  assertEquals(fake.rpcCalls[0].args.p_member, USER.id)
+  assertEquals(commitCalls(fake).length, 1)
+  assertEquals(commitCalls(fake)[0].args.p_member, USER.id)
 })
 
 Deno.test('returns 500 when the commit fails for another reason', async () => {
@@ -165,9 +171,8 @@ Deno.test('commits the planned events and grants and reports the outcome per eve
       [E2]: { outcome: 'skipped', grants: [] }
     }
   })
-  assertEquals(fake.rpcCalls[0].fn, 'commit_reward_events')
-  assertEquals(fake.rpcCalls[0].args.p_member, USER.id)
-  assertEquals(fake.rpcCalls[0].args.p_grants, [grant])
+  assertEquals(commitCalls(fake)[0].args.p_member, USER.id)
+  assertEquals(commitCalls(fake)[0].args.p_grants, [grant])
 })
 
 Deno.test('reports an event the database already held as a duplicate with its original grants', async () => {
@@ -201,7 +206,7 @@ Deno.test('reports an event the database already held as a duplicate with its or
     outcome: 'duplicate',
     grants: [{ rule_key: 'study.card_passed', occasion: 'session:s1:card:c1', amount: 200 }]
   })
-  assertEquals(fake.rpcCalls[0].args.p_grants, [])
+  assertEquals(commitCalls(fake)[0].args.p_grants, [])
 })
 
 Deno.test('ignores a stored row whose payload no longer parses', async () => {
@@ -218,8 +223,36 @@ Deno.test('ignores a stored row whose payload no longer parses', async () => {
   const res = await handler(postRequest({ events: [rated(E1, 'c1')] }), deps)
 
   assertEquals(res.status, 200)
-  assertEquals(fake.rpcCalls[0].args.p_grants, [
+  assertEquals(commitCalls(fake)[0].args.p_grants, [
     { rule_key: 'study.card_passed', occasion: 'session:s1:card:c1', amount: 200, event_id: E1 }
   ])
+  await res.body?.cancel()
+})
+
+Deno.test('still records the events but drops the study grants while session rewards are off', async () => {
+  const { deps, fake } = makeFake({
+    flag: { data: false, error: null },
+    commit: { data: { recorded: [E1], paid: [], balance: 0, remainder: 0 }, error: null }
+  })
+
+  const res = await handler(postRequest({ events: [rated(E1, 'c1')] }), deps)
+
+  assertEquals(res.status, 200)
+  assertEquals(await res.json(), {
+    state: { balance: 0, remainder: 0 },
+    events: { [E1]: { outcome: 'recorded', grants: [] } }
+  })
+  assertEquals(commitCalls(fake).length, 1)
+  assertEquals(commitCalls(fake)[0].args.p_events.length, 1)
+  assertEquals(commitCalls(fake)[0].args.p_grants, [])
+})
+
+Deno.test('returns 500 without committing when the flag lookup fails', async () => {
+  const { deps, fake } = makeFake({ flag: { data: null, error: { message: 'boom' } } })
+
+  const res = await handler(postRequest({ events: [rated(E1, 'c1')] }), deps)
+
+  assertEquals(res.status, 500)
+  assertEquals(commitCalls(fake).length, 0)
   await res.body?.cancel()
 })

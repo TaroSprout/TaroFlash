@@ -3,6 +3,7 @@ import {
   EVENTS,
   RULE_KEYS,
   RULES,
+  STUDY_RULE_KEYS,
   bucketsFor,
   createEngine,
   evaluate,
@@ -281,6 +282,15 @@ describe('registries', () => {
   test('RULES covers exactly RULE_KEYS', () => {
     const byName = (a, b) => a.localeCompare(b)
     expect(RULES.map((r) => r.key).sort(byName)).toEqual([...RULE_KEYS].sort(byName))
+  })
+
+  test('STUDY_RULE_KEYS names study rules that RULES registers', () => {
+    const registered = RULES.map((r) => r.key)
+
+    expect(STUDY_RULE_KEYS.length).toBeGreaterThan(0)
+    expect(STUDY_RULE_KEYS.every((k) => k.startsWith('study.') && registered.includes(k))).toBe(
+      true
+    )
   })
 
   test('EVENTS lists the study event types', () => {

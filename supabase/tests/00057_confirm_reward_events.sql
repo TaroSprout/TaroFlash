@@ -12,19 +12,18 @@
 --   • commit_reward_events is service_role only
 --   • get_reward_state returns only balance and remainder, for the caller only
 --   • get_reward_bucket and reward_events RLS return only the caller's rows
---   • the migration backfill labels legacy ledger rows with their occasion,
---     relabels session_bonus, and leaves a backfilled session unable to pay
---     its bonus again through commit_reward_events
+--   • the migration backfill labels legacy ledger rows with their occasion
+--     (session_base and session_bonus keyed as session:<id>), relabels
+--     session_bonus, and leaves a backfilled session unable to pay its bonus
+--     again through commit_reward_events
 --   • get_session_earnings reads a backfilled session's base/bonus/balance
 --   • capability_is_live_for resolves on, off, missing, and targeted (granted or
 --     not) for a given member, and is service_role only
---   • with session_rewards off, commit_reward_events still records events and
---     returns the state but writes no ledger rows
 -- =============================================================================
 
 BEGIN;
 
-SELECT plan(31);
+SELECT plan(27);
 
 -- ── Setup ─────────────────────────────────────────────────────────────────────
 
@@ -37,9 +36,6 @@ SELECT tests.create_user('57575757-5757-5757-5757-575757575705'::uuid, 'confirm_
 SELECT tests.create_user('57575757-5757-5757-5757-575757575706'::uuid, 'confirm_events_admin');
 
 UPDATE public.members SET role = 'admin' WHERE id = '57575757-5757-5757-5757-575757575706';
-
-INSERT INTO public.capabilities (key, state) VALUES ('session_rewards', 'on')
-ON CONFLICT (key) DO UPDATE SET state = 'on';
 
 UPDATE public.members
    SET delete_at = now() + interval '30 days'
@@ -228,7 +224,7 @@ INSERT INTO public.paperclip_ledger (member_id, amount, source, member_reward_id
   ('57575757-5757-5757-5757-575757575704', 1000, 'session_bonus', 900057);
 
 update public.paperclip_ledger pl
-   set occasion = case when pl.source = 'session_bonus' then 'session:' || mr.occasion_ref else mr.occasion_ref end
+   set occasion = case when pl.source in ('session_bonus', 'session_base') then 'session:' || mr.occasion_ref else mr.occasion_ref end
   from public.member_rewards mr
  where mr.id = pl.member_reward_id
    and mr.reward_rule_id is not null
@@ -241,7 +237,7 @@ update public.paperclip_ledger
 SELECT results_eq(
   $$ SELECT source, occasion FROM public.paperclip_ledger
       WHERE member_id = '57575757-5757-5757-5757-575757575704' ORDER BY id $$,
-  $$ VALUES ('session_base'::text, 'b5700000-0000-0000-0000-0000000000a1'::text),
+  $$ VALUES ('session_base'::text, 'session:b5700000-0000-0000-0000-0000000000a1'::text),
             ('study.session_completion_bonus', 'session:b5700000-0000-0000-0000-0000000000a1') $$,
   'the backfill sets each legacy row''s occasion and relabels session_bonus to the rule key'
 );
@@ -325,44 +321,6 @@ SELECT is(
   has_function_privilege('service_role', 'public.capability_is_live_for(text, uuid)', 'EXECUTE'),
   true,
   'service_role can execute capability_is_live_for'
-);
-
--- ── commit_reward_events with the flag off ───────────────────────────────────
-
-UPDATE public.capabilities SET state = 'off' WHERE key = 'session_rewards';
-
-SELECT is(
-  public.commit_reward_events(
-    '57575757-5757-5757-5757-575757575705'::uuid,
-    '[{"id":"e5700000-0000-0000-0000-000000000006","type":"card.rated","occurred_at":"2026-01-01T00:00:00Z","payload":{"card_id":"c1","session_id":"s5","rating":3,"difficulty":5},"buckets":["session:s5"]}]'::jsonb,
-    '[{"event_id":"e5700000-0000-0000-0000-000000000006","rule_key":"study.card_passed","occasion":"session:s5:card:c1","amount":200}]'::jsonb
-  ),
-  '{"recorded":["e5700000-0000-0000-0000-000000000006"],"paid":[],"balance":0,"remainder":0}'::jsonb,
-  'with the flag off a commit records the event, pays nothing, and returns a zero state'
-);
-
-SELECT is(
-  (SELECT count(*)::int FROM public.reward_events WHERE member_id = '57575757-5757-5757-5757-575757575705'),
-  1,
-  'with the flag off the event is still recorded'
-);
-
-SELECT is(
-  (SELECT count(*)::int FROM public.paperclip_ledger WHERE member_id = '57575757-5757-5757-5757-575757575705'),
-  0,
-  'with the flag off no ledger row is written'
-);
-
-UPDATE public.capabilities SET state = 'on' WHERE key = 'session_rewards';
-
-SELECT is(
-  public.commit_reward_events(
-    '57575757-5757-5757-5757-575757575705'::uuid,
-    '[{"id":"e5700000-0000-0000-0000-000000000006","type":"card.rated","occurred_at":"2026-01-01T00:00:00Z","payload":{"card_id":"c1","session_id":"s5","rating":3,"difficulty":5},"buckets":["session:s5"]}]'::jsonb,
-    '[{"event_id":"e5700000-0000-0000-0000-000000000006","rule_key":"study.card_passed","occasion":"session:s5:card:c1","amount":200}]'::jsonb
-  ) -> 'recorded',
-  '[]'::jsonb,
-  'an event recorded while the flag was off is not recorded again, so its grant never pays later'
 );
 
 SELECT * FROM finish();
