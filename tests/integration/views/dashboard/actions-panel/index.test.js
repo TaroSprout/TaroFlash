@@ -74,8 +74,6 @@ import DashboardActionsPanel from '@/views/dashboard/actions-panel/index.vue'
 
 const { t } = createI18n({ locale: 'en-us', legacy: false, messages }).global
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
 function mount(due_decks = [], deck_count = 0, global_overrides = {}) {
   return shallowMount(DashboardActionsPanel, {
     props: { due_decks, deck_count },
