@@ -22,6 +22,7 @@ export type {
 } from '@shared/rewards/registry/keys.ts'
 export type { EventOf, EventType, PayloadOf } from '@shared/rewards/registry/events.ts'
 export { EVENTS, isEvent } from '@shared/rewards/registry/events.ts'
+export type { FieldKind } from '@shared/rewards/events/payload.ts'
 export { createEngine } from './engine.ts'
 export type { Id, IdKind } from '@shared/rewards/registry/ids.ts'
 export { id, ID_KINDS } from '@shared/rewards/registry/ids.ts'
