@@ -1,0 +1,7 @@
+CollectionCard
+CollectionCreateModal
+CollectionCreateResponse
+CollectionEditModal
+CollectionEditResponse
+UploadLessonModal
+UploadLessonResponse
