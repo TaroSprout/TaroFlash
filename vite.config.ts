@@ -9,6 +9,12 @@ import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import tailwindcss from '@tailwindcss/vite'
 import { lintBaselineOverrides } from './scripts/guards/lint-baseline.ts'
+import {
+  rootRestrictedImports,
+  sharedRestrictedImports,
+  sharedRewardsRestrictedImports,
+  sharedRewardsRootRestrictedImports
+} from './scripts/lint-config/restricted-imports.ts'
 
 export default defineConfig({
   server: {
@@ -49,7 +55,7 @@ export default defineConfig({
     },
     overrides: [
       {
-        files: ['src/**', 'scripts/**', 'supabase/**/*.ts'],
+        files: ['src/**', 'scripts/**', 'supabase/**/*.ts', 'shared/**'],
         rules: {
           'comment-authoring/no-template-comment': 'error',
           'comment-authoring/single-line-body-comment': 'error'
@@ -87,12 +93,17 @@ export default defineConfig({
         files: ['src/**'],
         rules: {
           'chokepoint/only-in-measurers': 'error',
-          'chokepoint/no-testid-selector': 'error',
           'layers/one-way': 'error'
         }
       },
       {
-        files: ['src/**'],
+        files: ['src/**', 'shared/**'],
+        rules: {
+          'chokepoint/no-testid-selector': 'error'
+        }
+      },
+      {
+        files: ['src/**', 'shared/**'],
         rules: {
           'no-nested-ternary': 'error',
           'code-shape/blank-line-around-early-return': 'error',
@@ -107,13 +118,31 @@ export default defineConfig({
         }
       },
       {
-        files: ['src/utils/**'],
+        files: ['src/utils/**', 'shared/**'],
         rules: {
           'utils/no-reactive-state': 'error'
         }
       },
       {
-        files: ['src/**', 'scripts/**'],
+        files: ['shared/**'],
+        rules: {
+          'no-restricted-imports': ['error', sharedRestrictedImports]
+        }
+      },
+      {
+        files: ['shared/rewards/**'],
+        rules: {
+          'no-restricted-imports': ['error', sharedRewardsRestrictedImports]
+        }
+      },
+      {
+        files: ['shared/rewards/*.ts'],
+        rules: {
+          'no-restricted-imports': ['error', sharedRewardsRootRestrictedImports]
+        }
+      },
+      {
+        files: ['src/**', 'scripts/**', 'shared/**'],
         rules: {
           'max-lines': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
           'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }]
@@ -123,16 +152,7 @@ export default defineConfig({
     ],
     rules: {
       'no-console': 'warn',
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            { name: 'vite', message: "Import from 'vite-plus' instead." },
-            { name: 'vitest', message: "Import from 'vite-plus/test' instead." }
-          ],
-          patterns: [{ group: ['vitest/*'], message: "Import from 'vite-plus/test/*' instead." }]
-        }
-      ],
+      'no-restricted-imports': ['error', rootRestrictedImports],
       'no-floating-promises': 'off',
       'max-depth': ['error', 2],
       'no-duplicate-imports': 'error'
