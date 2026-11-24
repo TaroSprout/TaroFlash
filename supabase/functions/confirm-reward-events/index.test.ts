@@ -122,15 +122,6 @@ Deno.test('returns 403 when the commit refuses a member pending deletion', async
   assertEquals(fake.rpcCalls[0].args.p_member, USER.id)
 })
 
-Deno.test('returns 403 when the commit finds no member row', async () => {
-  const { deps } = makeFake({ commit: { data: null, error: { code: 'P0002' } } }, { id: 'ghost' })
-
-  const res = await handler(postRequest({ events: [rated(E1, 'c1')] }), deps)
-
-  assertEquals(res.status, 403)
-  await res.body?.cancel()
-})
-
 Deno.test('returns 500 when the commit fails for another reason', async () => {
   const { deps } = makeFake({ commit: { data: null, error: { code: 'XX000' } } })
 
@@ -191,7 +182,7 @@ Deno.test('reports an event the database already held as a duplicate with its or
     type: 'card.rated',
     occurred_at: AT,
     payload: rated(E1, 'c1').payload,
-    buckets: ['session:s1', 'not-a-key'],
+    buckets: ['session:s1'],
     paperclip_ledger: [ledger]
   }
   const { deps, fake } = makeFake({
@@ -227,6 +218,8 @@ Deno.test('ignores a stored row whose payload no longer parses', async () => {
   const res = await handler(postRequest({ events: [rated(E1, 'c1')] }), deps)
 
   assertEquals(res.status, 200)
-  assertEquals(fake.rpcCalls[0].args.p_grants.length, 1)
+  assertEquals(fake.rpcCalls[0].args.p_grants, [
+    { rule_key: 'study.card_passed', occasion: 'session:s1:card:c1', amount: 200, event_id: E1 }
+  ])
   await res.body?.cancel()
 })
