@@ -87,10 +87,10 @@ describe('useDeckDock', () => {
     expect(surface.startEditing).toHaveBeenCalledOnce()
   })
 
-  test('the edit key is labelled with the edit-cards copy key', () => {
+  test('the edit key is labelled with the dock edit-label copy key', () => {
     const { declaration } = declare()
 
-    expect(declaration.side_dock.foot[1].key.label).toBe('deck-view.actions.edit-cards')
+    expect(declaration.side_dock.foot[1].key.label).toBe('deck-view.dock.edit-label')
   })
 
   test('the edit key is disabled with no cards and enabled with cards', () => {

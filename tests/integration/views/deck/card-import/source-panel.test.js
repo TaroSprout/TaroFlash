@@ -7,6 +7,15 @@ const { coarseRef } = await vi.hoisted(async () => {
   return { coarseRef: ref(false) }
 })
 
+const { wideRef } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return { wideRef: ref(false) }
+})
+
+vi.mock('@/layout-context/column-width', () => ({
+  useColumnWidth: vi.fn(() => ({ atLeast: vi.fn(() => wideRef) }))
+}))
+
 vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: () => coarseRef
@@ -105,9 +114,8 @@ function mount(draft = makeDraft(), panel = null) {
 describe('card-import/source-panel', () => {
   beforeEach(() => {
     coarseRef.value = false
+    wideRef.value = false
   })
-
-  // ── text-option disabled: coarse pointer only ─────────────
 
   describe('text option disabled state', () => {
     test('enabled when the pointer is fine', () => {
@@ -122,6 +130,29 @@ describe('card-import/source-panel', () => {
       const wrapper = mount(makeDraft())
       const options = wrapper.findComponent({ name: 'UiOptionGroup' }).props('options')
       expect(options.find((o) => o.value === 'text').disabled).toBe(true)
+    })
+
+    test('enabled when the pointer is coarse and the content column is wide', () => {
+      coarseRef.value = true
+      wideRef.value = true
+      const wrapper = mount(makeDraft())
+      const options = wrapper.findComponent({ name: 'UiOptionGroup' }).props('options')
+      expect(options.find((o) => o.value === 'text').disabled).toBe(false)
+    })
+
+    test('disabled when the pointer is coarse and the content column is narrow', () => {
+      coarseRef.value = true
+      wideRef.value = false
+      const wrapper = mount(makeDraft())
+      const options = wrapper.findComponent({ name: 'UiOptionGroup' }).props('options')
+      expect(options.find((o) => o.value === 'text').disabled).toBe(true)
+    })
+
+    test('keeps the textarea when text is chosen on a coarse pointer with a wide column', () => {
+      coarseRef.value = true
+      wideRef.value = true
+      const wrapper = mount(makeDraft({ source: ref('text') }))
+      expect(wrapper.find('[data-testid="card-import-source__text"]').exists()).toBe(true)
     })
 
     test('shows the drop-zone, not the textarea, when text is chosen but typing is unavailable', () => {
