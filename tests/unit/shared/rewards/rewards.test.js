@@ -285,11 +285,11 @@ describe('registries', () => {
   })
 
   test('STUDY_RULE_KEYS names study rules that RULES registers', () => {
+    const byName = (a, b) => a.localeCompare(b)
     const registered = RULES.map((r) => r.key)
 
-    expect(STUDY_RULE_KEYS.length).toBeGreaterThan(0)
-    expect(STUDY_RULE_KEYS.every((k) => k.startsWith('study.') && registered.includes(k))).toBe(
-      true
+    expect([...STUDY_RULE_KEYS].sort(byName)).toEqual(
+      registered.filter((k) => k.startsWith('study.')).sort(byName)
     )
   })
 
