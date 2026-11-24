@@ -221,20 +221,11 @@ DECLARE
   v_reward jsonb;
   v_kind   text;
 BEGIN
-  -- Walk the reward list and dispatch on kind. Each branch resolves its payload
-  -- entry as a spec and persists the concrete outcome, so a future randomized
-  -- reward computes its value here without any change upstream in record_progress
-  -- — and editing a milestone's reward payload later never touches what an
-  -- already-earned member was actually paid →[K:reward-payout-is-resolved-not-spec].
   FOR v_reward IN SELECT * FROM jsonb_array_elements(p_rewards)
   LOOP
     v_kind := v_reward ->> 'kind';
 
     IF v_kind = 'paperclips' THEN
-      -- The ledger is the only place a balance lives; this insert is the sole
-      -- writer. The resolved amount is what gets stored, never the spec.
-      -- A payload omitting source is a milestone payout; session rewards set
-      -- session_base/session_bonus explicitly, so no row is left unattributed.
       INSERT INTO public.paperclip_ledger (member_id, amount, source, member_reward_id, occasion)
       VALUES (p_member, (v_reward ->> 'amount')::bigint, COALESCE(v_reward ->> 'source', 'milestone'), p_member_reward, v_reward ->> 'occasion')
       ON CONFLICT (member_id, source, occasion) WHERE occasion IS NOT NULL DO NOTHING;
@@ -270,9 +261,6 @@ BEGIN
     RETURN;
   END IF;
 
-  -- ts-fsrs card difficulty runs 1–10; (difficulty−1)/9 normalizes each
-  -- correct card to 0–1 (easiest 0, hardest 1) — the per-card sum is the
-  -- session's difficulty factor passed to credit_occasion_reward.
   SELECT count(*), COALESCE(sum((greatest(COALESCE(final_logs.difficulty, 1), 1) - 1) / 9.0), 0)
     INTO v_correct, v_difficulty_factor
     FROM (
@@ -280,9 +268,9 @@ BEGIN
         FROM public.review_logs rl
        WHERE rl.session_id = p_session_id
          AND rl.member_id = v_uid
-       ORDER BY rl.card_id, rl.review DESC, rl.id DESC -- keep each card's final rating, so a card re-studied within the session counts once, by its last outcome
+       ORDER BY rl.card_id, rl.review DESC, rl.id DESC
     ) final_logs
-   WHERE final_logs.rating <> 1; -- 1 is ts-fsrs Rating.Again (a fail)
+   WHERE final_logs.rating <> 1;
 
   IF v_correct > 0 THEN
     PERFORM public.credit_occasion_reward(
@@ -296,7 +284,6 @@ BEGIN
 
   RETURN QUERY
   SELECT
-    -- Base credits the boundary-crossing session, not the sessions that filled the clip →[K:session-base-credited-on-boundary-cross]
     (floor(t.base_cumulative / 1000.0) - floor((t.base_cumulative - t.base_this) / 1000.0))::bigint AS base,
     floor(t.bonus_this / 1000.0)::bigint AS bonus,
     COALESCE((
@@ -352,13 +339,7 @@ BEGIN
   END IF;
 
   IF v_rule.resolver = 'per_card' THEN
-    -- Scaled into thousandths (×1000) and rounded rather than floored, so the
-    -- fraction is stored exactly and accumulates across sessions — the
-    -- deliberate asymmetry with the floored bonus below.
     v_base  := round((v_rule.params ->> 'base')::numeric * 1000 * p_correct_count)::bigint;
-    -- floor() runs before the ×1000 scale, so the bonus's fractional remainder
-    -- is discarded here — never recorded, never carried into a future
-    -- session, unlike v_base's fraction above →[K:session-bonus-remainder-discarded]
     v_bonus := floor((v_rule.params ->> 'bonus')::numeric * p_difficulty_factor)::bigint * 1000;
   ELSE
     RAISE EXCEPTION 'Unknown resolver kind: %', v_rule.resolver;
@@ -396,7 +377,6 @@ CREATE OR REPLACE FUNCTION public.get_session_earnings(p_session_id uuid)
  STABLE
 AS $function$
   SELECT
-    -- Base credits the boundary-crossing session, not the sessions that filled the clip →[K:session-base-credited-on-boundary-cross]
     (floor(t.base_cumulative / 1000.0) - floor((t.base_cumulative - t.base_this) / 1000.0))::bigint AS base,
     floor(t.bonus_this / 1000.0)::bigint AS bonus,
     COALESCE((
