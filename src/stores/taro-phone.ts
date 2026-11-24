@@ -6,14 +6,12 @@ import { sessionEvents } from '@/stores/session'
 
 type TaroPhoneBinding = {
   popover: DockPopover
-  is_desktop: () => boolean
 }
 
 export const useTaroPhoneStore = defineStore('taro-phone', () => {
   const binding = shallowRef<TaroPhoneBinding | null>(null)
 
   let quiet = false
-  let pending_reopen = false
 
   const is_open = computed(() => binding.value?.popover.is_open.value ?? false)
 
@@ -39,23 +37,11 @@ export const useTaroPhoneStore = defineStore('taro-phone', () => {
     quiet = false
   }
 
-  function reopenAfterApp() {
-    if (!pending_reopen) return
-
-    pending_reopen = false
-
-    if (binding.value?.is_desktop()) quietly(open)
-  }
-
-  function openApp(close_promise: Promise<unknown>) {
-    pending_reopen = true
+  function openApp() {
     quietly(close)
-
-    void close_promise.finally(reopenAfterApp)
   }
 
   function reset() {
-    pending_reopen = false
     quietly(close)
   }
 

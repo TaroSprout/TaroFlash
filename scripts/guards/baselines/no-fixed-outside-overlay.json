@@ -1,6 +1,5 @@
 {
   "src/components/dev/perf-overlay.vue": 1,
-  "src/components/taro-phone/index.vue": 1,
   "src/components/ui-kit/tooltip.vue": 1,
   "src/views/admin/color-page/role-specimen.vue": 1,
   "src/views/reader/book-measure.vue": 2

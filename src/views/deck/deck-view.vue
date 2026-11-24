@@ -70,7 +70,7 @@ provide(cardImportKey, card_import)
 
 const select_mode = selectMode(editor.selection, editor.actions)
 const import_mode = importMode(card_import, openImportSources)
-const edit_mode = editMode()
+const edit_mode = editMode(() => void editor.newCard())
 const reorder_mode = reorderMode()
 
 deck_modes.value = {

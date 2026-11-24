@@ -29,8 +29,8 @@ function sourceFiles(dir) {
 }
 
 describe('width-line literals', () => {
-  test('width-lines.ts holds the two lines', () => {
-    expect(WIDTH_LINES).toEqual({ side_dock: 600, desktop: 1280 })
+  test('width-lines.ts holds the side-dock line', () => {
+    expect(WIDTH_LINES).toEqual({ side_dock: 600 })
   })
 
   test.each([

@@ -546,7 +546,7 @@ describe('AppWindow', () => {
   })
 
   describe('close slot under an app dock lane', () => {
-    const LANE_STYLE = '--dock-box-end: 20px; --dock-lane-width: 107px'
+    const LANE_STYLE = '--dock-box-end: 20px; --dock-lane-width: 107px; --frame-gutter: 0px'
 
     const mountUnderLane = (dock_lane, downgrade = 'flush') =>
       mountWindowAt(downgrade, {}, {}, { dock_lane, parent_style: LANE_STYLE })
@@ -559,6 +559,21 @@ describe('AppWindow', () => {
       expect(style.right).toBe('20px')
       expect(style.width).toBe('107px')
       expect(style.justifyContent).toBe('center')
+      wrapper.unmount()
+    })
+
+    test('the close slot adds the frame gutter to the box end', async () => {
+      const wrapper = mountWindowAt(
+        'flush',
+        {},
+        {},
+        {
+          dock_lane: 'app',
+          parent_style: '--dock-box-end: 20px; --dock-lane-width: 107px; --frame-gutter: 30px'
+        }
+      )
+
+      expect(computedStyleOf(wrapper, 'app-window__close-slot').right).toBe('50px')
       wrapper.unmount()
     })
 

@@ -327,27 +327,6 @@ describe('useDeckViewShell', () => {
     expect(modes.leave).not.toHaveBeenCalled()
   })
 
-  test('is_desktop_page_settings_open starts false', () => {
-    contentWidth.ref.value = SIDEBAR_WIDTH
-    const shell = useDeckViewShell(makeModes())
-    expect(shell.is_desktop_page_settings_open.value).toBe(false)
-  })
-
-  test('openPageSettings sets is_desktop_page_settings_open to true once the content reaches content-msm', () => {
-    contentWidth.ref.value = SIDEBAR_WIDTH
-    const shell = useDeckViewShell(makeModes())
-    shell.openPageSettings()
-    expect(shell.is_desktop_page_settings_open.value).toBe(true)
-  })
-
-  test('closePageSettings sets is_desktop_page_settings_open to false', () => {
-    contentWidth.ref.value = SIDEBAR_WIDTH
-    const shell = useDeckViewShell(makeModes())
-    shell.openPageSettings()
-    shell.closePageSettings()
-    expect(shell.is_desktop_page_settings_open.value).toBe(false)
-  })
-
   test('exposes has_sidebar from the content column against the content-msm token', () => {
     const shell = useDeckViewShell(makeModes())
     expect(shell.has_sidebar.value).toBe(false)
@@ -355,51 +334,5 @@ describe('useDeckViewShell', () => {
     expect(shell.has_sidebar.value).toBe(true)
     contentWidth.ref.value = SIDEBAR_WIDTH - 1
     expect(shell.has_sidebar.value).toBe(false)
-  })
-
-  test('openPageSettings emits ui.press', () => {
-    const shell = useDeckViewShell(makeModes())
-    shell.openPageSettings()
-    expect(emitSfxMock).toHaveBeenCalledWith('ui.press')
-  })
-
-  test('closePageSettings emits ui.press', () => {
-    const shell = useDeckViewShell(makeModes())
-    shell.closePageSettings()
-    expect(emitSfxMock).toHaveBeenCalledWith('ui.press')
-  })
-
-  test('page settings stay closed below content-msm even once opened', () => {
-    contentWidth.ref.value = SIDEBAR_WIDTH - 1
-    const shell = useDeckViewShell(makeModes())
-    shell.openPageSettings()
-    expect(shell.is_desktop_page_settings_open.value).toBe(false)
-  })
-
-  test('page settings close when the layout drops below content-msm', () => {
-    contentWidth.ref.value = SIDEBAR_WIDTH
-    const shell = useDeckViewShell(makeModes())
-    shell.openPageSettings()
-    contentWidth.ref.value = SIDEBAR_WIDTH - 1
-    expect(shell.is_desktop_page_settings_open.value).toBe(false)
-  })
-
-  test('page settings reopen on the content returning to content-msm if they were left open', () => {
-    contentWidth.ref.value = SIDEBAR_WIDTH
-    const shell = useDeckViewShell(makeModes())
-    shell.openPageSettings()
-    contentWidth.ref.value = SIDEBAR_WIDTH - 1
-    contentWidth.ref.value = SIDEBAR_WIDTH
-    expect(shell.is_desktop_page_settings_open.value).toBe(true)
-  })
-
-  test('page settings stay closed on the content returning to content-msm if closed meanwhile', () => {
-    contentWidth.ref.value = SIDEBAR_WIDTH
-    const shell = useDeckViewShell(makeModes())
-    shell.openPageSettings()
-    contentWidth.ref.value = SIDEBAR_WIDTH - 1
-    shell.closePageSettings()
-    contentWidth.ref.value = SIDEBAR_WIDTH
-    expect(shell.is_desktop_page_settings_open.value).toBe(false)
   })
 })

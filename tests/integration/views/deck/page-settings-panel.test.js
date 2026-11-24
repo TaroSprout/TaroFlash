@@ -2,15 +2,8 @@ import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 
-const { layoutMode, emitSfxMock } = vi.hoisted(() => ({
-  layoutMode: { value: 'desktop' },
-  emitSfxMock: vi.fn()
-}))
+const { emitSfxMock } = vi.hoisted(() => ({ emitSfxMock: vi.fn() }))
 
-vi.mock('@/layout-context/context', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useLayoutContext: () => ({ answer: { value: { layout_mode: layoutMode.value } } })
-}))
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
 
 // UiButton emits 'press' on click so parent @press handlers fire.
@@ -98,8 +91,7 @@ function makeShell({ grid_face_val = 'front', sort_by_val = 'default' } = {}) {
     grid_face,
     setGridFace: vi.fn((face) => (grid_face.value = face)),
     sort_by,
-    setSortBy: vi.fn((key) => (sort_by.value = key)),
-    closePageSettings: vi.fn()
+    setSortBy: vi.fn((key) => (sort_by.value = key))
   }
 }
 
@@ -123,24 +115,16 @@ function mountPanel(shell = makeShell(), { panel = null } = {}) {
 
 describe('PageSettingsPanel', () => {
   beforeEach(() => {
-    layoutMode.value = 'desktop'
     emitSfxMock.mockReset()
   })
 
   // ── Close button ────────────────────────────────────────────────────────
 
-  test('close button calls closePageSettings when no popover wraps the panel', async () => {
-    const { wrapper, shell } = mountPanel()
-    await wrapper.find('[data-testid="page-settings-panel__close"]').trigger('click')
-    expect(shell.closePageSettings).toHaveBeenCalledOnce()
-  })
-
-  test('close button closes the wrapping popover instead of the shell, with a press sound', async () => {
+  test('close button closes the wrapping popover with a press sound', async () => {
     const panel = { close: vi.fn() }
-    const { wrapper, shell } = mountPanel(makeShell(), { panel })
+    const { wrapper } = mountPanel(makeShell(), { panel })
     await wrapper.find('[data-testid="page-settings-panel__close"]').trigger('click')
     expect(panel.close).toHaveBeenCalledOnce()
-    expect(shell.closePageSettings).not.toHaveBeenCalled()
     expect(emitSfxMock).toHaveBeenCalledWith('ui.press')
   })
 

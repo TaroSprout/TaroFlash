@@ -53,12 +53,6 @@
   }
 }
 
-@custom-variant desktop {
-  &:where([data-layout-mode='desktop'] *, [data-layout-mode='desktop']) {
-    @slot;
-  }
-}
-
 @custom-variant dock-lane-app {
   &:where([data-dock-lane='app'] *, [data-dock-lane='app']) {
     @slot;

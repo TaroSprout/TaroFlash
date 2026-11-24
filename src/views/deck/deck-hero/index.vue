@@ -2,18 +2,11 @@
 import Thumbnail from './thumbnail.vue'
 import DeckDetails from './details.vue'
 import Actions from './actions.vue'
-import BulkActions from './bulk-actions.vue'
 import ImportPanel from './import-panel.vue'
 import { computed, inject } from 'vue'
 import { cardEditorKey } from '@/views/deck/composables'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
-import { useColumnWidth } from '@/layout-context'
-import {
-  scaleFadeEnter,
-  scaleFadeLeave,
-  riseFadeEnter,
-  riseFadeLeave
-} from '@/utils/animations/actions-swap'
+import { scaleFadeEnter, scaleFadeLeave } from '@/utils/animations/actions-swap'
 
 type DeckHeroProps = {
   deck: Deck
@@ -27,13 +20,7 @@ const editor = inject(cardEditorKey, null)
 const shell = inject(deckViewShellKey, null)
 const is_selecting = editor?.selection.is_selecting
 
-const has_sidebar = useColumnWidth('content').atLeast('--column-content-msm')
-
-const panel = computed(() => {
-  if (shell?.mode.value === 'import') return 'import'
-
-  return has_sidebar.value && is_selecting?.value ? 'bulk-actions' : 'actions'
-})
+const panel = computed(() => (shell?.mode.value === 'import' ? 'import' : 'actions'))
 </script>
 
 <template>
@@ -61,10 +48,6 @@ const panel = computed(() => {
             :deck="deck"
             :is-selecting="!!is_selecting"
           />
-        </Transition>
-
-        <Transition :css="false" @enter="riseFadeEnter" @leave="riseFadeLeave">
-          <bulk-actions v-if="panel === 'bulk-actions'" class="col-start-1 row-start-1" />
         </Transition>
 
         <Transition :css="false" @enter="scaleFadeEnter" @leave="scaleFadeLeave">

@@ -1,7 +1,7 @@
 import { hasSameValues } from '@/utils/object'
 import type { WidthLines } from '@/utils/width-lines'
 
-export type LayoutMode = 'bottom-dock' | 'side-dock' | 'desktop'
+export type LayoutMode = 'bottom-dock' | 'side-dock'
 export type DockLane = 'none' | 'app' | 'os'
 export type CameraCorner = 'none' | 'top-left' | 'bottom-right'
 
@@ -27,8 +27,6 @@ export const TOP_STATUS_BAR_MIN_INSET = 82
 export const CAMERA_STRIP_MIN_INSET = 84
 
 function layoutMode({ width, insets }: Measurement, width_lines: WidthLines): LayoutMode {
-  if (width >= width_lines.desktop) return 'desktop'
-
   if (insets.right >= OS_DOCK_LANE_MIN_INSET) return 'side-dock'
 
   const app_width = width - insets.left - insets.right

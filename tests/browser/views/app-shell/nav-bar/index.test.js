@@ -8,19 +8,18 @@ import UiIcon from '@/components/ui-kit/icon.vue'
 import '@/styles/main.css'
 import { testidEl } from '@tests/helpers/testid-el'
 
-const { mockSetStatusBarText, answer, resolved, route } = await vi.hoisted(async () => {
-  const { shallowRef, reactive } = await import('vue')
+const { mockSetStatusBarText, answer, resolved } = await vi.hoisted(async () => {
+  const { shallowRef } = await import('vue')
   return {
     mockSetStatusBarText: vi.fn(),
     answer: shallowRef(null),
-    resolved: shallowRef({ back_key: false, bottom_dock: [], side_dock: null }),
-    route: reactive({ name: 'deck' })
+    resolved: shallowRef({ back_key: false, bottom_dock: [], side_dock: null })
   }
 })
 
 vi.mock('@/platform/status-bar', () => ({ setStatusBarText: mockSetStatusBarText }))
 
-vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({}) }))
+vi.mock('vue-router', () => ({ useRouter: () => ({}) }))
 
 vi.mock('@/layout-context/context', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -56,7 +55,6 @@ const contentCentre = (content_start, lane_clear) => (content_start + barWidth()
 
 beforeEach(() => {
   setMode(null)
-  route.name = 'deck'
   resolved.value = { back_key: false, bottom_dock: [], side_dock: null }
 })
 
@@ -125,7 +123,6 @@ describe('NavBar — back key visibility', () => {
 
   test('bottom-dock mode hides it when the resolved dock does not ask for it, even off the dashboard', () => {
     setMode('bottom-dock')
-    route.name = 'deck'
     mountNavBar()
 
     expect(backKey().exists()).toBe(false)
@@ -157,31 +154,9 @@ describe('NavBar — back key visibility', () => {
     expect(backKey().exists()).toBe(false)
   })
 
-  test('desktop mode shows it off the dashboard, ignoring the resolved dock', () => {
-    setMode('desktop')
-    route.name = 'deck'
-    mountNavBar()
-
-    expect(backKey().exists()).toBe(true)
-    expect(backKey().props('look')).toBe('inverted')
-  })
-
-  test('desktop mode hides it on the dashboard', () => {
-    setMode('desktop')
-    route.name = 'dashboard'
+  test('with no layout mode it never shows it, even when the resolved dock asks for it', () => {
     resolved.value = { ...resolved.value, back_key: true }
     mountNavBar()
-
-    expect(backKey().exists()).toBe(false)
-  })
-
-  test('with no layout mode it shows off the dashboard and hides on it', async () => {
-    mountNavBar()
-
-    expect(backKey().exists()).toBe(true)
-
-    route.name = 'dashboard'
-    await nextTick()
 
     expect(backKey().exists()).toBe(false)
   })
@@ -278,13 +253,6 @@ describe('NavBar — logo placement', () => {
 
     expect(getComputedStyle(lockup()).position).toBe('static')
     expect(getComputedStyle(lockup()).translate).toBe('none')
-  })
-
-  test('desktop mode leaves the logo in the row', () => {
-    setMode('desktop')
-    mountNavBar({ 'data-layout-mode': 'desktop' })
-
-    expect(getComputedStyle(lockup()).position).toBe('static')
   })
 
   test.each([375, 1280])(

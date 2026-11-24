@@ -155,12 +155,12 @@ describe('layout context', () => {
   test('a snapshot through the sink is applied at once without a frame', () => {
     const measurer = fakeMeasurer()
     mod.createLayoutContext(measurer)
-    measurer.report(measurementOf(800))
+    measurer.report(measurementOf(300))
     const on_applied = vi.fn()
 
     measurer.snapshot(measurementOf(1400), undefined, on_applied)
 
-    expect(mod.useLayoutContext().answer.value.layout_mode).toBe('desktop')
+    expect(mod.useLayoutContext().answer.value.layout_mode).toBe('side-dock')
     expect(on_applied).toHaveBeenCalledTimes(1)
     expect(frames.size).toBe(0)
   })
@@ -179,7 +179,7 @@ describe('layout context', () => {
   test('re-creating cancels a pending frame so the old report never lands', () => {
     const first = fakeMeasurer()
     mod.createLayoutContext(first)
-    first.report(measurementOf(800))
+    first.report(measurementOf(300))
     first.report(measurementOf(1400))
     const old_answer = mod.useLayoutContext().answer
 
@@ -187,7 +187,7 @@ describe('layout context', () => {
     runFrames()
 
     expect(cancelAnimationFrame).toHaveBeenCalledTimes(1)
-    expect(old_answer.value.layout_mode).toBe('side-dock')
+    expect(old_answer.value.layout_mode).toBe('bottom-dock')
   })
 
   test('re-creating gives a fresh answer that is null until its measurer reports', () => {
@@ -200,7 +200,7 @@ describe('layout context', () => {
 
     expect(mod.useLayoutContext().answer.value).toBeNull()
     second.report(measurementOf(1400))
-    expect(mod.useLayoutContext().answer.value.layout_mode).toBe('desktop')
+    expect(mod.useLayoutContext().answer.value.layout_mode).toBe('side-dock')
   })
 
   test('a later report with an equal answer keeps the same answer object', () => {

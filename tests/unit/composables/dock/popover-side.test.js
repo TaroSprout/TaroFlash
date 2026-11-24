@@ -10,10 +10,6 @@ describe('popoverSide', () => {
     expect(popoverSide('side-dock')).toBe('left')
   })
 
-  test('desktop has no dock side', () => {
-    expect(popoverSide('desktop')).toBe('none')
-  })
-
   test('an unanswered layout has no dock side', () => {
     expect(popoverSide(undefined)).toBe('none')
   })

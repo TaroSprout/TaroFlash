@@ -101,15 +101,13 @@ const DashboardShellStub = defineComponent({
 
 const DashboardActionsPanelStub = defineComponent({
   name: 'DashboardActionsPanel',
-  props: ['due_decks', 'editing_decks'],
-  emits: ['toggle-edit-decks'],
-  setup(props, { emit }) {
+  props: ['due_decks', 'deck_count'],
+  setup(props) {
     return () =>
       h('div', {
         'data-testid': 'dashboard-actions-panel',
         'data-due-count': props.due_decks.length,
-        'data-editing-decks': String(!!props.editing_decks),
-        onClick: () => emit('toggle-edit-decks')
+        'data-deck-count': props.deck_count
       })
   }
 })
@@ -299,7 +297,7 @@ describe('DashboardIndex — pending decks always sort last', () => {
   test('a pending deck still sits last while in edit mode (custom/rank sort)', async () => {
     decksDataRef.value = [makeDeck(1, { rank: 10, pending: true }), makeDeck(2, { rank: 20 })]
     const wrapper = mountDashboard()
-    await wrapper.find('[data-testid="dashboard-actions-panel"]').trigger('click')
+    await wrapper.find('[data-testid="deck-grid"]').trigger('contextmenu')
 
     expect(
       wrapper
@@ -343,7 +341,7 @@ describe('DashboardIndex — edit mode forces rank order', () => {
         .map((d) => d.id)
     ).toEqual([3, 2, 1])
 
-    await wrapper.find('[data-testid="dashboard-actions-panel"]').trigger('click')
+    await wrapper.find('[data-testid="deck-grid"]').trigger('contextmenu')
     expect(
       wrapper
         .findComponent(DeckGridStub)
@@ -351,7 +349,7 @@ describe('DashboardIndex — edit mode forces rank order', () => {
         .map((d) => d.id)
     ).toEqual([1, 2, 3])
 
-    await wrapper.find('[data-testid="dashboard-actions-panel"]').trigger('click')
+    await pressEsc()
     expect(
       wrapper
         .findComponent(DeckGridStub)
@@ -361,41 +359,29 @@ describe('DashboardIndex — edit mode forces rank order', () => {
   })
 })
 
+function pressEsc() {
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  return flushPromises()
+}
+
 describe('DashboardIndex — edit-decks toggle', () => {
   test('editing_decks starts false and is forwarded to deck-grid as editing', () => {
     const wrapper = mountDashboard()
     expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(false)
   })
 
-  test('toggle-edit-decks from the actions panel flips editing on, and again flips it off', async () => {
+  test('emits dialog.open sfx when edit mode is entered', async () => {
     const wrapper = mountDashboard()
-    await wrapper.find('[data-testid="dashboard-actions-panel"]').trigger('click')
-    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(true)
-
-    await wrapper.find('[data-testid="dashboard-actions-panel"]').trigger('click')
-    expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(false)
-  })
-
-  test('emits dialog.open sfx when editing_decks flips true, and dialog.close when it flips false', async () => {
-    const wrapper = mountDashboard()
-    await wrapper.find('[data-testid="dashboard-actions-panel"]').trigger('click')
+    await wrapper.find('[data-testid="deck-grid"]').trigger('contextmenu')
     expect(mockEmitSfx).toHaveBeenCalledWith('dialog.open')
-
-    mockEmitSfx.mockClear()
-    await wrapper.find('[data-testid="dashboard-actions-panel"]').trigger('click')
-    expect(mockEmitSfx).toHaveBeenCalledWith('dialog.close')
+    wrapper.unmount()
   })
 })
 
 describe('DashboardIndex — edit-decks dock mode', () => {
-  function pressEsc() {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-    return flushPromises()
-  }
-
   test('Esc leaves edit mode and plays dialog.close', async () => {
     const wrapper = mountDashboard()
-    await wrapper.find('[data-testid="dashboard-actions-panel"]').trigger('click')
+    await wrapper.find('[data-testid="deck-grid"]').trigger('contextmenu')
     expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(true)
     mockEmitSfx.mockClear()
 
@@ -418,7 +404,7 @@ describe('DashboardIndex — edit-decks dock mode', () => {
 
   test('unmounting while editing is silent', async () => {
     const wrapper = mountDashboard()
-    await wrapper.find('[data-testid="dashboard-actions-panel"]').trigger('click')
+    await wrapper.find('[data-testid="deck-grid"]').trigger('contextmenu')
     mockEmitSfx.mockClear()
 
     wrapper.unmount()
@@ -439,7 +425,7 @@ describe('DashboardIndex — rearrange wiring', () => {
 
   test('selecting Rearrange while ALREADY editing does not toggle editing off', async () => {
     const wrapper = mountDashboard()
-    await wrapper.find('[data-testid="dashboard-actions-panel"]').trigger('click')
+    await wrapper.find('[data-testid="deck-grid"]').trigger('contextmenu')
     expect(wrapper.findComponent(DeckGridStub).props('editing')).toBe(true)
 
     await wrapper.find('[data-testid="deck-grid"]').trigger('contextmenu')
@@ -472,6 +458,15 @@ describe('DashboardIndex — due decks derivation', () => {
       .props('due_decks')
       .map((d) => d.id)
     expect(ids).toEqual([2, 3, 1])
+  })
+})
+
+describe('DashboardIndex — actions panel stats', () => {
+  test('passes the total deck count to the actions panel', () => {
+    decksDataRef.value = [makeDeck(1), makeDeck(2, { due_count: 4 }), makeDeck(3)]
+    const wrapper = mountDashboard()
+
+    expect(wrapper.findComponent(DashboardActionsPanelStub).props('deck_count')).toBe(3)
   })
 })
 

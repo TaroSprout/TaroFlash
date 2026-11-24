@@ -345,9 +345,7 @@ describe('useDockPopover', () => {
     ['side-dock', false, 'left'],
     ['side-dock', true, 'over'],
     ['bottom-dock', false, 'above'],
-    ['bottom-dock', true, 'above'],
-    ['desktop', false, undefined],
-    ['desktop', true, undefined]
+    ['bottom-dock', true, 'above']
   ])('in %s with covers_key %s the placement side is %s', (layout_mode, covers_key, expected) => {
     const name = uniqueName()
     nameKey([name])
@@ -642,7 +640,7 @@ describe('useDockPopoverBinding', () => {
     answer.value = { layout_mode: 'bottom-dock' }
     expect(binding.value.placement.side()).toBe('above')
 
-    answer.value = { layout_mode: 'desktop' }
+    answer.value = undefined
     expect(binding.value.placement.side()).toBeUndefined()
   })
 

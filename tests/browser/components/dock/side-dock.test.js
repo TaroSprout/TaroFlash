@@ -310,7 +310,7 @@ describe('SideDock — key identity', () => {
 
 describe('SideDock — placement', () => {
   const FRAME_VARS =
-    '--dock-box-top:20px;--dock-box-bottom:30px;--dock-box-end:12px;--dock-lane-width:80px;--dock-axis:40px;--dock-move:0.3s'
+    '--dock-box-top:20px;--dock-box-bottom:30px;--dock-box-end:12px;--dock-lane-width:80px;--dock-axis:40px;--dock-move:0.3s;--frame-gutter:0px'
 
   function mountInFrame() {
     const frame = document.createElement('div')
@@ -339,6 +339,13 @@ describe('SideDock — placement', () => {
 
     expect(style.right).toBe('12px')
     expect(style.width).toBe('80px')
+  })
+
+  test('adds the frame gutter to the frame box end', () => {
+    const frame = mountInFrame()
+    frame.style.setProperty('--frame-gutter', '24px')
+
+    expect(computedStyleOf(wrapper, 'side-dock').right).toBe('36px')
   })
 
   test('moves with the frame move time', () => {

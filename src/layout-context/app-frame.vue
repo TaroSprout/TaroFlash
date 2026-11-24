@@ -51,7 +51,7 @@ function focusContent() {
 
     <div
       data-testid="app-frame__page-scroll"
-      class="fixed top-[calc(var(--header-height)+var(--page-pt))] bottom-10 z-55 side-dock:z-65 [--scroll-reveal-reach:max(--spacing(2.5),env(safe-area-inset-right))] [--scroll-reveal-width:--spacing(7)] right-(--scroll-reveal-reach)"
+      class="fixed top-[calc(var(--header-height)+var(--page-pt))] bottom-10 z-55 side-dock:z-65 [--scroll-reveal-reach:max(--spacing(2.5),env(safe-area-inset-right))] [--scroll-reveal-width:--spacing(7)] right-[calc(var(--scroll-reveal-reach)+var(--frame-gutter))]"
     >
       <slot name="page-scroll" />
     </div>

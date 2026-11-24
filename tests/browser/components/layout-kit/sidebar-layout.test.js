@@ -12,7 +12,7 @@ let wrapper
 function mountLayout(content_width) {
   ;({ wrapper, host } = mountInHost(SidebarLayout, {
     host_style: `width: ${content_width}px`,
-    host_data: { layoutMode: 'desktop', column: 'content' },
+    host_data: { layoutMode: 'side-dock', column: 'content' },
     slots: {
       sidebar: slotStub('sidebar-content'),
       main: slotStub('main-content')

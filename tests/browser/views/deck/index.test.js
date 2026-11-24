@@ -278,7 +278,7 @@ const HEADER_GAP = 24
 
 let attached_host
 
-function attachedHost(layout_mode = 'desktop') {
+function attachedHost(layout_mode = 'side-dock') {
   attached_host = attachHost({
     host_style: `--header-height: ${HEADER_HEIGHT}px`,
     host_data: { layoutMode: layout_mode, column: 'content' }
@@ -422,7 +422,7 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     expect(shell_modes.mode.value).toBeUndefined()
   })
 
-  test.each(['desktop', 'side-dock', 'bottom-dock'])(
+  test.each(['side-dock', 'bottom-dock'])(
     'entering import mode in %s with the sidebar hero does not open the import-sources popover',
     (layout_mode) => {
       layoutModeRef.value = layout_mode
@@ -434,7 +434,7 @@ describe('DeckView (views/deck/deck-view.vue)', () => {
     }
   )
 
-  test.each(['desktop', 'side-dock', 'bottom-dock'])(
+  test.each(['side-dock', 'bottom-dock'])(
     'entering import mode in %s without the sidebar hero opens the import-sources popover',
     (layout_mode) => {
       layoutModeRef.value = layout_mode

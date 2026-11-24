@@ -76,11 +76,6 @@ function dueDecks(all: Deck[]) {
     .sort((a, b) => (b.due_count ?? 0) - (a.due_count ?? 0))
 }
 
-function onToggleEditDecks() {
-  if (editing_decks.value) dock_mode.leave()
-  else dock_mode.enter('edit_decks')
-}
-
 function onEnterEditDecks() {
   dock_mode.enter('edit_decks')
 }
@@ -96,12 +91,7 @@ watch(decks_error, (err) => {
   <div v-else data-testid="dashboard" class="w-full">
     <dashboard-shell>
       <template #left>
-        <dashboard-actions-panel
-          :due_decks="due_decks"
-          :editing_decks="editing_decks"
-          :has_decks="decks.length > 0"
-          @toggle-edit-decks="onToggleEditDecks"
-        />
+        <dashboard-actions-panel :due_decks="due_decks" :deck_count="decks.length" />
 
         <dashboard-tip-card />
       </template>

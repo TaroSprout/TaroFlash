@@ -4,18 +4,14 @@ import UiSelectMenu from '@/components/ui-kit/select-menu.vue'
 import UiOptionGroup from '@/components/ui-kit/option-group.vue'
 import { deckViewShellKey, type CardSortKey } from '@/views/deck/composables/view-shell'
 import { portaledPanelKey } from '@/composables/dock'
-import { useLayoutContext } from '@/layout-context'
 import { emitSfx } from '@/sfx/bus'
-import { computed, inject } from 'vue'
+import { inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-const { grid_face, setGridFace, sort_by, setSortBy, closePageSettings } = inject(deckViewShellKey)!
+const { grid_face, setGridFace, sort_by, setSortBy } = inject(deckViewShellKey)!
 const popover = inject(portaledPanelKey, null)
-const { answer } = useLayoutContext()
-
-const is_desktop = computed(() => answer.value?.layout_mode === 'desktop')
 
 const face_options = [
   { value: 'front' as const, label: t('deck-view.page-settings.face-front') },
@@ -28,10 +24,8 @@ const sort_options = [
 ]
 
 function onClose() {
-  if (!popover) return closePageSettings()
-
   emitSfx('ui.press')
-  popover.close()
+  popover?.close()
 }
 </script>
 
@@ -46,7 +40,7 @@ function onClose() {
         data-testid="page-settings-panel__close"
         icon-only
         icon-left="close"
-        :size="is_desktop ? 'sm' : 'base'"
+        size="base"
         class="justify-self-start"
         @press="onClose"
       >

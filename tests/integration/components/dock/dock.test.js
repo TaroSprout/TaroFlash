@@ -198,21 +198,7 @@ describe('Dock — side-dock mode', () => {
   })
 })
 
-describe('Dock — other layouts', () => {
-  test('desktop mode renders no dock', async () => {
-    await mountDock(
-      'desktop',
-      dockOf({
-        back_key: true,
-        bottom_dock: [keySlot('a')],
-        side_dock: { top: [keySlot('b')], foot: [] }
-      })
-    )
-
-    expect(bottom().exists()).toBe(false)
-    expect(side().exists()).toBe(false)
-  })
-
+describe('Dock — unmeasured layout', () => {
   test('renders no dock before the layout is measured', async () => {
     await mountDock(null, dockOf({ back_key: true, bottom_dock: [keySlot('a')] }))
 

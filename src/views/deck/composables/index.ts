@@ -17,7 +17,6 @@ export { useEditorSurface, type EditorSurface } from './editor-surface'
 export { useEditorBreakpointSync } from './editor-breakpoint-sync'
 export { useCardItemOptionsMenu, type CardItemOptionsMenu } from './item-options-menu'
 export { useCardActions, type CardActions } from './actions'
-export { useBulkActions } from './bulk-actions'
 export {
   useVirtualCardList,
   type VirtualCardList,

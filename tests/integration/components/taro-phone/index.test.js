@@ -1,5 +1,3 @@
-import '@/styles/main.css'
-
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, effectScope, shallowRef } from 'vue'
@@ -72,11 +70,6 @@ const AppLauncherStub = defineComponent({
   setup: () => slotStub('app-launcher-stub')
 })
 
-function makeDeferredClose() {
-  const { promise, resolve } = Promise.withResolvers()
-  return { promise, resolve }
-}
-
 let wrapper
 let key_scope
 let key_element
@@ -88,7 +81,7 @@ function nameTaroPhone() {
   key_scope.run(() => useDockKeyNames(() => ['taro-phone'], shallowRef(key_element)))
 }
 
-async function mountPhone(mode = 'desktop') {
+async function mountPhone(mode = 'side-dock') {
   answer.value = { layout_mode: mode }
   wrapper = mount(TaroPhoneIndex, {
     attachTo: document.body,
@@ -104,11 +97,6 @@ async function mountPhone(mode = 'desktop') {
 const smallPhone = () => document.querySelector('[data-testid="phone__home-button"]')
 const basePhone = () => document.querySelector('[data-testid="phone__body"]')
 const closeButton = () => document.querySelector('[data-testid="phone__close"]')
-
-async function openFromSmallPhone() {
-  smallPhone().closest('[data-testid="phone"]').click()
-  await vi.waitFor(() => expect(basePhone()).not.toBeNull())
-}
 
 beforeEach(() => {
   mockPointerCoarse.value = false
@@ -128,45 +116,18 @@ afterEach(() => {
   removeOverlayLayers()
 })
 
-describe('TaroPhoneIndex — desktop', () => {
-  test('renders the phone stage with the small phone and no open phone', async () => {
-    await mountPhone('desktop')
+describe('TaroPhoneIndex — anchored popover', () => {
+  test.each(['bottom-dock', 'side-dock'])('%s renders no small phone or stage', async (mode) => {
+    await mountPhone(mode)
 
-    expect(document.querySelector('[data-testid="phone-stage"]')).not.toBeNull()
-    expect(smallPhone()).not.toBeNull()
-    expect(basePhone()).toBeNull()
+    expect(smallPhone()).toBeNull()
+    expect(document.querySelector('[data-testid="phone-stage"]')).toBeNull()
   })
 
-  test('places the small phone itself, absolutely at the stage top right', async () => {
-    await mountPhone('desktop')
-
-    const style = getComputedStyle(smallPhone().closest('[data-testid="phone"]'))
-
-    expect(style.position).toBe('absolute')
-    expect(style.top).toBe('0px')
-    expect(style.right).toBe('0px')
-  })
-
-  test('clicking the small phone opens the base phone', async () => {
-    await mountPhone('desktop')
-
-    await openFromSmallPhone()
-
-    expect(basePhone()).not.toBeNull()
-  })
-
-  test('opening plays phone.open, never dialog.open', async () => {
-    await mountPhone('desktop')
-
-    await openFromSmallPhone()
-
-    expect(mockEmitSfx).toHaveBeenCalledWith('phone.open')
-    expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.open')
-  })
-
-  test('the base phone close button closes it and plays phone.close', async () => {
-    await mountPhone('desktop')
-    await openFromSmallPhone()
+  test('closing from the phone close button plays phone.close', async () => {
+    await mountPhone('side-dock')
+    useTaroPhoneStore().open()
+    await flushPromises()
     mockEmitSfx.mockClear()
 
     closeButton().click()
@@ -176,21 +137,14 @@ describe('TaroPhoneIndex — desktop', () => {
     expect(mockEmitSfx).toHaveBeenCalledWith('phone.close')
   })
 
-  test('hides the small phone while the base phone is open', async () => {
-    await mountPhone('desktop')
+  test('opening plays phone.open, never dialog.open', async () => {
+    await mountPhone('side-dock')
 
-    await openFromSmallPhone()
+    useTaroPhoneStore().open()
+    await flushPromises()
 
-    expect(smallPhone().closest('[data-testid="phone"]').style.display).toBe('none')
-  })
-})
-
-describe('TaroPhoneIndex — small phone on desktop only', () => {
-  test.each(['bottom-dock', 'side-dock'])('%s renders no small phone or stage', async (mode) => {
-    await mountPhone(mode)
-
-    expect(smallPhone()).toBeNull()
-    expect(document.querySelector('[data-testid="phone-stage"]')).toBeNull()
+    expect(mockEmitSfx).toHaveBeenCalledWith('phone.open')
+    expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.open')
   })
 
   test.each(['bottom-dock', 'side-dock'])(
@@ -254,20 +208,11 @@ describe('TaroPhoneIndex — small phone on desktop only', () => {
 
     expect(document.querySelector('[data-testid="anchored-popover"]')).toBeNull()
   })
-
-  test('the stage appears when the layout becomes desktop', async () => {
-    await mountPhone('bottom-dock')
-
-    answer.value = { layout_mode: 'desktop' }
-    await flushPromises()
-
-    expect(smallPhone()).not.toBeNull()
-  })
 })
 
 describe('TaroPhoneIndex — esc', () => {
   test('opens the phone when it is closed, no dock mode is on, and a dock key names it', async () => {
-    await mountPhone('desktop')
+    await mountPhone('side-dock')
 
     expect(escRegistration.current.when()).toBe(true)
     escRegistration.current.handler()
@@ -277,14 +222,15 @@ describe('TaroPhoneIndex — esc', () => {
   })
 
   test('does not claim esc while the phone is open', async () => {
-    await mountPhone('desktop')
-    await openFromSmallPhone()
+    await mountPhone('side-dock')
+    useTaroPhoneStore().open()
+    await flushPromises()
 
     expect(escRegistration.current.when()).toBe(false)
   })
 
   test('does not claim esc while a dock mode is on', async () => {
-    await mountPhone('desktop')
+    await mountPhone('side-dock')
     dock_mode.on = true
 
     expect(escRegistration.current.when()).toBe(false)
@@ -323,8 +269,9 @@ describe('TaroPhoneIndex — esc', () => {
   })
 
   test('claims esc again once the phone closes', async () => {
-    await mountPhone('desktop')
-    await openFromSmallPhone()
+    await mountPhone('side-dock')
+    useTaroPhoneStore().open()
+    await flushPromises()
 
     closeButton().click()
     await flushPromises()
@@ -333,40 +280,27 @@ describe('TaroPhoneIndex — esc', () => {
   })
 })
 
-describe('TaroPhoneIndex — openApp hide/reopen', () => {
-  test('desktop: hides the base phone and reopens it once the app resolves', async () => {
-    await mountPhone('desktop')
-    await openFromSmallPhone()
-    const store = useTaroPhoneStore()
-    const deferred = makeDeferredClose()
+describe('TaroPhoneIndex — openApp', () => {
+  test.each(['side-dock', 'bottom-dock'])(
+    '%s: hides the phone and it stays closed afterwards',
+    async (mode) => {
+      await mountPhone(mode)
+      const store = useTaroPhoneStore()
+      store.open()
+      await flushPromises()
+      expect(basePhone()).not.toBeNull()
 
-    store.openApp(deferred.promise)
-    await flushPromises()
-    expect(basePhone()).toBeNull()
+      store.openApp()
+      await flushPromises()
 
-    deferred.resolve(undefined)
-    await flushPromises()
-    expect(basePhone()).not.toBeNull()
-  })
-
-  test('off desktop: the phone stays closed once the app resolves', async () => {
-    await mountPhone('bottom-dock')
-    const store = useTaroPhoneStore()
-    store.open()
-    await flushPromises()
-    const deferred = makeDeferredClose()
-
-    store.openApp(deferred.promise)
-    deferred.resolve(undefined)
-    await flushPromises()
-
-    expect(basePhone()).toBeNull()
-  })
+      expect(basePhone()).toBeNull()
+    }
+  )
 })
 
 describe('TaroPhoneIndex — unmount', () => {
   test('unbinds the store so it no longer opens anything', async () => {
-    await mountPhone('desktop')
+    await mountPhone('side-dock')
     const store = useTaroPhoneStore()
 
     wrapper.unmount()
@@ -382,10 +316,11 @@ describe('TaroPhoneIndex — coarse-pointer direction split', () => {
 
   test('fine pointer opens with slideUpBlurIn and closes with slideDownBlurOut', async () => {
     mockPointerCoarse.value = false
-    await mountPhone('desktop')
+    await mountPhone('side-dock')
     clearAnimations()
 
-    await openFromSmallPhone()
+    useTaroPhoneStore().open()
+    await flushPromises()
     expect(slideUpBlurIn).toHaveBeenCalled()
     expect(slideDownBlurIn).not.toHaveBeenCalled()
     clearAnimations()
@@ -398,10 +333,11 @@ describe('TaroPhoneIndex — coarse-pointer direction split', () => {
 
   test('coarse pointer opens with slideDownBlurIn and closes with slideUpBlurOut', async () => {
     mockPointerCoarse.value = true
-    await mountPhone('desktop')
+    await mountPhone('side-dock')
     clearAnimations()
 
-    await openFromSmallPhone()
+    useTaroPhoneStore().open()
+    await flushPromises()
     expect(slideDownBlurIn).toHaveBeenCalled()
     expect(slideUpBlurIn).not.toHaveBeenCalled()
     clearAnimations()

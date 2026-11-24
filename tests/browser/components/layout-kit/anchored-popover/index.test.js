@@ -79,7 +79,7 @@ function placeKey({ left, top, width = 40, height = 40 }) {
 }
 
 async function mountPopover(mode = 'bottom-dock', props = {}) {
-  answer.value = { layout_mode: mode }
+  answer.value = mode === null ? null : { layout_mode: mode }
   wrapper = mount(AnchoredPopover, {
     props: { name: NAME, ...props },
     slots: { default: () => h(Content) },
@@ -156,8 +156,8 @@ describe('AnchoredPopover — visibility', () => {
     expect(surface().dataset.overlayId).toBe(layer.id)
   })
 
-  test('never renders on desktop even while the popover is open', async () => {
-    await mountPopover('desktop')
+  test('never renders before the layout is measured, even while the popover is open', async () => {
+    await mountPopover(null)
 
     await openPopover()
 
@@ -353,11 +353,11 @@ describe('AnchoredPopover — side dock placement', () => {
     )
   })
 
-  test('hides when the layout flips to desktop while open', async () => {
+  test('hides when the layout answer is lost while open', async () => {
     await mountPopover('side-dock')
     await openPopover()
 
-    answer.value = { layout_mode: 'desktop' }
+    answer.value = null
     await flushPromises()
 
     expect(box()).toBeNull()

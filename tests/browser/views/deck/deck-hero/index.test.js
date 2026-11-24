@@ -1,21 +1,7 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
-
-const { sidebar } = vi.hoisted(() => ({ sidebar: { ref: null } }))
-vi.mock('@/layout-context/column-width', async (importOriginal) => {
-  const actual = await importOriginal()
-  const { ref, computed } = await import('vue')
-  sidebar.ref = ref(false)
-  return {
-    ...actual,
-    useColumnWidth: () => ({
-      width: ref(0),
-      atLeast: (token) => computed(() => token === '--column-content-msm' && sidebar.ref.value)
-    })
-  }
-})
+import { defineComponent, h, ref } from 'vue'
 
 const { layoutAnswer } = vi.hoisted(() => ({ layoutAnswer: { ref: null } }))
 vi.mock('@/layout-context/context', async (importOriginal) => {
@@ -58,14 +44,11 @@ function mount({
   editor,
   shell,
   hideActions,
-  is_desktop = true,
-  layout_mode,
-  has_sidebar,
+  layout_mode = 'side-dock',
   content_width,
   attach
 } = {}) {
-  layoutAnswer.ref.value = { layout_mode: layout_mode ?? (is_desktop ? 'desktop' : 'side-dock') }
-  sidebar.ref.value = has_sidebar ?? layoutAnswer.ref.value.layout_mode === 'desktop'
+  layoutAnswer.ref.value = { layout_mode }
   if (attach) {
     host = document.createElement('div')
     host.dataset.layoutMode = layoutAnswer.ref.value.layout_mode
@@ -87,7 +70,6 @@ function mount({
         Thumbnail: ChildStub('Thumbnail'),
         DeckDetails: ChildStub('DeckDetails'),
         Actions: ChildStub('Actions'),
-        BulkActions: ChildStub('BulkActions'),
         ImportPanel: ChildStub('ImportPanel')
       }
     }
@@ -114,42 +96,27 @@ describe('deck-hero/index', () => {
     expect(detailsWrap.find('[data-testid="deck-hero__actions-wrap"]').exists()).toBe(true)
   })
 
-  test('renders default actions and hides bulk-actions when not selecting', () => {
+  test('renders the actions panel when not selecting', () => {
     const wrapper = mount({ editor: makeEditor({ is_selecting: false }) })
     expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(false)
-  })
-
-  test('renders bulk-actions and hides default actions when selecting', () => {
-    const wrapper = mount({ editor: makeEditor({ is_selecting: true }) })
-    expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(false)
   })
 
   test('shows default actions when no editor is provided (no selection state)', () => {
     const wrapper = mount()
     expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(false)
   })
 
-  // ── bulk-actions overlay gated to true desktop ─────────────────
+  test.each(['side-dock', 'bottom-dock'])(
+    'keeps the actions panel mounted in the %s layout while selecting',
+    (layout_mode) => {
+      const wrapper = mount({ editor: makeEditor({ is_selecting: true }), layout_mode })
+      expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(true)
+    }
+  )
 
-  test('keeps default actions mounted (not swapped) outside the desktop layout while selecting', () => {
-    const wrapper = mount({ editor: makeEditor({ is_selecting: true }), is_desktop: false })
-    expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(false)
-  })
-
-  test('passes isSelecting through to actions outside the desktop layout while selecting', () => {
-    const wrapper = mount({ editor: makeEditor({ is_selecting: true }), is_desktop: false })
-    const actions = wrapper.findComponent({ name: 'Actions' })
-    expect(actions.props('isSelecting')).toBe(true)
-  })
-
-  test('mounts bulk-actions overlay only in the desktop layout while selecting', () => {
-    const wrapper = mount({ editor: makeEditor({ is_selecting: true }), is_desktop: true })
-    expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(false)
+  test('passes isSelecting through to actions while selecting', () => {
+    const wrapper = mount({ editor: makeEditor({ is_selecting: true }) })
+    expect(wrapper.findComponent({ name: 'Actions' }).props('isSelecting')).toBe(true)
   })
 
   // ── hideActions prop ──────────────────────────────────────────
@@ -169,30 +136,26 @@ describe('deck-hero/index', () => {
     expect(wrapper.find('[data-testid="deck-hero__actions-wrap"]').exists()).toBe(true)
   })
 
-  test('hides both actions and bulk-actions when hideActions=true', () => {
+  test('hides the actions panel when hideActions=true while selecting', () => {
     const wrapper = mount({ editor: makeEditor({ is_selecting: true }), hideActions: true })
     expect(wrapper.find('[data-testid="deck-hero__actions-wrap"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(false)
   })
 
-  // ── panel selection: exactly one of actions / bulk-actions / import-panel ──
+  // ── panel selection: exactly one of actions / import-panel ──
 
   test('renders the import panel and hides actions when shell.mode is import', () => {
     const wrapper = mount({ shell: makeShell('import') })
     expect(wrapper.find('[data-testid="importpanel-stub"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(false)
   })
 
-  test('import mode wins over bulk-select: import panel shown, bulk-actions hidden', () => {
+  test('import mode wins over selection: import panel shown, actions hidden', () => {
     const wrapper = mount({
       editor: makeEditor({ is_selecting: true }),
-      shell: makeShell('import'),
-      is_desktop: true
+      shell: makeShell('import')
     })
     expect(wrapper.find('[data-testid="importpanel-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(false)
   })
 
@@ -206,7 +169,7 @@ describe('deck-hero/index', () => {
     const displayOf = (wrapper, testid) =>
       getComputedStyle(wrapper.find(`[data-testid="${testid}"]`).element).display
 
-    test.each(['side-dock', 'bottom-dock', 'desktop'])(
+    test.each(['side-dock', 'bottom-dock'])(
       'the import panel is hidden in the %s layout below content-msm',
       (layout_mode) => {
         const wrapper = mount({
@@ -219,7 +182,7 @@ describe('deck-hero/index', () => {
       }
     )
 
-    test.each(['side-dock', 'bottom-dock', 'desktop'])(
+    test.each(['side-dock', 'bottom-dock'])(
       'the import panel shows in the %s layout from content-msm',
       (layout_mode) => {
         const wrapper = mount({
@@ -231,50 +194,5 @@ describe('deck-hero/index', () => {
         expect(displayOf(wrapper, 'importpanel-stub')).toBe('flex')
       }
     )
-  })
-
-  test.each(['side-dock', 'bottom-dock'])(
-    'a %s layout with content at content-msm gets the sidebar hero while selecting',
-    (layout_mode) => {
-      const wrapper = mount({
-        editor: makeEditor({ is_selecting: true }),
-        layout_mode,
-        has_sidebar: true
-      })
-      expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(false)
-    }
-  )
-
-  test('a desktop layout with content below content-msm keeps default actions while selecting', () => {
-    const wrapper = mount({
-      editor: makeEditor({ is_selecting: true }),
-      layout_mode: 'desktop',
-      has_sidebar: false
-    })
-    expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(false)
-  })
-
-  test.each(['bottom-dock'])(
-    'a %s layout keeps default actions while selecting and never mounts bulk-actions',
-    (layout_mode) => {
-      const wrapper = mount({ editor: makeEditor({ is_selecting: true }), layout_mode })
-      expect(wrapper.find('[data-testid="actions-stub"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(false)
-    }
-  )
-
-  test('selection swaps to bulk-actions when the content column reaches content-msm', async () => {
-    const wrapper = mount({
-      editor: makeEditor({ is_selecting: true }),
-      layout_mode: 'side-dock'
-    })
-    expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(false)
-
-    sidebar.ref.value = true
-    await nextTick()
-
-    expect(wrapper.find('[data-testid="bulkactions-stub"]').exists()).toBe(true)
   })
 })

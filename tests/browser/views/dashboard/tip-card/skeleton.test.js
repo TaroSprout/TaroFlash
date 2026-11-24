@@ -10,7 +10,7 @@ let host
 function mountInContent(content_width) {
   ;({ wrapper, host } = mountInHost(DashboardTipCardSkeleton, {
     host_style: `width: ${content_width}px; padding-top: 100px`,
-    host_data: { layoutMode: 'desktop', column: 'content' }
+    host_data: { layoutMode: 'side-dock', column: 'content' }
   }))
 }
 

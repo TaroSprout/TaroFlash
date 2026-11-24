@@ -1,13 +1,9 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { createI18n } from 'vue-i18n'
-import messages from '@intlify/unplugin-vue-i18n/messages'
 import '@/styles/main.css'
 import { motionStoreStub } from '@tests/fixtures/motion'
-import { shallowRef } from 'vue'
 
-const { mockGo, mockPush, mockHistoryState, mockEmitSfx, mockAnswer } = vi.hoisted(() => ({
-  mockAnswer: { current: null },
+const { mockGo, mockPush, mockHistoryState, mockEmitSfx } = vi.hoisted(() => ({
   mockGo: vi.fn(),
   mockPush: vi.fn(),
   mockHistoryState: { back: '/previous' },
@@ -19,11 +15,6 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 vi.mock('@/sfx/bus', () => ({
   emitSfx: mockEmitSfx,
   emitHoverSfx: vi.fn()
-}))
-
-vi.mock('@/layout-context/context', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useLayoutContext: () => ({ answer: mockAnswer.current })
 }))
 
 vi.mock('vue-router', () => ({
@@ -38,12 +29,8 @@ import BackKey from '@/components/dock/back-key.vue'
 
 let wrapper
 
-const backLabel = createI18n({ locale: 'en-us', legacy: false, messages }).global.t(
-  'nav-bar.back-button'
-)
-
 function mountKey(look) {
-  wrapper = mount(BackKey, { props: look ? { look } : {}, attachTo: document.body })
+  wrapper = mount(BackKey, { props: { look }, attachTo: document.body })
   return wrapper
 }
 
@@ -52,7 +39,6 @@ const label = () => wrapper.find('[data-testid="ui-kit-button__label"]')
 
 beforeEach(() => {
   mockHistoryState.back = '/previous'
-  mockAnswer.current = shallowRef({ layout_mode: 'side-dock' })
 })
 
 afterEach(() => {
@@ -73,36 +59,24 @@ describe('BackKey — behaviour', () => {
     expect(mockGo).not.toHaveBeenCalled()
   })
 
-  test.each(['faceless', 'solid', 'inverted'])(
-    'the %s look plays a sound when pressed',
-    async (look) => {
-      mountKey(look)
+  test.each(['faceless', 'solid'])('the %s look plays a sound when pressed', async (look) => {
+    mountKey(look)
 
-      await button().trigger('click')
+    await button().trigger('click')
 
-      expect(mockEmitSfx).toHaveBeenCalled()
-    }
-  )
+    expect(mockEmitSfx).toHaveBeenCalled()
+  })
 
-  test.each(['faceless', 'solid', 'inverted'])(
-    'the %s look goes back when pressed',
-    async (look) => {
-      mountKey(look)
+  test.each(['faceless', 'solid'])('the %s look goes back when pressed', async (look) => {
+    mountKey(look)
 
-      await button().trigger('click')
+    await button().trigger('click')
 
-      expect(mockGo).toHaveBeenCalledExactlyOnceWith(-1)
-    }
-  )
+    expect(mockGo).toHaveBeenCalledExactlyOnceWith(-1)
+  })
 })
 
 describe('BackKey — looks', () => {
-  test('defaults to the inverted look', () => {
-    mountKey()
-
-    expect(button().classes()).toContain('ui-kit-btn--sm')
-  })
-
   test('faceless is a large ghost icon button', () => {
     mountKey('faceless')
 
@@ -119,24 +93,7 @@ describe('BackKey — looks', () => {
     expect(button().classes()).toContain('ui-kit-btn--icon-only')
   })
 
-  test('inverted is an icon-only small button outside the bottom-dock layout', () => {
-    mountKey('inverted')
-
-    expect(button().classes()).toContain('ui-kit-btn--sm')
-    expect(button().classes()).toContain('ui-kit-btn--icon-only')
-    expect(label().exists()).toBe(false)
-  })
-
-  test('inverted shows its label in the bottom-dock layout', () => {
-    mockAnswer.current.value = { layout_mode: 'bottom-dock' }
-    mountKey('inverted')
-
-    expect(button().classes()).not.toContain('ui-kit-btn--icon-only')
-    expect(label().text()).toBe(backLabel)
-  })
-
-  test.each(['faceless', 'solid'])('%s stays icon-only in the bottom-dock layout', (look) => {
-    mockAnswer.current.value = { layout_mode: 'bottom-dock' }
+  test.each(['faceless', 'solid'])('%s is icon-only with no label', (look) => {
     mountKey(look)
 
     expect(label().exists()).toBe(false)

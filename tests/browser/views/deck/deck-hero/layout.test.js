@@ -71,7 +71,6 @@ function mountHero(layout_mode, content_width = 600, column_width) {
         DeckThumbnail: DeckThumbnailStub,
         Actions: ActionsStub,
         UiButton: true,
-        BulkActions: true,
         ImportPanel: true
       }
     }
@@ -150,18 +149,7 @@ describe('deck-hero layout', () => {
     expect(read('side-dock')).toEqual(read('bottom-dock'))
   })
 
-  test('desktop below content-msm stacks the hero as a centred column', () => {
-    mountHero('desktop', SIDEBAR_WIDTH - 1)
-    const style = computedStyleOf(wrapper, 'deck-hero')
-    const unit = parseFloat(style.getPropertyValue('--spacing'))
-    expect(style.flexDirection).toBe('column')
-    expect(style.alignItems).toBe('center')
-    expect(parseFloat(style.rowGap)).toBe(unit * 3)
-    expect(computedStyleOf(wrapper, 'deck-hero__details').alignItems).toBe('center')
-    expect(computedStyleOf(wrapper, 'overview-panel__description').textAlign).toBe('center')
-  })
-
-  test.each(['desktop', 'side-dock', 'bottom-dock'])(
+  test.each(['side-dock', 'bottom-dock'])(
     '%s at content-msm keeps the left-aligned column',
     (mode) => {
       mountHero(mode, SIDEBAR_WIDTH)
@@ -178,7 +166,7 @@ describe('deck-hero layout', () => {
     }
   )
 
-  test.each(['desktop', 'side-dock', 'bottom-dock'])(
+  test.each(['side-dock', 'bottom-dock'])(
     '%s at content-msm keeps the action row as wide as the cover',
     (mode) => {
       mountHero(mode, SIDEBAR_WIDTH)
@@ -191,7 +179,7 @@ describe('deck-hero layout', () => {
     }
   )
 
-  test.each(['desktop', 'side-dock', 'bottom-dock'])(
+  test.each(['side-dock', 'bottom-dock'])(
     '%s at content-msm fills a column wider than the cover',
     (mode) => {
       mountHero(mode, SIDEBAR_WIDTH, '320px')

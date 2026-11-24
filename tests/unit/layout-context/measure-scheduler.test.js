@@ -63,13 +63,13 @@ describe('createMeasureScheduler', () => {
 
   test('a later report waits for an animation frame', () => {
     const { onMeasure } = makeScheduler()
-    onMeasure(measurementOf(800))
+    onMeasure(measurementOf(300))
 
     onMeasure(measurementOf(1400))
 
-    expect(applied().layout_mode).toBe('side-dock')
+    expect(applied().layout_mode).toBe('bottom-dock')
     runFrames()
-    expect(applied().layout_mode).toBe('desktop')
+    expect(applied().layout_mode).toBe('side-dock')
   })
 
   test('reports within one frame schedule one frame and the last wins', () => {
@@ -101,7 +101,7 @@ describe('createMeasureScheduler', () => {
 
   test('on_apply receives the measurement, its framed answer and the cause', () => {
     const { onMeasure } = makeScheduler()
-    const first = measurementOf(800)
+    const first = measurementOf(300)
     const second = measurementOf(1400)
 
     onMeasure(first)
@@ -111,13 +111,13 @@ describe('createMeasureScheduler', () => {
     expect(on_apply).toHaveBeenNthCalledWith(
       1,
       first,
-      expect.objectContaining({ layout_mode: 'side-dock' }),
+      expect.objectContaining({ layout_mode: 'bottom-dock' }),
       undefined
     )
     expect(on_apply).toHaveBeenNthCalledWith(
       2,
       second,
-      expect.objectContaining({ layout_mode: 'desktop' }),
+      expect.objectContaining({ layout_mode: 'side-dock' }),
       'rotation'
     )
   })
@@ -176,15 +176,15 @@ describe('createMeasureScheduler', () => {
 
   test('a later rotation report holds until the next window resize', () => {
     const { onMeasure } = makeScheduler()
-    onMeasure(measurementOf(800))
+    onMeasure(measurementOf(300))
 
     onMeasure(measurementOf(1400), 'rotation')
     runFrames()
 
     expect(requestAnimationFrame).not.toHaveBeenCalled()
-    expect(applied().layout_mode).toBe('side-dock')
+    expect(applied().layout_mode).toBe('bottom-dock')
     window.dispatchEvent(new Event('resize'))
-    expect(applied().layout_mode).toBe('desktop')
+    expect(applied().layout_mode).toBe('side-dock')
   })
 
   test('reports arriving during a hold replace the held one', () => {
@@ -224,39 +224,40 @@ describe('createMeasureScheduler', () => {
 
   test('a hold drops a pending frame so only the held report lands', () => {
     const { onMeasure } = makeScheduler()
-    onMeasure(measurementOf(800))
     onMeasure(measurementOf(300))
+    onMeasure(measurementOf(800))
 
     onMeasure(measurementOf(1400), 'rotation')
     runFrames()
 
-    expect(applied().layout_mode).toBe('side-dock')
+    expect(cancelAnimationFrame).toHaveBeenCalledTimes(1)
+    expect(applied().layout_mode).toBe('bottom-dock')
     window.dispatchEvent(new Event('resize'))
-    expect(applied().layout_mode).toBe('desktop')
+    expect(applied().layout_mode).toBe('side-dock')
   })
 
   test('a rotation report matching the page width applies at once without listening for resize', () => {
     vi.stubGlobal('innerWidth', 1400)
     const add = vi.spyOn(window, 'addEventListener')
     const { onMeasure } = makeScheduler()
-    onMeasure(measurementOf(800))
+    onMeasure(measurementOf(300))
 
     onMeasure(measurementOf(1400), 'rotation')
 
-    expect(applied().layout_mode).toBe('desktop')
+    expect(applied().layout_mode).toBe('side-dock')
     expect(add).not.toHaveBeenCalledWith('resize', expect.anything())
   })
 
   test('a rotation then a same-width report at the already-resized width leaves nothing held', () => {
     const { onMeasure } = makeScheduler()
-    onMeasure(measurementOf(800))
+    onMeasure(measurementOf(300))
     vi.stubGlobal('innerWidth', 1400)
 
     onMeasure(measurementOf(1400), 'rotation')
     onMeasure(measurementOf(1400))
     runFrames()
 
-    expect(applied().layout_mode).toBe('desktop')
+    expect(applied().layout_mode).toBe('side-dock')
     onMeasure(measurementOf(300))
     runFrames()
     expect(applied().layout_mode).toBe('bottom-dock')
@@ -311,37 +312,37 @@ describe('onSnapshot', () => {
 
   test('a later non-rotation snapshot applies at once rather than batching', () => {
     const { onSnapshot } = makeScheduler()
-    onSnapshot(measurementOf(800), undefined, vi.fn())
+    onSnapshot(measurementOf(300), undefined, vi.fn())
 
     onSnapshot(measurementOf(1400), undefined, vi.fn())
 
-    expect(applied().layout_mode).toBe('desktop')
+    expect(applied().layout_mode).toBe('side-dock')
     expect(requestAnimationFrame).not.toHaveBeenCalled()
   })
 
   test('a rotation snapshot is held until resize and announces when released', () => {
     const { onSnapshot } = makeScheduler()
-    onSnapshot(measurementOf(800), undefined, vi.fn())
+    onSnapshot(measurementOf(300), undefined, vi.fn())
     const on_applied = vi.fn()
 
     onSnapshot(measurementOf(1400), 'rotation', on_applied)
 
-    expect(applied().layout_mode).toBe('side-dock')
+    expect(applied().layout_mode).toBe('bottom-dock')
     expect(on_applied).not.toHaveBeenCalled()
     window.dispatchEvent(new Event('resize'))
-    expect(applied().layout_mode).toBe('desktop')
+    expect(applied().layout_mode).toBe('side-dock')
     expect(on_applied).toHaveBeenCalledTimes(1)
   })
 
   test('a rotation snapshot matching the page width applies and announces at once', () => {
     vi.stubGlobal('innerWidth', 1400)
     const { onSnapshot } = makeScheduler()
-    onSnapshot(measurementOf(800), undefined, vi.fn())
+    onSnapshot(measurementOf(300), undefined, vi.fn())
     const on_applied = vi.fn()
 
     onSnapshot(measurementOf(1400), 'rotation', on_applied)
 
-    expect(applied().layout_mode).toBe('desktop')
+    expect(applied().layout_mode).toBe('side-dock')
     expect(on_applied).toHaveBeenCalledTimes(1)
   })
 
@@ -389,25 +390,25 @@ describe('onSnapshot', () => {
 
   test('cancels a pending batched web report', () => {
     const { onMeasure, onSnapshot } = makeScheduler()
-    onMeasure(measurementOf(800))
+    onMeasure(measurementOf(300))
     onMeasure(measurementOf(300))
 
     onSnapshot(measurementOf(1400), undefined, vi.fn())
     runFrames()
 
     expect(cancelAnimationFrame).toHaveBeenCalledTimes(1)
-    expect(applied().layout_mode).toBe('desktop')
+    expect(applied().layout_mode).toBe('side-dock')
     expect(on_apply).toHaveBeenCalledTimes(2)
   })
 
   test('after a snapshot a web report is batched rather than applied as the first', () => {
     const { onMeasure, onSnapshot } = makeScheduler()
-    onSnapshot(measurementOf(800), undefined, vi.fn())
+    onSnapshot(measurementOf(300), undefined, vi.fn())
 
     onMeasure(measurementOf(1400))
 
-    expect(applied().layout_mode).toBe('side-dock')
+    expect(applied().layout_mode).toBe('bottom-dock')
     runFrames()
-    expect(applied().layout_mode).toBe('desktop')
+    expect(applied().layout_mode).toBe('side-dock')
   })
 })

@@ -8,9 +8,8 @@ const { t } = useI18n()
 const phone = useTaroPhoneStore()
 
 function onPress() {
-  const close_promise = openModal('admin')
-
-  phone.openApp(close_promise)
+  openModal('admin')
+  phone.openApp()
 }
 </script>
 

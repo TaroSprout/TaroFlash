@@ -2,25 +2,24 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 
-const { coarseRef, layoutMode } = await vi.hoisted(async () => {
+const { coarseRef } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
-  return { coarseRef: ref(false), layoutMode: ref('desktop') }
+  return { coarseRef: ref(false) }
 })
+
+const { wideRef } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return { wideRef: ref(false) }
+})
+
+vi.mock('@/layout-context/column-width', () => ({
+  useColumnWidth: vi.fn(() => ({ atLeast: vi.fn(() => wideRef) }))
+}))
 
 vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
   useMatchMedia: () => coarseRef
 }))
-
-vi.mock('@/layout-context/context', async (importOriginal) => {
-  const { computed } = await import('vue')
-  return {
-    ...(await importOriginal()),
-    useLayoutContext: () => ({
-      answer: computed(() => ({ layout_mode: layoutMode.value }))
-    })
-  }
-})
 
 import SourcePanel from '@/views/deck/card-import/source-panel.vue'
 import { cardImportKey } from '@/views/deck/composables/card-import'
@@ -115,39 +114,49 @@ function mount(draft = makeDraft(), panel = null) {
 describe('card-import/source-panel', () => {
   beforeEach(() => {
     coarseRef.value = false
-    layoutMode.value = 'desktop'
+    wideRef.value = false
   })
 
-  // ── text-option disabled: coarse AND narrow only ─────────────
-
   describe('text option disabled state', () => {
-    test('enabled when the pointer is fine, even off desktop', () => {
+    test('enabled when the pointer is fine', () => {
       coarseRef.value = false
-      layoutMode.value = 'bottom-dock'
       const wrapper = mount(makeDraft())
       const options = wrapper.findComponent({ name: 'UiOptionGroup' }).props('options')
       expect(options.find((o) => o.value === 'text').disabled).toBe(false)
     })
 
-    test('enabled on desktop, even with a coarse pointer', () => {
+    test('disabled when the pointer is coarse', () => {
       coarseRef.value = true
-      layoutMode.value = 'desktop'
-      const wrapper = mount(makeDraft())
-      const options = wrapper.findComponent({ name: 'UiOptionGroup' }).props('options')
-      expect(options.find((o) => o.value === 'text').disabled).toBe(false)
-    })
-
-    test('disabled only when the pointer is coarse AND the layout is not desktop', () => {
-      coarseRef.value = true
-      layoutMode.value = 'bottom-dock'
       const wrapper = mount(makeDraft())
       const options = wrapper.findComponent({ name: 'UiOptionGroup' }).props('options')
       expect(options.find((o) => o.value === 'text').disabled).toBe(true)
     })
 
+    test('enabled when the pointer is coarse and the content column is wide', () => {
+      coarseRef.value = true
+      wideRef.value = true
+      const wrapper = mount(makeDraft())
+      const options = wrapper.findComponent({ name: 'UiOptionGroup' }).props('options')
+      expect(options.find((o) => o.value === 'text').disabled).toBe(false)
+    })
+
+    test('disabled when the pointer is coarse and the content column is narrow', () => {
+      coarseRef.value = true
+      wideRef.value = false
+      const wrapper = mount(makeDraft())
+      const options = wrapper.findComponent({ name: 'UiOptionGroup' }).props('options')
+      expect(options.find((o) => o.value === 'text').disabled).toBe(true)
+    })
+
+    test('keeps the textarea when text is chosen on a coarse pointer with a wide column', () => {
+      coarseRef.value = true
+      wideRef.value = true
+      const wrapper = mount(makeDraft({ source: ref('text') }))
+      expect(wrapper.find('[data-testid="card-import-source__text"]').exists()).toBe(true)
+    })
+
     test('shows the drop-zone, not the textarea, when text is chosen but typing is unavailable', () => {
       coarseRef.value = true
-      layoutMode.value = 'bottom-dock'
       const wrapper = mount(makeDraft({ source: ref('text') }))
       expect(wrapper.find('[data-testid="card-import-source__text"]').exists()).toBe(false)
       expect(wrapper.findComponent({ name: 'DropZone' }).exists()).toBe(true)
@@ -157,7 +166,6 @@ describe('card-import/source-panel', () => {
   describe('leaving the text source when typing is unavailable', () => {
     test('switches to file on mount when text is active and typing is unavailable', () => {
       coarseRef.value = true
-      layoutMode.value = 'bottom-dock'
       const draft = makeDraft({ source: ref('text') })
       mount(draft)
       expect(draft.setSource).toHaveBeenCalledWith('file')
@@ -169,7 +177,6 @@ describe('card-import/source-panel', () => {
       expect(draft.setSource).not.toHaveBeenCalled()
 
       coarseRef.value = true
-      layoutMode.value = 'bottom-dock'
       await flushPromises()
 
       expect(draft.setSource).toHaveBeenCalledWith('file')
@@ -177,7 +184,6 @@ describe('card-import/source-panel', () => {
 
     test('leaves the source alone when typing is available', () => {
       coarseRef.value = false
-      layoutMode.value = 'desktop'
       const draft = makeDraft({ source: ref('text') })
       mount(draft)
       expect(draft.setSource).not.toHaveBeenCalled()
@@ -185,7 +191,6 @@ describe('card-import/source-panel', () => {
 
     test('leaves the source alone when it is already file', () => {
       coarseRef.value = true
-      layoutMode.value = 'bottom-dock'
       const draft = makeDraft({ source: ref('file') })
       mount(draft)
       expect(draft.setSource).not.toHaveBeenCalled()

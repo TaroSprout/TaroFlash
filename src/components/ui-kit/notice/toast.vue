@@ -52,7 +52,7 @@ function onActionClick(action: NoticeAction) {
     data-testid="ui-kit-notice-toast"
     :data-palette="NOTICE_PALETTE[notice.state]"
     data-station="float"
-    class="group/notice-toast relative rounded-4 pointer-events-auto grid grid-cols-[auto_1fr] items-center w-full side-dock:w-72 desktop:w-72 gap-x-4 gap-y-3 bg-surface p-4 text-ink bevel-drop-sm"
+    class="group/notice-toast relative rounded-4 pointer-events-auto grid grid-cols-[auto_1fr] items-center w-full side-dock:w-72 gap-x-4 gap-y-3 bg-surface p-4 text-ink bevel-drop-sm"
   >
     <ui-icon
       :src="NOTICE_ICON[notice.state]"

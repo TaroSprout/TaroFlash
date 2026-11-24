@@ -361,15 +361,12 @@
 }
 
 @utility edge-bleed {
-  --edge-bleed-start-used: var(--edge-bleed-start, var(--content-start));
-  --edge-bleed-end-used: var(--edge-bleed-end, var(--content-end));
+  --edge-bleed-start-used: var(
+    --edge-bleed-start,
+    calc(var(--content-start) - var(--frame-gutter, 0px))
+  );
+  --edge-bleed-end-used: var(--edge-bleed-end, calc(var(--content-end) - var(--frame-gutter, 0px)));
   --edge-fade-floor: 0.05;
-
-  @variant desktop {
-    --edge-bleed-start-used: min(var(--edge-bleed-start, var(--content-start)), 56px);
-    --edge-bleed-end-used: min(var(--edge-bleed-end, var(--content-end)), 56px);
-    --edge-fade-floor: 0;
-  }
 
   margin-inline: calc(-1 * var(--edge-bleed-start-used)) calc(-1 * var(--edge-bleed-end-used));
   padding-inline: var(--edge-bleed-start-used) var(--edge-bleed-end-used);

@@ -3,6 +3,7 @@ import '@/styles/main.css' // required so filter/transition assertions below rea
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
+import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import TaroPhoneIndex from '@/components/taro-phone/index.vue'
 
 vi.mock('@/platform/media-query', () => ({
@@ -13,7 +14,7 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
 vi.mock('@/layout-context/context', async (importOriginal) => {
   const actual = await importOriginal()
   const { shallowRef } = await import('vue')
-  const answer = shallowRef({ layout_mode: 'desktop' })
+  const answer = shallowRef(null)
   const geometry = shallowRef(null)
   const previous = shallowRef(null)
   return {
@@ -50,12 +51,14 @@ describe('taro-phone [data-phone-blur] tier gating (data-motion)', () => {
 
   beforeEach(() => {
     probes = []
+    mountOverlayLayers()
   })
 
   afterEach(() => {
     document.documentElement.removeAttribute('data-motion')
     probes.forEach((probe) => probe.remove())
     while (mounted.length > 0) mounted.pop().unmount()
+    removeOverlayLayers()
   })
 
   test('data-motion="full": the clear (false) state uses an ease-in curve, the build (true) state uses an ease-out curve', () => {
