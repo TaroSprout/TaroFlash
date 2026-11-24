@@ -36,6 +36,45 @@ alter table "public"."reward_events" validate constraint "reward_events_member_i
 
 set check_function_bodies = off;
 
+CREATE OR REPLACE FUNCTION public.capability_is_live_for(p_key text, p_member uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public'
+AS $function$
+  select coalesce(
+    (
+      select case state
+        when 'on' then true
+        when 'targeted' then exists (
+          select 1 from public.capability_grants
+          where key = p_key
+            and member_id = p_member
+        )
+        else false
+      end
+      from public.capabilities where key = p_key
+    ),
+    false
+  )
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.capability_is_live(p_key text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select public.capability_is_live_for(p_key, ( select public.active_member_id() ))
+$function$
+;
+
+revoke all on function public.capability_is_live_for(p_key text, p_member uuid) from public;
+revoke all on function public.capability_is_live_for(p_key text, p_member uuid) from anon;
+revoke all on function public.capability_is_live_for(p_key text, p_member uuid) from authenticated;
+grant execute on function public.capability_is_live_for(p_key text, p_member uuid) to service_role;
+
 CREATE OR REPLACE FUNCTION public.commit_reward_events(p_member uuid, p_events jsonb, p_grants jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -85,13 +124,15 @@ BEGIN
     END IF;
   END LOOP;
 
-  INSERT INTO public.paperclip_ledger (member_id, amount, source, occasion, event_id)
-  SELECT p_member, (g.value ->> 'amount')::bigint, g.value ->> 'rule_key', g.value ->> 'occasion', (g.value ->> 'event_id')::uuid
-    FROM jsonb_array_elements(p_grants) WITH ORDINALITY AS g(value, ord)
-   WHERE (g.value ->> 'event_id')::uuid = ANY (v_recorded)
-     AND (g.value ->> 'amount')::bigint > 0
-   ORDER BY g.ord
-  ON CONFLICT (member_id, source, occasion) WHERE occasion IS NOT NULL DO NOTHING;
+  IF public.capability_is_live_for('session_rewards', p_member) THEN
+    INSERT INTO public.paperclip_ledger (member_id, amount, source, occasion, event_id)
+    SELECT p_member, (g.value ->> 'amount')::bigint, g.value ->> 'rule_key', g.value ->> 'occasion', (g.value ->> 'event_id')::uuid
+      FROM jsonb_array_elements(p_grants) WITH ORDINALITY AS g(value, ord)
+     WHERE (g.value ->> 'event_id')::uuid = ANY (v_recorded)
+       AND (g.value ->> 'amount')::bigint > 0
+     ORDER BY g.ord
+    ON CONFLICT (member_id, source, occasion) WHERE occasion IS NOT NULL DO NOTHING;
+  END IF;
 
   v_sent := ARRAY(SELECT (e.value ->> 'id')::uuid FROM jsonb_array_elements(p_events) AS e(value));
 

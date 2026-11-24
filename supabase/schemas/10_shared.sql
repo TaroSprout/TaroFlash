@@ -154,8 +154,8 @@ GRANT ALL ON FUNCTION public.set_member_id() TO service_role;
 -- `on` reads live for everyone; `targeted` reads live only for a member holding
 -- a grant; `off`, a missing row, and an empty allow-list all read not-live.
 -- Reads the capability row bare; no fallback — the server fails closed.
-CREATE FUNCTION public.capability_is_live(p_key text) RETURNS boolean
-    LANGUAGE sql STABLE SECURITY DEFINER
+CREATE FUNCTION public.capability_is_live_for(p_key text, p_member uuid) RETURNS boolean
+    LANGUAGE sql STABLE
     SET search_path TO 'public'
     AS $$
   select coalesce(
@@ -165,7 +165,7 @@ CREATE FUNCTION public.capability_is_live(p_key text) RETURNS boolean
         when 'targeted' then exists (
           select 1 from public.capability_grants
           where key = p_key
-            and member_id = ( select public.active_member_id() )
+            and member_id = p_member
         )
         else false
       end
@@ -173,6 +173,23 @@ CREATE FUNCTION public.capability_is_live(p_key text) RETURNS boolean
     ),
     false
   )
+$$;
+
+
+ALTER FUNCTION public.capability_is_live_for(p_key text, p_member uuid) OWNER TO postgres;
+
+
+REVOKE ALL ON FUNCTION public.capability_is_live_for(p_key text, p_member uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.capability_is_live_for(p_key text, p_member uuid) FROM anon;
+REVOKE ALL ON FUNCTION public.capability_is_live_for(p_key text, p_member uuid) FROM authenticated;
+GRANT EXECUTE ON FUNCTION public.capability_is_live_for(p_key text, p_member uuid) TO service_role;
+
+
+CREATE FUNCTION public.capability_is_live(p_key text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select public.capability_is_live_for(p_key, ( select public.active_member_id() ))
 $$;
 
 
