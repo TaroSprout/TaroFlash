@@ -8,19 +8,24 @@ import { firstPasses } from '@shared/rewards/selectors/study.ts'
 export const SESSION_BONUS_RATE = 0.2
 export const MIN_DIFFICULTY = 1
 export const DIFFICULTY_SPAN = 9
+export const DIFFICULTY_PRECISION = 1_000_000
+
+const UNITS_PER_PAPERCLIP = Math.round(
+  (DIFFICULTY_SPAN * DIFFICULTY_PRECISION) / SESSION_BONUS_RATE
+)
 
 const isSessionFinished = isEvent('session.finished')
 
-function difficultyWeight({ payload }: EventOf<'card.rated'>): number {
+function difficultyUnits({ payload }: EventOf<'card.rated'>): number {
   const difficulty = Math.max(payload.difficulty, MIN_DIFFICULTY)
 
-  return (difficulty - MIN_DIFFICULTY) / DIFFICULTY_SPAN
+  return Math.round((difficulty - MIN_DIFFICULTY) * DIFFICULTY_PRECISION)
 }
 
 function sessionBonus(passes: readonly EventOf<'card.rated'>[]): number {
-  const factor = passes.map(difficultyWeight).reduce((sum, weight) => sum + weight, 0)
+  const units = passes.map(difficultyUnits).reduce((sum, unit) => sum + unit, 0)
 
-  return wholePaperclips(SESSION_BONUS_RATE * factor)
+  return wholePaperclips(units / UNITS_PER_PAPERCLIP)
 }
 
 function applySessionBonus(events: EventOf<'card.rated' | 'session.finished'>[]): Award[] {
