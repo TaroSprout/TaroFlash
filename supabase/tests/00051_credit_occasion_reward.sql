@@ -4,7 +4,6 @@
 -- Covers:
 --   • the per_card resolver's base = round(base_param * 1000 * correct_count)
 --   • the per_card resolver's bonus = floor(bonus_param * difficulty_factor) * 1000
---   • a bonus under one whole clip writes no study.session_completion_bonus ledger row
 --   • crediting the same (member, rule, occasion-ref) twice pays once
 --   • counts whose resolved base and bonus are both 0 write neither a grant nor a ledger row
 --   • EXECUTE is service_role-only — anon/authenticated/PUBLIC are revoked

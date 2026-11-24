@@ -1,31 +1,7 @@
--- =============================================================================
--- confirm-reward-events database surface — commit_reward_events,
--- get_reward_state, get_reward_bucket, the occasion backfill
--- =============================================================================
--- Covers:
---   • commit_reward_events records an event and its grant, returning both
---   • a resent event id is not recorded again and returns its original payouts
---   • a grant for an already-paid (member, rule, occasion) pays once, even
---     from a different event
---   • a pending-deletion member is refused (P0002)
---   • 101 events in one call are rejected (54000), 100 are accepted
---   • commit_reward_events is service_role only
---   • get_reward_state returns only balance and remainder, for the caller only
---   • get_reward_bucket and reward_events RLS return only the caller's rows
---   • the migration backfill labels legacy ledger rows with their occasion
---     (session_base and session_bonus keyed as session:<id>), relabels
---     session_bonus, and leaves a backfilled session unable to pay its bonus
---     again through commit_reward_events
---   • get_session_earnings reads a backfilled session's base/bonus/balance
---   • capability_is_live_for resolves on, off, missing, and targeted (granted or
---     not) for a given member, and is service_role only
--- =============================================================================
 
 BEGIN;
 
 SELECT plan(27);
-
--- ── Setup ─────────────────────────────────────────────────────────────────────
 
 SELECT tests.create_user('57575757-5757-5757-5757-575757575701'::uuid, 'confirm_events_alice');
 SELECT tests.create_user('57575757-5757-5757-5757-575757575702'::uuid, 'confirm_events_bob');
@@ -41,8 +17,6 @@ UPDATE public.members
    SET delete_at = now() + interval '30 days'
  WHERE id = '57575757-5757-5757-5757-575757575703';
 
--- ── commit_reward_events: first commit ───────────────────────────────────────
-
 SELECT is(
   public.commit_reward_events(
     '57575757-5757-5757-5757-575757575701'::uuid,
@@ -52,8 +26,6 @@ SELECT is(
   '{"recorded":["e5700000-0000-0000-0000-000000000001"],"paid":[{"event_id":"e5700000-0000-0000-0000-000000000001","rule_key":"study.card_passed","occasion":"session:s1:card:c1","amount":200}],"balance":0,"remainder":200}'::jsonb,
   'a first commit records the event, pays its grant, and returns the balance and remainder'
 );
-
--- ── Resent event ─────────────────────────────────────────────────────────────
 
 SELECT is(
   public.commit_reward_events(
@@ -77,8 +49,6 @@ SELECT is(
   'the resent event leaves a single ledger row'
 );
 
--- ── Repeated grant from a different event ────────────────────────────────────
-
 SELECT is(
   (public.commit_reward_events(
     '57575757-5757-5757-5757-575757575701'::uuid,
@@ -95,8 +65,6 @@ SELECT is(
   'a repeated (rule, occasion) grant pays once'
 );
 
--- ── Pending deletion ─────────────────────────────────────────────────────────
-
 SELECT throws_ok(
   $$ SELECT public.commit_reward_events(
        '57575757-5757-5757-5757-575757575703'::uuid,
@@ -107,8 +75,6 @@ SELECT throws_ok(
   NULL,
   'a pending-deletion member is refused'
 );
-
--- ── 100-event cap ────────────────────────────────────────────────────────────
 
 SELECT throws_ok(
   $$ SELECT public.commit_reward_events(
@@ -141,8 +107,6 @@ SELECT lives_ok(
   'exactly 100 events in one call is accepted'
 );
 
--- ── commit_reward_events is service_role only ────────────────────────────────
-
 SELECT tests.set_claims('57575757-5757-5757-5757-575757575701'::uuid);
 SET LOCAL role = 'authenticated';
 
@@ -152,8 +116,6 @@ SELECT throws_ok(
   NULL,
   'an authenticated caller cannot execute commit_reward_events'
 );
-
--- ── get_reward_state: only balance and remainder, only the caller ────────────
 
 SELECT is(
   (SELECT proargnames FROM pg_proc WHERE oid = 'public.get_reward_state()'::regprocedure),
@@ -176,8 +138,6 @@ SELECT results_eq(
   $$ VALUES (0::bigint, 0::bigint) $$,
   'get_reward_state does not include another member''s ledger'
 );
-
--- ── get_reward_bucket and reward_events RLS ──────────────────────────────────
 
 SET LOCAL role = 'postgres';
 
@@ -207,8 +167,6 @@ SELECT results_eq(
   $$ VALUES ('e5700000-0000-0000-0000-000000000001'), ('e5700000-0000-0000-0000-000000000002') $$,
   'reward_events RLS hides another member''s rows'
 );
-
--- ── Backfill of legacy ledger rows ───────────────────────────────────────────
 
 SET LOCAL role = 'postgres';
 SELECT tests.set_claims(NULL);
@@ -256,8 +214,6 @@ SELECT is(
   'a session the old path already paid cannot pay its bonus again through the new path'
 );
 
--- ── get_session_earnings reads the backfilled session unchanged ──────────────
-
 SELECT tests.set_claims('57575757-5757-5757-5757-575757575704'::uuid);
 SET LOCAL role = 'authenticated';
 
@@ -266,8 +222,6 @@ SELECT results_eq(
   $$ VALUES (1::bigint, 1::bigint, 2::bigint) $$,
   'get_session_earnings reports a backfilled session''s base, bonus, and balance'
 );
-
--- ── capability_is_live_for ───────────────────────────────────────────────────
 
 SET LOCAL role = 'postgres';
 SELECT tests.set_claims(NULL);
