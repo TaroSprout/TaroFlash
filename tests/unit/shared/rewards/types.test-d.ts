@@ -1,15 +1,9 @@
 import { expectTypeOf } from 'vite-plus/test'
-import {
-  id,
-  isEvent,
-  key,
-  type Id,
-  type KeyParts,
-  type RewardEvent,
-  type RewardKey,
-  type RewardRule,
-  type RuleKey
-} from '@shared/rewards'
+import { key, type RewardEvent, type RewardKey, type RuleKey } from '@shared/rewards'
+import { isEvent } from '@shared/rewards/internal/registry/events.ts'
+import { id, type Id } from '@shared/rewards/internal/registry/ids.ts'
+import type { KeyParts } from '@shared/rewards/internal/registry/keys.ts'
+import type { RewardRule } from '@shared/rewards/types.ts'
 
 type FinishedRule = RewardRule<'session.finished'>
 type BothRule = RewardRule<'card.rated' | 'session.finished'>

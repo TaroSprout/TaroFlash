@@ -1,8 +1,8 @@
-import type { EventOf } from '@shared/rewards/registry/events.ts'
-import { key } from '@shared/rewards/registry/keys.ts'
-import { defineRule } from '@shared/rewards/rules/define.ts'
+import type { EventOf } from '@shared/rewards/internal/registry/events.ts'
+import { key } from '@shared/rewards/internal/registry/keys.ts'
+import { defineRule } from '@shared/rewards/internal/rules/define.ts'
 import type { Award } from '@shared/rewards/types.ts'
-import { firstPasses } from '@shared/rewards/selectors/study.ts'
+import { firstPasses } from '@shared/rewards/internal/selectors/study.ts'
 
 export const CARD_PASSED_AMOUNT = 200
 

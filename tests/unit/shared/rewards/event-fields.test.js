@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vite-plus/test'
-import { EVENTS, isRewardKey, key } from '@shared/rewards'
+import { isRewardKey, key } from '@shared/rewards'
+import { EVENTS } from '@shared/rewards/internal/registry/events.ts'
 
 describe('EVENTS runtime field specs', () => {
   test('card.rated declares its ids as strings and its scores as numbers', () => {

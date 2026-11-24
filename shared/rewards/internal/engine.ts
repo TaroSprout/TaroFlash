@@ -1,6 +1,6 @@
-import type { EventType, RewardEvent } from '@shared/rewards/registry/events.ts'
-import type { RewardKey } from '@shared/rewards/registry/keys.ts'
-import type { BucketEvents, EngineRule, Grant, Paid } from './types.ts'
+import type { EventType, RewardEvent } from '@shared/rewards/internal/registry/events.ts'
+import type { RewardKey } from '@shared/rewards/internal/registry/keys.ts'
+import type { BucketEvents, EngineRule, Grant, Paid } from '@shared/rewards/types.ts'
 
 export type RewardEngine = {
   bucketsFor: (event: RewardEvent) => RewardKey[]

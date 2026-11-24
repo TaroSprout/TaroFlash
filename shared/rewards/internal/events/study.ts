@@ -1,4 +1,4 @@
-import type { Id } from '@shared/rewards/registry/ids.ts'
+import type { Id } from '@shared/rewards/internal/registry/ids.ts'
 import { payload } from './payload.ts'
 
 type CardRatedPayload = {

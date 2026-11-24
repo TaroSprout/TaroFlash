@@ -1,8 +1,8 @@
-import type { EventOf, EventType, RewardEvent } from '@shared/rewards/registry/events.ts'
-import type { RewardKey } from '@shared/rewards/registry/keys.ts'
-import type { RuleKey } from '@shared/rewards/registry/rules.ts'
+import type { EventOf, EventType, RewardEvent } from '@shared/rewards/internal/registry/events.ts'
+import type { RewardKey } from '@shared/rewards/internal/registry/keys.ts'
+import type { RuleKey } from '@shared/rewards/internal/registry/rules.ts'
 
-export type { RewardEvent } from '@shared/rewards/registry/events.ts'
+export type { RewardEvent } from '@shared/rewards/internal/registry/events.ts'
 
 export type Award = {
   occasion: RewardKey

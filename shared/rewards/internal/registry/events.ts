@@ -1,5 +1,5 @@
-import type { Payload } from '@shared/rewards/events/payload.ts'
-import { STUDY_EVENTS } from '@shared/rewards/events/study.ts'
+import type { Payload } from '@shared/rewards/internal/events/payload.ts'
+import { STUDY_EVENTS } from '@shared/rewards/internal/events/study.ts'
 
 export const EVENTS = { ...STUDY_EVENTS }
 

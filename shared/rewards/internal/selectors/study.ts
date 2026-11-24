@@ -1,4 +1,4 @@
-import type { EventOf, RewardEvent } from '@shared/rewards/registry/events.ts'
+import type { EventOf, RewardEvent } from '@shared/rewards/internal/registry/events.ts'
 import { firstPer } from './first-per.ts'
 
 export const AGAIN_RATING = 1

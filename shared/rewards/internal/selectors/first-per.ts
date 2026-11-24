@@ -3,7 +3,7 @@ import {
   type EventOf,
   type EventType,
   type RewardEvent
-} from '@shared/rewards/registry/events.ts'
+} from '@shared/rewards/internal/registry/events.ts'
 
 export function firstPer<Type extends EventType>(
   chronological: readonly RewardEvent[],

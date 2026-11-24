@@ -1,9 +1,9 @@
-import { wholePaperclips } from '@shared/rewards/currency.ts'
-import { isEvent, type EventOf } from '@shared/rewards/registry/events.ts'
-import { key } from '@shared/rewards/registry/keys.ts'
-import { defineRule } from '@shared/rewards/rules/define.ts'
+import { wholePaperclips } from '@shared/rewards/internal/currency.ts'
+import { isEvent, type EventOf } from '@shared/rewards/internal/registry/events.ts'
+import { key } from '@shared/rewards/internal/registry/keys.ts'
+import { defineRule } from '@shared/rewards/internal/rules/define.ts'
 import type { Award } from '@shared/rewards/types.ts'
-import { firstPasses } from '@shared/rewards/selectors/study.ts'
+import { firstPasses } from '@shared/rewards/internal/selectors/study.ts'
 
 export const SESSION_BONUS_RATE = 0.2
 export const MIN_DIFFICULTY = 1

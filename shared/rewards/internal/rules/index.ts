@@ -1,7 +1,7 @@
-import type { RuleKey } from '@shared/rewards/registry/rules.ts'
+import type { RuleKey } from '@shared/rewards/internal/registry/rules.ts'
 import type { EngineRule } from '@shared/rewards/types.ts'
-import { cardPassedRule } from '@shared/rewards/rules/study/card-passed.ts'
-import { sessionBonusRule } from '@shared/rewards/rules/study/session-bonus.ts'
+import { cardPassedRule } from '@shared/rewards/internal/rules/study/card-passed.ts'
+import { sessionBonusRule } from '@shared/rewards/internal/rules/study/session-bonus.ts'
 
 type RuleRegistry = { [Key in RuleKey]: EngineRule & { key: Key } }
 

@@ -1,19 +1,15 @@
 import { describe, expect, test } from 'vite-plus/test'
-import {
-  EVENTS,
-  RULE_KEYS,
-  RULES,
-  STUDY_RULE_KEYS,
-  bucketsFor,
-  createEngine,
-  evaluate,
-  id,
-  isEvent,
-  key
-} from '@shared/rewards'
-import { wholePaperclips } from '@shared/rewards/currency.ts'
-import { firstPer } from '@shared/rewards/selectors/first-per.ts'
-import { firstPasses, isPass } from '@shared/rewards/selectors/study.ts'
+import { createEngine } from '@shared/rewards/internal/engine.ts'
+import { EVENTS, isEvent } from '@shared/rewards/internal/registry/events.ts'
+import { id } from '@shared/rewards/internal/registry/ids.ts'
+import { key } from '@shared/rewards/internal/registry/keys.ts'
+import { RULE_KEYS, STUDY_RULE_KEYS } from '@shared/rewards/internal/registry/rules.ts'
+import { RULES } from '@shared/rewards/internal/rules/index.ts'
+
+const { bucketsFor, evaluate } = createEngine(RULES)
+import { wholePaperclips } from '@shared/rewards/internal/currency.ts'
+import { firstPer } from '@shared/rewards/internal/selectors/first-per.ts'
+import { firstPasses, isPass } from '@shared/rewards/internal/selectors/study.ts'
 
 const SID = id('session', 's1')
 

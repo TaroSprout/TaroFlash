@@ -12,12 +12,12 @@ const SHARED_IMPORT_PATTERNS = [
   {
     regex: '^\\.\\./',
     message:
-      "Same-folder siblings may use './x.ts'; anything outside the folder goes through '@shared/' with the explicit '.ts' path, e.g. '@shared/rewards/registry/keys.ts'."
+      "Same-folder siblings may use './x.ts'; anything outside the folder goes through '@shared/' with the explicit '.ts' path, e.g. '@shared/rewards/internal/registry/keys.ts'."
   }
 ]
 
 const REWARDS_BARREL_MESSAGE =
-  "The '@shared/rewards' barrel imports the engine and rules, so importing it from inside shared/rewards/ creates a cycle. Import the specific module or sub-barrel instead, e.g. '@shared/rewards/registry/events.ts'."
+  "The '@shared/rewards' barrel imports the engine and rules, so importing it from inside shared/rewards/ creates a cycle. Import the specific module or sub-barrel instead, e.g. '@shared/rewards/internal/registry/events.ts'."
 
 const REWARDS_RESTRICTED_IMPORT_PATHS = [
   ...RESTRICTED_IMPORT_PATHS,
