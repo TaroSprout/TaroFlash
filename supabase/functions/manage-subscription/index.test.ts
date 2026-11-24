@@ -1,4 +1,5 @@
 import { assertEquals } from '@std/assert'
+import { postRequest as req } from '../_shared/test-utils.ts'
 import { handler, type Deps } from './index.ts'
 
 type FakeOpts = {
@@ -106,14 +107,6 @@ function makeDeps(opts: FakeOpts = {}) {
   }
 
   return { deps, calls }
-}
-
-function req(body: unknown, headers: Record<string, string> = { Authorization: 'Bearer x' }) {
-  return new Request('http://localhost/manage-subscription', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body)
-  })
 }
 
 Deno.test('returns 401 when no Authorization header is present', async () => {
