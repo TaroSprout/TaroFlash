@@ -314,6 +314,9 @@ the lane `/work` pulls from.
   well-scoped feature/bug work with a clear spec. **Never set `Fable`** — the user downgrades to
   Fable himself when he wants it. Never leave `Assignee` empty or `Me`. `/work` pins each subagent to
   this model.
+- **A ticket that creates a new system or adds a consumer of one doesn't reach `Ready` without a
+  `## Consumer contract`** — callers provide, read back, never see
+  (→ [`ticket-authoring`](../../rules/ticket-authoring.md#consumer-contract--the-modules-declared-surface)).
 - **Every checked `Decided` item on the epic that touches this ticket is carried before
   `Ready`** — by an AC or `## Tech details` line, or a negative AC for one that rules something out.
 - **An unchecked `Decided` item that touches this ticket keeps it in `Backlog`.**

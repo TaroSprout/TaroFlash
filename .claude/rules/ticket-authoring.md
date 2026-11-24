@@ -77,6 +77,7 @@ renumbers ordered lists and the churn shows up as noise in the page history.
 | `## Repro`               | cut        | bugs only                                                    |
 | `## Acceptance criteria` | triage     | product-observable, one pass/fail each — see below           |
 | `## Tech details`        | groom      | terse companion criteria — the encoding the ACs can't carry  |
+| `## Consumer contract`   | groom      | new system or new consumer of one — see below                |
 | `## Open questions`      | cut/triage | unresolved forks; groom settles each into an AC + deletes it |
 | `## Blocked on`          | groom      | external facts only; omit if none                            |
 
@@ -158,6 +159,16 @@ replaces.`
   a line number.
 - **Never here** — grep finds it in seconds: exhaustive file lists, how the current code works,
   framework mechanics.
+
+### `## Consumer contract` — the module's declared surface
+
+- **A ticket that creates a new system, or adds a consumer of an existing one, carries this section
+  before `Ready`.**
+- **It has three lines: what callers provide, what they read back, and what they never see.**
+- **The section is the module's declared export list** — the builder exports exactly what it names,
+  and a consumer reads nothing else.
+- **"Never see" names the internals by kind** — validation, parsing, planning, folds over the
+  module's own types — so a consumer rebuilding one is a visible contract breach.
 
 ### `## Open questions` — unresolved forks awaiting groom
 
