@@ -96,6 +96,11 @@ you waiting on something.
   "work better" or "look consistent" — a hover state to keep a restyled background legible, a related
   prop nudged to match — is still unrequested scope; the requester decides whether it's needed, not
   you. An adjacent defect you spot goes in the report.
+- **A consumer never rebuilds what its module doesn't export.** When the code you're writing needs
+  something outside a module's public entry, stop and report `module X's surface is missing Y` —
+  never reimplement Y locally, never import past the entry into its internals.
+- **Widening a module's declared surface is a judgment call you report, never a silent fix** — the
+  ticket's `## Consumer contract` is the export list, and only the requester grows it.
 - **You add no code comments, ever** — CLAUDE.md's golden rule deletes any your diff adds, moved
   ones included, bar its machine-directive and `COPY-TBD` exemptions. How you verified something, or a prompt
   asking you to show your work or explain a mechanism, is report prose in your Output section, never
