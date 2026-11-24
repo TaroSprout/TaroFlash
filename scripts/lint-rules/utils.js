@@ -1,3 +1,5 @@
+import { relative, sep } from 'node:path'
+
 const REACTIVE_PACKAGES = new Set(['vue', 'pinia'])
 
 function isTypeOnly(node) {
@@ -17,7 +19,17 @@ function staticSource(source) {
   return null
 }
 
-function message(source) {
+function inShared(context) {
+  const path = relative(context.cwd ?? process.cwd(), context.filename)
+
+  return path.split(sep)[0] === 'shared'
+}
+
+function message(source, shared) {
+  if (shared) {
+    return `shared/ runs in both the app and Deno edge functions, so it can't hold Vue or Pinia state and imports only types from '${source}'. Keep the reactive piece in src/composables/.`
+  }
+
   return `src/utils/ holds no reactive state or lifecycle, so it imports only types from '${source}'. Move the reactive piece to src/composables/.`
 }
 
@@ -30,12 +42,13 @@ const noReactiveState = {
   },
   create(context) {
     if (/\.(test|spec)\.[cm]?[jt]sx?$/.test(context.filename)) return {}
+    const shared = inShared(context)
 
     function check(node, source) {
       const name = staticSource(source)
       if (!REACTIVE_PACKAGES.has(name)) return
       if (node.type !== 'ImportExpression' && isTypeOnly(node)) return
-      context.report({ node, message: message(name) })
+      context.report({ node, message: message(name, shared) })
     }
 
     return {
