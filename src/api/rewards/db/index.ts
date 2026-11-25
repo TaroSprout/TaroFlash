@@ -65,6 +65,7 @@ export async function confirmRewardEvents(events: RewardEvent[]): Promise<Confir
     logger.error(`confirm-reward-events failed: ${error.message}`)
     throw error
   }
+
   if (!data) {
     logger.error('confirm-reward-events returned no data')
     throw new Error('no_data')

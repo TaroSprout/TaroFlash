@@ -11,7 +11,11 @@ export function useRewardStateQuery(
   paused: MaybeRefOrGetter<boolean>
 ) {
   return useQuery({
-    key: () => rewardStateKey(toValue(member_id) ?? ''),
+    key: () => {
+      const id = toValue(member_id) ?? ''
+
+      return rewardStateKey(id)
+    },
     query: fetchRewardState,
     enabled: () => !!toValue(member_id) && !toValue(paused)
   })

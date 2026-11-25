@@ -56,10 +56,6 @@ export function isLoaded(snapshot: RewardSnapshot, bucket: RewardKey): boolean {
   return snapshot.loaded.has(bucket)
 }
 
-function allLoaded(snapshot: RewardSnapshot, buckets: readonly RewardKey[]): boolean {
-  return buckets.every((bucket) => isLoaded(snapshot, bucket))
-}
-
 export function withBucket(
   snapshot: RewardSnapshot,
   bucket: RewardKey,
@@ -78,8 +74,9 @@ export function predict(snapshot: RewardSnapshot, event: RewardEvent): Payout[] 
   if (result.duplicates.length > 0) return undefined
 
   const buckets = result.bucketsByEvent[event.id] ?? []
+  const loaded = buckets.every((bucket) => isLoaded(snapshot, bucket))
 
-  return allLoaded(snapshot, buckets) ? result.newPayouts : []
+  return loaded ? result.newPayouts : []
 }
 
 export function withReported(

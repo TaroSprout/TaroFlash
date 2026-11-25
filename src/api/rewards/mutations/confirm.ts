@@ -20,11 +20,11 @@ export function useConfirmRewardEventsMutation(settle: Settle) {
   }
 
   function dropRefresh({ member_id }: ConfirmRewardEventsVars): StateTarget {
-    const key = rewardStateKey(member_id)
+    const target = { key: rewardStateKey(member_id) }
 
-    queryCache.cancelQueries({ key, exact: true })
+    queryCache.cancelQueries({ ...target, exact: true })
 
-    return { key }
+    return target
   }
 
   function adoptState(
