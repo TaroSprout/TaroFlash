@@ -24,13 +24,7 @@ BEGIN
   END IF;
 
   IF v_rule.resolver = 'per_card' THEN
-    -- Scaled into thousandths (×1000) and rounded rather than floored, so the
-    -- fraction is stored exactly and accumulates across sessions — the
-    -- deliberate asymmetry with the floored bonus below.
     v_base  := round((v_rule.params ->> 'base')::numeric * 1000 * p_correct_count)::bigint;
-    -- floor() runs before the ×1000 scale, so the bonus's fractional remainder
-    -- is discarded here — never recorded, never carried into a future
-    -- session, unlike v_base's fraction above →[K:session-bonus-remainder-discarded]
     v_bonus := floor((v_rule.params ->> 'bonus')::numeric * p_difficulty_factor)::bigint * 1000;
   ELSE
     RAISE EXCEPTION 'Unknown resolver kind: %', v_rule.resolver;
@@ -50,11 +44,11 @@ BEGIN
   END IF;
 
   IF v_base > 0 THEN
-    v_rewards := v_rewards || jsonb_build_object('kind', 'paperclips', 'amount', v_base, 'source', 'session_base');
+    v_rewards := v_rewards || jsonb_build_object('kind', 'paperclips', 'amount', v_base, 'rule_key', 'session_base', 'occasion', 'session:' || p_occasion_ref);
   END IF;
 
   IF v_bonus > 0 THEN
-    v_rewards := v_rewards || jsonb_build_object('kind', 'paperclips', 'amount', v_bonus, 'source', 'session_bonus');
+    v_rewards := v_rewards || jsonb_build_object('kind', 'paperclips', 'amount', v_bonus, 'rule_key', 'study.session_completion_bonus', 'occasion', 'session:' || p_occasion_ref);
   END IF;
 
   PERFORM public.apply_reward(p_member, v_rewards, v_grant);
