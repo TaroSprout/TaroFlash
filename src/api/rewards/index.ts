@@ -1,3 +1,4 @@
 export * from './queries'
+export * from './mutations'
 
-export type { SessionEarnings } from './db'
+export type { RewardBucket, SessionEarnings } from './db'
