@@ -384,9 +384,9 @@ SELECT is_empty(
       JOIN public.member_rewards mm ON mm.id = pl.member_reward_id
      WHERE mm.member_id = '64646464-6464-6464-6464-646464646464'::uuid
        AND mm.occasion_ref = 'aaaa0009-0000-0000-0000-000000000009'
-       AND pl.rule_key = 'session_bonus'
+       AND pl.rule_key = 'study.session_completion_bonus'
   $$,
-  'a bonus under one whole clip writes no session_bonus ledger row and is discarded'
+  'a bonus under one whole clip writes no session_completion_bonus ledger row and is discarded'
 );
 
 

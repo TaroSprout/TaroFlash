@@ -4,7 +4,6 @@
 -- Covers:
 --   • apply_reward writes one paperclip_ledger row per reward component in
 --     the jsonb array, each carrying that component's amount (thousandths)
---     and rule_key label
 --   • paperclip_balance FLOORS summed thousandths to whole clips (never rounds)
 --   • paperclip_balance keeps security_invoker='true' — a member cannot read
 --     another member's ledger rows through it
@@ -28,7 +27,6 @@ INSERT INTO public.member_rewards (id, member_id, reward_rule_id, occasion_ref) 
   (900055, '55555555-5555-5555-5555-555555555501', 900055, 'occasion-00055');
 
 
--- ── apply_reward writes one row per component, with the right amount + rule_key ──
 
 SELECT lives_ok(
   $$
