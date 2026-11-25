@@ -22,9 +22,6 @@ BEGIN
     RETURN;
   END IF;
 
-  -- ts-fsrs card difficulty runs 1–10; (difficulty−1)/9 normalizes each
-  -- correct card to 0–1 (easiest 0, hardest 1) — the per-card sum is the
-  -- session's difficulty factor passed to credit_occasion_reward.
   SELECT count(*), COALESCE(sum((greatest(COALESCE(final_logs.difficulty, 1), 1) - 1) / 9.0), 0)
     INTO v_correct, v_difficulty_factor
     FROM (
@@ -32,9 +29,9 @@ BEGIN
         FROM public.review_logs rl
        WHERE rl.session_id = p_session_id
          AND rl.member_id = v_uid
-       ORDER BY rl.card_id, rl.review DESC, rl.id DESC -- keep each card's final rating, so a card re-studied within the session counts once, by its last outcome
+       ORDER BY rl.card_id, rl.review DESC, rl.id DESC
     ) final_logs
-   WHERE final_logs.rating <> 1; -- 1 is ts-fsrs Rating.Again (a fail)
+   WHERE final_logs.rating <> 1;
 
   IF v_correct > 0 THEN
     PERFORM public.credit_occasion_reward(
@@ -48,7 +45,6 @@ BEGIN
 
   RETURN QUERY
   SELECT
-    -- Base credits the boundary-crossing session, not the sessions that filled the clip →[K:session-base-credited-on-boundary-cross]
     (floor(t.base_cumulative / 1000.0) - floor((t.base_cumulative - t.base_this) / 1000.0))::bigint AS base,
     floor(t.bonus_this / 1000.0)::bigint AS bonus,
     COALESCE((
@@ -61,31 +57,22 @@ BEGIN
       COALESCE((
         SELECT sum(pl.amount)
           FROM public.paperclip_ledger pl
-          JOIN public.member_rewards mr ON mr.id = pl.member_reward_id
-          JOIN public.reward_rules rr ON rr.id = mr.reward_rule_id
-         WHERE mr.member_id = v_uid
-           AND rr.key = 'study.session_completion_bonus'
-           AND pl.source = 'session_base'
+         WHERE pl.member_id = v_uid
+           AND pl.rule_key = 'session_base'
       ), 0) AS base_cumulative,
       COALESCE((
         SELECT sum(pl.amount)
           FROM public.paperclip_ledger pl
-          JOIN public.member_rewards mr ON mr.id = pl.member_reward_id
-          JOIN public.reward_rules rr ON rr.id = mr.reward_rule_id
-         WHERE mr.member_id = v_uid
-           AND rr.key = 'study.session_completion_bonus'
-           AND mr.occasion_ref = p_session_id::text
-           AND pl.source = 'session_base'
+         WHERE pl.member_id = v_uid
+           AND pl.rule_key = 'session_base'
+           AND pl.occasion = 'session:' || p_session_id::text
       ), 0) AS base_this,
       COALESCE((
         SELECT sum(pl.amount)
           FROM public.paperclip_ledger pl
-          JOIN public.member_rewards mr ON mr.id = pl.member_reward_id
-          JOIN public.reward_rules rr ON rr.id = mr.reward_rule_id
-         WHERE mr.member_id = v_uid
-           AND rr.key = 'study.session_completion_bonus'
-           AND mr.occasion_ref = p_session_id::text
-           AND pl.source = 'session_bonus'
+         WHERE pl.member_id = v_uid
+           AND pl.rule_key = 'study.session_completion_bonus'
+           AND pl.occasion = 'session:' || p_session_id::text
       ), 0) AS bonus_this
   ) t;
 END;

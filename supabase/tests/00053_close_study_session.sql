@@ -27,7 +27,7 @@
 
 BEGIN;
 
-SELECT plan(24);
+SELECT plan(28);
 
 -- ── Setup ─────────────────────────────────────────────────────────────────────
 
@@ -165,7 +165,7 @@ SELECT is(
      JOIN public.member_rewards mm ON mm.id = pl.member_reward_id
     WHERE mm.member_id = '61616161-6161-6161-6161-616161616161'::uuid
       AND mm.occasion_ref = 'aaaa0001-0000-0000-0000-000000000001'
-      AND pl.source = 'session_base'),
+      AND pl.rule_key = 'session_base'),
   400::bigint,
   'a re-answered card counts once by its final rating, and a final Again is excluded from N'
 );
@@ -203,7 +203,7 @@ SELECT is(
      JOIN public.member_rewards mm ON mm.id = pl.member_reward_id
     WHERE mm.member_id = '61616161-6161-6161-6161-616161616161'::uuid
       AND mm.occasion_ref = 'aaaa0002-0000-0000-0000-000000000002'
-      AND pl.source = 'session_base'),
+      AND pl.rule_key = 'session_base'),
   600::bigint,
   'the second session pays session_base = round(0.2 * 1000 * 3) = 600 thousandths'
 );
@@ -384,9 +384,58 @@ SELECT is_empty(
       JOIN public.member_rewards mm ON mm.id = pl.member_reward_id
      WHERE mm.member_id = '64646464-6464-6464-6464-646464646464'::uuid
        AND mm.occasion_ref = 'aaaa0009-0000-0000-0000-000000000009'
-       AND pl.source = 'session_bonus'
+       AND pl.rule_key = 'study.session_completion_bonus'
   $$,
-  'a bonus under one whole clip writes no session_bonus ledger row and is discarded'
+  'a bonus under one whole clip writes no session_completion_bonus ledger row and is discarded'
+);
+
+
+INSERT INTO public.study_sessions (id, member_id) VALUES
+  ('aaaa0010-0000-0000-0000-000000000010', '64646464-6464-6464-6464-646464646464');
+
+INSERT INTO public.review_logs (id, card_id, member_id, rating, state, due, review, difficulty, session_id) VALUES
+  (900170, 6150, '64646464-6464-6464-6464-646464646464', 2, 2, now() + interval '1 day', now() - interval '4 minutes', 10, 'aaaa0010-0000-0000-0000-000000000010'),
+  (900171, 6151, '64646464-6464-6464-6464-646464646464', 3, 2, now() + interval '1 day', now() - interval '3 minutes', 10, 'aaaa0010-0000-0000-0000-000000000010'),
+  (900172, 6152, '64646464-6464-6464-6464-646464646464', 4, 2, now() + interval '1 day', now() - interval '2 minutes', 10, 'aaaa0010-0000-0000-0000-000000000010'),
+  (900173, 6153, '64646464-6464-6464-6464-646464646464', 2, 2, now() + interval '1 day', now() - interval '1 minutes', 10, 'aaaa0010-0000-0000-0000-000000000010'),
+  (900174, 6154, '64646464-6464-6464-6464-646464646464', 3, 2, now() + interval '1 day', now() - interval '30 seconds', 10, 'aaaa0010-0000-0000-0000-000000000010');
+
+INSERT INTO public.paperclip_ledger (member_id, amount, rule_key, occasion) VALUES
+  ('64646464-6464-6464-6464-646464646464', 1000, 'study.session_completion_bonus', 'session:aaaa0010-0000-0000-0000-000000000010');
+
+SELECT tests.set_claims('64646464-6464-6464-6464-646464646464'::uuid);
+SET LOCAL role = 'authenticated';
+
+SELECT lives_ok(
+  $$ SELECT public.close_study_session('aaaa0010-0000-0000-0000-000000000010'::uuid) $$,
+  'closing a session whose bonus the confirm endpoint already paid does not raise'
+);
+
+SET LOCAL role = 'postgres';
+
+SELECT isnt(
+  (SELECT closed_at FROM public.study_sessions
+   WHERE id = 'aaaa0010-0000-0000-0000-000000000010'),
+  NULL,
+  'closing a session whose bonus was already paid sets closed_at'
+);
+
+SELECT is(
+  (SELECT sum(amount) FROM public.paperclip_ledger
+    WHERE member_id = '64646464-6464-6464-6464-646464646464'::uuid
+      AND rule_key = 'session_base'
+      AND occasion = 'session:aaaa0010-0000-0000-0000-000000000010'),
+  1000::numeric,
+  'closing a session whose bonus was already paid still pays the base'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.paperclip_ledger
+    WHERE member_id = '64646464-6464-6464-6464-646464646464'::uuid
+      AND rule_key = 'study.session_completion_bonus'
+      AND occasion = 'session:aaaa0010-0000-0000-0000-000000000010'),
+  1,
+  'closing a session whose bonus was already paid does not pay the bonus twice'
 );
 
 

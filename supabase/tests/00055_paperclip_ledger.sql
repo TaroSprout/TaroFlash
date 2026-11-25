@@ -4,7 +4,6 @@
 -- Covers:
 --   • apply_reward writes one paperclip_ledger row per reward component in
 --     the jsonb array, each carrying that component's amount (thousandths)
---     and source label
 --   • paperclip_balance FLOORS summed thousandths to whole clips (never rounds)
 --   • paperclip_balance keeps security_invoker='true' — a member cannot read
 --     another member's ledger rows through it
@@ -28,15 +27,14 @@ INSERT INTO public.member_rewards (id, member_id, reward_rule_id, occasion_ref) 
   (900055, '55555555-5555-5555-5555-555555555501', 900055, 'occasion-00055');
 
 
--- ── apply_reward writes one row per component, with the right amount + source ──
 
 SELECT lives_ok(
   $$
     SELECT public.apply_reward(
       '55555555-5555-5555-5555-555555555501'::uuid,
       jsonb_build_array(
-        jsonb_build_object('kind', 'paperclips', 'amount', 800, 'source', 'session_base'),
-        jsonb_build_object('kind', 'paperclips', 'amount', 600, 'source', 'session_bonus')
+        jsonb_build_object('kind', 'paperclips', 'amount', 800, 'rule_key', 'session_base'),
+        jsonb_build_object('kind', 'paperclips', 'amount', 600, 'rule_key', 'session_bonus')
       ),
       900055
     )
@@ -51,13 +49,13 @@ SELECT is(
 );
 
 SELECT is(
-  (SELECT amount FROM public.paperclip_ledger WHERE member_reward_id = 900055 AND source = 'session_base'),
+  (SELECT amount FROM public.paperclip_ledger WHERE member_reward_id = 900055 AND rule_key = 'session_base'),
   800::bigint,
   'the session_base row carries its own component amount'
 );
 
 SELECT is(
-  (SELECT amount FROM public.paperclip_ledger WHERE member_reward_id = 900055 AND source = 'session_bonus'),
+  (SELECT amount FROM public.paperclip_ledger WHERE member_reward_id = 900055 AND rule_key = 'session_bonus'),
   600::bigint,
   'the session_bonus row carries its own component amount'
 );
@@ -67,7 +65,7 @@ SELECT is(
 
 SET LOCAL role = 'postgres';
 
-INSERT INTO public.paperclip_ledger (member_id, amount, source, member_reward_id) VALUES
+INSERT INTO public.paperclip_ledger (member_id, amount, rule_key, member_reward_id) VALUES
   ('55555555-5555-5555-5555-555555555502', 1600, 'milestone', NULL);
 
 SELECT is(

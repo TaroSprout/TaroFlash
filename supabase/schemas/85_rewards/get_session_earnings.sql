@@ -10,7 +10,6 @@ CREATE FUNCTION public.get_session_earnings(p_session_id uuid) RETURNS TABLE(bas
     LANGUAGE sql STABLE
     AS $$
   SELECT
-    -- Base credits the boundary-crossing session, not the sessions that filled the clip →[K:session-base-credited-on-boundary-cross]
     (floor(t.base_cumulative / 1000.0) - floor((t.base_cumulative - t.base_this) / 1000.0))::bigint AS base,
     floor(t.bonus_this / 1000.0)::bigint AS bonus,
     COALESCE((
@@ -23,31 +22,22 @@ CREATE FUNCTION public.get_session_earnings(p_session_id uuid) RETURNS TABLE(bas
       COALESCE((
         SELECT sum(pl.amount)
           FROM public.paperclip_ledger pl
-          JOIN public.member_rewards mr ON mr.id = pl.member_reward_id
-          JOIN public.reward_rules rr ON rr.id = mr.reward_rule_id
-         WHERE mr.member_id = public.active_member_id()
-           AND rr.key = 'study.session_completion_bonus'
-           AND pl.source = 'session_base'
+         WHERE pl.member_id = public.active_member_id()
+           AND pl.rule_key = 'session_base'
       ), 0) AS base_cumulative,
       COALESCE((
         SELECT sum(pl.amount)
           FROM public.paperclip_ledger pl
-          JOIN public.member_rewards mr ON mr.id = pl.member_reward_id
-          JOIN public.reward_rules rr ON rr.id = mr.reward_rule_id
-         WHERE mr.member_id = public.active_member_id()
-           AND rr.key = 'study.session_completion_bonus'
-           AND mr.occasion_ref = p_session_id::text
-           AND pl.source = 'session_base'
+         WHERE pl.member_id = public.active_member_id()
+           AND pl.rule_key = 'session_base'
+           AND pl.occasion = 'session:' || p_session_id::text
       ), 0) AS base_this,
       COALESCE((
         SELECT sum(pl.amount)
           FROM public.paperclip_ledger pl
-          JOIN public.member_rewards mr ON mr.id = pl.member_reward_id
-          JOIN public.reward_rules rr ON rr.id = mr.reward_rule_id
-         WHERE mr.member_id = public.active_member_id()
-           AND rr.key = 'study.session_completion_bonus'
-           AND mr.occasion_ref = p_session_id::text
-           AND pl.source = 'session_bonus'
+         WHERE pl.member_id = public.active_member_id()
+           AND pl.rule_key = 'study.session_completion_bonus'
+           AND pl.occasion = 'session:' || p_session_id::text
       ), 0) AS bonus_this
   ) t;
 $$;

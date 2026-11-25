@@ -1,0 +1,8 @@
+{
+  "supabase/functions/cleanup-media/index.ts": 1,
+  "supabase/functions/manage-subscription/index.ts": 10,
+  "supabase/functions/transcribe-lesson/transcribe.ts": 2,
+  "supabase/functions/transcribe-lesson/transcript-shapers.ts": 6,
+  "supabase/functions/transcribe-lesson/worker.test.ts": 5,
+  "supabase/functions/transcribe-lesson/worker.ts": 1
+}
