@@ -46,6 +46,8 @@ import { useNoticeStore } from '@/stores/notice-store'
 /** Why a session was torn down without the member asking to log out. */
 export type ForceLogoutReason = 'expired' | 'account-deleted'
 
+const SIGNING_OUT_WAIT_MS = 2_000
+
 const FORCE_LOGOUT_COPY: Record<
   ForceLogoutReason,
   { message: MessageKey; sub_message?: MessageKey }
@@ -129,6 +131,8 @@ export const useSessionStore = defineStore('sessionStore', () => {
   }
 
   async function logout(): Promise<void> {
+    await announceSigningOut()
+
     logging_out_intentionally = true
 
     try {
@@ -143,6 +147,16 @@ export const useSessionStore = defineStore('sessionStore', () => {
 
     reset()
     router.push({ name: 'welcome' })
+  }
+
+  function announceSigningOut(): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const listeners = sessionEvents.signingOut.emit()
+    const cap = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, SIGNING_OUT_WAIT_MS)
+    })
+
+    return Promise.race([listeners, cap]).finally(() => clearTimeout(timer))
   }
 
   /** Call when an API response indicates the session is no longer valid server-side. */
