@@ -15,24 +15,14 @@ import {
   signInOAuth as supaSignInOAuth,
   isNewAccountSession,
   updateEmail as supaUpdateEmail,
-  updatePassword as supaUpdatePassword,
-  verifyPassword as supaVerifyPassword,
   fetchHasPassword,
-  requestReauthCode as supaRequestReauthCode,
-  verifyReauthCode as supaVerifyReauthCode,
-  requestPasswordReset as supaRequestPasswordReset,
   linkGoogleIdentity as supaLinkGoogleIdentity,
   unlinkGoogleIdentity as supaUnlinkGoogleIdentity,
   type SignupEmailOptions,
   type SignupOutcome,
   type LoginOutcome,
   type OAuthProvider,
-  type UpdateEmailOutcome,
-  type UpdatePasswordOutcome,
-  type VerifyPasswordOutcome,
-  type RequestReauthCodeOutcome,
-  type VerifyReauthCodeOutcome,
-  type RequestPasswordResetOutcome
+  type UpdateEmailOutcome
 } from '@/api/session'
 import { useRouter } from 'vue-router'
 import { computed, ref } from 'vue'
@@ -40,13 +30,12 @@ import { useQueryCache } from '@pinia/colada'
 import logger from '@/utils/logger'
 import type { MessageKey } from '@/i18n'
 import { resolveSignedInDestination } from './destination'
-import { sessionEvents } from './events'
+import { announceSigningOut, sessionEvents } from './events'
+import { useCredentialActions } from './credentials'
 import { useNoticeStore } from '@/stores/notice-store'
 
 /** Why a session was torn down without the member asking to log out. */
 export type ForceLogoutReason = 'expired' | 'account-deleted'
-
-const SIGNING_OUT_WAIT_MS = 2_000
 
 const FORCE_LOGOUT_COPY: Record<
   ForceLogoutReason,
@@ -63,6 +52,7 @@ export const useSessionStore = defineStore('sessionStore', () => {
   const router = useRouter()
   const notice = useNoticeStore()
   const queryCache = useQueryCache()
+  const credentials = useCredentialActions(refreshHasPassword)
 
   const user = ref<User | undefined>(undefined)
   const has_password = ref(false)
@@ -147,16 +137,6 @@ export const useSessionStore = defineStore('sessionStore', () => {
 
     reset()
     router.push({ name: 'welcome' })
-  }
-
-  function announceSigningOut(): Promise<void> {
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const listeners = sessionEvents.signingOut.emit()
-    const cap = new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, SIGNING_OUT_WAIT_MS)
-    })
-
-    return Promise.race([listeners, cap]).finally(() => clearTimeout(timer))
   }
 
   /** Call when an API response indicates the session is no longer valid server-side. */
@@ -257,30 +237,6 @@ export const useSessionStore = defineStore('sessionStore', () => {
     return supaUpdateEmail(email)
   }
 
-  async function updatePassword(password: string): Promise<UpdatePasswordOutcome> {
-    const outcome = await supaUpdatePassword(password)
-
-    if (outcome === 'success') await refreshHasPassword()
-
-    return outcome
-  }
-
-  function verifyPassword(password: string): Promise<VerifyPasswordOutcome> {
-    return supaVerifyPassword(password)
-  }
-
-  function requestReauthCode(): Promise<RequestReauthCodeOutcome> {
-    return supaRequestReauthCode()
-  }
-
-  function verifyReauthCode(code: string): Promise<VerifyReauthCodeOutcome> {
-    return supaVerifyReauthCode(code)
-  }
-
-  function requestPasswordReset(email: string): Promise<RequestPasswordResetOutcome> {
-    return supaRequestPasswordReset(email)
-  }
-
   async function linkGoogleIdentity(): Promise<void> {
     await supaLinkGoogleIdentity()
     await refreshUser()
@@ -368,11 +324,7 @@ export const useSessionStore = defineStore('sessionStore', () => {
     signInOAuth,
     onAuthenticated,
     updateEmail,
-    updatePassword,
-    verifyPassword,
-    requestReauthCode,
-    verifyReauthCode,
-    requestPasswordReset,
+    ...credentials,
     linkGoogleIdentity,
     unlinkGoogleIdentity,
     startLoading,
