@@ -3,6 +3,7 @@ import type { SfxRole } from '@/sfx/roles'
 import { useOverlay } from './open'
 import { focusedOpener } from './opener'
 import type { PlacementOption } from './types'
+import { createLoadOnce } from '@/utils/load-once'
 import { throwInDev } from '@/utils/throw-in-dev'
 
 export interface ModalRegistry {}
@@ -28,7 +29,7 @@ type ModalPropsArgs<K extends ModalKey> =
   Record<string, never> extends ModalProps<K> ? [props?: ModalProps<K>] : [props: ModalProps<K>]
 
 let table: Partial<ModalTable> = {}
-const loading = new Map<ModalKey, Promise<Component>>()
+const loading = createLoadOnce(startLoad)
 const loaded = new Map<ModalKey, Component>()
 
 export function installModals(entries: ModalTable) {
@@ -51,29 +52,18 @@ function remember(key: ModalKey, component: Component) {
   return component
 }
 
-function forget(key: ModalKey, error: unknown): never {
-  loading.delete(key)
+function startLoad(key: ModalKey): Promise<Component> {
+  const load = entryOf(key).load()
 
-  throw error
+  return load.then((component) => remember(key, component))
 }
 
 export function preloadModal(key: ModalKey): Promise<Component> {
-  const pending = loading.get(key)
-
-  if (pending) return pending
-
-  const load = entryOf(key).load()
-  const settled = load.then(
-    (component) => remember(key, component),
-    (error: unknown) => forget(key, error)
-  )
-
-  loading.set(key, settled)
-  return settled
+  return loading.load(key)
 }
 
 export function preloadModals(keys: readonly ModalKey[]): Promise<Component[]> {
-  const loads = keys.map(preloadModal)
+  const loads = loading.loadEach(keys)
 
   return Promise.all(loads)
 }

@@ -1,5 +1,6 @@
 import type { ShallowRef } from 'vue'
 import type { BucketRows, RewardKey } from '@shared/rewards'
+import { createLoadOnce } from '@/utils/load-once'
 import { isLoaded, withBucket, type RewardSnapshot } from './ledger'
 
 type FetchBucket = (bucket: RewardKey) => Promise<BucketRows>
@@ -11,29 +12,20 @@ type BucketLoaderOptions = {
 }
 
 export function useBucketLoader({ snapshot, fetchBucket, session }: BucketLoaderOptions) {
-  const loads = new Map<RewardKey, Promise<void>>()
+  const loads = createLoadOnce(fetchAndAdopt)
 
   async function ensure(buckets: readonly RewardKey[]): Promise<void> {
-    const loading = buckets.map(load)
+    const missing = buckets.filter((bucket) => !isLoaded(snapshot.value, bucket))
+    const loading = loads.loadEach(missing)
 
-    await Promise.all(loading)
+    await Promise.allSettled(loading)
   }
 
-  function load(bucket: RewardKey): Promise<void> {
-    if (isLoaded(snapshot.value, bucket)) return Promise.resolve()
-
-    const existing = loads.get(bucket)
-
-    if (existing) return existing
-
+  function fetchAndAdopt(bucket: RewardKey): Promise<void> {
     const signal = session()
-    const loading = fetchBucket(bucket).then(
-      (rows) => adopt(signal, bucket, rows),
-      () => forget(signal, bucket)
-    )
-    loads.set(bucket, loading)
+    const fetching = fetchBucket(bucket)
 
-    return loading
+    return fetching.then((rows) => adopt(signal, bucket, rows))
   }
 
   function adopt(signal: AbortSignal, bucket: RewardKey, rows: BucketRows): void {
@@ -42,13 +34,5 @@ export function useBucketLoader({ snapshot, fetchBucket, session }: BucketLoader
     snapshot.value = withBucket(snapshot.value, bucket, rows)
   }
 
-  function forget(signal: AbortSignal, bucket: RewardKey): void {
-    if (!signal.aborted) loads.delete(bucket)
-  }
-
-  function reset(): void {
-    loads.clear()
-  }
-
-  return { ensure, reset }
+  return { ensure, reset: loads.clear }
 }
