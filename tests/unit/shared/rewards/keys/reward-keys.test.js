@@ -1,7 +1,19 @@
 import { describe, expect, test } from 'vite-plus/test'
-import { isRewardKey, key } from '@shared/rewards/keys/reward-keys.ts'
+import { KEY_SEPARATOR, isRewardKey, key } from '@shared/rewards/keys/reward-keys.ts'
+
+describe('KEY_SEPARATOR', () => {
+  test('is a colon', () => {
+    expect(KEY_SEPARATOR).toBe(':')
+  })
+})
 
 describe('key', () => {
+  test('separates every segment with KEY_SEPARATOR', () => {
+    const built = key('cardPass', { session: 's', card: 'c' })
+
+    expect(built.split(KEY_SEPARATOR)).toEqual(['session', 's', 'card', 'c'])
+  })
+
   test('joins a session key', () => {
     expect(key('session', { session: 'abc' })).toBe('session:abc')
   })

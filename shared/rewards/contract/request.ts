@@ -1,5 +1,11 @@
 import { isPlainObject } from '@shared/guards.ts'
-import { eventsOf, parseEvent, type Batch, type ParsedEvent } from '@shared/rewards/events/index.ts'
+import {
+  eventsOf,
+  parseEvent,
+  type Batch,
+  type ParsedEvent,
+  type RewardEvent
+} from '@shared/rewards/events/index.ts'
 
 export const MAX_EVENTS = 100
 
@@ -11,6 +17,10 @@ function isParsed(parsed: ParsedEvent | null): parsed is ParsedEvent {
 
 function hasUuid({ id }: ParsedEvent): boolean {
   return UUID.test(id)
+}
+
+function withCanonicalId(event: RewardEvent): RewardEvent {
+  return { ...event, id: event.id.toLowerCase() }
 }
 
 function skippedOf({ id, event }: ParsedEvent): string[] {
@@ -25,5 +35,8 @@ export function parseBatch(body: unknown): Batch | null {
 
   if (!parsed.every(isParsed) || !parsed.every(hasUuid)) return null
 
-  return { events: parsed.flatMap(eventsOf), skipped: parsed.flatMap(skippedOf) }
+  return {
+    events: parsed.flatMap(eventsOf).map(withCanonicalId),
+    skipped: parsed.flatMap(skippedOf)
+  }
 }

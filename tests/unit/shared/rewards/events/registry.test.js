@@ -7,17 +7,17 @@ describe('EVENTS', () => {
     expect(Object.keys(EVENTS).sort()).toEqual(['card.rated', 'session.finished'])
   })
 
-  test('card.rated declares its ids as strings and its scores as numbers', () => {
+  test('card.rated declares its ids as ids and its scores as numbers', () => {
     expect(EVENTS['card.rated'].fields).toEqual({
-      card_id: 'string',
-      session_id: 'string',
+      card_id: 'id',
+      session_id: 'id',
       rating: 'number',
       difficulty: 'number'
     })
   })
 
   test('session.finished declares only its session id', () => {
-    expect(EVENTS['session.finished'].fields).toEqual({ session_id: 'string' })
+    expect(EVENTS['session.finished'].fields).toEqual({ session_id: 'id' })
   })
 })
 

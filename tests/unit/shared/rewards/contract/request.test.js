@@ -61,4 +61,18 @@ describe('parseBatch', () => {
 
     expect(batch).toEqual({ events: [], skipped: [E3] })
   })
+
+  test('returns accepted event ids lowercased', () => {
+    const batch = parseBatch({
+      events: [finished(E1.toUpperCase()), rated(E2.toUpperCase(), 'c1')]
+    })
+
+    expect(batch.events.map(({ id }) => id)).toEqual([E1, E2])
+  })
+
+  test('keeps the original case of a skipped id', () => {
+    const batch = parseBatch({ events: [incoming(E3.toUpperCase(), 'bogus', {})] })
+
+    expect(batch.skipped).toEqual([E3.toUpperCase()])
+  })
 })
