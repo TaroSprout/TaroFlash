@@ -39,7 +39,7 @@ export default defineConfig({
     ignorePatterns: ['ios/**']
   },
   lint: {
-    ignorePatterns: ['dist/**', 'supabase/**'],
+    ignorePatterns: ['dist/**', 'supabase/*', '!supabase/functions'],
     jsPlugins: [
       './scripts/lint-rules/chokepoint.js',
       './scripts/lint-rules/code-shape.js',
@@ -105,11 +105,16 @@ export default defineConfig({
         }
       },
       {
-        files: ['src/**', 'shared/**'],
+        files: ['src/**', 'shared/**', 'supabase/functions/**'],
         rules: {
           'no-nested-ternary': 'error',
           'code-shape/blank-line-around-early-return': 'error',
-          'code-shape/no-nested-call-argument': 'error',
+          'code-shape/no-nested-call-argument': 'error'
+        }
+      },
+      {
+        files: ['src/**', 'shared/**'],
+        rules: {
           'code-shape/vue-script-order': 'error'
         }
       },

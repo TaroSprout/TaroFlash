@@ -1,0 +1,16 @@
+{
+  "supabase/functions/_shared/prorated-refund.ts": 3,
+  "supabase/functions/_shared/transcription/chapter.ts": 2,
+  "supabase/functions/_shared/transcription/paragraph.test.ts": 2,
+  "supabase/functions/cleanup-media/index.ts": 1,
+  "supabase/functions/manage-subscription/index.ts": 2,
+  "supabase/functions/request-account-deletion/index.ts": 1,
+  "supabase/functions/stripe-webhook/index.ts": 6,
+  "supabase/functions/transcribe-lesson/index.test.ts": 4,
+  "supabase/functions/transcribe-lesson/index.ts": 2,
+  "supabase/functions/transcribe-lesson/transcribe.test.ts": 1,
+  "supabase/functions/transcribe-lesson/transcript-shapers.ts": 1,
+  "supabase/functions/transcribe-lesson/worker.test.ts": 4,
+  "supabase/functions/transcribe-lesson/worker.ts": 5,
+  "supabase/functions/translate-term/index.ts": 1
+}
