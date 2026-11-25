@@ -10,21 +10,17 @@ type BucketLoaderOptions = {
   session: () => AbortSignal
 }
 
-function allLoaded(results: boolean[]): boolean {
-  return results.every(Boolean)
-}
-
 export function useBucketLoader({ snapshot, fetchBucket, session }: BucketLoaderOptions) {
-  const loads = new Map<RewardKey, Promise<boolean>>()
+  const loads = new Map<RewardKey, Promise<void>>()
 
-  function ensure(buckets: readonly RewardKey[]): Promise<boolean> {
+  async function ensure(buckets: readonly RewardKey[]): Promise<void> {
     const loading = buckets.map(load)
 
-    return Promise.all(loading).then(allLoaded)
+    await Promise.all(loading)
   }
 
-  function load(bucket: RewardKey): Promise<boolean> {
-    if (isLoaded(snapshot.value, bucket)) return Promise.resolve(true)
+  function load(bucket: RewardKey): Promise<void> {
+    if (isLoaded(snapshot.value, bucket)) return Promise.resolve()
 
     const existing = loads.get(bucket)
 
@@ -40,18 +36,14 @@ export function useBucketLoader({ snapshot, fetchBucket, session }: BucketLoader
     return loading
   }
 
-  function adopt(signal: AbortSignal, bucket: RewardKey, rows: BucketRows): boolean {
-    if (signal.aborted) return false
+  function adopt(signal: AbortSignal, bucket: RewardKey, rows: BucketRows): void {
+    if (signal.aborted) return
 
     snapshot.value = withBucket(snapshot.value, bucket, rows)
-
-    return true
   }
 
-  function forget(signal: AbortSignal, bucket: RewardKey): boolean {
+  function forget(signal: AbortSignal, bucket: RewardKey): void {
     if (!signal.aborted) loads.delete(bucket)
-
-    return false
   }
 
   function reset(): void {

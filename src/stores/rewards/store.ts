@@ -55,7 +55,7 @@ export const useRewardStore = defineStore('rewards', () => {
   function preload(bucket: RewardKey): Promise<void> {
     if (!session.user?.id) return Promise.resolve()
 
-    return loader.ensure([bucket]).then(settled)
+    return loader.ensure([bucket])
   }
 
   function read(bucket: RewardKey): ledger.BucketView | undefined {
@@ -67,8 +67,9 @@ export const useRewardStore = defineStore('rewards', () => {
 
     const signal = token.signal()
     const buckets = bucketsFor([event])
-    const all_loaded = await loader.ensure(buckets)
-    const predicted = ledger.predict(snapshot.value, event, all_loaded)
+    await loader.ensure(buckets)
+
+    const predicted = ledger.predict(snapshot.value, event)
 
     if (signal.aborted || !predicted) return
 

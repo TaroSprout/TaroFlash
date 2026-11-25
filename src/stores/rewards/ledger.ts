@@ -1,6 +1,7 @@
 import { addPaperclips } from '@shared/currency'
 import {
   applyBatch,
+  readBucket,
   type BucketRows,
   type ConfirmResponse,
   type EventOutcome,
@@ -10,78 +11,55 @@ import {
   type RewardState
 } from '@shared/rewards'
 
-export type SnapshotGrant = Payout & { confirmed: boolean }
+export type SnapshotPayout = Payout & { confirmed: boolean }
 
-type Accepted = {
+type PredictedRows = {
   events: readonly RewardEvent[]
   payouts: readonly Payout[]
 }
 
-type Pending = {
-  event: RewardEvent
-  predicted: readonly Payout[]
-}
-
 export type RewardSnapshot = {
   state: RewardState | undefined
-  fetched: ReadonlyMap<RewardKey, BucketRows>
-  accepted: Accepted
-  pending: readonly Pending[]
+  loaded: ReadonlySet<RewardKey>
+  confirmed: BucketRows
+  predicted: PredictedRows
 }
 
 export type BucketView = {
   events: RewardEvent[]
-  grants: SnapshotGrant[]
+  payouts: SnapshotPayout[]
 }
+
+const NO_ROWS = { events: [], payouts: [] }
 
 export const EMPTY_SNAPSHOT: RewardSnapshot = {
   state: undefined,
-  fetched: new Map(),
-  accepted: { events: [], payouts: [] },
-  pending: []
+  loaded: new Set(),
+  confirmed: NO_ROWS,
+  predicted: NO_ROWS
 }
 
-const NO_EVENTS = { events: [], skipped: [] }
-
-function confirmedGrant(payout: Payout): SnapshotGrant {
+function confirmedPayout(payout: Payout): SnapshotPayout {
   return { ...payout, confirmed: true }
 }
 
-function predictedGrant(payout: Payout): SnapshotGrant {
+function predictedPayout(payout: Payout): SnapshotPayout {
   return { ...payout, confirmed: false }
 }
 
-function pendingEvents({ pending }: RewardSnapshot): RewardEvent[] {
-  return pending.map(({ event }) => event)
-}
-
-function pendingPayouts({ pending }: RewardSnapshot): Payout[] {
-  return pending.flatMap(({ predicted }) => predicted)
-}
-
-function joined(rows: readonly BucketRows[]): BucketRows {
+function joined(first: BucketRows, second: BucketRows): BucketRows {
   return {
-    events: rows.flatMap(({ events }) => events),
-    payouts: rows.flatMap(({ payouts }) => payouts)
+    events: [...first.events, ...second.events],
+    payouts: [...first.payouts, ...second.payouts]
   }
 }
 
-function historyRows(snapshot: RewardSnapshot): BucketRows {
-  const buckets = snapshot.fetched.values()
-  const pending = { events: pendingEvents(snapshot), payouts: [] }
-
-  return joined([...buckets, snapshot.accepted, pending])
-}
-
-function predictionRows(snapshot: RewardSnapshot): BucketRows {
-  const history = historyRows(snapshot)
-  const predicted = { events: [], payouts: pendingPayouts(snapshot) }
-
-  return joined([history, predicted])
-}
-
 export function isLoaded(snapshot: RewardSnapshot, bucket: RewardKey): boolean {
-  return snapshot.fetched.has(bucket)
+  return snapshot.loaded.has(bucket)
+}
+
+function allLoaded(snapshot: RewardSnapshot, buckets: readonly RewardKey[]): boolean {
+  return buckets.every((bucket) => isLoaded(snapshot, bucket))
 }
 
 export function withBucket(
@@ -89,44 +67,49 @@ export function withBucket(
   bucket: RewardKey,
   rows: BucketRows
 ): RewardSnapshot {
-  const fetched = new Map(snapshot.fetched).set(bucket, rows)
+  const loaded = new Set(snapshot.loaded).add(bucket)
+  const confirmed = joined(snapshot.confirmed, rows)
 
-  return { ...snapshot, fetched }
+  return { ...snapshot, loaded, confirmed }
 }
 
-function withState(snapshot: RewardSnapshot, state: RewardState): RewardSnapshot {
-  return { ...snapshot, state }
-}
-
-export function predict(
-  snapshot: RewardSnapshot,
-  event: RewardEvent,
-  buckets_loaded: boolean
-): Payout[] | undefined {
-  const rows = predictionRows(snapshot)
+export function predict(snapshot: RewardSnapshot, event: RewardEvent): Payout[] | undefined {
+  const rows = joined(snapshot.confirmed, snapshot.predicted)
   const result = applyBatch(rows, { events: [event], skipped: [] })
 
   if (result.duplicates.length > 0) return undefined
 
-  return buckets_loaded ? result.newPayouts : []
+  const buckets = result.bucketsByEvent[event.id] ?? []
+
+  return allLoaded(snapshot, buckets) ? result.newPayouts : []
 }
 
 export function withReported(
   snapshot: RewardSnapshot,
   event: RewardEvent,
-  predicted: readonly Payout[]
+  payouts: readonly Payout[]
 ): RewardSnapshot {
-  return { ...snapshot, pending: [...snapshot.pending, { event, predicted }] }
+  const { predicted } = snapshot
+  const events = [...predicted.events, event]
+
+  return { ...snapshot, predicted: { events, payouts: [...predicted.payouts, ...payouts] } }
 }
 
 export function unsentEvents(snapshot: RewardSnapshot): RewardEvent[] {
-  return pendingEvents(snapshot)
+  return [...snapshot.predicted.events]
 }
 
-function withAccepted({ events, payouts }: Accepted, event: RewardEvent, outcome: EventOutcome) {
-  if (outcome.outcome === 'skipped') return { events, payouts }
+function withoutEvent({ events, payouts }: PredictedRows, event_id: string): PredictedRows {
+  return {
+    events: events.filter(({ id }) => id !== event_id),
+    payouts: payouts.filter((payout) => payout.event_id !== event_id)
+  }
+}
 
-  return { events: [...events, event], payouts: [...payouts, ...outcome.payouts] }
+function withAccepted(confirmed: BucketRows, event: RewardEvent, outcome: EventOutcome) {
+  if (outcome.outcome === 'skipped') return confirmed
+
+  return joined(confirmed, { events: [event], payouts: outcome.payouts })
 }
 
 function withOutcome(
@@ -135,14 +118,14 @@ function withOutcome(
   response: ConfirmResponse
 ): RewardSnapshot {
   const outcome = response.events[event_id]
-  const entry = snapshot.pending.find(({ event }) => event.id === event_id)
+  const event = snapshot.predicted.events.find(({ id }) => id === event_id)
 
-  if (!outcome || !entry) return snapshot
+  if (!outcome || !event) return snapshot
 
-  const pending = snapshot.pending.filter((other) => other !== entry)
-  const accepted = withAccepted(snapshot.accepted, entry.event, outcome)
+  const predicted = withoutEvent(snapshot.predicted, event_id)
+  const confirmed = withAccepted(snapshot.confirmed, event, outcome)
 
-  return { ...snapshot, accepted, pending }
+  return { ...snapshot, confirmed, predicted }
 }
 
 export function withConfirmed(
@@ -152,7 +135,7 @@ export function withConfirmed(
 ): RewardSnapshot {
   const settled = sent.reduce((next, { id }) => withOutcome(next, id, response), snapshot)
 
-  return withState(settled, response.state)
+  return { ...settled, state: response.state }
 }
 
 export function shownState(
@@ -163,22 +146,20 @@ export function shownState(
 
   if (!state) return undefined
 
-  const predicted = pendingPayouts(snapshot)
+  const { payouts } = snapshot.predicted
 
-  return predicted.reduce((shown, { amount }) => addPaperclips(shown, amount), state)
+  return payouts.reduce((shown, { amount }) => addPaperclips(shown, amount), state)
 }
 
 export function bucketView(snapshot: RewardSnapshot, bucket: RewardKey): BucketView | undefined {
   if (!isLoaded(snapshot, bucket)) return undefined
 
-  const rows = historyRows(snapshot)
-  const { history } = applyBatch(rows, NO_EVENTS)
-  const events = [...(history.eventsByBucket[bucket] ?? [])]
-  const ids = events.map(({ id }) => id)
-  const event_ids = new Set(ids)
-  const inBucket = ({ event_id }: Payout) => event_ids.has(event_id)
-  const confirmed = history.payouts.filter(inBucket).map(confirmedGrant)
-  const predicted = pendingPayouts(snapshot).filter(inBucket).map(predictedGrant)
+  const confirmed = readBucket(snapshot.confirmed, bucket)
+  const predicted = readBucket(snapshot.predicted, bucket)
+  const payouts = [
+    ...confirmed.payouts.map(confirmedPayout),
+    ...predicted.payouts.map(predictedPayout)
+  ]
 
-  return { events, grants: [...confirmed, ...predicted] }
+  return { events: [...confirmed.events, ...predicted.events], payouts }
 }
