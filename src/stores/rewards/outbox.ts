@@ -29,6 +29,7 @@ export function useRewardOutbox({ unsent, send }: OutboxOptions) {
   let generation = 0
   let in_flight: Promise<boolean> | null = null
   let retry_batch: RewardEvent[] | null = null
+  let drained: Array<() => void> = []
 
   for (const trigger of RETRY_TRIGGERS) window.addEventListener(trigger, retryNow)
 
@@ -41,17 +42,13 @@ export function useRewardOutbox({ unsent, send }: OutboxOptions) {
     return in_flight
   }
 
-  async function drain(): Promise<void> {
-    let remaining = unsent().length
+  function drain(): Promise<void> {
+    if (unsent().length === 0) return Promise.resolve()
 
-    while (remaining > 0) {
-      const sent = await flush()
-      const left = unsent().length
+    const idle = new Promise<void>((resolve) => drained.push(resolve))
+    void flush()
 
-      if (!sent || left >= remaining) return
-
-      remaining = left
-    }
+    return idle
   }
 
   function reset(): void {
@@ -59,6 +56,7 @@ export function useRewardOutbox({ unsent, send }: OutboxOptions) {
     in_flight = null
     retry_batch = null
     retry.reset()
+    release()
   }
 
   async function sendNext(started: number): Promise<boolean> {
@@ -75,11 +73,25 @@ export function useRewardOutbox({ unsent, send }: OutboxOptions) {
   }
 
   function settle(sent: boolean, batch_size: number): void {
-    if (!sent) return retry.schedule()
+    if (!sent) return stall()
 
     retry.reset()
 
-    if (batch_size > 0) void flush()
+    if (batch_size > 0) return void flush()
+
+    release()
+  }
+
+  function stall(): void {
+    retry.schedule()
+    release()
+  }
+
+  function release(): void {
+    const waiting = drained
+    drained = []
+
+    for (const resolve of waiting) resolve()
   }
 
   function retryNow(): void {
