@@ -9,20 +9,8 @@
 // The Anthropic key never reaches the client — it lives in ANTHROPIC_API_KEY.
 // Admin-only: requireCapability() runs before any work.
 
-import {
-  cors,
-  requireCapability as defaultRequireCapability
-} from '../_shared/require-capability.ts'
-
-// Machine-readable failure codes the FE switches on (read from the error body).
-// `output_truncated` is split out so the UI can say "selection too long" rather
-// than a generic error.
-function jsonError(code: string, status: number): Response {
-  return new Response(JSON.stringify({ code }), {
-    status,
-    headers: { ...cors, 'Content-Type': 'application/json' }
-  })
-}
+import { requireCapability as defaultRequireCapability } from '../_shared/require-capability.ts'
+import { cors, err, json, jsonError, readBody } from '../_shared/http.ts'
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages'
 const MODEL = 'claude-haiku-4-5'
@@ -79,15 +67,13 @@ export async function handler(req: Request, deps: Deps = {}): Promise<Response> 
     return new Response(null, { status: 204, headers: cors })
   }
   if (req.method !== 'POST') {
-    return new Response('Method Not Allowed', { status: 405, headers: cors })
+    return err('Method Not Allowed', 405)
   }
 
   const auth = await requireCapability(req, 'can_read_lesson_audio')
   if ('error' in auth) return auth.error
 
-  const { term, sentence, target_lang }: Partial<TranslateRequest> = await req
-    .json()
-    .catch(() => ({}))
+  const { term, sentence, target_lang } = (await readBody<Partial<TranslateRequest>>(req)) ?? {}
   if (!term || !target_lang) {
     return jsonError('missing_fields', 400)
   }
@@ -134,9 +120,7 @@ export async function handler(req: Request, deps: Deps = {}): Promise<Response> 
     return jsonError('unparseable', 502)
   }
 
-  return new Response(JSON.stringify(parsed), {
-    headers: { ...cors, 'Content-Type': 'application/json' }
-  })
+  return json(parsed)
 }
 
 if (import.meta.main) {

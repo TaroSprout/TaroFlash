@@ -7,50 +7,35 @@
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { makeStripe, type Stripe } from '../_shared/stripe.ts'
-
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type'
-}
+import { err, json, readBody } from '../_shared/http.ts'
+import { authenticate, getUserFromHeader, type AuthDeps } from '../_shared/auth.ts'
 
 export type StripeLike = Pick<Stripe, 'checkout' | 'customers'>
 
-export type AuthedUser = { id: string; email?: string | null }
+type CheckoutRequest = { planId?: string; returnUrl?: string }
 
-export type Deps = {
+export type Deps = AuthDeps & {
   admin: SupabaseClient
   stripe: StripeLike
-  // Resolves the Authorization header to the caller, or null if invalid.
-  getUser: (authHeader: string) => Promise<AuthedUser | null>
 }
 
 export async function handler(req: Request, deps: Deps): Promise<Response> {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: cors })
-  }
-  if (req.method !== 'POST') {
-    return new Response('Method Not Allowed', { status: 405, headers: cors })
-  }
+  const auth = await authenticate(req, deps)
 
-  const authHeader = req.headers.get('Authorization')
-  if (!authHeader) {
-    return new Response('Unauthorized', { status: 401, headers: cors })
-  }
+  if (auth instanceof Response) return auth
 
-  const user = await deps.getUser(authHeader)
-  if (!user) {
-    return new Response('Unauthorized', { status: 401, headers: cors })
-  }
+  const { user } = auth
 
   const { admin, stripe } = deps
 
   try {
-    const { planId, returnUrl } = await req.json().catch(() => ({}))
+    const { planId, returnUrl } = (await readBody<CheckoutRequest>(req)) ?? {}
+
     if (!planId) {
-      return new Response('Missing planId', { status: 400, headers: cors })
+      return err('Missing planId')
     }
     if (!returnUrl) {
-      return new Response('Missing returnUrl', { status: 400, headers: cors })
+      return err('Missing returnUrl')
     }
 
     // Client sends plan id, server resolves to Stripe price id via plans.
@@ -62,10 +47,7 @@ export async function handler(req: Request, deps: Deps): Promise<Response> {
       .maybeSingle()
 
     if (!plan?.stripe_price_id) {
-      return new Response(`Plan not purchasable: ${planId}`, {
-        status: 400,
-        headers: cors
-      })
+      return err(`Plan not purchasable: ${planId}`)
     }
 
     // Get — or create — the Stripe customer for this member.
@@ -108,18 +90,13 @@ export async function handler(req: Request, deps: Deps): Promise<Response> {
     } as unknown as Stripe.Checkout.SessionCreateParams)
 
     if (!session.client_secret) {
-      return new Response('No client_secret on Checkout Session', {
-        status: 500,
-        headers: cors
-      })
+      return err('No client_secret on Checkout Session', 500)
     }
 
-    return new Response(JSON.stringify({ clientSecret: session.client_secret }), {
-      headers: { ...cors, 'Content-Type': 'application/json' }
-    })
-  } catch (err) {
-    console.error(err)
-    return new Response('Error creating subscription', { status: 500, headers: cors })
+    return json({ clientSecret: session.client_secret })
+  } catch (e) {
+    console.error(e)
+    return err('Error creating subscription', 500)
   }
 }
 
@@ -135,18 +112,7 @@ if (import.meta.main) {
     handler(req, {
       admin,
       stripe,
-      getUser: async (authHeader) => {
-        const userClient = createClient(
-          Deno.env.get('SUPABASE_URL')!,
-          Deno.env.get('SUPABASE_ANON_KEY')!,
-          { global: { headers: { Authorization: authHeader } } }
-        )
-        const {
-          data: { user },
-          error: authError
-        } = await userClient.auth.getUser()
-        return authError || !user ? null : user
-      }
+      getUser: getUserFromHeader
     })
   )
 }

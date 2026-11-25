@@ -34,33 +34,15 @@ import {
   type ProratedRefundOutcome,
   type StripeRefundLike
 } from '../_shared/prorated-refund.ts'
+import { err, json } from '../_shared/http.ts'
+import { authenticate, getUserFromHeader, type AuthDeps } from '../_shared/auth.ts'
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type'
-}
-
-export type AuthedUser = { id: string }
-
-export type Deps = {
+export type Deps = AuthDeps & {
   stripe: StripeRefundLike
-  // Resolves the Authorization header to the caller, or null if invalid.
-  getUser: (authHeader: string) => Promise<AuthedUser | null>
   // Service-role client. Required, not a convenience: `delete_at` is frozen
   // against the member's own client by RLS, and begin_account_deletion() is
   // granted to service_role only.
   admin: SupabaseClient
-}
-
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...cors, 'Content-Type': 'application/json' }
-  })
-}
-
-function err(message: string, status = 400) {
-  return new Response(message, { status, headers: cors })
 }
 
 // No capability check here, deliberately. requireCapability() exists for grants
@@ -69,14 +51,11 @@ function err(message: string, status = 400) {
 // name only. Being the authenticated owner IS the authorization — every write
 // below is scoped to the id resolved from the caller's own JWT.
 export async function handler(req: Request, deps: Deps): Promise<Response> {
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
-  if (req.method !== 'POST') return err('Method Not Allowed', 405)
+  const auth = await authenticate(req, deps)
 
-  const authHeader = req.headers.get('Authorization')
-  if (!authHeader) return err('Unauthorized', 401)
+  if (auth instanceof Response) return auth
 
-  const user = await deps.getUser(authHeader)
-  if (!user) return err('Unauthorized', 401)
+  const { user, authHeader } = auth
 
   const { admin, stripe } = deps
 
@@ -146,6 +125,7 @@ async function signOutEverywhere(admin: SupabaseClient, authHeader: string): Pro
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : authHeader
 
   const { error } = await admin.auth.admin.signOut(token, 'global')
+
   if (!error) return
 
   // Not fatal: RLS already returns zero rows for a pending account, so a
@@ -165,18 +145,7 @@ if (import.meta.main) {
     handler(req, {
       stripe,
       admin,
-      getUser: async (authHeader) => {
-        const userClient = createClient(
-          Deno.env.get('SUPABASE_URL')!,
-          Deno.env.get('SUPABASE_ANON_KEY')!,
-          { global: { headers: { Authorization: authHeader } } }
-        )
-        const {
-          data: { user },
-          error: authError
-        } = await userClient.auth.getUser()
-        return authError || !user ? null : user
-      }
+      getUser: getUserFromHeader
     })
   )
 }

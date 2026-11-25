@@ -13,11 +13,7 @@
 // member_id from auth.uid() — use it for anything the caller must "own".
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-
-export const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type'
-}
+import { cors } from './http.ts'
 
 type RequireCapabilityResult =
   | { user: { id: string; email?: string }; admin: SupabaseClient; userClient: SupabaseClient }

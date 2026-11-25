@@ -7,11 +7,8 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { makeStripe, type Stripe } from '../_shared/stripe.ts'
 import { cancelWithProratedRefund } from '../_shared/prorated-refund.ts'
-
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type'
-}
+import { err, json, readBody } from '../_shared/http.ts'
+import { authenticate, getUserFromHeader, type AuthDeps } from '../_shared/auth.ts'
 
 type Payload =
   | { action: 'get-subscription' }
@@ -35,39 +32,22 @@ export type StripeLike = Pick<
   | 'creditNotes'
 >
 
-export type AuthedUser = { id: string }
-
-export type Deps = {
+export type Deps = AuthDeps & {
   stripe: StripeLike
-  // Resolves the Authorization header to the caller, or null if invalid.
-  getUser: (authHeader: string) => Promise<AuthedUser | null>
   // Caller-scoped client (RLS applies) to read the member's Stripe ids.
   getUserClient: (authHeader: string) => SupabaseClient
   admin: SupabaseClient
 }
 
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...cors, 'Content-Type': 'application/json' }
-  })
-}
-
-function err(message: string, status = 400) {
-  return new Response(message, { status, headers: cors })
-}
-
 export async function handler(req: Request, deps: Deps): Promise<Response> {
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
-  if (req.method !== 'POST') return err('Method Not Allowed', 405)
+  const auth = await authenticate(req, deps)
 
-  const authHeader = req.headers.get('Authorization')
-  if (!authHeader) return err('Unauthorized', 401)
+  if (auth instanceof Response) return auth
 
-  const user = await deps.getUser(authHeader)
-  if (!user) return err('Unauthorized', 401)
+  const { user, authHeader } = auth
 
-  const payload = (await req.json().catch(() => null)) as Payload | null
+  const payload = await readBody<Payload>(req)
+
   if (!payload?.action) return err('Missing action')
 
   const userClient = deps.getUserClient(authHeader)
@@ -78,6 +58,7 @@ export async function handler(req: Request, deps: Deps): Promise<Response> {
     .single()
 
   const customerId = member?.stripe_customer_id
+
   if (!customerId) return err('No Stripe customer for this member')
 
   const { stripe, admin } = deps
@@ -196,6 +177,7 @@ export async function handler(req: Request, deps: Deps): Promise<Response> {
 
         const current = await stripe.subscriptions.retrieve(member.stripe_subscription_id)
         const itemId = current.items.data[0]?.id
+
         if (!itemId) return err('Subscription has no items', 500)
 
         const updated = await stripe.subscriptions.update(member.stripe_subscription_id, {
@@ -229,6 +211,7 @@ export async function handler(req: Request, deps: Deps): Promise<Response> {
 
       case 'resume': {
         if (!member?.stripe_subscription_id) return err('No active subscription')
+
         const resumed = await stripe.subscriptions.update(member.stripe_subscription_id, {
           cancel_at_period_end: false
         })
@@ -260,18 +243,7 @@ if (import.meta.main) {
         createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
           global: { headers: { Authorization: authHeader } }
         }),
-      getUser: async (authHeader) => {
-        const userClient = createClient(
-          Deno.env.get('SUPABASE_URL')!,
-          Deno.env.get('SUPABASE_ANON_KEY')!,
-          { global: { headers: { Authorization: authHeader } } }
-        )
-        const {
-          data: { user },
-          error: authError
-        } = await userClient.auth.getUser()
-        return authError || !user ? null : user
-      }
+      getUser: getUserFromHeader
     })
   )
 }

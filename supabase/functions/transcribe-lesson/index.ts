@@ -14,27 +14,15 @@
 //
 // The OpenAI/Anthropic keys never reach the client.
 
-import {
-  cors,
-  requireCapability as defaultRequireCapability
-} from '../_shared/require-capability.ts'
+import { requireCapability as defaultRequireCapability } from '../_shared/require-capability.ts'
+import { cors, err, json, jsonError, readBody } from '../_shared/http.ts'
 import { assertServiceRole } from '../_shared/assert-service-role.ts'
 import { isTargetScript } from '../_shared/transcription/script.ts'
 import { processLessonPhase, serviceClient } from './worker.ts'
 import { type SupabaseClient } from '@supabase/supabase-js'
 
-function jsonError(code: string, status: number): Response {
-  return new Response(JSON.stringify({ code }), {
-    status,
-    headers: { ...cors, 'Content-Type': 'application/json' }
-  })
-}
-
 function accepted(lesson: unknown): Response {
-  return new Response(JSON.stringify({ lesson }), {
-    status: 202,
-    headers: { ...cors, 'Content-Type': 'application/json' }
-  })
+  return json({ lesson }, 202)
 }
 
 // Injectable gate for tests — real callers never pass this, so the shared
@@ -48,10 +36,10 @@ export async function handler(req: Request, deps: Deps = {}): Promise<Response> 
     return new Response(null, { status: 204, headers: cors })
   }
   if (req.method !== 'POST') {
-    return new Response('Method Not Allowed', { status: 405, headers: cors })
+    return err('Method Not Allowed', 405)
   }
 
-  const body = await req.json().catch(() => ({}))
+  const body = (await readBody<Record<string, unknown>>(req)) ?? {}
 
   // 'process' is the internal step-runner: it authenticates by the service-role
   // key the chain trigger sends, NOT by a member JWT, so it's handled before the
@@ -200,8 +188,5 @@ async function handleProcess(req: Request, body: Record<string, unknown>): Promi
 
   await processLessonPhase(serviceClient(), lessonId)
 
-  return new Response(JSON.stringify({ ok: true }), {
-    status: 200,
-    headers: { ...cors, 'Content-Type': 'application/json' }
-  })
+  return json({ ok: true })
 }
