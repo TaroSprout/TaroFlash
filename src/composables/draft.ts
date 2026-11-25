@@ -1,4 +1,5 @@
 import { computed, reactive, shallowRef, type ComputedRef } from 'vue'
+import { isPlainObject } from '@shared/guards.ts'
 import { deepClone, deepEqual } from '@/utils/object'
 
 export type Draft<T extends object> = {
@@ -64,8 +65,4 @@ function deepReplaceInPlace(target: Record<string, unknown>, source: Record<stri
       target[key] = deepClone(next)
     }
   }
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
