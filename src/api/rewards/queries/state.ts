@@ -6,6 +6,8 @@ export function useRewardStateQuery(member_id: MaybeRefOrGetter<string | undefin
   return useQuery({
     key: () => ['reward-state', toValue(member_id) ?? ''],
     query: fetchRewardState,
-    enabled: () => !!toValue(member_id)
+    enabled: () => !!toValue(member_id),
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false
   })
 }

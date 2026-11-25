@@ -94,7 +94,7 @@ export function withBucket(
   return { ...snapshot, fetched }
 }
 
-export function withState(snapshot: RewardSnapshot, state: RewardState): RewardSnapshot {
+function withState(snapshot: RewardSnapshot, state: RewardState): RewardSnapshot {
   return { ...snapshot, state }
 }
 
@@ -155,8 +155,11 @@ export function withConfirmed(
   return withState(settled, response.state)
 }
 
-export function shownState(snapshot: RewardSnapshot): RewardState | undefined {
-  const { state } = snapshot
+export function shownState(
+  snapshot: RewardSnapshot,
+  loaded: RewardState | undefined
+): RewardState | undefined {
+  const state = snapshot.state ?? loaded
 
   if (!state) return undefined
 

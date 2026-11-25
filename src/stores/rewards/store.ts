@@ -35,7 +35,7 @@ export const useRewardStore = defineStore('rewards', () => {
 
   let reports: Promise<void> = Promise.resolve()
 
-  const shown = computed(() => ledger.shownState(snapshot.value))
+  const shown = computed(() => ledger.shownState(snapshot.value, confirm.loaded.value))
 
   const removeResetHandler = sessionEvents.reset.on(reset)
   const removeSigningOutHandler = sessionEvents.signingOut.on(outbox.drain)
@@ -81,7 +81,6 @@ export const useRewardStore = defineStore('rewards', () => {
   function reset(): void {
     token.renew()
     snapshot.value = ledger.EMPTY_SNAPSHOT
-    confirm.reset()
     loader.reset()
     outbox.reset()
   }
