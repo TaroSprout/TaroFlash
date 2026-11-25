@@ -1,3 +1,4 @@
+import { isFiniteNumber } from '@shared/guards.ts'
 import { didPaint, getSnapshot, listenToLayoutPlugin } from '@/platform/layout'
 import type { Insets, Measurement } from '../frame-rule'
 import type {
@@ -28,10 +29,6 @@ declare global {
 const PLUGIN_SILENCE_MS = 1000
 
 const INSET_EDGES = ['top', 'right', 'bottom', 'left'] as const
-
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value)
-}
 
 function parseInsets(value: unknown): Insets | undefined {
   if (typeof value !== 'object' || value === null) return undefined

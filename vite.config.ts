@@ -12,8 +12,10 @@ import { lintBaselineOverrides } from './scripts/guards/lint-baseline.ts'
 import {
   rootRestrictedImports,
   sharedRestrictedImports,
+  sharedRewardsLayerRestrictedImports,
   sharedRewardsRestrictedImports,
-  sharedRewardsRootRestrictedImports
+  sharedRewardsRootRestrictedImports,
+  testRestrictedImports
 } from './scripts/lint-config/restricted-imports.ts'
 
 export default defineConfig({
@@ -135,6 +137,12 @@ export default defineConfig({
           'no-restricted-imports': ['error', sharedRewardsRestrictedImports]
         }
       },
+      ...Object.entries(sharedRewardsLayerRestrictedImports).map(([layer, options]) => ({
+        files: [`shared/rewards/${layer}/**`],
+        rules: {
+          'no-restricted-imports': ['error', options] as ['error', typeof options]
+        }
+      })),
       {
         files: ['shared/rewards/*.ts'],
         rules: {
@@ -146,6 +154,12 @@ export default defineConfig({
         rules: {
           'max-lines': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
           'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }]
+        }
+      },
+      {
+        files: ['tests/**', 'supabase/functions/**/*.test.ts', '**/*.test-d.ts'],
+        rules: {
+          'no-restricted-imports': ['error', testRestrictedImports]
         }
       },
       ...lintBaselineOverrides()
