@@ -1,25 +1,9 @@
-import type { EventOf, EventType, RewardEvent } from '@shared/rewards/registry/events.ts'
-import type { RewardKey } from '@shared/rewards/registry/keys.ts'
-import type { RuleKey } from '@shared/rewards/registry/rules.ts'
-
-export type { RewardEvent } from '@shared/rewards/registry/events.ts'
+import type { EventOf, EventType, RewardEvent } from '@shared/rewards/events/index.ts'
+import type { RewardKey, RuleKey } from '@shared/rewards/keys/index.ts'
 
 export type Award = {
   occasion: RewardKey
   amount: number
-}
-
-export type Grant = Award & {
-  rule_key: RuleKey
-}
-
-export type Paid = Grant & {
-  event_id: string
-}
-
-export type RewardState = {
-  balance: number
-  remainder: number
 }
 
 export type RewardRule<Inputs extends EventType = EventType, Key extends RuleKey = RuleKey> = {
@@ -38,4 +22,8 @@ export type EngineRule = {
   apply(events: RewardEvent[]): Award[]
 }
 
-export type BucketEvents = Partial<Record<RewardKey, readonly RewardEvent[]>>
+export function defineRule<const Key extends RuleKey, const Inputs extends EventType>(
+  rule: RewardRule<Inputs, Key>
+): RewardRule<Inputs, Key> {
+  return rule
+}

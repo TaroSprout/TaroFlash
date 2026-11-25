@@ -1,14 +1,13 @@
-import { wholePaperclips } from '@shared/rewards/currency.ts'
-import { isEvent, type EventOf } from '@shared/rewards/registry/events.ts'
-import { key } from '@shared/rewards/registry/keys.ts'
-import { defineRule } from '@shared/rewards/rules/define.ts'
-import type { Award } from '@shared/rewards/types.ts'
-import { firstPasses } from '@shared/rewards/selectors/study.ts'
+import { wholePaperclips } from '@shared/rewards/payouts/index.ts'
+import { isEvent, type EventOf } from '@shared/rewards/events/index.ts'
+import { key } from '@shared/rewards/keys/index.ts'
+import { defineRule, type Award } from '@shared/rewards/rules/rule.ts'
+import { firstPasses, sessionBucket } from './parts.ts'
 
-export const SESSION_BONUS_RATE = 0.2
-export const MIN_DIFFICULTY = 1
-export const DIFFICULTY_SPAN = 9
-export const DIFFICULTY_PRECISION = 1_000_000
+const SESSION_BONUS_RATE = 0.2
+const MIN_DIFFICULTY = 1
+const DIFFICULTY_SPAN = 9
+const DIFFICULTY_PRECISION = 1_000_000
 
 const UNITS_PER_PAPERCLIP = Math.round(
   (DIFFICULTY_SPAN * DIFFICULTY_PRECISION) / SESSION_BONUS_RATE
@@ -45,6 +44,6 @@ export const sessionBonusRule = defineRule({
   key: 'study.session_completion_bonus',
   triggers: ['session.finished'],
   inputs: ['card.rated', 'session.finished'],
-  bucket: ({ session_id }) => key('session', { session: session_id }),
+  bucket: sessionBucket,
   apply: applySessionBonus
 })

@@ -1,9 +1,4 @@
-import {
-  isEvent,
-  type EventOf,
-  type EventType,
-  type RewardEvent
-} from '@shared/rewards/registry/events.ts'
+import { isEvent, type EventOf, type EventType, type RewardEvent } from './registry.ts'
 
 export function firstPer<Type extends EventType>(
   chronological: readonly RewardEvent[],

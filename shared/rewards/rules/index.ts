@@ -1,13 +1,3 @@
-import type { RuleKey } from '@shared/rewards/registry/rules.ts'
-import type { EngineRule } from '@shared/rewards/types.ts'
-import { cardPassedRule } from '@shared/rewards/rules/study/card-passed.ts'
-import { sessionBonusRule } from '@shared/rewards/rules/study/session-bonus.ts'
-
-type RuleRegistry = { [Key in RuleKey]: EngineRule & { key: Key } }
-
-const BY_KEY = {
-  'study.card_passed': cardPassedRule,
-  'study.session_completion_bonus': sessionBonusRule
-} satisfies RuleRegistry
-
-export const RULES = Object.values(BY_KEY)
+export { RULES } from './registry.ts'
+export { defineRule, type Award, type EngineRule } from './rule.ts'
+export { ruleSet } from './rule-set.ts'

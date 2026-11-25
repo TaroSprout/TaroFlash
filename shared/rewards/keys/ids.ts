@@ -1,4 +1,4 @@
-export const ID_KINDS = ['session', 'card'] as const
+const ID_KINDS = ['session', 'card'] as const
 
 export type IdKind = (typeof ID_KINDS)[number]
 

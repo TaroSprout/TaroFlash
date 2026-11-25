@@ -1,33 +1,27 @@
-import { createEngine } from './engine.ts'
-import { RULES } from '@shared/rewards/rules/index.ts'
-
-export type {
-  Award,
-  BucketEvents,
-  EngineRule,
-  Grant,
-  Paid,
-  RewardEvent,
-  RewardRule,
-  RewardState
-} from './types.ts'
-export type { RewardEngine } from './engine.ts'
-export type {
-  CardPassKey,
-  Key,
-  KeyName,
-  KeyParts,
-  RewardKey,
-  SessionKey
-} from '@shared/rewards/registry/keys.ts'
-export type { EventOf, EventType, PayloadOf } from '@shared/rewards/registry/events.ts'
-export { EVENTS, isEvent } from '@shared/rewards/registry/events.ts'
-export { createEngine } from './engine.ts'
-export type { Id, IdKind } from '@shared/rewards/registry/ids.ts'
-export { id, ID_KINDS } from '@shared/rewards/registry/ids.ts'
-export { key, KEYS } from '@shared/rewards/registry/keys.ts'
-export type { RuleKey } from '@shared/rewards/registry/rules.ts'
-export { RULE_KEYS } from '@shared/rewards/registry/rules.ts'
-export { RULES } from '@shared/rewards/rules/index.ts'
-
-export const { bucketsFor, evaluate } = createEngine(RULES)
+export {
+  applyBatch,
+  bucketsFor,
+  type BatchResult,
+  type BucketRows
+} from '@shared/rewards/engine/index.ts'
+export type { Batch, EventOf, EventType, RewardEvent } from '@shared/rewards/events/index.ts'
+export {
+  id,
+  key,
+  STUDY_RULE_KEYS,
+  type Id,
+  type RewardKey,
+  type RuleKey
+} from '@shared/rewards/keys/index.ts'
+export type { Payout } from '@shared/rewards/payouts/index.ts'
+export {
+  MAX_EVENTS,
+  parseBatch,
+  buildConfirmResponse,
+  MEMBER_INACTIVE,
+  type CommitResult,
+  type ConfirmResponse,
+  type EventOutcome,
+  type Outcome,
+  type RewardState
+} from '@shared/rewards/contract/index.ts'

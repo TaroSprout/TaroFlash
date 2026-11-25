@@ -1,5 +1,5 @@
-import type { Payload } from '@shared/rewards/events/payload.ts'
-import { STUDY_EVENTS } from '@shared/rewards/events/study.ts'
+import type { Payload } from './payload.ts'
+import { STUDY_EVENTS } from './catalog/study.ts'
 
 export const EVENTS = { ...STUDY_EVENTS }
 
@@ -15,9 +15,15 @@ type EventShape<Type extends EventType> = {
   payload: PayloadOf<Type>
 }
 
-export type RewardEvent = { [Type in EventType]: EventShape<Type> }[EventType]
+export type EventIn<Types extends EventType> = { [Type in Types]: EventShape<Type> }[Types]
+
+export type RewardEvent = EventIn<EventType>
 
 export type EventOf<Type extends EventType> = Extract<RewardEvent, { type: Type }>
+
+export function isEventType(type: string): type is EventType {
+  return Object.hasOwn(EVENTS, type)
+}
 
 export function isEvent<Type extends EventType>(type: Type) {
   return (event: RewardEvent): event is EventOf<Type> => event.type === type
