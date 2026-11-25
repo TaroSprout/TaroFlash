@@ -19,7 +19,7 @@ function hasUuid({ id }: ParsedEvent): boolean {
   return UUID.test(id)
 }
 
-function withCanonicalId(event: RewardEvent): RewardEvent {
+export function canonicalEvent(event: RewardEvent): RewardEvent {
   return { ...event, id: event.id.toLowerCase() }
 }
 
@@ -36,7 +36,7 @@ export function parseBatch(body: unknown): Batch | null {
   if (!parsed.every(isParsed) || !parsed.every(hasUuid)) return null
 
   return {
-    events: parsed.flatMap(eventsOf).map(withCanonicalId),
+    events: parsed.flatMap(eventsOf).map(canonicalEvent),
     skipped: parsed.flatMap(skippedOf)
   }
 }

@@ -17,6 +17,7 @@ export {
 } from '@shared/rewards/keys/index.ts'
 export type { Payout } from '@shared/rewards/payouts/index.ts'
 export {
+  canonicalEvent,
   MAX_EVENTS,
   parseBatch,
   buildConfirmResponse,

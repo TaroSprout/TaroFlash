@@ -1,6 +1,12 @@
 import { defineStore } from 'pinia'
 import { computed, onScopeDispose, shallowRef } from 'vue'
-import { bucketsFor, type Payout, type RewardEvent, type RewardKey } from '@shared/rewards'
+import {
+  bucketsFor,
+  canonicalEvent,
+  type Payout,
+  type RewardEvent,
+  type RewardKey
+} from '@shared/rewards'
 import { fetchRewardBucket } from '@/api/rewards'
 import { createEventHook } from '@/utils/event-hook'
 import { sessionEvents, useSessionStore } from '@/stores/session'
@@ -43,7 +49,7 @@ export const useRewardStore = defineStore('rewards', () => {
   onScopeDispose(removeSigningOutHandler)
 
   function report(event: RewardEvent): Promise<void> {
-    const canonical = { ...event, id: event.id.toLowerCase() }
+    const canonical = canonicalEvent(event)
     const next = reports.then(() => accept(canonical))
 
     reports = next.catch(settled)
