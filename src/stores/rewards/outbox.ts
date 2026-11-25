@@ -1,6 +1,6 @@
 import { onScopeDispose } from 'vue'
 import { MAX_EVENTS, type RewardEvent } from '@shared/rewards'
-import { createRetryTimer } from './backoff'
+import { createRetryTimer } from '@/utils/retry/backoff'
 
 type Send = (batch: RewardEvent[]) => Promise<void>
 
