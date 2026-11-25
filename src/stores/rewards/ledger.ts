@@ -1,159 +1,171 @@
+import { addPaperclips } from '@shared/currency'
 import {
   applyBatch,
-  bucketsFor,
-  PAPERCLIP,
+  type BucketRows,
   type ConfirmResponse,
   type Payout,
   type RewardEvent,
   type RewardKey,
   type RewardState
 } from '@shared/rewards'
-import type { RewardBucket } from '@/api/rewards'
 
-export type HeldGrant = Payout & { confirmed: boolean }
+export type SnapshotGrant = Payout & { confirmed: boolean }
 
-export type HeldRewards = {
-  buckets: readonly RewardKey[]
+type Reported = {
   events: readonly RewardEvent[]
+  payouts: readonly Payout[]
+}
+
+export type RewardSnapshot = {
+  fetched: ReadonlyMap<RewardKey, BucketRows>
+  reported: Reported
   unconfirmed: readonly string[]
-  grants: readonly HeldGrant[]
+  predicted: readonly Payout[]
 }
 
 export type BucketView = {
   events: RewardEvent[]
-  grants: HeldGrant[]
+  grants: SnapshotGrant[]
 }
 
-export const EMPTY_REWARDS: HeldRewards = { buckets: [], events: [], unconfirmed: [], grants: [] }
-
-function grantKey({ rule_key, occasion }: Payout): string {
-  return `${rule_key}\u0000${occasion}`
+export const EMPTY_SNAPSHOT: RewardSnapshot = {
+  fetched: new Map(),
+  reported: { events: [], payouts: [] },
+  unconfirmed: [],
+  predicted: []
 }
 
-function confirmedGrant(payout: Payout): HeldGrant {
+const NO_EVENTS = { events: [], skipped: [] }
+
+function confirmedGrant(payout: Payout): SnapshotGrant {
   return { ...payout, confirmed: true }
 }
 
-function predictedGrant(payout: Payout): HeldGrant {
+function predictedGrant(payout: Payout): SnapshotGrant {
   return { ...payout, confirmed: false }
 }
 
-function isUnpaidIn(held: HeldRewards) {
-  const keys = held.grants.map(grantKey)
-  const paid = new Set(keys)
-
-  return (payout: Payout): boolean => {
-    const key = grantKey(payout)
-
-    return !paid.has(key)
-  }
-}
-
-function isInBucket(bucket: RewardKey) {
-  return (event: RewardEvent): boolean => bucketsFor([event]).includes(bucket)
-}
-
-export function isKnown(held: HeldRewards, event_id: string): boolean {
-  return held.events.some(({ id }) => id === event_id)
-}
-
-export function isHeld(held: HeldRewards, bucket: RewardKey): boolean {
-  return held.buckets.includes(bucket)
-}
-
-export function withBucket(held: HeldRewards, bucket: RewardKey, rows: RewardBucket): HeldRewards {
-  const events = rows.events.filter(({ id }) => !isKnown(held, id))
-  const isUnpaid = isUnpaidIn(held)
-  const payouts = rows.payouts.filter(isUnpaid)
-  const grants = payouts.map(confirmedGrant)
-
+function joined(rows: readonly BucketRows[]): BucketRows {
   return {
-    ...held,
-    buckets: [...held.buckets, bucket],
-    events: [...events, ...held.events],
-    grants: [...held.grants, ...grants]
+    events: rows.flatMap(({ events }) => events),
+    payouts: rows.flatMap(({ payouts }) => payouts)
   }
 }
 
-export function predict(held: HeldRewards, event: RewardEvent): Payout[] {
-  const rows = { events: held.events, payouts: held.grants }
+function confirmedRows({ fetched, reported }: RewardSnapshot): BucketRows {
+  const buckets = fetched.values()
+
+  return joined([...buckets, reported])
+}
+
+function predictionRows(snapshot: RewardSnapshot): BucketRows {
+  const confirmed = confirmedRows(snapshot)
+  const predicted = { events: [], payouts: snapshot.predicted }
+
+  return joined([confirmed, predicted])
+}
+
+export function isLoaded(snapshot: RewardSnapshot, bucket: RewardKey): boolean {
+  return snapshot.fetched.has(bucket)
+}
+
+export function withBucket(
+  snapshot: RewardSnapshot,
+  bucket: RewardKey,
+  rows: BucketRows
+): RewardSnapshot {
+  const fetched = new Map(snapshot.fetched).set(bucket, rows)
+
+  return { ...snapshot, fetched }
+}
+
+export function predict(
+  snapshot: RewardSnapshot,
+  event: RewardEvent,
+  buckets_loaded: boolean
+): Payout[] | undefined {
+  const rows = predictionRows(snapshot)
   const result = applyBatch(rows, { events: [event], skipped: [] })
 
-  return result.newPayouts
+  if (result.duplicates.length > 0) return undefined
+
+  return buckets_loaded ? result.newPayouts : []
 }
 
 export function withReported(
-  held: HeldRewards,
+  snapshot: RewardSnapshot,
   event: RewardEvent,
   predicted: readonly Payout[]
-): HeldRewards {
-  const grants = predicted.map(predictedGrant)
+): RewardSnapshot {
+  const { reported } = snapshot
 
   return {
-    ...held,
-    events: [...held.events, event],
-    unconfirmed: [...held.unconfirmed, event.id],
-    grants: [...held.grants, ...grants]
+    ...snapshot,
+    reported: { ...reported, events: [...reported.events, event] },
+    unconfirmed: [...snapshot.unconfirmed, event.id],
+    predicted: [...snapshot.predicted, ...predicted]
   }
 }
 
-export function unsentEvents(held: HeldRewards): RewardEvent[] {
-  const unconfirmed = new Set(held.unconfirmed)
+export function unsentEvents(snapshot: RewardSnapshot): RewardEvent[] {
+  const unconfirmed = new Set(snapshot.unconfirmed)
 
-  return held.events.filter(({ id }) => unconfirmed.has(id))
+  return snapshot.reported.events.filter(({ id }) => unconfirmed.has(id))
 }
 
-function withoutEvent(held: HeldRewards, event_id: string): HeldRewards {
+function withoutPending(snapshot: RewardSnapshot, event_id: string): RewardSnapshot {
   return {
-    ...held,
-    events: held.events.filter(({ id }) => id !== event_id),
-    unconfirmed: held.unconfirmed.filter((id) => id !== event_id),
-    grants: held.grants.filter((grant) => grant.event_id !== event_id)
+    ...snapshot,
+    unconfirmed: snapshot.unconfirmed.filter((id) => id !== event_id),
+    predicted: snapshot.predicted.filter((payout) => payout.event_id !== event_id)
   }
 }
 
-function withOutcome(held: HeldRewards, event_id: string, response: ConfirmResponse): HeldRewards {
+function withoutReported({ events, payouts }: Reported, event_id: string): Reported {
+  return { events: events.filter(({ id }) => id !== event_id), payouts }
+}
+
+function withOutcome(
+  snapshot: RewardSnapshot,
+  event_id: string,
+  response: ConfirmResponse
+): RewardSnapshot {
   const outcome = response.events[event_id]
 
-  if (!outcome || !isKnown(held, event_id)) return held
+  if (!outcome || !snapshot.unconfirmed.includes(event_id)) return snapshot
 
-  const rest = withoutEvent(held, event_id)
+  const rest = withoutPending(snapshot, event_id)
+  const { reported } = rest
 
-  if (outcome.outcome === 'skipped') return rest
+  if (outcome.outcome === 'skipped')
+    return { ...rest, reported: withoutReported(reported, event_id) }
 
-  const paid = outcome.payouts.map(confirmedGrant)
-
-  return { ...rest, events: held.events, grants: [...rest.grants, ...paid] }
+  return { ...rest, reported: { ...reported, payouts: [...reported.payouts, ...outcome.payouts] } }
 }
 
 export function withConfirmed(
-  held: HeldRewards,
+  snapshot: RewardSnapshot,
   sent: readonly RewardEvent[],
   response: ConfirmResponse
-): HeldRewards {
-  return sent.reduce((next, { id }) => withOutcome(next, id, response), held)
+): RewardSnapshot {
+  return sent.reduce((next, { id }) => withOutcome(next, id, response), snapshot)
 }
 
-function predictedAmount(held: HeldRewards): number {
-  const predicted = held.grants.filter(({ confirmed }) => !confirmed)
-
-  return predicted.reduce((sum, { amount }) => sum + amount, 0)
+export function shownState(confirmed: RewardState, snapshot: RewardSnapshot): RewardState {
+  return snapshot.predicted.reduce((state, { amount }) => addPaperclips(state, amount), confirmed)
 }
 
-export function shownState(confirmed: RewardState, held: HeldRewards): RewardState {
-  const total = confirmed.balance * PAPERCLIP + confirmed.remainder + predictedAmount(held)
+export function bucketView(snapshot: RewardSnapshot, bucket: RewardKey): BucketView | undefined {
+  if (!isLoaded(snapshot, bucket)) return undefined
 
-  return { balance: Math.floor(total / PAPERCLIP), remainder: total % PAPERCLIP }
-}
+  const rows = confirmedRows(snapshot)
+  const { history } = applyBatch(rows, NO_EVENTS)
+  const events = [...(history.eventsByBucket[bucket] ?? [])]
+  const ids = events.map(({ id }) => id)
+  const event_ids = new Set(ids)
+  const inBucket = ({ event_id }: Payout) => event_ids.has(event_id)
+  const confirmed = history.payouts.filter(inBucket).map(confirmedGrant)
+  const predicted = snapshot.predicted.filter(inBucket).map(predictedGrant)
 
-export function bucketView(held: HeldRewards, bucket: RewardKey): BucketView | undefined {
-  if (!isHeld(held, bucket)) return undefined
-
-  const inBucket = isInBucket(bucket)
-  const events = held.events.filter(inBucket)
-  const event_ids = events.map(({ id }) => id)
-  const ids = new Set(event_ids)
-  const grants = held.grants.filter(({ event_id }) => ids.has(event_id))
-
-  return { events, grants }
+  return { events, grants: [...confirmed, ...predicted] }
 }

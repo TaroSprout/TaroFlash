@@ -1,16 +1,18 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
-import type { ConfirmResponse, Payout, RewardEvent, RewardKey, RewardState } from '@shared/rewards'
+import {
+  parseBucket,
+  type BucketRows,
+  type ConfirmResponse,
+  type RewardEvent,
+  type RewardKey,
+  type RewardState
+} from '@shared/rewards'
 
 export type SessionEarnings = {
   base: number
   bonus: number
   balance: number
-}
-
-export type RewardBucket = {
-  events: RewardEvent[]
-  payouts: Payout[]
 }
 
 /** The base and difficulty-bonus paperclips the session paid, each already the whole floored paperclips (never a fraction), plus the member's resulting whole-clip balance. Reads the member's own rows only. */
@@ -40,12 +42,16 @@ export async function fetchRewardState(): Promise<RewardState> {
   return data as RewardState
 }
 
-export async function fetchRewardBucket(bucket: RewardKey): Promise<RewardBucket> {
+export async function fetchRewardBucket(bucket: RewardKey): Promise<BucketRows> {
   const { data, error } = await supabase.rpc('get_reward_bucket', { p_bucket: bucket })
 
   if (error) throwRead(error)
 
-  return data as RewardBucket
+  const rows = parseBucket(data)
+
+  if (!rows) throwRead({ message: `get_reward_bucket returned a malformed bucket: ${bucket}` })
+
+  return rows
 }
 
 export async function confirmRewardEvents(events: RewardEvent[]): Promise<ConfirmResponse> {

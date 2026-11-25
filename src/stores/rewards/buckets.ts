@@ -1,15 +1,14 @@
 import type { ShallowRef } from 'vue'
-import type { RewardKey } from '@shared/rewards'
-import type { RewardBucket } from '@/api/rewards'
-import { isHeld, withBucket, type HeldRewards } from './ledger'
+import type { BucketRows, RewardKey } from '@shared/rewards'
+import { isLoaded, withBucket, type RewardSnapshot } from './ledger'
 
-type FetchBucket = (bucket: RewardKey) => Promise<RewardBucket>
+type FetchBucket = (bucket: RewardKey) => Promise<BucketRows>
 
 function allLoaded(results: boolean[]): boolean {
   return results.every(Boolean)
 }
 
-export function useBucketLoader(held: ShallowRef<HeldRewards>, fetchBucket: FetchBucket) {
+export function useBucketLoader(snapshot: ShallowRef<RewardSnapshot>, fetchBucket: FetchBucket) {
   let loads = new Map<RewardKey, Promise<boolean>>()
 
   function ensure(buckets: readonly RewardKey[]): Promise<boolean> {
@@ -19,7 +18,7 @@ export function useBucketLoader(held: ShallowRef<HeldRewards>, fetchBucket: Fetc
   }
 
   function load(bucket: RewardKey): Promise<boolean> {
-    if (isHeld(held.value, bucket)) return Promise.resolve(true)
+    if (isLoaded(snapshot.value, bucket)) return Promise.resolve(true)
 
     const started = loads
     const existing = started.get(bucket)
@@ -35,10 +34,10 @@ export function useBucketLoader(held: ShallowRef<HeldRewards>, fetchBucket: Fetc
     return loading
   }
 
-  function adopt(started: Map<RewardKey, Promise<boolean>>, bucket: RewardKey, rows: RewardBucket) {
+  function adopt(started: Map<RewardKey, Promise<boolean>>, bucket: RewardKey, rows: BucketRows) {
     if (started !== loads) return false
 
-    held.value = withBucket(held.value, bucket, rows)
+    snapshot.value = withBucket(snapshot.value, bucket, rows)
 
     return true
   }

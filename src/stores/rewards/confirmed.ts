@@ -7,27 +7,27 @@ export function useConfirmedRewardState(member_id: MaybeRefOrGetter<string | und
   const sending = ref(false)
   const frozen = shallowRef<RewardState | undefined>()
 
-  let hold = 0
+  let latest_run = 0
 
   const confirmed = computed(() => (sending.value ? frozen.value : query.data.value))
 
-  async function holdDuring<Result>(work: () => Promise<Result>): Promise<Result> {
-    const mine = ++hold
+  async function sendingDuring<Result>(work: () => Promise<Result>): Promise<Result> {
+    const this_run = ++latest_run
     frozen.value = confirmed.value
     sending.value = true
 
     try {
       return await work()
     } finally {
-      if (mine === hold) sending.value = false
+      if (this_run === latest_run) sending.value = false
     }
   }
 
   function reset(): void {
-    hold++
+    latest_run++
     sending.value = false
     frozen.value = undefined
   }
 
-  return { confirmed, holdDuring, reset }
+  return { confirmed, sendingDuring, reset }
 }

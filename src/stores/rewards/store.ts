@@ -17,10 +17,10 @@ export const useRewardStore = defineStore('rewards', () => {
   const session = useSessionStore()
   const state = useConfirmedRewardState(() => session.user?.id)
   const confirm = useConfirmRewardEventsMutation()
-  const held = shallowRef<ledger.HeldRewards>(ledger.EMPTY_REWARDS)
+  const snapshot = shallowRef<ledger.RewardSnapshot>(ledger.EMPTY_SNAPSHOT)
   const fetchBucket = useRewardBucketRead()
-  const loader = useBucketLoader(held, fetchBucket)
-  const outbox = useRewardOutbox({ unsent: () => ledger.unsentEvents(held.value), send })
+  const loader = useBucketLoader(snapshot, fetchBucket)
+  const outbox = useRewardOutbox({ unsent: () => ledger.unsentEvents(snapshot.value), send })
   const earned = createEventHook<Payout>()
 
   let epoch = 0
@@ -29,7 +29,7 @@ export const useRewardStore = defineStore('rewards', () => {
   const shown = computed(() => {
     const confirmed = state.confirmed.value
 
-    return confirmed && ledger.shownState(confirmed, held.value)
+    return confirmed && ledger.shownState(confirmed, snapshot.value)
   })
 
   const removeResetHandler = sessionEvents.reset.on(reset)
@@ -54,19 +54,19 @@ export const useRewardStore = defineStore('rewards', () => {
   }
 
   function read(bucket: RewardKey): ledger.BucketView | undefined {
-    return ledger.bucketView(held.value, bucket)
+    return ledger.bucketView(snapshot.value, bucket)
   }
 
   async function accept(event: RewardEvent, started: number): Promise<void> {
     if (!session.user?.id) return
 
     const buckets = bucketsFor([event])
-    const all_held = await loader.ensure(buckets)
+    const all_loaded = await loader.ensure(buckets)
+    const predicted = ledger.predict(snapshot.value, event, all_loaded)
 
-    if (started !== epoch || ledger.isKnown(held.value, event.id)) return
+    if (started !== epoch || !predicted) return
 
-    const predicted = all_held ? ledger.predict(held.value, event) : []
-    held.value = ledger.withReported(held.value, event, predicted)
+    snapshot.value = ledger.withReported(snapshot.value, event, predicted)
     predicted.forEach(earned.emit)
 
     void outbox.flush()
@@ -77,18 +77,18 @@ export const useRewardStore = defineStore('rewards', () => {
 
     if (!member_id) return Promise.reject(SIGNED_OUT)
 
-    return state.holdDuring(() => confirmAndAdopt(member_id, events, epoch))
+    return state.sendingDuring(() => confirmAndAdopt(member_id, events, epoch))
   }
 
   async function confirmAndAdopt(member_id: string, events: RewardEvent[], started: number) {
     const response = await confirm.mutateAsync({ member_id, events })
 
-    if (started === epoch) held.value = ledger.withConfirmed(held.value, events, response)
+    if (started === epoch) snapshot.value = ledger.withConfirmed(snapshot.value, events, response)
   }
 
   function reset(): void {
     epoch++
-    held.value = ledger.EMPTY_REWARDS
+    snapshot.value = ledger.EMPTY_SNAPSHOT
     state.reset()
     loader.reset()
     outbox.reset()
