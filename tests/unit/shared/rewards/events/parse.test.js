@@ -41,6 +41,23 @@ describe('parseEvent', () => {
     expect(parseEvent(incoming(E1, 'card.rated', payload))).toEqual({ id: E1, event: null })
   })
 
+  test.each([
+    ['a card_id', { card_id: 'c:1', session_id: 's1', rating: 3, difficulty: 5 }],
+    ['a session_id', { card_id: 'c1', session_id: 's:1', rating: 3, difficulty: 5 }]
+  ])('returns a null event when %s contains the key separator', (_label, payload) => {
+    expect(parseEvent(incoming(E1, 'card.rated', payload))).toEqual({ id: E1, event: null })
+  })
+
+  test('returns a null event when a finished session_id contains the key separator', () => {
+    expect(parseEvent(finished(E1, 's:1'))).toEqual({ id: E1, event: null })
+  })
+
+  test('still parses ids without the key separator', () => {
+    const raw = rated(E1, 'card-1', 'session_1')
+
+    expect(parseEvent(raw)).toEqual({ id: E1, event: raw })
+  })
+
   test('strips payload fields that are not registered', () => {
     const raw = incoming(E1, 'session.finished', { session_id: 's1', extra: 'x', rating: 3 })
 

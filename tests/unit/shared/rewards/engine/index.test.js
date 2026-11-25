@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vite-plus/test'
 import { applyBatch, bucketsFor } from '@shared/rewards'
+import { parseBatch } from '@shared/rewards/contract/request.ts'
 import { E1, E2, E3, E4, E5, E6, ev, finished, rated } from '../fixtures.js'
 
 const EMPTY_ROWS = { events: [], payouts: [] }
@@ -73,5 +74,17 @@ describe('applyBatch with the study rules', () => {
     )
 
     expect(bonus.amount).toBe(1000)
+  })
+
+  test('treats the same event id in two letter cases as a duplicate and plans one copy', () => {
+    const batch = parseBatch({
+      events: [rated(E1.toUpperCase(), 'c1'), rated(E1, 'c2')]
+    })
+    const result = applyBatch(EMPTY_ROWS, batch)
+
+    expect(result.duplicates).toEqual([E1])
+    expect(result.newPayouts).toEqual([
+      { event_id: E1, rule_key: 'study.card_passed', occasion: 'session:s1:card:c1', amount: 200 }
+    ])
   })
 })
