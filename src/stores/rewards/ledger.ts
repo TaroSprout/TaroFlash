@@ -1,5 +1,4 @@
 import { addPaperclips } from '@shared/currency'
-import { isPlainObject } from '@shared/guards.ts'
 import {
   applyBatch,
   type BucketRows,
@@ -81,16 +80,6 @@ function predictionRows(snapshot: RewardSnapshot): BucketRows {
   return joined([history, predicted])
 }
 
-function hasId(row: unknown, id: string): boolean {
-  return isPlainObject(row) && row.id === id
-}
-
-function isKnown(snapshot: RewardSnapshot, id: string): boolean {
-  const { events } = historyRows(snapshot)
-
-  return events.some((row) => hasId(row, id))
-}
-
 export function isLoaded(snapshot: RewardSnapshot, bucket: RewardKey): boolean {
   return snapshot.fetched.has(bucket)
 }
@@ -114,14 +103,12 @@ export function predict(
   event: RewardEvent,
   buckets_loaded: boolean
 ): Payout[] | undefined {
-  if (!buckets_loaded) return isKnown(snapshot, event.id) ? undefined : []
-
   const rows = predictionRows(snapshot)
   const result = applyBatch(rows, { events: [event], skipped: [] })
 
   if (result.duplicates.length > 0) return undefined
 
-  return result.newPayouts
+  return buckets_loaded ? result.newPayouts : []
 }
 
 export function withReported(
