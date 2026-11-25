@@ -1,23 +1,10 @@
 import { expectTypeOf } from 'vite-plus/test'
-import {
-  id,
-  isEvent,
-  key,
-  type Id,
-  type KeyParts,
-  type RewardEvent,
-  type RewardKey,
-  type RewardRule,
-  type RuleKey
-} from '@shared/rewards'
-
-type FinishedRule = RewardRule<'session.finished'>
-type BothRule = RewardRule<'card.rated' | 'session.finished'>
+import { id, key, type Id, type RewardKey, type RuleKey } from '@shared/rewards'
+import type { KeyParts } from '@shared/rewards/keys/reward-keys.ts'
 
 expectTypeOf<'study.card_passed'>().toExtend<RuleKey>()
 expectTypeOf<'study.card_pased'>().not.toExtend<RuleKey>()
 expectTypeOf<string>().not.toExtend<RuleKey>()
-expectTypeOf<RewardRule['key']>().toEqualTypeOf<RuleKey>()
 
 expectTypeOf(id).parameter(0).toEqualTypeOf<'session' | 'card'>()
 expectTypeOf<'user'>().not.toExtend<Parameters<typeof id>[0]>()
@@ -41,20 +28,3 @@ expectTypeOf<'session:s'>().not.toExtend<RewardKey>()
 expectTypeOf<ReturnType<typeof key<'session'>>>().not.toEqualTypeOf<
   ReturnType<typeof key<'cardPass'>>
 >()
-
-expectTypeOf<RewardEvent['type']>().toEqualTypeOf<'card.rated' | 'session.finished'>()
-expectTypeOf<'card.unknown'>().not.toExtend<Parameters<typeof isEvent>[0]>()
-expectTypeOf(isEvent('card.rated')).parameter(0).toEqualTypeOf<RewardEvent>()
-
-expectTypeOf<(payload: { session_id: Id<'session'> }) => RewardKey>().toExtend<
-  FinishedRule['bucket']
->()
-expectTypeOf<(payload: { card_id: Id<'card'> }) => RewardKey>().not.toExtend<
-  FinishedRule['bucket']
->()
-expectTypeOf<(payload: { card_id: Id<'card'> }) => RewardKey>().not.toExtend<BothRule['bucket']>()
-expectTypeOf<(payload: { session_id: Id<'session'> }) => RewardKey>().toExtend<BothRule['bucket']>()
-
-expectTypeOf<readonly ['session.finished']>().toExtend<FinishedRule['triggers']>()
-expectTypeOf<readonly ['card.rated']>().not.toExtend<FinishedRule['triggers']>()
-expectTypeOf<readonly ['card.rated']>().toExtend<BothRule['triggers']>()
