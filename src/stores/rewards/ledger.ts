@@ -19,7 +19,6 @@ type PredictedRows = {
 }
 
 export type RewardSnapshot = {
-  state: RewardState | undefined
   loaded: ReadonlySet<RewardKey>
   confirmed: BucketRows
   predicted: PredictedRows
@@ -33,7 +32,6 @@ export type BucketView = {
 const NO_ROWS = { events: [], payouts: [] }
 
 export const EMPTY_SNAPSHOT: RewardSnapshot = {
-  state: undefined,
   loaded: new Set(),
   confirmed: NO_ROWS,
   predicted: NO_ROWS
@@ -133,17 +131,13 @@ export function withConfirmed(
   sent: readonly RewardEvent[],
   response: ConfirmResponse
 ): RewardSnapshot {
-  const settled = sent.reduce((next, { id }) => withOutcome(next, id, response), snapshot)
-
-  return { ...settled, state: response.state }
+  return sent.reduce((next, { id }) => withOutcome(next, id, response), snapshot)
 }
 
 export function shownState(
   snapshot: RewardSnapshot,
-  loaded: RewardState | undefined
+  state: RewardState | undefined
 ): RewardState | undefined {
-  const state = snapshot.state ?? loaded
-
   if (!state) return undefined
 
   const { payouts } = snapshot.predicted

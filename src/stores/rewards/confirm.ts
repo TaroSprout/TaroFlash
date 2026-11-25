@@ -1,28 +1,30 @@
 import type { ShallowRef } from 'vue'
-import type { RewardEvent } from '@shared/rewards'
+import type { ConfirmResponse, RewardEvent } from '@shared/rewards'
 import { useConfirmRewardEventsMutation, useRewardStateQuery } from '@/api/rewards'
 import { withConfirmed, type RewardSnapshot } from './ledger'
 
 type RewardConfirmOptions = {
   snapshot: ShallowRef<RewardSnapshot>
   member_id: () => string | undefined
-  session: () => AbortSignal
 }
 
 const SIGNED_OUT = new Error('signed_out')
 
-export function useRewardConfirm({ snapshot, member_id, session }: RewardConfirmOptions) {
-  const state_query = useRewardStateQuery(member_id)
-  const confirm = useConfirmRewardEventsMutation()
+export function useRewardConfirm({ snapshot, member_id }: RewardConfirmOptions) {
+  const confirm = useConfirmRewardEventsMutation(settle)
+  const state_query = useRewardStateQuery(member_id, confirm.isLoading)
 
   async function send(events: RewardEvent[]): Promise<void> {
-    if (!member_id()) throw SIGNED_OUT
+    const sender = member_id()
 
-    const signal = session()
-    const response = await confirm.mutateAsync(events)
+    if (!sender) throw SIGNED_OUT
 
-    if (!signal.aborted) snapshot.value = withConfirmed(snapshot.value, events, response)
+    await confirm.mutateAsync({ member_id: sender, events })
   }
 
-  return { loaded: state_query.data, send }
+  function settle(response: ConfirmResponse, events: RewardEvent[]): void {
+    snapshot.value = withConfirmed(snapshot.value, events, response)
+  }
+
+  return { state: state_query.data, send }
 }

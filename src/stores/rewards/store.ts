@@ -18,8 +18,7 @@ export const useRewardStore = defineStore('rewards', () => {
   const snapshot = shallowRef<ledger.RewardSnapshot>(ledger.EMPTY_SNAPSHOT)
   const confirm = useRewardConfirm({
     snapshot,
-    member_id: () => session.user?.id,
-    session: token.signal
+    member_id: () => session.user?.id
   })
   const loader = useBucketLoader({
     snapshot,
@@ -35,7 +34,7 @@ export const useRewardStore = defineStore('rewards', () => {
 
   let reports: Promise<void> = Promise.resolve()
 
-  const shown = computed(() => ledger.shownState(snapshot.value, confirm.loaded.value))
+  const shown = computed(() => ledger.shownState(snapshot.value, confirm.state.value))
 
   const removeResetHandler = sessionEvents.reset.on(reset)
   const removeSigningOutHandler = sessionEvents.signingOut.on(outbox.drain)

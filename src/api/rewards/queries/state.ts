@@ -2,12 +2,17 @@ import { useQuery } from '@pinia/colada'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { fetchRewardState } from '../db'
 
-export function useRewardStateQuery(member_id: MaybeRefOrGetter<string | undefined>) {
+export function rewardStateKey(member_id: string) {
+  return ['reward-state', member_id]
+}
+
+export function useRewardStateQuery(
+  member_id: MaybeRefOrGetter<string | undefined>,
+  paused: MaybeRefOrGetter<boolean>
+) {
   return useQuery({
-    key: () => ['reward-state', toValue(member_id) ?? ''],
+    key: () => rewardStateKey(toValue(member_id) ?? ''),
     query: fetchRewardState,
-    enabled: () => !!toValue(member_id),
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false
+    enabled: () => !!toValue(member_id) && !toValue(paused)
   })
 }
