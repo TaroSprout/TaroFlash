@@ -1,5 +1,7 @@
 import type { Id, IdKind } from './ids.ts'
 
+export const KEY_SEPARATOR = ':'
+
 export const KEYS = {
   session: ['session'],
   cardPass: ['session', 'card']
@@ -27,18 +29,18 @@ export type Key<Name extends KeyName> = Joined<Shape<Name>> & { readonly [brand]
 export type RewardKey = { [Name in KeyName]: Key<Name> }[KeyName]
 
 const KEY_SHAPES = Object.values(KEYS).map((parts) => {
-  const segments = parts.map((part) => `${part}:[^:]+`)
+  const segments = parts.map((part) => `${part}${KEY_SEPARATOR}[^${KEY_SEPARATOR}]+`)
 
-  return segments.join(':')
+  return segments.join(KEY_SEPARATOR)
 })
 
 const KEY_PATTERN = new RegExp(`^(?:${KEY_SHAPES.join('|')})$`)
 
 export function key<Name extends KeyName>(name: Name, parts: KeyParts<Name>): Key<Name> {
   const shape: readonly Shape<Name>[number][] = KEYS[name]
-  const segments = shape.map((part) => `${part}:${parts[part]}`)
+  const segments = shape.map((part) => `${part}${KEY_SEPARATOR}${parts[part]}`)
 
-  return segments.join(':') as Key<Name>
+  return segments.join(KEY_SEPARATOR) as Key<Name>
 }
 
 export function isRewardKey(value: string): value is RewardKey {

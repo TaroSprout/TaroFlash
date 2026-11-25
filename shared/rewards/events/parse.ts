@@ -1,4 +1,5 @@
 import { isFiniteNumber, isNonEmptyString, isPlainObject, isString } from '@shared/guards.ts'
+import { KEY_SEPARATOR } from '@shared/rewards/keys/index.ts'
 import type { FieldKind } from './payload.ts'
 import {
   EVENTS,
@@ -33,7 +34,12 @@ function isTimestamp(value: unknown): value is string {
   return isFiniteNumber(time)
 }
 
+function isIdValue(value: unknown): value is string {
+  return isNonEmptyString(value) && !value.includes(KEY_SEPARATOR)
+}
+
 const KIND_GUARDS: Readonly<Record<FieldKind, (value: unknown) => boolean>> = {
+  id: isIdValue,
   number: isFiniteNumber,
   string: isNonEmptyString
 }

@@ -14,10 +14,10 @@ type SessionFinishedPayload = {
 
 export const STUDY_EVENTS = {
   'card.rated': payload<CardRatedPayload>({
-    card_id: 'string',
-    session_id: 'string',
+    card_id: 'id',
+    session_id: 'id',
     rating: 'number',
     difficulty: 'number'
   }),
-  'session.finished': payload<SessionFinishedPayload>({ session_id: 'string' })
+  'session.finished': payload<SessionFinishedPayload>({ session_id: 'id' })
 }
