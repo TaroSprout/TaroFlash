@@ -1,5 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { setActivePinia, createPinia } from 'pinia'
+import { flushPromises } from '@vue/test-utils'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
@@ -162,6 +163,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   unsubscribers.forEach((unsubscribe) => unsubscribe())
   setSignedInDestination(() => null)
 })
@@ -436,6 +438,69 @@ describe('useSessionStore', () => {
 
       expect(mockClearPersistedSession).toHaveBeenCalledOnce()
       expect(store.hasPassword).toBe(false)
+    })
+
+    test('announces signing-out and waits for listeners before signing out', async () => {
+      const user = { id: 'u1', aud: 'authenticated' }
+      mockGetSession.mockResolvedValueOnce({ user })
+      mockLogout.mockResolvedValueOnce(undefined)
+      let release
+      unsubscribers.push(
+        sessionEvents.signingOut.on(
+          () =>
+            new Promise((resolve) => {
+              release = resolve
+            })
+        )
+      )
+      const store = useSessionStore()
+      await store.restoreSession()
+
+      const done = store.logout()
+      await flushPromises()
+      expect(mockLogout).not.toHaveBeenCalled()
+
+      release()
+      await done
+
+      expect(mockLogout).toHaveBeenCalledOnce()
+    })
+
+    test('signs out after 2 seconds even when a listener never settles', async () => {
+      vi.useFakeTimers()
+      const user = { id: 'u1', aud: 'authenticated' }
+      mockGetSession.mockResolvedValueOnce({ user })
+      mockLogout.mockResolvedValueOnce(undefined)
+      unsubscribers.push(sessionEvents.signingOut.on(() => new Promise(() => {})))
+      const store = useSessionStore()
+      await store.restoreSession()
+
+      const done = store.logout()
+      await vi.advanceTimersByTimeAsync(1_999)
+      expect(mockLogout).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(1)
+      await done
+      vi.useRealTimers()
+
+      expect(mockLogout).toHaveBeenCalledOnce()
+    })
+
+    test('does not wait when nothing listens for signing-out', async () => {
+      vi.useFakeTimers()
+      const user = { id: 'u1', aud: 'authenticated' }
+      mockGetSession.mockResolvedValueOnce({ user })
+      mockLogout.mockResolvedValueOnce(undefined)
+      const store = useSessionStore()
+      await store.restoreSession()
+
+      const done = store.logout()
+      await flushPromises()
+      const calledBeforeAnyTimer = mockLogout.mock.calls.length
+      vi.useRealTimers()
+      await done
+
+      expect(calledBeforeAnyTimer).toBe(1)
     })
 
     test('does NOT run teardown when supaLogout rejects (no reset reached)', async () => {
@@ -992,6 +1057,17 @@ describe('useSessionStore', () => {
         'session.expired-error',
         expect.objectContaining({ subMessage: undefined, variant: 'panel' })
       )
+    })
+
+    test('never announces signing-out, so a forced sign-out waits on nothing', async () => {
+      const signingOut = vi.fn()
+      unsubscribers.push(sessionEvents.signingOut.on(signingOut))
+      const store = await authenticatedStore()
+
+      await store.forceLogout()
+
+      expect(signingOut).not.toHaveBeenCalled()
+      expect(mockLogout).toHaveBeenCalledOnce()
     })
 
     test('uses the account-deleted copy when that reason is given', async () => {

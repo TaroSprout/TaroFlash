@@ -25,11 +25,13 @@ function countingRule() {
 }
 
 function stubRule(bucket) {
+  const bucketOf = typeof bucket === 'function' ? bucket : () => bucket
+
   return {
     key: 'study.card_passed',
     triggers: ['card.rated'],
     inputs: ['card.rated'],
-    bucket: () => bucket,
+    bucket: bucketOf,
     apply: () => []
   }
 }
@@ -135,11 +137,52 @@ describe('createEngine().applyBatch', () => {
     expect(result.newPayouts.map(({ amount }) => amount)).toEqual([2])
   })
 
+  test('counts an event repeated across overlapping bucket rows once', () => {
+    const engine = createEngine([countingRule()])
+    const rows = { events: [rated(E1, 'c1'), rated(E1, 'c1')], payouts: [] }
+    const result = engine.applyBatch(rows, NO_SKIPS([rated(E2, 'c2')]))
+
+    expect(result.newPayouts.map(({ amount }) => amount)).toEqual([2])
+  })
+
+  test('keeps the first copy of a repeated event id in the rows', () => {
+    const engine = createEngine([countingRule()])
+    const rows = { events: [rated(E1, 'c1'), rated(E1, 'c9')], payouts: [] }
+    const result = engine.applyBatch(rows, NO_SKIPS([rated(E2, 'c2')]))
+
+    expect(engine.readBucket(rows, BUCKET).events.map(({ payload }) => payload.card_id)).toEqual([
+      'c1'
+    ])
+  })
+
   test('returns the full history including the batch', () => {
     const engine = createEngine([countingRule()])
     const result = engine.applyBatch(EMPTY_ROWS, NO_SKIPS([rated(E1, 'c1')]))
 
     expect(result.history.eventsByBucket[BUCKET].map(({ id }) => id)).toEqual([E1])
     expect(result.history.payouts).toEqual(result.newPayouts)
+  })
+})
+
+describe('createEngine().readBucket', () => {
+  const bucketRule = () => stubRule((payload) => `session:${payload.session_id}`)
+
+  test('returns only that bucket events and the payouts they earned', () => {
+    const engine = createEngine([bucketRule()])
+    const rows = {
+      events: [rated(E1, 'c1', 's1'), rated(E2, 'c2', 's2')],
+      payouts: [passedRow(E1, 'c1', 's1'), passedRow(E2, 'c2', 's2')]
+    }
+
+    const contents = engine.readBucket(rows, 'session:s1')
+
+    expect(contents.events.map(({ id }) => id)).toEqual([E1])
+    expect(contents.payouts).toEqual([passedRow(E1, 'c1', 's1')])
+  })
+
+  test('is empty for a bucket with no events', () => {
+    const engine = createEngine([bucketRule()])
+
+    expect(engine.readBucket(EMPTY_ROWS, 'session:s1')).toEqual({ events: [], payouts: [] })
   })
 })
