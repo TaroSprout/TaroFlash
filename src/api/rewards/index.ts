@@ -1,4 +1,4 @@
 export * from './queries'
 export * from './mutations'
 
-export type { SessionEarnings } from './db'
+export { fetchRewardBucket, type SessionEarnings } from './db'

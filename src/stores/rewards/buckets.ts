@@ -4,12 +4,18 @@ import { isLoaded, withBucket, type RewardSnapshot } from './ledger'
 
 type FetchBucket = (bucket: RewardKey) => Promise<BucketRows>
 
+type BucketLoaderOptions = {
+  snapshot: ShallowRef<RewardSnapshot>
+  fetchBucket: FetchBucket
+  session: () => AbortSignal
+}
+
 function allLoaded(results: boolean[]): boolean {
   return results.every(Boolean)
 }
 
-export function useBucketLoader(snapshot: ShallowRef<RewardSnapshot>, fetchBucket: FetchBucket) {
-  let loads = new Map<RewardKey, Promise<boolean>>()
+export function useBucketLoader({ snapshot, fetchBucket, session }: BucketLoaderOptions) {
+  const loads = new Map<RewardKey, Promise<boolean>>()
 
   function ensure(buckets: readonly RewardKey[]): Promise<boolean> {
     const loading = buckets.map(load)
@@ -20,36 +26,36 @@ export function useBucketLoader(snapshot: ShallowRef<RewardSnapshot>, fetchBucke
   function load(bucket: RewardKey): Promise<boolean> {
     if (isLoaded(snapshot.value, bucket)) return Promise.resolve(true)
 
-    const started = loads
-    const existing = started.get(bucket)
+    const existing = loads.get(bucket)
 
     if (existing) return existing
 
+    const signal = session()
     const loading = fetchBucket(bucket).then(
-      (rows) => adopt(started, bucket, rows),
-      () => forget(started, bucket)
+      (rows) => adopt(signal, bucket, rows),
+      () => forget(signal, bucket)
     )
-    started.set(bucket, loading)
+    loads.set(bucket, loading)
 
     return loading
   }
 
-  function adopt(started: Map<RewardKey, Promise<boolean>>, bucket: RewardKey, rows: BucketRows) {
-    if (started !== loads) return false
+  function adopt(signal: AbortSignal, bucket: RewardKey, rows: BucketRows): boolean {
+    if (signal.aborted) return false
 
     snapshot.value = withBucket(snapshot.value, bucket, rows)
 
     return true
   }
 
-  function forget(started: Map<RewardKey, Promise<boolean>>, bucket: RewardKey): boolean {
-    started.delete(bucket)
+  function forget(signal: AbortSignal, bucket: RewardKey): boolean {
+    if (!signal.aborted) loads.delete(bucket)
 
     return false
   }
 
   function reset(): void {
-    loads = new Map()
+    loads.clear()
   }
 
   return { ensure, reset }

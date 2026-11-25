@@ -7,6 +7,7 @@ type Send = (batch: RewardEvent[]) => Promise<void>
 type OutboxOptions = {
   unsent: () => RewardEvent[]
   send: Send
+  session: () => AbortSignal
 }
 
 const RETRY_TRIGGERS = ['online', 'focus'] as const
@@ -23,10 +24,9 @@ async function sendBatch(send: Send, batch: RewardEvent[]): Promise<boolean> {
   return true
 }
 
-export function useRewardOutbox({ unsent, send }: OutboxOptions) {
+export function useRewardOutbox({ unsent, send, session }: OutboxOptions) {
   const retry = createRetryTimer(flush)
 
-  let generation = 0
   let in_flight: Promise<boolean> | null = null
   let retry_batch: RewardEvent[] | null = null
   let drained: Array<() => void> = []
@@ -37,7 +37,7 @@ export function useRewardOutbox({ unsent, send }: OutboxOptions) {
 
   function flush(): Promise<boolean> {
     retry.cancel()
-    in_flight ??= sendNext(generation)
+    in_flight ??= sendNext()
 
     return in_flight
   }
@@ -52,18 +52,18 @@ export function useRewardOutbox({ unsent, send }: OutboxOptions) {
   }
 
   function reset(): void {
-    generation++
     in_flight = null
     retry_batch = null
     retry.reset()
     release()
   }
 
-  async function sendNext(started: number): Promise<boolean> {
+  async function sendNext(): Promise<boolean> {
+    const signal = session()
     const batch = retry_batch ?? unsent().slice(0, MAX_EVENTS)
     const sent = await sendBatch(send, batch)
 
-    if (started !== generation) return sent
+    if (signal.aborted) return sent
 
     in_flight = null
     retry_batch = sent ? null : batch
