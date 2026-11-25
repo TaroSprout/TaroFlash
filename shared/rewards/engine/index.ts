@@ -4,4 +4,4 @@ import { createEngine } from './create.ts'
 export type { BatchResult } from './batch-result.ts'
 export { parseBucket, type BucketRows } from './bucket-rows.ts'
 
-export const { applyBatch, bucketsFor } = createEngine(RULES)
+export const { applyBatch, bucketsFor, readBucket } = createEngine(RULES)

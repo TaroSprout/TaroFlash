@@ -1,11 +1,14 @@
 import type { Batch, RewardEvent } from '@shared/rewards/events/index.ts'
+import type { RewardKey } from '@shared/rewards/keys/index.ts'
 import { ruleSet, type EngineRule } from '@shared/rewards/rules/index.ts'
 import { addDuplicate, addNewEvent, isDuplicate, type BatchResult } from './batch-result.ts'
 import { parseBucketRows, type BucketRows } from './bucket-rows.ts'
 import {
   addEventToHistory,
   addUnpaidPayouts,
+  bucketContents,
   EMPTY_HISTORY,
+  type BucketContents,
   type RewardHistory
 } from './history.ts'
 
@@ -44,5 +47,11 @@ export function createEngine(engineRules: readonly EngineRule[]) {
     })
   }
 
-  return { bucketsFor: rules.bucketsFor, applyBatch }
+  function readBucket(rows: BucketRows, bucket: RewardKey): BucketContents {
+    const history = buildHistory(rows)
+
+    return bucketContents(history, bucket)
+  }
+
+  return { bucketsFor: rules.bucketsFor, applyBatch, readBucket }
 }

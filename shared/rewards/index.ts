@@ -2,6 +2,7 @@ export {
   applyBatch,
   bucketsFor,
   parseBucket,
+  readBucket,
   type BatchResult,
   type BucketRows
 } from '@shared/rewards/engine/index.ts'
