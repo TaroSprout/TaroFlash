@@ -1,36 +1,15 @@
 import { defineStore } from 'pinia'
 import { computed, onScopeDispose, shallowRef } from 'vue'
-import {
-  bucketsFor,
-  canonicalEvent,
-  type Payout,
-  type RewardEvent,
-  type RewardKey
-} from '@shared/rewards'
+import type { Payout, RewardEvent, RewardKey } from '@shared/rewards'
 import { useRewardBucketFetch } from '@/api/rewards'
-import { createEventHook, settled } from '@/utils/event-hook'
+import { createEventHook } from '@/utils/event-hook'
 import { sessionEvents, useSessionStore } from '@/stores/session'
 import { useBucketLoader } from './buckets'
 import { useRewardConfirm } from './confirm'
 import * as ledger from './ledger'
 import { useRewardOutbox } from './outbox'
+import { useReportQueue } from './reports'
 import { createSessionToken } from './session'
-
-type QueuedReport = {
-  event: RewardEvent
-  signal: AbortSignal
-}
-
-const PREDICT_BEFORE_SIGN_OUT_MS = 1_000
-
-function settledWithin(work: Promise<void>, wait_ms: number): Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const cap = new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, wait_ms)
-  })
-
-  return Promise.race([work, cap]).finally(() => clearTimeout(timer))
-}
 
 export const useRewardStore = defineStore('rewards', () => {
   const session = useSessionStore()
@@ -46,15 +25,15 @@ export const useRewardStore = defineStore('rewards', () => {
     member_id: () => session.user?.id,
     in_doubt: outbox.in_doubt
   })
-  const loader = useBucketLoader({
-    snapshot,
-    fetchBucket: useRewardBucketFetch(),
-    session: token.signal
-  })
+  const fetchBucket = useRewardBucketFetch()
+  const loader = useBucketLoader({ snapshot, fetchBucket, session: token.signal })
   const earned = createEventHook<Payout>()
-
-  let reports: Promise<void> = Promise.resolve()
-  let queue = new Set<QueuedReport>()
+  const reports = useReportQueue({
+    snapshot,
+    session: token.signal,
+    ensure: loader.ensure,
+    predicted: announce
+  })
 
   const shown = computed(() => ledger.shownState(snapshot.value, confirm.state.value))
 
@@ -67,14 +46,7 @@ export const useRewardStore = defineStore('rewards', () => {
   function report(event: RewardEvent): Promise<void> {
     if (!session.user?.id) return Promise.resolve()
 
-    const canonical = canonicalEvent(event)
-    const queued = { event: canonical, signal: token.signal() }
-    const next = reports.then(() => accept(queued))
-
-    queue.add(queued)
-    reports = next.catch(settled)
-
-    return next
+    return reports.enqueue(event)
   }
 
   function preload(bucket: RewardKey): Promise<void> {
@@ -87,50 +59,20 @@ export const useRewardStore = defineStore('rewards', () => {
     return ledger.bucketView(snapshot.value, bucket)
   }
 
-  async function accept(queued: QueuedReport): Promise<void> {
-    const { event, signal } = queued
-
-    if (signal.aborted) return
-
-    const buckets = bucketsFor([event])
-
-    await loader.ensure(buckets)
-
-    if (signal.aborted || !queue.delete(queued)) return
-
-    const predicted = ledger.predict(snapshot.value, event)
-
-    if (!predicted) return
-
-    snapshot.value = ledger.withReported(snapshot.value, event, predicted)
-
-    predicted.forEach(earned.emit)
+  function announce(payouts: readonly Payout[]): void {
+    payouts.forEach(earned.emit)
 
     void outbox.flush()
   }
 
   async function sendBeforeSignOut(): Promise<void> {
-    await settledWithin(reports, PREDICT_BEFORE_SIGN_OUT_MS)
-
-    acceptUnpredicted()
-
+    await reports.acceptPending()
     await outbox.drain()
-  }
-
-  function acceptUnpredicted(): void {
-    const waiting = [...queue]
-
-    queue.clear()
-    snapshot.value = waiting.reduce(
-      (next, { event }) => ledger.withUnpredicted(next, event),
-      snapshot.value
-    )
   }
 
   function reset(): void {
     token.renew()
-    reports = Promise.resolve()
-    queue = new Set()
+    reports.reset()
     snapshot.value = ledger.EMPTY_SNAPSHOT
     loader.reset()
     outbox.reset()
