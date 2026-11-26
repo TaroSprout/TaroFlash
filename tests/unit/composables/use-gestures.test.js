@@ -1,6 +1,7 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
 import { createApp, ref, watch, nextTick } from 'vue'
 import { useGestures, _resetGestureState } from '@/composables/ui/gestures'
+import { mountElement } from '@tests/fixtures/dom'
 
 // jsdom doesn't implement PointerEvent — extend MouseEvent with the fields we need
 if (typeof PointerEvent === 'undefined') {
@@ -15,12 +16,6 @@ if (typeof PointerEvent === 'undefined') {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function makeElement() {
-  const el = document.createElement('div')
-  document.body.appendChild(el)
-  return el
-}
 
 function cleanup(el) {
   el.remove()
@@ -72,7 +67,7 @@ describe('useGestures', () => {
   beforeEach(() => {
     _resetGestureState()
     pointer_id = 0
-    el = makeElement()
+    el = mountElement()
   })
 
   afterEach(() => {
@@ -97,7 +92,7 @@ describe('useGestures', () => {
     const { register } = useGestures()
     register(el, { onStart })
 
-    const other = makeElement()
+    const other = mountElement()
     pointerDown(other, 100, 100)
     cleanup(other)
 
@@ -231,7 +226,7 @@ describe('useGestures', () => {
 
   test('callbacks do not fire when the touch target is a sibling element', () => {
     const onEnd = vi.fn()
-    const sibling = makeElement()
+    const sibling = mountElement()
 
     const { register } = useGestures()
     register(el, { onEnd })
@@ -258,7 +253,7 @@ describe('useGestures', () => {
   })
 
   test('registrations on different elements are independent', () => {
-    const el2 = makeElement()
+    const el2 = mountElement()
     const onEnd1 = vi.fn()
     const onEnd2 = vi.fn()
     const { register } = useGestures()
@@ -379,7 +374,7 @@ describe('useGestures', () => {
 
   test('does NOT suppress click on an element outside the dragged element', () => {
     const onClick = vi.fn()
-    const outside = makeElement()
+    const outside = mountElement()
     document.addEventListener('click', onClick)
 
     const { register } = useGestures()

@@ -2,6 +2,7 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/tes
 import { ref } from 'vue'
 import { usePinScrollWhileTyping } from '@/composables/ui/pin-scroll-while-typing'
 import { mountComposable } from '@tests/helpers/mount-composable'
+import { mountElement } from '@tests/fixtures/dom'
 
 function withSetup(composable) {
   const el = document.createElement('div')
@@ -44,12 +45,6 @@ function fireWheel() {
 
 function fireTouchMove() {
   window.dispatchEvent(new TouchEvent('touchmove', { bubbles: true }))
-}
-
-function makeInput() {
-  const el = document.createElement('input')
-  document.body.appendChild(el)
-  return el
 }
 
 function fireFocusOut(target) {
@@ -145,7 +140,7 @@ describe('usePinScrollWhileTyping', () => {
 
   test('beforeinput from a plain <input> inside the container arms the anchor', () => {
     window.scrollY = 220
-    const input = makeInput()
+    const input = mountElement('input')
     container.appendChild(input)
     const containerRef = ref(container)
     ;({ unmount } = withSetup(() => usePinScrollWhileTyping(containerRef)))

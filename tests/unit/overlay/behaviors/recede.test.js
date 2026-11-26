@@ -2,6 +2,8 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/tes
 import { nextTick } from 'vue'
 import { mountComposable } from '@tests/helpers/mount-composable'
 import { setActivePinia, createPinia } from 'pinia'
+import { mountElement } from '@tests/fixtures/dom'
+import { registerLayer, registerModal } from '@tests/fixtures/overlay'
 
 const { mockRecede, mockRestore } = vi.hoisted(() => ({
   mockRecede: vi.fn(),
@@ -15,13 +17,6 @@ vi.mock('@/utils/animations/modal', () => ({
 
 import { isReceded, useOverlayRecede } from '@/overlay/behaviors/recede'
 import { useOverlayStore } from '@/overlay/stack'
-import { registerLayer, registerModal } from '@tests/fixtures/overlay'
-
-function makeEl() {
-  const el = document.createElement('div')
-  document.body.appendChild(el)
-  return el
-}
 
 let app
 
@@ -42,7 +37,7 @@ describe('useOverlayRecede', () => {
   test('a lone modal is never receded', async () => {
     app = mountComposable(useOverlayRecede)
 
-    registerModal(useOverlayStore(), { id: 'a', surface: makeEl })
+    registerModal(useOverlayStore(), { id: 'a', surface: () => mountElement() })
     await nextTick()
 
     expect(isReceded('a')).toBe(false)
@@ -52,10 +47,10 @@ describe('useOverlayRecede', () => {
   test('adding a second modal recedes the one below it', async () => {
     const store = useOverlayStore()
     app = mountComposable(useOverlayRecede)
-    registerModal(store, { id: 'a', surface: makeEl })
+    registerModal(store, { id: 'a', surface: () => mountElement() })
     await nextTick()
 
-    registerModal(store, { id: 'b', surface: makeEl })
+    registerModal(store, { id: 'b', surface: () => mountElement() })
     await nextTick()
 
     expect(isReceded('a')).toBe(true)
@@ -66,9 +61,9 @@ describe('useOverlayRecede', () => {
   test('removing the top modal restores the one that becomes top again', async () => {
     const store = useOverlayStore()
     app = mountComposable(useOverlayRecede)
-    registerModal(store, { id: 'a', surface: makeEl })
+    registerModal(store, { id: 'a', surface: () => mountElement() })
     await nextTick()
-    registerModal(store, { id: 'b', surface: makeEl })
+    registerModal(store, { id: 'b', surface: () => mountElement() })
     await nextTick()
 
     store.remove('b')
@@ -82,8 +77,8 @@ describe('useOverlayRecede', () => {
     const store = useOverlayStore()
     app = mountComposable(useOverlayRecede)
 
-    registerModal(store, { id: 'a', surface: makeEl })
-    registerLayer(store, { id: 'pop', surface: makeEl })
+    registerModal(store, { id: 'a', surface: () => mountElement() })
+    registerLayer(store, { id: 'pop', surface: () => mountElement() })
     await nextTick()
 
     expect(isReceded('a')).toBe(false)
@@ -93,10 +88,10 @@ describe('useOverlayRecede', () => {
   test('a light layer is never receded even under a newer modal', async () => {
     const store = useOverlayStore()
     app = mountComposable(useOverlayRecede)
-    registerLayer(store, { id: 'pop', surface: makeEl })
-    registerModal(store, { id: 'a', surface: makeEl })
+    registerLayer(store, { id: 'pop', surface: () => mountElement() })
+    registerModal(store, { id: 'a', surface: () => mountElement() })
     await nextTick()
-    registerModal(store, { id: 'b', surface: makeEl })
+    registerModal(store, { id: 'b', surface: () => mountElement() })
     await nextTick()
 
     expect(isReceded('pop')).toBe(false)
@@ -107,9 +102,9 @@ describe('useOverlayRecede', () => {
     const store = useOverlayStore()
     app = mountComposable(useOverlayRecede)
 
-    registerModal(store, { id: 'a', surface: makeEl })
-    registerModal(store, { id: 'b', surface: makeEl })
-    registerModal(store, { id: 'c', surface: makeEl })
+    registerModal(store, { id: 'a', surface: () => mountElement() })
+    registerModal(store, { id: 'b', surface: () => mountElement() })
+    registerModal(store, { id: 'c', surface: () => mountElement() })
     await nextTick()
 
     expect(isReceded('a')).toBe(true)
@@ -120,8 +115,8 @@ describe('useOverlayRecede', () => {
   test('a receded modal that closes is forgotten', async () => {
     const store = useOverlayStore()
     app = mountComposable(useOverlayRecede)
-    registerModal(store, { id: 'a', surface: makeEl })
-    registerModal(store, { id: 'b', surface: makeEl })
+    registerModal(store, { id: 'a', surface: () => mountElement() })
+    registerModal(store, { id: 'b', surface: () => mountElement() })
     await nextTick()
 
     store.remove('a')
@@ -133,10 +128,10 @@ describe('useOverlayRecede', () => {
   test('a receded modal reads the downgrade marker from its surface', async () => {
     const store = useOverlayStore()
     app = mountComposable(useOverlayRecede)
-    const surface = makeEl()
+    const surface = mountElement()
     surface.style.setProperty('--overlay-downgraded', '1')
     registerModal(store, { id: 'a', surface: () => surface })
-    registerModal(store, { id: 'b', surface: makeEl })
+    registerModal(store, { id: 'b', surface: () => mountElement() })
     await nextTick()
 
     expect(mockRecede).toHaveBeenCalledWith(surface, true)

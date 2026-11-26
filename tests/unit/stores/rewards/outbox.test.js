@@ -3,10 +3,10 @@ import { effectScope } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { useRewardOutbox } from '@/stores/rewards/outbox'
 import { createSessionToken } from '@/stores/rewards/session'
-import { numbered } from '@tests/fixtures/numbered'
+import { buildList } from '@tests/helpers/pluck'
 
 function eventsNamed(count, from = 0) {
-  return numbered(count, from, (n) => ({ id: `e${n}` }))
+  return buildList(count, (n) => ({ id: `e${n}` }), from)
 }
 
 function deferred() {

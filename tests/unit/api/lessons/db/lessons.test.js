@@ -1,4 +1,5 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
+import { buildList } from '@tests/helpers/pluck'
 
 const { fromMock, rangeMock, sentenceTable } = vi.hoisted(() => ({
   fromMock: vi.fn(),
@@ -24,7 +25,7 @@ function query() {
   return chain
 }
 
-const rows = (count) => Array.from({ length: count }, (_, ordinal) => ({ ordinal }))
+const rows = (count) => buildList(count, (ordinal) => ({ ordinal }), 0)
 
 describe('fetchLesson', () => {
   beforeEach(() => {

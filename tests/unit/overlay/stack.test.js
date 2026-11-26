@@ -2,13 +2,8 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/tes
 import { setActivePinia, createPinia } from 'pinia'
 import { useOverlayStore } from '@/overlay/stack'
 import { sessionEvents } from '@/stores/session'
+import { mountElement } from '@tests/fixtures/dom'
 import { makeLayerInit, makeModalInit } from '@tests/fixtures/overlay'
-
-function element(parent = document.body) {
-  const el = document.createElement('div')
-  parent.appendChild(el)
-  return el
-}
 
 let store
 
@@ -123,7 +118,7 @@ describe('overlay stack displacement and host chain', () => {
   test('a light layer opened from inside another keeps it, recording it as host', async () => {
     const host = store.add(makeLayerInit('host'))
     const inner = document.createElement('button')
-    const surface = element()
+    const surface = mountElement()
     surface.appendChild(inner)
     store.setSurface('host', surface)
 
@@ -137,10 +132,10 @@ describe('overlay stack displacement and host chain', () => {
   test('the whole host chain survives while a sibling branch is displaced', async () => {
     const onCloseSibling = vi.fn()
     const a_inner = document.createElement('button')
-    const a_surface = element()
+    const a_surface = mountElement()
     a_surface.appendChild(a_inner)
     const b_inner = document.createElement('button')
-    const b_surface = element()
+    const b_surface = mountElement()
     b_surface.appendChild(b_inner)
     store.add(makeLayerInit('unrelated', { onClose: onCloseSibling }))
     store.add(makeLayerInit('a'))
@@ -157,7 +152,7 @@ describe('overlay stack displacement and host chain', () => {
   })
 
   test('a light layer whose opener sits in no layer has no host', () => {
-    const outside = element()
+    const outside = mountElement()
 
     const layer = store.add(makeLayerInit('pop', { opener: () => outside }))
 
@@ -172,7 +167,7 @@ describe('overlay stack displacement and host chain', () => {
 
   test('a modal inside a light layer does not take it as host', () => {
     const inner = document.createElement('button')
-    const surface = element()
+    const surface = mountElement()
     surface.appendChild(inner)
     store.add(makeLayerInit('pop'))
     store.setSurface('pop', surface)
@@ -186,7 +181,7 @@ describe('overlay stack displacement and host chain', () => {
 describe('overlay stack setSurface', () => {
   test('setSurface records the element and clearing it removes it', () => {
     const layer = store.add(makeLayerInit('a'))
-    const el = element()
+    const el = mountElement()
 
     store.setSurface('a', el)
     expect(layer.surface).toBe(el)
@@ -196,7 +191,7 @@ describe('overlay stack setSurface', () => {
   })
 
   test('setSurface for an unknown id is a no-op', () => {
-    expect(() => store.setSurface('ghost', element())).not.toThrow()
+    expect(() => store.setSurface('ghost', mountElement())).not.toThrow()
   })
 })
 

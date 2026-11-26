@@ -1,6 +1,6 @@
 import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
 import { createApp, nextTick, ref, shallowRef } from 'vue'
-import { numbered } from '@tests/fixtures/numbered'
+import { buildList } from '@tests/helpers/pluck'
 
 const { mockUseMotionStore } = vi.hoisted(() => ({ mockUseMotionStore: vi.fn() }))
 
@@ -39,7 +39,7 @@ function makeScroller() {
 
 // Spreads of ten words each: spread n is keyed by word n * 10.
 function keysFor(count, first = 0) {
-  return numbered(count, first, (n) => n * 10)
+  return buildList(count, (n) => n * 10, first)
 }
 
 function withPageStrip({
