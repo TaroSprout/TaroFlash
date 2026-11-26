@@ -8,6 +8,8 @@ export type Payout = {
   amount: number
 }
 
+export type LandedPayout = Payout & { before: number }
+
 export function parsePayout(raw: unknown): Payout | null {
   if (!isPlainObject(raw)) return null
 
@@ -17,6 +19,14 @@ export function parsePayout(raw: unknown): Payout | null {
   if (!isRuleKey(rule_key) || !isRewardKey(occasion) || !isFiniteNumber(amount)) return null
 
   return { event_id, rule_key, occasion, amount }
+}
+
+export function parseLandedPayout(raw: unknown): LandedPayout | null {
+  const payout = parsePayout(raw)
+
+  if (!payout || !isPlainObject(raw) || !isFiniteNumber(raw.before)) return null
+
+  return { ...payout, before: raw.before }
 }
 
 export function payoutKey({ rule_key, occasion }: Payout): string {

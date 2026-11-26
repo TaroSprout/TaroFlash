@@ -6,10 +6,14 @@ import {
   type RewardEvent
 } from '@shared/rewards/events/index.ts'
 import type { RewardKey } from '@shared/rewards/keys/index.ts'
-import { payoutKey, type Payout } from '@shared/rewards/payouts/index.ts'
+import { payoutKey, type LandedPayout, type Payout } from '@shared/rewards/payouts/index.ts'
 
 export type RewardHistory = BucketedHistory & {
   payouts: readonly Payout[]
+}
+
+export type LandedHistory = BucketedHistory & {
+  payouts: readonly LandedPayout[]
 }
 
 export type PaidPayouts = {
@@ -19,7 +23,7 @@ export type PaidPayouts = {
 
 export type BucketContents = {
   events: RewardEvent[]
-  payouts: Payout[]
+  payouts: LandedPayout[]
 }
 
 export const EMPTY_HISTORY: RewardHistory = { eventsByBucket: {}, payouts: [] }
@@ -49,7 +53,7 @@ export function addEventToHistory(
   return { ...history, eventsByBucket }
 }
 
-export function bucketContents(history: RewardHistory, bucket: RewardKey): BucketContents {
+export function bucketContents(history: LandedHistory, bucket: RewardKey): BucketContents {
   const events = [...eventsIn(history, bucket)]
   const ids = events.map(({ id }) => id)
   const event_ids = new Set(ids)

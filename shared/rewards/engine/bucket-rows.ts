@@ -1,6 +1,6 @@
 import { isPlainObject } from '@shared/guards.ts'
 import { eventsOf, parseEvent, type RewardEvent } from '@shared/rewards/events/index.ts'
-import { parsePayout, payoutKey, type Payout } from '@shared/rewards/payouts/index.ts'
+import { parseLandedPayout, payoutKey, type LandedPayout } from '@shared/rewards/payouts/index.ts'
 
 export type BucketRows = {
   events: readonly unknown[]
@@ -9,7 +9,7 @@ export type BucketRows = {
 
 type Parsed = {
   events: RewardEvent[]
-  payouts: Payout[]
+  payouts: LandedPayout[]
 }
 
 function eventsIn(row: unknown): RewardEvent[] {
@@ -34,10 +34,14 @@ function eventId({ id }: RewardEvent): string {
   return id
 }
 
-function payoutsIn(row: unknown): Payout[] {
-  const payout = parsePayout(row)
+function payoutsIn(row: unknown): LandedPayout[] {
+  const payout = parseLandedPayout(row)
 
   return payout ? [payout] : []
+}
+
+function isLanded(row: unknown): boolean {
+  return parseLandedPayout(row) !== null
 }
 
 export function parseBucket(raw: unknown): BucketRows | null {
@@ -46,6 +50,7 @@ export function parseBucket(raw: unknown): BucketRows | null {
   const { events, payouts } = raw
 
   if (!Array.isArray(events) || !Array.isArray(payouts)) return null
+  if (!payouts.every(isLanded)) return null
 
   return { events, payouts }
 }

@@ -1,5 +1,5 @@
 import { isFiniteNumber, isPlainObject } from '@shared/guards.ts'
-import { parsePayout, type Payout } from '@shared/rewards/payouts/index.ts'
+import { parseLandedPayout, type LandedPayout } from '@shared/rewards/payouts/index.ts'
 
 export type RewardState = {
   balance: number
@@ -10,7 +10,7 @@ export type Outcome = 'recorded' | 'duplicate' | 'skipped'
 
 const OUTCOMES: ReadonlySet<unknown> = new Set<Outcome>(['recorded', 'duplicate', 'skipped'])
 
-export type EventOutcome = { outcome: Outcome; payouts: Payout[] }
+export type EventOutcome = { outcome: Outcome; payouts: LandedPayout[] }
 
 export type ConfirmResponse = {
   state: RewardState
@@ -53,14 +53,14 @@ function parseState(raw: unknown): RewardState | null {
   return { balance, remainder }
 }
 
-function isPayout(payout: Payout | null): payout is Payout {
+function isPayout(payout: LandedPayout | null): payout is LandedPayout {
   return payout !== null
 }
 
-function parsePayouts(raw: unknown): Payout[] | null {
+function parsePayouts(raw: unknown): LandedPayout[] | null {
   if (!Array.isArray(raw)) return null
 
-  const payouts = raw.map(parsePayout)
+  const payouts = raw.map(parseLandedPayout)
 
   return payouts.every(isPayout) ? payouts : null
 }

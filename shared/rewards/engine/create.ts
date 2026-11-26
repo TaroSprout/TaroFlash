@@ -9,7 +9,7 @@ import {
   bucketContents,
   EMPTY_HISTORY,
   type BucketContents,
-  type RewardHistory
+  type LandedHistory
 } from './history.ts'
 
 export function createEngine(engineRules: readonly EngineRule[]) {
@@ -26,12 +26,12 @@ export function createEngine(engineRules: readonly EngineRule[]) {
     return addNewEvent(result, { ...withBuckets, ...paid })
   }
 
-  function buildHistory(rows: BucketRows): RewardHistory {
+  function buildHistory(rows: BucketRows): LandedHistory {
     const { events, payouts } = parseBucketRows(rows)
     const eventsWithBuckets = events.map(rules.assignBuckets)
     const history = eventsWithBuckets.reduce(addEventToHistory, EMPTY_HISTORY)
 
-    return addUnpaidPayouts(history, payouts).history
+    return { ...history, payouts }
   }
 
   function applyBatch(rows: BucketRows, { events, skipped }: Batch): BatchResult {
