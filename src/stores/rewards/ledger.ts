@@ -104,6 +104,14 @@ export function withReported(
   return { ...snapshot, predicted: { events, payouts: [...predicted.payouts, ...payouts] } }
 }
 
+export function withUnpredicted(snapshot: RewardSnapshot, event: RewardEvent): RewardSnapshot {
+  const payouts = predict(snapshot, event)
+
+  if (!payouts) return snapshot
+
+  return withReported(snapshot, event, [])
+}
+
 export function unsentEvents(snapshot: RewardSnapshot): RewardEvent[] {
   return [...snapshot.predicted.events]
 }

@@ -21,6 +21,17 @@ type QueuedReport = {
   signal: AbortSignal
 }
 
+const PREDICT_BEFORE_SIGN_OUT_MS = 1_000
+
+function settledWithin(work: Promise<void>, wait_ms: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const cap = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, wait_ms)
+  })
+
+  return Promise.race([work, cap]).finally(() => clearTimeout(timer))
+}
+
 export const useRewardStore = defineStore('rewards', () => {
   const session = useSessionStore()
   const token = createSessionToken()
@@ -42,11 +53,12 @@ export const useRewardStore = defineStore('rewards', () => {
   const earned = createEventHook<Payout>()
 
   let reports: Promise<void> = Promise.resolve()
+  let queue = new Set<QueuedReport>()
 
   const shown = computed(() => ledger.shownState(snapshot.value, confirm.state.value))
 
   const removeResetHandler = sessionEvents.reset.on(reset)
-  const removeSigningOutHandler = sessionEvents.signingOut.on(outbox.drain)
+  const removeSigningOutHandler = sessionEvents.signingOut.on(sendBeforeSignOut)
 
   onScopeDispose(removeResetHandler)
   onScopeDispose(removeSigningOutHandler)
@@ -58,6 +70,7 @@ export const useRewardStore = defineStore('rewards', () => {
     const queued = { event: canonical, signal: token.signal() }
     const next = reports.then(() => accept(queued))
 
+    queue.add(queued)
     reports = next.catch(settled)
 
     return next
@@ -73,16 +86,20 @@ export const useRewardStore = defineStore('rewards', () => {
     return ledger.bucketView(snapshot.value, bucket)
   }
 
-  async function accept({ event, signal }: QueuedReport): Promise<void> {
+  async function accept(queued: QueuedReport): Promise<void> {
+    const { event, signal } = queued
+
     if (signal.aborted) return
 
     const buckets = bucketsFor([event])
 
     await loader.ensure(buckets)
 
+    if (signal.aborted || !queue.delete(queued)) return
+
     const predicted = ledger.predict(snapshot.value, event)
 
-    if (signal.aborted || !predicted) return
+    if (!predicted) return
 
     snapshot.value = ledger.withReported(snapshot.value, event, predicted)
 
@@ -91,9 +108,28 @@ export const useRewardStore = defineStore('rewards', () => {
     void outbox.flush()
   }
 
+  async function sendBeforeSignOut(): Promise<void> {
+    await settledWithin(reports, PREDICT_BEFORE_SIGN_OUT_MS)
+
+    acceptUnpredicted()
+
+    await outbox.drain()
+  }
+
+  function acceptUnpredicted(): void {
+    const waiting = [...queue]
+
+    queue.clear()
+    snapshot.value = waiting.reduce(
+      (next, { event }) => ledger.withUnpredicted(next, event),
+      snapshot.value
+    )
+  }
+
   function reset(): void {
     token.renew()
     reports = Promise.resolve()
+    queue = new Set()
     snapshot.value = ledger.EMPTY_SNAPSHOT
     loader.reset()
     outbox.reset()
