@@ -18,24 +18,20 @@ function eventsIn(row: unknown): RewardEvent[] {
   return eventsOf(parsed)
 }
 
-function uniqueById(events: readonly RewardEvent[]): RewardEvent[] {
-  const byId = new Map<string, RewardEvent>()
+function uniqueBy<Row>(rows: readonly Row[], keyOf: (row: Row) => string): Row[] {
+  const byKey = new Map<string, Row>()
 
-  for (const event of events) if (!byId.has(event.id)) byId.set(event.id, event)
+  for (const row of rows) {
+    const key = keyOf(row)
 
-  return [...byId.values()]
-}
-
-function uniqueByKey(payouts: readonly Payout[]): Payout[] {
-  const byKey = new Map<string, Payout>()
-
-  for (const payout of payouts) {
-    const key = payoutKey(payout)
-
-    if (!byKey.has(key)) byKey.set(key, payout)
+    if (!byKey.has(key)) byKey.set(key, row)
   }
 
   return [...byKey.values()]
+}
+
+function eventId({ id }: RewardEvent): string {
+  return id
 }
 
 function payoutsIn(row: unknown): Payout[] {
@@ -58,5 +54,5 @@ export function parseBucketRows({ events, payouts }: BucketRows): Parsed {
   const parsed = events.flatMap(eventsIn)
   const paid = payouts.flatMap(payoutsIn)
 
-  return { events: uniqueById(parsed), payouts: uniqueByKey(paid) }
+  return { events: uniqueBy(parsed, eventId), payouts: uniqueBy(paid, payoutKey) }
 }
