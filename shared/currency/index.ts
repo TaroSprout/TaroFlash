@@ -15,3 +15,11 @@ export function addPaperclips({ balance, remainder }: Balance, amount: number): 
 
   return { balance: balance + carried, remainder: total - carried * PAPERCLIP }
 }
+
+export function totalOf({ balance, remainder }: Balance): number {
+  return balance * PAPERCLIP + remainder
+}
+
+export function clipsCrossed(before: number, amount: number): number {
+  return Math.floor((before + amount) / PAPERCLIP) - Math.floor(before / PAPERCLIP)
+}
