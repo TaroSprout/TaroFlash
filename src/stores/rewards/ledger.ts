@@ -56,6 +56,19 @@ export function isLoaded(snapshot: RewardSnapshot, bucket: RewardKey): boolean {
   return snapshot.loaded.has(bucket)
 }
 
+function withoutEvent({ events, payouts }: PredictedRows, event_id: string): PredictedRows {
+  return {
+    events: events.filter(({ id }) => id !== event_id),
+    payouts: payouts.filter((payout) => payout.event_id !== event_id)
+  }
+}
+
+function withoutHeld(predicted: PredictedRows, confirmed: BucketRows): PredictedRows {
+  const { duplicates } = applyBatch(confirmed, { events: [...predicted.events], skipped: [] })
+
+  return duplicates.reduce(withoutEvent, predicted)
+}
+
 export function withBucket(
   snapshot: RewardSnapshot,
   bucket: RewardKey,
@@ -63,8 +76,9 @@ export function withBucket(
 ): RewardSnapshot {
   const loaded = new Set(snapshot.loaded).add(bucket)
   const confirmed = joined(snapshot.confirmed, rows)
+  const predicted = withoutHeld(snapshot.predicted, confirmed)
 
-  return { ...snapshot, loaded, confirmed }
+  return { loaded, confirmed, predicted }
 }
 
 export function predict(snapshot: RewardSnapshot, event: RewardEvent): Payout[] | undefined {
@@ -92,13 +106,6 @@ export function withReported(
 
 export function unsentEvents(snapshot: RewardSnapshot): RewardEvent[] {
   return [...snapshot.predicted.events]
-}
-
-function withoutEvent({ events, payouts }: PredictedRows, event_id: string): PredictedRows {
-  return {
-    events: events.filter(({ id }) => id !== event_id),
-    payouts: payouts.filter((payout) => payout.event_id !== event_id)
-  }
 }
 
 function withAccepted(
