@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { createApp, reactive } from 'vue'
-import { createPinia, setActivePinia } from 'pinia'
+import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada } from '@pinia/colada'
 import { flushPromises } from '@vue/test-utils'
 import { E1, E2, E3, ev, passedRow, rated } from '../../shared/rewards/fixtures.js'
@@ -78,8 +78,7 @@ describe('useRewardStore', () => {
   let earned
 
   function start() {
-    const pinia = createPinia()
-    setActivePinia(pinia)
+    const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
     app = createApp({ setup: () => () => null })
     app.use(pinia)
     app.use(PiniaColada)
@@ -204,6 +203,30 @@ describe('useRewardStore', () => {
       expect(earned).toHaveBeenCalledOnce()
     })
 
+    test('a malformed reply keeps the event pending and retries once after the backoff', async () => {
+      await settle()
+      confirmRewardEventsMock.mockReset().mockImplementation(async () => {
+        throw new Error('malformed_response')
+      })
+
+      await store.report(ev(rated(E1, 'c1')))
+      await settle()
+
+      expect(confirmRewardEventsMock).toHaveBeenCalledTimes(1)
+      expect(store.read(S1).payouts).toEqual([{ ...passedRow(E1, 'c1'), confirmed: false }])
+      expect(store.shown).toEqual({ balance: 5, remainder: 100 })
+
+      await vi.advanceTimersByTimeAsync(1_999)
+      await settle()
+      expect(confirmRewardEventsMock).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(1)
+      await settle()
+      expect(confirmRewardEventsMock).toHaveBeenCalledTimes(2)
+      expect(confirmRewardEventsMock.mock.calls[1][0].map(({ id }) => id)).toEqual([E1])
+      expect(store.read(S1).payouts).toEqual([{ ...passedRow(E1, 'c1'), confirmed: false }])
+    })
+
     test('a confirmed event shows as confirmed in its bucket', async () => {
       await store.report(ev(rated(E1, 'c1')))
       await settle()
@@ -240,6 +263,26 @@ describe('useRewardStore', () => {
 
       expect(fetchRewardBucketMock).toHaveBeenCalledOnce()
       expect(fetchRewardBucketMock).toHaveBeenCalledWith(S1)
+    })
+
+    test('adopting a bucket that holds a still-predicted event signals nothing more', async () => {
+      await settle()
+      confirmRewardEventsMock.mockReturnValue(new Promise(() => {}))
+      await store.report(ev(rated(E1, 'c1')))
+      expect(earned).toHaveBeenCalledOnce()
+      fetchRewardBucketMock.mockResolvedValue({
+        events: [rated(E1, 'c1')],
+        payouts: [passedRow(E1, 'c1')]
+      })
+
+      await store.preload('session:other')
+
+      expect(earned).toHaveBeenCalledOnce()
+      expect(store.read(S1)).toEqual({
+        events: [expect.objectContaining({ id: E1 })],
+        payouts: [{ ...passedRow(E1, 'c1'), confirmed: true }]
+      })
+      expect(store.shown).toEqual({ balance: 4, remainder: 900 })
     })
 
     test('preload does nothing when signed out', async () => {

@@ -24,6 +24,7 @@ import {
 import logger from '@/utils/logger'
 
 beforeEach(() => {
+  logger.error.mockClear()
   mocks.rpc.mockReset()
   mocks.single.mockReset()
   mocks.invoke.mockReset()
@@ -102,7 +103,10 @@ describe('fetchRewardBucket', () => {
 
 describe('confirmRewardEvents', () => {
   test('posts the events to the confirm function and resolves with its response', async () => {
-    const response = { state: { balance: 1, remainder: 0 }, events: {} }
+    const response = {
+      state: { balance: 1, remainder: 0 },
+      events: { e1: { outcome: 'recorded', payouts: [] } }
+    }
     mocks.invoke.mockResolvedValueOnce({ data: response, error: null })
 
     await expect(confirmRewardEvents([{ id: 'e1' }])).resolves.toEqual(response)
@@ -119,9 +123,21 @@ describe('confirmRewardEvents', () => {
     expect(logger.error).toHaveBeenCalledWith('confirm-reward-events failed: refused')
   })
 
-  test('throws when the function returns no data', async () => {
+  test('throws malformed_response and logs when the function returns no data', async () => {
     mocks.invoke.mockResolvedValueOnce({ data: null, error: null })
 
-    await expect(confirmRewardEvents([])).rejects.toThrow('no_data')
+    await expect(confirmRewardEvents([])).rejects.toThrow('malformed_response')
+    expect(logger.error).toHaveBeenCalledWith('confirm-reward-events returned a malformed response')
+  })
+
+  test('throws malformed_response and logs when the reply omits a sent id', async () => {
+    mocks.invoke.mockResolvedValueOnce({
+      data: { state: { balance: 1, remainder: 0 }, events: {} },
+      error: null
+    })
+
+    await expect(confirmRewardEvents([{ id: 'e1' }])).rejects.toThrow('malformed_response')
+    expect(logger.error).toHaveBeenCalledOnce()
+    expect(logger.error).toHaveBeenCalledWith('confirm-reward-events returned a malformed response')
   })
 })

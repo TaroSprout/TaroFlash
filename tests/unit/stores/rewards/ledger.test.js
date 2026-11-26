@@ -41,6 +41,42 @@ describe('withBucket and isLoaded', () => {
   })
 })
 
+describe('withBucket adopting rows that hold a predicted event', () => {
+  const HELD = { events: [rated(E1, 'c1')], payouts: [passedRow(E1, 'c1')] }
+
+  test('drops the event from the unsent list and its predictions', () => {
+    const snapshot = reported(loaded(), rated(E1, 'c1'))
+
+    const next = withBucket(snapshot, 'session:other', HELD)
+
+    expect(unsentEvents(next)).toEqual([])
+    expect(shownState(next, { balance: 4, remainder: 900 })).toEqual({ balance: 4, remainder: 900 })
+  })
+
+  test('lists the event and its payout once, as confirmed', () => {
+    const snapshot = reported(loaded(), rated(E1, 'c1'))
+
+    const view = bucketView(withBucket(snapshot, 'session:other', HELD), S1)
+
+    expect(view.events.map(({ id }) => id)).toEqual([E1])
+    expect(view.payouts).toEqual([{ ...passedRow(E1, 'c1'), confirmed: true }])
+  })
+
+  test('keeps other predicted events', () => {
+    let snapshot = loaded()
+    snapshot = reported(snapshot, rated(E1, 'c1'))
+    snapshot = reported(snapshot, rated(E2, 'c2'))
+
+    const next = withBucket(snapshot, 'session:other', HELD)
+
+    expect(unsentEvents(next).map(({ id }) => id)).toEqual([E2])
+    expect(bucketView(next, S1).payouts).toEqual([
+      { ...passedRow(E1, 'c1'), confirmed: true },
+      { ...passedRow(E2, 'c2'), confirmed: false }
+    ])
+  })
+})
+
 describe('predict', () => {
   test('predicts the payouts a new event earns once its bucket is loaded', () => {
     const payouts = predict(loaded(), ev(rated(E1, 'c1')))
@@ -139,12 +175,47 @@ describe('withConfirmed', () => {
     ])
   })
 
-  test('an event the response does not mention stays predicted', () => {
+  test('a sent event the response does not mention stays pending with its predicted payouts', () => {
     const snapshot = reported(loaded(), rated(E1, 'c1'))
 
     const next = withConfirmed(snapshot, unsentEvents(snapshot), response({}))
 
     expect(unsentEvents(next).map(({ id }) => id)).toEqual([E1])
+    expect(bucketView(next, S1)).toEqual(bucketView(snapshot, S1))
+    expect(bucketView(next, S1).payouts).toEqual([{ ...passedRow(E1, 'c1'), confirmed: false }])
+  })
+
+  test('an omitted event stays pending while a mentioned one settles normally', () => {
+    let snapshot = loaded()
+    snapshot = reported(snapshot, rated(E1, 'c1'))
+    snapshot = reported(snapshot, rated(E2, 'c2'))
+
+    const next = withConfirmed(
+      snapshot,
+      unsentEvents(snapshot),
+      response({ [E2]: { outcome: 'recorded', payouts: [passedRow(E2, 'c2')] } })
+    )
+    const view = bucketView(next, S1)
+
+    expect(unsentEvents(next).map(({ id }) => id)).toEqual([E1])
+    expect(view.payouts).toEqual([
+      { ...passedRow(E2, 'c2'), confirmed: true },
+      { ...passedRow(E1, 'c1'), confirmed: false }
+    ])
+  })
+
+  test('an event not among those sent stays predicted while a sent one settles', () => {
+    let snapshot = loaded()
+    snapshot = reported(snapshot, rated(E1, 'c1'))
+    snapshot = reported(snapshot, rated(E2, 'c2'))
+
+    const next = withConfirmed(
+      snapshot,
+      unsentEvents(snapshot).slice(0, 1),
+      response({ [E1]: { outcome: 'skipped', payouts: [] } })
+    )
+
+    expect(unsentEvents(next).map(({ id }) => id)).toEqual([E2])
   })
 
   test('an outcome for an event no longer predicted changes nothing', () => {

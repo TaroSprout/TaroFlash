@@ -201,8 +201,8 @@ describe('useRewardOutbox', () => {
     await outbox.flush()
 
     const flushing = outbox.flush()
-    await vi.advanceTimersByTimeAsync(2_000)
     expect(send).toHaveBeenCalledTimes(2)
+    expect(vi.getTimerCount()).toBe(0)
 
     retry.resolve()
     await flushing
