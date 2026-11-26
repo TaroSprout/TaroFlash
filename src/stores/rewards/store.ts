@@ -16,6 +16,11 @@ import * as ledger from './ledger'
 import { useRewardOutbox } from './outbox'
 import { createSessionToken } from './session'
 
+type QueuedReport = {
+  event: RewardEvent
+  signal: AbortSignal
+}
+
 export const useRewardStore = defineStore('rewards', () => {
   const session = useSessionStore()
   const token = createSessionToken()
@@ -47,8 +52,11 @@ export const useRewardStore = defineStore('rewards', () => {
   onScopeDispose(removeSigningOutHandler)
 
   function report(event: RewardEvent): Promise<void> {
+    if (!session.user?.id) return Promise.resolve()
+
     const canonical = canonicalEvent(event)
-    const next = reports.then(() => accept(canonical))
+    const queued = { event: canonical, signal: token.signal() }
+    const next = reports.then(() => accept(queued))
 
     reports = next.catch(settled)
 
@@ -65,10 +73,9 @@ export const useRewardStore = defineStore('rewards', () => {
     return ledger.bucketView(snapshot.value, bucket)
   }
 
-  async function accept(event: RewardEvent): Promise<void> {
-    if (!session.user?.id) return
+  async function accept({ event, signal }: QueuedReport): Promise<void> {
+    if (signal.aborted) return
 
-    const signal = token.signal()
     const buckets = bucketsFor([event])
 
     await loader.ensure(buckets)
@@ -86,6 +93,7 @@ export const useRewardStore = defineStore('rewards', () => {
 
   function reset(): void {
     token.renew()
+    reports = Promise.resolve()
     snapshot.value = ledger.EMPTY_SNAPSHOT
     loader.reset()
     outbox.reset()
