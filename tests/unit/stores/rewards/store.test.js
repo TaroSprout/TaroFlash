@@ -394,6 +394,59 @@ describe('useRewardStore', () => {
       expect(fetchRewardStateMock).not.toHaveBeenCalled()
     })
 
+    test.each([
+      ['the tab becoming visible', () => document.dispatchEvent(new Event('visibilitychange'))],
+      ['reconnecting', () => window.dispatchEvent(new Event('online'))]
+    ])(
+      'does not refetch on %s while a retry batch is held, and the balance holds',
+      async (_label, trigger) => {
+        await settle()
+        confirmRewardEventsMock.mockRejectedValue(new Error('offline'))
+        await store.report(ev(rated(E1, 'c1')))
+        await settle()
+        await vi.advanceTimersByTimeAsync(13_000)
+        fetchRewardStateMock.mockClear()
+        fetchRewardStateMock.mockResolvedValue({ balance: 99, remainder: 0 })
+
+        trigger()
+        await settle()
+
+        expect(fetchRewardStateMock).not.toHaveBeenCalled()
+        expect(store.shown).toEqual({ balance: 5, remainder: 100 })
+      }
+    )
+
+    test('refreshing resumes once the held retry succeeds', async () => {
+      await settle()
+      confirmRewardEventsMock.mockRejectedValueOnce(new Error('offline'))
+      await store.report(ev(rated(E1, 'c1')))
+      await settle()
+      await vi.advanceTimersByTimeAsync(2_000)
+      await settle()
+      await vi.advanceTimersByTimeAsync(10_000)
+      fetchRewardStateMock.mockClear()
+
+      window.dispatchEvent(new Event('online'))
+      await settle()
+
+      expect(fetchRewardStateMock).toHaveBeenCalled()
+    })
+
+    test('refreshing resumes once a reset drops the held retry', async () => {
+      await settle()
+      confirmRewardEventsMock.mockRejectedValue(new Error('offline'))
+      await store.report(ev(rated(E1, 'c1')))
+      await settle()
+
+      shared.events.reset.emit()
+      await vi.advanceTimersByTimeAsync(10_000)
+      fetchRewardStateMock.mockClear()
+      window.dispatchEvent(new Event('online'))
+      await settle()
+
+      expect(fetchRewardStateMock).toHaveBeenCalled()
+    })
+
     test('refetches after a send fails', async () => {
       await settle()
       await vi.advanceTimersByTimeAsync(10_000)
@@ -481,6 +534,70 @@ describe('useRewardStore', () => {
       expect(done).toHaveBeenCalledOnce()
     })
 
+    test('signing out predicts, signals and sends a report whose bucket loads within a second', async () => {
+      await settle()
+      const bucket = deferred()
+      fetchRewardBucketMock.mockReturnValueOnce(bucket.promise)
+      store.report(ev(rated(E1, 'c1')))
+      await flushPromises()
+      const done = vi.fn()
+
+      shared.events.signingOut.emit().then(done)
+      await vi.advanceTimersByTimeAsync(999)
+      expect(done).not.toHaveBeenCalled()
+
+      bucket.resolve(NO_ROWS)
+      await settle()
+
+      expect(earned).toHaveBeenCalledOnce()
+      expect(earned).toHaveBeenCalledWith(expect.objectContaining({ event_id: E1, amount: 200 }))
+      expect(confirmRewardEventsMock).toHaveBeenCalledOnce()
+      expect(confirmRewardEventsMock.mock.calls[0][0].map(({ id }) => id)).toEqual([E1])
+      expect(done).toHaveBeenCalledOnce()
+    })
+
+    test('signing out sends a report unpredicted when its bucket load hangs, and a late load does not re-add it', async () => {
+      await settle()
+      const bucket = deferred()
+      fetchRewardBucketMock.mockReturnValueOnce(bucket.promise)
+      store.report(ev(rated(E1, 'c1')))
+      await flushPromises()
+      const done = vi.fn()
+
+      shared.events.signingOut.emit().then(done)
+      await vi.advanceTimersByTimeAsync(1_000)
+      await settle()
+
+      expect(confirmRewardEventsMock).toHaveBeenCalledOnce()
+      expect(confirmRewardEventsMock.mock.calls[0][0].map(({ id }) => id)).toEqual([E1])
+      expect(earned).not.toHaveBeenCalled()
+      expect(done).toHaveBeenCalledOnce()
+
+      bucket.resolve(NO_ROWS)
+      await settle()
+
+      expect(earned).not.toHaveBeenCalled()
+      expect(confirmRewardEventsMock).toHaveBeenCalledOnce()
+    })
+
+    test('signing out skips a waiting report whose event is already held', async () => {
+      await settle()
+      const bucket = deferred()
+      fetchRewardBucketMock.mockReturnValueOnce(bucket.promise)
+      store.report(ev(rated(E1, 'c1')))
+      store.report(ev(rated(E1, 'c1')))
+      await flushPromises()
+
+      shared.events.signingOut.emit()
+      await vi.advanceTimersByTimeAsync(1_000)
+      await settle()
+
+      expect(
+        confirmRewardEventsMock.mock.calls.flatMap(([events]) => events.map(({ id }) => id))
+      ).toEqual([E1])
+      expect(earned).not.toHaveBeenCalled()
+    })
+
     test('signing out with nothing unsent resolves without sending', async () => {
       const done = vi.fn()
 
@@ -524,6 +641,46 @@ describe('useRewardStore', () => {
       expect(earned).not.toHaveBeenCalled()
       expect(confirmRewardEventsMock).not.toHaveBeenCalled()
       expect(store.read(S1)).toBeUndefined()
+    })
+
+    test('a report queued behind a bucket load never reaches the next member after sign-out and sign-in', async () => {
+      await settle()
+      const stale = deferred()
+      fetchRewardBucketMock.mockReturnValueOnce(stale.promise)
+      const queued = store.report(ev(rated(E1, 'c1')))
+      await flushPromises()
+
+      shared.events.reset.emit()
+      shared.session.user = { id: 'm2' }
+      stale.resolve(NO_ROWS)
+      await queued
+      await settle()
+
+      expect(earned).not.toHaveBeenCalled()
+      expect(confirmRewardEventsMock).not.toHaveBeenCalled()
+      expect(store.read(S1)).toBeUndefined()
+    })
+
+    test('a report after a reset does not wait on the old queue', async () => {
+      await settle()
+      const stale = deferred()
+      fetchRewardBucketMock.mockReturnValueOnce(stale.promise)
+      store.report(ev(rated(E1, 'c1')))
+      await flushPromises()
+
+      shared.events.reset.emit()
+      shared.session.user = { id: 'm2' }
+      await store.report(ev(rated(E2, 'c2')))
+      await settle()
+
+      expect(earned.mock.calls.map(([payout]) => payout.event_id)).toEqual([E2])
+
+      stale.resolve(NO_ROWS)
+      await settle()
+
+      expect(earned).toHaveBeenCalledOnce()
+      expect(store.read(S1).events.map(({ id }) => id)).toEqual([E2])
+      expect(confirmRewardEventsMock.mock.calls.flatMap(([events]) => events)).toHaveLength(1)
     })
 
     test('a reset while a send is in flight leaves nothing held when it settles', async () => {

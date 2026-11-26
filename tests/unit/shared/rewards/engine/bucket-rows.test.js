@@ -37,6 +37,15 @@ describe('parseBucketRows', () => {
     expect(payouts).toEqual([passedRow(E1)])
   })
 
+  test('keeps the first payout when a rule key and occasion repeat', () => {
+    const { payouts } = parseBucketRows({
+      events: [],
+      payouts: [passedRow(E1, 'c1'), { ...passedRow(E2, 'c1'), amount: 50 }, passedRow(E3, 'c2')]
+    })
+
+    expect(payouts).toEqual([passedRow(E1, 'c1'), passedRow(E3, 'c2')])
+  })
+
   test('is empty for empty rows', () => {
     expect(parseBucketRows({ events: [], payouts: [] })).toEqual({ events: [], payouts: [] })
   })

@@ -225,6 +225,50 @@ describe('useRewardOutbox', () => {
     expect(send).toHaveBeenCalledTimes(1)
   })
 
+  describe('in_doubt', () => {
+    test('is false before any send', () => {
+      build(async () => {})
+
+      expect(outbox.in_doubt.value).toBe(false)
+    })
+
+    test('is true while a failed batch waits to retry', async () => {
+      queue = eventsNamed(1)
+      build(async () => {
+        throw new Error('offline')
+      })
+
+      await outbox.flush()
+
+      expect(outbox.in_doubt.value).toBe(true)
+    })
+
+    test('is false again once the retry succeeds', async () => {
+      queue = eventsNamed(1)
+      build(async (batch) => {
+        if (send.mock.calls.length === 1) throw new Error('offline')
+        confirmed(batch)
+      })
+      await outbox.flush()
+
+      await vi.advanceTimersByTimeAsync(2_000)
+
+      expect(outbox.in_doubt.value).toBe(false)
+    })
+
+    test('is false after a reset', async () => {
+      queue = eventsNamed(1)
+      build(async () => {
+        throw new Error('offline')
+      })
+      await outbox.flush()
+
+      outbox.reset()
+
+      expect(outbox.in_doubt.value).toBe(false)
+    })
+  })
+
   describe('drain', () => {
     test('resolves at once when nothing is unsent', async () => {
       build(async () => {})

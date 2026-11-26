@@ -180,6 +180,16 @@ describe('createEngine().readBucket', () => {
     expect(contents.payouts).toEqual([passedRow(E1, 'c1', 's1')])
   })
 
+  test('returns one payout when a rule key and occasion repeat, the first winning', () => {
+    const engine = createEngine([bucketRule()])
+    const rows = {
+      events: [rated(E1, 'c1', 's1'), rated(E2, 'c1', 's1')],
+      payouts: [passedRow(E1, 'c1', 's1'), { ...passedRow(E2, 'c1', 's1'), amount: 50 }]
+    }
+
+    expect(engine.readBucket(rows, 'session:s1').payouts).toEqual([passedRow(E1, 'c1', 's1')])
+  })
+
   test('is empty for a bucket with no events', () => {
     const engine = createEngine([bucketRule()])
 
