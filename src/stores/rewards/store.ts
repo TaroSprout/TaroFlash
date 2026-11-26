@@ -7,7 +7,7 @@ import {
   type RewardEvent,
   type RewardKey
 } from '@shared/rewards'
-import { fetchRewardBucket } from '@/api/rewards'
+import { useRewardBucketFetch } from '@/api/rewards'
 import { createEventHook, settled } from '@/utils/event-hook'
 import { sessionEvents, useSessionStore } from '@/stores/session'
 import { useBucketLoader } from './buckets'
@@ -26,7 +26,7 @@ export const useRewardStore = defineStore('rewards', () => {
   })
   const loader = useBucketLoader({
     snapshot,
-    fetchBucket: fetchRewardBucket,
+    fetchBucket: useRewardBucketFetch(),
     session: token.signal
   })
   const outbox = useRewardOutbox({
