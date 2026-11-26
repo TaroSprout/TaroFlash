@@ -1,6 +1,6 @@
 import { isPlainObject } from '@shared/guards.ts'
 import { eventsOf, parseEvent, type RewardEvent } from '@shared/rewards/events/index.ts'
-import { parsePayout, type Payout } from '@shared/rewards/payouts/index.ts'
+import { parsePayout, payoutKey, type Payout } from '@shared/rewards/payouts/index.ts'
 
 export type BucketRows = {
   events: readonly unknown[]
@@ -26,6 +26,24 @@ function uniqueById(events: readonly RewardEvent[]): RewardEvent[] {
   return [...byId.values()]
 }
 
+function uniqueByKey(payouts: readonly Payout[]): Payout[] {
+  const byKey = new Map<string, Payout>()
+
+  for (const payout of payouts) {
+    const key = payoutKey(payout)
+
+    if (!byKey.has(key)) byKey.set(key, payout)
+  }
+
+  return [...byKey.values()]
+}
+
+function payoutsIn(row: unknown): Payout[] {
+  const payout = parsePayout(row)
+
+  return payout ? [payout] : []
+}
+
 export function parseBucket(raw: unknown): BucketRows | null {
   if (!isPlainObject(raw)) return null
 
@@ -38,9 +56,7 @@ export function parseBucket(raw: unknown): BucketRows | null {
 
 export function parseBucketRows({ events, payouts }: BucketRows): Parsed {
   const parsed = events.flatMap(eventsIn)
+  const paid = payouts.flatMap(payoutsIn)
 
-  return {
-    events: uniqueById(parsed),
-    payouts: payouts.flatMap((row) => parsePayout(row) ?? [])
-  }
+  return { events: uniqueById(parsed), payouts: uniqueByKey(paid) }
 }
