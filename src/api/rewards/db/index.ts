@@ -2,6 +2,7 @@ import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
 import {
   parseBucket,
+  parseConfirmResponse,
   type BucketRows,
   type ConfirmResponse,
   type RewardEvent,
@@ -56,20 +57,20 @@ export async function fetchRewardBucket(bucket: RewardKey): Promise<BucketRows> 
 
 export async function confirmRewardEvents(events: RewardEvent[]): Promise<ConfirmResponse> {
   const body = { events }
-  const { data, error } = await supabase.functions.invoke<ConfirmResponse>(
-    'confirm-reward-events',
-    { body }
-  )
+  const { data, error } = await supabase.functions.invoke('confirm-reward-events', { body })
 
   if (error) {
     logger.error(`confirm-reward-events failed: ${error.message}`)
     throw error
   }
 
-  if (!data) {
-    logger.error('confirm-reward-events returned no data')
-    throw new Error('no_data')
+  const sent_ids = events.map(({ id }) => id)
+  const response = parseConfirmResponse(data, sent_ids)
+
+  if (!response) {
+    logger.error('confirm-reward-events returned a malformed response')
+    throw new Error('malformed_response')
   }
 
-  return data
+  return response
 }

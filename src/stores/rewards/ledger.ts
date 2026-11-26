@@ -101,7 +101,11 @@ function withoutEvent({ events, payouts }: PredictedRows, event_id: string): Pre
   }
 }
 
-function withAccepted(confirmed: BucketRows, event: RewardEvent, outcome: EventOutcome) {
+function withAccepted(
+  confirmed: BucketRows,
+  event: RewardEvent,
+  outcome: EventOutcome
+): BucketRows {
   if (outcome.outcome === 'skipped') return confirmed
 
   return joined(confirmed, { events: [event], payouts: outcome.payouts })

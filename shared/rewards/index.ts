@@ -22,6 +22,7 @@ export {
   parseBatch,
   buildConfirmResponse,
   MEMBER_INACTIVE,
+  parseConfirmResponse,
   type CommitResult,
   type ConfirmResponse,
   type EventOutcome,
