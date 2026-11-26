@@ -1,4 +1,4 @@
-import { onScopeDispose } from 'vue'
+import { computed, onScopeDispose, shallowRef } from 'vue'
 import { MAX_EVENTS, type RewardEvent } from '@shared/rewards'
 import { createRetryTimer } from '@/utils/retry/backoff'
 
@@ -27,9 +27,12 @@ async function sendBatch(send: Send, batch: RewardEvent[]): Promise<boolean> {
 export function useRewardOutbox({ unsent, send, session }: OutboxOptions) {
   const retry = createRetryTimer(flush)
 
+  const retry_batch = shallowRef<RewardEvent[] | null>(null)
+
   let in_flight: Promise<boolean> | null = null
-  let retry_batch: RewardEvent[] | null = null
   let drained: Array<() => void> = []
+
+  const in_doubt = computed(() => retry_batch.value !== null)
 
   for (const trigger of RETRY_TRIGGERS) window.addEventListener(trigger, retryNow)
 
@@ -53,20 +56,20 @@ export function useRewardOutbox({ unsent, send, session }: OutboxOptions) {
 
   function reset(): void {
     in_flight = null
-    retry_batch = null
+    retry_batch.value = null
     retry.reset()
     release()
   }
 
   async function sendNext(): Promise<boolean> {
     const signal = session()
-    const batch = retry_batch ?? unsent().slice(0, MAX_EVENTS)
+    const batch = retry_batch.value ?? unsent().slice(0, MAX_EVENTS)
     const sent = await sendBatch(send, batch)
 
     if (signal.aborted) return sent
 
     in_flight = null
-    retry_batch = sent ? null : batch
+    retry_batch.value = sent ? null : batch
     settle(sent, batch.length)
 
     return sent
@@ -95,12 +98,12 @@ export function useRewardOutbox({ unsent, send, session }: OutboxOptions) {
   }
 
   function retryNow(): void {
-    if (retry_batch) void flush()
+    if (retry_batch.value) void flush()
   }
 
   function stopListening(): void {
     for (const trigger of RETRY_TRIGGERS) window.removeEventListener(trigger, retryNow)
   }
 
-  return { flush, drain, reset }
+  return { in_doubt, flush, drain, reset }
 }

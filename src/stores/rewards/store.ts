@@ -36,18 +36,19 @@ export const useRewardStore = defineStore('rewards', () => {
   const session = useSessionStore()
   const token = createSessionToken()
   const snapshot = shallowRef<ledger.RewardSnapshot>(ledger.EMPTY_SNAPSHOT)
+  const outbox = useRewardOutbox({
+    unsent: () => ledger.unsentEvents(snapshot.value),
+    send: (batch) => confirm.send(batch),
+    session: token.signal
+  })
   const confirm = useRewardConfirm({
     snapshot,
-    member_id: () => session.user?.id
+    member_id: () => session.user?.id,
+    in_doubt: outbox.in_doubt
   })
   const loader = useBucketLoader({
     snapshot,
     fetchBucket: useRewardBucketFetch(),
-    session: token.signal
-  })
-  const outbox = useRewardOutbox({
-    unsent: () => ledger.unsentEvents(snapshot.value),
-    send: confirm.send,
     session: token.signal
   })
   const earned = createEventHook<Payout>()
