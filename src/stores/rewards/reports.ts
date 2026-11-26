@@ -2,9 +2,10 @@ import type { ShallowRef } from 'vue'
 import {
   bucketsFor,
   canonicalEvent,
-  type Payout,
+  type LandedPayout,
   type RewardEvent,
-  type RewardKey
+  type RewardKey,
+  type RewardState
 } from '@shared/rewards'
 import { settled } from '@/utils/event-hook'
 import * as ledger from './ledger'
@@ -16,9 +17,10 @@ type QueuedReport = {
 
 type ReportQueueOptions = {
   snapshot: ShallowRef<ledger.RewardSnapshot>
+  shown: () => RewardState | undefined
   session: () => AbortSignal
   ensure: (buckets: readonly RewardKey[]) => Promise<void>
-  predicted: (payouts: readonly Payout[]) => void
+  predicted: (event: RewardEvent, payouts: readonly LandedPayout[]) => void
 }
 
 const PREDICT_BEFORE_SIGN_OUT_MS = 1_000
@@ -32,7 +34,13 @@ function settledWithin(work: Promise<void>, wait_ms: number): Promise<void> {
   return Promise.race([work, cap]).finally(() => clearTimeout(timer))
 }
 
-export function useReportQueue({ snapshot, session, ensure, predicted }: ReportQueueOptions) {
+export function useReportQueue({
+  snapshot,
+  shown,
+  session,
+  ensure,
+  predicted
+}: ReportQueueOptions) {
   let reports: Promise<void> = Promise.resolve()
   let queue = new Set<QueuedReport>()
 
@@ -58,13 +66,14 @@ export function useReportQueue({ snapshot, session, ensure, predicted }: ReportQ
 
     if (signal.aborted || !queue.delete(queued)) return
 
-    const payouts = ledger.predict(snapshot.value, event)
+    const state = shown()
+    const payouts = ledger.predict(snapshot.value, event, state)
 
     if (!payouts) return
 
     snapshot.value = ledger.withReported(snapshot.value, event, payouts)
 
-    predicted(payouts)
+    predicted(event, payouts)
   }
 
   async function acceptPending(): Promise<void> {

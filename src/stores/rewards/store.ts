@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, onScopeDispose, shallowRef } from 'vue'
-import type { Payout, RewardEvent, RewardKey } from '@shared/rewards'
+import type { EventType, LandedPayout, PayloadOf, RewardEvent, RewardKey } from '@shared/rewards'
 import { useRewardBucketFetch } from '@/api/rewards'
 import { createEventHook } from '@/utils/event-hook'
 import { sessionEvents, useSessionStore } from '@/stores/session'
@@ -10,6 +10,13 @@ import * as ledger from './ledger'
 import { useRewardOutbox } from './outbox'
 import { useReportQueue } from './reports'
 import { createSessionToken } from './session'
+
+function mintEvent<Type extends EventType>(type: Type, payload: PayloadOf<Type>): RewardEvent {
+  const id = crypto.randomUUID()
+  const occurred_at = new Date().toISOString()
+
+  return { id, type, occurred_at, payload } as RewardEvent
+}
 
 export const useRewardStore = defineStore('rewards', () => {
   const session = useSessionStore()
@@ -27,9 +34,10 @@ export const useRewardStore = defineStore('rewards', () => {
   })
   const fetchBucket = useRewardBucketFetch()
   const loader = useBucketLoader({ snapshot, fetchBucket, session: token.signal })
-  const earned = createEventHook<Payout>()
+  const earned = createEventHook<ledger.EarnedReward>()
   const reports = useReportQueue({
     snapshot,
+    shown: () => shown.value,
     session: token.signal,
     ensure: loader.ensure,
     predicted: announce
@@ -43,8 +51,10 @@ export const useRewardStore = defineStore('rewards', () => {
   onScopeDispose(removeResetHandler)
   onScopeDispose(removeSigningOutHandler)
 
-  function report(event: RewardEvent): Promise<void> {
+  function report<Type extends EventType>(type: Type, payload: PayloadOf<Type>): Promise<void> {
     if (!session.user?.id) return Promise.resolve()
+
+    const event = mintEvent(type, payload)
 
     return reports.enqueue(event)
   }
@@ -59,8 +69,8 @@ export const useRewardStore = defineStore('rewards', () => {
     return ledger.bucketView(snapshot.value, bucket)
   }
 
-  function announce(payouts: readonly Payout[]): void {
-    payouts.forEach(earned.emit)
+  function announce(event: RewardEvent, payouts: readonly LandedPayout[]): void {
+    for (const reward of ledger.earnedRewards(event, payouts)) void earned.emit(reward)
 
     void outbox.flush()
   }

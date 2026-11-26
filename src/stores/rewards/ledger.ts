@@ -1,21 +1,34 @@
-import { addPaperclips } from '@shared/currency'
+import { addPaperclips, clipsCrossed, totalOf } from '@shared/currency'
 import {
   applyBatch,
+  bucketTotals,
   readBucket,
   type BucketRows,
+  type BucketTotals,
   type ConfirmResponse,
   type EventOutcome,
+  type LandedPayout,
   type Payout,
   type RewardEvent,
   type RewardKey,
   type RewardState
 } from '@shared/rewards'
 
-export type SnapshotPayout = Payout & { confirmed: boolean }
+export type SnapshotPayout = LandedPayout & { confirmed: boolean }
+
+export type EarnedReward = Omit<LandedPayout, 'event_id'> & {
+  event: RewardEvent
+  clips: number
+}
 
 type PredictedRows = {
   events: readonly RewardEvent[]
-  payouts: readonly Payout[]
+  payouts: readonly LandedPayout[]
+}
+
+type Landing = {
+  state: RewardState
+  payouts: LandedPayout[]
 }
 
 export type RewardSnapshot = {
@@ -27,6 +40,7 @@ export type RewardSnapshot = {
 export type BucketView = {
   events: RewardEvent[]
   payouts: SnapshotPayout[]
+  totals: BucketTotals
 }
 
 const NO_ROWS = { events: [], payouts: [] }
@@ -37,11 +51,11 @@ export const EMPTY_SNAPSHOT: RewardSnapshot = {
   predicted: NO_ROWS
 }
 
-function confirmedPayout(payout: Payout): SnapshotPayout {
+function confirmedPayout(payout: LandedPayout): SnapshotPayout {
   return { ...payout, confirmed: true }
 }
 
-function predictedPayout(payout: Payout): SnapshotPayout {
+function predictedPayout(payout: LandedPayout): SnapshotPayout {
   return { ...payout, confirmed: false }
 }
 
@@ -81,7 +95,21 @@ export function withBucket(
   return { loaded, confirmed, predicted }
 }
 
-export function predict(snapshot: RewardSnapshot, event: RewardEvent): Payout[] | undefined {
+function landPayout({ state, payouts }: Landing, payout: Payout): Landing {
+  const landed = { ...payout, before: totalOf(state) }
+
+  return { state: addPaperclips(state, payout.amount), payouts: [...payouts, landed] }
+}
+
+function landed(payouts: readonly Payout[], shown: RewardState): LandedPayout[] {
+  return payouts.reduce(landPayout, { state: shown, payouts: [] }).payouts
+}
+
+export function predict(
+  snapshot: RewardSnapshot,
+  event: RewardEvent,
+  shown: RewardState | undefined
+): LandedPayout[] | undefined {
   const rows = joined(snapshot.confirmed, snapshot.predicted)
   const result = applyBatch(rows, { events: [event], skipped: [] })
 
@@ -90,13 +118,34 @@ export function predict(snapshot: RewardSnapshot, event: RewardEvent): Payout[] 
   const buckets = result.bucketsByEvent[event.id] ?? []
   const loaded = buckets.every((bucket) => isLoaded(snapshot, bucket))
 
-  return loaded ? result.newPayouts : []
+  if (!loaded || !shown) return []
+
+  return landed(result.newPayouts, shown)
+}
+
+function earnedBy(event: RewardEvent) {
+  return ({ rule_key, occasion, amount, before }: LandedPayout): EarnedReward[] => {
+    const clips = clipsCrossed(before, amount)
+
+    if (clips <= 0) return []
+
+    return [{ event, rule_key, occasion, amount, before, clips }]
+  }
+}
+
+export function earnedRewards(
+  event: RewardEvent,
+  payouts: readonly LandedPayout[]
+): EarnedReward[] {
+  const earned = earnedBy(event)
+
+  return payouts.flatMap(earned)
 }
 
 export function withReported(
   snapshot: RewardSnapshot,
   event: RewardEvent,
-  payouts: readonly Payout[]
+  payouts: readonly LandedPayout[]
 ): RewardSnapshot {
   const { predicted } = snapshot
   const events = [...predicted.events, event]
@@ -105,7 +154,7 @@ export function withReported(
 }
 
 export function withUnpredicted(snapshot: RewardSnapshot, event: RewardEvent): RewardSnapshot {
-  const payouts = predict(snapshot, event)
+  const payouts = predict(snapshot, event, undefined)
 
   if (!payouts) return snapshot
 
@@ -171,5 +220,9 @@ export function bucketView(snapshot: RewardSnapshot, bucket: RewardKey): BucketV
     ...predicted.payouts.map(predictedPayout)
   ]
 
-  return { events: [...confirmed.events, ...predicted.events], payouts }
+  return {
+    events: [...confirmed.events, ...predicted.events],
+    payouts,
+    totals: bucketTotals(payouts)
+  }
 }
