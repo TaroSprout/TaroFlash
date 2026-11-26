@@ -17,6 +17,7 @@ export function createLoadOnce<Key, Value>(
     const loading: Promise<Value> = start(key).catch((error: unknown) =>
       forget(key, loading, error)
     )
+
     pending.set(key, loading)
 
     return loading
