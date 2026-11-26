@@ -5,7 +5,7 @@ export type EventHook<Payload = void> = {
   emit: (payload: Payload) => Promise<void>
 }
 
-function settled(): void {}
+export function settled(): void {}
 
 export function createEventHook<Payload = void>(): EventHook<Payload> {
   const handlers = new Set<EventHandler<Payload>>()

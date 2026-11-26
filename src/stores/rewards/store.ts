@@ -8,15 +8,13 @@ import {
   type RewardKey
 } from '@shared/rewards'
 import { fetchRewardBucket } from '@/api/rewards'
-import { createEventHook } from '@/utils/event-hook'
+import { createEventHook, settled } from '@/utils/event-hook'
 import { sessionEvents, useSessionStore } from '@/stores/session'
 import { useBucketLoader } from './buckets'
 import { useRewardConfirm } from './confirm'
 import * as ledger from './ledger'
 import { useRewardOutbox } from './outbox'
 import { createSessionToken } from './session'
-
-function settled(): void {}
 
 export const useRewardStore = defineStore('rewards', () => {
   const session = useSessionStore()
