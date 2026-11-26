@@ -70,6 +70,7 @@ export const useRewardStore = defineStore('rewards', () => {
 
     const signal = token.signal()
     const buckets = bucketsFor([event])
+
     await loader.ensure(buckets)
 
     const predicted = ledger.predict(snapshot.value, event)
@@ -77,6 +78,7 @@ export const useRewardStore = defineStore('rewards', () => {
     if (signal.aborted || !predicted) return
 
     snapshot.value = ledger.withReported(snapshot.value, event, predicted)
+
     predicted.forEach(earned.emit)
 
     void outbox.flush()
