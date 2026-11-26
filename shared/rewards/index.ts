@@ -1,12 +1,21 @@
 export {
   applyBatch,
   bucketsFor,
+  bucketTotals,
   parseBucket,
   readBucket,
   type BatchResult,
-  type BucketRows
+  type BucketRows,
+  type BucketTotals,
+  type RuleTotal
 } from '@shared/rewards/engine/index.ts'
-export type { Batch, EventOf, EventType, RewardEvent } from '@shared/rewards/events/index.ts'
+export type {
+  Batch,
+  EventOf,
+  EventType,
+  PayloadOf,
+  RewardEvent
+} from '@shared/rewards/events/index.ts'
 export {
   id,
   key,
@@ -15,7 +24,8 @@ export {
   type RewardKey,
   type RuleKey
 } from '@shared/rewards/keys/index.ts'
-export type { Payout } from '@shared/rewards/payouts/index.ts'
+export type { LandedPayout, Payout } from '@shared/rewards/payouts/index.ts'
+export { studyBucket } from '@shared/rewards/rules/index.ts'
 export {
   canonicalEvent,
   MAX_EVENTS,

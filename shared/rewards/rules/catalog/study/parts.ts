@@ -1,5 +1,5 @@
 import { firstPer, type EventOf, type RewardEvent } from '@shared/rewards/events/index.ts'
-import { key, type Id, type Key } from '@shared/rewards/keys/index.ts'
+import { id, key, type Id, type Key } from '@shared/rewards/keys/index.ts'
 
 type InSession = { session_id: Id<'session'> }
 
@@ -19,4 +19,10 @@ export function firstPasses(chronological: readonly RewardEvent[]): EventOf<'car
 
 export function sessionBucket({ session_id }: InSession): Key<'session'> {
   return key('session', { session: session_id })
+}
+
+export function studyBucket(session_id: string): Key<'session'> {
+  const session = id('session', session_id)
+
+  return key('session', { session })
 }
