@@ -1,4 +1,4 @@
-import { wholePaperclips } from '@shared/rewards/payouts/index.ts'
+import { wholePaperclips } from '@shared/currency/index.ts'
 import { isEvent, type EventOf } from '@shared/rewards/events/index.ts'
 import { key } from '@shared/rewards/keys/index.ts'
 import { defineRule, type Award } from '@shared/rewards/rules/rule.ts'

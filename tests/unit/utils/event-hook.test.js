@@ -1,4 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
+import { flushPromises } from '@vue/test-utils'
 import { createEventHook } from '@/utils/event-hook'
 
 describe('createEventHook', () => {
@@ -92,5 +93,60 @@ describe('createEventHook', () => {
 
   test('emitting with no handlers does nothing', () => {
     expect(() => createEventHook().emit()).not.toThrow()
+  })
+
+  test('emit settles only once every handler has settled', async () => {
+    const hook = createEventHook()
+    let release
+    const slow = new Promise((resolve) => {
+      release = resolve
+    })
+    const done = vi.fn()
+    hook.on(() => slow)
+    hook.on(() => undefined)
+
+    hook.emit().then(done)
+    await flushPromises()
+    expect(done).not.toHaveBeenCalled()
+
+    release()
+    await flushPromises()
+    expect(done).toHaveBeenCalledOnce()
+  })
+
+  test('emit still settles when a handler returns a rejected promise', async () => {
+    const hook = createEventHook()
+    hook.on(() => Promise.reject(new Error('nope')))
+
+    await expect(hook.emit()).resolves.toBeUndefined()
+  })
+
+  test('emit settles at once when handlers return nothing', async () => {
+    const hook = createEventHook()
+    hook.on(vi.fn())
+
+    await expect(hook.emit()).resolves.toBeUndefined()
+  })
+
+  test('a handler that throws synchronously still throws out of emit', () => {
+    const hook = createEventHook()
+    hook.on(() => {
+      throw new Error('sync')
+    })
+
+    expect(() => hook.emit()).toThrow('sync')
+  })
+
+  test('passes the payload to every handler', () => {
+    const hook = createEventHook()
+    const first = vi.fn()
+    const second = vi.fn()
+    hook.on(first)
+    hook.on(second)
+
+    hook.emit({ id: 1 })
+
+    expect(first).toHaveBeenCalledWith({ id: 1 })
+    expect(second).toHaveBeenCalledWith({ id: 1 })
   })
 })

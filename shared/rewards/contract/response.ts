@@ -1,4 +1,5 @@
-import type { Payout } from '@shared/rewards/payouts/index.ts'
+import { isFiniteNumber, isPlainObject } from '@shared/guards.ts'
+import { parsePayout, type Payout } from '@shared/rewards/payouts/index.ts'
 
 export type RewardState = {
   balance: number
@@ -6,6 +7,8 @@ export type RewardState = {
 }
 
 export type Outcome = 'recorded' | 'duplicate' | 'skipped'
+
+const OUTCOMES: ReadonlySet<unknown> = new Set<Outcome>(['recorded', 'duplicate', 'skipped'])
 
 export type EventOutcome = { outcome: Outcome; payouts: Payout[] }
 
@@ -34,4 +37,68 @@ export function buildConfirmResponse(
   const outcomes: Record<string, EventOutcome> = Object.fromEntries(entries)
 
   return { state: { balance, remainder }, events: { ...outcomes, ...events } }
+}
+
+function isOutcome(value: unknown): value is Outcome {
+  return OUTCOMES.has(value)
+}
+
+function parseState(raw: unknown): RewardState | null {
+  if (!isPlainObject(raw)) return null
+
+  const { balance, remainder } = raw
+
+  if (!isFiniteNumber(balance) || !isFiniteNumber(remainder)) return null
+
+  return { balance, remainder }
+}
+
+function isPayout(payout: Payout | null): payout is Payout {
+  return payout !== null
+}
+
+function parsePayouts(raw: unknown): Payout[] | null {
+  if (!Array.isArray(raw)) return null
+
+  const payouts = raw.map(parsePayout)
+
+  return payouts.every(isPayout) ? payouts : null
+}
+
+function parseOutcome(raw: unknown): EventOutcome | null {
+  if (!isPlainObject(raw) || !isOutcome(raw.outcome)) return null
+
+  const payouts = parsePayouts(raw.payouts)
+
+  return payouts ? { outcome: raw.outcome, payouts } : null
+}
+
+type OutcomeEntry = [string, EventOutcome | null]
+
+function isParsedEntry(entry: OutcomeEntry): entry is [string, EventOutcome] {
+  return entry[1] !== null
+}
+
+function parseOutcomes(raw: unknown): Record<string, EventOutcome> | null {
+  if (!isPlainObject(raw)) return null
+
+  const entries = Object.entries(raw).map(([id, value]): OutcomeEntry => [id, parseOutcome(value)])
+
+  return entries.every(isParsedEntry) ? Object.fromEntries(entries) : null
+}
+
+export function parseConfirmResponse(
+  raw: unknown,
+  sent_ids: readonly string[]
+): ConfirmResponse | null {
+  if (!isPlainObject(raw)) return null
+
+  const state = parseState(raw.state)
+  const events = parseOutcomes(raw.events)
+
+  if (!state || !events) return null
+
+  const covered = sent_ids.every((id) => Object.hasOwn(events, id))
+
+  return covered ? { state, events } : null
 }

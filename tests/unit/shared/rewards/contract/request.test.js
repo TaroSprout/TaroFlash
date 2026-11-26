@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vite-plus/test'
-import { MAX_EVENTS, parseBatch } from '@shared/rewards/contract/request.ts'
+import { canonicalEvent, MAX_EVENTS, parseBatch } from '@shared/rewards/contract/request.ts'
 import { E1, E2, E3, finished, incoming, rated } from '../fixtures.js'
 
 function many(count) {
@@ -74,5 +74,21 @@ describe('parseBatch', () => {
     const batch = parseBatch({ events: [incoming(E3.toUpperCase(), 'bogus', {})] })
 
     expect(batch.skipped).toEqual([E3.toUpperCase()])
+  })
+})
+
+describe('canonicalEvent', () => {
+  test('lowercases the id and leaves the rest of the event', () => {
+    const event = { ...rated(E1, 'c1'), id: E1.toUpperCase() }
+
+    expect(canonicalEvent(event)).toEqual({ ...event, id: E1 })
+  })
+
+  test('does not mutate the event it was given', () => {
+    const event = { ...rated(E1, 'c1'), id: E1.toUpperCase() }
+
+    canonicalEvent(event)
+
+    expect(event.id).toBe(E1.toUpperCase())
   })
 })

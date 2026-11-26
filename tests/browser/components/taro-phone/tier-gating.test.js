@@ -5,6 +5,7 @@ import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import TaroPhoneIndex from '@/components/taro-phone/index.vue'
+import { mountElement } from '@tests/fixtures/dom'
 
 vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
@@ -38,14 +39,6 @@ function mountPhone() {
   return wrapper
 }
 
-/** A bare probe carrying the attribute the component's `<style>` block targets. */
-function mountBlurProbe(state) {
-  const probe = document.createElement('div')
-  probe.dataset.phoneBlur = state
-  document.body.appendChild(probe)
-  return probe
-}
-
 describe('taro-phone [data-phone-blur] tier gating (data-motion)', () => {
   let probes
 
@@ -65,8 +58,8 @@ describe('taro-phone [data-phone-blur] tier gating (data-motion)', () => {
     document.documentElement.setAttribute('data-motion', 'full')
     mountPhone()
 
-    const cleared = mountBlurProbe('false')
-    const built = mountBlurProbe('true')
+    const cleared = mountElement('div', { phoneBlur: 'false' })
+    const built = mountElement('div', { phoneBlur: 'true' })
     probes.push(cleared, built)
 
     const cleared_timing = getComputedStyle(cleared).transitionTimingFunction
@@ -83,7 +76,7 @@ describe('taro-phone [data-phone-blur] tier gating (data-motion)', () => {
       document.documentElement.setAttribute('data-motion', tier)
       mountPhone()
 
-      const built = mountBlurProbe('true')
+      const built = mountElement('div', { phoneBlur: 'true' })
       probes.push(built)
 
       const style = getComputedStyle(built)
@@ -95,7 +88,7 @@ describe('taro-phone [data-phone-blur] tier gating (data-motion)', () => {
     document.documentElement.setAttribute('data-motion', 'full')
     mountPhone()
 
-    const built = mountBlurProbe('true')
+    const built = mountElement('div', { phoneBlur: 'true' })
     probes.push(built)
 
     expect(getComputedStyle(built).transitionProperty).toBe('filter')

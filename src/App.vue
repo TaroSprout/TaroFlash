@@ -14,6 +14,7 @@ import logger from '@/utils/logger'
 import { useThemeStore } from '@/stores/theme'
 import { useMotionStore } from '@/stores/motion'
 import { useMemberStore } from '@/stores/member'
+import { useRewardStore } from '@/stores/rewards'
 import { withMemberPreferencesDefaults } from '@/utils/member/preferences'
 
 const notice = useNoticeStore()
@@ -21,6 +22,7 @@ const session = useSessionStore()
 const theme = useThemeStore()
 const motion = useMotionStore()
 const member = useMemberStore()
+useRewardStore()
 
 // `false` in a production build, so the dynamic import below is dead code Rollup drops from the bundle.
 const PerfOverlay = import.meta.env.DEV

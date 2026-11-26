@@ -51,6 +51,10 @@ vi.mock('@/stores/member', () => ({
   useMemberStore: () => mockMember
 }))
 
+vi.mock('@/stores/rewards', () => ({
+  useRewardStore: () => ({})
+}))
+
 vi.mock('@/sfx/player', () => ({
   default: { setup: mockSetup, setVolumeConfig: vi.fn() }
 }))

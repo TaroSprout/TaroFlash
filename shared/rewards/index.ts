@@ -1,6 +1,8 @@
 export {
   applyBatch,
   bucketsFor,
+  parseBucket,
+  readBucket,
   type BatchResult,
   type BucketRows
 } from '@shared/rewards/engine/index.ts'
@@ -15,10 +17,12 @@ export {
 } from '@shared/rewards/keys/index.ts'
 export type { Payout } from '@shared/rewards/payouts/index.ts'
 export {
+  canonicalEvent,
   MAX_EVENTS,
   parseBatch,
   buildConfirmResponse,
   MEMBER_INACTIVE,
+  parseConfirmResponse,
   type CommitResult,
   type ConfirmResponse,
   type EventOutcome,
