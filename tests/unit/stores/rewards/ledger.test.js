@@ -94,6 +94,22 @@ describe('predict', () => {
     expect(payouts).toEqual([landedRow(E1, 'c1', 's1', 4900)])
   })
 
+  test('steps before by each earlier payout amount when one event pays several unpaid passes', () => {
+    const snapshot = loaded({
+      events: [rated(E1, 'c1'), rated(E2, 'c2')],
+      payouts: []
+    })
+
+    const payouts = predict(snapshot, ev(rated(E3, 'c3')), { balance: 4, remainder: 600 })
+
+    expect(payouts.map(({ occasion }) => occasion)).toEqual([
+      'session:s1:card:c1',
+      'session:s1:card:c2',
+      'session:s1:card:c3'
+    ])
+    expect(payouts.map(({ before }) => before)).toEqual([4600, 4800, 5000])
+  })
+
   test('predicts nothing when the event bucket is not loaded', () => {
     expect(predict(EMPTY_SNAPSHOT, ev(rated(E1, 'c1')), BASE)).toEqual([])
   })

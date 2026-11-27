@@ -464,6 +464,32 @@ describe('useRewardStore', () => {
       expect(store.shown).toEqual({ balance: 9, remainder: 10 })
     })
 
+    test('a state refetch in flight when a send starts cannot overwrite the confirmed state', async () => {
+      await settle()
+      const stale = deferred()
+      fetchRewardStateMock.mockReturnValue(stale.promise)
+      await vi.advanceTimersByTimeAsync(10_000)
+      window.dispatchEvent(new Event('online'))
+      await settle()
+      expect(fetchRewardStateMock).toHaveBeenCalledTimes(2)
+      const send = deferred()
+      confirmRewardEventsMock.mockReturnValue(send.promise)
+
+      await reportCard('c1')
+      stale.resolve({ balance: 99, remainder: 0 })
+      await settle()
+
+      expect(store.shown).toEqual({ balance: 5, remainder: 100 })
+
+      send.resolve({
+        state: { balance: 5, remainder: 400 },
+        events: { [E1]: { outcome: 'recorded', payouts: [landedRow(E1, 'c1', 's1', 4900)] } }
+      })
+      await settle()
+
+      expect(store.shown).toEqual({ balance: 5, remainder: 400 })
+    })
+
     test('does not refetch on reconnect while a send is in flight', async () => {
       await settle()
       confirmRewardEventsMock.mockReturnValue(new Promise(() => {}))
