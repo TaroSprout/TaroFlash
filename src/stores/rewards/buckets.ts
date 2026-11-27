@@ -7,7 +7,8 @@ import {
   type RewardKey
 } from '@shared/rewards'
 import { createLoadOnce } from '@/utils/load-once'
-import { isLoaded, withBucket, type RewardSnapshot } from './ledger'
+import { isLoaded, type RewardSnapshot } from './ledger'
+import { adoptBucket, type Announce } from './settle'
 
 type FetchBucket = (bucket: RewardKey) => Promise<BucketRows>
 
@@ -16,9 +17,16 @@ type BucketLoaderOptions = {
   fetchBucket: FetchBucket
   session: () => AbortSignal
   signedIn: () => boolean
+  announce: Announce
 }
 
-export function useBucketLoader({ snapshot, fetchBucket, session, signedIn }: BucketLoaderOptions) {
+export function useBucketLoader({
+  snapshot,
+  fetchBucket,
+  session,
+  signedIn,
+  announce
+}: BucketLoaderOptions) {
   const loads = createLoadOnce(fetchAndAdopt)
 
   async function ensure(buckets: readonly RewardKey[]): Promise<void> {
@@ -46,7 +54,7 @@ export function useBucketLoader({ snapshot, fetchBucket, session, signedIn }: Bu
   function adopt(signal: AbortSignal, bucket: RewardKey, rows: BucketRows): void {
     if (signal.aborted) return
 
-    snapshot.value = withBucket(snapshot.value, bucket, rows)
+    adoptBucket(snapshot, bucket, rows, announce)
   }
 
   return { ensure, preload, reset: loads.clear }

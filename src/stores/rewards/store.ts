@@ -38,7 +38,8 @@ export const useRewardStore = defineStore('rewards', () => {
     snapshot,
     fetchBucket,
     session: token.signal,
-    signedIn: () => Boolean(session.user?.id)
+    signedIn: () => Boolean(session.user?.id),
+    announce
   })
   const earned = createEventHook<ledger.EarnedReward>()
   const reports = useReportQueue({

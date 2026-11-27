@@ -1,13 +1,14 @@
 import { toValue, type MaybeRefOrGetter, type ShallowRef } from 'vue'
-import type { ConfirmResponse, LandedPayout, RewardEvent } from '@shared/rewards'
+import type { ConfirmResponse, RewardEvent } from '@shared/rewards'
 import { useConfirmRewardEventsMutation, useRewardStateQuery } from '@/api/rewards'
-import { confirmedUnshown, withConfirmed, type RewardSnapshot } from './ledger'
+import type { RewardSnapshot } from './ledger'
+import { confirmSend, type Announce } from './settle'
 
 type RewardConfirmOptions = {
   snapshot: ShallowRef<RewardSnapshot>
   member_id: () => string | undefined
   in_doubt: MaybeRefOrGetter<boolean>
-  announce: (event: RewardEvent, payouts: readonly LandedPayout[]) => void
+  announce: Announce
 }
 
 const SIGNED_OUT = new Error('signed_out')
@@ -42,11 +43,7 @@ export function useRewardConfirm({
   }
 
   function settle(response: ConfirmResponse, events: RewardEvent[]): void {
-    const unshown = confirmedUnshown(snapshot.value, events, response)
-
-    snapshot.value = withConfirmed(snapshot.value, events, response)
-
-    for (const { event, payouts } of unshown) announce(event, payouts)
+    confirmSend(snapshot, events, response, announce)
   }
 
   return { state: state_query.data, load, send }

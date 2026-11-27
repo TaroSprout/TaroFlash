@@ -32,7 +32,7 @@ type PredictedRows = {
   payouts: readonly LandedPayout[]
 }
 
-type UnshownConfirmation = {
+export type UnshownConfirmation = {
   event: RewardEvent
   payouts: readonly LandedPayout[]
 }
