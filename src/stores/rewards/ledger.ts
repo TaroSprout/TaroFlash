@@ -3,7 +3,9 @@ import {
   applyBatch,
   bucketOf,
   bucketTotals,
+  payoutKey,
   readBucket,
+  uniqueBy,
   type BatchResult,
   type BucketFields,
   type BucketRows,
@@ -225,10 +227,8 @@ export function bucketView(snapshot: RewardSnapshot, bucket: RewardKey): BucketV
 
   const confirmed = readBucket(snapshot.confirmed, bucket)
   const predicted = readBucket(snapshot.predicted, bucket)
-  const payouts = [
-    ...confirmed.payouts.map(confirmedPayout),
-    ...predicted.payouts.map(predictedPayout)
-  ]
+  const all = [...confirmed.payouts.map(confirmedPayout), ...predicted.payouts.map(predictedPayout)]
+  const payouts = uniqueBy(all, payoutKey)
 
   return {
     events: [...confirmed.events, ...predicted.events],

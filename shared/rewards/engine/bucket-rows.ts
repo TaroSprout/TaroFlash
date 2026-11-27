@@ -18,7 +18,7 @@ function eventsIn(row: unknown): RewardEvent[] {
   return eventsOf(parsed)
 }
 
-function uniqueBy<Row>(rows: readonly Row[], keyOf: (row: Row) => string): Row[] {
+export function uniqueBy<Row>(rows: readonly Row[], keyOf: (row: Row) => string): Row[] {
   const byKey = new Map<string, Row>()
 
   for (const row of rows) {

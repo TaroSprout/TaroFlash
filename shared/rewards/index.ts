@@ -4,6 +4,7 @@ export {
   bucketTotals,
   parseBucket,
   readBucket,
+  uniqueBy,
   type BatchResult,
   type BucketRows,
   type BucketTotals,
@@ -24,7 +25,7 @@ export {
   type RewardKey,
   type RuleKey
 } from '@shared/rewards/keys/index.ts'
-export type { LandedPayout, Payout } from '@shared/rewards/payouts/index.ts'
+export { payoutKey, type LandedPayout, type Payout } from '@shared/rewards/payouts/index.ts'
 export { bucketOf, type BucketFields } from '@shared/rewards/rules/index.ts'
 export {
   canonicalEvent,
