@@ -347,7 +347,11 @@ describe('eventBucketView', () => {
       events: { [E1]: { outcome: 'recorded', payouts: [landedRow(E1, 'c1', 's1', 4900)] } }
     })
 
-    expect(eventBucketView(next, 'card.rated', { session_id: 's1' }).totals).toEqual(before)
+    const view = eventBucketView(next, 'card.rated', { session_id: 's1' })
+
+    expect(view.totals).toEqual(before)
+    expect(unsentEvents(next)).toEqual([])
+    expect(view.payouts).toEqual([{ ...landedRow(E1, 'c1', 's1', 4900), confirmed: true }])
   })
 })
 

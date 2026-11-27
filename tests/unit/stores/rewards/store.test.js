@@ -174,11 +174,13 @@ describe('useRewardStore', () => {
       expect(readS1().totals).toEqual({ 'study.card_passed': { amount: 200, clips: 0 } })
     })
 
-    test('sends the reported event to the server', async () => {
-      await reportCard('c1')
+    test('sends every event reported together to the server', async () => {
+      await Promise.all([reportCard('c1'), reportCard('c2')])
       await settle()
 
-      expect(confirmRewardEventsMock.mock.calls[0][0].map(({ id }) => id)).toEqual([E1])
+      expect(
+        confirmRewardEventsMock.mock.calls.flatMap(([events]) => events.map(({ id }) => id))
+      ).toEqual([E1, E2])
     })
 
     test('does nothing when signed out', async () => {
