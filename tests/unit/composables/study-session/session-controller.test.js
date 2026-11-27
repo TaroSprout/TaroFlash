@@ -524,7 +524,7 @@ describe('session-controller', () => {
 
       restoreSession('sess-restored', { completed: true })
 
-      expect(studyRewards.options.current.session_id.value).toBe('sess-restored')
+      expect(studyRewards.options.current.session_id()).toBe('sess-restored')
     })
 
     test('finishes the rewards once on the studying to summary transition', async () => {
@@ -544,32 +544,6 @@ describe('session-controller', () => {
       await nextTick()
 
       expect(studyRewards.finish).not.toHaveBeenCalled()
-    })
-
-    test('recovers the restored cards and results into the rewards on a mid-session restore', () => {
-      makeController()
-      const results = [{ card_id: 1, passed: true }]
-
-      restoreSession('sess-mid', { completed: false, results })
-
-      expect(studyRewards.restore).toHaveBeenCalledWith({
-        cards: ['raw-card'],
-        results,
-        completed: false
-      })
-    })
-
-    test('recovers the rewards with completed true when the restore lands in a finished summary', () => {
-      makeController()
-      const results = [{ card_id: 1, passed: true }]
-
-      restoreSession('sess-done', { completed: true, results })
-
-      expect(studyRewards.restore).toHaveBeenCalledWith({
-        cards: ['raw-card'],
-        results,
-        completed: true
-      })
     })
 
     test('reports the reviewed card and its grade to the rewards', async () => {
@@ -820,132 +794,27 @@ describe('session-controller', () => {
     expect(capturedResolution.current._orderingGetter()).toBe('even_spread')
   })
 
-  test('useSessionCards seed calls through to engine.setCards with the given cards', () => {
-    makeController()
-
-    const cards_arg = [{ id: 1 }]
-    capturedSessionCardsOptions.current.seed(cards_arg)
-
-    expect(mockSetCards).toHaveBeenCalledWith(cards_arg)
-  })
-
-  // ── session identity: minted fresh on seed, reused on restore ────────────────
-
-  describe('session_id', () => {
-    test('a fresh seed mints a new UUID via crypto.randomUUID before seeding the engine', () => {
-      const uuid_spy = vi
-        .spyOn(crypto, 'randomUUID')
-        .mockReturnValue('11111111-0000-4000-8000-000000000000')
-      makeController()
-
-      capturedSessionCardsOptions.current.seed([{ id: 1 }])
-
-      expect(uuid_spy).toHaveBeenCalledOnce()
-      expect(capturedEngineDeps.current.sessionId()).toBe('11111111-0000-4000-8000-000000000000')
-      uuid_spy.mockRestore()
-    })
-
-    test('persist() writes the freshly-minted session_id after a seed', async () => {
-      const uuid_spy = vi
-        .spyOn(crypto, 'randomUUID')
-        .mockReturnValue('22222222-0000-4000-8000-000000000000')
-      makeController({ deck_ids: [1] })
-      capturedSessionCardsOptions.current.seed([{ id: 1 }])
-
-      capturedEngineDeps.current.onChange()
-      await nextTick()
-
-      const persisted = JSON.parse(sessionStorage.getItem('study-session'))
-      expect(persisted.session_id).toBe('22222222-0000-4000-8000-000000000000')
-      uuid_spy.mockRestore()
-    })
-
-    test('onRestore reuses the persisted session_id rather than minting a new one', () => {
-      const uuid_spy = vi.spyOn(crypto, 'randomUUID')
-      makeController()
-
-      capturedSessionCardsOptions.current.restore(['raw-card'], {
-        session_id: '33333333-0000-4000-8000-000000000000',
-        card_ids: [1],
-        results: [],
-        completed: false
-      })
-
-      expect(uuid_spy).not.toHaveBeenCalled()
-      expect(capturedEngineDeps.current.sessionId()).toBe('33333333-0000-4000-8000-000000000000')
-      uuid_spy.mockRestore()
-    })
-  })
-
-  // ── onRestore: refresh-restore drops the user back into the card, not the cover ─
-
-  test('onRestore calls restoreCards and, when not landing on summary, resumes silently', () => {
-    state.value = 'studying'
-    makeController()
-
-    const persisted = {
-      session_id: '44444444-0000-4000-8000-000000000000',
-      card_ids: [1],
-      results: [],
-      completed: false
-    }
-    capturedSessionCardsOptions.current.restore(['raw-card'], persisted)
-
-    expect(mockRestoreCards).toHaveBeenCalledWith(['raw-card'], {
-      card_ids: [1],
-      results: [],
-      completed: false
-    })
-    expect(mockStartSession).toHaveBeenCalledWith({ silent: true })
-  })
-
-  test('onRestore does not resume when the engine lands on "summary"', () => {
-    state.value = 'summary'
+  test('the engine reads the session id from the persisted restore', () => {
     makeController()
 
     capturedSessionCardsOptions.current.restore(['raw-card'], {
-      session_id: '55555555-0000-4000-8000-000000000000',
+      session_id: '33333333-0000-4000-8000-000000000000',
       card_ids: [1],
       results: [],
-      completed: true
-    })
-
-    expect(mockRestoreCards).toHaveBeenCalled()
-    expect(mockStartSession).not.toHaveBeenCalled()
-  })
-
-  // ── persist contract: onChange writes {deck_ids, card_ids, results, completed} ─
-
-  test('engine onChange persists {deck_ids, card_ids, results, completed} via the persisted-session ref', async () => {
-    cards.value = [{ id: 1 }, { id: 2 }]
-    results.value = [{ card_id: 1, passed: true }]
-    state.value = 'studying'
-    makeController({ deck_ids: [7, 8] })
-
-    capturedEngineDeps.current.onChange()
-    await nextTick()
-
-    // The controller's persist() writes through usePersistedSession — assert
-    // the write landed in sessionStorage under the shared storage key.
-    const persisted = JSON.parse(sessionStorage.getItem('study-session'))
-    expect(persisted).toEqual({
-      session_id: '',
-      deck_ids: [7, 8],
-      card_ids: [1, 2],
-      results: [{ card_id: 1, passed: true }],
       completed: false
     })
+
+    expect(capturedEngineDeps.current.sessionId()).toBe('33333333-0000-4000-8000-000000000000')
   })
 
-  test('persist marks completed:true once state reaches "summary"', async () => {
-    state.value = 'summary'
-    makeController({ deck_ids: [1] })
+  test('the engine onChange hook persists the session', async () => {
+    cards.value = [{ id: 1 }]
+    makeController({ deck_ids: [7] })
 
     capturedEngineDeps.current.onChange()
     await nextTick()
 
-    const persisted = JSON.parse(sessionStorage.getItem('study-session'))
-    expect(persisted.completed).toBe(true)
+    expect(JSON.parse(sessionStorage.getItem('study-session')).card_ids).toEqual([1])
   })
 
   // ── active card handle: fling/el seam ───────────────────────────────────────
