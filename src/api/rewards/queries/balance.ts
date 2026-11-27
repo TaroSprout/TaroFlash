@@ -1,12 +1,12 @@
 import { useQuery } from '@pinia/colada'
 import { toValue, type MaybeRefOrGetter } from 'vue'
-import { fetchRewardState } from '../db'
+import { fetchPaperclipBalance } from '../db'
 
-export function rewardStateKey(member_id: string) {
-  return ['reward-state', member_id]
+export function paperclipBalanceKey(member_id: string) {
+  return ['paperclip-balance', member_id]
 }
 
-export function useRewardStateQuery(
+export function usePaperclipBalanceQuery(
   member_id: MaybeRefOrGetter<string | undefined>,
   paused: MaybeRefOrGetter<boolean>
 ) {
@@ -14,9 +14,9 @@ export function useRewardStateQuery(
     key: () => {
       const id = toValue(member_id) ?? ''
 
-      return rewardStateKey(id)
+      return paperclipBalanceKey(id)
     },
-    query: fetchRewardState,
+    query: fetchPaperclipBalance,
     enabled: () => !!toValue(member_id) && !toValue(paused)
   })
 }

@@ -1,31 +1,8 @@
-export {
-  applyBatch,
-  bucketsFor,
-  parseBucket,
-  readBucket,
-  type BatchResult,
-  type BucketRows
-} from '@shared/rewards/engine/index.ts'
-export type { Batch, EventOf, EventType, RewardEvent } from '@shared/rewards/events/index.ts'
-export {
-  id,
-  key,
-  STUDY_RULE_KEYS,
-  type Id,
-  type RewardKey,
-  type RuleKey
-} from '@shared/rewards/keys/index.ts'
-export type { Payout } from '@shared/rewards/payouts/index.ts'
-export {
-  canonicalEvent,
-  MAX_EVENTS,
-  parseBatch,
-  buildConfirmResponse,
-  MEMBER_INACTIVE,
-  parseConfirmResponse,
-  type CommitResult,
-  type ConfirmResponse,
-  type EventOutcome,
-  type Outcome,
-  type RewardState
-} from '@shared/rewards/contract/index.ts'
+import { STUDY_REWARDS } from './study.ts'
+
+export { defineReward, occasion, type Reward } from './define.ts'
+export { cardPassed, sessionCompletionBonus } from './study.ts'
+
+export const REWARDS = [...STUDY_REWARDS] as const
+
+export type RewardKey = (typeof REWARDS)[number]['key']

@@ -1,82 +1,104 @@
 import { defineStore } from 'pinia'
 import { computed, onScopeDispose, shallowRef } from 'vue'
-import type { Payout, RewardEvent, RewardKey } from '@shared/rewards'
-import { useRewardBucketFetch } from '@/api/rewards'
+import type { Reward, RewardKey } from '@shared/rewards'
+import type { PaperclipAward } from '@/api/rewards'
 import { createEventHook } from '@/utils/event-hook'
+import logger from '@/utils/logger'
 import { sessionEvents, useSessionStore } from '@/stores/session'
-import { useBucketLoader } from './buckets'
-import { useRewardConfirm } from './confirm'
-import * as ledger from './ledger'
 import { useRewardOutbox } from './outbox'
-import { useReportQueue } from './reports'
 import { createSessionToken } from './session'
+import { useRewardSync } from './sync'
+
+type AwardOptions = { recover?: boolean }
+
+function awardId({ key, occasion }: Pick<PaperclipAward, 'key' | 'occasion'>): string {
+  return JSON.stringify([key, occasion])
+}
+
+function total(awards: readonly PaperclipAward[]): number {
+  return awards.reduce((sum, { amount }) => sum + amount, 0)
+}
+
+function clamped(reward: Reward<RewardKey>, amount: number): number {
+  const whole = Math.floor(amount)
+
+  if (whole <= reward.cap) return whole
+
+  if (import.meta.env.DEV) logger.warn(`${reward.key} award of ${whole} clamped to ${reward.cap}`)
+
+  return reward.cap
+}
 
 export const useRewardStore = defineStore('rewards', () => {
   const session = useSessionStore()
   const token = createSessionToken()
-  const snapshot = shallowRef<ledger.RewardSnapshot>(ledger.EMPTY_SNAPSHOT)
+  const unsynced = shallowRef<PaperclipAward[]>([])
   const outbox = useRewardOutbox({
-    unsent: () => ledger.unsentEvents(snapshot.value),
-    send: (batch) => confirm.send(batch),
+    unsent: () => unsynced.value,
+    send: (batch) => sync.send(batch),
     session: token.signal
   })
-  const confirm = useRewardConfirm({
-    snapshot,
+  const sync = useRewardSync({
     member_id: () => session.user?.id,
-    in_doubt: outbox.in_doubt
+    in_doubt: outbox.in_doubt,
+    synced
   })
-  const fetchBucket = useRewardBucketFetch()
-  const loader = useBucketLoader({ snapshot, fetchBucket, session: token.signal })
-  const earned = createEventHook<Payout>()
-  const reports = useReportQueue({
-    snapshot,
-    session: token.signal,
-    ensure: loader.ensure,
-    predicted: announce
-  })
+  const earned = createEventHook<PaperclipAward>()
 
-  const shown = computed(() => ledger.shownState(snapshot.value, confirm.state.value))
+  let awarded = new Set<string>()
+  let recovering = new WeakSet<PaperclipAward>()
+
+  const balance = computed(() => {
+    const confirmed = sync.balance.value
+
+    if (confirmed === undefined) return undefined
+
+    const shown = unsynced.value.filter((entry) => !recovering.has(entry))
+
+    return confirmed + total(shown)
+  })
 
   const removeResetHandler = sessionEvents.reset.on(reset)
-  const removeSigningOutHandler = sessionEvents.signingOut.on(sendBeforeSignOut)
+  const removeSigningOutHandler = sessionEvents.signingOut.on(outbox.drain)
 
   onScopeDispose(removeResetHandler)
   onScopeDispose(removeSigningOutHandler)
 
-  function report(event: RewardEvent): Promise<void> {
-    if (!session.user?.id) return Promise.resolve()
+  function award(
+    reward: Reward<RewardKey>,
+    occasion: string,
+    amount = reward.amount,
+    { recover = false }: AwardOptions = {}
+  ): number {
+    if (!session.user?.id) return 0
 
-    return reports.enqueue(event)
-  }
+    const entry = { key: reward.key, occasion, amount: clamped(reward, amount) }
+    const id = awardId(entry)
 
-  function preload(bucket: RewardKey): Promise<void> {
-    if (!session.user?.id) return Promise.resolve()
+    if (entry.amount <= 0 || awarded.has(id)) return 0
 
-    return loader.ensure([bucket])
-  }
-
-  function read(bucket: RewardKey): ledger.BucketView | undefined {
-    return ledger.bucketView(snapshot.value, bucket)
-  }
-
-  function announce(payouts: readonly Payout[]): void {
-    payouts.forEach(earned.emit)
-
+    awarded.add(id)
+    if (recover) recovering.add(entry)
+    unsynced.value = [...unsynced.value, entry]
+    if (!recover) void earned.emit(entry)
     void outbox.flush()
+
+    return entry.amount
   }
 
-  async function sendBeforeSignOut(): Promise<void> {
-    await reports.acceptPending()
-    await outbox.drain()
+  function synced(awards: PaperclipAward[]): void {
+    const sent = new Set(awards)
+
+    unsynced.value = unsynced.value.filter((entry) => !sent.has(entry))
   }
 
   function reset(): void {
     token.renew()
-    reports.reset()
-    snapshot.value = ledger.EMPTY_SNAPSHOT
-    loader.reset()
+    unsynced.value = []
+    awarded = new Set()
+    recovering = new WeakSet()
     outbox.reset()
   }
 
-  return { shown, earned: { on: earned.on }, report, preload, read }
+  return { balance, earned: { on: earned.on }, award }
 })
