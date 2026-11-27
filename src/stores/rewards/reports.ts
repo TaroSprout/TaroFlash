@@ -20,6 +20,7 @@ type ReportQueueOptions = {
   shown: () => RewardState | undefined
   session: () => AbortSignal
   ensure: (buckets: readonly RewardKey[]) => Promise<void>
+  loadState: () => Promise<void>
   predicted: (event: RewardEvent, payouts: readonly LandedPayout[]) => void
 }
 
@@ -39,6 +40,7 @@ export function useReportQueue({
   shown,
   session,
   ensure,
+  loadState,
   predicted
 }: ReportQueueOptions) {
   let reports: Promise<void> = Promise.resolve()
@@ -62,11 +64,17 @@ export function useReportQueue({
 
     const buckets = bucketsFor([event])
 
-    await ensure(buckets)
+    const loading = ensure(buckets)
+    const reading = loadState()
+
+    await Promise.all([loading, reading])
 
     if (signal.aborted || !queue.delete(queued)) return
 
     const state = shown()
+
+    if (!state) return acceptUnshown(event)
+
     const payouts = ledger.predict(snapshot.value, event, state)
 
     if (!payouts) return
@@ -74,6 +82,12 @@ export function useReportQueue({
     snapshot.value = ledger.withReported(snapshot.value, event, payouts)
 
     predicted(event, payouts)
+  }
+
+  function acceptUnshown(event: RewardEvent): void {
+    snapshot.value = ledger.withUnpredicted(snapshot.value, event)
+
+    predicted(event, [])
   }
 
   async function acceptPending(): Promise<void> {

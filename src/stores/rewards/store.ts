@@ -45,6 +45,7 @@ export const useRewardStore = defineStore('rewards', () => {
     shown: () => shown.value,
     session: token.signal,
     ensure: loader.ensure,
+    loadState: confirm.load,
     predicted: announce
   })
 

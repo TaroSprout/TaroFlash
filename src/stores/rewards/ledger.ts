@@ -4,6 +4,7 @@ import {
   bucketOf,
   bucketTotals,
   readBucket,
+  type BatchResult,
   type BucketFields,
   type BucketRows,
   type BucketTotals,
@@ -108,20 +109,28 @@ function landed(payouts: readonly Payout[], shown: RewardState): LandedPayout[] 
   return payouts.reduce(landPayout, { state: shown, payouts: [] }).payouts
 }
 
-export function predict(
-  snapshot: RewardSnapshot,
-  event: RewardEvent,
-  shown: RewardState | undefined
-): LandedPayout[] | undefined {
+function newBatch(snapshot: RewardSnapshot, event: RewardEvent): BatchResult | undefined {
   const rows = joined(snapshot.confirmed, snapshot.predicted)
   const result = applyBatch(rows, { events: [event], skipped: [] })
 
   if (result.duplicates.length > 0) return undefined
 
+  return result
+}
+
+export function predict(
+  snapshot: RewardSnapshot,
+  event: RewardEvent,
+  shown: RewardState
+): LandedPayout[] | undefined {
+  const result = newBatch(snapshot, event)
+
+  if (!result) return undefined
+
   const buckets = result.bucketsByEvent[event.id] ?? []
   const loaded = buckets.every((bucket) => isLoaded(snapshot, bucket))
 
-  if (!loaded || !shown) return []
+  if (!loaded) return []
 
   return landed(result.newPayouts, shown)
 }
@@ -157,9 +166,7 @@ export function withReported(
 }
 
 export function withUnpredicted(snapshot: RewardSnapshot, event: RewardEvent): RewardSnapshot {
-  const payouts = predict(snapshot, event, undefined)
-
-  if (!payouts) return snapshot
+  if (!newBatch(snapshot, event)) return snapshot
 
   return withReported(snapshot, event, [])
 }

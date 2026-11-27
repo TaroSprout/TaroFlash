@@ -27,9 +27,15 @@ export function useRewardConfirm({ snapshot, member_id, in_doubt }: RewardConfir
     await confirm.mutateAsync({ member_id: sender, events })
   }
 
+  async function load(): Promise<void> {
+    if (state_query.data.value) return
+
+    await state_query.refresh()
+  }
+
   function settle(response: ConfirmResponse, events: RewardEvent[]): void {
     snapshot.value = withConfirmed(snapshot.value, events, response)
   }
 
-  return { state: state_query.data, send }
+  return { state: state_query.data, load, send }
 }
