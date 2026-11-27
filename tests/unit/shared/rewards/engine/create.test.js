@@ -206,3 +206,89 @@ describe('createEngine().readBucket', () => {
     expect(engine.readBucket(EMPTY_ROWS, 'session:s1')).toEqual({ events: [], payouts: [] })
   })
 })
+
+describe('createEngine().readMerged', () => {
+  const bucketRule = () => stubRule((payload) => `session:${payload.session_id}`)
+
+  test('counts a payout once when both sides hold its key, the confirmed copy winning', () => {
+    const engine = createEngine([bucketRule()])
+    const confirmed = { events: [rated(E2, 'c1')], payouts: [landedRow(E2, 'c1')] }
+    const predicted = { events: [rated(E1, 'c1')], payouts: [landedRow(E1, 'c1')] }
+
+    const { payouts } = engine.readMerged(confirmed, predicted, 'session:s1')
+
+    expect(payouts).toEqual([{ ...landedRow(E2, 'c1'), confirmed: true }])
+  })
+
+  test('marks a payout only the predicted side holds as not confirmed', () => {
+    const engine = createEngine([bucketRule()])
+    const confirmed = { events: [rated(E1, 'c1')], payouts: [landedRow(E1, 'c1')] }
+    const predicted = { events: [rated(E2, 'c2')], payouts: [landedRow(E2, 'c2')] }
+
+    const { payouts } = engine.readMerged(confirmed, predicted, 'session:s1')
+
+    expect(payouts).toEqual([
+      { ...landedRow(E1, 'c1'), confirmed: true },
+      { ...landedRow(E2, 'c2'), confirmed: false }
+    ])
+  })
+
+  test('lists confirmed events before predicted ones', () => {
+    const engine = createEngine([bucketRule()])
+    const confirmed = { events: [rated(E3, 'c3'), rated(E1, 'c1')], payouts: [] }
+    const predicted = { events: [rated(E2, 'c2')], payouts: [] }
+
+    const { events } = engine.readMerged(confirmed, predicted, 'session:s1')
+
+    expect(events.map(({ id }) => id)).toEqual([E3, E1, E2])
+  })
+
+  test('reads only the requested bucket from both sides', () => {
+    const engine = createEngine([bucketRule()])
+    const confirmed = { events: [rated(E1, 'c1', 's2')], payouts: [landedRow(E1, 'c1', 's2')] }
+    const predicted = { events: [rated(E2, 'c2', 's1')], payouts: [landedRow(E2, 'c2', 's1')] }
+
+    const merged = engine.readMerged(confirmed, predicted, 'session:s1')
+
+    expect(merged.events.map(({ id }) => id)).toEqual([E2])
+    expect(merged.payouts.map(({ event_id }) => event_id)).toEqual([E2])
+  })
+})
+
+describe('createEngine().reconcile', () => {
+  const engine = createEngine([stubRule(BUCKET)])
+
+  test('drops a predicted event the confirmed rows record, with its payouts', () => {
+    const confirmed = { events: [rated(E1, 'c1')], payouts: [landedRow(E1, 'c1')] }
+    const predicted = { events: [ev(rated(E1, 'c1'))], payouts: [landedRow(E1, 'c1')] }
+
+    expect(engine.reconcile(confirmed, predicted)).toEqual({ events: [], payouts: [] })
+  })
+
+  test('drops a predicted payout already paid under another event id but keeps its event', () => {
+    const confirmed = { events: [rated(E2, 'c1')], payouts: [landedRow(E2, 'c1')] }
+    const predicted = { events: [ev(rated(E1, 'c1'))], payouts: [landedRow(E1, 'c1')] }
+
+    const result = engine.reconcile(confirmed, predicted)
+
+    expect(result.events.map(({ id }) => id)).toEqual([E1])
+    expect(result.payouts).toEqual([])
+  })
+
+  test('leaves predictions the confirmed rows do not touch', () => {
+    const confirmed = { events: [rated(E1, 'c1')], payouts: [landedRow(E1, 'c1')] }
+    const predicted = { events: [ev(rated(E2, 'c2'))], payouts: [landedRow(E2, 'c2')] }
+
+    const result = engine.reconcile(confirmed, predicted)
+
+    expect(result.events.map(({ id }) => id)).toEqual([E2])
+    expect(result.payouts).toEqual([landedRow(E2, 'c2')])
+  })
+
+  test('keeps a predicted event that would not parse, filtering it as typed', () => {
+    const unparseable = { id: E2, type: 'not.a.type', occurred_at: 'nope', payload: null }
+    const predicted = { events: [unparseable], payouts: [] }
+
+    expect(engine.reconcile(EMPTY_ROWS, predicted).events).toEqual([unparseable])
+  })
+})
