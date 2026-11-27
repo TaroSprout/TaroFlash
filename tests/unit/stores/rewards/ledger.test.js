@@ -12,7 +12,7 @@ import {
   withConfirmed,
   withReported
 } from '@/stores/rewards/ledger'
-import { E1, E2, E3, ev, landedRow, passedRow, rated } from '../../shared/rewards/fixtures.js'
+import { E1, E2, E3, E4, ev, landedRow, passedRow, rated } from '../../shared/rewards/fixtures.js'
 
 const S1 = 'session:s1'
 const NO_ROWS = { events: [], payouts: [] }
@@ -283,6 +283,57 @@ describe('withConfirmed', () => {
     )
 
     expect(next).toBe(snapshot)
+  })
+})
+
+describe('withConfirmed when a confirmation pays a key another unsent event predicted', () => {
+  const PAID = landedRow(E4, 'c1')
+
+  function overlapping() {
+    let snapshot = reported(EMPTY_SNAPSHOT, rated(E4, 'c1'))
+    snapshot = withBucket(snapshot, S1, {
+      events: [rated(E1, 'c1'), rated(E2, 'c2')],
+      payouts: []
+    })
+
+    return reported(snapshot, rated(E3, 'c3'))
+  }
+
+  function confirmedA(snapshot) {
+    const sent = unsentEvents(snapshot).slice(0, 1)
+    const response = {
+      state: { balance: 0, remainder: 0 },
+      events: { [E4]: { outcome: 'recorded', payouts: [PAID] } }
+    }
+
+    return withConfirmed(snapshot, sent, response)
+  }
+
+  test('keeps the other event pending so it is still sent', () => {
+    const next = confirmedA(overlapping())
+
+    expect(unsentEvents(next).map(({ id }) => id)).toEqual([E3])
+  })
+
+  test('counts the paid key once in the shown state, keeping the other predicted payouts', () => {
+    const before = overlapping()
+    const next = confirmedA(before)
+
+    expect(shownState(before, BASE)).toEqual({ balance: 0, remainder: 600 })
+    expect(shownState(next, BASE)).toEqual({ balance: 0, remainder: 400 })
+  })
+
+  test('lists the paid key once, as confirmed, with the other predicted payouts after it', () => {
+    const view = bucketView(confirmedA(overlapping()), S1)
+    const occasions = view.payouts.map(({ occasion, confirmed }) => [occasion, confirmed])
+
+    expect(occasions).toEqual([
+      ['session:s1:card:c1', true],
+      ['session:s1:card:c2', false],
+      ['session:s1:card:c3', false]
+    ])
+    expect(view.payouts[0].event_id).toBe(E4)
+    expect(view.totals['study.card_passed'].amount).toBe(600)
   })
 })
 

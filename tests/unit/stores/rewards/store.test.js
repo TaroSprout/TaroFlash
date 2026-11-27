@@ -359,6 +359,29 @@ describe('useRewardStore', () => {
     })
   })
 
+  describe('a confirmation paying a key another unsent event predicted', () => {
+    test('counts the key once, still sends the other event, and signals nothing more', async () => {
+      await settle()
+      const first = deferred()
+      const second = deferred()
+      fetchRewardBucketMock.mockRejectedValueOnce(new Error('offline'))
+      confirmRewardEventsMock.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+      await reportCard('c1')
+      await reportCard('c1')
+      expect(earned).toHaveBeenCalledOnce()
+      expect(store.shown).toEqual({ balance: 5, remainder: 100 })
+
+      first.resolve(recorded([E1, 'recorded', [landedRow(E1, 'c1', 's1', 4900)]]))
+      await settle()
+
+      expect(store.shown).toEqual({ balance: 5, remainder: 0 })
+      expect(readS1().payouts).toEqual([{ ...landedRow(E1, 'c1', 's1', 4900), confirmed: true }])
+      expect(confirmRewardEventsMock).toHaveBeenCalledTimes(2)
+      expect(confirmRewardEventsMock.mock.calls[1][0].map(({ id }) => id)).toEqual([E2])
+      expect(earned).toHaveBeenCalledOnce()
+    })
+  })
+
   describe('buckets', () => {
     test('preload loads a bucket ahead of its first event, once', async () => {
       await store.preload(...S1_BUCKET)
