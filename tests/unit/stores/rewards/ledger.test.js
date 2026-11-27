@@ -148,13 +148,12 @@ describe('withBucket loading a payout a predicted event already holds from anoth
     expect(view.events.map(({ id }) => id)).toEqual([E2, E1])
   })
 
-  test('shows the paperclips once and agrees with the bucket totals', () => {
+  test('leaves the shown balance at the confirmed state, counting the paid key once', () => {
     const snapshot = withBucket(reported(loaded(), rated(E1, 'c1')), 'session:other', CONFIRMED)
 
     const shown = shownState(snapshot, { balance: 4, remainder: 900 })
 
     expect(shown).toEqual({ balance: 4, remainder: 900 })
-    expect(bucketView(snapshot, S1).totals['study.card_passed'].amount).toBe(200)
   })
 
   test('keeps the predicted event unsent', () => {

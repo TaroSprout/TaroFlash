@@ -362,6 +362,10 @@ describe('useRewardStore', () => {
       await settle()
 
       expect(store.shown).toEqual({ balance: 5, remainder: 400 })
+      expect(readS1().payouts).toEqual([
+        { ...landedRow(E1, 'c1', 's1', 4000), amount: 50, confirmed: true }
+      ])
+      expect(readS1().totals).toEqual({ 'study.card_passed': { amount: 50, clips: 0 } })
     })
 
     test('the server confirming at another position replaces before and totals', async () => {
