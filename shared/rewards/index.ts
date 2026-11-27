@@ -25,7 +25,7 @@ export {
   type RuleKey
 } from '@shared/rewards/keys/index.ts'
 export type { LandedPayout, Payout } from '@shared/rewards/payouts/index.ts'
-export { studyBucket } from '@shared/rewards/rules/index.ts'
+export { bucketOf, type BucketFields } from '@shared/rewards/rules/index.ts'
 export {
   canonicalEvent,
   MAX_EVENTS,
