@@ -33,10 +33,12 @@ export function useRewardConfirm({
     await confirm.mutateAsync({ member_id: sender, events })
   }
 
-  async function load(): Promise<void> {
-    if (state_query.data.value) return
+  function load(): Promise<void> {
+    if (state_query.data.value) return Promise.resolve()
 
-    await state_query.refresh()
+    const refreshing = state_query.refresh()
+
+    return refreshing.then(() => undefined)
   }
 
   function settle(response: ConfirmResponse, events: RewardEvent[]): void {
