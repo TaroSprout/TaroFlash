@@ -1,12 +1,15 @@
 import { addPaperclips, clipsCrossed, totalOf } from '@shared/currency'
 import {
   applyBatch,
+  bucketOf,
   bucketTotals,
   readBucket,
+  type BucketFields,
   type BucketRows,
   type BucketTotals,
   type ConfirmResponse,
   type EventOutcome,
+  type EventType,
   type LandedPayout,
   type Payout,
   type RewardEvent,
@@ -225,4 +228,14 @@ export function bucketView(snapshot: RewardSnapshot, bucket: RewardKey): BucketV
     payouts,
     totals: bucketTotals(payouts)
   }
+}
+
+export function eventBucketView<Type extends EventType>(
+  snapshot: RewardSnapshot,
+  type: Type,
+  fields: BucketFields<Type>
+): BucketView | undefined {
+  const bucket = bucketOf(type, fields)
+
+  return bucketView(snapshot, bucket)
 }

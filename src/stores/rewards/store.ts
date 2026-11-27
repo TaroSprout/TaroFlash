@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, onScopeDispose, shallowRef } from 'vue'
-import type { EventType, LandedPayout, PayloadOf, RewardEvent, RewardKey } from '@shared/rewards'
+import type { BucketFields, EventType, LandedPayout, PayloadOf, RewardEvent } from '@shared/rewards'
 import { useRewardBucketFetch } from '@/api/rewards'
 import { createEventHook } from '@/utils/event-hook'
 import { sessionEvents, useSessionStore } from '@/stores/session'
@@ -33,7 +33,12 @@ export const useRewardStore = defineStore('rewards', () => {
     in_doubt: outbox.in_doubt
   })
   const fetchBucket = useRewardBucketFetch()
-  const loader = useBucketLoader({ snapshot, fetchBucket, session: token.signal })
+  const loader = useBucketLoader({
+    snapshot,
+    fetchBucket,
+    session: token.signal,
+    signedIn: () => Boolean(session.user?.id)
+  })
   const earned = createEventHook<ledger.EarnedReward>()
   const reports = useReportQueue({
     snapshot,
@@ -59,14 +64,8 @@ export const useRewardStore = defineStore('rewards', () => {
     return reports.enqueue(event)
   }
 
-  function preload(bucket: RewardKey): Promise<void> {
-    if (!session.user?.id) return Promise.resolve()
-
-    return loader.ensure([bucket])
-  }
-
-  function read(bucket: RewardKey): ledger.BucketView | undefined {
-    return ledger.bucketView(snapshot.value, bucket)
+  function read<Type extends EventType>(type: Type, fields: BucketFields<Type>) {
+    return ledger.eventBucketView(snapshot.value, type, fields)
   }
 
   function announce(event: RewardEvent, payouts: readonly LandedPayout[]): void {
@@ -88,5 +87,5 @@ export const useRewardStore = defineStore('rewards', () => {
     outbox.reset()
   }
 
-  return { shown, earned: { on: earned.on }, report, preload, read }
+  return { shown, earned: { on: earned.on }, report, preload: loader.preload, read }
 })

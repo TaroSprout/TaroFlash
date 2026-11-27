@@ -1,5 +1,11 @@
 import type { ShallowRef } from 'vue'
-import type { BucketRows, RewardKey } from '@shared/rewards'
+import {
+  bucketOf,
+  type BucketFields,
+  type BucketRows,
+  type EventType,
+  type RewardKey
+} from '@shared/rewards'
 import { createLoadOnce } from '@/utils/load-once'
 import { isLoaded, withBucket, type RewardSnapshot } from './ledger'
 
@@ -9,9 +15,10 @@ type BucketLoaderOptions = {
   snapshot: ShallowRef<RewardSnapshot>
   fetchBucket: FetchBucket
   session: () => AbortSignal
+  signedIn: () => boolean
 }
 
-export function useBucketLoader({ snapshot, fetchBucket, session }: BucketLoaderOptions) {
+export function useBucketLoader({ snapshot, fetchBucket, session, signedIn }: BucketLoaderOptions) {
   const loads = createLoadOnce(fetchAndAdopt)
 
   async function ensure(buckets: readonly RewardKey[]): Promise<void> {
@@ -19,6 +26,14 @@ export function useBucketLoader({ snapshot, fetchBucket, session }: BucketLoader
     const loading = loads.loadEach(missing)
 
     await Promise.allSettled(loading)
+  }
+
+  function preload<Type extends EventType>(type: Type, fields: BucketFields<Type>): Promise<void> {
+    if (!signedIn()) return Promise.resolve()
+
+    const bucket = bucketOf(type, fields)
+
+    return ensure([bucket])
   }
 
   function fetchAndAdopt(bucket: RewardKey): Promise<void> {
@@ -34,5 +49,5 @@ export function useBucketLoader({ snapshot, fetchBucket, session }: BucketLoader
     snapshot.value = withBucket(snapshot.value, bucket, rows)
   }
 
-  return { ensure, reset: loads.clear }
+  return { ensure, preload, reset: loads.clear }
 }
