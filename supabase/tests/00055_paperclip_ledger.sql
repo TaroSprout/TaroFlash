@@ -1,15 +1,3 @@
--- =============================================================================
--- paperclip_ledger / paperclip_balance — whole-clip storage and the balance view
--- =============================================================================
--- Covers:
---   • paperclip_balance sums whole-clip ledger amounts per member
---   • a member with no ledger rows has no balance row
---   • paperclip_ledger is unique per (member, rule_key, occasion) when the
---     occasion is set, and unconstrained when it is NULL
---   • a member cannot read another member's ledger rows or balance
---   • paperclip_balance keeps security_invoker='true'
--- =============================================================================
-
 BEGIN;
 
 SELECT plan(8);
@@ -25,8 +13,6 @@ INSERT INTO public.paperclip_ledger (member_id, amount, rule_key, occasion) VALU
   ('55555555-5555-5555-5555-555555555501', 3, 'study.session_completion_bonus', 'session:s1'),
   ('55555555-5555-5555-5555-555555555502', 4, 'study.card_passed', 'session:s2:passes:5');
 
--- ── Balance ───────────────────────────────────────────────────────────────────
-
 SELECT is(
   (SELECT balance FROM public.paperclip_balance WHERE member_id = '55555555-5555-5555-5555-555555555501'::uuid),
   5::bigint,
@@ -37,8 +23,6 @@ SELECT is_empty(
   $$ SELECT 1 FROM public.paperclip_balance WHERE member_id = '55555555-5555-5555-5555-555555555503'::uuid $$,
   'a member with no ledger rows has no balance row'
 );
-
--- ── Uniqueness per occasion ──────────────────────────────────────────────────
 
 SELECT throws_ok(
   $$ INSERT INTO public.paperclip_ledger (member_id, amount, rule_key, occasion)

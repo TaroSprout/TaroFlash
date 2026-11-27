@@ -497,8 +497,6 @@ describe('session-controller', () => {
     })
   })
 
-  // ── study rewards wiring ────────────────────────────────────────────────────
-
   describe('study rewards', () => {
     function restoreSession(session_id, { completed, results = [] }) {
       capturedSessionCardsOptions.current.restore(['raw-card'], {
@@ -555,15 +553,24 @@ describe('session-controller', () => {
 
       restoreSession('sess-mid', { completed: false, results })
 
-      expect(studyRewards.restore).toHaveBeenCalledWith(['raw-card'], results)
+      expect(studyRewards.restore).toHaveBeenCalledWith({
+        cards: ['raw-card'],
+        results,
+        completed: false
+      })
     })
 
-    test('does not recover rewards when the restore lands in a finished summary', () => {
+    test('recovers the rewards with completed true when the restore lands in a finished summary', () => {
       makeController()
+      const results = [{ card_id: 1, passed: true }]
 
-      restoreSession('sess-done', { completed: true })
+      restoreSession('sess-done', { completed: true, results })
 
-      expect(studyRewards.restore).not.toHaveBeenCalled()
+      expect(studyRewards.restore).toHaveBeenCalledWith({
+        cards: ['raw-card'],
+        results,
+        completed: true
+      })
     })
 
     test('reports the reviewed card and its grade to the rewards', async () => {

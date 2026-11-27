@@ -1,29 +1,11 @@
--- =============================================================================
--- award_paperclips / get_paperclip_balance — client-owned, capped, deduped awards
--- =============================================================================
--- Covers:
---   • a valid award is written and the whole-clip balance returned
---   • an unknown rule key and an empty or missing occasion are skipped
---   • a zero or negative amount is skipped and a fractional one floored
---   • an amount above the rule's cap is clamped to the cap
---   • a repeat of (member, rule_key, occasion) is ignored, in one call or across calls
---   • at most 100 awards per call; a non-array payload is refused
---   • an unauthenticated caller is refused
---   • awards are scoped to the caller
---   • get_paperclip_balance reads the caller's whole-clip balance, 0 when empty
---   • EXECUTE grants on both functions
--- =============================================================================
-
 BEGIN;
 
-SELECT plan(24);
+SELECT plan(26);
 
--- ── Setup ─────────────────────────────────────────────────────────────────────
+UPDATE public.capabilities SET state = 'on' WHERE key = 'session_rewards';
 
 SELECT tests.create_user('58585858-5858-5858-5858-585858585801'::uuid, 'award_member_alice');
 SELECT tests.create_user('58585858-5858-5858-5858-585858585802'::uuid, 'award_member_bob');
-
--- ── Balance with nothing earned ──────────────────────────────────────────────
 
 SELECT tests.set_claims('58585858-5858-5858-5858-585858585801'::uuid);
 SET LOCAL role = 'authenticated';
@@ -33,8 +15,6 @@ SELECT is(
   0::bigint,
   'get_paperclip_balance is 0 for a member with no ledger rows'
 );
-
--- ── A valid award ─────────────────────────────────────────────────────────────
 
 SELECT is(
   public.award_paperclips('[{"key":"study.card_passed","occasion":"session:s1:passes:5","amount":1}]'::jsonb),
@@ -54,8 +34,6 @@ SELECT results_eq(
   $$ VALUES ('study.card_passed'::text, 'session:s1:passes:5'::text, 1::bigint) $$,
   'the award lands as one ledger row with its key, occasion and amount'
 );
-
--- ── Skipped awards ────────────────────────────────────────────────────────────
 
 SELECT is(
   public.award_paperclips('[{"key":"study.unknown","occasion":"session:s1:x","amount":1}]'::jsonb),
@@ -87,8 +65,6 @@ SELECT is(
   'skipped awards write no ledger rows'
 );
 
--- ── Clamp and floor ───────────────────────────────────────────────────────────
-
 SELECT is(
   public.award_paperclips('[{"key":"study.card_passed","occasion":"session:s1:passes:10","amount":50}]'::jsonb),
   2::bigint,
@@ -106,8 +82,6 @@ SELECT is(
   104::bigint,
   'a fractional amount is floored to whole clips'
 );
-
--- ── Dedupe ────────────────────────────────────────────────────────────────────
 
 SELECT is(
   public.award_paperclips('[{"key":"study.card_passed","occasion":"session:s1:passes:5","amount":1}]'::jsonb),
@@ -132,8 +106,6 @@ SELECT is(
   106::bigint,
   'an empty batch returns the current balance'
 );
-
--- ── Batch size and shape ──────────────────────────────────────────────────────
 
 SELECT lives_ok(
   $$ SELECT public.award_paperclips(
@@ -166,8 +138,6 @@ SELECT throws_ok(
   'a payload that is not an array is refused'
 );
 
--- ── Scoped to the caller ──────────────────────────────────────────────────────
-
 SELECT tests.set_claims('58585858-5858-5858-5858-585858585802'::uuid);
 SET LOCAL role = 'authenticated';
 
@@ -183,7 +153,23 @@ SELECT is(
   'another member can earn the same rule and occasion, and sees only their own balance'
 );
 
--- ── Unauthenticated ───────────────────────────────────────────────────────────
+SET LOCAL role = 'postgres';
+UPDATE public.capabilities SET state = 'off' WHERE key = 'session_rewards';
+
+SELECT tests.set_claims('58585858-5858-5858-5858-585858585802'::uuid);
+SET LOCAL role = 'authenticated';
+
+SELECT is(
+  public.award_paperclips('[{"key":"study.card_passed","occasion":"session:off:passes:5","amount":1},{"key":"study.session_completion_bonus","occasion":"session:off","amount":3}]'::jsonb),
+  1::bigint,
+  'study awards are skipped while session_rewards is not live for the member'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.paperclip_ledger WHERE member_id = '58585858-5858-5858-5858-585858585802'::uuid),
+  1,
+  'skipped study awards write no ledger rows'
+);
 
 SET LOCAL role = 'anon';
 
@@ -193,8 +179,6 @@ SELECT throws_ok(
   NULL,
   'anon cannot call award_paperclips'
 );
-
--- ── EXECUTE grants ────────────────────────────────────────────────────────────
 
 SET LOCAL role = 'postgres';
 

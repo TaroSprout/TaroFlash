@@ -1,16 +1,3 @@
--- =============================================================================
--- get_session_earnings — a session's base/bonus read back from the ledger
--- =============================================================================
--- Covers:
---   • base and bonus are 0 when the session has no ledger rows
---   • base sums the card_passed rows under session:<id>:passes:<n>
---   • bonus reads the session_completion_bonus row under session:<id>
---   • another session's rows, and a card_passed row under the bonus occasion,
---     are not counted
---   • the read is scoped to the caller — another member's session reads 0/0
---   • EXECUTE is authenticated/service_role only — anon is revoked
--- =============================================================================
-
 BEGIN;
 
 SELECT plan(8);
@@ -20,8 +7,6 @@ SELECT plan(8);
 SELECT tests.create_user('54545454-5454-5454-5454-545454545401'::uuid, 'session_earnings_alice');
 SELECT tests.create_user('54545454-5454-5454-5454-545454545402'::uuid, 'session_earnings_bob');
 
--- ── Nothing in the ledger for the session ────────────────────────────────────
-
 SELECT tests.set_claims('54545454-5454-5454-5454-545454545401'::uuid);
 SET LOCAL role = 'authenticated';
 
@@ -30,8 +15,6 @@ SELECT results_eq(
   $$ VALUES (0::bigint, 0::bigint) $$,
   'base and bonus are 0 when the session has no ledger rows'
 );
-
--- ── Rows for the session ─────────────────────────────────────────────────────
 
 SET LOCAL role = 'postgres';
 
@@ -63,8 +46,6 @@ SELECT results_eq(
   'a session with no rows still reads 0/0 while the member has other rows'
 );
 
--- ── Occasion matching is exact ───────────────────────────────────────────────
-
 SET LOCAL role = 'postgres';
 
 INSERT INTO public.paperclip_ledger (member_id, amount, rule_key, occasion) VALUES
@@ -80,8 +61,6 @@ SELECT results_eq(
   'a card_passed row under the bonus occasion, or a bonus row under a pass occasion, is not counted'
 );
 
--- ── Scoped to the owning member ──────────────────────────────────────────────
-
 SELECT tests.set_claims('54545454-5454-5454-5454-545454545402'::uuid);
 SET LOCAL role = 'authenticated';
 
@@ -90,8 +69,6 @@ SELECT results_eq(
   $$ VALUES (0::bigint, 0::bigint) $$,
   'a different member reading the same session id sees base 0 and bonus 0'
 );
-
--- ── EXECUTE grants ───────────────────────────────────────────────────────────
 
 SELECT is(
   has_function_privilege('authenticated', 'public.get_session_earnings(uuid)', 'EXECUTE'),
