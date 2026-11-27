@@ -11,8 +11,7 @@ import { useSummarySelection } from './summary-selection'
 import { usePersistedSession, type PersistedSession } from '@/composables/study-session'
 import { buildDeckResolution, provideDeckResolution } from '../deck-resolution'
 import { useFlushDeckReviews, useCloseStudySessionMutation } from '@/api/reviews'
-import { useSessionEarningsQuery, type SessionEarnings } from '@/api/rewards'
-import { useCapabilities } from '@/api/capabilities'
+import { useStudyRewards } from './use-study-rewards'
 import type { SummaryCategory } from '../session-summary/aggregate'
 
 export type StudySessionController = ReturnType<typeof useStudySessionController>
@@ -62,7 +61,6 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const persisted_session = usePersistedSession()
   const flushDeckReviews = useFlushDeckReviews()
   const closeSession = useCloseStudySessionMutation()
-  const { isLive } = useCapabilities()
 
   /** This sitting's identity: minted fresh on seed, reused from the snapshot on restore. */
   const session_id = ref('')
@@ -70,16 +68,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   /** Set on a refresh-restore that lands straight in an already-finished summary — guards close from re-firing there. */
   const restored_into_summary = ref(false)
 
-  const restored_earnings = useSessionEarningsQuery(() =>
-    restored_into_summary.value && isLive('session_rewards', false) ? session_id.value : undefined
-  )
-
-  /** The session's completion-bonus payout: from the close call's own response on a fresh finish, or re-read on a restore into an already-finished summary. Null until read, or when the reward capability isn't live for this member. */
-  const session_earnings = computed<SessionEarnings | null>(() => {
-    if (restored_into_summary.value) return restored_earnings.data.value ?? null
-
-    return closeSession.data.value ?? null
-  })
+  const study_rewards = useStudyRewards({ session_id, restored_into_summary })
 
   const resolution = buildDeckResolution(
     () => sessionDecks.value,
@@ -227,6 +216,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
       completed: persisted.completed
     })
     if (engine.state.value !== 'summary') engine.startSession({ silent: true })
+    if (!persisted.completed) study_rewards.restore(raw, persisted.results)
   }
 
   async function onCardReviewed(grade?: Grade) {
@@ -236,7 +226,10 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
       await awaitFlip(engine.startingSideForCard(engine.next_card.value))
     }
 
+    const card = engine.active_card.value
+
     engine.reviewCard(grade)
+    if (card?.id && grade !== undefined) study_rewards.passed(card, grade)
   }
 
   function registerActiveCard(handle: ActiveCardHandle) {
@@ -275,7 +268,11 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
       if (state !== 'summary') return
 
       flushDeckReviews(deck_ids)
-      if (!restored_into_summary.value) closeSession.mutate(session_id.value)
+
+      if (restored_into_summary.value) return
+
+      closeSession.mutate(session_id.value)
+      study_rewards.finish()
     }
   )
 
@@ -296,7 +293,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     is_cover: engine.is_cover,
     loading,
     sessionDecks,
-    session_earnings,
+    session_earnings: study_rewards.earnings,
     show_all_ratings,
     show_rating_buttons,
     show_button_preview,
