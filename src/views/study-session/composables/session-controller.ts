@@ -216,7 +216,11 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
       completed: persisted.completed
     })
     if (engine.state.value !== 'summary') engine.startSession({ silent: true })
-    if (!persisted.completed) study_rewards.restore(raw, persisted.results)
+    study_rewards.restore({
+      cards: raw,
+      results: persisted.results,
+      completed: persisted.completed
+    })
   }
 
   async function onCardReviewed(grade?: Grade) {

@@ -13,6 +13,12 @@ type StudyPass = {
   difficulty: number
 }
 
+type RestoredSession = {
+  cards: readonly Card[]
+  results: readonly CardReviewResult[]
+  completed: boolean
+}
+
 type StudyRewardsOptions = {
   session_id: MaybeRefOrGetter<string>
   restored_into_summary: MaybeRefOrGetter<boolean>
@@ -38,6 +44,18 @@ function sessionBonus(passes: readonly StudyPass[]): number {
   const units = passes.map(difficultyUnits).reduce((sum, unit) => sum + unit, 0)
 
   return Math.floor(units / UNITS_PER_PAPERCLIP)
+}
+
+function cappedBonus(passes: readonly StudyPass[]): number {
+  const earned = sessionBonus(passes)
+
+  return Math.min(earned, sessionCompletionBonus.cap)
+}
+
+function clipCounts(pass_count: number): number[] {
+  const clips = Math.floor(pass_count / PASSES_PER_CLIP)
+
+  return Array.from({ length: clips }, (_, clip) => (clip + 1) * PASSES_PER_CLIP)
 }
 
 function passOf(card: Card): StudyPass {
@@ -105,28 +123,32 @@ export function useStudyRewards({ session_id, restored_into_summary }: StudyRewa
     if (live() && count % PASSES_PER_CLIP === 0) awardPassClip(count)
   }
 
-  function restore(cards: readonly Card[], results: readonly CardReviewResult[]): void {
-    passes.value = restoredPasses(cards, results)
-    bonus.value = 0
-
-    if (!live()) return
-
-    const earned = Math.floor(passes.value.length / PASSES_PER_CLIP)
-
-    for (let clip = 1; clip <= earned; clip++) awardPassClip(clip * PASSES_PER_CLIP, true)
-  }
-
-  function finish(): void {
-    if (!live()) return
-
-    bonus.value = sessionBonus(passes.value)
+  function awardBonus(recover: boolean): void {
+    bonus.value = cappedBonus(passes.value)
 
     if (bonus.value <= 0) return
 
     const session = toValue(session_id)
     const id = occasion('session', session)
 
-    rewards.award(sessionCompletionBonus, id, bonus.value)
+    rewards.award(sessionCompletionBonus, id, bonus.value, { recover })
+  }
+
+  function restore({ cards, results, completed }: RestoredSession): void {
+    passes.value = restoredPasses(cards, results)
+    bonus.value = 0
+
+    if (!live()) return
+
+    for (const count of clipCounts(passes.value.length)) awardPassClip(count, true)
+
+    if (completed) awardBonus(true)
+  }
+
+  function finish(): void {
+    if (!live()) return
+
+    awardBonus(false)
   }
 
   return { earnings, passed, restore, finish }
