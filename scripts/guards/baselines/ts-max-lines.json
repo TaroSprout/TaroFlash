@@ -1,5 +1,4 @@
 {
   "src/api/session.ts": 107,
-  "src/views/admin/color-page/use-color-tuner.ts": 103,
-  "src/views/study-session/composables/session-controller.ts": 19
+  "src/views/admin/color-page/use-color-tuner.ts": 103
 }
