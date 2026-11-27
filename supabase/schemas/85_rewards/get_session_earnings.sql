@@ -3,9 +3,6 @@
 -- produce the migration.
 SET check_function_bodies = false;
 
--- No SECURITY DEFINER — runs as the caller, so the existing per-member SELECT
--- policies on paperclip_ledger, member_rewards and paperclip_balance are what
--- scope this to the caller's own rows, same as any other client read.
 CREATE FUNCTION public.get_session_earnings(p_session_id uuid) RETURNS TABLE(base bigint, bonus bigint)
     LANGUAGE sql STABLE
     AS $$

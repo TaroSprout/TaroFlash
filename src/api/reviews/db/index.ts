@@ -44,7 +44,6 @@ export async function saveReview(
   }
 }
 
-/** Marks a study session closed; safe to call more than once for the same session_id — the server's own once-per-session guard pays out at most once. */
 export async function closeStudySession(session_id: string): Promise<void> {
   const { error } = await supabase.rpc('close_study_session', { p_session_id: session_id })
 

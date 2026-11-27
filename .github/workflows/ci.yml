@@ -46,7 +46,6 @@ jobs:
               - '.github/actions/**'
             functions:
               - 'supabase/functions/**'
-              - 'shared/**'
             db:
               - 'supabase/migrations/**'
               - 'supabase/schemas/**'

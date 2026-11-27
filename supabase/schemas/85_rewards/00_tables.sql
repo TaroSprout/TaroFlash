@@ -4,11 +4,6 @@
 SET check_function_bodies = false;
 
 
--- Append-only paperclip movements. Balance is the SUM of entries
--- (paperclip_balance view), never a stored column — a member can edit
--- their own row, so a stored balance would be spoofable. apply_reward is the
--- sole writer. `member_reward_id` is the earning event that produced the
--- entry, for provenance.
 CREATE TABLE public.paperclip_ledger (
     id bigint NOT NULL,
     member_id uuid NOT NULL,
