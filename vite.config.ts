@@ -12,7 +12,6 @@ import { lintBaselineOverrides } from './scripts/guards/lint-baseline.ts'
 import {
   rootRestrictedImports,
   sharedRestrictedImports,
-  sharedRewardsLayerRestrictedImports,
   sharedRewardsRestrictedImports,
   sharedRewardsRootRestrictedImports,
   testRestrictedImports
@@ -142,12 +141,6 @@ export default defineConfig({
           'no-restricted-imports': ['error', sharedRewardsRestrictedImports]
         }
       },
-      ...Object.entries(sharedRewardsLayerRestrictedImports).map(([layer, options]) => ({
-        files: [`shared/rewards/${layer}/**`],
-        rules: {
-          'no-restricted-imports': ['error', options] as ['error', typeof options]
-        }
-      })),
       {
         files: ['shared/rewards/*.ts'],
         rules: {

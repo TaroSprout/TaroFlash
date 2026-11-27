@@ -1,12 +1,10 @@
 SET check_function_bodies = false;
 
-CREATE FUNCTION public.close_study_session(p_session_id uuid) RETURNS TABLE(base bigint, bonus bigint, balance bigint)
+CREATE FUNCTION public.close_study_session(p_session_id uuid) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     AS $$
 DECLARE
   v_uid uuid := public.active_member_id();
-  v_correct bigint;
-  v_difficulty_factor numeric;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Not authenticated';
@@ -16,65 +14,6 @@ BEGIN
      SET closed_at = COALESCE(closed_at, now())
    WHERE id = p_session_id
      AND member_id = v_uid;
-
-  IF NOT FOUND OR NOT public.capability_is_live('session_rewards') THEN
-    RETURN QUERY SELECT 0::bigint, 0::bigint, 0::bigint;
-    RETURN;
-  END IF;
-
-  SELECT count(*), COALESCE(sum((greatest(COALESCE(final_logs.difficulty, 1), 1) - 1) / 9.0), 0)
-    INTO v_correct, v_difficulty_factor
-    FROM (
-      SELECT DISTINCT ON (rl.card_id) rl.rating, rl.difficulty
-        FROM public.review_logs rl
-       WHERE rl.session_id = p_session_id
-         AND rl.member_id = v_uid
-       ORDER BY rl.card_id, rl.review DESC, rl.id DESC
-    ) final_logs
-   WHERE final_logs.rating <> 1;
-
-  IF v_correct > 0 THEN
-    PERFORM public.credit_occasion_reward(
-      v_uid,
-      'study.session_completion_bonus',
-      p_session_id::text,
-      v_correct,
-      v_difficulty_factor
-    );
-  END IF;
-
-  RETURN QUERY
-  SELECT
-    (floor(t.base_cumulative / 1000.0) - floor((t.base_cumulative - t.base_this) / 1000.0))::bigint AS base,
-    floor(t.bonus_this / 1000.0)::bigint AS bonus,
-    COALESCE((
-      SELECT pb.balance
-        FROM public.paperclip_balance pb
-       WHERE pb.member_id = v_uid
-    ), 0)::bigint AS balance
-  FROM (
-    SELECT
-      COALESCE((
-        SELECT sum(pl.amount)
-          FROM public.paperclip_ledger pl
-         WHERE pl.member_id = v_uid
-           AND pl.rule_key = 'session_base'
-      ), 0) AS base_cumulative,
-      COALESCE((
-        SELECT sum(pl.amount)
-          FROM public.paperclip_ledger pl
-         WHERE pl.member_id = v_uid
-           AND pl.rule_key = 'session_base'
-           AND pl.occasion = 'session:' || p_session_id::text
-      ), 0) AS base_this,
-      COALESCE((
-        SELECT sum(pl.amount)
-          FROM public.paperclip_ledger pl
-         WHERE pl.member_id = v_uid
-           AND pl.rule_key = 'study.session_completion_bonus'
-           AND pl.occasion = 'session:' || p_session_id::text
-      ), 0) AS bonus_this
-  ) t;
 END;
 $$;
 

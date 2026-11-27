@@ -105,7 +105,6 @@ jobs:
               - 'supabase/migrations/**'
             functions:
               - 'supabase/functions/**'
-              - 'shared/**'
             config:
               - 'supabase/config.toml'
 
@@ -208,7 +207,7 @@ jobs:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
 
       - name: Deploy functions
-        run: doppler run -- supabase functions deploy --use-api --project-ref "$SUPABASE_PROJECT_REF"
+        run: doppler run -- supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
 

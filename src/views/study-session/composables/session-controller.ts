@@ -8,11 +8,10 @@ import { useSessionCards } from './session-cards'
 import { useSessionPrefs } from './session-prefs'
 import { useRatingTimes } from './rating-times'
 import { useSummarySelection } from './summary-selection'
-import { usePersistedSession, type PersistedSession } from '@/composables/study-session'
 import { buildDeckResolution, provideDeckResolution } from '../deck-resolution'
 import { useFlushDeckReviews, useCloseStudySessionMutation } from '@/api/reviews'
-import { useSessionEarningsQuery, type SessionEarnings } from '@/api/rewards'
-import { useCapabilities } from '@/api/capabilities'
+import { useStudyRewards } from './use-study-rewards'
+import { useSessionPersistence } from './use-session-persistence'
 import type { SummaryCategory } from '../session-summary/aggregate'
 
 export type StudySessionController = ReturnType<typeof useStudySessionController>
@@ -59,27 +58,10 @@ export function useInjectedStudySessionController(): StudySessionController {
 }
 
 function useStudySessionController({ deck_ids, onClosed }: UseStudySessionControllerOptions) {
-  const persisted_session = usePersistedSession()
   const flushDeckReviews = useFlushDeckReviews()
   const closeSession = useCloseStudySessionMutation()
-  const { isLive } = useCapabilities()
 
-  /** This sitting's identity: minted fresh on seed, reused from the snapshot on restore. */
-  const session_id = ref('')
-
-  /** Set on a refresh-restore that lands straight in an already-finished summary — guards close from re-firing there. */
-  const restored_into_summary = ref(false)
-
-  const restored_earnings = useSessionEarningsQuery(() =>
-    restored_into_summary.value && isLive('session_rewards', false) ? session_id.value : undefined
-  )
-
-  /** The session's completion-bonus payout: from the close call's own response on a fresh finish, or re-read on a restore into an already-finished summary. Null until read, or when the reward capability isn't live for this member. */
-  const session_earnings = computed<SessionEarnings | null>(() => {
-    if (restored_into_summary.value) return restored_earnings.data.value ?? null
-
-    return closeSession.data.value ?? null
-  })
+  const study_rewards = useStudyRewards({ session_id: () => persistence.session_id.value })
 
   const resolution = buildDeckResolution(
     () => sessionDecks.value,
@@ -91,9 +73,11 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     schedulerFor: resolution.schedulerFor,
     startingSideFor: resolution.startingSideFor,
     orderCards: resolution.orderCards,
-    sessionId: () => session_id.value,
-    onChange: persist
+    sessionId: () => persistence.session_id.value,
+    onChange: () => persistence.persist()
   })
+
+  const persistence = useSessionPersistence({ deck_ids, engine, study_rewards })
 
   const { next_card_side, preview_style, onDragProgress, onNextCardFlipped, awaitFlip } =
     useCardPreview(engine.next_card)
@@ -114,8 +98,8 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
   const { loading, sessionDecks } = useSessionCards({
     deckIds: () => deck_ids,
-    seed: onSeed,
-    restore: onRestore,
+    seed: persistence.onSeed,
+    restore: persistence.onRestore,
     onMissingDeck: onClosed
   })
 
@@ -184,29 +168,6 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     closeCategory: closeSummaryCategory
   })
 
-  /**
-   * Persistence lives here, not in the engine — the engine is deck-blind, and
-   * only the controller knows the deck ids to reopen with. Called via the
-   * engine's `onChange` after every state-changing mutation, since its
-   * shallowRefs are mutated in place (a watch wouldn't fire).
-   */
-  function persist() {
-    persisted_session.value = {
-      session_id: session_id.value,
-      deck_ids,
-      card_ids: engine.cards.value.map((c) => c.id),
-      // Only durably-saved reviews persist — an unconfirmed save is re-served as unreviewed on resume.
-      results: engine.durableResults(),
-      completed: engine.state.value === 'summary'
-    }
-  }
-
-  /** A fresh sitting: mint a new identity before the engine seeds its queue. */
-  function onSeed(cards: Card[]) {
-    session_id.value = crypto.randomUUID()
-    engine.setCards(cards)
-  }
-
   /** Shell close button + modal backdrop / esc handler. */
   function requestClose() {
     if (engine.is_cover.value || engine.reviewed_count.value === 0) {
@@ -217,18 +178,6 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     engine.state.value = 'summary'
   }
 
-  /** A refresh-restore drops the user straight back into the card they were on. */
-  function onRestore(raw: Card[], persisted: PersistedSession) {
-    session_id.value = persisted.session_id
-    restored_into_summary.value = persisted.completed
-    engine.restoreCards(raw, {
-      card_ids: persisted.card_ids,
-      results: persisted.results,
-      completed: persisted.completed
-    })
-    if (engine.state.value !== 'summary') engine.startSession({ silent: true })
-  }
-
   async function onCardReviewed(grade?: Grade) {
     if (!engine.active_card.value?.id || engine.state.value !== 'studying') return
 
@@ -236,7 +185,10 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
       await awaitFlip(engine.startingSideForCard(engine.next_card.value))
     }
 
+    const card = engine.active_card.value
+
     engine.reviewCard(grade)
+    if (card?.id && grade !== undefined) study_rewards.passed(card, grade)
   }
 
   function registerActiveCard(handle: ActiveCardHandle) {
@@ -275,7 +227,11 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
       if (state !== 'summary') return
 
       flushDeckReviews(deck_ids)
-      if (!restored_into_summary.value) closeSession.mutate(session_id.value)
+
+      if (persistence.restored_into_summary.value) return
+
+      closeSession.mutate(persistence.session_id.value)
+      study_rewards.finish()
     }
   )
 
@@ -296,7 +252,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     is_cover: engine.is_cover,
     loading,
     sessionDecks,
-    session_earnings,
+    session_earnings: study_rewards.earnings,
     show_all_ratings,
     show_rating_buttons,
     show_button_preview,

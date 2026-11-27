@@ -9,11 +9,11 @@ import { aggregateSession, type SummaryCategory } from './aggregate'
 import { useDeckResolution } from '@/views/study-session/deck-resolution'
 import { useCapabilities } from '@/api/capabilities'
 import type { CardReviewResult } from '@type/study-session'
-import type { SessionEarnings } from '@/api/rewards'
+import type { StudyEarnings } from '@/views/study-session/composables/use-study-rewards'
 
 const { results, earnings } = defineProps<{
   results: CardReviewResult[]
-  earnings: SessionEarnings | null
+  earnings: StudyEarnings | null
 }>()
 
 const emit = defineEmits<{
