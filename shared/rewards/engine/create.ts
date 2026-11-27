@@ -65,7 +65,7 @@ export function createEngine(engineRules: readonly EngineRule[]) {
     return mergedContents(held, pending)
   }
 
-  function reconcile(confirmed: BucketRows, predicted: HeldRows): BucketContents {
+  function reconcile(confirmed: BucketRows, predicted: HeldRows): HeldRows {
     const history = buildHistory(confirmed)
 
     return unheldRows(history, predicted)

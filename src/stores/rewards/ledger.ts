@@ -197,6 +197,8 @@ export function withConfirmed(
   const next = sent.reduce((rows, { id }) => withOutcome(rows, id, response), snapshot)
   const predicted = reconcile(next.confirmed, next.predicted)
 
+  if (predicted === next.predicted) return next
+
   return { ...next, predicted }
 }
 

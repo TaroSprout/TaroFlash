@@ -32,12 +32,14 @@ export function mergedContents(
   return { events: [...confirmed.events, ...predicted.events], payouts }
 }
 
-export function unheldRows(history: LandedHistory, predicted: HeldRows): BucketContents {
+export function unheldRows(history: LandedHistory, predicted: HeldRows): HeldRows {
   const events = predicted.events.filter(({ id }) => !hasEvent(history, id))
   const ids = events.map(({ id }) => id)
   const event_ids = new Set(ids)
   const pending = predicted.payouts.filter(({ event_id }) => event_ids.has(event_id))
   const payouts = pending.filter((payout) => !isPaid(history, payout))
+  const unchanged =
+    events.length === predicted.events.length && payouts.length === predicted.payouts.length
 
-  return { events, payouts }
+  return unchanged ? predicted : { events, payouts }
 }
