@@ -1,3 +1,11 @@
+import { onScopeDispose } from 'vue'
+import { sessionEvents } from '@/stores/session'
+
+type SessionHandlers = {
+  reset: () => void
+  signingOut: () => Promise<void>
+}
+
 export function createSessionToken() {
   let current = new AbortController()
 
@@ -11,4 +19,12 @@ export function createSessionToken() {
   }
 
   return { signal, renew }
+}
+
+export function onSessionChange({ reset, signingOut }: SessionHandlers): void {
+  const removeResetHandler = sessionEvents.reset.on(reset)
+  const removeSigningOutHandler = sessionEvents.signingOut.on(signingOut)
+
+  onScopeDispose(removeResetHandler)
+  onScopeDispose(removeSigningOutHandler)
 }

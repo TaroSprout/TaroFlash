@@ -1,15 +1,15 @@
 import { defineStore } from 'pinia'
-import { computed, onScopeDispose, shallowRef } from 'vue'
+import { computed, shallowRef } from 'vue'
 import type { BucketFields, EventType, LandedPayout, PayloadOf, RewardEvent } from '@shared/rewards'
 import { useRewardBucketFetch } from '@/api/rewards'
 import { createEventHook } from '@/utils/event-hook'
-import { sessionEvents, useSessionStore } from '@/stores/session'
+import { useSessionStore } from '@/stores/session'
 import { useBucketLoader } from './buckets'
 import { useRewardConfirm } from './confirm'
 import * as ledger from './ledger'
 import { useRewardOutbox } from './outbox'
 import { useReportQueue } from './reports'
-import { createSessionToken } from './session'
+import { createSessionToken, onSessionChange } from './session'
 
 function mintEvent<Type extends EventType>(type: Type, payload: PayloadOf<Type>): RewardEvent {
   const id = crypto.randomUUID()
@@ -30,7 +30,8 @@ export const useRewardStore = defineStore('rewards', () => {
   const confirm = useRewardConfirm({
     snapshot,
     member_id: () => session.user?.id,
-    in_doubt: outbox.in_doubt
+    in_doubt: outbox.in_doubt,
+    announce
   })
   const fetchBucket = useRewardBucketFetch()
   const loader = useBucketLoader({
@@ -51,11 +52,7 @@ export const useRewardStore = defineStore('rewards', () => {
 
   const shown = computed(() => ledger.shownState(snapshot.value, confirm.state.value))
 
-  const removeResetHandler = sessionEvents.reset.on(reset)
-  const removeSigningOutHandler = sessionEvents.signingOut.on(sendBeforeSignOut)
-
-  onScopeDispose(removeResetHandler)
-  onScopeDispose(removeSigningOutHandler)
+  onSessionChange({ reset, signingOut: sendBeforeSignOut })
 
   function report<Type extends EventType>(type: Type, payload: PayloadOf<Type>): Promise<void> {
     if (!session.user?.id) return Promise.resolve()

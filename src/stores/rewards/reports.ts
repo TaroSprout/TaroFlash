@@ -85,7 +85,7 @@ export function useReportQueue({
   }
 
   function acceptUnshown(event: RewardEvent): void {
-    snapshot.value = ledger.withUnpredicted(snapshot.value, event)
+    snapshot.value = ledger.withUnshown(snapshot.value, event)
 
     predicted(event, [])
   }
