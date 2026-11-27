@@ -68,7 +68,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   /** Set on a refresh-restore that lands straight in an already-finished summary — guards close from re-firing there. */
   const restored_into_summary = ref(false)
 
-  const study_rewards = useStudyRewards({ session_id, restored_into_summary })
+  const study_rewards = useStudyRewards({ session_id })
 
   const resolution = buildDeckResolution(
     () => sessionDecks.value,

@@ -2,11 +2,14 @@ import { computed, ref, shallowRef, toValue, type MaybeRefOrGetter } from 'vue'
 import { Rating, type Grade } from 'ts-fsrs'
 import { cardPassed, occasion, sessionCompletionBonus } from '@shared/rewards'
 import { useCapabilities } from '@/api/capabilities'
-import { useSessionEarningsQuery, type SessionEarnings } from '@/api/rewards'
 import { useRewardStore } from '@/stores/rewards'
 import type { CardReviewResult } from '@type/study-session'
 
-export type StudyEarnings = SessionEarnings & { balance: number }
+export type StudyEarnings = {
+  base: number
+  bonus: number
+  balance: number
+}
 
 type StudyPass = {
   card_id: number
@@ -21,7 +24,6 @@ type RestoredSession = {
 
 type StudyRewardsOptions = {
   session_id: MaybeRefOrGetter<string>
-  restored_into_summary: MaybeRefOrGetter<boolean>
 }
 
 const PASSES_PER_CLIP = 5
@@ -70,33 +72,21 @@ function restoredPasses(cards: readonly Card[], results: readonly CardReviewResu
   return cards.filter(({ id }) => passed.has(id)).map(passOf)
 }
 
-export function useStudyRewards({ session_id, restored_into_summary }: StudyRewardsOptions) {
+export function useStudyRewards({ session_id }: StudyRewardsOptions) {
   const rewards = useRewardStore()
   const { isLive } = useCapabilities()
 
   const passes = shallowRef<StudyPass[]>([])
   const bonus = ref(0)
 
-  const restored_earnings = useSessionEarningsQuery(() =>
-    toValue(restored_into_summary) && isLive('session_rewards', false)
-      ? toValue(session_id)
-      : undefined
-  )
-
-  const live_earnings = computed<SessionEarnings>(() => ({
-    base: Math.floor(passes.value.length / PASSES_PER_CLIP),
-    bonus: bonus.value
-  }))
-
   const earnings = computed<StudyEarnings | null>(() => {
-    const session = toValue(restored_into_summary)
-      ? restored_earnings.data.value
-      : live_earnings.value
     const balance = rewards.balance
 
-    if (!session || balance === undefined) return null
+    if (balance === undefined) return null
 
-    return { ...session, balance }
+    const base = Math.floor(passes.value.length / PASSES_PER_CLIP)
+
+    return { base, bonus: bonus.value, balance }
   })
 
   function live(): boolean {
