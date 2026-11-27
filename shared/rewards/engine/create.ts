@@ -11,6 +11,7 @@ import {
   type BucketContents,
   type LandedHistory
 } from './history.ts'
+import { mergedContents, unheldRows, type HeldRows, type MergedContents } from './merged.ts'
 
 export function createEngine(engineRules: readonly EngineRule[]) {
   const rules = ruleSet(engineRules)
@@ -53,5 +54,22 @@ export function createEngine(engineRules: readonly EngineRule[]) {
     return bucketContents(history, bucket)
   }
 
-  return { bucketsFor: rules.bucketsFor, applyBatch, readBucket }
+  function readMerged(
+    confirmed: BucketRows,
+    predicted: BucketRows,
+    bucket: RewardKey
+  ): MergedContents {
+    const held = readBucket(confirmed, bucket)
+    const pending = readBucket(predicted, bucket)
+
+    return mergedContents(held, pending)
+  }
+
+  function reconcile(confirmed: BucketRows, predicted: HeldRows): BucketContents {
+    const history = buildHistory(confirmed)
+
+    return unheldRows(history, predicted)
+  }
+
+  return { bucketsFor: rules.bucketsFor, applyBatch, readBucket, readMerged, reconcile }
 }

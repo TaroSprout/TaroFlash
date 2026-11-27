@@ -28,7 +28,7 @@ export type BucketContents = {
 
 export const EMPTY_HISTORY: RewardHistory = { eventsByBucket: {}, payouts: [] }
 
-function isPaid(history: RewardHistory, payout: Payout): boolean {
+export function isPaid(history: RewardHistory, payout: Payout): boolean {
   const key = payoutKey(payout)
 
   return history.payouts.some((existing) => payoutKey(existing) === key)

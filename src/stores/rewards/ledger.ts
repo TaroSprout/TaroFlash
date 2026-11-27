@@ -3,9 +3,8 @@ import {
   applyBatch,
   bucketOf,
   bucketTotals,
-  payoutKey,
-  readBucket,
-  uniqueBy,
+  readMerged,
+  reconcile,
   type BatchResult,
   type BucketFields,
   type BucketRows,
@@ -14,13 +13,14 @@ import {
   type EventOutcome,
   type EventType,
   type LandedPayout,
+  type MergedPayout,
   type Payout,
   type RewardEvent,
   type RewardKey,
   type RewardState
 } from '@shared/rewards'
 
-export type SnapshotPayout = LandedPayout & { confirmed: boolean }
+export type SnapshotPayout = MergedPayout
 
 export type EarnedReward = Omit<LandedPayout, 'event_id'> & {
   event: RewardEvent
@@ -57,14 +57,6 @@ export const EMPTY_SNAPSHOT: RewardSnapshot = {
   predicted: NO_ROWS
 }
 
-function confirmedPayout(payout: LandedPayout): SnapshotPayout {
-  return { ...payout, confirmed: true }
-}
-
-function predictedPayout(payout: LandedPayout): SnapshotPayout {
-  return { ...payout, confirmed: false }
-}
-
 function joined(first: BucketRows, second: BucketRows): BucketRows {
   return {
     events: [...first.events, ...second.events],
@@ -83,12 +75,6 @@ function withoutEvent({ events, payouts }: PredictedRows, event_id: string): Pre
   }
 }
 
-function withoutHeld(predicted: PredictedRows, confirmed: BucketRows): PredictedRows {
-  const { duplicates } = applyBatch(confirmed, { events: [...predicted.events], skipped: [] })
-
-  return duplicates.reduce(withoutEvent, predicted)
-}
-
 export function withBucket(
   snapshot: RewardSnapshot,
   bucket: RewardKey,
@@ -96,7 +82,7 @@ export function withBucket(
 ): RewardSnapshot {
   const loaded = new Set(snapshot.loaded).add(bucket)
   const confirmed = joined(snapshot.confirmed, rows)
-  const predicted = withoutHeld(snapshot.predicted, confirmed)
+  const predicted = reconcile(confirmed, snapshot.predicted)
 
   return { loaded, confirmed, predicted }
 }
@@ -225,16 +211,9 @@ export function shownState(
 export function bucketView(snapshot: RewardSnapshot, bucket: RewardKey): BucketView | undefined {
   if (!isLoaded(snapshot, bucket)) return undefined
 
-  const confirmed = readBucket(snapshot.confirmed, bucket)
-  const predicted = readBucket(snapshot.predicted, bucket)
-  const all = [...confirmed.payouts.map(confirmedPayout), ...predicted.payouts.map(predictedPayout)]
-  const payouts = uniqueBy(all, payoutKey)
+  const { events, payouts } = readMerged(snapshot.confirmed, snapshot.predicted, bucket)
 
-  return {
-    events: [...confirmed.events, ...predicted.events],
-    payouts,
-    totals: bucketTotals(payouts)
-  }
+  return { events, payouts, totals: bucketTotals(payouts) }
 }
 
 export function eventBucketView<Type extends EventType>(

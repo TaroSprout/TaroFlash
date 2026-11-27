@@ -4,10 +4,14 @@ export {
   bucketTotals,
   parseBucket,
   readBucket,
-  uniqueBy,
+  readMerged,
+  reconcile,
   type BatchResult,
   type BucketRows,
   type BucketTotals,
+  type HeldRows,
+  type MergedContents,
+  type MergedPayout,
   type RuleTotal
 } from '@shared/rewards/engine/index.ts'
 export type {
@@ -25,7 +29,7 @@ export {
   type RewardKey,
   type RuleKey
 } from '@shared/rewards/keys/index.ts'
-export { payoutKey, type LandedPayout, type Payout } from '@shared/rewards/payouts/index.ts'
+export type { LandedPayout, Payout } from '@shared/rewards/payouts/index.ts'
 export { bucketOf, type BucketFields } from '@shared/rewards/rules/index.ts'
 export {
   canonicalEvent,
