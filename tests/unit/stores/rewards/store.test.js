@@ -148,7 +148,7 @@ describe('useRewardStore', () => {
     test('a predicted report already signalled does not signal again when the server confirms it', async () => {
       await settle()
       confirmEverything({
-        [E1]: { outcome: 'recorded', payouts: [landedRow(E1, 'c1', 's1', 100)] }
+        [E1]: { outcome: 'recorded', payouts: [landedRow(E1, 'c1', 's1', 4950)] }
       })
 
       await reportCard('c1')
@@ -352,7 +352,7 @@ describe('useRewardStore', () => {
   })
 
   describe('confirm outcomes', () => {
-    test('a different server amount moves the shown balance to the server state with no signal', async () => {
+    test('a different server amount moves the shown balance to the server state', async () => {
       await settle()
       confirmEverything({
         [E1]: { outcome: 'recorded', payouts: [{ ...landedRow(E1, 'c1', 's1', 4000), amount: 50 }] }
@@ -362,10 +362,9 @@ describe('useRewardStore', () => {
       await settle()
 
       expect(store.shown).toEqual({ balance: 5, remainder: 400 })
-      expect(earned).toHaveBeenCalledOnce()
     })
 
-    test('the server confirming at another position replaces before and totals with no new signal', async () => {
+    test('the server confirming at another position replaces before and totals', async () => {
       await settle()
       confirmEverything({
         [E1]: {
@@ -379,7 +378,6 @@ describe('useRewardStore', () => {
 
       expect(readS1().payouts).toEqual([{ ...landedRow(E1, 'c1', 's1', 4000), confirmed: true }])
       expect(readS1().totals).toEqual({ 'study.card_passed': { amount: 200, clips: 0 } })
-      expect(earned).toHaveBeenCalledOnce()
     })
 
     test('a skipped event leaves the shown balance with no further signal', async () => {

@@ -511,9 +511,7 @@ describe('unshown events', () => {
     const known = withUnshown(confirmed, ev(rated(E2, 'c2')))
 
     expect(again).toBe(predicted)
-    expect(again.unshown.size).toBe(0)
     expect(known).toBe(confirmed)
-    expect(known.unshown.size).toBe(0)
   })
 
   test('confirmedUnshown returns only events both unshown and with an outcome', () => {

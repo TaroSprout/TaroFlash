@@ -277,12 +277,15 @@ describe('createEngine().reconcile', () => {
 
   test('leaves predictions the confirmed rows do not touch', () => {
     const confirmed = { events: [rated(E1, 'c1')], payouts: [landedRow(E1, 'c1')] }
-    const predicted = { events: [ev(rated(E2, 'c2'))], payouts: [landedRow(E2, 'c2')] }
+    const predicted = {
+      events: [ev(rated(E1, 'c1')), ev(rated(E2, 'c2', 's2'))],
+      payouts: [landedRow(E1, 'c1'), landedRow(E2, 'c2', 's2')]
+    }
 
     const result = engine.reconcile(confirmed, predicted)
 
     expect(result.events.map(({ id }) => id)).toEqual([E2])
-    expect(result.payouts).toEqual([landedRow(E2, 'c2')])
+    expect(result.payouts).toEqual([landedRow(E2, 'c2', 's2')])
   })
 
   test('returns the predicted object it was given when it drops nothing', () => {
