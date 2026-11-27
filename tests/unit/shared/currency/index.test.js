@@ -1,5 +1,27 @@
 import { describe, expect, test } from 'vite-plus/test'
-import { addPaperclips, wholePaperclips } from '@shared/currency'
+import { addPaperclips, clipsCrossed, totalOf, wholePaperclips } from '@shared/currency'
+
+describe('totalOf', () => {
+  test('counts balance in thousandths plus the remainder', () => {
+    expect(totalOf({ balance: 3, remainder: 250 })).toBe(3250)
+  })
+
+  test('is zero for an empty balance', () => {
+    expect(totalOf({ balance: 0, remainder: 0 })).toBe(0)
+  })
+})
+
+describe('clipsCrossed', () => {
+  test.each([
+    [4900, 200, 1],
+    [4100, 200, 0],
+    [4800, 200, 1],
+    [0, 2700, 2],
+    [0, 0, 0]
+  ])('before %s plus %s crosses %s whole paperclips', (before, amount, expected) => {
+    expect(clipsCrossed(before, amount)).toBe(expected)
+  })
+})
 
 describe('wholePaperclips', () => {
   test.each([

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vite-plus/test'
 import { createEngine } from '@shared/rewards/engine/create.ts'
 import { key } from '@shared/rewards/keys/reward-keys.ts'
-import { E1, E2, E3, E4, ev, passedRow, rated } from '../fixtures.js'
+import { E1, E2, E3, E4, ev, landedRow, rated } from '../fixtures.js'
 
 const BUCKET = 'session:x'
 
@@ -115,7 +115,7 @@ describe('createEngine().applyBatch', () => {
 
   test('does not pay an occasion already paid in the rows', () => {
     const engine = createEngine([countingRule()])
-    const rows = { events: [], payouts: [passedRow(E4, 'c1')] }
+    const rows = { events: [], payouts: [landedRow(E4, 'c1')] }
     const result = engine.applyBatch(rows, NO_SKIPS([rated(E1, 'c1')]))
 
     expect(result.newPayouts).toEqual([])
@@ -171,23 +171,33 @@ describe('createEngine().readBucket', () => {
     const engine = createEngine([bucketRule()])
     const rows = {
       events: [rated(E1, 'c1', 's1'), rated(E2, 'c2', 's2')],
-      payouts: [passedRow(E1, 'c1', 's1'), passedRow(E2, 'c2', 's2')]
+      payouts: [landedRow(E1, 'c1', 's1'), landedRow(E2, 'c2', 's2')]
     }
 
     const contents = engine.readBucket(rows, 'session:s1')
 
     expect(contents.events.map(({ id }) => id)).toEqual([E1])
-    expect(contents.payouts).toEqual([passedRow(E1, 'c1', 's1')])
+    expect(contents.payouts).toEqual([landedRow(E1, 'c1', 's1')])
+  })
+
+  test('keeps the before of each payout it returns', () => {
+    const engine = createEngine([bucketRule()])
+    const rows = {
+      events: [rated(E1, 'c1', 's1')],
+      payouts: [landedRow(E1, 'c1', 's1', 4900)]
+    }
+
+    expect(engine.readBucket(rows, 'session:s1').payouts).toEqual([landedRow(E1, 'c1', 's1', 4900)])
   })
 
   test('returns one payout when a rule key and occasion repeat, the first winning', () => {
     const engine = createEngine([bucketRule()])
     const rows = {
       events: [rated(E1, 'c1', 's1'), rated(E2, 'c1', 's1')],
-      payouts: [passedRow(E1, 'c1', 's1'), { ...passedRow(E2, 'c1', 's1'), amount: 50 }]
+      payouts: [landedRow(E1, 'c1', 's1'), { ...landedRow(E2, 'c1', 's1'), amount: 50 }]
     }
 
-    expect(engine.readBucket(rows, 'session:s1').payouts).toEqual([passedRow(E1, 'c1', 's1')])
+    expect(engine.readBucket(rows, 'session:s1').payouts).toEqual([landedRow(E1, 'c1', 's1')])
   })
 
   test('is empty for a bucket with no events', () => {

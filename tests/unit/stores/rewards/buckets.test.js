@@ -3,16 +3,21 @@ import { shallowRef } from 'vue'
 import { useBucketLoader } from '@/stores/rewards/buckets'
 import { EMPTY_SNAPSHOT, bucketView, isLoaded } from '@/stores/rewards/ledger'
 import { createSessionToken } from '@/stores/rewards/session'
-import { E1, passedRow, rated } from '../../shared/rewards/fixtures.js'
+import { E1, landedRow, rated } from '../../shared/rewards/fixtures.js'
 
 const S1 = 'session:s1'
-const ROWS = { events: [rated(E1, 'c1')], payouts: [passedRow(E1, 'c1')] }
+const ROWS = { events: [rated(E1, 'c1')], payouts: [landedRow(E1, 'c1')] }
 
-function setup(fetchBucket) {
+function setup(fetchBucket, signedIn = true) {
   const snapshot = shallowRef(EMPTY_SNAPSHOT)
   const token = createSessionToken()
   const fetch = vi.fn(fetchBucket)
-  const loader = useBucketLoader({ snapshot, fetchBucket: fetch, session: token.signal })
+  const loader = useBucketLoader({
+    snapshot,
+    fetchBucket: fetch,
+    session: token.signal,
+    signedIn: () => signedIn
+  })
 
   return { snapshot, token, fetch, loader }
 }
@@ -25,6 +30,24 @@ describe('useBucketLoader', () => {
 
     expect(isLoaded(snapshot.value, S1)).toBe(true)
     expect(bucketView(snapshot.value, S1).events).toHaveLength(1)
+  })
+
+  test('preload loads the bucket an event type and its fields name', async () => {
+    const { fetch, snapshot, loader } = setup(async () => ROWS)
+
+    await loader.preload('card.rated', { session_id: 's1' })
+
+    expect(fetch).toHaveBeenCalledWith(S1)
+    expect(isLoaded(snapshot.value, S1)).toBe(true)
+  })
+
+  test('preload does nothing when signed out', async () => {
+    const { fetch, snapshot, loader } = setup(async () => ROWS, false)
+
+    await loader.preload('session.finished', { session_id: 's1' })
+
+    expect(fetch).not.toHaveBeenCalled()
+    expect(isLoaded(snapshot.value, S1)).toBe(false)
   })
 
   test('loads each bucket at most once, concurrent or later', async () => {

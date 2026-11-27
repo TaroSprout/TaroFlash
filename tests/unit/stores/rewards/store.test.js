@@ -3,7 +3,7 @@ import { createApp, reactive } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada } from '@pinia/colada'
 import { flushPromises } from '@vue/test-utils'
-import { E1, E2, E3, ev, passedRow, rated } from '../../shared/rewards/fixtures.js'
+import { E1, E2, E3, landedRow, rated } from '../../shared/rewards/fixtures.js'
 
 const { shared, fetchRewardStateMock, fetchRewardBucketMock, confirmRewardEventsMock } = vi.hoisted(
   () => ({
@@ -36,7 +36,7 @@ vi.mock('@/stores/session', async () => {
 
 import { useRewardStore } from '@/stores/rewards'
 
-const S1 = 'session:s1'
+const S1_BUCKET = ['card.rated', { session_id: 's1' }]
 const NO_ROWS = { events: [], payouts: [] }
 
 function deferred() {
@@ -57,7 +57,7 @@ function recorded(...rows) {
 }
 
 function paidFor({ id, payload }) {
-  return passedRow(id, payload.card_id, payload.session_id)
+  return landedRow(id, payload.card_id, payload.session_id, 4900)
 }
 
 function confirmEverything(overrides = {}) {
@@ -90,6 +90,8 @@ describe('useRewardStore', () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    const ids = [E1, E2, E3]
+    vi.spyOn(crypto, 'randomUUID').mockImplementation(() => ids.shift())
     shared.session.user = { id: 'm1' }
     fetchRewardStateMock.mockReset().mockResolvedValue({ balance: 4, remainder: 900 })
     fetchRewardBucketMock.mockReset().mockResolvedValue(NO_ROWS)
@@ -102,7 +104,16 @@ describe('useRewardStore', () => {
     store.$dispose()
     app.unmount()
     vi.useRealTimers()
+    vi.restoreAllMocks()
   })
+
+  function reportCard(card, session = 's1') {
+    return store.report('card.rated', rated(E1, card, session).payload)
+  }
+
+  function readS1() {
+    return store.read(...S1_BUCKET)
+  }
 
   async function settle() {
     await flushPromises()
@@ -114,55 +125,66 @@ describe('useRewardStore', () => {
       await settle()
       confirmRewardEventsMock.mockReturnValue(new Promise(() => {}))
 
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
 
       expect(store.shown).toEqual({ balance: 5, remainder: 100 })
     })
 
-    test('signals the earned reward once with its rule, occasion, amount and event', async () => {
-      await store.report(ev(rated(E1, 'c1')))
+    test('signals the earned reward once with its event, rule, occasion, amount, before and clips', async () => {
+      await reportCard('c1')
       await settle()
 
       expect(earned).toHaveBeenCalledOnce()
       expect(earned).toHaveBeenCalledWith({
-        event_id: E1,
+        event: expect.objectContaining({ id: E1, type: 'card.rated' }),
         rule_key: 'study.card_passed',
         occasion: 'session:s1:card:c1',
-        amount: 200
+        amount: 200,
+        before: 4900,
+        clips: 1
       })
     })
 
+    test('mints an id and an occurred_at for the reported payload', async () => {
+      await reportCard('c1')
+      await settle()
+
+      const [sent] = confirmRewardEventsMock.mock.calls[0][0]
+
+      expect(sent).toEqual({
+        id: E1,
+        type: 'card.rated',
+        occurred_at: new Date().toISOString(),
+        payload: rated(E1, 'c1').payload
+      })
+    })
+
+    test('signals nothing when the reward stays within a paperclip', async () => {
+      fetchRewardStateMock.mockResolvedValue({ balance: 4, remainder: 100 })
+      store.$dispose()
+      app.unmount()
+      start()
+      await settle()
+      confirmRewardEventsMock.mockReturnValue(new Promise(() => {}))
+
+      await reportCard('c1')
+      await settle()
+
+      expect(earned).not.toHaveBeenCalled()
+      expect(readS1().totals).toEqual({ 'study.card_passed': { amount: 200, clips: 0 } })
+    })
+
     test('sends the reported event to the server', async () => {
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       await settle()
 
       expect(confirmRewardEventsMock.mock.calls[0][0].map(({ id }) => id)).toEqual([E1])
     })
 
-    test('lowercases the event id it keeps and sends', async () => {
-      await store.report(ev(rated(E1, 'c1')))
-      const upper = { ...ev(rated(E2, 'c2')), id: E2.toUpperCase() }
-
-      await store.report(upper)
-      await settle()
-
-      const sent = confirmRewardEventsMock.mock.calls.flatMap(([events]) => events)
-      expect(sent.map(({ id }) => id)).toEqual([E1, E2])
-    })
-
-    test('ignores a re-report of an event already reported', async () => {
-      await store.report(ev(rated(E1, 'c1')))
-      await store.report(ev(rated(E1, 'c1')))
-      await settle()
-
-      expect(earned).toHaveBeenCalledOnce()
-      expect(confirmRewardEventsMock.mock.calls.flatMap(([events]) => events)).toHaveLength(1)
-    })
-
     test('does nothing when signed out', async () => {
       shared.session.user = undefined
 
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       await settle()
 
       expect(earned).not.toHaveBeenCalled()
@@ -171,10 +193,12 @@ describe('useRewardStore', () => {
     })
 
     test('handles events reported together one after another, in order', async () => {
-      await Promise.all([store.report(ev(rated(E1, 'c1'))), store.report(ev(rated(E2, 'c2')))])
+      await Promise.all([reportCard('c1'), reportCard('c2')])
       await settle()
 
-      expect(earned.mock.calls.map(([payout]) => payout.event_id)).toEqual([E1, E2])
+      expect(earned).toHaveBeenCalledOnce()
+      expect(earned.mock.calls[0][0].event.id).toBe(E1)
+      expect(readS1().payouts.map(({ event_id }) => event_id)).toEqual([E1, E2])
     })
   })
 
@@ -182,13 +206,30 @@ describe('useRewardStore', () => {
     test('a different server amount moves the shown balance to the server state with no signal', async () => {
       await settle()
       confirmEverything({
-        [E1]: { outcome: 'recorded', payouts: [{ ...passedRow(E1, 'c1'), amount: 50 }] }
+        [E1]: { outcome: 'recorded', payouts: [{ ...landedRow(E1, 'c1', 's1', 4000), amount: 50 }] }
       })
 
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       await settle()
 
       expect(store.shown).toEqual({ balance: 5, remainder: 400 })
+      expect(earned).toHaveBeenCalledOnce()
+    })
+
+    test('the server confirming at another position replaces before and totals with no new signal', async () => {
+      await settle()
+      confirmEverything({
+        [E1]: {
+          outcome: 'recorded',
+          payouts: [landedRow(E1, 'c1', 's1', 4000)]
+        }
+      })
+
+      await reportCard('c1')
+      await settle()
+
+      expect(readS1().payouts).toEqual([{ ...landedRow(E1, 'c1', 's1', 4000), confirmed: true }])
+      expect(readS1().totals).toEqual({ 'study.card_passed': { amount: 200, clips: 0 } })
       expect(earned).toHaveBeenCalledOnce()
     })
 
@@ -196,7 +237,7 @@ describe('useRewardStore', () => {
       await settle()
       confirmRewardEventsMock.mockResolvedValue(recorded([E1, 'skipped', []]))
 
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       await settle()
 
       expect(store.shown).toEqual({ balance: 5, remainder: 0 })
@@ -209,11 +250,11 @@ describe('useRewardStore', () => {
         throw new Error('malformed_response')
       })
 
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       await settle()
 
       expect(confirmRewardEventsMock).toHaveBeenCalledTimes(1)
-      expect(store.read(S1).payouts).toEqual([{ ...passedRow(E1, 'c1'), confirmed: false }])
+      expect(readS1().payouts).toEqual([{ ...landedRow(E1, 'c1', 's1', 4900), confirmed: false }])
       expect(store.shown).toEqual({ balance: 5, remainder: 100 })
 
       await vi.advanceTimersByTimeAsync(1_999)
@@ -224,16 +265,17 @@ describe('useRewardStore', () => {
       await settle()
       expect(confirmRewardEventsMock).toHaveBeenCalledTimes(2)
       expect(confirmRewardEventsMock.mock.calls[1][0].map(({ id }) => id)).toEqual([E1])
-      expect(store.read(S1).payouts).toEqual([{ ...passedRow(E1, 'c1'), confirmed: false }])
+      expect(readS1().payouts).toEqual([{ ...landedRow(E1, 'c1', 's1', 4900), confirmed: false }])
     })
 
     test('a confirmed event shows as confirmed in its bucket', async () => {
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       await settle()
 
-      expect(store.read(S1)).toEqual({
+      expect(readS1()).toEqual({
         events: [expect.objectContaining({ id: E1 })],
-        payouts: [{ ...passedRow(E1, 'c1'), confirmed: true }]
+        payouts: [{ ...landedRow(E1, 'c1', 's1', 4900), confirmed: true }],
+        totals: { 'study.card_passed': { amount: 200, clips: 1 } }
       })
     })
 
@@ -241,46 +283,47 @@ describe('useRewardStore', () => {
       await settle()
       const first = deferred()
       confirmRewardEventsMock.mockReturnValueOnce(first.promise)
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       confirmRewardEventsMock.mockReturnValue(new Promise(() => {}))
-      await store.report(ev(rated(E2, 'c2')))
+      await reportCard('c2')
 
-      first.resolve(recorded([E1, 'recorded', [passedRow(E1, 'c1')]]))
+      first.resolve(recorded([E1, 'recorded', [landedRow(E1, 'c1', 's1', 4900)]]))
       await settle()
 
-      expect(store.read(S1).payouts).toEqual([
-        { ...passedRow(E1, 'c1'), confirmed: true },
-        { ...passedRow(E2, 'c2'), confirmed: false }
+      expect(readS1().payouts).toEqual([
+        { ...landedRow(E1, 'c1', 's1', 4900), confirmed: true },
+        { ...landedRow(E2, 'c2', 's1', 5100), confirmed: false }
       ])
     })
   })
 
   describe('buckets', () => {
     test('preload loads a bucket ahead of its first event, once', async () => {
-      await store.preload(S1)
-      await store.preload(S1)
-      await store.report(ev(rated(E1, 'c1')))
+      await store.preload(...S1_BUCKET)
+      await store.preload(...S1_BUCKET)
+      await reportCard('c1')
 
       expect(fetchRewardBucketMock).toHaveBeenCalledOnce()
-      expect(fetchRewardBucketMock).toHaveBeenCalledWith(S1)
+      expect(fetchRewardBucketMock).toHaveBeenCalledWith('session:s1')
     })
 
     test('adopting a bucket that holds a still-predicted event signals nothing more', async () => {
       await settle()
       confirmRewardEventsMock.mockReturnValue(new Promise(() => {}))
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       expect(earned).toHaveBeenCalledOnce()
       fetchRewardBucketMock.mockResolvedValue({
         events: [rated(E1, 'c1')],
-        payouts: [passedRow(E1, 'c1')]
+        payouts: [landedRow(E1, 'c1', 's1', 4900)]
       })
 
-      await store.preload('session:other')
+      await store.preload('card.rated', { session_id: 'other' })
 
       expect(earned).toHaveBeenCalledOnce()
-      expect(store.read(S1)).toEqual({
+      expect(readS1()).toEqual({
         events: [expect.objectContaining({ id: E1 })],
-        payouts: [{ ...passedRow(E1, 'c1'), confirmed: true }]
+        payouts: [{ ...landedRow(E1, 'c1', 's1', 4900), confirmed: true }],
+        totals: { 'study.card_passed': { amount: 200, clips: 1 } }
       })
       expect(store.shown).toEqual({ balance: 4, remainder: 900 })
     })
@@ -288,26 +331,27 @@ describe('useRewardStore', () => {
     test('preload does nothing when signed out', async () => {
       shared.session.user = undefined
 
-      await store.preload(S1)
+      await store.preload(...S1_BUCKET)
 
       expect(fetchRewardBucketMock).not.toHaveBeenCalled()
     })
 
     test('read is undefined for a bucket that was never loaded', () => {
-      expect(store.read(S1)).toBeUndefined()
+      expect(readS1()).toBeUndefined()
     })
 
     test('read returns the loaded bucket whole, confirmed rows from the server', async () => {
       fetchRewardBucketMock.mockResolvedValue({
         events: [rated(E3, 'c3')],
-        payouts: [passedRow(E3, 'c3')]
+        payouts: [landedRow(E3, 'c3', 's1', 0)]
       })
 
-      await store.preload(S1)
+      await store.preload(...S1_BUCKET)
 
-      expect(store.read(S1)).toEqual({
+      expect(readS1()).toEqual({
         events: [expect.objectContaining({ id: E3 })],
-        payouts: [{ ...passedRow(E3, 'c3'), confirmed: true }]
+        payouts: [{ ...landedRow(E3, 'c3', 's1', 0), confirmed: true }],
+        totals: { 'study.card_passed': { amount: 200, clips: 0 } }
       })
     })
 
@@ -315,7 +359,7 @@ describe('useRewardStore', () => {
       await settle()
       fetchRewardBucketMock.mockRejectedValue(new Error('offline'))
 
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       await settle()
 
       expect(earned).not.toHaveBeenCalled()
@@ -324,10 +368,12 @@ describe('useRewardStore', () => {
     })
 
     test('retries loading a bucket on the next report after it failed', async () => {
+      await settle()
+      confirmRewardEventsMock.mockReturnValue(new Promise(() => {}))
       fetchRewardBucketMock.mockRejectedValueOnce(new Error('offline'))
 
-      await store.report(ev(rated(E1, 'c1')))
-      await store.report(ev(rated(E2, 'c2')))
+      await reportCard('c1')
+      await reportCard('c2')
 
       expect(fetchRewardBucketMock).toHaveBeenCalledTimes(2)
       expect(earned).toHaveBeenCalledOnce()
@@ -344,7 +390,7 @@ describe('useRewardStore', () => {
 
     test('a confirmed-state refresh after the first confirm reaches the shown balance', async () => {
       await settle()
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       await settle()
       expect(store.shown).toEqual({ balance: 5, remainder: 400 })
 
@@ -366,7 +412,7 @@ describe('useRewardStore', () => {
       const send = deferred()
       confirmRewardEventsMock.mockReturnValue(send.promise)
 
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       stale.resolve({ balance: 99, remainder: 0 })
       await settle()
 
@@ -374,7 +420,7 @@ describe('useRewardStore', () => {
 
       send.resolve({
         state: { balance: 5, remainder: 400 },
-        events: { [E1]: { outcome: 'recorded', payouts: [passedRow(E1, 'c1')] } }
+        events: { [E1]: { outcome: 'recorded', payouts: [landedRow(E1, 'c1', 's1', 4900)] } }
       })
       await settle()
 
@@ -384,7 +430,7 @@ describe('useRewardStore', () => {
     test('does not refetch on reconnect while a send is in flight', async () => {
       await settle()
       confirmRewardEventsMock.mockReturnValue(new Promise(() => {}))
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       await vi.advanceTimersByTimeAsync(10_000)
       fetchRewardStateMock.mockClear()
 
@@ -402,7 +448,7 @@ describe('useRewardStore', () => {
       async (_label, trigger) => {
         await settle()
         confirmRewardEventsMock.mockRejectedValue(new Error('offline'))
-        await store.report(ev(rated(E1, 'c1')))
+        await reportCard('c1')
         await settle()
         await vi.advanceTimersByTimeAsync(13_000)
         fetchRewardStateMock.mockClear()
@@ -419,7 +465,7 @@ describe('useRewardStore', () => {
     test('refreshing resumes once the held retry succeeds', async () => {
       await settle()
       confirmRewardEventsMock.mockRejectedValueOnce(new Error('offline'))
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       await settle()
       await vi.advanceTimersByTimeAsync(2_000)
       await settle()
@@ -435,7 +481,7 @@ describe('useRewardStore', () => {
     test('refreshing resumes once a reset drops the held retry', async () => {
       await settle()
       confirmRewardEventsMock.mockRejectedValue(new Error('offline'))
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       await settle()
 
       shared.events.reset.emit()
@@ -453,7 +499,7 @@ describe('useRewardStore', () => {
       fetchRewardStateMock.mockClear()
       confirmRewardEventsMock.mockRejectedValue(new Error('offline'))
 
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       await settle()
 
       expect(fetchRewardStateMock).toHaveBeenCalled()
@@ -463,7 +509,7 @@ describe('useRewardStore', () => {
       await settle()
       confirmRewardEventsMock.mockRejectedValue(new Error('offline'))
 
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       await settle()
 
       expect(store.shown).toEqual({ balance: 5, remainder: 100 })
@@ -473,11 +519,11 @@ describe('useRewardStore', () => {
       await settle()
       const send = deferred()
       confirmRewardEventsMock.mockReturnValue(send.promise)
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
 
       send.resolve({
         state: { balance: 5, remainder: 100 },
-        events: { [E1]: { outcome: 'recorded', payouts: [passedRow(E1, 'c1')] } }
+        events: { [E1]: { outcome: 'recorded', payouts: [landedRow(E1, 'c1', 's1', 4900)] } }
       })
       await settle()
 
@@ -488,7 +534,7 @@ describe('useRewardStore', () => {
   describe('retries', () => {
     test('a retry after the member signed out sends nothing', async () => {
       confirmRewardEventsMock.mockRejectedValue(new Error('offline'))
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       await settle()
 
       shared.session.user = undefined
@@ -502,7 +548,7 @@ describe('useRewardStore', () => {
       confirmRewardEventsMock.mockRejectedValueOnce(new Error('offline'))
       confirmEverything()
 
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       await settle()
       expect(confirmRewardEventsMock).toHaveBeenCalledTimes(1)
 
@@ -519,7 +565,7 @@ describe('useRewardStore', () => {
       await settle()
       const send = deferred()
       confirmRewardEventsMock.mockReturnValueOnce(send.promise)
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       confirmRewardEventsMock.mockReset()
       confirmEverything()
       const done = vi.fn()
@@ -528,7 +574,7 @@ describe('useRewardStore', () => {
       await settle()
       expect(done).not.toHaveBeenCalled()
 
-      send.resolve(recorded([E1, 'recorded', [passedRow(E1, 'c1')]]))
+      send.resolve(recorded([E1, 'recorded', [landedRow(E1, 'c1', 's1', 4900)]]))
       await settle()
 
       expect(done).toHaveBeenCalledOnce()
@@ -538,7 +584,7 @@ describe('useRewardStore', () => {
       await settle()
       const bucket = deferred()
       fetchRewardBucketMock.mockReturnValueOnce(bucket.promise)
-      store.report(ev(rated(E1, 'c1')))
+      reportCard('c1')
       await flushPromises()
       const done = vi.fn()
 
@@ -550,7 +596,9 @@ describe('useRewardStore', () => {
       await settle()
 
       expect(earned).toHaveBeenCalledOnce()
-      expect(earned).toHaveBeenCalledWith(expect.objectContaining({ event_id: E1, amount: 200 }))
+      expect(earned).toHaveBeenCalledWith(
+        expect.objectContaining({ event: expect.objectContaining({ id: E1 }), amount: 200 })
+      )
       expect(confirmRewardEventsMock).toHaveBeenCalledOnce()
       expect(confirmRewardEventsMock.mock.calls[0][0].map(({ id }) => id)).toEqual([E1])
       expect(done).toHaveBeenCalledOnce()
@@ -560,7 +608,7 @@ describe('useRewardStore', () => {
       await settle()
       const bucket = deferred()
       fetchRewardBucketMock.mockReturnValueOnce(bucket.promise)
-      store.report(ev(rated(E1, 'c1')))
+      reportCard('c1')
       await flushPromises()
       const done = vi.fn()
 
@@ -578,24 +626,6 @@ describe('useRewardStore', () => {
 
       expect(earned).not.toHaveBeenCalled()
       expect(confirmRewardEventsMock).toHaveBeenCalledOnce()
-    })
-
-    test('signing out skips a waiting report whose event is already held', async () => {
-      await settle()
-      const bucket = deferred()
-      fetchRewardBucketMock.mockReturnValueOnce(bucket.promise)
-      store.report(ev(rated(E1, 'c1')))
-      store.report(ev(rated(E1, 'c1')))
-      await flushPromises()
-
-      shared.events.signingOut.emit()
-      await vi.advanceTimersByTimeAsync(1_000)
-      await settle()
-
-      expect(
-        confirmRewardEventsMock.mock.calls.flatMap(([events]) => events.map(({ id }) => id))
-      ).toEqual([E1])
-      expect(earned).not.toHaveBeenCalled()
     })
 
     test('signing out with nothing unsent resolves without sending', async () => {
@@ -609,20 +639,20 @@ describe('useRewardStore', () => {
     })
 
     test('a reset clears every bucket and event it held', async () => {
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       await settle()
-      expect(store.read(S1).events).toHaveLength(1)
+      expect(readS1().events).toHaveLength(1)
 
       shared.events.reset.emit()
 
-      expect(store.read(S1)).toBeUndefined()
+      expect(readS1()).toBeUndefined()
     })
 
     test('after a reset the next member loads buckets afresh', async () => {
-      await store.preload(S1)
+      await store.preload(...S1_BUCKET)
 
       shared.events.reset.emit()
-      await store.preload(S1)
+      await store.preload(...S1_BUCKET)
 
       expect(fetchRewardBucketMock).toHaveBeenCalledTimes(2)
     })
@@ -631,7 +661,7 @@ describe('useRewardStore', () => {
       const bucket = deferred()
       fetchRewardBucketMock.mockReturnValue(bucket.promise)
 
-      const reporting = store.report(ev(rated(E1, 'c1')))
+      const reporting = reportCard('c1')
       await flushPromises()
       shared.events.reset.emit()
       bucket.resolve(NO_ROWS)
@@ -640,14 +670,14 @@ describe('useRewardStore', () => {
 
       expect(earned).not.toHaveBeenCalled()
       expect(confirmRewardEventsMock).not.toHaveBeenCalled()
-      expect(store.read(S1)).toBeUndefined()
+      expect(readS1()).toBeUndefined()
     })
 
     test('a report queued behind a bucket load never reaches the next member after sign-out and sign-in', async () => {
       await settle()
       const stale = deferred()
       fetchRewardBucketMock.mockReturnValueOnce(stale.promise)
-      const queued = store.report(ev(rated(E1, 'c1')))
+      const queued = reportCard('c1')
       await flushPromises()
 
       shared.events.reset.emit()
@@ -658,28 +688,28 @@ describe('useRewardStore', () => {
 
       expect(earned).not.toHaveBeenCalled()
       expect(confirmRewardEventsMock).not.toHaveBeenCalled()
-      expect(store.read(S1)).toBeUndefined()
+      expect(readS1()).toBeUndefined()
     })
 
     test('a report after a reset does not wait on the old queue', async () => {
       await settle()
       const stale = deferred()
       fetchRewardBucketMock.mockReturnValueOnce(stale.promise)
-      store.report(ev(rated(E1, 'c1')))
+      reportCard('c1')
       await flushPromises()
 
       shared.events.reset.emit()
       shared.session.user = { id: 'm2' }
-      await store.report(ev(rated(E2, 'c2')))
+      await reportCard('c2')
       await settle()
 
-      expect(earned.mock.calls.map(([payout]) => payout.event_id)).toEqual([E2])
+      expect(earned.mock.calls.map(([reward]) => reward.event.id)).toEqual([E2])
 
       stale.resolve(NO_ROWS)
       await settle()
 
       expect(earned).toHaveBeenCalledOnce()
-      expect(store.read(S1).events.map(({ id }) => id)).toEqual([E2])
+      expect(readS1().events.map(({ id }) => id)).toEqual([E2])
       expect(confirmRewardEventsMock.mock.calls.flatMap(([events]) => events)).toHaveLength(1)
     })
 
@@ -687,19 +717,19 @@ describe('useRewardStore', () => {
       await settle()
       const send = deferred()
       confirmRewardEventsMock.mockReturnValue(send.promise)
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
 
       shared.events.reset.emit()
-      send.resolve(recorded([E1, 'recorded', [passedRow(E1, 'c1')]]))
+      send.resolve(recorded([E1, 'recorded', [landedRow(E1, 'c1', 's1', 4900)]]))
       await settle()
 
-      expect(store.read(S1)).toBeUndefined()
+      expect(readS1()).toBeUndefined()
       expect(confirmRewardEventsMock).toHaveBeenCalledOnce()
     })
 
     test('a reset forgets the failed batch so no retry fires', async () => {
       confirmRewardEventsMock.mockRejectedValue(new Error('offline'))
-      await store.report(ev(rated(E1, 'c1')))
+      await reportCard('c1')
       await settle()
 
       shared.events.reset.emit()

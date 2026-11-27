@@ -1,7 +1,7 @@
 
 BEGIN;
 
-SELECT plan(63);
+SELECT plan(64);
 
 SELECT tests.create_user('57575757-5757-5757-5757-575757575701'::uuid, 'confirm_events_alice');
 SELECT tests.create_user('57575757-5757-5757-5757-575757575702'::uuid, 'confirm_events_bob');
@@ -25,7 +25,7 @@ SELECT is(
     '{"e5700000-0000-0000-0000-000000000001":["session:s1"]}'::jsonb,
     '[{"event_id":"e5700000-0000-0000-0000-000000000001","rule_key":"study.card_passed","occasion":"session:s1:card:c1","amount":200}]'::jsonb
   ),
-  '{"events":{"e5700000-0000-0000-0000-000000000001":{"outcome":"recorded","payouts":[{"event_id":"e5700000-0000-0000-0000-000000000001","rule_key":"study.card_passed","occasion":"session:s1:card:c1","amount":200}]}},"balance":0,"remainder":200}'::jsonb,
+  '{"events":{"e5700000-0000-0000-0000-000000000001":{"outcome":"recorded","payouts":[{"event_id":"e5700000-0000-0000-0000-000000000001","rule_key":"study.card_passed","occasion":"session:s1:card:c1","amount":200,"before":0}]}},"balance":0,"remainder":200}'::jsonb,
   'a first commit records the event, pays it, and returns its outcome with the balance and remainder'
 );
 
@@ -42,7 +42,7 @@ SELECT is(
     '{"e5700000-0000-0000-0000-000000000001":["session:s1"]}'::jsonb,
     '[{"event_id":"e5700000-0000-0000-0000-000000000001","rule_key":"study.card_passed","occasion":"session:s1:card:c1","amount":200}]'::jsonb
   ),
-  '{"events":{"e5700000-0000-0000-0000-000000000001":{"outcome":"duplicate","payouts":[{"event_id":"e5700000-0000-0000-0000-000000000001","rule_key":"study.card_passed","occasion":"session:s1:card:c1","amount":200}]}},"balance":0,"remainder":200}'::jsonb,
+  '{"events":{"e5700000-0000-0000-0000-000000000001":{"outcome":"duplicate","payouts":[{"event_id":"e5700000-0000-0000-0000-000000000001","rule_key":"study.card_passed","occasion":"session:s1:card:c1","amount":200,"before":0}]}},"balance":0,"remainder":200}'::jsonb,
   'a resent event id is not recorded again and returns its original payouts'
 );
 
@@ -252,7 +252,7 @@ SELECT is(
 SELECT is(
   public.get_reward_buckets('57575757-5757-5757-5757-575757575701'::uuid, ARRAY['session:s1'])
     -> 'payouts',
-  '[{"event_id":"e5700000-0000-0000-0000-000000000001","rule_key":"study.card_passed","occasion":"session:s1:card:c1","amount":200}]'::jsonb,
+  '[{"event_id":"e5700000-0000-0000-0000-000000000001","rule_key":"study.card_passed","occasion":"session:s1:card:c1","amount":200,"before":0}]'::jsonb,
   'get_reward_buckets returns the ledger rows of the bucket''s events'
 );
 
@@ -274,7 +274,7 @@ SELECT is(
 
 SELECT is(
   public.get_reward_buckets('57575757-5757-5757-5757-575757575702'::uuid, ARRAY['session:s1']) -> 'payouts',
-  '[{"event_id":"e5700000-0000-0000-0000-000000000004","rule_key":"study.card_passed","occasion":"session:s1:card:c9","amount":200}]'::jsonb,
+  '[{"event_id":"e5700000-0000-0000-0000-000000000004","rule_key":"study.card_passed","occasion":"session:s1:card:c9","amount":200,"before":0}]'::jsonb,
   'get_reward_buckets returns only the requested member''s ledger rows'
 );
 
@@ -454,7 +454,7 @@ SELECT is(
     '{"e5700000-0000-0000-0000-000000000011":["session:m1"]}'::jsonb,
     '[{"event_id":"e5700000-0000-0000-0000-000000000011","rule_key":"study.session_completion_bonus","occasion":"session:m1","amount":100},{"event_id":"e5700000-0000-0000-0000-000000000012","rule_key":"study.session_completion_bonus","occasion":"session:m2","amount":100}]'::jsonb
   ),
-  '{"events":{"e5700000-0000-0000-0000-000000000011":{"outcome":"recorded","payouts":[{"event_id":"e5700000-0000-0000-0000-000000000011","rule_key":"study.session_completion_bonus","occasion":"session:m1","amount":100}]},"e5700000-0000-0000-0000-000000000012":{"outcome":"duplicate","payouts":[]}},"balance":0,"remainder":100}'::jsonb,
+  '{"events":{"e5700000-0000-0000-0000-000000000011":{"outcome":"recorded","payouts":[{"event_id":"e5700000-0000-0000-0000-000000000011","rule_key":"study.session_completion_bonus","occasion":"session:m1","amount":100,"before":0}]},"e5700000-0000-0000-0000-000000000012":{"outcome":"duplicate","payouts":[]}},"balance":0,"remainder":100}'::jsonb,
   'an event with no bucket entry is not inserted or paid, and the call reports each id''s outcome'
 );
 
@@ -471,7 +471,7 @@ SELECT is(
     '{"e5700000-0000-0000-0000-000000000013":["session:m3"]}'::jsonb,
     '[]'::jsonb
   ) -> 'events',
-  '{"e5700000-0000-0000-0000-000000000013":{"outcome":"recorded","payouts":[]},"e5700000-0000-0000-0000-000000000011":{"outcome":"duplicate","payouts":[{"event_id":"e5700000-0000-0000-0000-000000000011","rule_key":"study.session_completion_bonus","occasion":"session:m1","amount":100}]}}'::jsonb,
+  '{"e5700000-0000-0000-0000-000000000013":{"outcome":"recorded","payouts":[]},"e5700000-0000-0000-0000-000000000011":{"outcome":"duplicate","payouts":[{"event_id":"e5700000-0000-0000-0000-000000000011","rule_key":"study.session_completion_bonus","occasion":"session:m1","amount":100,"before":0}]}}'::jsonb,
   'an id repeated within one call is recorded once and a stored id reports duplicate with its payouts'
 );
 
@@ -525,8 +525,8 @@ SELECT is(
 SELECT is(
   (SELECT public.reward_payout_json(pl) FROM public.paperclip_ledger pl
     WHERE pl.event_id = 'e5700000-0000-0000-0000-000000000001'),
-  '{"event_id":"e5700000-0000-0000-0000-000000000001","rule_key":"study.card_passed","occasion":"session:s1:card:c1","amount":200}'::jsonb,
-  'reward_payout_json returns only event_id, rule_key, occasion and amount'
+  '{"event_id":"e5700000-0000-0000-0000-000000000001","rule_key":"study.card_passed","occasion":"session:s1:card:c1","amount":200,"before":0}'::jsonb,
+  'reward_payout_json returns only event_id, rule_key, occasion, amount and before'
 );
 
 SELECT is(
@@ -585,6 +585,20 @@ SELECT results_eq(
 
 SET LOCAL role = 'postgres';
 SELECT tests.set_claims(NULL);
+
+INSERT INTO public.paperclip_ledger (member_id, amount, rule_key, occasion, event_id)
+VALUES
+  ('57575757-5757-5757-5757-575757575706', 300, 'study.card_passed', 'session:b1:card:c1', NULL),
+  ('57575757-5757-5757-5757-575757575706', 200, 'study.card_passed', 'session:b1:card:c2', NULL),
+  ('57575757-5757-5757-5757-575757575706', 500, 'study.card_passed', 'session:b1:card:c3', NULL);
+
+SELECT is(
+  (SELECT jsonb_agg(public.reward_payout_json(pl) -> 'before' ORDER BY pl.id)
+     FROM public.paperclip_ledger pl
+    WHERE pl.member_id = '57575757-5757-5757-5757-575757575706'),
+  '[0, 300, 500]'::jsonb,
+  'reward_payout_json carries the member''s earlier ledger total as before, stepping with each row'
+);
 
 SELECT * FROM finish();
 ROLLBACK;

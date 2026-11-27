@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vite-plus/test'
-import { parsePayout, payoutKey } from '@shared/rewards/payouts/payout.ts'
-import { E1, passedRow } from '../fixtures.js'
+import { parseLandedPayout, parsePayout, payoutKey } from '@shared/rewards/payouts/payout.ts'
+import { E1, landedRow, passedRow } from '../fixtures.js'
 
 describe('parsePayout', () => {
   test('returns a valid row with only its four fields', () => {
@@ -29,6 +29,28 @@ describe('parsePayout', () => {
     ['a NaN amount', { ...passedRow(E1), amount: NaN }]
   ])('returns null for %s', (_label, raw) => {
     expect(parsePayout(raw)).toBeNull()
+  })
+})
+
+describe('parseLandedPayout', () => {
+  test('returns a valid row with its four fields and before', () => {
+    expect(parseLandedPayout({ ...landedRow(E1, 'c1', 's1', 1250), extra: 'x' })).toEqual(
+      landedRow(E1, 'c1', 's1', 1250)
+    )
+  })
+
+  test('keeps a before of zero', () => {
+    expect(parseLandedPayout(landedRow(E1))).toEqual(landedRow(E1))
+  })
+
+  test.each([
+    ['null', null],
+    ['a missing before', passedRow(E1)],
+    ['a string before', { ...landedRow(E1), before: '5' }],
+    ['a NaN before', { ...landedRow(E1), before: NaN }],
+    ['an invalid payout', { ...landedRow(E1), rule_key: 'session_base' }]
+  ])('returns null for %s', (_label, raw) => {
+    expect(parseLandedPayout(raw)).toBeNull()
   })
 })
 

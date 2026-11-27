@@ -4,12 +4,12 @@ import {
   MEMBER_INACTIVE,
   parseConfirmResponse
 } from '@shared/rewards/contract/response.ts'
-import { E1, E2, E3, passedRow } from '../fixtures.js'
+import { E1, E2, E3, landedRow, passedRow } from '../fixtures.js'
 
 const COMMIT = {
   balance: 5000,
   remainder: 250,
-  events: { [E1]: { outcome: 'recorded', payouts: [passedRow(E1)] } }
+  events: { [E1]: { outcome: 'recorded', payouts: [landedRow(E1)] } }
 }
 
 describe('MEMBER_INACTIVE', () => {
@@ -58,7 +58,7 @@ describe('parseConfirmResponse', () => {
   function reply(overrides = {}) {
     return {
       state: STATE,
-      events: { [E1]: { outcome: 'recorded', payouts: [passedRow(E1)] } },
+      events: { [E1]: { outcome: 'recorded', payouts: [landedRow(E1)] } },
       ...overrides
     }
   }
@@ -77,7 +77,7 @@ describe('parseConfirmResponse', () => {
 
   test('accepts a reply carrying ids that were not sent', () => {
     const events = {
-      [E1]: { outcome: 'recorded', payouts: [passedRow(E1)] },
+      [E1]: { outcome: 'recorded', payouts: [landedRow(E1)] },
       [E2]: { outcome: 'skipped', payouts: [] }
     }
 
@@ -119,11 +119,15 @@ describe('parseConfirmResponse', () => {
       'payouts that are not an array',
       reply({ events: { [E1]: { outcome: 'recorded', payouts: {} } } })
     ],
+    [
+      'a payout row lacking before',
+      reply({ events: { [E1]: { outcome: 'recorded', payouts: [passedRow(E1)] } } })
+    ],
     ['missing payouts', reply({ events: { [E1]: { outcome: 'recorded' } } })],
     [
       'a bad payout row among good ones',
       reply({
-        events: { [E1]: { outcome: 'recorded', payouts: [passedRow(E1), { event_id: E1 }] } }
+        events: { [E1]: { outcome: 'recorded', payouts: [landedRow(E1), { event_id: E1 }] } }
       })
     ],
     [

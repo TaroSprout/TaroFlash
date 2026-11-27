@@ -34,6 +34,10 @@ export function passedRow(eventId, card = 'c1', session = 's1') {
   }
 }
 
+export function landedRow(eventId, card = 'c1', session = 's1', before = 0) {
+  return { ...passedRow(eventId, card, session), before }
+}
+
 export function ev(raw) {
   return parseEvent(raw).event
 }
