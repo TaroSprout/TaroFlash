@@ -94,10 +94,6 @@ describe('predict', () => {
     expect(payouts).toEqual([landedRow(E1, 'c1', 's1', 4900)])
   })
 
-  test('returns no payouts while the confirmed balance is unknown', () => {
-    expect(predict(loaded(), ev(rated(E1, 'c1')), undefined)).toEqual([])
-  })
-
   test('predicts nothing when the event bucket is not loaded', () => {
     expect(predict(EMPTY_SNAPSHOT, ev(rated(E1, 'c1')), BASE)).toEqual([])
   })
@@ -118,6 +114,20 @@ describe('predict', () => {
     const snapshot = reported(loaded(), rated(E1, 'c1'))
 
     expect(predict(snapshot, ev(rated(E2, 'c1')), BASE)).toEqual([])
+  })
+})
+
+describe('withBucket loading a payout a predicted event already holds from another event', () => {
+  const CONFIRMED = { events: [rated(E2, 'c1')], payouts: [landedRow(E2, 'c1')] }
+
+  test('counts the payout once, as confirmed, and keeps both events', () => {
+    const snapshot = reported(loaded(), rated(E1, 'c1'))
+
+    const view = bucketView(withBucket(snapshot, 'session:other', CONFIRMED), S1)
+
+    expect(view.payouts).toEqual([{ ...landedRow(E2, 'c1'), confirmed: true }])
+    expect(view.totals).toEqual(bucketView(loaded(CONFIRMED), S1).totals)
+    expect(view.events.map(({ id }) => id)).toEqual([E2, E1])
   })
 })
 

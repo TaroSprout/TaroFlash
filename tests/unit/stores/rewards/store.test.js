@@ -202,6 +202,66 @@ describe('useRewardStore', () => {
       expect(earned.mock.calls[0][0].event.id).toBe(E1)
       expect(readS1().payouts.map(({ event_id }) => event_id)).toEqual([E1, E2])
     })
+
+    describe('before the confirmed state has loaded', () => {
+      function startWithState(state) {
+        fetchRewardStateMock.mockReset().mockReturnValue(state)
+        store.$dispose()
+        app.unmount()
+        start()
+      }
+
+      test('a report waits for the state, then predicts against it and signals', async () => {
+        const state = deferred()
+        startWithState(state.promise)
+        confirmRewardEventsMock.mockReturnValue(new Promise(() => {}))
+        await settle()
+
+        void reportCard('c1')
+        await settle()
+
+        expect(earned).not.toHaveBeenCalled()
+        expect(store.shown).toBeUndefined()
+
+        state.resolve({ balance: 4, remainder: 900 })
+        await settle()
+
+        expect(earned).toHaveBeenCalledOnce()
+        expect(earned.mock.calls[0][0].before).toBe(4900)
+        expect(store.shown).toEqual({ balance: 5, remainder: 100 })
+      })
+
+      test('when the state cannot load, the event is still sent but nothing is signalled', async () => {
+        startWithState(Promise.reject(new Error('offline')))
+        await settle()
+
+        await reportCard('c1')
+        await settle()
+
+        expect(earned).not.toHaveBeenCalled()
+        expect(confirmRewardEventsMock).toHaveBeenCalledOnce()
+        expect(confirmRewardEventsMock.mock.calls[0][0].map(({ id }) => id)).toEqual([E1])
+      })
+
+      test('several held reports are placed in order, each after the previous payouts', async () => {
+        const state = deferred()
+        startWithState(state.promise)
+        confirmRewardEventsMock.mockReturnValue(new Promise(() => {}))
+        await settle()
+
+        void reportCard('c1')
+        void reportCard('c2')
+        await settle()
+        state.resolve({ balance: 4, remainder: 900 })
+        await settle()
+
+        expect(readS1().payouts.map(({ event_id, before }) => [event_id, before])).toEqual([
+          [E1, 4900],
+          [E2, 5100]
+        ])
+        expect(store.shown).toEqual({ balance: 5, remainder: 300 })
+      })
+    })
   })
 
   describe('confirm outcomes', () => {
@@ -402,31 +462,6 @@ describe('useRewardStore', () => {
       await settle()
 
       expect(store.shown).toEqual({ balance: 9, remainder: 10 })
-    })
-
-    test('a refetch in flight when a send starts is dropped', async () => {
-      const stale = deferred()
-      fetchRewardStateMock.mockReset().mockReturnValue(stale.promise)
-      store.$dispose()
-      app.unmount()
-      start()
-      await settle()
-      const send = deferred()
-      confirmRewardEventsMock.mockReturnValue(send.promise)
-
-      await reportCard('c1')
-      stale.resolve({ balance: 99, remainder: 0 })
-      await settle()
-
-      expect(store.shown).toBeUndefined()
-
-      send.resolve({
-        state: { balance: 5, remainder: 400 },
-        events: { [E1]: { outcome: 'recorded', payouts: [landedRow(E1, 'c1', 's1', 4900)] } }
-      })
-      await settle()
-
-      expect(store.shown).toEqual({ balance: 5, remainder: 400 })
     })
 
     test('does not refetch on reconnect while a send is in flight', async () => {
