@@ -194,7 +194,10 @@ export function withConfirmed(
   sent: readonly RewardEvent[],
   response: ConfirmResponse
 ): RewardSnapshot {
-  return sent.reduce((next, { id }) => withOutcome(next, id, response), snapshot)
+  const next = sent.reduce((rows, { id }) => withOutcome(rows, id, response), snapshot)
+  const predicted = reconcile(next.confirmed, next.predicted)
+
+  return { ...next, predicted }
 }
 
 export function shownState(
