@@ -30,7 +30,6 @@
   "src/api/lessons/queries/lessons-by-collection.ts": 1,
   "src/api/media/db/index.ts": 2,
   "src/api/members/queries/search.ts": 1,
-  "src/api/rewards/queries/session-earnings.ts": 1,
   "src/api/session.ts": 4,
   "src/App.vue": 1,
   "src/components/billing/checkout-modal/use-checkout.ts": 1,
