@@ -884,7 +884,7 @@ describe('StudySession (index.vue)', () => {
 
   test('controller session_earnings is forwarded to session-summary as its earnings prop', async () => {
     const { wrapper } = makeWrapper()
-    const earnings = { earned: 12, balance: 340 }
+    const earnings = { base: 2, bonus: 1, balance: 340 }
     session_earnings_ref.value = earnings
 
     await finishSession([])

@@ -225,38 +225,37 @@ vi.mock('@/views/study-session/composables/rating-times', () => ({
   useRatingTimes: () => mockRatingTimes
 }))
 
-const { mockFlushDeckReviews, mockCloseSessionMutate, closeSessionData } = await vi.hoisted(
-  async () => {
-    const { ref } = await import('vue')
-    return {
-      mockFlushDeckReviews: vi.fn(),
-      mockCloseSessionMutate: vi.fn(),
-      closeSessionData: ref(undefined)
-    }
-  }
-)
+const { mockFlushDeckReviews, mockCloseSessionMutate } = vi.hoisted(() => ({
+  mockFlushDeckReviews: vi.fn(),
+  mockCloseSessionMutate: vi.fn()
+}))
 
 vi.mock('@/api/reviews', () => ({
   useFlushDeckReviews: () => mockFlushDeckReviews,
-  useCloseStudySessionMutation: () => ({
-    mutate: mockCloseSessionMutate,
-    data: closeSessionData
-  })
+  useCloseStudySessionMutation: () => ({ mutate: mockCloseSessionMutate })
 }))
 
-const { restoredEarningsData } = await vi.hoisted(async () => {
+const studyRewards = await vi.hoisted(async () => {
   const { ref } = await import('vue')
-  return { restoredEarningsData: ref(undefined) }
+  return {
+    passed: vi.fn(),
+    restore: vi.fn(),
+    finish: vi.fn(),
+    earnings: ref(null),
+    options: { current: null }
+  }
 })
 
-vi.mock('@/api/rewards', () => ({
-  useSessionEarningsQuery: () => ({ data: restoredEarningsData })
-}))
-
-const { mockIsLive } = vi.hoisted(() => ({ mockIsLive: vi.fn(() => true) }))
-
-vi.mock('@/api/capabilities', () => ({
-  useCapabilities: () => ({ isLive: mockIsLive })
+vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
+  useStudyRewards: (options) => {
+    studyRewards.options.current = options
+    return {
+      passed: studyRewards.passed,
+      restore: studyRewards.restore,
+      finish: studyRewards.finish,
+      earnings: studyRewards.earnings
+    }
+  }
 }))
 
 // ── Host components so provide/inject has a component context ─────────────────
@@ -308,10 +307,10 @@ describe('session-controller', () => {
     mockStartingSideForCard.mockClear()
     mockFlushDeckReviews.mockClear()
     mockCloseSessionMutate.mockClear()
-    closeSessionData.value = undefined
-    restoredEarningsData.value = undefined
-    mockIsLive.mockClear()
-    mockIsLive.mockReturnValue(true)
+    studyRewards.passed.mockClear()
+    studyRewards.restore.mockClear()
+    studyRewards.finish.mockClear()
+    studyRewards.earnings.value = null
     mockToggleRatings.mockClear()
     mockResetToDefaults.mockClear()
     mockShowAllRatings.value = false
@@ -498,51 +497,99 @@ describe('session-controller', () => {
     })
   })
 
-  // ── session_earnings resolution ─────────────────────────────────────────────
+  // ── study rewards wiring ────────────────────────────────────────────────────
 
-  describe('session_earnings', () => {
-    test('resolves from closeSession.data on a fresh finish (not restored into summary)', async () => {
-      const { controller } = makeController()
-
+  describe('study rewards', () => {
+    function restoreSession(session_id, { completed, results = [] }) {
       capturedSessionCardsOptions.current.restore(['raw-card'], {
-        session_id: 'sess-fresh',
+        session_id,
         deck_ids: [1, 2],
         card_ids: [1],
-        results: [],
-        completed: false
+        results,
+        completed
       })
+    }
 
-      state.value = 'summary'
-      await nextTick()
-
-      closeSessionData.value = { earned: 3, balance: 10 }
-      await nextTick()
-
-      expect(controller.session_earnings.value).toEqual({ earned: 3, balance: 10 })
-    })
-
-    test('resolves from the restored-earnings query when restored into an already-finished summary', async () => {
-      state.value = 'summary'
-      const { controller } = makeController()
-
-      capturedSessionCardsOptions.current.restore(['raw-card'], {
-        session_id: 'sess-restored-earnings',
-        deck_ids: [1, 2],
-        card_ids: [1],
-        results: [],
-        completed: true
-      })
-
-      restoredEarningsData.value = { earned: 5, balance: 20 }
-      await nextTick()
-
-      expect(controller.session_earnings.value).toEqual({ earned: 5, balance: 20 })
-    })
-
-    test('is null when neither closeSession.data nor the restored-earnings query has resolved', () => {
+    test('session_earnings is the study rewards earnings', async () => {
       const { controller } = makeController()
 
       expect(controller.session_earnings.value).toBeNull()
+
+      studyRewards.earnings.value = { base: 2, bonus: 1, balance: 10 }
+      await nextTick()
+
+      expect(controller.session_earnings.value).toEqual({ base: 2, bonus: 1, balance: 10 })
+    })
+
+    test('reads the session id and the restored-into-summary flag live', async () => {
+      makeController()
+
+      restoreSession('sess-restored', { completed: true })
+
+      expect(studyRewards.options.current.session_id.value).toBe('sess-restored')
+      expect(studyRewards.options.current.restored_into_summary.value).toBe(true)
+    })
+
+    test('finishes the rewards once on the studying to summary transition', async () => {
+      makeController()
+      restoreSession('sess-fresh', { completed: false })
+
+      state.value = 'summary'
+      await nextTick()
+
+      expect(studyRewards.finish).toHaveBeenCalledTimes(1)
+    })
+
+    test('does not finish the rewards on a restore into an already-finished summary', async () => {
+      state.value = 'summary'
+      makeController()
+      restoreSession('sess-restored', { completed: true })
+      await nextTick()
+
+      expect(studyRewards.finish).not.toHaveBeenCalled()
+    })
+
+    test('recovers the restored cards and results into the rewards on a mid-session restore', () => {
+      makeController()
+      const results = [{ card_id: 1, passed: true }]
+
+      restoreSession('sess-mid', { completed: false, results })
+
+      expect(studyRewards.restore).toHaveBeenCalledWith(['raw-card'], results)
+    })
+
+    test('does not recover rewards when the restore lands in a finished summary', () => {
+      makeController()
+
+      restoreSession('sess-done', { completed: true })
+
+      expect(studyRewards.restore).not.toHaveBeenCalled()
+    })
+
+    test('reports the reviewed card and its grade to the rewards', async () => {
+      active_card.value = { id: 7, deck_id: 1 }
+      const { controller } = makeController()
+
+      await controller.onCardReviewed('good')
+
+      expect(studyRewards.passed).toHaveBeenCalledWith({ id: 7, deck_id: 1 }, 'good')
+    })
+
+    test('reports nothing to the rewards when no grade was given', async () => {
+      const { controller } = makeController()
+
+      await controller.onCardReviewed(undefined)
+
+      expect(studyRewards.passed).not.toHaveBeenCalled()
+    })
+
+    test('reports nothing to the rewards when the review is a no-op', async () => {
+      state.value = 'summary'
+      const { controller } = makeController()
+
+      await controller.onCardReviewed('good')
+
+      expect(studyRewards.passed).not.toHaveBeenCalled()
     })
   })
 
