@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vite-plus/test'
 import {
   bucketView,
+  confirmedUnshown,
   earnedRewards,
   EMPTY_SNAPSHOT,
   eventBucketView,
@@ -10,7 +11,8 @@ import {
   unsentEvents,
   withBucket,
   withConfirmed,
-  withReported
+  withReported,
+  withUnshown
 } from '@/stores/rewards/ledger'
 import { E1, E2, E3, E4, ev, landedRow, passedRow, rated } from '../../shared/rewards/fixtures.js'
 
@@ -475,5 +477,110 @@ describe('earnedRewards', () => {
         clips: 1
       }
     ])
+  })
+})
+
+describe('unshown events', () => {
+  function response(events) {
+    return { state: { balance: 0, remainder: 0 }, events }
+  }
+
+  function outcomeFor(id, card, outcome = 'recorded') {
+    return { outcome, payouts: [landedRow(id, card, 's1', 4900)] }
+  }
+
+  function withTwoUnshownAndOnePredicted() {
+    let snapshot = loaded()
+    snapshot = withUnshown(snapshot, ev(rated(E1, 'c1')))
+    snapshot = reported(snapshot, rated(E2, 'c2'))
+    return withUnshown(snapshot, ev(rated(E3, 'c3')))
+  }
+
+  test('withUnshown adds the event and remembers its id', () => {
+    const snapshot = withUnshown(loaded(), ev(rated(E1, 'c1')))
+
+    expect(snapshot.unshown.has(E1)).toBe(true)
+    expect(unsentEvents(snapshot).map(({ id }) => id)).toEqual([E1])
+  })
+
+  test('withUnshown does not add the id of a duplicate event', () => {
+    const predicted = reported(loaded(), rated(E1, 'c1'))
+    const confirmed = loaded({ events: [rated(E2, 'c2')], payouts: [landedRow(E2, 'c2')] })
+
+    const again = withUnshown(predicted, ev(rated(E1, 'c1')))
+    const known = withUnshown(confirmed, ev(rated(E2, 'c2')))
+
+    expect(again).toBe(predicted)
+    expect(again.unshown.size).toBe(0)
+    expect(known).toBe(confirmed)
+    expect(known.unshown.size).toBe(0)
+  })
+
+  test('confirmedUnshown returns only events both unshown and with an outcome', () => {
+    const snapshot = withTwoUnshownAndOnePredicted()
+
+    const result = confirmedUnshown(
+      snapshot,
+      unsentEvents(snapshot),
+      response({ [E1]: outcomeFor(E1, 'c1'), [E2]: outcomeFor(E2, 'c2') })
+    )
+
+    expect(result.map(({ event }) => event.id)).toEqual([E1])
+    expect(result[0].payouts).toEqual([landedRow(E1, 'c1', 's1', 4900)])
+  })
+
+  test('confirmedUnshown ignores an unshown event that was not among those sent', () => {
+    const snapshot = withTwoUnshownAndOnePredicted()
+    const [first] = unsentEvents(snapshot)
+
+    const result = confirmedUnshown(
+      snapshot,
+      [first],
+      response({ [E1]: outcomeFor(E1, 'c1'), [E3]: outcomeFor(E3, 'c3') })
+    )
+
+    expect(result.map(({ event }) => event.id)).toEqual([E1])
+  })
+
+  test('withConfirmed prunes the unshown id of an event it settled, keeping the others', () => {
+    const snapshot = withTwoUnshownAndOnePredicted()
+
+    const next = withConfirmed(
+      snapshot,
+      unsentEvents(snapshot),
+      response({ [E1]: outcomeFor(E1, 'c1'), [E2]: outcomeFor(E2, 'c2') })
+    )
+
+    expect([...next.unshown]).toEqual([E3])
+  })
+
+  test('withConfirmed prunes the unshown id of a skipped event', () => {
+    const snapshot = withUnshown(loaded(), ev(rated(E1, 'c1')))
+
+    const next = withConfirmed(
+      snapshot,
+      unsentEvents(snapshot),
+      response({ [E1]: { outcome: 'skipped', payouts: [] } })
+    )
+
+    expect(next.unshown.size).toBe(0)
+  })
+
+  test('withBucket prunes the unshown id of an event the loaded rows already record', () => {
+    const snapshot = withUnshown(loaded(), ev(rated(E1, 'c1')))
+    const held = withUnshown(snapshot, ev(rated(E2, 'c2')))
+
+    const next = withBucket(held, 'session:other', {
+      events: [rated(E1, 'c1')],
+      payouts: [landedRow(E1, 'c1')]
+    })
+
+    expect([...next.unshown]).toEqual([E2])
+  })
+
+  test('withConfirmed returns the same snapshot when nothing changes', () => {
+    const snapshot = withTwoUnshownAndOnePredicted()
+
+    expect(withConfirmed(snapshot, unsentEvents(snapshot), response({}))).toBe(snapshot)
   })
 })

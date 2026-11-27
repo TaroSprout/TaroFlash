@@ -285,6 +285,13 @@ describe('createEngine().reconcile', () => {
     expect(result.payouts).toEqual([landedRow(E2, 'c2')])
   })
 
+  test('returns the predicted object it was given when it drops nothing', () => {
+    const confirmed = { events: [rated(E1, 'c1')], payouts: [landedRow(E1, 'c1')] }
+    const predicted = { events: [ev(rated(E2, 'c2'))], payouts: [landedRow(E2, 'c2')] }
+
+    expect(engine.reconcile(confirmed, predicted)).toBe(predicted)
+  })
+
   test('keeps a predicted event that would not parse, filtering it as typed', () => {
     const unparseable = { id: E2, type: 'not.a.type', occurred_at: 'nope', payload: null }
     const predicted = { events: [unparseable], payouts: [] }

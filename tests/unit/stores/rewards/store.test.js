@@ -145,6 +145,19 @@ describe('useRewardStore', () => {
       })
     })
 
+    test('a predicted report already signalled does not signal again when the server confirms it', async () => {
+      await settle()
+      confirmEverything({
+        [E1]: { outcome: 'recorded', payouts: [landedRow(E1, 'c1', 's1', 100)] }
+      })
+
+      await reportCard('c1')
+      await settle()
+
+      expect(earned).toHaveBeenCalledOnce()
+      expect(earned.mock.calls[0][0].before).toBe(4900)
+    })
+
     test('mints an id and an occurred_at for the reported payload', async () => {
       await reportCard('c1')
       await settle()
@@ -231,8 +244,10 @@ describe('useRewardStore', () => {
         expect(store.shown).toEqual({ balance: 5, remainder: 100 })
       })
 
-      test('when the state cannot load, the event is still sent but nothing is signalled', async () => {
+      test('when the state cannot load, the event is sent unshown and signalled once when the server confirms it', async () => {
+        const send = deferred()
         startWithState(Promise.reject(new Error('offline')))
+        confirmRewardEventsMock.mockReturnValue(send.promise)
         await settle()
 
         await reportCard('c1')
@@ -241,6 +256,78 @@ describe('useRewardStore', () => {
         expect(earned).not.toHaveBeenCalled()
         expect(confirmRewardEventsMock).toHaveBeenCalledOnce()
         expect(confirmRewardEventsMock.mock.calls[0][0].map(({ id }) => id)).toEqual([E1])
+
+        send.resolve(recorded([E1, 'recorded', [landedRow(E1, 'c1', 's1', 4900)]]))
+        await settle()
+
+        expect(earned).toHaveBeenCalledOnce()
+        expect(earned).toHaveBeenCalledWith(
+          expect.objectContaining({
+            event: expect.objectContaining({ id: E1 }),
+            amount: 200,
+            before: 4900,
+            clips: 1
+          })
+        )
+      })
+
+      test('an unshown report whose confirmed payouts cross no paperclip never signals', async () => {
+        startWithState(Promise.reject(new Error('offline')))
+        confirmEverything({
+          [E1]: { outcome: 'recorded', payouts: [landedRow(E1, 'c1', 's1', 4100)] }
+        })
+        await settle()
+
+        await reportCard('c1')
+        await settle()
+
+        expect(confirmRewardEventsMock).toHaveBeenCalledOnce()
+        expect(earned).not.toHaveBeenCalled()
+      })
+
+      test('an unshown event the server skips signals nothing and is not kept', async () => {
+        startWithState(Promise.reject(new Error('offline')))
+        confirmEverything({ [E1]: { outcome: 'skipped', payouts: [] } })
+        await settle()
+
+        await reportCard('c1')
+        await settle()
+
+        expect(earned).not.toHaveBeenCalled()
+        expect(readS1().events).toEqual([])
+      })
+
+      test('a failed send of an unshown event keeps it, and the retry confirm signals once', async () => {
+        startWithState(Promise.reject(new Error('offline')))
+        confirmRewardEventsMock.mockRejectedValueOnce(new Error('offline'))
+        await settle()
+
+        await reportCard('c1')
+        await settle()
+        expect(earned).not.toHaveBeenCalled()
+
+        await vi.advanceTimersByTimeAsync(2_000)
+        await settle()
+
+        expect(confirmRewardEventsMock).toHaveBeenCalledTimes(2)
+        expect(earned).toHaveBeenCalledOnce()
+        expect(earned.mock.calls[0][0].event.id).toBe(E1)
+      })
+
+      test('a reset with unshown events pending clears them, so a later confirm signals nothing', async () => {
+        const send = deferred()
+        startWithState(Promise.reject(new Error('offline')))
+        confirmRewardEventsMock.mockReturnValue(send.promise)
+        await settle()
+
+        await reportCard('c1')
+        await settle()
+        shared.events.reset.emit()
+        send.resolve(recorded([E1, 'recorded', [landedRow(E1, 'c1', 's1', 4900)]]))
+        await settle()
+
+        expect(earned).not.toHaveBeenCalled()
+        expect(readS1()).toBeUndefined()
       })
 
       test('several held reports are placed in order, each after the previous payouts', async () => {
