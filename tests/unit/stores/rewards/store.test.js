@@ -14,8 +14,7 @@ const { shared, fetchPaperclipBalanceMock, awardPaperclipsMock, warnMock } = vi.
 
 vi.mock('@/api/rewards/db', () => ({
   fetchPaperclipBalance: fetchPaperclipBalanceMock,
-  awardPaperclips: awardPaperclipsMock,
-  fetchSessionEarnings: vi.fn()
+  awardPaperclips: awardPaperclipsMock
 }))
 
 vi.mock('@/utils/logger', () => ({ default: { warn: warnMock, error: vi.fn() } }))

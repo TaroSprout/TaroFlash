@@ -519,13 +519,12 @@ describe('session-controller', () => {
       expect(controller.session_earnings.value).toEqual({ base: 2, bonus: 1, balance: 10 })
     })
 
-    test('reads the session id and the restored-into-summary flag live', async () => {
+    test('reads the session id live', async () => {
       makeController()
 
       restoreSession('sess-restored', { completed: true })
 
       expect(studyRewards.options.current.session_id.value).toBe('sess-restored')
-      expect(studyRewards.options.current.restored_into_summary.value).toBe(true)
     })
 
     test('finishes the rewards once on the studying to summary transition', async () => {

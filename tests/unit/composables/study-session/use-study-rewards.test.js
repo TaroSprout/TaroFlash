@@ -2,25 +2,18 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { ref } from 'vue'
 import { Rating } from 'ts-fsrs'
 
-const { rewardStore, isLiveMock, restoredEarnings, sessionEarningsSpy } = await vi.hoisted(
-  async () => {
-    const { ref, reactive } = await import('vue')
-    const restoredEarnings = ref(undefined)
+const { rewardStore, isLiveMock } = await vi.hoisted(async () => {
+  const { reactive } = await import('vue')
 
-    return {
-      rewardStore: reactive({ balance: 10, award: () => 0 }),
-      isLiveMock: vi.fn(),
-      restoredEarnings,
-      sessionEarningsSpy: vi.fn(() => ({ data: restoredEarnings }))
-    }
+  return {
+    rewardStore: reactive({ balance: 10, award: () => 0 }),
+    isLiveMock: vi.fn()
   }
-)
+})
 
 vi.mock('@/stores/rewards', () => ({ useRewardStore: () => rewardStore }))
 
 vi.mock('@/api/capabilities', () => ({ useCapabilities: () => ({ isLive: isLiveMock }) }))
-
-vi.mock('@/api/rewards', () => ({ useSessionEarningsQuery: sessionEarningsSpy }))
 
 import { cardPassed, sessionCompletionBonus } from '@shared/rewards'
 import { useStudyRewards } from '@/views/study-session/composables/use-study-rewards'
@@ -42,7 +35,6 @@ function passResults(cards) {
 describe('useStudyRewards', () => {
   let award
   let session_id
-  let restored_into_summary
   let rewards
 
   function passAll(cards, grade = Rating.Good) {
@@ -54,11 +46,8 @@ describe('useStudyRewards', () => {
     rewardStore.award = award
     rewardStore.balance = 10
     isLiveMock.mockReset().mockReturnValue(true)
-    restoredEarnings.value = undefined
-    sessionEarningsSpy.mockClear()
     session_id = ref(SESSION)
-    restored_into_summary = ref(false)
-    rewards = useStudyRewards({ session_id, restored_into_summary })
+    rewards = useStudyRewards({ session_id })
   })
 
   describe('passed', () => {
@@ -338,42 +327,12 @@ describe('useStudyRewards', () => {
       expect(rewards.earnings.value).toMatchObject({ balance: 14 })
     })
 
-    test('reads the server row when restored into a finished summary', () => {
-      restored_into_summary.value = true
-      restoredEarnings.value = { base: 3, bonus: 4 }
+    test('a completed restore rebuilds the base and the capped bonus', () => {
+      const cards = cardsNumbered(10, 10)
 
-      expect(rewards.earnings.value).toEqual({ base: 3, bonus: 4, balance: 10 })
-    })
+      rewards.restore({ cards, results: passResults(cards), completed: true })
 
-    test('is null in a restored summary until the server row arrives', () => {
-      restored_into_summary.value = true
-
-      expect(rewards.earnings.value).toBeNull()
-    })
-  })
-
-  describe('restored earnings query', () => {
-    function queriedSessionId() {
-      const getter = sessionEarningsSpy.mock.calls.at(-1)[0]
-
-      return getter()
-    }
-
-    test('asks for the session once restored into a summary with rewards live', () => {
-      restored_into_summary.value = true
-
-      expect(queriedSessionId()).toBe(SESSION)
-    })
-
-    test('does not ask while the session is live', () => {
-      expect(queriedSessionId()).toBeUndefined()
-    })
-
-    test('does not ask when session_rewards is not live', () => {
-      restored_into_summary.value = true
-      isLiveMock.mockReturnValue(false)
-
-      expect(queriedSessionId()).toBeUndefined()
+      expect(rewards.earnings.value).toEqual({ base: 2, bonus: 2, balance: 10 })
     })
   })
 })
