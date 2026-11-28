@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import { fadeLeave } from '@/utils/animations/fade'
+import { payoutHeroTransition } from '@/utils/animations/payout-score'
 import type { RatingSegment } from './payout'
 import type { PayoutStage } from './use-payout-flow'
 
@@ -39,12 +40,22 @@ function ratingColor(key: RatingSegment['key']) {
     data-testid="session-payout__score"
     class="flex w-full max-w-95 flex-col items-center gap-3"
   >
-    <div data-testid="session-payout__score-heading" class="flex items-baseline gap-2">
-      <span data-testid="session-payout__passed" class="text-5xl font-bold text-ink">
-        {{ correct }}
-      </span>
-      <span class="text-lg text-ink-muted">{{ t('session-payout.passed-label') }}</span>
-    </div>
+    <transition
+      :css="false"
+      @enter="payoutHeroTransition.onEnter"
+      @leave="payoutHeroTransition.onLeave"
+    >
+      <div
+        v-if="stage === 'score'"
+        data-testid="session-payout__score-heading"
+        class="flex items-baseline gap-2"
+      >
+        <span data-testid="session-payout__passed" class="text-5xl font-bold text-ink">
+          {{ correct }}
+        </span>
+        <span class="text-lg text-ink-muted">{{ t('session-payout.passed-label') }}</span>
+      </div>
+    </transition>
 
     <ui-button
       neutral
@@ -56,7 +67,7 @@ function ratingColor(key: RatingSegment['key']) {
       @press="emit('open-stats')"
     >
       <span class="flex w-full flex-col items-start gap-2 text-left">
-        <span>
+        <span class="-mr-8.5 self-stretch text-center">
           {{ t('session-payout.stats-button', { correct, total, new: new_count }) }}
         </span>
         <span data-testid="session-payout__bar" class="flex h-3.5 w-full gap-0.5">
