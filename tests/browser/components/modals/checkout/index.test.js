@@ -63,6 +63,8 @@ function mountCheckout(overrides = {}, { renderStubDefaultSlot = false } = {}) {
       stubs: {
         DialogCard: false,
         DialogCardHeader: false,
+        DialogCardClose: false,
+        DialogCardToolbar: false,
         DialogCardPager: false,
         DialogCardBody: false,
         ScrollRegion: false,
@@ -197,6 +199,8 @@ describe('Checkout — header', () => {
         stubs: {
           DialogCard: false,
           DialogCardHeader: false,
+          DialogCardClose: false,
+          DialogCardToolbar: false,
           DialogCardPager: false,
           OverlaySurface: false
         },
@@ -342,9 +346,13 @@ describe('Checkout — header lives outside the scroll-area, owned by dialog-car
 
 // ── show_header/close_label/close_disabled passed through ───────
 
-describe('Checkout — header props forwarded to dialog-card', () => {
-  test('does not pass show_close_button=false, so dialog-card renders its own fallback close button', () => {
+describe('Checkout — close button placement', () => {
+  test('places the close button in the header start slot', () => {
     const wrapper = mountCheckout()
-    expect(wrapper.find('[data-testid="dialog-card__close"]').exists()).toBe(true)
+    expect(
+      wrapper
+        .find('[data-testid="dialog-card-header__start"] [data-testid="dialog-card__close"]')
+        .exists()
+    ).toBe(true)
   })
 })

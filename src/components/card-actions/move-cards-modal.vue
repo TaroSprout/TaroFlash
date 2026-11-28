@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import UiRadio from '@/components/ui-kit/radio.vue'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
+import { DialogCardHeader, DialogCardToolbar } from '@/components/layout-kit/dialog-card'
 import UiOptionsPanel, { type OptionsPanelEntry } from '@/components/ui-kit/options-panel/index.vue'
 import { useCardLimitGate } from '@/composables/card'
 import { useCan } from '@/composables/can'
@@ -116,7 +117,9 @@ watch(status, (current) => {
 </script>
 
 <template>
-  <dialog-card data-testid="move-cards" size="md" :title="title">
+  <dialog-card data-testid="move-cards" size="md">
+    <dialog-card-header :title="title" />
+
     <div
       v-if="status === 'pending'"
       data-testid="move-cards__deck-list-skeleton"
@@ -196,7 +199,7 @@ watch(status, (current) => {
       </template>
     </ui-options-panel>
 
-    <template #toolbar>
+    <dialog-card-toolbar>
       <div data-testid="move-cards__actions" class="flex w-full justify-end gap-3">
         <ui-button
           data-testid="move-cards__move"
@@ -211,6 +214,6 @@ watch(status, (current) => {
           {{ t('move-cards-modal.confirm') }}
         </ui-button>
       </div>
-    </template>
+    </dialog-card-toolbar>
   </dialog-card>
 </template>

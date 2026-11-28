@@ -26,19 +26,23 @@ vi.mock('@/api/feedback', () => ({
 
 const DialogCardStub = defineComponent({
   name: 'DialogCard',
+  setup(_props, { slots }) {
+    return () => h('div', { 'data-testid': 'feedback-submit-dialog' }, slots.default?.())
+  }
+})
+
+const DialogCardHeaderStub = defineComponent({
+  name: 'DialogCardHeader',
   props: ['title'],
-  emits: ['close'],
-  setup(props, { slots, emit }) {
-    return () =>
-      h('div', { 'data-testid': 'feedback-submit-dialog' }, [
-        h('span', { class: 'feedback-submit-dialog__title' }, props.title),
-        h('button', {
-          'data-testid': 'feedback-submit-dialog__dialog-close',
-          onClick: () => emit('close')
-        }),
-        slots.default?.({ viewport: 'desktop' }),
-        slots.toolbar?.()
-      ])
+  setup() {
+    return () => h('div', { 'data-testid': 'dialog-card-header' })
+  }
+})
+
+const DialogCardToolbarStub = defineComponent({
+  name: 'DialogCardToolbar',
+  setup(_props, { slots }) {
+    return () => h('div', { 'data-testid': 'dialog-card__toolbar' }, slots.default?.())
   }
 })
 
@@ -106,6 +110,8 @@ function mountDialog(close = vi.fn()) {
     },
     stubs: {
       DialogCard: DialogCardStub,
+      DialogCardHeader: DialogCardHeaderStub,
+      DialogCardToolbar: DialogCardToolbarStub,
       UiInput: UiInputStub,
       UiTextarea: UiTextareaStub,
       UiButton: UiButtonStub

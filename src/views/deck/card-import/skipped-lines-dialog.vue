@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
+import { DialogCardHeader } from '@/components/layout-kit/dialog-card'
 import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
 import { useI18n } from 'vue-i18n'
 import type { SkippedImportLine } from '@/utils/card/csv'
@@ -12,11 +13,9 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <dialog-card
-    data-testid="skipped-lines-dialog"
-    size="sm"
-    :title="t('deck-view.card-import.skipped-dialog.title')"
-  >
+  <dialog-card data-testid="skipped-lines-dialog" size="sm">
+    <dialog-card-header :title="t('deck-view.card-import.skipped-dialog.title')" />
+
     <scroll-region
       data-testid="skipped-lines-dialog__list"
       class="h-full flex flex-col"

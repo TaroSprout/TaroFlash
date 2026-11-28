@@ -2,7 +2,12 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
-import { DialogCardBody } from '@/components/layout-kit/dialog-card'
+import {
+  DialogCardBody,
+  DialogCardClose,
+  DialogCardHeader,
+  DialogCardToolbar
+} from '@/components/layout-kit/dialog-card'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import { useChangeCard, type ChangeCardResponse } from './use-change-cc'
 import { useLayerContext } from '@/overlay'
@@ -48,12 +53,9 @@ function onOpenSite() {
 </script>
 
 <template>
-  <dialog-card
-    v-if="is_website"
-    data-testid="change-card-modal"
-    size="lg"
-    :title="t('billing.change-card.in-app.title')"
-  >
+  <dialog-card v-if="is_website" data-testid="change-card-modal" size="lg">
+    <dialog-card-header :title="t('billing.change-card.in-app.title')" />
+
     <dialog-card-body data-testid="change-card-modal__scroll-area">
       <div data-testid="change-card-modal__body" class="flex flex-col gap-4 pt-4">
         <p data-testid="change-card-modal__in-app" class="text-ink py-10 text-center">
@@ -62,7 +64,7 @@ function onOpenSite() {
       </div>
     </dialog-card-body>
 
-    <template #toolbar>
+    <dialog-card-toolbar>
       <ui-button
         data-testid="change-card-modal__open-site"
         data-palette="brand"
@@ -72,16 +74,16 @@ function onOpenSite() {
       >
         {{ t('billing.change-card.in-app.open-site-button') }}
       </ui-button>
-    </template>
+    </dialog-card-toolbar>
   </dialog-card>
 
-  <dialog-card
-    v-else
-    data-testid="change-card-modal"
-    size="lg"
-    :title="title"
-    :close_disabled="is_submitting"
-  >
+  <dialog-card v-else data-testid="change-card-modal" size="lg">
+    <dialog-card-header :title="title">
+      <template #start>
+        <dialog-card-close :disabled="is_submitting" />
+      </template>
+    </dialog-card-header>
+
     <dialog-card-body data-testid="change-card-modal__scroll-area">
       <div data-testid="change-card-modal__body" class="flex flex-col gap-4 pt-4">
         <p
@@ -103,7 +105,7 @@ function onOpenSite() {
       </div>
     </dialog-card-body>
 
-    <template v-if="!is_loading && !load_error" #toolbar>
+    <dialog-card-toolbar v-if="!is_loading && !load_error">
       <ui-button
         data-testid="change-card-modal__submit"
         data-palette="brand"
@@ -115,6 +117,6 @@ function onOpenSite() {
       >
         {{ submit_label }}
       </ui-button>
-    </template>
+    </dialog-card-toolbar>
   </dialog-card>
 </template>

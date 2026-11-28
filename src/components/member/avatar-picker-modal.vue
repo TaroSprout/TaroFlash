@@ -2,7 +2,7 @@
 import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
-import { DialogCardBody } from '@/components/layout-kit/dialog-card'
+import { DialogCardBody, DialogCardHeader } from '@/components/layout-kit/dialog-card'
 import AvatarImage from './avatar-image.vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import { AVATAR_KEYS } from './avatars'
@@ -34,12 +34,9 @@ function onAvatarSelect(avatar: string) {
 </script>
 
 <template>
-  <dialog-card
-    data-testid="avatar-picker-modal"
-    size="lg"
-    data-palette="blue"
-    :title="t('avatar-picker-modal.title')"
-  >
+  <dialog-card data-testid="avatar-picker-modal" size="lg" data-palette="blue">
+    <dialog-card-header :title="t('avatar-picker-modal.title')" />
+
     <dialog-card-body data-testid="avatar-picker-modal__scroll-area">
       <div
         data-testid="avatar-picker-modal__grid"

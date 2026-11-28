@@ -4,15 +4,12 @@ import SessionPayout from './session-payout/index.vue'
 import SessionSummary from './session-summary/index.vue'
 import SessionSummaryCategory from './session-summary/category-page/index.vue'
 import SessionSettings from './session-settings/index.vue'
-import SessionHeaderNavButton from './session-header-nav-button.vue'
-import SessionHeaderMenu from './session-header-menu.vue'
-import SessionProgress from './session-studying/session-progress.vue'
+import SessionHeader from './session-header.vue'
 import SessionToolbar from './session-toolbar.vue'
-import SummarySelectButton from './session-summary/summary-select-button.vue'
 import { computed, ref } from 'vue'
 import { type Grade } from 'ts-fsrs'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
-import { DialogCardPager } from '@/components/layout-kit/dialog-card'
+import { DialogCardPager, DialogCardToolbar } from '@/components/layout-kit/dialog-card'
 import { emitSfx } from '@/sfx/bus'
 import { clearPersistedSession } from '@/composables/study-session'
 import { provideStudySessionController } from './composables/session-controller'
@@ -187,74 +184,60 @@ function onToggleSummarySelecting() {
 </script>
 
 <template>
-  <dialog-card data-testid="study-session" :class="bgx_class" size="lg" :title="title">
-    <template #header-start>
-      <session-header-nav-button :mode="nav_mode" @press="onHeaderStop" />
-    </template>
+  <dialog-card data-testid="study-session" :class="bgx_class" size="lg">
+    <session-header
+      :title="title"
+      :nav_mode="nav_mode"
+      :current_page="current_page"
+      :can_edit="can_edit"
+      :show_summary_select_button="show_summary_select_button"
+      :is_selecting="summary_selection.is_selecting.value"
+      @nav="onHeaderStop"
+      @edit="startEdit"
+      @move="onMove"
+      @delete="onDelete"
+      @settings="openSettings"
+      @toggle-select="onToggleSummarySelecting"
+    />
 
-    <template v-if="phase === 'studying' && active_page !== 'settings'" #header-end>
-      <session-header-menu
-        :can_edit="can_edit"
-        @edit="startEdit"
-        @move="onMove"
-        @delete="onDelete"
-        @settings="openSettings"
-      />
-    </template>
-    <template v-else-if="show_summary_select_button" #header-end>
-      <summary-select-button
-        :is_selecting="summary_selection.is_selecting.value"
-        @press="onToggleSummarySelecting"
-      />
-    </template>
+    <div data-testid="study-session__outlet" class="relative w-full h-full">
+      <dialog-card-pager
+        :instant="current_page !== 'payout' || summary_seen"
+        @enter-start="onPaneEnterStart"
+      >
+        <session-settings
+          v-if="current_page === 'settings'"
+          key="settings"
+          class="absolute inset-0 z-10"
+        />
+        <session-studying v-else-if="current_page === 'studying'" key="studying" />
+        <session-summary-category
+          v-else-if="summary_category"
+          key="summary-category"
+          class="absolute inset-0 z-10"
+          :results="results"
+          :category="summary_category"
+        />
+        <session-summary
+          v-else-if="current_page === 'stats'"
+          key="stats"
+          class="absolute inset-0 z-10"
+          :results="results"
+          @open-category="openSummaryCategory"
+        />
+        <session-payout
+          v-else
+          key="payout"
+          class="absolute inset-0"
+          :results="results"
+          :earnings="session_earnings"
+          @open-stats="showSummaryStage('stats')"
+          @close="onClosed"
+        />
+      </dialog-card-pager>
+    </div>
 
-    <template #header-after>
-      <session-progress
-        class="absolute inset-x-0 top-0"
-        :class="{ invisible: current_page !== 'studying' }"
-      />
-    </template>
-
-    <template #default>
-      <div data-testid="study-session__outlet" class="relative w-full h-full">
-        <dialog-card-pager
-          :instant="current_page !== 'payout' || summary_seen"
-          @enter-start="onPaneEnterStart"
-        >
-          <session-settings
-            v-if="current_page === 'settings'"
-            key="settings"
-            class="absolute inset-0 z-10"
-          />
-          <session-studying v-else-if="current_page === 'studying'" key="studying" />
-          <session-summary-category
-            v-else-if="summary_category"
-            key="summary-category"
-            class="absolute inset-0 z-10"
-            :results="results"
-            :category="summary_category"
-          />
-          <session-summary
-            v-else-if="current_page === 'stats'"
-            key="stats"
-            class="absolute inset-0 z-10"
-            :results="results"
-            @open-category="openSummaryCategory"
-          />
-          <session-payout
-            v-else
-            key="payout"
-            class="absolute inset-0"
-            :results="results"
-            :earnings="session_earnings"
-            @open-stats="showSummaryStage('stats')"
-            @close="onClosed"
-          />
-        </dialog-card-pager>
-      </div>
-    </template>
-
-    <template #toolbar>
+    <dialog-card-toolbar>
       <session-toolbar
         :variant="toolbar_variant"
         :prefs_are_default="prefs_are_default"
@@ -264,6 +247,6 @@ function onToggleSummarySelecting() {
         @reset="resetToDefaults"
         @close="onClosed"
       />
-    </template>
+    </dialog-card-toolbar>
   </dialog-card>
 </template>
