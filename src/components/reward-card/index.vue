@@ -2,17 +2,15 @@
 import { computed } from 'vue'
 import RewardCardPanel from './panel.vue'
 import RewardCardSparks from './sparks.vue'
-import type { RewardPalette } from '@/utils/palette/reward-card'
 import { FINISHES, finishPatternStyle, type RewardFinish } from './finishes'
 
 type RewardCardProps = {
-  palette: RewardPalette
   finish: RewardFinish
   label: string
   front: boolean
 }
 
-const { palette, finish, label, front } = defineProps<RewardCardProps>()
+const { finish, label, front } = defineProps<RewardCardProps>()
 
 defineSlots<{
   medal?: () => unknown
@@ -28,7 +26,6 @@ const pattern_style = computed(() => finishPatternStyle(finish))
   <div
     role="img"
     :aria-label="label"
-    :data-palette="palette"
     :data-finish="finish"
     :data-front="front"
     :style="{ '--card-sheen-duration': spec.sheenDuration }"

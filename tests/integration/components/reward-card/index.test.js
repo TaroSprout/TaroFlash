@@ -4,9 +4,10 @@ import { mount } from '@vue/test-utils'
 import { testidAll, testidEl } from '@tests/helpers/testid-el'
 import RewardCard from '@/components/reward-card/index.vue'
 
-function mountCard(props = {}, slots = {}) {
+function mountCard({ palette = 'teal', ...props } = {}, slots = {}) {
   return mount(RewardCard, {
-    props: { palette: 'teal', finish: 'plain', label: 'Card label', front: false, ...props },
+    props: { finish: 'plain', label: 'Card label', front: false, ...props },
+    attrs: { 'data-palette': palette },
     slots: {
       medal: () => h('span', { 'data-testid': 'test-medal' }),
       index: () => h('span', { 'data-testid': 'test-index' }),

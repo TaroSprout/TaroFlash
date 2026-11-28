@@ -66,7 +66,7 @@ function restingStyle(award: PayoutAward, index: number) {
       <reward-card
         v-if="award.key === 'base'"
         data-testid="payout-card-paperclips"
-        palette="teal"
+        data-palette="teal"
         finish="plain"
         :label="t('session-payout.paperclips-card-label', { amount: award.amount })"
         :front="front_key === award.key"
@@ -91,7 +91,7 @@ function restingStyle(award: PayoutAward, index: number) {
       <reward-card
         v-else
         data-testid="payout-card-bonus"
-        palette="orange"
+        data-palette="orange"
         finish="foil"
         :label="t('session-payout.bonus-card-label', { level: bonusLevel(award.amount) })"
         :front="front_key === award.key"
