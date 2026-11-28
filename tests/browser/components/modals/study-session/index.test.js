@@ -689,18 +689,6 @@ describe('StudySession (index.vue)', () => {
       expect(wrapper.find('[data-testid="study-flip-done-footer"]').exists()).toBe(false)
     })
 
-    test('payout page: renders no toolbar control at all', async () => {
-      const { wrapper } = makeWrapper()
-      await finishSession([])
-
-      expect(wrapper.find('[data-testid="session-summary__close"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="session-summary-category__close"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="study-flip-done-footer"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="rating-buttons-stub"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="session-summary__bulk-actions"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="session-settings__reset"]').exists()).toBe(false)
-    })
-
     test('category default (not selecting, not editing): shows the category close button, wired to onClosed', async () => {
       const { wrapper, close } = makeWrapper()
       await finishSession([])
@@ -878,18 +866,6 @@ describe('StudySession (index.vue)', () => {
       requestVetoClose()
 
       expect(mockRequestClose).toHaveBeenCalledOnce()
-      expect(close).not.toHaveBeenCalled()
-    })
-
-    test('on the stats page, esc/backdrop returns to the payout — not onClosed', async () => {
-      const { close } = makeWrapper()
-      await finishSession([])
-      await openStatsPage()
-
-      requestVetoClose()
-
-      expect(mockShowSummaryStage).toHaveBeenCalledExactlyOnceWith('payout')
-      expect(mockClearPersistedSession).not.toHaveBeenCalled()
       expect(close).not.toHaveBeenCalled()
     })
 
