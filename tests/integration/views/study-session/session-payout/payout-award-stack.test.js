@@ -65,7 +65,7 @@ import { lowerStack, placeAward, releaseAward } from '@/utils/animations/payout-
 import { emitHoverSfx, emitSfx } from '@/sfx/bus'
 
 const BASE = { key: 'base', amount: 3 }
-const BONUS = { key: 'bonus', amount: 2 }
+const SECOND = { key: 'second', amount: 2 }
 
 let exposed
 
@@ -88,18 +88,12 @@ function stack() {
 }
 
 const mountStack = mountFactory(Host, {
-  awards: [BASE, BONUS],
+  awards: [BASE, SECOND],
   is_dealt: false
 })
 
-const CARD_TESTID = { base: 'payout-card-paperclips', bonus: 'payout-card-bonus' }
-
-function isFront(wrapper, key) {
-  return testidEl(wrapper, CARD_TESTID[key]).attributes('data-front')
-}
-
-const THREE = [BASE, BONUS, { key: 'extra', amount: 3 }]
-const KEYS = ['base', 'bonus', 'extra']
+const THREE = [BASE, SECOND, { key: 'extra', amount: 3 }]
+const KEYS = ['base', 'second', 'extra']
 
 const AWARD_TESTID = Object.fromEntries(KEYS.map((key) => [key, `session-payout__award-${key}`]))
 
@@ -112,9 +106,7 @@ function zIndex(wrapper, key) {
 }
 
 function frontOf(wrapper, key) {
-  const inner = key === 'base' ? 'payout-card-paperclips' : 'payout-card-bonus'
-
-  return testidEl(card(wrapper, key), inner).attributes('data-front')
+  return testidEl(card(wrapper, key), 'payout-card-paperclips').attributes('data-front')
 }
 
 function frontKey(wrapper) {
@@ -172,84 +164,49 @@ describe('payout-award-stack', () => {
     test('renders one card per award with its spoken amount', () => {
       const wrapper = mountStack()
 
-      const base = testidEl(wrapper, 'session-payout__award-base')
-      expect(testidEl(wrapper, CARD_TESTID.base).attributes('aria-label')).toBe(
+      const base = card(wrapper, 'base')
+      const second = card(wrapper, 'second')
+      expect(testidEl(base, 'payout-card-paperclips').attributes('aria-label')).toBe(
         'Paperclips Earned: 3'
       )
       expect(testidEl(base, 'payout-card-paperclips__amount').text()).toBe('3')
-      expect(testidEl(wrapper, CARD_TESTID.bonus).attributes('aria-label')).toBe(
-        'Difficulty Bonus: level 2'
+      expect(testidEl(second, 'payout-card-paperclips').attributes('aria-label')).toBe(
+        'Paperclips Earned: 2'
       )
     })
 
     test('the paperclips label carries the award amount', () => {
       const wrapper = mountStack({ awards: [{ ...BASE, amount: 12 }] })
 
-      expect(testidEl(wrapper, CARD_TESTID.base).attributes('aria-label')).toBe(
+      expect(testidEl(wrapper, 'payout-card-paperclips').attributes('aria-label')).toBe(
         'Paperclips Earned: 12'
-      )
-    })
-
-    test.each([
-      [0, 1],
-      [-4, 1],
-      [1, 1],
-      [2, 2],
-      [2.4, 2],
-      [3, 3],
-      [7, 3]
-    ])('the bonus label for award %s names level %s', (amount, level) => {
-      const wrapper = mountStack({ awards: [{ ...BONUS, amount }] })
-
-      expect(testidEl(wrapper, CARD_TESTID.bonus).attributes('aria-label')).toBe(
-        `Difficulty Bonus: level ${level}`
       )
     })
 
     test('the paperclips card is the teal plain card', () => {
       const wrapper = mountStack()
-      const clips = testidEl(wrapper, CARD_TESTID.base)
+      const clips = testidEl(card(wrapper, 'base'), 'payout-card-paperclips')
 
       expect(clips.attributes('data-palette')).toBe('teal')
       expect(clips.attributes('data-finish')).toBe('plain')
     })
 
-    test('the bonus card is the orange foil card', () => {
-      const wrapper = mountStack()
-      const bonus = testidEl(wrapper, CARD_TESTID.bonus)
-
-      expect(bonus.attributes('data-palette')).toBe('orange')
-      expect(bonus.attributes('data-finish')).toBe('foil')
-    })
-
-    test.each([
-      [1, 1],
-      [2, 2],
-      [3, 3],
-      [7, 3]
-    ])('the bonus card for award %s shows %s flames in each corner', (amount, flames) => {
-      const wrapper = mountStack({ awards: [{ ...BONUS, amount }] })
-      const top = testidEl(wrapper, 'reward-card__index-top')
-
-      expect(top.findAll('[data-testid="payout-bonus-flames__flame"]')).toHaveLength(flames)
-    })
-
     test('the stack sets each card tilt and its reveal delay', () => {
       const wrapper = mountStack()
-      const clips = testidEl(wrapper, CARD_TESTID.base).element.style
-      const bonus = testidEl(wrapper, CARD_TESTID.bonus).element.style
 
-      expect(clips.getPropertyValue('--card-tilt')).toBe('-1.5deg')
-      expect(bonus.getPropertyValue('--card-tilt')).toBe('2.5deg')
-      expect(clips.getPropertyValue('--card-reveal-delay')).toBe('0.35s')
-      expect(bonus.getPropertyValue('--card-reveal-delay')).toBe('0.35s')
+      KEYS.slice(0, 2).forEach((key) => {
+        const style = testidEl(card(wrapper, key), 'payout-card-paperclips').element.style
+
+        expect(style.getPropertyValue('--card-tilt')).toBe('-1.5deg')
+        expect(style.getPropertyValue('--card-reveal-delay')).toBe('0.35s')
+      })
     })
 
     test('renders only the awards it is given', () => {
-      const wrapper = mountStack({ awards: [BONUS] })
+      const wrapper = mountStack({ awards: [SECOND] })
 
       expect(wrapper.find('[data-testid="session-payout__award-base"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="session-payout__award-bonus"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="session-payout__award-second"]').exists()).toBe(true)
     })
 
     test('an undealt card sits at z-index 0; a dealt stack is layered front to back', () => {
@@ -257,19 +214,19 @@ describe('payout-award-stack', () => {
       const dealt = mountStack({ is_dealt: true })
 
       expect(zIndex(undealt, 'base')).toBe('0')
-      expect(zIndex(undealt, 'bonus')).toBe('0')
+      expect(zIndex(undealt, 'second')).toBe('0')
       expect(zIndex(dealt, 'base')).toBe('1')
-      expect(zIndex(dealt, 'bonus')).toBe('2')
+      expect(zIndex(dealt, 'second')).toBe('2')
     })
 
     test('before the deal the front-most card is none; once dealt it is the last', () => {
       const undealt = mountStack({ is_dealt: false })
       const dealt = mountStack({ is_dealt: true })
 
-      expect(isFront(undealt, 'base')).toBe('false')
-      expect(isFront(undealt, 'bonus')).toBe('false')
-      expect(isFront(dealt, 'base')).toBe('false')
-      expect(isFront(dealt, 'bonus')).toBe('true')
+      expect(frontOf(undealt, 'base')).toBe('false')
+      expect(frontOf(undealt, 'second')).toBe('false')
+      expect(frontOf(dealt, 'base')).toBe('false')
+      expect(frontOf(dealt, 'second')).toBe('true')
     })
   })
 
@@ -298,7 +255,7 @@ describe('payout-award-stack', () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
       expect(frontKey(wrapper)).toBe('extra')
-      expect(zOrder(wrapper)).toEqual(['extra', 'bonus', 'base'])
+      expect(zOrder(wrapper)).toEqual(['extra', 'second', 'base'])
       expect(zIndex(wrapper, 'extra')).toBe('3')
       expect(zIndex(wrapper, 'base')).toBe('1')
     })
@@ -321,7 +278,7 @@ describe('payout-award-stack', () => {
       await settleAll('lift')
 
       expect(frontKey(wrapper)).toBe('base')
-      expect(zOrder(wrapper)).toEqual(['base', 'extra', 'bonus'])
+      expect(zOrder(wrapper)).toEqual(['base', 'extra', 'second'])
       expect(zIndex(wrapper, 'base')).toBe('3')
     })
 
@@ -332,7 +289,7 @@ describe('payout-award-stack', () => {
       await settleAll('lift')
 
       expect(ofKind('swap').map((motion) => motion.el)).toEqual(
-        ['base', 'extra', 'bonus'].map((key) => card(wrapper, key).element)
+        ['base', 'extra', 'second'].map((key) => card(wrapper, key).element)
       )
       expect(releaseAward).not.toHaveBeenCalled()
 
@@ -355,7 +312,7 @@ describe('payout-award-stack', () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
       await card(wrapper, 'base').trigger('click')
-      await card(wrapper, 'bonus').trigger('click')
+      await card(wrapper, 'second').trigger('click')
 
       expect(ofKind('lift')).toHaveLength(1)
     })
@@ -365,7 +322,7 @@ describe('payout-award-stack', () => {
 
       await card(wrapper, 'base').trigger('click')
       await settleAll('lift')
-      await card(wrapper, 'bonus').trigger('click')
+      await card(wrapper, 'second').trigger('click')
 
       expect(ofKind('lift')).toHaveLength(1)
       expect(frontKey(wrapper)).toBe('base')
@@ -375,10 +332,10 @@ describe('payout-award-stack', () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
       await tapAndLand(wrapper, 'base')
-      await tapAndLand(wrapper, 'bonus')
+      await tapAndLand(wrapper, 'second')
 
-      expect(frontKey(wrapper)).toBe('bonus')
-      expect(zOrder(wrapper)).toEqual(['bonus', 'base', 'extra'])
+      expect(frontKey(wrapper)).toBe('second')
+      expect(zOrder(wrapper)).toEqual(['second', 'base', 'extra'])
     })
 
     test('an undealt card is disabled and ignores taps', async () => {
@@ -401,12 +358,12 @@ describe('payout-award-stack', () => {
       const wrapper = mountStack({ is_dealt: true })
 
       expect(card(wrapper, 'base').attributes('aria-label')).toBeUndefined()
-      expect(card(wrapper, 'bonus').attributes('aria-label')).toBeUndefined()
+      expect(card(wrapper, 'second').attributes('aria-label')).toBeUndefined()
       expect(card(wrapper, 'base').find('[role="img"]').attributes('aria-label')).toBe(
         'Paperclips Earned: 3'
       )
-      expect(card(wrapper, 'bonus').find('[role="img"]').attributes('aria-label')).toBe(
-        'Difficulty Bonus: level 2'
+      expect(card(wrapper, 'second').find('[role="img"]').attributes('aria-label')).toBe(
+        'Paperclips Earned: 2'
       )
     })
   })
@@ -516,11 +473,11 @@ describe('payout-award-stack', () => {
 
     test('a switch settles the raised card to its plain pose', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
-      await card(wrapper, 'bonus').trigger('pointerenter', MOUSE)
+      await card(wrapper, 'second').trigger('pointerenter', MOUSE)
 
       await tapAndLand(wrapper, 'base')
 
-      const swap = ofKind('swap').find((motion) => motion.el === card(wrapper, 'bonus').element)
+      const swap = ofKind('swap').find((motion) => motion.el === card(wrapper, 'second').element)
       expect(swap.args[0].y).toBeCloseTo(0)
     })
 
@@ -528,13 +485,13 @@ describe('payout-award-stack', () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
       await card(wrapper, 'base').trigger('click')
 
-      await card(wrapper, 'bonus').trigger('pointerenter', MOUSE)
+      await card(wrapper, 'second').trigger('pointerenter', MOUSE)
       await settleAll('lift')
       await settleAll('swap')
       expect(ofKind('peek')).toHaveLength(0)
 
-      await card(wrapper, 'bonus').trigger('pointermove', MOUSE)
-      expect(peeksOn(wrapper, 'bonus')).toHaveLength(1)
+      await card(wrapper, 'second').trigger('pointermove', MOUSE)
+      expect(peeksOn(wrapper, 'second')).toHaveLength(1)
     })
   })
 
@@ -551,7 +508,7 @@ describe('payout-award-stack', () => {
       expect(builders.liftAward).not.toHaveBeenCalled()
       expect(builders.swapAward).not.toHaveBeenCalled()
       expect(frontKey(wrapper)).toBe('base')
-      expect(zOrder(wrapper)).toEqual(['base', 'extra', 'bonus'])
+      expect(zOrder(wrapper)).toEqual(['base', 'extra', 'second'])
     })
 
     test('every card is placed instantly and released', async () => {
@@ -567,9 +524,9 @@ describe('payout-award-stack', () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
       await card(wrapper, 'base').trigger('click')
-      await card(wrapper, 'bonus').trigger('click')
+      await card(wrapper, 'second').trigger('click')
 
-      expect(frontKey(wrapper)).toBe('bonus')
+      expect(frontKey(wrapper)).toBe('second')
     })
   })
 
@@ -597,12 +554,12 @@ describe('payout-award-stack', () => {
 
       arrive(1)
       await flushPromises()
-      expect(frontKey(wrapper)).toBe('bonus')
+      expect(frontKey(wrapper)).toBe('second')
 
       arrive(2)
       await flushPromises()
       expect(frontKey(wrapper)).toBe('extra')
-      expect(zOrder(wrapper)).toEqual(['extra', 'bonus', 'base'])
+      expect(zOrder(wrapper)).toEqual(['extra', 'second', 'base'])
     })
 
     test('each arrival pushes the cards already dealt back, never the arriving one', () => {
@@ -664,7 +621,7 @@ describe('payout-award-stack', () => {
       stack().cash()
 
       expect(placeAward).toHaveBeenCalledTimes(3)
-      expect(depthsByKey(wrapper, 'cash')).toEqual({ base: 0, extra: 1, bonus: 2 })
+      expect(depthsByKey(wrapper, 'cash')).toEqual({ base: 0, extra: 1, second: 2 })
     })
 
     test('with no tap the front card drops first and the first-dealt last', () => {
@@ -672,7 +629,7 @@ describe('payout-award-stack', () => {
 
       stack().cash()
 
-      expect(depthsByKey(wrapper, 'cash')).toEqual({ extra: 0, bonus: 1, base: 2 })
+      expect(depthsByKey(wrapper, 'cash')).toEqual({ extra: 0, second: 1, base: 2 })
     })
 
     test('undealt cards are completed into the order in front, as later arrivals would be', () => {
@@ -682,7 +639,7 @@ describe('payout-award-stack', () => {
 
       stack().cash()
 
-      expect(depthsByKey(wrapper, 'cash')).toEqual({ extra: 0, bonus: 1, base: 2 })
+      expect(depthsByKey(wrapper, 'cash')).toEqual({ extra: 0, second: 1, base: 2 })
     })
 
     test('taps are ignored while cashing', async () => {
@@ -732,7 +689,7 @@ describe('payout-award-stack', () => {
       await card(wrapper, 'base').trigger('click')
 
       stack().cancel()
-      await card(wrapper, 'bonus').trigger('click')
+      await card(wrapper, 'second').trigger('click')
 
       expect(ofKind('lift')).toHaveLength(2)
     })
