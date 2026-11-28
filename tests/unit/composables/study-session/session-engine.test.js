@@ -170,6 +170,24 @@ describe('state machine', () => {
     expect(engine.state.value).toBe('summary')
   })
 
+  test.each([
+    ['Again', Rating.Again, false],
+    ['Hard', Rating.Hard, true],
+    ['Good', Rating.Good, true],
+    ['Easy', Rating.Easy, true]
+  ])('records the %s grade as the result rating', async (_name, grade, passed) => {
+    const { engine } = makeEngine()
+    engine.setCards([makeCard({ deck_id: 1 })])
+    engine.startSession()
+
+    await engine.reviewCard(grade)
+    await flush()
+
+    expect(engine.results.value).toHaveLength(1)
+    expect(engine.results.value[0].rating).toBe(grade)
+    expect(engine.results.value[0].passed).toBe(passed)
+  })
+
   test('restoreCards with completed:true lands on "summary"', () => {
     const { engine } = makeEngine()
     const c1 = makeCard({ deck_id: 1 })

@@ -654,6 +654,22 @@ describe('session-controller', () => {
     expect(controller.active_page.value).toBeNull()
   })
 
+
+  test('summary_stage starts on the payout', () => {
+    const { controller } = makeController()
+    expect(controller.summary_stage.value).toBe('payout')
+  })
+
+  test('showSummaryStage moves between the payout and stats stages', () => {
+    const { controller } = makeController()
+
+    controller.showSummaryStage('stats')
+    expect(controller.summary_stage.value).toBe('stats')
+
+    controller.showSummaryStage('payout')
+    expect(controller.summary_stage.value).toBe('payout')
+  })
+
   // ── summary category page state ──────────────────────────────
 
   test('summary_category starts as null', () => {
