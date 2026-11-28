@@ -43,7 +43,7 @@ function sparkStyle({ size, delay }: (typeof SPARKS)[number]) {
     >
       <slot name="material" />
 
-      <div class="absolute inset-(--card-margin) z-1">
+      <div class="absolute inset-(--card-margin)">
         <div class="payout-card__panel absolute inset-0 [background:var(--card-panel)]">
           <div class="absolute inset-0 flex items-center justify-center">
             <div
@@ -57,19 +57,19 @@ function sparkStyle({ size, delay }: (typeof SPARKS)[number]) {
 
       <div
         data-testid="payout-card__index-top"
-        class="absolute top-[calc(var(--cw)*0.181)] left-[calc(var(--cw)*0.869)] z-2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-[calc(var(--cw)*0.005)] text-(--card-index-ink)"
+        class="absolute top-[calc(var(--cw)*0.181)] left-[calc(var(--cw)*0.869)] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-[calc(var(--cw)*0.005)] text-(--card-index-ink)"
       >
         <slot name="index" />
       </div>
 
       <div
         data-testid="payout-card__index-bottom"
-        class="absolute bottom-[calc(var(--cw)*0.181)] left-[calc(var(--cw)*0.131)] z-2 flex -translate-x-1/2 translate-y-1/2 rotate-180 flex-col items-center gap-[calc(var(--cw)*0.005)] text-(--card-index-ink)"
+        class="absolute bottom-[calc(var(--cw)*0.181)] left-[calc(var(--cw)*0.131)] flex -translate-x-1/2 translate-y-1/2 rotate-180 flex-col items-center gap-[calc(var(--cw)*0.005)] text-(--card-index-ink)"
       >
         <slot name="index" />
       </div>
 
-      <span class="payout-card__sheen pointer-events-none absolute inset-0 z-3" />
+      <span class="payout-card__sheen pointer-events-none absolute inset-0" />
     </div>
 
     <ui-icon
@@ -78,7 +78,7 @@ function sparkStyle({ size, delay }: (typeof SPARKS)[number]) {
       src="spark"
       data-testid="payout-card__spark"
       :class="[
-        'payout-card__spark pointer-events-none absolute z-4 text-(--color-reward-spark)',
+        'payout-card__spark pointer-events-none absolute text-(--color-reward-spark)',
         spark.place
       ]"
       :style="sparkStyle(spark)"

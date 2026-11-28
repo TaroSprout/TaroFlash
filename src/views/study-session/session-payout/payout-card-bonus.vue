@@ -74,12 +74,12 @@ const flame_style = computed(() => {
 
       <div
         data-testid="payout-card-bonus__glide"
-        class="payout-card-bonus__glide pointer-events-none absolute -top-[10%] -bottom-[10%] left-0 z-1 w-3/5"
+        class="payout-card-bonus__glide pointer-events-none absolute -top-[10%] -bottom-[10%] left-0 w-3/5"
       />
 
       <div
         data-testid="payout-card-bonus__edge"
-        class="payout-card-bonus__edge pointer-events-none absolute -inset-px z-1 box-border overflow-hidden p-[7px]"
+        class="payout-card-bonus__edge pointer-events-none absolute -inset-px box-border overflow-hidden p-[7px]"
       >
         <div class="payout-card-bonus__edge-glide pointer-events-none absolute" />
       </div>
