@@ -6,6 +6,7 @@ import AvatarImageReal from '@/components/member/avatar-image.vue'
 import { MEMBER_CARD_COVER_DEFAULTS } from '@/utils/member/defaults'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { echoT } from '@tests/helpers/echo-t'
+import { mountFactory } from '@tests/helpers/mount'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -34,19 +35,11 @@ const AvatarImageStub = defineComponent({
   }
 })
 
-function mountCard(props = {}) {
-  return shallowMount(MemberCard, {
-    props: {
-      createdAt: '2024-04-15T00:00:00Z',
-      cardTitle: 'Apprentice',
-      ...props
-    },
-    global: {
-      stubs: { AvatarImage: AvatarImageStub },
-      mocks: { $t: echoT }
-    }
-  })
-}
+const mountCard = mountFactory(
+  MemberCard,
+  { createdAt: '2024-04-15T00:00:00Z', cardTitle: 'Apprentice' },
+  { shallow: true, global: { stubs: { AvatarImage: AvatarImageStub }, mocks: { $t: echoT } } }
+)
 
 describe('MemberCard', () => {
   beforeEach(() => {
