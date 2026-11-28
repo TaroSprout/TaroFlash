@@ -41,6 +41,7 @@ const { motions, by_kind, motion_store, builders } = vi.hoisted(() => {
     dealAward: fake('deal'),
     liftAward: fake('lift'),
     swapAward: fake('swap'),
+    peekAward: fake('peek'),
     pushBackAward: fake('push'),
     cashAward: fake('cash')
   }
@@ -58,9 +59,10 @@ vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
 }))
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motion_store }))
-vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
+vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
 
 import { lowerStack, placeAward, releaseAward } from '@/utils/animations/payout-awards'
+import { emitHoverSfx, emitSfx } from '@/sfx/bus'
 
 const BASE = { key: 'base', amount: 3 }
 const BONUS = { key: 'bonus', amount: 2 }
@@ -156,6 +158,8 @@ describe('payout-award-stack', () => {
     lowerStack.mockReset()
     placeAward.mockClear()
     releaseAward.mockClear()
+    emitSfx.mockClear()
+    emitHoverSfx.mockClear()
   })
 
   describe('rendering', () => {
@@ -200,6 +204,45 @@ describe('payout-award-stack', () => {
       expect(testidEl(wrapper, CARD_TESTID.bonus).attributes('aria-label')).toBe(
         `Difficulty Bonus: level ${level}`
       )
+    })
+
+    test('the paperclips card is the teal plain card', () => {
+      const wrapper = mountStack()
+      const clips = testidEl(wrapper, CARD_TESTID.base)
+
+      expect(clips.attributes('data-palette')).toBe('teal')
+      expect(clips.attributes('data-finish')).toBe('plain')
+    })
+
+    test('the bonus card is the orange foil card', () => {
+      const wrapper = mountStack()
+      const bonus = testidEl(wrapper, CARD_TESTID.bonus)
+
+      expect(bonus.attributes('data-palette')).toBe('orange')
+      expect(bonus.attributes('data-finish')).toBe('foil')
+    })
+
+    test.each([
+      [1, 1],
+      [2, 2],
+      [3, 3],
+      [7, 3]
+    ])('the bonus card for award %s shows %s flames in each corner', (amount, flames) => {
+      const wrapper = mountStack({ awards: [{ ...BONUS, amount }] })
+      const top = testidEl(wrapper, 'reward-card__index-top')
+
+      expect(top.findAll('[data-testid="payout-bonus-flames__flame"]')).toHaveLength(flames)
+    })
+
+    test('the stack sets each card tilt and its reveal delay', () => {
+      const wrapper = mountStack()
+      const clips = testidEl(wrapper, CARD_TESTID.base).element.style
+      const bonus = testidEl(wrapper, CARD_TESTID.bonus).element.style
+
+      expect(clips.getPropertyValue('--card-tilt')).toBe('-1.5deg')
+      expect(bonus.getPropertyValue('--card-tilt')).toBe('2.5deg')
+      expect(clips.getPropertyValue('--card-reveal-delay')).toBe('0.35s')
+      expect(bonus.getPropertyValue('--card-reveal-delay')).toBe('0.35s')
     })
 
     test('renders only the awards it is given', () => {
@@ -365,6 +408,133 @@ describe('payout-award-stack', () => {
       expect(card(wrapper, 'bonus').find('[role="img"]').attributes('aria-label')).toBe(
         'Difficulty Bonus: level 2'
       )
+    })
+  })
+
+  describe('switch sound', () => {
+    test('a tap on a buried card plays the switch sound before the lift lands', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'base').trigger('click')
+
+      expect(emitSfx).toHaveBeenCalledExactlyOnceWith('payout.switch')
+      expect(ofKind('swap')).toHaveLength(0)
+    })
+
+    test('tapping the front card plays nothing', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'extra').trigger('click')
+
+      expect(emitSfx).not.toHaveBeenCalled()
+    })
+
+    test('with reduced motion a tap still plays the switch sound', async () => {
+      motion_store.prefers_reduced_motion = true
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'base').trigger('click')
+
+      expect(emitSfx).toHaveBeenCalledExactlyOnceWith('payout.switch')
+    })
+  })
+
+  describe('hovering a card', () => {
+    const MOUSE = { pointerType: 'mouse' }
+
+    function peeksOn(wrapper, key) {
+      return ofKind('peek').filter((motion) => motion.el === card(wrapper, key).element)
+    }
+
+    test('hovering a buried card raises only that card, with the hover sound', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'base').trigger('pointerenter', MOUSE)
+
+      expect(ofKind('peek')).toHaveLength(1)
+      expect(peeksOn(wrapper, 'base')[0].args[0]).toEqual({ y: -8, scale: 1 })
+      expect(emitHoverSfx).toHaveBeenCalledExactlyOnceWith('ui.hover')
+    })
+
+    test('hovering the front card moves nothing and plays nothing', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'extra').trigger('pointerenter', MOUSE)
+
+      expect(ofKind('peek')).toHaveLength(0)
+      expect(emitHoverSfx).not.toHaveBeenCalled()
+    })
+
+    test('moving within the raised card does not raise it again', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'base').trigger('pointerenter', MOUSE)
+      await card(wrapper, 'base').trigger('pointermove', MOUSE)
+
+      expect(ofKind('peek')).toHaveLength(1)
+    })
+
+    test('a touch pointer never raises a card', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'base').trigger('pointerenter', { pointerType: 'touch' })
+
+      expect(ofKind('peek')).toHaveLength(0)
+    })
+
+    test('leaving a raised card settles it back to its pose and releases it', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+      await card(wrapper, 'base').trigger('pointerenter', MOUSE)
+
+      await card(wrapper, 'base').trigger('pointerleave')
+      await settleAll('peek')
+
+      expect(peeksOn(wrapper, 'base')[1].args[0]).toEqual({ y: 0, scale: 1 })
+      expect(releaseAward).toHaveBeenCalled()
+    })
+
+    test('a finished raise is let go, so cancel only stops raises still running', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+      await card(wrapper, 'base').trigger('pointerenter', MOUSE)
+      await settleAll('peek')
+      await card(wrapper, 'base').trigger('pointerleave')
+
+      stack().cancel()
+
+      const [finished, running] = peeksOn(wrapper, 'base')
+      expect(finished.cancel).not.toHaveBeenCalled()
+      expect(running.cancel).toHaveBeenCalled()
+    })
+
+    test('an undealt stack does not raise a hovered card', async () => {
+      const wrapper = mountStack({ awards: THREE })
+
+      await card(wrapper, 'base').trigger('pointerenter', MOUSE)
+
+      expect(ofKind('peek')).toHaveLength(0)
+    })
+
+    test('a switch settles the raised card to its plain pose', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+      await card(wrapper, 'bonus').trigger('pointerenter', MOUSE)
+
+      await tapAndLand(wrapper, 'base')
+
+      const swap = ofKind('swap').find((motion) => motion.el === card(wrapper, 'bonus').element)
+      expect(swap.args[0].y).toBeCloseTo(0)
+    })
+
+    test('hovering during a switch is ignored until the pointer moves after it', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+      await card(wrapper, 'base').trigger('click')
+
+      await card(wrapper, 'bonus').trigger('pointerenter', MOUSE)
+      await settleAll('lift')
+      await settleAll('swap')
+      expect(ofKind('peek')).toHaveLength(0)
+
+      await card(wrapper, 'bonus').trigger('pointermove', MOUSE)
+      expect(peeksOn(wrapper, 'bonus')).toHaveLength(1)
     })
   })
 

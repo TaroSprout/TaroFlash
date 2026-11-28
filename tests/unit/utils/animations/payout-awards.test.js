@@ -61,6 +61,8 @@ import { gsap } from 'gsap'
 import {
   cashAward,
   dealAward,
+  peekAward,
+  peekPose,
   hideFooter,
   liftAward,
   lowerStack,
@@ -282,13 +284,28 @@ describe('payout-awards', () => {
       expect(tween.position).toBe(0)
     })
 
-    test('swapAward settles to the pose over 0.6s', () => {
+    test('swapAward settles to the pose over 0.36s', () => {
       const el = document.createElement('div')
 
       swapAward(POSE)(el)
 
       const [tween] = playedTimeline().state.tweens
-      expect(tween.vars).toMatchObject({ y: 30, scale: 0.94, x: 0, rotation: 0, duration: 0.6 })
+      expect(tween.vars).toMatchObject({ y: 30, scale: 0.94, x: 0, rotation: 0, duration: 0.36 })
+    })
+
+    test('peekAward moves only height and scale, over 0.25s', () => {
+      const el = document.createElement('div')
+
+      peekAward(POSE)(el)
+
+      const [tween] = playedTimeline().state.tweens
+      expect(tween.vars).toMatchObject({ y: 30, scale: 0.94, duration: 0.25, overwrite: 'auto' })
+      expect(tween.vars).not.toHaveProperty('x')
+      expect(tween.vars).not.toHaveProperty('rotation')
+    })
+
+    test('peekPose raises the pose by 8px and keeps its scale', () => {
+      expect(peekPose(POSE)).toEqual({ y: 22, scale: 0.94 })
     })
 
     test('liftAward slides the card sideways by 62% of its width and tilts it', () => {
@@ -297,7 +314,7 @@ describe('payout-awards', () => {
       liftAward(200)(el)
 
       const [tween] = playedTimeline().state.tweens
-      expect(tween.vars).toMatchObject({ x: 124, rotation: 6, duration: 0.23 })
+      expect(tween.vars).toMatchObject({ x: 124, rotation: 6, duration: 0.15 })
     })
 
     test('liftAward leaves the element transform in place when it completes', () => {
@@ -382,7 +399,7 @@ describe('payout-awards', () => {
     test('revealFooter makes it visible, then settles y to 0 and opacity to 1 together', () => {
       const el = document.createElement('div')
 
-      revealFooter(el)
+      revealFooter()(el)
 
       const tl = playedTimeline()
       expect(tl.state.sets).toEqual([
@@ -396,6 +413,17 @@ describe('payout-awards', () => {
       expect(fade.vars.duration).toBe(0.3)
       expect(rise.position).toBe(0)
       expect(fade.position).toBe(0)
+      expect(tl.state.calls).toEqual([])
+    })
+
+    test('revealFooter calls its entrance hook as the footer starts to enter', () => {
+      const el = document.createElement('div')
+      const onEnter = vi.fn()
+
+      revealFooter(onEnter)(el)
+
+      const tl = playedTimeline()
+      expect(tl.state.calls).toEqual([{ fn: onEnter, position: 0 }])
     })
   })
 })

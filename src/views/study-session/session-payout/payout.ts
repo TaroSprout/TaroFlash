@@ -1,6 +1,7 @@
 import { Rating } from 'ts-fsrs'
 import type { CardReviewResult } from '@type/study-session'
 import type { StudyEarnings } from '@/views/study-session/composables/use-study-rewards'
+import type { SfxRole } from '@/sfx/roles'
 
 export type RatingSegment = {
   key: 'again' | 'hard' | 'good' | 'easy'
@@ -19,6 +20,16 @@ const SEGMENTS = [
   { key: 'good', rating: Rating.Good },
   { key: 'easy', rating: Rating.Easy }
 ] as const
+
+const BONUS_LEVELS = 3
+
+const DEAL_SFX = [
+  'payout.deal-1',
+  'payout.deal-2',
+  'payout.deal-3',
+  'payout.deal-4',
+  'payout.deal-5'
+] as const satisfies readonly SfxRole[]
 
 export function ratingOf(result: CardReviewResult) {
   return result.rating ?? (result.passed ? Rating.Good : Rating.Again)
@@ -56,4 +67,17 @@ export function balanceSettled(earnings: StudyEarnings | null) {
 
 export function balanceBefore(earnings: StudyEarnings | null, awards: PayoutAward[]) {
   return Math.max(0, balanceAfter(earnings) - totalEarned(awards))
+}
+
+export function bonusLevel(amount: number) {
+  const rounded = Math.round(amount)
+  const floored = Math.max(rounded, 1)
+
+  return Math.min(floored, BONUS_LEVELS)
+}
+
+export function dealSfx(step: number): SfxRole {
+  const rung = Math.min(step, DEAL_SFX.length - 1)
+
+  return DEAL_SFX[rung]!
 }

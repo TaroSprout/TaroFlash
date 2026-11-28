@@ -26,7 +26,10 @@ const STACK_SHRINK = 0.06
 const OFFSTAGE_GAP = 40
 const STACK_RISE = 0.55
 const STACK_DEAL_OFFSET = 49
-const LIFT_DURATION = 0.23
+const LIFT_DURATION = 0.15
+const SWAP_DURATION = 0.36
+const PEEK_DURATION = 0.25
+const PEEK_SHIFT = 8
 const LIFT_SHIFT = 0.62
 const LIFT_TILT = 6
 const FOOTER_HIDDEN = { y: 16, opacity: 0, visibility: 'hidden' }
@@ -62,11 +65,15 @@ export function stackPose(index: number, depth: number, { count, peek }: AwardSt
 }
 
 function settleTo(pose: AwardPose, duration: number): Play {
+  const upright = { ...pose, x: 0, rotation: 0 }
+
+  return easeTo(upright, duration)
+}
+
+function easeTo(vars: gsap.TweenVars, duration: number): Play {
   return (el) => {
     const to: gsap.TweenVars = {
-      ...pose,
-      x: 0,
-      rotation: 0,
+      ...vars,
       duration,
       ease: SETTLE_EASE,
       overwrite: 'auto'
@@ -111,7 +118,15 @@ export function pushBackAward(pose: AwardPose): Play {
 }
 
 export function swapAward(pose: AwardPose): Play {
-  return settleTo(pose, SETTLE_DURATION)
+  return settleTo(pose, SWAP_DURATION)
+}
+
+export function peekPose({ y, scale }: AwardPose): AwardPose {
+  return { y: y - PEEK_SHIFT, scale }
+}
+
+export function peekAward(pose: AwardPose): Play {
+  return easeTo(pose, PEEK_DURATION)
 }
 
 export function liftAward(width: number): Play {
@@ -163,15 +178,18 @@ export function hideFooter(el: HTMLElement) {
   gsap.set(el, FOOTER_HIDDEN)
 }
 
-export const revealFooter: Play = (el) => {
-  const timeline = gsap.timeline()
-  const slide = { y: 0, duration: SETTLE_DURATION, ease: SETTLE_EASE }
-  const fade = { opacity: 1, duration: SETTLE_FADE, ease: FADE_EASE }
+export function revealFooter(onEnter?: () => void): Play {
+  return (el) => {
+    const timeline = gsap.timeline()
+    const slide = { y: 0, duration: SETTLE_DURATION, ease: SETTLE_EASE }
+    const fade = { opacity: 1, duration: SETTLE_FADE, ease: FADE_EASE }
 
-  timeline.set(el, { visibility: 'visible' }, 0)
-  timeline.to(el, slide, 0)
-  timeline.to(el, fade, 0)
-  timeline.set(el, { clearProps: 'transform,opacity' })
+    timeline.set(el, { visibility: 'visible' }, 0)
+    timeline.to(el, slide, 0)
+    timeline.to(el, fade, 0)
+    if (onEnter) timeline.call(onEnter, undefined, 0)
+    timeline.set(el, { clearProps: 'transform,opacity' })
 
-  return timeline
+    return timeline
+  }
 }

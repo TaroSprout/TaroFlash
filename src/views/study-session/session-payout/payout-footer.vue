@@ -6,6 +6,8 @@ import UiButton from '@/components/ui-kit/button/index.vue'
 import UiPaperclips from '@/components/ui-kit/paperclips.vue'
 import { hideFooter, revealFooter } from '@/utils/animations/payout-awards'
 import { handBack } from '@/utils/motion/interrupt'
+import { emitSfx } from '@/sfx/bus'
+import type { SfxRole } from '@/sfx/roles'
 
 type PayoutFooterProps = {
   has_awards: boolean
@@ -40,8 +42,12 @@ onBeforeUnmount(() => {
   if (revealing && footer.value) handBack(revealing, footer.value)
 })
 
-function reveal() {
-  if (footer.value) revealing = revealFooter(footer.value)
+function reveal(entrance_sfx: SfxRole) {
+  if (!footer.value) return
+
+  const onEnter = has_awards ? () => emitSfx(entrance_sfx) : undefined
+
+  revealing = revealFooter(onEnter)(footer.value)
 }
 </script>
 
@@ -71,7 +77,12 @@ function reveal() {
     >
       <span class="flex items-center gap-2">
         {{ t('session-payout.cash-out-button') }}
-        <ui-paperclips class="text-current!" :amount="total_earned" />
+        <span
+          data-testid="session-payout__cash-out-chip"
+          class="bg-(--color-on-accent) text-(--color-accent) px-1 py-0.5 rounded-1.5"
+        >
+          <ui-paperclips class="text-current!" :amount="total_earned" />
+        </span>
       </span>
     </ui-button>
 

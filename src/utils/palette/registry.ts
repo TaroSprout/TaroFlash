@@ -43,6 +43,20 @@ export const PALETTES = {
       accentText: 'green-600'
     }
   },
+  teal: {
+    light: {
+      accent: 'teal-500',
+      accentMuted: 'teal-400',
+      onAccent: 'brown-100',
+      accentText: 'teal-700'
+    },
+    dark: {
+      accent: 'teal-700',
+      accentMuted: 'teal-500',
+      onAccent: 'brown-100',
+      accentText: 'teal-500'
+    }
+  },
   yellow: {
     light: {
       accent: 'yellow-500',
