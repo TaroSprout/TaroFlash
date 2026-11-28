@@ -121,3 +121,12 @@ describe('payout-footer hide', () => {
     expect(hideFooter).not.toHaveBeenCalled()
   })
 })
+
+describe('payout-footer cash-out chip', () => {
+  test('wraps the total earned in the chip', () => {
+    const wrapper = mountFooter({ total_earned: 7 })
+
+    const chip = wrapper.find('[data-testid="session-payout__cash-out-chip"]')
+    expect(chip.find('[data-testid="ui-kit-paperclips__amount"]').text()).toBe('7')
+  })
+})

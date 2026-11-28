@@ -74,7 +74,12 @@ function reveal(entrance_sfx: SfxRole) {
     >
       <span class="flex items-center gap-2">
         {{ t('session-payout.cash-out-button') }}
-        <ui-paperclips class="text-current!" :amount="total_earned" />
+        <span
+          data-testid="session-payout__cash-out-chip"
+          class="bg-(--color-on-accent) text-(--color-accent) px-1 py-0.5 rounded-1.5"
+        >
+          <ui-paperclips class="text-current!" :amount="total_earned" />
+        </span>
       </span>
     </ui-button>
 
