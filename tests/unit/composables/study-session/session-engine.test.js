@@ -854,3 +854,105 @@ describe('flipCurrentCard sfx', () => {
     expect(mockEmitSfx).toHaveBeenCalledWith('card.flip-back')
   })
 })
+
+describe('stop', () => {
+  function startedEngine(card_ids = [1001, 1002]) {
+    const made = makeEngine()
+    made.engine.setCards(card_ids.map((id) => makeCard({ id, deck_id: 1 })))
+    made.engine.startSession()
+    made.onChange.mockClear()
+    return made
+  }
+
+  test('with nothing in flight it reaches summary synchronously and persists the summary state', () => {
+    const { engine, onChange } = startedEngine()
+    let state_seen_by_onChange
+    onChange.mockImplementation(() => (state_seen_by_onChange = engine.state.value))
+
+    engine.stop()
+
+    expect(engine.state.value).toBe('summary')
+    expect(state_seen_by_onChange).toBe('summary')
+  })
+
+  test('with a save in flight it holds, then force-fails the save at the 1s deadline', async () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const { engine } = startedEngine()
+
+    engine.reviewCard(Rating.Good)
+    engine.stop()
+    await vi.advanceTimersByTimeAsync(999)
+
+    expect(engine.state.value).toBe('studying')
+
+    await vi.advanceTimersByTimeAsync(1)
+
+    expect(engine.state.value).toBe('summary')
+    expect(engine.cards.value.find((c) => c.id === 1001).state).toBe('failed')
+    vi.useRealTimers()
+  })
+
+  test('ignores reviews, flips, and drops while holding for pending saves', async () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const { engine } = startedEngine([1011, 1012, 1013])
+
+    engine.reviewCard(Rating.Good)
+    engine.stop()
+    const side_before = engine.current_card_side.value
+    engine.reviewCard(Rating.Good)
+    engine.flipCurrentCard()
+    engine.dropCard(1012)
+
+    expect(engine.active_card.value?.id).toBe(1012)
+    expect(engine.cards.value.find((c) => c.id === 1012).state).toBe('unreviewed')
+    expect(engine.current_card_side.value).toBe(side_before)
+    expect(engine.cards.value).toHaveLength(3)
+    expect(saveMock).toHaveBeenCalledOnce()
+
+    await vi.advanceTimersByTimeAsync(1000)
+    vi.useRealTimers()
+  })
+
+  test('is a no-op from the cover', () => {
+    const { engine, onChange } = makeEngine()
+    engine.setCards([makeCard({ id: 1021, deck_id: 1 })])
+    onChange.mockClear()
+
+    engine.stop()
+
+    expect(engine.state.value).toBe('cover')
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  test('is a no-op once the summary is showing', () => {
+    const { engine, onChange } = makeEngine()
+    engine.setCards([])
+    onChange.mockClear()
+
+    engine.stop()
+
+    expect(engine.state.value).toBe('summary')
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  test('a second stop is safe, during the hold and after it', async () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const { engine, onChange } = startedEngine()
+
+    engine.reviewCard(Rating.Good)
+    engine.stop()
+    onChange.mockClear()
+    engine.stop()
+
+    expect(onChange).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(1000)
+    engine.stop()
+
+    expect(engine.state.value).toBe('summary')
+    vi.useRealTimers()
+  })
+})
