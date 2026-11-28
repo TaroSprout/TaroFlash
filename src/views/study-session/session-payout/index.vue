@@ -60,18 +60,21 @@ onMounted(start)
 <template>
   <div
     data-testid="session-payout"
-    class="flex flex-col justify-center gap-6 pt-[calc(var(--dialog-px)+env(safe-area-inset-top))] pb-(--dialog-px)"
+    class="flex flex-col items-center gap-6 pt-[calc(var(--dialog-px)+env(safe-area-inset-top))] pb-(--dialog-px)"
   >
-    <div data-testid="session-payout__content" class="flex flex-col items-center gap-6">
-      <payout-score
-        :segments="segments"
-        :correct="summary.groups.correct.length"
-        :total="summary.total"
-        :new_count="summary.groups.new.length"
-        :stage="stage"
-        @open-stats="emit('open-stats')"
-      />
+    <payout-score
+      :segments="segments"
+      :correct="summary.groups.correct.length"
+      :total="summary.total"
+      :new_count="summary.groups.new.length"
+      :stage="stage"
+      @open-stats="emit('open-stats')"
+    />
 
+    <div
+      data-testid="session-payout__content"
+      class="flex min-h-0 w-full flex-1 flex-col items-center justify-center"
+    >
       <payout-award-stack ref="stack" :awards="awards" :is_dealt="is_dealt" />
     </div>
 

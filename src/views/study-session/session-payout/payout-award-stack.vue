@@ -59,9 +59,17 @@ function run(motions: MotionHandle[]) {
 function measure(els: HTMLElement[]): AwardStack {
   const [first, second] = els
   const peek = first && second ? second.offsetTop - first.offsetTop : 0
-  const stage = section.value?.parentElement?.clientHeight ?? 0
+  const stage = offstageDistance(section.value)
 
   return { count: els.length, peek, stage }
+}
+
+function offstageDistance(el: HTMLElement | null) {
+  const stage = el?.offsetParent
+
+  if (!el || !stage) return 0
+
+  return stage.clientHeight - el.offsetTop
 }
 
 function play(build: (index: number, stack: AwardStack) => Motion) {
