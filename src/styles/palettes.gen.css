@@ -77,6 +77,21 @@
   --color-accent-text: var(--color-green-600);
 }
 
+[data-palette='teal'] {
+  --color-accent: var(--color-teal-500);
+  --color-accent-muted: var(--color-teal-400);
+  --color-on-accent: var(--color-brown-100);
+  --color-accent-text: var(--color-teal-700);
+}
+
+[data-mode='dark'] [data-palette='teal'],
+[data-mode='dark'][data-palette='teal'] {
+  --color-accent: var(--color-teal-700);
+  --color-accent-muted: var(--color-teal-500);
+  --color-on-accent: var(--color-brown-100);
+  --color-accent-text: var(--color-teal-500);
+}
+
 [data-palette='yellow'],
 [data-palette='warning'] {
   --color-accent: var(--color-yellow-500);

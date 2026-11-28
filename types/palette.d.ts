@@ -35,6 +35,9 @@ type ColorToken =
   | 'green-400'
   | 'green-300'
   | 'green-200'
+  | 'teal-700'
+  | 'teal-500'
+  | 'teal-400'
   | 'purple-700'
   | 'purple-500'
   | 'purple-400'
@@ -62,8 +65,7 @@ type ColorToken =
   | 'brown-100'
   | 'brown-50'
 
-/** The seven user-assignable palettes. */
-type PaletteName = 'blue' | 'red' | 'green' | 'yellow' | 'purple' | 'pink' | 'orange'
+type PaletteName = 'blue' | 'red' | 'green' | 'teal' | 'yellow' | 'purple' | 'pink' | 'orange'
 
 /** Meaning-first aliases onto the palette set. */
 type SemanticName = 'brand' | 'info' | 'danger' | 'error' | 'success' | 'warning'

@@ -10,7 +10,7 @@ vi.mock('node:url', async (importOriginal) => {
   }
 })
 
-const PALETTE_NAMES = ['blue', 'red', 'green', 'yellow', 'purple', 'pink', 'orange']
+const PALETTE_NAMES = ['blue', 'red', 'green', 'teal', 'yellow', 'purple', 'pink', 'orange']
 
 let content
 
@@ -21,7 +21,7 @@ describe('gen-palette-css', () => {
     content = render()
   })
 
-  test('emits --color-accent-text for all seven palettes in both renditions', () => {
+  test('emits --color-accent-text for all eight palettes in both renditions', () => {
     const matches = content.match(/--color-accent-text: var\(--color-[\w-]+\);/g) ?? []
 
     expect(matches).toHaveLength(PALETTE_NAMES.length * 2)

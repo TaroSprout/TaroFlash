@@ -108,6 +108,10 @@ export const ACCENT_SHADES: ShippedShade[] = [
   { id: 'green-600', name: 'green-600', family: 'green', hex: '#6f9b80' },
   { id: 'green-800', name: 'green-800', family: 'green', hex: '#467d60' },
 
+  { id: 'teal-400', name: 'teal-400', family: 'teal', hex: '#62c1af' },
+  { id: 'teal-500', name: 'teal-500', family: 'teal', hex: '#14a690' },
+  { id: 'teal-700', name: 'teal-700', family: 'teal', hex: '#0b7566' },
+
   { id: 'yellow-400', name: 'yellow-400', family: 'yellow', hex: '#f7d279' },
   { id: 'yellow-500', name: 'yellow-500', family: 'yellow', hex: '#fbc56f' },
   { id: 'yellow-700', name: 'yellow-700', family: 'yellow', hex: '#d69224' },

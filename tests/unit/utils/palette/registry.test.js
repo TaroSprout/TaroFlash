@@ -1,15 +1,12 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { PALETTES, SEMANTIC_ALIASES } from '@/utils/palette/registry'
 
-const PALETTE_NAMES = ['blue', 'red', 'green', 'yellow', 'purple', 'pink', 'orange']
+const PALETTE_NAMES = ['blue', 'red', 'green', 'teal', 'yellow', 'purple', 'pink', 'orange']
 
 describe('palette registry', () => {
   // ── accentText role ─────────────────────────────────────────
-  // Every palette must carry an accentText rendition in both light and dark,
-  // so accent-coloured text stays legible for all seven member colours.
-
   describe('accentText', () => {
-    test('all seven palettes are present', () => {
+    test('all eight palettes are present', () => {
       expect(Object.keys(PALETTES).sort()).toEqual([...PALETTE_NAMES].sort())
     })
 
