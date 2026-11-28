@@ -11,7 +11,7 @@ let wrapper
 function mountStack(props = {}) {
   wrapper = mount(PayoutAwardStack, {
     props: {
-      awards: [{ key: 'base', label_key: 'session-summary.earnings.heading', amount: 3 }],
+      awards: [{ key: 'base', amount: 3 }],
       is_dealt: false,
       ...props
     },

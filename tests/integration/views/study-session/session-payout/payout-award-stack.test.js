@@ -47,8 +47,8 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
 
 import { lowerStack, placeAward, releaseAward } from '@/utils/animations/payout-awards'
 
-const BASE = { key: 'base', label_key: 'session-summary.earnings.heading', amount: 3 }
-const BONUS = { key: 'bonus', label_key: 'session-summary.earnings.bonus-label', amount: 2 }
+const BASE = { key: 'base', amount: 3 }
+const BONUS = { key: 'bonus', amount: 2 }
 
 let exposed
 
@@ -81,11 +81,7 @@ function isFront(wrapper, key) {
   return testidEl(wrapper, CARD_TESTID[key]).attributes('data-front')
 }
 
-const THREE = [
-  BASE,
-  BONUS,
-  { key: 'extra', label_key: 'session-summary.earnings.bonus-label', amount: 3 }
-]
+const THREE = [BASE, BONUS, { key: 'extra', amount: 3 }]
 const KEYS = ['base', 'bonus', 'extra']
 
 const AWARD_TESTID = Object.fromEntries(KEYS.map((key) => [key, `session-payout__award-${key}`]))
