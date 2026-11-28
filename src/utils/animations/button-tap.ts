@@ -1,5 +1,5 @@
 import { gsap } from 'gsap'
-import { onWallClock } from '@/utils/motion/wall-clock'
+import { onWallClock, wallSeconds } from '@/utils/motion/wall-clock'
 
 export const BUTTON_TAP_DURATION = 0.1
 
@@ -20,10 +20,11 @@ function addPop(timeline: gsap.core.Timeline, el: HTMLElement, duration: number)
 
 function addYoyo(timeline: gsap.core.Timeline, el: HTMLElement, duration: number, hold: number) {
   const step = duration * 0.5
+  const held = wallSeconds(hold)
 
   timeline.to(el, { scale: 1.3, rotate: 3, duration: step, ease: 'back.out' })
-  timeline.addLabel(BUTTON_TAP_PEAK, step + hold)
-  timeline.to(el, { scale: 1, rotate: 0, duration: step, ease: 'back.out(3)' }, `+=${hold}`)
+  timeline.addLabel(BUTTON_TAP_PEAK, step + held)
+  timeline.to(el, { scale: 1, rotate: 0, duration: step, ease: 'back.out(3)' }, `+=${held}`)
 }
 
 export function playButtonTap(el: HTMLElement, options: PopOptions = {}): gsap.core.Timeline {

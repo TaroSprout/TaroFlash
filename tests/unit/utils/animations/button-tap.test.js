@@ -63,6 +63,16 @@ describe('playButtonTap — yoyo', () => {
     expect(down.vars).toMatchObject({ scale: 1, rotate: 0, duration: 0.2 })
     expect(timeline.labels[BUTTON_TAP_PEAK]).toBeCloseTo(0.7)
   })
+
+  test('holds at the peak for real seconds whatever the tier time scale', () => {
+    gsap.globalTimeline.timeScale(2)
+
+    const timeline = playButtonTap(el(), { yoyo: true, duration: 0.4, hold: 0.5 })
+    const [, down] = tweensOf(timeline)
+
+    expect(timeline.labels[BUTTON_TAP_PEAK]).toBeCloseTo(1.2)
+    expect(down.startTime()).toBeCloseTo(1.2)
+  })
 })
 
 describe('playButtonSweep', () => {

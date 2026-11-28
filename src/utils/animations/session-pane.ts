@@ -1,6 +1,7 @@
 import { gsap } from 'gsap'
 import { pinOutOfFlow } from './pin-out-of-flow'
 import type { Play } from '@/utils/motion/transition'
+import { wallSeconds } from '@/utils/motion/wall-clock'
 
 const ENTER_DURATION = 0.15
 const ENTER_DELAY = 0.15
@@ -20,7 +21,7 @@ export function sessionPaneEnter({ instant = false, onStart }: SessionPaneEnterO
     scale: 1,
     opacity: 1,
     duration: ENTER_DURATION,
-    delay: instant ? 0 : ENTER_DELAY,
+    delay: instant ? 0 : wallSeconds(ENTER_DELAY),
     ease: ENTER_EASE,
     clearProps: 'transform,opacity',
     onStart

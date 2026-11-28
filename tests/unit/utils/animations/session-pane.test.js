@@ -22,6 +22,16 @@ describe('sessionPaneEnter', () => {
     expect(tween.delay()).toBeGreaterThan(0)
   })
 
+  test('delays the pop for real seconds whatever the tier time scale', () => {
+    const plain = sessionPaneEnter()(document.createElement('div')).delay()
+    gsap.globalTimeline.timeScale(2)
+
+    const scaled = sessionPaneEnter()(document.createElement('div')).delay()
+    gsap.globalTimeline.timeScale(1)
+
+    expect(scaled).toBeCloseTo(plain * 2)
+  })
+
   test('instant:true skips the delay', () => {
     const tween = sessionPaneEnter({ instant: true })(document.createElement('div'))
 
