@@ -33,8 +33,9 @@ BEGIN
         FROM jsonb_array_elements(p_awards) WITH ORDINALITY AS e(value, ord)
     ) a
     JOIN (
-      VALUES ('study.card_passed', 1::bigint),
-             ('study.session_completion_bonus', 100::bigint)
+      VALUES ('study.pass_clip', 1::bigint),
+             ('study.close_call', 1::bigint),
+             ('study.hot_streak', 1::bigint)
     ) AS r(rule_key, cap) ON r.rule_key = a.rule_key
    WHERE a.occasion IS NOT NULL
      AND a.amount > 0
