@@ -69,6 +69,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     store,
     content,
     orderCards: resolution.orderCards,
+    startingSideFor: resolution.startingSideFor,
     startSession: active.startSession
   })
 

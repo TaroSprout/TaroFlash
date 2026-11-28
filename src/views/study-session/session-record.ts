@@ -7,6 +7,10 @@ export type SessionPhase = 'cover' | 'studying' | 'ending' | 'summary'
 
 export type SaveStatus = 'pending' | 'saved' | 'failed'
 
+export type FaceSide = 'front' | 'back'
+
+export type RolledSides = Readonly<Record<number, FaceSide>>
+
 export type ReviewEntry = {
   card_id: number
   result: CardReviewResult
@@ -21,6 +25,7 @@ export type SessionRecord = {
   queue: number[]
   phase: SessionPhase
   entries: ReviewEntry[]
+  sides: RolledSides
   closed: boolean
 }
 
@@ -44,6 +49,7 @@ export type SeedInput = {
   session_id: string
   deck_ids: number[]
   queue: number[]
+  sides: RolledSides
 }
 
 export type RestoreInput = SeedInput & {
@@ -57,13 +63,14 @@ const HOLD: SessionEffect = { kind: 'hold' }
 const FLUSH: SessionEffect = { kind: 'flush' }
 const CLOSE: SessionEffect = { kind: 'close' }
 
-export function seed({ session_id, deck_ids, queue }: SeedInput): Transition {
+export function seed({ session_id, deck_ids, queue, sides }: SeedInput): Transition {
   const record: SessionRecord = {
     session_id,
     deck_ids,
     queue,
     phase: 'cover',
     entries: [],
+    sides,
     closed: false
   }
 

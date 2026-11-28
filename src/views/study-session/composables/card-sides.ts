@@ -1,17 +1,33 @@
 import { computed, shallowRef } from 'vue'
 import { emitSfx } from '@/sfx/bus'
-
-type FaceSide = 'front' | 'back'
+import type { FaceSide, RolledSides } from '../session-record'
 
 type Flip = { card_id: number; side: FaceSide }
 
+type StartingSideFor = (deck_id?: number) => CardStartingSide
+
 type CardSidesDeps = {
-  startingSideFor: (deck_id?: number) => CardStartingSide
+  startingSideFor: StartingSideFor
+  rolledSides: () => RolledSides
   activeCard: () => Card | undefined
 }
 
-export function useCardSides({ startingSideFor, activeCard }: CardSidesDeps) {
-  const _rolled_sides = new Map<number, FaceSide>()
+export function rollSides(
+  cards: readonly Card[],
+  startingSideFor: StartingSideFor,
+  roll: () => number
+): RolledSides {
+  const rolled: Record<number, FaceSide> = {}
+
+  for (const card of cards) {
+    if (startingSideFor(card.deck_id) === 'random')
+      rolled[card.id] = roll() < 0.5 ? 'front' : 'back'
+  }
+
+  return rolled
+}
+
+export function useCardSides({ startingSideFor, rolledSides, activeCard }: CardSidesDeps) {
   const _flip = shallowRef<Flip | null>(null)
 
   const active_starting_side = computed(() => {
@@ -37,9 +53,7 @@ export function useCardSides({ startingSideFor, activeCard }: CardSidesDeps) {
 
     if (setting !== 'random') return setting
 
-    const rolled = _rolled_sides.get(card.id) ?? (Math.random() < 0.5 ? 'front' : 'back')
-    _rolled_sides.set(card.id, rolled)
-    return rolled
+    return rolledSides()[card.id] ?? 'front'
   }
 
   function flip() {

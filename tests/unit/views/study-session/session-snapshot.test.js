@@ -15,6 +15,7 @@ function record(overrides = {}) {
     queue: [1, 2, 3],
     phase: 'studying',
     entries: [],
+    sides: {},
     closed: false,
     ...overrides
   }
@@ -37,6 +38,10 @@ describe('snapshotOf', () => {
   })
 
   const PHASES = { cover: false, studying: false, ending: false, summary: true }
+
+  test('writes the rolled sides', () => {
+    expect(snapshotOf(record({ sides: { 2: 'back' } })).sides).toEqual({ 2: 'back' })
+  })
 
   test.each([true, false])('writes closed as %s', (closed) => {
     expect(snapshotOf(record({ closed })).closed).toBe(closed)
@@ -119,13 +124,22 @@ describe('restoreInputOf', () => {
     }
   )
 
+  test('restores the rolled sides by card id, dropping anything that is not a side', () => {
+    const sides = { 1: 'back', 2: 'front', 3: 'sideways', x: 'back' }
+    const input = restoreInputOf(snapshot({ sides }), content, NOW)
+
+    expect(input.sides).toEqual({ 1: 'back', 2: 'front' })
+    expect(input.sides[1]).toBe('back')
+  })
+
   test('round-trips a live record through its snapshot', () => {
-    const live = record({ entries: [entry(1, 'saved', { difficulty: 4 })] })
+    const live = record({ entries: [entry(1, 'saved', { difficulty: 4 })], sides: { 2: 'back' } })
     const input = restoreInputOf(snapshotOf(live), content, NOW)
     const { record: restored } = restore({ ...input, rolls: [] })
 
     expect(restored.session_id).toBe(live.session_id)
     expect(restored.deck_ids).toEqual(live.deck_ids)
     expect(restored.entries).toEqual(live.entries)
+    expect(restored.sides).toEqual(live.sides)
   })
 })

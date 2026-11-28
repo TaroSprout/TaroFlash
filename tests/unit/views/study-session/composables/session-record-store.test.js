@@ -64,6 +64,7 @@ function makeSession({ orderCards = (cards) => cards } = {}) {
     store,
     content,
     orderCards,
+    startingSideFor: () => 'front',
     startSession
   })
 

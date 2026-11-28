@@ -16,7 +16,13 @@ function makeDeps() {
   content.setCards.mockImplementation((cards) => {
     content.cards.value = new Map(cards.map((card) => [card.id, card]))
   })
-  return { store, content, orderCards: vi.fn((cards) => cards), startSession: vi.fn() }
+  return {
+    store,
+    content,
+    orderCards: vi.fn((cards) => cards),
+    startingSideFor: vi.fn(() => 'front'),
+    startSession: vi.fn()
+  }
 }
 
 function makeRecord(overrides = {}) {
@@ -29,6 +35,7 @@ function makeRecord(overrides = {}) {
       { card_id: 1, result: { card_id: 1, passed: true }, review: {}, prior: {}, save: 'saved' },
       { card_id: 2, result: { card_id: 2, passed: true }, review: {}, prior: {}, save: 'pending' }
     ],
+    sides: { 2: 'back' },
     closed: false,
     ...overrides
   }
@@ -99,7 +106,7 @@ describe('useSessionPersistence', () => {
             save: 'pending'
           }
         ],
-        sides: {},
+        sides: { 2: 'back' },
         closed: false,
         completed: false
       })
@@ -143,8 +150,24 @@ describe('useSessionPersistence', () => {
         queue: [2, 1],
         phase: 'cover',
         entries: [],
+        sides: {},
         closed: false
       })
+    })
+
+    test("rolls a starting side for each card in a random deck, by the card's deck", () => {
+      vi.spyOn(Math, 'random').mockReturnValueOnce(0.9).mockReturnValueOnce(0.1)
+      deps.startingSideFor.mockImplementation((deck_id) => (deck_id === 3 ? 'random' : 'front'))
+      const persistence = setup()
+
+      persistence.onSeed([
+        { id: 1, deck_id: 3 },
+        { id: 2, deck_id: 1 },
+        { id: 3, deck_id: 3 }
+      ])
+
+      expect(deps.startingSideFor).toHaveBeenCalledWith(3)
+      expect(deps.store.record.value.sides).toEqual({ 1: 'back', 3: 'front' })
     })
 
     test('mints a different id on each seed', () => {
@@ -195,6 +218,15 @@ describe('useSessionPersistence', () => {
         queue: [2, 3, 1],
         entries: [{ card_id: 1, save: 'failed' }]
       })
+    })
+
+    test('keeps the rolled sides of a snapshot read back from storage', () => {
+      const persistence = setup()
+      const persisted = JSON.parse(JSON.stringify(makePersisted({ sides: { 1: 'back' } })))
+
+      persistence.onRestore([{ id: 1 }, { id: 2 }], persisted)
+
+      expect(deps.store.record.value.sides[1]).toBe('back')
     })
 
     test('starts the session silently when the state is not summary', () => {

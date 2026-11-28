@@ -1,8 +1,9 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { createApp, h, ref } from 'vue'
+import { createApp, h, nextTick, ref } from 'vue'
 import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
+import { readPersistedSession } from '@/composables/study-session'
 
 const { mockAwaitFlip } = vi.hoisted(() => ({
   mockAwaitFlip: vi.fn().mockResolvedValue(undefined)
@@ -238,6 +239,32 @@ describe('multi-deck merged session — each card resolves from its OWN deck', (
 
     await controller.study.onCardReviewed(Rating.Good)
 
+    expect(controller.study.active_card.value?.id).toBe(c2.id)
+    expect(controller.study.display_side.value).toBe('back')
+  })
+})
+
+describe('random-deck sides across a refresh', () => {
+  test('a restored session opens each card on the side rolled before the refresh', async () => {
+    const random_spy = vi.spyOn(Math, 'random').mockReturnValue(0.9)
+    const c1 = makeCard({ id: 1, deck_id: 1 })
+    const c2 = makeCard({ id: 2, deck_id: 1 })
+
+    makeController()
+    capturedSessionCardsOptions.current.seed([c1, c2])
+    await nextTick()
+    const snapshot = JSON.parse(JSON.stringify(readPersistedSession()))
+    mounted_apps.pop().unmount()
+
+    random_spy.mockReturnValue(0.1)
+    const { controller } = makeController()
+    capturedSessionCardsOptions.current.restore([c1, c2], snapshot)
+
+    expect(controller.study.display_side.value).toBe('back')
+
+    await controller.study.onCardReviewed(Rating.Good)
+
+    expect(mockAwaitFlip).toHaveBeenCalledExactlyOnceWith('back')
     expect(controller.study.active_card.value?.id).toBe(c2.id)
     expect(controller.study.display_side.value).toBe('back')
   })

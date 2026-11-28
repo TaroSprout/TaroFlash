@@ -11,7 +11,7 @@ import { grade, scheduleGrade } from '../session-grading'
 type ActiveCardStudyDeps = {
   store: Pick<
     SessionRecordStore,
-    'state' | 'is_ending' | 'active_id' | 'active_card' | 'next_card' | 'dispatch'
+    'record' | 'state' | 'is_ending' | 'active_id' | 'active_card' | 'next_card' | 'dispatch'
   >
   content: () => ReadonlyMap<number, Card>
   resolution: Pick<DeckResolution, 'schedulerFor' | 'startingSideFor'>
@@ -21,6 +21,7 @@ type ActiveCardStudyDeps = {
 export function useActiveCardStudy({ store, content, resolution, awaitFlip }: ActiveCardStudyDeps) {
   const sides = useCardSides({
     startingSideFor: resolution.startingSideFor,
+    rolledSides: () => store.record.value?.sides ?? {},
     activeCard: () => store.active_card.value
   })
 

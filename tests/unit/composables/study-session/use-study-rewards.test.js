@@ -188,7 +188,7 @@ describe('live and restored sessions agree', () => {
 
   function studyLive(cards, rating) {
     const queue = cards.map((card) => card.id)
-    const seeded = seed({ session_id: 's1', deck_ids: [1], queue }).record
+    const seeded = seed({ session_id: 's1', deck_ids: [1], queue, sides: {} }).record
     let record = start(seeded).record
 
     for (const card of cards) {

@@ -4,7 +4,13 @@ import {
   type PersistedEntry,
   type PersistedSession
 } from '@/composables/study-session'
-import type { RestoreInput, ReviewEntry, SessionRecord } from './session-record'
+import type {
+  FaceSide,
+  RestoreInput,
+  ReviewEntry,
+  RolledSides,
+  SessionRecord
+} from './session-record'
 
 export function snapshotOf(record: SessionRecord): PersistedSession {
   return {
@@ -13,7 +19,7 @@ export function snapshotOf(record: SessionRecord): PersistedSession {
     deck_ids: record.deck_ids,
     queue: record.queue,
     entries: record.entries,
-    sides: {},
+    sides: record.sides,
     closed: record.closed,
     completed: record.phase === 'summary'
   }
@@ -32,6 +38,7 @@ export function restoreInputOf(
     deck_ids: snapshot.deck_ids,
     queue,
     entries,
+    sides: restoredSides(snapshot.sides),
     closed: snapshot.closed,
     completed: snapshot.completed
   }
@@ -49,4 +56,20 @@ function restoredEntry(
   const review = fetched.review ?? (createEmptyCard(now) as Review)
 
   return { ...entry, review }
+}
+
+function restoredSides(sides: PersistedSession['sides']): RolledSides {
+  const restored: Record<number, FaceSide> = {}
+
+  for (const [key, side] of Object.entries(sides)) {
+    const card_id = Number(key)
+
+    if (Number.isInteger(card_id) && isFaceSide(side)) restored[card_id] = side
+  }
+
+  return restored
+}
+
+function isFaceSide(value: unknown): value is FaceSide {
+  return value === 'front' || value === 'back'
 }

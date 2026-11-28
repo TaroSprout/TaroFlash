@@ -9,7 +9,7 @@ import {
   stop
 } from '@/views/study-session/session-record'
 
-const SESSION = { session_id: 's1', deck_ids: [1], closed: false }
+const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false }
 
 const FLUSH = { kind: 'flush' }
 const CLOSE = { kind: 'close' }
@@ -36,6 +36,12 @@ describe('seed', () => {
       record: record('cover', [1, 2]),
       effects: []
     })
+  })
+
+  test('carries the rolled sides it is given', () => {
+    const seeded = seed({ ...SESSION, queue: [1, 2], sides: { 2: 'back' } })
+
+    expect(seeded.record.sides).toEqual({ 2: 'back' })
   })
 
   test('an empty queue lands on the summary and ends the session live', () => {

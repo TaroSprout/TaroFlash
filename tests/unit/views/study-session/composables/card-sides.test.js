@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowRef } from 'vue'
-import { useCardSides } from '@/views/study-session/composables/card-sides'
+import { rollSides, useCardSides } from '@/views/study-session/composables/card-sides'
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 
@@ -11,13 +11,15 @@ vi.mock('@/sfx/bus', () => ({
 
 const STARTING_SIDE_BY_DECK = { 1: 'front', 2: 'back' }
 
-function makeSides({ startingSideFor, active } = {}) {
+function makeSides({ startingSideFor, active, rolled = {} } = {}) {
   const active_card = shallowRef(active)
+  const rolled_sides = shallowRef(rolled)
   const sides = useCardSides({
     startingSideFor: startingSideFor ?? ((deck_id) => STARTING_SIDE_BY_DECK[deck_id] ?? 'front'),
+    rolledSides: () => rolled_sides.value,
     activeCard: () => active_card.value
   })
-  return { sides, active_card }
+  return { sides, active_card, rolled_sides }
 }
 
 beforeEach(() => {
@@ -94,46 +96,40 @@ describe('flip sfx', () => {
 })
 
 describe('startingSideForCard', () => {
-  test('a "random" deck rolls once per card and keeps the roll', () => {
-    const random_spy = vi.spyOn(Math, 'random').mockReturnValue(0.9)
-    const { sides } = makeSides({ startingSideFor: () => 'random' })
-    const card = { id: 1101, deck_id: 1 }
+  test('a "random" deck reads the side rolled for its card', () => {
+    const rolled = { 1101: 'back', 1102: 'front' }
+    const { sides } = makeSides({ startingSideFor: () => 'random', rolled })
 
-    const first = sides.startingSideForCard(card)
-    random_spy.mockReturnValue(0.1)
+    expect(sides.startingSideForCard({ id: 1101, deck_id: 1 })).toBe('back')
+    expect(sides.startingSideForCard({ id: 1102, deck_id: 1 })).toBe('front')
+  })
 
-    expect([first, sides.startingSideForCard(card), sides.startingSideForCard(card)]).toEqual([
-      'back',
+  test('the active side reads the same roll as startingSideForCard', () => {
+    const card = { id: 1103, deck_id: 1 }
+    const { sides } = makeSides({
+      startingSideFor: () => 'random',
+      active: card,
+      rolled: { 1103: 'back' }
+    })
+
+    expect([sides.current_card_side.value, sides.startingSideForCard(card)]).toEqual([
       'back',
       'back'
     ])
   })
 
-  test('the active side reads the same roll as startingSideForCard', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.1)
-    const card = { id: 1102, deck_id: 1 }
-    const { sides } = makeSides({ startingSideFor: () => 'random', active: card })
-
-    const reads = [
-      sides.current_card_side.value,
-      sides.startingSideForCard(card),
-      sides.startingSideForCard(card)
-    ]
-
-    expect(reads).toEqual(['front', 'front', 'front'])
-  })
-
-  test('two cards in a random deck roll independently', () => {
-    const random_spy = vi.spyOn(Math, 'random')
+  test('a "random" card with no roll opens on the front', () => {
     const { sides } = makeSides({ startingSideFor: () => 'random' })
 
-    random_spy.mockReturnValueOnce(0.1)
-    const side_1 = sides.startingSideForCard({ id: 1103, deck_id: 1 })
-    random_spy.mockReturnValueOnce(0.9)
-    const side_2 = sides.startingSideForCard({ id: 1104, deck_id: 1 })
+    expect(sides.startingSideForCard({ id: 1104, deck_id: 1 })).toBe('front')
+  })
 
-    expect(side_1).toBe('front')
-    expect(side_2).toBe('back')
+  test('a "front"/"back" deck ignores any roll', () => {
+    const rolled = { 1105: 'back', 1106: 'front' }
+    const { sides } = makeSides({ rolled })
+
+    expect(sides.startingSideForCard({ id: 1105, deck_id: 1 })).toBe('front')
+    expect(sides.startingSideForCard({ id: 1106, deck_id: 2 })).toBe('back')
   })
 
   test('a "front"/"back" deck never rolls', () => {
@@ -153,5 +149,29 @@ describe('startingSideForCard', () => {
     const { sides } = makeSides()
 
     expect(sides.startingSideForCard(undefined)).toBe('front')
+  })
+})
+
+describe('rollSides', () => {
+  const startingSideFor = (deck_id) => ({ 1: 'front', 2: 'back', 3: 'random' })[deck_id]
+
+  test('rolls a side for each card in a "random" deck only', () => {
+    const roll = vi.fn().mockReturnValueOnce(0.1).mockReturnValueOnce(0.9)
+    const cards = [
+      { id: 1, deck_id: 3 },
+      { id: 2, deck_id: 1 },
+      { id: 3, deck_id: 2 },
+      { id: 4, deck_id: 3 }
+    ]
+
+    expect(rollSides(cards, startingSideFor, roll)).toEqual({ 1: 'front', 4: 'back' })
+    expect(roll).toHaveBeenCalledTimes(2)
+  })
+
+  test('rolls nothing when no deck is "random"', () => {
+    const roll = vi.fn()
+
+    expect(rollSides([{ id: 1, deck_id: 1 }], startingSideFor, roll)).toEqual({})
+    expect(roll).not.toHaveBeenCalled()
   })
 })
