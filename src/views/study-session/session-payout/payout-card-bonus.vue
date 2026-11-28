@@ -57,7 +57,7 @@ const flame_style = computed(() => {
   >
     <template #material>
       <div
-        class="pointer-events-none absolute inset-0 bg-[linear-gradient(125deg,transparent_20%,rgb(255_255_255/0.7)_45%,transparent_62%)] mix-blend-overlay"
+        class="pointer-events-none absolute inset-0 bg-[linear-gradient(125deg,transparent_20%,color-mix(in_oklab,var(--color-reward-spark)_70%,transparent)_45%,transparent_62%)] mix-blend-overlay"
       />
 
       <div class="absolute inset-0">
@@ -92,7 +92,11 @@ const flame_style = computed(() => {
 <style scoped>
 .payout-card-bonus {
   --card-face:
-    linear-gradient(160deg, rgb(255 255 255 / 0.35), transparent 55%),
+    linear-gradient(
+      160deg,
+      color-mix(in oklab, var(--color-reward-spark) 35%, transparent),
+      transparent 55%
+    ),
     conic-gradient(
       from 200deg at 42% 48%,
       var(--foil-wash-0),

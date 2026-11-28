@@ -147,8 +147,12 @@ function sparkStyle({ size, delay }: (typeof SPARKS)[number]) {
 .payout-card__spark {
   opacity: 0;
   transform: scale(0.3);
-  filter: drop-shadow(0 0 calc(var(--cw) * 0.012) rgb(255 255 255 / 0.9))
-    drop-shadow(0 0 calc(var(--cw) * 0.03) rgb(255 255 255 / 0.7));
+  filter: drop-shadow(
+      0 0 calc(var(--cw) * 0.012) color-mix(in oklab, var(--color-reward-spark) 90%, transparent)
+    )
+    drop-shadow(
+      0 0 calc(var(--cw) * 0.03) color-mix(in oklab, var(--color-reward-spark) 70%, transparent)
+    );
 }
 
 @media (prefers-reduced-motion: no-preference) {

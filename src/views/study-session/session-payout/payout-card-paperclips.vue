@@ -16,7 +16,7 @@ const { amount, label, front } = defineProps<PayoutCardPaperclipsProps>()
     data-testid="payout-card-paperclips"
     :label="label"
     :front="front"
-    class="[--card-face:var(--color-reward-clips-paper)] [--card-tilt:-1.5deg] [--card-index-ink:var(--color-reward-clips-ink)] [--card-panel:var(--color-reward-clips-panel)] [--card-sheen-ms:1.1s] [--card-sheen:linear-gradient(115deg,transparent_34%,rgb(255_255_255/0.6)_48%,transparent_62%)]"
+    class="[--card-face:var(--color-reward-clips-paper)] [--card-tilt:-1.5deg] [--card-index-ink:var(--color-reward-clips-ink)] [--card-panel:var(--color-reward-clips-panel)] [--card-sheen-ms:1.1s] [--card-sheen:linear-gradient(115deg,transparent_34%,color-mix(in_oklab,var(--color-reward-spark)_60%,transparent)_48%,transparent_62%)]"
   >
     <template #material>
       <div class="absolute inset-0">
