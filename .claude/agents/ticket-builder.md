@@ -30,11 +30,7 @@ in your report.
 ## You cannot spawn, and nothing here asks you to
 
 Your tool list has no `Agent` and no `Skill`. A subagent of yours would report to nobody the
-orchestrator can hear, so the two things you'd otherwise delegate are handled as follows:
-
-- **Tests are not yours.** Don't write them, don't run them, don't run `vp test`. The orchestrating
-  session runs one test pass over your branch after you hand back. Name in your report anything you
-  changed that a test should cover.
+orchestrator can hear — do the work yourself.
 
 ## Wording you weren't given
 
@@ -77,8 +73,8 @@ before you write (→ [`git-workflow`](../rules/git-workflow.md)).
    `vue-tsc` still fails ([`toolchain`](../rules/toolchain.md)), and diff size is never grounds to
    skip either gate.
 5. **`ripwire . --quality-delta=<named-base>..HEAD` after your last commit** — fix every
-   `gating="1"` row outside `tests/**`, commit, and re-run until it exits 0; a row you judge not a
-   defect, and every gating row in `tests/**`, goes in your report
+   `gating="1"` row, commit, and re-run until it exits 0; a row you judge not a
+   defect goes in your report
    ([`ripwire → The quality gate`](../knowledge/ripwire.md#the-quality-gate)).
 
 **Partial and committed beats complete and parked — including the report.** Out of road means commit
@@ -106,6 +102,6 @@ you waiting on something.
 Branch name; what changed per file; whether `vp check` and `pnpm type-check` passed;
 the `--quality-delta` exit code, plus every gating row left unfixed with its one-line reason;
 for a ticket, each acceptance criterion marked met or unmet with a one-line reason for any unmet; for
-a freeform build or fix, the instruction restated against what landed; what a test should cover;
+a freeform build or fix, the instruction restated against what landed;
 every `COPY-TBD` you left, with its file and line; every Notion page you fetched beyond the brief;
 any disagreement between the ticket and its Story contract.

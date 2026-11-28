@@ -13,8 +13,8 @@ you editing any `.vue` file's template.
 
 - **Add `data-testid` to every `div`, `section`, `header`, `footer`, `nav`, and `aside` that
   represents a distinct part of new component markup**, named `component-name__section` (e.g.
-  `mobile-sheet__body`, `deck-settings__actions`) — [`test-authoring`](./test-authoring.md) queries
-  only by `data-testid`, never class names. A purely decorative or `aria-hidden` element (a spacer)
+  `mobile-sheet__body`, `deck-settings__actions`) — tests query by
+  `data-testid`, never class names. A purely decorative or `aria-hidden` element (a spacer)
   doesn't need one.
 
 ```html

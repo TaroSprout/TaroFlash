@@ -215,9 +215,9 @@ ripwire . --quality-delta=<base>..<branch>
 ```
 
 - Exit 0 → continue.
-- Exit 2 → fix every `gating="1"` row outside `tests/**`, commit the fix the same way as a lint fix,
+- Exit 2 → fix every `gating="1"` row, commit the fix the same way as a lint fix,
   and re-run until no fixable row is left.
-- A gating row in `tests/**`, or one you judge not a defect, goes under **Deferred items** in Step 11
+- A gating row you judge not a defect goes under **Deferred items** in Step 11
   with its `kind`, location, and a one-line reason — it never blocks the push.
 
 Do not push until `vp lint` and `pnpm type-check` are clean and every `--quality-delta` gating row is

@@ -47,8 +47,6 @@ so the skills and agents that call it link here by name. Shared principles:
 - **Exit 2 means at least one row carries `gating="1"`, and every such row is fixed or named in the
   run's report with a one-line reason it isn't a defect** — rows without `gating="1"`, including every
   `origin="new-symbol"` row, never block.
-- **A gating row in `tests/**`is`test-author`'s to fix\*\* — any other writer reports it and leaves
-  the file alone.
 - **Never accept a finding into a ledger** — no `--quality-ack`, `--quality-baseline`, or
   `--note-add`, and no `.ripwire_*` file is ever committed.
 - **Edits go through the normal edit tools, never ripwire's edit verbs** (`--replace-symbol-body`,

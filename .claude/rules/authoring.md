@@ -9,7 +9,7 @@ paths:
 # Authoring
 
 **Owns the five principles every written artifact obeys** — a rule, a ticket, a
-test, a commit message, a reply. The sibling `*-authoring` specs add what is
+commit message, a reply. The sibling `*-authoring` specs add what is
 specific to their artifact and link here for these five; none of them restates one.
 
 - **Delete-test.** Remove the sentence. If no future decision changes, it stays removed. Rationale,
