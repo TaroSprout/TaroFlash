@@ -142,8 +142,7 @@ overflow) lives at → [`ticket-authoring`](ticket-authoring.md).
 ## Stories
 
 - **A Story is a Task Board row with `Type = Story`** whose `Tech tasks` are the tickets that build it.
-- **A Story's `Status` follows its tech tasks** — `Done` once every one is in the `complete` group,
-  `In Progress` while any is `In Progress` or `Review`, else `Ready`.
+- **A Story is `Done` once every one of its tech tasks is in the `complete` group.**
 - **A Story carries no decisions** — they live in its epic's `Decided` tab
   (→ [`ticket-authoring`](ticket-authoring.md#epics)).
 

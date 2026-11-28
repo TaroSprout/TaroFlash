@@ -188,9 +188,8 @@ trigger it.
 
 ## Stories
 
-A Story's full body reaches every builder of its tech tasks as the brief's Story contract, so it
-holds what those tasks share and each task holds only its own. What a Story is and that it carries
-no decisions: → [`task-board-schema`](task-board-schema.md#stories).
+A Story's body holds what its tech tasks share, and each task holds only its own. What a Story is
+and that it carries no decisions: → [`task-board-schema`](task-board-schema.md#stories).
 
 - **A Story's body is `## Product description` then `## Contract`, nothing else.**
 - **The Contract holds what two or more of its tech tasks need** — each published name with its
