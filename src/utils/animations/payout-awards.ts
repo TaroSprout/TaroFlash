@@ -66,11 +66,15 @@ export function stackPose(index: number, depth: number, { count, peek }: AwardSt
 }
 
 function settleTo(pose: AwardPose, duration: number): Motion {
+  const upright = { ...pose, x: 0, rotation: 0 }
+
+  return easeTo(upright, duration)
+}
+
+function easeTo(vars: gsap.TweenVars, duration: number): Motion {
   return motion((el, ctx) => {
     const to: gsap.TweenVars = {
-      ...pose,
-      x: 0,
-      rotation: 0,
+      ...vars,
       duration: ctx.seconds(duration),
       ease: SETTLE_EASE,
       overwrite: 'auto'
@@ -121,16 +125,7 @@ export function peekPose({ y, scale }: AwardPose): AwardPose {
 }
 
 export function peekAward(pose: AwardPose): Motion {
-  return motion((el, ctx) => {
-    const to = {
-      ...pose,
-      duration: ctx.seconds(PEEK_DURATION),
-      ease: SETTLE_EASE,
-      overwrite: 'auto' as const
-    }
-
-    ctx.tl.to(el, to, 0)
-  })
+  return easeTo(pose, PEEK_DURATION)
 }
 
 export function liftAward(width: number): Motion {
