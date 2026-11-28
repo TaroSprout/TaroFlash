@@ -31,24 +31,31 @@ describe('ui-kit/paperclips', () => {
     )
   })
 
-  test('ink-amount recolours the amount away from the accent', () => {
-    mountPaperclips({ inkAmount: true })
-    const reference = document.createElement('span')
-    reference.className = 'text-ink'
-    document.body.appendChild(reference)
+  test('ink-amount leaves the amount on the colour of its parent', () => {
+    const parent = document.createElement('div')
+    parent.className = 'text-ink'
+    document.body.appendChild(parent)
+    wrapper = mount(UiPaperclips, { props: { amount: 12, inkAmount: true }, attachTo: parent })
 
-    const ink = getComputedStyle(reference).color
-    reference.remove()
+    const ink = getComputedStyle(parent).color
+    const amount = computedStyleOf(wrapper, 'ui-kit-paperclips__amount').color
+    const accent = computedStyleOf(wrapper, 'ui-kit-paperclips__icon').color
+    wrapper.unmount()
+    wrapper = undefined
+    parent.remove()
 
-    expect(computedStyleOf(wrapper, 'ui-kit-paperclips__amount').color).toBe(ink)
-    expect(ink).not.toBe(computedStyleOf(wrapper, 'ui-kit-paperclips').color)
+    expect(amount).toBe(ink)
+    expect(accent).not.toBe(ink)
   })
 
-  test('ink-amount leaves the icon on the accent colour', () => {
+  test('ink-amount keeps the icon on the brand palette and drops it from the root', () => {
     mountPaperclips({ inkAmount: true })
 
-    expect(computedStyleOf(wrapper, 'ui-kit-paperclips__icon').color).toBe(
-      computedStyleOf(wrapper, 'ui-kit-paperclips').color
+    expect(
+      wrapper.find('[data-testid="ui-kit-paperclips"]').attributes('data-palette')
+    ).toBeUndefined()
+    expect(wrapper.find('[data-testid="ui-kit-paperclips__icon"]').attributes('data-palette')).toBe(
+      'brand'
     )
   })
 

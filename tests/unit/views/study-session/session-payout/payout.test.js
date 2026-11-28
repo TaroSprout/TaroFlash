@@ -3,6 +3,7 @@ import { Rating } from 'ts-fsrs'
 import {
   balanceAfter,
   balanceBefore,
+  balanceSettled,
   buildAwards,
   ratingOf,
   ratingSegments,
@@ -126,6 +127,20 @@ describe('payout / totals', () => {
     const earnings = { base: 0, bonus: 0, balance: 50 }
 
     expect(balanceBefore(earnings, buildAwards(earnings))).toBe(50)
+  })
+
+  test('balanceBefore never goes below 0 when the awards exceed the balance', () => {
+    const earnings = { base: 3, bonus: 2, balance: 2, settled: true }
+
+    expect(balanceBefore(earnings, buildAwards(earnings))).toBe(0)
+  })
+
+  test.each([true, false])('balanceSettled follows earnings.settled of %s', (settled) => {
+    expect(balanceSettled({ base: 1, bonus: 0, balance: 5, settled })).toBe(settled)
+  })
+
+  test('balanceSettled is false when earnings is null', () => {
+    expect(balanceSettled(null)).toBe(false)
   })
 
   test('balanceBefore is 0 when earnings is null', () => {

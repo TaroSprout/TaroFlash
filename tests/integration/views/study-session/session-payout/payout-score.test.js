@@ -42,16 +42,16 @@ describe('payout-score', () => {
     const wrapper = mountScore()
 
     expect(wrapper.find('[data-testid="session-payout__legend-again"]').text()).toBe(
-      'study.flashcard.rating.fail-button 2'
+      'session-payout.legend.again 2'
     )
     expect(wrapper.find('[data-testid="session-payout__legend-hard"]').text()).toBe(
-      'study.flashcard.rating.hard-button 0'
+      'session-payout.legend.hard 0'
     )
     expect(wrapper.find('[data-testid="session-payout__legend-good"]').text()).toBe(
-      'study.flashcard.rating.good-button 5'
+      'session-payout.legend.good 5'
     )
     expect(wrapper.find('[data-testid="session-payout__legend-easy"]').text()).toBe(
-      'study.flashcard.rating.easy-button 1'
+      'session-payout.legend.easy 1'
     )
   })
 

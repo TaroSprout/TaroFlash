@@ -32,7 +32,7 @@ const mountPayout = mountFactory(
   { global: { provide: { [dialogCardViewportKey]: { value: 'desktop' } } } }
 )
 
-const EARNINGS = { base: 3, bonus: 2, balance: 50 }
+const EARNINGS = { base: 3, bonus: 2, balance: 50, settled: true }
 
 describe('SessionPayout (index.vue)', () => {
   beforeEach(() => {
@@ -91,8 +91,15 @@ describe('SessionPayout (index.vue)', () => {
     expect(wrapper.find('[data-testid="session-payout__balance-after"]').text()).toBe('50')
   })
 
+  test('hides the balance line while the earnings are unsettled', () => {
+    const wrapper = mountPayout({ earnings: { ...EARNINGS, settled: false } })
+
+    expect(wrapper.find('[data-testid="session-payout__balance"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="session-payout__cash-out"]').exists()).toBe(true)
+  })
+
   test('shows only the awards above zero', () => {
-    const wrapper = mountPayout({ earnings: { base: 3, bonus: 0, balance: 50 } })
+    const wrapper = mountPayout({ earnings: { base: 3, bonus: 0, balance: 50, settled: true } })
 
     expect(wrapper.find('[data-testid="session-payout__award-base"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="session-payout__award-bonus"]').exists()).toBe(false)
@@ -116,7 +123,7 @@ describe('SessionPayout (index.vue)', () => {
   })
 
   test('shows a close button when both awards are zero', () => {
-    const wrapper = mountPayout({ earnings: { base: 0, bonus: 0, balance: 50 } })
+    const wrapper = mountPayout({ earnings: { base: 0, bonus: 0, balance: 50, settled: true } })
 
     expect(wrapper.find('[data-testid="session-payout__close"]').exists()).toBe(true)
   })

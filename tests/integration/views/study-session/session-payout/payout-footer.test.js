@@ -1,12 +1,18 @@
-import { describe, test, expect } from 'vite-plus/test'
+import { describe, test, expect, vi } from 'vite-plus/test'
 import { mountFactory } from '@tests/helpers/mount'
 import PayoutFooter from '@/views/study-session/session-payout/payout-footer.vue'
+
+vi.mock('vue-i18n', async (importOriginal) => {
+  const { echoT } = await import('@tests/helpers/echo-t')
+  return { ...(await importOriginal()), useI18n: () => ({ t: echoT }) }
+})
 
 const mountFooter = mountFactory(PayoutFooter, {
   has_awards: true,
   total_earned: 5,
   balance_before: 45,
-  balance_after: 50
+  balance_after: 50,
+  balance_settled: true
 })
 
 describe('payout-footer with awards', () => {
@@ -45,6 +51,29 @@ describe('payout-footer with awards', () => {
     const after = wrapper.find('[data-testid="session-payout__balance-after"]')
     expect(after.text()).toBe('50')
     expect(after.find('[data-testid="ui-kit-paperclips__icon"]').exists()).toBe(false)
+  })
+})
+
+describe('payout-footer balance settling', () => {
+  test('hides the balance line while the balance is unsettled', () => {
+    const wrapper = mountFooter({ balance_settled: false })
+
+    expect(wrapper.find('[data-testid="session-payout__balance"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="session-payout__cash-out"]').exists()).toBe(true)
+  })
+
+  test('shows the balance line once the balance is settled', () => {
+    const wrapper = mountFooter({ balance_settled: true })
+
+    expect(wrapper.find('[data-testid="session-payout__balance"]').exists()).toBe(true)
+  })
+
+  test('the close button uses the payout close key', () => {
+    const wrapper = mountFooter({ has_awards: false })
+
+    expect(wrapper.find('[data-testid="session-payout__close"]').text()).toBe(
+      'session-payout.close-button'
+    )
   })
 })
 
