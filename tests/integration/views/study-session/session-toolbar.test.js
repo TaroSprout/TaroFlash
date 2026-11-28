@@ -72,7 +72,17 @@ describe('session-toolbar', () => {
     expect(wrapper.find('[data-testid="session-summary-category__close"]').exists()).toBe(true)
   })
 
-  test('variant="summary-close" (fallback) renders the summary close button', () => {
+  test('variant="payout" renders no control', () => {
+    const wrapper = mountToolbar('payout')
+    expect(wrapper.find('[data-testid="session-summary__close"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="session-summary-category__close"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="session-settings__reset"]').exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'RatingButtons' }).exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'StudyFlipDoneFooter' }).exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'SummaryBulkActionsBar' }).exists()).toBe(false)
+  })
+
+  test('variant="summary-close" renders the summary close button', () => {
     const wrapper = mountToolbar('summary-close')
     expect(wrapper.find('[data-testid="session-summary__close"]').exists()).toBe(true)
   })
@@ -89,7 +99,7 @@ describe('session-toolbar', () => {
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
-  test('summary-close (fallback) button press emits close', async () => {
+  test('summary-close button press emits close', async () => {
     const wrapper = mountToolbar('summary-close')
     await wrapper.find('[data-testid="session-summary__close"]').trigger('press')
     expect(wrapper.emitted('close')).toHaveLength(1)

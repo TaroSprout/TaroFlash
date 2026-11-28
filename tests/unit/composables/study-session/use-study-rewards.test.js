@@ -6,7 +6,7 @@ const { rewardStore, isLiveMock } = await vi.hoisted(async () => {
   const { reactive } = await import('vue')
 
   return {
-    rewardStore: reactive({ balance: 10, award: () => 0 }),
+    rewardStore: reactive({ balance: 10, settled: true, award: () => 0 }),
     isLiveMock: vi.fn()
   }
 })
@@ -45,6 +45,7 @@ describe('useStudyRewards', () => {
     award = vi.fn()
     rewardStore.award = award
     rewardStore.balance = 10
+    rewardStore.settled = true
     isLiveMock.mockReset().mockReturnValue(true)
     session_id = ref(SESSION)
     rewards = useStudyRewards({ session_id })
@@ -277,7 +278,7 @@ describe('useStudyRewards', () => {
 
       rewards.restore({ cards: [], results: [], completed: false })
 
-      expect(rewards.earnings.value).toEqual({ base: 0, bonus: 0, balance: 10 })
+      expect(rewards.earnings.value).toEqual({ base: 0, bonus: 0, balance: 10, settled: true })
     })
   })
 
@@ -289,7 +290,7 @@ describe('useStudyRewards', () => {
     })
 
     test('starts at zero with the shown balance', () => {
-      expect(rewards.earnings.value).toEqual({ base: 0, bonus: 0, balance: 10 })
+      expect(rewards.earnings.value).toEqual({ base: 0, bonus: 0, balance: 10, settled: true })
     })
 
     test('base is one clip per five first-passes', () => {
@@ -302,7 +303,7 @@ describe('useStudyRewards', () => {
       passAll(cardsNumbered(10, 10))
       rewards.finish()
 
-      expect(rewards.earnings.value).toEqual({ base: 2, bonus: 2, balance: 10 })
+      expect(rewards.earnings.value).toEqual({ base: 2, bonus: 2, balance: 10, settled: true })
     })
 
     test('caps the bonus at the session bonus cap', () => {
@@ -321,6 +322,12 @@ describe('useStudyRewards', () => {
       expect(rewards.earnings.value.bonus).toBe(sessionCompletionBonus.cap)
     })
 
+    test.each([true, false])('passes the store settled flag through when it is %s', (settled) => {
+      rewardStore.settled = settled
+
+      expect(rewards.earnings.value.settled).toBe(settled)
+    })
+
     test('follows the shown balance', () => {
       rewardStore.balance = 14
 
@@ -332,7 +339,7 @@ describe('useStudyRewards', () => {
 
       rewards.restore({ cards, results: passResults(cards), completed: true })
 
-      expect(rewards.earnings.value).toEqual({ base: 2, bonus: 2, balance: 10 })
+      expect(rewards.earnings.value).toEqual({ base: 2, bonus: 2, balance: 10, settled: true })
     })
   })
 })

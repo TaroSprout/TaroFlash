@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
+import { mountFactory } from '@tests/helpers/mount'
 import { defineComponent, h } from 'vue'
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
@@ -68,18 +68,11 @@ function makeCard(overrides = {}) {
   }
 }
 
-function mountFaceEditor(props = {}) {
-  return shallowMount(FaceEditor, {
-    props: {
-      side: 'front',
-      placeholder: 'Type here...',
-      ...props
-    },
-    global: {
-      stubs: { Card: CardStub, TextEditor: TextEditorStub }
-    }
-  })
-}
+const mountFaceEditor = mountFactory(
+  FaceEditor,
+  { side: 'front', placeholder: 'Type here...' },
+  { shallow: true, global: { stubs: { Card: CardStub, TextEditor: TextEditorStub } } }
+)
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 

@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { useResumeStudySession } from '@/composables/study-session/session-resume'
-import { mountComposable } from '@tests/helpers/mount-composable'
+import { withSetup } from '@tests/helpers/mount-composable'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -17,16 +17,6 @@ vi.mock('@/overlay/modals', async (importOriginal) => ({
 vi.mock('@/composables/study-session/session-persistence', () => ({
   readPersistedSession: (...args) => readPersistedSessionMock(...args)
 }))
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function withSetup(composable) {
-  let result
-  const app = mountComposable(() => {
-    result = composable()
-  })
-  return { result, unmount: () => app.unmount() }
-}
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 

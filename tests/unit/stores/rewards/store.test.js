@@ -130,6 +130,44 @@ describe('useRewardStore', () => {
     })
   })
 
+  describe('settled', () => {
+    test('is true with nothing awaiting sync', async () => {
+      await settle()
+
+      expect(store.settled).toBe(true)
+    })
+
+    test('is false while a recovered award is unsynced', async () => {
+      await settle()
+      awardPaperclipsMock.mockReturnValue(deferred().promise)
+
+      store.award(cardPassed, PASS, 1, { recover: true })
+
+      expect(store.settled).toBe(false)
+    })
+
+    test('turns true once the recovered award syncs', async () => {
+      await settle()
+      const send = deferred()
+      awardPaperclipsMock.mockReturnValueOnce(send.promise)
+      store.award(cardPassed, PASS, 1, { recover: true })
+
+      send.resolve(5)
+      await settle()
+
+      expect(store.settled).toBe(true)
+    })
+
+    test('stays true while a normal award is unsynced', async () => {
+      await settle()
+      awardPaperclipsMock.mockReturnValue(deferred().promise)
+
+      store.award(cardPassed, PASS)
+
+      expect(store.settled).toBe(true)
+    })
+  })
+
   describe('award', () => {
     test('returns the awarded amount, signals it, and sends it', async () => {
       await settle()

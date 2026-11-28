@@ -42,6 +42,7 @@ watch(
     <img
       v-if="lazyUrl !== undefined"
       ref="imgEl"
+      data-testid="avatar-image__img"
       :src="lazyUrl ?? avatarDefaultUrl"
       :alt="avatar ?? 'default'"
       class="h-full w-full transition-opacity duration-300"

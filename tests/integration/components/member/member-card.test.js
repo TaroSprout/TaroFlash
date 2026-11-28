@@ -1,10 +1,12 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount, mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import MemberCard from '@/components/member/member-card.vue'
 import AvatarImageReal from '@/components/member/avatar-image.vue'
 import { MEMBER_CARD_COVER_DEFAULTS } from '@/utils/member/defaults'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { echoT } from '@tests/helpers/echo-t'
+import { mountFactory } from '@tests/helpers/mount'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -33,19 +35,11 @@ const AvatarImageStub = defineComponent({
   }
 })
 
-function mountCard(props = {}) {
-  return shallowMount(MemberCard, {
-    props: {
-      createdAt: '2024-04-15T00:00:00Z',
-      cardTitle: 'Apprentice',
-      ...props
-    },
-    global: {
-      stubs: { AvatarImage: AvatarImageStub },
-      mocks: { $t: (key, params) => (params ? `${key}:${JSON.stringify(params)}` : key) }
-    }
-  })
-}
+const mountCard = mountFactory(
+  MemberCard,
+  { createdAt: '2024-04-15T00:00:00Z', cardTitle: 'Apprentice' },
+  { shallow: true, global: { stubs: { AvatarImage: AvatarImageStub }, mocks: { $t: echoT } } }
+)
 
 describe('MemberCard', () => {
   beforeEach(() => {
@@ -85,17 +79,17 @@ describe('MemberCard', () => {
 
   test('shows the name-placeholder fallback when displayName is omitted', () => {
     const wrapper = mountCard()
-    expect(wrapper.find('h1').text()).toBe('Member Name')
+    expect(wrapper.find('[data-testid="member-card__name"]').text()).toBe('Member Name')
   })
 
   test('shows the name-placeholder fallback when displayName is an empty string', () => {
     const wrapper = mountCard({ displayName: '' })
-    expect(wrapper.find('h1').text()).toBe('Member Name')
+    expect(wrapper.find('[data-testid="member-card__name"]').text()).toBe('Member Name')
   })
 
   test('renders displayName as-is when provided, not the fallback', () => {
     const wrapper = mountCard({ displayName: 'Nina' })
-    expect(wrapper.find('h1').text()).toBe('Nina')
+    expect(wrapper.find('[data-testid="member-card__name"]').text()).toBe('Nina')
   })
 
   test('renders cardComment when provided', () => {
@@ -148,14 +142,14 @@ describe('MemberCard', () => {
       },
       global: {
         stubs: { AvatarImage: false },
-        mocks: { $t: (key, params) => (params ? `${key}:${JSON.stringify(params)}` : key) }
+        mocks: { $t: echoT }
       }
     })
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
     expect(wrapper.findComponent(AvatarImageReal).exists()).toBe(true)
     expect(wrapper.find('[data-testid="avatar-image__placeholder"]').exists()).toBe(true)
-    expect(wrapper.find('img').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="avatar-image__img"]').exists()).toBe(false)
   })
 
   // ── name truncation title ──────────────────────────────────────────────────

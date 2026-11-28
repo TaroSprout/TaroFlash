@@ -15,3 +15,11 @@ export function mountComposable(setup, { provide, plugins = [], attachTo } = {})
   app.mount(attachTo ?? document.createElement('div'))
   return app
 }
+
+export function withSetup(composable, options) {
+  let result
+  const app = mountComposable(() => {
+    result = composable()
+  }, options)
+  return { result, app, unmount: () => app.unmount() }
+}

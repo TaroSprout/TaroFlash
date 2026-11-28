@@ -12,4 +12,5 @@ export type CardReviewResult = {
   after_interval: number
   lapses: number
   passed: boolean
+  rating?: number
 }

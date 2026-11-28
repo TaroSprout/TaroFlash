@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SessionStudying from './session-studying/index.vue'
+import SessionPayout from './session-payout/index.vue'
 import SessionSummary from './session-summary/index.vue'
 import SessionSummaryCategory from './session-summary/category-page/index.vue'
 import SessionSettings from './session-settings/index.vue'
@@ -10,12 +11,12 @@ import SessionToolbar from './session-toolbar.vue'
 import SummarySelectButton from './session-summary/summary-select-button.vue'
 import { computed, ref } from 'vue'
 import { type Grade } from 'ts-fsrs'
-import { useI18n } from 'vue-i18n'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
 import { DialogCardPager } from '@/components/layout-kit/dialog-card'
 import { emitSfx } from '@/sfx/bus'
 import { clearPersistedSession } from '@/composables/study-session'
 import { provideStudySessionController } from './composables/session-controller'
+import { useSessionPage, useSessionToolbar } from './composables/session-page'
 import { providePrimedGrade } from './session-studying/card/primed-grade-context'
 import { useLayerContext } from '@/overlay'
 
@@ -23,7 +24,6 @@ const { deck_ids } = defineProps<{
   deck_ids: number[]
 }>()
 
-const { t } = useI18n()
 const { close, onCloseRequest } = useLayerContext()
 
 const {
@@ -35,6 +35,7 @@ const {
   sessionDecks,
   session_earnings,
   active_page,
+  summary_stage,
   summary_category,
   summary_selection,
   summary_editing_card,
@@ -49,6 +50,7 @@ const {
   openSettings,
   closeSettings,
   resetToDefaults,
+  showSummaryStage,
   openSummaryCategory,
   closeSummaryCategory,
   stopSummaryEdit,
@@ -60,22 +62,20 @@ providePrimedGrade(primed_grade)
 
 const summary_seen = ref(false)
 
-const phase = computed<'studying' | 'summary'>(() =>
-  state.value === 'summary' ? 'summary' : 'studying'
-)
-
-const current_page = computed<'settings' | 'studying' | 'summary' | 'summary-category'>(() => {
-  if (active_page.value === 'settings') return 'settings'
-  if (summary_category.value) return 'summary-category'
-
-  return phase.value
+const { phase, current_page, nav_mode, title } = useSessionPage({
+  state,
+  active_page,
+  summary_stage,
+  summary_category,
+  is_cover,
+  sessionDecks
 })
 
-const nav_mode = computed<'close' | 'stop' | 'back'>(() => {
-  if (current_page.value === 'settings' || current_page.value === 'summary-category') return 'back'
-  if (phase.value === 'summary' || is_cover.value) return 'close'
-
-  return 'stop'
+const { show_summary_select_button, toolbar_variant } = useSessionToolbar({
+  current_page,
+  summary_editing_card,
+  is_selecting: summary_selection.is_selecting,
+  editing
 })
 
 /** The textured backdrop reads as busy behind the settings form, so drop it there. */
@@ -84,47 +84,6 @@ const bgx_class = computed(() =>
     ? ''
     : 'bgx-dot-grid bgx-size-15 bgx-opacity-25 dark:bgx-opacity-10 bgx-color-(--color-raised-pattern)'
 )
-
-const title = computed(() => {
-  if (active_page.value === 'settings') return t('study-session.settings.title')
-  if (summary_category.value) {
-    return t(`session-summary.category.${summary_category.value}-title`)
-  }
-
-  return sessionDecks.value.length === 1
-    ? (sessionDecks.value[0]?.title ?? '')
-    : t('study-session.multiple-decks-title')
-})
-
-/** Only on an open category page, and hidden while its editor sub-state is showing. */
-const show_summary_select_button = computed(
-  () => current_page.value === 'summary-category' && !summary_editing_card.value
-)
-const show_summary_bulk_bar = computed(
-  () => current_page.value === 'summary-category' && summary_selection.is_selecting.value
-)
-
-/** Which control set fills the session window's bottom row. */
-const toolbar_variant = computed<
-  | 'rating'
-  | 'edit'
-  | 'settings-reset'
-  | 'summary-edit'
-  | 'bulk'
-  | 'category-close'
-  | 'summary-close'
->(() => {
-  if (current_page.value === 'settings') return 'settings-reset'
-
-  if (current_page.value === 'summary-category') {
-    if (summary_editing_card.value) return 'summary-edit'
-    return show_summary_bulk_bar.value ? 'bulk' : 'category-close'
-  }
-
-  if (current_page.value === 'summary') return 'summary-close'
-
-  return editing.value ? 'edit' : 'rating'
-})
 
 onCloseRequest(() => {
   onRequestClose()
@@ -138,14 +97,14 @@ function onClosed() {
 }
 
 function onPaneEnterStart() {
-  // Only the summary's first arrival gets the session-complete jingle; every other swap gets a light click.
   const enter_sfx = {
     settings: 'dialog.open',
     studying: 'ui.press',
+    stats: 'ui.press',
     'summary-category': 'dialog.open'
   } as const
 
-  if (current_page.value !== 'summary') {
+  if (current_page.value !== 'payout') {
     emitSfx(enter_sfx[current_page.value])
     return
   }
@@ -189,6 +148,11 @@ function onHeaderStop() {
     return
   }
 
+  if (current_page.value === 'stats') {
+    showSummaryStage('payout')
+    return
+  }
+
   leaveSession()
 }
 
@@ -199,23 +163,10 @@ function onHeaderStop() {
  * stats list; elsewhere it leaves the session as usual.
  */
 function onRequestClose() {
-  if (active_page.value === 'settings') {
-    if (is_cover.value) onClosed()
-    else closeSettings()
-    return
-  }
+  const dismiss_cover = active_page.value === 'settings' && is_cover.value
 
-  if (summary_editing_card.value) {
-    stopSummaryEdit()
-    return
-  }
-
-  if (summary_category.value) {
-    closeSummaryCategory()
-    return
-  }
-
-  leaveSession()
+  if (dismiss_cover) onClosed()
+  else onHeaderStop()
 }
 
 /**
@@ -267,7 +218,7 @@ function onToggleSummarySelecting() {
     <template #default>
       <div data-testid="study-session__outlet" class="relative w-full h-full">
         <dialog-card-pager
-          :instant="current_page !== 'summary' || summary_seen"
+          :instant="current_page !== 'payout' || summary_seen"
           @enter-start="onPaneEnterStart"
         >
           <session-settings
@@ -284,12 +235,20 @@ function onToggleSummarySelecting() {
             :category="summary_category"
           />
           <session-summary
-            v-else
-            key="summary"
+            v-else-if="current_page === 'stats'"
+            key="stats"
             class="absolute inset-0 z-10"
             :results="results"
-            :earnings="session_earnings"
             @open-category="openSummaryCategory"
+          />
+          <session-payout
+            v-else
+            key="payout"
+            class="absolute inset-0"
+            :results="results"
+            :earnings="session_earnings"
+            @open-stats="showSummaryStage('stats')"
+            @close="onClosed"
           />
         </dialog-card-pager>
       </div>

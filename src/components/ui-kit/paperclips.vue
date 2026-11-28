@@ -4,18 +4,30 @@ import UiIcon from './icon.vue'
 type PaperclipsProps = {
   amount: number
   signed?: boolean
+  inkAmount?: boolean
+  scaleIcon?: boolean
 }
 
-const { amount, signed = false } = defineProps<PaperclipsProps>()
+const {
+  amount,
+  signed = false,
+  inkAmount = false,
+  scaleIcon = false
+} = defineProps<PaperclipsProps>()
 </script>
 
 <template>
   <span
     data-testid="ui-kit-paperclips"
-    data-palette="brand"
-    class="inline-flex items-center gap-1 text-(--color-accent)"
+    :data-palette="inkAmount ? undefined : 'brand'"
+    class="inline-flex items-center gap-1 data-[palette]:text-(--color-accent)"
   >
-    <ui-icon data-testid="ui-kit-paperclips__icon" src="paperclip" class="size-4" />
+    <ui-icon
+      data-testid="ui-kit-paperclips__icon"
+      src="paperclip"
+      :data-palette="inkAmount ? 'brand' : undefined"
+      :class="[scaleIcon ? 'size-[1em]' : 'size-4', 'data-[palette]:text-(--color-accent)']"
+    />
     <span data-testid="ui-kit-paperclips__amount">{{ signed ? `+${amount}` : amount }}</span>
   </span>
 </template>
