@@ -49,9 +49,14 @@ export function useSessionEffects({ dispatch, record, award }: SessionEffectsDep
   }
 
   function settleSave(card_id: number, outcome: SaveOutcome) {
-    const settle = outcome === 'saved' ? saveConfirmed : saveFailed
+    if (outcome === 'saved') {
+      dispatch((record) => saveConfirmed(record, card_id))
+      return
+    }
 
-    dispatch((record) => settle(record, card_id))
+    const roll = Math.random()
+
+    dispatch((record) => saveFailed(record, card_id, roll))
   }
 
   function hold() {

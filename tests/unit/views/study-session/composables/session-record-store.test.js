@@ -338,6 +338,31 @@ describe('saving', () => {
     expect(stateOf(store, 561)).toBe('saved')
   })
 
+  test('serves a card again when its save fails, grading it from where it started', async () => {
+    saveMock.mockResolvedValueOnce('failed')
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0)
+    const { session, store } = startedSession([1021, 1022, 1023])
+
+    session.review(Rating.Good)
+    await flushPromises()
+    random.mockRestore()
+
+    expect(store.active_card.value?.id).toBe(1022)
+    expect(store.next_card.value?.id).toBe(1021)
+    expect(store.current_index.value).toBe(0)
+    expect(store.reviewed_count.value).toBe(0)
+
+    session.review(Rating.Good)
+    session.review(Rating.Easy)
+
+    expect(store.active_card.value?.id).toBe(1023)
+    expect(store.current_index.value).toBe(2)
+    expect(store.reviewed_count.value).toBe(2)
+    expect(store.results.value.filter((r) => r.card_id === 1021)).toEqual([
+      expect.objectContaining({ rating: Rating.Easy, is_new: true })
+    ])
+  })
+
   test('force-fails a still-pending save at the 1s summary deadline', async () => {
     vi.useFakeTimers()
     saveMock.mockReturnValueOnce(new Promise(() => {}))
@@ -348,7 +373,7 @@ describe('saving', () => {
 
     expect(store.state.value).toBe('summary')
     expect(stateOf(store, 571)).toBe('failed')
-    expect(store.results.value.some((r) => r.card_id === 571)).toBe(false)
+    expect(store.results.value.some((r) => r.card_id === 571)).toBe(true)
   })
 })
 

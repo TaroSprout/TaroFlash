@@ -1,6 +1,6 @@
 import type { SaveReviewVars } from '@/api/reviews'
 import type { CardReviewResult } from '@type/study-session'
-import { activeId, bonusLevelOf, hasPendingSaves, passesOf } from './session-progress'
+import { activeId, bonusLevelOf, hasPendingSaves, isServing, passesOf } from './session-progress'
 import { clipCounts } from './session-rewards'
 
 export type SessionPhase = 'cover' | 'studying' | 'ending' | 'summary'
@@ -124,6 +124,28 @@ export function settleEnding(record: SessionRecord): Transition {
   return enterSummary(record)
 }
 
+export function reserve(
+  record: SessionRecord,
+  card_ids: readonly number[],
+  rolls: readonly number[]
+): SessionRecord {
+  const moving = card_ids.flatMap((id, index) =>
+    record.queue.includes(id) ? [{ id, roll: rolls[index] }] : []
+  )
+
+  if (moving.length === 0) return record
+
+  const rest = record.queue.filter((id) => !card_ids.includes(id))
+  const active = activeId({ ...record, queue: rest })
+  const queue = moving.reduce((placed, { id, roll }) => {
+    const slot = slotAfter(placed, active, roll)
+
+    return [...placed.slice(0, slot), id, ...placed.slice(slot)]
+  }, rest)
+
+  return { ...record, queue }
+}
+
 export function noChange(record: SessionRecord): Transition {
   return { record, effects: [] }
 }
@@ -165,8 +187,14 @@ function bonusEffects(record: SessionRecord, recover: boolean): SessionEffect[] 
   return [{ kind: 'award-bonus', level, recover }]
 }
 
-export function isServing(record: SessionRecord): boolean {
-  return record.phase === 'cover' || record.phase === 'studying'
+function slotAfter(queue: readonly number[], active: number | null, roll = 1): number {
+  if (active === null) return queue.length
+
+  const first = queue.indexOf(active) + 1
+  const slots = queue.length - first + 1
+  const slot = Math.floor(roll * slots)
+
+  return first + Math.min(slot, slots - 1)
 }
 
 function failIfPending(entry: ReviewEntry): ReviewEntry {

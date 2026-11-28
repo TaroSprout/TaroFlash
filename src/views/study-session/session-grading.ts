@@ -1,11 +1,11 @@
 import { createEmptyCard, Rating, type FSRS, type Grade, type ReviewLog } from 'ts-fsrs'
 import type { CardReviewResult } from '@type/study-session'
-import { activeId, entryOf, passesOf } from './session-progress'
+import { activeId, entryOf, isServing, passesOf } from './session-progress'
 import { clipCounts } from './session-rewards'
 import {
   advance,
-  isServing,
   noChange,
+  reserve,
   settleEnding,
   type ReviewEntry,
   type SaveStatus,
@@ -70,14 +70,17 @@ export function saveConfirmed(record: SessionRecord, card_id: number): Transitio
   return settleSave(record, card_id, 'saved')
 }
 
-export function saveFailed(record: SessionRecord, card_id: number): Transition {
+export function saveFailed(record: SessionRecord, card_id: number, roll: number): Transition {
   const settled = settleSave(record, card_id, 'failed')
 
   if (settled.record === record) return settled
 
   const notice: SessionEffect = { kind: 'notify-save-failed', card_id }
+  const failed = isServing(settled.record)
+    ? reserve(settled.record, [card_id], [roll])
+    : settled.record
 
-  return { record: settled.record, effects: [notice, ...settled.effects] }
+  return { record: failed, effects: [notice, ...settled.effects] }
 }
 
 function canGrade(record: SessionRecord, card_id: number): boolean {

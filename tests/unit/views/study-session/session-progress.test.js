@@ -14,8 +14,8 @@ import {
   reviewedCount
 } from '@/views/study-session/session-progress'
 
-function entry(card_id, save, { passed = true, difficulty = 1 } = {}) {
-  return { card_id, result: { card_id, passed }, review: { difficulty }, save }
+function entry(card_id, save, { passed = true, difficulty = 1, prior = { difficulty: 0 } } = {}) {
+  return { card_id, result: { card_id, passed }, review: { difficulty }, prior, save }
 }
 
 function record(queue, entries = [], phase = 'studying') {
@@ -44,8 +44,15 @@ describe('queue position', () => {
     'nothing reviewed': [record([1, 2, 3]), 1, 0, 2, 0],
     'first reviewed': [record([1, 2, 3], [entry(1, 'saved')]), 2, 1, 3, 1],
     'a pending entry counts as reviewed': [record([1, 2, 3], [entry(1, 'pending')]), 2, 1, 3, 1],
-    'a failed entry is neither served nor counted': [
+    'a failed entry is served again but not counted': [
       record([1, 2, 3], [entry(1, 'failed')]),
+      1,
+      0,
+      2,
+      0
+    ],
+    'a failed entry is not served once the session is ending': [
+      record([1, 2, 3], [entry(1, 'failed')], 'ending'),
       2,
       1,
       3,
@@ -74,10 +81,10 @@ describe('results', () => {
     entry(4, 'saved', { passed: false })
   ]
 
-  test('resultsOf keeps every entry but failed ones, including dropped cards', () => {
+  test('resultsOf keeps every entry, failed and dropped cards included', () => {
     const results = resultsOf(record([2, 3, 4], ENTRIES))
 
-    expect(results.map((r) => r.card_id)).toEqual([1, 2, 4])
+    expect(results.map((r) => r.card_id)).toEqual([1, 2, 3, 4])
   })
 
   test('durableEntries keeps only saved entries still in the queue', () => {
@@ -139,5 +146,14 @@ describe('cardsOf', () => {
       { id: 1, front_text: 'a', review: { difficulty: 2 }, state: 'pending' },
       { id: 2, front_text: 'b', review: { difficulty: 6 }, state: 'unreviewed' }
     ])
+  })
+
+  test('a failed card carries the review it was graded from, ready to grade again', () => {
+    const content = new Map([[1, { id: 1, front_text: 'a', review: { difficulty: 5 } }]])
+    const failed = entry(1, 'failed', { difficulty: 2, prior: { difficulty: 4 } })
+
+    const cards = cardsOf(record([1], [failed]), content)
+
+    expect(cards).toEqual([{ id: 1, front_text: 'a', review: { difficulty: 4 }, state: 'failed' }])
   })
 })

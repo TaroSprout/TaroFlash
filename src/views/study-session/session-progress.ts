@@ -23,8 +23,12 @@ export function entryOf(record: SessionRecord, card_id: number): ReviewEntry | u
   return record.entries.find((entry) => entry.card_id === card_id)
 }
 
+export function isServing(record: SessionRecord): boolean {
+  return record.phase === 'cover' || record.phase === 'studying'
+}
+
 export function activeId(record: SessionRecord): number | null {
-  return record.queue.find((id) => !entryOf(record, id)) ?? null
+  return record.queue.find((id) => isUnserved(record, id)) ?? null
 }
 
 export function currentIndex(record: SessionRecord): number {
@@ -39,7 +43,15 @@ export function nextId(record: SessionRecord): number | null {
   const start = currentIndex(record) + 1
   const after = record.queue.slice(start)
 
-  return after.find((id) => !entryOf(record, id)) ?? null
+  return after.find((id) => isUnserved(record, id)) ?? null
+}
+
+function isUnserved(record: SessionRecord, card_id: number): boolean {
+  const save = entryOf(record, card_id)?.save
+
+  if (save === undefined) return true
+
+  return save === 'failed' && isServing(record)
 }
 
 export function reviewedCount(record: SessionRecord): number {
@@ -57,9 +69,7 @@ export function hasPendingSaves(record: SessionRecord): boolean {
 }
 
 export function resultsOf(record: SessionRecord): CardReviewResult[] {
-  const kept = record.entries.filter((entry) => entry.save !== 'failed')
-
-  return kept.map((entry) => entry.result)
+  return record.entries.map((entry) => entry.result)
 }
 
 export function durableEntries(record: SessionRecord): ReviewEntry[] {
@@ -86,6 +96,12 @@ export function cardsOf(record: SessionRecord, content: ReadonlyMap<number, Card
 
     const entry = entryOf(record, id)
 
-    return [{ ...card, review: entry?.review ?? card.review, state: entry?.save ?? 'unreviewed' }]
+    if (!entry) return [{ ...card, state: 'unreviewed' }]
+
+    return [{ ...card, review: gradedReviewOf(entry), state: entry.save }]
   })
+}
+
+function gradedReviewOf(entry: ReviewEntry): Review {
+  return entry.save === 'failed' ? entry.prior : entry.review
 }

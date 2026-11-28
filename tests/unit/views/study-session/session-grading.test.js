@@ -199,21 +199,22 @@ describe('grade', () => {
 
 describe('save outcomes', () => {
   const OUTCOMES = {
-    saveConfirmed: { transition: saveConfirmed, save: 'saved', notices: [] },
+    saveConfirmed: { transition: saveConfirmed, save: 'saved', queue: [1, 2], notices: [] },
     saveFailed: {
-      transition: saveFailed,
+      transition: (from, card_id) => saveFailed(from, card_id, 0),
       save: 'failed',
+      queue: [2, 1],
       notices: [{ kind: 'notify-save-failed', card_id: 1 }]
     }
   }
 
   describe.each(Object.keys(OUTCOMES))('%s', (name) => {
-    const { transition, save, notices } = OUTCOMES[name]
+    const { transition, save, queue, notices } = OUTCOMES[name]
 
     test('settles a pending entry while studying', () => {
       const next = transition(record('studying', [1, 2], [entry(1, 'pending')]), 1)
 
-      expect(next.record).toEqual(record('studying', [1, 2], [entry(1, save)]))
+      expect(next.record).toEqual(record('studying', queue, [entry(1, save)]))
       expect(next.effects).toEqual(notices)
     })
 
@@ -250,5 +251,78 @@ describe('save outcomes', () => {
 
       expect(transition(from, 1)).toEqual({ record: from, effects: [] })
     })
+  })
+})
+
+describe('re-serving a failed save', () => {
+  const SLOTS = {
+    'the lowest roll serves it right after the active card': [0, [1, 3, 2, 4, 5]],
+    'a middle roll lands among the unserved cards': [0.5, [1, 3, 4, 2, 5]],
+    'the highest roll appends it': [0.99, [1, 3, 4, 5, 2]]
+  }
+
+  test.each(Object.keys(SLOTS))('%s', (name) => {
+    const [roll, queue] = SLOTS[name]
+    const from = record('studying', [1, 2, 3, 4, 5], [entry(1), entry(2, 'pending')])
+
+    const next = saveFailed(from, 2, roll)
+
+    expect(next.record.queue).toEqual(queue)
+  })
+
+  test('the failed card is served again once the active card is graded', () => {
+    const from = record('studying', [1, 2, 3], [entry(1, 'pending')])
+    const failed = saveFailed(from, 1, 0)
+
+    const next = grade(failed.record, scheduled(2))
+
+    expect(next.record.queue).toEqual([2, 1, 3])
+    expect(next.record.phase).toBe('studying')
+    expect(grade(next.record, scheduled(1)).record.entries.map((e) => e.card_id)).toEqual([2, 1])
+  })
+
+  test('with no unserved card left it is appended after the active one', () => {
+    const from = record('studying', [1, 2], [entry(1, 'pending')])
+
+    expect(saveFailed(from, 1, 0.5).record.queue).toEqual([2, 1])
+  })
+
+  test('a re-grade replaces the failed entry, so the latest grade wins', () => {
+    const from = record('studying', [2, 1], [entry(1, 'failed')])
+
+    const next = grade(from, scheduled(2))
+    const regraded = grade(next.record, scheduled(1, { passed: false }))
+
+    expect(regraded.record.entries).toHaveLength(2)
+    expect(regraded.record.entries.find((e) => e.card_id === 1)).toMatchObject({
+      result: { passed: false },
+      save: 'pending'
+    })
+  })
+
+  test('a pass re-graded Again stops counting toward the next clip', () => {
+    const passes = [1, 2, 3, 4].map((id) => entry(id))
+    const from = record('studying', [1, 2, 3, 4, 5, 6, 7], [...passes, entry(5, 'failed')])
+
+    const again = grade(from, scheduled(5, { passed: false }))
+    const passed = grade(again.record, scheduled(6))
+
+    expect(again.effects.map((e) => e.kind)).toEqual(['save'])
+    expect(passed.effects[0]).toEqual({ kind: 'award-clip', count: 5, recover: false })
+  })
+
+  test('a failure while ending is not re-served', () => {
+    const from = record('ending', [1, 2, 3], [entry(1, 'pending'), entry(2, 'pending')])
+
+    const next = saveFailed(from, 1, 0)
+
+    expect(next.record.queue).toEqual([1, 2, 3])
+    expect(next.record.phase).toBe('ending')
+  })
+
+  test('a dropped card is not re-served', () => {
+    const from = record('studying', [2, 3], [entry(1, 'pending')])
+
+    expect(saveFailed(from, 1, 0).record.queue).toEqual([2, 3])
   })
 })
