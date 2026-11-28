@@ -11,6 +11,7 @@ import {
   balanceSettled,
   buildAwards,
   ratingSegments,
+  dealSfx,
   totalEarned
 } from './payout'
 import { useDeckResolution } from '@/views/study-session/deck-resolution'
@@ -60,8 +61,10 @@ const { stage, is_dealt, start, cashOut } = usePayoutFlow({
     stack.value?.cancel()
   },
   onDealt: () => {
+    const entrance_sfx = dealSfx(awards.value.length)
+
     stack.value?.rise()
-    footer.value?.reveal()
+    footer.value?.reveal(entrance_sfx)
   },
   onFinished: () => emit('close')
 })

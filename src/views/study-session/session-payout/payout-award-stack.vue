@@ -21,20 +21,12 @@ import {
 import { emitSfx } from '@/sfx/bus'
 import { useMotionStore } from '@/stores/motion'
 import type { Motion, MotionHandle } from '@/utils/motion/types'
-import type { PayoutAward } from './payout'
+import { dealSfx, type PayoutAward } from './payout'
 
 type PayoutAwardStackProps = {
   awards: PayoutAward[]
   is_dealt: boolean
 }
-
-const DEAL_SFX = [
-  'payout.deal-1',
-  'payout.deal-2',
-  'payout.deal-3',
-  'payout.deal-4',
-  'payout.deal-5'
-] as const
 
 const { awards, is_dealt } = defineProps<PayoutAwardStackProps>()
 
@@ -135,9 +127,10 @@ function deal() {
 
 function arrive(index: number) {
   const key = awards[index]!.key
+  const deal_sfx = dealSfx(index)
 
   order.value = [key, ...order.value]
-  emitDealSfx(index)
+  emitSfx(deal_sfx)
   settleOrder(pushBackAward, key)
 }
 
@@ -225,12 +218,6 @@ function rest(ticket: number) {
 
   busy.value = false
   release()
-}
-
-function emitDealSfx(index: number) {
-  const sfx_index = Math.min(index, DEAL_SFX.length - 1)
-
-  emitSfx(DEAL_SFX[sfx_index]!)
 }
 
 function cash() {

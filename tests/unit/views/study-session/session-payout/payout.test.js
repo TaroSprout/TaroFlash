@@ -5,6 +5,7 @@ import {
   balanceBefore,
   balanceSettled,
   buildAwards,
+  dealSfx,
   ratingOf,
   ratingSegments,
   totalEarned
@@ -145,5 +146,22 @@ describe('payout / totals', () => {
 
   test('balanceBefore is 0 when earnings is null', () => {
     expect(balanceBefore(null, [])).toBe(0)
+  })
+})
+
+describe('payout / dealSfx', () => {
+  test('climbs one deal rung per step', () => {
+    expect([0, 1, 2, 3, 4].map(dealSfx)).toEqual([
+      'payout.deal-1',
+      'payout.deal-2',
+      'payout.deal-3',
+      'payout.deal-4',
+      'payout.deal-5'
+    ])
+  })
+
+  test('clamps at the top rung', () => {
+    expect(dealSfx(5)).toBe('payout.deal-5')
+    expect(dealSfx(9)).toBe('payout.deal-5')
   })
 })

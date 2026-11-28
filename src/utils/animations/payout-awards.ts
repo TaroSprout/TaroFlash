@@ -170,14 +170,17 @@ export function hideFooter(el: HTMLElement) {
   gsap.set(el, FOOTER_HIDDEN)
 }
 
-export const revealFooter: Motion = motion(
-  (el, ctx) => {
-    const slide = { y: 0, duration: ctx.seconds(SETTLE_DURATION), ease: SETTLE_EASE }
-    const fade = { opacity: 1, duration: ctx.seconds(SETTLE_FADE), ease: FADE_EASE }
+export function revealFooter(onEnter?: () => void): Motion {
+  return motion(
+    (el, ctx) => {
+      const slide = { y: 0, duration: ctx.seconds(SETTLE_DURATION), ease: SETTLE_EASE }
+      const fade = { opacity: 1, duration: ctx.seconds(SETTLE_FADE), ease: FADE_EASE }
 
-    ctx.tl.set(el, { visibility: 'visible' }, 0)
-    ctx.tl.to(el, slide, 0)
-    ctx.tl.to(el, fade, 0)
-  },
-  { clearOnComplete: true }
-)
+      ctx.tl.set(el, { visibility: 'visible' }, 0)
+      ctx.tl.to(el, slide, 0)
+      ctx.tl.to(el, fade, 0)
+      if (onEnter) ctx.tl.call(onEnter, undefined, 0)
+    },
+    { clearOnComplete: true }
+  )
+}

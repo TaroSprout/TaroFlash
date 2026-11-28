@@ -399,7 +399,7 @@ describe('payout-awards', () => {
     test('revealFooter makes it visible, then settles y to 0 and opacity to 1 together', () => {
       const el = document.createElement('div')
 
-      revealFooter(el)
+      revealFooter()(el)
 
       const tl = playedTimeline()
       expect(tl.state.sets).toEqual([{ target: el, vars: { visibility: 'visible' }, position: 0 }])
@@ -410,6 +410,17 @@ describe('payout-awards', () => {
       expect(fade.vars.duration).toBe(0.3)
       expect(rise.position).toBe(0)
       expect(fade.position).toBe(0)
+      expect(tl.state.calls).toEqual([])
+    })
+
+    test('revealFooter calls its entrance hook as the footer starts to enter', () => {
+      const el = document.createElement('div')
+      const onEnter = vi.fn()
+
+      revealFooter(onEnter)(el)
+
+      const tl = playedTimeline()
+      expect(tl.state.calls).toEqual([{ fn: onEnter, position: 0 }])
     })
   })
 
@@ -447,7 +458,7 @@ describe('payout-awards', () => {
       ['swapAward', () => swapAward({ y: 0, scale: 1 }), [0.3]],
       ['liftAward', () => liftAward(200), [0.115]],
       ['riseStack', () => riseStack, [0.275]],
-      ['revealFooter', () => revealFooter, [0.3, 0.15]]
+      ['revealFooter', () => revealFooter(), [0.3, 0.15]]
     ])('%s scales its durations by the tier', (_name, build, durations) => {
       const el = document.createElement('div')
 

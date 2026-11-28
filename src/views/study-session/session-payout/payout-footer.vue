@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import UiPaperclips from '@/components/ui-kit/paperclips.vue'
 import { hideFooter, revealFooter } from '@/utils/animations/payout-awards'
+import { emitSfx } from '@/sfx/bus'
+import type { SfxRole } from '@/sfx/roles'
 import type { MotionHandle } from '@/utils/motion/types'
 
 type PayoutFooterProps = {
@@ -37,8 +39,12 @@ onMounted(() => {
 
 onBeforeUnmount(() => revealing?.cancel())
 
-function reveal() {
-  if (footer.value) revealing = revealFooter(footer.value)
+function reveal(entrance_sfx: SfxRole) {
+  if (!footer.value) return
+
+  const onEnter = has_awards ? () => emitSfx(entrance_sfx) : undefined
+
+  revealing = revealFooter(onEnter)(footer.value)
 }
 </script>
 
