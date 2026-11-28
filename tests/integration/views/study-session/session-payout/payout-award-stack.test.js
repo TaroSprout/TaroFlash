@@ -4,11 +4,6 @@ import { testidEl } from '@tests/helpers/testid-el'
 import PayoutAwardStack from '@/views/study-session/session-payout/payout-award-stack.vue'
 import { lowerStack } from '@/utils/animations/payout-awards'
 
-vi.mock('vue-i18n', async (importOriginal) => {
-  const { echoT } = await import('@tests/helpers/echo-t')
-  return { ...(await importOriginal()), useI18n: () => ({ t: echoT }) }
-})
-
 vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
   ...(await importOriginal()),
   lowerStack: vi.fn()
@@ -40,13 +35,41 @@ describe('payout-award-stack', () => {
       expect(wrapper.find('[data-testid="session-payout__awards"]').exists()).toBe(false)
     })
 
-    test('renders one card per award with its label and amount', () => {
+    test('renders one card per award with its spoken amount', () => {
       const wrapper = mountStack()
 
       const base = testidEl(wrapper, 'session-payout__award-base')
-      expect(testidEl(wrapper, CARD_TESTID.base).attributes('aria-label')).toBe(BASE.label_key)
+      expect(testidEl(wrapper, CARD_TESTID.base).attributes('aria-label')).toBe(
+        'Paperclips Earned: 3'
+      )
       expect(testidEl(base, 'payout-card-paperclips__amount').text()).toBe('3')
-      expect(testidEl(wrapper, CARD_TESTID.bonus).attributes('aria-label')).toBe(BONUS.label_key)
+      expect(testidEl(wrapper, CARD_TESTID.bonus).attributes('aria-label')).toBe(
+        'Difficulty Bonus: level 2'
+      )
+    })
+
+    test('the paperclips label carries the award amount', () => {
+      const wrapper = mountStack({ awards: [{ ...BASE, amount: 12 }] })
+
+      expect(testidEl(wrapper, CARD_TESTID.base).attributes('aria-label')).toBe(
+        'Paperclips Earned: 12'
+      )
+    })
+
+    test.each([
+      [0, 1],
+      [-4, 1],
+      [1, 1],
+      [2, 2],
+      [2.4, 2],
+      [3, 3],
+      [7, 3]
+    ])('the bonus label for award %s names level %s', (amount, level) => {
+      const wrapper = mountStack({ awards: [{ ...BONUS, amount }] })
+
+      expect(testidEl(wrapper, CARD_TESTID.bonus).attributes('aria-label')).toBe(
+        `Difficulty Bonus: level ${level}`
+      )
     })
 
     test('renders only the awards it is given', () => {
