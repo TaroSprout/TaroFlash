@@ -64,6 +64,8 @@ import { gsap } from 'gsap'
 import {
   cashAward,
   dealAward,
+  peekAward,
+  peekPose,
   hideFooter,
   liftAward,
   lowerStack,
@@ -296,13 +298,28 @@ describe('payout-awards', () => {
       expect(tween.position).toBe(0)
     })
 
-    test('swapAward settles to the pose over 0.6s', () => {
+    test('swapAward settles to the pose over 0.36s', () => {
       const el = document.createElement('div')
 
       swapAward(POSE)(el)
 
       const [tween] = playedTimeline().state.tweens
-      expect(tween.vars).toMatchObject({ y: 30, scale: 0.94, x: 0, rotation: 0, duration: 0.6 })
+      expect(tween.vars).toMatchObject({ y: 30, scale: 0.94, x: 0, rotation: 0, duration: 0.36 })
+    })
+
+    test('peekAward moves only height and scale, over 0.25s', () => {
+      const el = document.createElement('div')
+
+      peekAward(POSE)(el)
+
+      const [tween] = playedTimeline().state.tweens
+      expect(tween.vars).toMatchObject({ y: 30, scale: 0.94, duration: 0.25, overwrite: 'auto' })
+      expect(tween.vars).not.toHaveProperty('x')
+      expect(tween.vars).not.toHaveProperty('rotation')
+    })
+
+    test('peekPose raises the pose by 8px and keeps its scale', () => {
+      expect(peekPose(POSE)).toEqual({ y: 22, scale: 0.94 })
     })
 
     test('liftAward slides the card sideways by 62% of its width and tilts it', () => {
@@ -311,7 +328,7 @@ describe('payout-awards', () => {
       liftAward(200)(el)
 
       const [tween] = playedTimeline().state.tweens
-      expect(tween.vars).toMatchObject({ x: 124, rotation: 6, duration: 0.23 })
+      expect(tween.vars).toMatchObject({ x: 124, rotation: 6, duration: 0.15 })
     })
 
     test('liftAward leaves the element transform in place when it completes', () => {
@@ -455,8 +472,9 @@ describe('payout-awards', () => {
 
     test.each([
       ['pushBackAward', () => pushBackAward({ y: 0, scale: 1 }), [0.192]],
-      ['swapAward', () => swapAward({ y: 0, scale: 1 }), [0.3]],
-      ['liftAward', () => liftAward(200), [0.115]],
+      ['swapAward', () => swapAward({ y: 0, scale: 1 }), [0.18]],
+      ['peekAward', () => peekAward({ y: 0, scale: 1 }), [0.125]],
+      ['liftAward', () => liftAward(200), [0.075]],
       ['riseStack', () => riseStack, [0.275]],
       ['revealFooter', () => revealFooter(), [0.3, 0.15]]
     ])('%s scales its durations by the tier', (_name, build, durations) => {

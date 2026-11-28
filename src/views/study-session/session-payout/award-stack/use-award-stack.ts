@@ -1,0 +1,78 @@
+import {
+  computed,
+  onMounted,
+  onScopeDispose,
+  ref,
+  type MaybeRefOrGetter,
+  type ShallowRef
+} from 'vue'
+import { lowerStack, riseStack } from '@/utils/animations/payout-awards'
+import type { MotionHandle } from '@/utils/motion/types'
+import type { PayoutAward } from '../payout'
+import { useStackDeal } from './use-stack-deal'
+import { useStackOrder } from './use-stack-order'
+import { useStackPeek } from './use-stack-peek'
+import { useStackPoses } from './use-stack-poses'
+import { useStackSwitch } from './use-stack-switch'
+
+type AwardStackOptions = {
+  awards: MaybeRefOrGetter<PayoutAward[]>
+  is_dealt: boolean
+  section: Readonly<ShallowRef<HTMLElement | null>>
+  cards: Readonly<ShallowRef<HTMLElement[] | null>>
+}
+
+export function useAwardStack({ awards, is_dealt, section, cards }: AwardStackOptions) {
+  const busy = ref(false)
+  const cashing = ref(false)
+  const dealt = ref(is_dealt)
+  const raised_key = ref<string>()
+
+  const order = useStackOrder(awards, is_dealt)
+  const poses = useStackPoses({ order, section, cards, raised_key })
+  const peek = useStackPeek({ order, poses, raised_key, busy, dealt, cashing })
+  const swap = useStackSwitch({ order, poses, peek, busy, cashing })
+  const dealing = useStackDeal({ order, poses, dealt, cashing })
+
+  let rising: MotionHandle | undefined
+
+  const front_key = computed(() => (cashing.value ? undefined : order.order.value[0]))
+
+  onMounted(() => {
+    if (!is_dealt && section.value) lowerStack(section.value)
+  })
+
+  onScopeDispose(() => rising?.cancel())
+
+  onScopeDispose(cancel)
+
+  function cash() {
+    peek.drop()
+
+    return dealing.cash()
+  }
+
+  function cancel() {
+    swap.cancel()
+    peek.cancel()
+    dealing.cancel()
+  }
+
+  function rise() {
+    if (section.value) rising = riseStack(section.value)
+  }
+
+  return {
+    front_key,
+    depthOf: order.depthOf,
+    zIndexOf: order.zIndexOf,
+    isTappable: swap.isTappable,
+    tap: swap.tap,
+    point: peek.point,
+    leave: peek.leave,
+    deal: dealing.deal,
+    cash,
+    cancel,
+    rise
+  }
+}

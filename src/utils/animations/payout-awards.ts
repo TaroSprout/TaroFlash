@@ -27,7 +27,10 @@ const STACK_SHRINK = 0.06
 const OFFSTAGE_GAP = 40
 const STACK_RISE = 0.55
 const STACK_DEAL_OFFSET = 49
-const LIFT_DURATION = 0.23
+const LIFT_DURATION = 0.15
+const SWAP_DURATION = 0.36
+const PEEK_DURATION = 0.25
+const PEEK_SHIFT = 8
 const LIFT_SHIFT = 0.62
 const LIFT_TILT = 6
 const FOOTER_HIDDEN = { y: 16, opacity: 0, visibility: 'hidden' }
@@ -110,7 +113,24 @@ export function pushBackAward(pose: AwardPose): Motion {
 }
 
 export function swapAward(pose: AwardPose): Motion {
-  return settleTo(pose, SETTLE_DURATION)
+  return settleTo(pose, SWAP_DURATION)
+}
+
+export function peekPose({ y, scale }: AwardPose): AwardPose {
+  return { y: y - PEEK_SHIFT, scale }
+}
+
+export function peekAward(pose: AwardPose): Motion {
+  return motion((el, ctx) => {
+    const to = {
+      ...pose,
+      duration: ctx.seconds(PEEK_DURATION),
+      ease: SETTLE_EASE,
+      overwrite: 'auto' as const
+    }
+
+    ctx.tl.to(el, to, 0)
+  })
 }
 
 export function liftAward(width: number): Motion {
