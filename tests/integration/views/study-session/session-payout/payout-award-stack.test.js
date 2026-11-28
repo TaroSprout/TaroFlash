@@ -5,8 +5,9 @@ import { mountFactory } from '@tests/helpers/mount'
 import { testidEl } from '@tests/helpers/testid-el'
 import PayoutAwardStack from '@/views/study-session/session-payout/payout-award-stack.vue'
 
-const { motions, motion_store, builders } = vi.hoisted(() => {
+const { motions, by_kind, motion_store, builders } = vi.hoisted(() => {
   const motions = []
+  const by_kind = {}
   const motion_store = { prefers_reduced_motion: false }
 
   function fake(kind) {
@@ -16,6 +17,7 @@ const { motions, motion_store, builders } = vi.hoisted(() => {
         handle.resolve = resolve
       })
       motions.push(handle)
+      ;(by_kind[kind] ??= []).push(handle)
       return handle
     })
   }
@@ -28,7 +30,7 @@ const { motions, motion_store, builders } = vi.hoisted(() => {
     cashAward: fake('cash')
   }
 
-  return { motions, motion_store, builders }
+  return { motions, by_kind, motion_store, builders }
 })
 
 vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
@@ -51,7 +53,7 @@ const BONUS = { key: 'bonus', label_key: 'session-summary.earnings.bonus-label',
 let exposed
 
 const Host = defineComponent({
-  props: { awards: { type: Array, default: () => [] }, is_dealt: Boolean },
+  props: { awards: Array, is_dealt: Boolean },
   setup(props) {
     return () =>
       h(PayoutAwardStack, {
@@ -86,8 +88,10 @@ const THREE = [
 ]
 const KEYS = ['base', 'bonus', 'extra']
 
+const AWARD_TESTID = Object.fromEntries(KEYS.map((key) => [key, `session-payout__award-${key}`]))
+
 function card(wrapper, key) {
-  return testidEl(wrapper, `session-payout__award-${key}`)
+  return testidEl(wrapper, AWARD_TESTID[key])
 }
 
 function zIndex(wrapper, key) {
@@ -109,7 +113,7 @@ function zOrder(wrapper) {
 }
 
 function ofKind(kind) {
-  return motions.filter((motion) => motion.kind === kind)
+  return by_kind[kind] ?? []
 }
 
 function depthsByKey(wrapper, kind) {
@@ -135,6 +139,7 @@ async function tapAndLand(wrapper, key) {
 describe('payout-award-stack', () => {
   beforeEach(() => {
     motions.length = 0
+    Object.keys(by_kind).forEach((kind) => delete by_kind[kind])
     motion_store.prefers_reduced_motion = false
     Object.values(builders).forEach((builder) => builder.mockClear())
     lowerStack.mockReset()
