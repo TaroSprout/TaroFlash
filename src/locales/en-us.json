@@ -505,8 +505,6 @@
   "study-session.settings.ordering.sequential": "Sequential",
   "study-session.settings.ordering.even-spread": "Even spread",
   "study-session.settings.ordering.shuffled": "Shuffled",
-  "session-summary.earnings.heading": "Paperclips Earned",
-  "session-summary.earnings.bonus-label": "Difficulty Bonus",
   "session-summary.close-button": "Close",
   "session-payout.passed-label": "correct",
   "session-payout.close-button": "Close",
