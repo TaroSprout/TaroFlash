@@ -16,7 +16,13 @@ import { emitSfx } from '@/sfx/bus'
 import type { Motion, MotionHandle } from '@/utils/motion/types'
 import type { PayoutAward } from './payout'
 
-const DEAL_SFX = ['payout.deal-1', 'payout.deal-2', 'payout.deal-3'] as const
+const DEAL_SFX = [
+  'payout.deal-1',
+  'payout.deal-2',
+  'payout.deal-3',
+  'payout.deal-4',
+  'payout.deal-5'
+] as const
 
 type PayoutAwardStackProps = {
   awards: PayoutAward[]
