@@ -6,10 +6,10 @@ import PayoutCardFrame from './payout-card-frame.vue'
 type PayoutCardBonusProps = {
   level: number
   label: string
-  live: boolean
+  front: boolean
 }
 
-const { level, label, live } = defineProps<PayoutCardBonusProps>()
+const { level, label, front } = defineProps<PayoutCardBonusProps>()
 
 const TONES = ['orange', 'red', 'magenta']
 const FLAME_SIZES = [0.075, 0.064, 0.052]
@@ -56,9 +56,10 @@ const flame_style = computed(() => {
   <payout-card-frame
     data-testid="payout-card-bonus"
     :label="label"
-    :live="live"
+    :front="front"
+    sparks
     :style="tone_vars"
-    class="payout-card-bonus [--card-index-ink:var(--foil-ink)] [--card-panel:var(--color-reward-foil-panel)] [--card-sheen-ms:1.6s]"
+    class="payout-card-bonus [--card-index-ink:var(--foil-ink)] [--card-panel:var(--color-reward-foil-panel)] [--card-sheen-ms:1.6s] [--card-tilt:2.5deg]"
   >
     <template #material>
       <div
@@ -182,8 +183,8 @@ const flame_style = computed(() => {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-live='true'] .payout-card-bonus__glide,
-  [data-live='true'] .payout-card-bonus__edge-glide {
+  .payout-card-bonus__glide,
+  .payout-card-bonus__edge-glide {
     animation: payout-card-bonus-glide 5s ease-in-out 1.2s infinite;
   }
 }

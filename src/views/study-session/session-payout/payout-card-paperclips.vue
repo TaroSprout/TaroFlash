@@ -5,18 +5,18 @@ import PayoutCardFrame from './payout-card-frame.vue'
 type PayoutCardPaperclipsProps = {
   amount: number
   label: string
-  live: boolean
+  front: boolean
 }
 
-const { amount, label, live } = defineProps<PayoutCardPaperclipsProps>()
+const { amount, label, front } = defineProps<PayoutCardPaperclipsProps>()
 </script>
 
 <template>
   <payout-card-frame
     data-testid="payout-card-paperclips"
     :label="label"
-    :live="live"
-    class="[--card-face:var(--color-reward-clips-paper)] [--card-index-ink:var(--color-reward-clips-ink)] [--card-panel:var(--color-reward-clips-panel)] [--card-sheen-ms:1.1s] [--card-sheen:linear-gradient(115deg,transparent_34%,rgb(255_255_255/0.6)_48%,transparent_62%)]"
+    :front="front"
+    class="[--card-face:var(--color-reward-clips-paper)] [--card-tilt:-1.5deg] [--card-index-ink:var(--color-reward-clips-ink)] [--card-panel:var(--color-reward-clips-panel)] [--card-sheen-ms:1.1s] [--card-sheen:linear-gradient(115deg,transparent_34%,rgb(255_255_255/0.6)_48%,transparent_62%)]"
   >
     <template #material>
       <div class="absolute inset-0">

@@ -1,10 +1,16 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PayoutCardBonus from './payout-card-bonus.vue'
 import PayoutCardPaperclips from './payout-card-paperclips.vue'
-import { cashAward, dealAward } from '@/utils/animations/payout-awards'
-import type { MotionHandle } from '@/utils/motion/types'
+import {
+  cashAward,
+  dealAward,
+  restingDepth,
+  stackScale,
+  type AwardStack
+} from '@/utils/animations/payout-awards'
+import type { Motion, MotionHandle } from '@/utils/motion/types'
 import type { PayoutAward } from './payout'
 
 type PayoutAwardStackProps = {
@@ -18,9 +24,20 @@ defineExpose({ deal, cash, cancel })
 
 const { t } = useI18n()
 
+const section = useTemplateRef<HTMLElement>('section')
 const cards = useTemplateRef<HTMLElement[]>('cards')
 
+const arrived = ref(0)
+const cashing = ref(false)
+
 let handles: MotionHandle[] = []
+
+const front_index = computed(() => {
+  if (cashing.value) return -1
+  if (is_dealt) return awards.length - 1
+
+  return arrived.value - 1
+})
 
 function run(motions: MotionHandle[]) {
   handles = motions
@@ -30,20 +47,43 @@ function run(motions: MotionHandle[]) {
   return Promise.all(finished).then(() => undefined)
 }
 
-function deal() {
-  const els = cards.value ?? []
+function measure(els: HTMLElement[]): AwardStack {
+  const [first, second] = els
+  const peek = first && second ? second.offsetTop - first.offsetTop : 0
+  const stage = section.value?.parentElement?.clientHeight ?? 0
 
-  const motions = els.map((el, index) => dealAward(index)(el))
+  return { count: els.length, peek, stage }
+}
+
+function play(build: (index: number, stack: AwardStack) => Motion) {
+  const els = cards.value ?? []
+  const stack = measure(els)
+
+  return els.map((el, index) => build(index, stack)(el))
+}
+
+function deal() {
+  arrived.value = 0
+
+  const motions = play(dealAward)
+
+  motions.forEach(({ mark }, index) => mark('arrive').then(() => (arrived.value = index + 1)))
 
   return run(motions)
 }
 
 function cash() {
-  const els = cards.value ?? []
+  cashing.value = true
 
-  const motions = els.map((el) => cashAward(el))
+  const motions = play(cashAward)
 
   return run(motions)
+}
+
+function restingStyle(index: number) {
+  const depth = restingDepth(index, awards.length)
+
+  return { scale: stackScale(depth) }
 }
 
 function cancel() {
@@ -56,6 +96,7 @@ function cancel() {
 <template>
   <section
     v-if="awards.length > 0"
+    ref="section"
     data-testid="session-payout__awards"
     class="flex flex-col items-center [--cw:var(--card-w-full)] [--peek:calc(var(--spacing)*5)]"
   >
@@ -64,7 +105,7 @@ function cancel() {
       :key="award.key"
       ref="cards"
       :data-testid="`session-payout__award-${award.key}`"
-      class="not-first:-mt-[calc(var(--cw)*8/7-var(--peek))]"
+      class="origin-top not-first:-mt-[calc(var(--cw)*8/7-var(--peek))]"
       :class="{ 'opacity-0': !is_dealt }"
       :style="{ zIndex: index }"
     >
@@ -72,13 +113,17 @@ function cancel() {
         v-if="award.key === 'base'"
         :amount="award.amount"
         :label="t(award.label_key)"
-        :live="is_dealt"
+        :front="front_index === index"
+        class="origin-top"
+        :style="restingStyle(index)"
       />
       <payout-card-bonus
         v-else
         :level="award.amount"
         :label="t(award.label_key)"
-        :live="is_dealt"
+        :front="front_index === index"
+        class="origin-top"
+        :style="restingStyle(index)"
       />
     </div>
   </section>

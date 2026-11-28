@@ -3,10 +3,11 @@ import UiIcon from '@/components/ui-kit/icon.vue'
 
 type PayoutCardFrameProps = {
   label: string
-  live: boolean
+  front: boolean
+  sparks?: boolean
 }
 
-const { label, live } = defineProps<PayoutCardFrameProps>()
+const { label, front, sparks = false } = defineProps<PayoutCardFrameProps>()
 
 defineSlots<{
   material?: () => unknown
@@ -34,12 +35,12 @@ function sparkStyle({ size, delay }: (typeof SPARKS)[number]) {
     data-testid="payout-card"
     role="img"
     :aria-label="label"
-    :data-live="live"
+    :data-front="front"
     class="payout-card relative block aspect-card w-(--cw) [--card-margin:calc(var(--cw)*0.13)] [--card-radius:clamp(14px,calc(var(--cw)*0.22),70px)]"
   >
     <div
       data-testid="payout-card__face"
-      class="relative isolate size-full overflow-hidden rounded-(--card-radius) shadow-xs [background:var(--card-face)]"
+      class="relative isolate size-full rotate-(--card-tilt) overflow-hidden rounded-(--card-radius) shadow-xs [background:var(--card-face)]"
     >
       <slot name="material" />
 
@@ -73,7 +74,7 @@ function sparkStyle({ size, delay }: (typeof SPARKS)[number]) {
     </div>
 
     <ui-icon
-      v-for="(spark, index) in SPARKS"
+      v-for="(spark, index) in sparks ? SPARKS : []"
       :key="index"
       src="spark"
       data-testid="payout-card__spark"
@@ -151,11 +152,11 @@ function sparkStyle({ size, delay }: (typeof SPARKS)[number]) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .payout-card[data-live='true'] .payout-card__sheen {
+  .payout-card[data-front='true'] .payout-card__sheen {
     animation: payout-card-sweep var(--card-sheen-ms) cubic-bezier(0.45, 0, 0.25, 1) 0.35s 1 both;
   }
 
-  .payout-card[data-live='true'] .payout-card__spark {
+  .payout-card[data-front='true'] .payout-card__spark {
     animation:
       payout-card-pop 0.5s ease-out var(--spark-delay) 1 both,
       payout-card-glint 2.4s ease-in-out calc(var(--spark-delay) + 0.5s) infinite;
@@ -163,7 +164,7 @@ function sparkStyle({ size, delay }: (typeof SPARKS)[number]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .payout-card[data-live='true'] .payout-card__spark {
+  .payout-card[data-front='true'] .payout-card__spark {
     opacity: 1;
     transform: none;
   }

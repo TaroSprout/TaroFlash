@@ -1,30 +1,91 @@
-import { defineMotion } from '@/utils/motion/driver'
+import { gsap } from 'gsap'
+import { CustomEase } from 'gsap/CustomEase'
+import { motion } from '@/utils/motion/driver'
 import type { Motion } from '@/utils/motion/types'
 
-const SCORE_HOLD = 0.6
-const DEAL_STAGGER = 0.2
-const DEAL_RISE = 16
-const CASH_LIFT = -16
+gsap.registerPlugin(CustomEase)
 
-/**
- * Deals an award card onto the payout screen after the score has been read.
- *
- * `index` staggers the cards in the order they stack, and the first one waits
- * out the score hold. Leaves the inline opacity in place so the card rests
- * visible without a class having to take over.
- */
-export function dealAward(index: number): Motion {
-  return defineMotion({
-    from: { opacity: 0, y: DEAL_RISE },
-    to: { opacity: 1, y: 0 },
-    duration: 300,
-    ease: 'out',
-    delay: SCORE_HOLD + index * DEAL_STAGGER
-  })
+const DEAL_HOLD = 0.85
+const DEAL_STAGGER = 0.67
+const SETTLE_DURATION = 0.6
+const SETTLE_FADE = 0.3
+const CASH_DROP = 0.44
+const CASH_FADE = 0.28
+const CASH_FADE_DELAY = 0.16
+const CASH_STAGGER = 0.04
+const CASH_HOLD = 0.52
+const STACK_SHRINK = 0.06
+const OFFSTAGE_GAP = 40
+
+const SETTLE_EASE = CustomEase.create('payout-award-settle', '0.2,0.9,0.25,1.05')
+const DROP_EASE = CustomEase.create('payout-award-drop', '0.55,0,0.85,0.1')
+const FADE_EASE = CustomEase.create('payout-award-fade', '0.25,0.1,0.25,1')
+const FADE_IN_EASE = CustomEase.create('payout-award-fade-in', '0.42,0,1,1')
+
+export type AwardStack = {
+  count: number
+  peek: number
+  stage: number
 }
 
-export const cashAward: Motion = defineMotion({
-  to: { opacity: 0, y: CASH_LIFT },
-  duration: 300,
-  ease: 'in'
-})
+export function stackScale(depth: number): number {
+  return 1 - depth * STACK_SHRINK
+}
+
+export function restingDepth(index: number, count: number): number {
+  return count - 1 - index
+}
+
+export function dealAward(index: number, { count, peek, stage }: AwardStack): Motion {
+  const rest_depth = restingDepth(index, count)
+  const rest_scale = stackScale(rest_depth)
+  const arrive_at = DEAL_HOLD + index * DEAL_STAGGER
+
+  function placeAt(depth: number) {
+    return { y: (rest_depth - depth) * peek, scale: stackScale(depth) / rest_scale }
+  }
+
+  return motion(
+    (el, ctx) => {
+      const { tl } = ctx
+      const front = placeAt(0)
+
+      tl.fromTo(
+        el,
+        { y: front.y + stage + OFFSTAGE_GAP, scale: front.scale },
+        { ...front, duration: SETTLE_DURATION, ease: SETTLE_EASE },
+        arrive_at
+      )
+      tl.fromTo(
+        el,
+        { opacity: 0 },
+        { opacity: 1, duration: SETTLE_FADE, ease: FADE_EASE },
+        arrive_at
+      )
+      ctx.mark('arrive', arrive_at)
+
+      for (let later = index + 1; later < count; later++) {
+        const push_at = DEAL_HOLD + later * DEAL_STAGGER
+        const pushed = placeAt(later - index)
+
+        tl.to(el, { ...pushed, duration: SETTLE_DURATION, ease: SETTLE_EASE }, push_at)
+      }
+    },
+    { clearOnComplete: true }
+  )
+}
+
+export function cashAward(index: number, { count, peek, stage }: AwardStack): Motion {
+  const rest_depth = restingDepth(index, count)
+  const offset = rest_depth * CASH_STAGGER
+
+  return motion((el, { tl }) => {
+    tl.to(
+      el,
+      { y: rest_depth * peek + stage + OFFSTAGE_GAP, duration: CASH_DROP, ease: DROP_EASE },
+      offset
+    )
+    tl.to(el, { opacity: 0, duration: CASH_FADE, ease: FADE_IN_EASE }, CASH_FADE_DELAY + offset)
+    tl.call(() => undefined, undefined, CASH_HOLD)
+  })
+}
