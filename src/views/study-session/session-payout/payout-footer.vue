@@ -45,7 +45,7 @@ const { t } = useI18n()
     >
       <span class="flex items-center gap-2">
         {{ t('session-payout.cash-out-button') }}
-        <ui-paperclips :amount="total_earned" />
+        <ui-paperclips class="text-current!" :amount="total_earned" />
       </span>
     </ui-button>
 
