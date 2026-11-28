@@ -3,6 +3,12 @@ import { CustomEase } from 'gsap/CustomEase'
 import { motion } from '@/utils/motion/driver'
 import type { Motion } from '@/utils/motion/types'
 
+export type AwardStack = {
+  count: number
+  peek: number
+  stage: number
+}
+
 gsap.registerPlugin(CustomEase)
 
 const DEAL_HOLD = 0.544
@@ -22,12 +28,6 @@ const FOOTER_HIDDEN = { y: 16, opacity: 0, visibility: 'hidden' }
 const SETTLE_EASE = CustomEase.create('payout-award-settle', '0.2,0.9,0.25,1.05')
 const DROP_EASE = CustomEase.create('payout-award-drop', '0.4,0,1,1')
 const FADE_EASE = CustomEase.create('payout-award-fade', '0.25,0.1,0.25,1')
-
-export type AwardStack = {
-  count: number
-  peek: number
-  stage: number
-}
 
 export function stackScale(depth: number): number {
   return 1 - depth * STACK_SHRINK

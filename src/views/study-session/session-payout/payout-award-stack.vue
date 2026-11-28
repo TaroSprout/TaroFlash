@@ -16,6 +16,11 @@ import { emitSfx } from '@/sfx/bus'
 import type { Motion, MotionHandle } from '@/utils/motion/types'
 import type { PayoutAward } from './payout'
 
+type PayoutAwardStackProps = {
+  awards: PayoutAward[]
+  is_dealt: boolean
+}
+
 const DEAL_SFX = [
   'payout.deal-1',
   'payout.deal-2',
@@ -23,11 +28,6 @@ const DEAL_SFX = [
   'payout.deal-4',
   'payout.deal-5'
 ] as const
-
-type PayoutAwardStackProps = {
-  awards: PayoutAward[]
-  is_dealt: boolean
-}
 
 const { awards, is_dealt } = defineProps<PayoutAwardStackProps>()
 
