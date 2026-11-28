@@ -1,7 +1,7 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { ref } from 'vue'
 import { useSessionPage, useSessionToolbar } from '@/views/study-session/composables/session-page'
-import { mountComposable } from '@tests/helpers/mount-composable'
+import { mountComposableResult } from '@tests/helpers/mount-composable'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key) => key }) }))
 
@@ -18,10 +18,7 @@ function makeSources(overrides = {}) {
 }
 
 function pageOf(sources) {
-  let result
-  const app = mountComposable(() => {
-    result = useSessionPage(sources)
-  })
+  const { result, app } = mountComposableResult(() => useSessionPage(sources))
   app.unmount()
   return result
 }

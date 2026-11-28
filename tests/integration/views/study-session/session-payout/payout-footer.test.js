@@ -1,17 +1,11 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
+import { mountWith } from '@tests/helpers/mount'
 import PayoutFooter from '@/views/study-session/session-payout/payout-footer.vue'
 
+const DEFAULT_PROPS = { has_awards: true, total_earned: 5, balance_before: 45, balance_after: 50 }
+
 function mountFooter(props = {}) {
-  return mount(PayoutFooter, {
-    props: {
-      has_awards: true,
-      total_earned: 5,
-      balance_before: 45,
-      balance_after: 50,
-      ...props
-    }
-  })
+  return mountWith(PayoutFooter, { props: { ...DEFAULT_PROPS, ...props } })
 }
 
 describe('payout-footer with awards', () => {

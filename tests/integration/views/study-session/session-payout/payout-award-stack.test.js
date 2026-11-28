@@ -1,18 +1,20 @@
-import { describe, test, expect } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
+import { describe, test, expect, vi } from 'vite-plus/test'
+import { mountWith } from '@tests/helpers/mount'
+import { testidEl } from '@tests/helpers/testid-el'
 import PayoutAwardStack from '@/views/study-session/session-payout/payout-award-stack.vue'
+
+vi.mock('vue-i18n', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useI18n: () => ({ t: (key, params) => (params ? `${key}:${JSON.stringify(params)}` : key) })
+}))
 
 const BASE = { key: 'base', label_key: 'session-summary.earnings.heading', amount: 3 }
 const BONUS = { key: 'bonus', label_key: 'session-summary.earnings.bonus-label', amount: 2 }
 
 function mountStack(props = {}) {
-  return mount(PayoutAwardStack, {
+  return mountWith(PayoutAwardStack, {
     props: { awards: [BASE, BONUS], is_dealt: false, is_cashing: false, ...props }
   })
-}
-
-function transitionDelay(wrapper, key) {
-  return wrapper.find(`[data-testid="session-payout__award-${key}"]`).element.style.transitionDelay
 }
 
 describe('payout-award-stack', () => {
@@ -25,12 +27,12 @@ describe('payout-award-stack', () => {
   test('renders one card per award with its label and amount', () => {
     const wrapper = mountStack()
 
-    const base = wrapper.find('[data-testid="session-payout__award-base"]')
-    const bonus = wrapper.find('[data-testid="session-payout__award-bonus"]')
-    expect(base.text()).toContain('Paperclips Earned')
-    expect(base.find('[data-testid="ui-kit-paperclips__amount"]').text()).toBe('3')
-    expect(bonus.text()).toContain('Difficulty Bonus')
-    expect(bonus.find('[data-testid="ui-kit-paperclips__amount"]').text()).toBe('2')
+    const base = testidEl(wrapper, 'session-payout__award-base')
+    const bonus = testidEl(wrapper, 'session-payout__award-bonus')
+    expect(base.text()).toContain(BASE.label_key)
+    expect(testidEl(base, 'ui-kit-paperclips__amount').text()).toBe('3')
+    expect(bonus.text()).toContain(BONUS.label_key)
+    expect(testidEl(bonus, 'ui-kit-paperclips__amount').text()).toBe('2')
   })
 
   test('renders only the awards it is given', () => {
@@ -43,36 +45,41 @@ describe('payout-award-stack', () => {
   test('stacks cards in award order via z-index', () => {
     const wrapper = mountStack()
 
-    const z = (key) =>
-      wrapper.find(`[data-testid="session-payout__award-${key}"]`).element.style.zIndex
-    expect(z('base')).toBe('0')
-    expect(z('bonus')).toBe('1')
+    expect(testidEl(wrapper, 'session-payout__award-base').element.style.zIndex).toBe('0')
+    expect(testidEl(wrapper, 'session-payout__award-bonus').element.style.zIndex).toBe('1')
   })
 
   test('staggers the deal by 200ms per card once dealt', () => {
     const wrapper = mountStack({ is_dealt: true })
 
-    expect(transitionDelay(wrapper, 'base')).toBe('0ms')
-    expect(transitionDelay(wrapper, 'bonus')).toBe('200ms')
+    expect(testidEl(wrapper, 'session-payout__award-base').element.style.transitionDelay).toBe(
+      '0ms'
+    )
+    expect(testidEl(wrapper, 'session-payout__award-bonus').element.style.transitionDelay).toBe(
+      '200ms'
+    )
   })
 
   test('has no stagger before the deal', () => {
     const wrapper = mountStack({ is_dealt: false })
 
-    expect(transitionDelay(wrapper, 'bonus')).toBe('0ms')
+    expect(testidEl(wrapper, 'session-payout__award-bonus').element.style.transitionDelay).toBe(
+      '0ms'
+    )
   })
 
-  test('the dealt, undealt, and cashing states render distinct card classes', async () => {
+  test('the undealt, dealt, and cashing states each pin their own card classes', async () => {
     const wrapper = mountStack({ is_dealt: false })
-    const card = () =>
-      wrapper.find('[data-testid="session-payout__award-base"]').classes().join(' ')
+    const classes = () => testidEl(wrapper, 'session-payout__award-base').classes()
 
-    const undealt = card()
+    expect(classes()).toEqual(expect.arrayContaining(['opacity-0', 'translate-y-4']))
+
     await wrapper.setProps({ is_dealt: true })
-    const dealt = card()
-    await wrapper.setProps({ is_cashing: true })
-    const cashing = card()
+    expect(classes()).toEqual(expect.arrayContaining(['opacity-100', 'translate-y-0']))
+    expect(classes()).not.toContain('opacity-0')
 
-    expect(new Set([undealt, dealt, cashing]).size).toBe(3)
+    await wrapper.setProps({ is_cashing: true })
+    expect(classes()).toEqual(expect.arrayContaining(['opacity-0', '-translate-y-4']))
+    expect(classes()).not.toContain('opacity-100')
   })
 })

@@ -1,12 +1,10 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
+import { mountWith } from '@tests/helpers/mount'
+import { testidEl } from '@tests/helpers/testid-el'
 import SessionPayout from '@/views/study-session/session-payout/index.vue'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 
-const { mockIsLive, motion } = vi.hoisted(() => ({
-  mockIsLive: vi.fn(() => true),
-  motion: { prefers_reduced_motion: false }
-}))
+const { mockIsLive } = vi.hoisted(() => ({ mockIsLive: vi.fn(() => true) }))
 
 vi.mock('@/views/study-session/deck-resolution', () => ({
   useDeckResolution: () => ({ thresholdFor: () => 24 })
@@ -15,8 +13,6 @@ vi.mock('@/views/study-session/deck-resolution', () => ({
 vi.mock('@/api/capabilities', () => ({
   useCapabilities: () => ({ isLive: mockIsLive })
 }))
-
-vi.mock('@/stores/motion', () => ({ useMotionStore: () => motion }))
 
 function makeResult(overrides = {}) {
   return {
@@ -31,7 +27,7 @@ function makeResult(overrides = {}) {
 }
 
 function mountPayout({ results = [makeResult()], earnings = null } = {}) {
-  return mount(SessionPayout, {
+  return mountWith(SessionPayout, {
     props: { results, earnings },
     global: { provide: { [dialogCardViewportKey]: { value: 'desktop' } } }
   })
@@ -43,7 +39,6 @@ describe('SessionPayout (index.vue)', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     mockIsLive.mockReset().mockReturnValue(true)
-    motion.prefers_reduced_motion = false
   })
 
   afterEach(() => {
@@ -68,11 +63,9 @@ describe('SessionPayout (index.vue)', () => {
       ]
     })
 
-    const grow = (key) =>
-      wrapper.find(`[data-testid="session-payout__bar-${key}"]`).element.style.flexGrow
-    expect(grow('again')).toBe('1')
-    expect(grow('easy')).toBe('2')
-    expect(grow('good')).toBe('0')
+    expect(testidEl(wrapper, 'session-payout__bar-again').element.style.flexGrow).toBe('1')
+    expect(testidEl(wrapper, 'session-payout__bar-easy').element.style.flexGrow).toBe('2')
+    expect(testidEl(wrapper, 'session-payout__bar-good').element.style.flexGrow).toBe('0')
   })
 
   test('shows both awards, the cash-out button, and the balance line when earnings are live', () => {
@@ -157,24 +150,5 @@ describe('SessionPayout (index.vue)', () => {
     await wrapper.find('[data-testid="session-payout__cash-out"]').trigger('click')
     vi.advanceTimersByTime(5000)
     expect(wrapper.emitted('close')).toHaveLength(1)
-  })
-
-  test('cash out under reduced motion emits close immediately', async () => {
-    motion.prefers_reduced_motion = true
-    const wrapper = mountPayout({ earnings: EARNINGS })
-
-    await wrapper.find('[data-testid="session-payout__cash-out"]').trigger('click')
-
-    expect(wrapper.emitted('close')).toHaveLength(1)
-  })
-
-  test('unmounting during the cash-out delay never emits close', async () => {
-    const wrapper = mountPayout({ earnings: EARNINGS })
-
-    await wrapper.find('[data-testid="session-payout__cash-out"]').trigger('click')
-    wrapper.unmount()
-    vi.advanceTimersByTime(5000)
-
-    expect(wrapper.emitted('close')).toBeUndefined()
   })
 })

@@ -1,6 +1,11 @@
-import { describe, test, expect } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
+import { describe, test, expect, vi } from 'vite-plus/test'
+import { mountWith } from '@tests/helpers/mount'
 import PayoutScore from '@/views/study-session/session-payout/payout-score.vue'
+
+vi.mock('vue-i18n', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useI18n: () => ({ t: (key, params) => (params ? `${key}:${JSON.stringify(params)}` : key) })
+}))
 
 const SEGMENTS = [
   { key: 'again', palette: 'red', rating: 1, count: 2 },
@@ -10,7 +15,7 @@ const SEGMENTS = [
 ]
 
 function mountScore(props = {}) {
-  return mount(PayoutScore, {
+  return mountWith(PayoutScore, {
     props: { segments: SEGMENTS, correct: 6, total: 8, new_count: 3, ...props }
   })
 }
@@ -35,19 +40,20 @@ describe('payout-score', () => {
   test('renders one legend entry per rating with its count', () => {
     const wrapper = mountScore()
 
+    const label = (segment) =>
+      `study.flashcard.rating.${segment.key === 'again' ? 'fail' : segment.key}-button`
     SEGMENTS.forEach((segment) => {
       const entry = wrapper.find(`[data-testid="session-payout__legend-${segment.key}"]`)
-      expect(entry.exists()).toBe(true)
-      expect(entry.text()).toContain(String(segment.count))
+      expect(entry.text()).toBe(`${label(segment)} ${segment.count}`)
     })
   })
 
   test('the stats button shows the correct, total, and new counts', () => {
     const wrapper = mountScore({ correct: 6, total: 8, new_count: 3 })
 
-    const text = wrapper.find('[data-testid="session-payout__stats-button"]').text()
-    expect(text).toContain('6/8')
-    expect(text).toContain('3')
+    expect(wrapper.find('[data-testid="session-payout__stats-button"]').text()).toBe(
+      'session-payout.stats-button:{"correct":6,"total":8,"new":3}'
+    )
   })
 
   test('pressing the stats button emits open-stats', async () => {
