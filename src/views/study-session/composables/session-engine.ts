@@ -49,7 +49,7 @@ export function useSessionEngine({
   onChange,
   onEnded
 }: SessionEngineDeps) {
-  let _ending = false
+  const _ending = ref(false)
 
   const state = ref<SessionState>('loading')
   const current_card_side = ref<'front' | 'back'>('front')
@@ -185,7 +185,7 @@ export function useSessionEngine({
   }
 
   function flipCurrentCard() {
-    if (_ending) return
+    if (_ending.value) return
 
     emitSfx(is_starting_side.value ? 'card.flip-away' : 'card.flip-back')
     current_card_side.value = current_card_side.value === 'front' ? 'back' : 'front'
@@ -213,7 +213,7 @@ export function useSessionEngine({
    * one the drop/stop paths always hit.
    */
   function _finishSession() {
-    _ending = true
+    _ending.value = true
 
     if (!ledger.hasInFlight()) {
       _enterSummary()
@@ -238,13 +238,13 @@ export function useSessionEngine({
   }
 
   function _enterSummary() {
-    _ending = false
+    _ending.value = false
     state.value = 'summary'
     onEnded()
   }
 
   function stop() {
-    if (state.value !== 'studying' || _ending) return
+    if (state.value !== 'studying' || _ending.value) return
 
     _finishSession()
     onChange()
@@ -255,14 +255,12 @@ export function useSessionEngine({
    * out of its deck mid-session. When it was the active card, advances.
    */
   function dropCard(card_id: number) {
-    if (_ending) return
-
     const was_active = active_card.value?.id === card_id
 
     _raw_cards.value = _raw_cards.value.filter((c) => c.id !== card_id)
     _cards_in_deck.value = _cards_in_deck.value.filter((c) => c.id !== card_id)
 
-    if (was_active) _advance()
+    if (was_active && !_ending.value) _advance()
     onChange()
   }
 
@@ -281,7 +279,7 @@ export function useSessionEngine({
   }
 
   function reviewCard(grade?: Grade) {
-    if (_ending || !active_card.value) return
+    if (_ending.value || !active_card.value) return
 
     const card = active_card.value
 
@@ -345,6 +343,7 @@ export function useSessionEngine({
 
   return {
     state: readonly(state),
+    is_ending: readonly(_ending),
     current_card_side,
     display_side,
     active_card,

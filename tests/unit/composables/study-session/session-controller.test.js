@@ -11,11 +11,12 @@ import { useInjectedSessionStudy } from '@/views/study-session/composables/sessi
 // sub-composable already has its own dedicated unit test, so here they're
 // faked out entirely — this suite exercises only the orchestration contract.
 
-const { state, results, reviewed_count, is_cover, active_card, next_card, cards } =
+const { state, is_ending, results, reviewed_count, is_cover, active_card, next_card, cards } =
   await vi.hoisted(async () => {
     const { ref } = await import('vue')
     return {
       state: ref('studying'),
+      is_ending: ref(false),
       results: ref([]),
       reviewed_count: ref(0),
       is_cover: ref(false),
@@ -56,6 +57,7 @@ vi.mock('@/views/study-session/composables/session-engine', () => ({
     capturedEngineDeps.current = deps
     return {
       state,
+      is_ending,
       current_card_side: ref('front'),
       display_side: ref('front'),
       cards,
@@ -305,6 +307,7 @@ function makeController(overrides = {}) {
 describe('session-controller', () => {
   beforeEach(() => {
     state.value = 'studying'
+    is_ending.value = false
     results.value = []
     reviewed_count.value = 0
     is_cover.value = false
@@ -671,6 +674,30 @@ describe('session-controller', () => {
       expect(mockStartingSideForCard).toHaveBeenCalledWith(next_card.value)
       expect(mockAwaitFlip).toHaveBeenCalledWith('back')
       expect(mockReviewCard).toHaveBeenCalledWith('good')
+    })
+
+    test('records no pass and reviews nothing while the engine is ending', async () => {
+      is_ending.value = true
+      const { controller } = makeController()
+
+      await controller.study.onCardReviewed('good')
+
+      expect(studyRewards.passed).not.toHaveBeenCalled()
+      expect(mockReviewCard).not.toHaveBeenCalled()
+    })
+
+    test('records no pass and reviews nothing when the ending starts during the flip', async () => {
+      next_card.value = { id: 2, deck_id: 1 }
+      mockAwaitFlip.mockImplementationOnce(async () => {
+        is_ending.value = true
+      })
+      const { controller } = makeController()
+
+      await controller.study.onCardReviewed('good')
+
+      expect(mockAwaitFlip).toHaveBeenCalledOnce()
+      expect(studyRewards.passed).not.toHaveBeenCalled()
+      expect(mockReviewCard).not.toHaveBeenCalled()
     })
   })
 

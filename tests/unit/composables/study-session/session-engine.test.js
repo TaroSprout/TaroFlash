@@ -895,7 +895,7 @@ describe('stop', () => {
     vi.useRealTimers()
   })
 
-  test('ignores reviews, flips, and drops while holding for pending saves', async () => {
+  test('ignores reviews and flips while holding for pending saves', async () => {
     vi.useFakeTimers()
     saveMock.mockReturnValueOnce(new Promise(() => {}))
     const { engine } = startedEngine([1011, 1012, 1013])
@@ -905,15 +905,53 @@ describe('stop', () => {
     const side_before = engine.current_card_side.value
     engine.reviewCard(Rating.Good)
     engine.flipCurrentCard()
-    engine.dropCard(1012)
 
     expect(engine.active_card.value?.id).toBe(1012)
     expect(engine.cards.value.find((c) => c.id === 1012).state).toBe('unreviewed')
     expect(engine.current_card_side.value).toBe(side_before)
-    expect(engine.cards.value).toHaveLength(3)
     expect(saveMock).toHaveBeenCalledOnce()
 
     await vi.advanceTimersByTimeAsync(1000)
+    vi.useRealTimers()
+  })
+
+  test('is_ending is true only while holding for pending saves', async () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const { engine } = startedEngine()
+
+    expect(engine.is_ending.value).toBe(false)
+
+    engine.reviewCard(Rating.Good)
+    engine.stop()
+
+    expect(engine.is_ending.value).toBe(true)
+
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(engine.is_ending.value).toBe(false)
+    vi.useRealTimers()
+  })
+
+  test('a card dropped while holding leaves the queue and results without re-entering the finish', async () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const { engine, onEnded } = startedEngine([1031, 1032, 1033])
+
+    engine.reviewCard(Rating.Good)
+    engine.stop()
+    engine.dropCard(1032)
+
+    expect(engine.cards.value.map((c) => c.id)).toEqual([1031, 1033])
+    expect(engine.results.value.some((r) => r.card_id === 1032)).toBe(false)
+    expect(engine.state.value).toBe('studying')
+    expect(onEnded).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(engine.state.value).toBe('summary')
+    expect(engine.cards.value.map((c) => c.id)).toEqual([1031, 1033])
+    expect(onEnded).toHaveBeenCalledOnce()
     vi.useRealTimers()
   })
 

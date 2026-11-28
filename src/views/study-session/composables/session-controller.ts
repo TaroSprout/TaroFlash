@@ -109,16 +109,24 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   })
 
   async function onCardReviewed(grade?: Grade) {
-    if (!engine.active_card.value?.id || engine.state.value !== 'studying') return
+    if (!canReview()) return
 
     if (engine.next_card.value) {
       await awaitFlip(engine.startingSideForCard(engine.next_card.value))
     }
 
+    if (!canReview()) return
+
     const card = engine.active_card.value
 
     if (card?.id && grade !== undefined) study_rewards.passed(card, grade)
     engine.reviewCard(grade)
+  }
+
+  function canReview() {
+    return (
+      !!engine.active_card.value?.id && engine.state.value === 'studying' && !engine.is_ending.value
+    )
   }
 
   function onSessionEnded() {
