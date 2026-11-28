@@ -293,7 +293,7 @@ describe('saving', () => {
     })
   })
 
-  test('a rated card stays pending, and out of the snapshot, until its save confirms', () => {
+  test('a rated card stays pending until its save confirms, and is snapshotted as pending', () => {
     saveMock.mockReturnValueOnce(new Promise(() => {}))
     const { session, store } = startedSession([541, 542])
 
@@ -301,7 +301,31 @@ describe('saving', () => {
 
     expect(stateOf(store, 541)).toBe('pending')
     expect(store.reviewed_count.value).toBe(1)
-    expect(snapshotOf(store.record.value).entries.some((e) => e.card_id === 541)).toBe(false)
+    expect(snapshotOf(store.record.value).entries).toEqual([
+      expect.objectContaining({ card_id: 541, save: 'pending' })
+    ])
+  })
+
+  test('a refresh before a save confirms serves the card again and keeps its pass', () => {
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const cards = [543, 544, 545].map((id) => makeCard({ id, deck_id: 1 }))
+    const live = startedSession(cards.map((c) => c.id))
+    live.session.review(Rating.Good)
+    const snapshot = snapshotOf(live.store.record.value)
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+
+    const { session, store } = makeSession()
+    session.restore(cards, snapshot)
+    session.start()
+
+    expect(stateOf(store, 543)).toBe('failed')
+    expect(store.active_card.value?.id).toBe(544)
+    expect(store.next_card.value?.id).toBe(543)
+    expect(store.results.value.map((r) => r.card_id)).toEqual([543])
+
+    session.review(Rating.Good)
+
+    expect(store.active_card.value?.id).toBe(543)
   })
 
   test('re-rating a card re-served on resume keeps a single result for it', () => {

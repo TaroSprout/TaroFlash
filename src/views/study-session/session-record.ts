@@ -48,6 +48,7 @@ export type SeedInput = {
 export type RestoreInput = SeedInput & {
   entries: ReviewEntry[]
   completed: boolean
+  rolls: number[]
 }
 
 const HOLD: SessionEffect = { kind: 'hold' }
@@ -62,13 +63,13 @@ export function seed({ session_id, deck_ids, queue }: SeedInput): Transition {
   return enterSummary(record)
 }
 
-export function restore({ entries, completed, ...seeded }: RestoreInput): Transition {
-  const saved = entries.filter((entry) => entry.save === 'saved')
-  const record: SessionRecord = { ...seeded, phase: 'cover', entries: saved }
+export function restore({ entries, completed, rolls, ...seeded }: RestoreInput): Transition {
+  const settled = entries.map(failIfPending)
+  const record: SessionRecord = { ...seeded, phase: 'cover', entries: settled }
   const clips = recoveredClips(record)
 
   if (completed) return recoveredSummary(record, clips)
-  if (activeId(record) !== null) return { record, effects: clips }
+  if (activeId(record) !== null) return { record: reserveFailed(record, rolls), effects: clips }
 
   const ended = enterSummary(record)
 
@@ -185,6 +186,13 @@ function bonusEffects(record: SessionRecord, recover: boolean): SessionEffect[] 
   if (level <= 0) return []
 
   return [{ kind: 'award-bonus', level, recover }]
+}
+
+function reserveFailed(record: SessionRecord, rolls: readonly number[]): SessionRecord {
+  const failed = record.entries.filter((entry) => entry.save === 'failed')
+  const card_ids = failed.map((entry) => entry.card_id)
+
+  return reserve(record, card_ids, rolls)
 }
 
 function slotAfter(queue: readonly number[], active: number | null, roll = 1): number {

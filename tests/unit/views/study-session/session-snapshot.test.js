@@ -20,7 +20,7 @@ function record(overrides = {}) {
 }
 
 describe('snapshotOf', () => {
-  test('writes a v2 snapshot of the identity, the queue and only durable in-queue entries', () => {
+  test('writes a v2 snapshot of the identity, the queue and every in-queue entry', () => {
     const entries = [entry(1, 'saved'), entry(2, 'pending'), entry(3, 'failed'), entry(9, 'saved')]
 
     expect(snapshotOf(record({ entries }))).toEqual({
@@ -28,7 +28,7 @@ describe('snapshotOf', () => {
       session_id: 's1',
       deck_ids: [1, 2],
       queue: [1, 2, 3],
-      entries: [entry(1, 'saved')],
+      entries: [entry(1, 'saved'), entry(2, 'pending'), entry(3, 'failed')],
       sides: {},
       closed: false,
       completed: false
@@ -85,6 +85,16 @@ describe('restoreInputOf', () => {
     })
   })
 
+  test.each(['pending', 'failed'])(
+    'keeps the graded review of a %s entry, since the fetch still holds the prior',
+    (save) => {
+      const entries = [entry(1, save, { difficulty: 9 })]
+      const [restored] = restoreInputOf(snapshot({ entries }), content, NOW).entries
+
+      expect(restored).toEqual(entry(1, save, { difficulty: 9 }))
+    }
+  )
+
   test('falls back to an empty review for an entry whose card has none', () => {
     const entries = [entry(2, 'saved')]
     const [restored] = restoreInputOf(snapshot({ entries }), content, NOW).entries
@@ -95,7 +105,7 @@ describe('restoreInputOf', () => {
   test('round-trips a live record through its snapshot', () => {
     const live = record({ entries: [entry(1, 'saved', { difficulty: 4 })] })
     const input = restoreInputOf(snapshotOf(live), content, NOW)
-    const { record: restored } = restore(input)
+    const { record: restored } = restore({ ...input, rolls: [] })
 
     expect(restored.session_id).toBe(live.session_id)
     expect(restored.deck_ids).toEqual(live.deck_ids)

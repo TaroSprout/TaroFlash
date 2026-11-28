@@ -45,7 +45,8 @@ export function useSessionPersistence({
 
     const now = new Date()
     const input = restoreInputOf(persisted, content.cards.value, now)
-    const restored = restore(input)
+    const rolls = input.entries.map(() => Math.random())
+    const restored = restore({ ...input, rolls })
 
     store.commit(restored)
 

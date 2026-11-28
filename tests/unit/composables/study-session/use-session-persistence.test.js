@@ -83,7 +83,20 @@ describe('useSessionPersistence', () => {
         deck_ids: [7, 8],
         queue: [1, 2],
         entries: [
-          { card_id: 1, result: { card_id: 1, passed: true }, review: {}, prior: {}, save: 'saved' }
+          {
+            card_id: 1,
+            result: { card_id: 1, passed: true },
+            review: {},
+            prior: {},
+            save: 'saved'
+          },
+          {
+            card_id: 2,
+            result: { card_id: 2, passed: true },
+            review: {},
+            prior: {},
+            save: 'pending'
+          }
         ],
         sides: {},
         closed: false,
@@ -157,6 +170,28 @@ describe('useSessionPersistence', () => {
         deck_ids: [1],
         queue: [1, 2],
         entries: [{ card_id: 1, save: 'saved' }]
+      })
+    })
+
+    test('re-serves a card whose save never confirmed at a random slot after the active one', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.99)
+      const pending = {
+        card_id: 1,
+        result: { card_id: 1, passed: true },
+        review: {},
+        prior: {},
+        save: 'pending'
+      }
+      const persistence = setup()
+
+      persistence.onRestore(
+        [{ id: 1 }, { id: 2 }, { id: 3 }],
+        makePersisted({ queue: [1, 2, 3], entries: [pending] })
+      )
+
+      expect(deps.store.record.value).toMatchObject({
+        queue: [2, 3, 1],
+        entries: [{ card_id: 1, save: 'failed' }]
       })
     })
 

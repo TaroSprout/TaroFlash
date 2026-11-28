@@ -4,12 +4,12 @@ import {
   bonusLevelOf,
   cardsOf,
   currentIndex,
-  durableEntries,
   hasPendingSaves,
   isEnding,
   lifecycleOf,
   nextId,
   passesOf,
+  queuedEntries,
   resultsOf,
   reviewedCount
 } from '@/views/study-session/session-progress'
@@ -87,10 +87,10 @@ describe('results', () => {
     expect(results.map((r) => r.card_id)).toEqual([1, 2, 3, 4])
   })
 
-  test('durableEntries keeps only saved entries still in the queue', () => {
-    const durable = durableEntries(record([2, 3, 4], ENTRIES))
+  test('queuedEntries keeps every entry whose card is still in the queue', () => {
+    const queued = queuedEntries(record([2, 3, 4], ENTRIES))
 
-    expect(durable.map((e) => e.card_id)).toEqual([4])
+    expect(queued.map((e) => e.card_id)).toEqual([2, 3, 4])
   })
 
   test('hasPendingSaves sees a pending entry for a dropped card', () => {

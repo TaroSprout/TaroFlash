@@ -64,18 +64,48 @@ describe('restore', () => {
 
   test.each(Object.keys(CASES))('%s', (name) => {
     const { input, phase, effects } = CASES[name]
-    const restored = restore({ ...SESSION, ...input })
+    const restored = restore({ ...SESSION, rolls: [], ...input })
 
     expect(restored.record.phase).toBe(phase)
     expect(restored.effects).toEqual(effects)
   })
 
-  test('drops entries that never confirmed so their cards are re-served', () => {
+  test('fails entries that never confirmed and re-serves them after the active card', () => {
     const entries = [entry(1, 'pending'), entry(2, 'failed'), entry(3, 'saved')]
+    const input = { ...SESSION, queue: [1, 2, 3, 4, 5], entries, completed: false }
 
-    const restored = restore({ ...SESSION, queue: [1, 2, 3], entries, completed: false })
+    const restored = restore({ ...input, rolls: [0, 0.99] })
 
-    expect(restored.record.entries).toEqual([entry(3, 'saved')])
+    expect(restored.record.entries.map((e) => e.save)).toEqual(['failed', 'failed', 'saved'])
+    expect(restored.record.queue).toEqual([3, 4, 1, 5, 2])
+    expect(restored.record.phase).toBe('cover')
+  })
+
+  test('with every card graded, appends the unconfirmed ones to serve them again', () => {
+    const entries = [entry(1, 'pending'), entry(2, 'saved')]
+
+    const restored = restore({ ...SESSION, queue: [1, 2], entries, completed: false, rolls: [0] })
+
+    expect(restored.record.queue).toEqual([2, 1])
+    expect(restored.record.phase).toBe('cover')
+  })
+
+  test('a completed restore keeps unconfirmed entries in place and counts their passes', () => {
+    const entries = [...passingEntries(4), entry(5, 'pending')]
+    const input = { ...SESSION, queue: [1, 2, 3, 4, 5], entries, completed: true, rolls: [] }
+
+    const restored = restore(input)
+
+    expect(restored.record.queue).toEqual([1, 2, 3, 4, 5])
+    expect(restored.record.entries.at(-1).save).toBe('failed')
+    expect(restored.effects).toEqual([clip(5, true), bonus(1, true), FLUSH])
+  })
+
+  test('a mid-session restore recovers clips for unconfirmed passes', () => {
+    const entries = [...passingEntries(4), entry(5, 'pending')]
+    const input = { ...SESSION, queue: [1, 2, 3, 4, 5, 6], entries, completed: false, rolls: [0] }
+
+    expect(restore(input).effects).toEqual([clip(5, true)])
   })
 })
 
