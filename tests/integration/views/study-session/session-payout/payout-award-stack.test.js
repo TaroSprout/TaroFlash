@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mountWith } from '@tests/helpers/mount'
+import { mountFactory } from '@tests/helpers/mount'
 import { testidEl } from '@tests/helpers/testid-el'
 import PayoutAwardStack from '@/views/study-session/session-payout/payout-award-stack.vue'
 
@@ -11,11 +11,11 @@ vi.mock('vue-i18n', async (importOriginal) => ({
 const BASE = { key: 'base', label_key: 'session-summary.earnings.heading', amount: 3 }
 const BONUS = { key: 'bonus', label_key: 'session-summary.earnings.bonus-label', amount: 2 }
 
-function mountStack(props = {}) {
-  return mountWith(PayoutAwardStack, {
-    props: { awards: [BASE, BONUS], is_dealt: false, is_cashing: false, ...props }
-  })
-}
+const mountStack = mountFactory(PayoutAwardStack, {
+  awards: [BASE, BONUS],
+  is_dealt: false,
+  is_cashing: false
+})
 
 describe('payout-award-stack', () => {
   test('renders nothing when there are no awards', () => {

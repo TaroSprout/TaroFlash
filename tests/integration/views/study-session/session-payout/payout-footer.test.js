@@ -1,12 +1,13 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { mountWith } from '@tests/helpers/mount'
+import { mountFactory } from '@tests/helpers/mount'
 import PayoutFooter from '@/views/study-session/session-payout/payout-footer.vue'
 
-const DEFAULT_PROPS = { has_awards: true, total_earned: 5, balance_before: 45, balance_after: 50 }
-
-function mountFooter(props = {}) {
-  return mountWith(PayoutFooter, { props: { ...DEFAULT_PROPS, ...props } })
-}
+const mountFooter = mountFactory(PayoutFooter, {
+  has_awards: true,
+  total_earned: 5,
+  balance_before: 45,
+  balance_after: 50
+})
 
 describe('payout-footer with awards', () => {
   test('shows the cash-out button and no close button', () => {

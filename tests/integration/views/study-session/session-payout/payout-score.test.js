@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mountWith } from '@tests/helpers/mount'
+import { mountFactory } from '@tests/helpers/mount'
 import PayoutScore from '@/views/study-session/session-payout/payout-score.vue'
 
 vi.mock('vue-i18n', async (importOriginal) => ({
@@ -14,11 +14,12 @@ const SEGMENTS = [
   { key: 'easy', palette: 'blue', rating: 4, count: 1 }
 ]
 
-function mountScore(props = {}) {
-  return mountWith(PayoutScore, {
-    props: { segments: SEGMENTS, correct: 6, total: 8, new_count: 3, ...props }
-  })
-}
+const mountScore = mountFactory(PayoutScore, {
+  segments: SEGMENTS,
+  correct: 6,
+  total: 8,
+  new_count: 3
+})
 
 describe('payout-score', () => {
   test('shows the number of correct cards', () => {

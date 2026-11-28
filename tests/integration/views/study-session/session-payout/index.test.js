@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mountWith } from '@tests/helpers/mount'
+import { mountFactory } from '@tests/helpers/mount'
 import { testidEl } from '@tests/helpers/testid-el'
 import SessionPayout from '@/views/study-session/session-payout/index.vue'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
@@ -26,12 +26,11 @@ function makeResult(overrides = {}) {
   }
 }
 
-function mountPayout({ results = [makeResult()], earnings = null } = {}) {
-  return mountWith(SessionPayout, {
-    props: { results, earnings },
-    global: { provide: { [dialogCardViewportKey]: { value: 'desktop' } } }
-  })
-}
+const mountPayout = mountFactory(
+  SessionPayout,
+  { results: [makeResult()], earnings: null },
+  { global: { provide: { [dialogCardViewportKey]: { value: 'desktop' } } } }
+)
 
 const EARNINGS = { base: 3, bonus: 2, balance: 50 }
 
