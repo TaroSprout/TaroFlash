@@ -51,7 +51,7 @@ describe('fetchPaperclipBalance', () => {
 })
 
 describe('awardPaperclips', () => {
-  const awards = [{ key: 'study.card_passed', occasion: 'session:s1:passes:5', amount: 1 }]
+  const awards = [{ key: 'study.pass_clip', occasion: 'session:s1:passes:5', amount: 1 }]
 
   beforeEach(() => {
     mocks.rpc.mockReset()

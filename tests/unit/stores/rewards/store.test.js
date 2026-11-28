@@ -3,7 +3,9 @@ import { createApp, reactive } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada } from '@pinia/colada'
 import { flushPromises } from '@vue/test-utils'
-import { cardPassed, sessionCompletionBonus } from '@shared/rewards'
+import { defineReward, passClip } from '@shared/rewards'
+
+const multiClip = defineReward({ key: 'test.multi_clip', amount: 1, cap: 100 })
 
 const { shared, fetchPaperclipBalanceMock, awardPaperclipsMock, warnMock } = vi.hoisted(() => ({
   shared: {},
@@ -106,7 +108,7 @@ describe('useRewardStore', () => {
       await settle()
       awardPaperclipsMock.mockReturnValue(deferred().promise)
 
-      store.award(cardPassed, PASS)
+      store.award(passClip, PASS)
 
       expect(store.balance).toBe(5)
     })
@@ -115,7 +117,7 @@ describe('useRewardStore', () => {
       await settle()
       awardPaperclipsMock.mockResolvedValue(9)
 
-      store.award(cardPassed, PASS)
+      store.award(passClip, PASS)
       await settle()
 
       expect(store.balance).toBe(9)
@@ -124,7 +126,7 @@ describe('useRewardStore', () => {
     test('stays undefined while the server balance is unknown, however much is awarded', () => {
       restartWithPendingBalance()
 
-      store.award(cardPassed, PASS)
+      store.award(passClip, PASS)
 
       expect(store.balance).toBeUndefined()
     })
@@ -141,7 +143,7 @@ describe('useRewardStore', () => {
       await settle()
       awardPaperclipsMock.mockReturnValue(deferred().promise)
 
-      store.award(cardPassed, PASS, 1, { recover: true })
+      store.award(passClip, PASS, 1, { recover: true })
 
       expect(store.settled).toBe(false)
     })
@@ -150,7 +152,7 @@ describe('useRewardStore', () => {
       await settle()
       const send = deferred()
       awardPaperclipsMock.mockReturnValueOnce(send.promise)
-      store.award(cardPassed, PASS, 1, { recover: true })
+      store.award(passClip, PASS, 1, { recover: true })
 
       send.resolve(5)
       await settle()
@@ -162,7 +164,7 @@ describe('useRewardStore', () => {
       await settle()
       awardPaperclipsMock.mockReturnValue(deferred().promise)
 
-      store.award(cardPassed, PASS)
+      store.award(passClip, PASS)
 
       expect(store.settled).toBe(true)
     })
@@ -172,30 +174,30 @@ describe('useRewardStore', () => {
     test('returns the awarded amount, signals it, and sends it', async () => {
       await settle()
 
-      const amount = store.award(cardPassed, PASS)
+      const amount = store.award(passClip, PASS)
       await settle()
 
       expect(amount).toBe(1)
       expect(earned).toHaveBeenCalledExactlyOnceWith({
-        key: 'study.card_passed',
+        key: 'study.pass_clip',
         occasion: PASS,
         amount: 1
       })
       expect(awardPaperclipsMock).toHaveBeenCalledExactlyOnceWith([
-        { key: 'study.card_passed', occasion: PASS, amount: 1 }
+        { key: 'study.pass_clip', occasion: PASS, amount: 1 }
       ])
     })
 
     test('defaults the amount to the reward amount', async () => {
       await settle()
 
-      expect(store.award(cardPassed, PASS)).toBe(cardPassed.amount)
+      expect(store.award(passClip, PASS)).toBe(passClip.amount)
     })
 
     test('does nothing when signed out', async () => {
       shared.session.user = undefined
 
-      expect(store.award(cardPassed, PASS)).toBe(0)
+      expect(store.award(passClip, PASS)).toBe(0)
       await settle()
 
       expect(earned).not.toHaveBeenCalled()
@@ -205,12 +207,12 @@ describe('useRewardStore', () => {
     test('clamps an amount above the cap and warns', async () => {
       await settle()
 
-      const amount = store.award(sessionCompletionBonus, 'session:s1', 250)
+      const amount = store.award(multiClip, 'session:s1', 250)
       await settle()
 
       expect(amount).toBe(100)
       expect(awardPaperclipsMock).toHaveBeenCalledWith([
-        { key: 'study.session_completion_bonus', occasion: 'session:s1', amount: 100 }
+        { key: 'test.multi_clip', occasion: 'session:s1', amount: 100 }
       ])
       expect(warnMock).toHaveBeenCalledOnce()
     })
@@ -218,7 +220,7 @@ describe('useRewardStore', () => {
     test('does not warn for an amount within the cap', async () => {
       await settle()
 
-      store.award(sessionCompletionBonus, 'session:s1', 3)
+      store.award(multiClip, 'session:s1', 3)
 
       expect(warnMock).not.toHaveBeenCalled()
     })
@@ -226,13 +228,13 @@ describe('useRewardStore', () => {
     test('floors a fractional amount to whole clips', async () => {
       await settle()
 
-      expect(store.award(sessionCompletionBonus, 'session:s1', 2.9)).toBe(2)
+      expect(store.award(multiClip, 'session:s1', 2.9)).toBe(2)
     })
 
     test.each([0, -3, 0.4])('ignores an amount of %s', async (amount) => {
       await settle()
 
-      expect(store.award(sessionCompletionBonus, 'session:s1', amount)).toBe(0)
+      expect(store.award(multiClip, 'session:s1', amount)).toBe(0)
       await settle()
 
       expect(earned).not.toHaveBeenCalled()
@@ -242,9 +244,9 @@ describe('useRewardStore', () => {
     test('ignores a repeat of the same reward and occasion, even after it synced', async () => {
       await settle()
 
-      store.award(cardPassed, PASS)
+      store.award(passClip, PASS)
       await settle()
-      const again = store.award(cardPassed, PASS)
+      const again = store.award(passClip, PASS)
       await settle()
 
       expect(again).toBe(0)
@@ -255,8 +257,8 @@ describe('useRewardStore', () => {
     test('accepts the same reward on a different occasion', async () => {
       await settle()
 
-      store.award(cardPassed, 'session:s1:passes:5')
-      store.award(cardPassed, 'session:s1:passes:10')
+      store.award(passClip, 'session:s1:passes:5')
+      store.award(passClip, 'session:s1:passes:10')
 
       expect(earned).toHaveBeenCalledTimes(2)
     })
@@ -266,8 +268,8 @@ describe('useRewardStore', () => {
       const first = deferred()
       awardPaperclipsMock.mockReturnValueOnce(first.promise)
 
-      store.award(cardPassed, 'session:s1:passes:5')
-      store.award(cardPassed, 'session:s1:passes:10')
+      store.award(passClip, 'session:s1:passes:5')
+      store.award(passClip, 'session:s1:passes:10')
       first.resolve(5)
       await settle()
 
@@ -281,7 +283,7 @@ describe('useRewardStore', () => {
     test('sends the award without signalling it', async () => {
       await settle()
 
-      const amount = store.award(cardPassed, PASS, 1, { recover: true })
+      const amount = store.award(passClip, PASS, 1, { recover: true })
       await settle()
 
       expect(amount).toBe(1)
@@ -293,7 +295,7 @@ describe('useRewardStore', () => {
       await settle()
       awardPaperclipsMock.mockReturnValue(deferred().promise)
 
-      store.award(cardPassed, PASS, 1, { recover: true })
+      store.award(passClip, PASS, 1, { recover: true })
 
       expect(store.balance).toBe(4)
     })
@@ -301,9 +303,9 @@ describe('useRewardStore', () => {
     test('still dedupes against a later normal award', async () => {
       await settle()
 
-      store.award(cardPassed, PASS, 1, { recover: true })
+      store.award(passClip, PASS, 1, { recover: true })
 
-      expect(store.award(cardPassed, PASS)).toBe(0)
+      expect(store.award(passClip, PASS)).toBe(0)
       expect(earned).not.toHaveBeenCalled()
     })
   })
@@ -313,7 +315,7 @@ describe('useRewardStore', () => {
       await settle()
       awardPaperclipsMock.mockRejectedValueOnce(new Error('offline'))
 
-      store.award(cardPassed, PASS)
+      store.award(passClip, PASS)
       await settle()
 
       expect(store.balance).toBe(5)
@@ -322,7 +324,7 @@ describe('useRewardStore', () => {
     test('resends the failed award after 2 seconds', async () => {
       await settle()
       awardPaperclipsMock.mockRejectedValueOnce(new Error('offline'))
-      store.award(cardPassed, PASS)
+      store.award(passClip, PASS)
       await settle()
 
       await vi.advanceTimersByTimeAsync(2_000)
@@ -338,7 +340,7 @@ describe('useRewardStore', () => {
       await settle()
       const send = deferred()
       awardPaperclipsMock.mockReturnValueOnce(send.promise)
-      store.award(cardPassed, PASS)
+      store.award(passClip, PASS)
       const done = vi.fn()
 
       shared.events.signingOut.emit().then(done)
@@ -364,7 +366,7 @@ describe('useRewardStore', () => {
     test('drops unsynced awards from the shown balance', async () => {
       await settle()
       awardPaperclipsMock.mockReturnValue(deferred().promise)
-      store.award(cardPassed, PASS)
+      store.award(passClip, PASS)
 
       shared.events.reset.emit()
 
@@ -373,19 +375,19 @@ describe('useRewardStore', () => {
 
     test('forgets what was awarded so the next member can earn the same occasion', async () => {
       await settle()
-      store.award(cardPassed, PASS)
+      store.award(passClip, PASS)
       await settle()
 
       shared.events.reset.emit()
 
-      expect(store.award(cardPassed, PASS)).toBe(1)
+      expect(store.award(passClip, PASS)).toBe(1)
     })
 
     test('a send in flight when it resets leaves nothing to retry', async () => {
       await settle()
       const send = deferred()
       awardPaperclipsMock.mockReturnValueOnce(send.promise)
-      store.award(cardPassed, PASS)
+      store.award(passClip, PASS)
 
       shared.events.reset.emit()
       send.reject(new Error('offline'))

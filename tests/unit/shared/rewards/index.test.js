@@ -1,20 +1,21 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { REWARDS, cardPassed, sessionCompletionBonus } from '@shared/rewards'
+import { REWARDS, closeCall, hotStreak, passClip } from '@shared/rewards'
 
 describe('study rewards', () => {
-  test('a card pass is worth one clip, capped at one', () => {
-    expect(cardPassed).toEqual({ key: 'study.card_passed', amount: 1, cap: 1 })
+  test('a pass clip is worth one clip, capped at one', () => {
+    expect(passClip).toEqual({ key: 'study.pass_clip', amount: 1, cap: 1 })
   })
 
-  test('the session bonus is capped at 100 clips', () => {
-    expect(sessionCompletionBonus).toMatchObject({
-      key: 'study.session_completion_bonus',
-      cap: 100
-    })
+  test('a close call is worth one clip, capped at one', () => {
+    expect(closeCall).toEqual({ key: 'study.close_call', amount: 1, cap: 1 })
+  })
+
+  test('a hot streak is worth one clip, capped at one', () => {
+    expect(hotStreak).toEqual({ key: 'study.hot_streak', amount: 1, cap: 1 })
   })
 
   test('REWARDS lists every study reward', () => {
-    expect(REWARDS).toEqual([cardPassed, sessionCompletionBonus])
+    expect(REWARDS).toEqual([passClip, closeCall, hotStreak])
   })
 
   test('every reward has a unique key and a positive cap', () => {

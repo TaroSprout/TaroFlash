@@ -14,7 +14,7 @@ function makeEngine() {
 }
 
 function makeRewards() {
-  return { restore: vi.fn() }
+  return { restore: vi.fn(), snapshot: vi.fn(() => ({ close_call_card_ids: [] })) }
 }
 
 function makePersisted(overrides = {}) {
@@ -62,7 +62,20 @@ describe('useSessionPersistence', () => {
         deck_ids: [7, 8],
         card_ids: [1, 2],
         results: [{ card_id: 1, passed: true }],
-        completed: false
+        completed: false,
+        rewards: { close_call_card_ids: [] }
+      })
+    })
+
+    test("writes the rewards' close-call card ids", async () => {
+      rewards.snapshot.mockReturnValue({ close_call_card_ids: [4, 9] })
+      const persistence = setup()
+
+      persistence.persist()
+      await nextTick()
+
+      expect(JSON.parse(sessionStorage.getItem('study-session')).rewards).toEqual({
+        close_call_card_ids: [4, 9]
       })
     })
 
@@ -163,15 +176,28 @@ describe('useSessionPersistence', () => {
       expect(engine.startSession).not.toHaveBeenCalled()
     })
 
-    test('recovers the rewards from the raw cards, results and completed flag', () => {
+    test('recovers the rewards from the raw cards, results and persisted rewards', () => {
       const persistence = setup()
+      const persisted_rewards = { close_call_card_ids: [1] }
 
-      persistence.onRestore(['raw-card'], makePersisted({ completed: true }))
+      persistence.onRestore(['raw-card'], makePersisted({ rewards: persisted_rewards }))
 
       expect(rewards.restore).toHaveBeenCalledWith({
         cards: ['raw-card'],
         results: [{ card_id: 1, passed: true }],
-        completed: true
+        rewards: persisted_rewards
+      })
+    })
+
+    test('recovers the rewards from a snapshot written before rewards were persisted', () => {
+      const persistence = setup()
+
+      persistence.onRestore(['raw-card'], makePersisted())
+
+      expect(rewards.restore).toHaveBeenCalledWith({
+        cards: ['raw-card'],
+        results: [{ card_id: 1, passed: true }],
+        rewards: undefined
       })
     })
 

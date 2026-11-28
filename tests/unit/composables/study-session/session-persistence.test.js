@@ -3,6 +3,7 @@ import { nextTick } from 'vue'
 import {
   usePersistedSession,
   readPersistedSession,
+  readPersistedRewards,
   clearPersistedSession
 } from '@/composables/study-session/session-persistence'
 
@@ -54,6 +55,14 @@ describe('readPersistedSession', () => {
     await nextTick()
 
     expect(readPersistedSession()).toEqual(makeSnapshot())
+  })
+
+  test('keeps a snapshot that carries a rewards slice', async () => {
+    const snapshot = makeSnapshot({ rewards: { close_call_card_ids: [10] } })
+    usePersistedSession().value = snapshot
+    await nextTick()
+
+    expect(readPersistedSession()).toEqual(snapshot)
   })
 
   test('returns undefined after clearPersistedSession()', async () => {
@@ -138,5 +147,33 @@ describe('clearPersistedSession', () => {
     clearPersistedSession()
 
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
+  })
+})
+
+describe('readPersistedRewards', () => {
+  test('keeps every well-formed field', () => {
+    const slice = {
+      pass_card_ids: [1, 2],
+      close_call_card_ids: [2],
+      hot_streak_run: 2,
+      hot_streak_paid: false
+    }
+
+    expect(readPersistedRewards(slice)).toEqual(slice)
+  })
+
+  test.each([undefined, null, 'broken', 4])('reads %s as an empty slice', (value) => {
+    expect(readPersistedRewards(value)).toEqual({})
+  })
+
+  test('drops each malformed field on its own', () => {
+    const slice = {
+      pass_card_ids: 'oops',
+      close_call_card_ids: [1, '2'],
+      hot_streak_run: '3',
+      hot_streak_paid: 1
+    }
+
+    expect(readPersistedRewards(slice)).toEqual({})
   })
 })

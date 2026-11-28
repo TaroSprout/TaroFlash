@@ -254,7 +254,7 @@ const studyRewards = await vi.hoisted(async () => {
   return {
     passed: vi.fn(),
     restore: vi.fn(),
-    finish: vi.fn(),
+    snapshot: vi.fn(() => ({ close_call_card_ids: [] })),
     earnings: ref(null),
     options: { current: null }
   }
@@ -266,7 +266,7 @@ vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
     return {
       passed: studyRewards.passed,
       restore: studyRewards.restore,
-      finish: studyRewards.finish,
+      snapshot: studyRewards.snapshot,
       earnings: studyRewards.earnings
     }
   }
@@ -336,7 +336,6 @@ describe('session-controller', () => {
     mockCloseSessionMutate.mockClear()
     studyRewards.passed.mockClear()
     studyRewards.restore.mockClear()
-    studyRewards.finish.mockClear()
     studyRewards.earnings.value = null
     mockToggleRatings.mockClear()
     mockResetToDefaults.mockClear()
@@ -552,10 +551,11 @@ describe('session-controller', () => {
 
       expect(controller.session_earnings.value).toBeNull()
 
-      studyRewards.earnings.value = { base: 2, bonus: 1, balance: 10 }
+      const earnings = { pass_clips: 2, close_calls: 1, hot_streaks: 0, balance: 10, settled: true }
+      studyRewards.earnings.value = earnings
       await nextTick()
 
-      expect(controller.session_earnings.value).toEqual({ base: 2, bonus: 1, balance: 10 })
+      expect(controller.session_earnings.value).toEqual(earnings)
     })
 
     test('reads the session id live', async () => {
@@ -566,12 +566,27 @@ describe('session-controller', () => {
       expect(studyRewards.options.current.session_id()).toBe('sess-restored')
     })
 
-    test('reads the session cards live', () => {
+    test("reads a card's retrievability from its own deck's scheduler", () => {
+      makeController()
+      const get_retrievability = vi.fn(() => 0.42)
+      capturedResolution.current.schedulerFor.mockReturnValue({ get_retrievability })
+      const review = { state: 2 }
+
+      const retrievability = studyRewards.options.current.retrievabilityOf({
+        id: 3,
+        deck_id: 5,
+        review
+      })
+
+      expect(retrievability).toBe(0.42)
+      expect(capturedResolution.current.schedulerFor).toHaveBeenCalledWith(5)
+      expect(get_retrievability).toHaveBeenCalledWith(review, expect.any(Date), false)
+    })
+
+    test('a card with no review has no retrievability', () => {
       makeController()
 
-      cards.value = [{ id: 3, deck_id: 1 }]
-
-      expect(studyRewards.options.current.cards()).toEqual([{ id: 3, deck_id: 1 }])
+      expect(studyRewards.options.current.retrievabilityOf({ id: 3, deck_id: 5 })).toBeUndefined()
     })
 
     test('records the pass before the engine reviews the card', async () => {
@@ -583,24 +598,6 @@ describe('session-controller', () => {
       const [passed_order] = studyRewards.passed.mock.invocationCallOrder
       const [review_order] = mockReviewCard.mock.invocationCallOrder
       expect(passed_order).toBeLessThan(review_order)
-    })
-
-    test('finishes the rewards once on the studying to summary transition', async () => {
-      makeController()
-      restoreSession('sess-fresh', { completed: false })
-
-      capturedEngineDeps.current.onEnded()
-
-      expect(studyRewards.finish).toHaveBeenCalledTimes(1)
-    })
-
-    test('does not finish the rewards on a restore into an already-finished summary', async () => {
-      state.value = 'summary'
-      makeController()
-      restoreSession('sess-restored', { completed: true })
-      await nextTick()
-
-      expect(studyRewards.finish).not.toHaveBeenCalled()
     })
 
     test('reports the reviewed card and its grade to the rewards', async () => {
