@@ -5,15 +5,17 @@ import type { Motion } from '@/utils/motion/types'
 
 gsap.registerPlugin(CustomEase)
 
-const DEAL_HOLD = 0.85
-const DEAL_STAGGER = 0.67
+const DEAL_HOLD = 0.68
+const DEAL_STAGGER = 0.536
 const SETTLE_DURATION = 0.6
 const SETTLE_FADE = 0.3
-const CASH_DROP = 0.44
-const CASH_FADE = 0.28
-const CASH_FADE_DELAY = 0.16
-const CASH_STAGGER = 0.04
-const CASH_HOLD = 0.52
+const DEAL_SETTLE_DURATION = 0.48
+const DEAL_SETTLE_FADE = 0.24
+const CASH_DROP = 0.352
+const CASH_FADE = 0.224
+const CASH_FADE_DELAY = 0.128
+const CASH_STAGGER = 0.032
+const CASH_HOLD = 0.416
 const STACK_SHRINK = 0.06
 const OFFSTAGE_GAP = 40
 const STACK_RISE = 0.55
@@ -56,13 +58,13 @@ export function dealAward(index: number, { count, peek, stage }: AwardStack): Mo
       tl.fromTo(
         el,
         { y: front.y + stage + OFFSTAGE_GAP, scale: front.scale },
-        { ...front, duration: SETTLE_DURATION, ease: SETTLE_EASE },
+        { ...front, duration: DEAL_SETTLE_DURATION, ease: SETTLE_EASE },
         arrive_at
       )
       tl.fromTo(
         el,
         { opacity: 0 },
-        { opacity: 1, duration: SETTLE_FADE, ease: FADE_EASE },
+        { opacity: 1, duration: DEAL_SETTLE_FADE, ease: FADE_EASE },
         arrive_at
       )
       ctx.mark('arrive', arrive_at)
@@ -71,7 +73,7 @@ export function dealAward(index: number, { count, peek, stage }: AwardStack): Mo
         const push_at = DEAL_HOLD + later * DEAL_STAGGER
         const pushed = placeAt(later - index)
 
-        tl.to(el, { ...pushed, duration: SETTLE_DURATION, ease: SETTLE_EASE }, push_at)
+        tl.to(el, { ...pushed, duration: DEAL_SETTLE_DURATION, ease: SETTLE_EASE }, push_at)
       }
     },
     { clearOnComplete: true }
