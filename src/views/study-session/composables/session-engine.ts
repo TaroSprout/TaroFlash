@@ -1,9 +1,7 @@
-import { ref, computed, shallowRef } from 'vue'
+import { ref, computed, shallowRef, readonly } from 'vue'
 import { createEmptyCard, FSRS, Rating, type Grade, type RecordLog } from 'ts-fsrs'
-import { useNoticeStore } from '@/stores/notice-store'
 import { emitSfx } from '@/sfx/bus'
-import { useReviewSaver } from './review-saver'
-import type { SaveReviewVars } from '@/api/reviews'
+import { useReviewLedger } from './review-ledger'
 import type { CardReviewResult } from '@type/study-session'
 
 export type StudyCard = Card & { state: ReviewState }
@@ -33,6 +31,7 @@ type SessionEngineDeps = {
   sessionId: () => string
   /** Called after every state-changing mutation, so the owner can persist. */
   onChange: () => void
+  onEnded: () => void
 }
 
 /**
@@ -41,31 +40,26 @@ type SessionEngineDeps = {
  * per-card scheduling. It knows nothing about decks beyond each card's
  * `deck_id`, which it hands to the injected `schedulerFor` / `startingSideFor` —
  * so a merged multi-deck queue schedules each card against its own deck's pacing.
- *
- * It also coordinates the durable-save lifecycle — in-flight tracking, the
- * summary hold — while the retry mechanics live in `review-saver.ts`.
  */
 export function useSessionEngine({
   schedulerFor,
   startingSideFor,
   orderCards,
   sessionId,
-  onChange
+  onChange,
+  onEnded
 }: SessionEngineDeps) {
-  const notice = useNoticeStore()
-
-  const saver = useReviewSaver()
-
-  /** In-flight background saves the summary waits on; each removes itself once it settles. */
-  const _in_flight = new Set<Promise<void>>()
+  const _ending = ref(false)
 
   const state = ref<SessionState>('loading')
   const current_card_side = ref<'front' | 'back'>('front')
 
   const _raw_cards = shallowRef<Card[]>([])
   const _cards_in_deck = shallowRef<StudyCard[]>([])
-  const active_card = shallowRef<StudyCard | undefined>(undefined)
+  const _active_card_id = shallowRef<number | null>(null)
   const results = shallowRef<CardReviewResult[]>([])
+
+  const ledger = useReviewLedger({ cards: _cards_in_deck, results, onChange })
 
   /**
    * Memoized per card so a `random` deck's rolled side stays stable — otherwise
@@ -74,6 +68,12 @@ export function useSessionEngine({
   const _rolled_sides = new Map<number, 'front' | 'back'>()
 
   const cards = computed(() => _cards_in_deck.value)
+
+  const active_card = computed(() => {
+    if (_active_card_id.value === null) return undefined
+
+    return cards.value.find((c) => c.id === _active_card_id.value)
+  })
 
   /** Counts `pending` through `saved`; a `failed` save drops back out and is re-served later. */
   const reviewed_count = computed(
@@ -125,8 +125,9 @@ export function useSessionEngine({
     const ordered = orderCards(_raw_cards.value)
     _cards_in_deck.value = ordered.map(_setupCard)
 
-    active_card.value = cards.value.find((c) => c.state === 'unreviewed')
-    state.value = active_card.value ? 'cover' : 'summary'
+    _active_card_id.value = _nextUnreviewedId()
+    if (active_card.value) state.value = 'cover'
+    else _enterSummary()
     onChange()
   }
 
@@ -159,8 +160,9 @@ export function useSessionEngine({
       return [{ ..._setupCard(card), state: 'saved' }]
     })
 
-    active_card.value = cards.value.find((c) => c.state === 'unreviewed')
-    state.value = persisted.completed || !active_card.value ? 'summary' : 'cover'
+    _active_card_id.value = _nextUnreviewedId()
+    if (persisted.completed || !active_card.value) _enterSummary()
+    else state.value = 'cover'
     onChange()
   }
 
@@ -189,6 +191,8 @@ export function useSessionEngine({
   }
 
   function flipCurrentCard() {
+    if (_ending.value) return
+
     emitSfx(is_starting_side.value ? 'card.flip-away' : 'card.flip-back')
     current_card_side.value = current_card_side.value === 'front' ? 'back' : 'front'
   }
@@ -198,7 +202,7 @@ export function useSessionEngine({
    * session when none remain. The single advance path shared by review + drop.
    */
   function _advance() {
-    active_card.value = cards.value.find((c) => c.state === 'unreviewed')
+    _active_card_id.value = _nextUnreviewedId()
 
     if (!active_card.value) {
       _finishSession()
@@ -215,8 +219,10 @@ export function useSessionEngine({
    * one the drop/stop paths always hit.
    */
   function _finishSession() {
-    if (_in_flight.size === 0) {
-      state.value = 'summary'
+    _ending.value = true
+
+    if (!ledger.hasInFlight()) {
+      _enterSummary()
       return
     }
 
@@ -229,23 +235,25 @@ export function useSessionEngine({
    * network can't hold the summary open (no spinner is shown during the wait).
    */
   async function _holdForPendingSaves() {
-    await _racePendingSaves(SUMMARY_HOLD_MS)
+    await ledger.settle(SUMMARY_HOLD_MS)
 
-    for (const card of _cards_in_deck.value) {
-      if (card.state === 'pending') _failSave(card.id)
-    }
+    ledger.failPending()
 
-    state.value = 'summary'
+    _enterSummary()
     onChange()
   }
 
-  /** Resolves when every in-flight save settles, or when `timeout` elapses. */
-  function _racePendingSaves(timeout: number): Promise<unknown> {
-    let timer: ReturnType<typeof setTimeout>
-    const timed_out = new Promise((resolve) => (timer = setTimeout(resolve, timeout)))
-    return Promise.race([Promise.allSettled(_in_flight), timed_out]).finally(() =>
-      clearTimeout(timer)
-    )
+  function _enterSummary() {
+    _ending.value = false
+    state.value = 'summary'
+    onEnded()
+  }
+
+  function stop() {
+    if (state.value !== 'studying' || _ending.value) return
+
+    _finishSession()
+    onChange()
   }
 
   /**
@@ -258,7 +266,7 @@ export function useSessionEngine({
     _raw_cards.value = _raw_cards.value.filter((c) => c.id !== card_id)
     _cards_in_deck.value = _cards_in_deck.value.filter((c) => c.id !== card_id)
 
-    if (was_active) _advance()
+    if (was_active && !_ending.value) _advance()
     onChange()
   }
 
@@ -271,13 +279,10 @@ export function useSessionEngine({
     _cards_in_deck.value = _cards_in_deck.value.map((c) =>
       c.id === card_id ? { ...c, ...values } : c
     )
-    if (active_card.value?.id === card_id) {
-      active_card.value = { ...active_card.value, ...values }
-    }
   }
 
   function reviewCard(grade?: Grade) {
-    if (!active_card.value) return
+    if (_ending.value || !active_card.value) return
 
     const card = active_card.value
 
@@ -310,7 +315,7 @@ export function useSessionEngine({
 
     let save_promise: Promise<void> | undefined
     if (card.id && card.deck_id !== undefined) {
-      save_promise = _persistReview(card.id, {
+      save_promise = ledger.persist(card.id, {
         card_id: card.id,
         deck_id: card.deck_id,
         card: item.card,
@@ -334,44 +339,10 @@ export function useSessionEngine({
     results.value = [...rest, result]
   }
 
-  /** Fire the durable save in the background and reconcile the card once it settles. */
-  function _persistReview(card_id: number, vars: SaveReviewVars): Promise<void> {
-    const promise = saver.save(vars).then((outcome) => {
-      if (outcome === 'saved') _confirmSave(card_id)
-      else _failSave(card_id)
-    })
-    _in_flight.add(promise)
-    void promise.finally(() => _in_flight.delete(promise))
-    return promise
-  }
+  function _nextUnreviewedId(): number | null {
+    const next = cards.value.find((c) => c.state === 'unreviewed')
 
-  /** A pending card's save confirmed — mark it durable so persistence keeps it. */
-  function _confirmSave(card_id: number) {
-    const card = _cards_in_deck.value.find((c) => c.id === card_id)
-
-    if (!card || card.state !== 'pending') return
-
-    card.state = 'saved'
-    onChange()
-  }
-
-  /**
-   * A pending card's save was ultimately given up: drop it from the summary
-   * results, mark it `failed` (re-served next session), and surface a
-   * non-blocking notice. Idempotent — a late online-retry that resolves after
-   * the summary already force-failed the card is ignored.
-   */
-  function _failSave(card_id: number) {
-    const card = _cards_in_deck.value.find((c) => c.id === card_id)
-
-    if (!card || card.state !== 'pending') return
-
-    card.state = 'failed'
-    results.value = results.value.filter((r) => r.card_id !== card_id)
-    onChange()
-    notice.error('study-session.review-save-error', {
-      subMessage: 'study-session.review-save-error-sub'
-    })
+    return next?.id ?? null
   }
 
   function _setupCard(card: Card): StudyCard {
@@ -379,27 +350,15 @@ export function useSessionEngine({
     return { ...card, review, state: 'unreviewed' }
   }
 
-  /**
-   * The results that are safe to persist for a resume: only cards whose save
-   * durably confirmed. A pending or failed card is deliberately left out so a
-   * refresh re-serves it as unreviewed instead of rebuilding it as done. Read
-   * fresh (not a computed) because card `state` is mutated in place.
-   */
-  function durableResults(): CardReviewResult[] {
-    const saved_ids = new Set(
-      _cards_in_deck.value.filter((c) => c.state === 'saved').map((c) => c.id)
-    )
-    return results.value.filter((r) => saved_ids.has(r.card_id))
-  }
-
   return {
-    state,
+    state: readonly(state),
+    is_ending: readonly(_ending),
     current_card_side,
     display_side,
     active_card,
     active_card_preview,
     results,
-    durableResults,
+    durableResults: ledger.durableResults,
     cards,
     reviewed_count,
     current_index,
@@ -411,6 +370,7 @@ export function useSessionEngine({
     startSession,
     startingSideForCard,
     flipCurrentCard,
+    stop,
     reviewCard,
     dropCard,
     updateCard

@@ -3,7 +3,8 @@ import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import SimpleRatingButtons from './simple.vue'
 import AdvancedRatingButtons from './advanced.vue'
-import { useInjectedStudySessionController } from '@/views/study-session/composables/session-controller'
+import { useInjectedSessionPrefs } from '@/views/study-session/composables/session-prefs'
+import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
 
 const emit = defineEmits<{
   (e: 'started'): void
@@ -11,8 +12,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const { display_side, show_all_ratings, show_rating_buttons, loading, flingActiveCard } =
-  useInjectedStudySessionController()
+const { show_all_ratings, show_rating_buttons } = useInjectedSessionPrefs()
+const { display_side, loading, flingActiveCard } = useInjectedSessionStudy()
 </script>
 
 <template>

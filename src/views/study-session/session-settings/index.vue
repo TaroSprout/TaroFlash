@@ -8,7 +8,7 @@ import UiToggle from '@/components/ui-kit/toggle.vue'
 import UiOptionGroup from '@/components/ui-kit/option-group.vue'
 import { useMatchMedia } from '@/platform/media-query'
 import { useColumnWidth } from '@/layout-context'
-import { useInjectedStudySessionController } from '../composables/session-controller'
+import { useInjectedSessionPrefs } from '@/views/study-session/composables/session-prefs'
 
 type RatingsMode = 'simple' | 'advanced'
 
@@ -20,7 +20,7 @@ const {
   show_button_preview,
   show_card_preview,
   multi_deck_ordering
-} = useInjectedStudySessionController()
+} = useInjectedSessionPrefs()
 
 const is_coarse = useMatchMedia('coarse')
 const is_roomy = useColumnWidth('dialog').atLeast('--column-dialog-md')

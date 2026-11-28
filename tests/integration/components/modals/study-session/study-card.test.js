@@ -20,9 +20,9 @@ const { mockRegisterActiveCard, mockUnregisterActiveCard } = vi.hoisted(() => ({
   mockUnregisterActiveCard: vi.fn()
 }))
 
-vi.mock('@/views/study-session/composables/session-controller', async (importOriginal) => ({
+vi.mock('@/views/study-session/composables/session-study', async (importOriginal) => ({
   ...(await importOriginal()),
-  useInjectedStudySessionController: () => ({
+  useInjectedSessionStudy: () => ({
     registerActiveCard: mockRegisterActiveCard,
     unregisterActiveCard: mockUnregisterActiveCard
   })
@@ -1215,7 +1215,7 @@ describe('StudyCard', () => {
 
   // ── controller registration ────────────────────────────────────────────────
 
-  test('registers a handle with the controller on mount, exposing fling and el', async () => {
+  test('registers a handle with the study context on mount, exposing fling and el', async () => {
     mountStudyCard({ side: 'back' })
     await flushPromises()
 
@@ -1225,7 +1225,7 @@ describe('StudyCard', () => {
     expect(typeof handle.el).toBe('function')
   })
 
-  test('unregisters the same handle instance from the controller on unmount', async () => {
+  test('unregisters the same handle instance from the study context on unmount', async () => {
     const scoped = mountStudyCard({ side: 'back' })
     await flushPromises()
 

@@ -7,7 +7,8 @@ import UiDropdownButton, {
   type DropdownOption
 } from '@/components/ui-kit/dropdown-button/index.vue'
 import { useDeckResolution } from '@/views/study-session/deck-resolution'
-import { useInjectedStudySessionController } from '@/views/study-session/composables/session-controller'
+import { useInjectedSessionNavigator } from '@/views/study-session/composables/session-navigator'
+import { useInjectedSummarySelection } from '@/views/study-session/composables/summary-selection'
 import { usePressHold } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import type { StudyCard } from '@/views/study-session/composables/session-engine'
@@ -18,13 +19,8 @@ const { card } = defineProps<SummaryCardProps>()
 
 const { t } = useI18n()
 const { appearanceFor } = useDeckResolution()
-const {
-  summary_selection,
-  startSummaryEdit,
-  onDeleteSummaryCard,
-  onMoveSummaryCard,
-  onSelectSummaryCard
-} = useInjectedStudySessionController()
+const { is_selecting, startSummaryEdit } = useInjectedSessionNavigator()
+const { selection, onDeleteCard, onMoveCard, onSelectCard } = useInjectedSummarySelection()
 
 const side = ref<'front' | 'back'>('front')
 const is_hovering = ref(false)
@@ -32,8 +28,7 @@ const dropdown = useTemplateRef<InstanceType<typeof UiDropdownButton>>('dropdown
 const options_hold = usePressHold()
 
 const appearance = computed(() => appearanceFor(card.deck_id))
-const is_selecting = computed(() => summary_selection.is_selecting.value)
-const selected = computed(() => summary_selection.isCardSelected(card.id))
+const selected = computed(() => selection.isCardSelected(card.id))
 
 const menu_options = computed<DropdownOption[]>(() => [
   { label: t('session-summary.item-options.select'), value: 'select', icon: 'data-check' },
@@ -44,13 +39,13 @@ const menu_options = computed<DropdownOption[]>(() => [
 
 function onMenuSelect(option: DropdownOption) {
   if (option.value === 'select') {
-    onSelectSummaryCard(card.id)
+    onSelectCard(card.id)
   } else if (option.value === 'move') {
-    onMoveSummaryCard(card.id)
+    onMoveCard(card.id)
   } else if (option.value === 'edit') {
     startSummaryEdit(card.id)
   } else if (option.value === 'delete') {
-    onDeleteSummaryCard(card.id)
+    onDeleteCard(card.id)
   }
 }
 
@@ -63,7 +58,7 @@ function onPointerdown(event: PointerEvent) {
 
 function onCardClick() {
   if (is_selecting.value) {
-    onSelectSummaryCard(card.id)
+    onSelectCard(card.id)
     return
   }
 

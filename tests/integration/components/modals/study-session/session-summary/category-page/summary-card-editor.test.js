@@ -16,11 +16,11 @@ const { mockRegisterSummaryEditor, mockUnregisterSummaryEditor } = vi.hoisted(()
   mockUnregisterSummaryEditor: vi.fn()
 }))
 
-vi.mock('@/views/study-session/composables/session-controller', async (importOriginal) => ({
+vi.mock('@/views/study-session/composables/summary-selection', async (importOriginal) => ({
   ...(await importOriginal()),
-  useInjectedStudySessionController: () => ({
-    registerSummaryEditor: mockRegisterSummaryEditor,
-    unregisterSummaryEditor: mockUnregisterSummaryEditor
+  useInjectedSummarySelection: () => ({
+    registerEditor: mockRegisterSummaryEditor,
+    unregisterEditor: mockUnregisterSummaryEditor
   })
 }))
 
@@ -117,14 +117,14 @@ describe('SummaryCardEditor', () => {
 
   // ── controller registration ────────────────────────────────────────────────
 
-  test('registers a handle with the controller on mount, exposing flip', () => {
+  test('registers a handle with the summary selection on mount, exposing flip', () => {
     mountEditor()
 
     expect(mockRegisterSummaryEditor).toHaveBeenCalledOnce()
     expect(typeof mockRegisterSummaryEditor.mock.calls[0][0].flip).toBe('function')
   })
 
-  test('unregisters the same handle instance from the controller on unmount', () => {
+  test('unregisters the same handle instance from the summary selection on unmount', () => {
     const wrapper = mountEditor()
     const handle = mockRegisterSummaryEditor.mock.calls[0][0]
 

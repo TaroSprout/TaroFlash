@@ -174,5 +174,15 @@ describe('useSessionPersistence', () => {
         completed: true
       })
     })
+
+    test('recovers the rewards before the engine restores, so a restore that ends the session finishes on recovered passes', () => {
+      const persistence = setup()
+
+      persistence.onRestore(['raw-card'], makePersisted())
+
+      const [restore_order] = rewards.restore.mock.invocationCallOrder
+      const [engine_order] = engine.restoreCards.mock.invocationCallOrder
+      expect(restore_order).toBeLessThan(engine_order)
+    })
   })
 })

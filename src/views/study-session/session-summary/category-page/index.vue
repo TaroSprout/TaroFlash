@@ -6,7 +6,8 @@ import CategorySection from './category-section.vue'
 import SummaryCardEditor from './summary-card-editor.vue'
 import { aggregateSession, type SummaryCategory } from '../aggregate'
 import { useDeckResolution } from '@/views/study-session/deck-resolution'
-import { useInjectedStudySessionController } from '@/views/study-session/composables/session-controller'
+import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
+import { useInjectedSummarySelection } from '@/views/study-session/composables/summary-selection'
 import type { StudyCard } from '@/views/study-session/composables/session-engine'
 import type { CardReviewResult } from '@type/study-session'
 
@@ -25,7 +26,8 @@ const { results, category } = defineProps<CategoryPageProps>()
 
 const { t } = useI18n()
 const { thresholdFor } = useDeckResolution()
-const { cards, summary_editing_card, onSummaryEditUpdate } = useInjectedStudySessionController()
+const { cards } = useInjectedSessionStudy()
+const { editing_card, onEditUpdate } = useInjectedSummarySelection()
 
 const summary = computed(() => aggregateSession(results, thresholdFor))
 
@@ -62,11 +64,7 @@ function resolve(group: CardReviewResult[]): StudyCard[] {
 
 <template>
   <dialog-card-body data-testid="session-summary-category" overflow_bleed class="h-full w-full">
-    <summary-card-editor
-      v-if="summary_editing_card"
-      :card="summary_editing_card"
-      @update="onSummaryEditUpdate"
-    />
+    <summary-card-editor v-if="editing_card" :card="editing_card" @update="onEditUpdate" />
 
     <div v-else data-testid="session-summary-category__content" class="flex flex-col gap-6">
       <p

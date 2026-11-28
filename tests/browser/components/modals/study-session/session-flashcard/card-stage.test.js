@@ -7,8 +7,6 @@ import { PrimedGradeKey } from '@/views/study-session/session-studying/card/prim
 import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
-// card-stage.vue no longer takes props or emits events — it self-injects the
-// full controller + deck resolution + primed-grade context.
 
 const {
   loading,
@@ -57,18 +55,23 @@ const {
   mockOnEditUpdate: vi.fn()
 }))
 
-vi.mock('@/views/study-session/composables/session-controller', () => ({
-  useInjectedStudySessionController: () => ({
+vi.mock('@/views/study-session/composables/session-navigator', () => ({
+  useInjectedSessionNavigator: () => ({ editing })
+}))
+
+vi.mock('@/views/study-session/composables/session-prefs', () => ({
+  useInjectedSessionPrefs: () => ({ show_all_ratings, show_card_preview })
+}))
+
+vi.mock('@/views/study-session/composables/session-study', () => ({
+  useInjectedSessionStudy: () => ({
     loading,
-    editing,
     active_card,
     rating_times,
     display_side,
     next_card,
     next_card_side,
     preview_style,
-    show_all_ratings,
-    show_card_preview,
     startSession: mockStartSession,
     flipCurrentCard: mockFlipCurrentCard,
     onCardReviewed: mockOnCardReviewed,
@@ -297,7 +300,7 @@ describe('CardStage', () => {
 
   // ── event delegation straight to the injected controller ─────
 
-  test('study-card @started delegates to controller.startSession', () => {
+  test('study-card @started delegates to study.startSession', () => {
     const wrapper = mountCardStage({ loading: false, active_card: makeCard() })
 
     wrapper.findComponent(StudyCardStub).vm.$emit('started')
@@ -305,7 +308,7 @@ describe('CardStage', () => {
     expect(mockStartSession).toHaveBeenCalledOnce()
   })
 
-  test('study-card @side-changed delegates to controller.flipCurrentCard', () => {
+  test('study-card @side-changed delegates to study.flipCurrentCard', () => {
     const wrapper = mountCardStage({ loading: false, active_card: makeCard() })
 
     wrapper.findComponent(StudyCardStub).vm.$emit('side-changed')
@@ -313,7 +316,7 @@ describe('CardStage', () => {
     expect(mockFlipCurrentCard).toHaveBeenCalledOnce()
   })
 
-  test('study-card @reviewed delegates to controller.onCardReviewed with the grade', async () => {
+  test('study-card @reviewed delegates to study.onCardReviewed with the grade', async () => {
     const wrapper = mountCardStage({ loading: false, active_card: makeCard() })
     const { Rating } = await import('ts-fsrs')
 
@@ -322,7 +325,7 @@ describe('CardStage', () => {
     expect(mockOnCardReviewed).toHaveBeenCalledWith(Rating.Good)
   })
 
-  test('study-card @drag-progress delegates to controller.onDragProgress', () => {
+  test('study-card @drag-progress delegates to study.onDragProgress', () => {
     const wrapper = mountCardStage({ loading: false, active_card: makeCard() })
 
     wrapper.findComponent(StudyCardStub).vm.$emit('drag-progress', 0.5, 0)
@@ -349,7 +352,7 @@ describe('CardStage', () => {
     expect(primed.value).toBe(3)
   })
 
-  test('forwards show_all_ratings from the controller to study-card', () => {
+  test('forwards show_all_ratings from the prefs to study-card', () => {
     const wrapper = mountCardStage({
       loading: false,
       active_card: makeCard(),
@@ -359,7 +362,7 @@ describe('CardStage', () => {
     expect(wrapper.findComponent(StudyCardStub).props('show_all_ratings')).toBe(true)
   })
 
-  test('preview card @flip-complete delegates to controller.onNextCardFlipped', () => {
+  test('preview card @flip-complete delegates to study.onNextCardFlipped', () => {
     const wrapper = mountCardStage({
       loading: false,
       active_card: makeCard(1),
@@ -373,7 +376,7 @@ describe('CardStage', () => {
 
   // ── edit-update forwarding ─────────────────────────────────────────────────
 
-  test('study-card-edit @update delegates to controller.onEditUpdate', () => {
+  test('study-card-edit @update delegates to study.onEditUpdate', () => {
     const wrapper = mountCardStage({ loading: false, editing: true, active_card: makeCard() })
 
     wrapper.findComponent(StudyCardEditStub).vm.$emit('update', 'front', 'new text')

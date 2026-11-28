@@ -1,8 +1,15 @@
-import { computed, watch, type Ref } from 'vue'
-import { emitSfx } from '@/sfx/bus'
-import { useCardSelection } from '@/composables/card'
+import {
+  computed,
+  inject,
+  provide,
+  toValue,
+  type InjectionKey,
+  type MaybeRefOrGetter,
+  type Ref
+} from 'vue'
 import { useSummaryCardEdit } from './summary-card-edit'
 import { useSummaryCardActions } from './summary-card-actions'
+import { useSummarySelectMode } from './summary-select-mode'
 import { aggregateSession, type SummaryCategory } from '../session-summary/aggregate'
 import type { StudyCard } from './session-engine'
 import type { CardReviewResult } from '@type/study-session'
@@ -10,12 +17,21 @@ import type { CardReviewResult } from '@type/study-session'
 type UseSummarySelectionOptions = {
   cards: Ref<StudyCard[]>
   results: Ref<CardReviewResult[]>
-  category: Ref<SummaryCategory | null>
+  category: MaybeRefOrGetter<SummaryCategory | null>
+  is_selecting: MaybeRefOrGetter<boolean>
+  editing_card_id: MaybeRefOrGetter<number | null>
   thresholdFor: (deck_id?: number) => number
   updateCard: (card_id: number, values: Partial<Card>) => void
   dropCard: (card_id: number) => void
+  openCategory: (category: SummaryCategory) => void
+  enterSelection: () => void
+  exitSelection: () => void
   closeCategory: () => void
 }
+
+export type SummarySelection = ReturnType<typeof useSummarySelection>
+
+const SummarySelectionKey: InjectionKey<SummarySelection> = Symbol('study-session.summary')
 
 /**
  * Multi-select + per-card destructive actions for a session-summary category
@@ -29,9 +45,14 @@ export function useSummarySelection({
   cards,
   results,
   category,
+  is_selecting,
+  editing_card_id,
   thresholdFor,
   updateCard,
   dropCard,
+  openCategory,
+  enterSelection,
+  exitSelection,
   closeCategory
 }: UseSummarySelectionOptions) {
   /**
@@ -40,10 +61,16 @@ export function useSummarySelection({
    * there too, no separate refetch.
    */
   const category_cards = computed<StudyCard[]>(() => {
-    const cat = category.value
+    const cat = toValue(category)
 
-    if (!cat) return []
+    return cat ? cardsIn(cat) : []
+  })
 
+  const { selection, selectAll, selectedCards, onSelectCard, toggleSelecting } =
+    useSummarySelectMode({ category_cards, is_selecting, enterSelection, exitSelection })
+  const edit = useSummaryCardEdit(cards, editing_card_id, updateCard)
+
+  function cardsIn(cat: SummaryCategory): StudyCard[] {
     const summary = aggregateSession(results.value, thresholdFor)
     const group_results =
       cat === 'correct' ? [...summary.groups.correct, ...summary.incorrect] : summary.groups[cat]
@@ -53,38 +80,22 @@ export function useSummarySelection({
       const card = by_id.get(result.card_id)
       return card ? [card] : []
     })
-  })
+  }
 
-  const selection = useCardSelection(() => category_cards.value.length)
-  const edit = useSummaryCardEdit(cards, updateCard)
+  function onOpenCategory(next: SummaryCategory) {
+    if (cardsIn(next).length === 0) return
+
+    openCategory(next)
+  }
 
   function onRemoved(card_id: number) {
     selection.deselectCard(card_id)
     dropCard(card_id)
+
+    if (toValue(category) && category_cards.value.length === 0) closeCategory()
   }
 
   const { deleteCards, moveCards } = useSummaryCardActions({ onRemoved })
-
-  /** Positive select-all: every currently loaded card id — no except_ids concept. */
-  function selectAll() {
-    selection.selected_card_ids.value = category_cards.value.map((card) => card.id)
-  }
-
-  function selectedCards(): StudyCard[] {
-    return selection.filterSelected(category_cards.value) as StudyCard[]
-  }
-
-  /**
-   * Toggle-select `id` (when given) and enter selection mode; plays the
-   * standard select sfx. The single seam for every selection entry point —
-   * the card tap and the item-options "select" action — mirrors deck-view's
-   * `actions.ts` `onSelectCard`.
-   */
-  function onSelectCard(id?: number) {
-    if (id !== undefined) selection.toggleSelectCard(id)
-    selection.enterSelection()
-    emitSfx('ui.select')
-  }
 
   async function onDeleteSelected() {
     await deleteCards(selectedCards())
@@ -104,30 +115,34 @@ export function useSummarySelection({
     if (card) await moveCards([card])
   }
 
-  // Leaving a category page drops back to the calm, read-only summary.
-  watch(category, () => {
-    selection.exitSelection()
-    edit.stop()
-  })
-
-  // The last card leaving a category has nothing left to show — fall back to the summary.
-  watch(category_cards, (list) => {
-    if (category.value && list.length === 0) closeCategory()
-  })
-
   return {
     category_cards,
     selection,
     editing_card: edit.editing_card,
     edit_saving: edit.saving,
-    startEdit: edit.start,
-    stopEdit: edit.stop,
     onEditUpdate: edit.update,
+    registerEditor: edit.registerEditor,
+    unregisterEditor: edit.unregisterEditor,
+    flipEditor: edit.flipEditor,
     selectAll,
     onDeleteSelected,
     onMoveSelected,
     onDeleteCard,
     onMoveCard,
-    onSelectCard
+    onSelectCard,
+    onOpenCategory,
+    toggleSelecting
   }
+}
+
+export function provideSummarySelection(summary: SummarySelection) {
+  provide(SummarySelectionKey, summary)
+}
+
+export function useInjectedSummarySelection(): SummarySelection {
+  const summary = inject(SummarySelectionKey)
+
+  if (!summary) throw new Error('No SummarySelection provided above this component')
+
+  return summary
 }

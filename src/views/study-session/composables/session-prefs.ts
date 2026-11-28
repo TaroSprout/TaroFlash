@@ -1,4 +1,4 @@
-import { computed, reactive, watch } from 'vue'
+import { computed, inject, provide, reactive, watch, type InjectionKey } from 'vue'
 import { useMemberStore } from '@/stores/member'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useUpsertMemberMutation } from '@/api/members'
@@ -11,8 +11,12 @@ import {
 
 type StudyPrefs = ResolvedMemberPreferences['study']
 
+export type SessionPrefs = ReturnType<typeof useSessionPrefs>
+
 const PERSIST_DELAY = 400
 const PERSIST_KEY = 'session-prefs-persist'
+
+const SessionPrefsKey: InjectionKey<SessionPrefs> = Symbol('study-session.prefs')
 
 /**
  * Member-wide study-session preferences, behind a thin persistence seam. All
@@ -125,4 +129,16 @@ export function useSessionPrefs() {
     toggleRatings,
     resetToDefaults
   }
+}
+
+export function provideSessionPrefs(prefs: SessionPrefs) {
+  provide(SessionPrefsKey, prefs)
+}
+
+export function useInjectedSessionPrefs(): SessionPrefs {
+  const prefs = inject(SessionPrefsKey)
+
+  if (!prefs) throw new Error('No SessionPrefs provided above this component')
+
+  return prefs
 }

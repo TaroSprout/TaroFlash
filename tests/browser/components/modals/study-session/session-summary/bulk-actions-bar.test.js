@@ -7,39 +7,35 @@ import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
-const { capturedController } = vi.hoisted(() => ({ capturedController: { current: null } }))
+const { capturedSummary } = vi.hoisted(() => ({ capturedSummary: { current: null } }))
 
-vi.mock('@/views/study-session/composables/session-controller', () => ({
-  useInjectedStudySessionController: () => capturedController.current
+vi.mock('@/views/study-session/composables/summary-selection', () => ({
+  useInjectedSummarySelection: () => capturedSummary.current
 }))
 
-function makeController({
-  is_selecting = true,
-  selected_count = 0,
-  all_cards_selected = false
-} = {}) {
+function makeSummary({ is_selecting = true, selected_count = 0, all_cards_selected = false } = {}) {
   return {
-    summary_selection: {
+    selection: {
       is_selecting: ref(is_selecting),
       selected_count: ref(selected_count),
       all_cards_selected: ref(all_cards_selected),
       exitSelection: vi.fn(),
       clearSelectedCards: vi.fn()
     },
-    selectAllSummaryCards: vi.fn(),
-    onDeleteSummarySelected: vi.fn(),
-    onMoveSummarySelected: vi.fn()
+    selectAll: vi.fn(),
+    onDeleteSelected: vi.fn(),
+    onMoveSelected: vi.fn()
   }
 }
 
 const mounted_wrappers = []
 
-function mountBar(controller) {
-  const ctrl = controller ?? makeController()
-  capturedController.current = ctrl
+function mountBar(summary) {
+  const ctx = summary ?? makeSummary()
+  capturedSummary.current = ctx
   const wrapper = mount(BulkActionsBar)
   mounted_wrappers.push(wrapper)
-  return { wrapper, controller: ctrl }
+  return { wrapper, summary: ctx }
 }
 
 function hover(el) {
@@ -50,7 +46,7 @@ beforeEach(mountOverlayLayers)
 
 describe('BulkActionsBar (session-summary/bulk-actions-bar.vue)', () => {
   beforeEach(() => {
-    capturedController.current = null
+    capturedSummary.current = null
   })
 
   // A hovered icon-only button Teleports its tooltip label to document.body —
@@ -84,23 +80,23 @@ describe('BulkActionsBar (session-summary/bulk-actions-bar.vue)', () => {
   // ── Select all / deselect all ────────────────────────────────────────────
 
   test('pressing select-all calls selectAllSummaryCards when not everything is selected', async () => {
-    const { wrapper, controller } = mountBar(makeController({ all_cards_selected: false }))
+    const { wrapper, summary } = mountBar(makeSummary({ all_cards_selected: false }))
     await wrapper.find('[data-testid="session-summary__bulk-actions-select-all"]').trigger('click')
 
-    expect(controller.selectAllSummaryCards).toHaveBeenCalledOnce()
-    expect(controller.summary_selection.clearSelectedCards).not.toHaveBeenCalled()
+    expect(summary.selectAll).toHaveBeenCalledOnce()
+    expect(summary.selection.clearSelectedCards).not.toHaveBeenCalled()
   })
 
   test('pressing select-all calls clearSelectedCards when everything is already selected', async () => {
-    const { wrapper, controller } = mountBar(makeController({ all_cards_selected: true }))
+    const { wrapper, summary } = mountBar(makeSummary({ all_cards_selected: true }))
     await wrapper.find('[data-testid="session-summary__bulk-actions-select-all"]').trigger('click')
 
-    expect(controller.summary_selection.clearSelectedCards).toHaveBeenCalledOnce()
-    expect(controller.selectAllSummaryCards).not.toHaveBeenCalled()
+    expect(summary.selection.clearSelectedCards).toHaveBeenCalledOnce()
+    expect(summary.selectAll).not.toHaveBeenCalled()
   })
 
   test('select-all shows the "Deselect all" tooltip label once everything is selected', async () => {
-    const { wrapper } = mountBar(makeController({ all_cards_selected: true }))
+    const { wrapper } = mountBar(makeSummary({ all_cards_selected: true }))
     const button = wrapper.find('[data-testid="session-summary__bulk-actions-select-all"]')
     hover(button.element)
     await nextTick()
@@ -112,7 +108,7 @@ describe('BulkActionsBar (session-summary/bulk-actions-bar.vue)', () => {
   // ── Move / Delete: disabled until something is selected ────
 
   test('move and delete are disabled when nothing is selected', () => {
-    const { wrapper } = mountBar(makeController({ selected_count: 0 }))
+    const { wrapper } = mountBar(makeSummary({ selected_count: 0 }))
 
     expect(
       wrapper.find('[data-testid="session-summary__bulk-actions-move"]').attributes('aria-disabled')
@@ -125,7 +121,7 @@ describe('BulkActionsBar (session-summary/bulk-actions-bar.vue)', () => {
   })
 
   test('move and delete are enabled once something is selected', () => {
-    const { wrapper } = mountBar(makeController({ selected_count: 1 }))
+    const { wrapper } = mountBar(makeSummary({ selected_count: 1 }))
 
     expect(
       wrapper.find('[data-testid="session-summary__bulk-actions-move"]').attributes('aria-disabled')
@@ -138,14 +134,14 @@ describe('BulkActionsBar (session-summary/bulk-actions-bar.vue)', () => {
   })
 
   test('pressing move calls onMoveSummarySelected', async () => {
-    const { wrapper, controller } = mountBar(makeController({ selected_count: 1 }))
+    const { wrapper, summary } = mountBar(makeSummary({ selected_count: 1 }))
     await wrapper.find('[data-testid="session-summary__bulk-actions-move"]').trigger('click')
-    expect(controller.onMoveSummarySelected).toHaveBeenCalledOnce()
+    expect(summary.onMoveSelected).toHaveBeenCalledOnce()
   })
 
   test('pressing delete calls onDeleteSummarySelected', async () => {
-    const { wrapper, controller } = mountBar(makeController({ selected_count: 1 }))
+    const { wrapper, summary } = mountBar(makeSummary({ selected_count: 1 }))
     await wrapper.find('[data-testid="session-summary__bulk-actions-delete"]').trigger('click')
-    expect(controller.onDeleteSummarySelected).toHaveBeenCalledOnce()
+    expect(summary.onDeleteSelected).toHaveBeenCalledOnce()
   })
 })

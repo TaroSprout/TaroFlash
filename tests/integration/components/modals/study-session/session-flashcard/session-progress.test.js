@@ -4,9 +4,6 @@ import { defineComponent, h } from 'vue'
 import SessionProgress from '@/views/study-session/session-studying/session-progress.vue'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
-// session-progress.vue no longer takes editing/saving/is_cover/reviewed/total
-// as props — it reads editing/saving/is_cover/current_index/cards off the
-// injected StudySessionController; `total` is derived locally from cards.length.
 
 const { editing, saving, is_cover, current_index, cards } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
@@ -19,8 +16,12 @@ const { editing, saving, is_cover, current_index, cards } = await vi.hoisted(asy
   }
 })
 
-vi.mock('@/views/study-session/composables/session-controller', () => ({
-  useInjectedStudySessionController: () => ({ editing, saving, is_cover, current_index, cards })
+vi.mock('@/views/study-session/composables/session-navigator', () => ({
+  useInjectedSessionNavigator: () => ({ editing })
+}))
+
+vi.mock('@/views/study-session/composables/session-study', () => ({
+  useInjectedSessionStudy: () => ({ saving, is_cover, current_index, cards })
 }))
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────

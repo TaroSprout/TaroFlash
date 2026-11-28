@@ -1,4 +1,4 @@
-import { ref, watch, type MaybeRefOrGetter, type Ref } from 'vue'
+import { ref, type MaybeRefOrGetter, type Ref } from 'vue'
 import { useCardMutations } from '@/composables/card'
 import { useNoticeStore } from '@/stores/notice-store'
 import type { StudyCard } from './session-engine'
@@ -19,19 +19,8 @@ export function useCardEdit(
   updateCard: (card_id: number, values: Partial<Card>) => void
 ) {
   const notice = useNoticeStore()
-  const editing = ref(false)
   const saving = ref(false)
   const mutations = useCardMutations(deck_id)
-
-  function start() {
-    if (!active_card.value) return
-
-    editing.value = true
-  }
-
-  function stop() {
-    editing.value = false
-  }
 
   async function update(side: 'front' | 'back', text: string) {
     const card = active_card.value
@@ -50,12 +39,5 @@ export function useCardEdit(
     }
   }
 
-  watch(
-    () => active_card.value?.id,
-    () => {
-      editing.value = false
-    }
-  )
-
-  return { editing, saving, start, stop, update }
+  return { saving, update }
 }

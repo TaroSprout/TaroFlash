@@ -1,71 +1,47 @@
-import { computed, inject, provide, ref, shallowRef, watch, type InjectionKey } from 'vue'
 import { type Grade } from 'ts-fsrs'
 import { useSessionEngine } from './session-engine'
 import { useCardPreview } from './card-preview'
 import { useCardEdit } from './card-edit'
 import { useActiveCardActions } from './card-actions'
 import { useSessionCards } from './session-cards'
-import { useSessionPrefs } from './session-prefs'
+import { provideSessionPrefs, useSessionPrefs } from './session-prefs'
 import { useRatingTimes } from './rating-times'
-import { useSummarySelection } from './summary-selection'
+import { provideSummarySelection, useSummarySelection } from './summary-selection'
+import { provideSessionNavigator, useSessionNavigator } from './session-navigator'
+import { provideSessionStudy, useActiveCardHandle } from './session-study'
 import { buildDeckResolution, provideDeckResolution } from '../deck-resolution'
 import { useFlushDeckReviews, useCloseStudySessionMutation } from '@/api/reviews'
 import { useStudyRewards } from './use-study-rewards'
 import { useSessionPersistence } from './use-session-persistence'
-import type { SummaryCategory } from '../session-summary/aggregate'
-
-export type StudySessionController = ReturnType<typeof useStudySessionController>
-
-/** The mounted study card's imperative surface: fling it off-screen, and read its element. */
-type ActiveCardHandle = {
-  fling: (grade: Grade) => void
-  el: () => HTMLElement | undefined
-}
-
-/** The mounted summary card editor's imperative surface: flip the card being edited. */
-type SummaryEditorHandle = {
-  flip: () => void
-}
-
-const StudySessionControllerKey: InjectionKey<StudySessionController> = Symbol(
-  'study-session.controller'
-)
 
 type UseStudySessionControllerOptions = {
   deck_ids: number[]
   onClosed: () => void
 }
 
-/**
- * The session's composition root: wires the deck resolution, the deck-blind
- * engine, card edit/preview/actions, review flushing, and the prefs seam, then
- * provides the whole thing to the subtree. Called once by the modal root
- * (`study-session/index.vue`); the header and the studying view read the same
- * instance via inject rather than duplicating it.
- */
 export function provideStudySessionController(options: UseStudySessionControllerOptions) {
-  const controller = useStudySessionController(options)
-  provide(StudySessionControllerKey, controller)
-  return controller
-}
+  const session = useStudySessionController(options)
 
-export function useInjectedStudySessionController(): StudySessionController {
-  const controller = inject(StudySessionControllerKey)
+  provideSessionNavigator(session.navigator)
+  provideSessionStudy(session.study)
+  provideSummarySelection(session.summary)
+  provideSessionPrefs(session.prefs)
 
-  if (!controller) throw new Error('No StudySessionController provided above this component')
-
-  return controller
+  return session
 }
 
 function useStudySessionController({ deck_ids, onClosed }: UseStudySessionControllerOptions) {
   const flushDeckReviews = useFlushDeckReviews()
   const closeSession = useCloseStudySessionMutation()
 
-  const study_rewards = useStudyRewards({ session_id: () => persistence.session_id.value })
+  const study_rewards = useStudyRewards({
+    session_id: () => persistence.session_id.value,
+    cards: () => engine.cards.value
+  })
 
   const resolution = buildDeckResolution(
     () => sessionDecks.value,
-    () => multi_deck_ordering.value
+    () => prefs.multi_deck_ordering.value
   )
   provideDeckResolution(resolution)
 
@@ -74,7 +50,8 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     startingSideFor: resolution.startingSideFor,
     orderCards: resolution.orderCards,
     sessionId: () => persistence.session_id.value,
-    onChange: () => persistence.persist()
+    onChange: () => persistence.persist(),
+    onEnded: onSessionEnded
   })
 
   const persistence = useSessionPersistence({ deck_ids, engine, study_rewards })
@@ -82,13 +59,11 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const { next_card_side, preview_style, onDragProgress, onNextCardFlipped, awaitFlip } =
     useCardPreview(engine.next_card)
 
-  const {
-    editing,
-    saving,
-    start: startEdit,
-    stop: stopEdit,
-    update: onEditUpdate
-  } = useCardEdit(engine.active_card, () => engine.active_card.value?.deck_id, engine.updateCard)
+  const { saving, update: onEditUpdate } = useCardEdit(
+    engine.active_card,
+    () => engine.active_card.value?.deck_id,
+    engine.updateCard
+  )
 
   const { onMove, onDelete } = useActiveCardActions({
     active_card: engine.active_card,
@@ -103,210 +78,100 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     onMissingDeck: onClosed
   })
 
-  const {
-    show_all_ratings,
-    show_rating_buttons,
-    show_button_preview,
-    show_card_preview,
-    multi_deck_ordering,
-    is_default: prefs_are_default,
-    toggleRatings,
-    resetToDefaults
-  } = useSessionPrefs()
+  const prefs = useSessionPrefs()
 
-  const active_page = ref<'settings' | null>(null)
-  const summary_stage = ref<'payout' | 'stats'>('payout')
-  const summary_category = ref<SummaryCategory | null>(null)
+  const nav = useSessionNavigator({
+    state: engine.state,
+    active_card_id: () => engine.active_card.value?.id,
+    loading,
+    reviewed_count: engine.reviewed_count,
+    stop: engine.stop,
+    exit: onClosed
+  })
 
-  const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
-  const summary_editor_handle = shallowRef<SummaryEditorHandle | null>(null)
+  const active_card_handle = useActiveCardHandle()
 
   const rating_times = useRatingTimes(() => engine.active_card_preview.value)
 
-  const can_edit = computed(() => !loading.value && !editing.value && !engine.is_cover.value)
-
-  /** Open the in-pager settings page (reachable only mid-study). */
-  function openSettings() {
-    active_page.value = 'settings'
-  }
-
-  /** Return from the settings page to studying. */
-  function closeSettings() {
-    active_page.value = null
-  }
-
-  function showSummaryStage(stage: 'payout' | 'stats') {
-    summary_stage.value = stage
-  }
-
-  /** Open the summary's per-category card page (reachable only from the summary). */
-  function openSummaryCategory(category: SummaryCategory) {
-    summary_category.value = category
-  }
-
-  /** Return from a category page to the summary's stats list. */
-  function closeSummaryCategory() {
-    summary_category.value = null
-  }
-
-  const {
-    category_cards: summary_category_cards,
-    selection: summary_selection,
-    editing_card: summary_editing_card,
-    edit_saving: summary_edit_saving,
-    startEdit: startSummaryEdit,
-    stopEdit: stopSummaryEdit,
-    onEditUpdate: onSummaryEditUpdate,
-    selectAll: selectAllSummaryCards,
-    onDeleteSelected: onDeleteSummarySelected,
-    onMoveSelected: onMoveSummarySelected,
-    onDeleteCard: onDeleteSummaryCard,
-    onMoveCard: onMoveSummaryCard,
-    onSelectCard: onSelectSummaryCard
-  } = useSummarySelection({
+  const summary = useSummarySelection({
     cards: engine.cards,
     results: engine.results,
-    category: summary_category,
+    category: nav.open_category,
+    is_selecting: nav.is_selecting,
+    editing_card_id: nav.summary_editing_card_id,
     thresholdFor: resolution.thresholdFor,
     updateCard: engine.updateCard,
     dropCard: engine.dropCard,
-    closeCategory: closeSummaryCategory
+    openCategory: nav.openCategory,
+    enterSelection: nav.enterSelection,
+    exitSelection: nav.exitSelection,
+    closeCategory: nav.closeCategory
   })
 
-  /** Shell close button + modal backdrop / esc handler. */
-  function requestClose() {
-    if (engine.is_cover.value || engine.reviewed_count.value === 0) {
-      onClosed()
-      return
-    }
-
-    engine.state.value = 'summary'
-  }
-
   async function onCardReviewed(grade?: Grade) {
-    if (!engine.active_card.value?.id || engine.state.value !== 'studying') return
+    if (!canReview()) return
 
     if (engine.next_card.value) {
       await awaitFlip(engine.startingSideForCard(engine.next_card.value))
     }
 
+    if (!canReview()) return
+
     const card = engine.active_card.value
 
-    engine.reviewCard(grade)
     if (card?.id && grade !== undefined) study_rewards.passed(card, grade)
+    engine.reviewCard(grade)
   }
 
-  function registerActiveCard(handle: ActiveCardHandle) {
-    active_card_handle.value = handle
+  function canReview() {
+    return (
+      !!engine.active_card.value?.id && engine.state.value === 'studying' && !engine.is_ending.value
+    )
   }
 
-  /** Only the card that registered clears its own handle, so a card leaving after its replacement mounted can't drop the live one. */
-  function unregisterActiveCard(handle: ActiveCardHandle) {
-    if (active_card_handle.value === handle) active_card_handle.value = null
+  function onSessionEnded() {
+    flushDeckReviews(deck_ids)
+
+    if (persistence.restored_into_summary.value) return
+
+    closeSession.mutate(persistence.session_id.value)
+    study_rewards.finish()
   }
 
-  function flingActiveCard(grade: Grade) {
-    active_card_handle.value?.fling(grade)
+  function flipEditingCard() {
+    if (nav.summary_editing_card_id.value !== null) summary.flipEditor()
+    else engine.flipCurrentCard()
   }
-
-  function activeCardEl() {
-    return active_card_handle.value?.el()
-  }
-
-  function registerSummaryEditor(handle: SummaryEditorHandle) {
-    summary_editor_handle.value = handle
-  }
-
-  function unregisterSummaryEditor(handle: SummaryEditorHandle) {
-    if (summary_editor_handle.value === handle) summary_editor_handle.value = null
-  }
-
-  function flipSummaryEditingCard() {
-    summary_editor_handle.value?.flip()
-  }
-
-  // The session ends once `state` reaches `summary` — flush queued reviews and close, once, unless restoring into an already-finished summary.
-  watch(
-    () => engine.state.value,
-    (state) => {
-      if (state !== 'summary') return
-
-      flushDeckReviews(deck_ids)
-
-      if (persistence.restored_into_summary.value) return
-
-      closeSession.mutate(persistence.session_id.value)
-      study_rewards.finish()
-    }
-  )
 
   return {
-    state: engine.state,
-    cards: engine.cards,
-    display_side: engine.display_side,
-    current_index: engine.current_index,
-    active_card: engine.active_card,
-    active_card_preview: engine.active_card_preview,
-    rating_times,
-    reviewed_count: engine.reviewed_count,
-    is_starting_side: engine.is_starting_side,
+    navigator: nav,
+    study: {
+      cards: engine.cards,
+      display_side: engine.display_side,
+      current_index: engine.current_index,
+      active_card: engine.active_card,
+      next_card: engine.next_card,
+      is_cover: engine.is_cover,
+      startSession: engine.startSession,
+      flipCurrentCard: engine.flipCurrentCard,
+      next_card_side,
+      preview_style,
+      onDragProgress,
+      onNextCardFlipped,
+      loading,
+      rating_times,
+      saving,
+      onEditUpdate,
+      onCardReviewed,
+      ...active_card_handle
+    },
+    summary,
+    prefs,
     results: engine.results,
-    next_card: engine.next_card,
-    next_card_side,
-    preview_style,
-    is_cover: engine.is_cover,
-    loading,
     sessionDecks,
     session_earnings: study_rewards.earnings,
-    show_all_ratings,
-    show_rating_buttons,
-    show_button_preview,
-    show_card_preview,
-    multi_deck_ordering,
-    prefs_are_default,
-    active_page,
-    summary_stage,
-    summary_category,
-    summary_category_cards,
-    summary_selection,
-    summary_editing_card,
-    summary_edit_saving,
-    editing,
-    saving,
-    can_edit,
-    startSession: engine.startSession,
-    flipCurrentCard: engine.flipCurrentCard,
-    onDragProgress,
-    onNextCardFlipped,
-    onEditUpdate,
-    stopEdit,
-    startEdit,
     onMove,
     onDelete,
-    toggleRatings,
-    resetToDefaults,
-    openSettings,
-    closeSettings,
-    showSummaryStage,
-    openSummaryCategory,
-    closeSummaryCategory,
-    startSummaryEdit,
-    stopSummaryEdit,
-    onSummaryEditUpdate,
-    selectAllSummaryCards,
-    onDeleteSummarySelected,
-    onMoveSummarySelected,
-    onDeleteSummaryCard,
-    onMoveSummaryCard,
-    onSelectSummaryCard,
-    requestClose,
-    onCardReviewed,
-    registerActiveCard,
-    unregisterActiveCard,
-    flingActiveCard,
-    activeCardEl,
-    registerSummaryEditor,
-    unregisterSummaryEditor,
-    flipSummaryEditingCard
+    flipEditingCard
   }
 }

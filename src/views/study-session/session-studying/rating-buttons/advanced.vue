@@ -6,7 +6,8 @@ import UiButton from '@/components/ui-kit/button/index.vue'
 import UiButtonGroup, { type ButtonGroupOption } from '@/components/ui-kit/button-group.vue'
 import { useColumnWidth } from '@/layout-context'
 import { usePrimedGrade } from '../card/primed-grade-context'
-import { useInjectedStudySessionController } from '@/views/study-session/composables/session-controller'
+import { useInjectedSessionPrefs } from '@/views/study-session/composables/session-prefs'
+import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
 
 const SUCCESS_GRADES: Grade[] = [Rating.Hard, Rating.Good, Rating.Easy]
 
@@ -20,7 +21,8 @@ const emit = defineEmits<{
 
 const is_roomy = useColumnWidth('dialog').atLeast('--column-dialog-sm')
 
-const { show_button_preview, rating_times } = useInjectedStudySessionController()
+const { show_button_preview } = useInjectedSessionPrefs()
+const { rating_times } = useInjectedSessionStudy()
 
 /** Replaces every button's icon/word with its projected interval; falls back to icons until times are frozen. */
 const is_mobile = computed(() => !is_roomy.value)

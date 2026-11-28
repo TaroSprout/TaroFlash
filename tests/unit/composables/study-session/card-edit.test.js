@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { ref, nextTick } from 'vue'
+import { ref } from 'vue'
 import { useCardEdit } from '@/views/study-session/composables/card-edit'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -47,65 +47,6 @@ function makeSetup({ card = makeCard(), deck_id = () => 10, updateCard = vi.fn()
 beforeEach(() => {
   saveCardMock.mockReset().mockResolvedValue(undefined)
   mockNotice.error.mockReset()
-})
-
-// ── editing flag ──────────────────────────────────────────────────────────────
-
-describe('useCardEdit — editing flag', () => {
-  test('editing is false initially', () => {
-    const { result } = makeSetup()
-    expect(result.editing.value).toBe(false)
-  })
-
-  test('start() sets editing to true when active card exists', () => {
-    const { result } = makeSetup()
-    result.start()
-    expect(result.editing.value).toBe(true)
-  })
-
-  test('start() is a no-op when active_card is undefined', () => {
-    const active_card = ref(undefined)
-    const result = useCardEdit(active_card, () => 10, vi.fn())
-    result.start()
-    expect(result.editing.value).toBe(false)
-  })
-
-  test('stop() sets editing to false', () => {
-    const { result } = makeSetup()
-    result.start()
-    result.stop()
-    expect(result.editing.value).toBe(false)
-  })
-})
-
-// ── editing resets on card change ─────────────────────────────────────────────
-
-describe('useCardEdit — editing resets when active card id changes', () => {
-  test('editing resets to false when active_card.id changes', async () => {
-    const { result, active_card } = makeSetup()
-    result.start()
-    expect(result.editing.value).toBe(true)
-
-    // Swap to a different card (id changes)
-    active_card.value = { ...makeCard({ id: 2 }), state: 'unreviewed', preview: undefined }
-    await nextTick()
-
-    expect(result.editing.value).toBe(false)
-  })
-
-  test('editing stays true if card content changes but id stays the same', async () => {
-    const { result, active_card } = makeSetup()
-    result.start()
-
-    active_card.value = {
-      ...makeCard({ id: 1, front_text: 'Updated' }),
-      state: 'unreviewed',
-      preview: undefined
-    }
-    await nextTick()
-
-    expect(result.editing.value).toBe(true)
-  })
 })
 
 // ── saving flag ───────────────────────────────────────────────────────────────

@@ -44,17 +44,17 @@ export function useSessionPersistence({
   function onRestore(raw: Card[], persisted: PersistedSession) {
     session_id.value = persisted.session_id
     restored_into_summary.value = persisted.completed
+    study_rewards.restore({
+      cards: raw,
+      results: persisted.results,
+      completed: persisted.completed
+    })
     engine.restoreCards(raw, {
       card_ids: persisted.card_ids,
       results: persisted.results,
       completed: persisted.completed
     })
     if (engine.state.value !== 'summary') engine.startSession({ silent: true })
-    study_rewards.restore({
-      cards: raw,
-      results: persisted.results,
-      completed: persisted.completed
-    })
   }
 
   return {

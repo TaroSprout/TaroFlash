@@ -61,15 +61,17 @@ const SESSION_ID = 'a1b2c3d4-0000-4000-8000-000000000000'
 
 function makeEngine(overrides = {}) {
   const onChange = vi.fn()
+  const onEnded = vi.fn()
   const engine = useSessionEngine({
     schedulerFor: (deck_id) => FSRS_BY_DECK[deck_id] ?? FSRS_BY_DECK[1],
     startingSideFor: (deck_id) => STARTING_SIDE_BY_DECK[deck_id] ?? 'front',
     orderCards: (cards) => cards,
     sessionId: () => SESSION_ID,
     onChange,
+    onEnded,
     ...overrides
   })
-  return { engine, onChange }
+  return { engine, onChange, onEnded }
 }
 
 function makeCard(overrides = {}) {
@@ -590,50 +592,6 @@ describe('persistence contract — onChange fires on every state-changing mutati
 // ── Review-save failure surface ────────────────────────────────
 
 describe('review-save failure surface', () => {
-  test('a save that ultimately fails shows a non-blocking notice with no reload action', async () => {
-    saveMock.mockResolvedValueOnce('failed')
-    const { engine } = makeEngine()
-    engine.setCards([makeCard({ id: 501, deck_id: 1 }), makeCard({ id: 511, deck_id: 1 })])
-    engine.startSession()
-
-    await engine.reviewCard(Rating.Good)
-    await flush()
-
-    expect(mockNotice.error).toHaveBeenCalledWith('study-session.review-save-error', {
-      subMessage: 'study-session.review-save-error-sub'
-    })
-    // Non-blocking: default (toast) variant, and no page-reload action.
-    const [, options] = mockNotice.error.mock.calls[0]
-    expect(options.variant).toBeUndefined()
-    expect(options.actions).toBeUndefined()
-  })
-
-  test('a failed save marks the card failed and drops it from the summary results', async () => {
-    saveMock.mockResolvedValueOnce('failed')
-    const { engine } = makeEngine()
-    engine.setCards([makeCard({ id: 521, deck_id: 1 }), makeCard({ id: 522, deck_id: 1 })])
-    engine.startSession()
-
-    await engine.reviewCard(Rating.Good)
-    await flush()
-
-    expect(engine.cards.value.find((c) => c.id === 521).state).toBe('failed')
-    expect(engine.results.value.some((r) => r.card_id === 521)).toBe(false)
-  })
-
-  test('a confirmed save marks the card saved so it becomes durable', async () => {
-    saveMock.mockResolvedValueOnce('saved')
-    const { engine } = makeEngine()
-    engine.setCards([makeCard({ id: 531, deck_id: 1 }), makeCard({ id: 532, deck_id: 1 })])
-    engine.startSession()
-
-    await engine.reviewCard(Rating.Good)
-    await flush()
-
-    expect(engine.cards.value.find((c) => c.id === 531).state).toBe('saved')
-    expect(engine.durableResults().map((r) => r.card_id)).toContain(531)
-  })
-
   test('the save payload carries card_id, deck_id, card, log, and session_id', () => {
     const { engine } = makeEngine()
     engine.setCards([makeCard({ id: 502, deck_id: 2 })])
@@ -896,5 +854,280 @@ describe('flipCurrentCard sfx', () => {
     mockEmitSfx.mockClear()
     engine.flipCurrentCard()
     expect(mockEmitSfx).toHaveBeenCalledWith('card.flip-back')
+  })
+})
+
+describe('stop', () => {
+  function startedEngine(card_ids = [1001, 1002]) {
+    const made = makeEngine()
+    made.engine.setCards(card_ids.map((id) => makeCard({ id, deck_id: 1 })))
+    made.engine.startSession()
+    made.onChange.mockClear()
+    return made
+  }
+
+  test('with nothing in flight it reaches summary synchronously and persists the summary state', () => {
+    const { engine, onChange } = startedEngine()
+    let state_seen_by_onChange
+    onChange.mockImplementation(() => (state_seen_by_onChange = engine.state.value))
+
+    engine.stop()
+
+    expect(engine.state.value).toBe('summary')
+    expect(state_seen_by_onChange).toBe('summary')
+  })
+
+  test('with a save in flight it holds, then force-fails the save at the 1s deadline', async () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const { engine } = startedEngine()
+
+    engine.reviewCard(Rating.Good)
+    engine.stop()
+    await vi.advanceTimersByTimeAsync(999)
+
+    expect(engine.state.value).toBe('studying')
+
+    await vi.advanceTimersByTimeAsync(1)
+
+    expect(engine.state.value).toBe('summary')
+    expect(engine.cards.value.find((c) => c.id === 1001).state).toBe('failed')
+    vi.useRealTimers()
+  })
+
+  test('ignores reviews and flips while holding for pending saves', async () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const { engine } = startedEngine([1011, 1012, 1013])
+
+    engine.reviewCard(Rating.Good)
+    engine.stop()
+    const side_before = engine.current_card_side.value
+    engine.reviewCard(Rating.Good)
+    engine.flipCurrentCard()
+
+    expect(engine.active_card.value?.id).toBe(1012)
+    expect(engine.cards.value.find((c) => c.id === 1012).state).toBe('unreviewed')
+    expect(engine.current_card_side.value).toBe(side_before)
+    expect(saveMock).toHaveBeenCalledOnce()
+
+    await vi.advanceTimersByTimeAsync(1000)
+    vi.useRealTimers()
+  })
+
+  test('is_ending is true only while holding for pending saves', async () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const { engine } = startedEngine()
+
+    expect(engine.is_ending.value).toBe(false)
+
+    engine.reviewCard(Rating.Good)
+    engine.stop()
+
+    expect(engine.is_ending.value).toBe(true)
+
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(engine.is_ending.value).toBe(false)
+    vi.useRealTimers()
+  })
+
+  test('a card dropped while holding leaves the queue and results without re-entering the finish', async () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const { engine, onEnded } = startedEngine([1031, 1032, 1033])
+
+    engine.reviewCard(Rating.Good)
+    engine.stop()
+    engine.dropCard(1032)
+
+    expect(engine.cards.value.map((c) => c.id)).toEqual([1031, 1033])
+    expect(engine.results.value.some((r) => r.card_id === 1032)).toBe(false)
+    expect(engine.state.value).toBe('studying')
+    expect(onEnded).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(engine.state.value).toBe('summary')
+    expect(engine.cards.value.map((c) => c.id)).toEqual([1031, 1033])
+    expect(onEnded).toHaveBeenCalledOnce()
+    vi.useRealTimers()
+  })
+
+  test('is a no-op from the cover', () => {
+    const { engine, onChange } = makeEngine()
+    engine.setCards([makeCard({ id: 1021, deck_id: 1 })])
+    onChange.mockClear()
+
+    engine.stop()
+
+    expect(engine.state.value).toBe('cover')
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  test('is a no-op once the summary is showing', () => {
+    const { engine, onChange } = makeEngine()
+    engine.setCards([])
+    onChange.mockClear()
+
+    engine.stop()
+
+    expect(engine.state.value).toBe('summary')
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  test('a second stop is safe, during the hold and after it', async () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const { engine, onChange } = startedEngine()
+
+    engine.reviewCard(Rating.Good)
+    engine.stop()
+    onChange.mockClear()
+    engine.stop()
+
+    expect(onChange).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(1000)
+    engine.stop()
+
+    expect(engine.state.value).toBe('summary')
+    vi.useRealTimers()
+  })
+})
+
+describe('onEnded', () => {
+  function startedEngine(card_ids = [1101, 1102]) {
+    const made = makeEngine()
+    made.engine.setCards(card_ids.map((id) => makeCard({ id, deck_id: 1 })))
+    made.engine.startSession()
+    return made
+  }
+
+  test('never fires on the cover or while studying', () => {
+    const { engine, onEnded } = makeEngine()
+    engine.setCards([makeCard({ id: 1111, deck_id: 1 }), makeCard({ id: 1112, deck_id: 1 })])
+    engine.startSession()
+    engine.reviewCard()
+
+    expect(engine.state.value).toBe('studying')
+    expect(onEnded).not.toHaveBeenCalled()
+  })
+
+  test('fires once on a natural finish with nothing in flight', () => {
+    const { engine, onEnded } = startedEngine()
+
+    engine.reviewCard()
+    engine.reviewCard()
+
+    expect(onEnded).toHaveBeenCalledOnce()
+  })
+
+  test('fires once after the hold for pending saves, not before', async () => {
+    let resolveSave
+    saveMock.mockReturnValueOnce(new Promise((resolve) => (resolveSave = resolve)))
+    const { engine, onEnded } = startedEngine([1121])
+
+    engine.reviewCard(Rating.Good)
+    await flush()
+
+    expect(onEnded).not.toHaveBeenCalled()
+
+    resolveSave('saved')
+    await flush()
+
+    expect(onEnded).toHaveBeenCalledOnce()
+  })
+
+  test('fires once on stop, with the summary state already set', () => {
+    const { engine, onEnded } = startedEngine()
+    let state_seen
+    onEnded.mockImplementation(() => (state_seen = engine.state.value))
+
+    engine.stop()
+    engine.stop()
+
+    expect(onEnded).toHaveBeenCalledOnce()
+    expect(state_seen).toBe('summary')
+  })
+
+  test('fires once when setCards gets an empty queue', () => {
+    const { engine, onEnded } = makeEngine()
+
+    engine.setCards([])
+
+    expect(onEnded).toHaveBeenCalledOnce()
+  })
+
+  test('fires once when restoreCards restores a completed session', () => {
+    const { engine, onEnded } = makeEngine()
+    const c1 = makeCard({ id: 1131, deck_id: 1 })
+
+    engine.restoreCards([c1], { card_ids: [c1.id], results: [], completed: true })
+
+    expect(onEnded).toHaveBeenCalledOnce()
+  })
+
+  test('fires once when a restore has nothing left unreviewed, even if not completed', () => {
+    const { engine, onEnded } = makeEngine()
+    const c1 = makeCard({ id: 1141, deck_id: 1 })
+    const result = { card_id: c1.id, deck_id: 1, passed: true }
+
+    engine.restoreCards([c1], { card_ids: [c1.id], results: [result], completed: false })
+
+    expect(onEnded).toHaveBeenCalledOnce()
+  })
+
+  test('does not fire when a restore lands on the cover', () => {
+    const { engine, onEnded } = makeEngine()
+    const c1 = makeCard({ id: 1151, deck_id: 1 })
+
+    engine.restoreCards([c1], { card_ids: [c1.id], results: [], completed: false })
+
+    expect(engine.state.value).toBe('cover')
+    expect(onEnded).not.toHaveBeenCalled()
+  })
+})
+
+describe('editing the active card mid-study', () => {
+  test('rating a card after an edit does not re-serve it and counts it as reviewed', () => {
+    const { engine } = makeEngine()
+    const c1 = makeCard({ id: 1201, deck_id: 1 })
+    const c2 = makeCard({ id: 1202, deck_id: 1 })
+    engine.setCards([c1, c2])
+    engine.startSession()
+
+    engine.updateCard(c1.id, { front_text: 'Edited' })
+    engine.reviewCard(Rating.Good)
+
+    expect(engine.active_card.value?.id).toBe(c2.id)
+    expect(engine.reviewed_count.value).toBe(1)
+    expect(engine.cards.value.find((c) => c.id === c1.id).state).toBe('pending')
+  })
+
+  test('the active card is the queue entry, so an edit shows on both', () => {
+    const { engine } = makeEngine()
+    const c1 = makeCard({ id: 1211, deck_id: 1 })
+    engine.setCards([c1])
+
+    engine.updateCard(c1.id, { front_text: 'Edited' })
+
+    expect(engine.active_card.value).toBe(engine.cards.value[0])
+    expect(engine.active_card.value.front_text).toBe('Edited')
+  })
+
+  test('editing a reviewed card from the summary patches its queue entry', () => {
+    const { engine } = makeEngine()
+    const c1 = makeCard({ id: 1221, deck_id: 1 })
+    engine.setCards([c1])
+    engine.startSession()
+    engine.reviewCard()
+
+    engine.updateCard(c1.id, { back_text: 'Fixed' })
+
+    expect(engine.state.value).toBe('summary')
+    expect(engine.cards.value[0]).toMatchObject({ id: c1.id, back_text: 'Fixed', state: 'saved' })
+    expect(engine.active_card.value).toBeUndefined()
   })
 })
