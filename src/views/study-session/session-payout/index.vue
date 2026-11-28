@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, useTemplateRef } from 'vue'
 import { DialogCardBody } from '@/components/layout-kit/dialog-card'
 import PayoutScore from './payout-score.vue'
 import PayoutAwardStack from './payout-award-stack.vue'
@@ -45,8 +45,13 @@ const balance_before = computed(() => balanceBefore(live_earnings.value, awards.
 const balance_settled = computed(() => balanceSettled(live_earnings.value))
 const has_awards = computed(() => awards.value.length > 0)
 
-const { is_cashing, is_dealt, start, cashOut } = usePayoutFlow({
+const stack = useTemplateRef('stack')
+
+const { is_dealt, start, cashOut } = usePayoutFlow({
   award_count: () => awards.value.length,
+  deal: () => stack.value?.deal() ?? Promise.resolve(),
+  cash: () => stack.value?.cash() ?? Promise.resolve(),
+  cancel: () => stack.value?.cancel(),
   onFinished: () => emit('close')
 })
 
@@ -67,7 +72,7 @@ onMounted(start)
         @open-stats="emit('open-stats')"
       />
 
-      <payout-award-stack :awards="awards" :is_dealt="is_dealt" :is_cashing="is_cashing" />
+      <payout-award-stack ref="stack" :awards="awards" :is_dealt="is_dealt" />
     </div>
 
     <payout-footer
