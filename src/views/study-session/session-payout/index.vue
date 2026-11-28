@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, useTemplateRef } from 'vue'
-import { DialogCardBody } from '@/components/layout-kit/dialog-card'
 import PayoutScore from './payout-score.vue'
 import PayoutAwardStack from './payout-award-stack.vue'
 import PayoutFooter from './payout-footer.vue'
@@ -59,7 +58,10 @@ onMounted(start)
 </script>
 
 <template>
-  <dialog-card-body data-testid="session-payout" class="h-full w-full">
+  <div
+    data-testid="session-payout"
+    class="flex flex-col pt-[calc(var(--dialog-px)+env(safe-area-inset-top))] pb-(--dialog-px)"
+  >
     <div
       data-testid="session-payout__content"
       class="flex flex-1 flex-col items-center justify-center gap-6"
@@ -85,5 +87,5 @@ onMounted(start)
       @cash-out="cashOut"
       @close="emit('close')"
     />
-  </dialog-card-body>
+  </div>
 </template>

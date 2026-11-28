@@ -1,8 +1,17 @@
-import { computed, type Ref } from 'vue'
+import { computed, ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { SummaryCategory } from '@/views/study-session/session-summary/aggregate'
 
 export type SessionPageName = 'settings' | 'studying' | 'payout' | 'stats' | 'summary-category'
+
+export type SessionToolbarVariant =
+  | 'rating'
+  | 'edit'
+  | 'settings-reset'
+  | 'summary-edit'
+  | 'bulk'
+  | 'category-close'
+  | 'summary-close'
 
 type SessionPageSources = {
   state: Ref<string>
@@ -60,7 +69,9 @@ export function useSessionPage({
       : t('study-session.multiple-decks-title')
   })
 
-  return { phase, current_page, nav_mode, title }
+  const chrome_hidden = computed(() => current_page.value === 'payout')
+
+  return { phase, current_page, nav_mode, title, chrome_hidden }
 }
 
 export function useSessionToolbar({
@@ -69,6 +80,8 @@ export function useSessionToolbar({
   is_selecting,
   editing
 }: SessionToolbarSources) {
+  const last_toolbar_variant = ref<SessionToolbarVariant>('rating')
+
   const show_summary_select_button = computed(
     () => current_page.value === 'summary-category' && !summary_editing_card.value
   )
@@ -76,16 +89,7 @@ export function useSessionToolbar({
     () => current_page.value === 'summary-category' && is_selecting.value
   )
 
-  const toolbar_variant = computed<
-    | 'rating'
-    | 'edit'
-    | 'settings-reset'
-    | 'summary-edit'
-    | 'bulk'
-    | 'category-close'
-    | 'summary-close'
-    | 'payout'
-  >(() => {
+  const toolbar_variant = computed<SessionToolbarVariant>(() => {
     if (current_page.value === 'settings') return 'settings-reset'
 
     if (current_page.value === 'summary-category' && summary_editing_card.value) {
@@ -97,9 +101,13 @@ export function useSessionToolbar({
     }
 
     if (current_page.value === 'stats') return 'summary-close'
-    if (current_page.value === 'payout') return 'payout'
+    if (current_page.value === 'payout') return last_toolbar_variant.value
 
     return editing.value ? 'edit' : 'rating'
+  })
+
+  watch(toolbar_variant, (variant) => {
+    last_toolbar_variant.value = variant
   })
 
   return { show_summary_select_button, toolbar_variant }
