@@ -29,8 +29,9 @@ export function seededRandom(seed: number): () => number {
 
 function rollWithin(random: () => number, { min, max }: Range): number {
   const span = max - min + 1
+  const value = random()
 
-  return min + Math.floor(random() * span)
+  return min + Math.floor(value * span)
 }
 
 export function passClipThresholds(session_id: string, pass_count: number): number[] {
