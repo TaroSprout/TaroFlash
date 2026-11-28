@@ -2,10 +2,10 @@ import { describe, test, expect, vi } from 'vite-plus/test'
 import { mountFactory } from '@tests/helpers/mount'
 import PayoutScore from '@/views/study-session/session-payout/payout-score.vue'
 
-vi.mock('vue-i18n', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useI18n: () => ({ t: (key, params) => (params ? `${key}:${JSON.stringify(params)}` : key) })
-}))
+vi.mock('vue-i18n', async (importOriginal) => {
+  const { echoT } = await import('@tests/helpers/echo-t')
+  return { ...(await importOriginal()), useI18n: () => ({ t: echoT }) }
+})
 
 const SEGMENTS = [
   { key: 'again', palette: 'red', rating: 1, count: 2 },

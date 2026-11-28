@@ -5,7 +5,7 @@ import PayoutAwardStack from '@/views/study-session/session-payout/payout-award-
 
 vi.mock('vue-i18n', async (importOriginal) => ({
   ...(await importOriginal()),
-  useI18n: () => ({ t: (key, params) => (params ? `${key}:${JSON.stringify(params)}` : key) })
+  useI18n: () => ({ t: (key) => key })
 }))
 
 const BASE = { key: 'base', label_key: 'session-summary.earnings.heading', amount: 3 }
