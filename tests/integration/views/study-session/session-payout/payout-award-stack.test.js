@@ -24,12 +24,8 @@ const mountStack = mountFactory(PayoutAwardStack, {
 
 const CARD_TESTID = { base: 'payout-card-paperclips', bonus: 'payout-card-bonus' }
 
-function faceOf(wrapper, key) {
-  return testidEl(testidEl(wrapper, `session-payout__award-${key}`), CARD_TESTID[key])
-}
-
 function isFront(wrapper, key) {
-  return faceOf(wrapper, key).attributes('data-front')
+  return testidEl(wrapper, CARD_TESTID[key]).attributes('data-front')
 }
 
 describe('payout-award-stack', () => {
@@ -48,9 +44,9 @@ describe('payout-award-stack', () => {
       const wrapper = mountStack()
 
       const base = testidEl(wrapper, 'session-payout__award-base')
-      expect(faceOf(wrapper, 'base').attributes('aria-label')).toBe(BASE.label_key)
+      expect(testidEl(wrapper, CARD_TESTID.base).attributes('aria-label')).toBe(BASE.label_key)
       expect(testidEl(base, 'payout-card-paperclips__amount').text()).toBe('3')
-      expect(faceOf(wrapper, 'bonus').attributes('aria-label')).toBe(BONUS.label_key)
+      expect(testidEl(wrapper, CARD_TESTID.bonus).attributes('aria-label')).toBe(BONUS.label_key)
     })
 
     test('renders only the awards it is given', () => {
