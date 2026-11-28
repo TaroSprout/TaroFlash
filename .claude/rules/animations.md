@@ -33,9 +33,14 @@ await new Promise((resolve) => {
 - **Wrap a GSAP tween or delayed call that times something other than motion in `onWallClock`**
   (`src/utils/motion/wall-clock.ts`) — a hold that gates an action, or a stagger tuned in real
   seconds, otherwise speeds up with the tier.
+- **Write a hold inside a motion — a tween's `delay`, a dwell step in a timeline — as
+  `wallSeconds(s)`** (`src/utils/motion/wall-clock.ts`), not `onWallClock`, which would unscale
+  the motion around it too.
 - **Read reduced motion from the motion store** — `prefers_reduced_motion` to skip or collapse a
   motion, `quiet` to drop a decorative flourish that the minimal tier also bans — never from
   `window.matchMedia`.
+- **Read reduced motion through `useMatchMedia('reduced-motion')` (`@/platform/media-query`) in
+  code kept free of Pinia**, such as the scroll region.
 - **Return the GSAP tween or timeline from an animation util** instead of wrapping it in a handle;
   a mid-point a caller awaits is a timeline label.
 - **Await a motion that something may kill through `settled()`**
