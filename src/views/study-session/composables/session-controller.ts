@@ -1,4 +1,4 @@
-import { computed, inject, provide, ref, shallowRef, watch, type InjectionKey } from 'vue'
+import { computed, inject, provide, ref, shallowRef, type InjectionKey } from 'vue'
 import { type Grade } from 'ts-fsrs'
 import { useSessionEngine } from './session-engine'
 import { useCardPreview } from './card-preview'
@@ -77,7 +77,8 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     startingSideFor: resolution.startingSideFor,
     orderCards: resolution.orderCards,
     sessionId: () => persistence.session_id.value,
-    onChange: () => persistence.persist()
+    onChange: () => persistence.persist(),
+    onEnded: onSessionEnded
   })
 
   const persistence = useSessionPersistence({ deck_ids, engine, study_rewards })
@@ -195,8 +196,17 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
     const card = engine.active_card.value
 
-    engine.reviewCard(grade)
     if (card?.id && grade !== undefined) study_rewards.passed(card, grade)
+    engine.reviewCard(grade)
+  }
+
+  function onSessionEnded() {
+    flushDeckReviews(deck_ids)
+
+    if (persistence.restored_into_summary.value) return
+
+    closeSession.mutate(persistence.session_id.value)
+    study_rewards.finish()
   }
 
   function registerActiveCard(handle: ActiveCardHandle) {
@@ -227,21 +237,6 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   function flipSummaryEditingCard() {
     summary_editor_handle.value?.flip()
   }
-
-  // The session ends once `state` reaches `summary` — flush queued reviews and close, once, unless restoring into an already-finished summary.
-  watch(
-    () => engine.state.value,
-    (state) => {
-      if (state !== 'summary') return
-
-      flushDeckReviews(deck_ids)
-
-      if (persistence.restored_into_summary.value) return
-
-      closeSession.mutate(persistence.session_id.value)
-      study_rewards.finish()
-    }
-  )
 
   return {
     state: engine.state,

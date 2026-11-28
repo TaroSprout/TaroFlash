@@ -304,12 +304,19 @@ describe('session-controller', () => {
     cards.value = []
     mockReviewCard.mockClear()
     mockAwaitFlip.mockClear()
-    mockRestoreCards.mockClear()
     mockStartSession.mockClear()
     mockSetCards.mockClear()
     mockStop.mockReset()
     mockStop.mockImplementation(() => {
       state.value = 'summary'
+      capturedEngineDeps.current.onEnded()
+    })
+    mockRestoreCards.mockReset()
+    mockRestoreCards.mockImplementation((_raw, persisted) => {
+      if (!persisted.completed) return
+
+      state.value = 'summary'
+      capturedEngineDeps.current.onEnded()
     })
     mockStartingSideForCard.mockClear()
     mockFlushDeckReviews.mockClear()
@@ -410,18 +417,17 @@ describe('session-controller', () => {
 
   // ── review flush on reaching summary ───────────────────────
 
-  describe('watch(state) — flush on the transition into summary', () => {
-    test('flushes every session deck once state flips to "summary"', async () => {
-      const { controller: _controller } = makeController()
+  describe('onEnded — flush when the engine signals the end', () => {
+    test('flushes every session deck once the engine signals the end', () => {
+      makeController()
 
-      state.value = 'summary'
-      await Promise.resolve()
+      capturedEngineDeps.current.onEnded()
 
       expect(mockFlushDeckReviews).toHaveBeenCalledTimes(1)
       expect(mockFlushDeckReviews).toHaveBeenCalledWith([1, 2])
     })
 
-    test('does not flush when state changes to something other than "summary"', async () => {
+    test('does not flush on a state change the engine did not signal as the end', async () => {
       makeController()
 
       state.value = 'cover'
@@ -459,8 +465,7 @@ describe('session-controller', () => {
         completed: false
       })
 
-      state.value = 'summary'
-      await nextTick()
+      capturedEngineDeps.current.onEnded()
 
       expect(mockCloseSessionMutate).toHaveBeenCalledTimes(1)
       expect(mockCloseSessionMutate).toHaveBeenCalledWith('sess-transition')
@@ -542,12 +547,22 @@ describe('session-controller', () => {
       expect(studyRewards.options.current.cards()).toEqual([{ id: 3, deck_id: 1 }])
     })
 
+    test('records the pass before the engine reviews the card', async () => {
+      active_card.value = { id: 7, deck_id: 1 }
+      const { controller } = makeController()
+
+      await controller.onCardReviewed('good')
+
+      const [passed_order] = studyRewards.passed.mock.invocationCallOrder
+      const [review_order] = mockReviewCard.mock.invocationCallOrder
+      expect(passed_order).toBeLessThan(review_order)
+    })
+
     test('finishes the rewards once on the studying to summary transition', async () => {
       makeController()
       restoreSession('sess-fresh', { completed: false })
 
-      state.value = 'summary'
-      await nextTick()
+      capturedEngineDeps.current.onEnded()
 
       expect(studyRewards.finish).toHaveBeenCalledTimes(1)
     })

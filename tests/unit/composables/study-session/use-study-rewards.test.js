@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { ref } from 'vue'
-import { Rating } from 'ts-fsrs'
+import { FSRS, Rating, generatorParameters } from 'ts-fsrs'
 
 const { rewardStore, isLiveMock } = await vi.hoisted(async () => {
   const { reactive } = await import('vue')
@@ -15,8 +15,17 @@ vi.mock('@/stores/rewards', () => ({ useRewardStore: () => rewardStore }))
 
 vi.mock('@/api/capabilities', () => ({ useCapabilities: () => ({ isLive: isLiveMock }) }))
 
+vi.mock('@/views/study-session/composables/review-saver', () => ({
+  useReviewSaver: () => ({ save: () => Promise.resolve('saved') })
+}))
+
+vi.mock('@/stores/notice-store', () => ({ useNoticeStore: () => ({ error: vi.fn() }) }))
+
+vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
+
 import { cardPassed, sessionCompletionBonus } from '@shared/rewards'
 import { useStudyRewards } from '@/views/study-session/composables/use-study-rewards'
+import { useSessionEngine } from '@/views/study-session/composables/session-engine'
 
 const SESSION = 's1'
 
@@ -369,6 +378,52 @@ describe('useStudyRewards', () => {
       rewards.finish()
 
       expect(rewards.earnings.value.bonus).toBe(3)
+    })
+  })
+
+  describe('live and restored sessions agree', () => {
+    const scheduler = new FSRS(generatorParameters({ enable_fuzz: false }))
+
+    function studyLive(raw_cards, grade) {
+      let engine
+      const live = useStudyRewards({ session_id, cards: () => engine.cards.value })
+      engine = useSessionEngine({
+        schedulerFor: () => scheduler,
+        startingSideFor: () => 'front',
+        orderCards: (queue) => queue,
+        sessionId: () => SESSION,
+        onChange: () => {},
+        onEnded: () => live.finish()
+      })
+      engine.setCards(raw_cards)
+      engine.startSession({ silent: true })
+
+      while (engine.active_card.value) {
+        live.passed(engine.active_card.value, grade)
+        engine.reviewCard(grade)
+      }
+
+      return { engine, live }
+    }
+
+    test('a refresh-restored session pays the same bonus level as the live one over the same reviews', async () => {
+      const raw_cards = Array.from({ length: 5 }, (_, index) => ({
+        id: index + 1,
+        deck_id: 1,
+        review: null
+      }))
+
+      const { engine, live } = studyLive(raw_cards, Rating.Hard)
+      await vi.waitUntil(() => engine.state.value === 'summary')
+      const restored = useStudyRewards({ session_id, cards: ref([]) })
+      restored.restore({
+        cards: engine.cards.value,
+        results: engine.results.value,
+        completed: true
+      })
+
+      expect(live.earnings.value.bonus).toBeGreaterThan(1)
+      expect(restored.earnings.value.bonus).toBe(live.earnings.value.bonus)
     })
   })
 })

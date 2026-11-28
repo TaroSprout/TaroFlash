@@ -31,6 +31,7 @@ type SessionEngineDeps = {
   sessionId: () => string
   /** Called after every state-changing mutation, so the owner can persist. */
   onChange: () => void
+  onEnded: () => void
 }
 
 /**
@@ -45,7 +46,8 @@ export function useSessionEngine({
   startingSideFor,
   orderCards,
   sessionId,
-  onChange
+  onChange,
+  onEnded
 }: SessionEngineDeps) {
   let _ending = false
 
@@ -118,7 +120,8 @@ export function useSessionEngine({
     _cards_in_deck.value = ordered.map(_setupCard)
 
     active_card.value = cards.value.find((c) => c.state === 'unreviewed')
-    state.value = active_card.value ? 'cover' : 'summary'
+    if (active_card.value) state.value = 'cover'
+    else _enterSummary()
     onChange()
   }
 
@@ -152,7 +155,8 @@ export function useSessionEngine({
     })
 
     active_card.value = cards.value.find((c) => c.state === 'unreviewed')
-    state.value = persisted.completed || !active_card.value ? 'summary' : 'cover'
+    if (persisted.completed || !active_card.value) _enterSummary()
+    else state.value = 'cover'
     onChange()
   }
 
@@ -236,6 +240,7 @@ export function useSessionEngine({
   function _enterSummary() {
     _ending = false
     state.value = 'summary'
+    onEnded()
   }
 
   function stop() {

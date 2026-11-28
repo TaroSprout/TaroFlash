@@ -61,15 +61,17 @@ const SESSION_ID = 'a1b2c3d4-0000-4000-8000-000000000000'
 
 function makeEngine(overrides = {}) {
   const onChange = vi.fn()
+  const onEnded = vi.fn()
   const engine = useSessionEngine({
     schedulerFor: (deck_id) => FSRS_BY_DECK[deck_id] ?? FSRS_BY_DECK[1],
     startingSideFor: (deck_id) => STARTING_SIDE_BY_DECK[deck_id] ?? 'front',
     orderCards: (cards) => cards,
     sessionId: () => SESSION_ID,
     onChange,
+    onEnded,
     ...overrides
   })
-  return { engine, onChange }
+  return { engine, onChange, onEnded }
 }
 
 function makeCard(overrides = {}) {
@@ -954,5 +956,98 @@ describe('stop', () => {
 
     expect(engine.state.value).toBe('summary')
     vi.useRealTimers()
+  })
+})
+
+describe('onEnded', () => {
+  function startedEngine(card_ids = [1101, 1102]) {
+    const made = makeEngine()
+    made.engine.setCards(card_ids.map((id) => makeCard({ id, deck_id: 1 })))
+    made.engine.startSession()
+    return made
+  }
+
+  test('never fires on the cover or while studying', () => {
+    const { engine, onEnded } = makeEngine()
+    engine.setCards([makeCard({ id: 1111, deck_id: 1 }), makeCard({ id: 1112, deck_id: 1 })])
+    engine.startSession()
+    engine.reviewCard()
+
+    expect(engine.state.value).toBe('studying')
+    expect(onEnded).not.toHaveBeenCalled()
+  })
+
+  test('fires once on a natural finish with nothing in flight', () => {
+    const { engine, onEnded } = startedEngine()
+
+    engine.reviewCard()
+    engine.reviewCard()
+
+    expect(onEnded).toHaveBeenCalledOnce()
+  })
+
+  test('fires once after the hold for pending saves, not before', async () => {
+    let resolveSave
+    saveMock.mockReturnValueOnce(new Promise((resolve) => (resolveSave = resolve)))
+    const { engine, onEnded } = startedEngine([1121])
+
+    engine.reviewCard(Rating.Good)
+    await flush()
+
+    expect(onEnded).not.toHaveBeenCalled()
+
+    resolveSave('saved')
+    await flush()
+
+    expect(onEnded).toHaveBeenCalledOnce()
+  })
+
+  test('fires once on stop, with the summary state already set', () => {
+    const { engine, onEnded } = startedEngine()
+    let state_seen
+    onEnded.mockImplementation(() => (state_seen = engine.state.value))
+
+    engine.stop()
+    engine.stop()
+
+    expect(onEnded).toHaveBeenCalledOnce()
+    expect(state_seen).toBe('summary')
+  })
+
+  test('fires once when setCards gets an empty queue', () => {
+    const { engine, onEnded } = makeEngine()
+
+    engine.setCards([])
+
+    expect(onEnded).toHaveBeenCalledOnce()
+  })
+
+  test('fires once when restoreCards restores a completed session', () => {
+    const { engine, onEnded } = makeEngine()
+    const c1 = makeCard({ id: 1131, deck_id: 1 })
+
+    engine.restoreCards([c1], { card_ids: [c1.id], results: [], completed: true })
+
+    expect(onEnded).toHaveBeenCalledOnce()
+  })
+
+  test('fires once when a restore has nothing left unreviewed, even if not completed', () => {
+    const { engine, onEnded } = makeEngine()
+    const c1 = makeCard({ id: 1141, deck_id: 1 })
+    const result = { card_id: c1.id, deck_id: 1, passed: true }
+
+    engine.restoreCards([c1], { card_ids: [c1.id], results: [result], completed: false })
+
+    expect(onEnded).toHaveBeenCalledOnce()
+  })
+
+  test('does not fire when a restore lands on the cover', () => {
+    const { engine, onEnded } = makeEngine()
+    const c1 = makeCard({ id: 1151, deck_id: 1 })
+
+    engine.restoreCards([c1], { card_ids: [c1.id], results: [], completed: false })
+
+    expect(engine.state.value).toBe('cover')
+    expect(onEnded).not.toHaveBeenCalled()
   })
 })
