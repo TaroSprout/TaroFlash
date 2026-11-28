@@ -21,12 +21,6 @@ const TONE_KEYS = [
   'wash-3',
   'wash-4',
   'metal-0',
-  'metal-1',
-  'metal-2',
-  'metal-3',
-  'metal-4',
-  'metal-5',
-  'metal-6',
   'flame',
   'ink'
 ]
@@ -77,13 +71,6 @@ const flame_style = computed(() => {
         data-testid="payout-card-bonus__glide"
         class="payout-card-bonus__glide pointer-events-none absolute -top-[10%] -bottom-[10%] left-0 w-3/5"
       />
-
-      <div
-        data-testid="payout-card-bonus__edge"
-        class="payout-card-bonus__edge pointer-events-none absolute -inset-px box-border overflow-hidden p-[7px]"
-      >
-        <div class="payout-card-bonus__edge-glide pointer-events-none absolute" />
-      </div>
     </template>
 
     <template #medal>
@@ -125,18 +112,6 @@ const flame_style = computed(() => {
     color-mix(in srgb, var(--foil-wash-3) 45%, transparent) 62%,
     transparent 78%
   );
-  --foil-metal: linear-gradient(
-    135deg,
-    var(--foil-metal-0) 0%,
-    var(--foil-metal-1) 14%,
-    var(--foil-metal-2) 28%,
-    var(--foil-metal-3) 36%,
-    var(--foil-metal-4) 44%,
-    var(--foil-metal-1) 58%,
-    var(--foil-metal-5) 74%,
-    var(--foil-metal-1) 86%,
-    var(--foil-metal-6) 100%
-  );
 }
 
 .payout-card-bonus__glide {
@@ -144,32 +119,6 @@ const flame_style = computed(() => {
     105deg,
     transparent 20%,
     color-mix(in srgb, var(--color-reward-foil-highlight) 30%, transparent) 50%,
-    transparent 80%
-  );
-  transform: translateX(-110%);
-}
-
-.payout-card-bonus__edge {
-  border-radius: calc(var(--card-radius) + 1px);
-  background: var(--foil-metal);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-}
-
-.payout-card-bonus__edge-glide {
-  top: calc(var(--cw) * -0.2443 + var(--card-margin) + 1px);
-  left: 1px;
-  width: calc(var(--cw) * 0.6);
-  height: calc(var(--cw) * 1.3714);
-  background: linear-gradient(
-    105deg,
-    transparent 20%,
-    color-mix(in srgb, var(--color-reward-foil-highlight) 75%, transparent) 50%,
     transparent 80%
   );
   transform: translateX(-110%);
@@ -183,8 +132,7 @@ const flame_style = computed(() => {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .payout-card-bonus__glide,
-  .payout-card-bonus__edge-glide {
+  .payout-card-bonus__glide {
     animation: payout-card-bonus-glide 5s ease-in-out 1.2s infinite;
   }
 }
