@@ -58,15 +58,22 @@ vi.mock('gsap/CustomEase', () => ({
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => ({ factors: { duration: 1 } }) }))
 
+import { gsap } from 'gsap'
 import {
   cashAward,
   dealAward,
   hideFooter,
+  liftAward,
   lowerStack,
+  placeAward,
+  pushBackAward,
+  releaseAward,
   restingDepth,
   revealFooter,
   riseStack,
-  stackScale
+  stackPose,
+  stackScale,
+  swapAward
 } from '@/utils/animations/payout-awards'
 
 const STACK = { count: 3, peek: 30, stage: 400 }
@@ -148,28 +155,10 @@ describe('payout-awards', () => {
       expect(slide.to.scale).toBe(1)
     })
 
-    test('each earlier card is pushed back at every later card arrival', () => {
+    test('a deal adds only the arrival tweens, never push-backs', () => {
       const el = document.createElement('div')
 
       dealAward(0, STACK)(el)
-
-      const pushes = playedTimeline().state.tweens.filter((tween) => tween.kind === 'to')
-      expect(pushes).toHaveLength(2)
-      expect(pushes[0].position).toBeCloseTo(1.024)
-      expect(pushes[1].position).toBeCloseTo(1.504)
-
-      const rest_depth = 2
-      expect(pushes[0].vars.y).toBe((rest_depth - 1) * 30)
-      expect(pushes[0].vars.scale).toBeCloseTo(stackScale(1) / stackScale(rest_depth))
-      expect(pushes[1].vars.y).toBe((rest_depth - 2) * 30)
-      expect(pushes[1].vars.scale).toBeCloseTo(stackScale(2) / stackScale(rest_depth))
-      expect(pushes[0].vars.duration).toBe(0.384)
-    })
-
-    test('the last card has no push-backs', () => {
-      const el = document.createElement('div')
-
-      dealAward(2, STACK)(el)
 
       expect(playedTimeline().state.tweens.filter((tween) => tween.kind === 'to')).toHaveLength(0)
     })
@@ -202,14 +191,22 @@ describe('payout-awards', () => {
       expect(onAppear).not.toHaveBeenCalled()
     })
 
-    test('the arrival mark resolves when the timeline completes', async () => {
+    test('the deal resolves when the timeline completes and is cleared of the element on its own', async () => {
       const el = document.createElement('div')
 
       const handle = dealAward(0, STACK)(el)
       playedTimeline().state.onComplete()
 
-      await expect(handle.mark('arrive')).resolves.toBeUndefined()
       await expect(handle.done).resolves.toBeUndefined()
+      expect(mockSet).not.toHaveBeenCalledWith(el, { clearProps: 'transform,opacity' })
+    })
+
+    test('the deal has no arrive mark', async () => {
+      const el = document.createElement('div')
+
+      const handle = dealAward(0, STACK)(el)
+
+      await expect(handle.mark('arrive')).rejects.toThrow()
     })
   })
 
@@ -217,7 +214,7 @@ describe('payout-awards', () => {
     test('drops the card off stage over 0.2s with no opacity fade', () => {
       const el = document.createElement('div')
 
-      cashAward(0, STACK)(el)
+      cashAward(0, 2, STACK)(el)
 
       const [drop] = playedTimeline().state.tweens
       expect(drop.vars.y).toBe(2 * 30 + 400 + 40)
@@ -225,17 +222,147 @@ describe('payout-awards', () => {
       expect(drop.vars).not.toHaveProperty('opacity')
     })
 
-    test('each card starts at its resting depth times 0.02s', () => {
+    test('each card starts at its current depth times 0.02s', () => {
       const first = document.createElement('div')
       const last = document.createElement('div')
 
-      cashAward(0, STACK)(first)
+      cashAward(0, 2, STACK)(first)
       const first_drop = playedTimeline().state.tweens[0]
-      cashAward(2, STACK)(last)
+      cashAward(2, 0, STACK)(last)
       const last_drop = playedTimeline().state.tweens[0]
 
       expect(first_drop.position).toBeCloseTo(0.04)
       expect(last_drop.position).toBe(0)
+    })
+
+    test('the stagger follows the depth argument, not the dom index', () => {
+      const el = document.createElement('div')
+
+      cashAward(0, 0, STACK)(el)
+
+      expect(playedTimeline().state.tweens[0].position).toBe(0)
+    })
+
+    test('the drop distance still follows the resting depth of the dom index', () => {
+      const el = document.createElement('div')
+
+      cashAward(0, 0, STACK)(el)
+
+      expect(playedTimeline().state.tweens[0].vars.y).toBe(2 * 30 + 400 + 40)
+    })
+  })
+
+  describe('stackPose', () => {
+    test('the front depth of the last card is the identity pose', () => {
+      expect(stackPose(2, 0, STACK)).toEqual({ y: 0, scale: 1 })
+    })
+
+    test('the front depth of an earlier card carries its scale correction', () => {
+      const pose = stackPose(0, 0, STACK)
+
+      expect(pose.y).toBe(2 * 30)
+      expect(pose.scale).toBeCloseTo(1 / stackScale(2))
+    })
+
+    test('a deeper depth moves the card up by one peek and shrinks it per step', () => {
+      const pose = stackPose(0, 1, STACK)
+
+      expect(pose.y).toBe(1 * 30)
+      expect(pose.scale).toBeCloseTo(stackScale(1) / stackScale(2))
+    })
+  })
+
+  describe('settling helpers', () => {
+    const POSE = { y: 30, scale: 0.94 }
+
+    test('pushBackAward settles to the pose over 0.384s with the rest rotation and x cleared', () => {
+      const el = document.createElement('div')
+
+      pushBackAward(POSE)(el)
+
+      const [tween] = playedTimeline().state.tweens
+      expect(tween.target).toBe(el)
+      expect(tween.vars).toMatchObject({
+        y: 30,
+        scale: 0.94,
+        x: 0,
+        rotation: 0,
+        duration: 0.384,
+        overwrite: 'auto'
+      })
+      expect(tween.position).toBe(0)
+    })
+
+    test('swapAward settles to the pose over 0.6s', () => {
+      const el = document.createElement('div')
+
+      swapAward(POSE)(el)
+
+      const [tween] = playedTimeline().state.tweens
+      expect(tween.vars).toMatchObject({ y: 30, scale: 0.94, x: 0, rotation: 0, duration: 0.6 })
+    })
+
+    test('liftAward slides the card sideways by 62% of its width and tilts it', () => {
+      const el = document.createElement('div')
+
+      liftAward(200)(el)
+
+      const [tween] = playedTimeline().state.tweens
+      expect(tween.vars).toMatchObject({ x: 124, rotation: 6, duration: 0.23 })
+    })
+
+    test('liftAward leaves the element transform in place when it completes', () => {
+      const el = document.createElement('div')
+
+      liftAward(200)(el)
+      playedTimeline().state.onComplete()
+
+      expect(mockSet).not.toHaveBeenCalledWith(
+        el,
+        expect.objectContaining({ clearProps: 'transform' })
+      )
+    })
+
+    test('placeAward snaps the element to the pose, upright and opaque', () => {
+      const el = document.createElement('div')
+
+      placeAward(el, POSE)
+
+      expect(mockSet).toHaveBeenCalledWith(el, {
+        y: 30,
+        scale: 0.94,
+        x: 0,
+        rotation: 0,
+        opacity: 1
+      })
+    })
+
+    test('releaseAward clears the transform of a card at the identity pose', () => {
+      const el = document.createElement('div')
+
+      releaseAward(el, { y: 0, scale: 1 })
+
+      expect(mockSet).toHaveBeenCalledWith(el, { clearProps: 'transform' })
+    })
+
+    test.each([[{ y: 30, scale: 1 }], [{ y: 0, scale: 0.94 }]])(
+      'releaseAward keeps the transform of a card at pose %o',
+      (pose) => {
+        const el = document.createElement('div')
+
+        releaseAward(el, pose)
+
+        expect(mockSet).not.toHaveBeenCalled()
+      }
+    )
+
+    test('releaseAward keeps the transform while the card is still tweening', () => {
+      const el = document.createElement('div')
+      gsap.isTweening.mockReturnValueOnce(true)
+
+      releaseAward(el, { y: 0, scale: 1 })
+
+      expect(mockSet).not.toHaveBeenCalled()
     })
   })
 
