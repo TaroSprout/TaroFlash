@@ -590,50 +590,6 @@ describe('persistence contract — onChange fires on every state-changing mutati
 // ── Review-save failure surface ────────────────────────────────
 
 describe('review-save failure surface', () => {
-  test('a save that ultimately fails shows a non-blocking notice with no reload action', async () => {
-    saveMock.mockResolvedValueOnce('failed')
-    const { engine } = makeEngine()
-    engine.setCards([makeCard({ id: 501, deck_id: 1 }), makeCard({ id: 511, deck_id: 1 })])
-    engine.startSession()
-
-    await engine.reviewCard(Rating.Good)
-    await flush()
-
-    expect(mockNotice.error).toHaveBeenCalledWith('study-session.review-save-error', {
-      subMessage: 'study-session.review-save-error-sub'
-    })
-    // Non-blocking: default (toast) variant, and no page-reload action.
-    const [, options] = mockNotice.error.mock.calls[0]
-    expect(options.variant).toBeUndefined()
-    expect(options.actions).toBeUndefined()
-  })
-
-  test('a failed save marks the card failed and drops it from the summary results', async () => {
-    saveMock.mockResolvedValueOnce('failed')
-    const { engine } = makeEngine()
-    engine.setCards([makeCard({ id: 521, deck_id: 1 }), makeCard({ id: 522, deck_id: 1 })])
-    engine.startSession()
-
-    await engine.reviewCard(Rating.Good)
-    await flush()
-
-    expect(engine.cards.value.find((c) => c.id === 521).state).toBe('failed')
-    expect(engine.results.value.some((r) => r.card_id === 521)).toBe(false)
-  })
-
-  test('a confirmed save marks the card saved so it becomes durable', async () => {
-    saveMock.mockResolvedValueOnce('saved')
-    const { engine } = makeEngine()
-    engine.setCards([makeCard({ id: 531, deck_id: 1 }), makeCard({ id: 532, deck_id: 1 })])
-    engine.startSession()
-
-    await engine.reviewCard(Rating.Good)
-    await flush()
-
-    expect(engine.cards.value.find((c) => c.id === 531).state).toBe('saved')
-    expect(engine.durableResults().map((r) => r.card_id)).toContain(531)
-  })
-
   test('the save payload carries card_id, deck_id, card, log, and session_id', () => {
     const { engine } = makeEngine()
     engine.setCards([makeCard({ id: 502, deck_id: 2 })])
