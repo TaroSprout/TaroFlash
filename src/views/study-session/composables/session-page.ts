@@ -1,4 +1,4 @@
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { SummaryCategory } from '@/views/study-session/session-summary/aggregate'
 
@@ -31,6 +31,20 @@ type SessionToolbarSources = {
 
 function holdWhile<T>(hidden: Ref<boolean>, derive: () => T) {
   return computed<T>((held) => (hidden.value && held !== undefined ? held : derive()))
+}
+
+function resolveToolbarVariant(
+  page: SessionPageName,
+  editing_card: unknown,
+  is_bulk: boolean,
+  editing: boolean
+): SessionToolbarVariant {
+  if (page === 'settings') return 'settings-reset'
+  if (page === 'summary-category' && editing_card) return 'summary-edit'
+  if (page === 'summary-category') return is_bulk ? 'bulk' : 'category-close'
+  if (page === 'stats') return 'summary-close'
+
+  return editing ? 'edit' : 'rating'
 }
 
 function resolveNavMode(
@@ -99,8 +113,6 @@ export function useSessionToolbar({
   is_selecting,
   editing
 }: SessionToolbarSources) {
-  const last_toolbar_variant = ref<SessionToolbarVariant>('rating')
-
   const show_summary_select_button = computed(
     () => current_page.value === 'summary-category' && !summary_editing_card.value
   )
@@ -108,26 +120,16 @@ export function useSessionToolbar({
     () => current_page.value === 'summary-category' && is_selecting.value
   )
 
-  const toolbar_variant = computed<SessionToolbarVariant>(() => {
-    if (current_page.value === 'settings') return 'settings-reset'
-
-    if (current_page.value === 'summary-category' && summary_editing_card.value) {
-      return 'summary-edit'
-    }
-
-    if (current_page.value === 'summary-category') {
-      return show_summary_bulk_bar.value ? 'bulk' : 'category-close'
-    }
-
-    if (current_page.value === 'stats') return 'summary-close'
-    if (current_page.value === 'payout') return last_toolbar_variant.value
-
-    return editing.value ? 'edit' : 'rating'
-  })
-
-  watch(toolbar_variant, (variant) => {
-    last_toolbar_variant.value = variant
-  })
+  const toolbar_variant = computed<SessionToolbarVariant>((held) =>
+    current_page.value === 'payout'
+      ? (held ?? 'rating')
+      : resolveToolbarVariant(
+          current_page.value,
+          summary_editing_card.value,
+          show_summary_bulk_bar.value,
+          editing.value
+        )
+  )
 
   return { show_summary_select_button, toolbar_variant }
 }
