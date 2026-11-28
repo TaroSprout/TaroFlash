@@ -102,3 +102,31 @@ type PaletteDefinition = {
   light: PaletteRendition
   dark: PaletteRendition
 }
+
+type RewardPlainColors = {
+  paper: string
+  ink: string
+  panel: string
+  patternOpacity: number
+}
+
+type RewardFoilColors = {
+  base: string
+  wash: [string, string, string, string, string, string]
+  accent: string
+  flame: { onDark: string; onWhite: string }
+  ink: string
+  panel: string
+  patternFill: string
+  patternOpacity: number
+}
+
+type RewardCardRendition = {
+  plain: RewardPlainColors
+  foil: RewardFoilColors
+}
+
+type RewardCardDefinition = {
+  light: RewardCardRendition
+  dark: RewardCardRendition
+}
