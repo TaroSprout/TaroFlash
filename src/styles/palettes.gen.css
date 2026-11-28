@@ -24,6 +24,24 @@
   --color-accent-muted: var(--color-blue-400);
   --color-on-accent: var(--color-brown-100);
   --color-accent-text: var(--color-blue-650);
+  --reward-plain-paper: #e7f5f8;
+  --reward-plain-ink: #0a7588;
+  --reward-plain-panel: #ffffff;
+  --reward-plain-pattern-opacity: 0.053;
+  --reward-foil-base: #8ccfe2;
+  --reward-foil-wash-0: #6cbfd5;
+  --reward-foil-wash-1: #9fe0ee;
+  --reward-foil-wash-2: #d6f6fb;
+  --reward-foil-wash-3: #8fd0f0;
+  --reward-foil-wash-4: #4fb8e0;
+  --reward-foil-wash-5: #6cbfd5;
+  --reward-foil-accent: #11b7d4;
+  --reward-foil-flame-on-dark: #6cbfd5;
+  --reward-foil-flame-on-white: #0a7588;
+  --reward-foil-ink: #08343f;
+  --reward-foil-panel: #1d1714;
+  --reward-foil-pattern-fill: #085f6e;
+  --reward-foil-pattern-opacity: 0.16;
 }
 
 [data-mode='dark'] [data-palette='blue'],
@@ -36,6 +54,24 @@
   --color-accent-muted: var(--color-blue-500);
   --color-on-accent: var(--color-brown-100);
   --color-accent-text: var(--color-blue-500);
+  --reward-plain-paper: #b2cfd5;
+  --reward-plain-ink: #005c6d;
+  --reward-plain-panel: #d6e2e5;
+  --reward-plain-pattern-opacity: 0.07;
+  --reward-foil-base: #65aec2;
+  --reward-foil-wash-0: #43a1b8;
+  --reward-foil-wash-1: #76bccb;
+  --reward-foil-wash-2: #acced3;
+  --reward-foil-wash-3: #68aed0;
+  --reward-foil-wash-4: #109ac5;
+  --reward-foil-wash-5: #43a1b8;
+  --reward-foil-accent: #0a7588;
+  --reward-foil-flame-on-dark: #58acc1;
+  --reward-foil-flame-on-white: #006678;
+  --reward-foil-ink: #002a35;
+  --reward-foil-panel: #16110f;
+  --reward-foil-pattern-fill: #004c5d;
+  --reward-foil-pattern-opacity: 0.2;
 }
 
 [data-palette='red'],
@@ -45,6 +81,24 @@
   --color-accent-muted: var(--color-red-400);
   --color-on-accent: var(--color-white);
   --color-accent-text: var(--color-red-600);
+  --reward-plain-paper: #feeaea;
+  --reward-plain-ink: #c93030;
+  --reward-plain-panel: #ffffff;
+  --reward-plain-pattern-opacity: 0.053;
+  --reward-foil-base: #f99490;
+  --reward-foil-wash-0: #f97b7b;
+  --reward-foil-wash-1: #ffa399;
+  --reward-foil-wash-2: #ffc7b8;
+  --reward-foil-wash-3: #ffb0b8;
+  --reward-foil-wash-4: #f98a85;
+  --reward-foil-wash-5: #f97b7b;
+  --reward-foil-accent: #f97b7b;
+  --reward-foil-flame-on-dark: #f97b7b;
+  --reward-foil-flame-on-white: #d44c4c;
+  --reward-foil-ink: #5a0e14;
+  --reward-foil-panel: #1d1714;
+  --reward-foil-pattern-fill: #a83232;
+  --reward-foil-pattern-opacity: 0.16;
 }
 
 [data-mode='dark'] [data-palette='red'],
@@ -57,6 +111,24 @@
   --color-accent-muted: var(--color-red-500);
   --color-on-accent: var(--color-white);
   --color-accent-text: var(--color-red-500);
+  --reward-plain-paper: #e5bebe;
+  --reward-plain-ink: #a60e19;
+  --reward-plain-panel: #eddbdb;
+  --reward-plain-pattern-opacity: 0.07;
+  --reward-foil-base: #db726f;
+  --reward-foil-wash-0: #dd585b;
+  --reward-foil-wash-1: #df8076;
+  --reward-foil-wash-2: #dca292;
+  --reward-foil-wash-3: #de8c95;
+  --reward-foil-wash-4: #dc6864;
+  --reward-foil-wash-5: #dd585b;
+  --reward-foil-accent: #d44c4c;
+  --reward-foil-flame-on-dark: #e4696a;
+  --reward-foil-flame-on-white: #bf383b;
+  --reward-foil-ink: #3e0001;
+  --reward-foil-panel: #16110f;
+  --reward-foil-pattern-fill: #950010;
+  --reward-foil-pattern-opacity: 0.2;
 }
 
 [data-palette='green'],
@@ -65,6 +137,24 @@
   --color-accent-muted: var(--color-green-400);
   --color-on-accent: var(--color-brown-100);
   --color-accent-text: var(--color-green-800);
+  --reward-plain-paper: #f0f6f2;
+  --reward-plain-ink: #43785c;
+  --reward-plain-panel: #ffffff;
+  --reward-plain-pattern-opacity: 0.053;
+  --reward-foil-base: #a2c690;
+  --reward-foil-wash-0: #89b197;
+  --reward-foil-wash-1: #a8cf8a;
+  --reward-foil-wash-2: #d6ebb0;
+  --reward-foil-wash-3: #a4c6ae;
+  --reward-foil-wash-4: #7fae6e;
+  --reward-foil-wash-5: #89b197;
+  --reward-foil-accent: #89b197;
+  --reward-foil-flame-on-dark: #a8cf8a;
+  --reward-foil-flame-on-white: #467d60;
+  --reward-foil-ink: #173a1c;
+  --reward-foil-panel: #1d1714;
+  --reward-foil-pattern-fill: #28523a;
+  --reward-foil-pattern-opacity: 0.16;
 }
 
 [data-mode='dark'] [data-palette='green'],
@@ -75,6 +165,75 @@
   --color-accent-muted: var(--color-green-600);
   --color-on-accent: var(--color-brown-300);
   --color-accent-text: var(--color-green-600);
+  --reward-plain-paper: #c0ccc4;
+  --reward-plain-ink: #2a5c43;
+  --reward-plain-panel: #dce1de;
+  --reward-plain-pattern-opacity: 0.07;
+  --reward-foil-base: #81a66d;
+  --reward-foil-wash-0: #6a957a;
+  --reward-foil-wash-1: #86ae65;
+  --reward-foil-wash-2: #afc587;
+  --reward-foil-wash-3: #82a68d;
+  --reward-foil-wash-4: #61934e;
+  --reward-foil-wash-5: #6a957a;
+  --reward-foil-accent: #467d60;
+  --reward-foil-flame-on-dark: #94ba76;
+  --reward-foil-flame-on-white: #366d51;
+  --reward-foil-ink: #002306;
+  --reward-foil-panel: #16110f;
+  --reward-foil-pattern-fill: #0c4227;
+  --reward-foil-pattern-opacity: 0.2;
+}
+
+[data-palette='teal'] {
+  --color-accent: var(--color-teal-500);
+  --color-accent-muted: var(--color-teal-400);
+  --color-on-accent: var(--color-brown-100);
+  --color-accent-text: var(--color-teal-700);
+  --reward-plain-paper: #eef6f5;
+  --reward-plain-ink: #2f8fae;
+  --reward-plain-panel: #ffffff;
+  --reward-plain-pattern-opacity: 0.053;
+  --reward-foil-base: #8ad3c3;
+  --reward-foil-wash-0: #62c1af;
+  --reward-foil-wash-1: #9be3d1;
+  --reward-foil-wash-2: #d3f6ec;
+  --reward-foil-wash-3: #93dcbd;
+  --reward-foil-wash-4: #3fb09c;
+  --reward-foil-wash-5: #62c1af;
+  --reward-foil-accent: #14a690;
+  --reward-foil-flame-on-dark: #62c1af;
+  --reward-foil-flame-on-white: #0b7566;
+  --reward-foil-ink: #063a32;
+  --reward-foil-panel: #1d1714;
+  --reward-foil-pattern-fill: #0a5a4f;
+  --reward-foil-pattern-opacity: 0.16;
+}
+
+[data-mode='dark'] [data-palette='teal'],
+[data-mode='dark'][data-palette='teal'] {
+  --color-accent: var(--color-teal-700);
+  --color-accent-muted: var(--color-teal-500);
+  --color-on-accent: var(--color-brown-100);
+  --color-accent-text: var(--color-teal-500);
+  --reward-plain-paper: #bdcdcb;
+  --reward-plain-ink: #005b76;
+  --reward-plain-panel: #dae1e0;
+  --reward-plain-pattern-opacity: 0.07;
+  --reward-foil-base: #6bc4b1;
+  --reward-foil-wash-0: #48ad9a;
+  --reward-foil-wash-1: #7ad7bf;
+  --reward-foil-wash-2: #b3eedd;
+  --reward-foil-wash-3: #73cea7;
+  --reward-foil-wash-4: #3d9584;
+  --reward-foil-wash-5: #48ad9a;
+  --reward-foil-accent: #127a6b;
+  --reward-foil-flame-on-dark: #52b7a4;
+  --reward-foil-flame-on-white: #0b7566;
+  --reward-foil-ink: #031e1a;
+  --reward-foil-panel: #15110f;
+  --reward-foil-pattern-fill: #09423a;
+  --reward-foil-pattern-opacity: 0.18;
 }
 
 [data-palette='yellow'],
@@ -83,6 +242,24 @@
   --color-accent-muted: var(--color-yellow-400);
   --color-on-accent: var(--color-brown-700);
   --color-accent-text: var(--color-yellow-700);
+  --reward-plain-paper: #fef8ea;
+  --reward-plain-ink: #976719;
+  --reward-plain-panel: #ffffff;
+  --reward-plain-pattern-opacity: 0.053;
+  --reward-foil-base: #f8d672;
+  --reward-foil-wash-0: #f5cf62;
+  --reward-foil-wash-1: #fbe38c;
+  --reward-foil-wash-2: #fff3c4;
+  --reward-foil-wash-3: #f3dc8e;
+  --reward-foil-wash-4: #ecbd3e;
+  --reward-foil-wash-5: #f5cf62;
+  --reward-foil-accent: #f7d279;
+  --reward-foil-flame-on-dark: #f7d279;
+  --reward-foil-flame-on-white: #8a6410;
+  --reward-foil-ink: #3d2c02;
+  --reward-foil-panel: #1d1714;
+  --reward-foil-pattern-fill: #86660a;
+  --reward-foil-pattern-opacity: 0.16;
 }
 
 [data-mode='dark'] [data-palette='yellow'],
@@ -93,6 +270,24 @@
   --color-accent-muted: var(--color-yellow-500);
   --color-on-accent: var(--color-brown-100);
   --color-accent-text: var(--color-yellow-500);
+  --reward-plain-paper: #d4c8ab;
+  --reward-plain-ink: #754a00;
+  --reward-plain-panel: #e4dfd3;
+  --reward-plain-pattern-opacity: 0.07;
+  --reward-foil-base: #dcb751;
+  --reward-foil-wash-0: #d8b048;
+  --reward-foil-wash-1: #e6c766;
+  --reward-foil-wash-2: #f0dc98;
+  --reward-foil-wash-3: #dcc06a;
+  --reward-foil-wash-4: #c99a2a;
+  --reward-foil-wash-5: #d8b048;
+  --reward-foil-accent: #e0bb5c;
+  --reward-foil-flame-on-dark: #e6c46a;
+  --reward-foil-flame-on-white: #8a6410;
+  --reward-foil-ink: #2a1f02;
+  --reward-foil-panel: #15110f;
+  --reward-foil-pattern-fill: #5e470a;
+  --reward-foil-pattern-opacity: 0.18;
 }
 
 [data-palette='purple'] {
@@ -100,6 +295,24 @@
   --color-accent-muted: var(--color-purple-400);
   --color-on-accent: var(--color-brown-100);
   --color-accent-text: var(--color-purple-700);
+  --reward-plain-paper: #f5f0fa;
+  --reward-plain-ink: #675694;
+  --reward-plain-panel: #ffffff;
+  --reward-plain-pattern-opacity: 0.053;
+  --reward-foil-base: #c8aee9;
+  --reward-foil-wash-0: #ad89d8;
+  --reward-foil-wash-1: #c8acef;
+  --reward-foil-wash-2: #e7d9fb;
+  --reward-foil-wash-3: #d4b2ea;
+  --reward-foil-wash-4: #9877d0;
+  --reward-foil-wash-5: #ad89d8;
+  --reward-foil-accent: #ad89d8;
+  --reward-foil-flame-on-dark: #bea0df;
+  --reward-foil-flame-on-white: #675694;
+  --reward-foil-ink: #24164a;
+  --reward-foil-panel: #1d1714;
+  --reward-foil-pattern-fill: #4c3880;
+  --reward-foil-pattern-opacity: 0.16;
 }
 
 [data-mode='dark'] [data-palette='purple'],
@@ -108,6 +321,24 @@
   --color-accent-muted: var(--color-purple-500);
   --color-on-accent: var(--color-brown-100);
   --color-accent-text: var(--color-purple-500);
+  --reward-plain-paper: #cec4d8;
+  --reward-plain-ink: #56467f;
+  --reward-plain-panel: #e2dde6;
+  --reward-plain-pattern-opacity: 0.07;
+  --reward-foil-base: #b08cdd;
+  --reward-foil-wash-0: #9b75cf;
+  --reward-foil-wash-1: #af88e5;
+  --reward-foil-wash-2: #d0b6f5;
+  --reward-foil-wash-3: #bf90de;
+  --reward-foil-wash-4: #9270ca;
+  --reward-foil-wash-5: #9b75cf;
+  --reward-foil-accent: #9b75cf;
+  --reward-foil-flame-on-dark: #b18fd7;
+  --reward-foil-flame-on-white: #675694;
+  --reward-foil-ink: #140a2a;
+  --reward-foil-panel: #15110f;
+  --reward-foil-pattern-fill: #42326d;
+  --reward-foil-pattern-opacity: 0.18;
 }
 
 [data-palette='pink'] {
@@ -115,6 +346,24 @@
   --color-accent-muted: var(--color-pink-400);
   --color-on-accent: var(--color-brown-100);
   --color-accent-text: var(--color-pink-700);
+  --reward-plain-paper: #fdeff3;
+  --reward-plain-ink: #c7335d;
+  --reward-plain-panel: #ffffff;
+  --reward-plain-pattern-opacity: 0.053;
+  --reward-foil-base: #f5a0c0;
+  --reward-foil-wash-0: #f388a5;
+  --reward-foil-wash-1: #f599b3;
+  --reward-foil-wash-2: #ffc6dc;
+  --reward-foil-wash-3: #f7a6e0;
+  --reward-foil-wash-4: #ee7fc0;
+  --reward-foil-wash-5: #f388a5;
+  --reward-foil-accent: #f388a5;
+  --reward-foil-flame-on-dark: #f388a5;
+  --reward-foil-flame-on-white: #d4577a;
+  --reward-foil-ink: #5e0f35;
+  --reward-foil-panel: #1d1714;
+  --reward-foil-pattern-fill: #a32e5e;
+  --reward-foil-pattern-opacity: 0.16;
 }
 
 [data-mode='dark'] [data-palette='pink'],
@@ -123,6 +372,24 @@
   --color-accent-muted: var(--color-pink-500);
   --color-on-accent: var(--color-brown-100);
   --color-accent-text: var(--color-pink-500);
+  --reward-plain-paper: #dcc0c9;
+  --reward-plain-ink: #a10f43;
+  --reward-plain-panel: #e8dcdf;
+  --reward-plain-pattern-opacity: 0.07;
+  --reward-foil-base: #d57da0;
+  --reward-foil-wash-0: #d66687;
+  --reward-foil-wash-1: #d67693;
+  --reward-foil-wash-2: #dba0b7;
+  --reward-foil-wash-3: #d682bf;
+  --reward-foil-wash-4: #d15ca3;
+  --reward-foil-wash-5: #d66687;
+  --reward-foil-accent: #d4577a;
+  --reward-foil-flame-on-dark: #de7593;
+  --reward-foil-flame-on-white: #be4368;
+  --reward-foil-ink: #42001f;
+  --reward-foil-panel: #16110f;
+  --reward-foil-pattern-fill: #900048;
+  --reward-foil-pattern-opacity: 0.2;
 }
 
 [data-palette='orange'] {
@@ -130,6 +397,24 @@
   --color-accent-muted: var(--color-orange-400);
   --color-on-accent: var(--color-brown-100);
   --color-accent-text: var(--color-orange-700);
+  --reward-plain-paper: #fff2ed;
+  --reward-plain-ink: #a85914;
+  --reward-plain-panel: #ffffff;
+  --reward-plain-pattern-opacity: 0.053;
+  --reward-foil-base: #fdb48a;
+  --reward-foil-wash-0: #fc946f;
+  --reward-foil-wash-1: #fbc56f;
+  --reward-foil-wash-2: #ffe0a8;
+  --reward-foil-wash-3: #fdac90;
+  --reward-foil-wash-4: #f59a5c;
+  --reward-foil-wash-5: #fc946f;
+  --reward-foil-accent: #fc946f;
+  --reward-foil-flame-on-dark: #fc946f;
+  --reward-foil-flame-on-white: #cf6e19;
+  --reward-foil-ink: #5c2a06;
+  --reward-foil-panel: #1d1714;
+  --reward-foil-pattern-fill: #b85e12;
+  --reward-foil-pattern-opacity: 0.16;
 }
 
 [data-mode='dark'] [data-palette='orange'],
@@ -138,4 +423,22 @@
   --color-accent-muted: var(--color-orange-500);
   --color-on-accent: var(--color-brown-100);
   --color-accent-text: var(--color-orange-500);
+  --reward-plain-paper: #ddc3b9;
+  --reward-plain-ink: #863d00;
+  --reward-plain-panel: #e8ddd8;
+  --reward-plain-pattern-opacity: 0.07;
+  --reward-foil-base: #dc9063;
+  --reward-foil-wash-0: #de714a;
+  --reward-foil-wash-1: #d9a03e;
+  --reward-foil-wash-2: #d9b97d;
+  --reward-foil-wash-3: #dd896b;
+  --reward-foil-wash-4: #d77830;
+  --reward-foil-wash-5: #de714a;
+  --reward-foil-accent: #cf6e19;
+  --reward-foil-flame-on-dark: #e7815c;
+  --reward-foil-flame-on-white: #b95a00;
+  --reward-foil-ink: #481700;
+  --reward-foil-panel: #16110f;
+  --reward-foil-pattern-fill: #a13b00;
+  --reward-foil-pattern-opacity: 0.2;
 }

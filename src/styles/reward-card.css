@@ -1,43 +1,49 @@
 @theme static {
   --color-reward-spark: #ffffff;
-  --color-reward-clips-paper: #eef6f5;
-  --color-reward-clips-ink: #2f8fae;
-  --color-reward-clips-panel: #ffffff;
-  --color-reward-foil-panel: #1d1714;
   --color-reward-foil-highlight: #ffffff;
 
   --color-rating-again: #e66061;
   --color-rating-hard: #e8a947;
   --color-rating-good: #89b197;
   --color-rating-easy: #5a8c70;
+}
 
-  --color-foil-orange-base: #fdb48a;
-  --color-foil-orange-wash-0: #fc946f;
-  --color-foil-orange-wash-1: #fbc56f;
-  --color-foil-orange-wash-2: #ffe0a8;
-  --color-foil-orange-wash-3: #fdac90;
-  --color-foil-orange-wash-4: #f59a5c;
-  --color-foil-orange-metal-0: #b85e12;
-  --color-foil-orange-flame: #fc946f;
-  --color-foil-orange-ink: #5c2a06;
+:root {
+  --reward-holo-base: #c9b2f2;
+  --reward-holo-wash-0: #ff9fd2;
+  --reward-holo-wash-1: #ffd66b;
+  --reward-holo-wash-2: #9cf2b8;
+  --reward-holo-wash-3: #7cd6ff;
+  --reward-holo-wash-4: #b99cff;
+  --reward-holo-wash-5: #ff9fd2;
+  --reward-holo-accent: #c79bff;
+  --reward-holo-ink: #2a1f3d;
+  --reward-holo-panel: #1d1714;
+  --reward-holo-pattern-fill: #6e46be;
+  --reward-holo-pattern-opacity: 0.8;
+  --reward-holo-sheen-0: #f599b3;
+  --reward-holo-sheen-1: #f7d279;
+  --reward-holo-sheen-2: #a4c6ae;
+  --reward-holo-sheen-3: #6cbfd5;
+  --reward-holo-sheen-4: #bea0df;
+}
 
-  --color-foil-red-base: #f99490;
-  --color-foil-red-wash-0: #f97b7b;
-  --color-foil-red-wash-1: #ffa399;
-  --color-foil-red-wash-2: #ffc7b8;
-  --color-foil-red-wash-3: #ffb0b8;
-  --color-foil-red-wash-4: #f98a85;
-  --color-foil-red-metal-0: #a83232;
-  --color-foil-red-flame: #f97b7b;
-  --color-foil-red-ink: #5a0e14;
-
-  --color-foil-magenta-base: #f5a0c0;
-  --color-foil-magenta-wash-0: #f388a5;
-  --color-foil-magenta-wash-1: #f599b3;
-  --color-foil-magenta-wash-2: #ffc6dc;
-  --color-foil-magenta-wash-3: #f7a6e0;
-  --color-foil-magenta-wash-4: #ee7fc0;
-  --color-foil-magenta-metal-0: #a32e5e;
-  --color-foil-magenta-flame: #f388a5;
-  --color-foil-magenta-ink: #5e0f35;
+:root[data-mode='dark'] {
+  --reward-holo-base: #a68dd1;
+  --reward-holo-wash-0: #d87cae;
+  --reward-holo-wash-1: #d6ae3f;
+  --reward-holo-wash-2: #74c991;
+  --reward-holo-wash-3: #55b0d8;
+  --reward-holo-wash-4: #987bdb;
+  --reward-holo-wash-5: #d87cae;
+  --reward-holo-accent: #a377d8;
+  --reward-holo-ink: #281d3a;
+  --reward-holo-panel: #16110f;
+  --reward-holo-pattern-fill: #53259d;
+  --reward-holo-pattern-opacity: 0.7;
+  --reward-holo-sheen-0: #d57c96;
+  --reward-holo-sheen-1: #d4b057;
+  --reward-holo-sheen-2: #87a891;
+  --reward-holo-sheen-3: #4ea2b8;
+  --reward-holo-sheen-4: #a284c1;
 }

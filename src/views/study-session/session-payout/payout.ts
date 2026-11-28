@@ -21,6 +21,8 @@ const SEGMENTS = [
   { key: 'easy', rating: Rating.Easy }
 ] as const
 
+const BONUS_LEVELS = 3
+
 const DEAL_SFX = [
   'payout.deal-1',
   'payout.deal-2',
@@ -65,6 +67,13 @@ export function balanceSettled(earnings: StudyEarnings | null) {
 
 export function balanceBefore(earnings: StudyEarnings | null, awards: PayoutAward[]) {
   return Math.max(0, balanceAfter(earnings) - totalEarned(awards))
+}
+
+export function bonusLevel(amount: number) {
+  const rounded = Math.round(amount)
+  const floored = Math.max(rounded, 1)
+
+  return Math.min(floored, BONUS_LEVELS)
 }
 
 export function dealSfx(step: number): SfxRole {

@@ -191,6 +191,45 @@ describe('payout-award-stack', () => {
       )
     })
 
+    test('the paperclips card is the teal plain card', () => {
+      const wrapper = mountStack()
+      const clips = testidEl(wrapper, CARD_TESTID.base)
+
+      expect(clips.attributes('data-palette')).toBe('teal')
+      expect(clips.attributes('data-finish')).toBe('plain')
+    })
+
+    test('the bonus card is the orange foil card', () => {
+      const wrapper = mountStack()
+      const bonus = testidEl(wrapper, CARD_TESTID.bonus)
+
+      expect(bonus.attributes('data-palette')).toBe('orange')
+      expect(bonus.attributes('data-finish')).toBe('foil')
+    })
+
+    test.each([
+      [1, 1],
+      [2, 2],
+      [3, 3],
+      [7, 3]
+    ])('the bonus card for award %s shows %s flames in each corner', (amount, flames) => {
+      const wrapper = mountStack({ awards: [{ ...BONUS, amount }] })
+      const top = testidEl(wrapper, 'reward-card__index-top')
+
+      expect(top.findAll('[data-testid="payout-bonus-flames__flame"]')).toHaveLength(flames)
+    })
+
+    test('the stack sets each card tilt and its reveal delay', () => {
+      const wrapper = mountStack()
+      const clips = testidEl(wrapper, CARD_TESTID.base).element.style
+      const bonus = testidEl(wrapper, CARD_TESTID.bonus).element.style
+
+      expect(clips.getPropertyValue('--card-tilt')).toBe('-1.5deg')
+      expect(bonus.getPropertyValue('--card-tilt')).toBe('2.5deg')
+      expect(clips.getPropertyValue('--card-reveal-delay')).toBe('0.35s')
+      expect(bonus.getPropertyValue('--card-reveal-delay')).toBe('0.35s')
+    })
+
     test('renders only the awards it is given', () => {
       const wrapper = mountStack({ awards: [BONUS] })
 

@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
-import PayoutCardBonus from './payout-card-bonus.vue'
-import PayoutCardPaperclips from './payout-card-paperclips.vue'
+import { useI18n } from 'vue-i18n'
+import UiIcon from '@/components/ui-kit/icon.vue'
+import RewardCard from '@/components/reward-card/index.vue'
+import PayoutBonusFlames from './payout-bonus-flames.vue'
+import PayoutPaperclipsAmount from './payout-paperclips-amount.vue'
 import { restingDepth, stackScale } from '@/utils/animations/payout-awards'
-import type { PayoutAward } from './payout'
+import { bonusLevel, type PayoutAward } from './payout'
 import { useAwardStack } from './award-stack/use-award-stack'
 
 type PayoutAwardStackProps = {
@@ -20,16 +23,22 @@ defineExpose({
   rise: () => rise()
 })
 
+const { t } = useI18n()
+
 const section = useTemplateRef<HTMLElement>('section')
 const cards = useTemplateRef<HTMLElement[]>('cards')
 
 const { front_key, depthOf, zIndexOf, isTappable, tap, point, leave, deal, cash, cancel, rise } =
   useAwardStack({ awards: () => awards, is_dealt, section, cards })
 
-function restingStyle(index: number) {
+function restingStyle(award: PayoutAward, index: number) {
   const depth = restingDepth(index, awards.length)
 
-  return { scale: stackScale(depth) }
+  return {
+    scale: stackScale(depth),
+    '--card-tilt': award.key === 'base' ? '-1.5deg' : '2.5deg',
+    '--card-reveal-delay': '0.35s'
+  }
 }
 </script>
 
@@ -55,20 +64,43 @@ function restingStyle(index: number) {
       @pointermove="point(award.key, $event)"
       @pointerleave="leave(award.key)"
     >
-      <payout-card-paperclips
+      <reward-card
         v-if="award.key === 'base'"
-        :amount="award.amount"
+        data-testid="payout-card-paperclips"
+        data-palette="teal"
+        finish="plain"
+        :label="t('session-payout.paperclips-card-label', { amount: award.amount })"
         :front="front_key === award.key"
         class="origin-top"
-        :style="restingStyle(index)"
-      />
-      <payout-card-bonus
+        :style="restingStyle(award, index)"
+      >
+        <template #medal>
+          <ui-icon src="paperclip" class="size-[62%] overflow-visible" />
+        </template>
+
+        <template #index>
+          <payout-paperclips-amount :amount="award.amount" />
+        </template>
+      </reward-card>
+
+      <reward-card
         v-else
-        :level="award.amount"
+        data-testid="payout-card-bonus"
+        data-palette="orange"
+        finish="foil"
+        :label="t('session-payout.bonus-card-label', { level: bonusLevel(award.amount) })"
         :front="front_key === award.key"
         class="origin-top"
-        :style="restingStyle(index)"
-      />
+        :style="restingStyle(award, index)"
+      >
+        <template #medal>
+          <ui-icon src="flame" class="size-[58%]" />
+        </template>
+
+        <template #index>
+          <payout-bonus-flames :level="bonusLevel(award.amount)" />
+        </template>
+      </reward-card>
     </button>
   </section>
 </template>

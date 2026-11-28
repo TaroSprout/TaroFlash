@@ -4,6 +4,7 @@ import {
   balanceAfter,
   balanceBefore,
   balanceSettled,
+  bonusLevel,
   buildAwards,
   dealSfx,
   ratingOf,
@@ -163,5 +164,20 @@ describe('payout / dealSfx', () => {
   test('clamps at the top rung', () => {
     expect(dealSfx(5)).toBe('payout.deal-5')
     expect(dealSfx(9)).toBe('payout.deal-5')
+  })
+})
+
+describe('payout / bonusLevel', () => {
+  test.each([
+    [0, 1],
+    [-4, 1],
+    [1, 1],
+    [2, 2],
+    [2.4, 2],
+    [2.6, 3],
+    [3, 3],
+    [7, 3]
+  ])('maps a bonus of %s to level %s', (amount, level) => {
+    expect(bonusLevel(amount)).toBe(level)
   })
 })
