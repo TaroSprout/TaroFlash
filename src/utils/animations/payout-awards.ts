@@ -27,7 +27,10 @@ const STACK_SHRINK = 0.06
 const OFFSTAGE_GAP = 40
 const STACK_RISE = 0.55
 const STACK_DEAL_OFFSET = 49
-const LIFT_DURATION = 0.23
+const LIFT_DURATION = 0.15
+const SWAP_DURATION = 0.36
+const PEEK_DURATION = 0.25
+const PEEK_SHIFT = 8
 const LIFT_SHIFT = 0.62
 const LIFT_TILT = 6
 const FOOTER_HIDDEN = { y: 16, opacity: 0, visibility: 'hidden' }
@@ -63,11 +66,15 @@ export function stackPose(index: number, depth: number, { count, peek }: AwardSt
 }
 
 function settleTo(pose: AwardPose, duration: number): Motion {
+  const upright = { ...pose, x: 0, rotation: 0 }
+
+  return easeTo(upright, duration)
+}
+
+function easeTo(vars: gsap.TweenVars, duration: number): Motion {
   return motion((el, ctx) => {
     const to: gsap.TweenVars = {
-      ...pose,
-      x: 0,
-      rotation: 0,
+      ...vars,
       duration: ctx.seconds(duration),
       ease: SETTLE_EASE,
       overwrite: 'auto'
@@ -110,7 +117,15 @@ export function pushBackAward(pose: AwardPose): Motion {
 }
 
 export function swapAward(pose: AwardPose): Motion {
-  return settleTo(pose, SETTLE_DURATION)
+  return settleTo(pose, SWAP_DURATION)
+}
+
+export function peekPose({ y, scale }: AwardPose): AwardPose {
+  return { y: y - PEEK_SHIFT, scale }
+}
+
+export function peekAward(pose: AwardPose): Motion {
+  return easeTo(pose, PEEK_DURATION)
 }
 
 export function liftAward(width: number): Motion {
@@ -170,14 +185,17 @@ export function hideFooter(el: HTMLElement) {
   gsap.set(el, FOOTER_HIDDEN)
 }
 
-export const revealFooter: Motion = motion(
-  (el, ctx) => {
-    const slide = { y: 0, duration: ctx.seconds(SETTLE_DURATION), ease: SETTLE_EASE }
-    const fade = { opacity: 1, duration: ctx.seconds(SETTLE_FADE), ease: FADE_EASE }
+export function revealFooter(onEnter?: () => void): Motion {
+  return motion(
+    (el, ctx) => {
+      const slide = { y: 0, duration: ctx.seconds(SETTLE_DURATION), ease: SETTLE_EASE }
+      const fade = { opacity: 1, duration: ctx.seconds(SETTLE_FADE), ease: FADE_EASE }
 
-    ctx.tl.set(el, { visibility: 'visible' }, 0)
-    ctx.tl.to(el, slide, 0)
-    ctx.tl.to(el, fade, 0)
-  },
-  { clearOnComplete: true }
-)
+      ctx.tl.set(el, { visibility: 'visible' }, 0)
+      ctx.tl.to(el, slide, 0)
+      ctx.tl.to(el, fade, 0)
+      if (onEnter) ctx.tl.call(onEnter, undefined, 0)
+    },
+    { clearOnComplete: true }
+  )
+}

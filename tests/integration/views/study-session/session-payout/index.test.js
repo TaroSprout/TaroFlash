@@ -66,6 +66,7 @@ const mountPayout = mountFactory(
 const EARNINGS = { base: 3, bonus: 2, balance: 50, settled: true }
 
 let handles
+let revealMotion
 
 function controlledHandle() {
   const marks = new Map()
@@ -122,7 +123,10 @@ describe('SessionPayout (index.vue)', () => {
       .mockReset()
       .mockImplementation(() => resolvedHandle)
     vi.mocked(riseStack).mockReset().mockImplementation(resolvedHandle)
-    vi.mocked(revealFooter).mockReset().mockImplementation(resolvedHandle)
+    revealMotion = vi.fn(resolvedHandle)
+    vi.mocked(revealFooter)
+      .mockReset()
+      .mockImplementation(() => revealMotion)
     vi.mocked(lowerStack).mockReset()
     vi.mocked(hideFooter).mockReset()
   })
@@ -303,6 +307,25 @@ describe('SessionPayout (index.vue)', () => {
       ])
     })
 
+    test('plays the next deal rung as the cash-out button enters', async () => {
+      mountPayout({ earnings: EARNINGS })
+      await flushPromises()
+      dealAward.mock.calls.forEach((call) => call[2]())
+      vi.mocked(emitSfx).mockClear()
+
+      const [onEnter] = vi.mocked(revealFooter).mock.calls[0]
+      onEnter()
+
+      expect(vi.mocked(emitSfx).mock.calls.map((call) => call[0])).toEqual(['payout.deal-3'])
+    })
+
+    test('plays nothing as the close footer enters with zero awards', async () => {
+      mountPayout({ earnings: null })
+      await flushPromises()
+
+      expect(revealFooter).toHaveBeenCalledWith(undefined)
+    })
+
     test('the front card advances with each card arrival', async () => {
       holdDeal()
       const wrapper = mountPayout({ earnings: EARNINGS })
@@ -335,7 +358,7 @@ describe('SessionPayout (index.vue)', () => {
       await flushPromises()
 
       expect(riseStack).toHaveBeenCalledWith(testidEl(wrapper, 'session-payout__awards').element)
-      expect(revealFooter).toHaveBeenCalledWith(testidEl(wrapper, 'session-payout__footer').element)
+      expect(revealMotion).toHaveBeenCalledWith(testidEl(wrapper, 'session-payout__footer').element)
     })
 
     test('lowers the stack and hides the footer on mount while the deal is pending', () => {
@@ -360,7 +383,7 @@ describe('SessionPayout (index.vue)', () => {
       const rise = resolvedHandle()
       const reveal = resolvedHandle()
       vi.mocked(riseStack).mockReturnValue(rise)
-      vi.mocked(revealFooter).mockReturnValue(reveal)
+      revealMotion.mockReturnValue(reveal)
       const wrapper = mountPayout({ earnings: EARNINGS })
       await flushPromises()
 
@@ -413,7 +436,7 @@ describe('SessionPayout (index.vue)', () => {
       handles[0].resolveDone()
       await flushPromises()
 
-      expect(revealFooter).toHaveBeenCalledWith(testidEl(wrapper, 'session-payout__footer').element)
+      expect(revealMotion).toHaveBeenCalledWith(testidEl(wrapper, 'session-payout__footer').element)
       expect(riseStack).not.toHaveBeenCalled()
       expect(testidEl(wrapper, 'session-payout__close').text()).toBe('Close')
     })

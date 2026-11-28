@@ -74,4 +74,24 @@ describe('ui-kit/paperclips', () => {
     expect(style.width).toBe('40px')
     expect(style.height).toBe('40px')
   })
+
+  test('sitting inline in a block adds no line space beyond its own height', () => {
+    const parent = document.createElement('div')
+    document.body.appendChild(parent)
+    wrapper = mount(UiPaperclips, { props: { amount: 7 }, attachTo: parent })
+
+    const parent_height = parent.getBoundingClientRect().height
+    const root_height = wrapper.element.getBoundingClientRect().height
+    wrapper.unmount()
+    wrapper = undefined
+    parent.remove()
+
+    expect(parent_height).toBeCloseTo(root_height, 1)
+  })
+
+  test('keeps a 2px gap between the icon and the amount', () => {
+    mountPaperclips()
+
+    expect(computedStyleOf(wrapper, 'ui-kit-paperclips').columnGap).toBe('2px')
+  })
 })
