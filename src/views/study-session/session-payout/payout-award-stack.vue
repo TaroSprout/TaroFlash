@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import RewardCard from '@/components/reward-card/index.vue'
 import PayoutBonusFlames from './payout-bonus-flames.vue'
+import PayoutPaperclipsAmount from './payout-paperclips-amount.vue'
 import { restingDepth, stackScale } from '@/utils/animations/payout-awards'
 import { bonusLevel, type PayoutAward } from './payout'
 import { useAwardStack } from './award-stack/use-award-stack'
@@ -78,13 +79,7 @@ function restingStyle(award: PayoutAward, index: number) {
         </template>
 
         <template #index>
-          <span
-            data-testid="payout-card-paperclips__amount"
-            class="block text-[max(14px,calc(var(--cw)*0.105))] leading-none font-bold whitespace-nowrap [-webkit-text-stroke:0.03em_currentColor]"
-          >
-            {{ award.amount }}
-          </span>
-          <ui-icon src="paperclip" class="block size-[calc(var(--cw)*0.06)] flex-none" />
+          <payout-paperclips-amount :amount="award.amount" />
         </template>
       </reward-card>
 
