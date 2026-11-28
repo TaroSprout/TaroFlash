@@ -14,19 +14,22 @@ type PayoutFlowOptions = {
 export function usePayoutFlow({ award_count, deal, cash, cancel, onFinished }: PayoutFlowOptions) {
   const motion = useMotionStore()
 
-  const stage = ref<PayoutStage>('score')
+  const entry_stage = entryStage()
+  const stage = ref<PayoutStage>(entry_stage)
   const is_cashing = computed(() => stage.value === 'cash')
   const is_dealt = computed(() => stage.value === 'rest' || stage.value === 'cash')
 
   onScopeDispose(cancel)
 
-  async function start() {
-    if (motion.prefers_reduced_motion || toValue(award_count) === 0) {
-      stage.value = 'rest'
-      return
-    }
+  function entryStage(): PayoutStage {
+    if (motion.prefers_reduced_motion || toValue(award_count) === 0) return 'rest'
 
-    stage.value = 'deal'
+    return 'deal'
+  }
+
+  async function start() {
+    if (stage.value !== 'deal') return
+
     await deal()
 
     if (stage.value === 'deal') stage.value = 'rest'
