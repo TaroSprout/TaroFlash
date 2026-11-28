@@ -123,8 +123,7 @@ CASE "Target" WHEN 'MVP' THEN 0 WHEN 'Q3 ''26' THEN 1 WHEN 'Q4 ''26' THEN 2 WHEN
 
 Priority and Target are **orthogonal axes** — Priority answers _in what order_, Target answers _which
 quarter_. Every quarter spans P0→P3. How `/backlog` fills Target (theme-grouped, priority-driven
-overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
-[`backlog`](../skills/backlog/SKILL.md) skill.
+overflow) lives at → [`ticket-authoring`](ticket-authoring.md).
 
 ### `Assignee` — `select` (which model works the ticket in `/work`)
 

@@ -58,8 +58,7 @@ What each value means and the live quarter set are owned by
 A ticket stays in its epic regardless of `Target` — the epic is the resurfacing anchor. `/backlog` fills `Target` **theme-grouped**: an epic's tickets stay together in one home
 quarter, with **priority driving cross-quarter overflow** (P0/P1 in the home quarter, P2/P3 spilling
 to the next), whole secondary/deferred epics pushed to the furthest planned quarter, and On-Hold
-tickets defaulting there too. Leave `Target` empty at capture; `/backlog` sets it (see
-[`backlog`](../skills/backlog/SKILL.md)).
+tickets defaulting there too. Leave `Target` empty at capture; `/backlog` sets it.
 
 ## Body
 

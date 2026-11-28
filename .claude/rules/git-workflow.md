@@ -12,7 +12,7 @@ on.
    `gh pr view --json state,mergedAt` or `git log master..HEAD`). If merged, branch fresh off `master`.
 3. **Don't open PRs automatically.** Open or push a PR only when explicitly asked. Committing locally
    is fine; surfacing ad-hoc work as a PR is the user's call. Exempt: a flow whose own invocation
-   _is_ the ask — `prepare-pr` and `/work` (see their own skills).
+   _is_ the ask — `prepare-pr` (see its own skill).
 4. **Check the PR isn't already merged before pushing follow-ups.** `gh pr view <num> --json state,mergedAt`
    first — pushing to a merged branch strands the commit where it will never reach `master`.
 5. **Force-push only your own feature branch**, and only with `--force-with-lease`. Never `master`.
@@ -59,8 +59,7 @@ on.
 ## Branch names
 
 - **A branch is `<type>-<slug>`, joined by a dash, never a slash** — `<type>` is a
-  [`commit-authoring`](./commit-authoring.md) type, or `integration` for `/work`'s local
-  integration branch, and `<slug>` is 3–6 lowercase kebab-case words.
+  [`commit-authoring`](./commit-authoring.md) type, and `<slug>` is 3–6 lowercase kebab-case words.
   - Bad: `fix/deck-due-count`
   - Good: `fix-deck-due-count`
 - **A slash only prefixes a group that holds several live branches at once** — `REL/<epic>` for an
