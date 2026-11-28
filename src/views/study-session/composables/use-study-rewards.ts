@@ -9,6 +9,7 @@ export type StudyEarnings = {
   base: number
   bonus: number
   balance: number
+  settled: boolean
 }
 
 type StudyPass = {
@@ -86,7 +87,7 @@ export function useStudyRewards({ session_id }: StudyRewardsOptions) {
 
     const base = Math.floor(passes.value.length / PASSES_PER_CLIP)
 
-    return { base, bonus: bonus.value, balance }
+    return { base, bonus: bonus.value, balance, settled: rewards.settled }
   })
 
   function live(): boolean {

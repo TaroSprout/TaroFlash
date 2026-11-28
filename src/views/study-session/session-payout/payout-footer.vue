@@ -8,9 +8,11 @@ type PayoutFooterProps = {
   total_earned: number
   balance_before: number
   balance_after: number
+  balance_settled: boolean
 }
 
-const { has_awards, total_earned, balance_before, balance_after } = defineProps<PayoutFooterProps>()
+const { has_awards, total_earned, balance_before, balance_after, balance_settled } =
+  defineProps<PayoutFooterProps>()
 
 const emit = defineEmits<{
   (e: 'cash-out'): void
@@ -26,7 +28,7 @@ const { t } = useI18n()
     class="mx-auto flex w-full max-w-95 flex-col items-center gap-3"
   >
     <div
-      v-if="has_awards"
+      v-if="has_awards && balance_settled"
       data-testid="session-payout__balance"
       class="flex items-center gap-2 text-lg text-ink"
     >
@@ -58,7 +60,7 @@ const { t } = useI18n()
       :sfx="{ press: 'nav.page-forward' }"
       @press="emit('close')"
     >
-      {{ t('session-summary.close-button') }}
+      {{ t('session-payout.close-button') }}
     </ui-button>
   </div>
 </template>

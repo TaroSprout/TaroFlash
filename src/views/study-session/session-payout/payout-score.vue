@@ -22,7 +22,7 @@ const { t } = useI18n()
 const labelled_segments = computed(() =>
   segments.map((segment) => ({
     ...segment,
-    label: t(`study.flashcard.rating.${segment.key === 'again' ? 'fail' : segment.key}-button`)
+    label: t(`session-payout.legend.${segment.key}`)
   }))
 )
 </script>
@@ -32,7 +32,7 @@ const labelled_segments = computed(() =>
     data-testid="session-payout__score"
     class="flex w-full max-w-95 flex-col items-center gap-3"
   >
-    <div class="flex items-baseline gap-2">
+    <div data-testid="session-payout__score-heading" class="flex items-baseline gap-2">
       <span data-testid="session-payout__passed" class="text-5xl font-bold text-ink">
         {{ correct }}
       </span>
@@ -69,7 +69,7 @@ const labelled_segments = computed(() =>
         v-for="segment in labelled_segments"
         :key="segment.key"
         :data-testid="`session-payout__legend-${segment.key}`"
-        class="flex items-center gap-1.5 text-sm text-ink-muted"
+        class="flex items-center gap-1.5 text-base text-ink-muted"
       >
         <span :data-palette="segment.palette" class="size-2 rounded-full bg-(--color-accent)" />
         {{ segment.label }} {{ segment.count }}

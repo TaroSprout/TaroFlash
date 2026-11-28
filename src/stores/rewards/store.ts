@@ -58,6 +58,8 @@ export const useRewardStore = defineStore('rewards', () => {
     return confirmed + total(shown)
   })
 
+  const settled = computed(() => !unsynced.value.some((entry) => recovering.has(entry)))
+
   const removeResetHandler = sessionEvents.reset.on(reset)
   const removeSigningOutHandler = sessionEvents.signingOut.on(outbox.drain)
 
@@ -100,5 +102,5 @@ export const useRewardStore = defineStore('rewards', () => {
     outbox.reset()
   }
 
-  return { balance, earned: { on: earned.on }, award }
+  return { balance, settled, earned: { on: earned.on }, award }
 })

@@ -6,7 +6,14 @@ import PayoutAwardStack from './payout-award-stack.vue'
 import PayoutFooter from './payout-footer.vue'
 import { aggregateSession } from '@/views/study-session/session-summary/aggregate'
 import { usePayoutFlow } from './use-payout-flow'
-import { balanceAfter, balanceBefore, buildAwards, ratingSegments, totalEarned } from './payout'
+import {
+  balanceAfter,
+  balanceBefore,
+  balanceSettled,
+  buildAwards,
+  ratingSegments,
+  totalEarned
+} from './payout'
 import { useDeckResolution } from '@/views/study-session/deck-resolution'
 import { useCapabilities } from '@/api/capabilities'
 import type { CardReviewResult } from '@type/study-session'
@@ -35,6 +42,7 @@ const awards = computed(() => buildAwards(live_earnings.value))
 const total_earned = computed(() => totalEarned(awards.value))
 const balance_after = computed(() => balanceAfter(live_earnings.value))
 const balance_before = computed(() => balanceBefore(live_earnings.value, awards.value))
+const balance_settled = computed(() => balanceSettled(live_earnings.value))
 const has_awards = computed(() => awards.value.length > 0)
 
 const { is_cashing, is_dealt, start, cashOut } = usePayoutFlow({
@@ -67,6 +75,7 @@ onMounted(start)
       :total_earned="total_earned"
       :balance_before="balance_before"
       :balance_after="balance_after"
+      :balance_settled="balance_settled"
       @cash-out="cashOut"
       @close="emit('close')"
     />

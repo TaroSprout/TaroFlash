@@ -52,6 +52,10 @@ export function balanceAfter(earnings: StudyEarnings | null) {
   return earnings?.balance ?? 0
 }
 
+export function balanceSettled(earnings: StudyEarnings | null) {
+  return earnings?.settled ?? false
+}
+
 export function balanceBefore(earnings: StudyEarnings | null, awards: PayoutAward[]) {
-  return balanceAfter(earnings) - totalEarned(awards)
+  return Math.max(0, balanceAfter(earnings) - totalEarned(awards))
 }
