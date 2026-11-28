@@ -14,7 +14,7 @@ export function snapshotOf(record: SessionRecord): PersistedSession {
     queue: record.queue,
     entries: record.entries,
     sides: {},
-    closed: false,
+    closed: record.closed,
     completed: record.phase === 'summary'
   }
 }
@@ -32,6 +32,7 @@ export function restoreInputOf(
     deck_ids: snapshot.deck_ids,
     queue,
     entries,
+    closed: snapshot.closed,
     completed: snapshot.completed
   }
 }

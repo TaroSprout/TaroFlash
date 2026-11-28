@@ -21,6 +21,7 @@ export type SessionRecord = {
   queue: number[]
   phase: SessionPhase
   entries: ReviewEntry[]
+  closed: boolean
 }
 
 export type SessionEffect =
@@ -47,6 +48,7 @@ export type SeedInput = {
 
 export type RestoreInput = SeedInput & {
   entries: ReviewEntry[]
+  closed: boolean
   completed: boolean
   rolls: number[]
 }
@@ -56,7 +58,14 @@ const FLUSH: SessionEffect = { kind: 'flush' }
 const CLOSE: SessionEffect = { kind: 'close' }
 
 export function seed({ session_id, deck_ids, queue }: SeedInput): Transition {
-  const record: SessionRecord = { session_id, deck_ids, queue, phase: 'cover', entries: [] }
+  const record: SessionRecord = {
+    session_id,
+    deck_ids,
+    queue,
+    phase: 'cover',
+    entries: [],
+    closed: false
+  }
 
   if (activeId(record) !== null) return noChange(record)
 
@@ -86,6 +95,12 @@ export function stop(record: SessionRecord): Transition {
   if (record.phase !== 'studying') return noChange(record)
 
   return finish(record)
+}
+
+export function closeConfirmed(record: SessionRecord): Transition {
+  if (record.closed) return noChange(record)
+
+  return noChange({ ...record, closed: true })
 }
 
 export function holdExpired(record: SessionRecord): Transition {
@@ -163,14 +178,18 @@ function enterSummary(record: SessionRecord): Transition {
   const summary: SessionRecord = { ...record, phase: 'summary' }
   const bonus = bonusEffects(summary, false)
 
-  return { record: summary, effects: [FLUSH, CLOSE, ...bonus] }
+  return { record: summary, effects: [FLUSH, ...closeEffects(summary), ...bonus] }
 }
 
 function recoveredSummary(record: SessionRecord, clips: SessionEffect[]): Transition {
   const summary: SessionRecord = { ...record, phase: 'summary' }
   const bonus = bonusEffects(summary, true)
 
-  return { record: summary, effects: [...clips, ...bonus, FLUSH] }
+  return { record: summary, effects: [...clips, ...bonus, FLUSH, ...closeEffects(summary)] }
+}
+
+function closeEffects(record: SessionRecord): SessionEffect[] {
+  return record.closed ? [] : [CLOSE]
 }
 
 function recoveredClips(record: SessionRecord): SessionEffect[] {

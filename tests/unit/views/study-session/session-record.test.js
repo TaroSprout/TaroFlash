@@ -1,7 +1,15 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { drop, holdExpired, restore, seed, start, stop } from '@/views/study-session/session-record'
+import {
+  closeConfirmed,
+  drop,
+  holdExpired,
+  restore,
+  seed,
+  start,
+  stop
+} from '@/views/study-session/session-record'
 
-const SESSION = { session_id: 's1', deck_ids: [1] }
+const SESSION = { session_id: 's1', deck_ids: [1], closed: false }
 
 const FLUSH = { kind: 'flush' }
 const CLOSE = { kind: 'close' }
@@ -45,8 +53,13 @@ describe('restore', () => {
       phase: 'cover',
       effects: [clip(5, true)]
     },
-    'completed lands on the summary, recovering clips and bonus, then flushes': {
+    'completed lands on the summary, recovering clips and bonus, then flushes and closes': {
       input: { queue: [1, 2, 3, 4, 5, 6], entries: passingEntries(5), completed: true },
+      phase: 'summary',
+      effects: [clip(5, true), bonus(1, true), FLUSH, CLOSE]
+    },
+    'completed and confirmed closed recovers and flushes without closing again': {
+      input: { queue: [1], entries: passingEntries(5), completed: true, closed: true },
       phase: 'summary',
       effects: [clip(5, true), bonus(1, true), FLUSH]
     },
@@ -58,7 +71,7 @@ describe('restore', () => {
     'completed with no passes awards no bonus': {
       input: { queue: [1], entries: [], completed: true },
       phase: 'summary',
-      effects: [FLUSH]
+      effects: [FLUSH, CLOSE]
     }
   }
 
@@ -98,7 +111,7 @@ describe('restore', () => {
 
     expect(restored.record.queue).toEqual([1, 2, 3, 4, 5])
     expect(restored.record.entries.at(-1).save).toBe('failed')
-    expect(restored.effects).toEqual([clip(5, true), bonus(1, true), FLUSH])
+    expect(restored.effects).toEqual([clip(5, true), bonus(1, true), FLUSH, CLOSE])
   })
 
   test('a mid-session restore recovers clips for unconfirmed passes', () => {
@@ -115,7 +128,21 @@ describe('restore', () => {
     const restored = restore(input)
 
     expect(restored.record.entries).toHaveLength(5)
-    expect(restored.effects).toEqual([clip(5, true), bonus(2, true), FLUSH])
+    expect(restored.effects).toEqual([clip(5, true), bonus(2, true), FLUSH, CLOSE])
+  })
+})
+
+describe('closeConfirmed', () => {
+  test('marks the session closed', () => {
+    const closed = closeConfirmed(record('summary', [1]))
+
+    expect(closed).toEqual({ record: { ...record('summary', [1]), closed: true }, effects: [] })
+  })
+
+  test('is a no-op once closed', () => {
+    const from = { ...record('summary', [1]), closed: true }
+
+    expect(closeConfirmed(from)).toEqual({ record: from, effects: [] })
   })
 })
 

@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { flushPromises } from '@vue/test-utils'
 import {
   useSessionEffects,
   SUMMARY_HOLD_MS
@@ -25,7 +26,7 @@ const { mockFlushDeckReviews, mockCloseSessionMutate } = vi.hoisted(() => ({
 
 vi.mock('@/api/reviews', () => ({
   useFlushDeckReviews: () => mockFlushDeckReviews,
-  useCloseStudySessionMutation: () => ({ mutate: mockCloseSessionMutate })
+  useCloseStudySessionMutation: () => ({ mutateAsync: mockCloseSessionMutate })
 }))
 
 const VARS = { card_id: 1, deck_id: 1, card: {}, log: {}, session_id: 's' }
@@ -59,7 +60,7 @@ beforeEach(() => {
   saveMock.mockReset().mockResolvedValue('saved')
   mockNotice.error.mockReset()
   mockFlushDeckReviews.mockReset()
-  mockCloseSessionMutate.mockReset()
+  mockCloseSessionMutate.mockReset().mockResolvedValue(undefined)
 })
 
 afterEach(() => {
@@ -170,6 +171,25 @@ describe('close', () => {
     runner.run([{ kind: 'close' }])
 
     expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith('sess-close')
+  })
+
+  test('a confirmed close dispatches the record to closed', async () => {
+    const { runner, current } = makeRunner(makeRecord({ closed: false }))
+
+    runner.run([{ kind: 'close' }])
+    await flushPromises()
+
+    expect(current.record.closed).toBe(true)
+  })
+
+  test('a failed close dispatches nothing', async () => {
+    mockCloseSessionMutate.mockRejectedValueOnce(new Error('offline'))
+    const { runner, dispatch } = makeRunner(makeRecord({ closed: false }))
+
+    runner.run([{ kind: 'close' }])
+    await flushPromises()
+
+    expect(dispatch).not.toHaveBeenCalled()
   })
 
   test.each([[{ kind: 'flush' }], [{ kind: 'close' }]])(

@@ -2,6 +2,7 @@ import { useNoticeStore } from '@/stores/notice-store'
 import { useReviewSaver, type SaveOutcome } from './review-saver'
 import type { AwardEffect } from './use-study-rewards'
 import {
+  closeConfirmed,
   holdExpired,
   type SessionEffect,
   type SessionRecord,
@@ -74,7 +75,10 @@ export function useSessionEffects({ dispatch, record, award }: SessionEffectsDep
 
     if (!current) return
 
-    closeSession.mutate(current.session_id)
+    closeSession
+      .mutateAsync(current.session_id)
+      .then(() => dispatch(closeConfirmed))
+      .catch(() => undefined)
   }
 
   function notifySaveFailed() {

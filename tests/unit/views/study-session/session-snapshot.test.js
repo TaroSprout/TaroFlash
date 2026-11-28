@@ -15,6 +15,7 @@ function record(overrides = {}) {
     queue: [1, 2, 3],
     phase: 'studying',
     entries: [],
+    closed: false,
     ...overrides
   }
 }
@@ -36,6 +37,10 @@ describe('snapshotOf', () => {
   })
 
   const PHASES = { cover: false, studying: false, ending: false, summary: true }
+
+  test.each([true, false])('writes closed as %s', (closed) => {
+    expect(snapshotOf(record({ closed })).closed).toBe(closed)
+  })
 
   test.each(Object.keys(PHASES))('completed in %s', (phase) => {
     expect(snapshotOf(record({ phase })).completed).toBe(PHASES[phase])
@@ -62,13 +67,14 @@ describe('restoreInputOf', () => {
     }
   }
 
-  test('keeps the identity and completed flag, and queues only fetched cards', () => {
-    const input = restoreInputOf(snapshot(), content, NOW)
+  test('keeps the identity, closed and completed flags, and queues only fetched cards', () => {
+    const input = restoreInputOf(snapshot({ closed: true }), content, NOW)
 
     expect(input).toMatchObject({
       session_id: 's1',
       deck_ids: [2, 1],
       queue: [1, 2],
+      closed: true,
       completed: true
     })
   })

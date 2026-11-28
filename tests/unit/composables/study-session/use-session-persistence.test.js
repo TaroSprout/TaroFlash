@@ -29,6 +29,7 @@ function makeRecord(overrides = {}) {
       { card_id: 1, result: { card_id: 1, passed: true }, review: {}, prior: {}, save: 'saved' },
       { card_id: 2, result: { card_id: 2, passed: true }, review: {}, prior: {}, save: 'pending' }
     ],
+    closed: false,
     ...overrides
   }
 }
@@ -141,7 +142,8 @@ describe('useSessionPersistence', () => {
         deck_ids: [7, 8],
         queue: [2, 1],
         phase: 'cover',
-        entries: []
+        entries: [],
+        closed: false
       })
     })
 

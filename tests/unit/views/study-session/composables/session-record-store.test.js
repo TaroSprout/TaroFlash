@@ -33,7 +33,7 @@ vi.mock('@/stores/notice-store', () => ({
 
 vi.mock('@/api/reviews', () => ({
   useFlushDeckReviews: () => mockFlushDeckReviews,
-  useCloseStudySessionMutation: () => ({ mutate: mockCloseSessionMutate })
+  useCloseStudySessionMutation: () => ({ mutateAsync: mockCloseSessionMutate })
 }))
 
 const SCHEDULER = new FSRS(generatorParameters({ enable_fuzz: false }))
@@ -118,7 +118,7 @@ beforeEach(() => {
   saveMock.mockReset().mockResolvedValue('saved')
   mockNotice.error.mockReset()
   mockFlushDeckReviews.mockClear()
-  mockCloseSessionMutate.mockClear()
+  mockCloseSessionMutate.mockReset().mockResolvedValue(undefined)
 })
 
 afterEach(() => {
@@ -649,7 +649,9 @@ describe('closing the session', () => {
   test('closes once on stop, with the summary already set', () => {
     const { session, store } = startedSession()
     let state_seen
-    mockCloseSessionMutate.mockImplementationOnce(() => (state_seen = store.state.value))
+    mockCloseSessionMutate.mockImplementationOnce(async () => {
+      state_seen = store.state.value
+    })
 
     session.stop()
     session.stop()
@@ -666,14 +668,43 @@ describe('closing the session', () => {
     expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
   })
 
-  test('a restore into a completed session flushes the decks without closing', () => {
+  test('a restore into a confirmed-closed session flushes the decks without closing', () => {
     const { session } = makeSession()
     const c1 = makeCard({ id: 1131, deck_id: 1 })
 
-    session.restore([c1], { queue: [c1.id], entries: [], completed: true })
+    session.restore([c1], { queue: [c1.id], entries: [], completed: true, closed: true })
 
     expect(mockFlushDeckReviews).toHaveBeenCalledExactlyOnceWith([1, 2])
     expect(mockCloseSessionMutate).not.toHaveBeenCalled()
+  })
+
+  test('a restore into a completed session that never confirmed closing closes it again', () => {
+    const { session } = makeSession()
+    const c1 = makeCard({ id: 1132, deck_id: 1 })
+
+    session.restore([c1], { queue: [c1.id], entries: [], completed: true, closed: false })
+
+    expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
+  })
+
+  test('a confirmed close marks the record closed and persists it', async () => {
+    const { session, store, onChange } = startedSession()
+
+    session.stop()
+    await flushPromises()
+
+    expect(store.record.value.closed).toBe(true)
+    expect(onChange).toHaveBeenCalledTimes(2)
+  })
+
+  test('a failed close leaves the record unclosed', async () => {
+    mockCloseSessionMutate.mockRejectedValueOnce(new Error('offline'))
+    const { session, store } = startedSession()
+
+    session.stop()
+    await flushPromises()
+
+    expect(store.record.value.closed).toBe(false)
   })
 
   test('a live end flushes the decks and closes the session', () => {
