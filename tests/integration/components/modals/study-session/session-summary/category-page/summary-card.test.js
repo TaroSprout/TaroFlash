@@ -15,7 +15,7 @@ const { pressHoldArmMock, pressHoldCancelMock } = vi.hoisted(() => ({
   pressHoldCancelMock: vi.fn()
 }))
 
-const { capturedController } = vi.hoisted(() => ({ capturedController: { current: null } }))
+const { capturedContexts } = vi.hoisted(() => ({ capturedContexts: { current: null } }))
 
 vi.mock('@/sfx/bus', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -31,9 +31,14 @@ vi.mock('@/views/study-session/deck-resolution', async (importOriginal) => ({
   useDeckResolution: () => ({ appearanceFor: mockAppearanceFor })
 }))
 
-vi.mock('@/views/study-session/composables/session-controller', async (importOriginal) => ({
+vi.mock('@/views/study-session/composables/session-navigator', async (importOriginal) => ({
   ...(await importOriginal()),
-  useInjectedStudySessionController: () => capturedController.current
+  useInjectedSessionNavigator: () => capturedContexts.current.navigator
+}))
+
+vi.mock('@/views/study-session/composables/summary-selection', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useInjectedSummarySelection: () => capturedContexts.current.summary
 }))
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
@@ -136,24 +141,28 @@ function makeCard(overrides = {}) {
   }
 }
 
-function makeController({ is_selecting = false, selected = false } = {}) {
+function makeContexts({ is_selecting = false, selected = false } = {}) {
   return {
-    is_selecting: ref(is_selecting),
-    summary_selection: {
-      isCardSelected: vi.fn(() => selected),
-      toggleSelectCard: vi.fn(),
-      selectCard: vi.fn()
+    navigator: {
+      is_selecting: ref(is_selecting),
+      startSummaryEdit: vi.fn()
     },
-    startSummaryEdit: vi.fn(),
-    onDeleteSummaryCard: vi.fn(),
-    onMoveSummaryCard: vi.fn(),
-    onSelectSummaryCard: vi.fn()
+    summary: {
+      selection: {
+        isCardSelected: vi.fn(() => selected),
+        toggleSelectCard: vi.fn(),
+        selectCard: vi.fn()
+      },
+      onDeleteCard: vi.fn(),
+      onMoveCard: vi.fn(),
+      onSelectCard: vi.fn()
+    }
   }
 }
 
-function mount_({ props = {}, controller } = {}) {
-  const ctrl = controller ?? makeController()
-  capturedController.current = ctrl
+function mount_({ props = {}, contexts } = {}) {
+  const ctx = contexts ?? makeContexts()
+  capturedContexts.current = ctx
 
   const wrapper = mount(SummaryCard, {
     props: { card: makeCard(), ...props },
@@ -163,7 +172,7 @@ function mount_({ props = {}, controller } = {}) {
     }
   })
 
-  return { wrapper, controller: ctrl }
+  return { wrapper, contexts: ctx }
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -235,19 +244,19 @@ describe('SummaryCard', () => {
 
   describe('selection mode', () => {
     test('clicking the card while selecting toggles selection and does not flip', async () => {
-      const controller = makeController({ is_selecting: true })
-      const { wrapper } = mount_({ controller })
+      const contexts = makeContexts({ is_selecting: true })
+      const { wrapper } = mount_({ contexts })
 
       await wrapper.find('[data-testid="card-stub"]').trigger('click')
 
-      expect(controller.onSelectSummaryCard).toHaveBeenCalledWith(1)
+      expect(contexts.summary.onSelectCard).toHaveBeenCalledWith(1)
       expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('front')
       expect(mockEmitSfx).not.toHaveBeenCalled()
     })
 
     test('renders the checkbox while selecting, reflecting isCardSelected', () => {
-      const controller = makeController({ is_selecting: true, selected: true })
-      const { wrapper } = mount_({ controller })
+      const contexts = makeContexts({ is_selecting: true, selected: true })
+      const { wrapper } = mount_({ contexts })
 
       const radio = wrapper.find('[data-testid="session-summary__card-checkbox"]')
       expect(radio.exists()).toBe(true)
@@ -260,8 +269,8 @@ describe('SummaryCard', () => {
     })
 
     test('mirrors hover onto the checkbox active prop', async () => {
-      const controller = makeController({ is_selecting: true })
-      const { wrapper } = mount_({ controller })
+      const contexts = makeContexts({ is_selecting: true })
+      const { wrapper } = mount_({ contexts })
       const root = wrapper.find('[data-testid="session-summary__card"]')
 
       expect(
@@ -280,14 +289,14 @@ describe('SummaryCard', () => {
     })
 
     test('hides the ⋯ menu while selecting', () => {
-      const controller = makeController({ is_selecting: true })
-      const { wrapper } = mount_({ controller })
+      const contexts = makeContexts({ is_selecting: true })
+      const { wrapper } = mount_({ contexts })
       expect(wrapper.find('[data-testid="session-summary__card-menu"]').exists()).toBe(false)
     })
 
     test('a touch pointerdown does NOT arm the long-press hold while selecting', async () => {
-      const controller = makeController({ is_selecting: true })
-      const { wrapper } = mount_({ controller })
+      const contexts = makeContexts({ is_selecting: true })
+      const { wrapper } = mount_({ contexts })
       await wrapper
         .find('[data-testid="session-summary__card"]')
         .trigger('pointerdown', { pointerType: 'touch' })
@@ -305,31 +314,31 @@ describe('SummaryCard', () => {
     })
 
     test('select option enters selection and selects this card', async () => {
-      const { wrapper, controller } = mount_()
+      const { wrapper, contexts } = mount_()
       await wrapper.find('[data-testid="summary-card-menu-stub__select"]').trigger('click')
 
-      expect(controller.onSelectSummaryCard).toHaveBeenCalledWith(1)
+      expect(contexts.summary.onSelectCard).toHaveBeenCalledWith(1)
     })
 
     test('move option calls onMoveSummaryCard with the card id', async () => {
-      const { wrapper, controller } = mount_()
+      const { wrapper, contexts } = mount_()
       await wrapper.find('[data-testid="summary-card-menu-stub__move"]').trigger('click')
 
-      expect(controller.onMoveSummaryCard).toHaveBeenCalledWith(1)
+      expect(contexts.summary.onMoveCard).toHaveBeenCalledWith(1)
     })
 
     test('edit option calls startSummaryEdit with the card id', async () => {
-      const { wrapper, controller } = mount_()
+      const { wrapper, contexts } = mount_()
       await wrapper.find('[data-testid="summary-card-menu-stub__edit"]').trigger('click')
 
-      expect(controller.startSummaryEdit).toHaveBeenCalledWith(1)
+      expect(contexts.navigator.startSummaryEdit).toHaveBeenCalledWith(1)
     })
 
     test('delete option calls onDeleteSummaryCard with the card id', async () => {
-      const { wrapper, controller } = mount_()
+      const { wrapper, contexts } = mount_()
       await wrapper.find('[data-testid="summary-card-menu-stub__delete"]').trigger('click')
 
-      expect(controller.onDeleteSummaryCard).toHaveBeenCalledWith(1)
+      expect(contexts.summary.onDeleteCard).toHaveBeenCalledWith(1)
     })
 
     test('a touch pointerdown when not selecting arms a hold that opens the menu', async () => {

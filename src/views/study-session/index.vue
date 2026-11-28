@@ -25,28 +25,32 @@ const { deck_ids } = defineProps<{
 const { close, onCloseRequest } = useLayerContext()
 
 const {
-  position,
+  navigator,
+  study,
+  summary,
+  prefs,
   results,
+  sessionDecks,
+  session_earnings,
+  onMove,
+  onDelete,
+  flipEditingCard
+} = provideStudySessionController({ deck_ids, onClosed })
+const {
+  position,
   can_edit,
   is_selecting,
   open_category,
-  sessionDecks,
-  session_earnings,
-  prefs_are_default,
-  startSession,
   startEdit,
   stopEdit,
-  flipEditingCard,
-  onMove,
-  onDelete,
   openSettings,
-  resetToDefaults,
   showStats,
-  openCategory,
-  toggleSelecting,
   back,
   dismiss
-} = provideStudySessionController({ deck_ids, onClosed })
+} = navigator
+const { startSession } = study
+const { onOpenCategory: openCategory, toggleSelecting } = summary
+const { is_default: prefs_are_default, resetToDefaults } = prefs
 
 const primed_grade = ref<Grade | null>(null)
 providePrimedGrade(primed_grade)

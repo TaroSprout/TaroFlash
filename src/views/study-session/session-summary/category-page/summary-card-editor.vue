@@ -2,7 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import StudyCardEdit from '@/views/study-session/session-studying/card/study-card-edit.vue'
 import { emitSfx } from '@/sfx/bus'
-import { useInjectedStudySessionController } from '@/views/study-session/composables/session-controller'
+import { useInjectedSummarySelection } from '@/views/study-session/composables/summary-selection'
 import type { StudyCard } from '@/views/study-session/composables/session-engine'
 
 type SummaryCardEditorProps = { card: StudyCard }
@@ -13,14 +13,14 @@ const emit = defineEmits<{
   (e: 'update', side: 'front' | 'back', text: string): void
 }>()
 
-const { registerSummaryEditor, unregisterSummaryEditor } = useInjectedStudySessionController()
+const { registerEditor, unregisterEditor } = useInjectedSummarySelection()
 
 const side = ref<'front' | 'back'>('front')
 
 const editor_handle = { flip }
 
-onMounted(() => registerSummaryEditor(editor_handle))
-onUnmounted(() => unregisterSummaryEditor(editor_handle))
+onMounted(() => registerEditor(editor_handle))
+onUnmounted(() => unregisterEditor(editor_handle))
 
 /** Flip/Done render in the session footer, not in this component. */
 function flip() {

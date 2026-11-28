@@ -22,11 +22,14 @@ vi.mock('@/views/study-session/deck-resolution', () => ({
   useDeckResolution: () => ({ thresholdFor: mockThresholdFor })
 }))
 
-vi.mock('@/views/study-session/composables/session-controller', () => ({
-  useInjectedStudySessionController: () => ({
-    cards: mockCards,
-    summary_editing_card: mockEditingCard,
-    onSummaryEditUpdate: mockOnSummaryEditUpdate
+vi.mock('@/views/study-session/composables/session-study', () => ({
+  useInjectedSessionStudy: () => ({ cards: mockCards })
+}))
+
+vi.mock('@/views/study-session/composables/summary-selection', () => ({
+  useInjectedSummarySelection: () => ({
+    editing_card: mockEditingCard,
+    onEditUpdate: mockOnSummaryEditUpdate
   })
 }))
 
@@ -110,7 +113,7 @@ describe('CategoryPage (category-page/index.vue)', () => {
       expect(wrapper.find('[data-testid="summary-card-editor-stub"]').exists()).toBe(false)
     })
 
-    test('renders the editor instead of the grid when summary_editing_card is set', () => {
+    test('renders the editor instead of the grid when the summary editing_card is set', () => {
       const cards = [makeCard({ id: 1 })]
       const results = [makeResult({ card_id: 1, is_new: true })]
       mockEditingCard.value = makeCard({ id: 1 })
@@ -122,7 +125,7 @@ describe('CategoryPage (category-page/index.vue)', () => {
       expect(wrapper.find('[data-testid="session-summary-category__content"]').exists()).toBe(false)
     })
 
-    test('forwards the editor update event to onSummaryEditUpdate', async () => {
+    test('forwards the editor update event to the summary onEditUpdate', async () => {
       mockEditingCard.value = makeCard({ id: 1 })
       const wrapper = mountPage({ results: [], category: 'new', cards: [] })
 
@@ -180,7 +183,7 @@ describe('CategoryPage (category-page/index.vue)', () => {
   })
 
   describe('result → card resolution', () => {
-    test('resolves results to real cards from the injected controller by id', () => {
+    test('resolves results to real cards from the injected study context by id', () => {
       const cards = [makeCard({ id: 5 }), makeCard({ id: 6 })]
       const results = [
         makeResult({ card_id: 5, is_new: true }),

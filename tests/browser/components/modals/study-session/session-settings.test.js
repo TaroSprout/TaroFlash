@@ -27,8 +27,8 @@ const {
   }
 })
 
-vi.mock('@/views/study-session/composables/session-controller', () => ({
-  useInjectedStudySessionController: () => ({
+vi.mock('@/views/study-session/composables/session-prefs', () => ({
+  useInjectedSessionPrefs: () => ({
     show_all_ratings: mockShowAllRatings,
     show_rating_buttons: mockShowRatingButtons,
     show_button_preview: mockShowButtonPreview,

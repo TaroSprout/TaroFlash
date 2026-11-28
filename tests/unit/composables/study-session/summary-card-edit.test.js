@@ -174,3 +174,46 @@ describe('useSummaryCardEdit — update()', () => {
     expect(updateCard).not.toHaveBeenCalled()
   })
 })
+
+describe('useSummaryCardEdit — editor handle', () => {
+  test('flipEditor reaches the registered editor handle', () => {
+    const { result } = makeSetup()
+    const handle = { flip: vi.fn() }
+    result.registerEditor(handle)
+
+    result.flipEditor()
+
+    expect(handle.flip).toHaveBeenCalledOnce()
+  })
+
+  test('flipEditor is a no-op when no editor is registered', () => {
+    const { result } = makeSetup()
+
+    expect(() => result.flipEditor()).not.toThrow()
+  })
+
+  test('unregistering the editor handle clears it', () => {
+    const { result } = makeSetup()
+    const handle = { flip: vi.fn() }
+    result.registerEditor(handle)
+
+    result.unregisterEditor(handle)
+    result.flipEditor()
+
+    expect(handle.flip).not.toHaveBeenCalled()
+  })
+
+  test('unregistering a stale editor handle after a newer one registered leaves the newer handle intact', () => {
+    const { result } = makeSetup()
+    const old_handle = { flip: vi.fn() }
+    const new_handle = { flip: vi.fn() }
+
+    result.registerEditor(old_handle)
+    result.registerEditor(new_handle)
+    result.unregisterEditor(old_handle)
+    result.flipEditor()
+
+    expect(new_handle.flip).toHaveBeenCalledOnce()
+    expect(old_handle.flip).not.toHaveBeenCalled()
+  })
+})

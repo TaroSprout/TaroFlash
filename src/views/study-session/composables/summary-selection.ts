@@ -1,4 +1,12 @@
-import { computed, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import {
+  computed,
+  inject,
+  provide,
+  toValue,
+  type InjectionKey,
+  type MaybeRefOrGetter,
+  type Ref
+} from 'vue'
 import { emitSfx } from '@/sfx/bus'
 import { useCardSelection } from '@/composables/card'
 import { useSummaryCardEdit } from './summary-card-edit'
@@ -21,6 +29,10 @@ type UseSummarySelectionOptions = {
   exitSelection: () => void
   closeCategory: () => void
 }
+
+export type SummarySelection = ReturnType<typeof useSummarySelection>
+
+const SummarySelectionKey: InjectionKey<SummarySelection> = Symbol('study-session.summary')
 
 /**
  * Multi-select + per-card destructive actions for a session-summary category
@@ -147,6 +159,9 @@ export function useSummarySelection({
     editing_card: edit.editing_card,
     edit_saving: edit.saving,
     onEditUpdate: edit.update,
+    registerEditor: edit.registerEditor,
+    unregisterEditor: edit.unregisterEditor,
+    flipEditor: edit.flipEditor,
     selectAll,
     onDeleteSelected,
     onMoveSelected,
@@ -156,4 +171,16 @@ export function useSummarySelection({
     onOpenCategory,
     toggleSelecting
   }
+}
+
+export function provideSummarySelection(summary: SummarySelection) {
+  provide(SummarySelectionKey, summary)
+}
+
+export function useInjectedSummarySelection(): SummarySelection {
+  const summary = inject(SummarySelectionKey)
+
+  if (!summary) throw new Error('No SummarySelection provided above this component')
+
+  return summary
 }

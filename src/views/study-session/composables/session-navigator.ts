@@ -1,4 +1,12 @@
-import { computed, shallowRef, toValue, type MaybeRefOrGetter } from 'vue'
+import {
+  computed,
+  inject,
+  provide,
+  shallowRef,
+  toValue,
+  type InjectionKey,
+  type MaybeRefOrGetter
+} from 'vue'
 import {
   PAYOUT_VIEW,
   backFrom,
@@ -38,6 +46,8 @@ type SessionNavigatorDeps = {
 type StepFrom = (position: SessionPosition) => NavStep | null
 
 export type SessionNavigator = ReturnType<typeof useSessionNavigator>
+
+const SessionNavigatorKey: InjectionKey<SessionNavigator> = Symbol('study-session.navigator')
 
 export function useSessionNavigator(deps: SessionNavigatorDeps) {
   const overlay = shallowRef<StudyOverlay | null>(null)
@@ -102,4 +112,16 @@ export function useSessionNavigator(deps: SessionNavigatorDeps) {
     dismiss: () => go(dismissFrom),
     leave
   }
+}
+
+export function provideSessionNavigator(navigator: SessionNavigator) {
+  provide(SessionNavigatorKey, navigator)
+}
+
+export function useInjectedSessionNavigator(): SessionNavigator {
+  const navigator = inject(SessionNavigatorKey)
+
+  if (!navigator) throw new Error('No SessionNavigator provided above this component')
+
+  return navigator
 }

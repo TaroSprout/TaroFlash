@@ -1,10 +1,8 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { createApp, h, ref } from 'vue'
 import { Rating } from 'ts-fsrs'
-import {
-  provideStudySessionController,
-  useInjectedStudySessionController
-} from '@/views/study-session/composables/session-controller'
+import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
+import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
 
 // ── Real session-engine + real deck-resolution ────────────────────────────────
 // Unlike session-controller.test.js (which fakes every sub-composable to
@@ -42,6 +40,7 @@ vi.mock('@/views/study-session/composables/card-actions', () => ({
 }))
 
 vi.mock('@/views/study-session/composables/summary-selection', () => ({
+  provideSummarySelection: vi.fn(),
   useSummarySelection: () => ({
     category_cards: ref([]),
     selection: {
@@ -86,6 +85,7 @@ vi.mock('@/views/study-session/composables/session-cards', () => ({
 }))
 
 vi.mock('@/views/study-session/composables/session-prefs', () => ({
+  provideSessionPrefs: vi.fn(),
   useSessionPrefs: () => ({
     show_all_ratings: ref(false),
     show_rating_buttons: ref(true),
@@ -159,7 +159,7 @@ function makeController(deck_ids = [1], decks = [makeSessionDeck({ id: 1 })]) {
 
   const Child = {
     setup() {
-      injected = useInjectedStudySessionController()
+      injected = useInjectedSessionStudy()
       return () => null
     }
   }
@@ -199,16 +199,16 @@ describe('onCardReviewed — preview flip side agrees with the side the next car
     const c2 = makeCard({ id: 2, deck_id: 1 })
 
     capturedSessionCardsOptions.current.seed([c1, c2])
-    controller.startSession()
+    controller.study.startSession()
 
-    await controller.onCardReviewed(Rating.Good)
+    await controller.study.onCardReviewed(Rating.Good)
 
     expect(mockAwaitFlip).toHaveBeenCalledTimes(1)
     const [side_passed_to_flip] = mockAwaitFlip.mock.calls[0]
 
     expect(side_passed_to_flip).toBe('back')
-    expect(controller.active_card.value?.id).toBe(c2.id)
-    expect(controller.display_side.value).toBe(side_passed_to_flip)
+    expect(controller.study.active_card.value?.id).toBe(c2.id)
+    expect(controller.study.display_side.value).toBe(side_passed_to_flip)
   })
 
   test('holds for a "front"/"back" (non-random) deck as well', async () => {
@@ -217,14 +217,14 @@ describe('onCardReviewed — preview flip side agrees with the side the next car
     const c2 = makeCard({ id: 2, deck_id: 1 })
 
     capturedSessionCardsOptions.current.seed([c1, c2])
-    controller.startSession()
+    controller.study.startSession()
 
-    await controller.onCardReviewed(Rating.Good)
+    await controller.study.onCardReviewed(Rating.Good)
 
     const [side_passed_to_flip] = mockAwaitFlip.mock.calls[0]
     expect(side_passed_to_flip).toBe('back')
-    expect(controller.active_card.value?.id).toBe(c2.id)
-    expect(controller.display_side.value).toBe(side_passed_to_flip)
+    expect(controller.study.active_card.value?.id).toBe(c2.id)
+    expect(controller.study.display_side.value).toBe(side_passed_to_flip)
   })
 })
 
@@ -241,13 +241,13 @@ describe('multi-deck merged session — each card resolves from its OWN deck', (
     const c2 = makeCard({ id: 2, deck_id: 2 })
 
     capturedSessionCardsOptions.current.seed([c1, c2])
-    controller.startSession()
+    controller.study.startSession()
 
-    expect(controller.display_side.value).toBe('front')
+    expect(controller.study.display_side.value).toBe('front')
 
-    await controller.onCardReviewed(Rating.Good)
+    await controller.study.onCardReviewed(Rating.Good)
 
-    expect(controller.active_card.value?.id).toBe(c2.id)
-    expect(controller.display_side.value).toBe('back')
+    expect(controller.study.active_card.value?.id).toBe(c2.id)
+    expect(controller.study.display_side.value).toBe('back')
   })
 })

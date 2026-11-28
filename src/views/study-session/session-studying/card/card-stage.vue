@@ -8,20 +8,21 @@ import { type Grade } from 'ts-fsrs'
 import { coverCardBeforeEnter, coverCardEnter } from '@/utils/animations/session-intro'
 import { useDeckResolution } from '../../deck-resolution'
 import { useCoverCarousel } from '@/views/study-session/composables/cover-carousel'
-import { useInjectedStudySessionController } from '@/views/study-session/composables/session-controller'
+import { useInjectedSessionNavigator } from '@/views/study-session/composables/session-navigator'
+import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
+import { useInjectedSessionPrefs } from '@/views/study-session/composables/session-prefs'
 import { usePrimedGrade } from './primed-grade-context'
 
+const { editing } = useInjectedSessionNavigator()
+const { show_all_ratings, show_card_preview } = useInjectedSessionPrefs()
 const {
   loading,
-  editing,
   active_card,
   rating_times,
   display_side,
   next_card,
   next_card_side,
   preview_style,
-  show_all_ratings,
-  show_card_preview,
   startSession,
   flipCurrentCard,
   onCardReviewed,
@@ -29,7 +30,7 @@ const {
   onNextCardFlipped,
   onEditUpdate,
   activeCardEl
-} = useInjectedStudySessionController()
+} = useInjectedSessionStudy()
 
 const resolution = useDeckResolution()
 const primed_grade = usePrimedGrade()

@@ -1,60 +1,33 @@
-import { inject, provide, shallowRef, type InjectionKey } from 'vue'
 import { type Grade } from 'ts-fsrs'
 import { useSessionEngine } from './session-engine'
 import { useCardPreview } from './card-preview'
 import { useCardEdit } from './card-edit'
 import { useActiveCardActions } from './card-actions'
 import { useSessionCards } from './session-cards'
-import { useSessionPrefs } from './session-prefs'
+import { provideSessionPrefs, useSessionPrefs } from './session-prefs'
 import { useRatingTimes } from './rating-times'
-import { useSummarySelection } from './summary-selection'
-import { useSessionNavigator } from './session-navigator'
+import { provideSummarySelection, useSummarySelection } from './summary-selection'
+import { provideSessionNavigator, useSessionNavigator } from './session-navigator'
+import { provideSessionStudy, useActiveCardHandle } from './session-study'
 import { buildDeckResolution, provideDeckResolution } from '../deck-resolution'
 import { useFlushDeckReviews, useCloseStudySessionMutation } from '@/api/reviews'
 import { useStudyRewards } from './use-study-rewards'
 import { useSessionPersistence } from './use-session-persistence'
-
-export type StudySessionController = ReturnType<typeof useStudySessionController>
-
-/** The mounted study card's imperative surface: fling it off-screen, and read its element. */
-type ActiveCardHandle = {
-  fling: (grade: Grade) => void
-  el: () => HTMLElement | undefined
-}
-
-/** The mounted summary card editor's imperative surface: flip the card being edited. */
-type SummaryEditorHandle = {
-  flip: () => void
-}
-
-const StudySessionControllerKey: InjectionKey<StudySessionController> = Symbol(
-  'study-session.controller'
-)
 
 type UseStudySessionControllerOptions = {
   deck_ids: number[]
   onClosed: () => void
 }
 
-/**
- * The session's composition root: wires the deck resolution, the deck-blind
- * engine, card edit/preview/actions, review flushing, and the prefs seam, then
- * provides the whole thing to the subtree. Called once by the modal root
- * (`study-session/index.vue`); the header and the studying view read the same
- * instance via inject rather than duplicating it.
- */
 export function provideStudySessionController(options: UseStudySessionControllerOptions) {
-  const controller = useStudySessionController(options)
-  provide(StudySessionControllerKey, controller)
-  return controller
-}
+  const session = useStudySessionController(options)
 
-export function useInjectedStudySessionController(): StudySessionController {
-  const controller = inject(StudySessionControllerKey)
+  provideSessionNavigator(session.navigator)
+  provideSessionStudy(session.study)
+  provideSummarySelection(session.summary)
+  provideSessionPrefs(session.prefs)
 
-  if (!controller) throw new Error('No StudySessionController provided above this component')
-
-  return controller
+  return session
 }
 
 function useStudySessionController({ deck_ids, onClosed }: UseStudySessionControllerOptions) {
@@ -68,7 +41,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
   const resolution = buildDeckResolution(
     () => sessionDecks.value,
-    () => multi_deck_ordering.value
+    () => prefs.multi_deck_ordering.value
   )
   provideDeckResolution(resolution)
 
@@ -105,16 +78,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     onMissingDeck: onClosed
   })
 
-  const {
-    show_all_ratings,
-    show_rating_buttons,
-    show_button_preview,
-    show_card_preview,
-    multi_deck_ordering,
-    is_default: prefs_are_default,
-    toggleRatings,
-    resetToDefaults
-  } = useSessionPrefs()
+  const prefs = useSessionPrefs()
 
   const nav = useSessionNavigator({
     state: engine.state,
@@ -125,26 +89,11 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     exit: onClosed
   })
 
-  const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
-  const summary_editor_handle = shallowRef<SummaryEditorHandle | null>(null)
+  const active_card_handle = useActiveCardHandle()
 
   const rating_times = useRatingTimes(() => engine.active_card_preview.value)
 
-  const {
-    category_cards: summary_category_cards,
-    selection: summary_selection,
-    editing_card: summary_editing_card,
-    edit_saving: summary_edit_saving,
-    onEditUpdate: onSummaryEditUpdate,
-    selectAll: selectAllSummaryCards,
-    onDeleteSelected: onDeleteSummarySelected,
-    onMoveSelected: onMoveSummarySelected,
-    onDeleteCard: onDeleteSummaryCard,
-    onMoveCard: onMoveSummaryCard,
-    onSelectCard: onSelectSummaryCard,
-    onOpenCategory,
-    toggleSelecting
-  } = useSummarySelection({
+  const summary = useSummarySelection({
     cards: engine.cards,
     results: engine.results,
     category: nav.open_category,
@@ -181,102 +130,40 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     study_rewards.finish()
   }
 
-  function registerActiveCard(handle: ActiveCardHandle) {
-    active_card_handle.value = handle
-  }
-
-  /** Only the card that registered clears its own handle, so a card leaving after its replacement mounted can't drop the live one. */
-  function unregisterActiveCard(handle: ActiveCardHandle) {
-    if (active_card_handle.value === handle) active_card_handle.value = null
-  }
-
-  function flingActiveCard(grade: Grade) {
-    active_card_handle.value?.fling(grade)
-  }
-
-  function activeCardEl() {
-    return active_card_handle.value?.el()
-  }
-
-  function registerSummaryEditor(handle: SummaryEditorHandle) {
-    summary_editor_handle.value = handle
-  }
-
-  function unregisterSummaryEditor(handle: SummaryEditorHandle) {
-    if (summary_editor_handle.value === handle) summary_editor_handle.value = null
-  }
-
   function flipEditingCard() {
-    if (nav.summary_editing_card_id.value !== null) summary_editor_handle.value?.flip()
+    if (nav.summary_editing_card_id.value !== null) summary.flipEditor()
     else engine.flipCurrentCard()
   }
 
   return {
-    state: engine.state,
-    cards: engine.cards,
-    display_side: engine.display_side,
-    current_index: engine.current_index,
-    active_card: engine.active_card,
-    active_card_preview: engine.active_card_preview,
-    rating_times,
-    reviewed_count: engine.reviewed_count,
-    is_starting_side: engine.is_starting_side,
+    navigator: nav,
+    study: {
+      cards: engine.cards,
+      display_side: engine.display_side,
+      current_index: engine.current_index,
+      active_card: engine.active_card,
+      next_card: engine.next_card,
+      is_cover: engine.is_cover,
+      startSession: engine.startSession,
+      flipCurrentCard: engine.flipCurrentCard,
+      next_card_side,
+      preview_style,
+      onDragProgress,
+      onNextCardFlipped,
+      loading,
+      rating_times,
+      saving,
+      onEditUpdate,
+      onCardReviewed,
+      ...active_card_handle
+    },
+    summary,
+    prefs,
     results: engine.results,
-    next_card: engine.next_card,
-    next_card_side,
-    preview_style,
-    is_cover: engine.is_cover,
-    loading,
     sessionDecks,
     session_earnings: study_rewards.earnings,
-    show_all_ratings,
-    show_rating_buttons,
-    show_button_preview,
-    show_card_preview,
-    multi_deck_ordering,
-    prefs_are_default,
-    position: nav.position,
-    open_category: nav.open_category,
-    is_selecting: nav.is_selecting,
-    summary_category_cards,
-    summary_selection,
-    summary_editing_card,
-    summary_edit_saving,
-    editing: nav.editing,
-    saving,
-    can_edit: nav.can_edit,
-    startSession: engine.startSession,
-    flipCurrentCard: engine.flipCurrentCard,
-    onDragProgress,
-    onNextCardFlipped,
-    onEditUpdate,
-    stopEdit: nav.stopEdit,
-    startEdit: nav.startEdit,
     onMove,
     onDelete,
-    toggleRatings,
-    resetToDefaults,
-    openSettings: nav.openSettings,
-    showStats: nav.showStats,
-    openCategory: onOpenCategory,
-    startSummaryEdit: nav.startSummaryEdit,
-    back: nav.back,
-    dismiss: nav.dismiss,
-    onSummaryEditUpdate,
-    selectAllSummaryCards,
-    onDeleteSummarySelected,
-    onMoveSummarySelected,
-    onDeleteSummaryCard,
-    onMoveSummaryCard,
-    onSelectSummaryCard,
-    toggleSelecting,
-    onCardReviewed,
-    registerActiveCard,
-    unregisterActiveCard,
-    flingActiveCard,
-    activeCardEl,
-    registerSummaryEditor,
-    unregisterSummaryEditor,
     flipEditingCard
   }
 }

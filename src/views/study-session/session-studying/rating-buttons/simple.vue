@@ -4,7 +4,8 @@ import { type Grade, Rating } from 'ts-fsrs'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import { usePrimedGrade } from '../card/primed-grade-context'
-import { useInjectedStudySessionController } from '@/views/study-session/composables/session-controller'
+import { useInjectedSessionPrefs } from '@/views/study-session/composables/session-prefs'
+import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
 
 const primed_grade = usePrimedGrade()
 
@@ -14,7 +15,8 @@ const emit = defineEmits<{
   (e: 'rated', grade: Grade): void
 }>()
 
-const { show_button_preview, rating_times } = useInjectedStudySessionController()
+const { show_button_preview } = useInjectedSessionPrefs()
+const { rating_times } = useInjectedSessionStudy()
 
 const preview_on = computed(
   () => show_button_preview.value && !!rating_times.value.bare[Rating.Good]

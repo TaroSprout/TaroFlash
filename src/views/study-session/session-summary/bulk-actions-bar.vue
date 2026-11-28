@@ -3,16 +3,11 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import { emitSfx } from '@/sfx/bus'
-import { useInjectedStudySessionController } from '../composables/session-controller'
+import { useInjectedSummarySelection } from '@/views/study-session/composables/summary-selection'
 
 const { t } = useI18n()
 
-const {
-  summary_selection: selection,
-  selectAllSummaryCards,
-  onDeleteSummarySelected,
-  onMoveSummarySelected
-} = useInjectedStudySessionController()
+const { selection, selectAll, onDeleteSelected, onMoveSelected } = useInjectedSummarySelection()
 
 const has_selection = computed(() => selection.selected_count.value > 0)
 
@@ -30,7 +25,7 @@ const select_all_label = computed(() =>
 function onToggleSelectAll() {
   emitSfx('ui.select')
   if (selection.all_cards_selected.value) selection.clearSelectedCards()
-  else selectAllSummaryCards()
+  else selectAll()
 }
 </script>
 
@@ -57,7 +52,7 @@ function onToggleSelectAll() {
       full-width
       size="xl"
       :disabled="!has_selection"
-      @press="onMoveSummarySelected"
+      @press="onMoveSelected"
     >
       {{ t('session-summary.bulk-actions.move') }}
     </ui-button>
@@ -69,7 +64,7 @@ function onToggleSelectAll() {
       full-width
       size="xl"
       :disabled="!has_selection"
-      @press="onDeleteSummarySelected"
+      @press="onDeleteSelected"
     >
       {{ t('session-summary.bulk-actions.delete') }}
     </ui-button>

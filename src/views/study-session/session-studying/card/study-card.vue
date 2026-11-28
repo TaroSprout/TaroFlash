@@ -8,7 +8,7 @@ import { useGestures } from '@/composables/ui'
 import { useShortcuts } from '@/stores/shortcuts'
 import { useI18n } from 'vue-i18n'
 import { useDeckResolution } from '../../deck-resolution'
-import { useInjectedStudySessionController } from '@/views/study-session/composables/session-controller'
+import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
 
 const DRAG_RATING_CONFIG = {
   [Rating.Hard]: { icon: 'smiley-unhappy', label_key: 'study.flashcard.rating.hard-button' },
@@ -29,7 +29,7 @@ const { card, side, rating_labels, show_all_ratings, cover_override } =
   defineProps<StudyCardProps>()
 
 const resolution = useDeckResolution()
-const { registerActiveCard, unregisterActiveCard } = useInjectedStudySessionController()
+const { registerActiveCard, unregisterActiveCard } = useInjectedSessionStudy()
 
 const emit = defineEmits<{
   (e: 'started'): void

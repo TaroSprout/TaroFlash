@@ -19,8 +19,12 @@ const { show_button_preview, rating_times } = await vi.hoisted(async () => {
   }
 })
 
-vi.mock('@/views/study-session/composables/session-controller', () => ({
-  useInjectedStudySessionController: () => ({ show_button_preview, rating_times })
+vi.mock('@/views/study-session/composables/session-prefs', () => ({
+  useInjectedSessionPrefs: () => ({ show_button_preview })
+}))
+
+vi.mock('@/views/study-session/composables/session-study', () => ({
+  useInjectedSessionStudy: () => ({ rating_times })
 }))
 
 const hosts = []

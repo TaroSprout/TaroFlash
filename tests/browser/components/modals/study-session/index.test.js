@@ -134,41 +134,49 @@ const {
   })
 
   const controllerMock = {
-    position: position_ref,
-    results: results_ref,
-    is_cover: is_cover_ref,
-    can_edit: can_edit_ref,
-    is_selecting: computed(() => category_view.value?.mode.kind === 'selecting'),
-    open_category: computed(() => category_view.value?.category ?? null),
-    sessionDecks: session_decks_ref,
-    editing: editing_ref,
-    saving: saving_ref,
-    current_index: current_index_ref,
-    cards: cards_ref,
-    session_earnings: session_earnings_ref,
-    summary_editing_card: summary_editing_card_ref,
-    summary_selection: {
-      selected_count: selected_count_ref,
-      all_cards_selected: ref(false),
-      clearSelectedCards: vi.fn()
+    navigator: {
+      position: position_ref,
+      can_edit: can_edit_ref,
+      editing: editing_ref,
+      is_selecting: computed(() => category_view.value?.mode.kind === 'selecting'),
+      open_category: computed(() => category_view.value?.category ?? null),
+      startEdit: mockStartEdit,
+      stopEdit: mockStopEdit,
+      openSettings: mockOpenSettings,
+      showStats: mockShowStats,
+      back: mockBack,
+      dismiss: mockDismiss
     },
-    prefs_are_default: prefs_are_default_ref,
-    startSession: mockStartSession,
-    startEdit: mockStartEdit,
-    stopEdit: mockStopEdit,
-    flipEditingCard: mockFlipEditingCard,
+    study: {
+      is_cover: is_cover_ref,
+      saving: saving_ref,
+      current_index: current_index_ref,
+      cards: cards_ref,
+      startSession: mockStartSession
+    },
+    summary: {
+      editing_card: summary_editing_card_ref,
+      selection: {
+        selected_count: selected_count_ref,
+        all_cards_selected: ref(false),
+        clearSelectedCards: vi.fn()
+      },
+      onOpenCategory: mockOpenCategory,
+      toggleSelecting: mockToggleSelecting,
+      selectAll: mockSelectAllSummaryCards,
+      onDeleteSelected: mockOnDeleteSummarySelected,
+      onMoveSelected: mockOnMoveSummarySelected
+    },
+    prefs: {
+      is_default: prefs_are_default_ref,
+      resetToDefaults: mockResetToDefaults
+    },
+    results: results_ref,
+    sessionDecks: session_decks_ref,
+    session_earnings: session_earnings_ref,
     onMove: mockOnMove,
     onDelete: mockOnDelete,
-    openSettings: mockOpenSettings,
-    resetToDefaults: mockResetToDefaults,
-    showStats: mockShowStats,
-    openCategory: mockOpenCategory,
-    toggleSelecting: mockToggleSelecting,
-    back: mockBack,
-    dismiss: mockDismiss,
-    selectAllSummaryCards: mockSelectAllSummaryCards,
-    onDeleteSummarySelected: mockOnDeleteSummarySelected,
-    onMoveSummarySelected: mockOnMoveSummarySelected
+    flipEditingCard: mockFlipEditingCard
   }
 
   return {
@@ -210,8 +218,23 @@ vi.mock('@/views/study-session/composables/session-controller', () => ({
   provideStudySessionController: (options) => {
     capturedControllerOptions.current = options
     return controllerMock
-  },
-  useInjectedStudySessionController: () => controllerMock
+  }
+}))
+
+vi.mock('@/views/study-session/composables/session-navigator', () => ({
+  useInjectedSessionNavigator: () => controllerMock.navigator
+}))
+
+vi.mock('@/views/study-session/composables/session-study', () => ({
+  useInjectedSessionStudy: () => controllerMock.study
+}))
+
+vi.mock('@/views/study-session/composables/summary-selection', () => ({
+  useInjectedSummarySelection: () => controllerMock.summary
+}))
+
+vi.mock('@/views/study-session/composables/session-prefs', () => ({
+  useInjectedSessionPrefs: () => controllerMock.prefs
 }))
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────

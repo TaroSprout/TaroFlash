@@ -6,8 +6,6 @@ import RatingButtons from '@/views/study-session/session-studying/rating-buttons
 import { PrimedGradeKey } from '@/views/study-session/session-studying/card/primed-grade-context'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
-// rating-buttons/index.vue no longer takes side/show_all_ratings/loading as
-// props — it reads them off the injected StudySessionController.
 
 const { display_side, show_all_ratings, show_rating_buttons, loading, show_button_preview } =
   await vi.hoisted(async () => {
@@ -24,13 +22,14 @@ const { display_side, show_all_ratings, show_rating_buttons, loading, show_butto
 const rating_times = { value: { bare: {}, label: {} } }
 const { mockFlingActiveCard } = vi.hoisted(() => ({ mockFlingActiveCard: vi.fn() }))
 
-vi.mock('@/views/study-session/composables/session-controller', () => ({
-  useInjectedStudySessionController: () => ({
+vi.mock('@/views/study-session/composables/session-prefs', () => ({
+  useInjectedSessionPrefs: () => ({ show_all_ratings, show_rating_buttons, show_button_preview })
+}))
+
+vi.mock('@/views/study-session/composables/session-study', () => ({
+  useInjectedSessionStudy: () => ({
     display_side,
-    show_all_ratings,
-    show_rating_buttons,
     loading,
-    show_button_preview,
     rating_times,
     flingActiveCard: mockFlingActiveCard
   })
