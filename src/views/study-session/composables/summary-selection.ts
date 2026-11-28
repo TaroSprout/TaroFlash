@@ -7,10 +7,9 @@ import {
   type MaybeRefOrGetter,
   type Ref
 } from 'vue'
-import { emitSfx } from '@/sfx/bus'
-import { useCardSelection } from '@/composables/card'
 import { useSummaryCardEdit } from './summary-card-edit'
 import { useSummaryCardActions } from './summary-card-actions'
+import { useSummarySelectMode } from './summary-select-mode'
 import { aggregateSession, type SummaryCategory } from '../session-summary/aggregate'
 import type { StudyCard } from './session-engine'
 import type { CardReviewResult } from '@type/study-session'
@@ -67,7 +66,8 @@ export function useSummarySelection({
     return cat ? cardsIn(cat) : []
   })
 
-  const selection = useCardSelection(() => category_cards.value.length)
+  const { selection, selectAll, selectedCards, onSelectCard, toggleSelecting } =
+    useSummarySelectMode({ category_cards, is_selecting, enterSelection, exitSelection })
   const edit = useSummaryCardEdit(cards, editing_card_id, updateCard)
 
   function cardsIn(cat: SummaryCategory): StudyCard[] {
@@ -96,44 +96,6 @@ export function useSummarySelection({
   }
 
   const { deleteCards, moveCards } = useSummaryCardActions({ onRemoved })
-
-  /** Positive select-all: every currently loaded card id — no except_ids concept. */
-  function selectAll() {
-    selection.selected_card_ids.value = category_cards.value.map((card) => card.id)
-  }
-
-  function selectedCards(): StudyCard[] {
-    return selection.filterSelected(category_cards.value) as StudyCard[]
-  }
-
-  /**
-   * Toggle-select `id` (when given) and enter selection mode; plays the
-   * standard select sfx. The single seam for every selection entry point —
-   * the card tap and the item-options "select" action — mirrors deck-view's
-   * `actions.ts` `onSelectCard`.
-   */
-  function onSelectCard(id?: number) {
-    startSelecting()
-    if (id !== undefined) selection.toggleSelectCard(id)
-    emitSfx('ui.select')
-  }
-
-  function startSelecting() {
-    if (toValue(is_selecting)) return
-
-    selection.clearSelectedCards()
-    enterSelection()
-  }
-
-  function toggleSelecting() {
-    if (toValue(is_selecting)) {
-      emitSfx('ui.deselect')
-      exitSelection()
-    } else {
-      emitSfx('ui.select')
-      startSelecting()
-    }
-  }
 
   async function onDeleteSelected() {
     await deleteCards(selectedCards())
