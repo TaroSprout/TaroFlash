@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { flushPromises } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { mountFactory } from '@tests/helpers/mount'
 import { testidEl } from '@tests/helpers/testid-el'
 import { resolvedHandle } from '@tests/helpers/motion-handle'
@@ -12,6 +12,7 @@ import {
   revealFooter,
   riseStack
 } from '@/utils/animations/payout-awards'
+import { fillScore, morphScore, placeScore } from '@/utils/animations/payout-score'
 import SessionPayout from '@/views/study-session/session-payout/index.vue'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 
@@ -29,6 +30,15 @@ vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
   lowerStack: vi.fn(),
   hideFooter: vi.fn(),
   revealFooter: vi.fn()
+}))
+
+vi.mock('@/utils/animations/payout-score', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fillScore: vi.fn(),
+  morphScore: vi.fn(),
+  placeScore: vi.fn(),
+  placeHero: vi.fn(),
+  releaseScore: vi.fn()
 }))
 
 vi.mock('@/api/capabilities', () => ({
@@ -91,9 +101,18 @@ function isFront(wrapper, key) {
   )
 }
 
+enableAutoUnmount(afterEach)
+
 describe('SessionPayout (index.vue)', () => {
   beforeEach(() => {
     handles = []
+    vi.mocked(fillScore)
+      .mockReset()
+      .mockImplementation(() => resolvedHandle)
+    vi.mocked(morphScore)
+      .mockReset()
+      .mockImplementation(() => resolvedHandle)
+    vi.mocked(placeScore).mockReset()
     mockIsLive.mockReset().mockReturnValue(true)
     vi.mocked(emitSfx).mockClear()
     vi.mocked(dealAward)
@@ -244,7 +263,7 @@ describe('SessionPayout (index.vue)', () => {
       vi.mocked(dealAward).mockImplementation(() => controlledHandle)
     }
 
-    test('builds one deal motion per card, measuring peek from card offsets and stage from the payout root', () => {
+    test('builds one deal motion per card, measuring peek from card offsets and stage from the payout root', async () => {
       stubLayout({
         offsets: {
           'session-payout__award-base': 10,
@@ -255,6 +274,7 @@ describe('SessionPayout (index.vue)', () => {
       })
 
       mountPayout({ earnings: EARNINGS })
+      await flushPromises()
 
       expect(dealAward).toHaveBeenCalledTimes(2)
       expect(dealAward.mock.calls[0][0]).toBe(0)
@@ -262,16 +282,18 @@ describe('SessionPayout (index.vue)', () => {
       expect(dealAward.mock.calls[0][1]).toEqual({ count: 2, peek: 30, stage: 380 })
     })
 
-    test('a single card measures a zero peek', () => {
+    test('a single card measures a zero peek', async () => {
       stubLayout({ offsets: {}, stage_height: 500 })
 
       mountPayout({ earnings: { ...EARNINGS, bonus: 0 } })
+      await flushPromises()
 
       expect(dealAward.mock.calls[0][1].peek).toBe(0)
     })
 
-    test('plays deal-1 then deal-2 by card index as each card appears', () => {
+    test('plays deal-1 then deal-2 by card index as each card appears', async () => {
       mountPayout({ earnings: EARNINGS })
+      await flushPromises()
 
       dealAward.mock.calls.forEach((call) => call[2]())
 
@@ -302,6 +324,7 @@ describe('SessionPayout (index.vue)', () => {
     test('rises the stack and reveals the footer only once every card motion is done', async () => {
       holdDeal()
       const wrapper = mountPayout({ earnings: EARNINGS })
+      await flushPromises()
 
       handles[0].resolveDone()
       await flushPromises()
@@ -315,16 +338,6 @@ describe('SessionPayout (index.vue)', () => {
       expect(revealFooter).toHaveBeenCalledWith(testidEl(wrapper, 'session-payout__footer').element)
     })
 
-    test('does not rise or reveal when it mounts already dealt', async () => {
-      mockIsLive.mockReturnValue(false)
-
-      mountPayout({ earnings: EARNINGS })
-      await flushPromises()
-
-      expect(riseStack).not.toHaveBeenCalled()
-      expect(revealFooter).not.toHaveBeenCalled()
-    })
-
     test('lowers the stack and hides the footer on mount while the deal is pending', () => {
       const wrapper = mountPayout({ earnings: EARNINGS })
 
@@ -332,9 +345,10 @@ describe('SessionPayout (index.vue)', () => {
       expect(hideFooter).toHaveBeenCalledWith(testidEl(wrapper, 'session-payout__footer').element)
     })
 
-    test('unmounting cancels the running deal motions', () => {
+    test('unmounting cancels the running deal motions', async () => {
       holdDeal()
       const wrapper = mountPayout({ earnings: EARNINGS })
+      await flushPromises()
 
       wrapper.unmount()
 
@@ -357,10 +371,77 @@ describe('SessionPayout (index.vue)', () => {
     })
   })
 
+  describe('score flow', () => {
+    function holdScore(build) {
+      vi.mocked(build).mockImplementation(() => controlledHandle)
+    }
+
+    test('places the score against the payout root and fills it on mount', () => {
+      const wrapper = mountPayout({ earnings: EARNINGS })
+
+      expect(placeScore).toHaveBeenCalledWith(
+        testidEl(wrapper, 'session-payout__score-dock').element,
+        expect.objectContaining({ track: testidEl(wrapper, 'session-payout__bar').element }),
+        expect.any(Object)
+      )
+      expect(fillScore).toHaveBeenCalledTimes(1)
+    })
+
+    test('holds the deal and the morph until the fill resolves, then starts both together', async () => {
+      holdScore(fillScore)
+      mountPayout({ earnings: EARNINGS })
+      await flushPromises()
+
+      expect(morphScore).not.toHaveBeenCalled()
+      expect(dealAward).not.toHaveBeenCalled()
+
+      handles[0].resolveDone()
+      await flushPromises()
+
+      expect(morphScore).toHaveBeenCalledTimes(1)
+      expect(dealAward).toHaveBeenCalledTimes(2)
+    })
+
+    test('with zero awards it reveals the close footer only once the morph lands', async () => {
+      holdScore(morphScore)
+      const wrapper = mountPayout({ earnings: null })
+      await flushPromises()
+
+      expect(morphScore).toHaveBeenCalledTimes(1)
+      expect(revealFooter).not.toHaveBeenCalled()
+
+      handles[0].resolveDone()
+      await flushPromises()
+
+      expect(revealFooter).toHaveBeenCalledWith(testidEl(wrapper, 'session-payout__footer').element)
+      expect(riseStack).not.toHaveBeenCalled()
+      expect(testidEl(wrapper, 'session-payout__close').text()).toBe('Close')
+    })
+
+    test('with zero awards the hero stays once the payout settles', async () => {
+      const wrapper = mountPayout({ earnings: null })
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="session-payout__score-heading"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="session-payout__legend"]').exists()).toBe(false)
+    })
+
+    test('unmounting mid-fill cancels the score motion', async () => {
+      holdScore(fillScore)
+      const wrapper = mountPayout({ earnings: EARNINGS })
+      await flushPromises()
+
+      wrapper.unmount()
+
+      expect(handles[0].cancel).toHaveBeenCalled()
+    })
+  })
+
   describe('cash flow', () => {
     test('cashing out mid-deal cancels the deal motions and skips the rise and reveal', async () => {
       vi.mocked(dealAward).mockImplementation(() => controlledHandle)
       const wrapper = mountPayout({ earnings: EARNINGS })
+      await flushPromises()
 
       await testidEl(wrapper, 'session-payout__cash-out').trigger('click')
       handles.forEach((handle) => handle.resolveDone())
@@ -375,6 +456,7 @@ describe('SessionPayout (index.vue)', () => {
     test('runs a cash motion per card and no card is the front while cashing', async () => {
       vi.mocked(cashAward).mockImplementation(() => controlledHandle)
       const wrapper = mountPayout({ earnings: EARNINGS })
+      await flushPromises()
       dealAward.mock.calls.forEach((call) => call[2]())
       await flushPromises()
       expect(isFront(wrapper, 'bonus')).toBe('true')

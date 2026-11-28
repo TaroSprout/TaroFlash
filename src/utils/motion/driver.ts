@@ -37,6 +37,10 @@ function resolveDuration(token: DurationToken): number {
   return DURATIONS[token].s * tierDurationScale()
 }
 
+function resolveSeconds(raw: number): number {
+  return raw * tierDurationScale()
+}
+
 function resolveEase(token: EaseToken): string {
   return EASINGS[token].gsap
 }
@@ -76,6 +80,7 @@ function runMotion(
     tl,
     taking_over: gsap.isTweening(el),
     duration: resolveDuration,
+    seconds: resolveSeconds,
     ease: resolveEase,
     travel: (token: TravelToken) => TRAVEL[token],
     mark(name: string, position?: number) {

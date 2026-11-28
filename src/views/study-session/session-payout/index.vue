@@ -33,6 +33,8 @@ const emit = defineEmits<{
 const { thresholdFor } = useDeckResolution()
 const { isLive } = useCapabilities()
 
+const frame = useTemplateRef<HTMLElement>('frame')
+const score = useTemplateRef('score')
 const stack = useTemplateRef('stack')
 const footer = useTemplateRef('footer')
 
@@ -49,9 +51,14 @@ const has_awards = computed(() => awards.value.length > 0)
 
 const { stage, is_dealt, start, cashOut } = usePayoutFlow({
   award_count: () => awards.value.length,
+  fill: () => score.value?.fill() ?? Promise.resolve(),
+  morph: () => score.value?.morph() ?? Promise.resolve(),
   deal: () => stack.value?.deal() ?? Promise.resolve(),
   cash: () => stack.value?.cash() ?? Promise.resolve(),
-  cancel: () => stack.value?.cancel(),
+  cancel: () => {
+    score.value?.cancel()
+    stack.value?.cancel()
+  },
   onDealt: () => {
     stack.value?.rise()
     footer.value?.reveal()
@@ -59,20 +66,27 @@ const { stage, is_dealt, start, cashOut } = usePayoutFlow({
   onFinished: () => emit('close')
 })
 
-onMounted(start)
+onMounted(() => {
+  if (frame.value) score.value?.place(frame.value)
+
+  start()
+})
 </script>
 
 <template>
   <div
+    ref="frame"
     data-testid="session-payout"
     class="flex flex-col items-center gap-6 pt-[calc(var(--dialog-px)+env(safe-area-inset-top))] pb-(--dialog-px)"
   >
     <payout-score
+      ref="score"
       :segments="segments"
       :correct="summary.groups.correct.length"
       :total="summary.total"
       :new_count="summary.groups.new.length"
       :stage="stage"
+      :has_awards="has_awards"
       @open-stats="emit('open-stats')"
     />
 

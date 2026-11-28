@@ -259,6 +259,19 @@ describe('tier scaling', () => {
     const [, vars] = timelines[0].state.calls.to[0]
     expect(vars.duration).toBeCloseTo(0.3)
   })
+  test.each([
+    [0.5, 0.2],
+    [1, 0.4]
+  ])('seconds(raw) scales a raw duration by a %f tier factor', (factor, expected) => {
+    mockUseMotionStore.mockReturnValue({ factors: { duration: factor } })
+    let resolved
+
+    motion((_el, ctx) => {
+      resolved = ctx.seconds(0.4)
+    })(el())
+
+    expect(resolved).toBeCloseTo(expected)
+  })
 })
 
 describe('motion() imperative escape hatch', () => {

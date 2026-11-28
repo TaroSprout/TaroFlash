@@ -22,6 +22,8 @@ function deferred() {
 function mountFlow(count = 2) {
   hooks = {
     award_count: ref(count),
+    fill: vi.fn(() => Promise.resolve()),
+    morph: vi.fn(() => Promise.resolve()),
     deal: vi.fn(() => Promise.resolve()),
     cash: vi.fn(() => Promise.resolve()),
     cancel: vi.fn(),
@@ -44,18 +46,11 @@ describe('usePayoutFlow', () => {
   })
 
   describe('entry stage', () => {
-    test('enters on deal when there are awards and motion is allowed', () => {
-      mountFlow(2)
+    test.each([2, 0])('enters on score with %i awards when motion is allowed', (count) => {
+      mountFlow(count)
 
-      expect(flow.stage.value).toBe('deal')
+      expect(flow.stage.value).toBe('score')
       expect(flow.is_dealt.value).toBe(false)
-    })
-
-    test('enters on rest when there are zero awards', () => {
-      mountFlow(0)
-
-      expect(flow.stage.value).toBe('rest')
-      expect(flow.is_dealt.value).toBe(true)
     })
 
     test('enters on rest under reduced motion', () => {
@@ -63,17 +58,40 @@ describe('usePayoutFlow', () => {
       mountFlow(2)
 
       expect(flow.stage.value).toBe('rest')
+      expect(flow.is_dealt.value).toBe(true)
     })
   })
 
   describe('start', () => {
-    test('deals, then settles into rest once the deal resolves', async () => {
+    test('fills the score before morphing or dealing anything', async () => {
       mountFlow()
+      const filling = deferred()
+      hooks.fill.mockReturnValue(filling.promise)
+
+      const started = flow.start()
+
+      expect(hooks.fill).toHaveBeenCalledTimes(1)
+      expect(flow.stage.value).toBe('score')
+      expect(hooks.morph).not.toHaveBeenCalled()
+      expect(hooks.deal).not.toHaveBeenCalled()
+
+      filling.resolve()
+      await started
+
+      expect(hooks.deal).toHaveBeenCalledTimes(1)
+    })
+
+    test('starts the morph and the deal together once the fill resolves', async () => {
+      mountFlow()
+      const morphing = deferred()
       const dealing = deferred()
+      hooks.morph.mockReturnValue(morphing.promise)
       hooks.deal.mockReturnValue(dealing.promise)
 
       const started = flow.start()
-      expect(hooks.deal).toHaveBeenCalledTimes(1)
+      await vi.waitFor(() => expect(hooks.deal).toHaveBeenCalledTimes(1))
+
+      expect(hooks.morph).toHaveBeenCalledTimes(1)
       expect(flow.stage.value).toBe('deal')
       expect(hooks.onDealt).not.toHaveBeenCalled()
 
@@ -85,22 +103,49 @@ describe('usePayoutFlow', () => {
       expect(hooks.onDealt).toHaveBeenCalledTimes(1)
     })
 
-    test('does not deal when it entered on rest', async () => {
+    test('with zero awards it morphs into rest without dealing, then settles once the morph lands', async () => {
       mountFlow(0)
+      const morphing = deferred()
+      hooks.morph.mockReturnValue(morphing.promise)
 
-      await flow.start()
+      const started = flow.start()
+      await vi.waitFor(() => expect(hooks.morph).toHaveBeenCalledTimes(1))
+
+      expect(flow.stage.value).toBe('rest')
+      expect(hooks.onDealt).not.toHaveBeenCalled()
+
+      morphing.resolve()
+      await started
 
       expect(hooks.deal).not.toHaveBeenCalled()
-      expect(hooks.onDealt).not.toHaveBeenCalled()
-      expect(flow.stage.value).toBe('rest')
+      expect(hooks.onDealt).toHaveBeenCalledTimes(1)
     })
 
-    test('does not deal under reduced motion', async () => {
+    test('does nothing under reduced motion', async () => {
       motion.prefers_reduced_motion = true
       mountFlow()
 
       await flow.start()
 
+      expect(hooks.fill).not.toHaveBeenCalled()
+      expect(hooks.morph).not.toHaveBeenCalled()
+      expect(hooks.deal).not.toHaveBeenCalled()
+      expect(hooks.onDealt).not.toHaveBeenCalled()
+    })
+
+    test('a fill that resolves after cash out neither morphs nor deals', async () => {
+      mountFlow()
+      const filling = deferred()
+      hooks.fill.mockReturnValue(filling.promise)
+
+      const started = flow.start()
+      const cashing = flow.cashOut()
+      filling.resolve()
+      await started
+      await cashing
+
+      expect(flow.stage.value).toBe('cash')
+      expect(hooks.morph).not.toHaveBeenCalled()
       expect(hooks.deal).not.toHaveBeenCalled()
     })
 
@@ -110,6 +155,7 @@ describe('usePayoutFlow', () => {
       hooks.deal.mockReturnValue(dealing.promise)
 
       const started = flow.start()
+      await vi.waitFor(() => expect(hooks.deal).toHaveBeenCalledTimes(1))
       const cashing = flow.cashOut()
       dealing.resolve()
       await started
