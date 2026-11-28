@@ -17,6 +17,7 @@ import {
 export type ScheduledGrade = {
   result: CardReviewResult
   review: Review
+  prior: Review
   log: ReviewLog
 }
 
@@ -40,7 +41,7 @@ export function scheduleGrade(
     rating: grade
   }
 
-  return { result, review, log }
+  return { result, review, prior, log }
 }
 
 export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transition {
@@ -52,6 +53,7 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
     card_id,
     result: scheduled.result,
     review: scheduled.review,
+    prior: scheduled.prior,
     save: 'pending'
   }
   const others = record.entries.filter((existing) => existing.card_id !== card_id)

@@ -26,8 +26,8 @@ function makeRecord(overrides = {}) {
     queue: [1, 2],
     phase: 'studying',
     entries: [
-      { card_id: 1, result: { card_id: 1, passed: true }, review: {}, save: 'saved' },
-      { card_id: 2, result: { card_id: 2, passed: true }, review: {}, save: 'pending' }
+      { card_id: 1, result: { card_id: 1, passed: true }, review: {}, prior: {}, save: 'saved' },
+      { card_id: 2, result: { card_id: 2, passed: true }, review: {}, prior: {}, save: 'pending' }
     ],
     ...overrides
   }
@@ -35,10 +35,15 @@ function makeRecord(overrides = {}) {
 
 function makePersisted(overrides = {}) {
   return {
+    version: 2,
     session_id: 'sess-restored',
     deck_ids: [1],
-    card_ids: [1, 2],
-    results: [{ card_id: 1, passed: true }],
+    queue: [1, 2],
+    entries: [
+      { card_id: 1, result: { card_id: 1, passed: true }, review: {}, prior: {}, save: 'saved' }
+    ],
+    sides: {},
+    closed: false,
     completed: false,
     ...overrides
   }
@@ -73,10 +78,15 @@ describe('useSessionPersistence', () => {
       await nextTick()
 
       expect(stored()).toEqual({
+        version: 2,
         session_id: 'sess-live',
         deck_ids: [7, 8],
-        card_ids: [1, 2],
-        results: [{ card_id: 1, passed: true }],
+        queue: [1, 2],
+        entries: [
+          { card_id: 1, result: { card_id: 1, passed: true }, review: {}, prior: {}, save: 'saved' }
+        ],
+        sides: {},
+        closed: false,
         completed: false
       })
     })

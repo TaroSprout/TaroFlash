@@ -5,7 +5,7 @@ import { restore } from '@/views/study-session/session-record'
 const NOW = new Date('2026-01-01T00:00:00Z')
 
 function entry(card_id, save, review = { difficulty: 1 }) {
-  return { card_id, result: { card_id, passed: true }, review, save }
+  return { card_id, result: { card_id, passed: true }, review, prior: { reps: 0 }, save }
 }
 
 function record(overrides = {}) {
@@ -20,14 +20,17 @@ function record(overrides = {}) {
 }
 
 describe('snapshotOf', () => {
-  test('carries the identity, the queue and only durable in-queue results', () => {
+  test('writes a v2 snapshot of the identity, the queue and only durable in-queue entries', () => {
     const entries = [entry(1, 'saved'), entry(2, 'pending'), entry(3, 'failed'), entry(9, 'saved')]
 
     expect(snapshotOf(record({ entries }))).toEqual({
+      version: 2,
       session_id: 's1',
       deck_ids: [1, 2],
-      card_ids: [1, 2, 3],
-      results: [{ card_id: 1, passed: true }],
+      queue: [1, 2, 3],
+      entries: [entry(1, 'saved')],
+      sides: {},
+      closed: false,
       completed: false
     })
   })
@@ -47,10 +50,13 @@ describe('restoreInputOf', () => {
 
   function snapshot(overrides = {}) {
     return {
+      version: 2,
       session_id: 's1',
       deck_ids: [2, 1],
-      card_ids: [1, 2, 3],
-      results: [{ card_id: 1, passed: true }],
+      queue: [1, 2, 3],
+      entries: [entry(1, 'saved', { difficulty: 9 })],
+      sides: {},
+      closed: false,
       completed: true,
       ...overrides
     }
@@ -67,20 +73,21 @@ describe('restoreInputOf', () => {
     })
   })
 
-  test('restores each result as a saved entry carrying the fetched review', () => {
+  test('restores each entry with its save status and prior, carrying the fetched review', () => {
     const [restored] = restoreInputOf(snapshot(), content, NOW).entries
 
     expect(restored).toEqual({
       card_id: 1,
       result: { card_id: 1, passed: true },
       review: { difficulty: 4 },
+      prior: { reps: 0 },
       save: 'saved'
     })
   })
 
-  test('falls back to an empty review for a result whose card has none', () => {
-    const results = [{ card_id: 2, passed: true }]
-    const [restored] = restoreInputOf(snapshot({ results }), content, NOW).entries
+  test('falls back to an empty review for an entry whose card has none', () => {
+    const entries = [entry(2, 'saved')]
+    const [restored] = restoreInputOf(snapshot({ entries }), content, NOW).entries
 
     expect(restored.review.reps).toBe(0)
   })

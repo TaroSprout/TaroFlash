@@ -11,6 +11,7 @@ export type ReviewEntry = {
   card_id: number
   result: CardReviewResult
   review: Review
+  prior: Review
   save: SaveStatus
 }
 

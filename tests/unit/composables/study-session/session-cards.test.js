@@ -299,10 +299,10 @@ describe('useSessionCards', () => {
   test('fetches every persisted card id — including already-reviewed ones', async () => {
     const persisted = {
       deck_ids: [1],
-      card_ids: [10, 11, 12, 13],
-      results: [
-        { card_id: 10, passed: true },
-        { card_id: 12, passed: false }
+      queue: [10, 11, 12, 13],
+      entries: [
+        { card_id: 10, save: 'saved' },
+        { card_id: 12, save: 'saved' }
       ],
       completed: false
     }
@@ -328,7 +328,7 @@ describe('useSessionCards', () => {
   })
 
   test('ignores the bootstrap card list on restore — decks still come from the bootstrap', async () => {
-    const persisted = { deck_ids: [1], card_ids: [10], results: [], completed: false }
+    const persisted = { deck_ids: [1], queue: [10], entries: [], completed: false }
     readPersistedSessionMock.mockReturnValue(persisted)
     const decks = [makeDeck({ id: 1 })]
     bootstrapRefetchImpl.current = vi
@@ -350,7 +350,7 @@ describe('useSessionCards', () => {
   })
 
   test('calls restore with the fetched remainder and the persisted snapshot on success', async () => {
-    const persisted = { deck_ids: [1], card_ids: [10, 11], results: [], completed: false }
+    const persisted = { deck_ids: [1], queue: [10, 11], entries: [], completed: false }
     readPersistedSessionMock.mockReturnValue(persisted)
     bootstrapRefetchImpl.current = vi.fn().mockResolvedValue(bootstrapSuccess([makeDeck()], []))
     const remainder_cards = card.many(2)
@@ -374,10 +374,10 @@ describe('useSessionCards', () => {
   test('still fetches every persisted card even when all of them were already reviewed', async () => {
     const persisted = {
       deck_ids: [1],
-      card_ids: [10, 11],
-      results: [
-        { card_id: 10, passed: true },
-        { card_id: 11, passed: true }
+      queue: [10, 11],
+      entries: [
+        { card_id: 10, save: 'saved' },
+        { card_id: 11, save: 'saved' }
       ],
       completed: true
     }
@@ -400,8 +400,8 @@ describe('useSessionCards', () => {
     expect(setup.result.loading.value).toBe(false)
   })
 
-  test('calls restore with an empty array (skipping the fetch) when card_ids itself is empty', async () => {
-    const persisted = { deck_ids: [1], card_ids: [], results: [], completed: true }
+  test('calls restore with an empty array (skipping the fetch) when the queue itself is empty', async () => {
+    const persisted = { deck_ids: [1], queue: [], entries: [], completed: true }
     readPersistedSessionMock.mockReturnValue(persisted)
     bootstrapRefetchImpl.current = vi.fn().mockResolvedValue(bootstrapSuccess([makeDeck()], []))
 
@@ -422,8 +422,8 @@ describe('useSessionCards', () => {
   test('does NOT call restore, but does clear loading, when the remainder fetch does not succeed', async () => {
     readPersistedSessionMock.mockReturnValue({
       deck_ids: [1],
-      card_ids: [10],
-      results: [],
+      queue: [10],
+      entries: [],
       completed: false
     })
     bootstrapRefetchImpl.current = vi.fn().mockResolvedValue(bootstrapSuccess([makeDeck()], []))
@@ -449,8 +449,8 @@ describe('useSessionCards', () => {
   test('a failing bootstrap fetch does not seed and reports the load error even when a persisted session exists', async () => {
     readPersistedSessionMock.mockReturnValue({
       deck_ids: [1],
-      card_ids: [10],
-      results: [],
+      queue: [10],
+      entries: [],
       completed: false
     })
     bootstrapRefetchImpl.current = vi
@@ -472,7 +472,7 @@ describe('useSessionCards', () => {
   })
 
   test('clears the snapshot and seeds fresh when it belongs to other decks', async () => {
-    const persisted = { deck_ids: [1, 2], card_ids: [10], results: [], completed: false }
+    const persisted = { deck_ids: [1, 2], queue: [10], entries: [], completed: false }
     readPersistedSessionMock.mockReturnValue(persisted)
     const cards = card.many(2)
     bootstrapRefetchImpl.current = vi.fn().mockResolvedValue(bootstrapSuccess([makeDeck()], cards))
@@ -494,7 +494,7 @@ describe('useSessionCards', () => {
   })
 
   test('restores the snapshot when its decks match in a different order', async () => {
-    const persisted = { deck_ids: [2, 1], card_ids: [], results: [], completed: false }
+    const persisted = { deck_ids: [2, 1], queue: [], entries: [], completed: false }
     readPersistedSessionMock.mockReturnValue(persisted)
     bootstrapRefetchImpl.current = vi.fn().mockResolvedValue(bootstrapSuccess([makeDeck()], []))
 

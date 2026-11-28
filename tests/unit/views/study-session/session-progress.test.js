@@ -4,7 +4,7 @@ import {
   bonusLevelOf,
   cardsOf,
   currentIndex,
-  durableResults,
+  durableEntries,
   hasPendingSaves,
   isEnding,
   lifecycleOf,
@@ -80,10 +80,10 @@ describe('results', () => {
     expect(results.map((r) => r.card_id)).toEqual([1, 2, 4])
   })
 
-  test('durableResults keeps only saved entries still in the queue', () => {
-    const results = durableResults(record([2, 3, 4], ENTRIES))
+  test('durableEntries keeps only saved entries still in the queue', () => {
+    const durable = durableEntries(record([2, 3, 4], ENTRIES))
 
-    expect(results.map((r) => r.card_id)).toEqual([4])
+    expect(durable.map((e) => e.card_id)).toEqual([4])
   })
 
   test('hasPendingSaves sees a pending entry for a dropped card', () => {

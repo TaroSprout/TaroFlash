@@ -14,10 +14,13 @@ beforeEach(() => {
 
 function makeSnapshot(overrides = {}) {
   return {
+    version: 2,
     session_id: 'a1b2c3d4-0000-4000-8000-000000000000',
     deck_ids: [1],
-    card_ids: [10, 11],
-    results: [],
+    queue: [10, 11],
+    entries: [],
+    sides: {},
+    closed: false,
     completed: false,
     ...overrides
   }
@@ -87,11 +90,12 @@ describe('readPersistedSession', () => {
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
-  test('rejects a snapshot missing deck_ids entirely', () => {
+  test('clears and returns undefined for a v1 snapshot (card_ids + results, no version)', () => {
     sessionStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
         session_id: 'a1b2c3d4-0000-4000-8000-000000000000',
+        deck_ids: [1],
         card_ids: [10],
         results: [],
         completed: false
@@ -102,23 +106,27 @@ describe('readPersistedSession', () => {
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
-  test('rejects a snapshot missing session_id (stale pre-identity shape)', () => {
-    sessionStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ deck_ids: [1], card_ids: [10], results: [], completed: false })
-    )
+  test('clears a snapshot from another version even when it is otherwise v2-shaped', () => {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(makeSnapshot({ version: 3 })))
 
     expect(readPersistedSession()).toBeUndefined()
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
-  test('rejects a snapshot whose completed field is not a boolean', () => {
-    sessionStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ deck_ids: [1], card_ids: [10], results: [], completed: 'studying' })
-    )
+  test.each([
+    ['session_id', { session_id: undefined }],
+    ['deck_ids', { deck_ids: undefined }],
+    ['queue', { queue: undefined }],
+    ['entries', { entries: undefined }],
+    ['sides', { sides: undefined }],
+    ['sides as a map', { sides: [] }],
+    ['closed as a boolean', { closed: 'no' }],
+    ['completed as a boolean', { completed: 'studying' }]
+  ])('rejects a snapshot without %s', (_field, overrides) => {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(makeSnapshot(overrides)))
 
     expect(readPersistedSession()).toBeUndefined()
+    expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
   test('accepts a valid current-shape snapshot with completed: true', async () => {

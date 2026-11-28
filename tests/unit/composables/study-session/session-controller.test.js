@@ -685,10 +685,13 @@ describe('session-controller', () => {
   test('a restore commits the record rebuilt from the persisted snapshot', () => {
     makeController()
     const persisted = {
+      version: 2,
       session_id: '33333333-0000-4000-8000-000000000000',
       deck_ids: [1, 2],
-      card_ids: [1],
-      results: [],
+      queue: [1],
+      entries: [],
+      sides: {},
+      closed: false,
       completed: false
     }
 
@@ -711,7 +714,7 @@ describe('session-controller', () => {
     capturedStoreDeps.current.onChange()
     await nextTick()
 
-    expect(JSON.parse(sessionStorage.getItem('study-session')).card_ids).toEqual([1])
+    expect(JSON.parse(sessionStorage.getItem('study-session')).queue).toEqual([1])
   })
 
   test('the record store runs its effects through the effects runner, which dispatches back', () => {

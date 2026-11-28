@@ -89,7 +89,7 @@ export function useSessionCards({ deckIds, seed, restore, onMissingDeck }: UseSe
    * is prevented downstream, where `restoreCards` marks them from `results`.
    */
   async function _restoreSession(persisted: PersistedSession) {
-    restore_ids.value = persisted.card_ids
+    restore_ids.value = persisted.queue
 
     if (!restore_ids.value.length) {
       restore([], persisted)

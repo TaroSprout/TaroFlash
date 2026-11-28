@@ -62,12 +62,10 @@ export function resultsOf(record: SessionRecord): CardReviewResult[] {
   return kept.map((entry) => entry.result)
 }
 
-export function durableResults(record: SessionRecord): CardReviewResult[] {
-  const durable = record.entries.filter(
+export function durableEntries(record: SessionRecord): ReviewEntry[] {
+  return record.entries.filter(
     (entry) => entry.save === 'saved' && record.queue.includes(entry.card_id)
   )
-
-  return durable.map((entry) => entry.result)
 }
 
 export function passesOf(record: SessionRecord): ReviewEntry[] {

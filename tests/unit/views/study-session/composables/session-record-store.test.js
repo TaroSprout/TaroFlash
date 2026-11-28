@@ -42,6 +42,8 @@ const SESSION_ID = 'a1b2c3d4-0000-4000-8000-000000000000'
 
 const IDENTITY = { session_id: SESSION_ID, deck_ids: [1, 2] }
 
+const SNAPSHOT = { version: 2, ...IDENTITY, sides: {}, closed: false }
+
 function makeSession({ orderCards = (cards) => cards } = {}) {
   const onChange = vi.fn()
   const award = vi.fn()
@@ -76,7 +78,7 @@ function makeSession({ orderCards = (cards) => cards } = {}) {
     store,
     content,
     seed: (cards) => persistence.onSeed(cards),
-    restore: (cards, persisted) => persistence.onRestore(cards, { ...IDENTITY, ...persisted }),
+    restore: (cards, persisted) => persistence.onRestore(cards, { ...SNAPSHOT, ...persisted }),
     start: () => store.dispatch(start),
     stop: () => store.dispatch(stop),
     drop: (card_id) => store.dispatch((record) => drop(record, card_id)),
@@ -99,6 +101,12 @@ function makeCard(overrides = {}) {
 
 function passedResult(card_id) {
   return { card_id, is_new: true, before_interval: 0, after_interval: 1, lapses: 0, passed: true }
+}
+
+function savedEntry(card_id, overrides = {}) {
+  const result = { ...passedResult(card_id), ...overrides }
+
+  return { card_id, result, review: {}, prior: {}, save: 'saved' }
 }
 
 function stateOf(store, card_id) {
@@ -164,13 +172,13 @@ describe('lifecycle', () => {
   })
 
   test.each([
-    ['completed', { card_ids: [1], results: [], completed: true }, 'summary'],
+    ['completed', { queue: [1], entries: [], completed: true }, 'summary'],
     [
       'with nothing left unreviewed',
-      { card_ids: [1], results: [passedResult(1)], completed: false },
+      { queue: [1], entries: [savedEntry(1)], completed: false },
       'summary'
     ],
-    ['mid-session', { card_ids: [1], results: [], completed: false }, 'cover']
+    ['mid-session', { queue: [1], entries: [], completed: false }, 'cover']
   ])('a restore %s lands on %s', (_name, persisted, expected) => {
     const { session, store } = makeSession()
 
@@ -238,8 +246,8 @@ describe('onChange — fires after every record change', () => {
       'a restore',
       ({ session }) =>
         session.restore([makeCard({ id: 1, deck_id: 1 })], {
-          card_ids: [1],
-          results: [],
+          queue: [1],
+          entries: [],
           completed: false
         })
     ]
@@ -293,7 +301,7 @@ describe('saving', () => {
 
     expect(stateOf(store, 541)).toBe('pending')
     expect(store.reviewed_count.value).toBe(1)
-    expect(snapshotOf(store.record.value).results.some((r) => r.card_id === 541)).toBe(false)
+    expect(snapshotOf(store.record.value).entries.some((e) => e.card_id === 541)).toBe(false)
   })
 
   test('re-rating a card re-served on resume keeps a single result for it', () => {
@@ -301,8 +309,8 @@ describe('saving', () => {
     const c1 = makeCard({ id: 551, deck_id: 1 })
     const c2 = makeCard({ id: 552, deck_id: 1 })
     session.restore([c1, c2], {
-      card_ids: [c1.id, c2.id],
-      results: [passedResult(c2.id)],
+      queue: [c1.id, c2.id],
+      entries: [savedEntry(c2.id)],
       completed: false
     })
 
@@ -356,8 +364,8 @@ describe('restoring', () => {
     const c2 = makeCard({ id: 602, deck_id: 1 })
 
     session.restore([c1, c2], {
-      card_ids: [c1.id, c2.id],
-      results: [passedResult(c1.id)],
+      queue: [c1.id, c2.id],
+      entries: [savedEntry(c1.id)],
       completed: false
     })
 
@@ -373,8 +381,8 @@ describe('restoring', () => {
     const c1 = makeCard({ id: 605, deck_id: 1 })
     const c2 = makeCard({ id: 606, deck_id: 1 })
     session.restore([c1, c2], {
-      card_ids: [c1.id, c2.id],
-      results: [{ ...passedResult(c1.id), passed: false }],
+      queue: [c1.id, c2.id],
+      entries: [savedEntry(c1.id, { passed: false })],
       completed: false
     })
 
@@ -392,7 +400,7 @@ describe('restoring', () => {
     const { session, store } = makeSession()
     const c1 = makeCard({ id: 603, deck_id: 1 })
 
-    session.restore([c1], { card_ids: [c1.id, 999], results: [], completed: false })
+    session.restore([c1], { queue: [c1.id, 999], entries: [], completed: false })
 
     expect(store.cards.value.map((c) => c.id)).toEqual([c1.id])
   })
@@ -402,7 +410,7 @@ describe('restoring', () => {
     const c1 = makeCard({ id: 607, deck_id: 1 })
     const leaked = makeCard({ id: 608, deck_id: 1 })
 
-    session.restore([c1, leaked], { card_ids: [c1.id], results: [], completed: false })
+    session.restore([c1, leaked], { queue: [c1.id], entries: [], completed: false })
 
     expect(store.cards.value.map((c) => c.id)).toEqual([c1.id])
   })
@@ -613,7 +621,7 @@ describe('closing the session', () => {
     const { session } = makeSession()
     const c1 = makeCard({ id: 1131, deck_id: 1 })
 
-    session.restore([c1], { card_ids: [c1.id], results: [], completed: true })
+    session.restore([c1], { queue: [c1.id], entries: [], completed: true })
 
     expect(mockFlushDeckReviews).toHaveBeenCalledExactlyOnceWith([1, 2])
     expect(mockCloseSessionMutate).not.toHaveBeenCalled()
@@ -632,7 +640,7 @@ describe('closing the session', () => {
     const { session } = makeSession()
     const c1 = makeCard({ id: 1141, deck_id: 1 })
 
-    session.restore([c1], { card_ids: [c1.id], results: [passedResult(c1.id)], completed: false })
+    session.restore([c1], { queue: [c1.id], entries: [savedEntry(c1.id)], completed: false })
 
     expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
   })
@@ -641,7 +649,7 @@ describe('closing the session', () => {
     const { session, store } = makeSession()
     const c1 = makeCard({ id: 1151, deck_id: 1 })
 
-    session.restore([c1], { card_ids: [c1.id], results: [], completed: false })
+    session.restore([c1], { queue: [c1.id], entries: [], completed: false })
 
     expect(store.state.value).toBe('cover')
     expect(mockCloseSessionMutate).not.toHaveBeenCalled()

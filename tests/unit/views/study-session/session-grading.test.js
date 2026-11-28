@@ -27,6 +27,7 @@ function scheduled(card_id, { passed = true, deck_id = 1 } = {}) {
   return {
     result: { card_id, deck_id, passed },
     review: { difficulty: 1 },
+    prior: { difficulty: 0 },
     log: { rating: passed ? Rating.Good : Rating.Again }
   }
 }
@@ -70,8 +71,10 @@ describe('scheduleGrade', () => {
     const empty = createEmptyCard(NOW)
     const prior = SCHEDULER.next(empty, NOW, Rating.Good).card
 
-    const { result } = scheduleGrade({ id: 7, review: prior }, SCHEDULER, Rating.Again, NOW)
+    const scheduled = scheduleGrade({ id: 7, review: prior }, SCHEDULER, Rating.Again, NOW)
+    const { result } = scheduled
 
+    expect(scheduled.prior).toBe(prior)
     expect(result.passed).toBe(false)
     expect(result.is_new).toBe(false)
     expect(result.before_interval).toBe(prior.scheduled_days)
@@ -124,7 +127,15 @@ describe('grade', () => {
       record(
         'studying',
         [1, 2],
-        [{ card_id: 1, result: graded.result, review: graded.review, save: 'pending' }]
+        [
+          {
+            card_id: 1,
+            result: graded.result,
+            review: graded.review,
+            prior: graded.prior,
+            save: 'pending'
+          }
+        ]
       )
     )
     expect(next.effects).toEqual([saveOf(graded)])
