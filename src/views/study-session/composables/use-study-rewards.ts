@@ -14,7 +14,7 @@ export type StudyEarnings = {
 
 type StudyPass = {
   card_id: number
-  difficulty: number
+  card: Card
 }
 
 type RestoredSession = {
@@ -25,6 +25,7 @@ type RestoredSession = {
 
 type StudyRewardsOptions = {
   session_id: MaybeRefOrGetter<string>
+  cards: MaybeRefOrGetter<readonly Card[]>
 }
 
 const PASSES_PER_CLIP = 5
@@ -32,14 +33,14 @@ const MIN_DIFFICULTY = 1
 const MID_LEVEL_DIFFICULTY = 4
 const TOP_LEVEL_DIFFICULTY = 7
 
-function bonusLevel(passes: readonly StudyPass[]): number {
-  if (passes.length === 0) return 0
+function bonusLevel(difficulties: readonly number[]): number {
+  if (difficulties.length === 0) return 0
 
-  const total = passes.reduce(
-    (sum, { difficulty }) => sum + Math.max(difficulty, MIN_DIFFICULTY),
+  const total = difficulties.reduce(
+    (sum, difficulty) => sum + Math.max(difficulty, MIN_DIFFICULTY),
     0
   )
-  const average = total / passes.length
+  const average = total / difficulties.length
 
   if (average < MID_LEVEL_DIFFICULTY) return 1
   if (average < TOP_LEVEL_DIFFICULTY) return 2
@@ -54,7 +55,13 @@ function clipCounts(pass_count: number): number[] {
 }
 
 function passOf(card: Card): StudyPass {
-  return { card_id: card.id, difficulty: card.review?.difficulty ?? MIN_DIFFICULTY }
+  return { card_id: card.id, card }
+}
+
+function passDifficulty(pass: StudyPass, live_by_id: ReadonlyMap<number, Card>): number {
+  const card = live_by_id.get(pass.card_id) ?? pass.card
+
+  return card.review?.difficulty ?? MIN_DIFFICULTY
 }
 
 function restoredPasses(cards: readonly Card[], results: readonly CardReviewResult[]): StudyPass[] {
@@ -65,7 +72,7 @@ function restoredPasses(cards: readonly Card[], results: readonly CardReviewResu
   return cards.filter(({ id }) => passed.has(id)).map(passOf)
 }
 
-export function useStudyRewards({ session_id }: StudyRewardsOptions) {
+export function useStudyRewards({ session_id, cards }: StudyRewardsOptions) {
   const rewards = useRewardStore()
   const { isLive } = useCapabilities()
 
@@ -107,7 +114,12 @@ export function useStudyRewards({ session_id }: StudyRewardsOptions) {
   }
 
   function awardBonus(recover: boolean): void {
-    bonus.value = bonusLevel(passes.value)
+    const live_cards = toValue(cards)
+    const live_entries = live_cards.map((card): [number, Card] => [card.id, card])
+    const live_by_id = new Map(live_entries)
+    const difficulties = passes.value.map((pass) => passDifficulty(pass, live_by_id))
+
+    bonus.value = bonusLevel(difficulties)
 
     if (bonus.value <= 0) return
 

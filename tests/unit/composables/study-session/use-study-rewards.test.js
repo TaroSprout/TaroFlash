@@ -35,6 +35,7 @@ function passResults(cards) {
 describe('useStudyRewards', () => {
   let award
   let session_id
+  let live_cards
   let rewards
 
   function passAll(cards, grade = Rating.Good) {
@@ -48,7 +49,8 @@ describe('useStudyRewards', () => {
     rewardStore.settled = true
     isLiveMock.mockReset().mockReturnValue(true)
     session_id = ref(SESSION)
-    rewards = useStudyRewards({ session_id })
+    live_cards = ref([])
+    rewards = useStudyRewards({ session_id, cards: live_cards })
   })
 
   describe('passed', () => {
@@ -347,6 +349,26 @@ describe('useStudyRewards', () => {
       rewards.restore({ cards, results: passResults(cards), completed: true })
 
       expect(rewards.earnings.value).toEqual({ base: 2, bonus: 3, balance: 10, settled: true })
+    })
+  })
+
+  describe('difficulty read at bonus time', () => {
+    test("a new card's pass counts its post-review difficulty, not its blank pre-review one", () => {
+      const before_review = { id: 1, review: { difficulty: 0 } }
+      rewards.passed(before_review, Rating.Good)
+      live_cards.value = [{ id: 1, review: { difficulty: 7 } }]
+
+      rewards.finish()
+
+      expect(rewards.earnings.value.bonus).toBe(3)
+    })
+
+    test('a pass whose card has left the live list keeps the difficulty it was recorded with', () => {
+      rewards.passed(card(1, 7), Rating.Good)
+
+      rewards.finish()
+
+      expect(rewards.earnings.value.bonus).toBe(3)
     })
   })
 })

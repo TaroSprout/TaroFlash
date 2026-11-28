@@ -61,7 +61,10 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const flushDeckReviews = useFlushDeckReviews()
   const closeSession = useCloseStudySessionMutation()
 
-  const study_rewards = useStudyRewards({ session_id: () => persistence.session_id.value })
+  const study_rewards = useStudyRewards({
+    session_id: () => persistence.session_id.value,
+    cards: () => engine.cards.value
+  })
 
   const resolution = buildDeckResolution(
     () => sessionDecks.value,

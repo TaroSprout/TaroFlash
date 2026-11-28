@@ -534,6 +534,14 @@ describe('session-controller', () => {
       expect(studyRewards.options.current.session_id()).toBe('sess-restored')
     })
 
+    test('reads the session cards live', () => {
+      makeController()
+
+      cards.value = [{ id: 3, deck_id: 1 }]
+
+      expect(studyRewards.options.current.cards()).toEqual([{ id: 3, deck_id: 1 }])
+    })
+
     test('finishes the rewards once on the studying to summary transition', async () => {
       makeController()
       restoreSession('sess-fresh', { completed: false })
