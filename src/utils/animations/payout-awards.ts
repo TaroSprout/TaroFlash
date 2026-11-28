@@ -17,7 +17,7 @@ const STACK_SHRINK = 0.06
 const OFFSTAGE_GAP = 40
 const STACK_RISE = 0.55
 const STACK_DEAL_OFFSET = 49
-const FOOTER_DEAL_OFFSET = 16
+const FOOTER_HIDDEN = { y: 16, opacity: 0, visibility: 'hidden' }
 
 const SETTLE_EASE = CustomEase.create('payout-award-settle', '0.2,0.9,0.25,1.05')
 const DROP_EASE = CustomEase.create('payout-award-drop', '0.4,0,1,1')
@@ -101,7 +101,7 @@ export const riseStack: Motion = motion(
 )
 
 export function hideFooter(el: HTMLElement) {
-  gsap.set(el, { y: FOOTER_DEAL_OFFSET, opacity: 0, visibility: 'hidden' })
+  gsap.set(el, FOOTER_HIDDEN)
 }
 
 export const revealFooter: Motion = motion(

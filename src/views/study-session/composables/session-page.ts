@@ -29,6 +29,33 @@ type SessionToolbarSources = {
   editing: Ref<boolean>
 }
 
+function holdWhile<T>(hidden: Ref<boolean>, derive: () => T) {
+  return computed<T>((held) => (hidden.value && held !== undefined ? held : derive()))
+}
+
+function resolveNavMode(
+  page: SessionPageName,
+  phase: 'studying' | 'summary',
+  is_cover: boolean
+): 'close' | 'stop' | 'back' {
+  if (['settings', 'stats', 'summary-category'].includes(page)) return 'back'
+  if (phase === 'summary' || is_cover) return 'close'
+
+  return 'stop'
+}
+
+function resolveTitle(
+  t: ReturnType<typeof useI18n>['t'],
+  active_page: 'settings' | null,
+  summary_category: SummaryCategory | null,
+  decks: { title?: string | null }[]
+): string {
+  if (active_page === 'settings') return t('study-session.settings.title')
+  if (summary_category) return t(`session-summary.category.${summary_category}-title`)
+
+  return decks.length === 1 ? (decks[0]?.title ?? '') : t('study-session.multiple-decks-title')
+}
+
 export function useSessionPage({
   state,
   active_page,
@@ -53,29 +80,15 @@ export function useSessionPage({
 
   const chrome_hidden = computed(() => current_page.value === 'payout')
 
-  const header_page = computed<SessionPageName>((held) =>
-    chrome_hidden.value && held ? held : current_page.value
+  const header_page = holdWhile(chrome_hidden, () => current_page.value)
+
+  const nav_mode = holdWhile(chrome_hidden, () =>
+    resolveNavMode(current_page.value, phase.value, is_cover.value)
   )
 
-  const nav_mode = computed<'close' | 'stop' | 'back'>((held) => {
-    if (chrome_hidden.value && held) return held
-    if (['settings', 'stats', 'summary-category'].includes(current_page.value)) return 'back'
-    if (phase.value === 'summary' || is_cover.value) return 'close'
-
-    return 'stop'
-  })
-
-  const title = computed<string>((held) => {
-    if (chrome_hidden.value && held !== undefined) return held
-    if (active_page.value === 'settings') return t('study-session.settings.title')
-    if (summary_category.value) {
-      return t(`session-summary.category.${summary_category.value}-title`)
-    }
-
-    return sessionDecks.value.length === 1
-      ? (sessionDecks.value[0]?.title ?? '')
-      : t('study-session.multiple-decks-title')
-  })
+  const title = holdWhile(chrome_hidden, () =>
+    resolveTitle(t, active_page.value, summary_category.value, sessionDecks.value)
+  )
 
   return { phase, current_page, header_page, nav_mode, title, chrome_hidden }
 }
