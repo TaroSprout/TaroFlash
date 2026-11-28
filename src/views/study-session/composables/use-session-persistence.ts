@@ -1,23 +1,15 @@
 import { usePersistedSession, type PersistedSession } from '@/composables/study-session'
 import { snapshotOf } from '../session-snapshot'
 import type { useSessionEngine } from './session-engine'
-import type { useStudyRewards } from './use-study-rewards'
 
 type SessionEngine = ReturnType<typeof useSessionEngine>
-
-type StudyRewards = ReturnType<typeof useStudyRewards>
 
 type UseSessionPersistenceOptions = {
   deck_ids: number[]
   engine: Pick<SessionEngine, 'record' | 'state' | 'setCards' | 'restoreCards' | 'startSession'>
-  study_rewards: Pick<StudyRewards, 'restore'>
 }
 
-export function useSessionPersistence({
-  deck_ids,
-  engine,
-  study_rewards
-}: UseSessionPersistenceOptions) {
+export function useSessionPersistence({ deck_ids, engine }: UseSessionPersistenceOptions) {
   const persisted_session = usePersistedSession()
 
   function persist() {
@@ -33,11 +25,6 @@ export function useSessionPersistence({
   }
 
   function onRestore(raw: Card[], persisted: PersistedSession) {
-    study_rewards.restore({
-      cards: raw,
-      results: persisted.results,
-      completed: persisted.completed
-    })
     engine.restoreCards(raw, persisted)
 
     if (engine.state.value !== 'summary') engine.startSession({ silent: true })

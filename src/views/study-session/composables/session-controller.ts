@@ -30,10 +30,7 @@ export function provideStudySessionController(options: UseStudySessionController
 }
 
 function useStudySessionController({ deck_ids, onClosed }: UseStudySessionControllerOptions) {
-  const study_rewards = useStudyRewards({
-    session_id: () => engine.session_id.value,
-    cards: () => engine.cards.value
-  })
+  const study_rewards = useStudyRewards({ record: () => engine.record.value })
 
   const resolution = buildDeckResolution(
     () => sessionDecks.value,
@@ -46,10 +43,10 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     startingSideFor: resolution.startingSideFor,
     orderCards: resolution.orderCards,
     onChange: () => persistence.persist(),
-    onEnded: study_rewards.finish
+    award: study_rewards.award
   })
 
-  const persistence = useSessionPersistence({ deck_ids, engine, study_rewards })
+  const persistence = useSessionPersistence({ deck_ids, engine })
 
   const { next_card_side, preview_style, onDragProgress, onNextCardFlipped, awaitFlip } =
     useCardPreview(engine.next_card)
@@ -112,9 +109,6 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
     if (!canReview()) return
 
-    const card = engine.active_card.value
-
-    if (card?.id) study_rewards.passed(card, grade)
     engine.reviewCard(grade)
   }
 

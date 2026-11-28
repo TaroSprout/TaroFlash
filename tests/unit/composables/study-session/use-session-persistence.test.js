@@ -12,10 +12,6 @@ function makeEngine() {
   }
 }
 
-function makeRewards() {
-  return { restore: vi.fn() }
-}
-
 function makeRecord(overrides = {}) {
   return {
     session_id: 'sess-live',
@@ -47,12 +43,10 @@ function stored() {
 
 describe('useSessionPersistence', () => {
   let engine
-  let rewards
 
   beforeEach(() => {
     sessionStorage.clear()
     engine = makeEngine()
-    rewards = makeRewards()
   })
 
   afterEach(() => {
@@ -60,7 +54,7 @@ describe('useSessionPersistence', () => {
   })
 
   function setup(deck_ids = [7, 8]) {
-    return useSessionPersistence({ deck_ids, engine, study_rewards: rewards })
+    return useSessionPersistence({ deck_ids, engine })
   }
 
   describe('persist', () => {
@@ -157,28 +151,6 @@ describe('useSessionPersistence', () => {
       persistence.onRestore(['raw-card'], makePersisted({ completed: true }))
 
       expect(engine.startSession).not.toHaveBeenCalled()
-    })
-
-    test('recovers the rewards from the raw cards, results and completed flag', () => {
-      const persistence = setup()
-
-      persistence.onRestore(['raw-card'], makePersisted({ completed: true }))
-
-      expect(rewards.restore).toHaveBeenCalledWith({
-        cards: ['raw-card'],
-        results: [{ card_id: 1, passed: true }],
-        completed: true
-      })
-    })
-
-    test('recovers the rewards before the engine restores, so a restore that ends the session finishes on recovered passes', () => {
-      const persistence = setup()
-
-      persistence.onRestore(['raw-card'], makePersisted())
-
-      const [restore_order] = rewards.restore.mock.invocationCallOrder
-      const [engine_order] = engine.restoreCards.mock.invocationCallOrder
-      expect(restore_order).toBeLessThan(engine_order)
     })
   })
 })

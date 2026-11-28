@@ -1,5 +1,6 @@
 import { useNoticeStore } from '@/stores/notice-store'
 import { useReviewSaver, type SaveOutcome } from './review-saver'
+import type { AwardEffect } from './use-study-rewards'
 import {
   holdExpired,
   type SessionEffect,
@@ -20,10 +21,10 @@ export type SessionStep = (record: SessionRecord) => Transition
 type SessionEffectsDeps = {
   dispatch: (step: SessionStep) => void
   record: () => SessionRecord | null
-  onClosed: () => void
+  award: (effect: AwardEffect) => void
 }
 
-export function useSessionEffects({ dispatch, record, onClosed }: SessionEffectsDeps) {
+export function useSessionEffects({ dispatch, record, award }: SessionEffectsDeps) {
   const notice = useNoticeStore()
 
   const saver = useReviewSaver()
@@ -39,6 +40,7 @@ export function useSessionEffects({ dispatch, record, onClosed }: SessionEffects
       if (effect.kind === 'hold') hold()
       if (effect.kind === 'flush') flush()
       if (effect.kind === 'close') close()
+      if (effect.kind === 'award-clip' || effect.kind === 'award-bonus') award(effect)
     }
 
     return saving
@@ -70,7 +72,6 @@ export function useSessionEffects({ dispatch, record, onClosed }: SessionEffects
     if (!current) return
 
     closeSession.mutate(current.session_id)
-    onClosed()
   }
 
   function notifySaveFailed() {

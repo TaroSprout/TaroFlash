@@ -74,13 +74,13 @@ const IDENTITY = { session_id: SESSION_ID, deck_ids: [1, 2] }
 
 function makeEngine(overrides = {}) {
   const onChange = vi.fn()
-  const onEnded = vi.fn()
+  const award = vi.fn()
   const real = useSessionEngine({
     schedulerFor: (deck_id) => FSRS_BY_DECK[deck_id] ?? FSRS_BY_DECK[1],
     startingSideFor: (deck_id) => STARTING_SIDE_BY_DECK[deck_id] ?? 'front',
     orderCards: (cards) => cards,
     onChange,
-    onEnded,
+    award,
     ...overrides
   })
   const engine = {
@@ -88,7 +88,7 @@ function makeEngine(overrides = {}) {
     setCards: (cards) => real.setCards(cards, IDENTITY),
     restoreCards: (cards, persisted) => real.restoreCards(cards, { ...IDENTITY, ...persisted })
   }
-  return { engine, onChange, onEnded }
+  return { engine, onChange, award }
 }
 
 function makeCard(overrides = {}) {
@@ -931,7 +931,7 @@ describe('stop', () => {
   test('a card dropped while holding leaves the queue and results without re-entering the finish', async () => {
     vi.useFakeTimers()
     saveMock.mockReturnValueOnce(new Promise(() => {}))
-    const { engine, onEnded } = startedEngine([1031, 1032, 1033])
+    const { engine } = startedEngine([1031, 1032, 1033])
 
     engine.reviewCard(Rating.Good)
     engine.stop()
@@ -940,13 +940,13 @@ describe('stop', () => {
     expect(engine.cards.value.map((c) => c.id)).toEqual([1031, 1033])
     expect(engine.results.value.some((r) => r.card_id === 1032)).toBe(false)
     expect(engine.state.value).toBe('studying')
-    expect(onEnded).not.toHaveBeenCalled()
+    expect(mockCloseSessionMutate).not.toHaveBeenCalled()
 
     await vi.advanceTimersByTimeAsync(1000)
 
     expect(engine.state.value).toBe('summary')
     expect(engine.cards.value.map((c) => c.id)).toEqual([1031, 1033])
-    expect(onEnded).toHaveBeenCalledOnce()
+    expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
     vi.useRealTimers()
   })
 
@@ -992,7 +992,7 @@ describe('stop', () => {
   })
 })
 
-describe('onEnded', () => {
+describe('closing the session', () => {
   function startedEngine(card_ids = [1101, 1102]) {
     const made = makeEngine()
     made.engine.setCards(card_ids.map((id) => makeCard({ id, deck_id: 1 })))
@@ -1000,64 +1000,64 @@ describe('onEnded', () => {
     return made
   }
 
-  test('never fires on the cover or while studying', () => {
-    const { engine, onEnded } = makeEngine()
+  test('never closes on the cover or while studying', () => {
+    const { engine } = makeEngine()
     engine.setCards([makeCard({ id: 1111, deck_id: 1 }), makeCard({ id: 1112, deck_id: 1 })])
     engine.startSession()
     engine.reviewCard(Rating.Good)
 
     expect(engine.state.value).toBe('studying')
-    expect(onEnded).not.toHaveBeenCalled()
+    expect(mockCloseSessionMutate).not.toHaveBeenCalled()
   })
 
-  test('fires once on a natural finish once its saves confirm', async () => {
-    const { engine, onEnded } = startedEngine()
+  test('closes once on a natural finish once its saves confirm', async () => {
+    const { engine } = startedEngine()
 
     engine.reviewCard(Rating.Good)
     engine.reviewCard(Rating.Good)
     await flush()
 
-    expect(onEnded).toHaveBeenCalledOnce()
+    expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
   })
 
-  test('fires once after the hold for pending saves, not before', async () => {
+  test('closes once after the hold for pending saves, not before', async () => {
     let resolveSave
     saveMock.mockReturnValueOnce(new Promise((resolve) => (resolveSave = resolve)))
-    const { engine, onEnded } = startedEngine([1121])
+    const { engine } = startedEngine([1121])
 
     engine.reviewCard(Rating.Good)
     await flush()
 
-    expect(onEnded).not.toHaveBeenCalled()
+    expect(mockCloseSessionMutate).not.toHaveBeenCalled()
 
     resolveSave('saved')
     await flush()
 
-    expect(onEnded).toHaveBeenCalledOnce()
+    expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
   })
 
-  test('fires once on stop, with the summary state already set', () => {
-    const { engine, onEnded } = startedEngine()
+  test('closes once on stop, with the summary state already set', () => {
+    const { engine } = startedEngine()
     let state_seen
-    onEnded.mockImplementation(() => (state_seen = engine.state.value))
+    mockCloseSessionMutate.mockImplementationOnce(() => (state_seen = engine.state.value))
 
     engine.stop()
     engine.stop()
 
-    expect(onEnded).toHaveBeenCalledOnce()
+    expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
     expect(state_seen).toBe('summary')
   })
 
-  test('fires once when setCards gets an empty queue', () => {
-    const { engine, onEnded } = makeEngine()
+  test('closes once when setCards gets an empty queue', () => {
+    const { engine } = makeEngine()
 
     engine.setCards([])
 
-    expect(onEnded).toHaveBeenCalledOnce()
+    expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
   })
 
-  test('a restore into a completed session flushes the decks without closing or firing', () => {
-    const { engine, onEnded } = makeEngine()
+  test('a restore into a completed session flushes the decks without closing', () => {
+    const { engine } = makeEngine()
     const c1 = makeCard({ id: 1131, deck_id: 1 })
 
     engine.restoreCards([c1], { card_ids: [c1.id], results: [], completed: true })
@@ -1065,41 +1065,69 @@ describe('onEnded', () => {
     expect(mockFlushDeckReviews).toHaveBeenCalledOnce()
     expect(mockFlushDeckReviews).toHaveBeenCalledWith([1, 2])
     expect(mockCloseSessionMutate).not.toHaveBeenCalled()
-    expect(onEnded).not.toHaveBeenCalled()
   })
 
-  test('a live end flushes the decks and closes the session before firing', () => {
-    const { engine, onEnded } = startedEngine()
-    let closed_first
-    onEnded.mockImplementation(() => (closed_first = mockCloseSessionMutate.mock.calls.length))
+  test('a live end flushes the decks and closes the session', () => {
+    const { engine } = startedEngine()
 
     engine.stop()
 
     expect(mockFlushDeckReviews).toHaveBeenCalledWith([1, 2])
-    expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
-    expect(mockCloseSessionMutate).toHaveBeenCalledWith(SESSION_ID)
-    expect(closed_first).toBe(1)
+    expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
   })
 
-  test('fires once when a restore has nothing left unreviewed, even if not completed', () => {
-    const { engine, onEnded } = makeEngine()
+  test('closes once when a restore has nothing left unreviewed, even if not completed', () => {
+    const { engine } = makeEngine()
     const c1 = makeCard({ id: 1141, deck_id: 1 })
     const result = { card_id: c1.id, deck_id: 1, passed: true }
 
     engine.restoreCards([c1], { card_ids: [c1.id], results: [result], completed: false })
 
-    expect(onEnded).toHaveBeenCalledOnce()
-    expect(mockCloseSessionMutate).toHaveBeenCalledWith(SESSION_ID)
+    expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
   })
 
-  test('does not fire when a restore lands on the cover', () => {
-    const { engine, onEnded } = makeEngine()
+  test('does not close when a restore lands on the cover', () => {
+    const { engine } = makeEngine()
     const c1 = makeCard({ id: 1151, deck_id: 1 })
 
     engine.restoreCards([c1], { card_ids: [c1.id], results: [], completed: false })
 
     expect(engine.state.value).toBe('cover')
-    expect(onEnded).not.toHaveBeenCalled()
+    expect(mockCloseSessionMutate).not.toHaveBeenCalled()
+  })
+})
+
+describe('awards', () => {
+  function cardsNumbered(count) {
+    return Array.from({ length: count }, (_, index) => makeCard({ id: 1301 + index, deck_id: 1 }))
+  }
+
+  test('hands a clip award to the award runner on the fifth pass', () => {
+    const { engine, award } = makeEngine()
+    engine.setCards(cardsNumbered(6))
+    engine.startSession()
+
+    for (let index = 0; index < 4; index++) engine.reviewCard(Rating.Good)
+
+    expect(award).not.toHaveBeenCalled()
+
+    engine.reviewCard(Rating.Good)
+
+    expect(award).toHaveBeenCalledExactlyOnceWith({ kind: 'award-clip', count: 5, recover: false })
+  })
+
+  test('hands the bonus award to the award runner on a live end', async () => {
+    const { engine, award } = makeEngine()
+    engine.setCards(cardsNumbered(2))
+    engine.startSession()
+
+    engine.reviewCard(Rating.Good)
+    await flush()
+    engine.stop()
+
+    expect(award).toHaveBeenLastCalledWith(
+      expect.objectContaining({ kind: 'award-bonus', recover: false })
+    )
   })
 })
 

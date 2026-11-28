@@ -111,9 +111,7 @@ vi.mock('@/api/reviews', () => ({
 
 vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
   useStudyRewards: () => ({
-    passed: vi.fn(),
-    restore: vi.fn(),
-    finish: vi.fn(),
+    award: vi.fn(),
     earnings: ref(null)
   })
 }))

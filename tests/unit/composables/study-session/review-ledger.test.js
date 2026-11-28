@@ -47,9 +47,9 @@ function makeRunner(record = makeRecord()) {
   const dispatch = vi.fn((step) => {
     current.record = step(current.record).record
   })
-  const onClosed = vi.fn()
-  const runner = useSessionEffects({ dispatch, record: () => current.record, onClosed })
-  return { runner, dispatch, current, onClosed }
+  const award = vi.fn()
+  const runner = useSessionEffects({ dispatch, record: () => current.record, award })
+  return { runner, dispatch, current, award }
 }
 
 beforeEach(() => {
@@ -151,53 +151,56 @@ describe('hold', () => {
 
 describe('flush', () => {
   test("invalidates every one of the record's decks", () => {
-    const { runner, onClosed } = makeRunner(makeRecord({ deck_ids: [3, 4] }))
+    const { runner } = makeRunner(makeRecord({ deck_ids: [3, 4] }))
 
     runner.run([{ kind: 'flush' }])
 
     expect(mockFlushDeckReviews).toHaveBeenCalledWith([3, 4])
     expect(mockCloseSessionMutate).not.toHaveBeenCalled()
-    expect(onClosed).not.toHaveBeenCalled()
   })
 })
 
 describe('close', () => {
-  test("closes the record's session, then reports it closed", () => {
-    const { runner, onClosed } = makeRunner(makeRecord({ session_id: 'sess-close' }))
-    onClosed.mockImplementation(() => {
-      expect(mockCloseSessionMutate).toHaveBeenCalledWith('sess-close')
-    })
+  test("closes the record's session", () => {
+    const { runner } = makeRunner(makeRecord({ session_id: 'sess-close' }))
 
     runner.run([{ kind: 'close' }])
 
-    expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
-    expect(onClosed).toHaveBeenCalledOnce()
+    expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith('sess-close')
   })
 
   test.each([[{ kind: 'flush' }], [{ kind: 'close' }]])(
     'does nothing for %o before the record exists',
     (effect) => {
-      const { runner, onClosed, current } = makeRunner()
+      const { runner, current } = makeRunner()
       current.record = null
 
       runner.run([effect])
 
       expect(mockFlushDeckReviews).not.toHaveBeenCalled()
       expect(mockCloseSessionMutate).not.toHaveBeenCalled()
-      expect(onClosed).not.toHaveBeenCalled()
     }
   )
 })
 
-describe('effects the runner does not own yet', () => {
+describe('awards', () => {
   test.each([
     [{ kind: 'award-clip', count: 5, recover: false }],
-    [{ kind: 'award-bonus', level: 1, recover: false }]
-  ])('ignores %o', (effect) => {
-    const { runner, dispatch } = makeRunner()
+    [{ kind: 'award-bonus', level: 1, recover: true }]
+  ])('hands %o to the award runner without dispatching', (effect) => {
+    const { runner, dispatch, award } = makeRunner()
 
     expect(runner.run([effect])).toBeUndefined()
+    expect(award).toHaveBeenCalledExactlyOnceWith(effect)
     expect(dispatch).not.toHaveBeenCalled()
     expect(saveMock).not.toHaveBeenCalled()
+  })
+
+  test('hands nothing to the award runner for other effects', () => {
+    const { runner, award } = makeRunner()
+
+    runner.run([{ kind: 'flush' }, { kind: 'close' }])
+
+    expect(award).not.toHaveBeenCalled()
   })
 })

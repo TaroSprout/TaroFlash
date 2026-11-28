@@ -5,6 +5,7 @@ import { emitSfx } from '@/sfx/bus'
 import { useSessionEffects, type SessionStep } from './review-ledger'
 import { useCardContent } from './card-content'
 import { useCardSides } from './card-sides'
+import type { AwardEffect } from './use-study-rewards'
 import {
   drop,
   restore,
@@ -46,7 +47,7 @@ type SessionEngineDeps = {
   orderCards: (cards: Card[]) => Card[]
   /** Called after every state-changing mutation, so the owner can persist. */
   onChange: () => void
-  onEnded: () => void
+  award: (effect: AwardEffect) => void
 }
 
 /**
@@ -61,7 +62,7 @@ export function useSessionEngine({
   startingSideFor,
   orderCards,
   onChange,
-  onEnded
+  award
 }: SessionEngineDeps) {
   const _record = shallowRef<SessionRecord | null>(null)
 
@@ -69,7 +70,7 @@ export function useSessionEngine({
   const effects = useSessionEffects({
     dispatch: _settle,
     record: () => _record.value,
-    onClosed: onEnded
+    award
   })
 
   const state = computed(() => lifecycleOf(_record.value))
