@@ -21,7 +21,7 @@ export function snapshotOf(record: SessionRecord): PersistedSession {
     entries: record.entries,
     sides: record.sides,
     closed: record.closed,
-    completed: record.phase === 'summary'
+    completed: isFinished(record)
   }
 }
 
@@ -79,4 +79,8 @@ function restoredSides(sides: PersistedSession['sides']): RolledSides {
 
 function isFaceSide(value: unknown): value is FaceSide {
   return value === 'front' || value === 'back'
+}
+
+function isFinished(record: SessionRecord): boolean {
+  return record.phase === 'ending' || record.phase === 'summary'
 }

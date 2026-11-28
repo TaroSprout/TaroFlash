@@ -516,6 +516,25 @@ describe('stop', () => {
     expect(stateOf(store, 1001)).toBe('failed')
   })
 
+  test('a refresh during the hold restores into the summary, closing it without a live bonus', () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const cards = [1041, 1042].map((id) => makeCard({ id, deck_id: 1 }))
+    const live = startedSession(cards.map((c) => c.id))
+    live.session.review(Rating.Good)
+    live.session.stop()
+    const snapshot = snapshotOf(live.store.record.value)
+    mockCloseSessionMutate.mockClear()
+
+    const { session, store, award, startSession } = makeSession()
+    session.restore(cards, snapshot)
+
+    expect(store.state.value).toBe('summary')
+    expect(startSession).not.toHaveBeenCalled()
+    expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
+    expect(award.mock.calls.filter(([effect]) => !effect.recover)).toEqual([])
+  })
+
   test('ignores reviews while holding for pending saves', async () => {
     vi.useFakeTimers()
     saveMock.mockReturnValueOnce(new Promise(() => {}))

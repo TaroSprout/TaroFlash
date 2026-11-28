@@ -37,7 +37,7 @@ describe('snapshotOf', () => {
     })
   })
 
-  const PHASES = { cover: false, studying: false, ending: false, summary: true }
+  const PHASES = { cover: false, studying: false, ending: true, summary: true }
 
   test('writes the rolled sides', () => {
     expect(snapshotOf(record({ sides: { 2: 'back' } })).sides).toEqual({ 2: 'back' })
