@@ -8,7 +8,7 @@ import { aggregateSession, type SummaryCategory } from '../aggregate'
 import { useDeckResolution } from '@/views/study-session/deck-resolution'
 import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
 import { useInjectedSummarySelection } from '@/views/study-session/composables/summary-selection'
-import type { StudyCard } from '@/views/study-session/composables/session-engine'
+import type { StudyCard } from '@/views/study-session/session-progress'
 import type { CardReviewResult } from '@type/study-session'
 
 type CategoryPageProps = {

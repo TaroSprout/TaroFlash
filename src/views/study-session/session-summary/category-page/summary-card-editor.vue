@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import StudyCardEdit from '@/views/study-session/session-studying/card/study-card-edit.vue'
 import { emitSfx } from '@/sfx/bus'
 import { useInjectedSummarySelection } from '@/views/study-session/composables/summary-selection'
-import type { StudyCard } from '@/views/study-session/composables/session-engine'
+import type { StudyCard } from '@/views/study-session/session-progress'
 
 type SummaryCardEditorProps = { card: StudyCard }
 

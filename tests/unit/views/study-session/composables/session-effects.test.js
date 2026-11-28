@@ -1,5 +1,8 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { useSessionEffects, SUMMARY_HOLD_MS } from '@/views/study-session/composables/review-ledger'
+import {
+  useSessionEffects,
+  SUMMARY_HOLD_MS
+} from '@/views/study-session/composables/session-effects'
 
 const { saveMock } = vi.hoisted(() => ({ saveMock: vi.fn() }))
 

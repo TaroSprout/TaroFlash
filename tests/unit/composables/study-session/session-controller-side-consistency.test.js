@@ -4,13 +4,6 @@ import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
 
-// ── Real session-engine + real deck-resolution ────────────────────────────────
-// Unlike session-controller.test.js (which fakes every sub-composable to
-// isolate orchestration), this suite runs the REAL engine and REAL
-// deck-resolution so the preview-flip side and the side the card actually
-// opens on are derived exactly as production wires them. Only the
-// data-fetching/animation/UI seams are faked.
-
 const { mockAwaitFlip } = vi.hoisted(() => ({
   mockAwaitFlip: vi.fn().mockResolvedValue(undefined)
 }))

@@ -36,6 +36,8 @@ export type Transition = {
   effects: SessionEffect[]
 }
 
+export type SessionStep = (record: SessionRecord) => Transition
+
 export type SeedInput = {
   session_id: string
   deck_ids: number[]

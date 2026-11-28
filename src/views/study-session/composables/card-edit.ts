@@ -1,7 +1,7 @@
 import { ref, type MaybeRefOrGetter, type Ref } from 'vue'
 import { useCardMutations } from '@/composables/card'
 import { useNoticeStore } from '@/stores/notice-store'
-import type { StudyCard } from './session-engine'
+import type { StudyCard } from '../session-progress'
 
 /**
  * Owns the editing/saving UI state for the active study card. Card writes go

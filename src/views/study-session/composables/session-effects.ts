@@ -5,7 +5,7 @@ import {
   holdExpired,
   type SessionEffect,
   type SessionRecord,
-  type Transition
+  type SessionStep
 } from '../session-record'
 import { saveConfirmed, saveFailed } from '../session-grading'
 import {
@@ -15,8 +15,6 @@ import {
 } from '@/api/reviews'
 
 export const SUMMARY_HOLD_MS = 1000
-
-export type SessionStep = (record: SessionRecord) => Transition
 
 type SessionEffectsDeps = {
   dispatch: (step: SessionStep) => void

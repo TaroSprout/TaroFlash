@@ -1,15 +1,22 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useSessionPersistence } from '@/views/study-session/composables/use-session-persistence'
+import { lifecycleOf } from '@/views/study-session/session-progress'
 
-function makeEngine() {
-  return {
-    record: ref(null),
-    state: ref('studying'),
-    setCards: vi.fn(),
-    restoreCards: vi.fn(),
-    startSession: vi.fn()
+function makeDeps() {
+  const record = ref(null)
+  const store = {
+    record,
+    state: computed(() => (record.value ? lifecycleOf(record.value) : 'loading')),
+    commit: vi.fn((transition) => {
+      record.value = transition.record
+    })
   }
+  const content = { cards: ref(new Map()), setCards: vi.fn() }
+  content.setCards.mockImplementation((cards) => {
+    content.cards.value = new Map(cards.map((card) => [card.id, card]))
+  })
+  return { store, content, orderCards: vi.fn((cards) => cards), startSession: vi.fn() }
 }
 
 function makeRecord(overrides = {}) {
@@ -42,11 +49,11 @@ function stored() {
 }
 
 describe('useSessionPersistence', () => {
-  let engine
+  let deps
 
   beforeEach(() => {
     sessionStorage.clear()
-    engine = makeEngine()
+    deps = makeDeps()
   })
 
   afterEach(() => {
@@ -54,12 +61,12 @@ describe('useSessionPersistence', () => {
   })
 
   function setup(deck_ids = [7, 8]) {
-    return useSessionPersistence({ deck_ids, engine })
+    return useSessionPersistence({ deck_ids, ...deps })
   }
 
   describe('persist', () => {
     test("writes the record's snapshot", async () => {
-      engine.record.value = makeRecord()
+      deps.store.record.value = makeRecord()
       const persistence = setup()
 
       persistence.persist()
@@ -84,7 +91,7 @@ describe('useSessionPersistence', () => {
     })
 
     test('marks completed once the record reaches the summary', async () => {
-      engine.record.value = makeRecord({ phase: 'summary' })
+      deps.store.record.value = makeRecord({ phase: 'summary' })
       const persistence = setup()
 
       persistence.persist()
@@ -95,62 +102,69 @@ describe('useSessionPersistence', () => {
   })
 
   describe('onSeed', () => {
-    test('seeds the engine with the cards, a fresh session id and the deck ids', () => {
+    test('orders the cards, loads them, and seeds a fresh session over the deck ids', () => {
       const uuid_spy = vi
         .spyOn(crypto, 'randomUUID')
         .mockReturnValue('22222222-0000-4000-8000-000000000000')
+      deps.orderCards.mockImplementation((cards) => [...cards].reverse())
       const persistence = setup()
-      const cards = [{ id: 1 }]
 
-      persistence.onSeed(cards)
+      persistence.onSeed([{ id: 1 }, { id: 2 }])
 
       expect(uuid_spy).toHaveBeenCalledOnce()
-      expect(engine.setCards).toHaveBeenCalledWith(cards, {
+      expect(deps.content.setCards).toHaveBeenCalledWith([{ id: 2 }, { id: 1 }])
+      expect(deps.store.record.value).toEqual({
         session_id: '22222222-0000-4000-8000-000000000000',
-        deck_ids: [7, 8]
+        deck_ids: [7, 8],
+        queue: [2, 1],
+        phase: 'cover',
+        entries: []
       })
     })
 
     test('mints a different id on each seed', () => {
       const persistence = setup()
 
-      persistence.onSeed([])
-      persistence.onSeed([])
+      persistence.onSeed([{ id: 1 }])
+      const first = deps.store.record.value.session_id
+      persistence.onSeed([{ id: 1 }])
 
-      const [[, first], [, second]] = engine.setCards.mock.calls
-      expect(second.session_id).not.toBe(first.session_id)
+      expect(deps.store.record.value.session_id).not.toBe(first)
     })
   })
 
   describe('onRestore', () => {
-    test('hands the raw cards and the snapshot to the engine without minting an id', () => {
+    test('restores the snapshot over the fetched cards without minting an id', () => {
       const uuid_spy = vi.spyOn(crypto, 'randomUUID')
       const persistence = setup()
-      const persisted = makePersisted()
 
-      persistence.onRestore(['raw-card'], persisted)
+      persistence.onRestore([{ id: 1, review: {} }, { id: 2 }], makePersisted())
 
       expect(uuid_spy).not.toHaveBeenCalled()
-      expect(engine.restoreCards).toHaveBeenCalledWith(['raw-card'], persisted)
+      expect(deps.content.setCards).toHaveBeenCalledWith([{ id: 1, review: {} }, { id: 2 }])
+      expect(deps.store.record.value).toMatchObject({
+        session_id: 'sess-restored',
+        deck_ids: [1],
+        queue: [1, 2],
+        entries: [{ card_id: 1, save: 'saved' }]
+      })
     })
 
     test('starts the session silently when the state is not summary', () => {
       const persistence = setup()
 
-      persistence.onRestore(['raw-card'], makePersisted())
+      persistence.onRestore([{ id: 1 }, { id: 2 }], makePersisted())
 
-      expect(engine.startSession).toHaveBeenCalledWith({ silent: true })
+      expect(deps.startSession).toHaveBeenCalledWith({ silent: true })
     })
 
     test('does not start the session when the state lands on summary', () => {
-      engine.restoreCards.mockImplementation(() => {
-        engine.state.value = 'summary'
-      })
       const persistence = setup()
 
-      persistence.onRestore(['raw-card'], makePersisted({ completed: true }))
+      persistence.onRestore([{ id: 1 }, { id: 2 }], makePersisted({ completed: true }))
 
-      expect(engine.startSession).not.toHaveBeenCalled()
+      expect(deps.store.state.value).toBe('summary')
+      expect(deps.startSession).not.toHaveBeenCalled()
     })
   })
 })

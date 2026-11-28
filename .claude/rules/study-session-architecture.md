@@ -19,7 +19,7 @@ paths:
   reach — never by writing `phase` from outside one.
 - Never `watch` the lifecycle for the transition into `summary`.
 - **React to a transition only through the effects it returns, run by `useSessionEffects`
-  (`composables/review-ledger.ts`)** — a flush, a close, or an award is an effect kind, never a
+  (`composables/session-effects.ts`)** — a flush, a close, or an award is an effect kind, never a
   callback or a phase check at the call site.
 
 ## Position

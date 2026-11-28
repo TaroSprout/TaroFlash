@@ -1,5 +1,5 @@
 import { computed, onUnmounted, ref, watch, type ComputedRef } from 'vue'
-import type { StudyCard } from './session-engine'
+import type { StudyCard } from '../session-progress'
 import { emitSfx } from '@/sfx/bus'
 
 /**

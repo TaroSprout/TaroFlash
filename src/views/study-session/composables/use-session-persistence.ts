@@ -1,33 +1,55 @@
 import { usePersistedSession, type PersistedSession } from '@/composables/study-session'
-import { snapshotOf } from '../session-snapshot'
-import type { useSessionEngine } from './session-engine'
+import { restoreInputOf, snapshotOf } from '../session-snapshot'
+import { restore, seed } from '../session-record'
+import type { SessionRecordStore } from './session-record-store'
+import type { useCardContent } from './card-content'
 
-type SessionEngine = ReturnType<typeof useSessionEngine>
+type CardContent = ReturnType<typeof useCardContent>
 
 type UseSessionPersistenceOptions = {
   deck_ids: number[]
-  engine: Pick<SessionEngine, 'record' | 'state' | 'setCards' | 'restoreCards' | 'startSession'>
+  store: Pick<SessionRecordStore, 'record' | 'state' | 'commit'>
+  content: Pick<CardContent, 'cards' | 'setCards'>
+  orderCards: (cards: Card[]) => Card[]
+  startSession: (options: { silent: boolean }) => void
 }
 
-export function useSessionPersistence({ deck_ids, engine }: UseSessionPersistenceOptions) {
+export function useSessionPersistence({
+  deck_ids,
+  store,
+  content,
+  orderCards,
+  startSession
+}: UseSessionPersistenceOptions) {
   const persisted_session = usePersistedSession()
 
   function persist() {
-    const record = engine.record.value
+    const record = store.record.value
 
     if (record) persisted_session.value = snapshotOf(record)
   }
 
-  function onSeed(cards: Card[]) {
-    const session_id = crypto.randomUUID()
+  function onSeed(raw: Card[]) {
+    const ordered = orderCards(raw)
+    content.setCards(ordered)
 
-    engine.setCards(cards, { session_id, deck_ids })
+    const session_id = crypto.randomUUID()
+    const queue = ordered.map((card) => card.id)
+    const seeded = seed({ session_id, deck_ids, queue })
+
+    store.commit(seeded)
   }
 
   function onRestore(raw: Card[], persisted: PersistedSession) {
-    engine.restoreCards(raw, persisted)
+    content.setCards(raw)
 
-    if (engine.state.value !== 'summary') engine.startSession({ silent: true })
+    const now = new Date()
+    const input = restoreInputOf(persisted, content.cards.value, now)
+    const restored = restore(input)
+
+    store.commit(restored)
+
+    if (store.state.value !== 'summary') startSession({ silent: true })
   }
 
   return { persist, onSeed, onRestore }

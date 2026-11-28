@@ -1,7 +1,12 @@
 import type { CardReviewResult } from '@type/study-session'
-import type { SessionState, StudyCard } from './composables/session-engine'
-import type { ReviewEntry, SessionRecord } from './session-record'
+import type { ReviewEntry, SaveStatus, SessionRecord } from './session-record'
 import { bonusLevel } from './session-rewards'
+
+export type StudyCard = Card & { state: ReviewState }
+
+type ReviewState = 'unreviewed' | SaveStatus
+
+export type SessionState = 'loading' | 'cover' | 'studying' | 'summary'
 
 export function lifecycleOf(record: SessionRecord | null): SessionState {
   if (record === null) return 'loading'

@@ -1,7 +1,7 @@
 import { toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { emitSfx } from '@/sfx/bus'
 import { useCardSelection } from '@/composables/card'
-import type { StudyCard } from './session-engine'
+import type { StudyCard } from '../session-progress'
 
 type UseSummarySelectModeOptions = {
   category_cards: Readonly<Ref<StudyCard[]>>

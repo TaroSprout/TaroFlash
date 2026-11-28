@@ -76,6 +76,42 @@ describe('scheduleGrade', () => {
     expect(result.is_new).toBe(false)
     expect(result.before_interval).toBe(prior.scheduled_days)
   })
+
+  test.each([
+    ['Again', Rating.Again, false],
+    ['Hard', Rating.Hard, true],
+    ['Good', Rating.Good, true],
+    ['Easy', Rating.Easy, true]
+  ])('records %s as the result rating', (_name, rating, passed) => {
+    const { result } = scheduleGrade({ id: 7 }, SCHEDULER, rating, NOW)
+
+    expect(result.rating).toBe(rating)
+    expect(result.passed).toBe(passed)
+  })
+
+  test('schedules against the scheduler it is given', () => {
+    const lenient = new FSRS(
+      generatorParameters({ request_retention: 0.7, learning_steps: ['1m'], enable_fuzz: false })
+    )
+    const strict = new FSRS(
+      generatorParameters({ request_retention: 0.97, learning_steps: ['1d'], enable_fuzz: false })
+    )
+    const review = {
+      due: new Date(NOW.getTime() - 1000),
+      reps: 4,
+      scheduled_days: 5,
+      lapses: 0,
+      stability: 8,
+      difficulty: 5,
+      state: 2,
+      last_review: new Date(NOW.getTime() - 5 * 86400000)
+    }
+
+    const loose = scheduleGrade({ id: 7, review }, lenient, Rating.Good, NOW)
+    const tight = scheduleGrade({ id: 7, review }, strict, Rating.Good, NOW)
+
+    expect(loose.result.after_interval).toBeGreaterThan(tight.result.after_interval)
+  })
 })
 
 describe('grade', () => {

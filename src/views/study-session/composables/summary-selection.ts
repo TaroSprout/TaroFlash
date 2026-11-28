@@ -11,7 +11,7 @@ import { useSummaryCardEdit } from './summary-card-edit'
 import { useSummaryCardActions } from './summary-card-actions'
 import { useSummarySelectMode } from './summary-select-mode'
 import { aggregateSession, type SummaryCategory } from '../session-summary/aggregate'
-import type { StudyCard } from './session-engine'
+import type { StudyCard } from '../session-progress'
 import type { CardReviewResult } from '@type/study-session'
 
 type UseSummarySelectionOptions = {
