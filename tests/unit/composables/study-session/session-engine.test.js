@@ -1089,3 +1089,45 @@ describe('onEnded', () => {
     expect(onEnded).not.toHaveBeenCalled()
   })
 })
+
+describe('editing the active card mid-study', () => {
+  test('rating a card after an edit does not re-serve it and counts it as reviewed', () => {
+    const { engine } = makeEngine()
+    const c1 = makeCard({ id: 1201, deck_id: 1 })
+    const c2 = makeCard({ id: 1202, deck_id: 1 })
+    engine.setCards([c1, c2])
+    engine.startSession()
+
+    engine.updateCard(c1.id, { front_text: 'Edited' })
+    engine.reviewCard(Rating.Good)
+
+    expect(engine.active_card.value?.id).toBe(c2.id)
+    expect(engine.reviewed_count.value).toBe(1)
+    expect(engine.cards.value.find((c) => c.id === c1.id).state).toBe('pending')
+  })
+
+  test('the active card is the queue entry, so an edit shows on both', () => {
+    const { engine } = makeEngine()
+    const c1 = makeCard({ id: 1211, deck_id: 1 })
+    engine.setCards([c1])
+
+    engine.updateCard(c1.id, { front_text: 'Edited' })
+
+    expect(engine.active_card.value).toBe(engine.cards.value[0])
+    expect(engine.active_card.value.front_text).toBe('Edited')
+  })
+
+  test('editing a reviewed card from the summary patches its queue entry', () => {
+    const { engine } = makeEngine()
+    const c1 = makeCard({ id: 1221, deck_id: 1 })
+    engine.setCards([c1])
+    engine.startSession()
+    engine.reviewCard()
+
+    engine.updateCard(c1.id, { back_text: 'Fixed' })
+
+    expect(engine.state.value).toBe('summary')
+    expect(engine.cards.value[0]).toMatchObject({ id: c1.id, back_text: 'Fixed', state: 'saved' })
+    expect(engine.active_card.value).toBeUndefined()
+  })
+})

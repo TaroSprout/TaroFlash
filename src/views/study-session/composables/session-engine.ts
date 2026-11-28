@@ -56,7 +56,7 @@ export function useSessionEngine({
 
   const _raw_cards = shallowRef<Card[]>([])
   const _cards_in_deck = shallowRef<StudyCard[]>([])
-  const active_card = shallowRef<StudyCard | undefined>(undefined)
+  const _active_card_id = shallowRef<number | null>(null)
   const results = shallowRef<CardReviewResult[]>([])
 
   const ledger = useReviewLedger({ cards: _cards_in_deck, results, onChange })
@@ -68,6 +68,12 @@ export function useSessionEngine({
   const _rolled_sides = new Map<number, 'front' | 'back'>()
 
   const cards = computed(() => _cards_in_deck.value)
+
+  const active_card = computed(() => {
+    if (_active_card_id.value === null) return undefined
+
+    return cards.value.find((c) => c.id === _active_card_id.value)
+  })
 
   /** Counts `pending` through `saved`; a `failed` save drops back out and is re-served later. */
   const reviewed_count = computed(
@@ -119,7 +125,7 @@ export function useSessionEngine({
     const ordered = orderCards(_raw_cards.value)
     _cards_in_deck.value = ordered.map(_setupCard)
 
-    active_card.value = cards.value.find((c) => c.state === 'unreviewed')
+    _active_card_id.value = _nextUnreviewedId()
     if (active_card.value) state.value = 'cover'
     else _enterSummary()
     onChange()
@@ -154,7 +160,7 @@ export function useSessionEngine({
       return [{ ..._setupCard(card), state: 'saved' }]
     })
 
-    active_card.value = cards.value.find((c) => c.state === 'unreviewed')
+    _active_card_id.value = _nextUnreviewedId()
     if (persisted.completed || !active_card.value) _enterSummary()
     else state.value = 'cover'
     onChange()
@@ -196,7 +202,7 @@ export function useSessionEngine({
    * session when none remain. The single advance path shared by review + drop.
    */
   function _advance() {
-    active_card.value = cards.value.find((c) => c.state === 'unreviewed')
+    _active_card_id.value = _nextUnreviewedId()
 
     if (!active_card.value) {
       _finishSession()
@@ -273,9 +279,6 @@ export function useSessionEngine({
     _cards_in_deck.value = _cards_in_deck.value.map((c) =>
       c.id === card_id ? { ...c, ...values } : c
     )
-    if (active_card.value?.id === card_id) {
-      active_card.value = { ...active_card.value, ...values }
-    }
   }
 
   function reviewCard(grade?: Grade) {
@@ -334,6 +337,12 @@ export function useSessionEngine({
   function _recordResult(result: CardReviewResult) {
     const rest = results.value.filter((r) => r.card_id !== result.card_id)
     results.value = [...rest, result]
+  }
+
+  function _nextUnreviewedId(): number | null {
+    const next = cards.value.find((c) => c.state === 'unreviewed')
+
+    return next?.id ?? null
   }
 
   function _setupCard(card: Card): StudyCard {

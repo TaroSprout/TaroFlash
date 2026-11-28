@@ -425,5 +425,29 @@ describe('useStudyRewards', () => {
       expect(live.earnings.value.bonus).toBeGreaterThan(1)
       expect(restored.earnings.value.bonus).toBe(live.earnings.value.bonus)
     })
+
+    test('a card edited before it is rated pays the bonus on its reviewed difficulty', async () => {
+      let engine
+      const live = useStudyRewards({ session_id, cards: () => engine.cards.value })
+      engine = useSessionEngine({
+        schedulerFor: () => scheduler,
+        startingSideFor: () => 'front',
+        orderCards: (queue) => queue,
+        sessionId: () => SESSION,
+        onChange: () => {},
+        onEnded: () => live.finish()
+      })
+      engine.setCards([{ id: 1, deck_id: 1, review: null }])
+      engine.startSession({ silent: true })
+
+      engine.updateCard(1, { front_text: 'Edited' })
+      live.passed(engine.active_card.value, Rating.Hard)
+      engine.reviewCard(Rating.Hard)
+      await vi.waitUntil(() => engine.state.value === 'summary')
+
+      const reviewed = engine.cards.value.find((c) => c.id === 1)
+      expect(reviewed.review.difficulty).toBeGreaterThanOrEqual(4)
+      expect(live.earnings.value.bonus).toBeGreaterThan(1)
+    })
   })
 })
