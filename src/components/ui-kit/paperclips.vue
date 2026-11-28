@@ -20,13 +20,13 @@ const {
   <span
     data-testid="ui-kit-paperclips"
     :data-palette="inkAmount ? undefined : 'brand'"
-    class="inline-flex items-center gap-1 text-(--color-accent)"
+    class="inline-flex items-center gap-1 data-[palette]:text-(--color-accent)"
   >
     <ui-icon
       data-testid="ui-kit-paperclips__icon"
       src="paperclip"
       :data-palette="inkAmount ? 'brand' : undefined"
-      :class="[scaleIcon ? 'size-[1em]' : 'size-4', { 'text-(--color-accent)': inkAmount }]"
+      :class="[scaleIcon ? 'size-[1em]' : 'size-4', 'data-[palette]:text-(--color-accent)']"
     />
     <span data-testid="ui-kit-paperclips__amount">{{ signed ? `+${amount}` : amount }}</span>
   </span>
