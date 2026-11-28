@@ -5,65 +5,56 @@ export type PayoutStage = 'score' | 'deal' | 'rest' | 'cash'
 
 type PayoutFlowOptions = {
   award_count: MaybeRefOrGetter<number>
+  deal: () => Promise<void>
+  cash: () => Promise<void>
+  cancel: () => void
+  onDealt: () => void
   onFinished: () => void
 }
 
-const SCORE_MS = 600
-const DEAL_STEP_MS = 200
-const DEAL_SETTLE_MS = 300
-const CASH_MS = 400
-
-export function usePayoutFlow({ award_count, onFinished }: PayoutFlowOptions) {
+export function usePayoutFlow({
+  award_count,
+  deal,
+  cash,
+  cancel,
+  onDealt,
+  onFinished
+}: PayoutFlowOptions) {
   const motion = useMotionStore()
 
-  const stage = ref<PayoutStage>('score')
-  const is_cashing = computed(() => stage.value === 'cash')
-  const is_dealt = computed(() => stage.value === 'deal' || stage.value === 'rest')
+  const entry_stage = entryStage()
+  const stage = ref<PayoutStage>(entry_stage)
+  const is_dealt = computed(() => stage.value === 'rest' || stage.value === 'cash')
 
-  let timer: ReturnType<typeof setTimeout> | undefined
+  onScopeDispose(cancel)
 
-  onScopeDispose(() => clearTimeout(timer))
+  function entryStage(): PayoutStage {
+    if (motion.prefers_reduced_motion || toValue(award_count) === 0) return 'rest'
 
-  function after(ms: number, next: () => void) {
-    clearTimeout(timer)
-    timer = setTimeout(next, ms)
+    return 'deal'
   }
 
-  function toRest() {
-    clearTimeout(timer)
+  async function start() {
+    if (stage.value !== 'deal') return
+
+    await deal()
+
+    if (stage.value !== 'deal') return
+
     stage.value = 'rest'
+    onDealt()
   }
 
-  function toDeal() {
-    stage.value = 'deal'
-
-    const deal_ms = toValue(award_count) * DEAL_STEP_MS + DEAL_SETTLE_MS
-
-    after(deal_ms, toRest)
-  }
-
-  function start() {
-    if (motion.prefers_reduced_motion || toValue(award_count) === 0) {
-      toRest()
-      return
-    }
-
-    after(SCORE_MS, toDeal)
-  }
-
-  function cashOut() {
+  async function cashOut() {
     if (stage.value === 'cash') return
 
-    clearTimeout(timer)
+    cancel()
     stage.value = 'cash'
 
-    if (motion.prefers_reduced_motion) {
-      onFinished()
-      return
-    }
+    if (!motion.prefers_reduced_motion) await cash()
 
-    after(CASH_MS, onFinished)
+    onFinished()
   }
 
-  return { stage, is_cashing, is_dealt, start, cashOut }
+  return { stage, is_dealt, start, cashOut }
 }

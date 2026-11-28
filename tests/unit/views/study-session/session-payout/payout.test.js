@@ -42,14 +42,14 @@ describe('payout / ratingOf', () => {
 })
 
 describe('payout / ratingSegments', () => {
-  test('returns the four segments in again, hard, good, easy order with their palettes', () => {
+  test('returns the four segments in again, hard, good, easy order', () => {
     const segments = ratingSegments([])
 
-    expect(segments.map((s) => [s.key, s.palette, s.count])).toEqual([
-      ['again', 'red', 0],
-      ['hard', 'orange', 0],
-      ['good', 'green', 0],
-      ['easy', 'blue', 0]
+    expect(segments.map((s) => [s.key, s.count])).toEqual([
+      ['again', 0],
+      ['hard', 0],
+      ['good', 0],
+      ['easy', 0]
     ])
   })
 

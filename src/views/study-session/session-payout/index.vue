@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
-import { DialogCardBody } from '@/components/layout-kit/dialog-card'
+import { computed, onMounted, useTemplateRef } from 'vue'
 import PayoutScore from './payout-score.vue'
 import PayoutAwardStack from './payout-award-stack.vue'
 import PayoutFooter from './payout-footer.vue'
@@ -34,6 +33,9 @@ const emit = defineEmits<{
 const { thresholdFor } = useDeckResolution()
 const { isLive } = useCapabilities()
 
+const stack = useTemplateRef('stack')
+const footer = useTemplateRef('footer')
+
 const summary = computed(() => aggregateSession(results, thresholdFor))
 const segments = computed(() => ratingSegments(results))
 
@@ -45,8 +47,15 @@ const balance_before = computed(() => balanceBefore(live_earnings.value, awards.
 const balance_settled = computed(() => balanceSettled(live_earnings.value))
 const has_awards = computed(() => awards.value.length > 0)
 
-const { is_cashing, is_dealt, start, cashOut } = usePayoutFlow({
+const { stage, is_dealt, start, cashOut } = usePayoutFlow({
   award_count: () => awards.value.length,
+  deal: () => stack.value?.deal() ?? Promise.resolve(),
+  cash: () => stack.value?.cash() ?? Promise.resolve(),
+  cancel: () => stack.value?.cancel(),
+  onDealt: () => {
+    stack.value?.rise()
+    footer.value?.reveal()
+  },
   onFinished: () => emit('close')
 })
 
@@ -54,24 +63,30 @@ onMounted(start)
 </script>
 
 <template>
-  <dialog-card-body data-testid="session-payout" class="h-full w-full">
+  <div
+    data-testid="session-payout"
+    class="flex flex-col items-center gap-6 pt-[calc(var(--dialog-px)+env(safe-area-inset-top))] pb-(--dialog-px)"
+  >
+    <payout-score
+      :segments="segments"
+      :correct="summary.groups.correct.length"
+      :total="summary.total"
+      :new_count="summary.groups.new.length"
+      :stage="stage"
+      @open-stats="emit('open-stats')"
+    />
+
     <div
       data-testid="session-payout__content"
-      class="flex flex-1 flex-col items-center justify-center gap-6"
+      class="flex min-h-0 w-full flex-1 flex-col items-center justify-center"
     >
-      <payout-score
-        :segments="segments"
-        :correct="summary.groups.correct.length"
-        :total="summary.total"
-        :new_count="summary.groups.new.length"
-        @open-stats="emit('open-stats')"
-      />
-
-      <payout-award-stack :awards="awards" :is_dealt="is_dealt" :is_cashing="is_cashing" />
+      <payout-award-stack ref="stack" :awards="awards" :is_dealt="is_dealt" />
     </div>
 
     <payout-footer
+      ref="footer"
       :has_awards="has_awards"
+      :is_dealt="is_dealt"
       :total_earned="total_earned"
       :balance_before="balance_before"
       :balance_after="balance_after"
@@ -79,5 +94,5 @@ onMounted(start)
       @cash-out="cashOut"
       @close="emit('close')"
     />
-  </dialog-card-body>
+  </div>
 </template>

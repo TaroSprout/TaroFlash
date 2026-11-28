@@ -4,6 +4,15 @@ import type { SummaryCategory } from '@/views/study-session/session-summary/aggr
 
 export type SessionPageName = 'settings' | 'studying' | 'payout' | 'stats' | 'summary-category'
 
+export type SessionToolbarVariant =
+  | 'rating'
+  | 'edit'
+  | 'settings-reset'
+  | 'summary-edit'
+  | 'bulk'
+  | 'category-close'
+  | 'summary-close'
+
 type SessionPageSources = {
   state: Ref<string>
   active_page: Ref<'settings' | null>
@@ -18,6 +27,47 @@ type SessionToolbarSources = {
   summary_editing_card: Ref<unknown>
   is_selecting: Ref<boolean>
   editing: Ref<boolean>
+}
+
+function holdWhile<T>(hidden: Ref<boolean>, derive: () => T) {
+  return computed<T>((held) => (hidden.value && held !== undefined ? held : derive()))
+}
+
+function resolveToolbarVariant(
+  page: SessionPageName,
+  editing_card: unknown,
+  is_bulk: boolean,
+  editing: boolean
+): SessionToolbarVariant {
+  if (page === 'settings') return 'settings-reset'
+  if (page === 'summary-category' && editing_card) return 'summary-edit'
+  if (page === 'summary-category') return is_bulk ? 'bulk' : 'category-close'
+  if (page === 'stats') return 'summary-close'
+
+  return editing ? 'edit' : 'rating'
+}
+
+function resolveNavMode(
+  page: SessionPageName,
+  phase: 'studying' | 'summary',
+  is_cover: boolean
+): 'close' | 'stop' | 'back' {
+  if (['settings', 'stats', 'summary-category'].includes(page)) return 'back'
+  if (phase === 'summary' || is_cover) return 'close'
+
+  return 'stop'
+}
+
+function resolveTitle(
+  t: ReturnType<typeof useI18n>['t'],
+  active_page: 'settings' | null,
+  summary_category: SummaryCategory | null,
+  decks: { title?: string | null }[]
+): string {
+  if (active_page === 'settings') return t('study-session.settings.title')
+  if (summary_category) return t(`session-summary.category.${summary_category}-title`)
+
+  return decks.length === 1 ? (decks[0]?.title ?? '') : t('study-session.multiple-decks-title')
 }
 
 export function useSessionPage({
@@ -42,25 +92,19 @@ export function useSessionPage({
     return summary_stage.value
   })
 
-  const nav_mode = computed<'close' | 'stop' | 'back'>(() => {
-    if (['settings', 'stats', 'summary-category'].includes(current_page.value)) return 'back'
-    if (phase.value === 'summary' || is_cover.value) return 'close'
+  const chrome_hidden = computed(() => current_page.value === 'payout')
 
-    return 'stop'
-  })
+  const header_page = holdWhile(chrome_hidden, () => current_page.value)
 
-  const title = computed(() => {
-    if (active_page.value === 'settings') return t('study-session.settings.title')
-    if (summary_category.value) {
-      return t(`session-summary.category.${summary_category.value}-title`)
-    }
+  const nav_mode = holdWhile(chrome_hidden, () =>
+    resolveNavMode(current_page.value, phase.value, is_cover.value)
+  )
 
-    return sessionDecks.value.length === 1
-      ? (sessionDecks.value[0]?.title ?? '')
-      : t('study-session.multiple-decks-title')
-  })
+  const title = holdWhile(chrome_hidden, () =>
+    resolveTitle(t, active_page.value, summary_category.value, sessionDecks.value)
+  )
 
-  return { phase, current_page, nav_mode, title }
+  return { phase, current_page, header_page, nav_mode, title, chrome_hidden }
 }
 
 export function useSessionToolbar({
@@ -76,31 +120,16 @@ export function useSessionToolbar({
     () => current_page.value === 'summary-category' && is_selecting.value
   )
 
-  const toolbar_variant = computed<
-    | 'rating'
-    | 'edit'
-    | 'settings-reset'
-    | 'summary-edit'
-    | 'bulk'
-    | 'category-close'
-    | 'summary-close'
-    | 'payout'
-  >(() => {
-    if (current_page.value === 'settings') return 'settings-reset'
-
-    if (current_page.value === 'summary-category' && summary_editing_card.value) {
-      return 'summary-edit'
-    }
-
-    if (current_page.value === 'summary-category') {
-      return show_summary_bulk_bar.value ? 'bulk' : 'category-close'
-    }
-
-    if (current_page.value === 'stats') return 'summary-close'
-    if (current_page.value === 'payout') return 'payout'
-
-    return editing.value ? 'edit' : 'rating'
-  })
+  const toolbar_variant = computed<SessionToolbarVariant>((held) =>
+    current_page.value === 'payout'
+      ? (held ?? 'rating')
+      : resolveToolbarVariant(
+          current_page.value,
+          summary_editing_card.value,
+          show_summary_bulk_bar.value,
+          editing.value
+        )
+  )
 
   return { show_summary_select_button, toolbar_variant }
 }

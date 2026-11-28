@@ -5,17 +5,10 @@ import RatingButtons from './session-studying/rating-buttons/index.vue'
 import StudyFlipDoneFooter from './study-flip-done-footer.vue'
 import SummaryBulkActionsBar from './session-summary/bulk-actions-bar.vue'
 import { toolbarSwap } from '@/utils/animations/toolbar-swap'
+import type { SessionToolbarVariant } from './composables/session-page'
 
 type SessionToolbarProps = {
-  variant:
-    | 'rating'
-    | 'edit'
-    | 'settings-reset'
-    | 'summary-edit'
-    | 'bulk'
-    | 'category-close'
-    | 'summary-close'
-    | 'payout'
+  variant: SessionToolbarVariant
   prefs_are_default: boolean
 }
 

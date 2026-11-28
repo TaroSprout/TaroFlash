@@ -16,6 +16,7 @@ import { provideStudySessionController } from './composables/session-controller'
 import { useSessionPage, useSessionToolbar } from './composables/session-page'
 import { providePrimedGrade } from './session-studying/card/primed-grade-context'
 import { useLayerContext } from '@/overlay'
+import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 
 const { deck_ids } = defineProps<{
   deck_ids: number[]
@@ -59,7 +60,7 @@ providePrimedGrade(primed_grade)
 
 const summary_seen = ref(false)
 
-const { phase, current_page, nav_mode, title } = useSessionPage({
+const { phase, current_page, header_page, nav_mode, title, chrome_hidden } = useSessionPage({
   state,
   active_page,
   summary_stage,
@@ -185,26 +186,27 @@ function onToggleSummarySelecting() {
 
 <template>
   <dialog-card data-testid="study-session" :class="bgx_class" size="lg">
-    <session-header
-      :title="title"
-      :nav_mode="nav_mode"
-      :current_page="current_page"
-      :can_edit="can_edit"
-      :show_summary_select_button="show_summary_select_button"
-      :is_selecting="summary_selection.is_selecting.value"
-      @nav="onHeaderStop"
-      @edit="startEdit"
-      @move="onMove"
-      @delete="onDelete"
-      @settings="openSettings"
-      @toggle-select="onToggleSummarySelecting"
-    />
+    <Transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
+      <session-header
+        v-show="!chrome_hidden"
+        :inert="chrome_hidden"
+        :title="title"
+        :nav_mode="nav_mode"
+        :current_page="header_page"
+        :can_edit="can_edit"
+        :show_summary_select_button="show_summary_select_button"
+        :is_selecting="summary_selection.is_selecting.value"
+        @nav="onHeaderStop"
+        @edit="startEdit"
+        @move="onMove"
+        @delete="onDelete"
+        @settings="openSettings"
+        @toggle-select="onToggleSummarySelecting"
+      />
+    </Transition>
 
     <div data-testid="study-session__outlet" class="relative w-full h-full">
-      <dialog-card-pager
-        :instant="current_page !== 'payout' || summary_seen"
-        @enter-start="onPaneEnterStart"
-      >
+      <dialog-card-pager instant @enter-start="onPaneEnterStart">
         <session-settings
           v-if="current_page === 'settings'"
           key="settings"
@@ -225,10 +227,32 @@ function onToggleSummarySelecting() {
           :results="results"
           @open-category="openSummaryCategory"
         />
+      </dialog-card-pager>
+    </div>
+
+    <Transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
+      <dialog-card-toolbar v-show="!chrome_hidden" :inert="chrome_hidden">
+        <session-toolbar
+          :variant="toolbar_variant"
+          :prefs_are_default="prefs_are_default"
+          @started="startSession"
+          @flip="onToolbarFlip"
+          @done="onToolbarDone"
+          @reset="resetToDefaults"
+          @close="onClosed"
+        />
+      </dialog-card-toolbar>
+    </Transition>
+
+    <div
+      data-testid="study-session__payout-stage"
+      class="pointer-events-none relative row-span-full"
+    >
+      <dialog-card-pager :instant="summary_seen" @enter-start="onPaneEnterStart">
         <session-payout
-          v-else
+          v-if="current_page === 'payout'"
           key="payout"
-          class="absolute inset-0"
+          class="pointer-events-auto absolute inset-0"
           :results="results"
           :earnings="session_earnings"
           @open-stats="showSummaryStage('stats')"
@@ -236,17 +260,5 @@ function onToggleSummarySelecting() {
         />
       </dialog-card-pager>
     </div>
-
-    <dialog-card-toolbar>
-      <session-toolbar
-        :variant="toolbar_variant"
-        :prefs_are_default="prefs_are_default"
-        @started="startSession"
-        @flip="onToolbarFlip"
-        @done="onToolbarDone"
-        @reset="resetToDefaults"
-        @close="onClosed"
-      />
-    </dialog-card-toolbar>
   </dialog-card>
 </template>

@@ -2,23 +2,14 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import '@/styles/main.css'
+import { resolvedHandle } from '@tests/helpers/motion-handle'
 
-const { coarseRef, mockEmitSfx, mockPlayButtonTap, mockPlayButtonSweep } = vi.hoisted(() => {
-  function resolvedHandle() {
-    return {
-      mark: () => Promise.resolve(),
-      done: Promise.resolve(),
-      cancel: () => {},
-      finish: () => {}
-    }
-  }
-  return {
-    coarseRef: { value: true },
-    mockEmitSfx: vi.fn(),
-    mockPlayButtonTap: vi.fn(resolvedHandle),
-    mockPlayButtonSweep: vi.fn(resolvedHandle)
-  }
-})
+const { coarseRef, mockEmitSfx, mockPlayButtonTap, mockPlayButtonSweep } = vi.hoisted(() => ({
+  coarseRef: { value: true },
+  mockEmitSfx: vi.fn(),
+  mockPlayButtonTap: vi.fn(),
+  mockPlayButtonSweep: vi.fn()
+}))
 
 vi.mock('@/platform/media-query', () => ({
   useMatchMedia: () => coarseRef
@@ -87,6 +78,11 @@ function mountButtonWithSlots(props = {}, slots = {}) {
 function findTooltip(wrapper) {
   return wrapper.findComponent(UiTooltip)
 }
+
+beforeEach(() => {
+  mockPlayButtonTap.mockImplementation(resolvedHandle)
+  mockPlayButtonSweep.mockImplementation(resolvedHandle)
+})
 
 describe('UiButton', () => {
   // ── tooltip wiring ─────────────────────────────────────────────────────────

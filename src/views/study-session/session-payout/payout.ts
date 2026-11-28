@@ -4,7 +4,6 @@ import type { StudyEarnings } from '@/views/study-session/composables/use-study-
 
 export type RatingSegment = {
   key: 'again' | 'hard' | 'good' | 'easy'
-  palette: 'red' | 'orange' | 'green' | 'blue'
   rating: number
   count: number
 }
@@ -16,10 +15,10 @@ export type PayoutAward = {
 }
 
 const SEGMENTS = [
-  { key: 'again', palette: 'red', rating: Rating.Again },
-  { key: 'hard', palette: 'orange', rating: Rating.Hard },
-  { key: 'good', palette: 'green', rating: Rating.Good },
-  { key: 'easy', palette: 'blue', rating: Rating.Easy }
+  { key: 'again', rating: Rating.Again },
+  { key: 'hard', rating: Rating.Hard },
+  { key: 'good', rating: Rating.Good },
+  { key: 'easy', rating: Rating.Easy }
 ] as const
 
 export function ratingOf(result: CardReviewResult) {

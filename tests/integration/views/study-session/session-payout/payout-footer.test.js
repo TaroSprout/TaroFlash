@@ -1,6 +1,11 @@
-import { describe, test, expect, vi } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mountFactory } from '@tests/helpers/mount'
 import PayoutFooter from '@/views/study-session/session-payout/payout-footer.vue'
+import { hideFooter } from '@/utils/animations/payout-awards'
+
+vi.mock('@/utils/animations/payout-awards', () => ({
+  hideFooter: vi.fn()
+}))
 
 vi.mock('vue-i18n', async (importOriginal) => {
   const { echoT } = await import('@tests/helpers/echo-t')
@@ -9,6 +14,7 @@ vi.mock('vue-i18n', async (importOriginal) => {
 
 const mountFooter = mountFactory(PayoutFooter, {
   has_awards: true,
+  is_dealt: true,
   total_earned: 5,
   balance_before: 45,
   balance_after: 50,
@@ -93,5 +99,25 @@ describe('payout-footer without awards', () => {
 
     expect(wrapper.emitted('close')).toHaveLength(1)
     expect(wrapper.emitted('cash-out')).toBeUndefined()
+  })
+})
+
+describe('payout-footer hide', () => {
+  beforeEach(() => {
+    hideFooter.mockReset()
+  })
+
+  test('hides the footer on mount while the stack is not dealt', () => {
+    const wrapper = mountFooter({ is_dealt: false })
+
+    expect(hideFooter).toHaveBeenCalledWith(
+      wrapper.find('[data-testid="session-payout__footer"]').element
+    )
+  })
+
+  test('leaves the footer alone on mount when already dealt', () => {
+    mountFooter({ is_dealt: true })
+
+    expect(hideFooter).not.toHaveBeenCalled()
   })
 })

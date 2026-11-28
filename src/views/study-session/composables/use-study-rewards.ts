@@ -28,31 +28,23 @@ type StudyRewardsOptions = {
 }
 
 const PASSES_PER_CLIP = 5
-const SESSION_BONUS_RATE = 0.2
 const MIN_DIFFICULTY = 1
-const DIFFICULTY_SPAN = 9
-const DIFFICULTY_PRECISION = 1_000_000
+const MID_LEVEL_DIFFICULTY = 4
+const TOP_LEVEL_DIFFICULTY = 7
 
-const UNITS_PER_PAPERCLIP = Math.round(
-  (DIFFICULTY_SPAN * DIFFICULTY_PRECISION) / SESSION_BONUS_RATE
-)
+function bonusLevel(passes: readonly StudyPass[]): number {
+  if (passes.length === 0) return 0
 
-function difficultyUnits({ difficulty }: StudyPass): number {
-  const clamped = Math.max(difficulty, MIN_DIFFICULTY)
+  const total = passes.reduce(
+    (sum, { difficulty }) => sum + Math.max(difficulty, MIN_DIFFICULTY),
+    0
+  )
+  const average = total / passes.length
 
-  return Math.round((clamped - MIN_DIFFICULTY) * DIFFICULTY_PRECISION)
-}
+  if (average < MID_LEVEL_DIFFICULTY) return 1
+  if (average < TOP_LEVEL_DIFFICULTY) return 2
 
-function sessionBonus(passes: readonly StudyPass[]): number {
-  const units = passes.map(difficultyUnits).reduce((sum, unit) => sum + unit, 0)
-
-  return Math.floor(units / UNITS_PER_PAPERCLIP)
-}
-
-function cappedBonus(passes: readonly StudyPass[]): number {
-  const earned = sessionBonus(passes)
-
-  return Math.min(earned, sessionCompletionBonus.cap)
+  return 3
 }
 
 function clipCounts(pass_count: number): number[] {
@@ -115,7 +107,7 @@ export function useStudyRewards({ session_id }: StudyRewardsOptions) {
   }
 
   function awardBonus(recover: boolean): void {
-    bonus.value = cappedBonus(passes.value)
+    bonus.value = bonusLevel(passes.value)
 
     if (bonus.value <= 0) return
 
