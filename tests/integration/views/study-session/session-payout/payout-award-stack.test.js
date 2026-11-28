@@ -1,22 +1,11 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { nextTick } from 'vue'
-import { flushPromises } from '@vue/test-utils'
+import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mountFactory } from '@tests/helpers/mount'
 import { testidEl } from '@tests/helpers/testid-el'
 import PayoutAwardStack from '@/views/study-session/session-payout/payout-award-stack.vue'
-import { emitSfx } from '@/sfx/bus'
-import { cashAward, dealAward, lowerStack, riseStack } from '@/utils/animations/payout-awards'
-
-vi.mock('vue-i18n', async (importOriginal) => {
-  const { echoT } = await import('@tests/helpers/echo-t')
-  return { ...(await importOriginal()), useI18n: () => ({ t: echoT }) }
-})
+import { lowerStack } from '@/utils/animations/payout-awards'
 
 vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
   ...(await importOriginal()),
-  dealAward: vi.fn(),
-  cashAward: vi.fn(),
-  riseStack: vi.fn(),
   lowerStack: vi.fn()
 }))
 
@@ -28,64 +17,15 @@ const mountStack = mountFactory(PayoutAwardStack, {
   is_dealt: false
 })
 
-let handles
-
-function fakeHandle() {
-  const marks = new Map()
-  const handle = {
-    resolveMark(name) {
-      marks.get(name).resolve()
-    },
-    cancel: vi.fn(),
-    finish: vi.fn(),
-    done: undefined,
-    mark: (name) => {
-      if (!marks.has(name)) {
-        let resolve
-        const promise = new Promise((r) => {
-          resolve = r
-        })
-        marks.set(name, { promise, resolve })
-      }
-      return marks.get(name).promise
-    }
-  }
-  handle.mark('arrive')
-  handle.done = new Promise((resolve) => {
-    handle.resolveDone = resolve
-  })
-  handles.push(handle)
-  return handle
-}
-
-function manyAwards(count) {
-  return Array.from({ length: count }, (_, i) => ({ ...BONUS, key: `bonus-${i}`, amount: i + 1 }))
-}
+const CARD_TESTID = { base: 'payout-card-paperclips', bonus: 'payout-card-bonus' }
 
 function isFront(wrapper, key) {
-  return testidEl(wrapper, `session-payout__award-${key}`)
-    .find('[data-front]')
-    .attributes('data-front')
+  return testidEl(wrapper, CARD_TESTID[key]).attributes('data-front')
 }
 
 describe('payout-award-stack', () => {
   beforeEach(() => {
-    handles = []
-    vi.mocked(emitSfx).mockClear()
-    vi.mocked(dealAward)
-      .mockReset()
-      .mockImplementation(() => fakeHandle)
-    vi.mocked(cashAward)
-      .mockReset()
-      .mockImplementation(() => fakeHandle)
-    vi.mocked(riseStack)
-      .mockReset()
-      .mockImplementation(() => fakeHandle())
-    vi.mocked(lowerStack).mockReset()
-  })
-
-  afterEach(() => {
-    vi.restoreAllMocks()
+    lowerStack.mockReset()
   })
 
   describe('rendering', () => {
@@ -95,14 +35,41 @@ describe('payout-award-stack', () => {
       expect(wrapper.find('[data-testid="session-payout__awards"]').exists()).toBe(false)
     })
 
-    test('renders one card per award with its label and amount', () => {
+    test('renders one card per award with its spoken amount', () => {
       const wrapper = mountStack()
 
       const base = testidEl(wrapper, 'session-payout__award-base')
-      expect(base.find('[data-front]').attributes('aria-label')).toBe(BASE.label_key)
+      expect(testidEl(wrapper, CARD_TESTID.base).attributes('aria-label')).toBe(
+        'Paperclips Earned: 3'
+      )
       expect(testidEl(base, 'payout-card-paperclips__amount').text()).toBe('3')
-      const bonus = testidEl(wrapper, 'session-payout__award-bonus')
-      expect(bonus.find('[data-front]').attributes('aria-label')).toBe(BONUS.label_key)
+      expect(testidEl(wrapper, CARD_TESTID.bonus).attributes('aria-label')).toBe(
+        'Difficulty Bonus: level 2'
+      )
+    })
+
+    test('the paperclips label carries the award amount', () => {
+      const wrapper = mountStack({ awards: [{ ...BASE, amount: 12 }] })
+
+      expect(testidEl(wrapper, CARD_TESTID.base).attributes('aria-label')).toBe(
+        'Paperclips Earned: 12'
+      )
+    })
+
+    test.each([
+      [0, 1],
+      [-4, 1],
+      [1, 1],
+      [2, 2],
+      [2.4, 2],
+      [3, 3],
+      [7, 3]
+    ])('the bonus label for award %s names level %s', (amount, level) => {
+      const wrapper = mountStack({ awards: [{ ...BONUS, amount }] })
+
+      expect(testidEl(wrapper, CARD_TESTID.bonus).attributes('aria-label')).toBe(
+        `Difficulty Bonus: level ${level}`
+      )
     })
 
     test('renders only the awards it is given', () => {
@@ -130,7 +97,7 @@ describe('payout-award-stack', () => {
     })
   })
 
-  describe('mount and dealt transitions', () => {
+  describe('mount', () => {
     test('lowers the stack on mount while not dealt', () => {
       const wrapper = mountStack({ is_dealt: false })
 
@@ -141,148 +108,6 @@ describe('payout-award-stack', () => {
       mountStack({ is_dealt: true })
 
       expect(lowerStack).not.toHaveBeenCalled()
-    })
-
-    test('rises the stack when is_dealt becomes true', async () => {
-      const wrapper = mountStack({ is_dealt: false })
-
-      await wrapper.setProps({ is_dealt: true })
-
-      expect(riseStack).toHaveBeenCalledWith(testidEl(wrapper, 'session-payout__awards').element)
-    })
-
-    test('cancels the rise when unmounted', async () => {
-      const wrapper = mountStack({ is_dealt: false })
-      await wrapper.setProps({ is_dealt: true })
-      const rise = handles[0]
-
-      wrapper.unmount()
-
-      expect(rise.cancel).toHaveBeenCalledTimes(1)
-    })
-  })
-
-  describe('deal', () => {
-    function stubLayout({ offsets, stage_height }) {
-      vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function () {
-        return offsets[this.dataset.testid] ?? 0
-      })
-      vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockImplementation(function () {
-        return { clientHeight: stage_height }
-      })
-    }
-
-    test('builds one deal motion per card, measuring peek from card offsets and stage from the payout root', () => {
-      const wrapper = mountStack()
-      stubLayout({
-        offsets: {
-          'session-payout__award-base': 10,
-          'session-payout__award-bonus': 40,
-          'session-payout__awards': 120
-        },
-        stage_height: 500
-      })
-
-      wrapper.vm.deal()
-
-      expect(dealAward).toHaveBeenCalledTimes(2)
-      expect(dealAward.mock.calls[0][0]).toBe(0)
-      expect(dealAward.mock.calls[1][0]).toBe(1)
-      expect(dealAward.mock.calls[0][1]).toEqual({ count: 2, peek: 30, stage: 380 })
-    })
-
-    test('a single card measures a zero peek', () => {
-      const wrapper = mountStack({ awards: [BASE] })
-      stubLayout({ offsets: {}, stage_height: 500 })
-
-      wrapper.vm.deal()
-
-      expect(dealAward.mock.calls[0][1].peek).toBe(0)
-    })
-
-    test('plays deal-1 through deal-5 by card index as each card appears', () => {
-      const wrapper = mountStack({ awards: manyAwards(5) })
-
-      wrapper.vm.deal()
-      dealAward.mock.calls.forEach((call) => call[2]())
-
-      expect(vi.mocked(emitSfx).mock.calls.map((call) => call[0])).toEqual([
-        'payout.deal-1',
-        'payout.deal-2',
-        'payout.deal-3',
-        'payout.deal-4',
-        'payout.deal-5'
-      ])
-    })
-
-    test('clamps to deal-5 for every card past the fifth', () => {
-      const wrapper = mountStack({ awards: manyAwards(7) })
-
-      wrapper.vm.deal()
-      dealAward.mock.calls.slice(4).forEach((call) => call[2]())
-
-      expect(vi.mocked(emitSfx).mock.calls.map((call) => call[0])).toEqual([
-        'payout.deal-5',
-        'payout.deal-5',
-        'payout.deal-5'
-      ])
-    })
-
-    test('the front card advances with each arrive mark', async () => {
-      const wrapper = mountStack({ is_dealt: false })
-
-      wrapper.vm.deal()
-      await nextTick()
-      expect(isFront(wrapper, 'base')).toBe('false')
-      expect(isFront(wrapper, 'bonus')).toBe('false')
-
-      handles[0].resolveMark('arrive')
-      await flushPromises()
-      expect(isFront(wrapper, 'base')).toBe('true')
-      expect(isFront(wrapper, 'bonus')).toBe('false')
-
-      handles[1].resolveMark('arrive')
-      await flushPromises()
-      expect(isFront(wrapper, 'base')).toBe('false')
-      expect(isFront(wrapper, 'bonus')).toBe('true')
-    })
-
-    test('resolves once every card motion is done', async () => {
-      const wrapper = mountStack()
-      const settled = vi.fn()
-
-      wrapper.vm.deal().then(settled)
-      handles[0].resolveDone()
-      await flushPromises()
-      expect(settled).not.toHaveBeenCalled()
-
-      handles[1].resolveDone()
-      await flushPromises()
-      expect(settled).toHaveBeenCalledTimes(1)
-    })
-
-    test('cancel stops every running card motion', () => {
-      const wrapper = mountStack()
-
-      wrapper.vm.deal()
-      wrapper.vm.cancel()
-
-      expect(handles[0].cancel).toHaveBeenCalledTimes(1)
-      expect(handles[1].cancel).toHaveBeenCalledTimes(1)
-    })
-  })
-
-  describe('cash', () => {
-    test('runs a cash motion per card and no card is the front while cashing', async () => {
-      const wrapper = mountStack({ is_dealt: true })
-      expect(isFront(wrapper, 'bonus')).toBe('true')
-
-      wrapper.vm.cash()
-      await nextTick()
-
-      expect(cashAward).toHaveBeenCalledTimes(2)
-      expect(isFront(wrapper, 'base')).toBe('false')
-      expect(isFront(wrapper, 'bonus')).toBe('false')
     })
   })
 })

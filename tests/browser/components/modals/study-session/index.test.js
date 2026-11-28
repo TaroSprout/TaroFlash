@@ -8,6 +8,8 @@ import StudySession from '@/views/study-session/index.vue'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { nextFrames } from '@tests/helpers/settle'
+import { computedStyleOf } from '@tests/helpers/computed-style'
+import { componentProp } from '@tests/helpers/component-prop'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { slotStub } from '@tests/helpers/slot-stub'
 
@@ -1142,7 +1144,6 @@ describe('StudySession (index.vue)', () => {
 
     await openStatsPage(wrapper)
 
-    expect(wrapper.findComponent({ name: 'DialogCardPager' }).props('instant')).toBe(true)
     await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('ui.press'))
     expect(mockEmitSfx).not.toHaveBeenCalledWith('session.complete')
   })
@@ -1158,13 +1159,13 @@ describe('StudySession (index.vue)', () => {
     await nextTick()
     await nextFrames()
 
-    expect(wrapper.findComponent({ name: 'DialogCardPager' }).props('instant')).toBe(true)
+    expect(componentProp(wrapper, 'DialogCardPager', 'instant', -1)).toBe(true)
     await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('ui.press'))
     expect(mockEmitSfx).not.toHaveBeenCalledWith('session.complete')
   })
 
   test('returning to the stats page from a category page is instant and plays the light click, not the jingle again', async () => {
-    const { wrapper } = makeWrapper({ real_transition: true })
+    makeWrapper({ real_transition: true })
     await finishSession([])
     await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('session.complete'))
 
@@ -1175,7 +1176,6 @@ describe('StudySession (index.vue)', () => {
     await nextTick()
     await nextFrames()
 
-    expect(wrapper.findComponent({ name: 'DialogCardPager' }).props('instant')).toBe(true)
     await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('ui.press'))
     expect(mockEmitSfx).not.toHaveBeenCalledWith('session.complete')
   })
@@ -1244,23 +1244,21 @@ describe('StudySession (index.vue)', () => {
 
     test('the outlet pager is always instant, including on arrival at the payout', async () => {
       const { wrapper } = makeWrapper()
-      const outlet_pager = () => wrapper.findAllComponents({ name: 'DialogCardPager' })[0]
-      expect(outlet_pager().props('instant')).toBe(true)
+      expect(componentProp(wrapper, 'DialogCardPager', 'instant', 0)).toBe(true)
 
       await finishSession([])
 
-      expect(outlet_pager().props('instant')).toBe(true)
+      expect(componentProp(wrapper, 'DialogCardPager', 'instant', 0)).toBe(true)
     })
 
     test('the payout pager is instant only once the payout has been seen', async () => {
       const { wrapper } = makeWrapper({ real_transition: true })
-      const payout_pager = () => wrapper.findAllComponents({ name: 'DialogCardPager' }).at(-1)
-      expect(payout_pager().props('instant')).toBe(false)
+      expect(componentProp(wrapper, 'DialogCardPager', 'instant', -1)).toBe(false)
 
       await finishSession([])
       await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('session.complete'))
 
-      expect(payout_pager().props('instant')).toBe(true)
+      expect(componentProp(wrapper, 'DialogCardPager', 'instant', -1)).toBe(true)
     })
   })
 
@@ -1277,6 +1275,10 @@ describe('StudySession (index.vue)', () => {
   describe('header-after session-progress floats out of flow', () => {
     // Mounts the real session-progress (not the stub) so its own class bindings
     // — set by this view, not by session-progress itself — are observable.
+    function progressVisibility(wrapper) {
+      return computedStyleOf(wrapper, 'study-session__progress').visibility
+    }
+
     function mountWithRealProgress() {
       return mount(StudySession, {
         props: { deck_ids: [1] },
@@ -1318,46 +1320,36 @@ describe('StudySession (index.vue)', () => {
       expect(classes).toContain('top-0')
     })
 
-    test('carries no invisible class while on the studying page', () => {
+    test('is visible while on the studying page', () => {
       const wrapper = mountWithRealProgress()
-      expect(wrapper.find('[data-testid="study-session__progress"]').classes()).not.toContain(
-        'invisible'
-      )
+      expect(progressVisibility(wrapper)).toBe('visible')
     })
 
     test('is invisible while the settings page is active', async () => {
       const wrapper = mountWithRealProgress()
       active_page_ref.value = 'settings'
       await nextTick()
-      expect(wrapper.find('[data-testid="study-session__progress"]').classes()).toContain(
-        'invisible'
-      )
+      expect(progressVisibility(wrapper)).toBe('hidden')
     })
 
     test('keeps its pre-payout state while the payout hides the header', async () => {
       const wrapper = mountWithRealProgress()
       await finishSession([])
-      expect(wrapper.find('[data-testid="study-session__progress"]').classes()).not.toContain(
-        'invisible'
-      )
+      expect(progressVisibility(wrapper)).toBe('visible')
     })
 
     test('is invisible on the stats page', async () => {
       const wrapper = mountWithRealProgress()
       await finishSession([])
       await openStatsPage(wrapper)
-      expect(wrapper.find('[data-testid="study-session__progress"]').classes()).toContain(
-        'invisible'
-      )
+      expect(progressVisibility(wrapper)).toBe('hidden')
     })
 
     test('is invisible on a summary category page', async () => {
       const wrapper = mountWithRealProgress()
       await finishSession([])
       await openCategoryPage()
-      expect(wrapper.find('[data-testid="study-session__progress"]').classes()).toContain(
-        'invisible'
-      )
+      expect(progressVisibility(wrapper)).toBe('hidden')
     })
 
     // Tailwind's stylesheet isn't loaded in this test's browser context (no

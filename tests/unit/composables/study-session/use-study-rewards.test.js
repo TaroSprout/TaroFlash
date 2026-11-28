@@ -123,40 +123,58 @@ describe('useStudyRewards', () => {
 
   describe('finish', () => {
     test('awards the difficulty bonus under the session occasion', () => {
-      const hard = cardsNumbered(5, 10)
-      passAll(hard)
+      passAll(cardsNumbered(5, 10))
       award.mockClear()
 
       rewards.finish()
 
-      expect(award).toHaveBeenCalledExactlyOnceWith(sessionCompletionBonus, 'session:s1', 1, {
+      expect(award).toHaveBeenCalledExactlyOnceWith(sessionCompletionBonus, 'session:s1', 3, {
         recover: false
       })
     })
 
-    test('the bonus is one clip per 45 points of difficulty above 1, floored', () => {
-      passAll(cardsNumbered(10, 10))
+    test.each([
+      [1, 1],
+      [3.9, 1],
+      [4, 2],
+      [6.9, 2],
+      [7, 3],
+      [10, 3]
+    ])('an average difficulty of %s pays a bonus of %s', (difficulty, expected) => {
+      passAll(cardsNumbered(5, difficulty))
       award.mockClear()
 
       rewards.finish()
 
-      expect(award).toHaveBeenCalledWith(sessionCompletionBonus, 'session:s1', 2, {
+      expect(award).toHaveBeenCalledExactlyOnceWith(
+        sessionCompletionBonus,
+        'session:s1',
+        expected,
+        { recover: false }
+      )
+    })
+
+    test('the bonus level follows the average difficulty across the passed cards', () => {
+      passAll([card(1, 1), card(2, 7)])
+
+      rewards.finish()
+
+      expect(award).toHaveBeenCalledExactlyOnceWith(sessionCompletionBonus, 'session:s1', 2, {
         recover: false
       })
     })
 
     test('treats a card with no review as the minimum difficulty', () => {
-      passAll(Array.from({ length: 5 }, (_, index) => ({ id: index + 1 })))
-      award.mockClear()
+      passAll([{ id: 1 }, card(2, 7)])
 
       rewards.finish()
 
-      expect(award).not.toHaveBeenCalled()
+      expect(award).toHaveBeenCalledExactlyOnceWith(sessionCompletionBonus, 'session:s1', 2, {
+        recover: false
+      })
     })
 
-    test('awards no bonus when difficulty adds up to less than a clip', () => {
-      passAll(cardsNumbered(4, 10))
-
+    test('awards no bonus when no card passed', () => {
       rewards.finish()
 
       expect(award).not.toHaveBeenCalled()
@@ -237,7 +255,7 @@ describe('useStudyRewards', () => {
 
       rewards.restore({ cards, results: passResults(cards), completed: true })
 
-      expect(award).toHaveBeenLastCalledWith(sessionCompletionBonus, 'session:s1', 1, {
+      expect(award).toHaveBeenLastCalledWith(sessionCompletionBonus, 'session:s1', 3, {
         recover: true
       })
     })
@@ -264,12 +282,10 @@ describe('useStudyRewards', () => {
       expect(award).not.toHaveBeenCalled()
     })
 
-    test('a completed restore with no bonus earned awards only the pass clips', () => {
-      const cards = cardsNumbered(5)
+    test('a completed restore with no passed cards awards nothing', () => {
+      rewards.restore({ cards: [], results: [], completed: true })
 
-      rewards.restore({ cards, results: passResults(cards), completed: true })
-
-      expect(award.mock.calls.map(([rule]) => rule)).toEqual([cardPassed])
+      expect(award).not.toHaveBeenCalled()
     })
 
     test('restoring discards the live bonus', () => {
@@ -303,23 +319,14 @@ describe('useStudyRewards', () => {
       passAll(cardsNumbered(10, 10))
       rewards.finish()
 
-      expect(rewards.earnings.value).toEqual({ base: 2, bonus: 2, balance: 10, settled: true })
+      expect(rewards.earnings.value).toEqual({ base: 2, bonus: 3, balance: 10, settled: true })
     })
 
-    test('caps the bonus at the session bonus cap', () => {
-      const cards = cardsNumbered(505 + 5, 10)
-      passAll(cards)
-      award.mockClear()
-
+    test('the bonus never exceeds three however many hard cards pass', () => {
+      passAll(cardsNumbered(510, 10))
       rewards.finish()
 
-      expect(award).toHaveBeenCalledExactlyOnceWith(
-        sessionCompletionBonus,
-        'session:s1',
-        sessionCompletionBonus.cap,
-        { recover: false }
-      )
-      expect(rewards.earnings.value.bonus).toBe(sessionCompletionBonus.cap)
+      expect(rewards.earnings.value.bonus).toBe(3)
     })
 
     test.each([true, false])('passes the store settled flag through when it is %s', (settled) => {
@@ -334,12 +341,12 @@ describe('useStudyRewards', () => {
       expect(rewards.earnings.value).toMatchObject({ balance: 14 })
     })
 
-    test('a completed restore rebuilds the base and the capped bonus', () => {
+    test('a completed restore rebuilds the base and the bonus', () => {
       const cards = cardsNumbered(10, 10)
 
       rewards.restore({ cards, results: passResults(cards), completed: true })
 
-      expect(rewards.earnings.value).toEqual({ base: 2, bonus: 2, balance: 10, settled: true })
+      expect(rewards.earnings.value).toEqual({ base: 2, bonus: 3, balance: 10, settled: true })
     })
   })
 })

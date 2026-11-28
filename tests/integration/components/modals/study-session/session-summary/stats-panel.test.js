@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
+import { componentProp } from '@tests/helpers/component-prop'
 import StatsPanel from '@/views/study-session/session-summary/stats-panel.vue'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -18,7 +19,7 @@ function mountPanel(summary) {
 }
 
 function entries(wrapper) {
-  return wrapper.findComponent({ name: 'UiOptionsPanel' }).props('entries')
+  return componentProp(wrapper, 'UiOptionsPanel', 'entries')
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────

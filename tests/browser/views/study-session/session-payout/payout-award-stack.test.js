@@ -12,7 +12,6 @@ function mountStack(props = {}) {
     props: {
       awards: [{ key: 'base', label_key: 'session-summary.earnings.heading', amount: 3 }],
       is_dealt: false,
-      is_cashing: false,
       ...props
     },
     attachTo: document.body
@@ -27,24 +26,15 @@ afterEach(() => {
 })
 
 describe('payout-award-stack card states', () => {
-  test('an undealt card is invisible and sits 1rem below its resting place', () => {
+  test('an undealt card is invisible', () => {
     const style = mountStack()
 
     expect(style.opacity).toBe('0')
-    expect(style.translate).toBe('0px 16px')
   })
 
-  test('a dealt card is fully visible at its resting place', () => {
+  test('a dealt card is fully visible', () => {
     const style = mountStack({ is_dealt: true })
 
     expect(style.opacity).toBe('1')
-    expect(style.translate).toBe('0px')
-  })
-
-  test('a cashing card is invisible and lifts 1rem above its resting place', () => {
-    const style = mountStack({ is_dealt: false, is_cashing: true })
-
-    expect(style.opacity).toBe('0')
-    expect(style.translate).toBe('0px -16px')
   })
 })

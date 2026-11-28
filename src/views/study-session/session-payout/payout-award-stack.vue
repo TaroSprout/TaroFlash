@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
-import { useI18n } from 'vue-i18n'
 import PayoutCardBonus from './payout-card-bonus.vue'
 import PayoutCardPaperclips from './payout-card-paperclips.vue'
 import {
@@ -24,6 +23,11 @@ import { useMotionStore } from '@/stores/motion'
 import type { Motion, MotionHandle } from '@/utils/motion/types'
 import type { PayoutAward } from './payout'
 
+type PayoutAwardStackProps = {
+  awards: PayoutAward[]
+  is_dealt: boolean
+}
+
 const DEAL_SFX = [
   'payout.deal-1',
   'payout.deal-2',
@@ -32,16 +36,10 @@ const DEAL_SFX = [
   'payout.deal-5'
 ] as const
 
-type PayoutAwardStackProps = {
-  awards: PayoutAward[]
-  is_dealt: boolean
-}
-
 const { awards, is_dealt } = defineProps<PayoutAwardStackProps>()
 
 defineExpose({ deal, cash, cancel, rise })
 
-const { t } = useI18n()
 const motion_store = useMotionStore()
 
 const section = useTemplateRef<HTMLElement>('section')
@@ -289,7 +287,6 @@ function rise() {
       ref="cards"
       type="button"
       :data-testid="`session-payout__award-${award.key}`"
-      :aria-label="t(award.label_key)"
       :disabled="depthOf(award.key) < 0"
       class="block origin-top not-first:-mt-[calc(var(--cw)*8/7-var(--peek))]"
       :class="{ 'opacity-0': !is_dealt, 'cursor-pointer': isTappable(award.key) }"
@@ -299,7 +296,6 @@ function rise() {
       <payout-card-paperclips
         v-if="award.key === 'base'"
         :amount="award.amount"
-        :label="t(award.label_key)"
         :front="front_key === award.key"
         class="origin-top"
         :style="restingStyle(index)"
@@ -307,7 +303,6 @@ function rise() {
       <payout-card-bonus
         v-else
         :level="award.amount"
-        :label="t(award.label_key)"
         :front="front_key === award.key"
         class="origin-top"
         :style="restingStyle(index)"
