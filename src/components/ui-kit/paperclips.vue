@@ -19,16 +19,15 @@ const {
 <template>
   <span
     data-testid="ui-kit-paperclips"
-    data-palette="brand"
+    :data-palette="inkAmount ? undefined : 'brand'"
     class="inline-flex items-center gap-1 text-(--color-accent)"
   >
     <ui-icon
       data-testid="ui-kit-paperclips__icon"
       src="paperclip"
-      :class="scaleIcon ? 'size-[1em]' : 'size-4'"
+      :data-palette="inkAmount ? 'brand' : undefined"
+      :class="[scaleIcon ? 'size-[1em]' : 'size-4', { 'text-(--color-accent)': inkAmount }]"
     />
-    <span data-testid="ui-kit-paperclips__amount" :class="{ 'text-ink': inkAmount }">{{
-      signed ? `+${amount}` : amount
-    }}</span>
+    <span data-testid="ui-kit-paperclips__amount">{{ signed ? `+${amount}` : amount }}</span>
   </span>
 </template>
