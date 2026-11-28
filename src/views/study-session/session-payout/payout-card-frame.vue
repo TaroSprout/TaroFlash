@@ -32,7 +32,6 @@ function sparkStyle({ size, delay }: (typeof SPARKS)[number]) {
 
 <template>
   <div
-    data-testid="payout-card__face"
     role="img"
     :aria-label="label"
     :data-front="front"
