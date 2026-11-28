@@ -42,6 +42,7 @@ const labelled_segments = computed(() =>
     <ui-button
       neutral
       full-width
+      class="h-auto! [&_.btn-label]:w-full"
       data-testid="session-payout__stats-button"
       :sfx="{ press: 'ui.press' }"
       @press="emit('open-stats')"
