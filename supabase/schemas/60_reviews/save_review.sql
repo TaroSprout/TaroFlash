@@ -13,6 +13,8 @@ DECLARE
   -- whose data is supposed to be frozen. The ownership check below is the only
   -- gate there is, so it has to be the one that knows about suspension.
   v_uid uuid := public.active_member_id();
+  v_log_id bigint;
+  v_log_review timestamptz;
 BEGIN
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Not authenticated';
@@ -24,6 +26,20 @@ BEGIN
     WHERE id = p_card_id AND member_id = v_uid
   ) THEN
     RAISE EXCEPTION 'Card not found or not owned by user';
+  END IF;
+
+  IF p_session_id IS NOT NULL THEN
+    PERFORM pg_advisory_xact_lock(hashtextextended(format('save_review:%s:%s', p_session_id, p_card_id), 0));
+
+    SELECT id, review INTO v_log_id, v_log_review
+    FROM public.review_logs
+    WHERE member_id = v_uid AND card_id = p_card_id AND session_id = p_session_id
+    ORDER BY review DESC
+    LIMIT 1;
+
+    IF v_log_review > (p_log).review THEN
+      RETURN;
+    END IF;
   END IF;
 
   -- Update current FSRS state (upsert so new cards get their first review row)
@@ -56,6 +72,19 @@ BEGIN
     INSERT INTO public.study_sessions (id, member_id)
     VALUES (p_session_id, v_uid)
     ON CONFLICT (id) DO NOTHING;
+  END IF;
+
+  IF v_log_id IS NOT NULL THEN
+    UPDATE public.review_logs SET
+      rating         = (p_log).rating,
+      state          = (p_log).state,
+      due            = (p_log).due,
+      stability      = (p_log).stability,
+      difficulty     = (p_log).difficulty,
+      scheduled_days = (p_log).scheduled_days,
+      review         = (p_log).review
+    WHERE id = v_log_id;
+    RETURN;
   END IF;
 
   -- Append the review event to history

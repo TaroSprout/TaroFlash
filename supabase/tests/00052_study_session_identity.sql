@@ -156,11 +156,10 @@ SELECT is(
   'reusing a session id leaves member_id unchanged'
 );
 
--- Test 10: all three logs (two cards) carry the same session id.
 SELECT is(
   (SELECT count(*) FROM public.review_logs
    WHERE session_id = 'aaaaaaaa-0000-0000-0000-000000000001')::int,
-  3,
+  2,
   'every log written under the reused session id carries it'
 );
 
@@ -259,7 +258,7 @@ DELETE FROM public.study_sessions WHERE id = 'aaaaaaaa-0000-0000-0000-0000000000
 SELECT is(
   (SELECT count(*) FROM public.review_logs
    WHERE card_id IN (1000, 1001) AND member_id = '11111111-1111-1111-1111-111111111111')::int,
-  3,
+  2,
   'the review_logs rows survive the session delete'
 );
 
@@ -267,7 +266,7 @@ SELECT is(
 SELECT is(
   (SELECT count(*) FROM public.review_logs
    WHERE card_id IN (1000, 1001) AND session_id IS NULL)::int,
-  3,
+  2,
   'deleting a study_sessions row nulls dependent review_logs.session_id'
 );
 
