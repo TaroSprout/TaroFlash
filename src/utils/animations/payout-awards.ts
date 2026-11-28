@@ -16,6 +16,9 @@ const CASH_STAGGER = 0.04
 const CASH_HOLD = 0.52
 const STACK_SHRINK = 0.06
 const OFFSTAGE_GAP = 40
+const STACK_RISE = 0.55
+const STACK_DEAL_OFFSET = 49
+const FOOTER_DEAL_OFFSET = 16
 
 const SETTLE_EASE = CustomEase.create('payout-award-settle', '0.2,0.9,0.25,1.05')
 const DROP_EASE = CustomEase.create('payout-award-drop', '0.55,0,0.85,0.1')
@@ -89,3 +92,27 @@ export function cashAward(index: number, { count, peek, stage }: AwardStack): Mo
     tl.call(() => undefined, undefined, CASH_HOLD)
   })
 }
+
+export function lowerStack(el: HTMLElement) {
+  gsap.set(el, { y: STACK_DEAL_OFFSET })
+}
+
+export const riseStack: Motion = motion(
+  (el, { tl }) => {
+    tl.to(el, { y: 0, duration: STACK_RISE, ease: SETTLE_EASE })
+  },
+  { clearOnComplete: true }
+)
+
+export function hideFooter(el: HTMLElement) {
+  gsap.set(el, { y: FOOTER_DEAL_OFFSET, opacity: 0, visibility: 'hidden' })
+}
+
+export const revealFooter: Motion = motion(
+  (el, { tl }) => {
+    tl.set(el, { visibility: 'visible' }, 0)
+    tl.to(el, { y: 0, duration: SETTLE_DURATION, ease: SETTLE_EASE }, 0)
+    tl.to(el, { opacity: 1, duration: SETTLE_FADE, ease: FADE_EASE }, 0)
+  },
+  { clearOnComplete: true }
+)

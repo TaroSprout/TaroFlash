@@ -77,6 +77,7 @@ onMounted(start)
 
     <payout-footer
       :has_awards="has_awards"
+      :is_dealt="is_dealt"
       :total_earned="total_earned"
       :balance_before="balance_before"
       :balance_after="balance_after"

@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PayoutCardBonus from './payout-card-bonus.vue'
 import PayoutCardPaperclips from './payout-card-paperclips.vue'
 import {
   cashAward,
   dealAward,
+  lowerStack,
   restingDepth,
+  riseStack,
   stackScale,
   type AwardStack
 } from '@/utils/animations/payout-awards'
@@ -31,6 +33,7 @@ const arrived = ref(0)
 const cashing = ref(false)
 
 let handles: MotionHandle[] = []
+let rise: MotionHandle | undefined
 
 const front_index = computed(() => {
   if (cashing.value) return -1
@@ -38,6 +41,12 @@ const front_index = computed(() => {
 
   return arrived.value - 1
 })
+
+onMounted(() => {
+  if (!is_dealt && section.value) lowerStack(section.value)
+})
+
+onBeforeUnmount(() => rise?.cancel())
 
 function run(motions: MotionHandle[]) {
   handles = motions
@@ -91,6 +100,13 @@ function cancel() {
 
   handles = []
 }
+
+watch(
+  () => is_dealt,
+  (dealt) => {
+    if (dealt && section.value) rise = riseStack(section.value)
+  }
+)
 </script>
 
 <template>
