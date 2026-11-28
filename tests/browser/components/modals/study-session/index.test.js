@@ -279,7 +279,7 @@ const SessionPayoutStub = defineComponent({
         },
         [
           h('button', {
-            'data-testid': 'payout-open-stats-btn',
+            'data-testid': 'session-payout__stats-button',
             onClick: () => emit('open-stats')
           }),
           h('button', { 'data-testid': 'payout-close-btn', onClick: () => emit('close') })
@@ -367,8 +367,8 @@ async function finishSession(results = []) {
   await nextFrames()
 }
 
-async function openStatsPage() {
-  summary_stage_ref.value = 'stats'
+async function openStatsPage(wrapper) {
+  await wrapper.find('[data-testid="session-payout__stats-button"]').trigger('click')
   await nextTick()
   await nextFrames()
 }
@@ -621,7 +621,7 @@ describe('StudySession (index.vue)', () => {
     test('is absent on the summary stats page even while selecting', async () => {
       const { wrapper } = makeWrapper()
       await finishSession([])
-      await openStatsPage()
+      await openStatsPage(wrapper)
       is_selecting_ref.value = true
       await nextTick()
 
@@ -683,7 +683,7 @@ describe('StudySession (index.vue)', () => {
     test('summary stats page: shows the summary close button', async () => {
       const { wrapper } = makeWrapper()
       await finishSession([])
-      await openStatsPage()
+      await openStatsPage(wrapper)
 
       expect(wrapper.find('[data-testid="session-summary__close"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="study-flip-done-footer"]').exists()).toBe(false)
@@ -784,12 +784,12 @@ describe('StudySession (index.vue)', () => {
     test('on the stats page, the back button returns to the payout — not onClosed', async () => {
       const { wrapper, close } = makeWrapper()
       await finishSession([])
-      await openStatsPage()
+      await openStatsPage(wrapper)
 
       expect(wrapper.find('[data-testid="session-header__back"]').exists()).toBe(true)
       await wrapper.find('[data-testid="session-header__back"]').trigger('click')
 
-      expect(mockShowSummaryStage).toHaveBeenCalledExactlyOnceWith('payout')
+      expect(mockShowSummaryStage).toHaveBeenNthCalledWith(2, 'payout')
       expect(mockClearPersistedSession).not.toHaveBeenCalled()
       expect(close).not.toHaveBeenCalled()
     })
@@ -914,7 +914,7 @@ describe('StudySession (index.vue)', () => {
   test('summary_stage "stats" renders the stats pane instead of the payout', async () => {
     const { wrapper } = makeWrapper()
     await finishSession([])
-    await openStatsPage()
+    await openStatsPage(wrapper)
 
     expect(wrapper.find('[data-testid="session-summary-stub"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="session-payout-stub"]').exists()).toBe(false)
@@ -924,7 +924,7 @@ describe('StudySession (index.vue)', () => {
     const { wrapper } = makeWrapper()
     await finishSession([])
 
-    await wrapper.find('[data-testid="payout-open-stats-btn"]').trigger('click')
+    await wrapper.find('[data-testid="session-payout__stats-button"]').trigger('click')
     await nextFrames()
 
     expect(mockShowSummaryStage).toHaveBeenCalledExactlyOnceWith('stats')
@@ -966,7 +966,7 @@ describe('StudySession (index.vue)', () => {
     await finishSession(results)
     expect(wrapper.findComponent({ name: 'SessionPayout' }).props('results')).toEqual(results)
 
-    await openStatsPage()
+    await openStatsPage(wrapper)
     expect(wrapper.findComponent({ name: 'SessionSummary' }).props('results')).toEqual(results)
   })
 
@@ -1001,7 +1001,7 @@ describe('StudySession (index.vue)', () => {
     const { wrapper } = makeWrapper()
 
     await finishSession([])
-    await openStatsPage()
+    await openStatsPage(wrapper)
     await wrapper.find('[data-testid="summary-open-category-btn"]').trigger('click')
 
     expect(mockOpenSummaryCategory).toHaveBeenCalledWith('stuck')
@@ -1014,7 +1014,7 @@ describe('StudySession (index.vue)', () => {
   test('renders a toolbar close button only on the summary stats page, not on a category page', async () => {
     const { wrapper } = makeWrapper()
     await finishSession([])
-    await openStatsPage()
+    await openStatsPage(wrapper)
 
     expect(wrapper.find('[data-testid="session-summary__close"]').exists()).toBe(true)
 
@@ -1026,7 +1026,7 @@ describe('StudySession (index.vue)', () => {
     const { wrapper, close } = makeWrapper()
 
     await finishSession([])
-    await openStatsPage()
+    await openStatsPage(wrapper)
     await wrapper.find('[data-testid="session-summary__close"]').trigger('click')
 
     expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
@@ -1125,7 +1125,7 @@ describe('StudySession (index.vue)', () => {
     await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('session.complete'))
     mockEmitSfx.mockClear()
 
-    await openStatsPage()
+    await openStatsPage(wrapper)
 
     expect(wrapper.findComponent({ name: 'DialogCardPager' }).props('instant')).toBe(true)
     await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('ui.press'))
@@ -1136,7 +1136,7 @@ describe('StudySession (index.vue)', () => {
     const { wrapper } = makeWrapper({ real_transition: true })
     await finishSession([])
     await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('session.complete'))
-    await openStatsPage()
+    await openStatsPage(wrapper)
     mockEmitSfx.mockClear()
 
     summary_stage_ref.value = 'payout'
