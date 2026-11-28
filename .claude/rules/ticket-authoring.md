@@ -1,17 +1,14 @@
 ---
-lastUpdated: 2026-11-24T00:00:00Z
+lastUpdated: 2026-11-28T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
-# The board skills and the ticket-author agent name this file in their own body and read it; a
-# glob on their paths would not fire, since invoking a skill never reads its file.
 paths:
   - '.claude/rules/task-board-schema.md'
 ---
 
 # Ticket authoring
 
-**Owns what a ticket looks like** — body shape, brevity, voice, and which stage fills each field.
-`/triage` and `/groom` declare their own routing and lanes, never their own templates or voice
-rules. If a body rule isn't here, it doesn't exist. The five shared writing principles live in
+**Owns what a ticket looks like** — body shape, brevity, voice, and how each field is filled. If a
+body rule isn't here, it doesn't exist. The five shared writing principles live in
 [`authoring`](./authoring.md) and are not restated below.
 
 Applies whenever the user says "cut a ticket", "file that", "add that to the board", or when
@@ -23,28 +20,24 @@ The board **schema** — data sources, the MCP server + default template (includ
 every `notion-create-pages` call passes, [`task-board-schema.md § Data sources`](./task-board-schema.md#data-sources)),
 and every field with its option list and semantics — lives in
 [`task-board-schema.md`](./task-board-schema.md). Read it for any data-source URL, field name, or
-option value. This file owns only how those fields are **filled** when authoring: what a cut sets,
-what each stage owns, and the two-axis Priority/Target doctrine below.
+option value. This file owns only how those fields are **filled** when authoring: what a cut sets
+and the two-axis Priority/Target doctrine below.
 
 ## Fields when cutting
 
 | Field      | Value when cutting                                                                                                         |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `Status`   | **`Backlog`**, always — a new ticket is un-triaged by definition                                                           |
-| `Assignee` | **empty** — triage/groom set it (`Opus`/`Sonnet`) at `Ready`, never at cut                                                 |
+| `Status`   | **`Backlog`**, always                                                                                                      |
 | `Type`     | `Bug` broken · `Task` defined change · `Story` user-facing capability · `Spike` the deliverable is a decision, not shipped |
-| `Priority` | **empty** at cut time — a `/backlog` decision. Set only when the user explicitly dictates one                              |
-| `Target`   | **empty** at cut time — a `/backlog` decision, not a capture one                                                           |
+| `Priority` | set at cut, confirmed with the user — see the classification rule below                                                    |
+| `Target`   | set at cut, confirmed with the user — see [Priority vs Target](#priority-vs-target--two-axes-dont-collapse-them)           |
 | `Epic`     | match the Epic Board; if nothing fits, propose a new epic rather than force-fit                                            |
 
-- Never write `Ready` — it asserts the ticket is executable, which is never true at capture time.
-- Never write `On Hold` or `Assignee = Me` on a fresh ticket — that's the user's own hands-off marker.
+- Never write `On Hold` on a fresh ticket — that's the user's own hands-off marker.
 
-**The classification fields have an owner: `/backlog`.** `Type`, `Epic`, `Target`, and `Priority` are
-the portfolio pass's to set — it sees the whole Backlog at once and distributes them comparatively.
-Capture leaves them empty (bar an obvious `Type`/`Epic` or a user-dictated value); `/backlog` fills
-them; `/triage` and `/groom` fill only stragglers a sweep hasn't reached yet. Priority especially is
-never a per-ticket call — it's a comparative call across the whole board, which only `/backlog` can see.
+**The cutting session fills `Type`, `Epic`, `Target`, and `Priority`, confirming each with the user
+before writing it.** Priority is a comparative call — query the open tickets' priorities before
+proposing one, never judge the ticket alone.
 
 ## Priority vs Target — two axes, don't collapse them
 
@@ -55,10 +48,10 @@ tier.
 What each value means and the live quarter set are owned by
 [`task-board-schema.md`](./task-board-schema.md) — read it, don't restate it here.
 
-A ticket stays in its epic regardless of `Target` — the epic is the resurfacing anchor. `/backlog` fills `Target` **theme-grouped**: an epic's tickets stay together in one home
+A ticket stays in its epic regardless of `Target` — the epic is the resurfacing anchor. `Target` is filled **theme-grouped**: an epic's tickets stay together in one home
 quarter, with **priority driving cross-quarter overflow** (P0/P1 in the home quarter, P2/P3 spilling
 to the next), whole secondary/deferred epics pushed to the furthest planned quarter, and On-Hold
-tickets defaulting there too. Leave `Target` empty at capture; `/backlog` sets it.
+tickets defaulting there too.
 
 ## Body
 
@@ -67,17 +60,17 @@ The body is the Notion **page content**. Edit it with targeted `update_content` 
 land (→ [`task-board-schema`](task-board-schema.md)). Use **bullets, not numbered lists**, for anything ordered — Notion
 renumbers ordered lists and the churn shows up as noise in the page history.
 
-**One section list. Each stage fills more of it — no stage invents sections.**
+**One section list — no ticket invents sections.**
 
-| Section                  | Owner      | Notes                                                        |
-| ------------------------ | ---------- | ------------------------------------------------------------ |
-| `## Product description` | cut        | 1–3 lines, product terms                                     |
-| `## Scope`               | groom      | tech tasks under a Story only — see [Stories](#stories)      |
-| `## Repro`               | cut        | bugs only                                                    |
-| `## Acceptance criteria` | triage     | product-observable, one pass/fail each — see below           |
-| `## Tech details`        | groom      | terse companion criteria — the encoding the ACs can't carry  |
-| `## Open questions`      | cut/triage | unresolved forks; groom settles each into an AC + deletes it |
-| `## Blocked on`          | groom      | external facts only; omit if none                            |
+| Section                  | Notes                                                           |
+| ------------------------ | --------------------------------------------------------------- |
+| `## Product description` | 1–3 lines, product terms                                        |
+| `## Scope`               | tech tasks under a Story only — see [Stories](#stories)         |
+| `## Repro`               | bugs only                                                       |
+| `## Acceptance criteria` | product-observable, one pass/fail each — see below              |
+| `## Tech details`        | terse companion criteria — the encoding the ACs can't carry     |
+| `## Open questions`      | unresolved forks; each settled one becomes an AC and is deleted |
+| `## Blocked on`          | external facts only; omit if none                               |
 
 **There is no `## Decisions` section.** A resolved decision is an acceptance criterion — product-observable, with any technical encoding on a companion `## Tech details` line.
 
@@ -110,8 +103,8 @@ Six gates on every AC, on top of [`authoring`](./authoring.md):
   never the _implementation_ (which composable, how it's wired) — that rides a companion line in
   `## Tech details`.
 - **A decision that rules something out is carried by a negative AC** ("no fold layout is added").
-- **A hedge routes, it never writes.** The ticket stays in `Backlog` for `/groom`; the fork never
-  lands in the criterion.
+- **A hedge routes, it never writes.** An unsettled fork goes to `## Open questions`, never into the
+  criterion.
 
 The delete-test applies **per clause** here, not per line — a clause whose removal leaves no
 criterion ambiguous or unfailable is cut.
@@ -122,8 +115,7 @@ criterion ambiguous or unfailable is cut.
 > **Lean** (the AC alone): _A rated card advances instantly and is recorded `pending`, with no saving
 > state; it becomes durably reviewed only once its save confirms._
 
-Written concrete as decisions resolve (mostly groom). At cut time, only acceptance the user dictates,
-verbatim.
+Each AC is written once its decision is settled with the user.
 
 **The ticket's PR answers this list line for line** — every criterion ticked or crossed, in this
 order, only a crossed one carrying a reason (`prepare-pr`'s `--acceptance`). Write each one so that
@@ -151,18 +143,18 @@ replaces.`
 - **An existing structure in an area the epic rebuilds is cited as a constraint only when the epic
   keeps it.** A table, constraint, label or function the epic replaces, or hasn't ruled on, is today's
   state — never a reason a line says "needs", "must" or "reuse".
-- **A replaced or unruled structure the ticket touches is left as an open fork for `/groom`.**
+- **A replaced or unruled structure the ticket touches is raised with the user as an open question.**
 - Money / auth / boundary claims: `CONFIRMED (verified against <source>)`, else `ASSUMED`.
 - A filepath only when it's the _answer_ (a new file's home, a confirmed root-cause location), never
   a line number.
 - **Never here** — grep finds it in seconds: exhaustive file lists, how the current code works,
   framework mechanics.
 
-### `## Open questions` — unresolved forks awaiting groom
+### `## Open questions` — forks awaiting the user
 
-The forks a ticket hands to `/groom` — a taste call left open at cut, a design fork triage won't
-settle — one line each, phrased as the question. Groom settles each into a concrete AC and **deletes
-the section**; it never reaches a takeable ticket.
+Forks the user hasn't settled yet — a taste call, a design fork — one line each, phrased as the
+question. Each one the user settles becomes a concrete AC and its line is deleted; the section goes
+once it's empty.
 
 ### Never restate a rule that auto-loads
 
@@ -180,16 +172,16 @@ trigger it.
   parenthetical explaining what each one is for. The implementer opens the file.
 - **Plain, not flowery.** Short microcopy stays plain — avoid AI-flavoured flourishes and bare
   keyword lists alike.
-- **Never resolve a taste decision at cut time.** Which icon, what an animation feels like, what the
-  copy says, how a layout should look — record as open. `/groom` settles them with the user.
+- **Never resolve a taste decision on the user's behalf.** Which icon, what an animation feels like, what the
+  copy says, how a layout should look — ask the user, or record it as open.
 - New user-facing text → note that locale keys are needed (`src/locales/en-us.json`), see
   [`i18n`](./i18n.md).
 - **Copy carries its signed-off wording.** → [`CLAUDE.md`](../../CLAUDE.md) — any new or changed
   user-facing string appears in the AC as its exact final wording. Reused copy is stated as reused
-  (same wording, its own key — keys aren't shared across features). A ticket with undecided copy does
-  not reach `Ready`.
-- **Grooming asks for every string the ticket will need**, one question per line, three varied
-  options each, before the ticket leaves `Backlog` for `Ready`. The build that picks the ticket up is
+  (same wording, its own key — keys aren't shared across features). Undecided copy is an `## Open questions`
+  line, never a placeholder in an AC.
+- **The cutting session asks for every string the ticket will need**, one question per line, three
+  varied options each. The build that picks the ticket up is
   unattended and cannot ask — a string the ticket didn't settle reaches the branch as a `COPY-TBD`
   that fails CI, so the cost of skipping the question is a red PR,
   not a guess.
@@ -297,7 +289,7 @@ verify.
 
 ## Dependencies
 
-When a ticket must land before another can start — most often after `/groom` splits one ticket into
+When a ticket must land before another can start — most often after one ticket is split into
 several — record it on the Task Board's **`Blocked By`** self-relation, not as a line in the body. A
 relation renders in Notion as a linked row, so what's actually takeable is visible without opening a
 ticket.
@@ -310,7 +302,7 @@ Each column holds a **JSON array of page URLs**, not statuses, so judging takeab
 read the `Blocked By` urls, then query the Task Board for those rows' `Status`. A blocker is cleared
 when its `Status` is in the **`complete` group** — `Done`, `Won't Do`, or `Duplicate`.
 
-A split that emits siblings with no dependency produces orphans: `/work` picks up step 3 of 5 with no way to know step 1 must land first.
+A split that emits siblings with no dependency produces orphans: a builder picks up step 3 of 5 with no way to know step 1 must land first.
 
 ## Batch work
 
