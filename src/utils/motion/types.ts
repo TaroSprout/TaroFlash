@@ -56,6 +56,7 @@ export interface MotionContext {
   tl: gsap.core.Timeline
   taking_over: boolean
   duration(token: DurationToken): number
+  seconds(raw: number): number
   ease(token: EaseToken): string
   travel(token: TravelToken): number
   // Registers a named point, defaulting to the timeline's current end when no position is given.
