@@ -1,6 +1,5 @@
 import { useNoticeStore } from '@/stores/notice-store'
 import { useReviewSaver, type SaveOutcome } from './review-saver'
-import type { AwardEffect } from './use-study-rewards'
 import {
   closeConfirmed,
   holdExpired,
@@ -9,6 +8,7 @@ import {
   type SessionStep
 } from '../session-record'
 import { saveConfirmed, saveFailed } from '../session-grading'
+import { isAwardEffect, type AwardEffect } from '../session-rewards'
 import {
   useCloseStudySessionMutation,
   useFlushDeckReviews,
@@ -39,7 +39,7 @@ export function useSessionEffects({ dispatch, record, award }: SessionEffectsDep
       if (effect.kind === 'hold') hold()
       if (effect.kind === 'flush') flush()
       if (effect.kind === 'close') close()
-      if (effect.kind === 'award-clip' || effect.kind === 'award-bonus') award(effect)
+      if (isAwardEffect(effect)) award(effect)
     }
 
     return saving

@@ -1,19 +1,26 @@
 import { computed } from 'vue'
-import { cardPassed, occasion, sessionCompletionBonus } from '@shared/rewards'
+import {
+  closeCall,
+  hotStreak,
+  occasion,
+  passClip,
+  type Reward,
+  type RewardKey
+} from '@shared/rewards'
 import { useCapabilities } from '@/api/capabilities'
 import { useRewardStore } from '@/stores/rewards'
-import { PASSES_PER_CLIP } from '../session-rewards'
-import { bonusLevelOf, passesOf } from '../session-progress'
-import type { SessionEffect, SessionRecord } from '../session-record'
+import { awardsOf, type AwardEffect } from '../session-rewards'
+import type { SessionRecord } from '../session-record'
 
 export type StudyEarnings = {
-  base: number
-  bonus: number
+  pass_clips: number
+  close_calls: number
+  hot_streaks: number
   balance: number
   settled: boolean
 }
 
-export type AwardEffect = Extract<SessionEffect, { kind: 'award-clip' | 'award-bonus' }>
+type AwardMoment = [Reward<RewardKey>, ...(string | number)[]]
 
 type StudyRewardsOptions = {
   record: () => SessionRecord | null
@@ -29,10 +36,15 @@ export function useStudyRewards({ record }: StudyRewardsOptions) {
     if (balance === undefined) return null
 
     const current = record()
-    const base = current ? Math.floor(passesOf(current).length / PASSES_PER_CLIP) : 0
-    const bonus = current?.phase === 'summary' ? bonusLevelOf(current) : 0
+    const awards = current ? awardsOf(current) : undefined
 
-    return { base, bonus, balance, settled: rewards.settled }
+    return {
+      pass_clips: awards?.pass_clips.length ?? 0,
+      close_calls: awards?.close_calls ?? 0,
+      hot_streaks: awards?.hot_streak ? 1 : 0,
+      balance,
+      settled: rewards.settled
+    }
   })
 
   function award(effect: AwardEffect): void {
@@ -40,17 +52,18 @@ export function useStudyRewards({ record }: StudyRewardsOptions) {
 
     if (!current || !isLive('session_rewards', false)) return
 
-    if (effect.kind === 'award-clip') {
-      const id = occasion('session', current.session_id, 'passes', effect.count)
+    const [reward, ...moment] = momentOf(effect)
+    const id = occasion('session', current.session_id, ...moment)
 
-      rewards.award(cardPassed, id, cardPassed.amount, { recover: effect.recover })
-      return
-    }
-
-    const id = occasion('session', current.session_id)
-
-    rewards.award(sessionCompletionBonus, id, effect.level, { recover: effect.recover })
+    rewards.award(reward, id, reward.amount, { recover: effect.recover })
   }
 
   return { earnings, award }
+}
+
+function momentOf(effect: AwardEffect): AwardMoment {
+  if (effect.kind === 'award-pass-clip') return [passClip, 'passes', effect.count]
+  if (effect.kind === 'award-close-call') return [closeCall, 'close-call', effect.ordinal]
+
+  return [hotStreak, 'hot-streak']
 }

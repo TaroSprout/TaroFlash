@@ -124,6 +124,36 @@ describe('restoreInputOf', () => {
     }
   )
 
+  test.each(['saved', 'pending'])(
+    'keeps the retrievability a %s entry was graded at, so its close call survives',
+    (save) => {
+      const entries = [{ ...entry(1, save), retrievability: 0.6 }]
+      const [restored] = restoreInputOf(snapshot({ entries }), content, NOW).entries
+
+      expect(restored.retrievability).toBe(0.6)
+    }
+  )
+
+  test.each([
+    ['a string', '0.5'],
+    ['a boolean', true],
+    ['an object', { 0: 1 }],
+    ['null', null]
+  ])('drops a retrievability stored as %s instead of trusting it', (_, retrievability) => {
+    const entries = [{ ...entry(1, 'pending'), retrievability }]
+    const [restored] = restoreInputOf(snapshot({ entries }), content, NOW).entries
+
+    expect(restored).not.toHaveProperty('retrievability')
+  })
+
+  test('round-trips the retrievability through the snapshot', () => {
+    const graded = { ...entry(3, 'failed'), retrievability: 0.5 }
+    const live = record({ entries: [graded] })
+    const input = restoreInputOf(snapshotOf(live), content, NOW)
+
+    expect(input.entries).toEqual([graded])
+  })
+
   test('restores the rolled sides by card id, dropping anything that is not a side', () => {
     const sides = { 1: 'back', 2: 'front', 3: 'sideways', x: 'back' }
     const input = restoreInputOf(snapshot({ sides }), content, NOW)

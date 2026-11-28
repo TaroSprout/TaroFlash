@@ -1,7 +1,7 @@
 import { createEmptyCard, Rating, type FSRS, type Grade, type ReviewLog } from 'ts-fsrs'
 import type { CardReviewResult } from '@type/study-session'
-import { activeId, entryOf, isServing, passesOf } from './session-progress'
-import { clipCounts } from './session-rewards'
+import { activeId, entryOf, isServing } from './session-progress'
+import { earnedAwards, reviewRetrievability } from './session-rewards'
 import {
   advance,
   noChange,
@@ -19,6 +19,7 @@ export type ScheduledGrade = {
   review: Review
   prior: Review
   log: ReviewLog
+  retrievability?: number
 }
 
 export function scheduleGrade(
@@ -29,6 +30,7 @@ export function scheduleGrade(
 ): ScheduledGrade {
   const prior = card.review ?? (createEmptyCard(now) as Review)
   const { card: review, log } = scheduler.next(prior, now, grade)
+  const retrievability = reviewRetrievability(card, scheduler, now)
 
   const result: CardReviewResult = {
     card_id: card.id,
@@ -41,7 +43,7 @@ export function scheduleGrade(
     rating: grade
   }
 
-  return { result, review, prior, log }
+  return { result, review, prior, log, retrievability }
 }
 
 export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transition {
@@ -54,16 +56,17 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
     result: scheduled.result,
     review: scheduled.review,
     prior: scheduled.prior,
-    save: 'pending'
+    save: 'pending',
+    retrievability: scheduled.retrievability
   }
   const others = record.entries.filter((existing) => existing.card_id !== card_id)
   const graded: SessionRecord = { ...record, entries: [...others, entry] }
 
-  const clips = earnedClips(record, graded)
+  const awards = earnedAwards(record, graded)
   const save = saveEffects(graded, scheduled)
   const advanced = advance(graded)
 
-  return { record: advanced.record, effects: [...clips, ...save, ...advanced.effects] }
+  return { record: advanced.record, effects: [...awards, ...save, ...advanced.effects] }
 }
 
 export function saveConfirmed(record: SessionRecord, card_id: number): Transition {
@@ -85,16 +88,6 @@ export function saveFailed(record: SessionRecord, card_id: number, roll: number)
 
 function canGrade(record: SessionRecord, card_id: number): boolean {
   return isServing(record) && activeId(record) === card_id
-}
-
-function earnedClips(before: SessionRecord, after: SessionRecord): SessionEffect[] {
-  const passes_before = passesOf(before).length
-  const passes_after = passesOf(after).length
-  const earned = clipCounts(passes_before)
-  const owed = clipCounts(passes_after)
-  const counts = owed.slice(earned.length)
-
-  return counts.map((count): SessionEffect => ({ kind: 'award-clip', count, recover: false }))
 }
 
 function saveEffects(record: SessionRecord, scheduled: ScheduledGrade): SessionEffect[] {

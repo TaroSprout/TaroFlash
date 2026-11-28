@@ -446,10 +446,11 @@ describe('session-controller', () => {
 
       expect(controller.session_earnings.value).toBeNull()
 
-      studyRewards.earnings.value = { base: 2, bonus: 1, balance: 10 }
+      const earnings = { pass_clips: 2, close_calls: 1, hot_streaks: 0, balance: 10, settled: true }
+      studyRewards.earnings.value = earnings
       await nextTick()
 
-      expect(controller.session_earnings.value).toEqual({ base: 2, bonus: 1, balance: 10 })
+      expect(controller.session_earnings.value).toEqual(earnings)
     })
 
     test('reads the session record live', () => {

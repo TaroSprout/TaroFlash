@@ -1,5 +1,5 @@
-import { describe, test, expect } from 'vite-plus/test'
-import { FSRS, Rating, createEmptyCard, generatorParameters } from 'ts-fsrs'
+import { describe, test, expect, vi } from 'vite-plus/test'
+import { FSRS, Rating, State, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import {
   grade,
   saveConfirmed,
@@ -115,6 +115,21 @@ describe('scheduleGrade', () => {
 
     expect(loose.result.after_interval).toBeGreaterThan(tight.result.after_interval)
   })
+
+  test("reads a review card's retrievability from the scheduler it is given, at the grade time", () => {
+    const get_retrievability = vi.fn(() => 0.42)
+    const scheduler = { next: SCHEDULER.next.bind(SCHEDULER), get_retrievability }
+    const review = { ...createEmptyCard(NOW), state: State.Review }
+
+    const graded = scheduleGrade({ id: 3, deck_id: 5, review }, scheduler, Rating.Good, NOW)
+
+    expect(graded.retrievability).toBe(0.42)
+    expect(get_retrievability).toHaveBeenCalledWith(review, NOW, false)
+  })
+
+  test('a card with no review has no retrievability', () => {
+    expect(scheduleGrade({ id: 3 }, SCHEDULER, Rating.Good, NOW).retrievability).toBeUndefined()
+  })
 })
 
 describe('grade', () => {
@@ -133,7 +148,8 @@ describe('grade', () => {
             result: graded.result,
             review: graded.review,
             prior: graded.prior,
-            save: 'pending'
+            save: 'pending',
+            retrievability: graded.retrievability
           }
         ]
       )
@@ -154,7 +170,10 @@ describe('grade', () => {
 
     const next = grade(record('studying', [1, 2, 3, 4, 5, 6], passes), graded)
 
-    expect(next.effects).toEqual([{ kind: 'award-clip', count: 5, recover: false }, saveOf(graded)])
+    expect(next.effects).toEqual([
+      { kind: 'award-pass-clip', count: 5, recover: false },
+      saveOf(graded)
+    ])
   })
 
   test('an Again awards no clip', () => {
@@ -308,7 +327,7 @@ describe('re-serving a failed save', () => {
     const passed = grade(again.record, scheduled(6))
 
     expect(again.effects.map((e) => e.kind)).toEqual(['save'])
-    expect(passed.effects[0]).toEqual({ kind: 'award-clip', count: 5, recover: false })
+    expect(passed.effects[0]).toEqual({ kind: 'award-pass-clip', count: 5, recover: false })
   })
 
   test('a failure while ending is not re-served', () => {

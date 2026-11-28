@@ -1,26 +1,97 @@
-export const PASSES_PER_CLIP = 5
-export const MIN_DIFFICULTY = 1
+import { State, TypeConvert, type FSRS } from 'ts-fsrs'
+import { hotStreakTarget, passClipThresholds } from '@/utils/study-rewards/targets'
+import { passesOf } from './session-progress'
+import type { ReviewEntry, SessionEffect, SessionRecord } from './session-record'
 
-const MID_LEVEL_DIFFICULTY = 4
-const TOP_LEVEL_DIFFICULTY = 7
+export const CLOSE_CALL_RETRIEVABILITY = 0.7
+export const MAX_CLOSE_CALLS = 2
 
-export function bonusLevel(difficulties: readonly number[]): number {
-  if (difficulties.length === 0) return 0
-
-  const total = difficulties.reduce(
-    (sum, difficulty) => sum + Math.max(difficulty, MIN_DIFFICULTY),
-    0
-  )
-  const average = total / difficulties.length
-
-  if (average < MID_LEVEL_DIFFICULTY) return 1
-  if (average < TOP_LEVEL_DIFFICULTY) return 2
-
-  return 3
+export type StudyAwards = {
+  pass_clips: number[]
+  close_calls: number
+  hot_streak: boolean
 }
 
-export function clipCounts(pass_count: number): number[] {
-  const clips = Math.floor(pass_count / PASSES_PER_CLIP)
+export type AwardEffect = Extract<
+  SessionEffect,
+  { kind: 'award-pass-clip' | 'award-close-call' | 'award-hot-streak' }
+>
 
-  return Array.from({ length: clips }, (_, clip) => (clip + 1) * PASSES_PER_CLIP)
+const NO_AWARDS: StudyAwards = { pass_clips: [], close_calls: 0, hot_streak: false }
+
+const AWARD_KINDS: readonly SessionEffect['kind'][] = [
+  'award-pass-clip',
+  'award-close-call',
+  'award-hot-streak'
+]
+
+export function isAwardEffect(effect: SessionEffect): effect is AwardEffect {
+  return AWARD_KINDS.includes(effect.kind)
+}
+
+export function reviewRetrievability(card: Card, scheduler: FSRS, now: Date): number | undefined {
+  if (!card.review) return undefined
+  if (TypeConvert.state(card.review.state) !== State.Review) return undefined
+
+  return scheduler.get_retrievability(card.review, now, false)
+}
+
+export function awardsOf(record: SessionRecord): StudyAwards {
+  const pass_count = passesOf(record).length
+  const close_calls = record.entries.filter(isCloseCall).length
+
+  return {
+    pass_clips: passClipThresholds(record.session_id, pass_count),
+    close_calls: Math.min(close_calls, MAX_CLOSE_CALLS),
+    hot_streak: reachesHotStreak(record)
+  }
+}
+
+export function earnedAwards(before: SessionRecord, after: SessionRecord): SessionEffect[] {
+  const earned = awardsOf(before)
+  const owed = awardsOf(after)
+
+  return awardEffects(earned, owed, false)
+}
+
+export function recoveredAwards(record: SessionRecord): SessionEffect[] {
+  const owed = awardsOf(record)
+
+  return awardEffects(NO_AWARDS, owed, true)
+}
+
+function awardEffects(from: StudyAwards, to: StudyAwards, recover: boolean): SessionEffect[] {
+  const counts = to.pass_clips.slice(from.pass_clips.length)
+  const clips = counts.map((count): SessionEffect => ({ kind: 'award-pass-clip', count, recover }))
+  const ordinals = Array.from({ length: to.close_calls - from.close_calls }, (_, index) => {
+    return from.close_calls + index + 1
+  })
+  const close_calls = ordinals.map(
+    (ordinal): SessionEffect => ({ kind: 'award-close-call', ordinal, recover })
+  )
+  const streak: SessionEffect[] =
+    to.hot_streak && !from.hot_streak ? [{ kind: 'award-hot-streak', recover }] : []
+
+  return [...clips, ...close_calls, ...streak]
+}
+
+function isCloseCall(entry: ReviewEntry): boolean {
+  const { retrievability } = entry
+
+  if (!entry.result.passed || retrievability === undefined) return false
+
+  return retrievability < CLOSE_CALL_RETRIEVABILITY
+}
+
+function reachesHotStreak(record: SessionRecord): boolean {
+  const target = hotStreakTarget(record.session_id)
+  let run = 0
+
+  for (const entry of record.entries) {
+    run = entry.result.passed ? run + 1 : 0
+
+    if (run >= target) return true
+  }
+
+  return false
 }

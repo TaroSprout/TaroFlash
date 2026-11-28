@@ -1,7 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
   activeId,
-  bonusLevelOf,
   cardsOf,
   currentIndex,
   hasPendingSaves,
@@ -104,25 +103,6 @@ describe('rewards', () => {
     const passes = passesOf(record([], entries))
 
     expect(passes.map((e) => e.card_id)).toEqual([1, 2, 3])
-  })
-
-  const LEVELS = {
-    'no passes': [[], 0],
-    'easy passes': [[1, 3], 1],
-    'mid passes': [[4, 6], 2],
-    'hard passes': [[7, 9], 3],
-    'a failed grade is not a pass': [[1, { passed: false, difficulty: 9 }], 1]
-  }
-
-  test.each(Object.keys(LEVELS))('bonusLevelOf with %s', (name) => {
-    const [specs, level] = LEVELS[name]
-    const entries = specs.map((spec, index) =>
-      typeof spec === 'number'
-        ? entry(index + 1, 'saved', { difficulty: spec })
-        : entry(index + 1, 'saved', spec)
-    )
-
-    expect(bonusLevelOf(record([], entries))).toBe(level)
   })
 })
 

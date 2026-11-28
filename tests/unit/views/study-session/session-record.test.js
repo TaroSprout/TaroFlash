@@ -27,8 +27,7 @@ function passingEntries(count) {
   return Array.from({ length: count }, (_, index) => entry(index + 1))
 }
 
-const clip = (count, recover) => ({ kind: 'award-clip', count, recover })
-const bonus = (level, recover) => ({ kind: 'award-bonus', level, recover })
+const clip = (count, recover) => ({ kind: 'award-pass-clip', count, recover })
 
 describe('seed', () => {
   test('a queue with cards lands on the cover with no effects', () => {
@@ -59,22 +58,22 @@ describe('restore', () => {
       phase: 'cover',
       effects: [clip(5, true)]
     },
-    'completed lands on the summary, recovering clips and bonus, then flushes and closes': {
+    'completed lands on the summary, recovering clips, then flushes and closes': {
       input: { queue: [1, 2, 3, 4, 5, 6], entries: passingEntries(5), completed: true },
       phase: 'summary',
-      effects: [clip(5, true), bonus(1, true), FLUSH, CLOSE]
+      effects: [clip(5, true), FLUSH, CLOSE]
     },
     'completed and confirmed closed recovers and flushes without closing again': {
       input: { queue: [1], entries: passingEntries(5), completed: true, closed: true },
       phase: 'summary',
-      effects: [clip(5, true), bonus(1, true), FLUSH]
+      effects: [clip(5, true), FLUSH]
     },
     'nothing left but not completed ends the session live': {
       input: { queue: [1], entries: [entry(1)], completed: false },
       phase: 'summary',
-      effects: [FLUSH, CLOSE, bonus(1, false)]
+      effects: [FLUSH, CLOSE]
     },
-    'completed with no passes awards no bonus': {
+    'completed with no passes recovers no awards': {
       input: { queue: [1], entries: [], completed: true },
       phase: 'summary',
       effects: [FLUSH, CLOSE]
@@ -117,7 +116,7 @@ describe('restore', () => {
 
     expect(restored.record.queue).toEqual([1, 2, 3, 4, 5])
     expect(restored.record.entries.at(-1).save).toBe('failed')
-    expect(restored.effects).toEqual([clip(5, true), bonus(1, true), FLUSH, CLOSE])
+    expect(restored.effects).toEqual([clip(5, true), FLUSH, CLOSE])
   })
 
   test('a mid-session restore recovers clips for unconfirmed passes', () => {
@@ -127,14 +126,14 @@ describe('restore', () => {
     expect(restore(input).effects).toEqual([clip(5, true)])
   })
 
-  test('counts the passes and bonus of reviewed cards no longer in the queue', () => {
-    const entries = [...passingEntries(4), entry(5, 'saved', { difficulty: 20 })]
+  test('counts the passes of reviewed cards no longer in the queue', () => {
+    const entries = [...passingEntries(4), entry(5, 'saved')]
     const input = { ...SESSION, queue: [1, 2], entries, completed: true, rolls: [] }
 
     const restored = restore(input)
 
     expect(restored.record.entries).toHaveLength(5)
-    expect(restored.effects).toEqual([clip(5, true), bonus(2, true), FLUSH, CLOSE])
+    expect(restored.effects).toEqual([clip(5, true), FLUSH, CLOSE])
   })
 })
 
@@ -168,7 +167,7 @@ describe('stop', () => {
     const stopped = stop(record('studying', [1, 2], [entry(1)]))
 
     expect(stopped.record.phase).toBe('summary')
-    expect(stopped.effects).toEqual([FLUSH, CLOSE, bonus(1, false)])
+    expect(stopped.effects).toEqual([FLUSH, CLOSE])
   })
 
   test('with a save pending holds in the ending phase', () => {
@@ -197,8 +196,7 @@ describe('holdExpired', () => {
       { kind: 'notify-save-failed', card_id: 1 },
       { kind: 'notify-save-failed', card_id: 3 },
       FLUSH,
-      CLOSE,
-      bonus(1, false)
+      CLOSE
     ])
   })
 
@@ -228,7 +226,7 @@ describe('drop', () => {
     const dropped = drop(record('studying', [1, 2], [entry(1)]), 2)
 
     expect(dropped.record.phase).toBe('summary')
-    expect(dropped.effects).toEqual([FLUSH, CLOSE, bonus(1, false)])
+    expect(dropped.effects).toEqual([FLUSH, CLOSE])
   })
 
   test('dropping the only card on the cover finishes the session', () => {

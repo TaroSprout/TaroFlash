@@ -49,13 +49,20 @@ function restoredEntry(
   content: ReadonlyMap<number, Card>,
   now: Date
 ): ReviewEntry {
+  const kept = withRetrievability(entry)
   const fetched = content.get(entry.card_id)
 
-  if (entry.save !== 'saved' || !fetched) return entry
+  if (entry.save !== 'saved' || !fetched) return kept
 
   const review = fetched.review ?? (createEmptyCard(now) as Review)
 
-  return { ...entry, review }
+  return { ...kept, review }
+}
+
+function withRetrievability({ retrievability, ...entry }: PersistedEntry): ReviewEntry {
+  if (typeof retrievability !== 'number') return entry
+
+  return { ...entry, retrievability }
 }
 
 function restoredSides(sides: PersistedSession['sides']): RolledSides {

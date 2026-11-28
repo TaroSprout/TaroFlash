@@ -1,6 +1,5 @@
 import type { CardReviewResult } from '@type/study-session'
 import type { ReviewEntry, SaveStatus, SessionRecord } from './session-record'
-import { bonusLevel } from './session-rewards'
 
 export type StudyCard = Card & { state: ReviewState }
 
@@ -74,12 +73,6 @@ export function resultsOf(record: SessionRecord): CardReviewResult[] {
 
 export function passesOf(record: SessionRecord): ReviewEntry[] {
   return record.entries.filter((entry) => entry.result.passed)
-}
-
-export function bonusLevelOf(record: SessionRecord): number {
-  const difficulties = passesOf(record).map((entry) => entry.review.difficulty)
-
-  return bonusLevel(difficulties)
 }
 
 export function cardsOf(record: SessionRecord, content: ReadonlyMap<number, Card>): StudyCard[] {

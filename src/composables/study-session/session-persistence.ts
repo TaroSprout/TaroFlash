@@ -11,6 +11,7 @@ export type PersistedEntry = {
   review: Review
   prior: Review
   save: 'pending' | 'saved' | 'failed'
+  retrievability?: number
 }
 
 export type PersistedSession = {

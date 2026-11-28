@@ -738,8 +738,16 @@ describe('closing the session', () => {
 })
 
 describe('awards', () => {
-  test('hands a clip award to the award runner on the fifth pass', () => {
-    const { session, award } = startedSession([1301, 1302, 1303, 1304, 1305, 1306])
+  function cardIds(count, from) {
+    return Array.from({ length: count }, (_, index) => from + index)
+  }
+
+  beforeEach(() => {
+    vi.spyOn(crypto, 'randomUUID').mockReturnValue('s1')
+  })
+
+  test("hands a pass clip award to the award runner on the session's first threshold", () => {
+    const { session, award } = startedSession(cardIds(6, 1301))
 
     for (let index = 0; index < 4; index++) session.review(Rating.Good)
 
@@ -747,19 +755,29 @@ describe('awards', () => {
 
     session.review(Rating.Good)
 
-    expect(award).toHaveBeenCalledExactlyOnceWith({ kind: 'award-clip', count: 5, recover: false })
+    expect(award).toHaveBeenCalledExactlyOnceWith({
+      kind: 'award-pass-clip',
+      count: 5,
+      recover: false
+    })
   })
 
-  test('hands the bonus award to the award runner on a live end', async () => {
-    const { session, award } = startedSession([1311, 1312])
+  test("hands a hot streak award to the award runner on the run that reaches the session's target", () => {
+    const { session, award } = startedSession(cardIds(11, 1311))
+
+    for (let index = 0; index < 10; index++) session.review(Rating.Good)
+
+    expect(award).toHaveBeenLastCalledWith({ kind: 'award-hot-streak', recover: false })
+  })
+
+  test('hands no award on a live end', async () => {
+    const { session, award } = startedSession(cardIds(2, 1331))
 
     session.review(Rating.Good)
     await flushPromises()
     session.stop()
 
-    expect(award).toHaveBeenLastCalledWith(
-      expect.objectContaining({ kind: 'award-bonus', recover: false })
-    )
+    expect(award).not.toHaveBeenCalled()
   })
 })
 

@@ -1,7 +1,7 @@
 import type { SaveReviewVars } from '@/api/reviews'
 import type { CardReviewResult } from '@type/study-session'
-import { activeId, bonusLevelOf, hasPendingSaves, isServing, passesOf } from './session-progress'
-import { clipCounts } from './session-rewards'
+import { activeId, hasPendingSaves, isServing } from './session-progress'
+import { recoveredAwards } from './session-rewards'
 
 export type SessionPhase = 'cover' | 'studying' | 'ending' | 'summary'
 
@@ -17,6 +17,7 @@ export type ReviewEntry = {
   review: Review
   prior: Review
   save: SaveStatus
+  retrievability?: number
 }
 
 export type SessionRecord = {
@@ -35,8 +36,9 @@ export type SessionEffect =
   | { kind: 'hold' }
   | { kind: 'flush' }
   | { kind: 'close' }
-  | { kind: 'award-clip'; count: number; recover: boolean }
-  | { kind: 'award-bonus'; level: number; recover: boolean }
+  | { kind: 'award-pass-clip'; count: number; recover: boolean }
+  | { kind: 'award-close-call'; ordinal: number; recover: boolean }
+  | { kind: 'award-hot-streak'; recover: boolean }
 
 export type Transition = {
   record: SessionRecord
@@ -82,14 +84,14 @@ export function seed({ session_id, deck_ids, queue, sides }: SeedInput): Transit
 export function restore({ entries, completed, rolls, ...seeded }: RestoreInput): Transition {
   const settled = entries.map(failIfPending)
   const record: SessionRecord = { ...seeded, phase: 'cover', entries: settled }
-  const clips = recoveredClips(record)
+  const awards = recoveredAwards(record)
 
-  if (completed) return recoveredSummary(record, clips)
-  if (activeId(record) !== null) return { record: reserveFailed(record, rolls), effects: clips }
+  if (completed) return recoveredSummary(record, awards)
+  if (activeId(record) !== null) return { record: reserveFailed(record, rolls), effects: awards }
 
   const ended = enterSummary(record)
 
-  return { record: ended.record, effects: [...clips, ...ended.effects] }
+  return { record: ended.record, effects: [...awards, ...ended.effects] }
 }
 
 export function start(record: SessionRecord): Transition {
@@ -183,35 +185,18 @@ function finish(record: SessionRecord): Transition {
 
 function enterSummary(record: SessionRecord): Transition {
   const summary: SessionRecord = { ...record, phase: 'summary' }
-  const bonus = bonusEffects(summary, false)
 
-  return { record: summary, effects: [FLUSH, ...closeEffects(summary), ...bonus] }
+  return { record: summary, effects: [FLUSH, ...closeEffects(summary)] }
 }
 
-function recoveredSummary(record: SessionRecord, clips: SessionEffect[]): Transition {
+function recoveredSummary(record: SessionRecord, awards: SessionEffect[]): Transition {
   const summary: SessionRecord = { ...record, phase: 'summary' }
-  const bonus = bonusEffects(summary, true)
 
-  return { record: summary, effects: [...clips, ...bonus, FLUSH, ...closeEffects(summary)] }
+  return { record: summary, effects: [...awards, FLUSH, ...closeEffects(summary)] }
 }
 
 function closeEffects(record: SessionRecord): SessionEffect[] {
   return record.closed ? [] : [CLOSE]
-}
-
-function recoveredClips(record: SessionRecord): SessionEffect[] {
-  const pass_count = passesOf(record).length
-  const counts = clipCounts(pass_count)
-
-  return counts.map((count): SessionEffect => ({ kind: 'award-clip', count, recover: true }))
-}
-
-function bonusEffects(record: SessionRecord, recover: boolean): SessionEffect[] {
-  const level = bonusLevelOf(record)
-
-  if (level <= 0) return []
-
-  return [{ kind: 'award-bonus', level, recover }]
 }
 
 function reserveFailed(record: SessionRecord, rolls: readonly number[]): SessionRecord {

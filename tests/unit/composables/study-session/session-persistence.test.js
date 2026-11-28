@@ -59,6 +59,22 @@ describe('readPersistedSession', () => {
     expect(readPersistedSession()).toEqual(makeSnapshot())
   })
 
+  test('keeps a snapshot whose entries carry the retrievability they were graded at', async () => {
+    const entry = {
+      card_id: 10,
+      result: { card_id: 10, passed: true },
+      review: {},
+      prior: {},
+      save: 'saved',
+      retrievability: 0.6
+    }
+    const snapshot = makeSnapshot({ entries: [entry] })
+    usePersistedSession().value = snapshot
+    await nextTick()
+
+    expect(readPersistedSession()).toEqual(snapshot)
+  })
+
   test('returns undefined after clearPersistedSession()', async () => {
     usePersistedSession().value = makeSnapshot()
     await nextTick()

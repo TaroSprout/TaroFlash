@@ -208,8 +208,9 @@ describe('close', () => {
 
 describe('awards', () => {
   test.each([
-    [{ kind: 'award-clip', count: 5, recover: false }],
-    [{ kind: 'award-bonus', level: 1, recover: true }]
+    [{ kind: 'award-pass-clip', count: 5, recover: false }],
+    [{ kind: 'award-close-call', ordinal: 1, recover: true }],
+    [{ kind: 'award-hot-streak', recover: false }]
   ])('hands %o to the award runner without dispatching', (effect) => {
     const { runner, dispatch, award } = makeRunner()
 
