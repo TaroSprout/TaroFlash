@@ -246,7 +246,7 @@ function onToggleSummarySelecting() {
 
     <div
       data-testid="study-session__payout-stage"
-      class="pointer-events-none relative row-span-full overflow-hidden"
+      class="pointer-events-none relative row-span-full"
     >
       <dialog-card-pager :instant="summary_seen" @enter-start="onPaneEnterStart">
         <session-payout

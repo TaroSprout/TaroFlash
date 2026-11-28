@@ -5,17 +5,14 @@ import type { Motion } from '@/utils/motion/types'
 
 gsap.registerPlugin(CustomEase)
 
-const DEAL_HOLD = 0.68
-const DEAL_STAGGER = 0.536
+const DEAL_HOLD = 0.544
+const DEAL_STAGGER = 0.429
 const SETTLE_DURATION = 0.6
 const SETTLE_FADE = 0.3
-const DEAL_SETTLE_DURATION = 0.48
-const DEAL_SETTLE_FADE = 0.24
-const CASH_DROP = 0.352
-const CASH_FADE = 0.224
-const CASH_FADE_DELAY = 0.128
-const CASH_STAGGER = 0.032
-const CASH_HOLD = 0.416
+const DEAL_SETTLE_DURATION = 0.384
+const DEAL_SETTLE_FADE = 0.192
+const CASH_DROP = 0.26
+const CASH_STAGGER = 0.025
 const STACK_SHRINK = 0.06
 const OFFSTAGE_GAP = 40
 const STACK_RISE = 0.55
@@ -23,9 +20,8 @@ const STACK_DEAL_OFFSET = 49
 const FOOTER_DEAL_OFFSET = 16
 
 const SETTLE_EASE = CustomEase.create('payout-award-settle', '0.2,0.9,0.25,1.05')
-const DROP_EASE = CustomEase.create('payout-award-drop', '0.55,0,0.85,0.1')
+const DROP_EASE = CustomEase.create('payout-award-drop', '0.4,0,1,1')
 const FADE_EASE = CustomEase.create('payout-award-fade', '0.25,0.1,0.25,1')
-const FADE_IN_EASE = CustomEase.create('payout-award-fade-in', '0.42,0,1,1')
 
 export type AwardStack = {
   count: number
@@ -90,8 +86,6 @@ export function cashAward(index: number, { count, peek, stage }: AwardStack): Mo
       { y: rest_depth * peek + stage + OFFSTAGE_GAP, duration: CASH_DROP, ease: DROP_EASE },
       offset
     )
-    tl.to(el, { opacity: 0, duration: CASH_FADE, ease: FADE_IN_EASE }, CASH_FADE_DELAY + offset)
-    tl.call(() => undefined, undefined, CASH_HOLD)
   })
 }
 
