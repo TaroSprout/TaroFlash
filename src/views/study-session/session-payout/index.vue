@@ -1,0 +1,74 @@
+<script setup lang="ts">
+import { computed, onMounted } from 'vue'
+import { DialogCardBody } from '@/components/layout-kit/dialog-card'
+import PayoutScore from './payout-score.vue'
+import PayoutAwardStack from './payout-award-stack.vue'
+import PayoutFooter from './payout-footer.vue'
+import { aggregateSession } from '@/views/study-session/session-summary/aggregate'
+import { usePayoutFlow } from './use-payout-flow'
+import { balanceAfter, balanceBefore, buildAwards, ratingSegments, totalEarned } from './payout'
+import { useDeckResolution } from '@/views/study-session/deck-resolution'
+import { useCapabilities } from '@/api/capabilities'
+import type { CardReviewResult } from '@type/study-session'
+import type { StudyEarnings } from '@/views/study-session/composables/use-study-rewards'
+
+type SessionPayoutProps = {
+  results: CardReviewResult[]
+  earnings: StudyEarnings | null
+}
+
+const { results, earnings } = defineProps<SessionPayoutProps>()
+
+const emit = defineEmits<{
+  (e: 'open-stats'): void
+  (e: 'close'): void
+}>()
+
+const { thresholdFor } = useDeckResolution()
+const { isLive } = useCapabilities()
+
+const summary = computed(() => aggregateSession(results, thresholdFor))
+const segments = computed(() => ratingSegments(results))
+
+const live_earnings = computed(() => (isLive('session_rewards', false) ? earnings : null))
+const awards = computed(() => buildAwards(live_earnings.value))
+const total_earned = computed(() => totalEarned(awards.value))
+const balance_after = computed(() => balanceAfter(live_earnings.value))
+const balance_before = computed(() => balanceBefore(live_earnings.value, awards.value))
+const has_awards = computed(() => awards.value.length > 0)
+
+const { is_cashing, is_dealt, start, cashOut } = usePayoutFlow({
+  award_count: () => awards.value.length,
+  onFinished: () => emit('close')
+})
+
+onMounted(start)
+</script>
+
+<template>
+  <dialog-card-body data-testid="session-payout" class="h-full w-full">
+    <div
+      data-testid="session-payout__content"
+      class="flex flex-1 flex-col items-center justify-center gap-6"
+    >
+      <payout-score
+        :segments="segments"
+        :correct="summary.groups.correct.length"
+        :total="summary.total"
+        :new_count="summary.groups.new.length"
+        @open-stats="emit('open-stats')"
+      />
+
+      <payout-award-stack :awards="awards" :is_dealt="is_dealt" :is_cashing="is_cashing" />
+    </div>
+
+    <payout-footer
+      :has_awards="has_awards"
+      :total_earned="total_earned"
+      :balance_before="balance_before"
+      :balance_after="balance_after"
+      @cash-out="cashOut"
+      @close="emit('close')"
+    />
+  </dialog-card-body>
+</template>

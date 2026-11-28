@@ -115,6 +115,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   } = useSessionPrefs()
 
   const active_page = ref<'settings' | null>(null)
+  const summary_stage = ref<'payout' | 'stats'>('payout')
   const summary_category = ref<SummaryCategory | null>(null)
 
   const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
@@ -132,6 +133,10 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   /** Return from the settings page to studying. */
   function closeSettings() {
     active_page.value = null
+  }
+
+  function showSummaryStage(stage: 'payout' | 'stats') {
+    summary_stage.value = stage
   }
 
   /** Open the summary's per-category card page (reachable only from the summary). */
@@ -260,6 +265,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     multi_deck_ordering,
     prefs_are_default,
     active_page,
+    summary_stage,
     summary_category,
     summary_category_cards,
     summary_selection,
@@ -281,6 +287,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     resetToDefaults,
     openSettings,
     closeSettings,
+    showSummaryStage,
     openSummaryCategory,
     closeSummaryCategory,
     startSummaryEdit,

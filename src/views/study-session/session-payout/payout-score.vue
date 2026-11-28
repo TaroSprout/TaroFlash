@@ -1,0 +1,78 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import UiButton from '@/components/ui-kit/button/index.vue'
+import type { RatingSegment } from './payout'
+
+type PayoutScoreProps = {
+  segments: RatingSegment[]
+  correct: number
+  total: number
+  new_count: number
+}
+
+const { segments, correct, total, new_count } = defineProps<PayoutScoreProps>()
+
+const emit = defineEmits<{
+  (e: 'open-stats'): void
+}>()
+
+const { t } = useI18n()
+
+const labelled_segments = computed(() =>
+  segments.map((segment) => ({
+    ...segment,
+    label: t(`study.flashcard.rating.${segment.key === 'again' ? 'fail' : segment.key}-button`)
+  }))
+)
+</script>
+
+<template>
+  <section
+    data-testid="session-payout__score"
+    class="flex w-full max-w-95 flex-col items-center gap-3"
+  >
+    <div class="flex items-baseline gap-2">
+      <span data-testid="session-payout__passed" class="text-5xl font-bold text-ink">
+        {{ correct }}
+      </span>
+      <span class="text-lg text-ink-muted">{{ t('session-payout.passed-label') }}</span>
+    </div>
+
+    <ui-button
+      neutral
+      full-width
+      data-testid="session-payout__stats-button"
+      :sfx="{ press: 'ui.press' }"
+      @press="emit('open-stats')"
+    >
+      <span class="flex w-full flex-col gap-2">
+        <span data-testid="session-payout__bar" class="flex h-3 w-full gap-0.5">
+          <span
+            v-for="segment in labelled_segments"
+            :key="segment.key"
+            :data-testid="`session-payout__bar-${segment.key}`"
+            :data-palette="segment.palette"
+            class="h-full rounded-full bg-(--color-accent)"
+            :style="{ flexGrow: segment.count }"
+          />
+        </span>
+        <span>
+          {{ t('session-payout.stats-button', { correct, total, new: new_count }) }}
+        </span>
+      </span>
+    </ui-button>
+
+    <ul data-testid="session-payout__legend" class="flex flex-wrap justify-center gap-x-4">
+      <li
+        v-for="segment in labelled_segments"
+        :key="segment.key"
+        :data-testid="`session-payout__legend-${segment.key}`"
+        class="flex items-center gap-1.5 text-sm text-ink-muted"
+      >
+        <span :data-palette="segment.palette" class="size-2 rounded-full bg-(--color-accent)" />
+        {{ segment.label }} {{ segment.count }}
+      </li>
+    </ul>
+  </section>
+</template>
