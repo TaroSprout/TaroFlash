@@ -28,11 +28,11 @@ const { t } = useI18n()
     <div
       v-if="has_awards"
       data-testid="session-payout__balance"
-      class="flex items-center gap-2 text-ink-muted"
+      class="flex items-center gap-2 text-lg text-ink"
     >
-      <ui-paperclips :amount="balance_before" />
+      <ui-paperclips ink-amount scale-icon :amount="balance_before" />
       <span aria-hidden="true">→</span>
-      <ui-paperclips :amount="balance_after" />
+      <span data-testid="session-payout__balance-after">{{ balance_after }}</span>
     </div>
 
     <ui-button
