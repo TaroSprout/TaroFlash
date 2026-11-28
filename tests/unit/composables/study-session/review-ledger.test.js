@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { shallowRef } from 'vue'
-import { useReviewLedger } from '@/views/study-session/composables/review-ledger'
+import { useSessionEffects, SUMMARY_HOLD_MS } from '@/views/study-session/composables/review-ledger'
 
 const { saveMock } = vi.hoisted(() => ({ saveMock: vi.fn() }))
 
@@ -18,18 +17,28 @@ vi.mock('@/stores/notice-store', () => ({
 
 const VARS = { card_id: 1, deck_id: 1, card: {}, log: {}, session_id: 's' }
 
-function makeLedger(card_states = { 1: 'pending', 2: 'pending' }) {
-  const cards = shallowRef(
-    Object.entries(card_states).map(([id, state]) => ({ id: Number(id), deck_id: 1, state }))
-  )
-  const results = shallowRef(Object.keys(card_states).map((id) => ({ card_id: Number(id) })))
-  const onChange = vi.fn()
-  const ledger = useReviewLedger({ cards, results, onChange })
-  return { ledger, cards, results, onChange }
+function entry(card_id, save) {
+  return { card_id, result: { card_id, passed: true }, review: { difficulty: 1 }, save }
 }
 
-function stateOf(cards, id) {
-  return cards.value.find((c) => c.id === id).state
+function makeRecord(overrides = {}) {
+  return {
+    session_id: 's',
+    deck_ids: [1],
+    queue: [1, 2],
+    phase: 'studying',
+    entries: [entry(1, 'pending')],
+    ...overrides
+  }
+}
+
+function makeRunner(record = makeRecord()) {
+  const current = { record }
+  const dispatch = vi.fn((step) => {
+    current.record = step(current.record).record
+  })
+  const runner = useSessionEffects({ dispatch })
+  return { runner, dispatch, current }
 }
 
 beforeEach(() => {
@@ -41,39 +50,54 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('persist', () => {
+describe('save', () => {
   test('hands the vars to the saver', async () => {
-    const { ledger } = makeLedger()
+    const { runner } = makeRunner()
 
-    await ledger.persist(1, VARS)
+    await runner.run([{ kind: 'save', vars: VARS }])
 
     expect(saveMock).toHaveBeenCalledWith(VARS)
   })
 
-  test('a confirmed save marks the pending card saved and reports the change', async () => {
-    const { ledger, cards, onChange } = makeLedger()
+  test('a confirmed save dispatches the pending entry to saved', async () => {
+    const { runner, current } = makeRunner()
 
-    await ledger.persist(1, VARS)
+    await runner.run([{ kind: 'save', vars: VARS }])
 
-    expect(stateOf(cards, 1)).toBe('saved')
-    expect(onChange).toHaveBeenCalledOnce()
+    expect(current.record.entries[0].save).toBe('saved')
   })
 
-  test('a failed save marks the card failed and drops it from the results', async () => {
+  test('a failed save dispatches the pending entry to failed', async () => {
     saveMock.mockResolvedValueOnce('failed')
-    const { ledger, cards, results } = makeLedger()
+    const { runner, current } = makeRunner()
 
-    await ledger.persist(1, VARS)
+    await runner.run([{ kind: 'save', vars: VARS }])
 
-    expect(stateOf(cards, 1)).toBe('failed')
-    expect(results.value.map((r) => r.card_id)).toEqual([2])
+    expect(current.record.entries[0].save).toBe('failed')
   })
 
-  test('a failed save shows a non-blocking notice with no reload action', async () => {
+  test('a late outcome for an entry that is no longer pending leaves the record alone', async () => {
     saveMock.mockResolvedValueOnce('failed')
-    const { ledger } = makeLedger()
+    const record = makeRecord({ entries: [entry(1, 'saved')] })
+    const { runner, current } = makeRunner(record)
 
-    await ledger.persist(1, VARS)
+    await runner.run([{ kind: 'save', vars: VARS }])
+
+    expect(current.record).toBe(record)
+  })
+
+  test('returns no promise when the effects carry no save', () => {
+    const { runner } = makeRunner()
+
+    expect(runner.run([])).toBeUndefined()
+  })
+})
+
+describe('notify-save-failed', () => {
+  test('shows a non-blocking notice with no reload action', () => {
+    const { runner } = makeRunner()
+
+    runner.run([{ kind: 'notify-save-failed', card_id: 1 }])
 
     expect(mockNotice.error).toHaveBeenCalledWith('study-session.review-save-error', {
       subMessage: 'study-session.review-save-error-sub'
@@ -82,100 +106,47 @@ describe('persist', () => {
     expect(options.variant).toBeUndefined()
     expect(options.actions).toBeUndefined()
   })
-
-  test('a late outcome for a card that is no longer pending is ignored', async () => {
-    saveMock.mockResolvedValueOnce('failed')
-    const { ledger, cards, onChange } = makeLedger({ 1: 'failed' })
-
-    await ledger.persist(1, VARS)
-
-    expect(stateOf(cards, 1)).toBe('failed')
-    expect(onChange).not.toHaveBeenCalled()
-    expect(mockNotice.error).not.toHaveBeenCalled()
-  })
 })
 
-describe('hasInFlight', () => {
-  test('is true while a save is unsettled and false once it settles', async () => {
-    let resolveSave
-    saveMock.mockReturnValueOnce(new Promise((resolve) => (resolveSave = resolve)))
-    const { ledger } = makeLedger()
-
-    expect(ledger.hasInFlight()).toBe(false)
-
-    const pending = ledger.persist(1, VARS)
-
-    expect(ledger.hasInFlight()).toBe(true)
-
-    resolveSave('saved')
-    await pending
-    await Promise.resolve()
-
-    expect(ledger.hasInFlight()).toBe(false)
-  })
-})
-
-describe('settle', () => {
-  test('resolves once every in-flight save settles, before the timeout', async () => {
+describe('hold', () => {
+  test('dispatches holdExpired once the summary deadline passes, not before', async () => {
     vi.useFakeTimers()
-    let resolveSave
-    saveMock.mockReturnValueOnce(new Promise((resolve) => (resolveSave = resolve)))
-    const { ledger, cards } = makeLedger()
-    void ledger.persist(1, VARS)
-    const settled = vi.fn()
+    const { runner, dispatch, current } = makeRunner(makeRecord({ phase: 'ending' }))
 
-    void ledger.settle(1000).then(settled)
-    resolveSave('saved')
-    await vi.advanceTimersByTimeAsync(0)
+    runner.run([{ kind: 'hold' }])
+    await vi.advanceTimersByTimeAsync(SUMMARY_HOLD_MS - 1)
 
-    expect(settled).toHaveBeenCalled()
-    expect(stateOf(cards, 1)).toBe('saved')
-  })
-
-  test('resolves at the timeout when a save never settles', async () => {
-    vi.useFakeTimers()
-    saveMock.mockReturnValueOnce(new Promise(() => {}))
-    const { ledger } = makeLedger()
-    void ledger.persist(1, VARS)
-    const settled = vi.fn()
-
-    void ledger.settle(1000).then(settled)
-    await vi.advanceTimersByTimeAsync(999)
-
-    expect(settled).not.toHaveBeenCalled()
+    expect(dispatch).not.toHaveBeenCalled()
 
     await vi.advanceTimersByTimeAsync(1)
 
-    expect(settled).toHaveBeenCalled()
+    expect(current.record.phase).toBe('summary')
+    expect(current.record.entries[0].save).toBe('failed')
+  })
+
+  test('a hold that outlives the ending is a no-op', async () => {
+    vi.useFakeTimers()
+    const record = makeRecord({ phase: 'summary', entries: [entry(1, 'saved')] })
+    const { runner, current } = makeRunner(record)
+
+    runner.run([{ kind: 'hold' }])
+    await vi.advanceTimersByTimeAsync(SUMMARY_HOLD_MS)
+
+    expect(current.record).toBe(record)
   })
 })
 
-describe('failPending', () => {
-  test('fails every still-pending card and leaves the rest alone', () => {
-    const { ledger, cards, results } = makeLedger({ 1: 'pending', 2: 'saved', 3: 'unreviewed' })
+describe('effects the runner does not own yet', () => {
+  test.each([
+    [{ kind: 'flush' }],
+    [{ kind: 'close' }],
+    [{ kind: 'award-clip', count: 5, recover: false }],
+    [{ kind: 'award-bonus', level: 1, recover: false }]
+  ])('ignores %o', (effect) => {
+    const { runner, dispatch } = makeRunner()
 
-    ledger.failPending()
-
-    expect(cards.value.map((c) => c.state)).toEqual(['failed', 'saved', 'unreviewed'])
-    expect(results.value.map((r) => r.card_id)).toEqual([2, 3])
-    expect(mockNotice.error).toHaveBeenCalledOnce()
-  })
-})
-
-describe('durableResults', () => {
-  test('keeps only the results of cards whose save confirmed', () => {
-    const { ledger } = makeLedger({ 1: 'saved', 2: 'pending', 3: 'failed' })
-
-    expect(ledger.durableResults().map((r) => r.card_id)).toEqual([1])
-  })
-
-  test('reads card state fresh on every call', () => {
-    const { ledger, cards } = makeLedger({ 1: 'pending' })
-
-    expect(ledger.durableResults()).toEqual([])
-
-    cards.value[0].state = 'saved'
-
-    expect(ledger.durableResults().map((r) => r.card_id)).toEqual([1])
+    expect(runner.run([effect])).toBeUndefined()
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(saveMock).not.toHaveBeenCalled()
   })
 })

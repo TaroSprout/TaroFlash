@@ -1,82 +1,58 @@
-import type { ShallowRef } from 'vue'
 import { useNoticeStore } from '@/stores/notice-store'
-import { useReviewSaver } from './review-saver'
+import { useReviewSaver, type SaveOutcome } from './review-saver'
+import {
+  holdExpired,
+  type SessionEffect,
+  type SessionRecord,
+  type Transition
+} from '../session-record'
+import { saveConfirmed, saveFailed } from '../session-grading'
 import type { SaveReviewVars } from '@/api/reviews'
-import type { CardReviewResult } from '@type/study-session'
-import type { StudyCard } from './session-engine'
 
-type ReviewLedgerDeps = {
-  cards: ShallowRef<StudyCard[]>
-  results: ShallowRef<CardReviewResult[]>
-  onChange: () => void
+export const SUMMARY_HOLD_MS = 1000
+
+export type SessionStep = (record: SessionRecord) => Transition
+
+type SessionEffectsDeps = {
+  dispatch: (step: SessionStep) => void
 }
 
-export function useReviewLedger({ cards, results, onChange }: ReviewLedgerDeps) {
+export function useSessionEffects({ dispatch }: SessionEffectsDeps) {
   const notice = useNoticeStore()
 
   const saver = useReviewSaver()
 
-  const _in_flight = new Set<Promise<void>>()
+  function run(effects: readonly SessionEffect[]): Promise<void> | undefined {
+    let saving: Promise<void> | undefined
 
-  function hasInFlight() {
-    return _in_flight.size > 0
-  }
-
-  function persist(card_id: number, vars: SaveReviewVars): Promise<void> {
-    const promise = saver.save(vars).then((outcome) => {
-      if (outcome === 'saved') _confirmSave(card_id)
-      else _failSave(card_id)
-    })
-
-    _in_flight.add(promise)
-    void promise.finally(() => _in_flight.delete(promise))
-
-    return promise
-  }
-
-  function settle(timeout: number): Promise<unknown> {
-    let timer: ReturnType<typeof setTimeout>
-    const timed_out = new Promise((resolve) => (timer = setTimeout(resolve, timeout)))
-    const all_settled = Promise.allSettled(_in_flight)
-
-    return Promise.race([all_settled, timed_out]).finally(() => clearTimeout(timer))
-  }
-
-  function failPending() {
-    for (const card of cards.value) {
-      if (card.state === 'pending') _failSave(card.id)
+    for (const effect of effects) {
+      if (effect.kind === 'save') saving = save(effect.vars)
+      if (effect.kind === 'notify-save-failed') notifySaveFailed()
+      if (effect.kind === 'hold') hold()
     }
+
+    return saving
   }
 
-  function _confirmSave(card_id: number) {
-    const card = cards.value.find((c) => c.id === card_id)
-
-    if (!card || card.state !== 'pending') return
-
-    card.state = 'saved'
-    onChange()
+  function save(vars: SaveReviewVars): Promise<void> {
+    return saver.save(vars).then((outcome) => settleSave(vars.card_id, outcome))
   }
 
-  function _failSave(card_id: number) {
-    const card = cards.value.find((c) => c.id === card_id)
+  function settleSave(card_id: number, outcome: SaveOutcome) {
+    const settle = outcome === 'saved' ? saveConfirmed : saveFailed
 
-    if (!card || card.state !== 'pending') return
+    dispatch((record) => settle(record, card_id))
+  }
 
-    card.state = 'failed'
-    results.value = results.value.filter((r) => r.card_id !== card_id)
-    onChange()
+  function hold() {
+    setTimeout(() => dispatch(holdExpired), SUMMARY_HOLD_MS)
+  }
+
+  function notifySaveFailed() {
     notice.error('study-session.review-save-error', {
       subMessage: 'study-session.review-save-error-sub'
     })
   }
 
-  function durableResults(): CardReviewResult[] {
-    const saved_cards = cards.value.filter((c) => c.state === 'saved')
-    const saved_card_ids = saved_cards.map((c) => c.id)
-    const saved_ids = new Set(saved_card_ids)
-
-    return results.value.filter((r) => saved_ids.has(r.card_id))
-  }
-
-  return { hasInFlight, persist, settle, failPending, durableResults }
+  return { run }
 }
