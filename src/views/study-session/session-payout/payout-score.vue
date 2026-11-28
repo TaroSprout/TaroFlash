@@ -1,9 +1,22 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
-import { fadeLeave } from '@/utils/animations/fade'
-import { payoutHeroTransition } from '@/utils/animations/payout-score'
+import {
+  fillScore,
+  heroLeave,
+  legendLeave,
+  measureScore,
+  morphScore,
+  placeHero,
+  placeScore,
+  popCount,
+  releaseScore,
+  scoreCrossings,
+  type ScoreParts
+} from '@/utils/animations/payout-score'
+import { emitSfx } from '@/sfx/bus'
+import type { MotionHandle } from '@/utils/motion/types'
 import type { RatingSegment } from './payout'
 import type { PayoutStage } from './use-payout-flow'
 
@@ -13,9 +26,14 @@ type PayoutScoreProps = {
   total: number
   new_count: number
   stage: PayoutStage
+  has_awards: boolean
 }
 
-const { segments, correct, total, new_count, stage } = defineProps<PayoutScoreProps>()
+const CHEVRON = '.btn-icon--right'
+
+const { segments, correct, total, new_count, stage, has_awards } = defineProps<PayoutScoreProps>()
+
+defineExpose({ place, fill, morph, cancel })
 
 const emit = defineEmits<{
   (e: 'open-stats'): void
@@ -23,86 +41,207 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
+const hero = useTemplateRef<HTMLElement>('hero')
+const dock = useTemplateRef<HTMLElement>('dock')
+const track = useTemplateRef<HTMLElement>('track')
+const plate = useTemplateRef<HTMLElement>('plate')
+const label = useTemplateRef<HTMLElement>('label')
+
+const entry_ticks = segments.map(({ count }) => (stage === 'score' ? 0 : count))
+const ticks = ref<number[]>(entry_ticks)
+
+let handles: MotionHandle[] = []
+const pops = new Map<number, MotionHandle>()
+
+const hero_shown = computed(() => stage === 'score' || !has_awards)
+
 const labelled_segments = computed(() =>
-  segments.map((segment) => ({
+  segments.map((segment, index) => ({
     ...segment,
+    count: ticks.value[index] ?? segment.count,
     label: t(`session-payout.legend.${segment.key}`)
   }))
 )
 
+const passed = computed(() =>
+  labelled_segments.value
+    .filter(({ key }) => key !== 'again')
+    .reduce((sum, { count }) => sum + count, 0)
+)
+
+onBeforeUnmount(cancel)
+
 function ratingColor(key: RatingSegment['key']) {
   return `var(--color-rating-${key})`
+}
+
+function parts(): ScoreParts | undefined {
+  if (!dock.value || !track.value || !plate.value) return
+
+  const chevron = dock.value.querySelector<HTMLElement>(CHEVRON)
+  const chrome = [has_awards ? label.value : null, chevron].filter((el) => el !== null)
+
+  return { track: track.value, plate: plate.value, chrome }
+}
+
+function place(frame: HTMLElement) {
+  const score_parts = parts()
+
+  if (!dock.value || !score_parts) return
+
+  const pose = measureScore(frame, dock.value, score_parts.track)
+
+  if (hero.value) placeHero(hero.value, pose)
+  if (stage === 'score') placeScore(dock.value, score_parts, pose)
+}
+
+function run(handle: MotionHandle) {
+  handles.push(handle)
+
+  return handle.done
+}
+
+function fill() {
+  if (!track.value) return Promise.resolve()
+
+  const counts = segments.map(({ count }) => count)
+  const crossings = scoreCrossings(counts)
+  const filling = fillScore(crossings, tick)
+  const handle = filling(track.value)
+
+  return run(handle)
+}
+
+function tick(segment: number) {
+  ticks.value = ticks.value.map((count, index) => (index === segment ? count + 1 : count))
+  emitSfx('gesture.tick')
+  pop(segment)
+}
+
+function pop(segment: number) {
+  const key = segments[segment]?.key
+  const el = dock.value?.querySelector<HTMLElement>(`[data-score-count="${key}"]`)
+
+  if (!el) return
+
+  pops.get(segment)?.cancel()
+
+  const handle = popCount(el)
+  pops.set(segment, handle)
+}
+
+function morph() {
+  const score_parts = parts()
+
+  if (!dock.value || !score_parts) return Promise.resolve()
+
+  const morphing = morphScore(score_parts)
+  const handle = morphing(dock.value)
+
+  return run(handle)
+}
+
+function cancel() {
+  for (const handle of [...handles, ...pops.values()]) handle.cancel()
+
+  handles = []
+  pops.clear()
+  ticks.value = segments.map(({ count }) => count)
+
+  const score_parts = parts()
+
+  if (dock.value && score_parts) releaseScore(dock.value, score_parts)
 }
 </script>
 
 <template>
-  <section
-    data-testid="session-payout__score"
-    class="flex w-full max-w-95 flex-col items-center gap-3"
-  >
-    <transition
-      :css="false"
-      @enter="payoutHeroTransition.onEnter"
-      @leave="payoutHeroTransition.onLeave"
-    >
-      <div
-        v-if="stage === 'score'"
-        data-testid="session-payout__score-heading"
-        class="flex items-baseline gap-2"
-      >
-        <span data-testid="session-payout__passed" class="text-5xl font-bold text-ink">
-          {{ correct }}
-        </span>
-        <span class="text-lg text-ink-muted">{{ t('session-payout.passed-label') }}</span>
-      </div>
-    </transition>
-
-    <ui-button
-      neutral
-      full-width
-      icon-right="chevron-right"
-      class="h-auto! max-w-84 [&_.btn-content]:gap-4! [&_.btn-content]:py-2.5! [&_.btn-label]:flex-1"
-      data-testid="session-payout__stats-button"
-      :sfx="{ press: 'ui.press' }"
-      @press="emit('open-stats')"
-    >
-      <span class="flex w-full flex-col items-start gap-2 text-left">
-        <span class="-mr-8.5 self-stretch text-center">
-          {{ t('session-payout.stats-button', { correct, total, new: new_count }) }}
-        </span>
-        <span data-testid="session-payout__bar" class="flex h-3.5 w-full gap-0.5">
-          <span
-            v-for="segment in labelled_segments"
-            :key="segment.key"
-            :data-testid="`session-payout__bar-${segment.key}`"
-            :data-rating="segment.key"
-            class="h-full rounded-full"
-            :style="{ flexGrow: segment.count, backgroundColor: ratingColor(segment.key) }"
-          />
-        </span>
-      </span>
-    </ui-button>
-
-    <transition :css="false" @leave="fadeLeave">
-      <ul
-        v-if="stage === 'score'"
-        data-testid="session-payout__legend"
-        class="flex flex-wrap justify-center gap-x-4"
-      >
-        <li
-          v-for="segment in labelled_segments"
-          :key="segment.key"
-          :data-testid="`session-payout__legend-${segment.key}`"
-          class="flex items-center gap-1.5 text-base text-ink-muted"
+  <section data-testid="session-payout__score" class="flex w-full flex-col items-center">
+    <div data-testid="session-payout__score-stage" class="relative w-full max-w-84">
+      <transition :css="false" @leave="heroLeave">
+        <div
+          v-if="hero_shown"
+          ref="hero"
+          data-testid="session-payout__score-heading"
+          class="pointer-events-none absolute inset-x-0 bottom-full flex flex-col items-center gap-0.5"
+          :class="has_awards ? '-mb-5' : 'mb-2.5'"
         >
-          <span
-            :data-rating="segment.key"
-            class="size-2 rounded-full"
-            :style="{ backgroundColor: ratingColor(segment.key) }"
-          />
-          {{ segment.label }} {{ segment.count }}
-        </li>
-      </ul>
-    </transition>
+          <span data-testid="session-payout__passed" class="text-8xl text-ink">
+            {{ t('session-payout.score-heading', { correct: passed, total }) }}
+          </span>
+          <span class="text-2xl text-ink-muted">{{ t('session-payout.passed-label') }}</span>
+        </div>
+      </transition>
+
+      <div ref="dock" data-testid="session-payout__score-dock" class="relative">
+        <ui-button
+          neutral
+          full-width
+          icon-right="chevron-right"
+          class="h-auto! [--btn-bg-color:transparent]! [&_.btn-content]:gap-4! [&_.btn-content]:py-2.5! [&_.btn-label]:flex-1 [&_.btn-icon--right]:relative"
+          data-testid="session-payout__stats-button"
+          :inert="stage === 'score' || undefined"
+          :sfx="{ press: 'ui.press' }"
+          @press="emit('open-stats')"
+        >
+          <span class="flex w-full flex-col items-start gap-2 text-left">
+            <span
+              ref="plate"
+              aria-hidden="true"
+              class="absolute inset-0 rounded-(--btn-border-radius) bg-raised"
+            />
+            <span
+              ref="label"
+              data-testid="session-payout__stats-label"
+              :class="has_awards ? 'relative self-stretch text-center' : 'sr-only'"
+            >
+              {{ t('session-payout.stats-button', { correct, total, new: new_count }) }}
+            </span>
+            <span
+              ref="track"
+              data-testid="session-payout__bar"
+              class="relative flex h-3.5 w-full gap-0.5"
+            >
+              <span
+                v-for="segment in segments"
+                :key="segment.key"
+                :data-testid="`session-payout__bar-${segment.key}`"
+                :data-rating="segment.key"
+                class="h-full rounded-full"
+                :style="{ flexGrow: segment.count, backgroundColor: ratingColor(segment.key) }"
+              />
+            </span>
+          </span>
+        </ui-button>
+
+        <transition :css="false" @leave="legendLeave">
+          <ul
+            v-if="stage === 'score'"
+            data-testid="session-payout__legend"
+            class="absolute inset-x-0 top-full mt-3 flex flex-wrap justify-center gap-x-4"
+          >
+            <li
+              v-for="segment in labelled_segments"
+              :key="segment.key"
+              :data-testid="`session-payout__legend-${segment.key}`"
+              class="flex items-center gap-1.5 text-base text-ink-muted"
+            >
+              <span
+                :data-rating="segment.key"
+                class="size-2 rounded-full"
+                :style="{ backgroundColor: ratingColor(segment.key) }"
+              />
+              {{ segment.label }}
+              <span
+                :data-testid="`session-payout__legend-${segment.key}-count`"
+                :data-score-count="segment.key"
+                class="inline-block"
+              >
+                {{ segment.count }}
+              </span>
+            </li>
+          </ul>
+        </transition>
+      </div>
+    </div>
   </section>
 </template>

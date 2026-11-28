@@ -16,7 +16,6 @@ export type AwardPose = {
 
 gsap.registerPlugin(CustomEase)
 
-const DEAL_HOLD = 0.544
 const DEAL_STAGGER = 0.48
 const SETTLE_DURATION = 0.6
 const SETTLE_FADE = 0.3
@@ -33,10 +32,10 @@ const LIFT_SHIFT = 0.62
 const LIFT_TILT = 6
 const FOOTER_HIDDEN = { y: 16, opacity: 0, visibility: 'hidden' }
 
-const SETTLE_EASE = CustomEase.create('payout-award-settle', '0.2,0.9,0.25,1.05')
+export const SETTLE_EASE = CustomEase.create('payout-award-settle', '0.2,0.9,0.25,1.05')
 const LIFT_EASE = CustomEase.create('payout-award-lift', '0.3,0.7,0.4,1')
 const DROP_EASE = CustomEase.create('payout-award-drop', '0.4,0,1,1')
-const FADE_EASE = CustomEase.create('payout-award-fade', '0.25,0.1,0.25,1')
+export const FADE_EASE = CustomEase.create('payout-award-fade', '0.25,0.1,0.25,1')
 
 export function stackScale(depth: number): number {
   return 1 - depth * STACK_SHRINK
@@ -47,7 +46,7 @@ export function restingDepth(index: number, count: number): number {
 }
 
 function arrivalAt(index: number): number {
-  return DEAL_HOLD + index * DEAL_STAGGER
+  return index * DEAL_STAGGER
 }
 
 function placeAt(rest_depth: number, depth: number, peek: number) {

@@ -5,6 +5,8 @@ export type PayoutStage = 'score' | 'deal' | 'rest' | 'cash'
 
 type PayoutFlowOptions = {
   award_count: MaybeRefOrGetter<number>
+  fill: () => Promise<void>
+  morph: () => Promise<void>
   deal: () => Promise<void>
   cash: () => Promise<void>
   cancel: () => void
@@ -14,6 +16,8 @@ type PayoutFlowOptions = {
 
 export function usePayoutFlow({
   award_count,
+  fill,
+  morph,
   deal,
   cash,
   cancel,
@@ -29,13 +33,36 @@ export function usePayoutFlow({
   onScopeDispose(cancel)
 
   function entryStage(): PayoutStage {
-    if (motion.prefers_reduced_motion || toValue(award_count) === 0) return 'rest'
+    if (motion.prefers_reduced_motion) return 'rest'
 
-    return 'deal'
+    return 'score'
   }
 
   async function start() {
-    if (stage.value !== 'deal') return
+    if (stage.value !== 'score') return
+
+    await fill()
+
+    if (stage.value !== 'score') return
+
+    if (toValue(award_count) === 0) return settleEmpty()
+
+    return dealAwards()
+  }
+
+  async function settleEmpty() {
+    stage.value = 'rest'
+
+    await morph()
+
+    if (stage.value !== 'rest') return
+
+    onDealt()
+  }
+
+  async function dealAwards() {
+    stage.value = 'deal'
+    void morph()
 
     await deal()
 
