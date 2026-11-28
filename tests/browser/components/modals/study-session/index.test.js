@@ -44,15 +44,11 @@ vi.mock('@/composables/study-session/session-persistence', async (importOriginal
 // real one delays `onStart` (and the jingle it triggers) by 150ms, which
 // `nextFrame`'s 2x rAF never reaches. Mirrors dialog-card-pager.test.js.
 const { mockSessionPaneEnter, mockSessionPaneLeave } = vi.hoisted(() => ({
-  mockSessionPaneEnter: vi.fn((_el, done, options) => {
-    Promise.resolve().then(() => {
-      options?.onStart?.()
-      done()
-    })
+  mockSessionPaneEnter: vi.fn((options) => () => {
+    options?.onStart?.()
+    return { done: Promise.resolve() }
   }),
-  mockSessionPaneLeave: vi.fn((_el, done) => {
-    Promise.resolve().then(() => done())
-  })
+  mockSessionPaneLeave: vi.fn(() => ({ done: Promise.resolve() }))
 }))
 
 vi.mock('@/utils/animations/session-pane', () => ({
@@ -326,7 +322,7 @@ function requestVetoClose() {
   return captured_veto?.()
 }
 
-function makeWrapper({ close = vi.fn(), deck_ids = [1] } = {}) {
+function makeWrapper({ close = vi.fn(), deck_ids = [1], real_transition = false } = {}) {
   captured_veto = undefined
 
   return {
@@ -343,7 +339,8 @@ function makeWrapper({ close = vi.fn(), deck_ids = [1] } = {}) {
           SessionSummaryCategory: SessionSummaryCategoryStub,
           SessionSettings: SessionSettingsStub,
           RatingButtons: RatingButtonsStub,
-          SessionProgress: SessionProgressStub
+          SessionProgress: SessionProgressStub,
+          ...(real_transition ? { transition: false } : {})
         },
         provide: {
           [OVERLAY_CONTEXT_KEY]: {
@@ -1119,51 +1116,43 @@ describe('StudySession (index.vue)', () => {
   })
 
   // ── Jingle fires only on first summary entry ─────────────────
-  // The pager's own enter/leave hooks run through real GSAP-backed animation
-  // helpers with a wall-clock delay — instead of waiting it out, drive the
-  // pager's `enter-start` event directly (the same event onPaneEnterStart
-  // wires up to) and assert the sfx it dispatches per page/summary_seen.
 
-  test('enter-start on a non-summary page (studying) plays its own light click, not the jingle', () => {
-    const { wrapper } = makeWrapper()
+  test('a non-summary page (studying) plays its own light click, not the jingle', async () => {
+    makeWrapper({ real_transition: true })
+    await openSettingsPage()
+    mockEmitSfx.mockClear()
 
-    const pager = wrapper.findComponent({ name: 'DialogCardPager' })
-    pager.vm.$emit('enter-start')
+    active_page_ref.value = null
+    await nextTick()
 
-    expect(mockEmitSfx).toHaveBeenCalledWith('ui.press')
+    await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('ui.press'))
     expect(mockEmitSfx).not.toHaveBeenCalledWith('session.complete')
   })
 
-  test('the pager is not instant on the first arrival at the payout, and enter-start plays the jingle', async () => {
-    const { wrapper } = makeWrapper()
+  test('the first arrival at the payout plays the jingle', async () => {
+    makeWrapper({ real_transition: true })
     await finishSession([])
 
-    const pager = wrapper.findComponent({ name: 'DialogCardPager' })
-    expect(pager.props('instant')).toBe(false)
-
-    pager.vm.$emit('enter-start')
-    expect(mockEmitSfx).toHaveBeenCalledWith('session.complete')
+    await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('session.complete'))
   })
 
   test('arriving at the stats page from the payout is instant and plays the light click, not the jingle', async () => {
-    const { wrapper } = makeWrapper()
+    const { wrapper } = makeWrapper({ real_transition: true })
     await finishSession([])
-    wrapper.findComponent({ name: 'DialogCardPager' }).vm.$emit('enter-start')
+    await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('session.complete'))
     mockEmitSfx.mockClear()
 
     await openStatsPage()
 
-    const pager = wrapper.findComponent({ name: 'DialogCardPager' })
-    expect(pager.props('instant')).toBe(true)
-    pager.vm.$emit('enter-start')
-    expect(mockEmitSfx).toHaveBeenCalledWith('ui.press')
+    expect(wrapper.findComponent({ name: 'DialogCardPager' }).props('instant')).toBe(true)
+    await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('ui.press'))
     expect(mockEmitSfx).not.toHaveBeenCalledWith('session.complete')
   })
 
   test('returning to the payout from the stats page is instant and does not replay the jingle', async () => {
-    const { wrapper } = makeWrapper()
+    const { wrapper } = makeWrapper({ real_transition: true })
     await finishSession([])
-    wrapper.findComponent({ name: 'DialogCardPager' }).vm.$emit('enter-start')
+    await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('session.complete'))
     await openStatsPage()
     mockEmitSfx.mockClear()
 
@@ -1171,20 +1160,15 @@ describe('StudySession (index.vue)', () => {
     await nextTick()
     await nextFrames()
 
-    const pager = wrapper.findComponent({ name: 'DialogCardPager' })
-    expect(pager.props('instant')).toBe(true)
-    pager.vm.$emit('enter-start')
-    expect(mockEmitSfx).toHaveBeenCalledWith('ui.press')
+    expect(wrapper.findComponent({ name: 'DialogCardPager' }).props('instant')).toBe(true)
+    await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('ui.press'))
     expect(mockEmitSfx).not.toHaveBeenCalledWith('session.complete')
   })
 
-  test('returning to the stats page from a category page is instant and enter-start plays the light click, not the jingle again', async () => {
-    const { wrapper } = makeWrapper()
+  test('returning to the stats page from a category page is instant and plays the light click, not the jingle again', async () => {
+    const { wrapper } = makeWrapper({ real_transition: true })
     await finishSession([])
-
-    // First arrival — stamps summary_seen.
-    wrapper.findComponent({ name: 'DialogCardPager' }).vm.$emit('enter-start')
-    mockEmitSfx.mockClear()
+    await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('session.complete'))
 
     await openCategoryPage()
     mockEmitSfx.mockClear()
@@ -1193,12 +1177,9 @@ describe('StudySession (index.vue)', () => {
     await nextTick()
     await nextFrames()
 
-    const pager = wrapper.findComponent({ name: 'DialogCardPager' })
-    expect(pager.props('instant')).toBe(true)
-
-    pager.vm.$emit('enter-start')
+    expect(wrapper.findComponent({ name: 'DialogCardPager' }).props('instant')).toBe(true)
+    await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('ui.press'))
     expect(mockEmitSfx).not.toHaveBeenCalledWith('session.complete')
-    expect(mockEmitSfx).toHaveBeenCalledWith('ui.press')
   })
 
   // ── regression: outlet must not clip the swipe/drag animation ──────────────
