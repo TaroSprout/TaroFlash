@@ -1,7 +1,8 @@
 import '@/styles/main.css'
 
-import { describe, test, expect, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
+import { createTestingPinia } from '@pinia/testing'
 import { computedStyleOf } from '@tests/helpers/computed-style'
 import PayoutAwardStack from '@/views/study-session/session-payout/payout-award-stack.vue'
 
@@ -14,6 +15,7 @@ function mountStack(props = {}) {
       is_dealt: false,
       ...props
     },
+    global: { plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })] },
     attachTo: document.body
   })
 
