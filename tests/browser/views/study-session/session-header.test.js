@@ -161,7 +161,7 @@ describe('SessionHeader', () => {
     })
   })
 
-  describe.each(['summary', 'settings'])('%s page', (current_page) => {
+  describe.each(['payout', 'stats', 'summary-category'])('%s page', (current_page) => {
     test('shows no menu', () => {
       const wrapper = mountHeader({ current_page })
       expect(wrapper.find('[data-testid="header-menu"]').exists()).toBe(false)
@@ -173,6 +173,10 @@ describe('SessionHeader', () => {
 
       expect(getComputedStyle(progress.element).visibility).toBe('hidden')
     })
+  })
+
+  describe('summary-category page select button', () => {
+    const current_page = 'summary-category'
 
     test('shows the select button when requested, handing it is_selecting', () => {
       const wrapper = mountHeader({

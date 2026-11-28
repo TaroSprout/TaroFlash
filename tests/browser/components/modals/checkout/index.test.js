@@ -201,8 +201,6 @@ describe('Checkout — header', () => {
           DialogCardHeader: false,
           DialogCardClose: false,
           DialogCardToolbar: false,
-          DialogCardClose: false,
-          DialogCardToolbar: false,
           DialogCardPager: false,
           OverlaySurface: false
         },

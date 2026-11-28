@@ -38,8 +38,6 @@ describe('DialogCardHeader', () => {
     expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe('')
   })
 
-  // ── start slot fallback ─────────────────────────────────────────────────────
-
   test('falls back to the close button when no start slot is given', () => {
     const wrapper = mountHeader()
     expect(
@@ -61,8 +59,6 @@ describe('DialogCardHeader', () => {
     await wrapper.find('[data-testid="dialog-card__close"]').trigger('click')
     expect(dismiss).toHaveBeenCalledTimes(1)
   })
-
-  // ── floating ────────────────────────────────────────────────────────────────
 
   test('marks itself data-floating when floating', () => {
     const wrapper = mountHeader({ floating: true })
