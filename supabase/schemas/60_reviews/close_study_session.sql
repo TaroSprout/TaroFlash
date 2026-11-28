@@ -10,10 +10,15 @@ BEGIN
     RAISE EXCEPTION 'Not authenticated';
   END IF;
 
-  UPDATE public.study_sessions
-     SET closed_at = COALESCE(closed_at, now())
-   WHERE id = p_session_id
-     AND member_id = v_uid;
+  IF p_session_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  INSERT INTO public.study_sessions (id, member_id, closed_at)
+  VALUES (p_session_id, v_uid, now())
+  ON CONFLICT (id) DO UPDATE
+     SET closed_at = COALESCE(public.study_sessions.closed_at, EXCLUDED.closed_at)
+   WHERE public.study_sessions.member_id = v_uid;
 END;
 $$;
 

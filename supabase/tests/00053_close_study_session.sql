@@ -56,7 +56,7 @@ SET LOCAL role = 'authenticated';
 
 SELECT lives_ok(
   $$ SELECT public.close_study_session('aaaa9999-0000-0000-0000-000000000999'::uuid) $$,
-  'closing an unknown session id is a no-op that does not raise'
+  'closing a session that has no row yet does not raise'
 );
 
 SELECT tests.set_claims('63636363-6363-6363-6363-636363636363'::uuid);
