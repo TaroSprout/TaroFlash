@@ -17,11 +17,6 @@ export function scrollHandleEnter(
   done: () => void,
   { fade = true }: ScrollHandleEnterOptions = {}
 ) {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    done()
-    return
-  }
-
   gsap.killTweensOf(el) // An entrance restarting before it finished would fight the tween still running.
 
   // `from` reads the resting width and opacity off the stylesheet, so the CSS that draws the bar owns both ends.

@@ -1,6 +1,7 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
+import { gsap } from 'gsap'
 
 vi.mock('@/platform/media-query')
 
@@ -40,6 +41,41 @@ describe('motion store', () => {
     const store = useMotionStore()
     store.load()
     expect(document.documentElement.getAttribute('data-motion')).toBe(store.tier)
+  })
+
+  test('load scales every GSAP animation by the tier duration factor', () => {
+    setHardware({ device_memory: 2, cores: 2 })
+    const store = useMotionStore()
+
+    store.load()
+
+    expect(gsap.globalTimeline.timeScale()).toBe(1 / MOTION_TIER_FACTORS.minimal.duration)
+    gsap.globalTimeline.timeScale(1)
+  })
+
+  test('load registers the vocabulary easings by token name', () => {
+    const store = useMotionStore()
+
+    store.load()
+
+    expect(gsap.parseEase('spring')(0.5)).toBeCloseTo(gsap.parseEase('back.out(1.7)')(0.5))
+  })
+
+  test('quiet holds on a reduced-motion preference', () => {
+    const store = useMotionStore()
+
+    expect(store.quiet).toBe(false)
+
+    reduced_motion.value = true
+
+    expect(store.quiet).toBe(true)
+  })
+
+  test('quiet holds on the minimal tier', () => {
+    setHardware({ device_memory: 2, cores: 2 })
+    const store = useMotionStore()
+
+    expect(store.quiet).toBe(true)
   })
 
   test('tier is computed once from the hardware signals available at store creation', () => {

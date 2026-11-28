@@ -7,7 +7,7 @@ import UiDivider from '@/components/ui-kit/divider.vue'
 import UiTag from '@/components/ui-kit/tag.vue'
 import AddCardControl from './add-card-control.vue'
 import AddCardPanel from './add-card-panel.vue'
-import { cardSlideEnter, cardSlideLeave, type SlideDirection } from '@/utils/animations/card-slide'
+import { slideCardIn, slideCardOut, type SlideDirection } from '@/utils/animations/card-slide'
 
 type AddCardDraft = { front: string; back: string; note: string; deck_id: number | null }
 
@@ -120,12 +120,12 @@ function returnToTermCard() {
 
 function onSlideEnter(el: Element, done: () => void) {
   sliding.value = true
-  void cardSlideEnter(slide_direction.value)(el as HTMLElement).done.then(done)
+  slideCardIn(slide_direction.value, el, done)
 }
 
 function onSlideLeave(el: Element, done: () => void) {
   sliding.value = true
-  void cardSlideLeave(slide_direction.value)(el as HTMLElement).done.then(done)
+  slideCardOut(slide_direction.value, el, done)
 }
 
 function onSlideAfterEnter() {

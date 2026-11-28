@@ -2,10 +2,10 @@ import type { Ref } from 'vue'
 import { liftAward, swapAward } from '@/utils/animations/payout-awards'
 import { emitSfx } from '@/sfx/bus'
 import { useMotionStore } from '@/stores/motion'
-import type { MotionHandle } from '@/utils/motion/types'
+import { createMotionGroup } from '@/utils/motion/motion-group'
 import type { StackOrder } from './use-stack-order'
 import type { StackPeek } from './use-stack-peek'
-import type { StackPoses } from './use-stack-poses'
+import type { StackMove, StackPoses } from './use-stack-poses'
 
 type StackSwitchOptions = {
   order: StackOrder
@@ -18,7 +18,8 @@ type StackSwitchOptions = {
 export function useStackSwitch({ order, poses, peek, busy, cashing }: StackSwitchOptions) {
   const motion_store = useMotionStore()
 
-  let handles: MotionHandle[] = []
+  const motions = createMotionGroup()
+
   let epoch = 0
 
   function isTappable(key: string) {
@@ -45,22 +46,26 @@ export function useStackSwitch({ order, poses, peek, busy, cashing }: StackSwitc
   function lift(key: string) {
     const el = poses.cardOf(key)
     const ticket = epoch
-    const handle = liftAward(el.offsetWidth)(el)
+    const animation = liftAward(el.offsetWidth)(el)
 
     busy.value = true
-    handles = [handle]
-    handle.done.then(() => land(key, ticket))
+    motions.reset()
+    void motions.track(el, animation).then(() => land(key, ticket))
   }
 
   function land(key: string, ticket: number) {
     if (ticket !== epoch) return
 
     order.toFront(key)
-    handles = poses.settle(swapAward)
+    motions.reset()
 
-    const finished = handles.map(({ done }) => done)
+    const finished = poses.settle(swapAward).map(track)
 
-    Promise.all(finished).then(() => rest(ticket))
+    void Promise.all(finished).then(() => rest(ticket))
+  }
+
+  function track({ animation, el }: StackMove) {
+    return motions.track(el, animation)
   }
 
   function rest(ticket: number) {
@@ -74,9 +79,7 @@ export function useStackSwitch({ order, poses, peek, busy, cashing }: StackSwitc
     epoch++
     busy.value = false
 
-    for (const handle of handles) handle.cancel()
-
-    handles = []
+    motions.handBackAll()
   }
 
   return { isTappable, tap, cancel }

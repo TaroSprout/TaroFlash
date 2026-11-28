@@ -1,15 +1,10 @@
+import { gsap } from 'gsap'
 import { onBeforeUnmount, type Ref } from 'vue'
-import { motion } from '@/utils/motion/driver'
-import type {
-  Drive,
-  DriveOptions,
-  DrivenChange,
-  MotionContext,
-  MotionHandle
-} from '@/utils/motion/types'
+import { DURATIONS } from '@/utils/motion/vocabulary'
+import type { Drive, DriveOptions, DrivenChange } from '@/utils/motion/types'
 import { reserveHeightTween } from './height-budget'
 
-const DEFAULT_DURATION = 200
+const DEFAULT_DURATION = DURATIONS[200].s
 
 const NOOP = () => {}
 
@@ -20,28 +15,12 @@ export type { Drive, DriveOptions, DrivenChange }
 type DriverState = {
   box: Ref<HTMLElement | null>
   generation: number
-  handle: MotionHandle | null
-  release: () => void
-  settle: (() => void) | null
-}
-
-function settleDriven(state: DriverState) {
-  state.settle?.()
-  state.settle = null
-}
-
-function releaseReservation(state: DriverState) {
-  state.release()
-  state.release = NOOP
+  tween: gsap.core.Tween | null
 }
 
 function stopCurrent(state: DriverState) {
-  releaseReservation(state)
-
-  state.handle?.cancel()
-  state.handle = null
-
-  settleDriven(state)
+  state.tween?.kill()
+  state.tween = null
 
   state.generation++
 }
@@ -54,46 +33,51 @@ function handBack(el: HTMLElement, axis: Axis, options: DriveOptions) {
   if (options.handBack) el.style.removeProperty(axis)
 }
 
-function finish(state: DriverState, el: HTMLElement, axis: Axis, options: DriveOptions) {
+function finish(el: HTMLElement, axis: Axis, options: DriveOptions, settle: () => void) {
   handBack(el, axis, options)
 
   options.onSettled?.()
-  settleDriven(state)
+  settle()
 }
 
-function runAxisTween(
+function tweenAxis(
   state: DriverState,
   el: HTMLElement,
   axis: Axis,
   [from, target]: [number, number],
   options: DriveOptions
 ) {
-  const gen = state.generation
+  const release = reserveHeightTween()
 
-  el.style.overflow = 'hidden'
-  state.handle = motion(
-    (node, ctx: MotionContext) => {
-      const duration = options.duration ?? ctx.duration(DEFAULT_DURATION)
-      const ease = options.ease ?? ctx.ease('out')
+  if (!release) return null
 
-      ctx.tl.fromTo(node, { [axis]: from }, { [axis]: target, duration, ease })
-    },
-    { promote: false }
-  )(el)
+  return new Promise<void>((settle) => {
+    el.style.overflow = 'hidden'
 
-  void state.handle.done.then(() => {
-    if (gen !== state.generation) return
-
-    releaseReservation(state)
-
-    state.handle = null
-    el.style.removeProperty('overflow')
-    finish(state, el, axis, options)
+    state.tween = gsap.fromTo(
+      el,
+      { [axis]: from },
+      {
+        [axis]: target,
+        duration: options.duration ?? DEFAULT_DURATION,
+        ease: options.ease ?? 'out',
+        onComplete() {
+          release()
+          state.tween = null
+          el.style.removeProperty('overflow')
+          finish(el, axis, options, settle)
+        },
+        onInterrupt() {
+          release()
+          settle()
+        }
+      }
+    )
   })
 }
 
-function drivenChange(settled: Promise<void>, cancel: () => void) {
-  return { settled, cancel }
+function settledChange(): DrivenChange {
+  return { settled: Promise.resolve(), cancel: NOOP }
 }
 
 function cancelGeneration(state: DriverState) {
@@ -106,71 +90,36 @@ function cancelGeneration(state: DriverState) {
   }
 }
 
-function snapTo(
-  state: DriverState,
-  el: HTMLElement,
-  axis: Axis,
-  target: number,
-  options: DriveOptions
-) {
-  el.style[axis] = `${target}px`
-  finish(state, el, axis, options)
-}
-
-function beginDrive(state: DriverState, el: HTMLElement, axis: Axis, options: DriveOptions) {
-  const settled = new Promise<void>((resolve) => {
-    state.settle = resolve
-  })
-
-  if (options.from !== undefined) el.style[axis] = `${options.from}px`
-
-  const from = options.from ?? sizeOf(el, axis)
-
-  return { settled, from }
-}
-
-function settleUnchanged(state: DriverState, el: HTMLElement, axis: Axis, options: DriveOptions) {
-  handBack(el, axis, options)
-  settleDriven(state)
-}
-
 function startDrive(
   state: DriverState,
   el: HTMLElement,
   axis: Axis,
   target: number,
   options: DriveOptions
-) {
-  const { settled, from } = beginDrive(state, el, axis, options)
+): DrivenChange {
+  if (options.from !== undefined) el.style[axis] = `${options.from}px`
+
+  const from = options.from ?? sizeOf(el, axis)
 
   if (from === target) {
-    settleUnchanged(state, el, axis, options)
-    return drivenChange(settled, NOOP)
+    handBack(el, axis, options)
+    return settledChange()
   }
 
-  const reserved = reserveHeightTween()
+  const settled = tweenAxis(state, el, axis, [from, target], options)
 
-  if (!reserved) {
-    snapTo(state, el, axis, target, options)
-    return drivenChange(settled, NOOP)
-  }
+  if (settled) return { settled, cancel: cancelGeneration(state) }
 
-  state.release = reserved
-  const cancel = cancelGeneration(state)
+  el.style[axis] = `${target}px`
+  finish(el, axis, options, NOOP)
 
-  runAxisTween(state, el, axis, [from, target], options)
-
-  return drivenChange(settled, cancel)
+  return settledChange()
 }
 
 function drive(state: DriverState, axis: Axis, target: number, options: DriveOptions = {}) {
   const el = state.box.value
 
-  if (!el) {
-    const settled = Promise.resolve()
-
-    return drivenChange(settled, NOOP)
-  }
+  if (!el) return settledChange()
 
   stopCurrent(state)
 
@@ -178,7 +127,7 @@ function drive(state: DriverState, axis: Axis, target: number, options: DriveOpt
 }
 
 export function useStageDriver(box: Ref<HTMLElement | null>) {
-  const state: DriverState = { box, generation: 0, handle: null, release: NOOP, settle: null }
+  const state: DriverState = { box, generation: 0, tween: null }
 
   onBeforeUnmount(cancel)
 

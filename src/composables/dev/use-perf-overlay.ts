@@ -1,7 +1,7 @@
 import { onBeforeUnmount, onMounted, reactive } from 'vue'
-import { FrameMonitor } from '@/utils/motion/frame-monitor'
-import { PERF_BUDGET } from '@/utils/motion/perf-budget'
-import { scanPerf } from '@/utils/motion/perf-scan'
+import { FrameMonitor } from '@/utils/perf/frame-monitor'
+import { PERF_BUDGET } from '@/utils/perf/perf-budget'
+import { scanPerf } from '@/utils/perf/perf-scan'
 
 const SCAN_INTERVAL_MS = 500
 

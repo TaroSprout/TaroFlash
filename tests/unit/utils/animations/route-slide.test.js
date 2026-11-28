@@ -1,55 +1,37 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { ref } from 'vue'
+import { flushPromises } from '@vue/test-utils'
 
-// A fake paused timeline captures every to/fromTo; play() fires the driver's
-// onComplete so `handle.done` resolves. Mirrors the card-slide / toolbar-swap
-// driver-motion test rig.
-
-const { makeTimeline, timelines, mockSet } = vi.hoisted(() => {
-  const timelines = []
-  function makeTimeline() {
-    const state = { onComplete: null, calls: { to: [], fromTo: [] } }
-    const tl = {
-      to: (...args) => {
-        state.calls.to.push(args)
-        return tl
-      },
-      fromTo: (...args) => {
-        state.calls.fromTo.push(args)
-        return tl
-      },
-      call: () => tl,
-      eventCallback: (_name, cb) => {
-        state.onComplete = cb
-        return tl
-      },
-      play: () => {
-        state.onComplete?.()
-        return tl
-      },
-      progress: () => tl,
-      kill: () => tl,
-      state
+const { tweens, mockSet, mockTo, mockFromTo } = vi.hoisted(() => {
+  const tweens = []
+  function record(kind, target, from, vars) {
+    const tween = {
+      kind,
+      target,
+      from,
+      vars,
+      eventCallback: () => tween,
+      then: (cb) => Promise.resolve().then(() => cb?.()),
+      progress: () => 1,
+      kill: () => tween
     }
-    timelines.push(tl)
-    return tl
+    tweens.push(tween)
+    return tween
   }
   const mockSet = vi.fn((target, vars) => {
     for (const [key, value] of Object.entries(vars)) {
       target.style[key] = typeof value === 'number' ? `${value}px` : value
     }
   })
-  return { makeTimeline, timelines, mockSet }
+  return {
+    tweens,
+    mockSet,
+    mockTo: vi.fn((target, vars) => record('to', target, undefined, vars)),
+    mockFromTo: vi.fn((target, from, vars) => record('fromTo', target, from, vars))
+  }
 })
 
-vi.mock('gsap', () => ({
-  gsap: { timeline: () => makeTimeline(), isTweening: vi.fn(() => false), set: mockSet }
-}))
-
-const { mockUseMotionStore } = vi.hoisted(() => ({
-  mockUseMotionStore: vi.fn(() => ({ factors: { duration: 1 } }))
-}))
-vi.mock('@/stores/motion', () => ({ useMotionStore: mockUseMotionStore }))
+vi.mock('gsap', () => ({ gsap: { to: mockTo, fromTo: mockFromTo, set: mockSet } }))
 
 import { routeSlide } from '@/utils/animations/route-slide'
 
@@ -65,8 +47,7 @@ const el = () => document.createElement('div')
 
 beforeEach(() => {
   vi.clearAllMocks()
-  timelines.length = 0
-  mockUseMotionStore.mockReturnValue({ factors: { duration: 1 } })
+  tweens.length = 0
 })
 
 describe('routeSlide — a leave followed by an enter plays the slide', () => {
@@ -77,7 +58,7 @@ describe('routeSlide — a leave followed by an enter plays the slide', () => {
     onLeave(node, vi.fn())
 
     expect(node.style.position).toBe('absolute')
-    expect(timelines[0].state.calls.to).toHaveLength(1)
+    expect(tweens[0].kind).toBe('to')
   })
 
   test('the paired enter runs a fromTo slide', () => {
@@ -86,8 +67,8 @@ describe('routeSlide — a leave followed by an enter plays the slide', () => {
     onLeave(el(), vi.fn())
     onEnter(el(), vi.fn())
 
-    expect(timelines).toHaveLength(2) // one for the leave, one for the played enter
-    expect(timelines[1].state.calls.fromTo).toHaveLength(1)
+    expect(tweens).toHaveLength(2)
+    expect(tweens[1].kind).toBe('fromTo')
   })
 
   test('the enter sets animation_done true once the timeline completes', async () => {
@@ -95,7 +76,7 @@ describe('routeSlide — a leave followed by an enter plays the slide', () => {
 
     onLeave(el(), vi.fn())
     onEnter(el(), vi.fn())
-    await Promise.resolve()
+    await flushPromises()
 
     expect(animation_done.value).toBe(true)
   })
@@ -109,7 +90,7 @@ describe('routeSlide — enter with no preceding leave', () => {
     onEnter(el(), done)
 
     expect(done).toHaveBeenCalledOnce()
-    expect(timelines).toHaveLength(0)
+    expect(tweens).toHaveLength(0)
   })
 
   test('sets animation_done true synchronously when skipping', () => {
@@ -129,7 +110,7 @@ describe('routeSlide — is_initial', () => {
     onEnter(el(), done)
 
     expect(done).toHaveBeenCalledOnce()
-    expect(timelines).toHaveLength(0)
+    expect(tweens).toHaveLength(0)
     expect(animation_done.value).toBe(true)
   })
 
@@ -137,10 +118,10 @@ describe('routeSlide — is_initial', () => {
     const { onLeave, onEnter } = build({ initial: true })
 
     onLeave(el(), vi.fn())
-    const leave_timelines = timelines.length
+    const leave_tweens = tweens.length
     onEnter(el(), vi.fn())
 
-    expect(timelines).toHaveLength(leave_timelines) // the enter added no timeline of its own
+    expect(tweens).toHaveLength(leave_tweens)
   })
 })
 
@@ -150,7 +131,7 @@ describe('routeSlide — direction', () => {
 
     onLeave(el(), vi.fn())
 
-    const [, vars] = timelines[0].state.calls.to[0]
+    const { vars } = tweens[0]
     expect(vars).toMatchObject({ xPercent: 100 })
   })
 
@@ -159,7 +140,7 @@ describe('routeSlide — direction', () => {
 
     onLeave(el(), vi.fn())
 
-    const [, vars] = timelines[0].state.calls.to[0]
+    const { vars } = tweens[0]
     expect(vars).toMatchObject({ xPercent: -100 })
   })
 
@@ -169,7 +150,7 @@ describe('routeSlide — direction', () => {
     onLeave(el(), vi.fn())
     onEnter(el(), vi.fn())
 
-    const [, from] = timelines[1].state.calls.fromTo[0]
+    const { from } = tweens[1]
     expect(from).toEqual({ xPercent: -100 })
   })
 
@@ -179,7 +160,7 @@ describe('routeSlide — direction', () => {
     onLeave(el(), vi.fn())
     onEnter(el(), vi.fn())
 
-    const [, from] = timelines[1].state.calls.fromTo[0]
+    const { from } = tweens[1]
     expect(from).toEqual({ xPercent: 100 })
   })
 })
@@ -190,11 +171,11 @@ describe('routeSlide — per-instance reset', () => {
 
     onLeave(el(), vi.fn())
     onEnter(el(), vi.fn())
-    const after_first = timelines.length
+    const after_first = tweens.length
 
     onEnter(el(), vi.fn())
 
-    expect(timelines).toHaveLength(after_first)
+    expect(tweens).toHaveLength(after_first)
   })
 
   test('an interrupted leave that never paired still lets the next real enter slide', () => {
@@ -202,10 +183,10 @@ describe('routeSlide — per-instance reset', () => {
 
     onLeave(el(), vi.fn()) // first navigation leaves but is interrupted before its enter runs
     onLeave(el(), vi.fn()) // second navigation leaves too, then its enter arrives
-    const before_enter = timelines.length
+    const before_enter = tweens.length
     onEnter(el(), vi.fn())
 
-    expect(timelines.length).toBe(before_enter + 1) // the enter played its own slide rather than being skipped
-    expect(timelines.at(-1).state.calls.fromTo).toHaveLength(1)
+    expect(tweens.length).toBe(before_enter + 1)
+    expect(tweens.at(-1).kind).toBe('fromTo')
   })
 })

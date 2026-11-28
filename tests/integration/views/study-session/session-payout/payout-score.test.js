@@ -3,7 +3,7 @@ import { defineComponent, h } from 'vue'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { mountFactory } from '@tests/helpers/mount'
 import { testidEl } from '@tests/helpers/testid-el'
-import { resolvedHandle } from '@tests/helpers/motion-handle'
+import { spyAnimation } from '@tests/helpers/motion-animation'
 import { emitSfx } from '@/sfx/bus'
 import {
   fillScore,
@@ -89,7 +89,7 @@ enableAutoUnmount(afterEach)
 describe('payout-score', () => {
   beforeEach(() => {
     vi.mocked(emitSfx).mockClear()
-    fill_handle = resolvedHandle()
+    fill_handle = spyAnimation()
     fill_run = vi.fn(() => fill_handle)
     pop_handles = []
     vi.mocked(fillScore)
@@ -97,11 +97,11 @@ describe('payout-score', () => {
       .mockImplementation(() => fill_run)
     vi.mocked(morphScore)
       .mockReset()
-      .mockImplementation(() => resolvedHandle)
+      .mockImplementation(() => spyAnimation)
     vi.mocked(popCount)
       .mockReset()
       .mockImplementation(() => {
-        const handle = resolvedHandle()
+        const handle = spyAnimation()
         pop_handles.push(handle)
         return handle
       })
@@ -195,8 +195,8 @@ describe('payout-score', () => {
       cross(2)
       cross(2)
 
-      expect(pop_handles[0].cancel).toHaveBeenCalledTimes(1)
-      expect(pop_handles[1].cancel).not.toHaveBeenCalled()
+      expect(pop_handles[0].kill).toHaveBeenCalledTimes(1)
+      expect(pop_handles[1].kill).not.toHaveBeenCalled()
     })
 
     test('placing puts the dock and the hero at the score pose', () => {
@@ -226,7 +226,7 @@ describe('payout-score', () => {
         testidEl(wrapper, 'session-payout__stats-label').element,
         testidEl(wrapper, 'ui-kit-button__icon-right').element
       ])
-      expect(vi.mocked(morphScore).mock.results[0].value).toBe(resolvedHandle)
+      expect(vi.mocked(morphScore).mock.results[0].value).toBe(spyAnimation)
     })
 
     test('cancelling stops the fill and the pops, lands every count, and releases the score', async () => {
@@ -237,8 +237,8 @@ describe('payout-score', () => {
       score().cancel()
       await flushPromises()
 
-      expect(fill_handle.cancel).toHaveBeenCalledTimes(1)
-      expect(pop_handles[0].cancel).toHaveBeenCalledTimes(1)
+      expect(fill_handle.kill).toHaveBeenCalledTimes(1)
+      expect(pop_handles[0].kill).toHaveBeenCalledTimes(1)
       expect(legendCount(wrapper, 'good')).toBe('4')
       expect(heading(wrapper)).toBe('session-payout.score-heading:{"correct":5,"total":7}')
       expect(releaseScore).toHaveBeenCalledWith(
@@ -253,7 +253,7 @@ describe('payout-score', () => {
 
       wrapper.unmount()
 
-      expect(fill_handle.cancel).toHaveBeenCalled()
+      expect(fill_handle.kill).toHaveBeenCalled()
     })
   })
 

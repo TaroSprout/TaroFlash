@@ -1,6 +1,6 @@
 {
   "src/platform/auth.ts": 2,
-  "src/utils/motion/perf-scan.ts": 1,
+  "src/utils/perf/perf-scan.ts": 1,
   "src/views/admin/color-page/role-specimen.vue": 1,
   "src/views/deck/card-import/drop-zone.vue": 1,
   "src/views/study-session/session-studying/card/study-card.vue": 1

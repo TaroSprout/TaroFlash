@@ -1,4 +1,5 @@
 import { gsap } from 'gsap'
+import { wallSeconds } from '@/utils/motion/wall-clock'
 
 const HOLD_DURATION = 1.4
 const FLIP_DURATION = 0.5
@@ -13,10 +14,11 @@ const FLIP_PERSPECTIVE = 800
  */
 export function cycleCoverCard(el: HTMLElement, onMidpoint: () => void): gsap.core.Timeline {
   const tl = gsap.timeline()
+  const hold = wallSeconds(HOLD_DURATION)
 
   // Set perspective before any rotation, never alongside it, or the first flip squishes flat.
   tl.set(el, { transformPerspective: FLIP_PERSPECTIVE })
-  tl.to(el, { duration: HOLD_DURATION })
+  tl.to(el, { duration: hold })
   tl.to(el, {
     rotateY: 90,
     duration: FLIP_DURATION / 2,

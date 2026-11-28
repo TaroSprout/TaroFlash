@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-09-15T00:00:00Z
+lastUpdated: 2026-11-28T00:00:00Z
 paths:
   - 'src/**/*.{ts,vue}'
 ---
@@ -22,6 +22,35 @@ await new Promise((resolve) => {
 
 - **Extract a duration into a named constant** when it's referenced in more than one place, rather
   than repeating the magic number.
+
+## Motion policy
+
+- **Write a tween's duration in raw seconds or `DURATIONS[n].s`, never multiplied by a tier
+  factor** — the motion store scales GSAP's global timeline by the tier once, so a hand-scaled
+  duration is scaled twice.
+- **Name a vocabulary easing by its token (`ease: 'spring'`, `'out'`)** rather than repeating its
+  GSAP curve — the motion store registers every `EASINGS` entry with GSAP under its token name.
+- **Wrap a GSAP tween or delayed call that times something other than motion in `onWallClock`**
+  (`src/utils/motion/wall-clock.ts`) — a hold that gates an action, or a stagger tuned in real
+  seconds, otherwise speeds up with the tier.
+- **Write a hold inside a motion — a tween's `delay`, a dwell step in a timeline — as
+  `wallSeconds(s)`** (`src/utils/motion/wall-clock.ts`), not `onWallClock`, which would unscale
+  the motion around it too.
+- **Read reduced motion from the motion store** — `prefers_reduced_motion` to skip or collapse a
+  motion, `quiet` to drop a decorative flourish that the minimal tier also bans — never from
+  `window.matchMedia`.
+- **Read reduced motion through `useMatchMedia('reduced-motion')` (`@/platform/media-query`) in
+  code kept free of Pinia**, such as the scroll region.
+- **Return the GSAP tween or timeline from an animation util** instead of wrapping it in a handle;
+  a mid-point a caller awaits is a timeline label.
+- **Await a motion that something may kill through `settled()`**
+  (`src/utils/motion/interrupt.ts`), never its bare `then()` — a killed GSAP animation never
+  resolves `then()`.
+- **Stop a motion that should land on its stylesheet rest with `handBack()`**, and one that should
+  finish where it was heading with `progress(1)`.
+- **Track a component's in-flight motions with `useMotionScope()` only when reverting them on
+  unmount is harmless** — a revert also rewinds finished motions to their pre-animation styles,
+  which jumps an element still painting through a parent's leave transition.
 
 ## Co-animated properties
 

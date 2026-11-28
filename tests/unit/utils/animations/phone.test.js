@@ -3,25 +3,30 @@ import { flushPromises } from '@vue/test-utils'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { mockDefineMotion, motionCalls, rafCallbacks } = vi.hoisted(() => {
+const { mockTo, mockFromTo, motionCalls, rafCallbacks } = vi.hoisted(() => {
   const motionCalls = []
   const rafCallbacks = []
 
-  function mockDefineMotion(spec) {
-    return (el) => {
-      let resolveDone
-      const done = new Promise((resolve) => {
-        resolveDone = resolve
-      })
-      motionCalls.push({ spec, el, resolveDone })
-      return { done }
-    }
+  function record(el, from, to) {
+    let resolveDone
+    const finished = new Promise((resolve) => {
+      resolveDone = resolve
+    })
+    motionCalls.push({ spec: { from, to }, el, resolveDone })
+    return { then: (cb) => finished.then(cb), eventCallback: () => {} }
   }
 
-  return { mockDefineMotion, motionCalls, rafCallbacks }
+  return {
+    mockTo: vi.fn((el, to) => record(el, undefined, to)),
+    mockFromTo: vi.fn((el, from, to) => record(el, from, to)),
+    motionCalls,
+    rafCallbacks
+  }
 })
 
-vi.mock('@/utils/motion/driver', () => ({ defineMotion: mockDefineMotion }))
+vi.mock('gsap', () => ({
+  gsap: { to: mockTo, fromTo: mockFromTo, isTweening: () => false }
+}))
 
 vi.stubGlobal('requestAnimationFrame', (cb) => {
   rafCallbacks.push(cb)

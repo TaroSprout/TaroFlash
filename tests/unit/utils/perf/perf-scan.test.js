@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
-import { scanPerf } from '@/utils/motion/perf-scan'
+import { scanPerf } from '@/utils/perf/perf-scan'
 
 const VIEWPORT_WIDTH = 1000
 const VIEWPORT_HEIGHT = 800

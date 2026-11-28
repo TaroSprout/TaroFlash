@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { usePerfOverlay } from '@/composables/dev'
-import { budgetRatioClass, fpsClass } from '@/utils/motion/perf-severity'
+import { budgetRatioClass, fpsClass } from '@/utils/perf/perf-severity'
 import { useLocalRef } from '@/composables/storage'
 
 const { state, budget } = usePerfOverlay()

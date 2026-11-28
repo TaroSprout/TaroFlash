@@ -119,7 +119,7 @@ function heightTweenDuration() {
   content.value.offsetHeight = 80
   FakeResizeObserver.instances.at(-1).cb()
 
-  const [, , vars] = timelines.at(-1).state.calls.to.at(-1)
+  const [, , vars] = mockFromTo.mock.calls.at(-1)
   const duration = vars.duration
 
   app.unmount()

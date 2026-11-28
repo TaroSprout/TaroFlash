@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import PerfOverlay from '@/components/dev/perf-overlay.vue'
-import { PERF_BUDGET } from '@/utils/motion/perf-budget'
+import { PERF_BUDGET } from '@/utils/perf/perf-budget'
 import '@/styles/main.css'
 
 const mockState = reactive({

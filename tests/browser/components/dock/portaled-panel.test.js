@@ -10,6 +10,7 @@ const { answer, geometry } = await vi.hoisted(async () => {
   return { answer: shallowRef(null), geometry: shallowRef(null) }
 })
 
+import { animationFrom } from '@tests/helpers/motion-animation'
 vi.mock('@/layout-context/context', async (importOriginal) => ({
   ...(await importOriginal()),
   useLayoutContext: () => ({ answer }),
@@ -21,11 +22,15 @@ vi.mock('@/composables/ui/keyboard', async () => {
   return m.keyboardOpenMockModule
 })
 
-vi.mock('@/utils/animations/popover', async (importOriginal) => ({
-  ...(await importOriginal()),
-  popoverPopIn: vi.fn(() => ({ done: Promise.resolve() })),
-  popoverPopOut: vi.fn(() => ({ done: Promise.resolve() }))
-}))
+vi.mock('@/utils/animations/popover', async (importOriginal) => {
+  const { completingAnimation } = await import('@tests/helpers/motion-animation')
+
+  return {
+    ...(await importOriginal()),
+    popoverPopIn: vi.fn(() => completingAnimation()),
+    popoverPopOut: vi.fn(() => completingAnimation())
+  }
+})
 
 import PortaledPanel from '@/components/dock/portaled-panel.vue'
 import { portaledPanelKey } from '@/composables/dock/portaled-panel-key'
@@ -81,7 +86,7 @@ async function openPanel() {
 
 function holdPopOut() {
   let finish
-  popoverPopOut.mockReturnValueOnce({ done: new Promise((resolve) => (finish = resolve)) })
+  popoverPopOut.mockReturnValueOnce(animationFrom(new Promise((resolve) => (finish = resolve))))
   return () => finish()
 }
 

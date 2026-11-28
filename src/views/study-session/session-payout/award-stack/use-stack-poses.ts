@@ -1,3 +1,4 @@
+import type { gsap } from 'gsap'
 import type { Ref, ShallowRef } from 'vue'
 import {
   peekPose,
@@ -7,7 +8,7 @@ import {
   type AwardPose,
   type AwardStack
 } from '@/utils/animations/payout-awards'
-import type { Motion, MotionHandle } from '@/utils/motion/types'
+import type { Play } from '@/utils/motion/transition'
 import type { StackOrder } from './use-stack-order'
 
 type StackPosesOptions = {
@@ -18,6 +19,11 @@ type StackPosesOptions = {
 }
 
 export type StackPoses = ReturnType<typeof useStackPoses>
+
+export type StackMove = {
+  animation: gsap.core.Animation
+  el: HTMLElement
+}
 
 export function useStackPoses({ order, section, cards, raised_key }: StackPosesOptions) {
   function cardOf(key: string) {
@@ -51,31 +57,31 @@ export function useStackPoses({ order, section, cards, raised_key }: StackPosesO
     return key === raised_key.value ? peekPose(pose) : pose
   }
 
-  function play(build: (index: number, stack: AwardStack) => Motion) {
+  function play(build: (index: number, stack: AwardStack) => Play): StackMove[] {
     const stack = measure()
     const els = cards.value ?? []
 
-    return els.map((el, index) => build(index, stack)(el))
+    return els.map((el, index) => ({ animation: build(index, stack)(el), el }))
   }
 
-  function settle(build: (pose: AwardPose) => Motion, skip?: string): MotionHandle[] {
+  function settle(build: (pose: AwardPose) => Play, skip?: string): StackMove[] {
     const stack = measure()
     const keys = order.order.value.filter((key) => key !== skip)
 
     return keys.map((key) => moveTo(key, stack, build))
   }
 
-  function moveOne(key: string, build: (pose: AwardPose) => Motion) {
+  function moveOne(key: string, build: (pose: AwardPose) => Play) {
     const stack = measure()
 
     return moveTo(key, stack, build)
   }
 
-  function moveTo(key: string, stack: AwardStack, build: (pose: AwardPose) => Motion) {
+  function moveTo(key: string, stack: AwardStack, build: (pose: AwardPose) => Play): StackMove {
     const pose = poseOf(key, stack)
     const el = cardOf(key)
 
-    return build(pose)(el)
+    return { animation: build(pose)(el), el }
   }
 
   function place() {

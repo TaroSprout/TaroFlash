@@ -1,7 +1,7 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { effectScope, nextTick } from 'vue'
 import { flushPromises } from '@vue/test-utils'
-import { resolvedHandle } from '@tests/helpers/motion-handle'
+import { finishedAnimation, pendingAnimation } from '@tests/helpers/motion-animation'
 
 const {
   coarseRef,
@@ -18,7 +18,7 @@ const {
     mockPlayButtonTap: vi.fn(),
     mockPlayButtonSweep: vi.fn(),
     mockEmitSfx: vi.fn(),
-    mockUseMotionStore: vi.fn(() => ({ prefers_reduced_motion: false, tier: 'full' }))
+    mockUseMotionStore: vi.fn(() => ({ quiet: false }))
   }
 })
 
@@ -28,6 +28,7 @@ vi.mock('@/platform/media-query', () => ({
 
 vi.mock('@/utils/animations/button-tap', () => ({
   BUTTON_TAP_DURATION: 0.1,
+  BUTTON_TAP_PEAK: 'peak',
   playButtonTap: mockPlayButtonTap,
   playButtonSweep: mockPlayButtonSweep
 }))
@@ -49,20 +50,14 @@ function makeEvent(target = document.createElement('div')) {
 }
 
 function makeHandle() {
-  let resolve_mark
-  let resolve_done
-  const mark_promise = new Promise((r) => (resolve_mark = r))
-  const done_promise = new Promise((r) => (resolve_done = r))
   const handle = {
-    mark: vi.fn(() => mark_promise),
-    done: done_promise,
-    cancel: vi.fn(() => {
-      resolve_mark()
-      resolve_done()
-    }),
-    finish: vi.fn(),
-    resolveMark: () => resolve_mark(),
-    resolveDone: () => resolve_done()
+    animation: null,
+    play: () => {
+      handle.animation = pendingAnimation()
+      return handle.animation
+    },
+    resolveMark: () => handle.animation.progress(0.6),
+    resolveDone: () => handle.animation.progress(1)
   }
   return handle
 }
@@ -72,9 +67,9 @@ function makeHandle() {
 beforeEach(() => {
   vi.clearAllMocks()
   coarseRef.value = true
-  mockUseMotionStore.mockReturnValue({ prefers_reduced_motion: false, tier: 'full' })
-  mockPlayButtonTap.mockImplementation(resolvedHandle)
-  mockPlayButtonSweep.mockImplementation(resolvedHandle)
+  mockUseMotionStore.mockReturnValue({ quiet: false })
+  mockPlayButtonTap.mockImplementation(finishedAnimation)
+  mockPlayButtonSweep.mockImplementation(finishedAnimation)
 })
 
 describe('useStagedTap — fine pointer (coarse-only mode)', () => {
@@ -114,7 +109,7 @@ describe('useStagedTap — fine pointer (coarse-only mode)', () => {
 describe('useStagedTap — coarse pointer, pop animate (default triggerAt: peak)', () => {
   test('action fires at peak by default on coarse pointer', async () => {
     const handle = makeHandle()
-    mockPlayButtonTap.mockImplementation(() => handle)
+    mockPlayButtonTap.mockImplementation(handle.play)
     const { tap } = useStagedTap({ animate: 'pop' })
     const action = vi.fn()
     const e = makeEvent()
@@ -130,7 +125,7 @@ describe('useStagedTap — coarse pointer, pop animate (default triggerAt: peak)
 
   test('playing is true during animation on coarse', async () => {
     const handle = makeHandle()
-    mockPlayButtonTap.mockImplementation(() => handle)
+    mockPlayButtonTap.mockImplementation(handle.play)
     const { playing, tap } = useStagedTap({ animate: 'pop' })
     const p = tap(vi.fn())(makeEvent())
     await nextTick()
@@ -146,7 +141,7 @@ describe('useStagedTap — coarse pointer, pop animate (default triggerAt: peak)
 describe('useStagedTap — quiet animate fires the action after the sweep resolves', () => {
   test("action does not fire until playButtonSweep's done resolves", async () => {
     const handle = makeHandle()
-    mockPlayButtonSweep.mockImplementation(() => handle)
+    mockPlayButtonSweep.mockImplementation(handle.play)
     const { tap } = useStagedTap({ animate: 'quiet' })
     const action = vi.fn()
 
@@ -162,7 +157,7 @@ describe('useStagedTap — quiet animate fires the action after the sweep resolv
 
   test('does not double-fire action when triggerAt is press on quiet animate', async () => {
     const handle = makeHandle()
-    mockPlayButtonSweep.mockImplementation(() => handle)
+    mockPlayButtonSweep.mockImplementation(handle.play)
     const { tap } = useStagedTap({ animate: 'quiet', triggerAt: 'press' })
     const action = vi.fn()
 
@@ -178,7 +173,7 @@ describe('useStagedTap — quiet animate fires the action after the sweep resolv
 describe('useStagedTap — double-tap guard', () => {
   test('second call while playing is silently dropped (action not called a second time)', async () => {
     const handle = makeHandle()
-    mockPlayButtonTap.mockImplementation(() => handle)
+    mockPlayButtonTap.mockImplementation(handle.play)
     const { playing, tap } = useStagedTap({ animate: 'pop' })
     const action = vi.fn()
 
@@ -210,19 +205,9 @@ describe('useStagedTap — activeOn: "always"', () => {
   })
 })
 
-describe('useStagedTap — reduced motion / minimal tier routes a pop composable through the quiet path', () => {
-  test('animate: pop under prefers_reduced_motion uses playButtonSweep, not playButtonTap', async () => {
-    mockUseMotionStore.mockReturnValue({ prefers_reduced_motion: true, tier: 'full' })
-    const { tap } = useStagedTap({ animate: 'pop' })
-
-    await tap(vi.fn())(makeEvent())
-
-    expect(mockPlayButtonTap).not.toHaveBeenCalled()
-    expect(mockPlayButtonSweep).toHaveBeenCalled()
-  })
-
-  test('animate: pop on the minimal tier uses playButtonSweep, not playButtonTap', async () => {
-    mockUseMotionStore.mockReturnValue({ prefers_reduced_motion: false, tier: 'minimal' })
+describe('useStagedTap — the quiet motion policy routes a pop composable through the quiet path', () => {
+  test('animate: pop under the quiet policy uses playButtonSweep, not playButtonTap', async () => {
+    mockUseMotionStore.mockReturnValue({ quiet: true })
     const { tap } = useStagedTap({ animate: 'pop' })
 
     await tap(vi.fn())(makeEvent())
@@ -232,38 +217,37 @@ describe('useStagedTap — reduced motion / minimal tier routes a pop composable
   })
 })
 
-describe('useStagedTap — unmount cancels the active handle', () => {
-  test('onScopeDispose cancels the in-flight handle and clears playing', async () => {
+describe('useStagedTap — unmount reverts the active animation', () => {
+  test('disposing the scope interrupts the in-flight pop and clears playing', async () => {
     const handle = makeHandle()
-    mockPlayButtonTap.mockImplementation(() => handle)
+    mockPlayButtonTap.mockImplementation(handle.play)
 
     const scope = effectScope()
     const { playing, tap } = scope.run(() => useStagedTap({ animate: 'pop' }))
 
-    tap(vi.fn())(makeEvent())
+    const p = tap(vi.fn())(makeEvent())
     await nextTick()
     expect(playing.value).toBe(true)
 
     scope.stop()
+    await p
 
-    expect(handle.cancel).toHaveBeenCalled()
+    expect(playing.value).toBe(false)
   })
 
-  test('a handle that already settled is not double-cancelled by disposal', async () => {
+  test('the peak action still fires when the pop is interrupted before its peak', async () => {
     const handle = makeHandle()
-    mockPlayButtonTap.mockImplementation(() => handle)
+    mockPlayButtonTap.mockImplementation(handle.play)
+    const action = vi.fn()
 
     const scope = effectScope()
     const { tap } = scope.run(() => useStagedTap({ animate: 'pop' }))
 
-    const p = tap(vi.fn())(makeEvent())
-    handle.resolveMark()
-    handle.resolveDone()
+    const p = tap(action)(makeEvent())
+    scope.stop()
     await p
 
-    scope.stop()
-
-    expect(handle.cancel).not.toHaveBeenCalled()
+    expect(action).toHaveBeenCalledOnce()
   })
 })
 
@@ -277,7 +261,7 @@ describe('useStagedTap — audio', () => {
 
   test('audio fires at peak on coarse with pop animate', async () => {
     const handle = makeHandle()
-    mockPlayButtonTap.mockImplementation(() => handle)
+    mockPlayButtonTap.mockImplementation(handle.play)
     const { tap } = useStagedTap({ animate: 'pop' })
     const action = vi.fn()
 
@@ -323,7 +307,7 @@ describe('useStagedTap — onTap call option', () => {
 describe('useStagedTap — per-call triggerAt override', () => {
   test('per-call triggerAt overrides the composable-level triggerAt', async () => {
     const handle = makeHandle()
-    mockPlayButtonTap.mockImplementation(() => handle)
+    mockPlayButtonTap.mockImplementation(handle.play)
     const { tap } = useStagedTap({ animate: 'pop' })
     const action = vi.fn()
 

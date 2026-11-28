@@ -11,34 +11,32 @@ import CrossfadeResize from '@/components/layout-kit/crossfade-resize.vue'
 vi.mock('gsap', () => ({
   gsap: {
     to: vi.fn((_el, opts) => opts?.onComplete?.()),
+    fromTo: mockFromTo,
     set: vi.fn()
   }
 }))
 
-// ── Motion driver + height-budget mocks ────────────────────────────────────────
-// driveHeight (from useStageHeight) runs the resize through `motion()` and
-// `reserveHeightTween()` — a real height tween never resolves on its own here, a
-// test resolves the recorded handle's `done` promise to advance it.
-
-const { mockMotion, motionHandles } = vi.hoisted(() => {
-  const motionHandles = []
-  const mockMotion = vi.fn((build) => (el) => {
-    const fromTo = vi.fn()
-    build(el, { tl: { fromTo }, duration: (v) => v, ease: (v) => v })
-
-    let resolveDone
-    const done = new Promise((resolve) => {
-      resolveDone = resolve
-    })
-
-    const handle = { done, cancel: vi.fn(), finish: vi.fn(), mark: vi.fn(), fromTo, resolveDone }
-    motionHandles.push(handle)
-    return handle
+const { mockFromTo, tweens } = vi.hoisted(() => {
+  const tweens = []
+  const mockFromTo = vi.fn((target, from, vars) => {
+    const tween = {
+      vars,
+      finished: false,
+      kill: vi.fn(() => {
+        if (!tween.finished) vars.onInterrupt?.()
+        tween.finished = true
+      }),
+      complete: () => {
+        if (tween.finished) return
+        tween.finished = true
+        vars.onComplete?.()
+      }
+    }
+    tweens.push(tween)
+    return tween
   })
-  return { mockMotion, motionHandles }
+  return { mockFromTo, tweens }
 })
-
-vi.mock('@/utils/motion/driver', () => ({ motion: mockMotion }))
 
 const { mockReserveHeightTween } = vi.hoisted(() => ({
   mockReserveHeightTween: vi.fn()
@@ -94,8 +92,8 @@ afterEach(() => {
 })
 
 beforeEach(() => {
-  motionHandles.length = 0
-  mockMotion.mockClear()
+  tweens.length = 0
+  mockFromTo.mockClear()
   mockReserveHeightTween.mockReset()
   mockReserveHeightTween.mockImplementation(() => vi.fn())
 })
@@ -131,8 +129,8 @@ describe('CrossfadeResize', () => {
     await nextTick()
     await flushPromises()
 
-    expect(motionHandles).toHaveLength(1)
-    motionHandles[0].resolveDone()
+    expect(tweens).toHaveLength(1)
+    tweens[0].complete()
     await flushPromises()
     await flushPromises()
 
@@ -150,9 +148,9 @@ describe('CrossfadeResize', () => {
     await flushPromises()
 
     expect(mockReserveHeightTween).toHaveBeenCalled()
-    expect(mockMotion).toHaveBeenCalled()
+    expect(mockFromTo).toHaveBeenCalled()
 
-    motionHandles[0].resolveDone()
+    tweens[0].complete()
     await flushPromises()
   })
 
@@ -164,7 +162,7 @@ describe('CrossfadeResize', () => {
     await nextTick()
     await flushPromises()
 
-    expect(mockMotion).not.toHaveBeenCalled()
+    expect(mockFromTo).not.toHaveBeenCalled()
     expect(mockReserveHeightTween).not.toHaveBeenCalled()
   })
 
@@ -184,7 +182,7 @@ describe('CrossfadeResize', () => {
     await nextTick()
     await flushPromises()
 
-    expect(motionHandles[0].cancel).toHaveBeenCalled()
+    expect(tweens[0].kill).toHaveBeenCalled()
   })
 
   test('an interrupted swap leaves no residual inline height/overflow on the wrapper', async () => {

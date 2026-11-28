@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { gsap } from 'gsap'
 import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
@@ -16,9 +17,16 @@ import {
   type ScoreParts
 } from '@/utils/animations/payout-score'
 import { emitSfx } from '@/sfx/bus'
-import type { MotionHandle } from '@/utils/motion/types'
+import { handBack } from '@/utils/motion/interrupt'
+import { createMotionGroup } from '@/utils/motion/motion-group'
+import type { Play } from '@/utils/motion/transition'
 import type { RatingSegment } from './payout'
 import type { PayoutStage } from './use-payout-flow'
+
+type Running = {
+  animation: gsap.core.Animation
+  el: HTMLElement
+}
 
 type PayoutScoreProps = {
   segments: RatingSegment[]
@@ -50,8 +58,8 @@ const label = useTemplateRef<HTMLElement>('label')
 const entry_ticks = segments.map(({ count }) => (stage === 'score' ? 0 : count))
 const ticks = ref<number[]>(entry_ticks)
 
-let handles: MotionHandle[] = []
-const pops = new Map<number, MotionHandle>()
+const motions = createMotionGroup()
+const pops = new Map<number, Running>()
 
 const hero_shown = computed(() => stage === 'score' || !has_awards)
 
@@ -95,10 +103,10 @@ function place(frame: HTMLElement) {
   if (stage === 'score') placeScore(dock.value, score_parts, pose)
 }
 
-function run(handle: MotionHandle) {
-  handles.push(handle)
+function run(el: HTMLElement, motion: Play) {
+  const animation = motion(el)
 
-  return handle.done
+  return motions.track(el, animation)
 }
 
 function fill() {
@@ -107,9 +115,8 @@ function fill() {
   const counts = segments.map(({ count }) => count)
   const crossings = scoreCrossings(counts)
   const filling = fillScore(crossings, tick)
-  const handle = filling(track.value)
 
-  return run(handle)
+  return run(track.value, filling)
 }
 
 function tick(segment: number) {
@@ -125,10 +132,11 @@ function pop(segment: number) {
 
   if (!el) return
 
-  pops.get(segment)?.cancel()
+  const previous = pops.get(segment)
+  if (previous) handBack(previous.animation, previous.el)
 
-  const handle = popCount(el)
-  pops.set(segment, handle)
+  const animation = popCount(el)
+  pops.set(segment, { animation, el })
 }
 
 function morph() {
@@ -137,15 +145,14 @@ function morph() {
   if (!dock.value || !score_parts) return Promise.resolve()
 
   const morphing = morphScore(score_parts)
-  const handle = morphing(dock.value)
 
-  return run(handle)
+  return run(dock.value, morphing)
 }
 
 function cancel() {
-  for (const handle of [...handles, ...pops.values()]) handle.cancel()
+  motions.handBackAll()
+  for (const { animation, el } of pops.values()) handBack(animation, el)
 
-  handles = []
   pops.clear()
   ticks.value = segments.map(({ count }) => count)
 

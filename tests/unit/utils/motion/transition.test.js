@@ -1,36 +1,30 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { gsap } from 'gsap'
+import { flushPromises } from '@vue/test-utils'
 import { motionTransition } from '@/utils/motion/transition'
 
-function makeHandle() {
-  let resolve
-  const done = new Promise((r) => {
-    resolve = r
-  })
-  return { done, resolve, cancel: vi.fn(), finish: vi.fn(), mark: vi.fn() }
-}
-
-let enter_handles
-let leave_handles
+let enter_tweens
+let leave_tweens
 let enter
 let leave
 
 beforeEach(() => {
-  enter_handles = []
-  leave_handles = []
-  enter = vi.fn(() => {
-    const handle = makeHandle()
-    enter_handles.push(handle)
-    return handle
+  enter_tweens = []
+  leave_tweens = []
+  enter = vi.fn((el) => {
+    const tween = gsap.fromTo(el, { x: 40 }, { x: 0, duration: 1 })
+    enter_tweens.push(tween)
+    return tween
   })
-  leave = vi.fn(() => {
-    const handle = makeHandle()
-    leave_handles.push(handle)
-    return handle
+  leave = vi.fn((el) => {
+    const tween = gsap.to(el, { x: 40, duration: 1 })
+    leave_tweens.push(tween)
+    return tween
   })
 })
 
 describe('motionTransition', () => {
-  test('onEnter invokes the enter motion on the element and calls done once it settles', async () => {
+  test('onEnter plays the enter motion on the element and calls done once it completes', async () => {
     const { onEnter } = motionTransition(enter, leave)
     const el = document.createElement('div')
     const done = vi.fn()
@@ -38,15 +32,17 @@ describe('motionTransition', () => {
     onEnter(el, done)
 
     expect(enter).toHaveBeenCalledWith(el)
+    await flushPromises()
     expect(done).not.toHaveBeenCalled()
 
-    enter_handles[0].resolve()
-    await enter_handles[0].done
+    enter_tweens[0].progress(1)
+    await flushPromises()
 
     expect(done).toHaveBeenCalledOnce()
+    expect(done).toHaveBeenCalledWith()
   })
 
-  test('onLeave invokes the leave motion on the element and calls done once it settles', async () => {
+  test('onLeave plays the leave motion on the element and calls done once it completes', async () => {
     const { onLeave } = motionTransition(enter, leave)
     const el = document.createElement('div')
     const done = vi.fn()
@@ -55,42 +51,47 @@ describe('motionTransition', () => {
 
     expect(leave).toHaveBeenCalledWith(el)
 
-    leave_handles[0].resolve()
-    await leave_handles[0].done
+    leave_tweens[0].progress(1)
+    await flushPromises()
 
     expect(done).toHaveBeenCalledOnce()
   })
 
-  test('re-invoking a motion on the same element kills the in-flight one instead of stacking', () => {
+  test('re-invoking a motion on the same element kills the in-flight one, still calling its done', async () => {
     const { onEnter } = motionTransition(enter, leave)
     const el = document.createElement('div')
+    const first_done = vi.fn()
 
+    onEnter(el, first_done)
     onEnter(el, vi.fn())
-    onEnter(el, vi.fn())
+    await flushPromises()
 
     expect(enter).toHaveBeenCalledTimes(2)
-    expect(enter_handles[0].cancel).toHaveBeenCalledOnce()
-    expect(enter_handles[1].cancel).not.toHaveBeenCalled()
+    expect(first_done).toHaveBeenCalledOnce()
   })
 
-  test('an enter followed by a leave on the same element cancels the enter in flight', () => {
+  test('an interrupted motion hands the element back to its stylesheet', () => {
     const { onEnter, onLeave } = motionTransition(enter, leave)
     const el = document.createElement('div')
+    el.style.opacity = '0.5'
 
     onEnter(el, vi.fn())
     onLeave(el, vi.fn())
 
-    expect(enter_handles[0].cancel).toHaveBeenCalledOnce()
+    expect(el.style.opacity).toBe('')
+    expect(leave).toHaveBeenCalledWith(el)
   })
 
-  test('a fresh element is unaffected by another element already in flight', () => {
+  test('a fresh element is unaffected by another element already in flight', async () => {
     const { onEnter } = motionTransition(enter, leave)
     const first = document.createElement('div')
     const second = document.createElement('div')
+    const first_done = vi.fn()
 
-    onEnter(first, vi.fn())
+    onEnter(first, first_done)
     onEnter(second, vi.fn())
+    await flushPromises()
 
-    expect(enter_handles[0].cancel).not.toHaveBeenCalled()
+    expect(first_done).not.toHaveBeenCalled()
   })
 })

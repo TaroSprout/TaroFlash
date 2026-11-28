@@ -4,9 +4,16 @@ const { timelines, makeTimeline, mockSet } = vi.hoisted(() => {
   const timelines = []
 
   function makeTimeline() {
-    const state = { tweens: [], killed: false, onComplete: null }
+    const state = { tweens: [], sets: [], killed: false, onComplete: null }
     const tl = {
       state,
+      set: (target, vars, position) => {
+        state.sets.push({ target, vars, position })
+        return tl
+      },
+      then: (cb) => {
+        state.onComplete = cb
+      },
       to: (target, vars, position) => {
         state.tweens.push({ kind: 'to', target, vars, position })
         return tl
@@ -37,6 +44,7 @@ const { timelines, makeTimeline, mockSet } = vi.hoisted(() => {
 vi.mock('gsap', () => ({
   gsap: {
     timeline: () => makeTimeline(),
+    to: (target, vars) => makeTimeline().to(target, vars, 0),
     isTweening: vi.fn(() => false),
     set: mockSet,
     registerPlugin: vi.fn()
@@ -46,10 +54,6 @@ vi.mock('gsap', () => ({
 vi.mock('gsap/CustomEase', () => ({
   CustomEase: { create: (name) => name }
 }))
-
-const { tier } = vi.hoisted(() => ({ tier: { factors: { duration: 1 } } }))
-
-vi.mock('@/stores/motion', () => ({ useMotionStore: () => tier }))
 
 import {
   fillScore,
@@ -106,7 +110,6 @@ describe('payout-score', () => {
   beforeEach(() => {
     timelines.length = 0
     mockSet.mockClear()
-    tier.factors.duration = 1
   })
 
   describe('scoreCrossings', () => {
@@ -204,7 +207,7 @@ describe('payout-score', () => {
 
       const [sweep, hold] = playedTimeline().state.tweens
       expect(sweep.position).toBeCloseTo(0.192)
-      expect(sweep.vars).toMatchObject({ ratio: 1, ease: 'power2.out' })
+      expect(sweep.vars).toMatchObject({ ratio: 1, ease: 'out' })
       expect(sweep.vars.duration).toBeCloseTo(0.9216)
       expect(hold.vars.duration).toBeCloseTo(0.7)
       expect(hold.position).toBeUndefined()
@@ -263,7 +266,6 @@ describe('payout-score', () => {
       const track = document.createElement('span')
 
       fillScore([], vi.fn())(track)
-      playedTimeline().state.onComplete()
 
       expect(track.style.willChange).toBe('')
       expect(mockSet).not.toHaveBeenCalledWith(
@@ -301,9 +303,12 @@ describe('payout-score', () => {
       const dock = document.createElement('div')
 
       morphScore(scoreParts())(dock)
-      playedTimeline().state.onComplete()
 
-      expect(mockSet).toHaveBeenCalledWith(dock, { clearProps: 'transform,opacity' })
+      expect(playedTimeline().state.sets).toContainEqual({
+        target: dock,
+        vars: { clearProps: 'transform,opacity' },
+        position: undefined
+      })
     })
   })
 
@@ -344,40 +349,5 @@ describe('payout-score', () => {
         await vi.waitFor(() => expect(done).toHaveBeenCalledTimes(1))
       }
     )
-  })
-
-  describe('perf tier scaling', () => {
-    test('a lean tier scales the opening pause, the sweep, and the hold', () => {
-      tier.factors.duration = 0.5
-      const track = document.createElement('span')
-
-      fillScore([], vi.fn())(track)
-
-      const [sweep, hold] = playedTimeline().state.tweens
-      expect(sweep.position).toBeCloseTo(0.096)
-      expect(sweep.vars.duration).toBeCloseTo(0.4608)
-      expect(hold.vars.duration).toBeCloseTo(0.35)
-    })
-
-    test('a lean tier scales the pause between colours', () => {
-      tier.factors.duration = 0.5
-      const track = document.createElement('span')
-      const crossings = scoreCrossings([1, 1])
-
-      fillScore(crossings, vi.fn())(track)
-
-      const [, second] = playedTimeline().state.tweens
-      expect(second.position).toBe('+=0.032')
-    })
-
-    test('a lean tier scales the morph slide and its late fade', () => {
-      tier.factors.duration = 0.5
-
-      morphScore(scoreParts())(document.createElement('div'))
-
-      const [slide, , fade] = playedTimeline().state.tweens
-      expect(slide.vars.duration).toBeCloseTo(0.176)
-      expect(fade.position).toBeCloseTo(0.096)
-    })
   })
 })

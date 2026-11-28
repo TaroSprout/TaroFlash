@@ -12,18 +12,9 @@ import { scrollHandleEnter } from '@/utils/animations/scroll-handle'
 const el = document.createElement('div')
 const done = vi.fn()
 
-/** Answers the reduced-motion query the way a member's system setting would. */
-function stubReducedMotion(reduced) {
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn(() => ({ matches: reduced }))
-  )
-}
-
 describe('scrollHandleEnter', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    stubReducedMotion(false)
   })
 
   test('fades the handle in and grows the thumb out of the bar behind it', () => {
@@ -69,15 +60,5 @@ describe('scrollHandleEnter', () => {
     scrollHandleEnter(el, done)
 
     expect(mockKillTweensOf).toHaveBeenCalledWith(el)
-  })
-
-  test('reduced motion finishes the transition on the spot, with no tween', () => {
-    stubReducedMotion(true)
-
-    scrollHandleEnter(el, done)
-
-    expect(done).toHaveBeenCalledOnce()
-    expect(mockFrom).not.toHaveBeenCalled()
-    expect(mockKillTweensOf).not.toHaveBeenCalled()
   })
 })

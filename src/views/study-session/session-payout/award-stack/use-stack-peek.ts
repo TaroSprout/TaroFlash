@@ -1,9 +1,9 @@
 import type { Ref } from 'vue'
 import { peekAward } from '@/utils/animations/payout-awards'
 import { emitHoverSfx } from '@/sfx/bus'
-import type { MotionHandle } from '@/utils/motion/types'
+import { handBack, settled as whenSettled } from '@/utils/motion/interrupt'
 import type { StackOrder } from './use-stack-order'
-import type { StackPoses } from './use-stack-poses'
+import type { StackMove, StackPoses } from './use-stack-poses'
 
 type StackPeekOptions = {
   order: StackOrder
@@ -17,7 +17,7 @@ type StackPeekOptions = {
 export type StackPeek = ReturnType<typeof useStackPeek>
 
 export function useStackPeek({ order, poses, raised_key, busy, dealt, cashing }: StackPeekOptions) {
-  const peeking = new Set<MotionHandle>()
+  const peeking = new Set<StackMove>()
 
   let epoch = 0
 
@@ -52,14 +52,14 @@ export function useStackPeek({ order, poses, raised_key, busy, dealt, cashing }:
 
   function repose(key: string) {
     const ticket = epoch
-    const handle = poses.moveOne(key, peekAward)
+    const move = poses.moveOne(key, peekAward)
 
-    peeking.add(handle)
-    handle.done.then(() => finish(handle, key, ticket))
+    peeking.add(move)
+    void whenSettled(move.animation).then(() => finish(move, key, ticket))
   }
 
-  function finish(handle: MotionHandle, key: string, ticket: number) {
-    peeking.delete(handle)
+  function finish(move: StackMove, key: string, ticket: number) {
+    peeking.delete(move)
     settled(key, ticket)
   }
 
@@ -76,7 +76,7 @@ export function useStackPeek({ order, poses, raised_key, busy, dealt, cashing }:
   function cancel() {
     epoch++
 
-    for (const handle of peeking) handle.cancel()
+    for (const { animation, el } of peeking) handBack(animation, el)
 
     peeking.clear()
   }

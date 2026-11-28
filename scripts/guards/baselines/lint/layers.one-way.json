@@ -34,7 +34,6 @@
   "src/utils/animations/welcome/feature-reveal.ts": 1,
   "src/utils/card-editor/selection-payload.ts": 2,
   "src/utils/member/preferences.ts": 1,
-  "src/utils/motion/driver.ts": 1,
   "src/utils/transcript-match.ts": 1,
   "src/views/app-shell/route-skeleton.vue": 3,
   "src/views/dashboard/audio-reader-section.vue": 1

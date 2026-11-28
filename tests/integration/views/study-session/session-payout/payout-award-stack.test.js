@@ -10,15 +10,30 @@ const { motions, by_kind, motion_store, builders } = vi.hoisted(() => {
   const by_kind = {}
   const motion_store = { prefers_reduced_motion: false }
 
+  function fakeAnimation(handle) {
+    return {
+      then: (cb) => handle.done.then(() => cb?.()),
+      eventCallback: (name, fn) => {
+        if (name === 'onInterrupt') handle.interrupt = fn
+      },
+      progress: () => (handle.finished ? 1 : 0),
+      kill: handle.cancel
+    }
+  }
+
   function fake(kind) {
     return vi.fn((...args) => (el) => {
-      const handle = { kind, args, el, cancel: vi.fn() }
+      const handle = { kind, args, el, finished: false }
+      handle.cancel = vi.fn(() => handle.interrupt?.())
       handle.done = new Promise((resolve) => {
-        handle.resolve = resolve
+        handle.resolve = () => {
+          handle.finished = true
+          resolve()
+        }
       })
       motions.push(handle)
       ;(by_kind[kind] ??= []).push(handle)
-      return handle
+      return fakeAnimation(handle)
     })
   }
 
@@ -38,7 +53,7 @@ vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
   ...(await importOriginal()),
   ...builders,
   lowerStack: vi.fn(),
-  riseStack: vi.fn(() => ({ cancel: vi.fn() })),
+  riseStack: vi.fn(() => ({ progress: () => 1, kill: vi.fn() })),
   placeAward: vi.fn(),
   releaseAward: vi.fn()
 }))

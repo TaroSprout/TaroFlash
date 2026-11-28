@@ -1,10 +1,10 @@
 import type { Ref } from 'vue'
 import { cashAward, dealAward, pushBackAward } from '@/utils/animations/payout-awards'
 import { emitSfx } from '@/sfx/bus'
-import type { MotionHandle } from '@/utils/motion/types'
+import { createMotionGroup } from '@/utils/motion/motion-group'
 import { dealSfx } from '../payout'
 import type { StackOrder } from './use-stack-order'
-import type { StackPoses } from './use-stack-poses'
+import type { StackMove, StackPoses } from './use-stack-poses'
 
 type StackDealOptions = {
   order: StackOrder
@@ -14,28 +14,25 @@ type StackDealOptions = {
 }
 
 export function useStackDeal({ order, poses, dealt, cashing }: StackDealOptions) {
-  let handles: MotionHandle[] = []
+  const motions = createMotionGroup()
 
-  function run(motions: MotionHandle[]) {
-    handles = motions
-
-    return drain()
+  function track(moves: StackMove[]) {
+    return moves.map(({ animation, el }) => motions.track(el, animation))
   }
 
-  function drain(): Promise<void> {
-    const finished = handles.map(({ done }) => done)
+  function run(moves: StackMove[]) {
+    motions.reset()
+    track(moves)
 
-    return Promise.all(finished).then(() =>
-      handles.length > finished.length ? drain() : undefined
-    )
+    return motions.drain()
   }
 
   function deal() {
     order.clear()
 
-    const motions = poses.play((index, stack) => dealAward(index, stack, () => arrive(index)))
+    const moves = poses.play((index, stack) => dealAward(index, stack, () => arrive(index)))
 
-    return run(motions).then(settleDeal)
+    return run(moves).then(settleDeal)
   }
 
   function settleDeal() {
@@ -54,7 +51,7 @@ export function useStackDeal({ order, poses, dealt, cashing }: StackDealOptions)
 
     const pushed = poses.settle(pushBackAward, key)
 
-    handles.push(...pushed)
+    track(pushed)
   }
 
   function cash() {
@@ -63,20 +60,18 @@ export function useStackDeal({ order, poses, dealt, cashing }: StackDealOptions)
     order.complete()
     poses.place()
 
-    const motions = poses.play((index, stack) => {
+    const moves = poses.play((index, stack) => {
       const key = order.keyAt(index)
       const depth = order.depthOf(key)
 
       return cashAward(index, depth, stack)
     })
 
-    return run(motions)
+    return run(moves)
   }
 
   function cancel() {
-    for (const handle of handles) handle.cancel()
-
-    handles = []
+    motions.handBackAll()
   }
 
   return { deal, cash, cancel }

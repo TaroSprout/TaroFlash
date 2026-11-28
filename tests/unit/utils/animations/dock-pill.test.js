@@ -2,28 +2,23 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { flushPromises } from '@vue/test-utils'
 import { sizedEl } from '@tests/helpers/sized-el'
 
-const { mockPin, state } = vi.hoisted(() => ({
-  mockPin: vi.fn(),
-  state: { tl: null, options: null, resolveDone: null }
-}))
-
-vi.mock('@/utils/motion/driver', () => ({
-  motion: (build, options) => (el) => {
-    state.options = options
-    state.tl = { fromTo: vi.fn(), to: vi.fn() }
-    build(el, {
-      tl: state.tl,
-      duration: (value) => value / 1000,
-      ease: (value) => `ease-${value}`
+const { mockPin, state, mockTo, mockFromTo } = vi.hoisted(() => {
+  const state = { resolveDone: null }
+  function fakeTween() {
+    const finished = new Promise((resolve) => {
+      state.resolveDone = resolve
     })
-
-    return {
-      done: new Promise((resolve) => {
-        state.resolveDone = resolve
-      })
-    }
+    return { then: (cb) => finished.then(cb), eventCallback: () => {} }
   }
-}))
+  return {
+    mockPin: vi.fn(),
+    state,
+    mockTo: vi.fn(() => fakeTween()),
+    mockFromTo: vi.fn(() => fakeTween())
+  }
+})
+
+vi.mock('gsap', () => ({ gsap: { to: mockTo, fromTo: mockFromTo } }))
 
 vi.mock('@/utils/animations/pin-out-of-flow', () => ({ pinOutOfFlow: mockPin }))
 
@@ -61,8 +56,9 @@ function fakeDrive() {
 
 beforeEach(() => {
   mockPin.mockReset()
-  state.tl = null
-  state.options = null
+  mockTo.mockClear()
+  mockFromTo.mockClear()
+  state.resolveDone = null
 })
 
 afterEach(() => {
@@ -80,7 +76,7 @@ describe('dockPillKeyEnter', () => {
 
     expect(driveHeight).toHaveBeenCalledWith(60, {
       duration: 0.15,
-      ease: 'ease-out',
+      ease: 'out',
       from: 0,
       handBack: true
     })
@@ -128,13 +124,11 @@ describe('dockPillKeyEnter', () => {
 
     dockPillKeyEnter(driveHeight)(el, vi.fn())
 
-    expect(state.tl.fromTo).toHaveBeenCalledWith(
+    expect(mockFromTo).toHaveBeenCalledWith(
       el,
       { opacity: 0 },
-      { opacity: 1, duration: 0.15, ease: 'ease-out' },
-      0
+      { opacity: 1, duration: 0.15, ease: 'out', clearProps: 'transform,opacity' }
     )
-    expect(state.options).toEqual({ clearOnComplete: true })
   })
 
   test('signals done only after both the fade and the pill resize have finished', async () => {
@@ -165,7 +159,7 @@ describe('dockPillKeyEnter — pill height', () => {
 
     expect(driveHeight).toHaveBeenCalledWith(106, {
       duration: 0.15,
-      ease: 'ease-out',
+      ease: 'out',
       from: 56,
       handBack: true
     })
@@ -182,7 +176,7 @@ describe('dockPillKeyEnter — pill height', () => {
 
     expect(driveHeight).toHaveBeenCalledWith(106, {
       duration: 0.15,
-      ease: 'ease-out',
+      ease: 'out',
       from: 75,
       handBack: true
     })
@@ -324,7 +318,7 @@ describe('dockPillKeyLeave', () => {
 
     expect(driveHeight).toHaveBeenCalledWith(90, {
       duration: 0.15,
-      ease: 'ease-in',
+      ease: 'in',
       from: 140,
       handBack: true
     })
@@ -355,15 +349,14 @@ describe('dockPillKeyLeave', () => {
     expect(mockPin).toHaveBeenCalledWith(el, { freeze: true })
   })
 
-  test('fades the key out and snaps to completion if interrupted', () => {
+  test('fades the key out', () => {
     buildPill()
     const { driveHeight } = fakeDrive()
     const el = addKey()
 
     dockPillKeyLeave(driveHeight)(el, vi.fn())
 
-    expect(state.tl.to).toHaveBeenCalledWith(el, { opacity: 0, duration: 0.15, ease: 'ease-in' })
-    expect(state.options).toEqual({ interrupt: 'snap-complete' })
+    expect(mockTo).toHaveBeenCalledWith(el, { opacity: 0, duration: 0.15, ease: 'in' })
   })
 
   test('signals done only after both the fade and the pill resize have finished', async () => {

@@ -1,3 +1,4 @@
+import type { gsap } from 'gsap'
 import {
   computed,
   onMounted,
@@ -7,7 +8,7 @@ import {
   type ShallowRef
 } from 'vue'
 import { lowerStack, riseStack } from '@/utils/animations/payout-awards'
-import type { MotionHandle } from '@/utils/motion/types'
+import { handBack } from '@/utils/motion/interrupt'
 import type { PayoutAward } from '../payout'
 import { useStackDeal } from './use-stack-deal'
 import { useStackOrder } from './use-stack-order'
@@ -34,7 +35,7 @@ export function useAwardStack({ awards, is_dealt, section, cards }: AwardStackOp
   const swap = useStackSwitch({ order, poses, peek, busy, cashing })
   const dealing = useStackDeal({ order, poses, dealt, cashing })
 
-  let rising: MotionHandle | undefined
+  let rising: gsap.core.Animation | undefined
 
   const front_key = computed(() => (cashing.value ? undefined : order.order.value[0]))
 
@@ -42,7 +43,9 @@ export function useAwardStack({ awards, is_dealt, section, cards }: AwardStackOp
     if (!is_dealt && section.value) lowerStack(section.value)
   })
 
-  onScopeDispose(() => rising?.cancel())
+  onScopeDispose(() => {
+    if (rising && section.value) handBack(rising, section.value)
+  })
 
   onScopeDispose(cancel)
 

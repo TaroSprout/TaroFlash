@@ -1,6 +1,7 @@
-import { motion } from '@/utils/motion/driver'
+import { gsap } from 'gsap'
 import { pinOutOfFlow } from './pin-out-of-flow'
-import type { Motion } from '@/utils/motion/types'
+import type { Play } from '@/utils/motion/transition'
+import { wallSeconds } from '@/utils/motion/wall-clock'
 
 const ENTER_DURATION = 0.15
 const ENTER_DELAY = 0.15
@@ -15,27 +16,18 @@ type SessionPaneEnterOptions = {
 }
 
 /** Pops the summary in over the finished flashcard pane. */
-export function sessionPaneEnter({
-  instant = false,
-  onStart
-}: SessionPaneEnterOptions = {}): Motion {
-  return motion(
-    (el, ctx) => {
-      ctx.tl.fromTo(
-        el,
-        { scale: 0.9, opacity: 0 },
-        {
-          scale: 1,
-          opacity: 1,
-          duration: ENTER_DURATION,
-          delay: instant ? 0 : ENTER_DELAY,
-          ease: ENTER_EASE,
-          onStart
-        }
-      )
-    },
-    { clearOnComplete: true }
-  )
+export function sessionPaneEnter({ instant = false, onStart }: SessionPaneEnterOptions = {}): Play {
+  const to = {
+    scale: 1,
+    opacity: 1,
+    duration: ENTER_DURATION,
+    delay: instant ? 0 : wallSeconds(ENTER_DELAY),
+    ease: ENTER_EASE,
+    clearProps: 'transform,opacity',
+    onStart
+  }
+
+  return (el) => gsap.fromTo(el, { scale: 0.9, opacity: 0 }, to)
 }
 
 /**
@@ -45,7 +37,8 @@ export function sessionPaneEnter({
  * shape mid-swap would otherwise re-resolve `h-full` against the new layout and
  * shove the pane while it's still fading.
  */
-export const sessionPaneLeave: Motion = motion((el, ctx) => {
+export const sessionPaneLeave: Play = (el) => {
   pinOutOfFlow(el, { lockHeight: true })
-  ctx.tl.to(el, { opacity: 0, duration: LEAVE_DURATION })
-})
+
+  return gsap.to(el, { opacity: 0, duration: LEAVE_DURATION })
+}

@@ -20,8 +20,17 @@ vi.mock('@/platform/media-query', () => ({
 
 vi.mock('@/utils/animations/button-tap', () => ({
   BUTTON_TAP_DURATION: 0,
-  playButtonTap: vi.fn(() => ({ mark: vi.fn(() => Promise.resolve()), done: Promise.resolve() })),
-  playButtonSweep: vi.fn(() => ({ mark: vi.fn(() => Promise.resolve()), done: Promise.resolve() }))
+  BUTTON_TAP_PEAK: 'peak',
+  playButtonTap: vi.fn(() => ({
+    then: (cb) => Promise.resolve().then(() => cb?.()),
+    eventCallback: () => {},
+    call: () => {}
+  })),
+  playButtonSweep: vi.fn(() => ({
+    then: (cb) => Promise.resolve().then(() => cb?.()),
+    eventCallback: () => {},
+    call: () => {}
+  }))
 }))
 
 vi.mock('gsap', () => ({

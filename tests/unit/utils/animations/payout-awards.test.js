@@ -46,6 +46,7 @@ const { timelines, makeTimeline, mockSet } = vi.hoisted(() => {
 vi.mock('gsap', () => ({
   gsap: {
     timeline: () => makeTimeline(),
+    to: (target, vars) => makeTimeline().to(target, vars, vars.delay ?? 0),
     isTweening: vi.fn(() => false),
     set: mockSet,
     registerPlugin: vi.fn()
@@ -55,10 +56,6 @@ vi.mock('gsap', () => ({
 vi.mock('gsap/CustomEase', () => ({
   CustomEase: { create: (name) => name }
 }))
-
-const { tier } = vi.hoisted(() => ({ tier: { factors: { duration: 1 } } }))
-
-vi.mock('@/stores/motion', () => ({ useMotionStore: () => tier }))
 
 import { gsap } from 'gsap'
 import {
@@ -96,7 +93,6 @@ describe('payout-awards', () => {
   beforeEach(() => {
     timelines.length = 0
     mockSet.mockClear()
-    tier.factors.duration = 1
   })
 
   describe('stackScale and restingDepth', () => {
@@ -189,29 +185,19 @@ describe('payout-awards', () => {
       const el = document.createElement('div')
       const onAppear = vi.fn()
 
-      const handle = dealAward(1, STACK, onAppear)(el)
-      handle.cancel()
+      const timeline = dealAward(1, STACK, onAppear)(el)
+      timeline.kill()
       elapse(playedTimeline(), 5)
 
       expect(onAppear).not.toHaveBeenCalled()
     })
 
-    test('the deal resolves when the timeline completes and is cleared of the element on its own', async () => {
+    test('the deal leaves the element at its landed pose', () => {
       const el = document.createElement('div')
 
-      const handle = dealAward(0, STACK)(el)
-      playedTimeline().state.onComplete()
+      dealAward(0, STACK)(el)
 
-      await expect(handle.done).resolves.toBeUndefined()
-      expect(mockSet).not.toHaveBeenCalledWith(el, { clearProps: 'transform,opacity' })
-    })
-
-    test('the deal has no arrive mark', async () => {
-      const el = document.createElement('div')
-
-      const handle = dealAward(0, STACK)(el)
-
-      await expect(handle.mark('arrive')).rejects.toThrow()
+      expect(playedTimeline().state.sets).toEqual([])
     })
   })
 
@@ -335,12 +321,8 @@ describe('payout-awards', () => {
       const el = document.createElement('div')
 
       liftAward(200)(el)
-      playedTimeline().state.onComplete()
 
-      expect(mockSet).not.toHaveBeenCalledWith(
-        el,
-        expect.objectContaining({ clearProps: 'transform' })
-      )
+      expect(playedTimeline().state.tweens[0].vars).not.toHaveProperty('clearProps')
     })
 
     test('placeAward snaps the element to the pose, upright and opaque', () => {
@@ -403,6 +385,7 @@ describe('payout-awards', () => {
       const [rise] = playedTimeline().state.tweens
       expect(rise.vars.y).toBe(0)
       expect(rise.vars.duration).toBe(0.55)
+      expect(rise.vars.clearProps).toBe('transform,opacity')
     })
 
     test('hideFooter sets it down, transparent and hidden', () => {
@@ -419,7 +402,10 @@ describe('payout-awards', () => {
       revealFooter()(el)
 
       const tl = playedTimeline()
-      expect(tl.state.sets).toEqual([{ target: el, vars: { visibility: 'visible' }, position: 0 }])
+      expect(tl.state.sets).toEqual([
+        { target: el, vars: { visibility: 'visible' }, position: 0 },
+        { target: el, vars: { clearProps: 'transform,opacity' }, position: undefined }
+      ])
       const [rise, fade] = tl.state.tweens
       expect(rise.vars.y).toBe(0)
       expect(rise.vars.duration).toBe(0.6)
@@ -438,54 +424,6 @@ describe('payout-awards', () => {
 
       const tl = playedTimeline()
       expect(tl.state.calls).toEqual([{ fn: onEnter, position: 0 }])
-    })
-  })
-
-  describe('perf tier scaling', () => {
-    beforeEach(() => {
-      tier.factors.duration = 0.5
-    })
-
-    test('a deal scales its arrival time and both arrival tweens by the tier', () => {
-      const el = document.createElement('div')
-      const onAppear = vi.fn()
-
-      dealAward(1, STACK, onAppear)(el)
-
-      const tl = playedTimeline()
-      const [slide, fade] = tl.state.tweens
-      expect(slide.position).toBeCloseTo(0.24)
-      expect(slide.to.duration).toBeCloseTo(0.192)
-      expect(fade.to.duration).toBeCloseTo(0.096)
-      expect(tl.state.calls.find((call) => call.fn === onAppear).position).toBeCloseTo(0.24)
-    })
-
-    test('a cash drop scales its duration and its depth stagger by the tier', () => {
-      const el = document.createElement('div')
-
-      cashAward(0, 2, STACK)(el)
-
-      const [drop] = playedTimeline().state.tweens
-      expect(drop.vars.duration).toBeCloseTo(0.1)
-      expect(drop.position).toBeCloseTo(0.02)
-    })
-
-    test.each([
-      ['pushBackAward', () => pushBackAward({ y: 0, scale: 1 }), [0.192]],
-      ['swapAward', () => swapAward({ y: 0, scale: 1 }), [0.18]],
-      ['peekAward', () => peekAward({ y: 0, scale: 1 }), [0.125]],
-      ['liftAward', () => liftAward(200), [0.075]],
-      ['riseStack', () => riseStack, [0.275]],
-      ['revealFooter', () => revealFooter(), [0.3, 0.15]]
-    ])('%s scales its durations by the tier', (_name, build, durations) => {
-      const el = document.createElement('div')
-
-      build()(el)
-
-      const tweens = playedTimeline().state.tweens
-      expect(tweens.map((tween) => tween.vars.duration)).toEqual(
-        durations.map((duration) => expect.closeTo(duration, 5))
-      )
     })
   })
 })

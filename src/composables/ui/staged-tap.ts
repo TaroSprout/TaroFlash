@@ -1,9 +1,16 @@
-import { onScopeDispose, ref } from 'vue'
+import type { gsap } from 'gsap'
+import { ref } from 'vue'
 import { useMatchMedia } from '@/platform/media-query'
 import { useMotionStore } from '@/stores/motion'
-import { BUTTON_TAP_DURATION, playButtonSweep, playButtonTap } from '@/utils/animations/button-tap'
+import {
+  BUTTON_TAP_DURATION,
+  BUTTON_TAP_PEAK,
+  playButtonSweep,
+  playButtonTap
+} from '@/utils/animations/button-tap'
+import { settled } from '@/utils/motion/interrupt'
 import { emitSfx } from '@/sfx/bus'
-import type { MotionHandle } from '@/utils/motion/types'
+import { useMotionScope } from './motion-scope'
 import type { SfxRole } from '@/sfx/roles'
 
 export type StagedTapAnimate = 'pop' | 'quiet'
@@ -48,6 +55,14 @@ function playTapAudio(tapOpts: TapCallOptions) {
   if (tapOpts.audio) emitSfx(tapOpts.audio)
 }
 
+function untilPeak(timeline: gsap.core.Timeline, finished: Promise<void>) {
+  const peak = new Promise<void>((resolve) => {
+    timeline.call(resolve, undefined, BUTTON_TAP_PEAK)
+  })
+
+  return Promise.race([peak, finished])
+}
+
 export function useStagedTap(options: StagedTapOptions = {}) {
   const {
     animate = 'quiet',
@@ -61,12 +76,7 @@ export function useStagedTap(options: StagedTapOptions = {}) {
   const playing = ref(false)
   const is_coarse = useMatchMedia('coarse')
   const motion = useMotionStore()
-
-  // The event handler runs outside a Vue scope, so the driver can't auto-cancel
-  // its handle on unmount — track the live one and settle it here instead, or a
-  // control torn down mid-tap latches `playing` and can't be reused.
-  let active_handle: MotionHandle | null = null
-  onScopeDispose(() => active_handle?.cancel())
+  const scope = useMotionScope()
 
   /**
    * Returns an async click handler. On fine pointers the main audio and the
@@ -95,32 +105,29 @@ export function useStagedTap(options: StagedTapOptions = {}) {
       playing.value = true
 
       const target = e.currentTarget as HTMLElement
-      const quiet_tier = motion.prefers_reduced_motion || motion.tier === 'minimal'
 
-      if (animate === 'pop' && !quiet_tier) {
-        const handle = playButtonTap(target, { yoyo, hold, duration })
-        active_handle = handle
+      if (animate === 'pop' && !motion.quiet) {
+        const timeline = scope.add(() => playButtonTap(target, { yoyo, hold, duration }))
+        const finished = settled(timeline)
 
-        await handle.mark('peak')
+        await untilPeak(timeline, finished)
         if (phase === 'peak') {
           playTapAudio(tapOpts)
           action?.(e)
         }
 
-        await handle.done
+        await finished
         if (phase === 'done') action?.(e)
       } else {
-        const handle = playButtonSweep(target, duration)
-        active_handle = handle
+        const sweep = scope.add(() => playButtonSweep(target, duration))
 
-        await handle.done
+        await settled(sweep)
         if (phase !== 'press') {
           playTapAudio(tapOpts)
           action?.(e)
         }
       }
 
-      active_handle = null
       playing.value = false
     }
   }

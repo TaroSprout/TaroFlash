@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import UiScrollBar from '@/components/ui-kit/scroll-bar.vue'
+import { useMatchMedia } from '@/platform/media-query'
 import { scrollHandleEnter } from '@/utils/animations/scroll-handle'
 import { useScrollMetrics, type ScrollTarget } from './use-scroll-metrics'
 
@@ -23,6 +24,8 @@ const {
   scroller_class = ''
 } = defineProps<ScrollRegionProps>()
 
+const reduced_motion = useMatchMedia('reduced-motion')
+
 const scroller_el = useTemplateRef<HTMLElement>('scroller')
 
 const scroll_target = computed<ScrollTarget>(() => target ?? scroller_el.value)
@@ -31,6 +34,8 @@ const { overflowing, progress, visible_fraction, scrolling, scrollToProgress } =
   useScrollMetrics(scroll_target)
 
 function onHandleEnter(el: Element, done: () => void) {
+  if (reduced_motion.value) return done()
+
   scrollHandleEnter(el, done, { fade: reveal === 'always' })
 }
 </script>

@@ -17,6 +17,7 @@ const dock_geometry = await vi.hoisted(async () => {
   })
 })
 
+import { animationFrom } from '@tests/helpers/motion-animation'
 vi.mock('@/layout-context', async (importOriginal) => {
   const { viewport } = await import('@tests/helpers/viewport')
   return {
@@ -26,21 +27,29 @@ vi.mock('@/layout-context', async (importOriginal) => {
   }
 })
 
-vi.mock('@/utils/animations/overlay', () => ({
-  playEnter: vi.fn(() => ({ done: Promise.resolve() })),
-  playLeave: vi.fn(() => ({ done: Promise.resolve() }))
-}))
+vi.mock('@/utils/animations/overlay', async () => {
+  const { completingAnimation } = await import('@tests/helpers/motion-animation')
+
+  return {
+    playEnter: vi.fn(() => completingAnimation()),
+    playLeave: vi.fn(() => completingAnimation())
+  }
+})
 
 vi.mock('@/utils/animations/dock-slide', () => ({
   dockSlideIn: vi.fn((_el, done) => done()),
   dockSlideOut: vi.fn((_el, done) => done())
 }))
 
-vi.mock('@/utils/animations/popover', () => ({
-  popoverFade: vi.fn(() => ({ done: Promise.resolve() })),
-  popoverPopIn: vi.fn(() => ({ done: Promise.resolve() })),
-  popoverPopOut: vi.fn(() => ({ done: Promise.resolve() }))
-}))
+vi.mock('@/utils/animations/popover', async () => {
+  const { completingAnimation } = await import('@tests/helpers/motion-animation')
+
+  return {
+    popoverFade: vi.fn(() => completingAnimation()),
+    popoverPopIn: vi.fn(() => completingAnimation()),
+    popoverPopOut: vi.fn(() => completingAnimation())
+  }
+})
 
 import OverlayLayer from '@/overlay/layer.vue'
 import UiPopover from '@/components/ui-kit/popover.vue'
@@ -299,11 +308,13 @@ describe('OverlayLayer events', () => {
 
   test('after-leave fires once the leave motion has ended', async () => {
     let finish
-    playLeave.mockReturnValueOnce({
-      done: new Promise((resolve) => {
-        finish = resolve
-      })
-    })
+    playLeave.mockReturnValueOnce(
+      animationFrom(
+        new Promise((resolve) => {
+          finish = resolve
+        })
+      )
+    )
     const wrapper = mountLayer({ open: true })
     await flushPromises()
 
@@ -700,11 +711,13 @@ describe('OverlayLayer provided context', () => {
 
   test('entered stays pending until the enter motion finishes', async () => {
     let finish
-    playEnter.mockReturnValueOnce({
-      done: new Promise((resolve) => {
-        finish = resolve
-      })
-    })
+    playEnter.mockReturnValueOnce(
+      animationFrom(
+        new Promise((resolve) => {
+          finish = resolve
+        })
+      )
+    )
     const wrapper = mountLayer({ open: false })
     await wrapper.setProps({ open: true })
     await flushPromises()

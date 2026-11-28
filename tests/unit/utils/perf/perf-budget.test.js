@@ -5,7 +5,7 @@ import {
   PERF_DANGER_RATIO,
   PERF_FPS_WARN,
   PERF_FPS_DANGER
-} from '@/utils/motion/perf-budget'
+} from '@/utils/perf/perf-budget'
 
 describe('perf-budget', () => {
   test('exposes the frame and element budgets the overlay reads', () => {

@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import '@/styles/main.css'
-import { resolvedHandle } from '@tests/helpers/motion-handle'
+import { finishedAnimation, pendingAnimation } from '@tests/helpers/motion-animation'
 
 const { coarseRef, mockEmitSfx, mockPlayButtonTap, mockPlayButtonSweep } = vi.hoisted(() => ({
   coarseRef: { value: true },
@@ -17,6 +17,7 @@ vi.mock('@/platform/media-query', () => ({
 
 vi.mock('@/utils/animations/button-tap', () => ({
   BUTTON_TAP_DURATION: 0.1,
+  BUTTON_TAP_PEAK: 'peak',
   playButtonTap: mockPlayButtonTap, // button.vue's tap-pop runs through useStagedTap → this driver call; mock it so no real GSAP timeline runs
   playButtonSweep: mockPlayButtonSweep
 }))
@@ -33,21 +34,6 @@ import { motionStoreStub } from '@tests/fixtures/motion'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import UiTooltip from '@/components/ui-kit/tooltip.vue'
 import { slotStub } from '@tests/helpers/slot-stub'
-
-function makeHandle() {
-  let resolve_mark
-  let resolve_done
-  const mark_promise = new Promise((r) => (resolve_mark = r))
-  const done_promise = new Promise((r) => (resolve_done = r))
-  return {
-    mark: () => mark_promise,
-    done: done_promise,
-    cancel: () => {},
-    finish: () => {},
-    resolveMark: () => resolve_mark(),
-    resolveDone: () => resolve_done()
-  }
-}
 
 // A UiTooltip stub that forwards attrs and renders slot content so inner
 // data-testid elements (ui-kit-button__content, ui-kit-button__trailing) are
@@ -80,8 +66,8 @@ function findTooltip(wrapper) {
 }
 
 beforeEach(() => {
-  mockPlayButtonTap.mockImplementation(resolvedHandle)
-  mockPlayButtonSweep.mockImplementation(resolvedHandle)
+  mockPlayButtonTap.mockImplementation(finishedAnimation)
+  mockPlayButtonSweep.mockImplementation(finishedAnimation)
 })
 
 describe('UiButton', () => {
@@ -153,7 +139,7 @@ describe('UiButton', () => {
     })
 
     test('toggles data-active while the tap is in flight', async () => {
-      const handle = makeHandle()
+      const handle = pendingAnimation()
       mockPlayButtonTap.mockReturnValueOnce(handle)
 
       const onClick = vi.fn()
@@ -166,8 +152,7 @@ describe('UiButton', () => {
 
       expect(wrapper.find('[data-testid="ui-kit-button"]').attributes('data-active')).toBe('true')
 
-      handle.resolveMark()
-      handle.resolveDone()
+      handle.progress(1)
     })
 
     test('does not intercept on pointer:fine — handler fires natively', async () => {
@@ -414,7 +399,7 @@ describe('UiButton', () => {
     })
 
     test('active=true and playing both set data-active="true" (not duplicated)', async () => {
-      const handle = makeHandle()
+      const handle = pendingAnimation()
       mockPlayButtonTap.mockReturnValueOnce(handle)
 
       coarseRef.value = true
@@ -431,8 +416,7 @@ describe('UiButton', () => {
       // attributes() returns a flat object — duplicate attrs would merge; just
       // verify the single attribute has the right value.
 
-      handle.resolveMark()
-      handle.resolveDone()
+      handle.progress(1)
     })
   })
 

@@ -1,19 +1,19 @@
-import type { Motion, MotionHandle } from './types'
+import type { gsap } from 'gsap'
+import { doneWhenSettled, handBack } from './interrupt'
 
-/**
- * Wires a pair of motions into the JS hooks a `<Transition :css="false">` expects,
- * replacing the per-host enter/leave boilerplate. The driver owns `will-change`,
- * so no host sets it by hand.
- */
-export function motionTransition(enter: Motion, leave: Motion) {
-  const running = new WeakMap<Element, MotionHandle>()
+export type Play = (el: HTMLElement) => gsap.core.Animation
 
-  function drive(el: Element, motion: Motion, done: () => void) {
-    running.get(el)?.cancel()
+export function motionTransition(enter: Play, leave: Play) {
+  const running = new WeakMap<Element, gsap.core.Animation>()
 
-    const handle = motion(el as HTMLElement)
-    running.set(el, handle)
-    void handle.done.then(done)
+  function drive(el: Element, play: Play, done: () => void) {
+    const previous = running.get(el)
+    if (previous) handBack(previous, el)
+
+    const animation = play(el as HTMLElement)
+    running.set(el, animation)
+
+    doneWhenSettled(animation, done)
   }
 
   function onEnter(el: Element, done: () => void) {

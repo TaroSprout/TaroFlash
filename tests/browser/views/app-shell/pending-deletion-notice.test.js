@@ -49,35 +49,21 @@ vi.mock('@/stores/session', async () => {
   }
 })
 
-vi.mock('gsap', () => ({
-  gsap: {
-    set: vi.fn(),
-    to: vi.fn((_el, opts) => opts?.onComplete?.()),
-    isTweening: vi.fn(() => false),
-    timeline: () => {
-      const state = { onComplete: null }
-      const tl = {
-        to: () => tl,
-        fromTo: () => tl,
-        call: (fn) => {
-          fn?.()
-          return tl
-        },
-        eventCallback: (_name, cb) => {
-          state.onComplete = cb
-          return tl
-        },
-        play: () => {
-          state.onComplete?.()
-          return tl
-        },
-        progress: () => tl,
-        kill: () => tl
-      }
-      return tl
+vi.mock('gsap', () => {
+  const finished = (opts) => {
+    opts?.onComplete?.()
+    return { then: (cb) => Promise.resolve().then(cb), eventCallback: () => {} }
+  }
+  return {
+    gsap: {
+      set: vi.fn(),
+      to: vi.fn((_el, opts) => finished(opts)),
+      fromTo: vi.fn((_el, _from, opts) => finished(opts)),
+      isTweening: vi.fn(() => false),
+      globalTimeline: { timeScale: () => 1 }
     }
   }
-}))
+})
 
 const UiButtonStub = defineComponent({
   name: 'UiButton',

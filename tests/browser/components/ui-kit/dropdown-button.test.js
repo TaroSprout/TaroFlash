@@ -15,21 +15,38 @@ vi.mock('@/sfx/bus', () => ({
 
 vi.mock('gsap', () => {
   const m = createGsapTimelineMock()
-  return { gsap: { timeline: m.timeline, isTweening: m.isTweening, set: m.set, to: vi.fn() } }
+  return {
+    gsap: {
+      timeline: m.timeline,
+      isTweening: m.isTweening,
+      set: m.set,
+      to: vi.fn(m.to),
+      context: m.context,
+      globalTimeline: m.globalTimeline
+    }
+  }
 })
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
-vi.mock('@/utils/animations/overlay', () => ({
-  playEnter: vi.fn(() => ({ done: Promise.resolve() })),
-  playLeave: vi.fn(() => ({ done: Promise.resolve() }))
-}))
+vi.mock('@/utils/animations/overlay', async () => {
+  const { completingAnimation } = await import('@tests/helpers/motion-animation')
 
-vi.mock('@/utils/animations/popover', () => ({
-  popoverFade: vi.fn(() => ({ done: Promise.resolve() })),
-  popoverPopIn: vi.fn(() => ({ done: Promise.resolve() })),
-  popoverPopOut: vi.fn(() => ({ done: Promise.resolve() }))
-}))
+  return {
+    playEnter: vi.fn(() => completingAnimation()),
+    playLeave: vi.fn(() => completingAnimation())
+  }
+})
+
+vi.mock('@/utils/animations/popover', async () => {
+  const { completingAnimation } = await import('@tests/helpers/motion-animation')
+
+  return {
+    popoverFade: vi.fn(() => completingAnimation()),
+    popoverPopIn: vi.fn(() => completingAnimation()),
+    popoverPopOut: vi.fn(() => completingAnimation())
+  }
+})
 
 // ── Stub UiButton so we can isolate dropdown-button logic ─────────────────────
 // The stub renders a split-button structure:

@@ -45,13 +45,17 @@ vi.mock('@/composables/study-session/session-persistence', async (importOriginal
 // Deterministic replacement for the real GSAP-driven pane transition — the
 // real one delays `onStart` (and the jingle it triggers) by 150ms, which
 // `nextFrame`'s 2x rAF never reaches. Mirrors dialog-card-pager.test.js.
-const { mockSessionPaneEnter, mockSessionPaneLeave } = vi.hoisted(() => ({
-  mockSessionPaneEnter: vi.fn((options) => () => {
-    options?.onStart?.()
-    return { done: Promise.resolve() }
-  }),
-  mockSessionPaneLeave: vi.fn(() => ({ done: Promise.resolve() }))
-}))
+const { mockSessionPaneEnter, mockSessionPaneLeave } = vi.hoisted(() => {
+  const landed = () => ({ then: (cb) => Promise.resolve().then(cb), eventCallback: () => {} })
+
+  return {
+    mockSessionPaneEnter: vi.fn((options) => () => {
+      options?.onStart?.()
+      return landed()
+    }),
+    mockSessionPaneLeave: vi.fn(() => landed())
+  }
+})
 
 vi.mock('@/utils/animations/session-pane', () => ({
   sessionPaneEnter: mockSessionPaneEnter,

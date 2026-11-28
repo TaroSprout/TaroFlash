@@ -1,36 +1,23 @@
-import { defineMotion } from '@/utils/motion/driver'
+import { gsap } from 'gsap'
+import { doneWhenSettled } from '@/utils/motion/interrupt'
+import { DURATIONS } from '@/utils/motion/vocabulary'
+import { tweenFromUnlessMoving } from './take-over'
 
 const TRANSLATE_AMOUNT = 100
 
-const slideDownIn = defineMotion({
-  from: { translateY: -TRANSLATE_AMOUNT, opacity: 0 },
-  to: { translateY: 0, opacity: 1 },
-  duration: 100,
-  ease: 'out-strong',
-  clearOnComplete: true
-})
+const SLIDE = { duration: DURATIONS[100].s, ease: 'out-strong' }
 
-const slideUpIn = defineMotion({
-  from: { translateY: TRANSLATE_AMOUNT, opacity: 0 },
-  to: { translateY: 0, opacity: 1 },
-  duration: 100,
-  ease: 'out-strong',
-  clearOnComplete: true
-})
+function slideIn(el: HTMLElement, from_y: number) {
+  return tweenFromUnlessMoving(
+    el,
+    { translateY: from_y, opacity: 0 },
+    { translateY: 0, opacity: 1, ...SLIDE, clearProps: 'transform,opacity' }
+  )
+}
 
-const slideUpOut = defineMotion({
-  to: { translateY: -TRANSLATE_AMOUNT, opacity: 0 },
-  duration: 100,
-  ease: 'out-strong',
-  interrupt: 'snap-complete'
-})
-
-const slideDownOut = defineMotion({
-  to: { translateY: TRANSLATE_AMOUNT, opacity: 0 },
-  duration: 100,
-  ease: 'out-strong',
-  interrupt: 'snap-complete'
-})
+function slideOut(el: HTMLElement, to_y: number) {
+  return gsap.to(el, { translateY: to_y, opacity: 0, ...SLIDE, overwrite: 'auto' })
+}
 
 function blurIn(el: HTMLElement) {
   el.dataset.phoneBlur = 'true'
@@ -49,20 +36,28 @@ function blurOut(el: HTMLElement) {
 
 export function slideDownBlurIn(el: Element, done: () => void) {
   blurIn(el as HTMLElement)
-  void slideDownIn(el as HTMLElement).done.then(done)
+  const slide = slideIn(el as HTMLElement, -TRANSLATE_AMOUNT)
+
+  doneWhenSettled(slide, done)
 }
 
 export function slideUpBlurOut(el: Element, done: () => void) {
   blurOut(el as HTMLElement)
-  void slideUpOut(el as HTMLElement).done.then(done)
+  const slide = slideOut(el as HTMLElement, -TRANSLATE_AMOUNT)
+
+  doneWhenSettled(slide, done)
 }
 
 export function slideUpBlurIn(el: Element, done: () => void) {
   blurIn(el as HTMLElement)
-  void slideUpIn(el as HTMLElement).done.then(done)
+  const slide = slideIn(el as HTMLElement, TRANSLATE_AMOUNT)
+
+  doneWhenSettled(slide, done)
 }
 
 export function slideDownBlurOut(el: Element, done: () => void) {
   blurOut(el as HTMLElement)
-  void slideDownOut(el as HTMLElement).done.then(done)
+  const slide = slideOut(el as HTMLElement, TRANSLATE_AMOUNT)
+
+  doneWhenSettled(slide, done)
 }
