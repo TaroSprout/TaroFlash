@@ -1,2 +1,6 @@
+export { default as DialogCard } from './index.vue'
+export { default as DialogCardHeader } from './dialog-card-header.vue'
+export { default as DialogCardClose } from './dialog-card-close.vue'
+export { default as DialogCardToolbar } from './dialog-card-toolbar.vue'
 export { default as DialogCardBody } from './dialog-card-body.vue'
 export { default as DialogCardPager } from './dialog-card-pager.vue'

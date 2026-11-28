@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from 'vue'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
-import { DialogCardPager } from '@/components/layout-kit/dialog-card'
+import { DialogCardHeader, DialogCardPager } from '@/components/layout-kit/dialog-card'
 import ResetPasswordForm from './form.vue'
 import ResetPasswordSuccess from './success.vue'
 import { useResetPasswordActions } from '@/composables/auth'
@@ -38,14 +38,9 @@ async function onSubmit() {
 </script>
 
 <template>
-  <dialog-card
-    data-testid="reset-password-modal-card"
-    class="gap-0!"
-    size="sm"
-    float_header
-    :title="t('reset-password-modal.heading')"
-    :show_header="!success"
-  >
+  <dialog-card data-testid="reset-password-modal-card" size="sm">
+    <dialog-card-header v-if="!success" floating :title="t('reset-password-modal.heading')" />
+
     <dialog-card-pager mode="out-in">
       <reset-password-form
         v-if="!success"

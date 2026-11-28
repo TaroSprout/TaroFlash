@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
-import { useI18n } from 'vue-i18n'
-import DialogCardHeader from './dialog-card-header.vue'
-import { provideDialogCardViewport, type DialogCardViewport } from './dialog-card-viewport.ts'
-import UiButton from '@/components/ui-kit/button/index.vue'
-import { useLayerContext, type DialogCardSize } from '@/overlay'
+import { provideDialogCardViewport } from './dialog-card-viewport.ts'
+import { type DialogCardSize } from '@/overlay'
 import { useThemeStatusBarText } from '@/composables/ui'
 import { provideColumn } from '@/layout-context'
-import type { SfxOptions } from '@/sfx/roles'
 
 export type { DialogCardSize }
 
@@ -29,55 +25,15 @@ const SIZE_CONTENT_BREAKOUT_MAX_WIDTH: Record<DialogCardSize, string> = {
   lg: '40rem'
 }
 
-/** Anchors to the relative content grid; `row-start-1` puts the header's top on the grid's first row line, below the grid's `pt-safe-0`, rather than on its padding edge. */
-const FLOAT_HEADER_CLASS = 'absolute inset-x-0 top-0 row-start-1 z-10'
-
 export type DialogCardProps = {
-  title?: string
-  show_header?: boolean
-  show_close_button?: boolean
-  close_label?: string
-  close_disabled?: boolean
-  sfx?: SfxOptions
   size?: DialogCardSize
-  dialog_px?: string
-  content_max_width?: string
-  content_breakout_max_width?: string
-  /** Pins the header out of flow at the top so the body fills the card's full height, and the header floats over it instead of pushing it down. */
-  float_header?: boolean
-  /** Dedicated prop rather than a `class` override, so a caller's value replaces the default outright instead of two conflicting bg-* utilities racing in the same Tailwind layer. */
-  bg_class?: string
 }
 
-const {
-  title,
-  show_header = true,
-  show_close_button = true,
-  close_label,
-  close_disabled = false,
-  sfx = {},
-  size = 'md',
-  dialog_px,
-  content_max_width,
-  content_breakout_max_width,
-  float_header = false,
-  bg_class = 'bg-surface'
-} = defineProps<DialogCardProps>()
+const { size = 'md' } = defineProps<DialogCardProps>()
 
-const slots = defineSlots<{
-  header(): any
-  'header-start'(): any
-  'header-end'(): any
-  /** Below the header's title row, full width — a page-specific strip like a progress bar. */
-  'header-after'?(): any
-  default(props: { viewport: DialogCardViewport }): any
-  /** Pinned bottom row, outside the body's flow — action bars that must stay put while the body scrolls. */
-  toolbar?(): any
+defineSlots<{
+  default(): any
 }>()
-
-const { t } = useI18n()
-
-const { dismiss } = useLayerContext()
 
 const viewport = provideDialogCardViewport()
 
@@ -88,113 +44,36 @@ provideColumn(content_column, 'dialog')
 // Full-screen on mobile, the card's surface sits behind the status bar instead of the nav bar's accent band.
 useThemeStatusBarText(() => viewport.value === 'mobile')
 
-/** Called from the template, not a `computed` — `slots.toolbar` isn't reactive. */
-function gridRowsClass() {
-  if (float_header) {
-    return slots.toolbar ? 'grid-rows-[minmax(0,1fr)_auto]' : 'grid-rows-[minmax(0,1fr)]'
-  }
-
-  return slots.toolbar ? 'grid-rows-[auto_minmax(0,1fr)_auto]' : 'grid-rows-[auto_minmax(0,1fr)]'
-}
-
-/** With a toolbar, the toolbar row owns the bottom space and the body takes none. */
-function bodyPaddingStyle() {
-  return { '--dialog-body-pb': slots.toolbar ? '0px' : 'var(--dialog-px)' }
-}
-
-const card_style = computed(() => ({
-  ...(dialog_px && { '--dialog-px': dialog_px })
-}))
-
-/**
- * `--content-grid-padding` is set directly rather than via a Tailwind
- * arbitrary-value class. Bound on the `content-grid` element itself, whose
- * utility resets these variables on that element. On mobile the safe-area and
- * keyboard padding sit on this element too, inside the clipping root, never on
- * it. `[row-gap:inherit]` takes the root's `gap-y-*`, so a caller's `gap-0!`
- * still reaches the grid.
- */
 const content_grid_style = computed(() => ({
   '--content-grid-padding': viewport.value === 'mobile' ? '0px' : 'var(--dialog-px)',
-  '--content-grid-max-width': content_max_width ?? SIZE_CONTENT_MAX_WIDTH[size],
-  '--content-grid-breakout-max-width':
-    content_breakout_max_width ?? SIZE_CONTENT_BREAKOUT_MAX_WIDTH[size]
+  '--content-grid-max-width': SIZE_CONTENT_MAX_WIDTH[size],
+  '--content-grid-breakout-max-width': SIZE_CONTENT_BREAKOUT_MAX_WIDTH[size]
 }))
-
-defineExpose({ viewport })
 </script>
 
 <template>
   <div
     data-testid="dialog-card"
     data-station="window"
-    class="pointer-events-auto relative gap-y-4 overflow-hidden [--dialog-px:2rem] overlay-downgrade-flush:[--dialog-px:1.5rem]"
+    class="pointer-events-auto relative overflow-hidden bg-surface [--dialog-px:2rem] overlay-downgrade-flush:[--dialog-px:1.5rem]"
     :class="[
       SIZE_CLASSES[size],
-      bg_class,
       viewport === 'mobile' ? 'h-full! w-full! rounded-none!' : 'rounded-8 bevel-lg'
     ]"
-    :style="[card_style, bodyPaddingStyle()]"
   >
     <div
       data-testid="dialog-card__content"
       ref="content-column"
       data-column="dialog"
-      class="content-grid relative h-full w-full [row-gap:inherit]"
-      :class="[
-        gridRowsClass(),
+      class="content-grid relative h-full w-full grid-rows-[auto_minmax(0,1fr)_auto] [:where(&>*)]:row-start-2 [&>[data-floating]]:z-10 has-[[data-dialog-card-toolbar]]:[--dialog-body-pb:0px]"
+      :class="
         viewport === 'mobile'
           ? 'pl-(--content-start) pr-(--content-end) pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--keyboard-height,0px)))]'
           : ''
-      ]"
+      "
       :style="content_grid_style"
     >
-      <slot name="header">
-        <dialog-card-header
-          v-if="show_header && (title || show_close_button || slots['header-start'])"
-          :title="title"
-          :padded="viewport !== 'mobile'"
-          class="full-width"
-          :class="[
-            float_header ? FLOAT_HEADER_CLASS : '',
-            viewport === 'mobile'
-              ? 'h-(--header-height) justify-center pt-[env(safe-area-inset-top)]'
-              : ''
-          ]"
-        >
-          <template #start>
-            <slot name="header-start">
-              <ui-button
-                v-if="show_close_button"
-                neutral
-                data-testid="dialog-card__close"
-                icon-left="close"
-                icon-only
-                rounded-full
-                :sfx="{ press: sfx.close ?? 'dialog.close' }"
-                :disabled="close_disabled"
-                @press="dismiss()"
-              >
-                {{ close_label ?? t('dialog-card.close-label') }}
-              </ui-button>
-            </slot>
-          </template>
-
-          <template v-if="slots['header-end']" #end>
-            <slot name="header-end"></slot>
-          </template>
-
-          <template v-if="slots['header-after']" #after>
-            <slot name="header-after"></slot>
-          </template>
-        </dialog-card-header>
-      </slot>
-
-      <slot :viewport="viewport"></slot>
-
-      <div v-if="slots.toolbar" data-testid="dialog-card__toolbar" class="pb-(--dialog-px)">
-        <slot name="toolbar"></slot>
-      </div>
+      <slot></slot>
     </div>
   </div>
 </template>

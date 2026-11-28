@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from 'vue'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
-import { DialogCardPager } from '@/components/layout-kit/dialog-card'
+import { DialogCardHeader, DialogCardPager } from '@/components/layout-kit/dialog-card'
 import ForgotPasswordForm from './form.vue'
 import ForgotPasswordSuccess from './success.vue'
 import { useForgotPasswordActions } from '@/composables/auth'
@@ -23,13 +23,9 @@ async function onSubmit() {
 </script>
 
 <template>
-  <dialog-card
-    data-testid="forgot-password-modal-card"
-    class="gap-0!"
-    size="sm"
-    float_header
-    :title="t('forgot-password-modal.heading')"
-  >
+  <dialog-card data-testid="forgot-password-modal-card" size="sm">
+    <dialog-card-header floating :title="t('forgot-password-modal.heading')" />
+
     <div class="relative w-full h-full">
       <dialog-card-pager>
         <forgot-password-form

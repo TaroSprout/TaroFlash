@@ -2,7 +2,13 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
-import { DialogCardPager, DialogCardBody } from '@/components/layout-kit/dialog-card'
+import {
+  DialogCardBody,
+  DialogCardClose,
+  DialogCardHeader,
+  DialogCardPager,
+  DialogCardToolbar
+} from '@/components/layout-kit/dialog-card'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import PaymentStatus from './payment-status.vue'
 import SuccessView from './success-view.vue'
@@ -32,19 +38,16 @@ function onOpenSite() {
 </script>
 
 <template>
-  <dialog-card
-    v-if="is_website"
-    data-testid="checkout-in-app"
-    size="md"
-    :title="t('billing.in-app.title')"
-  >
+  <dialog-card v-if="is_website" data-testid="checkout-in-app" size="md">
+    <dialog-card-header :title="t('billing.in-app.title')" />
+
     <dialog-card-body data-testid="checkout-in-app__scroll-area">
       <p data-testid="checkout-in-app__body" class="text-ink py-10 text-center">
         {{ t('billing.in-app.body') }}
       </p>
     </dialog-card-body>
 
-    <template #toolbar>
+    <dialog-card-toolbar>
       <ui-button
         data-testid="checkout-in-app__open-site"
         data-palette="brand"
@@ -54,18 +57,19 @@ function onOpenSite() {
       >
         {{ t('billing.in-app.open-site-button') }}
       </ui-button>
-    </template>
+    </dialog-card-toolbar>
   </dialog-card>
 
-  <dialog-card
-    v-else
-    data-testid="checkout"
-    size="md"
-    :title="t('billing.checkout.title')"
-    :show_header="status !== 'success'"
-    :close_label="t('billing.checkout.close-label')"
-    :close_disabled="status === 'confirming'"
-  >
+  <dialog-card v-else data-testid="checkout" size="md">
+    <dialog-card-header v-if="status !== 'success'" :title="t('billing.checkout.title')">
+      <template #start>
+        <dialog-card-close
+          :label="t('billing.checkout.close-label')"
+          :disabled="status === 'confirming'"
+        />
+      </template>
+    </dialog-card-header>
+
     <dialog-card-body data-testid="checkout__scroll-area">
       <div
         data-testid="checkout__pane"
@@ -88,8 +92,8 @@ function onOpenSite() {
       </div>
     </dialog-card-body>
 
-    <template v-if="status !== 'success'" #toolbar>
+    <dialog-card-toolbar v-if="status !== 'success'">
       <checkout-footer :status="status" :is_ready="is_ready" @submit="onSubmit" />
-    </template>
+    </dialog-card-toolbar>
   </dialog-card>
 </template>

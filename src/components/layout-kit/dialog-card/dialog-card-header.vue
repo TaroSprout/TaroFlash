@@ -1,28 +1,44 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import DialogCardClose from './dialog-card-close.vue'
+import { useDialogCardViewport } from './dialog-card-viewport.ts'
+
 type DialogCardHeaderProps = {
   title?: string
-  padded?: boolean
+  floating?: boolean
 }
 
-const { title, padded = true } = defineProps<DialogCardHeaderProps>()
+const { title, floating = false } = defineProps<DialogCardHeaderProps>()
 
 const slots = defineSlots<{
-  start(): any
-  end(): any
+  start?(): any
+  end?(): any
   /** Below the title row, full width — a page-specific strip like a progress bar. */
-  after(): any
+  after?(): any
 }>()
+
+const viewport = useDialogCardViewport()
+
+const header_class = computed(() => [
+  floating ? 'absolute inset-x-0 top-0' : 'mb-4',
+  viewport.value === 'mobile'
+    ? 'h-(--header-height) justify-center pt-[env(safe-area-inset-top)]'
+    : 'px-(--dialog-px) pt-(--dialog-px)'
+])
 </script>
 
 <template>
   <header
     data-testid="dialog-card-header"
-    class="w-full shrink-0 flex flex-col gap-2"
-    :class="padded ? 'px-(--dialog-px) pt-(--dialog-px)' : ''"
+    :data-floating="floating || undefined"
+    class="full-width row-start-1 w-full shrink-0 flex flex-col gap-2"
+    :class="header_class"
   >
     <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
       <div data-testid="dialog-card-header__start" class="justify-self-start">
-        <slot name="start"></slot>
+        <slot name="start">
+          <dialog-card-close />
+        </slot>
       </div>
 
       <h1

@@ -2,7 +2,11 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
-import { DialogCardBody } from '@/components/layout-kit/dialog-card'
+import {
+  DialogCardBody,
+  DialogCardHeader,
+  DialogCardToolbar
+} from '@/components/layout-kit/dialog-card'
 import UiInput from '@/components/ui-kit/input.vue'
 import UiTextarea from '@/components/ui-kit/textarea.vue'
 import UiButton from '@/components/ui-kit/button/index.vue'
@@ -46,12 +50,9 @@ async function onSubmit() {
 </script>
 
 <template>
-  <dialog-card
-    data-testid="feedback-submit-dialog"
-    data-palette="green"
-    size="lg"
-    :title="t('feedback-submit-dialog.title')"
-  >
+  <dialog-card data-testid="feedback-submit-dialog" data-palette="green" size="lg">
+    <dialog-card-header :title="t('feedback-submit-dialog.title')" />
+
     <dialog-card-body data-testid="feedback-submit-dialog__body">
       <div class="flex flex-1 flex-col justify-between gap-4">
         <p class="text-ink-muted text-base text-center">
@@ -79,7 +80,7 @@ async function onSubmit() {
       </div>
     </dialog-card-body>
 
-    <template #toolbar>
+    <dialog-card-toolbar>
       <ui-button
         data-testid="feedback-submit-dialog__submit"
         data-palette="green"
@@ -92,6 +93,6 @@ async function onSubmit() {
       >
         {{ t('feedback-submit-dialog.submit-button') }}
       </ui-button>
-    </template>
+    </dialog-card-toolbar>
   </dialog-card>
 </template>

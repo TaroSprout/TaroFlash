@@ -2,6 +2,11 @@
 import { computed, onUnmounted, provide } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
+import {
+  DialogCardClose,
+  DialogCardHeader,
+  DialogCardToolbar
+} from '@/components/layout-kit/dialog-card'
 import EditorHeader from './editor-header.vue'
 import EditorStage from './editor-stage.vue'
 import EditorControls from './editor-controls.vue'
@@ -29,20 +34,23 @@ onUnmounted(() => onClosed())
 <template>
   <dialog-card
     data-testid="mobile-card-editor"
-    :title="title"
-    :close_label="t('deck-view.mobile-editor.done-button')"
     size="lg"
     class="bgx-dot-grid bgx-size-15 bgx-opacity-25 dark:bgx-opacity-10 bgx-color-(--color-raised-pattern)"
-    bg_class="bg-surface"
   >
-    <template #header-end>
-      <editor-header />
-    </template>
+    <dialog-card-header :title="title">
+      <template #start>
+        <dialog-card-close :label="t('deck-view.mobile-editor.done-button')" />
+      </template>
+
+      <template #end>
+        <editor-header />
+      </template>
+    </dialog-card-header>
 
     <editor-stage class="self-center" />
 
-    <template #toolbar>
+    <dialog-card-toolbar>
       <editor-controls />
-    </template>
+    </dialog-card-toolbar>
   </dialog-card>
 </template>
