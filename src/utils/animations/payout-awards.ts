@@ -17,9 +17,13 @@ const STACK_SHRINK = 0.06
 const OFFSTAGE_GAP = 40
 const STACK_RISE = 0.55
 const STACK_DEAL_OFFSET = 49
+const LIFT_DURATION = 0.23
+const LIFT_SHIFT = 0.62
+const LIFT_TILT = 6
 const FOOTER_HIDDEN = { y: 16, opacity: 0, visibility: 'hidden' }
 
 const SETTLE_EASE = CustomEase.create('payout-award-settle', '0.2,0.9,0.25,1.05')
+const LIFT_EASE = CustomEase.create('payout-award-lift', '0.3,0.7,0.4,1')
 const DROP_EASE = CustomEase.create('payout-award-drop', '0.4,0,1,1')
 const FADE_EASE = CustomEase.create('payout-award-fade', '0.25,0.1,0.25,1')
 
@@ -27,6 +31,11 @@ export type AwardStack = {
   count: number
   peek: number
   stage: number
+}
+
+export type AwardPose = {
+  y: number
+  scale: number
 }
 
 export function stackScale(depth: number): number {
@@ -48,6 +57,27 @@ function placeAt(rest_depth: number, depth: number, peek: number) {
   return { y, scale }
 }
 
+export function stackPose(index: number, depth: number, { count, peek }: AwardStack): AwardPose {
+  const rest_depth = restingDepth(index, count)
+
+  return placeAt(rest_depth, depth, peek)
+}
+
+function settleTo(pose: AwardPose, duration: number): Motion {
+  return motion((el, { tl }) => {
+    const to: gsap.TweenVars = {
+      ...pose,
+      x: 0,
+      rotation: 0,
+      duration,
+      ease: SETTLE_EASE,
+      overwrite: 'auto'
+    }
+
+    tl.to(el, to, 0)
+  })
+}
+
 function addArrival(
   tl: gsap.core.Timeline,
   el: gsap.TweenTarget,
@@ -64,42 +94,52 @@ function addArrival(
   tl.fromTo(el, fade_from, fade_to, arrive_at)
 }
 
-function addPushBacks(
-  tl: gsap.core.Timeline,
-  el: gsap.TweenTarget,
-  index: number,
-  { count, peek }: AwardStack
-) {
-  const rest_depth = restingDepth(index, count)
-
-  for (let later = index + 1; later < count; later++) {
-    const pushed = placeAt(rest_depth, later - index, peek)
-    const push_to = { ...pushed, duration: DEAL_SETTLE_DURATION, ease: SETTLE_EASE }
-    const push_at = arrivalAt(later)
-
-    tl.to(el, push_to, push_at)
-  }
-}
-
 export function dealAward(index: number, stack: AwardStack, onAppear?: () => void): Motion {
-  const rest_depth = restingDepth(index, stack.count)
-  const front = placeAt(rest_depth, 0, stack.peek)
+  const front = stackPose(index, 0, stack)
   const arrive_at = arrivalAt(index)
 
-  return motion(
-    (el, ctx) => {
-      addArrival(ctx.tl, el, front, stack.stage, arrive_at)
-      ctx.mark('arrive', arrive_at)
-      if (onAppear) ctx.tl.call(onAppear, undefined, arrive_at)
-      addPushBacks(ctx.tl, el, index, stack)
-    },
-    { clearOnComplete: true }
-  )
+  return motion((el, ctx) => {
+    addArrival(ctx.tl, el, front, stack.stage, arrive_at)
+    if (onAppear) ctx.tl.call(onAppear, undefined, arrive_at)
+  })
 }
 
-export function cashAward(index: number, { count, peek, stage }: AwardStack): Motion {
+export function pushBackAward(pose: AwardPose): Motion {
+  return settleTo(pose, DEAL_SETTLE_DURATION)
+}
+
+export function swapAward(pose: AwardPose): Motion {
+  return settleTo(pose, SETTLE_DURATION)
+}
+
+export function liftAward(width: number): Motion {
+  return motion((el, { tl }) => {
+    tl.to(el, {
+      x: width * LIFT_SHIFT,
+      rotation: LIFT_TILT,
+      duration: LIFT_DURATION,
+      ease: LIFT_EASE
+    })
+  })
+}
+
+export function placeAward(el: HTMLElement, pose: AwardPose) {
+  gsap.set(el, { ...pose, x: 0, rotation: 0, opacity: 1 })
+}
+
+export function releaseAward(el: HTMLElement, pose: AwardPose) {
+  if (pose.y !== 0 || pose.scale !== 1 || gsap.isTweening(el)) return
+
+  gsap.set(el, { clearProps: 'transform' })
+}
+
+export function cashAward(
+  index: number,
+  depth: number,
+  { count, peek, stage }: AwardStack
+): Motion {
   const rest_depth = restingDepth(index, count)
-  const offset = rest_depth * CASH_STAGGER
+  const offset = depth * CASH_STAGGER
 
   return motion((el, { tl }) => {
     tl.to(

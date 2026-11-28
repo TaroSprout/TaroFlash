@@ -6,13 +6,21 @@ import PayoutCardPaperclips from './payout-card-paperclips.vue'
 import {
   cashAward,
   dealAward,
+  liftAward,
   lowerStack,
+  placeAward,
+  pushBackAward,
+  releaseAward,
   restingDepth,
   riseStack,
+  stackPose,
   stackScale,
+  swapAward,
+  type AwardPose,
   type AwardStack
 } from '@/utils/animations/payout-awards'
 import { emitSfx } from '@/sfx/bus'
+import { useMotionStore } from '@/stores/motion'
 import type { Motion, MotionHandle } from '@/utils/motion/types'
 import type { PayoutAward } from './payout'
 
@@ -34,22 +42,20 @@ const { awards, is_dealt } = defineProps<PayoutAwardStackProps>()
 defineExpose({ deal, cash, cancel, rise })
 
 const { t } = useI18n()
+const motion_store = useMotionStore()
 
 const section = useTemplateRef<HTMLElement>('section')
 const cards = useTemplateRef<HTMLElement[]>('cards')
 
-const arrived = ref(0)
+const order = ref<string[]>(is_dealt ? awards.map(({ key }) => key).reverse() : [])
+const busy = ref(false)
 const cashing = ref(false)
 
 let handles: MotionHandle[] = []
+let epoch = 0
 let rising: MotionHandle | undefined
 
-const front_index = computed(() => {
-  if (cashing.value) return -1
-  if (is_dealt) return awards.length - 1
-
-  return arrived.value - 1
-})
+const front_key = computed(() => (cashing.value ? undefined : order.value[0]))
 
 onMounted(() => {
   if (!is_dealt && section.value) lowerStack(section.value)
@@ -57,12 +63,43 @@ onMounted(() => {
 
 onBeforeUnmount(() => rising?.cancel())
 
+onBeforeUnmount(cancel)
+
 function run(motions: MotionHandle[]) {
   handles = motions
 
-  const finished = motions.map(({ done }) => done)
+  return drain()
+}
 
-  return Promise.all(finished).then(() => undefined)
+function drain(): Promise<void> {
+  const finished = handles.map(({ done }) => done)
+
+  return Promise.all(finished).then(() => (handles.length > finished.length ? drain() : undefined))
+}
+
+function depthOf(key: string) {
+  return order.value.indexOf(key)
+}
+
+function domIndexOf(key: string) {
+  return awards.findIndex((award) => award.key === key)
+}
+
+function poseOf(key: string, stack: AwardStack): AwardPose {
+  const index = domIndexOf(key)
+  const depth = depthOf(key)
+
+  return stackPose(index, depth, stack)
+}
+
+function zIndexOf(key: string) {
+  const depth = depthOf(key)
+
+  return depth < 0 ? 0 : awards.length - depth
+}
+
+function isTappable(key: string) {
+  return !cashing.value && !busy.value && depthOf(key) > 0
 }
 
 function measure(els: HTMLElement[]): AwardStack {
@@ -89,13 +126,106 @@ function play(build: (index: number, stack: AwardStack) => Motion) {
 }
 
 function deal() {
-  arrived.value = 0
+  order.value = []
 
-  const motions = play((index, stack) => dealAward(index, stack, () => emitDealSfx(index)))
+  const motions = play((index, stack) => dealAward(index, stack, () => arrive(index)))
 
-  motions.forEach(({ mark }, index) => mark('arrive').then(() => (arrived.value = index + 1)))
+  return run(motions).then(() => {
+    if (!cashing.value) release()
+  })
+}
 
-  return run(motions)
+function arrive(index: number) {
+  const key = awards[index]!.key
+
+  order.value = [key, ...order.value]
+  emitDealSfx(index)
+  settleOrder(pushBackAward, key)
+}
+
+function settleOrder(build: (pose: AwardPose) => Motion, skip?: string) {
+  const els = cards.value ?? []
+  const stack = measure(els)
+  const keys = order.value.filter((key) => key !== skip)
+
+  for (const key of keys) {
+    const pose = poseOf(key, stack)
+    const handle = build(pose)(els[domIndexOf(key)]!)
+
+    handles.push(handle)
+  }
+}
+
+function placeOrder() {
+  const els = cards.value ?? []
+  const stack = measure(els)
+
+  for (const key of order.value) {
+    const index = domIndexOf(key)
+    const pose = poseOf(key, stack)
+
+    placeAward(els[index]!, pose)
+  }
+}
+
+function release() {
+  const els = cards.value ?? []
+  const stack = measure(els)
+
+  for (const key of order.value) {
+    const index = domIndexOf(key)
+    const pose = poseOf(key, stack)
+
+    releaseAward(els[index]!, pose)
+  }
+}
+
+function reorder(key: string) {
+  order.value = [key, ...order.value.filter((other) => other !== key)]
+}
+
+function tap(key: string) {
+  if (!isTappable(key)) return
+
+  if (motion_store.prefers_reduced_motion) {
+    reorder(key)
+    placeOrder()
+    release()
+    return
+  }
+
+  lift(key)
+}
+
+function lift(key: string) {
+  const el = cards.value![domIndexOf(key)]!
+  const ticket = epoch
+  const handle = liftAward(el.offsetWidth)(el)
+
+  busy.value = true
+  handles.push(handle)
+  handle.done.then(() => land(key, ticket))
+}
+
+function land(key: string, ticket: number) {
+  if (ticket !== epoch) return
+
+  reorder(key)
+
+  const from = handles.length
+
+  settleOrder(swapAward)
+
+  const finished = handles.slice(from).map(({ done }) => done)
+
+  Promise.all(finished).then(() => rest(ticket))
+}
+
+function rest(ticket: number) {
+  if (ticket !== epoch) return
+
+  busy.value = false
+  release()
 }
 
 function emitDealSfx(index: number) {
@@ -107,9 +237,23 @@ function emitDealSfx(index: number) {
 function cash() {
   cashing.value = true
 
-  const motions = play(cashAward)
+  completeOrder()
+  placeOrder()
+
+  const motions = play((index, stack) => {
+    const { key } = awards[index]!
+    const depth = depthOf(key)
+
+    return cashAward(index, depth, stack)
+  })
 
   return run(motions)
+}
+
+function completeOrder() {
+  const missing = awards.map(({ key }) => key).filter((key) => depthOf(key) < 0)
+
+  order.value = [...missing.reverse(), ...order.value]
 }
 
 function restingStyle(index: number) {
@@ -119,6 +263,9 @@ function restingStyle(index: number) {
 }
 
 function cancel() {
+  epoch++
+  busy.value = false
+
   for (const handle of handles) handle.cancel()
 
   handles = []
@@ -136,20 +283,24 @@ function rise() {
     data-testid="session-payout__awards"
     class="flex flex-col items-center [--cw:var(--card-w-full)] [--peek:calc(var(--spacing)*5)]"
   >
-    <div
+    <button
       v-for="(award, index) in awards"
       :key="award.key"
       ref="cards"
+      type="button"
       :data-testid="`session-payout__award-${award.key}`"
-      class="origin-top not-first:-mt-[calc(var(--cw)*8/7-var(--peek))]"
-      :class="{ 'opacity-0': !is_dealt }"
-      :style="{ zIndex: index }"
+      :aria-label="t(award.label_key)"
+      :disabled="depthOf(award.key) < 0"
+      class="block origin-top not-first:-mt-[calc(var(--cw)*8/7-var(--peek))]"
+      :class="{ 'opacity-0': !is_dealt, 'cursor-pointer': isTappable(award.key) }"
+      :style="{ zIndex: zIndexOf(award.key) }"
+      @click="tap(award.key)"
     >
       <payout-card-paperclips
         v-if="award.key === 'base'"
         :amount="award.amount"
         :label="t(award.label_key)"
-        :front="front_index === index"
+        :front="front_key === award.key"
         class="origin-top"
         :style="restingStyle(index)"
       />
@@ -157,10 +308,10 @@ function rise() {
         v-else
         :level="award.amount"
         :label="t(award.label_key)"
-        :front="front_index === index"
+        :front="front_key === award.key"
         class="origin-top"
         :style="restingStyle(index)"
       />
-    </div>
+    </button>
   </section>
 </template>
