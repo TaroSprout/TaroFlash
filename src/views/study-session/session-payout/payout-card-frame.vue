@@ -35,7 +35,7 @@ function sparkStyle({ size, delay }: (typeof SPARKS)[number]) {
     role="img"
     :aria-label="label"
     :data-live="live"
-    class="payout-card relative block aspect-7/8 w-(--cw) [--card-margin:calc(var(--cw)*0.13)] [--card-radius:clamp(14px,calc(var(--cw)*0.22),70px)]"
+    class="payout-card relative block aspect-card w-(--cw) [--card-margin:calc(var(--cw)*0.13)] [--card-radius:clamp(14px,calc(var(--cw)*0.22),70px)]"
   >
     <div
       data-testid="payout-card__face"

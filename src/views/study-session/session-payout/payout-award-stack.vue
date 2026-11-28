@@ -57,7 +57,7 @@ function cancel() {
   <section
     v-if="awards.length > 0"
     data-testid="session-payout__awards"
-    class="flex flex-col items-center [--cw:calc(var(--spacing)*44)] [--peek:calc(var(--spacing)*5)]"
+    class="flex flex-col items-center [--cw:var(--card-w-full)] [--peek:calc(var(--spacing)*5)]"
   >
     <div
       v-for="(award, index) in awards"
