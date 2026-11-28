@@ -113,7 +113,7 @@ vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
   useStudyRewards: () => ({
     passed: vi.fn(),
     restore: vi.fn(),
-    finish: vi.fn(),
+    snapshot: vi.fn(() => ({ close_call_card_ids: [] })),
     earnings: ref(null)
   })
 }))

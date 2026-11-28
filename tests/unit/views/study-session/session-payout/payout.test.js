@@ -4,7 +4,6 @@ import {
   balanceAfter,
   balanceBefore,
   balanceSettled,
-  bonusLevel,
   buildAwards,
   dealSfx,
   ratingOf,
@@ -80,31 +79,30 @@ describe('payout / buildAwards', () => {
     expect(buildAwards(null)).toEqual([])
   })
 
-  test('returns base then bonus when both are positive', () => {
-    const awards = buildAwards({ base: 3, bonus: 2, balance: 50 })
+  test('returns one award summing the pass clips, close calls, and hot streaks', () => {
+    const awards = buildAwards({ pass_clips: 3, close_calls: 2, hot_streaks: 1, balance: 50 })
 
-    expect(awards.map((a) => [a.key, a.amount])).toEqual([
-      ['base', 3],
-      ['bonus', 2]
-    ])
+    expect(awards.map((a) => [a.key, a.amount])).toEqual([['base', 6]])
   })
 
-  test('omits the base award when base is 0', () => {
-    expect(buildAwards({ base: 0, bonus: 2, balance: 50 }).map((a) => a.key)).toEqual(['bonus'])
+  test.each([
+    [{ pass_clips: 3, close_calls: 0, hot_streaks: 0 }, 3],
+    [{ pass_clips: 0, close_calls: 2, hot_streaks: 0 }, 2],
+    [{ pass_clips: 0, close_calls: 0, hot_streaks: 4 }, 4]
+  ])('keeps the award when only one count is positive: %o', (counts, amount) => {
+    expect(buildAwards({ ...counts, balance: 50 }).map((a) => a.amount)).toEqual([amount])
   })
 
-  test('omits the bonus award when bonus is 0', () => {
-    expect(buildAwards({ base: 3, bonus: 0, balance: 50 }).map((a) => a.key)).toEqual(['base'])
-  })
-
-  test('returns no awards when both are 0', () => {
-    expect(buildAwards({ base: 0, bonus: 0, balance: 50 })).toEqual([])
+  test('returns no awards when every count is 0', () => {
+    expect(buildAwards({ pass_clips: 0, close_calls: 0, hot_streaks: 0, balance: 50 })).toEqual([])
   })
 })
 
 describe('payout / totals', () => {
   test('totalEarned sums the award amounts', () => {
-    expect(totalEarned(buildAwards({ base: 3, bonus: 2, balance: 0 }))).toBe(5)
+    expect(
+      totalEarned(buildAwards({ pass_clips: 3, close_calls: 1, hot_streaks: 1, balance: 0 }))
+    ).toBe(5)
   })
 
   test('totalEarned is 0 with no awards', () => {
@@ -112,33 +110,35 @@ describe('payout / totals', () => {
   })
 
   test('balanceAfter is the earnings balance', () => {
-    expect(balanceAfter({ base: 3, bonus: 2, balance: 50 })).toBe(50)
+    expect(balanceAfter({ pass_clips: 3, close_calls: 1, hot_streaks: 1, balance: 50 })).toBe(50)
   })
 
   test('balanceAfter is 0 when earnings is null', () => {
     expect(balanceAfter(null)).toBe(0)
   })
 
-  test('balanceBefore is the balance minus base and bonus', () => {
-    const earnings = { base: 3, bonus: 2, balance: 50 }
+  test('balanceBefore is the balance minus the summed award', () => {
+    const earnings = { pass_clips: 3, close_calls: 1, hot_streaks: 1, balance: 50 }
 
     expect(balanceBefore(earnings, buildAwards(earnings))).toBe(45)
   })
 
   test('balanceBefore equals the balance when there are no awards', () => {
-    const earnings = { base: 0, bonus: 0, balance: 50 }
+    const earnings = { pass_clips: 0, close_calls: 0, hot_streaks: 0, balance: 50 }
 
     expect(balanceBefore(earnings, buildAwards(earnings))).toBe(50)
   })
 
   test('balanceBefore never goes below 0 when the awards exceed the balance', () => {
-    const earnings = { base: 3, bonus: 2, balance: 2, settled: true }
+    const earnings = { pass_clips: 3, close_calls: 1, hot_streaks: 1, balance: 2, settled: true }
 
     expect(balanceBefore(earnings, buildAwards(earnings))).toBe(0)
   })
 
   test.each([true, false])('balanceSettled follows earnings.settled of %s', (settled) => {
-    expect(balanceSettled({ base: 1, bonus: 0, balance: 5, settled })).toBe(settled)
+    expect(
+      balanceSettled({ pass_clips: 1, close_calls: 0, hot_streaks: 0, balance: 5, settled })
+    ).toBe(settled)
   })
 
   test('balanceSettled is false when earnings is null', () => {
@@ -164,20 +164,5 @@ describe('payout / dealSfx', () => {
   test('clamps at the top rung', () => {
     expect(dealSfx(5)).toBe('payout.deal-5')
     expect(dealSfx(9)).toBe('payout.deal-5')
-  })
-})
-
-describe('payout / bonusLevel', () => {
-  test.each([
-    [0, 1],
-    [-4, 1],
-    [1, 1],
-    [2, 2],
-    [2.4, 2],
-    [2.6, 3],
-    [3, 3],
-    [7, 3]
-  ])('maps a bonus of %s to level %s', (amount, level) => {
-    expect(bonusLevel(amount)).toBe(level)
   })
 })

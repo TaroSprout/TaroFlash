@@ -1,150 +1,136 @@
-import { computed, ref, shallowRef, toValue, type MaybeRefOrGetter } from 'vue'
+import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { Rating, type Grade } from 'ts-fsrs'
-import { cardPassed, occasion, sessionCompletionBonus } from '@shared/rewards'
+import {
+  closeCall,
+  hotStreak,
+  occasion,
+  passClip,
+  type Reward,
+  type RewardKey
+} from '@shared/rewards'
 import { useCapabilities } from '@/api/capabilities'
 import { useRewardStore } from '@/stores/rewards'
+import { usePassClips } from './use-pass-clips'
+import { useCloseCalls } from './use-close-calls'
+import { useHotStreak } from './use-hot-streak'
+import { readPersistedRewards, type PersistedRewards } from '@/composables/study-session'
 import type { CardReviewResult } from '@type/study-session'
 
 export type StudyEarnings = {
-  base: number
-  bonus: number
+  pass_clips: number
+  close_calls: number
+  hot_streaks: number
   balance: number
   settled: boolean
-}
-
-type StudyPass = {
-  card_id: number
-  card: Card
 }
 
 type RestoredSession = {
   cards: readonly Card[]
   results: readonly CardReviewResult[]
-  completed: boolean
+  rewards?: PersistedRewards
 }
 
 type StudyRewardsOptions = {
   session_id: MaybeRefOrGetter<string>
-  cards: MaybeRefOrGetter<readonly Card[]>
+  retrievabilityOf: (card: Card) => number | undefined
 }
 
-const PASSES_PER_CLIP = 5
-const MIN_DIFFICULTY = 1
-const MID_LEVEL_DIFFICULTY = 4
-const TOP_LEVEL_DIFFICULTY = 7
+function knownResults(
+  cards: readonly Card[],
+  results: readonly CardReviewResult[]
+): CardReviewResult[] {
+  const card_ids = cards.map(({ id }) => id)
+  const known = new Set(card_ids)
 
-function bonusLevel(difficulties: readonly number[]): number {
-  if (difficulties.length === 0) return 0
-
-  const total = difficulties.reduce(
-    (sum, difficulty) => sum + Math.max(difficulty, MIN_DIFFICULTY),
-    0
-  )
-  const average = total / difficulties.length
-
-  if (average < MID_LEVEL_DIFFICULTY) return 1
-  if (average < TOP_LEVEL_DIFFICULTY) return 2
-
-  return 3
+  return results.filter((result) => known.has(result.card_id))
 }
 
-function clipCounts(pass_count: number): number[] {
-  const clips = Math.floor(pass_count / PASSES_PER_CLIP)
+function restoreSources({ cards, results, rewards }: RestoredSession) {
+  const saved = readPersistedRewards(rewards)
+  const known = knownResults(cards, results)
+  const passing = known.filter((result) => result.passed)
+  const passing_ids = passing.map(({ card_id }) => card_id)
 
-  return Array.from({ length: clips }, (_, clip) => (clip + 1) * PASSES_PER_CLIP)
+  return {
+    saved,
+    results: known,
+    pass_card_ids: saved.pass_card_ids ?? passing_ids,
+    close_call_card_ids: saved.close_call_card_ids ?? []
+  }
 }
 
-function passOf(card: Card): StudyPass {
-  return { card_id: card.id, card }
-}
-
-function passDifficulty(pass: StudyPass, live_by_id: ReadonlyMap<number, Card>): number {
-  const card = live_by_id.get(pass.card_id) ?? pass.card
-
-  return card.review?.difficulty ?? MIN_DIFFICULTY
-}
-
-function restoredPasses(cards: readonly Card[], results: readonly CardReviewResult[]): StudyPass[] {
-  const passing = results.filter((result) => result.passed)
-  const passed_ids = passing.map(({ card_id }) => card_id)
-  const passed = new Set(passed_ids)
-
-  return cards.filter(({ id }) => passed.has(id)).map(passOf)
-}
-
-export function useStudyRewards({ session_id, cards }: StudyRewardsOptions) {
+export function useStudyRewards({ session_id, retrievabilityOf }: StudyRewardsOptions) {
   const rewards = useRewardStore()
   const { isLive } = useCapabilities()
-
-  const passes = shallowRef<StudyPass[]>([])
-  const bonus = ref(0)
+  const pass_clips = usePassClips(session_id)
+  const close_calls = useCloseCalls(retrievabilityOf)
+  const hot_streak = useHotStreak(session_id)
 
   const earnings = computed<StudyEarnings | null>(() => {
     const balance = rewards.balance
 
     if (balance === undefined) return null
 
-    const base = Math.floor(passes.value.length / PASSES_PER_CLIP)
-
-    return { base, bonus: bonus.value, balance, settled: rewards.settled }
+    return {
+      pass_clips: pass_clips.earned.value,
+      close_calls: close_calls.earned.value,
+      hot_streaks: hot_streak.earned.value,
+      balance,
+      settled: rewards.settled
+    }
   })
 
   function live(): boolean {
     return isLive('session_rewards', false)
   }
 
-  function awardPassClip(count: number, recover = false): void {
+  function pay(reward: Reward<RewardKey>, recover: boolean, ...moment: (string | number)[]) {
     const session = toValue(session_id)
-    const id = occasion('session', session, 'passes', count)
+    const id = occasion('session', session, ...moment)
 
-    rewards.award(cardPassed, id, cardPassed.amount, { recover })
+    rewards.award(reward, id, reward.amount, { recover })
   }
 
   function passed(card: Card, grade: Grade): void {
-    if (grade === Rating.Again) return
-    if (passes.value.some(({ card_id }) => card_id === card.id)) return
+    if (grade === Rating.Again) return hot_streak.reset()
+    if (pass_clips.has(card.id)) return
 
-    const pass = passOf(card)
-
-    passes.value = [...passes.value, pass]
-
-    const count = passes.value.length
-
-    if (live() && count % PASSES_PER_CLIP === 0) awardPassClip(count)
-  }
-
-  function awardBonus(recover: boolean): void {
-    const live_cards = toValue(cards)
-    const live_entries = live_cards.map((card): [number, Card] => [card.id, card])
-    const live_by_id = new Map(live_entries)
-    const difficulties = passes.value.map((pass) => passDifficulty(pass, live_by_id))
-
-    bonus.value = bonusLevel(difficulties)
-
-    if (bonus.value <= 0) return
-
-    const session = toValue(session_id)
-    const id = occasion('session', session)
-
-    rewards.award(sessionCompletionBonus, id, bonus.value, { recover })
-  }
-
-  function restore({ cards, results, completed }: RestoredSession): void {
-    passes.value = restoredPasses(cards, results)
-    bonus.value = 0
+    const close_call_ordinal = close_calls.record(card)
+    const pass_clip_count = pass_clips.record(card.id)
+    const hot_streak_paid = hot_streak.extend()
 
     if (!live()) return
 
-    for (const count of clipCounts(passes.value.length)) awardPassClip(count, true)
-
-    if (completed) awardBonus(true)
+    if (pass_clip_count !== undefined) pay(passClip, false, 'passes', pass_clip_count)
+    if (close_call_ordinal !== undefined) pay(closeCall, false, 'close-call', close_call_ordinal)
+    if (hot_streak_paid) pay(hotStreak, false, 'hot-streak')
   }
 
-  function finish(): void {
-    if (!live()) return
-
-    awardBonus(false)
+  function recoverAwards(): void {
+    for (const count of pass_clips.thresholds.value) pay(passClip, true, 'passes', count)
+    for (let ordinal = 1; ordinal <= close_calls.earned.value; ordinal++) {
+      pay(closeCall, true, 'close-call', ordinal)
+    }
+    if (hot_streak.earned.value > 0) pay(hotStreak, true, 'hot-streak')
   }
 
-  return { earnings, passed, restore, finish }
+  function restore(session: RestoredSession): void {
+    const sources = restoreSources(session)
+
+    pass_clips.restore(sources.pass_card_ids)
+    close_calls.restore(sources.close_call_card_ids)
+    hot_streak.restore(sources.results, sources.saved)
+
+    if (live()) recoverAwards()
+  }
+
+  function snapshot(): Required<PersistedRewards> {
+    return {
+      pass_card_ids: pass_clips.snapshot(),
+      close_call_card_ids: close_calls.snapshot(),
+      ...hot_streak.snapshot()
+    }
+  }
+
+  return { earnings, passed, restore, snapshot }
 }

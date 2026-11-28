@@ -15,7 +15,7 @@ vi.mock('@/api/rewards/db', () => ({ awardPaperclips: awardPaperclipsMock }))
 
 import { useAwardPaperclipsMutation } from '@/api/rewards/mutations/award'
 
-const awards = [{ key: 'study.card_passed', occasion: 'session:s1:passes:5', amount: 1 }]
+const awards = [{ key: 'study.pass_clip', occasion: 'session:s1:passes:5', amount: 1 }]
 const vars = { member_id: 'm1', awards }
 
 const synced = vi.fn()

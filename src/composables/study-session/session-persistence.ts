@@ -3,12 +3,20 @@ import type { CardReviewResult } from '@type/study-session'
 
 const STORAGE_KEY = 'study-session'
 
+export type PersistedRewards = {
+  pass_card_ids?: number[]
+  close_call_card_ids?: number[]
+  hot_streak_run?: number
+  hot_streak_paid?: boolean
+}
+
 export type PersistedSession = {
   session_id: string
   deck_ids: number[]
   card_ids: number[]
   results: CardReviewResult[]
   completed: boolean
+  rewards?: PersistedRewards
 }
 
 /**
@@ -33,6 +41,26 @@ function isValidSnapshot(value: unknown): value is PersistedSession {
     Array.isArray(snapshot.results) &&
     typeof snapshot.completed === 'boolean'
   )
+}
+
+function idList(value: unknown): number[] | undefined {
+  if (!Array.isArray(value)) return undefined
+
+  return value.every((id) => typeof id === 'number') ? value : undefined
+}
+
+export function readPersistedRewards(value: unknown): PersistedRewards {
+  if (!value || typeof value !== 'object') return {}
+
+  const slice = value as Record<string, unknown>
+  const { hot_streak_run, hot_streak_paid } = slice
+
+  return {
+    pass_card_ids: idList(slice.pass_card_ids),
+    close_call_card_ids: idList(slice.close_call_card_ids),
+    hot_streak_run: typeof hot_streak_run === 'number' ? hot_streak_run : undefined,
+    hot_streak_paid: typeof hot_streak_paid === 'boolean' ? hot_streak_paid : undefined
+  }
 }
 
 /**

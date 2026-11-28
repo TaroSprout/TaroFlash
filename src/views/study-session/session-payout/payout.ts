@@ -10,7 +10,7 @@ export type RatingSegment = {
 }
 
 export type PayoutAward = {
-  key: 'base' | 'bonus'
+  key: 'base'
   amount: number
 }
 
@@ -20,8 +20,6 @@ const SEGMENTS = [
   { key: 'good', rating: Rating.Good },
   { key: 'easy', rating: Rating.Easy }
 ] as const
-
-const BONUS_LEVELS = 3
 
 const DEAL_SFX = [
   'payout.deal-1',
@@ -45,10 +43,8 @@ export function ratingSegments(results: CardReviewResult[]): RatingSegment[] {
 export function buildAwards(earnings: StudyEarnings | null): PayoutAward[] {
   if (!earnings) return []
 
-  const awards: PayoutAward[] = [
-    { key: 'base', amount: earnings.base },
-    { key: 'bonus', amount: earnings.bonus }
-  ]
+  const amount = earnings.pass_clips + earnings.close_calls + earnings.hot_streaks
+  const awards: PayoutAward[] = [{ key: 'base', amount }]
 
   return awards.filter((award) => award.amount > 0)
 }
@@ -67,13 +63,6 @@ export function balanceSettled(earnings: StudyEarnings | null) {
 
 export function balanceBefore(earnings: StudyEarnings | null, awards: PayoutAward[]) {
   return Math.max(0, balanceAfter(earnings) - totalEarned(awards))
-}
-
-export function bonusLevel(amount: number) {
-  const rounded = Math.round(amount)
-  const floored = Math.max(rounded, 1)
-
-  return Math.min(floored, BONUS_LEVELS)
 }
 
 export function dealSfx(step: number): SfxRole {
