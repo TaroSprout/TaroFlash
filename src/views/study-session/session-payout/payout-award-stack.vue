@@ -147,8 +147,9 @@ function settleOrder(build: (pose: AwardPose) => Motion, skip?: string) {
   const keys = order.value.filter((key) => key !== skip)
 
   for (const key of keys) {
+    const index = domIndexOf(key)
     const pose = poseOf(key, stack)
-    const handle = build(pose)(els[domIndexOf(key)]!)
+    const handle = build(pose)(els[index]!)
 
     handles.push(handle)
   }
