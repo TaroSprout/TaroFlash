@@ -7,6 +7,7 @@ import { PiniaColada, PiniaColadaQueryHooksPlugin } from '@pinia/colada'
 import { i18n } from '@/i18n'
 import { vSfx } from '@/sfx/directive'
 import { sessionEvents, setSignedInDestination, useSessionStore } from '@/stores/session'
+import { useMotionStore } from '@/stores/motion'
 import { clearPersistedSession } from '@/composables/study-session'
 import { consumeReturnDestination } from '@/composables/return-destination'
 import { useTracking } from '@/composables/tracking'
@@ -75,6 +76,8 @@ sessionEvents.newAccount.on(trackSignupCompleted)
 setSignedInDestination(consumeReturnDestination)
 
 app.directive('sfx', vSfx)
+
+useMotionStore(pinia).load()
 
 app.mount('#app')
 

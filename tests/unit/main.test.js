@@ -8,4 +8,12 @@ describe('main.ts boot', () => {
   test('never references the retired startup animation warm-up', () => {
     expect(SOURCE).not.toMatch(/warmupAnimations|animations\/warmup/)
   })
+
+  test('loads the motion store before the app mounts, so first-render tweens see its eases and time scale', () => {
+    const load_at = SOURCE.indexOf('useMotionStore(pinia).load()')
+    const mount_at = SOURCE.indexOf("app.mount('#app')")
+
+    expect(load_at).toBeGreaterThan(-1)
+    expect(load_at).toBeLessThan(mount_at)
+  })
 })
