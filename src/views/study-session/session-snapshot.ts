@@ -4,7 +4,6 @@ import {
   type PersistedEntry,
   type PersistedSession
 } from '@/composables/study-session'
-import { queuedEntries } from './session-progress'
 import type { RestoreInput, ReviewEntry, SessionRecord } from './session-record'
 
 export function snapshotOf(record: SessionRecord): PersistedSession {
@@ -13,7 +12,7 @@ export function snapshotOf(record: SessionRecord): PersistedSession {
     session_id: record.session_id,
     deck_ids: record.deck_ids,
     queue: record.queue,
-    entries: queuedEntries(record),
+    entries: record.entries,
     sides: {},
     closed: false,
     completed: record.phase === 'summary'
@@ -42,10 +41,11 @@ function restoredEntry(
   content: ReadonlyMap<number, Card>,
   now: Date
 ): ReviewEntry {
-  if (entry.save !== 'saved') return entry
-
   const fetched = content.get(entry.card_id)
-  const review = fetched?.review ?? (createEmptyCard(now) as Review)
+
+  if (entry.save !== 'saved' || !fetched) return entry
+
+  const review = fetched.review ?? (createEmptyCard(now) as Review)
 
   return { ...entry, review }
 }

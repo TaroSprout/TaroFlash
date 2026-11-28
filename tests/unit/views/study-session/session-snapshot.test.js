@@ -20,7 +20,7 @@ function record(overrides = {}) {
 }
 
 describe('snapshotOf', () => {
-  test('writes a v2 snapshot of the identity, the queue and every in-queue entry', () => {
+  test('writes a v2 snapshot of the identity, the queue and every entry, dropped cards included', () => {
     const entries = [entry(1, 'saved'), entry(2, 'pending'), entry(3, 'failed'), entry(9, 'saved')]
 
     expect(snapshotOf(record({ entries }))).toEqual({
@@ -28,7 +28,7 @@ describe('snapshotOf', () => {
       session_id: 's1',
       deck_ids: [1, 2],
       queue: [1, 2, 3],
-      entries: [entry(1, 'saved'), entry(2, 'pending'), entry(3, 'failed')],
+      entries,
       sides: {},
       closed: false,
       completed: false
@@ -101,6 +101,17 @@ describe('restoreInputOf', () => {
 
     expect(restored.review.reps).toBe(0)
   })
+
+  test.each(['saved', 'pending', 'failed'])(
+    'keeps a %s entry whose card was not fetched, with its own review',
+    (save) => {
+      const entries = [entry(3, save, { difficulty: 6 })]
+      const input = restoreInputOf(snapshot({ entries }), content, NOW)
+
+      expect(input.queue).not.toContain(3)
+      expect(input.entries).toEqual([entry(3, save, { difficulty: 6 })])
+    }
+  )
 
   test('round-trips a live record through its snapshot', () => {
     const live = record({ entries: [entry(1, 'saved', { difficulty: 4 })] })

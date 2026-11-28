@@ -107,6 +107,16 @@ describe('restore', () => {
 
     expect(restore(input).effects).toEqual([clip(5, true)])
   })
+
+  test('counts the passes and bonus of reviewed cards no longer in the queue', () => {
+    const entries = [...passingEntries(4), entry(5, 'saved', { difficulty: 20 })]
+    const input = { ...SESSION, queue: [1, 2], entries, completed: true, rolls: [] }
+
+    const restored = restore(input)
+
+    expect(restored.record.entries).toHaveLength(5)
+    expect(restored.effects).toEqual([clip(5, true), bonus(2, true), FLUSH])
+  })
 })
 
 describe('start', () => {

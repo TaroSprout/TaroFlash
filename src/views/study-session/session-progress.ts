@@ -72,10 +72,6 @@ export function resultsOf(record: SessionRecord): CardReviewResult[] {
   return record.entries.map((entry) => entry.result)
 }
 
-export function queuedEntries(record: SessionRecord): ReviewEntry[] {
-  return record.entries.filter((entry) => record.queue.includes(entry.card_id))
-}
-
 export function passesOf(record: SessionRecord): ReviewEntry[] {
   return record.entries.filter((entry) => entry.result.passed)
 }
