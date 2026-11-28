@@ -47,7 +47,7 @@ const balance_before = computed(() => balanceBefore(live_earnings.value, awards.
 const balance_settled = computed(() => balanceSettled(live_earnings.value))
 const has_awards = computed(() => awards.value.length > 0)
 
-const { is_dealt, start, cashOut } = usePayoutFlow({
+const { stage, is_dealt, start, cashOut } = usePayoutFlow({
   award_count: () => awards.value.length,
   deal: () => stack.value?.deal() ?? Promise.resolve(),
   cash: () => stack.value?.cash() ?? Promise.resolve(),
@@ -69,6 +69,7 @@ onMounted(start)
         :correct="summary.groups.correct.length"
         :total="summary.total"
         :new_count="summary.groups.new.length"
+        :stage="stage"
         @open-stats="emit('open-stats')"
       />
 
