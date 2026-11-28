@@ -1,7 +1,7 @@
 import '@/styles/main.css'
 
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount, shallowMount } from '@vue/test-utils'
+import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -37,21 +37,30 @@ const UiButtonStub = defineComponent({
 })
 
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
+import DialogCardHeader from '@/components/layout-kit/dialog-card/dialog-card-header.vue'
+import DialogCardToolbar from '@/components/layout-kit/dialog-card/dialog-card-toolbar.vue'
+import { useDialogCardViewport } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 import { useThemeStatusBarText } from '@/composables/ui/theme-status-bar-text'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
-import { slotStub } from '@tests/helpers/slot-stub'
 
 const placement = ref('center')
+
+const ViewportProbe = defineComponent({
+  setup() {
+    const viewport = useDialogCardViewport()
+    return () => h('div', { 'data-testid': 'viewport-probe' }, viewport.value)
+  }
+})
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountCard(props = {}, slots = {}, { dismiss, attach = false } = {}) {
-  return shallowMount(DialogCard, {
+  return mount(DialogCard, {
     props,
     slots,
     ...(attach ? { attachTo: document.body } : {}),
     global: {
-      stubs: { UiButton: UiButtonStub, DialogCardHeader: false },
+      stubs: { UiButton: UiButtonStub },
       provide: {
         [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ placement, ...(dismiss ? { dismiss } : {}) })
       }
@@ -73,7 +82,7 @@ function mountCardInsideStation(ambient_station, props = {}) {
   // component under test.
   return mount(Parent, {
     global: {
-      stubs: { UiButton: UiButtonStub, DialogCardHeader: false },
+      stubs: { UiButton: UiButtonStub },
       provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
     }
   })
@@ -88,38 +97,114 @@ beforeEach(() => {
 
 describe('DialogCard', () => {
   describe('viewport', () => {
-    test('default slot receives "mobile" when the layer resolved to a sheet', () => {
+    test('descendants read "mobile" when the layer resolved to a sheet', () => {
       placement.value = 'sheet'
-      const wrapper = mountCard(
-        {},
-        { default: slotStub('slot-viewport', (props) => props.viewport) }
-      )
-      expect(wrapper.find('[data-testid="slot-viewport"]').text()).toBe('mobile')
+      const wrapper = mountCard({}, { default: () => h(ViewportProbe) })
+      expect(wrapper.find('[data-testid="viewport-probe"]').text()).toBe('mobile')
     })
 
-    test.each(['center', 'anchored'])(
-      'default slot receives "desktop" for a %s placement',
-      (value) => {
-        placement.value = value
-        const wrapper = mountCard(
-          {},
-          { default: slotStub('slot-viewport', (props) => props.viewport) }
-        )
-        expect(wrapper.find('[data-testid="slot-viewport"]').text()).toBe('desktop')
-      }
-    )
+    test.each(['center', 'anchored'])('descendants read "desktop" for a %s placement', (value) => {
+      placement.value = value
+      const wrapper = mountCard({}, { default: () => h(ViewportProbe) })
+      expect(wrapper.find('[data-testid="viewport-probe"]').text()).toBe('desktop')
+    })
 
     test('the viewport follows the placement when the layer flips at the sheet point', async () => {
-      const wrapper = mountCard(
-        {},
-        { default: slotStub('slot-viewport', (props) => props.viewport) }
-      )
-      expect(wrapper.find('[data-testid="slot-viewport"]').text()).toBe('desktop')
+      const wrapper = mountCard({}, { default: () => h(ViewportProbe) })
+      expect(wrapper.find('[data-testid="viewport-probe"]').text()).toBe('desktop')
 
       placement.value = 'sheet'
       await nextTick()
 
-      expect(wrapper.find('[data-testid="slot-viewport"]').text()).toBe('mobile')
+      expect(wrapper.find('[data-testid="viewport-probe"]').text()).toBe('mobile')
+    })
+  })
+
+  describe('chrome rows', () => {
+    test('a plain child defaults to the body row', () => {
+      const wrapper = mountCard(
+        {},
+        { default: () => h('div', { 'data-testid': 'plain-child' }) },
+        { attach: true }
+      )
+
+      expect(
+        getComputedStyle(wrapper.find('[data-testid="plain-child"]').element).gridRowStart
+      ).toBe('2')
+      wrapper.unmount()
+    })
+
+    test('the header sits above the body and the toolbar below it', () => {
+      const wrapper = mountCard(
+        {},
+        {
+          default: () => [
+            h(DialogCardHeader, { title: 'x' }),
+            h('div', { 'data-testid': 'plain-child' }),
+            h(DialogCardToolbar)
+          ]
+        },
+        { attach: true }
+      )
+      const row = (testid) =>
+        getComputedStyle(wrapper.find(`[data-testid="${testid}"]`).element).gridRowStart
+
+      expect(row('dialog-card-header')).toBe('1')
+      expect(row('plain-child')).toBe('2')
+      expect(row('dialog-card__toolbar')).toBe('3')
+      wrapper.unmount()
+    })
+
+    test('a floating child stacks above the body', () => {
+      const wrapper = mountCard(
+        {},
+        { default: () => h('div', { 'data-testid': 'floating-child', 'data-floating': '' }) },
+        { attach: true }
+      )
+
+      expect(getComputedStyle(wrapper.find('[data-testid="floating-child"]').element).zIndex).toBe(
+        '10'
+      )
+      wrapper.unmount()
+    })
+
+    test('the body keeps its bottom padding when there is no toolbar', () => {
+      const wrapper = mountCard({}, {}, { attach: true })
+
+      expect(
+        getComputedStyle(
+          wrapper.find('[data-testid="dialog-card__content"]').element
+        ).getPropertyValue('--dialog-body-pb')
+      ).toBe('')
+      wrapper.unmount()
+    })
+
+    test('a toolbar drops the body bottom padding', () => {
+      const wrapper = mountCard({}, { default: () => h(DialogCardToolbar) }, { attach: true })
+
+      expect(
+        getComputedStyle(
+          wrapper.find('[data-testid="dialog-card__content"]').element
+        ).getPropertyValue('--dialog-body-pb')
+      ).toBe('0px')
+      wrapper.unmount()
+    })
+
+    test('the bottom padding returns when a v-if toolbar toggles away', async () => {
+      const show_toolbar = ref(true)
+      const wrapper = mountCard(
+        {},
+        { default: () => (show_toolbar.value ? h(DialogCardToolbar) : null) },
+        { attach: true }
+      )
+      const content = wrapper.find('[data-testid="dialog-card__content"]').element
+      expect(getComputedStyle(content).getPropertyValue('--dialog-body-pb')).toBe('0px')
+
+      show_toolbar.value = false
+      await nextTick()
+
+      expect(getComputedStyle(content).getPropertyValue('--dialog-body-pb')).toBe('')
+      wrapper.unmount()
     })
   })
 
@@ -181,13 +266,6 @@ describe('DialogCard', () => {
         '--content-grid-max-width: 37rem'
       )
     })
-
-    test('an explicit content_max_width wins over the size default', () => {
-      const wrapper = mountCard({ size: 'sm', content_max_width: '50rem' })
-      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
-        '--content-grid-max-width: 50rem'
-      )
-    })
   })
 
   // ── content_breakout_max_width per size ────────────────────────
@@ -211,13 +289,6 @@ describe('DialogCard', () => {
       const wrapper = mountCard({ size: 'lg' })
       expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-breakout-max-width: 40rem'
-      )
-    })
-
-    test('an explicit content_breakout_max_width wins over the size default', () => {
-      const wrapper = mountCard({ size: 'sm', content_breakout_max_width: '60rem' })
-      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
-        '--content-grid-breakout-max-width: 60rem'
       )
     })
   })
@@ -328,275 +399,6 @@ describe('DialogCard', () => {
     })
   })
 
-  // ── show_close_button ────────────────────────────────────────────────────────
-
-  describe('close button under an app dock lane', () => {
-    let host
-
-    afterEach(() => {
-      host?.unmount()
-      host = undefined
-    })
-
-    test('with a sheet placement the close button stays in the header start slot, not fixed', () => {
-      placement.value = 'sheet'
-      const Parent = defineComponent({
-        setup() {
-          return () =>
-            h(
-              'div',
-              {
-                'data-placement': 'sheet',
-                'data-dock-lane': 'app',
-                style: '--dock-box-end: 20px; --dock-lane-width: 107px'
-              },
-              h(DialogCard)
-            )
-        }
-      })
-      host = mount(Parent, {
-        attachTo: document.body,
-        global: {
-          stubs: { UiButton: UiButtonStub, DialogCardHeader: false },
-          provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ placement }) }
-        }
-      })
-
-      const start = host.find('[data-testid="dialog-card-header__start"]')
-      const close = start.find('[data-testid="dialog-card__close"]')
-
-      expect(close.exists()).toBe(true)
-
-      const positions = []
-      for (let el = close.element; el && el !== start.element; el = el.parentElement) {
-        positions.push(getComputedStyle(el).position)
-      }
-
-      expect(positions).not.toContain('fixed')
-    })
-  })
-
-  describe('show_close_button', () => {
-    test('defaults to true — renders the fallback header close button when a title/no header slot is given', () => {
-      const wrapper = mountCard({ title: 'My Title' })
-      expect(wrapper.find('[data-testid="dialog-card__close"]').exists()).toBe(true)
-    })
-
-    test('renders the fallback header even without a title, as long as show_close_button is true', () => {
-      const wrapper = mountCard()
-      expect(wrapper.find('[data-testid="dialog-card__close"]').exists()).toBe(true)
-    })
-
-    test('suppresses the fallback close button when show_close_button is false', () => {
-      const wrapper = mountCard({ show_close_button: false })
-      expect(wrapper.find('[data-testid="dialog-card__close"]').exists()).toBe(false)
-    })
-
-    test('omits the fallback header entirely when there is no title and show_close_button is false', () => {
-      const wrapper = mountCard({ show_close_button: false })
-      expect(wrapper.findComponent({ name: 'DialogCardHeader' }).exists()).toBe(false)
-    })
-
-    test('clicking the close button routes through the overlay context dismiss, never closes directly', async () => {
-      const dismiss = vi.fn()
-      const wrapper = mountCard({ title: 'x' }, {}, { dismiss })
-      await wrapper.find('[data-testid="dialog-card__close"]').trigger('click')
-      expect(dismiss).toHaveBeenCalledTimes(1)
-      expect(dismiss.mock.calls[0]).toEqual([])
-    })
-
-    test('close_label overrides the default i18n close label', () => {
-      const wrapper = mountCard({ title: 'x', close_label: 'Dismiss' })
-      expect(wrapper.find('[data-testid="dialog-card__close"]').text()).toBe('Dismiss')
-    })
-
-    test('renders the close button as neutral', () => {
-      const wrapper = mountCard({ title: 'x' })
-      const close = wrapper.findComponent(UiButtonStub)
-      expect(close.props('neutral')).toBe(true)
-    })
-
-    test('forwards sfx.close to the close button press channel', () => {
-      const wrapper = mountCard({ title: 'x', sfx: { close: 'ui.press' } })
-      const close = wrapper.findComponent(UiButtonStub)
-      expect(close.props('sfx')).toEqual({ press: 'ui.press' })
-    })
-
-    test('defaults the close button press channel to dialog.close when sfx.close is omitted', () => {
-      const wrapper = mountCard({ title: 'x' })
-      const close = wrapper.findComponent(UiButtonStub)
-      expect(close.props('sfx')).toEqual({ press: 'dialog.close' })
-    })
-  })
-
-  // ── show_header ────────────────────────────────────────────────
-
-  describe('show_header', () => {
-    test('hides the whole header (including the close button) when false', () => {
-      const wrapper = mountCard({ title: 'x', show_header: false })
-      expect(wrapper.findComponent({ name: 'DialogCardHeader' }).exists()).toBe(false)
-      expect(wrapper.find('[data-testid="dialog-card__close"]').exists()).toBe(false)
-    })
-
-    test('renders the header by default (show_header omitted)', () => {
-      const wrapper = mountCard({ title: 'x' })
-      expect(wrapper.findComponent({ name: 'DialogCardHeader' }).exists()).toBe(true)
-    })
-  })
-
-  // ── close_disabled ─────────────────────────────────────────────
-
-  describe('close_disabled', () => {
-    test('disables the built-in close button when true', () => {
-      const wrapper = mountCard({ title: 'x', close_disabled: true })
-      expect(wrapper.find('[data-testid="dialog-card__close"]').attributes('disabled')).toBe('')
-    })
-
-    test('leaves the close button enabled by default', () => {
-      const wrapper = mountCard({ title: 'x' })
-      expect(wrapper.find('[data-testid="dialog-card__close"]').attributes('disabled')).toBe(
-        undefined
-      )
-    })
-  })
-
-  // ── header-start slot ──────────────────────────────────────────
-
-  describe('#header-start slot', () => {
-    test('falls back to the built-in close button when not overridden', () => {
-      const wrapper = mountCard({ title: 'x' })
-      expect(wrapper.find('[data-testid="dialog-card__close"]').exists()).toBe(true)
-    })
-
-    test('a custom #header-start slot replaces the built-in close button', () => {
-      const wrapper = mountCard({ title: 'x' }, { 'header-start': slotStub('custom-header-start') })
-      expect(wrapper.find('[data-testid="custom-header-start"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="dialog-card__close"]').exists()).toBe(false)
-    })
-  })
-
-  // ── header-after slot ────────────────────────────────────────
-
-  describe('#header-after slot', () => {
-    test('renders header-after slot content when provided', () => {
-      const wrapper = mountCard(
-        { title: 'x' },
-        { 'header-after': slotStub('header-after-content') }
-      )
-      expect(wrapper.find('[data-testid="header-after-content"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="dialog-card-header__after"]').exists()).toBe(true)
-    })
-
-    test('omits the after strip entirely when no header-after slot is provided', () => {
-      const wrapper = mountCard({ title: 'x' })
-      expect(wrapper.find('[data-testid="dialog-card-header__after"]').exists()).toBe(false)
-    })
-  })
-
-  // ── header slot override ─────────────────────────────────────────────────────
-
-  describe('#header slot', () => {
-    test('a custom #header slot replaces the built-in fallback header entirely', () => {
-      const wrapper = mountCard({ title: 'x' }, { header: slotStub('custom-header') })
-      expect(wrapper.find('[data-testid="custom-header"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="dialog-card__close"]').exists()).toBe(false)
-    })
-  })
-
-  // ── header-end slot ───────────────────────────────────────────────────────────
-
-  describe('#header-end slot', () => {
-    test('renders header-end slot content when provided', () => {
-      const wrapper = mountCard({ title: 'x' }, { 'header-end': slotStub('header-end-content') })
-      expect(wrapper.find('[data-testid="header-end-content"]').exists()).toBe(true)
-    })
-
-    test('leaves the header end area empty when no header-end slot is provided', () => {
-      const wrapper = mountCard({ title: 'x' })
-      expect(wrapper.find('[data-testid="dialog-card-header__end"]').text()).toBe('')
-    })
-  })
-
-  // ── float_header ───────────────────────────────────────────────
-
-  describe('float_header', () => {
-    test("sits below the content grid's top padding (the safe-area inset on mobile), not at the card's top edge", () => {
-      placement.value = 'sheet'
-      const style = document.createElement('style')
-      // Stands in for a 40px top safe-area inset, which Chromium reports as 0.
-      style.textContent = '[data-testid="dialog-card__content"] { padding-top: 40px !important; }'
-      document.head.append(style)
-      const wrapper = mountCard({ title: 'x', float_header: true }, {}, { attach: true })
-      const card_top = wrapper
-        .find('[data-testid="dialog-card"]')
-        .element.getBoundingClientRect().top
-      const header_top = wrapper
-        .find('[data-testid="dialog-card-header"]')
-        .element.getBoundingClientRect().top
-
-      expect(header_top - card_top).toBe(40)
-      wrapper.unmount()
-      style.remove()
-    })
-
-    test('takes the header out of flow (absolute inset-x-0 top-0 z-10) when true', () => {
-      const wrapper = mountCard({ title: 'x', float_header: true })
-      const classes = wrapper.find('[data-testid="dialog-card-header"]').classes()
-
-      expect(classes).toContain('absolute')
-      expect(classes).toContain('inset-x-0')
-      expect(classes).toContain('top-0')
-      expect(classes).toContain('z-10')
-    })
-
-    test('leaves the header in normal flow by default (no absolute classes)', () => {
-      const wrapper = mountCard({ title: 'x' })
-      const classes = wrapper.find('[data-testid="dialog-card-header"]').classes()
-
-      expect(classes).not.toContain('absolute')
-    })
-  })
-
-  // ── bg_class prop ────────────────────────────────────────────────────────────
-
-  describe('bg_class', () => {
-    test('defaults to bg-surface when omitted', () => {
-      const wrapper = mountCard()
-      const classes = wrapper.find('[data-testid="dialog-card"]').classes()
-
-      expect(classes).toContain('bg-surface')
-    })
-
-    test('a caller value replaces the default outright', () => {
-      const wrapper = mountCard({ bg_class: 'bg-brown-100 dark:bg-grey-800' })
-      const classes = wrapper.find('[data-testid="dialog-card"]').classes()
-
-      expect(classes).toContain('bg-brown-100')
-      expect(classes).not.toContain('bg-brown-200')
-    })
-  })
-
-  // ── dialog_px prop ─────────────────────────────────────────────────────────────
-
-  describe('dialog_px', () => {
-    test('sets the --dialog-px CSS custom property when provided', () => {
-      const wrapper = mountCard({ dialog_px: '3rem' })
-      expect(wrapper.find('[data-testid="dialog-card"]').attributes('style')).toContain(
-        '--dialog-px: 3rem'
-      )
-    })
-
-    test('leaves --dialog-px unset (falls back to the Tailwind arbitrary value) when omitted', () => {
-      const wrapper = mountCard()
-      // `--content-grid-padding: var(--dialog-px)` always contains the
-      // substring "--dialog-px" as a var() reference — assert there's no
-      // actual `--dialog-px:` declaration instead of a bare substring match.
-      expect(wrapper.find('[data-testid="dialog-card"]').attributes('style')).not.toContain(
-        '--dialog-px:'
-      )
-    })
-  })
-
   // ── --content-grid-padding regression ──────────────────────────
   // The `content-grid-px-(--dialog-px)` Tailwind utility never generated a CSS
   // rule for a bare custom-property reference, so padding silently stayed 0.
@@ -605,13 +407,6 @@ describe('DialogCard', () => {
   describe('--content-grid-padding', () => {
     test('sets --content-grid-padding to var(--dialog-px) via inline style', () => {
       const wrapper = mountCard()
-      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
-        '--content-grid-padding: var(--dialog-px)'
-      )
-    })
-
-    test('still sets --content-grid-padding when a custom dialog_px is provided', () => {
-      const wrapper = mountCard({ dialog_px: '3rem' })
       expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-padding: var(--dialog-px)'
       )
@@ -635,28 +430,11 @@ describe('DialogCard', () => {
       expect(style).not.toContain('--content-grid-max-width: 100%')
     })
 
-    test('an explicit content_max_width still wins on mobile', () => {
-      placement.value = 'sheet'
-      const wrapper = mountCard({ content_max_width: '50rem' })
-      const style = wrapper.find('[data-testid="dialog-card__content"]').attributes('style')
-
-      expect(style).toContain('--content-grid-max-width: 50rem')
-      expect(style).not.toContain('--content-grid-max-width: 100%')
-    })
-
     test('resolves to the same size default on desktop as on mobile', () => {
       placement.value = 'center'
       const wrapper = mountCard({ size: 'lg' })
       expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-max-width: 37rem'
-      )
-    })
-
-    test('an explicit content_max_width still wins on desktop', () => {
-      placement.value = 'center'
-      const wrapper = mountCard({ content_max_width: '50rem' })
-      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
-        '--content-grid-max-width: 50rem'
       )
     })
 
@@ -708,51 +486,6 @@ describe('DialogCard', () => {
       expect(classes).toContain('h-full!')
       expect(classes).toContain('w-full!')
       expect(classes).toContain('rounded-none!')
-    })
-  })
-
-  // ── #toolbar slot reacts to being toggled ──────────────────────
-  // `slots.toolbar` is read from plain functions called in the template, not a
-  // computed — useSlots() isn't reactive, so a computed would cache the first
-  // answer and never see a conditionally-rendered #toolbar slot appear.
-
-  describe('#toolbar slot reactivity', () => {
-    test('grid-rows class and --dialog-body-pb flip when a v-if toolbar slot toggles on', async () => {
-      const Parent = defineComponent({
-        setup() {
-          const show_toolbar = ref(false)
-          return { show_toolbar }
-        },
-        render() {
-          return h(
-            DialogCard,
-            { size: 'md' },
-            this.show_toolbar ? { toolbar: () => h('div', 'toolbar') } : {}
-          )
-        }
-      })
-
-      const wrapper = mount(Parent, {
-        global: {
-          stubs: { UiButton: UiButtonStub, DialogCardHeader: false },
-          provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() }
-        }
-      })
-      const card = wrapper.find('[data-testid="dialog-card"]')
-      const content = wrapper.find('[data-testid="dialog-card__content"]')
-
-      expect(content.classes()).toContain('grid-rows-[auto_minmax(0,1fr)]')
-      expect(card.attributes('style')).toContain('--dialog-body-pb: var(--dialog-px)')
-      expect(wrapper.find('[data-testid="dialog-card__toolbar"]').exists()).toBe(false)
-
-      wrapper.vm.show_toolbar = true
-      await wrapper.vm.$nextTick()
-
-      const card_after = wrapper.find('[data-testid="dialog-card"]')
-      const content_after = wrapper.find('[data-testid="dialog-card__content"]')
-      expect(content_after.classes()).toContain('grid-rows-[auto_minmax(0,1fr)_auto]')
-      expect(card_after.attributes('style')).toContain('--dialog-body-pb: 0px')
-      expect(wrapper.find('[data-testid="dialog-card__toolbar"]').exists()).toBe(true)
     })
   })
 })

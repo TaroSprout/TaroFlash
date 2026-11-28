@@ -47,7 +47,12 @@ function mountChangeCardModal({
   return shallowMount(ChangeCardModal, {
     props: { has_existing_card },
     global: {
-      stubs: { DialogCard: false, DialogCardHeader: false },
+      stubs: {
+        DialogCard: false,
+        DialogCardHeader: false,
+        DialogCardClose: false,
+        DialogCardToolbar: false
+      },
       renderStubDefaultSlot: true,
       provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ close, dismiss }) }
     }

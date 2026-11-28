@@ -1,13 +1,26 @@
-import { describe, test, expect } from 'vite-plus/test'
+import { describe, test, expect, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { h } from 'vue'
+import { createTestingPinia } from '@pinia/testing'
+import { h, ref } from 'vue'
 import DialogCardHeader from '@/components/layout-kit/dialog-card/dialog-card-header.vue'
+import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 import { slotStub } from '@tests/helpers/slot-stub'
+import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function mountHeader(props = {}, slots = {}) {
-  return mount(DialogCardHeader, { props, slots })
+function mountHeader(props = {}, slots = {}, { dismiss = vi.fn(), viewport = 'desktop' } = {}) {
+  return mount(DialogCardHeader, {
+    props,
+    slots,
+    global: {
+      plugins: [createTestingPinia({ createSpy: vi.fn })],
+      provide: {
+        [dialogCardViewportKey]: ref(viewport),
+        [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ dismiss })
+      }
+    }
+  })
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -25,27 +38,44 @@ describe('DialogCardHeader', () => {
     expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe('')
   })
 
-  // ── padded ────────────────────────────────────────────────────
+  // ── start slot fallback ─────────────────────────────────────────────────────
 
-  test('applies px-(--dialog-px) and pt-(--dialog-px) when padded is omitted (defaults true)', () => {
+  test('falls back to the close button when no start slot is given', () => {
     const wrapper = mountHeader()
-    const classes = wrapper.find('[data-testid="dialog-card-header"]').classes()
-    expect(classes).toContain('px-(--dialog-px)')
-    expect(classes).toContain('pt-(--dialog-px)')
+    expect(
+      wrapper
+        .find('[data-testid="dialog-card-header__start"] [data-testid="dialog-card__close"]')
+        .exists()
+    ).toBe(true)
   })
 
-  test('applies px-(--dialog-px) and pt-(--dialog-px) when padded is explicitly true', () => {
-    const wrapper = mountHeader({ padded: true })
-    const classes = wrapper.find('[data-testid="dialog-card-header"]').classes()
-    expect(classes).toContain('px-(--dialog-px)')
-    expect(classes).toContain('pt-(--dialog-px)')
+  test('a start slot replaces the close button', () => {
+    const wrapper = mountHeader({}, { start: slotStub('custom-start', undefined, 'button') })
+    expect(wrapper.find('[data-testid="custom-start"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="dialog-card__close"]').exists()).toBe(false)
   })
 
-  test('omits px-(--dialog-px) and pt-(--dialog-px) when padded is false', () => {
-    const wrapper = mountHeader({ padded: false })
-    const classes = wrapper.find('[data-testid="dialog-card-header"]').classes()
-    expect(classes).not.toContain('px-(--dialog-px)')
-    expect(classes).not.toContain('pt-(--dialog-px)')
+  test('the fallback close button dismisses the layer', async () => {
+    const dismiss = vi.fn()
+    const wrapper = mountHeader({}, {}, { dismiss })
+    await wrapper.find('[data-testid="dialog-card__close"]').trigger('click')
+    expect(dismiss).toHaveBeenCalledTimes(1)
+  })
+
+  // ── floating ────────────────────────────────────────────────────────────────
+
+  test('marks itself data-floating when floating', () => {
+    const wrapper = mountHeader({ floating: true })
+    expect(wrapper.find('[data-testid="dialog-card-header"]').attributes('data-floating')).toBe(
+      'true'
+    )
+  })
+
+  test('carries no data-floating by default', () => {
+    const wrapper = mountHeader()
+    expect(
+      wrapper.find('[data-testid="dialog-card-header"]').attributes('data-floating')
+    ).toBeUndefined()
   })
 
   // ── slots ───────────────────────────────────────────────────────────────────
@@ -64,9 +94,8 @@ describe('DialogCardHeader', () => {
     ).toBe(true)
   })
 
-  test('renders nothing in start/end slots when not provided', () => {
+  test('renders nothing in the end slot when not provided', () => {
     const wrapper = mountHeader()
-    expect(wrapper.find('[data-testid="dialog-card-header__start"]').text()).toBe('')
     expect(wrapper.find('[data-testid="dialog-card-header__end"]').text()).toBe('')
   })
 

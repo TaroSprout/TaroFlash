@@ -33,15 +33,16 @@ vi.mock('@/components/member/avatars', () => ({
 const DialogCardStub = defineComponent({
   name: 'DialogCard',
   inheritAttrs: false,
-  props: { sfx: { type: Object, default: () => ({}) } },
-  emits: ['close'],
-  setup(props, { slots, attrs }) {
-    return () =>
-      h(
-        'div',
-        { ...attrs, 'data-sfx': JSON.stringify(props.sfx) },
-        slots.default?.({ viewport: 'desktop' })
-      )
+  setup(_props, { slots, attrs }) {
+    return () => h('div', { ...attrs }, slots.default?.())
+  }
+})
+
+const DialogCardHeaderStub = defineComponent({
+  name: 'DialogCardHeader',
+  props: ['title'],
+  setup(props) {
+    return () => h('span', { 'data-testid': 'dialog-card-header__title' }, props.title)
   }
 })
 
@@ -64,7 +65,11 @@ function mountModal({ close = vi.fn(), ...props } = {}) {
   return shallowMount(AvatarPickerModal, {
     props,
     global: {
-      stubs: { DialogCard: DialogCardStub, DialogCardBody: DialogCardBodyStub },
+      stubs: {
+        DialogCard: DialogCardStub,
+        DialogCardHeader: DialogCardHeaderStub,
+        DialogCardBody: DialogCardBodyStub
+      },
       provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ close }) }
     }
   })
@@ -81,10 +86,10 @@ describe('AvatarPickerModal', () => {
     expect(mockEmitSfx).toHaveBeenCalledWith('dialog.open-chime')
   })
 
-  test('passes no sfx override to dialog-card, so it falls back to its own default close cue', () => {
+  test('titles the dialog header with the picker title', () => {
     const wrapper = mountModal()
-    expect(wrapper.find('[data-testid="avatar-picker-modal"]').attributes('data-sfx')).toBe(
-      JSON.stringify({})
+    expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe(
+      'Choose an Avatar'
     )
   })
 
@@ -192,7 +197,11 @@ function mountAtWidth(width_px) {
     host_style: `width: ${width_px}px`,
     shallow: true,
     global: {
-      stubs: { DialogCard: DialogCardStub, DialogCardBody: DialogCardBodyStub },
+      stubs: {
+        DialogCard: DialogCardStub,
+        DialogCardHeader: DialogCardHeaderStub,
+        DialogCardBody: DialogCardBodyStub
+      },
       directives: { sfx: {} }
     }
   })

@@ -130,16 +130,23 @@ const UiButtonStub = defineComponent({
 
 const DialogCardStub = defineComponent({
   name: 'DialogCard',
+  setup(_props, { slots }) {
+    return () => h('div', { 'data-testid': 'move-cards' }, slots.default?.())
+  }
+})
+
+const DialogCardHeaderStub = defineComponent({
+  name: 'DialogCardHeader',
   props: ['title'],
-  emits: ['close'],
-  setup(props, { slots, emit }) {
-    return () =>
-      h('div', { 'data-testid': 'move-cards' }, [
-        h('span', { class: 'move-cards__title' }, props.title),
-        h('button', { 'data-testid': 'move-cards__dialog-close', onClick: () => emit('close') }),
-        slots.default?.({ viewport: 'desktop' }),
-        slots.toolbar?.()
-      ])
+  setup(props) {
+    return () => h('span', { 'data-testid': 'dialog-card-header__title' }, props.title)
+  }
+})
+
+const DialogCardToolbarStub = defineComponent({
+  name: 'DialogCardToolbar',
+  setup(_props, { slots }) {
+    return () => h('div', { 'data-testid': 'dialog-card__toolbar' }, slots.default?.())
   }
 })
 
@@ -231,6 +238,8 @@ function mountModal(opts = {}) {
         UiRadio: UiRadioStub,
         UiButton: UiButtonStub,
         DialogCard: DialogCardStub,
+        DialogCardHeader: DialogCardHeaderStub,
+        DialogCardToolbar: DialogCardToolbarStub,
         DialogCardBody: DialogCardBodyStub,
         UiOptionsPanel: UiOptionsPanelStub,
         ScrollBar: ScrollBarStub
@@ -415,14 +424,14 @@ describe('MoveCardsModal', () => {
     test('keeps the modal mounted, open, and its title unchanged on a decks-load failure', () => {
       const cards = [makeCard({ front_text: 'Q', back_text: 'A' })]
       const success = mountModal({ cards })
-      const successTitle = success.wrapper.find('.move-cards__title').text()
+      const successTitle = success.wrapper.find('[data-testid="dialog-card-header__title"]').text()
       success.wrapper.unmount()
 
       mockDecksData.status.value = 'error'
       const { wrapper, close } = mountModal({ cards })
 
       expect(wrapper.find('[data-testid="move-cards"]').exists()).toBe(true)
-      expect(wrapper.find('.move-cards__title').text()).toBe(successTitle)
+      expect(wrapper.find('[data-testid="dialog-card-header__title"]').text()).toBe(successTitle)
       expect(close).not.toHaveBeenCalled()
     })
 
@@ -596,7 +605,7 @@ describe('MoveCardsModal', () => {
       makeCard({ front_text: 'Q3', back_text: 'A3' })
     ]
     const { wrapper } = mountModal({ cards: preview_cards, count: 200 })
-    const titleText = wrapper.find('.move-cards__title').text()
+    const titleText = wrapper.find('[data-testid="dialog-card-header__title"]').text()
     expect(titleText).toContain('200')
     expect(titleText).not.toMatch(/\b3\b/)
   })
@@ -607,7 +616,7 @@ describe('MoveCardsModal', () => {
       makeCard({ front_text: 'Q2', back_text: 'A2' })
     ]
     const { wrapper } = mountModal({ cards: two_cards })
-    const titleText = wrapper.find('.move-cards__title').text()
+    const titleText = wrapper.find('[data-testid="dialog-card-header__title"]').text()
     expect(titleText).toContain('2')
   })
 

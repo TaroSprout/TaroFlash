@@ -4,7 +4,6 @@
   "tests/browser/components/card/index.test.js": 7,
   "tests/browser/components/dev/perf-overlay.test.js": 5,
   "tests/browser/components/feedback/feedback-board.test.js": 1,
-  "tests/browser/components/layout-kit/dialog-card/dialog-card.test.js": 2,
   "tests/browser/components/member/member-badge.test.js": 2,
   "tests/browser/components/member/member-polaroid.test.js": 1,
   "tests/browser/components/modals/change-card/index.test.js": 3,
