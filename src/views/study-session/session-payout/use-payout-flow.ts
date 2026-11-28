@@ -8,15 +8,22 @@ type PayoutFlowOptions = {
   deal: () => Promise<void>
   cash: () => Promise<void>
   cancel: () => void
+  onDealt: () => void
   onFinished: () => void
 }
 
-export function usePayoutFlow({ award_count, deal, cash, cancel, onFinished }: PayoutFlowOptions) {
+export function usePayoutFlow({
+  award_count,
+  deal,
+  cash,
+  cancel,
+  onDealt,
+  onFinished
+}: PayoutFlowOptions) {
   const motion = useMotionStore()
 
   const entry_stage = entryStage()
   const stage = ref<PayoutStage>(entry_stage)
-  const is_cashing = computed(() => stage.value === 'cash')
   const is_dealt = computed(() => stage.value === 'rest' || stage.value === 'cash')
 
   onScopeDispose(cancel)
@@ -32,7 +39,10 @@ export function usePayoutFlow({ award_count, deal, cash, cancel, onFinished }: P
 
     await deal()
 
-    if (stage.value === 'deal') stage.value = 'rest'
+    if (stage.value !== 'deal') return
+
+    stage.value = 'rest'
+    onDealt()
   }
 
   async function cashOut() {
@@ -46,5 +56,5 @@ export function usePayoutFlow({ award_count, deal, cash, cancel, onFinished }: P
     onFinished()
   }
 
-  return { stage, is_cashing, is_dealt, start, cashOut }
+  return { stage, is_dealt, start, cashOut }
 }

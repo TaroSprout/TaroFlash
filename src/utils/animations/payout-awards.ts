@@ -75,7 +75,6 @@ function addPushBacks(
   for (let later = index + 1; later < count; later++) {
     const pushed = placeAt(rest_depth, later - index, peek)
     const push_to = { ...pushed, duration: DEAL_SETTLE_DURATION, ease: SETTLE_EASE }
-
     const push_at = arrivalAt(later)
 
     tl.to(el, push_to, push_at)

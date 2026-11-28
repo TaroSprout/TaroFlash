@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PayoutCardBonus from './payout-card-bonus.vue'
 import PayoutCardPaperclips from './payout-card-paperclips.vue'
@@ -31,7 +31,7 @@ type PayoutAwardStackProps = {
 
 const { awards, is_dealt } = defineProps<PayoutAwardStackProps>()
 
-defineExpose({ deal, cash, cancel })
+defineExpose({ deal, cash, cancel, rise })
 
 const { t } = useI18n()
 
@@ -42,7 +42,7 @@ const arrived = ref(0)
 const cashing = ref(false)
 
 let handles: MotionHandle[] = []
-let rise: MotionHandle | undefined
+let rising: MotionHandle | undefined
 
 const front_index = computed(() => {
   if (cashing.value) return -1
@@ -55,7 +55,7 @@ onMounted(() => {
   if (!is_dealt && section.value) lowerStack(section.value)
 })
 
-onBeforeUnmount(() => rise?.cancel())
+onBeforeUnmount(() => rising?.cancel())
 
 function run(motions: MotionHandle[]) {
   handles = motions
@@ -99,7 +99,9 @@ function deal() {
 }
 
 function emitDealSfx(index: number) {
-  emitSfx(DEAL_SFX[Math.min(index, DEAL_SFX.length - 1)]!)
+  const sfx_index = Math.min(index, DEAL_SFX.length - 1)
+
+  emitSfx(DEAL_SFX[sfx_index]!)
 }
 
 function cash() {
@@ -122,12 +124,9 @@ function cancel() {
   handles = []
 }
 
-watch(
-  () => is_dealt,
-  (dealt) => {
-    if (dealt && section.value) rise = riseStack(section.value)
-  }
-)
+function rise() {
+  if (section.value) rising = riseStack(section.value)
+}
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
+import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import UiPaperclips from '@/components/ui-kit/paperclips.vue'
@@ -18,6 +18,8 @@ type PayoutFooterProps = {
 const { has_awards, is_dealt, total_earned, balance_before, balance_after, balance_settled } =
   defineProps<PayoutFooterProps>()
 
+defineExpose({ reveal })
+
 const emit = defineEmits<{
   (e: 'cash-out'): void
   (e: 'close'): void
@@ -27,20 +29,17 @@ const { t } = useI18n()
 
 const footer = useTemplateRef<HTMLElement>('footer')
 
-let reveal: MotionHandle | undefined
+let revealing: MotionHandle | undefined
 
 onMounted(() => {
   if (!is_dealt && footer.value) hideFooter(footer.value)
 })
 
-onBeforeUnmount(() => reveal?.cancel())
+onBeforeUnmount(() => revealing?.cancel())
 
-watch(
-  () => is_dealt,
-  (dealt) => {
-    if (dealt && footer.value) reveal = revealFooter(footer.value)
-  }
-)
+function reveal() {
+  if (footer.value) revealing = revealFooter(footer.value)
+}
 </script>
 
 <template>

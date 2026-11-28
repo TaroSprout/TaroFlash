@@ -34,6 +34,7 @@ const { thresholdFor } = useDeckResolution()
 const { isLive } = useCapabilities()
 
 const stack = useTemplateRef('stack')
+const footer = useTemplateRef('footer')
 
 const summary = computed(() => aggregateSession(results, thresholdFor))
 const segments = computed(() => ratingSegments(results))
@@ -51,6 +52,10 @@ const { stage, is_dealt, start, cashOut } = usePayoutFlow({
   deal: () => stack.value?.deal() ?? Promise.resolve(),
   cash: () => stack.value?.cash() ?? Promise.resolve(),
   cancel: () => stack.value?.cancel(),
+  onDealt: () => {
+    stack.value?.rise()
+    footer.value?.reveal()
+  },
   onFinished: () => emit('close')
 })
 
@@ -79,6 +84,7 @@ onMounted(start)
     </div>
 
     <payout-footer
+      ref="footer"
       :has_awards="has_awards"
       :is_dealt="is_dealt"
       :total_earned="total_earned"
