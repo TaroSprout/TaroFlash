@@ -35,16 +35,13 @@ const ReviewInboxItemStub = defineComponent({
 // ── Component import (after mocks) ────────────────────────────────────────────
 
 import { mountWith } from '@tests/helpers/mount'
+import { buildList } from '@tests/helpers/pluck'
 import ReviewInbox from '@/views/dashboard/review-inbox/index.vue'
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
 function makeDecks(n) {
-  return Array.from({ length: n }, (_, i) => ({
-    id: i + 1,
-    title: `Deck ${i + 1}`,
-    due_count: i + 1
-  }))
+  return buildList(n, (id) => ({ id, title: `Deck ${id}`, due_count: id }))
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

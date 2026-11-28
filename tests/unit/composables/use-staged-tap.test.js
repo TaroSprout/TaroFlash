@@ -1,6 +1,7 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { effectScope, nextTick } from 'vue'
 import { flushPromises } from '@vue/test-utils'
+import { resolvedHandle } from '@tests/helpers/motion-handle'
 
 const {
   coarseRef,
@@ -64,15 +65,6 @@ function makeHandle() {
     resolveDone: () => resolve_done()
   }
   return handle
-}
-
-function resolvedHandle() {
-  return {
-    mark: vi.fn(() => Promise.resolve()),
-    done: Promise.resolve(),
-    cancel: vi.fn(),
-    finish: vi.fn()
-  }
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
