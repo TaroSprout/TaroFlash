@@ -43,8 +43,9 @@ function makeCard(overrides = {}) {
 
 function makeSetup(cards = [makeCard()], updateCard = vi.fn()) {
   const cards_ref = ref(cards)
-  const result = useSummaryCardEdit(cards_ref, updateCard)
-  return { result, cards_ref, updateCard }
+  const editing_id = ref(null)
+  const result = useSummaryCardEdit(cards_ref, editing_id, updateCard)
+  return { result, cards_ref, editing_id, updateCard }
 }
 
 beforeEach(() => {
@@ -53,46 +54,41 @@ beforeEach(() => {
   capturedDeckIdGetter.current = null
 })
 
-// ── editing_card_id / editing_card ───────────────────────────────────────────
-
-describe('useSummaryCardEdit — editing_card_id / editing_card', () => {
-  test('editing_card_id starts null and editing_card is undefined', () => {
+describe('useSummaryCardEdit — editing_card', () => {
+  test('editing_card is undefined while no card id is being edited', () => {
     const { result } = makeSetup()
-    expect(result.editing_card_id.value).toBeNull()
     expect(result.editing_card.value).toBeUndefined()
   })
 
-  test('start(id) sets editing_card_id and resolves editing_card from the cards list', () => {
+  test('resolves editing_card from the cards list by the editing id', () => {
     const card = makeCard({ id: 42 })
-    const { result } = makeSetup([card])
+    const { result, editing_id } = makeSetup([card])
 
-    result.start(42)
+    editing_id.value = 42
 
-    expect(result.editing_card_id.value).toBe(42)
     expect(result.editing_card.value).toEqual(card)
   })
 
-  test('start(id) for an id not in the list resolves editing_card to undefined', () => {
-    const { result } = makeSetup([makeCard({ id: 1 })])
+  test('an editing id not in the list resolves editing_card to undefined', () => {
+    const { result, editing_id } = makeSetup([makeCard({ id: 1 })])
 
-    result.start(999)
+    editing_id.value = 999
 
     expect(result.editing_card.value).toBeUndefined()
   })
 
-  test('stop() resets editing_card_id to null', () => {
-    const { result } = makeSetup([makeCard({ id: 42 })])
-    result.start(42)
+  test('clearing the editing id resolves editing_card to undefined', () => {
+    const { result, editing_id } = makeSetup([makeCard({ id: 42 })])
+    editing_id.value = 42
 
-    result.stop()
+    editing_id.value = null
 
-    expect(result.editing_card_id.value).toBeNull()
     expect(result.editing_card.value).toBeUndefined()
   })
 
   test('editing_card tracks the cards list reactively — a card dropped from the list resolves to undefined', () => {
-    const { result, cards_ref } = makeSetup([makeCard({ id: 42 })])
-    result.start(42)
+    const { result, cards_ref, editing_id } = makeSetup([makeCard({ id: 42 })])
+    editing_id.value = 42
     expect(result.editing_card.value).toBeDefined()
 
     cards_ref.value = []
@@ -105,8 +101,8 @@ describe('useSummaryCardEdit — editing_card_id / editing_card', () => {
 
 describe('useSummaryCardEdit — mutations deck_id getter', () => {
   test('the deck_id getter passed to useCardMutations reads the currently-editing card own deck_id', () => {
-    const { result } = makeSetup([makeCard({ id: 42, deck_id: 77 })])
-    result.start(42)
+    const { editing_id } = makeSetup([makeCard({ id: 42, deck_id: 77 })])
+    editing_id.value = 42
 
     expect(capturedDeckIdGetter.current()).toBe(77)
   })
@@ -131,8 +127,8 @@ describe('useSummaryCardEdit — update()', () => {
 
   test('update(front, text) calls saveCard with front_text and patches via updateCard', async () => {
     const card = makeCard({ id: 42 })
-    const { result, updateCard } = makeSetup([card])
-    result.start(42)
+    const { result, updateCard, editing_id } = makeSetup([card])
+    editing_id.value = 42
 
     await result.update('front', 'Hello')
 
@@ -144,8 +140,8 @@ describe('useSummaryCardEdit — update()', () => {
 
   test('update(back, text) calls saveCard with back_text', async () => {
     const card = makeCard({ id: 42 })
-    const { result, updateCard } = makeSetup([card])
-    result.start(42)
+    const { result, updateCard, editing_id } = makeSetup([card])
+    editing_id.value = 42
 
     await result.update('back', 'World')
 
@@ -155,8 +151,8 @@ describe('useSummaryCardEdit — update()', () => {
   test('saving is true during the await and false after', async () => {
     let resolve
     saveCardMock.mockImplementationOnce(() => new Promise((r) => (resolve = r)))
-    const { result } = makeSetup([makeCard({ id: 42 })])
-    result.start(42)
+    const { result, editing_id } = makeSetup([makeCard({ id: 42 })])
+    editing_id.value = 42
 
     const update_promise = result.update('front', 'x')
     expect(result.saving.value).toBe(true)
@@ -168,8 +164,8 @@ describe('useSummaryCardEdit — update()', () => {
 
   test('shows an error notice and resets saving on a rejected save', async () => {
     saveCardMock.mockRejectedValueOnce(new Error('boom'))
-    const { result, updateCard } = makeSetup([makeCard({ id: 42 })])
-    result.start(42)
+    const { result, updateCard, editing_id } = makeSetup([makeCard({ id: 42 })])
+    editing_id.value = 42
 
     await result.update('front', 'x')
 

@@ -138,11 +138,10 @@ function makeCard(overrides = {}) {
 
 function makeController({ is_selecting = false, selected = false } = {}) {
   return {
+    is_selecting: ref(is_selecting),
     summary_selection: {
-      is_selecting: ref(is_selecting),
       isCardSelected: vi.fn(() => selected),
       toggleSelectCard: vi.fn(),
-      enterSelection: vi.fn(),
       selectCard: vi.fn()
     },
     startSummaryEdit: vi.fn(),

@@ -4,7 +4,7 @@ import SessionHeaderMenu from './session-header-menu.vue'
 import SessionProgress from './session-studying/session-progress.vue'
 import SummarySelectButton from './session-summary/summary-select-button.vue'
 import { DialogCardHeader } from '@/components/layout-kit/dialog-card'
-import type { SessionPageName } from './composables/session-page'
+import type { SessionPageName } from './session-position'
 
 type SessionHeaderProps = {
   title: string

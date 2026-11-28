@@ -62,15 +62,11 @@ vi.mock('@/utils/animations/session-pane', () => ({
 // shell (header slots + phase/page switch), not the FSRS session itself. The
 // controller's own orchestration is unit-tested directly elsewhere.
 const {
-  state_ref,
+  position_ref,
   results_ref,
   is_cover_ref,
   can_edit_ref,
-  active_page_ref,
-  summary_stage_ref,
-  summary_category_ref,
   summary_editing_card_ref,
-  is_selecting_ref,
   selected_count_ref,
   session_decks_ref,
   editing_ref,
@@ -79,40 +75,32 @@ const {
   cards_ref,
   prefs_are_default_ref,
   session_earnings_ref,
-  mockShowSummaryStage,
-  mockRequestClose,
+  mockShowStats,
+  mockOpenCategory,
+  mockBack,
+  mockDismiss,
   mockStartSession,
   mockStartEdit,
-  mockFlipCurrentCard,
   mockStopEdit,
+  mockFlipEditingCard,
   mockOnMove,
   mockOnDelete,
   mockOpenSettings,
-  mockCloseSettings,
   mockResetToDefaults,
-  mockOpenSummaryCategory,
-  mockCloseSummaryCategory,
-  mockStopSummaryEdit,
-  mockEnterSelection,
-  mockExitSelection,
+  mockToggleSelecting,
   mockSelectAllSummaryCards,
   mockOnDeleteSummarySelected,
   mockOnMoveSummarySelected,
-  mockFlipSummaryEditingCard,
   controllerMock,
   capturedControllerOptions
 } = await vi.hoisted(async () => {
-  const { ref } = await import('vue')
+  const { computed, ref } = await import('vue')
 
-  const state_ref = ref('studying')
+  const position_ref = ref({ phase: 'study', stage: 'studying', overlay: null })
   const results_ref = ref([])
   const is_cover_ref = ref(false)
   const can_edit_ref = ref(true)
-  const active_page_ref = ref(null)
-  const summary_stage_ref = ref('payout')
-  const summary_category_ref = ref(null)
   const summary_editing_card_ref = ref(undefined)
-  const is_selecting_ref = ref(false)
   const selected_count_ref = ref(0)
   const session_decks_ref = ref([{ id: 1, title: 'My Deck' }])
   const editing_ref = ref(false)
@@ -121,83 +109,74 @@ const {
   const cards_ref = ref([])
   const prefs_are_default_ref = ref(true)
   const session_earnings_ref = ref(null)
-  const mockShowSummaryStage = vi.fn((stage) => {
-    summary_stage_ref.value = stage
+  const mockShowStats = vi.fn(() => {
+    position_ref.value = { phase: 'summary', view: { kind: 'stats' } }
   })
-  const mockRequestClose = vi.fn()
+  const mockOpenCategory = vi.fn()
+  const mockBack = vi.fn()
+  const mockDismiss = vi.fn()
   const mockStartSession = vi.fn()
   const mockStartEdit = vi.fn()
-  const mockFlipCurrentCard = vi.fn()
   const mockStopEdit = vi.fn()
+  const mockFlipEditingCard = vi.fn()
   const mockOnMove = vi.fn()
   const mockOnDelete = vi.fn()
   const mockOpenSettings = vi.fn()
-  const mockCloseSettings = vi.fn()
   const mockResetToDefaults = vi.fn()
-  const mockOpenSummaryCategory = vi.fn()
-  const mockCloseSummaryCategory = vi.fn()
-  const mockStopSummaryEdit = vi.fn()
-  const mockEnterSelection = vi.fn()
-  const mockExitSelection = vi.fn()
+  const mockToggleSelecting = vi.fn()
   const mockSelectAllSummaryCards = vi.fn()
   const mockOnDeleteSummarySelected = vi.fn()
   const mockOnMoveSummarySelected = vi.fn()
-  const mockFlipSummaryEditingCard = vi.fn()
+
+  const category_view = computed(() => {
+    const position = position_ref.value
+    return position.phase === 'summary' && position.view.kind === 'category' ? position.view : null
+  })
 
   const controllerMock = {
-    state: state_ref,
+    position: position_ref,
     results: results_ref,
     is_cover: is_cover_ref,
     can_edit: can_edit_ref,
+    is_selecting: computed(() => category_view.value?.mode.kind === 'selecting'),
+    open_category: computed(() => category_view.value?.category ?? null),
     sessionDecks: session_decks_ref,
     editing: editing_ref,
     saving: saving_ref,
     current_index: current_index_ref,
     cards: cards_ref,
     session_earnings: session_earnings_ref,
-    active_page: active_page_ref,
-    summary_stage: summary_stage_ref,
-    summary_category: summary_category_ref,
     summary_editing_card: summary_editing_card_ref,
     summary_selection: {
-      is_selecting: is_selecting_ref,
       selected_count: selected_count_ref,
       all_cards_selected: ref(false),
-      enterSelection: mockEnterSelection,
-      exitSelection: mockExitSelection,
       clearSelectedCards: vi.fn()
     },
     prefs_are_default: prefs_are_default_ref,
-    requestClose: mockRequestClose,
     startSession: mockStartSession,
     startEdit: mockStartEdit,
-    flipCurrentCard: mockFlipCurrentCard,
     stopEdit: mockStopEdit,
+    flipEditingCard: mockFlipEditingCard,
     onMove: mockOnMove,
     onDelete: mockOnDelete,
     openSettings: mockOpenSettings,
-    closeSettings: mockCloseSettings,
     resetToDefaults: mockResetToDefaults,
-    showSummaryStage: mockShowSummaryStage,
-    openSummaryCategory: mockOpenSummaryCategory,
-    closeSummaryCategory: mockCloseSummaryCategory,
-    stopSummaryEdit: mockStopSummaryEdit,
+    showStats: mockShowStats,
+    openCategory: mockOpenCategory,
+    toggleSelecting: mockToggleSelecting,
+    back: mockBack,
+    dismiss: mockDismiss,
     selectAllSummaryCards: mockSelectAllSummaryCards,
     onDeleteSummarySelected: mockOnDeleteSummarySelected,
-    onMoveSummarySelected: mockOnMoveSummarySelected,
-    flipSummaryEditingCard: mockFlipSummaryEditingCard
+    onMoveSummarySelected: mockOnMoveSummarySelected
   }
 
   return {
-    state_ref,
+    position_ref,
     results_ref,
     is_cover_ref,
     can_edit_ref,
-    active_page_ref,
-    summary_stage_ref,
-    summary_category_ref,
     summary_editing_card_ref,
-    is_selecting_ref,
     selected_count_ref,
     session_decks_ref,
     editing_ref,
@@ -206,26 +185,22 @@ const {
     cards_ref,
     prefs_are_default_ref,
     session_earnings_ref,
-    mockShowSummaryStage,
-    mockRequestClose,
+    mockShowStats,
+    mockOpenCategory,
+    mockBack,
+    mockDismiss,
     mockStartSession,
     mockStartEdit,
-    mockFlipCurrentCard,
     mockStopEdit,
+    mockFlipEditingCard,
     mockOnMove,
     mockOnDelete,
     mockOpenSettings,
-    mockCloseSettings,
     mockResetToDefaults,
-    mockOpenSummaryCategory,
-    mockCloseSummaryCategory,
-    mockStopSummaryEdit,
-    mockEnterSelection,
-    mockExitSelection,
+    mockToggleSelecting,
     mockSelectAllSummaryCards,
     mockOnDeleteSummarySelected,
     mockOnMoveSummarySelected,
-    mockFlipSummaryEditingCard,
     controllerMock,
     capturedControllerOptions: { current: null }
   }
@@ -361,12 +336,25 @@ function makeWrapper({ close = vi.fn(), deck_ids = [1], real_transition = false 
   }
 }
 
+function studyAt(stage, overlay = null) {
+  return { phase: 'study', stage, overlay }
+}
+
+function categoryAt(mode = 'browsing', category = 'stuck') {
+  const resolved_mode = typeof mode === 'string' ? { kind: mode } : mode
+  return { phase: 'summary', view: { kind: 'category', category, mode: resolved_mode } }
+}
+
+async function moveTo(position) {
+  position_ref.value = position
+  await nextTick()
+  await nextFrames()
+}
+
 /** Simulates the engine reaching "summary" — the shell's own transition into the summary phase. */
 async function finishSession(results = []) {
   results_ref.value = results
-  state_ref.value = 'summary'
-  await nextTick()
-  await nextFrames()
+  await moveTo({ phase: 'summary', view: { kind: 'payout' } })
 }
 
 async function openStatsPage(wrapper) {
@@ -375,19 +363,16 @@ async function openStatsPage(wrapper) {
   await nextFrames()
 }
 
-/** Simulates the controller opening the settings page. */
 async function openSettingsPage() {
-  active_page_ref.value = 'settings'
-  await nextTick()
-  await nextFrames()
+  await moveTo(studyAt(position_ref.value.stage, { kind: 'settings' }))
 }
 
-/** Simulates the controller opening a summary category page. */
 async function openCategoryPage(category = 'stuck') {
-  summary_stage_ref.value = 'stats'
-  summary_category_ref.value = category
-  await nextTick()
-  await nextFrames()
+  await moveTo(categoryAt('browsing', category))
+}
+
+async function setCategoryMode(mode) {
+  await moveTo(categoryAt(mode, position_ref.value.view.category))
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -403,35 +388,31 @@ describe('StudySession (index.vue)', () => {
     mockEmitSfx.mockReset()
     mockEmitStudySfx.mockClear()
     mockClearPersistedSession.mockClear()
-    mockRequestClose.mockClear()
-    mockStartSession.mockClear()
-    mockStartEdit.mockClear()
-    mockFlipCurrentCard.mockClear()
-    mockStopEdit.mockClear()
-    mockOnMove.mockClear()
-    mockOnDelete.mockClear()
-    mockOpenSettings.mockClear()
-    mockCloseSettings.mockClear()
-    mockResetToDefaults.mockClear()
-    mockOpenSummaryCategory.mockClear()
-    mockCloseSummaryCategory.mockClear()
-    mockStopSummaryEdit.mockClear()
-    mockEnterSelection.mockClear()
-    mockExitSelection.mockClear()
-    mockSelectAllSummaryCards.mockClear()
-    mockOnDeleteSummarySelected.mockClear()
-    mockOnMoveSummarySelected.mockClear()
-    mockFlipSummaryEditingCard.mockClear()
-    state_ref.value = 'studying'
+    for (const mock of [
+      mockShowStats,
+      mockOpenCategory,
+      mockBack,
+      mockDismiss,
+      mockStartSession,
+      mockStartEdit,
+      mockStopEdit,
+      mockFlipEditingCard,
+      mockOnMove,
+      mockOnDelete,
+      mockOpenSettings,
+      mockResetToDefaults,
+      mockToggleSelecting,
+      mockSelectAllSummaryCards,
+      mockOnDeleteSummarySelected,
+      mockOnMoveSummarySelected
+    ]) {
+      mock.mockClear()
+    }
+    position_ref.value = studyAt('studying')
     results_ref.value = []
     is_cover_ref.value = false
     can_edit_ref.value = true
-    active_page_ref.value = null
-    summary_stage_ref.value = 'payout'
-    mockShowSummaryStage.mockClear()
-    summary_category_ref.value = null
     summary_editing_card_ref.value = undefined
-    is_selecting_ref.value = false
     selected_count_ref.value = 0
     session_decks_ref.value = [{ id: 1, title: 'My Deck' }]
     editing_ref.value = false
@@ -464,20 +445,18 @@ describe('StudySession (index.vue)', () => {
   // ── nav_mode: close vs stop vs back ───────────────────────────
 
   describe('header-start nav_mode', () => {
-    test('renders "close" when is_cover is true (studying phase)', () => {
-      is_cover_ref.value = true
+    test('renders "close" on the cover', () => {
+      position_ref.value = studyAt('cover')
       const { wrapper } = makeWrapper()
       expect(wrapper.find('[data-testid="session-header__close"]').exists()).toBe(true)
     })
 
-    test('renders "stop" when not is_cover during studying', () => {
-      is_cover_ref.value = false
+    test('renders "stop" while studying', () => {
       const { wrapper } = makeWrapper()
       expect(wrapper.find('[data-testid="session-header__stop"]').exists()).toBe(true)
     })
 
-    test('renders "back" on the stats page, regardless of is_cover', async () => {
-      is_cover_ref.value = false
+    test('renders "back" on the stats page', async () => {
       const { wrapper } = makeWrapper()
 
       await finishSession([])
@@ -496,7 +475,7 @@ describe('StudySession (index.vue)', () => {
     })
 
     test('renders "back" while the settings page is active, even mid-cover', async () => {
-      is_cover_ref.value = true
+      position_ref.value = studyAt('cover')
       const { wrapper } = makeWrapper()
 
       await openSettingsPage()
@@ -574,40 +553,24 @@ describe('StudySession (index.vue)', () => {
     test('is absent on a category page while its card editor is open', async () => {
       const { wrapper } = makeWrapper()
       await finishSession([])
-      await openCategoryPage()
-      summary_editing_card_ref.value = { id: 1, deck_id: 1 }
-      await nextTick()
+      await setCategoryMode({ kind: 'editing', card_id: 1 })
 
       expect(wrapper.find('[data-testid="session-summary__select-button"]').exists()).toBe(false)
     })
 
-    test('pressing it calls enterSelection when not already selecting, and plays the ui.select sfx', async () => {
-      const { wrapper } = makeWrapper()
-      await finishSession([])
-      await openCategoryPage()
-      mockEmitSfx.mockClear()
+    test.each(['browsing', 'selecting'])(
+      'pressing it while %s calls toggleSelecting',
+      async (mode) => {
+        const { wrapper } = makeWrapper()
+        await finishSession([])
+        await openCategoryPage()
+        await setCategoryMode(mode)
 
-      await wrapper.find('[data-testid="session-summary__select-button"]').trigger('click')
+        await wrapper.find('[data-testid="session-summary__select-button"]').trigger('click')
 
-      expect(mockEnterSelection).toHaveBeenCalledOnce()
-      expect(mockExitSelection).not.toHaveBeenCalled()
-      expect(mockEmitSfx).toHaveBeenCalledWith('ui.select')
-    })
-
-    test('pressing it calls exitSelection while already selecting, and plays ui.deselect', async () => {
-      const { wrapper } = makeWrapper()
-      await finishSession([])
-      await openCategoryPage()
-      is_selecting_ref.value = true
-      await nextTick()
-      mockEmitSfx.mockClear()
-
-      await wrapper.find('[data-testid="session-summary__select-button"]').trigger('click')
-
-      expect(mockExitSelection).toHaveBeenCalledOnce()
-      expect(mockEnterSelection).not.toHaveBeenCalled()
-      expect(mockEmitSfx).toHaveBeenCalledWith('ui.deselect')
-    })
+        expect(mockToggleSelecting).toHaveBeenCalledOnce()
+      }
+    )
   })
 
   // ── toolbar bulk-actions bar: category page while selecting ──
@@ -624,19 +587,15 @@ describe('StudySession (index.vue)', () => {
     test('renders on a category page while selecting', async () => {
       const { wrapper } = makeWrapper()
       await finishSession([])
-      await openCategoryPage()
-      is_selecting_ref.value = true
-      await nextTick()
+      await setCategoryMode('selecting')
 
       expect(wrapper.find('[data-testid="session-summary__bulk-actions"]').exists()).toBe(true)
     })
 
-    test('is absent on the summary stats page even while selecting', async () => {
+    test('is absent on the summary stats page', async () => {
       const { wrapper } = makeWrapper()
       await finishSession([])
       await openStatsPage(wrapper)
-      is_selecting_ref.value = true
-      await nextTick()
 
       expect(wrapper.find('[data-testid="session-summary__bulk-actions"]').exists()).toBe(false)
       expect(wrapper.find('[data-testid="session-summary__close"]').exists()).toBe(true)
@@ -653,16 +612,15 @@ describe('StudySession (index.vue)', () => {
       expect(wrapper.find('[data-testid="study-flip-done-footer"]').exists()).toBe(false)
     })
 
-    test('studying + editing: shows the flip/done footer, wired to flipCurrentCard/stopEdit', async () => {
+    test('studying + editing: shows the flip/done footer, wired to flipEditingCard/stopEdit', async () => {
       const { wrapper } = makeWrapper()
-      editing_ref.value = true
-      await nextTick()
+      await moveTo(studyAt('studying', { kind: 'edit', card_id: 1 }))
 
       expect(wrapper.find('[data-testid="rating-buttons-stub"]').exists()).toBe(false)
       expect(wrapper.find('[data-testid="study-flip-done-footer"]').exists()).toBe(true)
 
       await wrapper.find('[data-testid="study-flip-done-footer__flip"]').trigger('click')
-      expect(mockFlipCurrentCard).toHaveBeenCalledOnce()
+      expect(mockFlipEditingCard).toHaveBeenCalledOnce()
 
       await wrapper.find('[data-testid="study-flip-done-footer__done"]').trigger('click')
       expect(mockStopEdit).toHaveBeenCalledOnce()
@@ -715,94 +673,47 @@ describe('StudySession (index.vue)', () => {
       expect(close).toHaveBeenCalledOnce()
     })
 
-    test('category editing: shows the flip/done footer, wired to flipSummaryEditingCard/stopSummaryEdit', async () => {
+    test('category editing: shows the flip/done footer, wired to flipEditingCard/stopEdit', async () => {
       const { wrapper } = makeWrapper()
       await finishSession([])
-      await openCategoryPage()
-      summary_editing_card_ref.value = { id: 1, deck_id: 1 }
-      await nextTick()
+      await setCategoryMode({ kind: 'editing', card_id: 1 })
 
       expect(wrapper.find('[data-testid="session-summary-category__close"]').exists()).toBe(false)
       expect(wrapper.find('[data-testid="study-flip-done-footer"]').exists()).toBe(true)
 
       await wrapper.find('[data-testid="study-flip-done-footer__flip"]').trigger('click')
-      expect(mockFlipSummaryEditingCard).toHaveBeenCalledOnce()
+      expect(mockFlipEditingCard).toHaveBeenCalledOnce()
 
       await wrapper.find('[data-testid="study-flip-done-footer__done"]').trigger('click')
-      expect(mockStopSummaryEdit).toHaveBeenCalledOnce()
+      expect(mockStopEdit).toHaveBeenCalledOnce()
     })
 
     test('category selecting: shows the bulk-actions bar, not the category close button', async () => {
       const { wrapper } = makeWrapper()
       await finishSession([])
-      await openCategoryPage()
-      is_selecting_ref.value = true
-      await nextTick()
+      await setCategoryMode('selecting')
 
       expect(wrapper.find('[data-testid="session-summary__bulk-actions"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="session-summary-category__close"]').exists()).toBe(false)
     })
   })
 
-  // ── onHeaderStop is page/phase-aware ──────────────────────────
-
-  describe('onHeaderStop: settings/category back vs phase-aware close/stop', () => {
-    test('while on the settings page, the back button calls closeSettings — not requestClose/onClosed', async () => {
+  describe('header nav button', () => {
+    test.each([
+      ['studying', 'stop', () => moveTo(studyAt('studying'))],
+      ['the cover', 'close', () => moveTo(studyAt('cover'))],
+      ['settings', 'back', () => openSettingsPage()],
+      ['the stats page', 'back', () => moveTo({ phase: 'summary', view: { kind: 'stats' } })],
+      ['a category page', 'back', () => openCategoryPage()],
+      ['a summary card editor', 'back', () => moveTo(categoryAt({ kind: 'editing', card_id: 1 }))]
+    ])('on %s, the %s button calls back — never onClosed directly', async (_page, mode, go) => {
       const { wrapper, close } = makeWrapper()
-      await openSettingsPage()
+      await go()
 
-      await wrapper.find('[data-testid="session-header__back"]').trigger('click')
+      await wrapper.find(`[data-testid="session-header__${mode}"]`).trigger('click')
 
-      expect(mockCloseSettings).toHaveBeenCalledOnce()
-      expect(mockRequestClose).not.toHaveBeenCalled()
-      expect(close).not.toHaveBeenCalled()
-    })
-
-    test('while a summary category page is open, the back button calls closeSummaryCategory', async () => {
-      const { wrapper, close } = makeWrapper()
-      await finishSession([])
-      await openCategoryPage()
-
-      await wrapper.find('[data-testid="session-header__back"]').trigger('click')
-
-      expect(mockCloseSummaryCategory).toHaveBeenCalledOnce()
-      expect(mockRequestClose).not.toHaveBeenCalled()
-      expect(close).not.toHaveBeenCalled()
-    })
-
-    test('while a summary card editor is open, the back button calls stopSummaryEdit — not closeSummaryCategory', async () => {
-      const { wrapper, close } = makeWrapper()
-      await finishSession([])
-      await openCategoryPage()
-      summary_editing_card_ref.value = { id: 1, deck_id: 1 }
-      await nextTick()
-
-      await wrapper.find('[data-testid="session-header__back"]').trigger('click')
-
-      expect(mockStopSummaryEdit).toHaveBeenCalledOnce()
-      expect(mockCloseSummaryCategory).not.toHaveBeenCalled()
-      expect(close).not.toHaveBeenCalled()
-    })
-
-    test('during studying, the stop button calls the controller requestClose(), not onClosed directly', async () => {
-      const { wrapper, close } = makeWrapper()
-
-      await wrapper.find('[data-testid="session-header__stop"]').trigger('click')
-
-      expect(mockRequestClose).toHaveBeenCalledOnce()
-      expect(mockClearPersistedSession).not.toHaveBeenCalled()
-      expect(close).not.toHaveBeenCalled()
-    })
-
-    test('on the stats page, the back button returns to the payout — not onClosed', async () => {
-      const { wrapper, close } = makeWrapper()
-      await finishSession([])
-      await openStatsPage(wrapper)
-
-      expect(wrapper.find('[data-testid="session-header__back"]').exists()).toBe(true)
-      await wrapper.find('[data-testid="session-header__back"]').trigger('click')
-
-      expect(mockShowSummaryStage).toHaveBeenNthCalledWith(2, 'payout')
+      expect(mockBack).toHaveBeenCalledOnce()
+      expect(mockDismiss).not.toHaveBeenCalled()
       expect(mockClearPersistedSession).not.toHaveBeenCalled()
       expect(close).not.toHaveBeenCalled()
     })
@@ -814,91 +725,36 @@ describe('StudySession (index.vue)', () => {
 
       await wrapper.find('[data-testid="session-summary__close"]').trigger('click')
 
-      expect(mockRequestClose).not.toHaveBeenCalled()
+      expect(mockBack).not.toHaveBeenCalled()
       expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
       expect(mockClearPersistedSession).toHaveBeenCalledOnce()
       expect(close).toHaveBeenCalledOnce()
     })
   })
 
-  // ── useModalRequestClose (backdrop/esc) — settings/category-aware ─
-
   describe('useModalRequestClose (backdrop/esc)', () => {
-    test('on the settings page while still on the cover, backdrop/esc dismisses the session (onClosed)', async () => {
-      is_cover_ref.value = true
+    test.each([
+      ['studying', () => moveTo(studyAt('studying'))],
+      ['settings over the cover', () => moveTo(studyAt('cover', { kind: 'settings' }))],
+      ['settings mid-session', () => openSettingsPage()],
+      ['a category page', () => openCategoryPage()],
+      ['the payout', () => finishSession([])]
+    ])('on %s, calls dismiss and vetoes the close', async (_page, go) => {
       const { close } = makeWrapper()
-      await openSettingsPage()
+      await go()
 
-      requestVetoClose()
+      const result = requestVetoClose()
 
-      expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
-      expect(mockClearPersistedSession).toHaveBeenCalledOnce()
-      expect(close).toHaveBeenCalledOnce()
-      expect(mockCloseSettings).not.toHaveBeenCalled()
-    })
-
-    test('on the settings page mid-session (not cover), backdrop/esc returns to the session (closeSettings)', async () => {
-      is_cover_ref.value = false
-      const { close } = makeWrapper()
-      await openSettingsPage()
-
-      requestVetoClose()
-
-      expect(mockCloseSettings).toHaveBeenCalledOnce()
+      expect(result).toBe(false)
+      expect(mockDismiss).toHaveBeenCalledOnce()
+      expect(mockBack).not.toHaveBeenCalled()
       expect(close).not.toHaveBeenCalled()
-    })
-
-    test('with a summary category page open, backdrop/esc returns to the summary stats list (closeSummaryCategory)', async () => {
-      const { close } = makeWrapper()
-      await finishSession([])
-      await openCategoryPage()
-
-      requestVetoClose()
-
-      expect(mockCloseSummaryCategory).toHaveBeenCalledOnce()
-      expect(mockRequestClose).not.toHaveBeenCalled()
-      expect(close).not.toHaveBeenCalled()
-    })
-
-    test('with a summary card editor open, backdrop/esc returns to the category page (stopSummaryEdit) — not closeSummaryCategory', async () => {
-      const { close } = makeWrapper()
-      await finishSession([])
-      await openCategoryPage()
-      summary_editing_card_ref.value = { id: 1, deck_id: 1 }
-      await nextTick()
-
-      requestVetoClose()
-
-      expect(mockStopSummaryEdit).toHaveBeenCalledOnce()
-      expect(mockCloseSummaryCategory).not.toHaveBeenCalled()
-      expect(close).not.toHaveBeenCalled()
-    })
-
-    test('during studying (no settings page), esc/backdrop calls the controller requestClose()', () => {
-      const { close } = makeWrapper()
-
-      requestVetoClose()
-
-      expect(mockRequestClose).toHaveBeenCalledOnce()
-      expect(close).not.toHaveBeenCalled()
-    })
-
-    test('during summary, esc/backdrop calls onClosed() — clearPersistedSession + close(), no sfx of its own', async () => {
-      const { close } = makeWrapper()
-      await finishSession([])
-
-      requestVetoClose()
-
-      expect(mockRequestClose).not.toHaveBeenCalled()
-      expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
-      expect(mockClearPersistedSession).toHaveBeenCalledOnce()
-      expect(close).toHaveBeenCalledOnce()
     })
   })
 
   // ── current_page: settings/category takes precedence over phase ─
 
-  test('current_page renders the settings pane when active_page is "settings", regardless of phase', async () => {
+  test('current_page renders the settings pane when the settings overlay is open', async () => {
     const { wrapper } = makeWrapper()
     await openSettingsPage()
 
@@ -906,7 +762,7 @@ describe('StudySession (index.vue)', () => {
     expect(wrapper.find('[data-testid="session-studying-stub"]').exists()).toBe(false)
   })
 
-  test('current_page renders the summary-category pane when summary_category is set', async () => {
+  test('current_page renders the summary-category pane when a category is open', async () => {
     const { wrapper } = makeWrapper()
     await finishSession([])
     await openCategoryPage('new')
@@ -925,7 +781,7 @@ describe('StudySession (index.vue)', () => {
     expect(wrapper.find('[data-testid="session-studying-stub"]').exists()).toBe(false)
   })
 
-  test('summary_stage "stats" renders the stats pane instead of the payout', async () => {
+  test('the stats view renders the stats pane instead of the payout', async () => {
     const { wrapper } = makeWrapper()
     await finishSession([])
     await openStatsPage(wrapper)
@@ -934,14 +790,14 @@ describe('StudySession (index.vue)', () => {
     expect(wrapper.find('[data-testid="session-payout-stub"]').exists()).toBe(false)
   })
 
-  test('the payout open-stats event calls showSummaryStage("stats") and shows the stats pane', async () => {
+  test('the payout open-stats event calls showStats and shows the stats pane', async () => {
     const { wrapper } = makeWrapper()
     await finishSession([])
 
     await wrapper.find('[data-testid="session-payout__stats-button"]').trigger('click')
     await nextFrames()
 
-    expect(mockShowSummaryStage).toHaveBeenCalledExactlyOnceWith('stats')
+    expect(mockShowStats).toHaveBeenCalledOnce()
     expect(wrapper.find('[data-testid="session-summary-stub"]').exists()).toBe(true)
   })
 
@@ -955,8 +811,8 @@ describe('StudySession (index.vue)', () => {
     expect(close).toHaveBeenCalledOnce()
   })
 
-  test('state === "loading" still renders the studying pane, not summary', async () => {
-    state_ref.value = 'loading'
+  test('the loading stage still renders the studying pane, not summary', async () => {
+    position_ref.value = studyAt('loading')
     const { wrapper } = makeWrapper()
     await nextTick()
 
@@ -964,8 +820,8 @@ describe('StudySession (index.vue)', () => {
     expect(wrapper.find('[data-testid="session-summary-stub"]').exists()).toBe(false)
   })
 
-  test('state === "cover" still renders the studying pane, not summary', async () => {
-    state_ref.value = 'cover'
+  test('the cover stage still renders the studying pane, not summary', async () => {
+    position_ref.value = studyAt('cover')
     const { wrapper } = makeWrapper()
     await nextTick()
 
@@ -1011,14 +867,14 @@ describe('StudySession (index.vue)', () => {
 
   // ── summary open-category forwards to the controller ─────────
 
-  test('summary open-category event calls the controller openSummaryCategory', async () => {
+  test('summary open-category event calls the controller openCategory', async () => {
     const { wrapper } = makeWrapper()
 
     await finishSession([])
     await openStatsPage(wrapper)
     await wrapper.find('[data-testid="summary-open-category-btn"]').trigger('click')
 
-    expect(mockOpenSummaryCategory).toHaveBeenCalledWith('stuck')
+    expect(mockOpenCategory).toHaveBeenCalledWith('stuck')
   })
 
   // ── Toolbar close button ──────────────────────────────────────
@@ -1112,8 +968,7 @@ describe('StudySession (index.vue)', () => {
     await openSettingsPage()
     mockEmitSfx.mockClear()
 
-    active_page_ref.value = null
-    await nextTick()
+    await moveTo(studyAt('studying'))
 
     await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('ui.press'))
     expect(mockEmitSfx).not.toHaveBeenCalledWith('session.complete')
@@ -1155,9 +1010,7 @@ describe('StudySession (index.vue)', () => {
     await openStatsPage(wrapper)
     mockEmitSfx.mockClear()
 
-    summary_stage_ref.value = 'payout'
-    await nextTick()
-    await nextFrames()
+    await moveTo({ phase: 'summary', view: { kind: 'payout' } })
 
     expect(componentProp(wrapper, 'DialogCardPager', 'instant', -1)).toBe(true)
     await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('ui.press'))
@@ -1172,9 +1025,7 @@ describe('StudySession (index.vue)', () => {
     await openCategoryPage()
     mockEmitSfx.mockClear()
 
-    summary_category_ref.value = null
-    await nextTick()
-    await nextFrames()
+    await moveTo({ phase: 'summary', view: { kind: 'stats' } })
 
     await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('ui.press'))
     expect(mockEmitSfx).not.toHaveBeenCalledWith('session.complete')
@@ -1327,7 +1178,7 @@ describe('StudySession (index.vue)', () => {
 
     test('is invisible while the settings page is active', async () => {
       const wrapper = mountWithRealProgress()
-      active_page_ref.value = 'settings'
+      position_ref.value = studyAt('studying', { kind: 'settings' })
       await nextTick()
       expect(progressVisibility(wrapper)).toBe('hidden')
     })
@@ -1360,7 +1211,7 @@ describe('StudySession (index.vue)', () => {
 
     test('session-progress never renders an interactive control that could leak a click through invisible', async () => {
       const wrapper = mountWithRealProgress()
-      active_page_ref.value = 'settings'
+      position_ref.value = studyAt('studying', { kind: 'settings' })
       await nextTick()
 
       const progress = wrapper.find('[data-testid="study-session__progress"]')

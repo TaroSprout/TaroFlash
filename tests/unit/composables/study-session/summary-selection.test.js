@@ -27,11 +27,8 @@ vi.mock('@/views/study-session/composables/summary-card-actions', () => ({
 
 vi.mock('@/views/study-session/composables/summary-card-edit', () => ({
   useSummaryCardEdit: () => ({
-    editing_card_id: ref(null),
     editing_card: ref(undefined),
     saving: ref(false),
-    start: vi.fn(),
-    stop: vi.fn(),
     update: vi.fn()
   })
 }))
@@ -59,6 +56,7 @@ function makeSetup({ cards = [], results = [], category = null, thresholdFor = (
   const cards_ref = ref(cards)
   const results_ref = ref(results)
   const category_ref = ref(category)
+  const is_selecting_ref = ref(false)
   const updateCard = vi.fn()
   const dropCard = vi.fn((id) => {
     cards_ref.value = cards_ref.value.filter((c) => c.id !== id)
@@ -66,18 +64,42 @@ function makeSetup({ cards = [], results = [], category = null, thresholdFor = (
   const closeCategory = vi.fn(() => {
     category_ref.value = null
   })
+  const openCategory = vi.fn()
+  const enterSelection = vi.fn(() => {
+    is_selecting_ref.value = true
+  })
+  const exitSelection = vi.fn(() => {
+    is_selecting_ref.value = false
+  })
 
   const result = useSummarySelection({
     cards: cards_ref,
     results: results_ref,
     category: category_ref,
+    is_selecting: is_selecting_ref,
+    editing_card_id: ref(null),
     thresholdFor,
     updateCard,
     dropCard,
+    openCategory,
+    enterSelection,
+    exitSelection,
     closeCategory
   })
 
-  return { result, cards_ref, results_ref, category_ref, updateCard, dropCard, closeCategory }
+  return {
+    result,
+    cards_ref,
+    results_ref,
+    category_ref,
+    is_selecting_ref,
+    updateCard,
+    dropCard,
+    openCategory,
+    enterSelection,
+    exitSelection,
+    closeCategory
+  }
 }
 
 beforeEach(() => {
@@ -252,11 +274,11 @@ describe('useSummarySelection — onSelectCard', () => {
   test('toggles the given card id and enters selection mode', () => {
     const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
     const results = cards.map((c) => makeResult({ card_id: c.id, is_new: true }))
-    const { result } = makeSetup({ cards, results, category: 'new' })
+    const { result, is_selecting_ref } = makeSetup({ cards, results, category: 'new' })
 
     result.onSelectCard(1)
 
-    expect(result.selection.is_selecting.value).toBe(true)
+    expect(is_selecting_ref.value).toBe(true)
     expect(result.selection.isCardSelected(1)).toBe(true)
   })
 
@@ -273,33 +295,67 @@ describe('useSummarySelection — onSelectCard', () => {
   test('enters selection mode without toggling any card when id is omitted', () => {
     const cards = [makeCard({ id: 1 })]
     const results = [makeResult({ card_id: 1, is_new: true })]
-    const { result } = makeSetup({ cards, results, category: 'new' })
+    const { result, is_selecting_ref } = makeSetup({ cards, results, category: 'new' })
 
     result.onSelectCard()
 
-    expect(result.selection.is_selecting.value).toBe(true)
+    expect(is_selecting_ref.value).toBe(true)
     expect(result.selection.selected_count.value).toBe(0)
     expect(emitSfxMock).toHaveBeenCalledWith('ui.select')
   })
 })
 
-// ── leaving the category exits selection + editing ─────────────
+describe('useSummarySelection — entering selection', () => {
+  test('clears ids left over from an earlier selection', () => {
+    const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
+    const results = cards.map((c) => makeResult({ card_id: c.id, is_new: true }))
+    const { result } = makeSetup({ cards, results, category: 'new' })
+    result.selection.selectCard(2)
 
-describe('useSummarySelection — leaving the category resets state', () => {
-  test('changing category exits selection mode and clears the selection', async () => {
+    result.onSelectCard(1)
+
+    expect(result.selection.selected_card_ids.value).toEqual([1])
+  })
+
+  test('a tap while already selecting keeps the existing selection', () => {
+    const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
+    const results = cards.map((c) => makeResult({ card_id: c.id, is_new: true }))
+    const { result, enterSelection } = makeSetup({ cards, results, category: 'new' })
+    result.onSelectCard(1)
+
+    result.onSelectCard(2)
+
+    expect(result.selection.selected_card_ids.value).toEqual([1, 2])
+    expect(enterSelection).toHaveBeenCalledOnce()
+  })
+})
+
+describe('useSummarySelection — toggleSelecting', () => {
+  test('enters selection with the ui.select sfx and a cleared selection', () => {
     const cards = [makeCard({ id: 1 })]
     const results = [makeResult({ card_id: 1, is_new: true })]
-    const { result, category_ref } = makeSetup({ cards, results, category: 'new' })
-
-    result.selection.enterSelection()
+    const { result, enterSelection } = makeSetup({ cards, results, category: 'new' })
     result.selection.selectCard(1)
-    expect(result.selection.is_selecting.value).toBe(true)
 
-    category_ref.value = 'stuck'
-    await nextTick()
+    result.toggleSelecting()
 
-    expect(result.selection.is_selecting.value).toBe(false)
+    expect(enterSelection).toHaveBeenCalledOnce()
+    expect(emitSfxMock).toHaveBeenCalledWith('ui.select')
     expect(result.selection.selected_count.value).toBe(0)
+  })
+
+  test('exits selection with the ui.deselect sfx while selecting', () => {
+    const { result, is_selecting_ref, exitSelection, enterSelection } = makeSetup({
+      category: 'new'
+    })
+    is_selecting_ref.value = true
+
+    result.toggleSelecting()
+
+    expect(exitSelection).toHaveBeenCalledOnce()
+    expect(enterSelection).not.toHaveBeenCalled()
+    expect(emitSfxMock).toHaveBeenCalledWith('ui.deselect')
+    expect(emitSfxMock).not.toHaveBeenCalledWith('ui.select')
   })
 })
 
@@ -340,5 +396,44 @@ describe('useSummarySelection — auto-close on an emptied category', () => {
     await nextTick()
 
     expect(closeCategory).toHaveBeenCalledOnce()
+  })
+})
+
+describe('useSummarySelection — onOpenCategory', () => {
+  test('opens a category that has cards', () => {
+    const cards = [makeCard({ id: 1 })]
+    const results = [makeResult({ card_id: 1, is_new: true })]
+    const { result, openCategory } = makeSetup({ cards, results })
+
+    result.onOpenCategory('new')
+
+    expect(openCategory).toHaveBeenCalledExactlyOnceWith('new')
+  })
+
+  test('refuses a category with no cards, staying on the stats', () => {
+    const cards = [makeCard({ id: 1 })]
+    const results = [makeResult({ card_id: 1, is_new: true })]
+    const { result, openCategory } = makeSetup({ cards, results })
+
+    result.onOpenCategory('stuck')
+
+    expect(openCategory).not.toHaveBeenCalled()
+  })
+
+  test('refuses the correct category in a session with no results', () => {
+    const { result, openCategory } = makeSetup()
+
+    result.onOpenCategory('correct')
+
+    expect(openCategory).not.toHaveBeenCalled()
+  })
+
+  test('refuses a category whose results have no matching session card', () => {
+    const results = [makeResult({ card_id: 999, is_new: true })]
+    const { result, openCategory } = makeSetup({ results })
+
+    result.onOpenCategory('new')
+
+    expect(openCategory).not.toHaveBeenCalled()
   })
 })

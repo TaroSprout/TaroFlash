@@ -5,7 +5,7 @@ import RatingButtons from './session-studying/rating-buttons/index.vue'
 import StudyFlipDoneFooter from './study-flip-done-footer.vue'
 import SummaryBulkActionsBar from './session-summary/bulk-actions-bar.vue'
 import { toolbarSwap } from '@/utils/animations/toolbar-swap'
-import type { SessionToolbarVariant } from './composables/session-page'
+import type { SessionToolbarVariant } from './session-position'
 
 type SessionToolbarProps = {
   variant: SessionToolbarVariant

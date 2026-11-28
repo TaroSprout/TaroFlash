@@ -20,6 +20,7 @@ const { t } = useI18n()
 const { appearanceFor } = useDeckResolution()
 const {
   summary_selection,
+  is_selecting,
   startSummaryEdit,
   onDeleteSummaryCard,
   onMoveSummaryCard,
@@ -32,7 +33,6 @@ const dropdown = useTemplateRef<InstanceType<typeof UiDropdownButton>>('dropdown
 const options_hold = usePressHold()
 
 const appearance = computed(() => appearanceFor(card.deck_id))
-const is_selecting = computed(() => summary_selection.is_selecting.value)
 const selected = computed(() => summary_selection.isCardSelected(card.id))
 
 const menu_options = computed<DropdownOption[]>(() => [

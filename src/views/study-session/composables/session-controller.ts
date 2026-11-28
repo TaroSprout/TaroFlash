@@ -1,4 +1,4 @@
-import { computed, inject, provide, ref, shallowRef, type InjectionKey } from 'vue'
+import { inject, provide, shallowRef, type InjectionKey } from 'vue'
 import { type Grade } from 'ts-fsrs'
 import { useSessionEngine } from './session-engine'
 import { useCardPreview } from './card-preview'
@@ -8,11 +8,11 @@ import { useSessionCards } from './session-cards'
 import { useSessionPrefs } from './session-prefs'
 import { useRatingTimes } from './rating-times'
 import { useSummarySelection } from './summary-selection'
+import { useSessionNavigator } from './session-navigator'
 import { buildDeckResolution, provideDeckResolution } from '../deck-resolution'
 import { useFlushDeckReviews, useCloseStudySessionMutation } from '@/api/reviews'
 import { useStudyRewards } from './use-study-rewards'
 import { useSessionPersistence } from './use-session-persistence'
-import type { SummaryCategory } from '../session-summary/aggregate'
 
 export type StudySessionController = ReturnType<typeof useStudySessionController>
 
@@ -86,13 +86,11 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const { next_card_side, preview_style, onDragProgress, onNextCardFlipped, awaitFlip } =
     useCardPreview(engine.next_card)
 
-  const {
-    editing,
-    saving,
-    start: startEdit,
-    stop: stopEdit,
-    update: onEditUpdate
-  } = useCardEdit(engine.active_card, () => engine.active_card.value?.deck_id, engine.updateCard)
+  const { saving, update: onEditUpdate } = useCardEdit(
+    engine.active_card,
+    () => engine.active_card.value?.deck_id,
+    engine.updateCard
+  )
 
   const { onMove, onDelete } = useActiveCardActions({
     active_card: engine.active_card,
@@ -118,74 +116,48 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     resetToDefaults
   } = useSessionPrefs()
 
-  const active_page = ref<'settings' | null>(null)
-  const summary_stage = ref<'payout' | 'stats'>('payout')
-  const summary_category = ref<SummaryCategory | null>(null)
+  const nav = useSessionNavigator({
+    state: engine.state,
+    active_card_id: () => engine.active_card.value?.id,
+    loading,
+    reviewed_count: engine.reviewed_count,
+    stop: engine.stop,
+    exit: onClosed
+  })
 
   const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
   const summary_editor_handle = shallowRef<SummaryEditorHandle | null>(null)
 
   const rating_times = useRatingTimes(() => engine.active_card_preview.value)
 
-  const can_edit = computed(() => !loading.value && !editing.value && !engine.is_cover.value)
-
-  /** Open the in-pager settings page (reachable only mid-study). */
-  function openSettings() {
-    active_page.value = 'settings'
-  }
-
-  /** Return from the settings page to studying. */
-  function closeSettings() {
-    active_page.value = null
-  }
-
-  function showSummaryStage(stage: 'payout' | 'stats') {
-    summary_stage.value = stage
-  }
-
-  /** Open the summary's per-category card page (reachable only from the summary). */
-  function openSummaryCategory(category: SummaryCategory) {
-    summary_category.value = category
-  }
-
-  /** Return from a category page to the summary's stats list. */
-  function closeSummaryCategory() {
-    summary_category.value = null
-  }
-
   const {
     category_cards: summary_category_cards,
     selection: summary_selection,
     editing_card: summary_editing_card,
     edit_saving: summary_edit_saving,
-    startEdit: startSummaryEdit,
-    stopEdit: stopSummaryEdit,
     onEditUpdate: onSummaryEditUpdate,
     selectAll: selectAllSummaryCards,
     onDeleteSelected: onDeleteSummarySelected,
     onMoveSelected: onMoveSummarySelected,
     onDeleteCard: onDeleteSummaryCard,
     onMoveCard: onMoveSummaryCard,
-    onSelectCard: onSelectSummaryCard
+    onSelectCard: onSelectSummaryCard,
+    onOpenCategory,
+    toggleSelecting
   } = useSummarySelection({
     cards: engine.cards,
     results: engine.results,
-    category: summary_category,
+    category: nav.open_category,
+    is_selecting: nav.is_selecting,
+    editing_card_id: nav.summary_editing_card_id,
     thresholdFor: resolution.thresholdFor,
     updateCard: engine.updateCard,
     dropCard: engine.dropCard,
-    closeCategory: closeSummaryCategory
+    openCategory: nav.openCategory,
+    enterSelection: nav.enterSelection,
+    exitSelection: nav.exitSelection,
+    closeCategory: nav.closeCategory
   })
-
-  /** Shell close button + modal backdrop / esc handler. */
-  function requestClose() {
-    if (engine.is_cover.value || engine.reviewed_count.value === 0) {
-      onClosed()
-      return
-    }
-
-    engine.stop()
-  }
 
   async function onCardReviewed(grade?: Grade) {
     if (!engine.active_card.value?.id || engine.state.value !== 'studying') return
@@ -234,8 +206,9 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     if (summary_editor_handle.value === handle) summary_editor_handle.value = null
   }
 
-  function flipSummaryEditingCard() {
-    summary_editor_handle.value?.flip()
+  function flipEditingCard() {
+    if (nav.summary_editing_card_id.value !== null) summary_editor_handle.value?.flip()
+    else engine.flipCurrentCard()
   }
 
   return {
@@ -262,34 +235,33 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     show_card_preview,
     multi_deck_ordering,
     prefs_are_default,
-    active_page,
-    summary_stage,
-    summary_category,
+    position: nav.position,
+    open_category: nav.open_category,
+    is_selecting: nav.is_selecting,
     summary_category_cards,
     summary_selection,
     summary_editing_card,
     summary_edit_saving,
-    editing,
+    editing: nav.editing,
     saving,
-    can_edit,
+    can_edit: nav.can_edit,
     startSession: engine.startSession,
     flipCurrentCard: engine.flipCurrentCard,
     onDragProgress,
     onNextCardFlipped,
     onEditUpdate,
-    stopEdit,
-    startEdit,
+    stopEdit: nav.stopEdit,
+    startEdit: nav.startEdit,
     onMove,
     onDelete,
     toggleRatings,
     resetToDefaults,
-    openSettings,
-    closeSettings,
-    showSummaryStage,
-    openSummaryCategory,
-    closeSummaryCategory,
-    startSummaryEdit,
-    stopSummaryEdit,
+    openSettings: nav.openSettings,
+    showStats: nav.showStats,
+    openCategory: onOpenCategory,
+    startSummaryEdit: nav.startSummaryEdit,
+    back: nav.back,
+    dismiss: nav.dismiss,
     onSummaryEditUpdate,
     selectAllSummaryCards,
     onDeleteSummarySelected,
@@ -297,7 +269,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     onDeleteSummaryCard,
     onMoveSummaryCard,
     onSelectSummaryCard,
-    requestClose,
+    toggleSelecting,
     onCardReviewed,
     registerActiveCard,
     unregisterActiveCard,
@@ -305,6 +277,6 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     activeCardEl,
     registerSummaryEditor,
     unregisterSummaryEditor,
-    flipSummaryEditingCard
+    flipEditingCard
   }
 }
