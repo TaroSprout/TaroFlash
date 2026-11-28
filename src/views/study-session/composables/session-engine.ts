@@ -1,4 +1,4 @@
-import { ref, computed, shallowRef } from 'vue'
+import { ref, computed, shallowRef, readonly } from 'vue'
 import { createEmptyCard, FSRS, Rating, type Grade, type RecordLog } from 'ts-fsrs'
 import { emitSfx } from '@/sfx/bus'
 import { useReviewLedger } from './review-ledger'
@@ -47,6 +47,8 @@ export function useSessionEngine({
   sessionId,
   onChange
 }: SessionEngineDeps) {
+  let _ending = false
+
   const state = ref<SessionState>('loading')
   const current_card_side = ref<'front' | 'back'>('front')
 
@@ -179,6 +181,8 @@ export function useSessionEngine({
   }
 
   function flipCurrentCard() {
+    if (_ending) return
+
     emitSfx(is_starting_side.value ? 'card.flip-away' : 'card.flip-back')
     current_card_side.value = current_card_side.value === 'front' ? 'back' : 'front'
   }
@@ -205,8 +209,10 @@ export function useSessionEngine({
    * one the drop/stop paths always hit.
    */
   function _finishSession() {
+    _ending = true
+
     if (!ledger.hasInFlight()) {
-      state.value = 'summary'
+      _enterSummary()
       return
     }
 
@@ -223,7 +229,19 @@ export function useSessionEngine({
 
     ledger.failPending()
 
+    _enterSummary()
+    onChange()
+  }
+
+  function _enterSummary() {
+    _ending = false
     state.value = 'summary'
+  }
+
+  function stop() {
+    if (state.value !== 'studying' || _ending) return
+
+    _finishSession()
     onChange()
   }
 
@@ -232,6 +250,8 @@ export function useSessionEngine({
    * out of its deck mid-session. When it was the active card, advances.
    */
   function dropCard(card_id: number) {
+    if (_ending) return
+
     const was_active = active_card.value?.id === card_id
 
     _raw_cards.value = _raw_cards.value.filter((c) => c.id !== card_id)
@@ -256,7 +276,7 @@ export function useSessionEngine({
   }
 
   function reviewCard(grade?: Grade) {
-    if (!active_card.value) return
+    if (_ending || !active_card.value) return
 
     const card = active_card.value
 
@@ -319,7 +339,7 @@ export function useSessionEngine({
   }
 
   return {
-    state,
+    state: readonly(state),
     current_card_side,
     display_side,
     active_card,
@@ -337,6 +357,7 @@ export function useSessionEngine({
     startSession,
     startingSideForCard,
     flipCurrentCard,
+    stop,
     reviewCard,
     dropCard,
     updateCard

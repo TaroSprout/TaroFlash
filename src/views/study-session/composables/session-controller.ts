@@ -180,7 +180,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
       return
     }
 
-    engine.state.value = 'summary'
+    engine.stop()
   }
 
   async function onCardReviewed(grade?: Grade) {

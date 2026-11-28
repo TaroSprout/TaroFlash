@@ -32,6 +32,7 @@ const {
   mockRestoreCards,
   mockStartSession,
   mockSetCards,
+  mockStop,
   mockStartingSideForCard
 } = vi.hoisted(() => ({
   mockReviewCard: vi.fn(),
@@ -39,6 +40,7 @@ const {
   mockRestoreCards: vi.fn(),
   mockStartSession: vi.fn(),
   mockSetCards: vi.fn(),
+  mockStop: vi.fn(),
   // Mirrors the real engine's contract: the side resolves from the given
   // card's own deck (deck 2 -> 'back', everything else -> 'front'), stable
   // across repeated calls for the same card — the memoization the real
@@ -70,6 +72,7 @@ vi.mock('@/views/study-session/composables/session-engine', () => ({
       startSession: mockStartSession,
       startingSideForCard: mockStartingSideForCard,
       flipCurrentCard: vi.fn(),
+      stop: mockStop,
       reviewCard: mockReviewCard,
       dropCard: vi.fn(),
       updateCard: vi.fn()
@@ -304,6 +307,10 @@ describe('session-controller', () => {
     mockRestoreCards.mockClear()
     mockStartSession.mockClear()
     mockSetCards.mockClear()
+    mockStop.mockReset()
+    mockStop.mockImplementation(() => {
+      state.value = 'summary'
+    })
     mockStartingSideForCard.mockClear()
     mockFlushDeckReviews.mockClear()
     mockCloseSessionMutate.mockClear()
@@ -375,7 +382,7 @@ describe('session-controller', () => {
       expect(state.value).toBe('studying')
     })
 
-    test('sets state to "summary" (not onClosed) when not is_cover and reviewed_count > 0', () => {
+    test('stops the engine (not onClosed) when not is_cover and reviewed_count > 0', () => {
       is_cover.value = false
       reviewed_count.value = 2
       const { controller, onClosed } = makeController()
@@ -383,7 +390,7 @@ describe('session-controller', () => {
       controller.requestClose()
 
       expect(onClosed).not.toHaveBeenCalled()
-      expect(state.value).toBe('summary')
+      expect(mockStop).toHaveBeenCalledOnce()
     })
 
     // Quit is a second path into `summary` besides running out of cards — a
