@@ -1,8 +1,6 @@
 ---
-lastUpdated: 2026-11-11T00:00:00Z
+lastUpdated: 2026-11-28T00:00:00Z
 # Board vocabulary is dead weight in a code session — scoped so it loads only for board work.
-# The board skills and the ticket-author agent name this file in their own body and read it; a
-# glob on their paths would not fire, since invoking a skill never reads its file.
 paths:
   - '.claude/rules/ticket-authoring.md'
 ---
@@ -84,9 +82,8 @@ telling the user it landed or that their view is stale.
   citing it is stale.
 - **`complete` group** = `Done` · `Won't Do` · `Duplicate`. A `Blocked By` blocker is cleared only
   when its status is in this group.
-- **`On Hold` = hands-off** (user-owned), same as `Assignee = Me`.
-- Lane ownership by stage: `/groom` pulls from `Backlog` and lands `Ready`; `/work` claims
-  `Ready` → `In Progress` → `Review`. New tickets are `Backlog`.
+- **`On Hold` = hands-off** (user-owned).
+- New tickets are `Backlog`.
 
 ### `Priority` — `select` (a ticket's urgency)
 
@@ -122,18 +119,12 @@ CASE "Target" WHEN 'MVP' THEN 0 WHEN 'Q3 ''26' THEN 1 WHEN 'Q4 ''26' THEN 2 WHEN
 ```
 
 Priority and Target are **orthogonal axes** — Priority answers _in what order_, Target answers _which
-quarter_. Every quarter spans P0→P3. How `/backlog` fills Target (theme-grouped, priority-driven
-overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
-[`backlog`](../skills/backlog/SKILL.md) skill.
+quarter_. Every quarter spans P0→P3. How Target is filled (theme-grouped, priority-driven
+overflow) lives at → [`ticket-authoring`](ticket-authoring.md).
 
-### `Assignee` — `select` (which model works the ticket in `/work`)
+### `Assignee` — `select`
 
 `Me` · `Fable` · `Opus` · `Sonnet`.
-
-- **`Me` = hands-off** — the user works it themselves; `/triage`, `/backlog`, and `/work` leave it
-  alone (same meaning as `Status = On Hold`).
-- **`Fable` is the user's to assign**, never an agent's pick. `/groom` sets `Opus` or `Sonnet` when a
-  ticket reaches `Ready`.
 
 ### Relations & system fields
 
@@ -151,10 +142,7 @@ overflow) lives at → [`ticket-authoring`](ticket-authoring.md) and in the
 ## Stories
 
 - **A Story is a Task Board row with `Type = Story`** whose `Tech tasks` are the tickets that build it.
-- **A Story's `Assignee` is `Me`**, so `/work`, `/triage` and `/backlog` never claim it as a build
-  ticket.
-- **A Story's `Status` follows its tech tasks** — `Done` once every one is in the `complete` group,
-  `In Progress` while any is `In Progress` or `Review`, else `Ready`.
+- **A Story is `Done` once every one of its tech tasks is in the `complete` group.**
 - **A Story carries no decisions** — they live in its epic's `Decided` tab
   (→ [`ticket-authoring`](ticket-authoring.md#epics)).
 
