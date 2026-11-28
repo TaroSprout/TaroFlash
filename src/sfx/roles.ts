@@ -58,9 +58,9 @@ export const ROLES = {
   'session.intro': { sound: 'music_plink_chordyes' },
   'session.complete': { sound: 'music_pizz_duo_hi' },
 
-  'payout.deal-1': { sound: 'music_plink_mid' },
-  'payout.deal-2': { sound: 'music_plink_ok' },
-  'payout.deal-3': { sound: 'music_plink_chordyes' }
+  'payout.deal-1': { sound: 'music_plink_mid', debounce: 0 },
+  'payout.deal-2': { sound: 'music_plink_ok', debounce: 0 },
+  'payout.deal-3': { sound: 'music_plink_chordyes', debounce: 0 }
 } satisfies Record<string, RoleDef>
 
 export type SfxRole = keyof typeof ROLES

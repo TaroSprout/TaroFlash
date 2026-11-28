@@ -85,14 +85,14 @@ function play(build: (index: number, stack: AwardStack) => Motion) {
 function deal() {
   arrived.value = 0
 
-  const motions = play((index, stack) => dealAward(index, stack, () => emitLandingSfx(index)))
+  const motions = play((index, stack) => dealAward(index, stack, () => emitDealSfx(index)))
 
   motions.forEach(({ mark }, index) => mark('arrive').then(() => (arrived.value = index + 1)))
 
   return run(motions)
 }
 
-function emitLandingSfx(index: number) {
+function emitDealSfx(index: number) {
   emitSfx(DEAL_SFX[Math.min(index, DEAL_SFX.length - 1)]!)
 }
 
