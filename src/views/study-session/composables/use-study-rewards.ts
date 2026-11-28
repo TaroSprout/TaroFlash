@@ -4,6 +4,7 @@ import { cardPassed, occasion, sessionCompletionBonus } from '@shared/rewards'
 import { useCapabilities } from '@/api/capabilities'
 import { useRewardStore } from '@/stores/rewards'
 import type { CardReviewResult } from '@type/study-session'
+import { MIN_DIFFICULTY, PASSES_PER_CLIP, bonusLevel, clipCounts } from '../session-rewards'
 
 export type StudyEarnings = {
   base: number
@@ -26,32 +27,6 @@ type RestoredSession = {
 type StudyRewardsOptions = {
   session_id: MaybeRefOrGetter<string>
   cards: MaybeRefOrGetter<readonly Card[]>
-}
-
-const PASSES_PER_CLIP = 5
-const MIN_DIFFICULTY = 1
-const MID_LEVEL_DIFFICULTY = 4
-const TOP_LEVEL_DIFFICULTY = 7
-
-function bonusLevel(difficulties: readonly number[]): number {
-  if (difficulties.length === 0) return 0
-
-  const total = difficulties.reduce(
-    (sum, difficulty) => sum + Math.max(difficulty, MIN_DIFFICULTY),
-    0
-  )
-  const average = total / difficulties.length
-
-  if (average < MID_LEVEL_DIFFICULTY) return 1
-  if (average < TOP_LEVEL_DIFFICULTY) return 2
-
-  return 3
-}
-
-function clipCounts(pass_count: number): number[] {
-  const clips = Math.floor(pass_count / PASSES_PER_CLIP)
-
-  return Array.from({ length: clips }, (_, clip) => (clip + 1) * PASSES_PER_CLIP)
 }
 
 function passOf(card: Card): StudyPass {

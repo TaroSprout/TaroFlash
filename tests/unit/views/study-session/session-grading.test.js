@@ -1,0 +1,207 @@
+import { describe, test, expect } from 'vite-plus/test'
+import { FSRS, Rating, createEmptyCard, generatorParameters } from 'ts-fsrs'
+import {
+  grade,
+  saveConfirmed,
+  saveFailed,
+  scheduleGrade
+} from '@/views/study-session/session-grading'
+
+const SESSION = { session_id: 's1', deck_ids: [1] }
+const NOW = new Date('2026-01-01T00:00:00Z')
+const SCHEDULER = new FSRS(generatorParameters())
+
+const FLUSH = { kind: 'flush' }
+const CLOSE = { kind: 'close' }
+const HOLD = { kind: 'hold' }
+
+function entry(card_id, save = 'saved', passed = true) {
+  return { card_id, result: { card_id, passed }, review: { difficulty: 1 }, save }
+}
+
+function record(phase, queue, entries = []) {
+  return { ...SESSION, queue, phase, entries }
+}
+
+function scheduled(card_id, { passed = true, deck_id = 1 } = {}) {
+  return {
+    result: { card_id, deck_id, passed },
+    review: { difficulty: 1 },
+    log: { rating: passed ? Rating.Good : Rating.Again }
+  }
+}
+
+function saveOf(graded) {
+  return {
+    kind: 'save',
+    vars: {
+      card_id: graded.result.card_id,
+      deck_id: 1,
+      card: graded.review,
+      log: graded.log,
+      session_id: 's1'
+    }
+  }
+}
+
+describe('scheduleGrade', () => {
+  test('schedules a new card from an empty review', () => {
+    const { result, review, log } = scheduleGrade(
+      { id: 7, deck_id: 3 },
+      SCHEDULER,
+      Rating.Good,
+      NOW
+    )
+
+    expect(result).toEqual({
+      card_id: 7,
+      deck_id: 3,
+      is_new: true,
+      before_interval: 0,
+      after_interval: review.scheduled_days,
+      lapses: review.lapses,
+      passed: true,
+      rating: Rating.Good
+    })
+    expect(log.rating).toBe(Rating.Good)
+  })
+
+  test('Again does not pass, and a reviewed card is not new', () => {
+    const empty = createEmptyCard(NOW)
+    const prior = SCHEDULER.next(empty, NOW, Rating.Good).card
+
+    const { result } = scheduleGrade({ id: 7, review: prior }, SCHEDULER, Rating.Again, NOW)
+
+    expect(result.passed).toBe(false)
+    expect(result.is_new).toBe(false)
+    expect(result.before_interval).toBe(prior.scheduled_days)
+  })
+})
+
+describe('grade', () => {
+  test('records a pending entry, saves it, and serves the next card', () => {
+    const graded = scheduled(1)
+
+    const next = grade(record('studying', [1, 2]), graded)
+
+    expect(next.record).toEqual(
+      record(
+        'studying',
+        [1, 2],
+        [{ card_id: 1, result: graded.result, review: graded.review, save: 'pending' }]
+      )
+    )
+    expect(next.effects).toEqual([saveOf(graded)])
+  })
+
+  test('grading the last card holds for its pending save', () => {
+    const next = grade(record('studying', [1]), scheduled(1))
+
+    expect(next.record.phase).toBe('ending')
+    expect(next.effects.at(-1)).toEqual(HOLD)
+  })
+
+  test('the fifth pass awards a clip ahead of the save', () => {
+    const passes = [1, 2, 3, 4].map((id) => entry(id))
+    const graded = scheduled(5)
+
+    const next = grade(record('studying', [1, 2, 3, 4, 5, 6], passes), graded)
+
+    expect(next.effects).toEqual([{ kind: 'award-clip', count: 5, recover: false }, saveOf(graded)])
+  })
+
+  test('an Again awards no clip', () => {
+    const passes = [1, 2, 3, 4].map((id) => entry(id))
+
+    const next = grade(
+      record('studying', [1, 2, 3, 4, 5, 6], passes),
+      scheduled(5, { passed: false })
+    )
+
+    expect(next.effects.map((e) => e.kind)).toEqual(['save'])
+  })
+
+  test('a card without a deck records its entry but sends no save', () => {
+    const deckless = scheduled(1)
+    delete deckless.result.deck_id
+
+    const next = grade(record('studying', [1, 2]), deckless)
+
+    expect(next.record.entries).toHaveLength(1)
+    expect(next.effects).toEqual([])
+  })
+
+  test('grading is allowed from the cover', () => {
+    const next = grade(record('cover', [1, 2]), scheduled(1))
+
+    expect(next.record.entries).toHaveLength(1)
+  })
+
+  const NO_OPS = {
+    'a card that is not active': record('studying', [1, 2]),
+    'while ending': record('ending', [2], [entry(1, 'pending')]),
+    'from the summary': record('summary', [2])
+  }
+
+  test.each(Object.keys(NO_OPS))('is a no-op for %s', (name) => {
+    const from = NO_OPS[name]
+
+    expect(grade(from, scheduled(2))).toEqual({ record: from, effects: [] })
+  })
+})
+
+describe('save outcomes', () => {
+  const OUTCOMES = {
+    saveConfirmed: { transition: saveConfirmed, save: 'saved', notices: [] },
+    saveFailed: {
+      transition: saveFailed,
+      save: 'failed',
+      notices: [{ kind: 'notify-save-failed', card_id: 1 }]
+    }
+  }
+
+  describe.each(Object.keys(OUTCOMES))('%s', (name) => {
+    const { transition, save, notices } = OUTCOMES[name]
+
+    test('settles a pending entry while studying', () => {
+      const next = transition(record('studying', [1, 2], [entry(1, 'pending')]), 1)
+
+      expect(next.record).toEqual(record('studying', [1, 2], [entry(1, save)]))
+      expect(next.effects).toEqual(notices)
+    })
+
+    test('settles a dropped card entry too', () => {
+      const next = transition(record('studying', [2], [entry(1, 'pending')]), 1)
+
+      expect(next.record.entries).toEqual([entry(1, save)])
+    })
+
+    test('releases the hold once nothing is pending', () => {
+      const next = transition(record('ending', [1], [entry(1, 'pending')]), 1)
+
+      expect(next.record.phase).toBe('summary')
+      expect(next.effects.slice(notices.length, notices.length + 2)).toEqual([FLUSH, CLOSE])
+    })
+
+    test('keeps holding while another save is pending', () => {
+      const from = record('ending', [1, 2], [entry(1, 'pending'), entry(2, 'pending')])
+
+      const next = transition(from, 1)
+
+      expect(next.record.phase).toBe('ending')
+      expect(next.effects).toEqual(notices)
+    })
+
+    test.each(['saved', 'failed'])('ignores an entry already %s', (settled) => {
+      const from = record('studying', [1, 2], [entry(1, settled)])
+
+      expect(transition(from, 1)).toEqual({ record: from, effects: [] })
+    })
+
+    test('ignores a card with no entry', () => {
+      const from = record('studying', [1])
+
+      expect(transition(from, 1)).toEqual({ record: from, effects: [] })
+    })
+  })
+})
