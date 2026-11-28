@@ -1165,7 +1165,7 @@ describe('StudySession (index.vue)', () => {
   })
 
   test('returning to the stats page from a category page is instant and plays the light click, not the jingle again', async () => {
-    const { wrapper } = makeWrapper({ real_transition: true })
+    makeWrapper({ real_transition: true })
     await finishSession([])
     await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('session.complete'))
 
