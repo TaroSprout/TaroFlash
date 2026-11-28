@@ -1,23 +1,24 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
+import { mountFactory } from '@tests/helpers/mount'
 import { computedStyleOf } from '@tests/helpers/computed-style'
 import PayoutAwardStack from '@/views/study-session/session-payout/payout-award-stack.vue'
 
 let wrapper
 
-function mountStack(props = {}) {
-  wrapper = mount(PayoutAwardStack, {
-    props: {
-      awards: [{ key: 'base', amount: 3 }],
-      is_dealt: false,
-      ...props
-    },
+const stackFactory = mountFactory(
+  PayoutAwardStack,
+  { awards: [{ key: 'base', amount: 3 }], is_dealt: false },
+  {
     global: { plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })] },
     attachTo: document.body
-  })
+  }
+)
+
+function mountStack(props = {}) {
+  wrapper = stackFactory(props)
 
   return computedStyleOf(wrapper, 'session-payout__award-base')
 }
