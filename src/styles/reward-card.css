@@ -1,0 +1,61 @@
+@theme static {
+  --color-reward-spark: #ffffff;
+  --color-reward-clips-paper: #eef6f5;
+  --color-reward-clips-ink: #2f8fae;
+  --color-reward-clips-panel: #ffffff;
+  --color-reward-foil-panel: #1d1714;
+  --color-reward-foil-highlight: #ffffff;
+
+  --color-rating-again: #e66061;
+  --color-rating-hard: #e8a947;
+  --color-rating-good: #89b197;
+  --color-rating-easy: #5a8c70;
+
+  --color-foil-orange-base: #fdb48a;
+  --color-foil-orange-wash-0: #fc946f;
+  --color-foil-orange-wash-1: #fbc56f;
+  --color-foil-orange-wash-2: #ffe0a8;
+  --color-foil-orange-wash-3: #fdac90;
+  --color-foil-orange-wash-4: #f59a5c;
+  --color-foil-orange-metal-0: #b85e12;
+  --color-foil-orange-metal-1: #fc946f;
+  --color-foil-orange-metal-2: #fbc56f;
+  --color-foil-orange-metal-3: #fff4dc;
+  --color-foil-orange-metal-4: #f2a040;
+  --color-foil-orange-metal-5: #fdd49a;
+  --color-foil-orange-metal-6: #a35310;
+  --color-foil-orange-flame: #fc946f;
+  --color-foil-orange-ink: #5c2a06;
+
+  --color-foil-red-base: #f99490;
+  --color-foil-red-wash-0: #f97b7b;
+  --color-foil-red-wash-1: #ffa399;
+  --color-foil-red-wash-2: #ffc7b8;
+  --color-foil-red-wash-3: #ffb0b8;
+  --color-foil-red-wash-4: #f98a85;
+  --color-foil-red-metal-0: #a83232;
+  --color-foil-red-metal-1: #e66061;
+  --color-foil-red-metal-2: #ffa399;
+  --color-foil-red-metal-3: #fff0ec;
+  --color-foil-red-metal-4: #f97b7b;
+  --color-foil-red-metal-5: #ffc2b8;
+  --color-foil-red-metal-6: #962b2b;
+  --color-foil-red-flame: #f97b7b;
+  --color-foil-red-ink: #5a0e14;
+
+  --color-foil-magenta-base: #f5a0c0;
+  --color-foil-magenta-wash-0: #f388a5;
+  --color-foil-magenta-wash-1: #f599b3;
+  --color-foil-magenta-wash-2: #ffc6dc;
+  --color-foil-magenta-wash-3: #f7a6e0;
+  --color-foil-magenta-wash-4: #ee7fc0;
+  --color-foil-magenta-metal-0: #a32e5e;
+  --color-foil-magenta-metal-1: #f388a5;
+  --color-foil-magenta-metal-2: #f7b2d2;
+  --color-foil-magenta-metal-3: #fff0f7;
+  --color-foil-magenta-metal-4: #e86aa8;
+  --color-foil-magenta-metal-5: #ffc6e0;
+  --color-foil-magenta-metal-6: #8f2752;
+  --color-foil-magenta-flame: #f388a5;
+  --color-foil-magenta-ink: #5e0f35;
+}
