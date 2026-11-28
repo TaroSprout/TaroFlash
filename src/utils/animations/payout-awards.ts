@@ -6,7 +6,7 @@ import type { Motion } from '@/utils/motion/types'
 gsap.registerPlugin(CustomEase)
 
 const DEAL_HOLD = 0.544
-const DEAL_STAGGER = 0.429
+const DEAL_STAGGER = 0.48
 const SETTLE_DURATION = 0.6
 const SETTLE_FADE = 0.3
 const DEAL_SETTLE_DURATION = 0.384
