@@ -11,20 +11,32 @@ import { useInjectedSessionStudy } from '@/views/study-session/composables/sessi
 // sub-composable already has its own dedicated unit test, so here they're
 // faked out entirely — this suite exercises only the orchestration contract.
 
-const { state, is_ending, results, reviewed_count, is_cover, active_card, next_card, cards } =
-  await vi.hoisted(async () => {
-    const { ref } = await import('vue')
-    return {
-      state: ref('studying'),
-      is_ending: ref(false),
-      results: ref([]),
-      reviewed_count: ref(0),
-      is_cover: ref(false),
-      active_card: ref({ id: 1, deck_id: 1 }),
-      next_card: ref(undefined),
-      cards: ref([])
-    }
-  })
+const {
+  record,
+  state,
+  session_id,
+  is_ending,
+  results,
+  reviewed_count,
+  is_cover,
+  active_card,
+  next_card,
+  cards
+} = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return {
+    record: ref(null),
+    state: ref('studying'),
+    session_id: ref(''),
+    is_ending: ref(false),
+    results: ref([]),
+    reviewed_count: ref(0),
+    is_cover: ref(false),
+    active_card: ref({ id: 1, deck_id: 1 }),
+    next_card: ref(undefined),
+    cards: ref([])
+  }
+})
 
 const {
   mockReviewCard,
@@ -56,13 +68,14 @@ vi.mock('@/views/study-session/composables/session-engine', () => ({
   useSessionEngine: (deps) => {
     capturedEngineDeps.current = deps
     return {
+      record,
+      session_id,
       state,
       is_ending,
       current_card_side: ref('front'),
       display_side: ref('front'),
       cards,
       results,
-      durableResults: () => results.value,
       reviewed_count,
       current_index: ref(0),
       is_starting_side: ref(true),
@@ -239,16 +252,6 @@ vi.mock('@/views/study-session/composables/rating-times', () => ({
   useRatingTimes: () => mockRatingTimes
 }))
 
-const { mockFlushDeckReviews, mockCloseSessionMutate } = vi.hoisted(() => ({
-  mockFlushDeckReviews: vi.fn(),
-  mockCloseSessionMutate: vi.fn()
-}))
-
-vi.mock('@/api/reviews', () => ({
-  useFlushDeckReviews: () => mockFlushDeckReviews,
-  useCloseStudySessionMutation: () => ({ mutate: mockCloseSessionMutate })
-}))
-
 const studyRewards = await vi.hoisted(async () => {
   const { ref } = await import('vue')
   return {
@@ -306,7 +309,9 @@ function makeController(overrides = {}) {
 
 describe('session-controller', () => {
   beforeEach(() => {
+    record.value = null
     state.value = 'studying'
+    session_id.value = ''
     is_ending.value = false
     results.value = []
     reviewed_count.value = 0
@@ -326,14 +331,11 @@ describe('session-controller', () => {
     })
     mockRestoreCards.mockReset()
     mockRestoreCards.mockImplementation((_raw, persisted) => {
-      if (!persisted.completed) return
+      session_id.value = persisted.session_id
 
-      state.value = 'summary'
-      capturedEngineDeps.current.onEnded()
+      if (persisted.completed) state.value = 'summary'
     })
     mockStartingSideForCard.mockClear()
-    mockFlushDeckReviews.mockClear()
-    mockCloseSessionMutate.mockClear()
     studyRewards.passed.mockClear()
     studyRewards.restore.mockClear()
     studyRewards.finish.mockClear()
@@ -420,17 +422,6 @@ describe('session-controller', () => {
       expect(mockStop).toHaveBeenCalledOnce()
     })
 
-    test('quitting after at least one rated card still triggers the deck flush', async () => {
-      reviewed_count.value = 1
-      const { controller } = makeController()
-
-      controller.navigator.back()
-      await Promise.resolve()
-
-      expect(mockFlushDeckReviews).toHaveBeenCalledTimes(1)
-      expect(mockFlushDeckReviews).toHaveBeenCalledWith([1, 2])
-    })
-
     test('calls onClosed from the summary payout', () => {
       state.value = 'summary'
       reviewed_count.value = 3
@@ -440,99 +431,6 @@ describe('session-controller', () => {
 
       expect(onClosed).toHaveBeenCalledOnce()
       expect(mockStop).not.toHaveBeenCalled()
-    })
-  })
-
-  // ── review flush on reaching summary ───────────────────────
-
-  describe('onEnded — flush when the engine signals the end', () => {
-    test('flushes every session deck once the engine signals the end', () => {
-      makeController()
-
-      capturedEngineDeps.current.onEnded()
-
-      expect(mockFlushDeckReviews).toHaveBeenCalledTimes(1)
-      expect(mockFlushDeckReviews).toHaveBeenCalledWith([1, 2])
-    })
-
-    test('does not flush on a state change the engine did not signal as the end', async () => {
-      makeController()
-
-      state.value = 'cover'
-      await Promise.resolve()
-
-      expect(mockFlushDeckReviews).not.toHaveBeenCalled()
-    })
-
-    // Guards against reintroducing a per-review flush/invalidation — rating
-    // cards must not touch the deck-flush seam while still mid-session.
-    test('rating cards while state stays "studying" flushes zero decks', async () => {
-      state.value = 'studying'
-      const { controller } = makeController()
-
-      await controller.study.onCardReviewed('good')
-      await controller.study.onCardReviewed('good')
-      await controller.study.onCardReviewed('good')
-      await Promise.resolve()
-
-      expect(mockFlushDeckReviews).not.toHaveBeenCalled()
-    })
-  })
-
-  // ── close-session fire, and the restored-into-summary guard ────────────────
-
-  describe('closeSession firing', () => {
-    test('fires closeSession.mutate exactly once with the session id on the studying → summary transition', async () => {
-      makeController()
-
-      capturedSessionCardsOptions.current.restore(['raw-card'], {
-        session_id: 'sess-transition',
-        deck_ids: [1, 2],
-        card_ids: [1],
-        results: [],
-        completed: false
-      })
-
-      capturedEngineDeps.current.onEnded()
-
-      expect(mockCloseSessionMutate).toHaveBeenCalledTimes(1)
-      expect(mockCloseSessionMutate).toHaveBeenCalledWith('sess-transition')
-    })
-
-    test('fires closeSession.mutate on an early close (studying, reviewed_count > 0)', async () => {
-      reviewed_count.value = 2
-      const { controller } = makeController()
-
-      capturedSessionCardsOptions.current.restore(['raw-card'], {
-        session_id: 'sess-early-close',
-        deck_ids: [1, 2],
-        card_ids: [1],
-        results: [],
-        completed: false
-      })
-
-      controller.navigator.back()
-      await nextTick()
-
-      expect(state.value).toBe('summary')
-      expect(mockCloseSessionMutate).toHaveBeenCalledTimes(1)
-      expect(mockCloseSessionMutate).toHaveBeenCalledWith('sess-early-close')
-    })
-
-    test('does not fire closeSession.mutate on a restore that lands straight in a finished summary', async () => {
-      state.value = 'summary'
-      makeController()
-
-      capturedSessionCardsOptions.current.restore(['raw-card'], {
-        session_id: 'sess-restored',
-        deck_ids: [1, 2],
-        card_ids: [1],
-        results: [],
-        completed: true
-      })
-      await nextTick()
-
-      expect(mockCloseSessionMutate).not.toHaveBeenCalled()
     })
   })
 
@@ -895,21 +793,29 @@ describe('session-controller', () => {
     expect(capturedResolution.current._orderingGetter()).toBe('even_spread')
   })
 
-  test('the engine reads the session id from the persisted restore', () => {
+  test('the engine restores from the persisted snapshot', () => {
     makeController()
-
-    capturedSessionCardsOptions.current.restore(['raw-card'], {
+    const persisted = {
       session_id: '33333333-0000-4000-8000-000000000000',
+      deck_ids: [1, 2],
       card_ids: [1],
       results: [],
       completed: false
-    })
+    }
 
-    expect(capturedEngineDeps.current.sessionId()).toBe('33333333-0000-4000-8000-000000000000')
+    capturedSessionCardsOptions.current.restore(['raw-card'], persisted)
+
+    expect(mockRestoreCards).toHaveBeenCalledWith(['raw-card'], persisted)
   })
 
   test('the engine onChange hook persists the session', async () => {
-    cards.value = [{ id: 1 }]
+    record.value = {
+      session_id: 's',
+      deck_ids: [7],
+      queue: [1],
+      phase: 'studying',
+      entries: []
+    }
     makeController({ deck_ids: [7] })
 
     capturedEngineDeps.current.onChange()

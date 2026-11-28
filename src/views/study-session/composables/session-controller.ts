@@ -10,7 +10,6 @@ import { provideSummarySelection, useSummarySelection } from './summary-selectio
 import { provideSessionNavigator, useSessionNavigator } from './session-navigator'
 import { provideSessionStudy, useActiveCardHandle } from './session-study'
 import { buildDeckResolution, provideDeckResolution } from '../deck-resolution'
-import { useFlushDeckReviews, useCloseStudySessionMutation } from '@/api/reviews'
 import { useStudyRewards } from './use-study-rewards'
 import { useSessionPersistence } from './use-session-persistence'
 
@@ -31,11 +30,8 @@ export function provideStudySessionController(options: UseStudySessionController
 }
 
 function useStudySessionController({ deck_ids, onClosed }: UseStudySessionControllerOptions) {
-  const flushDeckReviews = useFlushDeckReviews()
-  const closeSession = useCloseStudySessionMutation()
-
   const study_rewards = useStudyRewards({
-    session_id: () => persistence.session_id.value,
+    session_id: () => engine.session_id.value,
     cards: () => engine.cards.value
   })
 
@@ -49,9 +45,8 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     schedulerFor: resolution.schedulerFor,
     startingSideFor: resolution.startingSideFor,
     orderCards: resolution.orderCards,
-    sessionId: () => persistence.session_id.value,
     onChange: () => persistence.persist(),
-    onEnded: onSessionEnded
+    onEnded: study_rewards.finish
   })
 
   const persistence = useSessionPersistence({ deck_ids, engine, study_rewards })
@@ -127,15 +122,6 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     return (
       !!engine.active_card.value?.id && engine.state.value === 'studying' && !engine.is_ending.value
     )
-  }
-
-  function onSessionEnded() {
-    flushDeckReviews(deck_ids)
-
-    if (persistence.restored_into_summary.value) return
-
-    closeSession.mutate(persistence.session_id.value)
-    study_rewards.finish()
   }
 
   function flipEditingCard() {

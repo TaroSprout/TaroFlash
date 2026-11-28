@@ -1,5 +1,6 @@
 import { computed, shallowRef } from 'vue'
 import { createEmptyCard, FSRS, type Grade, type RecordLog } from 'ts-fsrs'
+import type { PersistedSession } from '@/composables/study-session'
 import { emitSfx } from '@/sfx/bus'
 import { useSessionEffects, type SessionStep } from './review-ledger'
 import { useCardContent } from './card-content'
@@ -10,7 +11,6 @@ import {
   seed,
   start,
   stop as stopRecord,
-  type ReviewEntry,
   type SessionRecord,
   type Transition
 } from '../session-record'
@@ -19,14 +19,13 @@ import {
   activeId,
   cardsOf,
   currentIndex,
-  durableResults as durableResultsOf,
   isEnding,
   lifecycleOf,
   nextId,
   resultsOf,
   reviewedCount
 } from '../session-progress'
-import type { CardReviewResult } from '@type/study-session'
+import { restoreInputOf } from '../session-snapshot'
 
 export type StudyCard = Card & { state: ReviewState }
 
@@ -36,7 +35,7 @@ type ReviewState = 'unreviewed' | 'pending' | 'saved' | 'failed'
 /** loading -> cover -> studying -> summary. The single lifecycle source. */
 export type SessionState = 'loading' | 'cover' | 'studying' | 'summary'
 
-type PersistedProgress = { card_ids: number[]; results: CardReviewResult[]; completed: boolean }
+type SessionIdentity = { session_id: string; deck_ids: number[] }
 
 type SessionEngineDeps = {
   /** Per-deck FSRS scheduler for the given card's deck. */
@@ -45,8 +44,6 @@ type SessionEngineDeps = {
   startingSideFor: (deck_id?: number) => CardStartingSide
   /** Orders the raw merged cards into the study queue (per-deck + session ordering). */
   orderCards: (cards: Card[]) => Card[]
-  /** The current sitting's identity, minted or restored by the owner. */
-  sessionId: () => string
   /** Called after every state-changing mutation, so the owner can persist. */
   onChange: () => void
   onEnded: () => void
@@ -63,17 +60,22 @@ export function useSessionEngine({
   schedulerFor,
   startingSideFor,
   orderCards,
-  sessionId,
   onChange,
   onEnded
 }: SessionEngineDeps) {
   const _record = shallowRef<SessionRecord | null>(null)
 
   const content = useCardContent()
-  const effects = useSessionEffects({ dispatch: _settle })
+  const effects = useSessionEffects({
+    dispatch: _settle,
+    record: () => _record.value,
+    onClosed: onEnded
+  })
 
   const state = computed(() => lifecycleOf(_record.value))
   const is_ending = computed(() => isEnding(_record.value))
+  const record = computed(() => _record.value)
+  const session_id = computed(() => _record.value?.session_id ?? '')
 
   const cards = computed<StudyCard[]>(() => {
     if (!_record.value) return []
@@ -118,33 +120,27 @@ export function useSessionEngine({
     return schedulerFor(card.deck_id).repeat(review, now)
   })
 
-  function setCards(raw: Card[]) {
+  function setCards(raw: Card[], identity: SessionIdentity) {
     const ordered = orderCards(raw)
     content.setCards(ordered)
 
     const queue = ordered.map((card) => card.id)
-    const seeded = seed({ session_id: sessionId(), deck_ids: [], queue })
+    const seeded = seed({ ...identity, queue })
 
     sides.reset()
-    _commit(seeded, null)
+    _commit(seeded)
     onChange()
   }
 
-  function restoreCards(raw: Card[], persisted: PersistedProgress) {
+  function restoreCards(raw: Card[], snapshot: PersistedSession) {
     content.setCards(raw)
 
-    const queue = persisted.card_ids.filter((id) => content.cards.value.has(id))
-    const entries = persisted.results.map(_savedEntry)
-    const restored = restore({
-      session_id: sessionId(),
-      deck_ids: [],
-      queue,
-      entries,
-      completed: persisted.completed
-    })
+    const now = new Date()
+    const input = restoreInputOf(snapshot, content.cards.value, now)
+    const restored = restore(input)
 
     sides.reset()
-    _commit(restored, null)
+    _commit(restored)
     onChange()
   }
 
@@ -180,16 +176,7 @@ export function useSessionEngine({
     const now = new Date()
     const scheduled = scheduleGrade(card, scheduler, rating, now)
 
-    return _settle((record) => {
-      const current = _withSessionId(record)
-      return grade(current, scheduled)
-    })
-  }
-
-  function durableResults(): CardReviewResult[] {
-    if (!_record.value) return []
-
-    return durableResultsOf(_record.value)
+    return _settle((record) => grade(record, scheduled))
   }
 
   function _settle(step: SessionStep): Promise<void> | undefined {
@@ -207,35 +194,18 @@ export function useSessionEngine({
     if (!before) return undefined
 
     const transition = step(before)
-    return _commit(transition, before)
+    return _commit(transition)
   }
 
-  function _commit(transition: Transition, before: SessionRecord | null) {
-    const { record } = transition
-    _record.value = record
-
-    if (record.phase === 'summary' && before?.phase !== 'summary') onEnded()
+  function _commit(transition: Transition) {
+    _record.value = transition.record
 
     return effects.run(transition.effects)
   }
 
-  function _withSessionId(record: SessionRecord): SessionRecord {
-    const session_id = sessionId()
-
-    if (record.session_id === session_id) return record
-
-    return { ...record, session_id }
-  }
-
-  function _savedEntry(result: CardReviewResult): ReviewEntry {
-    const fetched = content.cards.value.get(result.card_id)
-    const now = new Date()
-    const review = fetched?.review ?? (createEmptyCard(now) as Review)
-
-    return { card_id: result.card_id, result, review, save: 'saved' }
-  }
-
   return {
+    record,
+    session_id,
     state,
     is_ending,
     current_card_side: sides.current_card_side,
@@ -243,7 +213,6 @@ export function useSessionEngine({
     active_card,
     active_card_preview,
     results,
-    durableResults,
     cards,
     reviewed_count,
     current_index,

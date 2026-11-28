@@ -7,7 +7,11 @@ import {
   type Transition
 } from '../session-record'
 import { saveConfirmed, saveFailed } from '../session-grading'
-import type { SaveReviewVars } from '@/api/reviews'
+import {
+  useCloseStudySessionMutation,
+  useFlushDeckReviews,
+  type SaveReviewVars
+} from '@/api/reviews'
 
 export const SUMMARY_HOLD_MS = 1000
 
@@ -15,12 +19,16 @@ export type SessionStep = (record: SessionRecord) => Transition
 
 type SessionEffectsDeps = {
   dispatch: (step: SessionStep) => void
+  record: () => SessionRecord | null
+  onClosed: () => void
 }
 
-export function useSessionEffects({ dispatch }: SessionEffectsDeps) {
+export function useSessionEffects({ dispatch, record, onClosed }: SessionEffectsDeps) {
   const notice = useNoticeStore()
 
   const saver = useReviewSaver()
+  const flushDeckReviews = useFlushDeckReviews()
+  const closeSession = useCloseStudySessionMutation()
 
   function run(effects: readonly SessionEffect[]): Promise<void> | undefined {
     let saving: Promise<void> | undefined
@@ -29,6 +37,8 @@ export function useSessionEffects({ dispatch }: SessionEffectsDeps) {
       if (effect.kind === 'save') saving = save(effect.vars)
       if (effect.kind === 'notify-save-failed') notifySaveFailed()
       if (effect.kind === 'hold') hold()
+      if (effect.kind === 'flush') flush()
+      if (effect.kind === 'close') close()
     }
 
     return saving
@@ -46,6 +56,21 @@ export function useSessionEffects({ dispatch }: SessionEffectsDeps) {
 
   function hold() {
     setTimeout(() => dispatch(holdExpired), SUMMARY_HOLD_MS)
+  }
+
+  function flush() {
+    const current = record()
+
+    if (current) flushDeckReviews(current.deck_ids)
+  }
+
+  function close() {
+    const current = record()
+
+    if (!current) return
+
+    closeSession.mutate(current.session_id)
+    onClosed()
   }
 
   function notifySaveFailed() {

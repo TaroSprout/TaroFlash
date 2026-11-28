@@ -23,11 +23,18 @@ vi.mock('@/stores/notice-store', () => ({ useNoticeStore: () => ({ error: vi.fn(
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
 
+vi.mock('@/api/reviews', () => ({
+  useFlushDeckReviews: () => vi.fn(),
+  useCloseStudySessionMutation: () => ({ mutate: vi.fn() })
+}))
+
 import { cardPassed, sessionCompletionBonus } from '@shared/rewards'
 import { useStudyRewards } from '@/views/study-session/composables/use-study-rewards'
 import { useSessionEngine } from '@/views/study-session/composables/session-engine'
 
 const SESSION = 's1'
+
+const IDENTITY = { session_id: SESSION, deck_ids: [1] }
 
 function card(id, difficulty = 1) {
   return { id, review: { difficulty } }
@@ -391,11 +398,10 @@ describe('useStudyRewards', () => {
         schedulerFor: () => scheduler,
         startingSideFor: () => 'front',
         orderCards: (queue) => queue,
-        sessionId: () => SESSION,
         onChange: () => {},
         onEnded: () => live.finish()
       })
-      engine.setCards(raw_cards)
+      engine.setCards(raw_cards, IDENTITY)
       engine.startSession({ silent: true })
 
       while (engine.active_card.value) {
@@ -433,11 +439,10 @@ describe('useStudyRewards', () => {
         schedulerFor: () => scheduler,
         startingSideFor: () => 'front',
         orderCards: (queue) => queue,
-        sessionId: () => SESSION,
         onChange: () => {},
         onEnded: () => live.finish()
       })
-      engine.setCards([{ id: 1, deck_id: 1, review: null }])
+      engine.setCards([{ id: 1, deck_id: 1, review: null }], IDENTITY)
       engine.startSession({ silent: true })
 
       engine.updateCard(1, { front_text: 'Edited' })

@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { FSRS, Rating, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import { useSessionEngine } from '@/views/study-session/composables/session-engine'
+import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { card } from '../../../fixtures/card'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -18,12 +19,22 @@ const { mockNotice } = vi.hoisted(() => ({
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 
+const { mockFlushDeckReviews, mockCloseSessionMutate } = vi.hoisted(() => ({
+  mockFlushDeckReviews: vi.fn(),
+  mockCloseSessionMutate: vi.fn()
+}))
+
 vi.mock('@/views/study-session/composables/review-saver', () => ({
   useReviewSaver: () => ({ save: saveMock })
 }))
 
 vi.mock('@/stores/notice-store', () => ({
   useNoticeStore: () => mockNotice
+}))
+
+vi.mock('@/api/reviews', () => ({
+  useFlushDeckReviews: () => mockFlushDeckReviews,
+  useCloseStudySessionMutation: () => ({ mutate: mockCloseSessionMutate })
 }))
 
 /** Drains the microtask queue so background-save reconciliation settles. */
@@ -59,18 +70,24 @@ const STARTING_SIDE_BY_DECK = { 1: 'front', 2: 'back' }
 
 const SESSION_ID = 'a1b2c3d4-0000-4000-8000-000000000000'
 
+const IDENTITY = { session_id: SESSION_ID, deck_ids: [1, 2] }
+
 function makeEngine(overrides = {}) {
   const onChange = vi.fn()
   const onEnded = vi.fn()
-  const engine = useSessionEngine({
+  const real = useSessionEngine({
     schedulerFor: (deck_id) => FSRS_BY_DECK[deck_id] ?? FSRS_BY_DECK[1],
     startingSideFor: (deck_id) => STARTING_SIDE_BY_DECK[deck_id] ?? 'front',
     orderCards: (cards) => cards,
-    sessionId: () => SESSION_ID,
     onChange,
     onEnded,
     ...overrides
   })
+  const engine = {
+    ...real,
+    setCards: (cards) => real.setCards(cards, IDENTITY),
+    restoreCards: (cards, persisted) => real.restoreCards(cards, { ...IDENTITY, ...persisted })
+  }
   return { engine, onChange, onEnded }
 }
 
@@ -106,6 +123,8 @@ beforeEach(() => {
   saveMock.mockReset().mockResolvedValue('saved')
   mockNotice.error.mockReset()
   mockEmitSfx.mockClear()
+  mockFlushDeckReviews.mockClear()
+  mockCloseSessionMutate.mockClear()
 })
 
 // ── Single state machine ───────────────────────────────────────
@@ -598,20 +617,6 @@ describe('review-save failure surface', () => {
     })
   })
 
-  test('the save payload session_id reflects a session_id() dep change between reviews', () => {
-    let current_session_id = SESSION_ID
-    const { engine } = makeEngine({ sessionId: () => current_session_id })
-    engine.setCards([makeCard({ id: 503, deck_id: 2 })])
-    engine.startSession()
-
-    current_session_id = 'b2c3d4e5-0000-4000-8000-000000000000'
-    engine.reviewCard(Rating.Good)
-
-    expect(saveMock).toHaveBeenCalledWith(
-      expect.objectContaining({ session_id: 'b2c3d4e5-0000-4000-8000-000000000000' })
-    )
-  })
-
   test('does not call save when the card has no id', () => {
     const { engine } = makeEngine()
     engine.setCards([{ ...makeCard({ deck_id: 1 }), id: undefined }])
@@ -638,7 +643,7 @@ describe('durable-review lifecycle', () => {
     expect(engine.cards.value.find((c) => c.id === 541).state).toBe('pending')
     expect(engine.reviewed_count.value).toBe(1)
     // Pending is optimistic only — not yet safe to persist for a resume.
-    expect(engine.durableResults().some((r) => r.card_id === 541)).toBe(false)
+    expect(snapshotOf(engine.record.value).results.some((r) => r.card_id === 541)).toBe(false)
   })
 
   test('re-rating a card re-served as unreviewed on resume produces a single result entry', () => {
@@ -1051,13 +1056,29 @@ describe('onEnded', () => {
     expect(onEnded).toHaveBeenCalledOnce()
   })
 
-  test('fires once when restoreCards restores a completed session', () => {
+  test('a restore into a completed session flushes the decks without closing or firing', () => {
     const { engine, onEnded } = makeEngine()
     const c1 = makeCard({ id: 1131, deck_id: 1 })
 
     engine.restoreCards([c1], { card_ids: [c1.id], results: [], completed: true })
 
-    expect(onEnded).toHaveBeenCalledOnce()
+    expect(mockFlushDeckReviews).toHaveBeenCalledOnce()
+    expect(mockFlushDeckReviews).toHaveBeenCalledWith([1, 2])
+    expect(mockCloseSessionMutate).not.toHaveBeenCalled()
+    expect(onEnded).not.toHaveBeenCalled()
+  })
+
+  test('a live end flushes the decks and closes the session before firing', () => {
+    const { engine, onEnded } = startedEngine()
+    let closed_first
+    onEnded.mockImplementation(() => (closed_first = mockCloseSessionMutate.mock.calls.length))
+
+    engine.stop()
+
+    expect(mockFlushDeckReviews).toHaveBeenCalledWith([1, 2])
+    expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
+    expect(mockCloseSessionMutate).toHaveBeenCalledWith(SESSION_ID)
+    expect(closed_first).toBe(1)
   })
 
   test('fires once when a restore has nothing left unreviewed, even if not completed', () => {
@@ -1068,6 +1089,7 @@ describe('onEnded', () => {
     engine.restoreCards([c1], { card_ids: [c1.id], results: [result], completed: false })
 
     expect(onEnded).toHaveBeenCalledOnce()
+    expect(mockCloseSessionMutate).toHaveBeenCalledWith(SESSION_ID)
   })
 
   test('does not fire when a restore lands on the cover', () => {
