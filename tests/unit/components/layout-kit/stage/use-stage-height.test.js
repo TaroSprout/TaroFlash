@@ -15,26 +15,29 @@ class FakeResizeObserver {
 FakeResizeObserver.instances = []
 vi.stubGlobal('ResizeObserver', FakeResizeObserver)
 
-// captures each invocation as a controllable handle so a test can resolve `done` on demand
-const { mockMotion, motionHandles } = vi.hoisted(() => {
-  const motionHandles = []
-  const mockMotion = vi.fn((build) => (el) => {
-    const fromTo = vi.fn()
-    build(el, { tl: { fromTo }, duration: (v) => v, ease: (v) => v })
-
-    let resolveDone
-    const done = new Promise((resolve) => {
-      resolveDone = resolve
-    })
-
-    const handle = { done, cancel: vi.fn(), finish: vi.fn(), mark: vi.fn(), fromTo, resolveDone }
-    motionHandles.push(handle)
-    return handle
+const { mockFromTo, tweens } = vi.hoisted(() => {
+  const tweens = []
+  const mockFromTo = vi.fn((target, from, vars) => {
+    const tween = {
+      vars,
+      finished: false,
+      kill: vi.fn(() => {
+        if (!tween.finished) vars.onInterrupt?.()
+        tween.finished = true
+      }),
+      complete: () => {
+        if (tween.finished) return
+        tween.finished = true
+        vars.onComplete?.()
+      }
+    }
+    tweens.push(tween)
+    return tween
   })
-  return { mockMotion, motionHandles }
+  return { mockFromTo, tweens }
 })
 
-vi.mock('@/utils/motion/driver', () => ({ motion: mockMotion }))
+vi.mock('gsap', () => ({ gsap: { fromTo: mockFromTo } }))
 
 const { mockReserveHeightTween } = vi.hoisted(() => ({
   mockReserveHeightTween: vi.fn()
@@ -100,8 +103,8 @@ function resize(box, content, target_height) {
 
 beforeEach(() => {
   FakeResizeObserver.instances.length = 0
-  motionHandles.length = 0
-  mockMotion.mockClear()
+  tweens.length = 0
+  mockFromTo.mockClear()
   mockReserveHeightTween.mockReset()
   mockReserveHeightTween.mockImplementation(() => vi.fn())
 })
@@ -112,15 +115,16 @@ afterEach(() => {
 })
 
 describe('useStageHeight', () => {
-  test('tweens the box height through the motion driver on a content resize', () => {
+  test('tweens the box height through the stage driver on a content resize', () => {
     const box = ref(makeBox(40))
     const content = ref(makeContent(40))
     withSetup(box, content)
 
     resize(box.value, content, 80)
 
-    expect(mockMotion).toHaveBeenCalledTimes(1)
-    expect(motionHandles[0].fromTo).toHaveBeenCalledWith(
+    expect(mockFromTo).toHaveBeenCalledTimes(1)
+    expect(mockFromTo).toHaveBeenNthCalledWith(
+      1,
       box.value,
       { height: 40 },
       expect.objectContaining({ height: 80 })
@@ -135,8 +139,8 @@ describe('useStageHeight', () => {
     resize(box.value, content, 80)
     expect(box.value.style.overflow).toBe('hidden')
 
-    motionHandles[0].resolveDone()
-    await motionHandles[0].done
+    tweens[0].complete()
+    await nextTick()
 
     expect(box.value.style.overflow).toBe('')
   })
@@ -149,7 +153,7 @@ describe('useStageHeight', () => {
 
     resize(box.value, content, 80)
 
-    expect(mockMotion).not.toHaveBeenCalled()
+    expect(mockFromTo).not.toHaveBeenCalled()
     expect(box.value.style.overflow).toBe('')
     expect(box.value.offsetHeight).toBe(80)
   })
@@ -160,12 +164,12 @@ describe('useStageHeight', () => {
     withSetup(box, content)
 
     resize(box.value, content, 80)
-    const first_handle = motionHandles[0]
+    const first_handle = tweens[0]
 
     resize(box.value, content, 120)
 
-    expect(first_handle.cancel).toHaveBeenCalledOnce()
-    expect(mockMotion).toHaveBeenCalledTimes(2)
+    expect(first_handle.kill).toHaveBeenCalledOnce()
+    expect(mockFromTo).toHaveBeenCalledTimes(2)
   })
 
   test('claimHeight increments the claim, stands the auto-tween down, and releases idempotently', async () => {
@@ -174,22 +178,22 @@ describe('useStageHeight', () => {
     const { claimHeight } = withSetup(box, content)
 
     resize(box.value, content, 80)
-    const in_flight_handle = motionHandles[0]
+    const in_flight_handle = tweens[0]
 
     const release = claimHeight()
     await nextTick()
 
-    expect(in_flight_handle.cancel).toHaveBeenCalledOnce()
+    expect(in_flight_handle.kill).toHaveBeenCalledOnce()
     expect(box.value.style.overflow).toBe('')
 
     resize(box.value, content, 120) // claimed — the box's own resize tween stands down
-    expect(mockMotion).toHaveBeenCalledTimes(1)
+    expect(mockFromTo).toHaveBeenCalledTimes(1)
 
     release()
     release()
 
     resize(box.value, content, 160) // released — a subsequent resize tweens again
-    expect(mockMotion).toHaveBeenCalledTimes(2)
+    expect(mockFromTo).toHaveBeenCalledTimes(2)
   })
 
   test('unmount cancels the in-flight tween and releases its reserved budget slot', () => {
@@ -201,11 +205,11 @@ describe('useStageHeight', () => {
     withSetup(box, content)
 
     resize(box.value, content, 80)
-    const handle = motionHandles[0]
+    const handle = tweens[0]
 
     app.unmount()
 
-    expect(handle.cancel).toHaveBeenCalledOnce()
+    expect(handle.kill).toHaveBeenCalledOnce()
     expect(release_budget).toHaveBeenCalledOnce()
   })
 
@@ -217,14 +221,14 @@ describe('useStageHeight', () => {
       withSetup(box, content, { active: () => is_active })
 
       resize(box.value, content, 80) // inactive — baseline recorded, no tween
-      expect(mockMotion).not.toHaveBeenCalled()
+      expect(mockFromTo).not.toHaveBeenCalled()
 
       is_active = true
       resize(box.value, content, 80) // same size as the recorded baseline — still no tween
-      expect(mockMotion).not.toHaveBeenCalled()
+      expect(mockFromTo).not.toHaveBeenCalled()
 
       resize(box.value, content, 120) // a genuine change while active — tweens now
-      expect(mockMotion).toHaveBeenCalledOnce()
+      expect(mockFromTo).toHaveBeenCalledOnce()
     })
   })
 
@@ -237,7 +241,7 @@ describe('useStageHeight', () => {
       resize(box.value, content, 80)
 
       expect(box.value.style.height).toBe('80px')
-      expect(mockMotion).not.toHaveBeenCalled()
+      expect(mockFromTo).not.toHaveBeenCalled()
       expect(mockReserveHeightTween).not.toHaveBeenCalled()
     })
 
@@ -283,8 +287,8 @@ describe('useStageHeight', () => {
       resize(box.value, content, 80)
       expect(onSettled).not.toHaveBeenCalled()
 
-      motionHandles[0].resolveDone()
-      await motionHandles[0].done
+      tweens[0].complete()
+      await nextTick()
 
       expect(onSettled).toHaveBeenCalledOnce()
     })
@@ -298,7 +302,7 @@ describe('useStageHeight', () => {
 
       resize(box.value, content, 80)
 
-      expect(mockMotion).not.toHaveBeenCalled()
+      expect(mockFromTo).not.toHaveBeenCalled()
       expect(onSettled).toHaveBeenCalledOnce()
     })
 
@@ -309,11 +313,11 @@ describe('useStageHeight', () => {
       withSetup(box, content, { onSettled })
 
       resize(box.value, content, 80)
-      const handle = motionHandles[0]
+      const handle = tweens[0]
 
       app.unmount()
-      handle.resolveDone()
-      await handle.done
+      handle.complete()
+      await nextTick()
 
       expect(onSettled).not.toHaveBeenCalled()
     })
@@ -325,17 +329,17 @@ describe('useStageHeight', () => {
       withSetup(box, content, { onSettled })
 
       resize(box.value, content, 80)
-      const first = motionHandles[0]
+      const first = tweens[0]
 
       resize(box.value, content, 120) // supersedes the first, bumping the generation
-      const second = motionHandles[1]
+      const second = tweens[1]
 
-      first.resolveDone()
-      await first.done
+      first.complete()
+      await nextTick()
       expect(onSettled).not.toHaveBeenCalled() // stale generation — no settle
 
-      second.resolveDone()
-      await second.done
+      second.complete()
+      await nextTick()
       expect(onSettled).toHaveBeenCalledOnce()
     })
   })
@@ -349,10 +353,11 @@ describe('useStageHeight', () => {
 
       const { settled } = driveHeight(120, { duration: 0.42, ease: 'power2.out', onSettled })
       expect(onSettled).not.toHaveBeenCalled()
-      motionHandles[0].resolveDone()
+      tweens[0].complete()
       await settled
 
-      expect(motionHandles[0].fromTo).toHaveBeenCalledWith(
+      expect(mockFromTo).toHaveBeenNthCalledWith(
+        1,
         box.value,
         { height: 40 },
         expect.objectContaining({ height: 120, duration: 0.42, ease: 'power2.out' })
@@ -367,11 +372,12 @@ describe('useStageHeight', () => {
 
       const { settled } = driveHeight(120, { duration: 0.3, ease: 'linear' })
       box.value.style.height = '120px'
-      motionHandles[0].resolveDone()
+      tweens[0].complete()
       await settled
       resize(box.value, content, 200)
 
-      expect(motionHandles[1].fromTo).toHaveBeenCalledWith(
+      expect(mockFromTo).toHaveBeenNthCalledWith(
+        2,
         box.value,
         { height: 120 },
         expect.objectContaining({ height: 200 })

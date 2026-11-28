@@ -1,10 +1,12 @@
-import { motion } from '@/utils/motion/driver'
+import { gsap } from 'gsap'
+import { DURATIONS, TRAVEL } from '@/utils/motion/vocabulary'
 import type { Ref } from 'vue'
-import type { Drive, Motion } from '@/utils/motion/types'
+import type { Play } from '@/utils/motion/transition'
+import type { Drive } from '@/utils/motion/types'
 
-const ENTER_DURATION = 200
-const LEAVE_DURATION = 150
-const SLIDE = 48
+const ENTER_DURATION = DURATIONS[200].s
+const LEAVE_DURATION = DURATIONS[150].s
+const SLIDE = TRAVEL[48]
 
 type Direction = Ref<'forward' | 'back'>
 type Wrapper = Ref<HTMLElement | null>
@@ -17,48 +19,34 @@ type Wrapper = Ref<HTMLElement | null>
  * @param wrapper - Resized alongside the slide for the sheet layout, where the
  *   panel itself grows and shrinks with its content.
  */
-export function tabSlideLeave(direction: Direction, wrapper: Wrapper): Motion {
-  return motion((el, ctx) => {
+export function tabSlideLeave(direction: Direction, wrapper: Wrapper): Play {
+  return (el) => {
     const box = wrapper.value
     // Freeze the panel's height so it can't collapse before the entering page resizes.
     if (box) box.style.height = `${box.offsetHeight}px`
 
     if (direction.value === 'back') {
-      ctx.tl.to(el, {
-        x: ctx.travel(SLIDE),
-        opacity: 0,
-        duration: ctx.duration(LEAVE_DURATION),
-        ease: ctx.ease('in')
-      })
-      return
+      return gsap.to(el, { x: SLIDE, opacity: 0, duration: LEAVE_DURATION, ease: 'in' })
     }
 
-    ctx.tl.to(el, { opacity: 0, duration: ctx.duration(LEAVE_DURATION) })
-  })
+    return gsap.to(el, { opacity: 0, duration: LEAVE_DURATION })
+  }
 }
 
-export function tabSlideEnter(direction: Direction, wrapper: Wrapper, driveHeight: Drive): Motion {
-  return motion(
-    (el, ctx) => {
-      if (wrapper.value) {
-        const duration = ctx.duration(ENTER_DURATION)
-        const ease = ctx.ease('out')
+export function tabSlideEnter(direction: Direction, wrapper: Wrapper, driveHeight: Drive): Play {
+  const settle = { clearProps: 'transform,opacity' }
 
-        driveHeight(el.scrollHeight, { duration, ease, handBack: true })
-      }
+  return (el) => {
+    if (wrapper.value) {
+      driveHeight(el.scrollHeight, { duration: ENTER_DURATION, ease: 'out', handBack: true })
+    }
 
-      if (direction.value === 'forward') {
-        ctx.tl.fromTo(
-          el,
-          { x: ctx.travel(SLIDE), opacity: 0 },
-          { x: 0, opacity: 1, duration: ctx.duration(ENTER_DURATION), ease: ctx.ease('out') },
-          0
-        )
-        return
-      }
+    if (direction.value === 'forward') {
+      const to = { x: 0, opacity: 1, duration: ENTER_DURATION, ease: 'out', ...settle }
 
-      ctx.tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: ctx.duration(ENTER_DURATION) }, 0)
-    },
-    { clearOnComplete: true }
-  )
+      return gsap.fromTo(el, { x: SLIDE, opacity: 0 }, to)
+    }
+
+    return gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: ENTER_DURATION, ...settle })
+  }
 }

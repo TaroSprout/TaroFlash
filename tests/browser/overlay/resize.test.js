@@ -7,8 +7,8 @@ import { setActivePinia, createPinia } from 'pinia'
 import { page } from 'vite-plus/test/browser/context'
 
 vi.mock('@/utils/animations/overlay', () => ({
-  playEnter: vi.fn(() => ({ done: Promise.resolve() })),
-  playLeave: vi.fn(() => ({ done: Promise.resolve() }))
+  playEnter: vi.fn(() => Promise.resolve()),
+  playLeave: vi.fn(() => Promise.resolve())
 }))
 
 import { createLayoutContext } from '@/layout-context/context'

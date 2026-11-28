@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import type { gsap } from 'gsap'
 import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import UiPaperclips from '@/components/ui-kit/paperclips.vue'
 import { hideFooter, revealFooter } from '@/utils/animations/payout-awards'
-import type { MotionHandle } from '@/utils/motion/types'
+import { handBack } from '@/utils/motion/interrupt'
 
 type PayoutFooterProps = {
   has_awards: boolean
@@ -29,13 +30,15 @@ const { t } = useI18n()
 
 const footer = useTemplateRef<HTMLElement>('footer')
 
-let revealing: MotionHandle | undefined
+let revealing: gsap.core.Animation | undefined
 
 onMounted(() => {
   if (!is_dealt && footer.value) hideFooter(footer.value)
 })
 
-onBeforeUnmount(() => revealing?.cancel())
+onBeforeUnmount(() => {
+  if (revealing && footer.value) handBack(revealing, footer.value)
+})
 
 function reveal() {
   if (footer.value) revealing = revealFooter(footer.value)

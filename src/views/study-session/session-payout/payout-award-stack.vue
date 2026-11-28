@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { gsap } from 'gsap'
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import PayoutCardBonus from './payout-card-bonus.vue'
 import PayoutCardPaperclips from './payout-card-paperclips.vue'
@@ -20,7 +21,9 @@ import {
 } from '@/utils/animations/payout-awards'
 import { emitSfx } from '@/sfx/bus'
 import { useMotionStore } from '@/stores/motion'
-import type { Motion, MotionHandle } from '@/utils/motion/types'
+import { handBack } from '@/utils/motion/interrupt'
+import { createMotionGroup } from '@/utils/motion/motion-group'
+import type { Play } from '@/utils/motion/transition'
 import type { PayoutAward } from './payout'
 
 type PayoutAwardStackProps = {
@@ -49,9 +52,9 @@ const order = ref<string[]>(is_dealt ? awards.map(({ key }) => key).reverse() : 
 const busy = ref(false)
 const cashing = ref(false)
 
-let handles: MotionHandle[] = []
+const motions = createMotionGroup()
 let epoch = 0
-let rising: MotionHandle | undefined
+let rising: gsap.core.Animation | undefined
 
 const front_key = computed(() => (cashing.value ? undefined : order.value[0]))
 
@@ -59,20 +62,23 @@ onMounted(() => {
   if (!is_dealt && section.value) lowerStack(section.value)
 })
 
-onBeforeUnmount(() => rising?.cancel())
+onBeforeUnmount(() => {
+  if (rising && section.value) handBack(rising, section.value)
+})
 
 onBeforeUnmount(cancel)
 
-function run(motions: MotionHandle[]) {
-  handles = motions
+function track(el: HTMLElement, motion: Play) {
+  const animation = motion(el)
 
-  return drain()
+  return motions.track(el, animation)
 }
 
-function drain(): Promise<void> {
-  const finished = handles.map(({ done }) => done)
+function run(build: (index: number, stack: AwardStack) => Play) {
+  motions.reset()
+  play(build)
 
-  return Promise.all(finished).then(() => (handles.length > finished.length ? drain() : undefined))
+  return motions.drain()
 }
 
 function depthOf(key: string) {
@@ -116,19 +122,23 @@ function offstageDistance(el: HTMLElement | null) {
   return stage.clientHeight - el.offsetTop
 }
 
-function play(build: (index: number, stack: AwardStack) => Motion) {
+function play(build: (index: number, stack: AwardStack) => Play) {
   const els = cards.value ?? []
   const stack = measure(els)
 
-  return els.map((el, index) => build(index, stack)(el))
+  els.forEach((el, index) => {
+    const motion = build(index, stack)
+
+    track(el, motion)
+  })
 }
 
 function deal() {
   order.value = []
 
-  const motions = play((index, stack) => dealAward(index, stack, () => arrive(index)))
+  const dealing = run((index, stack) => dealAward(index, stack, () => arrive(index)))
 
-  return run(motions).then(() => {
+  return dealing.then(() => {
     if (!cashing.value) release()
   })
 }
@@ -141,18 +151,18 @@ function arrive(index: number) {
   settleOrder(pushBackAward, key)
 }
 
-function settleOrder(build: (pose: AwardPose) => Motion, skip?: string) {
+function settleOrder(build: (pose: AwardPose) => Play, skip?: string) {
   const els = cards.value ?? []
   const stack = measure(els)
   const keys = order.value.filter((key) => key !== skip)
 
-  for (const key of keys) {
+  return keys.map((key) => {
     const index = domIndexOf(key)
     const pose = poseOf(key, stack)
-    const handle = build(pose)(els[index]!)
+    const motion = build(pose)
 
-    handles.push(handle)
-  }
+    return track(els[index]!, motion)
+  })
 }
 
 function placeOrder() {
@@ -199,11 +209,11 @@ function tap(key: string) {
 function lift(key: string) {
   const el = cards.value![domIndexOf(key)]!
   const ticket = epoch
-  const handle = liftAward(el.offsetWidth)(el)
+  const motion = liftAward(el.offsetWidth)
+  const lifting = track(el, motion)
 
   busy.value = true
-  handles.push(handle)
-  handle.done.then(() => land(key, ticket))
+  void lifting.then(() => land(key, ticket))
 }
 
 function land(key: string, ticket: number) {
@@ -211,13 +221,9 @@ function land(key: string, ticket: number) {
 
   reorder(key)
 
-  const from = handles.length
+  const finished = settleOrder(swapAward)
 
-  settleOrder(swapAward)
-
-  const finished = handles.slice(from).map(({ done }) => done)
-
-  Promise.all(finished).then(() => rest(ticket))
+  void Promise.all(finished).then(() => rest(ticket))
 }
 
 function rest(ticket: number) {
@@ -239,14 +245,12 @@ function cash() {
   completeOrder()
   placeOrder()
 
-  const motions = play((index, stack) => {
+  return run((index, stack) => {
     const { key } = awards[index]!
     const depth = depthOf(key)
 
     return cashAward(index, depth, stack)
   })
-
-  return run(motions)
 }
 
 function completeOrder() {
@@ -265,9 +269,7 @@ function cancel() {
   epoch++
   busy.value = false
 
-  for (const handle of handles) handle.cancel()
-
-  handles = []
+  motions.handBackAll()
 }
 
 function rise() {

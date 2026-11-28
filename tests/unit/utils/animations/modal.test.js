@@ -1,48 +1,8 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 
-const { makeTimeline, timelines, mockIsTweening, mockSet, mockTo } = vi.hoisted(() => {
-  const timelines = []
-  function makeTimeline() {
-    const state = { onComplete: null, calls: { to: [], fromTo: [] } }
-    const tl = {
-      to: (...args) => {
-        state.calls.to.push(args)
-        return tl
-      },
-      fromTo: (...args) => {
-        state.calls.fromTo.push(args)
-        return tl
-      },
-      call: () => tl,
-      eventCallback: (_name, cb) => {
-        state.onComplete = cb
-        return tl
-      },
-      play: () => tl,
-      progress: () => tl,
-      kill: () => tl,
-      state
-    }
-    timelines.push(tl)
-    return tl
-  }
-  return {
-    makeTimeline,
-    timelines,
-    mockIsTweening: vi.fn(() => false),
-    mockSet: vi.fn(),
-    mockTo: vi.fn()
-  }
-})
+const { mockSet, mockTo } = vi.hoisted(() => ({ mockSet: vi.fn(), mockTo: vi.fn() }))
 
-vi.mock('gsap', () => ({
-  gsap: { set: mockSet, to: mockTo, timeline: () => makeTimeline(), isTweening: mockIsTweening }
-}))
-
-const { mockUseMotionStore } = vi.hoisted(() => ({
-  mockUseMotionStore: vi.fn(() => ({ factors: { duration: 1 } }))
-}))
-vi.mock('@/stores/motion', () => ({ useMotionStore: mockUseMotionStore }))
+vi.mock('gsap', () => ({ gsap: { set: mockSet, to: mockTo } }))
 
 import {
   slideUpFadeIn,
@@ -52,13 +12,7 @@ import {
   springScaleIn,
   scaleFadeOut,
   recedeModal,
-  restoreModal,
-  dialogEnterMotion,
-  dialogLeaveMotion,
-  sheetEnterMotion,
-  sheetLeaveMotion,
-  popupEnterMotion,
-  popupLeaveMotion
+  restoreModal
 } from '@/utils/animations/modal'
 
 const el = document.createElement('div')
@@ -67,9 +21,6 @@ const done = vi.fn()
 describe('modal animations', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    timelines.length = 0
-    mockIsTweening.mockReturnValue(false)
-    mockUseMotionStore.mockReturnValue({ factors: { duration: 1 } })
   })
 
   describe('slideUpFadeIn', () => {
@@ -266,113 +217,50 @@ describe('modal animations', () => {
   })
 
   describe('recedeModal', () => {
-    test('applies a scale-down transform (not translateY) via the driver when not pinned', () => {
+    test('applies a scale-down transform (not translateY) when not pinned', () => {
       recedeModal(el, false)
 
-      const [, vars] = timelines[0].state.calls.to[0]
-      expect(vars).toMatchObject({ scale: 0.9 })
+      const [, vars] = mockTo.mock.calls[0]
+      expect(vars).toMatchObject({ scale: 0.9, overwrite: 'auto' })
       expect(vars).not.toHaveProperty('translateY')
     })
 
-    test('applies a translateY transform (not scale) via the driver when pinned', () => {
+    test('applies a translateY transform (not scale) when pinned', () => {
       recedeModal(el, true)
 
-      const [, vars] = timelines[0].state.calls.to[0]
+      const [, vars] = mockTo.mock.calls[0]
       expect(vars).toMatchObject({ translateY: '60px' })
       expect(vars).not.toHaveProperty('scale')
     })
 
     test('does not clear the transform on completion — a receded modal stays transformed until restored', () => {
       recedeModal(el, false)
-      timelines[0].state.onComplete()
 
-      expect(mockSet).not.toHaveBeenCalledWith(el, { clearProps: 'transform,opacity' })
+      expect(mockTo.mock.calls[0][1]).not.toHaveProperty('clearProps')
     })
   })
 
   describe('restoreModal', () => {
-    test('tweens scale (not translateY) back to full prominence via the driver when not pinned', () => {
+    test('tweens scale (not translateY) back to full prominence when not pinned', () => {
       restoreModal(el, false)
 
-      const [, vars] = timelines[0].state.calls.to[0]
-      expect(vars).toMatchObject({ scale: 1 })
+      const [, vars] = mockTo.mock.calls[0]
+      expect(vars).toMatchObject({ scale: 1, overwrite: 'auto' })
       expect(vars).not.toHaveProperty('translateY')
     })
 
-    test('tweens translateY (not scale) back to full prominence via the driver when pinned', () => {
+    test('tweens translateY (not scale) back to full prominence when pinned', () => {
       restoreModal(el, true)
 
-      const [, vars] = timelines[0].state.calls.to[0]
+      const [, vars] = mockTo.mock.calls[0]
       expect(vars).toMatchObject({ translateY: 0 })
       expect(vars).not.toHaveProperty('scale')
     })
 
-    test('clears the transform via the driver on completion, unlike recedeModal', () => {
+    test('clears the transform on completion, unlike recedeModal', () => {
       restoreModal(el, false)
-      timelines[0].state.onComplete()
 
-      expect(mockSet).toHaveBeenCalledWith(el, { clearProps: 'transform,opacity' })
-    })
-  })
-
-  describe('dialogEnterMotion', () => {
-    test('primes 200px below with opacity 0 and tweens to rest with opacity 1', () => {
-      dialogEnterMotion(el)
-
-      const [, from, to] = timelines[0].state.calls.fromTo[0]
-      expect(from).toEqual({ translateY: '200px', opacity: 0 })
-      expect(to).toMatchObject({ translateY: 0, opacity: 1 })
-    })
-  })
-
-  describe('dialogLeaveMotion', () => {
-    test('tweens down to 200px with opacity 0, without a from placement', () => {
-      dialogLeaveMotion(el)
-
-      expect(timelines[0].state.calls.fromTo).toHaveLength(0)
-      const [, to] = timelines[0].state.calls.to[0]
-      expect(to).toMatchObject({ translateY: '200px', opacity: 0 })
-    })
-  })
-
-  describe('sheetEnterMotion', () => {
-    test('primes 100% translateY and tweens to rest, opacity untouched', () => {
-      sheetEnterMotion(el)
-
-      const [, from, to] = timelines[0].state.calls.fromTo[0]
-      expect(from).toEqual({ translateY: '100%' })
-      expect(to).toMatchObject({ translateY: 0 })
-      expect(to.opacity).toBeUndefined()
-    })
-  })
-
-  describe('sheetLeaveMotion', () => {
-    test('tweens down to 100% translateY, without a from placement', () => {
-      sheetLeaveMotion(el)
-
-      expect(timelines[0].state.calls.fromTo).toHaveLength(0)
-      const [, to] = timelines[0].state.calls.to[0]
-      expect(to).toMatchObject({ translateY: '100%' })
-    })
-  })
-
-  describe('popupEnterMotion', () => {
-    test('primes scale 0.8 with opacity 0 and tweens to scale 1 opacity 1', () => {
-      popupEnterMotion(el)
-
-      const [, from, to] = timelines[0].state.calls.fromTo[0]
-      expect(from).toEqual({ scale: 0.8, opacity: 0 })
-      expect(to).toMatchObject({ scale: 1, opacity: 1 })
-    })
-  })
-
-  describe('popupLeaveMotion', () => {
-    test('tweens down to scale 0.8 with opacity 0, without a from placement', () => {
-      popupLeaveMotion(el)
-
-      expect(timelines[0].state.calls.fromTo).toHaveLength(0)
-      const [, to] = timelines[0].state.calls.to[0]
-      expect(to).toMatchObject({ scale: 0.8, opacity: 0 })
+      expect(mockTo.mock.calls[0][1].clearProps).toBe('transform,opacity')
     })
   })
 })

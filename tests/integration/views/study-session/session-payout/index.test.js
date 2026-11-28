@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { mountFactory } from '@tests/helpers/mount'
 import { testidEl } from '@tests/helpers/testid-el'
-import { resolvedHandle } from '@tests/helpers/motion-handle'
+import { spyAnimation } from '@tests/helpers/motion-animation'
 import { emitSfx } from '@/sfx/bus'
 import {
   cashAward,
@@ -68,27 +68,20 @@ const EARNINGS = { base: 3, bonus: 2, balance: 50, settled: true }
 let handles
 
 function controlledHandle() {
-  const marks = new Map()
-  const handle = {
-    resolveMark(name) {
-      marks.get(name).resolve()
-    },
-    cancel: vi.fn(),
-    finish: vi.fn(),
-    mark(name) {
-      if (!marks.has(name)) {
-        let resolve
-        const promise = new Promise((r) => {
-          resolve = r
-        })
-        marks.set(name, { promise, resolve })
-      }
-      return marks.get(name).promise
+  const handle = { finished: false }
+  const done = new Promise((resolve) => {
+    handle.resolveDone = () => {
+      handle.finished = true
+      resolve()
     }
-  }
-  handle.done = new Promise((resolve) => {
-    handle.resolveDone = resolve
   })
+  handle.then = (cb) => done.then(() => cb?.())
+  handle.eventCallback = (name, fn) => {
+    if (name === 'onInterrupt') handle.interrupt = fn
+  }
+  handle.progress = () => (handle.finished ? 1 : 0)
+  handle.cancel = vi.fn(() => handle.interrupt?.())
+  handle.kill = handle.cancel
   handles.push(handle)
   return handle
 }
@@ -108,21 +101,21 @@ describe('SessionPayout (index.vue)', () => {
     handles = []
     vi.mocked(fillScore)
       .mockReset()
-      .mockImplementation(() => resolvedHandle)
+      .mockImplementation(() => spyAnimation)
     vi.mocked(morphScore)
       .mockReset()
-      .mockImplementation(() => resolvedHandle)
+      .mockImplementation(() => spyAnimation)
     vi.mocked(placeScore).mockReset()
     mockIsLive.mockReset().mockReturnValue(true)
     vi.mocked(emitSfx).mockClear()
     vi.mocked(dealAward)
       .mockReset()
-      .mockImplementation(() => resolvedHandle)
+      .mockImplementation(() => spyAnimation)
     vi.mocked(cashAward)
       .mockReset()
-      .mockImplementation(() => resolvedHandle)
-    vi.mocked(riseStack).mockReset().mockImplementation(resolvedHandle)
-    vi.mocked(revealFooter).mockReset().mockImplementation(resolvedHandle)
+      .mockImplementation(() => spyAnimation)
+    vi.mocked(riseStack).mockReset().mockImplementation(spyAnimation)
+    vi.mocked(revealFooter).mockReset().mockImplementation(spyAnimation)
     vi.mocked(lowerStack).mockReset()
     vi.mocked(hideFooter).mockReset()
   })
@@ -357,8 +350,8 @@ describe('SessionPayout (index.vue)', () => {
     })
 
     test('unmounting cancels the rise and the reveal', async () => {
-      const rise = resolvedHandle()
-      const reveal = resolvedHandle()
+      const rise = spyAnimation()
+      const reveal = spyAnimation()
       vi.mocked(riseStack).mockReturnValue(rise)
       vi.mocked(revealFooter).mockReturnValue(reveal)
       const wrapper = mountPayout({ earnings: EARNINGS })
@@ -366,8 +359,8 @@ describe('SessionPayout (index.vue)', () => {
 
       wrapper.unmount()
 
-      expect(rise.cancel).toHaveBeenCalledTimes(1)
-      expect(reveal.cancel).toHaveBeenCalledTimes(1)
+      expect(rise.kill).toHaveBeenCalledTimes(1)
+      expect(reveal.kill).toHaveBeenCalledTimes(1)
     })
   })
 

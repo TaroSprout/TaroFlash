@@ -37,8 +37,8 @@ vi.mock('@/composables/ui/keyboard', async () => {
 
 vi.mock('@/utils/animations/popover', async (importOriginal) => ({
   ...(await importOriginal()),
-  popoverPopIn: vi.fn(() => ({ done: Promise.resolve() })),
-  popoverPopOut: vi.fn(() => ({ done: Promise.resolve() }))
+  popoverPopIn: vi.fn(() => Promise.resolve()),
+  popoverPopOut: vi.fn(() => Promise.resolve())
 }))
 
 import AnchoredPopover from '@/components/layout-kit/anchored-popover/index.vue'
@@ -213,7 +213,7 @@ describe('AnchoredPopover — visibility', () => {
 
   test('emits after-leave once the pop-out finishes, not before', async () => {
     let finish
-    popoverPopOut.mockReturnValueOnce({ done: new Promise((resolve) => (finish = resolve)) })
+    popoverPopOut.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
     await mountPopover()
     await openPopover()
 
@@ -442,7 +442,7 @@ describe('AnchoredPopover — keep_mounted', () => {
 
   test('emits after-leave once the close animation finishes, not before', async () => {
     let finish
-    popoverPopOut.mockReturnValueOnce({ done: new Promise((resolve) => (finish = resolve)) })
+    popoverPopOut.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
     await mountPopover('bottom-dock', { keep_mounted: true })
     await openPopover()
 

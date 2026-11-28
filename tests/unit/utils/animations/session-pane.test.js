@@ -1,132 +1,58 @@
-import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-
-const { makeTimeline, timelines, mockSet } = vi.hoisted(() => {
-  const timelines = []
-  function makeTimeline() {
-    const state = { onComplete: null, calls: { to: [], fromTo: [] } }
-    const tl = {
-      to: (...args) => {
-        state.calls.to.push(args)
-        return tl
-      },
-      fromTo: (...args) => {
-        state.calls.fromTo.push(args)
-        return tl
-      },
-      call: () => tl,
-      eventCallback: (_name, cb) => {
-        state.onComplete = cb
-        return tl
-      },
-      play: () => {
-        state.onComplete?.()
-        return tl
-      },
-      progress: () => tl,
-      kill: () => tl,
-      state
-    }
-    timelines.push(tl)
-    return tl
-  }
-  const mockSet = vi.fn((target, vars) => {
-    for (const [key, value] of Object.entries(vars)) {
-      target.style[key] = typeof value === 'number' ? `${value}px` : value
-    }
-  })
-  return { makeTimeline, timelines, mockSet }
-})
-
-vi.mock('gsap', () => ({
-  gsap: { timeline: () => makeTimeline(), isTweening: vi.fn(() => false), set: mockSet }
-}))
-
-const { mockUseMotionStore } = vi.hoisted(() => ({
-  mockUseMotionStore: vi.fn(() => ({ factors: { duration: 1 } }))
-}))
-vi.mock('@/stores/motion', () => ({ useMotionStore: mockUseMotionStore }))
-
+import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { gsap } from 'gsap'
 import { sessionPaneEnter, sessionPaneLeave } from '@/utils/animations/session-pane'
 
+afterEach(() => {
+  gsap.globalTimeline.clear()
+})
+
 describe('sessionPaneEnter', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    timelines.length = 0
-    mockUseMotionStore.mockReturnValue({ factors: { duration: 1 } })
-  })
-
   test('pops in from scale 0.9 + opacity 0 to settled scale 1 + opacity 1', () => {
-    sessionPaneEnter()(document.createElement('div'))
+    const el = document.createElement('div')
+    const tween = sessionPaneEnter()(el)
 
-    const [, from, to] = timelines[0].state.calls.fromTo[0]
-    expect(from).toEqual({ scale: 0.9, opacity: 0 })
-    expect(to).toMatchObject({ scale: 1, opacity: 1 })
+    expect(gsap.getProperty(el, 'scale')).toBe(0.9)
+    expect(gsap.getProperty(el, 'opacity')).toBe(0)
+    expect(tween.vars).toMatchObject({ scale: 1, opacity: 1 })
   })
 
   test('delays the pop unless instant is set', () => {
-    sessionPaneEnter()(document.createElement('div'))
-    const [, , to] = timelines[0].state.calls.fromTo[0]
-    expect(to.delay).toBeGreaterThan(0)
+    const tween = sessionPaneEnter()(document.createElement('div'))
+
+    expect(tween.delay()).toBeGreaterThan(0)
   })
 
   test('instant:true skips the delay', () => {
-    sessionPaneEnter({ instant: true })(document.createElement('div'))
-    const [, , to] = timelines[0].state.calls.fromTo[0]
-    expect(to.delay).toBe(0)
+    const tween = sessionPaneEnter({ instant: true })(document.createElement('div'))
+
+    expect(tween.delay()).toBe(0)
   })
 
   test('forwards onStart through to the tween vars', () => {
     const onStart = vi.fn()
-    sessionPaneEnter({ onStart })(document.createElement('div'))
-    const [, , to] = timelines[0].state.calls.fromTo[0]
-    expect(to.onStart).toBe(onStart)
+    const tween = sessionPaneEnter({ onStart })(document.createElement('div'))
+
+    expect(tween.vars.onStart).toBe(onStart)
   })
 
-  test('resolves done once the timeline completes', async () => {
-    const handle = sessionPaneEnter()(document.createElement('div'))
-    let resolved = false
-    void handle.done.then(() => {
-      resolved = true
-    })
-    expect(resolved).toBe(false)
+  test('hands the resting transform back to the stylesheet once it lands', () => {
+    const el = document.createElement('div')
 
-    timelines[0].state.onComplete()
-    await handle.done
+    sessionPaneEnter({ instant: true })(el).progress(1)
 
-    expect(resolved).toBe(true)
+    expect(el.style.transform).toBe('')
   })
 })
 
 describe('sessionPaneLeave', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    timelines.length = 0
-    mockUseMotionStore.mockReturnValue({ factors: { duration: 1 } })
-  })
-
   test('pins the leaving pane out of flow, height locked, before the tween runs', () => {
     const el = document.createElement('div')
     Object.defineProperty(el, 'getBoundingClientRect', { value: () => ({ height: 240 }) })
 
-    sessionPaneLeave(el)
+    const tween = sessionPaneLeave(el)
 
     expect(el.style.position).toBe('absolute')
     expect(el.style.height).toBe('240px')
-    const [, vars] = timelines[0].state.calls.to[0]
-    expect(vars).toMatchObject({ opacity: 0 })
-  })
-
-  test('resolves done once the timeline completes', async () => {
-    const handle = sessionPaneLeave(document.createElement('div'))
-    let resolved = false
-    void handle.done.then(() => {
-      resolved = true
-    })
-    expect(resolved).toBe(false)
-
-    timelines[0].state.onComplete()
-    await handle.done
-
-    expect(resolved).toBe(true)
+    expect(tween.vars).toMatchObject({ opacity: 0 })
   })
 })

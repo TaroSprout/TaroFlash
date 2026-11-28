@@ -128,8 +128,8 @@ vi.mock('@/layout-context', async (importOriginal) => {
 })
 
 vi.mock('@/utils/animations/overlay', () => ({
-  playEnter: vi.fn(() => ({ done: Promise.resolve() })),
-  playLeave: vi.fn(() => ({ done: Promise.resolve() }))
+  playEnter: vi.fn(() => Promise.resolve()),
+  playLeave: vi.fn(() => Promise.resolve())
 }))
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────

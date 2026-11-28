@@ -11,7 +11,16 @@ vi.mock('@/platform/media-query', () => ({
 
 vi.mock('gsap', () => {
   const m = createGsapTimelineMock() // app-shell's staged tap drives this timeline; resolve synchronously so staged peak/done promises settle without real frames
-  return { gsap: { timeline: m.timeline, isTweening: m.isTweening, set: m.set } }
+  return {
+    gsap: {
+      timeline: m.timeline,
+      to: m.to,
+      isTweening: m.isTweening,
+      set: m.set,
+      context: m.context,
+      globalTimeline: m.globalTimeline
+    }
+  }
 })
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))

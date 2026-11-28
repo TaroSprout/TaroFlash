@@ -12,12 +12,27 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
 const { mockLoadAvatarUrl } = vi.hoisted(() => ({ mockLoadAvatarUrl: vi.fn() }))
 
-vi.mock('gsap', () => ({
-  gsap: {
-    to: vi.fn((_el, opts) => opts?.onComplete?.()),
-    fromTo: vi.fn((_el, _from, to) => to?.onComplete?.())
+vi.mock('gsap', () => {
+  const fakeTween = () => ({
+    then: (cb) => Promise.resolve().then(() => cb?.()),
+    eventCallback: () => {},
+    timeScale: () => {}
+  })
+  return {
+    gsap: {
+      to: vi.fn((_el, opts) => {
+        opts?.onComplete?.()
+        return fakeTween()
+      }),
+      fromTo: vi.fn((_el, _from, to) => {
+        to?.onComplete?.()
+        return fakeTween()
+      }),
+      context: () => ({ add: (build) => build(), revert: () => {} }),
+      globalTimeline: { timeScale: () => 1 }
+    }
   }
-}))
+})
 
 vi.mock('@/components/member/avatars', () => ({
   loadAvatarUrl: mockLoadAvatarUrl

@@ -2,51 +2,21 @@ import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 
-const { makeTimeline, timelines, mockSet } = vi.hoisted(() => {
-  const timelines = []
-  function makeTimeline() {
-    const state = { onComplete: null, calls: { to: [], fromTo: [] } }
-    const tl = {
-      to: (...args) => {
-        state.calls.to.push(args)
-        return tl
-      },
-      fromTo: (...args) => {
-        state.calls.fromTo.push(args)
-        return tl
-      },
-      call: () => tl,
-      eventCallback: (_name, cb) => {
-        state.onComplete = cb
-        return tl
-      },
-      play: () => {
-        state.onComplete?.()
-        return tl
-      },
-      progress: () => tl,
-      kill: () => tl,
-      state
-    }
-    timelines.push(tl)
-    return tl
+const { tweens, mockTo, mockFromTo } = vi.hoisted(() => {
+  const tweens = []
+  function record(kind, target, from, vars) {
+    const tween = { kind, target, from, vars }
+    tweens.push(tween)
+    return tween
   }
-  const mockSet = vi.fn((target, vars) => {
-    for (const [key, value] of Object.entries(vars)) {
-      target.style[key] = typeof value === 'number' ? `${value}px` : value
-    }
-  })
-  return { makeTimeline, timelines, mockSet }
+  return {
+    tweens,
+    mockTo: vi.fn((target, vars) => record('to', target, undefined, vars)),
+    mockFromTo: vi.fn((target, from, vars) => record('fromTo', target, from, vars))
+  }
 })
 
-vi.mock('gsap', () => ({
-  gsap: { timeline: () => makeTimeline(), isTweening: vi.fn(() => false), set: mockSet }
-}))
-
-const { mockUseMotionStore } = vi.hoisted(() => ({
-  mockUseMotionStore: vi.fn(() => ({ factors: { duration: 1 } }))
-}))
-vi.mock('@/stores/motion', () => ({ useMotionStore: mockUseMotionStore }))
+vi.mock('gsap', () => ({ gsap: { to: mockTo, fromTo: mockFromTo } }))
 
 import { tabSlideEnter, tabSlideLeave } from '@/utils/animations/tab-slide'
 import { sizedEl } from '@tests/helpers/sized-el'
@@ -68,8 +38,7 @@ function makeDriveHeight() {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  timelines.length = 0
-  mockUseMotionStore.mockReturnValue({ factors: { duration: 1 } })
+  tweens.length = 0
 })
 
 describe('tabSlideEnter — forward', () => {
@@ -77,7 +46,7 @@ describe('tabSlideEnter — forward', () => {
     const { driveHeight } = makeDriveHeight()
     tabSlideEnter(ref('forward'), noWrapper(), driveHeight)(makeEl())
 
-    const [, from, to] = timelines[0].state.calls.fromTo[0]
+    const { from, vars: to } = tweens[0]
     expect(from.x).toBeGreaterThan(0)
     expect(from.opacity).toBe(0)
     expect(to).toMatchObject({ x: 0, opacity: 1 })
@@ -89,7 +58,7 @@ describe('tabSlideEnter — back', () => {
     const { driveHeight } = makeDriveHeight()
     tabSlideEnter(ref('back'), noWrapper(), driveHeight)(makeEl())
 
-    const [, from, to] = timelines[0].state.calls.fromTo[0]
+    const { from, vars: to } = tweens[0]
     expect(from).toEqual({ opacity: 0 })
     expect(to).toMatchObject({ opacity: 1 })
     expect(from.x).toBeUndefined()
@@ -100,7 +69,7 @@ describe('tabSlideLeave — forward', () => {
   test('fades out with no x slide', () => {
     tabSlideLeave(ref('forward'), noWrapper())(makeEl())
 
-    const [, vars] = timelines[0].state.calls.to[0]
+    const { vars } = tweens[0]
     expect(vars.opacity).toBe(0)
     expect(vars.x).toBeUndefined()
   })
@@ -110,7 +79,7 @@ describe('tabSlideLeave — back', () => {
   test('slides to the right while fading out', () => {
     tabSlideLeave(ref('back'), noWrapper())(makeEl())
 
-    const [, vars] = timelines[0].state.calls.to[0]
+    const { vars } = tweens[0]
     expect(vars.x).toBeGreaterThan(0)
     expect(vars.opacity).toBe(0)
   })
@@ -134,7 +103,7 @@ describe('tab-slide — wrapper height', () => {
 
     expect(driveHeight).toHaveBeenCalledWith(220, {
       duration: 0.2,
-      ease: 'power2.out',
+      ease: 'out',
       handBack: true
     })
   })

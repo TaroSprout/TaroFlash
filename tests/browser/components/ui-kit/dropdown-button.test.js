@@ -15,20 +15,29 @@ vi.mock('@/sfx/bus', () => ({
 
 vi.mock('gsap', () => {
   const m = createGsapTimelineMock()
-  return { gsap: { timeline: m.timeline, isTweening: m.isTweening, set: m.set, to: vi.fn() } }
+  return {
+    gsap: {
+      timeline: m.timeline,
+      isTweening: m.isTweening,
+      set: m.set,
+      to: vi.fn(m.to),
+      context: m.context,
+      globalTimeline: m.globalTimeline
+    }
+  }
 })
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
 vi.mock('@/utils/animations/overlay', () => ({
-  playEnter: vi.fn(() => ({ done: Promise.resolve() })),
-  playLeave: vi.fn(() => ({ done: Promise.resolve() }))
+  playEnter: vi.fn(() => Promise.resolve()),
+  playLeave: vi.fn(() => Promise.resolve())
 }))
 
 vi.mock('@/utils/animations/popover', () => ({
-  popoverFade: vi.fn(() => ({ done: Promise.resolve() })),
-  popoverPopIn: vi.fn(() => ({ done: Promise.resolve() })),
-  popoverPopOut: vi.fn(() => ({ done: Promise.resolve() }))
+  popoverFade: vi.fn(() => Promise.resolve()),
+  popoverPopIn: vi.fn(() => Promise.resolve()),
+  popoverPopOut: vi.fn(() => Promise.resolve())
 }))
 
 // ── Stub UiButton so we can isolate dropdown-button logic ─────────────────────

@@ -48,9 +48,9 @@ vi.mock('@/composables/study-session/session-persistence', async (importOriginal
 const { mockSessionPaneEnter, mockSessionPaneLeave } = vi.hoisted(() => ({
   mockSessionPaneEnter: vi.fn((options) => () => {
     options?.onStart?.()
-    return { done: Promise.resolve() }
+    return Promise.resolve()
   }),
-  mockSessionPaneLeave: vi.fn(() => ({ done: Promise.resolve() }))
+  mockSessionPaneLeave: vi.fn(() => Promise.resolve())
 }))
 
 vi.mock('@/utils/animations/session-pane', () => ({

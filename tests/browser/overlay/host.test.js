@@ -12,8 +12,8 @@ vi.mock('@/layout-context', async (importOriginal) => {
 })
 
 vi.mock('@/utils/animations/overlay', () => ({
-  playEnter: vi.fn(() => ({ done: Promise.resolve() })),
-  playLeave: vi.fn(() => ({ done: Promise.resolve() }))
+  playEnter: vi.fn(() => Promise.resolve()),
+  playLeave: vi.fn(() => Promise.resolve())
 }))
 
 vi.mock('@/utils/animations/fade', () => ({
@@ -354,11 +354,11 @@ describe('OverlayHost close pipeline', () => {
 describe('OverlayHost motion', () => {
   test('the entered promise resolves only once the enter motion finishes', async () => {
     let resolveDone
-    playEnter.mockReturnValueOnce({
-      done: new Promise((resolve) => {
+    playEnter.mockReturnValueOnce(
+      new Promise((resolve) => {
         resolveDone = resolve
       })
-    })
+    )
     await mountHost()
     const store = useOverlayStore()
     store.add({
@@ -386,11 +386,11 @@ describe('OverlayHost motion', () => {
   test('a closing layer stays rendered until its leave motion ends', async () => {
     const store = useOverlayStore()
     let resolveDone
-    playLeave.mockReturnValueOnce({
-      done: new Promise((resolve) => {
+    playLeave.mockReturnValueOnce(
+      new Promise((resolve) => {
         resolveDone = resolve
       })
-    })
+    )
     openModal(store)
     await mountHost()
 

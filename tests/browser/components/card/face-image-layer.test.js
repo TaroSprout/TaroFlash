@@ -47,8 +47,13 @@ vi.mock('@/api/media', () => ({ cardImageUrl: (p) => `https://cdn/${p}` }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock, emitHoverSfx: vi.fn() }))
 vi.mock('@/utils/animations/button-tap', () => ({
   BUTTON_TAP_DURATION: 0.1,
+  BUTTON_TAP_PEAK: 'peak',
   playButtonTap: playButtonTapMock,
-  playButtonSweep: vi.fn(() => ({ mark: vi.fn(() => Promise.resolve()), done: Promise.resolve() }))
+  playButtonSweep: vi.fn(() => ({
+    then: (cb) => Promise.resolve().then(() => cb?.()),
+    eventCallback: () => {},
+    call: () => {}
+  }))
 }))
 vi.mock('gsap', () => ({ gsap: { fromTo: vi.fn(), to: vi.fn() } }))
 

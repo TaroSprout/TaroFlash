@@ -120,12 +120,12 @@ function returnToTermCard() {
 
 function onSlideEnter(el: Element, done: () => void) {
   sliding.value = true
-  void cardSlideEnter(slide_direction.value)(el as HTMLElement).done.then(done)
+  void cardSlideEnter(slide_direction.value)(el as HTMLElement).then(() => done())
 }
 
 function onSlideLeave(el: Element, done: () => void) {
   sliding.value = true
-  void cardSlideLeave(slide_direction.value)(el as HTMLElement).done.then(done)
+  void cardSlideLeave(slide_direction.value)(el as HTMLElement).then(() => done())
 }
 
 function onSlideAfterEnter() {

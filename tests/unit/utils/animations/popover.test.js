@@ -1,53 +1,42 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 
-const { timelines, makeTimeline } = vi.hoisted(() => {
-  const timelines = []
-  function makeTimeline() {
-    const state = { onComplete: null, fromTo: [], to: [] }
-    const tl = {
-      to: (...args) => {
-        state.to.push(args)
-        return tl
-      },
-      fromTo: (...args) => {
-        state.fromTo.push(args)
-        return tl
-      },
-      call: () => tl,
-      eventCallback: (_name, cb) => {
-        state.onComplete = cb
-        return tl
-      },
-      play: () => tl,
-      progress: () => tl,
-      kill: () => tl,
-      state
-    }
-    timelines.push(tl)
-    return tl
+const { calls, mockTo, mockFromTo } = vi.hoisted(() => {
+  const calls = { to: [], fromTo: [] }
+  return {
+    calls,
+    mockTo: vi.fn((...args) => calls.to.push(args)),
+    mockFromTo: vi.fn((...args) => calls.fromTo.push(args))
   }
-  return { timelines, makeTimeline }
 })
 
 vi.mock('gsap', () => ({
-  gsap: { set: vi.fn(), to: vi.fn(), timeline: () => makeTimeline(), isTweening: () => false }
-}))
-
-vi.mock('@/stores/motion', () => ({
-  useMotionStore: () => ({ factors: { duration: 1 } })
+  gsap: {
+    to: mockTo,
+    fromTo: mockFromTo,
+    timeline: () => {
+      const timeline = {
+        fromTo: (...args) => {
+          calls.fromTo.push(args)
+          return timeline
+        }
+      }
+      return timeline
+    }
+  }
 }))
 
 import { popoverFade, popoverPopIn, popoverPopOut } from '@/utils/animations/popover'
 
 beforeEach(() => {
-  timelines.length = 0
+  calls.to.length = 0
+  calls.fromTo.length = 0
 })
 
 describe('popoverFade', () => {
   test('tweens opacity between the given values over the given milliseconds', () => {
     popoverFade(document.createElement('div'), 0, 1, 250)
 
-    const [, from, to] = timelines[0].state.fromTo[0]
+    const [, from, to] = calls.fromTo[0]
     expect(from).toEqual({ opacity: 0 })
     expect(to).toMatchObject({ opacity: 1, duration: 0.25 })
   })
@@ -55,21 +44,9 @@ describe('popoverFade', () => {
   test('a fade out runs from 1 to 0', () => {
     popoverFade(document.createElement('div'), 1, 0, 100)
 
-    const [, from, to] = timelines[0].state.fromTo[0]
+    const [, from, to] = calls.fromTo[0]
     expect(from).toEqual({ opacity: 1 })
     expect(to).toMatchObject({ opacity: 0 })
-  })
-
-  test('done resolves when the timeline completes', async () => {
-    const handle = popoverFade(document.createElement('div'), 0, 1, 100)
-    const spy = vi.fn()
-    void handle.done.then(spy)
-
-    timelines[0].state.onComplete()
-    await Promise.resolve()
-    await Promise.resolve()
-
-    expect(spy).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -79,7 +56,7 @@ describe('popoverPopIn', () => {
 
     popoverPopIn(el)
 
-    const [fade, scale] = timelines[0].state.fromTo
+    const [fade, scale] = calls.fromTo
     expect(fade[1]).toEqual({ opacity: 0 })
     expect(fade[2]).toMatchObject({ opacity: 1 })
     expect(scale[1]['--popover-pop']).toBeLessThan(1)
@@ -101,7 +78,7 @@ describe('popoverPopOut', () => {
 
     popoverPopOut(el)
 
-    const [, to] = timelines[0].state.to[0]
+    const [, to] = calls.to[0]
     expect(to.opacity).toBe(0)
     expect(to['--popover-pop']).toBeLessThan(1)
     expect(el.style.scale).toBe('var(--popover-pop, 1)')

@@ -1,10 +1,10 @@
-import { motion } from '@/utils/motion/driver'
-import { motionTransition } from '@/utils/motion/transition'
+import { gsap } from 'gsap'
+import { motionTransition, type Play } from '@/utils/motion/transition'
+import { DURATIONS } from '@/utils/motion/vocabulary'
 import { pinOutOfFlow } from './pin-out-of-flow'
 import type { Ref } from 'vue'
 
-const DURATION = 200
-const EASE = 'in-out'
+const SLIDE = { duration: DURATIONS[200].s, ease: 'in-out' }
 
 type RouteSlideOptions = {
   /** True when the destination is the dashboard — reverses the slide so backing out reads as going back. */
@@ -31,23 +31,22 @@ export function routeSlide({ going_to_dashboard, is_initial, animation_done }: R
   // the way the old module-level flag did — the next page always slides.
   let leave_pending = false
 
-  const enterMotion = motion(
-    (el, ctx) => {
-      const from = going_to_dashboard.value ? -100 : 100
-      ctx.tl.fromTo(
-        el,
-        { xPercent: from },
-        { xPercent: 0, duration: ctx.duration(DURATION), ease: ctx.ease(EASE) }
-      )
-    },
-    { clearOnComplete: true }
-  )
+  const enterMotion: Play = (el) => {
+    const from = going_to_dashboard.value ? -100 : 100
 
-  const leaveMotion = motion((el, ctx) => {
+    return gsap.fromTo(
+      el,
+      { xPercent: from },
+      { xPercent: 0, ...SLIDE, clearProps: 'transform,opacity' }
+    )
+  }
+
+  const leaveMotion: Play = (el) => {
     pinOutOfFlow(el)
     const to = going_to_dashboard.value ? 100 : -100
-    ctx.tl.to(el, { xPercent: to, duration: ctx.duration(DURATION), ease: ctx.ease(EASE) })
-  })
+
+    return gsap.to(el, { xPercent: to, ...SLIDE })
+  }
 
   const { onEnter, onLeave } = motionTransition(enterMotion, leaveMotion)
 

@@ -52,9 +52,9 @@ vi.mock('@/utils/animations/phone', () => ({
 }))
 
 vi.mock('@/utils/animations/popover', () => ({
-  popoverFade: vi.fn(() => ({ done: Promise.resolve() })),
-  popoverPopIn: vi.fn(() => ({ done: Promise.resolve() })),
-  popoverPopOut: vi.fn(() => ({ done: Promise.resolve() }))
+  popoverFade: vi.fn(() => Promise.resolve()),
+  popoverPopIn: vi.fn(() => Promise.resolve()),
+  popoverPopOut: vi.fn(() => Promise.resolve())
 }))
 
 const { popoverPopIn, popoverPopOut } = await import('@/utils/animations/popover')

@@ -1,6 +1,6 @@
-import { motion } from '@/utils/motion/driver'
+import { gsap } from 'gsap'
 import { pinOutOfFlow } from './pin-out-of-flow'
-import type { Motion } from '@/utils/motion/types'
+import type { Play } from '@/utils/motion/transition'
 
 const DURATION = 0.25
 // Keep both panes on one easing and duration — any difference and they drift
@@ -17,20 +17,19 @@ export type SlideDirection = 'forward' | 'back'
  * `forward` — the reversed direction is what makes cancelling read as going back
  * rather than as another step onward.
  */
-export function cardSlideEnter(direction: SlideDirection): Motion {
+export function cardSlideEnter(direction: SlideDirection): Play {
   const from = direction === 'forward' ? 100 : -100
-  return motion(
-    (el, ctx) => {
-      ctx.tl.fromTo(el, { xPercent: from }, { xPercent: 0, duration: DURATION, ease: EASE })
-    },
-    { clearOnComplete: true }
-  )
+  const to = { xPercent: 0, duration: DURATION, ease: EASE, clearProps: 'transform,opacity' }
+
+  return (el) => gsap.fromTo(el, { xPercent: from }, to)
 }
 
-export function cardSlideLeave(direction: SlideDirection): Motion {
+export function cardSlideLeave(direction: SlideDirection): Play {
   const to = direction === 'forward' ? -100 : 100
-  return motion((el, ctx) => {
+
+  return (el) => {
     pinOutOfFlow(el)
-    ctx.tl.to(el, { xPercent: to, duration: DURATION, ease: EASE })
-  })
+
+    return gsap.to(el, { xPercent: to, duration: DURATION, ease: EASE })
+  }
 }

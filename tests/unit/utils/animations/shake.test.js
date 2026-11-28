@@ -1,49 +1,8 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-
-const { makeTimeline, timelines } = vi.hoisted(() => {
-  const timelines = []
-  function makeTimeline() {
-    const state = { onComplete: null, calls: { to: [] }, killed: false }
-    const tl = {
-      to: (...args) => {
-        state.calls.to.push(args)
-        return tl
-      },
-      eventCallback: (_name, cb) => {
-        state.onComplete = cb
-        return tl
-      },
-      play: () => tl,
-      progress: (value) => {
-        if (value === 1 && state.onComplete) state.onComplete()
-        return tl
-      },
-      kill: () => {
-        state.killed = true
-        return tl
-      },
-      state
-    }
-    timelines.push(tl)
-    return tl
-  }
-  return { makeTimeline, timelines }
-})
-
-vi.mock('gsap', () => ({
-  gsap: {
-    timeline: () => makeTimeline(),
-    isTweening: () => false,
-    set: vi.fn()
-  }
-}))
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
+import { gsap } from 'gsap'
 
 const { mockUseMotionStore } = vi.hoisted(() => ({
-  mockUseMotionStore: vi.fn(() => ({
-    factors: { duration: 1 },
-    prefers_reduced_motion: false,
-    tier: 'full'
-  }))
+  mockUseMotionStore: vi.fn(() => ({ quiet: false }))
 }))
 vi.mock('@/stores/motion', () => ({ useMotionStore: mockUseMotionStore }))
 
@@ -53,54 +12,45 @@ function el() {
   return document.createElement('div')
 }
 
+function shakeTweens(element) {
+  return gsap.getTweensOf(element).filter((tween) => tween.duration() > 0)
+}
+
 beforeEach(() => {
-  vi.clearAllMocks()
-  timelines.length = 0
-  mockUseMotionStore.mockReturnValue({
-    factors: { duration: 1 },
-    prefers_reduced_motion: false,
-    tier: 'full'
-  })
+  mockUseMotionStore.mockReturnValue({ quiet: false })
+})
+
+afterEach(() => {
+  gsap.globalTimeline.clear()
 })
 
 describe('shake — full motion', () => {
   test('rattles the element side to side then back to rest', () => {
     const element = el()
-    shake(element)
-    const xs = timelines[0].state.calls.to.map(([, opts]) => opts.x)
 
-    expect(timelines[0].state.calls.to).toHaveLength(4)
+    shake(element)
+
+    const xs = shakeTweens(element).map((tween) => tween.vars.x)
     expect(xs).toEqual([-6, 6, -6, 0])
-    for (const [target] of timelines[0].state.calls.to) expect(target).toBe(element)
   })
 
-  test('resolves once the driver timeline completes', async () => {
-    const promise = shake(el())
-    timelines[0].progress(1)
+  test('resolves once the rattle completes and hands the transform back', async () => {
+    const element = el()
+    const promise = shake(element)
+
+    gsap.getTweensOf(element)[0].parent.progress(1)
+
     await expect(promise).resolves.toBeUndefined()
+    expect(element.style.transform).toBe('')
   })
 })
 
-describe('shake — reduced motion / minimal tier', () => {
-  test('resolves immediately without building a timeline under reduced motion', async () => {
-    mockUseMotionStore.mockReturnValue({
-      factors: { duration: 1 },
-      prefers_reduced_motion: true,
-      tier: 'full'
-    })
+describe('shake — the quiet motion policy', () => {
+  test('resolves immediately without animating when motion is quiet', async () => {
+    mockUseMotionStore.mockReturnValue({ quiet: true })
+    const element = el()
 
-    await expect(shake(el())).resolves.toBeUndefined()
-    expect(timelines).toHaveLength(0)
-  })
-
-  test('resolves immediately without building a timeline on the minimal tier', async () => {
-    mockUseMotionStore.mockReturnValue({
-      factors: { duration: 1 },
-      prefers_reduced_motion: false,
-      tier: 'minimal'
-    })
-
-    await expect(shake(el())).resolves.toBeUndefined()
-    expect(timelines).toHaveLength(0)
+    await expect(shake(element)).resolves.toBeUndefined()
+    expect(gsap.getTweensOf(element)).toHaveLength(0)
   })
 })

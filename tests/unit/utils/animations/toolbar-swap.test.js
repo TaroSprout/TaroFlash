@@ -1,111 +1,63 @@
-import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-
-const { makeTimeline, timelines, mockSet } = vi.hoisted(() => {
-  const timelines = []
-  function makeTimeline() {
-    const state = { onComplete: null, calls: { to: [], fromTo: [] } }
-    const tl = {
-      to: (...args) => {
-        state.calls.to.push(args)
-        return tl
-      },
-      fromTo: (...args) => {
-        state.calls.fromTo.push(args)
-        return tl
-      },
-      call: () => tl,
-      eventCallback: (_name, cb) => {
-        state.onComplete = cb
-        return tl
-      },
-      play: () => {
-        state.onComplete?.()
-        return tl
-      },
-      progress: () => tl,
-      kill: () => tl,
-      state
-    }
-    timelines.push(tl)
-    return tl
-  }
-  const mockSet = vi.fn((target, vars) => {
-    for (const [key, value] of Object.entries(vars)) {
-      target.style[key] = typeof value === 'number' ? `${value}px` : value
-    }
-  })
-  return { makeTimeline, timelines, mockSet }
-})
-
-vi.mock('gsap', () => ({
-  gsap: { timeline: () => makeTimeline(), isTweening: vi.fn(() => false), set: mockSet }
-}))
-
-const { mockUseMotionStore } = vi.hoisted(() => ({
-  mockUseMotionStore: vi.fn(() => ({ factors: { duration: 1 } }))
-}))
-vi.mock('@/stores/motion', () => ({ useMotionStore: mockUseMotionStore }))
-
+import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { gsap } from 'gsap'
+import { flushPromises } from '@vue/test-utils'
 import { toolbarSwap } from '@/utils/animations/toolbar-swap'
 
-describe('toolbarSwap', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    timelines.length = 0
-    mockUseMotionStore.mockReturnValue({ factors: { duration: 1 } })
-  })
+afterEach(() => {
+  gsap.globalTimeline.clear()
+})
 
+function finish(el) {
+  for (const tween of gsap.getTweensOf(el)) tween.progress(1)
+}
+
+describe('toolbarSwap', () => {
   describe('onEnter', () => {
     test('crossfades in from opacity 0 to 1', () => {
       const el = document.createElement('div')
+
       toolbarSwap.onEnter(el, vi.fn())
 
-      const [, from, to] = timelines[0].state.calls.fromTo[0]
-      expect(from).toEqual({ opacity: 0 })
-      expect(to).toMatchObject({ opacity: 1 })
+      const [tween] = gsap.getTweensOf(el)
+      expect(gsap.getProperty(el, 'opacity')).toBe(0)
+      expect(tween.vars).toMatchObject({ opacity: 1 })
     })
 
-    test('resolves done once the timeline completes', async () => {
+    test('calls done once the fade completes', async () => {
       const el = document.createElement('div')
-      let resolved = false
-      const done = () => {
-        resolved = true
-      }
+      const done = vi.fn()
 
       toolbarSwap.onEnter(el, done)
-      expect(resolved).toBe(false)
+      await flushPromises()
+      expect(done).not.toHaveBeenCalled()
 
-      timelines[0].play()
-      await Promise.resolve()
+      finish(el)
+      await flushPromises()
 
-      expect(resolved).toBe(true)
+      expect(done).toHaveBeenCalledOnce()
     })
   })
 
   describe('onLeave', () => {
     test('pins the leaving node out of flow before the tween runs', () => {
       const el = document.createElement('div')
+
       toolbarSwap.onLeave(el, vi.fn())
 
+      const [tween] = gsap.getTweensOf(el)
       expect(el.style.position).toBe('absolute')
-      const [, vars] = timelines[0].state.calls.to[0]
-      expect(vars).toMatchObject({ opacity: 0 })
+      expect(tween.vars).toMatchObject({ opacity: 0 })
     })
 
-    test('resolves done once the timeline completes', async () => {
+    test('calls done once the fade completes', async () => {
       const el = document.createElement('div')
-      let resolved = false
-      const done = () => {
-        resolved = true
-      }
+      const done = vi.fn()
 
       toolbarSwap.onLeave(el, done)
-      expect(resolved).toBe(false)
+      finish(el)
+      await flushPromises()
 
-      timelines[0].play()
-      await Promise.resolve()
-
-      expect(resolved).toBe(true)
+      expect(done).toHaveBeenCalledOnce()
     })
   })
 })

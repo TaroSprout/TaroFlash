@@ -6,15 +6,9 @@ import DialogCardPager from '@/components/layout-kit/dialog-card/dialog-card-pag
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
 function fakeHandle(onStart) {
-  let resolveDone
-  const done = new Promise((resolve) => {
-    resolveDone = resolve
-  })
-  Promise.resolve().then(() => {
-    onStart?.()
-    resolveDone() // resolves done on a microtask — a synchronous done() during unmount crashes Vue's afterLeave
-  })
-  return { done }
+  const finished = Promise.resolve().then(() => onStart?.())
+
+  return finished
 }
 
 const { mockSessionPaneEnter, mockSessionPaneLeave } = vi.hoisted(() => ({

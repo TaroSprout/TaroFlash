@@ -23,8 +23,8 @@ vi.mock('@/composables/ui/keyboard', async () => {
 
 vi.mock('@/utils/animations/popover', async (importOriginal) => ({
   ...(await importOriginal()),
-  popoverPopIn: vi.fn(() => ({ done: Promise.resolve() })),
-  popoverPopOut: vi.fn(() => ({ done: Promise.resolve() }))
+  popoverPopIn: vi.fn(() => Promise.resolve()),
+  popoverPopOut: vi.fn(() => Promise.resolve())
 }))
 
 import PortaledPanel from '@/components/dock/portaled-panel.vue'
@@ -81,7 +81,7 @@ async function openPanel() {
 
 function holdPopOut() {
   let finish
-  popoverPopOut.mockReturnValueOnce({ done: new Promise((resolve) => (finish = resolve)) })
+  popoverPopOut.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
   return () => finish()
 }
 

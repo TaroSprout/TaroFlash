@@ -1,7 +1,6 @@
 import { gsap } from 'gsap'
 import { CustomEase } from 'gsap/CustomEase'
-import { motion } from '@/utils/motion/driver'
-import type { Motion, MotionContext } from '@/utils/motion/types'
+import type { Play } from '@/utils/motion/transition'
 
 export type AwardStack = {
   count: number
@@ -62,68 +61,70 @@ export function stackPose(index: number, depth: number, { count, peek }: AwardSt
   return placeAt(rest_depth, depth, peek)
 }
 
-function settleTo(pose: AwardPose, duration: number): Motion {
-  return motion((el, ctx) => {
+function settleTo(pose: AwardPose, duration: number): Play {
+  return (el) => {
     const to: gsap.TweenVars = {
       ...pose,
       x: 0,
       rotation: 0,
-      duration: ctx.seconds(duration),
+      duration,
       ease: SETTLE_EASE,
       overwrite: 'auto'
     }
 
-    ctx.tl.to(el, to, 0)
-  })
+    return gsap.to(el, to)
+  }
 }
 
 function addArrival(
-  ctx: MotionContext,
+  timeline: gsap.core.Timeline,
   el: gsap.TweenTarget,
   front: { y: number; scale: number },
   stage: number,
   arrive_at: number
 ) {
   const slide_from = { y: front.y + stage + OFFSTAGE_GAP, scale: front.scale }
-  const slide_to = { ...front, duration: ctx.seconds(DEAL_SETTLE_DURATION), ease: SETTLE_EASE }
+  const slide_to = { ...front, duration: DEAL_SETTLE_DURATION, ease: SETTLE_EASE }
   const fade_from = { opacity: 0 }
-  const fade_to = { opacity: 1, duration: ctx.seconds(DEAL_SETTLE_FADE), ease: FADE_EASE }
+  const fade_to = { opacity: 1, duration: DEAL_SETTLE_FADE, ease: FADE_EASE }
 
-  ctx.tl.fromTo(el, slide_from, slide_to, arrive_at)
-  ctx.tl.fromTo(el, fade_from, fade_to, arrive_at)
+  timeline.fromTo(el, slide_from, slide_to, arrive_at)
+  timeline.fromTo(el, fade_from, fade_to, arrive_at)
 }
 
-export function dealAward(index: number, stack: AwardStack, onAppear?: () => void): Motion {
+export function dealAward(index: number, stack: AwardStack, onAppear?: () => void): Play {
   const front = stackPose(index, 0, stack)
 
-  return motion((el, ctx) => {
-    const arrival = arrivalAt(index)
-    const arrive_at = ctx.seconds(arrival)
+  return (el) => {
+    const timeline = gsap.timeline()
+    const arrive_at = arrivalAt(index)
 
-    addArrival(ctx, el, front, stack.stage, arrive_at)
-    if (onAppear) ctx.tl.call(onAppear, undefined, arrive_at)
-  })
+    addArrival(timeline, el, front, stack.stage, arrive_at)
+    if (onAppear) timeline.call(onAppear, undefined, arrive_at)
+
+    return timeline
+  }
 }
 
-export function pushBackAward(pose: AwardPose): Motion {
+export function pushBackAward(pose: AwardPose): Play {
   return settleTo(pose, DEAL_SETTLE_DURATION)
 }
 
-export function swapAward(pose: AwardPose): Motion {
+export function swapAward(pose: AwardPose): Play {
   return settleTo(pose, SETTLE_DURATION)
 }
 
-export function liftAward(width: number): Motion {
-  return motion((el, ctx) => {
+export function liftAward(width: number): Play {
+  return (el) => {
     const to = {
       x: width * LIFT_SHIFT,
       rotation: LIFT_TILT,
-      duration: ctx.seconds(LIFT_DURATION),
+      duration: LIFT_DURATION,
       ease: LIFT_EASE
     }
 
-    ctx.tl.to(el, to)
-  })
+    return gsap.to(el, to)
+  }
 }
 
 export function placeAward(el: HTMLElement, pose: AwardPose) {
@@ -136,48 +137,41 @@ export function releaseAward(el: HTMLElement, pose: AwardPose) {
   gsap.set(el, { clearProps: 'transform' })
 }
 
-export function cashAward(
-  index: number,
-  depth: number,
-  { count, peek, stage }: AwardStack
-): Motion {
+export function cashAward(index: number, depth: number, { count, peek, stage }: AwardStack): Play {
   const rest_depth = restingDepth(index, count)
   const offset = depth * CASH_STAGGER
 
-  return motion((el, ctx) => {
+  return (el) => {
     const y = rest_depth * peek + stage + OFFSTAGE_GAP
-    const drop_at = ctx.seconds(offset)
-    const to = { y, duration: ctx.seconds(CASH_DROP), ease: DROP_EASE }
+    const to = { y, duration: CASH_DROP, delay: offset, ease: DROP_EASE }
 
-    ctx.tl.to(el, to, drop_at)
-  })
+    return gsap.to(el, to)
+  }
 }
 
 export function lowerStack(el: HTMLElement) {
   gsap.set(el, { y: STACK_DEAL_OFFSET })
 }
 
-export const riseStack: Motion = motion(
-  (el, ctx) => {
-    const to = { y: 0, duration: ctx.seconds(STACK_RISE), ease: SETTLE_EASE }
+export const riseStack: Play = (el) => {
+  const to = { y: 0, duration: STACK_RISE, ease: SETTLE_EASE, clearProps: 'transform,opacity' }
 
-    ctx.tl.to(el, to)
-  },
-  { clearOnComplete: true }
-)
+  return gsap.to(el, to)
+}
 
 export function hideFooter(el: HTMLElement) {
   gsap.set(el, FOOTER_HIDDEN)
 }
 
-export const revealFooter: Motion = motion(
-  (el, ctx) => {
-    const slide = { y: 0, duration: ctx.seconds(SETTLE_DURATION), ease: SETTLE_EASE }
-    const fade = { opacity: 1, duration: ctx.seconds(SETTLE_FADE), ease: FADE_EASE }
+export const revealFooter: Play = (el) => {
+  const timeline = gsap.timeline()
+  const slide = { y: 0, duration: SETTLE_DURATION, ease: SETTLE_EASE }
+  const fade = { opacity: 1, duration: SETTLE_FADE, ease: FADE_EASE }
 
-    ctx.tl.set(el, { visibility: 'visible' }, 0)
-    ctx.tl.to(el, slide, 0)
-    ctx.tl.to(el, fade, 0)
-  },
-  { clearOnComplete: true }
-)
+  timeline.set(el, { visibility: 'visible' }, 0)
+  timeline.to(el, slide, 0)
+  timeline.to(el, fade, 0)
+  timeline.set(el, { clearProps: 'transform,opacity' })
+
+  return timeline
+}

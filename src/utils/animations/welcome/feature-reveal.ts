@@ -1,6 +1,7 @@
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useMotionStore } from '@/stores/motion'
+import { onWallClock } from '@/utils/motion/wall-clock'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -46,6 +47,7 @@ export function createFeatureReveal(
         pending.delete(call)
         setActive(index, active)
       })
+      onWallClock(call)
       pending.add(call)
     })
 

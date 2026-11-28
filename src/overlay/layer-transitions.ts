@@ -26,22 +26,22 @@ function enterAnchored(anchored: AnchoredHandle, el: HTMLElement, done: () => vo
   const look = anchored.look.value
 
   if (!look.pop) {
-    void popoverFade(el, 0, 1, look.fade_ms).done.then(done)
+    void popoverFade(el, 0, 1, look.fade_ms).then(() => done())
     return
   }
 
   el.style.opacity = '0'
   void anchored
     .placed()
-    .then(() => popoverPopIn(el).done)
-    .then(done)
+    .then(() => popoverPopIn(el))
+    .then(() => done())
 }
 
 function leaveAnchored(anchored: AnchoredHandle, el: HTMLElement, done: () => void) {
   const look = anchored.look.value
   const run = look.pop ? popoverPopOut(el) : popoverFade(el, 1, 0, look.fade_ms)
 
-  void run.done.then(done)
+  void run.then(() => done())
 }
 
 function enterDocked(
@@ -56,8 +56,8 @@ function enterDocked(
 
   void docked
     ?.placed()
-    .then(() => popoverPopIn(el).done)
-    .then(done)
+    .then(() => popoverPopIn(el))
+    .then(() => done())
 }
 
 function handOff(layer_motion: LayerMotion, el: HTMLElement, done: () => void) {
@@ -68,7 +68,7 @@ function handOff(layer_motion: LayerMotion, el: HTMLElement, done: () => void) {
 function leaveDocked(layer_motion: LayerMotion | undefined, el: HTMLElement, done: () => void) {
   if (layer_motion) return layer_motion.leave(el, done)
 
-  void popoverPopOut(el).done.then(done)
+  void popoverPopOut(el).then(() => done())
 }
 
 export function useLayerTransitions(source: LayerTransitionSource): {
@@ -86,7 +86,7 @@ export function useLayerTransitions(source: LayerTransitionSource): {
     if (!is_center_base) return sheetEnter(html_el, done)
 
     const center_motion = centerMotion(options.value)
-    void playEnter(html_el, center_motion, resolved.value === 'sheet').done.then(done)
+    void playEnter(html_el, center_motion, resolved.value === 'sheet').then(() => done())
   }
 
   function onLeave(el: Element, done: () => void) {
@@ -98,7 +98,7 @@ export function useLayerTransitions(source: LayerTransitionSource): {
     if (!is_center_base) return sheetLeave(html_el, done)
 
     const center_motion = centerMotion(options.value)
-    void playLeave(html_el, center_motion, resolved.value === 'sheet').done.then(done)
+    void playLeave(html_el, center_motion, resolved.value === 'sheet').then(() => done())
   }
 
   return { onEnter, onLeave }

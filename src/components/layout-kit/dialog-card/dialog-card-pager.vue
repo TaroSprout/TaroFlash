@@ -14,12 +14,12 @@ const emit = defineEmits<{
 }>()
 
 function onLeave(el: Element, done: () => void) {
-  void sessionPaneLeave(el as HTMLElement).done.then(done)
+  void sessionPaneLeave(el as HTMLElement).then(() => done())
 }
 
 function onEnter(el: Element, done: () => void) {
   const enter = sessionPaneEnter({ instant, onStart: () => emit('enter-start') })
-  void enter(el as HTMLElement).done.then(done)
+  void enter(el as HTMLElement).then(() => done())
 }
 </script>
 

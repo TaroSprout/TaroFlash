@@ -20,6 +20,9 @@ vi.mock('gsap', () => ({
 }))
 vi.mock('gsap/ScrollTrigger', () => ({ ScrollTrigger: { create: mockCreate } }))
 
+const { mockOnWallClock } = vi.hoisted(() => ({ mockOnWallClock: vi.fn((call) => call) }))
+vi.mock('@/utils/motion/wall-clock', () => ({ onWallClock: mockOnWallClock }))
+
 const { mockUseMotionStore } = vi.hoisted(() => ({
   mockUseMotionStore: vi.fn(() => ({ factors: { stagger: 1 } }))
 }))
@@ -43,6 +46,15 @@ describe('createFeatureReveal', () => {
     mockScrollTriggerKill.mockClear()
     mockDelayedCall.mockClear()
     mockUseMotionStore.mockReturnValue({ factors: { stagger: 1 } })
+  })
+
+  test('runs each staggered flip on the wall clock, outside the tier time scale', () => {
+    createFeatureReveal(trigger, [0, 1], vi.fn())
+    lastConfig().onEnter()
+
+    const calls = mockDelayedCall.mock.results.map(({ value }) => value)
+
+    expect(mockOnWallClock.mock.calls.map(([call]) => call)).toEqual(calls)
   })
 
   test('registers the ScrollTrigger plugin on import', () => {

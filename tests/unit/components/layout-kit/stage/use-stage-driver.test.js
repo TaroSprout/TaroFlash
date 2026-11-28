@@ -2,25 +2,29 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { createApp, ref } from 'vue'
 import { useStageDriver } from '@/components/layout-kit/stage/use-stage-driver'
 
-const { mockMotion, motionHandles } = vi.hoisted(() => {
-  const motionHandles = []
-  const mockMotion = vi.fn((build) => (el) => {
-    const fromTo = vi.fn()
-    build(el, { tl: { fromTo }, duration: (v) => v, ease: (v) => v })
-
-    let resolveDone
-    const done = new Promise((resolve) => {
-      resolveDone = resolve
-    })
-
-    const handle = { done, cancel: vi.fn(), finish: vi.fn(), mark: vi.fn(), fromTo, resolveDone }
-    motionHandles.push(handle)
-    return handle
+const { mockFromTo, tweens } = vi.hoisted(() => {
+  const tweens = []
+  const mockFromTo = vi.fn((target, from, vars) => {
+    const tween = {
+      vars,
+      finished: false,
+      kill: vi.fn(() => {
+        if (!tween.finished) vars.onInterrupt?.()
+        tween.finished = true
+      }),
+      complete: () => {
+        if (tween.finished) return
+        tween.finished = true
+        vars.onComplete?.()
+      }
+    }
+    tweens.push(tween)
+    return tween
   })
-  return { mockMotion, motionHandles }
+  return { mockFromTo, tweens }
 })
 
-vi.mock('@/utils/motion/driver', () => ({ motion: mockMotion }))
+vi.mock('gsap', () => ({ gsap: { fromTo: mockFromTo } }))
 
 const { mockReserveHeightTween } = vi.hoisted(() => ({
   mockReserveHeightTween: vi.fn()
@@ -78,8 +82,8 @@ function withSetup(box) {
 }
 
 beforeEach(() => {
-  motionHandles.length = 0
-  mockMotion.mockClear()
+  tweens.length = 0
+  mockFromTo.mockClear()
   mockReserveHeightTween.mockReset()
   mockReserveHeightTween.mockImplementation(() => vi.fn())
 })
@@ -97,43 +101,44 @@ describe('useStageDriver', () => {
 
       driveWidth(120, { duration: 0.3, ease: 'power3.out' })
 
-      expect(motionHandles[0].fromTo).toHaveBeenCalledWith(
+      expect(mockFromTo).toHaveBeenNthCalledWith(
+        1,
         box,
         { width: 40 },
         expect.objectContaining({ width: 120, duration: 0.3, ease: 'power3.out' })
       )
     })
 
-    test('a second driveWidth cancels the first handle and starts exactly one new tween', () => {
+    test('a second driveWidth kills the first tween and starts exactly one new tween', () => {
       const { driveWidth } = withSetup(makeBox({ width: 40 }))
 
       driveWidth(120, { duration: 0.3, ease: 'power3.out' })
-      const first_handle = motionHandles[0]
+      const first_tween = tweens[0]
       driveWidth(200, { duration: 0.3, ease: 'power3.out' })
 
-      expect(first_handle.cancel).toHaveBeenCalledOnce()
-      expect(mockMotion).toHaveBeenCalledTimes(2)
+      expect(first_tween.kill).toHaveBeenCalledOnce()
+      expect(mockFromTo).toHaveBeenCalledTimes(2)
     })
 
-    test('a driveHeight call supersedes an in-flight driveWidth handle', () => {
+    test('a driveHeight call supersedes an in-flight driveWidth tween', () => {
       const { driveWidth, driveHeight } = withSetup(makeBox({ width: 40, height: 40 }))
 
       driveWidth(120, { duration: 0.3, ease: 'power3.out' })
-      const first_handle = motionHandles[0]
+      const first_tween = tweens[0]
       driveHeight(200, { duration: 0.3, ease: 'linear' })
 
-      expect(first_handle.cancel).toHaveBeenCalledOnce()
-      expect(mockMotion).toHaveBeenCalledTimes(2)
+      expect(first_tween.kill).toHaveBeenCalledOnce()
+      expect(mockFromTo).toHaveBeenCalledTimes(2)
     })
 
-    test('cancel() on the returned change cancels the in-flight handle without a new tween', () => {
+    test('cancel() on the returned change kills the in-flight tween without a new tween', () => {
       const { driveWidth } = withSetup(makeBox({ width: 40 }))
 
       const { cancel } = driveWidth(120, { duration: 0.3, ease: 'power3.out' })
       cancel()
 
-      expect(motionHandles[0].cancel).toHaveBeenCalledOnce()
-      expect(mockMotion).toHaveBeenCalledTimes(1)
+      expect(tweens[0].kill).toHaveBeenCalledOnce()
+      expect(mockFromTo).toHaveBeenCalledTimes(1)
     })
 
     test('settled resolves once the tween completes and clears the clip', async () => {
@@ -142,7 +147,7 @@ describe('useStageDriver', () => {
 
       const { settled } = driveWidth(120, { duration: 0.3, ease: 'power3.out' })
       expect(box.style.overflow).toBe('hidden')
-      motionHandles[0].resolveDone()
+      tweens[0].complete()
       await settled
 
       expect(box.style.overflow).toBe('')
@@ -173,7 +178,7 @@ describe('useStageDriver', () => {
 
       const { settled } = driveWidth(120, { duration: 0.3, ease: 'power3.out' })
 
-      expect(mockMotion).not.toHaveBeenCalled()
+      expect(mockFromTo).not.toHaveBeenCalled()
       expect(box.style.width).toBe('120px')
       await settled
     })
@@ -183,7 +188,7 @@ describe('useStageDriver', () => {
 
       const { settled } = driveWidth(120)
 
-      expect(mockMotion).not.toHaveBeenCalled()
+      expect(mockFromTo).not.toHaveBeenCalled()
       expect(mockReserveHeightTween).not.toHaveBeenCalled()
       await settled
     })
@@ -196,22 +201,24 @@ describe('useStageDriver', () => {
 
       driveHeight(100, { duration: 0.2, ease: 'linear' })
 
-      expect(motionHandles[0].fromTo).toHaveBeenCalledWith(
+      expect(mockFromTo).toHaveBeenNthCalledWith(
+        1,
         box,
         { height: 40 },
         expect.objectContaining({ height: 100, duration: 0.2, ease: 'linear' })
       )
     })
 
-    test('falls back to the motion context duration and ease when none are given', () => {
+    test('falls back to the vocabulary default duration and ease when none are given', () => {
       const { driveHeight } = withSetup(makeBox({ height: 40 }))
 
       driveHeight(100)
 
-      expect(motionHandles[0].fromTo).toHaveBeenCalledWith(
+      expect(mockFromTo).toHaveBeenNthCalledWith(
+        1,
         expect.anything(),
         { height: 40 },
-        expect.objectContaining({ height: 100, duration: 200, ease: 'out' })
+        expect.objectContaining({ height: 100, duration: 0.2, ease: 'out' })
       )
     })
 
@@ -222,7 +229,7 @@ describe('useStageDriver', () => {
       driveHeight(200)
       cancel_first()
 
-      expect(motionHandles[1].cancel).not.toHaveBeenCalled()
+      expect(tweens[1].kill).not.toHaveBeenCalled()
     })
 
     test('releases the budget reservation when the tween settles', async () => {
@@ -231,7 +238,7 @@ describe('useStageDriver', () => {
       const { driveHeight } = withSetup(makeBox({ height: 40 }))
 
       const { settled } = driveHeight(120)
-      motionHandles[0].resolveDone()
+      tweens[0].complete()
       await settled
 
       expect(release).toHaveBeenCalled()
@@ -239,7 +246,7 @@ describe('useStageDriver', () => {
   })
 
   describe('reservation release', () => {
-    test("a superseded tween's late completion leaves the newer reservation held", async () => {
+    test('superseding a tween releases its reservation and leaves the newer one held', async () => {
       const first_release = vi.fn()
       const second_release = vi.fn()
       mockReserveHeightTween.mockReturnValueOnce(first_release).mockReturnValueOnce(second_release)
@@ -247,12 +254,10 @@ describe('useStageDriver', () => {
 
       driveHeight(100)
       const second = driveHeight(160)
-      motionHandles[0].resolveDone()
-      await motionHandles[0].done
 
       expect(first_release).toHaveBeenCalledTimes(1)
       expect(second_release).not.toHaveBeenCalled()
-      motionHandles[1].resolveDone()
+      tweens[1].complete()
       await second.settled
       expect(second_release).toHaveBeenCalledTimes(1)
     })
@@ -263,7 +268,7 @@ describe('useStageDriver', () => {
       const { driveHeight, cancel } = withSetup(makeBox({ height: 40 }))
 
       const { settled } = driveHeight(120)
-      motionHandles[0].resolveDone()
+      tweens[0].complete()
       await settled
       cancel()
 
@@ -279,7 +284,8 @@ describe('useStageDriver', () => {
       driveHeight(100, { from: 10 })
 
       expect(box.style.height).toBe('10px')
-      expect(motionHandles[0].fromTo).toHaveBeenCalledWith(
+      expect(mockFromTo).toHaveBeenNthCalledWith(
+        1,
         box,
         { height: 10 },
         expect.objectContaining({ height: 100 })
@@ -293,7 +299,7 @@ describe('useStageDriver', () => {
 
       const { settled } = driveHeight(100, { handBack: true, onSettled })
       box.style.height = '100px'
-      motionHandles[0].resolveDone()
+      tweens[0].complete()
       await settled
 
       expect(box.style.height).toBe('')
@@ -306,7 +312,7 @@ describe('useStageDriver', () => {
 
       const { settled } = driveHeight(100)
       box.style.height = '100px'
-      motionHandles[0].resolveDone()
+      tweens[0].complete()
       await settled
 
       expect(box.style.height).toBe('100px')
@@ -343,7 +349,6 @@ describe('useStageDriver', () => {
 
       const { settled } = driveHeight(100, { onSettled })
       driveHeight(200)
-      motionHandles[0].resolveDone()
       await settled
 
       expect(onSettled).not.toHaveBeenCalled()
@@ -357,7 +362,7 @@ describe('useStageDriver', () => {
       driveHeight(100)
       const isCurrent = claim()
 
-      expect(motionHandles[0].cancel).toHaveBeenCalledOnce()
+      expect(tweens[0].kill).toHaveBeenCalledOnce()
       expect(isCurrent()).toBe(true)
       driveHeight(200)
       expect(isCurrent()).toBe(false)
@@ -369,7 +374,7 @@ describe('useStageDriver', () => {
       const { settled } = driveHeight(100)
       cancel()
 
-      expect(motionHandles[0].cancel).toHaveBeenCalledOnce()
+      expect(tweens[0].kill).toHaveBeenCalledOnce()
       await expect(settled).resolves.toBeUndefined()
     })
 
@@ -387,7 +392,7 @@ describe('useStageDriver', () => {
       cancel()
 
       await settled
-      expect(mockMotion).not.toHaveBeenCalled()
+      expect(mockFromTo).not.toHaveBeenCalled()
     })
   })
 })

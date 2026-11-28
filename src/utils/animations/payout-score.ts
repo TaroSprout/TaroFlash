@@ -1,7 +1,6 @@
 import { gsap } from 'gsap'
-import { motion } from '@/utils/motion/driver'
 import { FADE_EASE, SETTLE_EASE } from './payout-awards'
-import type { Motion, MotionContext } from '@/utils/motion/types'
+import type { Play } from '@/utils/motion/transition'
 
 export type ScorePose = {
   y: number
@@ -105,14 +104,14 @@ export function sweepStops(crossings: ScoreCrossing[]): number[] {
 }
 
 function addSweep(
-  ctx: MotionContext,
+  timeline: gsap.core.Timeline,
   track: HTMLElement,
   stops: number[],
   onSweep: (ratio: number) => void
 ) {
   const sweep = { ratio: 0 }
-  const ease = ctx.ease('out')
-  const pause = `+=${ctx.seconds(SEGMENT_PAUSE)}`
+  const ease = 'out'
+  const pause = `+=${SEGMENT_PAUSE}`
 
   function onUpdate() {
     const clipPath = trackClip((1 - sweep.ratio) * TRACK_EMPTY)
@@ -123,90 +122,73 @@ function addSweep(
 
   stops.forEach((ratio, leg) => {
     const from = leg === 0 ? 0 : stops[leg - 1]!
-    const duration = ctx.seconds(SCORE_FILL * (ratio - from))
-    const at = leg === 0 ? ctx.seconds(SCORE_OPEN) : pause
+    const duration = SCORE_FILL * (ratio - from)
+    const at = leg === 0 ? SCORE_OPEN : pause
 
-    ctx.tl.to(sweep, { ratio, duration, ease, onUpdate }, at)
+    timeline.to(sweep, { ratio, duration, ease, onUpdate }, at)
   })
 }
 
-function addHold(ctx: MotionContext) {
-  const hold = { duration: ctx.seconds(SCORE_HOLD) }
-
-  ctx.tl.to({}, hold)
+function addHold(timeline: gsap.core.Timeline) {
+  timeline.to({}, { duration: SCORE_HOLD })
 }
 
-export function fillScore(crossings: ScoreCrossing[], onCross: (segment: number) => void): Motion {
+export function fillScore(crossings: ScoreCrossing[], onCross: (segment: number) => void): Play {
   const stops = sweepStops(crossings)
 
-  return motion(
-    (el, ctx) => {
-      let next = 0
+  return (el) => {
+    const timeline = gsap.timeline()
+    let next = 0
 
-      function cross(ratio: number) {
-        while (next < crossings.length && crossings[next]!.at <= ratio) {
-          onCross(crossings[next]!.segment)
-          next++
-        }
+    function cross(ratio: number) {
+      while (next < crossings.length && crossings[next]!.at <= ratio) {
+        onCross(crossings[next]!.segment)
+        next++
       }
+    }
 
-      addSweep(ctx, el, stops, cross)
-      addHold(ctx)
-    },
-    { promote: false }
-  )
-}
+    addSweep(timeline, el, stops, cross)
+    addHold(timeline)
 
-export function morphScore({ track, plate, chrome }: ScoreParts): Motion {
-  return motion(
-    (el, ctx) => {
-      const slide = { duration: ctx.seconds(MORPH_SLIDE), ease: SETTLE_EASE }
-      const fade = { opacity: 1, duration: ctx.seconds(MORPH_FADE), ease: FADE_EASE }
-      const fade_at = ctx.seconds(MORPH_FADE_DELAY)
-
-      ctx.tl.to(el, { y: 0, ...slide }, 0)
-      ctx.tl.to(track, { x: 0, scaleX: 1, ...slide, clearProps: 'transform,clipPath' }, 0)
-      ctx.tl.to([plate, ...chrome], { ...fade, clearProps: 'opacity' }, fade_at)
-    },
-    { clearOnComplete: true }
-  )
-}
-
-export const popCount: Motion = motion(
-  (el, ctx) => {
-    const rise = { scale: POP_SCALE, duration: ctx.seconds(POP_DURATION * POP_PEAK) }
-    const fall = { scale: 1, duration: ctx.seconds(POP_DURATION * (1 - POP_PEAK)) }
-    const rise_ease = ctx.ease('out')
-    const fall_ease = ctx.ease('in-out')
-
-    ctx.tl.fromTo(el, { scale: 1 }, { ...rise, ease: rise_ease })
-    ctx.tl.to(el, { ...fall, ease: fall_ease })
-  },
-  { clearOnComplete: true }
-)
-
-function fadeOut(raw: number): Motion {
-  return motion(
-    (el, ctx) => {
-      const to = { opacity: 0, duration: ctx.seconds(raw), ease: FADE_EASE }
-
-      ctx.tl.to(el, to)
-    },
-    { interrupt: 'snap-complete' }
-  )
-}
-
-function leaveWith(leave: Motion) {
-  return (el: Element, done: () => void) => {
-    const handle = leave(el as HTMLElement)
-
-    void handle.done.then(done)
+    return timeline
   }
 }
 
-const heroFade = fadeOut(HERO_FADE)
-const legendFade = fadeOut(LEGEND_FADE)
+export function morphScore({ track, plate, chrome }: ScoreParts): Play {
+  return (el) => {
+    const timeline = gsap.timeline()
+    const slide = { duration: MORPH_SLIDE, ease: SETTLE_EASE }
+    const fade = { opacity: 1, duration: MORPH_FADE, ease: FADE_EASE }
 
-export const heroLeave = leaveWith(heroFade)
+    timeline.to(el, { y: 0, ...slide }, 0)
+    timeline.to(track, { x: 0, scaleX: 1, ...slide, clearProps: 'transform,clipPath' }, 0)
+    timeline.to([plate, ...chrome], { ...fade, clearProps: 'opacity' }, MORPH_FADE_DELAY)
+    timeline.set(el, { clearProps: 'transform,opacity' })
 
-export const legendLeave = leaveWith(legendFade)
+    return timeline
+  }
+}
+
+export const popCount: Play = (el) => {
+  const timeline = gsap.timeline()
+  const rise = { scale: POP_SCALE, duration: POP_DURATION * POP_PEAK, ease: 'out' }
+  const fall = { scale: 1, duration: POP_DURATION * (1 - POP_PEAK), ease: 'in-out' }
+
+  timeline.fromTo(el, { scale: 1 }, rise)
+  timeline.to(el, fall)
+  timeline.set(el, { clearProps: 'transform,opacity' })
+
+  return timeline
+}
+
+function leaveWith(duration: number) {
+  return (el: Element, done: () => void) => {
+    const fade = gsap.to(el, { opacity: 0, duration, ease: FADE_EASE })
+
+    void fade.then(() => done())
+  }
+}
+
+export const heroLeave = leaveWith(HERO_FADE)
+
+export const legendLeave = leaveWith(LEGEND_FADE)

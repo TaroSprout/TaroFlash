@@ -2,7 +2,8 @@ export function createGsapTimelineMock() {
   const timelines = []
 
   function timeline() {
-    const state = { onComplete: null, calls: { to: [], call: [] }, killed: false }
+    const state = { calls: { to: [], call: [] }, killed: false }
+    const finished = new Promise((resolve) => queueMicrotask(resolve))
     const tl = {
       to: (...args) => {
         state.calls.to.push(args)
@@ -12,22 +13,19 @@ export function createGsapTimelineMock() {
         state.calls.to.push(args)
         return tl
       },
+      set: () => tl,
+      addLabel: () => tl,
       call: (fn, _params, position) => {
         state.calls.call.push({ fn, position })
+        queueMicrotask(() => {
+          if (!state.killed) fn()
+        })
         return tl
       },
-      eventCallback: (_name, cb) => {
-        state.onComplete = cb
-        return tl
-      },
-      play: () => {
-        queueMicrotask(() => state.onComplete?.()) // self-completes so tests drive the motion driver without a real GSAP tick
-        return tl
-      },
-      progress: (value) => {
-        if (value === 1 && state.onComplete) state.onComplete()
-        return tl
-      },
+      eventCallback: () => tl,
+      then: (cb) => finished.then(() => cb?.()),
+      timeScale: () => tl,
+      progress: () => 1,
       kill: () => {
         state.killed = true
         return tl
@@ -38,7 +36,15 @@ export function createGsapTimelineMock() {
     return tl
   }
 
-  return { timeline, timelines, isTweening: () => false, set: () => {} }
+  return {
+    timeline,
+    timelines,
+    to: (...args) => timeline().to(...args),
+    isTweening: () => false,
+    set: () => {},
+    context: () => ({ add: (build) => build(), revert: () => {} }),
+    globalTimeline: { timeScale: () => 1 }
+  }
 }
 
 export function motionStoreStub(overrides = {}) {
@@ -47,6 +53,7 @@ export function motionStoreStub(overrides = {}) {
     factors: { duration: 1 },
     prefers_reduced_motion: false,
     has_coarse_pointer: false,
+    quiet: false,
     ...overrides // callers override the default useMotionStore() shape per test
   }
 }

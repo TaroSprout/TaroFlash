@@ -1,8 +1,9 @@
-import { motion } from '@/utils/motion/driver'
+import { gsap } from 'gsap'
+import { DURATIONS } from '@/utils/motion/vocabulary'
 import { pinOutOfFlow } from './pin-out-of-flow'
-import type { Drive, MotionContext, MotionOptions } from '@/utils/motion/types'
+import type { Drive } from '@/utils/motion/types'
 
-const FADE_DURATION = 150
+const FADE_DURATION = DURATIONS[150].s
 
 function pillParts(el: Element) {
   const keys = el.parentElement as HTMLElement
@@ -30,27 +31,6 @@ function pillEnterSpan(el: Element) {
   return { from, to }
 }
 
-function runPillMotion(
-  el: Element,
-  driveHeight: Drive,
-  build: (node: HTMLElement, ctx: MotionContext, drive: Drive) => void,
-  motionOptions: MotionOptions,
-  done: () => void
-) {
-  let pillSettled: Promise<void> = Promise.resolve()
-
-  const handle = motion((node, ctx) => {
-    build(node, ctx, (target, options) => {
-      const change = driveHeight(target, options)
-      pillSettled = change.settled
-
-      return change
-    })
-  }, motionOptions)(el as HTMLElement)
-
-  void Promise.all([handle.done, pillSettled]).then(done)
-}
-
 const widthHolder = new WeakMap<HTMLElement, object>()
 
 function holdWidth(pill: HTMLElement) {
@@ -70,49 +50,40 @@ function releaseWidth(pill: HTMLElement, token: object, done: () => void) {
 export function dockPillKeyEnter(driveHeight: Drive) {
   return (el: Element, done: () => void) => {
     const { from, to } = pillEnterSpan(el)
+    const fade = { duration: FADE_DURATION, ease: 'out' }
 
-    runPillMotion(
+    const pill = driveHeight(to, { ...fade, from, handBack: true })
+    const key = gsap.fromTo(
       el,
-      driveHeight,
-      (node, ctx, drive) => {
-        const duration = ctx.duration(FADE_DURATION)
-        const ease = ctx.ease('out')
-
-        drive(to, { duration, ease, from, handBack: true })
-
-        ctx.tl.fromTo(node, { opacity: 0 }, { opacity: 1, duration, ease }, 0)
-      },
-      { clearOnComplete: true },
-      done
+      { opacity: 0 },
+      { opacity: 1, ...fade, clearProps: 'transform,opacity' }
     )
+
+    const faded = key.then()
+
+    void Promise.all([faded, pill.settled]).then(done)
   }
 }
 
 export function dockPillKeyLeave(driveHeight: Drive) {
   return (el: Element, done: () => void) => {
     const { keys, pill } = pillParts(el)
+    const node = el as HTMLElement
 
     const from = pill.offsetHeight
     const width_token = holdWidth(pill)
 
-    runPillMotion(
-      el,
-      driveHeight,
-      (node, ctx, drive) => {
-        node.inert = true
-        pinOutOfFlow(node, { freeze: true })
+    node.inert = true
+    pinOutOfFlow(node, { freeze: true })
 
-        const to = flowChildren(keys).length ? keys.offsetHeight : 0
+    const to = flowChildren(keys).length ? keys.offsetHeight : 0
+    const fade = { duration: FADE_DURATION, ease: 'in' }
 
-        const duration = ctx.duration(FADE_DURATION)
-        const ease = ctx.ease('in')
+    const height = driveHeight(to, { ...fade, from, handBack: true })
+    const key = gsap.to(node, { opacity: 0, ...fade })
 
-        drive(to, { duration, ease, from, handBack: true })
+    const faded = key.then()
 
-        ctx.tl.to(node, { opacity: 0, duration, ease })
-      },
-      { interrupt: 'snap-complete' },
-      () => releaseWidth(pill, width_token, done)
-    )
+    void Promise.all([faded, height.settled]).then(() => releaseWidth(pill, width_token, done))
   }
 }

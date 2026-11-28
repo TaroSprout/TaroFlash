@@ -1,9 +1,17 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
+import { finishedAnimation, pendingAnimation } from '@tests/helpers/motion-animation'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { mockEmitSfx, mockEmitHoverSfx, coarseRef, fineRef, mockPlayButtonTap } = vi.hoisted(() => {
+const {
+  mockEmitSfx,
+  mockEmitHoverSfx,
+  coarseRef,
+  fineRef,
+  mockPlayButtonTap,
+  mockPlayButtonSweep
+} = vi.hoisted(() => {
   const coarseRef = { value: true }
   const fineRef = { value: false }
   return {
@@ -11,10 +19,8 @@ const { mockEmitSfx, mockEmitHoverSfx, coarseRef, fineRef, mockPlayButtonTap } =
     fineRef,
     mockEmitSfx: vi.fn(),
     mockEmitHoverSfx: vi.fn(),
-    mockPlayButtonTap: vi.fn(() => ({
-      mark: vi.fn(() => Promise.resolve()),
-      done: Promise.resolve()
-    }))
+    mockPlayButtonTap: vi.fn(),
+    mockPlayButtonSweep: vi.fn()
   }
 })
 
@@ -29,8 +35,9 @@ vi.mock('@/platform/media-query', () => ({
 
 vi.mock('@/utils/animations/button-tap', () => ({
   BUTTON_TAP_DURATION: 0.1,
+  BUTTON_TAP_PEAK: 'peak',
   playButtonTap: mockPlayButtonTap,
-  playButtonSweep: vi.fn(() => ({ mark: vi.fn(() => Promise.resolve()), done: Promise.resolve() }))
+  playButtonSweep: mockPlayButtonSweep
 }))
 
 // ── Component import (after mocks) ────────────────────────────────────────────
@@ -49,10 +56,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   coarseRef.value = true
   fineRef.value = false
-  mockPlayButtonTap.mockReturnValue({
-    mark: vi.fn(() => Promise.resolve()),
-    done: Promise.resolve()
-  })
+  mockPlayButtonTap.mockImplementation(finishedAnimation)
+  mockPlayButtonSweep.mockImplementation(finishedAnimation)
 })
 
 describe('UiTappable — root element', () => {
@@ -127,17 +132,14 @@ describe('UiTappable — data-tap-active state', () => {
 
   test('data-tap-active is set to "true" during coarse animation', async () => {
     coarseRef.value = true
-    let resolvePeak
-    mockPlayButtonTap.mockReturnValue({
-      mark: vi.fn(() => new Promise((r) => (resolvePeak = r))),
-      done: Promise.resolve()
-    })
+    const pop = pendingAnimation()
+    mockPlayButtonTap.mockReturnValue(pop)
     const wrapper = mountTappable({ animate: 'pop' })
     const p = wrapper.trigger('click')
     // Give a microtask tick so playing ref updates
     await Promise.resolve()
     expect(wrapper.attributes('data-tap-active')).toBe('true')
-    resolvePeak()
+    pop.progress(1)
     await p
     await flushPromises()
   })
