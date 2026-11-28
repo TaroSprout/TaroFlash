@@ -60,12 +60,9 @@ onMounted(start)
 <template>
   <div
     data-testid="session-payout"
-    class="flex flex-col pt-[calc(var(--dialog-px)+env(safe-area-inset-top))] pb-(--dialog-px)"
+    class="flex flex-col justify-center gap-6 pt-[calc(var(--dialog-px)+env(safe-area-inset-top))] pb-(--dialog-px)"
   >
-    <div
-      data-testid="session-payout__content"
-      class="flex flex-1 flex-col items-center justify-center gap-6"
-    >
+    <div data-testid="session-payout__content" class="flex flex-col items-center gap-6">
       <payout-score
         :segments="segments"
         :correct="summary.groups.correct.length"
