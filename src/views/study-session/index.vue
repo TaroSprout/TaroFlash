@@ -97,7 +97,6 @@ function onClosed() {
 }
 
 function onPaneEnterStart() {
-  // Only the payout's first arrival gets the session-complete jingle; every other swap gets a light click.
   const enter_sfx = {
     settings: 'dialog.open',
     studying: 'ui.press',
