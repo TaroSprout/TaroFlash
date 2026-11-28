@@ -299,7 +299,8 @@ export function useSessionEngine({
         before_interval: review.scheduled_days ?? 0,
         after_interval: item.card.scheduled_days ?? 0,
         lapses: item.card.lapses ?? 0,
-        passed: grade !== Rating.Again
+        passed: grade !== Rating.Again,
+        rating: grade
       })
     }
 
