@@ -23,6 +23,24 @@ describe('settled', () => {
     expect(resolved).toHaveBeenCalledOnce()
   })
 
+  test('hands every caller the same promise, so a second await still resolves', async () => {
+    const el = document.createElement('div')
+    const tween = gsap.to(el, { x: 10, duration: 1 })
+    const first = vi.fn()
+    const second = vi.fn()
+
+    const a = settled(tween)
+    const b = settled(tween)
+    void a.then(first)
+    void b.then(second)
+    tween.progress(1)
+    await flushPromises()
+
+    expect(b).toBe(a)
+    expect(first).toHaveBeenCalledOnce()
+    expect(second).toHaveBeenCalledOnce()
+  })
+
   test('resolves when the animation is killed mid-flight', async () => {
     const el = document.createElement('div')
     const tween = gsap.to(el, { x: 10, duration: 1 })

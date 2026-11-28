@@ -1,10 +1,20 @@
 import { gsap } from 'gsap'
 
+const settling = new WeakMap<gsap.core.Animation, Promise<void>>()
+
 export function settled(animation: gsap.core.Animation): Promise<void> {
-  return new Promise((resolve) => {
+  const known = settling.get(animation)
+
+  if (known) return known
+
+  const promise = new Promise<void>((resolve) => {
     animation.eventCallback('onInterrupt', () => resolve())
     void animation.then(() => resolve())
   })
+
+  settling.set(animation, promise)
+
+  return promise
 }
 
 export function doneWhenSettled(animation: gsap.core.Animation, done: () => void) {
