@@ -25,6 +25,10 @@ const labelled_segments = computed(() =>
     label: t(`session-payout.legend.${segment.key}`)
   }))
 )
+
+function ratingColor(key: RatingSegment['key']) {
+  return `var(--color-rating-${key})`
+}
 </script>
 
 <template>
@@ -53,9 +57,9 @@ const labelled_segments = computed(() =>
             v-for="segment in labelled_segments"
             :key="segment.key"
             :data-testid="`session-payout__bar-${segment.key}`"
-            :data-palette="segment.palette"
-            class="h-full rounded-full bg-(--color-accent)"
-            :style="{ flexGrow: segment.count }"
+            :data-rating="segment.key"
+            class="h-full rounded-full"
+            :style="{ flexGrow: segment.count, backgroundColor: ratingColor(segment.key) }"
           />
         </span>
         <span>
@@ -71,7 +75,11 @@ const labelled_segments = computed(() =>
         :data-testid="`session-payout__legend-${segment.key}`"
         class="flex items-center gap-1.5 text-base text-ink-muted"
       >
-        <span :data-palette="segment.palette" class="size-2 rounded-full bg-(--color-accent)" />
+        <span
+          :data-rating="segment.key"
+          class="size-2 rounded-full"
+          :style="{ backgroundColor: ratingColor(segment.key) }"
+        />
         {{ segment.label }} {{ segment.count }}
       </li>
     </ul>

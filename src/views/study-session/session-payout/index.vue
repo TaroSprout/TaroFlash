@@ -34,6 +34,8 @@ const emit = defineEmits<{
 const { thresholdFor } = useDeckResolution()
 const { isLive } = useCapabilities()
 
+const stack = useTemplateRef('stack')
+
 const summary = computed(() => aggregateSession(results, thresholdFor))
 const segments = computed(() => ratingSegments(results))
 
@@ -44,8 +46,6 @@ const balance_after = computed(() => balanceAfter(live_earnings.value))
 const balance_before = computed(() => balanceBefore(live_earnings.value, awards.value))
 const balance_settled = computed(() => balanceSettled(live_earnings.value))
 const has_awards = computed(() => awards.value.length > 0)
-
-const stack = useTemplateRef('stack')
 
 const { is_dealt, start, cashOut } = usePayoutFlow({
   award_count: () => awards.value.length,
