@@ -19,7 +19,7 @@ describe('toolbarSwap', () => {
       toolbarSwap.onEnter(el, vi.fn())
 
       const [tween] = gsap.getTweensOf(el)
-      expect(gsap.getProperty(el, 'opacity')).toBe(0)
+      expect(tween.vars.startAt).toMatchObject({ opacity: 0 })
       expect(tween.vars).toMatchObject({ opacity: 1 })
     })
 

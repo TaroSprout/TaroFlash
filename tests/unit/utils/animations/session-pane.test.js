@@ -11,8 +11,7 @@ describe('sessionPaneEnter', () => {
     const el = document.createElement('div')
     const tween = sessionPaneEnter()(el)
 
-    expect(gsap.getProperty(el, 'scale')).toBe(0.9)
-    expect(gsap.getProperty(el, 'opacity')).toBe(0)
+    expect(tween.vars.startAt).toMatchObject({ scale: 0.9, opacity: 0 })
     expect(tween.vars).toMatchObject({ scale: 1, opacity: 1 })
   })
 

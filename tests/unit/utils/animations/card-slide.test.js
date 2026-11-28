@@ -11,16 +11,14 @@ describe('cardSlideEnter', () => {
     const el = document.createElement('div')
     const tween = cardSlideEnter('forward')(el)
 
-    expect(gsap.getProperty(el, 'xPercent')).toBe(100)
+    expect(tween.vars.startAt).toMatchObject({ xPercent: 100 })
     expect(tween.vars).toMatchObject({ xPercent: 0 })
   })
 
   test('back direction primes from xPercent -100 and settles at 0', () => {
-    const el = document.createElement('div')
+    const tween = cardSlideEnter('back')(document.createElement('div'))
 
-    cardSlideEnter('back')(el)
-
-    expect(gsap.getProperty(el, 'xPercent')).toBe(-100)
+    expect(tween.vars.startAt).toMatchObject({ xPercent: -100 })
   })
 
   test('hands the resting transform back to the stylesheet once it lands', () => {
