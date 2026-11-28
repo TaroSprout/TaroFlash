@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { budgetRatioClass, fpsClass } from '@/utils/motion/perf-severity'
+import { budgetRatioClass, fpsClass } from '@/utils/perf/perf-severity'
 
 describe('budgetRatioClass', () => {
   test('reads plain just under the warn threshold', () => {

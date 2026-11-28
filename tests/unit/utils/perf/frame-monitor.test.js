@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { FrameMonitor } from '@/utils/motion/frame-monitor'
+import { FrameMonitor } from '@/utils/perf/frame-monitor'
 
 let raf_callback
 

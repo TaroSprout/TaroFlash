@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { usePerfOverlay } from '@/composables/dev/use-perf-overlay'
-import { PERF_BUDGET } from '@/utils/motion/perf-budget'
+import { PERF_BUDGET } from '@/utils/perf/perf-budget'
 import { mountComposable } from '@tests/helpers/mount-composable'
 
 const { mockStart, mockStop, mockSnapshot, mockScanPerf } = vi.hoisted(() => ({
@@ -10,7 +10,7 @@ const { mockStart, mockStop, mockSnapshot, mockScanPerf } = vi.hoisted(() => ({
   mockScanPerf: vi.fn(() => ({ onScreenElementCount: 10 }))
 }))
 
-vi.mock('@/utils/motion/frame-monitor', () => ({
+vi.mock('@/utils/perf/frame-monitor', () => ({
   FrameMonitor: vi.fn().mockImplementation(function FrameMonitor() {
     this.start = mockStart
     this.stop = mockStop
@@ -18,7 +18,7 @@ vi.mock('@/utils/motion/frame-monitor', () => ({
   })
 }))
 
-vi.mock('@/utils/motion/perf-scan', () => ({
+vi.mock('@/utils/perf/perf-scan', () => ({
   scanPerf: mockScanPerf
 }))
 

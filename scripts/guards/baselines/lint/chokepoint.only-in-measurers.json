@@ -11,7 +11,7 @@
   "src/utils/animations/pin-out-of-flow.ts": 1,
   "src/utils/animations/scroll-handle.ts": 1,
   "src/utils/animations/transcript-scroll.ts": 4,
-  "src/utils/motion/perf-scan.ts": 3,
+  "src/utils/perf/perf-scan.ts": 3,
   "src/views/admin/color-page/palette-page.vue": 2,
   "src/views/admin/color-page/role-specimen.vue": 2,
   "src/views/admin/color-page/roles-page.vue": 1,
