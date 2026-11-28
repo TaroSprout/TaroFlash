@@ -33,10 +33,15 @@ describe('ui-kit/paperclips', () => {
 
   test('ink-amount recolours the amount away from the accent', () => {
     mountPaperclips({ inkAmount: true })
+    const reference = document.createElement('span')
+    reference.className = 'text-ink'
+    document.body.appendChild(reference)
 
-    expect(computedStyleOf(wrapper, 'ui-kit-paperclips__amount').color).not.toBe(
-      computedStyleOf(wrapper, 'ui-kit-paperclips').color
-    )
+    const ink = getComputedStyle(reference).color
+    reference.remove()
+
+    expect(computedStyleOf(wrapper, 'ui-kit-paperclips__amount').color).toBe(ink)
+    expect(ink).not.toBe(computedStyleOf(wrapper, 'ui-kit-paperclips').color)
   })
 
   test('ink-amount leaves the icon on the accent colour', () => {

@@ -42,7 +42,7 @@ describe('payout-award-stack card states', () => {
   })
 
   test('a cashing card is invisible and lifts 1rem above its resting place', () => {
-    const style = mountStack({ is_dealt: true, is_cashing: true })
+    const style = mountStack({ is_dealt: false, is_cashing: true })
 
     expect(style.opacity).toBe('0')
     expect(style.translate).toBe('0px -16px')

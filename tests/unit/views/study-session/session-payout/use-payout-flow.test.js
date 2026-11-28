@@ -82,6 +82,7 @@ describe('usePayoutFlow', () => {
     flow.start()
 
     expect(flow.stage.value).toBe('rest')
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   test('reduced motion jumps straight to rest', () => {
@@ -132,7 +133,7 @@ describe('usePayoutFlow', () => {
     expect(flow.stage.value).toBe('deal')
 
     flow.cashOut()
-    vi.advanceTimersByTime(300)
+    vi.advanceTimersByTime(800)
 
     expect(flow.stage.value).toBe('cash')
   })

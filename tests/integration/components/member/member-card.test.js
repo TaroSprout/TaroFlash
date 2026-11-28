@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowMount, mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import MemberCard from '@/components/member/member-card.vue'
 import AvatarImageReal from '@/components/member/avatar-image.vue'
 import { MEMBER_CARD_COVER_DEFAULTS } from '@/utils/member/defaults'
@@ -145,7 +145,7 @@ describe('MemberCard', () => {
         mocks: { $t: echoT }
       }
     })
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
     expect(wrapper.findComponent(AvatarImageReal).exists()).toBe(true)
     expect(wrapper.find('[data-testid="avatar-image__placeholder"]').exists()).toBe(true)

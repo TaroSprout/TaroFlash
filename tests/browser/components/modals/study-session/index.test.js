@@ -398,7 +398,7 @@ describe('StudySession (index.vue)', () => {
   beforeEach(() => {
     mountOverlayLayers()
     setActivePinia(createPinia())
-    mockEmitSfx.mockClear()
+    mockEmitSfx.mockReset()
     mockEmitStudySfx.mockClear()
     mockClearPersistedSession.mockClear()
     mockRequestClose.mockClear()
@@ -1129,11 +1129,18 @@ describe('StudySession (index.vue)', () => {
     expect(mockEmitSfx).not.toHaveBeenCalledWith('session.complete')
   })
 
-  test('the first arrival at the payout plays the jingle', async () => {
-    makeWrapper({ real_transition: true })
+  test('the first arrival at the payout is not instant and plays the jingle', async () => {
+    const { wrapper } = makeWrapper({ real_transition: true })
+    let instant_at_enter_start
+    mockEmitSfx.mockImplementation((name) => {
+      if (name === 'session.complete') {
+        instant_at_enter_start = wrapper.findComponent({ name: 'DialogCardPager' }).props('instant')
+      }
+    })
     await finishSession([])
 
     await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('session.complete'))
+    expect(instant_at_enter_start).toBe(false)
   })
 
   test('arriving at the stats page from the payout is instant and plays the light click, not the jingle', async () => {
