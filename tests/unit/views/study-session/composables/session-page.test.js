@@ -1,9 +1,12 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { ref } from 'vue'
 import { useSessionPage, useSessionToolbar } from '@/views/study-session/composables/session-page'
-import { mountComposable } from '@tests/helpers/mount-composable'
+import { withSetup } from '@tests/helpers/mount-composable'
 
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key) => key }) }))
+vi.mock('vue-i18n', async () => {
+  const { echoT } = await import('@tests/helpers/echo-t')
+  return { useI18n: () => ({ t: echoT }) }
+})
 
 function makeSources(overrides = {}) {
   return {
@@ -18,10 +21,9 @@ function makeSources(overrides = {}) {
 }
 
 function pageOf(sources) {
-  const page = {}
-  const app = mountComposable(() => Object.assign(page, useSessionPage(sources)))
-  app.unmount()
-  return page
+  const { result, unmount } = withSetup(() => useSessionPage(sources))
+  unmount()
+  return result
 }
 
 describe('useSessionPage / current_page', () => {

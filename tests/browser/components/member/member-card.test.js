@@ -5,6 +5,7 @@ import MemberCard from '@/components/member/member-card.vue'
 import AvatarImageReal from '@/components/member/avatar-image.vue'
 import { MEMBER_CARD_COVER_DEFAULTS } from '@/utils/member/defaults'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { echoT } from '@tests/helpers/echo-t'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -42,7 +43,7 @@ function mountCard(props = {}) {
     },
     global: {
       stubs: { AvatarImage: AvatarImageStub },
-      mocks: { $t: (key, params) => (params ? `${key}:${JSON.stringify(params)}` : key) }
+      mocks: { $t: echoT }
     }
   })
 }
@@ -148,7 +149,7 @@ describe('MemberCard', () => {
       },
       global: {
         stubs: { AvatarImage: false },
-        mocks: { $t: (key, params) => (params ? `${key}:${JSON.stringify(params)}` : key) }
+        mocks: { $t: echoT }
       }
     })
     await wrapper.vm.$nextTick()

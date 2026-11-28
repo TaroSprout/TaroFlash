@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { nextTick, ref } from 'vue'
 import { useCoverCarousel } from '@/views/study-session/composables/cover-carousel'
-import { mountComposable } from '@tests/helpers/mount-composable'
+import { withSetup } from '@tests/helpers/mount-composable'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -20,20 +20,6 @@ vi.mock('@/utils/animations/cover-carousel', () => ({
   cycleCoverCard: (...args) => mockCycleCoverCard(...args),
   resetCoverCard: (...args) => mockResetCoverCard(...args)
 }))
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-/**
- * Mounts useCoverCarousel inside a minimal app so lifecycle hooks fire.
- * Returns the composable result and an unmount function.
- */
-function withSetup(composable) {
-  let result
-  const app = mountComposable(() => {
-    result = composable()
-  })
-  return { result, unmount: () => app.unmount() }
-}
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 

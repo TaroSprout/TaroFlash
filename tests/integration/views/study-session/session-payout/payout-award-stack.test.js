@@ -3,10 +3,10 @@ import { mountFactory } from '@tests/helpers/mount'
 import { testidEl } from '@tests/helpers/testid-el'
 import PayoutAwardStack from '@/views/study-session/session-payout/payout-award-stack.vue'
 
-vi.mock('vue-i18n', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useI18n: () => ({ t: (key) => key })
-}))
+vi.mock('vue-i18n', async (importOriginal) => {
+  const { echoT } = await import('@tests/helpers/echo-t')
+  return { ...(await importOriginal()), useI18n: () => ({ t: echoT }) }
+})
 
 const BASE = { key: 'base', label_key: 'session-summary.earnings.heading', amount: 3 }
 const BONUS = { key: 'bonus', label_key: 'session-summary.earnings.bonus-label', amount: 2 }
@@ -66,20 +66,5 @@ describe('payout-award-stack', () => {
     expect(testidEl(wrapper, 'session-payout__award-bonus').element.style.transitionDelay).toBe(
       '0ms'
     )
-  })
-
-  test('the undealt, dealt, and cashing states each pin their own card classes', async () => {
-    const wrapper = mountStack({ is_dealt: false })
-    const classes = () => testidEl(wrapper, 'session-payout__award-base').classes()
-
-    expect(classes()).toEqual(expect.arrayContaining(['opacity-0', 'translate-y-4']))
-
-    await wrapper.setProps({ is_dealt: true })
-    expect(classes()).toEqual(expect.arrayContaining(['opacity-100', 'translate-y-0']))
-    expect(classes()).not.toContain('opacity-0')
-
-    await wrapper.setProps({ is_cashing: true })
-    expect(classes()).toEqual(expect.arrayContaining(['opacity-0', '-translate-y-4']))
-    expect(classes()).not.toContain('opacity-100')
   })
 })

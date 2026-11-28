@@ -654,7 +654,6 @@ describe('session-controller', () => {
     expect(controller.active_page.value).toBeNull()
   })
 
-
   test('summary_stage starts on the payout', () => {
     const { controller } = makeController()
     expect(controller.summary_stage.value).toBe('payout')

@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { nextTick, ref } from 'vue'
 import { useCardPreview } from '@/views/study-session/composables/card-preview'
-import { mountComposable } from '@tests/helpers/mount-composable'
+import { withSetup } from '@tests/helpers/mount-composable'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -14,19 +14,6 @@ vi.mock('@/sfx/bus', () => ({
   emitStudySfx: vi.fn(),
   emitHoverSfx: vi.fn()
 }))
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function withSetup(composable, { provide } = {}) {
-  let result
-  const app = mountComposable(
-    () => {
-      result = composable()
-    },
-    { provide }
-  )
-  return { result, app, unmount: () => app.unmount() }
-}
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
