@@ -88,8 +88,11 @@ export function useSessionToolbar({
   >(() => {
     if (current_page.value === 'settings') return 'settings-reset'
 
+    if (current_page.value === 'summary-category' && summary_editing_card.value) {
+      return 'summary-edit'
+    }
+
     if (current_page.value === 'summary-category') {
-      if (summary_editing_card.value) return 'summary-edit'
       return show_summary_bulk_bar.value ? 'bulk' : 'category-close'
     }
 

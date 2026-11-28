@@ -36,7 +36,8 @@ export function usePayoutFlow({ award_count, onFinished }: PayoutFlowOptions) {
 
   function toDeal() {
     stage.value = 'deal'
-    after(toValue(award_count) * DEAL_STEP_MS + DEAL_SETTLE_MS, toRest)
+    const deal_ms = toValue(award_count) * DEAL_STEP_MS + DEAL_SETTLE_MS
+    after(deal_ms, toRest)
   }
 
   function start() {
