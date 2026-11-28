@@ -37,7 +37,11 @@ export function restingDepth(index: number, count: number): number {
   return count - 1 - index
 }
 
-export function dealAward(index: number, { count, peek, stage }: AwardStack): Motion {
+export function dealAward(
+  index: number,
+  { count, peek, stage }: AwardStack,
+  onLand?: () => void
+): Motion {
   const rest_depth = restingDepth(index, count)
   const rest_scale = stackScale(rest_depth)
   const arrive_at = DEAL_HOLD + index * DEAL_STAGGER
@@ -64,6 +68,7 @@ export function dealAward(index: number, { count, peek, stage }: AwardStack): Mo
         arrive_at
       )
       ctx.mark('arrive', arrive_at)
+      if (onLand) tl.call(onLand, undefined, arrive_at + DEAL_SETTLE_DURATION)
 
       for (let later = index + 1; later < count; later++) {
         const push_at = DEAL_HOLD + later * DEAL_STAGGER

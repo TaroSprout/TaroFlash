@@ -56,7 +56,11 @@ export const ROLES = {
   'nav.page-back': { sound: 'slide_left' },
 
   'session.intro': { sound: 'music_plink_chordyes' },
-  'session.complete': { sound: 'music_pizz_duo_hi' }
+  'session.complete': { sound: 'music_pizz_duo_hi' },
+
+  'payout.deal-1': { sound: 'music_plink_mid' },
+  'payout.deal-2': { sound: 'music_plink_ok' },
+  'payout.deal-3': { sound: 'music_plink_chordyes' }
 } satisfies Record<string, RoleDef>
 
 export type SfxRole = keyof typeof ROLES

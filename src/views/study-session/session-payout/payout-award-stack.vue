@@ -12,8 +12,11 @@ import {
   stackScale,
   type AwardStack
 } from '@/utils/animations/payout-awards'
+import { emitSfx } from '@/sfx/bus'
 import type { Motion, MotionHandle } from '@/utils/motion/types'
 import type { PayoutAward } from './payout'
+
+const DEAL_SFX = ['payout.deal-1', 'payout.deal-2', 'payout.deal-3'] as const
 
 type PayoutAwardStackProps = {
   awards: PayoutAward[]
@@ -82,11 +85,15 @@ function play(build: (index: number, stack: AwardStack) => Motion) {
 function deal() {
   arrived.value = 0
 
-  const motions = play(dealAward)
+  const motions = play((index, stack) => dealAward(index, stack, () => emitLandingSfx(index)))
 
   motions.forEach(({ mark }, index) => mark('arrive').then(() => (arrived.value = index + 1)))
 
   return run(motions)
+}
+
+function emitLandingSfx(index: number) {
+  emitSfx(DEAL_SFX[Math.min(index, DEAL_SFX.length - 1)]!)
 }
 
 function cash() {
