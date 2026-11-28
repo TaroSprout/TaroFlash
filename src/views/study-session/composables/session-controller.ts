@@ -1,24 +1,19 @@
-import { computed } from 'vue'
-import { createEmptyCard, type Grade, type RecordLog } from 'ts-fsrs'
-import { emitSfx } from '@/sfx/bus'
 import { useSessionRecordStore } from './session-record-store'
 import { useSessionEffects } from './session-effects'
 import { useCardContent } from './card-content'
-import { useCardSides } from './card-sides'
+import { useActiveCardStudy } from './active-card-study'
 import { useCardPreview } from './card-preview'
 import { useCardEdit } from './card-edit'
 import { useActiveCardActions } from './card-actions'
 import { useSessionCards } from './session-cards'
 import { provideSessionPrefs, useSessionPrefs } from './session-prefs'
-import { useRatingTimes } from './rating-times'
 import { provideSummarySelection, useSummarySelection } from './summary-selection'
 import { provideSessionNavigator, useSessionNavigator } from './session-navigator'
 import { provideSessionStudy, useActiveCardHandle } from './session-study'
 import { buildDeckResolution, provideDeckResolution } from '../deck-resolution'
 import { useStudyRewards } from './use-study-rewards'
 import { useSessionPersistence } from './use-session-persistence'
-import { drop, start, stop } from '../session-record'
-import { grade, scheduleGrade } from '../session-grading'
+import { drop, stop } from '../session-record'
 
 type UseStudySessionControllerOptions = {
   deck_ids: number[]
@@ -59,9 +54,14 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     award: study_rewards.award
   })
 
-  const sides = useCardSides({
-    startingSideFor: resolution.startingSideFor,
-    activeCard: () => store.active_card.value
+  const { next_card_side, preview_style, onDragProgress, onNextCardFlipped, awaitFlip } =
+    useCardPreview(store.next_card)
+
+  const active = useActiveCardStudy({
+    store,
+    content: () => content.cards.value,
+    resolution,
+    awaitFlip
   })
 
   const persistence = useSessionPersistence({
@@ -69,11 +69,8 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     store,
     content,
     orderCards: resolution.orderCards,
-    startSession
+    startSession: active.startSession
   })
-
-  const { next_card_side, preview_style, onDragProgress, onNextCardFlipped, awaitFlip } =
-    useCardPreview(store.next_card)
 
   const { saving, update: onEditUpdate } = useCardEdit(
     store.active_card,
@@ -122,95 +119,35 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     closeCategory: nav.closeCategory
   })
 
-  const display_side = computed<CardSide>(() =>
-    store.state.value === 'studying' ? sides.current_card_side.value : 'cover'
-  )
-
-  const active_card_preview = computed<RecordLog | undefined>(() => {
-    const id = store.active_id.value
-    const card = id === null ? undefined : content.cards.value.get(id)
-
-    if (!card) return undefined
-
-    const now = new Date()
-    const review = card.review ?? (createEmptyCard(now) as Review)
-    return resolution.schedulerFor(card.deck_id).repeat(review, now)
-  })
-
-  const rating_times = useRatingTimes(() => active_card_preview.value)
-
-  async function onCardReviewed(grade: Grade) {
-    if (!canReview()) return
-
-    if (store.next_card.value) {
-      await awaitFlip(sides.startingSideForCard(store.next_card.value))
-    }
-
-    if (!canReview()) return
-
-    reviewActiveCard(grade)
-  }
-
-  function reviewActiveCard(rating: Grade) {
-    const card = store.active_card.value
-
-    if (!card) return
-
-    const scheduler = resolution.schedulerFor(card.deck_id)
-    const now = new Date()
-    const scheduled = scheduleGrade(card, scheduler, rating, now)
-
-    store.dispatch((record) => grade(record, scheduled))
-  }
-
-  function startSession({ silent = false }: { silent?: boolean } = {}) {
-    if (!silent) emitSfx('session.intro')
-
-    sides.reset()
-    store.dispatch(start)
-  }
-
-  function flipCurrentCard() {
-    if (store.is_ending.value) return
-
-    sides.flip()
-  }
-
   function dropCard(card_id: number) {
     store.dispatch((record) => drop(record, card_id))
   }
 
-  function canReview() {
-    return (
-      !!store.active_card.value?.id && store.state.value === 'studying' && !store.is_ending.value
-    )
-  }
-
   function flipEditingCard() {
     if (nav.summary_editing_card_id.value !== null) summary.flipEditor()
-    else flipCurrentCard()
+    else active.flipCurrentCard()
   }
 
   return {
     navigator: nav,
     study: {
       cards: store.cards,
-      display_side,
+      display_side: active.display_side,
       current_index: store.current_index,
       active_card: store.active_card,
       next_card: store.next_card,
       is_cover: store.is_cover,
-      startSession,
-      flipCurrentCard,
+      startSession: active.startSession,
+      flipCurrentCard: active.flipCurrentCard,
       next_card_side,
       preview_style,
       onDragProgress,
       onNextCardFlipped,
       loading,
-      rating_times,
+      rating_times: active.rating_times,
       saving,
       onEditUpdate,
-      onCardReviewed,
+      onCardReviewed: active.onCardReviewed,
       ...active_card_handle
     },
     summary,

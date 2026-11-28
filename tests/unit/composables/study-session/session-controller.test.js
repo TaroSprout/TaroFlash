@@ -1,10 +1,9 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { createApp, h, nextTick, ref } from 'vue'
-import { Rating, createEmptyCard } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useInjectedSessionNavigator } from '@/views/study-session/composables/session-navigator'
 import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
-import { start, stop } from '@/views/study-session/session-record'
+import { stop } from '@/views/study-session/session-record'
 
 // ── Hoisted fakes for every sub-composable the controller orchestrates ────────
 // session-controller.ts is a pure composition root: it wires the deck
@@ -40,38 +39,28 @@ const {
   }
 })
 
-const {
-  mockDispatch,
-  mockCommit,
-  mockAwaitFlip,
-  mockFlip,
-  mockResetSides,
-  mockStartingSideForCard,
-  mockScheduleGrade,
-  mockEmitSfx
-} = vi.hoisted(() => ({
+const { mockDispatch, mockCommit, mockAwaitFlip } = vi.hoisted(() => ({
   mockDispatch: vi.fn(),
   mockCommit: vi.fn(),
-  mockAwaitFlip: vi.fn().mockResolvedValue(undefined),
-  mockFlip: vi.fn(),
-  mockResetSides: vi.fn(),
-  mockStartingSideForCard: vi.fn((card) => (card?.deck_id === 2 ? 'back' : 'front')),
-  mockScheduleGrade: vi.fn(() => ({ result: {}, review: {}, log: {} })),
-  mockEmitSfx: vi.fn()
+  mockAwaitFlip: vi.fn().mockResolvedValue(undefined)
 }))
 
-const { capturedStoreDeps, capturedEffectsDeps, capturedSidesDeps, mockEffectsRun } = vi.hoisted(
-  () => ({
-    capturedStoreDeps: { current: null },
-    capturedEffectsDeps: { current: null },
-    capturedSidesDeps: { current: null },
-    mockEffectsRun: vi.fn()
-  })
-)
+const { capturedStoreDeps, capturedEffectsDeps, mockEffectsRun } = vi.hoisted(() => ({
+  capturedStoreDeps: { current: null },
+  capturedEffectsDeps: { current: null },
+  mockEffectsRun: vi.fn()
+}))
 
-const { current_card_side } = await vi.hoisted(async () => {
+const activeStudy = await vi.hoisted(async () => {
   const { ref } = await import('vue')
-  return { current_card_side: ref('front') }
+  return {
+    deps: { current: null },
+    display_side: ref('front'),
+    rating_times: ref({ bare: {}, label: {} }),
+    onCardReviewed: vi.fn(),
+    startSession: vi.fn(),
+    flipCurrentCard: vi.fn()
+  }
 })
 
 const { SCHEDULERS } = await vi.hoisted(async () => {
@@ -114,26 +103,21 @@ vi.mock('@/views/study-session/composables/session-effects', () => ({
   }
 }))
 
-vi.mock('@/views/study-session/composables/card-sides', () => ({
-  useCardSides: (deps) => {
-    capturedSidesDeps.current = deps
+vi.mock('@/views/study-session/composables/active-card-study', () => ({
+  useActiveCardStudy: (deps) => {
+    activeStudy.deps.current = deps
     return {
-      current_card_side,
-      is_starting_side: ref(true),
-      startingSideForCard: mockStartingSideForCard,
-      flip: mockFlip,
-      reset: mockResetSides
+      display_side: activeStudy.display_side,
+      rating_times: activeStudy.rating_times,
+      onCardReviewed: activeStudy.onCardReviewed,
+      startSession: activeStudy.startSession,
+      flipCurrentCard: activeStudy.flipCurrentCard
     }
   }
 }))
 
-vi.mock('@/views/study-session/session-grading', async (importOriginal) => ({
-  ...(await importOriginal()),
-  scheduleGrade: mockScheduleGrade
-}))
-
 vi.mock('@/sfx/bus', () => ({
-  emitSfx: mockEmitSfx,
+  emitSfx: vi.fn(),
   emitHoverSfx: vi.fn()
 }))
 
@@ -284,18 +268,6 @@ vi.mock('@/views/study-session/composables/session-prefs', () => ({
   })
 }))
 
-const { mockRatingTimes, capturedPreview } = await vi.hoisted(async () => {
-  const { ref } = await import('vue')
-  return { mockRatingTimes: ref({ bare: {}, label: {} }), capturedPreview: { current: null } }
-})
-
-vi.mock('@/views/study-session/composables/rating-times', () => ({
-  useRatingTimes: (preview) => {
-    capturedPreview.current = preview
-    return mockRatingTimes
-  }
-}))
-
 const studyRewards = await vi.hoisted(async () => {
   const { ref } = await import('vue')
   return {
@@ -359,12 +331,10 @@ describe('session-controller', () => {
     active_card.value = { id: 1, deck_id: 1 }
     next_card.value = undefined
     cards.value = []
-    current_card_side.value = 'front'
-    mockAwaitFlip.mockClear()
-    mockFlip.mockClear()
-    mockResetSides.mockClear()
-    mockScheduleGrade.mockClear()
-    mockEmitSfx.mockClear()
+    activeStudy.deps.current = null
+    activeStudy.onCardReviewed.mockClear()
+    activeStudy.startSession.mockClear()
+    activeStudy.flipCurrentCard.mockClear()
     mockEffectsRun.mockClear()
     mockDispatch.mockReset()
     mockDispatch.mockImplementation((step) => {
@@ -374,7 +344,6 @@ describe('session-controller', () => {
     mockCommit.mockImplementation((transition) => {
       record.value = transition.record
     })
-    mockStartingSideForCard.mockClear()
     studyRewards.award.mockClear()
     studyRewards.earnings.value = null
     mockToggleRatings.mockClear()
@@ -385,10 +354,8 @@ describe('session-controller', () => {
     mockShowCardPreview.value = true
     mockMultiDeckOrdering.value = 'random'
     mockPrefsAreDefault.value = true
-    mockRatingTimes.value = { bare: {}, label: {} }
     capturedStoreDeps.current = null
     capturedEffectsDeps.current = null
-    capturedSidesDeps.current = null
     sessionStorage.clear()
   })
 
@@ -497,89 +464,6 @@ describe('session-controller', () => {
       makeController()
 
       expect(capturedEffectsDeps.current.award).toBe(studyRewards.award)
-    })
-  })
-
-  // ── onCardReviewed no-op guards ──────────────────────────────────────────
-
-  describe('onCardReviewed', () => {
-    test('is a no-op when there is no active_card.value.id', async () => {
-      active_card.value = { id: undefined, deck_id: 1 }
-      const { controller } = makeController()
-
-      await controller.study.onCardReviewed('good')
-
-      expect(mockScheduleGrade).not.toHaveBeenCalled()
-    })
-
-    test('is a no-op when state is not "studying"', async () => {
-      state.value = 'summary'
-      const { controller } = makeController()
-
-      await controller.study.onCardReviewed('good')
-
-      expect(mockScheduleGrade).not.toHaveBeenCalled()
-    })
-
-    test('reviews the card when active_card has an id and state is "studying"', async () => {
-      active_card.value = { id: 1, deck_id: 1 }
-      state.value = 'studying'
-      const { controller } = makeController()
-
-      await controller.study.onCardReviewed('good')
-
-      expect(mockScheduleGrade).toHaveBeenCalledWith(
-        active_card.value,
-        SCHEDULERS[1],
-        'good',
-        expect.any(Date)
-      )
-      expect(mockDispatch).toHaveBeenCalledOnce()
-    })
-
-    test("schedules against the active card's own deck", async () => {
-      active_card.value = { id: 1, deck_id: 2 }
-      const { controller } = makeController()
-
-      await controller.study.onCardReviewed('good')
-
-      expect(capturedResolution.current.schedulerFor).toHaveBeenCalledWith(2)
-      expect(mockScheduleGrade.mock.calls[0][1]).toBe(SCHEDULERS[2])
-    })
-
-    test('awaits the flip animation, resolved to the next card own deck side, before reviewing', async () => {
-      active_card.value = { id: 1, deck_id: 1 }
-      state.value = 'studying'
-      next_card.value = { id: 2, deck_id: 2 }
-      const { controller } = makeController()
-
-      await controller.study.onCardReviewed('good')
-
-      expect(mockStartingSideForCard).toHaveBeenCalledWith(next_card.value)
-      expect(mockAwaitFlip).toHaveBeenCalledWith('back')
-      expect(mockScheduleGrade).toHaveBeenCalledOnce()
-    })
-
-    test('reviews nothing while the session is ending', async () => {
-      is_ending.value = true
-      const { controller } = makeController()
-
-      await controller.study.onCardReviewed('good')
-
-      expect(mockScheduleGrade).not.toHaveBeenCalled()
-    })
-
-    test('reviews nothing when the ending starts during the flip', async () => {
-      next_card.value = { id: 2, deck_id: 1 }
-      mockAwaitFlip.mockImplementationOnce(async () => {
-        is_ending.value = true
-      })
-      const { controller } = makeController()
-
-      await controller.study.onCardReviewed('good')
-
-      expect(mockAwaitFlip).toHaveBeenCalledOnce()
-      expect(mockScheduleGrade).not.toHaveBeenCalled()
     })
   })
 
@@ -716,10 +600,14 @@ describe('session-controller', () => {
     expect(opts.editing_card_id.value).toBeNull()
   })
 
-  test('exposes rating_times from useRatingTimes verbatim', () => {
-    mockRatingTimes.value = { bare: { 1: '1d' }, label: { 1: 'Study again in 1 day' } }
+  test('exposes the active card study on the study context', () => {
     const { controller } = makeController()
-    expect(controller.study.rating_times.value).toEqual(mockRatingTimes.value)
+
+    expect(controller.study.display_side).toBe(activeStudy.display_side)
+    expect(controller.study.rating_times).toBe(activeStudy.rating_times)
+    expect(controller.study.onCardReviewed).toBe(activeStudy.onCardReviewed)
+    expect(controller.study.startSession).toBe(activeStudy.startSession)
+    expect(controller.study.flipCurrentCard).toBe(activeStudy.flipCurrentCard)
   })
 
   // ── can_edit ─────────────────────────────────────────────────────────────
@@ -766,12 +654,14 @@ describe('session-controller', () => {
     expect(capturedSessionCardsOptions.current.deckIds()).toEqual([10, 20])
   })
 
-  test("card sides resolve each card's starting side through the deck resolution", () => {
+  test('the active card study runs on the record store, the deck resolution, the card content, and the preview flip', () => {
     makeController()
+    const deps = activeStudy.deps.current
 
-    expect(capturedSidesDeps.current.startingSideFor).toBe(
-      capturedResolution.current.startingSideFor
-    )
+    expect(deps.store.dispatch).toBe(mockDispatch)
+    expect(deps.resolution).toBe(capturedResolution.current)
+    expect(deps.content()).toBeInstanceOf(Map)
+    expect(deps.awaitFlip).toBe(mockAwaitFlip)
   })
 
   test('a seed orders the cards through the deck resolution and commits the seeded record', () => {
@@ -832,84 +722,6 @@ describe('session-controller', () => {
 
     expect(mockEffectsRun).toHaveBeenCalledWith(effects)
     expect(capturedEffectsDeps.current.dispatch).toBe(mockDispatch)
-  })
-
-  describe('startSession', () => {
-    test('plays the intro, resets the sides, and starts the record', () => {
-      const { controller } = makeController()
-
-      controller.study.startSession()
-
-      expect(mockEmitSfx).toHaveBeenCalledWith('session.intro')
-      expect(mockResetSides).toHaveBeenCalledOnce()
-      expect(mockDispatch).toHaveBeenCalledWith(start)
-    })
-
-    test('silent skips the intro', () => {
-      const { controller } = makeController()
-
-      controller.study.startSession({ silent: true })
-
-      expect(mockEmitSfx).not.toHaveBeenCalledWith('session.intro')
-      expect(mockDispatch).toHaveBeenCalledWith(start)
-    })
-  })
-
-  describe('display_side', () => {
-    test('shows the current side while studying', () => {
-      current_card_side.value = 'back'
-      const { controller } = makeController()
-
-      expect(controller.study.display_side.value).toBe('back')
-    })
-
-    test.each(['cover', 'summary', 'loading'])('shows the cover in %s', (lifecycle) => {
-      state.value = lifecycle
-      const { controller } = makeController()
-
-      expect(controller.study.display_side.value).toBe('cover')
-    })
-  })
-
-  describe('flipCurrentCard', () => {
-    test('flips the active card', () => {
-      const { controller } = makeController()
-
-      controller.study.flipCurrentCard()
-
-      expect(mockFlip).toHaveBeenCalledOnce()
-    })
-
-    test('does nothing while the session is ending', () => {
-      is_ending.value = true
-      const { controller } = makeController()
-
-      controller.study.flipCurrentCard()
-
-      expect(mockFlip).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('rating preview', () => {
-    test("previews the active card against its own deck's scheduler", () => {
-      makeController()
-      capturedSessionCardsOptions.current.seed([{ id: 301, deck_id: 2, review: null }])
-      active_id.value = 301
-
-      const preview = capturedPreview.current()
-      const now = new Date()
-      const expected = SCHEDULERS[2].repeat(createEmptyCard(now), now)
-
-      expect(preview[Rating.Good].card.scheduled_days).toBe(
-        expected[Rating.Good].card.scheduled_days
-      )
-    })
-
-    test('is undefined when there is no active card', () => {
-      makeController()
-
-      expect(capturedPreview.current()).toBeUndefined()
-    })
   })
 
   // ── active card handle: fling/el seam ───────────────────────────────────────
@@ -985,7 +797,7 @@ describe('session-controller', () => {
 
       controller.flipEditingCard()
 
-      expect(mockFlip).toHaveBeenCalledOnce()
+      expect(activeStudy.flipCurrentCard).toHaveBeenCalledOnce()
       expect(controller.summary.flipEditor).not.toHaveBeenCalled()
     })
 
@@ -996,7 +808,7 @@ describe('session-controller', () => {
       controller.flipEditingCard()
 
       expect(controller.summary.flipEditor).toHaveBeenCalledOnce()
-      expect(mockFlip).not.toHaveBeenCalled()
+      expect(activeStudy.flipCurrentCard).not.toHaveBeenCalled()
     })
   })
 })
