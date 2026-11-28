@@ -7,11 +7,6 @@ CREATE FUNCTION public.save_review(p_card_id bigint, p_card public.review_card_s
     LANGUAGE plpgsql SECURITY DEFINER
     AS $$
 DECLARE
-  -- active_member_id(), not auth.uid(). SECURITY DEFINER means RLS never runs
-  -- here, so the policy sweep that suspends a pending-deletion account does not
-  -- reach this function — it would happily keep writing reviews for an account
-  -- whose data is supposed to be frozen. The ownership check below is the only
-  -- gate there is, so it has to be the one that knows about suspension.
   v_uid uuid := public.active_member_id();
   v_log_id bigint;
   v_log_review timestamptz;
@@ -20,7 +15,6 @@ BEGIN
     RAISE EXCEPTION 'Not authenticated';
   END IF;
 
-  -- Verify the card belongs to this user before writing anything
   IF NOT EXISTS (
     SELECT 1 FROM public.cards
     WHERE id = p_card_id AND member_id = v_uid
@@ -42,7 +36,6 @@ BEGIN
     END IF;
   END IF;
 
-  -- Update current FSRS state (upsert so new cards get their first review row)
   INSERT INTO public.reviews (
     card_id, member_id,
     due, stability, difficulty, elapsed_days,
@@ -66,8 +59,6 @@ BEGIN
     state          = EXCLUDED.state,
     learning_steps = EXCLUDED.learning_steps;
 
-  -- This is the only place a study_sessions row gets created — don't add a
-  -- separate "start session" RPC.
   IF p_session_id IS NOT NULL THEN
     INSERT INTO public.study_sessions (id, member_id)
     VALUES (p_session_id, v_uid)
@@ -87,7 +78,6 @@ BEGIN
     RETURN;
   END IF;
 
-  -- Append the review event to history
   INSERT INTO public.review_logs (
     card_id, member_id,
     rating, state, due,
@@ -104,9 +94,6 @@ BEGIN
     (p_log).review,
     p_session_id
   )
-  -- Idempotent replay: a retried save (offline recovery) re-runs the exact same
-  -- review event, so swallow the duplicate rather than growing history. The
-  -- reviews upsert above is already idempotent via ON CONFLICT (card_id).
   ON CONFLICT (member_id, card_id, review) DO NOTHING;
 END;
 $$;
