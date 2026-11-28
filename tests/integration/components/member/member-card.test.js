@@ -79,17 +79,17 @@ describe('MemberCard', () => {
 
   test('shows the name-placeholder fallback when displayName is omitted', () => {
     const wrapper = mountCard()
-    expect(wrapper.find('h1').text()).toBe('Member Name')
+    expect(wrapper.find('[data-testid="member-card__name"]').text()).toBe('Member Name')
   })
 
   test('shows the name-placeholder fallback when displayName is an empty string', () => {
     const wrapper = mountCard({ displayName: '' })
-    expect(wrapper.find('h1').text()).toBe('Member Name')
+    expect(wrapper.find('[data-testid="member-card__name"]').text()).toBe('Member Name')
   })
 
   test('renders displayName as-is when provided, not the fallback', () => {
     const wrapper = mountCard({ displayName: 'Nina' })
-    expect(wrapper.find('h1').text()).toBe('Nina')
+    expect(wrapper.find('[data-testid="member-card__name"]').text()).toBe('Nina')
   })
 
   test('renders cardComment when provided', () => {
@@ -149,7 +149,7 @@ describe('MemberCard', () => {
 
     expect(wrapper.findComponent(AvatarImageReal).exists()).toBe(true)
     expect(wrapper.find('[data-testid="avatar-image__placeholder"]').exists()).toBe(true)
-    expect(wrapper.find('img').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="avatar-image__img"]').exists()).toBe(false)
   })
 
   // ── name truncation title ──────────────────────────────────────────────────

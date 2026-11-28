@@ -41,12 +41,18 @@ describe('payout-score', () => {
   test('renders one legend entry per rating with its count', () => {
     const wrapper = mountScore()
 
-    const label = (segment) =>
-      `study.flashcard.rating.${segment.key === 'again' ? 'fail' : segment.key}-button`
-    SEGMENTS.forEach((segment) => {
-      const entry = wrapper.find(`[data-testid="session-payout__legend-${segment.key}"]`)
-      expect(entry.text()).toBe(`${label(segment)} ${segment.count}`)
-    })
+    expect(wrapper.find('[data-testid="session-payout__legend-again"]').text()).toBe(
+      'study.flashcard.rating.fail-button 2'
+    )
+    expect(wrapper.find('[data-testid="session-payout__legend-hard"]').text()).toBe(
+      'study.flashcard.rating.hard-button 0'
+    )
+    expect(wrapper.find('[data-testid="session-payout__legend-good"]').text()).toBe(
+      'study.flashcard.rating.good-button 5'
+    )
+    expect(wrapper.find('[data-testid="session-payout__legend-easy"]').text()).toBe(
+      'study.flashcard.rating.easy-button 1'
+    )
   })
 
   test('the stats button shows the correct, total, and new counts', () => {

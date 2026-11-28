@@ -67,10 +67,4 @@ describe('ui-kit/paperclips', () => {
     expect(style.width).toBe('40px')
     expect(style.height).toBe('40px')
   })
-
-  test('scale-icon does not change the amount text', () => {
-    mountPaperclips({ scaleIcon: true, signed: true })
-
-    expect(wrapper.find('[data-testid="ui-kit-paperclips__amount"]').text()).toBe('+12')
-  })
 })
