@@ -1,15 +1,26 @@
 import { gsap } from 'gsap'
 import { onScopeDispose } from 'vue'
+import { settled } from '@/utils/motion/interrupt'
 
 export function useMotionScope() {
-  let context: gsap.Context | null = null
+  const live = new Set<gsap.Context>()
 
-  onScopeDispose(() => context?.revert())
+  onScopeDispose(revertLive)
 
-  function add<T>(build: () => T): T {
-    context ??= gsap.context(() => {})
+  function add<T extends gsap.core.Animation>(build: () => T): T {
+    const context = gsap.context(() => {})
+    const animation = context.add(build)
 
-    return context.add(build)
+    live.add(context)
+    void settled(animation).then(() => live.delete(context))
+
+    return animation
+  }
+
+  function revertLive() {
+    for (const context of live) context.revert()
+
+    live.clear()
   }
 
   return { add }
