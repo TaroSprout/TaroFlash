@@ -474,13 +474,23 @@ describe('StudySession (index.vue)', () => {
       expect(wrapper.find('[data-testid="session-header__stop"]').exists()).toBe(true)
     })
 
-    test('renders "close" during the summary phase, regardless of is_cover', async () => {
+    test('renders "back" on the stats page, regardless of is_cover', async () => {
       is_cover_ref.value = false
       const { wrapper } = makeWrapper()
 
       await finishSession([])
+      await openStatsPage(wrapper)
 
-      expect(wrapper.find('[data-testid="session-header__close"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="session-header__back"]').exists()).toBe(true)
+    })
+
+    test('keeps the pre-payout "stop" nav while the payout hides the header', async () => {
+      const { wrapper } = makeWrapper()
+
+      await finishSession([])
+
+      expect(wrapper.find('[data-testid="session-header__stop"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="session-header__close"]').exists()).toBe(false)
     })
 
     test('renders "back" while the settings page is active, even mid-cover', async () => {
@@ -510,9 +520,10 @@ describe('StudySession (index.vue)', () => {
     expect(wrapper.find('[data-testid="session-header__menu"]').exists()).toBe(true)
   })
 
-  test('header-end (menu) is absent during the summary phase', async () => {
+  test('header-end (menu) is absent on the stats page', async () => {
     const { wrapper } = makeWrapper()
     await finishSession([])
+    await openStatsPage(wrapper)
     expect(wrapper.find('[data-testid="session-header__menu"]').exists()).toBe(false)
   })
 
@@ -794,11 +805,12 @@ describe('StudySession (index.vue)', () => {
       expect(close).not.toHaveBeenCalled()
     })
 
-    test('during summary, the close button calls onClosed() directly — clear persisted session, close(), no sfx of its own', async () => {
+    test('during summary, the toolbar close button calls onClosed() directly — clear persisted session, close(), no sfx of its own', async () => {
       const { wrapper, close } = makeWrapper()
       await finishSession([])
+      await openStatsPage(wrapper)
 
-      await wrapper.find('[data-testid="session-header__close"]').trigger('click')
+      await wrapper.find('[data-testid="session-summary__close"]').trigger('click')
 
       expect(mockRequestClose).not.toHaveBeenCalled()
       expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
@@ -1110,7 +1122,10 @@ describe('StudySession (index.vue)', () => {
     let instant_at_enter_start
     mockEmitSfx.mockImplementation((name) => {
       if (name === 'session.complete') {
-        instant_at_enter_start = wrapper.findComponent({ name: 'DialogCardPager' }).props('instant')
+        instant_at_enter_start = wrapper
+          .findAllComponents({ name: 'DialogCardPager' })
+          .at(-1)
+          .props('instant')
       }
     })
     await finishSession([])
@@ -1163,6 +1178,90 @@ describe('StudySession (index.vue)', () => {
     expect(wrapper.findComponent({ name: 'DialogCardPager' }).props('instant')).toBe(true)
     await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('ui.press'))
     expect(mockEmitSfx).not.toHaveBeenCalledWith('session.complete')
+  })
+
+  describe('payout stage', () => {
+    test('the header and toolbar are visible while studying', () => {
+      const { wrapper } = makeWrapper()
+
+      const header = wrapper.find('[data-testid="dialog-card-header"]')
+      const toolbar = wrapper.find('[data-testid="dialog-card__toolbar"]')
+      expect(header.isVisible()).toBe(true)
+      expect(header.attributes('inert')).toBeUndefined()
+      expect(toolbar.isVisible()).toBe(true)
+      expect(toolbar.attributes('inert')).toBeUndefined()
+    })
+
+    test('the header and toolbar are hidden and inert during the payout', async () => {
+      const { wrapper } = makeWrapper()
+
+      await finishSession([])
+
+      const header = wrapper.find('[data-testid="dialog-card-header"]')
+      const toolbar = wrapper.find('[data-testid="dialog-card__toolbar"]')
+      expect(header.isVisible()).toBe(false)
+      expect(header.attributes('inert')).toBeDefined()
+      expect(toolbar.isVisible()).toBe(false)
+      expect(toolbar.attributes('inert')).toBeDefined()
+    })
+
+    test('the header and toolbar return once the stats page opens', async () => {
+      const { wrapper } = makeWrapper()
+      await finishSession([])
+
+      await openStatsPage(wrapper)
+
+      await vi.waitFor(() => {
+        expect(wrapper.find('[data-testid="dialog-card-header"]').isVisible()).toBe(true)
+        expect(wrapper.find('[data-testid="dialog-card__toolbar"]').isVisible()).toBe(true)
+      })
+      expect(wrapper.find('[data-testid="dialog-card-header"]').attributes('inert')).toBeUndefined()
+    })
+
+    test('the payout renders in its own stage, not in the outlet', async () => {
+      const { wrapper } = makeWrapper()
+
+      await finishSession([])
+
+      const stage = wrapper.find('[data-testid="study-session__payout-stage"]')
+      expect(stage.find('[data-testid="session-payout-stub"]').exists()).toBe(true)
+      expect(
+        wrapper
+          .find('[data-testid="study-session__outlet"]')
+          .find('[data-testid="session-payout-stub"]')
+          .exists()
+      ).toBe(false)
+    })
+
+    test('the payout stage is empty outside the payout', async () => {
+      const { wrapper } = makeWrapper()
+      await finishSession([])
+      await openStatsPage(wrapper)
+
+      const stage = wrapper.find('[data-testid="study-session__payout-stage"]')
+      expect(stage.find('[data-testid="session-payout-stub"]').exists()).toBe(false)
+    })
+
+    test('the outlet pager is always instant, including on arrival at the payout', async () => {
+      const { wrapper } = makeWrapper()
+      const outlet_pager = () => wrapper.findAllComponents({ name: 'DialogCardPager' })[0]
+      expect(outlet_pager().props('instant')).toBe(true)
+
+      await finishSession([])
+
+      expect(outlet_pager().props('instant')).toBe(true)
+    })
+
+    test('the payout pager is instant only once the payout has been seen', async () => {
+      const { wrapper } = makeWrapper({ real_transition: true })
+      const payout_pager = () => wrapper.findAllComponents({ name: 'DialogCardPager' }).at(-1)
+      expect(payout_pager().props('instant')).toBe(false)
+
+      await finishSession([])
+      await vi.waitFor(() => expect(mockEmitSfx).toHaveBeenCalledWith('session.complete'))
+
+      expect(payout_pager().props('instant')).toBe(true)
+    })
   })
 
   // ── regression: outlet must not clip the swipe/drag animation ──────────────
@@ -1235,9 +1334,18 @@ describe('StudySession (index.vue)', () => {
       )
     })
 
-    test('is invisible during the summary phase', async () => {
+    test('keeps its pre-payout state while the payout hides the header', async () => {
       const wrapper = mountWithRealProgress()
       await finishSession([])
+      expect(wrapper.find('[data-testid="study-session__progress"]').classes()).not.toContain(
+        'invisible'
+      )
+    })
+
+    test('is invisible on the stats page', async () => {
+      const wrapper = mountWithRealProgress()
+      await finishSession([])
+      await openStatsPage(wrapper)
       expect(wrapper.find('[data-testid="study-session__progress"]').classes()).toContain(
         'invisible'
       )

@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { ROLES, roleDef } from '@/sfx/roles'
+import { SOUNDS } from '@/sfx/config'
 
 describe('roleDef', () => {
   test('returns the role definition for a known role', () => {
@@ -8,7 +9,7 @@ describe('roleDef', () => {
 
   test('every role name is namespace.intent shaped', () => {
     for (const role of Object.keys(ROLES)) {
-      expect(role).toMatch(/^[a-z-]+\.[a-z-]+$/)
+      expect(role).toMatch(/^[a-z-]+\.[a-z0-9-]+$/)
     }
   })
 
@@ -69,5 +70,14 @@ describe('roleDef', () => {
 
   test('session.intro and nav.page-forward resolve to different sounds', () => {
     expect(roleDef('session.intro').sound).not.toBe(roleDef('nav.page-forward').sound)
+  })
+
+  test.each([1, 2, 3, 4, 5])('payout.deal-%i maps to deal_woody_%i with no debounce', (n) => {
+    expect(roleDef(`payout.deal-${n}`).sound).toBe(`deal_woody_${n}`)
+    expect(roleDef(`payout.deal-${n}`).debounce).toBe(0)
+  })
+
+  test.each([1, 2, 3, 4, 5])('deal_woody_%i is declared at 0.4 default volume', (n) => {
+    expect(SOUNDS[`deal_woody_${n}`].default_volume).toBe(0.4)
   })
 })

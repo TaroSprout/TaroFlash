@@ -1,5 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { useSessionPage, useSessionToolbar } from '@/views/study-session/composables/session-page'
 import { withSetup } from '@tests/helpers/mount-composable'
 
@@ -118,6 +118,60 @@ describe('useSessionPage / title', () => {
   })
 })
 
+describe('useSessionPage / chrome_hidden', () => {
+  test('is hidden only on the payout page', () => {
+    const payout = makeSources({ state: ref('summary') })
+    const stats = makeSources({ state: ref('summary'), summary_stage: ref('stats') })
+
+    expect(pageOf(makeSources()).chrome_hidden.value).toBe(false)
+    expect(pageOf(payout).chrome_hidden.value).toBe(true)
+    expect(pageOf(stats).chrome_hidden.value).toBe(false)
+  })
+
+  test('header_page follows current_page while the chrome is visible', () => {
+    const sources = makeSources({ state: ref('summary'), summary_stage: ref('stats') })
+
+    expect(pageOf(sources).header_page.value).toBe('stats')
+  })
+
+  test('header_page, nav_mode and title keep their pre-payout values while on the payout', () => {
+    const sources = makeSources()
+    const page = pageOf(sources)
+    expect(page.header_page.value).toBe('studying')
+    expect(page.nav_mode.value).toBe('stop')
+    expect(page.title.value).toBe('Deck A')
+
+    sources.state.value = 'summary'
+    sources.sessionDecks.value = [{ title: 'Deck B' }, { title: 'Deck C' }]
+    sources.is_cover.value = true
+
+    expect(page.current_page.value).toBe('payout')
+    expect(page.header_page.value).toBe('studying')
+    expect(page.nav_mode.value).toBe('stop')
+    expect(page.title.value).toBe('Deck A')
+  })
+
+  test('the held values release once the payout is left', () => {
+    const sources = makeSources()
+    const page = pageOf(sources)
+    expect(page.header_page.value).toBe('studying')
+    sources.state.value = 'summary'
+    expect(page.header_page.value).toBe('studying')
+
+    sources.summary_stage.value = 'stats'
+
+    expect(page.header_page.value).toBe('stats')
+    expect(page.nav_mode.value).toBe('back')
+  })
+
+  test('a payout reached with no earlier value derives from the live sources', () => {
+    const page = pageOf(makeSources({ state: ref('summary') }))
+
+    expect(page.header_page.value).toBe('payout')
+    expect(page.nav_mode.value).toBe('close')
+  })
+})
+
 describe('useSessionToolbar', () => {
   function toolbarOf(overrides = {}) {
     const sources = {
@@ -134,11 +188,25 @@ describe('useSessionToolbar', () => {
   test.each([
     ['studying', 'rating'],
     ['settings', 'settings-reset'],
-    ['payout', 'payout'],
     ['stats', 'summary-close'],
     ['summary-category', 'category-close']
   ])('%s page resolves the %s variant', (page, variant) => {
     expect(toolbarOf({ current_page: ref(page) }).toolbar_variant.value).toBe(variant)
+  })
+
+  test('the payout page keeps the variant resolved before it', async () => {
+    const { sources, toolbar_variant } = toolbarOf()
+    sources.editing.value = true
+    await nextTick()
+    expect(toolbar_variant.value).toBe('edit')
+
+    sources.current_page.value = 'payout'
+
+    expect(toolbar_variant.value).toBe('edit')
+  })
+
+  test('the payout page resolves rating when no earlier variant was held', () => {
+    expect(toolbarOf({ current_page: ref('payout') }).toolbar_variant.value).toBe('rating')
   })
 
   test('studying while editing resolves the edit variant', () => {

@@ -1,4 +1,5 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { flushPromises } from '@vue/test-utils'
 import { mountFactory } from '@tests/helpers/mount'
 import { testidEl } from '@tests/helpers/testid-el'
 import SessionPayout from '@/views/study-session/session-payout/index.vue'
@@ -9,6 +10,24 @@ const { mockIsLive } = vi.hoisted(() => ({ mockIsLive: vi.fn(() => true) }))
 vi.mock('@/views/study-session/deck-resolution', () => ({
   useDeckResolution: () => ({ thresholdFor: () => 24 })
 }))
+
+vi.mock('@/utils/animations/payout-awards', async (importOriginal) => {
+  const instant = () => ({
+    done: Promise.resolve(),
+    mark: () => Promise.resolve(),
+    cancel: () => {},
+    finish: () => {}
+  })
+  return {
+    ...(await importOriginal()),
+    dealAward: () => instant,
+    cashAward: () => instant,
+    riseStack: instant,
+    lowerStack: () => {},
+    hideFooter: () => {},
+    revealFooter: instant
+  }
+})
 
 vi.mock('@/api/capabilities', () => ({
   useCapabilities: () => ({ isLive: mockIsLive })
@@ -36,21 +55,25 @@ const EARNINGS = { base: 3, bonus: 2, balance: 50, settled: true }
 
 describe('SessionPayout (index.vue)', () => {
   beforeEach(() => {
-    vi.useFakeTimers()
     mockIsLive.mockReset().mockReturnValue(true)
   })
 
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  test('renders the score section with the correct count', () => {
+  test('renders the score section with its stats button', () => {
     const wrapper = mountPayout({
       results: [makeResult({ card_id: 1 }), makeResult({ card_id: 2, passed: false })]
     })
 
     expect(wrapper.find('[data-testid="session-payout__score"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="session-payout__passed"]').text()).toBe('1')
+    expect(wrapper.find('[data-testid="session-payout__stats-button"]').text()).toContain('1/2')
+  })
+
+  test('renders the content region between the score and the footer', () => {
+    const wrapper = mountPayout({ earnings: EARNINGS })
+
+    const content = wrapper.find('[data-testid="session-payout__content"]')
+    expect(content.find('[data-testid="session-payout__awards"]').exists()).toBe(true)
+    expect(content.find('[data-testid="session-payout__footer"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="session-payout__footer"]').exists()).toBe(true)
   })
 
   test('the rating bar reflects each result rating', () => {
@@ -144,13 +167,12 @@ describe('SessionPayout (index.vue)', () => {
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
-  test('cash out emits close after the cash delay', async () => {
+  test('cash out emits close once the cash motion has finished', async () => {
     const wrapper = mountPayout({ earnings: EARNINGS })
 
     await wrapper.find('[data-testid="session-payout__cash-out"]').trigger('click')
-    expect(wrapper.emitted('close')).toBeUndefined()
+    await flushPromises()
 
-    vi.advanceTimersByTime(400)
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 })

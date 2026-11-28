@@ -9,167 +9,175 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motion }))
 
 let app
 let flow
-let onFinished
-let award_count
+let hooks
+
+function deferred() {
+  let resolve
+  const promise = new Promise((r) => {
+    resolve = r
+  })
+  return { promise, resolve }
+}
 
 function mountFlow(count = 2) {
-  award_count = ref(count)
-  onFinished = vi.fn()
+  hooks = {
+    award_count: ref(count),
+    deal: vi.fn(() => Promise.resolve()),
+    cash: vi.fn(() => Promise.resolve()),
+    cancel: vi.fn(),
+    onFinished: vi.fn()
+  }
   app = mountComposable(() => {
-    flow = usePayoutFlow({ award_count, onFinished })
+    flow = usePayoutFlow(hooks)
   })
 }
 
 describe('usePayoutFlow', () => {
   beforeEach(() => {
-    vi.useFakeTimers()
     motion.prefers_reduced_motion = false
   })
 
   afterEach(() => {
     app?.unmount()
     app = undefined
-    vi.useRealTimers()
   })
 
-  test('starts on the score stage, not dealt or cashing', () => {
+  describe('entry stage', () => {
+    test('enters on deal when there are awards and motion is allowed', () => {
+      mountFlow(2)
+
+      expect(flow.stage.value).toBe('deal')
+      expect(flow.is_dealt.value).toBe(false)
+      expect(flow.is_cashing.value).toBe(false)
+    })
+
+    test('enters on rest when there are zero awards', () => {
+      mountFlow(0)
+
+      expect(flow.stage.value).toBe('rest')
+      expect(flow.is_dealt.value).toBe(true)
+    })
+
+    test('enters on rest under reduced motion', () => {
+      motion.prefers_reduced_motion = true
+      mountFlow(2)
+
+      expect(flow.stage.value).toBe('rest')
+    })
+  })
+
+  describe('start', () => {
+    test('deals, then settles into rest once the deal resolves', async () => {
+      mountFlow()
+      const dealing = deferred()
+      hooks.deal.mockReturnValue(dealing.promise)
+
+      const started = flow.start()
+      expect(hooks.deal).toHaveBeenCalledTimes(1)
+      expect(flow.stage.value).toBe('deal')
+
+      dealing.resolve()
+      await started
+
+      expect(flow.stage.value).toBe('rest')
+      expect(flow.is_dealt.value).toBe(true)
+    })
+
+    test('does not deal when it entered on rest', async () => {
+      mountFlow(0)
+
+      await flow.start()
+
+      expect(hooks.deal).not.toHaveBeenCalled()
+      expect(flow.stage.value).toBe('rest')
+    })
+
+    test('does not deal under reduced motion', async () => {
+      motion.prefers_reduced_motion = true
+      mountFlow()
+
+      await flow.start()
+
+      expect(hooks.deal).not.toHaveBeenCalled()
+    })
+
+    test('a deal that resolves after cash out leaves the stage on cash', async () => {
+      mountFlow()
+      const dealing = deferred()
+      hooks.deal.mockReturnValue(dealing.promise)
+
+      const started = flow.start()
+      const cashing = flow.cashOut()
+      dealing.resolve()
+      await started
+      await cashing
+
+      expect(flow.stage.value).toBe('cash')
+    })
+  })
+
+  describe('cashOut', () => {
+    test('cancels the deal, moves to cash, runs the cash motion, then finishes once', async () => {
+      mountFlow()
+      await flow.start()
+
+      const cashing = flow.cashOut()
+      expect(hooks.cancel).toHaveBeenCalledTimes(1)
+      expect(flow.stage.value).toBe('cash')
+      expect(flow.is_cashing.value).toBe(true)
+      expect(flow.is_dealt.value).toBe(true)
+      expect(hooks.onFinished).not.toHaveBeenCalled()
+
+      await cashing
+
+      expect(hooks.cash).toHaveBeenCalledTimes(1)
+      expect(hooks.onFinished).toHaveBeenCalledTimes(1)
+    })
+
+    test('waits for the cash motion before finishing', async () => {
+      mountFlow()
+      const cashing = deferred()
+      hooks.cash.mockReturnValue(cashing.promise)
+
+      const out = flow.cashOut()
+      await Promise.resolve()
+      expect(hooks.onFinished).not.toHaveBeenCalled()
+
+      cashing.resolve()
+      await out
+
+      expect(hooks.onFinished).toHaveBeenCalledTimes(1)
+    })
+
+    test('a second cashOut while cashing is ignored', async () => {
+      mountFlow()
+
+      const first = flow.cashOut()
+      await flow.cashOut()
+      await first
+
+      expect(hooks.cash).toHaveBeenCalledTimes(1)
+      expect(hooks.onFinished).toHaveBeenCalledTimes(1)
+    })
+
+    test('under reduced motion it finishes without running the cash motion', async () => {
+      motion.prefers_reduced_motion = true
+      mountFlow()
+
+      await flow.cashOut()
+
+      expect(flow.stage.value).toBe('cash')
+      expect(hooks.cash).not.toHaveBeenCalled()
+      expect(hooks.onFinished).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  test('disposing the scope cancels any running motion', () => {
     mountFlow()
-
-    expect(flow.stage.value).toBe('score')
-    expect(flow.is_dealt.value).toBe(false)
-    expect(flow.is_cashing.value).toBe(false)
-  })
-
-  test('start holds on score for 600ms, then deals', () => {
-    mountFlow()
-    flow.start()
-
-    vi.advanceTimersByTime(599)
-    expect(flow.stage.value).toBe('score')
-
-    vi.advanceTimersByTime(1)
-    expect(flow.stage.value).toBe('deal')
-    expect(flow.is_dealt.value).toBe(true)
-  })
-
-  test('deal settles into rest after 200ms per award plus 300ms', () => {
-    mountFlow(2)
-    flow.start()
-    vi.advanceTimersByTime(600)
-
-    vi.advanceTimersByTime(699)
-    expect(flow.stage.value).toBe('deal')
-
-    vi.advanceTimersByTime(1)
-    expect(flow.stage.value).toBe('rest')
-    expect(flow.is_dealt.value).toBe(true)
-  })
-
-  test('the deal duration follows the award count', () => {
-    mountFlow(1)
-    flow.start()
-    vi.advanceTimersByTime(600)
-
-    vi.advanceTimersByTime(499)
-    expect(flow.stage.value).toBe('deal')
-
-    vi.advanceTimersByTime(1)
-    expect(flow.stage.value).toBe('rest')
-  })
-
-  test('zero awards jump straight to rest with no timers', () => {
-    mountFlow(0)
-    flow.start()
-
-    expect(flow.stage.value).toBe('rest')
-    expect(vi.getTimerCount()).toBe(0)
-  })
-
-  test('reduced motion jumps straight to rest', () => {
-    motion.prefers_reduced_motion = true
-    mountFlow(2)
-    flow.start()
-
-    expect(flow.stage.value).toBe('rest')
-  })
-
-  test('cashOut moves to cash and emits finish once after 400ms', () => {
-    mountFlow()
-    flow.start()
-    vi.advanceTimersByTime(600 + 700)
-
-    flow.cashOut()
-    expect(flow.stage.value).toBe('cash')
-    expect(flow.is_cashing.value).toBe(true)
-    expect(flow.is_dealt.value).toBe(false)
-
-    vi.advanceTimersByTime(399)
-    expect(onFinished).not.toHaveBeenCalled()
-
-    vi.advanceTimersByTime(1)
-    expect(onFinished).toHaveBeenCalledTimes(1)
-
-    vi.advanceTimersByTime(5000)
-    expect(onFinished).toHaveBeenCalledTimes(1)
-  })
-
-  test('a second cashOut while cashing does not emit finish again', () => {
-    mountFlow()
-    flow.start()
-    vi.advanceTimersByTime(1300)
-
-    flow.cashOut()
-    vi.advanceTimersByTime(200)
-    flow.cashOut()
-    vi.advanceTimersByTime(5000)
-
-    expect(onFinished).toHaveBeenCalledTimes(1)
-  })
-
-  test('cashOut mid-deal cancels the pending settle so the stage stays cash', () => {
-    mountFlow()
-    flow.start()
-    vi.advanceTimersByTime(600)
-    expect(flow.stage.value).toBe('deal')
-
-    flow.cashOut()
-    vi.advanceTimersByTime(800)
-
-    expect(flow.stage.value).toBe('cash')
-  })
-
-  test('cashOut under reduced motion emits finish immediately', () => {
-    motion.prefers_reduced_motion = true
-    mountFlow()
-    flow.start()
-
-    flow.cashOut()
-
-    expect(flow.stage.value).toBe('cash')
-    expect(onFinished).toHaveBeenCalledTimes(1)
-  })
-
-  test('disposing clears the pending stage timer', () => {
-    mountFlow()
-    flow.start()
 
     app.unmount()
     app = undefined
-    vi.advanceTimersByTime(5000)
 
-    expect(flow.stage.value).toBe('score')
-  })
-
-  test('disposing mid-cash clears the pending finish', () => {
-    mountFlow()
-    flow.start()
-    vi.advanceTimersByTime(1300)
-    flow.cashOut()
-
-    app.unmount()
-    app = undefined
-    vi.advanceTimersByTime(5000)
-
-    expect(onFinished).not.toHaveBeenCalled()
+    expect(hooks.cancel).toHaveBeenCalledTimes(1)
   })
 })

@@ -72,12 +72,11 @@ describe('session-toolbar', () => {
     expect(wrapper.find('[data-testid="session-summary-category__close"]').exists()).toBe(true)
   })
 
-  test('variant="payout" renders no control', () => {
-    const wrapper = mountToolbar('payout')
+  test('variant="rating" renders none of the page-specific buttons', () => {
+    const wrapper = mountToolbar('rating')
     expect(wrapper.find('[data-testid="session-summary__close"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="session-summary-category__close"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="session-settings__reset"]').exists()).toBe(false)
-    expect(wrapper.findComponent({ name: 'RatingButtons' }).exists()).toBe(false)
     expect(wrapper.findComponent({ name: 'StudyFlipDoneFooter' }).exists()).toBe(false)
     expect(wrapper.findComponent({ name: 'SummaryBulkActionsBar' }).exists()).toBe(false)
   })
