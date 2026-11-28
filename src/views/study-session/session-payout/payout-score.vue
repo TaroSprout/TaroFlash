@@ -114,6 +114,7 @@ function fill() {
 
 function tick(segment: number) {
   ticks.value = ticks.value.map((count, index) => (index === segment ? count + 1 : count))
+
   emitSfx('gesture.tick')
   pop(segment)
 }
