@@ -36,7 +36,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
   const study_rewards = useStudyRewards({
     session_id: () => persistence.session_id.value,
-    cards: () => engine.cards.value
+    retrievabilityOf
   })
 
   const resolution = buildDeckResolution(
@@ -123,6 +123,15 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     engine.reviewCard(grade)
   }
 
+  function retrievabilityOf(card: Card): number | undefined {
+    if (!card.review) return undefined
+
+    const scheduler = resolution.schedulerFor(card.deck_id)
+    const now = new Date()
+
+    return scheduler.get_retrievability(card.review, now, false)
+  }
+
   function canReview() {
     return (
       !!engine.active_card.value?.id && engine.state.value === 'studying' && !engine.is_ending.value
@@ -135,7 +144,6 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     if (persistence.restored_into_summary.value) return
 
     closeSession.mutate(persistence.session_id.value)
-    study_rewards.finish()
   }
 
   function flipEditingCard() {

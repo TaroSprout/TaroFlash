@@ -13,7 +13,7 @@ type UseSessionPersistenceOptions = {
     SessionEngine,
     'cards' | 'state' | 'durableResults' | 'setCards' | 'restoreCards' | 'startSession'
   >
-  study_rewards: Pick<StudyRewards, 'restore'>
+  study_rewards: Pick<StudyRewards, 'restore' | 'snapshot'>
 }
 
 export function useSessionPersistence({
@@ -32,7 +32,8 @@ export function useSessionPersistence({
       deck_ids,
       card_ids: engine.cards.value.map((c) => c.id),
       results: engine.durableResults(),
-      completed: engine.state.value === 'summary'
+      completed: engine.state.value === 'summary',
+      rewards: study_rewards.snapshot()
     }
   }
 
@@ -47,7 +48,7 @@ export function useSessionPersistence({
     study_rewards.restore({
       cards: raw,
       results: persisted.results,
-      completed: persisted.completed
+      rewards: persisted.rewards
     })
     engine.restoreCards(raw, {
       card_ids: persisted.card_ids,
