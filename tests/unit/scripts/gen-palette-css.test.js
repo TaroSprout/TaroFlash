@@ -35,4 +35,31 @@ describe('gen-palette-css', () => {
       expect(block).toContain('--color-accent-text: var(--color-')
     }
   })
+
+  test.each(PALETTE_NAMES)(
+    'the %s blocks carry its reward-card colours in both modes',
+    (palette) => {
+      const blocks = content
+        .split('\n\n')
+        .filter((block) => block.includes(`[data-palette='${palette}']`))
+
+      expect(blocks).toHaveLength(2)
+      for (const block of blocks) {
+        expect(block).toMatch(/--reward-plain-paper: #[0-9a-f]{6};/)
+        expect(block).toMatch(/--reward-plain-pattern-opacity: [\d.]+;/)
+        expect(block).toMatch(/--reward-foil-wash-5: #[0-9a-f]{6};/)
+        expect(block).toMatch(/--reward-foil-flame-on-dark: #[0-9a-f]{6};/)
+        expect(block).toMatch(/--reward-foil-pattern-fill: #[0-9a-f]{6};/)
+      }
+    }
+  )
+
+  test('the dark teal block carries the dark reward-card rendition', () => {
+    const dark = content
+      .split('\n\n')
+      .find((block) => block.startsWith("[data-mode='dark'] [data-palette='teal']"))
+
+    expect(dark).toContain('--reward-plain-paper: #bdcdcb;')
+    expect(dark).toContain('--reward-foil-base: #6bc4b1;')
+  })
 })
