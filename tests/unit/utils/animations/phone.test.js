@@ -13,7 +13,7 @@ const { mockTo, mockFromTo, motionCalls, rafCallbacks } = vi.hoisted(() => {
       resolveDone = resolve
     })
     motionCalls.push({ spec: { from, to }, el, resolveDone })
-    return finished
+    return { then: (cb) => finished.then(cb), eventCallback: () => {} }
   }
 
   return {

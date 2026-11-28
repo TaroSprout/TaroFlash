@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { sessionPaneEnter, sessionPaneLeave } from '@/utils/animations/session-pane'
+import { doneWhenSettled } from '@/utils/motion/interrupt'
 
 export type DialogCardPagerProps = {
   mode?: 'in-out' | 'out-in'
@@ -14,12 +15,16 @@ const emit = defineEmits<{
 }>()
 
 function onLeave(el: Element, done: () => void) {
-  void sessionPaneLeave(el as HTMLElement).then(() => done())
+  const fade = sessionPaneLeave(el as HTMLElement)
+
+  doneWhenSettled(fade, done)
 }
 
 function onEnter(el: Element, done: () => void) {
   const enter = sessionPaneEnter({ instant, onStart: () => emit('enter-start') })
-  void enter(el as HTMLElement).then(() => done())
+  const pop = enter(el as HTMLElement)
+
+  doneWhenSettled(pop, done)
 }
 </script>
 

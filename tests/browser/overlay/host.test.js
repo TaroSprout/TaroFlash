@@ -6,15 +6,20 @@ import { defineComponent, h, markRaw, ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import { PHONE, resetViewport, setViewport } from '@tests/helpers/viewport'
 
+import { animationFrom } from '@tests/helpers/motion-animation'
 vi.mock('@/layout-context', async (importOriginal) => {
   const { viewport } = await import('@tests/helpers/viewport')
   return { ...(await importOriginal()), useViewport: () => viewport }
 })
 
-vi.mock('@/utils/animations/overlay', () => ({
-  playEnter: vi.fn(() => Promise.resolve()),
-  playLeave: vi.fn(() => Promise.resolve())
-}))
+vi.mock('@/utils/animations/overlay', async () => {
+  const { completingAnimation } = await import('@tests/helpers/motion-animation')
+
+  return {
+    playEnter: vi.fn(() => completingAnimation()),
+    playLeave: vi.fn(() => completingAnimation())
+  }
+})
 
 vi.mock('@/utils/animations/fade', () => ({
   fadeEnter: vi.fn((_el, done) => done()),
@@ -355,9 +360,11 @@ describe('OverlayHost motion', () => {
   test('the entered promise resolves only once the enter motion finishes', async () => {
     let resolveDone
     playEnter.mockReturnValueOnce(
-      new Promise((resolve) => {
-        resolveDone = resolve
-      })
+      animationFrom(
+        new Promise((resolve) => {
+          resolveDone = resolve
+        })
+      )
     )
     await mountHost()
     const store = useOverlayStore()
@@ -387,9 +394,11 @@ describe('OverlayHost motion', () => {
     const store = useOverlayStore()
     let resolveDone
     playLeave.mockReturnValueOnce(
-      new Promise((resolve) => {
-        resolveDone = resolve
-      })
+      animationFrom(
+        new Promise((resolve) => {
+          resolveDone = resolve
+        })
+      )
     )
     openModal(store)
     await mountHost()

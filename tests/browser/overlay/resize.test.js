@@ -6,10 +6,14 @@ import { h } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import { page } from 'vite-plus/test/browser/context'
 
-vi.mock('@/utils/animations/overlay', () => ({
-  playEnter: vi.fn(() => Promise.resolve()),
-  playLeave: vi.fn(() => Promise.resolve())
-}))
+vi.mock('@/utils/animations/overlay', async () => {
+  const { completingAnimation } = await import('@tests/helpers/motion-animation')
+
+  return {
+    playEnter: vi.fn(() => completingAnimation()),
+    playLeave: vi.fn(() => completingAnimation())
+  }
+})
 
 import { createLayoutContext } from '@/layout-context/context'
 import { createWebMeasurer } from '@/layout-context/measurers/web'

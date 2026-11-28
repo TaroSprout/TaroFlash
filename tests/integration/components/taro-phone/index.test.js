@@ -51,11 +51,15 @@ vi.mock('@/utils/animations/phone', () => ({
   slideDownBlurOut: vi.fn((_el, done) => done?.())
 }))
 
-vi.mock('@/utils/animations/popover', () => ({
-  popoverFade: vi.fn(() => Promise.resolve()),
-  popoverPopIn: vi.fn(() => Promise.resolve()),
-  popoverPopOut: vi.fn(() => Promise.resolve())
-}))
+vi.mock('@/utils/animations/popover', async () => {
+  const { completingAnimation } = await import('@tests/helpers/motion-animation')
+
+  return {
+    popoverFade: vi.fn(() => completingAnimation()),
+    popoverPopIn: vi.fn(() => completingAnimation()),
+    popoverPopOut: vi.fn(() => completingAnimation())
+  }
+})
 
 const { popoverPopIn, popoverPopOut } = await import('@/utils/animations/popover')
 const { slideDownBlurIn, slideUpBlurOut, slideUpBlurIn, slideDownBlurOut } =

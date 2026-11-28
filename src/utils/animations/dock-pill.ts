@@ -1,4 +1,5 @@
 import { gsap } from 'gsap'
+import { settled } from '@/utils/motion/interrupt'
 import { DURATIONS } from '@/utils/motion/vocabulary'
 import { pinOutOfFlow } from './pin-out-of-flow'
 import type { Drive } from '@/utils/motion/types'
@@ -59,7 +60,7 @@ export function dockPillKeyEnter(driveHeight: Drive) {
       { opacity: 1, ...fade, clearProps: 'transform,opacity' }
     )
 
-    const faded = key.then()
+    const faded = settled(key)
 
     void Promise.all([faded, pill.settled]).then(done)
   }
@@ -82,7 +83,7 @@ export function dockPillKeyLeave(driveHeight: Drive) {
     const height = driveHeight(to, { ...fade, from, handBack: true })
     const key = gsap.to(node, { opacity: 0, ...fade })
 
-    const faded = key.then()
+    const faded = settled(key)
 
     void Promise.all([faded, height.settled]).then(() => releaseWidth(pill, width_token, done))
   }

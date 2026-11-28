@@ -19,10 +19,14 @@ vi.mock('@/layout-context', async (importOriginal) => {
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
 
-vi.mock('@/utils/animations/overlay', () => ({
-  playEnter: vi.fn(() => ({ done: Promise.resolve() })),
-  playLeave: vi.fn(() => ({ done: Promise.resolve() }))
-}))
+vi.mock('@/utils/animations/overlay', async () => {
+  const { completingAnimation } = await import('@tests/helpers/motion-animation')
+
+  return {
+    playEnter: vi.fn(() => completingAnimation()),
+    playLeave: vi.fn(() => completingAnimation())
+  }
+})
 
 vi.mock('@/platform/scroll-lock', () => ({
   useScrollLock: () => ({ lock: vi.fn(), unlock: vi.fn() })

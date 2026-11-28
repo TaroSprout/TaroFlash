@@ -1,4 +1,5 @@
 import { gsap } from 'gsap'
+import { doneWhenSettled } from '@/utils/motion/interrupt'
 import { FADE_EASE, SETTLE_EASE } from './payout-awards'
 import type { Play } from '@/utils/motion/transition'
 
@@ -185,7 +186,7 @@ function leaveWith(duration: number) {
   return (el: Element, done: () => void) => {
     const fade = gsap.to(el, { opacity: 0, duration, ease: FADE_EASE })
 
-    void fade.then(() => done())
+    doneWhenSettled(fade, done)
   }
 }
 

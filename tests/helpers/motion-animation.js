@@ -27,3 +27,21 @@ export function spyAnimation() {
     kill: vi.fn()
   }
 }
+
+export function animationFrom(finished) {
+  let progress = 0
+  const landed = finished.then(() => {
+    progress = 1
+  })
+
+  return {
+    then: (cb) => landed.then(() => cb?.()),
+    eventCallback: () => {},
+    progress: () => progress,
+    kill: () => {}
+  }
+}
+
+export function completingAnimation() {
+  return animationFrom(Promise.resolve())
+}

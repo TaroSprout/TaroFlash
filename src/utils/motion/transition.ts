@@ -1,5 +1,5 @@
 import type { gsap } from 'gsap'
-import { handBack, settled } from './interrupt'
+import { doneWhenSettled, handBack } from './interrupt'
 
 export type Play = (el: HTMLElement) => gsap.core.Animation
 
@@ -13,7 +13,7 @@ export function motionTransition(enter: Play, leave: Play) {
     const animation = play(el as HTMLElement)
     running.set(el, animation)
 
-    void settled(animation).then(() => done())
+    doneWhenSettled(animation, done)
   }
 
   function onEnter(el: Element, done: () => void) {

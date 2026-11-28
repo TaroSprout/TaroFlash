@@ -1,6 +1,7 @@
 import type { Ref } from 'vue'
 import { playEnter, playLeave } from '@/utils/animations/overlay'
 import { popoverFade, popoverPopIn, popoverPopOut } from '@/utils/animations/popover'
+import { doneWhenSettled, settled } from '@/utils/motion/interrupt'
 import { centerMotion } from './placement/center'
 import { sheetEnter, sheetLeave } from './placement/sheet'
 import type { useAnchoredPlacement } from './placement/anchored'
@@ -22,18 +23,26 @@ type LayerTransitionSource = {
   motion: () => LayerMotion | undefined
 }
 
+function popIn(el: HTMLElement) {
+  const pop = popoverPopIn(el)
+
+  return settled(pop)
+}
+
 function enterAnchored(anchored: AnchoredHandle, el: HTMLElement, done: () => void) {
   const look = anchored.look.value
 
   if (!look.pop) {
-    void popoverFade(el, 0, 1, look.fade_ms).then(() => done())
+    const fade = popoverFade(el, 0, 1, look.fade_ms)
+
+    doneWhenSettled(fade, done)
     return
   }
 
   el.style.opacity = '0'
   void anchored
     .placed()
-    .then(() => popoverPopIn(el))
+    .then(() => popIn(el))
     .then(() => done())
 }
 
@@ -41,7 +50,7 @@ function leaveAnchored(anchored: AnchoredHandle, el: HTMLElement, done: () => vo
   const look = anchored.look.value
   const run = look.pop ? popoverPopOut(el) : popoverFade(el, 1, 0, look.fade_ms)
 
-  void run.then(() => done())
+  doneWhenSettled(run, done)
 }
 
 function enterDocked(
@@ -56,7 +65,7 @@ function enterDocked(
 
   void docked
     ?.placed()
-    .then(() => popoverPopIn(el))
+    .then(() => popIn(el))
     .then(() => done())
 }
 
@@ -68,7 +77,9 @@ function handOff(layer_motion: LayerMotion, el: HTMLElement, done: () => void) {
 function leaveDocked(layer_motion: LayerMotion | undefined, el: HTMLElement, done: () => void) {
   if (layer_motion) return layer_motion.leave(el, done)
 
-  void popoverPopOut(el).then(() => done())
+  const pop = popoverPopOut(el)
+
+  doneWhenSettled(pop, done)
 }
 
 export function useLayerTransitions(source: LayerTransitionSource): {
@@ -86,7 +97,9 @@ export function useLayerTransitions(source: LayerTransitionSource): {
     if (!is_center_base) return sheetEnter(html_el, done)
 
     const center_motion = centerMotion(options.value)
-    void playEnter(html_el, center_motion, resolved.value === 'sheet').then(() => done())
+    const rise = playEnter(html_el, center_motion, resolved.value === 'sheet')
+
+    doneWhenSettled(rise, done)
   }
 
   function onLeave(el: Element, done: () => void) {
@@ -98,7 +111,9 @@ export function useLayerTransitions(source: LayerTransitionSource): {
     if (!is_center_base) return sheetLeave(html_el, done)
 
     const center_motion = centerMotion(options.value)
-    void playLeave(html_el, center_motion, resolved.value === 'sheet').then(() => done())
+    const fall = playLeave(html_el, center_motion, resolved.value === 'sheet')
+
+    doneWhenSettled(fall, done)
   }
 
   return { onEnter, onLeave }

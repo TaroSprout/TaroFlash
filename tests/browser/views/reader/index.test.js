@@ -127,10 +127,14 @@ vi.mock('@/layout-context', async (importOriginal) => {
   }
 })
 
-vi.mock('@/utils/animations/overlay', () => ({
-  playEnter: vi.fn(() => Promise.resolve()),
-  playLeave: vi.fn(() => Promise.resolve())
-}))
+vi.mock('@/utils/animations/overlay', async () => {
+  const { completingAnimation } = await import('@tests/helpers/motion-animation')
+
+  return {
+    playEnter: vi.fn(() => completingAnimation()),
+    playLeave: vi.fn(() => completingAnimation())
+  }
+})
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 

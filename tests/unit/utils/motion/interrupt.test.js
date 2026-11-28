@@ -34,6 +34,21 @@ describe('settled', () => {
 
     expect(resolved).toHaveBeenCalledOnce()
   })
+
+  test("resolves when another tween's auto overwrite takes every property it animates", async () => {
+    const el = document.createElement('div')
+    const tween = gsap.to(el, { x: 10, duration: 1 })
+    const resolved = vi.fn()
+
+    void settled(tween).then(resolved)
+    tween.progress(0.5)
+
+    const overwriter = gsap.to(el, { x: 0, duration: 1, overwrite: 'auto' })
+    overwriter.progress(0.1)
+    await flushPromises()
+
+    expect(resolved).toHaveBeenCalledOnce()
+  })
 })
 
 describe('handBack', () => {

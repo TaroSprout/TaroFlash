@@ -8,7 +8,7 @@ const { mockPin, state, mockTo, mockFromTo } = vi.hoisted(() => {
     const finished = new Promise((resolve) => {
       state.resolveDone = resolve
     })
-    return finished
+    return { then: (cb) => finished.then(cb), eventCallback: () => {} }
   }
   return {
     mockPin: vi.fn(),

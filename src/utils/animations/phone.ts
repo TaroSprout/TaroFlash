@@ -1,4 +1,5 @@
 import { gsap } from 'gsap'
+import { doneWhenSettled } from '@/utils/motion/interrupt'
 import { DURATIONS } from '@/utils/motion/vocabulary'
 import { tweenFromUnlessMoving } from './take-over'
 
@@ -35,20 +36,28 @@ function blurOut(el: HTMLElement) {
 
 export function slideDownBlurIn(el: Element, done: () => void) {
   blurIn(el as HTMLElement)
-  void slideIn(el as HTMLElement, -TRANSLATE_AMOUNT).then(() => done())
+  const slide = slideIn(el as HTMLElement, -TRANSLATE_AMOUNT)
+
+  doneWhenSettled(slide, done)
 }
 
 export function slideUpBlurOut(el: Element, done: () => void) {
   blurOut(el as HTMLElement)
-  void slideOut(el as HTMLElement, -TRANSLATE_AMOUNT).then(() => done())
+  const slide = slideOut(el as HTMLElement, -TRANSLATE_AMOUNT)
+
+  doneWhenSettled(slide, done)
 }
 
 export function slideUpBlurIn(el: Element, done: () => void) {
   blurIn(el as HTMLElement)
-  void slideIn(el as HTMLElement, TRANSLATE_AMOUNT).then(() => done())
+  const slide = slideIn(el as HTMLElement, TRANSLATE_AMOUNT)
+
+  doneWhenSettled(slide, done)
 }
 
 export function slideDownBlurOut(el: Element, done: () => void) {
   blurOut(el as HTMLElement)
-  void slideOut(el as HTMLElement, TRANSLATE_AMOUNT).then(() => done())
+  const slide = slideOut(el as HTMLElement, TRANSLATE_AMOUNT)
+
+  doneWhenSettled(slide, done)
 }

@@ -8,7 +8,7 @@ import DialogCardPager from '@/components/layout-kit/dialog-card/dialog-card-pag
 function fakeHandle(onStart) {
   const finished = Promise.resolve().then(() => onStart?.())
 
-  return finished
+  return { then: (cb) => finished.then(cb), eventCallback: () => {} }
 }
 
 const { mockSessionPaneEnter, mockSessionPaneLeave } = vi.hoisted(() => ({

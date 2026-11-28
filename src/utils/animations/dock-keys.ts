@@ -1,4 +1,5 @@
 import { gsap } from 'gsap'
+import { doneWhenSettled } from '@/utils/motion/interrupt'
 import { DURATIONS } from '@/utils/motion/vocabulary'
 import { pinOutOfFlow } from './pin-out-of-flow'
 import { tweenFromUnlessMoving } from './take-over'
@@ -12,7 +13,7 @@ export function dockKeyFadeIn(el: Element, done: () => void) {
     { opacity: 1, duration: FADE, ease: 'out', clearProps: 'transform,opacity' }
   )
 
-  void fade.then(() => done())
+  doneWhenSettled(fade, done)
 }
 
 export function dockKeyFadeOut(el: Element, done: () => void) {
@@ -21,5 +22,5 @@ export function dockKeyFadeOut(el: Element, done: () => void) {
 
   const fade = gsap.to(el, { opacity: 0, duration: FADE, ease: 'in', overwrite: 'auto' })
 
-  void fade.then(() => done())
+  doneWhenSettled(fade, done)
 }

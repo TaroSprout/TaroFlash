@@ -8,7 +8,7 @@ const { mockPin, runs, order, mockTo, mockFromTo } = vi.hoisted(() => {
   function record(el, from, to) {
     order.push('run')
     runs.push({ el, from, to })
-    return Promise.resolve()
+    return { then: (cb) => Promise.resolve().then(cb), eventCallback: () => {} }
   }
 
   return {

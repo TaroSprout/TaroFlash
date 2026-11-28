@@ -52,14 +52,15 @@ vi.mock('@/stores/session', async () => {
 vi.mock('gsap', () => {
   const finished = (opts) => {
     opts?.onComplete?.()
-    return Promise.resolve()
+    return { then: (cb) => Promise.resolve().then(cb), eventCallback: () => {} }
   }
   return {
     gsap: {
       set: vi.fn(),
       to: vi.fn((_el, opts) => finished(opts)),
       fromTo: vi.fn((_el, _from, opts) => finished(opts)),
-      isTweening: vi.fn(() => false)
+      isTweening: vi.fn(() => false),
+      globalTimeline: { timeScale: () => 1 }
     }
   }
 })

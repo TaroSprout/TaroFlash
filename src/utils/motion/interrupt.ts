@@ -7,6 +7,10 @@ export function settled(animation: gsap.core.Animation): Promise<void> {
   })
 }
 
+export function doneWhenSettled(animation: gsap.core.Animation, done: () => void) {
+  void settled(animation).then(() => done())
+}
+
 export function handBack(animation: gsap.core.Animation, target: gsap.TweenTarget) {
   if (animation.progress() === 1) return
 

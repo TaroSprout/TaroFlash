@@ -1,4 +1,5 @@
 import { gsap } from 'gsap'
+import { doneWhenSettled } from '@/utils/motion/interrupt'
 import { pinOutOfFlow } from './pin-out-of-flow'
 import type { Play } from '@/utils/motion/transition'
 
@@ -32,4 +33,16 @@ export function cardSlideLeave(direction: SlideDirection): Play {
 
     return gsap.to(el, { xPercent: to, duration: DURATION, ease: EASE })
   }
+}
+
+export function slideCardIn(direction: SlideDirection, el: Element, done: () => void) {
+  const slide = cardSlideEnter(direction)(el as HTMLElement)
+
+  doneWhenSettled(slide, done)
+}
+
+export function slideCardOut(direction: SlideDirection, el: Element, done: () => void) {
+  const slide = cardSlideLeave(direction)(el as HTMLElement)
+
+  doneWhenSettled(slide, done)
 }
