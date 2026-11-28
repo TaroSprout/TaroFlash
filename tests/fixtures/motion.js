@@ -2,8 +2,14 @@ export function createGsapTimelineMock() {
   const timelines = []
 
   function timeline() {
-    const state = { calls: { to: [], call: [] }, killed: false }
-    const finished = new Promise((resolve) => queueMicrotask(resolve))
+    const state = { calls: { to: [], call: [] }, killed: false, progress: 0, callbacks: {} }
+    const finished = new Promise((resolve) => {
+      queueMicrotask(() => {
+        if (state.killed) return
+        state.progress = 1
+        resolve()
+      })
+    })
     const tl = {
       to: (...args) => {
         state.calls.to.push(args)
@@ -22,12 +28,19 @@ export function createGsapTimelineMock() {
         })
         return tl
       },
-      eventCallback: () => tl,
+      eventCallback: (name, fn) => {
+        if (fn === undefined) return state.callbacks[name]
+        state.callbacks[name] = fn
+        return tl
+      },
       then: (cb) => finished.then(() => cb?.()),
       timeScale: () => tl,
-      progress: () => 1,
+      progress: () => state.progress,
       kill: () => {
-        state.killed = true
+        if (state.progress < 1 && !state.killed) {
+          state.killed = true
+          state.callbacks.onInterrupt?.()
+        }
         return tl
       },
       state
