@@ -281,17 +281,10 @@ export function useSessionEngine({
     )
   }
 
-  function reviewCard(grade?: Grade) {
+  function reviewCard(grade: Grade) {
     if (_ending.value || !active_card.value) return
 
     const card = active_card.value
-
-    if (grade === undefined) {
-      card.state = 'saved'
-      _advance()
-      onChange()
-      return
-    }
 
     const review = card.review ?? (createEmptyCard(new Date()) as Review)
     const item = schedulerFor(card.deck_id).next(review, new Date(), grade)

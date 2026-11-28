@@ -34,7 +34,7 @@ const { registerActiveCard, unregisterActiveCard } = useInjectedSessionStudy()
 const emit = defineEmits<{
   (e: 'started'): void
   (e: 'side-changed'): void
-  (e: 'reviewed', grade: Grade | undefined): void
+  (e: 'reviewed', grade: Grade): void
   (e: 'drag-progress', progress: number, duration: number): void
   (e: 'drag-rating', grade: Grade | null): void
 }>()

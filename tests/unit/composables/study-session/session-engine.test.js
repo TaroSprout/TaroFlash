@@ -557,16 +557,6 @@ describe('persistence contract — onChange fires on every state-changing mutati
     expect(onChange).toHaveBeenCalled()
   })
 
-  test('reviewCard() with no grade (auto-pass) triggers onChange', () => {
-    const { engine, onChange } = makeEngine()
-    engine.setCards([makeCard({ deck_id: 1 })])
-    onChange.mockClear()
-
-    engine.reviewCard()
-
-    expect(onChange).toHaveBeenCalled()
-  })
-
   test('dropCard triggers onChange', () => {
     const { engine, onChange } = makeEngine()
     const c1 = makeCard({ deck_id: 1 })
@@ -1009,17 +999,18 @@ describe('onEnded', () => {
     const { engine, onEnded } = makeEngine()
     engine.setCards([makeCard({ id: 1111, deck_id: 1 }), makeCard({ id: 1112, deck_id: 1 })])
     engine.startSession()
-    engine.reviewCard()
+    engine.reviewCard(Rating.Good)
 
     expect(engine.state.value).toBe('studying')
     expect(onEnded).not.toHaveBeenCalled()
   })
 
-  test('fires once on a natural finish with nothing in flight', () => {
+  test('fires once on a natural finish once its saves confirm', async () => {
     const { engine, onEnded } = startedEngine()
 
-    engine.reviewCard()
-    engine.reviewCard()
+    engine.reviewCard(Rating.Good)
+    engine.reviewCard(Rating.Good)
+    await flush()
 
     expect(onEnded).toHaveBeenCalledOnce()
   })
@@ -1117,12 +1108,13 @@ describe('editing the active card mid-study', () => {
     expect(engine.active_card.value.front_text).toBe('Edited')
   })
 
-  test('editing a reviewed card from the summary patches its queue entry', () => {
+  test('editing a reviewed card from the summary patches its queue entry', async () => {
     const { engine } = makeEngine()
     const c1 = makeCard({ id: 1221, deck_id: 1 })
     engine.setCards([c1])
     engine.startSession()
-    engine.reviewCard()
+    engine.reviewCard(Rating.Good)
+    await flush()
 
     engine.updateCard(c1.id, { back_text: 'Fixed' })
 

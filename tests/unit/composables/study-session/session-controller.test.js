@@ -612,14 +612,6 @@ describe('session-controller', () => {
       expect(studyRewards.passed).toHaveBeenCalledWith({ id: 7, deck_id: 1 }, 'good')
     })
 
-    test('reports nothing to the rewards when no grade was given', async () => {
-      const { controller } = makeController()
-
-      await controller.study.onCardReviewed(undefined)
-
-      expect(studyRewards.passed).not.toHaveBeenCalled()
-    })
-
     test('reports nothing to the rewards when the review is a no-op', async () => {
       state.value = 'summary'
       const { controller } = makeController()

@@ -28,7 +28,7 @@ export type SessionStudy = Pick<
     rating_times: ComputedRef<RatingTimes>
     saving: Ref<boolean>
     onEditUpdate: (side: 'front' | 'back', text: string) => Promise<void>
-    onCardReviewed: (grade?: Grade) => Promise<void>
+    onCardReviewed: (grade: Grade) => Promise<void>
     registerActiveCard: (handle: ActiveCardHandle) => void
     unregisterActiveCard: (handle: ActiveCardHandle) => void
     flingActiveCard: (grade: Grade) => void

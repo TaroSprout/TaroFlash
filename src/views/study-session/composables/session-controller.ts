@@ -108,7 +108,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     closeCategory: nav.closeCategory
   })
 
-  async function onCardReviewed(grade?: Grade) {
+  async function onCardReviewed(grade: Grade) {
     if (!canReview()) return
 
     if (engine.next_card.value) {
@@ -119,7 +119,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
     const card = engine.active_card.value
 
-    if (card?.id && grade !== undefined) study_rewards.passed(card, grade)
+    if (card?.id) study_rewards.passed(card, grade)
     engine.reviewCard(grade)
   }
 
