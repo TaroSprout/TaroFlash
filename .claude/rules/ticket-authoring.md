@@ -168,13 +168,10 @@ the section**; it never reaches a takeable ticket.
 ### Never restate a rule that auto-loads
 
 `.claude/rules/*` load by path; CLAUDE.md is always on. Writing "use `data-testid`", "theming
-tokens", "declarative schema then `db diff`", or "do not touch tests" into a body is pure noise.
+tokens", or "declarative schema then `db diff`" into a body is pure noise.
 
 Name a rule file **only** when the ticket departs from it, or when the ticket's area wouldn't
 trigger it.
-
-A restated rule is still noise when it wears a section heading: an `## Out of scope: tests stay
-untouched` line is the "do not touch tests" rule in costume — delete it.
 
 ## Voice
 

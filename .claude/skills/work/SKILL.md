@@ -1,7 +1,7 @@
 ---
 name: work
 description: >-
-  The main entrypoint for writing code — a Task Board ticket, a whole epic, or a freeform instruction, executed autonomously and in parallel. `/work <ID> …` claims and works named tickets. `/work` (no args) pulls the top unblocked `Ready` tickets by priority (`--count N`, default 1). `/work --epic <name|url>` works an entire epic in topological waves over `Blocked By`. `/work "<instruction>"` runs one freeform build with no board interaction at all. This session is the orchestrator: it runs from wherever it was spawned, delegates every Notion read/write to the `board-agent`, fans out one worktree-isolated `ticket-builder` per unit of work pinned to its `Assignee` model, then checkpoints with you for a live review round on the branch it just built before any PR opens, dispatching your fixes the same way — never edited inline by the orchestrator — until you close the round. A pre-PR review pipeline (`swarm-reviewer` running `review-work`, one agent per concern, each on the model its roster row names) then reviews the integration branch — rule-family lenses (code-style, test-authoring) the semantic `test-integrity` and `decision-conformance` lenses, and the measured `quality-delta` lens — before any PR opens. PRs open after that, and a lighter PR-feedback round follows the same way. It never opens a source file, never reads Notion JSON, never merges. It sets `Done` only at Full
+  The main entrypoint for writing code — a Task Board ticket, a whole epic, or a freeform instruction, executed autonomously and in parallel. `/work <ID> …` claims and works named tickets. `/work` (no args) pulls the top unblocked `Ready` tickets by priority (`--count N`, default 1). `/work --epic <name|url>` works an entire epic in topological waves over `Blocked By`. `/work "<instruction>"` runs one freeform build with no board interaction at all. This session is the orchestrator: it runs from wherever it was spawned, delegates every Notion read/write to the `board-agent`, fans out one worktree-isolated `ticket-builder` per unit of work pinned to its `Assignee` model, then checkpoints with you for a live review round on the branch it just built before any PR opens, dispatching your fixes the same way — never edited inline by the orchestrator — until you close the round. A pre-PR review pipeline (`swarm-reviewer` running `review-work`, one agent per concern, each on the model its roster row names) then reviews the integration branch — the rule-family code-style lens, the semantic `decision-conformance` lens, and the measured `quality-delta` lens — before any PR opens. PRs open after that, and a lighter PR-feedback round follows the same way. It never opens a source file, never reads Notion JSON, never merges. It sets `Done` only at Full
   cleanup (§ Full cleanup), gated on every PR the run produced already being merged — everywhere else
   in the run, closing the loop is yours. Trigger on `/work`, "work the board", "work this epic", "work
   several tickets".
@@ -21,7 +21,7 @@ lastUpdated: 2026-11-13T00:00:00Z
 
 ## What this skill does
 
-Pulls work — named tickets, an auto-pulled batch, a whole epic, or a freeform instruction — lands and tests
+Pulls work — named tickets, an auto-pulled batch, a whole epic, or a freeform instruction — lands
 every unit on a branch you can run live, **checkpoints with you for a live-review round on that branch**,
 dispatches your fixes, and only once you close the round does it open a **PR** per unit for a lighter post-PR
 round. It never merges, and moves each of the run's own tickets to `Done` only at Full cleanup (§ Full cleanup)
@@ -38,8 +38,6 @@ It holds one row per ticket in a run ledger and delegates everything that would 
   worktree, pinned to the `Assignee` model (`sonnet` for freeform, which has no `Assignee`).
 - **PR prep and every review fix** are each their own dispatch (§ Procedure, § 4d, § PR feedback loop) — the
   orchestrator receives a verdict, never a diff.
-- **Tests** are one consolidated dispatch per round, at § 4d's round close, before § 4e's review pipeline runs —
-  never decided by the review lenses themselves.
 
 The orchestrator runs from the **home tree** — wherever it was spawned — and never enters, creates, or removes a
 worktree of its own, except an explicit user cleanup request once the run is fully merged (§ Full cleanup).
@@ -140,7 +138,7 @@ base** (§ Integration branch's single-PR mode). The per-ticket default assumes 
 a release branch is usually the thing being assembled, not merely built on top of, so the choice doesn't default
 silently either way.
 
-**After the user's OK, the run is uninterrupted until every branch is landed and tested** — no mid-run questions
+**After the user's OK, the run is uninterrupted until every branch is landed** — no mid-run questions
 until the all-work-done checkpoint (§ 4c), the second and last pause. Everything that used to pause in between
 becomes a decision plus a ledger line (§ Run ledger) instead.
 
@@ -176,8 +174,7 @@ itself), the worktree's absolute path, and the branch name to rename to, per [`g
   so name it in the payload.
 
 **Epic mode fans out in waves**, not all at once. Wave 1 is every selected ticket with no in-epic blocker,
-branching off `master`. Wave N is the tickets whose blockers each **landed** in wave N-1 (§ 4a) — wave gating
-never waits on tests; those are written once, for every landed branch together, at § 4d's round-close dispatch.
+branching off `master`. Wave N is the tickets whose blockers each **landed** in wave N-1 (§ 4a).
 **A ticket's `Blocked By` can name more than one in-epic blocker** — a wave-N builder's worktree merges every
 one of that ticket's in-epic blocker branches into its base, never just the first or just `master`, before the
 builder starts; how its PR reaches `master` is § 5c's call, not automatic stacking. **Cap a wave at ~4
@@ -220,8 +217,7 @@ later wave lands.
 A `COPY-TBD` a builder left is **not** dispatched — no agent can settle wording — but doesn't hold the ticket either (§ Copy never
 blocks the build).
 
-**Tests are never written per-wave.** Builders never touch tests (golden rule); one consolidated dispatch, at §
-4d's round close, covers every branch the round landed in a single pass (§ 4d). The full `vp test` suite is
+The full `vp test` suite is
 never run locally; **CI is the gate**, watched in step 5.
 
 ### 4c. ALL-WORK-DONE CHECKPOINT — the second interactive pause
@@ -247,13 +243,8 @@ harness-created branch of its own, distinct from the ticket branch it checked ou
 are merged forward, both are dead weight. Remove the worktree per § 5f's removal check
 (→ [`git-workflow`](../../rules/git-workflow.md)), then delete the harness branch (`git branch -d`) so it doesn't outlive
 the dispatch. This is in addition to, never instead of, the ticket-builder's own original worktree/branch (§ 5f,
-§ Full cleanup) — reused verbatim by § 4e, § PR feedback loop, and § 4a's initial merge. Tests stay untouched
-for the whole round — no per-fix test dispatch, no mid-round ask. Repeat fixes until the user says the round is
-done, then **dispatch the round's test-writing pass**: a `general-purpose` agent, `isolation: worktree`
-([`git-workflow`](../../rules/git-workflow.md), → [`git-workflow`](../../rules/git-workflow.md)), `git checkout`s the
-integration branch (or the single home-tree branch) into its own fresh worktree and runs the [`update-tests`
-skill](../../skills/update-tests/SKILL.md) there — **one** consolidated pass over everything the round landed,
-merged forward on report-back. Only then start § 4e.
+§ Full cleanup) — reused verbatim by § 4e, § PR feedback loop, and § 4a's initial merge. Repeat fixes until the user says the round is
+done, then start § 4e.
 
 ### 4e. REVIEW PIPELINE — the pre-PR review pass
 
@@ -264,28 +255,20 @@ First dispatch `board-agent` with `DECISIONS`
 (every ticket id the run worked, and a path in the run directory); pass that path to
 `decision-conformance` as `--decisions`. A freeform run has no tickets, so it skips that concern. Then dispatch one
 [`swarm-reviewer`](../../agents/swarm-reviewer.md) per remaining concern from
-[`review-work`](../../skills/review-work/SKILL.md)'s roster — `code-style`, `test-authoring`,
-`test-integrity`, `decision-conformance`, `quality-delta` — in a single message so they run concurrently, **each `Agent` call's `model:` set from that
-concern's roster row** (opus for `test-integrity` and `decision-conformance`, sonnet for the others), each running
+[`review-work`](../../skills/review-work/SKILL.md)'s roster — `code-style`,
+`decision-conformance`, `quality-delta` — in a single message so they run concurrently, **each `Agent` call's `model:` set from that
+concern's roster row** (opus for `decision-conformance`, sonnet for the others), each running
 `review-work --concern <name>` over that diff. **The count is the concern list's, not the branch count**: a
-nine-branch run is still one `swarm-reviewer` per concern. They are **read-only**, never edit. `test-authoring`
-and `test-integrity` review the tests § 4d's round-close dispatch already wrote, same as any other finding — the
-lenses judge those tests, never decide whether a branch needs any.
+nine-branch run is still one `swarm-reviewer` per concern. They are **read-only**, never edit.
 
-A **rule-family finding** (`code-style`, `test-authoring`), a **`test-integrity` finding**, a
+A **rule-family finding** (`code-style`), a
 **`decision-conformance` finding** and a **`quality-delta` finding** route the same way: the run ledger's _files touched_ column (§ Run ledger) maps the file to its branch (`git blame` the
 integration line to break a tie), and the fix dispatches through **§ 4d's dispatch-and-merge-forward mechanic**
-on the owning branch — a two-branch `test-integrity` finding is the orchestrator's routing call, attributed to
-whichever branch fits more naturally or split across both. **A finding in a test file dispatches
-[`test-author`](../../agents/test-author.md) in place of a `ticket-builder`**, whatever its concern, through
-the same mechanic, handed that branch's test-file findings verbatim — `ticket-builder` never edits a test. A
-test file is any path under `tests/`, `ios/App/AppTests/`, or a `supabase/functions/` `*.test.ts`; a
-`test-integrity` finding on a Swift producer under `ios/App/App/` is source, so it stays a `ticket-builder`
-fix. **A fix belonging to no branch already in flight opens a new PR for it directly.** Repeat until
-`code-style`, `test-authoring`, `test-integrity`, `decision-conformance` and `quality-delta` all come back
+on the owning branch. **A fix belonging to no branch already in flight opens a new PR for it directly.** Repeat until
+`code-style`, `decision-conformance` and `quality-delta` all come back
 `clean`.
 
-**§ 5 does not begin until every concern — `code-style`, `test-authoring`, `test-integrity`,
+**§ 5 does not begin until every concern — `code-style`,
 `decision-conformance`, `quality-delta` — is clean.** A run with no landed branches (all stuck) skips
 this step entirely.
 
@@ -398,14 +381,10 @@ merge-forward does.
 1. **Routing is the run ledger's job.** Feedback left on a PR carries its number and routes itself. Feedback
    given in chat routes by matching subject and touched files against the ledger's file index; genuinely
    ambiguous feedback asks — safe here since this is all post-handoff, past both gates.
-2. **Leave tests alone until the user asks.** Default to **not touching tests** during the feedback loop — the
-   golden "no tests" rule is back in force. Do **not** run `update-tests` per fix. When the user says they're
-   ready, dispatch the same test-writing pass § 4d's round close runs, scoped to `<branch>` instead of the
-   round's integration branch.
-3. **Batch the gate and the push per PR — don't run either per item.** Apply and commit each piece of feedback
+2. **Batch the gate and the push per PR — don't run either per item.** Apply and commit each piece of feedback
    as it comes; hold `vp check` and the push until the user signals the round is done, then run it once and push
    once for that PR's batch. CI green again closes the round — no local full-suite run.
-4. **Answer the thread.** PR feedback gets a reply prefixed `🤖 Claude:`; chat feedback is answered in chat.
+3. **Answer the thread.** PR feedback gets a reply prefixed `🤖 Claude:`; chat feedback is answered in chat.
    Leave the ticket in `Review`.
 
 Repeat per PR until the user merges (§ What this skill does).
