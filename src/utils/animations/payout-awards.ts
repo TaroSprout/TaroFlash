@@ -37,45 +37,62 @@ export function restingDepth(index: number, count: number): number {
   return count - 1 - index
 }
 
-export function dealAward(
-  index: number,
-  { count, peek, stage }: AwardStack,
-  onAppear?: () => void
-): Motion {
-  const rest_depth = restingDepth(index, count)
-  const rest_scale = stackScale(rest_depth)
-  const arrive_at = DEAL_HOLD + index * DEAL_STAGGER
+function arrivalAt(index: number): number {
+  return DEAL_HOLD + index * DEAL_STAGGER
+}
 
-  function placeAt(depth: number) {
-    return { y: (rest_depth - depth) * peek, scale: stackScale(depth) / rest_scale }
+function placeAt(rest_depth: number, depth: number, peek: number) {
+  const y = (rest_depth - depth) * peek
+  const scale = stackScale(depth) / stackScale(rest_depth)
+
+  return { y, scale }
+}
+
+function addArrival(
+  tl: gsap.core.Timeline,
+  el: gsap.TweenTarget,
+  front: { y: number; scale: number },
+  stage: number,
+  arrive_at: number
+) {
+  const slide_from = { y: front.y + stage + OFFSTAGE_GAP, scale: front.scale }
+  const slide_to = { ...front, duration: DEAL_SETTLE_DURATION, ease: SETTLE_EASE }
+  const fade_from = { opacity: 0 }
+  const fade_to = { opacity: 1, duration: DEAL_SETTLE_FADE, ease: FADE_EASE }
+
+  tl.fromTo(el, slide_from, slide_to, arrive_at)
+  tl.fromTo(el, fade_from, fade_to, arrive_at)
+}
+
+function addPushBacks(
+  tl: gsap.core.Timeline,
+  el: gsap.TweenTarget,
+  index: number,
+  { count, peek }: AwardStack
+) {
+  const rest_depth = restingDepth(index, count)
+
+  for (let later = index + 1; later < count; later++) {
+    const pushed = placeAt(rest_depth, later - index, peek)
+    const push_to = { ...pushed, duration: DEAL_SETTLE_DURATION, ease: SETTLE_EASE }
+
+    const push_at = arrivalAt(later)
+
+    tl.to(el, push_to, push_at)
   }
+}
+
+export function dealAward(index: number, stack: AwardStack, onAppear?: () => void): Motion {
+  const rest_depth = restingDepth(index, stack.count)
+  const front = placeAt(rest_depth, 0, stack.peek)
+  const arrive_at = arrivalAt(index)
 
   return motion(
     (el, ctx) => {
-      const { tl } = ctx
-      const front = placeAt(0)
-
-      tl.fromTo(
-        el,
-        { y: front.y + stage + OFFSTAGE_GAP, scale: front.scale },
-        { ...front, duration: DEAL_SETTLE_DURATION, ease: SETTLE_EASE },
-        arrive_at
-      )
-      tl.fromTo(
-        el,
-        { opacity: 0 },
-        { opacity: 1, duration: DEAL_SETTLE_FADE, ease: FADE_EASE },
-        arrive_at
-      )
+      addArrival(ctx.tl, el, front, stack.stage, arrive_at)
       ctx.mark('arrive', arrive_at)
-      if (onAppear) tl.call(onAppear, undefined, arrive_at)
-
-      for (let later = index + 1; later < count; later++) {
-        const push_at = DEAL_HOLD + later * DEAL_STAGGER
-        const pushed = placeAt(later - index)
-
-        tl.to(el, { ...pushed, duration: DEAL_SETTLE_DURATION, ease: SETTLE_EASE }, push_at)
-      }
+      if (onAppear) ctx.tl.call(onAppear, undefined, arrive_at)
+      addPushBacks(ctx.tl, el, index, stack)
     },
     { clearOnComplete: true }
   )
