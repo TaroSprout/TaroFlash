@@ -56,6 +56,7 @@ const SCHEDULERS = {
 
 function makeStudy({ active = { id: 1, deck_id: 1 }, next, content = new Map() } = {}) {
   const store = {
+    record: shallowRef(null),
     state: ref('studying'),
     is_ending: ref(false),
     active_id: ref(active?.id ?? null),

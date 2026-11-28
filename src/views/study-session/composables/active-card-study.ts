@@ -6,6 +6,7 @@ import { useRatingTimes } from './rating-times'
 import type { SessionRecordStore } from './session-record-store'
 import type { DeckResolution } from '../deck-resolution'
 import { start } from '../session-record'
+import { entryOf, studyCardOf } from '../session-progress'
 import { grade, scheduleGrade } from '../session-grading'
 
 type ActiveCardStudyDeps = {
@@ -29,6 +30,13 @@ export function useActiveCardStudy({ store, content, resolution, awaitFlip }: Ac
     store.state.value === 'studying' ? sides.current_card_side.value : 'cover'
   )
 
+  const active_entry = computed(() => {
+    const record = store.record.value
+    const id = store.active_id.value
+
+    return record && id !== null ? entryOf(record, id) : undefined
+  })
+
   const active_card_preview = computed<RecordLog | undefined>(() => {
     const id = store.active_id.value
     const card = id === null ? undefined : content().get(id)
@@ -36,7 +44,8 @@ export function useActiveCardStudy({ store, content, resolution, awaitFlip }: Ac
     if (!card) return undefined
 
     const now = new Date()
-    const review = card.review ?? (createEmptyCard(now) as Review)
+    const studied = studyCardOf(card, active_entry.value)
+    const review = studied.review ?? (createEmptyCard(now) as Review)
     return resolution.schedulerFor(card.deck_id).repeat(review, now)
   })
 

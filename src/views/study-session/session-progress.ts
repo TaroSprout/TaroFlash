@@ -83,10 +83,14 @@ export function cardsOf(record: SessionRecord, content: ReadonlyMap<number, Card
 
     const entry = entryOf(record, id)
 
-    if (!entry) return [{ ...card, state: 'unreviewed' }]
-
-    return [{ ...card, review: gradedReviewOf(entry), state: entry.save }]
+    return [studyCardOf(card, entry)]
   })
+}
+
+export function studyCardOf(card: Card, entry: ReviewEntry | undefined): StudyCard {
+  if (!entry) return { ...card, state: 'unreviewed' }
+
+  return { ...card, review: gradedReviewOf(entry), state: entry.save }
 }
 
 function gradedReviewOf(entry: ReviewEntry): Review {
