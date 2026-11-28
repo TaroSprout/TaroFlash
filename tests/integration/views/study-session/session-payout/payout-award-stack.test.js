@@ -439,6 +439,19 @@ describe('payout-award-stack', () => {
       expect(releaseAward).toHaveBeenCalled()
     })
 
+    test('a finished raise is let go, so cancel only stops raises still running', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+      await card(wrapper, 'base').trigger('pointerenter', MOUSE)
+      await settleAll('peek')
+      await card(wrapper, 'base').trigger('pointerleave')
+
+      stack().cancel()
+
+      const [finished, running] = peeksOn(wrapper, 'base')
+      expect(finished.cancel).not.toHaveBeenCalled()
+      expect(running.cancel).toHaveBeenCalled()
+    })
+
     test('an undealt stack does not raise a hovered card', async () => {
       const wrapper = mountStack({ awards: THREE })
 

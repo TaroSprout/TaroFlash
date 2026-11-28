@@ -17,7 +17,7 @@ type StackPeekOptions = {
 export type StackPeek = ReturnType<typeof useStackPeek>
 
 export function useStackPeek({ order, poses, raised_key, busy, dealt, cashing }: StackPeekOptions) {
-  const peeking: MotionHandle[] = []
+  const peeking = new Set<MotionHandle>()
 
   let epoch = 0
 
@@ -54,8 +54,13 @@ export function useStackPeek({ order, poses, raised_key, busy, dealt, cashing }:
     const ticket = epoch
     const handle = poses.moveOne(key, peekAward)
 
-    peeking.push(handle)
-    handle.done.then(() => settled(key, ticket))
+    peeking.add(handle)
+    handle.done.then(() => finish(handle, key, ticket))
+  }
+
+  function finish(handle: MotionHandle, key: string, ticket: number) {
+    peeking.delete(handle)
+    settled(key, ticket)
   }
 
   function settled(key: string, ticket: number) {
@@ -71,7 +76,9 @@ export function useStackPeek({ order, poses, raised_key, busy, dealt, cashing }:
   function cancel() {
     epoch++
 
-    for (const handle of peeking.splice(0)) handle.cancel()
+    for (const handle of peeking) handle.cancel()
+
+    peeking.clear()
   }
 
   return { point, leave, drop, cancel }
