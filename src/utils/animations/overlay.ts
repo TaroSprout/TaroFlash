@@ -1,5 +1,6 @@
 import { gsap } from 'gsap'
 import { DURATIONS } from '@/utils/motion/vocabulary'
+import { wallSeconds } from '@/utils/motion/wall-clock'
 import { tweenFromUnlessMoving } from './take-over'
 
 const ENTER_SETTLE_DELAY = 0.033 // two-frame hold at 60fps so the surface mounts and lays out before the enter tween starts
@@ -15,13 +16,9 @@ type Pose = gsap.TweenVars
 const SETTLED: gsap.TweenVars = { clearProps: 'transform,opacity' }
 
 function enter(el: HTMLElement, from: Pose, to: Pose, duration: number, ease: string) {
-  return tweenFromUnlessMoving(el, from, {
-    ...to,
-    ...SETTLED,
-    duration,
-    ease,
-    delay: ENTER_SETTLE_DELAY
-  })
+  const delay = wallSeconds(ENTER_SETTLE_DELAY)
+
+  return tweenFromUnlessMoving(el, from, { ...to, ...SETTLED, duration, ease, delay })
 }
 
 function leave(el: HTMLElement, to: Pose) {

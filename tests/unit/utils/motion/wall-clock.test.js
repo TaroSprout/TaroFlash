@@ -1,6 +1,6 @@
 import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { gsap } from 'gsap'
-import { onWallClock } from '@/utils/motion/wall-clock'
+import { onWallClock, wallSeconds } from '@/utils/motion/wall-clock'
 
 afterEach(() => {
   gsap.globalTimeline.timeScale(1)
@@ -21,5 +21,13 @@ describe('onWallClock', () => {
     const hold = gsap.to({}, { duration: 1 })
 
     expect(onWallClock(hold)).toBe(hold)
+  })
+})
+
+describe('wallSeconds', () => {
+  test('converts real seconds into timeline seconds under the global tier time scale', () => {
+    gsap.globalTimeline.timeScale(2)
+
+    expect(wallSeconds(1.4)).toBeCloseTo(2.8)
   })
 })

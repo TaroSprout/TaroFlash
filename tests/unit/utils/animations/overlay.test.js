@@ -1,13 +1,19 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 
-const { mockTo, mockFromTo, mockIsTweening } = vi.hoisted(() => ({
+const { mockTo, mockFromTo, mockIsTweening, mockTimeScale } = vi.hoisted(() => ({
   mockTo: vi.fn(() => ({})),
   mockFromTo: vi.fn(() => ({})),
-  mockIsTweening: vi.fn(() => false)
+  mockIsTweening: vi.fn(() => false),
+  mockTimeScale: vi.fn(() => 1)
 }))
 
 vi.mock('gsap', () => ({
-  gsap: { to: mockTo, fromTo: mockFromTo, isTweening: mockIsTweening }
+  gsap: {
+    to: mockTo,
+    fromTo: mockFromTo,
+    isTweening: mockIsTweening,
+    globalTimeline: { timeScale: mockTimeScale }
+  }
 }))
 
 import { playEnter, playLeave } from '@/utils/animations/overlay'
@@ -18,6 +24,7 @@ describe('overlay animations', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockIsTweening.mockReturnValue(false)
+    mockTimeScale.mockReturnValue(1)
   })
 
   describe('playEnter dispatch', () => {
@@ -56,6 +63,16 @@ describe('overlay animations', () => {
       playEnter(makeEl(), 'rise', false)
 
       expect(mockFromTo.mock.calls[0][2].delay).toBeGreaterThan(0)
+    })
+
+    test('holds the settle delay on real seconds, untouched by the tier time scale', () => {
+      playEnter(makeEl(), 'rise', false)
+      const unscaled = mockFromTo.mock.calls[0][2].delay
+
+      mockTimeScale.mockReturnValue(2)
+      playEnter(makeEl(), 'rise', false)
+
+      expect(mockFromTo.mock.calls[1][2].delay).toBeCloseTo(unscaled * 2)
     })
   })
 

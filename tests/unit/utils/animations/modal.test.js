@@ -2,7 +2,9 @@ import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 
 const { mockSet, mockTo } = vi.hoisted(() => ({ mockSet: vi.fn(), mockTo: vi.fn() }))
 
-vi.mock('gsap', () => ({ gsap: { set: mockSet, to: mockTo } }))
+vi.mock('gsap', () => ({
+  gsap: { set: mockSet, to: mockTo, globalTimeline: { timeScale: () => 1 } }
+}))
 
 import {
   slideUpFadeIn,

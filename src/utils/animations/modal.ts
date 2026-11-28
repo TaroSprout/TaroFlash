@@ -1,4 +1,5 @@
 import { gsap } from 'gsap'
+import { wallSeconds } from '@/utils/motion/wall-clock'
 
 const ENTER_SETTLE_DELAY = 0.033
 
@@ -7,12 +8,14 @@ const ENTER_SETTLE_DELAY = 0.033
 const CLEAR_TRANSFORM = { clearProps: 'transform' } as const
 
 export function slideUpFadeIn(el: Element, done: () => void) {
+  const delay = wallSeconds(ENTER_SETTLE_DELAY)
+
   gsap.set(el, { translateY: '200px', opacity: 0 })
   gsap.to(el, {
     translateY: 0,
     opacity: 1,
     duration: 0.2,
-    delay: ENTER_SETTLE_DELAY,
+    delay,
     ease: 'expo.out',
     ...CLEAR_TRANSFORM,
     onComplete: done
@@ -30,11 +33,13 @@ export function slideDownFadeOut(el: Element, done: () => void) {
 }
 
 export function slideUpFromEdge(el: Element, done: () => void) {
+  const delay = wallSeconds(ENTER_SETTLE_DELAY)
+
   gsap.set(el, { translateY: '100%' })
   gsap.to(el, {
     translateY: 0,
     duration: 0.2,
-    delay: ENTER_SETTLE_DELAY,
+    delay,
     ease: 'expo.out',
     ...CLEAR_TRANSFORM,
     onComplete: done
@@ -46,12 +51,14 @@ export function slideDownToEdge(el: Element, done: () => void) {
 }
 
 export function springScaleIn(el: Element, done: () => void) {
+  const delay = wallSeconds(ENTER_SETTLE_DELAY)
+
   gsap.set(el, { scale: 0.8, opacity: 0 })
   gsap.to(el, {
     scale: 1,
     opacity: 1,
     duration: 0.1,
-    delay: ENTER_SETTLE_DELAY,
+    delay,
     ease: 'back.out(1.7)',
     ...CLEAR_TRANSFORM,
     onComplete: done
