@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import PayoutCardFrame from './payout-card-frame.vue'
 
 type PayoutCardBonusProps = {
   level: number
-  label: string
   front: boolean
 }
 
-const { level, label, front } = defineProps<PayoutCardBonusProps>()
+const { level, front } = defineProps<PayoutCardBonusProps>()
+
+const { t } = useI18n()
 
 const TONES = ['orange', 'red', 'magenta']
 const FLAME_SIZES = [0.075, 0.064, 0.052]
@@ -49,7 +51,7 @@ const flame_style = computed(() => {
 <template>
   <payout-card-frame
     data-testid="payout-card-bonus"
-    :label="label"
+    :label="t('session-payout.bonus-card-label', { level: step })"
     :front="front"
     sparks
     :style="tone_vars"

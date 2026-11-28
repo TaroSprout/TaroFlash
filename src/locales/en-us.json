@@ -510,6 +510,8 @@
   "session-summary.close-button": "Close",
   "session-payout.passed-label": "correct",
   "session-payout.close-button": "Close",
+  "session-payout.paperclips-card-label": "Paperclips Earned: {amount}",
+  "session-payout.bonus-card-label": "Difficulty Bonus: level {level}",
   "session-payout.legend.again": "Nope!",
   "session-payout.legend.hard": "Tough",
   "session-payout.legend.good": "Good",

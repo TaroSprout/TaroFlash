@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
-import { useI18n } from 'vue-i18n'
 import PayoutCardBonus from './payout-card-bonus.vue'
 import PayoutCardPaperclips from './payout-card-paperclips.vue'
 import {
@@ -32,8 +31,6 @@ const DEAL_SFX = [
 const { awards, is_dealt } = defineProps<PayoutAwardStackProps>()
 
 defineExpose({ deal, cash, cancel, rise })
-
-const { t } = useI18n()
 
 const section = useTemplateRef<HTMLElement>('section')
 const cards = useTemplateRef<HTMLElement[]>('cards')
@@ -148,7 +145,6 @@ function rise() {
       <payout-card-paperclips
         v-if="award.key === 'base'"
         :amount="award.amount"
-        :label="t(award.label_key)"
         :front="front_index === index"
         class="origin-top"
         :style="restingStyle(index)"
@@ -156,7 +152,6 @@ function rise() {
       <payout-card-bonus
         v-else
         :level="award.amount"
-        :label="t(award.label_key)"
         :front="front_index === index"
         class="origin-top"
         :style="restingStyle(index)"
