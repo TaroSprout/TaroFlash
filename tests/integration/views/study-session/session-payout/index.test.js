@@ -281,19 +281,19 @@ describe('SessionPayout (index.vue)', () => {
       ])
     })
 
-    test('the front card advances with each arrive mark', async () => {
+    test('the front card advances with each card arrival', async () => {
       holdDeal()
       const wrapper = mountPayout({ earnings: EARNINGS })
       await flushPromises()
       expect(isFront(wrapper, 'base')).toBe('false')
       expect(isFront(wrapper, 'bonus')).toBe('false')
 
-      handles[0].resolveMark('arrive')
+      dealAward.mock.calls[0][2]()
       await flushPromises()
       expect(isFront(wrapper, 'base')).toBe('true')
       expect(isFront(wrapper, 'bonus')).toBe('false')
 
-      handles[1].resolveMark('arrive')
+      dealAward.mock.calls[1][2]()
       await flushPromises()
       expect(isFront(wrapper, 'base')).toBe('false')
       expect(isFront(wrapper, 'bonus')).toBe('true')
@@ -375,6 +375,7 @@ describe('SessionPayout (index.vue)', () => {
     test('runs a cash motion per card and no card is the front while cashing', async () => {
       vi.mocked(cashAward).mockImplementation(() => controlledHandle)
       const wrapper = mountPayout({ earnings: EARNINGS })
+      dealAward.mock.calls.forEach((call) => call[2]())
       await flushPromises()
       expect(isFront(wrapper, 'bonus')).toBe('true')
 

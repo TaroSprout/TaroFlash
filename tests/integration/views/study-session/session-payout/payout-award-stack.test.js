@@ -1,18 +1,76 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { defineComponent, h } from 'vue'
+import { flushPromises } from '@vue/test-utils'
 import { mountFactory } from '@tests/helpers/mount'
 import { testidEl } from '@tests/helpers/testid-el'
 import PayoutAwardStack from '@/views/study-session/session-payout/payout-award-stack.vue'
-import { lowerStack } from '@/utils/animations/payout-awards'
+
+const { motions, by_kind, motion_store, builders } = vi.hoisted(() => {
+  const motions = []
+  const by_kind = {}
+  const motion_store = { prefers_reduced_motion: false }
+
+  function fake(kind) {
+    return vi.fn((...args) => (el) => {
+      const handle = { kind, args, el, cancel: vi.fn() }
+      handle.done = new Promise((resolve) => {
+        handle.resolve = resolve
+      })
+      motions.push(handle)
+      ;(by_kind[kind] ??= []).push(handle)
+      return handle
+    })
+  }
+
+  const builders = {
+    dealAward: fake('deal'),
+    liftAward: fake('lift'),
+    swapAward: fake('swap'),
+    pushBackAward: fake('push'),
+    cashAward: fake('cash')
+  }
+
+  return { motions, by_kind, motion_store, builders }
+})
 
 vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
   ...(await importOriginal()),
-  lowerStack: vi.fn()
+  ...builders,
+  lowerStack: vi.fn(),
+  riseStack: vi.fn(() => ({ cancel: vi.fn() })),
+  placeAward: vi.fn(),
+  releaseAward: vi.fn()
 }))
 
-const BASE = { key: 'base', label_key: 'session-summary.earnings.heading', amount: 3 }
-const BONUS = { key: 'bonus', label_key: 'session-summary.earnings.bonus-label', amount: 2 }
+vi.mock('@/stores/motion', () => ({ useMotionStore: () => motion_store }))
+vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn() }))
 
-const mountStack = mountFactory(PayoutAwardStack, {
+import { lowerStack, placeAward, releaseAward } from '@/utils/animations/payout-awards'
+
+const BASE = { key: 'base', amount: 3 }
+const BONUS = { key: 'bonus', amount: 2 }
+
+let exposed
+
+const Host = defineComponent({
+  props: { awards: Array, is_dealt: Boolean },
+  setup(props) {
+    return () =>
+      h(PayoutAwardStack, {
+        awards: props.awards,
+        is_dealt: props.is_dealt,
+        ref: (instance) => {
+          exposed = instance
+        }
+      })
+  }
+})
+
+function stack() {
+  return exposed
+}
+
+const mountStack = mountFactory(Host, {
   awards: [BASE, BONUS],
   is_dealt: false
 })
@@ -23,9 +81,66 @@ function isFront(wrapper, key) {
   return testidEl(wrapper, CARD_TESTID[key]).attributes('data-front')
 }
 
+const THREE = [BASE, BONUS, { key: 'extra', amount: 3 }]
+const KEYS = ['base', 'bonus', 'extra']
+
+const AWARD_TESTID = Object.fromEntries(KEYS.map((key) => [key, `session-payout__award-${key}`]))
+
+function card(wrapper, key) {
+  return testidEl(wrapper, AWARD_TESTID[key])
+}
+
+function zIndex(wrapper, key) {
+  return card(wrapper, key).element.style.zIndex
+}
+
+function frontOf(wrapper, key) {
+  const inner = key === 'base' ? 'payout-card-paperclips' : 'payout-card-bonus'
+
+  return testidEl(card(wrapper, key), inner).attributes('data-front')
+}
+
+function frontKey(wrapper) {
+  return KEYS.find((key) => frontOf(wrapper, key) === 'true')
+}
+
+function zOrder(wrapper) {
+  return [...KEYS].sort((a, b) => Number(zIndex(wrapper, b)) - Number(zIndex(wrapper, a)))
+}
+
+function ofKind(kind) {
+  return by_kind[kind] ?? []
+}
+
+function depthsByKey(wrapper, kind) {
+  return Object.fromEntries(
+    ofKind(kind).map((motion) => [
+      KEYS.find((key) => card(wrapper, key).element === motion.el),
+      motion.args[1]
+    ])
+  )
+}
+
+async function settleAll(kind) {
+  ofKind(kind).forEach((motion) => motion.resolve())
+  await flushPromises()
+}
+
+async function tapAndLand(wrapper, key) {
+  await card(wrapper, key).trigger('click')
+  await settleAll('lift')
+  await settleAll('swap')
+}
+
 describe('payout-award-stack', () => {
   beforeEach(() => {
+    motions.length = 0
+    Object.keys(by_kind).forEach((kind) => delete by_kind[kind])
+    motion_store.prefers_reduced_motion = false
+    Object.values(builders).forEach((builder) => builder.mockClear())
     lowerStack.mockReset()
+    placeAward.mockClear()
+    releaseAward.mockClear()
   })
 
   describe('rendering', () => {
@@ -79,11 +194,14 @@ describe('payout-award-stack', () => {
       expect(wrapper.find('[data-testid="session-payout__award-bonus"]').exists()).toBe(true)
     })
 
-    test('stacks cards in award order via z-index', () => {
-      const wrapper = mountStack()
+    test('an undealt card sits at z-index 0; a dealt stack is layered front to back', () => {
+      const undealt = mountStack()
+      const dealt = mountStack({ is_dealt: true })
 
-      expect(testidEl(wrapper, 'session-payout__award-base').element.style.zIndex).toBe('0')
-      expect(testidEl(wrapper, 'session-payout__award-bonus').element.style.zIndex).toBe('1')
+      expect(zIndex(undealt, 'base')).toBe('0')
+      expect(zIndex(undealt, 'bonus')).toBe('0')
+      expect(zIndex(dealt, 'base')).toBe('1')
+      expect(zIndex(dealt, 'bonus')).toBe('2')
     })
 
     test('before the deal the front-most card is none; once dealt it is the last', () => {
@@ -108,6 +226,339 @@ describe('payout-award-stack', () => {
       mountStack({ is_dealt: true })
 
       expect(lowerStack).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('tapping a card', () => {
+    test('every card is a button', () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      KEYS.forEach((key) => expect(card(wrapper, key).element.tagName).toBe('BUTTON'))
+    })
+
+    test('the front card is the last award and the stack is layered from it', () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      expect(frontKey(wrapper)).toBe('extra')
+      expect(zOrder(wrapper)).toEqual(['extra', 'bonus', 'base'])
+      expect(zIndex(wrapper, 'extra')).toBe('3')
+      expect(zIndex(wrapper, 'base')).toBe('1')
+    })
+
+    test('a buried card lifts first and the order waits for the lift to finish', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'base').trigger('click')
+
+      expect(ofKind('lift')).toHaveLength(1)
+      expect(ofKind('lift')[0].el).toBe(card(wrapper, 'base').element)
+      expect(frontKey(wrapper)).toBe('extra')
+      expect(ofKind('swap')).toHaveLength(0)
+    })
+
+    test('after the lift the tapped card is front and the rest keep their order', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'base').trigger('click')
+      await settleAll('lift')
+
+      expect(frontKey(wrapper)).toBe('base')
+      expect(zOrder(wrapper)).toEqual(['base', 'extra', 'bonus'])
+      expect(zIndex(wrapper, 'base')).toBe('3')
+    })
+
+    test('every card is settled into its new depth, then released when the settle ends', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'base').trigger('click')
+      await settleAll('lift')
+
+      expect(ofKind('swap').map((motion) => motion.el)).toEqual(
+        ['base', 'extra', 'bonus'].map((key) => card(wrapper, key).element)
+      )
+      expect(releaseAward).not.toHaveBeenCalled()
+
+      await settleAll('swap')
+
+      expect(releaseAward).toHaveBeenCalledTimes(3)
+    })
+
+    test('tapping the front card does nothing', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'extra').trigger('click')
+      await flushPromises()
+
+      expect(motions).toHaveLength(0)
+      expect(frontKey(wrapper)).toBe('extra')
+    })
+
+    test('taps are ignored while a lift is in flight', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'bonus').trigger('click')
+
+      expect(ofKind('lift')).toHaveLength(1)
+    })
+
+    test('taps are ignored while the rest are settling', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'base').trigger('click')
+      await settleAll('lift')
+      await card(wrapper, 'bonus').trigger('click')
+
+      expect(ofKind('lift')).toHaveLength(1)
+      expect(frontKey(wrapper)).toBe('base')
+    })
+
+    test('taps work again once the settle finishes', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await tapAndLand(wrapper, 'base')
+      await tapAndLand(wrapper, 'bonus')
+
+      expect(frontKey(wrapper)).toBe('bonus')
+      expect(zOrder(wrapper)).toEqual(['bonus', 'base', 'extra'])
+    })
+
+    test('an undealt card is disabled and ignores taps', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: false })
+
+      expect(card(wrapper, 'base').attributes('disabled')).toBeDefined()
+
+      await card(wrapper, 'base').trigger('click')
+
+      expect(motions).toHaveLength(0)
+    })
+
+    test('a dealt card is not disabled', () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      KEYS.forEach((key) => expect(card(wrapper, key).attributes('disabled')).toBeUndefined())
+    })
+
+    test('the button has no label of its own; its name comes from the card inside', () => {
+      const wrapper = mountStack({ is_dealt: true })
+
+      expect(card(wrapper, 'base').attributes('aria-label')).toBeUndefined()
+      expect(card(wrapper, 'bonus').attributes('aria-label')).toBeUndefined()
+      expect(card(wrapper, 'base').find('[role="img"]').attributes('aria-label')).toBe(
+        'Paperclips Earned: 3'
+      )
+      expect(card(wrapper, 'bonus').find('[role="img"]').attributes('aria-label')).toBe(
+        'Difficulty Bonus: level 2'
+      )
+    })
+  })
+
+  describe('reduced motion', () => {
+    beforeEach(() => {
+      motion_store.prefers_reduced_motion = true
+    })
+
+    test('a tap reorders at once with no lift or settle', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'base').trigger('click')
+
+      expect(builders.liftAward).not.toHaveBeenCalled()
+      expect(builders.swapAward).not.toHaveBeenCalled()
+      expect(frontKey(wrapper)).toBe('base')
+      expect(zOrder(wrapper)).toEqual(['base', 'extra', 'bonus'])
+    })
+
+    test('every card is placed instantly and released', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'base').trigger('click')
+
+      expect(placeAward).toHaveBeenCalledTimes(3)
+      expect(releaseAward).toHaveBeenCalledTimes(3)
+    })
+
+    test('the stack is never busy, so the next tap lands straight away', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'bonus').trigger('click')
+
+      expect(frontKey(wrapper)).toBe('bonus')
+    })
+  })
+
+  describe('dealing', () => {
+    function arrive(index) {
+      ofKind('deal')[index].args[2]()
+    }
+
+    test('every card gets a deal motion and none is front before the first arrival', () => {
+      const wrapper = mountStack({ awards: THREE })
+
+      stack().deal()
+
+      expect(ofKind('deal')).toHaveLength(3)
+      expect(frontKey(wrapper)).toBeUndefined()
+    })
+
+    test('each arrival takes the front as the order builds', async () => {
+      const wrapper = mountStack({ awards: THREE })
+      stack().deal()
+
+      arrive(0)
+      await flushPromises()
+      expect(frontKey(wrapper)).toBe('base')
+
+      arrive(1)
+      await flushPromises()
+      expect(frontKey(wrapper)).toBe('bonus')
+
+      arrive(2)
+      await flushPromises()
+      expect(frontKey(wrapper)).toBe('extra')
+      expect(zOrder(wrapper)).toEqual(['extra', 'bonus', 'base'])
+    })
+
+    test('each arrival pushes the cards already dealt back, never the arriving one', () => {
+      const wrapper = mountStack({ awards: THREE })
+      stack().deal()
+
+      arrive(0)
+      expect(ofKind('push')).toHaveLength(0)
+
+      arrive(1)
+      expect(ofKind('push').map((motion) => motion.el)).toEqual([card(wrapper, 'base').element])
+
+      arrive(2)
+      expect(ofKind('push')).toHaveLength(3)
+    })
+
+    test('the stack is released once the deal and its pushes finish', async () => {
+      mountStack({ awards: THREE })
+      const dealt = stack().deal()
+
+      arrive(0)
+      arrive(1)
+      arrive(2)
+      await settleAll('deal')
+      await settleAll('push')
+      await dealt
+
+      expect(releaseAward).toHaveBeenCalledTimes(3)
+    })
+
+    test('a stack cashed mid-deal is not released afterwards', async () => {
+      mountStack({ awards: THREE })
+      const dealt = stack().deal()
+      stack().cash()
+
+      await settleAll('deal')
+      await settleAll('cash')
+      await dealt
+
+      expect(releaseAward).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('cashing out', () => {
+    test('no card is front while cashing', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      stack().cash()
+      await flushPromises()
+
+      expect(frontKey(wrapper)).toBeUndefined()
+    })
+
+    test('cards are placed at their depths and drop staggered by depth after a tap', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+      await tapAndLand(wrapper, 'base')
+      placeAward.mockClear()
+
+      stack().cash()
+
+      expect(placeAward).toHaveBeenCalledTimes(3)
+      expect(depthsByKey(wrapper, 'cash')).toEqual({ base: 0, extra: 1, bonus: 2 })
+    })
+
+    test('with no tap the front card drops first and the first-dealt last', () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      stack().cash()
+
+      expect(depthsByKey(wrapper, 'cash')).toEqual({ extra: 0, bonus: 1, base: 2 })
+    })
+
+    test('undealt cards are completed into the order in front, as later arrivals would be', () => {
+      const wrapper = mountStack({ awards: THREE })
+      stack().deal()
+      ofKind('deal')[0].args[2]()
+
+      stack().cash()
+
+      expect(depthsByKey(wrapper, 'cash')).toEqual({ extra: 0, bonus: 1, base: 2 })
+    })
+
+    test('taps are ignored while cashing', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      stack().cash()
+      await card(wrapper, 'base').trigger('click')
+
+      expect(builders.liftAward).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('cancel', () => {
+    test('cancels the running motions', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+      await card(wrapper, 'base').trigger('click')
+
+      stack().cancel()
+
+      expect(ofKind('lift')[0].cancel).toHaveBeenCalled()
+    })
+
+    test('a lift finishing after cancel does not reorder or settle', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+      await card(wrapper, 'base').trigger('click')
+
+      stack().cancel()
+      await settleAll('lift')
+
+      expect(frontKey(wrapper)).toBe('extra')
+      expect(ofKind('swap')).toHaveLength(0)
+    })
+
+    test('a settle finishing after cancel does not release', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+      await card(wrapper, 'base').trigger('click')
+      await settleAll('lift')
+
+      stack().cancel()
+      await settleAll('swap')
+
+      expect(releaseAward).not.toHaveBeenCalled()
+    })
+
+    test('cancelling frees the stack so the next tap lifts', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+      await card(wrapper, 'base').trigger('click')
+
+      stack().cancel()
+      await card(wrapper, 'bonus').trigger('click')
+
+      expect(ofKind('lift')).toHaveLength(2)
+    })
+
+    test('unmounting cancels running motions', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+      await card(wrapper, 'base').trigger('click')
+
+      wrapper.unmount()
+
+      expect(ofKind('lift')[0].cancel).toHaveBeenCalled()
     })
   })
 })
