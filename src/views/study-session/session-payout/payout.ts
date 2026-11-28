@@ -10,7 +10,6 @@ export type RatingSegment = {
 
 export type PayoutAward = {
   key: 'base' | 'bonus'
-  label_key: string
   amount: number
 }
 
@@ -36,8 +35,8 @@ export function buildAwards(earnings: StudyEarnings | null): PayoutAward[] {
   if (!earnings) return []
 
   const awards: PayoutAward[] = [
-    { key: 'base', label_key: 'session-summary.earnings.heading', amount: earnings.base },
-    { key: 'bonus', label_key: 'session-summary.earnings.bonus-label', amount: earnings.bonus }
+    { key: 'base', amount: earnings.base },
+    { key: 'bonus', amount: earnings.bonus }
   ]
 
   return awards.filter((award) => award.amount > 0)
