@@ -60,7 +60,7 @@ providePrimedGrade(primed_grade)
 
 const summary_seen = ref(false)
 
-const { phase, current_page, nav_mode, title, chrome_hidden } = useSessionPage({
+const { phase, current_page, header_page, nav_mode, title, chrome_hidden } = useSessionPage({
   state,
   active_page,
   summary_stage,
@@ -192,7 +192,7 @@ function onToggleSummarySelecting() {
         :inert="chrome_hidden"
         :title="title"
         :nav_mode="nav_mode"
-        :current_page="current_page"
+        :current_page="header_page"
         :can_edit="can_edit"
         :show_summary_select_button="show_summary_select_button"
         :is_selecting="summary_selection.is_selecting.value"

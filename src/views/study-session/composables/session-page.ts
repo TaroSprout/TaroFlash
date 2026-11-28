@@ -51,14 +51,22 @@ export function useSessionPage({
     return summary_stage.value
   })
 
-  const nav_mode = computed<'close' | 'stop' | 'back'>(() => {
+  const chrome_hidden = computed(() => current_page.value === 'payout')
+
+  const header_page = computed<SessionPageName>((held) =>
+    chrome_hidden.value && held ? held : current_page.value
+  )
+
+  const nav_mode = computed<'close' | 'stop' | 'back'>((held) => {
+    if (chrome_hidden.value && held) return held
     if (['settings', 'stats', 'summary-category'].includes(current_page.value)) return 'back'
     if (phase.value === 'summary' || is_cover.value) return 'close'
 
     return 'stop'
   })
 
-  const title = computed(() => {
+  const title = computed<string>((held) => {
+    if (chrome_hidden.value && held !== undefined) return held
     if (active_page.value === 'settings') return t('study-session.settings.title')
     if (summary_category.value) {
       return t(`session-summary.category.${summary_category.value}-title`)
@@ -69,9 +77,7 @@ export function useSessionPage({
       : t('study-session.multiple-decks-title')
   })
 
-  const chrome_hidden = computed(() => current_page.value === 'payout')
-
-  return { phase, current_page, nav_mode, title, chrome_hidden }
+  return { phase, current_page, header_page, nav_mode, title, chrome_hidden }
 }
 
 export function useSessionToolbar({
