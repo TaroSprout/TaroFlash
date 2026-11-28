@@ -27,8 +27,10 @@ export function useReviewLedger({ cards, results, onChange }: ReviewLedgerDeps) 
       if (outcome === 'saved') _confirmSave(card_id)
       else _failSave(card_id)
     })
+
     _in_flight.add(promise)
     void promise.finally(() => _in_flight.delete(promise))
+
     return promise
   }
 
@@ -36,6 +38,7 @@ export function useReviewLedger({ cards, results, onChange }: ReviewLedgerDeps) 
     let timer: ReturnType<typeof setTimeout>
     const timed_out = new Promise((resolve) => (timer = setTimeout(resolve, timeout)))
     const all_settled = Promise.allSettled(_in_flight)
+
     return Promise.race([all_settled, timed_out]).finally(() => clearTimeout(timer))
   }
 
@@ -71,6 +74,7 @@ export function useReviewLedger({ cards, results, onChange }: ReviewLedgerDeps) 
     const saved_cards = cards.value.filter((c) => c.state === 'saved')
     const saved_card_ids = saved_cards.map((c) => c.id)
     const saved_ids = new Set(saved_card_ids)
+
     return results.value.filter((r) => saved_ids.has(r.card_id))
   }
 

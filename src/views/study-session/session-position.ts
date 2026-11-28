@@ -57,10 +57,12 @@ export function composePosition(
 
   if (state === 'studying') {
     const live = liveStudyOverlay(overlay, active_card_id)
+
     return { phase: 'study', stage: 'studying', overlay: live }
   }
 
   const settings = overlay?.kind === 'settings' ? { kind: 'settings' as const } : null
+
   return { phase: 'study', stage: state, overlay: settings }
 }
 
