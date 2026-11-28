@@ -25,6 +25,7 @@ function mountFlow(count = 2) {
     deal: vi.fn(() => Promise.resolve()),
     cash: vi.fn(() => Promise.resolve()),
     cancel: vi.fn(),
+    onDealt: vi.fn(),
     onFinished: vi.fn()
   }
   app = mountComposable(() => {
@@ -48,7 +49,6 @@ describe('usePayoutFlow', () => {
 
       expect(flow.stage.value).toBe('deal')
       expect(flow.is_dealt.value).toBe(false)
-      expect(flow.is_cashing.value).toBe(false)
     })
 
     test('enters on rest when there are zero awards', () => {
@@ -75,12 +75,14 @@ describe('usePayoutFlow', () => {
       const started = flow.start()
       expect(hooks.deal).toHaveBeenCalledTimes(1)
       expect(flow.stage.value).toBe('deal')
+      expect(hooks.onDealt).not.toHaveBeenCalled()
 
       dealing.resolve()
       await started
 
       expect(flow.stage.value).toBe('rest')
       expect(flow.is_dealt.value).toBe(true)
+      expect(hooks.onDealt).toHaveBeenCalledTimes(1)
     })
 
     test('does not deal when it entered on rest', async () => {
@@ -89,6 +91,7 @@ describe('usePayoutFlow', () => {
       await flow.start()
 
       expect(hooks.deal).not.toHaveBeenCalled()
+      expect(hooks.onDealt).not.toHaveBeenCalled()
       expect(flow.stage.value).toBe('rest')
     })
 
@@ -113,6 +116,7 @@ describe('usePayoutFlow', () => {
       await cashing
 
       expect(flow.stage.value).toBe('cash')
+      expect(hooks.onDealt).not.toHaveBeenCalled()
     })
   })
 
@@ -124,7 +128,6 @@ describe('usePayoutFlow', () => {
       const cashing = flow.cashOut()
       expect(hooks.cancel).toHaveBeenCalledTimes(1)
       expect(flow.stage.value).toBe('cash')
-      expect(flow.is_cashing.value).toBe(true)
       expect(flow.is_dealt.value).toBe(true)
       expect(hooks.onFinished).not.toHaveBeenCalled()
 

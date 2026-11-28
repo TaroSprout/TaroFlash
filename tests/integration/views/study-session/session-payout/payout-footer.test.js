@@ -1,11 +1,10 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mountFactory } from '@tests/helpers/mount'
 import PayoutFooter from '@/views/study-session/session-payout/payout-footer.vue'
-import { hideFooter, revealFooter } from '@/utils/animations/payout-awards'
+import { hideFooter } from '@/utils/animations/payout-awards'
 
 vi.mock('@/utils/animations/payout-awards', () => ({
-  hideFooter: vi.fn(),
-  revealFooter: vi.fn()
+  hideFooter: vi.fn()
 }))
 
 vi.mock('vue-i18n', async (importOriginal) => {
@@ -103,10 +102,9 @@ describe('payout-footer without awards', () => {
   })
 })
 
-describe('payout-footer reveal', () => {
+describe('payout-footer hide', () => {
   beforeEach(() => {
     hideFooter.mockReset()
-    revealFooter.mockReset().mockReturnValue({ cancel: vi.fn() })
   })
 
   test('hides the footer on mount while the stack is not dealt', () => {
@@ -121,29 +119,5 @@ describe('payout-footer reveal', () => {
     mountFooter({ is_dealt: true })
 
     expect(hideFooter).not.toHaveBeenCalled()
-    expect(revealFooter).not.toHaveBeenCalled()
-  })
-
-  test('reveals the footer once is_dealt becomes true', async () => {
-    const wrapper = mountFooter({ is_dealt: false })
-    expect(revealFooter).not.toHaveBeenCalled()
-
-    await wrapper.setProps({ is_dealt: true })
-
-    expect(revealFooter).toHaveBeenCalledTimes(1)
-    expect(revealFooter).toHaveBeenCalledWith(
-      wrapper.find('[data-testid="session-payout__footer"]').element
-    )
-  })
-
-  test('cancels a running reveal when unmounted', async () => {
-    const cancel = vi.fn()
-    revealFooter.mockReturnValue({ cancel })
-    const wrapper = mountFooter({ is_dealt: false })
-    await wrapper.setProps({ is_dealt: true })
-
-    wrapper.unmount()
-
-    expect(cancel).toHaveBeenCalledTimes(1)
   })
 })

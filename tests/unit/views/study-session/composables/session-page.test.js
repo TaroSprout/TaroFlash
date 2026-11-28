@@ -200,13 +200,16 @@ describe('useSessionToolbar', () => {
     await nextTick()
     expect(toolbar_variant.value).toBe('edit')
 
+    sources.editing.value = false
     sources.current_page.value = 'payout'
 
     expect(toolbar_variant.value).toBe('edit')
   })
 
   test('the payout page resolves rating when no earlier variant was held', () => {
-    expect(toolbarOf({ current_page: ref('payout') }).toolbar_variant.value).toBe('rating')
+    const { toolbar_variant } = toolbarOf({ current_page: ref('payout'), editing: ref(true) })
+
+    expect(toolbar_variant.value).toBe('rating')
   })
 
   test('studying while editing resolves the edit variant', () => {
