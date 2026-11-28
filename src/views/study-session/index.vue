@@ -59,6 +59,7 @@ const primed_grade = ref<Grade | null>(null)
 providePrimedGrade(primed_grade)
 
 const summary_seen = ref(false)
+const stats_open = ref(false)
 
 const phase = computed<'studying' | 'summary'>(() =>
   state.value === 'summary' ? 'summary' : 'studying'
@@ -73,6 +74,7 @@ const current_page = computed<'settings' | 'studying' | 'summary' | 'summary-cat
 
 const nav_mode = computed<'close' | 'stop' | 'back'>(() => {
   if (current_page.value === 'settings' || current_page.value === 'summary-category') return 'back'
+  if (current_page.value === 'summary' && stats_open.value) return 'back'
   if (phase.value === 'summary' || is_cover.value) return 'close'
 
   return 'stop'
@@ -113,6 +115,7 @@ const toolbar_variant = computed<
   | 'bulk'
   | 'category-close'
   | 'summary-close'
+  | 'payout'
 >(() => {
   if (current_page.value === 'settings') return 'settings-reset'
 
@@ -121,7 +124,7 @@ const toolbar_variant = computed<
     return show_summary_bulk_bar.value ? 'bulk' : 'category-close'
   }
 
-  if (current_page.value === 'summary') return 'summary-close'
+  if (current_page.value === 'summary') return stats_open.value ? 'summary-close' : 'payout'
 
   return editing.value ? 'edit' : 'rating'
 })
@@ -189,6 +192,11 @@ function onHeaderStop() {
     return
   }
 
+  if (current_page.value === 'summary' && stats_open.value) {
+    stats_open.value = false
+    return
+  }
+
   leaveSession()
 }
 
@@ -199,23 +207,10 @@ function onHeaderStop() {
  * stats list; elsewhere it leaves the session as usual.
  */
 function onRequestClose() {
-  if (active_page.value === 'settings') {
-    if (is_cover.value) onClosed()
-    else closeSettings()
-    return
-  }
+  const dismiss_cover = active_page.value === 'settings' && is_cover.value
 
-  if (summary_editing_card.value) {
-    stopSummaryEdit()
-    return
-  }
-
-  if (summary_category.value) {
-    closeSummaryCategory()
-    return
-  }
-
-  leaveSession()
+  if (dismiss_cover) onClosed()
+  else onHeaderStop()
 }
 
 /**
@@ -289,7 +284,10 @@ function onToggleSummarySelecting() {
             class="absolute inset-0 z-10"
             :results="results"
             :earnings="session_earnings"
+            :stats_open="stats_open"
             @open-category="openSummaryCategory"
+            @open-stats="stats_open = true"
+            @close="onClosed"
           />
         </dialog-card-pager>
       </div>

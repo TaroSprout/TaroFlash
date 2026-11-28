@@ -15,6 +15,7 @@ type SessionToolbarProps = {
     | 'bulk'
     | 'category-close'
     | 'summary-close'
+    | 'payout'
   prefs_are_default: boolean
 }
 
@@ -82,7 +83,7 @@ const { t } = useI18n()
         {{ t('session-summary.close-button') }}
       </ui-button>
       <ui-button
-        v-else
+        v-else-if="variant === 'summary-close'"
         key="summary-close"
         neutral
         data-testid="session-summary__close"
