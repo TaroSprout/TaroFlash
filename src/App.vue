@@ -13,6 +13,7 @@ import { onMounted, onBeforeUnmount, defineAsyncComponent, watch } from 'vue'
 import logger from '@/utils/logger'
 import { useThemeStore } from '@/stores/theme'
 import { useMemberStore } from '@/stores/member'
+import { useQueryErrorNotice } from '@/composables/query-error-notice'
 import { useRewardStore } from '@/stores/rewards'
 import { withMemberPreferencesDefaults } from '@/utils/member/preferences'
 
@@ -21,25 +22,17 @@ const session = useSessionStore()
 const theme = useThemeStore()
 const member = useMemberStore()
 useRewardStore()
+useQueryErrorNotice(() => member.error, 'member.load-error', {
+  subMessage: 'member.load-error-sub',
+  variant: 'panel',
+  closable: false,
+  actions: [{ label: 'notice.refresh-label', onClick: () => location.reload() }]
+})
 
 // `false` in a production build, so the dynamic import below is dead code Rollup drops from the bundle.
 const PerfOverlay = import.meta.env.DEV
   ? defineAsyncComponent(() => import('@/components/dev').then((module) => module.PerfOverlay))
   : null
-
-watch(
-  () => member.error,
-  (err) => {
-    if (!err) return
-
-    notice.error('member.load-error', {
-      subMessage: 'member.load-error-sub',
-      variant: 'panel',
-      closable: false,
-      actions: [{ label: 'notice.refresh-label', onClick: () => location.reload() }]
-    })
-  }
-)
 
 watch(
   () => member.profile_missing,
