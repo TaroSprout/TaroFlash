@@ -9,7 +9,7 @@ import {
   type MaybeRefOrGetter
 } from 'vue'
 import { emitSfx } from '@/sfx/bus'
-import { useNoticeStore } from '@/stores/notice-store'
+import { useQueryErrorNotice } from '@/composables/query-error-notice'
 import { useLessonQuery, useLessonAudioUrlQuery } from '@/api/lessons'
 import { useMemberCardIndexQuery } from '@/api/cards'
 import { useMemberDecksQuery } from '@/api/decks'
@@ -69,9 +69,8 @@ function sameMatches(prev: Map<number, CardMatch>, next: Map<number, CardMatch>)
  * Binds the audio element by name — the host template must declare `ref="audio"`.
  */
 export function useLessonReader(id: MaybeRefOrGetter<number>) {
-  const notice = useNoticeStore()
-
   const { data: lesson, error, refetch } = useLessonQuery(id)
+  useQueryErrorNotice(error, 'lesson-reader.load-error')
 
   // The sentences, built straight from the stored rows. Held in a shallowRef that
   // only takes a refetch which changed something, so polling a lesson still being
@@ -256,10 +255,6 @@ export function useLessonReader(id: MaybeRefOrGetter<number>) {
   )
 
   watch(player.playback_rate, (rate) => (saved_playback_rate.value = rate))
-
-  watch(error, (err) => {
-    if (err) notice.error('lesson-reader.load-error')
-  })
 
   return {
     lesson,
