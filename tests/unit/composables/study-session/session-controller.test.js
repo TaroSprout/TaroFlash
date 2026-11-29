@@ -476,7 +476,11 @@ describe('session-controller', () => {
 
       expect(controller.session_earnings.value).toBeNull()
 
-      const earnings = { pass_clips: 2, close_calls: 1, hot_streaks: 0, balance: 10, settled: true }
+      const earnings = {
+        awards: { 'study.pass_clip': 2, 'study.close_call': 1, 'study.hot_streak': 0 },
+        balance: 10,
+        settled: true
+      }
       studyRewards.earnings.value = earnings
       await nextTick()
 

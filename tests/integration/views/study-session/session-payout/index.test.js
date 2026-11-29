@@ -63,9 +63,17 @@ const mountPayout = mountFactory(
   { global: { provide: { [dialogCardViewportKey]: { value: 'desktop' } } } }
 )
 
-const EARNINGS = { pass_clips: 2, close_calls: 2, hot_streaks: 1, balance: 50, settled: true }
-const NO_EARNINGS = { pass_clips: 0, close_calls: 0, hot_streaks: 0, balance: 50, settled: true }
-const ONE_KIND = { ...NO_EARNINGS, pass_clips: 2 }
+const EARNINGS = {
+  awards: { 'study.pass_clip': 2, 'study.close_call': 2, 'study.hot_streak': 1 },
+  balance: 50,
+  settled: true
+}
+const NO_EARNINGS = {
+  awards: { 'study.pass_clip': 0, 'study.close_call': 0, 'study.hot_streak': 0 },
+  balance: 50,
+  settled: true
+}
+const ONE_KIND = { ...NO_EARNINGS, awards: { ...NO_EARNINGS.awards, 'study.pass_clip': 2 } }
 
 let handles
 let revealMotion
@@ -196,7 +204,12 @@ describe('SessionPayout (index.vue)', () => {
   })
 
   test('shows only the card for the one kind earned, with its count', () => {
-    const wrapper = mountPayout({ earnings: { ...NO_EARNINGS, close_calls: 3 } })
+    const wrapper = mountPayout({
+      earnings: {
+        ...NO_EARNINGS,
+        awards: { ...NO_EARNINGS.awards, 'study.close_call': 3 }
+      }
+    })
 
     expect(awardKeys(wrapper)).toEqual(['study.close_call'])
     expect(testidEl(wrapper, 'session-payout__award-card').attributes('aria-label')).toBe(
@@ -206,7 +219,12 @@ describe('SessionPayout (index.vue)', () => {
   })
 
   test('shows no card for a kind that was not earned', () => {
-    const wrapper = mountPayout({ earnings: { ...EARNINGS, close_calls: 0 } })
+    const wrapper = mountPayout({
+      earnings: {
+        ...EARNINGS,
+        awards: { ...EARNINGS.awards, 'study.close_call': 0 }
+      }
+    })
 
     expect(awardKeys(wrapper)).toEqual(['study.pass_clip', 'study.hot_streak'])
   })

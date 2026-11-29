@@ -1,8 +1,7 @@
 import { Rating } from 'ts-fsrs'
 import type { CardReviewResult } from '@type/study-session'
-import type { StudyEarnings } from '@/views/study-session/composables/use-study-rewards'
 import type { SfxRole } from '@/sfx/roles'
-import { closeCall, hotStreak, passClip, type RewardKey } from '@shared/rewards'
+import { closeCall, hotStreak, passClip, REWARDS, type RewardKey } from '@shared/rewards'
 
 export type RatingSegment = {
   key: 'again' | 'hard' | 'good' | 'easy'
@@ -13,6 +12,12 @@ export type RatingSegment = {
 export type PayoutAward = {
   key: RewardKey
   amount: number
+}
+
+export type PayoutEarnings = {
+  awards: Record<RewardKey, number>
+  balance: number
+  settled: boolean
 }
 
 const SEGMENTS = [
@@ -47,14 +52,13 @@ export function ratingSegments(results: CardReviewResult[]): RatingSegment[] {
   }))
 }
 
-export function buildAwards(earnings: StudyEarnings | null): PayoutAward[] {
+export function buildAwards(earnings: PayoutEarnings | null): PayoutAward[] {
   if (!earnings) return []
 
-  const awards: PayoutAward[] = [
-    { key: passClip.key, amount: earnings.pass_clips },
-    { key: closeCall.key, amount: earnings.close_calls },
-    { key: hotStreak.key, amount: earnings.hot_streaks }
-  ]
+  const awards: PayoutAward[] = REWARDS.map((reward) => ({
+    key: reward.key,
+    amount: earnings.awards[reward.key]
+  }))
 
   return awards.filter((award) => award.amount > 0)
 }
@@ -67,15 +71,15 @@ export function totalEarned(awards: PayoutAward[]) {
   return awards.reduce((sum, award) => sum + award.amount, 0)
 }
 
-export function balanceAfter(earnings: StudyEarnings | null) {
+export function balanceAfter(earnings: PayoutEarnings | null) {
   return earnings?.balance ?? 0
 }
 
-export function balanceSettled(earnings: StudyEarnings | null) {
+export function balanceSettled(earnings: PayoutEarnings | null) {
   return earnings?.settled ?? false
 }
 
-export function balanceBefore(earnings: StudyEarnings | null, awards: PayoutAward[]) {
+export function balanceBefore(earnings: PayoutEarnings | null, awards: PayoutAward[]) {
   return Math.max(0, balanceAfter(earnings) - totalEarned(awards))
 }
 

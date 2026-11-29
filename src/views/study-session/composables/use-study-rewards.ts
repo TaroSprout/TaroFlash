@@ -11,14 +11,7 @@ import { useCapabilities } from '@/api/capabilities'
 import { useRewardStore } from '@/stores/rewards'
 import { heldAwardsOf, type AwardEffect } from '../session-rewards'
 import type { SessionRecord } from '../session-record'
-
-export type StudyEarnings = {
-  pass_clips: number
-  close_calls: number
-  hot_streaks: number
-  balance: number
-  settled: boolean
-}
+import type { PayoutEarnings } from '../session-payout/payout'
 
 type AwardMoment = [Reward<RewardKey>, ...(string | number)[]]
 
@@ -30,7 +23,7 @@ export function useStudyRewards({ record }: StudyRewardsOptions) {
   const rewards = useRewardStore()
   const { isLive } = useCapabilities()
 
-  const earnings = computed<StudyEarnings | null>(() => {
+  const earnings = computed<PayoutEarnings | null>(() => {
     const balance = rewards.balance
 
     if (balance === undefined) return null
@@ -39,9 +32,11 @@ export function useStudyRewards({ record }: StudyRewardsOptions) {
     const awards = current ? heldAwardsOf(current) : undefined
 
     return {
-      pass_clips: awards?.pass_clips.length ?? 0,
-      close_calls: awards?.close_calls ?? 0,
-      hot_streaks: awards?.hot_streak ? 1 : 0,
+      awards: {
+        [passClip.key]: awards?.pass_clips.length ?? 0,
+        [closeCall.key]: awards?.close_calls ?? 0,
+        [hotStreak.key]: awards?.hot_streak ? 1 : 0
+      },
       balance,
       settled: rewards.settled
     }

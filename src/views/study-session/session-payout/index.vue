@@ -12,16 +12,16 @@ import {
   buildAwards,
   ratingSegments,
   dealSfx,
-  totalEarned
+  totalEarned,
+  type PayoutEarnings
 } from './payout'
 import { useDeckResolution } from '@/views/study-session/deck-resolution'
 import { useCapabilities } from '@/api/capabilities'
 import type { CardReviewResult } from '@type/study-session'
-import type { StudyEarnings } from '@/views/study-session/composables/use-study-rewards'
 
 type SessionPayoutProps = {
   results: CardReviewResult[]
-  earnings: StudyEarnings | null
+  earnings: PayoutEarnings | null
 }
 
 const { results, earnings } = defineProps<SessionPayoutProps>()

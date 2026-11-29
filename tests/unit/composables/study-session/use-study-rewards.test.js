@@ -43,7 +43,11 @@ function makeRecord({ entries = [], ...overrides } = {}) {
   }
 }
 
-const ZERO = { pass_clips: 0, close_calls: 0, hot_streaks: 0, balance: 10, settled: true }
+const ZERO = {
+  awards: { 'study.pass_clip': 0, 'study.close_call': 0, 'study.hot_streak': 0 },
+  balance: 10,
+  settled: true
+}
 
 describe('useStudyRewards', () => {
   let award
@@ -155,9 +159,7 @@ describe('useStudyRewards', () => {
       record.value = makeRecord({ entries })
 
       expect(rewards.earnings.value).toEqual({
-        pass_clips: 3,
-        close_calls: 1,
-        hot_streaks: 1,
+        awards: { 'study.pass_clip': 3, 'study.close_call': 1, 'study.hot_streak': 1 },
         balance: 10,
         settled: true
       })
@@ -173,7 +175,9 @@ describe('useStudyRewards', () => {
     test.each(['pending', 'failed'])('counts a pass whose save is %s', (save) => {
       record.value = makeRecord({ entries: passes(S1_STREAK_TARGET, { save }) })
 
-      expect(rewards.earnings.value).toMatchObject({ pass_clips: 1, hot_streaks: 1 })
+      expect(rewards.earnings.value).toMatchObject({
+        awards: { 'study.pass_clip': 1, 'study.hot_streak': 1 }
+      })
     })
 
     test('counts while session_rewards is not live, though nothing is paid', () => {
@@ -183,7 +187,7 @@ describe('useStudyRewards', () => {
       rewards.award({ kind: 'award-pass-clip', count: 5, recover: false })
 
       expect(award).not.toHaveBeenCalled()
-      expect(rewards.earnings.value).toMatchObject({ pass_clips: 1 })
+      expect(rewards.earnings.value).toMatchObject({ awards: { 'study.pass_clip': 1 } })
     })
 
     test('replacing the record discards the earlier earnings', () => {
