@@ -54,7 +54,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     clock: ports.clock
   })
 
-  const writes = useSessionCardWrites(dispatch)
+  const writes = useSessionCardWrites((intent) => presenter.dispatch({ type: 'intent', intent }))
   const active = activeCardWritesOf(view, writes)
 
   const summary = useSessionSummary(view, presenter, decks.thresholdFor, writes)
@@ -164,11 +164,11 @@ function activeCardWritesOf(
   function onEditUpdate(side: CardFace, text: string) {
     const card = view.active_card.value
 
-    if (!card) return Promise.resolve()
+    if (!card) return
 
     const values = faceValues(side, text)
 
-    return writes.save(card, values)
+    writes.save(card, values)
   }
 
   async function onMove() {
@@ -183,7 +183,7 @@ function activeCardWritesOf(
     if (card) await writes.remove([card])
   }
 
-  return { saving: writes.saving, onEditUpdate, onMove, onDelete }
+  return { saving: view.saving, onEditUpdate, onMove, onDelete }
 }
 
 function usePayoutTally(

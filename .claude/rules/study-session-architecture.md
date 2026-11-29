@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-29T23:30:00Z
+lastUpdated: 2026-11-30T00:00:00Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
@@ -33,8 +33,12 @@ paths:
 ## Engine
 
 - **Send UI input to the session only as a `PresentInput` through the presenter's `dispatch`**; a
-  `SessionCommand` reaches the engine only as a presenter `command` effect (card writes excepted, via `session-card-writes.ts`) —
-  never an event, a record step, or a write to its state.
+  `SessionCommand` reaches the engine only as a presenter `command` effect — never an event, a
+  record step, or a write to its state.
+- **Write a card edit or delete only as a `SessionCommand` whose effect runs through the `api`
+  port** — a move alone writes from Vue (`session-card-writes.ts`), then dispatches `cards-moved`.
+- Hold the card-save `saving` flag on the live `StudySession`, never in a ref or the persisted
+  record.
 - **Read the clock and randomness only through the `clock` and `random` ports in the engine and
   presenter shells**, rating previews included, never inside `reduce` or `present`.
 - Never import `vue` into `session-engine.ts`, `session-presenter.ts`, `presenter-shell.ts`, or any

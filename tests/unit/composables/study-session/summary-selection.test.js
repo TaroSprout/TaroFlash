@@ -208,8 +208,6 @@ describe('useSummarySelection — onDeleteCard / onMoveCard', () => {
   })
 })
 
-// ── removed cards leave the selection ──────────────
-
 describe('useSummarySelection — removed cards are deselected', () => {
   test('a card removed via bulk delete is deselected', async () => {
     const cards = [makeCard({ id: 1 }), makeCard({ id: 2 }), makeCard({ id: 3 })]

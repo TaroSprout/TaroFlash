@@ -69,11 +69,11 @@ export function useSummarySelection({
   function onEditUpdate(side: CardFace, text: string) {
     const card = edit.editing_card.value
 
-    if (!card) return Promise.resolve()
+    if (!card) return
 
     const values = faceValues(side, text)
 
-    return writes.save(card, values)
+    writes.save(card, values)
   }
 
   async function deleteCards(target: StudyCard[]) {

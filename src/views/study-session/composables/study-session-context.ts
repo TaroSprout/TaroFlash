@@ -1,4 +1,4 @@
-import { provide, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import { provide, type ComputedRef, type InjectionKey } from 'vue'
 import { injectRequired } from '@/composables/inject-required'
 import type { DeckResolution } from '../deck-resolution'
 import type { PresentInput } from '../session-presenter'
@@ -38,8 +38,8 @@ export type SummarySelectionSlot = Pick<
 
 export type SessionWrites = {
   active: {
-    saving: Ref<boolean>
-    onEditUpdate: (side: 'front' | 'back', text: string) => Promise<void>
+    saving: ComputedRef<boolean>
+    onEditUpdate: (side: 'front' | 'back', text: string) => void
     onMove: () => Promise<void>
     onDelete: () => Promise<void>
   }

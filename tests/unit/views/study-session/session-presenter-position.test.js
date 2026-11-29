@@ -324,3 +324,46 @@ describe('present / summary transitions', () => {
     expect(state.position).toEqual(category('new'))
   })
 })
+
+describe('card write intents', () => {
+  const intend = (state, intent) => present(state, { type: 'intent', intent })
+
+  test('a save reaches the engine as a save-card command, position unchanged', () => {
+    const state = stateAt(STUDYING_1, study('studying', EDIT_1))
+
+    const { state: next, effects } = intend(state, {
+      kind: 'save-card',
+      card_id: 1,
+      values: { front_text: 'Edited' }
+    })
+
+    expect(next).toBe(state)
+    expect(effects).toEqual([
+      {
+        kind: 'command',
+        command: { type: 'save-card', card_id: 1, values: { front_text: 'Edited' } }
+      }
+    ])
+  })
+
+  test('a delete reaches the engine as one delete-cards command', () => {
+    const state = stateAt(SUMMARY, category('new'))
+
+    const { effects } = intend(state, { kind: 'delete-cards', card_ids: [1, 2] })
+
+    expect(effects).toEqual([
+      { kind: 'command', command: { type: 'delete-cards', card_ids: [1, 2] } }
+    ])
+  })
+
+  test('a move drops each moved card with its own card-removed command', () => {
+    const state = stateAt(SUMMARY, category('new'))
+
+    const { effects } = intend(state, { kind: 'cards-moved', card_ids: [1, 2] })
+
+    expect(effects).toEqual([
+      { kind: 'command', command: { type: 'card-removed', card_id: 1 } },
+      { kind: 'command', command: { type: 'card-removed', card_id: 2 } }
+    ])
+  })
+})

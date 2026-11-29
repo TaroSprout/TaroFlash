@@ -30,6 +30,11 @@ const { mockDispatch } = vi.hoisted(() => ({
   mockDispatch: vi.fn()
 }))
 
+const { mockSaving } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return { mockSaving: ref(false) }
+})
+
 const { capturedConnect, capturedPortsDeps, mockPorts, engineListeners } = vi.hoisted(() => ({
   capturedConnect: { current: null },
   capturedPortsDeps: { current: null },
@@ -90,6 +95,7 @@ vi.mock('@/views/study-session/composables/use-study-session', () => ({
     current_index: ref(0),
     decks: ref([]),
     loading: ref(false),
+    saving: mockSaving,
     can_start: ref(true),
     connect: (deck_ids, ports) => {
       capturedConnect.current = { deck_ids, ports }
@@ -142,18 +148,17 @@ vi.mock('@/views/study-session/composables/card-preview', () => ({
   }
 }))
 
-const { mockWrites } = vi.hoisted(() => ({
-  mockWrites: { current: null }
+const { mockWrites, capturedIntend } = vi.hoisted(() => ({
+  mockWrites: { current: null },
+  capturedIntend: { current: null }
 }))
 
-vi.mock('@/views/study-session/composables/session-card-writes', async () => {
-  const { ref } = await import('vue')
-
+vi.mock('@/views/study-session/composables/session-card-writes', () => {
   return {
     faceValues: (side, text) => ({ [`${side}_text`]: text }),
-    useSessionCardWrites: () => {
+    useSessionCardWrites: (intend) => {
+      capturedIntend.current = intend
       mockWrites.current = {
-        saving: ref(false),
         save: vi.fn().mockResolvedValue(undefined),
         remove: vi.fn().mockResolvedValue([]),
         move: vi.fn().mockResolvedValue([])
@@ -705,6 +710,23 @@ describe('session-controller', () => {
     expect(mockWrites.current.save).toHaveBeenCalledWith(card, { front_text: 'Hello' })
     expect(mockWrites.current.move).toHaveBeenCalledWith([card])
     expect(mockWrites.current.remove).toHaveBeenCalledWith([card])
+  })
+
+  test('the active saving flag reads the live session', () => {
+    const { context } = makeController()
+
+    mockSaving.value = true
+
+    expect(context.writes.active.saving.value).toBe(true)
+    mockSaving.value = false
+  })
+
+  test('the session writes reach the engine through the presenter', () => {
+    makeController()
+
+    capturedIntend.current({ kind: 'delete-cards', card_ids: [1] })
+
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'delete-cards', card_ids: [1] })
   })
 
   test('the active writes are no-ops without an active card', async () => {

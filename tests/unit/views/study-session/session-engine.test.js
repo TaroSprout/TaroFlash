@@ -43,7 +43,9 @@ function fakePorts({ cards = [card(1), card(2)], stored } = {}) {
         fetchCards: vi.fn().mockResolvedValue([]),
         saveReview: vi.fn().mockResolvedValue('saved'),
         flushDeckReviews: vi.fn(),
-        closeSession: vi.fn().mockResolvedValue(undefined)
+        closeSession: vi.fn().mockResolvedValue(undefined),
+        saveCard: vi.fn().mockResolvedValue(undefined),
+        deleteCards: vi.fn().mockResolvedValue(undefined)
       },
       storage: { read: vi.fn(() => stored), write: vi.fn(), clear: vi.fn() },
       clock: {
@@ -58,7 +60,12 @@ function fakePorts({ cards = [card(1), card(2)], stored } = {}) {
       random: { next: vi.fn(() => 0.25), uuid: vi.fn(() => SESSION_ID) },
       prefs: { ordering: vi.fn(() => 'sequential') },
       rewards: { award: vi.fn() },
-      notices: { saveFailed: vi.fn(), loadFailed: vi.fn() },
+      notices: {
+        saveFailed: vi.fn(),
+        loadFailed: vi.fn(),
+        cardSaveFailed: vi.fn(),
+        deleteFailed: vi.fn()
+      },
       host: { exit: vi.fn() }
     }
   }
@@ -366,12 +373,56 @@ describe('leave', () => {
 })
 
 describe('card content', () => {
-  test('an edit patches the card', async () => {
-    const { engine } = await openedEngine()
+  test('a save writes the card through the api port, saving until it settles', async () => {
+    const { engine, ports } = await openedEngine()
+    const card = engine.getState().cards.get(1)
 
-    engine.dispatch({ type: 'card-edited', card_id: 1, values: { front_text: 'Edited' } })
+    engine.dispatch({ type: 'save-card', card_id: 1, values: { front_text: 'Edited' } })
 
+    expect(ports.api.saveCard).toHaveBeenCalledExactlyOnceWith(card, { front_text: 'Edited' })
+    expect(engine.getState().saving).toBe(true)
+
+    await flushPromises()
+
+    expect(engine.getState().saving).toBe(false)
     expect(engine.getState().cards.get(1).front_text).toBe('Edited')
+  })
+
+  test('a failed save keeps the card and notifies through the notices port', async () => {
+    const { engine, ports } = await openedEngine()
+    ports.api.saveCard.mockRejectedValueOnce(new Error('offline'))
+
+    engine.dispatch({ type: 'save-card', card_id: 1, values: { front_text: 'Edited' } })
+    await flushPromises()
+
+    expect(engine.getState().saving).toBe(false)
+    expect(engine.getState().cards.get(1).front_text).toBe('front 1')
+    expect(ports.notices.cardSaveFailed).toHaveBeenCalledOnce()
+  })
+
+  test('a delete writes through the api port and drops the cards once it settles', async () => {
+    const { engine, ports } = await openedEngine()
+    const card = engine.getState().cards.get(1)
+
+    engine.dispatch({ type: 'delete-cards', card_ids: [1] })
+
+    expect(ports.api.deleteCards).toHaveBeenCalledExactlyOnceWith([card])
+    expect(recordOf(engine).queue).toEqual([1, 2])
+
+    await flushPromises()
+
+    expect(recordOf(engine).queue).toEqual([2])
+  })
+
+  test('a failed delete keeps the cards and notifies through the notices port', async () => {
+    const { engine, ports } = await openedEngine()
+    ports.api.deleteCards.mockRejectedValueOnce(new Error('offline'))
+
+    engine.dispatch({ type: 'delete-cards', card_ids: [1] })
+    await flushPromises()
+
+    expect(recordOf(engine).queue).toEqual([1, 2])
+    expect(ports.notices.deleteFailed).toHaveBeenCalledOnce()
   })
 
   test('a removal drops the card from the queue', async () => {

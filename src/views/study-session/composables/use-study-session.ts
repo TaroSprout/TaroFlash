@@ -1,5 +1,10 @@
 import { computed, onMounted, onScopeDispose, ref, shallowRef } from 'vue'
-import { useSessionBootstrapQuery, useCardsByIdsQuery } from '@/api/cards'
+import {
+  useCardsByIdsQuery,
+  useDeleteCardsMutation,
+  useSaveCardMutation,
+  useSessionBootstrapQuery
+} from '@/api/cards'
 import { useCloseStudySessionMutation, useFlushDeckReviews } from '@/api/reviews'
 import {
   clearPersistedSession,
@@ -46,6 +51,7 @@ export function useStudySession() {
   const decks = computed(() => decksOf(session.value))
   const state = computed(() => lifecycleOf(session.value))
   const loading = computed(() => session.value.status === 'loading')
+  const saving = computed(() => session.value.status === 'live' && session.value.saving)
   const is_ending = computed(() => isEnding(session.value))
   const is_cover = computed(() => state.value === 'loading' || state.value === 'cover')
   const can_start = computed(() => state.value === 'cover')
@@ -80,6 +86,7 @@ export function useStudySession() {
     decks,
     state,
     loading,
+    saving,
     is_ending,
     is_cover,
     can_start,
@@ -127,6 +134,8 @@ function useSessionApi(deck_ids: number[]): SessionPorts['api'] {
   const saver = useReviewSaver()
   const flushDeckReviews = useFlushDeckReviews()
   const closeSession = useCloseStudySessionMutation()
+  const save_card = useSaveCardMutation()
+  const delete_cards = useDeleteCardsMutation()
 
   async function fetchBootstrap() {
     const bootstrap = await bootstrap_query.refetch()
@@ -149,12 +158,22 @@ function useSessionApi(deck_ids: number[]): SessionPorts['api'] {
     await closeSession.mutateAsync(session_id)
   }
 
+  function saveCard(card: Card, values: Partial<Card>) {
+    return save_card.mutateAsync({ card, values })
+  }
+
+  async function deleteCards(cards: Card[]) {
+    await delete_cards.mutateAsync(cards)
+  }
+
   return {
     fetchBootstrap,
     fetchCards,
     saveReview: saver.save,
     flushDeckReviews,
-    closeSession: close
+    closeSession: close,
+    saveCard,
+    deleteCards
   }
 }
 
@@ -175,5 +194,13 @@ function useSessionNotices(): SessionPorts['notices'] {
     })
   }
 
-  return { loadFailed, saveFailed }
+  function cardSaveFailed() {
+    notice.error('toast.error.card-save-failed')
+  }
+
+  function deleteFailed() {
+    notice.error('toast.error.delete-cards-failed')
+  }
+
+  return { loadFailed, saveFailed, cardSaveFailed, deleteFailed }
 }

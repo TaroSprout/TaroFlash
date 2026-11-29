@@ -57,7 +57,9 @@ vi.mock('@/api/cards', () => ({
   }),
   useCardsByIdsQuery: () => ({
     refetch: () => Promise.resolve({ status: 'success', data: bootstrap.restored })
-  })
+  }),
+  useSaveCardMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) }),
+  useDeleteCardsMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) })
 }))
 
 vi.mock('@/views/study-session/composables/session-prefs', () => ({

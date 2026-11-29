@@ -1,9 +1,7 @@
-import { ref } from 'vue'
 import { useCardMutations } from '@/composables/card'
 import { useCardPrompts } from '@/composables/card-prompts'
-import { useNoticeStore } from '@/stores/notice-store'
+import type { SessionIntent } from '../session-presenter'
 import type { StudyCard } from '../session-progress'
-import type { SessionDispatch } from './use-study-session'
 
 export type CardFace = 'front' | 'back'
 
@@ -13,36 +11,23 @@ export function faceValues(side: CardFace, text: string): Partial<Card> {
   return { [`${side}_text`]: text }
 }
 
-export function useSessionCardWrites(dispatch: SessionDispatch) {
-  const notice = useNoticeStore()
+export function useSessionCardWrites(intend: (intent: SessionIntent) => void) {
   const { confirmDelete, openMoveModal } = useCardPrompts()
   const mutations = useCardMutations(() => undefined)
-  const saving = ref(false)
 
-  async function save(card: StudyCard, values: Partial<Card>) {
-    saving.value = true
-    try {
-      await mutations.saveCard(card, values)
-      dispatch({ type: 'card-edited', card_id: card.id, values })
-    } catch {
-      notice.error('toast.error.card-save-failed')
-    } finally {
-      saving.value = false
-    }
+  function save(card: StudyCard, values: Partial<Card>) {
+    intend({ kind: 'save-card', card_id: card.id, values })
   }
 
   async function remove(cards: StudyCard[]): Promise<StudyCard[]> {
     if (cards.length === 0) return []
     if (!(await confirmDelete(cards.length))) return []
 
-    try {
-      await mutations.deleteCards({ cards })
-    } catch {
-      notice.error('toast.error.delete-cards-failed')
-      return []
-    }
+    const card_ids = idsOf(cards)
 
-    return dropped(cards)
+    intend({ kind: 'delete-cards', card_ids })
+
+    return cards
   }
 
   async function move(cards: StudyCard[]): Promise<StudyCard[]> {
@@ -50,7 +35,7 @@ export function useSessionCardWrites(dispatch: SessionDispatch) {
 
     const source_deck_ids = sourceDecksOf(cards)
     const current_deck_id = soleDeckOf(source_deck_ids)
-    const card_ids = cards.map((card) => card.id)
+    const card_ids = idsOf(cards)
 
     async function moveTo(target_deck_id: number) {
       await mutations.moveCards({ target_deck_id, card_ids, source_deck_ids })
@@ -61,17 +46,18 @@ export function useSessionCardWrites(dispatch: SessionDispatch) {
     if (!result) return []
 
     const departed = cards.filter((card) => card.deck_id !== result.deck_id)
+    const departed_ids = idsOf(departed)
 
-    return dropped(departed)
+    intend({ kind: 'cards-moved', card_ids: departed_ids })
+
+    return departed
   }
 
-  function dropped(cards: StudyCard[]): StudyCard[] {
-    for (const card of cards) dispatch({ type: 'card-removed', card_id: card.id })
+  return { save, remove, move }
+}
 
-    return cards
-  }
-
-  return { saving, save, remove, move }
+function idsOf(cards: StudyCard[]): number[] {
+  return cards.map((card) => card.id)
 }
 
 function sourceDecksOf(cards: StudyCard[]): number[] {

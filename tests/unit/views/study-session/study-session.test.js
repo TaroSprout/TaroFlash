@@ -16,7 +16,7 @@ function live(queue, cards = queue.map((id) => card(id)), phase = 'studying') {
   const record = { ...SESSION, queue, phase, entries: [], answers: [], closed: false }
   const content = new Map(cards.map((c) => [c.id, c]))
 
-  return { status: 'live', record, cards: content, decks: DECKS }
+  return { status: 'live', record, cards: content, decks: DECKS, saving: false }
 }
 
 const DECKS = [{ id: 1 }]
@@ -177,16 +177,49 @@ describe('left', () => {
   })
 })
 
-describe('card-edited', () => {
-  test('patches the edited card and leaves the record alone', () => {
+describe('card-save-requested', () => {
+  test('marks the session saving and saves the card with the values', () => {
     const before = live([1, 2])
+    const values = { front_text: 'Edited' }
+
+    const { state, effects } = reduce(before, { type: 'card-save-requested', card_id: 1, values })
+
+    expect(state.saving).toBe(true)
+    expect(state.record).toBe(before.record)
+    expect(state.cards).toBe(before.cards)
+    expect(effects).toEqual([{ kind: 'save-card', card: before.cards.get(1), values }])
+  })
+
+  test('a save for a card outside the session changes nothing', () => {
+    const before = live([1])
 
     const { state, effects } = reduce(before, {
-      type: 'card-edited',
-      card_id: 1,
+      type: 'card-save-requested',
+      card_id: 9,
       values: { front_text: 'Edited' }
     })
 
+    expect(state).toBe(before)
+    expect(effects).toEqual([])
+  })
+})
+
+describe('card-save-settled', () => {
+  function saving(queue) {
+    return { ...live(queue), saving: true }
+  }
+
+  test('a saved edit patches the card, clears saving, and leaves the record alone', () => {
+    const before = saving([1, 2])
+
+    const { state, effects } = reduce(before, {
+      type: 'card-save-settled',
+      card_id: 1,
+      values: { front_text: 'Edited' },
+      ok: true
+    })
+
+    expect(state.saving).toBe(false)
     expect(state.cards.get(1).front_text).toBe('Edited')
     expect(state.cards.get(2)).toBe(before.cards.get(2))
     expect(state.record).toBe(before.record)
@@ -194,23 +227,81 @@ describe('card-edited', () => {
   })
 
   test('never mutates the previous cards', () => {
-    const before = live([1])
+    const before = saving([1])
 
-    reduce(before, { type: 'card-edited', card_id: 1, values: { front_text: 'Edited' } })
+    reduce(before, {
+      type: 'card-save-settled',
+      card_id: 1,
+      values: { front_text: 'Edited' },
+      ok: true
+    })
 
     expect(before.cards.get(1).front_text).toBe('front 1')
   })
 
-  test('an edit to a card outside the session changes nothing', () => {
+  test('a failed save clears saving, keeps the card, and notifies', () => {
+    const before = saving([1])
+
+    const { state, effects } = reduce(before, {
+      type: 'card-save-settled',
+      card_id: 1,
+      values: { front_text: 'Edited' },
+      ok: false
+    })
+
+    expect(state.saving).toBe(false)
+    expect(state.cards).toBe(before.cards)
+    expect(effects).toEqual([{ kind: 'notify-card-save-failed' }])
+  })
+})
+
+describe('delete-requested', () => {
+  test('deletes the session cards it names, changing nothing yet', () => {
+    const before = live([1, 2, 3])
+
+    const { state, effects } = reduce(before, { type: 'delete-requested', card_ids: [1, 9, 3] })
+
+    expect(state).toBe(before)
+    expect(effects).toEqual([
+      { kind: 'delete-cards', cards: [before.cards.get(1), before.cards.get(3)] }
+    ])
+  })
+
+  test('a delete naming no session card changes nothing', () => {
     const before = live([1])
 
-    const { state } = reduce(before, {
-      type: 'card-edited',
-      card_id: 9,
-      values: { front_text: 'Edited' }
+    const { state, effects } = reduce(before, { type: 'delete-requested', card_ids: [9] })
+
+    expect(state).toBe(before)
+    expect(effects).toEqual([])
+  })
+})
+
+describe('delete-settled', () => {
+  test('a confirmed delete drops every deleted card from the queue', () => {
+    const before = live([1, 2, 3])
+
+    const { state, effects } = reduce(before, {
+      type: 'delete-settled',
+      card_ids: [1, 3],
+      ok: true
+    })
+
+    expect(state.record.queue).toEqual([2])
+    expect(effects).toEqual([persistOf(state)])
+  })
+
+  test('a failed delete keeps the cards and notifies', () => {
+    const before = live([1, 2])
+
+    const { state, effects } = reduce(before, {
+      type: 'delete-settled',
+      card_ids: [1],
+      ok: false
     })
 
     expect(state).toBe(before)
+    expect(effects).toEqual([{ kind: 'notify-delete-failed' }])
   })
 })
 
@@ -460,9 +551,10 @@ describe('persist', () => {
 
   test('an edit that leaves the record alone persists nothing', () => {
     const { effects } = reduce(live([1]), {
-      type: 'card-edited',
+      type: 'card-save-settled',
       card_id: 1,
-      values: { front_text: 'Edited' }
+      values: { front_text: 'Edited' },
+      ok: true
     })
 
     expect(effects).toEqual([])

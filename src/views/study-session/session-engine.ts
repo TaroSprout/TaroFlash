@@ -15,7 +15,8 @@ export type SessionCommand =
   | { type: 'grade'; rating: Grade }
   | { type: 'leave' }
   | { type: 'exit' }
-  | { type: 'card-edited'; card_id: number; values: Partial<Card> }
+  | { type: 'save-card'; card_id: number; values: Partial<Card> }
+  | { type: 'delete-cards'; card_ids: number[] }
   | { type: 'card-removed'; card_id: number }
 
 export type SessionListener = (session: StudySession, effects: readonly StudyEffect[]) => void
@@ -34,7 +35,7 @@ type SessionRunner = {
   dispose: () => void
 }
 
-type FetchEffect<K extends StudyEffect['kind']> = Extract<StudyEffect, { kind: K }>
+type EffectOf<K extends StudyEffect['kind']> = Extract<StudyEffect, { kind: K }>
 
 export function createStudySession(
   { deck_ids }: SessionInput,
@@ -70,6 +71,8 @@ export function createStudySession(
     if (command.type === 'leave') return { type: 'left' }
     if (command.type === 'exit') return { type: 'exited' }
     if (command.type === 'grade') return gradedEvent(current, command.rating, ports.clock)
+    if (command.type === 'save-card') return { ...command, type: 'card-save-requested' }
+    if (command.type === 'delete-cards') return { ...command, type: 'delete-requested' }
 
     return command
   }
@@ -117,6 +120,7 @@ function createSessionRunner(
 ): SessionRunner {
   const cancels = new Set<() => void>()
   const loads = createSessionLoader(ports, report)
+  const writes = createCardWriter(ports, report)
 
   function run(effects: readonly StudyEffect[]) {
     for (const effect of effects) runEffect(effect)
@@ -135,6 +139,10 @@ function createSessionRunner(
     if (effect.kind === 'clear-snapshot') return ports.storage.clear()
     if (effect.kind === 'notify-load-failed') return ports.notices.loadFailed(retry)
     if (effect.kind === 'exit') return ports.host.exit()
+    if (effect.kind === 'save-card') return writes.saveCard(effect)
+    if (effect.kind === 'delete-cards') return writes.deleteCards(effect.cards)
+    if (effect.kind === 'notify-card-save-failed') return ports.notices.cardSaveFailed()
+    if (effect.kind === 'notify-delete-failed') return ports.notices.deleteFailed()
   }
 
   function retry() {
@@ -174,7 +182,7 @@ function createSessionRunner(
 }
 
 function createSessionLoader(ports: SessionPorts, report: (event: SessionEvent) => void) {
-  function fetchBootstrap({ attempt, deck_ids }: FetchEffect<'fetch-bootstrap'>) {
+  function fetchBootstrap({ attempt, deck_ids }: EffectOf<'fetch-bootstrap'>) {
     ports.api.fetchBootstrap(deck_ids).then(
       (bootstrap) => {
         const loaded = bootstrapLoaded(attempt, bootstrap)
@@ -195,7 +203,7 @@ function createSessionLoader(ports: SessionPorts, report: (event: SessionEvent) 
     return { type: 'bootstrap-loaded', attempt, decks, draft: { session_id, ...queue }, at }
   }
 
-  function fetchCards({ attempt, card_ids, roll_count }: FetchEffect<'fetch-cards'>) {
+  function fetchCards({ attempt, card_ids, roll_count }: EffectOf<'fetch-cards'>) {
     ports.api.fetchCards(card_ids).then(
       (cards) => {
         const loaded = restoreLoaded(attempt, cards, roll_count)
@@ -214,4 +222,32 @@ function createSessionLoader(ports: SessionPorts, report: (event: SessionEvent) 
   }
 
   return { fetchBootstrap, fetchCards }
+}
+
+function createCardWriter(ports: SessionPorts, report: (event: SessionEvent) => void) {
+  function saveCard({ card, values }: EffectOf<'save-card'>) {
+    function settle(ok: boolean) {
+      report({ type: 'card-save-settled', card_id: card.id, values, ok })
+    }
+
+    ports.api.saveCard(card, values).then(
+      () => settle(true),
+      () => settle(false)
+    )
+  }
+
+  function deleteCards(cards: Card[]) {
+    const card_ids = cards.map((card) => card.id)
+
+    function settle(ok: boolean) {
+      report({ type: 'delete-settled', card_ids, ok })
+    }
+
+    ports.api.deleteCards(cards).then(
+      () => settle(true),
+      () => settle(false)
+    )
+  }
+
+  return { saveCard, deleteCards }
 }

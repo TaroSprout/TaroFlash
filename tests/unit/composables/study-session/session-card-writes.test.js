@@ -4,34 +4,14 @@ import {
   useSessionCardWrites
 } from '@/views/study-session/composables/session-card-writes'
 
-const { confirmDeleteMock, openMoveModalMock, deleteCardsMock, moveCardsMock, saveCardMock } =
-  vi.hoisted(() => ({
-    confirmDeleteMock: vi.fn(),
-    openMoveModalMock: vi.fn(),
-    deleteCardsMock: vi.fn().mockResolvedValue(undefined),
-    moveCardsMock: vi.fn().mockResolvedValue(undefined),
-    saveCardMock: vi.fn().mockResolvedValue(undefined)
-  }))
-
-const { mockNotice } = vi.hoisted(() => ({
-  mockNotice: { error: vi.fn(), success: vi.fn(), warn: vi.fn() }
+const { confirmDeleteMock, openMoveModalMock, moveCardsMock } = vi.hoisted(() => ({
+  confirmDeleteMock: vi.fn(),
+  openMoveModalMock: vi.fn(),
+  moveCardsMock: vi.fn().mockResolvedValue(undefined)
 }))
 
-vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: (key) => key })
-}))
-vi.mock('@/stores/notice-store', () => ({
-  useNoticeStore: () => mockNotice
-}))
 vi.mock('@/composables/card', () => ({
-  useCardMutations: () => ({
-    deleteCards: deleteCardsMock,
-    moveCards: moveCardsMock,
-    saveCard: saveCardMock,
-    insertCard: vi.fn(),
-    setCardImage: vi.fn(),
-    deleteCardImage: vi.fn()
-  })
+  useCardMutations: () => ({ moveCards: moveCardsMock })
 }))
 vi.mock('@/composables/card-prompts', () => ({
   useCardPrompts: () => ({
@@ -45,25 +25,15 @@ function makeCard(overrides = {}) {
 }
 
 function makeSetup() {
-  const dispatch = vi.fn()
-  const writes = useSessionCardWrites(dispatch)
-  return { writes, dispatch }
-}
-
-function removedIds(dispatch) {
-  return dispatch.mock.calls
-    .map(([command]) => command)
-    .filter((command) => command.type === 'card-removed')
-    .map((command) => command.card_id)
+  const intend = vi.fn()
+  const writes = useSessionCardWrites(intend)
+  return { writes, intend }
 }
 
 beforeEach(() => {
   confirmDeleteMock.mockReset()
   openMoveModalMock.mockReset()
-  deleteCardsMock.mockReset().mockResolvedValue(undefined)
   moveCardsMock.mockReset().mockResolvedValue(undefined)
-  saveCardMock.mockReset().mockResolvedValue(undefined)
-  mockNotice.error.mockReset()
 })
 
 describe('faceValues', () => {
@@ -74,67 +44,26 @@ describe('faceValues', () => {
 })
 
 describe('useSessionCardWrites — save', () => {
-  test('saving is false initially', () => {
-    const { writes } = makeSetup()
+  test('sends a save-card intent for the card and values', () => {
+    const { writes, intend } = makeSetup()
 
-    expect(writes.saving.value).toBe(false)
-  })
+    writes.save(makeCard({ id: 42 }), { front_text: 'Hello' })
 
-  test('saving is true during the await and false after', async () => {
-    let resolve
-    saveCardMock.mockImplementationOnce(() => new Promise((r) => (resolve = r)))
-    const { writes } = makeSetup()
-
-    const saved = writes.save(makeCard(), { front_text: 'x' })
-    expect(writes.saving.value).toBe(true)
-
-    resolve()
-    await saved
-    expect(writes.saving.value).toBe(false)
-  })
-
-  test('persists the values against the card', async () => {
-    const { writes } = makeSetup()
-
-    await writes.save(makeCard({ id: 42 }), { back_text: 'World' })
-
-    expect(saveCardMock).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }), {
-      back_text: 'World'
-    })
-  })
-
-  test('patches the session card via a card-edited command after the save resolves', async () => {
-    const { writes, dispatch } = makeSetup()
-
-    await writes.save(makeCard({ id: 42 }), { front_text: 'Hello' })
-
-    expect(dispatch).toHaveBeenCalledWith({
-      type: 'card-edited',
+    expect(intend).toHaveBeenCalledExactlyOnceWith({
+      kind: 'save-card',
       card_id: 42,
       values: { front_text: 'Hello' }
     })
-  })
-
-  test('a rejected save shows the error notice, resets saving, and patches nothing', async () => {
-    saveCardMock.mockRejectedValueOnce(new Error('boom'))
-    const { writes, dispatch } = makeSetup()
-
-    await writes.save(makeCard({ id: 42 }), { front_text: 'x' })
-
-    expect(mockNotice.error).toHaveBeenCalledWith('toast.error.card-save-failed')
-    expect(writes.saving.value).toBe(false)
-    expect(dispatch).not.toHaveBeenCalled()
   })
 })
 
 describe('useSessionCardWrites — remove', () => {
   test('is a no-op for an empty list', async () => {
-    const { writes, dispatch } = makeSetup()
+    const { writes, intend } = makeSetup()
 
     expect(await writes.remove([])).toEqual([])
     expect(confirmDeleteMock).not.toHaveBeenCalled()
-    expect(deleteCardsMock).not.toHaveBeenCalled()
-    expect(dispatch).not.toHaveBeenCalled()
+    expect(intend).not.toHaveBeenCalled()
   })
 
   test('confirms with the target count', async () => {
@@ -146,52 +75,31 @@ describe('useSessionCardWrites — remove', () => {
     expect(confirmDeleteMock).toHaveBeenCalledWith(2)
   })
 
-  test('a dismissed confirm deletes and drops nothing', async () => {
+  test('a dismissed confirm sends nothing', async () => {
     confirmDeleteMock.mockResolvedValueOnce(false)
-    const { writes, dispatch } = makeSetup()
+    const { writes, intend } = makeSetup()
 
     expect(await writes.remove([makeCard({ id: 1 })])).toEqual([])
-    expect(deleteCardsMock).not.toHaveBeenCalled()
-    expect(dispatch).not.toHaveBeenCalled()
+    expect(intend).not.toHaveBeenCalled()
   })
 
-  test('deletes the full target list on confirm', async () => {
+  test('a confirmed delete sends one delete-cards intent and resolves to the cards', async () => {
     confirmDeleteMock.mockResolvedValueOnce(true)
     const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
-    const { writes } = makeSetup()
-
-    await writes.remove(cards)
-
-    expect(deleteCardsMock).toHaveBeenCalledWith({ cards })
-  })
-
-  test('drops every deleted card from the session and resolves to them', async () => {
-    confirmDeleteMock.mockResolvedValueOnce(true)
-    const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
-    const { writes, dispatch } = makeSetup()
+    const { writes, intend } = makeSetup()
 
     expect(await writes.remove(cards)).toEqual(cards)
-    expect(removedIds(dispatch)).toEqual([1, 2])
-  })
-
-  test('a rejected delete shows the error notice and drops nothing', async () => {
-    confirmDeleteMock.mockResolvedValueOnce(true)
-    deleteCardsMock.mockRejectedValueOnce(new Error('boom'))
-    const { writes, dispatch } = makeSetup()
-
-    expect(await writes.remove([makeCard({ id: 1 })])).toEqual([])
-    expect(mockNotice.error).toHaveBeenCalledWith('toast.error.delete-cards-failed')
-    expect(dispatch).not.toHaveBeenCalled()
+    expect(intend).toHaveBeenCalledExactlyOnceWith({ kind: 'delete-cards', card_ids: [1, 2] })
   })
 })
 
 describe('useSessionCardWrites — move', () => {
   test('is a no-op for an empty list', async () => {
-    const { writes, dispatch } = makeSetup()
+    const { writes, intend } = makeSetup()
 
     expect(await writes.move([])).toEqual([])
     expect(openMoveModalMock).not.toHaveBeenCalled()
-    expect(dispatch).not.toHaveBeenCalled()
+    expect(intend).not.toHaveBeenCalled()
   })
 
   test('opens the modal with the single shared deck as the current deck', async () => {
@@ -216,11 +124,11 @@ describe('useSessionCardWrites — move', () => {
 
   test('a dismissed modal moves and drops nothing', async () => {
     openMoveModalMock.mockResolvedValueOnce(undefined)
-    const { writes, dispatch } = makeSetup()
+    const { writes, intend } = makeSetup()
 
     expect(await writes.move([makeCard({ id: 1 })])).toEqual([])
     expect(moveCardsMock).not.toHaveBeenCalled()
-    expect(dispatch).not.toHaveBeenCalled()
+    expect(intend).not.toHaveBeenCalled()
   })
 
   test('the move closure moves every card out of every distinct source deck', async () => {
@@ -244,10 +152,10 @@ describe('useSessionCardWrites — move', () => {
     openMoveModalMock.mockResolvedValueOnce({ deck_id: 20 })
     const already_home = makeCard({ id: 1, deck_id: 20 })
     const moving = makeCard({ id: 2, deck_id: 10 })
-    const { writes, dispatch } = makeSetup()
+    const { writes, intend } = makeSetup()
 
     expect(await writes.move([already_home, moving])).toEqual([moving])
-    expect(removedIds(dispatch)).toEqual([2])
+    expect(intend).toHaveBeenCalledExactlyOnceWith({ kind: 'cards-moved', card_ids: [2] })
   })
 
   test('the move closure lets a rejected mutation propagate to the modal', async () => {

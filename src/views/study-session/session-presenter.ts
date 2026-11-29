@@ -68,6 +68,9 @@ export type SessionIntent =
   | { kind: 'enter-selection' }
   | { kind: 'exit-selection' }
   | { kind: 'summary-edit'; card_id: number }
+  | { kind: 'save-card'; card_id: number; values: Partial<Card> }
+  | { kind: 'delete-cards'; card_ids: number[] }
+  | { kind: 'cards-moved'; card_ids: number[] }
 
 export type PresentInput =
   | ({ type: 'session-changed' } & SessionArrival)
@@ -88,10 +91,16 @@ export type Presented = {
   effects: readonly PresentEffect[]
 }
 
+type CardWriteIntent = Extract<
+  SessionIntent,
+  { kind: 'save-card' | 'delete-cards' | 'cards-moved' }
+>
+
 type SimpleIntent = Exclude<
   SessionIntent,
   {
     kind:
+      | CardWriteIntent['kind']
       | 'start'
       | 'flip'
       | 'grade'
@@ -183,6 +192,13 @@ function intended(state: PresentState, intent: SessionIntent): Presented {
   if (intent.kind === 'grade') return gradeStep(state, intent.grade)
   if (intent.kind === 'start') return startStep(state)
   if (intent.kind === 'flip') return flipStep(state)
+  if (
+    intent.kind === 'save-card' ||
+    intent.kind === 'delete-cards' ||
+    intent.kind === 'cards-moved'
+  ) {
+    return cardWriteStep(state, intent)
+  }
 
   const step = stepFor(state, intent)
 
@@ -202,7 +218,7 @@ function gradeStep(state: PresentState, grade: Grade): Presented {
 
 function stepFor(
   state: PresentState,
-  intent: Exclude<SessionIntent, { kind: 'grade' | 'start' | 'flip' }>
+  intent: Exclude<SessionIntent, { kind: 'grade' | 'start' | 'flip' | CardWriteIntent['kind'] }>
 ) {
   const at = state.position
 
@@ -228,6 +244,21 @@ function editStep(state: PresentState): NavStep | null {
   if (state.handoff.phase !== 'idle') return null
 
   return editFrom(state.position, active_card_id)
+}
+
+function cardWriteStep(state: PresentState, intent: CardWriteIntent): Presented {
+  if (intent.kind === 'save-card') {
+    return command(state, { type: 'save-card', card_id: intent.card_id, values: intent.values })
+  }
+  if (intent.kind === 'delete-cards') {
+    return command(state, { type: 'delete-cards', card_ids: intent.card_ids })
+  }
+
+  const effects = intent.card_ids.map(
+    (card_id): PresentEffect => ({ kind: 'command', command: { type: 'card-removed', card_id } })
+  )
+
+  return { state, effects }
 }
 
 function applyStep(state: PresentState, step: NavStep | null): Presented {

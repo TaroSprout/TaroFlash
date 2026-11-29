@@ -38,6 +38,7 @@ export type StudySession =
       record: SessionRecord
       cards: ReadonlyMap<number, Card>
       decks: readonly SessionDeck[]
+      saving: boolean
     }
   | { status: 'released' }
 
@@ -66,10 +67,25 @@ export type SessionEvent =
   | { type: 'hold-expired' }
   | { type: 'close-confirmed' }
   | { type: 'exited' }
-  | { type: 'card-edited'; card_id: number; values: Partial<Card> }
+  | { type: 'card-save-requested'; card_id: number; values: Partial<Card> }
+  | { type: 'card-save-settled'; card_id: number; values: Partial<Card>; ok: boolean }
+  | { type: 'delete-requested'; card_ids: number[] }
+  | { type: 'delete-settled'; card_ids: number[]; ok: boolean }
   | { type: 'card-removed'; card_id: number }
 
 type SaveSettled = Extract<SessionEvent, { type: 'save-settled' }>
+
+type CardSaveSettled = Extract<SessionEvent, { type: 'card-save-settled' }>
+
+type DeleteSettled = Extract<SessionEvent, { type: 'delete-settled' }>
+
+type LiveSession = Extract<StudySession, { status: 'live' }>
+
+type CardWriteEffect =
+  | { kind: 'save-card'; card: Card; values: Partial<Card> }
+  | { kind: 'delete-cards'; cards: Card[] }
+  | { kind: 'notify-card-save-failed' }
+  | { kind: 'notify-delete-failed' }
 
 type ResolvedEffect =
   | { kind: 'hold'; ms: number }
@@ -80,6 +96,7 @@ export type StudyEffect =
   | Exclude<SessionEffect, { kind: ResolvedEffect['kind'] }>
   | ResolvedEffect
   | { kind: 'persist'; snapshot: PersistedSession }
+  | CardWriteEffect
   | BootEffect
 
 export type SessionTransition = {
@@ -104,11 +121,14 @@ function route(state: StudySession, event: SessionEvent): SessionTransition {
   if (event.type === 'started') return stepLive(state, start)
   if (event.type === 'graded') return stepLive(state, (record) => grade(record, event.scheduled))
   if (event.type === 'stopped') return stepLive(state, stop)
-  if (event.type === 'card-removed') return stepLive(state, (record) => drop(record, event.card_id))
+  if (event.type === 'card-removed') return dropCards(state, [event.card_id])
   if (event.type === 'save-settled') return stepLive(state, (record) => settleSave(record, event))
   if (event.type === 'hold-expired') return stepLive(state, holdExpired)
   if (event.type === 'close-confirmed') return stepLive(state, closeConfirmed)
-  if (event.type === 'card-edited') return editCard(state, event.card_id, event.values)
+  if (event.type === 'card-save-requested') return requestSave(state, event.card_id, event.values)
+  if (event.type === 'card-save-settled') return settleCardSave(state, event)
+  if (event.type === 'delete-requested') return requestDelete(state, event.card_ids)
+  if (event.type === 'delete-settled') return settleDelete(state, event)
 
   const loaded = load(state, event)
 
@@ -154,7 +174,7 @@ function leave(state: StudySession): SessionTransition {
 function liveSession({ live, cards, decks }: LiveSeed): SessionTransition {
   const effects = resolveEffects(live)
 
-  return { state: { status: 'live', record: live.record, cards, decks }, effects }
+  return { state: { status: 'live', record: live.record, cards, decks, saving: false }, effects }
 }
 
 function resolveEffects({ record, effects }: Transition): StudyEffect[] {
@@ -169,17 +189,65 @@ function resolveEffect(effect: SessionEffect, record: SessionRecord): StudyEffec
   return effect
 }
 
-function editCard(state: StudySession, card_id: number, values: Partial<Card>): SessionTransition {
+function requestSave(
+  state: StudySession,
+  card_id: number,
+  values: Partial<Card>
+): SessionTransition {
+  const card = state.status === 'live' ? state.cards.get(card_id) : undefined
+
+  if (state.status !== 'live' || !card) return unchanged(state)
+
+  return { state: { ...state, saving: true }, effects: [{ kind: 'save-card', card, values }] }
+}
+
+function settleCardSave(state: StudySession, settled: CardSaveSettled): SessionTransition {
   if (state.status !== 'live') return unchanged(state)
 
+  const done = { ...state, saving: false }
+
+  if (!settled.ok) return { state: done, effects: [{ kind: 'notify-card-save-failed' }] }
+
+  const edited = editCard(done, settled.card_id, settled.values)
+
+  return { state: edited, effects: [] }
+}
+
+function editCard(state: LiveSession, card_id: number, values: Partial<Card>): LiveSession {
   const card = state.cards.get(card_id)
 
-  if (!card) return unchanged(state)
+  if (!card) return state
 
   const cards = new Map(state.cards)
   cards.set(card_id, { ...card, ...values })
 
-  return { state: { ...state, cards }, effects: [] }
+  return { ...state, cards }
+}
+
+function requestDelete(state: StudySession, card_ids: number[]): SessionTransition {
+  if (state.status !== 'live') return unchanged(state)
+
+  const cards = card_ids.flatMap((card_id) => state.cards.get(card_id) ?? [])
+
+  if (cards.length === 0) return unchanged(state)
+
+  return { state, effects: [{ kind: 'delete-cards', cards }] }
+}
+
+function settleDelete(state: StudySession, { card_ids, ok }: DeleteSettled): SessionTransition {
+  if (!ok) return { state, effects: [{ kind: 'notify-delete-failed' }] }
+
+  return dropCards(state, card_ids)
+}
+
+function dropCards(state: StudySession, card_ids: number[]): SessionTransition {
+  const untouched = unchanged(state)
+
+  return card_ids.reduce<SessionTransition>((done, card_id) => {
+    const next = stepLive(done.state, (record) => drop(record, card_id))
+
+    return { state: next.state, effects: [...done.effects, ...next.effects] }
+  }, untouched)
 }
 
 function unchanged(state: StudySession): SessionTransition {

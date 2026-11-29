@@ -37,7 +37,9 @@ vi.mock('@/api/reviews', () => ({
 
 vi.mock('@/api/cards', () => ({
   useSessionBootstrapQuery: () => ({ refetch: vi.fn() }),
-  useCardsByIdsQuery: () => ({ refetch: vi.fn() })
+  useCardsByIdsQuery: () => ({ refetch: vi.fn() }),
+  useSaveCardMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) }),
+  useDeleteCardsMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) })
 }))
 
 const SESSION_ID = 'a1b2c3d4-0000-4000-8000-000000000000'
@@ -115,7 +117,10 @@ function makeSession({ draft = (cards) => cards } = {}) {
     start: () => send({ type: 'start' }),
     leave: () => send({ type: 'leave' }),
     drop: (card_id) => send({ type: 'card-removed', card_id }),
-    edit: (card_id, values) => send({ type: 'card-edited', card_id, values }),
+    edit: async (card_id, values) => {
+      send({ type: 'save-card', card_id, values })
+      await flushPromises()
+    },
     review: (rating) => send({ type: 'grade', rating })
   }
   return { session, store, persist, award }
@@ -848,11 +853,22 @@ describe('awards', () => {
 })
 
 describe('editing a card', () => {
+  test('reads saving from the live session until the save settles', async () => {
+    const { session, store } = makeSession()
+    await session.seed([makeCard({ id: 811, deck_id: 1 })])
+
+    const edited = session.edit(811, { front_text: 'Updated' })
+
+    expect(store.saving.value).toBe(true)
+    await edited
+    expect(store.saving.value).toBe(false)
+  })
+
   test('patches the card and the active card', async () => {
     const { session, store } = makeSession()
     await session.seed([makeCard({ id: 801, deck_id: 1 })])
 
-    session.edit(801, { front_text: 'Updated' })
+    await session.edit(801, { front_text: 'Updated' })
 
     expect(store.cards.value[0].front_text).toBe('Updated')
     expect(store.active_card.value?.front_text).toBe('Updated')
@@ -861,7 +877,7 @@ describe('editing a card', () => {
   test('rating a card after an edit does not re-serve it and counts it as reviewed', async () => {
     const { session, store } = await startedSession([1201, 1202])
 
-    session.edit(1201, { front_text: 'Edited' })
+    await session.edit(1201, { front_text: 'Edited' })
     session.review(Rating.Good)
 
     expect(store.active_card.value?.id).toBe(1202)
@@ -872,7 +888,7 @@ describe('editing a card', () => {
     const { session, store } = makeSession()
     await session.seed([makeCard({ id: 1211, deck_id: 1 })])
 
-    session.edit(1211, { front_text: 'Edited' })
+    await session.edit(1211, { front_text: 'Edited' })
 
     expect(store.active_card.value).toBe(store.cards.value[0])
     expect(store.active_card.value.front_text).toBe('Edited')
@@ -883,7 +899,7 @@ describe('editing a card', () => {
     session.review(Rating.Good)
     await flushPromises()
 
-    session.edit(1221, { back_text: 'Fixed' })
+    await session.edit(1221, { back_text: 'Fixed' })
 
     expect(store.state.value).toBe('summary')
     expect(store.cards.value[0]).toMatchObject({ id: 1221, back_text: 'Fixed', state: 'saved' })

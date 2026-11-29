@@ -2,13 +2,21 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { readStoredSnapshot } from '@/composables/study-session'
 import { useSessionPorts } from '@/views/study-session/composables/use-study-session'
 
-const { bootstrapRefetch, cardsRefetch, cardsByIdsQueryMock, sessionBootstrapQueryMock } =
-  vi.hoisted(() => ({
-    bootstrapRefetch: vi.fn(),
-    cardsRefetch: vi.fn(),
-    cardsByIdsQueryMock: vi.fn(),
-    sessionBootstrapQueryMock: vi.fn()
-  }))
+const {
+  bootstrapRefetch,
+  cardsRefetch,
+  cardsByIdsQueryMock,
+  sessionBootstrapQueryMock,
+  saveCardMutate,
+  deleteCardsMutate
+} = vi.hoisted(() => ({
+  bootstrapRefetch: vi.fn(),
+  cardsRefetch: vi.fn(),
+  cardsByIdsQueryMock: vi.fn(),
+  sessionBootstrapQueryMock: vi.fn(),
+  saveCardMutate: vi.fn(),
+  deleteCardsMutate: vi.fn()
+}))
 
 vi.mock('@/api/cards', () => ({
   useSessionBootstrapQuery: (deck_ids) => {
@@ -18,7 +26,9 @@ vi.mock('@/api/cards', () => ({
   useCardsByIdsQuery: (card_ids) => {
     cardsByIdsQueryMock(card_ids)
     return { data: { value: undefined }, refetch: cardsRefetch }
-  }
+  },
+  useSaveCardMutation: () => ({ mutateAsync: saveCardMutate }),
+  useDeleteCardsMutation: () => ({ mutateAsync: deleteCardsMutate })
 }))
 
 const { saveMock } = vi.hoisted(() => ({ saveMock: vi.fn() }))
@@ -65,6 +75,8 @@ beforeEach(() => {
   cardsRefetch.mockReset()
   cardsByIdsQueryMock.mockReset()
   sessionBootstrapQueryMock.mockReset()
+  saveCardMutate.mockReset().mockResolvedValue(undefined)
+  deleteCardsMutate.mockReset().mockResolvedValue(undefined)
   sessionStorage.clear()
 })
 
@@ -153,6 +165,45 @@ describe('api', () => {
     const { ports } = makePorts()
 
     await expect(ports.api.closeSession('s')).rejects.toThrow('offline')
+  })
+})
+
+describe('api — card writes', () => {
+  test('saveCard persists the values against the card', async () => {
+    const card = { id: 7, deck_id: 1 }
+    const { ports } = makePorts()
+
+    await ports.api.saveCard(card, { front_text: 'Hello' })
+
+    expect(saveCardMutate).toHaveBeenCalledExactlyOnceWith({
+      card,
+      values: { front_text: 'Hello' }
+    })
+  })
+
+  test('saveCard rejects when the save fails', async () => {
+    saveCardMutate.mockRejectedValueOnce(new Error('offline'))
+    const { ports } = makePorts()
+
+    await expect(ports.api.saveCard({ id: 7 }, {})).rejects.toThrow('offline')
+  })
+
+  test('deleteCards deletes the given cards and resolves with nothing', async () => {
+    const cards = [{ id: 1 }, { id: 2 }]
+    deleteCardsMutate.mockResolvedValueOnce({ deleted: 2 })
+    const { ports } = makePorts()
+
+    const deleted = await ports.api.deleteCards(cards)
+
+    expect(deleteCardsMutate).toHaveBeenCalledExactlyOnceWith(cards)
+    expect(deleted).toBeUndefined()
+  })
+
+  test('deleteCards rejects when the delete fails', async () => {
+    deleteCardsMutate.mockRejectedValueOnce(new Error('offline'))
+    const { ports } = makePorts()
+
+    await expect(ports.api.deleteCards([{ id: 1 }])).rejects.toThrow('offline')
   })
 })
 
@@ -288,5 +339,21 @@ describe('notices', () => {
     expect(options).toMatchObject({ subMessage: 'study-session.load-error-sub', variant: 'panel' })
     action.onClick()
     expect(retry).toHaveBeenCalledOnce()
+  })
+
+  test('cardSaveFailed shows the card save error', () => {
+    const { ports } = makePorts()
+
+    ports.notices.cardSaveFailed()
+
+    expect(mockNotice.error).toHaveBeenCalledExactlyOnceWith('toast.error.card-save-failed')
+  })
+
+  test('deleteFailed shows the delete error', () => {
+    const { ports } = makePorts()
+
+    ports.notices.deleteFailed()
+
+    expect(mockNotice.error).toHaveBeenCalledExactlyOnceWith('toast.error.delete-cards-failed')
   })
 })
