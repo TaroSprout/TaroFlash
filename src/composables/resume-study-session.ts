@@ -1,6 +1,6 @@
 import { onMounted } from 'vue'
 import { openModal } from '@/overlay'
-import { readResumableDeckIds } from './session-persistence'
+import { readResumableDeckIds } from '@/composables/study-session'
 
 export function useResumeStudySession() {
   onMounted(() => {

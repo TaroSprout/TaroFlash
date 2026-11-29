@@ -3,6 +3,7 @@ lastUpdated: 2026-11-29T21:05:04Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
+  - 'src/composables/resume-study-session.ts'
 ---
 
 # Study session

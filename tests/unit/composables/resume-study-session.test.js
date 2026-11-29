@@ -1,8 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { useResumeStudySession } from '@/composables/study-session/session-resume'
+import { useResumeStudySession } from '@/composables/resume-study-session'
 import { withSetup } from '@tests/helpers/mount-composable'
 
-// ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
 const { startMock, readResumableDeckIdsMock } = vi.hoisted(() => ({
   startMock: vi.fn(),
@@ -18,7 +17,6 @@ vi.mock('@/composables/study-session/session-persistence', () => ({
   readResumableDeckIds: (...args) => readResumableDeckIdsMock(...args)
 }))
 
-// ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('useResumeStudySession', () => {
   beforeEach(() => {
