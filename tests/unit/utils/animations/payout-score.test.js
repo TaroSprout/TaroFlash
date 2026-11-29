@@ -65,6 +65,7 @@ import {
   placeScore,
   popCount,
   releaseScore,
+  restScore,
   scoreCrossings,
   sweepStops
 } from '@/utils/animations/payout-score'
@@ -191,11 +192,28 @@ describe('payout-score', () => {
       const dock = document.createElement('div')
       const parts = scoreParts()
 
-      releaseScore(dock, parts)
+      releaseScore(dock, parts, 0)
 
       expect(mockSet).toHaveBeenCalledWith([dock, parts.track, parts.plate, ...parts.chrome], {
         clearProps: 'transform,opacity,clipPath'
       })
+      expect(mockSet).not.toHaveBeenCalledWith(dock, expect.objectContaining({ y: 0 }))
+    })
+
+    test('releaseScore puts a dock with an off-home rest back at that rest', () => {
+      const dock = document.createElement('div')
+
+      releaseScore(dock, scoreParts(), 270)
+
+      expect(mockSet).toHaveBeenLastCalledWith(dock, { y: 270 })
+    })
+
+    test('restScore holds the dock at its rest offset', () => {
+      const dock = document.createElement('div')
+
+      restScore(dock, 270)
+
+      expect(mockSet).toHaveBeenCalledWith(dock, { y: 270 })
     })
   })
 
@@ -280,7 +298,7 @@ describe('payout-score', () => {
       const dock = document.createElement('div')
       const parts = scoreParts()
 
-      morphScore(parts)(dock)
+      morphScore(parts, 0)(dock)
 
       const [slide, settle, fade] = playedTimeline().state.tweens
       expect(slide).toMatchObject({ target: dock, position: 0 })
@@ -302,13 +320,25 @@ describe('payout-score', () => {
     test('hands the dock back to its stylesheet once it lands', () => {
       const dock = document.createElement('div')
 
-      morphScore(scoreParts())(dock)
+      morphScore(scoreParts(), 0)(dock)
 
       expect(playedTimeline().state.sets).toContainEqual({
         target: dock,
         vars: { clearProps: 'transform,opacity' },
         position: undefined
       })
+    })
+
+    test('a dock resting off home slides to that rest and keeps it once it lands', () => {
+      const dock = document.createElement('div')
+
+      morphScore(scoreParts(), 270)(dock)
+
+      const [slide] = playedTimeline().state.tweens
+      expect(slide.vars).toMatchObject({ y: 270 })
+      expect(playedTimeline().state.sets).not.toContainEqual(
+        expect.objectContaining({ target: dock })
+      )
     })
   })
 
