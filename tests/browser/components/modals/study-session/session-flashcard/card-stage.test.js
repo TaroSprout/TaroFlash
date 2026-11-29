@@ -44,57 +44,38 @@ const {
   }
 })
 
-const {
-  mockStartSession,
-  mockFlipCurrentCard,
-  mockOnDragProgress,
-  mockDispatch,
-  mockOnEditUpdate
-} = vi.hoisted(() => ({
-  mockStartSession: vi.fn(),
-  mockFlipCurrentCard: vi.fn(),
+const { mockOnDragProgress, mockDispatch, mockOnEditUpdate } = vi.hoisted(() => ({
   mockOnDragProgress: vi.fn(),
   mockDispatch: vi.fn(),
   mockOnEditUpdate: vi.fn()
-}))
-
-vi.mock('@/views/study-session/composables/session-navigator', () => ({
-  useInjectedSessionNavigator: () => ({ editing })
 }))
 
 vi.mock('@/views/study-session/composables/session-prefs', () => ({
   useInjectedSessionPrefs: () => ({ show_all_ratings, show_card_preview })
 }))
 
-vi.mock('@/views/study-session/composables/session-study', () => ({
-  useInjectedSessionStudy: () => ({
-    loading,
-    active_card,
-    rating_times,
-    display_side,
-    next_card,
-    startSession: mockStartSession,
-    flipCurrentCard: mockFlipCurrentCard,
-    onEditUpdate: mockOnEditUpdate
-  })
-}))
-
-vi.mock('@/views/study-session/composables/card-stage', () => ({
-  useInjectedCardStage: () => ({
-    preview_card,
-    handoff,
-    announcement,
-    next_card_side,
-    preview_style,
-    onDragProgress: mockOnDragProgress,
+vi.mock('@/views/study-session/composables/study-session-context', () => ({
+  useStudySessionContext: () => ({
+    view: {
+      editing,
+      loading,
+      active_card,
+      rating_times,
+      display_side,
+      preview_card,
+      handing_off: handoff,
+      preview_side: next_card_side,
+      announcement
+    },
     dispatch: mockDispatch,
-    activeCardEl: () => mock_active_card_el.value
+    handles: { activeCardEl: () => mock_active_card_el.value },
+    decks: { appearanceFor: () => ({}), covers: mock_covers },
+    writes: { active: { onEditUpdate: mockOnEditUpdate } }
   })
 }))
 
-// Single-cover (idle) resolution keeps the cover carousel inert by default.
-vi.mock('@/views/study-session/deck-resolution', () => ({
-  useDeckResolution: () => ({ appearanceFor: () => ({}), covers: mock_covers })
+vi.mock('@/views/study-session/composables/card-preview', () => ({
+  useCardPreview: () => ({ preview_style, onDragProgress: mockOnDragProgress })
 }))
 
 const { mockCycleCoverCard, mockResetCoverCard } = vi.hoisted(() => ({
@@ -231,8 +212,6 @@ describe('CardStage', () => {
     mockRegister.mockClear()
     mockCoverCardBeforeEnter.mockClear()
     mockCoverCardEnter.mockClear()
-    mockStartSession.mockClear()
-    mockFlipCurrentCard.mockClear()
     mockOnDragProgress.mockClear()
     mockDispatch.mockClear()
     mockOnEditUpdate.mockClear()
@@ -321,20 +300,26 @@ describe('CardStage', () => {
 
   // ── event delegation straight to the injected controller ─────
 
-  test('study-card @started delegates to study.startSession', () => {
+  test('study-card @started dispatches the start intent', () => {
     const wrapper = mountCardStage({ loading: false, active_card: makeCard() })
 
     wrapper.findComponent(StudyCardStub).vm.$emit('started')
 
-    expect(mockStartSession).toHaveBeenCalledOnce()
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({
+      type: 'intent',
+      intent: { kind: 'start' }
+    })
   })
 
-  test('study-card @side-changed delegates to study.flipCurrentCard', () => {
+  test('study-card @side-changed dispatches the flip intent', () => {
     const wrapper = mountCardStage({ loading: false, active_card: makeCard() })
 
     wrapper.findComponent(StudyCardStub).vm.$emit('side-changed')
 
-    expect(mockFlipCurrentCard).toHaveBeenCalledOnce()
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({
+      type: 'intent',
+      intent: { kind: 'flip' }
+    })
   })
 
   test('study-card @drag-progress delegates to study.onDragProgress', () => {

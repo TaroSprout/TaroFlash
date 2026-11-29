@@ -16,11 +16,12 @@ const { mockRegisterSummaryEditor, mockUnregisterSummaryEditor } = vi.hoisted(()
   mockUnregisterSummaryEditor: vi.fn()
 }))
 
-vi.mock('@/views/study-session/composables/summary-selection', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useInjectedSummarySelection: () => ({
-    registerEditor: mockRegisterSummaryEditor,
-    unregisterEditor: mockUnregisterSummaryEditor
+vi.mock('@/views/study-session/composables/study-session-context', () => ({
+  useStudySessionContext: () => ({
+    handles: {
+      registerEditor: mockRegisterSummaryEditor,
+      unregisterEditor: mockUnregisterSummaryEditor
+    }
   })
 }))
 

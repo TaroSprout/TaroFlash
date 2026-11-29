@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FaceEditor } from '@/components/card'
-import { useDeckResolution } from '../../deck-resolution'
+import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 
 type CardSide = 'front' | 'back'
 
@@ -16,7 +16,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const resolution = useDeckResolution()
+const { decks: resolution } = useStudySessionContext()
 
 const card_attributes = computed(
   () => resolution.appearanceFor(card?.deck_id).card_attributes ?? { front: {}, back: {} }

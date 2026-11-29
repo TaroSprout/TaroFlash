@@ -2,7 +2,6 @@ import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { withSetup } from '@tests/helpers/mount-composable'
 import { useSessionPresenter } from '@/views/study-session/composables/use-session-presenter'
-import { useCardStage } from '@/views/study-session/composables/card-stage'
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 
@@ -69,7 +68,7 @@ describe('active card handle', () => {
   test('a fling effect reaches the registered handle', () => {
     const { presenter } = makePresenter()
     const handle = { fling: vi.fn(), el: vi.fn() }
-    presenter.registerActiveCard(handle)
+    presenter.handles.registerActiveCard(handle)
 
     presenter.dispatch({ type: 'intent', intent: { kind: 'grade', grade: Rating.Hard } })
 
@@ -88,19 +87,19 @@ describe('active card handle', () => {
     const { presenter } = makePresenter()
     const el = document.createElement('div')
 
-    presenter.registerActiveCard({ fling: vi.fn(), el: () => el })
+    presenter.handles.registerActiveCard({ fling: vi.fn(), el: () => el })
 
-    expect(presenter.activeCardEl()).toBe(el)
+    expect(presenter.handles.activeCardEl()).toBe(el)
   })
 
   test('unregistering a stale handle leaves the newer one in place', () => {
     const { presenter } = makePresenter()
     const old_handle = { fling: vi.fn(), el: vi.fn() }
     const new_handle = { fling: vi.fn(), el: vi.fn() }
-    presenter.registerActiveCard(old_handle)
-    presenter.registerActiveCard(new_handle)
+    presenter.handles.registerActiveCard(old_handle)
+    presenter.handles.registerActiveCard(new_handle)
 
-    presenter.unregisterActiveCard(old_handle)
+    presenter.handles.unregisterActiveCard(old_handle)
     presenter.dispatch({ type: 'intent', intent: { kind: 'grade', grade: Rating.Good } })
 
     expect(new_handle.fling).toHaveBeenCalledOnce()
@@ -110,11 +109,11 @@ describe('active card handle', () => {
   test('unregistering the current handle clears it', () => {
     const { presenter } = makePresenter()
     const handle = { fling: vi.fn(), el: vi.fn() }
-    presenter.registerActiveCard(handle)
+    presenter.handles.registerActiveCard(handle)
 
-    presenter.unregisterActiveCard(handle)
+    presenter.handles.unregisterActiveCard(handle)
 
-    expect(presenter.activeCardEl()).toBeUndefined()
+    expect(presenter.handles.activeCardEl()).toBeUndefined()
   })
 })
 
@@ -125,38 +124,9 @@ describe('view refs', () => {
     presenter.dispatch({ type: 'fling-started', card_id: 1, grade: Rating.Good })
     presenter.dispatch({ type: 'fling-landed' })
 
-    expect(presenter.handing_off.value).toBe(true)
-    expect(presenter.preview_card.value?.id).toBe(2)
-    expect(presenter.preview_side.value).toBe('front')
+    expect(presenter.view.handing_off.value).toBe(true)
+    expect(presenter.view.preview_card.value?.id).toBe(2)
+    expect(presenter.view.preview_side.value).toBe('front')
     expect(mockEmitSfx).toHaveBeenCalledExactlyOnceWith('nav.page-forward')
-  })
-})
-
-describe('card stage adapter', () => {
-  test('flingActiveCard sends a grade intent', () => {
-    const { presenter } = makePresenter()
-    const handle = { fling: vi.fn(), el: vi.fn() }
-    presenter.registerActiveCard(handle)
-    const stage = useCardStage(presenter)
-
-    stage.flingActiveCard(Rating.Easy)
-
-    expect(handle.fling).toHaveBeenCalledExactlyOnceWith(Rating.Easy)
-  })
-
-  test('hides the preview while an award card covers it', () => {
-    const { presenter } = makePresenter()
-    const stage = useCardStage(presenter)
-    stage.onDragProgress(1, 0.25)
-
-    presenter.dispatch({
-      type: 'session-changed',
-      session: live(),
-      awards: [{ kind: 'award-hot-streak', recover: false }],
-      rewarding: true,
-      at: new Date('2026-03-01T12:00:00Z')
-    })
-
-    expect(stage.preview_style.value.opacity).toBe(0)
   })
 })

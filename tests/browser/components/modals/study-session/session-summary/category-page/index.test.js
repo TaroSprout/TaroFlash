@@ -18,18 +18,11 @@ const { mockThresholdFor, mockCards, mockEditingCard, mockOnSummaryEditUpdate } 
   }
 )
 
-vi.mock('@/views/study-session/deck-resolution', () => ({
-  useDeckResolution: () => ({ thresholdFor: mockThresholdFor })
-}))
-
-vi.mock('@/views/study-session/composables/session-study', () => ({
-  useInjectedSessionStudy: () => ({ cards: mockCards })
-}))
-
-vi.mock('@/views/study-session/composables/summary-selection', () => ({
-  useInjectedSummarySelection: () => ({
-    editing_card: mockEditingCard,
-    onEditUpdate: mockOnSummaryEditUpdate
+vi.mock('@/views/study-session/composables/study-session-context', () => ({
+  useStudySessionContext: () => ({
+    decks: { thresholdFor: mockThresholdFor },
+    view: { cards: mockCards },
+    writes: { summary: { editing_card: mockEditingCard, onEditUpdate: mockOnSummaryEditUpdate } }
   })
 }))
 

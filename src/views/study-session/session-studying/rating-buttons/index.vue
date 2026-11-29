@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import type { Grade } from 'ts-fsrs'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import SimpleRatingButtons from './simple.vue'
 import AdvancedRatingButtons from './advanced.vue'
 import { useInjectedSessionPrefs } from '@/views/study-session/composables/session-prefs'
-import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
-import { useInjectedCardStage } from '@/views/study-session/composables/card-stage'
+import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 
 const emit = defineEmits<{
   (e: 'started'): void
@@ -14,8 +14,12 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const { show_all_ratings, show_rating_buttons } = useInjectedSessionPrefs()
-const { display_side, loading, can_start } = useInjectedSessionStudy()
-const { flingActiveCard } = useInjectedCardStage()
+const { view, dispatch } = useStudySessionContext()
+const { display_side, loading, can_start } = view
+
+function flingActiveCard(grade: Grade) {
+  dispatch({ type: 'intent', intent: { kind: 'grade', grade } })
+}
 </script>
 
 <template>

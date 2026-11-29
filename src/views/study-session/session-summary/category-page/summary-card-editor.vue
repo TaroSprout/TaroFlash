@@ -2,7 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import StudyCardEdit from '@/views/study-session/session-studying/card/study-card-edit.vue'
 import { emitSfx } from '@/sfx/bus'
-import { useInjectedSummarySelection } from '@/views/study-session/composables/summary-selection'
+import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 import type { StudyCard } from '@/views/study-session/session-progress'
 
 type SummaryCardEditorProps = { card: StudyCard }
@@ -13,7 +13,7 @@ const emit = defineEmits<{
   (e: 'update', side: 'front' | 'back', text: string): void
 }>()
 
-const { registerEditor, unregisterEditor } = useInjectedSummarySelection()
+const { registerEditor, unregisterEditor } = useStudySessionContext().handles
 
 const side = ref<'front' | 'back'>('front')
 

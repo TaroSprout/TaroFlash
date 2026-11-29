@@ -27,24 +27,17 @@ const {
 })
 
 const rating_times = { value: { bare: {}, label: {} } }
-const { mockFlingActiveCard } = vi.hoisted(() => ({ mockFlingActiveCard: vi.fn() }))
+const { mockDispatch } = vi.hoisted(() => ({ mockDispatch: vi.fn() }))
 
 vi.mock('@/views/study-session/composables/session-prefs', () => ({
   useInjectedSessionPrefs: () => ({ show_all_ratings, show_rating_buttons, show_button_preview })
 }))
 
-vi.mock('@/views/study-session/composables/session-study', () => ({
-  useInjectedSessionStudy: () => ({
-    display_side,
-    loading,
-    can_start,
-    rating_times,
-    primed_grade: primed
+vi.mock('@/views/study-session/composables/study-session-context', () => ({
+  useStudySessionContext: () => ({
+    view: { display_side, loading, can_start, rating_times, primed },
+    dispatch: mockDispatch
   })
-}))
-
-vi.mock('@/views/study-session/composables/card-stage', () => ({
-  useInjectedCardStage: () => ({ flingActiveCard: mockFlingActiveCard })
 }))
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -78,7 +71,7 @@ describe('RatingButtons', () => {
     show_rating_buttons.value = true
     show_button_preview.value = false
     rating_times.value = { bare: {}, label: {} }
-    mockFlingActiveCard.mockClear()
+    mockDispatch.mockClear()
   })
 
   // ── show_rating_buttons: footprint preserved, not removed ─────
@@ -144,8 +137,11 @@ describe('RatingButtons', () => {
     test('clicking Again flings the active card with Rating.Again', async () => {
       await wrapper.find('[data-testid="rating-buttons__again"]').trigger('click')
 
-      expect(mockFlingActiveCard).toHaveBeenCalledTimes(1)
-      expect(mockFlingActiveCard).toHaveBeenCalledWith(Rating.Again)
+      expect(mockDispatch).toHaveBeenCalledTimes(1)
+      expect(mockDispatch).toHaveBeenCalledWith({
+        type: 'intent',
+        intent: { kind: 'grade', grade: Rating.Again }
+      })
     })
   })
 
@@ -177,15 +173,21 @@ describe('RatingButtons', () => {
     test('clicking Again flings the active card with Rating.Again', async () => {
       await wrapper.find('[data-testid="rating-buttons__again"]').trigger('click')
 
-      expect(mockFlingActiveCard).toHaveBeenCalledTimes(1)
-      expect(mockFlingActiveCard).toHaveBeenCalledWith(Rating.Again)
+      expect(mockDispatch).toHaveBeenCalledTimes(1)
+      expect(mockDispatch).toHaveBeenCalledWith({
+        type: 'intent',
+        intent: { kind: 'grade', grade: Rating.Again }
+      })
     })
 
     test('clicking Good flings the active card with Rating.Good', async () => {
       await wrapper.find('[data-testid="rating-buttons__good"]').trigger('click')
 
-      expect(mockFlingActiveCard).toHaveBeenCalledTimes(1)
-      expect(mockFlingActiveCard).toHaveBeenCalledWith(Rating.Good)
+      expect(mockDispatch).toHaveBeenCalledTimes(1)
+      expect(mockDispatch).toHaveBeenCalledWith({
+        type: 'intent',
+        intent: { kind: 'grade', grade: Rating.Good }
+      })
     })
   })
 

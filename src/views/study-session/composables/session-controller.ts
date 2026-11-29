@@ -5,26 +5,19 @@ import {
   type SessionDispatch,
   type StudySessionView
 } from './use-study-session'
-import { provideCardStage, useCardStage } from './card-stage'
 import { useCardEdit } from './card-edit'
 import { useActiveCardActions } from './card-actions'
 import { provideSessionPrefs, useSessionPrefs } from './session-prefs'
-import { provideSummarySelection, useSummarySelection } from './summary-selection'
-import {
-  provideSessionNavigator,
-  useSessionNavigator,
-  type SessionNavigator
-} from './session-navigator'
-import { provideSessionStudy, type SessionStudy } from './session-study'
+import { useSummarySelection, type SummarySelection } from './summary-selection'
 import { useSessionPresenter, type UseSessionPresenter } from './use-session-presenter'
 import { useRatingTimes } from './rating-times'
-import { buildDeckResolution, provideDeckResolution } from '../deck-resolution'
+import { provideStudySessionContext, type StudySessionContext } from './study-session-context'
+import { buildDeckResolution } from '../deck-resolution'
 import { useStudyRewards } from './use-study-rewards'
 import { aggregateSession } from '../session-summary/aggregate'
+import type { SessionIntent } from '../session-presenter'
 import type { PayoutTally } from '@/components/rewards'
 import type { CardReviewResult } from '@type/study-session'
-
-type ActiveCardEditing = ReturnType<typeof useActiveCardEditing>
 
 type UseStudySessionControllerOptions = {
   deck_ids: number[]
@@ -34,10 +27,7 @@ type UseStudySessionControllerOptions = {
 export function provideStudySessionController(options: UseStudySessionControllerOptions) {
   const session = useStudySessionController(options)
 
-  provideSessionNavigator(session.navigator)
-  provideSessionStudy(session.study)
-  provideCardStage(session.stage)
-  provideSummarySelection(session.summary)
+  provideStudySessionContext(session.context)
   provideSessionPrefs(session.prefs)
 
   return session
@@ -57,8 +47,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const engine = view.connect(deck_ids, ports)
   const dispatch = engine.dispatch
 
-  const resolution = buildDeckResolution(() => view.decks.value)
-  provideDeckResolution(resolution)
+  const decks = buildDeckResolution(() => view.decks.value)
 
   const presenter = useSessionPresenter(engine, {
     session: dispatch,
@@ -66,98 +55,109 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     clock: ports.clock
   })
 
-  const stage = useCardStage(presenter)
+  const active = useActiveCardWrites(view, dispatch)
 
-  const edit = useActiveCardEditing(view, dispatch)
+  const summary = useSessionSummary(view, presenter, decks.thresholdFor, dispatch)
 
-  const nav = useSessionNavigator(presenter)
-
-  const study = useSessionStudy(view, presenter, edit)
-
-  const summary = useSessionSummary(view, nav, resolution.thresholdFor, dispatch)
-
-  const payout_tally = usePayoutTally(view.results, resolution.thresholdFor)
-
-  function exit() {
-    dispatch({ type: 'exit' })
+  const context: StudySessionContext = {
+    view: sessionViewOf(view, presenter),
+    dispatch: presenter.dispatch,
+    decks,
+    ...summarySlotsOf(summary, presenter),
+    writes: { active, summary: summaryWritesOf(summary) }
   }
 
+  const payout_tally = usePayoutTally(view.results, decks.thresholdFor)
+
   function flipEditingCard() {
-    if (nav.summary_editing_card_id.value !== null) summary.flipEditor()
-    else study.flipCurrentCard()
+    if (presenter.view.summary_editing_card_id.value !== null) summary.flipEditor()
+    else presenter.dispatch({ type: 'intent', intent: { kind: 'flip' } })
   }
 
   return {
-    navigator: nav,
-    study,
-    stage,
-    summary,
+    context,
     prefs,
-    results: view.results,
-    sessionDecks: view.decks,
     session_earnings: study_rewards.earnings,
     payout_tally,
-    onMove: edit.onMove,
-    onDelete: edit.onDelete,
-    flipEditingCard,
-    exit
+    flipEditingCard
   }
 }
 
-function useSessionStudy(
+function sessionViewOf(
   view: StudySessionView,
-  presenter: UseSessionPresenter,
-  edit: ActiveCardEditing
-): SessionStudy {
-  const rating_times = useRatingTimes(presenter.rating_preview)
-
-  function startSession() {
-    presenter.dispatch({ type: 'intent', intent: { kind: 'start' } })
-  }
-
-  function flipCurrentCard() {
-    presenter.dispatch({ type: 'intent', intent: { kind: 'flip' } })
-  }
-
+  presenter: UseSessionPresenter
+): StudySessionContext['view'] {
   return {
+    ...presenter.view,
     cards: view.cards,
-    display_side: presenter.display_side,
+    results: view.results,
+    decks: view.decks,
     current_index: view.current_index,
     active_card: view.active_card,
-    next_card: view.next_card,
     is_cover: view.is_cover,
     can_start: view.can_start,
-    startSession,
-    flipCurrentCard,
     loading: view.loading,
-    rating_times,
-    primed_grade: presenter.primed,
-    saving: edit.saving,
-    onEditUpdate: edit.onEditUpdate
+    rating_times: useRatingTimes(presenter.view.rating_preview)
+  }
+}
+
+function summarySlotsOf(
+  summary: SummarySelection,
+  presenter: UseSessionPresenter
+): Pick<StudySessionContext, 'handles' | 'selection'> {
+  return {
+    handles: {
+      ...presenter.handles,
+      registerEditor: summary.registerEditor,
+      unregisterEditor: summary.unregisterEditor
+    },
+    selection: {
+      category_cards: summary.category_cards,
+      selection: summary.selection,
+      selectAll: summary.selectAll,
+      onSelectCard: summary.onSelectCard,
+      onOpenCategory: summary.onOpenCategory,
+      toggleSelecting: summary.toggleSelecting
+    }
+  }
+}
+
+function summaryWritesOf(summary: SummarySelection): StudySessionContext['writes']['summary'] {
+  return {
+    editing_card: summary.editing_card,
+    onEditUpdate: summary.onEditUpdate,
+    onDeleteSelected: summary.onDeleteSelected,
+    onMoveSelected: summary.onMoveSelected,
+    onDeleteCard: summary.onDeleteCard,
+    onMoveCard: summary.onMoveCard
   }
 }
 
 function useSessionSummary(
   view: StudySessionView,
-  nav: SessionNavigator,
+  presenter: UseSessionPresenter,
   thresholdFor: (deck_id?: number) => number,
   dispatch: SessionDispatch
-) {
+): SummarySelection {
+  function intend(intent: SessionIntent) {
+    presenter.dispatch({ type: 'intent', intent })
+  }
+
   return useSummarySelection({
     cards: view.cards,
     results: view.results,
-    category: nav.open_category,
-    is_selecting: nav.is_selecting,
-    editing_card_id: nav.summary_editing_card_id,
+    category: presenter.view.open_category,
+    is_selecting: presenter.view.is_selecting,
+    editing_card_id: presenter.view.summary_editing_card_id,
     thresholdFor,
     dispatch,
-    openCategory: nav.openCategory,
-    enterSelection: nav.enterSelection,
-    exitSelection: nav.exitSelection
+    openCategory: (category) => intend({ kind: 'open-category', category }),
+    enterSelection: () => intend({ kind: 'enter-selection' }),
+    exitSelection: () => intend({ kind: 'exit-selection' })
   })
 }
 
-function useActiveCardEditing(view: StudySessionView, dispatch: SessionDispatch) {
+function useActiveCardWrites(view: StudySessionView, dispatch: SessionDispatch) {
   const { saving, update } = useCardEdit(
     view.active_card,
     () => view.active_card.value?.deck_id,

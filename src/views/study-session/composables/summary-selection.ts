@@ -1,5 +1,4 @@
-import { computed, provide, toValue, type InjectionKey, type MaybeRefOrGetter, type Ref } from 'vue'
-import { injectRequired } from '@/composables/inject-required'
+import { computed, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { useSummaryCardEdit } from './summary-card-edit'
 import { useSummaryCardActions } from './summary-card-actions'
 import { useSummarySelectMode } from './summary-select-mode'
@@ -22,8 +21,6 @@ type UseSummarySelectionOptions = {
 }
 
 export type SummarySelection = ReturnType<typeof useSummarySelection>
-
-const SummarySelectionKey: InjectionKey<SummarySelection> = Symbol('study-session.summary')
 
 /**
  * Multi-select + per-card destructive actions for a session-summary category
@@ -113,12 +110,4 @@ export function useSummarySelection({
     onOpenCategory,
     toggleSelecting
   }
-}
-
-export function provideSummarySelection(summary: SummarySelection) {
-  provide(SummarySelectionKey, summary)
-}
-
-export function useInjectedSummarySelection(): SummarySelection {
-  return injectRequired(SummarySelectionKey, 'No SummarySelection provided above this component')
 }

@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { DialogCardBody } from '@/components/layout-kit/dialog-card'
 import StatsPanel from './stats-panel.vue'
 import { aggregateSession, type SummaryCategory } from './aggregate'
-import { useDeckResolution } from '@/views/study-session/deck-resolution'
+import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 import type { CardReviewResult } from '@type/study-session'
 
 type SessionSummaryProps = {
@@ -16,7 +16,7 @@ const emit = defineEmits<{
   (e: 'open-category', category: SummaryCategory): void
 }>()
 
-const { thresholdFor } = useDeckResolution()
+const { thresholdFor } = useStudySessionContext().decks
 
 const summary = computed(() => aggregateSession(results, thresholdFor))
 </script>

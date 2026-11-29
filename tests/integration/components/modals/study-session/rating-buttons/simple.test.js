@@ -18,8 +18,8 @@ vi.mock('@/views/study-session/composables/session-prefs', () => ({
   useInjectedSessionPrefs: () => ({ show_button_preview })
 }))
 
-vi.mock('@/views/study-session/composables/session-study', () => ({
-  useInjectedSessionStudy: () => ({ rating_times, primed_grade: primed })
+vi.mock('@/views/study-session/composables/study-session-context', () => ({
+  useStudySessionContext: () => ({ view: { rating_times, primed } })
 }))
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

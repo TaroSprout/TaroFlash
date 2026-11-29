@@ -1,12 +1,4 @@
-import {
-  computed,
-  provide,
-  toValue,
-  type ComputedRef,
-  type InjectionKey,
-  type MaybeRefOrGetter
-} from 'vue'
-import { injectRequired } from '@/composables/inject-required'
+import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 import { indexDecks, type DeckIndex } from './deck-index'
 
 export type DeckResolution = Pick<
@@ -15,8 +7,6 @@ export type DeckResolution = Pick<
 > & {
   covers: ComputedRef<DeckCover[]>
 }
-
-const DeckResolutionKey: InjectionKey<DeckResolution> = Symbol('study-session.deck-resolution')
 
 export function buildDeckResolution(
   decks: MaybeRefOrGetter<readonly SessionDeck[]>
@@ -35,12 +25,4 @@ export function buildDeckResolution(
     thresholdFor: (id) => index.value.thresholdFor(id),
     covers
   }
-}
-
-export function provideDeckResolution(resolution: DeckResolution) {
-  provide(DeckResolutionKey, resolution)
-}
-
-export function useDeckResolution(): DeckResolution {
-  return injectRequired(DeckResolutionKey, 'No DeckResolution provided above this component')
 }

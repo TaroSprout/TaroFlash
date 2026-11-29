@@ -2,11 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { createApp, h, nextTick, ref } from 'vue'
 import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
-import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
-
-vi.mock('@/views/study-session/composables/card-preview', () => ({
-  useCardPreview: () => ({ preview_style: ref({}), onDragProgress: vi.fn() })
-}))
+import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 
 vi.mock('@/views/study-session/composables/card-edit', () => ({
   useCardEdit: () => ({
@@ -23,7 +19,6 @@ vi.mock('@/views/study-session/composables/card-actions', () => ({
 }))
 
 vi.mock('@/views/study-session/composables/summary-selection', () => ({
-  provideSummarySelection: vi.fn(),
   useSummarySelection: () => ({
     category_cards: ref([]),
     selection: {
@@ -154,9 +149,9 @@ function restoreSession(cards) {
   return bootSession([])
 }
 
-function landFling(stage, card_id, grade) {
-  stage.dispatch({ type: 'fling-started', card_id, grade })
-  stage.dispatch({ type: 'fling-landed' })
+function landFling(context, card_id, grade) {
+  context.dispatch({ type: 'fling-started', card_id, grade })
+  context.dispatch({ type: 'fling-landed' })
 }
 
 const mounted_apps = []
@@ -169,7 +164,7 @@ function makeController(deck_ids = [1], decks = [makeSessionDeck({ id: 1 })]) {
 
   const Child = {
     setup() {
-      injected = useInjectedSessionStudy()
+      injected = useStudySessionContext()
       return () => null
     }
   }
@@ -210,16 +205,16 @@ describe('a landed fling — preview flip side agrees with the side the next car
     const c2 = makeCard({ id: 2, deck_id: 1 })
 
     await seedSession([c1, c2])
-    controller.study.startSession()
+    controller.context.dispatch({ type: 'intent', intent: { kind: 'start' } })
 
-    landFling(controller.stage, controller.study.active_card.value.id, Rating.Good)
+    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
 
-    expect(controller.stage.handoff.value).toBe(true)
-    const side_passed_to_flip = controller.stage.next_card_side.value
+    expect(controller.context.view.handing_off.value).toBe(true)
+    const side_passed_to_flip = controller.context.view.preview_side.value
 
     expect(side_passed_to_flip).toBe('back')
-    expect(controller.study.active_card.value?.id).toBe(c2.id)
-    expect(controller.study.display_side.value).toBe(side_passed_to_flip)
+    expect(controller.context.view.active_card.value?.id).toBe(c2.id)
+    expect(controller.context.view.display_side.value).toBe(side_passed_to_flip)
   })
 
   test('holds for a "front"/"back" (non-random) deck as well', async () => {
@@ -228,14 +223,14 @@ describe('a landed fling — preview flip side agrees with the side the next car
     const c2 = makeCard({ id: 2, deck_id: 1 })
 
     await seedSession([c1, c2])
-    controller.study.startSession()
+    controller.context.dispatch({ type: 'intent', intent: { kind: 'start' } })
 
-    landFling(controller.stage, controller.study.active_card.value.id, Rating.Good)
+    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
 
-    const side_passed_to_flip = controller.stage.next_card_side.value
+    const side_passed_to_flip = controller.context.view.preview_side.value
     expect(side_passed_to_flip).toBe('back')
-    expect(controller.study.active_card.value?.id).toBe(c2.id)
-    expect(controller.study.display_side.value).toBe(side_passed_to_flip)
+    expect(controller.context.view.active_card.value?.id).toBe(c2.id)
+    expect(controller.context.view.display_side.value).toBe(side_passed_to_flip)
   })
 })
 
@@ -252,14 +247,14 @@ describe('multi-deck merged session — each card resolves from its OWN deck', (
     const c2 = makeCard({ id: 2, deck_id: 2 })
 
     await seedSession([c1, c2])
-    controller.study.startSession()
+    controller.context.dispatch({ type: 'intent', intent: { kind: 'start' } })
 
-    expect(controller.study.display_side.value).toBe('front')
+    expect(controller.context.view.display_side.value).toBe('front')
 
-    landFling(controller.stage, controller.study.active_card.value.id, Rating.Good)
+    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
 
-    expect(controller.study.active_card.value?.id).toBe(c2.id)
-    expect(controller.study.display_side.value).toBe('back')
+    expect(controller.context.view.active_card.value?.id).toBe(c2.id)
+    expect(controller.context.view.display_side.value).toBe('back')
   })
 })
 
@@ -278,12 +273,12 @@ describe('random-deck sides across a refresh', () => {
     const { controller } = makeController()
     await restoreSession([c1, c2])
 
-    expect(controller.study.display_side.value).toBe('back')
+    expect(controller.context.view.display_side.value).toBe('back')
 
-    landFling(controller.stage, controller.study.active_card.value.id, Rating.Good)
+    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
 
-    expect(controller.stage.next_card_side.value).toBe('back')
-    expect(controller.study.active_card.value?.id).toBe(c2.id)
-    expect(controller.study.display_side.value).toBe('back')
+    expect(controller.context.view.preview_side.value).toBe('back')
+    expect(controller.context.view.active_card.value?.id).toBe(c2.id)
+    expect(controller.context.view.display_side.value).toBe('back')
   })
 })

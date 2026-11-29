@@ -8,8 +8,7 @@ import { CARD_FLING_DURATION } from '@/utils/animations/card-fling'
 import { useGestures } from '@/composables/ui'
 import { useShortcuts } from '@/stores/shortcuts'
 import { useI18n } from 'vue-i18n'
-import { useDeckResolution } from '../../deck-resolution'
-import { useInjectedCardStage } from '@/views/study-session/composables/card-stage'
+import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 
 const DRAG_RATING_CONFIG = {
   [Rating.Hard]: { icon: 'smiley-unhappy', label_key: 'study.flashcard.rating.hard-button' },
@@ -29,8 +28,8 @@ type StudyCardProps = {
 const { card, side, rating_labels, show_all_ratings, cover_override } =
   defineProps<StudyCardProps>()
 
-const resolution = useDeckResolution()
-const { registerActiveCard, unregisterActiveCard, dispatch } = useInjectedCardStage()
+const { decks: resolution, handles, dispatch } = useStudySessionContext()
+const { registerActiveCard, unregisterActiveCard } = handles
 
 const emit = defineEmits<{
   (e: 'started'): void

@@ -3,7 +3,8 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 import { Rating } from 'ts-fsrs'
 import StudyCard from '@/views/study-session/session-studying/card/study-card.vue'
-import { buildDeckResolution, provideDeckResolution } from '@/views/study-session/deck-resolution'
+import { buildDeckResolution } from '@/views/study-session/deck-resolution'
+import { provideStudySessionContext } from '@/views/study-session/composables/study-session-context'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -19,15 +20,6 @@ const { mockRegisterActiveCard, mockUnregisterActiveCard, mockDispatch } = vi.ho
   mockRegisterActiveCard: vi.fn(),
   mockUnregisterActiveCard: vi.fn(),
   mockDispatch: vi.fn()
-}))
-
-vi.mock('@/views/study-session/composables/card-stage', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useInjectedCardStage: () => ({
-    registerActiveCard: mockRegisterActiveCard,
-    unregisterActiveCard: mockUnregisterActiveCard,
-    dispatch: mockDispatch
-  })
 }))
 
 // Captures shortcut handlers by combo so tests can invoke them directly.
@@ -104,7 +96,14 @@ function landedGrades() {
 function mountStudyCardWithDeckContext(decks, card_data, extra_props = {}) {
   const Wrapper = defineComponent({
     setup() {
-      provideDeckResolution(buildDeckResolution(() => decks))
+      provideStudySessionContext({
+        decks: buildDeckResolution(() => decks),
+        handles: {
+          registerActiveCard: mockRegisterActiveCard,
+          unregisterActiveCard: mockUnregisterActiveCard
+        },
+        dispatch: mockDispatch
+      })
     },
     render() {
       return h(StudyCard, { card: card_data, side: 'front', ...extra_props })

@@ -5,10 +5,6 @@ import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { readStoredSnapshot } from '@/composables/study-session'
 
-vi.mock('@/views/study-session/composables/card-preview', () => ({
-  useCardPreview: () => ({ preview_style: ref({}), onDragProgress: vi.fn() })
-}))
-
 vi.mock('@/views/study-session/composables/card-edit', () => ({
   useCardEdit: () => ({
     editing: ref(false),
@@ -24,7 +20,6 @@ vi.mock('@/views/study-session/composables/card-actions', () => ({
 }))
 
 vi.mock('@/views/study-session/composables/summary-selection', () => ({
-  provideSummarySelection: vi.fn(),
   useSummarySelection: () => ({
     category_cards: ref([]),
     selection: {
@@ -147,9 +142,13 @@ function seedSession(cards) {
   return bootSession(cards)
 }
 
-function landFling(stage, card_id, grade) {
-  stage.dispatch({ type: 'fling-started', card_id, grade })
-  stage.dispatch({ type: 'fling-landed' })
+function landFling(context, card_id, grade) {
+  context.dispatch({ type: 'fling-started', card_id, grade })
+  context.dispatch({ type: 'fling-landed' })
+}
+
+function intend(context, kind) {
+  context.dispatch({ type: 'intent', intent: { kind } })
 }
 
 const mounted_apps = []
@@ -191,7 +190,7 @@ describe('exiting the session', () => {
     await seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
     await nextTick()
 
-    controller.exit()
+    intend(controller.context, 'exit')
     await nextTick()
 
     expect(readStoredSnapshot()).toBeUndefined()
@@ -203,11 +202,11 @@ describe('exiting the session', () => {
     mockSaveReview.mockReturnValueOnce(new Promise((resolve) => (resolveSave = resolve)))
     const { controller } = makeController()
     await seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
-    controller.study.startSession()
-    landFling(controller.stage, controller.study.active_card.value.id, Rating.Good)
+    intend(controller.context, 'start')
+    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
     await nextTick()
 
-    controller.exit()
+    intend(controller.context, 'exit')
     resolveSave()
     await flushPromises()
     await nextTick()
@@ -220,12 +219,12 @@ describe('exiting the session', () => {
     mockSaveReview.mockReturnValueOnce(new Promise(() => {}))
     const { controller } = makeController()
     await seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
-    controller.study.startSession()
-    landFling(controller.stage, controller.study.active_card.value.id, Rating.Good)
-    controller.navigator.dismiss()
+    intend(controller.context, 'start')
+    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
+    intend(controller.context, 'dismiss')
     await nextTick()
 
-    controller.exit()
+    intend(controller.context, 'exit')
     await vi.advanceTimersByTimeAsync(1000)
     await nextTick()
 
@@ -237,9 +236,9 @@ describe('exiting the session', () => {
     mockSaveReview.mockReturnValueOnce(new Promise(() => {}))
     const { controller, app } = makeController()
     await seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
-    controller.study.startSession()
-    landFling(controller.stage, controller.study.active_card.value.id, Rating.Good)
-    controller.navigator.dismiss()
+    intend(controller.context, 'start')
+    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
+    intend(controller.context, 'dismiss')
     await nextTick()
 
     app.unmount()

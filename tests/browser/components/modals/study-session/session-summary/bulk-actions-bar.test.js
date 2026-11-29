@@ -9,8 +9,15 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
 const { capturedSummary } = vi.hoisted(() => ({ capturedSummary: { current: null } }))
 
-vi.mock('@/views/study-session/composables/summary-selection', () => ({
-  useInjectedSummarySelection: () => capturedSummary.current
+vi.mock('@/views/study-session/composables/study-session-context', () => ({
+  useStudySessionContext: () => {
+    const { selection, selectAll, onDeleteSelected, onMoveSelected } = capturedSummary.current
+
+    return {
+      selection: { selection, selectAll },
+      writes: { summary: { onDeleteSelected, onMoveSelected } }
+    }
+  }
 }))
 
 function makeSummary({ is_selecting = true, selected_count = 0, all_cards_selected = false } = {}) {

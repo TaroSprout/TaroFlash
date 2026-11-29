@@ -2,11 +2,11 @@
 import { computed } from 'vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import UiProgressBar from '@/components/ui-kit/progress-bar.vue'
-import { useInjectedSessionNavigator } from '@/views/study-session/composables/session-navigator'
-import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
+import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 
-const { editing } = useInjectedSessionNavigator()
-const { saving, is_cover, current_index, cards } = useInjectedSessionStudy()
+const { view, writes } = useStudySessionContext()
+const { editing, is_cover, current_index, cards } = view
+const { saving } = writes.active
 
 const total = computed(() => cards.value.length)
 </script>
