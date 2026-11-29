@@ -1,9 +1,10 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { flushPromises } from '@vue/test-utils'
 import { FSRS, Rating, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import { useSessionRecordStore } from '@/views/study-session/composables/session-record-store'
 import { useSessionEffects } from '@/views/study-session/composables/session-effects'
 import { useActiveCardStudy } from '@/views/study-session/composables/active-card-study'
-import { restore } from '@/views/study-session/session-record'
+import { restore, seed } from '@/views/study-session/session-record'
 
 const { saveMock, captured } = vi.hoisted(() => ({
   saveMock: vi.fn(),
@@ -106,5 +107,26 @@ describe('rating preview after a refresh re-serves a failed save', () => {
     const graded = store.record.value.entries.find((entry) => entry.card_id === 1)
 
     expect(new Date(graded.review.due).getTime()).toBe(previewed)
+  })
+})
+
+describe('a re-served card opens on its starting side', () => {
+  test('a flip before a failed save does not carry over when the card comes back', async () => {
+    saveMock.mockResolvedValueOnce('failed')
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const cards = [1, 2, 3].map((id) => ({ id, deck_id: 1, review: null }))
+    const { store, study } = makeSession(cards)
+    store.commit(seed({ session_id: 's1', deck_ids: [1], queue: [1, 2, 3], sides: {} }))
+    study.startSession({ silent: true })
+
+    study.flipCurrentCard()
+    expect(study.display_side.value).toBe('back')
+
+    await study.onCardReviewed(Rating.Good)
+    await flushPromises()
+    await study.onCardReviewed(Rating.Good)
+
+    expect(store.active_card.value?.id).toBe(1)
+    expect(study.display_side.value).toBe('front')
   })
 })

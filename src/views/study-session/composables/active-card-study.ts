@@ -26,30 +26,12 @@ export function useActiveCardStudy({ store, content, resolution, awaitFlip }: Ac
     activeCard: () => store.active_card.value
   })
 
+  const active_card_preview = useActiveCardPreview(store, content, resolution.schedulerFor)
+  const rating_times = useRatingTimes(() => active_card_preview.value)
+
   const display_side = computed<CardSide>(() =>
     store.state.value === 'studying' ? sides.current_card_side.value : 'cover'
   )
-
-  const active_entry = computed(() => {
-    const record = store.record.value
-    const id = store.active_id.value
-
-    return record && id !== null ? entryOf(record, id) : undefined
-  })
-
-  const active_card_preview = computed<RecordLog | undefined>(() => {
-    const id = store.active_id.value
-    const card = id === null ? undefined : content().get(id)
-
-    if (!card) return undefined
-
-    const now = new Date()
-    const studied = studyCardOf(card, active_entry.value)
-    const review = studied.review ?? (createEmptyCard(now) as Review)
-    return resolution.schedulerFor(card.deck_id).repeat(review, now)
-  })
-
-  const rating_times = useRatingTimes(() => active_card_preview.value)
 
   async function onCardReviewed(rating: Grade) {
     if (!canReview()) return
@@ -79,6 +61,7 @@ export function useActiveCardStudy({ store, content, resolution, awaitFlip }: Ac
     const now = new Date()
     const scheduled = scheduleGrade(card, scheduler, rating, now)
 
+    sides.reset()
     store.dispatch((record) => grade(record, scheduled))
   }
 
@@ -102,4 +85,31 @@ export function useActiveCardStudy({ store, content, resolution, awaitFlip }: Ac
   }
 
   return { display_side, rating_times, onCardReviewed, startSession, flipCurrentCard }
+}
+
+function useActiveCardPreview(
+  store: ActiveCardStudyDeps['store'],
+  content: ActiveCardStudyDeps['content'],
+  schedulerFor: DeckResolution['schedulerFor']
+) {
+  const active_entry = computed(() => {
+    const record = store.record.value
+    const id = store.active_id.value
+
+    return record && id !== null ? entryOf(record, id) : undefined
+  })
+
+  const active_card_preview = computed<RecordLog | undefined>(() => {
+    const id = store.active_id.value
+    const card = id === null ? undefined : content().get(id)
+
+    if (!card) return undefined
+
+    const now = new Date()
+    const studied = studyCardOf(card, active_entry.value)
+    const review = studied.review ?? (createEmptyCard(now) as Review)
+    return schedulerFor(card.deck_id).repeat(review, now)
+  })
+
+  return active_card_preview
 }
