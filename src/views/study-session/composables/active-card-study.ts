@@ -34,11 +34,13 @@ export function useActiveCardStudy({ store, content, resolution, awaitFlip }: Ac
   )
 
   async function onCardReviewed(rating: Grade) {
+    const reviewing_id = store.active_id.value
+
     if (!canReview()) return
 
     await flipInNextCard()
 
-    if (!canReview()) return
+    if (!canReview() || store.active_id.value !== reviewing_id) return
 
     reviewActiveCard(rating)
   }

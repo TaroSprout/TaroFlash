@@ -53,6 +53,7 @@ export function useCardPreview(next_card: ComputedRef<StudyCard | undefined>) {
     () => {
       preview_progress.value = 0
       preview_transition_duration.value = 0
+      onNextCardFlipped()
     }
   )
 
