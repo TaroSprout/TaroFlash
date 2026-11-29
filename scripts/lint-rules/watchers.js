@@ -1,4 +1,4 @@
-const WATCH_APIS = new Set(['watch', 'watchEffect', 'watchPostEffect', 'watchSyncEffect'])
+import { trackWatchCalls } from './vue-watch-calls.js'
 
 const HELPER_FILES = [
   '/src/composables/ui/element-binding.ts',
@@ -15,36 +15,6 @@ function isTestFile(filename) {
 
 function isHelperFile(filename) {
   return HELPER_FILES.some((suffix) => filename.endsWith(suffix))
-}
-
-function importedName(specifier) {
-  const imported = specifier.imported
-  if (!imported) return null
-  return imported.type === 'Identifier' ? imported.name : imported.value
-}
-
-function watchImports(node, locals) {
-  if (node.source.value !== 'vue' || node.importKind === 'type') return
-  for (const specifier of node.specifiers) {
-    if (specifier.type !== 'ImportSpecifier' || specifier.importKind === 'type') continue
-    const name = importedName(specifier)
-    if (WATCH_APIS.has(name)) locals.set(specifier.local.name, name)
-  }
-}
-
-function trackWatchCalls(onCall) {
-  const locals = new Map()
-
-  return {
-    ImportDeclaration(node) {
-      watchImports(node, locals)
-    },
-    CallExpression(node) {
-      if (node.callee.type !== 'Identifier') return
-      const api = locals.get(node.callee.name)
-      if (api) onCall(node, api)
-    }
-  }
 }
 
 function watchCallback(node, api) {
@@ -73,10 +43,20 @@ function paramNames(callback) {
   return callback.params.map((param) => (param.type === 'Identifier' ? param.name : null))
 }
 
+const KEYED = new Set(['Property', 'PropertyDefinition', 'MethodDefinition'])
+
 function mentions(node, name, seen = new Set()) {
   if (!node || typeof node !== 'object' || seen.has(node)) return false
   seen.add(node)
   if (node.type === 'Identifier') return node.name === name
+  if (node.type === 'MemberExpression') {
+    return (
+      mentions(node.object, name, seen) || (node.computed && mentions(node.property, name, seen))
+    )
+  }
+  if (KEYED.has(node.type)) {
+    return (node.computed && mentions(node.key, name, seen)) || mentions(node.value, name, seen)
+  }
   return Object.entries(node).some(([key, value]) => {
     if (key === 'parent') return false
     if (Array.isArray(value)) return value.some((child) => mentions(child, name, seen))
