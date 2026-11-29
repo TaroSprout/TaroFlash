@@ -79,7 +79,7 @@ function makeSession({ draft = (cards) => cards } = {}) {
         }
       }
 
-      dispatch = store.connect(IDENTITY.deck_ids, ports)
+      dispatch = store.connect(IDENTITY.deck_ids, ports).dispatch
     })
     apps.push(app)
 

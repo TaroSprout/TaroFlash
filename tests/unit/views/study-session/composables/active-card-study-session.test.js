@@ -68,7 +68,7 @@ async function makeSession(cards, stored) {
       storage: { ...real.storage, read: () => stored },
       random: { ...real.random, uuid: () => 's1' }
     }
-    const dispatch = store.connect([1], ports)
+    const { dispatch } = store.connect([1], ports)
     const resolution = buildDeckResolution(() => store.decks.value)
     const study = useActiveCardStudy({ view: store, dispatch, resolution, clock: ports.clock })
 

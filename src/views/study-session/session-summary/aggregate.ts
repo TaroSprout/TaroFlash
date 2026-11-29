@@ -69,3 +69,24 @@ export function aggregateSession(
 
   return { total: results.length, groups, incorrect }
 }
+
+export function cardsInCategory<C extends { id: number }>(
+  cards: readonly C[],
+  results: CardReviewResult[],
+  category: SummaryCategory,
+  thresholdFor: (deck_id?: number) => number
+): C[] {
+  const summary = aggregateSession(results, thresholdFor)
+  const group_results =
+    category === 'correct'
+      ? [...summary.groups.correct, ...summary.incorrect]
+      : summary.groups[category]
+  const entries = cards.map((card): [number, C] => [card.id, card])
+  const by_id = new Map(entries)
+
+  return group_results.flatMap((result) => {
+    const card = by_id.get(result.card_id)
+
+    return card ? [card] : []
+  })
+}

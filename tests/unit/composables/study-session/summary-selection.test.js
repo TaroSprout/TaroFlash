@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { ref, nextTick } from 'vue'
+import { ref } from 'vue'
 import { useSummarySelection } from '@/views/study-session/composables/summary-selection'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -61,9 +61,6 @@ function makeSetup({ cards = [], results = [], category = null, thresholdFor = (
     if (event.type !== 'card-removed') return
     cards_ref.value = cards_ref.value.filter((c) => c.id !== event.card_id)
   })
-  const closeCategory = vi.fn(() => {
-    category_ref.value = null
-  })
   const openCategory = vi.fn()
   const enterSelection = vi.fn(() => {
     is_selecting_ref.value = true
@@ -82,8 +79,7 @@ function makeSetup({ cards = [], results = [], category = null, thresholdFor = (
     dispatch,
     openCategory,
     enterSelection,
-    exitSelection,
-    closeCategory
+    exitSelection
   })
 
   return {
@@ -95,8 +91,7 @@ function makeSetup({ cards = [], results = [], category = null, thresholdFor = (
     dispatch,
     openCategory,
     enterSelection,
-    exitSelection,
-    closeCategory
+    exitSelection
   }
 }
 
@@ -354,46 +349,6 @@ describe('useSummarySelection — toggleSelecting', () => {
     expect(enterSelection).not.toHaveBeenCalled()
     expect(emitSfxMock).toHaveBeenCalledWith('ui.deselect')
     expect(emitSfxMock).not.toHaveBeenCalledWith('ui.select')
-  })
-})
-
-// ── auto-close when the open category empties out ──────────────
-
-describe('useSummarySelection — auto-close on an emptied category', () => {
-  test('calls closeCategory once the last card leaves the open category', async () => {
-    deleteCardsMock.mockImplementationOnce((_target, onRemoved) => onRemoved(1))
-    const cards = [makeCard({ id: 1 })]
-    const results = [makeResult({ card_id: 1, is_new: true })]
-    const { result, closeCategory } = makeSetup({ cards, results, category: 'new' })
-
-    await result.onDeleteCard(1)
-    await nextTick()
-
-    expect(closeCategory).toHaveBeenCalledOnce()
-  })
-
-  test('does NOT call closeCategory while cards remain on the page', async () => {
-    deleteCardsMock.mockImplementationOnce((_target, onRemoved) => onRemoved(1))
-    const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
-    const results = cards.map((c) => makeResult({ card_id: c.id, is_new: true }))
-    const { result, closeCategory } = makeSetup({ cards, results, category: 'new' })
-
-    await result.onDeleteCard(1)
-    await nextTick()
-
-    expect(closeCategory).not.toHaveBeenCalled()
-  })
-
-  test('calls closeCategory once the last card is moved off the open category', async () => {
-    moveCardsMock.mockImplementationOnce((_target, onRemoved) => onRemoved(1))
-    const cards = [makeCard({ id: 1 })]
-    const results = [makeResult({ card_id: 1, is_new: true })]
-    const { result, closeCategory } = makeSetup({ cards, results, category: 'new' })
-
-    await result.onMoveCard(1)
-    await nextTick()
-
-    expect(closeCategory).toHaveBeenCalledOnce()
   })
 })
 

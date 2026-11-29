@@ -1,107 +1,37 @@
-import {
-  computed,
-  provide,
-  shallowRef,
-  toValue,
-  type InjectionKey,
-  type MaybeRefOrGetter
-} from 'vue'
+import { provide, type InjectionKey } from 'vue'
 import { injectRequired } from '@/composables/inject-required'
-import {
-  PAYOUT_VIEW,
-  backFrom,
-  browsingFrom,
-  categoryFrom,
-  categoryModeOf,
-  closeCategoryFrom,
-  composePosition,
-  dismissFrom,
-  editCardOf,
-  editFrom,
-  isBareStudying,
-  openCategoryOf,
-  selectingFrom,
-  settingsFrom,
-  statsFrom,
-  stopEditFrom,
-  summaryEditCardOf,
-  summaryEditFrom,
-  type NavStep,
-  type SessionPosition,
-  type StudyOverlay,
-  type SummaryView
-} from '../session-position'
-import type { SessionState } from '../session-progress'
+import type { SessionIntent } from '../session-presenter'
 import type { SummaryCategory } from '../session-summary/aggregate'
-
-type SessionNavigatorDeps = {
-  state: MaybeRefOrGetter<SessionState>
-  active_card_id: MaybeRefOrGetter<number | undefined>
-  leave: () => void
-  exit: () => void
-}
-
-type StepFrom = (position: SessionPosition) => NavStep | null
+import type { UseSessionPresenter } from './use-session-presenter'
 
 export type SessionNavigator = ReturnType<typeof useSessionNavigator>
 
 const SessionNavigatorKey: InjectionKey<SessionNavigator> = Symbol('study-session.navigator')
 
-export function useSessionNavigator(deps: SessionNavigatorDeps) {
-  const overlay = shallowRef<StudyOverlay | null>(null)
-  const view = shallowRef<SummaryView>(PAYOUT_VIEW)
-
-  const position = computed<SessionPosition>(() => {
-    const state = toValue(deps.state)
-    const active_card_id = toValue(deps.active_card_id)
-
-    return composePosition(state, overlay.value, view.value, active_card_id)
-  })
-  const can_edit = computed(() => isBareStudying(position.value))
-  const editing = computed(() => editCardOf(position.value) !== undefined)
-  const is_selecting = computed(() => categoryModeOf(position.value) === 'selecting')
-  const open_category = computed(() => openCategoryOf(position.value))
-  const summary_editing_card_id = computed(() => summaryEditCardOf(position.value))
-
-  function go(stepFrom: StepFrom) {
-    const step = stepFrom(position.value)
-
-    if (!step) return
-    if ('leave' in step) return deps.leave()
-    if ('exit' in step) return deps.exit()
-    if ('view' in step) {
-      view.value = step.view
-      return
-    }
-
-    overlay.value = step.overlay
-  }
-
-  function startEdit() {
-    const active_card_id = toValue(deps.active_card_id)
-
-    go((at) => editFrom(at, active_card_id))
+export function useSessionNavigator(presenter: UseSessionPresenter) {
+  function intend(intent: SessionIntent) {
+    presenter.dispatch({ type: 'intent', intent })
   }
 
   return {
-    position,
-    can_edit,
-    editing,
-    is_selecting,
-    open_category,
-    summary_editing_card_id,
-    openSettings: () => go(settingsFrom),
-    startEdit,
-    stopEdit: () => go(stopEditFrom),
-    showStats: () => go(statsFrom),
-    openCategory: (category: SummaryCategory) => go((at) => categoryFrom(at, category)),
-    closeCategory: () => go(closeCategoryFrom),
-    enterSelection: () => go(selectingFrom),
-    exitSelection: () => go(browsingFrom),
-    startSummaryEdit: (card_id: number) => go((at) => summaryEditFrom(at, card_id)),
-    back: () => go(backFrom),
-    dismiss: () => go(dismissFrom),
-    leave: deps.leave
+    position: presenter.position,
+    can_edit: presenter.can_edit,
+    editing: presenter.editing,
+    is_selecting: presenter.is_selecting,
+    open_category: presenter.open_category,
+    summary_editing_card_id: presenter.summary_editing_card_id,
+    openSettings: () => intend({ kind: 'open-settings' }),
+    startEdit: () => intend({ kind: 'edit' }),
+    stopEdit: () => intend({ kind: 'stop-edit' }),
+    showStats: () => intend({ kind: 'show-stats' }),
+    openCategory: (category: SummaryCategory) => intend({ kind: 'open-category', category }),
+    closeCategory: () => intend({ kind: 'close-category' }),
+    enterSelection: () => intend({ kind: 'enter-selection' }),
+    exitSelection: () => intend({ kind: 'exit-selection' }),
+    startSummaryEdit: (card_id: number) => intend({ kind: 'summary-edit', card_id }),
+    back: () => intend({ kind: 'back' }),
+    dismiss: () => intend({ kind: 'dismiss' }),
+    leave: () => intend({ kind: 'leave' })
   }
 }
 

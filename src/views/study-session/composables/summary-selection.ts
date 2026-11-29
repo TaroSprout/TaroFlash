@@ -3,7 +3,7 @@ import { injectRequired } from '@/composables/inject-required'
 import { useSummaryCardEdit } from './summary-card-edit'
 import { useSummaryCardActions } from './summary-card-actions'
 import { useSummarySelectMode } from './summary-select-mode'
-import { aggregateSession, type SummaryCategory } from '../session-summary/aggregate'
+import { cardsInCategory, type SummaryCategory } from '../session-summary/aggregate'
 import type { StudyCard } from '../session-progress'
 import type { SessionDispatch } from './use-study-session'
 import type { CardReviewResult } from '@type/study-session'
@@ -19,7 +19,6 @@ type UseSummarySelectionOptions = {
   openCategory: (category: SummaryCategory) => void
   enterSelection: () => void
   exitSelection: () => void
-  closeCategory: () => void
 }
 
 export type SummarySelection = ReturnType<typeof useSummarySelection>
@@ -44,8 +43,7 @@ export function useSummarySelection({
   dispatch,
   openCategory,
   enterSelection,
-  exitSelection,
-  closeCategory
+  exitSelection
 }: UseSummarySelectionOptions) {
   /**
    * The cards on the currently open category page, resolved from the same
@@ -63,15 +61,7 @@ export function useSummarySelection({
   const edit = useSummaryCardEdit(cards, editing_card_id, dispatch)
 
   function cardsIn(cat: SummaryCategory): StudyCard[] {
-    const summary = aggregateSession(results.value, thresholdFor)
-    const group_results =
-      cat === 'correct' ? [...summary.groups.correct, ...summary.incorrect] : summary.groups[cat]
-
-    const by_id = new Map(cards.value.map((card) => [card.id, card]))
-    return group_results.flatMap((result) => {
-      const card = by_id.get(result.card_id)
-      return card ? [card] : []
-    })
+    return cardsInCategory(cards.value, results.value, cat, thresholdFor)
   }
 
   function onOpenCategory(next: SummaryCategory) {
@@ -83,8 +73,6 @@ export function useSummarySelection({
   function onRemoved(card_id: number) {
     selection.deselectCard(card_id)
     dispatch({ type: 'card-removed', card_id })
-
-    if (toValue(category) && category_cards.value.length === 0) closeCategory()
   }
 
   const { deleteCards, moveCards } = useSummaryCardActions({ onRemoved })

@@ -81,7 +81,7 @@ function makeSession() {
         random: { ...real.random, uuid: () => 's1' }
       }
 
-      dispatch = store.connect([1], ports)
+      dispatch = store.connect([1], ports).dispatch
     })
     apps.push(app)
     await settle()

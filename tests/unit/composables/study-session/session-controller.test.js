@@ -33,11 +33,33 @@ const { mockDispatch, mockAwaitFlip } = vi.hoisted(() => ({
   mockAwaitFlip: vi.fn().mockResolvedValue(undefined)
 }))
 
-const { capturedConnect, capturedPortsDeps, mockPorts } = vi.hoisted(() => ({
+const { capturedConnect, capturedPortsDeps, mockPorts, engineListeners } = vi.hoisted(() => ({
   capturedConnect: { current: null },
   capturedPortsDeps: { current: null },
-  mockPorts: { storage: {} }
+  mockPorts: { storage: {} },
+  engineListeners: new Set()
 }))
+
+function sessionFor(lifecycle, card) {
+  if (lifecycle === 'loading') return { status: 'loading', deck_ids: [], attempt: 1, decks: [] }
+
+  const queue = card ? [card.id] : []
+  const record = { session_id: 's1', deck_ids: [1], queue, phase: lifecycle, entries: [] }
+  const session_cards = new Map(card ? [[card.id, card]] : [])
+
+  return { status: 'live', record, cards: session_cards, decks: [] }
+}
+
+function currentSession() {
+  return sessionFor(state.value, active_card.value)
+}
+
+function setLifecycle(next) {
+  state.value = next
+  const session = currentSession()
+
+  for (const listener of engineListeners) listener(session)
+}
 
 const activeStudy = await vi.hoisted(async () => {
   const { ref } = await import('vue')
@@ -82,7 +104,14 @@ vi.mock('@/views/study-session/composables/use-study-session', () => ({
     can_start: ref(true),
     connect: (deck_ids, ports) => {
       capturedConnect.current = { deck_ids, ports }
-      return mockDispatch
+      return {
+        getState: currentSession,
+        subscribe: (listener) => {
+          engineListeners.add(listener)
+          return () => engineListeners.delete(listener)
+        },
+        dispatch: mockDispatch
+      }
     }
   }),
   useSessionPorts: (deps) => {
@@ -334,7 +363,6 @@ describe('session-controller', () => {
     activeStudy.flipCurrentCard.mockClear()
     mockDispatch.mockReset()
     mockDispatch.mockImplementation((input) => {
-      if (input.type === 'stop') state.value = 'summary'
       if (input.type === 'exit') capturedPortsDeps.current.exit()
     })
     studyRewards.award.mockClear()
@@ -587,7 +615,7 @@ describe('session-controller', () => {
   // ── useSummarySelection wiring ───────────────────────────────
 
   function openSummaryCategory(controller, category) {
-    state.value = 'summary'
+    setLifecycle('summary')
     controller.navigator.showStats()
     controller.summary.onOpenCategory(category)
   }
@@ -617,11 +645,11 @@ describe('session-controller', () => {
     expect(controller.navigator.open_category.value).toBe('stuck')
   })
 
-  test('useSummarySelection closeCategory returns the navigator to the stats', () => {
+  test('closeCategory returns the navigator to the stats', () => {
     const { controller } = makeController()
     openSummaryCategory(controller, 'stuck')
 
-    capturedSummarySelectionOptions.current.closeCategory()
+    controller.navigator.closeCategory()
 
     expect(controller.navigator.open_category.value).toBeNull()
     expect(controller.navigator.position.value.view).toEqual({ kind: 'stats' })
@@ -733,7 +761,7 @@ describe('session-controller', () => {
 
   describe('flipEditingCard', () => {
     function openSummaryEditor(controller) {
-      state.value = 'summary'
+      setLifecycle('summary')
       controller.navigator.showStats()
       controller.summary.onOpenCategory('stuck')
       controller.navigator.startSummaryEdit(1)

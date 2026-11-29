@@ -10,7 +10,7 @@ import { useNoticeStore } from '@/stores/notice-store'
 import { useReviewSaver } from './review-saver'
 import { UNOPENED } from '../session-boot'
 import type { StudySession } from '../study-session'
-import { createStudySession, type SessionCommand } from '../session-engine'
+import { createStudySession, type SessionCommand, type StudySessionEngine } from '../session-engine'
 import type { SessionPorts } from '../session-ports'
 import type { AwardEffect } from '../session-rewards'
 import {
@@ -60,7 +60,7 @@ export function useStudySession() {
   const results = computed(() => (record.value ? resultsOf(record.value) : []))
   const current_index = computed(() => (record.value ? currentIndex(record.value) : 0))
 
-  function connect(deck_ids: number[], ports: SessionPorts): SessionDispatch {
+  function connect(deck_ids: number[], ports: SessionPorts): StudySessionEngine {
     const engine = createStudySession({ deck_ids }, ports)
     const unsubscribe = engine.subscribe((next) => (session.value = next))
 
@@ -70,7 +70,7 @@ export function useStudySession() {
       engine.dispose()
     })
 
-    return engine.dispatch
+    return engine
   }
 
   return {

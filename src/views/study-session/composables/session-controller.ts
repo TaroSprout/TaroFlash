@@ -17,6 +17,7 @@ import {
   type SessionNavigator
 } from './session-navigator'
 import { provideSessionStudy, type SessionStudy } from './session-study'
+import { useSessionPresenter } from './use-session-presenter'
 import { buildDeckResolution, provideDeckResolution } from '../deck-resolution'
 import { useStudyRewards } from './use-study-rewards'
 import { useAwardAnnouncer } from './award-announcer'
@@ -58,7 +59,9 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     award,
     exit: onClosed
   })
-  const dispatch = view.connect(deck_ids, ports)
+  const engine = view.connect(deck_ids, ports)
+  const dispatch = engine.dispatch
+  const presenter = useSessionPresenter(engine, { session: dispatch })
 
   const resolution = buildDeckResolution(() => view.decks.value)
   provideDeckResolution(resolution)
@@ -74,12 +77,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
   const edit = useActiveCardEditing(view, dispatch)
 
-  const nav = useSessionNavigator({
-    state: view.state,
-    active_card_id: () => view.active_card.value?.id,
-    leave: () => dispatch({ type: 'leave' }),
-    exit
-  })
+  const nav = useSessionNavigator(presenter)
 
   const summary = useSessionSummary(view, nav, resolution.thresholdFor, dispatch)
 
@@ -154,8 +152,7 @@ function useSessionSummary(
     dispatch,
     openCategory: nav.openCategory,
     enterSelection: nav.enterSelection,
-    exitSelection: nav.exitSelection,
-    closeCategory: nav.closeCategory
+    exitSelection: nav.exitSelection
   })
 }
 

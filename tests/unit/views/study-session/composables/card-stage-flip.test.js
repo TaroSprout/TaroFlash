@@ -55,7 +55,7 @@ async function makeSession(ids) {
       api: { ...real.api, fetchBootstrap: () => Promise.resolve({ decks: [], cards }) },
       storage: { ...real.storage, read: () => undefined }
     }
-    const dispatch = store.connect([1], ports)
+    const { dispatch } = store.connect([1], ports)
     const resolution = buildDeckResolution(() => store.decks.value)
     const study = useActiveCardStudy({ view: store, dispatch, resolution, clock: ports.clock })
     const stage = useCardStage({
