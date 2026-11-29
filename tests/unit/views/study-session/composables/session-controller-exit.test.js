@@ -118,8 +118,6 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (key) => key })
 }))
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
 function makeSessionDeck(overrides = {}) {
   return {
     id: 1,
