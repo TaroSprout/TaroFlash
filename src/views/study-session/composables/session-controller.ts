@@ -89,7 +89,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     deckIds: () => deck_ids,
     seed: persistence.onSeed,
     restore: persistence.onRestore,
-    onMissingDeck: onClosed
+    onMissingDeck: exit
   })
 
   const prefs = useSessionPrefs()
@@ -100,7 +100,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     loading,
     reviewed_count: store.reviewed_count,
     stop: () => store.dispatch(stop),
-    exit: onClosed
+    exit
   })
 
   const active_card_handle = useActiveCardHandle()
@@ -119,6 +119,11 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     exitSelection: nav.exitSelection,
     closeCategory: nav.closeCategory
   })
+
+  function exit() {
+    persistence.release()
+    onClosed()
+  }
 
   function dropCard(card_id: number) {
     store.dispatch((record) => drop(record, card_id))
@@ -158,6 +163,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     session_earnings: study_rewards.earnings,
     onMove,
     onDelete,
-    flipEditingCard
+    flipEditingCard,
+    exit
   }
 }
