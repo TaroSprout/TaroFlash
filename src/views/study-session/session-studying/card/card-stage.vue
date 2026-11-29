@@ -11,6 +11,7 @@ import { useDeckResolution } from '../../deck-resolution'
 import { useCoverCarousel } from '@/views/study-session/composables/cover-carousel'
 import { useInjectedSessionNavigator } from '@/views/study-session/composables/session-navigator'
 import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
+import { useInjectedCardStage } from '@/views/study-session/composables/card-stage'
 import { useInjectedSessionPrefs } from '@/views/study-session/composables/session-prefs'
 import { usePrimedGrade } from './primed-grade-context'
 
@@ -21,21 +22,23 @@ const {
   active_card,
   rating_times,
   display_side,
+  startSession,
+  flipCurrentCard,
+  onEditUpdate
+} = useInjectedSessionStudy()
+const {
   preview_card,
   handoff,
   next_card_side,
   preview_style,
-  startSession,
-  flipCurrentCard,
   onCardReviewed,
   onDragProgress,
   onNextCardFlipped,
   settleFlip,
   announcement,
   onAnnouncementDone,
-  onEditUpdate,
   activeCardEl
-} = useInjectedSessionStudy()
+} = useInjectedCardStage()
 
 const resolution = useDeckResolution()
 const primed_grade = usePrimedGrade()
