@@ -40,6 +40,8 @@ vi.mock('@/views/study-session/composables/rating-times', () => ({
   }
 }))
 
+const NOW = new Date('2026-03-01T12:00:00Z')
+
 const SCHEDULERS = {
   1: new FSRS(generatorParameters({ request_retention: 0.7, enable_fuzz: false })),
   2: new FSRS(
@@ -68,9 +70,11 @@ function makeStudy({ active = { id: 1, deck_id: 1 }, next, content = new Map() }
     store.active_id.value = store.next_card.value?.id ?? null
   })
 
-  const study = useActiveCardStudy({ view: store, dispatch: store.dispatch, resolution })
+  const clock = { now: vi.fn(() => NOW) }
 
-  return { study, store, resolution }
+  const study = useActiveCardStudy({ view: store, dispatch: store.dispatch, resolution, clock })
+
+  return { study, store, resolution, clock }
 }
 
 beforeEach(() => {
@@ -227,10 +231,18 @@ describe('rating preview', () => {
     makeStudy({ active: card, content: new Map([[card.id, card]]) })
 
     const preview = captured.preview()
-    const now = new Date()
-    const expected = SCHEDULERS[2].repeat(createEmptyCard(now), now)
+    const expected = SCHEDULERS[2].repeat(createEmptyCard(NOW), NOW)
 
     expect(preview[Rating.Good].card.scheduled_days).toBe(expected[Rating.Good].card.scheduled_days)
+  })
+
+  test("previews at the clock port's instant", () => {
+    const { clock } = makeStudy({ active: card, content: new Map([[card.id, card]]) })
+
+    const preview = captured.preview()
+
+    expect(clock.now).toHaveBeenCalledOnce()
+    expect(preview[Rating.Good].log.review).toEqual(NOW)
   })
 
   test('is undefined when there is no active card', () => {

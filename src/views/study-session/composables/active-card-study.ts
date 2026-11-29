@@ -1,11 +1,13 @@
 import { computed } from 'vue'
-import { createEmptyCard, type Grade, type RecordLog } from 'ts-fsrs'
+import type { Grade, RecordLog } from 'ts-fsrs'
 import { emitSfx } from '@/sfx/bus'
 import { useCardSides } from './card-sides'
 import { useRatingTimes } from './rating-times'
 import type { SessionDispatch, StudySessionView } from './use-study-session'
 import type { DeckResolution } from '../deck-resolution'
 import { entryOf, studyCardOf } from '../session-progress'
+import { previewGrades } from '../session-grading'
+import type { SessionPorts } from '../session-ports'
 
 type ActiveCardStudyDeps = {
   view: Pick<
@@ -14,16 +16,17 @@ type ActiveCardStudyDeps = {
   >
   dispatch: SessionDispatch
   resolution: Pick<DeckResolution, 'schedulerFor' | 'startingSideFor'>
+  clock: Pick<SessionPorts['clock'], 'now'>
 }
 
-export function useActiveCardStudy({ view, dispatch, resolution }: ActiveCardStudyDeps) {
+export function useActiveCardStudy({ view, dispatch, resolution, clock }: ActiveCardStudyDeps) {
   const sides = useCardSides({
     startingSideFor: resolution.startingSideFor,
     rolledSides: () => view.record.value?.sides ?? {},
     activeCard: () => view.active_card.value
   })
 
-  const active_card_preview = useActiveCardPreview(view, resolution.schedulerFor)
+  const active_card_preview = useActiveCardPreview(view, resolution.schedulerFor, clock)
   const rating_times = useRatingTimes(() => active_card_preview.value)
 
   const display_side = computed<CardSide>(() =>
@@ -67,7 +70,8 @@ export function useActiveCardStudy({ view, dispatch, resolution }: ActiveCardStu
 
 function useActiveCardPreview(
   view: ActiveCardStudyDeps['view'],
-  schedulerFor: DeckResolution['schedulerFor']
+  schedulerFor: DeckResolution['schedulerFor'],
+  clock: ActiveCardStudyDeps['clock']
 ) {
   const active_entry = computed(() => {
     const record = view.record.value
@@ -82,10 +86,11 @@ function useActiveCardPreview(
 
     if (!card) return undefined
 
-    const now = new Date()
     const studied = studyCardOf(card, active_entry.value)
-    const review = studied.review ?? (createEmptyCard(now) as Review)
-    return schedulerFor(card.deck_id).repeat(review, now)
+    const scheduler = schedulerFor(card.deck_id)
+    const now = clock.now()
+
+    return previewGrades(studied, scheduler, now)
   })
 
   return active_card_preview

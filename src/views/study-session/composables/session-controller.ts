@@ -63,7 +63,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const resolution = buildDeckResolution(() => view.decks.value)
   provideDeckResolution(resolution)
 
-  const active = useActiveCardStudy({ view, dispatch, resolution })
+  const active = useActiveCardStudy({ view, dispatch, resolution, clock: ports.clock })
 
   const stage = useCardStage({
     active_card: view.active_card,

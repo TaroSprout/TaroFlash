@@ -1,4 +1,11 @@
-import { createEmptyCard, Rating, type FSRS, type Grade, type ReviewLog } from 'ts-fsrs'
+import {
+  createEmptyCard,
+  Rating,
+  type FSRS,
+  type Grade,
+  type RecordLog,
+  type ReviewLog
+} from 'ts-fsrs'
 import type { CardReviewResult } from '@type/study-session'
 import { activeId, entryOf, isServing } from './session-progress'
 import { earnedAwards, reviewRetrievability } from './session-rewards'
@@ -28,7 +35,7 @@ export function scheduleGrade(
   grade: Grade,
   now: Date
 ): ScheduledGrade {
-  const prior = card.review ?? (createEmptyCard(now) as Review)
+  const prior = priorOf(card, now)
   const { card: review, log } = scheduler.next(prior, now, grade)
   const retrievability = reviewRetrievability(card, scheduler, now)
 
@@ -44,6 +51,12 @@ export function scheduleGrade(
   }
 
   return { result, review, prior, log, retrievability }
+}
+
+export function previewGrades(card: Card, scheduler: FSRS, now: Date): RecordLog {
+  const prior = priorOf(card, now)
+
+  return scheduler.repeat(prior, now)
 }
 
 export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transition {
@@ -85,6 +98,10 @@ export function saveFailed(record: SessionRecord, card_id: number, roll: number)
     : settled.record
 
   return { record: failed, effects: [notice, ...settled.effects] }
+}
+
+function priorOf(card: Card, now: Date): Review {
+  return card.review ?? (createEmptyCard(now) as Review)
 }
 
 function canGrade(record: SessionRecord, card_id: number): boolean {

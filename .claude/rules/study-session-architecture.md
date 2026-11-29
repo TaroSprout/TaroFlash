@@ -35,7 +35,7 @@ paths:
 - **Send input to the session only as a `SessionCommand` through the adapter's `dispatch`
   (`composables/use-study-session.ts`)** — never an event, a record step, or a write to its state.
 - **Read the clock and randomness only through the `clock` and `random` ports in the engine shell**,
-  never inside `reduce`.
+  rating previews included, never inside `reduce`.
 - Never import `vue` into `session-engine.ts` or any module it imports.
 - **Fetch the bootstrap by awaiting the query's `refetch()` inside the `api` port**, never by
   reading its cached value.
