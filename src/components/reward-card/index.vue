@@ -1,5 +1,6 @@
 <script lang="ts">
 export type { RewardFinish } from './finishes'
+export { appearanceOf, type RewardAppearance } from './appearance'
 </script>
 
 <script setup lang="ts">

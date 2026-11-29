@@ -1,5 +1,4 @@
 import { closeCall, hotStreak, passClip, type Reward, type RewardKey } from '@shared/rewards'
-import type { RewardFinish } from '@/components/reward-card/index.vue'
 import type { AwardEffect } from './session-rewards'
 
 export type AwardAnnouncement = {
@@ -9,20 +8,9 @@ export type AwardAnnouncement = {
   step: number
 }
 
-export type AwardAppearance = {
-  palette: PaletteName
-  finish: RewardFinish
-}
-
 export type AwardLabel = {
   key: string
   params: Record<string, number>
-}
-
-const APPEARANCES: Record<RewardKey, AwardAppearance> = {
-  [passClip.key]: { palette: 'teal', finish: 'plain' },
-  [closeCall.key]: { palette: 'teal', finish: 'foil' },
-  [hotStreak.key]: { palette: 'pink', finish: 'foil' }
 }
 
 const REWARDS: Record<AwardEffect['kind'], Reward<RewardKey>> = {
@@ -43,10 +31,6 @@ export function announcementOf(effect: AwardEffect, step = 0): AwardAnnouncement
   const { key: reward, amount } = REWARDS[effect.kind]
 
   return { key: keyOf(effect), reward, amount, step }
-}
-
-export function appearanceOf(reward: RewardKey): AwardAppearance {
-  return APPEARANCES[reward]
 }
 
 export function labelOf(reward: RewardKey): AwardLabel {

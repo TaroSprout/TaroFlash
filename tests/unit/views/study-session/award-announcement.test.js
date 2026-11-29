@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { announcementOf, appearanceOf, labelOf } from '@/views/study-session/award-announcement'
+import { announcementOf, labelOf } from '@/views/study-session/award-announcement'
 
 describe('announcementOf', () => {
   test.each([
@@ -29,20 +29,6 @@ describe('announcementOf', () => {
     const second = announcementOf({ kind: 'award-pass-clip', count: 10, recover: false })
 
     expect(first.key).not.toBe(second.key)
-  })
-})
-
-describe('appearanceOf', () => {
-  test('a pass clip wears the payout paperclip look', () => {
-    expect(appearanceOf('study.pass_clip')).toEqual({ palette: 'teal', finish: 'plain' })
-  })
-
-  test('a close call wears the paperclip palette in foil', () => {
-    expect(appearanceOf('study.close_call')).toEqual({ palette: 'teal', finish: 'foil' })
-  })
-
-  test('a hot streak wears the pink palette in foil', () => {
-    expect(appearanceOf('study.hot_streak')).toEqual({ palette: 'pink', finish: 'foil' })
   })
 })
 
