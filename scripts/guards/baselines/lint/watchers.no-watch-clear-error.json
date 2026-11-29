@@ -1,0 +1,10 @@
+{
+  "src/composables/auth/use-forgot-password-actions.ts": 1,
+  "src/composables/auth/use-login-actions.ts": 2,
+  "src/composables/auth/use-reset-password-actions.ts": 2,
+  "src/composables/auth/use-signup-actions.ts": 4,
+  "src/composables/deck/editor.ts": 1,
+  "src/composables/member/editor.ts": 1,
+  "src/views/settings/account-access/use-email-actions.ts": 1,
+  "src/views/settings/account-access/use-password-actions.ts": 4
+}

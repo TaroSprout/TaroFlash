@@ -1,0 +1,6 @@
+{
+  "src/views/dashboard/deck-grid/use-deck-grid-reorder.ts": 1,
+  "src/views/deck/card-editor/list.vue": 1,
+  "src/views/deck/card-grid/scroll-grid.vue": 1,
+  "src/views/deck/card-import/drop-zone.vue": 1
+}
