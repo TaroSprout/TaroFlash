@@ -12,6 +12,11 @@ export type StudyAwards = {
   hot_streak: boolean
 }
 
+export type EarnedAwards = {
+  awarded: StudyAwards
+  effects: SessionEffect[]
+}
+
 export type AwardEffect = Extract<
   SessionEffect,
   { kind: 'award-pass-clip' | 'award-close-call' | 'award-hot-streak' }
@@ -47,17 +52,34 @@ export function awardsOf(record: SessionRecord): StudyAwards {
   }
 }
 
-export function earnedAwards(before: SessionRecord, after: SessionRecord): SessionEffect[] {
-  const earned = awardsOf(before)
-  const owed = awardsOf(after)
+export function heldAwardsOf(record: SessionRecord): StudyAwards {
+  const owed = awardsOf(record)
 
-  return awardEffects(earned, owed, false)
+  return atLeast(record.awarded ?? NO_AWARDS, owed)
+}
+
+export function earnedAwards(before: SessionRecord, after: SessionRecord): EarnedAwards {
+  const earned = heldAwardsOf(before)
+  const owed = awardsOf(after)
+  const awarded = atLeast(earned, owed)
+
+  return { awarded, effects: awardEffects(earned, awarded, false) }
 }
 
 export function recoveredAwards(record: SessionRecord): SessionEffect[] {
-  const owed = awardsOf(record)
+  const owed = heldAwardsOf(record)
 
   return awardEffects(NO_AWARDS, owed, true)
+}
+
+function atLeast(held: StudyAwards, owed: StudyAwards): StudyAwards {
+  const longer = owed.pass_clips.length > held.pass_clips.length
+
+  return {
+    pass_clips: longer ? owed.pass_clips : held.pass_clips,
+    close_calls: Math.max(held.close_calls, owed.close_calls),
+    hot_streak: held.hot_streak || owed.hot_streak
+  }
 }
 
 function awardEffects(from: StudyAwards, to: StudyAwards, recover: boolean): SessionEffect[] {

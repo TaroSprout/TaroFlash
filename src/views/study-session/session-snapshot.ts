@@ -11,6 +11,7 @@ import type {
   RolledSides,
   SessionRecord
 } from './session-record'
+import type { StudyAwards } from './session-rewards'
 
 export function snapshotOf(record: SessionRecord): PersistedSession {
   return {
@@ -21,7 +22,8 @@ export function snapshotOf(record: SessionRecord): PersistedSession {
     entries: record.entries,
     sides: record.sides,
     closed: record.closed,
-    completed: isFinished(record)
+    completed: isFinished(record),
+    awarded: record.awarded
   }
 }
 
@@ -40,7 +42,8 @@ export function restoreInputOf(
     entries,
     sides: restoredSides(snapshot.sides),
     closed: snapshot.closed,
-    completed: snapshot.completed
+    completed: snapshot.completed,
+    awarded: restoredAwards(snapshot.awarded)
   }
 }
 
@@ -75,6 +78,18 @@ function restoredSides(sides: PersistedSession['sides']): RolledSides {
   }
 
   return restored
+}
+
+function restoredAwards(awarded: unknown): StudyAwards | undefined {
+  if (!awarded || typeof awarded !== 'object') return undefined
+
+  const { pass_clips, close_calls, hot_streak } = awarded as Record<string, unknown>
+  const clips_valid = Array.isArray(pass_clips) && pass_clips.every(Number.isInteger)
+
+  if (!clips_valid || !Number.isInteger(close_calls) || typeof hot_streak !== 'boolean')
+    return undefined
+
+  return { pass_clips, close_calls: close_calls as number, hot_streak }
 }
 
 function isFaceSide(value: unknown): value is FaceSide {

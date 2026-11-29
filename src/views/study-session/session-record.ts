@@ -1,7 +1,7 @@
 import type { SaveReviewVars } from '@/api/reviews'
 import type { CardReviewResult } from '@type/study-session'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
-import { recoveredAwards } from './session-rewards'
+import { recoveredAwards, type StudyAwards } from './session-rewards'
 
 export type SessionPhase = 'cover' | 'studying' | 'ending' | 'summary'
 
@@ -28,6 +28,7 @@ export type SessionRecord = {
   entries: ReviewEntry[]
   sides: RolledSides
   closed: boolean
+  awarded?: StudyAwards
 }
 
 export type SessionEffect =
@@ -59,6 +60,7 @@ export type RestoreInput = SeedInput & {
   closed: boolean
   completed: boolean
   rolls: number[]
+  awarded?: StudyAwards
 }
 
 const HOLD: SessionEffect = { kind: 'hold' }

@@ -137,8 +137,9 @@ describe('grade', () => {
     const graded = scheduled(1)
 
     const next = grade(record('studying', [1, 2]), graded)
+    const { awarded, ...graded_record } = next.record
 
-    expect(next.record).toEqual(
+    expect(graded_record).toEqual(
       record(
         'studying',
         [1, 2],
@@ -154,6 +155,7 @@ describe('grade', () => {
         ]
       )
     )
+    expect(awarded).toEqual({ pass_clips: [], close_calls: 0, hot_streak: false })
     expect(next.effects).toEqual([saveOf(graded)])
   })
 
@@ -319,7 +321,7 @@ describe('re-serving a failed save', () => {
     })
   })
 
-  test('a pass re-graded Again stops counting toward the next clip', () => {
+  test('a pass re-graded Again keeps its paid clip, and passing again pays no second one', () => {
     const passes = [1, 2, 3, 4].map((id) => entry(id))
     const from = record('studying', [1, 2, 3, 4, 5, 6, 7], [...passes, entry(5, 'failed')])
 
@@ -327,7 +329,8 @@ describe('re-serving a failed save', () => {
     const passed = grade(again.record, scheduled(6))
 
     expect(again.effects.map((e) => e.kind)).toEqual(['save'])
-    expect(passed.effects[0]).toEqual({ kind: 'award-pass-clip', count: 5, recover: false })
+    expect(again.record.awarded.pass_clips).toEqual([5])
+    expect(passed.effects.map((e) => e.kind)).toEqual(['save'])
   })
 
   test('a failure while ending is not re-served', () => {

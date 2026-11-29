@@ -62,9 +62,9 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
   const others = record.entries.filter((existing) => existing.card_id !== card_id)
   const graded: SessionRecord = { ...record, entries: [...others, entry] }
 
-  const awards = earnedAwards(record, graded)
+  const { awarded, effects: awards } = earnedAwards(record, graded)
   const save = saveEffects(graded, scheduled)
-  const advanced = advance(graded)
+  const advanced = advance({ ...graded, awarded })
 
   return { record: advanced.record, effects: [...awards, ...save, ...advanced.effects] }
 }

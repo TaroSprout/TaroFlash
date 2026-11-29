@@ -9,7 +9,7 @@ import {
 } from '@shared/rewards'
 import { useCapabilities } from '@/api/capabilities'
 import { useRewardStore } from '@/stores/rewards'
-import { awardsOf, type AwardEffect } from '../session-rewards'
+import { heldAwardsOf, type AwardEffect } from '../session-rewards'
 import type { SessionRecord } from '../session-record'
 
 export type StudyEarnings = {
@@ -36,7 +36,7 @@ export function useStudyRewards({ record }: StudyRewardsOptions) {
     if (balance === undefined) return null
 
     const current = record()
-    const awards = current ? awardsOf(current) : undefined
+    const awards = current ? heldAwardsOf(current) : undefined
 
     return {
       pass_clips: awards?.pass_clips.length ?? 0,

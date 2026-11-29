@@ -39,6 +39,12 @@ describe('snapshotOf', () => {
 
   const PHASES = { cover: false, studying: false, ending: true, summary: true }
 
+  test('writes the awards already paid', () => {
+    const awarded = { pass_clips: [5], close_calls: 0, hot_streak: false }
+
+    expect(snapshotOf(record({ awarded })).awarded).toEqual(awarded)
+  })
+
   test('writes the rolled sides', () => {
     expect(snapshotOf(record({ sides: { 2: 'back' } })).sides).toEqual({ 2: 'back' })
   })
@@ -71,6 +77,22 @@ describe('restoreInputOf', () => {
       ...overrides
     }
   }
+
+  const AWARDED = { pass_clips: [5, 11], close_calls: 1, hot_streak: true }
+
+  test('keeps the awards already paid', () => {
+    expect(restoreInputOf(snapshot({ awarded: AWARDED }), content, NOW).awarded).toEqual(AWARDED)
+  })
+
+  test.each([
+    ['absent', undefined],
+    ['not an object', 'paid'],
+    ['clips that are not counts', { ...AWARDED, pass_clips: ['5'] }],
+    ['a close-call count that is not a number', { ...AWARDED, close_calls: '1' }],
+    ['a hot streak that is not a flag', { ...AWARDED, hot_streak: 1 }]
+  ])('drops paid awards that are %s', (_name, awarded) => {
+    expect(restoreInputOf(snapshot({ awarded }), content, NOW).awarded).toBeUndefined()
+  })
 
   test('keeps the identity, closed and completed flags, and queues only fetched cards', () => {
     const input = restoreInputOf(snapshot({ closed: true }), content, NOW)

@@ -14,6 +14,12 @@ export type PersistedEntry = {
   retrievability?: number
 }
 
+type PersistedAwards = {
+  pass_clips: number[]
+  close_calls: number
+  hot_streak: boolean
+}
+
 export type PersistedSession = {
   version: typeof SNAPSHOT_VERSION
   session_id: string
@@ -23,6 +29,7 @@ export type PersistedSession = {
   sides: Record<number, 'front' | 'back'>
   closed: boolean
   completed: boolean
+  awarded?: PersistedAwards
 }
 
 /**
