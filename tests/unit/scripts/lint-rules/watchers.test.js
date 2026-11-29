@@ -49,6 +49,38 @@ watchSyncEffect(() => run())`
     expect(lint('no-watch', `function watch() {}\nwatch()`)).toEqual([])
   })
 
+  test('flags watchers called through a namespace import', () => {
+    const source = `import * as Vue from 'vue'
+Vue.watch(a, () => run())
+Vue['watchEffect'](() => run())`
+    expect(lint('no-watch', source)).toHaveLength(2)
+  })
+
+  test('ignores other namespace members and non-vue namespaces', () => {
+    const source = `import * as Vue from 'vue'
+import * as fs from 'node:fs'
+Vue.computed(() => 1)
+fs.watch('src')`
+    expect(lint('no-watch', source)).toEqual([])
+  })
+
+  test('ignores a parameter or local that shadows the import', () => {
+    const source = `${VUE}function run(watch) { watch(a) }
+function go() { const watchEffect = noop; watchEffect() }
+const fn = ({ watch }) => watch()`
+    expect(lint('no-watch', source)).toEqual([])
+  })
+
+  test('ignores a parameter that shadows a namespace import', () => {
+    const source = `import * as Vue from 'vue'\nfunction run(Vue) { Vue.watch(a) }`
+    expect(lint('no-watch', source)).toEqual([])
+  })
+
+  test('flags a call written before its import declaration', () => {
+    const source = `watch(a, () => run())\n${VUE}`
+    expect(lint('no-watch', source)).toHaveLength(1)
+  })
+
   test('skips the helper files that own the legitimate watch', () => {
     const source = `${VUE}watch(a, () => run())`
     expect(lint('no-watch', source, 'src/composables/ui/element-binding.ts')).toEqual([])
@@ -74,6 +106,17 @@ describe('watchers/no-watch-to-assign', () => {
 
   test('ignores an assignment that does not use the new value', () => {
     expect(lint('no-watch-to-assign', `${VUE}watch(a, () => { open.value = false })`)).toEqual([])
+  })
+
+  test('ignores a property name that matches the parameter', () => {
+    const source = `${VUE}watch(a, (value) => { saved.value = defaults.value })
+watch(b, (value) => { saved.value = { value: 1 } })`
+    expect(lint('no-watch-to-assign', source)).toEqual([])
+  })
+
+  test('still flags a shorthand property reading the parameter', () => {
+    const source = `${VUE}watch(a, (value) => { saved.value = { value } })`
+    expect(lint('no-watch-to-assign', source)).toHaveLength(1)
   })
 
   test('ignores a callback that also calls something', () => {
@@ -138,6 +181,11 @@ describe('watchers/no-watch-transition', () => {
 
   test('ignores a rebind that uses previous without testing it', () => {
     const source = `${VUE}watch(el, (next, old) => { detach(old); attach(next) })`
+    expect(lint('no-watch-transition', source)).toEqual([])
+  })
+
+  test('ignores a property name that matches the previous parameter', () => {
+    const source = `${VUE}watch(a, (next, previous) => { if (cache.previous === next) run(previous) })`
     expect(lint('no-watch-transition', source)).toEqual([])
   })
 
