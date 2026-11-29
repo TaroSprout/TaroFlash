@@ -1,4 +1,5 @@
-import { onBeforeUnmount, watch, type Ref } from 'vue'
+import { onBeforeUnmount, type Ref } from 'vue'
+import { useElementBinding } from '@/composables/ui'
 
 export interface UsePausableTimerOptions {
   delay?: number
@@ -20,6 +21,7 @@ export function usePausableTimer(
   let handle: ReturnType<typeof setTimeout> | undefined
   let remaining = options.delay ?? 0
   let started_at = 0
+  useElementBinding(el_ref, bind)
 
   onBeforeUnmount(stop)
 
@@ -43,24 +45,18 @@ export function usePausableTimer(
     handle = undefined
   }
 
-  watch(
-    el_ref,
-    (el, _prev, onCleanup) => {
-      if (!el) return
+  function bind(el: HTMLElement) {
+    start()
+    el.addEventListener('pointerenter', pause)
+    el.addEventListener('pointerleave', start)
+    el.addEventListener('pointercancel', start)
 
-      start()
-      el.addEventListener('pointerenter', pause)
-      el.addEventListener('pointerleave', start)
-      el.addEventListener('pointercancel', start)
-
-      onCleanup(() => {
-        el.removeEventListener('pointerenter', pause)
-        el.removeEventListener('pointerleave', start)
-        el.removeEventListener('pointercancel', start)
-      })
-    },
-    { immediate: true }
-  )
+    return () => {
+      el.removeEventListener('pointerenter', pause)
+      el.removeEventListener('pointerleave', start)
+      el.removeEventListener('pointercancel', start)
+    }
+  }
 
   return { stop }
 }
