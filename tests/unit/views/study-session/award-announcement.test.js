@@ -1,0 +1,50 @@
+import { describe, test, expect } from 'vite-plus/test'
+import { announcementOf, appearanceOf, labelOf } from '@/views/study-session/award-announcement'
+
+describe('announcementOf', () => {
+  test.each([
+    [{ kind: 'award-pass-clip', count: 5, recover: false }, 'pass-clip-5'],
+    [{ kind: 'award-close-call', ordinal: 2, recover: false }, 'close-call-2'],
+    [{ kind: 'award-hot-streak', recover: false }, 'hot-streak']
+  ])('announces %o under %s', (effect, key) => {
+    expect(announcementOf(effect)).toEqual({ key, kind: effect.kind })
+  })
+
+  test.each([
+    [{ kind: 'award-pass-clip', count: 5, recover: true }],
+    [{ kind: 'award-close-call', ordinal: 2, recover: true }],
+    [{ kind: 'award-hot-streak', recover: true }]
+  ])('never announces a recovered %o', (effect) => {
+    expect(announcementOf(effect)).toBeNull()
+  })
+
+  test('gives each pass clip moment its own key', () => {
+    const first = announcementOf({ kind: 'award-pass-clip', count: 5, recover: false })
+    const second = announcementOf({ kind: 'award-pass-clip', count: 10, recover: false })
+
+    expect(first.key).not.toBe(second.key)
+  })
+})
+
+describe('appearanceOf', () => {
+  test('a pass clip wears the payout paperclip look', () => {
+    expect(appearanceOf('award-pass-clip')).toEqual({ palette: 'teal', finish: 'plain' })
+  })
+
+  test.each([['award-close-call'], ['award-hot-streak']])(
+    '%s wears the paperclip palette in foil',
+    (kind) => {
+      expect(appearanceOf(kind)).toEqual({ palette: 'teal', finish: 'foil' })
+    }
+  )
+})
+
+describe('labelOf', () => {
+  test.each([
+    ['award-pass-clip', 'study-session.award-announcement.pass-clip-label'],
+    ['award-close-call', 'study-session.award-announcement.close-call-label'],
+    ['award-hot-streak', 'study-session.award-announcement.hot-streak-label']
+  ])('%s reads its own label', (kind, key) => {
+    expect(labelOf(kind)).toEqual({ key, params: {} })
+  })
+})

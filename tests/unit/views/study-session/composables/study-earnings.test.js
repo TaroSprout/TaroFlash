@@ -24,7 +24,9 @@ vi.mock('@/views/study-session/composables/review-saver', () => ({
 
 vi.mock('@/stores/rewards', () => ({ useRewardStore: () => rewardStore }))
 
-vi.mock('@/api/capabilities', () => ({ useCapabilities: () => ({ isLive: () => true }) }))
+const { isLiveMock } = vi.hoisted(() => ({ isLiveMock: vi.fn() }))
+
+vi.mock('@/api/capabilities', () => ({ useCapabilities: () => ({ isLive: isLiveMock }) }))
 
 vi.mock('@/stores/notice-store', () => ({
   useNoticeStore: () => ({ error: vi.fn(), success: vi.fn(), warn: vi.fn() })
@@ -56,7 +58,8 @@ function makeSession() {
   const runner = useSessionEffects({
     dispatch: store.dispatch,
     record: () => store.record.value,
-    award: rewards.award
+    award: rewards.award,
+    announce: vi.fn()
   })
 
   function review(rating) {
@@ -86,6 +89,7 @@ async function passThenRegradeAgain() {
 beforeEach(() => {
   saveMock.mockReset().mockResolvedValue('saved')
   rewardStore.award = vi.fn()
+  isLiveMock.mockReset().mockReturnValue(true)
   vi.spyOn(Math, 'random').mockReturnValue(0)
 })
 
@@ -120,5 +124,15 @@ describe('earnings never fall below what was paid', () => {
     expect(rewardStore.award.mock.calls.map(([, , , options]) => options)).toEqual([
       { recover: true }
     ])
+  })
+})
+
+describe('isRewarding', () => {
+  test.each([[true], [false]])('reports the session_rewards gate when it is %s', (live) => {
+    isLiveMock.mockReturnValue(live)
+    const { rewards } = makeSession()
+
+    expect(rewards.isRewarding()).toBe(live)
+    expect(isLiveMock).toHaveBeenCalledWith('session_rewards', false)
   })
 })

@@ -1,19 +1,14 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
 import { nextTick, ref } from 'vue'
 import { useCardPreview } from '@/views/study-session/composables/card-preview'
 import { withSetup } from '@tests/helpers/mount-composable'
 
-// ── Hoisted mocks ─────────────────────────────────────────────────────────────
-
-const { mockEmitSfx } = vi.hoisted(() => ({
-  mockEmitSfx: vi.fn()
-}))
-
-vi.mock('@/sfx/bus', () => ({
-  emitSfx: mockEmitSfx,
-  emitStudySfx: vi.fn(),
-  emitHoverSfx: vi.fn()
-}))
+function usePreview(next_card, { cover = ref(undefined) } = {}) {
+  return useCardPreview({
+    previewed_id: () => next_card.value?.id,
+    covered_by: () => cover.value
+  })
+}
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
@@ -21,7 +16,6 @@ describe('useCardPreview', () => {
   let unmount
 
   beforeEach(() => {
-    mockEmitSfx.mockClear()
     unmount = null
   })
 
@@ -33,7 +27,7 @@ describe('useCardPreview', () => {
 
   test('preview_style starts with opacity 0 and scale(0.9)', () => {
     const next_card = ref(undefined)
-    const { result } = withSetup(() => useCardPreview(next_card))
+    const { result } = withSetup(() => usePreview(next_card))
     unmount = () => {}
 
     expect(result.preview_style.value.opacity).toBe(0)
@@ -42,7 +36,7 @@ describe('useCardPreview', () => {
 
   test('preview_style transition is none initially', () => {
     const next_card = ref(undefined)
-    const { result } = withSetup(() => useCardPreview(next_card))
+    const { result } = withSetup(() => usePreview(next_card))
     unmount = () => {}
 
     expect(result.preview_style.value.transition).toBe('none')
@@ -52,7 +46,7 @@ describe('useCardPreview', () => {
 
   test('onDragProgress updates preview_progress and transition duration', async () => {
     const next_card = ref(undefined)
-    const { result } = withSetup(() => useCardPreview(next_card))
+    const { result } = withSetup(() => usePreview(next_card))
     unmount = () => {}
 
     result.onDragProgress(0.5, 0.3)
@@ -64,7 +58,7 @@ describe('useCardPreview', () => {
 
   test('onDragProgress with progress=1 sets opacity 1 and scale(1)', async () => {
     const next_card = ref(undefined)
-    const { result } = withSetup(() => useCardPreview(next_card))
+    const { result } = withSetup(() => usePreview(next_card))
     unmount = () => {}
 
     result.onDragProgress(1, 0)
@@ -76,7 +70,7 @@ describe('useCardPreview', () => {
 
   test('onDragProgress with duration=0 gives transition:none', async () => {
     const next_card = ref(undefined)
-    const { result } = withSetup(() => useCardPreview(next_card))
+    const { result } = withSetup(() => usePreview(next_card))
     unmount = () => {}
 
     result.onDragProgress(0.5, 0)
@@ -85,70 +79,9 @@ describe('useCardPreview', () => {
     expect(result.preview_style.value.transition).toBe('none')
   })
 
-  // ── awaitFlip ─────────────────────────────────────────────────
-  // awaitFlip emits nav.page-forward sfx, sets next_card_side, and resolves when
-  // onNextCardFlipped is called.
-
-  test('awaitFlip emits nav.page-forward sfx', async () => {
-    const next_card = ref(undefined)
-    const { result } = withSetup(() => useCardPreview(next_card))
-    unmount = () => {}
-
-    result.awaitFlip('front')
-    await nextTick()
-
-    expect(mockEmitSfx).toHaveBeenCalledWith('nav.page-forward')
-  })
-
-  test('awaitFlip sets next_card_side to the requested side', async () => {
-    const next_card = ref(undefined)
-    const { result } = withSetup(() => useCardPreview(next_card))
-    unmount = () => {}
-
-    result.awaitFlip('back')
-    await nextTick()
-
-    expect(result.next_card_side.value).toBe('back')
-  })
-
-  test('awaitFlip resolves when onNextCardFlipped is called', async () => {
-    const next_card = ref(undefined)
-    const { result } = withSetup(() => useCardPreview(next_card))
-    unmount = () => {}
-
-    let resolved = false
-    result.awaitFlip('front').then(() => {
-      resolved = true
-    })
-    await nextTick()
-
-    expect(resolved).toBe(false)
-
-    result.onNextCardFlipped()
-    await new Promise((r) => setTimeout(r, 0))
-
-    expect(resolved).toBe(true)
-  })
-
-  test('awaitFlip resets next_card_side to cover after resolving', async () => {
-    const next_card = ref(undefined)
-    const { result } = withSetup(() => useCardPreview(next_card))
-    unmount = () => {}
-
-    result.awaitFlip('front')
-    await nextTick()
-
-    result.onNextCardFlipped()
-    await new Promise((r) => setTimeout(r, 0))
-
-    expect(result.next_card_side.value).toBe('cover')
-  })
-
-  // ── watch resets on card change ────────────────────────────────────────────
-
   test('preview resets to 0 when next_card id changes', async () => {
     const next_card = ref({ id: 1 })
-    const { result } = withSetup(() => useCardPreview(next_card))
+    const { result } = withSetup(() => usePreview(next_card))
     unmount = () => {}
 
     result.onDragProgress(0.8, 0.2)
@@ -162,21 +95,42 @@ describe('useCardPreview', () => {
     expect(result.preview_style.value.transition).toBe('none')
   })
 
-  // ── onUnmounted resolves pending flip ─────────────────────────────────────
-
-  test('unmounting resolves a pending awaitFlip promise', async () => {
-    const next_card = ref(undefined)
-    const { result, app } = withSetup(() => useCardPreview(next_card))
-
-    let resolved = false
-    result.awaitFlip('front').then(() => {
-      resolved = true
-    })
+  test('keeps its progress while the previewed card stays the same', async () => {
+    const next_card = ref({ id: 2 })
+    const { result } = withSetup(() => usePreview(next_card))
+    result.onDragProgress(1, 0.25)
     await nextTick()
 
-    app.unmount()
-    await new Promise((r) => setTimeout(r, 0))
+    next_card.value = { id: 2 }
+    await nextTick()
 
-    expect(resolved).toBe(true)
+    expect(result.preview_style.value.opacity).toBe(1)
+  })
+
+  test('hides the preview while an award card covers it', async () => {
+    const next_card = ref({ id: 2 })
+    const cover = ref(undefined)
+    const { result } = withSetup(() => usePreview(next_card, { cover }))
+    result.onDragProgress(1, 0.25)
+    await nextTick()
+
+    cover.value = 'close-call-1'
+    await nextTick()
+
+    expect(result.preview_style.value.opacity).toBe(0)
+    expect(result.preview_style.value.transition).toBe('none')
+  })
+
+  test('keeps the preview shown once the last award card leaves', async () => {
+    const next_card = ref({ id: 2 })
+    const cover = ref('close-call-1')
+    const { result } = withSetup(() => usePreview(next_card, { cover }))
+    result.onDragProgress(1, 0.25)
+    await nextTick()
+
+    cover.value = undefined
+    await nextTick()
+
+    expect(result.preview_style.value.opacity).toBe(1)
   })
 })

@@ -52,8 +52,9 @@ function makeRunner(record = makeRecord()) {
     current.record = step(current.record).record
   })
   const award = vi.fn()
-  const runner = useSessionEffects({ dispatch, record: () => current.record, award })
-  return { runner, dispatch, current, award }
+  const announce = vi.fn()
+  const runner = useSessionEffects({ dispatch, record: () => current.record, award, announce })
+  return { runner, dispatch, current, award, announce }
 }
 
 beforeEach(() => {
@@ -220,11 +221,25 @@ describe('awards', () => {
     expect(saveMock).not.toHaveBeenCalled()
   })
 
-  test('hands nothing to the award runner for other effects', () => {
-    const { runner, award } = makeRunner()
+  test.each([
+    [{ kind: 'award-pass-clip', count: 5, recover: false }],
+    [{ kind: 'award-close-call', ordinal: 1, recover: true }],
+    [{ kind: 'award-hot-streak', recover: false }]
+  ])('hands %o to the announcer after the award runner', (effect) => {
+    const { runner, award, announce } = makeRunner()
+
+    runner.run([effect])
+
+    expect(announce).toHaveBeenCalledExactlyOnceWith(effect)
+    expect(award.mock.invocationCallOrder[0]).toBeLessThan(announce.mock.invocationCallOrder[0])
+  })
+
+  test('hands nothing to the award runner or announcer for other effects', () => {
+    const { runner, award, announce } = makeRunner()
 
     runner.run([{ kind: 'flush' }, { kind: 'close' }])
 
     expect(award).not.toHaveBeenCalled()
+    expect(announce).not.toHaveBeenCalled()
   })
 })
