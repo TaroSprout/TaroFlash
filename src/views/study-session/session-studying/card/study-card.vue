@@ -4,6 +4,7 @@ import UiIcon from '@/components/ui-kit/icon.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { type Grade, Rating } from 'ts-fsrs'
 import { emitSfx } from '@/sfx/bus'
+import { CARD_FLING_DURATION } from '@/utils/animations/card-fling'
 import { useGestures } from '@/composables/ui'
 import { useShortcuts } from '@/stores/shortcuts'
 import { useI18n } from 'vue-i18n'
@@ -44,7 +45,6 @@ const { t } = useI18n()
 const FLIP_THRESHOLD = 10
 const SWIPE_DISTANCE_THRESHOLD = 50
 const VERTICAL_RATING_THRESHOLD = 50
-const FLING_SPEED = 0.25
 const SNAP_BACK_SPEED = 0.15
 const FULL_REVEAL_DISTANCE = 150
 
@@ -140,9 +140,9 @@ function flingCard(
   is_animating.value = true
   const targetX = direction * (window.innerWidth + el.getBoundingClientRect().width)
 
-  el.style.transition = `transform ${FLING_SPEED}s ease-out`
+  el.style.transition = `transform ${CARD_FLING_DURATION}s ease-out`
   el.style.transform = `translateX(${targetX}px) rotate(${direction * 45}deg)`
-  emit('drag-progress', 1, FLING_SPEED)
+  emit('drag-progress', 1, CARD_FLING_DURATION)
 
   emitSfx(grade === Rating.Again ? 'card.grade-again' : 'card.grade-good')
 
