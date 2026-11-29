@@ -1,9 +1,13 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { FSRS, Rating, createEmptyCard, generatorParameters } from 'ts-fsrs'
-import { useSessionRecordStore } from '@/views/study-session/composables/session-record-store'
-import { useSessionPorts } from '@/views/study-session/composables/session-effects'
+import {
+  useSessionPorts,
+  useStudySession
+} from '@/views/study-session/composables/use-study-session'
 import { useActiveCardStudy } from '@/views/study-session/composables/active-card-study'
+import { buildDeckResolution } from '@/views/study-session/deck-resolution'
+import { withSetup } from '@tests/helpers/mount-composable'
 
 const { saveMock, captured } = vi.hoisted(() => ({
   saveMock: vi.fn(),
@@ -32,37 +36,52 @@ vi.mock('@/api/reviews', () => ({
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
 
+vi.mock('@/api/cards', () => ({
+  useSessionBootstrapQuery: () => ({ refetch: vi.fn() }),
+  useCardsByIdsQuery: () => ({ refetch: vi.fn() })
+}))
+
 const NOW = new Date('2026-03-01T12:00:00Z')
 
-const SCHEDULER = new FSRS(generatorParameters({ enable_fuzz: false }))
+const FIXED_SCHEDULER = new FSRS(generatorParameters({ enable_fuzz: false }))
 
-function makeSession(cards) {
-  const content = new Map(cards.map((card) => [card.id, card]))
-  const ports = useSessionPorts({ award: vi.fn(), exit: vi.fn() })
-  const store = useSessionRecordStore({ ports, retry: vi.fn() })
+const DECKS = [{ id: 1, title: 'Deck' }]
 
-  function open(stored) {
-    const draft = { session_id: 's1', cards, sides: {} }
+const apps = []
 
-    store.dispatch({ type: 'opened', deck_ids: [1], stored })
-    store.dispatch({ type: 'bootstrap-loaded', attempt: 1, decks: [], draft, at: NOW })
-  }
+async function makeSession(cards, stored) {
+  const { result, unmount } = withSetup(() => {
+    const store = useStudySession()
+    const real = useSessionPorts({
+      deck_ids: [1],
+      ordering: () => 'sequential',
+      award: vi.fn(),
+      exit: vi.fn()
+    })
+    const ports = {
+      ...real,
+      api: {
+        ...real.api,
+        fetchBootstrap: () => Promise.resolve({ decks: DECKS, cards }),
+        fetchCards: () => Promise.resolve(cards)
+      },
+      storage: { ...real.storage, read: () => stored },
+      random: { ...real.random, uuid: () => 's1' }
+    }
+    const dispatch = store.connect([1], ports)
+    const resolution = buildDeckResolution(() => store.decks.value)
+    const study = useActiveCardStudy({ view: store, dispatch, resolution })
 
-  function resume(snapshot) {
-    open(snapshot)
-    store.dispatch({ type: 'restore-loaded', attempt: 1, cards, rolls: [0], at: NOW })
-  }
-  const study = useActiveCardStudy({
-    store,
-    content: () => content,
-    resolution: { schedulerFor: () => SCHEDULER, startingSideFor: () => 'front' }
+    return { store, study, resolution }
   })
+  apps.push(unmount)
+  await flushPromises()
 
-  return { store, study, open, resume }
+  return result
 }
 
 function reviewedOnce(prior) {
-  return SCHEDULER.next(prior, NOW, Rating.Good).card
+  return FIXED_SCHEDULER.next(prior, NOW, Rating.Good).card
 }
 
 function failedEntry(card_id, prior, review) {
@@ -78,6 +97,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  while (apps.length > 0) apps.pop()()
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
@@ -87,8 +107,7 @@ describe('rating preview after a refresh re-serves a failed save', () => {
     const prior = createEmptyCard(NOW)
     const landed = reviewedOnce(reviewedOnce(reviewedOnce(prior)))
     const card = { id: 1, deck_id: 1, review: landed }
-    const { store, study, resume } = makeSession([card])
-    resume({
+    const { store, study } = await makeSession([card], {
       version: 2,
       session_id: 's1',
       deck_ids: [1],
@@ -114,9 +133,8 @@ describe('a re-served card opens on its starting side', () => {
     saveMock.mockResolvedValueOnce('failed')
     vi.spyOn(Math, 'random').mockReturnValue(0)
     const cards = [1, 2, 3].map((id) => ({ id, deck_id: 1, review: null }))
-    const { study, store, open } = makeSession(cards)
-    open(undefined)
-    study.startSession({ silent: true })
+    const { study, store } = await makeSession(cards)
+    study.startSession()
 
     study.flipCurrentCard()
     expect(study.display_side.value).toBe('back')

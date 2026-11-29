@@ -2,7 +2,7 @@ import { computed, ref, shallowRef, toValue, type MaybeRefOrGetter, type Ref } f
 import { useCardMutations } from '@/composables/card'
 import { useNoticeStore } from '@/stores/notice-store'
 import type { StudyCard } from '../session-progress'
-import type { SessionEvent } from '../study-session'
+import type { SessionDispatch } from './use-study-session'
 
 export type SummaryEditorHandle = {
   flip: () => void
@@ -11,7 +11,7 @@ export type SummaryEditorHandle = {
 export function useSummaryCardEdit(
   cards: Ref<StudyCard[]>,
   editing_card_id: MaybeRefOrGetter<number | null>,
-  dispatch: (event: SessionEvent) => void
+  dispatch: SessionDispatch
 ) {
   const notice = useNoticeStore()
   const saving = ref(false)

@@ -2,13 +2,11 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { ref, shallowRef } from 'vue'
 import { FSRS, Rating, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import { useActiveCardStudy } from '@/views/study-session/composables/active-card-study'
-import { start } from '@/views/study-session/session-record'
 
-const { mockEmitSfx, mockFlip, mockResetSides, mockScheduleGrade, captured } = vi.hoisted(() => ({
+const { mockEmitSfx, mockFlip, mockResetSides, captured } = vi.hoisted(() => ({
   mockEmitSfx: vi.fn(),
   mockFlip: vi.fn(),
   mockResetSides: vi.fn(),
-  mockScheduleGrade: vi.fn(() => ({ result: {}, review: {}, log: {} })),
   captured: { sides: null, preview: null }
 }))
 
@@ -42,11 +40,6 @@ vi.mock('@/views/study-session/composables/rating-times', () => ({
   }
 }))
 
-vi.mock('@/views/study-session/session-grading', async (importOriginal) => ({
-  ...(await importOriginal()),
-  scheduleGrade: mockScheduleGrade
-}))
-
 const SCHEDULERS = {
   1: new FSRS(generatorParameters({ request_retention: 0.7, enable_fuzz: false })),
   2: new FSRS(
@@ -57,6 +50,7 @@ const SCHEDULERS = {
 function makeStudy({ active = { id: 1, deck_id: 1 }, next, content = new Map() } = {}) {
   const store = {
     record: shallowRef(null),
+    content: shallowRef(content),
     state: ref('studying'),
     is_ending: ref(false),
     active_id: ref(active?.id ?? null),
@@ -64,7 +58,6 @@ function makeStudy({ active = { id: 1, deck_id: 1 }, next, content = new Map() }
     next_card: shallowRef(next),
     dispatch: vi.fn()
   }
-  const content_map = shallowRef(content)
   const resolution = {
     schedulerFor: vi.fn((deck_id) => SCHEDULERS[deck_id] ?? SCHEDULERS[1]),
     startingSideFor: vi.fn((deck_id) => (deck_id === 2 ? 'back' : 'front'))
@@ -75,20 +68,15 @@ function makeStudy({ active = { id: 1, deck_id: 1 }, next, content = new Map() }
     store.active_id.value = store.next_card.value?.id ?? null
   })
 
-  const study = useActiveCardStudy({
-    store,
-    content: () => content_map.value,
-    resolution
-  })
+  const study = useActiveCardStudy({ view: store, dispatch: store.dispatch, resolution })
 
-  return { study, store, content_map, resolution }
+  return { study, store, resolution }
 }
 
 beforeEach(() => {
   mockEmitSfx.mockClear()
   mockFlip.mockClear()
   mockResetSides.mockClear()
-  mockScheduleGrade.mockClear()
   current_card_side.value = 'front'
   captured.sides = null
   captured.preview = null
@@ -139,28 +127,12 @@ describe('canReview', () => {
 })
 
 describe('gradeActiveCard', () => {
-  test('schedules the active card and dispatches the grade', () => {
+  test('dispatches the grade for the rating', () => {
     const { study, store } = makeStudy()
-    const graded = store.active_card.value
 
     study.gradeActiveCard(Rating.Good)
 
-    expect(mockScheduleGrade).toHaveBeenCalledWith(
-      graded,
-      SCHEDULERS[1],
-      Rating.Good,
-      expect.any(Date)
-    )
-    expect(store.dispatch).toHaveBeenCalledOnce()
-  })
-
-  test("schedules against the active card's own deck", () => {
-    const { study, resolution } = makeStudy({ active: { id: 1, deck_id: 2 } })
-
-    study.gradeActiveCard(Rating.Good)
-
-    expect(resolution.schedulerFor).toHaveBeenCalledWith(2)
-    expect(mockScheduleGrade.mock.calls[0][1]).toBe(SCHEDULERS[2])
+    expect(store.dispatch).toHaveBeenCalledExactlyOnceWith({ type: 'grade', rating: Rating.Good })
   })
 
   test('resets the sides before dispatching the grade', () => {
@@ -178,8 +150,8 @@ describe('gradeActiveCard', () => {
 
     study.gradeActiveCard(Rating.Good)
 
-    expect(mockScheduleGrade).not.toHaveBeenCalled()
     expect(store.dispatch).not.toHaveBeenCalled()
+    expect(mockResetSides).not.toHaveBeenCalled()
   })
 })
 
@@ -199,16 +171,17 @@ describe('startSession', () => {
 
     expect(mockEmitSfx).toHaveBeenCalledWith('session.intro')
     expect(mockResetSides).toHaveBeenCalledOnce()
-    expect(store.dispatch).toHaveBeenCalledWith(start)
+    expect(store.dispatch).toHaveBeenCalledWith({ type: 'start' })
   })
 
-  test('silent skips the intro', () => {
+  test('plays the intro before dispatching the start', () => {
     const { study, store } = makeStudy()
 
-    study.startSession({ silent: true })
+    study.startSession()
 
-    expect(mockEmitSfx).not.toHaveBeenCalledWith('session.intro')
-    expect(store.dispatch).toHaveBeenCalledWith(start)
+    expect(mockEmitSfx.mock.invocationCallOrder[0]).toBeLessThan(
+      store.dispatch.mock.invocationCallOrder[0]
+    )
   })
 })
 

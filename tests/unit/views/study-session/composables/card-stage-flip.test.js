@@ -1,13 +1,15 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { computed } from 'vue'
 import { flushPromises } from '@vue/test-utils'
-import { FSRS, Rating, generatorParameters } from 'ts-fsrs'
+import { Rating } from 'ts-fsrs'
 import { withSetup } from '@tests/helpers/mount-composable'
-import { useSessionRecordStore } from '@/views/study-session/composables/session-record-store'
-import { useSessionPorts } from '@/views/study-session/composables/session-effects'
+import {
+  useSessionPorts,
+  useStudySession
+} from '@/views/study-session/composables/use-study-session'
 import { useActiveCardStudy } from '@/views/study-session/composables/active-card-study'
 import { useCardStage } from '@/views/study-session/composables/card-stage'
-import { drop } from '@/views/study-session/session-record'
+import { buildDeckResolution } from '@/views/study-session/deck-resolution'
 
 const { saveMock } = vi.hoisted(() => ({ saveMock: vi.fn() }))
 
@@ -30,22 +32,32 @@ vi.mock('@/api/reviews', () => ({
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
 
-const SCHEDULER = new FSRS(generatorParameters({ enable_fuzz: false }))
+vi.mock('@/api/cards', () => ({
+  useSessionBootstrapQuery: () => ({ refetch: vi.fn() }),
+  useCardsByIdsQuery: () => ({ refetch: vi.fn() })
+}))
 
 let unmount
 
-function makeSession(ids) {
+async function makeSession(ids) {
   const cards = ids.map((id) => ({ id, deck_id: 1, review: null }))
-  const content = new Map(cards.map((card) => [card.id, card]))
 
   const { result, unmount: teardown } = withSetup(() => {
-    const ports = useSessionPorts({ award: vi.fn(), exit: vi.fn() })
-    const store = useSessionRecordStore({ ports, retry: vi.fn() })
-    const study = useActiveCardStudy({
-      store,
-      content: () => content,
-      resolution: { schedulerFor: () => SCHEDULER, startingSideFor: () => 'front' }
+    const store = useStudySession()
+    const real = useSessionPorts({
+      deck_ids: [1],
+      ordering: () => 'sequential',
+      award: vi.fn(),
+      exit: vi.fn()
     })
+    const ports = {
+      ...real,
+      api: { ...real.api, fetchBootstrap: () => Promise.resolve({ decks: [], cards }) },
+      storage: { ...real.storage, read: () => undefined }
+    }
+    const dispatch = store.connect([1], ports)
+    const resolution = buildDeckResolution(() => store.decks.value)
+    const study = useActiveCardStudy({ view: store, dispatch, resolution })
     const stage = useCardStage({
       active_card: store.active_card,
       next_card: store.next_card,
@@ -57,15 +69,12 @@ function makeSession(ids) {
       }
     })
 
-    return { store, study, stage }
+    return { store, dispatch, study, stage }
   })
   unmount = teardown
 
-  const draft = { session_id: 's1', cards, sides: {} }
-  const at = new Date()
-  result.store.dispatch({ type: 'opened', deck_ids: [1], stored: undefined })
-  result.store.dispatch({ type: 'bootstrap-loaded', attempt: 1, decks: [], draft, at })
-  result.study.startSession({ silent: true })
+  await flushPromises()
+  result.study.startSession()
 
   return result
 }
@@ -115,7 +124,7 @@ describe('the next card changes while its intro flip is pending', () => {
     const first_save = deferredSave()
     saveMock.mockReturnValueOnce(first_save.pending)
     vi.spyOn(Math, 'random').mockReturnValue(0)
-    const session = makeSession([1, 2, 3])
+    const session = await makeSession([1, 2, 3])
 
     await rateThroughFlip(session)
     const reviewing = rateWithoutFlip(session)
@@ -136,11 +145,11 @@ describe('the next card changes while its intro flip is pending', () => {
   })
 
   test('dropping the incoming card mid-flip keeps the grade already made', async () => {
-    const session = makeSession([1, 2, 3])
+    const session = await makeSession([1, 2, 3])
     const reviewing = rateWithoutFlip(session)
     await flushPromises()
 
-    session.store.dispatch((record) => drop(record, 2))
+    session.dispatch({ type: 'card-removed', card_id: 2 })
     await flushPromises()
 
     expect(reviewing.settled).toBe(true)
@@ -148,11 +157,11 @@ describe('the next card changes while its intro flip is pending', () => {
   })
 
   test('dropping the incoming card mid-flip settles without grading its successor', async () => {
-    const session = makeSession([1, 2, 3])
+    const session = await makeSession([1, 2, 3])
     const reviewing = rateWithoutFlip(session)
     await flushPromises()
 
-    session.store.dispatch((record) => drop(record, 2))
+    session.dispatch({ type: 'card-removed', card_id: 2 })
     await flushPromises()
 
     expect(reviewing.settled).toBe(true)

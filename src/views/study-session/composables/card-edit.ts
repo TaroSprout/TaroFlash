@@ -2,12 +2,12 @@ import { ref, type MaybeRefOrGetter, type Ref } from 'vue'
 import { useCardMutations } from '@/composables/card'
 import { useNoticeStore } from '@/stores/notice-store'
 import type { StudyCard } from '../session-progress'
-import type { SessionEvent } from '../study-session'
+import type { SessionDispatch } from './use-study-session'
 
 export function useCardEdit(
   active_card: Ref<StudyCard | undefined>,
   deck_id: MaybeRefOrGetter<number | undefined>,
-  dispatch: (event: SessionEvent) => void
+  dispatch: SessionDispatch
 ) {
   const notice = useNoticeStore()
   const saving = ref(false)

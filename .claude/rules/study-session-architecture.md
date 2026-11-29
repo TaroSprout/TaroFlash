@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-29T00:00:00Z
+lastUpdated: 2026-11-29T21:05:04Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
@@ -7,7 +7,7 @@ paths:
 
 # Study session
 
-**Owns the study-session lifecycle and position contract.** Reaches you editing anything under
+**Owns the study-session lifecycle, engine, and position contract.** Reaches you editing anything under
 `src/views/study-session/` or `src/composables/study-session/`.
 
 ## Lifecycle
@@ -23,10 +23,22 @@ paths:
 - **End a session only through a record transition** — `stop`, or the finish its own transitions
   reach — never by writing `phase` from outside one.
 - Never `watch` the lifecycle for the transition into `summary`.
-- **React to a transition only through the effects `reduce` returns, run by the session runner
-  (`session-engine.ts`) through `SessionPorts` (`session-ports.ts`)** — a persist, a flush, a close,
-  or an award is an effect kind, never a callback, an `onChange` hook, or a phase check at the call
-  site.
+- **React to a transition only through the effects `reduce` returns, run by the engine
+  (`session-engine.ts`) through `SessionPorts` (`session-ports.ts`)** — a fetch, a persist, a flush,
+  a close, or an award is an effect kind, never a callback, an `onChange` hook, or a phase check at
+  the call site.
+
+## Engine
+
+- **Send input to the session only as a `SessionCommand` through the adapter's `dispatch`
+  (`composables/use-study-session.ts`)** — never an event, a record step, or a write to its state.
+- **Read the clock and randomness only through the `clock` and `random` ports in the engine shell**,
+  never inside `reduce`.
+- Never import `vue` into `session-engine.ts` or any module it imports.
+- **Fetch the bootstrap by awaiting the query's `refetch()` inside the `api` port**, never by
+  reading its cached value.
+- Keep position, card choreography, the award announcer, and flip state in Vue, reading the
+  adapter's projections.
 
 ## Position
 

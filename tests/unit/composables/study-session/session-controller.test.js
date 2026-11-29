@@ -4,7 +4,6 @@ import { provideStudySessionController } from '@/views/study-session/composables
 import { useInjectedSessionNavigator } from '@/views/study-session/composables/session-navigator'
 import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
 import { useInjectedCardStage } from '@/views/study-session/composables/card-stage'
-import { stop } from '@/views/study-session/session-record'
 
 // ── Hoisted fakes for every sub-composable the controller orchestrates ────────
 // session-controller.ts is a pure composition root: it wires the deck
@@ -23,8 +22,7 @@ const {
   active_id,
   active_card,
   next_card,
-  cards,
-  session
+  cards
 } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
   return {
@@ -37,8 +35,7 @@ const {
     active_id: ref(null),
     active_card: ref({ id: 1, deck_id: 1 }),
     next_card: ref(undefined),
-    cards: ref([]),
-    session: ref({ status: 'loading', deck_ids: [], attempt: 0, decks: [] })
+    cards: ref([])
   }
 })
 
@@ -47,8 +44,8 @@ const { mockDispatch, mockAwaitFlip } = vi.hoisted(() => ({
   mockAwaitFlip: vi.fn().mockResolvedValue(undefined)
 }))
 
-const { capturedStoreDeps, capturedPortsDeps, mockPorts } = vi.hoisted(() => ({
-  capturedStoreDeps: { current: null },
+const { capturedConnect, capturedPortsDeps, mockPorts } = vi.hoisted(() => ({
+  capturedConnect: { current: null },
   capturedPortsDeps: { current: null },
   mockPorts: { storage: {} }
 }))
@@ -79,32 +76,27 @@ const { SCHEDULERS } = await vi.hoisted(async () => {
   }
 })
 
-vi.mock('@/views/study-session/composables/session-record-store', () => ({
-  useSessionRecordStore: (deps) => {
-    capturedStoreDeps.current = deps
-    return {
-      record,
-      state,
-      is_ending,
-      is_cover,
-      active_id,
-      cards,
-      active_card,
-      next_card,
-      results,
-      reviewed_count,
-      current_index: ref(0),
-      content: ref(new Map()),
-      session,
-      decks: ref([]),
-      loading: ref(false),
-      can_start: ref(true),
-      dispatch: mockDispatch
+vi.mock('@/views/study-session/composables/use-study-session', () => ({
+  useStudySession: () => ({
+    record,
+    state,
+    is_ending,
+    is_cover,
+    active_id,
+    cards,
+    active_card,
+    next_card,
+    results,
+    reviewed_count,
+    current_index: ref(0),
+    decks: ref([]),
+    loading: ref(false),
+    can_start: ref(true),
+    connect: (deck_ids, ports) => {
+      capturedConnect.current = { deck_ids, ports }
+      return mockDispatch
     }
-  }
-}))
-
-vi.mock('@/views/study-session/composables/session-effects', () => ({
+  }),
   useSessionPorts: (deps) => {
     capturedPortsDeps.current = deps
     return mockPorts
@@ -238,18 +230,6 @@ vi.mock('@/views/study-session/composables/summary-selection', () => ({
   }
 }))
 
-const { mockBootRetry, capturedSessionCardsOptions } = vi.hoisted(() => ({
-  mockBootRetry: vi.fn(),
-  capturedSessionCardsOptions: { current: null }
-}))
-
-vi.mock('@/views/study-session/composables/session-cards', () => ({
-  useSessionCards: (options) => {
-    capturedSessionCardsOptions.current = options
-    return { retry: mockBootRetry }
-  }
-}))
-
 const {
   mockShowAllRatings,
   mockShowRatingButtons,
@@ -367,10 +347,9 @@ describe('session-controller', () => {
     activeStudy.flipCurrentCard.mockClear()
     mockDispatch.mockReset()
     mockDispatch.mockImplementation((input) => {
-      if (input === stop) state.value = 'summary'
-      if (input.type === 'exited') capturedPortsDeps.current.exit()
+      if (input.type === 'stop') state.value = 'summary'
+      if (input.type === 'exit') capturedPortsDeps.current.exit()
     })
-    mockBootRetry.mockClear()
     studyRewards.award.mockClear()
     studyRewards.earnings.value = null
     mockToggleRatings.mockClear()
@@ -381,7 +360,7 @@ describe('session-controller', () => {
     mockShowCardPreview.value = true
     mockMultiDeckOrdering.value = 'random'
     mockPrefsAreDefault.value = true
-    capturedStoreDeps.current = null
+    capturedConnect.current = null
     capturedPortsDeps.current = null
     sessionStorage.clear()
   })
@@ -433,7 +412,7 @@ describe('session-controller', () => {
       controller.navigator.back()
 
       expect(onClosed).toHaveBeenCalledOnce()
-      expect(mockDispatch).not.toHaveBeenCalledWith(stop)
+      expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'stop' })
       expect(state.value).toBe('cover')
     })
 
@@ -454,7 +433,7 @@ describe('session-controller', () => {
       controller.navigator.back()
 
       expect(onClosed).not.toHaveBeenCalled()
-      expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(stop)
+      expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'stop' })
     })
 
     test('calls onClosed from the summary payout', () => {
@@ -465,7 +444,7 @@ describe('session-controller', () => {
       controller.navigator.back()
 
       expect(onClosed).toHaveBeenCalledOnce()
-      expect(mockDispatch).not.toHaveBeenCalledWith(stop)
+      expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'stop' })
     })
   })
 
@@ -656,7 +635,7 @@ describe('session-controller', () => {
     controller.summary.onOpenCategory(category)
   }
 
-  test('useSummarySelection receives the engine cards/results, the open category, thresholdFor, and the store dispatch', () => {
+  test('useSummarySelection receives the engine cards/results, the open category, thresholdFor, and the engine dispatch', () => {
     cards.value = [{ id: 1, deck_id: 1 }]
     results.value = [{ card_id: 1, passed: true }]
     const { controller } = makeController()
@@ -754,20 +733,12 @@ describe('session-controller', () => {
     expect(onClosed).toHaveBeenCalledOnce()
   })
 
-  test('exiting dispatches the exit to the record store', () => {
+  test('exiting dispatches the exit to the engine', () => {
     const { controller } = makeController()
 
     controller.exit()
 
-    expect(mockDispatch).toHaveBeenCalledWith({ type: 'exited' })
-  })
-
-  test('the record store retry reloads through the session cards', () => {
-    makeController()
-
-    capturedStoreDeps.current.retry()
-
-    expect(mockBootRetry).toHaveBeenCalledOnce()
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'exit' })
   })
 
   // ── getter wiring passed to sub-composables ─────────────────────────────────
@@ -779,46 +750,28 @@ describe('session-controller', () => {
     expect(capturedActiveCardActionsOptions.current.deck_id()).toBe(42)
   })
 
-  test('useSessionCards opens the deck_ids option', () => {
+  test('connects the engine to the deck_ids option through the session ports', () => {
     makeController({ deck_ids: [10, 20] })
 
-    expect(capturedSessionCardsOptions.current.deck_ids).toEqual([10, 20])
+    expect(capturedConnect.current).toEqual({ deck_ids: [10, 20], ports: mockPorts })
+    expect(capturedPortsDeps.current.deck_ids).toEqual([10, 20])
   })
 
-  test('useSessionCards reads and dispatches through the record store', () => {
-    makeController()
-
-    expect(capturedSessionCardsOptions.current.session()).toBe(session.value)
-    expect(capturedSessionCardsOptions.current.dispatch).toBe(mockDispatch)
-  })
-
-  test('the active card study runs on the record store, the deck resolution, and the card content', () => {
+  test('the active card study runs on the session view, its dispatch, and the deck resolution', () => {
     makeController()
     const deps = activeStudy.deps.current
 
-    expect(deps.store.dispatch).toBe(mockDispatch)
+    expect(deps.dispatch).toBe(mockDispatch)
     expect(deps.resolution).toBe(capturedResolution.current)
-    expect(deps.content()).toBeInstanceOf(Map)
+    expect(deps.view.active_card).toBe(active_card)
   })
 
-  test('the session cards draft the queue with the multi_deck_ordering pref', () => {
+  test('the session ports read the multi_deck_ordering pref', () => {
+    makeController()
+
     mockMultiDeckOrdering.value = 'sequential'
-    makeController()
-    const raw = [
-      { id: 1, deck_id: 1 },
-      { id: 2, deck_id: 2 },
-      { id: 3, deck_id: 1 }
-    ]
 
-    const drafted = capturedSessionCardsOptions.current.draft(raw, [])
-
-    expect(drafted.cards.map((card) => card.id)).toEqual([1, 3, 2])
-  })
-
-  test('the record store runs its effects through the session ports', () => {
-    makeController()
-
-    expect(capturedStoreDeps.current.ports).toBe(mockPorts)
+    expect(capturedPortsDeps.current.ordering()).toBe('sequential')
   })
 
   describe('flipEditingCard', () => {

@@ -3,8 +3,6 @@ import { createApp, h, nextTick, ref } from 'vue'
 import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
-import { readStoredSnapshot } from '@/composables/study-session'
-import { parseSnapshot } from '@/views/study-session/session-snapshot'
 
 const { mockAwaitFlip } = vi.hoisted(() => ({
   mockAwaitFlip: vi.fn().mockResolvedValue(undefined)
@@ -74,16 +72,18 @@ vi.mock('@/views/study-session/composables/summary-selection', () => ({
   })
 }))
 
-const { capturedSessionCardsOptions, sessionDecks } = await vi.hoisted(async () => {
+const { bootstrap, sessionDecks } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
-  return { capturedSessionCardsOptions: { current: null }, sessionDecks: ref([]) }
+  return { bootstrap: { resolve: null, restored: [] }, sessionDecks: ref([]) }
 })
 
-vi.mock('@/views/study-session/composables/session-cards', () => ({
-  useSessionCards: (options) => {
-    capturedSessionCardsOptions.current = options
-    return { retry: vi.fn() }
-  }
+vi.mock('@/api/cards', () => ({
+  useSessionBootstrapQuery: () => ({
+    refetch: () => new Promise((resolve) => (bootstrap.resolve = resolve))
+  }),
+  useCardsByIdsQuery: () => ({
+    refetch: () => Promise.resolve({ status: 'success', data: bootstrap.restored })
+  })
 }))
 
 vi.mock('@/views/study-session/composables/session-prefs', () => ({
@@ -150,33 +150,25 @@ function makeCard(overrides = {}) {
   return { id: 1, deck_id: 1, front_text: 'Q', back_text: 'A', review: null, ...overrides }
 }
 
-function bootSession(stored, cards = []) {
-  const { deck_ids, dispatch, draft } = capturedSessionCardsOptions.current
-  const decks = sessionDecks.value
-  const session_id = crypto.randomUUID()
-  const queue = draft(cards, decks)
-  const at = new Date()
+async function settle() {
+  for (let tick = 0; tick < 10; tick++) await Promise.resolve()
+}
 
-  dispatch({ type: 'opened', deck_ids, stored })
-  dispatch({ type: 'bootstrap-loaded', attempt: 1, decks, draft: { session_id, ...queue }, at })
+async function bootSession(cards) {
+  const decks = sessionDecks.value
+
+  bootstrap.resolve({ status: 'success', data: { decks, cards } })
+  await settle()
 }
 
 function seedSession(cards) {
-  bootSession(undefined, cards)
+  return bootSession(cards)
 }
 
-function restoreSession(cards, snapshot) {
-  const rolls = snapshot.entries.map(() => Math.random())
-  const at = new Date()
+function restoreSession(cards) {
+  bootstrap.restored = cards
 
-  bootSession(snapshot)
-  capturedSessionCardsOptions.current.dispatch({
-    type: 'restore-loaded',
-    attempt: 1,
-    cards,
-    rolls,
-    at
-  })
+  return bootSession([])
 }
 
 const mounted_apps = []
@@ -209,6 +201,8 @@ function makeController(deck_ids = [1], decks = [makeSessionDeck({ id: 1 })]) {
 }
 
 beforeEach(() => {
+  bootstrap.resolve = null
+  bootstrap.restored = []
   mockAwaitFlip.mockClear()
   mockFlushDeckReviews.mockClear()
   sessionDecks.value = []
@@ -228,7 +222,7 @@ describe('onCardReviewed — preview flip side agrees with the side the next car
     const c1 = makeCard({ id: 1, deck_id: 1 })
     const c2 = makeCard({ id: 2, deck_id: 1 })
 
-    seedSession([c1, c2])
+    await seedSession([c1, c2])
     controller.study.startSession()
 
     await controller.stage.onCardReviewed(Rating.Good)
@@ -246,7 +240,7 @@ describe('onCardReviewed — preview flip side agrees with the side the next car
     const c1 = makeCard({ id: 1, deck_id: 1 })
     const c2 = makeCard({ id: 2, deck_id: 1 })
 
-    seedSession([c1, c2])
+    await seedSession([c1, c2])
     controller.study.startSession()
 
     await controller.stage.onCardReviewed(Rating.Good)
@@ -270,7 +264,7 @@ describe('multi-deck merged session — each card resolves from its OWN deck', (
     const c1 = makeCard({ id: 1, deck_id: 1 })
     const c2 = makeCard({ id: 2, deck_id: 2 })
 
-    seedSession([c1, c2])
+    await seedSession([c1, c2])
     controller.study.startSession()
 
     expect(controller.study.display_side.value).toBe('front')
@@ -289,14 +283,13 @@ describe('random-deck sides across a refresh', () => {
     const c2 = makeCard({ id: 2, deck_id: 1 })
 
     makeController()
-    seedSession([c1, c2])
+    await seedSession([c1, c2])
     await nextTick()
-    const snapshot = parseSnapshot(readStoredSnapshot())
     mounted_apps.pop().unmount()
 
     random_spy.mockReturnValue(0.1)
     const { controller } = makeController()
-    restoreSession([c1, c2], snapshot)
+    await restoreSession([c1, c2])
 
     expect(controller.study.display_side.value).toBe('back')
 

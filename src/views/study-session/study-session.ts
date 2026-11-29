@@ -6,6 +6,7 @@ import {
   restore,
   seed,
   start,
+  stop,
   type RolledSides,
   type SaveStatus,
   type SessionEffect,
@@ -13,7 +14,7 @@ import {
   type SessionStep,
   type Transition
 } from './session-record'
-import { saveConfirmed, saveFailed } from './session-grading'
+import { grade, saveConfirmed, saveFailed, type ScheduledGrade } from './session-grading'
 import { recordOf } from './session-progress'
 import {
   parseSnapshot,
@@ -56,6 +57,9 @@ export type SessionEvent =
   | { type: 'restore-loaded'; attempt: number; cards: Card[]; rolls: number[]; at: Date }
   | { type: 'load-failed'; attempt: number }
   | { type: 'retried' }
+  | { type: 'started' }
+  | { type: 'graded'; scheduled: ScheduledGrade }
+  | { type: 'stopped' }
   | {
       type: 'save-settled'
       card_id: number
@@ -73,6 +77,8 @@ type LoadEvent = Extract<SessionEvent, { attempt: number }>
 type SaveSettled = Extract<SessionEvent, { type: 'save-settled' }>
 
 export type BootEffect =
+  | { kind: 'fetch-bootstrap'; attempt: number; deck_ids: number[] }
+  | { kind: 'fetch-cards'; attempt: number; card_ids: number[]; roll_count: number }
   | { kind: 'notify-load-failed' }
   | { kind: 'clear-snapshot' }
   | { kind: 'exit' }
@@ -103,12 +109,6 @@ const NOTIFY_LOAD_FAILED: BootEffect = { kind: 'notify-load-failed' }
 const CLEAR_SNAPSHOT: BootEffect = { kind: 'clear-snapshot' }
 const EXIT: BootEffect = { kind: 'exit' }
 
-export function stepSession(state: StudySession, step: SessionStep): SessionTransition {
-  const next = stepLive(state, step)
-
-  return persisted(state, next)
-}
-
 export function reduce(state: StudySession, event: SessionEvent): SessionTransition {
   const next = route(state, event)
 
@@ -120,6 +120,9 @@ function route(state: StudySession, event: SessionEvent): SessionTransition {
   if (event.type === 'exited') return release()
   if (event.type === 'opened') return open(state, event.deck_ids, event.stored)
   if (event.type === 'retried') return retry(state)
+  if (event.type === 'started') return stepLive(state, start)
+  if (event.type === 'graded') return stepLive(state, (record) => grade(record, event.scheduled))
+  if (event.type === 'stopped') return stepLive(state, stop)
   if (event.type === 'card-removed') return stepLive(state, (record) => drop(record, event.card_id))
   if (event.type === 'save-settled') return stepLive(state, (record) => settleSave(record, event))
   if (event.type === 'hold-expired') return stepLive(state, holdExpired)
@@ -166,18 +169,25 @@ function open(state: StudySession, deck_ids: number[], stored: unknown): Session
 
   const opened: LoadingSession = { status: 'loading', deck_ids, attempt: 1, decks: [] }
   const snapshot = parseSnapshot(stored)
+  const fetch = fetchBootstrap(opened)
 
-  if (stored === undefined) return { state: opened, effects: [] }
+  if (stored === undefined) return { state: opened, effects: [fetch] }
   if (!snapshot || !isSameDeckSet(snapshot.deck_ids, deck_ids))
-    return { state: opened, effects: [CLEAR_SNAPSHOT] }
+    return { state: opened, effects: [CLEAR_SNAPSHOT, fetch] }
 
-  return { state: { ...opened, pending_restore: snapshot }, effects: [] }
+  return { state: { ...opened, pending_restore: snapshot }, effects: [fetch] }
 }
 
 function retry(state: StudySession): SessionTransition {
   if (state.status !== 'load-failed') return unchanged(state)
 
-  return { state: { ...state, status: 'loading', attempt: state.attempt + 1 }, effects: [] }
+  const retrying: LoadingSession = { ...state, status: 'loading', attempt: state.attempt + 1 }
+
+  return { state: retrying, effects: [fetchBootstrap(retrying)] }
+}
+
+function fetchBootstrap({ attempt, deck_ids }: LoadingSession): BootEffect {
+  return { kind: 'fetch-bootstrap', attempt, deck_ids }
 }
 
 function load(state: StudySession, event: LoadEvent): SessionTransition {
@@ -194,11 +204,19 @@ function bootstrapLoaded(
   { decks, draft, at }: Extract<SessionEvent, { type: 'bootstrap-loaded' }>
 ): SessionTransition {
   const loaded: LoadingSession = { ...state, decks }
+  const snapshot = loaded.pending_restore
 
-  if (!loaded.pending_restore) return seedLive(loaded, draft, at)
-  if (loaded.pending_restore.queue.length) return { state: loaded, effects: [] }
+  if (!snapshot) return seedLive(loaded, draft, at)
+  if (!snapshot.queue.length) return restoreLoaded(loaded, [], [], at)
 
-  return restoreLoaded(loaded, [], [], at)
+  const fetch: BootEffect = {
+    kind: 'fetch-cards',
+    attempt: loaded.attempt,
+    card_ids: snapshot.queue,
+    roll_count: snapshot.entries.length
+  }
+
+  return { state: loaded, effects: [fetch] }
 }
 
 function seedLive(state: LoadingSession, draft: QueueSeed, at: Date): SessionTransition {

@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
+  activeCardOf,
   activeId,
   cardsOf,
   currentIndex,
@@ -167,5 +168,28 @@ describe('cardsOf', () => {
 
   test('a session that is not live has no cards', () => {
     expect(cardsOf(booting('loading'))).toEqual([])
+  })
+})
+
+describe('activeCardOf', () => {
+  test('is the first unserved queue card, projected with its state', () => {
+    const content = new Map([
+      [1, { id: 1, review: { difficulty: 5 } }],
+      [2, { id: 2, review: { difficulty: 6 } }]
+    ])
+
+    const active = activeCardOf(live(record([1, 2], [entry(1, 'saved')]), content))
+
+    expect(active).toEqual({ id: 2, review: { difficulty: 6 }, state: 'unreviewed' })
+  })
+
+  test('is undefined once every card is served', () => {
+    const content = new Map([[1, { id: 1, review: {} }]])
+
+    expect(activeCardOf(live(record([1], [entry(1, 'saved')]), content))).toBeUndefined()
+  })
+
+  test('is undefined outside a live session', () => {
+    expect(activeCardOf(booting('loading'))).toBeUndefined()
   })
 })

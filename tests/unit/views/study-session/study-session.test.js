@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { start, stop } from '@/views/study-session/session-record'
+import { Rating } from 'ts-fsrs'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
-import { SUMMARY_HOLD_MS, UNOPENED, reduce, stepSession } from '@/views/study-session/study-session'
+import { SUMMARY_HOLD_MS, UNOPENED, reduce } from '@/views/study-session/study-session'
 
 const AT = new Date('2026-03-01T12:00:00Z')
 
@@ -59,6 +59,16 @@ function restored(state, cards = [card(1), card(2)], rolls = [0]) {
   return reduce(state, { type: 'restore-loaded', attempt: state.attempt, cards, rolls, at: AT })
 }
 
+function fetchBootstrapOf(state) {
+  return { kind: 'fetch-bootstrap', attempt: state.attempt, deck_ids: state.deck_ids }
+}
+
+function scheduledFor(card_id) {
+  const result = { card_id, deck_id: 1, passed: true, rating: Rating.Good }
+
+  return { result, review: { difficulty: 9 }, prior: {}, log: {} }
+}
+
 function persistOf(state) {
   return { kind: 'persist', snapshot: snapshotOf(state.record) }
 }
@@ -71,23 +81,53 @@ function ended(state) {
   ]
 }
 
-describe('stepSession', () => {
-  test('lifts a record step onto the session, keeping its cards', () => {
+describe('started', () => {
+  test('lifts the start onto the session, keeping its cards', () => {
     const before = live([1], undefined, 'cover')
 
-    const { state, effects } = stepSession(before, start)
+    const { state, effects } = reduce(before, { type: 'started' })
 
     expect(state.record.phase).toBe('studying')
     expect(state.cards).toBe(before.cards)
     expect(effects).toEqual([persistOf(state)])
   })
 
-  test('a step that leaves the record alone leaves the session alone', () => {
+  test('a start that leaves the record alone leaves the session alone', () => {
     const before = live([1])
 
-    const { state } = stepSession(before, start)
+    const { state } = reduce(before, { type: 'started' })
 
     expect(state).toBe(before)
+  })
+
+  test('a start before the session is live changes nothing', () => {
+    const loading = opened(undefined).state
+
+    const { state, effects } = reduce(loading, { type: 'started' })
+
+    expect(state).toBe(loading)
+    expect(effects).toEqual([])
+  })
+})
+
+describe('graded', () => {
+  test('records the scheduled grade as a pending save', () => {
+    const before = live([1, 2])
+
+    const { state, effects } = reduce(before, { type: 'graded', scheduled: scheduledFor(1) })
+
+    expect(state.record.entries).toEqual([expect.objectContaining({ card_id: 1, save: 'pending' })])
+    expect(effects.map((effect) => effect.kind)).toContain('save')
+    expect(effects.at(-1)).toEqual(persistOf(state))
+  })
+})
+
+describe('stopped', () => {
+  test('with nothing in flight lands on the summary with its flush and close', () => {
+    const { state, effects } = reduce(live([1, 2]), { type: 'stopped' })
+
+    expect(state.record.phase).toBe('summary')
+    expect(effects).toEqual(ended(state))
   })
 })
 
@@ -162,7 +202,7 @@ describe('opened', () => {
     const { state, effects } = opened(undefined, [1, 2])
 
     expect(state).toEqual({ status: 'loading', deck_ids: [1, 2], attempt: 1, decks: [] })
-    expect(effects).toEqual([])
+    expect(effects).toEqual([fetchBootstrapOf(state)])
   })
 
   test('holds a snapshot of the same decks, in any order, to resume', () => {
@@ -171,21 +211,21 @@ describe('opened', () => {
     const { state, effects } = opened(stored, [1, 2])
 
     expect(state.pending_restore).toEqual(stored)
-    expect(effects).toEqual([])
+    expect(effects).toEqual([fetchBootstrapOf(state)])
   })
 
   test('clears a snapshot that belongs to other decks', () => {
     const { state, effects } = opened(snapshot({ deck_ids: [1, 2] }), [1, 3])
 
     expect(state.pending_restore).toBeUndefined()
-    expect(effects).toEqual([{ kind: 'clear-snapshot' }])
+    expect(effects).toEqual([{ kind: 'clear-snapshot' }, fetchBootstrapOf(state)])
   })
 
   test('clears a snapshot with a malformed entry', () => {
     const { state, effects } = opened(snapshot({ entries: [{ card_id: 1 }] }))
 
     expect(state.pending_restore).toBeUndefined()
-    expect(effects).toEqual([{ kind: 'clear-snapshot' }])
+    expect(effects).toEqual([{ kind: 'clear-snapshot' }, fetchBootstrapOf(state)])
   })
 
   test('releases, clears the snapshot, and exits with no decks to study', () => {
@@ -237,13 +277,13 @@ describe('bootstrap-loaded', () => {
     expect(effects).toEqual(ended(state))
   })
 
-  test('keeps loading the snapshot queue instead of seeding when resuming', () => {
+  test('fetches the snapshot queue instead of seeding when resuming', () => {
     const { state, effects } = bootstrapped(opened(snapshot()).state)
 
     expect(state.status).toBe('loading')
     expect(state.decks).toBe(DECKS)
     expect(state.pending_restore.session_id).toBe('restored')
-    expect(effects).toEqual([])
+    expect(effects).toEqual([{ kind: 'fetch-cards', attempt: 1, card_ids: [1, 2], roll_count: 1 }])
   })
 
   test('restores at once when the snapshot queue is empty', () => {
@@ -333,7 +373,7 @@ describe('load-failed and retried', () => {
     expect(state.status).toBe('loading')
     expect(state.attempt).toBe(2)
     expect(state.pending_restore.session_id).toBe('restored')
-    expect(effects).toEqual([])
+    expect(effects).toEqual([fetchBootstrapOf(state)])
   })
 
   test('a result from the failed attempt is dropped after a retry', () => {
@@ -367,7 +407,7 @@ describe('released', () => {
 
 describe('persist', () => {
   test('a step that leaves the record alone persists nothing', () => {
-    const { effects } = stepSession(live([1]), start)
+    const { effects } = reduce(live([1]), { type: 'started' })
 
     expect(effects).toEqual([])
   })
@@ -396,7 +436,7 @@ describe('hold', () => {
     const before = live([1, 2])
     const pending = { ...before, record: { ...before.record, entries: [entry(1, 'pending')] } }
 
-    const { state, effects } = stepSession(pending, stop)
+    const { state, effects } = reduce(pending, { type: 'stopped' })
 
     expect(state.record.phase).toBe('ending')
     expect(effects).toEqual([{ kind: 'hold', ms: SUMMARY_HOLD_MS }, persistOf(state)])

@@ -11,7 +11,7 @@ export type SessionStudy = {
   next_card: ComputedRef<StudyCard | undefined>
   is_cover: ComputedRef<boolean>
   can_start: ComputedRef<boolean>
-  startSession: (options?: { silent?: boolean }) => void
+  startSession: () => void
   flipCurrentCard: () => void
   loading: ComputedRef<boolean>
   rating_times: ComputedRef<RatingTimes>

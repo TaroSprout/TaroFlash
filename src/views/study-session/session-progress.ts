@@ -102,6 +102,13 @@ export function cardsOf(session: StudySession): StudyCard[] {
   })
 }
 
+export function activeCardOf(session: StudySession): StudyCard | undefined {
+  const record = recordOf(session)
+  const id = record ? activeId(record) : null
+
+  return cardsOf(session).find((card) => card.id === id)
+}
+
 export function studyCardOf(card: Card, entry: ReviewEntry | undefined): StudyCard {
   if (!entry) return { ...card, state: 'unreviewed' }
 

@@ -5,7 +5,7 @@ import { useSummaryCardActions } from './summary-card-actions'
 import { useSummarySelectMode } from './summary-select-mode'
 import { aggregateSession, type SummaryCategory } from '../session-summary/aggregate'
 import type { StudyCard } from '../session-progress'
-import type { SessionEvent } from '../study-session'
+import type { SessionDispatch } from './use-study-session'
 import type { CardReviewResult } from '@type/study-session'
 
 type UseSummarySelectionOptions = {
@@ -15,7 +15,7 @@ type UseSummarySelectionOptions = {
   is_selecting: MaybeRefOrGetter<boolean>
   editing_card_id: MaybeRefOrGetter<number | null>
   thresholdFor: (deck_id?: number) => number
-  dispatch: (event: SessionEvent) => void
+  dispatch: SessionDispatch
   openCategory: (category: SummaryCategory) => void
   enterSelection: () => void
   exitSelection: () => void
