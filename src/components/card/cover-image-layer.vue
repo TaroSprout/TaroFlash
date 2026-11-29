@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import FaceOverlay from './face-overlay.vue'
+import { useEventListener } from '@/composables/ui'
 import type { CoverImage } from '@/composables/deck'
 
 type CoverImageLayerProps = {
@@ -15,35 +15,10 @@ const { cover_image, root } = defineProps<CoverImageLayerProps>()
 
 const { t } = useI18n()
 
-onBeforeUnmount(() => detachRootListeners(root))
-
-/** Listens on the card root, since the drop target is the whole cover face rather than this layer's own overlays. */
-function attachRootListeners(el: HTMLElement | null) {
-  if (!el) return
-
-  el.addEventListener('dragenter', cover_image.onDragEnter)
-  el.addEventListener('dragleave', cover_image.onDragLeave)
-  el.addEventListener('dragover', cover_image.onDragOver)
-  el.addEventListener('drop', cover_image.onDrop)
-}
-
-function detachRootListeners(el: HTMLElement | null) {
-  if (!el) return
-
-  el.removeEventListener('dragenter', cover_image.onDragEnter)
-  el.removeEventListener('dragleave', cover_image.onDragLeave)
-  el.removeEventListener('dragover', cover_image.onDragOver)
-  el.removeEventListener('drop', cover_image.onDrop)
-}
-
-watch(
-  () => root,
-  (el, old) => {
-    detachRootListeners(old ?? null)
-    attachRootListeners(el)
-  },
-  { immediate: true }
-)
+useEventListener(() => root, 'dragenter', cover_image.onDragEnter)
+useEventListener(() => root, 'dragleave', cover_image.onDragLeave)
+useEventListener(() => root, 'dragover', cover_image.onDragOver)
+useEventListener(() => root, 'drop', cover_image.onDrop)
 </script>
 
 <template>

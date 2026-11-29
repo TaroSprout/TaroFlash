@@ -505,7 +505,7 @@ describe('useFaceImageUpload — file_error watcher (document pointerdown listen
     mockFileError.value = 'too large'
     await nextTick()
 
-    expect(addSpy).toHaveBeenCalledWith('pointerdown', expect.any(Function))
+    expect(addSpy).toHaveBeenCalledWith('pointerdown', expect.any(Function), undefined)
     addSpy.mockRestore()
     unmount()
   })
@@ -519,7 +519,7 @@ describe('useFaceImageUpload — file_error watcher (document pointerdown listen
     mockFileError.value = null
     await nextTick()
 
-    expect(removeSpy).toHaveBeenCalledWith('pointerdown', expect.any(Function))
+    expect(removeSpy).toHaveBeenCalledWith('pointerdown', expect.any(Function), undefined)
     removeSpy.mockRestore()
     unmount()
   })
