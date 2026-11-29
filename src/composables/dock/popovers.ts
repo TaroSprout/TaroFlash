@@ -16,6 +16,7 @@ import {
   type DockedSide
 } from '@/overlay'
 import { useLayoutContext } from '@/layout-context'
+import { useEventListener } from '@/composables/ui'
 import type { DockPopover } from '@type/dock'
 import { popoverSide, type PopoverSide } from './popover-side'
 
@@ -190,21 +191,11 @@ export function useDockPopoverOpener(
   element: MaybeRefOrGetter<HTMLElement | null>
 ): void {
   useNamer('outside', () => [name], element)
+  useEventListener(element, 'click', onPress, { flush: 'sync' })
 
   function onPress(e: Event) {
     openDockPopover(name, e.currentTarget as HTMLElement)
   }
-
-  watch(
-    () => toValue(element),
-    (current, _, onCleanup) => {
-      if (!current) return
-
-      current.addEventListener('click', onPress)
-      onCleanup(() => current.removeEventListener('click', onPress))
-    },
-    { immediate: true, flush: 'sync' }
-  )
 }
 
 function useKeyDockedPlacement(name: string, covers_key: boolean): DockedPlacement {
