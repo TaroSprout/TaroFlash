@@ -1,4 +1,5 @@
-import { onScopeDispose, watch, type Ref } from 'vue'
+import type { Ref } from 'vue'
+import { useElementBinding } from './element-binding'
 
 const DRAG_THRESHOLD = 5
 const CLICK_SWALLOW_MS = 350
@@ -62,8 +63,7 @@ function preventDragStart(e: Event) {
 export function useDragScroll(scroller: Ref<HTMLElement | null>) {
   const state: DragState = { pointer_id: -1, start_x: 0, start_scroll: 0, dragging: false }
   let attached: HTMLElement | null = null
-
-  onScopeDispose(detach)
+  useElementBinding(scroller, attach, { flush: 'post' })
 
   function onPointerDown(e: PointerEvent) {
     if (!attached || e.pointerType !== 'mouse' || e.button !== 0 || state.pointer_id !== -1) return
@@ -123,17 +123,11 @@ export function useDragScroll(scroller: Ref<HTMLElement | null>) {
     attached = null
   }
 
-  watch(
-    scroller,
-    (el) => {
-      detach()
+  function attach(el: HTMLElement) {
+    attached = el
+    el.addEventListener('pointerdown', onPointerDown)
+    el.addEventListener('dragstart', preventDragStart)
 
-      if (!el) return
-
-      attached = el
-      el.addEventListener('pointerdown', onPointerDown)
-      el.addEventListener('dragstart', preventDragStart)
-    },
-    { immediate: true, flush: 'post' }
-  )
+    return detach
+  }
 }
