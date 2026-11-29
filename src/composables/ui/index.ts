@@ -1,4 +1,9 @@
 export { useDragScroll } from './drag-scroll'
+export {
+  useElementBinding,
+  useEventListener,
+  type EventListenerBindingOptions
+} from './element-binding'
 export { useGestures } from './gestures'
 export { useGridGeometry, gridReorderGeometry } from './grid-geometry'
 export { useGridReflow } from './grid-reflow'
