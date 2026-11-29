@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, ref, shallowRef, toRef, watch } from 'vue'
+import { computed, provide, ref, shallowRef, toRef } from 'vue'
 import { useDockMode, type DockMode } from '@/composables/dock-mode'
 import {
   deckBaseSfx,
@@ -9,7 +9,7 @@ import {
   selectMode,
   type DeckMode
 } from '@/views/deck/composables/deck-mode'
-import { useNoticeStore } from '@/stores/notice-store'
+import { useQueryErrorNotice } from '@/composables/query-error-notice'
 import DeckHero from '@/views/deck/deck-hero/index.vue'
 import SidebarLayout from '@/components/layout-kit/sidebar-layout.vue'
 import DeckSkeleton from './skeleton.vue'
@@ -40,13 +40,13 @@ const { id: deck_id } = defineProps<{
   id: string
 }>()
 
-const notice = useNoticeStore()
 const id = toRef(() => Number(deck_id))
 
 const image_url = ref<string | undefined>()
 
 const deck_query = useDeckQuery(id)
 const deck = deck_query.data
+useQueryErrorNotice(deck_query.error, 'deck-view.load-error')
 
 const deck_modes = shallowRef<Record<DeckMode, DockMode>>()
 const modes = useDockMode<DeckMode>(() => deck_modes.value!, deckBaseSfx)
@@ -126,10 +126,6 @@ function openImportSources() {
 
   openDockPopover('import-sources', null)
 }
-
-watch(deck_query.error, (err) => {
-  if (err) notice.error('deck-view.load-error')
-})
 </script>
 
 <template>
