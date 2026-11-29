@@ -28,9 +28,8 @@ const { record, state, is_ending, results, is_cover, active_id, active_card, nex
     }
   })
 
-const { mockDispatch, mockAwaitFlip } = vi.hoisted(() => ({
-  mockDispatch: vi.fn(),
-  mockAwaitFlip: vi.fn().mockResolvedValue(undefined)
+const { mockDispatch } = vi.hoisted(() => ({
+  mockDispatch: vi.fn()
 }))
 
 const { capturedConnect, capturedPortsDeps, mockPorts, engineListeners } = vi.hoisted(() => ({
@@ -58,7 +57,13 @@ function setLifecycle(next) {
   state.value = next
   const session = currentSession()
 
-  for (const listener of engineListeners) listener(session)
+  for (const listener of engineListeners) listener(session, [])
+}
+
+function emitEffects(effects) {
+  const session = currentSession()
+
+  for (const listener of engineListeners) listener(session, effects)
 }
 
 const activeStudy = await vi.hoisted(async () => {
@@ -167,19 +172,6 @@ vi.mock('@/views/study-session/composables/card-preview', () => ({
     capturedPreviewOptions.current = options
     return { preview_style: ref({}), onDragProgress: vi.fn() }
   }
-}))
-
-vi.mock('@/views/study-session/composables/card-handoff', () => ({
-  useCardHandoff: () => ({
-    next_card_side: ref('front'),
-    preview_card: ref(undefined),
-    handoff: ref(false),
-    onNextCardFlipped: vi.fn(),
-    settleFlip: vi.fn(),
-    startHandoff: vi.fn(),
-    endHandoff: vi.fn(),
-    awaitFlip: mockAwaitFlip
-  })
 }))
 
 vi.mock('@/views/study-session/composables/card-edit', () => ({
@@ -358,7 +350,6 @@ describe('session-controller', () => {
     activeStudy.canReview.mockClear()
     activeStudy.gradeActiveCard.mockReset()
     activeStudy.startingSideForCard.mockClear()
-    mockAwaitFlip.mockClear()
     activeStudy.startSession.mockClear()
     activeStudy.flipCurrentCard.mockClear()
     mockDispatch.mockReset()
@@ -486,7 +477,7 @@ describe('session-controller', () => {
     test('an earned award becomes the current announcement', () => {
       const { injected } = makeController()
 
-      capturedPortsDeps.current.award(earned)
+      emitEffects([earned])
 
       expect(injected.stage.announcement.value).toMatchObject({ reward: 'study.close_call' })
     })
@@ -494,7 +485,7 @@ describe('session-controller', () => {
     test('a restored award is never announced', () => {
       const { injected } = makeController()
 
-      capturedPortsDeps.current.award({ ...earned, recover: true })
+      emitEffects([{ ...earned, recover: true }])
 
       expect(injected.stage.announcement.value).toBeNull()
     })
@@ -503,38 +494,26 @@ describe('session-controller', () => {
       studyRewards.isRewarding.mockReturnValueOnce(false)
       const { injected } = makeController()
 
+      emitEffects([earned])
+
+      expect(injected.stage.announcement.value).toBeNull()
+    })
+
+    test('the rewards port no longer feeds the announcement', () => {
+      const { injected } = makeController()
+
       capturedPortsDeps.current.award(earned)
 
       expect(injected.stage.announcement.value).toBeNull()
     })
 
-    test('onAnnouncementDone settles the current announcement', () => {
+    test('a settled announcement leaves the stage', () => {
       const { injected } = makeController()
-      capturedPortsDeps.current.award(earned)
+      emitEffects([earned])
 
-      injected.stage.onAnnouncementDone()
+      injected.stage.dispatch({ type: 'announcement-settled' })
 
       expect(injected.stage.announcement.value).toBeNull()
-    })
-
-    test('the card stage holds the incoming flip until the announcements drain', async () => {
-      next_card.value = { id: 2, deck_id: 2 }
-      activeStudy.gradeActiveCard.mockImplementation(() => {
-        active_card.value = next_card.value
-      })
-      const { injected } = makeController()
-      capturedPortsDeps.current.award(earned)
-
-      const reviewing = injected.stage.onCardReviewed('good')
-      await Promise.resolve()
-
-      expect(activeStudy.gradeActiveCard).toHaveBeenCalledWith('good')
-      expect(mockAwaitFlip).not.toHaveBeenCalled()
-
-      injected.stage.onAnnouncementDone()
-      await reviewing
-
-      expect(mockAwaitFlip).toHaveBeenCalledWith('back')
     })
 
     test('the preview is covered by the current announcement', () => {
@@ -542,9 +521,29 @@ describe('session-controller', () => {
 
       expect(capturedPreviewOptions.current.covered_by()).toBeUndefined()
 
-      capturedPortsDeps.current.award(earned)
+      emitEffects([earned])
 
       expect(capturedPreviewOptions.current.covered_by()).toBe('close-call-1')
+    })
+  })
+
+  describe('card handoff', () => {
+    test('a fling landing grades the active card through the active card study', () => {
+      const { injected } = makeController()
+
+      injected.stage.dispatch({ type: 'fling-started', card_id: 1, grade: 'good' })
+      injected.stage.dispatch({ type: 'fling-landed' })
+
+      expect(activeStudy.gradeActiveCard).toHaveBeenCalledExactlyOnceWith('good')
+      expect(mockDispatch).not.toHaveBeenCalled()
+    })
+
+    test('can_edit drops while a fling is in flight', () => {
+      const { controller, injected } = makeController()
+
+      injected.stage.dispatch({ type: 'fling-started', card_id: 1, grade: 'good' })
+
+      expect(controller.navigator.can_edit.value).toBe(false)
     })
   })
 

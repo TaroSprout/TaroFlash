@@ -8,6 +8,11 @@ export type AwardAnnouncement = {
   step: number
 }
 
+export type AnnouncementQueue = {
+  queue: readonly AwardAnnouncement[]
+  burst: number
+}
+
 export type AwardLabel = {
   key: string
   params: Record<string, number>
@@ -25,6 +30,27 @@ const LABELS: Record<RewardKey, AwardLabel> = {
   [hotStreak.key]: { key: 'study-session.award-announcement.hot-streak-label', params: {} }
 }
 
+export const NO_ANNOUNCEMENTS: AnnouncementQueue = { queue: [], burst: 0 }
+
+export function enqueueAwards(
+  announcements: AnnouncementQueue,
+  awards: readonly AwardEffect[]
+): AnnouncementQueue {
+  return awards.reduce(enqueueAward, announcements)
+}
+
+export function settleAnnouncement(announcements: AnnouncementQueue): AnnouncementQueue {
+  const queue = announcements.queue.slice(1)
+
+  if (queue.length === 0) return NO_ANNOUNCEMENTS
+
+  return { ...announcements, queue }
+}
+
+export function currentAnnouncement(announcements: AnnouncementQueue): AwardAnnouncement | null {
+  return announcements.queue[0] ?? null
+}
+
 export function announcementOf(effect: AwardEffect, step = 0): AwardAnnouncement | null {
   if (effect.recover) return null
 
@@ -35,6 +61,16 @@ export function announcementOf(effect: AwardEffect, step = 0): AwardAnnouncement
 
 export function labelOf(reward: RewardKey): AwardLabel {
   return LABELS[reward]
+}
+
+function enqueueAward(announcements: AnnouncementQueue, effect: AwardEffect): AnnouncementQueue {
+  const announcement = announcementOf(effect, announcements.burst)
+
+  if (!announcement) return announcements
+
+  const queue = [...announcements.queue, announcement]
+
+  return { queue, burst: announcements.burst + 1 }
 }
 
 function keyOf(effect: AwardEffect): string {

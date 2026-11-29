@@ -31,12 +31,9 @@ const {
   handoff,
   next_card_side,
   preview_style,
-  onCardReviewed,
   onDragProgress,
-  onNextCardFlipped,
-  settleFlip,
   announcement,
-  onAnnouncementDone,
+  dispatch,
   activeCardEl
 } = useInjectedCardStage()
 
@@ -67,6 +64,14 @@ function onAnnouncementExit(seconds: number) {
   onDragProgress(1, seconds)
 }
 
+function onAnnouncementDone() {
+  dispatch({ type: 'announcement-settled' })
+}
+
+function onNextCardFlipped() {
+  dispatch({ type: 'flip-in-done' })
+}
+
 /** Only the cover card rises in; subsequent cards mount on their starting side, so their enter is a no-op. */
 let cover_tween: gsap.core.Tween | undefined
 
@@ -90,10 +95,7 @@ function onCardLeave(_el: Element, done: () => void) {
   done()
 }
 
-onUnmounted(() => {
-  cover_tween?.kill()
-  settleFlip()
-})
+onUnmounted(() => cover_tween?.kill())
 </script>
 
 <template>
@@ -148,7 +150,6 @@ onUnmounted(() => {
         :cover_override="current_cover"
         @started="startSession"
         @side-changed="flipCurrentCard"
-        @reviewed="onCardReviewed"
         @drag-progress="onDragProgress"
         @drag-rating="onDragRating"
       />

@@ -5,10 +5,17 @@ import {
   type PresentInput,
   type PresentState
 } from './session-presenter'
+import { isAwardEffect } from './session-rewards'
+import type { Grade } from 'ts-fsrs'
 import type { SessionCommand, StudySessionEngine } from './session-engine'
+import type { StudyEffect, StudySession } from './study-session'
+import type { SfxRole } from '@/sfx/roles'
 
 export type PresenterPorts = {
   session: (command: SessionCommand) => void
+  fling: (grade: Grade) => void
+  sfx: (id: SfxRole) => void
+  rewarding: () => boolean
 }
 
 export type PresenterListener = (state: PresentState) => void
@@ -31,7 +38,7 @@ export function createSessionPresenter(
   let state = presentFrom(initial)
   let disposed = false
 
-  const unsubscribe = engine.subscribe((session) => dispatch({ type: 'session-changed', session }))
+  const unsubscribe = engine.subscribe(onSessionChanged)
 
   function getState() {
     return state
@@ -43,6 +50,13 @@ export function createSessionPresenter(
     return () => {
       listeners.delete(listener)
     }
+  }
+
+  function onSessionChanged(session: StudySession, effects: readonly StudyEffect[]) {
+    const awards = effects.filter(isAwardEffect)
+    const rewarding = ports.rewarding()
+
+    dispatch({ type: 'session-changed', session, awards, rewarding })
   }
 
   function dispatch(input: PresentInput) {
@@ -58,7 +72,14 @@ export function createSessionPresenter(
   }
 
   function run(effects: readonly PresentEffect[]) {
-    for (const effect of effects) ports.session(effect.command)
+    for (const effect of effects) runEffect(effect)
+  }
+
+  function runEffect(effect: PresentEffect) {
+    if (effect.kind === 'command') return ports.session(effect.command)
+    if (effect.kind === 'fling') return ports.fling(effect.grade)
+
+    ports.sfx(effect.id)
   }
 
   function dispose() {

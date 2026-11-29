@@ -399,6 +399,18 @@ describe('subscribers', () => {
     expect(seen).toEqual([1, 'save'])
   })
 
+  test('hear the effects of the transition beside its state', async () => {
+    const { engine } = await studyingEngine()
+    const listener = vi.fn()
+    engine.subscribe(listener)
+
+    engine.dispatch({ type: 'grade', rating: Rating.Good })
+
+    const [session, effects] = listener.mock.calls[0]
+    expect(session).toBe(engine.getState())
+    expect(effects).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'save' })]))
+  })
+
   test('hear nothing for an event that leaves the state alone', async () => {
     const { engine } = await openedEngine()
     const listener = vi.fn()

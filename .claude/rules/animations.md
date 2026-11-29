@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-28T00:00:00Z
+lastUpdated: 2026-11-29T22:40:00Z
 paths:
   - 'src/**/*.{ts,vue}'
 ---
@@ -86,6 +86,8 @@ scale-75`) — a GSAP tween writes the whole inline `transform` style and leaves
 
 ## Sequencing dependent work
 
+- **Inside a reducer-driven feature (study session), dispatch the completion as an input instead of
+  awaiting it.**
 - **Make the state-transition function `async` and resolve it from the real GSAP completion, then
   `await` it**, when something must happen after a transition — keep the synchronous effect
   synchronous; only the returned promise is deferred, so non-awaiting callers are unaffected.

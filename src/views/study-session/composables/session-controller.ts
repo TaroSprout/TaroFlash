@@ -20,11 +20,10 @@ import { provideSessionStudy, type SessionStudy } from './session-study'
 import { useSessionPresenter } from './use-session-presenter'
 import { buildDeckResolution, provideDeckResolution } from '../deck-resolution'
 import { useStudyRewards } from './use-study-rewards'
-import { useAwardAnnouncer } from './award-announcer'
 import { aggregateSession } from '../session-summary/aggregate'
 import type { PayoutTally } from '@/components/rewards'
 import type { CardReviewResult } from '@type/study-session'
-import type { AwardEffect } from '../session-rewards'
+import type { SessionCommand } from '../session-engine'
 
 type ActiveCardStudy = ReturnType<typeof useActiveCardStudy>
 
@@ -51,29 +50,27 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const prefs = useSessionPrefs()
   const view = useStudySession()
   const study_rewards = useStudyRewards({ record: () => view.record.value })
-  const announcer = useAwardAnnouncer({ isLive: study_rewards.isRewarding })
 
   const ports = useSessionPorts({
     deck_ids,
     ordering: () => prefs.multi_deck_ordering.value,
-    award,
+    award: study_rewards.award,
     exit: onClosed
   })
   const engine = view.connect(deck_ids, ports)
   const dispatch = engine.dispatch
-  const presenter = useSessionPresenter(engine, { session: dispatch })
 
   const resolution = buildDeckResolution(() => view.decks.value)
   provideDeckResolution(resolution)
 
   const active = useActiveCardStudy({ view, dispatch, resolution, clock: ports.clock })
 
-  const stage = useCardStage({
-    active_card: view.active_card,
-    next_card: view.next_card,
-    study: active,
-    announcer
+  const presenter = useSessionPresenter(engine, {
+    session: toSession,
+    rewarding: study_rewards.isRewarding
   })
+
+  const stage = useCardStage(presenter)
 
   const edit = useActiveCardEditing(view, dispatch)
 
@@ -83,9 +80,10 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
   const payout_tally = usePayoutTally(view.results, resolution.thresholdFor)
 
-  function award(effect: AwardEffect) {
-    study_rewards.award(effect)
-    announcer.enqueue(effect)
+  function toSession(command: SessionCommand) {
+    if (command.type === 'grade') return active.gradeActiveCard(command.rating)
+
+    dispatch(command)
   }
 
   function exit() {

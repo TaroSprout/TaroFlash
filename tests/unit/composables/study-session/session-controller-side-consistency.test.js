@@ -4,25 +4,8 @@ import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
 
-const { mockAwaitFlip } = vi.hoisted(() => ({
-  mockAwaitFlip: vi.fn().mockResolvedValue(undefined)
-}))
-
 vi.mock('@/views/study-session/composables/card-preview', () => ({
   useCardPreview: () => ({ preview_style: ref({}), onDragProgress: vi.fn() })
-}))
-
-vi.mock('@/views/study-session/composables/card-handoff', () => ({
-  useCardHandoff: () => ({
-    next_card_side: ref('cover'),
-    onNextCardFlipped: vi.fn(),
-    preview_card: ref(undefined),
-    handoff: ref(false),
-    settleFlip: vi.fn(),
-    startHandoff: vi.fn(),
-    endHandoff: vi.fn(),
-    awaitFlip: mockAwaitFlip
-  })
 }))
 
 vi.mock('@/views/study-session/composables/card-edit', () => ({
@@ -171,6 +154,11 @@ function restoreSession(cards) {
   return bootSession([])
 }
 
+function landFling(stage, card_id, grade) {
+  stage.dispatch({ type: 'fling-started', card_id, grade })
+  stage.dispatch({ type: 'fling-landed' })
+}
+
 const mounted_apps = []
 
 function makeController(deck_ids = [1], decks = [makeSessionDeck({ id: 1 })]) {
@@ -203,7 +191,6 @@ function makeController(deck_ids = [1], decks = [makeSessionDeck({ id: 1 })]) {
 beforeEach(() => {
   bootstrap.resolve = null
   bootstrap.restored = []
-  mockAwaitFlip.mockClear()
   mockFlushDeckReviews.mockClear()
   sessionDecks.value = []
   sessionStorage.clear()
@@ -214,8 +201,8 @@ afterEach(() => {
   while (mounted_apps.length > 0) mounted_apps.pop().unmount()
 })
 
-describe('onCardReviewed — preview flip side agrees with the side the next card opens on', () => {
-  test('the side passed to awaitFlip equals display_side once the engine advances to that card', async () => {
+describe('a landed fling — preview flip side agrees with the side the next card opens on', () => {
+  test('the side the preview flips in on equals display_side once the engine advances to that card', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.9) // random deck -> 'back'
 
     const { controller } = makeController()
@@ -225,10 +212,10 @@ describe('onCardReviewed — preview flip side agrees with the side the next car
     await seedSession([c1, c2])
     controller.study.startSession()
 
-    await controller.stage.onCardReviewed(Rating.Good)
+    landFling(controller.stage, controller.study.active_card.value.id, Rating.Good)
 
-    expect(mockAwaitFlip).toHaveBeenCalledTimes(1)
-    const [side_passed_to_flip] = mockAwaitFlip.mock.calls[0]
+    expect(controller.stage.handoff.value).toBe(true)
+    const side_passed_to_flip = controller.stage.next_card_side.value
 
     expect(side_passed_to_flip).toBe('back')
     expect(controller.study.active_card.value?.id).toBe(c2.id)
@@ -243,9 +230,9 @@ describe('onCardReviewed — preview flip side agrees with the side the next car
     await seedSession([c1, c2])
     controller.study.startSession()
 
-    await controller.stage.onCardReviewed(Rating.Good)
+    landFling(controller.stage, controller.study.active_card.value.id, Rating.Good)
 
-    const [side_passed_to_flip] = mockAwaitFlip.mock.calls[0]
+    const side_passed_to_flip = controller.stage.next_card_side.value
     expect(side_passed_to_flip).toBe('back')
     expect(controller.study.active_card.value?.id).toBe(c2.id)
     expect(controller.study.display_side.value).toBe(side_passed_to_flip)
@@ -269,7 +256,7 @@ describe('multi-deck merged session — each card resolves from its OWN deck', (
 
     expect(controller.study.display_side.value).toBe('front')
 
-    await controller.stage.onCardReviewed(Rating.Good)
+    landFling(controller.stage, controller.study.active_card.value.id, Rating.Good)
 
     expect(controller.study.active_card.value?.id).toBe(c2.id)
     expect(controller.study.display_side.value).toBe('back')
@@ -293,9 +280,9 @@ describe('random-deck sides across a refresh', () => {
 
     expect(controller.study.display_side.value).toBe('back')
 
-    await controller.stage.onCardReviewed(Rating.Good)
+    landFling(controller.stage, controller.study.active_card.value.id, Rating.Good)
 
-    expect(mockAwaitFlip).toHaveBeenCalledExactlyOnceWith('back')
+    expect(controller.stage.next_card_side.value).toBe('back')
     expect(controller.study.active_card.value?.id).toBe(c2.id)
     expect(controller.study.display_side.value).toBe('back')
   })

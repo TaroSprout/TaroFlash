@@ -18,7 +18,7 @@ export type SessionCommand =
   | { type: 'card-edited'; card_id: number; values: Partial<Card> }
   | { type: 'card-removed'; card_id: number }
 
-export type SessionListener = (session: StudySession) => void
+export type SessionListener = (session: StudySession, effects: readonly StudyEffect[]) => void
 
 export type StudySessionEngine = {
   getState: () => StudySession
@@ -81,7 +81,7 @@ export function createStudySession(
     const changed = next.state !== state
     state = next.state
 
-    if (changed) for (const listener of listeners) listener(state)
+    if (changed) for (const listener of listeners) listener(state, next.effects)
 
     runner.run(next.effects)
   }

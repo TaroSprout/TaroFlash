@@ -5,25 +5,8 @@ import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { readStoredSnapshot } from '@/composables/study-session'
 
-const { mockAwaitFlip } = vi.hoisted(() => ({
-  mockAwaitFlip: vi.fn().mockResolvedValue(undefined)
-}))
-
 vi.mock('@/views/study-session/composables/card-preview', () => ({
   useCardPreview: () => ({ preview_style: ref({}), onDragProgress: vi.fn() })
-}))
-
-vi.mock('@/views/study-session/composables/card-handoff', () => ({
-  useCardHandoff: () => ({
-    next_card_side: ref('cover'),
-    onNextCardFlipped: vi.fn(),
-    preview_card: ref(undefined),
-    handoff: ref(false),
-    settleFlip: vi.fn(),
-    startHandoff: vi.fn(),
-    endHandoff: vi.fn(),
-    awaitFlip: mockAwaitFlip
-  })
 }))
 
 vi.mock('@/views/study-session/composables/card-edit', () => ({
@@ -164,6 +147,11 @@ function seedSession(cards) {
   return bootSession(cards)
 }
 
+function landFling(stage, card_id, grade) {
+  stage.dispatch({ type: 'fling-started', card_id, grade })
+  stage.dispatch({ type: 'fling-landed' })
+}
+
 const mounted_apps = []
 
 function makeController() {
@@ -216,7 +204,7 @@ describe('exiting the session', () => {
     const { controller } = makeController()
     await seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
     controller.study.startSession()
-    await controller.stage.onCardReviewed(Rating.Good)
+    landFling(controller.stage, controller.study.active_card.value.id, Rating.Good)
     await nextTick()
 
     controller.exit()
@@ -233,7 +221,7 @@ describe('exiting the session', () => {
     const { controller } = makeController()
     await seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
     controller.study.startSession()
-    await controller.stage.onCardReviewed(Rating.Good)
+    landFling(controller.stage, controller.study.active_card.value.id, Rating.Good)
     controller.navigator.dismiss()
     await nextTick()
 
@@ -250,7 +238,7 @@ describe('exiting the session', () => {
     const { controller, app } = makeController()
     await seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
     controller.study.startSession()
-    await controller.stage.onCardReviewed(Rating.Good)
+    landFling(controller.stage, controller.study.active_card.value.id, Rating.Good)
     controller.navigator.dismiss()
     await nextTick()
 

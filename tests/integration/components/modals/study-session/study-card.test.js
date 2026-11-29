@@ -15,16 +15,18 @@ const { mockEmitSfx } = vi.hoisted(() => ({
   mockEmitSfx: vi.fn()
 }))
 
-const { mockRegisterActiveCard, mockUnregisterActiveCard } = vi.hoisted(() => ({
+const { mockRegisterActiveCard, mockUnregisterActiveCard, mockDispatch } = vi.hoisted(() => ({
   mockRegisterActiveCard: vi.fn(),
-  mockUnregisterActiveCard: vi.fn()
+  mockUnregisterActiveCard: vi.fn(),
+  mockDispatch: vi.fn()
 }))
 
 vi.mock('@/views/study-session/composables/card-stage', async (importOriginal) => ({
   ...(await importOriginal()),
   useInjectedCardStage: () => ({
     registerActiveCard: mockRegisterActiveCard,
-    unregisterActiveCard: mockUnregisterActiveCard
+    unregisterActiveCard: mockUnregisterActiveCard,
+    dispatch: mockDispatch
   })
 }))
 
@@ -77,6 +79,18 @@ const CardStub = defineComponent({
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+function landedGrades() {
+  const inputs = mockDispatch.mock.calls.map(([input]) => input)
+
+  return inputs.flatMap((input, index) => {
+    if (input.type !== 'fling-landed') return []
+
+    const started = inputs.slice(0, index).findLast((earlier) => earlier.type === 'fling-started')
+
+    return [started?.grade]
+  })
+}
+
 /**
  * StudyCard unconditionally injects a DeckResolution (throws without one), so
  * every mount goes through a parent that provides one. `decks` defaults to an
@@ -104,7 +118,7 @@ function mountStudyCardWithDeckContext(decks, card_data, extra_props = {}) {
 }
 
 function mountStudyCard(props = {}) {
-  return mountStudyCardWithDeckContext([], undefined, props)
+  return mountStudyCardWithDeckContext([], { id: 1, deck_id: 1 }, props)
 }
 
 /**
@@ -131,6 +145,7 @@ describe('StudyCard', () => {
     mockEmitSfx.mockClear()
     mockRegisterActiveCard.mockClear()
     mockUnregisterActiveCard.mockClear()
+    mockDispatch.mockClear()
     // Clear captured shortcut handlers between tests
     for (const key of Object.keys(capturedShortcuts)) delete capturedShortcuts[key]
   })
@@ -178,7 +193,7 @@ describe('StudyCard', () => {
 
   // ── Grade passthrough: Hard/Easy ─────────────────────────────
 
-  test('rate(Hard) emits reviewed with Rating.Hard — not Rating.Good', async () => {
+  test('rate(Hard) lands the fling with Rating.Hard — not Rating.Good', async () => {
     const wrapper = mountStudyCard({ side: 'back' })
     await flushPromises()
 
@@ -189,11 +204,11 @@ describe('StudyCard', () => {
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
-    expect(wrapper.emitted('reviewed')).toHaveLength(1)
-    expect(wrapper.emitted('reviewed')[0][0]).toBe(Rating.Hard)
+    expect(landedGrades()).toHaveLength(1)
+    expect(landedGrades()[0]).toBe(Rating.Hard)
   })
 
-  test('rate(Easy) emits reviewed with Rating.Easy — not Rating.Good', async () => {
+  test('rate(Easy) lands the fling with Rating.Easy — not Rating.Good', async () => {
     const wrapper = mountStudyCard({ side: 'back' })
     await flushPromises()
 
@@ -204,8 +219,25 @@ describe('StudyCard', () => {
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
-    expect(wrapper.emitted('reviewed')).toHaveLength(1)
-    expect(wrapper.emitted('reviewed')[0][0]).toBe(Rating.Easy)
+    expect(landedGrades()).toHaveLength(1)
+    expect(landedGrades()[0]).toBe(Rating.Easy)
+  })
+
+  test('a fling reports its start with the card and grade before it lands', async () => {
+    const wrapper = mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    rate(Rating.Hard)
+    await flushPromises()
+
+    expect(mockDispatch.mock.calls).toEqual([
+      [{ type: 'fling-started', card_id: 1, grade: Rating.Hard }]
+    ])
+
+    wrapper.find('[data-testid="study-card"]').element.dispatchEvent(new Event('transitionend'))
+    await flushPromises()
+
+    expect(mockDispatch).toHaveBeenLastCalledWith({ type: 'fling-landed' })
   })
 
   test('rate(Hard) plays ok sfx (not locancel)', async () => {
@@ -233,8 +265,8 @@ describe('StudyCard', () => {
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
-    expect(wrapper.emitted('reviewed')).toHaveLength(1)
-    expect(wrapper.emitted('reviewed')[0][0]).toBe(Rating.Good)
+    expect(landedGrades()).toHaveLength(1)
+    expect(landedGrades()[0]).toBe(Rating.Good)
   })
 
   test('swipe left (onEnd dx < -50) derives Rating.Again and emits it', async () => {
@@ -249,8 +281,8 @@ describe('StudyCard', () => {
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
-    expect(wrapper.emitted('reviewed')).toHaveLength(1)
-    expect(wrapper.emitted('reviewed')[0][0]).toBe(Rating.Again)
+    expect(landedGrades()).toHaveLength(1)
+    expect(landedGrades()[0]).toBe(Rating.Again)
   })
 
   // ── Review labels ──────────────────────────────────────────────────────────
@@ -435,11 +467,10 @@ describe('StudyCard', () => {
     callbacks.onEnd({ dx: 80, dy: 0 })
     await flushPromises()
 
-    // fling emits reviewed (after transitionend), not side-changed
     expect(wrapper.emitted('side-changed')).toBeFalsy()
   })
 
-  test('long horizontal swipe emits reviewed after transitionend', async () => {
+  test('long horizontal swipe lands the fling after transitionend', async () => {
     const wrapper = mountStudyCard({ side: 'back' })
     await flushPromises()
 
@@ -451,7 +482,7 @@ describe('StudyCard', () => {
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
-    expect(wrapper.emitted('reviewed')).toHaveLength(1)
+    expect(landedGrades()).toHaveLength(1)
   })
 
   test('medium drag (|dx| between 10 and 50) snaps back and does NOT flip', async () => {
@@ -463,7 +494,7 @@ describe('StudyCard', () => {
     await flushPromises()
 
     expect(wrapper.emitted('side-changed')).toBeFalsy()
-    expect(wrapper.emitted('reviewed')).toBeFalsy()
+    expect(landedGrades()).toEqual([])
   })
 
   // ── rate() / fling animation ───────────────────────────────────────────────
@@ -488,7 +519,7 @@ describe('StudyCard', () => {
     expect(mockEmitSfx).toHaveBeenCalledWith('card.grade-again')
   })
 
-  test('rate(Good) emits reviewed with Rating.Good after transitionend', async () => {
+  test('rate(Good) lands the fling with Rating.Good after transitionend', async () => {
     const wrapper = mountStudyCard({ side: 'back' })
     await flushPromises()
 
@@ -499,11 +530,11 @@ describe('StudyCard', () => {
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
-    expect(wrapper.emitted('reviewed')).toHaveLength(1)
-    expect(wrapper.emitted('reviewed')[0][0]).toBe(Rating.Good)
+    expect(landedGrades()).toHaveLength(1)
+    expect(landedGrades()[0]).toBe(Rating.Good)
   })
 
-  test('rate(Again) emits reviewed with Rating.Again after transitionend', async () => {
+  test('rate(Again) lands the fling with Rating.Again after transitionend', async () => {
     const wrapper = mountStudyCard({ side: 'back' })
     await flushPromises()
 
@@ -514,11 +545,11 @@ describe('StudyCard', () => {
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
-    expect(wrapper.emitted('reviewed')).toHaveLength(1)
-    expect(wrapper.emitted('reviewed')[0][0]).toBe(Rating.Again)
+    expect(landedGrades()).toHaveLength(1)
+    expect(landedGrades()[0]).toBe(Rating.Again)
   })
 
-  test('reviewed is emitted with Rating.Good when rating_labels prop is not passed', async () => {
+  test('the fling lands with Rating.Good when rating_labels prop is not passed', async () => {
     const wrapper = mountStudyCard({ side: 'back' })
     await flushPromises()
 
@@ -529,8 +560,8 @@ describe('StudyCard', () => {
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
-    expect(wrapper.emitted('reviewed')).toHaveLength(1)
-    expect(wrapper.emitted('reviewed')[0][0]).toBe(Rating.Good)
+    expect(landedGrades()).toHaveLength(1)
+    expect(landedGrades()[0]).toBe(Rating.Good)
   })
 
   // ── Zone sfx (card_offset crossing ±50) ───────────────────────────────────
@@ -573,14 +604,14 @@ describe('StudyCard', () => {
 
   // ── cover side: gestures and rate() are no-ops ────────────────────────────
 
-  test('rate() does not emit reviewed when side is cover', async () => {
-    const wrapper = mountStudyCard({ side: 'cover' })
+  test('rate() does not fling when side is cover', async () => {
+    mountStudyCard({ side: 'cover' })
     await flushPromises()
 
     rate(Rating.Good)
     await flushPromises()
 
-    expect(wrapper.emitted('reviewed')).toBeFalsy()
+    expect(landedGrades()).toEqual([])
   })
 
   // ── cover_config forwarding ────────────────────────────────────────────────
@@ -860,7 +891,7 @@ describe('StudyCard', () => {
     expect(mockEmitSfx.mock.calls.length).toBe(sfxCallsBefore)
   })
 
-  test('rate() is a no-op while is_animating is true — no reviewed emitted', async () => {
+  test('rate() is a no-op while is_animating is true — no second landing', async () => {
     const wrapper = mountStudyCard({ side: 'back' })
     await flushPromises()
 
@@ -868,41 +899,36 @@ describe('StudyCard', () => {
     rate(Rating.Good)
     await flushPromises()
 
-    // Simulate transitionend to emit reviewed once
     const cardEl = wrapper.find('[data-testid="study-card"]').element
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
-    expect(wrapper.emitted('reviewed')).toHaveLength(1)
+    expect(landedGrades()).toHaveLength(1)
 
-    // Calling rate() again while is_animating is still true (stays true after reviewed)
     rate(Rating.Good)
     await flushPromises()
 
-    // reviewed must still be length 1
-    expect(wrapper.emitted('reviewed')).toHaveLength(1)
+    expect(landedGrades()).toHaveLength(1)
   })
 
-  test('fling lock persists through reviewed emit — is_animating stays true', async () => {
+  test('fling lock persists through the landing — is_animating stays true', async () => {
     const wrapper = mountStudyCard({ side: 'back' })
     await flushPromises()
 
     rate(Rating.Good)
     await flushPromises()
 
-    // Emit transitionend so reviewed fires
     const cardEl = wrapper.find('[data-testid="study-card"]').element
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
-    expect(wrapper.emitted('reviewed')).toHaveLength(1)
+    expect(landedGrades()).toHaveLength(1)
 
-    // Even after reviewed, is_animating should still block rate()
     const sfxCallsBefore = mockEmitSfx.mock.calls.length
     rate(Rating.Good)
     await flushPromises()
 
-    expect(wrapper.emitted('reviewed')).toHaveLength(1)
+    expect(landedGrades()).toHaveLength(1)
     expect(mockEmitSfx.mock.calls.length).toBe(sfxCallsBefore)
   })
 
@@ -915,7 +941,6 @@ describe('StudyCard', () => {
     capturedShortcuts['arrowright']?.()
     await flushPromises()
 
-    // fling applies transform and eventually emits reviewed after transitionend
     const { el } = getCallbacks()
     expect(el.style.transform).toContain('translateX')
   })
@@ -932,13 +957,13 @@ describe('StudyCard', () => {
   })
 
   test('arrowright shortcut is a no-op on cover side', async () => {
-    const wrapper = mountStudyCard({ side: 'cover' })
+    mountStudyCard({ side: 'cover' })
     await flushPromises()
 
     capturedShortcuts['arrowright']?.()
     await flushPromises()
 
-    expect(wrapper.emitted('reviewed')).toBeFalsy()
+    expect(landedGrades()).toEqual([])
   })
 
   // ── onStart clears transition ──────────────────────────────────────────────
@@ -1155,8 +1180,8 @@ describe('StudyCard', () => {
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
-    expect(wrapper.emitted('reviewed')).toHaveLength(1)
-    expect(wrapper.emitted('reviewed')[0][0]).toBe(Rating.Hard)
+    expect(landedGrades()).toHaveLength(1)
+    expect(landedGrades()[0]).toBe(Rating.Hard)
   })
 
   // ── rating_labels passthrough ────────────────────────────────
@@ -1204,8 +1229,8 @@ describe('StudyCard', () => {
     cardEl.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
-    expect(wrapper.emitted('reviewed')).toHaveLength(1)
-    expect(wrapper.emitted('reviewed')[0][0]).toBe(Rating.Good)
+    expect(landedGrades()).toHaveLength(1)
+    expect(landedGrades()[0]).toBe(Rating.Good)
   })
 
   // ── controller registration ────────────────────────────────────────────────

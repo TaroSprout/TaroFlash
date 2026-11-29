@@ -48,20 +48,14 @@ const {
 const {
   mockStartSession,
   mockFlipCurrentCard,
-  mockOnCardReviewed,
   mockOnDragProgress,
-  mockOnNextCardFlipped,
-  mockOnAnnouncementDone,
-  mockSettleFlip,
+  mockDispatch,
   mockOnEditUpdate
 } = vi.hoisted(() => ({
-  mockOnAnnouncementDone: vi.fn(),
-  mockSettleFlip: vi.fn(),
   mockStartSession: vi.fn(),
   mockFlipCurrentCard: vi.fn(),
-  mockOnCardReviewed: vi.fn(),
   mockOnDragProgress: vi.fn(),
-  mockOnNextCardFlipped: vi.fn(),
+  mockDispatch: vi.fn(),
   mockOnEditUpdate: vi.fn()
 }))
 
@@ -93,11 +87,8 @@ vi.mock('@/views/study-session/composables/card-stage', () => ({
     announcement,
     next_card_side,
     preview_style,
-    onAnnouncementDone: mockOnAnnouncementDone,
-    settleFlip: mockSettleFlip,
-    onCardReviewed: mockOnCardReviewed,
     onDragProgress: mockOnDragProgress,
-    onNextCardFlipped: mockOnNextCardFlipped,
+    dispatch: mockDispatch,
     activeCardEl: () => mock_active_card_el.value
   })
 }))
@@ -157,7 +148,7 @@ vi.mock('@/utils/animations/session-intro', () => ({
 const StudyCardStub = defineComponent({
   name: 'StudyCard',
   props: ['card', 'side', 'rating_labels', 'show_all_ratings', 'cover_override'],
-  emits: ['started', 'side-changed', 'reviewed', 'drag-progress', 'drag-rating'],
+  emits: ['started', 'side-changed', 'drag-progress', 'drag-rating'],
   setup(props, { expose }) {
     // useCoverCarousel reads the active card's element via el(); expose it so the
     // carousel's watcher doesn't blow up resolving the (idle) card element.
@@ -246,11 +237,8 @@ describe('CardStage', () => {
     mockCoverCardEnter.mockClear()
     mockStartSession.mockClear()
     mockFlipCurrentCard.mockClear()
-    mockOnCardReviewed.mockClear()
     mockOnDragProgress.mockClear()
-    mockOnNextCardFlipped.mockClear()
-    mockOnAnnouncementDone.mockClear()
-    mockSettleFlip.mockClear()
+    mockDispatch.mockClear()
     mockOnEditUpdate.mockClear()
     mockCycleCoverCard.mockClear()
     mockResetCoverCard.mockClear()
@@ -353,15 +341,6 @@ describe('CardStage', () => {
     expect(mockFlipCurrentCard).toHaveBeenCalledOnce()
   })
 
-  test('study-card @reviewed delegates to study.onCardReviewed with the grade', async () => {
-    const wrapper = mountCardStage({ loading: false, active_card: makeCard() })
-    const { Rating } = await import('ts-fsrs')
-
-    wrapper.findComponent(StudyCardStub).vm.$emit('reviewed', Rating.Good)
-
-    expect(mockOnCardReviewed).toHaveBeenCalledWith(Rating.Good)
-  })
-
   test('study-card @drag-progress delegates to study.onDragProgress', () => {
     const wrapper = mountCardStage({ loading: false, active_card: makeCard() })
 
@@ -399,7 +378,7 @@ describe('CardStage', () => {
     expect(wrapper.findComponent(StudyCardStub).props('show_all_ratings')).toBe(true)
   })
 
-  test('preview card @flip-complete delegates to study.onNextCardFlipped', () => {
+  test('preview card @flip-complete dispatches flip-in-done', () => {
     const wrapper = mountCardStage({
       loading: false,
       active_card: makeCard(1),
@@ -408,15 +387,15 @@ describe('CardStage', () => {
 
     wrapper.findComponent(CardStub).vm.$emit('flip-complete')
 
-    expect(mockOnNextCardFlipped).toHaveBeenCalledOnce()
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'flip-in-done' })
   })
 
-  test('settles a pending preview flip when the stage unmounts', () => {
+  test('unmounting the stage dispatches nothing', () => {
     const wrapper = mountCardStage({ active_card: makeCard(2), preview_card: makeCard(2) })
 
     wrapper.unmount()
 
-    expect(mockSettleFlip).toHaveBeenCalledOnce()
+    expect(mockDispatch).not.toHaveBeenCalled()
   })
 
   test('the preview shows the handoff card rather than the next card', () => {
@@ -479,7 +458,7 @@ describe('CardStage', () => {
     expect(mockOnDragProgress).toHaveBeenCalledWith(1, 0.25)
   })
 
-  test('an announcement done settles it', async () => {
+  test('an announcement done dispatches announcement-settled', async () => {
     const wrapper = mountCardStage({
       active_card: makeCard(2),
       announcement: { key: 'close-call-1', reward: 'study.close_call' }
@@ -487,7 +466,7 @@ describe('CardStage', () => {
 
     await wrapper.find('[data-testid="award-done"]').trigger('click')
 
-    expect(mockOnAnnouncementDone).toHaveBeenCalledOnce()
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'announcement-settled' })
   })
 
   // ── edit-update forwarding ─────────────────────────────────────────────────

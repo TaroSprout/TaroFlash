@@ -1,12 +1,26 @@
 import { computed, onScopeDispose, shallowRef } from 'vue'
+import type { Grade } from 'ts-fsrs'
+import { emitSfx } from '@/sfx/bus'
 import { createSessionPresenter, type PresenterPorts } from '../presenter-shell'
 import { viewOf } from '../presenter-view'
 import type { StudySessionEngine } from '../session-engine'
 
+export type ActiveCardHandle = {
+  fling: (grade: Grade) => void
+  el: () => HTMLElement | undefined
+}
+
 export type UseSessionPresenter = ReturnType<typeof useSessionPresenter>
 
-export function useSessionPresenter(engine: StudySessionEngine, ports: PresenterPorts) {
-  const presenter = createSessionPresenter(engine, ports)
+type SessionPresenterPorts = Pick<PresenterPorts, 'session' | 'rewarding'>
+
+export function useSessionPresenter(engine: StudySessionEngine, ports: SessionPresenterPorts) {
+  const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
+  const presenter = createSessionPresenter(engine, {
+    ...ports,
+    fling: (grade) => active_card_handle.value?.fling(grade),
+    sfx: (id) => void emitSfx(id)
+  })
   const initial = presenter.getState()
   const state = shallowRef(initial)
 
@@ -17,12 +31,28 @@ export function useSessionPresenter(engine: StudySessionEngine, ports: Presenter
   const is_selecting = computed(() => view.value.is_selecting)
   const open_category = computed(() => view.value.open_category)
   const summary_editing_card_id = computed(() => view.value.summary_editing_card_id)
+  const handing_off = computed(() => view.value.handing_off)
+  const preview_card = computed(() => view.value.preview_card)
+  const preview_side = computed(() => view.value.preview_side)
+  const announcement = computed(() => view.value.announcement)
 
   const unsubscribe = presenter.subscribe((next) => (state.value = next))
   onScopeDispose(() => {
     unsubscribe()
     presenter.dispose()
   })
+
+  function registerActiveCard(handle: ActiveCardHandle) {
+    active_card_handle.value = handle
+  }
+
+  function unregisterActiveCard(handle: ActiveCardHandle) {
+    if (active_card_handle.value === handle) active_card_handle.value = null
+  }
+
+  function activeCardEl() {
+    return active_card_handle.value?.el()
+  }
 
   return {
     state,
@@ -32,6 +62,13 @@ export function useSessionPresenter(engine: StudySessionEngine, ports: Presenter
     is_selecting,
     open_category,
     summary_editing_card_id,
-    dispatch: presenter.dispatch
+    handing_off,
+    preview_card,
+    preview_side,
+    announcement,
+    dispatch: presenter.dispatch,
+    registerActiveCard,
+    unregisterActiveCard,
+    activeCardEl
   }
 }

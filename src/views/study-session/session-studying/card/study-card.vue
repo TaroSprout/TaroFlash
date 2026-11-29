@@ -30,12 +30,11 @@ const { card, side, rating_labels, show_all_ratings, cover_override } =
   defineProps<StudyCardProps>()
 
 const resolution = useDeckResolution()
-const { registerActiveCard, unregisterActiveCard } = useInjectedCardStage()
+const { registerActiveCard, unregisterActiveCard, dispatch } = useInjectedCardStage()
 
 const emit = defineEmits<{
   (e: 'started'): void
   (e: 'side-changed'): void
-  (e: 'reviewed', grade: Grade): void
   (e: 'drag-progress', progress: number, duration: number): void
   (e: 'drag-rating', grade: Grade | null): void
 }>()
@@ -121,10 +120,6 @@ function triggerCardFlip() {
   else emit('side-changed')
 }
 
-/**
- * Animates the card off-screen in the given direction, then emits `reviewed`.
- * Resets transform state once the CSS transition ends.
- */
 function flingCard(
   el: HTMLElement,
   direction: number,
@@ -138,6 +133,8 @@ function flingCard(
   }
 
   is_animating.value = true
+  reportFling(grade)
+
   const targetX = direction * (window.innerWidth + el.getBoundingClientRect().width)
 
   el.style.transition = `transform ${CARD_FLING_DURATION}s ease-out`
@@ -150,10 +147,14 @@ function flingCard(
   const onTransitionEnd = () => {
     el.removeEventListener('transitionend', onTransitionEnd)
     card_offset.value = 0
-    emit('reviewed', grade)
+    dispatch({ type: 'fling-landed' })
   }
 
   el.addEventListener('transitionend', onTransitionEnd)
+}
+
+function reportFling(grade: Grade) {
+  if (card) dispatch({ type: 'fling-started', card_id: card.id, grade })
 }
 
 /** Tracks the card position and tilt while the user is dragging. */

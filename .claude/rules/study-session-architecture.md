@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-29T21:05:04Z
+lastUpdated: 2026-11-29T22:40:00Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
@@ -40,8 +40,12 @@ paths:
   module they import.
 - **Fetch the bootstrap by awaiting the query's `refetch()` inside the `api` port**, never by
   reading its cached value.
-- Keep card choreography, the award announcer, and flip state in Vue, reading the adapter's
-  projections.
+- **Keep position, the card handoff, and the award queue in the presenter**: change
+  them only through `present` (`session-presenter.ts`), run its effects through the presenter
+  shell; Vue renders the presenter view and dispatches `PresentInput` back.
+- **End an animation-gated phase by dispatching its completion input** (`fling-landed`,
+  `announcement-settled`, `flip-in-done`), never by awaiting a promise or holding a resolver.
+- Read a transition's awards from the engine listener, never through the rewards port.
 
 ## Position
 
