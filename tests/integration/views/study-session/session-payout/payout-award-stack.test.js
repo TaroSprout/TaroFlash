@@ -365,11 +365,34 @@ describe('payout-award-stack', () => {
       KEYS.forEach((key) => expect(card(wrapper, key).attributes('disabled')).toBeUndefined())
     })
 
-    test('the button has no label of its own; its name comes from the card inside', () => {
+    test('each button speaks its award name and amount', () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      expect(card(wrapper, 'award-pass-clip').attributes('aria-label')).toBe(
+        'Pass Clips, 3 paperclips'
+      )
+      expect(card(wrapper, 'award-close-call').attributes('aria-label')).toBe(
+        'Close Call, 2 paperclips'
+      )
+      expect(card(wrapper, 'award-hot-streak').attributes('aria-label')).toBe(
+        'Hot Streak, 3 paperclips'
+      )
+    })
+
+    test('a button for a single paperclip speaks it in the singular', () => {
+      const wrapper = mountStack({
+        awards: [{ key: 'award-close-call', amount: 1 }],
+        is_dealt: true
+      })
+
+      expect(card(wrapper, 'award-close-call').attributes('aria-label')).toBe(
+        'Close Call, 1 paperclip'
+      )
+    })
+
+    test('the card inside keeps its name-only label', () => {
       const wrapper = mountStack({ is_dealt: true })
 
-      expect(card(wrapper, 'award-pass-clip').attributes('aria-label')).toBeUndefined()
-      expect(card(wrapper, 'award-close-call').attributes('aria-label')).toBeUndefined()
       expect(card(wrapper, 'award-pass-clip').find('[role="img"]').attributes('aria-label')).toBe(
         'Pass Clips'
       )

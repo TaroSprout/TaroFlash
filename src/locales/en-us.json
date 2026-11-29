@@ -515,6 +515,7 @@
   "session-payout.pass-clips-card-label": "Pass Clips",
   "session-payout.close-call-card-label": "Close Call",
   "session-payout.hot-streak-card-label": "Hot Streak",
+  "session-payout.award-card-button-label": "{name}, {count} paperclip | {name}, {count} paperclips",
   "session-payout.legend.again": "Nope!",
   "session-payout.legend.hard": "Tough",
   "session-payout.legend.good": "Good",

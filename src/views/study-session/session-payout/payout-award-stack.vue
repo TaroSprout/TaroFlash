@@ -31,6 +31,13 @@ const cards = useTemplateRef<HTMLElement[]>('cards')
 const { front_key, depthOf, zIndexOf, isTappable, tap, point, leave, deal, cash, cancel, rise } =
   useAwardStack({ awards: () => awards, is_dealt, section, cards })
 
+function buttonLabelOf(award: PayoutAward) {
+  const name_key = payoutLabelOf(award.key)
+  const name = t(name_key)
+
+  return t('session-payout.award-card-button-label', { name, count: award.amount }, award.amount)
+}
+
 function restingStyle(index: number) {
   const depth = restingDepth(index, awards.length)
 
@@ -55,6 +62,7 @@ function restingStyle(index: number) {
       ref="cards"
       type="button"
       :data-testid="`session-payout__award-${award.key}`"
+      :aria-label="buttonLabelOf(award)"
       :disabled="depthOf(award.key) < 0"
       class="block origin-top not-first:-mt-[calc(var(--cw)*8/7-var(--peek))]"
       :class="{ 'opacity-0': !is_dealt, 'cursor-pointer': isTappable(award.key) }"
