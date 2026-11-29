@@ -229,8 +229,12 @@ function cancel() {
                 v-if="score_shown"
                 data-testid="session-payout__legend"
                 aria-hidden="true"
-                class="flex flex-wrap justify-center gap-x-4"
-                :class="has_awards ? 'absolute inset-x-0 top-full mt-3' : 'relative self-stretch'"
+                class="flex whitespace-nowrap"
+                :class="
+                  has_awards
+                    ? 'absolute inset-x-0 top-full mt-3 justify-center gap-x-4'
+                    : 'relative self-stretch justify-between gap-x-2'
+                "
               >
                 <span
                   v-for="segment in labelled_segments"
