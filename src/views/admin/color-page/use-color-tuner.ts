@@ -1,4 +1,5 @@
-import { computed, inject, ref, watch, type InjectionKey, type Ref } from 'vue'
+import { computed, ref, watch, type InjectionKey, type Ref } from 'vue'
+import { injectRequired } from '@/composables/inject-required'
 import {
   ACCENT_FAMILIES,
   MODES,
@@ -77,11 +78,7 @@ export const colorTunerKey: InjectionKey<ColorTuner> = Symbol('color-tuner')
 
 /** Reaches the one tuner the admin window created; both tuner pages share it. */
 export function injectColorTuner(): ColorTuner {
-  const tuner = inject(colorTunerKey)
-
-  if (!tuner) throw new Error('Colour tuner used outside the admin window')
-
-  return tuner
+  return injectRequired(colorTunerKey, 'Colour tuner used outside the admin window')
 }
 
 export function useColorTuner() {

@@ -1,4 +1,5 @@
-import { inject, provide, shallowRef, type ComputedRef, type InjectionKey } from 'vue'
+import { provide, shallowRef, type ComputedRef, type InjectionKey } from 'vue'
+import { injectRequired } from '@/composables/inject-required'
 import type { Grade } from 'ts-fsrs'
 import { useCardHandoff } from './card-handoff'
 import { useCardPreview } from './card-preview'
@@ -101,9 +102,5 @@ export function provideCardStage(stage: CardStage) {
 }
 
 export function useInjectedCardStage(): CardStage {
-  const stage = inject(CardStageKey)
-
-  if (!stage) throw new Error('No CardStage provided above this component')
-
-  return stage
+  return injectRequired(CardStageKey, 'No CardStage provided above this component')
 }

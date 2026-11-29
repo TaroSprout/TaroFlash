@@ -1,4 +1,5 @@
-import { inject, provide, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import { provide, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import { injectRequired } from '@/composables/inject-required'
 import type { RatingTimes } from './rating-times'
 import type { StudyCard } from '../session-progress'
 
@@ -24,9 +25,5 @@ export function provideSessionStudy(study: SessionStudy) {
 }
 
 export function useInjectedSessionStudy(): SessionStudy {
-  const study = inject(SessionStudyKey)
-
-  if (!study) throw new Error('No SessionStudy provided above this component')
-
-  return study
+  return injectRequired(SessionStudyKey, 'No SessionStudy provided above this component')
 }

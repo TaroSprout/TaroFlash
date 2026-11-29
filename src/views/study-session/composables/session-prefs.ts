@@ -1,4 +1,5 @@
-import { computed, inject, provide, reactive, watch, type InjectionKey } from 'vue'
+import { computed, provide, reactive, watch, type InjectionKey } from 'vue'
+import { injectRequired } from '@/composables/inject-required'
 import { useMemberStore } from '@/stores/member'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useUpsertMemberMutation } from '@/api/members'
@@ -136,9 +137,5 @@ export function provideSessionPrefs(prefs: SessionPrefs) {
 }
 
 export function useInjectedSessionPrefs(): SessionPrefs {
-  const prefs = inject(SessionPrefsKey)
-
-  if (!prefs) throw new Error('No SessionPrefs provided above this component')
-
-  return prefs
+  return injectRequired(SessionPrefsKey, 'No SessionPrefs provided above this component')
 }

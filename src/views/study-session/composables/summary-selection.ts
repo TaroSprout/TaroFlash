@@ -1,12 +1,5 @@
-import {
-  computed,
-  inject,
-  provide,
-  toValue,
-  type InjectionKey,
-  type MaybeRefOrGetter,
-  type Ref
-} from 'vue'
+import { computed, provide, toValue, type InjectionKey, type MaybeRefOrGetter, type Ref } from 'vue'
+import { injectRequired } from '@/composables/inject-required'
 import { useSummaryCardEdit } from './summary-card-edit'
 import { useSummaryCardActions } from './summary-card-actions'
 import { useSummarySelectMode } from './summary-select-mode'
@@ -140,9 +133,5 @@ export function provideSummarySelection(summary: SummarySelection) {
 }
 
 export function useInjectedSummarySelection(): SummarySelection {
-  const summary = inject(SummarySelectionKey)
-
-  if (!summary) throw new Error('No SummarySelection provided above this component')
-
-  return summary
+  return injectRequired(SummarySelectionKey, 'No SummarySelection provided above this component')
 }
