@@ -20,7 +20,9 @@ function entry(card_id, save = 'saved', { passed = true, difficulty = 1 } = {}) 
 }
 
 function record(phase, queue, entries = []) {
-  return { ...SESSION, queue, phase, entries }
+  const answers = entries.map(({ card_id, result }) => ({ card_id, passed: result.passed }))
+
+  return { ...SESSION, queue, phase, entries, answers }
 }
 
 function passingEntries(count) {
@@ -124,6 +126,26 @@ describe('restore', () => {
     const input = { ...SESSION, queue: [1, 2, 3, 4, 5, 6], entries, completed: false, rolls: [0] }
 
     expect(restore(input).effects).toEqual([clip(5, true)])
+  })
+
+  test('keeps the answers it is given', () => {
+    const answers = [
+      { card_id: 1, passed: false },
+      { card_id: 1, passed: true }
+    ]
+    const input = { ...SESSION, queue: [1, 2], entries: [entry(1)], completed: false, rolls: [] }
+
+    expect(restore({ ...input, answers }).record.answers).toEqual(answers)
+  })
+
+  test('without answers, replays one per entry from its latest grade', () => {
+    const entries = [entry(1, 'saved', { passed: false }), entry(2)]
+    const input = { ...SESSION, queue: [1, 2, 3], entries, completed: false, rolls: [] }
+
+    expect(restore(input).record.answers).toEqual([
+      { card_id: 1, passed: false },
+      { card_id: 2, passed: true }
+    ])
   })
 
   test('counts the passes of reviewed cards no longer in the queue', () => {

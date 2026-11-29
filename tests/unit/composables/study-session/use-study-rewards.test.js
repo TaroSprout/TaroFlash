@@ -29,13 +29,16 @@ function passes(count, options) {
   return Array.from({ length: count }, (_, index) => entry(index + 1, options))
 }
 
-function makeRecord(overrides = {}) {
+function makeRecord({ entries = [], ...overrides } = {}) {
+  const answers = entries.map(({ card_id, result }) => ({ card_id, passed: result.passed }))
+
   return {
     session_id: 's1',
     deck_ids: [1],
     queue: [1, 2, 3],
     phase: 'studying',
-    entries: [],
+    entries,
+    answers,
     ...overrides
   }
 }

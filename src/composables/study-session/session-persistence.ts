@@ -14,6 +14,11 @@ export type PersistedEntry = {
   retrievability?: number
 }
 
+type PersistedAnswer = {
+  card_id: number
+  passed: boolean
+}
+
 type PersistedAwards = {
   pass_clips: number[]
   close_calls: number
@@ -30,6 +35,7 @@ export type PersistedSession = {
   closed: boolean
   completed: boolean
   awarded?: PersistedAwards
+  answers?: PersistedAnswer[]
 }
 
 /**

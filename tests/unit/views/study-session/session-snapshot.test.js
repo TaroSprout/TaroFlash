@@ -45,6 +45,16 @@ describe('snapshotOf', () => {
     expect(snapshotOf(record({ awarded })).awarded).toEqual(awarded)
   })
 
+  test('writes every answer in the order it was given', () => {
+    const answers = [
+      { card_id: 1, passed: false },
+      { card_id: 2, passed: true },
+      { card_id: 1, passed: true }
+    ]
+
+    expect(snapshotOf(record({ answers })).answers).toEqual(answers)
+  })
+
   test('writes the rolled sides', () => {
     expect(snapshotOf(record({ sides: { 2: 'back' } })).sides).toEqual({ 2: 'back' })
   })
@@ -92,6 +102,24 @@ describe('restoreInputOf', () => {
     ['a hot streak that is not a flag', { ...AWARDED, hot_streak: 1 }]
   ])('drops paid awards that are %s', (_name, awarded) => {
     expect(restoreInputOf(snapshot({ awarded }), content, NOW).awarded).toBeUndefined()
+  })
+
+  const ANSWERS = [
+    { card_id: 1, passed: false },
+    { card_id: 1, passed: true }
+  ]
+
+  test('keeps the answers in order', () => {
+    expect(restoreInputOf(snapshot({ answers: ANSWERS }), content, NOW).answers).toEqual(ANSWERS)
+  })
+
+  test.each([
+    ['absent', undefined],
+    ['not a list', 'answers'],
+    ['an answer without a card id', [{ passed: true }]],
+    ['an answer that is not a flag', [{ card_id: 1, passed: 'yes' }]]
+  ])('drops answers that are %s', (_name, answers) => {
+    expect(restoreInputOf(snapshot({ answers }), content, NOW).answers).toBeUndefined()
   })
 
   test('keeps the identity, closed and completed flags, and queues only fetched cards', () => {
