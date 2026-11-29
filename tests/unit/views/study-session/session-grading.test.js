@@ -20,7 +20,9 @@ function entry(card_id, save = 'saved', passed = true) {
 }
 
 function record(phase, queue, entries = []) {
-  return { ...SESSION, queue, phase, entries }
+  const answers = entries.map(({ card_id, result }) => ({ card_id, passed: result.passed }))
+
+  return { ...SESSION, queue, phase, entries, answers }
 }
 
 function scheduled(card_id, { passed = true, deck_id = 1 } = {}) {

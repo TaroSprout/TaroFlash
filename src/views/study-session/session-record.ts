@@ -20,12 +20,18 @@ export type ReviewEntry = {
   retrievability?: number
 }
 
+export type Answer = {
+  card_id: number
+  passed: boolean
+}
+
 export type SessionRecord = {
   session_id: string
   deck_ids: number[]
   queue: number[]
   phase: SessionPhase
   entries: ReviewEntry[]
+  answers: Answer[]
   sides: RolledSides
   closed: boolean
   awarded?: StudyAwards
@@ -61,6 +67,7 @@ export type RestoreInput = SeedInput & {
   completed: boolean
   rolls: number[]
   awarded?: StudyAwards
+  answers?: Answer[]
 }
 
 const HOLD: SessionEffect = { kind: 'hold' }
@@ -74,6 +81,7 @@ export function seed({ session_id, deck_ids, queue, sides }: SeedInput): Transit
     queue,
     phase: 'cover',
     entries: [],
+    answers: [],
     sides,
     closed: false
   }
@@ -83,9 +91,16 @@ export function seed({ session_id, deck_ids, queue, sides }: SeedInput): Transit
   return enterSummary(record)
 }
 
-export function restore({ entries, completed, rolls, ...seeded }: RestoreInput): Transition {
+export function restore({
+  entries,
+  answers,
+  completed,
+  rolls,
+  ...seeded
+}: RestoreInput): Transition {
   const settled = entries.map(failIfPending)
-  const record: SessionRecord = { ...seeded, phase: 'cover', entries: settled }
+  const replayed = answers ?? settled.map(answerOf)
+  const record: SessionRecord = { ...seeded, phase: 'cover', entries: settled, answers: replayed }
   const awards = recoveredAwards(record)
 
   if (completed) return recoveredSummary(record, awards)
@@ -216,6 +231,10 @@ function slotAfter(queue: readonly number[], active: number | null, roll = 1): n
   const slot = Math.floor(roll * slots)
 
   return first + Math.min(slot, slots - 1)
+}
+
+function answerOf({ card_id, result }: ReviewEntry): Answer {
+  return { card_id, passed: result.passed }
 }
 
 function failIfPending(entry: ReviewEntry): ReviewEntry {

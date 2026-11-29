@@ -60,7 +60,8 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
     retrievability: scheduled.retrievability
   }
   const others = record.entries.filter((existing) => existing.card_id !== card_id)
-  const graded: SessionRecord = { ...record, entries: [...others, entry] }
+  const answers = [...record.answers, { card_id, passed: scheduled.result.passed }]
+  const graded: SessionRecord = { ...record, entries: [...others, entry], answers }
 
   const { awarded, effects: awards } = earnedAwards(record, graded)
   const save = saveEffects(graded, scheduled)

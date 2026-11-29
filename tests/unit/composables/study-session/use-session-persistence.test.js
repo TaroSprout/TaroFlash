@@ -150,6 +150,7 @@ describe('useSessionPersistence', () => {
         queue: [2, 1],
         phase: 'cover',
         entries: [],
+        answers: [],
         sides: {},
         closed: false
       })

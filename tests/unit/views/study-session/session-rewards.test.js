@@ -7,7 +7,12 @@ import {
   reviewRetrievability
 } from '@/views/study-session/session-rewards'
 import { restore, seed } from '@/views/study-session/session-record'
-import { grade, saveConfirmed, scheduleGrade } from '@/views/study-session/session-grading'
+import {
+  grade,
+  saveConfirmed,
+  saveFailed,
+  scheduleGrade
+} from '@/views/study-session/session-grading'
 import { restoreInputOf, snapshotOf } from '@/views/study-session/session-snapshot'
 
 const S1_THRESHOLDS = [5, 11, 17, 24]
@@ -41,6 +46,7 @@ function emptyRecord(session_id = 's1') {
     queue: [],
     phase: 'studying',
     entries: [],
+    answers: [],
     sides: {},
     closed: false
   }
@@ -107,7 +113,9 @@ function restored(entries, { session_id = 's1', completed = false } = {}) {
   const queue = [...entries.map((existing) => existing.card_id), 0]
   const rolls = entries.map(() => 0)
 
-  return restore({ ...emptyRecord(session_id), queue, entries, completed, rolls })
+  const seeded = { ...emptyRecord(session_id), answers: undefined }
+
+  return restore({ ...seeded, queue, entries, completed, rolls })
 }
 
 describe('pass clips', () => {
@@ -350,6 +358,60 @@ describe('hot streak', () => {
 
     expect(session.awards.filter(kindOf('award-hot-streak'))).toHaveLength(1)
     expect(awardsOf(session.record).hot_streak).toBe(true)
+  })
+})
+
+describe('hot streak across a failed save', () => {
+  const scheduler = new FSRS(generatorParameters({ enable_fuzz: false }))
+  const cards = ids(S1_STREAK_TARGET).map((id) => ({ id, deck_id: 1, review: null }))
+  const content = new Map(cards.map((card) => [card.id, card]))
+  const FAILED_ID = 5
+
+  function gradeAndSettle(record, card, rating, saved) {
+    const graded = grade(record, scheduleGrade(card, scheduler, rating, NOW))
+    const settled = saved
+      ? saveConfirmed(graded.record, card.id)
+      : saveFailed(graded.record, card.id, 1)
+
+    return { record: settled.record, effects: [...graded.effects, ...settled.effects] }
+  }
+
+  function brokenRunThenRetry() {
+    const queue = cards.map((card) => card.id)
+    let record = seed({ session_id: 's1', deck_ids: [1], queue, sides: {} }).record
+    const awards = []
+    const answers = [
+      ...ids(4).map((id) => [id, Rating.Good, true]),
+      [FAILED_ID, Rating.Again, false],
+      ...ids(5, 6).map((id) => [id, Rating.Good, true]),
+      [FAILED_ID, Rating.Good, true]
+    ]
+
+    for (const [id, rating, saved] of answers) {
+      const step = gradeAndSettle(record, content.get(id), rating, saved)
+
+      record = step.record
+      awards.push(...step.effects.filter(isAwardEffect))
+    }
+
+    return { record, awards }
+  }
+
+  test('an Again whose save failed still breaks the run once the card is re-graded', () => {
+    const { record, awards } = brokenRunThenRetry()
+
+    expect(record.entries.every((existing) => existing.result.passed)).toBe(true)
+    expect(awards.filter(kindOf('award-hot-streak'))).toEqual([])
+    expect(awardsOf(record).hot_streak).toBe(false)
+  })
+
+  test('a refresh rebuilds the broken run from the persisted answers', () => {
+    const { record } = brokenRunThenRetry()
+    const input = restoreInputOf(snapshotOf(record), content, NOW)
+    const back = restore({ ...input, rolls: [] })
+
+    expect(back.effects.filter(kindOf('award-hot-streak'))).toEqual([])
+    expect(awardsOf(back.record).hot_streak).toBe(false)
   })
 })
 

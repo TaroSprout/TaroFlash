@@ -5,6 +5,7 @@ import {
   type PersistedSession
 } from '@/composables/study-session'
 import type {
+  Answer,
   FaceSide,
   RestoreInput,
   ReviewEntry,
@@ -23,7 +24,8 @@ export function snapshotOf(record: SessionRecord): PersistedSession {
     sides: record.sides,
     closed: record.closed,
     completed: isFinished(record),
-    awarded: record.awarded
+    awarded: record.awarded,
+    answers: record.answers
   }
 }
 
@@ -43,7 +45,8 @@ export function restoreInputOf(
     sides: restoredSides(snapshot.sides),
     closed: snapshot.closed,
     completed: snapshot.completed,
-    awarded: restoredAwards(snapshot.awarded)
+    awarded: restoredAwards(snapshot.awarded),
+    answers: restoredAnswers(snapshot.answers)
   }
 }
 
@@ -90,6 +93,20 @@ function restoredAwards(awarded: unknown): StudyAwards | undefined {
     return undefined
 
   return { pass_clips, close_calls: close_calls as number, hot_streak }
+}
+
+function restoredAnswers(answers: unknown): Answer[] | undefined {
+  if (!Array.isArray(answers) || !answers.every(isAnswer)) return undefined
+
+  return answers.map(({ card_id, passed }) => ({ card_id, passed }))
+}
+
+function isAnswer(value: unknown): value is Answer {
+  if (!value || typeof value !== 'object') return false
+
+  const { card_id, passed } = value as Record<string, unknown>
+
+  return Number.isInteger(card_id) && typeof passed === 'boolean'
 }
 
 function isFaceSide(value: unknown): value is FaceSide {

@@ -107,12 +107,12 @@ function isCloseCall(entry: ReviewEntry): boolean {
 
 function reachesHotStreak(record: SessionRecord): boolean {
   const target = hotStreakTarget(record.session_id)
-  let run = 0
+  let run = new Set<number>()
 
-  for (const entry of record.entries) {
-    run = entry.result.passed ? run + 1 : 0
+  for (const { card_id, passed } of record.answers) {
+    run = passed ? run.add(card_id) : new Set()
 
-    if (run >= target) return true
+    if (run.size >= target) return true
   }
 
   return false
