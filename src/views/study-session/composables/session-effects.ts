@@ -21,9 +21,10 @@ type SessionEffectsDeps = {
   dispatch: (step: SessionStep) => void
   record: () => SessionRecord | null
   award: (effect: AwardEffect) => void
+  announce: (effect: AwardEffect) => void
 }
 
-export function useSessionEffects({ dispatch, record, award }: SessionEffectsDeps) {
+export function useSessionEffects({ dispatch, record, award, announce }: SessionEffectsDeps) {
   const notice = useNoticeStore()
 
   const saver = useReviewSaver()
@@ -39,10 +40,15 @@ export function useSessionEffects({ dispatch, record, award }: SessionEffectsDep
       if (effect.kind === 'hold') hold()
       if (effect.kind === 'flush') flush()
       if (effect.kind === 'close') close()
-      if (isAwardEffect(effect)) award(effect)
+      if (isAwardEffect(effect)) reward(effect)
     }
 
     return saving
+  }
+
+  function reward(effect: AwardEffect) {
+    award(effect)
+    announce(effect)
   }
 
   function save(vars: SaveReviewVars): Promise<void> {
