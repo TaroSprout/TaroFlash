@@ -29,7 +29,7 @@ vi.mock('@/sfx/bus', async (importOriginal) => ({
   emitSfx: emitSfxMock
 }))
 
-const announcement = { key: 'close-call-1', kind: 'award-close-call', amount: 1, step: 0 }
+const announcement = { key: 'close-call-1', reward: 'study.close_call', amount: 1, step: 0 }
 
 function mountAnnouncement(props = {}) {
   return mount(AwardAnnouncement, {

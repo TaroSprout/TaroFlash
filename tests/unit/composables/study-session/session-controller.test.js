@@ -476,11 +476,27 @@ describe('session-controller', () => {
 
       expect(controller.session_earnings.value).toBeNull()
 
-      const earnings = { pass_clips: 2, close_calls: 1, hot_streaks: 0, balance: 10, settled: true }
+      const earnings = {
+        awards: { 'study.pass_clip': 2, 'study.close_call': 1, 'study.hot_streak': 0 },
+        balance: 10,
+        settled: true
+      }
       studyRewards.earnings.value = earnings
       await nextTick()
 
       expect(controller.session_earnings.value).toEqual(earnings)
+    })
+
+    test('payout_tally counts the correct, total, and new results', () => {
+      const { controller } = makeController()
+
+      results.value = [
+        { card_id: 1, passed: true, is_new: true, lapses: 0 },
+        { card_id: 2, passed: true, is_new: false, lapses: 0 },
+        { card_id: 3, passed: false, is_new: false, lapses: 0 }
+      ]
+
+      expect(controller.payout_tally.value).toEqual({ correct: 2, total: 3, new_count: 1 })
     })
 
     test('reads the session record live', () => {
@@ -506,7 +522,7 @@ describe('session-controller', () => {
 
       capturedEffectsDeps.current.announce(earned)
 
-      expect(injected.stage.announcement.value).toMatchObject({ kind: 'award-close-call' })
+      expect(injected.stage.announcement.value).toMatchObject({ reward: 'study.close_call' })
     })
 
     test('a restored award is never announced', () => {

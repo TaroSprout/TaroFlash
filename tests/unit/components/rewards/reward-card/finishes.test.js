@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { FINISHES, finishPatternStyle } from '@/components/reward-card/finishes'
+import { FINISHES, finishPatternStyle } from '@/components/rewards/reward-card/finishes'
 
 describe('FINISHES', () => {
   test('offers plain, foil and holo', () => {

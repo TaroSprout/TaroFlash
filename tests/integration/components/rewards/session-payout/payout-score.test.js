@@ -16,7 +16,7 @@ import {
   restScore,
   scoreCrossings
 } from '@/utils/animations/payout-score'
-import PayoutScore from '@/views/study-session/session-payout/payout-score.vue'
+import PayoutScore from '@/components/rewards/session-payout/payout-score.vue'
 
 vi.mock('vue-i18n', async (importOriginal) => {
   const { echoT } = await import('@tests/helpers/echo-t')

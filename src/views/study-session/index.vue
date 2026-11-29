@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import SessionStudying from './session-studying/index.vue'
-import SessionPayout from './session-payout/index.vue'
+import { SessionPayout } from '@/components/rewards'
 import SessionSummary from './session-summary/index.vue'
 import SessionSummaryCategory from './session-summary/category-page/index.vue'
 import SessionSettings from './session-settings/index.vue'
@@ -31,6 +31,7 @@ const {
   results,
   sessionDecks,
   session_earnings,
+  payout_tally,
   onMove,
   onDelete,
   flipEditingCard,
@@ -167,6 +168,7 @@ function onPaneEnterStart() {
           key="payout"
           class="pointer-events-auto absolute inset-0"
           :results="results"
+          :tally="payout_tally"
           :earnings="session_earnings"
           @open-stats="showStats"
           @close="exit"

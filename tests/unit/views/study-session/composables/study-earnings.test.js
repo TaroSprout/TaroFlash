@@ -102,7 +102,7 @@ describe('earnings never fall below what was paid', () => {
     const { store, rewards } = await passThenRegradeAgain()
 
     expect(store.active_card.value).toBeUndefined()
-    expect(rewards.earnings.value.pass_clips).toBe(1)
+    expect(rewards.earnings.value.awards['study.pass_clip']).toBe(1)
     expect(rewardStore.award).toHaveBeenCalledExactlyOnceWith(
       passClip,
       'session:s1:passes:5',
@@ -120,7 +120,7 @@ describe('earnings never fall below what was paid', () => {
     const input = restoreInputOf(snapshot, content, new Date())
     store.commit(restore({ ...input, rolls: input.entries.map(() => 0) }))
 
-    expect(rewards.earnings.value.pass_clips).toBe(1)
+    expect(rewards.earnings.value.awards['study.pass_clip']).toBe(1)
     expect(rewardStore.award.mock.calls.map(([, , , options]) => options)).toEqual([
       { recover: true }
     ])

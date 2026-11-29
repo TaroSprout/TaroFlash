@@ -13,14 +13,10 @@ import {
   riseStack
 } from '@/utils/animations/payout-awards'
 import { fillScore, morphScore, placeScore } from '@/utils/animations/payout-score'
-import SessionPayout from '@/views/study-session/session-payout/index.vue'
+import SessionPayout from '@/components/rewards/session-payout/index.vue'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 
 const { mockIsLive } = vi.hoisted(() => ({ mockIsLive: vi.fn(() => true) }))
-
-vi.mock('@/views/study-session/deck-resolution', () => ({
-  useDeckResolution: () => ({ thresholdFor: () => 24 })
-}))
 
 vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -59,13 +55,25 @@ function makeResult(overrides = {}) {
 
 const mountPayout = mountFactory(
   SessionPayout,
-  { results: [makeResult()], earnings: null },
+  {
+    results: [makeResult()],
+    tally: { correct: 1, total: 1, new_count: 0 },
+    earnings: null
+  },
   { global: { provide: { [dialogCardViewportKey]: { value: 'desktop' } } } }
 )
 
-const EARNINGS = { pass_clips: 2, close_calls: 2, hot_streaks: 1, balance: 50, settled: true }
-const NO_EARNINGS = { pass_clips: 0, close_calls: 0, hot_streaks: 0, balance: 50, settled: true }
-const ONE_KIND = { ...NO_EARNINGS, pass_clips: 2 }
+const EARNINGS = {
+  awards: { 'study.pass_clip': 2, 'study.close_call': 2, 'study.hot_streak': 1 },
+  balance: 50,
+  settled: true
+}
+const NO_EARNINGS = {
+  awards: { 'study.pass_clip': 0, 'study.close_call': 0, 'study.hot_streak': 0 },
+  balance: 50,
+  settled: true
+}
+const ONE_KIND = { ...NO_EARNINGS, awards: { ...NO_EARNINGS.awards, 'study.pass_clip': 2 } }
 
 let handles
 let revealMotion
@@ -91,7 +99,7 @@ function controlledHandle() {
 
 function awardKeys(wrapper) {
   return wrapper
-    .findAll('[data-testid^="session-payout__award-award-"]')
+    .findAll('[data-testid^="session-payout__award-study."]')
     .map((award) => award.attributes('data-testid').replace('session-payout__award-', ''))
 }
 
@@ -134,7 +142,8 @@ describe('SessionPayout (index.vue)', () => {
 
   test('renders the score section with its stats button', () => {
     const wrapper = mountPayout({
-      results: [makeResult({ card_id: 1 }), makeResult({ card_id: 2, passed: false })]
+      results: [makeResult({ card_id: 1 }), makeResult({ card_id: 2, passed: false })],
+      tally: { correct: 1, total: 2, new_count: 0 }
     })
 
     expect(wrapper.find('[data-testid="session-payout__score"]').exists()).toBe(true)
@@ -167,7 +176,7 @@ describe('SessionPayout (index.vue)', () => {
   test('shows one card per earned kind and the cash-out button when earnings are live', () => {
     const wrapper = mountPayout({ earnings: EARNINGS })
 
-    expect(awardKeys(wrapper)).toEqual(['award-pass-clip', 'award-close-call', 'award-hot-streak'])
+    expect(awardKeys(wrapper)).toEqual(['study.pass_clip', 'study.close_call', 'study.hot_streak'])
     expect(wrapper.find('[data-testid="session-payout__award-base"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="session-payout__cash-out"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="session-payout__close"]').exists()).toBe(false)
@@ -196,9 +205,14 @@ describe('SessionPayout (index.vue)', () => {
   })
 
   test('shows only the card for the one kind earned, with its count', () => {
-    const wrapper = mountPayout({ earnings: { ...NO_EARNINGS, close_calls: 3 } })
+    const wrapper = mountPayout({
+      earnings: {
+        ...NO_EARNINGS,
+        awards: { ...NO_EARNINGS.awards, 'study.close_call': 3 }
+      }
+    })
 
-    expect(awardKeys(wrapper)).toEqual(['award-close-call'])
+    expect(awardKeys(wrapper)).toEqual(['study.close_call'])
     expect(testidEl(wrapper, 'session-payout__award-card').attributes('aria-label')).toBe(
       'Close Call'
     )
@@ -206,9 +220,14 @@ describe('SessionPayout (index.vue)', () => {
   })
 
   test('shows no card for a kind that was not earned', () => {
-    const wrapper = mountPayout({ earnings: { ...EARNINGS, close_calls: 0 } })
+    const wrapper = mountPayout({
+      earnings: {
+        ...EARNINGS,
+        awards: { ...EARNINGS.awards, 'study.close_call': 0 }
+      }
+    })
 
-    expect(awardKeys(wrapper)).toEqual(['award-pass-clip', 'award-hot-streak'])
+    expect(awardKeys(wrapper)).toEqual(['study.pass_clip', 'study.hot_streak'])
   })
 
   test('shows no awards and a close button when earnings is null', () => {

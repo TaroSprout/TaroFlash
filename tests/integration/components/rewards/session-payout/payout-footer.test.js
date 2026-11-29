@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mountFactory } from '@tests/helpers/mount'
-import PayoutFooter from '@/views/study-session/session-payout/payout-footer.vue'
+import PayoutFooter from '@/components/rewards/session-payout/payout-footer.vue'
 import { hideFooter } from '@/utils/animations/payout-awards'
 
 vi.mock('@/utils/animations/payout-awards', () => ({
