@@ -22,8 +22,7 @@ import {
   lifecycleOf,
   nextId,
   recordOf,
-  resultsOf,
-  reviewedCount
+  resultsOf
 } from '../session-progress'
 
 type SessionPortsDeps = {
@@ -59,7 +58,6 @@ export function useStudySession() {
     return cards.value.find((card) => card.id === next_id)
   })
   const results = computed(() => (record.value ? resultsOf(record.value) : []))
-  const reviewed_count = computed(() => (record.value ? reviewedCount(record.value) : 0))
   const current_index = computed(() => (record.value ? currentIndex(record.value) : 0))
 
   function connect(deck_ids: number[], ports: SessionPorts): SessionDispatch {
@@ -90,7 +88,6 @@ export function useStudySession() {
     active_card,
     next_card,
     results,
-    reviewed_count,
     current_index,
     connect
   }

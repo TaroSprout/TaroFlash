@@ -11,7 +11,7 @@ import {
   type Transition
 } from './session-record'
 import { grade, saveConfirmed, saveFailed, type ScheduledGrade } from './session-grading'
-import { recordOf } from './session-progress'
+import { recordOf, reviewedCount } from './session-progress'
 import { snapshotOf, type PersistedSession } from './session-snapshot'
 import {
   load,
@@ -56,6 +56,7 @@ export type SessionEvent =
   | { type: 'started' }
   | { type: 'graded'; scheduled: ScheduledGrade }
   | { type: 'stopped' }
+  | { type: 'left' }
   | {
       type: 'save-settled'
       card_id: number
@@ -97,6 +98,7 @@ export function reduce(state: StudySession, event: SessionEvent): SessionTransit
 function route(state: StudySession, event: SessionEvent): SessionTransition {
   if (state.status === 'released') return unchanged(state)
   if (event.type === 'exited') return release()
+  if (event.type === 'left') return leave(state)
   if (event.type === 'opened') return open(state, event.deck_ids, event.stored)
   if (event.type === 'retried') return retry(state)
   if (event.type === 'started') return stepLive(state, start)
@@ -138,6 +140,15 @@ function settleSave(record: SessionRecord, { card_id, outcome, roll }: SaveSettl
   if (outcome === 'saved') return saveConfirmed(record, card_id)
 
   return saveFailed(record, card_id, roll)
+}
+
+function leave(state: StudySession): SessionTransition {
+  const record = recordOf(state)
+
+  if (record?.phase === 'ending') return unchanged(state)
+  if (record?.phase === 'studying' && reviewedCount(record) > 0) return stepLive(state, stop)
+
+  return release()
 }
 
 function liveSession({ live, cards, decks }: LiveSeed): SessionTransition {

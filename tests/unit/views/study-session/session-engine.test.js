@@ -300,13 +300,25 @@ describe('grading', () => {
   })
 })
 
-describe('stop', () => {
+describe('exit', () => {
+  test('releases, clears the snapshot, and leaves through the host', async () => {
+    const { engine, ports } = await openedEngine()
+
+    engine.dispatch({ type: 'exit' })
+
+    expect(engine.getState().status).toBe('released')
+    expect(ports.storage.clear).toHaveBeenCalledOnce()
+    expect(ports.host.exit).toHaveBeenCalledOnce()
+  })
+})
+
+describe('leave', () => {
   test('with a save in flight holds, then lands on the summary once the hold expires', async () => {
     const { engine, ports, timers } = await studyingEngine()
     ports.api.saveReview.mockReturnValue(new Promise(() => {}))
     engine.dispatch({ type: 'grade', rating: Rating.Good })
 
-    engine.dispatch({ type: 'stop' })
+    engine.dispatch({ type: 'leave' })
 
     expect(recordOf(engine).phase).toBe('ending')
     expect(timers.map((timer) => timer.ms)).toEqual([SUMMARY_HOLD_MS])
@@ -316,36 +328,39 @@ describe('stop', () => {
     expect(recordOf(engine).phase).toBe('summary')
   })
 
-  test('with nothing in flight flushes the decks and closes the session', async () => {
+  test('after a saved grade flushes the decks and closes the session', async () => {
     const { engine, ports } = await studyingEngine()
-
-    engine.dispatch({ type: 'stop' })
+    engine.dispatch({ type: 'grade', rating: Rating.Good })
     await flushPromises()
 
+    engine.dispatch({ type: 'leave' })
+    await flushPromises()
+
+    expect(recordOf(engine).phase).toBe('summary')
     expect(ports.api.flushDeckReviews).toHaveBeenCalledExactlyOnceWith([1])
     expect(ports.api.closeSession).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
     expect(recordOf(engine).closed).toBe(true)
+    expect(ports.host.exit).not.toHaveBeenCalled()
   })
 
   test('a failed close leaves the record unclosed', async () => {
     const { engine, ports } = await studyingEngine()
     ports.api.closeSession.mockRejectedValueOnce(new Error('offline'))
+    engine.dispatch({ type: 'grade', rating: Rating.Good })
+    await flushPromises()
 
-    engine.dispatch({ type: 'stop' })
+    engine.dispatch({ type: 'leave' })
     await flushPromises()
 
     expect(recordOf(engine).closed).toBe(false)
   })
-})
 
-describe('exit', () => {
-  test('releases, clears the snapshot, and leaves through the host', async () => {
-    const { engine, ports } = await openedEngine()
+  test('with nothing graded releases the session', async () => {
+    const { engine, ports } = await studyingEngine()
 
-    engine.dispatch({ type: 'exit' })
+    engine.dispatch({ type: 'leave' })
 
     expect(engine.getState().status).toBe('released')
-    expect(ports.storage.clear).toHaveBeenCalledOnce()
     expect(ports.host.exit).toHaveBeenCalledOnce()
   })
 })
@@ -431,7 +446,7 @@ describe('dispose', () => {
     const { engine, ports, timers } = await studyingEngine()
     ports.api.saveReview.mockReturnValue(new Promise(() => {}))
     engine.dispatch({ type: 'grade', rating: Rating.Good })
-    engine.dispatch({ type: 'stop' })
+    engine.dispatch({ type: 'leave' })
 
     engine.dispose()
 

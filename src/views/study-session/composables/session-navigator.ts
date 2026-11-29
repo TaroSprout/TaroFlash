@@ -37,8 +37,7 @@ import type { SummaryCategory } from '../session-summary/aggregate'
 type SessionNavigatorDeps = {
   state: MaybeRefOrGetter<SessionState>
   active_card_id: MaybeRefOrGetter<number | undefined>
-  reviewed_count: MaybeRefOrGetter<number>
-  stop: () => void
+  leave: () => void
   exit: () => void
 }
 
@@ -68,7 +67,7 @@ export function useSessionNavigator(deps: SessionNavigatorDeps) {
     const step = stepFrom(position.value)
 
     if (!step) return
-    if ('leave' in step) return leave()
+    if ('leave' in step) return deps.leave()
     if ('exit' in step) return deps.exit()
     if ('view' in step) {
       view.value = step.view
@@ -82,13 +81,6 @@ export function useSessionNavigator(deps: SessionNavigatorDeps) {
     const active_card_id = toValue(deps.active_card_id)
 
     go((at) => editFrom(at, active_card_id))
-  }
-
-  function leave() {
-    const mid_study = position.value.phase === 'study' && position.value.stage === 'studying'
-
-    if (mid_study && toValue(deps.reviewed_count) > 0) deps.stop()
-    else deps.exit()
   }
 
   return {
@@ -109,7 +101,7 @@ export function useSessionNavigator(deps: SessionNavigatorDeps) {
     startSummaryEdit: (card_id: number) => go((at) => summaryEditFrom(at, card_id)),
     back: () => go(backFrom),
     dismiss: () => go(dismissFrom),
-    leave
+    leave: deps.leave
   }
 }
 

@@ -12,32 +12,21 @@ import { useInjectedCardStage } from '@/views/study-session/composables/card-sta
 // sub-composable already has its own dedicated unit test, so here they're
 // faked out entirely — this suite exercises only the orchestration contract.
 
-const {
-  record,
-  state,
-  is_ending,
-  results,
-  reviewed_count,
-  is_cover,
-  active_id,
-  active_card,
-  next_card,
-  cards
-} = await vi.hoisted(async () => {
-  const { ref } = await import('vue')
-  return {
-    record: ref(null),
-    state: ref('studying'),
-    is_ending: ref(false),
-    results: ref([]),
-    reviewed_count: ref(0),
-    is_cover: ref(false),
-    active_id: ref(null),
-    active_card: ref({ id: 1, deck_id: 1 }),
-    next_card: ref(undefined),
-    cards: ref([])
-  }
-})
+const { record, state, is_ending, results, is_cover, active_id, active_card, next_card, cards } =
+  await vi.hoisted(async () => {
+    const { ref } = await import('vue')
+    return {
+      record: ref(null),
+      state: ref('studying'),
+      is_ending: ref(false),
+      results: ref([]),
+      is_cover: ref(false),
+      active_id: ref(null),
+      active_card: ref({ id: 1, deck_id: 1 }),
+      next_card: ref(undefined),
+      cards: ref([])
+    }
+  })
 
 const { mockDispatch, mockAwaitFlip } = vi.hoisted(() => ({
   mockDispatch: vi.fn(),
@@ -87,7 +76,6 @@ vi.mock('@/views/study-session/composables/use-study-session', () => ({
     active_card,
     next_card,
     results,
-    reviewed_count,
     current_index: ref(0),
     decks: ref([]),
     loading: ref(false),
@@ -332,7 +320,6 @@ describe('session-controller', () => {
     state.value = 'studying'
     is_ending.value = false
     results.value = []
-    reviewed_count.value = 0
     is_cover.value = false
     active_id.value = null
     active_card.value = { id: 1, deck_id: 1 }
@@ -404,48 +391,18 @@ describe('session-controller', () => {
   })
 
   describe('back while studying', () => {
-    test('calls onClosed (does not transition to summary) on the cover', () => {
-      state.value = 'cover'
-      reviewed_count.value = 5
-      const { controller, onClosed } = makeController()
+    test.each(['cover', 'studying', 'summary'])(
+      'hands the leave to the engine from %s',
+      (stage) => {
+        state.value = stage
+        const { controller, onClosed } = makeController()
 
-      controller.navigator.back()
+        controller.navigator.back()
 
-      expect(onClosed).toHaveBeenCalledOnce()
-      expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'stop' })
-      expect(state.value).toBe('cover')
-    })
-
-    test('calls onClosed when reviewed_count is 0, even while studying', () => {
-      reviewed_count.value = 0
-      const { controller, onClosed } = makeController()
-
-      controller.navigator.back()
-
-      expect(onClosed).toHaveBeenCalledOnce()
-      expect(state.value).toBe('studying')
-    })
-
-    test('stops the engine (not onClosed) while studying with reviewed_count > 0', () => {
-      reviewed_count.value = 2
-      const { controller, onClosed } = makeController()
-
-      controller.navigator.back()
-
-      expect(onClosed).not.toHaveBeenCalled()
-      expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'stop' })
-    })
-
-    test('calls onClosed from the summary payout', () => {
-      state.value = 'summary'
-      reviewed_count.value = 3
-      const { controller, onClosed } = makeController()
-
-      controller.navigator.back()
-
-      expect(onClosed).toHaveBeenCalledOnce()
-      expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'stop' })
-    })
+        expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'leave' })
+        expect(onClosed).not.toHaveBeenCalled()
+      }
+    )
   })
 
   describe('study rewards', () => {

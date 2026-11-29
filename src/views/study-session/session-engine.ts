@@ -4,12 +4,7 @@ import { scheduleGrade } from './session-grading'
 import { activeCardOf } from './session-progress'
 import { draftQueue, indexDecks } from './deck-index'
 import { UNOPENED } from './session-boot'
-import {
-  reduce,
-  type SessionEvent,
-  type StudyEffect,
-  type StudySession
-} from './study-session'
+import { reduce, type SessionEvent, type StudyEffect, type StudySession } from './study-session'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SessionBootstrap, SessionPorts } from './session-ports'
 
@@ -18,7 +13,7 @@ export type SessionCommand =
   | { type: 'retry' }
   | { type: 'start' }
   | { type: 'grade'; rating: Grade }
-  | { type: 'stop' }
+  | { type: 'leave' }
   | { type: 'exit' }
   | { type: 'card-edited'; card_id: number; values: Partial<Card> }
   | { type: 'card-removed'; card_id: number }
@@ -72,7 +67,7 @@ export function createStudySession(
     if (command.type === 'open') return { type: 'opened', deck_ids, stored: ports.storage.read() }
     if (command.type === 'retry') return { type: 'retried' }
     if (command.type === 'start') return { type: 'started' }
-    if (command.type === 'stop') return { type: 'stopped' }
+    if (command.type === 'leave') return { type: 'left' }
     if (command.type === 'exit') return { type: 'exited' }
     if (command.type === 'grade') return gradedEvent(current, command.rating, ports.clock)
 

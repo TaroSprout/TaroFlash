@@ -23,6 +23,7 @@ paths:
   separate state.
 - **End a session only through a record transition** — `stop`, or the finish its own transitions
   reach — never by writing `phase` from outside one.
+- Decide stop vs. exit on leave in `reduce` (`left`), never at the call site.
 - Never `watch` the lifecycle for the transition into `summary`.
 - **React to a transition only through the effects `reduce` returns, run by the engine
   (`session-engine.ts`) through `SessionPorts` (`session-ports.ts`)** — a fetch, a persist, a flush,

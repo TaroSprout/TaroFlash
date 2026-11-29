@@ -132,6 +132,51 @@ describe('stopped', () => {
   })
 })
 
+describe('left', () => {
+  function graded(phase) {
+    const before = live([1, 2], undefined, phase)
+
+    return { ...before, record: { ...before.record, entries: [entry(1)] } }
+  }
+
+  test('stops a studying session with a review counted', () => {
+    const { state, effects } = reduce(graded('studying'), { type: 'left' })
+
+    expect(state.record.phase).toBe('summary')
+    expect(effects).toEqual(ended(state))
+  })
+
+  test('releases a studying session with nothing reviewed', () => {
+    const { state, effects } = reduce(live([1, 2]), { type: 'left' })
+
+    expect(state).toEqual({ status: 'released' })
+    expect(effects).toEqual([{ kind: 'clear-snapshot' }, { kind: 'exit' }])
+  })
+
+  test('releases a session on its cover, even with a review counted', () => {
+    const { state, effects } = reduce(graded('cover'), { type: 'left' })
+
+    expect(state).toEqual({ status: 'released' })
+    expect(effects).toEqual([{ kind: 'clear-snapshot' }, { kind: 'exit' }])
+  })
+
+  test('changes nothing while the session is ending', () => {
+    const before = graded('ending')
+
+    const { state, effects } = reduce(before, { type: 'left' })
+
+    expect(state).toBe(before)
+    expect(effects).toEqual([])
+  })
+
+  test('releases a session on its summary', () => {
+    const { state, effects } = reduce(graded('summary'), { type: 'left' })
+
+    expect(state).toEqual({ status: 'released' })
+    expect(effects).toEqual([{ kind: 'clear-snapshot' }, { kind: 'exit' }])
+  })
+})
+
 describe('card-edited', () => {
   test('patches the edited card and leaves the record alone', () => {
     const before = live([1, 2])

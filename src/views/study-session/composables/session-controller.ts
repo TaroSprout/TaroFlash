@@ -77,8 +77,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const nav = useSessionNavigator({
     state: view.state,
     active_card_id: () => view.active_card.value?.id,
-    reviewed_count: view.reviewed_count,
-    stop: () => dispatch({ type: 'stop' }),
+    leave: () => dispatch({ type: 'leave' }),
     exit
   })
 

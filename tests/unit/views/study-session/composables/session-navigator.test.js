@@ -6,8 +6,7 @@ function makeNavigator(overrides = {}) {
   const deps = {
     state: ref('studying'),
     active_card_id: ref(1),
-    reviewed_count: ref(0),
-    stop: vi.fn(),
+    leave: vi.fn(),
     exit: vi.fn(),
     ...overrides
   }
@@ -34,49 +33,39 @@ describe('useSessionNavigator / starting position', () => {
 })
 
 describe('useSessionNavigator / leave', () => {
-  test.each(['loading', 'cover'])('exits from %s, even with reviews counted', (stage) => {
-    const { deps, nav } = makeNavigator({ state: ref(stage), reviewed_count: ref(3) })
+  test.each(['loading', 'cover', 'studying'])('leave hands off to the session from %s', (stage) => {
+    const { deps, nav } = makeNavigator({ state: ref(stage) })
 
     nav.leave()
 
-    expect(deps.exit).toHaveBeenCalledOnce()
-    expect(deps.stop).not.toHaveBeenCalled()
-  })
-
-  test('exits while studying with nothing reviewed', () => {
-    const { deps, nav } = makeNavigator()
-
-    nav.leave()
-
-    expect(deps.exit).toHaveBeenCalledOnce()
-    expect(deps.stop).not.toHaveBeenCalled()
-  })
-
-  test('stops while studying with a review counted', () => {
-    const { deps, nav } = makeNavigator({ reviewed_count: ref(1) })
-
-    nav.leave()
-
-    expect(deps.stop).toHaveBeenCalledOnce()
+    expect(deps.leave).toHaveBeenCalledOnce()
     expect(deps.exit).not.toHaveBeenCalled()
   })
 
-  test('stops while editing mid-study', () => {
-    const { deps, nav } = makeNavigator({ reviewed_count: ref(1) })
+  test('back from the bare study stage leaves', () => {
+    const { deps, nav } = makeNavigator()
+
+    nav.back()
+
+    expect(deps.leave).toHaveBeenCalledOnce()
+  })
+
+  test('back from the editor mid-study leaves', () => {
+    const { deps, nav } = makeNavigator()
     nav.startEdit()
 
     nav.back()
 
-    expect(deps.stop).toHaveBeenCalledOnce()
+    expect(deps.leave).toHaveBeenCalledOnce()
   })
 
-  test('exits from the summary', () => {
-    const { deps, nav } = inSummary({ reviewed_count: ref(4) })
+  test('back from the summary payout leaves', () => {
+    const { deps, nav } = inSummary()
 
-    nav.leave()
+    nav.back()
 
-    expect(deps.exit).toHaveBeenCalledOnce()
-    expect(deps.stop).not.toHaveBeenCalled()
+    expect(deps.leave).toHaveBeenCalledOnce()
+    expect(deps.exit).not.toHaveBeenCalled()
   })
 })
 
@@ -101,13 +90,13 @@ describe('useSessionNavigator / back and dismiss', () => {
   })
 
   test('dismiss from settings mid-study returns to studying', () => {
-    const { deps, nav } = makeNavigator({ reviewed_count: ref(1) })
+    const { deps, nav } = makeNavigator()
     nav.openSettings()
 
     nav.dismiss()
 
     expect(nav.position.value.overlay).toBeNull()
-    expect(deps.stop).not.toHaveBeenCalled()
+    expect(deps.leave).not.toHaveBeenCalled()
   })
 
   test('back from selecting goes straight to the stats', () => {
