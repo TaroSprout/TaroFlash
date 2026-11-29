@@ -15,6 +15,9 @@ const {
   rating_times,
   display_side,
   next_card,
+  preview_card,
+  handoff,
+  announcement,
   next_card_side,
   preview_style,
   show_all_ratings,
@@ -30,6 +33,9 @@ const {
     rating_times: ref({ bare: {}, label: {} }),
     display_side: ref('front'),
     next_card: ref(undefined),
+    preview_card: ref(undefined),
+    handoff: ref(false),
+    announcement: ref(null),
     next_card_side: ref('cover'),
     preview_style: ref({}),
     show_all_ratings: ref(false),
@@ -45,8 +51,12 @@ const {
   mockOnCardReviewed,
   mockOnDragProgress,
   mockOnNextCardFlipped,
+  mockOnAnnouncementDone,
+  mockSettleFlip,
   mockOnEditUpdate
 } = vi.hoisted(() => ({
+  mockOnAnnouncementDone: vi.fn(),
+  mockSettleFlip: vi.fn(),
   mockStartSession: vi.fn(),
   mockFlipCurrentCard: vi.fn(),
   mockOnCardReviewed: vi.fn(),
@@ -70,8 +80,13 @@ vi.mock('@/views/study-session/composables/session-study', () => ({
     rating_times,
     display_side,
     next_card,
+    preview_card,
+    handoff,
+    announcement,
     next_card_side,
     preview_style,
+    onAnnouncementDone: mockOnAnnouncementDone,
+    settleFlip: mockSettleFlip,
     startSession: mockStartSession,
     flipCurrentCard: mockFlipCurrentCard,
     onCardReviewed: mockOnCardReviewed,
@@ -164,6 +179,17 @@ const CardStub = defineComponent({
   setup: () => slotStub('card-stub')
 })
 
+const AwardAnnouncementStub = defineComponent({
+  name: 'AwardAnnouncement',
+  props: ['announcement', 'cover'],
+  emits: ['exit-start', 'done'],
+  setup: (_props, { emit }) =>
+    slotStub('award-announcement-stub', () => [
+      h('button', { 'data-testid': 'award-exit', onClick: () => emit('exit-start', 0.25) }),
+      h('button', { 'data-testid': 'award-done', onClick: () => emit('done') })
+    ])
+})
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function makeCard(id = 1) {
@@ -177,6 +203,9 @@ function mountCardStage(overrides = {}) {
   rating_times.value = overrides.rating_times ?? { bare: {}, label: {} }
   display_side.value = overrides.display_side ?? 'front'
   next_card.value = 'next_card' in overrides ? overrides.next_card : undefined
+  preview_card.value = 'preview_card' in overrides ? overrides.preview_card : next_card.value
+  handoff.value = overrides.handoff ?? false
+  announcement.value = overrides.announcement ?? null
   next_card_side.value = overrides.next_card_side ?? 'cover'
   show_all_ratings.value = overrides.show_all_ratings ?? false
   show_card_preview.value = overrides.show_card_preview ?? true
@@ -193,6 +222,7 @@ function mountCardStage(overrides = {}) {
         StudyCard: StudyCardStub,
         StudyCardEdit: StudyCardEditStub,
         Card: CardStub,
+        AwardAnnouncement: AwardAnnouncementStub,
         transition: false
       },
       provide: {
@@ -214,6 +244,8 @@ describe('CardStage', () => {
     mockOnCardReviewed.mockClear()
     mockOnDragProgress.mockClear()
     mockOnNextCardFlipped.mockClear()
+    mockOnAnnouncementDone.mockClear()
+    mockSettleFlip.mockClear()
     mockOnEditUpdate.mockClear()
     mockCycleCoverCard.mockClear()
     mockResetCoverCard.mockClear()
@@ -372,6 +404,85 @@ describe('CardStage', () => {
     wrapper.findComponent(CardStub).vm.$emit('flip-complete')
 
     expect(mockOnNextCardFlipped).toHaveBeenCalledOnce()
+  })
+
+  test('settles a pending preview flip when the stage unmounts', () => {
+    const wrapper = mountCardStage({ active_card: makeCard(2), preview_card: makeCard(2) })
+
+    wrapper.unmount()
+
+    expect(mockSettleFlip).toHaveBeenCalledOnce()
+  })
+
+  test('the preview shows the handoff card rather than the next card', () => {
+    const wrapper = mountCardStage({
+      active_card: makeCard(2),
+      next_card: makeCard(3),
+      preview_card: makeCard(2),
+      handoff: true
+    })
+
+    expect(wrapper.find('[data-testid="card-stub"]').attributes('id')).toBe('2')
+  })
+
+  test('hides the study-card during a handoff', () => {
+    const wrapper = mountCardStage({
+      active_card: makeCard(2),
+      preview_card: makeCard(2),
+      handoff: true
+    })
+
+    expect(wrapper.find('[data-testid="study-card-stub"]').exists()).toBe(false)
+  })
+
+  test('renders no announcement when none is current', () => {
+    const wrapper = mountCardStage({ active_card: makeCard(1) })
+
+    expect(wrapper.findComponent(AwardAnnouncementStub).exists()).toBe(false)
+  })
+
+  test('renders the current announcement after the preview, on the preview cover', () => {
+    const current = { key: 'close-call-1', kind: 'award-close-call' }
+    const wrapper = mountCardStage({
+      active_card: makeCard(2),
+      preview_card: makeCard(2),
+      handoff: true,
+      announcement: current
+    })
+
+    const stage = wrapper.find('[data-testid="study-card__container"]').element
+    const order = [...stage.children].map((el) => el.dataset.testid)
+    const stub = wrapper.findComponent(AwardAnnouncementStub)
+
+    expect(order.indexOf('study-card__announcement')).toBeGreaterThan(
+      order.indexOf('study-card__preview')
+    )
+    expect(stub.props('announcement')).toEqual(current)
+    expect(stub.props('cover')).toEqual({})
+  })
+
+  test('an announcement exit drives the preview in over its duration', async () => {
+    const wrapper = mountCardStage({
+      active_card: makeCard(2),
+      preview_card: makeCard(2),
+      handoff: true,
+      announcement: { key: 'close-call-1', kind: 'award-close-call' }
+    })
+
+    await wrapper.find('[data-testid="award-exit"]').trigger('click')
+
+    expect(mockOnDragProgress).toHaveBeenCalledWith(1, 0.25)
+  })
+
+  test('an announcement done settles it', async () => {
+    const wrapper = mountCardStage({
+      active_card: makeCard(2),
+      announcement: { key: 'close-call-1', kind: 'award-close-call' }
+    })
+
+    await wrapper.find('[data-testid="award-done"]').trigger('click')
+
+    expect(mockOnAnnouncementDone).toHaveBeenCalledOnce()
   })
 
   // ── edit-update forwarding ─────────────────────────────────────────────────

@@ -57,7 +57,8 @@ function makeSession({ orderCards = (cards) => cards } = {}) {
   const runner = useSessionEffects({
     dispatch: store.dispatch,
     record: () => store.record.value,
-    award
+    award,
+    announce: vi.fn()
   })
   const persistence = useSessionPersistence({
     deck_ids: IDENTITY.deck_ids,

@@ -5,7 +5,6 @@
   "tests/browser/views/deck/card-editor/list.test.js": 1,
   "tests/helpers/scroll-settle.js": 1,
   "tests/unit/composables/card-editor/card-list-controller.test.js": 1,
-  "tests/unit/composables/study-session/card-preview.test.js": 3,
   "tests/unit/composables/study-session/session-cards.test.js": 14,
   "tests/unit/platform/refresh.test.js": 1,
   "tests/unit/sfx/lifecycle.test.js": 1

@@ -10,11 +10,18 @@ const { mockAwaitFlip } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/views/study-session/composables/card-preview', () => ({
-  useCardPreview: () => ({
+  useCardPreview: () => ({ preview_style: ref({}), onDragProgress: vi.fn() })
+}))
+
+vi.mock('@/views/study-session/composables/card-handoff', () => ({
+  useCardHandoff: () => ({
     next_card_side: ref('cover'),
-    preview_style: ref({}),
-    onDragProgress: vi.fn(),
     onNextCardFlipped: vi.fn(),
+    preview_card: ref(undefined),
+    handoff: ref(false),
+    settleFlip: vi.fn(),
+    startHandoff: vi.fn(),
+    endHandoff: vi.fn(),
     awaitFlip: mockAwaitFlip
   })
 }))
@@ -106,7 +113,8 @@ vi.mock('@/api/reviews', () => ({
 vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
   useStudyRewards: () => ({
     award: vi.fn(),
-    earnings: ref(null)
+    earnings: ref(null),
+    isRewarding: () => false
   })
 }))
 

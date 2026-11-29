@@ -5,7 +5,7 @@ import { withSetup } from '@tests/helpers/mount-composable'
 import { useSessionRecordStore } from '@/views/study-session/composables/session-record-store'
 import { useSessionEffects } from '@/views/study-session/composables/session-effects'
 import { useActiveCardStudy } from '@/views/study-session/composables/active-card-study'
-import { useCardPreview } from '@/views/study-session/composables/card-preview'
+import { useCardHandoff } from '@/views/study-session/composables/card-handoff'
 import { drop, seed } from '@/views/study-session/session-record'
 
 const { saveMock } = vi.hoisted(() => ({ saveMock: vi.fn() }))
@@ -46,14 +46,16 @@ function makeSession(ids) {
     const runner = useSessionEffects({
       dispatch: store.dispatch,
       record: () => store.record.value,
-      award: vi.fn()
+      award: vi.fn(),
+      announce: vi.fn()
     })
-    const preview = useCardPreview(store.next_card)
+    const preview = useCardHandoff({ next_card: store.next_card, active_card: store.active_card })
     const study = useActiveCardStudy({
       store,
       content: () => content,
       resolution: { schedulerFor: () => SCHEDULER, startingSideFor: () => 'front' },
-      awaitFlip: preview.awaitFlip
+      handoff: preview,
+      drained: () => Promise.resolve()
     })
 
     return { store, preview, study }
@@ -107,7 +109,7 @@ afterEach(() => {
 })
 
 describe('the next card changes while its intro flip is pending', () => {
-  test('a failed save re-served right after the active card still lets the grade run', async () => {
+  test('a failed save re-served mid-flip queues behind the incoming card, leaving its flip alone', async () => {
     const first_save = deferredSave()
     saveMock.mockReturnValueOnce(first_save.pending)
     vi.spyOn(Math, 'random').mockReturnValue(0)
@@ -120,12 +122,18 @@ describe('the next card changes while its intro flip is pending', () => {
     first_save.settle('failed')
     await flushPromises()
 
-    expect(reviewing.settled).toBe(true)
     expect(entryFor(session.store, 2)).toBeDefined()
-    expect(session.store.active_card.value?.id).toBe(1)
+    expect(session.store.active_card.value?.id).toBe(3)
+    expect(session.store.next_card.value?.id).toBe(1)
+    expect(reviewing.settled).toBe(false)
+
+    session.preview.onNextCardFlipped()
+    await flushPromises()
+
+    expect(reviewing.settled).toBe(true)
   })
 
-  test('dropping the next card mid-flip still grades the active card', async () => {
+  test('dropping the incoming card mid-flip keeps the grade already made', async () => {
     const session = makeSession([1, 2, 3])
     const reviewing = rateWithoutFlip(session)
     await flushPromises()
@@ -137,16 +145,16 @@ describe('the next card changes while its intro flip is pending', () => {
     expect(entryFor(session.store, 1)).toBeDefined()
   })
 
-  test('dropping the active card mid-flip settles without grading its successor', async () => {
+  test('dropping the incoming card mid-flip settles without grading its successor', async () => {
     const session = makeSession([1, 2, 3])
     const reviewing = rateWithoutFlip(session)
     await flushPromises()
 
-    session.store.dispatch((record) => drop(record, 1))
+    session.store.dispatch((record) => drop(record, 2))
     await flushPromises()
 
     expect(reviewing.settled).toBe(true)
-    expect(session.store.active_card.value?.id).toBe(2)
-    expect(entryFor(session.store, 2)).toBeUndefined()
+    expect(session.store.active_card.value?.id).toBe(3)
+    expect(entryFor(session.store, 3)).toBeUndefined()
   })
 })

@@ -1,3 +1,7 @@
+<script lang="ts">
+export type { RewardFinish } from './finishes'
+</script>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import RewardCardPanel from './panel.vue'

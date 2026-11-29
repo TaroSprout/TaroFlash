@@ -50,7 +50,7 @@ export function useStudyRewards({ record }: StudyRewardsOptions) {
   function award(effect: AwardEffect): void {
     const current = record()
 
-    if (!current || !isLive('session_rewards', false)) return
+    if (!current || !isRewarding()) return
 
     const [reward, ...moment] = momentOf(effect)
     const id = occasion('session', current.session_id, ...moment)
@@ -58,7 +58,11 @@ export function useStudyRewards({ record }: StudyRewardsOptions) {
     rewards.award(reward, id, reward.amount, { recover: effect.recover })
   }
 
-  return { earnings, award }
+  function isRewarding(): boolean {
+    return isLive('session_rewards', false)
+  }
+
+  return { earnings, award, isRewarding }
 }
 
 function momentOf(effect: AwardEffect): AwardMoment {

@@ -141,12 +141,26 @@ vi.mock('@/views/study-session/deck-resolution', () => ({
   provideDeckResolution: vi.fn()
 }))
 
+const { capturedPreviewOptions } = vi.hoisted(() => ({
+  capturedPreviewOptions: { current: null }
+}))
+
 vi.mock('@/views/study-session/composables/card-preview', () => ({
-  useCardPreview: () => ({
+  useCardPreview: (options) => {
+    capturedPreviewOptions.current = options
+    return { preview_style: ref({}), onDragProgress: vi.fn() }
+  }
+}))
+
+vi.mock('@/views/study-session/composables/card-handoff', () => ({
+  useCardHandoff: () => ({
     next_card_side: ref('front'),
-    preview_style: ref({}),
-    onDragProgress: vi.fn(),
+    preview_card: ref(undefined),
+    handoff: ref(false),
     onNextCardFlipped: vi.fn(),
+    settleFlip: vi.fn(),
+    startHandoff: vi.fn(),
+    endHandoff: vi.fn(),
     awaitFlip: mockAwaitFlip
   })
 }))
@@ -273,6 +287,7 @@ const studyRewards = await vi.hoisted(async () => {
   return {
     award: vi.fn(),
     earnings: ref(null),
+    isRewarding: vi.fn(() => true),
     options: { current: null }
   }
 })
@@ -282,7 +297,8 @@ vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
     studyRewards.options.current = options
     return {
       award: studyRewards.award,
-      earnings: studyRewards.earnings
+      earnings: studyRewards.earnings,
+      isRewarding: studyRewards.isRewarding
     }
   }
 }))
@@ -465,6 +481,70 @@ describe('session-controller', () => {
       makeController()
 
       expect(capturedEffectsDeps.current.award).toBe(studyRewards.award)
+    })
+  })
+
+  describe('award announcements', () => {
+    const earned = { kind: 'award-close-call', ordinal: 1, recover: false }
+
+    test('an earned award becomes the current announcement', () => {
+      const { injected } = makeController()
+
+      capturedEffectsDeps.current.announce(earned)
+
+      expect(injected.study.announcement.value).toMatchObject({ kind: 'award-close-call' })
+    })
+
+    test('a restored award is never announced', () => {
+      const { injected } = makeController()
+
+      capturedEffectsDeps.current.announce({ ...earned, recover: true })
+
+      expect(injected.study.announcement.value).toBeNull()
+    })
+
+    test('announces nothing while session rewards are off', () => {
+      studyRewards.isRewarding.mockReturnValueOnce(false)
+      const { injected } = makeController()
+
+      capturedEffectsDeps.current.announce(earned)
+
+      expect(injected.study.announcement.value).toBeNull()
+    })
+
+    test('onAnnouncementDone settles the current announcement', () => {
+      const { injected } = makeController()
+      capturedEffectsDeps.current.announce(earned)
+
+      injected.study.onAnnouncementDone()
+
+      expect(injected.study.announcement.value).toBeNull()
+    })
+
+    test('the active card study waits on the announcements draining', async () => {
+      const { injected } = makeController()
+      capturedEffectsDeps.current.announce(earned)
+      let drained = false
+
+      activeStudy.deps.current.drained().then(() => (drained = true))
+      await Promise.resolve()
+
+      expect(drained).toBe(false)
+
+      injected.study.onAnnouncementDone()
+      await Promise.resolve()
+
+      expect(drained).toBe(true)
+    })
+
+    test('the preview is covered by the current announcement', () => {
+      makeController()
+
+      expect(capturedPreviewOptions.current.covered_by()).toBeUndefined()
+
+      capturedEffectsDeps.current.announce(earned)
+
+      expect(capturedPreviewOptions.current.covered_by()).toBe('close-call-1')
     })
   })
 
@@ -662,7 +742,7 @@ describe('session-controller', () => {
     expect(deps.store.dispatch).toBe(mockDispatch)
     expect(deps.resolution).toBe(capturedResolution.current)
     expect(deps.content()).toBeInstanceOf(Map)
-    expect(deps.awaitFlip).toBe(mockAwaitFlip)
+    expect(deps.handoff.awaitFlip).toBe(mockAwaitFlip)
   })
 
   test('a seed orders the cards through the deck resolution and commits the seeded record', () => {

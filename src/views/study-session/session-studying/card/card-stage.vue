@@ -2,6 +2,7 @@
 import Card from '@/components/card/index.vue'
 import StudyCard from './study-card.vue'
 import StudyCardEdit from './study-card-edit.vue'
+import AwardAnnouncement from './award-announcement.vue'
 import { computed, onUnmounted } from 'vue'
 import type { gsap } from 'gsap'
 import { type Grade } from 'ts-fsrs'
@@ -20,7 +21,8 @@ const {
   active_card,
   rating_times,
   display_side,
-  next_card,
+  preview_card,
+  handoff,
   next_card_side,
   preview_style,
   startSession,
@@ -28,6 +30,9 @@ const {
   onCardReviewed,
   onDragProgress,
   onNextCardFlipped,
+  settleFlip,
+  announcement,
+  onAnnouncementDone,
   onEditUpdate,
   activeCardEl
 } = useInjectedSessionStudy()
@@ -41,7 +46,7 @@ const { current_cover } = useCoverCarousel(
   () => activeCardEl()
 )
 
-const preview_appearance = computed(() => resolution.appearanceFor(next_card.value?.deck_id))
+const preview_appearance = computed(() => resolution.appearanceFor(preview_card.value?.deck_id))
 
 /** No separate loading skeleton — while loading, nothing renders and the cover card rises in once data lands. */
 const card_view = computed<'loading' | 'edit' | 'read'>(() => {
@@ -53,6 +58,10 @@ const card_view = computed<'loading' | 'edit' | 'read'>(() => {
 
 function onDragRating(grade: Grade | null) {
   primed_grade.value = grade
+}
+
+function onAnnouncementExit(seconds: number) {
+  onDragProgress(1, seconds)
 }
 
 /** Only the cover card rises in; subsequent cards mount on their starting side, so their enter is a no-op. */
@@ -78,25 +87,42 @@ function onCardLeave(_el: Element, done: () => void) {
   done()
 }
 
-onUnmounted(() => cover_tween?.kill())
+onUnmounted(() => {
+  cover_tween?.kill()
+  settleFlip()
+})
 </script>
 
 <template>
   <div data-testid="study-card__container" class="relative flex items-center justify-center">
     <div
-      v-if="!loading && next_card"
+      v-if="!loading && preview_card"
       data-testid="study-card__preview"
       class="absolute pointer-events-none"
       :style="preview_style"
     >
       <card
-        :key="next_card.id"
+        :key="preview_card.id"
         class="w-(--card-w-full)"
         :side="next_card_side"
-        v-bind="next_card"
+        v-bind="preview_card"
         :cover_config="preview_appearance.cover_config"
         :card_attributes="preview_appearance.card_attributes"
         @flip-complete="onNextCardFlipped"
+      />
+    </div>
+
+    <div
+      v-if="!loading && announcement"
+      data-testid="study-card__announcement"
+      class="absolute pointer-events-none"
+    >
+      <award-announcement
+        :key="announcement.key"
+        :announcement="announcement"
+        :cover="preview_appearance"
+        @exit-start="onAnnouncementExit"
+        @done="onAnnouncementDone"
       />
     </div>
 
@@ -110,7 +136,7 @@ onUnmounted(() => cover_tween?.kill())
       @leave="onCardLeave"
     >
       <study-card
-        v-if="card_view === 'read' && active_card"
+        v-if="card_view === 'read' && active_card && !handoff"
         :key="active_card?.id"
         :card="active_card"
         :side="display_side"

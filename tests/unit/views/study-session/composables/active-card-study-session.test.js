@@ -47,13 +47,19 @@ function makeSession(cards) {
   const runner = useSessionEffects({
     dispatch: store.dispatch,
     record: () => store.record.value,
-    award: vi.fn()
+    award: vi.fn(),
+    announce: vi.fn()
   })
   const study = useActiveCardStudy({
     store,
     content: () => content,
     resolution: { schedulerFor: () => SCHEDULER, startingSideFor: () => 'front' },
-    awaitFlip: vi.fn().mockResolvedValue(undefined)
+    handoff: {
+      awaitFlip: vi.fn().mockResolvedValue(undefined),
+      startHandoff: vi.fn(),
+      endHandoff: vi.fn()
+    },
+    drained: vi.fn().mockResolvedValue(undefined)
   })
 
   return { store, study }
