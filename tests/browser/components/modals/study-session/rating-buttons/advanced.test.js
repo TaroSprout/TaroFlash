@@ -3,7 +3,6 @@ import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { Rating } from 'ts-fsrs'
 import AdvancedRatingButtons from '@/views/study-session/session-studying/rating-buttons/advanced.vue'
-import { PrimedGradeKey } from '@/views/study-session/session-studying/card/primed-grade-context'
 import { provideColumn } from '@/layout-context'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
@@ -11,11 +10,12 @@ vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { show_button_preview, rating_times } = await vi.hoisted(async () => {
+const { show_button_preview, rating_times, primed } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
   return {
     show_button_preview: ref(false),
-    rating_times: ref({ bare: {}, label: {} })
+    rating_times: ref({ bare: {}, label: {} }),
+    primed: ref(null)
   }
 })
 
@@ -24,7 +24,7 @@ vi.mock('@/views/study-session/composables/session-prefs', () => ({
 }))
 
 vi.mock('@/views/study-session/composables/session-study', () => ({
-  useInjectedSessionStudy: () => ({ rating_times })
+  useInjectedSessionStudy: () => ({ rating_times, primed_grade: primed })
 }))
 
 const hosts = []
@@ -32,6 +32,7 @@ const hosts = []
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountAdvanced({ primed_grade = null, roomy = false } = {}) {
+  primed.value = primed_grade
   const Host = defineComponent({
     setup() {
       const el = ref(null)
@@ -43,10 +44,7 @@ function mountAdvanced({ primed_grade = null, roomy = false } = {}) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   hosts.push(host)
-  const wrapper = mount(Host, {
-    attachTo: host,
-    global: { provide: { [PrimedGradeKey]: ref(primed_grade) } }
-  })
+  const wrapper = mount(Host, { attachTo: host })
   return wrapper.findComponent(AdvancedRatingButtons)
 }
 

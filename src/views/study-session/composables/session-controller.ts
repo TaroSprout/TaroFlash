@@ -5,7 +5,6 @@ import {
   type SessionDispatch,
   type StudySessionView
 } from './use-study-session'
-import { useActiveCardStudy } from './active-card-study'
 import { provideCardStage, useCardStage } from './card-stage'
 import { useCardEdit } from './card-edit'
 import { useActiveCardActions } from './card-actions'
@@ -17,15 +16,13 @@ import {
   type SessionNavigator
 } from './session-navigator'
 import { provideSessionStudy, type SessionStudy } from './session-study'
-import { useSessionPresenter } from './use-session-presenter'
+import { useSessionPresenter, type UseSessionPresenter } from './use-session-presenter'
+import { useRatingTimes } from './rating-times'
 import { buildDeckResolution, provideDeckResolution } from '../deck-resolution'
 import { useStudyRewards } from './use-study-rewards'
 import { aggregateSession } from '../session-summary/aggregate'
 import type { PayoutTally } from '@/components/rewards'
 import type { CardReviewResult } from '@type/study-session'
-import type { SessionCommand } from '../session-engine'
-
-type ActiveCardStudy = ReturnType<typeof useActiveCardStudy>
 
 type ActiveCardEditing = ReturnType<typeof useActiveCardEditing>
 
@@ -63,11 +60,10 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const resolution = buildDeckResolution(() => view.decks.value)
   provideDeckResolution(resolution)
 
-  const active = useActiveCardStudy({ view, dispatch, resolution, clock: ports.clock })
-
   const presenter = useSessionPresenter(engine, {
-    session: toSession,
-    rewarding: study_rewards.isRewarding
+    session: dispatch,
+    rewarding: study_rewards.isRewarding,
+    clock: ports.clock
   })
 
   const stage = useCardStage(presenter)
@@ -76,15 +72,11 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
   const nav = useSessionNavigator(presenter)
 
+  const study = useSessionStudy(view, presenter, edit)
+
   const summary = useSessionSummary(view, nav, resolution.thresholdFor, dispatch)
 
   const payout_tally = usePayoutTally(view.results, resolution.thresholdFor)
-
-  function toSession(command: SessionCommand) {
-    if (command.type === 'grade') return active.gradeActiveCard(command.rating)
-
-    dispatch(command)
-  }
 
   function exit() {
     dispatch({ type: 'exit' })
@@ -92,12 +84,12 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
   function flipEditingCard() {
     if (nav.summary_editing_card_id.value !== null) summary.flipEditor()
-    else active.flipCurrentCard()
+    else study.flipCurrentCard()
   }
 
   return {
     navigator: nav,
-    study: sessionStudyOf(view, active, edit),
+    study,
     stage,
     summary,
     prefs,
@@ -112,23 +104,34 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   }
 }
 
-function sessionStudyOf(
+function useSessionStudy(
   view: StudySessionView,
-  active: ActiveCardStudy,
+  presenter: UseSessionPresenter,
   edit: ActiveCardEditing
 ): SessionStudy {
+  const rating_times = useRatingTimes(presenter.rating_preview)
+
+  function startSession() {
+    presenter.dispatch({ type: 'intent', intent: { kind: 'start' } })
+  }
+
+  function flipCurrentCard() {
+    presenter.dispatch({ type: 'intent', intent: { kind: 'flip' } })
+  }
+
   return {
     cards: view.cards,
-    display_side: active.display_side,
+    display_side: presenter.display_side,
     current_index: view.current_index,
     active_card: view.active_card,
     next_card: view.next_card,
     is_cover: view.is_cover,
     can_start: view.can_start,
-    startSession: active.startSession,
-    flipCurrentCard: active.flipCurrentCard,
+    startSession,
+    flipCurrentCard,
     loading: view.loading,
-    rating_times: active.rating_times,
+    rating_times,
+    primed_grade: presenter.primed,
     saving: edit.saving,
     onEditUpdate: edit.onEditUpdate
   }

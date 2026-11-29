@@ -35,7 +35,7 @@ const { mockDispatch } = vi.hoisted(() => ({
 const { capturedConnect, capturedPortsDeps, mockPorts, engineListeners } = vi.hoisted(() => ({
   capturedConnect: { current: null },
   capturedPortsDeps: { current: null },
-  mockPorts: { storage: {} },
+  mockPorts: { storage: {}, clock: { now: () => new Date('2026-03-01T12:00:00Z') } },
   engineListeners: new Set()
 }))
 
@@ -65,20 +65,6 @@ function emitEffects(effects) {
 
   for (const listener of engineListeners) listener(session, effects)
 }
-
-const activeStudy = await vi.hoisted(async () => {
-  const { ref } = await import('vue')
-  return {
-    deps: { current: null },
-    display_side: ref('front'),
-    rating_times: ref({ bare: {}, label: {} }),
-    canReview: vi.fn(() => true),
-    gradeActiveCard: vi.fn(),
-    startingSideForCard: vi.fn(() => 'back'),
-    startSession: vi.fn(),
-    flipCurrentCard: vi.fn()
-  }
-})
 
 const { SCHEDULERS } = await vi.hoisted(async () => {
   const { FSRS, generatorParameters } = await import('ts-fsrs')
@@ -125,19 +111,8 @@ vi.mock('@/views/study-session/composables/use-study-session', () => ({
   }
 }))
 
-vi.mock('@/views/study-session/composables/active-card-study', () => ({
-  useActiveCardStudy: (deps) => {
-    activeStudy.deps.current = deps
-    return {
-      display_side: activeStudy.display_side,
-      rating_times: activeStudy.rating_times,
-      canReview: activeStudy.canReview,
-      gradeActiveCard: activeStudy.gradeActiveCard,
-      startingSideForCard: activeStudy.startingSideForCard,
-      startSession: activeStudy.startSession,
-      flipCurrentCard: activeStudy.flipCurrentCard
-    }
-  }
+vi.mock('@/views/study-session/composables/rating-times', () => ({
+  useRatingTimes: () => ({ value: { bare: {}, label: {} } })
 }))
 
 vi.mock('@/sfx/bus', () => ({
@@ -346,12 +321,6 @@ describe('session-controller', () => {
     active_card.value = { id: 1, deck_id: 1 }
     next_card.value = undefined
     cards.value = []
-    activeStudy.deps.current = null
-    activeStudy.canReview.mockClear()
-    activeStudy.gradeActiveCard.mockReset()
-    activeStudy.startingSideForCard.mockClear()
-    activeStudy.startSession.mockClear()
-    activeStudy.flipCurrentCard.mockClear()
     mockDispatch.mockReset()
     mockDispatch.mockImplementation((input) => {
       if (input.type === 'exit') capturedPortsDeps.current.exit()
@@ -528,14 +497,13 @@ describe('session-controller', () => {
   })
 
   describe('card handoff', () => {
-    test('a fling landing grades the active card through the active card study', () => {
+    test('a fling landing grades the active card through the engine', () => {
       const { injected } = makeController()
 
       injected.stage.dispatch({ type: 'fling-started', card_id: 1, grade: 'good' })
       injected.stage.dispatch({ type: 'fling-landed' })
 
-      expect(activeStudy.gradeActiveCard).toHaveBeenCalledExactlyOnceWith('good')
-      expect(mockDispatch).not.toHaveBeenCalled()
+      expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'grade', rating: 'good' })
     })
 
     test('can_edit drops while a fling is in flight', () => {
@@ -681,13 +649,20 @@ describe('session-controller', () => {
     expect(opts.editing_card_id.value).toBeNull()
   })
 
-  test('exposes the active card study on the study context', () => {
+  test('starting the session from the study context reaches the engine', () => {
     const { controller } = makeController()
 
-    expect(controller.study.display_side).toBe(activeStudy.display_side)
-    expect(controller.study.rating_times).toBe(activeStudy.rating_times)
-    expect(controller.study.startSession).toBe(activeStudy.startSession)
-    expect(controller.study.flipCurrentCard).toBe(activeStudy.flipCurrentCard)
+    controller.study.startSession()
+
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'start' })
+  })
+
+  test('the study context reads the display side from the presenter', () => {
+    const { controller } = makeController()
+
+    controller.study.flipCurrentCard()
+
+    expect(controller.study.display_side.value).toBe('back')
   })
 
   // ── can_edit ─────────────────────────────────────────────────────────────
@@ -741,15 +716,6 @@ describe('session-controller', () => {
     expect(capturedPortsDeps.current.deck_ids).toEqual([10, 20])
   })
 
-  test('the active card study runs on the session view, its dispatch, and the deck resolution', () => {
-    makeController()
-    const deps = activeStudy.deps.current
-
-    expect(deps.dispatch).toBe(mockDispatch)
-    expect(deps.resolution).toBe(capturedResolution.current)
-    expect(deps.view.active_card).toBe(active_card)
-  })
-
   test('the session ports read the multi_deck_ordering pref', () => {
     makeController()
 
@@ -771,7 +737,7 @@ describe('session-controller', () => {
 
       controller.flipEditingCard()
 
-      expect(activeStudy.flipCurrentCard).toHaveBeenCalledOnce()
+      expect(controller.study.display_side.value).toBe('back')
       expect(controller.summary.flipEditor).not.toHaveBeenCalled()
     })
 
@@ -782,7 +748,6 @@ describe('session-controller', () => {
       controller.flipEditingCard()
 
       expect(controller.summary.flipEditor).toHaveBeenCalledOnce()
-      expect(activeStudy.flipCurrentCard).not.toHaveBeenCalled()
     })
   })
 })

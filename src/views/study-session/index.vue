@@ -7,13 +7,11 @@ import SessionSettings from './session-settings/index.vue'
 import SessionHeader from './session-header.vue'
 import SessionToolbar from './session-toolbar.vue'
 import { computed, ref } from 'vue'
-import { type Grade } from 'ts-fsrs'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
 import { DialogCardPager, DialogCardToolbar } from '@/components/layout-kit/dialog-card'
 import { emitSfx } from '@/sfx/bus'
 import { provideStudySessionController } from './composables/session-controller'
 import { useSessionChrome } from './composables/session-page'
-import { providePrimedGrade } from './session-studying/card/primed-grade-context'
 import { useLayerContext } from '@/overlay'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 
@@ -52,9 +50,6 @@ const {
 const { startSession } = study
 const { onOpenCategory: openCategory, toggleSelecting } = summary
 const { is_default: prefs_are_default, resetToDefaults } = prefs
-
-const primed_grade = ref<Grade | null>(null)
-providePrimedGrade(primed_grade)
 
 const summary_seen = ref(false)
 

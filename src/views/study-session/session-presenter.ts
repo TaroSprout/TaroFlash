@@ -32,7 +32,8 @@ import {
   type SessionArrival
 } from './session-handoff'
 import { NO_ANNOUNCEMENTS, type AnnouncementQueue } from './award-announcement'
-import { activeCardOf } from './session-progress'
+import { flipStep, startStep, type Flip } from './card-flip'
+import { activeCardOf, entryOf, recordOf } from './session-progress'
 import type { SessionCommand } from './session-engine'
 import type { StudySession } from './study-session'
 import type { SummaryCategory } from './session-summary/aggregate'
@@ -43,9 +44,16 @@ export type PresentState = {
   position: SessionPosition
   handoff: Handoff
   announcements: AnnouncementQueue
+  flip: Flip | null
+  primed: Grade | null
+  preview_at: PreviewAt | null
 }
 
+export type PreviewAt = { card_id: number; at: Date }
+
 export type SessionIntent =
+  | { kind: 'start' }
+  | { kind: 'flip' }
   | { kind: 'grade'; grade: Grade }
   | { kind: 'open-settings' }
   | { kind: 'edit' }
@@ -68,6 +76,7 @@ export type PresentInput =
   | { type: 'fling-landed' }
   | { type: 'announcement-settled' }
   | { type: 'flip-in-done' }
+  | { type: 'grade-primed'; grade: Grade | null }
 
 export type PresentEffect =
   | { kind: 'command'; command: SessionCommand }
@@ -82,7 +91,16 @@ export type Presented = {
 type SimpleIntent = Exclude<
   SessionIntent,
   {
-    kind: 'grade' | 'open-settings' | 'edit' | 'open-category' | 'summary-edit' | 'leave' | 'exit'
+    kind:
+      | 'start'
+      | 'flip'
+      | 'grade'
+      | 'open-settings'
+      | 'edit'
+      | 'open-category'
+      | 'summary-edit'
+      | 'leave'
+      | 'exit'
   }
 >
 
@@ -104,10 +122,19 @@ const LEAVE: NavStep = { leave: true }
 
 const EXIT: NavStep = { exit: true }
 
-export function presentFrom(session: StudySession): PresentState {
+export function presentFrom(session: StudySession, at: Date): PresentState {
   const position = positionOn(START_POSITION, session, session)
+  const preview_at = previewAtOn(null, session, session, at)
 
-  return { session, position, handoff: IDLE, announcements: NO_ANNOUNCEMENTS }
+  return {
+    session,
+    position,
+    handoff: IDLE,
+    announcements: NO_ANNOUNCEMENTS,
+    flip: null,
+    primed: null,
+    preview_at
+  }
 }
 
 export function present(state: PresentState, input: PresentInput): Presented {
@@ -116,18 +143,46 @@ export function present(state: PresentState, input: PresentInput): Presented {
   if (input.type === 'fling-started') return flingStarted(state, input.card_id, input.grade)
   if (input.type === 'fling-landed') return flingLanded(state)
   if (input.type === 'announcement-settled') return announcementSettled(state)
+  if (input.type === 'grade-primed')
+    return { state: { ...state, primed: input.grade }, effects: NO_EFFECTS }
 
   return flipInDone(state)
 }
 
 function sessionChanged(state: PresentState, arrival: SessionArrival): Presented {
   const position = positionOn(state.position, state.session, arrival.session)
+  const preview_at = previewAtOn(state.preview_at, state.session, arrival.session, arrival.at)
 
-  return handoffOn({ ...state, position }, arrival)
+  return handoffOn({ ...state, position, preview_at }, arrival)
+}
+
+function previewAtOn(
+  preview_at: PreviewAt | null,
+  before: StudySession,
+  after: StudySession,
+  at: Date
+): PreviewAt | null {
+  const active = activeCardOf(after)
+
+  if (!active) return null
+  if (preview_at?.card_id === active.id && activeEntryOf(before) === activeEntryOf(after)) {
+    return preview_at
+  }
+
+  return { card_id: active.id, at }
+}
+
+function activeEntryOf(session: StudySession) {
+  const record = recordOf(session)
+  const active = activeCardOf(session)
+
+  return record && active ? entryOf(record, active.id) : undefined
 }
 
 function intended(state: PresentState, intent: SessionIntent): Presented {
   if (intent.kind === 'grade') return gradeStep(state, intent.grade)
+  if (intent.kind === 'start') return startStep(state)
+  if (intent.kind === 'flip') return flipStep(state)
 
   const step = stepFor(state, intent)
 
@@ -145,7 +200,10 @@ function gradeStep(state: PresentState, grade: Grade): Presented {
   return { state, effects: [{ kind: 'fling', grade }] }
 }
 
-function stepFor(state: PresentState, intent: Exclude<SessionIntent, { kind: 'grade' }>) {
+function stepFor(
+  state: PresentState,
+  intent: Exclude<SessionIntent, { kind: 'grade' | 'start' | 'flip' }>
+) {
   const at = state.position
 
   if (intent.kind === 'leave') return LEAVE
@@ -191,7 +249,7 @@ function leaveStep(state: PresentState): Presented {
 
   if (graded.length === 0) return { state, effects: [leave] }
 
-  return { state: { ...state, handoff: IDLE }, effects: [...graded, leave] }
+  return { state: { ...state, handoff: IDLE, flip: null }, effects: [...graded, leave] }
 }
 
 function command(state: PresentState, session_command: SessionCommand): Presented {

@@ -3,7 +3,6 @@ import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
 import { nextFrames } from '@tests/helpers/settle'
 import CardStage from '@/views/study-session/session-studying/card/card-stage.vue'
-import { PrimedGradeKey } from '@/views/study-session/session-studying/card/primed-grade-context'
 import { slotStub } from '@tests/helpers/slot-stub'
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
@@ -220,9 +219,6 @@ function mountCardStage(overrides = {}) {
         Card: CardStub,
         AwardAnnouncement: AwardAnnouncementStub,
         transition: false
-      },
-      provide: {
-        [PrimedGradeKey]: { value: null }
       }
     }
   })
@@ -349,23 +345,12 @@ describe('CardStage', () => {
     expect(mockOnDragProgress).toHaveBeenCalledWith(0.5, 0)
   })
 
-  test('study-card @drag-rating sets the primed_grade context ref', () => {
-    const primed = { value: null }
-    loading.value = false
-    editing.value = false
-    active_card.value = makeCard()
-
-    const wrapper = mount(CardStage, {
-      attachTo: document.body,
-      global: {
-        stubs: { StudyCard: StudyCardStub, StudyCardEdit: StudyCardEditStub, Card: CardStub },
-        provide: { [PrimedGradeKey]: primed }
-      }
-    })
+  test('study-card @drag-rating dispatches the primed grade', () => {
+    const wrapper = mountCardStage({ loading: false, active_card: makeCard() })
 
     wrapper.findComponent(StudyCardStub).vm.$emit('drag-rating', 3)
 
-    expect(primed.value).toBe(3)
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'grade-primed', grade: 3 })
   })
 
   test('forwards show_all_ratings from the prefs to study-card', () => {

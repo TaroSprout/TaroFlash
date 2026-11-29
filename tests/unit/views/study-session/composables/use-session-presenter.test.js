@@ -47,7 +47,13 @@ function makePresenter() {
   const session = vi.fn((command) => {
     if (command.type === 'grade') engine.emit(live([served(1)]))
   })
-  const made = withSetup(() => useSessionPresenter(engine, { session, rewarding: () => true }))
+  const made = withSetup(() =>
+    useSessionPresenter(engine, {
+      session,
+      rewarding: () => true,
+      clock: { now: () => new Date('2026-03-01T12:00:00Z') }
+    })
+  )
   unmount = made.unmount
 
   return { presenter: made.result, engine, session }
@@ -147,7 +153,8 @@ describe('card stage adapter', () => {
       type: 'session-changed',
       session: live(),
       awards: [{ kind: 'award-hot-streak', recover: false }],
-      rewarding: true
+      rewarding: true,
+      at: new Date('2026-03-01T12:00:00Z')
     })
 
     expect(stage.preview_style.value.opacity).toBe(0)

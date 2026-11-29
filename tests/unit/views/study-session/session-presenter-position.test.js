@@ -3,6 +3,8 @@ import { positionOn } from '@/views/study-session/session-position'
 import { present, presentFrom } from '@/views/study-session/session-presenter'
 import { viewOf } from '@/views/study-session/presenter-view'
 
+const NOW = new Date('2026-03-01T12:00:00Z')
+
 const SETTINGS = { kind: 'settings' }
 const EDIT_1 = { kind: 'edit', card_id: 1 }
 const BROWSING = { kind: 'browsing' }
@@ -44,7 +46,7 @@ const STUDYING_2 = live('studying', { entries: [entry(1)] })
 const SUMMARY = live('summary', { entries: [entry(1), entry(2, { is_new: false })] })
 
 function stateAt(session, position) {
-  return { ...presentFrom(session), position }
+  return { ...presentFrom(session, NOW), position }
 }
 
 function intend(state, intent) {
@@ -52,7 +54,7 @@ function intend(state, intent) {
 }
 
 function changed(state, session) {
-  return present(state, { type: 'session-changed', session }).state
+  return present(state, { type: 'session-changed', session, at: NOW }).state
 }
 
 describe('positionOn', () => {
@@ -126,11 +128,11 @@ describe('positionOn', () => {
 
 describe('present / starting position', () => {
   test('an unopened session starts loading with no overlay', () => {
-    expect(presentFrom(LOADING).position).toEqual(study('loading'))
+    expect(presentFrom(LOADING, NOW).position).toEqual(study('loading'))
   })
 
   test('the summary opens on the payout', () => {
-    const state = changed(presentFrom(STUDYING_2), SUMMARY)
+    const state = changed(presentFrom(STUDYING_2, NOW), SUMMARY)
 
     expect(state.position).toEqual(summary(PAYOUT))
   })

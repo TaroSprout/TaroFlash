@@ -2,6 +2,8 @@ import { describe, test, expect, vi } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { createSessionPresenter } from '@/views/study-session/presenter-shell'
 
+const NOW = new Date('2026-03-01T12:00:00Z')
+
 function live(phase) {
   const record = { session_id: 's1', deck_ids: [1], queue: [1], phase, entries: [], sides: {} }
 
@@ -48,7 +50,14 @@ function fakeEngine(initial = live('studying')) {
 const BACK = { type: 'intent', intent: { kind: 'back' } }
 
 function portsWith(overrides = {}) {
-  return { session: vi.fn(), fling: vi.fn(), sfx: vi.fn(), rewarding: () => true, ...overrides }
+  return {
+    session: vi.fn(),
+    fling: vi.fn(),
+    sfx: vi.fn(),
+    rewarding: () => true,
+    clock: { now: () => NOW },
+    ...overrides
+  }
 }
 
 describe('createSessionPresenter', () => {

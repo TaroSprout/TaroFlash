@@ -52,7 +52,8 @@ async function studying(cards, { rewarding = true, save } = {}) {
     session: engine.dispatch,
     fling: vi.fn(),
     sfx: vi.fn(),
-    rewarding: () => rewarding
+    rewarding: () => rewarding,
+    clock: engine_ports.clock
   }
   const presenter = createSessionPresenter(engine, ports)
 

@@ -13,7 +13,6 @@ import { useInjectedSessionNavigator } from '@/views/study-session/composables/s
 import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
 import { useInjectedCardStage } from '@/views/study-session/composables/card-stage'
 import { useInjectedSessionPrefs } from '@/views/study-session/composables/session-prefs'
-import { usePrimedGrade } from './primed-grade-context'
 
 const { editing } = useInjectedSessionNavigator()
 const { show_all_ratings, show_card_preview } = useInjectedSessionPrefs()
@@ -38,7 +37,6 @@ const {
 } = useInjectedCardStage()
 
 const resolution = useDeckResolution()
-const primed_grade = usePrimedGrade()
 
 const { current_cover } = useCoverCarousel(
   () => resolution.covers.value,
@@ -57,7 +55,7 @@ const card_view = computed<'loading' | 'edit' | 'read'>(() => {
 })
 
 function onDragRating(grade: Grade | null) {
-  primed_grade.value = grade
+  dispatch({ type: 'grade-primed', grade })
 }
 
 function onAnnouncementExit(seconds: number) {

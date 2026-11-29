@@ -1,5 +1,6 @@
 import { provide, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import { injectRequired } from '@/composables/inject-required'
+import type { Grade } from 'ts-fsrs'
 import type { RatingTimes } from './rating-times'
 import type { StudyCard } from '../session-progress'
 
@@ -15,6 +16,7 @@ export type SessionStudy = {
   flipCurrentCard: () => void
   loading: ComputedRef<boolean>
   rating_times: ComputedRef<RatingTimes>
+  primed_grade: ComputedRef<Grade | null>
   saving: Ref<boolean>
   onEditUpdate: (side: 'front' | 'back', text: string) => Promise<void>
 }

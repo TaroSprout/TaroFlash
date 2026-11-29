@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-29T22:40:00Z
+lastUpdated: 2026-11-29T23:30:00Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
@@ -34,15 +34,16 @@ paths:
 
 - **Send input to the session only as a `SessionCommand` through the adapter's `dispatch`
   (`composables/use-study-session.ts`)** — never an event, a record step, or a write to its state.
-- **Read the clock and randomness only through the `clock` and `random` ports in the engine shell**,
-  rating previews included, never inside `reduce`.
+- **Read the clock and randomness only through the `clock` and `random` ports in the engine and
+  presenter shells**, rating previews included, never inside `reduce` or `present`.
 - Never import `vue` into `session-engine.ts`, `session-presenter.ts`, `presenter-shell.ts`, or any
   module they import.
 - **Fetch the bootstrap by awaiting the query's `refetch()` inside the `api` port**, never by
   reading its cached value.
-- **Keep position, the card handoff, and the award queue in the presenter**: change
-  them only through `present` (`session-presenter.ts`), run its effects through the presenter
-  shell; Vue renders the presenter view and dispatches `PresentInput` back.
+- **Keep position, the card handoff, the award queue, the flip side, the primed grade, and the
+  rating-preview instant in the presenter**: change them only through `present`
+  (`session-presenter.ts`), run its effects through the presenter shell; Vue renders the presenter
+  view and dispatches `PresentInput` back.
 - **End an animation-gated phase by dispatching its completion input** (`fling-landed`,
   `announcement-settled`, `flip-in-done`), never by awaiting a promise or holding a resolver.
 - Read a transition's awards from the engine listener, never through the rewards port.

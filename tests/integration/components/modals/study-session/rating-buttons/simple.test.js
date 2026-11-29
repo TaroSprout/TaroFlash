@@ -1,17 +1,16 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { ref } from 'vue'
 import { Rating } from 'ts-fsrs'
 import SimpleRatingButtons from '@/views/study-session/session-studying/rating-buttons/simple.vue'
-import { PrimedGradeKey } from '@/views/study-session/session-studying/card/primed-grade-context'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { show_button_preview, rating_times } = await vi.hoisted(async () => {
+const { show_button_preview, rating_times, primed } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
   return {
     show_button_preview: ref(false),
-    rating_times: ref({ bare: {}, label: {} })
+    rating_times: ref({ bare: {}, label: {} }),
+    primed: ref(null)
   }
 })
 
@@ -20,15 +19,15 @@ vi.mock('@/views/study-session/composables/session-prefs', () => ({
 }))
 
 vi.mock('@/views/study-session/composables/session-study', () => ({
-  useInjectedSessionStudy: () => ({ rating_times })
+  useInjectedSessionStudy: () => ({ rating_times, primed_grade: primed })
 }))
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountSimple({ primed_grade = null } = {}) {
-  return mount(SimpleRatingButtons, {
-    global: { provide: { [PrimedGradeKey]: ref(primed_grade) } }
-  })
+  primed.value = primed_grade
+
+  return mount(SimpleRatingButtons)
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────

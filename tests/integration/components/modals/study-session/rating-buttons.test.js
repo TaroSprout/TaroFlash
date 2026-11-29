@@ -1,9 +1,7 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { ref } from 'vue'
 import { Rating } from 'ts-fsrs'
 import RatingButtons from '@/views/study-session/session-studying/rating-buttons/index.vue'
-import { PrimedGradeKey } from '@/views/study-session/session-studying/card/primed-grade-context'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -13,7 +11,8 @@ const {
   show_rating_buttons,
   loading,
   can_start,
-  show_button_preview
+  show_button_preview,
+  primed
 } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
   return {
@@ -22,7 +21,8 @@ const {
     show_rating_buttons: ref(true),
     loading: ref(false),
     can_start: ref(true),
-    show_button_preview: ref(false)
+    show_button_preview: ref(false),
+    primed: ref(null)
   }
 })
 
@@ -38,7 +38,8 @@ vi.mock('@/views/study-session/composables/session-study', () => ({
     display_side,
     loading,
     can_start,
-    rating_times
+    rating_times,
+    primed_grade: primed
   })
 }))
 
@@ -61,10 +62,9 @@ function mountRatingButtons({
   loading.value = is_loading
   can_start.value = startable
   show_rating_buttons.value = srb
+  primed.value = primed_grade
 
-  return mount(RatingButtons, {
-    global: { provide: { [PrimedGradeKey]: ref(primed_grade) } }
-  })
+  return mount(RatingButtons)
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────

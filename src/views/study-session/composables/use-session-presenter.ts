@@ -12,7 +12,7 @@ export type ActiveCardHandle = {
 
 export type UseSessionPresenter = ReturnType<typeof useSessionPresenter>
 
-type SessionPresenterPorts = Pick<PresenterPorts, 'session' | 'rewarding'>
+type SessionPresenterPorts = Pick<PresenterPorts, 'session' | 'rewarding' | 'clock'>
 
 export function useSessionPresenter(engine: StudySessionEngine, ports: SessionPresenterPorts) {
   const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
@@ -35,6 +35,9 @@ export function useSessionPresenter(engine: StudySessionEngine, ports: SessionPr
   const preview_card = computed(() => view.value.preview_card)
   const preview_side = computed(() => view.value.preview_side)
   const announcement = computed(() => view.value.announcement)
+  const display_side = computed(() => view.value.display_side)
+  const primed = computed(() => view.value.primed)
+  const rating_preview = computed(() => view.value.rating_preview)
 
   const unsubscribe = presenter.subscribe((next) => (state.value = next))
   onScopeDispose(() => {
@@ -66,6 +69,9 @@ export function useSessionPresenter(engine: StudySessionEngine, ports: SessionPr
     preview_card,
     preview_side,
     announcement,
+    display_side,
+    primed,
+    rating_preview,
     dispatch: presenter.dispatch,
     registerActiveCard,
     unregisterActiveCard,

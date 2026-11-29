@@ -23,6 +23,7 @@ export type SessionArrival = {
   session: StudySession
   awards: readonly AwardEffect[]
   rewarding: boolean
+  at: Date
 }
 
 type Incoming = Extract<Handoff, { incoming_id: number }>
@@ -61,7 +62,7 @@ export function flingLanded(state: PresentState): Presented {
     command: { type: 'grade', rating: handoff.grade }
   }
 
-  return withHandoff(state, next, [grade])
+  return withHandoff({ ...state, flip: null }, next, [grade])
 }
 
 export function handoffOn(state: PresentState, arrival: SessionArrival): Presented {
@@ -115,7 +116,7 @@ function revealIncoming(state: PresentState, incoming_id: number): Presented {
   }
 
   const incoming = activeCardOf(state.session)
-  const side = incoming ? startingSideOf(state.session, incoming) : 'front'
+  const side = startingSideOf(state.session, incoming)
   const flipping: Handoff = { phase: 'flipping-in', incoming_id, side }
 
   return withHandoff(state, flipping, [FLIP_IN_SFX])

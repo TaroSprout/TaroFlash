@@ -4,6 +4,8 @@ import { present, presentFrom } from '@/views/study-session/session-presenter'
 import { viewOf } from '@/views/study-session/presenter-view'
 import { NO_ANNOUNCEMENTS, enqueueAwards } from '@/views/study-session/award-announcement'
 
+const NOW = new Date('2026-03-01T12:00:00Z')
+
 const CLOSE = { kind: 'award-close-call', ordinal: 1, recover: false }
 const STREAK = { kind: 'award-hot-streak', recover: false }
 
@@ -29,14 +31,14 @@ function live(
 }
 
 function stateAt(session, { handoff = IDLE, awards = [], position } = {}) {
-  const base = presentFrom(session)
+  const base = presentFrom(session, NOW)
   const announcements = enqueueAwards(NO_ANNOUNCEMENTS, awards)
 
   return { ...base, handoff, announcements, position: position ?? base.position }
 }
 
 function changed(state, session, { awards = [], rewarding = true } = {}) {
-  return present(state, { type: 'session-changed', session, awards, rewarding })
+  return present(state, { type: 'session-changed', session, awards, rewarding, at: NOW })
 }
 
 function intend(state, intent) {

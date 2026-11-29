@@ -9,17 +9,6 @@ export type RatingTimes = {
   label: Record<Grade, string>
 }
 
-/**
- * Projected next-review intervals for the active card, frozen the moment it
- * becomes active. Depends only on `preview` — which the engine recomputes fresh
- * against `new Date()` per active card (never at session start, never mid-drag)
- * — so these strings compute once when the card activates and stay frozen for
- * its whole life, immune to drag/idle re-renders and drift.
- *
- * One source, two shapes: `bare` ("1d") feeds the rating buttons, `label`
- * ("Study again in 1 day") feeds the card scrim + drag feedback — so the two
- * surfaces can never disagree.
- */
 export function useRatingTimes(preview: MaybeRefOrGetter<RecordLog | undefined>) {
   const { getRatingTimeCompact, getRatingTimeFormat } = useRatingFormat()
 

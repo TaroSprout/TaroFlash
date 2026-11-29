@@ -9,6 +9,7 @@ import { isAwardEffect } from './session-rewards'
 import type { Grade } from 'ts-fsrs'
 import type { SessionCommand, StudySessionEngine } from './session-engine'
 import type { StudyEffect, StudySession } from './study-session'
+import type { SessionPorts } from './session-ports'
 import type { SfxRole } from '@/sfx/roles'
 
 export type PresenterPorts = {
@@ -16,6 +17,7 @@ export type PresenterPorts = {
   fling: (grade: Grade) => void
   sfx: (id: SfxRole) => void
   rewarding: () => boolean
+  clock: Pick<SessionPorts['clock'], 'now'>
 }
 
 export type PresenterListener = (state: PresentState) => void
@@ -35,7 +37,8 @@ export function createSessionPresenter(
 ): SessionPresenter {
   const listeners = new Set<PresenterListener>()
   const initial = engine.getState()
-  let state = presentFrom(initial)
+  const opened_at = ports.clock.now()
+  let state = presentFrom(initial, opened_at)
   let disposed = false
 
   const unsubscribe = engine.subscribe(onSessionChanged)
@@ -55,8 +58,9 @@ export function createSessionPresenter(
   function onSessionChanged(session: StudySession, effects: readonly StudyEffect[]) {
     const awards = effects.filter(isAwardEffect)
     const rewarding = ports.rewarding()
+    const at = ports.clock.now()
 
-    dispatch({ type: 'session-changed', session, awards, rewarding })
+    dispatch({ type: 'session-changed', session, awards, rewarding, at })
   }
 
   function dispatch(input: PresentInput) {
