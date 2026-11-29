@@ -1,5 +1,6 @@
-import { onUnmounted, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { ref, type MaybeRefOrGetter } from 'vue'
 import { useNoticeStore } from '@/stores/notice-store'
+import { useElementBinding } from '@/composables/ui'
 
 /**
  * Wrap a native `<audio>` element with reactive playback state.
@@ -37,6 +38,7 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
   // deferred to the play tap — the one place it reliably lands. Cleared by any
   // manual seek/clip so a user's own scrub wins over a stale resume.
   let pending_seek: number | null = null
+  useElementBinding(target, bind)
 
   function tick() {
     if (!el) return
@@ -130,6 +132,8 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
     el.addEventListener('seeked', onSeeked)
     document.addEventListener('visibilitychange', onVisible)
     if (el.readyState >= 1) onLoaded()
+
+    return unbind
   }
 
   function unbind() {
@@ -148,17 +152,6 @@ export function useAudioPlayer(target: MaybeRefOrGetter<HTMLAudioElement | null>
     document.removeEventListener('visibilitychange', onVisible)
     el = null
   }
-
-  watch(
-    () => toValue(target),
-    (next) => {
-      unbind()
-      if (next) bind(next)
-    },
-    { immediate: true }
-  )
-
-  onUnmounted(unbind)
 
   /** Move playback to `seconds` and reflect it immediately (don't wait for timeupdate). */
   function seek(seconds: number) {

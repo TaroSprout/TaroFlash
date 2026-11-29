@@ -48,7 +48,8 @@ export default defineConfig({
       './scripts/lint-rules/modules.js',
       './scripts/lint-rules/platform.js',
       './scripts/lint-rules/test-hygiene.js',
-      './scripts/lint-rules/utils.js'
+      './scripts/lint-rules/utils.js',
+      './scripts/lint-rules/watchers.js'
     ],
     options: {
       typeAware: true,
@@ -121,6 +122,16 @@ export default defineConfig({
         files: ['src/**'],
         rules: {
           'modules/public-entry': 'error'
+        }
+      },
+      {
+        files: ['src/**'],
+        rules: {
+          'watchers/no-watch': 'error',
+          'watchers/no-watch-to-assign': 'error',
+          'watchers/no-watch-to-emit': 'error',
+          'watchers/no-watch-clear-error': 'error',
+          'watchers/no-watch-transition': 'error'
         }
       },
       {

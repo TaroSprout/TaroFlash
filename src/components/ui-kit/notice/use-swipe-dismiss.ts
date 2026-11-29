@@ -1,6 +1,6 @@
-import { watch, type Ref } from 'vue'
+import type { Ref } from 'vue'
 import { gsap } from 'gsap'
-import { useGestures } from '@/composables/ui'
+import { useElementBinding, useGestures } from '@/composables/ui'
 import { useMatchMedia } from '@/platform/media-query'
 
 export type SwipeDirection = 'up' | 'down'
@@ -27,6 +27,7 @@ export function useSwipeDismiss(
 ) {
   const { register } = useGestures()
   const is_coarse = useMatchMedia('coarse')
+  useElementBinding(el_ref, bind)
 
   function allowedDelta(dy: number): number {
     if (dy < 0) return options.directions.includes('up') ? dy : 0
@@ -37,21 +38,15 @@ export function useSwipeDismiss(
   function snapBack(el: HTMLElement) {
     gsap.to(el, { y: 0, duration: SNAP_BACK_DURATION, ease: 'expo.out' })
   }
-  watch(
-    el_ref,
-    (el, _prev, onCleanup) => {
-      if (!el || !is_coarse.value) return
 
-      const unregister = register(el, {
-        onMove: ({ dy }) => gsap.set(el, { y: allowedDelta(dy) }),
-        onEnd: ({ dy }) =>
-          Math.abs(allowedDelta(dy)) > DISMISS_DISTANCE ? options.onDismiss() : snapBack(el),
-        onCancel: () => snapBack(el)
-      })
+  function bind(el: HTMLElement) {
+    if (!is_coarse.value) return
 
-      // Release the old element before the panel reopens onto a new one, or its detached node and listener refcount leak for every open/close cycle.
-      onCleanup(unregister)
-    },
-    { immediate: true }
-  )
+    return register(el, {
+      onMove: ({ dy }) => gsap.set(el, { y: allowedDelta(dy) }),
+      onEnd: ({ dy }) =>
+        Math.abs(allowedDelta(dy)) > DISMISS_DISTANCE ? options.onDismiss() : snapBack(el),
+      onCancel: () => snapBack(el)
+    })
+  }
 }

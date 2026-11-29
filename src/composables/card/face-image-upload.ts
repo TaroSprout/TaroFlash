@@ -11,6 +11,7 @@ import { useCardMutations } from './mutations'
 import { useCardImageGate } from './image-gate'
 import { useImageDropzone } from './image-dropzone'
 import { useNoticeStore } from '@/stores/notice-store'
+import { useEventListener } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import { collapseFaceImage, revealFaceImage } from '@/utils/animations/face-image'
 
@@ -76,6 +77,8 @@ export function useFaceImageUpload({ card, side, fileInput, rootEl }: UseFaceIma
   )
   // Blocks focus/typing behind a drag or error overlay the user can't see past.
   const covered = computed(() => dragging.value || !!file_error.value)
+  const outside_press_target = computed(() => (file_error.value ? document : null))
+  useEventListener(outside_press_target, 'pointerdown', onDocumentPointerDown)
 
   onBeforeUnmount(() => {
     clearTimeout(suppress_timer)
@@ -193,12 +196,6 @@ export function useFaceImageUpload({ card, side, fileInput, rootEl }: UseFaceIma
     },
     { flush: 'post' }
   )
-
-  // Only listen for outside clicks while an error is actually showing.
-  watch(file_error, (err) => {
-    if (err) document.addEventListener('pointerdown', onDocumentPointerDown)
-    else document.removeEventListener('pointerdown', onDocumentPointerDown)
-  })
 
   return {
     accept,

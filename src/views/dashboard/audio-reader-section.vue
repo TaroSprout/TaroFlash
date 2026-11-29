@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLessonCollectionsQuery } from '@/api/lessons'
-import { useNoticeStore } from '@/stores/notice-store'
 import { useOpenCollection } from '@/composables/audio-reader'
+import { useQueryErrorNotice } from '@/composables/query-error-notice'
 import { openModal } from '@/overlay'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import { CollectionCard } from '@/views/audio-reader'
 
 const { t } = useI18n()
-const notice = useNoticeStore()
 const { openCollection } = useOpenCollection()
 
 const { data: collections_data, error: collections_error } = useLessonCollectionsQuery()
+useQueryErrorNotice(collections_error, 'lesson-collections.section.load-error')
 const collections = computed(() => collections_data.value ?? [])
 
 function onOpen(collection: LessonCollectionWithCount) {
@@ -29,10 +29,6 @@ async function onCreate() {
   const collection = await openModal('collection-create')
   if (collection) openModal('collection-edit', { collection_id: collection.id })
 }
-
-watch(collections_error, (err) => {
-  if (err) notice.error('lesson-collections.section.load-error')
-})
 </script>
 
 <template>

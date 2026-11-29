@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import UiTooltip from '@/components/ui-kit/tooltip.vue'
@@ -13,6 +13,7 @@ import { type SfxOptions } from '@/sfx/roles'
 import { playButtonTap } from '@/utils/animations/button-tap'
 import { bytesToMbLabel } from '@/utils/file-size'
 import { useMatchMedia } from '@/platform/media-query'
+import { useEventListener } from '@/composables/ui'
 
 type FaceImageLayerProps = {
   card: Card
@@ -61,6 +62,13 @@ const {
 /** True on touch, where hover can't reveal the add button — coarse pointers add/replace images through the card menu instead. */
 const is_coarse = useMatchMedia('coarse')
 
+useEventListener(() => root, 'dragenter', onDragEnter)
+useEventListener(() => root, 'dragleave', onDragLeave)
+useEventListener(() => root, 'dragover', onDragOver)
+useEventListener(() => root, 'drop', onDrop)
+useEventListener(() => root, 'pointerenter', onRootPointerEnter)
+useEventListener(() => root, 'pointerleave', onRootPointerLeave)
+
 const layout = computed(() => attributes?.image_layout ?? CARD_ATTRIBUTES_DEFAULTS.image_layout)
 /** 'corners' floats controls over a full-bleed behind image; 'region' scopes the dropzone to the image's own area for above/below layouts. */
 const dropzone_mode = computed(() => (layout.value === 'behind' ? 'corners' : 'region'))
@@ -87,8 +95,6 @@ const error_message = computed(() => {
   return ''
 })
 
-onBeforeUnmount(() => detachRootListeners(root))
-
 /** Skips card-wide hover in region mode — the dropzone reports image-region hover instead. */
 function onRootPointerEnter() {
   if (!region_dropzone.value) onPointerEnter()
@@ -108,38 +114,6 @@ function onAddClick() {
   if (addIcon.value) playButtonTap(addIcon.value, { yoyo: true, duration: 0.35 })
   openPicker()
 }
-
-/** Listens on the card root — the drop target and hover surface is the whole card, not just this layer's own overlays. */
-function attachRootListeners(el: HTMLElement | null) {
-  if (!el) return
-
-  el.addEventListener('dragenter', onDragEnter)
-  el.addEventListener('dragleave', onDragLeave)
-  el.addEventListener('dragover', onDragOver)
-  el.addEventListener('drop', onDrop)
-  el.addEventListener('pointerenter', onRootPointerEnter)
-  el.addEventListener('pointerleave', onRootPointerLeave)
-}
-
-function detachRootListeners(el: HTMLElement | null) {
-  if (!el) return
-
-  el.removeEventListener('dragenter', onDragEnter)
-  el.removeEventListener('dragleave', onDragLeave)
-  el.removeEventListener('dragover', onDragOver)
-  el.removeEventListener('drop', onDrop)
-  el.removeEventListener('pointerenter', onRootPointerEnter)
-  el.removeEventListener('pointerleave', onRootPointerLeave)
-}
-
-watch(
-  () => root,
-  (el, old) => {
-    detachRootListeners(old ?? null)
-    attachRootListeners(el)
-  },
-  { immediate: true }
-)
 
 defineExpose({
   active,
