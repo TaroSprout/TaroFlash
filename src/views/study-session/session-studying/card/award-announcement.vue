@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import Card from '@/components/card/index.vue'
 import RewardCard from '@/components/reward-card/index.vue'
+import UiIcon from '@/components/ui-kit/icon.vue'
 import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
 import type { gsap } from 'gsap'
 import { useI18n } from 'vue-i18n'
+import { emitSfx } from '@/sfx/bus'
 import { useMotionStore } from '@/stores/motion'
 import { holdThenFlingUp } from '@/utils/animations/card-fling'
 import { appearanceOf, labelOf, type AwardAnnouncement } from '../../award-announcement'
 import type { DeckAppearance } from '../../deck-resolution'
+import PayoutPaperclipsAmount from '../../session-payout/payout-paperclips-amount.vue'
+import { dealSfx } from '../../session-payout/payout'
 
 type AwardAnnouncementProps = {
   announcement: AwardAnnouncement
@@ -38,6 +42,8 @@ const label = computed(() => {
 })
 
 onMounted(() => {
+  emitSfx('nav.page-forward')
+
   if (motion.prefers_reduced_motion) return announce()
 
   side.value = 'front'
@@ -52,9 +58,16 @@ function announce() {
 
   timeline = holdThenFlingUp(el, {
     reduced: motion.prefers_reduced_motion,
-    onExitStart: (seconds) => emit('exit-start', seconds)
+    onExitStart: startExit
   })
   timeline.eventCallback('onComplete', () => emit('done'))
+}
+
+function startExit(seconds: number) {
+  const exit_sfx = dealSfx(announcement.step)
+
+  emitSfx(exit_sfx)
+  emit('exit-start', seconds)
 }
 
 function skipAnnouncement() {
@@ -82,7 +95,15 @@ function skipAnnouncement() {
         :label="label"
         front
         class="[--cw:var(--card-w-full)]"
-      />
+      >
+        <template #medal>
+          <ui-icon src="paperclip" class="size-[62%] overflow-visible" />
+        </template>
+
+        <template #index>
+          <payout-paperclips-amount :amount="announcement.amount" />
+        </template>
+      </reward-card>
     </template>
   </card>
 </template>

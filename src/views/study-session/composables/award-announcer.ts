@@ -9,16 +9,18 @@ type AwardAnnouncerOptions = {
 export function useAwardAnnouncer({ isLive }: AwardAnnouncerOptions) {
   const queue = shallowRef<readonly AwardAnnouncement[]>([])
   let waiters: (() => void)[] = []
+  let burst = 0
 
   const current = computed(() => queue.value[0] ?? null)
 
   function enqueue(effect: AwardEffect): void {
     if (!isLive()) return
 
-    const announcement = announcementOf(effect)
+    const announcement = announcementOf(effect, burst)
 
     if (!announcement) return
 
+    burst += 1
     queue.value = [...queue.value, announcement]
   }
 
@@ -38,6 +40,7 @@ export function useAwardAnnouncer({ isLive }: AwardAnnouncerOptions) {
     const released = waiters
 
     waiters = []
+    burst = 0
     released.forEach((resolve) => resolve())
   }
 
