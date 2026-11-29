@@ -13,6 +13,7 @@ import {
   placeScore,
   popCount,
   releaseScore,
+  restScore,
   scoreCrossings,
   type ScoreParts
 } from '@/utils/animations/payout-score'
@@ -61,6 +62,8 @@ const ticks = ref<number[]>(entry_ticks)
 const motions = createMotionGroup()
 const pops = new Map<number, Running>()
 
+let rest_y = 0
+
 const hero_shown = computed(() => stage === 'score' || !has_awards)
 
 const labelled_segments = computed(() =>
@@ -99,8 +102,11 @@ function place(frame: HTMLElement) {
 
   const pose = measureScore(frame, dock.value, score_parts.track)
 
+  rest_y = has_awards ? 0 : pose.y
+
   if (hero.value) placeHero(hero.value, pose)
   if (stage === 'score') placeScore(dock.value, score_parts, pose)
+  else if (!has_awards) restScore(dock.value, rest_y)
 }
 
 function run(el: HTMLElement, motion: Play) {
@@ -144,7 +150,7 @@ function morph() {
 
   if (!dock.value || !score_parts) return Promise.resolve()
 
-  const morphing = morphScore(score_parts)
+  const morphing = morphScore(score_parts, rest_y)
 
   return run(dock.value, morphing)
 }
@@ -158,7 +164,7 @@ function cancel() {
 
   const score_parts = parts()
 
-  if (dock.value && score_parts) releaseScore(dock.value, score_parts)
+  if (dock.value && score_parts) releaseScore(dock.value, score_parts, rest_y)
 }
 </script>
 

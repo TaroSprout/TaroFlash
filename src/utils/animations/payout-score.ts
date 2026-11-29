@@ -92,8 +92,18 @@ export function placeScore(dock: HTMLElement, parts: ScoreParts, pose: ScorePose
   gsap.set([parts.plate, ...parts.chrome], { opacity: 0 })
 }
 
-export function releaseScore(dock: HTMLElement, { track, plate, chrome }: ScoreParts) {
+export function restScore(dock: HTMLElement, rest_y: number) {
+  gsap.set(dock, { y: rest_y })
+}
+
+export function releaseScore(
+  dock: HTMLElement,
+  { track, plate, chrome }: ScoreParts,
+  rest_y: number
+) {
   gsap.set([dock, track, plate, ...chrome], { clearProps: 'transform,opacity,clipPath' })
+
+  if (rest_y !== 0) restScore(dock, rest_y)
 }
 
 export function sweepStops(crossings: ScoreCrossing[]): number[] {
@@ -155,16 +165,16 @@ export function fillScore(crossings: ScoreCrossing[], onCross: (segment: number)
   }
 }
 
-export function morphScore({ track, plate, chrome }: ScoreParts): Play {
+export function morphScore({ track, plate, chrome }: ScoreParts, rest_y: number): Play {
   return (el) => {
     const timeline = gsap.timeline()
     const slide = { duration: MORPH_SLIDE, ease: SETTLE_EASE }
     const fade = { opacity: 1, duration: MORPH_FADE, ease: FADE_EASE }
 
-    timeline.to(el, { y: 0, ...slide }, 0)
+    timeline.to(el, { y: rest_y, ...slide }, 0)
     timeline.to(track, { x: 0, scaleX: 1, ...slide, clearProps: 'transform,clipPath' }, 0)
     timeline.to([plate, ...chrome], { ...fade, clearProps: 'opacity' }, MORPH_FADE_DELAY)
-    timeline.set(el, { clearProps: 'transform,opacity' })
+    if (rest_y === 0) timeline.set(el, { clearProps: 'transform,opacity' })
 
     return timeline
   }
