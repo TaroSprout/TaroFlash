@@ -10,7 +10,7 @@ let wrapper
 
 const stackFactory = mountFactory(
   PayoutAwardStack,
-  { awards: [{ key: 'award-pass-clip', amount: 3 }], is_dealt: false },
+  { awards: [{ key: 'study.pass_clip', amount: 3 }], is_dealt: false },
   {
     global: { plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })] },
     attachTo: document.body
@@ -20,7 +20,7 @@ const stackFactory = mountFactory(
 function mountStack(props = {}) {
   wrapper = stackFactory(props)
 
-  return computedStyleOf(wrapper, 'session-payout__award-award-pass-clip')
+  return computedStyleOf(wrapper, 'session-payout__award-study.pass_clip')
 }
 
 afterEach(() => {

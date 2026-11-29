@@ -506,7 +506,7 @@ describe('session-controller', () => {
 
       capturedEffectsDeps.current.announce(earned)
 
-      expect(injected.stage.announcement.value).toMatchObject({ kind: 'award-close-call' })
+      expect(injected.stage.announcement.value).toMatchObject({ reward: 'study.close_call' })
     })
 
     test('a restored award is never announced', () => {

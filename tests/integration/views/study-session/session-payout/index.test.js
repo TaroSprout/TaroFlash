@@ -91,7 +91,7 @@ function controlledHandle() {
 
 function awardKeys(wrapper) {
   return wrapper
-    .findAll('[data-testid^="session-payout__award-award-"]')
+    .findAll('[data-testid^="session-payout__award-study."]')
     .map((award) => award.attributes('data-testid').replace('session-payout__award-', ''))
 }
 
@@ -167,7 +167,7 @@ describe('SessionPayout (index.vue)', () => {
   test('shows one card per earned kind and the cash-out button when earnings are live', () => {
     const wrapper = mountPayout({ earnings: EARNINGS })
 
-    expect(awardKeys(wrapper)).toEqual(['award-pass-clip', 'award-close-call', 'award-hot-streak'])
+    expect(awardKeys(wrapper)).toEqual(['study.pass_clip', 'study.close_call', 'study.hot_streak'])
     expect(wrapper.find('[data-testid="session-payout__award-base"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="session-payout__cash-out"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="session-payout__close"]').exists()).toBe(false)
@@ -198,7 +198,7 @@ describe('SessionPayout (index.vue)', () => {
   test('shows only the card for the one kind earned, with its count', () => {
     const wrapper = mountPayout({ earnings: { ...NO_EARNINGS, close_calls: 3 } })
 
-    expect(awardKeys(wrapper)).toEqual(['award-close-call'])
+    expect(awardKeys(wrapper)).toEqual(['study.close_call'])
     expect(testidEl(wrapper, 'session-payout__award-card').attributes('aria-label')).toBe(
       'Close Call'
     )
@@ -208,7 +208,7 @@ describe('SessionPayout (index.vue)', () => {
   test('shows no card for a kind that was not earned', () => {
     const wrapper = mountPayout({ earnings: { ...EARNINGS, close_calls: 0 } })
 
-    expect(awardKeys(wrapper)).toEqual(['award-pass-clip', 'award-hot-streak'])
+    expect(awardKeys(wrapper)).toEqual(['study.pass_clip', 'study.hot_streak'])
   })
 
   test('shows no awards and a close button when earnings is null', () => {

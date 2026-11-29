@@ -84,21 +84,21 @@ describe('payout / buildAwards', () => {
     const awards = buildAwards({ pass_clips: 3, close_calls: 2, hot_streaks: 1, balance: 50 })
 
     expect(awards.map((a) => [a.key, a.amount])).toEqual([
-      ['award-pass-clip', 3],
-      ['award-close-call', 2],
-      ['award-hot-streak', 1]
+      ['study.pass_clip', 3],
+      ['study.close_call', 2],
+      ['study.hot_streak', 1]
     ])
   })
 
   test.each([
-    [{ pass_clips: 3, close_calls: 0, hot_streaks: 0 }, [['award-pass-clip', 3]]],
-    [{ pass_clips: 0, close_calls: 2, hot_streaks: 0 }, [['award-close-call', 2]]],
-    [{ pass_clips: 0, close_calls: 0, hot_streaks: 4 }, [['award-hot-streak', 4]]],
+    [{ pass_clips: 3, close_calls: 0, hot_streaks: 0 }, [['study.pass_clip', 3]]],
+    [{ pass_clips: 0, close_calls: 2, hot_streaks: 0 }, [['study.close_call', 2]]],
+    [{ pass_clips: 0, close_calls: 0, hot_streaks: 4 }, [['study.hot_streak', 4]]],
     [
       { pass_clips: 5, close_calls: 0, hot_streaks: 2 },
       [
-        ['award-pass-clip', 5],
-        ['award-hot-streak', 2]
+        ['study.pass_clip', 5],
+        ['study.hot_streak', 2]
       ]
     ]
   ])('drops the kinds with a zero count: %o', (counts, expected) => {
@@ -112,9 +112,9 @@ describe('payout / buildAwards', () => {
 
 describe('payout / payoutLabelOf', () => {
   test.each([
-    ['award-pass-clip', 'session-payout.pass-clips-card-label'],
-    ['award-close-call', 'session-payout.close-call-card-label'],
-    ['award-hot-streak', 'session-payout.hot-streak-card-label']
+    ['study.pass_clip', 'session-payout.pass-clips-card-label'],
+    ['study.close_call', 'session-payout.close-call-card-label'],
+    ['study.hot_streak', 'session-payout.hot-streak-card-label']
   ])('%s reads its own card label', (kind, key) => {
     expect(payoutLabelOf(kind)).toBe(key)
   })

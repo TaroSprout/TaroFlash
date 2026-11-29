@@ -24,7 +24,7 @@ describe('enqueue', () => {
 
     expect(announcer.current.value).toEqual({
       key: 'pass-clip-5',
-      kind: 'award-pass-clip',
+      reward: 'study.pass_clip',
       amount: 1,
       step: 0
     })

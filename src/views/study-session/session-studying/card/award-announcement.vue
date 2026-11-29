@@ -33,10 +33,10 @@ const side = ref<CardSide>(motion.prefers_reduced_motion ? 'front' : 'cover')
 
 let timeline: gsap.core.Timeline | undefined
 
-const appearance = computed(() => appearanceOf(announcement.kind))
+const appearance = computed(() => appearanceOf(announcement.reward))
 
 const label = computed(() => {
-  const { key, params } = labelOf(announcement.kind)
+  const { key, params } = labelOf(announcement.reward)
 
   return t(key, params)
 })

@@ -2,7 +2,7 @@ import { Rating } from 'ts-fsrs'
 import type { CardReviewResult } from '@type/study-session'
 import type { StudyEarnings } from '@/views/study-session/composables/use-study-rewards'
 import type { SfxRole } from '@/sfx/roles'
-import type { AwardKind } from '@/views/study-session/award-announcement'
+import { closeCall, hotStreak, passClip, type RewardKey } from '@shared/rewards'
 
 export type RatingSegment = {
   key: 'again' | 'hard' | 'good' | 'easy'
@@ -11,7 +11,7 @@ export type RatingSegment = {
 }
 
 export type PayoutAward = {
-  key: AwardKind
+  key: RewardKey
   amount: number
 }
 
@@ -30,10 +30,10 @@ const DEAL_SFX = [
   'payout.deal-5'
 ] as const satisfies readonly SfxRole[]
 
-const LABELS: Record<AwardKind, string> = {
-  'award-pass-clip': 'session-payout.pass-clips-card-label',
-  'award-close-call': 'session-payout.close-call-card-label',
-  'award-hot-streak': 'session-payout.hot-streak-card-label'
+const LABELS: Record<RewardKey, string> = {
+  [passClip.key]: 'session-payout.pass-clips-card-label',
+  [closeCall.key]: 'session-payout.close-call-card-label',
+  [hotStreak.key]: 'session-payout.hot-streak-card-label'
 }
 
 export function ratingOf(result: CardReviewResult) {
@@ -51,16 +51,16 @@ export function buildAwards(earnings: StudyEarnings | null): PayoutAward[] {
   if (!earnings) return []
 
   const awards: PayoutAward[] = [
-    { key: 'award-pass-clip', amount: earnings.pass_clips },
-    { key: 'award-close-call', amount: earnings.close_calls },
-    { key: 'award-hot-streak', amount: earnings.hot_streaks }
+    { key: passClip.key, amount: earnings.pass_clips },
+    { key: closeCall.key, amount: earnings.close_calls },
+    { key: hotStreak.key, amount: earnings.hot_streaks }
   ]
 
   return awards.filter((award) => award.amount > 0)
 }
 
-export function payoutLabelOf(kind: AwardKind) {
-  return LABELS[kind]
+export function payoutLabelOf(key: RewardKey) {
+  return LABELS[key]
 }
 
 export function totalEarned(awards: PayoutAward[]) {
