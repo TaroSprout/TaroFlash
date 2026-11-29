@@ -64,8 +64,8 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
 import { lowerStack, placeAward, releaseAward } from '@/utils/animations/payout-awards'
 import { emitHoverSfx, emitSfx } from '@/sfx/bus'
 
-const BASE = { key: 'base', amount: 3 }
-const SECOND = { key: 'second', amount: 2 }
+const PASS_CLIP = { key: 'award-pass-clip', amount: 3 }
+const CLOSE_CALL = { key: 'award-close-call', amount: 2 }
 
 let exposed
 
@@ -88,12 +88,12 @@ function stack() {
 }
 
 const mountStack = mountFactory(Host, {
-  awards: [BASE, SECOND],
+  awards: [PASS_CLIP, CLOSE_CALL],
   is_dealt: false
 })
 
-const THREE = [BASE, SECOND, { key: 'extra', amount: 3 }]
-const KEYS = ['base', 'second', 'extra']
+const THREE = [PASS_CLIP, CLOSE_CALL, { key: 'award-hot-streak', amount: 3 }]
+const KEYS = ['award-pass-clip', 'award-close-call', 'award-hot-streak']
 
 const AWARD_TESTID = Object.fromEntries(KEYS.map((key) => [key, `session-payout__award-${key}`]))
 
@@ -106,7 +106,7 @@ function zIndex(wrapper, key) {
 }
 
 function frontOf(wrapper, key) {
-  return testidEl(card(wrapper, key), 'payout-card-paperclips').attributes('data-front')
+  return testidEl(card(wrapper, key), 'session-payout__award-card').attributes('data-front')
 }
 
 function frontKey(wrapper) {
@@ -161,41 +161,49 @@ describe('payout-award-stack', () => {
       expect(wrapper.find('[data-testid="session-payout__awards"]').exists()).toBe(false)
     })
 
-    test('renders one card per award with its spoken amount', () => {
-      const wrapper = mountStack()
+    test('renders one card per award with its count', () => {
+      const wrapper = mountStack({ awards: THREE })
 
-      const base = card(wrapper, 'base')
-      const second = card(wrapper, 'second')
-      expect(testidEl(base, 'payout-card-paperclips').attributes('aria-label')).toBe(
-        'Paperclips Earned: 3'
-      )
-      expect(testidEl(base, 'payout-card-paperclips__amount').text()).toBe('3')
-      expect(testidEl(second, 'payout-card-paperclips').attributes('aria-label')).toBe(
-        'Paperclips Earned: 2'
-      )
+      expect(
+        testidEl(card(wrapper, 'award-pass-clip'), 'payout-card-paperclips__amount').text()
+      ).toBe('3')
+      expect(
+        testidEl(card(wrapper, 'award-close-call'), 'payout-card-paperclips__amount').text()
+      ).toBe('2')
+      expect(
+        testidEl(card(wrapper, 'award-hot-streak'), 'payout-card-paperclips__amount').text()
+      ).toBe('3')
     })
 
-    test('the paperclips label carries the award amount', () => {
-      const wrapper = mountStack({ awards: [{ ...BASE, amount: 12 }] })
+    test.each([
+      ['award-pass-clip', 'Pass Clips'],
+      ['award-close-call', 'Close Call'],
+      ['award-hot-streak', 'Hot Streak']
+    ])('the %s card shows its own name', (key, label) => {
+      const wrapper = mountStack({ awards: THREE })
 
-      expect(testidEl(wrapper, 'payout-card-paperclips').attributes('aria-label')).toBe(
-        'Paperclips Earned: 12'
-      )
+      expect(
+        testidEl(card(wrapper, key), 'session-payout__award-card').attributes('aria-label')
+      ).toBe(label)
     })
 
-    test('the paperclips card is the teal plain card', () => {
-      const wrapper = mountStack()
-      const clips = testidEl(card(wrapper, 'base'), 'payout-card-paperclips')
+    test.each([
+      ['award-pass-clip', 'teal', 'plain'],
+      ['award-close-call', 'teal', 'foil'],
+      ['award-hot-streak', 'pink', 'foil']
+    ])('the %s card wears the %s palette in a %s finish', (key, palette, finish) => {
+      const wrapper = mountStack({ awards: THREE })
+      const reward = testidEl(card(wrapper, key), 'session-payout__award-card')
 
-      expect(clips.attributes('data-palette')).toBe('teal')
-      expect(clips.attributes('data-finish')).toBe('plain')
+      expect(reward.attributes('data-palette')).toBe(palette)
+      expect(reward.attributes('data-finish')).toBe(finish)
     })
 
     test('the stack sets each card tilt and its reveal delay', () => {
       const wrapper = mountStack()
 
       KEYS.slice(0, 2).forEach((key) => {
-        const style = testidEl(card(wrapper, key), 'payout-card-paperclips').element.style
+        const style = testidEl(card(wrapper, key), 'session-payout__award-card').element.style
 
         expect(style.getPropertyValue('--card-tilt')).toBe('-1.5deg')
         expect(style.getPropertyValue('--card-reveal-delay')).toBe('0.35s')
@@ -203,30 +211,31 @@ describe('payout-award-stack', () => {
     })
 
     test('renders only the awards it is given', () => {
-      const wrapper = mountStack({ awards: [SECOND] })
+      const wrapper = mountStack({ awards: [CLOSE_CALL] })
 
-      expect(wrapper.find('[data-testid="session-payout__award-base"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="session-payout__award-second"]').exists()).toBe(true)
+      expect(wrapper.findAll('[data-testid^="session-payout__award-award-"]')).toHaveLength(1)
+      expect(card(wrapper, 'award-pass-clip').exists()).toBe(false)
+      expect(card(wrapper, 'award-close-call').exists()).toBe(true)
     })
 
     test('an undealt card sits at z-index 0; a dealt stack is layered front to back', () => {
       const undealt = mountStack()
       const dealt = mountStack({ is_dealt: true })
 
-      expect(zIndex(undealt, 'base')).toBe('0')
-      expect(zIndex(undealt, 'second')).toBe('0')
-      expect(zIndex(dealt, 'base')).toBe('1')
-      expect(zIndex(dealt, 'second')).toBe('2')
+      expect(zIndex(undealt, 'award-pass-clip')).toBe('0')
+      expect(zIndex(undealt, 'award-close-call')).toBe('0')
+      expect(zIndex(dealt, 'award-pass-clip')).toBe('1')
+      expect(zIndex(dealt, 'award-close-call')).toBe('2')
     })
 
     test('before the deal the front-most card is none; once dealt it is the last', () => {
       const undealt = mountStack({ is_dealt: false })
       const dealt = mountStack({ is_dealt: true })
 
-      expect(frontOf(undealt, 'base')).toBe('false')
-      expect(frontOf(undealt, 'second')).toBe('false')
-      expect(frontOf(dealt, 'base')).toBe('false')
-      expect(frontOf(dealt, 'second')).toBe('true')
+      expect(frontOf(undealt, 'award-pass-clip')).toBe('false')
+      expect(frontOf(undealt, 'award-close-call')).toBe('false')
+      expect(frontOf(dealt, 'award-pass-clip')).toBe('false')
+      expect(frontOf(dealt, 'award-close-call')).toBe('true')
     })
   })
 
@@ -254,42 +263,44 @@ describe('payout-award-stack', () => {
     test('the front card is the last award and the stack is layered from it', () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      expect(frontKey(wrapper)).toBe('extra')
-      expect(zOrder(wrapper)).toEqual(['extra', 'second', 'base'])
-      expect(zIndex(wrapper, 'extra')).toBe('3')
-      expect(zIndex(wrapper, 'base')).toBe('1')
+      expect(frontKey(wrapper)).toBe('award-hot-streak')
+      expect(zOrder(wrapper)).toEqual(['award-hot-streak', 'award-close-call', 'award-pass-clip'])
+      expect(zIndex(wrapper, 'award-hot-streak')).toBe('3')
+      expect(zIndex(wrapper, 'award-pass-clip')).toBe('1')
     })
 
     test('a buried card lifts first and the order waits for the lift to finish', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
 
       expect(ofKind('lift')).toHaveLength(1)
-      expect(ofKind('lift')[0].el).toBe(card(wrapper, 'base').element)
-      expect(frontKey(wrapper)).toBe('extra')
+      expect(ofKind('lift')[0].el).toBe(card(wrapper, 'award-pass-clip').element)
+      expect(frontKey(wrapper)).toBe('award-hot-streak')
       expect(ofKind('swap')).toHaveLength(0)
     })
 
     test('after the lift the tapped card is front and the rest keep their order', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
       await settleAll('lift')
 
-      expect(frontKey(wrapper)).toBe('base')
-      expect(zOrder(wrapper)).toEqual(['base', 'extra', 'second'])
-      expect(zIndex(wrapper, 'base')).toBe('3')
+      expect(frontKey(wrapper)).toBe('award-pass-clip')
+      expect(zOrder(wrapper)).toEqual(['award-pass-clip', 'award-hot-streak', 'award-close-call'])
+      expect(zIndex(wrapper, 'award-pass-clip')).toBe('3')
     })
 
     test('every card is settled into its new depth, then released when the settle ends', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
       await settleAll('lift')
 
       expect(ofKind('swap').map((motion) => motion.el)).toEqual(
-        ['base', 'extra', 'second'].map((key) => card(wrapper, key).element)
+        ['award-pass-clip', 'award-hot-streak', 'award-close-call'].map(
+          (key) => card(wrapper, key).element
+        )
       )
       expect(releaseAward).not.toHaveBeenCalled()
 
@@ -301,18 +312,18 @@ describe('payout-award-stack', () => {
     test('tapping the front card does nothing', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      await card(wrapper, 'extra').trigger('click')
+      await card(wrapper, 'award-hot-streak').trigger('click')
       await flushPromises()
 
       expect(motions).toHaveLength(0)
-      expect(frontKey(wrapper)).toBe('extra')
+      expect(frontKey(wrapper)).toBe('award-hot-streak')
     })
 
     test('taps are ignored while a lift is in flight', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      await card(wrapper, 'base').trigger('click')
-      await card(wrapper, 'second').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
+      await card(wrapper, 'award-close-call').trigger('click')
 
       expect(ofKind('lift')).toHaveLength(1)
     })
@@ -320,30 +331,30 @@ describe('payout-award-stack', () => {
     test('taps are ignored while the rest are settling', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
       await settleAll('lift')
-      await card(wrapper, 'second').trigger('click')
+      await card(wrapper, 'award-close-call').trigger('click')
 
       expect(ofKind('lift')).toHaveLength(1)
-      expect(frontKey(wrapper)).toBe('base')
+      expect(frontKey(wrapper)).toBe('award-pass-clip')
     })
 
     test('taps work again once the settle finishes', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      await tapAndLand(wrapper, 'base')
-      await tapAndLand(wrapper, 'second')
+      await tapAndLand(wrapper, 'award-pass-clip')
+      await tapAndLand(wrapper, 'award-close-call')
 
-      expect(frontKey(wrapper)).toBe('second')
-      expect(zOrder(wrapper)).toEqual(['second', 'base', 'extra'])
+      expect(frontKey(wrapper)).toBe('award-close-call')
+      expect(zOrder(wrapper)).toEqual(['award-close-call', 'award-pass-clip', 'award-hot-streak'])
     })
 
     test('an undealt card is disabled and ignores taps', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: false })
 
-      expect(card(wrapper, 'base').attributes('disabled')).toBeDefined()
+      expect(card(wrapper, 'award-pass-clip').attributes('disabled')).toBeDefined()
 
-      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
 
       expect(motions).toHaveLength(0)
     })
@@ -354,16 +365,39 @@ describe('payout-award-stack', () => {
       KEYS.forEach((key) => expect(card(wrapper, key).attributes('disabled')).toBeUndefined())
     })
 
-    test('the button has no label of its own; its name comes from the card inside', () => {
+    test('each button speaks its award name and amount', () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      expect(card(wrapper, 'award-pass-clip').attributes('aria-label')).toBe(
+        'Pass Clips, 3 paperclips'
+      )
+      expect(card(wrapper, 'award-close-call').attributes('aria-label')).toBe(
+        'Close Call, 2 paperclips'
+      )
+      expect(card(wrapper, 'award-hot-streak').attributes('aria-label')).toBe(
+        'Hot Streak, 3 paperclips'
+      )
+    })
+
+    test('a button for a single paperclip speaks it in the singular', () => {
+      const wrapper = mountStack({
+        awards: [{ key: 'award-close-call', amount: 1 }],
+        is_dealt: true
+      })
+
+      expect(card(wrapper, 'award-close-call').attributes('aria-label')).toBe(
+        'Close Call, 1 paperclip'
+      )
+    })
+
+    test('the card inside keeps its name-only label', () => {
       const wrapper = mountStack({ is_dealt: true })
 
-      expect(card(wrapper, 'base').attributes('aria-label')).toBeUndefined()
-      expect(card(wrapper, 'second').attributes('aria-label')).toBeUndefined()
-      expect(card(wrapper, 'base').find('[role="img"]').attributes('aria-label')).toBe(
-        'Paperclips Earned: 3'
+      expect(card(wrapper, 'award-pass-clip').find('[role="img"]').attributes('aria-label')).toBe(
+        'Pass Clips'
       )
-      expect(card(wrapper, 'second').find('[role="img"]').attributes('aria-label')).toBe(
-        'Paperclips Earned: 2'
+      expect(card(wrapper, 'award-close-call').find('[role="img"]').attributes('aria-label')).toBe(
+        'Close Call'
       )
     })
   })
@@ -372,7 +406,7 @@ describe('payout-award-stack', () => {
     test('a tap on a buried card plays the switch sound before the lift lands', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
 
       expect(emitSfx).toHaveBeenCalledExactlyOnceWith('payout.switch')
       expect(ofKind('swap')).toHaveLength(0)
@@ -381,7 +415,7 @@ describe('payout-award-stack', () => {
     test('tapping the front card plays nothing', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      await card(wrapper, 'extra').trigger('click')
+      await card(wrapper, 'award-hot-streak').trigger('click')
 
       expect(emitSfx).not.toHaveBeenCalled()
     })
@@ -390,7 +424,7 @@ describe('payout-award-stack', () => {
       motion_store.prefers_reduced_motion = true
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
 
       expect(emitSfx).toHaveBeenCalledExactlyOnceWith('payout.switch')
     })
@@ -406,17 +440,17 @@ describe('payout-award-stack', () => {
     test('hovering a buried card raises only that card, with the hover sound', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      await card(wrapper, 'base').trigger('pointerenter', MOUSE)
+      await card(wrapper, 'award-pass-clip').trigger('pointerenter', MOUSE)
 
       expect(ofKind('peek')).toHaveLength(1)
-      expect(peeksOn(wrapper, 'base')[0].args[0]).toEqual({ y: -8, scale: 1 })
+      expect(peeksOn(wrapper, 'award-pass-clip')[0].args[0]).toEqual({ y: -8, scale: 1 })
       expect(emitHoverSfx).toHaveBeenCalledExactlyOnceWith('ui.hover')
     })
 
     test('hovering the front card moves nothing and plays nothing', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      await card(wrapper, 'extra').trigger('pointerenter', MOUSE)
+      await card(wrapper, 'award-hot-streak').trigger('pointerenter', MOUSE)
 
       expect(ofKind('peek')).toHaveLength(0)
       expect(emitHoverSfx).not.toHaveBeenCalled()
@@ -425,8 +459,8 @@ describe('payout-award-stack', () => {
     test('moving within the raised card does not raise it again', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      await card(wrapper, 'base').trigger('pointerenter', MOUSE)
-      await card(wrapper, 'base').trigger('pointermove', MOUSE)
+      await card(wrapper, 'award-pass-clip').trigger('pointerenter', MOUSE)
+      await card(wrapper, 'award-pass-clip').trigger('pointermove', MOUSE)
 
       expect(ofKind('peek')).toHaveLength(1)
     })
@@ -434,31 +468,31 @@ describe('payout-award-stack', () => {
     test('a touch pointer never raises a card', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      await card(wrapper, 'base').trigger('pointerenter', { pointerType: 'touch' })
+      await card(wrapper, 'award-pass-clip').trigger('pointerenter', { pointerType: 'touch' })
 
       expect(ofKind('peek')).toHaveLength(0)
     })
 
     test('leaving a raised card settles it back to its pose and releases it', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
-      await card(wrapper, 'base').trigger('pointerenter', MOUSE)
+      await card(wrapper, 'award-pass-clip').trigger('pointerenter', MOUSE)
 
-      await card(wrapper, 'base').trigger('pointerleave')
+      await card(wrapper, 'award-pass-clip').trigger('pointerleave')
       await settleAll('peek')
 
-      expect(peeksOn(wrapper, 'base')[1].args[0]).toEqual({ y: 0, scale: 1 })
+      expect(peeksOn(wrapper, 'award-pass-clip')[1].args[0]).toEqual({ y: 0, scale: 1 })
       expect(releaseAward).toHaveBeenCalled()
     })
 
     test('a finished raise is let go, so cancel only stops raises still running', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
-      await card(wrapper, 'base').trigger('pointerenter', MOUSE)
+      await card(wrapper, 'award-pass-clip').trigger('pointerenter', MOUSE)
       await settleAll('peek')
-      await card(wrapper, 'base').trigger('pointerleave')
+      await card(wrapper, 'award-pass-clip').trigger('pointerleave')
 
       stack().cancel()
 
-      const [finished, running] = peeksOn(wrapper, 'base')
+      const [finished, running] = peeksOn(wrapper, 'award-pass-clip')
       expect(finished.cancel).not.toHaveBeenCalled()
       expect(running.cancel).toHaveBeenCalled()
     })
@@ -466,32 +500,34 @@ describe('payout-award-stack', () => {
     test('an undealt stack does not raise a hovered card', async () => {
       const wrapper = mountStack({ awards: THREE })
 
-      await card(wrapper, 'base').trigger('pointerenter', MOUSE)
+      await card(wrapper, 'award-pass-clip').trigger('pointerenter', MOUSE)
 
       expect(ofKind('peek')).toHaveLength(0)
     })
 
     test('a switch settles the raised card to its plain pose', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
-      await card(wrapper, 'second').trigger('pointerenter', MOUSE)
+      await card(wrapper, 'award-close-call').trigger('pointerenter', MOUSE)
 
-      await tapAndLand(wrapper, 'base')
+      await tapAndLand(wrapper, 'award-pass-clip')
 
-      const swap = ofKind('swap').find((motion) => motion.el === card(wrapper, 'second').element)
+      const swap = ofKind('swap').find(
+        (motion) => motion.el === card(wrapper, 'award-close-call').element
+      )
       expect(swap.args[0].y).toBeCloseTo(0)
     })
 
     test('hovering during a switch is ignored until the pointer moves after it', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
-      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
 
-      await card(wrapper, 'second').trigger('pointerenter', MOUSE)
+      await card(wrapper, 'award-close-call').trigger('pointerenter', MOUSE)
       await settleAll('lift')
       await settleAll('swap')
       expect(ofKind('peek')).toHaveLength(0)
 
-      await card(wrapper, 'second').trigger('pointermove', MOUSE)
-      expect(peeksOn(wrapper, 'second')).toHaveLength(1)
+      await card(wrapper, 'award-close-call').trigger('pointermove', MOUSE)
+      expect(peeksOn(wrapper, 'award-close-call')).toHaveLength(1)
     })
   })
 
@@ -503,18 +539,18 @@ describe('payout-award-stack', () => {
     test('a tap reorders at once with no lift or settle', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
 
       expect(builders.liftAward).not.toHaveBeenCalled()
       expect(builders.swapAward).not.toHaveBeenCalled()
-      expect(frontKey(wrapper)).toBe('base')
-      expect(zOrder(wrapper)).toEqual(['base', 'extra', 'second'])
+      expect(frontKey(wrapper)).toBe('award-pass-clip')
+      expect(zOrder(wrapper)).toEqual(['award-pass-clip', 'award-hot-streak', 'award-close-call'])
     })
 
     test('every card is placed instantly and released', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
 
       expect(placeAward).toHaveBeenCalledTimes(3)
       expect(releaseAward).toHaveBeenCalledTimes(3)
@@ -523,10 +559,10 @@ describe('payout-award-stack', () => {
     test('the stack is never busy, so the next tap lands straight away', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
-      await card(wrapper, 'base').trigger('click')
-      await card(wrapper, 'second').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
+      await card(wrapper, 'award-close-call').trigger('click')
 
-      expect(frontKey(wrapper)).toBe('second')
+      expect(frontKey(wrapper)).toBe('award-close-call')
     })
   })
 
@@ -550,16 +586,16 @@ describe('payout-award-stack', () => {
 
       arrive(0)
       await flushPromises()
-      expect(frontKey(wrapper)).toBe('base')
+      expect(frontKey(wrapper)).toBe('award-pass-clip')
 
       arrive(1)
       await flushPromises()
-      expect(frontKey(wrapper)).toBe('second')
+      expect(frontKey(wrapper)).toBe('award-close-call')
 
       arrive(2)
       await flushPromises()
-      expect(frontKey(wrapper)).toBe('extra')
-      expect(zOrder(wrapper)).toEqual(['extra', 'second', 'base'])
+      expect(frontKey(wrapper)).toBe('award-hot-streak')
+      expect(zOrder(wrapper)).toEqual(['award-hot-streak', 'award-close-call', 'award-pass-clip'])
     })
 
     test('each arrival pushes the cards already dealt back, never the arriving one', () => {
@@ -570,7 +606,9 @@ describe('payout-award-stack', () => {
       expect(ofKind('push')).toHaveLength(0)
 
       arrive(1)
-      expect(ofKind('push').map((motion) => motion.el)).toEqual([card(wrapper, 'base').element])
+      expect(ofKind('push').map((motion) => motion.el)).toEqual([
+        card(wrapper, 'award-pass-clip').element
+      ])
 
       arrive(2)
       expect(ofKind('push')).toHaveLength(3)
@@ -615,13 +653,17 @@ describe('payout-award-stack', () => {
 
     test('cards are placed at their depths and drop staggered by depth after a tap', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
-      await tapAndLand(wrapper, 'base')
+      await tapAndLand(wrapper, 'award-pass-clip')
       placeAward.mockClear()
 
       stack().cash()
 
       expect(placeAward).toHaveBeenCalledTimes(3)
-      expect(depthsByKey(wrapper, 'cash')).toEqual({ base: 0, extra: 1, second: 2 })
+      expect(depthsByKey(wrapper, 'cash')).toEqual({
+        'award-pass-clip': 0,
+        'award-hot-streak': 1,
+        'award-close-call': 2
+      })
     })
 
     test('with no tap the front card drops first and the first-dealt last', () => {
@@ -629,7 +671,11 @@ describe('payout-award-stack', () => {
 
       stack().cash()
 
-      expect(depthsByKey(wrapper, 'cash')).toEqual({ extra: 0, second: 1, base: 2 })
+      expect(depthsByKey(wrapper, 'cash')).toEqual({
+        'award-hot-streak': 0,
+        'award-close-call': 1,
+        'award-pass-clip': 2
+      })
     })
 
     test('undealt cards are completed into the order in front, as later arrivals would be', () => {
@@ -639,14 +685,18 @@ describe('payout-award-stack', () => {
 
       stack().cash()
 
-      expect(depthsByKey(wrapper, 'cash')).toEqual({ extra: 0, second: 1, base: 2 })
+      expect(depthsByKey(wrapper, 'cash')).toEqual({
+        'award-hot-streak': 0,
+        'award-close-call': 1,
+        'award-pass-clip': 2
+      })
     })
 
     test('taps are ignored while cashing', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
 
       stack().cash()
-      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
 
       expect(builders.liftAward).not.toHaveBeenCalled()
     })
@@ -655,7 +705,7 @@ describe('payout-award-stack', () => {
   describe('cancel', () => {
     test('cancels the running motions', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
-      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
 
       stack().cancel()
 
@@ -664,18 +714,18 @@ describe('payout-award-stack', () => {
 
     test('a lift finishing after cancel does not reorder or settle', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
-      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
 
       stack().cancel()
       await settleAll('lift')
 
-      expect(frontKey(wrapper)).toBe('extra')
+      expect(frontKey(wrapper)).toBe('award-hot-streak')
       expect(ofKind('swap')).toHaveLength(0)
     })
 
     test('a settle finishing after cancel does not release', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
-      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
       await settleAll('lift')
 
       stack().cancel()
@@ -686,17 +736,17 @@ describe('payout-award-stack', () => {
 
     test('cancelling frees the stack so the next tap lifts', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
-      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
 
       stack().cancel()
-      await card(wrapper, 'second').trigger('click')
+      await card(wrapper, 'award-close-call').trigger('click')
 
       expect(ofKind('lift')).toHaveLength(2)
     })
 
     test('unmounting cancels running motions', async () => {
       const wrapper = mountStack({ awards: THREE, is_dealt: true })
-      await card(wrapper, 'base').trigger('click')
+      await card(wrapper, 'award-pass-clip').trigger('click')
 
       wrapper.unmount()
 

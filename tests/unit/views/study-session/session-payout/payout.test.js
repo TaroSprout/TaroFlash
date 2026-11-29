@@ -6,6 +6,7 @@ import {
   balanceSettled,
   buildAwards,
   dealSfx,
+  payoutLabelOf,
   ratingOf,
   ratingSegments,
   totalEarned
@@ -79,22 +80,43 @@ describe('payout / buildAwards', () => {
     expect(buildAwards(null)).toEqual([])
   })
 
-  test('returns one award summing the pass clips, close calls, and hot streaks', () => {
+  test('returns one award per kind, pass clips first and hot streak in front', () => {
     const awards = buildAwards({ pass_clips: 3, close_calls: 2, hot_streaks: 1, balance: 50 })
 
-    expect(awards.map((a) => [a.key, a.amount])).toEqual([['base', 6]])
+    expect(awards.map((a) => [a.key, a.amount])).toEqual([
+      ['award-pass-clip', 3],
+      ['award-close-call', 2],
+      ['award-hot-streak', 1]
+    ])
   })
 
   test.each([
-    [{ pass_clips: 3, close_calls: 0, hot_streaks: 0 }, 3],
-    [{ pass_clips: 0, close_calls: 2, hot_streaks: 0 }, 2],
-    [{ pass_clips: 0, close_calls: 0, hot_streaks: 4 }, 4]
-  ])('keeps the award when only one count is positive: %o', (counts, amount) => {
-    expect(buildAwards({ ...counts, balance: 50 }).map((a) => a.amount)).toEqual([amount])
+    [{ pass_clips: 3, close_calls: 0, hot_streaks: 0 }, [['award-pass-clip', 3]]],
+    [{ pass_clips: 0, close_calls: 2, hot_streaks: 0 }, [['award-close-call', 2]]],
+    [{ pass_clips: 0, close_calls: 0, hot_streaks: 4 }, [['award-hot-streak', 4]]],
+    [
+      { pass_clips: 5, close_calls: 0, hot_streaks: 2 },
+      [
+        ['award-pass-clip', 5],
+        ['award-hot-streak', 2]
+      ]
+    ]
+  ])('drops the kinds with a zero count: %o', (counts, expected) => {
+    expect(buildAwards({ ...counts, balance: 50 }).map((a) => [a.key, a.amount])).toEqual(expected)
   })
 
   test('returns no awards when every count is 0', () => {
     expect(buildAwards({ pass_clips: 0, close_calls: 0, hot_streaks: 0, balance: 50 })).toEqual([])
+  })
+})
+
+describe('payout / payoutLabelOf', () => {
+  test.each([
+    ['award-pass-clip', 'session-payout.pass-clips-card-label'],
+    ['award-close-call', 'session-payout.close-call-card-label'],
+    ['award-hot-streak', 'session-payout.hot-streak-card-label']
+  ])('%s reads its own card label', (kind, key) => {
+    expect(payoutLabelOf(kind)).toBe(key)
   })
 })
 

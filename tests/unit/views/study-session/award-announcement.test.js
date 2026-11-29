@@ -37,12 +37,13 @@ describe('appearanceOf', () => {
     expect(appearanceOf('award-pass-clip')).toEqual({ palette: 'teal', finish: 'plain' })
   })
 
-  test.each([['award-close-call'], ['award-hot-streak']])(
-    '%s wears the paperclip palette in foil',
-    (kind) => {
-      expect(appearanceOf(kind)).toEqual({ palette: 'teal', finish: 'foil' })
-    }
-  )
+  test('a close call wears the paperclip palette in foil', () => {
+    expect(appearanceOf('award-close-call')).toEqual({ palette: 'teal', finish: 'foil' })
+  })
+
+  test('a hot streak wears the pink palette in foil', () => {
+    expect(appearanceOf('award-hot-streak')).toEqual({ palette: 'pink', finish: 'foil' })
+  })
 })
 
 describe('labelOf', () => {
