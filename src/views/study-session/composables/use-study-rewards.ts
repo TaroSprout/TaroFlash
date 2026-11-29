@@ -11,7 +11,7 @@ import { useCapabilities } from '@/api/capabilities'
 import { useRewardStore } from '@/stores/rewards'
 import { heldAwardsOf, type AwardEffect } from '../session-rewards'
 import type { SessionRecord } from '../session-record'
-import type { PayoutEarnings } from '../session-payout/payout'
+import type { PayoutEarnings } from '@/components/rewards'
 
 type AwardMoment = [Reward<RewardKey>, ...(string | number)[]]
 

@@ -4,7 +4,7 @@ import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { createTestingPinia } from '@pinia/testing'
 import { mountFactory } from '@tests/helpers/mount'
 import { computedStyleOf } from '@tests/helpers/computed-style'
-import PayoutAwardStack from '@/views/study-session/session-payout/payout-award-stack.vue'
+import PayoutAwardStack from '@/components/rewards/session-payout/payout-award-stack.vue'
 
 let wrapper
 

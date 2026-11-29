@@ -10,7 +10,7 @@ import {
   ratingOf,
   ratingSegments,
   totalEarned
-} from '@/views/study-session/session-payout/payout'
+} from '@/components/rewards/session-payout/payout'
 
 function makeResult(overrides = {}) {
   return {

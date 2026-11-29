@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Card from '@/components/card/index.vue'
-import RewardCard, { appearanceOf } from '@/components/reward-card/index.vue'
+import { appearanceOf, dealSfx, PayoutPaperclipsAmount, RewardCard } from '@/components/rewards'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
 import type { gsap } from 'gsap'
@@ -10,8 +10,6 @@ import { useMotionStore } from '@/stores/motion'
 import { holdThenFlingUp } from '@/utils/animations/card-fling'
 import { labelOf, type AwardAnnouncement } from '../../award-announcement'
 import type { DeckAppearance } from '../../deck-resolution'
-import PayoutPaperclipsAmount from '../../session-payout/payout-paperclips-amount.vue'
-import { dealSfx } from '../../session-payout/payout'
 
 type AwardAnnouncementProps = {
   announcement: AwardAnnouncement

@@ -17,7 +17,7 @@ import { useAwardAnnouncer } from './award-announcer'
 import { useSessionPersistence } from './use-session-persistence'
 import { drop, stop } from '../session-record'
 import { aggregateSession } from '../session-summary/aggregate'
-import type { PayoutTally } from '../session-payout/payout'
+import type { PayoutTally } from '@/components/rewards'
 
 type UseStudySessionControllerOptions = {
   deck_ids: number[]

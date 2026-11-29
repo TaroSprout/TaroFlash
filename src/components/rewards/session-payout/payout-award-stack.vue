@@ -2,7 +2,7 @@
 import { useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiIcon from '@/components/ui-kit/icon.vue'
-import RewardCard, { appearanceOf } from '@/components/reward-card/index.vue'
+import RewardCard, { appearanceOf } from '../reward-card/index.vue'
 import PayoutPaperclipsAmount from './payout-paperclips-amount.vue'
 import { restingDepth, stackScale } from '@/utils/animations/payout-awards'
 import { payoutLabelOf, type PayoutAward } from './payout'

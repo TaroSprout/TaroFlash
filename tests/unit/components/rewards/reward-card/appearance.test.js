@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { appearanceOf } from '@/components/reward-card/appearance'
+import { appearanceOf } from '@/components/rewards/reward-card/appearance'
 
 describe('appearanceOf', () => {
   test('a pass clip wears the payout paperclip look', () => {

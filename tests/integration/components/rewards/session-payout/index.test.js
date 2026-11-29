@@ -13,7 +13,7 @@ import {
   riseStack
 } from '@/utils/animations/payout-awards'
 import { fillScore, morphScore, placeScore } from '@/utils/animations/payout-score'
-import SessionPayout from '@/views/study-session/session-payout/index.vue'
+import SessionPayout from '@/components/rewards/session-payout/index.vue'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 
 const { mockIsLive } = vi.hoisted(() => ({ mockIsLive: vi.fn(() => true) }))

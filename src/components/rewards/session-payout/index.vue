@@ -31,6 +31,8 @@ const emit = defineEmits<{
   (e: 'close'): void
 }>()
 
+defineOptions({ name: 'SessionPayout' })
+
 const { isLive } = useCapabilities()
 
 const frame = useTemplateRef<HTMLElement>('frame')

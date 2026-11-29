@@ -3,7 +3,7 @@ import { defineComponent, h } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { mountFactory } from '@tests/helpers/mount'
 import { testidEl } from '@tests/helpers/testid-el'
-import PayoutAwardStack from '@/views/study-session/session-payout/payout-award-stack.vue'
+import PayoutAwardStack from '@/components/rewards/session-payout/payout-award-stack.vue'
 
 const { motions, by_kind, motion_store, builders } = vi.hoisted(() => {
   const motions = []

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import SessionStudying from './session-studying/index.vue'
-import SessionPayout from './session-payout/index.vue'
+import { SessionPayout } from '@/components/rewards'
 import SessionSummary from './session-summary/index.vue'
 import SessionSummaryCategory from './session-summary/category-page/index.vue'
 import SessionSettings from './session-settings/index.vue'

@@ -2,7 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { h } from 'vue'
 import { mount } from '@vue/test-utils'
 import { testidAll, testidEl } from '@tests/helpers/testid-el'
-import RewardCard from '@/components/reward-card/index.vue'
+import RewardCard from '@/components/rewards/reward-card/index.vue'
 
 function mountCard({ palette = 'teal', ...props } = {}, slots = {}) {
   return mount(RewardCard, {
