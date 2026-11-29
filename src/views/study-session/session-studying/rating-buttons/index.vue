@@ -14,7 +14,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const { show_all_ratings, show_rating_buttons } = useInjectedSessionPrefs()
-const { display_side, loading } = useInjectedSessionStudy()
+const { display_side, loading, can_start } = useInjectedSessionStudy()
 const { flingActiveCard } = useInjectedCardStage()
 </script>
 
@@ -27,7 +27,7 @@ const { flingActiveCard } = useInjectedCardStage()
       size="xl"
       full-width
       :loading="loading"
-      :disabled="loading"
+      :disabled="!can_start"
       :sfx="{ tap_pre: 'ui.press' }"
       @press="emit('started')"
     >

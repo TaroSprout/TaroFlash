@@ -8,15 +8,25 @@ type ReviewState = 'unreviewed' | SaveStatus
 
 export type SessionState = 'loading' | 'cover' | 'studying' | 'summary'
 
-export function lifecycleOf(record: SessionRecord | null): SessionState {
-  if (record === null) return 'loading'
-  if (record.phase === 'ending') return 'studying'
+const NO_DECKS: readonly SessionDeck[] = []
 
-  return record.phase
+export function lifecycleOf(session: StudySession): SessionState {
+  if (session.status !== 'live') return 'loading'
+  if (session.record.phase === 'ending') return 'studying'
+
+  return session.record.phase
 }
 
-export function isEnding(record: SessionRecord | null): boolean {
-  return record?.phase === 'ending'
+export function isEnding(session: StudySession): boolean {
+  return recordOf(session)?.phase === 'ending'
+}
+
+export function recordOf(session: StudySession): SessionRecord | null {
+  return session.status === 'live' ? session.record : null
+}
+
+export function decksOf(session: StudySession): readonly SessionDeck[] {
+  return session.status === 'released' ? NO_DECKS : session.decks
 }
 
 export function entryOf(record: SessionRecord, card_id: number): ReviewEntry | undefined {
@@ -76,7 +86,11 @@ export function passesOf(record: SessionRecord): ReviewEntry[] {
   return record.entries.filter((entry) => entry.result.passed)
 }
 
-export function cardsOf({ record, cards }: StudySession): StudyCard[] {
+export function cardsOf(session: StudySession): StudyCard[] {
+  if (session.status !== 'live') return []
+
+  const { record, cards } = session
+
   return record.queue.flatMap((id): StudyCard[] => {
     const card = cards.get(id)
 

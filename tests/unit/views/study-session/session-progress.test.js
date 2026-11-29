@@ -3,10 +3,12 @@ import {
   activeId,
   cardsOf,
   currentIndex,
+  decksOf,
   hasPendingSaves,
   isEnding,
   lifecycleOf,
   nextId,
+  recordOf,
   passesOf,
   resultsOf,
   reviewedCount
@@ -16,8 +18,12 @@ function entry(card_id, save, { passed = true, difficulty = 1, prior = { difficu
   return { card_id, result: { card_id, passed }, review: { difficulty }, prior, save }
 }
 
-function live(record, cards) {
-  return { status: 'live', record, cards }
+function live(record, cards = new Map(), decks = []) {
+  return { status: 'live', record, cards, decks }
+}
+
+function booting(status) {
+  return { status, deck_ids: [1], attempt: 1, decks: [{ id: 1 }] }
 }
 
 function record(queue, entries = [], phase = 'studying') {
@@ -26,11 +32,13 @@ function record(queue, entries = [], phase = 'studying') {
 
 describe('lifecycleOf / isEnding', () => {
   const EXPECTED = {
-    loading: [null, 'loading', false],
-    cover: [record([1], [], 'cover'), 'cover', false],
-    studying: [record([1]), 'studying', false],
-    ending: [record([1], [], 'ending'), 'studying', true],
-    summary: [record([1], [], 'summary'), 'summary', false]
+    loading: [booting('loading'), 'loading', false],
+    'load-failed': [booting('load-failed'), 'loading', false],
+    released: [{ status: 'released' }, 'loading', false],
+    cover: [live(record([1], [], 'cover')), 'cover', false],
+    studying: [live(record([1])), 'studying', false],
+    ending: [live(record([1], [], 'ending')), 'studying', true],
+    summary: [live(record([1], [], 'summary')), 'summary', false]
   }
 
   test.each(Object.keys(EXPECTED))('%s', (name) => {
@@ -38,6 +46,27 @@ describe('lifecycleOf / isEnding', () => {
 
     expect(lifecycleOf(from)).toBe(lifecycle)
     expect(isEnding(from)).toBe(ending)
+  })
+})
+
+describe('recordOf / decksOf', () => {
+  test('read the record and decks of a live session', () => {
+    const session = live(record([1]), new Map(), [{ id: 2 }])
+
+    expect(recordOf(session)).toBe(session.record)
+    expect(decksOf(session)).toBe(session.decks)
+  })
+
+  test('a booting session has decks but no record', () => {
+    const session = booting('load-failed')
+
+    expect(recordOf(session)).toBeNull()
+    expect(decksOf(session)).toBe(session.decks)
+  })
+
+  test('a released session has neither', () => {
+    expect(recordOf({ status: 'released' })).toBeNull()
+    expect(decksOf({ status: 'released' })).toEqual([])
   })
 })
 
@@ -134,5 +163,9 @@ describe('cardsOf', () => {
     const cards = cardsOf(live(record([1], [failed]), content))
 
     expect(cards).toEqual([{ id: 1, front_text: 'a', review: { difficulty: 4 }, state: 'failed' }])
+  })
+
+  test('a session that is not live has no cards', () => {
+    expect(cardsOf(booting('loading'))).toEqual([])
   })
 })

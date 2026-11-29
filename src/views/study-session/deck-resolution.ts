@@ -18,7 +18,9 @@ export type DeckResolution = Pick<
 
 const DeckResolutionKey: InjectionKey<DeckResolution> = Symbol('study-session.deck-resolution')
 
-export function buildDeckResolution(decks: MaybeRefOrGetter<SessionDeck[]>): DeckResolution {
+export function buildDeckResolution(
+  decks: MaybeRefOrGetter<readonly SessionDeck[]>
+): DeckResolution {
   const index = computed(() => {
     const session_decks = toValue(decks)
 

@@ -3,11 +3,11 @@ import { flushPromises } from '@vue/test-utils'
 import { FSRS, Rating, generatorParameters } from 'ts-fsrs'
 import { passClip } from '@shared/rewards'
 import { useSessionRecordStore } from '@/views/study-session/composables/session-record-store'
-import { useSessionEffects } from '@/views/study-session/composables/session-effects'
+import { useSessionPorts } from '@/views/study-session/composables/session-effects'
 import { useStudyRewards } from '@/views/study-session/composables/use-study-rewards'
-import { drop, restore, seed, start } from '@/views/study-session/session-record'
+import { drop, start } from '@/views/study-session/session-record'
 import { grade, scheduleGrade } from '@/views/study-session/session-grading'
-import { restoreInputOf, snapshotOf } from '@/views/study-session/session-snapshot'
+import { snapshotOf } from '@/views/study-session/session-snapshot'
 
 const { saveMock, rewardStore } = await vi.hoisted(async () => {
   const { reactive } = await import('vue')
@@ -48,18 +48,25 @@ const CARDS = Array.from({ length: S1_FIRST_THRESHOLD + 1 }, (_, index) => ({
 }))
 
 function makeSession() {
-  const content = new Map(CARDS.map((card) => [card.id, card]))
   const rewards = useStudyRewards({ record: () => store.record.value })
-  const store = useSessionRecordStore({
-    run: (effects) => runner.run(effects),
-    onChange: () => undefined
-  })
-  const runner = useSessionEffects({
-    dispatch: store.dispatch,
-    record: () => store.record.value,
-    award: rewards.award,
-    announce: vi.fn()
-  })
+  const ports = useSessionPorts({ award: rewards.award, exit: vi.fn() })
+  const store = useSessionRecordStore({ ports, retry: vi.fn() })
+
+  function open(stored) {
+    const draft = { session_id: 's1', cards: CARDS, sides: {} }
+    const at = new Date()
+
+    store.dispatch({ type: 'opened', deck_ids: [1], stored })
+    store.dispatch({ type: 'bootstrap-loaded', attempt: 1, decks: [], draft, at })
+  }
+
+  function resume(snapshot) {
+    const rolls = snapshot.entries.map(() => 0)
+    const at = new Date()
+
+    open(snapshot)
+    store.dispatch({ type: 'restore-loaded', attempt: 1, cards: CARDS, rolls, at })
+  }
 
   function review(rating) {
     const scheduled = scheduleGrade(store.active_card.value, SCHEDULER, rating, new Date())
@@ -67,14 +74,13 @@ function makeSession() {
     store.dispatch((record) => grade(record, scheduled))
   }
 
-  return { store, rewards, content, review }
+  return { store, rewards, open, resume, review }
 }
 
 async function passThenRegradeAgain() {
   saveMock.mockResolvedValueOnce('failed')
   const session = makeSession()
-  const queue = CARDS.map((card) => card.id)
-  session.store.commit(seed({ session_id: 's1', deck_ids: [1], queue, sides: {} }), session.content)
+  session.open(undefined)
   session.store.dispatch(start)
 
   for (let pass = 0; pass < S1_FIRST_THRESHOLD; pass++) session.review(Rating.Good)
@@ -115,9 +121,8 @@ describe('earnings never fall below what was paid', () => {
     const snapshot = JSON.parse(JSON.stringify(snapshotOf(live.store.record.value)))
     rewardStore.award.mockClear()
 
-    const { store, rewards, content } = makeSession()
-    const input = restoreInputOf(snapshot, content, new Date())
-    store.commit(restore({ ...input, rolls: input.entries.map(() => 0) }), content)
+    const { rewards, resume } = makeSession()
+    resume(snapshot)
 
     expect(rewards.earnings.value.awards['study.pass_clip']).toBe(1)
     expect(rewardStore.award.mock.calls.map(([, , , options]) => options)).toEqual([

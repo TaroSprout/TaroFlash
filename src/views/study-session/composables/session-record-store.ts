@@ -1,46 +1,57 @@
-import { computed, shallowRef } from 'vue'
-import type { SessionEffect, SessionStep, Transition } from '../session-record'
+import { computed, onScopeDispose, shallowRef } from 'vue'
+import type { SessionStep } from '../session-record'
 import {
-  liveSession,
+  UNOPENED,
   reduce,
   stepSession,
   type SessionEvent,
   type SessionTransition,
   type StudySession
 } from '../study-session'
+import { createSessionRunner } from '../session-engine'
+import type { SessionPorts } from '../session-ports'
 import {
   activeId,
   cardsOf,
   currentIndex,
+  decksOf,
   isEnding,
   lifecycleOf,
   nextId,
+  recordOf,
   resultsOf,
   reviewedCount,
   type StudyCard
 } from '../session-progress'
 
 type SessionRecordStoreDeps = {
-  run: (effects: readonly SessionEffect[]) => Promise<void> | undefined
-  onChange: () => void
+  ports: SessionPorts
+  retry: () => void
 }
 
 export type SessionRecordStore = ReturnType<typeof useSessionRecordStore>
 
 const NO_CARDS: ReadonlyMap<number, Card> = new Map()
 
-export function useSessionRecordStore({ run, onChange }: SessionRecordStoreDeps) {
-  const _session = shallowRef<StudySession | null>(null)
+export function useSessionRecordStore({ ports, retry }: SessionRecordStoreDeps) {
+  const _session = shallowRef<StudySession>(UNOPENED)
+  const runner = createSessionRunner(ports, { dispatch, retry })
 
-  const record = computed(() => _session.value?.record ?? null)
-  const content = computed(() => _session.value?.cards ?? NO_CARDS)
-  const state = computed(() => lifecycleOf(record.value))
-  const is_ending = computed(() => isEnding(record.value))
+  const session = computed(() => _session.value)
+  const record = computed(() => recordOf(_session.value))
+  const content = computed(() =>
+    _session.value.status === 'live' ? _session.value.cards : NO_CARDS
+  )
+  const decks = computed(() => decksOf(_session.value))
+  const state = computed(() => lifecycleOf(_session.value))
+  const loading = computed(() => _session.value.status === 'loading')
+  const is_ending = computed(() => isEnding(_session.value))
   const is_cover = computed(() => state.value === 'loading' || state.value === 'cover')
+  const can_start = computed(() => state.value === 'cover')
 
   const active_id = computed(() => (record.value ? activeId(record.value) : null))
 
-  const cards = computed<StudyCard[]>(() => (_session.value ? cardsOf(_session.value) : []))
+  const cards = computed<StudyCard[]>(() => cardsOf(_session.value))
 
   const active_card = computed(() => cards.value.find((c) => c.id === active_id.value))
 
@@ -54,38 +65,30 @@ export function useSessionRecordStore({ run, onChange }: SessionRecordStoreDeps)
   const reviewed_count = computed(() => (record.value ? reviewedCount(record.value) : 0))
   const current_index = computed(() => (record.value ? currentIndex(record.value) : 0))
 
-  function apply(next: SessionTransition): Promise<void> | undefined {
-    const changed = next.state.record !== record.value
+  onScopeDispose(runner.dispose)
 
+  function apply(next: SessionTransition) {
     _session.value = next.state
-    const saving = run(next.effects)
-
-    if (changed) onChange()
-
-    return saving
+    runner.run(next.effects)
   }
 
-  function commit(transition: Transition, content: ReadonlyMap<number, Card>) {
-    const live = liveSession(transition, content)
-
-    return apply(live)
-  }
-
-  function dispatch(input: SessionStep | SessionEvent): Promise<void> | undefined {
+  function dispatch(input: SessionStep | SessionEvent) {
     const current = _session.value
-
-    if (!current) return undefined
-
     const next = typeof input === 'function' ? stepSession(current, input) : reduce(current, input)
-    return apply(next)
+
+    apply(next)
   }
 
   return {
+    session,
     record,
     content,
+    decks,
     state,
+    loading,
     is_ending,
     is_cover,
+    can_start,
     active_id,
     cards,
     active_card,
@@ -93,7 +96,6 @@ export function useSessionRecordStore({ run, onChange }: SessionRecordStoreDeps)
     results,
     reviewed_count,
     current_index,
-    commit,
     dispatch
   }
 }

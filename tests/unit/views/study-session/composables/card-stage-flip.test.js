@@ -4,10 +4,10 @@ import { flushPromises } from '@vue/test-utils'
 import { FSRS, Rating, generatorParameters } from 'ts-fsrs'
 import { withSetup } from '@tests/helpers/mount-composable'
 import { useSessionRecordStore } from '@/views/study-session/composables/session-record-store'
-import { useSessionEffects } from '@/views/study-session/composables/session-effects'
+import { useSessionPorts } from '@/views/study-session/composables/session-effects'
 import { useActiveCardStudy } from '@/views/study-session/composables/active-card-study'
 import { useCardStage } from '@/views/study-session/composables/card-stage'
-import { drop, seed } from '@/views/study-session/session-record'
+import { drop } from '@/views/study-session/session-record'
 
 const { saveMock } = vi.hoisted(() => ({ saveMock: vi.fn() }))
 
@@ -39,16 +39,8 @@ function makeSession(ids) {
   const content = new Map(cards.map((card) => [card.id, card]))
 
   const { result, unmount: teardown } = withSetup(() => {
-    const store = useSessionRecordStore({
-      run: (effects) => runner.run(effects),
-      onChange: () => undefined
-    })
-    const runner = useSessionEffects({
-      dispatch: store.dispatch,
-      record: () => store.record.value,
-      award: vi.fn(),
-      announce: vi.fn()
-    })
+    const ports = useSessionPorts({ award: vi.fn(), exit: vi.fn() })
+    const store = useSessionRecordStore({ ports, retry: vi.fn() })
     const study = useActiveCardStudy({
       store,
       content: () => content,
@@ -69,7 +61,10 @@ function makeSession(ids) {
   })
   unmount = teardown
 
-  result.store.commit(seed({ session_id: 's1', deck_ids: [1], queue: ids, sides: {} }), content)
+  const draft = { session_id: 's1', cards, sides: {} }
+  const at = new Date()
+  result.store.dispatch({ type: 'opened', deck_ids: [1], stored: undefined })
+  result.store.dispatch({ type: 'bootstrap-loaded', attempt: 1, decks: [], draft, at })
   result.study.startSession({ silent: true })
 
   return result

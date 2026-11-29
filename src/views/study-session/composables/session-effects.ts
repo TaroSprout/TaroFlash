@@ -1,97 +1,58 @@
 import { useNoticeStore } from '@/stores/notice-store'
-import { useReviewSaver, type SaveOutcome } from './review-saver'
-import {
-  closeConfirmed,
-  holdExpired,
-  type SessionEffect,
-  type SessionRecord,
-  type SessionStep
-} from '../session-record'
-import { saveConfirmed, saveFailed } from '../session-grading'
-import { isAwardEffect, type AwardEffect } from '../session-rewards'
-import {
-  useCloseStudySessionMutation,
-  useFlushDeckReviews,
-  type SaveReviewVars
-} from '@/api/reviews'
+import { clearPersistedSession, writeStoredSnapshot } from '@/composables/study-session'
+import { useCloseStudySessionMutation, useFlushDeckReviews } from '@/api/reviews'
+import { useReviewSaver } from './review-saver'
+import type { SessionPorts } from '../session-ports'
+import type { AwardEffect } from '../session-rewards'
 
-export const SUMMARY_HOLD_MS = 1000
-
-type SessionEffectsDeps = {
-  dispatch: (step: SessionStep) => void
-  record: () => SessionRecord | null
+type SessionPortsDeps = {
   award: (effect: AwardEffect) => void
-  announce: (effect: AwardEffect) => void
+  exit: () => void
 }
 
-export function useSessionEffects({ dispatch, record, award, announce }: SessionEffectsDeps) {
-  const notice = useNoticeStore()
-
+export function useSessionPorts({ award, exit }: SessionPortsDeps): SessionPorts {
   const saver = useReviewSaver()
   const flushDeckReviews = useFlushDeckReviews()
   const closeSession = useCloseStudySessionMutation()
+  const notices = useSessionNotices()
 
-  function run(effects: readonly SessionEffect[]): Promise<void> | undefined {
-    let saving: Promise<void> | undefined
-
-    for (const effect of effects) {
-      if (effect.kind === 'save') saving = save(effect.vars)
-      if (effect.kind === 'notify-save-failed') notifySaveFailed()
-      if (effect.kind === 'hold') hold()
-      if (effect.kind === 'flush') flush()
-      if (effect.kind === 'close') close()
-      if (isAwardEffect(effect)) reward(effect)
-    }
-
-    return saving
+  async function close(session_id: string) {
+    await closeSession.mutateAsync(session_id)
   }
 
-  function reward(effect: AwardEffect) {
-    award(effect)
-    announce(effect)
+  function after(ms: number, fn: () => void) {
+    const timer = setTimeout(fn, ms)
+
+    return () => clearTimeout(timer)
   }
 
-  function save(vars: SaveReviewVars): Promise<void> {
-    return saver.save(vars).then((outcome) => settleSave(vars.card_id, outcome))
+  return {
+    api: { saveReview: saver.save, flushDeckReviews, closeSession: close },
+    storage: { write: writeStoredSnapshot, clear: clearPersistedSession },
+    clock: { after },
+    random: { next: () => Math.random() },
+    rewards: { award },
+    notices,
+    host: { exit }
+  }
+}
+
+function useSessionNotices(): SessionPorts['notices'] {
+  const notice = useNoticeStore()
+
+  function loadFailed(retry: () => void) {
+    notice.error('study-session.load-error', {
+      subMessage: 'study-session.load-error-sub',
+      variant: 'panel',
+      actions: [{ label: 'notice.retry-label', onClick: retry, closesOnClick: true }]
+    })
   }
 
-  function settleSave(card_id: number, outcome: SaveOutcome) {
-    if (outcome === 'saved') {
-      dispatch((record) => saveConfirmed(record, card_id))
-      return
-    }
-
-    const roll = Math.random()
-
-    dispatch((record) => saveFailed(record, card_id, roll))
-  }
-
-  function hold() {
-    setTimeout(() => dispatch(holdExpired), SUMMARY_HOLD_MS)
-  }
-
-  function flush() {
-    const current = record()
-
-    if (current) flushDeckReviews(current.deck_ids)
-  }
-
-  function close() {
-    const current = record()
-
-    if (!current) return
-
-    closeSession
-      .mutateAsync(current.session_id)
-      .then(() => dispatch(closeConfirmed))
-      .catch(() => undefined)
-  }
-
-  function notifySaveFailed() {
+  function saveFailed() {
     notice.error('study-session.review-save-error', {
       subMessage: 'study-session.review-save-error-sub'
     })
   }
 
-  return { run }
+  return { loadFailed, saveFailed }
 }

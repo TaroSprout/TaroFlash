@@ -10,9 +10,10 @@ export type SessionStudy = {
   active_card: ComputedRef<StudyCard | undefined>
   next_card: ComputedRef<StudyCard | undefined>
   is_cover: ComputedRef<boolean>
+  can_start: ComputedRef<boolean>
   startSession: (options?: { silent?: boolean }) => void
   flipCurrentCard: () => void
-  loading: Ref<boolean>
+  loading: ComputedRef<boolean>
   rating_times: ComputedRef<RatingTimes>
   saving: Ref<boolean>
   onEditUpdate: (side: 'front' | 'back', text: string) => Promise<void>

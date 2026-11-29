@@ -1,9 +1,9 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { effectScope } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { FSRS, Rating, generatorParameters } from 'ts-fsrs'
 import { useSessionRecordStore } from '@/views/study-session/composables/session-record-store'
-import { useSessionEffects } from '@/views/study-session/composables/session-effects'
-import { useSessionPersistence } from '@/views/study-session/composables/use-session-persistence'
+import { useSessionPorts } from '@/views/study-session/composables/session-effects'
 import { start, stop } from '@/views/study-session/session-record'
 import { grade, scheduleGrade } from '@/views/study-session/session-grading'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
@@ -44,25 +44,38 @@ const IDENTITY = { session_id: SESSION_ID, deck_ids: [1, 2] }
 const SNAPSHOT = { version: 2, ...IDENTITY, sides: {}, closed: false }
 
 function makeSession({ draft = (cards) => ({ cards, sides: {} }) } = {}) {
-  const onChange = vi.fn()
   const award = vi.fn()
-  const startSession = vi.fn()
-  const store = useSessionRecordStore({
-    run: (effects) => runner.run(effects),
-    onChange
-  })
-  const runner = useSessionEffects({
-    dispatch: store.dispatch,
-    record: () => store.record.value,
-    award,
-    announce: vi.fn()
-  })
-  const persistence = useSessionPersistence({
-    deck_ids: IDENTITY.deck_ids,
-    store,
-    draft,
-    startSession
-  })
+  const ports = useSessionPorts({ award, exit: vi.fn() })
+  const persist = vi.spyOn(ports.storage, 'write')
+  const store = useSessionRecordStore({ ports, retry: vi.fn() })
+
+  function open(stored) {
+    store.dispatch({ type: 'opened', deck_ids: IDENTITY.deck_ids, stored })
+  }
+
+  function bootstrap(cards) {
+    const session_id = crypto.randomUUID()
+    const queue = draft(cards)
+    const at = new Date()
+
+    store.dispatch({
+      type: 'bootstrap-loaded',
+      attempt: 1,
+      decks: [],
+      draft: { session_id, ...queue },
+      at
+    })
+  }
+
+  function restore(cards, persisted) {
+    const stored = { ...SNAPSHOT, ...persisted }
+    const rolls = stored.entries.map(() => Math.random())
+    const at = new Date()
+
+    open(stored)
+    bootstrap([])
+    store.dispatch({ type: 'restore-loaded', attempt: 1, cards, rolls, at })
+  }
 
   function review(rating) {
     const active = store.active_card.value
@@ -73,22 +86,25 @@ function makeSession({ draft = (cards) => ({ cards, sides: {} }) } = {}) {
 
   const session = {
     store,
-    seed: (cards) => persistence.onSeed(cards),
-    restore: (cards, persisted) => persistence.onRestore(cards, { ...SNAPSHOT, ...persisted }),
+    seed: (cards) => {
+      open(undefined)
+      bootstrap(cards)
+    },
+    restore,
     start: () => store.dispatch(start),
     stop: () => store.dispatch(stop),
     drop: (card_id) => store.dispatch({ type: 'card-removed', card_id }),
     edit: (card_id, values) => store.dispatch({ type: 'card-edited', card_id, values }),
     review
   }
-  return { session, store, onChange, award, startSession }
+  return { session, store, persist, award }
 }
 
 function startedSession(card_ids = [1001, 1002]) {
   const made = makeSession()
   made.session.seed(card_ids.map((id) => makeCard({ id, deck_id: 1 })))
   made.session.start()
-  made.onChange.mockClear()
+  made.persist.mockClear()
   return made
 }
 
@@ -124,20 +140,39 @@ afterEach(() => {
 })
 
 describe('lifecycle', () => {
-  test('is loading, and on the cover, before any seed', () => {
+  test('is loading, on the cover, with the start disabled, before any seed', () => {
     const { store } = makeSession()
 
     expect(store.state.value).toBe('loading')
+    expect(store.loading.value).toBe(true)
     expect(store.is_cover.value).toBe(true)
+    expect(store.can_start.value).toBe(false)
   })
 
-  test('a seed with cards lands on the cover', () => {
+  test('a failed load stops loading but keeps the start disabled on the cover', () => {
+    const { store } = makeSession()
+
+    store.dispatch({ type: 'opened', deck_ids: [1], stored: undefined })
+    store.dispatch({ type: 'load-failed', attempt: 1 })
+
+    expect(store.state.value).toBe('loading')
+    expect(store.loading.value).toBe(false)
+    expect(store.is_cover.value).toBe(true)
+    expect(store.can_start.value).toBe(false)
+    expect(mockNotice.error).toHaveBeenCalledWith(
+      'study-session.load-error',
+      expect.objectContaining({ variant: 'panel' })
+    )
+  })
+
+  test('a seed with cards lands on the cover, ready to start', () => {
     const { session, store } = makeSession()
 
     session.seed([makeCard({ deck_id: 1 })])
 
     expect(store.state.value).toBe('cover')
     expect(store.is_cover.value).toBe(true)
+    expect(store.can_start.value).toBe(true)
   })
 
   test('an empty seed lands on the summary', () => {
@@ -175,7 +210,7 @@ describe('lifecycle', () => {
       { queue: [1], entries: [savedEntry(1)], completed: false },
       'summary'
     ],
-    ['mid-session', { queue: [1], entries: [], completed: false }, 'cover']
+    ['mid-session', { queue: [1], entries: [], completed: false }, 'studying']
   ])('a restore %s lands on %s', (_name, persisted, expected) => {
     const { session, store } = makeSession()
 
@@ -185,11 +220,11 @@ describe('lifecycle', () => {
   })
 
   test('dispatching before any seed changes nothing', () => {
-    const { session, store, onChange } = makeSession()
+    const { session, store, persist } = makeSession()
 
     expect(session.start()).toBeUndefined()
     expect(store.record.value).toBeNull()
-    expect(onChange).not.toHaveBeenCalled()
+    expect(persist).not.toHaveBeenCalled()
   })
 })
 
@@ -238,7 +273,7 @@ describe('position reads', () => {
   })
 })
 
-describe('onChange — fires after every record change', () => {
+describe('persist — writes after every record change', () => {
   test.each([
     ['a seed', ({ session }) => session.seed([makeCard({ deck_id: 1 })])],
     [
@@ -255,23 +290,23 @@ describe('onChange — fires after every record change', () => {
 
     act(made)
 
-    expect(made.onChange).toHaveBeenCalled()
+    expect(made.persist).toHaveBeenCalled()
   })
 
   test('a review', () => {
-    const { session, onChange } = startedSession()
+    const { session, persist } = startedSession()
 
     session.review(Rating.Good)
 
-    expect(onChange).toHaveBeenCalled()
+    expect(persist).toHaveBeenCalled()
   })
 
   test('a drop', () => {
-    const { session, onChange } = startedSession([1001])
+    const { session, persist } = startedSession([1001])
 
     session.drop(1001)
 
-    expect(onChange).toHaveBeenCalled()
+    expect(persist).toHaveBeenCalled()
   })
 })
 
@@ -486,15 +521,15 @@ describe('dropping', () => {
 })
 
 describe('stop', () => {
-  test('with nothing in flight reaches the summary before onChange persists it', () => {
-    const { session, store, onChange } = startedSession()
-    let state_seen_by_onChange
-    onChange.mockImplementation(() => (state_seen_by_onChange = store.state.value))
+  test('with nothing in flight reaches the summary before it persists', () => {
+    const { session, store, persist } = startedSession()
+    let state_seen_by_persist
+    persist.mockImplementation(() => (state_seen_by_persist = store.state.value))
 
     session.stop()
 
     expect(store.state.value).toBe('summary')
-    expect(state_seen_by_onChange).toBe('summary')
+    expect(state_seen_by_persist).toBe('summary')
   })
 
   test('with a save in flight holds, then force-fails it at the 1s deadline', async () => {
@@ -514,6 +549,21 @@ describe('stop', () => {
     expect(stateOf(store, 1001)).toBe('failed')
   })
 
+  test('disposing the store during the hold cancels it', async () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const scope = effectScope()
+    const { session, store } = scope.run(() => startedSession())
+
+    session.review(Rating.Good)
+    session.stop()
+    scope.stop()
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(store.state.value).toBe('studying')
+    expect(stateOf(store, 1001)).toBe('pending')
+  })
+
   test('a refresh during the hold restores into the summary, closing it without a live bonus', () => {
     vi.useFakeTimers()
     saveMock.mockReturnValueOnce(new Promise(() => {}))
@@ -524,11 +574,10 @@ describe('stop', () => {
     const snapshot = snapshotOf(live.store.record.value)
     mockCloseSessionMutate.mockClear()
 
-    const { session, store, award, startSession } = makeSession()
+    const { session, store, award } = makeSession()
     session.restore(cards, snapshot)
 
     expect(store.state.value).toBe('summary')
-    expect(startSession).not.toHaveBeenCalled()
     expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
     expect(award.mock.calls.filter(([effect]) => !effect.recover)).toEqual([])
   })
@@ -588,38 +637,38 @@ describe('stop', () => {
   })
 
   test('is a no-op from the cover', () => {
-    const { session, store, onChange } = makeSession()
+    const { session, store, persist } = makeSession()
     session.seed([makeCard({ id: 1021, deck_id: 1 })])
-    onChange.mockClear()
+    persist.mockClear()
 
     session.stop()
 
     expect(store.state.value).toBe('cover')
-    expect(onChange).not.toHaveBeenCalled()
+    expect(persist).not.toHaveBeenCalled()
   })
 
   test('is a no-op once the summary is showing', () => {
-    const { session, store, onChange } = makeSession()
+    const { session, store, persist } = makeSession()
     session.seed([])
-    onChange.mockClear()
+    persist.mockClear()
 
     session.stop()
 
     expect(store.state.value).toBe('summary')
-    expect(onChange).not.toHaveBeenCalled()
+    expect(persist).not.toHaveBeenCalled()
   })
 
   test('a second stop is safe, during the hold and after it', async () => {
     vi.useFakeTimers()
     saveMock.mockReturnValueOnce(new Promise(() => {}))
-    const { session, store, onChange } = startedSession()
+    const { session, store, persist } = startedSession()
 
     session.review(Rating.Good)
     session.stop()
-    onChange.mockClear()
+    persist.mockClear()
     session.stop()
 
-    expect(onChange).not.toHaveBeenCalled()
+    expect(persist).not.toHaveBeenCalled()
 
     await vi.advanceTimersByTimeAsync(1000)
     session.stop()
@@ -706,13 +755,13 @@ describe('closing the session', () => {
   })
 
   test('a confirmed close marks the record closed and persists it', async () => {
-    const { session, store, onChange } = startedSession()
+    const { session, store, persist } = startedSession()
 
     session.stop()
     await flushPromises()
 
     expect(store.record.value.closed).toBe(true)
-    expect(onChange).toHaveBeenCalledTimes(2)
+    expect(persist).toHaveBeenCalledTimes(2)
   })
 
   test('a failed close leaves the record unclosed', async () => {
@@ -743,13 +792,13 @@ describe('closing the session', () => {
     expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
   })
 
-  test('does not close when a restore lands on the cover', () => {
+  test('does not close when a restore resumes mid-session', () => {
     const { session, store } = makeSession()
     const c1 = makeCard({ id: 1151, deck_id: 1 })
 
     session.restore([c1], { queue: [c1.id], entries: [], completed: false })
 
-    expect(store.state.value).toBe('cover')
+    expect(store.state.value).toBe('studying')
     expect(mockCloseSessionMutate).not.toHaveBeenCalled()
   })
 })

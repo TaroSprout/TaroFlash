@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { useSessionRecordStore } from './session-record-store'
-import { useSessionEffects } from './session-effects'
+import { useSessionPorts } from './session-effects'
 import { useActiveCardStudy } from './active-card-study'
 import { provideCardStage, useCardStage } from './card-stage'
 import { useCardEdit } from './card-edit'
@@ -14,10 +14,10 @@ import { buildDeckResolution, provideDeckResolution } from '../deck-resolution'
 import { draftQueue, indexDecks } from '../deck-index'
 import { useStudyRewards } from './use-study-rewards'
 import { useAwardAnnouncer } from './award-announcer'
-import { useSessionPersistence } from './use-session-persistence'
 import { stop } from '../session-record'
 import { aggregateSession } from '../session-summary/aggregate'
 import type { PayoutTally } from '@/components/rewards'
+import type { AwardEffect } from '../session-rewards'
 
 type UseStudySessionControllerOptions = {
   deck_ids: number[]
@@ -40,20 +40,11 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const study_rewards = useStudyRewards({ record: () => store.record.value })
   const announcer = useAwardAnnouncer({ isLive: study_rewards.isRewarding })
 
-  const resolution = buildDeckResolution(() => sessionDecks.value)
+  const ports = useSessionPorts({ award, exit: onClosed })
+  const store = useSessionRecordStore({ ports, retry: () => boot.retry() })
+
+  const resolution = buildDeckResolution(() => store.decks.value)
   provideDeckResolution(resolution)
-
-  const store = useSessionRecordStore({
-    run: (effects) => runner.run(effects),
-    onChange: () => persistence.persist()
-  })
-
-  const runner = useSessionEffects({
-    dispatch: store.dispatch,
-    record: () => store.record.value,
-    award: study_rewards.award,
-    announce: announcer.enqueue
-  })
 
   const active = useActiveCardStudy({
     store,
@@ -68,13 +59,6 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     announcer
   })
 
-  const persistence = useSessionPersistence({
-    deck_ids,
-    store,
-    draft: draftSessionQueue,
-    startSession: active.startSession
-  })
-
   const { saving, update: onEditUpdate } = useCardEdit(
     store.active_card,
     () => store.active_card.value?.deck_id,
@@ -87,11 +71,11 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     onRemoved: dropCard
   })
 
-  const { loading, sessionDecks } = useSessionCards({
-    deckIds: () => deck_ids,
-    seed: persistence.onSeed,
-    restore: persistence.onRestore,
-    onMissingDeck: exit
+  const boot = useSessionCards({
+    deck_ids,
+    session: () => store.session.value,
+    dispatch: store.dispatch,
+    draft: draftSessionQueue
   })
 
   const prefs = useSessionPrefs()
@@ -99,7 +83,6 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const nav = useSessionNavigator({
     state: store.state,
     active_card_id: () => store.active_card.value?.id,
-    loading,
     reviewed_count: store.reviewed_count,
     stop: () => store.dispatch(stop),
     exit
@@ -129,13 +112,17 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     }
   })
 
-  function exit() {
-    persistence.release()
-    onClosed()
+  function award(effect: AwardEffect) {
+    study_rewards.award(effect)
+    announcer.enqueue(effect)
   }
 
-  function draftSessionQueue(cards: Card[]) {
-    const index = indexDecks(sessionDecks.value)
+  function exit() {
+    store.dispatch({ type: 'exited' })
+  }
+
+  function draftSessionQueue(cards: Card[], decks: readonly SessionDeck[]) {
+    const index = indexDecks(decks)
 
     return draftQueue(cards, index, prefs.multi_deck_ordering.value, Math.random)
   }
@@ -158,9 +145,10 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
       active_card: store.active_card,
       next_card: store.next_card,
       is_cover: store.is_cover,
+      can_start: store.can_start,
       startSession: active.startSession,
       flipCurrentCard: active.flipCurrentCard,
-      loading,
+      loading: store.loading,
       rating_times: active.rating_times,
       saving,
       onEditUpdate
@@ -169,7 +157,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     summary,
     prefs,
     results: store.results,
-    sessionDecks,
+    sessionDecks: store.decks,
     session_earnings: study_rewards.earnings,
     payout_tally,
     onMove,

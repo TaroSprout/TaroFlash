@@ -4,7 +4,6 @@ import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { readStoredSnapshot } from '@/composables/study-session'
-import { parseSnapshot } from '@/views/study-session/session-snapshot'
 
 const { mockAwaitFlip } = vi.hoisted(() => ({
   mockAwaitFlip: vi.fn().mockResolvedValue(undefined)
@@ -82,7 +81,7 @@ const { capturedSessionCardsOptions, sessionDecks } = await vi.hoisted(async () 
 vi.mock('@/views/study-session/composables/session-cards', () => ({
   useSessionCards: (options) => {
     capturedSessionCardsOptions.current = options
-    return { loading: ref(false), sessionDecks }
+    return { retry: vi.fn() }
   }
 }))
 
@@ -148,6 +147,21 @@ function makeCard(overrides = {}) {
   return { id: 1, deck_id: 1, front_text: 'Q', back_text: 'A', review: null, ...overrides }
 }
 
+function bootSession(stored, cards = []) {
+  const { deck_ids, dispatch, draft } = capturedSessionCardsOptions.current
+  const decks = sessionDecks.value
+  const session_id = crypto.randomUUID()
+  const queue = draft(cards, decks)
+  const at = new Date()
+
+  dispatch({ type: 'opened', deck_ids, stored })
+  dispatch({ type: 'bootstrap-loaded', attempt: 1, decks, draft: { session_id, ...queue }, at })
+}
+
+function seedSession(cards) {
+  bootSession(undefined, cards)
+}
+
 const mounted_apps = []
 
 function makeController() {
@@ -164,7 +178,7 @@ function makeController() {
   app.mount(document.createElement('div'))
   mounted_apps.push(app)
 
-  return { controller, onClosed }
+  return { controller, onClosed, app }
 }
 
 beforeEach(() => {
@@ -182,7 +196,7 @@ afterEach(() => {
 describe('exiting the session', () => {
   test('clears the snapshot and closes', async () => {
     const { controller, onClosed } = makeController()
-    capturedSessionCardsOptions.current.seed([makeCard({ id: 1 }), makeCard({ id: 2 })])
+    seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
     await nextTick()
 
     controller.exit()
@@ -196,7 +210,7 @@ describe('exiting the session', () => {
     let resolveSave
     mockSaveReview.mockReturnValueOnce(new Promise((resolve) => (resolveSave = resolve)))
     const { controller } = makeController()
-    capturedSessionCardsOptions.current.seed([makeCard({ id: 1 }), makeCard({ id: 2 })])
+    seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
     controller.study.startSession()
     await controller.stage.onCardReviewed(Rating.Good)
     await nextTick()
@@ -213,7 +227,7 @@ describe('exiting the session', () => {
     vi.useFakeTimers()
     mockSaveReview.mockReturnValueOnce(new Promise(() => {}))
     const { controller } = makeController()
-    capturedSessionCardsOptions.current.seed([makeCard({ id: 1 }), makeCard({ id: 2 })])
+    seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
     controller.study.startSession()
     await controller.stage.onCardReviewed(Rating.Good)
     controller.navigator.dismiss()
@@ -224,5 +238,22 @@ describe('exiting the session', () => {
     await nextTick()
 
     expect(readStoredSnapshot()).toBeUndefined()
+  })
+
+  test('unmounting during the stop hold cancels it', async () => {
+    vi.useFakeTimers()
+    mockSaveReview.mockReturnValueOnce(new Promise(() => {}))
+    const { controller, app } = makeController()
+    seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
+    controller.study.startSession()
+    await controller.stage.onCardReviewed(Rating.Good)
+    controller.navigator.dismiss()
+    await nextTick()
+
+    app.unmount()
+    mounted_apps.pop()
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(readStoredSnapshot().entries).toMatchObject([{ card_id: 1, save: 'pending' }])
   })
 })

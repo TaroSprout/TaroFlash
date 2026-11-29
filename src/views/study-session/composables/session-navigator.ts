@@ -37,7 +37,6 @@ import type { SummaryCategory } from '../session-summary/aggregate'
 type SessionNavigatorDeps = {
   state: MaybeRefOrGetter<SessionState>
   active_card_id: MaybeRefOrGetter<number | undefined>
-  loading: MaybeRefOrGetter<boolean>
   reviewed_count: MaybeRefOrGetter<number>
   stop: () => void
   exit: () => void
@@ -59,7 +58,7 @@ export function useSessionNavigator(deps: SessionNavigatorDeps) {
 
     return composePosition(state, overlay.value, view.value, active_card_id)
   })
-  const can_edit = computed(() => !toValue(deps.loading) && isBareStudying(position.value))
+  const can_edit = computed(() => isBareStudying(position.value))
   const editing = computed(() => editCardOf(position.value) !== undefined)
   const is_selecting = computed(() => categoryModeOf(position.value) === 'selecting')
   const open_category = computed(() => openCategoryOf(position.value))

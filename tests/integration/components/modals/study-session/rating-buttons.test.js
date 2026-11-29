@@ -7,17 +7,24 @@ import { PrimedGradeKey } from '@/views/study-session/session-studying/card/prim
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { display_side, show_all_ratings, show_rating_buttons, loading, show_button_preview } =
-  await vi.hoisted(async () => {
-    const { ref } = await import('vue')
-    return {
-      display_side: ref('cover'),
-      show_all_ratings: ref(false),
-      show_rating_buttons: ref(true),
-      loading: ref(false),
-      show_button_preview: ref(false)
-    }
-  })
+const {
+  display_side,
+  show_all_ratings,
+  show_rating_buttons,
+  loading,
+  can_start,
+  show_button_preview
+} = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return {
+    display_side: ref('cover'),
+    show_all_ratings: ref(false),
+    show_rating_buttons: ref(true),
+    loading: ref(false),
+    can_start: ref(true),
+    show_button_preview: ref(false)
+  }
+})
 
 const rating_times = { value: { bare: {}, label: {} } }
 const { mockFlingActiveCard } = vi.hoisted(() => ({ mockFlingActiveCard: vi.fn() }))
@@ -30,6 +37,7 @@ vi.mock('@/views/study-session/composables/session-study', () => ({
   useInjectedSessionStudy: () => ({
     display_side,
     loading,
+    can_start,
     rating_times
   })
 }))
@@ -44,12 +52,14 @@ function mountRatingButtons({
   side = 'cover',
   show_all_ratings: sar = false,
   loading: is_loading = false,
+  can_start: startable = !is_loading,
   primed_grade = null,
   show_rating_buttons: srb = true
 } = {}) {
   display_side.value = side
   show_all_ratings.value = sar
   loading.value = is_loading
+  can_start.value = startable
   show_rating_buttons.value = srb
 
   return mount(RatingButtons, {
@@ -64,6 +74,7 @@ describe('RatingButtons', () => {
     display_side.value = 'cover'
     show_all_ratings.value = false
     loading.value = false
+    can_start.value = true
     show_rating_buttons.value = true
     show_button_preview.value = false
     rating_times.value = { bare: {}, label: {} }
@@ -240,6 +251,23 @@ describe('RatingButtons', () => {
       expect(
         wrapper.find('[data-testid="rating-buttons__start"]').attributes('aria-disabled')
       ).toBe('true')
+    })
+  })
+
+  describe('when side is "cover" and the load failed', () => {
+    test('the start button is disabled without a loading spinner', () => {
+      const wrapper = mountRatingButtons({ side: 'cover', loading: false, can_start: false })
+      const start = wrapper.find('[data-testid="rating-buttons__start"]')
+
+      expect(start.attributes('aria-disabled')).toBe('true')
+      expect(start.find('[data-src="loading-dots"]').exists()).toBe(false)
+    })
+
+    test('clicking the start button does NOT emit "started"', async () => {
+      const wrapper = mountRatingButtons({ side: 'cover', loading: false, can_start: false })
+      await wrapper.find('[data-testid="rating-buttons__start"]').trigger('click')
+
+      expect(wrapper.emitted('started')).toBeUndefined()
     })
   })
 

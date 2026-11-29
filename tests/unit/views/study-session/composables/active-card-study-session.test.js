@@ -2,9 +2,8 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { flushPromises } from '@vue/test-utils'
 import { FSRS, Rating, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import { useSessionRecordStore } from '@/views/study-session/composables/session-record-store'
-import { useSessionEffects } from '@/views/study-session/composables/session-effects'
+import { useSessionPorts } from '@/views/study-session/composables/session-effects'
 import { useActiveCardStudy } from '@/views/study-session/composables/active-card-study'
-import { restore, seed } from '@/views/study-session/session-record'
 
 const { saveMock, captured } = vi.hoisted(() => ({
   saveMock: vi.fn(),
@@ -39,23 +38,27 @@ const SCHEDULER = new FSRS(generatorParameters({ enable_fuzz: false }))
 
 function makeSession(cards) {
   const content = new Map(cards.map((card) => [card.id, card]))
-  const store = useSessionRecordStore({
-    run: (effects) => runner.run(effects),
-    onChange: () => undefined
-  })
-  const runner = useSessionEffects({
-    dispatch: store.dispatch,
-    record: () => store.record.value,
-    award: vi.fn(),
-    announce: vi.fn()
-  })
+  const ports = useSessionPorts({ award: vi.fn(), exit: vi.fn() })
+  const store = useSessionRecordStore({ ports, retry: vi.fn() })
+
+  function open(stored) {
+    const draft = { session_id: 's1', cards, sides: {} }
+
+    store.dispatch({ type: 'opened', deck_ids: [1], stored })
+    store.dispatch({ type: 'bootstrap-loaded', attempt: 1, decks: [], draft, at: NOW })
+  }
+
+  function resume(snapshot) {
+    open(snapshot)
+    store.dispatch({ type: 'restore-loaded', attempt: 1, cards, rolls: [0], at: NOW })
+  }
   const study = useActiveCardStudy({
     store,
     content: () => content,
     resolution: { schedulerFor: () => SCHEDULER, startingSideFor: () => 'front' }
   })
 
-  return { store, study, content }
+  return { store, study, open, resume }
 }
 
 function reviewedOnce(prior) {
@@ -84,21 +87,17 @@ describe('rating preview after a refresh re-serves a failed save', () => {
     const prior = createEmptyCard(NOW)
     const landed = reviewedOnce(reviewedOnce(reviewedOnce(prior)))
     const card = { id: 1, deck_id: 1, review: landed }
-    const { store, study, content } = makeSession([card])
-    store.commit(
-      restore({
-        session_id: 's1',
-        deck_ids: [1],
-        queue: [1],
-        sides: {},
-        entries: [failedEntry(1, prior, landed)],
-        closed: false,
-        completed: false,
-        rolls: [0]
-      }),
-      content
-    )
-    study.startSession({ silent: true })
+    const { store, study, resume } = makeSession([card])
+    resume({
+      version: 2,
+      session_id: 's1',
+      deck_ids: [1],
+      queue: [1],
+      sides: {},
+      entries: [failedEntry(1, prior, landed)],
+      closed: false,
+      completed: false
+    })
 
     const previewed = captured.preview()[Rating.Good].card.due.getTime()
 
@@ -115,8 +114,8 @@ describe('a re-served card opens on its starting side', () => {
     saveMock.mockResolvedValueOnce('failed')
     vi.spyOn(Math, 'random').mockReturnValue(0)
     const cards = [1, 2, 3].map((id) => ({ id, deck_id: 1, review: null }))
-    const { store, study, content } = makeSession(cards)
-    store.commit(seed({ session_id: 's1', deck_ids: [1], queue: [1, 2, 3], sides: {} }), content)
+    const { study, store, open } = makeSession(cards)
+    open(undefined)
     study.startSession({ silent: true })
 
     study.flipCurrentCard()

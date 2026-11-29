@@ -19,7 +19,7 @@ function resolveTitle(
   t: ReturnType<typeof useI18n>['t'],
   page: SessionPageName,
   position: SessionPosition,
-  decks: { title?: string | null }[]
+  decks: readonly { title?: string | null }[]
 ): string {
   const category = openCategoryOf(position)
 
@@ -31,7 +31,7 @@ function resolveTitle(
 
 export function useSessionChrome(
   position: Ref<SessionPosition>,
-  sessionDecks: Ref<{ title?: string | null }[]>
+  sessionDecks: Ref<readonly { title?: string | null }[]>
 ) {
   const { t } = useI18n()
 

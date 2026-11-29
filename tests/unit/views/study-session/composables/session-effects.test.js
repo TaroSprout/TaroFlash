@@ -1,9 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { flushPromises } from '@vue/test-utils'
-import {
-  useSessionEffects,
-  SUMMARY_HOLD_MS
-} from '@/views/study-session/composables/session-effects'
+import { readStoredSnapshot } from '@/composables/study-session'
+import { useSessionPorts } from '@/views/study-session/composables/session-effects'
 
 const { saveMock } = vi.hoisted(() => ({ saveMock: vi.fn() }))
 
@@ -31,91 +28,143 @@ vi.mock('@/api/reviews', () => ({
 
 const VARS = { card_id: 1, deck_id: 1, card: {}, log: {}, session_id: 's' }
 
-function entry(card_id, save) {
-  return { card_id, result: { card_id, passed: true }, review: { difficulty: 1 }, save }
-}
-
-function makeRecord(overrides = {}) {
-  return {
-    session_id: 's',
-    deck_ids: [1],
-    queue: [1, 2],
-    phase: 'studying',
-    entries: [entry(1, 'pending')],
-    ...overrides
-  }
-}
-
-function makeRunner(record = makeRecord()) {
-  const current = { record }
-  const dispatch = vi.fn((step) => {
-    current.record = step(current.record).record
-  })
+function makePorts() {
   const award = vi.fn()
-  const announce = vi.fn()
-  const runner = useSessionEffects({ dispatch, record: () => current.record, award, announce })
-  return { runner, dispatch, current, award, announce }
+  const exit = vi.fn()
+  const ports = useSessionPorts({ award, exit })
+
+  return { ports, award, exit }
 }
 
 beforeEach(() => {
   saveMock.mockReset().mockResolvedValue('saved')
   mockNotice.error.mockReset()
   mockFlushDeckReviews.mockReset()
-  mockCloseSessionMutate.mockReset().mockResolvedValue(undefined)
+  mockCloseSessionMutate.mockReset().mockResolvedValue({ id: 's' })
+  sessionStorage.clear()
 })
 
 afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('save', () => {
-  test('hands the vars to the saver', async () => {
-    const { runner } = makeRunner()
+describe('api', () => {
+  test('saveReview resolves to the saver outcome for the vars', async () => {
+    saveMock.mockResolvedValueOnce('failed')
+    const { ports } = makePorts()
 
-    await runner.run([{ kind: 'save', vars: VARS }])
+    const outcome = await ports.api.saveReview(VARS)
 
     expect(saveMock).toHaveBeenCalledWith(VARS)
+    expect(outcome).toBe('failed')
   })
 
-  test('a confirmed save dispatches the pending entry to saved', async () => {
-    const { runner, current } = makeRunner()
+  test('flushDeckReviews invalidates the given decks', () => {
+    const { ports } = makePorts()
 
-    await runner.run([{ kind: 'save', vars: VARS }])
+    ports.api.flushDeckReviews([3, 4])
 
-    expect(current.record.entries[0].save).toBe('saved')
+    expect(mockFlushDeckReviews).toHaveBeenCalledWith([3, 4])
   })
 
-  test('a failed save dispatches the pending entry to failed', async () => {
-    saveMock.mockResolvedValueOnce('failed')
-    const { runner, current } = makeRunner()
+  test('closeSession closes the given session and resolves with nothing', async () => {
+    const { ports } = makePorts()
 
-    await runner.run([{ kind: 'save', vars: VARS }])
+    const closed = await ports.api.closeSession('sess-close')
 
-    expect(current.record.entries[0].save).toBe('failed')
+    expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith('sess-close')
+    expect(closed).toBeUndefined()
   })
 
-  test('a late outcome for an entry that is no longer pending leaves the record alone', async () => {
-    saveMock.mockResolvedValueOnce('failed')
-    const record = makeRecord({ entries: [entry(1, 'saved')] })
-    const { runner, current } = makeRunner(record)
+  test('closeSession rejects when the close fails', async () => {
+    mockCloseSessionMutate.mockRejectedValueOnce(new Error('offline'))
+    const { ports } = makePorts()
 
-    await runner.run([{ kind: 'save', vars: VARS }])
-
-    expect(current.record).toBe(record)
-  })
-
-  test('returns no promise when the effects carry no save', () => {
-    const { runner } = makeRunner()
-
-    expect(runner.run([])).toBeUndefined()
+    await expect(ports.api.closeSession('s')).rejects.toThrow('offline')
   })
 })
 
-describe('notify-save-failed', () => {
-  test('shows a non-blocking notice with no reload action', () => {
-    const { runner } = makeRunner()
+describe('storage', () => {
+  test('write stores the snapshot', () => {
+    const { ports } = makePorts()
 
-    runner.run([{ kind: 'notify-save-failed', card_id: 1 }])
+    ports.storage.write({ version: 2, queue: [1] })
+
+    expect(readStoredSnapshot()).toEqual({ version: 2, queue: [1] })
+  })
+
+  test('clear removes the stored snapshot', () => {
+    sessionStorage.setItem('study-session', '{}')
+    const { ports } = makePorts()
+
+    ports.storage.clear()
+
+    expect(sessionStorage.getItem('study-session')).toBeNull()
+  })
+})
+
+describe('clock', () => {
+  test('after fires once the delay passes, not before', () => {
+    vi.useFakeTimers()
+    const fn = vi.fn()
+    const { ports } = makePorts()
+
+    ports.clock.after(1000, fn)
+    vi.advanceTimersByTime(999)
+
+    expect(fn).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(1)
+
+    expect(fn).toHaveBeenCalledOnce()
+  })
+
+  test('cancelling an after keeps it from firing', () => {
+    vi.useFakeTimers()
+    const fn = vi.fn()
+    const { ports } = makePorts()
+
+    const cancel = ports.clock.after(1000, fn)
+    cancel()
+    vi.advanceTimersByTime(1000)
+
+    expect(fn).not.toHaveBeenCalled()
+  })
+})
+
+describe('random', () => {
+  test('next draws from Math.random', () => {
+    vi.spyOn(Math, 'random').mockReturnValueOnce(0.42)
+    const { ports } = makePorts()
+
+    expect(ports.random.next()).toBe(0.42)
+  })
+})
+
+describe('rewards and host', () => {
+  test('award hands the effect to the given award sink', () => {
+    const effect = { kind: 'award-hot-streak', recover: false }
+    const { ports, award } = makePorts()
+
+    ports.rewards.award(effect)
+
+    expect(award).toHaveBeenCalledExactlyOnceWith(effect)
+  })
+
+  test('exit leaves through the given exit', () => {
+    const { ports, exit } = makePorts()
+
+    ports.host.exit()
+
+    expect(exit).toHaveBeenCalledOnce()
+  })
+})
+
+describe('notices', () => {
+  test('saveFailed shows a non-blocking notice with no reload action', () => {
+    const { ports } = makePorts()
+
+    ports.notices.saveFailed()
 
     expect(mockNotice.error).toHaveBeenCalledWith('study-session.review-save-error', {
       subMessage: 'study-session.review-save-error-sub'
@@ -124,122 +173,18 @@ describe('notify-save-failed', () => {
     expect(options.variant).toBeUndefined()
     expect(options.actions).toBeUndefined()
   })
-})
 
-describe('hold', () => {
-  test('dispatches holdExpired once the summary deadline passes, not before', async () => {
-    vi.useFakeTimers()
-    const { runner, dispatch, current } = makeRunner(makeRecord({ phase: 'ending' }))
+  test('loadFailed shows the load error panel with a retry action', () => {
+    const retry = vi.fn()
+    const { ports } = makePorts()
 
-    runner.run([{ kind: 'hold' }])
-    await vi.advanceTimersByTimeAsync(SUMMARY_HOLD_MS - 1)
+    ports.notices.loadFailed(retry)
 
-    expect(dispatch).not.toHaveBeenCalled()
-
-    await vi.advanceTimersByTimeAsync(1)
-
-    expect(current.record.phase).toBe('summary')
-    expect(current.record.entries[0].save).toBe('failed')
-  })
-
-  test('a hold that outlives the ending is a no-op', async () => {
-    vi.useFakeTimers()
-    const record = makeRecord({ phase: 'summary', entries: [entry(1, 'saved')] })
-    const { runner, current } = makeRunner(record)
-
-    runner.run([{ kind: 'hold' }])
-    await vi.advanceTimersByTimeAsync(SUMMARY_HOLD_MS)
-
-    expect(current.record).toBe(record)
-  })
-})
-
-describe('flush', () => {
-  test("invalidates every one of the record's decks", () => {
-    const { runner } = makeRunner(makeRecord({ deck_ids: [3, 4] }))
-
-    runner.run([{ kind: 'flush' }])
-
-    expect(mockFlushDeckReviews).toHaveBeenCalledWith([3, 4])
-    expect(mockCloseSessionMutate).not.toHaveBeenCalled()
-  })
-})
-
-describe('close', () => {
-  test("closes the record's session", () => {
-    const { runner } = makeRunner(makeRecord({ session_id: 'sess-close' }))
-
-    runner.run([{ kind: 'close' }])
-
-    expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith('sess-close')
-  })
-
-  test('a confirmed close dispatches the record to closed', async () => {
-    const { runner, current } = makeRunner(makeRecord({ closed: false }))
-
-    runner.run([{ kind: 'close' }])
-    await flushPromises()
-
-    expect(current.record.closed).toBe(true)
-  })
-
-  test('a failed close dispatches nothing', async () => {
-    mockCloseSessionMutate.mockRejectedValueOnce(new Error('offline'))
-    const { runner, dispatch } = makeRunner(makeRecord({ closed: false }))
-
-    runner.run([{ kind: 'close' }])
-    await flushPromises()
-
-    expect(dispatch).not.toHaveBeenCalled()
-  })
-
-  test.each([[{ kind: 'flush' }], [{ kind: 'close' }]])(
-    'does nothing for %o before the record exists',
-    (effect) => {
-      const { runner, current } = makeRunner()
-      current.record = null
-
-      runner.run([effect])
-
-      expect(mockFlushDeckReviews).not.toHaveBeenCalled()
-      expect(mockCloseSessionMutate).not.toHaveBeenCalled()
-    }
-  )
-})
-
-describe('awards', () => {
-  test.each([
-    [{ kind: 'award-pass-clip', count: 5, recover: false }],
-    [{ kind: 'award-close-call', ordinal: 1, recover: true }],
-    [{ kind: 'award-hot-streak', recover: false }]
-  ])('hands %o to the award runner without dispatching', (effect) => {
-    const { runner, dispatch, award } = makeRunner()
-
-    expect(runner.run([effect])).toBeUndefined()
-    expect(award).toHaveBeenCalledExactlyOnceWith(effect)
-    expect(dispatch).not.toHaveBeenCalled()
-    expect(saveMock).not.toHaveBeenCalled()
-  })
-
-  test.each([
-    [{ kind: 'award-pass-clip', count: 5, recover: false }],
-    [{ kind: 'award-close-call', ordinal: 1, recover: true }],
-    [{ kind: 'award-hot-streak', recover: false }]
-  ])('hands %o to the announcer after the award runner', (effect) => {
-    const { runner, award, announce } = makeRunner()
-
-    runner.run([effect])
-
-    expect(announce).toHaveBeenCalledExactlyOnceWith(effect)
-    expect(award.mock.invocationCallOrder[0]).toBeLessThan(announce.mock.invocationCallOrder[0])
-  })
-
-  test('hands nothing to the award runner or announcer for other effects', () => {
-    const { runner, award, announce } = makeRunner()
-
-    runner.run([{ kind: 'flush' }, { kind: 'close' }])
-
-    expect(award).not.toHaveBeenCalled()
-    expect(announce).not.toHaveBeenCalled()
+    const [message, options] = mockNotice.error.mock.calls[0]
+    const action = options.actions.find((a) => a.label === 'notice.retry-label')
+    expect(message).toBe('study-session.load-error')
+    expect(options).toMatchObject({ subMessage: 'study-session.load-error-sub', variant: 'panel' })
+    action.onClick()
+    expect(retry).toHaveBeenCalledOnce()
   })
 })
