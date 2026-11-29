@@ -1,10 +1,9 @@
 import { computed, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { useSummaryCardEdit } from './summary-card-edit'
-import { useSummaryCardActions } from './summary-card-actions'
+import { faceValues, type CardFace, type SessionCardWrites } from './session-card-writes'
 import { useSummarySelectMode } from './summary-select-mode'
 import { cardsInCategory, type SummaryCategory } from '../session-summary/aggregate'
 import type { StudyCard } from '../session-progress'
-import type { SessionDispatch } from './use-study-session'
 import type { CardReviewResult } from '@type/study-session'
 
 type UseSummarySelectionOptions = {
@@ -14,7 +13,7 @@ type UseSummarySelectionOptions = {
   is_selecting: MaybeRefOrGetter<boolean>
   editing_card_id: MaybeRefOrGetter<number | null>
   thresholdFor: (deck_id?: number) => number
-  dispatch: SessionDispatch
+  writes: SessionCardWrites
   openCategory: (category: SummaryCategory) => void
   enterSelection: () => void
   exitSelection: () => void
@@ -37,7 +36,7 @@ export function useSummarySelection({
   is_selecting,
   editing_card_id,
   thresholdFor,
-  dispatch,
+  writes,
   openCategory,
   enterSelection,
   exitSelection
@@ -55,7 +54,7 @@ export function useSummarySelection({
 
   const { selection, selectAll, selectedCards, onSelectCard, toggleSelecting } =
     useSummarySelectMode({ category_cards, is_selecting, enterSelection, exitSelection })
-  const edit = useSummaryCardEdit(cards, editing_card_id, dispatch)
+  const edit = useSummaryCardEdit(cards, editing_card_id)
 
   function cardsIn(cat: SummaryCategory): StudyCard[] {
     return cardsInCategory(cards.value, results.value, cat, thresholdFor)
@@ -67,12 +66,31 @@ export function useSummarySelection({
     openCategory(next)
   }
 
-  function onRemoved(card_id: number) {
-    selection.deselectCard(card_id)
-    dispatch({ type: 'card-removed', card_id })
+  function onEditUpdate(side: CardFace, text: string) {
+    const card = edit.editing_card.value
+
+    if (!card) return Promise.resolve()
+
+    const values = faceValues(side, text)
+
+    return writes.save(card, values)
   }
 
-  const { deleteCards, moveCards } = useSummaryCardActions({ onRemoved })
+  async function deleteCards(target: StudyCard[]) {
+    const removed = await writes.remove(target)
+
+    deselect(removed)
+  }
+
+  async function moveCards(target: StudyCard[]) {
+    const removed = await writes.move(target)
+
+    deselect(removed)
+  }
+
+  function deselect(removed: StudyCard[]) {
+    for (const card of removed) selection.deselectCard(card.id)
+  }
 
   async function onDeleteSelected() {
     await deleteCards(selectedCards())
@@ -96,8 +114,7 @@ export function useSummarySelection({
     category_cards,
     selection,
     editing_card: edit.editing_card,
-    edit_saving: edit.saving,
-    onEditUpdate: edit.update,
+    onEditUpdate,
     registerEditor: edit.registerEditor,
     unregisterEditor: edit.unregisterEditor,
     flipEditor: edit.flipEditor,

@@ -142,23 +142,26 @@ vi.mock('@/views/study-session/composables/card-preview', () => ({
   }
 }))
 
-vi.mock('@/views/study-session/composables/card-edit', () => ({
-  useCardEdit: () => ({
-    saving: ref(false),
-    update: vi.fn()
-  })
+const { mockWrites } = vi.hoisted(() => ({
+  mockWrites: { current: null }
 }))
 
-const { capturedActiveCardActionsOptions } = vi.hoisted(() => ({
-  capturedActiveCardActionsOptions: { current: null }
-}))
+vi.mock('@/views/study-session/composables/session-card-writes', async () => {
+  const { ref } = await import('vue')
 
-vi.mock('@/views/study-session/composables/card-actions', () => ({
-  useActiveCardActions: (options) => {
-    capturedActiveCardActionsOptions.current = options
-    return { onMove: vi.fn(), onDelete: vi.fn() }
+  return {
+    faceValues: (side, text) => ({ [`${side}_text`]: text }),
+    useSessionCardWrites: () => {
+      mockWrites.current = {
+        saving: ref(false),
+        save: vi.fn().mockResolvedValue(undefined),
+        remove: vi.fn().mockResolvedValue([]),
+        move: vi.fn().mockResolvedValue([])
+      }
+      return mockWrites.current
+    }
   }
-}))
+})
 
 const { capturedSummarySelectionOptions, capturedSummarySelection } = vi.hoisted(() => ({
   capturedSummarySelectionOptions: { current: null },
@@ -186,7 +189,6 @@ vi.mock('@/views/study-session/composables/summary-selection', () => ({
         filterSelected: vi.fn(() => [])
       },
       editing_card: ref(undefined),
-      edit_saving: ref(false),
       onEditUpdate: vi.fn(),
       selectAll: vi.fn(),
       onDeleteSelected: vi.fn(),
@@ -576,7 +578,7 @@ describe('session-controller', () => {
     context.selection.onOpenCategory(category)
   }
 
-  test('useSummarySelection receives the engine cards/results, the open category, thresholdFor, and the engine dispatch', () => {
+  test('useSummarySelection receives the engine cards/results, the open category, thresholdFor, and the session card writes', () => {
     cards.value = [{ id: 1, deck_id: 1 }]
     results.value = [{ card_id: 1, passed: true }]
     const { context } = makeController()
@@ -585,7 +587,7 @@ describe('session-controller', () => {
     expect(opts.cards.value).toEqual(cards.value)
     expect(opts.results.value).toEqual(results.value)
     expect(opts.thresholdFor).toBe(capturedResolution.current.thresholdFor)
-    expect(opts.dispatch).toBe(mockDispatch)
+    expect(opts.writes).toBe(mockWrites.current)
 
     openSummaryCategory(context, 'stuck')
     expect(opts.category.value).toBe('stuck')
@@ -691,11 +693,31 @@ describe('session-controller', () => {
 
   // ── getter wiring passed to sub-composables ─────────────────────────────────
 
-  test('useActiveCardActions deck_id getter reads active_card.value.deck_id', () => {
-    active_card.value = { id: 1, deck_id: 42 }
-    makeController()
+  test('the active writes act on the active card', async () => {
+    const card = { id: 1, deck_id: 42 }
+    active_card.value = card
+    const { context } = makeController()
 
-    expect(capturedActiveCardActionsOptions.current.deck_id()).toBe(42)
+    await context.writes.active.onEditUpdate('front', 'Hello')
+    await context.writes.active.onMove()
+    await context.writes.active.onDelete()
+
+    expect(mockWrites.current.save).toHaveBeenCalledWith(card, { front_text: 'Hello' })
+    expect(mockWrites.current.move).toHaveBeenCalledWith([card])
+    expect(mockWrites.current.remove).toHaveBeenCalledWith([card])
+  })
+
+  test('the active writes are no-ops without an active card', async () => {
+    active_card.value = undefined
+    const { context } = makeController()
+
+    await context.writes.active.onEditUpdate('front', 'Hello')
+    await context.writes.active.onMove()
+    await context.writes.active.onDelete()
+
+    expect(mockWrites.current.save).not.toHaveBeenCalled()
+    expect(mockWrites.current.move).not.toHaveBeenCalled()
+    expect(mockWrites.current.remove).not.toHaveBeenCalled()
   })
 
   test('connects the engine to the deck_ids option through the session ports', () => {

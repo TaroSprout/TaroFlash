@@ -3,34 +3,13 @@ import { ref } from 'vue'
 import { useSummarySelection } from '@/views/study-session/composables/summary-selection'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
-// summary-selection.ts orchestrates useSummaryCardEdit + useSummaryCardActions
-// (each unit-tested directly elsewhere) plus the real useCardSelection — only
-// useSummaryCardActions is faked here, to observe what target cards it's
-// invoked with without re-testing its own delete/move mechanics.
 
-const { deleteCardsMock, moveCardsMock, emitSfxMock } = vi.hoisted(() => ({
-  deleteCardsMock: vi.fn().mockResolvedValue(undefined),
-  moveCardsMock: vi.fn().mockResolvedValue(undefined),
+const { emitSfxMock } = vi.hoisted(() => ({
   emitSfxMock: vi.fn()
 }))
 
 vi.mock('@/sfx/bus', () => ({
   emitSfx: emitSfxMock
-}))
-
-vi.mock('@/views/study-session/composables/summary-card-actions', () => ({
-  useSummaryCardActions: ({ onRemoved }) => ({
-    deleteCards: (target) => deleteCardsMock(target, onRemoved),
-    moveCards: (target) => moveCardsMock(target, onRemoved)
-  })
-}))
-
-vi.mock('@/views/study-session/composables/summary-card-edit', () => ({
-  useSummaryCardEdit: () => ({
-    editing_card: ref(undefined),
-    saving: ref(false),
-    update: vi.fn()
-  })
 }))
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -57,10 +36,12 @@ function makeSetup({ cards = [], results = [], category = null, thresholdFor = (
   const results_ref = ref(results)
   const category_ref = ref(category)
   const is_selecting_ref = ref(false)
-  const dispatch = vi.fn((event) => {
-    if (event.type !== 'card-removed') return
-    cards_ref.value = cards_ref.value.filter((c) => c.id !== event.card_id)
-  })
+  const writes = {
+    saving: ref(false),
+    save: vi.fn().mockResolvedValue(undefined),
+    remove: vi.fn().mockResolvedValue([]),
+    move: vi.fn().mockResolvedValue([])
+  }
   const openCategory = vi.fn()
   const enterSelection = vi.fn(() => {
     is_selecting_ref.value = true
@@ -76,7 +57,7 @@ function makeSetup({ cards = [], results = [], category = null, thresholdFor = (
     is_selecting: is_selecting_ref,
     editing_card_id: ref(null),
     thresholdFor,
-    dispatch,
+    writes,
     openCategory,
     enterSelection,
     exitSelection
@@ -88,7 +69,7 @@ function makeSetup({ cards = [], results = [], category = null, thresholdFor = (
     results_ref,
     category_ref,
     is_selecting_ref,
-    dispatch,
+    writes,
     openCategory,
     enterSelection,
     exitSelection
@@ -96,8 +77,6 @@ function makeSetup({ cards = [], results = [], category = null, thresholdFor = (
 }
 
 beforeEach(() => {
-  deleteCardsMock.mockReset().mockResolvedValue(undefined)
-  moveCardsMock.mockReset().mockResolvedValue(undefined)
   emitSfxMock.mockReset()
 })
 
@@ -175,29 +154,23 @@ describe('useSummarySelection — onDeleteSelected / onMoveSelected', () => {
   test('onDeleteSelected passes only the selected cards to deleteCards', async () => {
     const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
     const results = cards.map((c) => makeResult({ card_id: c.id, is_new: true }))
-    const { result } = makeSetup({ cards, results, category: 'new' })
+    const { result, writes } = makeSetup({ cards, results, category: 'new' })
 
     result.selection.selectCard(2)
     await result.onDeleteSelected()
 
-    expect(deleteCardsMock).toHaveBeenCalledWith(
-      [expect.objectContaining({ id: 2 })],
-      expect.any(Function)
-    )
+    expect(writes.remove).toHaveBeenCalledWith([expect.objectContaining({ id: 2 })])
   })
 
   test('onMoveSelected passes only the selected cards to moveCards', async () => {
     const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
     const results = cards.map((c) => makeResult({ card_id: c.id, is_new: true }))
-    const { result } = makeSetup({ cards, results, category: 'new' })
+    const { result, writes } = makeSetup({ cards, results, category: 'new' })
 
     result.selection.selectCard(1)
     await result.onMoveSelected()
 
-    expect(moveCardsMock).toHaveBeenCalledWith(
-      [expect.objectContaining({ id: 1 })],
-      expect.any(Function)
-    )
+    expect(writes.move).toHaveBeenCalledWith([expect.objectContaining({ id: 1 })])
   })
 })
 
@@ -207,54 +180,85 @@ describe('useSummarySelection — onDeleteCard / onMoveCard', () => {
   test('onDeleteCard(id) resolves the card from category_cards and deletes just it', async () => {
     const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
     const results = cards.map((c) => makeResult({ card_id: c.id, is_new: true }))
-    const { result } = makeSetup({ cards, results, category: 'new' })
+    const { result, writes } = makeSetup({ cards, results, category: 'new' })
 
     await result.onDeleteCard(2)
 
-    expect(deleteCardsMock).toHaveBeenCalledWith(
-      [expect.objectContaining({ id: 2 })],
-      expect.any(Function)
-    )
+    expect(writes.remove).toHaveBeenCalledWith([expect.objectContaining({ id: 2 })])
   })
 
   test('onDeleteCard(id) is a no-op for an id not on the open category page', async () => {
     const cards = [makeCard({ id: 1 })]
     const results = [makeResult({ card_id: 1, is_new: true })]
-    const { result } = makeSetup({ cards, results, category: 'new' })
+    const { result, writes } = makeSetup({ cards, results, category: 'new' })
 
     await result.onDeleteCard(999)
 
-    expect(deleteCardsMock).not.toHaveBeenCalled()
+    expect(writes.remove).not.toHaveBeenCalled()
   })
 
   test('onMoveCard(id) resolves the card from category_cards and moves just it', async () => {
     const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
     const results = cards.map((c) => makeResult({ card_id: c.id, is_new: true }))
-    const { result } = makeSetup({ cards, results, category: 'new' })
+    const { result, writes } = makeSetup({ cards, results, category: 'new' })
 
     await result.onMoveCard(1)
 
-    expect(moveCardsMock).toHaveBeenCalledWith(
-      [expect.objectContaining({ id: 1 })],
-      expect.any(Function)
-    )
+    expect(writes.move).toHaveBeenCalledWith([expect.objectContaining({ id: 1 })])
   })
 })
 
-// ── onRemoved: deselects + drops from the session ──────────────
+// ── removed cards leave the selection ──────────────
 
-describe('useSummarySelection — the shared onRemoved seam', () => {
-  test('a card removed via bulk delete is deselected and dropped from the session', async () => {
-    deleteCardsMock.mockImplementationOnce((_target, onRemoved) => onRemoved(2))
+describe('useSummarySelection — removed cards are deselected', () => {
+  test('a card removed via bulk delete is deselected', async () => {
     const cards = [makeCard({ id: 1 }), makeCard({ id: 2 }), makeCard({ id: 3 })]
     const results = cards.map((c) => makeResult({ card_id: c.id, is_new: true }))
-    const { result, dispatch } = makeSetup({ cards, results, category: 'new' })
+    const { result, writes } = makeSetup({ cards, results, category: 'new' })
+    writes.remove.mockResolvedValueOnce([cards[1]])
 
     result.selection.selectCard(2)
     await result.onDeleteSelected()
 
-    expect(dispatch).toHaveBeenCalledWith({ type: 'card-removed', card_id: 2 })
     expect(result.selection.isCardSelected(2)).toBe(false)
+  })
+
+  test('a card the move left in place stays selected', async () => {
+    const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
+    const results = cards.map((c) => makeResult({ card_id: c.id, is_new: true }))
+    const { result, writes } = makeSetup({ cards, results, category: 'new' })
+    writes.move.mockResolvedValueOnce([cards[0]])
+
+    result.selection.selectCard(1)
+    result.selection.selectCard(2)
+    await result.onMoveSelected()
+
+    expect(result.selection.isCardSelected(1)).toBe(false)
+    expect(result.selection.isCardSelected(2)).toBe(true)
+  })
+})
+
+describe('useSummarySelection — onEditUpdate', () => {
+  test('saves the edited face against the card being edited', async () => {
+    const card = makeCard({ id: 4 })
+    const cards_ref = ref([card])
+    const writes = { save: vi.fn().mockResolvedValue(undefined), remove: vi.fn(), move: vi.fn() }
+    const result = useSummarySelection({
+      cards: cards_ref,
+      results: ref([]),
+      category: ref(null),
+      is_selecting: ref(false),
+      editing_card_id: ref(4),
+      thresholdFor: () => 8,
+      writes,
+      openCategory: vi.fn(),
+      enterSelection: vi.fn(),
+      exitSelection: vi.fn()
+    })
+
+    await result.onEditUpdate('back', 'World')
+
+    expect(writes.save).toHaveBeenCalledWith(card, { back_text: 'World' })
   })
 })
 

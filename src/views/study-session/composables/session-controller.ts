@@ -1,12 +1,11 @@
 import { computed, type ComputedRef } from 'vue'
+import { useSessionPorts, useStudySession, type StudySessionView } from './use-study-session'
 import {
-  useSessionPorts,
-  useStudySession,
-  type SessionDispatch,
-  type StudySessionView
-} from './use-study-session'
-import { useCardEdit } from './card-edit'
-import { useActiveCardActions } from './card-actions'
+  faceValues,
+  useSessionCardWrites,
+  type CardFace,
+  type SessionCardWrites
+} from './session-card-writes'
 import { provideSessionPrefs, useSessionPrefs } from './session-prefs'
 import { useSummarySelection, type SummarySelection } from './summary-selection'
 import { useSessionPresenter, type UseSessionPresenter } from './use-session-presenter'
@@ -55,9 +54,10 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     clock: ports.clock
   })
 
-  const active = useActiveCardWrites(view, dispatch)
+  const writes = useSessionCardWrites(dispatch)
+  const active = activeCardWritesOf(view, writes)
 
-  const summary = useSessionSummary(view, presenter, decks.thresholdFor, dispatch)
+  const summary = useSessionSummary(view, presenter, decks.thresholdFor, writes)
 
   const context: StudySessionContext = {
     view: sessionViewOf(view, presenter),
@@ -137,7 +137,7 @@ function useSessionSummary(
   view: StudySessionView,
   presenter: UseSessionPresenter,
   thresholdFor: (deck_id?: number) => number,
-  dispatch: SessionDispatch
+  writes: SessionCardWrites
 ): SummarySelection {
   function intend(intent: SessionIntent) {
     presenter.dispatch({ type: 'intent', intent })
@@ -150,27 +150,40 @@ function useSessionSummary(
     is_selecting: presenter.view.is_selecting,
     editing_card_id: presenter.view.summary_editing_card_id,
     thresholdFor,
-    dispatch,
+    writes,
     openCategory: (category) => intend({ kind: 'open-category', category }),
     enterSelection: () => intend({ kind: 'enter-selection' }),
     exitSelection: () => intend({ kind: 'exit-selection' })
   })
 }
 
-function useActiveCardWrites(view: StudySessionView, dispatch: SessionDispatch) {
-  const { saving, update } = useCardEdit(
-    view.active_card,
-    () => view.active_card.value?.deck_id,
-    dispatch
-  )
+function activeCardWritesOf(
+  view: StudySessionView,
+  writes: SessionCardWrites
+): StudySessionContext['writes']['active'] {
+  function onEditUpdate(side: CardFace, text: string) {
+    const card = view.active_card.value
 
-  const { onMove, onDelete } = useActiveCardActions({
-    active_card: view.active_card,
-    deck_id: () => view.active_card.value?.deck_id,
-    onRemoved: (card_id) => dispatch({ type: 'card-removed', card_id })
-  })
+    if (!card) return Promise.resolve()
 
-  return { saving, onEditUpdate: update, onMove, onDelete }
+    const values = faceValues(side, text)
+
+    return writes.save(card, values)
+  }
+
+  async function onMove() {
+    const card = view.active_card.value
+
+    if (card) await writes.move([card])
+  }
+
+  async function onDelete() {
+    const card = view.active_card.value
+
+    if (card) await writes.remove([card])
+  }
+
+  return { saving: writes.saving, onEditUpdate, onMove, onDelete }
 }
 
 function usePayoutTally(

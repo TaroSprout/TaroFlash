@@ -33,7 +33,7 @@ paths:
 ## Engine
 
 - **Send UI input to the session only as a `PresentInput` through the presenter's `dispatch`**; a
-  `SessionCommand` reaches the engine only as a presenter `command` effect (card writes excepted) —
+  `SessionCommand` reaches the engine only as a presenter `command` effect (card writes excepted, via `session-card-writes.ts`) —
   never an event, a record step, or a write to its state.
 - **Read the clock and randomness only through the `clock` and `random` ports in the engine and
   presenter shells**, rating previews included, never inside `reduce` or `present`.

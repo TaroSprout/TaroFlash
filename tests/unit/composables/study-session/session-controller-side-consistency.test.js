@@ -4,18 +4,14 @@ import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 
-vi.mock('@/views/study-session/composables/card-edit', () => ({
-  useCardEdit: () => ({
-    editing: ref(false),
+vi.mock('@/views/study-session/composables/session-card-writes', () => ({
+  faceValues: (side, text) => ({ [`${side}_text`]: text }),
+  useSessionCardWrites: () => ({
     saving: ref(false),
-    start: vi.fn(),
-    stop: vi.fn(),
-    update: vi.fn()
+    save: vi.fn(),
+    remove: vi.fn(),
+    move: vi.fn()
   })
-}))
-
-vi.mock('@/views/study-session/composables/card-actions', () => ({
-  useActiveCardActions: () => ({ onMove: vi.fn(), onDelete: vi.fn() })
 }))
 
 vi.mock('@/views/study-session/composables/summary-selection', () => ({
@@ -37,7 +33,6 @@ vi.mock('@/views/study-session/composables/summary-selection', () => ({
       filterSelected: vi.fn(() => [])
     },
     editing_card: ref(undefined),
-    edit_saving: ref(false),
     startEdit: vi.fn(),
     stopEdit: vi.fn(),
     onEditUpdate: vi.fn(),
