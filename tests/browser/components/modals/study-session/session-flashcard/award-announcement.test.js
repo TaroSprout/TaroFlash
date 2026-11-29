@@ -23,7 +23,13 @@ const { flings, holdThenFlingUpMock } = vi.hoisted(() => {
 })
 vi.mock('@/utils/animations/card-fling', () => ({ holdThenFlingUp: holdThenFlingUpMock }))
 
-const announcement = { key: 'close-call-1', kind: 'award-close-call' }
+const { emitSfxMock } = vi.hoisted(() => ({ emitSfxMock: vi.fn() }))
+vi.mock('@/sfx/bus', async (importOriginal) => ({
+  ...(await importOriginal()),
+  emitSfx: emitSfxMock
+}))
+
+const announcement = { key: 'close-call-1', kind: 'award-close-call', amount: 1, step: 0 }
 
 function mountAnnouncement(props = {}) {
   return mount(AwardAnnouncement, {
@@ -66,6 +72,40 @@ describe('AwardAnnouncement — flip', () => {
     expect(reward.attributes('data-finish')).toBe('foil')
     expect(reward.attributes('data-front')).toBe('true')
     expect(reward.attributes('aria-label')).toBeTruthy()
+  })
+
+  test('shows the paperclips the award pays', async () => {
+    const wrapper = mountAnnouncement()
+    await settle()
+
+    const amount = wrapper.find('[data-testid="payout-card-paperclips__amount"]')
+    expect(amount.text()).toBe('1')
+  })
+
+  test('plays the card flip sound as it turns over', () => {
+    mountAnnouncement()
+
+    expect(emitSfxMock).toHaveBeenCalledWith('nav.page-forward')
+  })
+
+  test('holds the deal sound until the card starts to fly out', async () => {
+    mountAnnouncement({ announcement: { ...announcement, step: 2 } })
+    await settle()
+
+    expect(emitSfxMock).not.toHaveBeenCalledWith('payout.deal-3')
+
+    flings[0].onExitStart(0.25)
+
+    expect(emitSfxMock).toHaveBeenCalledWith('payout.deal-3')
+  })
+
+  test('caps the deal sound at the top of the ladder', async () => {
+    mountAnnouncement({ announcement: { ...announcement, step: 9 } })
+    await settle()
+
+    flings[0].onExitStart(0.25)
+
+    expect(emitSfxMock).toHaveBeenCalledWith('payout.deal-5')
   })
 
   test('starts the hold and fling on the card once the flip completes', async () => {

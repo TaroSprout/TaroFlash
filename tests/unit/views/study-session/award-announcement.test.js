@@ -7,7 +7,13 @@ describe('announcementOf', () => {
     [{ kind: 'award-close-call', ordinal: 2, recover: false }, 'close-call-2'],
     [{ kind: 'award-hot-streak', recover: false }, 'hot-streak']
   ])('announces %o under %s', (effect, key) => {
-    expect(announcementOf(effect)).toEqual({ key, kind: effect.kind })
+    expect(announcementOf(effect)).toEqual({ key, kind: effect.kind, amount: 1, step: 0 })
+  })
+
+  test('carries its step in the award run', () => {
+    const announcement = announcementOf({ kind: 'award-hot-streak', recover: false }, 2)
+
+    expect(announcement.step).toBe(2)
   })
 
   test.each([

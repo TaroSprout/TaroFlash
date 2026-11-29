@@ -22,7 +22,48 @@ describe('enqueue', () => {
 
     announcer.enqueue(PASS)
 
-    expect(announcer.current.value).toEqual({ key: 'pass-clip-5', kind: 'award-pass-clip' })
+    expect(announcer.current.value).toEqual({
+      key: 'pass-clip-5',
+      kind: 'award-pass-clip',
+      amount: 1,
+      step: 0
+    })
+  })
+
+  test('numbers each award in a run so its sound climbs the ladder', () => {
+    const announcer = makeAnnouncer()
+    announcer.enqueue(PASS)
+    announcer.enqueue(CLOSE)
+    announcer.enqueue(STREAK)
+
+    const steps = [0, 1, 2].map(() => {
+      const step = announcer.current.value.step
+      announcer.settle()
+      return step
+    })
+
+    expect(steps).toEqual([0, 1, 2])
+  })
+
+  test('starts the next run back on the first step', () => {
+    const announcer = makeAnnouncer()
+    announcer.enqueue(PASS)
+    announcer.enqueue(CLOSE)
+    announcer.settle()
+    announcer.settle()
+
+    announcer.enqueue(STREAK)
+
+    expect(announcer.current.value.step).toBe(0)
+  })
+
+  test('a dropped award takes no step', () => {
+    const announcer = makeAnnouncer()
+    announcer.enqueue({ ...PASS, recover: true })
+
+    announcer.enqueue(CLOSE)
+
+    expect(announcer.current.value.step).toBe(0)
   })
 
   test('a later award waits behind the current one', () => {
