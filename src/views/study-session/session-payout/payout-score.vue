@@ -64,7 +64,7 @@ const pops = new Map<number, Running>()
 
 let rest_y = 0
 
-const hero_shown = computed(() => stage === 'score' || !has_awards)
+const score_shown = computed(() => stage === 'score' || !has_awards)
 
 const labelled_segments = computed(() =>
   segments.map((segment, index) => ({
@@ -173,7 +173,7 @@ function cancel() {
     <div data-testid="session-payout__score-stage" class="relative w-full max-w-84">
       <transition :css="false" @leave="heroLeave">
         <div
-          v-if="hero_shown"
+          v-if="score_shown"
           ref="hero"
           data-testid="session-payout__score-heading"
           class="pointer-events-none absolute inset-x-0 bottom-full flex flex-col items-center gap-0.5"
@@ -224,37 +224,38 @@ function cancel() {
                 :style="{ flexGrow: segment.count, backgroundColor: ratingColor(segment.key) }"
               />
             </span>
+            <transition :css="false" @leave="legendLeave">
+              <span
+                v-if="score_shown"
+                data-testid="session-payout__legend"
+                aria-hidden="true"
+                class="flex flex-wrap justify-center gap-x-4"
+                :class="has_awards ? 'absolute inset-x-0 top-full mt-3' : 'relative self-stretch'"
+              >
+                <span
+                  v-for="segment in labelled_segments"
+                  :key="segment.key"
+                  :data-testid="`session-payout__legend-${segment.key}`"
+                  class="flex items-center gap-1.5 text-base text-ink-muted"
+                >
+                  <span
+                    :data-rating="segment.key"
+                    class="size-2 rounded-full"
+                    :style="{ backgroundColor: ratingColor(segment.key) }"
+                  />
+                  {{ segment.label }}
+                  <span
+                    :data-testid="`session-payout__legend-${segment.key}-count`"
+                    :data-score-count="segment.key"
+                    class="inline-block"
+                  >
+                    {{ segment.count }}
+                  </span>
+                </span>
+              </span>
+            </transition>
           </span>
         </ui-button>
-
-        <transition :css="false" @leave="legendLeave">
-          <ul
-            v-if="stage === 'score'"
-            data-testid="session-payout__legend"
-            class="absolute inset-x-0 top-full mt-3 flex flex-wrap justify-center gap-x-4"
-          >
-            <li
-              v-for="segment in labelled_segments"
-              :key="segment.key"
-              :data-testid="`session-payout__legend-${segment.key}`"
-              class="flex items-center gap-1.5 text-base text-ink-muted"
-            >
-              <span
-                :data-rating="segment.key"
-                class="size-2 rounded-full"
-                :style="{ backgroundColor: ratingColor(segment.key) }"
-              />
-              {{ segment.label }}
-              <span
-                :data-testid="`session-payout__legend-${segment.key}-count`"
-                :data-score-count="segment.key"
-                class="inline-block"
-              >
-                {{ segment.count }}
-              </span>
-            </li>
-          </ul>
-        </transition>
       </div>
     </div>
   </section>
