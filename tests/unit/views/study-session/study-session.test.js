@@ -1,7 +1,8 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
-import { SUMMARY_HOLD_MS, UNOPENED, reduce } from '@/views/study-session/study-session'
+import { UNOPENED } from '@/views/study-session/session-boot'
+import { SUMMARY_HOLD_MS, reduce } from '@/views/study-session/study-session'
 
 const AT = new Date('2026-03-01T12:00:00Z')
 

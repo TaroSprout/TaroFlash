@@ -3,8 +3,8 @@ import { isAwardEffect } from './session-rewards'
 import { scheduleGrade } from './session-grading'
 import { activeCardOf } from './session-progress'
 import { draftQueue, indexDecks } from './deck-index'
+import { UNOPENED } from './session-boot'
 import {
-  UNOPENED,
   reduce,
   type SessionEvent,
   type StudyEffect,
