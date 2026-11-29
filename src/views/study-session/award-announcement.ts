@@ -24,7 +24,7 @@ export type AwardLabel = {
 const APPEARANCES: Record<AwardKind, AwardAppearance> = {
   'award-pass-clip': { palette: 'teal', finish: 'plain' },
   'award-close-call': { palette: 'teal', finish: 'foil' },
-  'award-hot-streak': { palette: 'teal', finish: 'foil' }
+  'award-hot-streak': { palette: 'pink', finish: 'foil' }
 }
 
 const REWARDS: Record<AwardKind, Reward<RewardKey>> = {

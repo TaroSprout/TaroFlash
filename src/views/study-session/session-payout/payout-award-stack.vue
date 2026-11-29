@@ -5,7 +5,8 @@ import UiIcon from '@/components/ui-kit/icon.vue'
 import RewardCard from '@/components/reward-card/index.vue'
 import PayoutPaperclipsAmount from './payout-paperclips-amount.vue'
 import { restingDepth, stackScale } from '@/utils/animations/payout-awards'
-import type { PayoutAward } from './payout'
+import { payoutLabelOf, type PayoutAward } from './payout'
+import { appearanceOf } from '@/views/study-session/award-announcement'
 import { useAwardStack } from './award-stack/use-award-stack'
 
 type PayoutAwardStackProps = {
@@ -64,10 +65,10 @@ function restingStyle(index: number) {
       @pointerleave="leave(award.key)"
     >
       <reward-card
-        data-testid="payout-card-paperclips"
-        data-palette="teal"
-        finish="plain"
-        :label="t('session-payout.paperclips-card-label', { amount: award.amount })"
+        data-testid="session-payout__award-card"
+        :data-palette="appearanceOf(award.key).palette"
+        :finish="appearanceOf(award.key).finish"
+        :label="t(payoutLabelOf(award.key))"
         :front="front_key === award.key"
         class="origin-top"
         :style="restingStyle(index)"
