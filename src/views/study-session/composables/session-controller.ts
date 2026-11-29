@@ -12,6 +12,7 @@ import { provideSummarySelection, useSummarySelection } from './summary-selectio
 import { provideSessionNavigator, useSessionNavigator } from './session-navigator'
 import { provideSessionStudy } from './session-study'
 import { buildDeckResolution, provideDeckResolution } from '../deck-resolution'
+import { draftQueue, indexDecks } from '../deck-index'
 import { useStudyRewards } from './use-study-rewards'
 import { useAwardAnnouncer } from './award-announcer'
 import { useSessionPersistence } from './use-session-persistence'
@@ -40,10 +41,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const study_rewards = useStudyRewards({ record: () => store.record.value })
   const announcer = useAwardAnnouncer({ isLive: study_rewards.isRewarding })
 
-  const resolution = buildDeckResolution(
-    () => sessionDecks.value,
-    () => prefs.multi_deck_ordering.value
-  )
+  const resolution = buildDeckResolution(() => sessionDecks.value)
   provideDeckResolution(resolution)
 
   const content = useCardContent()
@@ -78,8 +76,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     deck_ids,
     store,
     content,
-    orderCards: resolution.orderCards,
-    startingSideFor: resolution.startingSideFor,
+    draft: draftSessionQueue,
     startSession: active.startSession
   })
 
@@ -141,6 +138,12 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   function exit() {
     persistence.release()
     onClosed()
+  }
+
+  function draftSessionQueue(cards: Card[]) {
+    const index = indexDecks(sessionDecks.value)
+
+    return draftQueue(cards, index, prefs.multi_deck_ordering.value, Math.random)
   }
 
   function dropCard(card_id: number) {

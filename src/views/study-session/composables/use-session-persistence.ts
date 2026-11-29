@@ -3,8 +3,7 @@ import { restoreInputOf, snapshotOf, type PersistedSession } from '../session-sn
 import { restore, seed } from '../session-record'
 import type { SessionRecordStore } from './session-record-store'
 import type { useCardContent } from './card-content'
-import { rollSides } from './card-sides'
-import type { DeckResolution } from '../deck-resolution'
+import type { QueueDraft } from '../deck-index'
 
 type CardContent = ReturnType<typeof useCardContent>
 
@@ -12,8 +11,7 @@ type UseSessionPersistenceOptions = {
   deck_ids: number[]
   store: Pick<SessionRecordStore, 'record' | 'state' | 'commit'>
   content: Pick<CardContent, 'cards' | 'setCards'>
-  orderCards: (cards: Card[]) => Card[]
-  startingSideFor: DeckResolution['startingSideFor']
+  draft: (cards: Card[]) => QueueDraft
   startSession: (options: { silent: boolean }) => void
 }
 
@@ -21,8 +19,7 @@ export function useSessionPersistence({
   deck_ids,
   store,
   content,
-  orderCards,
-  startingSideFor,
+  draft,
   startSession
 }: UseSessionPersistenceOptions) {
   let released = false
@@ -42,12 +39,11 @@ export function useSessionPersistence({
   }
 
   function onSeed(raw: Card[]) {
-    const ordered = orderCards(raw)
-    content.setCards(ordered)
+    const { cards, sides } = draft(raw)
+    content.setCards(cards)
 
     const session_id = crypto.randomUUID()
-    const queue = ordered.map((card) => card.id)
-    const sides = rollSides(ordered, startingSideFor, Math.random)
+    const queue = cards.map((card) => card.id)
     const seeded = seed({ session_id, deck_ids, queue, sides })
 
     store.commit(seeded)

@@ -44,7 +44,7 @@ const IDENTITY = { session_id: SESSION_ID, deck_ids: [1, 2] }
 
 const SNAPSHOT = { version: 2, ...IDENTITY, sides: {}, closed: false }
 
-function makeSession({ orderCards = (cards) => cards } = {}) {
+function makeSession({ draft = (cards) => ({ cards, sides: {} }) } = {}) {
   const onChange = vi.fn()
   const award = vi.fn()
   const startSession = vi.fn()
@@ -64,8 +64,7 @@ function makeSession({ orderCards = (cards) => cards } = {}) {
     deck_ids: IDENTITY.deck_ids,
     store,
     content,
-    orderCards,
-    startingSideFor: () => 'front',
+    draft,
     startSession
   })
 
@@ -211,8 +210,10 @@ describe('seeding', () => {
     expect(ids.sort((a, b) => a - b)).toEqual([future_due.id, due.id].sort((a, b) => a - b))
   })
 
-  test('queues the cards in the order orderCards returns', () => {
-    const { session, store } = makeSession({ orderCards: (cards) => [...cards].reverse() })
+  test('queues the cards in the order the draft returns', () => {
+    const { session, store } = makeSession({
+      draft: (cards) => ({ cards: [...cards].reverse(), sides: {} })
+    })
     const cards = Array.from({ length: 8 }, (_, i) => makeCard({ id: 2000 + i, deck_id: 1 }))
 
     session.seed(cards)

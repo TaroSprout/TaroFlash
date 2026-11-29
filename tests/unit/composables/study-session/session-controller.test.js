@@ -129,16 +129,14 @@ vi.mock('@/sfx/bus', () => ({
 const { capturedResolution } = vi.hoisted(() => ({ capturedResolution: { current: null } }))
 
 vi.mock('@/views/study-session/deck-resolution', () => ({
-  buildDeckResolution: (decksGetter, orderingGetter) => {
+  buildDeckResolution: (decksGetter) => {
     const resolution = {
       appearanceFor: vi.fn(() => ({})),
       schedulerFor: vi.fn((deck_id) => SCHEDULERS[deck_id] ?? SCHEDULERS[1]),
       startingSideFor: vi.fn((deck_id) => (deck_id === 2 ? 'back' : 'front')),
       thresholdFor: vi.fn(() => 8),
       covers: { value: [] },
-      orderCards: vi.fn((cards) => cards),
-      _decksGetter: decksGetter,
-      _orderingGetter: orderingGetter
+      _decksGetter: decksGetter
     }
     capturedResolution.current = resolution
     return resolution
@@ -777,22 +775,28 @@ describe('session-controller', () => {
     expect(deps.content()).toBeInstanceOf(Map)
   })
 
-  test('a seed orders the cards through the deck resolution and commits the seeded record', () => {
+  test('a seed commits the seeded record over the drafted queue', () => {
     makeController()
     const raw = [{ id: 1, deck_id: 1 }]
 
     capturedSessionCardsOptions.current.seed(raw)
 
-    expect(capturedResolution.current.orderCards).toHaveBeenCalledWith(raw)
     expect(mockCommit).toHaveBeenCalledOnce()
     expect(record.value.queue).toEqual([1])
   })
 
-  test('buildDeckResolution receives the multi_deck_ordering pref as its ordering getter', () => {
-    mockMultiDeckOrdering.value = 'even_spread'
+  test('a seed drafts the queue with the multi_deck_ordering pref', () => {
+    mockMultiDeckOrdering.value = 'sequential'
     makeController()
+    const raw = [
+      { id: 1, deck_id: 1 },
+      { id: 2, deck_id: 2 },
+      { id: 3, deck_id: 1 }
+    ]
 
-    expect(capturedResolution.current._orderingGetter()).toBe('even_spread')
+    capturedSessionCardsOptions.current.seed(raw)
+
+    expect(record.value.queue).toEqual([1, 3, 2])
   })
 
   test('a restore commits the record rebuilt from the persisted snapshot', () => {

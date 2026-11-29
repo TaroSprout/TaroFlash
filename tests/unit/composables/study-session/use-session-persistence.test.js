@@ -19,8 +19,7 @@ function makeDeps() {
   return {
     store,
     content,
-    orderCards: vi.fn((cards) => cards),
-    startingSideFor: vi.fn(() => 'front'),
+    draft: vi.fn((cards) => ({ cards, sides: {} })),
     startSession: vi.fn()
   }
 }
@@ -133,11 +132,11 @@ describe('useSessionPersistence', () => {
   })
 
   describe('onSeed', () => {
-    test('orders the cards, loads them, and seeds a fresh session over the deck ids', () => {
+    test('drafts the cards, loads them, and seeds a fresh session over the deck ids', () => {
       const uuid_spy = vi
         .spyOn(crypto, 'randomUUID')
         .mockReturnValue('22222222-0000-4000-8000-000000000000')
-      deps.orderCards.mockImplementation((cards) => [...cards].reverse())
+      deps.draft.mockImplementation((cards) => ({ cards: [...cards].reverse(), sides: {} }))
       const persistence = setup()
 
       persistence.onSeed([{ id: 1 }, { id: 2 }])
@@ -156,18 +155,12 @@ describe('useSessionPersistence', () => {
       })
     })
 
-    test("rolls a starting side for each card in a random deck, by the card's deck", () => {
-      vi.spyOn(Math, 'random').mockReturnValueOnce(0.9).mockReturnValueOnce(0.1)
-      deps.startingSideFor.mockImplementation((deck_id) => (deck_id === 3 ? 'random' : 'front'))
+    test('seeds the starting sides the draft rolled', () => {
+      deps.draft.mockImplementation((cards) => ({ cards, sides: { 1: 'back', 3: 'front' } }))
       const persistence = setup()
 
-      persistence.onSeed([
-        { id: 1, deck_id: 3 },
-        { id: 2, deck_id: 1 },
-        { id: 3, deck_id: 3 }
-      ])
+      persistence.onSeed([{ id: 1 }, { id: 2 }, { id: 3 }])
 
-      expect(deps.startingSideFor).toHaveBeenCalledWith(3)
       expect(deps.store.record.value.sides).toEqual({ 1: 'back', 3: 'front' })
     })
 
