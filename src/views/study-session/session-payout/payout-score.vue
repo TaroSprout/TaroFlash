@@ -228,7 +228,6 @@ function cancel() {
               <span
                 v-if="score_shown"
                 data-testid="session-payout__legend"
-                aria-hidden="true"
                 class="flex whitespace-nowrap"
                 :class="
                   has_awards

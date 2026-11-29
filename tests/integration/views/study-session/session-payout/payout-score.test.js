@@ -314,6 +314,12 @@ describe('payout-score', () => {
       expect(legendCount(wrapper, 'good')).toBe('4')
     })
 
+    test('the legend keeps the rating breakdown readable to screen readers', () => {
+      const wrapper = mountScore({ stage: 'rest', has_awards: false })
+
+      expect(testidEl(wrapper, 'session-payout__legend').attributes('aria-hidden')).toBeUndefined()
+    })
+
     test('placing at rest puts the hero at the score pose and holds the dock beneath it', () => {
       const wrapper = mountScore({ stage: 'rest', has_awards: false })
 
