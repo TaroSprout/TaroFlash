@@ -67,6 +67,7 @@ const {
   cards_ref,
   prefs_are_default_ref,
   session_earnings_ref,
+  payout_tally_ref,
   mockShowStats,
   mockOpenCategory,
   mockBack,
@@ -102,6 +103,7 @@ const {
   const cards_ref = ref([])
   const prefs_are_default_ref = ref(true)
   const session_earnings_ref = ref(null)
+  const payout_tally_ref = ref({ correct: 0, total: 0, new_count: 0 })
   const mockShowStats = vi.fn(() => {
     position_ref.value = { phase: 'summary', view: { kind: 'stats' } }
   })
@@ -169,6 +171,7 @@ const {
     results: results_ref,
     sessionDecks: session_decks_ref,
     session_earnings: session_earnings_ref,
+    payout_tally: payout_tally_ref,
     onMove: mockOnMove,
     onDelete: mockOnDelete,
     flipEditingCard: mockFlipEditingCard,
@@ -189,6 +192,7 @@ const {
     cards_ref,
     prefs_are_default_ref,
     session_earnings_ref,
+    payout_tally_ref,
     mockShowStats,
     mockOpenCategory,
     mockBack,
@@ -264,7 +268,7 @@ const SessionSummaryStub = defineComponent({
 
 const SessionPayoutStub = defineComponent({
   name: 'SessionPayout',
-  props: ['results', 'earnings'],
+  props: ['results', 'tally', 'earnings'],
   emits: ['open-stats', 'close'],
   setup(props, { emit }) {
     return () =>
@@ -441,6 +445,7 @@ describe('StudySession (index.vue)', () => {
     cards_ref.value = []
     prefs_are_default_ref.value = true
     session_earnings_ref.value = null
+    payout_tally_ref.value = { correct: 0, total: 0, new_count: 0 }
     capturedControllerOptions.current = null
     captured_veto = undefined
   })
@@ -871,6 +876,16 @@ describe('StudySession (index.vue)', () => {
     expect(wrapper.find('[data-testid="session-payout-stub"]').attributes('data-earnings')).toBe(
       JSON.stringify(earnings)
     )
+  })
+
+  test('controller payout_tally is forwarded to session-payout as its tally prop', async () => {
+    const { wrapper } = makeWrapper()
+    const tally = { correct: 3, total: 4, new_count: 1 }
+    payout_tally_ref.value = tally
+
+    await finishSession([])
+
+    expect(wrapper.findComponent({ name: 'SessionPayout' }).props('tally')).toEqual(tally)
   })
 
   test('controller results and the opened category are forwarded to session-summary-category', async () => {

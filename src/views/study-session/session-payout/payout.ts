@@ -14,6 +14,12 @@ export type PayoutAward = {
   amount: number
 }
 
+export type PayoutTally = {
+  correct: number
+  total: number
+  new_count: number
+}
+
 export type PayoutEarnings = {
   awards: Record<RewardKey, number>
   balance: number

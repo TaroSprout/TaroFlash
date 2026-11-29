@@ -1,3 +1,4 @@
+import { computed } from 'vue'
 import { useSessionRecordStore } from './session-record-store'
 import { useSessionEffects } from './session-effects'
 import { useCardContent } from './card-content'
@@ -15,6 +16,8 @@ import { useStudyRewards } from './use-study-rewards'
 import { useAwardAnnouncer } from './award-announcer'
 import { useSessionPersistence } from './use-session-persistence'
 import { drop, stop } from '../session-record'
+import { aggregateSession } from '../session-summary/aggregate'
+import type { PayoutTally } from '../session-payout/payout'
 
 type UseStudySessionControllerOptions = {
   deck_ids: number[]
@@ -125,6 +128,16 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     closeCategory: nav.closeCategory
   })
 
+  const payout_tally = computed<PayoutTally>(() => {
+    const tally = aggregateSession(store.results.value, resolution.thresholdFor)
+
+    return {
+      correct: tally.groups.correct.length,
+      total: tally.total,
+      new_count: tally.groups.new.length
+    }
+  })
+
   function exit() {
     persistence.release()
     onClosed()
@@ -161,6 +174,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     results: store.results,
     sessionDecks,
     session_earnings: study_rewards.earnings,
+    payout_tally,
     onMove,
     onDelete,
     flipEditingCard,

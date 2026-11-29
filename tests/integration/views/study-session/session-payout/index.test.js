@@ -18,10 +18,6 @@ import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialo
 
 const { mockIsLive } = vi.hoisted(() => ({ mockIsLive: vi.fn(() => true) }))
 
-vi.mock('@/views/study-session/deck-resolution', () => ({
-  useDeckResolution: () => ({ thresholdFor: () => 24 })
-}))
-
 vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
   ...(await importOriginal()),
   dealAward: vi.fn(),
@@ -59,7 +55,11 @@ function makeResult(overrides = {}) {
 
 const mountPayout = mountFactory(
   SessionPayout,
-  { results: [makeResult()], earnings: null },
+  {
+    results: [makeResult()],
+    tally: { correct: 1, total: 1, new_count: 0 },
+    earnings: null
+  },
   { global: { provide: { [dialogCardViewportKey]: { value: 'desktop' } } } }
 )
 
@@ -142,7 +142,8 @@ describe('SessionPayout (index.vue)', () => {
 
   test('renders the score section with its stats button', () => {
     const wrapper = mountPayout({
-      results: [makeResult({ card_id: 1 }), makeResult({ card_id: 2, passed: false })]
+      results: [makeResult({ card_id: 1 }), makeResult({ card_id: 2, passed: false })],
+      tally: { correct: 1, total: 2, new_count: 0 }
     })
 
     expect(wrapper.find('[data-testid="session-payout__score"]').exists()).toBe(true)

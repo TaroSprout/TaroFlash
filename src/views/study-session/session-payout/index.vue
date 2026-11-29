@@ -3,7 +3,6 @@ import { computed, onMounted, useTemplateRef } from 'vue'
 import PayoutScore from './payout-score.vue'
 import PayoutAwardStack from './payout-award-stack.vue'
 import PayoutFooter from './payout-footer.vue'
-import { aggregateSession } from '@/views/study-session/session-summary/aggregate'
 import { usePayoutFlow } from './use-payout-flow'
 import {
   balanceAfter,
@@ -13,25 +12,25 @@ import {
   ratingSegments,
   dealSfx,
   totalEarned,
-  type PayoutEarnings
+  type PayoutEarnings,
+  type PayoutTally
 } from './payout'
-import { useDeckResolution } from '@/views/study-session/deck-resolution'
 import { useCapabilities } from '@/api/capabilities'
 import type { CardReviewResult } from '@type/study-session'
 
 type SessionPayoutProps = {
   results: CardReviewResult[]
+  tally: PayoutTally
   earnings: PayoutEarnings | null
 }
 
-const { results, earnings } = defineProps<SessionPayoutProps>()
+const { results, tally, earnings } = defineProps<SessionPayoutProps>()
 
 const emit = defineEmits<{
   (e: 'open-stats'): void
   (e: 'close'): void
 }>()
 
-const { thresholdFor } = useDeckResolution()
 const { isLive } = useCapabilities()
 
 const frame = useTemplateRef<HTMLElement>('frame')
@@ -39,7 +38,6 @@ const score = useTemplateRef('score')
 const stack = useTemplateRef('stack')
 const footer = useTemplateRef('footer')
 
-const summary = computed(() => aggregateSession(results, thresholdFor))
 const segments = computed(() => ratingSegments(results))
 
 const live_earnings = computed(() => (isLive('session_rewards', false) ? earnings : null))
@@ -85,9 +83,9 @@ onMounted(() => {
     <payout-score
       ref="score"
       :segments="segments"
-      :correct="summary.groups.correct.length"
-      :total="summary.total"
-      :new_count="summary.groups.new.length"
+      :correct="tally.correct"
+      :total="tally.total"
+      :new_count="tally.new_count"
       :stage="stage"
       :has_awards="has_awards"
       @open-stats="emit('open-stats')"

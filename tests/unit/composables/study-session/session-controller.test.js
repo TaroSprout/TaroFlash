@@ -487,6 +487,18 @@ describe('session-controller', () => {
       expect(controller.session_earnings.value).toEqual(earnings)
     })
 
+    test('payout_tally counts the correct, total, and new results', () => {
+      const { controller } = makeController()
+
+      results.value = [
+        { card_id: 1, passed: true, is_new: true, lapses: 0 },
+        { card_id: 2, passed: true, is_new: false, lapses: 0 },
+        { card_id: 3, passed: false, is_new: false, lapses: 0 }
+      ]
+
+      expect(controller.payout_tally.value).toEqual({ correct: 2, total: 3, new_count: 1 })
+    })
+
     test('reads the session record live', () => {
       makeController()
 
