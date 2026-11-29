@@ -2,21 +2,12 @@ import { ref, type MaybeRefOrGetter, type Ref } from 'vue'
 import { useCardMutations } from '@/composables/card'
 import { useNoticeStore } from '@/stores/notice-store'
 import type { StudyCard } from '../session-progress'
+import type { SessionEvent } from '../study-session'
 
-/**
- * Owns the editing/saving UI state for the active study card. Card writes go
- * through the card domain's `useCardMutations` seam so the FSRS queue and
- * rendered card stay in sync without a second persistence path. The saved
- * text is also patched into the session's own card copy via `updateCard` —
- * the query-cache patch from `useCardMutations` only touches the deck-list
- * cache, which the session doesn't read from once seeded.
- *
- * @param deck_id - Reactive id of the deck under study, forwarded to the seam.
- */
 export function useCardEdit(
   active_card: Ref<StudyCard | undefined>,
   deck_id: MaybeRefOrGetter<number | undefined>,
-  updateCard: (card_id: number, values: Partial<Card>) => void
+  dispatch: (event: SessionEvent) => void
 ) {
   const notice = useNoticeStore()
   const saving = ref(false)
@@ -31,7 +22,7 @@ export function useCardEdit(
     const values = { [`${side}_text`]: text }
     try {
       await mutations.saveCard(card, values)
-      updateCard(card.id, values)
+      dispatch({ type: 'card-edited', card_id: card.id, values })
     } catch {
       notice.error('toast.error.card-save-failed')
     } finally {

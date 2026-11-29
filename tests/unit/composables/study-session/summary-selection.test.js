@@ -57,9 +57,9 @@ function makeSetup({ cards = [], results = [], category = null, thresholdFor = (
   const results_ref = ref(results)
   const category_ref = ref(category)
   const is_selecting_ref = ref(false)
-  const updateCard = vi.fn()
-  const dropCard = vi.fn((id) => {
-    cards_ref.value = cards_ref.value.filter((c) => c.id !== id)
+  const dispatch = vi.fn((event) => {
+    if (event.type !== 'card-removed') return
+    cards_ref.value = cards_ref.value.filter((c) => c.id !== event.card_id)
   })
   const closeCategory = vi.fn(() => {
     category_ref.value = null
@@ -79,8 +79,7 @@ function makeSetup({ cards = [], results = [], category = null, thresholdFor = (
     is_selecting: is_selecting_ref,
     editing_card_id: ref(null),
     thresholdFor,
-    updateCard,
-    dropCard,
+    dispatch,
     openCategory,
     enterSelection,
     exitSelection,
@@ -93,8 +92,7 @@ function makeSetup({ cards = [], results = [], category = null, thresholdFor = (
     results_ref,
     category_ref,
     is_selecting_ref,
-    updateCard,
-    dropCard,
+    dispatch,
     openCategory,
     enterSelection,
     exitSelection,
@@ -255,12 +253,12 @@ describe('useSummarySelection — the shared onRemoved seam', () => {
     deleteCardsMock.mockImplementationOnce((_target, onRemoved) => onRemoved(2))
     const cards = [makeCard({ id: 1 }), makeCard({ id: 2 }), makeCard({ id: 3 })]
     const results = cards.map((c) => makeResult({ card_id: c.id, is_new: true }))
-    const { result, dropCard } = makeSetup({ cards, results, category: 'new' })
+    const { result, dispatch } = makeSetup({ cards, results, category: 'new' })
 
     result.selection.selectCard(2)
     await result.onDeleteSelected()
 
-    expect(dropCard).toHaveBeenCalledWith(2)
+    expect(dispatch).toHaveBeenCalledWith({ type: 'card-removed', card_id: 2 })
     expect(result.selection.isCardSelected(2)).toBe(false)
   })
 })

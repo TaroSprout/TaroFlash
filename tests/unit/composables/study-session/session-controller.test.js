@@ -93,6 +93,7 @@ vi.mock('@/views/study-session/composables/session-record-store', () => ({
       results,
       reviewed_count,
       current_index: ref(0),
+      content: ref(new Map()),
       commit: mockCommit,
       dispatch: mockDispatch
     }
@@ -652,7 +653,7 @@ describe('session-controller', () => {
     controller.summary.onOpenCategory(category)
   }
 
-  test('useSummarySelection receives the engine cards/results, the open category, thresholdFor, updateCard, and dropCard', () => {
+  test('useSummarySelection receives the engine cards/results, the open category, thresholdFor, and the store dispatch', () => {
     cards.value = [{ id: 1, deck_id: 1 }]
     results.value = [{ card_id: 1, passed: true }]
     const { controller } = makeController()
@@ -661,6 +662,7 @@ describe('session-controller', () => {
     expect(opts.cards.value).toEqual(cards.value)
     expect(opts.results.value).toEqual(results.value)
     expect(opts.thresholdFor).toBe(capturedResolution.current.thresholdFor)
+    expect(opts.dispatch).toBe(mockDispatch)
 
     openSummaryCategory(controller, 'stuck')
     expect(opts.category.value).toBe('stuck')

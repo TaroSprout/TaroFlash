@@ -38,10 +38,10 @@ function makeCard(overrides = {}) {
   return { id: 1, deck_id: 10, front_text: 'Q', back_text: 'A', ...overrides }
 }
 
-function makeSetup({ card = makeCard(), deck_id = () => 10, updateCard = vi.fn() } = {}) {
+function makeSetup({ card = makeCard(), deck_id = () => 10, dispatch = vi.fn() } = {}) {
   const active_card = ref(card ? { ...card, state: 'unreviewed', preview: undefined } : undefined)
-  const result = useCardEdit(active_card, deck_id, updateCard)
-  return { result, active_card, updateCard }
+  const result = useCardEdit(active_card, deck_id, dispatch)
+  return { result, active_card, dispatch }
 }
 
 beforeEach(() => {
@@ -130,33 +130,39 @@ describe('useCardEdit — update() calls saveCard', () => {
   })
 
   test('update() is a no-op when active_card has no id', async () => {
-    const { result, updateCard } = makeSetup({ card: { ...makeCard(), id: undefined } })
+    const { result, dispatch } = makeSetup({ card: { ...makeCard(), id: undefined } })
 
     await result.update('front', 'noop')
 
     expect(saveCardMock).not.toHaveBeenCalled()
-    expect(updateCard).not.toHaveBeenCalled()
+    expect(dispatch).not.toHaveBeenCalled()
   })
 })
 
-// ── update() patches the session's own card copy via updateCard ───────────────
-
-describe('useCardEdit — update() patches the session card via updateCard', () => {
-  test('calls updateCard with the card id and patched values after saveCard resolves', async () => {
+describe('useCardEdit — update() patches the session card via a card-edited event', () => {
+  test('dispatches card-edited with the card id and patched values after saveCard resolves', async () => {
     const card = makeCard({ id: 42 })
-    const { result, updateCard } = makeSetup({ card })
+    const { result, dispatch } = makeSetup({ card })
 
     await result.update('front', 'Hello')
 
-    expect(updateCard).toHaveBeenCalledWith(42, { front_text: 'Hello' })
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'card-edited',
+      card_id: 42,
+      values: { front_text: 'Hello' }
+    })
   })
 
-  test('calls updateCard with back_text values', async () => {
+  test('dispatches card-edited with back_text values', async () => {
     const card = makeCard({ id: 42 })
-    const { result, updateCard } = makeSetup({ card })
+    const { result, dispatch } = makeSetup({ card })
 
     await result.update('back', 'World')
 
-    expect(updateCard).toHaveBeenCalledWith(42, { back_text: 'World' })
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'card-edited',
+      card_id: 42,
+      values: { back_text: 'World' }
+    })
   })
 })

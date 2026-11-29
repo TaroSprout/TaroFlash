@@ -16,6 +16,10 @@ function entry(card_id, save, { passed = true, difficulty = 1, prior = { difficu
   return { card_id, result: { card_id, passed }, review: { difficulty }, prior, save }
 }
 
+function live(record, cards) {
+  return { status: 'live', record, cards }
+}
+
 function record(queue, entries = [], phase = 'studying') {
   return { session_id: 's1', deck_ids: [1], queue, phase, entries }
 }
@@ -107,13 +111,15 @@ describe('rewards', () => {
 })
 
 describe('cardsOf', () => {
-  test('projects the queue onto content, stamping state and the graded review', () => {
+  test('projects the queue onto the session cards, stamping state and the graded review', () => {
     const content = new Map([
       [1, { id: 1, front_text: 'a', review: { difficulty: 5 } }],
       [2, { id: 2, front_text: 'b', review: { difficulty: 6 } }]
     ])
 
-    const cards = cardsOf(record([1, 2, 3], [entry(1, 'pending', { difficulty: 2 })]), content)
+    const session = live(record([1, 2, 3], [entry(1, 'pending', { difficulty: 2 })]), content)
+
+    const cards = cardsOf(session)
 
     expect(cards).toEqual([
       { id: 1, front_text: 'a', review: { difficulty: 2 }, state: 'pending' },
@@ -125,7 +131,7 @@ describe('cardsOf', () => {
     const content = new Map([[1, { id: 1, front_text: 'a', review: { difficulty: 5 } }]])
     const failed = entry(1, 'failed', { difficulty: 2, prior: { difficulty: 4 } })
 
-    const cards = cardsOf(record([1], [failed]), content)
+    const cards = cardsOf(live(record([1], [failed]), content))
 
     expect(cards).toEqual([{ id: 1, front_text: 'a', review: { difficulty: 4 }, state: 'failed' }])
   })

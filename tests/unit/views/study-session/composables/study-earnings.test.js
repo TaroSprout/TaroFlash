@@ -51,7 +51,6 @@ function makeSession() {
   const content = new Map(CARDS.map((card) => [card.id, card]))
   const rewards = useStudyRewards({ record: () => store.record.value })
   const store = useSessionRecordStore({
-    content: () => content,
     run: (effects) => runner.run(effects),
     onChange: () => undefined
   })
@@ -75,7 +74,7 @@ async function passThenRegradeAgain() {
   saveMock.mockResolvedValueOnce('failed')
   const session = makeSession()
   const queue = CARDS.map((card) => card.id)
-  session.store.commit(seed({ session_id: 's1', deck_ids: [1], queue, sides: {} }))
+  session.store.commit(seed({ session_id: 's1', deck_ids: [1], queue, sides: {} }), session.content)
   session.store.dispatch(start)
 
   for (let pass = 0; pass < S1_FIRST_THRESHOLD; pass++) session.review(Rating.Good)
@@ -118,7 +117,7 @@ describe('earnings never fall below what was paid', () => {
 
     const { store, rewards, content } = makeSession()
     const input = restoreInputOf(snapshot, content, new Date())
-    store.commit(restore({ ...input, rolls: input.entries.map(() => 0) }))
+    store.commit(restore({ ...input, rolls: input.entries.map(() => 0) }), content)
 
     expect(rewards.earnings.value.awards['study.pass_clip']).toBe(1)
     expect(rewardStore.award.mock.calls.map(([, , , options]) => options)).toEqual([

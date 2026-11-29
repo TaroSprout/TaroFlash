@@ -1,16 +1,13 @@
 import { clearPersistedSession, writeStoredSnapshot } from '@/composables/study-session'
 import { restoreInputOf, snapshotOf, type PersistedSession } from '../session-snapshot'
 import { restore, seed } from '../session-record'
+import { contentOf } from '../study-session'
 import type { SessionRecordStore } from './session-record-store'
-import type { useCardContent } from './card-content'
 import type { QueueDraft } from '../deck-index'
-
-type CardContent = ReturnType<typeof useCardContent>
 
 type UseSessionPersistenceOptions = {
   deck_ids: number[]
   store: Pick<SessionRecordStore, 'record' | 'state' | 'commit'>
-  content: Pick<CardContent, 'cards' | 'setCards'>
   draft: (cards: Card[]) => QueueDraft
   startSession: (options: { silent: boolean }) => void
 }
@@ -18,7 +15,6 @@ type UseSessionPersistenceOptions = {
 export function useSessionPersistence({
   deck_ids,
   store,
-  content,
   draft,
   startSession
 }: UseSessionPersistenceOptions) {
@@ -39,25 +35,26 @@ export function useSessionPersistence({
   }
 
   function onSeed(raw: Card[]) {
+    const now = new Date()
     const { cards, sides } = draft(raw)
-    content.setCards(cards)
+    const content = contentOf(cards, now)
 
     const session_id = crypto.randomUUID()
     const queue = cards.map((card) => card.id)
     const seeded = seed({ session_id, deck_ids, queue, sides })
 
-    store.commit(seeded)
+    store.commit(seeded, content)
   }
 
   function onRestore(raw: Card[], persisted: PersistedSession) {
-    content.setCards(raw)
-
     const now = new Date()
-    const input = restoreInputOf(persisted, content.cards.value, now)
+    const content = contentOf(raw, now)
+
+    const input = restoreInputOf(persisted, content, now)
     const rolls = input.entries.map(() => Math.random())
     const restored = restore({ ...input, rolls })
 
-    store.commit(restored)
+    store.commit(restored, content)
 
     if (store.state.value !== 'summary') startSession({ silent: true })
   }

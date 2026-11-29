@@ -5,6 +5,7 @@ import { useSummaryCardActions } from './summary-card-actions'
 import { useSummarySelectMode } from './summary-select-mode'
 import { aggregateSession, type SummaryCategory } from '../session-summary/aggregate'
 import type { StudyCard } from '../session-progress'
+import type { SessionEvent } from '../study-session'
 import type { CardReviewResult } from '@type/study-session'
 
 type UseSummarySelectionOptions = {
@@ -14,8 +15,7 @@ type UseSummarySelectionOptions = {
   is_selecting: MaybeRefOrGetter<boolean>
   editing_card_id: MaybeRefOrGetter<number | null>
   thresholdFor: (deck_id?: number) => number
-  updateCard: (card_id: number, values: Partial<Card>) => void
-  dropCard: (card_id: number) => void
+  dispatch: (event: SessionEvent) => void
   openCategory: (category: SummaryCategory) => void
   enterSelection: () => void
   exitSelection: () => void
@@ -41,8 +41,7 @@ export function useSummarySelection({
   is_selecting,
   editing_card_id,
   thresholdFor,
-  updateCard,
-  dropCard,
+  dispatch,
   openCategory,
   enterSelection,
   exitSelection,
@@ -61,7 +60,7 @@ export function useSummarySelection({
 
   const { selection, selectAll, selectedCards, onSelectCard, toggleSelecting } =
     useSummarySelectMode({ category_cards, is_selecting, enterSelection, exitSelection })
-  const edit = useSummaryCardEdit(cards, editing_card_id, updateCard)
+  const edit = useSummaryCardEdit(cards, editing_card_id, dispatch)
 
   function cardsIn(cat: SummaryCategory): StudyCard[] {
     const summary = aggregateSession(results.value, thresholdFor)
@@ -83,7 +82,7 @@ export function useSummarySelection({
 
   function onRemoved(card_id: number) {
     selection.deselectCard(card_id)
-    dropCard(card_id)
+    dispatch({ type: 'card-removed', card_id })
 
     if (toValue(category) && category_cards.value.length === 0) closeCategory()
   }

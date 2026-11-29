@@ -3,9 +3,8 @@ import { flushPromises } from '@vue/test-utils'
 import { FSRS, Rating, generatorParameters } from 'ts-fsrs'
 import { useSessionRecordStore } from '@/views/study-session/composables/session-record-store'
 import { useSessionEffects } from '@/views/study-session/composables/session-effects'
-import { useCardContent } from '@/views/study-session/composables/card-content'
 import { useSessionPersistence } from '@/views/study-session/composables/use-session-persistence'
-import { drop, start, stop } from '@/views/study-session/session-record'
+import { start, stop } from '@/views/study-session/session-record'
 import { grade, scheduleGrade } from '@/views/study-session/session-grading'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { card } from '../../../../fixtures/card'
@@ -48,9 +47,7 @@ function makeSession({ draft = (cards) => ({ cards, sides: {} }) } = {}) {
   const onChange = vi.fn()
   const award = vi.fn()
   const startSession = vi.fn()
-  const content = useCardContent()
   const store = useSessionRecordStore({
-    content: () => content.cards.value,
     run: (effects) => runner.run(effects),
     onChange
   })
@@ -63,7 +60,6 @@ function makeSession({ draft = (cards) => ({ cards, sides: {} }) } = {}) {
   const persistence = useSessionPersistence({
     deck_ids: IDENTITY.deck_ids,
     store,
-    content,
     draft,
     startSession
   })
@@ -77,15 +73,15 @@ function makeSession({ draft = (cards) => ({ cards, sides: {} }) } = {}) {
 
   const session = {
     store,
-    content,
     seed: (cards) => persistence.onSeed(cards),
     restore: (cards, persisted) => persistence.onRestore(cards, { ...SNAPSHOT, ...persisted }),
     start: () => store.dispatch(start),
     stop: () => store.dispatch(stop),
-    drop: (card_id) => store.dispatch((record) => drop(record, card_id)),
+    drop: (card_id) => store.dispatch({ type: 'card-removed', card_id }),
+    edit: (card_id, values) => store.dispatch({ type: 'card-edited', card_id, values }),
     review
   }
-  return { session, store, content, onChange, award, startSession }
+  return { session, store, onChange, award, startSession }
 }
 
 function startedSession(card_ids = [1001, 1002]) {
@@ -804,19 +800,19 @@ describe('awards', () => {
 
 describe('editing a card', () => {
   test('patches the card and the active card', () => {
-    const { session, store, content } = makeSession()
+    const { session, store } = makeSession()
     session.seed([makeCard({ id: 801, deck_id: 1 })])
 
-    content.updateCard(801, { front_text: 'Updated' })
+    session.edit(801, { front_text: 'Updated' })
 
     expect(store.cards.value[0].front_text).toBe('Updated')
     expect(store.active_card.value?.front_text).toBe('Updated')
   })
 
   test('rating a card after an edit does not re-serve it and counts it as reviewed', () => {
-    const { session, store, content } = startedSession([1201, 1202])
+    const { session, store } = startedSession([1201, 1202])
 
-    content.updateCard(1201, { front_text: 'Edited' })
+    session.edit(1201, { front_text: 'Edited' })
     session.review(Rating.Good)
 
     expect(store.active_card.value?.id).toBe(1202)
@@ -825,21 +821,21 @@ describe('editing a card', () => {
   })
 
   test('the active card is the queue entry, so an edit shows on both', () => {
-    const { session, store, content } = makeSession()
+    const { session, store } = makeSession()
     session.seed([makeCard({ id: 1211, deck_id: 1 })])
 
-    content.updateCard(1211, { front_text: 'Edited' })
+    session.edit(1211, { front_text: 'Edited' })
 
     expect(store.active_card.value).toBe(store.cards.value[0])
     expect(store.active_card.value.front_text).toBe('Edited')
   })
 
   test('editing a reviewed card from the summary patches its queue entry', async () => {
-    const { session, store, content } = startedSession([1221])
+    const { session, store } = startedSession([1221])
     session.review(Rating.Good)
     await flushPromises()
 
-    content.updateCard(1221, { back_text: 'Fixed' })
+    session.edit(1221, { back_text: 'Fixed' })
 
     expect(store.state.value).toBe('summary')
     expect(store.cards.value[0]).toMatchObject({ id: 1221, back_text: 'Fixed', state: 'saved' })

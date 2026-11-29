@@ -1,7 +1,6 @@
 import { computed } from 'vue'
 import { useSessionRecordStore } from './session-record-store'
 import { useSessionEffects } from './session-effects'
-import { useCardContent } from './card-content'
 import { useActiveCardStudy } from './active-card-study'
 import { provideCardStage, useCardStage } from './card-stage'
 import { useCardEdit } from './card-edit'
@@ -16,7 +15,7 @@ import { draftQueue, indexDecks } from '../deck-index'
 import { useStudyRewards } from './use-study-rewards'
 import { useAwardAnnouncer } from './award-announcer'
 import { useSessionPersistence } from './use-session-persistence'
-import { drop, stop } from '../session-record'
+import { stop } from '../session-record'
 import { aggregateSession } from '../session-summary/aggregate'
 import type { PayoutTally } from '@/components/rewards'
 
@@ -44,10 +43,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const resolution = buildDeckResolution(() => sessionDecks.value)
   provideDeckResolution(resolution)
 
-  const content = useCardContent()
-
   const store = useSessionRecordStore({
-    content: () => content.cards.value,
     run: (effects) => runner.run(effects),
     onChange: () => persistence.persist()
   })
@@ -61,7 +57,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
   const active = useActiveCardStudy({
     store,
-    content: () => content.cards.value,
+    content: () => store.content.value,
     resolution
   })
 
@@ -75,7 +71,6 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const persistence = useSessionPersistence({
     deck_ids,
     store,
-    content,
     draft: draftSessionQueue,
     startSession: active.startSession
   })
@@ -83,7 +78,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const { saving, update: onEditUpdate } = useCardEdit(
     store.active_card,
     () => store.active_card.value?.deck_id,
-    content.updateCard
+    store.dispatch
   )
 
   const { onMove, onDelete } = useActiveCardActions({
@@ -117,8 +112,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     is_selecting: nav.is_selecting,
     editing_card_id: nav.summary_editing_card_id,
     thresholdFor: resolution.thresholdFor,
-    updateCard: content.updateCard,
-    dropCard,
+    dispatch: store.dispatch,
     openCategory: nav.openCategory,
     enterSelection: nav.enterSelection,
     exitSelection: nav.exitSelection,
@@ -147,7 +141,7 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   }
 
   function dropCard(card_id: number) {
-    store.dispatch((record) => drop(record, card_id))
+    store.dispatch({ type: 'card-removed', card_id })
   }
 
   function flipEditingCard() {

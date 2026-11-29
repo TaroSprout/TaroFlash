@@ -40,7 +40,6 @@ const SCHEDULER = new FSRS(generatorParameters({ enable_fuzz: false }))
 function makeSession(cards) {
   const content = new Map(cards.map((card) => [card.id, card]))
   const store = useSessionRecordStore({
-    content: () => content,
     run: (effects) => runner.run(effects),
     onChange: () => undefined
   })
@@ -56,7 +55,7 @@ function makeSession(cards) {
     resolution: { schedulerFor: () => SCHEDULER, startingSideFor: () => 'front' }
   })
 
-  return { store, study }
+  return { store, study, content }
 }
 
 function reviewedOnce(prior) {
@@ -85,7 +84,7 @@ describe('rating preview after a refresh re-serves a failed save', () => {
     const prior = createEmptyCard(NOW)
     const landed = reviewedOnce(reviewedOnce(reviewedOnce(prior)))
     const card = { id: 1, deck_id: 1, review: landed }
-    const { store, study } = makeSession([card])
+    const { store, study, content } = makeSession([card])
     store.commit(
       restore({
         session_id: 's1',
@@ -96,7 +95,8 @@ describe('rating preview after a refresh re-serves a failed save', () => {
         closed: false,
         completed: false,
         rolls: [0]
-      })
+      }),
+      content
     )
     study.startSession({ silent: true })
 
@@ -115,8 +115,8 @@ describe('a re-served card opens on its starting side', () => {
     saveMock.mockResolvedValueOnce('failed')
     vi.spyOn(Math, 'random').mockReturnValue(0)
     const cards = [1, 2, 3].map((id) => ({ id, deck_id: 1, review: null }))
-    const { store, study } = makeSession(cards)
-    store.commit(seed({ session_id: 's1', deck_ids: [1], queue: [1, 2, 3], sides: {} }))
+    const { store, study, content } = makeSession(cards)
+    store.commit(seed({ session_id: 's1', deck_ids: [1], queue: [1, 2, 3], sides: {} }), content)
     study.startSession({ silent: true })
 
     study.flipCurrentCard()

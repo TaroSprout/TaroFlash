@@ -1,5 +1,6 @@
 import type { CardReviewResult } from '@type/study-session'
 import type { ReviewEntry, SaveStatus, SessionRecord } from './session-record'
+import type { StudySession } from './study-session'
 
 export type StudyCard = Card & { state: ReviewState }
 
@@ -75,9 +76,9 @@ export function passesOf(record: SessionRecord): ReviewEntry[] {
   return record.entries.filter((entry) => entry.result.passed)
 }
 
-export function cardsOf(record: SessionRecord, content: ReadonlyMap<number, Card>): StudyCard[] {
+export function cardsOf({ record, cards }: StudySession): StudyCard[] {
   return record.queue.flatMap((id): StudyCard[] => {
-    const card = content.get(id)
+    const card = cards.get(id)
 
     if (!card) return []
 

@@ -40,7 +40,6 @@ function makeSession(ids) {
 
   const { result, unmount: teardown } = withSetup(() => {
     const store = useSessionRecordStore({
-      content: () => content,
       run: (effects) => runner.run(effects),
       onChange: () => undefined
     })
@@ -70,7 +69,7 @@ function makeSession(ids) {
   })
   unmount = teardown
 
-  result.store.commit(seed({ session_id: 's1', deck_ids: [1], queue: ids, sides: {} }))
+  result.store.commit(seed({ session_id: 's1', deck_ids: [1], queue: ids, sides: {} }), content)
   result.study.startSession({ silent: true })
 
   return result

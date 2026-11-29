@@ -5,17 +5,15 @@ import { lifecycleOf } from '@/views/study-session/session-progress'
 
 function makeDeps() {
   const record = ref(null)
+  const content = ref(new Map())
   const store = {
     record,
     state: computed(() => (record.value ? lifecycleOf(record.value) : 'loading')),
-    commit: vi.fn((transition) => {
+    commit: vi.fn((transition, cards) => {
       record.value = transition.record
+      content.value = cards
     })
   }
-  const content = { cards: ref(new Map()), setCards: vi.fn() }
-  content.setCards.mockImplementation((cards) => {
-    content.cards.value = new Map(cards.map((card) => [card.id, card]))
-  })
   return {
     store,
     content,
@@ -142,7 +140,8 @@ describe('useSessionPersistence', () => {
       persistence.onSeed([{ id: 1 }, { id: 2 }])
 
       expect(uuid_spy).toHaveBeenCalledOnce()
-      expect(deps.content.setCards).toHaveBeenCalledWith([{ id: 2 }, { id: 1 }])
+      expect([...deps.content.value.keys()]).toEqual([2, 1])
+      expect(deps.content.value.get(2).review).toBeDefined()
       expect(deps.store.record.value).toEqual({
         session_id: '22222222-0000-4000-8000-000000000000',
         deck_ids: [7, 8],
@@ -183,7 +182,9 @@ describe('useSessionPersistence', () => {
       persistence.onRestore([{ id: 1, review: {} }, { id: 2 }], makePersisted())
 
       expect(uuid_spy).not.toHaveBeenCalled()
-      expect(deps.content.setCards).toHaveBeenCalledWith([{ id: 1, review: {} }, { id: 2 }])
+      expect([...deps.content.value.keys()]).toEqual([1, 2])
+      expect(deps.content.value.get(1).review).toEqual({})
+      expect(deps.content.value.get(2).review).toBeDefined()
       expect(deps.store.record.value).toMatchObject({
         session_id: 'sess-restored',
         deck_ids: [1],

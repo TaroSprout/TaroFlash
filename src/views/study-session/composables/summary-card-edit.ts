@@ -2,6 +2,7 @@ import { computed, ref, shallowRef, toValue, type MaybeRefOrGetter, type Ref } f
 import { useCardMutations } from '@/composables/card'
 import { useNoticeStore } from '@/stores/notice-store'
 import type { StudyCard } from '../session-progress'
+import type { SessionEvent } from '../study-session'
 
 export type SummaryEditorHandle = {
   flip: () => void
@@ -10,7 +11,7 @@ export type SummaryEditorHandle = {
 export function useSummaryCardEdit(
   cards: Ref<StudyCard[]>,
   editing_card_id: MaybeRefOrGetter<number | null>,
-  updateCard: (card_id: number, values: Partial<Card>) => void
+  dispatch: (event: SessionEvent) => void
 ) {
   const notice = useNoticeStore()
   const saving = ref(false)
@@ -33,7 +34,7 @@ export function useSummaryCardEdit(
     const values = { [`${side}_text`]: text }
     try {
       await mutations.saveCard(card, values)
-      updateCard(card.id, values)
+      dispatch({ type: 'card-edited', card_id: card.id, values })
     } catch {
       notice.error('toast.error.card-save-failed')
     } finally {

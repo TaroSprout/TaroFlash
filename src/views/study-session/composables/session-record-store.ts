@@ -1,5 +1,13 @@
 import { computed, shallowRef } from 'vue'
-import type { SessionEffect, SessionRecord, SessionStep, Transition } from '../session-record'
+import type { SessionEffect, SessionStep, Transition } from '../session-record'
+import {
+  liveSession,
+  reduce,
+  stepSession,
+  type SessionEvent,
+  type SessionTransition,
+  type StudySession
+} from '../study-session'
 import {
   activeId,
   cardsOf,
@@ -13,64 +21,68 @@ import {
 } from '../session-progress'
 
 type SessionRecordStoreDeps = {
-  content: () => ReadonlyMap<number, Card>
   run: (effects: readonly SessionEffect[]) => Promise<void> | undefined
   onChange: () => void
 }
 
 export type SessionRecordStore = ReturnType<typeof useSessionRecordStore>
 
-export function useSessionRecordStore({ content, run, onChange }: SessionRecordStoreDeps) {
-  const _record = shallowRef<SessionRecord | null>(null)
+const NO_CARDS: ReadonlyMap<number, Card> = new Map()
 
-  const record = computed(() => _record.value)
-  const state = computed(() => lifecycleOf(_record.value))
-  const is_ending = computed(() => isEnding(_record.value))
+export function useSessionRecordStore({ run, onChange }: SessionRecordStoreDeps) {
+  const _session = shallowRef<StudySession | null>(null)
+
+  const record = computed(() => _session.value?.record ?? null)
+  const content = computed(() => _session.value?.cards ?? NO_CARDS)
+  const state = computed(() => lifecycleOf(record.value))
+  const is_ending = computed(() => isEnding(record.value))
   const is_cover = computed(() => state.value === 'loading' || state.value === 'cover')
 
-  const active_id = computed(() => (_record.value ? activeId(_record.value) : null))
+  const active_id = computed(() => (record.value ? activeId(record.value) : null))
 
-  const cards = computed<StudyCard[]>(() => {
-    if (!_record.value) return []
-
-    const by_id = content()
-    return cardsOf(_record.value, by_id)
-  })
+  const cards = computed<StudyCard[]>(() => (_session.value ? cardsOf(_session.value) : []))
 
   const active_card = computed(() => cards.value.find((c) => c.id === active_id.value))
 
   const next_card = computed(() => {
-    const next_id = _record.value ? nextId(_record.value) : null
+    const next_id = record.value ? nextId(record.value) : null
 
     return cards.value.find((c) => c.id === next_id)
   })
 
-  const results = computed(() => (_record.value ? resultsOf(_record.value) : []))
-  const reviewed_count = computed(() => (_record.value ? reviewedCount(_record.value) : 0))
-  const current_index = computed(() => (_record.value ? currentIndex(_record.value) : 0))
+  const results = computed(() => (record.value ? resultsOf(record.value) : []))
+  const reviewed_count = computed(() => (record.value ? reviewedCount(record.value) : 0))
+  const current_index = computed(() => (record.value ? currentIndex(record.value) : 0))
 
-  function commit(transition: Transition): Promise<void> | undefined {
-    const changed = transition.record !== _record.value
+  function apply(next: SessionTransition): Promise<void> | undefined {
+    const changed = next.state.record !== record.value
 
-    _record.value = transition.record
-    const saving = run(transition.effects)
+    _session.value = next.state
+    const saving = run(next.effects)
 
     if (changed) onChange()
 
     return saving
   }
 
-  function dispatch(step: SessionStep): Promise<void> | undefined {
-    const current = _record.value
+  function commit(transition: Transition, content: ReadonlyMap<number, Card>) {
+    const live = liveSession(transition, content)
+
+    return apply(live)
+  }
+
+  function dispatch(input: SessionStep | SessionEvent): Promise<void> | undefined {
+    const current = _session.value
 
     if (!current) return undefined
 
-    const transition = step(current)
-    return commit(transition)
+    const next = typeof input === 'function' ? stepSession(current, input) : reduce(current, input)
+    return apply(next)
   }
 
   return {
     record,
+    content,
     state,
     is_ending,
     is_cover,
