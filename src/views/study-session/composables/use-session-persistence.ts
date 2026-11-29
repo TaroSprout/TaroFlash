@@ -1,9 +1,5 @@
-import {
-  clearPersistedSession,
-  usePersistedSession,
-  type PersistedSession
-} from '@/composables/study-session'
-import { restoreInputOf, snapshotOf } from '../session-snapshot'
+import { clearPersistedSession, writeStoredSnapshot } from '@/composables/study-session'
+import { restoreInputOf, snapshotOf, type PersistedSession } from '../session-snapshot'
 import { restore, seed } from '../session-record'
 import type { SessionRecordStore } from './session-record-store'
 import type { useCardContent } from './card-content'
@@ -29,13 +25,15 @@ export function useSessionPersistence({
   startingSideFor,
   startSession
 }: UseSessionPersistenceOptions) {
-  const persisted_session = usePersistedSession()
   let released = false
 
   function persist() {
     const record = store.record.value
 
-    if (record && !released) persisted_session.value = snapshotOf(record)
+    if (!record || released) return
+
+    const snapshot = snapshotOf(record)
+    writeStoredSnapshot(snapshot)
   }
 
   function release() {

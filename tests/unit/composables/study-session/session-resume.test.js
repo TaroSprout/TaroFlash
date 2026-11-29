@@ -4,9 +4,9 @@ import { withSetup } from '@tests/helpers/mount-composable'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { startMock, readPersistedSessionMock } = vi.hoisted(() => ({
+const { startMock, readResumableDeckIdsMock } = vi.hoisted(() => ({
   startMock: vi.fn(),
-  readPersistedSessionMock: vi.fn()
+  readResumableDeckIdsMock: vi.fn()
 }))
 
 vi.mock('@/overlay/modals', async (importOriginal) => ({
@@ -15,7 +15,7 @@ vi.mock('@/overlay/modals', async (importOriginal) => ({
 }))
 
 vi.mock('@/composables/study-session/session-persistence', () => ({
-  readPersistedSession: (...args) => readPersistedSessionMock(...args)
+  readResumableDeckIds: (...args) => readResumableDeckIdsMock(...args)
 }))
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -23,11 +23,11 @@ vi.mock('@/composables/study-session/session-persistence', () => ({
 describe('useResumeStudySession', () => {
   beforeEach(() => {
     startMock.mockReset()
-    readPersistedSessionMock.mockReset()
+    readResumableDeckIdsMock.mockReset()
   })
 
-  test('does nothing when no persisted session exists', () => {
-    readPersistedSessionMock.mockReturnValue(undefined)
+  test('does nothing when no resumable session exists', () => {
+    readResumableDeckIdsMock.mockReturnValue(undefined)
 
     const { unmount } = withSetup(() => useResumeStudySession())
 
@@ -36,12 +36,7 @@ describe('useResumeStudySession', () => {
   })
 
   test('does nothing when the persisted session has an empty deck_ids list', () => {
-    readPersistedSessionMock.mockReturnValue({
-      deck_ids: [],
-      queue: [10],
-      entries: [],
-      completed: false
-    })
+    readResumableDeckIdsMock.mockReturnValue([])
 
     const { unmount } = withSetup(() => useResumeStudySession())
 
@@ -50,12 +45,7 @@ describe('useResumeStudySession', () => {
   })
 
   test('starts the study modal with the persisted deck_ids directly, no deck refetch', () => {
-    readPersistedSessionMock.mockReturnValue({
-      deck_ids: [1, 2],
-      queue: [10],
-      entries: [],
-      completed: false
-    })
+    readResumableDeckIdsMock.mockReturnValue([1, 2])
 
     const { unmount } = withSetup(() => useResumeStudySession())
 

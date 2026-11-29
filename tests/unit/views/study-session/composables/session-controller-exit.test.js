@@ -3,7 +3,8 @@ import { createApp, h, nextTick, ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
-import { readPersistedSession } from '@/composables/study-session'
+import { readStoredSnapshot } from '@/composables/study-session'
+import { parseSnapshot } from '@/views/study-session/session-snapshot'
 
 const { mockAwaitFlip } = vi.hoisted(() => ({
   mockAwaitFlip: vi.fn().mockResolvedValue(undefined)
@@ -187,7 +188,7 @@ describe('exiting the session', () => {
     controller.exit()
     await nextTick()
 
-    expect(readPersistedSession()).toBeUndefined()
+    expect(readStoredSnapshot()).toBeUndefined()
     expect(onClosed).toHaveBeenCalledOnce()
   })
 
@@ -205,7 +206,7 @@ describe('exiting the session', () => {
     await flushPromises()
     await nextTick()
 
-    expect(readPersistedSession()).toBeUndefined()
+    expect(readStoredSnapshot()).toBeUndefined()
   })
 
   test('the stop hold expiring after the exit leaves the snapshot cleared', async () => {
@@ -222,6 +223,6 @@ describe('exiting the session', () => {
     await vi.advanceTimersByTimeAsync(1000)
     await nextTick()
 
-    expect(readPersistedSession()).toBeUndefined()
+    expect(readStoredSnapshot()).toBeUndefined()
   })
 })

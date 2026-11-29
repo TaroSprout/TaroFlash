@@ -3,7 +3,8 @@ import { createApp, h, nextTick, ref } from 'vue'
 import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
-import { readPersistedSession } from '@/composables/study-session'
+import { readStoredSnapshot } from '@/composables/study-session'
+import { parseSnapshot } from '@/views/study-session/session-snapshot'
 
 const { mockAwaitFlip } = vi.hoisted(() => ({
   mockAwaitFlip: vi.fn().mockResolvedValue(undefined)
@@ -261,7 +262,7 @@ describe('random-deck sides across a refresh', () => {
     makeController()
     capturedSessionCardsOptions.current.seed([c1, c2])
     await nextTick()
-    const snapshot = JSON.parse(JSON.stringify(readPersistedSession()))
+    const snapshot = parseSnapshot(readStoredSnapshot())
     mounted_apps.pop().unmount()
 
     random_spy.mockReturnValue(0.1)

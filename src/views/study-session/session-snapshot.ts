@@ -1,18 +1,27 @@
 import { createEmptyCard } from 'ts-fsrs'
-import {
-  SNAPSHOT_VERSION,
-  type PersistedEntry,
-  type PersistedSession
-} from '@/composables/study-session'
+import { SNAPSHOT_VERSION } from '@/composables/study-session'
 import type {
   Answer,
   FaceSide,
   RestoreInput,
   ReviewEntry,
   RolledSides,
+  SaveStatus,
   SessionRecord
 } from './session-record'
 import type { StudyAwards } from './session-rewards'
+
+export type PersistedEntry = ReviewEntry
+
+export type PersistedSession = Pick<
+  SessionRecord,
+  'session_id' | 'deck_ids' | 'queue' | 'entries' | 'sides' | 'closed'
+> & {
+  version: typeof SNAPSHOT_VERSION
+  completed: boolean
+  awarded?: StudyAwards
+  answers?: Answer[]
+}
 
 export function snapshotOf(record: SessionRecord): PersistedSession {
   return {
@@ -29,6 +38,36 @@ export function snapshotOf(record: SessionRecord): PersistedSession {
   }
 }
 
+export function parseSnapshot(value: unknown): PersistedSession | undefined {
+  if (!isObject(value)) return undefined
+
+  const { version, session_id, deck_ids, queue, entries, sides, closed, completed } = value
+
+  if (version !== SNAPSHOT_VERSION || typeof session_id !== 'string') return undefined
+  if (!isIdList(deck_ids) || !isIdList(queue) || !isObject(sides) || Array.isArray(sides))
+    return undefined
+  if (typeof closed !== 'boolean' || typeof completed !== 'boolean') return undefined
+  if (!Array.isArray(entries) || !entries.every(isEntry)) return undefined
+
+  const snapshot: PersistedSession = {
+    version,
+    session_id,
+    deck_ids,
+    queue,
+    entries: entries.map(withRetrievability),
+    sides: parsedSides(sides),
+    closed,
+    completed
+  }
+  const awarded = parsedAwards(value.awarded)
+  const answers = parsedAnswers(value.answers)
+
+  if (awarded) snapshot.awarded = awarded
+  if (answers) snapshot.answers = answers
+
+  return snapshot
+}
+
 export function restoreInputOf(
   snapshot: PersistedSession,
   content: ReadonlyMap<number, Card>,
@@ -42,11 +81,11 @@ export function restoreInputOf(
     deck_ids: snapshot.deck_ids,
     queue,
     entries,
-    sides: restoredSides(snapshot.sides),
+    sides: snapshot.sides,
     closed: snapshot.closed,
     completed: snapshot.completed,
-    awarded: restoredAwards(snapshot.awarded),
-    answers: restoredAnswers(snapshot.answers)
+    awarded: snapshot.awarded,
+    answers: snapshot.answers
   }
 }
 
@@ -55,62 +94,82 @@ function restoredEntry(
   content: ReadonlyMap<number, Card>,
   now: Date
 ): ReviewEntry {
-  const kept = withRetrievability(entry)
   const fetched = content.get(entry.card_id)
 
-  if (entry.save !== 'saved' || !fetched) return kept
+  if (entry.save !== 'saved' || !fetched) return entry
 
   const review = fetched.review ?? (createEmptyCard(now) as Review)
 
-  return { ...kept, review }
+  return { ...entry, review }
 }
 
-function withRetrievability({ retrievability, ...entry }: PersistedEntry): ReviewEntry {
+function withRetrievability({ retrievability, ...entry }: ReviewEntry): ReviewEntry {
   if (typeof retrievability !== 'number') return entry
 
   return { ...entry, retrievability }
 }
 
-function restoredSides(sides: PersistedSession['sides']): RolledSides {
-  const restored: Record<number, FaceSide> = {}
+function parsedSides(sides: Record<string, unknown>): RolledSides {
+  const parsed: Record<number, FaceSide> = {}
 
   for (const [key, side] of Object.entries(sides)) {
     const card_id = Number(key)
 
-    if (Number.isInteger(card_id) && isFaceSide(side)) restored[card_id] = side
+    if (Number.isInteger(card_id) && isFaceSide(side)) parsed[card_id] = side
   }
 
-  return restored
+  return parsed
 }
 
-function restoredAwards(awarded: unknown): StudyAwards | undefined {
-  if (!awarded || typeof awarded !== 'object') return undefined
+function parsedAwards(awarded: unknown): StudyAwards | undefined {
+  if (!isObject(awarded)) return undefined
 
-  const { pass_clips, close_calls, hot_streak } = awarded as Record<string, unknown>
-  const clips_valid = Array.isArray(pass_clips) && pass_clips.every(Number.isInteger)
+  const { pass_clips, close_calls, hot_streak } = awarded
 
-  if (!clips_valid || !Number.isInteger(close_calls) || typeof hot_streak !== 'boolean')
+  if (!isIdList(pass_clips) || !Number.isInteger(close_calls) || typeof hot_streak !== 'boolean')
     return undefined
 
   return { pass_clips, close_calls: close_calls as number, hot_streak }
 }
 
-function restoredAnswers(answers: unknown): Answer[] | undefined {
+function parsedAnswers(answers: unknown): Answer[] | undefined {
   if (!Array.isArray(answers) || !answers.every(isAnswer)) return undefined
 
   return answers.map(({ card_id, passed }) => ({ card_id, passed }))
 }
 
+function isEntry(value: unknown): value is ReviewEntry {
+  if (!isObject(value)) return false
+
+  const { card_id, result, review, prior, save } = value
+
+  return (
+    Number.isInteger(card_id) &&
+    isAnswer(result) &&
+    isObject(review) &&
+    isObject(prior) &&
+    isSaveStatus(save)
+  )
+}
+
 function isAnswer(value: unknown): value is Answer {
-  if (!value || typeof value !== 'object') return false
+  return isObject(value) && Number.isInteger(value.card_id) && typeof value.passed === 'boolean'
+}
 
-  const { card_id, passed } = value as Record<string, unknown>
-
-  return Number.isInteger(card_id) && typeof passed === 'boolean'
+function isSaveStatus(value: unknown): value is SaveStatus {
+  return value === 'pending' || value === 'saved' || value === 'failed'
 }
 
 function isFaceSide(value: unknown): value is FaceSide {
   return value === 'front' || value === 'back'
+}
+
+function isIdList(value: unknown): value is number[] {
+  return Array.isArray(value) && value.every(Number.isInteger)
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object'
 }
 
 function isFinished(record: SessionRecord): boolean {

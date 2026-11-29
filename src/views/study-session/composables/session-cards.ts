@@ -1,11 +1,8 @@
 import { onMounted, ref } from 'vue'
 import { useSessionBootstrapQuery, useCardsByIdsQuery } from '@/api/cards'
 import { useNoticeStore } from '@/stores/notice-store'
-import {
-  readPersistedSession,
-  clearPersistedSession,
-  type PersistedSession
-} from '@/composables/study-session'
+import { clearPersistedSession, readStoredSnapshot } from '@/composables/study-session'
+import { parseSnapshot, type PersistedSession } from '../session-snapshot'
 
 type UseSessionCardsOptions = {
   deckIds: () => number[]
@@ -61,7 +58,8 @@ export function useSessionCards({ deckIds, seed, restore, onMissingDeck }: UseSe
 
     sessionDecks.value = bootstrap.data?.decks ?? []
 
-    const persisted = _readOwnPersistedSession()
+    const deck_ids = deckIds()
+    const persisted = readOwnPersistedSession(deck_ids)
 
     if (persisted) {
       await _restoreSession(persisted)
@@ -70,16 +68,6 @@ export function useSessionCards({ deckIds, seed, restore, onMissingDeck }: UseSe
 
     seed(bootstrap.data?.cards ?? [])
     loading.value = false
-  }
-
-  function _readOwnPersistedSession() {
-    const persisted = readPersistedSession()
-    const deck_ids = deckIds()
-
-    if (!persisted || isSameDeckSet(persisted.deck_ids, deck_ids)) return persisted
-
-    clearPersistedSession()
-    return undefined
   }
 
   /**
@@ -119,6 +107,17 @@ export function useSessionCards({ deckIds, seed, restore, onMissingDeck }: UseSe
   }
 
   return { loading, sessionDecks }
+}
+
+function readOwnPersistedSession(deck_ids: number[]) {
+  const stored = readStoredSnapshot()
+  const persisted = parseSnapshot(stored)
+
+  if (stored === undefined) return undefined
+  if (persisted && isSameDeckSet(persisted.deck_ids, deck_ids)) return persisted
+
+  clearPersistedSession()
+  return undefined
 }
 
 function isSameDeckSet(left_ids: number[], right_ids: number[]) {
