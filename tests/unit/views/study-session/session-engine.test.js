@@ -1,0 +1,464 @@
+import { describe, test, expect, vi } from 'vite-plus/test'
+import { flushPromises } from '@vue/test-utils'
+import { Rating } from 'ts-fsrs'
+import { createStudySession } from '@/views/study-session/session-engine'
+import { SUMMARY_HOLD_MS } from '@/views/study-session/study-session'
+
+const NOW = new Date('2026-03-01T12:00:00Z')
+
+const SESSION_ID = '33333333-0000-4000-8000-000000000000'
+
+const DECKS = [{ id: 1, title: 'Deck' }]
+
+function card(id, overrides = {}) {
+  return { id, deck_id: 1, front_text: `front ${id}`, review: null, ...overrides }
+}
+
+function entry(card_id) {
+  return { card_id, result: { card_id, passed: true }, review: {}, prior: {}, save: 'saved' }
+}
+
+function snapshot(overrides = {}) {
+  return {
+    version: 2,
+    session_id: 'sess-1',
+    deck_ids: [1],
+    queue: [],
+    entries: [],
+    sides: {},
+    closed: false,
+    completed: false,
+    ...overrides
+  }
+}
+
+function fakePorts({ cards = [card(1), card(2)], stored } = {}) {
+  const timers = []
+
+  return {
+    timers,
+    ports: {
+      api: {
+        fetchBootstrap: vi.fn().mockResolvedValue({ decks: DECKS, cards }),
+        fetchCards: vi.fn().mockResolvedValue([]),
+        saveReview: vi.fn().mockResolvedValue('saved'),
+        flushDeckReviews: vi.fn(),
+        closeSession: vi.fn().mockResolvedValue(undefined)
+      },
+      storage: { read: vi.fn(() => stored), write: vi.fn(), clear: vi.fn() },
+      clock: {
+        now: vi.fn(() => NOW),
+        after: vi.fn((ms, fn) => {
+          const timer = { ms, fn, cancelled: false }
+          timers.push(timer)
+
+          return () => (timer.cancelled = true)
+        })
+      },
+      random: { next: vi.fn(() => 0.25), uuid: vi.fn(() => SESSION_ID) },
+      prefs: { ordering: vi.fn(() => 'sequential') },
+      rewards: { award: vi.fn() },
+      notices: { saveFailed: vi.fn(), loadFailed: vi.fn() },
+      host: { exit: vi.fn() }
+    }
+  }
+}
+
+function makeEngine({ deck_ids = [1], ...options } = {}) {
+  const { ports, timers } = fakePorts(options)
+  const engine = createStudySession({ deck_ids }, ports)
+
+  return { engine, ports, timers }
+}
+
+async function openedEngine(options) {
+  const made = makeEngine(options)
+  made.engine.dispatch({ type: 'open' })
+  await flushPromises()
+
+  return made
+}
+
+async function studyingEngine(options) {
+  const made = await openedEngine(options)
+  made.engine.dispatch({ type: 'start' })
+
+  return made
+}
+
+function recordOf(engine) {
+  return engine.getState().record
+}
+
+describe('opening', () => {
+  test('reads the stored snapshot and fetches the bootstrap for the deck ids', () => {
+    const { engine, ports } = makeEngine({ deck_ids: [1, 2] })
+
+    engine.dispatch({ type: 'open' })
+
+    expect(ports.storage.read).toHaveBeenCalledOnce()
+    expect(ports.api.fetchBootstrap).toHaveBeenCalledExactlyOnceWith([1, 2])
+    expect(engine.getState().status).toBe('loading')
+  })
+
+  test('seeds the bootstrap cards on the cover, under a minted id', async () => {
+    const { engine } = await openedEngine()
+
+    expect(engine.getState().status).toBe('live')
+    expect(recordOf(engine)).toMatchObject({ session_id: SESSION_ID, queue: [1, 2] })
+    expect(recordOf(engine).phase).toBe('cover')
+  })
+
+  test('drafts the queue with the ordering pref read when the bootstrap arrives', async () => {
+    const { engine, ports } = makeEngine()
+    engine.dispatch({ type: 'open' })
+
+    expect(ports.prefs.ordering).not.toHaveBeenCalled()
+
+    await flushPromises()
+
+    expect(ports.prefs.ordering).toHaveBeenCalledOnce()
+  })
+
+  test('dates never-reviewed cards at the clock', async () => {
+    const { engine } = await openedEngine()
+
+    expect(engine.getState().cards.get(1).review.due).toEqual(NOW)
+  })
+
+  test('persists the seeded record', async () => {
+    const { engine, ports } = await openedEngine()
+
+    expect(ports.storage.write).toHaveBeenLastCalledWith(
+      expect.objectContaining({ session_id: recordOf(engine).session_id })
+    )
+  })
+
+  test('fetches nothing and exits when there are no decks to study', async () => {
+    const { engine, ports } = makeEngine({ deck_ids: [] })
+
+    engine.dispatch({ type: 'open' })
+    await flushPromises()
+
+    expect(ports.api.fetchBootstrap).not.toHaveBeenCalled()
+    expect(ports.host.exit).toHaveBeenCalledOnce()
+    expect(engine.getState().status).toBe('released')
+  })
+
+  test('opens only once', async () => {
+    const { engine, ports } = await openedEngine()
+
+    engine.dispatch({ type: 'open' })
+    await flushPromises()
+
+    expect(ports.api.fetchBootstrap).toHaveBeenCalledOnce()
+  })
+})
+
+describe('a failed load', () => {
+  test('lands on load-failed and shows the load notice', async () => {
+    const { engine, ports } = makeEngine()
+    ports.api.fetchBootstrap.mockRejectedValueOnce(new Error('offline'))
+
+    engine.dispatch({ type: 'open' })
+    await flushPromises()
+
+    expect(engine.getState().status).toBe('load-failed')
+    expect(ports.notices.loadFailed).toHaveBeenCalledOnce()
+  })
+
+  test("the notice's retry loads again under a new attempt", async () => {
+    const { engine, ports } = makeEngine()
+    ports.api.fetchBootstrap.mockRejectedValueOnce(new Error('offline'))
+    engine.dispatch({ type: 'open' })
+    await flushPromises()
+    const [retry] = ports.notices.loadFailed.mock.calls[0]
+
+    retry()
+    await flushPromises()
+
+    expect(ports.api.fetchBootstrap).toHaveBeenCalledTimes(2)
+    expect(engine.getState().status).toBe('live')
+  })
+
+  test('the retry command loads again', async () => {
+    const { engine, ports } = makeEngine()
+    ports.api.fetchBootstrap.mockRejectedValueOnce(new Error('offline'))
+    engine.dispatch({ type: 'open' })
+    await flushPromises()
+
+    engine.dispatch({ type: 'retry' })
+    await flushPromises()
+
+    expect(engine.getState().status).toBe('live')
+  })
+
+  test('a failed bootstrap fetches no cards even with a snapshot to resume', async () => {
+    const { engine, ports } = makeEngine({ stored: snapshot({ queue: [10] }) })
+    ports.api.fetchBootstrap.mockRejectedValueOnce(new Error('offline'))
+
+    engine.dispatch({ type: 'open' })
+    await flushPromises()
+
+    expect(ports.api.fetchCards).not.toHaveBeenCalled()
+  })
+})
+
+describe('a refresh-resume', () => {
+  test('fetches every snapshot card id — including already-reviewed ones', async () => {
+    const stored = snapshot({ queue: [10, 11, 12, 13], entries: [entry(10), entry(12)] })
+
+    const { ports } = await openedEngine({ stored })
+
+    expect(ports.api.fetchCards).toHaveBeenCalledExactlyOnceWith([10, 11, 12, 13])
+  })
+
+  test('restores the fetched cards with a roll per snapshot entry, resuming studying', async () => {
+    const stored = snapshot({ queue: [10, 11, 12], entries: [entry(10), entry(11)] })
+    const { engine, ports } = makeEngine({ stored })
+    ports.api.fetchCards.mockResolvedValue([card(10), card(11), card(12)])
+
+    engine.dispatch({ type: 'open' })
+    await flushPromises()
+
+    expect(ports.random.next).toHaveBeenCalledTimes(2)
+    expect(recordOf(engine)).toMatchObject({ session_id: 'sess-1', phase: 'studying' })
+  })
+
+  test('fetches nothing by id when the snapshot queue is empty', async () => {
+    const { engine, ports } = await openedEngine({
+      stored: snapshot({ queue: [], completed: true })
+    })
+
+    expect(ports.api.fetchCards).not.toHaveBeenCalled()
+    expect(engine.getState().status).toBe('live')
+  })
+
+  test('a failed card fetch lands on load-failed', async () => {
+    const { engine, ports } = makeEngine({ stored: snapshot({ queue: [10] }) })
+    ports.api.fetchCards.mockRejectedValueOnce(new Error('offline'))
+
+    engine.dispatch({ type: 'open' })
+    await flushPromises()
+
+    expect(engine.getState().status).toBe('load-failed')
+  })
+
+  test('clears a snapshot of other decks and seeds fresh', async () => {
+    const stored = snapshot({ deck_ids: [1, 2], queue: [10] })
+
+    const { engine, ports } = await openedEngine({ deck_ids: [1, 3], stored })
+
+    expect(ports.storage.clear).toHaveBeenCalledOnce()
+    expect(ports.api.fetchCards).not.toHaveBeenCalled()
+    expect(recordOf(engine).session_id).toBe(SESSION_ID)
+  })
+})
+
+describe('grading', () => {
+  test('schedules the active card at the clock and saves it', async () => {
+    const { engine, ports } = await studyingEngine()
+
+    engine.dispatch({ type: 'grade', rating: Rating.Good })
+
+    expect(ports.clock.now).toHaveBeenCalled()
+    expect(ports.api.saveReview).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ card_id: 1, deck_id: 1, session_id: SESSION_ID })
+    )
+    expect(recordOf(engine).entries[0]).toMatchObject({ card_id: 1, save: 'pending' })
+  })
+
+  test('a confirmed save settles the entry as saved without rolling', async () => {
+    const { engine, ports } = await studyingEngine()
+
+    engine.dispatch({ type: 'grade', rating: Rating.Good })
+    await flushPromises()
+
+    expect(recordOf(engine).entries[0].save).toBe('saved')
+    expect(ports.random.next).not.toHaveBeenCalled()
+  })
+
+  test('a failed save rolls a slot and shows the save notice', async () => {
+    const { engine, ports } = await studyingEngine()
+    ports.api.saveReview.mockResolvedValueOnce('failed')
+
+    engine.dispatch({ type: 'grade', rating: Rating.Good })
+    await flushPromises()
+
+    expect(ports.random.next).toHaveBeenCalledOnce()
+    expect(ports.notices.saveFailed).toHaveBeenCalledOnce()
+  })
+
+  test('a grade with no active card changes nothing', async () => {
+    const { engine, ports } = await openedEngine({ cards: [] })
+    const before = engine.getState()
+
+    engine.dispatch({ type: 'grade', rating: Rating.Good })
+
+    expect(engine.getState()).toBe(before)
+    expect(ports.api.saveReview).not.toHaveBeenCalled()
+  })
+})
+
+describe('stop', () => {
+  test('with a save in flight holds, then lands on the summary once the hold expires', async () => {
+    const { engine, ports, timers } = await studyingEngine()
+    ports.api.saveReview.mockReturnValue(new Promise(() => {}))
+    engine.dispatch({ type: 'grade', rating: Rating.Good })
+
+    engine.dispatch({ type: 'stop' })
+
+    expect(recordOf(engine).phase).toBe('ending')
+    expect(timers.map((timer) => timer.ms)).toEqual([SUMMARY_HOLD_MS])
+
+    timers[0].fn()
+
+    expect(recordOf(engine).phase).toBe('summary')
+  })
+
+  test('with nothing in flight flushes the decks and closes the session', async () => {
+    const { engine, ports } = await studyingEngine()
+
+    engine.dispatch({ type: 'stop' })
+    await flushPromises()
+
+    expect(ports.api.flushDeckReviews).toHaveBeenCalledExactlyOnceWith([1])
+    expect(ports.api.closeSession).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
+    expect(recordOf(engine).closed).toBe(true)
+  })
+
+  test('a failed close leaves the record unclosed', async () => {
+    const { engine, ports } = await studyingEngine()
+    ports.api.closeSession.mockRejectedValueOnce(new Error('offline'))
+
+    engine.dispatch({ type: 'stop' })
+    await flushPromises()
+
+    expect(recordOf(engine).closed).toBe(false)
+  })
+})
+
+describe('exit', () => {
+  test('releases, clears the snapshot, and leaves through the host', async () => {
+    const { engine, ports } = await openedEngine()
+
+    engine.dispatch({ type: 'exit' })
+
+    expect(engine.getState().status).toBe('released')
+    expect(ports.storage.clear).toHaveBeenCalledOnce()
+    expect(ports.host.exit).toHaveBeenCalledOnce()
+  })
+})
+
+describe('card content', () => {
+  test('an edit patches the card', async () => {
+    const { engine } = await openedEngine()
+
+    engine.dispatch({ type: 'card-edited', card_id: 1, values: { front_text: 'Edited' } })
+
+    expect(engine.getState().cards.get(1).front_text).toBe('Edited')
+  })
+
+  test('a removal drops the card from the queue', async () => {
+    const { engine } = await openedEngine()
+
+    engine.dispatch({ type: 'card-removed', card_id: 1 })
+
+    expect(recordOf(engine).queue).toEqual([2])
+  })
+})
+
+describe('subscribers', () => {
+  test('hear the new state before its effects run', async () => {
+    const { engine, ports } = await studyingEngine()
+    const seen = []
+    engine.subscribe((session) => seen.push(session.record.entries.length))
+    ports.api.saveReview.mockImplementation(() => {
+      seen.push('save')
+
+      return new Promise(() => {})
+    })
+
+    engine.dispatch({ type: 'grade', rating: Rating.Good })
+
+    expect(seen).toEqual([1, 'save'])
+  })
+
+  test('hear nothing for an event that leaves the state alone', async () => {
+    const { engine } = await openedEngine()
+    const listener = vi.fn()
+    engine.subscribe(listener)
+
+    engine.dispatch({ type: 'retry' })
+
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  test('hear nothing once unsubscribed', async () => {
+    const { engine } = await openedEngine()
+    const listener = vi.fn()
+    const unsubscribe = engine.subscribe(listener)
+
+    unsubscribe()
+    engine.dispatch({ type: 'start' })
+
+    expect(listener).not.toHaveBeenCalled()
+  })
+})
+
+describe('dispose', () => {
+  test('drops a bootstrap that arrives after it', async () => {
+    const { engine } = makeEngine()
+    engine.dispatch({ type: 'open' })
+
+    engine.dispose()
+    await flushPromises()
+
+    expect(engine.getState().status).toBe('loading')
+  })
+
+  test('drops a save that settles after it', async () => {
+    const { engine } = await studyingEngine()
+    engine.dispatch({ type: 'grade', rating: Rating.Good })
+
+    engine.dispose()
+    await flushPromises()
+
+    expect(recordOf(engine).entries[0].save).toBe('pending')
+  })
+
+  test('cancels a pending hold', async () => {
+    const { engine, ports, timers } = await studyingEngine()
+    ports.api.saveReview.mockReturnValue(new Promise(() => {}))
+    engine.dispatch({ type: 'grade', rating: Rating.Good })
+    engine.dispatch({ type: 'stop' })
+
+    engine.dispose()
+
+    expect(timers[0].cancelled).toBe(true)
+  })
+
+  test('ignores commands after it', async () => {
+    const { engine } = await openedEngine()
+    const before = engine.getState()
+
+    engine.dispose()
+    engine.dispatch({ type: 'start' })
+
+    expect(engine.getState()).toBe(before)
+  })
+})
+
+describe('awards', () => {
+  test('hand an earned award to the rewards port', async () => {
+    const cards = Array.from({ length: 12 }, (_, i) => card(i + 1))
+    const { engine, ports } = await studyingEngine({ cards })
+
+    for (const _ of cards) {
+      engine.dispatch({ type: 'grade', rating: Rating.Good })
+      await flushPromises()
+    }
+
+    expect(ports.rewards.award).toHaveBeenCalled()
+  })
+})

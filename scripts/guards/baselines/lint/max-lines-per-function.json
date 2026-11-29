@@ -31,7 +31,6 @@
   "src/views/reader/composables/page-strip.ts": 1,
   "src/views/reader/composables/resize-freeze.ts": 1,
   "src/views/settings/account-access/use-password-actions.ts": 1,
-  "src/views/study-session/composables/session-controller.ts": 1,
   "src/views/study-session/composables/session-prefs.ts": 1,
   "src/views/study-session/composables/summary-selection.ts": 1
 }

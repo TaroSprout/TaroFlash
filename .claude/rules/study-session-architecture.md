@@ -1,26 +1,45 @@
 ---
-lastUpdated: 2026-11-28T00:00:00Z
+lastUpdated: 2026-11-29T21:05:04Z
 paths:
   - 'src/views/study-session/**'
+  - 'src/composables/study-session/**'
+  - 'src/composables/resume-study-session.ts'
 ---
 
 # Study session
 
-**Owns the study-session lifecycle and position contract.** Reaches you editing anything under
-`src/views/study-session/`.
+**Owns the study-session lifecycle, engine, and position contract.** Reaches you editing anything under
+`src/views/study-session/` or `src/composables/study-session/`.
 
 ## Lifecycle
 
-- Treat `SessionRecord.phase` in `session-record.ts` as the single source for the session
-  lifecycle, read through the `session-progress.ts` projections (`lifecycleOf`, `isEnding`).
+- Treat `StudySession` in `study-session.ts` as the single source for the session lifecycle — its
+  `status` outside a live session, `record.phase` inside one — read through the
+  `session-progress.ts` projections (`lifecycleOf`, `isEnding`).
+- Write `status` and `record.phase` only through `reduce`.
+- **Model boot and load failure as `StudySession` statuses (`loading`, `load-failed`,
+  `released`), never as refs.**
 - Derive `is_cover` and `display_side` from the lifecycle projection, never track either as
   separate state.
 - **End a session only through a record transition** — `stop`, or the finish its own transitions
   reach — never by writing `phase` from outside one.
 - Never `watch` the lifecycle for the transition into `summary`.
-- **React to a transition only through the effects it returns, run by `useSessionEffects`
-  (`composables/session-effects.ts`)** — a flush, a close, or an award is an effect kind, never a
-  callback or a phase check at the call site.
+- **React to a transition only through the effects `reduce` returns, run by the engine
+  (`session-engine.ts`) through `SessionPorts` (`session-ports.ts`)** — a fetch, a persist, a flush,
+  a close, or an award is an effect kind, never a callback, an `onChange` hook, or a phase check at
+  the call site.
+
+## Engine
+
+- **Send input to the session only as a `SessionCommand` through the adapter's `dispatch`
+  (`composables/use-study-session.ts`)** — never an event, a record step, or a write to its state.
+- **Read the clock and randomness only through the `clock` and `random` ports in the engine shell**,
+  never inside `reduce`.
+- Never import `vue` into `session-engine.ts` or any module it imports.
+- **Fetch the bootstrap by awaiting the query's `refetch()` inside the `api` port**, never by
+  reading its cached value.
+- Keep position, card choreography, the award announcer, and flip state in Vue, reading the
+  adapter's projections.
 
 ## Position
 

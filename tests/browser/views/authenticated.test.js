@@ -104,7 +104,7 @@ vi.mock('vue-router', async (importOriginal) => ({
   useRoute: () => reactive(mockRoute)
 }))
 
-vi.mock('@/composables/study-session/session-resume', () => ({
+vi.mock('@/composables/resume-study-session', () => ({
   useResumeStudySession: mockUseResumeStudySession
 }))
 

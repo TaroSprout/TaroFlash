@@ -24,13 +24,13 @@ export type AwardEffect = Extract<
 
 const NO_AWARDS: StudyAwards = { pass_clips: [], close_calls: 0, hot_streak: false }
 
-const AWARD_KINDS: readonly SessionEffect['kind'][] = [
+const AWARD_KINDS: readonly string[] = [
   'award-pass-clip',
   'award-close-call',
   'award-hot-streak'
-]
+] satisfies readonly AwardEffect['kind'][]
 
-export function isAwardEffect(effect: SessionEffect): effect is AwardEffect {
+export function isAwardEffect(effect: { kind: string }): effect is AwardEffect {
   return AWARD_KINDS.includes(effect.kind)
 }
 

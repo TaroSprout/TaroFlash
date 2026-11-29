@@ -1,13 +1,14 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
-import { FSRS, Rating, generatorParameters } from 'ts-fsrs'
+import { Rating } from 'ts-fsrs'
 import { passClip } from '@shared/rewards'
-import { useSessionRecordStore } from '@/views/study-session/composables/session-record-store'
-import { useSessionEffects } from '@/views/study-session/composables/session-effects'
+import {
+  useSessionPorts,
+  useStudySession
+} from '@/views/study-session/composables/use-study-session'
 import { useStudyRewards } from '@/views/study-session/composables/use-study-rewards'
-import { drop, restore, seed, start } from '@/views/study-session/session-record'
-import { grade, scheduleGrade } from '@/views/study-session/session-grading'
-import { restoreInputOf, snapshotOf } from '@/views/study-session/session-snapshot'
+import { snapshotOf } from '@/views/study-session/session-snapshot'
+import { mountComposable } from '@tests/helpers/mount-composable'
 
 const { saveMock, rewardStore } = await vi.hoisted(async () => {
   const { reactive } = await import('vue')
@@ -37,7 +38,10 @@ vi.mock('@/api/reviews', () => ({
   useCloseStudySessionMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) })
 }))
 
-const SCHEDULER = new FSRS(generatorParameters({ enable_fuzz: false }))
+vi.mock('@/api/cards', () => ({
+  useSessionBootstrapQuery: () => ({ refetch: vi.fn() }),
+  useCardsByIdsQuery: () => ({ refetch: vi.fn() })
+}))
 
 const S1_FIRST_THRESHOLD = 5
 
@@ -47,40 +51,62 @@ const CARDS = Array.from({ length: S1_FIRST_THRESHOLD + 1 }, (_, index) => ({
   review: null
 }))
 
+const apps = []
+
+async function settle() {
+  for (let tick = 0; tick < 4; tick++) await Promise.resolve()
+}
+
 function makeSession() {
-  const content = new Map(CARDS.map((card) => [card.id, card]))
+  const store = useStudySession()
   const rewards = useStudyRewards({ record: () => store.record.value })
-  const store = useSessionRecordStore({
-    content: () => content,
-    run: (effects) => runner.run(effects),
-    onChange: () => undefined
-  })
-  const runner = useSessionEffects({
-    dispatch: store.dispatch,
-    record: () => store.record.value,
-    award: rewards.award,
-    announce: vi.fn()
-  })
+  let dispatch
 
-  function review(rating) {
-    const scheduled = scheduleGrade(store.active_card.value, SCHEDULER, rating, new Date())
+  async function open(stored) {
+    const app = mountComposable(() => {
+      const real = useSessionPorts({
+        deck_ids: [1],
+        ordering: () => 'sequential',
+        award: rewards.award,
+        exit: vi.fn()
+      })
+      const ports = {
+        ...real,
+        api: {
+          ...real.api,
+          fetchBootstrap: () => Promise.resolve({ decks: [], cards: CARDS }),
+          fetchCards: () => Promise.resolve(CARDS)
+        },
+        storage: { ...real.storage, read: () => stored },
+        random: { ...real.random, uuid: () => 's1' }
+      }
 
-    store.dispatch((record) => grade(record, scheduled))
+      dispatch = store.connect([1], ports)
+    })
+    apps.push(app)
+    await settle()
   }
 
-  return { store, rewards, content, review }
+  function send(command) {
+    dispatch(command)
+  }
+
+  function review(rating) {
+    send({ type: 'grade', rating })
+  }
+
+  return { store, rewards, open, resume: open, send, review }
 }
 
 async function passThenRegradeAgain() {
   saveMock.mockResolvedValueOnce('failed')
   const session = makeSession()
-  const queue = CARDS.map((card) => card.id)
-  session.store.commit(seed({ session_id: 's1', deck_ids: [1], queue, sides: {} }))
-  session.store.dispatch(start)
+  await session.open(undefined)
+  session.send({ type: 'start' })
 
   for (let pass = 0; pass < S1_FIRST_THRESHOLD; pass++) session.review(Rating.Good)
   await flushPromises()
-  session.store.dispatch((record) => drop(record, CARDS.at(-1).id))
+  session.send({ type: 'card-removed', card_id: CARDS.at(-1).id })
   session.review(Rating.Again)
 
   return session
@@ -94,6 +120,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  while (apps.length > 0) apps.pop().unmount()
   vi.restoreAllMocks()
 })
 
@@ -116,9 +143,8 @@ describe('earnings never fall below what was paid', () => {
     const snapshot = JSON.parse(JSON.stringify(snapshotOf(live.store.record.value)))
     rewardStore.award.mockClear()
 
-    const { store, rewards, content } = makeSession()
-    const input = restoreInputOf(snapshot, content, new Date())
-    store.commit(restore({ ...input, rolls: input.entries.map(() => 0) }))
+    const { rewards, resume } = makeSession()
+    await resume(snapshot)
 
     expect(rewards.earnings.value.awards['study.pass_clip']).toBe(1)
     expect(rewardStore.award.mock.calls.map(([, , , options]) => options)).toEqual([

@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { restoreInputOf, snapshotOf } from '@/views/study-session/session-snapshot'
+import { parseSnapshot, restoreInputOf, snapshotOf } from '@/views/study-session/session-snapshot'
 import { restore } from '@/views/study-session/session-record'
 
 const NOW = new Date('2026-01-01T00:00:00Z')
@@ -94,16 +94,6 @@ describe('restoreInputOf', () => {
     expect(restoreInputOf(snapshot({ awarded: AWARDED }), content, NOW).awarded).toEqual(AWARDED)
   })
 
-  test.each([
-    ['absent', undefined],
-    ['not an object', 'paid'],
-    ['clips that are not counts', { ...AWARDED, pass_clips: ['5'] }],
-    ['a close-call count that is not a number', { ...AWARDED, close_calls: '1' }],
-    ['a hot streak that is not a flag', { ...AWARDED, hot_streak: 1 }]
-  ])('drops paid awards that are %s', (_name, awarded) => {
-    expect(restoreInputOf(snapshot({ awarded }), content, NOW).awarded).toBeUndefined()
-  })
-
   const ANSWERS = [
     { card_id: 1, passed: false },
     { card_id: 1, passed: true }
@@ -111,15 +101,6 @@ describe('restoreInputOf', () => {
 
   test('keeps the answers in order', () => {
     expect(restoreInputOf(snapshot({ answers: ANSWERS }), content, NOW).answers).toEqual(ANSWERS)
-  })
-
-  test.each([
-    ['absent', undefined],
-    ['not a list', 'answers'],
-    ['an answer without a card id', [{ passed: true }]],
-    ['an answer that is not a flag', [{ card_id: 1, passed: 'yes' }]]
-  ])('drops answers that are %s', (_name, answers) => {
-    expect(restoreInputOf(snapshot({ answers }), content, NOW).answers).toBeUndefined()
   })
 
   test('keeps the identity, closed and completed flags, and queues only fetched cards', () => {
@@ -184,32 +165,12 @@ describe('restoreInputOf', () => {
     }
   )
 
-  test.each([
-    ['a string', '0.5'],
-    ['a boolean', true],
-    ['an object', { 0: 1 }],
-    ['null', null]
-  ])('drops a retrievability stored as %s instead of trusting it', (_, retrievability) => {
-    const entries = [{ ...entry(1, 'pending'), retrievability }]
-    const [restored] = restoreInputOf(snapshot({ entries }), content, NOW).entries
-
-    expect(restored).not.toHaveProperty('retrievability')
-  })
-
   test('round-trips the retrievability through the snapshot', () => {
     const graded = { ...entry(3, 'failed'), retrievability: 0.5 }
     const live = record({ entries: [graded] })
     const input = restoreInputOf(snapshotOf(live), content, NOW)
 
     expect(input.entries).toEqual([graded])
-  })
-
-  test('restores the rolled sides by card id, dropping anything that is not a side', () => {
-    const sides = { 1: 'back', 2: 'front', 3: 'sideways', x: 'back' }
-    const input = restoreInputOf(snapshot({ sides }), content, NOW)
-
-    expect(input.sides).toEqual({ 1: 'back', 2: 'front' })
-    expect(input.sides[1]).toBe('back')
   })
 
   test('round-trips a live record through its snapshot', () => {
@@ -221,5 +182,129 @@ describe('restoreInputOf', () => {
     expect(restored.deck_ids).toEqual(live.deck_ids)
     expect(restored.entries).toEqual(live.entries)
     expect(restored.sides).toEqual(live.sides)
+  })
+})
+
+describe('parseSnapshot', () => {
+  function stored(overrides = {}) {
+    return {
+      version: 2,
+      session_id: 's1',
+      deck_ids: [1],
+      queue: [1, 2],
+      entries: [entry(1, 'saved')],
+      sides: {},
+      closed: false,
+      completed: false,
+      ...overrides
+    }
+  }
+
+  test('accepts a current-shape snapshot as written', () => {
+    expect(parseSnapshot(stored())).toEqual(stored())
+  })
+
+  test('round-trips a live record through its snapshot and storage', () => {
+    const live = record({ entries: [entry(1, 'saved')], sides: { 2: 'back' }, answers: [] })
+    const written = JSON.parse(JSON.stringify(snapshotOf(live)))
+
+    expect(parseSnapshot(written)).toEqual(snapshotOf(live))
+  })
+
+  test.each([
+    ['nothing', undefined],
+    ['not an object', 'snapshot'],
+    ['another version', { version: 3 }],
+    ['no version (v1)', { version: undefined }],
+    ['no session id', { session_id: undefined }],
+    ['no deck ids', { deck_ids: undefined }],
+    ['deck ids that are not ids', { deck_ids: ['1'] }],
+    ['no queue', { queue: undefined }],
+    ['a queue that is not ids', { queue: [1, null] }],
+    ['no entries', { entries: undefined }],
+    ['no sides', { sides: undefined }],
+    ['sides as a list', { sides: [] }],
+    ['closed that is not a flag', { closed: 'no' }],
+    ['completed that is not a flag', { completed: 'studying' }]
+  ])('rejects a snapshot with %s', (_name, overrides) => {
+    const value =
+      overrides === undefined || typeof overrides === 'string' ? overrides : stored(overrides)
+
+    expect(parseSnapshot(value)).toBeUndefined()
+  })
+
+  test.each([
+    ['not an object', 'entry'],
+    ['no card id', { ...entry(1, 'saved'), card_id: undefined }],
+    ['no result', { ...entry(1, 'saved'), result: undefined }],
+    ['a result without a pass flag', { ...entry(1, 'saved'), result: { card_id: 1 } }],
+    ['no review', { ...entry(1, 'saved'), review: null }],
+    ['no prior', { ...entry(1, 'saved'), prior: undefined }],
+    ['an unknown save status', { ...entry(1, 'saved'), save: 'lost' }]
+  ])('rejects a snapshot whose entry has %s', (_name, bad) => {
+    expect(parseSnapshot(stored({ entries: [entry(2, 'saved'), bad] }))).toBeUndefined()
+  })
+
+  test('keeps the retrievability an entry was graded at', () => {
+    const entries = [{ ...entry(1, 'pending'), retrievability: 0.6 }]
+
+    expect(parseSnapshot(stored({ entries })).entries[0].retrievability).toBe(0.6)
+  })
+
+  test.each([
+    ['a string', '0.5'],
+    ['a boolean', true],
+    ['an object', { 0: 1 }],
+    ['null', null]
+  ])('drops a retrievability stored as %s instead of trusting it', (_, retrievability) => {
+    const entries = [{ ...entry(1, 'pending'), retrievability }]
+
+    expect(parseSnapshot(stored({ entries })).entries[0]).not.toHaveProperty('retrievability')
+  })
+
+  test('keeps the rolled sides by card id, dropping anything that is not a side', () => {
+    const sides = { 1: 'back', 2: 'front', 3: 'sideways', x: 'back' }
+
+    expect(parseSnapshot(stored({ sides })).sides).toEqual({ 1: 'back', 2: 'front' })
+  })
+
+  const AWARDED = { pass_clips: [5, 11], close_calls: 1, hot_streak: true }
+
+  test('keeps the awards already paid', () => {
+    expect(parseSnapshot(stored({ awarded: AWARDED })).awarded).toEqual(AWARDED)
+  })
+
+  test.each([
+    ['absent', undefined],
+    ['not an object', 'paid'],
+    ['clips that are not counts', { ...AWARDED, pass_clips: ['5'] }],
+    ['a close-call count that is not a number', { ...AWARDED, close_calls: '1' }],
+    ['a hot streak that is not a flag', { ...AWARDED, hot_streak: 1 }]
+  ])('drops paid awards that are %s, keeping the snapshot', (_name, awarded) => {
+    const parsed = parseSnapshot(stored({ awarded }))
+
+    expect(parsed).toBeDefined()
+    expect(parsed).not.toHaveProperty('awarded')
+  })
+
+  const ANSWERS = [
+    { card_id: 1, passed: false },
+    { card_id: 1, passed: true }
+  ]
+
+  test('keeps the answers in order', () => {
+    expect(parseSnapshot(stored({ answers: ANSWERS })).answers).toEqual(ANSWERS)
+  })
+
+  test.each([
+    ['absent', undefined],
+    ['not a list', 'answers'],
+    ['an answer without a card id', [{ passed: true }]],
+    ['an answer that is not a flag', [{ card_id: 1, passed: 'yes' }]]
+  ])('drops answers that are %s, keeping the snapshot', (_name, answers) => {
+    const parsed = parseSnapshot(stored({ answers }))
+
+    expect(parsed).toBeDefined()
+    expect(parsed).not.toHaveProperty('answers')
   })
 })

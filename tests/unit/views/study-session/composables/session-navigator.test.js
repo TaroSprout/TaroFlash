@@ -6,7 +6,6 @@ function makeNavigator(overrides = {}) {
   const deps = {
     state: ref('studying'),
     active_card_id: ref(1),
-    loading: ref(false),
     reviewed_count: ref(0),
     stop: vi.fn(),
     exit: vi.fn(),
@@ -208,10 +207,6 @@ describe('useSessionNavigator / study overlays', () => {
 describe('useSessionNavigator / can_edit', () => {
   test('is true while studying with no overlay', () => {
     expect(makeNavigator().nav.can_edit.value).toBe(true)
-  })
-
-  test('is false while loading', () => {
-    expect(makeNavigator({ loading: ref(true) }).nav.can_edit.value).toBe(false)
   })
 
   test.each(['loading', 'cover', 'summary'])('is false in the %s state', (state) => {

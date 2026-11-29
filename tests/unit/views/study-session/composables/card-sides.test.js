@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { shallowRef } from 'vue'
-import { rollSides, useCardSides } from '@/views/study-session/composables/card-sides'
+import { useCardSides } from '@/views/study-session/composables/card-sides'
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 
@@ -149,29 +149,5 @@ describe('startingSideForCard', () => {
     const { sides } = makeSides()
 
     expect(sides.startingSideForCard(undefined)).toBe('front')
-  })
-})
-
-describe('rollSides', () => {
-  const startingSideFor = (deck_id) => ({ 1: 'front', 2: 'back', 3: 'random' })[deck_id]
-
-  test('rolls a side for each card in a "random" deck only', () => {
-    const roll = vi.fn().mockReturnValueOnce(0.1).mockReturnValueOnce(0.9)
-    const cards = [
-      { id: 1, deck_id: 3 },
-      { id: 2, deck_id: 1 },
-      { id: 3, deck_id: 2 },
-      { id: 4, deck_id: 3 }
-    ]
-
-    expect(rollSides(cards, startingSideFor, roll)).toEqual({ 1: 'front', 4: 'back' })
-    expect(roll).toHaveBeenCalledTimes(2)
-  })
-
-  test('rolls nothing when no deck is "random"', () => {
-    const roll = vi.fn()
-
-    expect(rollSides([{ id: 1, deck_id: 1 }], startingSideFor, roll)).toEqual({})
-    expect(roll).not.toHaveBeenCalled()
   })
 })

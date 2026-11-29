@@ -9,7 +9,7 @@ import { emitSfx } from '@/sfx/bus'
 import { useMotionStore } from '@/stores/motion'
 import { holdThenFlingUp } from '@/utils/animations/card-fling'
 import { labelOf, type AwardAnnouncement } from '../../award-announcement'
-import type { DeckAppearance } from '../../deck-resolution'
+import type { DeckAppearance } from '../../deck-index'
 
 type AwardAnnouncementProps = {
   announcement: AwardAnnouncement

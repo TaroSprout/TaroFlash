@@ -1,23 +1,33 @@
-import { computed } from 'vue'
-import { useSessionRecordStore } from './session-record-store'
-import { useSessionEffects } from './session-effects'
-import { useCardContent } from './card-content'
+import { computed, type ComputedRef } from 'vue'
+import {
+  useSessionPorts,
+  useStudySession,
+  type SessionDispatch,
+  type StudySessionView
+} from './use-study-session'
 import { useActiveCardStudy } from './active-card-study'
 import { provideCardStage, useCardStage } from './card-stage'
 import { useCardEdit } from './card-edit'
 import { useActiveCardActions } from './card-actions'
-import { useSessionCards } from './session-cards'
 import { provideSessionPrefs, useSessionPrefs } from './session-prefs'
 import { provideSummarySelection, useSummarySelection } from './summary-selection'
-import { provideSessionNavigator, useSessionNavigator } from './session-navigator'
-import { provideSessionStudy } from './session-study'
+import {
+  provideSessionNavigator,
+  useSessionNavigator,
+  type SessionNavigator
+} from './session-navigator'
+import { provideSessionStudy, type SessionStudy } from './session-study'
 import { buildDeckResolution, provideDeckResolution } from '../deck-resolution'
 import { useStudyRewards } from './use-study-rewards'
 import { useAwardAnnouncer } from './award-announcer'
-import { useSessionPersistence } from './use-session-persistence'
-import { drop, stop } from '../session-record'
 import { aggregateSession } from '../session-summary/aggregate'
 import type { PayoutTally } from '@/components/rewards'
+import type { CardReviewResult } from '@type/study-session'
+import type { AwardEffect } from '../session-rewards'
+
+type ActiveCardStudy = ReturnType<typeof useActiveCardStudy>
+
+type ActiveCardEditing = ReturnType<typeof useActiveCardEditing>
 
 type UseStudySessionControllerOptions = {
   deck_ids: number[]
@@ -37,114 +47,52 @@ export function provideStudySessionController(options: UseStudySessionController
 }
 
 function useStudySessionController({ deck_ids, onClosed }: UseStudySessionControllerOptions) {
-  const study_rewards = useStudyRewards({ record: () => store.record.value })
+  const prefs = useSessionPrefs()
+  const view = useStudySession()
+  const study_rewards = useStudyRewards({ record: () => view.record.value })
   const announcer = useAwardAnnouncer({ isLive: study_rewards.isRewarding })
 
-  const resolution = buildDeckResolution(
-    () => sessionDecks.value,
-    () => prefs.multi_deck_ordering.value
-  )
+  const ports = useSessionPorts({
+    deck_ids,
+    ordering: () => prefs.multi_deck_ordering.value,
+    award,
+    exit: onClosed
+  })
+  const dispatch = view.connect(deck_ids, ports)
+
+  const resolution = buildDeckResolution(() => view.decks.value)
   provideDeckResolution(resolution)
 
-  const content = useCardContent()
-
-  const store = useSessionRecordStore({
-    content: () => content.cards.value,
-    run: (effects) => runner.run(effects),
-    onChange: () => persistence.persist()
-  })
-
-  const runner = useSessionEffects({
-    dispatch: store.dispatch,
-    record: () => store.record.value,
-    award: study_rewards.award,
-    announce: announcer.enqueue
-  })
-
-  const active = useActiveCardStudy({
-    store,
-    content: () => content.cards.value,
-    resolution
-  })
+  const active = useActiveCardStudy({ view, dispatch, resolution })
 
   const stage = useCardStage({
-    active_card: store.active_card,
-    next_card: store.next_card,
+    active_card: view.active_card,
+    next_card: view.next_card,
     study: active,
     announcer
   })
 
-  const persistence = useSessionPersistence({
-    deck_ids,
-    store,
-    content,
-    orderCards: resolution.orderCards,
-    startingSideFor: resolution.startingSideFor,
-    startSession: active.startSession
-  })
-
-  const { saving, update: onEditUpdate } = useCardEdit(
-    store.active_card,
-    () => store.active_card.value?.deck_id,
-    content.updateCard
-  )
-
-  const { onMove, onDelete } = useActiveCardActions({
-    active_card: store.active_card,
-    deck_id: () => store.active_card.value?.deck_id,
-    onRemoved: dropCard
-  })
-
-  const { loading, sessionDecks } = useSessionCards({
-    deckIds: () => deck_ids,
-    seed: persistence.onSeed,
-    restore: persistence.onRestore,
-    onMissingDeck: exit
-  })
-
-  const prefs = useSessionPrefs()
+  const edit = useActiveCardEditing(view, dispatch)
 
   const nav = useSessionNavigator({
-    state: store.state,
-    active_card_id: () => store.active_card.value?.id,
-    loading,
-    reviewed_count: store.reviewed_count,
-    stop: () => store.dispatch(stop),
+    state: view.state,
+    active_card_id: () => view.active_card.value?.id,
+    reviewed_count: view.reviewed_count,
+    stop: () => dispatch({ type: 'stop' }),
     exit
   })
 
-  const summary = useSummarySelection({
-    cards: store.cards,
-    results: store.results,
-    category: nav.open_category,
-    is_selecting: nav.is_selecting,
-    editing_card_id: nav.summary_editing_card_id,
-    thresholdFor: resolution.thresholdFor,
-    updateCard: content.updateCard,
-    dropCard,
-    openCategory: nav.openCategory,
-    enterSelection: nav.enterSelection,
-    exitSelection: nav.exitSelection,
-    closeCategory: nav.closeCategory
-  })
+  const summary = useSessionSummary(view, nav, resolution.thresholdFor, dispatch)
 
-  const payout_tally = computed<PayoutTally>(() => {
-    const tally = aggregateSession(store.results.value, resolution.thresholdFor)
+  const payout_tally = usePayoutTally(view.results, resolution.thresholdFor)
 
-    return {
-      correct: tally.groups.correct.length,
-      total: tally.total,
-      new_count: tally.groups.new.length
-    }
-  })
-
-  function exit() {
-    persistence.release()
-    onClosed()
+  function award(effect: AwardEffect) {
+    study_rewards.award(effect)
+    announcer.enqueue(effect)
   }
 
-  function dropCard(card_id: number) {
-    store.dispatch((record) => drop(record, card_id))
+  function exit() {
+    dispatch({ type: 'exit' })
   }
 
   function flipEditingCard() {
@@ -154,30 +102,91 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
   return {
     navigator: nav,
-    study: {
-      cards: store.cards,
-      display_side: active.display_side,
-      current_index: store.current_index,
-      active_card: store.active_card,
-      next_card: store.next_card,
-      is_cover: store.is_cover,
-      startSession: active.startSession,
-      flipCurrentCard: active.flipCurrentCard,
-      loading,
-      rating_times: active.rating_times,
-      saving,
-      onEditUpdate
-    },
+    study: sessionStudyOf(view, active, edit),
     stage,
     summary,
     prefs,
-    results: store.results,
-    sessionDecks,
+    results: view.results,
+    sessionDecks: view.decks,
     session_earnings: study_rewards.earnings,
     payout_tally,
-    onMove,
-    onDelete,
+    onMove: edit.onMove,
+    onDelete: edit.onDelete,
     flipEditingCard,
     exit
   }
+}
+
+function sessionStudyOf(
+  view: StudySessionView,
+  active: ActiveCardStudy,
+  edit: ActiveCardEditing
+): SessionStudy {
+  return {
+    cards: view.cards,
+    display_side: active.display_side,
+    current_index: view.current_index,
+    active_card: view.active_card,
+    next_card: view.next_card,
+    is_cover: view.is_cover,
+    can_start: view.can_start,
+    startSession: active.startSession,
+    flipCurrentCard: active.flipCurrentCard,
+    loading: view.loading,
+    rating_times: active.rating_times,
+    saving: edit.saving,
+    onEditUpdate: edit.onEditUpdate
+  }
+}
+
+function useSessionSummary(
+  view: StudySessionView,
+  nav: SessionNavigator,
+  thresholdFor: (deck_id?: number) => number,
+  dispatch: SessionDispatch
+) {
+  return useSummarySelection({
+    cards: view.cards,
+    results: view.results,
+    category: nav.open_category,
+    is_selecting: nav.is_selecting,
+    editing_card_id: nav.summary_editing_card_id,
+    thresholdFor,
+    dispatch,
+    openCategory: nav.openCategory,
+    enterSelection: nav.enterSelection,
+    exitSelection: nav.exitSelection,
+    closeCategory: nav.closeCategory
+  })
+}
+
+function useActiveCardEditing(view: StudySessionView, dispatch: SessionDispatch) {
+  const { saving, update } = useCardEdit(
+    view.active_card,
+    () => view.active_card.value?.deck_id,
+    dispatch
+  )
+
+  const { onMove, onDelete } = useActiveCardActions({
+    active_card: view.active_card,
+    deck_id: () => view.active_card.value?.deck_id,
+    onRemoved: (card_id) => dispatch({ type: 'card-removed', card_id })
+  })
+
+  return { saving, onEditUpdate: update, onMove, onDelete }
+}
+
+function usePayoutTally(
+  results: ComputedRef<CardReviewResult[]>,
+  thresholdFor: (deck_id?: number) => number
+) {
+  return computed<PayoutTally>(() => {
+    const tally = aggregateSession(results.value, thresholdFor)
+
+    return {
+      correct: tally.groups.correct.length,
+      total: tally.total,
+      new_count: tally.groups.new.length
+    }
+  })
 }

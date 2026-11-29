@@ -41,11 +41,11 @@ function makeCard(overrides = {}) {
   return { id: 1, deck_id: 10, front_text: 'Q', back_text: 'A', state: 'unreviewed', ...overrides }
 }
 
-function makeSetup(cards = [makeCard()], updateCard = vi.fn()) {
+function makeSetup(cards = [makeCard()], dispatch = vi.fn()) {
   const cards_ref = ref(cards)
   const editing_id = ref(null)
-  const result = useSummaryCardEdit(cards_ref, editing_id, updateCard)
-  return { result, cards_ref, editing_id, updateCard }
+  const result = useSummaryCardEdit(cards_ref, editing_id, dispatch)
+  return { result, cards_ref, editing_id, dispatch }
 }
 
 beforeEach(() => {
@@ -125,9 +125,9 @@ describe('useSummaryCardEdit — update()', () => {
     expect(saveCardMock).not.toHaveBeenCalled()
   })
 
-  test('update(front, text) calls saveCard with front_text and patches via updateCard', async () => {
+  test('update(front, text) calls saveCard with front_text and patches via a card-edited event', async () => {
     const card = makeCard({ id: 42 })
-    const { result, updateCard, editing_id } = makeSetup([card])
+    const { result, dispatch, editing_id } = makeSetup([card])
     editing_id.value = 42
 
     await result.update('front', 'Hello')
@@ -135,17 +135,25 @@ describe('useSummaryCardEdit — update()', () => {
     expect(saveCardMock).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }), {
       front_text: 'Hello'
     })
-    expect(updateCard).toHaveBeenCalledWith(42, { front_text: 'Hello' })
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'card-edited',
+      card_id: 42,
+      values: { front_text: 'Hello' }
+    })
   })
 
   test('update(back, text) calls saveCard with back_text', async () => {
     const card = makeCard({ id: 42 })
-    const { result, updateCard, editing_id } = makeSetup([card])
+    const { result, dispatch, editing_id } = makeSetup([card])
     editing_id.value = 42
 
     await result.update('back', 'World')
 
-    expect(updateCard).toHaveBeenCalledWith(42, { back_text: 'World' })
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'card-edited',
+      card_id: 42,
+      values: { back_text: 'World' }
+    })
   })
 
   test('saving is true during the await and false after', async () => {
@@ -164,14 +172,14 @@ describe('useSummaryCardEdit — update()', () => {
 
   test('shows an error notice and resets saving on a rejected save', async () => {
     saveCardMock.mockRejectedValueOnce(new Error('boom'))
-    const { result, updateCard, editing_id } = makeSetup([makeCard({ id: 42 })])
+    const { result, dispatch, editing_id } = makeSetup([makeCard({ id: 42 })])
     editing_id.value = 42
 
     await result.update('front', 'x')
 
     expect(mockNotice.error).toHaveBeenCalledWith('toast.error.card-save-failed')
     expect(result.saving.value).toBe(false)
-    expect(updateCard).not.toHaveBeenCalled()
+    expect(dispatch).not.toHaveBeenCalled()
   })
 })
 

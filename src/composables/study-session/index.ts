@@ -1,8 +1,7 @@
 export {
   SNAPSHOT_VERSION,
-  usePersistedSession,
-  readPersistedSession,
-  clearPersistedSession
+  readStoredSnapshot,
+  writeStoredSnapshot,
+  clearPersistedSession,
+  readResumableDeckIds
 } from './session-persistence'
-export type { PersistedEntry, PersistedSession } from './session-persistence'
-export { useResumeStudySession } from './session-resume'

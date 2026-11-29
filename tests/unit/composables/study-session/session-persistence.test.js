@@ -1,9 +1,9 @@
 import { describe, test, expect, beforeEach } from 'vite-plus/test'
-import { nextTick } from 'vue'
 import {
-  usePersistedSession,
-  readPersistedSession,
-  clearPersistedSession
+  readStoredSnapshot,
+  writeStoredSnapshot,
+  clearPersistedSession,
+  readResumableDeckIds
 } from '@/composables/study-session/session-persistence'
 
 const STORAGE_KEY = 'study-session'
@@ -26,137 +26,72 @@ function makeSnapshot(overrides = {}) {
   }
 }
 
-describe('usePersistedSession', () => {
-  test('returns undefined when nothing has been persisted yet', () => {
-    expect(usePersistedSession().value).toBeUndefined()
-  })
-
-  test('writing .value persists to sessionStorage under the study-session key', async () => {
-    const persisted = usePersistedSession()
-    persisted.value = makeSnapshot()
-    await nextTick()
+describe('writeStoredSnapshot', () => {
+  test('writes to sessionStorage under the study-session key immediately', () => {
+    writeStoredSnapshot(makeSnapshot())
 
     expect(JSON.parse(sessionStorage.getItem(STORAGE_KEY))).toEqual(makeSnapshot())
   })
+})
 
-  test('a fresh usePersistedSession() call reads the previously written snapshot', async () => {
-    usePersistedSession().value = makeSnapshot({ completed: true })
-    await nextTick()
+describe('readStoredSnapshot', () => {
+  test('returns undefined when nothing was ever written', () => {
+    expect(readStoredSnapshot()).toBeUndefined()
+  })
 
-    expect(usePersistedSession().value).toEqual(makeSnapshot({ completed: true }))
+  test('returns the stored value as written, without validating it', () => {
+    writeStoredSnapshot({ anything: true })
+
+    expect(readStoredSnapshot()).toEqual({ anything: true })
+  })
+
+  test('returns undefined for a value that is not JSON', () => {
+    sessionStorage.setItem(STORAGE_KEY, '{not json')
+
+    expect(readStoredSnapshot()).toBeUndefined()
   })
 })
 
-describe('readPersistedSession', () => {
+describe('readResumableDeckIds', () => {
   test('returns undefined when nothing was ever written', () => {
-    expect(readPersistedSession()).toBeUndefined()
+    expect(readResumableDeckIds()).toBeUndefined()
   })
 
-  test('returns the persisted snapshot after a write', async () => {
-    usePersistedSession().value = makeSnapshot()
-    await nextTick()
+  test('returns the deck ids of a current-version snapshot', () => {
+    writeStoredSnapshot(makeSnapshot({ deck_ids: [3, 4] }))
 
-    expect(readPersistedSession()).toEqual(makeSnapshot())
+    expect(readResumableDeckIds()).toEqual([3, 4])
   })
 
-  test('keeps a snapshot whose entries carry the retrievability they were graded at', async () => {
-    const entry = {
-      card_id: 10,
-      result: { card_id: 10, passed: true },
-      review: {},
-      prior: {},
-      save: 'saved',
-      retrievability: 0.6
-    }
-    const snapshot = makeSnapshot({ entries: [entry] })
-    usePersistedSession().value = snapshot
-    await nextTick()
+  test('clears and returns undefined for a v1 snapshot (no version)', () => {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ deck_ids: [1], card_ids: [10] }))
 
-    expect(readPersistedSession()).toEqual(snapshot)
-  })
-
-  test('returns undefined after clearPersistedSession()', async () => {
-    usePersistedSession().value = makeSnapshot()
-    await nextTick()
-    expect(readPersistedSession()).toBeDefined()
-
-    clearPersistedSession()
-
-    expect(readPersistedSession()).toBeUndefined()
-  })
-
-  // ── Stale snapshot rejection ──────────────────────────────────
-  // An older build's sessionStorage shape (mode/config_override instead of a
-  // boolean `completed`) must never be resumed from — reading it clears the
-  // key and returns undefined instead of handing back a stale-shaped object.
-
-  test('clears and returns undefined for an old-shape snapshot (mode + config_override, no completed)', async () => {
-    sessionStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        deck_ids: [1],
-        card_ids: [10],
-        results: [],
-        mode: 'studying',
-        config_override: { shuffle: true }
-      })
-    )
-
-    expect(readPersistedSession()).toBeUndefined()
-    expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
-  })
-
-  test('clears and returns undefined for a v1 snapshot (card_ids + results, no version)', () => {
-    sessionStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        session_id: 'a1b2c3d4-0000-4000-8000-000000000000',
-        deck_ids: [1],
-        card_ids: [10],
-        results: [],
-        completed: false
-      })
-    )
-
-    expect(readPersistedSession()).toBeUndefined()
+    expect(readResumableDeckIds()).toBeUndefined()
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
   test('clears a snapshot from another version even when it is otherwise v2-shaped', () => {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(makeSnapshot({ version: 3 })))
+    writeStoredSnapshot(makeSnapshot({ version: 3 }))
 
-    expect(readPersistedSession()).toBeUndefined()
+    expect(readResumableDeckIds()).toBeUndefined()
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
   test.each([
-    ['session_id', { session_id: undefined }],
-    ['deck_ids', { deck_ids: undefined }],
-    ['queue', { queue: undefined }],
-    ['entries', { entries: undefined }],
-    ['sides', { sides: undefined }],
-    ['sides as a map', { sides: [] }],
-    ['closed as a boolean', { closed: 'no' }],
-    ['completed as a boolean', { completed: 'studying' }]
-  ])('rejects a snapshot without %s', (_field, overrides) => {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(makeSnapshot(overrides)))
+    ['missing', undefined],
+    ['not a list', 1],
+    ['not ids', ['1']]
+  ])('clears a snapshot whose deck ids are %s', (_name, deck_ids) => {
+    writeStoredSnapshot(makeSnapshot({ deck_ids }))
 
-    expect(readPersistedSession()).toBeUndefined()
+    expect(readResumableDeckIds()).toBeUndefined()
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
-  })
-
-  test('accepts a valid current-shape snapshot with completed: true', async () => {
-    usePersistedSession().value = makeSnapshot({ completed: true })
-    await nextTick()
-
-    expect(readPersistedSession()).toEqual(makeSnapshot({ completed: true }))
   })
 })
 
 describe('clearPersistedSession', () => {
-  test('removes the sessionStorage key entirely, not just resets to a JSON "undefined" string', async () => {
-    usePersistedSession().value = makeSnapshot()
-    await nextTick()
+  test('removes the sessionStorage key entirely, not just resets to a JSON "undefined" string', () => {
+    writeStoredSnapshot(makeSnapshot())
     expect(sessionStorage.getItem(STORAGE_KEY)).not.toBeNull()
 
     clearPersistedSession()

@@ -12,21 +12,6 @@ type CardSidesDeps = {
   activeCard: () => Card | undefined
 }
 
-export function rollSides(
-  cards: readonly Card[],
-  startingSideFor: StartingSideFor,
-  roll: () => number
-): RolledSides {
-  const rolled: Record<number, FaceSide> = {}
-
-  for (const card of cards) {
-    if (startingSideFor(card.deck_id) === 'random')
-      rolled[card.id] = roll() < 0.5 ? 'front' : 'back'
-  }
-
-  return rolled
-}
-
 export function useCardSides({ startingSideFor, rolledSides, activeCard }: CardSidesDeps) {
   const _flip = shallowRef<Flip | null>(null)
 

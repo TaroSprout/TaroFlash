@@ -1,0 +1,548 @@
+import { describe, test, expect } from 'vite-plus/test'
+import { Rating } from 'ts-fsrs'
+import { snapshotOf } from '@/views/study-session/session-snapshot'
+import { SUMMARY_HOLD_MS, UNOPENED, reduce } from '@/views/study-session/study-session'
+
+const AT = new Date('2026-03-01T12:00:00Z')
+
+const SESSION = { session_id: 's1', deck_ids: [1], sides: {} }
+
+function card(id, overrides = {}) {
+  return { id, deck_id: 1, front_text: `front ${id}`, review: { difficulty: id }, ...overrides }
+}
+
+function live(queue, cards = queue.map((id) => card(id)), phase = 'studying') {
+  const record = { ...SESSION, queue, phase, entries: [], answers: [], closed: false }
+  const content = new Map(cards.map((c) => [c.id, c]))
+
+  return { status: 'live', record, cards: content, decks: DECKS }
+}
+
+const DECKS = [{ id: 1 }]
+
+function entry(card_id, save = 'saved') {
+  return { card_id, result: { card_id, passed: true }, review: {}, prior: {}, save }
+}
+
+function snapshot(overrides = {}) {
+  return {
+    version: 2,
+    session_id: 'restored',
+    deck_ids: [1],
+    queue: [1, 2],
+    entries: [entry(1)],
+    sides: {},
+    closed: false,
+    completed: false,
+    ...overrides
+  }
+}
+
+function opened(stored, deck_ids = [1]) {
+  return reduce(UNOPENED, { type: 'opened', deck_ids, stored })
+}
+
+function bootstrapped(state, cards = [card(1), card(2)], overrides = {}) {
+  const draft = { session_id: 'fresh', cards, sides: {} }
+
+  return reduce(state, {
+    type: 'bootstrap-loaded',
+    attempt: state.attempt,
+    decks: DECKS,
+    draft,
+    at: AT,
+    ...overrides
+  })
+}
+
+function restored(state, cards = [card(1), card(2)], rolls = [0]) {
+  return reduce(state, { type: 'restore-loaded', attempt: state.attempt, cards, rolls, at: AT })
+}
+
+function fetchBootstrapOf(state) {
+  return { kind: 'fetch-bootstrap', attempt: state.attempt, deck_ids: state.deck_ids }
+}
+
+function scheduledFor(card_id) {
+  const result = { card_id, deck_id: 1, passed: true, rating: Rating.Good }
+
+  return { result, review: { difficulty: 9 }, prior: {}, log: {} }
+}
+
+function persistOf(state) {
+  return { kind: 'persist', snapshot: snapshotOf(state.record) }
+}
+
+function ended(state) {
+  return [
+    { kind: 'flush', deck_ids: state.record.deck_ids },
+    { kind: 'close', session_id: state.record.session_id },
+    persistOf(state)
+  ]
+}
+
+describe('started', () => {
+  test('lifts the start onto the session, keeping its cards', () => {
+    const before = live([1], undefined, 'cover')
+
+    const { state, effects } = reduce(before, { type: 'started' })
+
+    expect(state.record.phase).toBe('studying')
+    expect(state.cards).toBe(before.cards)
+    expect(effects).toEqual([persistOf(state)])
+  })
+
+  test('a start that leaves the record alone leaves the session alone', () => {
+    const before = live([1])
+
+    const { state } = reduce(before, { type: 'started' })
+
+    expect(state).toBe(before)
+  })
+
+  test('a start before the session is live changes nothing', () => {
+    const loading = opened(undefined).state
+
+    const { state, effects } = reduce(loading, { type: 'started' })
+
+    expect(state).toBe(loading)
+    expect(effects).toEqual([])
+  })
+})
+
+describe('graded', () => {
+  test('records the scheduled grade as a pending save', () => {
+    const before = live([1, 2])
+
+    const { state, effects } = reduce(before, { type: 'graded', scheduled: scheduledFor(1) })
+
+    expect(state.record.entries).toEqual([expect.objectContaining({ card_id: 1, save: 'pending' })])
+    expect(effects.map((effect) => effect.kind)).toContain('save')
+    expect(effects.at(-1)).toEqual(persistOf(state))
+  })
+})
+
+describe('stopped', () => {
+  test('with nothing in flight lands on the summary with its flush and close', () => {
+    const { state, effects } = reduce(live([1, 2]), { type: 'stopped' })
+
+    expect(state.record.phase).toBe('summary')
+    expect(effects).toEqual(ended(state))
+  })
+})
+
+describe('card-edited', () => {
+  test('patches the edited card and leaves the record alone', () => {
+    const before = live([1, 2])
+
+    const { state, effects } = reduce(before, {
+      type: 'card-edited',
+      card_id: 1,
+      values: { front_text: 'Edited' }
+    })
+
+    expect(state.cards.get(1).front_text).toBe('Edited')
+    expect(state.cards.get(2)).toBe(before.cards.get(2))
+    expect(state.record).toBe(before.record)
+    expect(effects).toEqual([])
+  })
+
+  test('never mutates the previous cards', () => {
+    const before = live([1])
+
+    reduce(before, { type: 'card-edited', card_id: 1, values: { front_text: 'Edited' } })
+
+    expect(before.cards.get(1).front_text).toBe('front 1')
+  })
+
+  test('an edit to a card outside the session changes nothing', () => {
+    const before = live([1])
+
+    const { state } = reduce(before, {
+      type: 'card-edited',
+      card_id: 9,
+      values: { front_text: 'Edited' }
+    })
+
+    expect(state).toBe(before)
+  })
+})
+
+describe('card-removed', () => {
+  test('drops the card from the queue, serving the next one', () => {
+    const before = live([1, 2])
+
+    const { state, effects } = reduce(before, { type: 'card-removed', card_id: 1 })
+
+    expect(state.record.queue).toEqual([2])
+    expect(state.cards).toBe(before.cards)
+    expect(effects).toEqual([persistOf(state)])
+  })
+
+  test('removing the last card ends the session with its flush and close', () => {
+    const before = live([1])
+
+    const { state, effects } = reduce(before, { type: 'card-removed', card_id: 1 })
+
+    expect(state.record.phase).toBe('summary')
+    expect(effects).toEqual(ended(state))
+  })
+
+  test('removing a card outside the queue changes nothing', () => {
+    const before = live([1])
+
+    const { state } = reduce(before, { type: 'card-removed', card_id: 9 })
+
+    expect(state).toBe(before)
+  })
+})
+
+describe('opened', () => {
+  test('starts loading the deck set with nothing to resume', () => {
+    const { state, effects } = opened(undefined, [1, 2])
+
+    expect(state).toEqual({ status: 'loading', deck_ids: [1, 2], attempt: 1, decks: [] })
+    expect(effects).toEqual([fetchBootstrapOf(state)])
+  })
+
+  test('holds a snapshot of the same decks, in any order, to resume', () => {
+    const stored = snapshot({ deck_ids: [2, 1] })
+
+    const { state, effects } = opened(stored, [1, 2])
+
+    expect(state.pending_restore).toEqual(stored)
+    expect(effects).toEqual([fetchBootstrapOf(state)])
+  })
+
+  test('clears a snapshot that belongs to other decks', () => {
+    const { state, effects } = opened(snapshot({ deck_ids: [1, 2] }), [1, 3])
+
+    expect(state.pending_restore).toBeUndefined()
+    expect(effects).toEqual([{ kind: 'clear-snapshot' }, fetchBootstrapOf(state)])
+  })
+
+  test('clears a snapshot with a malformed entry', () => {
+    const { state, effects } = opened(snapshot({ entries: [{ card_id: 1 }] }))
+
+    expect(state.pending_restore).toBeUndefined()
+    expect(effects).toEqual([{ kind: 'clear-snapshot' }, fetchBootstrapOf(state)])
+  })
+
+  test('releases, clears the snapshot, and exits with no decks to study', () => {
+    const { state, effects } = opened(undefined, [])
+
+    expect(state).toEqual({ status: 'released' })
+    expect(effects).toEqual([{ kind: 'clear-snapshot' }, { kind: 'exit' }])
+  })
+
+  test('opens only once', () => {
+    const first = opened(undefined).state
+
+    const { state } = reduce(first, { type: 'opened', deck_ids: [9], stored: undefined })
+
+    expect(state).toBe(first)
+  })
+})
+
+describe('bootstrap-loaded', () => {
+  test('seeds a fresh session from the draft, keeping the decks', () => {
+    const { state, effects } = bootstrapped(opened(undefined).state, [card(2), card(1)])
+
+    expect(state.status).toBe('live')
+    expect(state.decks).toBe(DECKS)
+    expect(state.record).toMatchObject({ session_id: 'fresh', deck_ids: [1], queue: [2, 1] })
+    expect(state.record.phase).toBe('cover')
+    expect([...state.cards.keys()]).toEqual([2, 1])
+    expect(effects).toEqual([persistOf(state)])
+  })
+
+  test('gives a never-reviewed card an empty review dated at the load', () => {
+    const { state } = bootstrapped(opened(undefined).state, [card(1, { review: null })])
+
+    expect(state.cards.get(1).review.due).toEqual(AT)
+  })
+
+  test('seeds the starting sides the draft rolled', () => {
+    const draft = { session_id: 'fresh', cards: [card(1)], sides: { 1: 'back' } }
+
+    const { state } = bootstrapped(opened(undefined).state, undefined, { draft })
+
+    expect(state.record.sides).toEqual({ 1: 'back' })
+  })
+
+  test('an empty seed lands on the summary with its flush and close', () => {
+    const { state, effects } = bootstrapped(opened(undefined).state, [])
+
+    expect(state.record.phase).toBe('summary')
+    expect(effects).toEqual(ended(state))
+  })
+
+  test('fetches the snapshot queue instead of seeding when resuming', () => {
+    const { state, effects } = bootstrapped(opened(snapshot()).state)
+
+    expect(state.status).toBe('loading')
+    expect(state.decks).toBe(DECKS)
+    expect(state.pending_restore.session_id).toBe('restored')
+    expect(effects).toEqual([{ kind: 'fetch-cards', attempt: 1, card_ids: [1, 2], roll_count: 1 }])
+  })
+
+  test('restores at once when the snapshot queue is empty', () => {
+    const stored = snapshot({ queue: [], entries: [], completed: true })
+
+    const { state, effects } = bootstrapped(opened(stored).state)
+
+    expect(state.status).toBe('live')
+    expect(state.record.session_id).toBe('restored')
+    expect(state.record.phase).toBe('summary')
+    expect(effects).toEqual(ended(state))
+  })
+
+  test('drops a result from a stale attempt', () => {
+    const loading = opened(undefined).state
+
+    const { state } = bootstrapped(loading, undefined, { attempt: 0 })
+
+    expect(state).toBe(loading)
+  })
+})
+
+describe('restore-loaded', () => {
+  test('restores the snapshot over the fetched cards and starts it', () => {
+    const resuming = bootstrapped(opened(snapshot()).state).state
+
+    const { state, effects } = restored(resuming)
+
+    expect(state.status).toBe('live')
+    expect(state.decks).toBe(DECKS)
+    expect(state.record).toMatchObject({ session_id: 'restored', queue: [1, 2], phase: 'studying' })
+    expect(state.record.entries).toMatchObject([{ card_id: 1, save: 'saved' }])
+    expect([...state.cards.keys()]).toEqual([1, 2])
+    expect(effects).toEqual([persistOf(state)])
+  })
+
+  test('re-serves a card whose save never confirmed at the rolled slot', () => {
+    const stored = snapshot({ queue: [1, 2, 3], entries: [entry(1, 'pending')] })
+    const resuming = bootstrapped(opened(stored).state).state
+
+    const { state } = restored(resuming, [card(1), card(2), card(3)], [0.99])
+
+    expect(state.record.queue).toEqual([2, 3, 1])
+    expect(state.record.entries).toMatchObject([{ card_id: 1, save: 'failed' }])
+  })
+
+  test('stays on the summary of a completed session, flushing and closing it', () => {
+    const stored = snapshot({ entries: [entry(1), entry(2)], completed: true })
+    const resuming = bootstrapped(opened(stored).state).state
+
+    const { state, effects } = restored(resuming)
+
+    expect(state.record.phase).toBe('summary')
+    expect(effects.slice(-3)).toEqual(ended(state))
+  })
+
+  test('drops a result from a stale attempt', () => {
+    const resuming = bootstrapped(opened(snapshot()).state).state
+
+    const { state } = reduce(resuming, {
+      type: 'restore-loaded',
+      attempt: resuming.attempt + 1,
+      cards: [],
+      rolls: [],
+      at: AT
+    })
+
+    expect(state).toBe(resuming)
+  })
+})
+
+describe('load-failed and retried', () => {
+  test('a failed load stops loading and asks to notify', () => {
+    const loading = opened(undefined).state
+
+    const { state, effects } = reduce(loading, { type: 'load-failed', attempt: 1 })
+
+    expect(state.status).toBe('load-failed')
+    expect(effects).toEqual([{ kind: 'notify-load-failed' }])
+  })
+
+  test('a retry loads again under a new attempt, keeping the snapshot to resume', () => {
+    const failed = reduce(opened(snapshot()).state, { type: 'load-failed', attempt: 1 }).state
+
+    const { state, effects } = reduce(failed, { type: 'retried' })
+
+    expect(state.status).toBe('loading')
+    expect(state.attempt).toBe(2)
+    expect(state.pending_restore.session_id).toBe('restored')
+    expect(effects).toEqual([fetchBootstrapOf(state)])
+  })
+
+  test('a result from the failed attempt is dropped after a retry', () => {
+    const failed = reduce(opened(undefined).state, { type: 'load-failed', attempt: 1 }).state
+    const retrying = reduce(failed, { type: 'retried' }).state
+
+    const { state } = bootstrapped(retrying, undefined, { attempt: 1 })
+
+    expect(state).toBe(retrying)
+  })
+
+  test('a retry outside a failed load changes nothing', () => {
+    const before = live([1])
+
+    const { state } = reduce(before, { type: 'retried' })
+
+    expect(state).toBe(before)
+  })
+})
+
+describe('released', () => {
+  test('absorbs every event', () => {
+    const released = opened(undefined, []).state
+
+    const { state, effects } = reduce(released, { type: 'card-removed', card_id: 1 })
+
+    expect(state).toBe(released)
+    expect(effects).toEqual([])
+  })
+})
+
+describe('persist', () => {
+  test('a step that leaves the record alone persists nothing', () => {
+    const { effects } = reduce(live([1]), { type: 'started' })
+
+    expect(effects).toEqual([])
+  })
+
+  test('an edit that leaves the record alone persists nothing', () => {
+    const { effects } = reduce(live([1]), {
+      type: 'card-edited',
+      card_id: 1,
+      values: { front_text: 'Edited' }
+    })
+
+    expect(effects).toEqual([])
+  })
+
+  test('persists the record a transition lands on, after its other effects', () => {
+    const before = live([1])
+
+    const { state, effects } = reduce(before, { type: 'card-removed', card_id: 1 })
+
+    expect(effects.at(-1)).toEqual({ kind: 'persist', snapshot: snapshotOf(state.record) })
+  })
+})
+
+describe('hold', () => {
+  test('a stop with a save in flight holds the ending for the summary hold', () => {
+    const before = live([1, 2])
+    const pending = { ...before, record: { ...before.record, entries: [entry(1, 'pending')] } }
+
+    const { state, effects } = reduce(pending, { type: 'stopped' })
+
+    expect(state.record.phase).toBe('ending')
+    expect(effects).toEqual([{ kind: 'hold', ms: SUMMARY_HOLD_MS }, persistOf(state)])
+  })
+})
+
+describe('save-settled', () => {
+  function pendingLive() {
+    const before = live([1, 2])
+
+    return { ...before, record: { ...before.record, entries: [entry(1, 'pending')] } }
+  }
+
+  test('a saved outcome confirms the pending entry', () => {
+    const { state, effects } = reduce(pendingLive(), {
+      type: 'save-settled',
+      card_id: 1,
+      outcome: 'saved',
+      roll: 0
+    })
+
+    expect(state.record.entries[0].save).toBe('saved')
+    expect(effects).toEqual([persistOf(state)])
+  })
+
+  test('a failed outcome fails the entry and notifies', () => {
+    const { state, effects } = reduce(pendingLive(), {
+      type: 'save-settled',
+      card_id: 1,
+      outcome: 'failed',
+      roll: 0
+    })
+
+    expect(state.record.entries[0].save).toBe('failed')
+    expect(effects[0]).toEqual({ kind: 'notify-save-failed', card_id: 1 })
+  })
+
+  test('an outcome for an entry no longer pending changes nothing', () => {
+    const before = live([1])
+
+    const { state } = reduce(before, {
+      type: 'save-settled',
+      card_id: 1,
+      outcome: 'failed',
+      roll: 0
+    })
+
+    expect(state).toBe(before)
+  })
+})
+
+describe('hold-expired', () => {
+  test('fails the saves still pending and lands on the summary', () => {
+    const before = live([1])
+    const ending = {
+      ...before,
+      record: { ...before.record, phase: 'ending', entries: [entry(1, 'pending')] }
+    }
+
+    const { state, effects } = reduce(ending, { type: 'hold-expired' })
+
+    expect(state.record.phase).toBe('summary')
+    expect(state.record.entries[0].save).toBe('failed')
+    expect(effects[0]).toEqual({ kind: 'notify-save-failed', card_id: 1 })
+  })
+
+  test('a hold that outlives the ending changes nothing', () => {
+    const before = live([1], undefined, 'summary')
+
+    const { state } = reduce(before, { type: 'hold-expired' })
+
+    expect(state).toBe(before)
+  })
+})
+
+describe('close-confirmed', () => {
+  test('marks the record closed', () => {
+    const { state, effects } = reduce(live([1], undefined, 'summary'), {
+      type: 'close-confirmed'
+    })
+
+    expect(state.record.closed).toBe(true)
+    expect(effects).toEqual([persistOf(state)])
+  })
+})
+
+describe('exited', () => {
+  test('releases a live session, clearing its snapshot, then exits', () => {
+    const { state, effects } = reduce(live([1]), { type: 'exited' })
+
+    expect(state).toEqual({ status: 'released' })
+    expect(effects).toEqual([{ kind: 'clear-snapshot' }, { kind: 'exit' }])
+  })
+
+  test('releases a session still loading', () => {
+    const { state } = reduce(opened(undefined).state, { type: 'exited' })
+
+    expect(state).toEqual({ status: 'released' })
+  })
+
+  test('a released session absorbs later results', () => {
+    const released = reduce(live([1]), { type: 'exited' }).state
+
+    const { state, effects } = reduce(released, { type: 'hold-expired' })
+
+    expect(state).toBe(released)
+    expect(effects).toEqual([])
+  })
+})

@@ -90,12 +90,7 @@ const CardStub = defineComponent({
 function mountStudyCardWithDeckContext(decks, card_data, extra_props = {}) {
   const Wrapper = defineComponent({
     setup() {
-      provideDeckResolution(
-        buildDeckResolution(
-          () => decks,
-          () => 'sequential'
-        )
-      )
+      provideDeckResolution(buildDeckResolution(() => decks))
     },
     render() {
       return h(StudyCard, { card: card_data, side: 'front', ...extra_props })

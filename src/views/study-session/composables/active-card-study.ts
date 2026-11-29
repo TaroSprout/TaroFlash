@@ -3,65 +3,55 @@ import { createEmptyCard, type Grade, type RecordLog } from 'ts-fsrs'
 import { emitSfx } from '@/sfx/bus'
 import { useCardSides } from './card-sides'
 import { useRatingTimes } from './rating-times'
-import type { SessionRecordStore } from './session-record-store'
+import type { SessionDispatch, StudySessionView } from './use-study-session'
 import type { DeckResolution } from '../deck-resolution'
-import { start } from '../session-record'
 import { entryOf, studyCardOf } from '../session-progress'
-import { grade, scheduleGrade } from '../session-grading'
 
 type ActiveCardStudyDeps = {
-  store: Pick<
-    SessionRecordStore,
-    'record' | 'state' | 'is_ending' | 'active_id' | 'active_card' | 'dispatch'
+  view: Pick<
+    StudySessionView,
+    'record' | 'content' | 'state' | 'is_ending' | 'active_id' | 'active_card'
   >
-  content: () => ReadonlyMap<number, Card>
+  dispatch: SessionDispatch
   resolution: Pick<DeckResolution, 'schedulerFor' | 'startingSideFor'>
 }
 
-export function useActiveCardStudy({ store, content, resolution }: ActiveCardStudyDeps) {
+export function useActiveCardStudy({ view, dispatch, resolution }: ActiveCardStudyDeps) {
   const sides = useCardSides({
     startingSideFor: resolution.startingSideFor,
-    rolledSides: () => store.record.value?.sides ?? {},
-    activeCard: () => store.active_card.value
+    rolledSides: () => view.record.value?.sides ?? {},
+    activeCard: () => view.active_card.value
   })
 
-  const active_card_preview = useActiveCardPreview(store, content, resolution.schedulerFor)
+  const active_card_preview = useActiveCardPreview(view, resolution.schedulerFor)
   const rating_times = useRatingTimes(() => active_card_preview.value)
 
   const display_side = computed<CardSide>(() =>
-    store.state.value === 'studying' ? sides.current_card_side.value : 'cover'
+    view.state.value === 'studying' ? sides.current_card_side.value : 'cover'
   )
 
   function gradeActiveCard(rating: Grade) {
-    const card = store.active_card.value
-
-    if (!card) return
-
-    const scheduler = resolution.schedulerFor(card.deck_id)
-    const now = new Date()
-    const scheduled = scheduleGrade(card, scheduler, rating, now)
+    if (!view.active_card.value) return
 
     sides.reset()
-    store.dispatch((record) => grade(record, scheduled))
+    dispatch({ type: 'grade', rating })
   }
 
-  function startSession({ silent = false }: { silent?: boolean } = {}) {
-    if (!silent) emitSfx('session.intro')
+  function startSession() {
+    emitSfx('session.intro')
 
     sides.reset()
-    store.dispatch(start)
+    dispatch({ type: 'start' })
   }
 
   function flipCurrentCard() {
-    if (store.is_ending.value) return
+    if (view.is_ending.value) return
 
     sides.flip()
   }
 
   function canReview() {
-    return (
-      !!store.active_card.value?.id && store.state.value === 'studying' && !store.is_ending.value
-    )
+    return !!view.active_card.value?.id && view.state.value === 'studying' && !view.is_ending.value
   }
 
   return {
@@ -76,20 +66,19 @@ export function useActiveCardStudy({ store, content, resolution }: ActiveCardStu
 }
 
 function useActiveCardPreview(
-  store: ActiveCardStudyDeps['store'],
-  content: ActiveCardStudyDeps['content'],
+  view: ActiveCardStudyDeps['view'],
   schedulerFor: DeckResolution['schedulerFor']
 ) {
   const active_entry = computed(() => {
-    const record = store.record.value
-    const id = store.active_id.value
+    const record = view.record.value
+    const id = view.active_id.value
 
     return record && id !== null ? entryOf(record, id) : undefined
   })
 
   const active_card_preview = computed<RecordLog | undefined>(() => {
-    const id = store.active_id.value
-    const card = id === null ? undefined : content().get(id)
+    const id = view.active_id.value
+    const card = id === null ? undefined : view.content.value.get(id)
 
     if (!card) return undefined
 
