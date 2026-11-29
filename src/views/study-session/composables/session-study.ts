@@ -1,10 +1,13 @@
 import { inject, provide, shallowRef, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import type { Grade } from 'ts-fsrs'
 import type { useCardPreview } from './card-preview'
+import type { useCardHandoff } from './card-handoff'
 import type { RatingTimes } from './rating-times'
+import type { AwardAnnouncement } from '../award-announcement'
 import type { StudyCard } from '../session-progress'
 
 type CardPreview = ReturnType<typeof useCardPreview>
+type CardHandoff = ReturnType<typeof useCardHandoff>
 
 export type ActiveCardHandle = {
   fling: (grade: Grade) => void
@@ -20,10 +23,13 @@ export type SessionStudy = {
   is_cover: ComputedRef<boolean>
   startSession: (options?: { silent?: boolean }) => void
   flipCurrentCard: () => void
-} & Pick<
-  CardPreview,
-  'next_card_side' | 'preview_style' | 'onDragProgress' | 'onNextCardFlipped'
-> & {
+} & Pick<CardPreview, 'preview_style' | 'onDragProgress'> &
+  Pick<
+    CardHandoff,
+    'next_card_side' | 'preview_card' | 'handoff' | 'onNextCardFlipped' | 'settleFlip'
+  > & {
+    announcement: ComputedRef<AwardAnnouncement | null>
+    onAnnouncementDone: () => void
     loading: Ref<boolean>
     rating_times: ComputedRef<RatingTimes>
     saving: Ref<boolean>

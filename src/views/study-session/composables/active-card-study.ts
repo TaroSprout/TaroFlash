@@ -4,10 +4,13 @@ import { emitSfx } from '@/sfx/bus'
 import { useCardSides } from './card-sides'
 import { useRatingTimes } from './rating-times'
 import type { SessionRecordStore } from './session-record-store'
+import type { useCardHandoff } from './card-handoff'
 import type { DeckResolution } from '../deck-resolution'
 import { start } from '../session-record'
 import { entryOf, studyCardOf } from '../session-progress'
 import { grade, scheduleGrade } from '../session-grading'
+
+type CardHandoff = ReturnType<typeof useCardHandoff>
 
 type ActiveCardStudyDeps = {
   store: Pick<
@@ -16,10 +19,17 @@ type ActiveCardStudyDeps = {
   >
   content: () => ReadonlyMap<number, Card>
   resolution: Pick<DeckResolution, 'schedulerFor' | 'startingSideFor'>
-  awaitFlip: (side: 'front' | 'back') => Promise<void>
+  handoff: Pick<CardHandoff, 'awaitFlip' | 'startHandoff' | 'endHandoff'>
+  drained: () => Promise<void>
 }
 
-export function useActiveCardStudy({ store, content, resolution, awaitFlip }: ActiveCardStudyDeps) {
+export function useActiveCardStudy({
+  store,
+  content,
+  resolution,
+  handoff,
+  drained
+}: ActiveCardStudyDeps) {
   const sides = useCardSides({
     startingSideFor: resolution.startingSideFor,
     rolledSides: () => store.record.value?.sides ?? {},
@@ -36,20 +46,25 @@ export function useActiveCardStudy({ store, content, resolution, awaitFlip }: Ac
   async function onCardReviewed(rating: Grade) {
     if (!canReview()) return
 
-    await flipInNextCard()
-
-    if (!canReview()) return
+    const incoming = store.next_card.value
 
     reviewActiveCard(rating)
+
+    if (!incoming) return
+
+    handoff.startHandoff()
+    await drained()
+
+    return flipInIncoming(incoming.id)
   }
 
-  function flipInNextCard() {
-    const next = store.next_card.value
+  function flipInIncoming(incoming_id: number) {
+    const active = store.active_card.value
 
-    if (!next) return undefined
+    if (!canReview() || active?.id !== incoming_id) return handoff.endHandoff()
 
-    const side = sides.startingSideForCard(next)
-    return awaitFlip(side)
+    const side = sides.startingSideForCard(active)
+    return handoff.awaitFlip(side)
   }
 
   function reviewActiveCard(rating: Grade) {
