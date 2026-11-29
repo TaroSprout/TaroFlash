@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, toRef, watch } from 'vue'
+import { computed, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMemberDecksQuery } from '@/api/decks'
-import { useNoticeStore } from '@/stores/notice-store'
 import { useCan } from '@/composables/can'
+import { useQueryErrorNotice } from '@/composables/query-error-notice'
 import { useLocalRef } from '@/composables/storage'
 import { useDockMode } from '@/composables/dock-mode'
 import { editDecksMode } from './composables/edit-decks-mode'
@@ -25,10 +25,10 @@ const DECK_SORT_COMPARATORS: Record<SortOption, (a: Deck, b: Deck) => number> = 
 }
 
 const { t } = useI18n()
-const notice = useNoticeStore()
 const can = useCan()
 
 const { data: decks_data, error: decks_error } = useMemberDecksQuery()
+useQueryErrorNotice(decks_error, 'dashboard.decks-load-error')
 const sort_by = useLocalRef<SortOption>('dashboard-deck-sort', 'custom')
 const edit_decks_mode = editDecksMode()
 const dock_mode = useDockMode<'edit_decks'>({ edit_decks: edit_decks_mode }, () => 'dialog.close')
@@ -79,10 +79,6 @@ function dueDecks(all: Deck[]) {
 function onEnterEditDecks() {
   dock_mode.enter('edit_decks')
 }
-
-watch(decks_error, (err) => {
-  if (err) notice.error('dashboard.decks-load-error')
-})
 </script>
 
 <template>
