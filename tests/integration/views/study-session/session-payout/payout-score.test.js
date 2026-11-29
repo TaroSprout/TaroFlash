@@ -304,7 +304,14 @@ describe('payout-score', () => {
       const wrapper = mountScore({ stage: 'rest', has_awards: false })
 
       expect(heading(wrapper)).toBe('session-payout.score-heading:{"correct":5,"total":7}')
-      expect(wrapper.find('[data-testid="session-payout__legend"]').exists()).toBe(false)
+    })
+
+    test('the legend stays at rest inside the stats button, showing the final counts', () => {
+      const wrapper = mountScore({ stage: 'rest', has_awards: false })
+      const button = testidEl(wrapper, 'session-payout__stats-button')
+
+      expect(button.find('[data-testid="session-payout__legend"]').exists()).toBe(true)
+      expect(legendCount(wrapper, 'good')).toBe('4')
     })
 
     test('placing at rest puts the hero at the score pose and holds the dock beneath it', () => {
