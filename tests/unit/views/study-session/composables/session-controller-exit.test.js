@@ -197,7 +197,7 @@ describe('exiting the session', () => {
     const { controller } = makeController()
     capturedSessionCardsOptions.current.seed([makeCard({ id: 1 }), makeCard({ id: 2 })])
     controller.study.startSession()
-    await controller.study.onCardReviewed(Rating.Good)
+    await controller.stage.onCardReviewed(Rating.Good)
     await nextTick()
 
     controller.exit()
@@ -214,7 +214,7 @@ describe('exiting the session', () => {
     const { controller } = makeController()
     capturedSessionCardsOptions.current.seed([makeCard({ id: 1 }), makeCard({ id: 2 })])
     controller.study.startSession()
-    await controller.study.onCardReviewed(Rating.Good)
+    await controller.stage.onCardReviewed(Rating.Good)
     controller.navigator.dismiss()
     await nextTick()
 

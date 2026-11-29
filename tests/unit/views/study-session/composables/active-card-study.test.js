@@ -69,9 +69,6 @@ function makeStudy({ active = { id: 1, deck_id: 1 }, next, content = new Map() }
     schedulerFor: vi.fn((deck_id) => SCHEDULERS[deck_id] ?? SCHEDULERS[1]),
     startingSideFor: vi.fn((deck_id) => (deck_id === 2 ? 'back' : 'front'))
   }
-  const awaitFlip = vi.fn().mockResolvedValue(undefined)
-  const handoff = { awaitFlip, startHandoff: vi.fn(), endHandoff: vi.fn() }
-  const drained = vi.fn().mockResolvedValue(undefined)
 
   store.dispatch.mockImplementation(() => {
     store.active_card.value = store.next_card.value
@@ -81,12 +78,10 @@ function makeStudy({ active = { id: 1, deck_id: 1 }, next, content = new Map() }
   const study = useActiveCardStudy({
     store,
     content: () => content_map.value,
-    resolution,
-    handoff,
-    drained
+    resolution
   })
 
-  return { study, store, content_map, resolution, awaitFlip, handoff, drained }
+  return { study, store, content_map, resolution }
 }
 
 beforeEach(() => {
@@ -115,29 +110,40 @@ describe('card sides wiring', () => {
   })
 })
 
-describe('onCardReviewed', () => {
-  test('is a no-op when there is no active card id', async () => {
-    const { study } = makeStudy({ active: { id: undefined, deck_id: 1 } })
+describe('canReview', () => {
+  test('is true while studying an active card', () => {
+    const { study } = makeStudy()
 
-    await study.onCardReviewed(Rating.Good)
-
-    expect(mockScheduleGrade).not.toHaveBeenCalled()
+    expect(study.canReview()).toBe(true)
   })
 
-  test('is a no-op when the session is not studying', async () => {
+  test('is false when there is no active card id', () => {
+    const { study } = makeStudy({ active: { id: undefined, deck_id: 1 } })
+
+    expect(study.canReview()).toBe(false)
+  })
+
+  test('is false when the session is not studying', () => {
     const { study, store } = makeStudy()
     store.state.value = 'summary'
 
-    await study.onCardReviewed(Rating.Good)
-
-    expect(mockScheduleGrade).not.toHaveBeenCalled()
+    expect(study.canReview()).toBe(false)
   })
 
-  test('schedules the active card and dispatches the grade', async () => {
+  test('is false while the session is ending', () => {
+    const { study, store } = makeStudy()
+    store.is_ending.value = true
+
+    expect(study.canReview()).toBe(false)
+  })
+})
+
+describe('gradeActiveCard', () => {
+  test('schedules the active card and dispatches the grade', () => {
     const { study, store } = makeStudy()
     const graded = store.active_card.value
 
-    await study.onCardReviewed(Rating.Good)
+    study.gradeActiveCard(Rating.Good)
 
     expect(mockScheduleGrade).toHaveBeenCalledWith(
       graded,
@@ -148,99 +154,40 @@ describe('onCardReviewed', () => {
     expect(store.dispatch).toHaveBeenCalledOnce()
   })
 
-  test("schedules against the active card's own deck", async () => {
+  test("schedules against the active card's own deck", () => {
     const { study, resolution } = makeStudy({ active: { id: 1, deck_id: 2 } })
 
-    await study.onCardReviewed(Rating.Good)
+    study.gradeActiveCard(Rating.Good)
 
     expect(resolution.schedulerFor).toHaveBeenCalledWith(2)
     expect(mockScheduleGrade.mock.calls[0][1]).toBe(SCHEDULERS[2])
   })
 
-  test('grades first, then flips the incoming card to its own starting side', async () => {
-    const { study, store, awaitFlip } = makeStudy({ next: { id: 2, deck_id: 2 } })
-
-    await study.onCardReviewed(Rating.Good)
-
-    expect(awaitFlip).toHaveBeenCalledWith('back')
-    expect(store.dispatch.mock.invocationCallOrder[0]).toBeLessThan(
-      awaitFlip.mock.invocationCallOrder[0]
-    )
-  })
-
-  test('hands the preview off to the incoming card once graded', async () => {
-    const { study, store, handoff } = makeStudy({ next: { id: 2, deck_id: 1 } })
-
-    await study.onCardReviewed(Rating.Good)
-
-    expect(handoff.startHandoff).toHaveBeenCalledOnce()
-    expect(store.dispatch.mock.invocationCallOrder[0]).toBeLessThan(
-      handoff.startHandoff.mock.invocationCallOrder[0]
-    )
-  })
-
-  test('holds the flip until the award announcements drain', async () => {
-    const { study, awaitFlip, drained } = makeStudy({ next: { id: 2, deck_id: 1 } })
-    let drain
-    drained.mockReturnValueOnce(new Promise((resolve) => (drain = resolve)))
-
-    const reviewed = study.onCardReviewed(Rating.Good)
-    await Promise.resolve()
-
-    expect(awaitFlip).not.toHaveBeenCalled()
-
-    drain()
-    await reviewed
-
-    expect(awaitFlip).toHaveBeenCalledOnce()
-  })
-
-  test('skips the handoff, the drain, and the flip when there is no next card', async () => {
-    const { study, awaitFlip, handoff, drained } = makeStudy()
-
-    await study.onCardReviewed(Rating.Good)
-
-    expect(mockScheduleGrade).toHaveBeenCalledOnce()
-    expect(handoff.startHandoff).not.toHaveBeenCalled()
-    expect(drained).not.toHaveBeenCalled()
-    expect(awaitFlip).not.toHaveBeenCalled()
-  })
-
-  test('reviews nothing while the session is ending', async () => {
+  test('resets the sides before dispatching the grade', () => {
     const { study, store } = makeStudy()
-    store.is_ending.value = true
 
-    await study.onCardReviewed(Rating.Good)
+    study.gradeActiveCard(Rating.Good)
+
+    expect(mockResetSides.mock.invocationCallOrder[0]).toBeLessThan(
+      store.dispatch.mock.invocationCallOrder[0]
+    )
+  })
+
+  test('is a no-op when there is no active card', () => {
+    const { study, store } = makeStudy({ active: null })
+
+    study.gradeActiveCard(Rating.Good)
 
     expect(mockScheduleGrade).not.toHaveBeenCalled()
+    expect(store.dispatch).not.toHaveBeenCalled()
   })
+})
 
-  test('ends the handoff without a flip when the session stops during the announcements', async () => {
-    const { study, store, awaitFlip, handoff, drained } = makeStudy({
-      next: { id: 2, deck_id: 1 }
-    })
-    drained.mockImplementationOnce(async () => {
-      store.state.value = 'summary'
-    })
+describe('startingSideForCard', () => {
+  test("resolves a card's starting side through the card sides", () => {
+    const { study } = makeStudy()
 
-    await study.onCardReviewed(Rating.Good)
-
-    expect(awaitFlip).not.toHaveBeenCalled()
-    expect(handoff.endHandoff).toHaveBeenCalledOnce()
-  })
-
-  test('ends the handoff without a flip when the incoming card is no longer active', async () => {
-    const { study, store, awaitFlip, handoff, drained } = makeStudy({
-      next: { id: 2, deck_id: 1 }
-    })
-    drained.mockImplementationOnce(async () => {
-      store.active_card.value = { id: 3, deck_id: 1 }
-    })
-
-    await study.onCardReviewed(Rating.Good)
-
-    expect(awaitFlip).not.toHaveBeenCalled()
-    expect(handoff.endHandoff).toHaveBeenCalledOnce()
+    expect(study.startingSideForCard({ id: 2, deck_id: 2 })).toBe('back')
   })
 })
 

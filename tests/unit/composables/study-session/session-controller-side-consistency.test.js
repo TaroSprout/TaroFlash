@@ -201,7 +201,7 @@ describe('onCardReviewed — preview flip side agrees with the side the next car
     capturedSessionCardsOptions.current.seed([c1, c2])
     controller.study.startSession()
 
-    await controller.study.onCardReviewed(Rating.Good)
+    await controller.stage.onCardReviewed(Rating.Good)
 
     expect(mockAwaitFlip).toHaveBeenCalledTimes(1)
     const [side_passed_to_flip] = mockAwaitFlip.mock.calls[0]
@@ -219,7 +219,7 @@ describe('onCardReviewed — preview flip side agrees with the side the next car
     capturedSessionCardsOptions.current.seed([c1, c2])
     controller.study.startSession()
 
-    await controller.study.onCardReviewed(Rating.Good)
+    await controller.stage.onCardReviewed(Rating.Good)
 
     const [side_passed_to_flip] = mockAwaitFlip.mock.calls[0]
     expect(side_passed_to_flip).toBe('back')
@@ -245,7 +245,7 @@ describe('multi-deck merged session — each card resolves from its OWN deck', (
 
     expect(controller.study.display_side.value).toBe('front')
 
-    await controller.study.onCardReviewed(Rating.Good)
+    await controller.stage.onCardReviewed(Rating.Good)
 
     expect(controller.study.active_card.value?.id).toBe(c2.id)
     expect(controller.study.display_side.value).toBe('back')
@@ -270,7 +270,7 @@ describe('random-deck sides across a refresh', () => {
 
     expect(controller.study.display_side.value).toBe('back')
 
-    await controller.study.onCardReviewed(Rating.Good)
+    await controller.stage.onCardReviewed(Rating.Good)
 
     expect(mockAwaitFlip).toHaveBeenCalledExactlyOnceWith('back')
     expect(controller.study.active_card.value?.id).toBe(c2.id)
