@@ -1,12 +1,12 @@
 import {
   computed,
-  inject,
   provide,
   shallowRef,
   toValue,
   type InjectionKey,
   type MaybeRefOrGetter
 } from 'vue'
+import { injectRequired } from '@/composables/inject-required'
 import {
   PAYOUT_VIEW,
   backFrom,
@@ -119,9 +119,5 @@ export function provideSessionNavigator(navigator: SessionNavigator) {
 }
 
 export function useInjectedSessionNavigator(): SessionNavigator {
-  const navigator = inject(SessionNavigatorKey)
-
-  if (!navigator) throw new Error('No SessionNavigator provided above this component')
-
-  return navigator
+  return injectRequired(SessionNavigatorKey, 'No SessionNavigator provided above this component')
 }

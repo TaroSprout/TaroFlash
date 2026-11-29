@@ -5,6 +5,7 @@ import SimpleRatingButtons from './simple.vue'
 import AdvancedRatingButtons from './advanced.vue'
 import { useInjectedSessionPrefs } from '@/views/study-session/composables/session-prefs'
 import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
+import { useInjectedCardStage } from '@/views/study-session/composables/card-stage'
 
 const emit = defineEmits<{
   (e: 'started'): void
@@ -13,7 +14,8 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const { show_all_ratings, show_rating_buttons } = useInjectedSessionPrefs()
-const { display_side, loading, flingActiveCard } = useInjectedSessionStudy()
+const { display_side, loading } = useInjectedSessionStudy()
+const { flingActiveCard } = useInjectedCardStage()
 </script>
 
 <template>

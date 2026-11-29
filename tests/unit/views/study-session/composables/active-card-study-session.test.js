@@ -53,13 +53,7 @@ function makeSession(cards) {
   const study = useActiveCardStudy({
     store,
     content: () => content,
-    resolution: { schedulerFor: () => SCHEDULER, startingSideFor: () => 'front' },
-    handoff: {
-      awaitFlip: vi.fn().mockResolvedValue(undefined),
-      startHandoff: vi.fn(),
-      endHandoff: vi.fn()
-    },
-    drained: vi.fn().mockResolvedValue(undefined)
+    resolution: { schedulerFor: () => SCHEDULER, startingSideFor: () => 'front' }
   })
 
   return { store, study }
@@ -108,7 +102,7 @@ describe('rating preview after a refresh re-serves a failed save', () => {
 
     const previewed = captured.preview()[Rating.Good].card.due.getTime()
 
-    await study.onCardReviewed(Rating.Good)
+    study.gradeActiveCard(Rating.Good)
 
     const graded = store.record.value.entries.find((entry) => entry.card_id === 1)
 
@@ -128,9 +122,9 @@ describe('a re-served card opens on its starting side', () => {
     study.flipCurrentCard()
     expect(study.display_side.value).toBe('back')
 
-    await study.onCardReviewed(Rating.Good)
+    study.gradeActiveCard(Rating.Good)
     await flushPromises()
-    await study.onCardReviewed(Rating.Good)
+    study.gradeActiveCard(Rating.Good)
 
     expect(store.active_card.value?.id).toBe(1)
     expect(study.display_side.value).toBe('front')

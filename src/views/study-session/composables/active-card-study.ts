@@ -4,32 +4,21 @@ import { emitSfx } from '@/sfx/bus'
 import { useCardSides } from './card-sides'
 import { useRatingTimes } from './rating-times'
 import type { SessionRecordStore } from './session-record-store'
-import type { useCardHandoff } from './card-handoff'
 import type { DeckResolution } from '../deck-resolution'
 import { start } from '../session-record'
 import { entryOf, studyCardOf } from '../session-progress'
 import { grade, scheduleGrade } from '../session-grading'
 
-type CardHandoff = ReturnType<typeof useCardHandoff>
-
 type ActiveCardStudyDeps = {
   store: Pick<
     SessionRecordStore,
-    'record' | 'state' | 'is_ending' | 'active_id' | 'active_card' | 'next_card' | 'dispatch'
+    'record' | 'state' | 'is_ending' | 'active_id' | 'active_card' | 'dispatch'
   >
   content: () => ReadonlyMap<number, Card>
   resolution: Pick<DeckResolution, 'schedulerFor' | 'startingSideFor'>
-  handoff: Pick<CardHandoff, 'awaitFlip' | 'startHandoff' | 'endHandoff'>
-  drained: () => Promise<void>
 }
 
-export function useActiveCardStudy({
-  store,
-  content,
-  resolution,
-  handoff,
-  drained
-}: ActiveCardStudyDeps) {
+export function useActiveCardStudy({ store, content, resolution }: ActiveCardStudyDeps) {
   const sides = useCardSides({
     startingSideFor: resolution.startingSideFor,
     rolledSides: () => store.record.value?.sides ?? {},
@@ -43,31 +32,7 @@ export function useActiveCardStudy({
     store.state.value === 'studying' ? sides.current_card_side.value : 'cover'
   )
 
-  async function onCardReviewed(rating: Grade) {
-    if (!canReview()) return
-
-    const incoming = store.next_card.value
-
-    reviewActiveCard(rating)
-
-    if (!incoming) return
-
-    handoff.startHandoff()
-    await drained()
-
-    return flipInIncoming(incoming.id)
-  }
-
-  function flipInIncoming(incoming_id: number) {
-    const active = store.active_card.value
-
-    if (!canReview() || active?.id !== incoming_id) return handoff.endHandoff()
-
-    const side = sides.startingSideForCard(active)
-    return handoff.awaitFlip(side)
-  }
-
-  function reviewActiveCard(rating: Grade) {
+  function gradeActiveCard(rating: Grade) {
     const card = store.active_card.value
 
     if (!card) return
@@ -99,7 +64,15 @@ export function useActiveCardStudy({
     )
   }
 
-  return { display_side, rating_times, onCardReviewed, startSession, flipCurrentCard }
+  return {
+    display_side,
+    rating_times,
+    canReview,
+    gradeActiveCard,
+    startingSideForCard: sides.startingSideForCard,
+    startSession,
+    flipCurrentCard
+  }
 }
 
 function useActiveCardPreview(

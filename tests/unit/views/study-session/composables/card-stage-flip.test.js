@@ -1,11 +1,12 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { computed } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { FSRS, Rating, generatorParameters } from 'ts-fsrs'
 import { withSetup } from '@tests/helpers/mount-composable'
 import { useSessionRecordStore } from '@/views/study-session/composables/session-record-store'
 import { useSessionEffects } from '@/views/study-session/composables/session-effects'
 import { useActiveCardStudy } from '@/views/study-session/composables/active-card-study'
-import { useCardHandoff } from '@/views/study-session/composables/card-handoff'
+import { useCardStage } from '@/views/study-session/composables/card-stage'
 import { drop, seed } from '@/views/study-session/session-record'
 
 const { saveMock } = vi.hoisted(() => ({ saveMock: vi.fn() }))
@@ -49,16 +50,23 @@ function makeSession(ids) {
       award: vi.fn(),
       announce: vi.fn()
     })
-    const preview = useCardHandoff({ next_card: store.next_card, active_card: store.active_card })
     const study = useActiveCardStudy({
       store,
       content: () => content,
-      resolution: { schedulerFor: () => SCHEDULER, startingSideFor: () => 'front' },
-      handoff: preview,
-      drained: () => Promise.resolve()
+      resolution: { schedulerFor: () => SCHEDULER, startingSideFor: () => 'front' }
+    })
+    const stage = useCardStage({
+      active_card: store.active_card,
+      next_card: store.next_card,
+      study,
+      announcer: {
+        current: computed(() => null),
+        settle: vi.fn(),
+        drained: () => Promise.resolve()
+      }
     })
 
-    return { store, preview, study }
+    return { store, study, stage }
   })
   unmount = teardown
 
@@ -77,17 +85,17 @@ function deferredSave() {
   return { pending, settle }
 }
 
-async function rateThroughFlip({ study, preview }) {
-  const reviewing = study.onCardReviewed(Rating.Good)
+async function rateThroughFlip({ stage }) {
+  const reviewing = stage.onCardReviewed(Rating.Good)
   await flushPromises()
-  preview.onNextCardFlipped()
+  stage.onNextCardFlipped()
   await reviewing
 }
 
-function rateWithoutFlip({ study }) {
+function rateWithoutFlip({ stage }) {
   const tracker = { settled: false }
 
-  study.onCardReviewed(Rating.Good).then(() => {
+  stage.onCardReviewed(Rating.Good).then(() => {
     tracker.settled = true
   })
 
@@ -127,7 +135,7 @@ describe('the next card changes while its intro flip is pending', () => {
     expect(session.store.next_card.value?.id).toBe(1)
     expect(reviewing.settled).toBe(false)
 
-    session.preview.onNextCardFlipped()
+    session.stage.onNextCardFlipped()
     await flushPromises()
 
     expect(reviewing.settled).toBe(true)

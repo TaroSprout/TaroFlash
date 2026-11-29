@@ -1,12 +1,12 @@
 import {
   computed,
-  inject,
   provide,
   toValue,
   type ComputedRef,
   type InjectionKey,
   type MaybeRefOrGetter
 } from 'vue'
+import { injectRequired } from '@/composables/inject-required'
 import { FSRS, generatorParameters, type Steps } from 'ts-fsrs'
 import { DEFAULT_LEECH_THRESHOLD, FSRS_MAX_INTERVAL } from '@/utils/review-pacing/defaults'
 
@@ -181,9 +181,5 @@ export function provideDeckResolution(resolution: DeckResolution) {
 }
 
 export function useDeckResolution(): DeckResolution {
-  const resolution = inject(DeckResolutionKey)
-
-  if (!resolution) throw new Error('No DeckResolution provided above this component')
-
-  return resolution
+  return injectRequired(DeckResolutionKey, 'No DeckResolution provided above this component')
 }

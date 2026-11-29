@@ -80,6 +80,14 @@ vi.mock('@/views/study-session/composables/session-study', () => ({
     rating_times,
     display_side,
     next_card,
+    startSession: mockStartSession,
+    flipCurrentCard: mockFlipCurrentCard,
+    onEditUpdate: mockOnEditUpdate
+  })
+}))
+
+vi.mock('@/views/study-session/composables/card-stage', () => ({
+  useInjectedCardStage: () => ({
     preview_card,
     handoff,
     announcement,
@@ -87,12 +95,9 @@ vi.mock('@/views/study-session/composables/session-study', () => ({
     preview_style,
     onAnnouncementDone: mockOnAnnouncementDone,
     settleFlip: mockSettleFlip,
-    startSession: mockStartSession,
-    flipCurrentCard: mockFlipCurrentCard,
     onCardReviewed: mockOnCardReviewed,
     onDragProgress: mockOnDragProgress,
     onNextCardFlipped: mockOnNextCardFlipped,
-    onEditUpdate: mockOnEditUpdate,
     activeCardEl: () => mock_active_card_el.value
   })
 }))

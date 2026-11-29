@@ -30,9 +30,12 @@ vi.mock('@/views/study-session/composables/session-study', () => ({
   useInjectedSessionStudy: () => ({
     display_side,
     loading,
-    rating_times,
-    flingActiveCard: mockFlingActiveCard
+    rating_times
   })
+}))
+
+vi.mock('@/views/study-session/composables/card-stage', () => ({
+  useInjectedCardStage: () => ({ flingActiveCard: mockFlingActiveCard })
 }))
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

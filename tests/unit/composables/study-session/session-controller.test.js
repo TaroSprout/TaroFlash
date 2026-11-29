@@ -3,6 +3,7 @@ import { createApp, h, nextTick, ref } from 'vue'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useInjectedSessionNavigator } from '@/views/study-session/composables/session-navigator'
 import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
+import { useInjectedCardStage } from '@/views/study-session/composables/card-stage'
 import { stop } from '@/views/study-session/session-record'
 
 // ── Hoisted fakes for every sub-composable the controller orchestrates ────────
@@ -57,7 +58,9 @@ const activeStudy = await vi.hoisted(async () => {
     deps: { current: null },
     display_side: ref('front'),
     rating_times: ref({ bare: {}, label: {} }),
-    onCardReviewed: vi.fn(),
+    canReview: vi.fn(() => true),
+    gradeActiveCard: vi.fn(),
+    startingSideForCard: vi.fn(() => 'back'),
     startSession: vi.fn(),
     flipCurrentCard: vi.fn()
   }
@@ -109,7 +112,9 @@ vi.mock('@/views/study-session/composables/active-card-study', () => ({
     return {
       display_side: activeStudy.display_side,
       rating_times: activeStudy.rating_times,
-      onCardReviewed: activeStudy.onCardReviewed,
+      canReview: activeStudy.canReview,
+      gradeActiveCard: activeStudy.gradeActiveCard,
+      startingSideForCard: activeStudy.startingSideForCard,
       startSession: activeStudy.startSession,
       flipCurrentCard: activeStudy.flipCurrentCard
     }
@@ -314,7 +319,11 @@ function makeController(overrides = {}) {
 
   const Child = {
     setup() {
-      injected = { navigator: useInjectedSessionNavigator(), study: useInjectedSessionStudy() }
+      injected = {
+        navigator: useInjectedSessionNavigator(),
+        study: useInjectedSessionStudy(),
+        stage: useInjectedCardStage()
+      }
       return () => null
     }
   }
@@ -348,7 +357,10 @@ describe('session-controller', () => {
     next_card.value = undefined
     cards.value = []
     activeStudy.deps.current = null
-    activeStudy.onCardReviewed.mockClear()
+    activeStudy.canReview.mockClear()
+    activeStudy.gradeActiveCard.mockReset()
+    activeStudy.startingSideForCard.mockClear()
+    mockAwaitFlip.mockClear()
     activeStudy.startSession.mockClear()
     activeStudy.flipCurrentCard.mockClear()
     mockEffectsRun.mockClear()
@@ -381,10 +393,11 @@ describe('session-controller', () => {
 
   // ── provide/inject wiring ────────────────────────────────────────────────
 
-  test('the navigator and study contexts inject the instances provideStudySessionController set up', () => {
+  test('the navigator, study, and card stage contexts inject the instances provideStudySessionController set up', () => {
     const { controller, injected, app } = makeController()
     expect(injected.navigator).toBe(controller.navigator)
     expect(injected.study).toBe(controller.study)
+    expect(injected.stage).toBe(controller.stage)
     app.unmount()
   })
 
@@ -398,7 +411,8 @@ describe('session-controller', () => {
 
   test.each([
     ['useInjectedSessionNavigator', useInjectedSessionNavigator, 'No SessionNavigator provided'],
-    ['useInjectedSessionStudy', useInjectedSessionStudy, 'No SessionStudy provided']
+    ['useInjectedSessionStudy', useInjectedSessionStudy, 'No SessionStudy provided'],
+    ['useInjectedCardStage', useInjectedCardStage, 'No CardStage provided']
   ])('%s throws when nothing was provided above it', (_name, useInjected, message) => {
     const Orphan = {
       setup() {
@@ -492,7 +506,7 @@ describe('session-controller', () => {
 
       capturedEffectsDeps.current.announce(earned)
 
-      expect(injected.study.announcement.value).toMatchObject({ kind: 'award-close-call' })
+      expect(injected.stage.announcement.value).toMatchObject({ kind: 'award-close-call' })
     })
 
     test('a restored award is never announced', () => {
@@ -500,7 +514,7 @@ describe('session-controller', () => {
 
       capturedEffectsDeps.current.announce({ ...earned, recover: true })
 
-      expect(injected.study.announcement.value).toBeNull()
+      expect(injected.stage.announcement.value).toBeNull()
     })
 
     test('announces nothing while session rewards are off', () => {
@@ -509,32 +523,36 @@ describe('session-controller', () => {
 
       capturedEffectsDeps.current.announce(earned)
 
-      expect(injected.study.announcement.value).toBeNull()
+      expect(injected.stage.announcement.value).toBeNull()
     })
 
     test('onAnnouncementDone settles the current announcement', () => {
       const { injected } = makeController()
       capturedEffectsDeps.current.announce(earned)
 
-      injected.study.onAnnouncementDone()
+      injected.stage.onAnnouncementDone()
 
-      expect(injected.study.announcement.value).toBeNull()
+      expect(injected.stage.announcement.value).toBeNull()
     })
 
-    test('the active card study waits on the announcements draining', async () => {
+    test('the card stage holds the incoming flip until the announcements drain', async () => {
+      next_card.value = { id: 2, deck_id: 2 }
+      activeStudy.gradeActiveCard.mockImplementation(() => {
+        active_card.value = next_card.value
+      })
       const { injected } = makeController()
       capturedEffectsDeps.current.announce(earned)
-      let drained = false
 
-      activeStudy.deps.current.drained().then(() => (drained = true))
+      const reviewing = injected.stage.onCardReviewed('good')
       await Promise.resolve()
 
-      expect(drained).toBe(false)
+      expect(activeStudy.gradeActiveCard).toHaveBeenCalledWith('good')
+      expect(mockAwaitFlip).not.toHaveBeenCalled()
 
-      injected.study.onAnnouncementDone()
-      await Promise.resolve()
+      injected.stage.onAnnouncementDone()
+      await reviewing
 
-      expect(drained).toBe(true)
+      expect(mockAwaitFlip).toHaveBeenCalledWith('back')
     })
 
     test('the preview is covered by the current announcement', () => {
@@ -686,7 +704,6 @@ describe('session-controller', () => {
 
     expect(controller.study.display_side).toBe(activeStudy.display_side)
     expect(controller.study.rating_times).toBe(activeStudy.rating_times)
-    expect(controller.study.onCardReviewed).toBe(activeStudy.onCardReviewed)
     expect(controller.study.startSession).toBe(activeStudy.startSession)
     expect(controller.study.flipCurrentCard).toBe(activeStudy.flipCurrentCard)
   })
@@ -735,14 +752,13 @@ describe('session-controller', () => {
     expect(capturedSessionCardsOptions.current.deckIds()).toEqual([10, 20])
   })
 
-  test('the active card study runs on the record store, the deck resolution, the card content, and the preview flip', () => {
+  test('the active card study runs on the record store, the deck resolution, and the card content', () => {
     makeController()
     const deps = activeStudy.deps.current
 
     expect(deps.store.dispatch).toBe(mockDispatch)
     expect(deps.resolution).toBe(capturedResolution.current)
     expect(deps.content()).toBeInstanceOf(Map)
-    expect(deps.handoff.awaitFlip).toBe(mockAwaitFlip)
   })
 
   test('a seed orders the cards through the deck resolution and commits the seeded record', () => {
@@ -806,66 +822,6 @@ describe('session-controller', () => {
 
     expect(mockEffectsRun).toHaveBeenCalledWith(effects)
     expect(capturedEffectsDeps.current.dispatch).toBe(mockDispatch)
-  })
-
-  // ── active card handle: fling/el seam ───────────────────────────────────────
-
-  describe('active card handle', () => {
-    test('flingActiveCard reaches the registered card handle with the given grade', () => {
-      const { controller } = makeController()
-      const handle = { fling: vi.fn(), el: vi.fn() }
-      controller.study.registerActiveCard(handle)
-
-      controller.study.flingActiveCard('good')
-
-      expect(handle.fling).toHaveBeenCalledWith('good')
-    })
-
-    test('flingActiveCard is a no-op when no card is registered', () => {
-      const { controller } = makeController()
-
-      expect(() => controller.study.flingActiveCard('good')).not.toThrow()
-    })
-
-    test('activeCardEl reads the registered handle’s el()', () => {
-      const { controller } = makeController()
-      const el = document.createElement('div')
-      controller.study.registerActiveCard({ fling: vi.fn(), el: () => el })
-
-      expect(controller.study.activeCardEl()).toBe(el)
-    })
-
-    test('activeCardEl is undefined when no card is registered', () => {
-      const { controller } = makeController()
-
-      expect(controller.study.activeCardEl()).toBeUndefined()
-    })
-
-    // A stale card unregistering must not clear the newer card's live handle.
-    test('unregistering a stale handle after a newer one registered leaves the newer handle intact', () => {
-      const { controller } = makeController()
-      const old_handle = { fling: vi.fn(), el: vi.fn() }
-      const new_handle = { fling: vi.fn(), el: vi.fn() }
-
-      controller.study.registerActiveCard(old_handle)
-      controller.study.registerActiveCard(new_handle)
-      controller.study.unregisterActiveCard(old_handle)
-
-      controller.study.flingActiveCard('good')
-      expect(new_handle.fling).toHaveBeenCalledWith('good')
-      expect(old_handle.fling).not.toHaveBeenCalled()
-    })
-
-    test('unregistering the current handle clears it', () => {
-      const { controller } = makeController()
-      const handle = { fling: vi.fn(), el: vi.fn() }
-      controller.study.registerActiveCard(handle)
-
-      controller.study.unregisterActiveCard(handle)
-
-      expect(() => controller.study.flingActiveCard('good')).not.toThrow()
-      expect(handle.fling).not.toHaveBeenCalled()
-    })
   })
 
   describe('flipEditingCard', () => {

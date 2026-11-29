@@ -2,15 +2,14 @@ import { useSessionRecordStore } from './session-record-store'
 import { useSessionEffects } from './session-effects'
 import { useCardContent } from './card-content'
 import { useActiveCardStudy } from './active-card-study'
-import { useCardPreview } from './card-preview'
-import { useCardHandoff } from './card-handoff'
+import { provideCardStage, useCardStage } from './card-stage'
 import { useCardEdit } from './card-edit'
 import { useActiveCardActions } from './card-actions'
 import { useSessionCards } from './session-cards'
 import { provideSessionPrefs, useSessionPrefs } from './session-prefs'
 import { provideSummarySelection, useSummarySelection } from './summary-selection'
 import { provideSessionNavigator, useSessionNavigator } from './session-navigator'
-import { provideSessionStudy, useActiveCardHandle } from './session-study'
+import { provideSessionStudy } from './session-study'
 import { buildDeckResolution, provideDeckResolution } from '../deck-resolution'
 import { useStudyRewards } from './use-study-rewards'
 import { useAwardAnnouncer } from './award-announcer'
@@ -27,6 +26,7 @@ export function provideStudySessionController(options: UseStudySessionController
 
   provideSessionNavigator(session.navigator)
   provideSessionStudy(session.study)
+  provideCardStage(session.stage)
   provideSummarySelection(session.summary)
   provideSessionPrefs(session.prefs)
 
@@ -58,22 +58,17 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     announce: announcer.enqueue
   })
 
-  const card_handoff = useCardHandoff({
-    next_card: store.next_card,
-    active_card: store.active_card
-  })
-
-  const preview = useCardPreview({
-    previewed_id: () => card_handoff.preview_card.value?.id,
-    covered_by: () => announcer.current.value?.key
-  })
-
   const active = useActiveCardStudy({
     store,
     content: () => content.cards.value,
-    resolution,
-    handoff: card_handoff,
-    drained: announcer.drained
+    resolution
+  })
+
+  const stage = useCardStage({
+    active_card: store.active_card,
+    next_card: store.next_card,
+    study: active,
+    announcer
   })
 
   const persistence = useSessionPersistence({
@@ -115,8 +110,6 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     exit
   })
 
-  const active_card_handle = useActiveCardHandle()
-
   const summary = useSummarySelection({
     cards: store.cards,
     results: store.results,
@@ -157,22 +150,12 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
       is_cover: store.is_cover,
       startSession: active.startSession,
       flipCurrentCard: active.flipCurrentCard,
-      next_card_side: card_handoff.next_card_side,
-      preview_card: card_handoff.preview_card,
-      handoff: card_handoff.handoff,
-      preview_style: preview.preview_style,
-      onDragProgress: preview.onDragProgress,
-      onNextCardFlipped: card_handoff.onNextCardFlipped,
-      settleFlip: card_handoff.settleFlip,
-      announcement: announcer.current,
-      onAnnouncementDone: announcer.settle,
       loading,
       rating_times: active.rating_times,
       saving,
-      onEditUpdate,
-      onCardReviewed: active.onCardReviewed,
-      ...active_card_handle
+      onEditUpdate
     },
+    stage,
     summary,
     prefs,
     results: store.results,
