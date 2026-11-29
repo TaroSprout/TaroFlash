@@ -425,12 +425,12 @@ describe('SessionPayout (index.vue)', () => {
       expect(testidEl(wrapper, 'session-payout__close').text()).toBe('Close')
     })
 
-    test('with zero awards the hero stays once the payout settles', async () => {
+    test('with zero awards the hero and legend stay once the payout settles', async () => {
       const wrapper = mountPayout({ earnings: null })
       await flushPromises()
 
       expect(wrapper.find('[data-testid="session-payout__score-heading"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="session-payout__legend"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="session-payout__legend"]').exists()).toBe(true)
     })
 
     test('unmounting mid-fill cancels the score motion', async () => {
