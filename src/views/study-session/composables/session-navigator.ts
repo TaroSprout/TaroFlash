@@ -31,7 +31,7 @@ import {
   type StudyOverlay,
   type SummaryView
 } from '../session-position'
-import type { SessionState } from './session-engine'
+import type { SessionState } from '../session-progress'
 import type { SummaryCategory } from '../session-summary/aggregate'
 
 type SessionNavigatorDeps = {

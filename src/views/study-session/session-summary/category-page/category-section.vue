@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import UiDivider from '@/components/ui-kit/divider.vue'
 import SummaryCard from './summary-card.vue'
-import type { StudyCard } from '@/views/study-session/composables/session-engine'
+import type { StudyCard } from '@/views/study-session/session-progress'
 
 type CategorySectionProps = {
   name: string

@@ -3,7 +3,6 @@ import { nextTick } from 'vue'
 import {
   usePersistedSession,
   readPersistedSession,
-  readPersistedRewards,
   clearPersistedSession
 } from '@/composables/study-session/session-persistence'
 
@@ -15,10 +14,13 @@ beforeEach(() => {
 
 function makeSnapshot(overrides = {}) {
   return {
+    version: 2,
     session_id: 'a1b2c3d4-0000-4000-8000-000000000000',
     deck_ids: [1],
-    card_ids: [10, 11],
-    results: [],
+    queue: [10, 11],
+    entries: [],
+    sides: {},
+    closed: false,
     completed: false,
     ...overrides
   }
@@ -57,8 +59,16 @@ describe('readPersistedSession', () => {
     expect(readPersistedSession()).toEqual(makeSnapshot())
   })
 
-  test('keeps a snapshot that carries a rewards slice', async () => {
-    const snapshot = makeSnapshot({ rewards: { close_call_card_ids: [10] } })
+  test('keeps a snapshot whose entries carry the retrievability they were graded at', async () => {
+    const entry = {
+      card_id: 10,
+      result: { card_id: 10, passed: true },
+      review: {},
+      prior: {},
+      save: 'saved',
+      retrievability: 0.6
+    }
+    const snapshot = makeSnapshot({ entries: [entry] })
     usePersistedSession().value = snapshot
     await nextTick()
 
@@ -96,11 +106,12 @@ describe('readPersistedSession', () => {
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
-  test('rejects a snapshot missing deck_ids entirely', () => {
+  test('clears and returns undefined for a v1 snapshot (card_ids + results, no version)', () => {
     sessionStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
         session_id: 'a1b2c3d4-0000-4000-8000-000000000000',
+        deck_ids: [1],
         card_ids: [10],
         results: [],
         completed: false
@@ -111,23 +122,27 @@ describe('readPersistedSession', () => {
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
-  test('rejects a snapshot missing session_id (stale pre-identity shape)', () => {
-    sessionStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ deck_ids: [1], card_ids: [10], results: [], completed: false })
-    )
+  test('clears a snapshot from another version even when it is otherwise v2-shaped', () => {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(makeSnapshot({ version: 3 })))
 
     expect(readPersistedSession()).toBeUndefined()
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
-  test('rejects a snapshot whose completed field is not a boolean', () => {
-    sessionStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ deck_ids: [1], card_ids: [10], results: [], completed: 'studying' })
-    )
+  test.each([
+    ['session_id', { session_id: undefined }],
+    ['deck_ids', { deck_ids: undefined }],
+    ['queue', { queue: undefined }],
+    ['entries', { entries: undefined }],
+    ['sides', { sides: undefined }],
+    ['sides as a map', { sides: [] }],
+    ['closed as a boolean', { closed: 'no' }],
+    ['completed as a boolean', { completed: 'studying' }]
+  ])('rejects a snapshot without %s', (_field, overrides) => {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(makeSnapshot(overrides)))
 
     expect(readPersistedSession()).toBeUndefined()
+    expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
   test('accepts a valid current-shape snapshot with completed: true', async () => {
@@ -147,33 +162,5 @@ describe('clearPersistedSession', () => {
     clearPersistedSession()
 
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
-  })
-})
-
-describe('readPersistedRewards', () => {
-  test('keeps every well-formed field', () => {
-    const slice = {
-      pass_card_ids: [1, 2],
-      close_call_card_ids: [2],
-      hot_streak_run: 2,
-      hot_streak_paid: false
-    }
-
-    expect(readPersistedRewards(slice)).toEqual(slice)
-  })
-
-  test.each([undefined, null, 'broken', 4])('reads %s as an empty slice', (value) => {
-    expect(readPersistedRewards(value)).toEqual({})
-  })
-
-  test('drops each malformed field on its own', () => {
-    const slice = {
-      pass_card_ids: 'oops',
-      close_call_card_ids: [1, '2'],
-      hot_streak_run: '3',
-      hot_streak_paid: 1
-    }
-
-    expect(readPersistedRewards(slice)).toEqual({})
   })
 })

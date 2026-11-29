@@ -1,5 +1,5 @@
 import { computed, onUnmounted, ref, watch, type ComputedRef } from 'vue'
-import type { StudyCard } from './session-engine'
+import type { StudyCard } from '../session-progress'
 import { emitSfx } from '@/sfx/bus'
 
 /**
@@ -53,6 +53,7 @@ export function useCardPreview(next_card: ComputedRef<StudyCard | undefined>) {
     () => {
       preview_progress.value = 0
       preview_transition_duration.value = 0
+      onNextCardFlipped()
     }
   )
 

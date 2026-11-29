@@ -1,10 +1,9 @@
 import { inject, provide, shallowRef, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import type { Grade } from 'ts-fsrs'
-import type { useSessionEngine } from './session-engine'
 import type { useCardPreview } from './card-preview'
 import type { RatingTimes } from './rating-times'
+import type { StudyCard } from '../session-progress'
 
-type SessionEngine = ReturnType<typeof useSessionEngine>
 type CardPreview = ReturnType<typeof useCardPreview>
 
 export type ActiveCardHandle = {
@@ -12,23 +11,24 @@ export type ActiveCardHandle = {
   el: () => HTMLElement | undefined
 }
 
-export type SessionStudy = Pick<
-  SessionEngine,
-  | 'cards'
-  | 'display_side'
-  | 'current_index'
-  | 'active_card'
-  | 'next_card'
-  | 'is_cover'
-  | 'startSession'
-  | 'flipCurrentCard'
-> &
-  Pick<CardPreview, 'next_card_side' | 'preview_style' | 'onDragProgress' | 'onNextCardFlipped'> & {
+export type SessionStudy = {
+  cards: ComputedRef<StudyCard[]>
+  display_side: ComputedRef<CardSide>
+  current_index: ComputedRef<number>
+  active_card: ComputedRef<StudyCard | undefined>
+  next_card: ComputedRef<StudyCard | undefined>
+  is_cover: ComputedRef<boolean>
+  startSession: (options?: { silent?: boolean }) => void
+  flipCurrentCard: () => void
+} & Pick<
+  CardPreview,
+  'next_card_side' | 'preview_style' | 'onDragProgress' | 'onNextCardFlipped'
+> & {
     loading: Ref<boolean>
     rating_times: ComputedRef<RatingTimes>
     saving: Ref<boolean>
     onEditUpdate: (side: 'front' | 'back', text: string) => Promise<void>
-    onCardReviewed: (grade?: Grade) => Promise<void>
+    onCardReviewed: (grade: Grade) => Promise<void>
     registerActiveCard: (handle: ActiveCardHandle) => void
     unregisterActiveCard: (handle: ActiveCardHandle) => void
     flingActiveCard: (grade: Grade) => void

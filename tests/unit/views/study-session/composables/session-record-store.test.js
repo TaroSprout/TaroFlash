@@ -1,0 +1,846 @@
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { flushPromises } from '@vue/test-utils'
+import { FSRS, Rating, generatorParameters } from 'ts-fsrs'
+import { useSessionRecordStore } from '@/views/study-session/composables/session-record-store'
+import { useSessionEffects } from '@/views/study-session/composables/session-effects'
+import { useCardContent } from '@/views/study-session/composables/card-content'
+import { useSessionPersistence } from '@/views/study-session/composables/use-session-persistence'
+import { drop, start, stop } from '@/views/study-session/session-record'
+import { grade, scheduleGrade } from '@/views/study-session/session-grading'
+import { snapshotOf } from '@/views/study-session/session-snapshot'
+import { card } from '../../../../fixtures/card'
+
+const { saveMock } = vi.hoisted(() => ({
+  saveMock: vi.fn().mockResolvedValue('saved')
+}))
+
+const { mockNotice } = vi.hoisted(() => ({
+  mockNotice: { error: vi.fn(), success: vi.fn(), warn: vi.fn() }
+}))
+
+const { mockFlushDeckReviews, mockCloseSessionMutate } = vi.hoisted(() => ({
+  mockFlushDeckReviews: vi.fn(),
+  mockCloseSessionMutate: vi.fn()
+}))
+
+vi.mock('@/views/study-session/composables/review-saver', () => ({
+  useReviewSaver: () => ({ save: saveMock })
+}))
+
+vi.mock('@/stores/notice-store', () => ({
+  useNoticeStore: () => mockNotice
+}))
+
+vi.mock('@/api/reviews', () => ({
+  useFlushDeckReviews: () => mockFlushDeckReviews,
+  useCloseStudySessionMutation: () => ({ mutateAsync: mockCloseSessionMutate })
+}))
+
+const SCHEDULER = new FSRS(generatorParameters({ enable_fuzz: false }))
+
+const SESSION_ID = 'a1b2c3d4-0000-4000-8000-000000000000'
+
+const IDENTITY = { session_id: SESSION_ID, deck_ids: [1, 2] }
+
+const SNAPSHOT = { version: 2, ...IDENTITY, sides: {}, closed: false }
+
+function makeSession({ orderCards = (cards) => cards } = {}) {
+  const onChange = vi.fn()
+  const award = vi.fn()
+  const startSession = vi.fn()
+  const content = useCardContent()
+  const store = useSessionRecordStore({
+    content: () => content.cards.value,
+    run: (effects) => runner.run(effects),
+    onChange
+  })
+  const runner = useSessionEffects({
+    dispatch: store.dispatch,
+    record: () => store.record.value,
+    award
+  })
+  const persistence = useSessionPersistence({
+    deck_ids: IDENTITY.deck_ids,
+    store,
+    content,
+    orderCards,
+    startingSideFor: () => 'front',
+    startSession
+  })
+
+  function review(rating) {
+    const active = store.active_card.value
+    const scheduled = scheduleGrade(active, SCHEDULER, rating, new Date())
+
+    return store.dispatch((record) => grade(record, scheduled))
+  }
+
+  const session = {
+    store,
+    content,
+    seed: (cards) => persistence.onSeed(cards),
+    restore: (cards, persisted) => persistence.onRestore(cards, { ...SNAPSHOT, ...persisted }),
+    start: () => store.dispatch(start),
+    stop: () => store.dispatch(stop),
+    drop: (card_id) => store.dispatch((record) => drop(record, card_id)),
+    review
+  }
+  return { session, store, content, onChange, award, startSession }
+}
+
+function startedSession(card_ids = [1001, 1002]) {
+  const made = makeSession()
+  made.session.seed(card_ids.map((id) => makeCard({ id, deck_id: 1 })))
+  made.session.start()
+  made.onChange.mockClear()
+  return made
+}
+
+function makeCard(overrides = {}) {
+  return card.one({ overrides: { review: null, ...overrides } })
+}
+
+function passedResult(card_id) {
+  return { card_id, is_new: true, before_interval: 0, after_interval: 1, lapses: 0, passed: true }
+}
+
+function savedEntry(card_id, overrides = {}) {
+  const result = { ...passedResult(card_id), ...overrides }
+
+  return { card_id, result, review: {}, prior: {}, save: 'saved' }
+}
+
+function stateOf(store, card_id) {
+  return store.cards.value.find((c) => c.id === card_id).state
+}
+
+beforeEach(() => {
+  vi.spyOn(crypto, 'randomUUID').mockReturnValue(SESSION_ID)
+  saveMock.mockReset().mockResolvedValue('saved')
+  mockNotice.error.mockReset()
+  mockFlushDeckReviews.mockClear()
+  mockCloseSessionMutate.mockReset().mockResolvedValue(undefined)
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+describe('lifecycle', () => {
+  test('is loading, and on the cover, before any seed', () => {
+    const { store } = makeSession()
+
+    expect(store.state.value).toBe('loading')
+    expect(store.is_cover.value).toBe(true)
+  })
+
+  test('a seed with cards lands on the cover', () => {
+    const { session, store } = makeSession()
+
+    session.seed([makeCard({ deck_id: 1 })])
+
+    expect(store.state.value).toBe('cover')
+    expect(store.is_cover.value).toBe(true)
+  })
+
+  test('an empty seed lands on the summary', () => {
+    const { session, store } = makeSession()
+
+    session.seed([])
+
+    expect(store.state.value).toBe('summary')
+    expect(store.is_cover.value).toBe(false)
+  })
+
+  test('start moves the cover into studying', () => {
+    const { session, store } = makeSession()
+    session.seed([makeCard({ deck_id: 1 })])
+
+    session.start()
+
+    expect(store.state.value).toBe('studying')
+    expect(store.is_cover.value).toBe(false)
+  })
+
+  test('reviewing the last card reaches the summary once its save settles', async () => {
+    const { session, store } = startedSession([1001])
+
+    await session.review(Rating.Good)
+    await flushPromises()
+
+    expect(store.state.value).toBe('summary')
+  })
+
+  test.each([
+    ['completed', { queue: [1], entries: [], completed: true }, 'summary'],
+    [
+      'with nothing left unreviewed',
+      { queue: [1], entries: [savedEntry(1)], completed: false },
+      'summary'
+    ],
+    ['mid-session', { queue: [1], entries: [], completed: false }, 'cover']
+  ])('a restore %s lands on %s', (_name, persisted, expected) => {
+    const { session, store } = makeSession()
+
+    session.restore([makeCard({ id: 1, deck_id: 1 })], persisted)
+
+    expect(store.state.value).toBe(expected)
+  })
+
+  test('dispatching before any seed changes nothing', () => {
+    const { session, store, onChange } = makeSession()
+
+    expect(session.start()).toBeUndefined()
+    expect(store.record.value).toBeNull()
+    expect(onChange).not.toHaveBeenCalled()
+  })
+})
+
+describe('seeding', () => {
+  test('keeps every card, including one not yet due', () => {
+    const { session, store } = makeSession()
+    const future_due = card.one({ traits: 'with_not_due_review', overrides: { deck_id: 1 } })
+    const due = card.one({ traits: 'with_due_review', overrides: { deck_id: 1 } })
+
+    session.seed([future_due, due])
+
+    const ids = store.cards.value.map((c) => c.id)
+
+    expect(ids.sort((a, b) => a - b)).toEqual([future_due.id, due.id].sort((a, b) => a - b))
+  })
+
+  test('queues the cards in the order orderCards returns', () => {
+    const { session, store } = makeSession({ orderCards: (cards) => [...cards].reverse() })
+    const cards = Array.from({ length: 8 }, (_, i) => makeCard({ id: 2000 + i, deck_id: 1 }))
+
+    session.seed(cards)
+
+    expect(store.cards.value.map((c) => c.id)).toEqual(cards.map((c) => c.id).reverse())
+  })
+})
+
+describe('position reads', () => {
+  test('read 0 / 0 / the second card before any review', () => {
+    const { store } = startedSession([1001, 1002])
+
+    expect(store.reviewed_count.value).toBe(0)
+    expect(store.current_index.value).toBe(0)
+    expect(store.next_card.value?.id).toBe(1002)
+  })
+
+  test('read fresh after one review', () => {
+    const { session, store } = startedSession([1004, 1005])
+
+    session.review(Rating.Good)
+
+    expect(store.reviewed_count.value).toBe(1)
+    expect(store.current_index.value).toBe(1)
+    expect(store.next_card.value).toBeUndefined()
+  })
+})
+
+describe('onChange — fires after every record change', () => {
+  test.each([
+    ['a seed', ({ session }) => session.seed([makeCard({ deck_id: 1 })])],
+    [
+      'a restore',
+      ({ session }) =>
+        session.restore([makeCard({ id: 1, deck_id: 1 })], {
+          queue: [1],
+          entries: [],
+          completed: false
+        })
+    ]
+  ])('%s', (_name, act) => {
+    const made = makeSession()
+
+    act(made)
+
+    expect(made.onChange).toHaveBeenCalled()
+  })
+
+  test('a review', () => {
+    const { session, onChange } = startedSession()
+
+    session.review(Rating.Good)
+
+    expect(onChange).toHaveBeenCalled()
+  })
+
+  test('a drop', () => {
+    const { session, onChange } = startedSession([1001])
+
+    session.drop(1001)
+
+    expect(onChange).toHaveBeenCalled()
+  })
+})
+
+describe('saving', () => {
+  test('the save carries card_id, deck_id, card, log and session_id', () => {
+    const { session } = makeSession()
+    session.seed([makeCard({ id: 502, deck_id: 2 })])
+    session.start()
+
+    session.review(Rating.Good)
+
+    expect(saveMock).toHaveBeenCalledWith({
+      card_id: 502,
+      deck_id: 2,
+      card: expect.any(Object),
+      log: expect.any(Object),
+      session_id: SESSION_ID
+    })
+  })
+
+  test('a rated card stays pending until its save confirms, and is snapshotted as pending', () => {
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const { session, store } = startedSession([541, 542])
+
+    session.review(Rating.Good)
+
+    expect(stateOf(store, 541)).toBe('pending')
+    expect(store.reviewed_count.value).toBe(1)
+    expect(snapshotOf(store.record.value).entries).toEqual([
+      expect.objectContaining({ card_id: 541, save: 'pending' })
+    ])
+  })
+
+  test('a refresh before a save confirms serves the card again and keeps its pass', () => {
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const cards = [543, 544, 545].map((id) => makeCard({ id, deck_id: 1 }))
+    const live = startedSession(cards.map((c) => c.id))
+    live.session.review(Rating.Good)
+    const snapshot = snapshotOf(live.store.record.value)
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+
+    const { session, store } = makeSession()
+    session.restore(cards, snapshot)
+    session.start()
+
+    expect(stateOf(store, 543)).toBe('failed')
+    expect(store.active_card.value?.id).toBe(544)
+    expect(store.next_card.value?.id).toBe(543)
+    expect(store.results.value.map((r) => r.card_id)).toEqual([543])
+
+    session.review(Rating.Good)
+
+    expect(store.active_card.value?.id).toBe(543)
+  })
+
+  test('re-rating a card re-served on resume keeps a single result for it', () => {
+    const { session, store } = makeSession()
+    const c1 = makeCard({ id: 551, deck_id: 1 })
+    const c2 = makeCard({ id: 552, deck_id: 1 })
+    session.restore([c1, c2], {
+      queue: [c1.id, c2.id],
+      entries: [savedEntry(c2.id)],
+      completed: false
+    })
+
+    expect(store.active_card.value?.id).toBe(c1.id)
+    session.start()
+    session.review(Rating.Good)
+
+    expect(store.results.value.filter((r) => r.card_id === c1.id)).toHaveLength(1)
+  })
+
+  test('holds the summary until a slow save resolves, then opens it', async () => {
+    let resolveSave
+    saveMock.mockReturnValueOnce(new Promise((resolve) => (resolveSave = resolve)))
+    const { session, store } = startedSession([561])
+
+    session.review(Rating.Good)
+    await flushPromises()
+
+    expect(store.state.value).toBe('studying')
+
+    resolveSave('saved')
+    await flushPromises()
+
+    expect(store.state.value).toBe('summary')
+    expect(stateOf(store, 561)).toBe('saved')
+  })
+
+  test('serves a card again when its save fails, grading it from where it started', async () => {
+    saveMock.mockResolvedValueOnce('failed')
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0)
+    const { session, store } = startedSession([1021, 1022, 1023])
+
+    session.review(Rating.Good)
+    await flushPromises()
+    random.mockRestore()
+
+    expect(store.active_card.value?.id).toBe(1022)
+    expect(store.next_card.value?.id).toBe(1021)
+    expect(store.current_index.value).toBe(0)
+    expect(store.reviewed_count.value).toBe(0)
+
+    session.review(Rating.Good)
+    session.review(Rating.Easy)
+
+    expect(store.active_card.value?.id).toBe(1023)
+    expect(store.current_index.value).toBe(2)
+    expect(store.reviewed_count.value).toBe(2)
+    expect(store.results.value.filter((r) => r.card_id === 1021)).toEqual([
+      expect.objectContaining({ rating: Rating.Easy, is_new: true })
+    ])
+  })
+
+  test('force-fails a still-pending save at the 1s summary deadline', async () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const { session, store } = startedSession([571])
+
+    session.review(Rating.Good)
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(store.state.value).toBe('summary')
+    expect(stateOf(store, 571)).toBe('failed')
+    expect(store.results.value.some((r) => r.card_id === 571)).toBe(true)
+  })
+})
+
+describe('restoring', () => {
+  test('rebuilds a reviewed card from the fetched card, not a stub', () => {
+    const { session, store } = makeSession()
+    const c1 = makeCard({
+      id: 601,
+      deck_id: 1,
+      back_text: 'Full back text',
+      back_image_path: 'img.png'
+    })
+    const c2 = makeCard({ id: 602, deck_id: 1 })
+
+    session.restore([c1, c2], {
+      queue: [c1.id, c2.id],
+      entries: [savedEntry(c1.id)],
+      completed: false
+    })
+
+    expect(store.cards.value.find((c) => c.id === c1.id)).toMatchObject({
+      state: 'saved',
+      back_text: 'Full back text',
+      back_image_path: 'img.png'
+    })
+  })
+
+  test('never re-serves a durably saved card', async () => {
+    const { session, store } = makeSession()
+    const c1 = makeCard({ id: 605, deck_id: 1 })
+    const c2 = makeCard({ id: 606, deck_id: 1 })
+    session.restore([c1, c2], {
+      queue: [c1.id, c2.id],
+      entries: [savedEntry(c1.id, { passed: false })],
+      completed: false
+    })
+
+    expect(store.active_card.value?.id).toBe(c2.id)
+    expect(stateOf(store, c1.id)).toBe('saved')
+
+    session.start()
+    await session.review(Rating.Good)
+    await flushPromises()
+
+    expect(store.state.value).toBe('summary')
+  })
+
+  test('drops a persisted id the fetch did not return', () => {
+    const { session, store } = makeSession()
+    const c1 = makeCard({ id: 603, deck_id: 1 })
+
+    session.restore([c1], { queue: [c1.id, 999], entries: [], completed: false })
+
+    expect(store.cards.value.map((c) => c.id)).toEqual([c1.id])
+  })
+
+  test('excludes a fetched card the snapshot never queued', () => {
+    const { session, store } = makeSession()
+    const c1 = makeCard({ id: 607, deck_id: 1 })
+    const leaked = makeCard({ id: 608, deck_id: 1 })
+
+    session.restore([c1, leaked], { queue: [c1.id], entries: [], completed: false })
+
+    expect(store.cards.value.map((c) => c.id)).toEqual([c1.id])
+  })
+})
+
+describe('dropping', () => {
+  test('dropping the active card serves the next one', () => {
+    const { session, store } = makeSession()
+    session.seed([makeCard({ id: 701, deck_id: 1 }), makeCard({ id: 702, deck_id: 1 })])
+
+    session.drop(701)
+
+    expect(store.active_card.value?.id).toBe(702)
+  })
+
+  test('dropping the last card reaches the summary', () => {
+    const { session, store } = makeSession()
+    session.seed([makeCard({ id: 703, deck_id: 1 })])
+
+    session.drop(703)
+
+    expect(store.state.value).toBe('summary')
+    expect(store.active_card.value).toBeUndefined()
+  })
+})
+
+describe('stop', () => {
+  test('with nothing in flight reaches the summary before onChange persists it', () => {
+    const { session, store, onChange } = startedSession()
+    let state_seen_by_onChange
+    onChange.mockImplementation(() => (state_seen_by_onChange = store.state.value))
+
+    session.stop()
+
+    expect(store.state.value).toBe('summary')
+    expect(state_seen_by_onChange).toBe('summary')
+  })
+
+  test('with a save in flight holds, then force-fails it at the 1s deadline', async () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const { session, store } = startedSession()
+
+    session.review(Rating.Good)
+    session.stop()
+    await vi.advanceTimersByTimeAsync(999)
+
+    expect(store.state.value).toBe('studying')
+
+    await vi.advanceTimersByTimeAsync(1)
+
+    expect(store.state.value).toBe('summary')
+    expect(stateOf(store, 1001)).toBe('failed')
+  })
+
+  test('a refresh during the hold restores into the summary, closing it without a live bonus', () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const cards = [1041, 1042].map((id) => makeCard({ id, deck_id: 1 }))
+    const live = startedSession(cards.map((c) => c.id))
+    live.session.review(Rating.Good)
+    live.session.stop()
+    const snapshot = snapshotOf(live.store.record.value)
+    mockCloseSessionMutate.mockClear()
+
+    const { session, store, award, startSession } = makeSession()
+    session.restore(cards, snapshot)
+
+    expect(store.state.value).toBe('summary')
+    expect(startSession).not.toHaveBeenCalled()
+    expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
+    expect(award.mock.calls.filter(([effect]) => !effect.recover)).toEqual([])
+  })
+
+  test('ignores reviews while holding for pending saves', async () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const { session, store } = startedSession([1011, 1012, 1013])
+
+    session.review(Rating.Good)
+    session.stop()
+    session.review(Rating.Good)
+
+    expect(store.active_card.value?.id).toBe(1012)
+    expect(stateOf(store, 1012)).toBe('unreviewed')
+    expect(saveMock).toHaveBeenCalledOnce()
+
+    await vi.advanceTimersByTimeAsync(1000)
+  })
+
+  test('is_ending is true only while holding for pending saves', async () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const { session, store } = startedSession()
+
+    expect(store.is_ending.value).toBe(false)
+
+    session.review(Rating.Good)
+    session.stop()
+
+    expect(store.is_ending.value).toBe(true)
+
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(store.is_ending.value).toBe(false)
+  })
+
+  test('a card dropped while holding leaves without re-entering the finish', async () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const { session, store } = startedSession([1031, 1032, 1033])
+
+    session.review(Rating.Good)
+    session.stop()
+    session.drop(1032)
+
+    expect(store.cards.value.map((c) => c.id)).toEqual([1031, 1033])
+    expect(store.results.value.some((r) => r.card_id === 1032)).toBe(false)
+    expect(store.state.value).toBe('studying')
+    expect(mockCloseSessionMutate).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(store.state.value).toBe('summary')
+    expect(store.cards.value.map((c) => c.id)).toEqual([1031, 1033])
+    expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
+  })
+
+  test('is a no-op from the cover', () => {
+    const { session, store, onChange } = makeSession()
+    session.seed([makeCard({ id: 1021, deck_id: 1 })])
+    onChange.mockClear()
+
+    session.stop()
+
+    expect(store.state.value).toBe('cover')
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  test('is a no-op once the summary is showing', () => {
+    const { session, store, onChange } = makeSession()
+    session.seed([])
+    onChange.mockClear()
+
+    session.stop()
+
+    expect(store.state.value).toBe('summary')
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  test('a second stop is safe, during the hold and after it', async () => {
+    vi.useFakeTimers()
+    saveMock.mockReturnValueOnce(new Promise(() => {}))
+    const { session, store, onChange } = startedSession()
+
+    session.review(Rating.Good)
+    session.stop()
+    onChange.mockClear()
+    session.stop()
+
+    expect(onChange).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(1000)
+    session.stop()
+
+    expect(store.state.value).toBe('summary')
+  })
+})
+
+describe('closing the session', () => {
+  test('never closes on the cover or while studying', () => {
+    const { session, store } = startedSession([1111, 1112])
+
+    session.review(Rating.Good)
+
+    expect(store.state.value).toBe('studying')
+    expect(mockCloseSessionMutate).not.toHaveBeenCalled()
+  })
+
+  test('closes once on a natural finish once its saves confirm', async () => {
+    const { session } = startedSession([1101, 1102])
+
+    session.review(Rating.Good)
+    session.review(Rating.Good)
+    await flushPromises()
+
+    expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
+  })
+
+  test('closes once after the hold for pending saves, not before', async () => {
+    let resolveSave
+    saveMock.mockReturnValueOnce(new Promise((resolve) => (resolveSave = resolve)))
+    const { session } = startedSession([1121])
+
+    session.review(Rating.Good)
+    await flushPromises()
+
+    expect(mockCloseSessionMutate).not.toHaveBeenCalled()
+
+    resolveSave('saved')
+    await flushPromises()
+
+    expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
+  })
+
+  test('closes once on stop, with the summary already set', () => {
+    const { session, store } = startedSession()
+    let state_seen
+    mockCloseSessionMutate.mockImplementationOnce(async () => {
+      state_seen = store.state.value
+    })
+
+    session.stop()
+    session.stop()
+
+    expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
+    expect(state_seen).toBe('summary')
+  })
+
+  test('closes once when the seed is empty', () => {
+    const { session } = makeSession()
+
+    session.seed([])
+
+    expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
+  })
+
+  test('a restore into a confirmed-closed session flushes the decks without closing', () => {
+    const { session } = makeSession()
+    const c1 = makeCard({ id: 1131, deck_id: 1 })
+
+    session.restore([c1], { queue: [c1.id], entries: [], completed: true, closed: true })
+
+    expect(mockFlushDeckReviews).toHaveBeenCalledExactlyOnceWith([1, 2])
+    expect(mockCloseSessionMutate).not.toHaveBeenCalled()
+  })
+
+  test('a restore into a completed session that never confirmed closing closes it again', () => {
+    const { session } = makeSession()
+    const c1 = makeCard({ id: 1132, deck_id: 1 })
+
+    session.restore([c1], { queue: [c1.id], entries: [], completed: true, closed: false })
+
+    expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
+  })
+
+  test('a confirmed close marks the record closed and persists it', async () => {
+    const { session, store, onChange } = startedSession()
+
+    session.stop()
+    await flushPromises()
+
+    expect(store.record.value.closed).toBe(true)
+    expect(onChange).toHaveBeenCalledTimes(2)
+  })
+
+  test('a failed close leaves the record unclosed', async () => {
+    mockCloseSessionMutate.mockRejectedValueOnce(new Error('offline'))
+    const { session, store } = startedSession()
+
+    session.stop()
+    await flushPromises()
+
+    expect(store.record.value.closed).toBe(false)
+  })
+
+  test('a live end flushes the decks and closes the session', () => {
+    const { session } = startedSession()
+
+    session.stop()
+
+    expect(mockFlushDeckReviews).toHaveBeenCalledWith([1, 2])
+    expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
+  })
+
+  test('closes once when a restore has nothing left unreviewed, even if not completed', () => {
+    const { session } = makeSession()
+    const c1 = makeCard({ id: 1141, deck_id: 1 })
+
+    session.restore([c1], { queue: [c1.id], entries: [savedEntry(c1.id)], completed: false })
+
+    expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
+  })
+
+  test('does not close when a restore lands on the cover', () => {
+    const { session, store } = makeSession()
+    const c1 = makeCard({ id: 1151, deck_id: 1 })
+
+    session.restore([c1], { queue: [c1.id], entries: [], completed: false })
+
+    expect(store.state.value).toBe('cover')
+    expect(mockCloseSessionMutate).not.toHaveBeenCalled()
+  })
+})
+
+describe('awards', () => {
+  function cardIds(count, from) {
+    return Array.from({ length: count }, (_, index) => from + index)
+  }
+
+  beforeEach(() => {
+    vi.spyOn(crypto, 'randomUUID').mockReturnValue('s1')
+  })
+
+  test("hands a pass clip award to the award runner on the session's first threshold", () => {
+    const { session, award } = startedSession(cardIds(6, 1301))
+
+    for (let index = 0; index < 4; index++) session.review(Rating.Good)
+
+    expect(award).not.toHaveBeenCalled()
+
+    session.review(Rating.Good)
+
+    expect(award).toHaveBeenCalledExactlyOnceWith({
+      kind: 'award-pass-clip',
+      count: 5,
+      recover: false
+    })
+  })
+
+  test("hands a hot streak award to the award runner on the run that reaches the session's target", () => {
+    const { session, award } = startedSession(cardIds(11, 1311))
+
+    for (let index = 0; index < 10; index++) session.review(Rating.Good)
+
+    expect(award).toHaveBeenLastCalledWith({ kind: 'award-hot-streak', recover: false })
+  })
+
+  test('hands no award on a live end', async () => {
+    const { session, award } = startedSession(cardIds(2, 1331))
+
+    session.review(Rating.Good)
+    await flushPromises()
+    session.stop()
+
+    expect(award).not.toHaveBeenCalled()
+  })
+})
+
+describe('editing a card', () => {
+  test('patches the card and the active card', () => {
+    const { session, store, content } = makeSession()
+    session.seed([makeCard({ id: 801, deck_id: 1 })])
+
+    content.updateCard(801, { front_text: 'Updated' })
+
+    expect(store.cards.value[0].front_text).toBe('Updated')
+    expect(store.active_card.value?.front_text).toBe('Updated')
+  })
+
+  test('rating a card after an edit does not re-serve it and counts it as reviewed', () => {
+    const { session, store, content } = startedSession([1201, 1202])
+
+    content.updateCard(1201, { front_text: 'Edited' })
+    session.review(Rating.Good)
+
+    expect(store.active_card.value?.id).toBe(1202)
+    expect(store.reviewed_count.value).toBe(1)
+    expect(stateOf(store, 1201)).toBe('pending')
+  })
+
+  test('the active card is the queue entry, so an edit shows on both', () => {
+    const { session, store, content } = makeSession()
+    session.seed([makeCard({ id: 1211, deck_id: 1 })])
+
+    content.updateCard(1211, { front_text: 'Edited' })
+
+    expect(store.active_card.value).toBe(store.cards.value[0])
+    expect(store.active_card.value.front_text).toBe('Edited')
+  })
+
+  test('editing a reviewed card from the summary patches its queue entry', async () => {
+    const { session, store, content } = startedSession([1221])
+    session.review(Rating.Good)
+    await flushPromises()
+
+    content.updateCard(1221, { back_text: 'Fixed' })
+
+    expect(store.state.value).toBe('summary')
+    expect(store.cards.value[0]).toMatchObject({ id: 1221, back_text: 'Fixed', state: 'saved' })
+    expect(store.active_card.value).toBeUndefined()
+  })
+})

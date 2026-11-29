@@ -30,18 +30,6 @@ vi.mock('@/sfx/bus', () => ({
   emitHoverSfx: vi.fn()
 }))
 
-const { mockClearPersistedSession } = vi.hoisted(() => ({
-  mockClearPersistedSession: vi.fn()
-}))
-
-vi.mock('@/composables/study-session/session-persistence', async (importOriginal) => {
-  const actual = await importOriginal()
-  return {
-    ...actual,
-    clearPersistedSession: mockClearPersistedSession
-  }
-})
-
 // Deterministic replacement for the real GSAP-driven pane transition — the
 // real one delays `onStart` (and the jingle it triggers) by 150ms, which
 // `nextFrame`'s 2x rAF never reaches. Mirrors dialog-card-pager.test.js.
@@ -95,6 +83,7 @@ const {
   mockSelectAllSummaryCards,
   mockOnDeleteSummarySelected,
   mockOnMoveSummarySelected,
+  mockExit,
   controllerMock,
   capturedControllerOptions
 } = await vi.hoisted(async () => {
@@ -131,6 +120,8 @@ const {
   const mockSelectAllSummaryCards = vi.fn()
   const mockOnDeleteSummarySelected = vi.fn()
   const mockOnMoveSummarySelected = vi.fn()
+  const captured_options = { current: null }
+  const mockExit = vi.fn(() => captured_options.current.onClosed())
 
   const category_view = computed(() => {
     const position = position_ref.value
@@ -180,7 +171,8 @@ const {
     session_earnings: session_earnings_ref,
     onMove: mockOnMove,
     onDelete: mockOnDelete,
-    flipEditingCard: mockFlipEditingCard
+    flipEditingCard: mockFlipEditingCard,
+    exit: mockExit
   }
 
   return {
@@ -214,7 +206,8 @@ const {
     mockOnDeleteSummarySelected,
     mockOnMoveSummarySelected,
     controllerMock,
-    capturedControllerOptions: { current: null }
+    mockExit,
+    capturedControllerOptions: captured_options
   }
 })
 
@@ -414,7 +407,7 @@ describe('StudySession (index.vue)', () => {
     setActivePinia(createPinia())
     mockEmitSfx.mockReset()
     mockEmitStudySfx.mockClear()
-    mockClearPersistedSession.mockClear()
+    mockExit.mockClear()
     for (const mock of [
       mockShowStats,
       mockOpenCategory,
@@ -687,7 +680,7 @@ describe('StudySession (index.vue)', () => {
       expect(wrapper.find('[data-testid="study-flip-done-footer"]').exists()).toBe(false)
     })
 
-    test('category default (not selecting, not editing): shows the category close button, wired to onClosed', async () => {
+    test('category default (not selecting, not editing): shows the category close button, wired to exit', async () => {
       const { wrapper, close } = makeWrapper()
       await finishSession([])
       await openCategoryPage()
@@ -696,7 +689,7 @@ describe('StudySession (index.vue)', () => {
       expect(category_close.exists()).toBe(true)
 
       await category_close.trigger('click')
-      expect(mockClearPersistedSession).toHaveBeenCalledOnce()
+      expect(mockExit).toHaveBeenCalledOnce()
       expect(close).toHaveBeenCalledOnce()
     })
 
@@ -733,7 +726,7 @@ describe('StudySession (index.vue)', () => {
       ['the stats page', 'back', () => moveTo({ phase: 'summary', view: { kind: 'stats' } })],
       ['a category page', 'back', () => openCategoryPage()],
       ['a summary card editor', 'back', () => moveTo(categoryAt({ kind: 'editing', card_id: 1 }))]
-    ])('on %s, the %s button calls back — never onClosed directly', async (_page, mode, go) => {
+    ])('on %s, the %s button calls back — never exits directly', async (_page, mode, go) => {
       const { wrapper, close } = makeWrapper()
       await go()
 
@@ -741,11 +734,11 @@ describe('StudySession (index.vue)', () => {
 
       expect(mockBack).toHaveBeenCalledOnce()
       expect(mockDismiss).not.toHaveBeenCalled()
-      expect(mockClearPersistedSession).not.toHaveBeenCalled()
+      expect(mockExit).not.toHaveBeenCalled()
       expect(close).not.toHaveBeenCalled()
     })
 
-    test('during summary, the toolbar close button calls onClosed() directly — clear persisted session, close(), no sfx of its own', async () => {
+    test('during summary, the toolbar close button exits the session directly — close(), no sfx of its own', async () => {
       const { wrapper, close } = makeWrapper()
       await finishSession([])
       await openStatsPage(wrapper)
@@ -754,7 +747,7 @@ describe('StudySession (index.vue)', () => {
 
       expect(mockBack).not.toHaveBeenCalled()
       expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
-      expect(mockClearPersistedSession).toHaveBeenCalledOnce()
+      expect(mockExit).toHaveBeenCalledOnce()
       expect(close).toHaveBeenCalledOnce()
     })
   })
@@ -828,13 +821,13 @@ describe('StudySession (index.vue)', () => {
     expect(wrapper.find('[data-testid="session-summary-stub"]').exists()).toBe(true)
   })
 
-  test('the payout close event calls onClosed (clear + close)', async () => {
+  test('the payout close event exits the session', async () => {
     const { wrapper, close } = makeWrapper()
     await finishSession([])
 
     await wrapper.find('[data-testid="payout-close-btn"]').trigger('click')
 
-    expect(mockClearPersistedSession).toHaveBeenCalledOnce()
+    expect(mockExit).toHaveBeenCalledOnce()
     expect(close).toHaveBeenCalledOnce()
   })
 
@@ -919,7 +912,7 @@ describe('StudySession (index.vue)', () => {
     expect(wrapper.find('[data-testid="session-summary__close"]').exists()).toBe(false)
   })
 
-  test('the toolbar close button calls onClosed (clear + close, no sfx of its own)', async () => {
+  test('the toolbar close button exits the session (no sfx of its own)', async () => {
     const { wrapper, close } = makeWrapper()
 
     await finishSession([])
@@ -927,7 +920,7 @@ describe('StudySession (index.vue)', () => {
     await wrapper.find('[data-testid="session-summary__close"]').trigger('click')
 
     expect(mockEmitSfx).not.toHaveBeenCalledWith('dialog.close')
-    expect(mockClearPersistedSession).toHaveBeenCalledOnce()
+    expect(mockExit).toHaveBeenCalledOnce()
     expect(close).toHaveBeenCalledOnce()
   })
 

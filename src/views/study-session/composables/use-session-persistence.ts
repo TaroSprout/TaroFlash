@@ -1,68 +1,72 @@
-import { ref } from 'vue'
-import { usePersistedSession, type PersistedSession } from '@/composables/study-session'
-import type { useSessionEngine } from './session-engine'
-import type { useStudyRewards } from './use-study-rewards'
+import {
+  clearPersistedSession,
+  usePersistedSession,
+  type PersistedSession
+} from '@/composables/study-session'
+import { restoreInputOf, snapshotOf } from '../session-snapshot'
+import { restore, seed } from '../session-record'
+import type { SessionRecordStore } from './session-record-store'
+import type { useCardContent } from './card-content'
+import { rollSides } from './card-sides'
+import type { DeckResolution } from '../deck-resolution'
 
-type SessionEngine = ReturnType<typeof useSessionEngine>
-
-type StudyRewards = ReturnType<typeof useStudyRewards>
+type CardContent = ReturnType<typeof useCardContent>
 
 type UseSessionPersistenceOptions = {
   deck_ids: number[]
-  engine: Pick<
-    SessionEngine,
-    'cards' | 'state' | 'durableResults' | 'setCards' | 'restoreCards' | 'startSession'
-  >
-  study_rewards: Pick<StudyRewards, 'restore' | 'snapshot'>
+  store: Pick<SessionRecordStore, 'record' | 'state' | 'commit'>
+  content: Pick<CardContent, 'cards' | 'setCards'>
+  orderCards: (cards: Card[]) => Card[]
+  startingSideFor: DeckResolution['startingSideFor']
+  startSession: (options: { silent: boolean }) => void
 }
 
 export function useSessionPersistence({
   deck_ids,
-  engine,
-  study_rewards
+  store,
+  content,
+  orderCards,
+  startingSideFor,
+  startSession
 }: UseSessionPersistenceOptions) {
   const persisted_session = usePersistedSession()
-
-  const session_id = ref('')
-  const restored_into_summary = ref(false)
+  let released = false
 
   function persist() {
-    persisted_session.value = {
-      session_id: session_id.value,
-      deck_ids,
-      card_ids: engine.cards.value.map((c) => c.id),
-      results: engine.durableResults(),
-      completed: engine.state.value === 'summary',
-      rewards: study_rewards.snapshot()
-    }
+    const record = store.record.value
+
+    if (record && !released) persisted_session.value = snapshotOf(record)
   }
 
-  function onSeed(cards: Card[]) {
-    session_id.value = crypto.randomUUID()
-    engine.setCards(cards)
+  function release() {
+    released = true
+    clearPersistedSession()
+  }
+
+  function onSeed(raw: Card[]) {
+    const ordered = orderCards(raw)
+    content.setCards(ordered)
+
+    const session_id = crypto.randomUUID()
+    const queue = ordered.map((card) => card.id)
+    const sides = rollSides(ordered, startingSideFor, Math.random)
+    const seeded = seed({ session_id, deck_ids, queue, sides })
+
+    store.commit(seeded)
   }
 
   function onRestore(raw: Card[], persisted: PersistedSession) {
-    session_id.value = persisted.session_id
-    restored_into_summary.value = persisted.completed
-    study_rewards.restore({
-      cards: raw,
-      results: persisted.results,
-      rewards: persisted.rewards
-    })
-    engine.restoreCards(raw, {
-      card_ids: persisted.card_ids,
-      results: persisted.results,
-      completed: persisted.completed
-    })
-    if (engine.state.value !== 'summary') engine.startSession({ silent: true })
+    content.setCards(raw)
+
+    const now = new Date()
+    const input = restoreInputOf(persisted, content.cards.value, now)
+    const rolls = input.entries.map(() => Math.random())
+    const restored = restore({ ...input, rolls })
+
+    store.commit(restored)
+
+    if (store.state.value !== 'summary') startSession({ silent: true })
   }
 
-  return {
-    session_id,
-    restored_into_summary,
-    persist,
-    onSeed,
-    onRestore
-  }
+  return { persist, release, onSeed, onRestore }
 }

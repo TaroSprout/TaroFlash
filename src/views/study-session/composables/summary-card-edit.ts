@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { useCardMutations } from '@/composables/card'
 import { useNoticeStore } from '@/stores/notice-store'
-import type { StudyCard } from './session-engine'
+import type { StudyCard } from '../session-progress'
 
 export type SummaryEditorHandle = {
   flip: () => void

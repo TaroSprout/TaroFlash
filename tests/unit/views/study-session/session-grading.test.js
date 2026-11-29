@@ -1,0 +1,352 @@
+import { describe, test, expect, vi } from 'vite-plus/test'
+import { FSRS, Rating, State, createEmptyCard, generatorParameters } from 'ts-fsrs'
+import {
+  grade,
+  saveConfirmed,
+  saveFailed,
+  scheduleGrade
+} from '@/views/study-session/session-grading'
+
+const SESSION = { session_id: 's1', deck_ids: [1] }
+const NOW = new Date('2026-01-01T00:00:00Z')
+const SCHEDULER = new FSRS(generatorParameters())
+
+const FLUSH = { kind: 'flush' }
+const CLOSE = { kind: 'close' }
+const HOLD = { kind: 'hold' }
+
+function entry(card_id, save = 'saved', passed = true) {
+  return { card_id, result: { card_id, passed }, review: { difficulty: 1 }, save }
+}
+
+function record(phase, queue, entries = []) {
+  const answers = entries.map(({ card_id, result }) => ({ card_id, passed: result.passed }))
+
+  return { ...SESSION, queue, phase, entries, answers }
+}
+
+function scheduled(card_id, { passed = true, deck_id = 1 } = {}) {
+  return {
+    result: { card_id, deck_id, passed },
+    review: { difficulty: 1 },
+    prior: { difficulty: 0 },
+    log: { rating: passed ? Rating.Good : Rating.Again }
+  }
+}
+
+function saveOf(graded) {
+  return {
+    kind: 'save',
+    vars: {
+      card_id: graded.result.card_id,
+      deck_id: 1,
+      card: graded.review,
+      log: graded.log,
+      session_id: 's1'
+    }
+  }
+}
+
+describe('scheduleGrade', () => {
+  test('schedules a new card from an empty review', () => {
+    const { result, review, log } = scheduleGrade(
+      { id: 7, deck_id: 3 },
+      SCHEDULER,
+      Rating.Good,
+      NOW
+    )
+
+    expect(result).toEqual({
+      card_id: 7,
+      deck_id: 3,
+      is_new: true,
+      before_interval: 0,
+      after_interval: review.scheduled_days,
+      lapses: review.lapses,
+      passed: true,
+      rating: Rating.Good
+    })
+    expect(log.rating).toBe(Rating.Good)
+  })
+
+  test('Again does not pass, and a reviewed card is not new', () => {
+    const empty = createEmptyCard(NOW)
+    const prior = SCHEDULER.next(empty, NOW, Rating.Good).card
+
+    const scheduled = scheduleGrade({ id: 7, review: prior }, SCHEDULER, Rating.Again, NOW)
+    const { result } = scheduled
+
+    expect(scheduled.prior).toBe(prior)
+    expect(result.passed).toBe(false)
+    expect(result.is_new).toBe(false)
+    expect(result.before_interval).toBe(prior.scheduled_days)
+  })
+
+  test.each([
+    ['Again', Rating.Again, false],
+    ['Hard', Rating.Hard, true],
+    ['Good', Rating.Good, true],
+    ['Easy', Rating.Easy, true]
+  ])('records %s as the result rating', (_name, rating, passed) => {
+    const { result } = scheduleGrade({ id: 7 }, SCHEDULER, rating, NOW)
+
+    expect(result.rating).toBe(rating)
+    expect(result.passed).toBe(passed)
+  })
+
+  test('schedules against the scheduler it is given', () => {
+    const lenient = new FSRS(
+      generatorParameters({ request_retention: 0.7, learning_steps: ['1m'], enable_fuzz: false })
+    )
+    const strict = new FSRS(
+      generatorParameters({ request_retention: 0.97, learning_steps: ['1d'], enable_fuzz: false })
+    )
+    const review = {
+      due: new Date(NOW.getTime() - 1000),
+      reps: 4,
+      scheduled_days: 5,
+      lapses: 0,
+      stability: 8,
+      difficulty: 5,
+      state: 2,
+      last_review: new Date(NOW.getTime() - 5 * 86400000)
+    }
+
+    const loose = scheduleGrade({ id: 7, review }, lenient, Rating.Good, NOW)
+    const tight = scheduleGrade({ id: 7, review }, strict, Rating.Good, NOW)
+
+    expect(loose.result.after_interval).toBeGreaterThan(tight.result.after_interval)
+  })
+
+  test("reads a review card's retrievability from the scheduler it is given, at the grade time", () => {
+    const get_retrievability = vi.fn(() => 0.42)
+    const scheduler = { next: SCHEDULER.next.bind(SCHEDULER), get_retrievability }
+    const review = { ...createEmptyCard(NOW), state: State.Review }
+
+    const graded = scheduleGrade({ id: 3, deck_id: 5, review }, scheduler, Rating.Good, NOW)
+
+    expect(graded.retrievability).toBe(0.42)
+    expect(get_retrievability).toHaveBeenCalledWith(review, NOW, false)
+  })
+
+  test('a card with no review has no retrievability', () => {
+    expect(scheduleGrade({ id: 3 }, SCHEDULER, Rating.Good, NOW).retrievability).toBeUndefined()
+  })
+})
+
+describe('grade', () => {
+  test('records a pending entry, saves it, and serves the next card', () => {
+    const graded = scheduled(1)
+
+    const next = grade(record('studying', [1, 2]), graded)
+    const { awarded, ...graded_record } = next.record
+
+    expect(graded_record).toEqual(
+      record(
+        'studying',
+        [1, 2],
+        [
+          {
+            card_id: 1,
+            result: graded.result,
+            review: graded.review,
+            prior: graded.prior,
+            save: 'pending',
+            retrievability: graded.retrievability
+          }
+        ]
+      )
+    )
+    expect(awarded).toEqual({ pass_clips: [], close_calls: 0, hot_streak: false })
+    expect(next.effects).toEqual([saveOf(graded)])
+  })
+
+  test('grading the last card holds for its pending save', () => {
+    const next = grade(record('studying', [1]), scheduled(1))
+
+    expect(next.record.phase).toBe('ending')
+    expect(next.effects.at(-1)).toEqual(HOLD)
+  })
+
+  test('the fifth pass awards a clip ahead of the save', () => {
+    const passes = [1, 2, 3, 4].map((id) => entry(id))
+    const graded = scheduled(5)
+
+    const next = grade(record('studying', [1, 2, 3, 4, 5, 6], passes), graded)
+
+    expect(next.effects).toEqual([
+      { kind: 'award-pass-clip', count: 5, recover: false },
+      saveOf(graded)
+    ])
+  })
+
+  test('an Again awards no clip', () => {
+    const passes = [1, 2, 3, 4].map((id) => entry(id))
+
+    const next = grade(
+      record('studying', [1, 2, 3, 4, 5, 6], passes),
+      scheduled(5, { passed: false })
+    )
+
+    expect(next.effects.map((e) => e.kind)).toEqual(['save'])
+  })
+
+  test('a card without a deck records its entry but sends no save', () => {
+    const deckless = scheduled(1)
+    delete deckless.result.deck_id
+
+    const next = grade(record('studying', [1, 2]), deckless)
+
+    expect(next.record.entries).toHaveLength(1)
+    expect(next.effects).toEqual([])
+  })
+
+  test('grading is allowed from the cover', () => {
+    const next = grade(record('cover', [1, 2]), scheduled(1))
+
+    expect(next.record.entries).toHaveLength(1)
+  })
+
+  const NO_OPS = {
+    'a card that is not active': record('studying', [1, 2]),
+    'while ending': record('ending', [2], [entry(1, 'pending')]),
+    'from the summary': record('summary', [2])
+  }
+
+  test.each(Object.keys(NO_OPS))('is a no-op for %s', (name) => {
+    const from = NO_OPS[name]
+
+    expect(grade(from, scheduled(2))).toEqual({ record: from, effects: [] })
+  })
+})
+
+describe('save outcomes', () => {
+  const OUTCOMES = {
+    saveConfirmed: { transition: saveConfirmed, save: 'saved', queue: [1, 2], notices: [] },
+    saveFailed: {
+      transition: (from, card_id) => saveFailed(from, card_id, 0),
+      save: 'failed',
+      queue: [2, 1],
+      notices: [{ kind: 'notify-save-failed', card_id: 1 }]
+    }
+  }
+
+  describe.each(Object.keys(OUTCOMES))('%s', (name) => {
+    const { transition, save, queue, notices } = OUTCOMES[name]
+
+    test('settles a pending entry while studying', () => {
+      const next = transition(record('studying', [1, 2], [entry(1, 'pending')]), 1)
+
+      expect(next.record).toEqual(record('studying', queue, [entry(1, save)]))
+      expect(next.effects).toEqual(notices)
+    })
+
+    test('settles a dropped card entry too', () => {
+      const next = transition(record('studying', [2], [entry(1, 'pending')]), 1)
+
+      expect(next.record.entries).toEqual([entry(1, save)])
+    })
+
+    test('releases the hold once nothing is pending', () => {
+      const next = transition(record('ending', [1], [entry(1, 'pending')]), 1)
+
+      expect(next.record.phase).toBe('summary')
+      expect(next.effects.slice(notices.length, notices.length + 2)).toEqual([FLUSH, CLOSE])
+    })
+
+    test('keeps holding while another save is pending', () => {
+      const from = record('ending', [1, 2], [entry(1, 'pending'), entry(2, 'pending')])
+
+      const next = transition(from, 1)
+
+      expect(next.record.phase).toBe('ending')
+      expect(next.effects).toEqual(notices)
+    })
+
+    test.each(['saved', 'failed'])('ignores an entry already %s', (settled) => {
+      const from = record('studying', [1, 2], [entry(1, settled)])
+
+      expect(transition(from, 1)).toEqual({ record: from, effects: [] })
+    })
+
+    test('ignores a card with no entry', () => {
+      const from = record('studying', [1])
+
+      expect(transition(from, 1)).toEqual({ record: from, effects: [] })
+    })
+  })
+})
+
+describe('re-serving a failed save', () => {
+  const SLOTS = {
+    'the lowest roll serves it right after the active card': [0, [1, 3, 2, 4, 5]],
+    'a middle roll lands among the unserved cards': [0.5, [1, 3, 4, 2, 5]],
+    'the highest roll appends it': [0.99, [1, 3, 4, 5, 2]]
+  }
+
+  test.each(Object.keys(SLOTS))('%s', (name) => {
+    const [roll, queue] = SLOTS[name]
+    const from = record('studying', [1, 2, 3, 4, 5], [entry(1), entry(2, 'pending')])
+
+    const next = saveFailed(from, 2, roll)
+
+    expect(next.record.queue).toEqual(queue)
+  })
+
+  test('the failed card is served again once the active card is graded', () => {
+    const from = record('studying', [1, 2, 3], [entry(1, 'pending')])
+    const failed = saveFailed(from, 1, 0)
+
+    const next = grade(failed.record, scheduled(2))
+
+    expect(next.record.queue).toEqual([2, 1, 3])
+    expect(next.record.phase).toBe('studying')
+    expect(grade(next.record, scheduled(1)).record.entries.map((e) => e.card_id)).toEqual([2, 1])
+  })
+
+  test('with no unserved card left it is appended after the active one', () => {
+    const from = record('studying', [1, 2], [entry(1, 'pending')])
+
+    expect(saveFailed(from, 1, 0.5).record.queue).toEqual([2, 1])
+  })
+
+  test('a re-grade replaces the failed entry, so the latest grade wins', () => {
+    const from = record('studying', [2, 1], [entry(1, 'failed')])
+
+    const next = grade(from, scheduled(2))
+    const regraded = grade(next.record, scheduled(1, { passed: false }))
+
+    expect(regraded.record.entries).toHaveLength(2)
+    expect(regraded.record.entries.find((e) => e.card_id === 1)).toMatchObject({
+      result: { passed: false },
+      save: 'pending'
+    })
+  })
+
+  test('a pass re-graded Again keeps its paid clip, and passing again pays no second one', () => {
+    const passes = [1, 2, 3, 4].map((id) => entry(id))
+    const from = record('studying', [1, 2, 3, 4, 5, 6, 7], [...passes, entry(5, 'failed')])
+
+    const again = grade(from, scheduled(5, { passed: false }))
+    const passed = grade(again.record, scheduled(6))
+
+    expect(again.effects.map((e) => e.kind)).toEqual(['save'])
+    expect(again.record.awarded.pass_clips).toEqual([5])
+    expect(passed.effects.map((e) => e.kind)).toEqual(['save'])
+  })
+
+  test('a failure while ending is not re-served', () => {
+    const from = record('ending', [1, 2, 3], [entry(1, 'pending'), entry(2, 'pending')])
+
+    const next = saveFailed(from, 1, 0)
+
+    expect(next.record.queue).toEqual([1, 2, 3])
+    expect(next.record.phase).toBe('ending')
+  })
+
+  test('a dropped card is not re-served', () => {
+    const from = record('studying', [2, 3], [entry(1, 'pending')])
+
+    expect(saveFailed(from, 1, 0).record.queue).toEqual([2, 3])
+  })
+})

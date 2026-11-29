@@ -11,12 +11,16 @@ paths:
 
 ## Lifecycle
 
-- Treat `SessionState` in `session-engine.ts` as the single source for the session lifecycle
-  (`loading -> cover -> studying -> summary`) — derive `is_cover` and `display_side` from it, never
-  track either as separate state.
-- **End a session only through `engine.stop()` or the engine's own finish, and react to the end in
-  its `onEnded` callback** — never write `state` from outside the engine, and never `watch` it for
-  the transition into `summary`.
+- Treat `SessionRecord.phase` in `session-record.ts` as the single source for the session
+  lifecycle, read through the `session-progress.ts` projections (`lifecycleOf`, `isEnding`).
+- Derive `is_cover` and `display_side` from the lifecycle projection, never track either as
+  separate state.
+- **End a session only through a record transition** — `stop`, or the finish its own transitions
+  reach — never by writing `phase` from outside one.
+- Never `watch` the lifecycle for the transition into `summary`.
+- **React to a transition only through the effects it returns, run by `useSessionEffects`
+  (`composables/session-effects.ts`)** — a flush, a close, or an award is an effect kind, never a
+  callback or a phase check at the call site.
 
 ## Position
 

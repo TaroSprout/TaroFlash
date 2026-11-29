@@ -1,0 +1,152 @@
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { flushPromises } from '@vue/test-utils'
+import { FSRS, Rating, generatorParameters } from 'ts-fsrs'
+import { withSetup } from '@tests/helpers/mount-composable'
+import { useSessionRecordStore } from '@/views/study-session/composables/session-record-store'
+import { useSessionEffects } from '@/views/study-session/composables/session-effects'
+import { useActiveCardStudy } from '@/views/study-session/composables/active-card-study'
+import { useCardPreview } from '@/views/study-session/composables/card-preview'
+import { drop, seed } from '@/views/study-session/session-record'
+
+const { saveMock } = vi.hoisted(() => ({ saveMock: vi.fn() }))
+
+vi.mock('@/views/study-session/composables/review-saver', () => ({
+  useReviewSaver: () => ({ save: saveMock })
+}))
+
+vi.mock('@/views/study-session/composables/rating-times', () => ({
+  useRatingTimes: () => ({ value: { bare: {}, label: {} } })
+}))
+
+vi.mock('@/stores/notice-store', () => ({
+  useNoticeStore: () => ({ error: vi.fn(), success: vi.fn(), warn: vi.fn() })
+}))
+
+vi.mock('@/api/reviews', () => ({
+  useFlushDeckReviews: () => vi.fn(),
+  useCloseStudySessionMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) })
+}))
+
+vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
+
+const SCHEDULER = new FSRS(generatorParameters({ enable_fuzz: false }))
+
+let unmount
+
+function makeSession(ids) {
+  const cards = ids.map((id) => ({ id, deck_id: 1, review: null }))
+  const content = new Map(cards.map((card) => [card.id, card]))
+
+  const { result, unmount: teardown } = withSetup(() => {
+    const store = useSessionRecordStore({
+      content: () => content,
+      run: (effects) => runner.run(effects),
+      onChange: () => undefined
+    })
+    const runner = useSessionEffects({
+      dispatch: store.dispatch,
+      record: () => store.record.value,
+      award: vi.fn()
+    })
+    const preview = useCardPreview(store.next_card)
+    const study = useActiveCardStudy({
+      store,
+      content: () => content,
+      resolution: { schedulerFor: () => SCHEDULER, startingSideFor: () => 'front' },
+      awaitFlip: preview.awaitFlip
+    })
+
+    return { store, preview, study }
+  })
+  unmount = teardown
+
+  result.store.commit(seed({ session_id: 's1', deck_ids: [1], queue: ids, sides: {} }))
+  result.study.startSession({ silent: true })
+
+  return result
+}
+
+function deferredSave() {
+  let settle
+  const pending = new Promise((resolve) => {
+    settle = resolve
+  })
+
+  return { pending, settle }
+}
+
+async function rateThroughFlip({ study, preview }) {
+  const reviewing = study.onCardReviewed(Rating.Good)
+  await flushPromises()
+  preview.onNextCardFlipped()
+  await reviewing
+}
+
+function rateWithoutFlip({ study }) {
+  const tracker = { settled: false }
+
+  study.onCardReviewed(Rating.Good).then(() => {
+    tracker.settled = true
+  })
+
+  return tracker
+}
+
+function entryFor(store, card_id) {
+  return store.record.value.entries.find((entry) => entry.card_id === card_id)
+}
+
+beforeEach(() => {
+  saveMock.mockReset().mockResolvedValue('saved')
+})
+
+afterEach(() => {
+  unmount?.()
+  unmount = null
+  vi.restoreAllMocks()
+})
+
+describe('the next card changes while its intro flip is pending', () => {
+  test('a failed save re-served right after the active card still lets the grade run', async () => {
+    const first_save = deferredSave()
+    saveMock.mockReturnValueOnce(first_save.pending)
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const session = makeSession([1, 2, 3])
+
+    await rateThroughFlip(session)
+    const reviewing = rateWithoutFlip(session)
+    await flushPromises()
+
+    first_save.settle('failed')
+    await flushPromises()
+
+    expect(reviewing.settled).toBe(true)
+    expect(entryFor(session.store, 2)).toBeDefined()
+    expect(session.store.active_card.value?.id).toBe(1)
+  })
+
+  test('dropping the next card mid-flip still grades the active card', async () => {
+    const session = makeSession([1, 2, 3])
+    const reviewing = rateWithoutFlip(session)
+    await flushPromises()
+
+    session.store.dispatch((record) => drop(record, 2))
+    await flushPromises()
+
+    expect(reviewing.settled).toBe(true)
+    expect(entryFor(session.store, 1)).toBeDefined()
+  })
+
+  test('dropping the active card mid-flip settles without grading its successor', async () => {
+    const session = makeSession([1, 2, 3])
+    const reviewing = rateWithoutFlip(session)
+    await flushPromises()
+
+    session.store.dispatch((record) => drop(record, 1))
+    await flushPromises()
+
+    expect(reviewing.settled).toBe(true)
+    expect(session.store.active_card.value?.id).toBe(2)
+    expect(entryFor(session.store, 2)).toBeUndefined()
+  })
+})

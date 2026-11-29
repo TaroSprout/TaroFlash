@@ -3,20 +3,39 @@ import type { CardReviewResult } from '@type/study-session'
 
 const STORAGE_KEY = 'study-session'
 
-export type PersistedRewards = {
-  pass_card_ids?: number[]
-  close_call_card_ids?: number[]
-  hot_streak_run?: number
-  hot_streak_paid?: boolean
+export const SNAPSHOT_VERSION = 2
+
+export type PersistedEntry = {
+  card_id: number
+  result: CardReviewResult
+  review: Review
+  prior: Review
+  save: 'pending' | 'saved' | 'failed'
+  retrievability?: number
+}
+
+type PersistedAnswer = {
+  card_id: number
+  passed: boolean
+}
+
+type PersistedAwards = {
+  pass_clips: number[]
+  close_calls: number
+  hot_streak: boolean
 }
 
 export type PersistedSession = {
+  version: typeof SNAPSHOT_VERSION
   session_id: string
   deck_ids: number[]
-  card_ids: number[]
-  results: CardReviewResult[]
+  queue: number[]
+  entries: PersistedEntry[]
+  sides: Record<number, 'front' | 'back'>
+  closed: boolean
   completed: boolean
-  rewards?: PersistedRewards
+  awarded?: PersistedAwards
+  answers?: PersistedAnswer[]
 }
 
 /**
@@ -35,32 +54,19 @@ function isValidSnapshot(value: unknown): value is PersistedSession {
 
   const snapshot = value as Record<string, unknown>
   return (
+    snapshot.version === SNAPSHOT_VERSION &&
     typeof snapshot.session_id === 'string' &&
     Array.isArray(snapshot.deck_ids) &&
-    Array.isArray(snapshot.card_ids) &&
-    Array.isArray(snapshot.results) &&
+    Array.isArray(snapshot.queue) &&
+    Array.isArray(snapshot.entries) &&
+    isSidesMap(snapshot.sides) &&
+    typeof snapshot.closed === 'boolean' &&
     typeof snapshot.completed === 'boolean'
   )
 }
 
-function idList(value: unknown): number[] | undefined {
-  if (!Array.isArray(value)) return undefined
-
-  return value.every((id) => typeof id === 'number') ? value : undefined
-}
-
-export function readPersistedRewards(value: unknown): PersistedRewards {
-  if (!value || typeof value !== 'object') return {}
-
-  const slice = value as Record<string, unknown>
-  const { hot_streak_run, hot_streak_paid } = slice
-
-  return {
-    pass_card_ids: idList(slice.pass_card_ids),
-    close_call_card_ids: idList(slice.close_call_card_ids),
-    hot_streak_run: typeof hot_streak_run === 'number' ? hot_streak_run : undefined,
-    hot_streak_paid: typeof hot_streak_paid === 'boolean' ? hot_streak_paid : undefined
-  }
+function isSidesMap(value: unknown): value is PersistedSession['sides'] {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
 }
 
 /**

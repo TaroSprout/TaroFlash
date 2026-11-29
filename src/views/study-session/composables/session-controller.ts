@@ -1,18 +1,19 @@
-import { type Grade } from 'ts-fsrs'
-import { useSessionEngine } from './session-engine'
+import { useSessionRecordStore } from './session-record-store'
+import { useSessionEffects } from './session-effects'
+import { useCardContent } from './card-content'
+import { useActiveCardStudy } from './active-card-study'
 import { useCardPreview } from './card-preview'
 import { useCardEdit } from './card-edit'
 import { useActiveCardActions } from './card-actions'
 import { useSessionCards } from './session-cards'
 import { provideSessionPrefs, useSessionPrefs } from './session-prefs'
-import { useRatingTimes } from './rating-times'
 import { provideSummarySelection, useSummarySelection } from './summary-selection'
 import { provideSessionNavigator, useSessionNavigator } from './session-navigator'
 import { provideSessionStudy, useActiveCardHandle } from './session-study'
 import { buildDeckResolution, provideDeckResolution } from '../deck-resolution'
-import { useFlushDeckReviews, useCloseStudySessionMutation } from '@/api/reviews'
 import { useStudyRewards } from './use-study-rewards'
 import { useSessionPersistence } from './use-session-persistence'
+import { drop, stop } from '../session-record'
 
 type UseStudySessionControllerOptions = {
   deck_ids: number[]
@@ -31,13 +32,7 @@ export function provideStudySessionController(options: UseStudySessionController
 }
 
 function useStudySessionController({ deck_ids, onClosed }: UseStudySessionControllerOptions) {
-  const flushDeckReviews = useFlushDeckReviews()
-  const closeSession = useCloseStudySessionMutation()
-
-  const study_rewards = useStudyRewards({
-    session_id: () => persistence.session_id.value,
-    retrievabilityOf
-  })
+  const study_rewards = useStudyRewards({ record: () => store.record.value })
 
   const resolution = buildDeckResolution(
     () => sessionDecks.value,
@@ -45,141 +40,130 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   )
   provideDeckResolution(resolution)
 
-  const engine = useSessionEngine({
-    schedulerFor: resolution.schedulerFor,
-    startingSideFor: resolution.startingSideFor,
-    orderCards: resolution.orderCards,
-    sessionId: () => persistence.session_id.value,
-    onChange: () => persistence.persist(),
-    onEnded: onSessionEnded
+  const content = useCardContent()
+
+  const store = useSessionRecordStore({
+    content: () => content.cards.value,
+    run: (effects) => runner.run(effects),
+    onChange: () => persistence.persist()
   })
 
-  const persistence = useSessionPersistence({ deck_ids, engine, study_rewards })
+  const runner = useSessionEffects({
+    dispatch: store.dispatch,
+    record: () => store.record.value,
+    award: study_rewards.award
+  })
 
   const { next_card_side, preview_style, onDragProgress, onNextCardFlipped, awaitFlip } =
-    useCardPreview(engine.next_card)
+    useCardPreview(store.next_card)
+
+  const active = useActiveCardStudy({
+    store,
+    content: () => content.cards.value,
+    resolution,
+    awaitFlip
+  })
+
+  const persistence = useSessionPersistence({
+    deck_ids,
+    store,
+    content,
+    orderCards: resolution.orderCards,
+    startingSideFor: resolution.startingSideFor,
+    startSession: active.startSession
+  })
 
   const { saving, update: onEditUpdate } = useCardEdit(
-    engine.active_card,
-    () => engine.active_card.value?.deck_id,
-    engine.updateCard
+    store.active_card,
+    () => store.active_card.value?.deck_id,
+    content.updateCard
   )
 
   const { onMove, onDelete } = useActiveCardActions({
-    active_card: engine.active_card,
-    deck_id: () => engine.active_card.value?.deck_id,
-    onRemoved: engine.dropCard
+    active_card: store.active_card,
+    deck_id: () => store.active_card.value?.deck_id,
+    onRemoved: dropCard
   })
 
   const { loading, sessionDecks } = useSessionCards({
     deckIds: () => deck_ids,
     seed: persistence.onSeed,
     restore: persistence.onRestore,
-    onMissingDeck: onClosed
+    onMissingDeck: exit
   })
 
   const prefs = useSessionPrefs()
 
   const nav = useSessionNavigator({
-    state: engine.state,
-    active_card_id: () => engine.active_card.value?.id,
+    state: store.state,
+    active_card_id: () => store.active_card.value?.id,
     loading,
-    reviewed_count: engine.reviewed_count,
-    stop: engine.stop,
-    exit: onClosed
+    reviewed_count: store.reviewed_count,
+    stop: () => store.dispatch(stop),
+    exit
   })
 
   const active_card_handle = useActiveCardHandle()
 
-  const rating_times = useRatingTimes(() => engine.active_card_preview.value)
-
   const summary = useSummarySelection({
-    cards: engine.cards,
-    results: engine.results,
+    cards: store.cards,
+    results: store.results,
     category: nav.open_category,
     is_selecting: nav.is_selecting,
     editing_card_id: nav.summary_editing_card_id,
     thresholdFor: resolution.thresholdFor,
-    updateCard: engine.updateCard,
-    dropCard: engine.dropCard,
+    updateCard: content.updateCard,
+    dropCard,
     openCategory: nav.openCategory,
     enterSelection: nav.enterSelection,
     exitSelection: nav.exitSelection,
     closeCategory: nav.closeCategory
   })
 
-  async function onCardReviewed(grade?: Grade) {
-    if (!canReview()) return
-
-    if (engine.next_card.value) {
-      await awaitFlip(engine.startingSideForCard(engine.next_card.value))
-    }
-
-    if (!canReview()) return
-
-    const card = engine.active_card.value
-
-    if (card?.id && grade !== undefined) study_rewards.passed(card, grade)
-    engine.reviewCard(grade)
+  function exit() {
+    persistence.release()
+    onClosed()
   }
 
-  function retrievabilityOf(card: Card): number | undefined {
-    if (!card.review) return undefined
-
-    const scheduler = resolution.schedulerFor(card.deck_id)
-    const now = new Date()
-
-    return scheduler.get_retrievability(card.review, now, false)
-  }
-
-  function canReview() {
-    return (
-      !!engine.active_card.value?.id && engine.state.value === 'studying' && !engine.is_ending.value
-    )
-  }
-
-  function onSessionEnded() {
-    flushDeckReviews(deck_ids)
-
-    if (persistence.restored_into_summary.value) return
-
-    closeSession.mutate(persistence.session_id.value)
+  function dropCard(card_id: number) {
+    store.dispatch((record) => drop(record, card_id))
   }
 
   function flipEditingCard() {
     if (nav.summary_editing_card_id.value !== null) summary.flipEditor()
-    else engine.flipCurrentCard()
+    else active.flipCurrentCard()
   }
 
   return {
     navigator: nav,
     study: {
-      cards: engine.cards,
-      display_side: engine.display_side,
-      current_index: engine.current_index,
-      active_card: engine.active_card,
-      next_card: engine.next_card,
-      is_cover: engine.is_cover,
-      startSession: engine.startSession,
-      flipCurrentCard: engine.flipCurrentCard,
+      cards: store.cards,
+      display_side: active.display_side,
+      current_index: store.current_index,
+      active_card: store.active_card,
+      next_card: store.next_card,
+      is_cover: store.is_cover,
+      startSession: active.startSession,
+      flipCurrentCard: active.flipCurrentCard,
       next_card_side,
       preview_style,
       onDragProgress,
       onNextCardFlipped,
       loading,
-      rating_times,
+      rating_times: active.rating_times,
       saving,
       onEditUpdate,
-      onCardReviewed,
+      onCardReviewed: active.onCardReviewed,
       ...active_card_handle
     },
     summary,
     prefs,
-    results: engine.results,
+    results: store.results,
     sessionDecks,
     session_earnings: study_rewards.earnings,
     onMove,
     onDelete,
-    flipEditingCard
+    flipEditingCard,
+    exit
   }
 }

@@ -1,7 +1,11 @@
 import { onMounted, ref } from 'vue'
 import { useSessionBootstrapQuery, useCardsByIdsQuery } from '@/api/cards'
 import { useNoticeStore } from '@/stores/notice-store'
-import { readPersistedSession, type PersistedSession } from '@/composables/study-session'
+import {
+  readPersistedSession,
+  clearPersistedSession,
+  type PersistedSession
+} from '@/composables/study-session'
 
 type UseSessionCardsOptions = {
   deckIds: () => number[]
@@ -57,7 +61,7 @@ export function useSessionCards({ deckIds, seed, restore, onMissingDeck }: UseSe
 
     sessionDecks.value = bootstrap.data?.decks ?? []
 
-    const persisted = readPersistedSession()
+    const persisted = _readOwnPersistedSession()
 
     if (persisted) {
       await _restoreSession(persisted)
@@ -68,6 +72,16 @@ export function useSessionCards({ deckIds, seed, restore, onMissingDeck }: UseSe
     loading.value = false
   }
 
+  function _readOwnPersistedSession() {
+    const persisted = readPersistedSession()
+    const deck_ids = deckIds()
+
+    if (!persisted || isSameDeckSet(persisted.deck_ids, deck_ids)) return persisted
+
+    clearPersistedSession()
+    return undefined
+  }
+
   /**
    * Refetches the whole locked queue by id — reviewed cards included. The
    * summary renders real cards per category, so their back text and images have
@@ -75,7 +89,7 @@ export function useSessionCards({ deckIds, seed, restore, onMissingDeck }: UseSe
    * is prevented downstream, where `restoreCards` marks them from `results`.
    */
   async function _restoreSession(persisted: PersistedSession) {
-    restore_ids.value = persisted.card_ids
+    restore_ids.value = persisted.queue
 
     if (!restore_ids.value.length) {
       restore([], persisted)
@@ -105,4 +119,11 @@ export function useSessionCards({ deckIds, seed, restore, onMissingDeck }: UseSe
   }
 
   return { loading, sessionDecks }
+}
+
+function isSameDeckSet(left_ids: number[], right_ids: number[]) {
+  const left_set = new Set(left_ids)
+  const right_set = new Set(right_ids)
+
+  return left_set.size === right_set.size && right_ids.every((id) => left_set.has(id))
 }

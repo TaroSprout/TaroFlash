@@ -1,15 +1,9 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { createApp, h, ref } from 'vue'
+import { createApp, h, nextTick, ref } from 'vue'
 import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
-
-// ── Real session-engine + real deck-resolution ────────────────────────────────
-// Unlike session-controller.test.js (which fakes every sub-composable to
-// isolate orchestration), this suite runs the REAL engine and REAL
-// deck-resolution so the preview-flip side and the side the card actually
-// opens on are derived exactly as production wires them. Only the
-// data-fetching/animation/UI seams are faked.
+import { readPersistedSession } from '@/composables/study-session'
 
 const { mockAwaitFlip } = vi.hoisted(() => ({
   mockAwaitFlip: vi.fn().mockResolvedValue(undefined)
@@ -106,14 +100,12 @@ const { mockFlushDeckReviews, mockSaveReview } = vi.hoisted(() => ({
 vi.mock('@/api/reviews', () => ({
   useFlushDeckReviews: () => mockFlushDeckReviews,
   useSaveReviewMutation: () => ({ mutate: vi.fn(), mutateAsync: mockSaveReview }),
-  useCloseStudySessionMutation: () => ({ mutate: vi.fn() })
+  useCloseStudySessionMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) })
 }))
 
 vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
   useStudyRewards: () => ({
-    passed: vi.fn(),
-    restore: vi.fn(),
-    snapshot: vi.fn(() => ({ close_call_card_ids: [] })),
+    award: vi.fn(),
     earnings: ref(null)
   })
 }))
@@ -247,6 +239,32 @@ describe('multi-deck merged session — each card resolves from its OWN deck', (
 
     await controller.study.onCardReviewed(Rating.Good)
 
+    expect(controller.study.active_card.value?.id).toBe(c2.id)
+    expect(controller.study.display_side.value).toBe('back')
+  })
+})
+
+describe('random-deck sides across a refresh', () => {
+  test('a restored session opens each card on the side rolled before the refresh', async () => {
+    const random_spy = vi.spyOn(Math, 'random').mockReturnValue(0.9)
+    const c1 = makeCard({ id: 1, deck_id: 1 })
+    const c2 = makeCard({ id: 2, deck_id: 1 })
+
+    makeController()
+    capturedSessionCardsOptions.current.seed([c1, c2])
+    await nextTick()
+    const snapshot = JSON.parse(JSON.stringify(readPersistedSession()))
+    mounted_apps.pop().unmount()
+
+    random_spy.mockReturnValue(0.1)
+    const { controller } = makeController()
+    capturedSessionCardsOptions.current.restore([c1, c2], snapshot)
+
+    expect(controller.study.display_side.value).toBe('back')
+
+    await controller.study.onCardReviewed(Rating.Good)
+
+    expect(mockAwaitFlip).toHaveBeenCalledExactlyOnceWith('back')
     expect(controller.study.active_card.value?.id).toBe(c2.id)
     expect(controller.study.display_side.value).toBe('back')
   })

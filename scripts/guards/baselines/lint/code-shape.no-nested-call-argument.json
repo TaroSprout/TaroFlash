@@ -130,8 +130,6 @@
   "src/views/settings/tab-subscription/use-change-cc.ts": 1,
   "src/views/study-session/composables/fsrs.ts": 1,
   "src/views/study-session/composables/relative-time.ts": 1,
-  "src/views/study-session/composables/session-controller.ts": 1,
-  "src/views/study-session/composables/session-engine.ts": 8,
   "src/views/study-session/composables/summary-card-actions.ts": 2,
   "src/views/study-session/composables/summary-selection.ts": 3,
   "src/views/study-session/deck-resolution.ts": 4,

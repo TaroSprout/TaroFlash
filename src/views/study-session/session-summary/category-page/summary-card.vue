@@ -11,7 +11,7 @@ import { useInjectedSessionNavigator } from '@/views/study-session/composables/s
 import { useInjectedSummarySelection } from '@/views/study-session/composables/summary-selection'
 import { usePressHold } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
-import type { StudyCard } from '@/views/study-session/composables/session-engine'
+import type { StudyCard } from '@/views/study-session/session-progress'
 
 type SummaryCardProps = { card: StudyCard }
 

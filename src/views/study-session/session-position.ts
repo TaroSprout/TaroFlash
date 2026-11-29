@@ -1,4 +1,4 @@
-import type { SessionState } from './composables/session-engine'
+import type { SessionState } from './session-progress'
 import type { SummaryCategory } from './session-summary/aggregate'
 
 export type SessionPageName = 'settings' | 'studying' | 'payout' | 'stats' | 'summary-category'

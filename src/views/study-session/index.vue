@@ -11,7 +11,6 @@ import { type Grade } from 'ts-fsrs'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
 import { DialogCardPager, DialogCardToolbar } from '@/components/layout-kit/dialog-card'
 import { emitSfx } from '@/sfx/bus'
-import { clearPersistedSession } from '@/composables/study-session'
 import { provideStudySessionController } from './composables/session-controller'
 import { useSessionChrome } from './composables/session-page'
 import { providePrimedGrade } from './session-studying/card/primed-grade-context'
@@ -34,8 +33,9 @@ const {
   session_earnings,
   onMove,
   onDelete,
-  flipEditingCard
-} = provideStudySessionController({ deck_ids, onClosed })
+  flipEditingCard,
+  exit
+} = provideStudySessionController({ deck_ids, onClosed: close })
 const {
   position,
   can_edit,
@@ -78,12 +78,6 @@ onCloseRequest(() => {
   dismiss()
   return false
 })
-
-/** Early close (close button / backdrop / esc before any review). */
-function onClosed() {
-  clearPersistedSession()
-  close()
-}
 
 function onPaneEnterStart() {
   const enter_sfx = {
@@ -158,7 +152,7 @@ function onPaneEnterStart() {
           @flip="flipEditingCard"
           @done="stopEdit"
           @reset="resetToDefaults"
-          @close="onClosed"
+          @close="exit"
         />
       </dialog-card-toolbar>
     </Transition>
@@ -175,7 +169,7 @@ function onPaneEnterStart() {
           :results="results"
           :earnings="session_earnings"
           @open-stats="showStats"
-          @close="onClosed"
+          @close="exit"
         />
       </dialog-card-pager>
     </div>
