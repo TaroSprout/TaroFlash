@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import { RewardCard } from '@/components/rewards'
+import { useCardTilt } from '@/composables/rewards'
 import ShopBuyButton from './shop-buy-button.vue'
 import type { ShopItem } from './catalog'
 
@@ -12,6 +14,16 @@ type ShopDetailProps = {
 const { item } = defineProps<ShopDetailProps>()
 
 const { t } = useI18n()
+const tilt = useCardTilt()
+
+const frame = useTemplateRef<HTMLElement>('frame')
+const tilt_target = useTemplateRef<HTMLElement>('tilt_target')
+
+function onPointer(event: PointerEvent) {
+  if (!frame.value || !tilt_target.value) return
+
+  tilt.point(frame.value, tilt_target.value, event)
+}
 </script>
 
 <template>
@@ -20,18 +32,30 @@ const { t } = useI18n()
     class="flex w-(--card-w-md) shrink-0 flex-col items-center gap-8 [--cw:var(--card-w-md)]"
   >
     <div data-testid="shop-detail__showcase" class="flex flex-col items-center gap-5">
-      <reward-card
-        data-testid="shop-detail__card"
-        :data-palette="item.appearance.palette"
-        :finish="item.appearance.finish"
-        :label="t(`shop.item.${item.id}.name`)"
-        front
-        class="[--card-tilt:-1.5deg] [--card-shadow:var(--shadow-sm)]"
+      <div
+        ref="frame"
+        data-testid="shop-detail__frame"
+        @pointerenter="onPointer"
+        @pointermove="onPointer"
+        @pointerleave="tilt.rest"
+        @pointerup="tilt.lift"
+        @pointercancel="tilt.rest"
       >
-        <template #medal>
-          <ui-icon :src="item.icon" class="size-[62%] overflow-visible" />
-        </template>
-      </reward-card>
+        <div ref="tilt_target" data-testid="shop-detail__tilt">
+          <reward-card
+            data-testid="shop-detail__card"
+            :data-palette="item.appearance.palette"
+            :finish="item.appearance.finish"
+            :label="t(`shop.item.${item.id}.name`)"
+            front
+            class="[--card-tilt:-1.5deg] [--card-shadow:var(--shadow-sm)]"
+          >
+            <template #medal>
+              <ui-icon :src="item.icon" class="size-[62%] overflow-visible" />
+            </template>
+          </reward-card>
+        </div>
+      </div>
 
       <div
         data-testid="shop-detail__copy"
