@@ -3,6 +3,7 @@ import { h } from 'vue'
 import { mount } from '@vue/test-utils'
 import { testidAll, testidEl } from '@tests/helpers/testid-el'
 import RewardCard from '@/components/rewards/reward-card/index.vue'
+import UiFinishLayer from '@/components/ui-kit/finish-layer/index.vue'
 
 function mountCard({ palette = 'teal', ...props } = {}, slots = {}) {
   return mount(RewardCard, {
@@ -25,6 +26,10 @@ const EFFECTS = [
 
 function effectsShown(wrapper) {
   return EFFECTS.filter((id) => testidEl(wrapper, id).exists())
+}
+
+function face(wrapper) {
+  return testidEl(wrapper, 'reward-card__face')
 }
 
 describe('RewardCard', () => {
@@ -58,7 +63,7 @@ describe('RewardCard', () => {
     )
   })
 
-  test('takes its sheen duration from the finish', () => {
+  test('takes its css sheen duration from the finish surface', () => {
     expect(
       mountCard({ finish: 'plain' }).element.style.getPropertyValue('--card-sheen-duration')
     ).toBe('1.1s')
@@ -74,16 +79,52 @@ describe('RewardCard', () => {
     expect(wrapper.element.style.getPropertyValue('--card-reveal-delay')).toBe('')
   })
 
-  test.each([
-    ['plain', 'aztec'],
-    ['foil', 'bank-note'],
-    ['holo', 'endless-clouds']
-  ])('the %s finish masks the %s pattern through style vars', (finish, pattern) => {
+  test.each(['plain', 'foil', 'holo'])('the %s finish masks the aztec pattern', (finish) => {
     const el = testidEl(mountCard({ finish }), 'reward-card__pattern').element
 
     expect(el.classList.contains('pattern-mask')).toBe(true)
-    expect(el.style.getPropertyValue('--bgx-image')).toBe(`var(--bgx-${pattern})`)
+    expect(el.style.getPropertyValue('--bgx-image')).toBe('var(--bgx-aztec)')
     expect(el.style.getPropertyValue('--bgx-fill')).toBe('var(--card-pattern-fill)')
+  })
+
+  describe('finish surface', () => {
+    test.each(['plain', 'foil', 'holo'])(
+      'the %s face is a finish layer of that finish',
+      (finish) => {
+        const layer = face(mountCard({ finish }))
+
+        expect(layer.attributes('data-finish')).toBe(finish)
+        expect(layer.attributes('data-render')).toBe('css')
+      }
+    )
+
+    test('the face sweeps only on the front card', () => {
+      expect(mountCard({ front: true }).findComponent(UiFinishLayer).props('sweep')).toBe(true)
+      expect(mountCard({ front: false }).findComponent(UiFinishLayer).props('sweep')).toBe(false)
+    })
+
+    test('the medal, index and pattern live inside the face in either mode', () => {
+      const content = testidEl(mountCard(), 'ui-finish-layer__content')
+
+      expect(testidEl(content, 'reward-card__pattern').exists()).toBe(true)
+      expect(testidEl(content, 'test-medal').exists()).toBe(true)
+      expect(testidAll(content, 'test-index')).toHaveLength(2)
+    })
+
+    test('in css mode the base and the sheen sweep are drawn', () => {
+      const wrapper = mountCard({ finish: 'foil' })
+      const clip = testidEl(wrapper, 'ui-finish-layer__clip')
+
+      expect(testidEl(wrapper, 'reward-card__base').exists()).toBe(true)
+      expect(testidEl(clip, 'reward-card__sheen').exists()).toBe(true)
+    })
+
+    test('the sparks sit outside the face so they can overhang it', () => {
+      const wrapper = mountCard({ finish: 'foil' })
+
+      expect(testidEl(face(wrapper), 'reward-card__sparks').exists()).toBe(false)
+      expect(testidEl(wrapper, 'reward-card__sparks').exists()).toBe(true)
+    })
   })
 
   describe('finish effects', () => {
@@ -112,13 +153,25 @@ describe('RewardCard', () => {
   })
 
   describe('sparks', () => {
-    test('renders three sparks', () => {
-      expect(testidAll(mountCard({ finish: 'foil' }), 'reward-card__spark')).toHaveLength(3)
+    test('foil renders three white sparks', () => {
+      const sparks = testidAll(mountCard({ finish: 'foil' }), 'reward-card__spark')
+
+      expect(sparks).toHaveLength(3)
+      expect(sparks[0].classes()).not.toContain('reward-card-sparks__spark--rainbow')
     })
 
-    test('are active only on the front card', () => {
-      const front = mountCard({ finish: 'foil', front: true })
-      const behind = mountCard({ finish: 'foil', front: false })
+    test('holo renders four rainbow sparks', () => {
+      const sparks = testidAll(mountCard({ finish: 'holo' }), 'reward-card__spark')
+
+      expect(sparks).toHaveLength(4)
+      sparks.forEach((spark) => {
+        expect(spark.classes()).toContain('reward-card-sparks__spark--rainbow')
+      })
+    })
+
+    test.each(['foil', 'holo'])('%s sparks are active only on the front card', (finish) => {
+      const front = mountCard({ finish, front: true })
+      const behind = mountCard({ finish, front: false })
 
       expect(testidEl(front, 'reward-card__sparks').attributes('data-active')).toBe('true')
       expect(testidEl(behind, 'reward-card__sparks').attributes('data-active')).toBe('false')

@@ -1,57 +1,43 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { FINISHES, finishPatternStyle } from '@/components/rewards/reward-card/finishes'
+import {
+  FINISHES,
+  cardPatternStyle,
+  sheenDuration
+} from '@/components/rewards/reward-card/finishes'
 
 describe('FINISHES', () => {
   test('offers plain, foil and holo', () => {
     expect(Object.keys(FINISHES)).toEqual(['plain', 'foil', 'holo'])
   })
 
-  test('plain is the aztec paper card with no effects', () => {
-    expect(FINISHES.plain).toEqual({
-      pattern: 'aztec',
-      patternSize: 0.2389,
-      sheenDuration: '1.1s',
-      overlay: false,
-      glide: false,
-      sparks: false,
-      hueShift: false
-    })
+  test('plain draws no css effects and no sparks', () => {
+    expect(FINISHES.plain).toEqual({ overlay: false, glide: false, hueShift: false, sparks: null })
   })
 
-  test('foil adds the overlay, glide and sparks on a bank-note pattern', () => {
-    expect(FINISHES.foil).toEqual({
-      pattern: 'bank-note',
-      patternSize: 0.549,
-      sheenDuration: '1.6s',
-      overlay: true,
-      glide: true,
-      sparks: true,
-      hueShift: false
-    })
+  test('foil adds the css overlay and glide with white sparks', () => {
+    expect(FINISHES.foil).toEqual({ overlay: true, glide: true, hueShift: false, sparks: 'white' })
   })
 
-  test('holo carries every foil effect plus the hue shift', () => {
-    expect(FINISHES.holo).toEqual({
-      pattern: 'endless-clouds',
-      patternSize: 0.478,
-      sheenDuration: '1.6s',
-      overlay: true,
-      glide: true,
-      sparks: true,
-      hueShift: true
-    })
+  test('holo adds the hue shift with rainbow sparks', () => {
+    expect(FINISHES.holo).toEqual({ overlay: true, glide: true, hueShift: true, sparks: 'rainbow' })
   })
 })
 
-describe('finishPatternStyle', () => {
+describe('sheenDuration', () => {
   test.each([
-    ['plain', 'aztec', 0.2389],
-    ['foil', 'bank-note', 0.549],
-    ['holo', 'endless-clouds', 0.478]
-  ])('%s binds the %s pattern scaled to the card width', (finish, pattern, size) => {
-    expect(finishPatternStyle(finish)).toEqual({
-      '--bgx-image': `var(--bgx-${pattern})`,
-      '--bgx-size': `calc(var(--cw) * ${size})`,
+    ['plain', '1.1s'],
+    ['foil', '1.6s'],
+    ['holo', '1.6s']
+  ])('%s sweeps for its surface sweep duration', (finish, duration) => {
+    expect(sheenDuration(finish)).toBe(duration)
+  })
+})
+
+describe('cardPatternStyle', () => {
+  test('binds the aztec pattern scaled to the card width', () => {
+    expect(cardPatternStyle()).toEqual({
+      '--bgx-image': 'var(--bgx-aztec)',
+      '--bgx-size': 'calc(var(--cw) * 0.2389)',
       '--bgx-fill': 'var(--card-pattern-fill)',
       '--bgx-opacity-light': 'var(--card-pattern-opacity)',
       '--bgx-opacity-dark': 'var(--card-pattern-opacity)'
