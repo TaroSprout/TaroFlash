@@ -10,21 +10,15 @@ import { useStudySessionContext } from '@/views/study-session/composables/study-
 // sub-composable already has its own dedicated unit test, so here they're
 // faked out entirely — this suite exercises only the orchestration contract.
 
-const { record, state, is_ending, results, is_cover, active_id, active_card, next_card, cards } =
-  await vi.hoisted(async () => {
-    const { ref } = await import('vue')
-    return {
-      record: ref(null),
-      state: ref('studying'),
-      is_ending: ref(false),
-      results: ref([]),
-      is_cover: ref(false),
-      active_id: ref(null),
-      active_card: ref({ id: 1, deck_id: 1 }),
-      next_card: ref(undefined),
-      cards: ref([])
-    }
-  })
+const { state, results, active_card, mockSession } = await vi.hoisted(async () => {
+  const { ref, shallowRef } = await import('vue')
+  return {
+    state: ref('studying'),
+    results: ref([]),
+    active_card: ref({ id: 1, deck_id: 1 }),
+    mockSession: shallowRef(null)
+  }
+})
 
 const { mockDispatch } = vi.hoisted(() => ({
   mockDispatch: vi.fn()
@@ -46,10 +40,17 @@ function sessionFor(lifecycle, card) {
   if (lifecycle === 'loading') return { status: 'loading', deck_ids: [], attempt: 1, decks: [] }
 
   const queue = card ? [card.id] : []
-  const record = { session_id: 's1', deck_ids: [1], queue, phase: lifecycle, entries: [] }
+  const entries = results.value.map((result) => ({
+    card_id: result.card_id,
+    result,
+    review: {},
+    prior: {},
+    save: 'saved'
+  }))
+  const record = { session_id: 's1', deck_ids: [1], queue, phase: lifecycle, entries }
   const session_cards = new Map(card ? [[card.id, card]] : [])
 
-  return { status: 'live', record, cards: session_cards, decks: [] }
+  return { status: 'live', record, cards: session_cards, decks: [], saving: mockSaving.value }
 }
 
 function currentSession() {
@@ -59,6 +60,7 @@ function currentSession() {
 function setLifecycle(next) {
   state.value = next
   const session = currentSession()
+  mockSession.value = session
 
   for (const listener of engineListeners) listener(session, [])
 }
@@ -83,22 +85,10 @@ const { SCHEDULERS } = await vi.hoisted(async () => {
 
 vi.mock('@/views/study-session/composables/use-study-session', () => ({
   useStudySession: () => ({
-    record,
-    state,
-    is_ending,
-    is_cover,
-    active_id,
-    cards,
-    active_card,
-    next_card,
-    results,
-    current_index: ref(0),
-    decks: ref([]),
-    loading: ref(false),
-    saving: mockSaving,
-    can_start: ref(true),
+    session: mockSession,
     connect: (deck_ids, ports) => {
       capturedConnect.current = { deck_ids, ports }
+      mockSession.value = currentSession()
       return {
         getState: currentSession,
         subscribe: (listener) => {
@@ -309,15 +299,11 @@ function intend(context, intent) {
 
 describe('session-controller', () => {
   beforeEach(() => {
-    record.value = null
     state.value = 'studying'
-    is_ending.value = false
     results.value = []
-    is_cover.value = false
-    active_id.value = null
+    mockSaving.value = false
     active_card.value = { id: 1, deck_id: 1 }
-    next_card.value = undefined
-    cards.value = []
+    mockSession.value = null
     mockDispatch.mockReset()
     mockDispatch.mockImplementation((input) => {
       if (input.type === 'exit') capturedPortsDeps.current.exit()
@@ -409,13 +395,12 @@ describe('session-controller', () => {
     })
 
     test('payout_tally counts the correct, total, and new results', () => {
-      const { controller } = makeController()
-
       results.value = [
         { card_id: 1, passed: true, is_new: true, lapses: 0 },
         { card_id: 2, passed: true, is_new: false, lapses: 0 },
         { card_id: 3, passed: false, is_new: false, lapses: 0 }
       ]
+      const { controller } = makeController()
 
       expect(controller.payout_tally.value).toEqual({ correct: 2, total: 3, new_count: 1 })
     })
@@ -423,9 +408,9 @@ describe('session-controller', () => {
     test('reads the session record live', () => {
       makeController()
 
-      record.value = { session_id: 'sess-live' }
+      setLifecycle('summary')
 
-      expect(studyRewards.options.current.record()).toBe(record.value)
+      expect(studyRewards.options.current.record()).toBe(mockSession.value.record)
     })
 
     test("the rewards port hands an earned award to the study rewards' award", () => {
@@ -584,12 +569,12 @@ describe('session-controller', () => {
   }
 
   test('useSummarySelection receives the engine cards/results, the open category, thresholdFor, and the session card writes', () => {
-    cards.value = [{ id: 1, deck_id: 1 }]
     results.value = [{ card_id: 1, passed: true }]
     const { context } = makeController()
 
     const opts = capturedSummarySelectionOptions.current
-    expect(opts.cards.value).toEqual(cards.value)
+    expect(opts.cards).toBe(context.view.cards)
+    expect(opts.results).toBe(context.view.results)
     expect(opts.results.value).toEqual(results.value)
     expect(opts.thresholdFor).toBe(capturedResolution.current.thresholdFor)
     expect(opts.writes).toBe(mockWrites.current)
@@ -699,9 +684,9 @@ describe('session-controller', () => {
   // ── getter wiring passed to sub-composables ─────────────────────────────────
 
   test('the active writes act on the active card', async () => {
-    const card = { id: 1, deck_id: 42 }
-    active_card.value = card
+    active_card.value = { id: 1, deck_id: 42 }
     const { context } = makeController()
+    const card = context.view.active_card.value
 
     await context.writes.active.onEditUpdate('front', 'Hello')
     await context.writes.active.onMove()
@@ -712,13 +697,11 @@ describe('session-controller', () => {
     expect(mockWrites.current.remove).toHaveBeenCalledWith([card])
   })
 
-  test('the active saving flag reads the live session', () => {
+  test('the saving flag reads the live session', () => {
+    mockSaving.value = true
     const { context } = makeController()
 
-    mockSaving.value = true
-
-    expect(context.writes.active.saving.value).toBe(true)
-    mockSaving.value = false
+    expect(context.view.saving.value).toBe(true)
   })
 
   test('the session writes reach the engine through the presenter', () => {

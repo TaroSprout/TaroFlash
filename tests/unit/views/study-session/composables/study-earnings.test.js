@@ -8,6 +8,8 @@ import {
 } from '@/views/study-session/composables/use-study-session'
 import { useStudyRewards } from '@/views/study-session/composables/use-study-rewards'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
+import { sessionViewOf } from '@/views/study-session/presenter-view'
+import { recordOf } from '@/views/study-session/session-progress'
 import { mountComposable } from '@tests/helpers/mount-composable'
 
 const { saveMock, rewardStore } = await vi.hoisted(async () => {
@@ -61,7 +63,7 @@ async function settle() {
 
 function makeSession() {
   const store = useStudySession()
-  const rewards = useStudyRewards({ record: () => store.record.value })
+  const rewards = useStudyRewards({ record: () => recordOf(store.session.value) })
   let dispatch
 
   async function open(stored) {
@@ -130,7 +132,7 @@ describe('earnings never fall below what was paid', () => {
   test('a pass re-graded to Again keeps the clip it already paid', async () => {
     const { store, rewards } = await passThenRegradeAgain()
 
-    expect(store.active_card.value).toBeUndefined()
+    expect(sessionViewOf(store.session.value).active_card).toBeUndefined()
     expect(rewards.earnings.value.awards['study.pass_clip']).toBe(1)
     expect(rewardStore.award).toHaveBeenCalledExactlyOnceWith(
       passClip,
@@ -142,7 +144,7 @@ describe('earnings never fall below what was paid', () => {
 
   test('a refresh after the re-grade keeps the paid clip without a live bonus', async () => {
     const live = await passThenRegradeAgain()
-    const snapshot = JSON.parse(JSON.stringify(snapshotOf(live.store.record.value)))
+    const snapshot = JSON.parse(JSON.stringify(snapshotOf(recordOf(live.store.session.value))))
     rewardStore.award.mockClear()
 
     const { rewards, resume } = makeSession()

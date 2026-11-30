@@ -156,7 +156,8 @@ const {
         decks: session_decks_ref,
         is_cover: is_cover_ref,
         current_index: current_index_ref,
-        cards: cards_ref
+        cards: cards_ref,
+        saving: saving_ref
       },
       dispatch: mockDispatch,
       selection: {
@@ -170,7 +171,7 @@ const {
         selectAll: mockSelectAllSummaryCards
       },
       writes: {
-        active: { saving: saving_ref, onMove: mockOnMove, onDelete: mockOnDelete },
+        active: { onMove: mockOnMove, onDelete: mockOnDelete },
         summary: {
           editing_card: summary_editing_card_ref,
           onDeleteSelected: mockOnDeleteSummarySelected,

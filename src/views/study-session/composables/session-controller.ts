@@ -1,5 +1,4 @@
-import { computed, type ComputedRef } from 'vue'
-import { useSessionPorts, useStudySession, type StudySessionView } from './use-study-session'
+import { useSessionPorts, useStudySession } from './use-study-session'
 import {
   faceValues,
   useSessionCardWrites,
@@ -8,15 +7,17 @@ import {
 } from './session-card-writes'
 import { provideSessionPrefs, useSessionPrefs } from './session-prefs'
 import { useSummarySelection, type SummarySelection } from './summary-selection'
-import { useSessionPresenter, type UseSessionPresenter } from './use-session-presenter'
+import {
+  useSessionPresenter,
+  type PresenterViewRefs,
+  type UseSessionPresenter
+} from './use-session-presenter'
 import { useRatingTimes } from './rating-times'
 import { provideStudySessionContext, type StudySessionContext } from './study-session-context'
 import { buildDeckResolution } from '../deck-resolution'
 import { useStudyRewards } from './use-study-rewards'
-import { aggregateSession } from '../session-summary/aggregate'
+import { recordOf } from '../session-progress'
 import type { SessionIntent } from '../session-presenter'
-import type { PayoutTally } from '@/components/rewards'
-import type { CardReviewResult } from '@type/study-session'
 
 type UseStudySessionControllerOptions = {
   deck_ids: number[]
@@ -34,8 +35,8 @@ export function provideStudySessionController(options: UseStudySessionController
 
 function useStudySessionController({ deck_ids, onClosed }: UseStudySessionControllerOptions) {
   const prefs = useSessionPrefs()
-  const view = useStudySession()
-  const study_rewards = useStudyRewards({ record: () => view.record.value })
+  const store = useStudySession()
+  const study_rewards = useStudyRewards({ record: () => recordOf(store.session.value) })
 
   const ports = useSessionPorts({
     deck_ids,
@@ -43,34 +44,33 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     award: study_rewards.award,
     exit: onClosed
   })
-  const engine = view.connect(deck_ids, ports)
-  const dispatch = engine.dispatch
-
-  const decks = buildDeckResolution(() => view.decks.value)
+  const engine = store.connect(deck_ids, ports)
 
   const presenter = useSessionPresenter(engine, {
-    session: dispatch,
+    session: engine.dispatch,
     rewarding: study_rewards.isRewarding,
     clock: ports.clock
   })
+  const { view } = presenter
+
+  const decks = buildDeckResolution(() => view.decks.value)
 
   const writes = useSessionCardWrites((intent) => presenter.dispatch({ type: 'intent', intent }))
   const active = activeCardWritesOf(view, writes)
 
-  const summary = useSessionSummary(view, presenter, decks.thresholdFor, writes)
+  const summary = useSessionSummary(presenter, decks.thresholdFor, writes)
+  const rating_times = useRatingTimes(view.rating_preview)
 
   const context: StudySessionContext = {
-    view: sessionViewOf(view, presenter),
+    view: { ...view, rating_times },
     dispatch: presenter.dispatch,
     decks,
     ...summarySlotsOf(summary, presenter),
     writes: { active, summary: summaryWritesOf(summary) }
   }
 
-  const payout_tally = usePayoutTally(view.results, decks.thresholdFor)
-
   function flipEditingCard() {
-    if (presenter.view.summary_editing_card_id.value !== null) summary.flipEditor()
+    if (view.summary_editing_card_id.value !== null) summary.flipEditor()
     else presenter.dispatch({ type: 'intent', intent: { kind: 'flip' } })
   }
 
@@ -78,26 +78,8 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     context,
     prefs,
     session_earnings: study_rewards.earnings,
-    payout_tally,
+    payout_tally: view.payout_tally,
     flipEditingCard
-  }
-}
-
-function sessionViewOf(
-  view: StudySessionView,
-  presenter: UseSessionPresenter
-): StudySessionContext['view'] {
-  return {
-    ...presenter.view,
-    cards: view.cards,
-    results: view.results,
-    decks: view.decks,
-    current_index: view.current_index,
-    active_card: view.active_card,
-    is_cover: view.is_cover,
-    can_start: view.can_start,
-    loading: view.loading,
-    rating_times: useRatingTimes(presenter.view.rating_preview)
   }
 }
 
@@ -134,7 +116,6 @@ function summaryWritesOf(summary: SummarySelection): StudySessionContext['writes
 }
 
 function useSessionSummary(
-  view: StudySessionView,
   presenter: UseSessionPresenter,
   thresholdFor: (deck_id?: number) => number,
   writes: SessionCardWrites
@@ -144,8 +125,8 @@ function useSessionSummary(
   }
 
   return useSummarySelection({
-    cards: view.cards,
-    results: view.results,
+    cards: presenter.view.cards,
+    results: presenter.view.results,
     category: presenter.view.open_category,
     is_selecting: presenter.view.is_selecting,
     editing_card_id: presenter.view.summary_editing_card_id,
@@ -158,7 +139,7 @@ function useSessionSummary(
 }
 
 function activeCardWritesOf(
-  view: StudySessionView,
+  view: PresenterViewRefs,
   writes: SessionCardWrites
 ): StudySessionContext['writes']['active'] {
   function onEditUpdate(side: CardFace, text: string) {
@@ -183,20 +164,5 @@ function activeCardWritesOf(
     if (card) await writes.remove([card])
   }
 
-  return { saving: view.saving, onEditUpdate, onMove, onDelete }
-}
-
-function usePayoutTally(
-  results: ComputedRef<CardReviewResult[]>,
-  thresholdFor: (deck_id?: number) => number
-) {
-  return computed<PayoutTally>(() => {
-    const tally = aggregateSession(results.value, thresholdFor)
-
-    return {
-      correct: tally.groups.correct.length,
-      total: tally.total,
-      new_count: tally.groups.new.length
-    }
-  })
+  return { onEditUpdate, onMove, onDelete }
 }

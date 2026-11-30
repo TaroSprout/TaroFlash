@@ -1,8 +1,13 @@
 import { computed, onScopeDispose, shallowRef, type ComputedRef } from 'vue'
-import type { Grade, RecordLog } from 'ts-fsrs'
+import type { Grade } from 'ts-fsrs'
 import { emitSfx } from '@/sfx/bus'
 import { createSessionPresenter, type PresenterPorts } from '../presenter-shell'
-import { ratingPreviewOf, viewOf, type PresenterView } from '../presenter-view'
+import {
+  presenterFacetOf,
+  ratingPreviewOf,
+  sessionViewOf,
+  type PresenterView
+} from '../presenter-view'
 import type { StudySessionEngine } from '../session-engine'
 
 export type ActiveCardHandle = {
@@ -10,11 +15,9 @@ export type ActiveCardHandle = {
   el: () => HTMLElement | undefined
 }
 
-export type PresenterViewRefs = {
-  readonly [K in keyof PresenterView]: ComputedRef<PresenterView[K]>
-} & {
-  readonly rating_preview: ComputedRef<RecordLog | undefined>
-}
+type ViewRefs<T> = { readonly [K in keyof T]: ComputedRef<T[K]> }
+
+export type PresenterViewRefs = ViewRefs<PresenterView>
 
 export type ActiveCardHandles = {
   registerActiveCard: (handle: ActiveCardHandle) => void
@@ -36,25 +39,17 @@ export function useSessionPresenter(engine: StudySessionEngine, ports: SessionPr
   const initial = presenter.getState()
   const state = shallowRef(initial)
 
-  const current = computed(() => viewOf(state.value))
   const session = computed(() => state.value.session)
   const preview_at = computed(() => state.value.preview_at)
+  const session_facet = computed(() => sessionViewOf(session.value))
+  const presenter_facet = computed(() => presenterFacetOf(state.value))
+  const rating_preview = computed(() =>
+    ratingPreviewOf({ session: session.value, preview_at: preview_at.value })
+  )
   const view: PresenterViewRefs = {
-    position: computed(() => current.value.position),
-    can_edit: computed(() => current.value.can_edit),
-    editing: computed(() => current.value.editing),
-    is_selecting: computed(() => current.value.is_selecting),
-    open_category: computed(() => current.value.open_category),
-    summary_editing_card_id: computed(() => current.value.summary_editing_card_id),
-    handing_off: computed(() => current.value.handing_off),
-    preview_card: computed(() => current.value.preview_card),
-    preview_side: computed(() => current.value.preview_side),
-    announcement: computed(() => current.value.announcement),
-    display_side: computed(() => current.value.display_side),
-    primed: computed(() => current.value.primed),
-    rating_preview: computed(() =>
-      ratingPreviewOf({ session: session.value, preview_at: preview_at.value })
-    )
+    ...refsOf(session_facet),
+    ...refsOf(presenter_facet),
+    rating_preview
   }
 
   const unsubscribe = presenter.subscribe((next) => (state.value = next))
@@ -78,4 +73,11 @@ export function useSessionPresenter(engine: StudySessionEngine, ports: SessionPr
   const handles: ActiveCardHandles = { registerActiveCard, unregisterActiveCard, activeCardEl }
 
   return { view, dispatch: presenter.dispatch, handles }
+}
+
+function refsOf<T extends object>(facet: ComputedRef<T>): ViewRefs<T> {
+  const keys = Object.keys(facet.value) as (keyof T)[]
+  const refs = keys.map((key) => [key, computed(() => facet.value[key])])
+
+  return Object.fromEntries(refs) as ViewRefs<T>
 }

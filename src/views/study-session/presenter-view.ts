@@ -1,4 +1,6 @@
 import type { Grade, RecordLog } from 'ts-fsrs'
+import type { PayoutTally } from '@/components/rewards'
+import type { CardReviewResult } from '@type/study-session'
 import { currentAnnouncement, type AwardAnnouncement } from './award-announcement'
 import { displaySideOf } from './card-flip'
 import { indexDecks } from './deck-index'
@@ -7,17 +9,35 @@ import { categoryModeOf, openCategoryOf, summaryEditCardOf } from './session-chr
 import { editCardOf, isBareStudying, type SessionPosition } from './session-position'
 import {
   activeCardOf,
+  activeId,
   cardsOf,
+  currentIndex,
   decksOf,
+  lifecycleOf,
   nextId,
   recordOf,
+  resultsOf,
   type StudyCard
 } from './session-progress'
 import type { Handoff } from './session-handoff'
 import type { PresentState } from './session-presenter'
-import type { SummaryCategory } from './session-summary/aggregate'
+import { aggregateSession, type SummaryCategory } from './session-summary/aggregate'
+import type { StudySession } from './study-session'
 
-export type PresenterView = {
+export type SessionFacet = {
+  cards: StudyCard[]
+  active_card: StudyCard | undefined
+  results: CardReviewResult[]
+  decks: readonly SessionDeck[]
+  current_index: number
+  is_cover: boolean
+  can_start: boolean
+  loading: boolean
+  saving: boolean
+  payout_tally: PayoutTally
+}
+
+export type PresenterFacet = {
   position: SessionPosition
   can_edit: boolean
   editing: boolean
@@ -32,7 +52,42 @@ export type PresenterView = {
   primed: Grade | null
 }
 
+export type PresenterView = SessionFacet &
+  PresenterFacet & {
+    rating_preview: RecordLog | undefined
+  }
+
 export function viewOf(state: PresentState): PresenterView {
+  const session = sessionViewOf(state.session)
+  const presenter = presenterFacetOf(state)
+  const rating_preview = ratingPreviewOf(state)
+
+  return { ...session, ...presenter, rating_preview }
+}
+
+export function sessionViewOf(session: StudySession): SessionFacet {
+  const record = recordOf(session)
+  const lifecycle = lifecycleOf(session)
+  const cards = cardsOf(session)
+  const active_id = record ? activeId(record) : null
+  const results = record ? resultsOf(record) : []
+  const decks = decksOf(session)
+
+  return {
+    cards,
+    active_card: cards.find((card) => card.id === active_id),
+    results,
+    decks,
+    current_index: record ? currentIndex(record) : 0,
+    is_cover: lifecycle === 'loading' || lifecycle === 'cover',
+    can_start: lifecycle === 'cover',
+    loading: session.status === 'loading',
+    saving: session.status === 'live' && session.saving,
+    payout_tally: payoutTallyOf(results, decks)
+  }
+}
+
+export function presenterFacetOf(state: PresentState): PresenterFacet {
   const { position, handoff } = state
   const handing_off = isHandingOff(handoff)
 
@@ -64,6 +119,17 @@ export function ratingPreviewOf({
   const scheduler = indexDecks(decks).schedulerFor(active.deck_id)
 
   return previewGrades(active, scheduler, preview_at.at)
+}
+
+function payoutTallyOf(results: CardReviewResult[], decks: readonly SessionDeck[]): PayoutTally {
+  const { thresholdFor } = indexDecks(decks)
+  const tally = aggregateSession(results, thresholdFor)
+
+  return {
+    correct: tally.groups.correct.length,
+    total: tally.total,
+    new_count: tally.groups.new.length
+  }
 }
 
 function isHandingOff(handoff: Handoff): boolean {

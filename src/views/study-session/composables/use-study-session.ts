@@ -1,4 +1,4 @@
-import { computed, onMounted, onScopeDispose, ref, shallowRef } from 'vue'
+import { onMounted, onScopeDispose, ref, shallowRef } from 'vue'
 import {
   useCardsByIdsQuery,
   useDeleteCardsMutation,
@@ -18,17 +18,6 @@ import type { StudySession } from '../study-session'
 import { createStudySession, type SessionCommand, type StudySessionEngine } from '../session-engine'
 import type { SessionPorts } from '../session-ports'
 import type { AwardEffect } from '../session-rewards'
-import {
-  activeId,
-  cardsOf,
-  currentIndex,
-  decksOf,
-  isEnding,
-  lifecycleOf,
-  nextId,
-  recordOf,
-  resultsOf
-} from '../session-progress'
 
 type SessionPortsDeps = {
   deck_ids: number[]
@@ -37,34 +26,10 @@ type SessionPortsDeps = {
   exit: () => void
 }
 
-const NO_CARDS: ReadonlyMap<number, Card> = new Map()
-
 export type SessionDispatch = (command: SessionCommand) => void
-
-export type StudySessionView = ReturnType<typeof useStudySession>
 
 export function useStudySession() {
   const session = shallowRef<StudySession>(UNOPENED)
-
-  const record = computed(() => recordOf(session.value))
-  const content = computed(() => (session.value.status === 'live' ? session.value.cards : NO_CARDS))
-  const decks = computed(() => decksOf(session.value))
-  const state = computed(() => lifecycleOf(session.value))
-  const loading = computed(() => session.value.status === 'loading')
-  const saving = computed(() => session.value.status === 'live' && session.value.saving)
-  const is_ending = computed(() => isEnding(session.value))
-  const is_cover = computed(() => state.value === 'loading' || state.value === 'cover')
-  const can_start = computed(() => state.value === 'cover')
-  const active_id = computed(() => (record.value ? activeId(record.value) : null))
-  const cards = computed(() => cardsOf(session.value))
-  const active_card = computed(() => cards.value.find((card) => card.id === active_id.value))
-  const next_card = computed(() => {
-    const next_id = record.value ? nextId(record.value) : null
-
-    return cards.value.find((card) => card.id === next_id)
-  })
-  const results = computed(() => (record.value ? resultsOf(record.value) : []))
-  const current_index = computed(() => (record.value ? currentIndex(record.value) : 0))
 
   function connect(deck_ids: number[], ports: SessionPorts): StudySessionEngine {
     const engine = createStudySession({ deck_ids }, ports)
@@ -79,25 +44,7 @@ export function useStudySession() {
     return engine
   }
 
-  return {
-    session,
-    record,
-    content,
-    decks,
-    state,
-    loading,
-    saving,
-    is_ending,
-    is_cover,
-    can_start,
-    active_id,
-    cards,
-    active_card,
-    next_card,
-    results,
-    current_index,
-    connect
-  }
+  return { session, connect }
 }
 
 export function useSessionPorts({

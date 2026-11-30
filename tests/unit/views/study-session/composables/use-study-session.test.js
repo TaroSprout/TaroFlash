@@ -1,11 +1,14 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
+import { computed } from 'vue'
 import { Rating } from 'ts-fsrs'
 import {
   useSessionPorts,
   useStudySession
 } from '@/views/study-session/composables/use-study-session'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
+import { sessionViewOf } from '@/views/study-session/presenter-view'
+import { isEnding, lifecycleOf, nextId, recordOf } from '@/views/study-session/session-progress'
 import { card } from '../../../../fixtures/card'
 import { mountComposable } from '@tests/helpers/mount-composable'
 
@@ -54,10 +57,36 @@ async function settle() {
   for (let tick = 0; tick < 4; tick++) await Promise.resolve()
 }
 
+function readsOf(session) {
+  const view = computed(() => sessionViewOf(session.value))
+  const record = computed(() => recordOf(session.value))
+  const read = (key) => computed(() => view.value[key])
+
+  return {
+    record,
+    state: computed(() => lifecycleOf(session.value)),
+    is_ending: computed(() => isEnding(session.value)),
+    next_card: computed(() => {
+      const next_id = record.value ? nextId(record.value) : null
+
+      return view.value.cards.find((card) => card.id === next_id)
+    }),
+    cards: read('cards'),
+    active_card: read('active_card'),
+    results: read('results'),
+    current_index: read('current_index'),
+    is_cover: read('is_cover'),
+    can_start: read('can_start'),
+    loading: read('loading'),
+    saving: read('saving')
+  }
+}
+
 function makeSession({ draft = (cards) => cards } = {}) {
   const award = vi.fn()
   const persist = vi.fn()
-  const store = useStudySession()
+  const live_store = useStudySession()
+  const store = { connect: live_store.connect, ...readsOf(live_store.session) }
   let dispatch
 
   function connect({ bootstrap, cards = [], stored }) {

@@ -2,7 +2,7 @@ import { describe, test, expect, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { FSRS, Rating, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import { present, presentFrom } from '@/views/study-session/session-presenter'
-import { ratingPreviewOf, viewOf } from '@/views/study-session/presenter-view'
+import { ratingPreviewOf, sessionViewOf, viewOf } from '@/views/study-session/presenter-view'
 import { previewGrades } from '@/views/study-session/session-grading'
 import { indexDecks } from '@/views/study-session/deck-index'
 import { createStudySession } from '@/views/study-session/session-engine'
@@ -94,6 +94,70 @@ describe('primed grade', () => {
 
     expect(viewOf(primed).primed).toBe(Rating.Easy)
     expect(viewOf(cleared).primed).toBeNull()
+  })
+})
+
+describe('session reads', () => {
+  test('a loading session sits on the cover with the start disabled', () => {
+    const view = sessionViewOf({ status: 'loading', deck_ids: [1], attempt: 1, decks: [] })
+
+    expect(view).toMatchObject({
+      cards: [],
+      active_card: undefined,
+      results: [],
+      current_index: 0,
+      is_cover: true,
+      can_start: false,
+      loading: true,
+      saving: false
+    })
+  })
+
+  test('a live cover is ready to start', () => {
+    const session = { ...live(), record: { ...live().record, phase: 'cover' } }
+
+    const view = sessionViewOf(session)
+
+    expect(view.is_cover).toBe(true)
+    expect(view.can_start).toBe(true)
+    expect(view.loading).toBe(false)
+  })
+
+  test('the active card is the queue entry past the served cards', () => {
+    const view = sessionViewOf(live({ served: [1] }))
+
+    expect(view.active_card).toBe(view.cards[1])
+    expect(view.current_index).toBe(1)
+    expect(view.results).toEqual([{ card_id: 1, passed: true }])
+  })
+
+  test('saving reads the live session flag', () => {
+    const view = sessionViewOf({ ...live(), saving: true })
+
+    expect(view.saving).toBe(true)
+  })
+
+  test('the payout tally counts the correct, total, and new results', () => {
+    const session = live()
+    const results = [
+      { card_id: 1, passed: true, is_new: true, lapses: 0 },
+      { card_id: 2, passed: true, is_new: false, lapses: 0 },
+      { card_id: 3, passed: false, is_new: false, lapses: 0 }
+    ]
+    const entries = results.map((result) => ({ ...entry(result.card_id), result }))
+
+    const view = sessionViewOf({ ...session, record: { ...session.record, entries } })
+
+    expect(view.payout_tally).toEqual({ correct: 2, total: 3, new_count: 1 })
+  })
+
+  test('the presenter view carries the session reads and the rating preview', () => {
+    const state = presentFrom(live(), ACTIVATED)
+
+    const view = viewOf(state)
+
+    expect(view.cards).toEqual(sessionViewOf(state.session).cards)
+    expect(view.rating_preview).toEqual(ratingPreviewOf(state))
   })
 })
 
