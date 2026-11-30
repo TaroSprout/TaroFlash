@@ -1,8 +1,8 @@
 import { gsap } from 'gsap'
 
-const TILT_RANGE = 24
+const TILT_RANGE = 12
 const TILT_PERSPECTIVE = 900
-const TILT_FOLLOW = 0.06
+const TILT_FOLLOW = 0.45
 const TILT_SETTLE = 0.5
 
 export function tiltCard(el: HTMLElement, x: number, y: number) {
@@ -11,7 +11,7 @@ export function tiltCard(el: HTMLElement, x: number, y: number) {
     rotationY: (x - 0.5) * TILT_RANGE,
     transformPerspective: TILT_PERSPECTIVE,
     duration: TILT_FOLLOW,
-    ease: 'none',
+    ease: 'out',
     overwrite: 'auto' as const
   }
 
