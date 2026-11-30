@@ -14,6 +14,7 @@ import { useGestures } from '@/composables/ui'
 import { useShortcuts } from '@/stores/shortcuts'
 import { useI18n } from 'vue-i18n'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
+import { SWIPE_DISTANCE_THRESHOLD, useCardDrag } from '@/views/study-session/composables/card-drag'
 
 const DRAG_RATING_CONFIG = {
   [Rating.Hard]: { icon: 'smiley-unhappy', label_key: 'study.flashcard.rating.hard-button' },
@@ -53,14 +54,13 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const FLIP_THRESHOLD = 10
-const SWIPE_DISTANCE_THRESHOLD = 50
-const VERTICAL_RATING_THRESHOLD = 50
-const FULL_REVEAL_DISTANCE = 150
 
 const card_ref = ref<InstanceType<typeof Card> | null>(null)
-const card_offset = ref<number>(0)
-const drag_rating = ref<Grade>(Rating.Good)
-const primed_grade = ref<Grade | null>(null)
+const drag = useCardDrag({
+  show_all_ratings: () => show_all_ratings,
+  onPrimed: (grade) => emit('drag-rating', grade)
+})
+const { card_offset, drag_rating } = drag
 
 const is_dragging = ref(false)
 const is_flipping = ref(false)
@@ -132,7 +132,7 @@ function triggerCardFlip() {
 function flingCard(el: HTMLElement, grade: Grade) {
   const direction = grade === Rating.Again ? -1 : 1
 
-  primed_grade.value = null
+  drag.release()
 
   const distance = window.innerWidth + el.getBoundingClientRect().width
 
@@ -143,7 +143,7 @@ function flingCard(el: HTMLElement, grade: Grade) {
 }
 
 function onLanded() {
-  card_offset.value = 0
+  drag.land()
   dispatch({ type: 'fling-landed' })
 }
 
@@ -157,33 +157,12 @@ function startDrag(el: HTMLElement) {
 function handleDrag(el: HTMLElement, dx: number, dy: number) {
   if (departing || side === 'cover') return
 
-  if (toSwipeZone(card_offset.value) !== toSwipeZone(dx)) emitSfx('gesture.zone-cross')
-
   is_dragging.value = Math.abs(dx) > FLIP_THRESHOLD
-  card_offset.value = dx
   el.style.transform = `translateX(${dx}px) rotate(${dx / 10}deg)`
-  emit('drag-progress', Math.min(Math.abs(dx) / FULL_REVEAL_DISTANCE, 1), 0)
 
-  updateDragRating(dx, dy)
-}
+  const progress = drag.track(dx, dy)
 
-/** Derives the vertical-drag rating and emits it only when the swipe zone or the rating actually changes. */
-function updateDragRating(dx: number, dy: number) {
-  if (show_all_ratings && dx > SWIPE_DISTANCE_THRESHOLD) {
-    const new_rating = toDragRating(dy)
-    if (new_rating !== drag_rating.value) {
-      emitSfx('gesture.zone-cross')
-      drag_rating.value = new_rating
-    }
-  } else {
-    drag_rating.value = Rating.Good
-  }
-
-  const new_primed = toPrimedGrade(dx)
-  if (new_primed !== primed_grade.value) {
-    primed_grade.value = new_primed
-    emit('drag-rating', new_primed)
-  }
+  emit('drag-progress', progress, 0)
 }
 
 /**
@@ -209,9 +188,11 @@ function endDrag(el: HTMLElement, { dx, dy }: { dx: number; dy: number }) {
 
   if (side === 'cover') return
 
-  if (Math.abs(dx) <= SWIPE_DISTANCE_THRESHOLD) return snapBack(el)
+  const grade = drag.releasedGrade(dx)
 
-  requestGrade(el, dx > 0 ? drag_rating.value : Rating.Again)
+  if (grade === null) return snapBack(el)
+
+  requestGrade(el, grade)
 }
 
 /** A gesture that barely moved in either axis — a tap, not a drag. */
@@ -241,41 +222,12 @@ function snapBack(el: HTMLElement) {
   if (departing) return
 
   snapCardBack(el, onRested)
-  card_offset.value = 0
-  drag_rating.value = Rating.Good
-  if (primed_grade.value !== null) {
-    primed_grade.value = null
-    emit('drag-rating', null)
-  }
+  drag.settle()
   emit('drag-progress', 0, CARD_SNAP_BACK_DURATION)
 }
 
 function onRested() {
   is_dragging.value = false
-}
-
-/** Maps vertical drag offset to a rating when past the right threshold. */
-function toDragRating(dy: number): Grade {
-  if (dy < -VERTICAL_RATING_THRESHOLD) return Rating.Easy
-  if (dy > VERTICAL_RATING_THRESHOLD) return Rating.Hard
-
-  return Rating.Good
-}
-
-/** The grade a horizontal drag primes: the drag rating past the pass line, Again past the fail line, none in between. */
-function toPrimedGrade(dx: number) {
-  if (dx > SWIPE_DISTANCE_THRESHOLD) return drag_rating.value
-  if (dx < -SWIPE_DISTANCE_THRESHOLD) return Rating.Again
-
-  return null
-}
-
-/** Maps a drag offset to a swipe zone: 1 (pass), -1 (fail), 0 (neutral). */
-function toSwipeZone(offset: number) {
-  if (offset > SWIPE_DISTANCE_THRESHOLD) return 1
-  if (offset < -SWIPE_DISTANCE_THRESHOLD) return -1
-
-  return 0
 }
 </script>
 
