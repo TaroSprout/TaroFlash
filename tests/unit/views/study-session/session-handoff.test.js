@@ -159,20 +159,20 @@ describe('session-changed during a handoff', () => {
     expect(state.handoff).toEqual(IDLE)
   })
 
-  test('a stop that unserves a re-served incoming card ends its flip', () => {
+  test('a leave that unserves a re-served incoming card ends its flip', () => {
     const entries = [
       { ...studyEntry(1), save: 'failed' },
       { ...studyEntry(2), save: 'pending' }
     ]
     const studying = live('studying', { queue: [2, 1, 3] })
     const failed = { ...studying, record: { ...studying.record, entries } }
-    const stopped = reduce(failed, { type: 'stopped' })
+    const left = reduce(failed, { type: 'left' })
 
-    const { state } = changed(stateAt(failed, { handoff: flippingIn(1) }), stopped.state, {
-      facts: stopped.facts
+    const { state } = changed(stateAt(failed, { handoff: flippingIn(1) }), left.state, {
+      facts: left.facts
     })
 
-    expect(stopped.facts).toEqual([])
+    expect(left.facts).toEqual([])
     expect(state.handoff).toEqual(IDLE)
   })
 

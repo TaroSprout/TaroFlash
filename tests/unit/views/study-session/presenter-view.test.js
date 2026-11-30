@@ -92,7 +92,7 @@ describe('rating preview instant', () => {
     expect(state.preview_at).toEqual({ card_id: 1, at: LATER })
   })
 
-  test('re-freezes when stopping during a pending save moves the active card', () => {
+  test('re-freezes when leaving during a pending save moves the active card', () => {
     const entries = [
       { ...studyEntry(1), save: 'failed' },
       { ...studyEntry(2), save: 'pending' }
@@ -100,7 +100,7 @@ describe('rating preview instant', () => {
     const studying = withEntries([2, 1, 3], entries)
     const initial = presentFrom(studying, ACTIVATED)
 
-    const { session, facts, state } = arrived(initial, studying, { type: 'stopped' }, LATER)
+    const { session, facts, state } = arrived(initial, studying, { type: 'left' }, LATER)
 
     expect(facts).toEqual([])
     expect(activeCardOf(session)?.id).toBe(3)

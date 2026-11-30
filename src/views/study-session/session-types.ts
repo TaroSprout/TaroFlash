@@ -64,7 +64,6 @@ export type SessionEvent =
   | { type: 'retried' }
   | { type: 'started' }
   | { type: 'graded'; scheduled: ScheduledGrade }
-  | { type: 'stopped' }
   | { type: 'left' }
   | {
       type: 'save-settled'
