@@ -8,6 +8,7 @@ import { indexDecks } from '@/views/study-session/deck-index'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { createSessionPresenter } from '@/views/study-session/presenter-shell'
 import { activeCardOf } from '@/views/study-session/session-progress'
+import { reduce } from '@/views/study-session/study-session'
 import { arrival, liveSession, studyEntry, studyResult } from '@tests/fixtures/study-session'
 
 const ACTIVATED = new Date('2026-03-01T12:00:00Z')
@@ -25,6 +26,19 @@ function live({ queue = [1, 2], served = [] } = {}) {
   const cards = new Map(queue.map((id) => [id, { id, deck_id: 1, review: null }]))
 
   return { ...session, cards }
+}
+
+function withEntries(queue, entries, phase = 'studying') {
+  const session = liveSession({ phase, queue, entries, decks: DECKS })
+  const cards = new Map(queue.map((id) => [id, { id, deck_id: 1, review: null }]))
+
+  return { ...session, cards }
+}
+
+function arrived(state, session, event, at) {
+  const { state: next, facts } = reduce(session, event)
+
+  return { session: next, facts, state: present(state, arrival(next, { facts, at })).state }
 }
 
 function changed(state, session, at) {
@@ -64,6 +78,49 @@ describe('rating preview instant', () => {
 
     expect(state.preview_at).toEqual({ card_id: 2, at: LATER })
     expect(ratingPreviewOf(state)).toEqual(expectedPreview(2, LATER))
+  })
+
+  test('re-freezes when a failed card is served again', () => {
+    const session = withEntries([1, 2], [{ ...studyEntry(1), save: 'failed' }])
+    const initial = presentFrom(session, ACTIVATED)
+
+    const state = present(
+      initial,
+      arrival(session, { facts: [{ kind: 'card-served', card_id: 1 }], at: LATER })
+    ).state
+
+    expect(state.preview_at).toEqual({ card_id: 1, at: LATER })
+  })
+
+  test('re-freezes when stopping during a pending save moves the active card', () => {
+    const entries = [
+      { ...studyEntry(1), save: 'failed' },
+      { ...studyEntry(2), save: 'pending' }
+    ]
+    const studying = withEntries([2, 1, 3], entries)
+    const initial = presentFrom(studying, ACTIVATED)
+
+    const { session, facts, state } = arrived(initial, studying, { type: 'stopped' }, LATER)
+
+    expect(facts).toEqual([])
+    expect(activeCardOf(session)?.id).toBe(3)
+    expect(state.preview_at).toEqual({ card_id: 3, at: LATER })
+  })
+
+  test('re-freezes when dropping the active card while ending moves the active card', () => {
+    const ending = withEntries([1, 2, 3], [{ ...studyEntry(3), save: 'pending' }], 'ending')
+    const initial = presentFrom(ending, ACTIVATED)
+
+    const { session, facts, state } = arrived(
+      initial,
+      ending,
+      { type: 'card-removed', card_id: 1 },
+      LATER
+    )
+
+    expect(facts).toEqual([{ kind: 'card-dropped', card_id: 1 }])
+    expect(activeCardOf(session)?.id).toBe(2)
+    expect(state.preview_at).toEqual({ card_id: 2, at: LATER })
   })
 
   test('clears when no card is active', () => {

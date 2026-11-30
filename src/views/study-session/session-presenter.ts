@@ -40,7 +40,8 @@ import {
   type PromptEffect,
   type PromptIntent
 } from './session-prompts'
-import { activeCardOf, entryOf, recordOf } from './session-progress'
+import { activeCardOf } from './session-progress'
+import type { SessionFact } from './session-facts'
 import type { SessionCommand } from './session-engine'
 import type { StudySession } from './study-session'
 import type { SummaryCategory } from './session-summary/aggregate'
@@ -130,13 +131,15 @@ const POSITION_STEPS: Record<SimpleIntent['kind'], StepFrom> = {
 
 const NO_EFFECTS: readonly PresentEffect[] = []
 
+const NO_FACTS: readonly SessionFact[] = []
+
 const LEAVE: NavStep = { leave: true }
 
 const EXIT: NavStep = { exit: true }
 
 export function presentFrom(session: StudySession, at: Date): PresentState {
   const position = positionOn(START_POSITION, session)
-  const preview_at = previewAtOn(null, session, session, at)
+  const preview_at = previewAtOn(null, session, NO_FACTS, at)
 
   return {
     session,
@@ -166,32 +169,27 @@ export function present(state: PresentState, input: PresentInput): Presented {
 
 function sessionChanged(state: PresentState, arrival: SessionArrival): Presented {
   const position = positionOn(state.position, arrival.session)
-  const preview_at = previewAtOn(state.preview_at, state.session, arrival.session, arrival.at)
+  const preview_at = previewAtOn(state.preview_at, arrival.session, arrival.facts, arrival.at)
 
   return handoffOn({ ...state, position, preview_at }, arrival)
 }
 
 function previewAtOn(
   preview_at: PreviewAt | null,
-  before: StudySession,
-  after: StudySession,
+  session: StudySession,
+  facts: readonly SessionFact[],
   at: Date
 ): PreviewAt | null {
-  const active = activeCardOf(after)
+  const active = activeCardOf(session)
 
   if (!active) return null
-  if (preview_at?.card_id === active.id && activeEntryOf(before) === activeEntryOf(after)) {
-    return preview_at
-  }
+  if (preview_at?.card_id === active.id && !isServed(facts, active.id)) return preview_at
 
   return { card_id: active.id, at }
 }
 
-function activeEntryOf(session: StudySession) {
-  const record = recordOf(session)
-  const active = activeCardOf(session)
-
-  return record && active ? entryOf(record, active.id) : undefined
+function isServed(facts: readonly SessionFact[], card_id: number): boolean {
+  return facts.some((fact) => fact.kind === 'card-served' && fact.card_id === card_id)
 }
 
 function intended(state: PresentState, intent: SessionIntent): Presented {
