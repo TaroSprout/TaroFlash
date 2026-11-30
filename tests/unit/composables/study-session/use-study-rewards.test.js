@@ -16,6 +16,7 @@ vi.mock('@/api/capabilities', () => ({ useCapabilities: () => ({ isLive: isLiveM
 
 import { closeCall, hotStreak, passClip } from '@shared/rewards'
 import { useStudyRewards } from '@/views/study-session/composables/use-study-rewards'
+import { heldAwardsOf } from '@/views/study-session/session-rewards'
 
 const S1_STREAK_TARGET = 10
 
@@ -61,14 +62,16 @@ describe('useStudyRewards', () => {
     rewardStore.settled = true
     isLiveMock.mockReset().mockReturnValue(true)
     record = shallowRef(makeRecord())
-    rewards = useStudyRewards({ record: () => record.value })
+    rewards = useStudyRewards({
+      held_awards: () => (record.value ? heldAwardsOf(record.value) : null)
+    })
   })
 
   describe('award', () => {
     test.each([false, true])(
       'pays a pass clip under its pass-count occasion with recover %s',
       (recover) => {
-        rewards.award({ kind: 'award-pass-clip', count: 11, recover })
+        rewards.award({ kind: 'award-pass-clip', count: 11, recover, session_id: 's1' })
 
         expect(award).toHaveBeenCalledExactlyOnceWith(passClip, 'session:s1:passes:11', 1, {
           recover
@@ -79,7 +82,7 @@ describe('useStudyRewards', () => {
     test.each([false, true])(
       'pays a close call under its ordinal occasion with recover %s',
       (recover) => {
-        rewards.award({ kind: 'award-close-call', ordinal: 2, recover })
+        rewards.award({ kind: 'award-close-call', ordinal: 2, recover, session_id: 's1' })
 
         expect(award).toHaveBeenCalledExactlyOnceWith(closeCall, 'session:s1:close-call:2', 1, {
           recover
@@ -90,7 +93,7 @@ describe('useStudyRewards', () => {
     test.each([false, true])(
       'pays the hot streak under the session streak occasion with recover %s',
       (recover) => {
-        rewards.award({ kind: 'award-hot-streak', recover })
+        rewards.award({ kind: 'award-hot-streak', recover, session_id: 's1' })
 
         expect(award).toHaveBeenCalledExactlyOnceWith(hotStreak, 'session:s1:hot-streak', 1, {
           recover
@@ -98,18 +101,16 @@ describe('useStudyRewards', () => {
       }
     )
 
-    test("reads the session id from the record's current value", () => {
-      record.value = makeRecord({ session_id: 's2' })
-
-      rewards.award({ kind: 'award-pass-clip', count: 7, recover: false })
+    test('reads the session id from the award effect', () => {
+      rewards.award({ kind: 'award-pass-clip', count: 7, recover: false, session_id: 's2' })
 
       expect(award).toHaveBeenCalledWith(passClip, 'session:s2:passes:7', 1, { recover: false })
     })
 
     test.each([
-      [{ kind: 'award-pass-clip', count: 5, recover: false }],
-      [{ kind: 'award-close-call', ordinal: 1, recover: false }],
-      [{ kind: 'award-hot-streak', recover: true }]
+      [{ kind: 'award-pass-clip', count: 5, recover: false, session_id: 's1' }],
+      [{ kind: 'award-close-call', ordinal: 1, recover: false, session_id: 's1' }],
+      [{ kind: 'award-hot-streak', recover: true, session_id: 's1' }]
     ])('pays nothing for %o while session_rewards is not live', (effect) => {
       isLiveMock.mockReturnValue(false)
 
@@ -119,17 +120,9 @@ describe('useStudyRewards', () => {
     })
 
     test('checks the session_rewards capability with a false default', () => {
-      rewards.award({ kind: 'award-pass-clip', count: 5, recover: false })
+      rewards.award({ kind: 'award-pass-clip', count: 5, recover: false, session_id: 's1' })
 
       expect(isLiveMock).toHaveBeenCalledWith('session_rewards', false)
-    })
-
-    test('pays nothing before the record exists', () => {
-      record.value = null
-
-      rewards.award({ kind: 'award-pass-clip', count: 5, recover: false })
-
-      expect(award).not.toHaveBeenCalled()
     })
 
     test('exposes no finish step', () => {
@@ -184,7 +177,7 @@ describe('useStudyRewards', () => {
       isLiveMock.mockReturnValue(false)
       record.value = makeRecord({ entries: passes(5) })
 
-      rewards.award({ kind: 'award-pass-clip', count: 5, recover: false })
+      rewards.award({ kind: 'award-pass-clip', count: 5, recover: false, session_id: 's1' })
 
       expect(award).not.toHaveBeenCalled()
       expect(rewards.earnings.value).toMatchObject({ awards: { 'study.pass_clip': 1 } })

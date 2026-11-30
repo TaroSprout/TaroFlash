@@ -16,7 +16,6 @@ import { useRatingTimes } from './rating-times'
 import { provideStudySessionContext, type StudySessionContext } from './study-session-context'
 import { buildDeckResolution } from '../deck-resolution'
 import { useStudyRewards } from './use-study-rewards'
-import { recordOf } from '../session-progress'
 import type { SessionIntent } from '../session-presenter'
 
 type UseStudySessionControllerOptions = {
@@ -36,7 +35,7 @@ export function provideStudySessionController(options: UseStudySessionController
 function useStudySessionController({ deck_ids, onClosed }: UseStudySessionControllerOptions) {
   const prefs = useSessionPrefs()
   const store = useStudySession()
-  const study_rewards = useStudyRewards({ record: () => recordOf(store.session.value) })
+  const study_rewards = useStudyRewards({ held_awards: () => presenter.view.held_awards.value })
 
   const ports = useSessionPorts({
     deck_ids,

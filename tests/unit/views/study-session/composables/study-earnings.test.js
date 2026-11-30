@@ -63,7 +63,9 @@ async function settle() {
 
 function makeSession() {
   const store = useStudySession()
-  const rewards = useStudyRewards({ record: () => recordOf(store.session.value) })
+  const rewards = useStudyRewards({
+    held_awards: () => sessionViewOf(store.session.value).held_awards
+  })
   let dispatch
 
   async function open(stored) {

@@ -12,7 +12,14 @@ function served(card_id) {
 }
 
 function live(entries = []) {
-  const record = { session_id: 's1', deck_ids: [1], queue: [1, 2], phase: 'studying', entries }
+  const record = {
+    session_id: 's1',
+    deck_ids: [1],
+    queue: [1, 2],
+    phase: 'studying',
+    entries,
+    answers: []
+  }
   const cards = new Map([
     [1, { id: 1, deck_id: 1 }],
     [2, { id: 2, deck_id: 1 }]

@@ -9,17 +9,16 @@ import {
 } from '@shared/rewards'
 import { useCapabilities } from '@/api/capabilities'
 import { useRewardStore } from '@/stores/rewards'
-import { heldAwardsOf, type AwardEffect } from '../session-rewards'
-import type { SessionRecord } from '../session-record'
+import type { AwardEffect, StudyAwards } from '../session-rewards'
 import type { PayoutEarnings } from '@/components/rewards'
 
 type AwardMoment = [Reward<RewardKey>, ...(string | number)[]]
 
 type StudyRewardsOptions = {
-  record: () => SessionRecord | null
+  held_awards: () => StudyAwards | null
 }
 
-export function useStudyRewards({ record }: StudyRewardsOptions) {
+export function useStudyRewards({ held_awards }: StudyRewardsOptions) {
   const rewards = useRewardStore()
   const { isLive } = useCapabilities()
 
@@ -28,8 +27,7 @@ export function useStudyRewards({ record }: StudyRewardsOptions) {
 
     if (balance === undefined) return null
 
-    const current = record()
-    const awards = current ? heldAwardsOf(current) : undefined
+    const awards = held_awards()
 
     return {
       awards: {
@@ -43,12 +41,10 @@ export function useStudyRewards({ record }: StudyRewardsOptions) {
   })
 
   function award(effect: AwardEffect): void {
-    const current = record()
-
-    if (!current || !isRewarding()) return
+    if (!isRewarding()) return
 
     const [reward, ...moment] = momentOf(effect)
-    const id = occasion('session', current.session_id, ...moment)
+    const id = occasion('session', effect.session_id, ...moment)
 
     rewards.award(reward, id, reward.amount, { recover: effect.recover })
   }

@@ -21,6 +21,7 @@ import {
 } from './session-progress'
 import type { Handoff } from './session-handoff'
 import type { PresentState } from './session-presenter'
+import { heldAwardsOf, type StudyAwards } from './session-rewards'
 import { aggregateSession, type SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './study-session'
 
@@ -35,6 +36,7 @@ export type SessionFacet = {
   loading: boolean
   saving: boolean
   payout_tally: PayoutTally
+  held_awards: StudyAwards | null
 }
 
 export type PresenterFacet = {
@@ -83,7 +85,8 @@ export function sessionViewOf(session: StudySession): SessionFacet {
     can_start: lifecycle === 'cover',
     loading: session.status === 'loading',
     saving: session.status === 'live' && session.saving,
-    payout_tally: payoutTallyOf(results, decks)
+    payout_tally: payoutTallyOf(results, decks),
+    held_awards: record ? heldAwardsOf(record) : null
   }
 }
 

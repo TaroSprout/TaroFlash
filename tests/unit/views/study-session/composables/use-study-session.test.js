@@ -858,7 +858,8 @@ describe('awards', () => {
     expect(award).toHaveBeenCalledExactlyOnceWith({
       kind: 'award-pass-clip',
       count: 5,
-      recover: false
+      recover: false,
+      session_id: 's1'
     })
   })
 
@@ -867,7 +868,11 @@ describe('awards', () => {
 
     for (let index = 0; index < 10; index++) session.review(Rating.Good)
 
-    expect(award).toHaveBeenLastCalledWith({ kind: 'award-hot-streak', recover: false })
+    expect(award).toHaveBeenLastCalledWith({
+      kind: 'award-hot-streak',
+      recover: false,
+      session_id: 's1'
+    })
   })
 
   test('hands no award on a live end', async () => {

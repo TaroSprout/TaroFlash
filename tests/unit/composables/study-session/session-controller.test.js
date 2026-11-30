@@ -47,7 +47,8 @@ function sessionFor(lifecycle, card) {
     prior: {},
     save: 'saved'
   }))
-  const record = { session_id: 's1', deck_ids: [1], queue, phase: lifecycle, entries }
+  const answers = entries.map(({ card_id, result }) => ({ card_id, passed: result.passed }))
+  const record = { session_id: 's1', deck_ids: [1], queue, phase: lifecycle, entries, answers }
   const session_cards = new Map(card ? [[card.id, card]] : [])
 
   return { status: 'live', record, cards: session_cards, decks: [], saving: mockSaving.value }
@@ -405,12 +406,19 @@ describe('session-controller', () => {
       expect(controller.payout_tally.value).toEqual({ correct: 2, total: 3, new_count: 1 })
     })
 
-    test('reads the session record live', () => {
+    test('reads the held awards from the presenter view live', () => {
+      state.value = 'loading'
       makeController()
+
+      expect(studyRewards.options.current.held_awards()).toBeNull()
 
       setLifecycle('summary')
 
-      expect(studyRewards.options.current.record()).toBe(mockSession.value.record)
+      expect(studyRewards.options.current.held_awards()).toEqual({
+        pass_clips: [],
+        close_calls: 0,
+        hot_streak: false
+      })
     })
 
     test("the rewards port hands an earned award to the study rewards' award", () => {

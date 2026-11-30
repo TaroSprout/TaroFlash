@@ -29,6 +29,7 @@ function live({ queue = [1, 2], served = [] } = {}) {
     queue,
     phase: 'studying',
     entries: served.map(entry),
+    answers: served.map((card_id) => ({ card_id, passed: true })),
     sides: {}
   }
 
@@ -146,9 +147,23 @@ describe('session reads', () => {
     ]
     const entries = results.map((result) => ({ ...entry(result.card_id), result }))
 
-    const view = sessionViewOf({ ...session, record: { ...session.record, entries } })
+    const record = { ...session.record, entries, answers: [] }
+
+    const view = sessionViewOf({ ...session, record })
 
     expect(view.payout_tally).toEqual({ correct: 2, total: 3, new_count: 1 })
+  })
+
+  test('held awards are absent before the session is live', () => {
+    const view = sessionViewOf({ status: 'loading', deck_ids: [1], attempt: 1, decks: [] })
+
+    expect(view.held_awards).toBeNull()
+  })
+
+  test('held awards read what the live record has earned', () => {
+    const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6], served: [1, 2, 3, 4, 5] }))
+
+    expect(view.held_awards).toEqual({ pass_clips: [5], close_calls: 0, hot_streak: false })
   })
 
   test('the presenter view carries the session reads and the rating preview', () => {

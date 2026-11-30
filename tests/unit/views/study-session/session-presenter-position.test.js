@@ -34,7 +34,7 @@ function entry(card_id, overrides = {}) {
 
 function live(phase, { queue = [1, 2], entries = [] } = {}) {
   const cards = new Map(queue.map((id) => [id, { id, deck_id: 1 }]))
-  const record = { session_id: 's1', deck_ids: [1], queue, phase, entries, sides: {} }
+  const record = { session_id: 's1', deck_ids: [1], queue, phase, entries, answers: [], sides: {} }
 
   return { status: 'live', record, cards, decks: [] }
 }
