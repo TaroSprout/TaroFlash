@@ -7,6 +7,12 @@ describe('MOTION_TIER_FACTORS', () => {
     expect(MOTION_TIER_FACTORS.lean.height_tween_budget).toBe(2)
     expect(MOTION_TIER_FACTORS.minimal.height_tween_budget).toBe(0)
   })
+
+  test('finish budgets scale down per tier, zero on minimal', () => {
+    expect(MOTION_TIER_FACTORS.full).toMatchObject({ finish_live: 4, finish_resident: 24 })
+    expect(MOTION_TIER_FACTORS.lean).toMatchObject({ finish_live: 2, finish_resident: 12 })
+    expect(MOTION_TIER_FACTORS.minimal).toMatchObject({ finish_live: 0, finish_resident: 0 })
+  })
 })
 
 describe('tierFromSignals', () => {

@@ -9,12 +9,35 @@ export interface MotionTierFactors {
    * tween the app sanctions, so a weak tier caps it hard; `minimal` bans it at zero.
    */
   height_tween_budget: number
+  finish_live: number
+  finish_resident: number
 }
 
 export const MOTION_TIER_FACTORS: Record<MotionTier, MotionTierFactors> = {
-  full: { duration: 1, stagger: 1, standing_effects: true, height_tween_budget: 4 },
-  lean: { duration: 0.8, stagger: 0.5, standing_effects: true, height_tween_budget: 2 },
-  minimal: { duration: 0.5, stagger: 0, standing_effects: false, height_tween_budget: 0 }
+  full: {
+    duration: 1,
+    stagger: 1,
+    standing_effects: true,
+    height_tween_budget: 4,
+    finish_live: 4,
+    finish_resident: 24
+  },
+  lean: {
+    duration: 0.8,
+    stagger: 0.5,
+    standing_effects: true,
+    height_tween_budget: 2,
+    finish_live: 2,
+    finish_resident: 12
+  },
+  minimal: {
+    duration: 0.5,
+    stagger: 0,
+    standing_effects: false,
+    height_tween_budget: 0,
+    finish_live: 0,
+    finish_resident: 0
+  }
 }
 
 export interface MotionSignals {
