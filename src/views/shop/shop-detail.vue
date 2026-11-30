@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import UiIcon from '@/components/ui-kit/icon.vue'
+import { RewardCard } from '@/components/rewards'
+import ShopBuyButton from './shop-buy-button.vue'
+import type { ShopItem } from './catalog'
+
+type ShopDetailProps = {
+  item: ShopItem
+}
+
+const { item } = defineProps<ShopDetailProps>()
+
+const { t } = useI18n()
+</script>
+
+<template>
+  <section
+    data-testid="shop-detail"
+    class="flex w-(--card-w-md) shrink-0 flex-col items-center gap-8 [--cw:var(--card-w-md)]"
+  >
+    <div data-testid="shop-detail__showcase" class="flex flex-col items-center gap-5">
+      <reward-card
+        data-testid="shop-detail__card"
+        :data-palette="item.appearance.palette"
+        :finish="item.appearance.finish"
+        :label="t(`shop.item.${item.id}.name`)"
+        front
+        class="[--card-tilt:-1.5deg] [--card-shadow:var(--shadow-sm)]"
+      >
+        <template #medal>
+          <ui-icon :src="item.icon" class="size-[62%] overflow-visible" />
+        </template>
+      </reward-card>
+
+      <div
+        data-testid="shop-detail__copy"
+        class="flex flex-col items-center gap-1.5 text-center text-(--color-on-accent)"
+      >
+        <h2 data-testid="shop-detail__name" class="text-3xl">
+          {{ t(`shop.item.${item.id}.name`) }}
+        </h2>
+        <p data-testid="shop-detail__description" class="text-lg">
+          {{ t(`shop.item.${item.id}.description`) }}
+        </p>
+      </div>
+    </div>
+
+    <shop-buy-button :cost="item.cost" />
+  </section>
+</template>

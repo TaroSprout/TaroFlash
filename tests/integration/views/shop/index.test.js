@@ -1,0 +1,87 @@
+import { describe, test, expect, vi } from 'vite-plus/test'
+import { config, mount } from '@vue/test-utils'
+import { ref } from 'vue'
+import { testidAll, testidEl } from '@tests/helpers/testid-el'
+import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
+import Shop from '@/views/shop/index.vue'
+
+vi.mock('@/platform/media-query', () => ({
+  useMediaQuery: () => ({ value: false }),
+  useMatchMedia: () => ({ value: false })
+}))
+
+vi.mock('@/composables/ui/theme-status-bar-text', () => ({ useThemeStatusBarText: vi.fn() }))
+
+const { paperclipStore } = await vi.hoisted(async () => {
+  const { reactive } = await import('vue')
+
+  return { paperclipStore: reactive({ balance: 50 }) }
+})
+
+vi.mock('@/stores/paperclips', () => ({ usePaperclipStore: () => paperclipStore }))
+
+function mountShop(placement = 'center') {
+  return mount(Shop, {
+    global: {
+      provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ placement: ref(placement) }) }
+    }
+  })
+}
+
+function translate(key) {
+  const [i18n] = config.global.plugins
+
+  return i18n.global.t(key)
+}
+
+function rows(wrapper) {
+  return testidAll(wrapper, 'shop-item-row')
+}
+
+describe('Shop', () => {
+  test('renders on the green palette with the shop title and balance', () => {
+    const wrapper = mountShop()
+
+    expect(wrapper.attributes('data-palette')).toBe('green')
+    expect(testidEl(wrapper, 'dialog-card-header__title').text()).toBe('Shop')
+    const balance = testidEl(testidEl(wrapper, 'dialog-card-header__end'), 'shop-balance')
+
+    expect(testidEl(balance, 'ui-kit-paperclips__amount').text()).toBe('50')
+  })
+
+  test('lists one row per catalog item', () => {
+    expect(rows(mountShop())).toHaveLength(2)
+  })
+
+  test('selects the first item by default', () => {
+    const wrapper = mountShop()
+
+    expect(rows(wrapper).map((row) => row.attributes('data-active'))).toEqual(['true', 'false'])
+    expect(testidEl(wrapper, 'shop-detail__name').text()).toBe('Reprieve')
+  })
+
+  test('selecting a row moves the selection and updates the detail pane', async () => {
+    const wrapper = mountShop()
+
+    await rows(wrapper)[1].trigger('click')
+
+    expect(rows(wrapper).map((row) => row.attributes('data-active'))).toEqual(['false', 'true'])
+    expect(testidEl(wrapper, 'shop-detail__name').text()).toBe('Ascendant')
+    expect(testidEl(wrapper, 'shop-detail__card').attributes('data-palette')).toBe('pink')
+  })
+
+  test('on a sheet, drops the detail pane and expands the selected row inline', async () => {
+    const wrapper = mountShop('sheet')
+
+    expect(testidEl(wrapper, 'shop-detail').exists()).toBe(false)
+    expect(rows(wrapper).map((row) => row.attributes('data-expanded'))).toEqual(['true', undefined])
+    expect(testidAll(wrapper, 'shop-inline-detail')).toHaveLength(1)
+
+    await rows(wrapper)[1].trigger('click')
+
+    expect(rows(wrapper).map((row) => row.attributes('data-expanded'))).toEqual([undefined, 'true'])
+    expect(testidEl(wrapper, 'shop-inline-detail__description').text()).toBe(
+      translate('shop.item.ascendant.description')
+    )
+  })
+})

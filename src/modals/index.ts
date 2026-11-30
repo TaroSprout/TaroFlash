@@ -49,6 +49,12 @@ export const MODALS: ModalTable = {
     open_sfx: 'dialog.open',
     close_sfx: 'dialog.close'
   },
+  shop: {
+    load: () => import('@/views/shop').then((module) => module.Shop),
+    placement: dialogCardPlacement('xl'),
+    open_sfx: 'dialog.open',
+    close_sfx: 'dialog.close'
+  },
   'upload-lesson': {
     load: () => import('@/views/audio-reader').then((module) => module.UploadLessonModal),
     placement: { base: 'center', sheet_below: '160x160' },

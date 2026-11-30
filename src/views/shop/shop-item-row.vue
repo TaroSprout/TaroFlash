@@ -1,0 +1,56 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import UiIcon from '@/components/ui-kit/icon.vue'
+import UiPaperclips from '@/components/ui-kit/paperclips.vue'
+import UiTappable from '@/components/ui-kit/tappable.vue'
+import { ownedCountOf } from './owned-counts'
+import type { ShopItem } from './catalog'
+
+type ShopItemRowProps = {
+  item: ShopItem
+  active: boolean
+  expanded?: boolean
+}
+
+const { item, active, expanded = false } = defineProps<ShopItemRowProps>()
+
+const emit = defineEmits<{ select: [] }>()
+
+const { t } = useI18n()
+
+const owned_count = computed(() => ownedCountOf(item.id))
+</script>
+
+<template>
+  <ui-tappable
+    data-testid="shop-item-row"
+    :data-active="active"
+    :data-palette="active ? 'yellow' : undefined"
+    :data-expanded="expanded || undefined"
+    :bgx_color="active ? 'var(--color-accent-pattern)' : undefined"
+    :sfx="{ press: 'ui.select' }"
+    class="flex h-12 w-full cursor-pointer items-center gap-3 rounded-1_5 bg-raised px-3 text-left text-ink data-[palette]:bg-(--color-accent) data-[palette]:text-(--color-on-accent) data-[palette]:bgx-diagonal-stripes data-[palette]:bgx-color-(--color-accent-pattern) data-[expanded]:h-16 data-[expanded]:rounded-none data-[expanded]:wave-bottom-[8px]"
+    @tap="emit('select')"
+  >
+    <span
+      data-testid="shop-item-row__medal"
+      :data-palette="item.appearance.palette"
+      class="flex size-8.5 shrink-0 items-center justify-center rounded-2_5 bg-(--reward-foil-panel) text-(--reward-foil-flame-on-dark)"
+    >
+      <ui-icon :src="item.icon" class="size-5" />
+    </span>
+    <span data-testid="shop-item-row__owned" class="min-w-5.5 text-base">
+      {{ t('shop.item-row.owned-label', { count: owned_count }) }}
+    </span>
+    <span data-testid="shop-item-row__name" class="min-w-0 flex-1 truncate text-xl">
+      {{ t(`shop.item.${item.id}.name`) }}
+    </span>
+    <ui-paperclips
+      data-testid="shop-item-row__price"
+      ink-amount
+      class="text-xl"
+      :amount="item.cost"
+    />
+  </ui-tappable>
+</template>
