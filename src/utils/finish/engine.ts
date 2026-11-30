@@ -1,3 +1,4 @@
+import { createEventHook, type EventHook } from '@/utils/event-hook'
 import { createFinishContext, type EngineStatus } from './context'
 import type { FinishName } from './finishes'
 import type { ElementSize, FinishHost, MotionSource } from './host'
@@ -37,7 +38,7 @@ type EngineState = {
   manager: ReturnType<typeof createFinishContext>
   scheduler: ReturnType<typeof createScheduler>
   surfaces: Set<SurfaceRecord>
-  listeners: Set<(status: EngineStatus) => void>
+  listeners: EventHook<EngineStatus>
   holds: Set<symbol>
   detach: Map<SurfaceRecord, () => void>
   reduced: boolean
@@ -53,7 +54,7 @@ function recover(state: EngineState) {
 }
 
 function broadcast(state: EngineState, status: EngineStatus) {
-  state.listeners.forEach((listener) => listener(status))
+  state.listeners.emit(status)
 
   if (status === 'ready') recover(state)
   if (status === 'disabled') state.surfaces.forEach((record) => fail(state, record))
@@ -230,14 +231,6 @@ function hold(state: EngineState, finishes: readonly FinishName[]) {
   return () => releaseHold(state, token, held)
 }
 
-function onStatus(state: EngineState, listener: (status: EngineStatus) => void) {
-  state.listeners.add(listener)
-
-  return () => {
-    state.listeners.delete(listener)
-  }
-}
-
 function destroy(state: EngineState) {
   state.warm.stop()
   state.surfaces.forEach(releaseCanvases)
@@ -245,7 +238,6 @@ function destroy(state: EngineState) {
   state.detach.forEach((stop) => stop())
   state.detach.clear()
   state.holds.clear()
-  state.listeners.clear()
   unsubscribe(state)
   state.scheduler.halt()
   state.manager.teardown()
@@ -266,7 +258,7 @@ function stateOf(options: FinishEngineOptions) {
       onFailed: (record) => fail(state, record)
     }),
     surfaces: new Set(),
-    listeners: new Set(),
+    listeners: createEventHook<EngineStatus>(),
     holds: new Set(),
     detach: new Map(),
     reduced: false,
@@ -288,7 +280,7 @@ export function createFinishEngine(options: FinishEngineOptions): FinishEngine {
   return {
     available: () => available(state),
     status: () => state.manager.status(),
-    onStatus: (listener) => onStatus(state, listener),
+    onStatus: (listener) => state.listeners.on(listener),
     createSurface: (input) => createSurface(state, input),
     hold: (finishes) => hold(state, finishes),
     destroy: () => destroy(state)
