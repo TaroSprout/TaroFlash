@@ -7,6 +7,7 @@ import SummaryCardEditor from './summary-card-editor.vue'
 import { aggregateSession, type SummaryCategory } from '../aggregate'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 import type { StudyCard } from '@/views/study-session/session-progress'
+import type { FaceSide } from '@/views/study-session/session-record'
 import type { CardReviewResult } from '@type/study-session'
 
 type CategoryPageProps = {
@@ -23,10 +24,9 @@ type Section = {
 const { results, category } = defineProps<CategoryPageProps>()
 
 const { t } = useI18n()
-const { view, decks, writes } = useStudySessionContext()
+const { view, dispatch, decks } = useStudySessionContext()
 const { thresholdFor } = decks
-const { cards } = view
-const { editing_card, onEditUpdate } = writes.summary
+const { cards, summary_editing_card } = view
 
 const summary = computed(() => aggregateSession(results, thresholdFor))
 
@@ -59,11 +59,19 @@ function resolve(group: CardReviewResult[]): StudyCard[] {
     return card ? [card] : []
   })
 }
+
+function onEditUpdate(side: FaceSide, text: string) {
+  dispatch({ type: 'intent', intent: { kind: 'edit-face', side, text } })
+}
 </script>
 
 <template>
   <dialog-card-body data-testid="session-summary-category" overflow_bleed class="h-full w-full">
-    <summary-card-editor v-if="editing_card" :card="editing_card" @update="onEditUpdate" />
+    <summary-card-editor
+      v-if="summary_editing_card"
+      :card="summary_editing_card"
+      @update="onEditUpdate"
+    />
 
     <div v-else data-testid="session-summary-category__content" class="flex flex-col gap-6">
       <p

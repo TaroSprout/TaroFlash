@@ -1,32 +1,14 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
+import { flushPromises } from '@vue/test-utils'
 import { createSessionPresenter } from '@/views/study-session/presenter-shell'
+import { liveSession, studyEntry } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
-function live(phase) {
-  const record = { session_id: 's1', deck_ids: [1], queue: [1], phase, entries: [], sides: {} }
+const live = (phase) => liveSession({ phase, queue: [1] })
 
-  return { status: 'live', record, cards: new Map([[1, { id: 1, deck_id: 1 }]]), decks: [] }
-}
-
-function twoCards(served = []) {
-  const entries = served.map((card_id) => ({ card_id, result: {}, save: 'saved' }))
-  const record = {
-    session_id: 's1',
-    deck_ids: [1],
-    queue: [1, 2],
-    phase: 'studying',
-    entries,
-    sides: {}
-  }
-  const cards = new Map([
-    [1, { id: 1, deck_id: 1 }],
-    [2, { id: 2, deck_id: 1 }]
-  ])
-
-  return { status: 'live', record, cards, decks: [] }
-}
+const twoCards = (served = []) => liveSession({ entries: served.map((id) => studyEntry(id)) })
 
 function fakeEngine(initial = live('studying')) {
   const listeners = new Set()
@@ -56,8 +38,35 @@ function portsWith(overrides = {}) {
     sfx: vi.fn(),
     rewarding: () => true,
     clock: { now: () => NOW },
+    prompts: {
+      confirmDelete: vi.fn().mockResolvedValue(false),
+      pickMoveTarget: vi.fn().mockResolvedValue(undefined)
+    },
     ...overrides
   }
+}
+
+const DELETE_ACTIVE = {
+  type: 'intent',
+  intent: { kind: 'delete-cards', target: { kind: 'active' } }
+}
+
+const MOVE_ACTIVE = {
+  type: 'intent',
+  intent: { kind: 'move-cards', target: { kind: 'active' } }
+}
+
+function movePorts(pickMoveTarget, overrides = {}) {
+  const prompts = { confirmDelete: vi.fn(), pickMoveTarget }
+
+  return portsWith({ prompts, ...overrides })
+}
+
+function deferred() {
+  let resolve
+  const promise = new Promise((settle) => (resolve = settle))
+
+  return { promise, resolve }
 }
 
 describe('createSessionPresenter', () => {
@@ -190,6 +199,106 @@ describe('createSessionPresenter', () => {
       ['sfx', 'nav.page-forward', 'flipping-in'],
       ['returned', 'flipping-in']
     ])
+  })
+
+  test('a delete prompt asks to confirm with the card count', () => {
+    const ports = portsWith()
+    const presenter = createSessionPresenter(fakeEngine(), ports)
+
+    presenter.dispatch(DELETE_ACTIVE)
+
+    expect(ports.prompts.confirmDelete).toHaveBeenCalledExactlyOnceWith(1)
+  })
+
+  test('a confirmed delete reaches the session port as a delete-cards command', async () => {
+    const session = vi.fn()
+    const confirmDelete = vi.fn().mockResolvedValue(true)
+    const presenter = createSessionPresenter(
+      fakeEngine(),
+      portsWith({ session, prompts: { confirmDelete } })
+    )
+
+    presenter.dispatch(DELETE_ACTIVE)
+    await flushPromises()
+
+    expect(session).toHaveBeenCalledExactlyOnceWith({ type: 'delete-cards', card_ids: [1] })
+  })
+
+  test('a dismissed delete prompt sends nothing', async () => {
+    const session = vi.fn()
+    const presenter = createSessionPresenter(fakeEngine(), portsWith({ session }))
+
+    presenter.dispatch(DELETE_ACTIVE)
+    await flushPromises()
+
+    expect(session).not.toHaveBeenCalled()
+  })
+
+  test('a move prompt asks for a target with the cards and their decks', () => {
+    const pickMoveTarget = vi.fn().mockResolvedValue(undefined)
+    const presenter = createSessionPresenter(fakeEngine(), movePorts(pickMoveTarget))
+
+    presenter.dispatch(MOVE_ACTIVE)
+
+    expect(pickMoveTarget).toHaveBeenCalledExactlyOnceWith({
+      kind: 'pick-move-target',
+      cards: [expect.objectContaining({ id: 1, deck_id: 1 })],
+      source_deck_ids: [1],
+      current_deck_id: 1
+    })
+  })
+
+  test('a card moved to another deck leaves the session through the session port', async () => {
+    const session = vi.fn()
+    const pickMoveTarget = vi.fn().mockResolvedValue({ deck_id: 9 })
+    const presenter = createSessionPresenter(fakeEngine(), movePorts(pickMoveTarget, { session }))
+
+    presenter.dispatch(MOVE_ACTIVE)
+    await flushPromises()
+
+    expect(session).toHaveBeenCalledExactlyOnceWith({ type: 'card-removed', card_id: 1 })
+  })
+
+  test('a dismissed move prompt sends nothing', async () => {
+    const session = vi.fn()
+    const pickMoveTarget = vi.fn().mockResolvedValue(undefined)
+    const presenter = createSessionPresenter(fakeEngine(), movePorts(pickMoveTarget, { session }))
+
+    presenter.dispatch(MOVE_ACTIVE)
+    await flushPromises()
+
+    expect(session).not.toHaveBeenCalled()
+  })
+
+  test('a move answered after dispose sends nothing', async () => {
+    const session = vi.fn()
+    const answer = deferred()
+    const pickMoveTarget = vi.fn(() => answer.promise)
+    const presenter = createSessionPresenter(fakeEngine(), movePorts(pickMoveTarget, { session }))
+    presenter.dispatch(MOVE_ACTIVE)
+
+    presenter.dispose()
+    answer.resolve({ deck_id: 9 })
+    await flushPromises()
+
+    expect(session).not.toHaveBeenCalled()
+  })
+
+  test('a delete confirmed after dispose sends nothing', async () => {
+    const session = vi.fn()
+    const answer = deferred()
+    const confirmDelete = vi.fn(() => answer.promise)
+    const presenter = createSessionPresenter(
+      fakeEngine(),
+      portsWith({ session, prompts: { confirmDelete } })
+    )
+    presenter.dispatch(DELETE_ACTIVE)
+
+    presenter.dispose()
+    answer.resolve(true)
+    await flushPromises()
+
+    expect(session).not.toHaveBeenCalled()
   })
 
   test('dispose stops following the engine and ignores later input', () => {

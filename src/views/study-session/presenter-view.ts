@@ -1,48 +1,116 @@
 import type { Grade, RecordLog } from 'ts-fsrs'
+import type { PayoutTally } from '@/components/rewards'
+import type { CardReviewResult } from '@type/study-session'
 import { currentAnnouncement, type AwardAnnouncement } from './award-announcement'
 import { displaySideOf } from './card-flip'
 import { indexDecks } from './deck-index'
 import { previewGrades } from './session-grading'
-import { categoryModeOf, openCategoryOf, summaryEditCardOf } from './session-chrome'
-import { editCardOf, isBareStudying, type SessionPosition } from './session-position'
+import { categorySelectionOf, type CategorySelection } from './session-category'
+import { categoryModeOf, openCategoryOf } from './session-chrome'
+import { summaryEditorOf, type SummaryEditor } from './card-edit'
+import {
+  categoryViewOf,
+  editCardOf,
+  isBareStudying,
+  type SessionPosition
+} from './session-position'
 import {
   activeCardOf,
+  activeId,
   cardsOf,
+  currentIndex,
   decksOf,
+  lifecycleOf,
   nextId,
   recordOf,
+  resultsOf,
   type StudyCard
 } from './session-progress'
 import type { Handoff } from './session-handoff'
 import type { PresentState } from './session-presenter'
-import type { SummaryCategory } from './session-summary/aggregate'
+import { heldAwardsOf, type StudyAwards } from './session-rewards'
+import { aggregateSession, type SummaryCategory } from './session-summary/aggregate'
+import type { StudySession } from './study-session'
 
-export type PresenterView = {
-  position: SessionPosition
-  can_edit: boolean
-  editing: boolean
-  is_selecting: boolean
-  open_category: SummaryCategory | null
-  summary_editing_card_id: number | null
-  handing_off: boolean
-  preview_card: StudyCard | undefined
-  preview_side: CardSide
-  announcement: AwardAnnouncement | null
-  display_side: CardSide
-  primed: Grade | null
+export type SessionFacet = {
+  cards: StudyCard[]
+  active_card: StudyCard | undefined
+  results: CardReviewResult[]
+  decks: readonly SessionDeck[]
+  current_index: number
+  is_cover: boolean
+  can_start: boolean
+  loading: boolean
+  saving: boolean
+  payout_tally: PayoutTally
+  held_awards: StudyAwards | null
 }
 
+export type PresenterFacet = CategorySelection &
+  SummaryEditor & {
+    position: SessionPosition
+    can_edit: boolean
+    editing: boolean
+    is_selecting: boolean
+    open_category: SummaryCategory | null
+    handing_off: boolean
+    preview_card: StudyCard | undefined
+    preview_side: CardSide
+    announcement: AwardAnnouncement | null
+    display_side: CardSide
+    primed: Grade | null
+  }
+
+export type PresenterView = SessionFacet &
+  PresenterFacet & {
+    rating_preview: RecordLog | undefined
+  }
+
 export function viewOf(state: PresentState): PresenterView {
-  const { position, handoff } = state
-  const handing_off = isHandingOff(handoff)
+  const session = sessionViewOf(state.session)
+  const presenter = presenterFacetOf(state)
+  const rating_preview = ratingPreviewOf(state)
+
+  return { ...session, ...presenter, rating_preview }
+}
+
+export function sessionViewOf(session: StudySession): SessionFacet {
+  const record = recordOf(session)
+  const lifecycle = lifecycleOf(session)
+  const cards = cardsOf(session)
+  const active_id = record ? activeId(record) : null
+  const results = record ? resultsOf(record) : []
+  const decks = decksOf(session)
 
   return {
+    cards,
+    active_card: cards.find((card) => card.id === active_id),
+    results,
+    decks,
+    current_index: record ? currentIndex(record) : 0,
+    is_cover: lifecycle === 'loading' || lifecycle === 'cover',
+    can_start: lifecycle === 'cover',
+    loading: session.status === 'loading',
+    saving: session.status === 'live' && session.saving,
+    payout_tally: payoutTallyOf(results, decks),
+    held_awards: record ? heldAwardsOf(record) : null
+  }
+}
+
+export function presenterFacetOf(state: PresentState): PresenterFacet {
+  const { position, handoff } = state
+  const handing_off = isHandingOff(handoff)
+  const category = categoryViewOf(position)
+  const selection = categorySelectionOf(state.session, category)
+
+  return {
+    ...selection,
     position,
     can_edit: isBareStudying(position) && handoff.phase === 'idle',
     editing: editCardOf(position) !== undefined,
     is_selecting: categoryModeOf(position) === 'selecting',
     open_category: openCategoryOf(position),
-    summary_editing_card_id: summaryEditCardOf(position),
+    ...summaryEditorOf(state.session, position),
     handing_off,
     preview_card: handing_off ? activeCardOf(state.session) : nextCardOf(state),
     preview_side: handoff.phase === 'flipping-in' ? handoff.side : 'cover',
@@ -64,6 +132,17 @@ export function ratingPreviewOf({
   const scheduler = indexDecks(decks).schedulerFor(active.deck_id)
 
   return previewGrades(active, scheduler, preview_at.at)
+}
+
+function payoutTallyOf(results: CardReviewResult[], decks: readonly SessionDeck[]): PayoutTally {
+  const { thresholdFor } = indexDecks(decks)
+  const tally = aggregateSession(results, thresholdFor)
+
+  return {
+    correct: tally.groups.correct.length,
+    total: tally.total,
+    new_count: tally.groups.new.length
+  }
 }
 
 function isHandingOff(handoff: Handoff): boolean {

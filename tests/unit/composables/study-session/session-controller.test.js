@@ -1,30 +1,16 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { createApp, h, nextTick, ref } from 'vue'
+import { createApp, h, nextTick } from 'vue'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 
-// ── Hoisted fakes for every sub-composable the controller orchestrates ────────
-// session-controller.ts is a pure composition root: it wires the deck
-// resolution, the deck-blind engine, card edit/preview/actions, review
-// flushing, and the prefs seam, then provides the whole bundle. Every
-// sub-composable already has its own dedicated unit test, so here they're
-// faked out entirely — this suite exercises only the orchestration contract.
-
-const { record, state, is_ending, results, is_cover, active_id, active_card, next_card, cards } =
-  await vi.hoisted(async () => {
-    const { ref } = await import('vue')
-    return {
-      record: ref(null),
-      state: ref('studying'),
-      is_ending: ref(false),
-      results: ref([]),
-      is_cover: ref(false),
-      active_id: ref(null),
-      active_card: ref({ id: 1, deck_id: 1 }),
-      next_card: ref(undefined),
-      cards: ref([])
-    }
-  })
+const { state, results, active_card } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return {
+    state: ref('studying'),
+    results: ref([]),
+    active_card: ref({ id: 1, deck_id: 1 })
+  }
+})
 
 const { mockDispatch } = vi.hoisted(() => ({
   mockDispatch: vi.fn()
@@ -42,14 +28,32 @@ const { capturedConnect, capturedPortsDeps, mockPorts, engineListeners } = vi.ho
   engineListeners: new Set()
 }))
 
+const CORRECT_RESULT = {
+  card_id: 1,
+  deck_id: 1,
+  is_new: false,
+  passed: true,
+  lapses: 0,
+  before_interval: 1,
+  after_interval: 1
+}
+
 function sessionFor(lifecycle, card) {
   if (lifecycle === 'loading') return { status: 'loading', deck_ids: [], attempt: 1, decks: [] }
 
   const queue = card ? [card.id] : []
-  const record = { session_id: 's1', deck_ids: [1], queue, phase: lifecycle, entries: [] }
+  const entries = results.value.map((result) => ({
+    card_id: result.card_id,
+    result,
+    review: {},
+    prior: {},
+    save: 'saved'
+  }))
+  const answers = entries.map(({ card_id, result }) => ({ card_id, passed: result.passed }))
+  const record = { session_id: 's1', deck_ids: [1], queue, phase: lifecycle, entries, answers }
   const session_cards = new Map(card ? [[card.id, card]] : [])
 
-  return { status: 'live', record, cards: session_cards, decks: [] }
+  return { status: 'live', record, cards: session_cards, decks: [], saving: mockSaving.value }
 }
 
 function currentSession() {
@@ -69,46 +73,22 @@ function emitEffects(effects) {
   for (const listener of engineListeners) listener(session, effects)
 }
 
-const { SCHEDULERS } = await vi.hoisted(async () => {
-  const { FSRS, generatorParameters } = await import('ts-fsrs')
-  return {
-    SCHEDULERS: {
-      1: new FSRS(generatorParameters({ request_retention: 0.7, enable_fuzz: false })),
-      2: new FSRS(
-        generatorParameters({ request_retention: 0.97, learning_steps: ['1d'], enable_fuzz: false })
-      )
+vi.mock('@/views/study-session/session-engine', () => ({
+  createStudySession: (input, ports) => {
+    capturedConnect.current = { deck_ids: input.deck_ids, ports }
+    return {
+      getState: currentSession,
+      subscribe: (listener) => {
+        engineListeners.add(listener)
+        return () => engineListeners.delete(listener)
+      },
+      dispatch: mockDispatch,
+      dispose: vi.fn()
     }
   }
-})
+}))
 
-vi.mock('@/views/study-session/composables/use-study-session', () => ({
-  useStudySession: () => ({
-    record,
-    state,
-    is_ending,
-    is_cover,
-    active_id,
-    cards,
-    active_card,
-    next_card,
-    results,
-    current_index: ref(0),
-    decks: ref([]),
-    loading: ref(false),
-    saving: mockSaving,
-    can_start: ref(true),
-    connect: (deck_ids, ports) => {
-      capturedConnect.current = { deck_ids, ports }
-      return {
-        getState: currentSession,
-        subscribe: (listener) => {
-          engineListeners.add(listener)
-          return () => engineListeners.delete(listener)
-        },
-        dispatch: mockDispatch
-      }
-    }
-  }),
+vi.mock('@/views/study-session/composables/use-session-ports', () => ({
   useSessionPorts: (deps) => {
     capturedPortsDeps.current = deps
     return mockPorts
@@ -124,91 +104,16 @@ vi.mock('@/sfx/bus', () => ({
   emitHoverSfx: vi.fn()
 }))
 
-const { capturedResolution } = vi.hoisted(() => ({ capturedResolution: { current: null } }))
-
 vi.mock('@/views/study-session/deck-resolution', () => ({
-  buildDeckResolution: (decksGetter) => {
-    const resolution = {
-      appearanceFor: vi.fn(() => ({})),
-      schedulerFor: vi.fn((deck_id) => SCHEDULERS[deck_id] ?? SCHEDULERS[1]),
-      startingSideFor: vi.fn((deck_id) => (deck_id === 2 ? 'back' : 'front')),
-      thresholdFor: vi.fn(() => 8),
-      covers: { value: [] },
-      _decksGetter: decksGetter
-    }
-    capturedResolution.current = resolution
-    return resolution
-  }
+  buildDeckResolution: () => ({})
 }))
 
-vi.mock('@/views/study-session/composables/card-preview', () => ({
-  useCardPreview: (options) => {
-    capturedPreviewOptions.current = options
-    return { preview_style: ref({}), onDragProgress: vi.fn() }
-  }
+vi.mock('@/composables/card-prompts', () => ({
+  useCardPrompts: () => ({ confirmDelete: vi.fn(), openMoveModal: vi.fn() })
 }))
 
-const { mockWrites, capturedIntend } = vi.hoisted(() => ({
-  mockWrites: { current: null },
-  capturedIntend: { current: null }
-}))
-
-vi.mock('@/views/study-session/composables/session-card-writes', () => {
-  return {
-    faceValues: (side, text) => ({ [`${side}_text`]: text }),
-    useSessionCardWrites: (intend) => {
-      capturedIntend.current = intend
-      mockWrites.current = {
-        save: vi.fn().mockResolvedValue(undefined),
-        remove: vi.fn().mockResolvedValue([]),
-        move: vi.fn().mockResolvedValue([])
-      }
-      return mockWrites.current
-    }
-  }
-})
-
-const { capturedSummarySelectionOptions, capturedSummarySelection } = vi.hoisted(() => ({
-  capturedSummarySelectionOptions: { current: null },
-  capturedSummarySelection: { current: null }
-}))
-
-vi.mock('@/views/study-session/composables/summary-selection', () => ({
-  useSummarySelection: (options) => {
-    capturedSummarySelectionOptions.current = options
-    capturedSummarySelection.current = {
-      category_cards: ref([]),
-      selection: {
-        is_selecting: ref(false),
-        selected_count: ref(0),
-        all_cards_selected: ref(false),
-        select_all_mode: ref(false),
-        selected_card_ids: ref([]),
-        enterSelection: vi.fn(),
-        exitSelection: vi.fn(),
-        selectCard: vi.fn(),
-        deselectCard: vi.fn(),
-        toggleSelectCard: vi.fn(),
-        isCardSelected: vi.fn(() => false),
-        clearSelectedCards: vi.fn(),
-        filterSelected: vi.fn(() => [])
-      },
-      editing_card: ref(undefined),
-      onEditUpdate: vi.fn(),
-      selectAll: vi.fn(),
-      onDeleteSelected: vi.fn(),
-      onMoveSelected: vi.fn(),
-      onDeleteCard: vi.fn(),
-      onMoveCard: vi.fn(),
-      onSelectCard: vi.fn(),
-      registerEditor: vi.fn(),
-      unregisterEditor: vi.fn(),
-      flipEditor: vi.fn(),
-      onOpenCategory: vi.fn((category) => options.openCategory(category)),
-      toggleSelecting: vi.fn()
-    }
-    return capturedSummarySelection.current
-  }
+vi.mock('@/composables/card', () => ({
+  useCardMutations: () => ({ moveCards: vi.fn() })
 }))
 
 const {
@@ -297,6 +202,7 @@ function makeController(overrides = {}) {
   const app = createApp({ render: () => h(Parent) })
   app.mount(document.createElement('div'))
   mounted_apps.push(app)
+  mockDispatch.mockClear()
 
   return { controller, context: controller.context, injected, onClosed, app }
 }
@@ -309,15 +215,10 @@ function intend(context, intent) {
 
 describe('session-controller', () => {
   beforeEach(() => {
-    record.value = null
     state.value = 'studying'
-    is_ending.value = false
     results.value = []
-    is_cover.value = false
-    active_id.value = null
+    mockSaving.value = false
     active_card.value = { id: 1, deck_id: 1 }
-    next_card.value = undefined
-    cards.value = []
     mockDispatch.mockReset()
     mockDispatch.mockImplementation((input) => {
       if (input.type === 'exit') capturedPortsDeps.current.exit()
@@ -353,13 +254,6 @@ describe('session-controller', () => {
     const { controller } = makeController()
 
     expect(mockProvideSessionPrefs).toHaveBeenCalledWith(controller.prefs)
-  })
-
-  test('the selection slot carries the summary selection', () => {
-    const { context } = makeController()
-
-    expect(context.selection.selection).toBe(capturedSummarySelection.current.selection)
-    expect(context.writes.summary.onDeleteCard).toBe(capturedSummarySelection.current.onDeleteCard)
   })
 
   test('useStudySessionContext throws when nothing was provided above it', () => {
@@ -409,23 +303,29 @@ describe('session-controller', () => {
     })
 
     test('payout_tally counts the correct, total, and new results', () => {
-      const { controller } = makeController()
-
       results.value = [
         { card_id: 1, passed: true, is_new: true, lapses: 0 },
         { card_id: 2, passed: true, is_new: false, lapses: 0 },
         { card_id: 3, passed: false, is_new: false, lapses: 0 }
       ]
+      const { context } = makeController()
 
-      expect(controller.payout_tally.value).toEqual({ correct: 2, total: 3, new_count: 1 })
+      expect(context.view.payout_tally.value).toEqual({ correct: 2, total: 3, new_count: 1 })
     })
 
-    test('reads the session record live', () => {
+    test('reads the held awards from the presenter view live', () => {
+      state.value = 'loading'
       makeController()
 
-      record.value = { session_id: 'sess-live' }
+      expect(studyRewards.options.current.held_awards()).toBeNull()
 
-      expect(studyRewards.options.current.record()).toBe(record.value)
+      setLifecycle('summary')
+
+      expect(studyRewards.options.current.held_awards()).toEqual({
+        pass_clips: [],
+        close_calls: 0,
+        hot_streak: false
+      })
     })
 
     test("the rewards port hands an earned award to the study rewards' award", () => {
@@ -557,12 +457,13 @@ describe('session-controller', () => {
 
   test('showStats and openCategory move through the summary', () => {
     state.value = 'summary'
+    results.value = [CORRECT_RESULT]
     const { context } = makeController()
 
     intend(context, { kind: 'show-stats' })
-    context.selection.onOpenCategory('stuck')
+    intend(context, { kind: 'open-category', category: 'correct' })
 
-    expect(context.view.open_category.value).toBe('stuck')
+    expect(context.view.open_category.value).toBe('correct')
   })
 
   test('dismiss over the cover settings closes the session', () => {
@@ -575,42 +476,16 @@ describe('session-controller', () => {
     expect(onClosed).toHaveBeenCalledOnce()
   })
 
-  // ── useSummarySelection wiring ───────────────────────────────
-
-  function openSummaryCategory(context, category) {
+  function openSummaryCategory(context) {
+    results.value = [CORRECT_RESULT]
     setLifecycle('summary')
     intend(context, { kind: 'show-stats' })
-    context.selection.onOpenCategory(category)
+    intend(context, { kind: 'open-category', category: 'correct' })
   }
-
-  test('useSummarySelection receives the engine cards/results, the open category, thresholdFor, and the session card writes', () => {
-    cards.value = [{ id: 1, deck_id: 1 }]
-    results.value = [{ card_id: 1, passed: true }]
-    const { context } = makeController()
-
-    const opts = capturedSummarySelectionOptions.current
-    expect(opts.cards.value).toEqual(cards.value)
-    expect(opts.results.value).toEqual(results.value)
-    expect(opts.thresholdFor).toBe(capturedResolution.current.thresholdFor)
-    expect(opts.writes).toBe(mockWrites.current)
-
-    openSummaryCategory(context, 'stuck')
-    expect(opts.category.value).toBe('stuck')
-  })
-
-  test('openCategory goes through the selection guard, which reaches the navigator', () => {
-    state.value = 'summary'
-    const { context } = makeController()
-    intend(context, { kind: 'show-stats' })
-
-    context.selection.onOpenCategory('stuck')
-
-    expect(context.view.open_category.value).toBe('stuck')
-  })
 
   test('closeCategory returns the navigator to the stats', () => {
     const { context } = makeController()
-    openSummaryCategory(context, 'stuck')
+    openSummaryCategory(context)
 
     intend(context, { kind: 'close-category' })
 
@@ -618,31 +493,28 @@ describe('session-controller', () => {
     expect(context.view.position.value.view).toEqual({ kind: 'stats' })
   })
 
-  test('useSummarySelection enter/exitSelection drive the navigator selecting mode', () => {
+  test('a selection picked through the presenter reaches the view', () => {
     const { context } = makeController()
-    openSummaryCategory(context, 'stuck')
-    const opts = capturedSummarySelectionOptions.current
+    openSummaryCategory(context)
 
-    opts.enterSelection()
+    intend(context, { kind: 'select-card', card_id: 1 })
+
     expect(context.view.is_selecting.value).toBe(true)
-    expect(opts.is_selecting.value).toBe(true)
-
-    opts.exitSelection()
-    expect(context.view.is_selecting.value).toBe(false)
+    expect(context.view.category_cards.value.map((card) => card.id)).toEqual([1])
+    expect(context.view.selected_ids.value).toEqual([1])
   })
 
-  test('starting and stopping a summary card edit keeps the open category and feeds its id to the selection', () => {
+  test('starting and stopping a summary card edit keeps the open category and projects the editing card', () => {
     const { context } = makeController()
-    openSummaryCategory(context, 'stuck')
-    const opts = capturedSummarySelectionOptions.current
+    openSummaryCategory(context)
 
     intend(context, { kind: 'summary-edit', card_id: 1 })
-    expect(context.view.open_category.value).toBe('stuck')
-    expect(opts.editing_card_id.value).toBe(1)
+    expect(context.view.open_category.value).toBe('correct')
+    expect(context.view.summary_editing_card.value?.id).toBe(1)
 
     intend(context, { kind: 'stop-edit' })
-    expect(context.view.open_category.value).toBe('stuck')
-    expect(opts.editing_card_id.value).toBeNull()
+    expect(context.view.open_category.value).toBe('correct')
+    expect(context.view.summary_editing_card.value).toBeUndefined()
   })
 
   test('starting the session from the study context reaches the engine', () => {
@@ -698,48 +570,11 @@ describe('session-controller', () => {
 
   // ── getter wiring passed to sub-composables ─────────────────────────────────
 
-  test('the active writes act on the active card', async () => {
-    const card = { id: 1, deck_id: 42 }
-    active_card.value = card
-    const { context } = makeController()
-
-    await context.writes.active.onEditUpdate('front', 'Hello')
-    await context.writes.active.onMove()
-    await context.writes.active.onDelete()
-
-    expect(mockWrites.current.save).toHaveBeenCalledWith(card, { front_text: 'Hello' })
-    expect(mockWrites.current.move).toHaveBeenCalledWith([card])
-    expect(mockWrites.current.remove).toHaveBeenCalledWith([card])
-  })
-
-  test('the active saving flag reads the live session', () => {
-    const { context } = makeController()
-
+  test('the saving flag reads the live session', () => {
     mockSaving.value = true
-
-    expect(context.writes.active.saving.value).toBe(true)
-    mockSaving.value = false
-  })
-
-  test('the session writes reach the engine through the presenter', () => {
-    makeController()
-
-    capturedIntend.current({ kind: 'delete-cards', card_ids: [1] })
-
-    expect(mockDispatch).toHaveBeenCalledWith({ type: 'delete-cards', card_ids: [1] })
-  })
-
-  test('the active writes are no-ops without an active card', async () => {
-    active_card.value = undefined
     const { context } = makeController()
 
-    await context.writes.active.onEditUpdate('front', 'Hello')
-    await context.writes.active.onMove()
-    await context.writes.active.onDelete()
-
-    expect(mockWrites.current.save).not.toHaveBeenCalled()
-    expect(mockWrites.current.move).not.toHaveBeenCalled()
-    expect(mockWrites.current.remove).not.toHaveBeenCalled()
+    expect(context.view.saving.value).toBe(true)
   })
 
   test('connects the engine to the deck_ids option through the session ports', () => {
@@ -755,32 +590,5 @@ describe('session-controller', () => {
     mockMultiDeckOrdering.value = 'sequential'
 
     expect(capturedPortsDeps.current.ordering()).toBe('sequential')
-  })
-
-  describe('flipEditingCard', () => {
-    function openSummaryEditor(context) {
-      setLifecycle('summary')
-      intend(context, { kind: 'show-stats' })
-      context.selection.onOpenCategory('stuck')
-      intend(context, { kind: 'summary-edit', card_id: 1 })
-    }
-
-    test('flips the active card while no summary card editor is open', () => {
-      const { controller, context } = makeController()
-
-      controller.flipEditingCard()
-
-      expect(context.view.display_side.value).toBe('back')
-      expect(capturedSummarySelection.current.flipEditor).not.toHaveBeenCalled()
-    })
-
-    test('flips the summary editor while a summary card editor is open', () => {
-      const { controller, context } = makeController()
-      openSummaryEditor(context)
-
-      controller.flipEditingCard()
-
-      expect(capturedSummarySelection.current.flipEditor).toHaveBeenCalledOnce()
-    })
   })
 })

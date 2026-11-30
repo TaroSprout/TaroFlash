@@ -11,27 +11,19 @@ const { capturedSummary } = vi.hoisted(() => ({ capturedSummary: { current: null
 
 vi.mock('@/views/study-session/composables/study-session-context', () => ({
   useStudySessionContext: () => {
-    const { selection, selectAll, onDeleteSelected, onMoveSelected } = capturedSummary.current
+    const { view, dispatch } = capturedSummary.current
 
-    return {
-      selection: { selection, selectAll },
-      writes: { summary: { onDeleteSelected, onMoveSelected } }
-    }
+    return { view, dispatch }
   }
 }))
 
-function makeSummary({ is_selecting = true, selected_count = 0, all_cards_selected = false } = {}) {
+function makeSummary({ selected_count = 0, all_selected = false } = {}) {
   return {
-    selection: {
-      is_selecting: ref(is_selecting),
+    view: {
       selected_count: ref(selected_count),
-      all_cards_selected: ref(all_cards_selected),
-      exitSelection: vi.fn(),
-      clearSelectedCards: vi.fn()
+      all_selected: ref(all_selected)
     },
-    selectAll: vi.fn(),
-    onDeleteSelected: vi.fn(),
-    onMoveSelected: vi.fn()
+    dispatch: vi.fn()
   }
 }
 
@@ -86,24 +78,18 @@ describe('BulkActionsBar (session-summary/bulk-actions-bar.vue)', () => {
 
   // ── Select all / deselect all ────────────────────────────────────────────
 
-  test('pressing select-all calls selectAllSummaryCards when not everything is selected', async () => {
-    const { wrapper, summary } = mountBar(makeSummary({ all_cards_selected: false }))
+  test('pressing select-all dispatches toggle-select-all to the presenter', async () => {
+    const { wrapper, summary } = mountBar()
     await wrapper.find('[data-testid="session-summary__bulk-actions-select-all"]').trigger('click')
 
-    expect(summary.selectAll).toHaveBeenCalledOnce()
-    expect(summary.selection.clearSelectedCards).not.toHaveBeenCalled()
-  })
-
-  test('pressing select-all calls clearSelectedCards when everything is already selected', async () => {
-    const { wrapper, summary } = mountBar(makeSummary({ all_cards_selected: true }))
-    await wrapper.find('[data-testid="session-summary__bulk-actions-select-all"]').trigger('click')
-
-    expect(summary.selection.clearSelectedCards).toHaveBeenCalledOnce()
-    expect(summary.selectAll).not.toHaveBeenCalled()
+    expect(summary.dispatch).toHaveBeenCalledExactlyOnceWith({
+      type: 'intent',
+      intent: { kind: 'toggle-select-all' }
+    })
   })
 
   test('select-all shows the "Deselect all" tooltip label once everything is selected', async () => {
-    const { wrapper } = mountBar(makeSummary({ all_cards_selected: true }))
+    const { wrapper } = mountBar(makeSummary({ all_selected: true }))
     const button = wrapper.find('[data-testid="session-summary__bulk-actions-select-all"]')
     hover(button.element)
     await nextTick()
@@ -140,15 +126,21 @@ describe('BulkActionsBar (session-summary/bulk-actions-bar.vue)', () => {
     ).toBeUndefined()
   })
 
-  test('pressing move calls onMoveSummarySelected', async () => {
+  test('pressing move dispatches a move of the selected cards', async () => {
     const { wrapper, summary } = mountBar(makeSummary({ selected_count: 1 }))
     await wrapper.find('[data-testid="session-summary__bulk-actions-move"]').trigger('click')
-    expect(summary.onMoveSelected).toHaveBeenCalledOnce()
+    expect(summary.dispatch).toHaveBeenCalledExactlyOnceWith({
+      type: 'intent',
+      intent: { kind: 'move-cards', target: { kind: 'selected' } }
+    })
   })
 
-  test('pressing delete calls onDeleteSummarySelected', async () => {
+  test('pressing delete dispatches a delete of the selected cards', async () => {
     const { wrapper, summary } = mountBar(makeSummary({ selected_count: 1 }))
     await wrapper.find('[data-testid="session-summary__bulk-actions-delete"]').trigger('click')
-    expect(summary.onDeleteSelected).toHaveBeenCalledOnce()
+    expect(summary.dispatch).toHaveBeenCalledExactlyOnceWith({
+      type: 'intent',
+      intent: { kind: 'delete-cards', target: { kind: 'selected' } }
+    })
   })
 })

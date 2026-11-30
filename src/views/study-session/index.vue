@@ -22,12 +22,12 @@ const { deck_ids } = defineProps<{
 
 const { close, onCloseRequest } = useLayerContext()
 
-const { context, prefs, session_earnings, payout_tally, flipEditingCard } =
-  provideStudySessionController({ deck_ids, onClosed: close })
-const { view, dispatch, selection, writes } = context
-const { position, can_edit, is_selecting, open_category, results, decks } = view
-const { onOpenCategory: openCategory, toggleSelecting } = selection
-const { onMove, onDelete } = writes.active
+const { context, prefs, session_earnings } = provideStudySessionController({
+  deck_ids,
+  onClosed: close
+})
+const { view, dispatch } = context
+const { position, can_edit, is_selecting, open_category, results, decks, payout_tally } = view
 const { is_default: prefs_are_default, resetToDefaults } = prefs
 
 const summary_seen = ref(false)
@@ -90,10 +90,10 @@ function onPaneEnterStart() {
         :is_selecting="is_selecting"
         @nav="intend({ kind: 'back' })"
         @edit="intend({ kind: 'edit' })"
-        @move="onMove"
-        @delete="onDelete"
+        @move="intend({ kind: 'move-cards', target: { kind: 'active' } })"
+        @delete="intend({ kind: 'delete-cards', target: { kind: 'active' } })"
         @settings="intend({ kind: 'open-settings' })"
-        @toggle-select="toggleSelecting"
+        @toggle-select="intend({ kind: 'toggle-selecting' })"
       />
     </Transition>
 
@@ -117,7 +117,7 @@ function onPaneEnterStart() {
           key="stats"
           class="absolute inset-0 z-10"
           :results="results"
-          @open-category="openCategory"
+          @open-category="(category) => intend({ kind: 'open-category', category })"
         />
       </dialog-card-pager>
     </div>
@@ -128,7 +128,7 @@ function onPaneEnterStart() {
           :variant="toolbar_variant"
           :prefs_are_default="prefs_are_default"
           @started="intend({ kind: 'start' })"
-          @flip="flipEditingCard"
+          @flip="intend({ kind: 'flip' })"
           @done="intend({ kind: 'stop-edit' })"
           @reset="resetToDefaults"
           @close="intend({ kind: 'exit' })"

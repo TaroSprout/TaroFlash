@@ -11,8 +11,9 @@ import { useCoverCarousel } from '@/views/study-session/composables/cover-carous
 import { useCardPreview } from '@/views/study-session/composables/card-preview'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 import { useInjectedSessionPrefs } from '@/views/study-session/composables/session-prefs'
+import type { FaceSide } from '@/views/study-session/session-record'
 
-const { view, dispatch, handles, decks: resolution, writes } = useStudySessionContext()
+const { view, dispatch, handles, decks: resolution } = useStudySessionContext()
 const { show_all_ratings, show_card_preview } = useInjectedSessionPrefs()
 const {
   editing,
@@ -25,7 +26,6 @@ const {
   preview_side: next_card_side,
   announcement
 } = view
-const { onEditUpdate } = writes.active
 const { activeCardEl } = handles
 
 const { preview_style, onDragProgress } = useCardPreview({
@@ -55,6 +55,10 @@ function startSession() {
 
 function flipCurrentCard() {
   dispatch({ type: 'intent', intent: { kind: 'flip' } })
+}
+
+function onEditUpdate(side: FaceSide, text: string) {
+  dispatch({ type: 'intent', intent: { kind: 'edit-face', side, text } })
 }
 
 function onDragRating(grade: Grade | null) {

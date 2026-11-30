@@ -12,6 +12,7 @@ import {
 } from './session-record'
 import { grade, saveConfirmed, saveFailed, type ScheduledGrade } from './session-grading'
 import { recordOf, reviewedCount } from './session-progress'
+import { isAwardEffect, type AwardEffect } from './session-rewards'
 import { snapshotOf, type PersistedSession } from './session-snapshot'
 import {
   load,
@@ -89,6 +90,7 @@ type ResolvedEffect =
   | { kind: 'hold'; ms: number }
   | { kind: 'flush'; deck_ids: number[] }
   | { kind: 'close'; session_id: string }
+  | AwardEffect
 
 export type StudyEffect =
   | Exclude<SessionEffect, { kind: ResolvedEffect['kind'] }>
@@ -183,6 +185,7 @@ function resolveEffect(effect: SessionEffect, record: SessionRecord): StudyEffec
   if (effect.kind === 'hold') return { kind: 'hold', ms: SUMMARY_HOLD_MS }
   if (effect.kind === 'flush') return { kind: 'flush', deck_ids: record.deck_ids }
   if (effect.kind === 'close') return { kind: 'close', session_id: record.session_id }
+  if (isAwardEffect(effect)) return { ...effect, session_id: record.session_id }
 
   return effect
 }

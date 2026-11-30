@@ -2,7 +2,6 @@ import type { Grade } from 'ts-fsrs'
 import {
   START_POSITION,
   backFrom,
-  browsingFrom,
   categoryFrom,
   closeCategoryFrom,
   dismissFrom,
@@ -10,7 +9,6 @@ import {
   isBareStudying,
   positionAfter,
   positionOn,
-  selectingFrom,
   settingsFrom,
   statsFrom,
   stopEditFrom,
@@ -33,6 +31,15 @@ import {
 } from './session-handoff'
 import { NO_ANNOUNCEMENTS, type AnnouncementQueue } from './award-announcement'
 import { flipStep, startStep, type Flip } from './card-flip'
+import { editFaceStep, type EditFaceIntent } from './card-edit'
+import { isSelectionIntent, selectionStep, type SelectionIntent } from './session-selection'
+import {
+  answerStep,
+  promptStep,
+  type PromptAnswer,
+  type PromptEffect,
+  type PromptIntent
+} from './session-prompts'
 import { activeCardOf, entryOf, recordOf } from './session-progress'
 import type { SessionCommand } from './session-engine'
 import type { StudySession } from './study-session'
@@ -52,6 +59,7 @@ export type PresentState = {
 export type PreviewAt = { card_id: number; at: Date }
 
 export type SessionIntent =
+  | { kind: 'open' }
   | { kind: 'start' }
   | { kind: 'flip' }
   | { kind: 'grade'; grade: Grade }
@@ -65,12 +73,10 @@ export type SessionIntent =
   | { kind: 'show-stats' }
   | { kind: 'open-category'; category: SummaryCategory }
   | { kind: 'close-category' }
-  | { kind: 'enter-selection' }
-  | { kind: 'exit-selection' }
+  | SelectionIntent
   | { kind: 'summary-edit'; card_id: number }
-  | { kind: 'save-card'; card_id: number; values: Partial<Card> }
-  | { kind: 'delete-cards'; card_ids: number[] }
-  | { kind: 'cards-moved'; card_ids: number[] }
+  | EditFaceIntent
+  | PromptIntent
 
 export type PresentInput =
   | ({ type: 'session-changed' } & SessionArrival)
@@ -80,27 +86,26 @@ export type PresentInput =
   | { type: 'announcement-settled' }
   | { type: 'flip-in-done' }
   | { type: 'grade-primed'; grade: Grade | null }
+  | PromptAnswer
 
 export type PresentEffect =
   | { kind: 'command'; command: SessionCommand }
   | { kind: 'fling'; grade: Grade }
   | { kind: 'sfx'; id: SfxRole }
+  | PromptEffect
 
 export type Presented = {
   state: PresentState
   effects: readonly PresentEffect[]
 }
 
-type CardWriteIntent = Extract<
-  SessionIntent,
-  { kind: 'save-card' | 'delete-cards' | 'cards-moved' }
->
+type RoutedIntentKind = PromptIntent['kind'] | SelectionIntent['kind'] | 'open' | 'edit-face'
 
 type SimpleIntent = Exclude<
   SessionIntent,
   {
     kind:
-      | CardWriteIntent['kind']
+      | RoutedIntentKind
       | 'start'
       | 'flip'
       | 'grade'
@@ -120,9 +125,7 @@ const POSITION_STEPS: Record<SimpleIntent['kind'], StepFrom> = {
   back: backFrom,
   dismiss: dismissFrom,
   'show-stats': statsFrom,
-  'close-category': closeCategoryFrom,
-  'enter-selection': selectingFrom,
-  'exit-selection': browsingFrom
+  'close-category': closeCategoryFrom
 }
 
 const NO_EFFECTS: readonly PresentEffect[] = []
@@ -152,6 +155,9 @@ export function present(state: PresentState, input: PresentInput): Presented {
   if (input.type === 'fling-started') return flingStarted(state, input.card_id, input.grade)
   if (input.type === 'fling-landed') return flingLanded(state)
   if (input.type === 'announcement-settled') return announcementSettled(state)
+  if (input.type === 'delete-confirmed' || input.type === 'cards-moved') {
+    return answerStep(state, input)
+  }
   if (input.type === 'grade-primed')
     return { state: { ...state, primed: input.grade }, effects: NO_EFFECTS }
 
@@ -189,16 +195,15 @@ function activeEntryOf(session: StudySession) {
 }
 
 function intended(state: PresentState, intent: SessionIntent): Presented {
+  if (intent.kind === 'open') return command(state, { type: 'open' })
   if (intent.kind === 'grade') return gradeStep(state, intent.grade)
   if (intent.kind === 'start') return startStep(state)
   if (intent.kind === 'flip') return flipStep(state)
-  if (
-    intent.kind === 'save-card' ||
-    intent.kind === 'delete-cards' ||
-    intent.kind === 'cards-moved'
-  ) {
-    return cardWriteStep(state, intent)
+  if (intent.kind === 'edit-face') return editFaceStep(state, intent)
+  if (intent.kind === 'delete-cards' || intent.kind === 'move-cards') {
+    return promptStep(state, intent)
   }
+  if (isSelectionIntent(intent)) return selectionStep(state, intent)
 
   const step = stepFor(state, intent)
 
@@ -218,7 +223,7 @@ function gradeStep(state: PresentState, grade: Grade): Presented {
 
 function stepFor(
   state: PresentState,
-  intent: Exclude<SessionIntent, { kind: 'grade' | 'start' | 'flip' | CardWriteIntent['kind'] }>
+  intent: Exclude<SessionIntent, { kind: RoutedIntentKind | 'grade' | 'start' | 'flip' }>
 ) {
   const at = state.position
 
@@ -226,7 +231,7 @@ function stepFor(
   if (intent.kind === 'exit') return EXIT
   if (intent.kind === 'open-settings') return settingsStep(state)
   if (intent.kind === 'edit') return editStep(state)
-  if (intent.kind === 'open-category') return categoryFrom(at, intent.category)
+  if (intent.kind === 'open-category') return categoryFrom(at, state.session, intent.category)
   if (intent.kind === 'summary-edit') return summaryEditFrom(at, intent.card_id)
 
   return POSITION_STEPS[intent.kind](at)
@@ -244,21 +249,6 @@ function editStep(state: PresentState): NavStep | null {
   if (state.handoff.phase !== 'idle') return null
 
   return editFrom(state.position, active_card_id)
-}
-
-function cardWriteStep(state: PresentState, intent: CardWriteIntent): Presented {
-  if (intent.kind === 'save-card') {
-    return command(state, { type: 'save-card', card_id: intent.card_id, values: intent.values })
-  }
-  if (intent.kind === 'delete-cards') {
-    return command(state, { type: 'delete-cards', card_ids: intent.card_ids })
-  }
-
-  const effects = intent.card_ids.map(
-    (card_id): PresentEffect => ({ kind: 'command', command: { type: 'card-removed', card_id } })
-  )
-
-  return { state, effects }
 }
 
 function applyStep(state: PresentState, step: NavStep | null): Presented {

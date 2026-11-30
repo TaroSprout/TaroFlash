@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/study-session'
+import { studyEntry } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
@@ -12,10 +13,6 @@ const DECKS = [{ id: 1, title: 'Deck' }]
 
 function card(id, overrides = {}) {
   return { id, deck_id: 1, front_text: `front ${id}`, review: null, ...overrides }
-}
-
-function entry(card_id) {
-  return { card_id, result: { card_id, passed: true }, review: {}, prior: {}, save: 'saved' }
 }
 
 function snapshot(overrides = {}) {
@@ -213,7 +210,7 @@ describe('a failed load', () => {
 
 describe('a refresh-resume', () => {
   test('fetches every snapshot card id — including already-reviewed ones', async () => {
-    const stored = snapshot({ queue: [10, 11, 12, 13], entries: [entry(10), entry(12)] })
+    const stored = snapshot({ queue: [10, 11, 12, 13], entries: [studyEntry(10), studyEntry(12)] })
 
     const { ports } = await openedEngine({ stored })
 
@@ -221,7 +218,7 @@ describe('a refresh-resume', () => {
   })
 
   test('restores the fetched cards with a roll per snapshot entry, resuming studying', async () => {
-    const stored = snapshot({ queue: [10, 11, 12], entries: [entry(10), entry(11)] })
+    const stored = snapshot({ queue: [10, 11, 12], entries: [studyEntry(10), studyEntry(11)] })
     const { engine, ports } = makeEngine({ stored })
     ports.api.fetchCards.mockResolvedValue([card(10), card(11), card(12)])
 

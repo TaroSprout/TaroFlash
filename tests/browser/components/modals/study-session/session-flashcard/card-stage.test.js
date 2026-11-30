@@ -44,10 +44,9 @@ const {
   }
 })
 
-const { mockOnDragProgress, mockDispatch, mockOnEditUpdate } = vi.hoisted(() => ({
+const { mockOnDragProgress, mockDispatch } = vi.hoisted(() => ({
   mockOnDragProgress: vi.fn(),
-  mockDispatch: vi.fn(),
-  mockOnEditUpdate: vi.fn()
+  mockDispatch: vi.fn()
 }))
 
 vi.mock('@/views/study-session/composables/session-prefs', () => ({
@@ -69,8 +68,7 @@ vi.mock('@/views/study-session/composables/study-session-context', () => ({
     },
     dispatch: mockDispatch,
     handles: { activeCardEl: () => mock_active_card_el.value },
-    decks: { appearanceFor: () => ({}), covers: mock_covers },
-    writes: { active: { onEditUpdate: mockOnEditUpdate } }
+    decks: { appearanceFor: () => ({}), covers: mock_covers }
   })
 }))
 
@@ -214,7 +212,6 @@ describe('CardStage', () => {
     mockCoverCardEnter.mockClear()
     mockOnDragProgress.mockClear()
     mockDispatch.mockClear()
-    mockOnEditUpdate.mockClear()
     mockCycleCoverCard.mockClear()
     mockResetCoverCard.mockClear()
   })
@@ -441,12 +438,15 @@ describe('CardStage', () => {
 
   // ── edit-update forwarding ─────────────────────────────────────────────────
 
-  test('study-card-edit @update delegates to study.onEditUpdate', () => {
+  test('study-card-edit @update dispatches an edit-face intent', () => {
     const wrapper = mountCardStage({ loading: false, editing: true, active_card: makeCard() })
 
     wrapper.findComponent(StudyCardEditStub).vm.$emit('update', 'front', 'new text')
 
-    expect(mockOnEditUpdate).toHaveBeenCalledWith('front', 'new text')
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({
+      type: 'intent',
+      intent: { kind: 'edit-face', side: 'front', text: 'new text' }
+    })
   })
 
   // ── cover carousel wiring: controller.activeCardEl feeds the carousel ─────

@@ -1,14 +1,16 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
+import { shallowRef } from 'vue'
 import { passClip } from '@shared/rewards'
-import {
-  useSessionPorts,
-  useStudySession
-} from '@/views/study-session/composables/use-study-session'
 import { useStudyRewards } from '@/views/study-session/composables/use-study-rewards'
+import { presentFrom } from '@/views/study-session/session-presenter'
+import { UNOPENED } from '@/views/study-session/session-boot'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
-import { mountComposable } from '@tests/helpers/mount-composable'
+import { viewOf } from '@/views/study-session/presenter-view'
+import { recordOf } from '@/views/study-session/session-progress'
+import { mountSession } from '@tests/helpers/session-harness'
+import { settleMicrotasks } from '@tests/helpers/settle'
 
 const { saveMock, rewardStore } = await vi.hoisted(async () => {
   const { reactive } = await import('vue')
@@ -55,38 +57,35 @@ const CARDS = Array.from({ length: S1_FIRST_THRESHOLD + 1 }, (_, index) => ({
 
 const apps = []
 
-async function settle() {
-  for (let tick = 0; tick < 4; tick++) await Promise.resolve()
+function storedPorts(stored) {
+  return (real) => ({
+    ...real,
+    api: {
+      ...real.api,
+      fetchBootstrap: () => Promise.resolve({ decks: [], cards: CARDS }),
+      fetchCards: () => Promise.resolve(CARDS)
+    },
+    storage: { ...real.storage, read: () => stored },
+    random: { ...real.random, uuid: () => 's1' }
+  })
 }
 
 function makeSession() {
-  const store = useStudySession()
-  const rewards = useStudyRewards({ record: () => store.record.value })
+  const presented = shallowRef(presentFrom(UNOPENED, new Date()))
+  const rewards = useStudyRewards({ held_awards: () => viewOf(presented.value).held_awards })
   let dispatch
 
   async function open(stored) {
-    const app = mountComposable(() => {
-      const real = useSessionPorts({
-        deck_ids: [1],
-        ordering: () => 'sequential',
-        award: rewards.award,
-        exit: vi.fn()
-      })
-      const ports = {
-        ...real,
-        api: {
-          ...real.api,
-          fetchBootstrap: () => Promise.resolve({ decks: [], cards: CARDS }),
-          fetchCards: () => Promise.resolve(CARDS)
-        },
-        storage: { ...real.storage, read: () => stored },
-        random: { ...real.random, uuid: () => 's1' }
-      }
-
-      dispatch = store.connect([1], ports).dispatch
+    const mounted = mountSession({
+      deck_ids: [1],
+      presented,
+      award: rewards.award,
+      rewarding: rewards.isRewarding,
+      adapt: storedPorts(stored)
     })
-    apps.push(app)
-    await settle()
+    apps.push(mounted.app)
+    dispatch = mounted.dispatch
+    await settleMicrotasks()
   }
 
   function send(command) {
@@ -97,7 +96,7 @@ function makeSession() {
     send({ type: 'grade', rating })
   }
 
-  return { store, rewards, open, resume: open, send, review }
+  return { presented, rewards, open, resume: open, send, review }
 }
 
 async function passThenRegradeAgain() {
@@ -128,9 +127,9 @@ afterEach(() => {
 
 describe('earnings never fall below what was paid', () => {
   test('a pass re-graded to Again keeps the clip it already paid', async () => {
-    const { store, rewards } = await passThenRegradeAgain()
+    const { presented, rewards } = await passThenRegradeAgain()
 
-    expect(store.active_card.value).toBeUndefined()
+    expect(viewOf(presented.value).active_card).toBeUndefined()
     expect(rewards.earnings.value.awards['study.pass_clip']).toBe(1)
     expect(rewardStore.award).toHaveBeenCalledExactlyOnceWith(
       passClip,
@@ -142,7 +141,7 @@ describe('earnings never fall below what was paid', () => {
 
   test('a refresh after the re-grade keeps the paid clip without a live bonus', async () => {
     const live = await passThenRegradeAgain()
-    const snapshot = JSON.parse(JSON.stringify(snapshotOf(live.store.record.value)))
+    const snapshot = JSON.parse(JSON.stringify(snapshotOf(recordOf(live.presented.value.session))))
     rewardStore.award.mockClear()
 
     const { rewards, resume } = makeSession()

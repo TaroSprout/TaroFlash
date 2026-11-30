@@ -10,12 +10,14 @@ import type { Grade } from 'ts-fsrs'
 import type { SessionCommand, StudySessionEngine } from './session-engine'
 import type { StudyEffect, StudySession } from './study-session'
 import type { SessionPorts } from './session-ports'
+import { answerOf, type PromptEffect, type SessionPrompts } from './session-prompts'
 import type { SfxRole } from '@/sfx/roles'
 
 export type PresenterPorts = {
   session: (command: SessionCommand) => void
   fling: (grade: Grade) => void
   sfx: (id: SfxRole) => void
+  prompts: SessionPrompts
   rewarding: () => boolean
   clock: Pick<SessionPorts['clock'], 'now'>
 }
@@ -82,8 +84,15 @@ export function createSessionPresenter(
   function runEffect(effect: PresentEffect) {
     if (effect.kind === 'command') return ports.session(effect.command)
     if (effect.kind === 'fling') return ports.fling(effect.grade)
+    if (effect.kind === 'sfx') return ports.sfx(effect.id)
 
-    ports.sfx(effect.id)
+    ask(effect)
+  }
+
+  function ask(prompt: PromptEffect) {
+    void answerOf(ports.prompts, prompt).then((answer) => {
+      if (answer) dispatch(answer)
+    })
   }
 
   function dispose() {

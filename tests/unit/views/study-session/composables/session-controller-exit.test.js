@@ -3,47 +3,15 @@ import { createApp, h, nextTick, ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
+import { settleMicrotasks } from '@tests/helpers/settle'
 import { readStoredSnapshot } from '@/composables/study-session'
 
-vi.mock('@/views/study-session/composables/session-card-writes', () => ({
-  faceValues: (side, text) => ({ [`${side}_text`]: text }),
-  useSessionCardWrites: () => ({
-    saving: ref(false),
-    save: vi.fn(),
-    remove: vi.fn(),
-    move: vi.fn()
-  })
+vi.mock('@/composables/card-prompts', () => ({
+  useCardPrompts: () => ({ confirmDelete: vi.fn(), openMoveModal: vi.fn() })
 }))
 
-vi.mock('@/views/study-session/composables/summary-selection', () => ({
-  useSummarySelection: () => ({
-    category_cards: ref([]),
-    selection: {
-      is_selecting: ref(false),
-      selected_count: ref(0),
-      all_cards_selected: ref(false),
-      select_all_mode: ref(false),
-      selected_card_ids: ref([]),
-      enterSelection: vi.fn(),
-      exitSelection: vi.fn(),
-      selectCard: vi.fn(),
-      deselectCard: vi.fn(),
-      toggleSelectCard: vi.fn(),
-      isCardSelected: vi.fn(() => false),
-      clearSelectedCards: vi.fn(),
-      filterSelected: vi.fn(() => [])
-    },
-    editing_card: ref(undefined),
-    startEdit: vi.fn(),
-    stopEdit: vi.fn(),
-    onEditUpdate: vi.fn(),
-    selectAll: vi.fn(),
-    onDeleteSelected: vi.fn(),
-    onMoveSelected: vi.fn(),
-    onDeleteCard: vi.fn(),
-    onMoveCard: vi.fn(),
-    onSelectCard: vi.fn()
-  })
+vi.mock('@/composables/card', () => ({
+  useCardMutations: () => ({ moveCards: vi.fn() })
 }))
 
 const { bootstrap, sessionDecks } = await vi.hoisted(async () => {
@@ -124,15 +92,11 @@ function makeCard(overrides = {}) {
   return { id: 1, deck_id: 1, front_text: 'Q', back_text: 'A', review: null, ...overrides }
 }
 
-async function settle() {
-  for (let tick = 0; tick < 10; tick++) await Promise.resolve()
-}
-
 async function bootSession(cards) {
   const decks = sessionDecks.value
 
   bootstrap.resolve({ status: 'success', data: { decks, cards } })
-  await settle()
+  await settleMicrotasks(10)
 }
 
 function seedSession(cards) {

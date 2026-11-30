@@ -3,6 +3,7 @@ import { Rating } from 'ts-fsrs'
 import { present, presentFrom } from '@/views/study-session/session-presenter'
 import { viewOf } from '@/views/study-session/presenter-view'
 import { NO_ANNOUNCEMENTS, enqueueAwards } from '@/views/study-session/award-announcement'
+import { liveSession, studyEntry } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
@@ -14,20 +15,14 @@ const SFX = { kind: 'sfx', id: 'nav.page-forward' }
 const GRADE_GOOD = { kind: 'command', command: { type: 'grade', rating: Rating.Good } }
 const LEAVE = { kind: 'command', command: { type: 'leave' } }
 
-function entry(card_id) {
-  return { card_id, result: { card_id, passed: true }, review: {}, prior: {}, save: 'saved' }
-}
-
 function live(
   phase = 'studying',
   { queue = [1, 2, 3], served = [], starting_side = 'front', sides = {} } = {}
 ) {
-  const cards = new Map(queue.map((id) => [id, { id, deck_id: 1 }]))
-  const entries = served.map(entry)
-  const record = { session_id: 's1', deck_ids: [1], queue, phase, entries, sides }
+  const entries = served.map((card_id) => studyEntry(card_id))
   const decks = [{ id: 1, title: 'Deck', starting_side }]
 
-  return { status: 'live', record, cards, decks }
+  return liveSession({ phase, queue, entries, sides, decks })
 }
 
 function stateAt(session, { handoff = IDLE, awards = [], position } = {}) {

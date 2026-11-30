@@ -1,14 +1,7 @@
-import { indexDecks } from './deck-index'
-import {
-  activeCardOf,
-  cardsOf,
-  decksOf,
-  lifecycleOf,
-  recordOf,
-  resultsOf,
-  type SessionState
-} from './session-progress'
-import { cardsInCategory, type SummaryCategory } from './session-summary/aggregate'
+import { categoryCardsOf, isAllSelected, pruneSelection } from './session-category'
+import { activeCardOf, lifecycleOf, type SessionState } from './session-progress'
+import type { FaceSide } from './session-record'
+import type { SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './study-session'
 
 export type StudyOverlay =
@@ -17,8 +10,8 @@ export type StudyOverlay =
 
 export type CategoryMode =
   | { kind: 'browsing' }
-  | { kind: 'selecting' }
-  | { kind: 'editing'; card_id: number }
+  | { kind: 'selecting'; selected: readonly number[] }
+  | { kind: 'editing'; card_id: number; side: FaceSide }
 
 export type SummaryView =
   | { kind: 'payout' }
@@ -38,13 +31,15 @@ export type NavStep =
 
 export type CategoryView = Extract<SummaryView, { kind: 'category' }>
 
+export type ViewStep = Extract<NavStep, { view: SummaryView }>
+
 type PositionStep = Extract<NavStep, { overlay: StudyOverlay | null } | { view: SummaryView }>
 
 export const PAYOUT_VIEW: SummaryView = { kind: 'payout' }
 
 const STATS_VIEW: SummaryView = { kind: 'stats' }
 const BROWSING: CategoryMode = { kind: 'browsing' }
-const SELECTING: CategoryMode = { kind: 'selecting' }
+const NO_SELECTION: readonly number[] = []
 const SETTINGS = { kind: 'settings' } as const
 
 export const START_POSITION: SessionPosition = { phase: 'study', stage: 'loading', overlay: null }
@@ -98,22 +93,17 @@ function summaryOn(
 
   const category = categoryViewOf(position)
 
-  if (!category || hasCategoryCards(after, category.category)) return position
+  if (!category) return position
 
-  return { phase: 'summary', view: STATS_VIEW }
-}
+  const cards = categoryCardsOf(after, category.category)
 
-function hasCategoryCards(session: StudySession, category: SummaryCategory): boolean {
-  const record = recordOf(session)
+  if (cards.length === 0) return { phase: 'summary', view: STATS_VIEW }
 
-  if (!record) return false
+  const mode = pruneSelection(category.mode, cards)
 
-  const results = resultsOf(record)
-  const decks = decksOf(session)
-  const { thresholdFor } = indexDecks(decks)
-  const cards = cardsOf(session)
+  if (mode === category.mode) return position
 
-  return cardsInCategory(cards, results, category, thresholdFor).length > 0
+  return { phase: 'summary', view: { ...category, mode } }
 }
 
 function liveStudyOverlay(
@@ -188,8 +178,13 @@ export function statsFrom(position: SessionPosition): NavStep | null {
   return { view: STATS_VIEW }
 }
 
-export function categoryFrom(position: SessionPosition, category: SummaryCategory): NavStep | null {
+export function categoryFrom(
+  position: SessionPosition,
+  session: StudySession,
+  category: SummaryCategory
+): NavStep | null {
   if (position.phase !== 'summary' || position.view.kind !== 'stats') return null
+  if (categoryCardsOf(session, category).length === 0) return null
 
   return { view: { kind: 'category', category, mode: BROWSING } }
 }
@@ -200,28 +195,66 @@ export function closeCategoryFrom(position: SessionPosition): NavStep | null {
   return { view: STATS_VIEW }
 }
 
-export function selectingFrom(position: SessionPosition): NavStep | null {
-  const category = categoryViewOf(position)
-
-  if (category?.mode.kind !== 'browsing') return null
-
-  return { view: { ...category, mode: SELECTING } }
-}
-
-export function browsingFrom(position: SessionPosition): NavStep | null {
-  const category = categoryViewOf(position)
-
-  if (category?.mode.kind !== 'selecting') return null
-
-  return { view: { ...category, mode: BROWSING } }
-}
-
 export function summaryEditFrom(position: SessionPosition, card_id: number): NavStep | null {
   const category = categoryViewOf(position)
 
   if (category?.mode.kind !== 'browsing') return null
 
-  return { view: { ...category, mode: { kind: 'editing', card_id } } }
+  return { view: { ...category, mode: { kind: 'editing', card_id, side: 'front' } } }
+}
+
+export function selectCardFrom(position: SessionPosition, card_id: number): ViewStep | null {
+  const category = categoryViewOf(position)
+
+  if (category?.mode.kind === 'browsing') return withSelection(category, [card_id])
+  if (category?.mode.kind !== 'selecting') return null
+
+  const { selected } = category.mode
+  const next = selected.includes(card_id)
+    ? selected.filter((id) => id !== card_id)
+    : [...selected, card_id]
+
+  return withSelection(category, next)
+}
+
+export function toggleSelectingFrom(position: SessionPosition): ViewStep | null {
+  const category = categoryViewOf(position)
+
+  if (category?.mode.kind === 'selecting') return withMode(category, BROWSING)
+  if (category?.mode.kind !== 'browsing') return null
+
+  return withSelection(category, NO_SELECTION)
+}
+
+export function selectAllFrom(
+  position: SessionPosition,
+  card_ids: readonly number[]
+): ViewStep | null {
+  const category = categoryViewOf(position)
+
+  if (category?.mode.kind !== 'selecting') return null
+
+  const all_selected = isAllSelected(category.mode.selected, card_ids)
+
+  return withSelection(category, all_selected ? NO_SELECTION : card_ids)
+}
+
+export function flipEditorFrom(position: SessionPosition): ViewStep | null {
+  const category = categoryViewOf(position)
+
+  if (category?.mode.kind !== 'editing') return null
+
+  const side: FaceSide = category.mode.side === 'front' ? 'back' : 'front'
+
+  return withMode(category, { ...category.mode, side })
+}
+
+function withMode(category: CategoryView, mode: CategoryMode): ViewStep {
+  return { view: { ...category, mode } }
+}
+
+function withSelection(category: CategoryView, selected: readonly number[]): ViewStep {
+  return withMode(category, { kind: 'selecting', selected })
 }
 
 export function isBareStudying(position: SessionPosition): boolean {

@@ -18,8 +18,7 @@ const { editing, saving, is_cover, current_index, cards } = await vi.hoisted(asy
 
 vi.mock('@/views/study-session/composables/study-session-context', () => ({
   useStudySessionContext: () => ({
-    view: { editing, is_cover, current_index, cards },
-    writes: { active: { saving } }
+    view: { editing, is_cover, current_index, cards, saving }
   })
 }))
 

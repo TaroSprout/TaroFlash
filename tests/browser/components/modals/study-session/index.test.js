@@ -75,15 +75,10 @@ const {
   mockStartSession,
   mockStartEdit,
   mockStopEdit,
-  mockFlipEditingCard,
-  mockOnMove,
-  mockOnDelete,
+  mockFlip,
   mockOpenSettings,
   mockResetToDefaults,
   mockToggleSelecting,
-  mockSelectAllSummaryCards,
-  mockOnDeleteSummarySelected,
-  mockOnMoveSummarySelected,
   mockExit,
   controllerMock,
   capturedControllerOptions
@@ -113,15 +108,10 @@ const {
   const mockStartSession = vi.fn()
   const mockStartEdit = vi.fn()
   const mockStopEdit = vi.fn()
-  const mockFlipEditingCard = vi.fn()
-  const mockOnMove = vi.fn()
-  const mockOnDelete = vi.fn()
+  const mockFlip = vi.fn()
   const mockOpenSettings = vi.fn()
   const mockResetToDefaults = vi.fn()
   const mockToggleSelecting = vi.fn()
-  const mockSelectAllSummaryCards = vi.fn()
-  const mockOnDeleteSummarySelected = vi.fn()
-  const mockOnMoveSummarySelected = vi.fn()
   const captured_options = { current: null }
   const mockExit = vi.fn(() => captured_options.current.onClosed())
 
@@ -138,10 +128,15 @@ const {
     back: mockBack,
     dismiss: mockDismiss,
     start: mockStartSession,
-    exit: mockExit
+    exit: mockExit,
+    'toggle-selecting': mockToggleSelecting,
+    flip: mockFlip
   }
   const mockDispatch = vi.fn((input) => {
-    if (input.type === 'intent') intent_mocks[input.intent.kind]?.()
+    if (input.type !== 'intent') return
+    if (input.intent.kind === 'open-category') return mockOpenCategory(input.intent.category)
+
+    intent_mocks[input.intent.kind]?.()
   })
 
   const controllerMock = {
@@ -156,35 +151,20 @@ const {
         decks: session_decks_ref,
         is_cover: is_cover_ref,
         current_index: current_index_ref,
-        cards: cards_ref
+        cards: cards_ref,
+        saving: saving_ref,
+        selected_count: selected_count_ref,
+        all_selected: ref(false),
+        summary_editing_card: summary_editing_card_ref,
+        payout_tally: payout_tally_ref
       },
-      dispatch: mockDispatch,
-      selection: {
-        selection: {
-          selected_count: selected_count_ref,
-          all_cards_selected: ref(false),
-          clearSelectedCards: vi.fn()
-        },
-        onOpenCategory: mockOpenCategory,
-        toggleSelecting: mockToggleSelecting,
-        selectAll: mockSelectAllSummaryCards
-      },
-      writes: {
-        active: { saving: saving_ref, onMove: mockOnMove, onDelete: mockOnDelete },
-        summary: {
-          editing_card: summary_editing_card_ref,
-          onDeleteSelected: mockOnDeleteSummarySelected,
-          onMoveSelected: mockOnMoveSummarySelected
-        }
-      }
+      dispatch: mockDispatch
     },
     prefs: {
       is_default: prefs_are_default_ref,
       resetToDefaults: mockResetToDefaults
     },
-    session_earnings: session_earnings_ref,
-    payout_tally: payout_tally_ref,
-    flipEditingCard: mockFlipEditingCard
+    session_earnings: session_earnings_ref
   }
 
   return {
@@ -209,15 +189,10 @@ const {
     mockStartSession,
     mockStartEdit,
     mockStopEdit,
-    mockFlipEditingCard,
-    mockOnMove,
-    mockOnDelete,
+    mockFlip,
     mockOpenSettings,
     mockResetToDefaults,
     mockToggleSelecting,
-    mockSelectAllSummaryCards,
-    mockOnDeleteSummarySelected,
-    mockOnMoveSummarySelected,
     controllerMock,
     mockExit,
     capturedControllerOptions: captured_options
@@ -421,15 +396,10 @@ describe('StudySession (index.vue)', () => {
       mockStartSession,
       mockStartEdit,
       mockStopEdit,
-      mockFlipEditingCard,
-      mockOnMove,
-      mockOnDelete,
+      mockFlip,
       mockOpenSettings,
       mockResetToDefaults,
-      mockToggleSelecting,
-      mockSelectAllSummaryCards,
-      mockOnDeleteSummarySelected,
-      mockOnMoveSummarySelected
+      mockToggleSelecting
     ]) {
       mock.mockClear()
     }
@@ -552,8 +522,14 @@ describe('StudySession (index.vue)', () => {
     menu.vm.$emit('settings')
 
     expect(mockStartEdit).toHaveBeenCalledOnce()
-    expect(mockOnMove).toHaveBeenCalledOnce()
-    expect(mockOnDelete).toHaveBeenCalledOnce()
+    expect(controllerMock.context.dispatch).toHaveBeenCalledWith({
+      type: 'intent',
+      intent: { kind: 'move-cards', target: { kind: 'active' } }
+    })
+    expect(controllerMock.context.dispatch).toHaveBeenCalledWith({
+      type: 'intent',
+      intent: { kind: 'delete-cards', target: { kind: 'active' } }
+    })
     expect(mockOpenSettings).toHaveBeenCalledOnce()
   })
 
@@ -579,7 +555,7 @@ describe('StudySession (index.vue)', () => {
     test('is absent on a category page while its card editor is open', async () => {
       const { wrapper } = makeWrapper()
       await finishSession([])
-      await setCategoryMode({ kind: 'editing', card_id: 1 })
+      await setCategoryMode({ kind: 'editing', card_id: 1, side: 'front' })
 
       expect(wrapper.find('[data-testid="session-summary__select-button"]').exists()).toBe(false)
     })
@@ -638,7 +614,7 @@ describe('StudySession (index.vue)', () => {
       expect(wrapper.find('[data-testid="study-flip-done-footer"]').exists()).toBe(false)
     })
 
-    test('studying + editing: shows the flip/done footer, wired to flipEditingCard/stopEdit', async () => {
+    test('studying + editing: shows the flip/done footer, wired to the flip and stop-edit intents', async () => {
       const { wrapper } = makeWrapper()
       await moveTo(studyAt('studying', { kind: 'edit', card_id: 1 }))
 
@@ -646,7 +622,7 @@ describe('StudySession (index.vue)', () => {
       expect(wrapper.find('[data-testid="study-flip-done-footer"]').exists()).toBe(true)
 
       await wrapper.find('[data-testid="study-flip-done-footer__flip"]').trigger('click')
-      expect(mockFlipEditingCard).toHaveBeenCalledOnce()
+      expect(mockFlip).toHaveBeenCalledOnce()
 
       await wrapper.find('[data-testid="study-flip-done-footer__done"]').trigger('click')
       expect(mockStopEdit).toHaveBeenCalledOnce()
@@ -699,16 +675,16 @@ describe('StudySession (index.vue)', () => {
       expect(close).toHaveBeenCalledOnce()
     })
 
-    test('category editing: shows the flip/done footer, wired to flipEditingCard/stopEdit', async () => {
+    test('category editing: shows the flip/done footer, wired to the flip and stop-edit intents', async () => {
       const { wrapper } = makeWrapper()
       await finishSession([])
-      await setCategoryMode({ kind: 'editing', card_id: 1 })
+      await setCategoryMode({ kind: 'editing', card_id: 1, side: 'front' })
 
       expect(wrapper.find('[data-testid="session-summary-category__close"]').exists()).toBe(false)
       expect(wrapper.find('[data-testid="study-flip-done-footer"]').exists()).toBe(true)
 
       await wrapper.find('[data-testid="study-flip-done-footer__flip"]').trigger('click')
-      expect(mockFlipEditingCard).toHaveBeenCalledOnce()
+      expect(mockFlip).toHaveBeenCalledOnce()
 
       await wrapper.find('[data-testid="study-flip-done-footer__done"]').trigger('click')
       expect(mockStopEdit).toHaveBeenCalledOnce()
@@ -731,7 +707,11 @@ describe('StudySession (index.vue)', () => {
       ['settings', 'back', () => openSettingsPage()],
       ['the stats page', 'back', () => moveTo({ phase: 'summary', view: { kind: 'stats' } })],
       ['a category page', 'back', () => openCategoryPage()],
-      ['a summary card editor', 'back', () => moveTo(categoryAt({ kind: 'editing', card_id: 1 }))]
+      [
+        'a summary card editor',
+        'back',
+        () => moveTo(categoryAt({ kind: 'editing', card_id: 1, side: 'front' }))
+      ]
     ])('on %s, the %s button calls back — never exits directly', async (_page, mode, go) => {
       const { wrapper, close } = makeWrapper()
       await go()
@@ -879,7 +859,7 @@ describe('StudySession (index.vue)', () => {
     )
   })
 
-  test('controller payout_tally is forwarded to session-payout as its tally prop', async () => {
+  test('the view payout_tally is forwarded to session-payout as its tally prop', async () => {
     const { wrapper } = makeWrapper()
     const tally = { correct: 3, total: 4, new_count: 1 }
     payout_tally_ref.value = tally

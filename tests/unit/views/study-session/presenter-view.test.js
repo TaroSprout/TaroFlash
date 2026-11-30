@@ -2,12 +2,13 @@ import { describe, test, expect, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { FSRS, Rating, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import { present, presentFrom } from '@/views/study-session/session-presenter'
-import { ratingPreviewOf, viewOf } from '@/views/study-session/presenter-view'
+import { ratingPreviewOf, sessionViewOf, viewOf } from '@/views/study-session/presenter-view'
 import { previewGrades } from '@/views/study-session/session-grading'
 import { indexDecks } from '@/views/study-session/deck-index'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { createSessionPresenter } from '@/views/study-session/presenter-shell'
 import { activeCardOf } from '@/views/study-session/session-progress'
+import { liveSession, studyEntry, studyResult } from '@tests/fixtures/study-session'
 
 const ACTIVATED = new Date('2026-03-01T12:00:00Z')
 
@@ -17,22 +18,13 @@ const DECKS = [{ id: 1, title: 'Deck', starting_side: 'front' }]
 
 const FIXED_SCHEDULER = new FSRS(generatorParameters({ enable_fuzz: false }))
 
-function entry(card_id) {
-  return { card_id, result: { card_id, passed: true }, review: {}, prior: {}, save: 'saved' }
-}
-
 function live({ queue = [1, 2], served = [] } = {}) {
+  const entries = served.map((card_id) => studyEntry(card_id))
+  const answers = served.map((card_id) => ({ card_id, passed: true }))
+  const session = liveSession({ queue, entries, answers, decks: DECKS })
   const cards = new Map(queue.map((id) => [id, { id, deck_id: 1, review: null }]))
-  const record = {
-    session_id: 's1',
-    deck_ids: [1],
-    queue,
-    phase: 'studying',
-    entries: served.map(entry),
-    sides: {}
-  }
 
-  return { status: 'live', record, cards, decks: DECKS }
+  return { ...session, cards }
 }
 
 function changed(state, session, at) {
@@ -97,14 +89,90 @@ describe('primed grade', () => {
   })
 })
 
+describe('session reads', () => {
+  test('a loading session sits on the cover with the start disabled', () => {
+    const view = sessionViewOf({ status: 'loading', deck_ids: [1], attempt: 1, decks: [] })
+
+    expect(view).toMatchObject({
+      cards: [],
+      active_card: undefined,
+      results: [],
+      current_index: 0,
+      is_cover: true,
+      can_start: false,
+      loading: true,
+      saving: false
+    })
+  })
+
+  test('a live cover is ready to start', () => {
+    const session = { ...live(), record: { ...live().record, phase: 'cover' } }
+
+    const view = sessionViewOf(session)
+
+    expect(view.is_cover).toBe(true)
+    expect(view.can_start).toBe(true)
+    expect(view.loading).toBe(false)
+  })
+
+  test('the active card is the queue entry past the served cards', () => {
+    const view = sessionViewOf(live({ served: [1] }))
+
+    expect(view.active_card).toBe(view.cards[1])
+    expect(view.current_index).toBe(1)
+    expect(view.results).toEqual([studyResult(1)])
+  })
+
+  test('saving reads the live session flag', () => {
+    const view = sessionViewOf({ ...live(), saving: true })
+
+    expect(view.saving).toBe(true)
+  })
+
+  test('the payout tally counts the correct, total, and new results', () => {
+    const session = live()
+    const results = [
+      { card_id: 1, passed: true, is_new: true, lapses: 0 },
+      { card_id: 2, passed: true, is_new: false, lapses: 0 },
+      { card_id: 3, passed: false, is_new: false, lapses: 0 }
+    ]
+    const entries = results.map((result) => ({ ...studyEntry(result.card_id), result }))
+
+    const record = { ...session.record, entries, answers: [] }
+
+    const view = sessionViewOf({ ...session, record })
+
+    expect(view.payout_tally).toEqual({ correct: 2, total: 3, new_count: 1 })
+  })
+
+  test('held awards are absent before the session is live', () => {
+    const view = sessionViewOf({ status: 'loading', deck_ids: [1], attempt: 1, decks: [] })
+
+    expect(view.held_awards).toBeNull()
+  })
+
+  test('held awards read what the live record has earned', () => {
+    const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6], served: [1, 2, 3, 4, 5] }))
+
+    expect(view.held_awards).toEqual({ pass_clips: [5], close_calls: 0, hot_streak: false })
+  })
+
+  test('the presenter view carries the session reads and the rating preview', () => {
+    const state = presentFrom(live(), ACTIVATED)
+
+    const view = viewOf(state)
+
+    expect(view.cards).toEqual(sessionViewOf(state.session).cards)
+    expect(view.rating_preview).toEqual(ratingPreviewOf(state))
+  })
+})
+
 function reviewedOnce(prior) {
   return FIXED_SCHEDULER.next(prior, ACTIVATED, Rating.Good).card
 }
 
 function failedEntry(card_id, prior, review) {
-  const result = { card_id, deck_id: 1, passed: true, rating: Rating.Good }
-
-  return { card_id, result, review, prior, save: 'failed' }
+  return { ...studyEntry(card_id, { rating: Rating.Good }), review, prior, save: 'failed' }
 }
 
 function enginePorts(cards, { save, stored, random = 0.25 } = {}) {

@@ -4,9 +4,8 @@ import UiIcon from '@/components/ui-kit/icon.vue'
 import UiProgressBar from '@/components/ui-kit/progress-bar.vue'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 
-const { view, writes } = useStudySessionContext()
-const { editing, is_cover, current_index, cards } = view
-const { saving } = writes.active
+const { view } = useStudySessionContext()
+const { editing, is_cover, current_index, cards, saving } = view
 
 const total = computed(() => cards.value.length)
 </script>

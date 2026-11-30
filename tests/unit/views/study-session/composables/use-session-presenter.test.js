@@ -1,31 +1,38 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
+import { flushPromises } from '@vue/test-utils'
 import { withSetup } from '@tests/helpers/mount-composable'
 import { useSessionPresenter } from '@/views/study-session/composables/use-session-presenter'
+import { liveSession, studyEntry } from '@tests/fixtures/study-session'
 
-const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
+const { mockEmitSfx, engineFactory, mockConfirmDelete, mockOpenMoveModal, mockMoveCards } =
+  vi.hoisted(() => ({
+    mockEmitSfx: vi.fn(),
+    engineFactory: { current: null },
+    mockConfirmDelete: vi.fn(),
+    mockOpenMoveModal: vi.fn(),
+    mockMoveCards: vi.fn()
+  }))
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: vi.fn() }))
 
-function served(card_id) {
-  return { card_id, result: { card_id, passed: true }, review: {}, prior: {}, save: 'saved' }
-}
+vi.mock('@/composables/card-prompts', () => ({
+  useCardPrompts: () => ({ confirmDelete: mockConfirmDelete, openMoveModal: mockOpenMoveModal })
+}))
 
-function live(entries = []) {
-  const record = { session_id: 's1', deck_ids: [1], queue: [1, 2], phase: 'studying', entries }
-  const cards = new Map([
-    [1, { id: 1, deck_id: 1 }],
-    [2, { id: 2, deck_id: 1 }]
-  ])
+vi.mock('@/composables/card', () => ({
+  useCardMutations: () => ({ moveCards: mockMoveCards })
+}))
 
-  return { status: 'live', record: { ...record, sides: {} }, cards, decks: [] }
-}
+vi.mock('@/views/study-session/session-engine', () => ({
+  createStudySession: (input, ports) => engineFactory.current(input, ports)
+}))
 
 function fakeEngine() {
   const listeners = new Set()
-  let state = live()
+  let state = liveSession()
 
-  return {
+  const engine = {
     getState: () => state,
     subscribe(listener) {
       listeners.add(listener)
@@ -35,33 +42,60 @@ function fakeEngine() {
     emit(next) {
       state = next
       for (const listener of listeners) listener(next, [])
-    }
+    },
+    dispatch: vi.fn((command) => {
+      if (command.type === 'grade') engine.emit(liveSession({ entries: [studyEntry(1)] }))
+    }),
+    dispose: vi.fn()
   }
+
+  return engine
 }
+
+const PORTS = { clock: { now: () => new Date('2026-03-01T12:00:00Z') } }
 
 let unmount
 
 function makePresenter() {
   const engine = fakeEngine()
-  const session = vi.fn((command) => {
-    if (command.type === 'grade') engine.emit(live([served(1)]))
-  })
-  const made = withSetup(() =>
-    useSessionPresenter(engine, {
-      session,
-      rewarding: () => true,
-      clock: { now: () => new Date('2026-03-01T12:00:00Z') }
-    })
-  )
+  const created = vi.fn(() => engine)
+  engineFactory.current = created
+  const made = withSetup(() => useSessionPresenter([1], PORTS, () => true))
   unmount = made.unmount
 
-  return { presenter: made.result, engine, session }
+  return { presenter: made.result, engine, created }
 }
 
 afterEach(() => {
   unmount?.()
   unmount = null
   mockEmitSfx.mockClear()
+  mockConfirmDelete.mockReset()
+  mockOpenMoveModal.mockReset()
+  mockMoveCards.mockReset()
+})
+
+describe('engine', () => {
+  test('is created for the deck ids with the session ports', () => {
+    const { created } = makePresenter()
+
+    expect(created).toHaveBeenCalledExactlyOnceWith({ deck_ids: [1] }, PORTS)
+  })
+
+  test('opens once the presenter mounts', () => {
+    const { engine } = makePresenter()
+
+    expect(engine.dispatch).toHaveBeenCalledExactlyOnceWith({ type: 'open' })
+  })
+
+  test('is disposed with the presenter', () => {
+    const { engine } = makePresenter()
+
+    unmount()
+    unmount = null
+
+    expect(engine.dispose).toHaveBeenCalledOnce()
+  })
 })
 
 describe('active card handle', () => {
@@ -114,6 +148,86 @@ describe('active card handle', () => {
     presenter.handles.unregisterActiveCard(handle)
 
     expect(presenter.handles.activeCardEl()).toBeUndefined()
+  })
+})
+
+describe('prompts', () => {
+  const DELETE_ACTIVE = {
+    type: 'intent',
+    intent: { kind: 'delete-cards', target: { kind: 'active' } }
+  }
+  const MOVE_ACTIVE = {
+    type: 'intent',
+    intent: { kind: 'move-cards', target: { kind: 'active' } }
+  }
+
+  test('a delete asks the card confirm prompt with the card count', () => {
+    mockConfirmDelete.mockResolvedValueOnce(false)
+    const { presenter } = makePresenter()
+
+    presenter.dispatch(DELETE_ACTIVE)
+
+    expect(mockConfirmDelete).toHaveBeenCalledExactlyOnceWith(1)
+  })
+
+  test('a confirmed delete reaches the engine as a delete-cards command', async () => {
+    mockConfirmDelete.mockResolvedValueOnce(true)
+    const { presenter, engine } = makePresenter()
+
+    presenter.dispatch(DELETE_ACTIVE)
+    await flushPromises()
+
+    expect(engine.dispatch).toHaveBeenCalledWith({ type: 'delete-cards', card_ids: [1] })
+  })
+
+  test('a move opens the move modal with the cards, count, and current deck', () => {
+    mockOpenMoveModal.mockResolvedValueOnce(undefined)
+    const { presenter } = makePresenter()
+
+    presenter.dispatch(MOVE_ACTIVE)
+
+    expect(mockOpenMoveModal).toHaveBeenCalledExactlyOnceWith(
+      [expect.objectContaining({ id: 1, deck_id: 1 })],
+      1,
+      1,
+      expect.any(Function)
+    )
+  })
+
+  test('the move modal moves the cards out of their source decks', async () => {
+    mockOpenMoveModal.mockResolvedValueOnce(undefined)
+    mockMoveCards.mockResolvedValueOnce(undefined)
+    const { presenter } = makePresenter()
+    presenter.dispatch(MOVE_ACTIVE)
+    const move = mockOpenMoveModal.mock.calls[0][3]
+
+    await move(9)
+
+    expect(mockMoveCards).toHaveBeenCalledExactlyOnceWith({
+      target_deck_id: 9,
+      card_ids: [1],
+      source_deck_ids: [1]
+    })
+  })
+
+  test('a rejected move reaches the move modal', async () => {
+    mockOpenMoveModal.mockResolvedValueOnce(undefined)
+    mockMoveCards.mockRejectedValueOnce(new Error('boom'))
+    const { presenter } = makePresenter()
+    presenter.dispatch(MOVE_ACTIVE)
+    const move = mockOpenMoveModal.mock.calls[0][3]
+
+    await expect(move(9)).rejects.toThrow('boom')
+  })
+
+  test('a card moved to another deck leaves the session', async () => {
+    mockOpenMoveModal.mockResolvedValueOnce({ deck_id: 9 })
+    const { presenter, engine } = makePresenter()
+
+    presenter.dispatch(MOVE_ACTIVE)
+    await flushPromises()
+
+    expect(engine.dispatch).toHaveBeenCalledWith({ type: 'card-removed', card_id: 1 })
   })
 })
 

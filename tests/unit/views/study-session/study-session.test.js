@@ -121,6 +121,28 @@ describe('graded', () => {
     expect(effects.map((effect) => effect.kind)).toContain('save')
     expect(effects.at(-1)).toEqual(persistOf(state))
   })
+
+  test('stamps the session id onto the award a grade earns', () => {
+    const served = [1, 2, 3, 4]
+    const before = live([1, 2, 3, 4, 5, 6])
+    const record = {
+      ...before.record,
+      entries: served.map((card_id) => entry(card_id)),
+      answers: served.map((card_id) => ({ card_id, passed: true }))
+    }
+
+    const { effects } = reduce(
+      { ...before, record },
+      { type: 'graded', scheduled: scheduledFor(5) }
+    )
+
+    expect(effects).toContainEqual({
+      kind: 'award-pass-clip',
+      count: 5,
+      recover: false,
+      session_id: 's1'
+    })
+  })
 })
 
 describe('stopped', () => {

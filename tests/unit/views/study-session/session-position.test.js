@@ -1,31 +1,56 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
   backFrom,
-  browsingFrom,
   categoryFrom,
   closeCategoryFrom,
   dismissFrom,
   editCardOf,
   editFrom,
+  flipEditorFrom,
   isBareStudying,
-  selectingFrom,
+  selectAllFrom,
+  selectCardFrom,
   settingsFrom,
   statsFrom,
   stopEditFrom,
-  summaryEditFrom
+  summaryEditFrom,
+  toggleSelectingFrom
 } from '@/views/study-session/session-position'
 import {
   categoryModeOf,
   navModeFor,
   openCategoryOf,
   pageFor,
-  summaryEditCardOf,
   toolbarVariantFor
 } from '@/views/study-session/session-chrome'
 
 const SETTINGS = { kind: 'settings' }
 const BROWSING = { kind: 'browsing' }
-const SELECTING = { kind: 'selecting' }
+const SELECTING = { kind: 'selecting', selected: [] }
+
+const NEW_RESULT = {
+  card_id: 1,
+  deck_id: 1,
+  is_new: true,
+  passed: true,
+  lapses: 0,
+  before_interval: 0,
+  after_interval: 1
+}
+const SUMMARY_SESSION = {
+  status: 'live',
+  record: {
+    session_id: 's1',
+    deck_ids: [1],
+    queue: [1],
+    phase: 'summary',
+    entries: [{ card_id: 1, result: NEW_RESULT, review: {}, prior: {}, save: 'saved' }],
+    answers: [],
+    sides: {}
+  },
+  cards: new Map([[1, { id: 1, deck_id: 1 }]]),
+  decks: []
+}
 
 const study = (stage, overlay = null) => ({ phase: 'study', stage, overlay })
 const summary = (view) => ({ phase: 'summary', view })
@@ -44,7 +69,7 @@ const POSITIONS = {
   stats: summary({ kind: 'stats' }),
   'category browsing': category(BROWSING),
   'category selecting': category(SELECTING),
-  'category editing': category({ kind: 'editing', card_id: 7 })
+  'category editing': category({ kind: 'editing', card_id: 7, side: 'front' })
 }
 
 const LEAVE = { leave: true }
@@ -52,7 +77,8 @@ const EXIT = { exit: true }
 const CLOSE_OVERLAY = { overlay: null }
 const TO_PAYOUT = { view: { kind: 'payout' } }
 const TO_STATS = { view: { kind: 'stats' } }
-const TO_BROWSING = { view: { kind: 'category', category: 'new', mode: BROWSING } }
+const toMode = (mode) => ({ view: { kind: 'category', category: 'new', mode } })
+const TO_BROWSING = toMode(BROWSING)
 
 const NAMES = Object.keys(POSITIONS)
 
@@ -137,13 +163,12 @@ describe('lookups', () => {
     )
   })
 
-  test.each(NAMES)('%s → open category, mode, editing cards, bare studying', (name) => {
+  test.each(NAMES)('%s → open category, mode, editing card, bare studying', (name) => {
     const position = POSITIONS[name]
     const in_category = name.startsWith('category')
 
     expect(openCategoryOf(position)).toBe(in_category ? 'new' : null)
     expect(categoryModeOf(position)).toBe(in_category ? position.view.mode.kind : null)
-    expect(summaryEditCardOf(position)).toBe(name === 'category editing' ? 7 : null)
     expect(editCardOf(position)).toBe(name === 'studying + edit' ? 5 : undefined)
     expect(isBareStudying(position)).toBe(name === 'studying')
   })
@@ -173,30 +198,45 @@ describe('transitions', () => {
       'category editing': TO_BROWSING
     }).map((row) => ['stopEditFrom', ...row]),
     ...table(statsFrom, { payout: TO_STATS }).map((row) => ['statsFrom', ...row]),
-    ...table((position) => categoryFrom(position, 'stuck'), {
-      stats: { view: { kind: 'category', category: 'stuck', mode: BROWSING } }
+    ...table((position) => categoryFrom(position, SUMMARY_SESSION, 'new'), {
+      stats: { view: { kind: 'category', category: 'new', mode: BROWSING } }
     }).map((row) => ['categoryFrom', ...row]),
     ...table(closeCategoryFrom, {
       'category browsing': TO_STATS,
       'category selecting': TO_STATS,
       'category editing': TO_STATS
     }).map((row) => ['closeCategoryFrom', ...row]),
-    ...table(selectingFrom, {
-      'category browsing': { view: { kind: 'category', category: 'new', mode: SELECTING } }
-    }).map((row) => ['selectingFrom', ...row]),
-    ...table(browsingFrom, { 'category selecting': TO_BROWSING }).map((row) => [
-      'browsingFrom',
-      ...row
-    ]),
     ...table((position) => summaryEditFrom(position, 3), {
       'category browsing': {
-        view: { kind: 'category', category: 'new', mode: { kind: 'editing', card_id: 3 } }
+        view: {
+          kind: 'category',
+          category: 'new',
+          mode: { kind: 'editing', card_id: 3, side: 'front' }
+        }
       }
-    }).map((row) => ['summaryEditFrom', ...row])
+    }).map((row) => ['summaryEditFrom', ...row]),
+    ...table((position) => selectCardFrom(position, 4), {
+      'category browsing': toMode({ kind: 'selecting', selected: [4] }),
+      'category selecting': toMode({ kind: 'selecting', selected: [4] })
+    }).map((row) => ['selectCardFrom', ...row]),
+    ...table(toggleSelectingFrom, {
+      'category browsing': toMode(SELECTING),
+      'category selecting': TO_BROWSING
+    }).map((row) => ['toggleSelectingFrom', ...row]),
+    ...table((position) => selectAllFrom(position, [1, 2]), {
+      'category selecting': toMode({ kind: 'selecting', selected: [1, 2] })
+    }).map((row) => ['selectAllFrom', ...row]),
+    ...table(flipEditorFrom, {
+      'category editing': toMode({ kind: 'editing', card_id: 7, side: 'back' })
+    }).map((row) => ['flipEditorFrom', ...row])
   ]
 
   test.each(CASES)('%s from %s', (_label, name, stepFrom, expected) => {
     expect(stepFrom(POSITIONS[name])).toEqual(expected)
+  })
+
+  test('categoryFrom refuses a category with no cards', () => {
+    expect(categoryFrom(POSITIONS.stats, SUMMARY_SESSION, 'stuck')).toBeNull()
   })
 
   test('editFrom does nothing with no active card', () => {

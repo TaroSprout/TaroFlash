@@ -36,7 +36,7 @@ describe('useSessionChrome / live values', () => {
     ['selecting', category({ kind: 'selecting' }), 'summary-category', 'back', 'bulk'],
     [
       'summary editing',
-      category({ kind: 'editing', card_id: 2 }),
+      category({ kind: 'editing', card_id: 2, side: 'front' }),
       'summary-category',
       'back',
       'summary-edit'
@@ -132,7 +132,7 @@ describe('useSessionChrome / show_summary_select_button', () => {
   test.each([
     ['category browsing', category({ kind: 'browsing' }), true],
     ['category selecting', category({ kind: 'selecting' }), true],
-    ['category editing', category({ kind: 'editing', card_id: 1 }), false],
+    ['category editing', category({ kind: 'editing', card_id: 1, side: 'front' }), false],
     ['stats', STATS, false],
     ['studying', STUDYING, false]
   ])('%s → %s', (_name, position, shown) => {

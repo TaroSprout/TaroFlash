@@ -1,13 +1,15 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
+import { computed, shallowRef } from 'vue'
 import { Rating } from 'ts-fsrs'
-import {
-  useSessionPorts,
-  useStudySession
-} from '@/views/study-session/composables/use-study-session'
+import { presentFrom } from '@/views/study-session/session-presenter'
+import { UNOPENED } from '@/views/study-session/session-boot'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
-import { card } from '../../../../fixtures/card'
-import { mountComposable } from '@tests/helpers/mount-composable'
+import { viewOf } from '@/views/study-session/presenter-view'
+import { isEnding, lifecycleOf, nextId, recordOf } from '@/views/study-session/session-progress'
+import { card } from '../../../fixtures/card'
+import { mountSession } from '@tests/helpers/session-harness'
+import { settleMicrotasks } from '@tests/helpers/settle'
 
 const { saveMock } = vi.hoisted(() => ({
   saveMock: vi.fn().mockResolvedValue('saved')
@@ -50,59 +52,81 @@ const SNAPSHOT = { version: 2, ...IDENTITY, sides: {}, closed: false }
 
 const apps = []
 
-async function settle() {
-  for (let tick = 0; tick < 4; tick++) await Promise.resolve()
+function readsOf(presented) {
+  const session = computed(() => presented.value.session)
+  const view = computed(() => viewOf(presented.value))
+  const record = computed(() => recordOf(session.value))
+  const read = (key) => computed(() => view.value[key])
+
+  return {
+    record,
+    state: computed(() => lifecycleOf(session.value)),
+    is_ending: computed(() => isEnding(session.value)),
+    next_card: computed(() => {
+      const next_id = record.value ? nextId(record.value) : null
+
+      return view.value.cards.find((card) => card.id === next_id)
+    }),
+    cards: read('cards'),
+    active_card: read('active_card'),
+    results: read('results'),
+    current_index: read('current_index'),
+    is_cover: read('is_cover'),
+    can_start: read('can_start'),
+    loading: read('loading'),
+    saving: read('saving')
+  }
 }
 
 function makeSession({ draft = (cards) => cards } = {}) {
   const award = vi.fn()
   const persist = vi.fn()
-  const store = useStudySession()
+  const presented = shallowRef(presentFrom(UNOPENED, new Date()))
+  const store = readsOf(presented)
   let dispatch
 
-  function connect({ bootstrap, cards = [], stored }) {
-    const app = mountComposable(() => {
-      const real = useSessionPorts({
-        deck_ids: IDENTITY.deck_ids,
-        ordering: () => 'sequential',
-        award,
-        exit: vi.fn()
-      })
-      const ports = {
-        ...real,
-        api: { ...real.api, fetchBootstrap: bootstrap, fetchCards: () => Promise.resolve(cards) },
-        storage: {
-          ...real.storage,
-          read: () => stored,
-          write: (snapshot) => {
-            persist(snapshot)
-            real.storage.write(snapshot)
-          }
+  function adaptPorts({ bootstrap, cards = [], stored }) {
+    return (real) => ({
+      ...real,
+      api: { ...real.api, fetchBootstrap: bootstrap, fetchCards: () => Promise.resolve(cards) },
+      storage: {
+        ...real.storage,
+        read: () => stored,
+        write: (snapshot) => {
+          persist(snapshot)
+          real.storage.write(snapshot)
         }
       }
-
-      dispatch = store.connect(IDENTITY.deck_ids, ports).dispatch
     })
-    apps.push(app)
+  }
 
-    return app
+  function connect(sources) {
+    const mounted = mountSession({
+      deck_ids: IDENTITY.deck_ids,
+      presented,
+      award,
+      rewarding: () => true,
+      adapt: adaptPorts(sources)
+    })
+    apps.push(mounted.app)
+    dispatch = mounted.dispatch
   }
 
   async function seed(cards) {
     const drafted = draft(cards)
     connect({ bootstrap: () => Promise.resolve({ decks: [], cards: drafted }) })
-    await settle()
+    await settleMicrotasks()
   }
 
   async function restore(cards, persisted) {
     const stored = { ...SNAPSHOT, ...persisted }
     connect({ bootstrap: () => Promise.resolve({ decks: [], cards: [] }), cards, stored })
-    await settle()
+    await settleMicrotasks()
   }
 
   async function failLoad() {
     connect({ bootstrap: () => Promise.reject(new Error('offline')) })
-    await settle()
+    await settleMicrotasks()
   }
 
   function send(command) {
@@ -829,7 +853,8 @@ describe('awards', () => {
     expect(award).toHaveBeenCalledExactlyOnceWith({
       kind: 'award-pass-clip',
       count: 5,
-      recover: false
+      recover: false,
+      session_id: 's1'
     })
   })
 
@@ -838,7 +863,11 @@ describe('awards', () => {
 
     for (let index = 0; index < 10; index++) session.review(Rating.Good)
 
-    expect(award).toHaveBeenLastCalledWith({ kind: 'award-hot-streak', recover: false })
+    expect(award).toHaveBeenLastCalledWith({
+      kind: 'award-hot-streak',
+      recover: false,
+      session_id: 's1'
+    })
   })
 
   test('hands no award on a live end', async () => {
