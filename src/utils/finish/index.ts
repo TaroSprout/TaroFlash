@@ -13,6 +13,8 @@ import {
   type SurfaceInput,
   type SurfaceRecord
 } from './surface'
+import { warmPrograms } from './warmup'
+import type { FinishName } from './finishes'
 
 export { BLEND_CLASSES, FINISHES, finishPasses } from './finishes'
 export type { FinishBlend, FinishName, FinishPass, FinishSpec, LightPass } from './finishes'
@@ -52,6 +54,8 @@ const options: FinishEngineOptions = {
 const surfaces = new Set<SurfaceRecord>()
 const listeners = new Set<(status: EngineStatus) => void>()
 let theme_observer: MutationObserver | null = null
+let holds = 0
+let cancel_warm: (() => void) | null = null
 
 const scheduler = createScheduler({
   host: () => options.host,
@@ -121,7 +125,7 @@ function remove(record: SurfaceRecord) {
 
   detachGlobals()
   scheduler.halt()
-  manager.idle()
+  if (holds === 0) manager.idle()
 
   return true
 }
@@ -168,6 +172,7 @@ export function configureFinishEngine(next: Partial<FinishEngineOptions>) {
 }
 
 function resetEngine() {
+  stopWarm()
   surfaces.forEach(fail)
   scheduler.halt()
   manager.teardown()
@@ -204,4 +209,37 @@ export function createSurface(input: SurfaceInput): FinishSurface | null {
   scheduler.wake(record)
 
   return handleOf(record)
+}
+
+function stopWarm() {
+  cancel_warm?.()
+  cancel_warm = null
+}
+
+function releaseHold() {
+  holds -= 1
+
+  if (holds > 0) return
+
+  stopWarm()
+  if (surfaces.size === 0) manager.idle()
+}
+
+export function holdFinishEngine(finishes: readonly FinishName[]) {
+  let held = finishEngineAvailable()
+
+  if (!held) return () => {}
+
+  holds += 1
+  manager.busy()
+  stopWarm()
+  cancel_warm = warmPrograms(finishes, {
+    host: options.host,
+    renderer: () => manager.acquire()?.renderer ?? null
+  })
+
+  return () => {
+    if (held) releaseHold()
+    held = false
+  }
 }

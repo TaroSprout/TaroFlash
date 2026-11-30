@@ -21,6 +21,7 @@ export type FinishRenderer = {
     uniforms: FinishUniforms
   ) => boolean
   compile: (finish: FinishName, pass: FinishPass) => boolean
+  prepare: (finish: FinishName, pass: FinishPass) => boolean
   dispose: () => void
 }
 
@@ -43,7 +44,16 @@ const UNIFORM_NAMES = [...FRAME_UNIFORMS, ...Object.keys(PALETTE_UNIFORMS)]
 
 const TRIANGLE = new Float32Array([-1, -1, 3, -1, -1, 3])
 
-function compileShader(gl: FinishGL, type: number, source: string, label: string) {
+type Pending = {
+  program: WebGLProgram
+  vertex: WebGLShader
+  fragment: WebGLShader
+  label: string
+}
+
+type ParallelCompile = { COMPLETION_STATUS_KHR: number }
+
+function compileShader(gl: FinishGL, type: number, source: string) {
   const shader = gl.createShader(type)
 
   if (!shader) return null
@@ -51,43 +61,57 @@ function compileShader(gl: FinishGL, type: number, source: string, label: string
   gl.shaderSource(shader, source)
   gl.compileShader(shader)
 
-  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader
+  return shader
+}
 
-  const log = gl.getShaderInfoLog(shader)
-  gl.deleteShader(shader)
-  if (!gl.isContextLost()) throwInDev(`finish shader ${label} failed to compile: ${log}`)
+function discard(gl: FinishGL, shaders: (WebGLShader | null)[], program: WebGLProgram | null) {
+  shaders.forEach((shader) => shader && gl.deleteShader(shader))
+  if (program) gl.deleteProgram(program)
 
   return null
 }
 
-function linkProgram(gl: FinishGL, vertex: WebGLShader, fragment: WebGLShader, label: string) {
+function startProgram(gl: FinishGL, finish: FinishName, pass: FinishPass): Pending | null {
+  const source = fragmentSource(pass, FINISHES[finish].glsl)
+  const vertex = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SOURCE)
+  const fragment = compileShader(gl, gl.FRAGMENT_SHADER, source)
   const program = gl.createProgram()
 
-  if (!program) return null
+  if (!vertex || !fragment || !program) return discard(gl, [vertex, fragment], program)
 
   gl.attachShader(program, vertex)
   gl.attachShader(program, fragment)
   gl.bindAttribLocation(program, 0, 'a_pos')
   gl.linkProgram(program)
 
-  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program
+  return { program, vertex, fragment, label: `${finish}:${pass}` }
+}
 
-  const log = gl.getProgramInfoLog(program)
-  gl.deleteProgram(program)
-  if (!gl.isContextLost()) throwInDev(`finish program ${label} failed to link: ${log}`)
+function failureLog(gl: FinishGL, pending: Pending) {
+  const shaders = [pending.vertex, pending.fragment]
+  const broken = shaders.find((shader) => !gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+
+  if (broken)
+    return `finish shader ${pending.label} failed to compile: ${gl.getShaderInfoLog(broken)}`
+
+  return `finish program ${pending.label} failed to link: ${gl.getProgramInfoLog(pending.program)}`
+}
+
+function linkedProgram(gl: FinishGL, pending: Pending) {
+  if (gl.getProgramParameter(pending.program, gl.LINK_STATUS)) return pending.program
+
+  const log = failureLog(gl, pending)
+  gl.deleteProgram(pending.program)
+  if (!gl.isContextLost()) throwInDev(log)
 
   return null
 }
 
-function buildProgram(gl: FinishGL, finish: FinishName, pass: FinishPass): Program | null {
-  const label = `${finish}:${pass}`
-  const source = fragmentSource(pass, FINISHES[finish].glsl)
-  const vertex = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SOURCE, label)
-  const fragment = compileShader(gl, gl.FRAGMENT_SHADER, source, label)
-  const program = vertex && fragment ? linkProgram(gl, vertex, fragment, label) : null
+function finishProgram(gl: FinishGL, pending: Pending): Program | null {
+  const program = linkedProgram(gl, pending)
 
-  if (vertex) gl.deleteShader(vertex)
-  if (fragment) gl.deleteShader(fragment)
+  gl.deleteShader(pending.vertex)
+  gl.deleteShader(pending.fragment)
 
   if (!program) return null
 
@@ -129,21 +153,57 @@ function fitCanvas(canvas: FinishGL['canvas'], width: number, height: number) {
 
 export function createRenderer(gl: FinishGL): FinishRenderer {
   const programs = new Map<string, Program | null>()
+  const pending = new Map<string, Pending>()
+  const parallel = gl.getExtension('KHR_parallel_shader_compile') as ParallelCompile | null
   const buffer = bindTriangle(gl)
+
+  function begin(key: string, finish: FinishName, pass: FinishPass) {
+    const started = startProgram(gl, finish, pass)
+
+    if (started) pending.set(key, started)
+    else programs.set(key, null)
+
+    return started
+  }
+
+  function settle(key: string, started: Pending) {
+    const program = finishProgram(gl, started)
+
+    pending.delete(key)
+    programs.set(key, program)
+
+    return program
+  }
 
   function use(finish: FinishName, pass: FinishPass) {
     const key = `${finish}:${pass}`
 
     if (programs.has(key)) return programs.get(key) ?? null
 
-    const program = buildProgram(gl, finish, pass)
-    programs.set(key, program)
+    const started = pending.get(key) ?? begin(key, finish, pass)
 
-    return program
+    return started ? settle(key, started) : null
+  }
+
+  function prepare(finish: FinishName, pass: FinishPass) {
+    const key = `${finish}:${pass}`
+
+    if (programs.has(key)) return true
+
+    const started = pending.get(key) ?? begin(key, finish, pass)
+
+    if (!started) return true
+    if (parallel && !gl.getProgramParameter(started.program, parallel.COMPLETION_STATUS_KHR))
+      return false
+
+    settle(key, started)
+
+    return true
   }
 
   return {
     compile: (finish, pass) => use(finish, pass) !== null,
+    prepare,
     draw(finish, pass, frame, uniforms) {
       const program = use(finish, pass)
 
@@ -160,7 +220,9 @@ export function createRenderer(gl: FinishGL): FinishRenderer {
     },
     dispose() {
       programs.forEach((entry) => entry && gl.deleteProgram(entry.program))
+      pending.forEach((entry) => gl.deleteProgram(entry.program))
       programs.clear()
+      pending.clear()
       gl.deleteBuffer(buffer)
     }
   }
