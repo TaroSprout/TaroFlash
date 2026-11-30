@@ -29,7 +29,7 @@ type SurfaceSlot = {
   lights: (HTMLCanvasElement | null)[]
 }
 
-function engineConfig(motion: ReturnType<typeof useMotionStore>) {
+export function engineConfig(motion: ReturnType<typeof useMotionStore>) {
   return {
     live: motion.factors.finish_live,
     resident: motion.factors.finish_resident,
