@@ -4,7 +4,12 @@ import UiIcon from '@/components/ui-kit/icon.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { type Grade, Rating } from 'ts-fsrs'
 import { emitSfx } from '@/sfx/bus'
-import { CARD_FLING_DURATION } from '@/utils/animations/card-fling'
+import {
+  CARD_FLING_DURATION,
+  CARD_SNAP_BACK_DURATION,
+  flingCardAway,
+  snapCardBack
+} from '@/utils/animations/card-fling'
 import { useGestures } from '@/composables/ui'
 import { useShortcuts } from '@/stores/shortcuts'
 import { useI18n } from 'vue-i18n'
@@ -50,7 +55,6 @@ const { t } = useI18n()
 const FLIP_THRESHOLD = 10
 const SWIPE_DISTANCE_THRESHOLD = 50
 const VERTICAL_RATING_THRESHOLD = 50
-const SNAP_BACK_SPEED = 0.15
 const FULL_REVEAL_DISTANCE = 150
 
 const card_ref = ref<InstanceType<typeof Card> | null>(null)
@@ -130,26 +134,17 @@ function flingCard(el: HTMLElement, grade: Grade) {
 
   primed_grade.value = null
 
-  const targetX = direction * (window.innerWidth + el.getBoundingClientRect().width)
+  const distance = window.innerWidth + el.getBoundingClientRect().width
 
-  el.style.transition = `transform ${CARD_FLING_DURATION}s ease-out`
-  el.style.transform = `translateX(${targetX}px) rotate(${direction * 45}deg)`
+  flingCardAway(el, direction, distance, onLanded)
   emit('drag-progress', 1, CARD_FLING_DURATION)
 
   emitSfx(grade === Rating.Again ? 'card.grade-again' : 'card.grade-good')
-  awaitLanding(el)
 }
 
-function awaitLanding(el: HTMLElement) {
-  const land = () => {
-    el.removeEventListener('transitionend', land)
-    el.removeEventListener('transitioncancel', land)
-    card_offset.value = 0
-    dispatch({ type: 'fling-landed' })
-  }
-
-  el.addEventListener('transitionend', land)
-  el.addEventListener('transitioncancel', land)
+function onLanded() {
+  card_offset.value = 0
+  dispatch({ type: 'fling-landed' })
 }
 
 function startDrag(el: HTMLElement) {
@@ -245,23 +240,18 @@ function swipe(el: HTMLElement, direction: number) {
 function snapBack(el: HTMLElement) {
   if (departing) return
 
-  el.style.transition = `transform ${SNAP_BACK_SPEED}s ease-out`
-  el.style.transform = ''
+  snapCardBack(el, onRested)
   card_offset.value = 0
   drag_rating.value = Rating.Good
   if (primed_grade.value !== null) {
     primed_grade.value = null
     emit('drag-rating', null)
   }
-  emit('drag-progress', 0, SNAP_BACK_SPEED)
+  emit('drag-progress', 0, CARD_SNAP_BACK_DURATION)
+}
 
-  el.addEventListener(
-    'transitionend',
-    () => {
-      is_dragging.value = false
-    },
-    { once: true }
-  )
+function onRested() {
+  is_dragging.value = false
 }
 
 /** Maps vertical drag offset to a rating when past the right threshold. */

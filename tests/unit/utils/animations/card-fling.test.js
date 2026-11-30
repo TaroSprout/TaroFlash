@@ -4,7 +4,10 @@ import {
   AWARD_FLY_DURATION,
   CARD_FLING_DURATION,
   CARD_HOLD_DURATION,
-  holdThenFlingUp
+  CARD_SNAP_BACK_DURATION,
+  flingCardAway,
+  holdThenFlingUp,
+  snapCardBack
 } from '@/utils/animations/card-fling'
 
 function el() {
@@ -81,5 +84,62 @@ describe('holdThenFlingUp — reduced motion', () => {
     expect(onExitStart).toHaveBeenCalledWith(0)
     expect(flingTweenOf(timeline)).toBeUndefined()
     expect(timeline.duration()).toBeCloseTo(CARD_HOLD_DURATION)
+  })
+})
+
+describe('flingCardAway', () => {
+  test('flies the card the given distance in its direction, tilted the same way', () => {
+    const card = el()
+
+    flingCardAway(card, -1, 900, vi.fn())
+
+    expect(card.style.transition).toBe(`transform ${CARD_FLING_DURATION}s ease-out`)
+    expect(card.style.transform).toBe('translateX(-900px) rotate(-45deg)')
+  })
+
+  test('lands once its transition ends', () => {
+    const card = el()
+    const onLanded = vi.fn()
+
+    flingCardAway(card, 1, 900, onLanded)
+    expect(onLanded).not.toHaveBeenCalled()
+
+    card.dispatchEvent(new Event('transitionend'))
+
+    expect(onLanded).toHaveBeenCalledOnce()
+  })
+
+  test('lands once, however its transition finishes', () => {
+    const card = el()
+    const onLanded = vi.fn()
+
+    flingCardAway(card, 1, 900, onLanded)
+    card.dispatchEvent(new Event('transitioncancel'))
+    card.dispatchEvent(new Event('transitionend'))
+
+    expect(onLanded).toHaveBeenCalledOnce()
+  })
+})
+
+describe('snapCardBack', () => {
+  test('returns the card to rest over the snap-back length', () => {
+    const card = el()
+    card.style.transform = 'translateX(40px)'
+
+    snapCardBack(card, vi.fn())
+
+    expect(card.style.transition).toBe(`transform ${CARD_SNAP_BACK_DURATION}s ease-out`)
+    expect(card.style.transform).toBe('')
+  })
+
+  test('reports rest once, when its transition ends', () => {
+    const card = el()
+    const onRested = vi.fn()
+
+    snapCardBack(card, onRested)
+    card.dispatchEvent(new Event('transitionend'))
+    card.dispatchEvent(new Event('transitionend'))
+
+    expect(onRested).toHaveBeenCalledOnce()
   })
 })
