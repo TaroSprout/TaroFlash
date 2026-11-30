@@ -27,9 +27,7 @@ export function mountSession({ deck_ids, presented, rewards, adapt }) {
   }
 
   function grade(rating) {
-    const card_id = viewOf(presented.value).active_card?.id
-
-    dispatch({ type: 'fling-started', card_id, grade: rating })
+    dispatch({ type: 'intent', intent: { kind: 'grade', grade: rating } })
     dispatch({ type: 'fling-landed' })
 
     while (viewOf(presented.value).announcement) dispatch({ type: 'announcement-settled' })

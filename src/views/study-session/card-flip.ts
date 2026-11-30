@@ -21,7 +21,7 @@ export function startingSideOf(session: StudySession, card: Card | undefined): F
   return recordOf(session)?.sides[card.id] ?? 'front'
 }
 
-function faceSideOf(session: StudySession, flip: Flip | null): FaceSide {
+export function faceSideOf(session: StudySession, flip: Flip | null): FaceSide {
   const active = activeCardOf(session)
 
   if (flip && flip.card_id === active?.id) return flip.side

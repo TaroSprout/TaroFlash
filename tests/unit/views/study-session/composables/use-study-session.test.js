@@ -272,7 +272,7 @@ describe('view refs', () => {
   test('follow the study session through a handoff and play its sfx', async () => {
     const { study } = await studying()
 
-    study.dispatch({ type: 'fling-started', card_id: 1, grade: Rating.Good })
+    study.dispatch({ type: 'intent', intent: { kind: 'grade', grade: Rating.Good } })
     study.dispatch({ type: 'fling-landed' })
 
     expect(study.view.handing_off.value).toBe(true)

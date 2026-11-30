@@ -63,11 +63,14 @@ function land(state) {
   return send(state, { type: 'fling-landed' })
 }
 
+function flung(session = live(), grade = Rating.Good) {
+  return intend(stateAt(session), { kind: 'grade', grade }).state
+}
+
 function entryIds(state) {
   return state.session.record.entries.map((entry) => entry.card_id)
 }
 
-const flinging = (card_id = 1, grade = Rating.Good) => ({ phase: 'flinging', card_id, grade })
 const announcing = (incoming_id = 2) => ({ phase: 'announcing', incoming_id })
 const flippingIn = (incoming_id = 2, side = 'front') => ({
   phase: 'flipping-in',
@@ -77,54 +80,46 @@ const flippingIn = (incoming_id = 2, side = 'front') => ({
 
 const GRADED = live('studying', { served: [1] })
 
-describe('fling-started', () => {
-  test('an idle stage starts flinging the active card', () => {
-    const { state } = send(stateAt(live()), {
-      type: 'fling-started',
-      card_id: 1,
-      grade: Rating.Hard
-    })
-
-    expect(state.ui.handoff).toEqual(flinging(1, Rating.Hard))
-  })
-
-  test.each([
-    ['a card that is not active', live(), IDLE, 2],
-    ['the ending hold', live('ending'), IDLE, 1],
-    ['a handoff already under way', live(), flippingIn(), 1]
-  ])('is ignored for %s', (_name, session, handoff, card_id) => {
-    const at = stateAt(session, { handoff })
-
-    expect(send(at, { type: 'fling-started', card_id, grade: Rating.Good }).state).toBe(at)
-  })
-})
+const SETTINGS_OPEN = { phase: 'study', stage: 'studying', overlay: { kind: 'settings' } }
 
 describe('fling-landed', () => {
-  test('grades the flung card and flips the incoming card in, in the same step', () => {
-    const { state, effects } = land(stateAt(live(), { handoff: flinging() }))
+  test('flips the incoming card in once the graded card lands', () => {
+    const flying = flung(live(), Rating.Hard)
 
-    expect(entryIds(state)).toEqual([1])
-    expect(state.session.record.entries[0].result.rating).toBe(Rating.Good)
+    expect(entryIds(flying)).toEqual([1])
+    expect(flying.session.record.entries[0].result.rating).toBe(Rating.Hard)
+
+    const { state, effects } = land(flying)
+
+    expect(state.session).toBe(flying.session)
     expect(state.ui.handoff).toEqual(flippingIn(2))
-    expect(effects).toContainEqual(SFX)
+    expect(effects).toEqual([SFX])
   })
 
-  test('the last card goes idle once its grade serves no card', () => {
-    const { state } = land(stateAt(live('studying', { queue: [1] }), { handoff: flinging() }))
+  test('the last card lands idle, its grade having served no card', () => {
+    const flying = flung(live('studying', { queue: [1] }))
 
-    expect(entryIds(state)).toEqual([1])
-    expect(state.session.record.phase).toBe('ending')
-    expect(state.ui.handoff).toEqual(IDLE)
+    expect(flying.session.record.phase).toBe('ending')
+    expect(land(flying).state.ui.handoff).toEqual(IDLE)
   })
 
-  test('drops the grade when the flung card is no longer active', () => {
-    const dropped = live('studying', { queue: [2, 3] })
+  test('lands idle once the session has started ending under it', () => {
+    const left = intend(flung(), { kind: 'leave' }).state
 
-    const { state, effects } = land(stateAt(dropped, { handoff: flinging() }))
+    expect(left.session.record.phase).toBe('ending')
+    expect(land(left).state.ui.handoff).toEqual(IDLE)
+  })
 
-    expect(state.session).toBe(dropped)
-    expect(state.ui.handoff).toEqual(IDLE)
-    expect(effects).toEqual([])
+  test('the departing card survives the incoming card being moved away mid-flight', () => {
+    const flying = flung()
+    const outgoing = flying.ui.handoff.outgoing
+
+    const moved = send(flying, { type: 'cards-moved', card_ids: [2], deck_id: 9 }).state
+
+    expect(moved.session.record.queue).toEqual([1, 3])
+    expect(moved.ui.handoff).toMatchObject({ phase: 'flinging', outgoing })
+    expect(viewOf(moved).departing).toEqual({ card: outgoing, side: 'front' })
+    expect(land(moved).state.ui.handoff).toEqual(flippingIn(3))
   })
 
   test('is ignored outside a fling', () => {
@@ -136,9 +131,11 @@ describe('fling-landed', () => {
 
 describe('a landed grade', () => {
   test('announces the awards it earned before the incoming card flips in', () => {
-    const { state, effects } = land(
-      stateAt(live('studying', { forgotten: 1 }), { handoff: flinging() })
-    )
+    const flying = flung(live('studying', { forgotten: 1 }))
+
+    expect(viewOf(flying).announcement).toBeNull()
+
+    const { state, effects } = land(flying)
 
     expect(state.ui.handoff).toEqual(announcing(2))
     expect(state.ui.announcements.queue).toMatchObject([{ key: 'close-call-1' }])
@@ -149,7 +146,7 @@ describe('a landed grade', () => {
   test('flips the incoming card in on its starting side when nothing was earned', () => {
     const session = live('studying', { starting_side: 'back' })
 
-    const { state, effects } = land(stateAt(session, { handoff: flinging() }))
+    const { state, effects } = land(flung(session))
 
     expect(state.ui.handoff).toEqual(flippingIn(2, 'back'))
     expect(effects).toContainEqual(SFX)
@@ -158,7 +155,7 @@ describe('a landed grade', () => {
   test('flips a random-deck card in on the side rolled for it', () => {
     const session = live('studying', { starting_side: 'random', sides: { 2: 'back' } })
 
-    const { state } = land(stateAt(session, { handoff: flinging() }))
+    const { state } = land(flung(session))
 
     expect(state.ui.handoff).toEqual(flippingIn(2, 'back'))
   })
@@ -166,7 +163,7 @@ describe('a landed grade', () => {
   test('awards earned by the last card play while idle in the ending hold', () => {
     const last = live('studying', { queue: [1], forgotten: 1 })
 
-    const { state } = land(stateAt(last, { handoff: flinging() }))
+    const { state } = land(flung(last))
 
     expect(state.session.record.phase).toBe('ending')
     expect(state.ui.handoff).toEqual(IDLE)
@@ -270,30 +267,32 @@ describe('flip-in-done', () => {
 
 describe('grade intent', () => {
   test('flings the active card while idle', () => {
-    expect(intend(stateAt(live()), { kind: 'grade', grade: Rating.Easy }).effects).toEqual([
-      { kind: 'fling', grade: Rating.Easy }
-    ])
+    expect(intend(stateAt(live()), { kind: 'grade', grade: Rating.Easy }).effects).toContainEqual({
+      kind: 'fling',
+      grade: Rating.Easy
+    })
   })
 
   test.each([
-    ['mid-handoff', live(), flippingIn()],
-    ['mid-fling', live(), flinging()],
-    ['on the cover', live('cover'), IDLE],
-    ['in the ending hold', live('ending'), IDLE]
-  ])('flings nothing %s', (_name, session, handoff) => {
-    const at = stateAt(session, { handoff })
+    ['mid-handoff', () => stateAt(live(), { handoff: flippingIn() })],
+    ['mid-fling', () => flung()],
+    ['on the cover', () => stateAt(live('cover'))],
+    ['in the ending hold', () => stateAt(live('ending'))],
+    ['over settings', () => stateAt(live(), { position: SETTINGS_OPEN })]
+  ])('is refused %s', (_name, at) => {
+    const state = at()
 
-    expect(intend(at, { kind: 'grade', grade: Rating.Good })).toEqual({ state: at, effects: [] })
+    expect(intend(state, { kind: 'grade', grade: Rating.Good })).toEqual({ state, effects: [] })
   })
 })
 
 describe('gating card actions while a handoff runs', () => {
   test.each([
-    ['flinging', flinging()],
-    ['announcing', announcing()],
-    ['flipping in', flippingIn()]
-  ])('%s blocks edit, move, delete, and settings', (_name, handoff) => {
-    const at = stateAt(live(), { handoff })
+    ['flinging', () => flung()],
+    ['announcing', () => stateAt(live(), { handoff: announcing() })],
+    ['flipping in', () => stateAt(live(), { handoff: flippingIn() })]
+  ])('%s blocks edit, move, delete, and settings', (_name, stateOf) => {
+    const at = stateOf()
 
     expect(viewOf(at).can_edit).toBe(false)
     expect(intend(at, { kind: 'edit' }).state).toBe(at)
@@ -311,21 +310,14 @@ describe('gating card actions while a handoff runs', () => {
 })
 
 describe('leaving mid-fling', () => {
-  test.each(['leave', 'back', 'dismiss'])('%s grades the flung card before leaving', (kind) => {
-    const { state, effects } = intend(stateAt(live(), { handoff: flinging() }), { kind })
+  test.each(['leave', 'back', 'dismiss'])('%s only leaves, letting the card fly on', (kind) => {
+    const flying = flung()
+    const { state, effects } = intend(flying, { kind })
 
     expect(entryIds(state)).toEqual([1])
     expect(state.session.record.phase).toBe('ending')
-    expect(state.ui.handoff).toEqual(IDLE)
+    expect(state.ui.handoff).toBe(flying.ui.handoff)
     expect(effects.filter((effect) => effect.kind === 'persist')).toHaveLength(1)
-  })
-
-  test('a fling whose card is gone leaves without a grade', () => {
-    const at = stateAt(live('studying', { queue: [2, 3] }), { handoff: flinging() })
-
-    const { state } = intend(at, { kind: 'leave' })
-
-    expect(state.session.status).toBe('released')
   })
 
   test('leaving mid-announcement grades nothing more', () => {
@@ -365,8 +357,13 @@ describe('preview view', () => {
     expect(view.handing_off).toBe(false)
   })
 
-  test('keeps previewing the next card mid-fling', () => {
-    expect(viewOf(stateAt(live(), { handoff: flinging() })).preview_card?.id).toBe(2)
+  test('previews the incoming card under the departing one mid-fling', () => {
+    const view = viewOf(flung())
+
+    expect(view.preview_card?.id).toBe(2)
+    expect(view.active_card?.id).toBe(2)
+    expect(view.departing?.card.id).toBe(1)
+    expect(view.handing_off).toBe(false)
   })
 
   test('previews the incoming card through the handoff, on its flip side', () => {

@@ -23,10 +23,17 @@ type StudyCardProps = {
   rating_labels?: Record<Grade, string>
   show_all_ratings?: boolean
   cover_override?: DeckCover
+  departing?: boolean
 }
 
-const { card, side, rating_labels, show_all_ratings, cover_override } =
-  defineProps<StudyCardProps>()
+const {
+  card,
+  side,
+  rating_labels,
+  show_all_ratings,
+  cover_override,
+  departing = false
+} = defineProps<StudyCardProps>()
 
 const { decks: resolution, handles, dispatch } = useStudySessionContext()
 const { registerActiveCard, unregisterActiveCard } = handles
@@ -52,12 +59,7 @@ const drag_rating = ref<Grade>(Rating.Good)
 const primed_grade = ref<Grade | null>(null)
 
 const is_dragging = ref(false)
-/**
- * Guards against key/click spam re-triggering an action mid-animation. A flip
- * clears it on `flip-out-complete`; a fling leaves it set until this card
- * unmounts on advance.
- */
-const is_animating = ref(false)
+const is_flipping = ref(false)
 let fling_answered = false
 
 const { register } = useGestures()
@@ -79,9 +81,7 @@ onMounted(() => {
   if (!el) return
 
   register(el, {
-    onStart: () => {
-      el.style.transition = 'none'
-    },
+    onStart: () => startDrag(el),
     onMove: ({ dx, dy }) => handleDrag(el, dx, dy),
     onEnd: (result) => endDrag(el, result),
     onCancel: () => snapBack(el)
@@ -97,10 +97,7 @@ onMounted(() => {
 
 onUnmounted(() => unregisterActiveCard(card_handle))
 
-/** Flings the active card for a grade; its review follows. */
 function rate(grade: Grade) {
-  if (side === 'cover' || is_animating.value) return
-
   const el = card_ref.value?.$el as HTMLElement | null
 
   if (!el) return
@@ -121,9 +118,9 @@ function requestGrade(el: HTMLElement, grade: Grade) {
  * so spamming space mid-flip can't replay the flip sfx.
  */
 function triggerCardFlip() {
-  if (is_animating.value) return
+  if (departing || is_flipping.value) return
 
-  is_animating.value = true
+  is_flipping.value = true
   if (side === 'cover') emit('started')
   else emit('side-changed')
 }
@@ -131,13 +128,7 @@ function triggerCardFlip() {
 function flingCard(el: HTMLElement, grade: Grade) {
   const direction = grade === Rating.Again ? -1 : 1
 
-  if (primed_grade.value !== null) {
-    primed_grade.value = null
-    emit('drag-rating', null)
-  }
-
-  is_animating.value = true
-  reportFling(grade)
+  primed_grade.value = null
 
   const targetX = direction * (window.innerWidth + el.getBoundingClientRect().width)
 
@@ -146,24 +137,30 @@ function flingCard(el: HTMLElement, grade: Grade) {
   emit('drag-progress', 1, CARD_FLING_DURATION)
 
   emitSfx(grade === Rating.Again ? 'card.grade-again' : 'card.grade-good')
+  awaitLanding(el)
+}
 
-  // Leave is_animating true — this instance stays mounted through the parent's next-card intro flip, and the flag guards it from a spam re-fling.
-  const onTransitionEnd = () => {
-    el.removeEventListener('transitionend', onTransitionEnd)
+function awaitLanding(el: HTMLElement) {
+  const land = () => {
+    el.removeEventListener('transitionend', land)
+    el.removeEventListener('transitioncancel', land)
     card_offset.value = 0
     dispatch({ type: 'fling-landed' })
   }
 
-  el.addEventListener('transitionend', onTransitionEnd)
+  el.addEventListener('transitionend', land)
+  el.addEventListener('transitioncancel', land)
 }
 
-function reportFling(grade: Grade) {
-  if (card) dispatch({ type: 'fling-started', card_id: card.id, grade })
+function startDrag(el: HTMLElement) {
+  if (departing) return
+
+  el.style.transition = 'none'
 }
 
 /** Tracks the card position and tilt while the user is dragging. */
 function handleDrag(el: HTMLElement, dx: number, dy: number) {
-  if (side === 'cover') return
+  if (departing || side === 'cover') return
 
   if (toSwipeZone(card_offset.value) !== toSwipeZone(dx)) emitSfx('gesture.zone-cross')
 
@@ -203,7 +200,7 @@ function updateDragRating(dx: number, dy: number) {
  * mobile "tap twice to flip" bug).
  */
 function endDrag(el: HTMLElement, { dx, dy }: { dx: number; dy: number }) {
-  if (is_animating.value) return
+  if (departing || is_flipping.value) return
 
   if (isTap(dx, dy)) {
     // Skip the flip only for a real surviving selection — a plain tap already collapsed it on mousedown.
@@ -239,13 +236,15 @@ function onCardMouseDown(e: MouseEvent) {
 
 /** Flings the card in a direction (keyboard shortcut entry point). */
 function swipe(el: HTMLElement, direction: number) {
-  if (side === 'cover' || is_animating.value) return
+  if (departing || side === 'cover' || is_flipping.value) return
 
   requestGrade(el, direction > 0 ? Rating.Good : Rating.Again)
 }
 
 /** Animates the card back to its resting position and clears drag state. */
 function snapBack(el: HTMLElement) {
+  if (departing) return
+
   el.style.transition = `transform ${SNAP_BACK_SPEED}s ease-out`
   el.style.transform = ''
   card_offset.value = 0
@@ -301,7 +300,7 @@ function toSwipeZone(offset: number) {
       :side="side"
       :cover_config="cover_override ?? appearance.cover_config"
       :card_attributes="appearance.card_attributes"
-      @flip-out-complete="is_animating = false"
+      @flip-out-complete="is_flipping = false"
     >
       <div class="absolute inset-0 overflow-hidden rounded-(--face-radius)">
         <div

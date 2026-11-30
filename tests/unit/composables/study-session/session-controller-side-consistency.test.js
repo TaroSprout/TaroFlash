@@ -107,8 +107,8 @@ function restoreSession(cards) {
   return bootSession([])
 }
 
-function landFling(context, card_id, grade) {
-  context.dispatch({ type: 'fling-started', card_id, grade })
+function landFling(context, grade) {
+  context.dispatch({ type: 'intent', intent: { kind: 'grade', grade } })
   context.dispatch({ type: 'fling-landed' })
 }
 
@@ -165,7 +165,7 @@ describe('a landed fling — preview flip side agrees with the side the next car
     await seedSession([c1, c2])
     controller.context.dispatch({ type: 'intent', intent: { kind: 'start' } })
 
-    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
+    landFling(controller.context, Rating.Good)
 
     expect(controller.context.view.handing_off.value).toBe(true)
     const side_passed_to_flip = controller.context.view.preview_side.value
@@ -183,7 +183,7 @@ describe('a landed fling — preview flip side agrees with the side the next car
     await seedSession([c1, c2])
     controller.context.dispatch({ type: 'intent', intent: { kind: 'start' } })
 
-    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
+    landFling(controller.context, Rating.Good)
 
     const side_passed_to_flip = controller.context.view.preview_side.value
     expect(side_passed_to_flip).toBe('back')
@@ -209,7 +209,7 @@ describe('multi-deck merged session — each card resolves from its OWN deck', (
 
     expect(controller.context.view.display_side.value).toBe('front')
 
-    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
+    landFling(controller.context, Rating.Good)
 
     expect(controller.context.view.active_card.value?.id).toBe(c2.id)
     expect(controller.context.view.display_side.value).toBe('back')
@@ -233,7 +233,7 @@ describe('random-deck sides across a refresh', () => {
 
     expect(controller.context.view.display_side.value).toBe('back')
 
-    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
+    landFling(controller.context, Rating.Good)
 
     expect(controller.context.view.preview_side.value).toBe('back')
     expect(controller.context.view.active_card.value?.id).toBe(c2.id)

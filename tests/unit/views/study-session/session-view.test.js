@@ -15,6 +15,19 @@ const LATER = new Date('2026-03-04T12:00:00Z')
 
 const DECKS = [{ id: 1, title: 'Deck', starting_side: 'front' }]
 
+const FORGOTTEN = {
+  state: 'Review',
+  stability: 1,
+  difficulty: 5,
+  due: '2025-01-02T00:00:00Z',
+  last_review: '2025-01-01T00:00:00Z',
+  reps: 3,
+  lapses: 0,
+  scheduled_days: 1,
+  elapsed_days: 0,
+  learning_steps: 0
+}
+
 const FIXED_SCHEDULER = new FSRS(generatorParameters({ enable_fuzz: false }))
 
 function live({ queue = [1, 2], served = [] } = {}) {
@@ -38,14 +51,21 @@ function send(state, event, at) {
 }
 
 function graded(state, at) {
-  const card_id = activeCardOf(state.session).id
-  const flinging = send(state, { type: 'fling-started', card_id, grade: Rating.Good }, at)
+  const flinging = send(
+    state,
+    { type: 'intent', intent: { kind: 'grade', grade: Rating.Good } },
+    at
+  )
 
   return send(flinging, { type: 'fling-landed' }, at)
 }
 
 function previewOf(state) {
-  return ratingPreviewOf({ session: state.session, preview_at: state.ui.preview_at })
+  return ratingPreviewOf({
+    session: state.session,
+    preview_at: state.ui.preview_at,
+    handoff: state.ui.handoff
+  })
 }
 
 function expectedPreview(card_id, at) {
@@ -126,6 +146,52 @@ describe('rating preview instant', () => {
 
     expect(state.ui.preview_at).toBeNull()
     expect(previewOf(state)).toBeUndefined()
+  })
+})
+
+describe('while the graded card is in flight', () => {
+  function flying() {
+    const initial = studyState(live(), { flip: { card_id: 1, side: 'back' } }, ACTIVATED)
+
+    return send(initial, { type: 'intent', intent: { kind: 'grade', grade: Rating.Good } }, LATER)
+  }
+
+  test('previews the incoming card under the departing one', () => {
+    const view = viewOf(flying())
+
+    expect(view.preview_card?.id).toBe(2)
+    expect(view.departing?.card.id).toBe(1)
+  })
+
+  test('shows the departing card on the side it was graded on', () => {
+    expect(viewOf(flying()).display_side).toBe('back')
+  })
+
+  test('previews the departing card at the instant it became active', () => {
+    expect(viewOf(flying()).rating_preview).toEqual(expectedPreview(1, ACTIVATED))
+  })
+
+  test('holds back the earned announcement until the card lands', () => {
+    const session = live()
+    const cards = new Map(session.cards)
+    cards.set(1, { id: 1, deck_id: 1, review: FORGOTTEN })
+    const initial = studyState({ ...session, cards }, {}, ACTIVATED)
+
+    const graded = step(
+      initial,
+      { type: 'intent', intent: { kind: 'grade', grade: Rating.Good } },
+      { at: LATER, rewarding: true }
+    ).state
+
+    expect(graded.ui.announcements.queue).not.toHaveLength(0)
+    expect(viewOf(graded).announcement).toBeNull()
+  })
+
+  test('drops the departing card once it lands', () => {
+    const view = viewOf(send(flying(), { type: 'fling-landed' }, LATER))
+
+    expect(view.departing).toBeNull()
+    expect(view.display_side).toBe('front')
   })
 })
 
@@ -262,9 +328,7 @@ async function opened(cards, options) {
 }
 
 function grade(engine) {
-  const card_id = activeCardOf(engine.getState().session).id
-
-  engine.dispatch({ type: 'fling-started', card_id, grade: Rating.Good })
+  engine.dispatch({ type: 'intent', intent: { kind: 'grade', grade: Rating.Good } })
   engine.dispatch({ type: 'fling-landed' })
   engine.dispatch({ type: 'flip-in-done' })
 }
