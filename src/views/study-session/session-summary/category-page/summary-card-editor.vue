@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
 import StudyCardEdit from '@/views/study-session/session-studying/card/study-card-edit.vue'
-import { emitSfx } from '@/sfx/bus'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 import type { StudyCard } from '@/views/study-session/session-progress'
 
@@ -13,24 +11,15 @@ const emit = defineEmits<{
   (e: 'update', side: 'front' | 'back', text: string): void
 }>()
 
-const { registerEditor, unregisterEditor } = useStudySessionContext().handles
-
-const side = ref<'front' | 'back'>('front')
-
-const editor_handle = { flip }
-
-onMounted(() => registerEditor(editor_handle))
-onUnmounted(() => unregisterEditor(editor_handle))
-
-/** Flip/Done render in the session footer, not in this component. */
-function flip() {
-  emitSfx(side.value === 'front' ? 'card.flip-away' : 'card.flip-back')
-  side.value = side.value === 'front' ? 'back' : 'front'
-}
+const { summary_editor_side } = useStudySessionContext().view
 </script>
 
 <template>
   <div data-testid="session-summary__card-editor" class="flex flex-col items-center">
-    <study-card-edit :card="card" :side="side" @update="(s, text) => emit('update', s, text)" />
+    <study-card-edit
+      :card="card"
+      :side="summary_editor_side"
+      @update="(s, text) => emit('update', s, text)"
+    />
   </div>
 </template>

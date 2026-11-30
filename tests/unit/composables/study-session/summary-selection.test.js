@@ -6,18 +6,15 @@ function makeCard(overrides = {}) {
   return { id: 1, deck_id: 10, front_text: 'Q', back_text: 'A', state: 'passed', ...overrides }
 }
 
-function makeSetup({ cards = [], selected = [], editing_card_id = null } = {}) {
+function makeSetup({ cards = [], selected = [] } = {}) {
   const writes = {
-    save: vi.fn().mockResolvedValue(undefined),
     remove: vi.fn().mockResolvedValue([]),
     move: vi.fn().mockResolvedValue([])
   }
 
   const result = useSummarySelection({
-    cards: ref(cards),
     category_cards: ref(cards),
     selected_ids: ref(selected),
-    editing_card_id: ref(editing_card_id),
     writes
   })
 
@@ -69,16 +66,5 @@ describe('useSummarySelection — onDeleteCard / onMoveCard', () => {
     await result.onMoveCard(1)
 
     expect(writes.move).toHaveBeenCalledWith([expect.objectContaining({ id: 1 })])
-  })
-})
-
-describe('useSummarySelection — onEditUpdate', () => {
-  test('saves the edited face against the card being edited', async () => {
-    const card = makeCard({ id: 4 })
-    const { result, writes } = makeSetup({ cards: [card], editing_card_id: 4 })
-
-    await result.onEditUpdate('back', 'World')
-
-    expect(writes.save).toHaveBeenCalledWith(card, { back_text: 'World' })
   })
 })

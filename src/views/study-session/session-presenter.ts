@@ -32,6 +32,7 @@ import {
 } from './session-handoff'
 import { NO_ANNOUNCEMENTS, type AnnouncementQueue } from './award-announcement'
 import { flipStep, startStep, type Flip } from './card-flip'
+import { editFaceStep, type EditFaceIntent } from './card-edit'
 import { isSelectionIntent, selectionStep, type SelectionIntent } from './session-category'
 import { activeCardOf, entryOf, recordOf } from './session-progress'
 import type { SessionCommand } from './session-engine'
@@ -68,7 +69,7 @@ export type SessionIntent =
   | { kind: 'close-category' }
   | SelectionIntent
   | { kind: 'summary-edit'; card_id: number }
-  | { kind: 'save-card'; card_id: number; values: Partial<Card> }
+  | EditFaceIntent
   | { kind: 'delete-cards'; card_ids: number[] }
   | { kind: 'cards-moved'; card_ids: number[] }
 
@@ -91,12 +92,9 @@ export type Presented = {
   effects: readonly PresentEffect[]
 }
 
-type CardWriteIntent = Extract<
-  SessionIntent,
-  { kind: 'save-card' | 'delete-cards' | 'cards-moved' }
->
+type CardWriteIntent = Extract<SessionIntent, { kind: 'delete-cards' | 'cards-moved' }>
 
-type RoutedIntentKind = CardWriteIntent['kind'] | SelectionIntent['kind'] | 'open'
+type RoutedIntentKind = CardWriteIntent['kind'] | SelectionIntent['kind'] | 'open' | 'edit-face'
 
 type SimpleIntent = Exclude<
   SessionIntent,
@@ -193,11 +191,8 @@ function intended(state: PresentState, intent: SessionIntent): Presented {
   if (intent.kind === 'grade') return gradeStep(state, intent.grade)
   if (intent.kind === 'start') return startStep(state)
   if (intent.kind === 'flip') return flipStep(state)
-  if (
-    intent.kind === 'save-card' ||
-    intent.kind === 'delete-cards' ||
-    intent.kind === 'cards-moved'
-  ) {
+  if (intent.kind === 'edit-face') return editFaceStep(state, intent)
+  if (intent.kind === 'delete-cards' || intent.kind === 'cards-moved') {
     return cardWriteStep(state, intent)
   }
   if (isSelectionIntent(intent)) {
@@ -253,9 +248,6 @@ function editStep(state: PresentState): NavStep | null {
 }
 
 function cardWriteStep(state: PresentState, intent: CardWriteIntent): Presented {
-  if (intent.kind === 'save-card') {
-    return command(state, { type: 'save-card', card_id: intent.card_id, values: intent.values })
-  }
   if (intent.kind === 'delete-cards') {
     return command(state, { type: 'delete-cards', card_ids: intent.card_ids })
   }

@@ -27,12 +27,6 @@ export function categoryModeOf(position: SessionPosition): CategoryMode['kind'] 
   return categoryViewOf(position)?.mode.kind ?? null
 }
 
-export function summaryEditCardOf(position: SessionPosition): number | null {
-  const mode = categoryViewOf(position)?.mode
-
-  return mode?.kind === 'editing' ? mode.card_id : null
-}
-
 export function pageFor(position: SessionPosition): SessionPageName {
   if (position.phase === 'study') {
     return position.overlay?.kind === 'settings' ? 'settings' : 'studying'

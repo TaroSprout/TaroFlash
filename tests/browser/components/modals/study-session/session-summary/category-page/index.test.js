@@ -6,14 +6,14 @@ import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialo
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { mockThresholdFor, mockCards, mockEditingCard, mockOnSummaryEditUpdate } = await vi.hoisted(
+const { mockThresholdFor, mockCards, mockEditingCard, mockDispatch } = await vi.hoisted(
   async () => {
     const { ref } = await import('vue')
     return {
       mockThresholdFor: vi.fn(() => 24),
       mockCards: ref([]),
       mockEditingCard: ref(undefined),
-      mockOnSummaryEditUpdate: vi.fn()
+      mockDispatch: vi.fn()
     }
   }
 )
@@ -21,8 +21,8 @@ const { mockThresholdFor, mockCards, mockEditingCard, mockOnSummaryEditUpdate } 
 vi.mock('@/views/study-session/composables/study-session-context', () => ({
   useStudySessionContext: () => ({
     decks: { thresholdFor: mockThresholdFor },
-    view: { cards: mockCards },
-    writes: { summary: { editing_card: mockEditingCard, onEditUpdate: mockOnSummaryEditUpdate } }
+    view: { cards: mockCards, summary_editing_card: mockEditingCard },
+    dispatch: mockDispatch
   })
 }))
 
@@ -93,7 +93,7 @@ describe('CategoryPage (category-page/index.vue)', () => {
   beforeEach(() => {
     mockThresholdFor.mockReset().mockReturnValue(24)
     mockEditingCard.value = undefined
-    mockOnSummaryEditUpdate.mockClear()
+    mockDispatch.mockClear()
   })
 
   describe('card editor sub-state', () => {
@@ -106,7 +106,7 @@ describe('CategoryPage (category-page/index.vue)', () => {
       expect(wrapper.find('[data-testid="summary-card-editor-stub"]').exists()).toBe(false)
     })
 
-    test('renders the editor instead of the grid when the summary editing_card is set', () => {
+    test('renders the editor instead of the grid when the view holds a summary editing card', () => {
       const cards = [makeCard({ id: 1 })]
       const results = [makeResult({ card_id: 1, is_new: true })]
       mockEditingCard.value = makeCard({ id: 1 })
@@ -118,7 +118,7 @@ describe('CategoryPage (category-page/index.vue)', () => {
       expect(wrapper.find('[data-testid="session-summary-category__content"]').exists()).toBe(false)
     })
 
-    test('forwards the editor update event to the summary onEditUpdate', async () => {
+    test('dispatches the editor update as an edit-face intent', async () => {
       mockEditingCard.value = makeCard({ id: 1 })
       const wrapper = mountPage({ results: [], category: 'new', cards: [] })
 
@@ -126,7 +126,10 @@ describe('CategoryPage (category-page/index.vue)', () => {
         .findComponent(SummaryCardEditorStub)
         .vm.$emit('update', 'front', 'New front text')
 
-      expect(mockOnSummaryEditUpdate).toHaveBeenCalledWith('front', 'New front text')
+      expect(mockDispatch).toHaveBeenCalledWith({
+        type: 'intent',
+        intent: { kind: 'edit-face', side: 'front', text: 'New front text' }
+      })
     })
   })
 

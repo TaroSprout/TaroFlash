@@ -47,10 +47,12 @@ paths:
   module they import.
 - **Fetch the bootstrap by awaiting the query's `refetch()` inside the `api` port**, never by
   reading its cached value.
-- **Keep position, the card handoff, the award queue, the flip side, the primed grade, and the
-  rating-preview instant in the presenter**: change them only through `present`
-  (`session-presenter.ts`), run its effects through the presenter shell; Vue renders the presenter
-  view and dispatches `PresentInput` back.
+- **Keep position, the card handoff, the award queue, the flip side (study card and summary
+  editor), the primed grade, and the rating-preview instant in the presenter**: change them only
+  through `present` (`session-presenter.ts`), run its effects through the presenter shell; Vue
+  renders the presenter view and dispatches `PresentInput` back.
+- **Answer `flip` and `edit-face` by position inside `present`**, never by branching in Vue.
+- Keep a summary card's browse-face flip local to `summary-card.vue`, never in the presenter.
 - **End an animation-gated phase by dispatching its completion input** (`fling-landed`,
   `announcement-settled`, `flip-in-done`), never by awaiting a promise or holding a resolver.
 - Read a transition's awards from the engine listener, never through the rewards port.

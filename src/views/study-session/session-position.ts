@@ -1,5 +1,6 @@
 import { categoryCardsOf, pruneSelection } from './session-category'
 import { activeCardOf, lifecycleOf, type SessionState } from './session-progress'
+import type { FaceSide } from './session-record'
 import type { SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './study-session'
 
@@ -10,7 +11,7 @@ export type StudyOverlay =
 export type CategoryMode =
   | { kind: 'browsing' }
   | { kind: 'selecting'; selected: readonly number[] }
-  | { kind: 'editing'; card_id: number }
+  | { kind: 'editing'; card_id: number; side: FaceSide }
 
 export type SummaryView =
   | { kind: 'payout' }
@@ -196,7 +197,7 @@ export function summaryEditFrom(position: SessionPosition, card_id: number): Nav
 
   if (category?.mode.kind !== 'browsing') return null
 
-  return { view: { ...category, mode: { kind: 'editing', card_id } } }
+  return { view: { ...category, mode: { kind: 'editing', card_id, side: 'front' } } }
 }
 
 export function isBareStudying(position: SessionPosition): boolean {

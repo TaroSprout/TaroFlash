@@ -3,21 +3,11 @@ import { useCardPrompts } from '@/composables/card-prompts'
 import type { SessionIntent } from '../session-presenter'
 import type { StudyCard } from '../session-progress'
 
-export type CardFace = 'front' | 'back'
-
 export type SessionCardWrites = ReturnType<typeof useSessionCardWrites>
-
-export function faceValues(side: CardFace, text: string): Partial<Card> {
-  return { [`${side}_text`]: text }
-}
 
 export function useSessionCardWrites(intend: (intent: SessionIntent) => void) {
   const { confirmDelete, openMoveModal } = useCardPrompts()
   const mutations = useCardMutations(() => undefined)
-
-  function save(card: StudyCard, values: Partial<Card>) {
-    intend({ kind: 'save-card', card_id: card.id, values })
-  }
 
   async function remove(cards: StudyCard[]): Promise<StudyCard[]> {
     if (cards.length === 0) return []
@@ -53,7 +43,7 @@ export function useSessionCardWrites(intend: (intent: SessionIntent) => void) {
     return departed
   }
 
-  return { save, remove, move }
+  return { remove, move }
 }
 
 function idsOf(cards: StudyCard[]): number[] {

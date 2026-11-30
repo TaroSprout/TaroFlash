@@ -154,11 +154,9 @@ const { mockWrites, capturedIntend } = vi.hoisted(() => ({
 
 vi.mock('@/views/study-session/composables/session-card-writes', () => {
   return {
-    faceValues: (side, text) => ({ [`${side}_text`]: text }),
     useSessionCardWrites: (intend) => {
       capturedIntend.current = intend
       mockWrites.current = {
-        save: vi.fn().mockResolvedValue(undefined),
         remove: vi.fn().mockResolvedValue([]),
         move: vi.fn().mockResolvedValue([])
       }
@@ -176,15 +174,10 @@ vi.mock('@/views/study-session/composables/summary-selection', () => ({
   useSummarySelection: (options) => {
     capturedSummarySelectionOptions.current = options
     capturedSummarySelection.current = {
-      editing_card: ref(undefined),
-      onEditUpdate: vi.fn(),
       onDeleteSelected: vi.fn(),
       onMoveSelected: vi.fn(),
       onDeleteCard: vi.fn(),
-      onMoveCard: vi.fn(),
-      registerEditor: vi.fn(),
-      unregisterEditor: vi.fn(),
-      flipEditor: vi.fn()
+      onMoveCard: vi.fn()
     }
     return capturedSummarySelection.current
   }
@@ -565,11 +558,10 @@ describe('session-controller', () => {
     intend(context, { kind: 'open-category', category: 'correct' })
   }
 
-  test('useSummarySelection receives the engine cards, the presenter selection, and the session card writes', () => {
+  test('useSummarySelection receives the presenter selection and the session card writes', () => {
     const { context } = makeController()
 
     const opts = capturedSummarySelectionOptions.current
-    expect(opts.cards).toBe(context.view.cards)
     expect(opts.category_cards).toBe(context.view.category_cards)
     expect(opts.selected_ids).toBe(context.view.selected_ids)
     expect(opts.writes).toBe(mockWrites.current)
@@ -597,18 +589,17 @@ describe('session-controller', () => {
     expect(opts.selected_ids.value).toEqual([1])
   })
 
-  test('starting and stopping a summary card edit keeps the open category and feeds its id to the selection', () => {
+  test('starting and stopping a summary card edit keeps the open category and projects the editing card', () => {
     const { context } = makeController()
     openSummaryCategory(context)
-    const opts = capturedSummarySelectionOptions.current
 
     intend(context, { kind: 'summary-edit', card_id: 1 })
     expect(context.view.open_category.value).toBe('correct')
-    expect(opts.editing_card_id.value).toBe(1)
+    expect(context.view.summary_editing_card.value?.id).toBe(1)
 
     intend(context, { kind: 'stop-edit' })
     expect(context.view.open_category.value).toBe('correct')
-    expect(opts.editing_card_id.value).toBeNull()
+    expect(context.view.summary_editing_card.value).toBeUndefined()
   })
 
   test('starting the session from the study context reaches the engine', () => {
@@ -669,11 +660,9 @@ describe('session-controller', () => {
     const { context } = makeController()
     const card = context.view.active_card.value
 
-    await context.writes.active.onEditUpdate('front', 'Hello')
     await context.writes.active.onMove()
     await context.writes.active.onDelete()
 
-    expect(mockWrites.current.save).toHaveBeenCalledWith(card, { front_text: 'Hello' })
     expect(mockWrites.current.move).toHaveBeenCalledWith([card])
     expect(mockWrites.current.remove).toHaveBeenCalledWith([card])
   })
@@ -697,11 +686,9 @@ describe('session-controller', () => {
     active_card.value = undefined
     const { context } = makeController()
 
-    await context.writes.active.onEditUpdate('front', 'Hello')
     await context.writes.active.onMove()
     await context.writes.active.onDelete()
 
-    expect(mockWrites.current.save).not.toHaveBeenCalled()
     expect(mockWrites.current.move).not.toHaveBeenCalled()
     expect(mockWrites.current.remove).not.toHaveBeenCalled()
   })
@@ -719,30 +706,5 @@ describe('session-controller', () => {
     mockMultiDeckOrdering.value = 'sequential'
 
     expect(capturedPortsDeps.current.ordering()).toBe('sequential')
-  })
-
-  describe('flipEditingCard', () => {
-    function openSummaryEditor(context) {
-      openSummaryCategory(context)
-      intend(context, { kind: 'summary-edit', card_id: 1 })
-    }
-
-    test('flips the active card while no summary card editor is open', () => {
-      const { controller, context } = makeController()
-
-      controller.flipEditingCard()
-
-      expect(context.view.display_side.value).toBe('back')
-      expect(capturedSummarySelection.current.flipEditor).not.toHaveBeenCalled()
-    })
-
-    test('flips the summary editor while a summary card editor is open', () => {
-      const { controller, context } = makeController()
-      openSummaryEditor(context)
-
-      controller.flipEditingCard()
-
-      expect(capturedSummarySelection.current.flipEditor).toHaveBeenCalledOnce()
-    })
   })
 })

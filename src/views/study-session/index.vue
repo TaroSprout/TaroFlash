@@ -22,8 +22,10 @@ const { deck_ids } = defineProps<{
 
 const { close, onCloseRequest } = useLayerContext()
 
-const { context, prefs, session_earnings, payout_tally, flipEditingCard } =
-  provideStudySessionController({ deck_ids, onClosed: close })
+const { context, prefs, session_earnings, payout_tally } = provideStudySessionController({
+  deck_ids,
+  onClosed: close
+})
 const { view, dispatch, writes } = context
 const { position, can_edit, is_selecting, open_category, results, decks } = view
 const { onMove, onDelete } = writes.active
@@ -127,7 +129,7 @@ function onPaneEnterStart() {
           :variant="toolbar_variant"
           :prefs_are_default="prefs_are_default"
           @started="intend({ kind: 'start' })"
-          @flip="flipEditingCard"
+          @flip="intend({ kind: 'flip' })"
           @done="intend({ kind: 'stop-edit' })"
           @reset="resetToDefaults"
           @close="intend({ kind: 'exit' })"

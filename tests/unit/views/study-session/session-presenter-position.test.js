@@ -334,13 +334,45 @@ describe('present / summary transitions', () => {
     expect(payout.position).toEqual(summary(PAYOUT))
   })
 
+  test('a summary card editor opens on the front of the card it edits', () => {
+    const state = walk([{ kind: 'summary-edit', card_id: 1 }], category('new'))
+
+    expect(viewOf(state).summary_editing_card?.id).toBe(1)
+    expect(viewOf(state).summary_editor_side).toBe('front')
+  })
+
+  test('flip turns the summary editor over and back, with the flip sfx', () => {
+    const opened = walk([{ kind: 'summary-edit', card_id: 1 }], category('new'))
+    const flipped = intend(opened, { kind: 'flip' })
+    const back = intend(flipped.state, { kind: 'flip' })
+
+    expect(viewOf(flipped.state).summary_editor_side).toBe('back')
+    expect(flipped.effects).toEqual([{ kind: 'sfx', id: 'card.flip-away' }])
+    expect(viewOf(back.state).summary_editor_side).toBe('front')
+    expect(back.effects).toEqual([{ kind: 'sfx', id: 'card.flip-back' }])
+  })
+
+  test('reopening the summary editor starts on the front again', () => {
+    const state = walk(
+      [
+        { kind: 'summary-edit', card_id: 1 },
+        { kind: 'flip' },
+        { kind: 'stop-edit' },
+        { kind: 'summary-edit', card_id: 1 }
+      ],
+      category('new')
+    )
+
+    expect(viewOf(state).summary_editor_side).toBe('front')
+  })
+
   test('a summary card editor cannot open while selecting', () => {
     const state = walk(
       [{ kind: 'toggle-selecting' }, { kind: 'summary-edit', card_id: 4 }],
       category('new')
     )
 
-    expect(viewOf(state).summary_editing_card_id).toBeNull()
+    expect(viewOf(state).summary_editing_card).toBeUndefined()
     expect(viewOf(state).is_selecting).toBe(true)
   })
 
@@ -350,7 +382,7 @@ describe('present / summary transitions', () => {
       category('new')
     )
 
-    expect(viewOf(state).summary_editing_card_id).toBeNull()
+    expect(viewOf(state).summary_editing_card).toBeUndefined()
     expect(viewOf(state).open_category).toBe('new')
   })
 
@@ -380,13 +412,13 @@ describe('card write intents', () => {
     expect(effects).toEqual([{ kind: 'command', command: { type: 'open' } }])
   })
 
-  test('a save reaches the engine as a save-card command, position unchanged', () => {
+  test('an edit-face over the study edit overlay saves the edited card, position unchanged', () => {
     const state = stateAt(STUDYING_1, study('studying', EDIT_1))
 
     const { state: next, effects } = intend(state, {
-      kind: 'save-card',
-      card_id: 1,
-      values: { front_text: 'Edited' }
+      kind: 'edit-face',
+      side: 'front',
+      text: 'Edited'
     })
 
     expect(next).toBe(state)
@@ -396,6 +428,29 @@ describe('card write intents', () => {
         command: { type: 'save-card', card_id: 1, values: { front_text: 'Edited' } }
       }
     ])
+  })
+
+  test('an edit-face in the summary editor saves the card being edited', () => {
+    const editing = { kind: 'editing', card_id: 1, side: 'back' }
+    const state = stateAt(SUMMARY, category('new', editing))
+
+    const { effects } = intend(state, { kind: 'edit-face', side: 'back', text: 'World' })
+
+    expect(effects).toEqual([
+      {
+        kind: 'command',
+        command: { type: 'save-card', card_id: 1, values: { back_text: 'World' } }
+      }
+    ])
+  })
+
+  test('an edit-face with no editor open saves nothing', () => {
+    const state = stateAt(STUDYING_1, study('studying'))
+
+    const { state: next, effects } = intend(state, { kind: 'edit-face', side: 'front', text: 'x' })
+
+    expect(next).toBe(state)
+    expect(effects).toEqual([])
   })
 
   test('a delete reaches the engine as one delete-cards command', () => {

@@ -17,7 +17,6 @@ import {
   navModeFor,
   openCategoryOf,
   pageFor,
-  summaryEditCardOf,
   toolbarVariantFor
 } from '@/views/study-session/session-chrome'
 
@@ -66,7 +65,7 @@ const POSITIONS = {
   stats: summary({ kind: 'stats' }),
   'category browsing': category(BROWSING),
   'category selecting': category(SELECTING),
-  'category editing': category({ kind: 'editing', card_id: 7 })
+  'category editing': category({ kind: 'editing', card_id: 7, side: 'front' })
 }
 
 const LEAVE = { leave: true }
@@ -159,13 +158,12 @@ describe('lookups', () => {
     )
   })
 
-  test.each(NAMES)('%s → open category, mode, editing cards, bare studying', (name) => {
+  test.each(NAMES)('%s → open category, mode, editing card, bare studying', (name) => {
     const position = POSITIONS[name]
     const in_category = name.startsWith('category')
 
     expect(openCategoryOf(position)).toBe(in_category ? 'new' : null)
     expect(categoryModeOf(position)).toBe(in_category ? position.view.mode.kind : null)
-    expect(summaryEditCardOf(position)).toBe(name === 'category editing' ? 7 : null)
     expect(editCardOf(position)).toBe(name === 'studying + edit' ? 5 : undefined)
     expect(isBareStudying(position)).toBe(name === 'studying')
   })
@@ -205,7 +203,11 @@ describe('transitions', () => {
     }).map((row) => ['closeCategoryFrom', ...row]),
     ...table((position) => summaryEditFrom(position, 3), {
       'category browsing': {
-        view: { kind: 'category', category: 'new', mode: { kind: 'editing', card_id: 3 } }
+        view: {
+          kind: 'category',
+          category: 'new',
+          mode: { kind: 'editing', card_id: 3, side: 'front' }
+        }
       }
     }).map((row) => ['summaryEditFrom', ...row])
   ]

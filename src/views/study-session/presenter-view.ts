@@ -6,7 +6,8 @@ import { displaySideOf } from './card-flip'
 import { indexDecks } from './deck-index'
 import { previewGrades } from './session-grading'
 import { categorySelectionOf, type CategorySelection } from './session-category'
-import { categoryModeOf, openCategoryOf, summaryEditCardOf } from './session-chrome'
+import { categoryModeOf, openCategoryOf } from './session-chrome'
+import { summaryEditorOf, type SummaryEditor } from './card-edit'
 import {
   categoryViewOf,
   editCardOf,
@@ -45,20 +46,20 @@ export type SessionFacet = {
   held_awards: StudyAwards | null
 }
 
-export type PresenterFacet = CategorySelection & {
-  position: SessionPosition
-  can_edit: boolean
-  editing: boolean
-  is_selecting: boolean
-  open_category: SummaryCategory | null
-  summary_editing_card_id: number | null
-  handing_off: boolean
-  preview_card: StudyCard | undefined
-  preview_side: CardSide
-  announcement: AwardAnnouncement | null
-  display_side: CardSide
-  primed: Grade | null
-}
+export type PresenterFacet = CategorySelection &
+  SummaryEditor & {
+    position: SessionPosition
+    can_edit: boolean
+    editing: boolean
+    is_selecting: boolean
+    open_category: SummaryCategory | null
+    handing_off: boolean
+    preview_card: StudyCard | undefined
+    preview_side: CardSide
+    announcement: AwardAnnouncement | null
+    display_side: CardSide
+    primed: Grade | null
+  }
 
 export type PresenterView = SessionFacet &
   PresenterFacet & {
@@ -109,7 +110,7 @@ export function presenterFacetOf(state: PresentState): PresenterFacet {
     editing: editCardOf(position) !== undefined,
     is_selecting: categoryModeOf(position) === 'selecting',
     open_category: openCategoryOf(position),
-    summary_editing_card_id: summaryEditCardOf(position),
+    ...summaryEditorOf(state.session, position),
     handing_off,
     preview_card: handing_off ? activeCardOf(state.session) : nextCardOf(state),
     preview_side: handoff.phase === 'flipping-in' ? handoff.side : 'cover',

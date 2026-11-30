@@ -152,7 +152,7 @@ describe('selectionStep', () => {
     [{ kind: 'toggle-selecting' }],
     [{ kind: 'toggle-select-all' }]
   ])('%o does nothing while a summary card is being edited', (intent) => {
-    const view = categoryView({ kind: 'editing', card_id: 1 })
+    const view = categoryView({ kind: 'editing', card_id: 1, side: 'front' })
     const result = stepOn(view, intent)
 
     expect(result.state.position.view).toBe(view)

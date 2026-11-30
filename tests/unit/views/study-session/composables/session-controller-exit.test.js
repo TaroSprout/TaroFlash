@@ -6,10 +6,8 @@ import { provideStudySessionController } from '@/views/study-session/composables
 import { readStoredSnapshot } from '@/composables/study-session'
 
 vi.mock('@/views/study-session/composables/session-card-writes', () => ({
-  faceValues: (side, text) => ({ [`${side}_text`]: text }),
   useSessionCardWrites: () => ({
     saving: ref(false),
-    save: vi.fn(),
     remove: vi.fn(),
     move: vi.fn()
   })
@@ -17,10 +15,6 @@ vi.mock('@/views/study-session/composables/session-card-writes', () => ({
 
 vi.mock('@/views/study-session/composables/summary-selection', () => ({
   useSummarySelection: () => ({
-    editing_card: ref(undefined),
-    startEdit: vi.fn(),
-    stopEdit: vi.fn(),
-    onEditUpdate: vi.fn(),
     onDeleteSelected: vi.fn(),
     onMoveSelected: vi.fn(),
     onDeleteCard: vi.fn(),

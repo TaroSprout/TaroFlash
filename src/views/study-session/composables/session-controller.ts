@@ -1,10 +1,5 @@
 import { useSessionPorts } from './use-session-ports'
-import {
-  faceValues,
-  useSessionCardWrites,
-  type CardFace,
-  type SessionCardWrites
-} from './session-card-writes'
+import { useSessionCardWrites, type SessionCardWrites } from './session-card-writes'
 import { provideSessionPrefs, useSessionPrefs } from './session-prefs'
 import { useSummarySelection, type SummarySelection } from './summary-selection'
 import {
@@ -57,43 +52,15 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     view: { ...view, rating_times },
     dispatch: presenter.dispatch,
     decks,
-    handles: summaryHandlesOf(summary, presenter),
-    writes: { active, summary: summaryWritesOf(summary) }
-  }
-
-  function flipEditingCard() {
-    if (view.summary_editing_card_id.value !== null) summary.flipEditor()
-    else presenter.dispatch({ type: 'intent', intent: { kind: 'flip' } })
+    handles: presenter.handles,
+    writes: { active, summary }
   }
 
   return {
     context,
     prefs,
     session_earnings: study_rewards.earnings,
-    payout_tally: view.payout_tally,
-    flipEditingCard
-  }
-}
-
-function summaryHandlesOf(
-  summary: SummarySelection,
-  presenter: UseSessionPresenter
-): StudySessionContext['handles'] {
-  return {
-    ...presenter.handles,
-    registerEditor: summary.registerEditor,
-    unregisterEditor: summary.unregisterEditor
-  }
-}
-
-function summaryWritesOf(summary: SummarySelection): StudySessionContext['writes']['summary'] {
-  return {
-    editing_card: summary.editing_card,
-    onEditUpdate: summary.onEditUpdate,
-    onDeleteSelected: summary.onDeleteSelected,
-    onMoveSelected: summary.onMoveSelected,
-    onDeleteCard: summary.onDeleteCard,
-    onMoveCard: summary.onMoveCard
+    payout_tally: view.payout_tally
   }
 }
 
@@ -102,10 +69,8 @@ function useSessionSummary(
   writes: SessionCardWrites
 ): SummarySelection {
   return useSummarySelection({
-    cards: presenter.view.cards,
     category_cards: presenter.view.category_cards,
     selected_ids: presenter.view.selected_ids,
-    editing_card_id: presenter.view.summary_editing_card_id,
     writes
   })
 }
@@ -114,16 +79,6 @@ function activeCardWritesOf(
   view: PresenterViewRefs,
   writes: SessionCardWrites
 ): StudySessionContext['writes']['active'] {
-  function onEditUpdate(side: CardFace, text: string) {
-    const card = view.active_card.value
-
-    if (!card) return
-
-    const values = faceValues(side, text)
-
-    writes.save(card, values)
-  }
-
   async function onMove() {
     const card = view.active_card.value
 
@@ -136,5 +91,5 @@ function activeCardWritesOf(
     if (card) await writes.remove([card])
   }
 
-  return { onEditUpdate, onMove, onDelete }
+  return { onMove, onDelete }
 }

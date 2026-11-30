@@ -1,8 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import {
-  faceValues,
-  useSessionCardWrites
-} from '@/views/study-session/composables/session-card-writes'
+import { useSessionCardWrites } from '@/views/study-session/composables/session-card-writes'
 
 const { confirmDeleteMock, openMoveModalMock, moveCardsMock } = vi.hoisted(() => ({
   confirmDeleteMock: vi.fn(),
@@ -34,27 +31,6 @@ beforeEach(() => {
   confirmDeleteMock.mockReset()
   openMoveModalMock.mockReset()
   moveCardsMock.mockReset().mockResolvedValue(undefined)
-})
-
-describe('faceValues', () => {
-  test('maps a face and its text onto the card field', () => {
-    expect(faceValues('front', 'Hello')).toEqual({ front_text: 'Hello' })
-    expect(faceValues('back', 'World')).toEqual({ back_text: 'World' })
-  })
-})
-
-describe('useSessionCardWrites — save', () => {
-  test('sends a save-card intent for the card and values', () => {
-    const { writes, intend } = makeSetup()
-
-    writes.save(makeCard({ id: 42 }), { front_text: 'Hello' })
-
-    expect(intend).toHaveBeenCalledExactlyOnceWith({
-      kind: 'save-card',
-      card_id: 42,
-      values: { front_text: 'Hello' }
-    })
-  })
 })
 
 describe('useSessionCardWrites — remove', () => {
