@@ -299,6 +299,27 @@ describe('gating card actions while a handoff runs', () => {
     expect(intend(at, { kind: 'open-settings' }).state).toBe(at)
   })
 
+  test.each([
+    ['flinging', () => flung()],
+    ['announcing', () => stateAt(GRADED, { handoff: announcing(), awards: [CLOSE] })],
+    ['flipping in', () => stateAt(GRADED, { handoff: flippingIn() })]
+  ])('%s refuses a flip and a prompt on the active card', (_name, stateOf) => {
+    const at = stateOf()
+
+    expect(intend(at, { kind: 'flip' })).toEqual({ state: at, effects: [] })
+    expect(intend(at, { kind: 'delete-cards', target: { kind: 'active' } }).effects).toEqual([])
+    expect(intend(at, { kind: 'move-cards', target: { kind: 'active' } }).effects).toEqual([])
+  })
+
+  test('an idle stage flips and prompts on the active card', () => {
+    const at = stateAt(live())
+
+    expect(intend(at, { kind: 'flip' }).state.ui.flip).toEqual({ card_id: 1, side: 'back' })
+    expect(intend(at, { kind: 'delete-cards', target: { kind: 'active' } }).effects).toEqual([
+      { kind: 'confirm-delete', card_ids: [1] }
+    ])
+  })
+
   test('an idle stage allows them', () => {
     const at = stateAt(live())
 

@@ -104,9 +104,7 @@ function intentStep(state: StudyState, intent: SessionIntent, at: Date): InputSt
     return requesting(ui, requests)
   }
   if (intent.kind === 'delete-cards' || intent.kind === 'move-cards') {
-    const prompts = promptStep(session, ui.position, intent)
-
-    return stepped(ui, {}, prompts)
+    return promptIntentStep(state, intent)
   }
   if (isSelectionIntent(intent)) {
     const step = selectionStep(session, ui.position, intent)
@@ -127,7 +125,17 @@ function startIntentStep(ui: StudyUi): InputStep {
   return { ...started, requests: [STARTED] }
 }
 
+function promptIntentStep({ session, ui }: StudyState, intent: PromptIntent): InputStep {
+  if (intent.target.kind === 'active' && ui.handoff.phase !== 'idle') return stepped(ui, {})
+
+  const prompts = promptStep(session, ui.position, intent)
+
+  return stepped(ui, {}, prompts)
+}
+
 function flipIntentStep({ session, ui }: StudyState): InputStep {
+  if (ui.handoff.phase !== 'idle') return stepped(ui, {})
+
   if (categoryViewOf(ui.position)?.mode.kind === 'editing') {
     const step = editorFlipStep(ui.position)
 
