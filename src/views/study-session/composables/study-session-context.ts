@@ -13,7 +13,6 @@ export type SessionView = PresenterViewRefs & {
 export type SessionWrites = {
   active: {
     onMove: () => Promise<void>
-    onDelete: () => Promise<void>
   }
   summary: SummarySelection
 }

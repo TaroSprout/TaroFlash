@@ -7,18 +7,19 @@ import { useStudySessionContext } from '@/views/study-session/composables/study-
 vi.mock('@/views/study-session/composables/session-card-writes', () => ({
   useSessionCardWrites: () => ({
     saving: ref(false),
-    remove: vi.fn(),
     move: vi.fn()
   })
 }))
 
 vi.mock('@/views/study-session/composables/summary-selection', () => ({
   useSummarySelection: () => ({
-    onDeleteSelected: vi.fn(),
     onMoveSelected: vi.fn(),
-    onDeleteCard: vi.fn(),
     onMoveCard: vi.fn()
   })
+}))
+
+vi.mock('@/composables/card-prompts', () => ({
+  useCardPrompts: () => ({ confirmDelete: vi.fn() })
 }))
 
 const { bootstrap, sessionDecks } = await vi.hoisted(async () => {

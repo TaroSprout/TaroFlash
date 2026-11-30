@@ -8,7 +8,6 @@ function makeCard(overrides = {}) {
 
 function makeSetup({ cards = [], selected = [] } = {}) {
   const writes = {
-    remove: vi.fn().mockResolvedValue([]),
     move: vi.fn().mockResolvedValue([])
   }
 
@@ -21,16 +20,7 @@ function makeSetup({ cards = [], selected = [] } = {}) {
   return { result, writes }
 }
 
-describe('useSummarySelection — onDeleteSelected / onMoveSelected', () => {
-  test('onDeleteSelected passes only the selected cards to deleteCards', async () => {
-    const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
-    const { result, writes } = makeSetup({ cards, selected: [2] })
-
-    await result.onDeleteSelected()
-
-    expect(writes.remove).toHaveBeenCalledWith([expect.objectContaining({ id: 2 })])
-  })
-
+describe('useSummarySelection — onMoveSelected', () => {
   test('onMoveSelected passes only the selected cards to moveCards', async () => {
     const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
     const { result, writes } = makeSetup({ cards, selected: [1] })
@@ -41,24 +31,7 @@ describe('useSummarySelection — onDeleteSelected / onMoveSelected', () => {
   })
 })
 
-describe('useSummarySelection — onDeleteCard / onMoveCard', () => {
-  test('onDeleteCard(id) resolves the card from category_cards and deletes just it', async () => {
-    const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
-    const { result, writes } = makeSetup({ cards })
-
-    await result.onDeleteCard(2)
-
-    expect(writes.remove).toHaveBeenCalledWith([expect.objectContaining({ id: 2 })])
-  })
-
-  test('onDeleteCard(id) deletes nothing for an id not on the open category page', async () => {
-    const { result, writes } = makeSetup({ cards: [makeCard({ id: 1 })] })
-
-    await result.onDeleteCard(999)
-
-    expect(writes.remove).toHaveBeenCalledWith([])
-  })
-
+describe('useSummarySelection — onMoveCard', () => {
   test('onMoveCard(id) resolves the card from category_cards and moves just it', async () => {
     const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
     const { result, writes } = makeSetup({ cards })

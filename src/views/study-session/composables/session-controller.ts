@@ -85,11 +85,5 @@ function activeCardWritesOf(
     if (card) await writes.move([card])
   }
 
-  async function onDelete() {
-    const card = view.active_card.value
-
-    if (card) await writes.remove([card])
-  }
-
-  return { onMove, onDelete }
+  return { onMove }
 }

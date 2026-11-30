@@ -1,8 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { useSessionCardWrites } from '@/views/study-session/composables/session-card-writes'
 
-const { confirmDeleteMock, openMoveModalMock, moveCardsMock } = vi.hoisted(() => ({
-  confirmDeleteMock: vi.fn(),
+const { openMoveModalMock, moveCardsMock } = vi.hoisted(() => ({
   openMoveModalMock: vi.fn(),
   moveCardsMock: vi.fn().mockResolvedValue(undefined)
 }))
@@ -12,7 +11,6 @@ vi.mock('@/composables/card', () => ({
 }))
 vi.mock('@/composables/card-prompts', () => ({
   useCardPrompts: () => ({
-    confirmDelete: confirmDeleteMock,
     openMoveModal: openMoveModalMock
   })
 }))
@@ -28,45 +26,8 @@ function makeSetup() {
 }
 
 beforeEach(() => {
-  confirmDeleteMock.mockReset()
   openMoveModalMock.mockReset()
   moveCardsMock.mockReset().mockResolvedValue(undefined)
-})
-
-describe('useSessionCardWrites — remove', () => {
-  test('is a no-op for an empty list', async () => {
-    const { writes, intend } = makeSetup()
-
-    expect(await writes.remove([])).toEqual([])
-    expect(confirmDeleteMock).not.toHaveBeenCalled()
-    expect(intend).not.toHaveBeenCalled()
-  })
-
-  test('confirms with the target count', async () => {
-    confirmDeleteMock.mockResolvedValueOnce(true)
-    const { writes } = makeSetup()
-
-    await writes.remove([makeCard({ id: 1 }), makeCard({ id: 2 })])
-
-    expect(confirmDeleteMock).toHaveBeenCalledWith(2)
-  })
-
-  test('a dismissed confirm sends nothing', async () => {
-    confirmDeleteMock.mockResolvedValueOnce(false)
-    const { writes, intend } = makeSetup()
-
-    expect(await writes.remove([makeCard({ id: 1 })])).toEqual([])
-    expect(intend).not.toHaveBeenCalled()
-  })
-
-  test('a confirmed delete sends one delete-cards intent and resolves to the cards', async () => {
-    confirmDeleteMock.mockResolvedValueOnce(true)
-    const cards = [makeCard({ id: 1 }), makeCard({ id: 2 })]
-    const { writes, intend } = makeSetup()
-
-    expect(await writes.remove(cards)).toEqual(cards)
-    expect(intend).toHaveBeenCalledExactlyOnceWith({ kind: 'delete-cards', card_ids: [1, 2] })
-  })
 })
 
 describe('useSessionCardWrites — move', () => {

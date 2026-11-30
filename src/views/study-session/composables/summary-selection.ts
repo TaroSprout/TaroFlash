@@ -25,22 +25,10 @@ export function useSummarySelection({
     return category_cards.value.filter((card) => card.id === card_id)
   }
 
-  function onDeleteSelected() {
-    const target = selectedCards()
-
-    return writes.remove(target)
-  }
-
   function onMoveSelected() {
     const target = selectedCards()
 
     return writes.move(target)
-  }
-
-  function onDeleteCard(card_id: number) {
-    const target = categoryCard(card_id)
-
-    return writes.remove(target)
   }
 
   function onMoveCard(card_id: number) {
@@ -49,5 +37,5 @@ export function useSummarySelection({
     return writes.move(target)
   }
 
-  return { onDeleteSelected, onMoveSelected, onDeleteCard, onMoveCard }
+  return { onMoveSelected, onMoveCard }
 }

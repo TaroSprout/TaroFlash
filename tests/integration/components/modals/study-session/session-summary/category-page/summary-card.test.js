@@ -34,7 +34,7 @@ vi.mock('@/views/study-session/composables/study-session-context', () => ({
       decks: { appearanceFor: mockAppearanceFor },
       view: { is_selecting: navigator.is_selecting, selected_ids: navigator.selected_ids },
       dispatch: navigator.dispatch,
-      writes: { summary: { onDeleteCard: summary.onDeleteCard, onMoveCard: summary.onMoveCard } }
+      writes: { summary: { onMoveCard: summary.onMoveCard } }
     }
   }
 }))
@@ -149,7 +149,6 @@ function makeContexts({ is_selecting = false, selected = false } = {}) {
       dispatch: vi.fn()
     },
     summary: {
-      onDeleteCard: vi.fn(),
       onMoveCard: vi.fn()
     }
   }
@@ -332,11 +331,14 @@ describe('SummaryCard', () => {
       })
     })
 
-    test('delete option calls onDeleteSummaryCard with the card id', async () => {
+    test('delete option dispatches a delete of the card', async () => {
       const { wrapper, contexts } = mount_()
       await wrapper.find('[data-testid="summary-card-menu-stub__delete"]').trigger('click')
 
-      expect(contexts.summary.onDeleteCard).toHaveBeenCalledWith(1)
+      expect(contexts.navigator.dispatch).toHaveBeenCalledWith({
+        type: 'intent',
+        intent: { kind: 'delete-cards', target: { kind: 'card', card_id: 1 } }
+      })
     })
 
     test('a touch pointerdown when not selecting arms a hold that opens the menu', async () => {

@@ -157,13 +157,16 @@ vi.mock('@/views/study-session/composables/session-card-writes', () => {
     useSessionCardWrites: (intend) => {
       capturedIntend.current = intend
       mockWrites.current = {
-        remove: vi.fn().mockResolvedValue([]),
         move: vi.fn().mockResolvedValue([])
       }
       return mockWrites.current
     }
   }
 })
+
+vi.mock('@/composables/card-prompts', () => ({
+  useCardPrompts: () => ({ confirmDelete: vi.fn() })
+}))
 
 const { capturedSummarySelectionOptions, capturedSummarySelection } = vi.hoisted(() => ({
   capturedSummarySelectionOptions: { current: null },
@@ -174,9 +177,7 @@ vi.mock('@/views/study-session/composables/summary-selection', () => ({
   useSummarySelection: (options) => {
     capturedSummarySelectionOptions.current = options
     capturedSummarySelection.current = {
-      onDeleteSelected: vi.fn(),
       onMoveSelected: vi.fn(),
-      onDeleteCard: vi.fn(),
       onMoveCard: vi.fn()
     }
     return capturedSummarySelection.current
@@ -326,7 +327,7 @@ describe('session-controller', () => {
   test('the summary writes slot carries the summary card writes', () => {
     const { context } = makeController()
 
-    expect(context.writes.summary.onDeleteCard).toBe(capturedSummarySelection.current.onDeleteCard)
+    expect(context.writes.summary.onMoveCard).toBe(capturedSummarySelection.current.onMoveCard)
   })
 
   test('useStudySessionContext throws when nothing was provided above it', () => {
@@ -661,10 +662,8 @@ describe('session-controller', () => {
     const card = context.view.active_card.value
 
     await context.writes.active.onMove()
-    await context.writes.active.onDelete()
 
     expect(mockWrites.current.move).toHaveBeenCalledWith([card])
-    expect(mockWrites.current.remove).toHaveBeenCalledWith([card])
   })
 
   test('the saving flag reads the live session', () => {
@@ -677,9 +676,9 @@ describe('session-controller', () => {
   test('the session writes reach the engine through the presenter', () => {
     makeController()
 
-    capturedIntend.current({ kind: 'delete-cards', card_ids: [1] })
+    capturedIntend.current({ kind: 'cards-moved', card_ids: [1] })
 
-    expect(mockDispatch).toHaveBeenCalledWith({ type: 'delete-cards', card_ids: [1] })
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'card-removed', card_id: 1 })
   })
 
   test('the active writes are no-ops without an active card', async () => {
@@ -687,10 +686,8 @@ describe('session-controller', () => {
     const { context } = makeController()
 
     await context.writes.active.onMove()
-    await context.writes.active.onDelete()
 
     expect(mockWrites.current.move).not.toHaveBeenCalled()
-    expect(mockWrites.current.remove).not.toHaveBeenCalled()
   })
 
   test('connects the engine to the deck_ids option through the session ports', () => {

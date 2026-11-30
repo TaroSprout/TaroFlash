@@ -1,6 +1,7 @@
 import { computed, onMounted, onScopeDispose, shallowRef, type ComputedRef } from 'vue'
 import type { Grade } from 'ts-fsrs'
 import { emitSfx } from '@/sfx/bus'
+import { useCardPrompts } from '@/composables/card-prompts'
 import { createSessionPresenter } from '../presenter-shell'
 import {
   presenterFacetOf,
@@ -33,6 +34,7 @@ export function useSessionPresenter(
   ports: SessionPorts,
   rewarding: () => boolean
 ) {
+  const { confirmDelete } = useCardPrompts()
   const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
   const engine = createStudySession({ deck_ids }, ports)
   const presenter = createSessionPresenter(engine, {
@@ -40,7 +42,8 @@ export function useSessionPresenter(
     rewarding,
     clock: ports.clock,
     fling: (grade) => active_card_handle.value?.fling(grade),
-    sfx: (id) => void emitSfx(id)
+    sfx: (id) => void emitSfx(id),
+    prompts: { confirmDelete }
   })
   const initial = presenter.getState()
   const state = shallowRef(initial)

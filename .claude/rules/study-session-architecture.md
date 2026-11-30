@@ -53,8 +53,9 @@ paths:
   renders the presenter view and dispatches `PresentInput` back.
 - **Answer `flip` and `edit-face` by position inside `present`**, never by branching in Vue.
 - Keep a summary card's browse-face flip local to `summary-card.vue`, never in the presenter.
-- **End an animation-gated phase by dispatching its completion input** (`fling-landed`,
-  `announcement-settled`, `flip-in-done`), never by awaiting a promise or holding a resolver.
+- **End an animation-gated phase or a prompt by dispatching its completion input**
+  (`fling-landed`, `announcement-settled`, `flip-in-done`, `delete-confirmed`), never by awaiting a
+  promise or holding a resolver in `present`.
 - Read a transition's awards from the engine listener, never through the rewards port.
 
 ## Position

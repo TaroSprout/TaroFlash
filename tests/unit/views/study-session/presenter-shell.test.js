@@ -1,5 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
+import { flushPromises } from '@vue/test-utils'
 import { createSessionPresenter } from '@/views/study-session/presenter-shell'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
@@ -56,8 +57,21 @@ function portsWith(overrides = {}) {
     sfx: vi.fn(),
     rewarding: () => true,
     clock: { now: () => NOW },
+    prompts: { confirmDelete: vi.fn().mockResolvedValue(false) },
     ...overrides
   }
+}
+
+const DELETE_ACTIVE = {
+  type: 'intent',
+  intent: { kind: 'delete-cards', target: { kind: 'active' } }
+}
+
+function deferred() {
+  let resolve
+  const promise = new Promise((settle) => (resolve = settle))
+
+  return { promise, resolve }
 }
 
 describe('createSessionPresenter', () => {
@@ -190,6 +204,56 @@ describe('createSessionPresenter', () => {
       ['sfx', 'nav.page-forward', 'flipping-in'],
       ['returned', 'flipping-in']
     ])
+  })
+
+  test('a delete prompt asks to confirm with the card count', () => {
+    const ports = portsWith()
+    const presenter = createSessionPresenter(fakeEngine(), ports)
+
+    presenter.dispatch(DELETE_ACTIVE)
+
+    expect(ports.prompts.confirmDelete).toHaveBeenCalledExactlyOnceWith(1)
+  })
+
+  test('a confirmed delete reaches the session port as a delete-cards command', async () => {
+    const session = vi.fn()
+    const confirmDelete = vi.fn().mockResolvedValue(true)
+    const presenter = createSessionPresenter(
+      fakeEngine(),
+      portsWith({ session, prompts: { confirmDelete } })
+    )
+
+    presenter.dispatch(DELETE_ACTIVE)
+    await flushPromises()
+
+    expect(session).toHaveBeenCalledExactlyOnceWith({ type: 'delete-cards', card_ids: [1] })
+  })
+
+  test('a dismissed delete prompt sends nothing', async () => {
+    const session = vi.fn()
+    const presenter = createSessionPresenter(fakeEngine(), portsWith({ session }))
+
+    presenter.dispatch(DELETE_ACTIVE)
+    await flushPromises()
+
+    expect(session).not.toHaveBeenCalled()
+  })
+
+  test('a delete confirmed after dispose sends nothing', async () => {
+    const session = vi.fn()
+    const answer = deferred()
+    const confirmDelete = vi.fn(() => answer.promise)
+    const presenter = createSessionPresenter(
+      fakeEngine(),
+      portsWith({ session, prompts: { confirmDelete } })
+    )
+    presenter.dispatch(DELETE_ACTIVE)
+
+    presenter.dispose()
+    answer.resolve(true)
+    await flushPromises()
+
+    expect(session).not.toHaveBeenCalled()
   })
 
   test('dispose stops following the engine and ignores later input', () => {

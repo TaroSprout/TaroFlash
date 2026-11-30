@@ -77,11 +77,9 @@ const {
   mockStopEdit,
   mockFlip,
   mockOnMove,
-  mockOnDelete,
   mockOpenSettings,
   mockResetToDefaults,
   mockToggleSelecting,
-  mockOnDeleteSummarySelected,
   mockOnMoveSummarySelected,
   mockExit,
   controllerMock,
@@ -114,11 +112,9 @@ const {
   const mockStopEdit = vi.fn()
   const mockFlip = vi.fn()
   const mockOnMove = vi.fn()
-  const mockOnDelete = vi.fn()
   const mockOpenSettings = vi.fn()
   const mockResetToDefaults = vi.fn()
   const mockToggleSelecting = vi.fn()
-  const mockOnDeleteSummarySelected = vi.fn()
   const mockOnMoveSummarySelected = vi.fn()
   const captured_options = { current: null }
   const mockExit = vi.fn(() => captured_options.current.onClosed())
@@ -167,9 +163,8 @@ const {
       },
       dispatch: mockDispatch,
       writes: {
-        active: { onMove: mockOnMove, onDelete: mockOnDelete },
+        active: { onMove: mockOnMove },
         summary: {
-          onDeleteSelected: mockOnDeleteSummarySelected,
           onMoveSelected: mockOnMoveSummarySelected
         }
       }
@@ -206,11 +201,9 @@ const {
     mockStopEdit,
     mockFlip,
     mockOnMove,
-    mockOnDelete,
     mockOpenSettings,
     mockResetToDefaults,
     mockToggleSelecting,
-    mockOnDeleteSummarySelected,
     mockOnMoveSummarySelected,
     controllerMock,
     mockExit,
@@ -417,11 +410,9 @@ describe('StudySession (index.vue)', () => {
       mockStopEdit,
       mockFlip,
       mockOnMove,
-      mockOnDelete,
       mockOpenSettings,
       mockResetToDefaults,
       mockToggleSelecting,
-      mockOnDeleteSummarySelected,
       mockOnMoveSummarySelected
     ]) {
       mock.mockClear()
@@ -546,7 +537,10 @@ describe('StudySession (index.vue)', () => {
 
     expect(mockStartEdit).toHaveBeenCalledOnce()
     expect(mockOnMove).toHaveBeenCalledOnce()
-    expect(mockOnDelete).toHaveBeenCalledOnce()
+    expect(controllerMock.context.dispatch).toHaveBeenCalledWith({
+      type: 'intent',
+      intent: { kind: 'delete-cards', target: { kind: 'active' } }
+    })
     expect(mockOpenSettings).toHaveBeenCalledOnce()
   })
 

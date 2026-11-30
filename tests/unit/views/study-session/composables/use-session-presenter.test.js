@@ -1,14 +1,20 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
+import { flushPromises } from '@vue/test-utils'
 import { withSetup } from '@tests/helpers/mount-composable'
 import { useSessionPresenter } from '@/views/study-session/composables/use-session-presenter'
 
-const { mockEmitSfx, engineFactory } = vi.hoisted(() => ({
+const { mockEmitSfx, engineFactory, mockConfirmDelete } = vi.hoisted(() => ({
   mockEmitSfx: vi.fn(),
-  engineFactory: { current: null }
+  engineFactory: { current: null },
+  mockConfirmDelete: vi.fn()
 }))
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: vi.fn() }))
+
+vi.mock('@/composables/card-prompts', () => ({
+  useCardPrompts: () => ({ confirmDelete: mockConfirmDelete })
+}))
 
 vi.mock('@/views/study-session/session-engine', () => ({
   createStudySession: (input, ports) => engineFactory.current(input, ports)
@@ -77,6 +83,7 @@ afterEach(() => {
   unmount?.()
   unmount = null
   mockEmitSfx.mockClear()
+  mockConfirmDelete.mockReset()
 })
 
 describe('engine', () => {
@@ -152,6 +159,32 @@ describe('active card handle', () => {
     presenter.handles.unregisterActiveCard(handle)
 
     expect(presenter.handles.activeCardEl()).toBeUndefined()
+  })
+})
+
+describe('prompts', () => {
+  const DELETE_ACTIVE = {
+    type: 'intent',
+    intent: { kind: 'delete-cards', target: { kind: 'active' } }
+  }
+
+  test('a delete asks the card confirm prompt with the card count', () => {
+    mockConfirmDelete.mockResolvedValueOnce(false)
+    const { presenter } = makePresenter()
+
+    presenter.dispatch(DELETE_ACTIVE)
+
+    expect(mockConfirmDelete).toHaveBeenCalledExactlyOnceWith(1)
+  })
+
+  test('a confirmed delete reaches the engine as a delete-cards command', async () => {
+    mockConfirmDelete.mockResolvedValueOnce(true)
+    const { presenter, engine } = makePresenter()
+
+    presenter.dispatch(DELETE_ACTIVE)
+    await flushPromises()
+
+    expect(engine.dispatch).toHaveBeenCalledWith({ type: 'delete-cards', card_ids: [1] })
   })
 })
 

@@ -453,10 +453,10 @@ describe('card write intents', () => {
     expect(effects).toEqual([])
   })
 
-  test('a delete reaches the engine as one delete-cards command', () => {
+  test('a confirmed delete reaches the engine as one delete-cards command', () => {
     const state = stateAt(SUMMARY, category('new'))
 
-    const { effects } = intend(state, { kind: 'delete-cards', card_ids: [1, 2] })
+    const { effects } = present(state, { type: 'delete-confirmed', card_ids: [1, 2] })
 
     expect(effects).toEqual([
       { kind: 'command', command: { type: 'delete-cards', card_ids: [1, 2] } }

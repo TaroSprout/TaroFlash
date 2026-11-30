@@ -10,12 +10,14 @@ import type { Grade } from 'ts-fsrs'
 import type { SessionCommand, StudySessionEngine } from './session-engine'
 import type { StudyEffect, StudySession } from './study-session'
 import type { SessionPorts } from './session-ports'
+import type { SessionPrompts } from './session-prompts'
 import type { SfxRole } from '@/sfx/roles'
 
 export type PresenterPorts = {
   session: (command: SessionCommand) => void
   fling: (grade: Grade) => void
   sfx: (id: SfxRole) => void
+  prompts: SessionPrompts
   rewarding: () => boolean
   clock: Pick<SessionPorts['clock'], 'now'>
 }
@@ -82,8 +84,15 @@ export function createSessionPresenter(
   function runEffect(effect: PresentEffect) {
     if (effect.kind === 'command') return ports.session(effect.command)
     if (effect.kind === 'fling') return ports.fling(effect.grade)
+    if (effect.kind === 'confirm-delete') return confirmDelete(effect.card_ids)
 
     ports.sfx(effect.id)
+  }
+
+  function confirmDelete(card_ids: number[]) {
+    void ports.prompts.confirmDelete(card_ids.length).then((confirmed) => {
+      if (confirmed) dispatch({ type: 'delete-confirmed', card_ids })
+    })
   }
 
   function dispose() {

@@ -6,19 +6,8 @@ import type { StudyCard } from '../session-progress'
 export type SessionCardWrites = ReturnType<typeof useSessionCardWrites>
 
 export function useSessionCardWrites(intend: (intent: SessionIntent) => void) {
-  const { confirmDelete, openMoveModal } = useCardPrompts()
+  const { openMoveModal } = useCardPrompts()
   const mutations = useCardMutations(() => undefined)
-
-  async function remove(cards: StudyCard[]): Promise<StudyCard[]> {
-    if (cards.length === 0) return []
-    if (!(await confirmDelete(cards.length))) return []
-
-    const card_ids = idsOf(cards)
-
-    intend({ kind: 'delete-cards', card_ids })
-
-    return cards
-  }
 
   async function move(cards: StudyCard[]): Promise<StudyCard[]> {
     if (cards.length === 0) return []
@@ -43,7 +32,7 @@ export function useSessionCardWrites(intend: (intent: SessionIntent) => void) {
     return departed
   }
 
-  return { remove, move }
+  return { move }
 }
 
 function idsOf(cards: StudyCard[]): number[] {
