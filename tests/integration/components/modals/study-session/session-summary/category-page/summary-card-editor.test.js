@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import SummaryCardEditor from '@/views/study-session/session-summary/category-page/summary-card-editor.vue'
+import { testidEl } from '@tests/helpers/testid-el'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -51,7 +52,7 @@ function mountEditor(props = {}) {
 }
 
 function sideOf(wrapper) {
-  return wrapper.find('[data-testid="study-card-edit-stub"]').attributes('data-side')
+  return testidEl(wrapper, 'study-card-edit-stub').attributes('data-side')
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────

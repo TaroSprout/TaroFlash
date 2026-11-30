@@ -7,6 +7,7 @@ import {
   selectionStep
 } from '@/views/study-session/session-category'
 import { presentFrom } from '@/views/study-session/session-presenter'
+import { liveSession, studyEntry } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
@@ -14,38 +15,12 @@ const BROWSING = { kind: 'browsing' }
 const selecting = (selected) => ({ kind: 'selecting', selected })
 const categoryView = (mode, category = 'correct') => ({ kind: 'category', category, mode })
 
-function entry(card_id, overrides = {}) {
-  const result = {
-    card_id,
-    deck_id: 1,
-    is_new: false,
-    passed: true,
-    lapses: 0,
-    before_interval: 1,
-    after_interval: 2,
-    ...overrides
-  }
-
-  return { card_id, result, review: {}, prior: {}, save: 'saved' }
+const SUMMARY = {
+  phase: 'summary',
+  entries: [studyEntry(1), studyEntry(2), studyEntry(3, { is_new: true })]
 }
 
-function summarySession(queue = [1, 2, 3]) {
-  const cards = new Map(queue.map((id) => [id, { id, deck_id: 1 }]))
-  const entries = [entry(1), entry(2), entry(3, { is_new: true })]
-  const record = {
-    session_id: 's1',
-    deck_ids: [1],
-    queue,
-    phase: 'summary',
-    entries,
-    answers: [],
-    sides: {}
-  }
-
-  return { status: 'live', record, cards, decks: [] }
-}
-
-const SESSION = summarySession()
+const SESSION = liveSession({ ...SUMMARY, queue: [1, 2, 3] })
 
 function stepOn(view, intent) {
   const state = { ...presentFrom(SESSION, NOW), position: { phase: 'summary', view } }
@@ -61,7 +36,9 @@ describe('categoryCardsOf', () => {
   })
 
   test('drops cards no longer in the session', () => {
-    const ids = categoryCardsOf(summarySession([1, 3]), 'correct').map((card) => card.id)
+    const ids = categoryCardsOf(liveSession({ ...SUMMARY, queue: [1, 3] }), 'correct').map(
+      (card) => card.id
+    )
 
     expect(ids).toEqual([1, 3])
   })

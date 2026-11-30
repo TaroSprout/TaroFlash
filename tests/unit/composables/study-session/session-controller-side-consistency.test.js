@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { createApp, h, nextTick, ref } from 'vue'
 import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
+import { settleMicrotasks } from '@tests/helpers/settle'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 
 vi.mock('@/composables/card-prompts', () => ({
@@ -92,15 +93,11 @@ function makeCard(overrides = {}) {
   return { id: 1, deck_id: 1, front_text: 'Q', back_text: 'A', review: null, ...overrides }
 }
 
-async function settle() {
-  for (let tick = 0; tick < 10; tick++) await Promise.resolve()
-}
-
 async function bootSession(cards) {
   const decks = sessionDecks.value
 
   bootstrap.resolve({ status: 'success', data: { decks, cards } })
-  await settle()
+  await settleMicrotasks(10)
 }
 
 function seedSession(cards) {

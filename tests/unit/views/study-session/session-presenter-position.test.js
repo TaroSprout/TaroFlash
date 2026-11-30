@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { positionOn } from '@/views/study-session/session-position'
 import { present, presentFrom } from '@/views/study-session/session-presenter'
 import { viewOf } from '@/views/study-session/presenter-view'
+import { liveSession, studyEntry } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
@@ -15,29 +16,10 @@ const study = (stage, overlay = null) => ({ phase: 'study', stage, overlay })
 const summary = (view) => ({ phase: 'summary', view })
 const category = (name, mode = BROWSING) => summary({ kind: 'category', category: name, mode })
 
-function result(card_id, overrides = {}) {
-  return {
-    card_id,
-    deck_id: 1,
-    is_new: true,
-    passed: true,
-    lapses: 0,
-    before_interval: 0,
-    after_interval: 1,
-    ...overrides
-  }
-}
+const FIRST_SEEN = { is_new: true, before_interval: 0, after_interval: 1 }
 
-function entry(card_id, overrides = {}) {
-  return { card_id, result: result(card_id, overrides), review: {}, prior: {}, save: 'saved' }
-}
-
-function live(phase, { queue = [1, 2], entries = [] } = {}) {
-  const cards = new Map(queue.map((id) => [id, { id, deck_id: 1 }]))
-  const record = { session_id: 's1', deck_ids: [1], queue, phase, entries, answers: [], sides: {} }
-
-  return { status: 'live', record, cards, decks: [] }
-}
+const entry = (card_id, overrides = {}) => studyEntry(card_id, { ...FIRST_SEEN, ...overrides })
+const live = (phase, options = {}) => liveSession({ phase, ...options })
 
 const LOADING = { status: 'loading', deck_ids: [1], attempt: 1, decks: [] }
 const COVER = live('cover')

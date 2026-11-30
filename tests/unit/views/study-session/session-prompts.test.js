@@ -1,49 +1,24 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { answerStep, promptStep } from '@/views/study-session/session-prompts'
 import { presentFrom } from '@/views/study-session/session-presenter'
+import {
+  categoryPosition as category,
+  liveSession,
+  studyEntry
+} from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
+const QUEUE = [1, 2, 3]
+const SERVED = QUEUE.map((card_id) => studyEntry(card_id))
+
 const selecting = (selected) => ({ kind: 'selecting', selected })
-const category = (mode = { kind: 'browsing' }) => ({
-  phase: 'summary',
-  view: { kind: 'category', category: 'correct', mode }
-})
 
-function entry(card_id) {
-  const result = {
-    card_id,
-    deck_id: 1,
-    is_new: false,
-    passed: true,
-    lapses: 0,
-    before_interval: 1,
-    after_interval: 2
-  }
-
-  return { card_id, result, review: {}, prior: {}, save: 'saved' }
-}
-
-function live(phase, entries = [], deckOf = () => 1) {
-  const cards = new Map([1, 2, 3].map((id) => [id, { id, deck_id: deckOf(id) }]))
-  const record = {
-    session_id: 's1',
-    deck_ids: [1],
-    queue: [1, 2, 3],
-    phase,
-    entries,
-    answers: [],
-    sides: {}
-  }
-
-  return { status: 'live', record, cards, decks: [] }
-}
-
-const STUDYING = live('studying')
-const SUMMARY = live('summary', [entry(1), entry(2), entry(3)])
+const STUDYING = liveSession({ queue: QUEUE })
+const SUMMARY = liveSession({ phase: 'summary', queue: QUEUE, entries: SERVED })
 
 function mixedDecks() {
-  return live('summary', [entry(1), entry(2), entry(3)], (id) => id)
+  return liveSession({ phase: 'summary', queue: QUEUE, entries: SERVED, deckOf: (id) => id })
 }
 
 function stateAt(session, position) {

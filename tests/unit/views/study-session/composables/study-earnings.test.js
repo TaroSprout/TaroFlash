@@ -1,18 +1,16 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
-import { onMounted, onScopeDispose, shallowRef } from 'vue'
+import { shallowRef } from 'vue'
 import { passClip } from '@shared/rewards'
-import { useSessionPorts } from '@/views/study-session/composables/use-session-ports'
 import { useStudyRewards } from '@/views/study-session/composables/use-study-rewards'
-import { createStudySession } from '@/views/study-session/session-engine'
-import { createSessionPresenter } from '@/views/study-session/presenter-shell'
 import { presentFrom } from '@/views/study-session/session-presenter'
 import { UNOPENED } from '@/views/study-session/session-boot'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { viewOf } from '@/views/study-session/presenter-view'
 import { recordOf } from '@/views/study-session/session-progress'
-import { mountComposable } from '@tests/helpers/mount-composable'
+import { mountSession } from '@tests/helpers/session-harness'
+import { settleMicrotasks } from '@tests/helpers/settle'
 
 const { saveMock, rewardStore } = await vi.hoisted(async () => {
   const { reactive } = await import('vue')
@@ -59,8 +57,17 @@ const CARDS = Array.from({ length: S1_FIRST_THRESHOLD + 1 }, (_, index) => ({
 
 const apps = []
 
-async function settle() {
-  for (let tick = 0; tick < 4; tick++) await Promise.resolve()
+function storedPorts(stored) {
+  return (real) => ({
+    ...real,
+    api: {
+      ...real.api,
+      fetchBootstrap: () => Promise.resolve({ decks: [], cards: CARDS }),
+      fetchCards: () => Promise.resolve(CARDS)
+    },
+    storage: { ...real.storage, read: () => stored },
+    random: { ...real.random, uuid: () => 's1' }
+  })
 }
 
 function makeSession() {
@@ -69,45 +76,16 @@ function makeSession() {
   let dispatch
 
   async function open(stored) {
-    const app = mountComposable(() => {
-      const real = useSessionPorts({
-        deck_ids: [1],
-        ordering: () => 'sequential',
-        award: rewards.award,
-        exit: vi.fn()
-      })
-      const ports = {
-        ...real,
-        api: {
-          ...real.api,
-          fetchBootstrap: () => Promise.resolve({ decks: [], cards: CARDS }),
-          fetchCards: () => Promise.resolve(CARDS)
-        },
-        storage: { ...real.storage, read: () => stored },
-        random: { ...real.random, uuid: () => 's1' }
-      }
-
-      const engine = createStudySession({ deck_ids: [1] }, ports)
-      const presenter = createSessionPresenter(engine, {
-        session: engine.dispatch,
-        fling: vi.fn(),
-        sfx: vi.fn(),
-        rewarding: rewards.isRewarding,
-        clock: ports.clock
-      })
-      presented.value = presenter.getState()
-      dispatch = engine.dispatch
-
-      const unsubscribe = presenter.subscribe((next) => (presented.value = next))
-      onMounted(() => presenter.dispatch({ type: 'intent', intent: { kind: 'open' } }))
-      onScopeDispose(() => {
-        unsubscribe()
-        presenter.dispose()
-        engine.dispose()
-      })
+    const mounted = mountSession({
+      deck_ids: [1],
+      presented,
+      award: rewards.award,
+      rewarding: rewards.isRewarding,
+      adapt: storedPorts(stored)
     })
-    apps.push(app)
-    await settle()
+    apps.push(mounted.app)
+    dispatch = mounted.dispatch
+    await settleMicrotasks()
   }
 
   function send(command) {

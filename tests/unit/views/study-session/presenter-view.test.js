@@ -8,6 +8,7 @@ import { indexDecks } from '@/views/study-session/deck-index'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { createSessionPresenter } from '@/views/study-session/presenter-shell'
 import { activeCardOf } from '@/views/study-session/session-progress'
+import { liveSession, studyEntry, studyResult } from '@tests/fixtures/study-session'
 
 const ACTIVATED = new Date('2026-03-01T12:00:00Z')
 
@@ -17,23 +18,13 @@ const DECKS = [{ id: 1, title: 'Deck', starting_side: 'front' }]
 
 const FIXED_SCHEDULER = new FSRS(generatorParameters({ enable_fuzz: false }))
 
-function entry(card_id) {
-  return { card_id, result: { card_id, passed: true }, review: {}, prior: {}, save: 'saved' }
-}
-
 function live({ queue = [1, 2], served = [] } = {}) {
+  const entries = served.map((card_id) => studyEntry(card_id))
+  const answers = served.map((card_id) => ({ card_id, passed: true }))
+  const session = liveSession({ queue, entries, answers, decks: DECKS })
   const cards = new Map(queue.map((id) => [id, { id, deck_id: 1, review: null }]))
-  const record = {
-    session_id: 's1',
-    deck_ids: [1],
-    queue,
-    phase: 'studying',
-    entries: served.map(entry),
-    answers: served.map((card_id) => ({ card_id, passed: true })),
-    sides: {}
-  }
 
-  return { status: 'live', record, cards, decks: DECKS }
+  return { ...session, cards }
 }
 
 function changed(state, session, at) {
@@ -129,7 +120,7 @@ describe('session reads', () => {
 
     expect(view.active_card).toBe(view.cards[1])
     expect(view.current_index).toBe(1)
-    expect(view.results).toEqual([{ card_id: 1, passed: true }])
+    expect(view.results).toEqual([studyResult(1)])
   })
 
   test('saving reads the live session flag', () => {
@@ -145,7 +136,7 @@ describe('session reads', () => {
       { card_id: 2, passed: true, is_new: false, lapses: 0 },
       { card_id: 3, passed: false, is_new: false, lapses: 0 }
     ]
-    const entries = results.map((result) => ({ ...entry(result.card_id), result }))
+    const entries = results.map((result) => ({ ...studyEntry(result.card_id), result }))
 
     const record = { ...session.record, entries, answers: [] }
 
@@ -181,9 +172,7 @@ function reviewedOnce(prior) {
 }
 
 function failedEntry(card_id, prior, review) {
-  const result = { card_id, deck_id: 1, passed: true, rating: Rating.Good }
-
-  return { card_id, result, review, prior, save: 'failed' }
+  return { ...studyEntry(card_id, { rating: Rating.Good }), review, prior, save: 'failed' }
 }
 
 function enginePorts(cards, { save, stored, random = 0.25 } = {}) {

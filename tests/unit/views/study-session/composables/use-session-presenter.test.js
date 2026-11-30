@@ -3,6 +3,7 @@ import { Rating } from 'ts-fsrs'
 import { flushPromises } from '@vue/test-utils'
 import { withSetup } from '@tests/helpers/mount-composable'
 import { useSessionPresenter } from '@/views/study-session/composables/use-session-presenter'
+import { liveSession, studyEntry } from '@tests/fixtures/study-session'
 
 const { mockEmitSfx, engineFactory, mockConfirmDelete, mockOpenMoveModal, mockMoveCards } =
   vi.hoisted(() => ({
@@ -27,30 +28,9 @@ vi.mock('@/views/study-session/session-engine', () => ({
   createStudySession: (input, ports) => engineFactory.current(input, ports)
 }))
 
-function served(card_id) {
-  return { card_id, result: { card_id, passed: true }, review: {}, prior: {}, save: 'saved' }
-}
-
-function live(entries = []) {
-  const record = {
-    session_id: 's1',
-    deck_ids: [1],
-    queue: [1, 2],
-    phase: 'studying',
-    entries,
-    answers: []
-  }
-  const cards = new Map([
-    [1, { id: 1, deck_id: 1 }],
-    [2, { id: 2, deck_id: 1 }]
-  ])
-
-  return { status: 'live', record: { ...record, sides: {} }, cards, decks: [] }
-}
-
 function fakeEngine() {
   const listeners = new Set()
-  let state = live()
+  let state = liveSession()
 
   const engine = {
     getState: () => state,
@@ -64,7 +44,7 @@ function fakeEngine() {
       for (const listener of listeners) listener(next, [])
     },
     dispatch: vi.fn((command) => {
-      if (command.type === 'grade') engine.emit(live([served(1)]))
+      if (command.type === 'grade') engine.emit(liveSession({ entries: [studyEntry(1)] }))
     }),
     dispose: vi.fn()
   }

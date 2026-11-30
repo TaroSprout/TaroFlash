@@ -1,17 +1,15 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
-import { computed, onMounted, onScopeDispose, shallowRef } from 'vue'
+import { computed, shallowRef } from 'vue'
 import { Rating } from 'ts-fsrs'
-import { useSessionPorts } from '@/views/study-session/composables/use-session-ports'
-import { createStudySession } from '@/views/study-session/session-engine'
-import { createSessionPresenter } from '@/views/study-session/presenter-shell'
 import { presentFrom } from '@/views/study-session/session-presenter'
 import { UNOPENED } from '@/views/study-session/session-boot'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { viewOf } from '@/views/study-session/presenter-view'
 import { isEnding, lifecycleOf, nextId, recordOf } from '@/views/study-session/session-progress'
 import { card } from '../../../fixtures/card'
-import { mountComposable } from '@tests/helpers/mount-composable'
+import { mountSession } from '@tests/helpers/session-harness'
+import { settleMicrotasks } from '@tests/helpers/settle'
 
 const { saveMock } = vi.hoisted(() => ({
   saveMock: vi.fn().mockResolvedValue('saved')
@@ -54,10 +52,6 @@ const SNAPSHOT = { version: 2, ...IDENTITY, sides: {}, closed: false }
 
 const apps = []
 
-async function settle() {
-  for (let tick = 0; tick < 4; tick++) await Promise.resolve()
-}
-
 function readsOf(presented) {
   const session = computed(() => presented.value.session)
   const view = computed(() => viewOf(presented.value))
@@ -91,66 +85,48 @@ function makeSession({ draft = (cards) => cards } = {}) {
   const store = readsOf(presented)
   let dispatch
 
-  function connect({ bootstrap, cards = [], stored }) {
-    const app = mountComposable(() => {
-      const real = useSessionPorts({
-        deck_ids: IDENTITY.deck_ids,
-        ordering: () => 'sequential',
-        award,
-        exit: vi.fn()
-      })
-      const ports = {
-        ...real,
-        api: { ...real.api, fetchBootstrap: bootstrap, fetchCards: () => Promise.resolve(cards) },
-        storage: {
-          ...real.storage,
-          read: () => stored,
-          write: (snapshot) => {
-            persist(snapshot)
-            real.storage.write(snapshot)
-          }
+  function adaptPorts({ bootstrap, cards = [], stored }) {
+    return (real) => ({
+      ...real,
+      api: { ...real.api, fetchBootstrap: bootstrap, fetchCards: () => Promise.resolve(cards) },
+      storage: {
+        ...real.storage,
+        read: () => stored,
+        write: (snapshot) => {
+          persist(snapshot)
+          real.storage.write(snapshot)
         }
       }
-
-      const engine = createStudySession({ deck_ids: IDENTITY.deck_ids }, ports)
-      const presenter = createSessionPresenter(engine, {
-        session: engine.dispatch,
-        fling: vi.fn(),
-        sfx: vi.fn(),
-        rewarding: () => true,
-        clock: ports.clock
-      })
-      presented.value = presenter.getState()
-      dispatch = engine.dispatch
-
-      const unsubscribe = presenter.subscribe((next) => (presented.value = next))
-      onMounted(() => presenter.dispatch({ type: 'intent', intent: { kind: 'open' } }))
-      onScopeDispose(() => {
-        unsubscribe()
-        presenter.dispose()
-        engine.dispose()
-      })
     })
-    apps.push(app)
+  }
 
-    return app
+  function connect(sources) {
+    const mounted = mountSession({
+      deck_ids: IDENTITY.deck_ids,
+      presented,
+      award,
+      rewarding: () => true,
+      adapt: adaptPorts(sources)
+    })
+    apps.push(mounted.app)
+    dispatch = mounted.dispatch
   }
 
   async function seed(cards) {
     const drafted = draft(cards)
     connect({ bootstrap: () => Promise.resolve({ decks: [], cards: drafted }) })
-    await settle()
+    await settleMicrotasks()
   }
 
   async function restore(cards, persisted) {
     const stored = { ...SNAPSHOT, ...persisted }
     connect({ bootstrap: () => Promise.resolve({ decks: [], cards: [] }), cards, stored })
-    await settle()
+    await settleMicrotasks()
   }
 
   async function failLoad() {
     connect({ bootstrap: () => Promise.reject(new Error('offline')) })
-    await settle()
+    await settleMicrotasks()
   }
 
   function send(command) {

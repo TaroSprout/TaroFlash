@@ -2,32 +2,13 @@ import { describe, test, expect, vi } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { flushPromises } from '@vue/test-utils'
 import { createSessionPresenter } from '@/views/study-session/presenter-shell'
+import { liveSession, studyEntry } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
-function live(phase) {
-  const record = { session_id: 's1', deck_ids: [1], queue: [1], phase, entries: [], sides: {} }
+const live = (phase) => liveSession({ phase, queue: [1] })
 
-  return { status: 'live', record, cards: new Map([[1, { id: 1, deck_id: 1 }]]), decks: [] }
-}
-
-function twoCards(served = []) {
-  const entries = served.map((card_id) => ({ card_id, result: {}, save: 'saved' }))
-  const record = {
-    session_id: 's1',
-    deck_ids: [1],
-    queue: [1, 2],
-    phase: 'studying',
-    entries,
-    sides: {}
-  }
-  const cards = new Map([
-    [1, { id: 1, deck_id: 1 }],
-    [2, { id: 2, deck_id: 1 }]
-  ])
-
-  return { status: 'live', record, cards, decks: [] }
-}
+const twoCards = (served = []) => liveSession({ entries: served.map((id) => studyEntry(id)) })
 
 function fakeEngine(initial = live('studying')) {
   const listeners = new Set()
