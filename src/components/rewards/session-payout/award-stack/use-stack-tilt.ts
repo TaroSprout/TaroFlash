@@ -1,7 +1,5 @@
 import type { ComputedRef, ShallowRef } from 'vue'
-import { localPoint } from '@/layout-context'
-import { useMotionStore } from '@/stores/motion'
-import { tiltAward, untiltAward } from '@/utils/animations/payout-awards'
+import { useCardTilt } from '@/composables/rewards'
 import type { StackOrder } from './use-stack-order'
 
 type StackTiltOptions = {
@@ -12,36 +10,19 @@ type StackTiltOptions = {
 }
 
 export function useStackTilt({ order, front_key, cards, tilts }: StackTiltOptions) {
-  const motion = useMotionStore()
-
-  let tilted: HTMLElement | undefined
+  const tilt = useCardTilt()
 
   function point(key: string, event: PointerEvent) {
-    if (motion.quiet || key !== front_key.value) return
+    if (key !== front_key.value) return
 
     const index = order.domIndexOf(key)
     const card = cards.value?.[index]
-    const tilt = tilts.value?.[index]
+    const target = tilts.value?.[index]
 
-    if (!card || !tilt) return
+    if (!card || !target) return
 
-    if (tilted !== tilt) rest()
-
-    const { x, y } = localPoint(card, event)
-    tilted = tilt
-    tiltAward(tilt, x, y)
+    tilt.point(card, target, event)
   }
 
-  function lift(event: PointerEvent) {
-    if (event.pointerType === 'touch') rest()
-  }
-
-  function rest() {
-    if (!tilted) return
-
-    untiltAward(tilted)
-    tilted = undefined
-  }
-
-  return { point, lift, rest }
+  return { point, lift: tilt.lift, rest: tilt.rest }
 }
