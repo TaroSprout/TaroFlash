@@ -49,6 +49,10 @@ export function answerStep(session: StudySession, answer: PromptAnswer): readonl
   return cardsMovedStep(session, answer.card_ids, answer.deck_id)
 }
 
+export function isPromptAnswer(event: { type: string }): event is PromptAnswer {
+  return event.type === 'delete-confirmed' || event.type === 'cards-moved'
+}
+
 export function answerOf(prompts: SessionPrompts, prompt: PromptEffect) {
   if (prompt.kind === 'confirm-delete') return deleteAnswerOf(prompts, prompt.card_ids)
 

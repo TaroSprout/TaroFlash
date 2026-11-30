@@ -1,0 +1,141 @@
+import { describe, test, expect, vi } from 'vite-plus/test'
+import { Rating } from 'ts-fsrs'
+import { flushPromises } from '@vue/test-utils'
+import { createSessionRunner } from '@/views/study-session/session-runner'
+
+const CARD = { id: 1, deck_id: 1, front_text: 'front 1', review: null }
+
+const CONFIRM_DELETE = { kind: 'confirm-delete', card_ids: [1, 2] }
+
+const PICK_MOVE_TARGET = {
+  kind: 'pick-move-target',
+  cards: [CARD],
+  source_deck_ids: [1],
+  current_deck_id: 1
+}
+
+function portsWith(prompts = {}) {
+  return {
+    card: { fling: vi.fn() },
+    sfx: vi.fn(),
+    prompts: {
+      confirmDelete: vi.fn().mockResolvedValue(false),
+      pickMoveTarget: vi.fn().mockResolvedValue(undefined),
+      ...prompts
+    }
+  }
+}
+
+function makeRunner(prompts) {
+  const ports = portsWith(prompts)
+  const report = vi.fn()
+  const runner = createSessionRunner(ports, report)
+
+  return { ports, report, runner }
+}
+
+function deferred() {
+  let resolve
+  const promise = new Promise((settle) => (resolve = settle))
+
+  return { promise, resolve }
+}
+
+describe('createSessionRunner', () => {
+  test('flings the active card with the grade', () => {
+    const { ports, runner } = makeRunner()
+
+    runner.run([{ kind: 'fling', grade: Rating.Hard }])
+
+    expect(ports.card.fling).toHaveBeenCalledExactlyOnceWith(Rating.Hard)
+  })
+
+  test('plays a sound effect through the sfx port', () => {
+    const { ports, runner } = makeRunner()
+
+    runner.run([{ kind: 'sfx', id: 'nav.page-forward' }])
+
+    expect(ports.sfx).toHaveBeenCalledExactlyOnceWith('nav.page-forward')
+  })
+
+  test('a delete prompt asks to confirm with the card count', () => {
+    const { ports, runner } = makeRunner()
+
+    runner.run([CONFIRM_DELETE])
+
+    expect(ports.prompts.confirmDelete).toHaveBeenCalledExactlyOnceWith(2)
+  })
+
+  test('a confirmed delete reports the confirmed cards', async () => {
+    const { report, runner } = makeRunner({ confirmDelete: vi.fn().mockResolvedValue(true) })
+
+    runner.run([CONFIRM_DELETE])
+    await flushPromises()
+
+    expect(report).toHaveBeenCalledExactlyOnceWith({ type: 'delete-confirmed', card_ids: [1, 2] })
+  })
+
+  test('a dismissed delete prompt reports nothing', async () => {
+    const { report, runner } = makeRunner()
+
+    runner.run([CONFIRM_DELETE])
+    await flushPromises()
+
+    expect(report).not.toHaveBeenCalled()
+  })
+
+  test('a move prompt asks for a target with the prompt', () => {
+    const { ports, runner } = makeRunner()
+
+    runner.run([PICK_MOVE_TARGET])
+
+    expect(ports.prompts.pickMoveTarget).toHaveBeenCalledExactlyOnceWith(PICK_MOVE_TARGET)
+  })
+
+  test('a picked move target reports the moved cards and their deck', async () => {
+    const pickMoveTarget = vi.fn().mockResolvedValue({ deck_id: 9 })
+    const { report, runner } = makeRunner({ pickMoveTarget })
+
+    runner.run([PICK_MOVE_TARGET])
+    await flushPromises()
+
+    expect(report).toHaveBeenCalledExactlyOnceWith({
+      type: 'cards-moved',
+      card_ids: [1],
+      deck_id: 9
+    })
+  })
+
+  test('a dismissed move prompt reports nothing', async () => {
+    const { report, runner } = makeRunner()
+
+    runner.run([PICK_MOVE_TARGET])
+    await flushPromises()
+
+    expect(report).not.toHaveBeenCalled()
+  })
+
+  test('a move answered after dispose reports nothing', async () => {
+    const answer = deferred()
+    const { report, runner } = makeRunner({ pickMoveTarget: vi.fn(() => answer.promise) })
+    runner.run([PICK_MOVE_TARGET])
+
+    runner.dispose()
+    answer.resolve({ deck_id: 9 })
+    await flushPromises()
+
+    expect(report).not.toHaveBeenCalled()
+  })
+
+  test('a delete confirmed after dispose reports nothing', async () => {
+    const answer = deferred()
+    const { report, runner } = makeRunner({ confirmDelete: vi.fn(() => answer.promise) })
+    runner.run([CONFIRM_DELETE])
+
+    runner.dispose()
+    answer.resolve(true)
+    await flushPromises()
+
+    expect(report).not.toHaveBeenCalled()
+  })
+})

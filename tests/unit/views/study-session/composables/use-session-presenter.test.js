@@ -81,7 +81,10 @@ describe('engine', () => {
   test('is created for the deck ids with the session ports', () => {
     const { created } = makePresenter()
 
-    expect(created).toHaveBeenCalledExactlyOnceWith({ deck_ids: [1] }, PORTS)
+    expect(created).toHaveBeenCalledExactlyOnceWith(
+      { deck_ids: [1] },
+      expect.objectContaining(PORTS)
+    )
   })
 
   test('opens once the presenter mounts', () => {

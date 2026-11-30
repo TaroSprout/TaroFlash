@@ -1,30 +1,53 @@
 import { isAwardEffect } from './session-rewards'
 import { draftQueue, indexDecks } from './deck-index'
+import { answerOf, type PromptAnswer, type PromptEffect } from './session-prompts'
+import type { FlingEffect, SfxEffect } from './presenter-effects'
 import type { SessionEvent, StudyEffect } from './session-types'
 import type { SaveReviewVars } from '@/api/reviews'
-import type { SessionBootstrap, SessionPorts } from './session-ports'
+import type { SessionBootstrap, SessionPorts, StudyPorts } from './session-ports'
+
+type InteractionEffect = FlingEffect | SfxEffect | PromptEffect
+
+export type RunnerEffect = StudyEffect | InteractionEffect
+
+export type RunnerReport = SessionEvent | PromptAnswer
 
 export type SessionRunner = {
-  run: (effects: readonly StudyEffect[]) => void
+  run: (effects: readonly RunnerEffect[]) => void
   dispose: () => void
 }
+
+const INTERACTION_KINDS: ReadonlySet<RunnerEffect['kind']> = new Set([
+  'fling',
+  'sfx',
+  'confirm-delete',
+  'pick-move-target'
+])
 
 type EffectOf<K extends StudyEffect['kind']> = Extract<StudyEffect, { kind: K }>
 
 export function createSessionRunner(
-  ports: SessionPorts,
-  report: (event: SessionEvent) => void
+  ports: StudyPorts,
+  onReport: (event: RunnerReport) => void
 ): SessionRunner {
   const cancels = new Set<() => void>()
   const loads = createSessionLoader(ports, report)
   const writes = createCardWriter(ports, report)
+  const interactions = createInteractions(ports, report)
+  const save = reviewSaverOf(ports, report)
+  let disposed = false
 
-  function run(effects: readonly StudyEffect[]) {
+  function report(event: RunnerReport) {
+    if (!disposed) onReport(event)
+  }
+
+  function run(effects: readonly RunnerEffect[]) {
     for (const effect of effects) runEffect(effect)
   }
 
-  function runEffect(effect: StudyEffect) {
+  function runEffect(effect: RunnerEffect) {
     if (isAwardEffect(effect)) return ports.rewards.award(effect)
+    if (isInteractionEffect(effect)) return interactions.run(effect)
     if (effect.kind === 'fetch-bootstrap') return loads.fetchBootstrap(effect)
     if (effect.kind === 'fetch-cards') return loads.fetchCards(effect)
     if (effect.kind === 'save') return save(effect.vars)
@@ -44,14 +67,6 @@ export function createSessionRunner(
     report({ type: 'retried' })
   }
 
-  function save(vars: SaveReviewVars) {
-    ports.api.saveReview(vars).then((outcome) => {
-      const roll = outcome === 'failed' ? ports.random.next() : 0
-
-      report({ type: 'save-settled', card_id: vars.card_id, outcome, roll })
-    })
-  }
-
   function hold(ms: number) {
     const cancel = ports.clock.after(ms, () => {
       cancels.delete(cancel)
@@ -69,11 +84,43 @@ export function createSessionRunner(
   }
 
   function dispose() {
+    disposed = true
     for (const cancel of cancels) cancel()
     cancels.clear()
   }
 
   return { run, dispose }
+}
+
+function isInteractionEffect(effect: RunnerEffect): effect is InteractionEffect {
+  return INTERACTION_KINDS.has(effect.kind)
+}
+
+function createInteractions(ports: StudyPorts, report: (answer: PromptAnswer) => void) {
+  function run(effect: InteractionEffect) {
+    if (effect.kind === 'fling') return ports.card.fling(effect.grade)
+    if (effect.kind === 'sfx') return ports.sfx(effect.id)
+
+    ask(effect)
+  }
+
+  function ask(prompt: PromptEffect) {
+    void answerOf(ports.prompts, prompt).then((answer) => {
+      if (answer) report(answer)
+    })
+  }
+
+  return { run }
+}
+
+function reviewSaverOf(ports: SessionPorts, report: (event: SessionEvent) => void) {
+  return function save(vars: SaveReviewVars) {
+    ports.api.saveReview(vars).then((outcome) => {
+      const roll = outcome === 'failed' ? ports.random.next() : 0
+
+      report({ type: 'save-settled', card_id: vars.card_id, outcome, roll })
+    })
+  }
 }
 
 function createSessionLoader(ports: SessionPorts, report: (event: SessionEvent) => void) {

@@ -576,7 +576,10 @@ describe('session-controller', () => {
   test('connects the engine to the deck_ids option through the session ports', () => {
     makeController({ deck_ids: [10, 20] })
 
-    expect(capturedConnect.current).toEqual({ deck_ids: [10, 20], ports: mockPorts })
+    expect(capturedConnect.current).toEqual({
+      deck_ids: [10, 20],
+      ports: expect.objectContaining(mockPorts)
+    })
     expect(capturedPortsDeps.current.deck_ids).toEqual([10, 20])
   })
 

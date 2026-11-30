@@ -34,7 +34,7 @@ const BACK = { type: 'intent', intent: { kind: 'back' } }
 function portsWith(overrides = {}) {
   return {
     session: vi.fn(),
-    fling: vi.fn(),
+    card: { fling: vi.fn() },
     sfx: vi.fn(),
     clock: { now: () => NOW },
     prompts: {
@@ -59,13 +59,6 @@ function movePorts(pickMoveTarget, overrides = {}) {
   const prompts = { confirmDelete: vi.fn(), pickMoveTarget }
 
   return portsWith({ prompts, ...overrides })
-}
-
-function deferred() {
-  let resolve
-  const promise = new Promise((settle) => (resolve = settle))
-
-  return { promise, resolve }
 }
 
 describe('createSessionPresenter', () => {
@@ -161,7 +154,7 @@ describe('createSessionPresenter', () => {
 
     presenter.dispatch({ type: 'intent', intent: { kind: 'grade', grade: Rating.Hard } })
 
-    expect(ports.fling).toHaveBeenCalledExactlyOnceWith(Rating.Hard)
+    expect(ports.card.fling).toHaveBeenCalledExactlyOnceWith(Rating.Hard)
   })
 
   test('a grade nests the engine report inside the landing, each step building on the last', () => {
@@ -191,15 +184,6 @@ describe('createSessionPresenter', () => {
     ])
   })
 
-  test('a delete prompt asks to confirm with the card count', () => {
-    const ports = portsWith()
-    const presenter = createSessionPresenter(fakeEngine(), ports)
-
-    presenter.dispatch(DELETE_ACTIVE)
-
-    expect(ports.prompts.confirmDelete).toHaveBeenCalledExactlyOnceWith(1)
-  })
-
   test('a confirmed delete reaches the session port as a delete-cards command', async () => {
     const session = vi.fn()
     const confirmDelete = vi.fn().mockResolvedValue(true)
@@ -214,30 +198,6 @@ describe('createSessionPresenter', () => {
     expect(session).toHaveBeenCalledExactlyOnceWith({ type: 'delete-cards', card_ids: [1] })
   })
 
-  test('a dismissed delete prompt sends nothing', async () => {
-    const session = vi.fn()
-    const presenter = createSessionPresenter(fakeEngine(), portsWith({ session }))
-
-    presenter.dispatch(DELETE_ACTIVE)
-    await flushPromises()
-
-    expect(session).not.toHaveBeenCalled()
-  })
-
-  test('a move prompt asks for a target with the cards and their decks', () => {
-    const pickMoveTarget = vi.fn().mockResolvedValue(undefined)
-    const presenter = createSessionPresenter(fakeEngine(), movePorts(pickMoveTarget))
-
-    presenter.dispatch(MOVE_ACTIVE)
-
-    expect(pickMoveTarget).toHaveBeenCalledExactlyOnceWith({
-      kind: 'pick-move-target',
-      cards: [expect.objectContaining({ id: 1, deck_id: 1 })],
-      source_deck_ids: [1],
-      current_deck_id: 1
-    })
-  })
-
   test('a card moved to another deck leaves the session through the session port', async () => {
     const session = vi.fn()
     const pickMoveTarget = vi.fn().mockResolvedValue({ deck_id: 9 })
@@ -247,48 +207,6 @@ describe('createSessionPresenter', () => {
     await flushPromises()
 
     expect(session).toHaveBeenCalledExactlyOnceWith({ type: 'card-removed', card_id: 1 })
-  })
-
-  test('a dismissed move prompt sends nothing', async () => {
-    const session = vi.fn()
-    const pickMoveTarget = vi.fn().mockResolvedValue(undefined)
-    const presenter = createSessionPresenter(fakeEngine(), movePorts(pickMoveTarget, { session }))
-
-    presenter.dispatch(MOVE_ACTIVE)
-    await flushPromises()
-
-    expect(session).not.toHaveBeenCalled()
-  })
-
-  test('a move answered after dispose sends nothing', async () => {
-    const session = vi.fn()
-    const answer = deferred()
-    const pickMoveTarget = vi.fn(() => answer.promise)
-    const presenter = createSessionPresenter(fakeEngine(), movePorts(pickMoveTarget, { session }))
-    presenter.dispatch(MOVE_ACTIVE)
-
-    presenter.dispose()
-    answer.resolve({ deck_id: 9 })
-    await flushPromises()
-
-    expect(session).not.toHaveBeenCalled()
-  })
-
-  test('a delete confirmed after dispose sends nothing', async () => {
-    const session = vi.fn()
-    const answer = deferred()
-    const confirmDelete = vi.fn(() => answer.promise)
-    const presenter = createSessionPresenter(
-      fakeEngine(),
-      portsWith({ session, prompts: { confirmDelete } })
-    )
-    presenter.dispatch(DELETE_ACTIVE)
-
-    presenter.dispose()
-    answer.resolve(true)
-    await flushPromises()
-
-    expect(session).not.toHaveBeenCalled()
   })
 
   test('dispose stops following the engine and ignores later input', () => {

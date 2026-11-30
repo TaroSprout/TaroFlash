@@ -6,20 +6,13 @@ import {
   type PresentState
 } from './session-presenter'
 import type { SessionFact } from './session-facts'
-import type { Grade } from 'ts-fsrs'
 import type { SessionCommand, StudySessionEngine } from './session-engine'
 import type { StudySession } from './session-types'
-import type { SessionPorts } from './session-ports'
-import { answerOf, type PromptEffect, type SessionPrompts } from './session-prompts'
-import type { SfxRole } from '@/sfx/roles'
+import type { StudyPorts } from './session-ports'
+import { isPromptAnswer } from './session-prompts'
+import { createSessionRunner, type RunnerReport } from './session-runner'
 
-export type PresenterPorts = {
-  session: (command: SessionCommand) => void
-  fling: (grade: Grade) => void
-  sfx: (id: SfxRole) => void
-  prompts: SessionPrompts
-  clock: Pick<SessionPorts['clock'], 'now'>
-}
+export type PresenterPorts = StudyPorts & { session: (command: SessionCommand) => void }
 
 export type PresenterListener = (state: PresentState) => void
 
@@ -40,6 +33,7 @@ export function createSessionPresenter(
   const initial = engine.getState()
   const opened_at = ports.clock.now()
   let state = presentFrom(initial, opened_at)
+  const runner = createSessionRunner(ports, answered)
   let disposed = false
 
   const unsubscribe = engine.subscribe(onSessionChanged)
@@ -80,22 +74,19 @@ export function createSessionPresenter(
 
   function runEffect(effect: PresentEffect) {
     if (effect.kind === 'command') return ports.session(effect.command)
-    if (effect.kind === 'fling') return ports.fling(effect.grade)
-    if (effect.kind === 'sfx') return ports.sfx(effect.id)
 
-    ask(effect)
+    runner.run([effect])
   }
 
-  function ask(prompt: PromptEffect) {
-    void answerOf(ports.prompts, prompt).then((answer) => {
-      if (answer) dispatch(answer)
-    })
+  function answered(event: RunnerReport) {
+    if (isPromptAnswer(event)) dispatch(event)
   }
 
   function dispose() {
     disposed = true
     unsubscribe()
     listeners.clear()
+    runner.dispose()
   }
 
   return { getState, subscribe, dispatch, dispose }

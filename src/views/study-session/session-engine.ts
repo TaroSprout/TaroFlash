@@ -6,9 +6,10 @@ import { activeCardOf } from './session-progress'
 import { indexDecks } from './deck-index'
 import { UNOPENED } from './session-boot'
 import { reduce } from './study-session'
-import { createSessionRunner } from './session-runner'
+import { isPromptAnswer } from './session-prompts'
+import { createSessionRunner, type RunnerReport } from './session-runner'
 import type { SessionEvent, SessionTransition, StudySession } from './session-types'
-import type { SessionPorts } from './session-ports'
+import type { SessionPorts, StudyPorts } from './session-ports'
 
 export type SessionCommand =
   | { type: 'open' }
@@ -34,10 +35,10 @@ type SessionInput = { deck_ids: number[] }
 
 export function createStudySession(
   { deck_ids }: SessionInput,
-  ports: SessionPorts
+  ports: StudyPorts
 ): StudySessionEngine {
   const listeners = new Set<SessionListener>()
-  const runner = createSessionRunner(ports, report)
+  const runner = createSessionRunner(ports, settled)
   let state: StudySession = UNOPENED
   let disposed = false
 
@@ -70,6 +71,10 @@ export function createStudySession(
     if (command.type === 'delete-cards') return { ...command, type: 'delete-requested' }
 
     return command
+  }
+
+  function settled(event: RunnerReport) {
+    if (!isPromptAnswer(event)) report(event)
   }
 
   function report(event: SessionEvent) {

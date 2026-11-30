@@ -51,10 +51,10 @@ async function studying(cards, { rewarding = true, save } = {}) {
   const engine_ports = fakePorts(cards, { rewarding, save })
   const engine = createStudySession({ deck_ids: [1] }, engine_ports)
   const ports = {
+    ...engine_ports,
     session: engine.dispatch,
-    fling: vi.fn(),
-    sfx: vi.fn(),
-    clock: engine_ports.clock
+    card: { fling: vi.fn() },
+    sfx: vi.fn()
   }
   const presenter = createSessionPresenter(engine, ports)
 
@@ -121,7 +121,7 @@ describe('a grade through the real engine', () => {
 
     presenter.dispatch({ type: 'intent', intent: { kind: 'grade', grade: Rating.Easy } })
 
-    expect(ports.fling).toHaveBeenCalledExactlyOnceWith(Rating.Easy)
+    expect(ports.card.fling).toHaveBeenCalledExactlyOnceWith(Rating.Easy)
   })
 })
 

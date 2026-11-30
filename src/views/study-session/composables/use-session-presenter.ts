@@ -12,7 +12,7 @@ import {
   type PresenterView
 } from '../presenter-view'
 import { createStudySession } from '../session-engine'
-import type { SessionPorts } from '../session-ports'
+import type { SessionPorts, StudyPorts } from '../session-ports'
 
 export type ActiveCardHandle = {
   fling: (grade: Grade) => void
@@ -34,14 +34,14 @@ export type UseSessionPresenter = ReturnType<typeof useSessionPresenter>
 export function useSessionPresenter(deck_ids: number[], ports: SessionPorts) {
   const prompts = useSessionPrompts()
   const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
-  const engine = createStudySession({ deck_ids }, ports)
-  const presenter = createSessionPresenter(engine, {
-    session: engine.dispatch,
-    clock: ports.clock,
-    fling: (grade) => active_card_handle.value?.fling(grade),
+  const study_ports: StudyPorts = {
+    ...ports,
+    card: { fling: (grade) => active_card_handle.value?.fling(grade) },
     sfx: (id) => void emitSfx(id),
     prompts
-  })
+  }
+  const engine = createStudySession({ deck_ids }, study_ports)
+  const presenter = createSessionPresenter(engine, { ...study_ports, session: engine.dispatch })
   const initial = presenter.getState()
   const state = shallowRef(initial)
 
