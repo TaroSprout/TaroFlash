@@ -104,15 +104,20 @@ export function fakeGlCanvas(options) {
 }
 
 export function fakeHost(options = {}) {
-  const frames = []
+  const frames = new Map()
+  let next_frame = 0
   const canvases = []
   const motion = new Set()
   const sizes = new Map()
   const themes = new Set()
   let reduced = options.reduced ?? false
   const host = {
-    requestFrame: vi.fn((callback) => frames.push(callback)),
-    cancelFrame: vi.fn(),
+    requestFrame: vi.fn((callback) => {
+      next_frame += 1
+      frames.set(next_frame, callback)
+      return next_frame
+    }),
+    cancelFrame: vi.fn((id) => frames.delete(id)),
     createCanvas: vi.fn((offscreen) => {
       if (offscreen) return null
       const canvas = fakeGlCanvas(options)
@@ -137,9 +142,10 @@ export function fakeHost(options = {}) {
   return {
     host,
     canvases,
-    pending: () => frames.length,
+    pending: () => frames.size,
     frame(now) {
-      const queued = frames.splice(0)
+      const queued = [...frames.values()]
+      frames.clear()
       queued.forEach((callback) => callback(now))
     },
     flip(next = !reduced) {

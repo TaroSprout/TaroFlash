@@ -102,3 +102,76 @@ describe('hold', () => {
     expect(rig.canvases).toHaveLength(0)
   })
 })
+
+describe('overlapping holds', () => {
+  test('a second hold does not cancel the first', () => {
+    engine.hold(['foil'])
+    rig.frame(0)
+    engine.hold(['holo'])
+
+    runFrames(20)
+
+    expect(linkCount()).toBe(7)
+    expect(rig.pending()).toBe(0)
+  })
+
+  test('releasing one hold keeps warming the other', () => {
+    engine.hold(['foil'])
+    const release = engine.hold(['holo'])
+
+    release()
+    runFrames(20)
+
+    expect(linkCount()).toBe(3)
+  })
+
+  test('a finish stays queued while another hold still names it', () => {
+    const release = engine.hold(['foil'])
+    engine.hold(['foil'])
+
+    release()
+    runFrames(20)
+
+    expect(linkCount()).toBe(3)
+  })
+
+  test('a context lost mid-warm re-prepares every held finish once restored', () => {
+    engine.hold(['holo'])
+    rig.frame(0)
+
+    rig.canvases[0].fire('webglcontextlost')
+    runFrames(5)
+
+    expect(linkCount()).toBe(1)
+    expect(rig.pending()).toBe(0)
+
+    rig.canvases[0].fire('webglcontextrestored')
+    runFrames(20)
+
+    expect(linkCount()).toBe(5)
+    expect(rig.pending()).toBe(0)
+  })
+
+  test('the context idles only once every hold and surface is gone', () => {
+    const first = engine.hold(['plain'])
+    const second = engine.hold(['foil'])
+    const surface = engine.createSurface(surfaceInput('plain'))
+
+    first()
+    surface.dispose()
+    vi.advanceTimersByTime(20_000)
+
+    expect(gl().loseContext).not.toHaveBeenCalled()
+
+    const again = engine.createSurface(surfaceInput('plain'))
+    second()
+    vi.advanceTimersByTime(20_000)
+
+    expect(gl().loseContext).not.toHaveBeenCalled()
+
+    again.dispose()
+    vi.advanceTimersByTime(10_000)
+
+    expect(gl().loseContext).toHaveBeenCalledTimes(1)
+  })
+})

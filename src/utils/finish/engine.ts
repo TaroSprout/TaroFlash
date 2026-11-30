@@ -10,7 +10,7 @@ import {
   type SurfaceRecord
 } from './surface'
 import { clamp01 } from './timing'
-import { warmPrograms } from './warmup'
+import { createWarmQueue, type WarmQueue } from './warmup'
 
 export type FinishEngineOptions = { host: FinishHost; live: number; resident: number }
 
@@ -41,14 +41,19 @@ type EngineState = {
   reduced: boolean
   motion: MotionSource | null
   stopTheme: (() => void) | null
-  cancel_warm: (() => void) | null
+  warm: WarmQueue
   wakeAll: () => void
+}
+
+function recover(state: EngineState) {
+  state.warm.resume()
+  state.surfaces.forEach((record) => wake(state, record))
 }
 
 function broadcast(state: EngineState, status: EngineStatus) {
   state.listeners.forEach((listener) => listener(status))
 
-  if (status === 'ready') state.surfaces.forEach((record) => wake(state, record))
+  if (status === 'ready') recover(state)
   if (status === 'disabled') state.surfaces.forEach((record) => fail(state, record))
 }
 
@@ -164,15 +169,9 @@ function createSurface(state: EngineState, input: SurfaceInput): FinishSurface |
   return handleOf(state, record)
 }
 
-function stopWarm(state: EngineState) {
-  state.cancel_warm?.()
-  state.cancel_warm = null
-}
-
-function releaseHold(state: EngineState) {
+function releaseHold(state: EngineState, finishes: readonly FinishName[]) {
   state.holds -= 1
-
-  if (state.holds === 0) stopWarm(state)
+  state.warm.remove(finishes)
 
   settle(state)
 }
@@ -184,14 +183,10 @@ function hold(state: EngineState, finishes: readonly FinishName[]) {
 
   subscribe(state)
   state.holds += 1
-  stopWarm(state)
-  state.cancel_warm = warmPrograms(finishes, {
-    host: state.options.host,
-    renderer: () => state.manager.acquire()?.renderer ?? null
-  })
+  state.warm.add(finishes)
 
   return () => {
-    if (held) releaseHold(state)
+    if (held) releaseHold(state, finishes)
     held = false
   }
 }
@@ -205,7 +200,7 @@ function onStatus(state: EngineState, listener: (status: EngineStatus) => void) 
 }
 
 function destroy(state: EngineState) {
-  stopWarm(state)
+  state.warm.stop()
   state.surfaces.forEach(releaseCanvases)
   state.surfaces.clear()
   state.holds = 0
@@ -236,7 +231,10 @@ function stateOf(options: FinishEngineOptions) {
     reduced: false,
     motion: null,
     stopTheme: null,
-    cancel_warm: null,
+    warm: createWarmQueue({
+      host,
+      renderer: () => state.manager.acquire()?.renderer ?? null
+    }),
     wakeAll: () => state.surfaces.forEach((record) => wake(state, record))
   }
 
