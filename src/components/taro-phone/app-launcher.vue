@@ -8,6 +8,7 @@ import DarkmodeApp from '@/components/taro-phone/apps/darkmode-app.vue'
 import LogoutApp from '@/components/taro-phone/apps/logout-app.vue'
 import FeedbackApp from '@/components/taro-phone/apps/feedback-app.vue'
 import AdminApp from '@/components/taro-phone/apps/admin-app.vue'
+import ShopApp from '@/components/taro-phone/apps/shop-app.vue'
 
 const { t } = useI18n()
 const can = useCan()
@@ -90,6 +91,7 @@ function _getApps() {
       <settings-app />
       <darkmode-app />
       <feedback-app />
+      <shop-app />
       <admin-app v-if="can.moderateFeedback.value" />
       <logout-app />
     </div>

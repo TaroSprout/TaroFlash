@@ -42,6 +42,7 @@ function makeWrapper() {
         SettingsApp: makeAppStub('SettingsApp'),
         DarkmodeApp: makeAppStub('DarkmodeApp'),
         FeedbackApp: makeAppStub('FeedbackApp'),
+        ShopApp: makeAppStub('ShopApp'),
         AdminApp: makeAppStub('AdminApp'),
         LogoutApp: makeAppStub('LogoutApp')
       }
