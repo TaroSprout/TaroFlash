@@ -21,6 +21,8 @@ function live(queue, cards = queue.map((id) => card(id)), phase = 'studying') {
 
 const DECKS = [{ id: 1 }]
 
+const served = (card_id) => ({ kind: 'card-served', card_id })
+
 function entry(card_id, save = 'saved') {
   return { card_id, result: { card_id, passed: true }, review: {}, prior: {}, save }
 }
@@ -122,26 +124,34 @@ describe('graded', () => {
     expect(effects.at(-1)).toEqual(persistOf(state))
   })
 
+  test('publishes the card it serves next', () => {
+    const { facts } = reduce(live([1, 2]), { type: 'graded', scheduled: scheduledFor(1) })
+
+    expect(facts).toEqual([served(2)])
+  })
+
   test('stamps the session id onto the award a grade earns', () => {
-    const served = [1, 2, 3, 4]
+    const passed = [1, 2, 3, 4]
     const before = live([1, 2, 3, 4, 5, 6])
     const record = {
       ...before.record,
-      entries: served.map((card_id) => entry(card_id)),
-      answers: served.map((card_id) => ({ card_id, passed: true }))
+      entries: passed.map((card_id) => entry(card_id)),
+      answers: passed.map((card_id) => ({ card_id, passed: true }))
     }
 
-    const { effects } = reduce(
+    const { effects, facts } = reduce(
       { ...before, record },
       { type: 'graded', scheduled: scheduledFor(5) }
     )
 
-    expect(effects).toContainEqual({
+    expect(effects[0]).toEqual({
       kind: 'award-pass-clip',
       count: 5,
       recover: false,
       session_id: 's1'
     })
+    expect(effects[1].kind).toBe('save')
+    expect(facts).toEqual([{ kind: 'award-pass-clip', count: 5, recover: false }, served(6)])
   })
 })
 
@@ -303,7 +313,7 @@ describe('delete-settled', () => {
   test('a confirmed delete drops every deleted card from the queue', () => {
     const before = live([1, 2, 3])
 
-    const { state, effects } = reduce(before, {
+    const { state, effects, facts } = reduce(before, {
       type: 'delete-settled',
       card_ids: [1, 3],
       ok: true
@@ -311,6 +321,7 @@ describe('delete-settled', () => {
 
     expect(state.record.queue).toEqual([2])
     expect(effects).toEqual([persistOf(state)])
+    expect(facts).toEqual([served(2)])
   })
 
   test('a failed delete keeps the cards', () => {
@@ -331,11 +342,12 @@ describe('card-removed', () => {
   test('drops the card from the queue, serving the next one', () => {
     const before = live([1, 2])
 
-    const { state, effects } = reduce(before, { type: 'card-removed', card_id: 1 })
+    const { state, effects, facts } = reduce(before, { type: 'card-removed', card_id: 1 })
 
     expect(state.record.queue).toEqual([2])
     expect(state.cards).toBe(before.cards)
     expect(effects).toEqual([persistOf(state)])
+    expect(facts).toEqual([served(2)])
   })
 
   test('removing the last card ends the session with its flush and close', () => {
@@ -405,7 +417,7 @@ describe('opened', () => {
 
 describe('bootstrap-loaded', () => {
   test('seeds a fresh session from the draft, keeping the decks', () => {
-    const { state, effects } = bootstrapped(opened(undefined).state, [card(2), card(1)])
+    const { state, effects, facts } = bootstrapped(opened(undefined).state, [card(2), card(1)])
 
     expect(state.status).toBe('live')
     expect(state.decks).toBe(DECKS)
@@ -413,6 +425,7 @@ describe('bootstrap-loaded', () => {
     expect(state.record.phase).toBe('cover')
     expect([...state.cards.keys()]).toEqual([2, 1])
     expect(effects).toEqual([persistOf(state)])
+    expect(facts).toEqual([served(2)])
   })
 
   test('gives a never-reviewed card an empty review dated at the load', () => {
@@ -469,7 +482,7 @@ describe('restore-loaded', () => {
   test('restores the snapshot over the fetched cards and starts it', () => {
     const resuming = bootstrapped(opened(snapshot()).state).state
 
-    const { state, effects } = restored(resuming)
+    const { state, effects, facts } = restored(resuming)
 
     expect(state.status).toBe('live')
     expect(state.decks).toBe(DECKS)
@@ -477,6 +490,7 @@ describe('restore-loaded', () => {
     expect(state.record.entries).toMatchObject([{ card_id: 1, save: 'saved' }])
     expect([...state.cards.keys()]).toEqual([1, 2])
     expect(effects).toEqual([persistOf(state)])
+    expect(facts).toEqual([served(2)])
   })
 
   test('re-serves a card whose save never confirmed at the rolled slot', () => {

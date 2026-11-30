@@ -1,28 +1,17 @@
 import { State, TypeConvert, type FSRS } from 'ts-fsrs'
 import { hotStreakTarget, passClipThresholds } from '@/utils/study-rewards/targets'
 import { passesOf } from './session-progress'
-import type { ReviewEntry, SessionEffect, SessionRecord } from './session-record'
+import type { AwardFact } from './session-facts'
+import type { ReviewEntry, SessionRecord, StudyAwards } from './session-record-types'
+import type { AwardEffect } from './session-types'
 
 export const CLOSE_CALL_RETRIEVABILITY = 0.7
 export const MAX_CLOSE_CALLS = 2
 
-export type StudyAwards = {
-  pass_clips: number[]
-  close_calls: number
-  hot_streak: boolean
-}
-
 export type EarnedAwards = {
   awarded: StudyAwards
-  effects: SessionEffect[]
+  facts: AwardFact[]
 }
-
-type RecordAward = Extract<
-  SessionEffect,
-  { kind: 'award-pass-clip' | 'award-close-call' | 'award-hot-streak' }
->
-
-export type AwardEffect = RecordAward & { session_id: string }
 
 const NO_AWARDS: StudyAwards = { pass_clips: [], close_calls: 0, hot_streak: false }
 
@@ -67,13 +56,13 @@ export function earnedAwards(before: SessionRecord, after: SessionRecord): Earne
   const owed = awardsOf(after)
   const awarded = atLeast(earned, owed)
 
-  return { awarded, effects: awardEffects(earned, awarded, false) }
+  return { awarded, facts: awardFacts(earned, awarded, false) }
 }
 
-export function recoveredAwards(record: SessionRecord): SessionEffect[] {
+export function recoveredAwards(record: SessionRecord): AwardFact[] {
   const owed = heldAwardsOf(record)
 
-  return awardEffects(NO_AWARDS, owed, true)
+  return awardFacts(NO_AWARDS, owed, true)
 }
 
 function atLeast(held: StudyAwards, owed: StudyAwards): StudyAwards {
@@ -86,16 +75,16 @@ function atLeast(held: StudyAwards, owed: StudyAwards): StudyAwards {
   }
 }
 
-function awardEffects(from: StudyAwards, to: StudyAwards, recover: boolean): SessionEffect[] {
+function awardFacts(from: StudyAwards, to: StudyAwards, recover: boolean): AwardFact[] {
   const counts = to.pass_clips.slice(from.pass_clips.length)
-  const clips = counts.map((count): SessionEffect => ({ kind: 'award-pass-clip', count, recover }))
+  const clips = counts.map((count): AwardFact => ({ kind: 'award-pass-clip', count, recover }))
   const ordinals = Array.from({ length: to.close_calls - from.close_calls }, (_, index) => {
     return from.close_calls + index + 1
   })
   const close_calls = ordinals.map(
-    (ordinal): SessionEffect => ({ kind: 'award-close-call', ordinal, recover })
+    (ordinal): AwardFact => ({ kind: 'award-close-call', ordinal, recover })
   )
-  const streak: SessionEffect[] =
+  const streak: AwardFact[] =
     to.hot_streak && !from.hot_streak ? [{ kind: 'award-hot-streak', recover }] : []
 
   return [...clips, ...close_calls, ...streak]

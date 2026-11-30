@@ -1,10 +1,12 @@
 import type { Grade } from 'ts-fsrs'
 import { isAwardEffect } from './session-rewards'
+import { isAwardFact, type SessionFact } from './session-facts'
 import { scheduleGrade } from './session-grading'
 import { activeCardOf } from './session-progress'
 import { draftQueue, indexDecks } from './deck-index'
 import { UNOPENED } from './session-boot'
-import { reduce, type SessionEvent, type StudyEffect, type StudySession } from './study-session'
+import { reduce } from './study-session'
+import type { SessionEvent, SessionTransition, StudyEffect, StudySession } from './session-types'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SessionBootstrap, SessionPorts } from './session-ports'
 
@@ -19,12 +21,13 @@ export type SessionCommand =
   | { type: 'delete-cards'; card_ids: number[] }
   | { type: 'card-removed'; card_id: number }
 
-export type SessionListener = (session: StudySession, effects: readonly StudyEffect[]) => void
+export type SessionListener = (session: StudySession, facts: readonly SessionFact[]) => void
 
 export type StudySessionEngine = {
   getState: () => StudySession
   subscribe: (listener: SessionListener) => () => void
   dispatch: (command: SessionCommand) => void
+  rewarding: () => boolean
   dispose: () => void
 }
 
@@ -80,13 +83,27 @@ export function createStudySession(
   function report(event: SessionEvent) {
     if (disposed) return
 
-    const next = reduce(state, event)
-    const changed = next.state !== state
+    const reduced = reduce(state, event)
+    const next = gateRewards(reduced)
+    const heard = next.state !== state || next.facts.length > 0
     state = next.state
 
-    if (changed) for (const listener of listeners) listener(state, next.effects)
+    if (heard) for (const listener of listeners) listener(state, next.facts)
 
     runner.run(next.effects)
+  }
+
+  function rewarding() {
+    return ports.rewards.enabled()
+  }
+
+  function gateRewards(next: SessionTransition): SessionTransition {
+    if (rewarding()) return next
+
+    const facts = next.facts.filter((fact) => !isAwardFact(fact))
+    const effects = next.effects.filter((effect) => !isAwardEffect(effect))
+
+    return { ...next, facts, effects }
   }
 
   function dispose() {
@@ -95,7 +112,7 @@ export function createStudySession(
     runner.dispose()
   }
 
-  return { getState, subscribe, dispatch, dispose }
+  return { getState, subscribe, dispatch, rewarding, dispose }
 }
 
 function gradedEvent(

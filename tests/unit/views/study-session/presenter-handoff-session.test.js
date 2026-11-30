@@ -26,7 +26,7 @@ function card(id, review = null) {
   return { id, deck_id: 1, front_text: `front ${id}`, review }
 }
 
-function fakePorts(cards, save = () => Promise.resolve('saved')) {
+function fakePorts(cards, { rewarding, save = () => Promise.resolve('saved') }) {
   return {
     api: {
       fetchBootstrap: vi.fn().mockResolvedValue({ decks: DECKS, cards }),
@@ -39,20 +39,19 @@ function fakePorts(cards, save = () => Promise.resolve('saved')) {
     clock: { now: () => NOW, after: vi.fn(() => () => undefined) },
     random: { next: () => 0.25, uuid: () => 'sess-1' },
     prefs: { ordering: () => 'sequential' },
-    rewards: { award: vi.fn() },
+    rewards: { enabled: () => rewarding, award: vi.fn() },
     notices: { saveFailed: vi.fn(), loadFailed: vi.fn() },
     host: { exit: vi.fn() }
   }
 }
 
 async function studying(cards, { rewarding = true, save } = {}) {
-  const engine_ports = fakePorts(cards, save)
+  const engine_ports = fakePorts(cards, { rewarding, save })
   const engine = createStudySession({ deck_ids: [1] }, engine_ports)
   const ports = {
     session: engine.dispatch,
     fling: vi.fn(),
     sfx: vi.fn(),
-    rewarding: () => rewarding,
     clock: engine_ports.clock
   }
   const presenter = createSessionPresenter(engine, ports)

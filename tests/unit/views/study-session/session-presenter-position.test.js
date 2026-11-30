@@ -2,7 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { positionOn } from '@/views/study-session/session-position'
 import { present, presentFrom } from '@/views/study-session/session-presenter'
 import { viewOf } from '@/views/study-session/presenter-view'
-import { liveSession, studyEntry } from '@tests/fixtures/study-session'
+import { arrival, liveSession, studyEntry } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
@@ -36,38 +36,47 @@ function intend(state, intent) {
 }
 
 function changed(state, session) {
-  return present(state, { type: 'session-changed', session, at: NOW }).state
+  return present(state, arrival(session, { at: NOW })).state
 }
 
 describe('positionOn', () => {
   test('entering the summary opens the payout and drops any study overlay', () => {
-    expect(positionOn(study('studying', EDIT_1), STUDYING_2, SUMMARY)).toEqual(summary(PAYOUT))
+    expect(positionOn(study('studying', EDIT_1), SUMMARY)).toEqual(summary(PAYOUT))
+  })
+
+  test.each([
+    ['loading', study('loading')],
+    ['cover settings', study('cover', SETTINGS)],
+    ['studying settings', study('studying', SETTINGS)],
+    ['bare studying', study('studying')]
+  ])('the first summary arrival opens the payout from %s', (_name, at) => {
+    expect(positionOn(at, SUMMARY)).toEqual(summary(PAYOUT))
   })
 
   test('a change inside the summary keeps its view', () => {
     const at = summary(STATS)
 
-    expect(positionOn(at, SUMMARY, SUMMARY)).toBe(at)
+    expect(positionOn(at, SUMMARY)).toBe(at)
   })
 
   test('an emptied category falls back to the stats', () => {
     const emptied = live('summary', { queue: [2], entries: SUMMARY.record.entries })
 
-    expect(positionOn(category('new'), SUMMARY, emptied)).toEqual(summary(STATS))
+    expect(positionOn(category('new'), emptied)).toEqual(summary(STATS))
   })
 
   test('a category that still lists cards stays open', () => {
     const at = category('new')
     const trimmed = live('summary', { queue: [1], entries: SUMMARY.record.entries })
 
-    expect(positionOn(at, SUMMARY, trimmed)).toBe(at)
+    expect(positionOn(at, trimmed)).toBe(at)
   })
 
   test('a card that leaves the session drops out of the selection', () => {
     const at = category('correct', { kind: 'selecting', selected: [1, 2] })
     const trimmed = live('summary', { queue: [1], entries: SUMMARY.record.entries })
 
-    expect(positionOn(at, SUMMARY, trimmed)).toEqual(
+    expect(positionOn(at, trimmed)).toEqual(
       category('correct', { kind: 'selecting', selected: [1] })
     )
   })
@@ -75,35 +84,31 @@ describe('positionOn', () => {
   test('a selection whose cards all stay is kept as is', () => {
     const at = category('correct', { kind: 'selecting', selected: [1, 2] })
 
-    expect(positionOn(at, SUMMARY, SUMMARY)).toBe(at)
+    expect(positionOn(at, SUMMARY)).toBe(at)
   })
 
   test('the editor stays open while its card is active', () => {
-    expect(positionOn(study('studying', EDIT_1), STUDYING_1, STUDYING_1)).toEqual(
-      study('studying', EDIT_1)
-    )
+    expect(positionOn(study('studying', EDIT_1), STUDYING_1)).toEqual(study('studying', EDIT_1))
   })
 
   test('the editor closes once its card stops being the active one', () => {
-    expect(positionOn(study('studying', EDIT_1), STUDYING_1, STUDYING_2)).toEqual(study('studying'))
+    expect(positionOn(study('studying', EDIT_1), STUDYING_2)).toEqual(study('studying'))
   })
 
   test('settings over the editor drops its resume edit when the active card changes', () => {
     const at = study('studying', { kind: 'settings', resume_edit: 1 })
 
-    expect(positionOn(at, STUDYING_1, STUDYING_2)).toEqual(study('studying', SETTINGS))
+    expect(positionOn(at, STUDYING_2)).toEqual(study('studying', SETTINGS))
   })
 
   test('settings over the editor keeps its resume edit while the card is active', () => {
     const at = study('studying', { kind: 'settings', resume_edit: 1 })
 
-    expect(positionOn(at, STUDYING_1, STUDYING_1)).toEqual(at)
+    expect(positionOn(at, STUDYING_1)).toEqual(at)
   })
 
   test('starting keeps settings open over the study stage', () => {
-    expect(positionOn(study('cover', SETTINGS), COVER, STUDYING_1)).toEqual(
-      study('studying', SETTINGS)
-    )
+    expect(positionOn(study('cover', SETTINGS), STUDYING_1)).toEqual(study('studying', SETTINGS))
   })
 
   test.each([
@@ -112,14 +117,14 @@ describe('positionOn', () => {
   ])('%s keeps settings but drops a resume edit', (stage, session) => {
     const at = study('studying', { kind: 'settings', resume_edit: 1 })
 
-    expect(positionOn(at, session, session)).toEqual(study(stage, SETTINGS))
+    expect(positionOn(at, session)).toEqual(study(stage, SETTINGS))
   })
 
   test.each([
     ['loading', LOADING],
     ['cover', COVER]
   ])('%s drops an edit overlay', (stage, session) => {
-    expect(positionOn(study('studying', EDIT_1), session, session)).toEqual(study(stage))
+    expect(positionOn(study('studying', EDIT_1), session)).toEqual(study(stage))
   })
 })
 
@@ -132,6 +137,12 @@ describe('present / starting position', () => {
     const state = changed(presentFrom(STUDYING_2, NOW), SUMMARY)
 
     expect(state.position).toEqual(summary(PAYOUT))
+  })
+
+  test('a re-arrival in the summary keeps the open category', () => {
+    const state = changed(stateAt(SUMMARY, category('new')), SUMMARY)
+
+    expect(state.position).toEqual(category('new'))
   })
 })
 

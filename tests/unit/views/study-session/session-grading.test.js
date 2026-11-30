@@ -17,6 +17,8 @@ const FLUSH = { kind: 'flush' }
 const CLOSE = { kind: 'close' }
 const HOLD = { kind: 'hold' }
 
+const served = (card_id) => ({ kind: 'card-served', card_id })
+
 function entry(card_id, save = 'saved', passed = true) {
   return { card_id, result: { card_id, passed }, review: { difficulty: 1 }, save }
 }
@@ -194,25 +196,25 @@ describe('grade', () => {
     )
     expect(awarded).toEqual({ pass_clips: [], close_calls: 0, hot_streak: false })
     expect(next.effects).toEqual([saveOf(graded)])
+    expect(next.facts).toEqual([served(2)])
   })
 
-  test('grading the last card holds for its pending save', () => {
+  test('grading the last card holds for its pending save, serving nothing', () => {
     const next = grade(record('studying', [1]), scheduled(1))
 
     expect(next.record.phase).toBe('ending')
     expect(next.effects.at(-1)).toEqual(HOLD)
+    expect(next.facts).toEqual([])
   })
 
-  test('the fifth pass awards a clip ahead of the save', () => {
+  test('the fifth pass awards a clip ahead of serving the next card', () => {
     const passes = [1, 2, 3, 4].map((id) => entry(id))
     const graded = scheduled(5)
 
     const next = grade(record('studying', [1, 2, 3, 4, 5, 6], passes), graded)
 
-    expect(next.effects).toEqual([
-      { kind: 'award-pass-clip', count: 5, recover: false },
-      saveOf(graded)
-    ])
+    expect(next.effects).toEqual([saveOf(graded)])
+    expect(next.facts).toEqual([{ kind: 'award-pass-clip', count: 5, recover: false }, served(6)])
   })
 
   test('an Again awards no clip', () => {
@@ -224,6 +226,7 @@ describe('grade', () => {
     )
 
     expect(next.effects.map((e) => e.kind)).toEqual(['save'])
+    expect(next.facts).toEqual([served(6)])
   })
 
   test('a card without a deck records its entry but sends no save', () => {
@@ -251,7 +254,7 @@ describe('grade', () => {
   test.each(Object.keys(NO_OPS))('is a no-op for %s', (name) => {
     const from = NO_OPS[name]
 
-    expect(grade(from, scheduled(2))).toEqual({ record: from, effects: [] })
+    expect(grade(from, scheduled(2))).toEqual({ record: from, effects: [], facts: [] })
   })
 })
 
@@ -274,6 +277,7 @@ describe('save outcomes', () => {
 
       expect(next.record).toEqual(record('studying', queue, [entry(1, save)]))
       expect(next.effects).toEqual(notices)
+      expect(next.facts).toEqual([])
     })
 
     test('settles a dropped card entry too', () => {
@@ -301,13 +305,13 @@ describe('save outcomes', () => {
     test.each(['saved', 'failed'])('ignores an entry already %s', (settled) => {
       const from = record('studying', [1, 2], [entry(1, settled)])
 
-      expect(transition(from, 1)).toEqual({ record: from, effects: [] })
+      expect(transition(from, 1)).toEqual({ record: from, effects: [], facts: [] })
     })
 
     test('ignores a card with no entry', () => {
       const from = record('studying', [1])
 
-      expect(transition(from, 1)).toEqual({ record: from, effects: [] })
+      expect(transition(from, 1)).toEqual({ record: from, effects: [], facts: [] })
     })
   })
 })
@@ -336,6 +340,7 @@ describe('re-serving a failed save', () => {
 
     expect(next.record.queue).toEqual([2, 1, 3])
     expect(next.record.phase).toBe('studying')
+    expect(next.facts).toEqual([served(1)])
     expect(grade(next.record, scheduled(1)).record.entries.map((e) => e.card_id)).toEqual([2, 1])
   })
 
@@ -365,9 +370,9 @@ describe('re-serving a failed save', () => {
     const again = grade(from, scheduled(5, { passed: false }))
     const passed = grade(again.record, scheduled(6))
 
-    expect(again.effects.map((e) => e.kind)).toEqual(['save'])
+    expect(again.facts).toEqual([served(6)])
     expect(again.record.awarded.pass_clips).toEqual([5])
-    expect(passed.effects.map((e) => e.kind)).toEqual(['save'])
+    expect(passed.facts).toEqual([served(7)])
   })
 
   test('a failure while ending is not re-served', () => {

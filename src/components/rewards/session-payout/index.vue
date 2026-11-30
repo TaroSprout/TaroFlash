@@ -15,7 +15,6 @@ import {
   type PayoutEarnings,
   type PayoutTally
 } from './payout'
-import { useCapabilities } from '@/api/capabilities'
 import type { CardReviewResult } from '@type/study-session'
 
 type SessionPayoutProps = {
@@ -33,8 +32,6 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'SessionPayout' })
 
-const { isLive } = useCapabilities()
-
 const frame = useTemplateRef<HTMLElement>('frame')
 const score = useTemplateRef('score')
 const stack = useTemplateRef('stack')
@@ -42,12 +39,11 @@ const footer = useTemplateRef('footer')
 
 const segments = computed(() => ratingSegments(results))
 
-const live_earnings = computed(() => (isLive('session_rewards', false) ? earnings : null))
-const awards = computed(() => buildAwards(live_earnings.value))
+const awards = computed(() => buildAwards(earnings))
 const total_earned = computed(() => totalEarned(awards.value))
-const balance_after = computed(() => balanceAfter(live_earnings.value))
-const balance_before = computed(() => balanceBefore(live_earnings.value, awards.value))
-const balance_settled = computed(() => balanceSettled(live_earnings.value))
+const balance_after = computed(() => balanceAfter(earnings))
+const balance_before = computed(() => balanceBefore(earnings, awards.value))
+const balance_settled = computed(() => balanceSettled(earnings))
 const has_awards = computed(() => awards.value.length > 0)
 
 const { stage, is_dealt, start, cashOut } = usePayoutFlow({

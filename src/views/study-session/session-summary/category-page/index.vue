@@ -7,7 +7,7 @@ import SummaryCardEditor from './summary-card-editor.vue'
 import { aggregateSession, type SummaryCategory } from '../aggregate'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 import type { StudyCard } from '@/views/study-session/session-progress'
-import type { FaceSide } from '@/views/study-session/session-record'
+import type { FaceSide } from '@/views/study-session/session-record-types'
 import type { CardReviewResult } from '@type/study-session'
 
 type CategoryPageProps = {

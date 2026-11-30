@@ -4,7 +4,7 @@ import { useSessionPresenter } from './use-session-presenter'
 import { useRatingTimes } from './rating-times'
 import { provideStudySessionContext, type StudySessionContext } from './study-session-context'
 import { buildDeckResolution } from '../deck-resolution'
-import { useStudyRewards } from './use-study-rewards'
+import { useSessionEarnings, useStudyRewardsPort } from './use-study-rewards'
 
 type UseStudySessionControllerOptions = {
   deck_ids: number[]
@@ -22,17 +22,19 @@ export function provideStudySessionController(options: UseStudySessionController
 
 function useStudySessionController({ deck_ids, onClosed }: UseStudySessionControllerOptions) {
   const prefs = useSessionPrefs()
-  const study_rewards = useStudyRewards({ held_awards: () => presenter.view.held_awards.value })
+  const rewards = useStudyRewardsPort()
 
   const ports = useSessionPorts({
     deck_ids,
     ordering: () => prefs.multi_deck_ordering.value,
-    award: study_rewards.award,
+    rewards,
     exit: onClosed
   })
 
-  const presenter = useSessionPresenter(deck_ids, ports, study_rewards.isRewarding)
+  const presenter = useSessionPresenter(deck_ids, ports)
   const { view } = presenter
+
+  const session_earnings = useSessionEarnings(() => view.held_awards.value, presenter.rewarding)
 
   const decks = buildDeckResolution(() => view.decks.value)
 
@@ -45,5 +47,5 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     handles: presenter.handles
   }
 
-  return { context, prefs, session_earnings: study_rewards.earnings }
+  return { context, prefs, session_earnings }
 }

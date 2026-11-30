@@ -1,9 +1,5 @@
-import {
-  categoryViewOf,
-  editCardOf,
-  type CategoryMode,
-  type SessionPosition
-} from './session-position'
+import type { CategoryMode } from './session-category'
+import { categoryViewOf, editCardOf, type SessionPosition } from './session-position'
 import type { SummaryCategory } from './session-summary/aggregate'
 
 export type SessionPageName = 'settings' | 'studying' | 'payout' | 'stats' | 'summary-category'

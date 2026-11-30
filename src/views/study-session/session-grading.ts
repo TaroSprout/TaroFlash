@@ -1,33 +1,16 @@
-import {
-  createEmptyCard,
-  Rating,
-  type FSRS,
-  type Grade,
-  type RecordLog,
-  type ReviewLog
-} from 'ts-fsrs'
+import { createEmptyCard, Rating, type FSRS, type Grade, type RecordLog } from 'ts-fsrs'
 import type { CardReviewResult } from '@type/study-session'
 import { activeId, entryOf, isServing } from './session-progress'
 import { earnedAwards, reviewRetrievability } from './session-rewards'
-import {
-  advance,
-  noChange,
-  reserve,
-  settleEnding,
-  type ReviewEntry,
-  type SaveStatus,
-  type SessionEffect,
-  type SessionRecord,
-  type Transition
-} from './session-record'
-
-export type ScheduledGrade = {
-  result: CardReviewResult
-  review: Review
-  prior: Review
-  log: ReviewLog
-  retrievability?: number
-}
+import { advance, noChange, reserve, settleEnding } from './session-record'
+import type {
+  ReviewEntry,
+  SaveStatus,
+  SessionEffect,
+  SessionRecord,
+  Transition
+} from './session-record-types'
+import type { ScheduledGrade } from './session-types'
 
 export function scheduleGrade(
   card: Card,
@@ -76,11 +59,15 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
   const answers = [...record.answers, { card_id, passed: scheduled.result.passed }]
   const graded: SessionRecord = { ...record, entries: [...others, entry], answers }
 
-  const { awarded, effects: awards } = earnedAwards(record, graded)
+  const { awarded, facts: awards } = earnedAwards(record, graded)
   const save = saveEffects(graded, scheduled)
   const advanced = advance({ ...graded, awarded })
 
-  return { record: advanced.record, effects: [...awards, ...save, ...advanced.effects] }
+  return {
+    record: advanced.record,
+    effects: [...save, ...advanced.effects],
+    facts: [...awards, ...advanced.facts]
+  }
 }
 
 export function saveConfirmed(record: SessionRecord, card_id: number): Transition {
@@ -97,7 +84,7 @@ export function saveFailed(record: SessionRecord, card_id: number, roll: number)
     ? reserve(settled.record, [card_id], [roll])
     : settled.record
 
-  return { record: failed, effects: [notice, ...settled.effects] }
+  return { record: failed, effects: [notice, ...settled.effects], facts: settled.facts }
 }
 
 function priorOf(card: Card, now: Date): Review {

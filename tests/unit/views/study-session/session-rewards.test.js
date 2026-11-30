@@ -7,6 +7,7 @@ import {
   reviewRetrievability
 } from '@/views/study-session/session-rewards'
 import { restore, seed } from '@/views/study-session/session-record'
+import { isAwardFact } from '@/views/study-session/session-facts'
 import {
   grade,
   saveConfirmed,
@@ -77,7 +78,7 @@ function study(from = emptyRecord()) {
 
   function rate(card_id, rating = Rating.Good, retrievability) {
     const graded = grade(serving(card_id), scheduled(card_id, rating, retrievability))
-    const earned = graded.effects.filter((effect) => AWARD_KINDS.includes(effect.kind))
+    const earned = graded.facts.filter(isAwardFact)
 
     record = graded.record
     awards.push(...earned)
@@ -373,7 +374,7 @@ describe('hot streak across a failed save', () => {
       ? saveConfirmed(graded.record, card.id)
       : saveFailed(graded.record, card.id, 1)
 
-    return { record: settled.record, effects: [...graded.effects, ...settled.effects] }
+    return { record: settled.record, facts: [...graded.facts, ...settled.facts] }
   }
 
   function brokenRunThenRetry() {
@@ -391,7 +392,7 @@ describe('hot streak across a failed save', () => {
       const step = gradeAndSettle(record, content.get(id), rating, saved)
 
       record = step.record
-      awards.push(...step.effects.filter(isAwardEffect))
+      awards.push(...step.facts.filter(isAwardFact))
     }
 
     return { record, awards }
@@ -410,7 +411,7 @@ describe('hot streak across a failed save', () => {
     const input = restoreInputOf(snapshotOf(record), content, NOW)
     const back = restore({ ...input, rolls: [] })
 
-    expect(back.effects.filter(kindOf('award-hot-streak'))).toEqual([])
+    expect(back.facts.filter(kindOf('award-hot-streak'))).toEqual([])
     expect(awardsOf(back.record).hot_streak).toBe(false)
   })
 })
@@ -441,7 +442,7 @@ describe('one grade earning several awards', () => {
 
 describe('restore', () => {
   test('re-awards every pass clip earned so far with recover', () => {
-    const awards = restored(passEntries(ids(12))).effects.filter(kindOf('award-pass-clip'))
+    const awards = restored(passEntries(ids(12))).facts.filter(kindOf('award-pass-clip'))
 
     expect(awards).toEqual([clip(5, true), clip(11, true)])
   })
@@ -449,7 +450,7 @@ describe('restore', () => {
   test('counts only cards that passed', () => {
     const entries = ids(6).map((card_id) => entry(card_id, { passed: card_id <= 4 }))
 
-    expect(restored(entries).effects.filter(kindOf('award-pass-clip'))).toEqual([])
+    expect(restored(entries).facts.filter(kindOf('award-pass-clip'))).toEqual([])
   })
 
   test('counts the passes of reviewed cards no longer in the queue', () => {
@@ -461,7 +462,10 @@ describe('restore', () => {
       rolls: []
     }
 
-    expect(restore(input).effects).toEqual([clip(5, true), { kind: 'flush' }, { kind: 'close' }])
+    const back = restore(input)
+
+    expect(back.facts).toEqual([clip(5, true)])
+    expect(back.effects).toEqual([{ kind: 'flush' }, { kind: 'close' }])
   })
 
   test('the pass count continues from the restored one', () => {
@@ -479,9 +483,9 @@ describe('restore', () => {
   })
 
   test('rebuilds an earned hot streak by replaying the entries, with recover', () => {
-    const effects = restored(passEntries(ids(S1_STREAK_TARGET))).effects
+    const facts = restored(passEntries(ids(S1_STREAK_TARGET))).facts
 
-    expect(effects.filter(kindOf('award-hot-streak'))).toEqual([hotStreak(true)])
+    expect(facts.filter(kindOf('award-hot-streak'))).toEqual([hotStreak(true)])
   })
 
   test('a failed grade in the replay restarts the run', () => {
@@ -489,7 +493,7 @@ describe('restore', () => {
       entry(card_id, { passed: card_id !== 2 })
     )
 
-    expect(restored(entries).effects.filter(kindOf('award-hot-streak'))).toEqual([])
+    expect(restored(entries).facts.filter(kindOf('award-hot-streak'))).toEqual([])
   })
 
   test('the live run continues from the restored one', () => {
@@ -506,7 +510,7 @@ describe('restore', () => {
       ...passEntries(ids(2, S1_STREAK_TARGET - 1), { save: 'pending' })
     ]
 
-    expect(restored(entries).effects.filter(kindOf('award-hot-streak'))).toEqual([hotStreak(true)])
+    expect(restored(entries).facts.filter(kindOf('award-hot-streak'))).toEqual([hotStreak(true)])
   })
 
   test('a restored paid streak does not pay again live', () => {
@@ -534,7 +538,7 @@ describe('restore', () => {
   test('re-awards the restored close calls with recover', () => {
     const entries = [entry(1, { retrievability: 0.5 }), entry(2, { retrievability: 0.6 })]
 
-    expect(restored(entries).effects.filter(kindOf('award-close-call'))).toEqual([
+    expect(restored(entries).facts.filter(kindOf('award-close-call'))).toEqual([
       closeCall(1, true),
       closeCall(2, true)
     ])
@@ -555,15 +559,15 @@ describe('restore', () => {
   })
 
   test('entries without a retrievability restore no close calls', () => {
-    const effects = restored(passEntries(ids(2))).effects
+    const facts = restored(passEntries(ids(2))).facts
 
-    expect(effects.filter(kindOf('award-close-call'))).toEqual([])
+    expect(facts.filter(kindOf('award-close-call'))).toEqual([])
   })
 
   test('restoring twice re-rolls nothing', () => {
     const entries = [...passEntries(ids(24)), entry(30, { retrievability: 0.5 })]
 
-    expect(restored(entries).effects).toEqual(restored(entries).effects)
+    expect(restored(entries).facts).toEqual(restored(entries).facts)
   })
 })
 
@@ -577,6 +581,16 @@ describe('isAwardEffect', () => {
 
   test.each(['save', 'flush', 'close', 'hold'])('%s is not an award', (kind) => {
     expect(isAwardEffect({ kind })).toBe(false)
+  })
+})
+
+describe('isAwardFact', () => {
+  test.each(AWARD_KINDS)('%s is an award', (kind) => {
+    expect(isAwardFact({ kind })).toBe(true)
+  })
+
+  test.each(['card-served'])('%s is not an award', (kind) => {
+    expect(isAwardFact({ kind, card_id: 1 })).toBe(false)
   })
 })
 

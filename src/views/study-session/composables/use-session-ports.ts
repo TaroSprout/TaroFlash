@@ -14,19 +14,18 @@ import {
 import { useNoticeStore } from '@/stores/notice-store'
 import { useReviewSaver } from './review-saver'
 import type { SessionPorts } from '../session-ports'
-import type { AwardEffect } from '../session-rewards'
 
 type SessionPortsDeps = {
   deck_ids: number[]
   ordering: () => MultiDeckOrdering
-  award: (effect: AwardEffect) => void
+  rewards: SessionPorts['rewards']
   exit: () => void
 }
 
 export function useSessionPorts({
   deck_ids,
   ordering,
-  award,
+  rewards,
   exit
 }: SessionPortsDeps): SessionPorts {
   const api = useSessionApi(deck_ids)
@@ -44,7 +43,7 @@ export function useSessionPorts({
     clock: { now: () => new Date(), after },
     random: { next: () => Math.random(), uuid: () => crypto.randomUUID() },
     prefs: { ordering },
-    rewards: { award },
+    rewards,
     notices,
     host: { exit }
   }

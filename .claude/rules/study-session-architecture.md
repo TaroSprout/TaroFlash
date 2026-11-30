@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-30T00:00:00Z
+lastUpdated: 2026-12-01T00:00:00Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
@@ -13,7 +13,7 @@ paths:
 
 ## Lifecycle
 
-- Treat `StudySession` in `study-session.ts` as the single source for the session lifecycle — its
+- Treat `StudySession` in `session-types.ts` as the single source for the session lifecycle — its
   `status` outside a live session, `record.phase` inside one — read through the
   `session-progress.ts` projections (`lifecycleOf`, `isEnding`).
 - Write `status` and `record.phase` only through `reduce`.
@@ -24,14 +24,21 @@ paths:
 - **End a session only through a record transition** — `stop`, or the finish its own transitions
   reach — never by writing `phase` from outside one.
 - Decide stop vs. exit on leave in `reduce` (`left`), never at the call site.
-- Never `watch` the lifecycle for the transition into `summary`.
+- Never `watch` the lifecycle for the transition into `summary`, nor detect it by comparing a prior
+  snapshot in the presenter.
 - **React to a transition only through the effects `reduce` returns, run by the engine
   (`session-engine.ts`) through `SessionPorts` (`session-ports.ts`)** — a fetch, a persist, a flush,
   a close, or an award is an effect kind, never a callback, an `onChange` hook, or a phase check at
   the call site.
+- **Publish what a transition did as `SessionFact`s on the `reduce` result, emitted at the record
+  step that caused it** — the engine listener carries facts, never effects; a subscriber reacts to a
+  fact, never by comparing two snapshots.
 
 ## Engine
 
+- **Declare a type the engine modules share in a types-only leaf** — the record and its effects in
+  `session-record-types.ts`, the session, its events and effects in `session-types.ts` — never in a
+  runtime module a sibling imports back; the leaves import no runtime module.
 - **Send UI input to the session only as a `PresentInput` through the presenter's `dispatch`**; a
   `SessionCommand` reaches the engine only as a presenter `command` effect — never an event, a
   record step, or a write to its state.
@@ -47,16 +54,28 @@ paths:
   module they import.
 - **Fetch the bootstrap by awaiting the query's `refetch()` inside the `api` port**, never by
   reading its cached value.
+- Change the engine listener only by adding a `SessionFact` kind with a consumer — never emit a fact
+  nothing reads.
 - **Keep position, the card handoff, the award queue, the flip side (study card and summary
   editor), the primed grade, and the rating-preview instant in the presenter**: change them only
   through `present` (`session-presenter.ts`), run its effects through the presenter shell; Vue
   renders the presenter view and dispatches `PresentInput` back.
+- **Give each piece of presenter state a slice module that exports its state type and its arrival
+  row** — `session-position` (`positionOn`), `session-handoff` for the handoff and award queue
+  (`stageOn`), `card-flip` (`flipOn`), `rating-preview` (`previewOn`) — and never import
+  `session-presenter.ts` from a slice; `present` composes them in a fixed order (position → stage →
+  flip → preview), keeps the cross-slice intents, and keeps `session` as the snapshot they were
+  reconciled against.
 - **Answer `flip` and `edit-face` by position inside `present`**, never by branching in Vue.
 - Keep a summary card's browse-face flip local to `summary-card.vue`, never in the presenter.
 - **End an animation-gated phase or a prompt by dispatching its completion input**
   (`fling-landed`, `announcement-settled`, `flip-in-done`, `delete-confirmed`, `cards-moved`), never
   by awaiting a promise or holding a resolver in `present`.
-- Read a transition's awards from the engine listener, never through the rewards port.
+- **Read a transition's awards as award facts from the engine listener; gate rewards once, in the
+  engine shell through `rewards.enabled()`** — never re-check the capability in the presenter, a
+  composable, or a component.
+- **Read the reward decision outside the engine through its `rewarding()`, reached via the
+  presenter**, never by calling `rewards.enabled()` again.
 
 ## Position
 
@@ -65,5 +84,6 @@ paths:
 - **Change the position only through a `present` input resolved by a pure step in
   `session-position.ts`** — a new page or mode is a new `SessionPosition` variant plus its
   `backFrom` / `dismissFrom` rows, not an `if` ladder in a component.
-- **Move the position on a lifecycle change through a `positionOn` row**, never by re-deriving it
-  at read time.
+- **Reconcile the position against the current session in `positionOn`** — stage follows
+  lifecycle, overlays and category views drop when their cards are gone; `positionOn` never takes a
+  prior snapshot.
