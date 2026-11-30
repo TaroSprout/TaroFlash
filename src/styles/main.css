@@ -309,6 +309,7 @@
   --bgx-leaf: url('../assets/backgrounds/leaf.svg');
   --bgx-dot-grid: url('../assets/backgrounds/dot-grid.svg');
   --bgx-squiggle: url('../assets/backgrounds/squiggle.svg');
+  --bgx-circle-lattice: url('../assets/backgrounds/circle-lattice.svg');
 }
 
 @layer base {
