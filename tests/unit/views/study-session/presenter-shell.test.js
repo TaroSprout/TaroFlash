@@ -145,7 +145,7 @@ describe('createSessionPresenter', () => {
     expect(phases).toEqual(['summary'])
   })
 
-  test('hands the transition awards to present, filtered from its other facts', () => {
+  test('hands the transition facts to present, which announces their awards', () => {
     const engine = fakeEngine()
     const presenter = createSessionPresenter(engine, portsWith())
     const award = { kind: 'award-hot-streak', recover: false }

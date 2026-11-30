@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { present, presentFrom } from '@/views/study-session/session-presenter'
+import { arrival } from '@tests/fixtures/study-session'
 import { displaySideOf, startingSideOf } from '@/views/study-session/card-flip'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
@@ -30,7 +31,7 @@ function intend(state, kind) {
 }
 
 function changed(state, session) {
-  return present(state, { type: 'session-changed', session, awards: [], rewarding: false, at: NOW })
+  return present(state, arrival(session, { at: NOW }))
 }
 
 afterEach(() => {

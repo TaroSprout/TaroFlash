@@ -5,7 +5,7 @@ import {
   type PresentInput,
   type PresentState
 } from './session-presenter'
-import { isAwardFact, type SessionFact } from './session-facts'
+import type { SessionFact } from './session-facts'
 import type { Grade } from 'ts-fsrs'
 import type { SessionCommand, StudySessionEngine } from './session-engine'
 import type { StudySession } from './study-session'
@@ -58,11 +58,10 @@ export function createSessionPresenter(
   }
 
   function onSessionChanged(session: StudySession, facts: readonly SessionFact[]) {
-    const awards = facts.filter(isAwardFact)
     const rewarding = ports.rewarding()
     const at = ports.clock.now()
 
-    dispatch({ type: 'session-changed', session, awards, rewarding, at })
+    dispatch({ type: 'session-changed', session, facts, rewarding, at })
   }
 
   function dispatch(input: PresentInput) {

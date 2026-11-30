@@ -2,7 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { positionOn } from '@/views/study-session/session-position'
 import { present, presentFrom } from '@/views/study-session/session-presenter'
 import { viewOf } from '@/views/study-session/presenter-view'
-import { liveSession, studyEntry } from '@tests/fixtures/study-session'
+import { arrival, liveSession, studyEntry } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
@@ -36,7 +36,7 @@ function intend(state, intent) {
 }
 
 function changed(state, session) {
-  return present(state, { type: 'session-changed', session, at: NOW }).state
+  return present(state, arrival(session, { at: NOW })).state
 }
 
 describe('positionOn', () => {

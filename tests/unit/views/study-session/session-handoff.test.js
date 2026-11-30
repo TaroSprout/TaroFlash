@@ -3,7 +3,7 @@ import { Rating } from 'ts-fsrs'
 import { present, presentFrom } from '@/views/study-session/session-presenter'
 import { viewOf } from '@/views/study-session/presenter-view'
 import { NO_ANNOUNCEMENTS, enqueueAwards } from '@/views/study-session/award-announcement'
-import { liveSession, studyEntry } from '@tests/fixtures/study-session'
+import { arrival, liveSession, studyEntry } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
@@ -32,8 +32,8 @@ function stateAt(session, { handoff = IDLE, awards = [], position } = {}) {
   return { ...base, handoff, announcements, position: position ?? base.position }
 }
 
-function changed(state, session, { awards = [], rewarding = true } = {}) {
-  return present(state, { type: 'session-changed', session, awards, rewarding, at: NOW })
+function changed(state, session, { awards = [], facts = awards, rewarding = true } = {}) {
+  return present(state, arrival(session, { facts, rewarding, at: NOW }))
 }
 
 function intend(state, intent) {
@@ -121,6 +121,16 @@ describe('session-changed during a handoff', () => {
     expect(state.handoff).toEqual(announcing(2))
     expect(viewOf(state).announcement).toMatchObject({ key: 'close-call-1' })
     expect(effects).toEqual([])
+  })
+
+  test('announces only the award facts among the transition facts', () => {
+    const served = { kind: 'card-served', card_id: 2 }
+
+    const { state } = changed(stateAt(live(), { handoff: handingOff() }), GRADED, {
+      facts: [served, CLOSE]
+    })
+
+    expect(state.announcements.queue).toMatchObject([{ key: 'close-call-1' }])
   })
 
   test('flips the incoming card in on its starting side when nothing was earned', () => {

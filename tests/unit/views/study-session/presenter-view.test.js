@@ -8,7 +8,7 @@ import { indexDecks } from '@/views/study-session/deck-index'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { createSessionPresenter } from '@/views/study-session/presenter-shell'
 import { activeCardOf } from '@/views/study-session/session-progress'
-import { liveSession, studyEntry, studyResult } from '@tests/fixtures/study-session'
+import { arrival, liveSession, studyEntry, studyResult } from '@tests/fixtures/study-session'
 
 const ACTIVATED = new Date('2026-03-01T12:00:00Z')
 
@@ -28,8 +28,7 @@ function live({ queue = [1, 2], served = [] } = {}) {
 }
 
 function changed(state, session, at) {
-  return present(state, { type: 'session-changed', session, awards: [], rewarding: false, at })
-    .state
+  return present(state, arrival(session, { at })).state
 }
 
 function expectedPreview(card_id, at) {

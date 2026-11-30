@@ -8,7 +8,7 @@ import {
 import { startingSideOf } from './card-flip'
 import { activeCardOf, isEnding, lifecycleOf, nextId, recordOf } from './session-progress'
 import type { FaceSide } from './session-record'
-import type { AwardFact } from './session-facts'
+import { isAwardFact, type SessionFact } from './session-facts'
 import type { StudySession } from './study-session'
 import type { PresentEffect, PresentState, Presented } from './session-presenter'
 
@@ -21,7 +21,7 @@ export type Handoff =
 
 export type SessionArrival = {
   session: StudySession
-  awards: readonly AwardFact[]
+  facts: readonly SessionFact[]
   rewarding: boolean
   at: Date
 }
@@ -124,10 +124,12 @@ function revealIncoming(state: PresentState, incoming_id: number): Presented {
 
 function announcementsOn(
   announcements: AnnouncementQueue,
-  { session, awards, rewarding }: SessionArrival
+  { session, facts, rewarding }: SessionArrival
 ): AnnouncementQueue {
   if (!isStudying(session)) return NO_ANNOUNCEMENTS
   if (!rewarding) return announcements
+
+  const awards = facts.filter(isAwardFact)
 
   return enqueueAwards(announcements, awards)
 }
