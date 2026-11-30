@@ -26,7 +26,7 @@ const float REFRACTOR_SAT = 0.38;
 const float REFRACTOR_SILVER = 0.07;
 const float REFRACTOR_COLOR = 0.26;
 const float REFRACTOR_LINE_DEPTH = 0.3;
-const float REFRACTOR_SHADE_DEPTH = 0.035;
+const float REFRACTOR_SHADE_DEPTH = 0.022;
 
 vec2 refractorCentre() {
   vec2 css = u_res / u_dpr;
