@@ -232,11 +232,11 @@ describe('payout-award-stack', () => {
         testidEl(
           card(wrapper, award.key),
           'session-payout__award-card'
-        ).element.style.getPropertyValue('--card-shadow')
+        ).element.style.getPropertyValue('--card-shadow-depth')
       )
 
-      expect(shadows.filter((shadow) => shadow === 'var(--shadow-xs)')).toHaveLength(1)
-      expect(shadows.filter((shadow) => shadow === 'none')).toHaveLength(2)
+      expect(shadows.filter((shadow) => shadow === 'var(--bevel-xs)')).toHaveLength(1)
+      expect(shadows.filter((shadow) => shadow === '0px')).toHaveLength(2)
     })
 
     test('renders only the awards it is given', () => {

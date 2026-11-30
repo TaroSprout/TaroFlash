@@ -48,7 +48,7 @@ function onPointer(event: PointerEvent) {
             :finish="item.appearance.finish"
             :label="t(`shop.item.${item.id}.name`)"
             front
-            class="[--card-tilt:-1.5deg] [--card-shadow:var(--shadow-sm)]"
+            class="[--card-tilt:-1.5deg] [--card-shadow-depth:var(--bevel-sm)]"
           >
             <template #medal>
               <ui-icon :src="item.icon" class="size-[62%] overflow-visible" />

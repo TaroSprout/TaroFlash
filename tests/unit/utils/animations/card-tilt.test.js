@@ -31,11 +31,20 @@ describe('card-tilt', () => {
     expect(vars.rotationY).toBe(0)
   })
 
+  test('publishes how far the card leans toward the pointer', () => {
+    const { vars } = tiltCard(el, 1, 0.25)
+
+    expect(vars['--card-lean-x']).toBe(1)
+    expect(vars['--card-lean-y']).toBe(-0.5)
+  })
+
   test('settling returns the card flat and hands its transform back', () => {
     const { vars } = untiltCard(el)
 
     expect(vars.rotationX).toBe(0)
     expect(vars.rotationY).toBe(0)
-    expect(vars.clearProps).toBe('transform')
+    expect(vars['--card-lean-x']).toBe(0)
+    expect(vars['--card-lean-y']).toBe(0)
+    expect(vars.clearProps).toBe('transform,--card-lean-x,--card-lean-y')
   })
 })
