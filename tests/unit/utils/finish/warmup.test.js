@@ -74,6 +74,20 @@ describe('hold', () => {
     expect(rig.pending()).toBe(0)
   })
 
+  test('deletes the shaders of a program still compiling when the context tears down', () => {
+    engine.hold(['plain'])
+    gl().getExtension.mockReturnValue({ COMPLETION_STATUS_KHR: 0x91b1, loseContext: vi.fn() })
+    gl().getProgramParameter.mockImplementation((_, name) => name !== 0x91b1)
+    runFrames(1)
+    const created = gl().createShader.mock.results.map((result) => result.value)
+
+    engine.destroy()
+
+    const deleted = gl().deleteShader.mock.calls.map(([shader]) => shader)
+    expect(created).toHaveLength(2)
+    expect(deleted).toEqual(expect.arrayContaining(created))
+  })
+
   test('keeps the context alive past the last surface until released', () => {
     const release = engine.hold(['plain'])
     runFrames(5)

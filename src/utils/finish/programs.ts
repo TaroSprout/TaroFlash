@@ -236,7 +236,7 @@ export function createRenderer(gl: FinishGL): FinishRenderer {
     },
     dispose() {
       programs.forEach((entry) => entry && gl.deleteProgram(entry.program))
-      pending.forEach((entry) => gl.deleteProgram(entry.program))
+      pending.forEach((entry) => discard(gl, [entry.vertex, entry.fragment], entry.program))
       programs.clear()
       pending.clear()
       gl.deleteBuffer(buffer)
