@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-08-13T00:00:00Z
+lastUpdated: 2026-11-29T00:00:00Z
 paths:
   - 'src/**/*.{ts,vue}'
 ---
@@ -49,6 +49,15 @@ type SpinboxProps = { pill_label?: string; pill_active?: boolean }
   visual identity (`section-list.vue`, `labeled-section.vue`, `field-row.vue`,
   `crossfade-resize.vue`); anything with its own visual treatment (button, spinbox, toggle, icon)
   belongs in `ui-kit/`.
+
+## Material finishes
+
+- **Give a surface a foil, holo, or sheen finish by wrapping it in `<ui-finish-layer>`, never
+  hand-rolled canvases or blend layers.**
+- **Add a finish as an entry in the `src/utils/finish/finishes/` registry, never a branch inside the
+  layer.**
+- **Call the layer's exposed `refresh()` after a size change no window `resize` fires** — the engine
+  re-reads size only on wake, so the canvas stays stretched until then.
 
 ## Naming
 

@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-05-17T00:00:00Z
+lastUpdated: 2026-11-29T00:00:00Z
 paths:
   - 'src/**/*.{ts,vue}'
 ---
@@ -39,4 +39,5 @@ Read the relevant one before editing:
 - **Adding helpers, defaults, formatters, validators** → [`utils`](./architecture/utils.md)
 - **Shared editor state across nested components / modals** → [`provide-inject`](./architecture/provide-inject.md)
 - **Touching `src/components/ui-kit/` or `src/components/layout-kit/`** → [`ui-kit`](./architecture/ui-kit.md)
+- **Giving a surface a foil, holo, or sheen finish** → [`ui-kit`](./architecture/ui-kit.md#material-finishes)
 - **Wiring a third-party analytics/tracking SDK** → [`vendor-chokepoint`](./architecture/vendor-chokepoint.md)
