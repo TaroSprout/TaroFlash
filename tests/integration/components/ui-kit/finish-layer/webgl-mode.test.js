@@ -170,6 +170,34 @@ describe('UiFinishLayer with WebGL', () => {
     expect(layerRoot(wrapper).attributes('data-tone')).toBe('holo')
   })
 
+  test('zeroes every canvas when no surface is granted', async () => {
+    engine.surface = null
+    const wrapper = mountLayer()
+    await nextTick()
+
+    const base = wrapper.get('[data-testid="ui-finish-layer__base"]').element
+    expect(base.width).toBe(0)
+    expect(base.height).toBe(0)
+  })
+
+  test('zeroes the light canvases before a fallback removes them', () => {
+    const wrapper = mountLayer()
+    const lights = lightCanvases(wrapper).map((light) => light.element)
+
+    engine.inputs[0].onFallback()
+
+    expect(lights.map((light) => [light.width, light.height])).toEqual(lights.map(() => [0, 0]))
+  })
+
+  test('zeroes every canvas on unmount', () => {
+    const wrapper = mountLayer()
+    const canvases = wrapper.findAll('canvas').map((canvas) => canvas.element)
+
+    wrapper.unmount()
+
+    expect(canvases.every((canvas) => canvas.width === 0 && canvas.height === 0)).toBe(true)
+  })
+
   test('falls back and disposes when the engine reports the surface lost', async () => {
     const wrapper = mountLayer()
     const surface = engine.surface

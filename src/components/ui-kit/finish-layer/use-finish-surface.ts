@@ -27,6 +27,19 @@ function canvasesOf(options: FinishSurfaceOptions): SurfaceCanvases | null {
   return { base, lights }
 }
 
+function zeroCanvas(canvas: HTMLCanvasElement) {
+  canvas.width = 0
+  canvas.height = 0
+}
+
+function zeroCanvases(options: FinishSurfaceOptions) {
+  const base = options.base.value
+  const lights = options.lights.value ?? []
+
+  if (base) zeroCanvas(base)
+  lights.forEach(zeroCanvas)
+}
+
 function useFinishPointer(options: FinishSurfaceOptions, current: () => FinishSurface | null) {
   function onPointer(event: PointerEvent) {
     const surface = current()
@@ -85,6 +98,7 @@ export function useFinishSurface(options: FinishSurfaceOptions) {
 
   function fallBack() {
     dispose()
+    zeroCanvases(options)
     render.value = 'css'
   }
 
@@ -92,6 +106,7 @@ export function useFinishSurface(options: FinishSurfaceOptions) {
     offStatus?.()
     offStatus = null
     dispose()
+    zeroCanvases(options)
   }
 
   function onStatus(status: EngineStatus) {
