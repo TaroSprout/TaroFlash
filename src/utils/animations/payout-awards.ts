@@ -32,6 +32,10 @@ const PEEK_DURATION = 0.25
 const PEEK_SHIFT = 8
 const LIFT_SHIFT = 0.62
 const LIFT_TILT = 6
+const TILT_RANGE = 24
+const TILT_PERSPECTIVE = 900
+const TILT_FOLLOW = 0.06
+const TILT_SETTLE = 0.5
 const FOOTER_HIDDEN = { y: 16, opacity: 0, visibility: 'hidden' }
 
 export const SETTLE_EASE = CustomEase.create('payout-award-settle', '0.2,0.9,0.25,1.05')
@@ -140,6 +144,32 @@ export function liftAward(width: number): Play {
 
     return gsap.to(el, to)
   }
+}
+
+export function tiltAward(el: HTMLElement, x: number, y: number) {
+  const to = {
+    rotationX: (0.5 - y) * TILT_RANGE,
+    rotationY: (x - 0.5) * TILT_RANGE,
+    transformPerspective: TILT_PERSPECTIVE,
+    duration: TILT_FOLLOW,
+    ease: 'none',
+    overwrite: 'auto' as const
+  }
+
+  return gsap.to(el, to)
+}
+
+export function untiltAward(el: HTMLElement) {
+  const to = {
+    rotationX: 0,
+    rotationY: 0,
+    duration: TILT_SETTLE,
+    ease: 'out',
+    overwrite: 'auto' as const,
+    clearProps: 'transform'
+  }
+
+  return gsap.to(el, to)
 }
 
 export function placeAward(el: HTMLElement, pose: AwardPose) {
