@@ -4,17 +4,9 @@ import type { DeckResolution } from '../deck-resolution'
 import type { PresentInput } from '../session-presenter'
 import type { RatingTimes } from './rating-times'
 import type { ActiveCardHandles, PresenterViewRefs } from './use-session-presenter'
-import type { SummarySelection } from './summary-selection'
 
 export type SessionView = PresenterViewRefs & {
   rating_times: ComputedRef<RatingTimes>
-}
-
-export type SessionWrites = {
-  active: {
-    onMove: () => Promise<void>
-  }
-  summary: SummarySelection
 }
 
 export type StudySessionContext = {
@@ -22,7 +14,6 @@ export type StudySessionContext = {
   dispatch: (input: PresentInput) => void
   handles: ActiveCardHandles
   decks: DeckResolution
-  writes: SessionWrites
 }
 
 const StudySessionContextKey: InjectionKey<StudySessionContext> = Symbol('study-session.context')

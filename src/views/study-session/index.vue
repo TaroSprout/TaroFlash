@@ -26,9 +26,8 @@ const { context, prefs, session_earnings, payout_tally } = provideStudySessionCo
   deck_ids,
   onClosed: close
 })
-const { view, dispatch, writes } = context
+const { view, dispatch } = context
 const { position, can_edit, is_selecting, open_category, results, decks } = view
-const { onMove } = writes.active
 const { is_default: prefs_are_default, resetToDefaults } = prefs
 
 const summary_seen = ref(false)
@@ -91,7 +90,7 @@ function onPaneEnterStart() {
         :is_selecting="is_selecting"
         @nav="intend({ kind: 'back' })"
         @edit="intend({ kind: 'edit' })"
-        @move="onMove"
+        @move="intend({ kind: 'move-cards', target: { kind: 'active' } })"
         @delete="intend({ kind: 'delete-cards', target: { kind: 'active' } })"
         @settings="intend({ kind: 'open-settings' })"
         @toggle-select="intend({ kind: 'toggle-selecting' })"

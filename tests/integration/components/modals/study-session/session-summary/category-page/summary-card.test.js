@@ -28,13 +28,12 @@ vi.mock('@/composables/ui/press-hold', () => ({
 
 vi.mock('@/views/study-session/composables/study-session-context', () => ({
   useStudySessionContext: () => {
-    const { navigator, summary } = capturedContexts.current
+    const { navigator } = capturedContexts.current
 
     return {
       decks: { appearanceFor: mockAppearanceFor },
       view: { is_selecting: navigator.is_selecting, selected_ids: navigator.selected_ids },
-      dispatch: navigator.dispatch,
-      writes: { summary: { onMoveCard: summary.onMoveCard } }
+      dispatch: navigator.dispatch
     }
   }
 }))
@@ -147,9 +146,6 @@ function makeContexts({ is_selecting = false, selected = false } = {}) {
       is_selecting: ref(is_selecting),
       selected_ids: ref(selected ? [1] : []),
       dispatch: vi.fn()
-    },
-    summary: {
-      onMoveCard: vi.fn()
     }
   }
 }
@@ -314,11 +310,14 @@ describe('SummaryCard', () => {
       expect(contexts.navigator.dispatch).toHaveBeenCalledWith(SELECT_CARD_1)
     })
 
-    test('move option calls onMoveSummaryCard with the card id', async () => {
+    test('move option dispatches a move of the card', async () => {
       const { wrapper, contexts } = mount_()
       await wrapper.find('[data-testid="summary-card-menu-stub__move"]').trigger('click')
 
-      expect(contexts.summary.onMoveCard).toHaveBeenCalledWith(1)
+      expect(contexts.navigator.dispatch).toHaveBeenCalledWith({
+        type: 'intent',
+        intent: { kind: 'move-cards', target: { kind: 'card', card_id: 1 } }
+      })
     })
 
     test('edit option dispatches a summary-edit intent for the card', async () => {

@@ -76,11 +76,9 @@ const {
   mockStartEdit,
   mockStopEdit,
   mockFlip,
-  mockOnMove,
   mockOpenSettings,
   mockResetToDefaults,
   mockToggleSelecting,
-  mockOnMoveSummarySelected,
   mockExit,
   controllerMock,
   capturedControllerOptions
@@ -111,11 +109,9 @@ const {
   const mockStartEdit = vi.fn()
   const mockStopEdit = vi.fn()
   const mockFlip = vi.fn()
-  const mockOnMove = vi.fn()
   const mockOpenSettings = vi.fn()
   const mockResetToDefaults = vi.fn()
   const mockToggleSelecting = vi.fn()
-  const mockOnMoveSummarySelected = vi.fn()
   const captured_options = { current: null }
   const mockExit = vi.fn(() => captured_options.current.onClosed())
 
@@ -161,13 +157,7 @@ const {
         all_selected: ref(false),
         summary_editing_card: summary_editing_card_ref
       },
-      dispatch: mockDispatch,
-      writes: {
-        active: { onMove: mockOnMove },
-        summary: {
-          onMoveSelected: mockOnMoveSummarySelected
-        }
-      }
+      dispatch: mockDispatch
     },
     prefs: {
       is_default: prefs_are_default_ref,
@@ -200,11 +190,9 @@ const {
     mockStartEdit,
     mockStopEdit,
     mockFlip,
-    mockOnMove,
     mockOpenSettings,
     mockResetToDefaults,
     mockToggleSelecting,
-    mockOnMoveSummarySelected,
     controllerMock,
     mockExit,
     capturedControllerOptions: captured_options
@@ -409,11 +397,9 @@ describe('StudySession (index.vue)', () => {
       mockStartEdit,
       mockStopEdit,
       mockFlip,
-      mockOnMove,
       mockOpenSettings,
       mockResetToDefaults,
-      mockToggleSelecting,
-      mockOnMoveSummarySelected
+      mockToggleSelecting
     ]) {
       mock.mockClear()
     }
@@ -536,7 +522,10 @@ describe('StudySession (index.vue)', () => {
     menu.vm.$emit('settings')
 
     expect(mockStartEdit).toHaveBeenCalledOnce()
-    expect(mockOnMove).toHaveBeenCalledOnce()
+    expect(controllerMock.context.dispatch).toHaveBeenCalledWith({
+      type: 'intent',
+      intent: { kind: 'move-cards', target: { kind: 'active' } }
+    })
     expect(controllerMock.context.dispatch).toHaveBeenCalledWith({
       type: 'intent',
       intent: { kind: 'delete-cards', target: { kind: 'active' } }

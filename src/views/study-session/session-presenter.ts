@@ -78,7 +78,6 @@ export type SessionIntent =
   | { kind: 'summary-edit'; card_id: number }
   | EditFaceIntent
   | PromptIntent
-  | { kind: 'cards-moved'; card_ids: number[] }
 
 export type PresentInput =
   | ({ type: 'session-changed' } & SessionArrival)
@@ -101,12 +100,7 @@ export type Presented = {
   effects: readonly PresentEffect[]
 }
 
-type RoutedIntentKind =
-  | PromptIntent['kind']
-  | SelectionIntent['kind']
-  | 'cards-moved'
-  | 'open'
-  | 'edit-face'
+type RoutedIntentKind = PromptIntent['kind'] | SelectionIntent['kind'] | 'open' | 'edit-face'
 
 type SimpleIntent = Exclude<
   SessionIntent,
@@ -162,7 +156,9 @@ export function present(state: PresentState, input: PresentInput): Presented {
   if (input.type === 'fling-started') return flingStarted(state, input.card_id, input.grade)
   if (input.type === 'fling-landed') return flingLanded(state)
   if (input.type === 'announcement-settled') return announcementSettled(state)
-  if (input.type === 'delete-confirmed') return answerStep(state, input)
+  if (input.type === 'delete-confirmed' || input.type === 'cards-moved') {
+    return answerStep(state, input)
+  }
   if (input.type === 'grade-primed')
     return { state: { ...state, primed: input.grade }, effects: NO_EFFECTS }
 
@@ -205,8 +201,9 @@ function intended(state: PresentState, intent: SessionIntent): Presented {
   if (intent.kind === 'start') return startStep(state)
   if (intent.kind === 'flip') return flipStep(state)
   if (intent.kind === 'edit-face') return editFaceStep(state, intent)
-  if (intent.kind === 'delete-cards') return promptStep(state, intent)
-  if (intent.kind === 'cards-moved') return cardsMovedStep(state, intent.card_ids)
+  if (intent.kind === 'delete-cards' || intent.kind === 'move-cards') {
+    return promptStep(state, intent)
+  }
   if (isSelectionIntent(intent)) {
     const category = categoryViewOf(state.position)
 
@@ -257,14 +254,6 @@ function editStep(state: PresentState): NavStep | null {
   if (state.handoff.phase !== 'idle') return null
 
   return editFrom(state.position, active_card_id)
-}
-
-function cardsMovedStep(state: PresentState, card_ids: number[]): Presented {
-  const effects = card_ids.map(
-    (card_id): PresentEffect => ({ kind: 'command', command: { type: 'card-removed', card_id } })
-  )
-
-  return { state, effects }
 }
 
 function applyStep(state: PresentState, step: NavStep | null): Presented {

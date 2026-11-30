@@ -1,12 +1,6 @@
 import { useSessionPorts } from './use-session-ports'
-import { useSessionCardWrites, type SessionCardWrites } from './session-card-writes'
 import { provideSessionPrefs, useSessionPrefs } from './session-prefs'
-import { useSummarySelection, type SummarySelection } from './summary-selection'
-import {
-  useSessionPresenter,
-  type PresenterViewRefs,
-  type UseSessionPresenter
-} from './use-session-presenter'
+import { useSessionPresenter } from './use-session-presenter'
 import { useRatingTimes } from './rating-times'
 import { provideStudySessionContext, type StudySessionContext } from './study-session-context'
 import { buildDeckResolution } from '../deck-resolution'
@@ -42,18 +36,13 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
   const decks = buildDeckResolution(() => view.decks.value)
 
-  const writes = useSessionCardWrites((intent) => presenter.dispatch({ type: 'intent', intent }))
-  const active = activeCardWritesOf(view, writes)
-
-  const summary = useSessionSummary(presenter, writes)
   const rating_times = useRatingTimes(view.rating_preview)
 
   const context: StudySessionContext = {
     view: { ...view, rating_times },
     dispatch: presenter.dispatch,
     decks,
-    handles: presenter.handles,
-    writes: { active, summary }
+    handles: presenter.handles
   }
 
   return {
@@ -62,28 +51,4 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     session_earnings: study_rewards.earnings,
     payout_tally: view.payout_tally
   }
-}
-
-function useSessionSummary(
-  presenter: UseSessionPresenter,
-  writes: SessionCardWrites
-): SummarySelection {
-  return useSummarySelection({
-    category_cards: presenter.view.category_cards,
-    selected_ids: presenter.view.selected_ids,
-    writes
-  })
-}
-
-function activeCardWritesOf(
-  view: PresenterViewRefs,
-  writes: SessionCardWrites
-): StudySessionContext['writes']['active'] {
-  async function onMove() {
-    const card = view.active_card.value
-
-    if (card) await writes.move([card])
-  }
-
-  return { onMove }
 }

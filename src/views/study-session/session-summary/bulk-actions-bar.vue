@@ -8,7 +8,6 @@ const { t } = useI18n()
 
 const context = useStudySessionContext()
 const { all_selected, selected_count } = context.view
-const { onMoveSelected } = context.writes.summary
 
 const has_selection = computed(() => selected_count.value > 0)
 
@@ -20,6 +19,12 @@ const select_all_label = computed(() =>
 
 function onToggleSelectAll() {
   context.dispatch({ type: 'intent', intent: { kind: 'toggle-select-all' } })
+}
+
+function onMoveSelected() {
+  const target = { kind: 'selected' } as const
+
+  context.dispatch({ type: 'intent', intent: { kind: 'move-cards', target } })
 }
 
 function onDeleteSelected() {

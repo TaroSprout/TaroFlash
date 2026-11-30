@@ -24,8 +24,8 @@ function entry(card_id) {
   return { card_id, result, review: {}, prior: {}, save: 'saved' }
 }
 
-function live(phase, entries = []) {
-  const cards = new Map([1, 2, 3].map((id) => [id, { id, deck_id: 1 }]))
+function live(phase, entries = [], deckOf = () => 1) {
+  const cards = new Map([1, 2, 3].map((id) => [id, { id, deck_id: deckOf(id) }]))
   const record = {
     session_id: 's1',
     deck_ids: [1],
@@ -41,6 +41,10 @@ function live(phase, entries = []) {
 
 const STUDYING = live('studying')
 const SUMMARY = live('summary', [entry(1), entry(2), entry(3)])
+
+function mixedDecks() {
+  return live('summary', [entry(1), entry(2), entry(3)], (id) => id)
+}
 
 function stateAt(session, position) {
   const state = presentFrom(session, NOW)
@@ -100,6 +104,69 @@ describe('promptStep — delete-cards', () => {
     const { effects } = deleteOf(state, { kind: 'selected' })
 
     expect(effects).toEqual([])
+  })
+})
+
+describe('promptStep — move-cards', () => {
+  function moveOf(state, target) {
+    return promptStep(state, { kind: 'move-cards', target })
+  }
+
+  test('the active target asks for a move target with its deck as the current deck', () => {
+    const state = stateAt(STUDYING)
+
+    const { state: next, effects } = moveOf(state, { kind: 'active' })
+
+    expect(next).toBe(state)
+    expect(effects).toEqual([
+      {
+        kind: 'pick-move-target',
+        cards: [expect.objectContaining({ id: 1, deck_id: 1 })],
+        source_deck_ids: [1],
+        current_deck_id: 1
+      }
+    ])
+  })
+
+  test('a selection spanning several decks has every source deck and no current deck', () => {
+    const state = stateAt(mixedDecks(), category(selecting([1, 2])))
+
+    const { effects } = moveOf(state, { kind: 'selected' })
+
+    expect(effects).toEqual([
+      expect.objectContaining({ source_deck_ids: [1, 2], current_deck_id: undefined })
+    ])
+  })
+
+  test('the card target asks for a move target for just that category card', () => {
+    const state = stateAt(SUMMARY, category())
+
+    const { effects } = moveOf(state, { kind: 'card', card_id: 2 })
+
+    expect(effects[0].cards.map((card) => card.id)).toEqual([2])
+  })
+
+  test('an empty selection asks nothing', () => {
+    const state = stateAt(SUMMARY, category(selecting([])))
+
+    const { effects } = moveOf(state, { kind: 'selected' })
+
+    expect(effects).toEqual([])
+  })
+})
+
+describe('answerStep — cards-moved', () => {
+  test('drops only the cards that left their deck', () => {
+    const state = stateAt(mixedDecks(), category())
+
+    const { state: next, effects } = answerStep(state, {
+      type: 'cards-moved',
+      card_ids: [1, 2],
+      deck_id: 2
+    })
+
+    expect(next).toBe(state)
+    expect(effects).toEqual([{ kind: 'command', command: { type: 'card-removed', card_id: 1 } }])
   })
 })
 

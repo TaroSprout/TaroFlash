@@ -5,22 +5,12 @@ import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { readStoredSnapshot } from '@/composables/study-session'
 
-vi.mock('@/views/study-session/composables/session-card-writes', () => ({
-  useSessionCardWrites: () => ({
-    saving: ref(false),
-    move: vi.fn()
-  })
-}))
-
-vi.mock('@/views/study-session/composables/summary-selection', () => ({
-  useSummarySelection: () => ({
-    onMoveSelected: vi.fn(),
-    onMoveCard: vi.fn()
-  })
-}))
-
 vi.mock('@/composables/card-prompts', () => ({
-  useCardPrompts: () => ({ confirmDelete: vi.fn() })
+  useCardPrompts: () => ({ confirmDelete: vi.fn(), openMoveModal: vi.fn() })
+}))
+
+vi.mock('@/composables/card', () => ({
+  useCardMutations: () => ({ moveCards: vi.fn() })
 }))
 
 const { bootstrap, sessionDecks } = await vi.hoisted(async () => {

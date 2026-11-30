@@ -466,7 +466,7 @@ describe('card write intents', () => {
   test('a move drops each moved card with its own card-removed command', () => {
     const state = stateAt(SUMMARY, category('new'))
 
-    const { effects } = intend(state, { kind: 'cards-moved', card_ids: [1, 2] })
+    const { effects } = present(state, { type: 'cards-moved', card_ids: [1, 2], deck_id: 9 })
 
     expect(effects).toEqual([
       { kind: 'command', command: { type: 'card-removed', card_id: 1 } },

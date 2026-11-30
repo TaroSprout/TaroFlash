@@ -19,7 +19,6 @@ const { t } = useI18n()
 const context = useStudySessionContext()
 const { appearanceFor } = context.decks
 const { is_selecting, selected_ids } = context.view
-const { onMoveCard } = context.writes.summary
 
 const side = ref<'front' | 'back'>('front')
 const is_hovering = ref(false)
@@ -40,7 +39,7 @@ function onMenuSelect(option: DropdownOption) {
   if (option.value === 'select') {
     selectCard()
   } else if (option.value === 'move') {
-    onMoveCard(card.id)
+    moveCard()
   } else if (option.value === 'edit') {
     context.dispatch({ type: 'intent', intent: { kind: 'summary-edit', card_id: card.id } })
   } else if (option.value === 'delete') {
@@ -63,6 +62,12 @@ function onCardClick() {
 
   emitSfx(side.value === 'front' ? 'card.flip-away' : 'card.flip-back')
   side.value = side.value === 'front' ? 'back' : 'front'
+}
+
+function moveCard() {
+  const target = { kind: 'card', card_id: card.id } as const
+
+  context.dispatch({ type: 'intent', intent: { kind: 'move-cards', target } })
 }
 
 function deleteCard() {

@@ -11,13 +11,9 @@ const { capturedSummary } = vi.hoisted(() => ({ capturedSummary: { current: null
 
 vi.mock('@/views/study-session/composables/study-session-context', () => ({
   useStudySessionContext: () => {
-    const { view, dispatch, onMoveSelected } = capturedSummary.current
+    const { view, dispatch } = capturedSummary.current
 
-    return {
-      view,
-      dispatch,
-      writes: { summary: { onMoveSelected } }
-    }
+    return { view, dispatch }
   }
 }))
 
@@ -27,8 +23,7 @@ function makeSummary({ selected_count = 0, all_selected = false } = {}) {
       selected_count: ref(selected_count),
       all_selected: ref(all_selected)
     },
-    dispatch: vi.fn(),
-    onMoveSelected: vi.fn()
+    dispatch: vi.fn()
   }
 }
 
@@ -131,10 +126,13 @@ describe('BulkActionsBar (session-summary/bulk-actions-bar.vue)', () => {
     ).toBeUndefined()
   })
 
-  test('pressing move calls onMoveSummarySelected', async () => {
+  test('pressing move dispatches a move of the selected cards', async () => {
     const { wrapper, summary } = mountBar(makeSummary({ selected_count: 1 }))
     await wrapper.find('[data-testid="session-summary__bulk-actions-move"]').trigger('click')
-    expect(summary.onMoveSelected).toHaveBeenCalledOnce()
+    expect(summary.dispatch).toHaveBeenCalledExactlyOnceWith({
+      type: 'intent',
+      intent: { kind: 'move-cards', target: { kind: 'selected' } }
+    })
   })
 
   test('pressing delete dispatches a delete of the selected cards', async () => {

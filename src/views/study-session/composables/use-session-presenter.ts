@@ -1,8 +1,10 @@
 import { computed, onMounted, onScopeDispose, shallowRef, type ComputedRef } from 'vue'
 import type { Grade } from 'ts-fsrs'
 import { emitSfx } from '@/sfx/bus'
+import { useCardMutations } from '@/composables/card'
 import { useCardPrompts } from '@/composables/card-prompts'
 import { createSessionPresenter } from '../presenter-shell'
+import type { MoveTargetPrompt, SessionPrompts } from '../session-prompts'
 import {
   presenterFacetOf,
   ratingPreviewOf,
@@ -34,7 +36,7 @@ export function useSessionPresenter(
   ports: SessionPorts,
   rewarding: () => boolean
 ) {
-  const { confirmDelete } = useCardPrompts()
+  const prompts = useSessionPrompts()
   const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
   const engine = createStudySession({ deck_ids }, ports)
   const presenter = createSessionPresenter(engine, {
@@ -43,7 +45,7 @@ export function useSessionPresenter(
     clock: ports.clock,
     fling: (grade) => active_card_handle.value?.fling(grade),
     sfx: (id) => void emitSfx(id),
-    prompts: { confirmDelete }
+    prompts
   })
   const initial = presenter.getState()
   const state = shallowRef(initial)
@@ -91,4 +93,21 @@ function refsOf<T extends object>(facet: ComputedRef<T>): ViewRefs<T> {
   const refs = keys.map((key) => [key, computed(() => facet.value[key])])
 
   return Object.fromEntries(refs) as ViewRefs<T>
+}
+
+function useSessionPrompts(): SessionPrompts {
+  const { confirmDelete, openMoveModal } = useCardPrompts()
+  const mutations = useCardMutations(() => undefined)
+
+  function pickMoveTarget({ cards, source_deck_ids, current_deck_id }: MoveTargetPrompt) {
+    const card_ids = cards.map((card) => card.id)
+
+    function move(target_deck_id: number) {
+      return mutations.moveCards({ target_deck_id, card_ids, source_deck_ids })
+    }
+
+    return openMoveModal(cards, cards.length, current_deck_id, move)
+  }
+
+  return { confirmDelete, pickMoveTarget }
 }
