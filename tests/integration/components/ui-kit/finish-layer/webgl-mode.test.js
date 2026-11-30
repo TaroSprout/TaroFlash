@@ -14,8 +14,7 @@ vi.mock('@/utils/finish', async (importOriginal) => {
   const actual = await importOriginal()
 
   return {
-    FINISHES: actual.FINISHES,
-    BLEND_CLASSES: actual.BLEND_CLASSES,
+    ...actual,
     configureFinishEngine: vi.fn(),
     finishEngineAvailable: () => engine.available,
     onEngineStatus: (listener) => {
@@ -44,10 +43,7 @@ function fakeSurface() {
 function mountLayer(props = {}) {
   return mount(UiFinishLayer, {
     props: { finish: 'holo', ...props },
-    slots: {
-      default: '<p data-testid="content">face</p>',
-      fallback: '<i data-testid="fallback" />'
-    },
+    slots: { default: '<p data-testid="content">face</p>' },
     attachTo: document.body
   })
 }
@@ -97,7 +93,11 @@ describe('UiFinishLayer with WebGL', () => {
     expect(classes[0]).toContain('mix-blend-soft-light')
     expect(classes[1]).toContain('mix-blend-color')
     expect(classes[2]).toContain('mix-blend-screen')
-    expect(wrapper.find('[data-testid="fallback"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="ui-finish-layer__sheen"]').exists()).toBe(false)
+  })
+
+  test('wears the paper tone while the lights draw the finish', () => {
+    expect(layerRoot(mountLayer()).attributes('data-tone')).toBe('paper')
   })
 
   test('stacks base, content, then the light canvases', () => {
@@ -182,7 +182,8 @@ describe('UiFinishLayer with WebGL', () => {
 
     expect(layerRoot(wrapper).attributes('data-render')).toBe('css')
     expect(lightCanvases(wrapper)).toHaveLength(0)
-    expect(wrapper.find('[data-testid="fallback"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="ui-finish-layer__sheen"]').exists()).toBe(true)
+    expect(layerRoot(wrapper).attributes('data-tone')).toBe('holo')
   })
 
   test('falls back and disposes when the engine reports the surface lost', async () => {

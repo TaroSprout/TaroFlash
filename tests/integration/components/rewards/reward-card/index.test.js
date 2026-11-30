@@ -17,17 +17,6 @@ function mountCard({ palette = 'teal', ...props } = {}, slots = {}) {
   })
 }
 
-const EFFECTS = [
-  'reward-card__overlay',
-  'reward-card__glide',
-  'reward-card__sparks',
-  'reward-card__hue-shift'
-]
-
-function effectsShown(wrapper) {
-  return EFFECTS.filter((id) => testidEl(wrapper, id).exists())
-}
-
 function face(wrapper) {
   return testidEl(wrapper, 'reward-card__face')
 }
@@ -63,15 +52,6 @@ describe('RewardCard', () => {
     )
   })
 
-  test('takes its css sheen duration from the finish surface', () => {
-    expect(
-      mountCard({ finish: 'plain' }).element.style.getPropertyValue('--card-sheen-duration')
-    ).toBe('1.1s')
-    expect(
-      mountCard({ finish: 'foil' }).element.style.getPropertyValue('--card-sheen-duration')
-    ).toBe('1.6s')
-  })
-
   test('leaves its tilt and reveal delay to the host', () => {
     const wrapper = mountCard()
 
@@ -103,20 +83,14 @@ describe('RewardCard', () => {
       expect(mountCard({ front: false }).findComponent(UiFinishLayer).props('sweep')).toBe(false)
     })
 
-    test('the medal, index and pattern live inside the face in either mode', () => {
-      const content = testidEl(mountCard(), 'ui-finish-layer__content')
+    test('the pattern prints on the face ground under the medal and index', () => {
+      const wrapper = mountCard()
+      const ground = testidEl(wrapper, 'ui-finish-layer__ground')
+      const content = testidEl(wrapper, 'ui-finish-layer__content')
 
-      expect(testidEl(content, 'reward-card__pattern').exists()).toBe(true)
+      expect(testidEl(ground, 'reward-card__pattern').exists()).toBe(true)
       expect(testidEl(content, 'test-medal').exists()).toBe(true)
       expect(testidAll(content, 'test-index')).toHaveLength(2)
-    })
-
-    test('in css mode the base and the sheen sweep are drawn', () => {
-      const wrapper = mountCard({ finish: 'foil' })
-      const clip = testidEl(wrapper, 'ui-finish-layer__clip')
-
-      expect(testidEl(wrapper, 'reward-card__base').exists()).toBe(true)
-      expect(testidEl(clip, 'reward-card__sheen').exists()).toBe(true)
     })
 
     test('the sparks sit outside the face so they can overhang it', () => {
@@ -127,32 +101,18 @@ describe('RewardCard', () => {
     })
   })
 
-  describe('finish effects', () => {
-    test('plain shows none of the effects', () => {
-      expect(effectsShown(mountCard({ finish: 'plain' }))).toEqual([])
-    })
+  test('holo renders with any palette', () => {
+    const wrapper = mountCard({ finish: 'holo', palette: 'green' })
 
-    test('foil shows the overlay, glide and sparks', () => {
-      expect(effectsShown(mountCard({ finish: 'foil' }))).toEqual([
-        'reward-card__overlay',
-        'reward-card__glide',
-        'reward-card__sparks'
-      ])
-    })
-
-    test('holo shows every foil effect plus the hue shift', () => {
-      expect(effectsShown(mountCard({ finish: 'holo' }))).toEqual(EFFECTS)
-    })
-
-    test('holo renders with any palette', () => {
-      const wrapper = mountCard({ finish: 'holo', palette: 'green' })
-
-      expect(wrapper.attributes('data-palette')).toBe('green')
-      expect(testidEl(wrapper, 'reward-card__hue-shift').exists()).toBe(true)
-    })
+    expect(wrapper.attributes('data-palette')).toBe('green')
+    expect(face(wrapper).attributes('data-finish')).toBe('holo')
   })
 
   describe('sparks', () => {
+    test('plain renders no sparks', () => {
+      expect(testidEl(mountCard({ finish: 'plain' }), 'reward-card__sparks').exists()).toBe(false)
+    })
+
     test('foil renders three white sparks', () => {
       const sparks = testidAll(mountCard({ finish: 'foil' }), 'reward-card__spark')
 

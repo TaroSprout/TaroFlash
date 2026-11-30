@@ -1,5 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { SWEEP_REST, cubicBezier, seconds, sweepAt } from '@/utils/finish/timing'
+import { SWEEP_EASE, SWEEP_REST, cubicBezier, seconds, sweepAt } from '@/utils/finish/timing'
+
+const TIMING = { duration: 1, ease: SWEEP_EASE, rest: SWEEP_REST }
 
 describe('cubicBezier', () => {
   test('pins the endpoints and clamps outside 0..1', () => {
@@ -28,17 +30,17 @@ describe('cubicBezier', () => {
 
 describe('sweepAt', () => {
   test('rests off the right edge when no sweep runs', () => {
-    expect(sweepAt(null, 0, 1)).toBe(SWEEP_REST)
+    expect(sweepAt(null, 0, TIMING)).toBe(SWEEP_REST)
   })
 
   test('waits off the left edge until the delay passes', () => {
-    expect(sweepAt(0.1, 0.3, 1)).toBeCloseTo(-SWEEP_REST)
+    expect(sweepAt(0.1, 0.3, TIMING)).toBeCloseTo(-SWEEP_REST)
   })
 
   test('crosses the card and lands back at rest', () => {
-    expect(sweepAt(0.8, 0.3, 1)).toBeGreaterThan(-SWEEP_REST)
-    expect(sweepAt(0.8, 0.3, 1)).toBeLessThan(SWEEP_REST)
-    expect(sweepAt(5, 0.3, 1)).toBeCloseTo(SWEEP_REST)
+    expect(sweepAt(0.8, 0.3, TIMING)).toBeGreaterThan(-SWEEP_REST)
+    expect(sweepAt(0.8, 0.3, TIMING)).toBeLessThan(SWEEP_REST)
+    expect(sweepAt(5, 0.3, TIMING)).toBeCloseTo(SWEEP_REST)
   })
 })
 
