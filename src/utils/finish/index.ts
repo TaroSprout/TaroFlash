@@ -16,8 +16,18 @@ import {
 import { warmPrograms } from './warmup'
 import type { FinishName } from './finishes'
 
-export { BLEND_CLASSES, FINISHES, finishPasses } from './finishes'
-export type { FinishBlend, FinishName, FinishPass, FinishSpec, LightPass } from './finishes'
+export { BLEND_CLASSES, FINISHES, fallbackAt, finishPasses, sweepStyle } from './finishes'
+export type {
+  FallbackLayer,
+  FallbackPlace,
+  FinishBlend,
+  FinishName,
+  FinishPass,
+  FinishRender,
+  FinishSpec,
+  FinishTone,
+  LightPass
+} from './finishes'
 export type { EngineStatus } from './context'
 export type { SurfaceCanvases, SurfaceInput } from './surface'
 

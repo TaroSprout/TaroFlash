@@ -1,10 +1,19 @@
+import { SWEEP_EASE, SWEEP_REST } from '../timing'
 import type { TokenColors } from '../tokens'
-import { pick, premultiply, sheenRow, tokenRange, toUniforms, type FinishSpec } from './sheen'
+import { FACE_LAYER, GLIDE_LAYER, OVERLAY_LAYER, sheenLayer } from './fallback'
+import { PALETTE } from './palette'
+import { SURFACE_UNIFORMS, surfaceValues } from './sheen'
+import { defineFinish, pick, type SheenSpec } from './spec'
 
-const SHEEN_TOKENS = tokenRange('--finish-sheen', 4)
-const TOKENS = ['--finish-base', '--finish-highlight', ...SHEEN_TOKENS]
+const TOKENS = [PALETTE.base, PALETTE.highlight, ...PALETTE.sheen]
 
-const STOPS = [0.22, 0.34, 0.44, 0.52, 0.62, 0.78, 0.78]
+const SHEEN: SheenSpec = {
+  tokens: PALETTE.sheen,
+  alpha: 0.45,
+  stops: [0.22, 0.34, 0.44, 0.52, 0.62, 0.78]
+}
+
+const UNIFORMS = { ...SURFACE_UNIFORMS, u_highlight: { type: 'vec3' } } as const
 
 const GLSL = `
 const float FOIL_SPECKS = 0.6;
@@ -60,38 +69,41 @@ vec3 prismSpecks(vec2 p, vec2 view) {
   vec3 spectrum = 0.5 + 0.5 * cos(TAU * (hue + vec3(0.0, 0.33, 0.67)));
   return spectrum * lit;
 }
+`
 
-vec4 shade(vec2 p, vec2 uv, float aspect, vec2 view, vec3 l) {
-#if defined(PASS_BASE)
-  return vec4(clamp(baseFace(l) * max(grainShade(p), 1.0), 0.0, 1.0), 1.0);
-#elif defined(PASS_MULTIPLY)
-  return vec4(vec3(min(grainShade(p), 1.0)), 1.0);
-#else
+const BASE = 'return vec4(clamp(baseFace(l) * max(grainShade(p), 1.0), 0.0, 1.0), 1.0);'
+
+const MULTIPLY = 'return vec4(vec3(min(grainShade(p), 1.0)), 1.0);'
+
+const SCREEN = `
   float strip = heroField(uv, aspect, view).x;
   vec3 c = u_highlight * strip * 0.38;
   c = screen(c, refractorGlow(p, view));
   c = screen(c, prismSpecks(p, view) * FOIL_SPECKS);
   return glowLayer(screen(c, sweepGlow(p)));
-#endif
-}
 `
 
-function uniforms(colours: TokenColors) {
+const SHEEN_LAYER = sheenLayer(SHEEN)
+
+function values(colours: TokenColors) {
   const [base, highlight] = pick(colours, TOKENS)
-  const washes = pick(colours, SHEEN_TOKENS)
-  const inner = washes.map((wash) => premultiply(wash, 0.45))
-  const sheen = sheenRow(inner, STOPS.length)
+  const surface = surfaceValues(base, SHEEN, colours)
 
-  return toUniforms({ base, highlight, sheen, stops: STOPS })
+  return { ...surface, u_highlight: new Float32Array(highlight) }
 }
 
-export const FOIL: FinishSpec = {
-  lights: [
-    { pass: 'multiply', scale: 1 },
-    { pass: 'screen', scale: 1 }
-  ],
+export const FOIL = defineFinish({
+  tone: { webgl: 'paper', css: 'foil' },
   tokens: TOKENS,
-  sweep_duration: 1.6,
+  sweep: { duration: 1.6, ease: SWEEP_EASE, rest: SWEEP_REST },
+  sheen: SHEEN,
+  uniforms: UNIFORMS,
+  values,
   glsl: GLSL,
-  uniforms
-}
+  base: BASE,
+  lights: [
+    { pass: 'multiply', scale: 1, glsl: MULTIPLY },
+    { pass: 'screen', scale: 1, glsl: SCREEN }
+  ],
+  fallback: [FACE_LAYER, OVERLAY_LAYER, GLIDE_LAYER, SHEEN_LAYER]
+})

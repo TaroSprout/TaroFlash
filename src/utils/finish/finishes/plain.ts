@@ -1,32 +1,31 @@
+import { SWEEP_EASE, SWEEP_REST } from '../timing'
 import type { TokenColors } from '../tokens'
-import { pick, premultiply, sheenRow, toUniforms, type FinishSpec } from './sheen'
+import { sheenLayer } from './fallback'
+import { PALETTE } from './palette'
+import { SURFACE_UNIFORMS, surfaceValues } from './sheen'
+import { defineFinish, pick, type SheenSpec } from './spec'
 
-const TOKENS = ['--finish-base', '--finish-spark'] as const
+const TOKENS = [PALETTE.base, PALETTE.spark]
 
-const STOPS = [0.34, 0.48, 0.48, 0.48, 0.48, 0.48, 0.62]
+const SHEEN: SheenSpec = { tokens: [PALETTE.spark], alpha: 0.6, stops: [0.34, 0.48, 0.62] }
 
-const GLSL = `
-vec4 shade(vec2 p, vec2 uv, float aspect, vec2 view, vec3 l) {
-#if defined(PASS_BASE)
-  return vec4(baseFace(l), 1.0);
-#else
-  return glowLayer(sweepGlow(p));
-#endif
-}
-`
+const SHEEN_LAYER = sheenLayer(SHEEN)
 
-function uniforms(colours: TokenColors) {
-  const [base, spark] = pick(colours, TOKENS)
-  const glow = premultiply(spark, 0.6)
-  const sheen = sheenRow([glow, glow, glow, glow, glow], STOPS.length)
+function values(colours: TokenColors) {
+  const [base] = pick(colours, TOKENS)
 
-  return toUniforms({ base, sheen, stops: STOPS })
+  return surfaceValues(base, SHEEN, colours)
 }
 
-export const PLAIN: FinishSpec = {
-  lights: [{ pass: 'screen', scale: 1 }],
+export const PLAIN = defineFinish({
+  tone: { webgl: 'paper', css: 'paper' },
   tokens: TOKENS,
-  sweep_duration: 1.1,
-  glsl: GLSL,
-  uniforms
-}
+  sweep: { duration: 1.1, ease: SWEEP_EASE, rest: SWEEP_REST },
+  sheen: SHEEN,
+  uniforms: SURFACE_UNIFORMS,
+  values,
+  glsl: '',
+  base: 'return vec4(baseFace(l), 1.0);',
+  lights: [{ pass: 'screen', scale: 1, glsl: 'return glowLayer(sweepGlow(p));' }],
+  fallback: [SHEEN_LAYER]
+})

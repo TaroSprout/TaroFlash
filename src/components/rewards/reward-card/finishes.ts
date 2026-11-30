@@ -1,26 +1,15 @@
-import { FINISHES as SURFACES, type FinishName } from '@/utils/finish'
+import type { FinishName } from '@/utils/finish'
 
 export type RewardFinish = FinishName
 
 export type RewardSparks = 'white' | 'rainbow'
 
-type FinishSpec = {
-  overlay: boolean
-  glide: boolean
-  hueShift: boolean
-  sparks: RewardSparks | null
-}
-
 const CARD_PATTERN = { pattern: 'aztec', size: 0.2389 } as const
 
-export const FINISHES = {
-  plain: { overlay: false, glide: false, hueShift: false, sparks: null },
-  foil: { overlay: true, glide: true, hueShift: false, sparks: 'white' },
-  holo: { overlay: true, glide: true, hueShift: true, sparks: 'rainbow' }
-} satisfies Record<RewardFinish, FinishSpec>
-
-export function sheenDuration(finish: RewardFinish) {
-  return `${SURFACES[finish].sweep_duration}s`
+export const SPARKS: Record<RewardFinish, RewardSparks | null> = {
+  plain: null,
+  foil: 'white',
+  holo: 'rainbow'
 }
 
 export function cardPatternStyle(): Record<string, string> {

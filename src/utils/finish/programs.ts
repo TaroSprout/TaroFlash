@@ -1,6 +1,14 @@
 import { throwInDev } from '@/utils/throw-in-dev'
-import { FINISHES, type FinishName, type FinishPass, type FinishUniforms } from './finishes'
-import { fragmentSource, VERTEX_SOURCE } from './glsl/prelude'
+import {
+  FINISHES,
+  passBody,
+  type FinishName,
+  type FinishPass,
+  type UniformSchema,
+  type UniformType,
+  type UniformValues
+} from './finishes'
+import { FRAME_UNIFORMS, fragmentSource, VERTEX_SOURCE } from './glsl/prelude'
 
 export type FinishGL = WebGLRenderingContext | WebGL2RenderingContext
 
@@ -14,12 +22,7 @@ export type PassFrame = {
 }
 
 export type FinishRenderer = {
-  draw: (
-    finish: FinishName,
-    pass: FinishPass,
-    frame: PassFrame,
-    uniforms: FinishUniforms
-  ) => boolean
+  draw: (finish: FinishName, pass: FinishPass, frame: PassFrame, values: UniformValues) => boolean
   compile: (finish: FinishName, pass: FinishPass) => boolean
   prepare: (finish: FinishName, pass: FinishPass) => boolean
   dispose: () => void
@@ -27,20 +30,16 @@ export type FinishRenderer = {
 
 type Program = {
   program: WebGLProgram
+  schema: UniformSchema
   locations: Record<string, WebGLUniformLocation | null>
 }
 
-const FRAME_UNIFORMS = ['u_res', 'u_dpr', 'u_pointer', 'u_active', 'u_sweep'] as const
-
-const PALETTE_UNIFORMS = {
-  u_base: 'uniform3fv',
-  u_highlight: 'uniform3fv',
-  u_holo: 'uniform3fv',
-  u_sheen_col: 'uniform4fv',
-  u_sheen_pos: 'uniform1fv'
-} as const satisfies Record<keyof FinishUniforms, string>
-
-const UNIFORM_NAMES = [...FRAME_UNIFORMS, ...Object.keys(PALETTE_UNIFORMS)]
+const UPLOADS = {
+  float: 'uniform1fv',
+  vec2: 'uniform2fv',
+  vec3: 'uniform3fv',
+  vec4: 'uniform4fv'
+} as const satisfies Record<UniformType, string>
 
 const TRIANGLE = new Float32Array([-1, -1, 3, -1, -1, 3])
 
@@ -49,6 +48,7 @@ type Pending = {
   vertex: WebGLShader
   fragment: WebGLShader
   label: string
+  schema: UniformSchema
 }
 
 type ParallelCompile = { COMPLETION_STATUS_KHR: number }
@@ -71,8 +71,22 @@ function discard(gl: FinishGL, shaders: (WebGLShader | null)[], program: WebGLPr
   return null
 }
 
+function sourceOf(finish: FinishName, pass: FinishPass) {
+  const spec = FINISHES[finish]
+  const body = passBody(spec, pass)
+
+  if (body !== null) return fragmentSource(spec, body)
+
+  throwInDev(`finish ${finish} declares no ${pass} pass`)
+
+  return null
+}
+
 function startProgram(gl: FinishGL, finish: FinishName, pass: FinishPass): Pending | null {
-  const source = fragmentSource(pass, FINISHES[finish].glsl)
+  const source = sourceOf(finish, pass)
+
+  if (source === null) return null
+
   const vertex = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SOURCE)
   const fragment = compileShader(gl, gl.FRAGMENT_SHADER, source)
   const program = gl.createProgram()
@@ -84,7 +98,9 @@ function startProgram(gl: FinishGL, finish: FinishName, pass: FinishPass): Pendi
   gl.bindAttribLocation(program, 0, 'a_pos')
   gl.linkProgram(program)
 
-  return { program, vertex, fragment, label: `${finish}:${pass}` }
+  const schema = FINISHES[finish].uniforms
+
+  return { program, vertex, fragment, label: `${finish}:${pass}`, schema }
 }
 
 function failureLog(gl: FinishGL, pending: Pending) {
@@ -115,9 +131,10 @@ function finishProgram(gl: FinishGL, pending: Pending): Program | null {
 
   if (!program) return null
 
-  const entries = UNIFORM_NAMES.map((name) => [name, gl.getUniformLocation(program, name)])
+  const names = [...FRAME_UNIFORMS, ...Object.keys(pending.schema)]
+  const entries = names.map((name) => [name, gl.getUniformLocation(program, name)])
 
-  return { program, locations: Object.fromEntries(entries) }
+  return { program, schema: pending.schema, locations: Object.fromEntries(entries) }
 }
 
 function bindTriangle(gl: FinishGL) {
@@ -139,10 +156,9 @@ function applyFrame(gl: FinishGL, at: Program['locations'], frame: PassFrame) {
   gl.uniform1f(at.u_sweep, frame.sweep)
 }
 
-function applyPalette(gl: FinishGL, at: Program['locations'], uniforms: FinishUniforms) {
-  for (const [name, method] of Object.entries(PALETTE_UNIFORMS)) {
-    const value = uniforms[name as keyof FinishUniforms]
-    gl[method](at[name] ?? null, value)
+function applyValues(gl: FinishGL, program: Program, values: UniformValues) {
+  for (const [name, decl] of Object.entries(program.schema)) {
+    gl[UPLOADS[decl.type]](program.locations[name] ?? null, values[name])
   }
 }
 
@@ -204,7 +220,7 @@ export function createRenderer(gl: FinishGL): FinishRenderer {
   return {
     compile: (finish, pass) => use(finish, pass) !== null,
     prepare,
-    draw(finish, pass, frame, uniforms) {
+    draw(finish, pass, frame, values) {
       const program = use(finish, pass)
 
       if (!program) return false
@@ -213,7 +229,7 @@ export function createRenderer(gl: FinishGL): FinishRenderer {
       gl.viewport(0, 0, frame.width, frame.height)
       gl.useProgram(program.program)
       applyFrame(gl, program.locations, frame)
-      applyPalette(gl, program.locations, uniforms)
+      applyValues(gl, program, values)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
 
       return true

@@ -1,68 +1,54 @@
 import type { Rgb, TokenColors } from '../tokens'
+import { pick, premultiply, type Rgba, type SheenSpec, type UniformSchema } from './spec'
 
-export type FinishBlend = 'multiply' | 'screen' | 'soft-light' | 'color'
+export const SHEEN_SLOTS = 7
 
-export type FinishPass = 'base' | FinishBlend
+export const SHEEN_ANGLE = 115
 
-export type LightPass = { pass: FinishBlend; scale: number }
-
-export type FinishUniforms = {
-  u_base: Float32Array
-  u_highlight: Float32Array
-  u_holo: Float32Array
-  u_sheen_col: Float32Array
-  u_sheen_pos: Float32Array
-}
-
-export type FinishSpec = {
-  lights: readonly LightPass[]
-  tokens: readonly string[]
-  sweep_duration: number
-  glsl: string
-  uniforms: (colours: TokenColors) => FinishUniforms
-}
-
-type Rgba = [number, number, number, number]
+export const SURFACE_UNIFORMS = {
+  u_base: { type: 'vec3' },
+  u_sheen_col: { type: 'vec4', size: SHEEN_SLOTS },
+  u_sheen_pos: { type: 'float', size: SHEEN_SLOTS }
+} as const satisfies UniformSchema
 
 const CLEAR: Rgba = [0, 0, 0, 0]
-const BLACK: Rgb = [0, 0, 0]
 
-export function premultiply(colour: Rgb, alpha: number): Rgba {
-  return [colour[0] * alpha, colour[1] * alpha, colour[2] * alpha, alpha]
+function padded<T>(row: readonly T[], filler: T) {
+  const tail = Array.from({ length: SHEEN_SLOTS - row.length }, () => filler)
+
+  return [...row, ...tail]
 }
 
-export function tokenRange(prefix: string, count: number) {
-  return Array.from({ length: count }, (_, i) => `${prefix}-${i}`)
+function percent(fraction: number) {
+  const tenths = Math.round(fraction * 1000)
+
+  return `${tenths / 10}%`
 }
 
-export function pick(colours: TokenColors, names: readonly string[]) {
-  return names.map((name) => colours[name] ?? BLACK)
+export function sheenFits(sheen: SheenSpec) {
+  return sheen.stops.length === sheen.tokens.length + 2 && sheen.stops.length <= SHEEN_SLOTS
 }
 
-type UniformRows = {
-  base: Rgb
-  highlight?: Rgb
-  holo?: Rgb[]
-  sheen: Rgba[]
-  stops: number[]
-}
-
-export function sheenRow(inner: Rgba[], length: number) {
-  const tail = Array.from({ length: length - inner.length - 1 }, () => CLEAR)
-
-  return [CLEAR, ...inner, ...tail]
-}
-
-export function toUniforms(rows: UniformRows): FinishUniforms {
-  const holo = rows.holo ?? Array.from({ length: 5 }, () => BLACK)
-  const holo_flat = holo.flat()
-  const sheen = rows.sheen.flat()
+export function surfaceValues(base: Rgb, sheen: SheenSpec, colours: TokenColors) {
+  const inner = pick(colours, sheen.tokens).map((colour) => premultiply(colour, sheen.alpha))
+  const columns = padded([CLEAR, ...inner, CLEAR], CLEAR)
+  const stops = padded(sheen.stops, sheen.stops[sheen.stops.length - 1])
+  const flat = columns.flat()
 
   return {
-    u_base: new Float32Array(rows.base),
-    u_highlight: new Float32Array(rows.highlight ?? BLACK),
-    u_holo: new Float32Array(holo_flat),
-    u_sheen_col: new Float32Array(sheen),
-    u_sheen_pos: new Float32Array(rows.stops)
+    u_base: new Float32Array(base),
+    u_sheen_col: new Float32Array(flat),
+    u_sheen_pos: new Float32Array(stops)
   }
+}
+
+export function sheenGradient(sheen: SheenSpec) {
+  const [lead, ...rest] = sheen.stops
+  const alpha = percent(sheen.alpha)
+  const inner = sheen.tokens.map(
+    (token, i) => `color-mix(in srgb, var(${token}) ${alpha}, transparent) ${percent(rest[i])}`
+  )
+  const tail = percent(rest[rest.length - 1])
+
+  return `linear-gradient(${SHEEN_ANGLE}deg, transparent ${percent(lead)}, ${inner.join(', ')}, transparent ${tail})`
 }

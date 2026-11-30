@@ -9,11 +9,10 @@ import {
   onEngineStatus,
   type EngineStatus,
   type FinishName,
+  type FinishRender,
   type FinishSurface,
   type SurfaceCanvases
 } from '@/utils/finish'
-
-export type FinishRender = 'webgl' | 'css'
 
 type FinishSurfaceOptions = {
   finish: () => FinishName

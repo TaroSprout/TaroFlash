@@ -1,7 +1,9 @@
-import { FINISHES, type FinishName, type FinishPass, type FinishUniforms } from './finishes'
+import { throwInDev } from '@/utils/throw-in-dev'
+import { FINISHES, type FinishName, type FinishPass, type UniformValues } from './finishes'
+import { misfitUniforms } from './finishes/spec'
 import type { PassFrame } from './programs'
-import { SWEEP_REST, sweepAt } from './timing'
-import { readFinishTokens } from './tokens'
+import { sweepAt } from './timing'
+import { readFinishTokens, type TokenColors } from './tokens'
 
 export type SurfaceCanvases = {
   base: HTMLCanvasElement
@@ -25,7 +27,7 @@ export type SurfaceRecord = {
   finish: FinishName
   root: Element
   targets: SurfaceTarget[]
-  uniforms: FinishUniforms | null
+  values: UniformValues | null
   sweep_delay: number
   size: { width: number; height: number; dpr: number }
   pointer: { x: number; y: number; engaged: boolean }
@@ -36,7 +38,7 @@ export type SurfaceRecord = {
 
 const SETTLE_THRESHOLD = 0.002
 const MAX_DPR = 2
-const REST_LIGHT = { pointer: [0.5, 0.5] as const, active: 0, sweep: SWEEP_REST }
+const REST_LIGHT = { pointer: [0.5, 0.5] as const, active: 0 }
 
 function targetOf(canvas: HTMLCanvasElement, pass: FinishPass, scale: number, bitmap: boolean) {
   if (bitmap) {
@@ -63,14 +65,24 @@ function targetsOf(input: SurfaceInput, bitmap: boolean) {
   return targets as SurfaceTarget[]
 }
 
+function valuesOf(finish: FinishName, colours: TokenColors) {
+  const spec = FINISHES[finish]
+  const values = spec.values(colours)
+  const misfit = misfitUniforms(spec, values)
+
+  if (misfit.length > 0) throwInDev(`finish ${finish} uniforms misfit their schema: ${misfit}`)
+
+  return values
+}
+
 export function refreshTokens(record: SurfaceRecord) {
   const spec = FINISHES[record.finish]
   const tokens = readFinishTokens(record.root, spec.tokens)
 
-  record.uniforms = tokens ? spec.uniforms(tokens.colours) : null
+  record.values = tokens ? valuesOf(record.finish, tokens.colours) : null
   record.sweep_delay = tokens?.sweep_delay ?? 0
 
-  return record.uniforms !== null
+  return record.values !== null
 }
 
 export function createRecord(input: SurfaceInput, bitmap: boolean): SurfaceRecord | null {
@@ -82,7 +94,7 @@ export function createRecord(input: SurfaceInput, bitmap: boolean): SurfaceRecor
     finish: input.finish,
     root: input.root,
     targets,
-    uniforms: null,
+    values: null,
     sweep_delay: 0,
     size: { width: 0, height: 0, dpr: 1 },
     pointer: { x: 0.5, y: 0.5, engaged: false },
@@ -124,13 +136,14 @@ function sweepElapsed(record: SurfaceRecord, now: number) {
 export function stepFrame(record: SurfaceRecord, now: number, dt: number, reduced: boolean) {
   const { width, height, dpr } = record.size
 
-  if (width === 0 || height === 0 || !record.uniforms) return null
-  if (reduced) return { width, height, dpr, ...REST_LIGHT } satisfies PassFrame
+  const timing = FINISHES[record.finish].sweep
+
+  if (width === 0 || height === 0 || !record.values) return null
+  if (reduced) return { width, height, dpr, ...REST_LIGHT, sweep: timing.rest } satisfies PassFrame
 
   easeLight(record, dt)
   const elapsed = sweepElapsed(record, now)
-  const duration = FINISHES[record.finish].sweep_duration
-  const sweep = sweepAt(elapsed, record.sweep_delay, duration)
+  const sweep = sweepAt(elapsed, record.sweep_delay, timing)
   const { x, y, active } = record.eased
 
   const pointer = [x, y] as const
@@ -144,7 +157,7 @@ export function isSweeping(record: SurfaceRecord, now: number) {
   if (!on) return false
   if (started === null) return true
 
-  const duration = FINISHES[record.finish].sweep_duration
+  const { duration } = FINISHES[record.finish].sweep
 
   return (now - started) / 1000 < record.sweep_delay + duration
 }

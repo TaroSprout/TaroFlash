@@ -23,7 +23,7 @@ vec3 screen(vec3 b, vec3 s) {
 
 vec4 sheenRamp(float t) {
   vec4 c = u_sheen_col[0];
-  for (int i = 0; i < 6; i++) {
+  for (int i = 0; i < SHEEN_SLOTS - 1; i++) {
     float a = u_sheen_pos[i];
     float b = u_sheen_pos[i + 1];
     c = mix(c, u_sheen_col[i + 1], clamp((t - a) / max(b - a, 0.0001), 0.0, 1.0));
@@ -34,7 +34,7 @@ vec4 sheenRamp(float t) {
 vec3 sweepGlow(vec2 p) {
   vec2 q = p - vec2(u_sweep * u_res.x, 0.0);
   if (q.x < 0.0 || q.x > u_res.x) return vec3(0.0);
-  return sheenRamp(linearT(q, u_res, 115.0)).rgb;
+  return sheenRamp(linearT(q, u_res, SHEEN_ANGLE)).rgb;
 }
 
 vec4 tintLayer(vec3 col, float strength) {

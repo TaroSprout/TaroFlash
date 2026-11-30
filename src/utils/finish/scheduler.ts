@@ -64,10 +64,10 @@ function drawTarget(
   frame: PassFrame
 ) {
   const pass_frame = scaleFrame(frame, target.scale)
-  const uniforms = record.uniforms
+  const values = record.values
 
-  if (!uniforms) return false
-  if (!context.renderer.draw(record.finish, target.pass, pass_frame, uniforms)) return false
+  if (!values) return false
+  if (!context.renderer.draw(record.finish, target.pass, pass_frame, values)) return false
 
   blit(context, target, pass_frame)
 
