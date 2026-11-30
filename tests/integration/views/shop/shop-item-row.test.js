@@ -1,12 +1,14 @@
-import { describe, test, expect, vi } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { testidEl } from '@tests/helpers/testid-el'
 import ShopItemRow from '@/views/shop/shop-item-row.vue'
 import { SHOP_ITEMS } from '@/views/shop/catalog'
 
+const fine_pointer = vi.hoisted(() => ({ value: false }))
+
 vi.mock('@/platform/media-query', () => ({
-  useMediaQuery: () => ({ value: false }),
-  useMatchMedia: () => ({ value: false })
+  useMediaQuery: () => fine_pointer,
+  useMatchMedia: () => fine_pointer
 }))
 
 const [REPRIEVE] = SHOP_ITEMS
@@ -14,6 +16,10 @@ const [REPRIEVE] = SHOP_ITEMS
 function mountRow(props = {}) {
   return mount(ShopItemRow, { props: { item: REPRIEVE, active: false, ...props } })
 }
+
+beforeEach(() => {
+  fine_pointer.value = false
+})
 
 describe('ShopItemRow', () => {
   test('shows the item name, owned count and price', () => {
@@ -38,12 +44,32 @@ describe('ShopItemRow', () => {
     expect(wrapper.attributes('data-palette')).toBe('yellow')
   })
 
-  test('an inactive row carries no palette and no held state', () => {
+  test('an inactive row holds no selected state', () => {
     const wrapper = mountRow({ active: false })
 
     expect(wrapper.attributes('data-active')).toBe('false')
     expect(wrapper.attributes('data-tap-active')).toBeUndefined()
-    expect(wrapper.attributes('data-palette')).toBeUndefined()
+  })
+
+  test('hovering an inactive row raises the yellow sweep', async () => {
+    fine_pointer.value = true
+    const wrapper = mountRow({ active: false })
+
+    await wrapper.trigger('pointerenter')
+
+    expect(wrapper.attributes('data-tap-active')).toBe('true')
+    expect(wrapper.attributes('data-palette')).toBe('yellow')
+    expect(wrapper.find('[class*="bgx-slide"]').exists()).toBe(true)
+  })
+
+  test('hovering the active row slides its stripes', async () => {
+    fine_pointer.value = true
+    const wrapper = mountRow({ active: true })
+
+    await wrapper.trigger('pointerenter')
+
+    expect(wrapper.attributes('data-tap-active')).toBe('true')
+    expect(wrapper.find('[class*="bgx-slide"]').exists()).toBe(true)
   })
 
   test('marks itself expanded only when asked', () => {

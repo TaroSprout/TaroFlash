@@ -26,11 +26,12 @@ const owned_count = computed(() => ownedCountOf(item.id))
   <ui-tappable
     data-testid="shop-item-row"
     :data-active="active"
-    :data-palette="active ? 'yellow' : undefined"
+    data-palette="yellow"
     :data-expanded="expanded || undefined"
-    :bgx_color="active ? 'var(--color-accent-pattern)' : undefined"
-    :sfx="{ press: 'ui.select' }"
-    class="flex h-12 w-full cursor-pointer items-center gap-3 rounded-1_5 bg-raised px-3 text-left text-ink data-[palette]:bg-(--color-accent) data-[palette]:text-(--color-on-accent) data-[palette]:bgx-diagonal-stripes data-[palette]:bgx-color-(--color-accent-pattern) data-[expanded]:h-16 data-[expanded]:rounded-none data-[expanded]:wave-bottom-[8px]"
+    active_on_hover
+    bgx_color="var(--color-accent-pattern)"
+    :sfx="{ hover: !active && 'ui.hover', press: 'ui.select' }"
+    class="flex h-12 w-full cursor-pointer items-center gap-3 rounded-1_5 bg-raised px-3 text-left text-ink data-[active=true]:bg-(--color-accent) data-[active=true]:text-(--color-on-accent) data-[active=true]:not-data-[tap-active]:bgx-diagonal-stripes data-[active=true]:not-data-[tap-active]:bgx-color-(--color-accent-pattern) data-[tap-active]:bg-(--color-accent) data-[tap-active]:text-(--color-on-accent) data-[expanded]:h-16 data-[expanded]:rounded-none data-[expanded]:wave-bottom-[8px]"
     @tap="emit('select')"
   >
     <span
