@@ -252,6 +252,20 @@ describe('StudyCard', () => {
     expect(mockDispatch.mock.calls).toEqual([[{ type: 'fling-landed' }]])
   })
 
+  test('a review label finishing its own transition does not land the fling', async () => {
+    const wrapper = mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    rate(Rating.Good)
+    await flushPromises()
+
+    const label = wrapper.find('[data-testid="review-label--pass"]').element
+    label.dispatchEvent(new Event('transitionend', { bubbles: true }))
+    await flushPromises()
+
+    expect(mockDispatch).not.toHaveBeenCalled()
+  })
+
   test('a cancelled fling transition still lands, and only once', async () => {
     const wrapper = mountStudyCard({ side: 'back' })
     await flushPromises()

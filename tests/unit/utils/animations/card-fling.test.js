@@ -121,6 +121,24 @@ describe('flingCardAway', () => {
   })
 })
 
+describe('flingCardAway — a transition inside the card', () => {
+  test.each(['transitionend', 'transitioncancel'])('a child %s does not land the card', (type) => {
+    const card = el()
+    const label = el()
+    card.append(label)
+    const onLanded = vi.fn()
+
+    flingCardAway(card, 1, 900, onLanded)
+    label.dispatchEvent(new Event(type, { bubbles: true }))
+
+    expect(onLanded).not.toHaveBeenCalled()
+
+    card.dispatchEvent(new Event('transitionend'))
+
+    expect(onLanded).toHaveBeenCalledOnce()
+  })
+})
+
 describe('snapCardBack', () => {
   test('returns the card to rest over the snap-back length', () => {
     const card = el()

@@ -52,7 +52,9 @@ export function snapCardBack(el: HTMLElement, onRested: () => void): void {
 }
 
 function onTransitionSettled(el: HTMLElement, onSettled: () => void): void {
-  const settle = () => {
+  const settle = (event: Event) => {
+    if (event.target !== el) return
+
     el.removeEventListener('transitionend', settle)
     el.removeEventListener('transitioncancel', settle)
     onSettled()
