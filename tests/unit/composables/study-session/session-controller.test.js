@@ -2,6 +2,8 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { createApp, h, nextTick } from 'vue'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
+import { enqueueAwards } from '@/views/study-session/award-announcement'
+import { studyState } from '@tests/fixtures/study-session'
 
 const { state, results, active_card } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
@@ -21,11 +23,11 @@ const { mockSaving } = await vi.hoisted(async () => {
   return { mockSaving: ref(false) }
 })
 
-const { capturedConnect, capturedPortsDeps, mockPorts, engineListeners } = vi.hoisted(() => ({
+const { capturedConnect, capturedPortsDeps, mockPorts, fakeEngine } = vi.hoisted(() => ({
   capturedConnect: { current: null },
   capturedPortsDeps: { current: null },
   mockPorts: { storage: {}, clock: { now: () => new Date('2026-03-01T12:00:00Z') } },
-  engineListeners: new Set()
+  fakeEngine: { current: null }
 }))
 
 const CORRECT_RESULT = {
@@ -64,30 +66,62 @@ function setLifecycle(next) {
   state.value = next
   const session = currentSession()
 
-  for (const listener of engineListeners) listener(session, [])
+  fakeEngine.current.publish(() => studyState(session))
 }
 
-function emitEffects(effects) {
-  const session = currentSession()
+function publishAwards(awards) {
+  fakeEngine.current.publish((current) => {
+    const announcements = enqueueAwards(current.ui.announcements, awards)
 
-  for (const listener of engineListeners) listener(session, effects)
+    return { ...current, ui: { ...current.ui, announcements } }
+  })
 }
 
-vi.mock('@/views/study-session/session-engine', () => ({
-  createStudySession: (input, ports) => {
-    capturedConnect.current = { deck_ids: input.deck_ids, ports }
-    return {
-      getState: currentSession,
-      subscribe: (listener) => {
-        engineListeners.add(listener)
-        return () => engineListeners.delete(listener)
-      },
-      dispatch: mockDispatch,
-      rewarding: () => capturedPortsDeps.current.rewards.enabled(),
-      dispose: vi.fn()
+function ranEffects() {
+  return fakeEngine.current.ran
+}
+
+vi.mock('@/views/study-session/session-engine', async () => {
+  const { step } = await import('@/views/study-session/session-machine')
+  const { studyState } = await import('@tests/fixtures/study-session')
+
+  return {
+    createStudySession: (input, ports) => {
+      capturedConnect.current = { deck_ids: input.deck_ids, ports }
+      const listeners = new Set()
+      let current = studyState(currentSession())
+
+      function publish(next) {
+        current = next(current)
+        for (const listener of listeners) listener(current)
+      }
+
+      const engine = {
+        ran: [],
+        publish,
+        getState: () => current,
+        subscribe: (listener) => {
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+        dispatch: (event) => {
+          mockDispatch(event)
+          const next = step(current, event, {
+            at: new Date('2026-03-01T12:00:00Z'),
+            rewarding: true
+          })
+          engine.ran.push(...next.effects)
+          if (next.state !== current) publish(() => next.state)
+        },
+        open: vi.fn(),
+        dispose: vi.fn()
+      }
+      fakeEngine.current = engine
+
+      return engine
     }
   }
-}))
+})
 
 vi.mock('@/views/study-session/composables/use-session-ports', () => ({
   useSessionPorts: (deps) => {
@@ -218,9 +252,6 @@ describe('session-controller', () => {
     mockSaving.value = false
     active_card.value = { id: 1, deck_id: 1 }
     mockDispatch.mockReset()
-    mockDispatch.mockImplementation((input) => {
-      if (input.type === 'exit') capturedPortsDeps.current.exit()
-    })
     studyRewards.award.mockClear()
     studyRewards.earnings.value = null
     mockToggleRatings.mockClear()
@@ -269,18 +300,18 @@ describe('session-controller', () => {
   })
 
   describe('back while studying', () => {
-    test.each(['cover', 'studying', 'summary'])(
-      'hands the leave to the engine from %s',
-      (stage) => {
-        state.value = stage
-        const { context, onClosed } = makeController()
+    test.each(['cover', 'studying', 'summary'])('leaves the session from %s', (stage) => {
+      state.value = stage
+      const { context } = makeController()
 
-        intend(context, { kind: 'back' })
+      intend(context, { kind: 'back' })
 
-        expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'leave' })
-        expect(onClosed).not.toHaveBeenCalled()
-      }
-    )
+      expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({
+        type: 'intent',
+        intent: { kind: 'back' }
+      })
+      expect(ranEffects()).toContainEqual({ kind: 'exit' })
+    })
   })
 
   describe('study rewards', () => {
@@ -311,7 +342,7 @@ describe('session-controller', () => {
       expect(context.view.payout_tally.value).toEqual({ correct: 2, total: 3, new_count: 1 })
     })
 
-    test('reads the held awards from the presenter view live', () => {
+    test('reads the held awards from the study view live', () => {
       state.value = 'loading'
       makeController()
 
@@ -336,7 +367,7 @@ describe('session-controller', () => {
       expect(capturedPortsDeps.current.rewards.enabled).toBe(studyRewards.enabled)
     })
 
-    test("gates the earnings on the engine's reward decision", () => {
+    test("gates the earnings on the rewards port's switch", () => {
       makeController()
       studyRewards.enabled.mockReturnValueOnce(false)
 
@@ -350,7 +381,7 @@ describe('session-controller', () => {
     test('an earned award becomes the current announcement', () => {
       const { context } = makeController()
 
-      emitEffects([earned])
+      publishAwards([earned])
 
       expect(context.view.announcement.value).toMatchObject({ reward: 'study.close_call' })
     })
@@ -358,7 +389,7 @@ describe('session-controller', () => {
     test('a restored award is never announced', () => {
       const { context } = makeController()
 
-      emitEffects([{ ...earned, recover: true }])
+      publishAwards([{ ...earned, recover: true }])
 
       expect(context.view.announcement.value).toBeNull()
     })
@@ -373,7 +404,7 @@ describe('session-controller', () => {
 
     test('a settled announcement leaves the stage', () => {
       const { context } = makeController()
-      emitEffects([earned])
+      publishAwards([earned])
 
       context.dispatch({ type: 'announcement-settled' })
 
@@ -383,7 +414,7 @@ describe('session-controller', () => {
     test('the announcement carries the key the preview is covered by', () => {
       const { context } = makeController()
 
-      emitEffects([earned])
+      publishAwards([earned])
 
       expect(context.view.announcement.value.key).toBe('close-call-1')
     })
@@ -393,16 +424,17 @@ describe('session-controller', () => {
     test('a fling landing grades the active card through the engine', () => {
       const { context } = makeController()
 
-      context.dispatch({ type: 'fling-started', card_id: 1, grade: 'good' })
+      context.dispatch({ type: 'fling-started', card_id: 1, grade: 3 })
       context.dispatch({ type: 'fling-landed' })
 
-      expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'grade', rating: 'good' })
+      expect(fakeEngine.current.getState().session.record.entries).toMatchObject([{ card_id: 1 }])
+      expect(ranEffects()).toContainEqual(expect.objectContaining({ kind: 'save' }))
     })
 
     test('can_edit drops while a fling is in flight', () => {
       const { context } = makeController()
 
-      context.dispatch({ type: 'fling-started', card_id: 1, grade: 'good' })
+      context.dispatch({ type: 'fling-started', card_id: 1, grade: 3 })
 
       expect(context.view.can_edit.value).toBe(false)
     })
@@ -463,14 +495,15 @@ describe('session-controller', () => {
     expect(context.view.open_category.value).toBe('correct')
   })
 
-  test('dismiss over the cover settings closes the session', () => {
+  test('dismiss over the cover settings exits the session', () => {
     state.value = 'cover'
-    const { context, onClosed } = makeController()
+    const { context } = makeController()
     intend(context, { kind: 'open-settings' })
 
     intend(context, { kind: 'dismiss' })
 
-    expect(onClosed).toHaveBeenCalledOnce()
+    expect(fakeEngine.current.getState().session.status).toBe('released')
+    expect(ranEffects()).toContainEqual({ kind: 'exit' })
   })
 
   function openSummaryCategory(context) {
@@ -490,7 +523,7 @@ describe('session-controller', () => {
     expect(context.view.position.value.view).toEqual({ kind: 'stats' })
   })
 
-  test('a selection picked through the presenter reaches the view', () => {
+  test('a selection picked through the study session reaches the view', () => {
     const { context } = makeController()
     openSummaryCategory(context)
 
@@ -515,14 +548,19 @@ describe('session-controller', () => {
   })
 
   test('starting the session from the study context reaches the engine', () => {
+    state.value = 'cover'
     const { context } = makeController()
 
     intend(context, { kind: 'start' })
 
-    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'start' })
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({
+      type: 'intent',
+      intent: { kind: 'start' }
+    })
+    expect(fakeEngine.current.getState().session.record.phase).toBe('studying')
   })
 
-  test('the study context reads the display side from the presenter', () => {
+  test('the study context reads the display side from the study view', () => {
     const { context } = makeController()
 
     intend(context, { kind: 'flip' })
@@ -557,12 +595,19 @@ describe('session-controller', () => {
     expect(onClosed).toHaveBeenCalledOnce()
   })
 
-  test('the exit intent reaches the engine as an exit', () => {
+  test('the exit intent exits the session through the engine', () => {
     const { context } = makeController()
 
     intend(context, { kind: 'exit' })
 
-    expect(mockDispatch).toHaveBeenCalledWith({ type: 'exit' })
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'intent', intent: { kind: 'exit' } })
+    expect(ranEffects()).toContainEqual({ kind: 'exit' })
+  })
+
+  test('opens the engine once mounted', () => {
+    makeController()
+
+    expect(fakeEngine.current.open).toHaveBeenCalledOnce()
   })
 
   // ── getter wiring passed to sub-composables ─────────────────────────────────
@@ -577,7 +622,10 @@ describe('session-controller', () => {
   test('connects the engine to the deck_ids option through the session ports', () => {
     makeController({ deck_ids: [10, 20] })
 
-    expect(capturedConnect.current).toEqual({ deck_ids: [10, 20], ports: mockPorts })
+    expect(capturedConnect.current).toEqual({
+      deck_ids: [10, 20],
+      ports: expect.objectContaining(mockPorts)
+    })
     expect(capturedPortsDeps.current.deck_ids).toEqual([10, 20])
   })
 

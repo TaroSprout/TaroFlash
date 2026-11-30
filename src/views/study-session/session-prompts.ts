@@ -1,8 +1,8 @@
 import { categorySelectionOf } from './session-category'
 import { categoryViewOf, type SessionPosition } from './session-position'
 import { activeCardOf, cardsOf, type StudyCard } from './session-progress'
-import { NO_EFFECTS, commandOf, type CommandEffect } from './presenter-effects'
-import type { StudySession } from './session-types'
+import { NO_EFFECTS } from './session-effects'
+import type { PromptAnswer, SessionRequest, StudySession } from './session-types'
 
 export type CardTarget =
   | { kind: 'active' }
@@ -22,10 +22,6 @@ export type MoveTargetPrompt = {
 
 export type PromptEffect = { kind: 'confirm-delete'; card_ids: number[] } | MoveTargetPrompt
 
-export type PromptAnswer =
-  | { type: 'delete-confirmed'; card_ids: number[] }
-  | { type: 'cards-moved'; card_ids: number[]; deck_id: number }
-
 export type SessionPrompts = {
   confirmDelete: (count: number) => Promise<boolean>
   pickMoveTarget: (prompt: MoveTargetPrompt) => Promise<{ deck_id: number } | undefined>
@@ -43,10 +39,18 @@ export function promptStep(
   return [intent.kind === 'delete-cards' ? confirmDeleteOf(cards) : moveTargetOf(cards)]
 }
 
-export function answerStep(session: StudySession, answer: PromptAnswer): readonly CommandEffect[] {
-  if (answer.type === 'delete-confirmed') return deleteConfirmedStep(answer.card_ids)
+export function answerRequests(
+  session: StudySession,
+  answer: PromptAnswer
+): readonly SessionRequest[] {
+  if (answer.type === 'delete-confirmed')
+    return [{ type: 'delete-requested', card_ids: answer.card_ids }]
 
-  return cardsMovedStep(session, answer.card_ids, answer.deck_id)
+  return movedRequests(session, answer.card_ids, answer.deck_id)
+}
+
+export function isPromptAnswer(event: { type: string }): event is PromptAnswer {
+  return event.type === 'delete-confirmed' || event.type === 'cards-moved'
 }
 
 export function answerOf(prompts: SessionPrompts, prompt: PromptEffect) {
@@ -77,18 +81,14 @@ async function moveAnswerOf(
   return { type: 'cards-moved', card_ids, deck_id: picked.deck_id }
 }
 
-function deleteConfirmedStep(card_ids: number[]): readonly CommandEffect[] {
-  return [commandOf({ type: 'delete-cards', card_ids })]
-}
-
-function cardsMovedStep(
+function movedRequests(
   session: StudySession,
   card_ids: number[],
   deck_id: number
-): readonly CommandEffect[] {
+): readonly SessionRequest[] {
   const departed = departedCardsOf(session, card_ids, deck_id)
 
-  return departed.map((card) => commandOf({ type: 'card-removed', card_id: card.id }))
+  return departed.map((card): SessionRequest => ({ type: 'card-removed', card_id: card.id }))
 }
 
 function confirmDeleteOf(cards: StudyCard[]): PromptEffect {

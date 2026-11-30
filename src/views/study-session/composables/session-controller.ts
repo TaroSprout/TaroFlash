@@ -1,6 +1,6 @@
 import { useSessionPorts } from './use-session-ports'
 import { provideSessionPrefs, useSessionPrefs } from './session-prefs'
-import { useSessionPresenter } from './use-session-presenter'
+import { useStudySession } from './use-study-session'
 import { useRatingTimes } from './rating-times'
 import { provideStudySessionContext, type StudySessionContext } from './study-session-context'
 import { buildDeckResolution } from '../deck-resolution'
@@ -31,10 +31,13 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     exit: onClosed
   })
 
-  const presenter = useSessionPresenter(deck_ids, ports)
-  const { view } = presenter
+  const study = useStudySession(deck_ids, ports)
+  const { view } = study
 
-  const session_earnings = useSessionEarnings(() => view.held_awards.value, presenter.rewarding)
+  const session_earnings = useSessionEarnings(
+    () => view.held_awards.value,
+    () => rewards.enabled()
+  )
 
   const decks = buildDeckResolution(() => view.decks.value)
 
@@ -42,9 +45,9 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
   const context: StudySessionContext = {
     view: { ...view, rating_times },
-    dispatch: presenter.dispatch,
+    dispatch: study.dispatch,
     decks,
-    handles: presenter.handles
+    handles: study.handles
   }
 
   return { context, prefs, session_earnings }

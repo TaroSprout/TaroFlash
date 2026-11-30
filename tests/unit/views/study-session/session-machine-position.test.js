@@ -1,8 +1,9 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { positionOn } from '@/views/study-session/session-position'
-import { present, presentFrom } from '@/views/study-session/session-presenter'
-import { viewOf } from '@/views/study-session/presenter-view'
-import { arrival, liveSession, studyEntry } from '@tests/fixtures/study-session'
+import { step } from '@/views/study-session/session-machine'
+import { INITIAL } from '@/views/study-session/session-state'
+import { viewOf } from '@/views/study-session/session-view'
+import { liveSession, studyEntry, studyState } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
@@ -27,21 +28,25 @@ const STUDYING_1 = live('studying')
 const STUDYING_2 = live('studying', { entries: [entry(1)] })
 const SUMMARY = live('summary', { entries: [entry(1), entry(2, { is_new: false })] })
 
+const CTX = { at: NOW, rewarding: true }
+
+const EXIT = { kind: 'exit' }
+
 function stateAt(session, position) {
-  return { ...presentFrom(session, NOW), position }
+  return studyState(session, { position })
+}
+
+function send(state, event) {
+  return step(state, event, CTX)
 }
 
 function intend(state, intent) {
-  return present(state, { type: 'intent', intent })
-}
-
-function changed(state, session) {
-  return present(state, arrival(session, { at: NOW })).state
+  return send(state, { type: 'intent', intent })
 }
 
 describe('positionOn', () => {
   test('entering the summary opens the payout and drops any study overlay', () => {
-    expect(positionOn(study('studying', EDIT_1), SUMMARY)).toEqual(summary(PAYOUT))
+    expect(positionOn(study('studying', EDIT_1), { session: SUMMARY })).toEqual(summary(PAYOUT))
   })
 
   test.each([
@@ -50,33 +55,33 @@ describe('positionOn', () => {
     ['studying settings', study('studying', SETTINGS)],
     ['bare studying', study('studying')]
   ])('the first summary arrival opens the payout from %s', (_name, at) => {
-    expect(positionOn(at, SUMMARY)).toEqual(summary(PAYOUT))
+    expect(positionOn(at, { session: SUMMARY })).toEqual(summary(PAYOUT))
   })
 
   test('a change inside the summary keeps its view', () => {
     const at = summary(STATS)
 
-    expect(positionOn(at, SUMMARY)).toBe(at)
+    expect(positionOn(at, { session: SUMMARY })).toBe(at)
   })
 
   test('an emptied category falls back to the stats', () => {
     const emptied = live('summary', { queue: [2], entries: SUMMARY.record.entries })
 
-    expect(positionOn(category('new'), emptied)).toEqual(summary(STATS))
+    expect(positionOn(category('new'), { session: emptied })).toEqual(summary(STATS))
   })
 
   test('a category that still lists cards stays open', () => {
     const at = category('new')
     const trimmed = live('summary', { queue: [1], entries: SUMMARY.record.entries })
 
-    expect(positionOn(at, trimmed)).toBe(at)
+    expect(positionOn(at, { session: trimmed })).toBe(at)
   })
 
   test('a card that leaves the session drops out of the selection', () => {
     const at = category('correct', { kind: 'selecting', selected: [1, 2] })
     const trimmed = live('summary', { queue: [1], entries: SUMMARY.record.entries })
 
-    expect(positionOn(at, trimmed)).toEqual(
+    expect(positionOn(at, { session: trimmed })).toEqual(
       category('correct', { kind: 'selecting', selected: [1] })
     )
   })
@@ -84,31 +89,37 @@ describe('positionOn', () => {
   test('a selection whose cards all stay is kept as is', () => {
     const at = category('correct', { kind: 'selecting', selected: [1, 2] })
 
-    expect(positionOn(at, SUMMARY)).toBe(at)
+    expect(positionOn(at, { session: SUMMARY })).toBe(at)
   })
 
   test('the editor stays open while its card is active', () => {
-    expect(positionOn(study('studying', EDIT_1), STUDYING_1)).toEqual(study('studying', EDIT_1))
+    expect(positionOn(study('studying', EDIT_1), { session: STUDYING_1 })).toEqual(
+      study('studying', EDIT_1)
+    )
   })
 
   test('the editor closes once its card stops being the active one', () => {
-    expect(positionOn(study('studying', EDIT_1), STUDYING_2)).toEqual(study('studying'))
+    expect(positionOn(study('studying', EDIT_1), { session: STUDYING_2 })).toEqual(
+      study('studying')
+    )
   })
 
   test('settings over the editor drops its resume edit when the active card changes', () => {
     const at = study('studying', { kind: 'settings', resume_edit: 1 })
 
-    expect(positionOn(at, STUDYING_2)).toEqual(study('studying', SETTINGS))
+    expect(positionOn(at, { session: STUDYING_2 })).toEqual(study('studying', SETTINGS))
   })
 
   test('settings over the editor keeps its resume edit while the card is active', () => {
     const at = study('studying', { kind: 'settings', resume_edit: 1 })
 
-    expect(positionOn(at, STUDYING_1)).toEqual(at)
+    expect(positionOn(at, { session: STUDYING_1 })).toEqual(at)
   })
 
   test('starting keeps settings open over the study stage', () => {
-    expect(positionOn(study('cover', SETTINGS), STUDYING_1)).toEqual(study('studying', SETTINGS))
+    expect(positionOn(study('cover', SETTINGS), { session: STUDYING_1 })).toEqual(
+      study('studying', SETTINGS)
+    )
   })
 
   test.each([
@@ -117,47 +128,48 @@ describe('positionOn', () => {
   ])('%s keeps settings but drops a resume edit', (stage, session) => {
     const at = study('studying', { kind: 'settings', resume_edit: 1 })
 
-    expect(positionOn(at, session)).toEqual(study(stage, SETTINGS))
+    expect(positionOn(at, { session })).toEqual(study(stage, SETTINGS))
   })
 
   test.each([
     ['loading', LOADING],
     ['cover', COVER]
   ])('%s drops an edit overlay', (stage, session) => {
-    expect(positionOn(study('studying', EDIT_1), session)).toEqual(study(stage))
+    expect(positionOn(study('studying', EDIT_1), { session })).toEqual(study(stage))
   })
 })
 
-describe('present / starting position', () => {
+describe('step / starting position', () => {
   test('an unopened session starts loading with no overlay', () => {
-    expect(presentFrom(LOADING, NOW).position).toEqual(study('loading'))
+    expect(INITIAL.ui.position).toEqual(study('loading'))
+    expect(studyState(LOADING).ui.position).toEqual(study('loading'))
   })
 
   test('the summary opens on the payout', () => {
-    const state = changed(presentFrom(STUDYING_2, NOW), SUMMARY)
+    const { state } = intend(studyState(STUDYING_2), { kind: 'leave' })
 
-    expect(state.position).toEqual(summary(PAYOUT))
+    expect(state.session.record.phase).toBe('summary')
+    expect(state.ui.position).toEqual(summary(PAYOUT))
   })
 
-  test('a re-arrival in the summary keeps the open category', () => {
-    const state = changed(stateAt(SUMMARY, category('new')), SUMMARY)
+  test('a session change inside the summary keeps the open category', () => {
+    const { state } = send(stateAt(SUMMARY, category('new')), { type: 'close-confirmed' })
 
-    expect(state.position).toEqual(category('new'))
+    expect(state.session.record.closed).toBe(true)
+    expect(state.ui.position).toEqual(category('new'))
   })
 })
 
-describe('present / leave and exit', () => {
-  const LEAVE = [{ kind: 'command', command: { type: 'leave' } }]
-  const EXIT = [{ kind: 'command', command: { type: 'exit' } }]
-
+describe('step / leave and exit', () => {
   test.each([
     ['loading', LOADING, study('loading')],
     ['cover', COVER, study('cover')],
     ['studying', STUDYING_1, study('studying')]
-  ])('leave hands off to the session from %s', (_name, session, position) => {
-    const { effects } = intend(stateAt(session, position), { kind: 'leave' })
+  ])('leave with nothing reviewed releases the session from %s', (_name, session, position) => {
+    const { state, effects } = intend(stateAt(session, position), { kind: 'leave' })
 
-    expect(effects).toEqual(LEAVE)
+    expect(state.session.status).toBe('released')
+    expect(effects).toContainEqual(EXIT)
   })
 
   test.each([
@@ -165,21 +177,24 @@ describe('present / leave and exit', () => {
     ['the editor mid-study', STUDYING_1, study('studying', EDIT_1)],
     ['the summary payout', SUMMARY, summary(PAYOUT)]
   ])('back from %s leaves', (_name, session, position) => {
-    const { effects } = intend(stateAt(session, position), { kind: 'back' })
+    const { state } = intend(stateAt(session, position), { kind: 'back' })
 
-    expect(effects).toEqual(LEAVE)
+    expect(state.session.status).toBe('released')
   })
 
   test('dismiss from settings over the cover exits', () => {
-    const { effects } = intend(stateAt(COVER, study('cover', SETTINGS)), { kind: 'dismiss' })
+    const { state, effects } = intend(stateAt(COVER, study('cover', SETTINGS)), {
+      kind: 'dismiss'
+    })
 
-    expect(effects).toEqual(EXIT)
+    expect(state.session.status).toBe('released')
+    expect(effects).toContainEqual(EXIT)
   })
 
   test('a position step leaves the state with no effects', () => {
     const { state, effects } = intend(stateAt(COVER, study('cover', SETTINGS)), { kind: 'back' })
 
-    expect(state.position).toEqual(study('cover'))
+    expect(state.ui.position).toEqual(study('cover'))
     expect(effects).toEqual([])
   })
 
@@ -190,11 +205,11 @@ describe('present / leave and exit', () => {
   })
 })
 
-describe('present / study overlays', () => {
+describe('step / study overlays', () => {
   test('edit opens the editor on the active card', () => {
     const { state } = intend(stateAt(STUDYING_1, study('studying')), { kind: 'edit' })
 
-    expect(state.position).toEqual(study('studying', EDIT_1))
+    expect(state.ui.position).toEqual(study('studying', EDIT_1))
     expect(viewOf(state).editing).toBe(true)
   })
 
@@ -217,7 +232,10 @@ describe('present / study overlays', () => {
   test('the editor closes once its card stops being the active one', () => {
     const editing = intend(stateAt(STUDYING_1, study('studying')), { kind: 'edit' }).state
 
-    expect(viewOf(changed(editing, STUDYING_2)).editing).toBe(false)
+    const { state } = send(editing, { type: 'cards-moved', card_ids: [1], deck_id: 9 })
+
+    expect(state.session.record.queue).toEqual([2])
+    expect(viewOf(state).editing).toBe(false)
   })
 
   test('settings opened over the editor returns to it on back', () => {
@@ -233,7 +251,7 @@ describe('present / study overlays', () => {
       kind: 'dismiss'
     })
 
-    expect(state.position).toEqual(study('studying'))
+    expect(state.ui.position).toEqual(study('studying'))
     expect(effects).toEqual([])
   })
 
@@ -244,7 +262,7 @@ describe('present / study overlays', () => {
   })
 })
 
-describe('present / can_edit', () => {
+describe('step / can_edit', () => {
   test('is true while studying with no overlay', () => {
     expect(viewOf(stateAt(STUDYING_1, study('studying'))).can_edit).toBe(true)
   })
@@ -260,7 +278,7 @@ describe('present / can_edit', () => {
   })
 })
 
-describe('present / summary transitions', () => {
+describe('step / summary transitions', () => {
   function walk(intents, position = summary(PAYOUT)) {
     return intents.reduce(
       (state, intent) => intend(state, intent).state,
@@ -278,7 +296,7 @@ describe('present / summary transitions', () => {
   test('open-category refuses a category with no cards', () => {
     const state = walk([{ kind: 'open-category', category: 'stuck' }], summary(STATS))
 
-    expect(state.position).toEqual(summary(STATS))
+    expect(state.ui.position).toEqual(summary(STATS))
   })
 
   test('toggle-selecting enters and leaves selecting on a category, with its sfx', () => {
@@ -313,7 +331,7 @@ describe('present / summary transitions', () => {
   test('back from selecting goes straight to the stats', () => {
     const state = walk([{ kind: 'toggle-selecting' }, { kind: 'back' }], category('new'))
 
-    expect(state.position).toEqual(summary(STATS))
+    expect(state.ui.position).toEqual(summary(STATS))
   })
 
   test('back walks a summary card editor → category → stats → payout', () => {
@@ -322,9 +340,9 @@ describe('present / summary transitions', () => {
     const stats = intend(browsing, { kind: 'back' }).state
     const payout = intend(stats, { kind: 'back' }).state
 
-    expect(browsing.position).toEqual(category('new'))
-    expect(stats.position).toEqual(summary(STATS))
-    expect(payout.position).toEqual(summary(PAYOUT))
+    expect(browsing.ui.position).toEqual(category('new'))
+    expect(stats.ui.position).toEqual(summary(STATS))
+    expect(payout.ui.position).toEqual(summary(PAYOUT))
   })
 
   test('a summary card editor opens on the front of the card it edits', () => {
@@ -389,22 +407,11 @@ describe('present / summary transitions', () => {
       category('new')
     )
 
-    expect(state.position).toEqual(category('new'))
+    expect(state.ui.position).toEqual(category('new'))
   })
 })
 
 describe('card write intents', () => {
-  const intend = (state, intent) => present(state, { type: 'intent', intent })
-
-  test('an open reaches the engine as an open command, position unchanged', () => {
-    const state = stateAt(STUDYING_1, study('studying'))
-
-    const { state: next, effects } = intend(state, { kind: 'open' })
-
-    expect(next).toBe(state)
-    expect(effects).toEqual([{ kind: 'command', command: { type: 'open' } }])
-  })
-
   test('an edit-face over the study edit overlay saves the edited card, position unchanged', () => {
     const state = stateAt(STUDYING_1, study('studying', EDIT_1))
 
@@ -414,12 +421,10 @@ describe('card write intents', () => {
       text: 'Edited'
     })
 
-    expect(next).toBe(state)
+    expect(next.ui.position).toEqual(state.ui.position)
+    expect(next.session.saving).toBe(true)
     expect(effects).toEqual([
-      {
-        kind: 'command',
-        command: { type: 'save-card', card_id: 1, values: { front_text: 'Edited' } }
-      }
+      { kind: 'save-card', card: STUDYING_1.cards.get(1), values: { front_text: 'Edited' } }
     ])
   })
 
@@ -430,10 +435,7 @@ describe('card write intents', () => {
     const { effects } = intend(state, { kind: 'edit-face', side: 'back', text: 'World' })
 
     expect(effects).toEqual([
-      {
-        kind: 'command',
-        command: { type: 'save-card', card_id: 1, values: { back_text: 'World' } }
-      }
+      { kind: 'save-card', card: SUMMARY.cards.get(1), values: { back_text: 'World' } }
     ])
   })
 
@@ -446,24 +448,25 @@ describe('card write intents', () => {
     expect(effects).toEqual([])
   })
 
-  test('a confirmed delete reaches the engine as one delete-cards command', () => {
+  test('a confirmed delete deletes the cards in one write', () => {
     const state = stateAt(SUMMARY, category('new'))
 
-    const { effects } = present(state, { type: 'delete-confirmed', card_ids: [1, 2] })
+    const { effects } = send(state, { type: 'delete-confirmed', card_ids: [1, 2] })
 
-    expect(effects).toEqual([
-      { kind: 'command', command: { type: 'delete-cards', card_ids: [1, 2] } }
-    ])
+    const cards = [SUMMARY.cards.get(1), SUMMARY.cards.get(2)]
+    expect(effects).toEqual([{ kind: 'delete-cards', cards }])
   })
 
-  test('a move drops each moved card with its own card-removed command', () => {
+  test('a move drops each moved card, persisting once', () => {
     const state = stateAt(SUMMARY, category('new'))
 
-    const { effects } = present(state, { type: 'cards-moved', card_ids: [1, 2], deck_id: 9 })
+    const { state: next, effects } = send(state, {
+      type: 'cards-moved',
+      card_ids: [1, 2],
+      deck_id: 9
+    })
 
-    expect(effects).toEqual([
-      { kind: 'command', command: { type: 'card-removed', card_id: 1 } },
-      { kind: 'command', command: { type: 'card-removed', card_id: 2 } }
-    ])
+    expect(next.session.record.queue).toEqual([])
+    expect(effects.filter((effect) => effect.kind === 'persist')).toHaveLength(1)
   })
 })

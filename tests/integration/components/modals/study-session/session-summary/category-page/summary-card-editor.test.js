@@ -68,7 +68,7 @@ describe('SummaryCardEditor', () => {
     expect(wrapper.find('[data-testid="study-card-edit-stub"]').exists()).toBe(true)
   })
 
-  test('shows the side the presenter view holds for the editor', async () => {
+  test('shows the side the study view holds for the editor', async () => {
     const wrapper = mountEditor()
     expect(sideOf(wrapper)).toBe('front')
 

@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { answerStep, promptStep } from '@/views/study-session/session-prompts'
+import { answerRequests, promptStep } from '@/views/study-session/session-prompts'
 import {
   categoryPosition as category,
   liveSession,
@@ -125,31 +125,29 @@ describe('promptStep — move-cards', () => {
   })
 })
 
-describe('answerStep — cards-moved', () => {
+describe('answerRequests — cards-moved', () => {
   test('drops only the cards that left their deck', () => {
     const state = stateAt(mixedDecks(), category())
 
-    const effects = answerStep(state.session, {
+    const requests = answerRequests(state.session, {
       type: 'cards-moved',
       card_ids: [1, 2],
       deck_id: 2
     })
 
-    expect(effects).toEqual([{ kind: 'command', command: { type: 'card-removed', card_id: 1 } }])
+    expect(requests).toEqual([{ type: 'card-removed', card_id: 1 }])
   })
 })
 
-describe('answerStep — delete-confirmed', () => {
-  test('sends the confirmed cards to the engine as one delete-cards command', () => {
+describe('answerRequests — delete-confirmed', () => {
+  test('requests one delete of the confirmed cards', () => {
     const state = stateAt(SUMMARY, category())
 
-    const effects = answerStep(state.session, {
+    const requests = answerRequests(state.session, {
       type: 'delete-confirmed',
       card_ids: [1, 2]
     })
 
-    expect(effects).toEqual([
-      { kind: 'command', command: { type: 'delete-cards', card_ids: [1, 2] } }
-    ])
+    expect(requests).toEqual([{ type: 'delete-requested', card_ids: [1, 2] }])
   })
 })

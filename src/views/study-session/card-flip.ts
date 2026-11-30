@@ -2,22 +2,13 @@ import { indexDecks } from './deck-index'
 import { activeCardOf, decksOf, isEnding, lifecycleOf, recordOf } from './session-progress'
 import type { FaceSide } from './session-record-types'
 import type { StudySession } from './session-types'
-import {
-  NO_EFFECTS,
-  commandOf,
-  type CommandEffect,
-  type SessionArrival,
-  type SfxEffect,
-  type Step
-} from './presenter-effects'
+import { NO_EFFECTS, type SliceInput, type SfxEffect, type Step } from './session-effects'
 
 export type Flip = { card_id: number; side: FaceSide }
 
-type FlipStep = Step<Flip | null, SfxEffect | CommandEffect>
+type FlipStep = Step<Flip | null, SfxEffect>
 
 const START_SFX: SfxEffect = { kind: 'sfx', id: 'session.intro' }
-
-const START: CommandEffect = commandOf({ type: 'start' })
 
 export function startingSideOf(session: StudySession, card: Card | undefined): FaceSide {
   if (!card) return 'front'
@@ -44,7 +35,7 @@ export function displaySideOf(session: StudySession, flip: Flip | null): CardSid
   return faceSideOf(session, flip)
 }
 
-export function flipOn(flip: Flip | null, { facts }: Pick<SessionArrival, 'facts'>): Flip | null {
+export function flipOn(flip: Flip | null, { facts }: Pick<SliceInput, 'facts'>): Flip | null {
   if (!flip || !facts.some((fact) => fact.kind === 'card-served')) return flip
 
   return null
@@ -63,7 +54,7 @@ export function flipStep(session: StudySession, flip: Flip | null): FlipStep {
 }
 
 export function startStep(): FlipStep {
-  return { state: null, effects: [START_SFX, START] }
+  return { state: null, effects: [START_SFX] }
 }
 
 export function flipSfx(at_start: boolean): SfxEffect {

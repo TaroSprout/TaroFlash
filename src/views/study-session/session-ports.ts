@@ -1,4 +1,7 @@
+import type { Grade } from 'ts-fsrs'
 import type { SaveReviewVars } from '@/api/reviews'
+import type { SfxRole } from '@/sfx/roles'
+import type { SessionPrompts } from './session-prompts'
 import type { SaveStatus } from './session-record-types'
 import type { AwardEffect, PersistedSession } from './session-types'
 
@@ -26,4 +29,10 @@ export type SessionPorts = {
     deleteFailed(): void
   }
   host: { exit(): void }
+}
+
+export type StudyPorts = SessionPorts & {
+  card: { fling(grade: Grade): void }
+  sfx(id: SfxRole): void
+  prompts: SessionPrompts
 }

@@ -7,10 +7,9 @@ import {
   useSessionEarnings,
   useStudyRewardsPort
 } from '@/views/study-session/composables/use-study-rewards'
-import { presentFrom } from '@/views/study-session/session-presenter'
-import { UNOPENED } from '@/views/study-session/session-boot'
+import { INITIAL } from '@/views/study-session/session-state'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
-import { viewOf } from '@/views/study-session/presenter-view'
+import { viewOf } from '@/views/study-session/session-view'
 import { recordOf } from '@/views/study-session/session-progress'
 import { mountSession } from '@tests/helpers/session-harness'
 import { settleMicrotasks } from '@tests/helpers/settle'
@@ -52,6 +51,8 @@ vi.mock('@/api/cards', () => ({
 
 const S1_FIRST_THRESHOLD = 5
 
+const OTHER_DECK_ID = 2
+
 const CARDS = Array.from({ length: S1_FIRST_THRESHOLD + 1 }, (_, index) => ({
   id: index + 1,
   deck_id: 1,
@@ -74,32 +75,31 @@ function storedPorts(stored) {
 }
 
 function makeSession() {
-  const presented = shallowRef(presentFrom(UNOPENED, new Date()))
+  const presented = shallowRef(INITIAL)
   const port = useStudyRewardsPort()
   const rewards = {
     ...port,
     earnings: useSessionEarnings(() => viewOf(presented.value).held_awards, port.enabled)
   }
-  let dispatch
+  let mounted
 
   async function open(stored) {
-    const mounted = mountSession({
+    mounted = mountSession({
       deck_ids: [1],
       presented,
       rewards: port,
       adapt: storedPorts(stored)
     })
     apps.push(mounted.app)
-    dispatch = mounted.dispatch
     await settleMicrotasks()
   }
 
-  function send(command) {
-    dispatch(command)
+  function send(input) {
+    mounted.dispatch(input)
   }
 
   function review(rating) {
-    send({ type: 'grade', rating })
+    mounted.grade(rating)
   }
 
   return { presented, rewards, open, resume: open, send, review }
@@ -109,11 +109,11 @@ async function passThenRegradeAgain() {
   saveMock.mockResolvedValueOnce('failed')
   const session = makeSession()
   await session.open(undefined)
-  session.send({ type: 'start' })
+  session.send({ type: 'intent', intent: { kind: 'start' } })
 
   for (let pass = 0; pass < S1_FIRST_THRESHOLD; pass++) session.review(Rating.Good)
   await flushPromises()
-  session.send({ type: 'card-removed', card_id: CARDS.at(-1).id })
+  session.send({ type: 'cards-moved', card_ids: [CARDS.at(-1).id], deck_id: OTHER_DECK_ID })
   session.review(Rating.Again)
 
   return session

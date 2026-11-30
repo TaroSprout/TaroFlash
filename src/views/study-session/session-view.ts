@@ -27,7 +27,8 @@ import {
   type StudyCard
 } from './session-progress'
 import type { Handoff } from './session-handoff'
-import type { PresentState } from './session-presenter'
+import type { StudyState } from './session-state'
+import type { PreviewAt } from './rating-preview'
 import { heldAwardsOf } from './session-rewards'
 import type { StudyAwards } from './session-record-types'
 import { aggregateSession, type SummaryCategory } from './session-summary/aggregate'
@@ -47,7 +48,7 @@ export type SessionFacet = {
   held_awards: StudyAwards | null
 }
 
-export type PresenterFacet = CategorySelection &
+export type UiFacet = CategorySelection &
   SummaryEditor & {
     position: SessionPosition
     can_edit: boolean
@@ -62,17 +63,22 @@ export type PresenterFacet = CategorySelection &
     primed: Grade | null
   }
 
-export type PresenterView = SessionFacet &
-  PresenterFacet & {
+export type StudyView = SessionFacet &
+  UiFacet & {
     rating_preview: RecordLog | undefined
   }
 
-export function viewOf(state: PresentState): PresenterView {
-  const session = sessionViewOf(state.session)
-  const presenter = presenterFacetOf(state)
-  const rating_preview = ratingPreviewOf(state)
+type PreviewSource = { session: StudySession; preview_at: PreviewAt | null }
 
-  return { ...session, ...presenter, rating_preview }
+export function viewOf(state: StudyState): StudyView {
+  const session = sessionViewOf(state.session)
+  const ui = uiFacetOf(state)
+  const rating_preview = ratingPreviewOf({
+    session: state.session,
+    preview_at: state.ui.preview_at
+  })
+
+  return { ...session, ...ui, rating_preview }
 }
 
 export function sessionViewOf(session: StudySession): SessionFacet {
@@ -98,8 +104,8 @@ export function sessionViewOf(session: StudySession): SessionFacet {
   }
 }
 
-export function presenterFacetOf(state: PresentState): PresenterFacet {
-  const { position, handoff } = state
+export function uiFacetOf(state: StudyState): UiFacet {
+  const { position, handoff } = state.ui
   const handing_off = isHandingOff(handoff)
   const category = categoryViewOf(position)
   const selection = categorySelectionOf(state.session, category)
@@ -115,16 +121,13 @@ export function presenterFacetOf(state: PresentState): PresenterFacet {
     handing_off,
     preview_card: handing_off ? activeCardOf(state.session) : nextCardOf(state),
     preview_side: handoff.phase === 'flipping-in' ? handoff.side : 'cover',
-    announcement: currentAnnouncement(state.announcements),
-    display_side: displaySideOf(state.session, state.flip),
-    primed: state.primed
+    announcement: currentAnnouncement(state.ui.announcements),
+    display_side: displaySideOf(state.session, state.ui.flip),
+    primed: state.ui.primed
   }
 }
 
-export function ratingPreviewOf({
-  session,
-  preview_at
-}: Pick<PresentState, 'session' | 'preview_at'>): RecordLog | undefined {
+export function ratingPreviewOf({ session, preview_at }: PreviewSource): RecordLog | undefined {
   const active = activeCardOf(session)
 
   if (!active || preview_at?.card_id !== active.id) return undefined
@@ -150,7 +153,7 @@ function isHandingOff(handoff: Handoff): boolean {
   return handoff.phase !== 'idle' && handoff.phase !== 'flinging'
 }
 
-function nextCardOf(state: PresentState): StudyCard | undefined {
+function nextCardOf(state: StudyState): StudyCard | undefined {
   const record = recordOf(state.session)
   const next_id = record ? nextId(record) : null
 

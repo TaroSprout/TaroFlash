@@ -13,7 +13,7 @@ import { DialogCardPager, DialogCardToolbar } from '@/components/layout-kit/dial
 import { emitSfx } from '@/sfx/bus'
 import { provideStudySessionController } from './composables/session-controller'
 import { useSessionChrome } from './composables/session-page'
-import type { SessionIntent } from './session-presenter'
+import type { SessionIntent } from './session-inputs'
 import { useLayerContext } from '@/overlay'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 

@@ -2,10 +2,9 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { flushPromises } from '@vue/test-utils'
 import { computed, shallowRef } from 'vue'
 import { Rating } from 'ts-fsrs'
-import { presentFrom } from '@/views/study-session/session-presenter'
-import { UNOPENED } from '@/views/study-session/session-boot'
+import { INITIAL } from '@/views/study-session/session-state'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
-import { viewOf } from '@/views/study-session/presenter-view'
+import { viewOf } from '@/views/study-session/session-view'
 import { isEnding, lifecycleOf, nextId, recordOf } from '@/views/study-session/session-progress'
 import { card } from '../../../fixtures/card'
 import { mountSession } from '@tests/helpers/session-harness'
@@ -50,6 +49,8 @@ const IDENTITY = { session_id: SESSION_ID, deck_ids: [1, 2] }
 
 const SNAPSHOT = { version: 2, ...IDENTITY, sides: {}, closed: false }
 
+const OTHER_DECK_ID = 2
+
 const apps = []
 
 function readsOf(presented) {
@@ -81,9 +82,9 @@ function readsOf(presented) {
 function makeSession({ draft = (cards) => cards } = {}) {
   const award = vi.fn()
   const persist = vi.fn()
-  const presented = shallowRef(presentFrom(UNOPENED, new Date()))
+  const presented = shallowRef(INITIAL)
   const store = readsOf(presented)
-  let dispatch
+  let mounted
 
   function adaptPorts({ bootstrap, cards = [], stored }) {
     return (real) => ({
@@ -101,14 +102,13 @@ function makeSession({ draft = (cards) => cards } = {}) {
   }
 
   function connect(sources) {
-    const mounted = mountSession({
+    mounted = mountSession({
       deck_ids: IDENTITY.deck_ids,
       presented,
       rewards: { enabled: () => true, award },
       adapt: adaptPorts(sources)
     })
     apps.push(mounted.app)
-    dispatch = mounted.dispatch
   }
 
   async function seed(cards) {
@@ -128,8 +128,28 @@ function makeSession({ draft = (cards) => cards } = {}) {
     await settleMicrotasks()
   }
 
-  function send(command) {
-    dispatch?.(command)
+  function send(input) {
+    mounted?.dispatch(input)
+  }
+
+  function intend(intent) {
+    send({ type: 'intent', intent })
+  }
+
+  async function edit(side, text) {
+    intend({ kind: 'edit' })
+    intend({ kind: 'edit-face', side, text })
+    await flushPromises()
+    intend({ kind: 'stop-edit' })
+  }
+
+  async function editFromSummary(card_id, side, text) {
+    intend({ kind: 'show-stats' })
+    intend({ kind: 'open-category', category: 'correct' })
+    intend({ kind: 'summary-edit', card_id })
+    if (side === 'back') intend({ kind: 'flip' })
+    intend({ kind: 'edit-face', side, text })
+    await flushPromises()
   }
 
   const session = {
@@ -137,14 +157,12 @@ function makeSession({ draft = (cards) => cards } = {}) {
     restore,
     failLoad,
     dispose: () => apps.at(-1).unmount(),
-    start: () => send({ type: 'start' }),
-    leave: () => send({ type: 'leave' }),
-    drop: (card_id) => send({ type: 'card-removed', card_id }),
-    edit: async (card_id, values) => {
-      send({ type: 'save-card', card_id, values })
-      await flushPromises()
-    },
-    review: (rating) => send({ type: 'grade', rating })
+    start: () => intend({ kind: 'start' }),
+    leave: () => intend({ kind: 'leave' }),
+    drop: (card_id) => send({ type: 'cards-moved', card_ids: [card_id], deck_id: OTHER_DECK_ID }),
+    edit,
+    editFromSummary,
+    review: (rating) => mounted?.grade(rating)
   }
   return { session, store, persist, award }
 }
@@ -884,8 +902,9 @@ describe('editing a card', () => {
   test('reads saving from the live session until the save settles', async () => {
     const { session, store } = makeSession()
     await session.seed([makeCard({ id: 811, deck_id: 1 })])
+    session.start()
 
-    const edited = session.edit(811, { front_text: 'Updated' })
+    const edited = session.edit('front', 'Updated')
 
     expect(store.saving.value).toBe(true)
     await edited
@@ -895,8 +914,9 @@ describe('editing a card', () => {
   test('patches the card and the active card', async () => {
     const { session, store } = makeSession()
     await session.seed([makeCard({ id: 801, deck_id: 1 })])
+    session.start()
 
-    await session.edit(801, { front_text: 'Updated' })
+    await session.edit('front', 'Updated')
 
     expect(store.cards.value[0].front_text).toBe('Updated')
     expect(store.active_card.value?.front_text).toBe('Updated')
@@ -905,7 +925,7 @@ describe('editing a card', () => {
   test('rating a card after an edit does not re-serve it and counts it as reviewed', async () => {
     const { session, store } = await startedSession([1201, 1202])
 
-    await session.edit(1201, { front_text: 'Edited' })
+    await session.edit('front', 'Edited')
     session.review(Rating.Good)
 
     expect(store.active_card.value?.id).toBe(1202)
@@ -915,8 +935,9 @@ describe('editing a card', () => {
   test('the active card is the queue entry, so an edit shows on both', async () => {
     const { session, store } = makeSession()
     await session.seed([makeCard({ id: 1211, deck_id: 1 })])
+    session.start()
 
-    await session.edit(1211, { front_text: 'Edited' })
+    await session.edit('front', 'Edited')
 
     expect(store.active_card.value).toBe(store.cards.value[0])
     expect(store.active_card.value.front_text).toBe('Edited')
@@ -927,7 +948,7 @@ describe('editing a card', () => {
     session.review(Rating.Good)
     await flushPromises()
 
-    await session.edit(1221, { back_text: 'Fixed' })
+    await session.editFromSummary(1221, 'back', 'Fixed')
 
     expect(store.state.value).toBe('summary')
     expect(store.cards.value[0]).toMatchObject({ id: 1221, back_text: 'Fixed', state: 'saved' })

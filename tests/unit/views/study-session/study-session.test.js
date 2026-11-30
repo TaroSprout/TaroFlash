@@ -155,15 +155,6 @@ describe('graded', () => {
   })
 })
 
-describe('stopped', () => {
-  test('with nothing in flight lands on the summary with its flush and close', () => {
-    const { state, effects } = reduce(live([1, 2]), { type: 'stopped' })
-
-    expect(state.record.phase).toBe('summary')
-    expect(effects).toEqual(ended(state))
-  })
-})
-
 describe('left', () => {
   function graded(phase) {
     const before = live([1, 2], undefined, phase)
@@ -606,11 +597,11 @@ describe('persist', () => {
 })
 
 describe('hold', () => {
-  test('a stop with a save in flight holds the ending for the summary hold', () => {
+  test('leaving with a save in flight holds the ending for the summary hold', () => {
     const before = live([1, 2])
     const pending = { ...before, record: { ...before.record, entries: [entry(1, 'pending')] } }
 
-    const { state, effects } = reduce(pending, { type: 'stopped' })
+    const { state, effects } = reduce(pending, { type: 'left' })
 
     expect(state.record.phase).toBe('ending')
     expect(effects).toEqual([{ kind: 'hold', ms: SUMMARY_HOLD_MS }, persistOf(state)])
