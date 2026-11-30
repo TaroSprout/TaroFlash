@@ -14,6 +14,7 @@ import { useTracking } from '@/composables/tracking'
 import { installExternalLinks } from '@/platform/links'
 import { createLayoutContext, openPaintGateAfterFirstRender, pickMeasurer } from '@/layout-context'
 import { installModals } from '@/overlay'
+import { finishEnginePlugin } from '@/components/ui-kit/finish-layer'
 import { MODALS } from '@/modals'
 
 // The router's own scrollBehavior (savedPosition ?? {top: 0}) only runs on
@@ -46,6 +47,14 @@ const app = createApp(App)
 const pinia = createPinia()
 
 app.use(pinia)
+
+const motion = useMotionStore(pinia)
+const finish_engine = finishEnginePlugin({
+  live: motion.factors.finish_live,
+  resident: motion.factors.finish_resident
+})
+
+app.use(finish_engine)
 app.use(i18n)
 
 installModals(MODALS)
@@ -77,7 +86,7 @@ setSignedInDestination(consumeReturnDestination)
 
 app.directive('sfx', vSfx)
 
-useMotionStore(pinia).load()
+motion.load()
 
 app.mount('#app')
 

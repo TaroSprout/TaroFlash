@@ -1,49 +1,31 @@
-import { onBeforeUnmount, onMounted, onUpdated, ref, type ShallowRef } from 'vue'
+import { onBeforeUnmount, onMounted, ref, type ShallowRef } from 'vue'
 import { localPoint } from '@/layout-context'
-import { useMotionStore } from '@/stores/motion'
 import {
   FINISHES,
-  configureFinishEngine,
-  createSurface,
-  finishEngineAvailable,
-  onEngineStatus,
   type EngineStatus,
   type FinishName,
   type FinishRender,
   type FinishSurface,
   type SurfaceCanvases
 } from '@/utils/finish'
+import { useFinishEngine } from './engine-key'
 
 type FinishSurfaceOptions = {
-  finish: () => FinishName
+  finish: FinishName
   sweep: () => boolean
   hover: () => boolean
   root: Readonly<ShallowRef<HTMLElement | null>>
   base: Readonly<ShallowRef<HTMLCanvasElement | null>>
+  lights: Readonly<ShallowRef<HTMLCanvasElement[] | null>>
 }
 
-type SurfaceSlot = {
-  surface: FinishSurface | null
-  finish: FinishName | null
-  lights: (HTMLCanvasElement | null)[]
-}
+function canvasesOf(options: FinishSurfaceOptions): SurfaceCanvases | null {
+  const base = options.base.value
+  const lights = options.lights.value ?? []
 
-export function engineConfig(motion: ReturnType<typeof useMotionStore>) {
-  return {
-    live: motion.factors.finish_live,
-    resident: motion.factors.finish_resident
-  }
-}
+  if (!base || lights.length !== FINISHES[options.finish].lights.length) return null
 
-function canvasesOf(slot: SurfaceSlot, base: HTMLCanvasElement | null, finish: FinishName) {
-  const count = FINISHES[finish].lights.length
-  const lights = slot.lights.slice(0, count)
-
-  if (!base || lights.length < count || lights.some((light) => !light?.isConnected)) return null
-
-  const canvases: SurfaceCanvases = { base, lights: lights as HTMLCanvasElement[] }
-
-  return canvases
+  return { base, lights }
 }
 
 function useFinishPointer(options: FinishSurfaceOptions, current: () => FinishSurface | null) {
@@ -69,72 +51,56 @@ function useFinishPointer(options: FinishSurfaceOptions, current: () => FinishSu
 }
 
 export function useFinishSurface(options: FinishSurfaceOptions) {
-  const motion = useMotionStore()
-  const config = engineConfig(motion)
-  configureFinishEngine(config)
+  const engine = useFinishEngine()
 
-  const render = ref<FinishRender>(finishEngineAvailable() ? 'webgl' : 'css')
-  const slot: SurfaceSlot = { surface: null, finish: null, lights: [] }
+  const render = ref<FinishRender>(engine?.available() ? 'webgl' : 'css')
+  let surface: FinishSurface | null = null
+  let offStatus: (() => void) | null = null
 
-  const pointer = useFinishPointer(options, () => slot.surface)
+  const pointer = useFinishPointer(options, () => surface)
 
-  const offStatus = onEngineStatus(onStatus)
   onMounted(attach)
-  onUpdated(update)
   onBeforeUnmount(teardown)
 
   function attach() {
-    const finish = options.finish()
-    const canvases = canvasesOf(slot, options.base.value, finish)
+    const canvases = canvasesOf(options)
     const root = options.root.value
 
-    if (render.value !== 'webgl' || !canvases || !root) return
+    if (!engine || render.value !== 'webgl' || !canvases || !root) return fallBack()
 
-    slot.finish = finish
-    slot.surface = createSurface({ finish, root, canvases, onFallback: fallBack })
+    offStatus = engine.onStatus(onStatus)
+    surface = engine.createSurface({
+      finish: options.finish,
+      root,
+      canvases,
+      onFallback: fallBack
+    })
 
-    if (!slot.surface) return fallBack()
-
-    const sweep = options.sweep()
-    slot.surface.sweep(sweep)
-  }
-
-  function update() {
-    if (slot.surface && slot.finish !== options.finish()) detach()
-    if (!slot.surface) attach()
+    if (!surface) return fallBack()
 
     const sweep = options.sweep()
-    slot.surface?.refresh()
-    slot.surface?.sweep(sweep)
+    surface.sweep(sweep)
   }
 
-  function detach() {
-    slot.surface?.dispose()
-    slot.surface = null
-    slot.finish = null
+  function dispose() {
+    surface?.dispose()
+    surface = null
   }
 
   function fallBack() {
-    detach()
+    dispose()
     render.value = 'css'
   }
 
   function teardown() {
-    offStatus()
-    detach()
+    offStatus?.()
+    offStatus = null
+    dispose()
   }
 
   function onStatus(status: EngineStatus) {
     if (status === 'disabled') fallBack()
   }
 
-  function bindLight(index: number, el: unknown) {
-    if (el instanceof HTMLCanvasElement) slot.lights[index] = el
-  }
-
-  function refresh() {
-    slot.surface?.refresh()
-  }
-
-  return { render, refresh, bindLight, ...pointer }
+  return { render, ...pointer }
 }

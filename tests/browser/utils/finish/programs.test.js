@@ -1,5 +1,6 @@
 import { describe, test, expect, afterEach } from 'vite-plus/test'
-import { FINISHES, browserHost, createFinishEngine, finishPasses } from '@/utils/finish'
+import { browserHost } from '@/components/ui-kit/finish-layer'
+import { FINISHES, createFinishEngine, finishPasses } from '@/utils/finish'
 import { createRenderer } from '@/utils/finish/programs'
 
 const PROGRAMS = Object.keys(FINISHES).flatMap((finish) =>

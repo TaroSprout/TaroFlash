@@ -1,6 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
 import UiFinishLayer from '@/components/ui-kit/finish-layer/index.vue'
 
 function mountLayer(props = {}, slots = {}) {
@@ -14,16 +13,6 @@ function clipChildren(wrapper) {
   const clip = wrapper.get('[data-testid="ui-finish-layer__clip"]').element
 
   return [...clip.children].map((child) => child.dataset.testid)
-}
-
-function mountWithRefresh(props) {
-  const layer = ref(null)
-  const Host = defineComponent(() => () => [
-    h(UiFinishLayer, { ref: layer, ...props }),
-    h('button', { 'data-testid': 'refresh', onClick: () => layer.value.refresh() })
-  ])
-
-  return mount(Host, { attachTo: document.body })
 }
 
 describe('UiFinishLayer without WebGL', () => {
@@ -142,11 +131,10 @@ describe('UiFinishLayer without WebGL', () => {
     expect(wrapper.get('[data-testid="content"]').element).toBe(content)
   })
 
-  test('refresh is exposed and safe without a surface', async () => {
-    const wrapper = mountWithRefresh({ finish: 'foil' })
-
-    await wrapper.get('[data-testid="refresh"]').trigger('click')
+  test('renders without a provided engine', () => {
+    const wrapper = mountLayer()
 
     expect(wrapper.get('[data-testid="ui-finish-layer"]').attributes('data-render')).toBe('css')
+    expect(wrapper.get('[data-testid="content"]').text()).toBe('face')
   })
 })

@@ -63,8 +63,6 @@ type SpinboxProps = { pill_label?: string; pill_active?: boolean }
 - **Key a consumer's palette off the layer root's `data-tone`, which the spec picks per renderer.**
 - **Print a pattern in the layer's `#ground` slot, never the default slot**, so the finish's surface
   layers sit over it.
-- **Call the layer's exposed `refresh()` after a size change no window `resize` fires** — the engine
-  re-reads size only on wake, so the canvas stays stretched until then.
 
 ## Naming
 

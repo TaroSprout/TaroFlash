@@ -1,16 +1,10 @@
-import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { motionStoreStub } from '@tests/fixtures/motion'
 import '@/styles/main.css'
 import UiFinishLayer from '@/components/ui-kit/finish-layer/index.vue'
+import { finishEnginePlugin } from '@/components/ui-kit/finish-layer'
 
-vi.mock('@/stores/motion', () => ({
-  useMotionStore: () =>
-    motionStoreStub({
-      factors: { duration: 1, finish_live: 0, finish_resident: 0 },
-      prefers_reduced_motion: false
-    })
-}))
+const engine = finishEnginePlugin({ live: 0, resident: 0 })
 
 const wrappers = []
 
@@ -18,6 +12,7 @@ function mountLayer(props) {
   const wrapper = mount(UiFinishLayer, {
     props,
     attrs: { style: 'width:120px;height:160px;display:block' },
+    global: { plugins: [engine] },
     attachTo: document.body
   })
   wrappers.push(wrapper)

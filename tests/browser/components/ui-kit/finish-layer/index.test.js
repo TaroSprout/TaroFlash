@@ -1,16 +1,14 @@
-import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
+import { describe, test, expect, afterEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { motionStoreStub } from '@tests/fixtures/motion'
 import '@/styles/main.css'
 import UiFinishLayer from '@/components/ui-kit/finish-layer/index.vue'
+import { browserHost, finishEnginePlugin } from '@/components/ui-kit/finish-layer'
 
-vi.mock('@/stores/motion', () => ({
-  useMotionStore: () =>
-    motionStoreStub({
-      factors: { duration: 1, finish_live: 4, finish_resident: 24 },
-      prefers_reduced_motion: true
-    })
-}))
+const engine = finishEnginePlugin({
+  live: 4,
+  resident: 24,
+  host: { ...browserHost(), reducedMotion: () => ({ matches: () => true, stop: () => {} }) }
+})
 
 const TOKENS = [
   '--finish-base: rgb(240, 200, 120)',
@@ -34,6 +32,7 @@ function mountLayer(finish) {
     props: { finish },
     attrs: { style: `width:120px;height:160px;display:block;${TOKENS}` },
     slots: { default: '<p>face</p>' },
+    global: { plugins: [engine] },
     attachTo: document.body
   })
   wrappers.push(wrapper)

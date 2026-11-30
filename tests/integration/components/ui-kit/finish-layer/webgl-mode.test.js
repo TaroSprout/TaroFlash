@@ -1,42 +1,40 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { nextTick } from 'vue'
 import UiFinishLayer from '@/components/ui-kit/finish-layer/index.vue'
+import { FINISH_ENGINE } from '@/components/ui-kit/finish-layer'
 
-const engine = vi.hoisted(() => ({
+const engine = {
   available: true,
   surface: null,
   status_listeners: [],
-  inputs: []
-}))
-
-vi.mock('@/utils/finish', async (importOriginal) => {
-  const actual = await importOriginal()
-
-  return {
-    ...actual,
-    configureFinishEngine: vi.fn(),
-    finishEngineAvailable: () => engine.available,
-    onEngineStatus: (listener) => {
-      engine.status_listeners.push(listener)
-      return () => engine.status_listeners.splice(engine.status_listeners.indexOf(listener), 1)
-    },
-    createSurface: vi.fn((input) => {
-      engine.inputs.push(input)
-      return engine.surface
-    })
-  }
-})
-
-const { createSurface, configureFinishEngine } = await import('@/utils/finish')
+  inputs: [],
+  api: null
+}
 
 function fakeSurface() {
   return {
     point: vi.fn(),
     release: vi.fn(),
     sweep: vi.fn(),
-    refresh: vi.fn(),
     dispose: vi.fn()
+  }
+}
+
+function fakeEngine() {
+  return {
+    available: () => engine.available,
+    status: () => 'ready',
+    onStatus: (listener) => {
+      engine.status_listeners.push(listener)
+      return () => engine.status_listeners.splice(engine.status_listeners.indexOf(listener), 1)
+    },
+    createSurface: vi.fn((input) => {
+      engine.inputs.push(input)
+      return engine.surface
+    }),
+    hold: vi.fn(() => () => {}),
+    destroy: vi.fn()
   }
 }
 
@@ -44,6 +42,7 @@ function mountLayer(props = {}) {
   return mount(UiFinishLayer, {
     props: { finish: 'holo', ...props },
     slots: { default: '<p data-testid="content">face</p>' },
+    global: { provide: { [FINISH_ENGINE]: engine.api } },
     attachTo: document.body
   })
 }
@@ -70,18 +69,8 @@ beforeEach(() => {
   engine.surface = fakeSurface()
   engine.status_listeners = []
   engine.inputs = []
-  vi.clearAllMocks()
+  engine.api = fakeEngine()
 })
-
-function mountWithRefresh(props) {
-  const layer = ref(null)
-  const Host = defineComponent(() => () => [
-    h(UiFinishLayer, { ref: layer, ...props }),
-    h('button', { 'data-testid': 'refresh', onClick: () => layer.value.refresh() })
-  ])
-
-  return mount(Host, { attachTo: document.body })
-}
 
 describe('UiFinishLayer with WebGL', () => {
   test('renders webgl mode with one blended canvas per light pass', () => {
@@ -112,32 +101,15 @@ describe('UiFinishLayer with WebGL', () => {
     ])
   })
 
-  test('feeds the engine only its budgets', () => {
-    mountLayer()
-
-    const [config] = configureFinishEngine.mock.lastCall
-
-    expect(Object.keys(config).sort()).toEqual(['live', 'resident'])
-  })
-
   test('creates a surface over the rendered canvases', () => {
     const wrapper = mountLayer()
     const [input] = engine.inputs
 
-    expect(createSurface).toHaveBeenCalledTimes(1)
+    expect(engine.api.createSurface).toHaveBeenCalledTimes(1)
     expect(input.finish).toBe('holo')
     expect(input.root).toBe(layerRoot(wrapper).element)
     expect(input.canvases.base).toBe(wrapper.get('[data-testid="ui-finish-layer__base"]').element)
     expect(input.canvases.lights).toEqual(lightCanvases(wrapper).map((canvas) => canvas.element))
-  })
-
-  test('passes the sweep prop through when it flips', async () => {
-    const wrapper = mountLayer()
-
-    await wrapper.setProps({ sweep: true })
-
-    expect(engine.surface.sweep).toHaveBeenLastCalledWith(true)
-    expect(engine.surface.refresh).toHaveBeenCalled()
   })
 
   test('moves the light to the pointer in local coordinates', async () => {
@@ -207,24 +179,38 @@ describe('UiFinishLayer with WebGL', () => {
     expect(layerRoot(wrapper).attributes('data-render')).toBe('css')
   })
 
-  test('rebuilds the surface when the finish changes', async () => {
+  test('remounts the face with a fresh surface when the finish changes', async () => {
     const wrapper = mountLayer()
     const first = engine.surface
-    engine.surface = fakeSurface()
+    const content = layerRoot(wrapper).element
+    const calls = []
+    first.dispose.mockImplementation(() => calls.push('dispose'))
+    engine.api.createSurface.mockImplementation((input) => {
+      calls.push('create')
+      engine.inputs.push(input)
+      return fakeSurface()
+    })
 
     await wrapper.setProps({ finish: 'plain' })
 
-    expect(first.dispose).toHaveBeenCalled()
+    expect(calls).toEqual(['dispose', 'create'])
+    expect(layerRoot(wrapper).element).not.toBe(content)
     expect(engine.inputs[1].finish).toBe('plain')
     expect(engine.inputs[1].canvases.lights).toHaveLength(1)
   })
 
-  test('refresh re-reads the surface tokens', async () => {
-    const wrapper = mountWithRefresh({ finish: 'holo' })
+  test('hands the surface the sweep it mounted with', () => {
+    mountLayer({ sweep: true })
 
-    await wrapper.get('[data-testid="refresh"]').trigger('click')
+    expect(engine.surface.sweep).toHaveBeenCalledWith(true)
+  })
 
-    expect(engine.surface.refresh).toHaveBeenCalledTimes(1)
+  test('renders css mode when the engine is unavailable', () => {
+    engine.available = false
+    const wrapper = mountLayer()
+
+    expect(layerRoot(wrapper).attributes('data-render')).toBe('css')
+    expect(engine.api.createSurface).not.toHaveBeenCalled()
   })
 
   test('disposes the surface and stops listening on unmount', () => {

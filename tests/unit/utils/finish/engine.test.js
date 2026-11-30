@@ -230,17 +230,7 @@ describe('dispose', () => {
   })
 })
 
-describe('refresh', () => {
-  test('falls back when the tokens stop parsing', () => {
-    const onFallback = vi.fn()
-    const surface = engine.createSurface(surfaceInput('plain', { onFallback }))
-    stubTokens({ '--finish-base': 'transparent' })
-
-    surface.refresh()
-
-    expect(onFallback).toHaveBeenCalledTimes(1)
-  })
-
+describe('theme', () => {
   test('re-reads every surface when the theme changes', () => {
     const onFallback = vi.fn()
     engine.createSurface(surfaceInput('plain', { onFallback }))

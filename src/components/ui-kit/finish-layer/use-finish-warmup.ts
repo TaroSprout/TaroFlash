@@ -1,16 +1,13 @@
 import { onBeforeUnmount, onMounted } from 'vue'
-import { useMotionStore } from '@/stores/motion'
-import { configureFinishEngine, holdFinishEngine, type FinishName } from '@/utils/finish'
-import { engineConfig } from './use-finish-surface'
+import type { FinishName } from '@/utils/finish'
+import { useFinishEngine } from './engine-key'
 
 export function useFinishWarmup(finishes: readonly FinishName[]) {
-  const motion = useMotionStore()
+  const engine = useFinishEngine()
   let release: (() => void) | null = null
 
   onMounted(() => {
-    const config = engineConfig(motion)
-    configureFinishEngine(config)
-    release = holdFinishEngine(finishes)
+    release = engine?.hold(finishes) ?? null
   })
 
   onBeforeUnmount(() => release?.())

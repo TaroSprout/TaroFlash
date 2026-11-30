@@ -19,7 +19,6 @@ export type FinishSurface = {
   point: (x: number, y: number) => void
   release: () => void
   sweep: (on: boolean) => void
-  refresh: () => void
   dispose: () => void
 }
 
@@ -144,7 +143,6 @@ function handleOf(state: EngineState, record: SurfaceRecord): FinishSurface {
       record.sweep = { on, started: null }
       if (attached()) wake(state, record)
     },
-    refresh: () => attached() && refreshAndWake(state, record),
     dispose() {
       remove(state, record)
       releaseCanvases(record)
