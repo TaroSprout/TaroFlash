@@ -13,7 +13,7 @@ export type SurfaceCanvases = {
 
 export type SurfaceInput = {
   finish: FinishName
-  root: Element
+  root: HTMLElement
   canvases: SurfaceCanvases
   onFallback?: () => void
 }
@@ -26,14 +26,13 @@ export type SurfaceTarget =
 
 export type SurfaceRecord = {
   finish: FinishName
-  root: Element
+  root: HTMLElement
   targets: SurfaceTarget[]
   values: UniformValues | null
-  sweep_delay: number
   size: { width: number; height: number; dpr: number }
   pointer: { x: number; y: number; engaged: boolean }
   eased: { x: number; y: number; active: number }
-  sweep: { on: boolean; started: number | null }
+  sweep: { started: number | null }
   onFallback?: () => void
 }
 
@@ -78,10 +77,9 @@ function valuesOf(finish: FinishName, colours: TokenColors) {
 
 export function refreshTokens(record: SurfaceRecord) {
   const spec = FINISHES[record.finish]
-  const tokens = readFinishTokens(record.root, spec.tokens)
+  const colours = readFinishTokens(record.root, spec.tokens)
 
-  record.values = tokens ? valuesOf(record.finish, tokens.colours) : null
-  record.sweep_delay = tokens?.sweep_delay ?? 0
+  record.values = colours ? valuesOf(record.finish, colours) : null
 
   return record.values !== null
 }
@@ -96,11 +94,10 @@ export function createRecord(input: SurfaceInput, bitmap: boolean): SurfaceRecor
     root: input.root,
     targets,
     values: null,
-    sweep_delay: 0,
     size: { width: 0, height: 0, dpr: 1 },
     pointer: { x: 0.5, y: 0.5, engaged: false },
     eased: { x: 0.5, y: 0.5, active: 0 },
-    sweep: { on: false, started: null },
+    sweep: { started: null },
     onFallback: input.onFallback
   }
 
@@ -125,12 +122,20 @@ function easeLight(record: SurfaceRecord, dt: number) {
   eased.active += ((pointer.engaged ? 1 : 0) - eased.active) * settle
 }
 
+export function startSweep(record: SurfaceRecord, at: number) {
+  record.sweep.started = at
+}
+
+export function cancelSweep(record: SurfaceRecord) {
+  record.sweep.started = null
+}
+
 function sweepElapsed(record: SurfaceRecord, now: number) {
-  if (!record.sweep.on) return null
+  const { started } = record.sweep
 
-  record.sweep.started ??= now
+  if (started === null) return null
 
-  return (now - record.sweep.started) / 1000
+  return (now - started) / 1000
 }
 
 export function stepFrame(record: SurfaceRecord, now: number, dt: number, reduced: boolean) {
@@ -143,7 +148,7 @@ export function stepFrame(record: SurfaceRecord, now: number, dt: number, reduce
 
   easeLight(record, dt)
   const elapsed = sweepElapsed(record, now)
-  const sweep = sweepAt(elapsed, record.sweep_delay, timing)
+  const sweep = sweepAt(elapsed, timing)
   const { x, y, active } = record.eased
 
   const pointer = [x, y] as const
@@ -152,14 +157,13 @@ export function stepFrame(record: SurfaceRecord, now: number, dt: number, reduce
 }
 
 export function isSweeping(record: SurfaceRecord, now: number) {
-  const { on, started } = record.sweep
+  const { started } = record.sweep
 
-  if (!on) return false
-  if (started === null) return true
+  if (started === null) return false
 
   const { duration } = FINISHES[record.finish].sweep
 
-  return (now - started) / 1000 < record.sweep_delay + duration
+  return (now - started) / 1000 < duration
 }
 
 function settle(record: SurfaceRecord) {

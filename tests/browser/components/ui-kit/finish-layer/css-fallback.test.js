@@ -44,6 +44,16 @@ describe('UiFinishLayer css fallback', () => {
     expect(sheen.animationTimingFunction).toBe('cubic-bezier(0.45, 0, 0.25, 1)')
   })
 
+  test('runs exactly one sweep animation per face', () => {
+    const wrapper = mountLayer({ finish: 'holo', sweep: true })
+    const root = wrapper.get('[data-testid="ui-finish-layer"]').element
+    const animations = root.getAnimations({ subtree: true })
+
+    expect(
+      animations.filter((animation) => animation.animationName === 'finish-sweep')
+    ).toHaveLength(1)
+  })
+
   test('glides and hue-shifts the holo face', () => {
     const wrapper = mountLayer({ finish: 'holo' })
 

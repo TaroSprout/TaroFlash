@@ -23,7 +23,6 @@ const light_canvases = useTemplateRef<HTMLCanvasElement[]>('light_canvases')
 
 const { render, onPointer, onLeave, onLift } = useFinishSurface({
   finish,
-  sweep: () => sweep,
   hover: () => hover,
   root,
   base,
@@ -96,6 +95,12 @@ const fallback = computed(() => {
           aria-hidden="true"
           class="pointer-events-none absolute inset-0 size-full"
           :class="BLEND_CLASSES[light.pass]"
+        />
+
+        <span
+          data-testid="ui-finish-layer__sweep-clock"
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 finish-sweep"
         />
       </template>
     </div>

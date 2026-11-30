@@ -1,12 +1,6 @@
-import { seconds } from './timing'
-
 export type Rgb = [number, number, number]
 
 export type TokenColors = Record<string, Rgb>
-
-export type FinishTokens = { colours: TokenColors; sweep_delay: number }
-
-export const SWEEP_DELAY_TOKEN = '--finish-sweep-delay'
 
 const parsed = new Map<string, Rgb | null>()
 let scratch: CanvasRenderingContext2D | null | undefined
@@ -65,13 +59,8 @@ function readColours(style: CSSStyleDeclaration, names: readonly string[]) {
   return colours
 }
 
-export function readFinishTokens(root: Element, names: readonly string[]): FinishTokens | null {
+export function readFinishTokens(root: Element, names: readonly string[]): TokenColors | null {
   const style = getComputedStyle(root)
-  const colours = readColours(style, names)
 
-  if (!colours) return null
-
-  const delay = style.getPropertyValue(SWEEP_DELAY_TOKEN)
-
-  return { colours, sweep_delay: seconds(delay) }
+  return readColours(style, names)
 }

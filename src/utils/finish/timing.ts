@@ -2,6 +2,8 @@ export type BezierCurve = readonly [number, number, number, number]
 
 export type SweepTiming = { duration: number; ease: BezierCurve; rest: number }
 
+export const SWEEP_ANIMATION = 'finish-sweep'
+
 export const SWEEP_REST = 1.35
 
 export const SWEEP_EASE: BezierCurve = [0.45, 0, 0.25, 1]
@@ -41,19 +43,11 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
   }
 }
 
-export function sweepAt(elapsed: number | null, delay: number, timing: SweepTiming) {
+export function sweepAt(elapsed: number | null, timing: SweepTiming) {
   if (elapsed === null) return timing.rest
 
-  const progress = clamp01((elapsed - delay) / timing.duration)
+  const progress = clamp01(elapsed / timing.duration)
   const ease = cubicBezier(...timing.ease)
 
   return -timing.rest + 2 * timing.rest * ease(progress)
-}
-
-export function seconds(css_time: string) {
-  const value = parseFloat(css_time)
-
-  if (Number.isNaN(value)) return 0
-
-  return css_time.trim().endsWith('ms') ? value / 1000 : value
 }

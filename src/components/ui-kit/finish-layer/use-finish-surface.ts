@@ -12,7 +12,6 @@ import { useFinishEngine } from './engine-key'
 
 type FinishSurfaceOptions = {
   finish: FinishName
-  sweep: () => boolean
   hover: () => boolean
   root: Readonly<ShallowRef<HTMLElement | null>>
   base: Readonly<ShallowRef<HTMLCanvasElement | null>>
@@ -76,10 +75,7 @@ export function useFinishSurface(options: FinishSurfaceOptions) {
       onFallback: fallBack
     })
 
-    if (!surface) return fallBack()
-
-    const sweep = options.sweep()
-    surface.sweep(sweep)
+    if (!surface) fallBack()
   }
 
   function dispose() {

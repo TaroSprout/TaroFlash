@@ -16,7 +16,6 @@ function fakeSurface() {
   return {
     point: vi.fn(),
     release: vi.fn(),
-    sweep: vi.fn(),
     dispose: vi.fn()
   }
 }
@@ -97,8 +96,19 @@ describe('UiFinishLayer with WebGL', () => {
     expect(order).toEqual([
       'ui-finish-layer__base',
       'ui-finish-layer__content',
-      'ui-finish-layer__light'
+      'ui-finish-layer__light',
+      'ui-finish-layer__sweep-clock'
     ])
+  })
+
+  test('runs the sweep clock on an empty layer bound to the sweep prop', () => {
+    const wrapper = mountLayer({ sweep: true })
+    const clock = wrapper.get('[data-testid="ui-finish-layer__sweep-clock"]')
+
+    expect(layerRoot(wrapper).attributes('data-sweep')).toBe('true')
+    expect(clock.classes()).toContain('finish-sweep')
+    expect(clock.attributes('style')).toBeUndefined()
+    expect(wrapper.findAll('.finish-sweep')).toHaveLength(1)
   })
 
   test('creates a surface over the rendered canvases', () => {
@@ -155,6 +165,8 @@ describe('UiFinishLayer with WebGL', () => {
     expect(layerRoot(wrapper).attributes('data-render')).toBe('css')
     expect(lightCanvases(wrapper)).toHaveLength(0)
     expect(wrapper.find('[data-testid="ui-finish-layer__sheen"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="ui-finish-layer__sweep-clock"]').exists()).toBe(false)
+    expect(wrapper.findAll('.finish-sweep')).toHaveLength(1)
     expect(layerRoot(wrapper).attributes('data-tone')).toBe('holo')
   })
 
@@ -197,12 +209,6 @@ describe('UiFinishLayer with WebGL', () => {
     expect(layerRoot(wrapper).element).not.toBe(content)
     expect(engine.inputs[1].finish).toBe('plain')
     expect(engine.inputs[1].canvases.lights).toHaveLength(1)
-  })
-
-  test('hands the surface the sweep it mounted with', () => {
-    mountLayer({ sweep: true })
-
-    expect(engine.surface.sweep).toHaveBeenCalledWith(true)
   })
 
   test('renders css mode when the engine is unavailable', () => {

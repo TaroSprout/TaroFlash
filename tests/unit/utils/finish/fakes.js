@@ -12,8 +12,7 @@ export const TOKENS = {
   '--finish-iris-1': 'rgb(0, 255, 0)',
   '--finish-iris-2': 'rgb(0, 0, 255)',
   '--finish-iris-3': 'rgb(255, 255, 0)',
-  '--finish-iris-4': 'rgb(0, 255, 255)',
-  '--finish-sweep-delay': '200ms'
+  '--finish-iris-4': 'rgb(0, 255, 255)'
 }
 
 function rgbaOf(fill) {
@@ -161,6 +160,14 @@ export function fakeHost(options = {}) {
     },
     watching: () => ({ motion: motion.size, sizes: sizes.size, themes: themes.size })
   }
+}
+
+export function sweepEvent(type, at, animationName = 'finish-sweep') {
+  const event = new Event(type, { bubbles: true })
+  event.animationName = animationName
+  Object.defineProperty(event, 'timeStamp', { value: at })
+
+  return event
 }
 
 export function sizedCanvas(width = 100, height = 140) {

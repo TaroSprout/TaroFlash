@@ -3,14 +3,16 @@ import type { FinishName } from './finishes'
 import type { ElementSize, FinishHost, MotionSource } from './host'
 import { createScheduler } from './scheduler'
 import {
+  cancelSweep,
   createRecord,
   refreshTokens,
   releaseCanvases,
   resize,
+  startSweep,
   type SurfaceInput,
   type SurfaceRecord
 } from './surface'
-import { clamp01 } from './timing'
+import { clamp01, SWEEP_ANIMATION } from './timing'
 import { createWarmQueue, type WarmQueue } from './warmup'
 
 export type FinishEngineOptions = { host: FinishHost; live: number; resident: number }
@@ -18,7 +20,6 @@ export type FinishEngineOptions = { host: FinishHost; live: number; resident: nu
 export type FinishSurface = {
   point: (x: number, y: number) => void
   release: () => void
-  sweep: (on: boolean) => void
   dispose: () => void
 }
 
@@ -38,7 +39,7 @@ type EngineState = {
   surfaces: Set<SurfaceRecord>
   listeners: Set<(status: EngineStatus) => void>
   holds: Set<symbol>
-  sizing: Map<SurfaceRecord, () => void>
+  detach: Map<SurfaceRecord, () => void>
   reduced: boolean
   motion: MotionSource | null
   stopTheme: (() => void) | null
@@ -112,8 +113,8 @@ function settle(state: EngineState) {
 function remove(state: EngineState, record: SurfaceRecord) {
   if (!state.surfaces.delete(record)) return false
 
-  state.sizing.get(record)?.()
-  state.sizing.delete(record)
+  state.detach.get(record)?.()
+  state.detach.delete(record)
   state.scheduler.sleep(record)
   settle(state)
 
@@ -125,8 +126,7 @@ function fail(state: EngineState, record: SurfaceRecord) {
 }
 
 function handleOf(state: EngineState, record: SurfaceRecord): FinishSurface {
-  const attached = () => state.surfaces.has(record)
-  const live = () => attached() && !state.reduced
+  const live = () => state.surfaces.has(record) && !state.reduced
 
   return {
     point(x, y) {
@@ -136,12 +136,6 @@ function handleOf(state: EngineState, record: SurfaceRecord): FinishSurface {
     release() {
       record.pointer = { x: 0.5, y: 0.5, engaged: false }
       if (live()) wake(state, record)
-    },
-    sweep(on) {
-      if (record.sweep.on === on) return
-
-      record.sweep = { on, started: null }
-      if (attached()) wake(state, record)
     },
     dispose() {
       remove(state, record)
@@ -162,6 +156,36 @@ function onResize(state: EngineState, record: SurfaceRecord, size: ElementSize) 
   wake(state, record)
 }
 
+function onSweepStart(state: EngineState, record: SurfaceRecord, event: AnimationEvent) {
+  if (event.animationName !== SWEEP_ANIMATION) return
+
+  startSweep(record, event.timeStamp)
+  wake(state, record)
+}
+
+function onSweepCancel(state: EngineState, record: SurfaceRecord, event: AnimationEvent) {
+  if (event.animationName !== SWEEP_ANIMATION) return
+
+  cancelSweep(record)
+  wake(state, record)
+}
+
+function listen(state: EngineState, record: SurfaceRecord, base: HTMLCanvasElement) {
+  const root = record.root
+  const start = (event: AnimationEvent) => onSweepStart(state, record, event)
+  const cancel = (event: AnimationEvent) => onSweepCancel(state, record, event)
+  const unobserve = state.options.host.observeSize(base, (next) => onResize(state, record, next))
+
+  root.addEventListener('animationstart', start)
+  root.addEventListener('animationcancel', cancel)
+
+  return () => {
+    unobserve()
+    root.removeEventListener('animationstart', start)
+    root.removeEventListener('animationcancel', cancel)
+  }
+}
+
 function createSurface(state: EngineState, input: SurfaceInput): FinishSurface | null {
   if (state.surfaces.size >= state.options.resident || !available(state)) return null
 
@@ -178,8 +202,8 @@ function createSurface(state: EngineState, input: SurfaceInput): FinishSurface |
 
   subscribe(state)
   state.surfaces.add(record)
-  const unobserve = host.observeSize(base, (next) => onResize(state, record, next))
-  state.sizing.set(record, unobserve)
+  const detach = listen(state, record, base)
+  state.detach.set(record, detach)
   state.scheduler.wake(record)
 
   return handleOf(state, record)
@@ -218,8 +242,8 @@ function destroy(state: EngineState) {
   state.warm.stop()
   state.surfaces.forEach(releaseCanvases)
   state.surfaces.clear()
-  state.sizing.forEach((stop) => stop())
-  state.sizing.clear()
+  state.detach.forEach((stop) => stop())
+  state.detach.clear()
   state.holds.clear()
   state.listeners.clear()
   unsubscribe(state)
@@ -244,7 +268,7 @@ function stateOf(options: FinishEngineOptions) {
     surfaces: new Set(),
     listeners: new Set(),
     holds: new Set(),
-    sizing: new Map(),
+    detach: new Map(),
     reduced: false,
     motion: null,
     stopTheme: null,

@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { createFinishEngine } from '@/utils/finish'
-import { fakeHost, stubCanvasContexts, stubTokens, surfaceInput } from './fakes'
+import { fakeHost, stubCanvasContexts, stubTokens, surfaceInput, sweepEvent } from './fakes'
 
 let engine
 let rig
@@ -32,6 +32,14 @@ function drawCount() {
 
 function runFrames(count, start = 0) {
   for (let i = 0; i < count; i++) rig.frame(start + i * 16)
+}
+
+function startSweep(input, at, name) {
+  input.root.dispatchEvent(sweepEvent('animationstart', at, name))
+}
+
+function cancelSweep(input, at) {
+  input.root.dispatchEvent(sweepEvent('animationcancel', at))
 }
 
 describe('createSurface', () => {
@@ -75,15 +83,55 @@ describe('sleep and wake', () => {
   })
 
   test('stays awake through the sweep, then sleeps', () => {
-    const surface = engine.createSurface(surfaceInput())
+    const input = surfaceInput()
+    engine.createSurface(input)
     rig.frame(0)
 
-    surface.sweep(true)
+    startSweep(input, 100)
     runFrames(10, 100)
 
     expect(rig.pending()).toBe(1)
 
     runFrames(200, 2000)
+
+    expect(rig.pending()).toBe(0)
+  })
+
+  test('starts the sweep from an animation bubbling up from inside the face', () => {
+    const input = surfaceInput()
+    const clock = document.createElement('span')
+    input.root.append(clock)
+    engine.createSurface(input)
+    rig.frame(0)
+
+    clock.dispatchEvent(sweepEvent('animationstart', 100))
+
+    expect(rig.pending()).toBe(1)
+  })
+
+  test('ignores other animation names', () => {
+    const input = surfaceInput()
+    engine.createSurface(input)
+    rig.frame(0)
+
+    startSweep(input, 100, 'finish-glide')
+    input.root.dispatchEvent(sweepEvent('animationcancel', 100, 'finish-glide'))
+
+    expect(rig.pending()).toBe(0)
+  })
+
+  test('a cancel mid-sweep returns to rest', () => {
+    const input = surfaceInput()
+    engine.createSurface(input)
+    rig.frame(0)
+    startSweep(input, 100)
+    runFrames(5, 100)
+
+    cancelSweep(input, 180)
+
+    expect(rig.pending()).toBe(1)
+
+    runFrames(2, 200)
 
     expect(rig.pending()).toBe(0)
   })
@@ -130,8 +178,9 @@ describe('sleep and wake', () => {
 describe('reduced motion', () => {
   test('draws one still frame then sleeps, even mid-sweep', () => {
     build({}, { reduced: true })
-    const surface = engine.createSurface(surfaceInput())
-    surface.sweep(true)
+    const input = surfaceInput()
+    engine.createSurface(input)
+    startSweep(input, 0)
 
     rig.frame(0)
 
@@ -140,9 +189,10 @@ describe('reduced motion', () => {
   })
 
   test('a flip to reduced draws a still frame then sleeps', () => {
-    const surface = engine.createSurface(surfaceInput())
+    const input = surfaceInput()
+    engine.createSurface(input)
     rig.frame(0)
-    surface.sweep(true)
+    startSweep(input, 16)
     runFrames(5, 16)
     const before = drawCount()
 
@@ -178,10 +228,11 @@ describe('live budget', () => {
   test('draws hovered, then sweeping, before settling surfaces', () => {
     build({ live: 2 })
     const settling = surfaceInput()
-    const sweeping = engine.createSurface(surfaceInput())
+    const sweeping = surfaceInput()
+    engine.createSurface(sweeping)
     engine.createSurface(settling)
     const hovered = engine.createSurface(surfaceInput())
-    sweeping.sweep(true)
+    startSweep(sweeping, 0)
     hovered.point(0.3, 0.3)
 
     rig.frame(0)
@@ -194,6 +245,17 @@ describe('live budget', () => {
 })
 
 describe('dispose', () => {
+  test('stops listening for the sweep', () => {
+    const input = surfaceInput()
+    const surface = engine.createSurface(input)
+    rig.frame(0)
+
+    surface.dispose()
+    startSweep(input, 100)
+
+    expect(rig.pending()).toBe(0)
+  })
+
   test('stops watching the canvas size', () => {
     const surface = engine.createSurface(surfaceInput())
 

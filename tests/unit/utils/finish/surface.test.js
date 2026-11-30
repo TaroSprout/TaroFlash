@@ -85,15 +85,25 @@ describe('light easing', () => {
 })
 
 describe('sweep clock', () => {
-  test('starts at the first drawn frame, not when the sweep was asked for', () => {
+  test('starts at the given start time', () => {
     const record = measuredRecord()
-    record.sweep = { on: true, started: null }
 
-    surface.stepFrame(record, 5000, 1 / 60, false)
+    surface.startSweep(record, 5000)
+    surface.stepFrame(record, 5100, 1 / 60, false)
 
     expect(record.sweep.started).toBe(5000)
     expect(surface.isSweeping(record, 5000 + 1000)).toBe(true)
     expect(surface.isSweeping(record, 5000 + 2000)).toBe(false)
+  })
+
+  test('cancel rests', () => {
+    const record = measuredRecord()
+    surface.startSweep(record, 0)
+
+    surface.cancelSweep(record)
+
+    expect(surface.isSweeping(record, 100)).toBe(false)
+    expect(surface.stepFrame(record, 100, 1 / 60, false).sweep).toBe(SWEEP_REST)
   })
 
   test('rests off-card while no sweep is on', () => {
@@ -107,7 +117,7 @@ describe('reduced motion', () => {
   test('draws a still rest frame and never stays busy', () => {
     const record = measuredRecord()
     record.pointer = { x: 1, y: 1, engaged: true }
-    record.sweep = { on: true, started: null }
+    surface.startSweep(record, 0)
 
     const frame = surface.stepFrame(record, 0, 1 / 60, true)
 
@@ -122,7 +132,7 @@ describe('rank', () => {
     const sweeping = measuredRecord()
     const settling = measuredRecord()
     hovered.pointer.engaged = true
-    sweeping.sweep = { on: true, started: null }
+    surface.startSweep(sweeping, 0)
 
     expect([hovered, sweeping, settling].map((record) => surface.rank(record, 0))).toEqual([
       0, 1, 2

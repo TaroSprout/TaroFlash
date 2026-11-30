@@ -41,8 +41,7 @@ describe('readFinishTokens', () => {
     const read = tokens.readFinishTokens(root, ['--finish-base', '--finish-spark'])
 
     expect(getComputedStyle).toHaveBeenCalledTimes(1)
-    expect(read.colours['--finish-spark']).toEqual([1, 1, 1])
-    expect(read.sweep_delay).toBe(0.2)
+    expect(read['--finish-spark']).toEqual([1, 1, 1])
   })
 
   test('returns null when any token is missing', () => {
