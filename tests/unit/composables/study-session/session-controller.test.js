@@ -83,6 +83,7 @@ vi.mock('@/views/study-session/session-engine', () => ({
         return () => engineListeners.delete(listener)
       },
       dispatch: mockDispatch,
+      rewarding: () => capturedPortsDeps.current.rewards.enabled(),
       dispose: vi.fn()
     }
   }
@@ -167,8 +168,8 @@ const studyRewards = await vi.hoisted(async () => {
 
 vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
   useStudyRewardsPort: () => ({ enabled: studyRewards.enabled, award: studyRewards.award }),
-  useSessionEarnings: (held_awards, enabled) => {
-    studyRewards.earnings_args.current = { held_awards, enabled }
+  useSessionEarnings: (held_awards, rewarding) => {
+    studyRewards.earnings_args.current = { held_awards, rewarding }
     return studyRewards.earnings
   }
 }))
@@ -335,11 +336,11 @@ describe('session-controller', () => {
       expect(capturedPortsDeps.current.rewards.enabled).toBe(studyRewards.enabled)
     })
 
-    test("gates the earnings on the rewards port's enabled check", () => {
+    test("gates the earnings on the engine's reward decision", () => {
       makeController()
       studyRewards.enabled.mockReturnValueOnce(false)
 
-      expect(studyRewards.earnings_args.current.enabled()).toBe(false)
+      expect(studyRewards.earnings_args.current.rewarding()).toBe(false)
     })
   })
 

@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-30T21:30:00Z
+lastUpdated: 2026-12-01T00:00:00Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
@@ -74,6 +74,8 @@ paths:
 - **Read a transition's awards as award facts from the engine listener; gate rewards once, in the
   engine shell through `rewards.enabled()`** — never re-check the capability in the presenter, a
   composable, or a component.
+- **Read the reward decision outside the engine through its `rewarding()`, reached via the
+  presenter**, never by calling `rewards.enabled()` again.
 
 ## Position
 

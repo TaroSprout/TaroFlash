@@ -80,7 +80,7 @@ export function useSessionPresenter(deck_ids: number[], ports: SessionPorts) {
 
   const handles: ActiveCardHandles = { registerActiveCard, unregisterActiveCard, activeCardEl }
 
-  return { view, dispatch: presenter.dispatch, handles }
+  return { view, dispatch: presenter.dispatch, rewarding: presenter.rewarding, handles }
 }
 
 function refsOf<T extends object>(facet: ComputedRef<T>): ViewRefs<T> {

@@ -36,14 +36,14 @@ export function useStudyRewardsPort(): SessionPorts['rewards'] {
 
 export function useSessionEarnings(
   held_awards: () => StudyAwards | null,
-  enabled: () => boolean
+  rewarding: () => boolean
 ): ComputedRef<PayoutEarnings | null> {
   const rewards = useRewardStore()
 
   return computed(() => {
     const balance = rewards.balance
 
-    if (!enabled() || balance === undefined) return null
+    if (!rewarding() || balance === undefined) return null
 
     const awards = held_awards()
 
