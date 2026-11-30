@@ -9,6 +9,8 @@ const NOW = new Date('2026-03-01T12:00:00Z')
 
 const DECKS = [{ id: 1, title: 'Deck', starting_side: 'back' }]
 
+const OTHER_DECK_ID = 2
+
 const FORGOTTEN = {
   state: 'Review',
   stability: 1,
@@ -56,11 +58,12 @@ async function studying(cards, { rewarding = true, save } = {}) {
   }
   const presenter = createSessionPresenter(engine, ports)
 
-  engine.dispatch({ type: 'open' })
+  presenter.dispatch({ type: 'intent', intent: { kind: 'open' } })
   await flushPromises()
-  engine.dispatch({ type: 'start' })
+  presenter.dispatch({ type: 'intent', intent: { kind: 'start' } })
+  ports.sfx.mockClear()
 
-  return { engine, presenter, ports, engine_ports }
+  return { presenter, ports, engine_ports }
 }
 
 function fling(presenter, card_id, grade = Rating.Good) {
@@ -68,8 +71,12 @@ function fling(presenter, card_id, grade = Rating.Good) {
   presenter.dispatch({ type: 'fling-landed' })
 }
 
-function entriesOf(engine) {
-  return engine.getState().record.entries.map((entry) => entry.card_id)
+function recordOf(presenter) {
+  return presenter.getState().session.record
+}
+
+function entriesOf(presenter) {
+  return recordOf(presenter).entries.map((entry) => entry.card_id)
 }
 
 function phaseOf(presenter) {
@@ -78,11 +85,11 @@ function phaseOf(presenter) {
 
 describe('a grade through the real engine', () => {
   test('announces an earned award, then flips the incoming card in, then settles idle', async () => {
-    const { presenter, ports, engine } = await studying([card(1, FORGOTTEN), card(2)])
+    const { presenter, ports } = await studying([card(1, FORGOTTEN), card(2)])
 
     fling(presenter, 1)
 
-    expect(entriesOf(engine)).toEqual([1])
+    expect(entriesOf(presenter)).toEqual([1])
     expect(phaseOf(presenter)).toBe('announcing')
     expect(viewOf(presenter.getState()).announcement).toMatchObject({ key: 'close-call-1' })
     expect(ports.sfx).not.toHaveBeenCalled()
@@ -120,25 +127,25 @@ describe('a grade through the real engine', () => {
 
 describe('leaving mid-fling', () => {
   test('grades the in-flight card, then stops into the summary', async () => {
-    const { presenter, engine } = await studying([card(1), card(2)])
+    const { presenter } = await studying([card(1), card(2)])
     presenter.dispatch({ type: 'fling-started', card_id: 1, grade: Rating.Good })
 
     presenter.dispatch({ type: 'intent', intent: { kind: 'dismiss' } })
     await flushPromises()
 
-    expect(entriesOf(engine)).toEqual([1])
-    expect(engine.getState().record.phase).toBe('summary')
+    expect(entriesOf(presenter)).toEqual([1])
+    expect(recordOf(presenter).phase).toBe('summary')
     expect(presenter.getState().position.phase).toBe('summary')
   })
 
   test('the landing that follows the leave grades nothing more', async () => {
-    const { presenter, engine } = await studying([card(1), card(2)])
+    const { presenter } = await studying([card(1), card(2)])
     presenter.dispatch({ type: 'fling-started', card_id: 1, grade: Rating.Good })
     presenter.dispatch({ type: 'intent', intent: { kind: 'leave' } })
 
     presenter.dispatch({ type: 'fling-landed' })
 
-    expect(entriesOf(engine)).toEqual([1])
+    expect(entriesOf(presenter)).toEqual([1])
   })
 })
 
@@ -166,13 +173,13 @@ describe('mid-announcement', () => {
   })
 
   test('dropping the incoming card ends the handoff without grading its successor', async () => {
-    const { presenter, engine } = await studying([card(1, FORGOTTEN), card(2), card(3)])
+    const { presenter } = await studying([card(1, FORGOTTEN), card(2), card(3)])
     fling(presenter, 1)
 
-    engine.dispatch({ type: 'card-removed', card_id: 2 })
+    presenter.dispatch({ type: 'cards-moved', card_ids: [2], deck_id: OTHER_DECK_ID })
 
     expect(phaseOf(presenter)).toBe('idle')
-    expect(entriesOf(engine)).toEqual([1])
+    expect(entriesOf(presenter)).toEqual([1])
     expect(viewOf(presenter.getState()).preview_card).toBeUndefined()
   })
 })
@@ -182,7 +189,7 @@ describe('mid-flip-in', () => {
     let fail
     const first = new Promise((resolve) => (fail = resolve))
     const saves = [() => first]
-    const { presenter, engine } = await studying([card(1), card(2), card(3)], {
+    const { presenter } = await studying([card(1), card(2), card(3)], {
       save: () => (saves.shift() ?? (() => Promise.resolve('saved')))()
     })
     fling(presenter, 1)
@@ -192,7 +199,7 @@ describe('mid-flip-in', () => {
     fail('failed')
     await flushPromises()
 
-    expect(engine.getState().record.queue.at(-1)).toBe(1)
+    expect(recordOf(presenter).queue.at(-1)).toBe(1)
     expect(presenter.getState().handoff).toMatchObject({ phase: 'flipping-in', incoming_id: 3 })
   })
 })
