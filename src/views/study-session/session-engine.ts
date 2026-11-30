@@ -1,33 +1,16 @@
-import type { Grade } from 'ts-fsrs'
-import { isAwardEffect } from './session-rewards'
-import { isAwardFact, type SessionFact } from './session-facts'
-import { scheduleGrade } from './session-grading'
-import { activeCardOf } from './session-progress'
-import { indexDecks } from './deck-index'
-import { UNOPENED } from './session-boot'
-import { reduce } from './study-session'
-import { isPromptAnswer } from './session-prompts'
-import { createSessionRunner, type RunnerReport } from './session-runner'
-import type { SessionEvent, SessionTransition, StudySession } from './session-types'
-import type { SessionPorts, StudyPorts } from './session-ports'
+import { step } from './session-machine'
+import { INITIAL, type StudyContext, type StudyState } from './session-state'
+import { createSessionRunner } from './session-runner'
+import type { StudyEvent } from './session-inputs'
+import type { StudyPorts } from './session-ports'
 
-export type SessionCommand =
-  | { type: 'open' }
-  | { type: 'retry' }
-  | { type: 'start' }
-  | { type: 'grade'; rating: Grade }
-  | { type: 'leave' }
-  | { type: 'exit' }
-  | { type: 'save-card'; card_id: number; values: Partial<Card> }
-  | { type: 'delete-cards'; card_ids: number[] }
-  | { type: 'card-removed'; card_id: number }
-
-export type SessionListener = (session: StudySession, facts: readonly SessionFact[]) => void
+export type StudyListener = (state: StudyState) => void
 
 export type StudySessionEngine = {
-  getState: () => StudySession
-  subscribe: (listener: SessionListener) => () => void
-  dispatch: (command: SessionCommand) => void
+  getState: () => StudyState
+  subscribe: (listener: StudyListener) => () => void
+  dispatch: (event: StudyEvent) => void
+  open: () => void
   dispose: () => void
 }
 
@@ -37,16 +20,16 @@ export function createStudySession(
   { deck_ids }: SessionInput,
   ports: StudyPorts
 ): StudySessionEngine {
-  const listeners = new Set<SessionListener>()
-  const runner = createSessionRunner(ports, settled)
-  let state: StudySession = UNOPENED
+  const listeners = new Set<StudyListener>()
+  const runner = createSessionRunner(ports, dispatch)
+  let state: StudyState = INITIAL
   let disposed = false
 
   function getState() {
     return state
   }
 
-  function subscribe(listener: SessionListener) {
+  function subscribe(listener: StudyListener) {
     listeners.add(listener)
 
     return () => {
@@ -54,49 +37,27 @@ export function createStudySession(
     }
   }
 
-  function dispatch(command: SessionCommand) {
-    const event = eventOf(state, command)
-
-    if (event) report(event)
-  }
-
-  function eventOf(current: StudySession, command: SessionCommand): SessionEvent | undefined {
-    if (command.type === 'open') return { type: 'opened', deck_ids, stored: ports.storage.read() }
-    if (command.type === 'retry') return { type: 'retried' }
-    if (command.type === 'start') return { type: 'started' }
-    if (command.type === 'leave') return { type: 'left' }
-    if (command.type === 'exit') return { type: 'exited' }
-    if (command.type === 'grade') return gradedEvent(current, command.rating, ports.clock)
-    if (command.type === 'save-card') return { ...command, type: 'card-save-requested' }
-    if (command.type === 'delete-cards') return { ...command, type: 'delete-requested' }
-
-    return command
-  }
-
-  function settled(event: RunnerReport) {
-    if (!isPromptAnswer(event)) report(event)
-  }
-
-  function report(event: SessionEvent) {
+  function dispatch(event: StudyEvent) {
     if (disposed) return
 
-    const reduced = reduce(state, event)
-    const next = gateRewards(reduced)
-    const heard = next.state !== state || next.facts.length > 0
+    const ctx = contextOf()
+    const next = step(state, event, ctx)
+    const changed = next.state !== state
     state = next.state
 
-    if (heard) for (const listener of listeners) listener(state, next.facts)
+    if (changed) for (const listener of listeners) listener(state)
 
     runner.run(next.effects)
   }
 
-  function gateRewards(next: SessionTransition): SessionTransition {
-    if (ports.rewards.enabled()) return next
+  function contextOf(): StudyContext {
+    return { at: ports.clock.now(), rewarding: ports.rewards.enabled() }
+  }
 
-    const facts = next.facts.filter((fact) => !isAwardFact(fact))
-    const effects = next.effects.filter((effect) => !isAwardEffect(effect))
+  function open() {
+    const stored = ports.storage.read()
 
-    return { ...next, facts, effects }
+    dispatch({ type: 'opened', deck_ids, stored })
   }
 
   function dispose() {
@@ -105,21 +66,5 @@ export function createStudySession(
     runner.dispose()
   }
 
-  return { getState, subscribe, dispatch, dispose }
-}
-
-function gradedEvent(
-  session: StudySession,
-  rating: Grade,
-  clock: SessionPorts['clock']
-): SessionEvent | undefined {
-  const card = activeCardOf(session)
-
-  if (!card || session.status !== 'live') return undefined
-
-  const scheduler = indexDecks(session.decks).schedulerFor(card.deck_id)
-  const now = clock.now()
-  const scheduled = scheduleGrade(card, scheduler, rating, now)
-
-  return { type: 'graded', scheduled }
+  return { getState, subscribe, dispatch, open, dispose }
 }

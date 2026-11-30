@@ -24,9 +24,24 @@ type LiveSession = Extract<StudySession, { status: 'live' }>
 export const SUMMARY_HOLD_MS = 1000
 
 export function reduce(state: StudySession, event: SessionEvent): SessionTransition {
-  const next = route(state, event)
+  return reduceAll(state, [event])
+}
+
+export function reduceAll(state: StudySession, events: readonly SessionEvent[]): SessionTransition {
+  const untouched = unchanged(state)
+  const next = events.reduce(routeAfter, untouched)
 
   return persisted(state, next)
+}
+
+function routeAfter(done: SessionTransition, event: SessionEvent): SessionTransition {
+  const next = route(done.state, event)
+
+  return {
+    state: next.state,
+    effects: [...done.effects, ...next.effects],
+    facts: [...done.facts, ...next.facts]
+  }
 }
 
 function route(state: StudySession, event: SessionEvent): SessionTransition {
@@ -37,7 +52,7 @@ function route(state: StudySession, event: SessionEvent): SessionTransition {
   if (event.type === 'retried') return retry(state)
   if (event.type === 'started') return stepLive(state, start)
   if (event.type === 'graded') return stepLive(state, (record) => grade(record, event.scheduled))
-  if (event.type === 'card-removed') return dropCards(state, [event.card_id])
+  if (event.type === 'card-removed') return stepLive(state, (record) => drop(record, event.card_id))
   if (event.type === 'save-settled') return stepLive(state, (record) => settleSave(record, event))
   if (event.type === 'hold-expired') return stepLive(state, holdExpired)
   if (event.type === 'close-confirmed') return stepLive(state, closeConfirmed)
@@ -165,17 +180,11 @@ function settleDelete(state: StudySession, { card_ids, ok }: DeleteSettled): Ses
 }
 
 function dropCards(state: StudySession, card_ids: number[]): SessionTransition {
+  const removals = card_ids.map((card_id): SessionEvent => ({ type: 'card-removed', card_id }))
+
   const untouched = unchanged(state)
 
-  return card_ids.reduce<SessionTransition>((done, card_id) => {
-    const next = stepLive(done.state, (record) => drop(record, card_id))
-
-    return {
-      state: next.state,
-      effects: [...done.effects, ...next.effects],
-      facts: [...done.facts, ...next.facts]
-    }
-  }, untouched)
+  return removals.reduce(routeAfter, untouched)
 }
 
 function unchanged(state: StudySession): SessionTransition {

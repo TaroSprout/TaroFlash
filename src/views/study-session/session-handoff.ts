@@ -10,31 +10,25 @@ import { activeCardOf, isEnding, lifecycleOf } from './session-progress'
 import type { FaceSide } from './session-record-types'
 import { isAwardFact } from './session-facts'
 import type { StudySession } from './session-types'
-import {
-  NO_EFFECTS,
-  commandOf,
-  type CommandEffect,
-  type SliceInput,
-  type SfxEffect,
-  type Step
-} from './presenter-effects'
+import { NO_EFFECTS, type SliceInput, type SfxEffect, type Step } from './presenter-effects'
 
 export type Handoff =
   | { phase: 'idle' }
   | { phase: 'flinging'; card_id: number; grade: Grade }
-  | { phase: 'awaiting-grade' }
   | { phase: 'announcing'; incoming_id: number }
   | { phase: 'flipping-in'; incoming_id: number; side: FaceSide }
 
 export type Stage = { handoff: Handoff; announcements: AnnouncementQueue }
 
-export type StageStep = Step<Stage, CommandEffect | SfxEffect>
+export type StageStep = Step<Stage, SfxEffect>
+
+export type Landing = { stage: Stage; grade: Grade | null }
 
 type Incoming = Extract<Handoff, { incoming_id: number }>
 
-export const IDLE: Handoff = { phase: 'idle' }
+type StageInput = Pick<SliceInput, 'session' | 'facts'>
 
-const AWAITING_GRADE: Handoff = { phase: 'awaiting-grade' }
+export const IDLE: Handoff = { phase: 'idle' }
 
 const FLIP_IN_SFX: SfxEffect = { kind: 'sfx', id: 'nav.page-forward' }
 
@@ -55,18 +49,17 @@ export function flingStarted(
   return withHandoff(stage, { phase: 'flinging', card_id, grade }, NO_EFFECTS)
 }
 
-export function flingLanded(stage: Stage, session: StudySession): StageStep {
+export function flingLanded(stage: Stage, session: StudySession): Landing {
   const { handoff } = stage
 
-  if (handoff.phase !== 'flinging') return unchanged(stage)
-  if (!isGradable(session, handoff.card_id)) return withHandoff(stage, IDLE, NO_EFFECTS)
+  if (handoff.phase !== 'flinging') return { stage, grade: null }
 
-  const grade = gradeCommand(handoff.grade)
+  const idle = { ...stage, handoff: IDLE }
 
-  return withHandoff(stage, AWAITING_GRADE, [grade])
+  if (!isGradable(session, handoff.card_id)) return { stage: idle, grade: null }
+
+  return { stage: idle, grade: handoff.grade }
 }
-
-type StageInput = Pick<SliceInput, 'session' | 'facts'>
 
 export function stageOn(stage: Stage, input: StageInput): StageStep {
   const announcements = announcementsOn(stage.announcements, input)
@@ -76,7 +69,6 @@ export function stageOn(stage: Stage, input: StageInput): StageStep {
   if (handoff.phase === 'idle') return unchanged(arrived)
   if (!isStudying(input.session)) return withHandoff(arrived, IDLE, NO_EFFECTS)
   if (handoff.phase === 'flinging') return unchanged(arrived)
-  if (handoff.phase === 'awaiting-grade') return gradeArrived(arrived, input)
   if (!isStillIncoming(input.session, handoff)) return withHandoff(arrived, IDLE, NO_EFFECTS)
 
   return unchanged(arrived)
@@ -104,17 +96,19 @@ export function skipAnnouncements(stage: Stage): Stage {
   return { handoff: idle, announcements: NO_ANNOUNCEMENTS }
 }
 
-export function gradeInFlight(handoff: Handoff, session: StudySession): readonly CommandEffect[] {
-  if (handoff.phase !== 'flinging' || !isGradable(session, handoff.card_id)) return NO_EFFECTS
+export function gradeInFlight(handoff: Handoff, session: StudySession): Grade | null {
+  if (handoff.phase !== 'flinging' || !isGradable(session, handoff.card_id)) return null
 
-  return [gradeCommand(handoff.grade)]
+  return handoff.grade
 }
 
-function gradeArrived(stage: Stage, { session, facts }: StageInput): StageStep {
+export function landedOn(stage: Stage, { session, facts }: StageInput): StageStep {
   const incoming_id = activeCardOf(session)?.id
   const served = facts.some((fact) => fact.kind === 'card-served' && fact.card_id === incoming_id)
 
-  if (incoming_id === undefined || !served) return withHandoff(stage, IDLE, NO_EFFECTS)
+  if (!isStudying(session) || incoming_id === undefined || !served) {
+    return withHandoff(stage, IDLE, NO_EFFECTS)
+  }
 
   return revealIncoming(stage, session, incoming_id)
 }
@@ -150,15 +144,7 @@ function isStillIncoming(session: StudySession, handoff: Incoming): boolean {
   return activeCardOf(session)?.id === handoff.incoming_id
 }
 
-function gradeCommand(rating: Grade): CommandEffect {
-  return commandOf({ type: 'grade', rating })
-}
-
-function withHandoff(
-  stage: Stage,
-  handoff: Handoff,
-  effects: readonly (CommandEffect | SfxEffect)[]
-): StageStep {
+function withHandoff(stage: Stage, handoff: Handoff, effects: readonly SfxEffect[]): StageStep {
   return { state: { ...stage, handoff }, effects }
 }
 

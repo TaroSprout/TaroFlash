@@ -1,8 +1,8 @@
 import { isAwardEffect } from './session-rewards'
 import { draftQueue, indexDecks } from './deck-index'
-import { answerOf, type PromptAnswer, type PromptEffect } from './session-prompts'
+import { answerOf, type PromptEffect } from './session-prompts'
 import type { FlingEffect, SfxEffect } from './presenter-effects'
-import type { SessionEvent, StudyEffect } from './session-types'
+import type { PromptAnswer, SessionSettlement, StudyEffect } from './session-types'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SessionBootstrap, SessionPorts, StudyPorts } from './session-ports'
 
@@ -10,7 +10,7 @@ type InteractionEffect = FlingEffect | SfxEffect | PromptEffect
 
 export type RunnerEffect = StudyEffect | InteractionEffect
 
-export type RunnerReport = SessionEvent | PromptAnswer
+export type RunnerReport = SessionSettlement
 
 export type SessionRunner = {
   run: (effects: readonly RunnerEffect[]) => void
@@ -113,7 +113,7 @@ function createInteractions(ports: StudyPorts, report: (answer: PromptAnswer) =>
   return { run }
 }
 
-function reviewSaverOf(ports: SessionPorts, report: (event: SessionEvent) => void) {
+function reviewSaverOf(ports: SessionPorts, report: (event: SessionSettlement) => void) {
   return function save(vars: SaveReviewVars) {
     ports.api.saveReview(vars).then((outcome) => {
       const roll = outcome === 'failed' ? ports.random.next() : 0
@@ -123,7 +123,7 @@ function reviewSaverOf(ports: SessionPorts, report: (event: SessionEvent) => voi
   }
 }
 
-function createSessionLoader(ports: SessionPorts, report: (event: SessionEvent) => void) {
+function createSessionLoader(ports: SessionPorts, report: (event: SessionSettlement) => void) {
   function fetchBootstrap({ attempt, deck_ids }: EffectOf<'fetch-bootstrap'>) {
     ports.api.fetchBootstrap(deck_ids).then(
       (bootstrap) => {
@@ -135,7 +135,7 @@ function createSessionLoader(ports: SessionPorts, report: (event: SessionEvent) 
     )
   }
 
-  function bootstrapLoaded(attempt: number, { decks, cards }: SessionBootstrap): SessionEvent {
+  function bootstrapLoaded(attempt: number, { decks, cards }: SessionBootstrap): SessionSettlement {
     const index = indexDecks(decks)
     const ordering = ports.prefs.ordering()
     const queue = draftQueue(cards, index, ordering, () => ports.random.next())
@@ -156,7 +156,7 @@ function createSessionLoader(ports: SessionPorts, report: (event: SessionEvent) 
     )
   }
 
-  function restoreLoaded(attempt: number, cards: Card[], roll_count: number): SessionEvent {
+  function restoreLoaded(attempt: number, cards: Card[], roll_count: number): SessionSettlement {
     const rolls = Array.from({ length: roll_count }, () => ports.random.next())
     const at = ports.clock.now()
 
@@ -166,7 +166,7 @@ function createSessionLoader(ports: SessionPorts, report: (event: SessionEvent) 
   return { fetchBootstrap, fetchCards }
 }
 
-function createCardWriter(ports: SessionPorts, report: (event: SessionEvent) => void) {
+function createCardWriter(ports: SessionPorts, report: (event: SessionSettlement) => void) {
   function saveCard({ card, values }: EffectOf<'save-card'>) {
     function settle(ok: boolean) {
       report({ type: 'card-save-settled', card_id: card.id, values, ok })

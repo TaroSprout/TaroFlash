@@ -1,15 +1,13 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { FSRS, Rating, createEmptyCard, generatorParameters } from 'ts-fsrs'
-import { present, presentFrom } from '@/views/study-session/session-presenter'
+import { step } from '@/views/study-session/session-machine'
 import { ratingPreviewOf, sessionViewOf, viewOf } from '@/views/study-session/presenter-view'
 import { previewGrades } from '@/views/study-session/session-grading'
 import { indexDecks } from '@/views/study-session/deck-index'
 import { createStudySession } from '@/views/study-session/session-engine'
-import { createSessionPresenter } from '@/views/study-session/presenter-shell'
 import { activeCardOf } from '@/views/study-session/session-progress'
-import { reduce } from '@/views/study-session/study-session'
-import { arrival, liveSession, studyEntry, studyResult } from '@tests/fixtures/study-session'
+import { liveSession, studyEntry, studyResult, studyState } from '@tests/fixtures/study-session'
 
 const ACTIVATED = new Date('2026-03-01T12:00:00Z')
 
@@ -35,14 +33,19 @@ function withEntries(queue, entries, phase = 'studying') {
   return { ...session, cards }
 }
 
-function arrived(state, session, event, at) {
-  const { state: next, facts } = reduce(session, event)
-
-  return { session: next, facts, state: present(state, arrival(next, { facts, at })).state }
+function send(state, event, at) {
+  return step(state, event, { at, rewarding: false }).state
 }
 
-function changed(state, session, at) {
-  return present(state, arrival(session, { at })).state
+function graded(state, at) {
+  const card_id = activeCardOf(state.session).id
+  const flinging = send(state, { type: 'fling-started', card_id, grade: Rating.Good }, at)
+
+  return send(flinging, { type: 'fling-landed' }, at)
+}
+
+function previewOf(state) {
+  return ratingPreviewOf({ session: state.session, preview_at: state.ui.preview_at })
 }
 
 function expectedPreview(card_id, at) {
@@ -57,39 +60,39 @@ function expectedPreview(card_id, at) {
 
 describe('rating preview instant', () => {
   test('freezes at the moment the card becomes active', () => {
-    const state = presentFrom(live(), ACTIVATED)
+    const state = studyState(live(), {}, ACTIVATED)
 
-    expect(state.preview_at).toEqual({ card_id: 1, at: ACTIVATED })
-    expect(ratingPreviewOf(state)).toEqual(expectedPreview(1, ACTIVATED))
+    expect(state.ui.preview_at).toEqual({ card_id: 1, at: ACTIVATED })
+    expect(previewOf(state)).toEqual(expectedPreview(1, ACTIVATED))
   })
 
   test('stays frozen while the same card stays active', () => {
-    const initial = presentFrom(live(), ACTIVATED)
+    const initial = studyState({ ...live(), saving: true }, {}, ACTIVATED)
+    const settled = { type: 'card-save-settled', card_id: 1, values: { front_text: 'x' }, ok: true }
 
-    const state = changed(initial, live(), LATER)
+    const state = send(initial, settled, LATER)
 
-    expect(state.preview_at).toBe(initial.preview_at)
+    expect(state.session).not.toBe(initial.session)
+    expect(state.ui.preview_at).toBe(initial.ui.preview_at)
   })
 
   test('re-freezes when the next card becomes active', () => {
-    const initial = presentFrom(live(), ACTIVATED)
+    const initial = studyState(live(), {}, ACTIVATED)
 
-    const state = changed(initial, live({ served: [1] }), LATER)
+    const state = graded(initial, LATER)
 
-    expect(state.preview_at).toEqual({ card_id: 2, at: LATER })
-    expect(ratingPreviewOf(state)).toEqual(expectedPreview(2, LATER))
+    expect(state.ui.preview_at).toEqual({ card_id: 2, at: LATER })
+    expect(previewOf(state)).toEqual(expectedPreview(2, LATER))
   })
 
   test('re-freezes when a failed card is served again', () => {
-    const session = withEntries([1, 2], [{ ...studyEntry(1), save: 'failed' }])
-    const initial = presentFrom(session, ACTIVATED)
+    const session = withEntries([2, 1], [{ ...studyEntry(1), save: 'failed' }])
+    const initial = studyState(session, {}, ACTIVATED)
 
-    const state = present(
-      initial,
-      arrival(session, { facts: [{ kind: 'card-served', card_id: 1 }], at: LATER })
-    ).state
+    const state = graded(initial, LATER)
 
-    expect(state.preview_at).toEqual({ card_id: 1, at: LATER })
+    expect(activeCardOf(state.session)?.id).toBe(1)
+    expect(state.ui.preview_at).toEqual({ card_id: 1, at: LATER })
   })
 
   test('re-freezes when leaving during a pending save moves the active card', () => {
@@ -98,47 +101,40 @@ describe('rating preview instant', () => {
       { ...studyEntry(2), save: 'pending' }
     ]
     const studying = withEntries([2, 1, 3], entries)
-    const initial = presentFrom(studying, ACTIVATED)
+    const initial = studyState(studying, {}, ACTIVATED)
 
-    const { session, facts, state } = arrived(initial, studying, { type: 'left' }, LATER)
+    const state = send(initial, { type: 'intent', intent: { kind: 'leave' } }, LATER)
 
-    expect(facts).toEqual([])
-    expect(activeCardOf(session)?.id).toBe(3)
-    expect(state.preview_at).toEqual({ card_id: 3, at: LATER })
+    expect(activeCardOf(state.session)?.id).toBe(3)
+    expect(state.ui.preview_at).toEqual({ card_id: 3, at: LATER })
   })
 
   test('re-freezes when dropping the active card while ending moves the active card', () => {
     const ending = withEntries([1, 2, 3], [{ ...studyEntry(3), save: 'pending' }], 'ending')
-    const initial = presentFrom(ending, ACTIVATED)
+    const initial = studyState(ending, {}, ACTIVATED)
 
-    const { session, facts, state } = arrived(
-      initial,
-      ending,
-      { type: 'card-removed', card_id: 1 },
-      LATER
-    )
+    const state = send(initial, { type: 'cards-moved', card_ids: [1], deck_id: 9 }, LATER)
 
-    expect(facts).toEqual([])
-    expect(activeCardOf(session)?.id).toBe(2)
-    expect(state.preview_at).toEqual({ card_id: 2, at: LATER })
+    expect(activeCardOf(state.session)?.id).toBe(2)
+    expect(state.ui.preview_at).toEqual({ card_id: 2, at: LATER })
   })
 
   test('clears when no card is active', () => {
-    const initial = presentFrom(live(), ACTIVATED)
+    const initial = studyState(live({ served: [1] }), {}, ACTIVATED)
 
-    const state = changed(initial, live({ served: [1, 2] }), LATER)
+    const state = graded(initial, LATER)
 
-    expect(state.preview_at).toBeNull()
-    expect(ratingPreviewOf(state)).toBeUndefined()
+    expect(state.ui.preview_at).toBeNull()
+    expect(previewOf(state)).toBeUndefined()
   })
 })
 
 describe('primed grade', () => {
   test('a primed grade reads back from the view until it is cleared', () => {
-    const initial = presentFrom(live(), ACTIVATED)
+    const initial = studyState(live(), {}, ACTIVATED)
 
-    const primed = present(initial, { type: 'grade-primed', grade: Rating.Easy }).state
-    const cleared = present(primed, { type: 'grade-primed', grade: null }).state
+    const primed = send(initial, { type: 'grade-primed', grade: Rating.Easy }, ACTIVATED)
+    const cleared = send(primed, { type: 'grade-primed', grade: null }, ACTIVATED)
 
     expect(viewOf(primed).primed).toBe(Rating.Easy)
     expect(viewOf(cleared).primed).toBeNull()
@@ -214,12 +210,12 @@ describe('session reads', () => {
   })
 
   test('the presenter view carries the session reads and the rating preview', () => {
-    const state = presentFrom(live(), ACTIVATED)
+    const state = studyState(live(), {}, ACTIVATED)
 
     const view = viewOf(state)
 
     expect(view.cards).toEqual(sessionViewOf(state.session).cards)
-    expect(view.rating_preview).toEqual(ratingPreviewOf(state))
+    expect(view.rating_preview).toEqual(previewOf(state))
   })
 })
 
@@ -250,28 +246,27 @@ function enginePorts(cards, { save, stored, random = 0.25 } = {}) {
   }
 }
 
-async function presented(cards, options) {
-  const ports = enginePorts(cards, options)
-  const engine = createStudySession({ deck_ids: [1] }, ports)
-  const presenter = createSessionPresenter(engine, {
-    session: engine.dispatch,
-    fling: vi.fn(),
+async function opened(cards, options) {
+  const ports = {
+    ...enginePorts(cards, options),
+    card: { fling: vi.fn() },
     sfx: vi.fn(),
-    clock: ports.clock
-  })
+    prompts: {}
+  }
+  const engine = createStudySession({ deck_ids: [1] }, ports)
 
-  engine.dispatch({ type: 'open' })
+  engine.open()
   await flushPromises()
 
-  return { engine, presenter }
+  return engine
 }
 
-function grade(presenter, engine) {
-  const card_id = activeCardOf(engine.getState()).id
+function grade(engine) {
+  const card_id = activeCardOf(engine.getState().session).id
 
-  presenter.dispatch({ type: 'fling-started', card_id, grade: Rating.Good })
-  presenter.dispatch({ type: 'fling-landed' })
-  presenter.dispatch({ type: 'flip-in-done' })
+  engine.dispatch({ type: 'fling-started', card_id, grade: Rating.Good })
+  engine.dispatch({ type: 'fling-landed' })
+  engine.dispatch({ type: 'flip-in-done' })
 }
 
 describe('through the real engine', () => {
@@ -279,7 +274,7 @@ describe('through the real engine', () => {
     const prior = createEmptyCard(ACTIVATED)
     const landed = reviewedOnce(reviewedOnce(reviewedOnce(prior)))
     const card = { id: 1, deck_id: 1, review: landed }
-    const { presenter, engine } = await presented([card], {
+    const engine = await opened([card], {
       stored: {
         version: 2,
         session_id: 's1',
@@ -291,31 +286,31 @@ describe('through the real engine', () => {
         completed: false
       }
     })
-    const previewed = ratingPreviewOf(presenter.getState())[Rating.Good].card.due.getTime()
+    const previewed = previewOf(engine.getState())[Rating.Good].card.due.getTime()
 
-    grade(presenter, engine)
+    grade(engine)
 
-    const graded = engine.getState().record.entries.find((e) => e.card_id === 1)
+    const graded = engine.getState().session.record.entries.find((e) => e.card_id === 1)
     expect(new Date(graded.review.due).getTime()).toBe(previewed)
   })
 
   test('a flip before a failed save does not carry over when the card comes back', async () => {
     const saves = [() => Promise.resolve('failed')]
     const cards = [1, 2, 3].map((id) => ({ id, deck_id: 1, review: null }))
-    const { presenter, engine } = await presented(cards, {
+    const engine = await opened(cards, {
       save: () => (saves.shift() ?? (() => Promise.resolve('saved')))(),
       random: 0
     })
-    presenter.dispatch({ type: 'intent', intent: { kind: 'start' } })
+    engine.dispatch({ type: 'intent', intent: { kind: 'start' } })
 
-    presenter.dispatch({ type: 'intent', intent: { kind: 'flip' } })
-    expect(viewOf(presenter.getState()).display_side).toBe('back')
+    engine.dispatch({ type: 'intent', intent: { kind: 'flip' } })
+    expect(viewOf(engine.getState()).display_side).toBe('back')
 
-    grade(presenter, engine)
+    grade(engine)
     await flushPromises()
-    grade(presenter, engine)
+    grade(engine)
 
-    expect(activeCardOf(engine.getState())?.id).toBe(1)
-    expect(viewOf(presenter.getState()).display_side).toBe('front')
+    expect(activeCardOf(engine.getState().session)?.id).toBe(1)
+    expect(viewOf(engine.getState()).display_side).toBe('front')
   })
 })

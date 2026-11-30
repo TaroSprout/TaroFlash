@@ -50,7 +50,7 @@ export type StudySession =
     }
   | { status: 'released' }
 
-export type SessionEvent =
+type DomainSettlement =
   | { type: 'opened'; deck_ids: number[]; stored: unknown }
   | {
       type: 'bootstrap-loaded'
@@ -62,9 +62,6 @@ export type SessionEvent =
   | { type: 'restore-loaded'; attempt: number; cards: Card[]; rolls: number[]; at: Date }
   | { type: 'load-failed'; attempt: number }
   | { type: 'retried' }
-  | { type: 'started' }
-  | { type: 'graded'; scheduled: ScheduledGrade }
-  | { type: 'left' }
   | {
       type: 'save-settled'
       card_id: number
@@ -73,12 +70,25 @@ export type SessionEvent =
     }
   | { type: 'hold-expired' }
   | { type: 'close-confirmed' }
+  | { type: 'card-save-settled'; card_id: number; values: Partial<Card>; ok: boolean }
+  | { type: 'delete-settled'; card_ids: number[]; ok: boolean }
+
+export type SessionRequest =
+  | { type: 'started' }
+  | { type: 'graded'; scheduled: ScheduledGrade }
+  | { type: 'left' }
   | { type: 'exited' }
   | { type: 'card-save-requested'; card_id: number; values: Partial<Card> }
-  | { type: 'card-save-settled'; card_id: number; values: Partial<Card>; ok: boolean }
   | { type: 'delete-requested'; card_ids: number[] }
-  | { type: 'delete-settled'; card_ids: number[]; ok: boolean }
   | { type: 'card-removed'; card_id: number }
+
+export type SessionEvent = DomainSettlement | SessionRequest
+
+export type PromptAnswer =
+  | { type: 'delete-confirmed'; card_ids: number[] }
+  | { type: 'cards-moved'; card_ids: number[]; deck_id: number }
+
+export type SessionSettlement = DomainSettlement | PromptAnswer
 
 export type AwardEffect = AwardFact & { session_id: string }
 

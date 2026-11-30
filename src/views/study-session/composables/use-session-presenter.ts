@@ -3,7 +3,6 @@ import type { Grade } from 'ts-fsrs'
 import { emitSfx } from '@/sfx/bus'
 import { useCardMutations } from '@/composables/card'
 import { useCardPrompts } from '@/composables/card-prompts'
-import { createSessionPresenter } from '../presenter-shell'
 import type { MoveTargetPrompt, SessionPrompts } from '../session-prompts'
 import {
   presenterFacetOf,
@@ -13,6 +12,7 @@ import {
 } from '../presenter-view'
 import { createStudySession } from '../session-engine'
 import type { SessionPorts, StudyPorts } from '../session-ports'
+import type { StudyInput } from '../session-inputs'
 
 export type ActiveCardHandle = {
   fling: (grade: Grade) => void
@@ -41,12 +41,11 @@ export function useSessionPresenter(deck_ids: number[], ports: SessionPorts) {
     prompts
   }
   const engine = createStudySession({ deck_ids }, study_ports)
-  const presenter = createSessionPresenter(engine, { ...study_ports, session: engine.dispatch })
-  const initial = presenter.getState()
+  const initial = engine.getState()
   const state = shallowRef(initial)
 
   const session = computed(() => state.value.session)
-  const preview_at = computed(() => state.value.preview_at)
+  const preview_at = computed(() => state.value.ui.preview_at)
   const session_facet = computed(() => sessionViewOf(session.value))
   const presenter_facet = computed(() => presenterFacetOf(state.value))
   const rating_preview = computed(() =>
@@ -58,13 +57,16 @@ export function useSessionPresenter(deck_ids: number[], ports: SessionPorts) {
     rating_preview
   }
 
-  const unsubscribe = presenter.subscribe((next) => (state.value = next))
-  onMounted(() => presenter.dispatch({ type: 'intent', intent: { kind: 'open' } }))
+  const unsubscribe = engine.subscribe((next) => (state.value = next))
+  onMounted(engine.open)
   onScopeDispose(() => {
     unsubscribe()
-    presenter.dispose()
     engine.dispose()
   })
+
+  function dispatch(input: StudyInput) {
+    engine.dispatch(input)
+  }
 
   function registerActiveCard(handle: ActiveCardHandle) {
     active_card_handle.value = handle
@@ -80,7 +82,7 @@ export function useSessionPresenter(deck_ids: number[], ports: SessionPorts) {
 
   const handles: ActiveCardHandles = { registerActiveCard, unregisterActiveCard, activeCardEl }
 
-  return { view, dispatch: presenter.dispatch, handles }
+  return { view, dispatch, handles }
 }
 
 function refsOf<T extends object>(facet: ComputedRef<T>): ViewRefs<T> {

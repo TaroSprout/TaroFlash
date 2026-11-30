@@ -1,7 +1,7 @@
 import { provide, type ComputedRef, type InjectionKey } from 'vue'
 import { injectRequired } from '@/composables/inject-required'
 import type { DeckResolution } from '../deck-resolution'
-import type { PresentInput } from '../session-presenter'
+import type { StudyInput } from '../session-inputs'
 import type { RatingTimes } from './rating-times'
 import type { ActiveCardHandles, PresenterViewRefs } from './use-session-presenter'
 
@@ -11,7 +11,7 @@ export type SessionView = PresenterViewRefs & {
 
 export type StudySessionContext = {
   view: SessionView
-  dispatch: (input: PresentInput) => void
+  dispatch: (input: StudyInput) => void
   handles: ActiveCardHandles
   decks: DeckResolution
 }

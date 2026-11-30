@@ -2,8 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { flushPromises } from '@vue/test-utils'
 import { computed, shallowRef } from 'vue'
 import { Rating } from 'ts-fsrs'
-import { presentFrom } from '@/views/study-session/session-presenter'
-import { UNOPENED } from '@/views/study-session/session-boot'
+import { INITIAL } from '@/views/study-session/session-state'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { viewOf } from '@/views/study-session/presenter-view'
 import { isEnding, lifecycleOf, nextId, recordOf } from '@/views/study-session/session-progress'
@@ -83,7 +82,7 @@ function readsOf(presented) {
 function makeSession({ draft = (cards) => cards } = {}) {
   const award = vi.fn()
   const persist = vi.fn()
-  const presented = shallowRef(presentFrom(UNOPENED, new Date()))
+  const presented = shallowRef(INITIAL)
   const store = readsOf(presented)
   let mounted
 

@@ -2,36 +2,28 @@ import { vi } from 'vite-plus/test'
 import { onMounted, onScopeDispose } from 'vue'
 import { useSessionPorts } from '@/views/study-session/composables/use-session-ports'
 import { createStudySession } from '@/views/study-session/session-engine'
-import { createSessionPresenter } from '@/views/study-session/presenter-shell'
 import { viewOf } from '@/views/study-session/presenter-view'
 import { mountComposable } from '@tests/helpers/mount-composable'
 
 export function mountSession({ deck_ids, presented, rewards, adapt }) {
-  let presenter
+  let engine
 
   const app = mountComposable(() => {
     const real = useSessionPorts({ deck_ids, ordering: () => 'sequential', rewards, exit: vi.fn() })
-    const ports = adapt(real)
-    const engine = createStudySession({ deck_ids }, ports)
-    presenter = createSessionPresenter(engine, {
-      session: engine.dispatch,
-      fling: vi.fn(),
-      sfx: vi.fn(),
-      clock: ports.clock
-    })
-    presented.value = presenter.getState()
+    const ports = { ...adapt(real), card: { fling: vi.fn() }, sfx: vi.fn() }
+    engine = createStudySession({ deck_ids }, ports)
+    presented.value = engine.getState()
 
-    const unsubscribe = presenter.subscribe((next) => (presented.value = next))
-    onMounted(() => presenter.dispatch({ type: 'intent', intent: { kind: 'open' } }))
+    const unsubscribe = engine.subscribe((next) => (presented.value = next))
+    onMounted(engine.open)
     onScopeDispose(() => {
       unsubscribe()
-      presenter.dispose()
       engine.dispose()
     })
   })
 
   function dispatch(input) {
-    presenter?.dispatch(input)
+    engine?.dispatch(input)
   }
 
   function grade(rating) {

@@ -7,8 +7,7 @@ import {
   useSessionEarnings,
   useStudyRewardsPort
 } from '@/views/study-session/composables/use-study-rewards'
-import { presentFrom } from '@/views/study-session/session-presenter'
-import { UNOPENED } from '@/views/study-session/session-boot'
+import { INITIAL } from '@/views/study-session/session-state'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { viewOf } from '@/views/study-session/presenter-view'
 import { recordOf } from '@/views/study-session/session-progress'
@@ -76,7 +75,7 @@ function storedPorts(stored) {
 }
 
 function makeSession() {
-  const presented = shallowRef(presentFrom(UNOPENED, new Date()))
+  const presented = shallowRef(INITIAL)
   const port = useStudyRewardsPort()
   const rewards = {
     ...port,
