@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-30T17:30:00Z
+lastUpdated: 2026-11-30T19:00:00Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
@@ -57,6 +57,12 @@ paths:
   editor), the primed grade, and the rating-preview instant in the presenter**: change them only
   through `present` (`session-presenter.ts`), run its effects through the presenter shell; Vue
   renders the presenter view and dispatches `PresentInput` back.
+- **Give each piece of presenter state a slice module that exports its state type and its arrival
+  row** — `session-position` (`positionOn`), `session-handoff` for the handoff and award queue
+  (`stageOn`), `card-flip` (`flipOn`), `rating-preview` (`previewOn`) — and never import
+  `session-presenter.ts` from a slice; `present` composes them in a fixed order (position → stage →
+  flip → preview), keeps the cross-slice intents, and keeps `session` as the snapshot they were
+  reconciled against.
 - **Answer `flip` and `edit-face` by position inside `present`**, never by branching in Vue.
 - Keep a summary card's browse-face flip local to `summary-card.vue`, never in the presenter.
 - **End an animation-gated phase or a prompt by dispatching its completion input**

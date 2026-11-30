@@ -2,7 +2,7 @@ import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { present, presentFrom } from '@/views/study-session/session-presenter'
 import { arrival } from '@tests/fixtures/study-session'
-import { displaySideOf, startingSideOf } from '@/views/study-session/card-flip'
+import { displaySideOf, flipOn, flipStep, startingSideOf } from '@/views/study-session/card-flip'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
@@ -28,6 +28,10 @@ function live(
 
 function intend(state, kind) {
   return present(state, { type: 'intent', intent: { kind } })
+}
+
+function sideOf({ session, flip }) {
+  return displaySideOf(session, flip)
 }
 
 function changed(state, session) {
@@ -71,21 +75,21 @@ describe('display side', () => {
   ])('opens on the active card deck side (%s)', (side, deck_id) => {
     const state = presentFrom(live('studying', { cards: [{ id: 1, deck_id }] }), NOW)
 
-    expect(displaySideOf(state)).toBe(side)
+    expect(sideOf(state)).toBe(side)
   })
 
   test('the active side reads the same roll as startingSideOf', () => {
     const card = { id: 1103, deck_id: 3 }
     const session = live('studying', { cards: [card], sides: { 1103: 'back' } })
 
-    expect([displaySideOf(presentFrom(session, NOW)), startingSideOf(session, card)]).toEqual([
+    expect([sideOf(presentFrom(session, NOW)), startingSideOf(session, card)]).toEqual([
       'back',
       'back'
     ])
   })
 
   test('shows the cover outside studying', () => {
-    expect(displaySideOf(presentFrom(live('cover'), NOW))).toBe('cover')
+    expect(sideOf(presentFrom(live('cover'), NOW))).toBe('cover')
   })
 })
 
@@ -93,7 +97,7 @@ describe('flip intent', () => {
   test('turns the active card and plays the flip-away sound from its starting side', () => {
     const { state, effects } = intend(presentFrom(live(), NOW), 'flip')
 
-    expect(displaySideOf(state)).toBe('back')
+    expect(sideOf(state)).toBe('back')
     expect(effects).toEqual([{ kind: 'sfx', id: 'card.flip-away' }])
   })
 
@@ -102,7 +106,7 @@ describe('flip intent', () => {
 
     const { state, effects } = intend(flipped, 'flip')
 
-    expect(displaySideOf(state)).toBe('front')
+    expect(sideOf(state)).toBe('front')
     expect(effects).toEqual([{ kind: 'sfx', id: 'card.flip-back' }])
   })
 
@@ -111,7 +115,7 @@ describe('flip intent', () => {
 
     const { state, effects } = intend(presentFrom(session, NOW), 'flip')
 
-    expect(displaySideOf(state)).toBe('front')
+    expect(sideOf(state)).toBe('front')
     expect(effects).toEqual([{ kind: 'sfx', id: 'card.flip-away' }])
   })
 
@@ -124,7 +128,7 @@ describe('flip intent', () => {
 
     const { state } = changed(flipped, live('studying', { cards, served: [1] }))
 
-    expect(displaySideOf(state)).toBe('back')
+    expect(sideOf(state)).toBe('back')
   })
 
   test('with no active card it only plays the sound', () => {
@@ -158,6 +162,33 @@ describe('flip intent', () => {
     expect(state.position.view.mode).toEqual({ ...editing, side: 'back' })
     expect(state.flip).toBeNull()
     expect(effects).toEqual([{ kind: 'sfx', id: 'card.flip-away' }])
+  })
+})
+
+describe('flipStep', () => {
+  test('turns the active card away from its starting side', () => {
+    const { state, effects } = flipStep(live(), null)
+
+    expect(state).toEqual({ card_id: 1, side: 'back' })
+    expect(effects).toEqual([{ kind: 'sfx', id: 'card.flip-away' }])
+  })
+
+  test('keeps the flip in the ending hold', () => {
+    const flip = { card_id: 1, side: 'back' }
+
+    expect(flipStep(live('ending'), flip)).toEqual({ state: flip, effects: [] })
+  })
+})
+
+describe('flipOn', () => {
+  const FLIP = { card_id: 1, side: 'back' }
+
+  test('drops the flip once a card is served', () => {
+    expect(flipOn(FLIP, { facts: [{ kind: 'card-served', card_id: 2 }] })).toBeNull()
+  })
+
+  test('keeps the flip while no card is served', () => {
+    expect(flipOn(FLIP, { facts: [{ kind: 'card-dropped', card_id: 3 }] })).toBe(FLIP)
   })
 })
 

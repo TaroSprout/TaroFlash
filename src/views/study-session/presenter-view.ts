@@ -115,7 +115,7 @@ export function presenterFacetOf(state: PresentState): PresenterFacet {
     preview_card: handing_off ? activeCardOf(state.session) : nextCardOf(state),
     preview_side: handoff.phase === 'flipping-in' ? handoff.side : 'cover',
     announcement: currentAnnouncement(state.announcements),
-    display_side: displaySideOf(state),
+    display_side: displaySideOf(state.session, state.flip),
     primed: state.primed
   }
 }

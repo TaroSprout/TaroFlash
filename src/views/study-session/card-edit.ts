@@ -1,7 +1,7 @@
 import { categoryViewOf, editCardOf, type SessionPosition } from './session-position'
 import { cardsOf, type StudyCard } from './session-progress'
 import type { FaceSide } from './session-record'
-import type { PresentEffect, PresentState, Presented } from './session-presenter'
+import { NO_EFFECTS, type CommandEffect } from './presenter-effects'
 import type { StudySession } from './study-session'
 
 export type EditFaceIntent = { kind: 'edit-face'; side: FaceSide; text: string }
@@ -10,8 +10,6 @@ export type SummaryEditor = {
   summary_editing_card: StudyCard | undefined
   summary_editor_side: FaceSide
 }
-
-const NO_EFFECTS: readonly PresentEffect[] = []
 
 export function faceValues(side: FaceSide, text: string): Partial<Card> {
   return { [`${side}_text`]: text }
@@ -29,21 +27,24 @@ export function summaryEditorOf(session: StudySession, position: SessionPosition
   return { summary_editing_card, summary_editor_side: mode.side }
 }
 
-export function editFaceStep(state: PresentState, intent: EditFaceIntent): Presented {
-  const card_id = editedCardOf(state)
+export function editFaceStep(
+  session: StudySession,
+  position: SessionPosition,
+  intent: EditFaceIntent
+): readonly CommandEffect[] {
+  const card_id = editedCardOf(session, position)
 
-  if (card_id === undefined) return { state, effects: NO_EFFECTS }
+  if (card_id === undefined) return NO_EFFECTS
 
   const values = faceValues(intent.side, intent.text)
-  const save: PresentEffect = { kind: 'command', command: { type: 'save-card', card_id, values } }
 
-  return { state, effects: [save] }
+  return [{ kind: 'command', command: { type: 'save-card', card_id, values } }]
 }
 
-function editedCardOf(state: PresentState): number | undefined {
-  const overlay_card_id = editCardOf(state.position)
+function editedCardOf(session: StudySession, position: SessionPosition): number | undefined {
+  const overlay_card_id = editCardOf(position)
 
   if (overlay_card_id !== undefined) return overlay_card_id
 
-  return summaryEditorOf(state.session, state.position).summary_editing_card?.id
+  return summaryEditorOf(session, position).summary_editing_card?.id
 }

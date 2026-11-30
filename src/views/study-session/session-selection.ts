@@ -6,51 +6,58 @@ import {
   selectAllFrom,
   selectCardFrom,
   toggleSelectingFrom,
+  type SessionPosition,
   type ViewStep
 } from './session-position'
-import type { PresentEffect, PresentState, Presented, SessionIntent } from './session-presenter'
+import { NO_EFFECTS, type SfxEffect, type Step } from './presenter-effects'
+import type { StudySession } from './study-session'
 
 export type SelectionIntent =
   | { kind: 'select-card'; card_id: number }
   | { kind: 'toggle-selecting' }
   | { kind: 'toggle-select-all' }
 
-const NO_EFFECTS: readonly PresentEffect[] = []
-
 const SELECTION_KINDS = new Set<string>(['select-card', 'toggle-selecting', 'toggle-select-all'])
 
-export function isSelectionIntent(intent: SessionIntent): intent is SelectionIntent {
+export function isSelectionIntent(intent: { kind: string }): intent is SelectionIntent {
   return SELECTION_KINDS.has(intent.kind)
 }
 
-export function selectionStep(state: PresentState, intent: SelectionIntent): Presented {
-  const step = selectionStepFor(state, intent)
+export function selectionStep(
+  session: StudySession,
+  position: SessionPosition,
+  intent: SelectionIntent
+): Step<SessionPosition, SfxEffect> {
+  const step = selectionStepFor(session, position, intent)
 
-  if (!step) return { state, effects: NO_EFFECTS }
+  if (!step) return { state: position, effects: NO_EFFECTS }
 
-  const sfx: PresentEffect = { kind: 'sfx', id: selectionSfx(state, intent) }
-  const position = positionAfter(state.position, step)
+  const sfx: SfxEffect = { kind: 'sfx', id: selectionSfx(position, intent) }
 
-  return { state: { ...state, position }, effects: [sfx] }
+  return { state: positionAfter(position, step), effects: [sfx] }
 }
 
-function selectionStepFor(state: PresentState, intent: SelectionIntent): ViewStep | null {
-  if (intent.kind === 'select-card') return selectCardFrom(state.position, intent.card_id)
-  if (intent.kind === 'toggle-selecting') return toggleSelectingFrom(state.position)
+function selectionStepFor(
+  session: StudySession,
+  position: SessionPosition,
+  intent: SelectionIntent
+): ViewStep | null {
+  if (intent.kind === 'select-card') return selectCardFrom(position, intent.card_id)
+  if (intent.kind === 'toggle-selecting') return toggleSelectingFrom(position)
 
-  return selectAllStep(state)
+  return selectAllStep(session, position)
 }
 
-function selectAllStep(state: PresentState): ViewStep | null {
-  const category = categoryViewOf(state.position)
-  const cards = category ? categoryCardsOf(state.session, category.category) : []
+function selectAllStep(session: StudySession, position: SessionPosition): ViewStep | null {
+  const category = categoryViewOf(position)
+  const cards = category ? categoryCardsOf(session, category.category) : []
   const card_ids = cards.map((card) => card.id)
 
-  return selectAllFrom(state.position, card_ids)
+  return selectAllFrom(position, card_ids)
 }
 
-function selectionSfx(state: PresentState, intent: SelectionIntent): SfxRole {
-  const leaving = categoryViewOf(state.position)?.mode.kind === 'selecting'
+function selectionSfx(position: SessionPosition, intent: SelectionIntent): SfxRole {
+  const leaving = categoryViewOf(position)?.mode.kind === 'selecting'
 
   return intent.kind === 'toggle-selecting' && leaving ? 'ui.deselect' : 'ui.select'
 }

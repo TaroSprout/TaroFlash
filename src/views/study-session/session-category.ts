@@ -1,8 +1,15 @@
 import { indexDecks } from './deck-index'
 import { cardsOf, decksOf, recordOf, resultsOf, type StudyCard } from './session-progress'
-import type { CategoryMode, CategoryView } from './session-position'
+import type { FaceSide } from './session-record'
 import { cardsInCategory, type SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './study-session'
+
+export type CategoryMode =
+  | { kind: 'browsing' }
+  | { kind: 'selecting'; selected: readonly number[] }
+  | { kind: 'editing'; card_id: number; side: FaceSide }
+
+export type CategoryView = { kind: 'category'; category: SummaryCategory; mode: CategoryMode }
 
 export type CategorySelection = {
   category_cards: StudyCard[]

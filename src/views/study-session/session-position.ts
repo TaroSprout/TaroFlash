@@ -1,4 +1,12 @@
-import { categoryCardsOf, isAllSelected, pruneSelection } from './session-category'
+import { flipSfx } from './card-flip'
+import {
+  categoryCardsOf,
+  isAllSelected,
+  pruneSelection,
+  type CategoryMode,
+  type CategoryView
+} from './session-category'
+import { NO_EFFECTS, type SfxEffect, type Step } from './presenter-effects'
 import { activeCardOf, lifecycleOf, type SessionState } from './session-progress'
 import type { FaceSide } from './session-record'
 import type { SummaryCategory } from './session-summary/aggregate'
@@ -8,15 +16,7 @@ export type StudyOverlay =
   | { kind: 'settings'; resume_edit?: number }
   | { kind: 'edit'; card_id: number }
 
-export type CategoryMode =
-  | { kind: 'browsing' }
-  | { kind: 'selecting'; selected: readonly number[] }
-  | { kind: 'editing'; card_id: number; side: FaceSide }
-
-export type SummaryView =
-  | { kind: 'payout' }
-  | { kind: 'stats' }
-  | { kind: 'category'; category: SummaryCategory; mode: CategoryMode }
+export type SummaryView = { kind: 'payout' } | { kind: 'stats' } | CategoryView
 
 export type SessionPosition =
   | { phase: 'study'; stage: 'loading' | 'cover'; overlay: { kind: 'settings' } | null }
@@ -28,8 +28,6 @@ export type NavStep =
   | { view: SummaryView }
   | { leave: true }
   | { exit: true }
-
-export type CategoryView = Extract<SummaryView, { kind: 'category' }>
 
 export type ViewStep = Extract<NavStep, { view: SummaryView }>
 
@@ -237,6 +235,17 @@ export function flipEditorFrom(position: SessionPosition): ViewStep | null {
   const side: FaceSide = category.mode.side === 'front' ? 'back' : 'front'
 
   return withMode(category, { ...category.mode, side })
+}
+
+export function editorFlipStep(position: SessionPosition): Step<SessionPosition, SfxEffect> {
+  const category = categoryViewOf(position)
+  const step = flipEditorFrom(position)
+
+  if (category?.mode.kind !== 'editing' || !step) return { state: position, effects: NO_EFFECTS }
+
+  const sfx = flipSfx(category.mode.side === 'front')
+
+  return { state: positionAfter(position, step), effects: [sfx] }
 }
 
 function withMode(category: CategoryView, mode: CategoryMode): ViewStep {

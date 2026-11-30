@@ -1,7 +1,8 @@
 import { categorySelectionOf } from './session-category'
-import { categoryViewOf } from './session-position'
+import { categoryViewOf, type SessionPosition } from './session-position'
 import { activeCardOf, cardsOf, type StudyCard } from './session-progress'
-import type { PresentEffect, PresentState, Presented } from './session-presenter'
+import { NO_EFFECTS, type CommandEffect } from './presenter-effects'
+import type { StudySession } from './study-session'
 
 export type CardTarget =
   | { kind: 'active' }
@@ -30,22 +31,22 @@ export type SessionPrompts = {
   pickMoveTarget: (prompt: MoveTargetPrompt) => Promise<{ deck_id: number } | undefined>
 }
 
-const NO_EFFECTS: readonly PresentEffect[] = []
+export function promptStep(
+  session: StudySession,
+  position: SessionPosition,
+  intent: PromptIntent
+): readonly PromptEffect[] {
+  const cards = targetCardsOf(session, position, intent.target)
 
-export function promptStep(state: PresentState, intent: PromptIntent): Presented {
-  const cards = targetCardsOf(state, intent.target)
+  if (cards.length === 0) return NO_EFFECTS
 
-  if (cards.length === 0) return { state, effects: NO_EFFECTS }
-
-  const prompt = intent.kind === 'delete-cards' ? confirmDeleteOf(cards) : moveTargetOf(cards)
-
-  return { state, effects: [prompt] }
+  return [intent.kind === 'delete-cards' ? confirmDeleteOf(cards) : moveTargetOf(cards)]
 }
 
-export function answerStep(state: PresentState, answer: PromptAnswer): Presented {
-  if (answer.type === 'delete-confirmed') return deleteConfirmedStep(state, answer.card_ids)
+export function answerStep(session: StudySession, answer: PromptAnswer): readonly CommandEffect[] {
+  if (answer.type === 'delete-confirmed') return deleteConfirmedStep(answer.card_ids)
 
-  return cardsMovedStep(state, answer.card_ids, answer.deck_id)
+  return cardsMovedStep(session, answer.card_ids, answer.deck_id)
 }
 
 export function answerOf(prompts: SessionPrompts, prompt: PromptEffect) {
@@ -76,22 +77,23 @@ async function moveAnswerOf(
   return { type: 'cards-moved', card_ids, deck_id: picked.deck_id }
 }
 
-function deleteConfirmedStep(state: PresentState, card_ids: number[]): Presented {
-  const effect: PresentEffect = { kind: 'command', command: { type: 'delete-cards', card_ids } }
-
-  return { state, effects: [effect] }
+function deleteConfirmedStep(card_ids: number[]): readonly CommandEffect[] {
+  return [{ kind: 'command', command: { type: 'delete-cards', card_ids } }]
 }
 
-function cardsMovedStep(state: PresentState, card_ids: number[], deck_id: number): Presented {
-  const departed = departedCardsOf(state, card_ids, deck_id)
-  const effects = departed.map(
-    (card): PresentEffect => ({
+function cardsMovedStep(
+  session: StudySession,
+  card_ids: number[],
+  deck_id: number
+): readonly CommandEffect[] {
+  const departed = departedCardsOf(session, card_ids, deck_id)
+
+  return departed.map(
+    (card): CommandEffect => ({
       kind: 'command',
       command: { type: 'card-removed', card_id: card.id }
     })
   )
-
-  return { state, effects }
 }
 
 function confirmDeleteOf(cards: StudyCard[]): PromptEffect {
@@ -109,25 +111,29 @@ function moveTargetOf(cards: StudyCard[]): MoveTargetPrompt {
   return { kind: 'pick-move-target', cards, source_deck_ids, current_deck_id }
 }
 
-function departedCardsOf(state: PresentState, card_ids: number[], deck_id: number): StudyCard[] {
+function departedCardsOf(session: StudySession, card_ids: number[], deck_id: number): StudyCard[] {
   const moved = new Set(card_ids)
 
-  return cardsOf(state.session).filter((card) => moved.has(card.id) && card.deck_id !== deck_id)
+  return cardsOf(session).filter((card) => moved.has(card.id) && card.deck_id !== deck_id)
 }
 
-function targetCardsOf(state: PresentState, target: CardTarget): StudyCard[] {
-  if (target.kind === 'active') return activeCardsOf(state)
+function targetCardsOf(
+  session: StudySession,
+  position: SessionPosition,
+  target: CardTarget
+): StudyCard[] {
+  if (target.kind === 'active') return activeCardsOf(session)
 
-  const view = categoryViewOf(state.position)
-  const { category_cards, selected_ids } = categorySelectionOf(state.session, view)
+  const view = categoryViewOf(position)
+  const { category_cards, selected_ids } = categorySelectionOf(session, view)
 
   if (target.kind === 'card') return category_cards.filter((card) => card.id === target.card_id)
 
   return category_cards.filter((card) => selected_ids.includes(card.id))
 }
 
-function activeCardsOf(state: PresentState): StudyCard[] {
-  const card = activeCardOf(state.session)
+function activeCardsOf(session: StudySession): StudyCard[] {
+  const card = activeCardOf(session)
 
   return card ? [card] : []
 }

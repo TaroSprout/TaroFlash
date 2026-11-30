@@ -8,9 +8,15 @@ import {
 import { startingSideOf } from './card-flip'
 import { activeCardOf, isEnding, lifecycleOf } from './session-progress'
 import type { FaceSide } from './session-record'
-import { isAwardFact, type SessionFact } from './session-facts'
+import { isAwardFact } from './session-facts'
 import type { StudySession } from './study-session'
-import type { PresentEffect, PresentState, Presented } from './session-presenter'
+import {
+  NO_EFFECTS,
+  type CommandEffect,
+  type SessionArrival,
+  type SfxEffect,
+  type Step
+} from './presenter-effects'
 
 export type Handoff =
   | { phase: 'idle' }
@@ -19,12 +25,9 @@ export type Handoff =
   | { phase: 'announcing'; incoming_id: number }
   | { phase: 'flipping-in'; incoming_id: number; side: FaceSide }
 
-export type SessionArrival = {
-  session: StudySession
-  facts: readonly SessionFact[]
-  rewarding: boolean
-  at: Date
-}
+export type Stage = { handoff: Handoff; announcements: AnnouncementQueue }
+
+export type StageStep = Step<Stage, CommandEffect | SfxEffect>
 
 type Incoming = Extract<Handoff, { incoming_id: number }>
 
@@ -32,9 +35,7 @@ export const IDLE: Handoff = { phase: 'idle' }
 
 const AWAITING_GRADE: Handoff = { phase: 'awaiting-grade' }
 
-const NO_EFFECTS: readonly PresentEffect[] = []
-
-const FLIP_IN_SFX: PresentEffect = { kind: 'sfx', id: 'nav.page-forward' }
+const FLIP_IN_SFX: SfxEffect = { kind: 'sfx', id: 'nav.page-forward' }
 
 export function isGradable(session: StudySession, card_id: number): boolean {
   const gradable = lifecycleOf(session) === 'studying' && !isEnding(session)
@@ -42,33 +43,32 @@ export function isGradable(session: StudySession, card_id: number): boolean {
   return gradable && activeCardOf(session)?.id === card_id
 }
 
-export function flingStarted(state: PresentState, card_id: number, grade: Grade): Presented {
-  if (state.handoff.phase !== 'idle' || !isGradable(state.session, card_id)) return unchanged(state)
+export function flingStarted(
+  stage: Stage,
+  session: StudySession,
+  card_id: number,
+  grade: Grade
+): StageStep {
+  if (stage.handoff.phase !== 'idle' || !isGradable(session, card_id)) return unchanged(stage)
 
-  return {
-    state: { ...state, handoff: { phase: 'flinging', card_id, grade } },
-    effects: NO_EFFECTS
-  }
+  return withHandoff(stage, { phase: 'flinging', card_id, grade }, NO_EFFECTS)
 }
 
-export function flingLanded(state: PresentState): Presented {
-  const { handoff, session } = state
+export function flingLanded(stage: Stage, session: StudySession): StageStep {
+  const { handoff } = stage
 
-  if (handoff.phase !== 'flinging') return unchanged(state)
-  if (!isGradable(session, handoff.card_id)) return withHandoff(state, IDLE, NO_EFFECTS)
+  if (handoff.phase !== 'flinging') return unchanged(stage)
+  if (!isGradable(session, handoff.card_id)) return withHandoff(stage, IDLE, NO_EFFECTS)
 
-  const grade: PresentEffect = {
-    kind: 'command',
-    command: { type: 'grade', rating: handoff.grade }
-  }
+  const grade = gradeCommand(handoff.grade)
 
-  return withHandoff({ ...state, flip: null }, AWAITING_GRADE, [grade])
+  return withHandoff(stage, AWAITING_GRADE, [grade])
 }
 
-export function handoffOn(state: PresentState, arrival: SessionArrival): Presented {
-  const announcements = announcementsOn(state.announcements, arrival)
-  const arrived = { ...state, session: arrival.session, announcements }
-  const { handoff } = state
+export function stageOn(stage: Stage, arrival: SessionArrival): StageStep {
+  const announcements = announcementsOn(stage.announcements, arrival)
+  const arrived = { ...stage, announcements }
+  const { handoff } = stage
 
   if (handoff.phase === 'idle') return unchanged(arrived)
   if (!isStudying(arrival.session)) return withHandoff(arrived, IDLE, NO_EFFECTS)
@@ -79,55 +79,53 @@ export function handoffOn(state: PresentState, arrival: SessionArrival): Present
   return unchanged(arrived)
 }
 
-export function announcementSettled(state: PresentState): Presented {
-  const announcements = settleAnnouncement(state.announcements)
-  const settled = { ...state, announcements }
-  const { handoff } = state
+export function announcementSettled(stage: Stage, session: StudySession): StageStep {
+  const announcements = settleAnnouncement(stage.announcements)
+  const settled = { ...stage, announcements }
+  const { handoff } = stage
 
   if (handoff.phase !== 'announcing') return unchanged(settled)
 
-  return revealIncoming(settled, handoff.incoming_id)
+  return revealIncoming(settled, session, handoff.incoming_id)
 }
 
-export function flipInDone(state: PresentState): Presented {
-  if (state.handoff.phase !== 'flipping-in') return unchanged(state)
+export function flipInDone(stage: Stage): StageStep {
+  if (stage.handoff.phase !== 'flipping-in') return unchanged(stage)
 
-  return withHandoff(state, IDLE, NO_EFFECTS)
+  return withHandoff(stage, IDLE, NO_EFFECTS)
 }
 
-export function skipAnnouncements(state: PresentState): PresentState {
-  const idle = state.handoff.phase === 'flinging' ? state.handoff : IDLE
+export function skipAnnouncements(stage: Stage): Stage {
+  const idle = stage.handoff.phase === 'flinging' ? stage.handoff : IDLE
 
-  return { ...state, handoff: idle, announcements: NO_ANNOUNCEMENTS }
+  return { handoff: idle, announcements: NO_ANNOUNCEMENTS }
 }
 
-export function gradeInFlight(state: PresentState): readonly PresentEffect[] {
-  const { handoff } = state
+export function gradeInFlight(handoff: Handoff, session: StudySession): readonly CommandEffect[] {
+  if (handoff.phase !== 'flinging' || !isGradable(session, handoff.card_id)) return NO_EFFECTS
 
-  if (handoff.phase !== 'flinging' || !isGradable(state.session, handoff.card_id)) return NO_EFFECTS
-
-  return [{ kind: 'command', command: { type: 'grade', rating: handoff.grade } }]
+  return [gradeCommand(handoff.grade)]
 }
 
-function gradeArrived(state: PresentState, { session, facts }: SessionArrival): Presented {
+function gradeArrived(stage: Stage, { session, facts }: SessionArrival): StageStep {
   const incoming_id = activeCardOf(session)?.id
   const served = facts.some((fact) => fact.kind === 'card-served' && fact.card_id === incoming_id)
 
-  if (incoming_id === undefined || !served) return withHandoff(state, IDLE, NO_EFFECTS)
+  if (incoming_id === undefined || !served) return withHandoff(stage, IDLE, NO_EFFECTS)
 
-  return revealIncoming(state, incoming_id)
+  return revealIncoming(stage, session, incoming_id)
 }
 
-function revealIncoming(state: PresentState, incoming_id: number): Presented {
-  if (state.announcements.queue.length > 0) {
-    return withHandoff(state, { phase: 'announcing', incoming_id }, NO_EFFECTS)
+function revealIncoming(stage: Stage, session: StudySession, incoming_id: number): StageStep {
+  if (stage.announcements.queue.length > 0) {
+    return withHandoff(stage, { phase: 'announcing', incoming_id }, NO_EFFECTS)
   }
 
-  const incoming = activeCardOf(state.session)
-  const side = startingSideOf(state.session, incoming)
+  const incoming = activeCardOf(session)
+  const side = startingSideOf(session, incoming)
   const flipping: Handoff = { phase: 'flipping-in', incoming_id, side }
 
-  return withHandoff(state, flipping, [FLIP_IN_SFX])
+  return withHandoff(stage, flipping, [FLIP_IN_SFX])
 }
 
 function announcementsOn(
@@ -150,14 +148,18 @@ function isStillIncoming(session: StudySession, handoff: Incoming): boolean {
   return activeCardOf(session)?.id === handoff.incoming_id
 }
 
-function withHandoff(
-  state: PresentState,
-  handoff: Handoff,
-  effects: readonly PresentEffect[]
-): Presented {
-  return { state: { ...state, handoff }, effects }
+function gradeCommand(rating: Grade): CommandEffect {
+  return { kind: 'command', command: { type: 'grade', rating } }
 }
 
-function unchanged(state: PresentState): Presented {
-  return { state, effects: NO_EFFECTS }
+function withHandoff(
+  stage: Stage,
+  handoff: Handoff,
+  effects: readonly (CommandEffect | SfxEffect)[]
+): StageStep {
+  return { state: { ...stage, handoff }, effects }
+}
+
+function unchanged(stage: Stage): StageStep {
+  return { state: stage, effects: NO_EFFECTS }
 }
