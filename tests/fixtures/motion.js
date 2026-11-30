@@ -63,7 +63,7 @@ export function createGsapTimelineMock() {
 export function motionStoreStub(overrides = {}) {
   return {
     tier: 'full',
-    factors: { duration: 1 },
+    factors: { duration: 1, finish_live: 0, finish_resident: 0 },
     prefers_reduced_motion: false,
     has_coarse_pointer: false,
     quiet: false,

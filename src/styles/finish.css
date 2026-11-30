@@ -1,0 +1,167 @@
+@property --finish-base {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-spark {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-highlight {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-sheen-0 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-sheen-1 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-sheen-2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-sheen-3 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-iris-0 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-iris-1 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-iris-2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-iris-3 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-iris-4 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-wash-0 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-wash-1 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-wash-2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-wash-3 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-wash-4 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-wash-5 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --finish-sweep-delay {
+  syntax: '<time>';
+  inherits: true;
+  initial-value: 0s;
+}
+
+@utility finish-sweep {
+  transform: translateX(var(--finish-sweep-rest));
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-sweep='true'] & {
+      animation: finish-sweep var(--finish-sweep-duration) var(--finish-sweep-ease)
+        var(--finish-sweep-delay) 1 both;
+    }
+  }
+}
+
+@utility finish-glide {
+  transform: translateX(-110%);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: finish-glide 5s ease-in-out 1.2s infinite;
+  }
+}
+
+@utility finish-hue-shift {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: finish-hue-shift 5s ease-in-out 1.2s infinite;
+  }
+}
+
+@keyframes finish-sweep {
+  from {
+    transform: translateX(calc(-1 * var(--finish-sweep-rest)));
+  }
+  to {
+    transform: translateX(var(--finish-sweep-rest));
+  }
+}
+
+@keyframes finish-glide {
+  0% {
+    transform: translateX(-110%);
+  }
+  65%,
+  100% {
+    transform: translateX(190%);
+  }
+}
+
+@keyframes finish-hue-shift {
+  0%,
+  100% {
+    filter: hue-rotate(0deg);
+  }
+  65% {
+    filter: hue-rotate(22deg);
+  }
+}

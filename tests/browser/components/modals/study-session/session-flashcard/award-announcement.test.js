@@ -2,7 +2,13 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import AwardAnnouncement from '@/views/study-session/session-studying/card/award-announcement.vue'
 
-const { motion } = vi.hoisted(() => ({ motion: { prefers_reduced_motion: false } }))
+const { motion } = vi.hoisted(() => ({
+  motion: {
+    prefers_reduced_motion: false,
+    quiet: false,
+    factors: { finish_live: 0, finish_resident: 0 }
+  }
+}))
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motion }))
 
 const { flipEnterMock, flipLeaveMock } = vi.hoisted(() => ({

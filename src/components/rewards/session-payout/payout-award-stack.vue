@@ -13,6 +13,8 @@ type PayoutAwardStackProps = {
   is_dealt: boolean
 }
 
+const CARD_TILTS = ['-1.5deg', '2.5deg', '-3deg', '1deg']
+
 const { awards, is_dealt } = defineProps<PayoutAwardStackProps>()
 
 defineExpose({
@@ -26,9 +28,22 @@ const { t } = useI18n()
 
 const section = useTemplateRef<HTMLElement>('section')
 const cards = useTemplateRef<HTMLElement[]>('cards')
+const tilts = useTemplateRef<HTMLElement[]>('tilts')
 
-const { front_key, depthOf, zIndexOf, isTappable, tap, point, leave, deal, cash, cancel, rise } =
-  useAwardStack({ awards: () => awards, is_dealt, section, cards })
+const {
+  front_key,
+  depthOf,
+  zIndexOf,
+  isTappable,
+  tap,
+  point,
+  leave,
+  lift,
+  deal,
+  cash,
+  cancel,
+  rise
+} = useAwardStack({ awards: () => awards, is_dealt, section, cards, tilts })
 
 function buttonLabelOf(award: PayoutAward) {
   const name_key = payoutLabelOf(award.key)
@@ -37,12 +52,14 @@ function buttonLabelOf(award: PayoutAward) {
   return t('session-payout.award-card-button-label', { name, count: award.amount }, award.amount)
 }
 
-function restingStyle(index: number) {
+function restingStyle(index: number, award: PayoutAward) {
   const depth = restingDepth(index, awards.length)
+  const raised = depthOf(award.key) === 0
 
   return {
     scale: stackScale(depth),
-    '--card-tilt': '-1.5deg',
+    '--card-tilt': CARD_TILTS[index % CARD_TILTS.length],
+    '--card-shadow': raised ? 'var(--shadow-xs)' : 'none',
     '--card-reveal-delay': '0.35s'
   }
 }
@@ -70,24 +87,28 @@ function restingStyle(index: number) {
       @pointerenter="point(award.key, $event)"
       @pointermove="point(award.key, $event)"
       @pointerleave="leave(award.key)"
+      @pointerup="lift"
+      @pointercancel="leave(award.key)"
     >
-      <reward-card
-        data-testid="session-payout__award-card"
-        :data-palette="appearanceOf(award.key).palette"
-        :finish="appearanceOf(award.key).finish"
-        :label="t(payoutLabelOf(award.key))"
-        :front="front_key === award.key"
-        class="origin-top"
-        :style="restingStyle(index)"
-      >
-        <template #medal>
-          <ui-icon src="paperclip" class="size-[62%] overflow-visible" />
-        </template>
+      <div ref="tilts" data-testid="session-payout__award-tilt">
+        <reward-card
+          data-testid="session-payout__award-card"
+          :data-palette="appearanceOf(award.key).palette"
+          :finish="appearanceOf(award.key).finish"
+          :label="t(payoutLabelOf(award.key))"
+          :front="front_key === award.key"
+          class="origin-top"
+          :style="restingStyle(index, award)"
+        >
+          <template #medal>
+            <ui-icon src="paperclip" class="size-[62%] overflow-visible" />
+          </template>
 
-        <template #index>
-          <payout-paperclips-amount :amount="award.amount" />
-        </template>
-      </reward-card>
+          <template #index>
+            <payout-paperclips-amount :amount="award.amount" />
+          </template>
+        </reward-card>
+      </div>
     </button>
   </section>
 </template>

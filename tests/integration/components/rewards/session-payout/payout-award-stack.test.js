@@ -8,7 +8,11 @@ import PayoutAwardStack from '@/components/rewards/session-payout/payout-award-s
 const { motions, by_kind, motion_store, builders } = vi.hoisted(() => {
   const motions = []
   const by_kind = {}
-  const motion_store = { prefers_reduced_motion: false }
+  const motion_store = {
+    prefers_reduced_motion: false,
+    quiet: false,
+    factors: { finish_live: 0, finish_resident: 0 }
+  }
 
   function fakeAnimation(handle) {
     return {
@@ -55,13 +59,21 @@ vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
   lowerStack: vi.fn(),
   riseStack: vi.fn(() => ({ progress: () => 1, kill: vi.fn() })),
   placeAward: vi.fn(),
-  releaseAward: vi.fn()
+  releaseAward: vi.fn(),
+  tiltAward: vi.fn(),
+  untiltAward: vi.fn()
 }))
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motion_store }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
 
-import { lowerStack, placeAward, releaseAward } from '@/utils/animations/payout-awards'
+import {
+  lowerStack,
+  placeAward,
+  releaseAward,
+  tiltAward,
+  untiltAward
+} from '@/utils/animations/payout-awards'
 import { emitHoverSfx, emitSfx } from '@/sfx/bus'
 
 const PASS_CLIP = { key: 'study.pass_clip', amount: 3 }
@@ -146,6 +158,9 @@ describe('payout-award-stack', () => {
     motions.length = 0
     Object.keys(by_kind).forEach((kind) => delete by_kind[kind])
     motion_store.prefers_reduced_motion = false
+    motion_store.quiet = false
+    tiltAward.mockClear()
+    untiltAward.mockClear()
     Object.values(builders).forEach((builder) => builder.mockClear())
     lowerStack.mockReset()
     placeAward.mockClear()
@@ -199,15 +214,31 @@ describe('payout-award-stack', () => {
       expect(reward.attributes('data-finish')).toBe(finish)
     })
 
-    test('the stack sets each card tilt and its reveal delay', () => {
-      const wrapper = mountStack()
+    test('the stack gives each card its own tilt and the same reveal delay', () => {
+      const wrapper = mountStack({ awards: THREE })
+      const styles = THREE.map(
+        (award) => testidEl(card(wrapper, award.key), 'session-payout__award-card').element.style
+      )
 
-      KEYS.slice(0, 2).forEach((key) => {
-        const style = testidEl(card(wrapper, key), 'session-payout__award-card').element.style
+      expect(styles.map((style) => style.getPropertyValue('--card-tilt'))).toEqual([
+        '-1.5deg',
+        '2.5deg',
+        '-3deg'
+      ])
+      styles.forEach((style) => expect(style.getPropertyValue('--card-reveal-delay')).toBe('0.35s'))
+    })
 
-        expect(style.getPropertyValue('--card-tilt')).toBe('-1.5deg')
-        expect(style.getPropertyValue('--card-reveal-delay')).toBe('0.35s')
-      })
+    test('only the front card of a dealt stack casts a shadow', () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+      const shadows = THREE.map((award) =>
+        testidEl(
+          card(wrapper, award.key),
+          'session-payout__award-card'
+        ).element.style.getPropertyValue('--card-shadow')
+      )
+
+      expect(shadows.filter((shadow) => shadow === 'var(--shadow-xs)')).toHaveLength(1)
+      expect(shadows.filter((shadow) => shadow === 'none')).toHaveLength(2)
     })
 
     test('renders only the awards it is given', () => {
@@ -528,6 +559,88 @@ describe('payout-award-stack', () => {
 
       await card(wrapper, 'study.close_call').trigger('pointermove', MOUSE)
       expect(peeksOn(wrapper, 'study.close_call')).toHaveLength(1)
+    })
+  })
+
+  describe('tilting the front card', () => {
+    function tiltOf(wrapper, key) {
+      return testidEl(card(wrapper, key), 'session-payout__award-tilt').element
+    }
+
+    function placeCard(wrapper, key) {
+      const rect = { left: 0, top: 0, width: 200, height: 400, right: 200, bottom: 400 }
+
+      card(wrapper, key).element.getBoundingClientRect = () => rect
+    }
+
+    test('the front card tilts toward the pointer', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+      placeCard(wrapper, 'study.hot_streak')
+
+      await card(wrapper, 'study.hot_streak').trigger('pointermove', {
+        pointerType: 'mouse',
+        clientX: 150,
+        clientY: 100
+      })
+
+      expect(tiltAward).toHaveBeenCalledExactlyOnceWith(
+        tiltOf(wrapper, 'study.hot_streak'),
+        0.75,
+        0.25
+      )
+    })
+
+    test('a finger tilts the front card too, and lifting it settles the card', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+      placeCard(wrapper, 'study.hot_streak')
+
+      await card(wrapper, 'study.hot_streak').trigger('pointermove', {
+        pointerType: 'touch',
+        clientX: 50,
+        clientY: 300
+      })
+      await card(wrapper, 'study.hot_streak').trigger('pointerup', { pointerType: 'touch' })
+
+      expect(tiltAward).toHaveBeenCalledExactlyOnceWith(
+        tiltOf(wrapper, 'study.hot_streak'),
+        0.25,
+        0.75
+      )
+      expect(untiltAward).toHaveBeenCalledExactlyOnceWith(tiltOf(wrapper, 'study.hot_streak'))
+    })
+
+    test('a buried card never tilts', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'study.pass_clip').trigger('pointermove', { pointerType: 'mouse' })
+
+      expect(tiltAward).not.toHaveBeenCalled()
+    })
+
+    test('leaving the front card settles it back flat', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+      await card(wrapper, 'study.hot_streak').trigger('pointermove', { pointerType: 'mouse' })
+
+      await card(wrapper, 'study.hot_streak').trigger('pointerleave')
+
+      expect(untiltAward).toHaveBeenCalledExactlyOnceWith(tiltOf(wrapper, 'study.hot_streak'))
+    })
+
+    test('a quiet motion setting never tilts', async () => {
+      motion_store.quiet = true
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'study.hot_streak').trigger('pointermove', { pointerType: 'mouse' })
+
+      expect(tiltAward).not.toHaveBeenCalled()
+    })
+
+    test('tilting the front card does not raise it', async () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+
+      await card(wrapper, 'study.hot_streak').trigger('pointermove', { pointerType: 'mouse' })
+
+      expect(ofKind('peek')).toHaveLength(0)
     })
   })
 

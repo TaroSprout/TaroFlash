@@ -1,4 +1,6 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+
+const setupMatchMedia = window.matchMedia
 
 function createMockMql(matches = false) {
   const handlers = new Set()
@@ -181,5 +183,80 @@ describe('useMatchMedia', () => {
       expect(a).toBe(b)
       expect(window.matchMedia).toHaveBeenCalledTimes(1)
     })
+  })
+})
+
+describe('watchMedia', () => {
+  let watchMedia
+  let frames
+
+  beforeEach(async () => {
+    vi.resetModules()
+    window.matchMedia = setupMatchMedia
+    global.__matchMedia.matches = false
+    global.__matchMedia.listeners.length = 0
+    frames = []
+    vi.stubGlobal('requestAnimationFrame', (cb) => frames.push(cb))
+    vi.stubGlobal('cancelAnimationFrame', vi.fn())
+    ;({ watchMedia } = await import('@/platform/media-query'))
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  function flip(matches) {
+    global.__matchMedia.matches = matches
+    global.__matchMedia.listeners.forEach((listener) => listener())
+  }
+
+  test('reports the current match', () => {
+    global.__matchMedia.matches = true
+
+    expect(watchMedia('reduced-motion', vi.fn()).matches()).toBe(true)
+  })
+
+  test('calls back when the preference flips', () => {
+    const onChange = vi.fn()
+    const watched = watchMedia('reduced-motion', onChange)
+
+    flip(true)
+
+    expect(onChange).toHaveBeenCalledWith(true)
+    expect(watched.matches()).toBe(true)
+  })
+
+  test('stays quiet on a change event that leaves the match unchanged', () => {
+    const onChange = vi.fn()
+    watchMedia('reduced-motion', onChange)
+
+    flip(false)
+
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  test('re-checks the match a frame after it starts watching', () => {
+    const onChange = vi.fn()
+    watchMedia('reduced-motion', onChange)
+    global.__matchMedia.matches = true
+
+    frames.forEach((frame) => frame())
+
+    expect(onChange).toHaveBeenCalledWith(true)
+  })
+
+  test('stop detaches the listener and cancels the re-check', () => {
+    const mql = createMockMql(false)
+    window.matchMedia = vi.fn(() => mql)
+    const onChange = vi.fn()
+    const watched = watchMedia('reduced-motion', onChange)
+
+    watched.stop()
+    mql.matches = true
+    mql._fire()
+
+    expect(window.matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)')
+    expect(cancelAnimationFrame).toHaveBeenCalled()
+    expect(onChange).not.toHaveBeenCalled()
   })
 })

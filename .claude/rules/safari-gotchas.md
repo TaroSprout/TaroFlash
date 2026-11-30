@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-09-15T00:00:00Z
+lastUpdated: 2026-11-29T00:00:00Z
 paths:
   - 'src/**/*.{ts,vue,css}'
 ---
@@ -55,4 +55,16 @@ Blink, not WebKit, so none of these surface there — only on real Safari.
 - **Animate a `window.scrollTo` tween only while playing; jump instantly when paused** — iOS suspends
   `requestAnimationFrame` mid programmatic scroll, so a rAF-driven scroll tween started while paused
   runs into the next play tap and freezes the page.
-  </content>
+
+## WebGL finishes
+
+- **Tilt a finished surface from a wrapper with `transformPerspective`, never through
+  `transform-style: preserve-3d`** — WebKit stops compositing `mix-blend-*` layers inside a
+  preserve-3d context, so the light passes drop out.
+- **Draw through the one shared WebGL context in `src/utils/finish/` and blit into per-surface 2D
+  canvases, never a context per surface** — iOS caps live WebGL contexts and silently loses the
+  oldest.
+- **Zero a canvas's `width` and `height` before it unmounts** — iOS holds a detached canvas's
+  backing store until GC and kills the tab at its page-wide canvas memory cap.
+- **Keep the iOS deployment target at 16.4 or above** — `@property` (16.4) and `color-mix()` (16.2)
+  back the `--finish-*` tokens and the CSS fallback.

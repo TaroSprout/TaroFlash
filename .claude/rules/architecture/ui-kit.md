@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-08-13T00:00:00Z
+lastUpdated: 2026-11-30T00:00:00Z
 paths:
   - 'src/**/*.{ts,vue}'
 ---
@@ -49,6 +49,20 @@ type SpinboxProps = { pill_label?: string; pill_active?: boolean }
   visual identity (`section-list.vue`, `labeled-section.vue`, `field-row.vue`,
   `crossfade-resize.vue`); anything with its own visual treatment (button, spinbox, toggle, icon)
   belongs in `ui-kit/`.
+
+## Material finishes
+
+- **Give a surface a foil, holo, or sheen finish by wrapping it in `<ui-finish-layer>`, never
+  hand-rolled canvases or blend layers.**
+- **Add a finish as an entry in the `src/utils/finish/finishes/` registry, never a branch inside the
+  layer.**
+- **Define everything both renderers share — uniforms, a GLSL body per pass, sheen stops, sweep
+  timing, the CSS fallback layers — on the finish's `FinishSpec`, never re-typed in a consumer.**
+- **A consumer supplies only `--finish-*` palette roles and content, never a fallback layer or a
+  `data-render` check.**
+- **Key a consumer's palette off the layer root's `data-tone`, which the spec picks per renderer.**
+- **Print a pattern in the layer's `#ground` slot, never the default slot**, so the finish's surface
+  layers sit over it.
 
 ## Naming
 
