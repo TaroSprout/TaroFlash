@@ -1,5 +1,5 @@
 export { default as RewardCard } from './reward-card/index.vue'
-export { appearanceOf } from './reward-card/appearance'
+export { appearanceOf, REWARD_FINISHES } from './reward-card/appearance'
 export { default as SessionPayout } from './session-payout/index.vue'
 export { default as PayoutPaperclipsAmount } from './session-payout/payout-paperclips-amount.vue'
 export { dealSfx, type PayoutEarnings, type PayoutTally } from './session-payout/payout'
