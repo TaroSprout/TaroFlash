@@ -44,17 +44,13 @@ const SETTINGS = { kind: 'settings' } as const
 
 export const START_POSITION: SessionPosition = { phase: 'study', stage: 'loading', overlay: null }
 
-export function positionOn(
-  position: SessionPosition,
-  before: StudySession,
-  after: StudySession
-): SessionPosition {
-  const state = lifecycleOf(after)
+export function positionOn(position: SessionPosition, session: StudySession): SessionPosition {
+  const state = lifecycleOf(session)
 
-  if (state === 'summary') return summaryOn(position, before, after)
+  if (state === 'summary') return summaryOn(position, session)
 
   const overlay = position.phase === 'study' ? position.overlay : null
-  const active_card_id = activeCardOf(after)?.id
+  const active_card_id = activeCardOf(session)?.id
   const live = liveStudyOverlay(overlay, active_card_id)
 
   return studyPosition(state, live)
@@ -82,20 +78,14 @@ function studyPosition(
   return { phase: 'study', stage: state, overlay: overlay?.kind === 'settings' ? SETTINGS : null }
 }
 
-function summaryOn(
-  position: SessionPosition,
-  before: StudySession,
-  after: StudySession
-): SessionPosition {
-  const entering = lifecycleOf(before) !== 'summary'
-
-  if (entering || position.phase !== 'summary') return { phase: 'summary', view: PAYOUT_VIEW }
+function summaryOn(position: SessionPosition, session: StudySession): SessionPosition {
+  if (position.phase !== 'summary') return { phase: 'summary', view: PAYOUT_VIEW }
 
   const category = categoryViewOf(position)
 
   if (!category) return position
 
-  const cards = categoryCardsOf(after, category.category)
+  const cards = categoryCardsOf(session, category.category)
 
   if (cards.length === 0) return { phase: 'summary', view: STATS_VIEW }
 

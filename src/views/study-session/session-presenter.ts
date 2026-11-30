@@ -135,7 +135,7 @@ const LEAVE: NavStep = { leave: true }
 const EXIT: NavStep = { exit: true }
 
 export function presentFrom(session: StudySession, at: Date): PresentState {
-  const position = positionOn(START_POSITION, session, session)
+  const position = positionOn(START_POSITION, session)
   const preview_at = previewAtOn(null, session, session, at)
 
   return {
@@ -165,7 +165,7 @@ export function present(state: PresentState, input: PresentInput): Presented {
 }
 
 function sessionChanged(state: PresentState, arrival: SessionArrival): Presented {
-  const position = positionOn(state.position, state.session, arrival.session)
+  const position = positionOn(state.position, arrival.session)
   const preview_at = previewAtOn(state.preview_at, state.session, arrival.session, arrival.at)
 
   return handoffOn({ ...state, position, preview_at }, arrival)

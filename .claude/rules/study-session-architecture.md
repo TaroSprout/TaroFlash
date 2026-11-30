@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-30T17:05:00Z
+lastUpdated: 2026-11-30T17:30:00Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
@@ -24,7 +24,8 @@ paths:
 - **End a session only through a record transition** — `stop`, or the finish its own transitions
   reach — never by writing `phase` from outside one.
 - Decide stop vs. exit on leave in `reduce` (`left`), never at the call site.
-- Never `watch` the lifecycle for the transition into `summary`.
+- Never `watch` the lifecycle for the transition into `summary`, nor detect it by comparing a prior
+  snapshot in the presenter.
 - **React to a transition only through the effects `reduce` returns, run by the engine
   (`session-engine.ts`) through `SessionPorts` (`session-ports.ts`)** — a fetch, a persist, a flush,
   a close, or an award is an effect kind, never a callback, an `onChange` hook, or a phase check at
@@ -70,5 +71,6 @@ paths:
 - **Change the position only through a `present` input resolved by a pure step in
   `session-position.ts`** — a new page or mode is a new `SessionPosition` variant plus its
   `backFrom` / `dismissFrom` rows, not an `if` ladder in a component.
-- **Move the position on a lifecycle change through a `positionOn` row**, never by re-deriving it
-  at read time.
+- **Reconcile the position against the current session in `positionOn`** — stage follows
+  lifecycle, overlays and category views drop when their cards are gone; `positionOn` never takes a
+  prior snapshot.
