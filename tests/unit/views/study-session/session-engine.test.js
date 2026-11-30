@@ -4,6 +4,7 @@ import { Rating } from 'ts-fsrs'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/study-session'
 import { isAwardFact } from '@/views/study-session/session-facts'
+import { activeId, isServing } from '@/views/study-session/session-progress'
 import { studyEntry } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
@@ -573,22 +574,10 @@ describe('awards', () => {
 })
 
 describe('the card-served fact', () => {
-  function isServingPhase(record) {
-    return record.phase === 'cover' || record.phase === 'studying'
-  }
-
-  function unserved(record, card_id) {
-    const save = record.entries.find((entry) => entry.card_id === card_id)?.save
-
-    return save === undefined || (save === 'failed' && isServingPhase(record))
-  }
-
   function servingId(session) {
-    if (session.status !== 'live' || !isServingPhase(session.record)) return null
+    if (session.status !== 'live' || !isServing(session.record)) return null
 
-    const { record } = session
-
-    return record.queue.find((id) => unserved(record, id)) ?? null
+    return activeId(session.record)
   }
 
   function heardBy(engine) {
