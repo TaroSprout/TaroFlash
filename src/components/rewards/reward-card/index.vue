@@ -5,9 +5,11 @@ export { appearanceOf, type RewardAppearance } from './appearance'
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import UiFinishLayer from '@/components/ui-kit/finish-layer/index.vue'
+import RewardCardBackdrop from './backdrop.vue'
 import RewardCardPanel from './panel.vue'
 import RewardCardSparks from './sparks.vue'
-import { FINISHES, finishPatternStyle, type RewardFinish } from './finishes'
+import { FINISHES, cardPatternStyle, sheenDuration, type RewardFinish } from './finishes'
 
 type RewardCardProps = {
   finish: RewardFinish
@@ -24,7 +26,9 @@ defineSlots<{
 
 const spec = computed(() => FINISHES[finish])
 
-const pattern_style = computed(() => finishPatternStyle(finish))
+const sheen_duration = computed(() => sheenDuration(finish))
+
+const pattern_style = cardPatternStyle()
 </script>
 
 <template>
@@ -33,38 +37,22 @@ const pattern_style = computed(() => finishPatternStyle(finish))
     :aria-label="label"
     :data-finish="finish"
     :data-front="front"
-    :style="{ '--card-sheen-duration': spec.sheenDuration }"
+    :style="{ '--card-sheen-duration': sheen_duration }"
     class="reward-card relative block aspect-card w-(--cw) [--card-margin:calc(var(--cw)*0.13)] [--card-radius:clamp(14px,calc(var(--cw)*0.22),70px)]"
   >
-    <div
+    <ui-finish-layer
       data-testid="reward-card__face"
-      class="relative isolate size-full rotate-(--card-tilt) overflow-hidden rounded-(--card-radius) shadow-xs [background:var(--card-face)]"
+      :finish
+      :sweep="front"
+      class="reward-card__face size-full rotate-(--card-tilt) rounded-(--card-radius) shadow-xs"
     >
-      <span
-        v-if="spec.hueShift"
-        data-testid="reward-card__hue-shift"
-        class="reward-card__hue-shift pointer-events-none absolute inset-0 [background:var(--card-face)]"
-      />
-
-      <span
-        v-if="spec.overlay"
-        data-testid="reward-card__overlay"
-        class="pointer-events-none absolute inset-0 bg-[linear-gradient(125deg,transparent_20%,color-mix(in_oklab,var(--color-reward-spark)_70%,transparent)_45%,transparent_62%)] mix-blend-overlay"
-      />
-
-      <div class="absolute inset-0">
+      <reward-card-backdrop :finish>
         <div
           data-testid="reward-card__pattern"
           class="pattern-mask size-full"
           :style="pattern_style"
         />
-      </div>
-
-      <span
-        v-if="spec.glide"
-        data-testid="reward-card__glide"
-        class="reward-card__glide pointer-events-none absolute -top-[10%] -bottom-[10%] left-0 w-3/5"
-      />
+      </reward-card-backdrop>
 
       <reward-card-panel>
         <slot name="medal" />
@@ -84,16 +72,36 @@ const pattern_style = computed(() => finishPatternStyle(finish))
         <slot name="index" />
       </div>
 
-      <span class="reward-card__sheen pointer-events-none absolute inset-0" />
-    </div>
+      <template #fallback>
+        <span
+          data-testid="reward-card__sheen"
+          class="reward-card__sheen pointer-events-none absolute inset-0"
+        />
+      </template>
+    </ui-finish-layer>
 
-    <reward-card-sparks v-if="spec.sparks" :active="front" />
+    <reward-card-sparks v-if="spec.sparks" :variant="spec.sparks" :active="front" />
   </div>
 </template>
 
 <style scoped>
+.reward-card {
+  --finish-base: var(--reward-plain-paper);
+  --finish-spark: var(--color-reward-spark);
+  --finish-highlight: var(--color-reward-foil-highlight);
+  --finish-sheen-0: color-mix(in oklab, var(--reward-plain-paper) 70%, var(--reward-plain-ink));
+  --finish-sheen-1: color-mix(in oklab, var(--reward-plain-paper) 60%, var(--color-reward-spark));
+  --finish-sheen-2: color-mix(in oklab, var(--reward-plain-paper) 30%, var(--color-reward-spark));
+  --finish-sheen-3: color-mix(in oklab, var(--reward-plain-paper) 82%, var(--reward-plain-ink));
+  --finish-iris-0: var(--reward-holo-sheen-0);
+  --finish-iris-1: var(--reward-holo-sheen-1);
+  --finish-iris-2: var(--reward-holo-sheen-2);
+  --finish-iris-3: var(--reward-holo-sheen-3);
+  --finish-iris-4: var(--reward-holo-sheen-4);
+  --finish-sweep-delay: var(--card-reveal-delay, 0s);
+}
+
 .reward-card[data-finish='plain'] {
-  --card-face: var(--reward-plain-paper);
   --card-panel: var(--reward-plain-panel);
   --card-ink: var(--reward-plain-ink);
   --card-medal: var(--reward-plain-ink);
@@ -156,34 +164,12 @@ const pattern_style = computed(() => finishPatternStyle(finish))
   );
 }
 
-.reward-card[data-finish='foil'],
-.reward-card[data-finish='holo'] {
-  --card-face:
-    linear-gradient(
-      160deg,
-      color-mix(in oklab, var(--color-reward-spark) 35%, transparent),
-      transparent 55%
-    ),
-    conic-gradient(
-      from 200deg at 42% 48%,
-      var(--card-wash-0),
-      var(--card-wash-1),
-      var(--card-wash-2),
-      var(--card-wash-3),
-      var(--card-wash-4),
-      var(--card-wash-5)
-    ),
-    var(--card-base);
-}
-
-.reward-card__glide {
-  background: linear-gradient(
-    105deg,
-    transparent 20%,
-    color-mix(in srgb, var(--color-reward-foil-highlight) 30%, transparent) 50%,
-    transparent 80%
-  );
-  transform: translateX(-110%);
+.reward-card__face[data-render='webgl'] {
+  --card-panel: var(--reward-plain-panel);
+  --card-ink: var(--reward-plain-ink);
+  --card-medal: var(--reward-plain-ink);
+  --card-pattern-fill: var(--reward-plain-ink);
+  --card-pattern-opacity: var(--reward-plain-pattern-opacity);
 }
 
 .reward-card__sheen {
@@ -196,14 +182,6 @@ const pattern_style = computed(() => finishPatternStyle(finish))
     animation: reward-card-sweep var(--card-sheen-duration) cubic-bezier(0.45, 0, 0.25, 1)
       var(--card-reveal-delay, 0s) 1 both;
   }
-
-  .reward-card__glide {
-    animation: reward-card-glide 5s ease-in-out 1.2s infinite;
-  }
-
-  .reward-card__hue-shift {
-    animation: reward-card-hue-shift 5s ease-in-out 1.2s infinite;
-  }
 }
 
 @keyframes reward-card-sweep {
@@ -212,26 +190,6 @@ const pattern_style = computed(() => finishPatternStyle(finish))
   }
   to {
     transform: translateX(135%);
-  }
-}
-
-@keyframes reward-card-glide {
-  0% {
-    transform: translateX(-110%);
-  }
-  65%,
-  100% {
-    transform: translateX(190%);
-  }
-}
-
-@keyframes reward-card-hue-shift {
-  0%,
-  100% {
-    filter: hue-rotate(0deg);
-  }
-  65% {
-    filter: hue-rotate(22deg);
   }
 }
 </style>

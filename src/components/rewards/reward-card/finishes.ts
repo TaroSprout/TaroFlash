@@ -1,51 +1,34 @@
-export type RewardFinish = 'plain' | 'foil' | 'holo'
+import { FINISHES as SURFACES, type FinishName } from '@/utils/finish'
+
+export type RewardFinish = FinishName
+
+export type RewardSparks = 'white' | 'rainbow'
 
 type FinishSpec = {
-  pattern: DeckCoverPattern
-  patternSize: number
-  sheenDuration: string
   overlay: boolean
   glide: boolean
-  sparks: boolean
   hueShift: boolean
+  sparks: RewardSparks | null
 }
 
+const CARD_PATTERN = { pattern: 'aztec', size: 0.2389 } as const
+
 export const FINISHES = {
-  plain: {
-    pattern: 'aztec',
-    patternSize: 0.2389,
-    sheenDuration: '1.1s',
-    overlay: false,
-    glide: false,
-    sparks: false,
-    hueShift: false
-  },
-  foil: {
-    pattern: 'bank-note',
-    patternSize: 0.549,
-    sheenDuration: '1.6s',
-    overlay: true,
-    glide: true,
-    sparks: true,
-    hueShift: false
-  },
-  holo: {
-    pattern: 'endless-clouds',
-    patternSize: 0.478,
-    sheenDuration: '1.6s',
-    overlay: true,
-    glide: true,
-    sparks: true,
-    hueShift: true
-  }
+  plain: { overlay: false, glide: false, hueShift: false, sparks: null },
+  foil: { overlay: true, glide: true, hueShift: false, sparks: 'white' },
+  holo: { overlay: true, glide: true, hueShift: true, sparks: 'rainbow' }
 } satisfies Record<RewardFinish, FinishSpec>
 
-export function finishPatternStyle(finish: RewardFinish): Record<string, string> {
-  const { pattern, patternSize } = FINISHES[finish]
+export function sheenDuration(finish: RewardFinish) {
+  return `${SURFACES[finish].sweep_duration}s`
+}
+
+export function cardPatternStyle(): Record<string, string> {
+  const { pattern, size } = CARD_PATTERN
 
   return {
     '--bgx-image': `var(--bgx-${pattern})`,
-    '--bgx-size': `calc(var(--cw) * ${patternSize})`,
+    '--bgx-size': `calc(var(--cw) * ${size})`,
     '--bgx-fill': 'var(--card-pattern-fill)',
     '--bgx-opacity-light': 'var(--card-pattern-opacity)',
     '--bgx-opacity-dark': 'var(--card-pattern-opacity)'
