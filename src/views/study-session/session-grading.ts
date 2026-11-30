@@ -76,11 +76,15 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
   const answers = [...record.answers, { card_id, passed: scheduled.result.passed }]
   const graded: SessionRecord = { ...record, entries: [...others, entry], answers }
 
-  const { awarded, effects: awards } = earnedAwards(record, graded)
+  const { awarded, facts: awards } = earnedAwards(record, graded)
   const save = saveEffects(graded, scheduled)
   const advanced = advance({ ...graded, awarded })
 
-  return { record: advanced.record, effects: [...awards, ...save, ...advanced.effects] }
+  return {
+    record: advanced.record,
+    effects: [...save, ...advanced.effects],
+    facts: [...awards, ...advanced.facts]
+  }
 }
 
 export function saveConfirmed(record: SessionRecord, card_id: number): Transition {
@@ -97,7 +101,7 @@ export function saveFailed(record: SessionRecord, card_id: number, roll: number)
     ? reserve(settled.record, [card_id], [roll])
     : settled.record
 
-  return { record: failed, effects: [notice, ...settled.effects] }
+  return { record: failed, effects: [notice, ...settled.effects], facts: settled.facts }
 }
 
 function priorOf(card: Card, now: Date): Review {

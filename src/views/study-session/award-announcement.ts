@@ -1,5 +1,5 @@
 import { closeCall, hotStreak, passClip, type Reward, type RewardKey } from '@shared/rewards'
-import type { AwardEffect } from './session-rewards'
+import type { AwardFact } from './session-facts'
 
 export type AwardAnnouncement = {
   key: string
@@ -18,7 +18,7 @@ export type AwardLabel = {
   params: Record<string, number>
 }
 
-const REWARDS: Record<AwardEffect['kind'], Reward<RewardKey>> = {
+const REWARDS: Record<AwardFact['kind'], Reward<RewardKey>> = {
   'award-pass-clip': passClip,
   'award-close-call': closeCall,
   'award-hot-streak': hotStreak
@@ -34,7 +34,7 @@ export const NO_ANNOUNCEMENTS: AnnouncementQueue = { queue: [], burst: 0 }
 
 export function enqueueAwards(
   announcements: AnnouncementQueue,
-  awards: readonly AwardEffect[]
+  awards: readonly AwardFact[]
 ): AnnouncementQueue {
   return awards.reduce(enqueueAward, announcements)
 }
@@ -51,20 +51,20 @@ export function currentAnnouncement(announcements: AnnouncementQueue): AwardAnno
   return announcements.queue[0] ?? null
 }
 
-export function announcementOf(effect: AwardEffect, step = 0): AwardAnnouncement | null {
-  if (effect.recover) return null
+export function announcementOf(award: AwardFact, step = 0): AwardAnnouncement | null {
+  if (award.recover) return null
 
-  const { key: reward, amount } = REWARDS[effect.kind]
+  const { key: reward, amount } = REWARDS[award.kind]
 
-  return { key: keyOf(effect), reward, amount, step }
+  return { key: keyOf(award), reward, amount, step }
 }
 
 export function labelOf(reward: RewardKey): AwardLabel {
   return LABELS[reward]
 }
 
-function enqueueAward(announcements: AnnouncementQueue, effect: AwardEffect): AnnouncementQueue {
-  const announcement = announcementOf(effect, announcements.burst)
+function enqueueAward(announcements: AnnouncementQueue, award: AwardFact): AnnouncementQueue {
+  const announcement = announcementOf(award, announcements.burst)
 
   if (!announcement) return announcements
 
@@ -73,9 +73,9 @@ function enqueueAward(announcements: AnnouncementQueue, effect: AwardEffect): An
   return { queue, burst: announcements.burst + 1 }
 }
 
-function keyOf(effect: AwardEffect): string {
-  if (effect.kind === 'award-pass-clip') return `pass-clip-${effect.count}`
-  if (effect.kind === 'award-close-call') return `close-call-${effect.ordinal}`
+function keyOf(award: AwardFact): string {
+  if (award.kind === 'award-pass-clip') return `pass-clip-${award.count}`
+  if (award.kind === 'award-close-call') return `close-call-${award.ordinal}`
 
   return 'hot-streak'
 }

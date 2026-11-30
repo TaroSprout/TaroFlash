@@ -458,16 +458,16 @@ describe('subscribers', () => {
     expect(seen).toEqual([1, 'save'])
   })
 
-  test('hear the effects of the transition beside its state', async () => {
+  test('hear the facts of the transition beside its state', async () => {
     const { engine } = await studyingEngine()
     const listener = vi.fn()
     engine.subscribe(listener)
 
     engine.dispatch({ type: 'grade', rating: Rating.Good })
 
-    const [session, effects] = listener.mock.calls[0]
+    const [session, facts] = listener.mock.calls[0]
     expect(session).toBe(engine.getState())
-    expect(effects).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'save' })]))
+    expect(facts).toEqual([{ kind: 'card-served', card_id: 2 }])
   })
 
   test('hear nothing for an event that leaves the state alone', async () => {
@@ -547,4 +547,123 @@ describe('awards', () => {
 
     expect(ports.rewards.award).toHaveBeenCalled()
   })
+})
+
+describe('the card-served fact', () => {
+  function isServingPhase(record) {
+    return record.phase === 'cover' || record.phase === 'studying'
+  }
+
+  function unserved(record, card_id) {
+    const save = record.entries.find((entry) => entry.card_id === card_id)?.save
+
+    return save === undefined || (save === 'failed' && isServingPhase(record))
+  }
+
+  function servingId(session) {
+    if (session.status !== 'live' || !isServingPhase(session.record)) return null
+
+    const { record } = session
+
+    return record.queue.find((id) => unserved(record, id)) ?? null
+  }
+
+  function heardBy(engine) {
+    const heard = []
+    let previous = engine.getState()
+
+    engine.subscribe((session, facts) => {
+      heard.push({ before: previous, after: session, facts })
+      previous = session
+    })
+
+    return heard
+  }
+
+  async function grades(engine, count) {
+    for (let index = 0; index < count; index++) {
+      engine.dispatch({ type: 'grade', rating: Rating.Good })
+      await flushPromises()
+    }
+  }
+
+  async function opened(made) {
+    const heard = heardBy(made.engine)
+    made.engine.dispatch({ type: 'open' })
+    await flushPromises()
+
+    return heard
+  }
+
+  const SCENARIOS = {
+    'a session graded through to its summary': async () => {
+      const made = makeEngine({ cards: [card(1), card(2), card(3)] })
+      const heard = await opened(made)
+      made.engine.dispatch({ type: 'start' })
+      await grades(made.engine, 3)
+
+      return heard
+    },
+    'failed saves re-served after the active card': async () => {
+      const made = makeEngine({ cards: [card(1), card(2), card(3)] })
+      made.ports.api.saveReview
+        .mockResolvedValueOnce('failed')
+        .mockResolvedValueOnce('saved')
+        .mockResolvedValueOnce('failed')
+      const heard = await opened(made)
+      made.engine.dispatch({ type: 'start' })
+      await grades(made.engine, 6)
+
+      return heard
+    },
+    'cards removed and deleted, active or not': async () => {
+      const made = makeEngine({ cards: [card(1), card(2), card(3), card(4), card(5)] })
+      const heard = await opened(made)
+      made.engine.dispatch({ type: 'card-removed', card_id: 3 })
+      made.engine.dispatch({ type: 'card-removed', card_id: 1 })
+      made.engine.dispatch({ type: 'start' })
+      made.engine.dispatch({ type: 'delete-cards', card_ids: [2, 5] })
+      await flushPromises()
+      made.engine.dispatch({ type: 'card-removed', card_id: 4 })
+
+      return heard
+    },
+    'a stop with a save in flight': async () => {
+      const made = makeEngine({ cards: [card(1), card(2), card(3)] })
+      made.ports.api.saveReview.mockReturnValueOnce(new Promise(() => {}))
+      const heard = await opened(made)
+      made.engine.dispatch({ type: 'start' })
+      await grades(made.engine, 1)
+      made.engine.dispatch({ type: 'leave' })
+      made.timers[0].fn()
+
+      return heard
+    },
+    'a refresh-resume re-serving an unconfirmed save': async () => {
+      const entries = [studyEntry(10), { ...studyEntry(11), save: 'pending' }]
+      const made = makeEngine({ stored: snapshot({ queue: [10, 11, 12], entries }) })
+      made.ports.api.fetchCards.mockResolvedValue([card(10), card(11), card(12)])
+      const heard = await opened(made)
+      await grades(made.engine, 1)
+
+      return heard
+    }
+  }
+
+  test.each(Object.keys(SCENARIOS))(
+    'fires exactly when the served card changes: %s',
+    async (name) => {
+      const heard = await SCENARIOS[name]()
+
+      expect(heard.length).toBeGreaterThan(1)
+
+      for (const { before, after, facts } of heard) {
+        const served = facts.filter((fact) => fact.kind === 'card-served')
+        const next = servingId(after)
+        const expected = next !== null && next !== servingId(before) ? [next] : []
+
+        expect(served.map((fact) => fact.card_id)).toEqual(expected)
+      }
+    }
+  )
 })

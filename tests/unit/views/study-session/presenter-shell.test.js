@@ -21,9 +21,9 @@ function fakeEngine(initial = live('studying')) {
 
       return () => listeners.delete(listener)
     },
-    emit(next, effects = []) {
+    emit(next, facts = []) {
       state = next
-      for (const listener of listeners) listener(next, effects)
+      for (const listener of listeners) listener(next, facts)
     },
     listenerCount: () => listeners.size
   }
@@ -145,12 +145,12 @@ describe('createSessionPresenter', () => {
     expect(phases).toEqual(['summary'])
   })
 
-  test('hands the transition awards to present, filtered from its other effects', () => {
+  test('hands the transition awards to present, filtered from its other facts', () => {
     const engine = fakeEngine()
     const presenter = createSessionPresenter(engine, portsWith())
     const award = { kind: 'award-hot-streak', recover: false }
 
-    engine.emit(live('studying'), [{ kind: 'persist', snapshot: {} }, award])
+    engine.emit(live('studying'), [{ kind: 'card-served', card_id: 1 }, award])
 
     expect(presenter.getState().announcements.queue).toMatchObject([{ key: 'hot-streak' }])
   })

@@ -8,7 +8,7 @@ import {
 import { startingSideOf } from './card-flip'
 import { activeCardOf, isEnding, lifecycleOf, nextId, recordOf } from './session-progress'
 import type { FaceSide } from './session-record'
-import type { AwardEffect } from './session-rewards'
+import type { AwardFact } from './session-facts'
 import type { StudySession } from './study-session'
 import type { PresentEffect, PresentState, Presented } from './session-presenter'
 
@@ -21,7 +21,7 @@ export type Handoff =
 
 export type SessionArrival = {
   session: StudySession
-  awards: readonly AwardEffect[]
+  awards: readonly AwardFact[]
   rewarding: boolean
   at: Date
 }

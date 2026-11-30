@@ -2,6 +2,7 @@ import type { SaveReviewVars } from '@/api/reviews'
 import type { CardReviewResult } from '@type/study-session'
 import { activeId, hasPendingSaves, isServing } from './session-progress'
 import { recoveredAwards, type StudyAwards } from './session-rewards'
+import type { SessionFact } from './session-facts'
 
 export type SessionPhase = 'cover' | 'studying' | 'ending' | 'summary'
 
@@ -43,13 +44,11 @@ export type SessionEffect =
   | { kind: 'hold' }
   | { kind: 'flush' }
   | { kind: 'close' }
-  | { kind: 'award-pass-clip'; count: number; recover: boolean }
-  | { kind: 'award-close-call'; ordinal: number; recover: boolean }
-  | { kind: 'award-hot-streak'; recover: boolean }
 
 export type Transition = {
   record: SessionRecord
   effects: SessionEffect[]
+  facts: SessionFact[]
 }
 
 export type SessionStep = (record: SessionRecord) => Transition
@@ -86,7 +85,7 @@ export function seed({ session_id, deck_ids, queue, sides }: SeedInput): Transit
     closed: false
   }
 
-  if (activeId(record) !== null) return noChange(record)
+  if (activeId(record) !== null) return served(record, [])
 
   return enterSummary(record)
 }
@@ -103,12 +102,11 @@ export function restore({
   const record: SessionRecord = { ...seeded, phase: 'cover', entries: settled, answers: replayed }
   const awards = recoveredAwards(record)
 
-  if (completed) return recoveredSummary(record, awards)
-  if (activeId(record) !== null) return { record: reserveFailed(record, rolls), effects: awards }
+  if (completed || activeId(record) === null) return { ...enterSummary(record), facts: awards }
 
-  const ended = enterSummary(record)
+  const reserved = reserveFailed(record, rolls)
 
-  return { record: ended.record, effects: [...awards, ...ended.effects] }
+  return served(reserved, awards)
 }
 
 export function start(record: SessionRecord): Transition {
@@ -139,7 +137,7 @@ export function holdExpired(record: SessionRecord): Transition {
   const entries = record.entries.map(failIfPending)
   const ended = enterSummary({ ...record, entries })
 
-  return { record: ended.record, effects: [...notices, ...ended.effects] }
+  return { record: ended.record, effects: [...notices, ...ended.effects], facts: ended.facts }
 }
 
 export function drop(record: SessionRecord, card_id: number): Transition {
@@ -148,14 +146,17 @@ export function drop(record: SessionRecord, card_id: number): Transition {
   const was_active = activeId(record) === card_id
   const queue = record.queue.filter((id) => id !== card_id)
   const dropped = { ...record, queue }
+  const fact: SessionFact = { kind: 'card-dropped', card_id }
 
-  if (!was_active || !isServing(dropped)) return noChange(dropped)
+  if (!was_active || !isServing(dropped)) return { ...noChange(dropped), facts: [fact] }
 
-  return advance(dropped)
+  const advanced = advance(dropped)
+
+  return { ...advanced, facts: [fact, ...advanced.facts] }
 }
 
 export function advance(record: SessionRecord): Transition {
-  if (activeId(record) !== null) return noChange(record)
+  if (activeId(record) !== null) return served(record, [])
 
   return finish(record)
 }
@@ -189,13 +190,20 @@ export function reserve(
 }
 
 export function noChange(record: SessionRecord): Transition {
-  return { record, effects: [] }
+  return { record, effects: [], facts: [] }
+}
+
+function served(record: SessionRecord, facts: SessionFact[]): Transition {
+  const card_id = activeId(record)
+  const serving: SessionFact[] = card_id === null ? [] : [{ kind: 'card-served', card_id }]
+
+  return { record, effects: [], facts: [...facts, ...serving] }
 }
 
 function finish(record: SessionRecord): Transition {
   const ending: SessionRecord = { ...record, phase: 'ending' }
 
-  if (hasPendingSaves(ending)) return { record: ending, effects: [HOLD] }
+  if (hasPendingSaves(ending)) return { record: ending, effects: [HOLD], facts: [] }
 
   return enterSummary(ending)
 }
@@ -203,13 +211,7 @@ function finish(record: SessionRecord): Transition {
 function enterSummary(record: SessionRecord): Transition {
   const summary: SessionRecord = { ...record, phase: 'summary' }
 
-  return { record: summary, effects: [FLUSH, ...closeEffects(summary)] }
-}
-
-function recoveredSummary(record: SessionRecord, awards: SessionEffect[]): Transition {
-  const summary: SessionRecord = { ...record, phase: 'summary' }
-
-  return { record: summary, effects: [...awards, FLUSH, ...closeEffects(summary)] }
+  return { record: summary, effects: [FLUSH, ...closeEffects(summary)], facts: [] }
 }
 
 function closeEffects(record: SessionRecord): SessionEffect[] {

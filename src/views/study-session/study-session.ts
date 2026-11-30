@@ -12,7 +12,8 @@ import {
 } from './session-record'
 import { grade, saveConfirmed, saveFailed, type ScheduledGrade } from './session-grading'
 import { recordOf, reviewedCount } from './session-progress'
-import { isAwardEffect, type AwardEffect } from './session-rewards'
+import type { AwardEffect } from './session-rewards'
+import { isAwardFact, type SessionFact } from './session-facts'
 import { snapshotOf, type PersistedSession } from './session-snapshot'
 import {
   load,
@@ -102,6 +103,7 @@ export type StudyEffect =
 export type SessionTransition = {
   state: StudySession
   effects: StudyEffect[]
+  facts: SessionFact[]
 }
 
 export const SUMMARY_HOLD_MS = 1000
@@ -140,10 +142,11 @@ function stepLive(state: StudySession, step: SessionStep): SessionTransition {
 
   const transition = step(state.record)
   const effects = resolveEffects(transition)
+  const { facts } = transition
 
-  if (transition.record === state.record) return { state, effects }
+  if (transition.record === state.record) return { state, effects, facts }
 
-  return { state: { ...state, record: transition.record }, effects }
+  return { state: { ...state, record: transition.record }, effects, facts }
 }
 
 function persisted(before: StudySession, next: SessionTransition): SessionTransition {
@@ -153,7 +156,7 @@ function persisted(before: StudySession, next: SessionTransition): SessionTransi
 
   const persist: StudyEffect = { kind: 'persist', snapshot: snapshotOf(record) }
 
-  return { state: next.state, effects: [...next.effects, persist] }
+  return { ...next, effects: [...next.effects, persist] }
 }
 
 function settleSave(record: SessionRecord, { card_id, outcome, roll }: SaveSettled): Transition {
@@ -173,19 +176,23 @@ function leave(state: StudySession): SessionTransition {
 
 function liveSession({ live, cards, decks }: LiveSeed): SessionTransition {
   const effects = resolveEffects(live)
+  const state: StudySession = { status: 'live', record: live.record, cards, decks, saving: false }
 
-  return { state: { status: 'live', record: live.record, cards, decks, saving: false }, effects }
+  return { state, effects, facts: live.facts }
 }
 
-function resolveEffects({ record, effects }: Transition): StudyEffect[] {
-  return effects.map((effect) => resolveEffect(effect, record))
+function resolveEffects({ record, effects, facts }: Transition): StudyEffect[] {
+  const { session_id } = record
+  const awards = facts.filter(isAwardFact).map((fact): AwardEffect => ({ ...fact, session_id }))
+  const resolved = effects.map((effect) => resolveEffect(effect, record))
+
+  return [...awards, ...resolved]
 }
 
 function resolveEffect(effect: SessionEffect, record: SessionRecord): StudyEffect {
   if (effect.kind === 'hold') return { kind: 'hold', ms: SUMMARY_HOLD_MS }
   if (effect.kind === 'flush') return { kind: 'flush', deck_ids: record.deck_ids }
   if (effect.kind === 'close') return { kind: 'close', session_id: record.session_id }
-  if (isAwardEffect(effect)) return { ...effect, session_id: record.session_id }
 
   return effect
 }
@@ -199,7 +206,9 @@ function requestSave(
 
   if (state.status !== 'live' || !card) return unchanged(state)
 
-  return { state: { ...state, saving: true }, effects: [{ kind: 'save-card', card, values }] }
+  const effects: StudyEffect[] = [{ kind: 'save-card', card, values }]
+
+  return { state: { ...state, saving: true }, effects, facts: [] }
 }
 
 function settleCardSave(state: StudySession, settled: CardSaveSettled): SessionTransition {
@@ -207,11 +216,11 @@ function settleCardSave(state: StudySession, settled: CardSaveSettled): SessionT
 
   const done = { ...state, saving: false }
 
-  if (!settled.ok) return { state: done, effects: [] }
+  if (!settled.ok) return unchanged(done)
 
   const edited = editCard(done, settled.card_id, settled.values)
 
-  return { state: edited, effects: [] }
+  return unchanged(edited)
 }
 
 function editCard(state: LiveSession, card_id: number, values: Partial<Card>): LiveSession {
@@ -232,7 +241,7 @@ function requestDelete(state: StudySession, card_ids: number[]): SessionTransiti
 
   if (cards.length === 0) return unchanged(state)
 
-  return { state, effects: [{ kind: 'delete-cards', cards }] }
+  return { state, effects: [{ kind: 'delete-cards', cards }], facts: [] }
 }
 
 function settleDelete(state: StudySession, { card_ids, ok }: DeleteSettled): SessionTransition {
@@ -247,10 +256,14 @@ function dropCards(state: StudySession, card_ids: number[]): SessionTransition {
   return card_ids.reduce<SessionTransition>((done, card_id) => {
     const next = stepLive(done.state, (record) => drop(record, card_id))
 
-    return { state: next.state, effects: [...done.effects, ...next.effects] }
+    return {
+      state: next.state,
+      effects: [...done.effects, ...next.effects],
+      facts: [...done.facts, ...next.facts]
+    }
   }, untouched)
 }
 
 function unchanged(state: StudySession): SessionTransition {
-  return { state, effects: [] }
+  return { state, effects: [], facts: [] }
 }

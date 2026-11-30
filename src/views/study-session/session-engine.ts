@@ -5,6 +5,7 @@ import { activeCardOf } from './session-progress'
 import { draftQueue, indexDecks } from './deck-index'
 import { UNOPENED } from './session-boot'
 import { reduce, type SessionEvent, type StudyEffect, type StudySession } from './study-session'
+import type { SessionFact } from './session-facts'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SessionBootstrap, SessionPorts } from './session-ports'
 
@@ -19,7 +20,7 @@ export type SessionCommand =
   | { type: 'delete-cards'; card_ids: number[] }
   | { type: 'card-removed'; card_id: number }
 
-export type SessionListener = (session: StudySession, effects: readonly StudyEffect[]) => void
+export type SessionListener = (session: StudySession, facts: readonly SessionFact[]) => void
 
 export type StudySessionEngine = {
   getState: () => StudySession
@@ -81,10 +82,10 @@ export function createStudySession(
     if (disposed) return
 
     const next = reduce(state, event)
-    const changed = next.state !== state
+    const heard = next.state !== state || next.facts.length > 0
     state = next.state
 
-    if (changed) for (const listener of listeners) listener(state, next.effects)
+    if (heard) for (const listener of listeners) listener(state, next.facts)
 
     runner.run(next.effects)
   }

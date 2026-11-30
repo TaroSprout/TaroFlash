@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-30T00:00:00Z
+lastUpdated: 2026-11-30T17:05:00Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
@@ -29,6 +29,9 @@ paths:
   (`session-engine.ts`) through `SessionPorts` (`session-ports.ts`)** — a fetch, a persist, a flush,
   a close, or an award is an effect kind, never a callback, an `onChange` hook, or a phase check at
   the call site.
+- **Publish what a transition did as `SessionFact`s on the `reduce` result, emitted at the record
+  step that caused it** — the engine listener carries facts, never effects; a subscriber reacts to a
+  fact, never by comparing two snapshots.
 
 ## Engine
 
@@ -47,6 +50,8 @@ paths:
   module they import.
 - **Fetch the bootstrap by awaiting the query's `refetch()` inside the `api` port**, never by
   reading its cached value.
+- Change the engine listener only by adding a `SessionFact` kind with a consumer — never emit a fact
+  nothing reads.
 - **Keep position, the card handoff, the award queue, the flip side (study card and summary
   editor), the primed grade, and the rating-preview instant in the presenter**: change them only
   through `present` (`session-presenter.ts`), run its effects through the presenter shell; Vue

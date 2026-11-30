@@ -33,7 +33,7 @@ const CLEAR_SNAPSHOT: BootEffect = { kind: 'clear-snapshot' }
 const EXIT: BootEffect = { kind: 'exit' }
 
 export function release(): SessionTransition {
-  return { state: RELEASED, effects: [CLEAR_SNAPSHOT, EXIT] }
+  return { state: RELEASED, effects: [CLEAR_SNAPSHOT, EXIT], facts: [] }
 }
 
 export function open(state: StudySession, deck_ids: number[], stored: unknown): SessionTransition {
@@ -44,11 +44,11 @@ export function open(state: StudySession, deck_ids: number[], stored: unknown): 
   const snapshot = parseSnapshot(stored)
   const fetch = fetchBootstrap(opened)
 
-  if (stored === undefined) return { state: opened, effects: [fetch] }
+  if (stored === undefined) return { state: opened, effects: [fetch], facts: [] }
   if (!snapshot || !isSameDeckSet(snapshot.deck_ids, deck_ids))
-    return { state: opened, effects: [CLEAR_SNAPSHOT, fetch] }
+    return { state: opened, effects: [CLEAR_SNAPSHOT, fetch], facts: [] }
 
-  return { state: { ...opened, pending_restore: snapshot }, effects: [fetch] }
+  return { state: { ...opened, pending_restore: snapshot }, effects: [fetch], facts: [] }
 }
 
 export function retry(state: StudySession): SessionTransition {
@@ -56,13 +56,13 @@ export function retry(state: StudySession): SessionTransition {
 
   const retrying: LoadingSession = { ...state, status: 'loading', attempt: state.attempt + 1 }
 
-  return { state: retrying, effects: [fetchBootstrap(retrying)] }
+  return { state: retrying, effects: [fetchBootstrap(retrying)], facts: [] }
 }
 
 export function load(state: StudySession, event: LoadEvent): BootTransition {
   if (state.status !== 'loading' || state.attempt !== event.attempt) return unchanged(state)
   if (event.type === 'load-failed')
-    return { state: { ...state, status: 'load-failed' }, effects: [NOTIFY_LOAD_FAILED] }
+    return { state: { ...state, status: 'load-failed' }, effects: [NOTIFY_LOAD_FAILED], facts: [] }
   if (event.type === 'bootstrap-loaded') return bootstrapLoaded(state, event)
 
   return restoreLoaded(state, event.cards, event.rolls, event.at)
@@ -89,7 +89,7 @@ function bootstrapLoaded(
     roll_count: snapshot.entries.length
   }
 
-  return { state: loaded, effects: [fetch] }
+  return { state: loaded, effects: [fetch], facts: [] }
 }
 
 function seedLive(state: LoadingSession, draft: QueueSeed, at: Date): LiveSeed {
@@ -124,12 +124,16 @@ function restoreLoaded(
   return { live, cards: content, decks: state.decks }
 }
 
-function resume({ record, effects }: Transition): Transition {
-  if (record.phase === 'summary') return { record, effects }
+function resume(restored: Transition): Transition {
+  if (restored.record.phase === 'summary') return restored
 
-  const started = start(record)
+  const started = start(restored.record)
 
-  return { record: started.record, effects: [...effects, ...started.effects] }
+  return {
+    record: started.record,
+    effects: [...restored.effects, ...started.effects],
+    facts: [...restored.facts, ...started.facts]
+  }
 }
 
 function contentOf(cards: readonly Card[], at: Date): ReadonlyMap<number, Card> {
@@ -152,5 +156,5 @@ function isSameDeckSet(left_ids: number[], right_ids: number[]) {
 }
 
 function unchanged(state: StudySession): SessionTransition {
-  return { state, effects: [] }
+  return { state, effects: [], facts: [] }
 }

@@ -5,10 +5,10 @@ import {
   type PresentInput,
   type PresentState
 } from './session-presenter'
-import { isAwardEffect } from './session-rewards'
+import { isAwardFact, type SessionFact } from './session-facts'
 import type { Grade } from 'ts-fsrs'
 import type { SessionCommand, StudySessionEngine } from './session-engine'
-import type { StudyEffect, StudySession } from './study-session'
+import type { StudySession } from './study-session'
 import type { SessionPorts } from './session-ports'
 import { answerOf, type PromptEffect, type SessionPrompts } from './session-prompts'
 import type { SfxRole } from '@/sfx/roles'
@@ -57,8 +57,8 @@ export function createSessionPresenter(
     }
   }
 
-  function onSessionChanged(session: StudySession, effects: readonly StudyEffect[]) {
-    const awards = effects.filter(isAwardEffect)
+  function onSessionChanged(session: StudySession, facts: readonly SessionFact[]) {
+    const awards = facts.filter(isAwardFact)
     const rewarding = ports.rewarding()
     const at = ports.clock.now()
 
