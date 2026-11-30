@@ -30,11 +30,8 @@ export function liveSession({
   return { status: 'live', record, cards, decks }
 }
 
-export function arrival(
-  session,
-  { facts = [], rewarding = true, at = new Date('2026-03-01T12:00:00Z') } = {}
-) {
-  return { type: 'session-changed', session, facts, rewarding, at }
+export function arrival(session, { facts = [], at = new Date('2026-03-01T12:00:00Z') } = {}) {
+  return { type: 'session-changed', session, facts, at }
 }
 
 export function categoryPosition(mode = { kind: 'browsing' }, category = 'correct') {

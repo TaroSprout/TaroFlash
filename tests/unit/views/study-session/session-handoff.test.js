@@ -33,8 +33,8 @@ function stateAt(session, { handoff = IDLE, awards = [], position } = {}) {
   return { ...base, handoff, announcements, position: position ?? base.position }
 }
 
-function changed(state, session, { awards = [], facts = awards, rewarding = true } = {}) {
-  return present(state, arrival(session, { facts, rewarding, at: NOW }))
+function changed(state, session, { awards = [], facts = awards } = {}) {
+  return present(state, arrival(session, { facts, at: NOW }))
 }
 
 function intend(state, intent) {
@@ -151,16 +151,6 @@ describe('session-changed during a handoff', () => {
     })
 
     expect(state.handoff).toEqual(flippingIn(2, 'back'))
-  })
-
-  test('announces nothing while session rewards are off', () => {
-    const { state } = changed(stateAt(live(), { handoff: AWAITING_GRADE }), GRADED, {
-      facts: [CLOSE, served()],
-      rewarding: false
-    })
-
-    expect(state.announcements).toBe(NO_ANNOUNCEMENTS)
-    expect(state.handoff.phase).toBe('flipping-in')
   })
 
   test('a grade arrival that serves no card ends the wait', () => {

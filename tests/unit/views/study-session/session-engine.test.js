@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/study-session'
+import { isAwardFact } from '@/views/study-session/session-facts'
 import { studyEntry } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
@@ -29,7 +30,7 @@ function snapshot(overrides = {}) {
   }
 }
 
-function fakePorts({ cards = [card(1), card(2)], stored } = {}) {
+function fakePorts({ cards = [card(1), card(2)], stored, rewarding = true } = {}) {
   const timers = []
 
   return {
@@ -56,7 +57,7 @@ function fakePorts({ cards = [card(1), card(2)], stored } = {}) {
       },
       random: { next: vi.fn(() => 0.25), uuid: vi.fn(() => SESSION_ID) },
       prefs: { ordering: vi.fn(() => 'sequential') },
-      rewards: { award: vi.fn() },
+      rewards: { enabled: vi.fn(() => rewarding), award: vi.fn() },
       notices: {
         saveFailed: vi.fn(),
         loadFailed: vi.fn(),
@@ -546,6 +547,23 @@ describe('awards', () => {
     }
 
     expect(ports.rewards.award).toHaveBeenCalled()
+  })
+
+  test('strip award facts and effects while rewards are off, though the record still counts them', async () => {
+    const cards = Array.from({ length: 12 }, (_, i) => card(i + 1))
+    const { engine, ports } = await studyingEngine({ cards, rewarding: false })
+    const heard = []
+    engine.subscribe((_, facts) => heard.push(...facts))
+
+    for (const _ of cards) {
+      engine.dispatch({ type: 'grade', rating: Rating.Good })
+      await flushPromises()
+    }
+
+    expect(ports.rewards.award).not.toHaveBeenCalled()
+    expect(heard.filter(isAwardFact)).toEqual([])
+    expect(heard.some((fact) => fact.kind === 'card-served')).toBe(true)
+    expect(recordOf(engine).awarded.pass_clips.length).toBeGreaterThan(0)
   })
 })
 

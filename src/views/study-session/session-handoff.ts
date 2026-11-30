@@ -130,10 +130,9 @@ function revealIncoming(stage: Stage, session: StudySession, incoming_id: number
 
 function announcementsOn(
   announcements: AnnouncementQueue,
-  { session, facts, rewarding }: SessionArrival
+  { session, facts }: SessionArrival
 ): AnnouncementQueue {
   if (!isStudying(session)) return NO_ANNOUNCEMENTS
-  if (!rewarding) return announcements
 
   const awards = facts.filter(isAwardFact)
 

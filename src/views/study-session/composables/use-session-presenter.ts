@@ -31,17 +31,12 @@ export type ActiveCardHandles = {
 
 export type UseSessionPresenter = ReturnType<typeof useSessionPresenter>
 
-export function useSessionPresenter(
-  deck_ids: number[],
-  ports: SessionPorts,
-  rewarding: () => boolean
-) {
+export function useSessionPresenter(deck_ids: number[], ports: SessionPorts) {
   const prompts = useSessionPrompts()
   const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
   const engine = createStudySession({ deck_ids }, ports)
   const presenter = createSessionPresenter(engine, {
     session: engine.dispatch,
-    rewarding,
     clock: ports.clock,
     fling: (grade) => active_card_handle.value?.fling(grade),
     sfx: (id) => void emitSfx(id),

@@ -62,7 +62,7 @@ function makePresenter() {
   const engine = fakeEngine()
   const created = vi.fn(() => engine)
   engineFactory.current = created
-  const made = withSetup(() => useSessionPresenter([1], PORTS, () => true))
+  const made = withSetup(() => useSessionPresenter([1], PORTS))
   unmount = made.unmount
 
   return { presenter: made.result, engine, created }

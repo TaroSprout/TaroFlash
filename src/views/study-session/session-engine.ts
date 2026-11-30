@@ -1,11 +1,17 @@
 import type { Grade } from 'ts-fsrs'
 import { isAwardEffect } from './session-rewards'
+import { isAwardFact, type SessionFact } from './session-facts'
 import { scheduleGrade } from './session-grading'
 import { activeCardOf } from './session-progress'
 import { draftQueue, indexDecks } from './deck-index'
 import { UNOPENED } from './session-boot'
-import { reduce, type SessionEvent, type StudyEffect, type StudySession } from './study-session'
-import type { SessionFact } from './session-facts'
+import {
+  reduce,
+  type SessionEvent,
+  type SessionTransition,
+  type StudyEffect,
+  type StudySession
+} from './study-session'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SessionBootstrap, SessionPorts } from './session-ports'
 
@@ -81,13 +87,23 @@ export function createStudySession(
   function report(event: SessionEvent) {
     if (disposed) return
 
-    const next = reduce(state, event)
+    const reduced = reduce(state, event)
+    const next = gateRewards(reduced)
     const heard = next.state !== state || next.facts.length > 0
     state = next.state
 
     if (heard) for (const listener of listeners) listener(state, next.facts)
 
     runner.run(next.effects)
+  }
+
+  function gateRewards(next: SessionTransition): SessionTransition {
+    if (ports.rewards.enabled()) return next
+
+    const facts = next.facts.filter((fact) => !isAwardFact(fact))
+    const effects = next.effects.filter((effect) => !isAwardEffect(effect))
+
+    return { ...next, facts, effects }
   }
 
   function dispose() {

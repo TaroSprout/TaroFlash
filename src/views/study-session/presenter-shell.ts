@@ -18,7 +18,6 @@ export type PresenterPorts = {
   fling: (grade: Grade) => void
   sfx: (id: SfxRole) => void
   prompts: SessionPrompts
-  rewarding: () => boolean
   clock: Pick<SessionPorts['clock'], 'now'>
 }
 
@@ -58,10 +57,9 @@ export function createSessionPresenter(
   }
 
   function onSessionChanged(session: StudySession, facts: readonly SessionFact[]) {
-    const rewarding = ports.rewarding()
     const at = ports.clock.now()
 
-    dispatch({ type: 'session-changed', session, facts, rewarding, at })
+    dispatch({ type: 'session-changed', session, facts, at })
   }
 
   function dispatch(input: PresentInput) {

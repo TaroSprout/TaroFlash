@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-30T19:00:00Z
+lastUpdated: 2026-11-30T21:00:00Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
@@ -68,7 +68,9 @@ paths:
 - **End an animation-gated phase or a prompt by dispatching its completion input**
   (`fling-landed`, `announcement-settled`, `flip-in-done`, `delete-confirmed`, `cards-moved`), never
   by awaiting a promise or holding a resolver in `present`.
-- Read a transition's awards from the engine listener, never through the rewards port.
+- **Read a transition's awards as award facts from the engine listener; gate rewards once, in the
+  engine shell through `rewards.enabled()`** — never re-check the capability in the presenter, a
+  composable, or a component.
 
 ## Position
 

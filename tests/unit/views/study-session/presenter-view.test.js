@@ -244,7 +244,7 @@ function enginePorts(cards, { save, stored, random = 0.25 } = {}) {
     clock: { now: () => ACTIVATED, after: vi.fn(() => () => undefined) },
     random: { next: () => random, uuid: () => 's1' },
     prefs: { ordering: () => 'sequential' },
-    rewards: { award: vi.fn() },
+    rewards: { enabled: () => false, award: vi.fn() },
     notices: { saveFailed: vi.fn(), loadFailed: vi.fn() },
     host: { exit: vi.fn() }
   }
@@ -257,7 +257,6 @@ async function presented(cards, options) {
     session: engine.dispatch,
     fling: vi.fn(),
     sfx: vi.fn(),
-    rewarding: () => false,
     clock: ports.clock
   })
 

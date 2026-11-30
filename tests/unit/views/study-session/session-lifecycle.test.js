@@ -104,8 +104,7 @@ function makeSession({ draft = (cards) => cards } = {}) {
     const mounted = mountSession({
       deck_ids: IDENTITY.deck_ids,
       presented,
-      award,
-      rewarding: () => true,
+      rewards: { enabled: () => true, award },
       adapt: adaptPorts(sources)
     })
     apps.push(mounted.app)

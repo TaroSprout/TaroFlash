@@ -36,7 +36,6 @@ function portsWith(overrides = {}) {
     session: vi.fn(),
     fling: vi.fn(),
     sfx: vi.fn(),
-    rewarding: () => true,
     clock: { now: () => NOW },
     prompts: {
       confirmDelete: vi.fn().mockResolvedValue(false),
@@ -153,15 +152,6 @@ describe('createSessionPresenter', () => {
     engine.emit(live('studying'), [{ kind: 'card-served', card_id: 1 }, award])
 
     expect(presenter.getState().announcements.queue).toMatchObject([{ key: 'hot-streak' }])
-  })
-
-  test('drops the awards while the rewarding port says rewards are off', () => {
-    const engine = fakeEngine()
-    const presenter = createSessionPresenter(engine, portsWith({ rewarding: () => false }))
-
-    engine.emit(live('studying'), [{ kind: 'award-hot-streak', recover: false }])
-
-    expect(presenter.getState().announcements.queue).toEqual([])
   })
 
   test('runs fling and sfx effects through their ports', () => {

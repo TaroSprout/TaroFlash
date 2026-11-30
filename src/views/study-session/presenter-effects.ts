@@ -13,7 +13,6 @@ export type SfxEffect = { kind: 'sfx'; id: SfxRole }
 export type SessionArrival = {
   session: StudySession
   facts: readonly SessionFact[]
-  rewarding: boolean
   at: Date
 }
 

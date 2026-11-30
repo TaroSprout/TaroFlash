@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, type ComputedRef } from 'vue'
 import {
   closeCall,
   hotStreak,
@@ -11,21 +11,38 @@ import { useCapabilities } from '@/api/capabilities'
 import { useRewardStore } from '@/stores/rewards'
 import type { AwardEffect, StudyAwards } from '../session-rewards'
 import type { PayoutEarnings } from '@/components/rewards'
+import type { SessionPorts } from '../session-ports'
 
 type AwardMoment = [Reward<RewardKey>, ...(string | number)[]]
 
-type StudyRewardsOptions = {
-  held_awards: () => StudyAwards | null
-}
-
-export function useStudyRewards({ held_awards }: StudyRewardsOptions) {
+export function useStudyRewardsPort(): SessionPorts['rewards'] {
   const rewards = useRewardStore()
   const { isLive } = useCapabilities()
 
-  const earnings = computed<PayoutEarnings | null>(() => {
+  function enabled(): boolean {
+    return isLive('session_rewards', false)
+  }
+
+  function award(effect: AwardEffect): void {
+    const [reward, ...moment] = momentOf(effect)
+    const id = occasion('session', effect.session_id, ...moment)
+
+    rewards.award(reward, id, reward.amount, { recover: effect.recover })
+  }
+
+  return { enabled, award }
+}
+
+export function useSessionEarnings(
+  held_awards: () => StudyAwards | null,
+  enabled: () => boolean
+): ComputedRef<PayoutEarnings | null> {
+  const rewards = useRewardStore()
+
+  return computed(() => {
     const balance = rewards.balance
 
-    if (balance === undefined) return null
+    if (!enabled() || balance === undefined) return null
 
     const awards = held_awards()
 
@@ -39,21 +56,6 @@ export function useStudyRewards({ held_awards }: StudyRewardsOptions) {
       settled: rewards.settled
     }
   })
-
-  function award(effect: AwardEffect): void {
-    if (!isRewarding()) return
-
-    const [reward, ...moment] = momentOf(effect)
-    const id = occasion('session', effect.session_id, ...moment)
-
-    rewards.award(reward, id, reward.amount, { recover: effect.recover })
-  }
-
-  function isRewarding(): boolean {
-    return isLive('session_rewards', false)
-  }
-
-  return { earnings, award, isRewarding }
 }
 
 function momentOf(effect: AwardEffect): AwardMoment {

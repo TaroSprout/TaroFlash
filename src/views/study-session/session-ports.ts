@@ -19,7 +19,7 @@ export type SessionPorts = {
   clock: { now(): Date; after(ms: number, fn: () => void): () => void }
   random: { next(): number; uuid(): string }
   prefs: { ordering(): MultiDeckOrdering }
-  rewards: { award(effect: AwardEffect): void }
+  rewards: { enabled(): boolean; award(effect: AwardEffect): void }
   notices: {
     saveFailed(): void
     loadFailed(retry: () => void): void

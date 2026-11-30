@@ -3,7 +3,10 @@ import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
 import { shallowRef } from 'vue'
 import { passClip } from '@shared/rewards'
-import { useStudyRewards } from '@/views/study-session/composables/use-study-rewards'
+import {
+  useSessionEarnings,
+  useStudyRewardsPort
+} from '@/views/study-session/composables/use-study-rewards'
 import { presentFrom } from '@/views/study-session/session-presenter'
 import { UNOPENED } from '@/views/study-session/session-boot'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
@@ -72,15 +75,18 @@ function storedPorts(stored) {
 
 function makeSession() {
   const presented = shallowRef(presentFrom(UNOPENED, new Date()))
-  const rewards = useStudyRewards({ held_awards: () => viewOf(presented.value).held_awards })
+  const port = useStudyRewardsPort()
+  const rewards = {
+    ...port,
+    earnings: useSessionEarnings(() => viewOf(presented.value).held_awards, port.enabled)
+  }
   let dispatch
 
   async function open(stored) {
     const mounted = mountSession({
       deck_ids: [1],
       presented,
-      award: rewards.award,
-      rewarding: rewards.isRewarding,
+      rewards: port,
       adapt: storedPorts(stored)
     })
     apps.push(mounted.app)
@@ -154,12 +160,12 @@ describe('earnings never fall below what was paid', () => {
   })
 })
 
-describe('isRewarding', () => {
-  test.each([[true], [false]])('reports the session_rewards gate when it is %s', (live) => {
-    isLiveMock.mockReturnValue(live)
-    const { rewards } = makeSession()
+describe('while session rewards are off', () => {
+  test('a threshold pass pays nothing and the session shows no earnings', async () => {
+    isLiveMock.mockReturnValue(false)
+    const { rewards } = await passThenRegradeAgain()
 
-    expect(rewards.isRewarding()).toBe(live)
-    expect(isLiveMock).toHaveBeenCalledWith('session_rewards', false)
+    expect(rewardStore.award).not.toHaveBeenCalled()
+    expect(rewards.earnings.value).toBeNull()
   })
 })

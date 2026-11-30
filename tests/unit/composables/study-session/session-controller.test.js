@@ -159,20 +159,17 @@ const studyRewards = await vi.hoisted(async () => {
   const { ref } = await import('vue')
   return {
     award: vi.fn(),
+    enabled: vi.fn(() => true),
     earnings: ref(null),
-    isRewarding: vi.fn(() => true),
-    options: { current: null }
+    earnings_args: { current: null }
   }
 })
 
 vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
-  useStudyRewards: (options) => {
-    studyRewards.options.current = options
-    return {
-      award: studyRewards.award,
-      earnings: studyRewards.earnings,
-      isRewarding: studyRewards.isRewarding
-    }
+  useStudyRewardsPort: () => ({ enabled: studyRewards.enabled, award: studyRewards.award }),
+  useSessionEarnings: (held_awards, enabled) => {
+    studyRewards.earnings_args.current = { held_awards, enabled }
+    return studyRewards.earnings
   }
 }))
 
@@ -317,24 +314,32 @@ describe('session-controller', () => {
       state.value = 'loading'
       makeController()
 
-      expect(studyRewards.options.current.held_awards()).toBeNull()
+      expect(studyRewards.earnings_args.current.held_awards()).toBeNull()
 
       setLifecycle('summary')
 
-      expect(studyRewards.options.current.held_awards()).toEqual({
+      expect(studyRewards.earnings_args.current.held_awards()).toEqual({
         pass_clips: [],
         close_calls: 0,
         hot_streak: false
       })
     })
 
-    test("the rewards port hands an earned award to the study rewards' award", () => {
+    test('hands the study rewards port to the session ports', () => {
       const earned = { kind: 'award-hot-streak', recover: false }
       makeController()
 
-      capturedPortsDeps.current.award(earned)
+      capturedPortsDeps.current.rewards.award(earned)
 
       expect(studyRewards.award).toHaveBeenCalledExactlyOnceWith(earned)
+      expect(capturedPortsDeps.current.rewards.enabled).toBe(studyRewards.enabled)
+    })
+
+    test("gates the earnings on the rewards port's enabled check", () => {
+      makeController()
+      studyRewards.enabled.mockReturnValueOnce(false)
+
+      expect(studyRewards.earnings_args.current.enabled()).toBe(false)
     })
   })
 
@@ -357,19 +362,10 @@ describe('session-controller', () => {
       expect(context.view.announcement.value).toBeNull()
     })
 
-    test('announces nothing while session rewards are off', () => {
-      studyRewards.isRewarding.mockReturnValueOnce(false)
-      const { context } = makeController()
-
-      emitEffects([earned])
-
-      expect(context.view.announcement.value).toBeNull()
-    })
-
     test('the rewards port no longer feeds the announcement', () => {
       const { context } = makeController()
 
-      capturedPortsDeps.current.award(earned)
+      capturedPortsDeps.current.rewards.award(earned)
 
       expect(context.view.announcement.value).toBeNull()
     })
