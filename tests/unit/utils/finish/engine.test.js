@@ -1,21 +1,27 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { createFinishEngine } from '@/utils/finish'
 import { fakeHost, stubCanvasContexts, stubTokens, surfaceInput } from './fakes'
 
 let engine
 let rig
 let contexts
 
-beforeEach(async () => {
-  vi.resetModules()
+function build(options = {}, host_options) {
+  engine?.destroy()
+  rig = fakeHost(host_options)
+  engine = createFinishEngine({ host: rig.host, live: 4, resident: 24, ...options })
+}
+
+beforeEach(() => {
   vi.useFakeTimers()
   contexts = stubCanvasContexts()
   stubTokens()
-  engine = await import('@/utils/finish')
-  rig = fakeHost()
-  engine.configureFinishEngine({ host: rig.host, live: 4, resident: 24, reduced_motion: false })
+  build()
 })
 
 afterEach(() => {
+  engine.destroy()
+  engine = null
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
@@ -38,16 +44,16 @@ describe('createSurface', () => {
   })
 
   test('refuses surfaces past the resident budget', () => {
-    engine.configureFinishEngine({ resident: 1 })
+    build({ resident: 1 })
 
     expect(engine.createSurface(surfaceInput())).not.toBeNull()
     expect(engine.createSurface(surfaceInput())).toBeNull()
   })
 
   test('is unavailable on a zero resident budget', () => {
-    engine.configureFinishEngine({ resident: 0 })
+    build({ resident: 0 })
 
-    expect(engine.finishEngineAvailable()).toBe(false)
+    expect(engine.available()).toBe(false)
     expect(engine.createSurface(surfaceInput())).toBeNull()
   })
 
@@ -55,7 +61,7 @@ describe('createSurface', () => {
     rig.host.createCanvas.mockReturnValue(null)
     rig.host.createCanvas.mockClear()
 
-    expect(engine.finishEngineAvailable()).toBe(false)
+    expect(engine.available()).toBe(false)
   })
 })
 
@@ -108,7 +114,7 @@ describe('sleep and wake', () => {
 
 describe('reduced motion', () => {
   test('draws one still frame then sleeps, even mid-sweep', () => {
-    engine.configureFinishEngine({ reduced_motion: true })
+    build({}, { reduced: true })
     const surface = engine.createSurface(surfaceInput())
     surface.sweep(true)
 
@@ -119,7 +125,7 @@ describe('reduced motion', () => {
   })
 
   test('ignores pointer moves', () => {
-    engine.configureFinishEngine({ reduced_motion: true })
+    build({}, { reduced: true })
     const surface = engine.createSurface(surfaceInput())
     rig.frame(0)
 
@@ -131,7 +137,7 @@ describe('reduced motion', () => {
 
 describe('live budget', () => {
   test('draws hovered, then sweeping, before settling surfaces', () => {
-    engine.configureFinishEngine({ live: 2 })
+    build({ live: 2 })
     const settling = surfaceInput()
     const sweeping = engine.createSurface(surfaceInput())
     engine.createSurface(settling)
@@ -185,27 +191,57 @@ describe('refresh', () => {
 
     expect(onFallback).toHaveBeenCalledTimes(1)
   })
+
+  test('re-reads every surface when the theme changes', () => {
+    const onFallback = vi.fn()
+    engine.createSurface(surfaceInput('plain', { onFallback }))
+    rig.frame(0)
+    stubTokens({ '--finish-base': 'transparent' })
+
+    rig.retheme()
+
+    expect(onFallback).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('host subscriptions', () => {
+  test('watch the theme and motion only while the engine has users', () => {
+    const surface = engine.createSurface(surfaceInput())
+
+    expect(rig.watching()).toMatchObject({ motion: 1, themes: 1 })
+
+    surface.dispose()
+
+    expect(rig.watching()).toMatchObject({ motion: 0, themes: 0 })
+  })
+
+  test('a motion change wakes every surface', () => {
+    engine.createSurface(surfaceInput())
+    rig.frame(0)
+
+    rig.flip(true)
+
+    expect(rig.pending()).toBe(1)
+  })
 })
 
 describe('shader failure', () => {
-  test('throws in dev when a program fails to compile', async () => {
+  test('throws in dev when a program fails to compile', () => {
     vi.stubEnv('DEV', true)
-    const failing = fakeHost({ compiles: false })
-    engine.configureFinishEngine({ host: failing.host })
+    build({}, { compiles: false })
     engine.createSurface(surfaceInput())
 
-    expect(() => failing.frame(0)).toThrow(/failed to compile/)
+    expect(() => rig.frame(0)).toThrow(/failed to compile/)
     vi.unstubAllEnvs()
   })
 
   test('falls back quietly in production', () => {
     vi.stubEnv('DEV', false)
     const onFallback = vi.fn()
-    const failing = fakeHost({ compiles: false })
-    engine.configureFinishEngine({ host: failing.host })
+    build({}, { compiles: false })
     engine.createSurface(surfaceInput('plain', { onFallback }))
 
-    failing.frame(0)
+    rig.frame(0)
 
     expect(onFallback).toHaveBeenCalledTimes(1)
     vi.unstubAllEnvs()

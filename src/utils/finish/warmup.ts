@@ -1,6 +1,6 @@
 import { finishPasses, type FinishName, type FinishPass } from './finishes'
 import type { FinishRenderer } from './programs'
-import type { FrameHost } from './scheduler'
+import type { FrameHost } from './host'
 
 type WarmStep = readonly [FinishName, FinishPass]
 

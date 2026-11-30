@@ -1,14 +1,11 @@
 import type { FinishContext } from './context'
+import type { FrameHost } from './host'
 import type { PassFrame } from './programs'
 import { isBusy, measure, rank, stepFrame, type SurfaceRecord, type SurfaceTarget } from './surface'
 
-export type FrameHost = {
-  requestFrame: (callback: (now: number) => void) => number
-  cancelFrame: (id: number) => void
-}
-
 export type SchedulerDeps = {
-  host: () => FrameHost
+  host: FrameHost
+  dpr: () => number
   live: () => number
   reduced: () => boolean
   context: () => FinishContext | null
@@ -111,7 +108,7 @@ function tick(state: SchedulerState, now: number) {
   const context = state.deps.context()
   const live = state.deps.live()
   const picked = context ? pickLive(state.awake, live, now) : []
-  const dpr = window.devicePixelRatio
+  const dpr = state.deps.dpr()
   state.frame_id = 0
   state.last = now
 
@@ -122,7 +119,7 @@ function tick(state: SchedulerState, now: number) {
 
   if (state.awake.size === 0) return stop(state)
 
-  state.frame_id = state.deps.host().requestFrame((next) => tick(state, next))
+  state.frame_id = state.deps.host.requestFrame((next) => tick(state, next))
 }
 
 export function createScheduler(deps: SchedulerDeps) {
@@ -135,11 +132,11 @@ export function createScheduler(deps: SchedulerDeps) {
 
       if (state.frame_id !== 0) return
 
-      state.frame_id = deps.host().requestFrame((now) => tick(state, now))
+      state.frame_id = deps.host.requestFrame((now) => tick(state, now))
     },
     sleep: (record: SurfaceRecord) => state.awake.delete(record),
     halt() {
-      if (state.frame_id !== 0) deps.host().cancelFrame(state.frame_id)
+      if (state.frame_id !== 0) deps.host.cancelFrame(state.frame_id)
 
       state.frame_id = 0
       stop(state)

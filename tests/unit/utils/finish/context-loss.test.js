@@ -1,23 +1,23 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { createFinishEngine } from '@/utils/finish'
 import { fakeHost, stubCanvasContexts, stubTokens, surfaceInput } from './fakes'
 
 let engine
 let rig
 let statuses
 
-beforeEach(async () => {
-  vi.resetModules()
+beforeEach(() => {
   vi.useFakeTimers()
   stubCanvasContexts()
   stubTokens()
-  engine = await import('@/utils/finish')
   rig = fakeHost()
-  engine.configureFinishEngine({ host: rig.host, live: 4, resident: 24, reduced_motion: false })
+  engine = createFinishEngine({ host: rig.host, live: 4, resident: 24 })
   statuses = []
-  engine.onEngineStatus((status) => statuses.push(status))
+  engine.onStatus((status) => statuses.push(status))
 })
 
 afterEach(() => {
+  engine.destroy()
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
@@ -39,7 +39,7 @@ describe('context loss', () => {
     const event = glCanvas().fire('webglcontextlost')
 
     expect(event.preventDefault).toHaveBeenCalled()
-    expect(engine.finishEngineStatus()).toBe('lost')
+    expect(engine.status()).toBe('lost')
     expect(statuses).toEqual(['lost'])
   })
 
@@ -60,7 +60,7 @@ describe('context loss', () => {
 
     glCanvas().fire('webglcontextrestored')
 
-    expect(engine.finishEngineStatus()).toBe('ready')
+    expect(engine.status()).toBe('ready')
     expect(rig.pending()).toBe(1)
   })
 
@@ -71,8 +71,8 @@ describe('context loss', () => {
 
     vi.advanceTimersByTime(3000)
 
-    expect(engine.finishEngineStatus()).toBe('disabled')
-    expect(engine.finishEngineAvailable()).toBe(false)
+    expect(engine.status()).toBe('disabled')
+    expect(engine.available()).toBe(false)
     expect(onFallback).toHaveBeenCalledTimes(1)
   })
 

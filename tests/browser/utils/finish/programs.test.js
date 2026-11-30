@@ -1,5 +1,5 @@
 import { describe, test, expect, afterEach } from 'vite-plus/test'
-import { FINISHES, configureFinishEngine, createSurface, finishPasses } from '@/utils/finish'
+import { FINISHES, browserHost, createFinishEngine, finishPasses } from '@/utils/finish'
 import { createRenderer } from '@/utils/finish/programs'
 
 const PROGRAMS = Object.keys(FINISHES).flatMap((finish) =>
@@ -21,15 +21,26 @@ const TOKENS = {
   '--finish-iris-4': 'rgb(120, 255, 255)'
 }
 
+function stillHost(overrides = {}) {
+  const reducedMotion = () => ({ matches: () => true, stop: () => {} })
+
+  return { ...browserHost(), reducedMotion, ...overrides }
+}
+
 function canvasHost(offscreen_ok) {
-  return {
-    requestFrame: (callback) => requestAnimationFrame(callback),
-    cancelFrame: (id) => cancelAnimationFrame(id),
+  return stillHost({
     createCanvas(offscreen) {
       if (offscreen) return offscreen_ok ? new OffscreenCanvas(1, 1) : null
       return document.createElement('canvas')
     }
-  }
+  })
+}
+
+let engine = null
+
+function startEngine(host = stillHost()) {
+  engine = createFinishEngine({ host, live: 4, resident: 24 })
+  return engine
 }
 
 const HOSTS = { 'bitmap transfer': canvasHost(true), '2d copy': canvasHost(false) }
@@ -73,6 +84,8 @@ function nextFrame() {
 }
 
 afterEach(() => {
+  engine?.destroy()
+  engine = null
   document.body.replaceChildren()
 })
 
@@ -91,11 +104,10 @@ describe('createSurface', () => {
   test.each(Object.keys(FINISHES))(
     'draws %s to every canvas at client size × dpr',
     async (finish) => {
-      configureFinishEngine({ reduced_motion: true, resident: 24, live: 4 })
       const input = mountCard(finish)
       const dpr = Math.min(window.devicePixelRatio, 2)
 
-      const surface = createSurface(input)
+      const surface = startEngine().createSurface(input)
       await nextFrame()
       await nextFrame()
 
@@ -109,10 +121,9 @@ describe('createSurface', () => {
   test.each(Object.entries(HOSTS))(
     'blits the base pass in the token colour via %s',
     async (_, host) => {
-      configureFinishEngine({ reduced_motion: true, resident: 24, live: 4, host })
       const input = mountCard('plain')
 
-      const surface = createSurface(input)
+      const surface = startEngine(host).createSurface(input)
       await nextFrame()
       await nextFrame()
 

@@ -103,9 +103,13 @@ export function fakeGlCanvas(options) {
   return canvas
 }
 
-export function fakeHost(options) {
+export function fakeHost(options = {}) {
   const frames = []
   const canvases = []
+  const motion = new Set()
+  const sizes = new Map()
+  const themes = new Set()
+  let reduced = options.reduced ?? false
   const host = {
     requestFrame: vi.fn((callback) => frames.push(callback)),
     cancelFrame: vi.fn(),
@@ -114,6 +118,19 @@ export function fakeHost(options) {
       const canvas = fakeGlCanvas(options)
       canvases.push(canvas)
       return canvas
+    }),
+    dpr: vi.fn(() => options.dpr ?? 1),
+    reducedMotion: vi.fn((onChange) => {
+      motion.add(onChange)
+      return { matches: () => reduced, stop: () => motion.delete(onChange) }
+    }),
+    observeSize: vi.fn((el, onResize) => {
+      sizes.set(el, onResize)
+      return () => sizes.delete(el)
+    }),
+    observeTheme: vi.fn((onChange) => {
+      themes.add(onChange)
+      return () => themes.delete(onChange)
     })
   }
 
@@ -124,7 +141,18 @@ export function fakeHost(options) {
     frame(now) {
       const queued = frames.splice(0)
       queued.forEach((callback) => callback(now))
-    }
+    },
+    flip(next = !reduced) {
+      reduced = next
+      motion.forEach((onChange) => onChange(next))
+    },
+    resizeTo(el, width, height) {
+      sizes.get(el)?.({ width, height })
+    },
+    retheme() {
+      themes.forEach((onChange) => onChange())
+    },
+    watching: () => ({ motion: motion.size, sizes: sizes.size, themes: themes.size })
   }
 }
 
