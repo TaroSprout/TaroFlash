@@ -2,7 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { positionOn } from '@/views/study-session/session-position'
 import { step } from '@/views/study-session/session-machine'
 import { INITIAL } from '@/views/study-session/session-state'
-import { viewOf } from '@/views/study-session/presenter-view'
+import { viewOf } from '@/views/study-session/session-view'
 import { liveSession, studyEntry, studyState } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')

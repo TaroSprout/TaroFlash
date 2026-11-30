@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { step } from '@/views/study-session/session-machine'
-import { viewOf } from '@/views/study-session/presenter-view'
+import { viewOf } from '@/views/study-session/session-view'
 import { NO_ANNOUNCEMENTS, enqueueAwards } from '@/views/study-session/award-announcement'
 import { liveSession, studyEntry, studyState } from '@tests/fixtures/study-session'
 

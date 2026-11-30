@@ -342,7 +342,7 @@ describe('session-controller', () => {
       expect(context.view.payout_tally.value).toEqual({ correct: 2, total: 3, new_count: 1 })
     })
 
-    test('reads the held awards from the presenter view live', () => {
+    test('reads the held awards from the study view live', () => {
       state.value = 'loading'
       makeController()
 
@@ -523,7 +523,7 @@ describe('session-controller', () => {
     expect(context.view.position.value.view).toEqual({ kind: 'stats' })
   })
 
-  test('a selection picked through the presenter reaches the view', () => {
+  test('a selection picked through the study session reaches the view', () => {
     const { context } = makeController()
     openSummaryCategory(context)
 
@@ -560,7 +560,7 @@ describe('session-controller', () => {
     expect(fakeEngine.current.getState().session.record.phase).toBe('studying')
   })
 
-  test('the study context reads the display side from the presenter', () => {
+  test('the study context reads the display side from the study view', () => {
     const { context } = makeController()
 
     intend(context, { kind: 'flip' })

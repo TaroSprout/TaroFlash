@@ -6,7 +6,7 @@ import {
   type CategoryMode,
   type CategoryView
 } from './session-category'
-import { NO_EFFECTS, type SfxEffect, type SliceInput, type Step } from './presenter-effects'
+import { NO_EFFECTS, type SfxEffect, type SliceInput, type Step } from './session-effects'
 import { activeCardOf, lifecycleOf, type SessionState } from './session-progress'
 import type { FaceSide } from './session-record-types'
 import type { SummaryCategory } from './session-summary/aggregate'

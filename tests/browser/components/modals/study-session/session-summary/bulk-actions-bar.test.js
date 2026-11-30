@@ -78,7 +78,7 @@ describe('BulkActionsBar (session-summary/bulk-actions-bar.vue)', () => {
 
   // ── Select all / deselect all ────────────────────────────────────────────
 
-  test('pressing select-all dispatches toggle-select-all to the presenter', async () => {
+  test('pressing select-all dispatches toggle-select-all to the study session', async () => {
     const { wrapper, summary } = mountBar()
     await wrapper.find('[data-testid="session-summary__bulk-actions-select-all"]').trigger('click')
 

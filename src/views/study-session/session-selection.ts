@@ -9,7 +9,7 @@ import {
   type SessionPosition,
   type ViewStep
 } from './session-position'
-import { NO_EFFECTS, type SfxEffect, type Step } from './presenter-effects'
+import { NO_EFFECTS, type SfxEffect, type Step } from './session-effects'
 import type { StudySession } from './session-types'
 
 export type SelectionIntent =

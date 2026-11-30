@@ -3,9 +3,9 @@ import { injectRequired } from '@/composables/inject-required'
 import type { DeckResolution } from '../deck-resolution'
 import type { StudyInput } from '../session-inputs'
 import type { RatingTimes } from './rating-times'
-import type { ActiveCardHandles, PresenterViewRefs } from './use-session-presenter'
+import type { ActiveCardHandles, StudyViewRefs } from './use-study-session'
 
-export type SessionView = PresenterViewRefs & {
+export type SessionView = StudyViewRefs & {
   rating_times: ComputedRef<RatingTimes>
 }
 

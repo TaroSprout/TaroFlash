@@ -1,7 +1,7 @@
 import { categoryViewOf, editCardOf, type SessionPosition } from './session-position'
 import { cardsOf, type StudyCard } from './session-progress'
 import type { FaceSide } from './session-record-types'
-import { NO_EFFECTS } from './presenter-effects'
+import { NO_EFFECTS } from './session-effects'
 import type { SessionRequest, StudySession } from './session-types'
 
 export type EditFaceIntent = { kind: 'edit-face'; side: FaceSide; text: string }

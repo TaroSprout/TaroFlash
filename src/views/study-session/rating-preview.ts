@@ -1,6 +1,6 @@
 import { activeCardOf } from './session-progress'
 import type { SessionFact } from './session-facts'
-import type { SliceInput } from './presenter-effects'
+import type { SliceInput } from './session-effects'
 
 export type PreviewAt = { card_id: number; at: Date }
 

@@ -1,7 +1,7 @@
 import { isAwardEffect } from './session-rewards'
 import { draftQueue, indexDecks } from './deck-index'
 import { answerOf, type PromptEffect } from './session-prompts'
-import type { FlingEffect, SfxEffect } from './presenter-effects'
+import type { FlingEffect, SfxEffect } from './session-effects'
 import type { PromptAnswer, SessionSettlement, StudyEffect } from './session-types'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SessionBootstrap, SessionPorts, StudyPorts } from './session-ports'

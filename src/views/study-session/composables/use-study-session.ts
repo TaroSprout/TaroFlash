@@ -4,12 +4,7 @@ import { emitSfx } from '@/sfx/bus'
 import { useCardMutations } from '@/composables/card'
 import { useCardPrompts } from '@/composables/card-prompts'
 import type { MoveTargetPrompt, SessionPrompts } from '../session-prompts'
-import {
-  presenterFacetOf,
-  ratingPreviewOf,
-  sessionViewOf,
-  type PresenterView
-} from '../presenter-view'
+import { uiFacetOf, ratingPreviewOf, sessionViewOf, type StudyView } from '../session-view'
 import { createStudySession } from '../session-engine'
 import type { SessionPorts, StudyPorts } from '../session-ports'
 import type { StudyInput } from '../session-inputs'
@@ -21,7 +16,7 @@ export type ActiveCardHandle = {
 
 type ViewRefs<T> = { readonly [K in keyof T]: ComputedRef<T[K]> }
 
-export type PresenterViewRefs = ViewRefs<PresenterView>
+export type StudyViewRefs = ViewRefs<StudyView>
 
 export type ActiveCardHandles = {
   registerActiveCard: (handle: ActiveCardHandle) => void
@@ -29,9 +24,9 @@ export type ActiveCardHandles = {
   activeCardEl: () => HTMLElement | undefined
 }
 
-export type UseSessionPresenter = ReturnType<typeof useSessionPresenter>
+export type UseStudySession = ReturnType<typeof useStudySession>
 
-export function useSessionPresenter(deck_ids: number[], ports: SessionPorts) {
+export function useStudySession(deck_ids: number[], ports: SessionPorts) {
   const prompts = useSessionPrompts()
   const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
   const study_ports: StudyPorts = {
@@ -47,13 +42,13 @@ export function useSessionPresenter(deck_ids: number[], ports: SessionPorts) {
   const session = computed(() => state.value.session)
   const preview_at = computed(() => state.value.ui.preview_at)
   const session_facet = computed(() => sessionViewOf(session.value))
-  const presenter_facet = computed(() => presenterFacetOf(state.value))
+  const ui_facet = computed(() => uiFacetOf(state.value))
   const rating_preview = computed(() =>
     ratingPreviewOf({ session: session.value, preview_at: preview_at.value })
   )
-  const view: PresenterViewRefs = {
+  const view: StudyViewRefs = {
     ...refsOf(session_facet),
-    ...refsOf(presenter_facet),
+    ...refsOf(ui_facet),
     rating_preview
   }
 

@@ -1,7 +1,7 @@
 import { categorySelectionOf } from './session-category'
 import { categoryViewOf, type SessionPosition } from './session-position'
 import { activeCardOf, cardsOf, type StudyCard } from './session-progress'
-import { NO_EFFECTS } from './presenter-effects'
+import { NO_EFFECTS } from './session-effects'
 import type { PromptAnswer, SessionRequest, StudySession } from './session-types'
 
 export type CardTarget =

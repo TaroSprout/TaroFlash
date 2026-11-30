@@ -2,7 +2,7 @@ import { vi } from 'vite-plus/test'
 import { onMounted, onScopeDispose } from 'vue'
 import { useSessionPorts } from '@/views/study-session/composables/use-session-ports'
 import { createStudySession } from '@/views/study-session/session-engine'
-import { viewOf } from '@/views/study-session/presenter-view'
+import { viewOf } from '@/views/study-session/session-view'
 import { mountComposable } from '@tests/helpers/mount-composable'
 
 export function mountSession({ deck_ids, presented, rewards, adapt }) {

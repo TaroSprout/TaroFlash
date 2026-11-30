@@ -10,7 +10,7 @@ import { activeCardOf, isEnding, lifecycleOf } from './session-progress'
 import type { FaceSide } from './session-record-types'
 import { isAwardFact } from './session-facts'
 import type { StudySession } from './session-types'
-import { NO_EFFECTS, type SliceInput, type SfxEffect, type Step } from './presenter-effects'
+import { NO_EFFECTS, type SliceInput, type SfxEffect, type Step } from './session-effects'
 
 export type Handoff =
   | { phase: 'idle' }

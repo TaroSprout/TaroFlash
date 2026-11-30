@@ -2,7 +2,7 @@ import { indexDecks } from './deck-index'
 import { activeCardOf, decksOf, isEnding, lifecycleOf, recordOf } from './session-progress'
 import type { FaceSide } from './session-record-types'
 import type { StudySession } from './session-types'
-import { NO_EFFECTS, type SliceInput, type SfxEffect, type Step } from './presenter-effects'
+import { NO_EFFECTS, type SliceInput, type SfxEffect, type Step } from './session-effects'
 
 export type Flip = { card_id: number; side: FaceSide }
 

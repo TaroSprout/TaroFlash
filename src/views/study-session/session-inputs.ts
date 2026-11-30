@@ -20,7 +20,7 @@ import {
   type StageStep
 } from './session-handoff'
 import { flipStep, startStep } from './card-flip'
-import { NO_EFFECTS } from './presenter-effects'
+import { NO_EFFECTS } from './session-effects'
 import { editFaceStep, type EditFaceIntent } from './card-edit'
 import { isSelectionIntent, selectionStep, type SelectionIntent } from './session-selection'
 import { answerRequests, isPromptAnswer, promptStep, type PromptIntent } from './session-prompts'

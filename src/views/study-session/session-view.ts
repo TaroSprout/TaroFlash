@@ -48,7 +48,7 @@ export type SessionFacet = {
   held_awards: StudyAwards | null
 }
 
-export type PresenterFacet = CategorySelection &
+export type UiFacet = CategorySelection &
   SummaryEditor & {
     position: SessionPosition
     can_edit: boolean
@@ -63,22 +63,22 @@ export type PresenterFacet = CategorySelection &
     primed: Grade | null
   }
 
-export type PresenterView = SessionFacet &
-  PresenterFacet & {
+export type StudyView = SessionFacet &
+  UiFacet & {
     rating_preview: RecordLog | undefined
   }
 
 type PreviewSource = { session: StudySession; preview_at: PreviewAt | null }
 
-export function viewOf(state: StudyState): PresenterView {
+export function viewOf(state: StudyState): StudyView {
   const session = sessionViewOf(state.session)
-  const presenter = presenterFacetOf(state)
+  const ui = uiFacetOf(state)
   const rating_preview = ratingPreviewOf({
     session: state.session,
     preview_at: state.ui.preview_at
   })
 
-  return { ...session, ...presenter, rating_preview }
+  return { ...session, ...ui, rating_preview }
 }
 
 export function sessionViewOf(session: StudySession): SessionFacet {
@@ -104,7 +104,7 @@ export function sessionViewOf(session: StudySession): SessionFacet {
   }
 }
 
-export function presenterFacetOf(state: StudyState): PresenterFacet {
+export function uiFacetOf(state: StudyState): UiFacet {
   const { position, handoff } = state.ui
   const handing_off = isHandingOff(handoff)
   const category = categoryViewOf(position)

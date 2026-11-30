@@ -9,7 +9,7 @@ import {
 } from '@/views/study-session/composables/use-study-rewards'
 import { INITIAL } from '@/views/study-session/session-state'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
-import { viewOf } from '@/views/study-session/presenter-view'
+import { viewOf } from '@/views/study-session/session-view'
 import { recordOf } from '@/views/study-session/session-progress'
 import { mountSession } from '@tests/helpers/session-harness'
 import { settleMicrotasks } from '@tests/helpers/settle'

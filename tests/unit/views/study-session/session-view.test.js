@@ -2,7 +2,7 @@ import { describe, test, expect, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { FSRS, Rating, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import { step } from '@/views/study-session/session-machine'
-import { ratingPreviewOf, sessionViewOf, viewOf } from '@/views/study-session/presenter-view'
+import { ratingPreviewOf, sessionViewOf, viewOf } from '@/views/study-session/session-view'
 import { previewGrades } from '@/views/study-session/session-grading'
 import { indexDecks } from '@/views/study-session/deck-index'
 import { createStudySession } from '@/views/study-session/session-engine'
@@ -209,7 +209,7 @@ describe('session reads', () => {
     expect(view.held_awards).toEqual({ pass_clips: [5], close_calls: 0, hot_streak: false })
   })
 
-  test('the presenter view carries the session reads and the rating preview', () => {
+  test('the study view carries the session reads and the rating preview', () => {
     const state = studyState(live(), {}, ACTIVATED)
 
     const view = viewOf(state)

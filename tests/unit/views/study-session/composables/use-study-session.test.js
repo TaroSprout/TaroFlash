@@ -2,7 +2,7 @@ import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { flushPromises } from '@vue/test-utils'
 import { withSetup } from '@tests/helpers/mount-composable'
-import { useSessionPresenter } from '@/views/study-session/composables/use-session-presenter'
+import { useStudySession } from '@/views/study-session/composables/use-study-session'
 
 const { mockEmitSfx, engines, mockConfirmDelete, mockOpenMoveModal, mockMoveCards } = vi.hoisted(
   () => ({
@@ -73,20 +73,20 @@ function fakePorts() {
 
 let unmount
 
-function makePresenter() {
+function makeStudySession() {
   const ports = fakePorts()
   const created = vi.fn()
   engines.created = created
-  const made = withSetup(() => useSessionPresenter([1], ports))
+  const made = withSetup(() => useStudySession([1], ports))
   unmount = made.unmount
 
-  return { presenter: made.result, engine: engines.current, created, ports }
+  return { study: made.result, engine: engines.current, created, ports }
 }
 
 async function studying() {
-  const made = makePresenter()
+  const made = makeStudySession()
   await flushPromises()
-  made.presenter.dispatch({ type: 'intent', intent: { kind: 'start' } })
+  made.study.dispatch({ type: 'intent', intent: { kind: 'start' } })
   mockEmitSfx.mockClear()
 
   return made
@@ -107,7 +107,7 @@ afterEach(() => {
 
 describe('engine', () => {
   test('is created for the deck ids with the session ports', () => {
-    const { created, ports } = makePresenter()
+    const { created, ports } = makeStudySession()
 
     expect(created).toHaveBeenCalledExactlyOnceWith(
       { deck_ids: [1] },
@@ -115,15 +115,15 @@ describe('engine', () => {
     )
   })
 
-  test('opens once the presenter mounts', () => {
-    const { ports } = makePresenter()
+  test('opens once the study session mounts', () => {
+    const { ports } = makeStudySession()
 
     expect(ports.storage.read).toHaveBeenCalledOnce()
     expect(ports.api.fetchBootstrap).toHaveBeenCalledExactlyOnceWith([1])
   })
 
-  test('is disposed with the presenter', () => {
-    const { engine } = makePresenter()
+  test('is disposed with the study session', () => {
+    const { engine } = makeStudySession()
 
     unmount()
     unmount = null
@@ -134,54 +134,54 @@ describe('engine', () => {
 
 describe('active card handle', () => {
   test('a fling effect reaches the registered handle', async () => {
-    const { presenter } = await studying()
+    const { study } = await studying()
     const handle = { fling: vi.fn(), el: vi.fn() }
-    presenter.handles.registerActiveCard(handle)
+    study.handles.registerActiveCard(handle)
 
-    presenter.dispatch({ type: 'intent', intent: { kind: 'grade', grade: Rating.Hard } })
+    study.dispatch({ type: 'intent', intent: { kind: 'grade', grade: Rating.Hard } })
 
     expect(handle.fling).toHaveBeenCalledExactlyOnceWith(Rating.Hard)
   })
 
   test('a fling with no card registered is a no-op', async () => {
-    const { presenter } = await studying()
+    const { study } = await studying()
 
     expect(() =>
-      presenter.dispatch({ type: 'intent', intent: { kind: 'grade', grade: Rating.Good } })
+      study.dispatch({ type: 'intent', intent: { kind: 'grade', grade: Rating.Good } })
     ).not.toThrow()
   })
 
   test("activeCardEl reads the registered handle's el()", () => {
-    const { presenter } = makePresenter()
+    const { study } = makeStudySession()
     const el = document.createElement('div')
 
-    presenter.handles.registerActiveCard({ fling: vi.fn(), el: () => el })
+    study.handles.registerActiveCard({ fling: vi.fn(), el: () => el })
 
-    expect(presenter.handles.activeCardEl()).toBe(el)
+    expect(study.handles.activeCardEl()).toBe(el)
   })
 
   test('unregistering a stale handle leaves the newer one in place', async () => {
-    const { presenter } = await studying()
+    const { study } = await studying()
     const old_handle = { fling: vi.fn(), el: vi.fn() }
     const new_handle = { fling: vi.fn(), el: vi.fn() }
-    presenter.handles.registerActiveCard(old_handle)
-    presenter.handles.registerActiveCard(new_handle)
+    study.handles.registerActiveCard(old_handle)
+    study.handles.registerActiveCard(new_handle)
 
-    presenter.handles.unregisterActiveCard(old_handle)
-    presenter.dispatch({ type: 'intent', intent: { kind: 'grade', grade: Rating.Good } })
+    study.handles.unregisterActiveCard(old_handle)
+    study.dispatch({ type: 'intent', intent: { kind: 'grade', grade: Rating.Good } })
 
     expect(new_handle.fling).toHaveBeenCalledOnce()
     expect(old_handle.fling).not.toHaveBeenCalled()
   })
 
   test('unregistering the current handle clears it', async () => {
-    const { presenter } = await studying()
+    const { study } = await studying()
     const handle = { fling: vi.fn(), el: vi.fn() }
-    presenter.handles.registerActiveCard(handle)
+    study.handles.registerActiveCard(handle)
 
-    presenter.handles.unregisterActiveCard(handle)
+    study.handles.unregisterActiveCard(handle)
 
-    expect(presenter.handles.activeCardEl()).toBeUndefined()
+    expect(study.handles.activeCardEl()).toBeUndefined()
   })
 })
 
@@ -197,18 +197,18 @@ describe('prompts', () => {
 
   test('a delete asks the card confirm prompt with the card count', async () => {
     mockConfirmDelete.mockResolvedValueOnce(false)
-    const { presenter } = await studying()
+    const { study } = await studying()
 
-    presenter.dispatch(DELETE_ACTIVE)
+    study.dispatch(DELETE_ACTIVE)
 
     expect(mockConfirmDelete).toHaveBeenCalledExactlyOnceWith(1)
   })
 
   test('a confirmed delete deletes the card and drops it from the session', async () => {
     mockConfirmDelete.mockResolvedValueOnce(true)
-    const { presenter, engine, ports } = await studying()
+    const { study, engine, ports } = await studying()
 
-    presenter.dispatch(DELETE_ACTIVE)
+    study.dispatch(DELETE_ACTIVE)
     await flushPromises()
 
     expect(ports.api.deleteCards).toHaveBeenCalledExactlyOnceWith([
@@ -219,9 +219,9 @@ describe('prompts', () => {
 
   test('a move opens the move modal with the cards, count, and current deck', async () => {
     mockOpenMoveModal.mockResolvedValueOnce(undefined)
-    const { presenter } = await studying()
+    const { study } = await studying()
 
-    presenter.dispatch(MOVE_ACTIVE)
+    study.dispatch(MOVE_ACTIVE)
 
     expect(mockOpenMoveModal).toHaveBeenCalledExactlyOnceWith(
       [expect.objectContaining({ id: 1, deck_id: 1 })],
@@ -234,8 +234,8 @@ describe('prompts', () => {
   test('the move modal moves the cards out of their source decks', async () => {
     mockOpenMoveModal.mockResolvedValueOnce(undefined)
     mockMoveCards.mockResolvedValueOnce(undefined)
-    const { presenter } = await studying()
-    presenter.dispatch(MOVE_ACTIVE)
+    const { study } = await studying()
+    study.dispatch(MOVE_ACTIVE)
     const move = mockOpenMoveModal.mock.calls[0][3]
 
     await move(9)
@@ -250,8 +250,8 @@ describe('prompts', () => {
   test('a rejected move reaches the move modal', async () => {
     mockOpenMoveModal.mockResolvedValueOnce(undefined)
     mockMoveCards.mockRejectedValueOnce(new Error('boom'))
-    const { presenter } = await studying()
-    presenter.dispatch(MOVE_ACTIVE)
+    const { study } = await studying()
+    study.dispatch(MOVE_ACTIVE)
     const move = mockOpenMoveModal.mock.calls[0][3]
 
     await expect(move(9)).rejects.toThrow('boom')
@@ -259,9 +259,9 @@ describe('prompts', () => {
 
   test('a card moved to another deck leaves the session', async () => {
     mockOpenMoveModal.mockResolvedValueOnce({ deck_id: 9 })
-    const { presenter, engine } = await studying()
+    const { study, engine } = await studying()
 
-    presenter.dispatch(MOVE_ACTIVE)
+    study.dispatch(MOVE_ACTIVE)
     await flushPromises()
 
     expect(queueOf(engine)).toEqual([2])
@@ -269,26 +269,26 @@ describe('prompts', () => {
 })
 
 describe('view refs', () => {
-  test('follow the presenter through a handoff and play its sfx', async () => {
-    const { presenter } = await studying()
+  test('follow the study session through a handoff and play its sfx', async () => {
+    const { study } = await studying()
 
-    presenter.dispatch({ type: 'fling-started', card_id: 1, grade: Rating.Good })
-    presenter.dispatch({ type: 'fling-landed' })
+    study.dispatch({ type: 'fling-started', card_id: 1, grade: Rating.Good })
+    study.dispatch({ type: 'fling-landed' })
 
-    expect(presenter.view.handing_off.value).toBe(true)
-    expect(presenter.view.preview_card.value?.id).toBe(2)
-    expect(presenter.view.preview_side.value).toBe('front')
+    expect(study.view.handing_off.value).toBe(true)
+    expect(study.view.preview_card.value?.id).toBe(2)
+    expect(study.view.preview_side.value).toBe('front')
     expect(mockEmitSfx).toHaveBeenCalledExactlyOnceWith('nav.page-forward')
   })
 
   test('priming a grade reuses the rating preview', async () => {
-    const { presenter } = await studying()
-    const before = presenter.view.rating_preview.value
+    const { study } = await studying()
+    const before = study.view.rating_preview.value
 
-    presenter.dispatch({ type: 'grade-primed', grade: Rating.Easy })
+    study.dispatch({ type: 'grade-primed', grade: Rating.Easy })
 
-    expect(presenter.view.primed.value).toBe(Rating.Easy)
+    expect(study.view.primed.value).toBe(Rating.Easy)
     expect(before).toBeDefined()
-    expect(presenter.view.rating_preview.value).toBe(before)
+    expect(study.view.rating_preview.value).toBe(before)
   })
 })
