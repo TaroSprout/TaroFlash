@@ -68,7 +68,7 @@ export function fakeGl(canvas, { compiles = true } = {}) {
   const known = {
     canvas,
     getShaderParameter: vi.fn(() => compiles),
-    getProgramParameter: vi.fn(() => true),
+    getProgramParameter: vi.fn(() => compiles),
     getShaderInfoLog: vi.fn(() => 'syntax error'),
     getProgramInfoLog: vi.fn(() => ''),
     isContextLost: vi.fn(() => false),
