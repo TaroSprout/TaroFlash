@@ -9,7 +9,8 @@ import {
 } from '@shared/rewards'
 import { useCapabilities } from '@/api/capabilities'
 import { useRewardStore } from '@/stores/rewards'
-import type { AwardEffect, StudyAwards } from '../session-rewards'
+import type { StudyAwards } from '../session-record-types'
+import type { AwardEffect } from '../session-types'
 import type { PayoutEarnings } from '@/components/rewards'
 import type { SessionPorts } from '../session-ports'
 

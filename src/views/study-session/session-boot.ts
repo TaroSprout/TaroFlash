@@ -1,20 +1,18 @@
 import { createEmptyCard } from 'ts-fsrs'
-import { restore, seed, start, type RolledSides, type Transition } from './session-record'
+import { restore, seed, start } from './session-record'
 import { parseSnapshot, restoreInputOf } from './session-snapshot'
-import type { SessionEvent, SessionTransition, StudySession } from './study-session'
+import type { Transition } from './session-record-types'
+import type {
+  BootEffect,
+  QueueSeed,
+  SessionEvent,
+  SessionTransition,
+  StudySession
+} from './session-types'
 
 type LoadingSession = Extract<StudySession, { status: 'loading' }>
 
 type LoadEvent = Extract<SessionEvent, { attempt: number }>
-
-export type QueueSeed = { session_id: string; cards: Card[]; sides: RolledSides }
-
-export type BootEffect =
-  | { kind: 'fetch-bootstrap'; attempt: number; deck_ids: number[] }
-  | { kind: 'fetch-cards'; attempt: number; card_ids: number[]; roll_count: number }
-  | { kind: 'notify-load-failed' }
-  | { kind: 'clear-snapshot' }
-  | { kind: 'exit' }
 
 export type LiveSeed = {
   live: Transition

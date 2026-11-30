@@ -7,21 +7,12 @@ import type {
   ReviewEntry,
   RolledSides,
   SaveStatus,
-  SessionRecord
-} from './session-record'
-import type { StudyAwards } from './session-rewards'
+  SessionRecord,
+  StudyAwards
+} from './session-record-types'
+import type { PersistedSession } from './session-types'
 
 export type PersistedEntry = ReviewEntry
-
-export type PersistedSession = Pick<
-  SessionRecord,
-  'session_id' | 'deck_ids' | 'queue' | 'entries' | 'sides' | 'closed'
-> & {
-  version: typeof SNAPSHOT_VERSION
-  completed: boolean
-  awarded?: StudyAwards
-  answers?: Answer[]
-}
 
 export function snapshotOf(record: SessionRecord): PersistedSession {
   return {

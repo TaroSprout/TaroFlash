@@ -1,33 +1,16 @@
-import {
-  createEmptyCard,
-  Rating,
-  type FSRS,
-  type Grade,
-  type RecordLog,
-  type ReviewLog
-} from 'ts-fsrs'
+import { createEmptyCard, Rating, type FSRS, type Grade, type RecordLog } from 'ts-fsrs'
 import type { CardReviewResult } from '@type/study-session'
 import { activeId, entryOf, isServing } from './session-progress'
 import { earnedAwards, reviewRetrievability } from './session-rewards'
-import {
-  advance,
-  noChange,
-  reserve,
-  settleEnding,
-  type ReviewEntry,
-  type SaveStatus,
-  type SessionEffect,
-  type SessionRecord,
-  type Transition
-} from './session-record'
-
-export type ScheduledGrade = {
-  result: CardReviewResult
-  review: Review
-  prior: Review
-  log: ReviewLog
-  retrievability?: number
-}
+import { advance, noChange, reserve, settleEnding } from './session-record'
+import type {
+  ReviewEntry,
+  SaveStatus,
+  SessionEffect,
+  SessionRecord,
+  Transition
+} from './session-record-types'
+import type { ScheduledGrade } from './session-types'
 
 export function scheduleGrade(
   card: Card,

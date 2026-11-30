@@ -8,7 +8,7 @@ import {
 import type { SessionFact } from './session-facts'
 import type { Grade } from 'ts-fsrs'
 import type { SessionCommand, StudySessionEngine } from './session-engine'
-import type { StudySession } from './study-session'
+import type { StudySession } from './session-types'
 import type { SessionPorts } from './session-ports'
 import { answerOf, type PromptEffect, type SessionPrompts } from './session-prompts'
 import type { SfxRole } from '@/sfx/roles'

@@ -8,9 +8,9 @@ import {
 } from './session-category'
 import { NO_EFFECTS, type SfxEffect, type Step } from './presenter-effects'
 import { activeCardOf, lifecycleOf, type SessionState } from './session-progress'
-import type { FaceSide } from './session-record'
+import type { FaceSide } from './session-record-types'
 import type { SummaryCategory } from './session-summary/aggregate'
-import type { StudySession } from './study-session'
+import type { StudySession } from './session-types'
 
 export type StudyOverlay =
   | { kind: 'settings'; resume_edit?: number }

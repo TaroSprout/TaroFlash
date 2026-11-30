@@ -5,13 +5,8 @@ import { scheduleGrade } from './session-grading'
 import { activeCardOf } from './session-progress'
 import { draftQueue, indexDecks } from './deck-index'
 import { UNOPENED } from './session-boot'
-import {
-  reduce,
-  type SessionEvent,
-  type SessionTransition,
-  type StudyEffect,
-  type StudySession
-} from './study-session'
+import { reduce } from './study-session'
+import type { SessionEvent, SessionTransition, StudyEffect, StudySession } from './session-types'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SessionBootstrap, SessionPorts } from './session-ports'
 

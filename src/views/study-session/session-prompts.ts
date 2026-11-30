@@ -2,7 +2,7 @@ import { categorySelectionOf } from './session-category'
 import { categoryViewOf, type SessionPosition } from './session-position'
 import { activeCardOf, cardsOf, type StudyCard } from './session-progress'
 import { NO_EFFECTS, type CommandEffect } from './presenter-effects'
-import type { StudySession } from './study-session'
+import type { StudySession } from './session-types'
 
 export type CardTarget =
   | { kind: 'active' }

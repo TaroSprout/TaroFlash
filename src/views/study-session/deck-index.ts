@@ -1,6 +1,6 @@
 import { FSRS, generatorParameters, type Steps } from 'ts-fsrs'
 import { DEFAULT_LEECH_THRESHOLD, FSRS_MAX_INTERVAL } from '@/utils/review-pacing/defaults'
-import type { FaceSide, RolledSides } from './session-record'
+import type { FaceSide, RolledSides } from './session-record-types'
 
 export type DeckAppearance = {
   cover_config?: DeckCover

@@ -1,79 +1,17 @@
-import {
-  closeConfirmed,
-  drop,
-  holdExpired,
-  start,
-  stop,
-  type SaveStatus,
-  type SessionEffect,
-  type SessionRecord,
-  type SessionStep,
-  type Transition
-} from './session-record'
-import { grade, saveConfirmed, saveFailed, type ScheduledGrade } from './session-grading'
+import { closeConfirmed, drop, holdExpired, start, stop } from './session-record'
+import { grade, saveConfirmed, saveFailed } from './session-grading'
 import { recordOf, reviewedCount } from './session-progress'
-import type { AwardEffect } from './session-rewards'
-import { isAwardFact, type SessionFact } from './session-facts'
-import { snapshotOf, type PersistedSession } from './session-snapshot'
-import {
-  load,
-  open,
-  release,
-  retry,
-  type BootEffect,
-  type LiveSeed,
-  type QueueSeed
-} from './session-boot'
-
-type Boot = {
-  deck_ids: number[]
-  attempt: number
-  decks: readonly SessionDeck[]
-  pending_restore?: PersistedSession
-}
-
-export type StudySession =
-  | ({ status: 'loading' } & Boot)
-  | ({ status: 'load-failed' } & Boot)
-  | {
-      status: 'live'
-      record: SessionRecord
-      cards: ReadonlyMap<number, Card>
-      decks: readonly SessionDeck[]
-      saving: boolean
-    }
-  | { status: 'released' }
-
-export type SessionEvent =
-  | { type: 'opened'; deck_ids: number[]; stored: unknown }
-  | {
-      type: 'bootstrap-loaded'
-      attempt: number
-      decks: SessionDeck[]
-      draft: QueueSeed
-      at: Date
-    }
-  | { type: 'restore-loaded'; attempt: number; cards: Card[]; rolls: number[]; at: Date }
-  | { type: 'load-failed'; attempt: number }
-  | { type: 'retried' }
-  | { type: 'started' }
-  | { type: 'graded'; scheduled: ScheduledGrade }
-  | { type: 'stopped' }
-  | { type: 'left' }
-  | {
-      type: 'save-settled'
-      card_id: number
-      outcome: Exclude<SaveStatus, 'pending'>
-      roll: number
-    }
-  | { type: 'hold-expired' }
-  | { type: 'close-confirmed' }
-  | { type: 'exited' }
-  | { type: 'card-save-requested'; card_id: number; values: Partial<Card> }
-  | { type: 'card-save-settled'; card_id: number; values: Partial<Card>; ok: boolean }
-  | { type: 'delete-requested'; card_ids: number[] }
-  | { type: 'delete-settled'; card_ids: number[]; ok: boolean }
-  | { type: 'card-removed'; card_id: number }
+import { isAwardFact } from './session-facts'
+import { snapshotOf } from './session-snapshot'
+import { load, open, release, retry, type LiveSeed } from './session-boot'
+import type { SessionEffect, SessionRecord, SessionStep, Transition } from './session-record-types'
+import type {
+  AwardEffect,
+  SessionEvent,
+  SessionTransition,
+  StudyEffect,
+  StudySession
+} from './session-types'
 
 type SaveSettled = Extract<SessionEvent, { type: 'save-settled' }>
 
@@ -82,29 +20,6 @@ type CardSaveSettled = Extract<SessionEvent, { type: 'card-save-settled' }>
 type DeleteSettled = Extract<SessionEvent, { type: 'delete-settled' }>
 
 type LiveSession = Extract<StudySession, { status: 'live' }>
-
-type CardWriteEffect =
-  | { kind: 'save-card'; card: Card; values: Partial<Card> }
-  | { kind: 'delete-cards'; cards: Card[] }
-
-type ResolvedEffect =
-  | { kind: 'hold'; ms: number }
-  | { kind: 'flush'; deck_ids: number[] }
-  | { kind: 'close'; session_id: string }
-  | AwardEffect
-
-export type StudyEffect =
-  | Exclude<SessionEffect, { kind: ResolvedEffect['kind'] }>
-  | ResolvedEffect
-  | { kind: 'persist'; snapshot: PersistedSession }
-  | CardWriteEffect
-  | BootEffect
-
-export type SessionTransition = {
-  state: StudySession
-  effects: StudyEffect[]
-  facts: SessionFact[]
-}
 
 export const SUMMARY_HOLD_MS = 1000
 

@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-30T21:00:00Z
+lastUpdated: 2026-11-30T21:30:00Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
@@ -13,7 +13,7 @@ paths:
 
 ## Lifecycle
 
-- Treat `StudySession` in `study-session.ts` as the single source for the session lifecycle — its
+- Treat `StudySession` in `session-types.ts` as the single source for the session lifecycle — its
   `status` outside a live session, `record.phase` inside one — read through the
   `session-progress.ts` projections (`lifecycleOf`, `isEnding`).
 - Write `status` and `record.phase` only through `reduce`.
@@ -36,6 +36,9 @@ paths:
 
 ## Engine
 
+- **Declare a type the engine modules share in a types-only leaf** — the record and its effects in
+  `session-record-types.ts`, the session, its events and effects in `session-types.ts` — never in a
+  runtime module a sibling imports back; the leaves import no runtime module.
 - **Send UI input to the session only as a `PresentInput` through the presenter's `dispatch`**; a
   `SessionCommand` reaches the engine only as a presenter `command` effect — never an event, a
   record step, or a write to its state.

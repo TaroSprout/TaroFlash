@@ -7,9 +7,9 @@ import {
 } from './award-announcement'
 import { startingSideOf } from './card-flip'
 import { activeCardOf, isEnding, lifecycleOf } from './session-progress'
-import type { FaceSide } from './session-record'
+import type { FaceSide } from './session-record-types'
 import { isAwardFact } from './session-facts'
-import type { StudySession } from './study-session'
+import type { StudySession } from './session-types'
 import {
   NO_EFFECTS,
   type CommandEffect,

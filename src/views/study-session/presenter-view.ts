@@ -28,9 +28,10 @@ import {
 } from './session-progress'
 import type { Handoff } from './session-handoff'
 import type { PresentState } from './session-presenter'
-import { heldAwardsOf, type StudyAwards } from './session-rewards'
+import { heldAwardsOf } from './session-rewards'
+import type { StudyAwards } from './session-record-types'
 import { aggregateSession, type SummaryCategory } from './session-summary/aggregate'
-import type { StudySession } from './study-session'
+import type { StudySession } from './session-types'
 
 export type SessionFacet = {
   cards: StudyCard[]

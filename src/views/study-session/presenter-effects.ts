@@ -1,7 +1,7 @@
 import type { Grade } from 'ts-fsrs'
 import type { SessionCommand } from './session-engine'
 import type { SessionFact } from './session-facts'
-import type { StudySession } from './study-session'
+import type { StudySession } from './session-types'
 import type { SfxRole } from '@/sfx/roles'
 
 export type CommandEffect = { kind: 'command'; command: SessionCommand }

@@ -1,8 +1,8 @@
 import { indexDecks } from './deck-index'
 import { cardsOf, decksOf, recordOf, resultsOf, type StudyCard } from './session-progress'
-import type { FaceSide } from './session-record'
+import type { FaceSide } from './session-record-types'
 import { cardsInCategory, type SummaryCategory } from './session-summary/aggregate'
-import type { StudySession } from './study-session'
+import type { StudySession } from './session-types'
 
 export type CategoryMode =
   | { kind: 'browsing' }

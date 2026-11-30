@@ -1,7 +1,7 @@
 import { indexDecks } from './deck-index'
 import { activeCardOf, decksOf, isEnding, lifecycleOf, recordOf } from './session-progress'
-import type { FaceSide } from './session-record'
-import type { StudySession } from './study-session'
+import type { FaceSide } from './session-record-types'
+import type { StudySession } from './session-types'
 import {
   NO_EFFECTS,
   type CommandEffect,

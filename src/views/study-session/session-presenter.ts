@@ -47,7 +47,7 @@ import {
 import { activeCardOf } from './session-progress'
 import type { SessionFact } from './session-facts'
 import type { SessionCommand } from './session-engine'
-import type { StudySession } from './study-session'
+import type { StudySession } from './session-types'
 
 export type PresentState = {
   session: StudySession

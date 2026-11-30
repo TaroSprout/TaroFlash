@@ -11,7 +11,7 @@ import { useCoverCarousel } from '@/views/study-session/composables/cover-carous
 import { useCardPreview } from '@/views/study-session/composables/card-preview'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 import { useInjectedSessionPrefs } from '@/views/study-session/composables/session-prefs'
-import type { FaceSide } from '@/views/study-session/session-record'
+import type { FaceSide } from '@/views/study-session/session-record-types'
 
 const { view, dispatch, handles, decks: resolution } = useStudySessionContext()
 const { show_all_ratings, show_card_preview } = useInjectedSessionPrefs()

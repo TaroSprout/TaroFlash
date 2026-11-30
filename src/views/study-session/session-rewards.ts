@@ -1,24 +1,17 @@
 import { State, TypeConvert, type FSRS } from 'ts-fsrs'
 import { hotStreakTarget, passClipThresholds } from '@/utils/study-rewards/targets'
 import { passesOf } from './session-progress'
-import type { ReviewEntry, SessionRecord } from './session-record'
 import type { AwardFact } from './session-facts'
+import type { ReviewEntry, SessionRecord, StudyAwards } from './session-record-types'
+import type { AwardEffect } from './session-types'
 
 export const CLOSE_CALL_RETRIEVABILITY = 0.7
 export const MAX_CLOSE_CALLS = 2
-
-export type StudyAwards = {
-  pass_clips: number[]
-  close_calls: number
-  hot_streak: boolean
-}
 
 export type EarnedAwards = {
   awarded: StudyAwards
   facts: AwardFact[]
 }
-
-export type AwardEffect = AwardFact & { session_id: string }
 
 const NO_AWARDS: StudyAwards = { pass_clips: [], close_calls: 0, hot_streak: false }
 

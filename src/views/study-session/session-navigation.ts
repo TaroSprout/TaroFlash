@@ -13,7 +13,7 @@ import {
 } from './session-position'
 import { activeCardOf } from './session-progress'
 import type { SummaryCategory } from './session-summary/aggregate'
-import type { StudySession } from './study-session'
+import type { StudySession } from './session-types'
 
 export type NavIntent =
   | { kind: 'open-settings' }

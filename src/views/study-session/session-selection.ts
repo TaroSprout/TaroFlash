@@ -10,7 +10,7 @@ import {
   type ViewStep
 } from './session-position'
 import { NO_EFFECTS, type SfxEffect, type Step } from './presenter-effects'
-import type { StudySession } from './study-session'
+import type { StudySession } from './session-types'
 
 export type SelectionIntent =
   | { kind: 'select-card'; card_id: number }
