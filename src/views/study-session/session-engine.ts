@@ -27,7 +27,6 @@ export type StudySessionEngine = {
   getState: () => StudySession
   subscribe: (listener: SessionListener) => () => void
   dispatch: (command: SessionCommand) => void
-  rewarding: () => boolean
   dispose: () => void
 }
 
@@ -93,12 +92,8 @@ export function createStudySession(
     runner.run(next.effects)
   }
 
-  function rewarding() {
-    return ports.rewards.enabled()
-  }
-
   function gateRewards(next: SessionTransition): SessionTransition {
-    if (rewarding()) return next
+    if (ports.rewards.enabled()) return next
 
     const facts = next.facts.filter((fact) => !isAwardFact(fact))
     const effects = next.effects.filter((effect) => !isAwardEffect(effect))
@@ -112,7 +107,7 @@ export function createStudySession(
     runner.dispose()
   }
 
-  return { getState, subscribe, dispatch, rewarding, dispose }
+  return { getState, subscribe, dispatch, dispose }
 }
 
 function gradedEvent(

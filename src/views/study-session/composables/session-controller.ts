@@ -34,7 +34,10 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const presenter = useSessionPresenter(deck_ids, ports)
   const { view } = presenter
 
-  const session_earnings = useSessionEarnings(() => view.held_awards.value, presenter.rewarding)
+  const session_earnings = useSessionEarnings(
+    () => view.held_awards.value,
+    () => rewards.enabled()
+  )
 
   const decks = buildDeckResolution(() => view.decks.value)
 

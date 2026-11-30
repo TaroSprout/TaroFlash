@@ -83,7 +83,6 @@ vi.mock('@/views/study-session/session-engine', () => ({
         return () => engineListeners.delete(listener)
       },
       dispatch: mockDispatch,
-      rewarding: () => capturedPortsDeps.current.rewards.enabled(),
       dispose: vi.fn()
     }
   }
@@ -336,7 +335,7 @@ describe('session-controller', () => {
       expect(capturedPortsDeps.current.rewards.enabled).toBe(studyRewards.enabled)
     })
 
-    test("gates the earnings on the engine's reward decision", () => {
+    test("gates the earnings on the rewards port's switch", () => {
       makeController()
       studyRewards.enabled.mockReturnValueOnce(false)
 

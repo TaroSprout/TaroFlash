@@ -27,11 +27,10 @@ export type SessionPresenter = {
   getState: () => PresentState
   subscribe: (listener: PresenterListener) => () => void
   dispatch: (input: PresentInput) => void
-  rewarding: () => boolean
   dispose: () => void
 }
 
-type SessionSource = Pick<StudySessionEngine, 'getState' | 'subscribe' | 'rewarding'>
+type SessionSource = Pick<StudySessionEngine, 'getState' | 'subscribe'>
 
 export function createSessionPresenter(
   engine: SessionSource,
@@ -99,5 +98,5 @@ export function createSessionPresenter(
     listeners.clear()
   }
 
-  return { getState, subscribe, dispatch, rewarding: engine.rewarding, dispose }
+  return { getState, subscribe, dispatch, dispose }
 }
