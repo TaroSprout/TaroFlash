@@ -41,7 +41,7 @@ function changed(state, session) {
 
 describe('positionOn', () => {
   test('entering the summary opens the payout and drops any study overlay', () => {
-    expect(positionOn(study('studying', EDIT_1), SUMMARY)).toEqual(summary(PAYOUT))
+    expect(positionOn(study('studying', EDIT_1), { session: SUMMARY })).toEqual(summary(PAYOUT))
   })
 
   test.each([
@@ -50,33 +50,33 @@ describe('positionOn', () => {
     ['studying settings', study('studying', SETTINGS)],
     ['bare studying', study('studying')]
   ])('the first summary arrival opens the payout from %s', (_name, at) => {
-    expect(positionOn(at, SUMMARY)).toEqual(summary(PAYOUT))
+    expect(positionOn(at, { session: SUMMARY })).toEqual(summary(PAYOUT))
   })
 
   test('a change inside the summary keeps its view', () => {
     const at = summary(STATS)
 
-    expect(positionOn(at, SUMMARY)).toBe(at)
+    expect(positionOn(at, { session: SUMMARY })).toBe(at)
   })
 
   test('an emptied category falls back to the stats', () => {
     const emptied = live('summary', { queue: [2], entries: SUMMARY.record.entries })
 
-    expect(positionOn(category('new'), emptied)).toEqual(summary(STATS))
+    expect(positionOn(category('new'), { session: emptied })).toEqual(summary(STATS))
   })
 
   test('a category that still lists cards stays open', () => {
     const at = category('new')
     const trimmed = live('summary', { queue: [1], entries: SUMMARY.record.entries })
 
-    expect(positionOn(at, trimmed)).toBe(at)
+    expect(positionOn(at, { session: trimmed })).toBe(at)
   })
 
   test('a card that leaves the session drops out of the selection', () => {
     const at = category('correct', { kind: 'selecting', selected: [1, 2] })
     const trimmed = live('summary', { queue: [1], entries: SUMMARY.record.entries })
 
-    expect(positionOn(at, trimmed)).toEqual(
+    expect(positionOn(at, { session: trimmed })).toEqual(
       category('correct', { kind: 'selecting', selected: [1] })
     )
   })
@@ -84,31 +84,37 @@ describe('positionOn', () => {
   test('a selection whose cards all stay is kept as is', () => {
     const at = category('correct', { kind: 'selecting', selected: [1, 2] })
 
-    expect(positionOn(at, SUMMARY)).toBe(at)
+    expect(positionOn(at, { session: SUMMARY })).toBe(at)
   })
 
   test('the editor stays open while its card is active', () => {
-    expect(positionOn(study('studying', EDIT_1), STUDYING_1)).toEqual(study('studying', EDIT_1))
+    expect(positionOn(study('studying', EDIT_1), { session: STUDYING_1 })).toEqual(
+      study('studying', EDIT_1)
+    )
   })
 
   test('the editor closes once its card stops being the active one', () => {
-    expect(positionOn(study('studying', EDIT_1), STUDYING_2)).toEqual(study('studying'))
+    expect(positionOn(study('studying', EDIT_1), { session: STUDYING_2 })).toEqual(
+      study('studying')
+    )
   })
 
   test('settings over the editor drops its resume edit when the active card changes', () => {
     const at = study('studying', { kind: 'settings', resume_edit: 1 })
 
-    expect(positionOn(at, STUDYING_2)).toEqual(study('studying', SETTINGS))
+    expect(positionOn(at, { session: STUDYING_2 })).toEqual(study('studying', SETTINGS))
   })
 
   test('settings over the editor keeps its resume edit while the card is active', () => {
     const at = study('studying', { kind: 'settings', resume_edit: 1 })
 
-    expect(positionOn(at, STUDYING_1)).toEqual(at)
+    expect(positionOn(at, { session: STUDYING_1 })).toEqual(at)
   })
 
   test('starting keeps settings open over the study stage', () => {
-    expect(positionOn(study('cover', SETTINGS), STUDYING_1)).toEqual(study('studying', SETTINGS))
+    expect(positionOn(study('cover', SETTINGS), { session: STUDYING_1 })).toEqual(
+      study('studying', SETTINGS)
+    )
   })
 
   test.each([
@@ -117,14 +123,14 @@ describe('positionOn', () => {
   ])('%s keeps settings but drops a resume edit', (stage, session) => {
     const at = study('studying', { kind: 'settings', resume_edit: 1 })
 
-    expect(positionOn(at, session)).toEqual(study(stage, SETTINGS))
+    expect(positionOn(at, { session })).toEqual(study(stage, SETTINGS))
   })
 
   test.each([
     ['loading', LOADING],
     ['cover', COVER]
   ])('%s drops an edit overlay', (stage, session) => {
-    expect(positionOn(study('studying', EDIT_1), session)).toEqual(study(stage))
+    expect(positionOn(study('studying', EDIT_1), { session })).toEqual(study(stage))
   })
 })
 

@@ -32,7 +32,7 @@ import {
   commandOf,
   type CommandEffect,
   type FlingEffect,
-  type SessionArrival,
+  type SliceInput,
   type SfxEffect,
   type Step
 } from './presenter-effects'
@@ -71,7 +71,7 @@ export type SessionIntent =
   | PromptIntent
 
 export type PresentInput =
-  | ({ type: 'session-changed' } & SessionArrival)
+  | ({ type: 'session-changed' } & Pick<SliceInput, 'session' | 'facts' | 'at'>)
   | { type: 'intent'; intent: SessionIntent }
   | { type: 'fling-started'; card_id: number; grade: Grade }
   | { type: 'fling-landed' }
@@ -84,6 +84,8 @@ export type PresentEffect = CommandEffect | FlingEffect | SfxEffect | PromptEffe
 
 export type Presented = Step<PresentState, PresentEffect>
 
+type SessionChanged = Extract<PresentInput, { type: 'session-changed' }>
+
 type StageInput = Extract<
   PresentInput,
   { type: 'fling-started' | 'announcement-settled' | 'flip-in-done' }
@@ -92,8 +94,9 @@ type StageInput = Extract<
 const NO_FACTS: readonly SessionFact[] = []
 
 export function presentFrom(session: StudySession, at: Date): PresentState {
-  const position = positionOn(START_POSITION, session)
-  const preview_at = previewOn(null, { session, facts: NO_FACTS, at })
+  const input: SliceInput = { session, facts: NO_FACTS, at }
+  const position = positionOn(START_POSITION, input)
+  const preview_at = previewOn(null, input)
 
   return {
     session,
@@ -121,13 +124,14 @@ export function present(state: PresentState, input: PresentInput): Presented {
   return merged(state, step.state, step.effects)
 }
 
-function sessionChanged(state: PresentState, arrival: SessionArrival): Presented {
-  const position = positionOn(state.position, arrival.session)
+function sessionChanged(state: PresentState, changed: SessionChanged): Presented {
+  const { session, facts, at } = changed
+  const input: SliceInput = { event: changed, before: state.session, session, facts, at }
+  const position = positionOn(state.position, input)
   const current = stageOf(state)
-  const stage = stageOn(current, arrival)
-  const flip = flipOn(state.flip, arrival)
-  const preview_at = previewOn(state.preview_at, arrival)
-  const { session } = arrival
+  const stage = stageOn(current, input)
+  const flip = flipOn(state.flip, input)
+  const preview_at = previewOn(state.preview_at, input)
 
   return {
     state: { ...state, session, position, ...stage.state, flip, preview_at },

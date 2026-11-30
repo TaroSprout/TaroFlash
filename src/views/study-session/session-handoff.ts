@@ -14,7 +14,7 @@ import {
   NO_EFFECTS,
   commandOf,
   type CommandEffect,
-  type SessionArrival,
+  type SliceInput,
   type SfxEffect,
   type Step
 } from './presenter-effects'
@@ -66,16 +66,18 @@ export function flingLanded(stage: Stage, session: StudySession): StageStep {
   return withHandoff(stage, AWAITING_GRADE, [grade])
 }
 
-export function stageOn(stage: Stage, arrival: SessionArrival): StageStep {
-  const announcements = announcementsOn(stage.announcements, arrival)
+type StageInput = Pick<SliceInput, 'session' | 'facts'>
+
+export function stageOn(stage: Stage, input: StageInput): StageStep {
+  const announcements = announcementsOn(stage.announcements, input)
   const arrived = { ...stage, announcements }
   const { handoff } = stage
 
   if (handoff.phase === 'idle') return unchanged(arrived)
-  if (!isStudying(arrival.session)) return withHandoff(arrived, IDLE, NO_EFFECTS)
+  if (!isStudying(input.session)) return withHandoff(arrived, IDLE, NO_EFFECTS)
   if (handoff.phase === 'flinging') return unchanged(arrived)
-  if (handoff.phase === 'awaiting-grade') return gradeArrived(arrived, arrival)
-  if (!isStillIncoming(arrival.session, handoff)) return withHandoff(arrived, IDLE, NO_EFFECTS)
+  if (handoff.phase === 'awaiting-grade') return gradeArrived(arrived, input)
+  if (!isStillIncoming(input.session, handoff)) return withHandoff(arrived, IDLE, NO_EFFECTS)
 
   return unchanged(arrived)
 }
@@ -108,7 +110,7 @@ export function gradeInFlight(handoff: Handoff, session: StudySession): readonly
   return [gradeCommand(handoff.grade)]
 }
 
-function gradeArrived(stage: Stage, { session, facts }: SessionArrival): StageStep {
+function gradeArrived(stage: Stage, { session, facts }: StageInput): StageStep {
   const incoming_id = activeCardOf(session)?.id
   const served = facts.some((fact) => fact.kind === 'card-served' && fact.card_id === incoming_id)
 
@@ -131,7 +133,7 @@ function revealIncoming(stage: Stage, session: StudySession, incoming_id: number
 
 function announcementsOn(
   announcements: AnnouncementQueue,
-  { session, facts }: SessionArrival
+  { session, facts }: StageInput
 ): AnnouncementQueue {
   if (!isStudying(session)) return NO_ANNOUNCEMENTS
 

@@ -1,14 +1,14 @@
 import { activeCardOf } from './session-progress'
 import type { SessionFact } from './session-facts'
-import type { SessionArrival } from './presenter-effects'
+import type { SliceInput } from './presenter-effects'
 
 export type PreviewAt = { card_id: number; at: Date }
 
-type PreviewArrival = Pick<SessionArrival, 'session' | 'facts' | 'at'>
+type PreviewInput = Pick<SliceInput, 'session' | 'facts' | 'at'>
 
 export function previewOn(
   preview_at: PreviewAt | null,
-  { session, facts, at }: PreviewArrival
+  { session, facts, at }: PreviewInput
 ): PreviewAt | null {
   const active = activeCardOf(session)
 

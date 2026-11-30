@@ -6,7 +6,7 @@ import {
   type CategoryMode,
   type CategoryView
 } from './session-category'
-import { NO_EFFECTS, type SfxEffect, type Step } from './presenter-effects'
+import { NO_EFFECTS, type SfxEffect, type SliceInput, type Step } from './presenter-effects'
 import { activeCardOf, lifecycleOf, type SessionState } from './session-progress'
 import type { FaceSide } from './session-record-types'
 import type { SummaryCategory } from './session-summary/aggregate'
@@ -42,7 +42,10 @@ const SETTINGS = { kind: 'settings' } as const
 
 export const START_POSITION: SessionPosition = { phase: 'study', stage: 'loading', overlay: null }
 
-export function positionOn(position: SessionPosition, session: StudySession): SessionPosition {
+export function positionOn(
+  position: SessionPosition,
+  { session }: Pick<SliceInput, 'session'>
+): SessionPosition {
   const state = lifecycleOf(session)
 
   if (state === 'summary') return summaryOn(position, session)

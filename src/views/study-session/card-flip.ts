@@ -6,7 +6,7 @@ import {
   NO_EFFECTS,
   commandOf,
   type CommandEffect,
-  type SessionArrival,
+  type SliceInput,
   type SfxEffect,
   type Step
 } from './presenter-effects'
@@ -44,7 +44,7 @@ export function displaySideOf(session: StudySession, flip: Flip | null): CardSid
   return faceSideOf(session, flip)
 }
 
-export function flipOn(flip: Flip | null, { facts }: Pick<SessionArrival, 'facts'>): Flip | null {
+export function flipOn(flip: Flip | null, { facts }: Pick<SliceInput, 'facts'>): Flip | null {
   if (!flip || !facts.some((fact) => fact.kind === 'card-served')) return flip
 
   return null
