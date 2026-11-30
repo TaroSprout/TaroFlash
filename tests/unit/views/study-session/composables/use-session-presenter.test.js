@@ -39,12 +39,14 @@ function fakeEngine() {
 
       return () => listeners.delete(listener)
     },
-    emit(next) {
+    emit(next, facts = []) {
       state = next
-      for (const listener of listeners) listener(next, [])
+      for (const listener of listeners) listener(next, facts)
     },
     dispatch: vi.fn((command) => {
-      if (command.type === 'grade') engine.emit(liveSession({ entries: [studyEntry(1)] }))
+      if (command.type !== 'grade') return
+
+      engine.emit(liveSession({ entries: [studyEntry(1)] }), [{ kind: 'card-served', card_id: 2 }])
     }),
     dispose: vi.fn()
   }

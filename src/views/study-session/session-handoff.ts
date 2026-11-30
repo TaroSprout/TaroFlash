@@ -6,7 +6,7 @@ import {
   type AnnouncementQueue
 } from './award-announcement'
 import { startingSideOf } from './card-flip'
-import { activeCardOf, isEnding, lifecycleOf, nextId, recordOf } from './session-progress'
+import { activeCardOf, isEnding, lifecycleOf } from './session-progress'
 import type { FaceSide } from './session-record'
 import { isAwardFact, type SessionFact } from './session-facts'
 import type { StudySession } from './study-session'
@@ -15,7 +15,7 @@ import type { PresentEffect, PresentState, Presented } from './session-presenter
 export type Handoff =
   | { phase: 'idle' }
   | { phase: 'flinging'; card_id: number; grade: Grade }
-  | { phase: 'handing-off'; incoming_id: number }
+  | { phase: 'awaiting-grade' }
   | { phase: 'announcing'; incoming_id: number }
   | { phase: 'flipping-in'; incoming_id: number; side: FaceSide }
 
@@ -29,6 +29,8 @@ export type SessionArrival = {
 type Incoming = Extract<Handoff, { incoming_id: number }>
 
 export const IDLE: Handoff = { phase: 'idle' }
+
+const AWAITING_GRADE: Handoff = { phase: 'awaiting-grade' }
 
 const NO_EFFECTS: readonly PresentEffect[] = []
 
@@ -55,14 +57,12 @@ export function flingLanded(state: PresentState): Presented {
   if (handoff.phase !== 'flinging') return unchanged(state)
   if (!isGradable(session, handoff.card_id)) return withHandoff(state, IDLE, NO_EFFECTS)
 
-  const incoming_id = nextIdOf(session)
-  const next: Handoff = incoming_id === null ? IDLE : { phase: 'handing-off', incoming_id }
   const grade: PresentEffect = {
     kind: 'command',
     command: { type: 'grade', rating: handoff.grade }
   }
 
-  return withHandoff({ ...state, flip: null }, next, [grade])
+  return withHandoff({ ...state, flip: null }, AWAITING_GRADE, [grade])
 }
 
 export function handoffOn(state: PresentState, arrival: SessionArrival): Presented {
@@ -73,10 +73,10 @@ export function handoffOn(state: PresentState, arrival: SessionArrival): Present
   if (handoff.phase === 'idle') return unchanged(arrived)
   if (!isStudying(arrival.session)) return withHandoff(arrived, IDLE, NO_EFFECTS)
   if (handoff.phase === 'flinging') return unchanged(arrived)
+  if (handoff.phase === 'awaiting-grade') return gradeArrived(arrived, arrival)
   if (!isStillIncoming(arrival.session, handoff)) return withHandoff(arrived, IDLE, NO_EFFECTS)
-  if (handoff.phase !== 'handing-off') return unchanged(arrived)
 
-  return revealIncoming(arrived, handoff.incoming_id)
+  return unchanged(arrived)
 }
 
 export function announcementSettled(state: PresentState): Presented {
@@ -85,7 +85,6 @@ export function announcementSettled(state: PresentState): Presented {
   const { handoff } = state
 
   if (handoff.phase !== 'announcing') return unchanged(settled)
-  if (!isStillIncoming(state.session, handoff)) return withHandoff(settled, IDLE, NO_EFFECTS)
 
   return revealIncoming(settled, handoff.incoming_id)
 }
@@ -108,6 +107,15 @@ export function gradeInFlight(state: PresentState): readonly PresentEffect[] {
   if (handoff.phase !== 'flinging' || !isGradable(state.session, handoff.card_id)) return NO_EFFECTS
 
   return [{ kind: 'command', command: { type: 'grade', rating: handoff.grade } }]
+}
+
+function gradeArrived(state: PresentState, { session, facts }: SessionArrival): Presented {
+  const incoming_id = activeCardOf(session)?.id
+  const served = facts.some((fact) => fact.kind === 'card-served' && fact.card_id === incoming_id)
+
+  if (incoming_id === undefined || !served) return withHandoff(state, IDLE, NO_EFFECTS)
+
+  return revealIncoming(state, incoming_id)
 }
 
 function revealIncoming(state: PresentState, incoming_id: number): Presented {
@@ -140,12 +148,6 @@ function isStudying(session: StudySession): boolean {
 
 function isStillIncoming(session: StudySession, handoff: Incoming): boolean {
   return activeCardOf(session)?.id === handoff.incoming_id
-}
-
-function nextIdOf(session: StudySession): number | null {
-  const record = recordOf(session)
-
-  return record ? nextId(record) : null
 }
 
 function withHandoff(

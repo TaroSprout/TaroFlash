@@ -180,7 +180,7 @@ describe('createSessionPresenter', () => {
     const ports = portsWith({
       session: (command) => {
         order.push(['command', command.type, presenter.getState().handoff.phase])
-        engine.emit(twoCards([1]), [])
+        engine.emit(twoCards([1]), [{ kind: 'card-served', card_id: 2 }])
         order.push(['returned', presenter.getState().handoff.phase])
       },
       sfx: (id) => order.push(['sfx', id, presenter.getState().handoff.phase])
@@ -193,8 +193,8 @@ describe('createSessionPresenter', () => {
 
     expect(order).toEqual([
       ['heard', 'flinging'],
-      ['heard', 'handing-off'],
-      ['command', 'grade', 'handing-off'],
+      ['heard', 'awaiting-grade'],
+      ['command', 'grade', 'awaiting-grade'],
       ['heard', 'flipping-in'],
       ['sfx', 'nav.page-forward', 'flipping-in'],
       ['returned', 'flipping-in']
