@@ -58,6 +58,7 @@ const is_dragging = ref(false)
  * unmounts on advance.
  */
 const is_animating = ref(false)
+let fling_answered = false
 
 const { register } = useGestures()
 const shortcuts = useShortcuts('study-card')
@@ -104,7 +105,15 @@ function rate(grade: Grade) {
 
   if (!el) return
 
-  flingCard(el, grade === Rating.Again ? -1 : 1, grade)
+  fling_answered = true
+  flingCard(el, grade)
+}
+
+function requestGrade(el: HTMLElement, grade: Grade) {
+  fling_answered = false
+  dispatch({ type: 'intent', intent: { kind: 'grade', grade } })
+
+  if (!fling_answered) snapBack(el)
 }
 
 /**
@@ -119,12 +128,8 @@ function triggerCardFlip() {
   else emit('side-changed')
 }
 
-function flingCard(
-  el: HTMLElement,
-  direction: number,
-  grade: Grade = direction > 0 ? Rating.Good : Rating.Again
-) {
-  if (side === 'cover') return
+function flingCard(el: HTMLElement, grade: Grade) {
+  const direction = grade === Rating.Again ? -1 : 1
 
   if (primed_grade.value !== null) {
     primed_grade.value = null
@@ -212,9 +217,9 @@ function endDrag(el: HTMLElement, { dx, dy }: { dx: number; dy: number }) {
 
   if (side === 'cover') return
 
-  if (Math.abs(dx) > SWIPE_DISTANCE_THRESHOLD)
-    flingCard(el, Math.sign(dx), Math.sign(dx) > 0 ? drag_rating.value : undefined)
-  else snapBack(el)
+  if (Math.abs(dx) <= SWIPE_DISTANCE_THRESHOLD) return snapBack(el)
+
+  requestGrade(el, dx > 0 ? drag_rating.value : Rating.Again)
 }
 
 /** A gesture that barely moved in either axis — a tap, not a drag. */
@@ -236,7 +241,7 @@ function onCardMouseDown(e: MouseEvent) {
 function swipe(el: HTMLElement, direction: number) {
   if (side === 'cover' || is_animating.value) return
 
-  flingCard(el, direction)
+  requestGrade(el, direction > 0 ? Rating.Good : Rating.Again)
 }
 
 /** Animates the card back to its resting position and clears drag state. */

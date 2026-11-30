@@ -135,6 +135,17 @@ function rate(grade) {
   handle?.fling(grade)
 }
 
+function answerGradeWithFling(input) {
+  if (input.type === 'intent' && input.intent.kind === 'grade') rate(input.intent.grade)
+}
+
+function gradeIntents() {
+  return mockDispatch.mock.calls
+    .map(([input]) => input)
+    .filter((input) => input.type === 'intent' && input.intent.kind === 'grade')
+    .map((input) => input.intent.grade)
+}
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('StudyCard', () => {
@@ -144,7 +155,8 @@ describe('StudyCard', () => {
     mockEmitSfx.mockClear()
     mockRegisterActiveCard.mockClear()
     mockUnregisterActiveCard.mockClear()
-    mockDispatch.mockClear()
+    mockDispatch.mockReset()
+    mockDispatch.mockImplementation(answerGradeWithFling)
     // Clear captured shortcut handlers between tests
     for (const key of Object.keys(capturedShortcuts)) delete capturedShortcuts[key]
   })
@@ -494,6 +506,47 @@ describe('StudyCard', () => {
 
     expect(wrapper.emitted('side-changed')).toBeFalsy()
     expect(landedGrades()).toEqual([])
+  })
+
+  test('a long swipe asks the machine for its grade instead of flinging on its own', async () => {
+    mockDispatch.mockImplementation(() => {})
+    mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    const { el, callbacks } = getCallbacks()
+    callbacks.onEnd({ dx: -80, dy: 0 })
+    await flushPromises()
+
+    expect(gradeIntents()).toEqual([Rating.Again])
+    expect(el.style.transform).toBe('')
+  })
+
+  test('a refused swipe snaps the card back to rest', async () => {
+    mockDispatch.mockImplementation(() => {})
+    const wrapper = mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    const { el, callbacks } = getCallbacks()
+    callbacks.onMove({ dx: 80, dy: 0 })
+    callbacks.onEnd({ dx: 80, dy: 0 })
+    await flushPromises()
+
+    expect(el.style.transform).toBe('')
+    expect(wrapper.emitted('drag-progress').at(-1)).toEqual([0, 0.15])
+    expect(landedGrades()).toEqual([])
+  })
+
+  test('a refused arrow-key swipe asks for the grade and leaves the card at rest', async () => {
+    mockDispatch.mockImplementation(() => {})
+    mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    capturedShortcuts['arrowright']()
+    await flushPromises()
+
+    const { el } = getCallbacks()
+    expect(gradeIntents()).toEqual([Rating.Good])
+    expect(el.style.transform).toBe('')
   })
 
   // ── rate() / fling animation ───────────────────────────────────────────────
