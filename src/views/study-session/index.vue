@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import SessionStudying from './session-studying/index.vue'
-import { SessionPayout } from '@/components/rewards'
+import { REWARD_FINISHES, SessionPayout } from '@/components/rewards'
+import { useFinishWarmup } from '@/components/ui-kit/finish-layer'
 import SessionSummary from './session-summary/index.vue'
 import SessionSummaryCategory from './session-summary/category-page/index.vue'
 import SessionSettings from './session-settings/index.vue'
@@ -21,6 +22,7 @@ const { deck_ids } = defineProps<{
 }>()
 
 const { close, onCloseRequest } = useLayerContext()
+useFinishWarmup(REWARD_FINISHES)
 
 const { context, prefs, session_earnings } = provideStudySessionController({
   deck_ids,
