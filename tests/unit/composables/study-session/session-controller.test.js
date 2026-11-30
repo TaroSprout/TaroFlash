@@ -1,14 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { createApp, h, nextTick, ref } from 'vue'
+import { createApp, h, nextTick } from 'vue'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
-
-// ── Hoisted fakes for every sub-composable the controller orchestrates ────────
-// session-controller.ts is a pure composition root: it wires the deck
-// resolution, the deck-blind engine, card edit/preview/actions, review
-// flushing, and the prefs seam, then provides the whole bundle. Every
-// sub-composable already has its own dedicated unit test, so here they're
-// faked out entirely — this suite exercises only the orchestration contract.
 
 const { state, results, active_card } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
@@ -80,18 +73,6 @@ function emitEffects(effects) {
   for (const listener of engineListeners) listener(session, effects)
 }
 
-const { SCHEDULERS } = await vi.hoisted(async () => {
-  const { FSRS, generatorParameters } = await import('ts-fsrs')
-  return {
-    SCHEDULERS: {
-      1: new FSRS(generatorParameters({ request_retention: 0.7, enable_fuzz: false })),
-      2: new FSRS(
-        generatorParameters({ request_retention: 0.97, learning_steps: ['1d'], enable_fuzz: false })
-      )
-    }
-  }
-})
-
 vi.mock('@/views/study-session/session-engine', () => ({
   createStudySession: (input, ports) => {
     capturedConnect.current = { deck_ids: input.deck_ids, ports }
@@ -123,28 +104,8 @@ vi.mock('@/sfx/bus', () => ({
   emitHoverSfx: vi.fn()
 }))
 
-const { capturedResolution } = vi.hoisted(() => ({ capturedResolution: { current: null } }))
-
 vi.mock('@/views/study-session/deck-resolution', () => ({
-  buildDeckResolution: (decksGetter) => {
-    const resolution = {
-      appearanceFor: vi.fn(() => ({})),
-      schedulerFor: vi.fn((deck_id) => SCHEDULERS[deck_id] ?? SCHEDULERS[1]),
-      startingSideFor: vi.fn((deck_id) => (deck_id === 2 ? 'back' : 'front')),
-      thresholdFor: vi.fn(() => 8),
-      covers: { value: [] },
-      _decksGetter: decksGetter
-    }
-    capturedResolution.current = resolution
-    return resolution
-  }
-}))
-
-vi.mock('@/views/study-session/composables/card-preview', () => ({
-  useCardPreview: (options) => {
-    capturedPreviewOptions.current = options
-    return { preview_style: ref({}), onDragProgress: vi.fn() }
-  }
+  buildDeckResolution: () => ({})
 }))
 
 vi.mock('@/composables/card-prompts', () => ({
@@ -347,9 +308,9 @@ describe('session-controller', () => {
         { card_id: 2, passed: true, is_new: false, lapses: 0 },
         { card_id: 3, passed: false, is_new: false, lapses: 0 }
       ]
-      const { controller } = makeController()
+      const { context } = makeController()
 
-      expect(controller.payout_tally.value).toEqual({ correct: 2, total: 3, new_count: 1 })
+      expect(context.view.payout_tally.value).toEqual({ correct: 2, total: 3, new_count: 1 })
     })
 
     test('reads the held awards from the presenter view live', () => {

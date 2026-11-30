@@ -155,7 +155,8 @@ const {
         saving: saving_ref,
         selected_count: selected_count_ref,
         all_selected: ref(false),
-        summary_editing_card: summary_editing_card_ref
+        summary_editing_card: summary_editing_card_ref,
+        payout_tally: payout_tally_ref
       },
       dispatch: mockDispatch
     },
@@ -163,8 +164,7 @@ const {
       is_default: prefs_are_default_ref,
       resetToDefaults: mockResetToDefaults
     },
-    session_earnings: session_earnings_ref,
-    payout_tally: payout_tally_ref
+    session_earnings: session_earnings_ref
   }
 
   return {
@@ -859,7 +859,7 @@ describe('StudySession (index.vue)', () => {
     )
   })
 
-  test('controller payout_tally is forwarded to session-payout as its tally prop', async () => {
+  test('the view payout_tally is forwarded to session-payout as its tally prop', async () => {
     const { wrapper } = makeWrapper()
     const tally = { correct: 3, total: 4, new_count: 1 }
     payout_tally_ref.value = tally

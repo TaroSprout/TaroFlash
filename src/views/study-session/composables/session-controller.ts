@@ -45,10 +45,5 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     handles: presenter.handles
   }
 
-  return {
-    context,
-    prefs,
-    session_earnings: study_rewards.earnings,
-    payout_tally: view.payout_tally
-  }
+  return { context, prefs, session_earnings: study_rewards.earnings }
 }

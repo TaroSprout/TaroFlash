@@ -22,12 +22,12 @@ const { deck_ids } = defineProps<{
 
 const { close, onCloseRequest } = useLayerContext()
 
-const { context, prefs, session_earnings, payout_tally } = provideStudySessionController({
+const { context, prefs, session_earnings } = provideStudySessionController({
   deck_ids,
   onClosed: close
 })
 const { view, dispatch } = context
-const { position, can_edit, is_selecting, open_category, results, decks } = view
+const { position, can_edit, is_selecting, open_category, results, decks, payout_tally } = view
 const { is_default: prefs_are_default, resetToDefaults } = prefs
 
 const summary_seen = ref(false)
