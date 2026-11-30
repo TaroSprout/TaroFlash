@@ -33,7 +33,7 @@ const drag_rating_config = computed(
 <template>
   <div
     data-testid="study-card-review-labels"
-    class="absolute inset-0 overflow-hidden rounded-(--face-radius)"
+    class="pointer-events-none absolute inset-0 overflow-hidden rounded-(--face-radius)"
   >
     <div
       data-testid="review-label--fail"
