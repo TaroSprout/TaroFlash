@@ -20,7 +20,7 @@ const is_sheet = computed(() => placement.value === 'sheet')
     data-testid="shop"
     size="xl"
     data-palette="green"
-    class="bgx-intersecting-circles bgx-size-11 bgx-opacity-6 dark:bgx-opacity-4"
+    class="bgx-circle-lattice bgx-size-[45px] bgx-opacity-6 dark:bgx-opacity-4"
   >
     <dialog-card-header :title="t('shop.header.title')">
       <template #end>
