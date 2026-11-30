@@ -84,8 +84,6 @@ type LiveSession = Extract<StudySession, { status: 'live' }>
 type CardWriteEffect =
   | { kind: 'save-card'; card: Card; values: Partial<Card> }
   | { kind: 'delete-cards'; cards: Card[] }
-  | { kind: 'notify-card-save-failed' }
-  | { kind: 'notify-delete-failed' }
 
 type ResolvedEffect =
   | { kind: 'hold'; ms: number }
@@ -206,7 +204,7 @@ function settleCardSave(state: StudySession, settled: CardSaveSettled): SessionT
 
   const done = { ...state, saving: false }
 
-  if (!settled.ok) return { state: done, effects: [{ kind: 'notify-card-save-failed' }] }
+  if (!settled.ok) return { state: done, effects: [] }
 
   const edited = editCard(done, settled.card_id, settled.values)
 
@@ -235,7 +233,7 @@ function requestDelete(state: StudySession, card_ids: number[]): SessionTransiti
 }
 
 function settleDelete(state: StudySession, { card_ids, ok }: DeleteSettled): SessionTransition {
-  if (!ok) return { state, effects: [{ kind: 'notify-delete-failed' }] }
+  if (!ok) return unchanged(state)
 
   return dropCards(state, card_ids)
 }

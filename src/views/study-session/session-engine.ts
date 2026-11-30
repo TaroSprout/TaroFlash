@@ -141,8 +141,6 @@ function createSessionRunner(
     if (effect.kind === 'exit') return ports.host.exit()
     if (effect.kind === 'save-card') return writes.saveCard(effect)
     if (effect.kind === 'delete-cards') return writes.deleteCards(effect.cards)
-    if (effect.kind === 'notify-card-save-failed') return ports.notices.cardSaveFailed()
-    if (effect.kind === 'notify-delete-failed') return ports.notices.deleteFailed()
   }
 
   function retry() {
@@ -230,10 +228,12 @@ function createCardWriter(ports: SessionPorts, report: (event: SessionEvent) => 
       report({ type: 'card-save-settled', card_id: card.id, values, ok })
     }
 
-    ports.api.saveCard(card, values).then(
-      () => settle(true),
-      () => settle(false)
-    )
+    function fail() {
+      ports.notices.cardSaveFailed()
+      settle(false)
+    }
+
+    ports.api.saveCard(card, values).then(() => settle(true), fail)
   }
 
   function deleteCards(cards: Card[]) {
@@ -243,10 +243,12 @@ function createCardWriter(ports: SessionPorts, report: (event: SessionEvent) => 
       report({ type: 'delete-settled', card_ids, ok })
     }
 
-    ports.api.deleteCards(cards).then(
-      () => settle(true),
-      () => settle(false)
-    )
+    function fail() {
+      ports.notices.deleteFailed()
+      settle(false)
+    }
+
+    ports.api.deleteCards(cards).then(() => settle(true), fail)
   }
 
   return { saveCard, deleteCards }

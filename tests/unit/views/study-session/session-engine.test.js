@@ -400,6 +400,17 @@ describe('card content', () => {
     expect(ports.notices.cardSaveFailed).toHaveBeenCalledOnce()
   })
 
+  test('a save that fails after the engine is disposed still notifies', async () => {
+    const { engine, ports } = await openedEngine()
+    ports.api.saveCard.mockRejectedValueOnce(new Error('offline'))
+
+    engine.dispatch({ type: 'save-card', card_id: 1, values: { front_text: 'Edited' } })
+    engine.dispose()
+    await flushPromises()
+
+    expect(ports.notices.cardSaveFailed).toHaveBeenCalledOnce()
+  })
+
   test('a delete writes through the api port and drops the cards once it settles', async () => {
     const { engine, ports } = await openedEngine()
     const card = engine.getState().cards.get(1)

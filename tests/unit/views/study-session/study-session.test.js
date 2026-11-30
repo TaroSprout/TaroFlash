@@ -239,7 +239,7 @@ describe('card-save-settled', () => {
     expect(before.cards.get(1).front_text).toBe('front 1')
   })
 
-  test('a failed save clears saving, keeps the card, and notifies', () => {
+  test('a failed save clears saving and keeps the card', () => {
     const before = saving([1])
 
     const { state, effects } = reduce(before, {
@@ -251,7 +251,7 @@ describe('card-save-settled', () => {
 
     expect(state.saving).toBe(false)
     expect(state.cards).toBe(before.cards)
-    expect(effects).toEqual([{ kind: 'notify-card-save-failed' }])
+    expect(effects).toEqual([])
   })
 })
 
@@ -291,7 +291,7 @@ describe('delete-settled', () => {
     expect(effects).toEqual([persistOf(state)])
   })
 
-  test('a failed delete keeps the cards and notifies', () => {
+  test('a failed delete keeps the cards', () => {
     const before = live([1, 2])
 
     const { state, effects } = reduce(before, {
@@ -301,7 +301,7 @@ describe('delete-settled', () => {
     })
 
     expect(state).toBe(before)
-    expect(effects).toEqual([{ kind: 'notify-delete-failed' }])
+    expect(effects).toEqual([])
   })
 })
 
