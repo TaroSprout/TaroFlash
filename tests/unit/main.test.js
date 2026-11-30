@@ -10,10 +10,12 @@ describe('main.ts boot', () => {
   })
 
   test('loads the motion store before the app mounts, so first-render tweens see its eases and time scale', () => {
-    const load_at = SOURCE.indexOf('useMotionStore(pinia).load()')
+    const store_at = SOURCE.indexOf('const motion = useMotionStore(pinia)')
+    const load_at = SOURCE.indexOf('motion.load()')
     const mount_at = SOURCE.indexOf("app.mount('#app')")
 
-    expect(load_at).toBeGreaterThan(-1)
+    expect(store_at).toBeGreaterThan(-1)
+    expect(load_at).toBeGreaterThan(store_at)
     expect(load_at).toBeLessThan(mount_at)
   })
 })
