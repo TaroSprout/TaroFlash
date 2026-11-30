@@ -16,7 +16,6 @@ import { useRatingTimes } from './rating-times'
 import { provideStudySessionContext, type StudySessionContext } from './study-session-context'
 import { buildDeckResolution } from '../deck-resolution'
 import { useStudyRewards } from './use-study-rewards'
-import type { SessionIntent } from '../session-presenter'
 
 type UseStudySessionControllerOptions = {
   deck_ids: number[]
@@ -51,14 +50,14 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   const writes = useSessionCardWrites((intent) => presenter.dispatch({ type: 'intent', intent }))
   const active = activeCardWritesOf(view, writes)
 
-  const summary = useSessionSummary(presenter, decks.thresholdFor, writes)
+  const summary = useSessionSummary(presenter, writes)
   const rating_times = useRatingTimes(view.rating_preview)
 
   const context: StudySessionContext = {
     view: { ...view, rating_times },
     dispatch: presenter.dispatch,
     decks,
-    ...summarySlotsOf(summary, presenter),
+    handles: summaryHandlesOf(summary, presenter),
     writes: { active, summary: summaryWritesOf(summary) }
   }
 
@@ -76,24 +75,14 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
   }
 }
 
-function summarySlotsOf(
+function summaryHandlesOf(
   summary: SummarySelection,
   presenter: UseSessionPresenter
-): Pick<StudySessionContext, 'handles' | 'selection'> {
+): StudySessionContext['handles'] {
   return {
-    handles: {
-      ...presenter.handles,
-      registerEditor: summary.registerEditor,
-      unregisterEditor: summary.unregisterEditor
-    },
-    selection: {
-      category_cards: summary.category_cards,
-      selection: summary.selection,
-      selectAll: summary.selectAll,
-      onSelectCard: summary.onSelectCard,
-      onOpenCategory: summary.onOpenCategory,
-      toggleSelecting: summary.toggleSelecting
-    }
+    ...presenter.handles,
+    registerEditor: summary.registerEditor,
+    unregisterEditor: summary.unregisterEditor
   }
 }
 
@@ -110,24 +99,14 @@ function summaryWritesOf(summary: SummarySelection): StudySessionContext['writes
 
 function useSessionSummary(
   presenter: UseSessionPresenter,
-  thresholdFor: (deck_id?: number) => number,
   writes: SessionCardWrites
 ): SummarySelection {
-  function intend(intent: SessionIntent) {
-    presenter.dispatch({ type: 'intent', intent })
-  }
-
   return useSummarySelection({
     cards: presenter.view.cards,
-    results: presenter.view.results,
-    category: presenter.view.open_category,
-    is_selecting: presenter.view.is_selecting,
+    category_cards: presenter.view.category_cards,
+    selected_ids: presenter.view.selected_ids,
     editing_card_id: presenter.view.summary_editing_card_id,
-    thresholdFor,
-    writes,
-    openCategory: (category) => intend({ kind: 'open-category', category }),
-    enterSelection: () => intend({ kind: 'enter-selection' }),
-    exitSelection: () => intend({ kind: 'exit-selection' })
+    writes
   })
 }
 

@@ -5,8 +5,14 @@ import { currentAnnouncement, type AwardAnnouncement } from './award-announcemen
 import { displaySideOf } from './card-flip'
 import { indexDecks } from './deck-index'
 import { previewGrades } from './session-grading'
+import { categorySelectionOf, type CategorySelection } from './session-category'
 import { categoryModeOf, openCategoryOf, summaryEditCardOf } from './session-chrome'
-import { editCardOf, isBareStudying, type SessionPosition } from './session-position'
+import {
+  categoryViewOf,
+  editCardOf,
+  isBareStudying,
+  type SessionPosition
+} from './session-position'
 import {
   activeCardOf,
   activeId,
@@ -39,7 +45,7 @@ export type SessionFacet = {
   held_awards: StudyAwards | null
 }
 
-export type PresenterFacet = {
+export type PresenterFacet = CategorySelection & {
   position: SessionPosition
   can_edit: boolean
   editing: boolean
@@ -93,8 +99,11 @@ export function sessionViewOf(session: StudySession): SessionFacet {
 export function presenterFacetOf(state: PresentState): PresenterFacet {
   const { position, handoff } = state
   const handing_off = isHandingOff(handoff)
+  const category = categoryViewOf(position)
+  const selection = categorySelectionOf(state.session, category)
 
   return {
+    ...selection,
     position,
     can_edit: isBareStudying(position) && handoff.phase === 'idle',
     editing: editCardOf(position) !== undefined,

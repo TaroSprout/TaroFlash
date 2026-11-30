@@ -18,8 +18,7 @@ const { card } = defineProps<SummaryCardProps>()
 const { t } = useI18n()
 const context = useStudySessionContext()
 const { appearanceFor } = context.decks
-const { is_selecting } = context.view
-const { selection, onSelectCard } = context.selection
+const { is_selecting, selected_ids } = context.view
 const { onDeleteCard, onMoveCard } = context.writes.summary
 
 const side = ref<'front' | 'back'>('front')
@@ -28,7 +27,7 @@ const dropdown = useTemplateRef<InstanceType<typeof UiDropdownButton>>('dropdown
 const options_hold = usePressHold()
 
 const appearance = computed(() => appearanceFor(card.deck_id))
-const selected = computed(() => selection.isCardSelected(card.id))
+const selected = computed(() => selected_ids.value.includes(card.id))
 
 const menu_options = computed<DropdownOption[]>(() => [
   { label: t('session-summary.item-options.select'), value: 'select', icon: 'data-check' },
@@ -39,7 +38,7 @@ const menu_options = computed<DropdownOption[]>(() => [
 
 function onMenuSelect(option: DropdownOption) {
   if (option.value === 'select') {
-    onSelectCard(card.id)
+    selectCard()
   } else if (option.value === 'move') {
     onMoveCard(card.id)
   } else if (option.value === 'edit') {
@@ -58,12 +57,16 @@ function onPointerdown(event: PointerEvent) {
 
 function onCardClick() {
   if (is_selecting.value) {
-    onSelectCard(card.id)
+    selectCard()
     return
   }
 
   emitSfx(side.value === 'front' ? 'card.flip-away' : 'card.flip-back')
   side.value = side.value === 'front' ? 'back' : 'front'
+}
+
+function selectCard() {
+  context.dispatch({ type: 'intent', intent: { kind: 'select-card', card_id: card.id } })
 }
 </script>
 

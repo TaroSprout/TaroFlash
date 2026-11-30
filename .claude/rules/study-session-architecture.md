@@ -58,7 +58,7 @@ paths:
 ## Position
 
 - **Read where the user is from the presenter's `position`** — never track a page, stage, open
-  category, or editor flag as a separate ref beside it.
+  category, editor flag, or selection as a separate ref beside it.
 - **Change the position only through a `present` input resolved by a pure step in
   `session-position.ts`** — a new page or mode is a new `SessionPosition` variant plus its
   `backFrom` / `dismissFrom` rows, not an `if` ladder in a component.

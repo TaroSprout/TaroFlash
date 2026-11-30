@@ -81,7 +81,6 @@ const {
   mockOpenSettings,
   mockResetToDefaults,
   mockToggleSelecting,
-  mockSelectAllSummaryCards,
   mockOnDeleteSummarySelected,
   mockOnMoveSummarySelected,
   mockExit,
@@ -119,7 +118,6 @@ const {
   const mockOpenSettings = vi.fn()
   const mockResetToDefaults = vi.fn()
   const mockToggleSelecting = vi.fn()
-  const mockSelectAllSummaryCards = vi.fn()
   const mockOnDeleteSummarySelected = vi.fn()
   const mockOnMoveSummarySelected = vi.fn()
   const captured_options = { current: null }
@@ -138,10 +136,14 @@ const {
     back: mockBack,
     dismiss: mockDismiss,
     start: mockStartSession,
-    exit: mockExit
+    exit: mockExit,
+    'toggle-selecting': mockToggleSelecting
   }
   const mockDispatch = vi.fn((input) => {
-    if (input.type === 'intent') intent_mocks[input.intent.kind]?.()
+    if (input.type !== 'intent') return
+    if (input.intent.kind === 'open-category') return mockOpenCategory(input.intent.category)
+
+    intent_mocks[input.intent.kind]?.()
   })
 
   const controllerMock = {
@@ -157,19 +159,11 @@ const {
         is_cover: is_cover_ref,
         current_index: current_index_ref,
         cards: cards_ref,
-        saving: saving_ref
+        saving: saving_ref,
+        selected_count: selected_count_ref,
+        all_selected: ref(false)
       },
       dispatch: mockDispatch,
-      selection: {
-        selection: {
-          selected_count: selected_count_ref,
-          all_cards_selected: ref(false),
-          clearSelectedCards: vi.fn()
-        },
-        onOpenCategory: mockOpenCategory,
-        toggleSelecting: mockToggleSelecting,
-        selectAll: mockSelectAllSummaryCards
-      },
       writes: {
         active: { onMove: mockOnMove, onDelete: mockOnDelete },
         summary: {
@@ -216,7 +210,6 @@ const {
     mockOpenSettings,
     mockResetToDefaults,
     mockToggleSelecting,
-    mockSelectAllSummaryCards,
     mockOnDeleteSummarySelected,
     mockOnMoveSummarySelected,
     controllerMock,
@@ -428,7 +421,6 @@ describe('StudySession (index.vue)', () => {
       mockOpenSettings,
       mockResetToDefaults,
       mockToggleSelecting,
-      mockSelectAllSummaryCards,
       mockOnDeleteSummarySelected,
       mockOnMoveSummarySelected
     ]) {

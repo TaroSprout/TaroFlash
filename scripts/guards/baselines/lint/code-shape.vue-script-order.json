@@ -37,7 +37,6 @@
   "src/views/settings/index.vue": 1,
   "src/views/settings/tab-account-access/index.vue": 1,
   "src/views/study-session/composables/session-prefs.ts": 6,
-  "src/views/study-session/composables/summary-selection.ts": 1,
   "src/views/study-session/session-studying/card/card-stage.vue": 1,
   "src/views/study-session/session-studying/card/study-card.vue": 1,
   "src/views/study-session/session-studying/rating-buttons/advanced.vue": 1,

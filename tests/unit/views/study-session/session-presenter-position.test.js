@@ -81,6 +81,21 @@ describe('positionOn', () => {
     expect(positionOn(at, SUMMARY, trimmed)).toBe(at)
   })
 
+  test('a card that leaves the session drops out of the selection', () => {
+    const at = category('correct', { kind: 'selecting', selected: [1, 2] })
+    const trimmed = live('summary', { queue: [1], entries: SUMMARY.record.entries })
+
+    expect(positionOn(at, SUMMARY, trimmed)).toEqual(
+      category('correct', { kind: 'selecting', selected: [1] })
+    )
+  })
+
+  test('a selection whose cards all stay is kept as is', () => {
+    const at = category('correct', { kind: 'selecting', selected: [1, 2] })
+
+    expect(positionOn(at, SUMMARY, SUMMARY)).toBe(at)
+  })
+
   test('the editor stays open while its card is active', () => {
     expect(positionOn(study('studying', EDIT_1), STUDYING_1, STUDYING_1)).toEqual(
       study('studying', EDIT_1)
@@ -267,15 +282,43 @@ describe('present / summary transitions', () => {
     expect(viewOf(walk([{ kind: 'show-stats' }, open])).open_category).toBe('new')
   })
 
-  test('enter-selection and exit-selection toggle is_selecting on a category', () => {
-    const selecting = walk([{ kind: 'enter-selection' }], category('stuck'))
+  test('open-category refuses a category with no cards', () => {
+    const state = walk([{ kind: 'open-category', category: 'stuck' }], summary(STATS))
 
-    expect(viewOf(selecting).is_selecting).toBe(true)
-    expect(viewOf(intend(selecting, { kind: 'exit-selection' }).state).is_selecting).toBe(false)
+    expect(state.position).toEqual(summary(STATS))
+  })
+
+  test('toggle-selecting enters and leaves selecting on a category, with its sfx', () => {
+    const entered = intend(stateAt(SUMMARY, category('new')), { kind: 'toggle-selecting' })
+    const left = intend(entered.state, { kind: 'toggle-selecting' })
+
+    expect(viewOf(entered.state).is_selecting).toBe(true)
+    expect(entered.effects).toEqual([{ kind: 'sfx', id: 'ui.select' }])
+    expect(viewOf(left.state).is_selecting).toBe(false)
+    expect(left.effects).toEqual([{ kind: 'sfx', id: 'ui.deselect' }])
+  })
+
+  test('select-card from browsing starts selecting with that card picked', () => {
+    const { state, effects } = intend(stateAt(SUMMARY, category('new')), {
+      kind: 'select-card',
+      card_id: 1
+    })
+
+    expect(viewOf(state).selected_ids).toEqual([1])
+    expect(effects).toEqual([{ kind: 'sfx', id: 'ui.select' }])
+  })
+
+  test('toggle-select-all picks every category card, then clears them', () => {
+    const all = walk([{ kind: 'toggle-selecting' }, { kind: 'toggle-select-all' }], category('new'))
+    const none = intend(all, { kind: 'toggle-select-all' })
+
+    expect(viewOf(all).all_selected).toBe(true)
+    expect(viewOf(none.state).selected_count).toBe(0)
+    expect(none.effects).toEqual([{ kind: 'sfx', id: 'ui.select' }])
   })
 
   test('back from selecting goes straight to the stats', () => {
-    const state = walk([{ kind: 'enter-selection' }, { kind: 'back' }], category('new'))
+    const state = walk([{ kind: 'toggle-selecting' }, { kind: 'back' }], category('new'))
 
     expect(state.position).toEqual(summary(STATS))
   })
@@ -293,7 +336,7 @@ describe('present / summary transitions', () => {
 
   test('a summary card editor cannot open while selecting', () => {
     const state = walk(
-      [{ kind: 'enter-selection' }, { kind: 'summary-edit', card_id: 4 }],
+      [{ kind: 'toggle-selecting' }, { kind: 'summary-edit', card_id: 4 }],
       category('new')
     )
 
@@ -314,7 +357,7 @@ describe('present / summary transitions', () => {
   test('close-category returns to the stats and resets the mode on the next open', () => {
     const state = walk(
       [
-        { kind: 'enter-selection' },
+        { kind: 'toggle-selecting' },
         { kind: 'close-category' },
         { kind: 'open-category', category: 'new' }
       ],

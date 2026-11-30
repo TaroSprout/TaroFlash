@@ -32,9 +32,8 @@ vi.mock('@/views/study-session/composables/study-session-context', () => ({
 
     return {
       decks: { appearanceFor: mockAppearanceFor },
-      view: { is_selecting: navigator.is_selecting },
+      view: { is_selecting: navigator.is_selecting, selected_ids: navigator.selected_ids },
       dispatch: navigator.dispatch,
-      selection: { selection: summary.selection, onSelectCard: summary.onSelectCard },
       writes: { summary: { onDeleteCard: summary.onDeleteCard, onMoveCard: summary.onMoveCard } }
     }
   }
@@ -140,21 +139,18 @@ function makeCard(overrides = {}) {
   }
 }
 
+const SELECT_CARD_1 = { type: 'intent', intent: { kind: 'select-card', card_id: 1 } }
+
 function makeContexts({ is_selecting = false, selected = false } = {}) {
   return {
     navigator: {
       is_selecting: ref(is_selecting),
+      selected_ids: ref(selected ? [1] : []),
       dispatch: vi.fn()
     },
     summary: {
-      selection: {
-        isCardSelected: vi.fn(() => selected),
-        toggleSelectCard: vi.fn(),
-        selectCard: vi.fn()
-      },
       onDeleteCard: vi.fn(),
-      onMoveCard: vi.fn(),
-      onSelectCard: vi.fn()
+      onMoveCard: vi.fn()
     }
   }
 }
@@ -248,12 +244,12 @@ describe('SummaryCard', () => {
 
       await wrapper.find('[data-testid="card-stub"]').trigger('click')
 
-      expect(contexts.summary.onSelectCard).toHaveBeenCalledWith(1)
+      expect(contexts.navigator.dispatch).toHaveBeenCalledWith(SELECT_CARD_1)
       expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('front')
       expect(mockEmitSfx).not.toHaveBeenCalled()
     })
 
-    test('renders the checkbox while selecting, reflecting isCardSelected', () => {
+    test('renders the checkbox while selecting, reflecting the selected ids', () => {
       const contexts = makeContexts({ is_selecting: true, selected: true })
       const { wrapper } = mount_({ contexts })
 
@@ -316,7 +312,7 @@ describe('SummaryCard', () => {
       const { wrapper, contexts } = mount_()
       await wrapper.find('[data-testid="summary-card-menu-stub__select"]').trigger('click')
 
-      expect(contexts.summary.onSelectCard).toHaveBeenCalledWith(1)
+      expect(contexts.navigator.dispatch).toHaveBeenCalledWith(SELECT_CARD_1)
     })
 
     test('move option calls onMoveSummaryCard with the card id', async () => {

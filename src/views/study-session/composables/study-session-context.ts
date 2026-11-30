@@ -16,16 +16,6 @@ export type SessionHandles = ActiveCardHandles & {
   unregisterEditor: (handle: SummaryEditorHandle) => void
 }
 
-export type SummarySelectionSlot = Pick<
-  SummarySelection,
-  | 'category_cards'
-  | 'selection'
-  | 'selectAll'
-  | 'onSelectCard'
-  | 'onOpenCategory'
-  | 'toggleSelecting'
->
-
 export type SessionWrites = {
   active: {
     onEditUpdate: (side: 'front' | 'back', text: string) => void
@@ -48,7 +38,6 @@ export type StudySessionContext = {
   dispatch: (input: PresentInput) => void
   handles: SessionHandles
   decks: DeckResolution
-  selection: SummarySelectionSlot
   writes: SessionWrites
 }
 

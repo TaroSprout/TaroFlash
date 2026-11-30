@@ -2,15 +2,14 @@ import type { Grade } from 'ts-fsrs'
 import {
   START_POSITION,
   backFrom,
-  browsingFrom,
   categoryFrom,
+  categoryViewOf,
   closeCategoryFrom,
   dismissFrom,
   editFrom,
   isBareStudying,
   positionAfter,
   positionOn,
-  selectingFrom,
   settingsFrom,
   statsFrom,
   stopEditFrom,
@@ -33,6 +32,7 @@ import {
 } from './session-handoff'
 import { NO_ANNOUNCEMENTS, type AnnouncementQueue } from './award-announcement'
 import { flipStep, startStep, type Flip } from './card-flip'
+import { isSelectionIntent, selectionStep, type SelectionIntent } from './session-category'
 import { activeCardOf, entryOf, recordOf } from './session-progress'
 import type { SessionCommand } from './session-engine'
 import type { StudySession } from './study-session'
@@ -66,8 +66,7 @@ export type SessionIntent =
   | { kind: 'show-stats' }
   | { kind: 'open-category'; category: SummaryCategory }
   | { kind: 'close-category' }
-  | { kind: 'enter-selection' }
-  | { kind: 'exit-selection' }
+  | SelectionIntent
   | { kind: 'summary-edit'; card_id: number }
   | { kind: 'save-card'; card_id: number; values: Partial<Card> }
   | { kind: 'delete-cards'; card_ids: number[] }
@@ -97,12 +96,13 @@ type CardWriteIntent = Extract<
   { kind: 'save-card' | 'delete-cards' | 'cards-moved' }
 >
 
+type RoutedIntentKind = CardWriteIntent['kind'] | SelectionIntent['kind'] | 'open'
+
 type SimpleIntent = Exclude<
   SessionIntent,
   {
     kind:
-      | CardWriteIntent['kind']
-      | 'open'
+      | RoutedIntentKind
       | 'start'
       | 'flip'
       | 'grade'
@@ -122,9 +122,7 @@ const POSITION_STEPS: Record<SimpleIntent['kind'], StepFrom> = {
   back: backFrom,
   dismiss: dismissFrom,
   'show-stats': statsFrom,
-  'close-category': closeCategoryFrom,
-  'enter-selection': selectingFrom,
-  'exit-selection': browsingFrom
+  'close-category': closeCategoryFrom
 }
 
 const NO_EFFECTS: readonly PresentEffect[] = []
@@ -202,6 +200,11 @@ function intended(state: PresentState, intent: SessionIntent): Presented {
   ) {
     return cardWriteStep(state, intent)
   }
+  if (isSelectionIntent(intent)) {
+    const category = categoryViewOf(state.position)
+
+    return selectionStep(state, category, intent)
+  }
 
   const step = stepFor(state, intent)
 
@@ -221,10 +224,7 @@ function gradeStep(state: PresentState, grade: Grade): Presented {
 
 function stepFor(
   state: PresentState,
-  intent: Exclude<
-    SessionIntent,
-    { kind: 'open' | 'grade' | 'start' | 'flip' | CardWriteIntent['kind'] }
-  >
+  intent: Exclude<SessionIntent, { kind: RoutedIntentKind | 'grade' | 'start' | 'flip' }>
 ) {
   const at = state.position
 
@@ -232,7 +232,7 @@ function stepFor(
   if (intent.kind === 'exit') return EXIT
   if (intent.kind === 'open-settings') return settingsStep(state)
   if (intent.kind === 'edit') return editStep(state)
-  if (intent.kind === 'open-category') return categoryFrom(at, intent.category)
+  if (intent.kind === 'open-category') return categoryFrom(at, state.session, intent.category)
   if (intent.kind === 'summary-edit') return summaryEditFrom(at, intent.card_id)
 
   return POSITION_STEPS[intent.kind](at)

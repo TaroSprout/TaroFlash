@@ -24,9 +24,8 @@ const { close, onCloseRequest } = useLayerContext()
 
 const { context, prefs, session_earnings, payout_tally, flipEditingCard } =
   provideStudySessionController({ deck_ids, onClosed: close })
-const { view, dispatch, selection, writes } = context
+const { view, dispatch, writes } = context
 const { position, can_edit, is_selecting, open_category, results, decks } = view
-const { onOpenCategory: openCategory, toggleSelecting } = selection
 const { onMove, onDelete } = writes.active
 const { is_default: prefs_are_default, resetToDefaults } = prefs
 
@@ -93,7 +92,7 @@ function onPaneEnterStart() {
         @move="onMove"
         @delete="onDelete"
         @settings="intend({ kind: 'open-settings' })"
-        @toggle-select="toggleSelecting"
+        @toggle-select="intend({ kind: 'toggle-selecting' })"
       />
     </Transition>
 
@@ -117,7 +116,7 @@ function onPaneEnterStart() {
           key="stats"
           class="absolute inset-0 z-10"
           :results="results"
-          @open-category="openCategory"
+          @open-category="(category) => intend({ kind: 'open-category', category })"
         />
       </dialog-card-pager>
     </div>

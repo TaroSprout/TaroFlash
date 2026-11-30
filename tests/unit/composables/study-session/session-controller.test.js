@@ -35,6 +35,16 @@ const { capturedConnect, capturedPortsDeps, mockPorts, engineListeners } = vi.ho
   engineListeners: new Set()
 }))
 
+const CORRECT_RESULT = {
+  card_id: 1,
+  deck_id: 1,
+  is_new: false,
+  passed: true,
+  lapses: 0,
+  before_interval: 1,
+  after_interval: 1
+}
+
 function sessionFor(lifecycle, card) {
   if (lifecycle === 'loading') return { status: 'loading', deck_ids: [], attempt: 1, decks: [] }
 
@@ -166,35 +176,15 @@ vi.mock('@/views/study-session/composables/summary-selection', () => ({
   useSummarySelection: (options) => {
     capturedSummarySelectionOptions.current = options
     capturedSummarySelection.current = {
-      category_cards: ref([]),
-      selection: {
-        is_selecting: ref(false),
-        selected_count: ref(0),
-        all_cards_selected: ref(false),
-        select_all_mode: ref(false),
-        selected_card_ids: ref([]),
-        enterSelection: vi.fn(),
-        exitSelection: vi.fn(),
-        selectCard: vi.fn(),
-        deselectCard: vi.fn(),
-        toggleSelectCard: vi.fn(),
-        isCardSelected: vi.fn(() => false),
-        clearSelectedCards: vi.fn(),
-        filterSelected: vi.fn(() => [])
-      },
       editing_card: ref(undefined),
       onEditUpdate: vi.fn(),
-      selectAll: vi.fn(),
       onDeleteSelected: vi.fn(),
       onMoveSelected: vi.fn(),
       onDeleteCard: vi.fn(),
       onMoveCard: vi.fn(),
-      onSelectCard: vi.fn(),
       registerEditor: vi.fn(),
       unregisterEditor: vi.fn(),
-      flipEditor: vi.fn(),
-      onOpenCategory: vi.fn((category) => options.openCategory(category)),
-      toggleSelecting: vi.fn()
+      flipEditor: vi.fn()
     }
     return capturedSummarySelection.current
   }
@@ -340,10 +330,9 @@ describe('session-controller', () => {
     expect(mockProvideSessionPrefs).toHaveBeenCalledWith(controller.prefs)
   })
 
-  test('the selection slot carries the summary selection', () => {
+  test('the summary writes slot carries the summary card writes', () => {
     const { context } = makeController()
 
-    expect(context.selection.selection).toBe(capturedSummarySelection.current.selection)
     expect(context.writes.summary.onDeleteCard).toBe(capturedSummarySelection.current.onDeleteCard)
   })
 
@@ -548,12 +537,13 @@ describe('session-controller', () => {
 
   test('showStats and openCategory move through the summary', () => {
     state.value = 'summary'
+    results.value = [CORRECT_RESULT]
     const { context } = makeController()
 
     intend(context, { kind: 'show-stats' })
-    context.selection.onOpenCategory('stuck')
+    intend(context, { kind: 'open-category', category: 'correct' })
 
-    expect(context.view.open_category.value).toBe('stuck')
+    expect(context.view.open_category.value).toBe('correct')
   })
 
   test('dismiss over the cover settings closes the session', () => {
@@ -568,40 +558,26 @@ describe('session-controller', () => {
 
   // ── useSummarySelection wiring ───────────────────────────────
 
-  function openSummaryCategory(context, category) {
+  function openSummaryCategory(context) {
+    results.value = [CORRECT_RESULT]
     setLifecycle('summary')
     intend(context, { kind: 'show-stats' })
-    context.selection.onOpenCategory(category)
+    intend(context, { kind: 'open-category', category: 'correct' })
   }
 
-  test('useSummarySelection receives the engine cards/results, the open category, thresholdFor, and the session card writes', () => {
-    results.value = [{ card_id: 1, passed: true }]
+  test('useSummarySelection receives the engine cards, the presenter selection, and the session card writes', () => {
     const { context } = makeController()
 
     const opts = capturedSummarySelectionOptions.current
     expect(opts.cards).toBe(context.view.cards)
-    expect(opts.results).toBe(context.view.results)
-    expect(opts.results.value).toEqual(results.value)
-    expect(opts.thresholdFor).toBe(capturedResolution.current.thresholdFor)
+    expect(opts.category_cards).toBe(context.view.category_cards)
+    expect(opts.selected_ids).toBe(context.view.selected_ids)
     expect(opts.writes).toBe(mockWrites.current)
-
-    openSummaryCategory(context, 'stuck')
-    expect(opts.category.value).toBe('stuck')
-  })
-
-  test('openCategory goes through the selection guard, which reaches the navigator', () => {
-    state.value = 'summary'
-    const { context } = makeController()
-    intend(context, { kind: 'show-stats' })
-
-    context.selection.onOpenCategory('stuck')
-
-    expect(context.view.open_category.value).toBe('stuck')
   })
 
   test('closeCategory returns the navigator to the stats', () => {
     const { context } = makeController()
-    openSummaryCategory(context, 'stuck')
+    openSummaryCategory(context)
 
     intend(context, { kind: 'close-category' })
 
@@ -609,30 +585,29 @@ describe('session-controller', () => {
     expect(context.view.position.value.view).toEqual({ kind: 'stats' })
   })
 
-  test('useSummarySelection enter/exitSelection drive the navigator selecting mode', () => {
+  test('a selection picked through the presenter reaches useSummarySelection', () => {
     const { context } = makeController()
-    openSummaryCategory(context, 'stuck')
+    openSummaryCategory(context)
     const opts = capturedSummarySelectionOptions.current
 
-    opts.enterSelection()
-    expect(context.view.is_selecting.value).toBe(true)
-    expect(opts.is_selecting.value).toBe(true)
+    intend(context, { kind: 'select-card', card_id: 1 })
 
-    opts.exitSelection()
-    expect(context.view.is_selecting.value).toBe(false)
+    expect(context.view.is_selecting.value).toBe(true)
+    expect(opts.category_cards.value.map((card) => card.id)).toEqual([1])
+    expect(opts.selected_ids.value).toEqual([1])
   })
 
   test('starting and stopping a summary card edit keeps the open category and feeds its id to the selection', () => {
     const { context } = makeController()
-    openSummaryCategory(context, 'stuck')
+    openSummaryCategory(context)
     const opts = capturedSummarySelectionOptions.current
 
     intend(context, { kind: 'summary-edit', card_id: 1 })
-    expect(context.view.open_category.value).toBe('stuck')
+    expect(context.view.open_category.value).toBe('correct')
     expect(opts.editing_card_id.value).toBe(1)
 
     intend(context, { kind: 'stop-edit' })
-    expect(context.view.open_category.value).toBe('stuck')
+    expect(context.view.open_category.value).toBe('correct')
     expect(opts.editing_card_id.value).toBeNull()
   })
 
@@ -748,9 +723,7 @@ describe('session-controller', () => {
 
   describe('flipEditingCard', () => {
     function openSummaryEditor(context) {
-      setLifecycle('summary')
-      intend(context, { kind: 'show-stats' })
-      context.selection.onOpenCategory('stuck')
+      openSummaryCategory(context)
       intend(context, { kind: 'summary-edit', card_id: 1 })
     }
 
