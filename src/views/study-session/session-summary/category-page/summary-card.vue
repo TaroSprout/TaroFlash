@@ -6,9 +6,7 @@ import UiRadio from '@/components/ui-kit/radio.vue'
 import UiDropdownButton, {
   type DropdownOption
 } from '@/components/ui-kit/dropdown-button/index.vue'
-import { useDeckResolution } from '@/views/study-session/deck-resolution'
-import { useInjectedSessionNavigator } from '@/views/study-session/composables/session-navigator'
-import { useInjectedSummarySelection } from '@/views/study-session/composables/summary-selection'
+import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 import { usePressHold } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import type { StudyCard } from '@/views/study-session/session-progress'
@@ -18,9 +16,11 @@ type SummaryCardProps = { card: StudyCard }
 const { card } = defineProps<SummaryCardProps>()
 
 const { t } = useI18n()
-const { appearanceFor } = useDeckResolution()
-const { is_selecting, startSummaryEdit } = useInjectedSessionNavigator()
-const { selection, onDeleteCard, onMoveCard, onSelectCard } = useInjectedSummarySelection()
+const context = useStudySessionContext()
+const { appearanceFor } = context.decks
+const { is_selecting } = context.view
+const { selection, onSelectCard } = context.selection
+const { onDeleteCard, onMoveCard } = context.writes.summary
 
 const side = ref<'front' | 'back'>('front')
 const is_hovering = ref(false)
@@ -43,7 +43,7 @@ function onMenuSelect(option: DropdownOption) {
   } else if (option.value === 'move') {
     onMoveCard(card.id)
   } else if (option.value === 'edit') {
-    startSummaryEdit(card.id)
+    context.dispatch({ type: 'intent', intent: { kind: 'summary-edit', card_id: card.id } })
   } else if (option.value === 'delete') {
     onDeleteCard(card.id)
   }

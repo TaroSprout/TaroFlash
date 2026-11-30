@@ -7,41 +7,31 @@ import { computed, onUnmounted } from 'vue'
 import type { gsap } from 'gsap'
 import { type Grade } from 'ts-fsrs'
 import { coverCardBeforeEnter, coverCardEnter } from '@/utils/animations/session-intro'
-import { useDeckResolution } from '../../deck-resolution'
 import { useCoverCarousel } from '@/views/study-session/composables/cover-carousel'
-import { useInjectedSessionNavigator } from '@/views/study-session/composables/session-navigator'
-import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
-import { useInjectedCardStage } from '@/views/study-session/composables/card-stage'
+import { useCardPreview } from '@/views/study-session/composables/card-preview'
+import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 import { useInjectedSessionPrefs } from '@/views/study-session/composables/session-prefs'
-import { usePrimedGrade } from './primed-grade-context'
 
-const { editing } = useInjectedSessionNavigator()
+const { view, dispatch, handles, decks: resolution, writes } = useStudySessionContext()
 const { show_all_ratings, show_card_preview } = useInjectedSessionPrefs()
 const {
+  editing,
   loading,
   active_card,
   rating_times,
   display_side,
-  startSession,
-  flipCurrentCard,
-  onEditUpdate
-} = useInjectedSessionStudy()
-const {
   preview_card,
-  handoff,
-  next_card_side,
-  preview_style,
-  onCardReviewed,
-  onDragProgress,
-  onNextCardFlipped,
-  settleFlip,
-  announcement,
-  onAnnouncementDone,
-  activeCardEl
-} = useInjectedCardStage()
+  handing_off: handoff,
+  preview_side: next_card_side,
+  announcement
+} = view
+const { onEditUpdate } = writes.active
+const { activeCardEl } = handles
 
-const resolution = useDeckResolution()
-const primed_grade = usePrimedGrade()
+const { preview_style, onDragProgress } = useCardPreview({
+  previewed_id: () => preview_card.value?.id,
+  covered_by: () => announcement.value?.key
+})
 
 const { current_cover } = useCoverCarousel(
   () => resolution.covers.value,
@@ -59,12 +49,28 @@ const card_view = computed<'loading' | 'edit' | 'read'>(() => {
   return 'read'
 })
 
+function startSession() {
+  dispatch({ type: 'intent', intent: { kind: 'start' } })
+}
+
+function flipCurrentCard() {
+  dispatch({ type: 'intent', intent: { kind: 'flip' } })
+}
+
 function onDragRating(grade: Grade | null) {
-  primed_grade.value = grade
+  dispatch({ type: 'grade-primed', grade })
 }
 
 function onAnnouncementExit(seconds: number) {
   onDragProgress(1, seconds)
+}
+
+function onAnnouncementDone() {
+  dispatch({ type: 'announcement-settled' })
+}
+
+function onNextCardFlipped() {
+  dispatch({ type: 'flip-in-done' })
 }
 
 /** Only the cover card rises in; subsequent cards mount on their starting side, so their enter is a no-op. */
@@ -90,10 +96,7 @@ function onCardLeave(_el: Element, done: () => void) {
   done()
 }
 
-onUnmounted(() => {
-  cover_tween?.kill()
-  settleFlip()
-})
+onUnmounted(() => cover_tween?.kill())
 </script>
 
 <template>
@@ -148,7 +151,6 @@ onUnmounted(() => {
         :cover_override="current_cover"
         @started="startSession"
         @side-changed="flipCurrentCard"
-        @reviewed="onCardReviewed"
         @drag-progress="onDragProgress"
         @drag-rating="onDragRating"
       />

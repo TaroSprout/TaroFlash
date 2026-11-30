@@ -3,11 +3,13 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiButton from '@/components/ui-kit/button/index.vue'
 import { emitSfx } from '@/sfx/bus'
-import { useInjectedSummarySelection } from '@/views/study-session/composables/summary-selection'
+import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 
 const { t } = useI18n()
 
-const { selection, selectAll, onDeleteSelected, onMoveSelected } = useInjectedSummarySelection()
+const context = useStudySessionContext()
+const { selection, selectAll } = context.selection
+const { onDeleteSelected, onMoveSelected } = context.writes.summary
 
 const has_selection = computed(() => selection.selected_count.value > 0)
 

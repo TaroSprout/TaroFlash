@@ -7,9 +7,9 @@ import {
   pageFor,
   toolbarVariantFor,
   type SessionPageName,
-  type SessionPosition,
   type SessionToolbarVariant
-} from '../session-position'
+} from '../session-chrome'
+import type { SessionPosition } from '../session-position'
 
 function holdWhile<T>(hidden: Ref<boolean>, derive: () => T) {
   return computed<T>((held) => (hidden.value && held !== undefined ? held : derive()))

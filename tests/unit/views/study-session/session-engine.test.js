@@ -43,7 +43,9 @@ function fakePorts({ cards = [card(1), card(2)], stored } = {}) {
         fetchCards: vi.fn().mockResolvedValue([]),
         saveReview: vi.fn().mockResolvedValue('saved'),
         flushDeckReviews: vi.fn(),
-        closeSession: vi.fn().mockResolvedValue(undefined)
+        closeSession: vi.fn().mockResolvedValue(undefined),
+        saveCard: vi.fn().mockResolvedValue(undefined),
+        deleteCards: vi.fn().mockResolvedValue(undefined)
       },
       storage: { read: vi.fn(() => stored), write: vi.fn(), clear: vi.fn() },
       clock: {
@@ -58,7 +60,12 @@ function fakePorts({ cards = [card(1), card(2)], stored } = {}) {
       random: { next: vi.fn(() => 0.25), uuid: vi.fn(() => SESSION_ID) },
       prefs: { ordering: vi.fn(() => 'sequential') },
       rewards: { award: vi.fn() },
-      notices: { saveFailed: vi.fn(), loadFailed: vi.fn() },
+      notices: {
+        saveFailed: vi.fn(),
+        loadFailed: vi.fn(),
+        cardSaveFailed: vi.fn(),
+        deleteFailed: vi.fn()
+      },
       host: { exit: vi.fn() }
     }
   }
@@ -300,44 +307,6 @@ describe('grading', () => {
   })
 })
 
-describe('stop', () => {
-  test('with a save in flight holds, then lands on the summary once the hold expires', async () => {
-    const { engine, ports, timers } = await studyingEngine()
-    ports.api.saveReview.mockReturnValue(new Promise(() => {}))
-    engine.dispatch({ type: 'grade', rating: Rating.Good })
-
-    engine.dispatch({ type: 'stop' })
-
-    expect(recordOf(engine).phase).toBe('ending')
-    expect(timers.map((timer) => timer.ms)).toEqual([SUMMARY_HOLD_MS])
-
-    timers[0].fn()
-
-    expect(recordOf(engine).phase).toBe('summary')
-  })
-
-  test('with nothing in flight flushes the decks and closes the session', async () => {
-    const { engine, ports } = await studyingEngine()
-
-    engine.dispatch({ type: 'stop' })
-    await flushPromises()
-
-    expect(ports.api.flushDeckReviews).toHaveBeenCalledExactlyOnceWith([1])
-    expect(ports.api.closeSession).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
-    expect(recordOf(engine).closed).toBe(true)
-  })
-
-  test('a failed close leaves the record unclosed', async () => {
-    const { engine, ports } = await studyingEngine()
-    ports.api.closeSession.mockRejectedValueOnce(new Error('offline'))
-
-    engine.dispatch({ type: 'stop' })
-    await flushPromises()
-
-    expect(recordOf(engine).closed).toBe(false)
-  })
-})
-
 describe('exit', () => {
   test('releases, clears the snapshot, and leaves through the host', async () => {
     const { engine, ports } = await openedEngine()
@@ -350,13 +319,121 @@ describe('exit', () => {
   })
 })
 
+describe('leave', () => {
+  test('with a save in flight holds, then lands on the summary once the hold expires', async () => {
+    const { engine, ports, timers } = await studyingEngine()
+    ports.api.saveReview.mockReturnValue(new Promise(() => {}))
+    engine.dispatch({ type: 'grade', rating: Rating.Good })
+
+    engine.dispatch({ type: 'leave' })
+
+    expect(recordOf(engine).phase).toBe('ending')
+    expect(timers.map((timer) => timer.ms)).toEqual([SUMMARY_HOLD_MS])
+
+    timers[0].fn()
+
+    expect(recordOf(engine).phase).toBe('summary')
+  })
+
+  test('after a saved grade flushes the decks and closes the session', async () => {
+    const { engine, ports } = await studyingEngine()
+    engine.dispatch({ type: 'grade', rating: Rating.Good })
+    await flushPromises()
+
+    engine.dispatch({ type: 'leave' })
+    await flushPromises()
+
+    expect(recordOf(engine).phase).toBe('summary')
+    expect(ports.api.flushDeckReviews).toHaveBeenCalledExactlyOnceWith([1])
+    expect(ports.api.closeSession).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
+    expect(recordOf(engine).closed).toBe(true)
+    expect(ports.host.exit).not.toHaveBeenCalled()
+  })
+
+  test('a failed close leaves the record unclosed', async () => {
+    const { engine, ports } = await studyingEngine()
+    ports.api.closeSession.mockRejectedValueOnce(new Error('offline'))
+    engine.dispatch({ type: 'grade', rating: Rating.Good })
+    await flushPromises()
+
+    engine.dispatch({ type: 'leave' })
+    await flushPromises()
+
+    expect(recordOf(engine).closed).toBe(false)
+  })
+
+  test('with nothing graded releases the session', async () => {
+    const { engine, ports } = await studyingEngine()
+
+    engine.dispatch({ type: 'leave' })
+
+    expect(engine.getState().status).toBe('released')
+    expect(ports.host.exit).toHaveBeenCalledOnce()
+  })
+})
+
 describe('card content', () => {
-  test('an edit patches the card', async () => {
-    const { engine } = await openedEngine()
+  test('a save writes the card through the api port, saving until it settles', async () => {
+    const { engine, ports } = await openedEngine()
+    const card = engine.getState().cards.get(1)
 
-    engine.dispatch({ type: 'card-edited', card_id: 1, values: { front_text: 'Edited' } })
+    engine.dispatch({ type: 'save-card', card_id: 1, values: { front_text: 'Edited' } })
 
+    expect(ports.api.saveCard).toHaveBeenCalledExactlyOnceWith(card, { front_text: 'Edited' })
+    expect(engine.getState().saving).toBe(true)
+
+    await flushPromises()
+
+    expect(engine.getState().saving).toBe(false)
     expect(engine.getState().cards.get(1).front_text).toBe('Edited')
+  })
+
+  test('a failed save keeps the card and notifies through the notices port', async () => {
+    const { engine, ports } = await openedEngine()
+    ports.api.saveCard.mockRejectedValueOnce(new Error('offline'))
+
+    engine.dispatch({ type: 'save-card', card_id: 1, values: { front_text: 'Edited' } })
+    await flushPromises()
+
+    expect(engine.getState().saving).toBe(false)
+    expect(engine.getState().cards.get(1).front_text).toBe('front 1')
+    expect(ports.notices.cardSaveFailed).toHaveBeenCalledOnce()
+  })
+
+  test('a save that fails after the engine is disposed still notifies', async () => {
+    const { engine, ports } = await openedEngine()
+    ports.api.saveCard.mockRejectedValueOnce(new Error('offline'))
+
+    engine.dispatch({ type: 'save-card', card_id: 1, values: { front_text: 'Edited' } })
+    engine.dispose()
+    await flushPromises()
+
+    expect(ports.notices.cardSaveFailed).toHaveBeenCalledOnce()
+  })
+
+  test('a delete writes through the api port and drops the cards once it settles', async () => {
+    const { engine, ports } = await openedEngine()
+    const card = engine.getState().cards.get(1)
+
+    engine.dispatch({ type: 'delete-cards', card_ids: [1] })
+
+    expect(ports.api.deleteCards).toHaveBeenCalledExactlyOnceWith([card])
+    expect(recordOf(engine).queue).toEqual([1, 2])
+
+    await flushPromises()
+
+    expect(recordOf(engine).queue).toEqual([2])
+  })
+
+  test('a failed delete keeps the cards and notifies through the notices port', async () => {
+    const { engine, ports } = await openedEngine()
+    ports.api.deleteCards.mockRejectedValueOnce(new Error('offline'))
+
+    engine.dispatch({ type: 'delete-cards', card_ids: [1] })
+    await flushPromises()
+
+    expect(recordOf(engine).queue).toEqual([1, 2])
+    expect(ports.notices.deleteFailed).toHaveBeenCalledOnce()
   })
 
   test('a removal drops the card from the queue', async () => {
@@ -382,6 +459,18 @@ describe('subscribers', () => {
     engine.dispatch({ type: 'grade', rating: Rating.Good })
 
     expect(seen).toEqual([1, 'save'])
+  })
+
+  test('hear the effects of the transition beside its state', async () => {
+    const { engine } = await studyingEngine()
+    const listener = vi.fn()
+    engine.subscribe(listener)
+
+    engine.dispatch({ type: 'grade', rating: Rating.Good })
+
+    const [session, effects] = listener.mock.calls[0]
+    expect(session).toBe(engine.getState())
+    expect(effects).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'save' })]))
   })
 
   test('hear nothing for an event that leaves the state alone', async () => {
@@ -431,7 +520,7 @@ describe('dispose', () => {
     const { engine, ports, timers } = await studyingEngine()
     ports.api.saveReview.mockReturnValue(new Promise(() => {}))
     engine.dispatch({ type: 'grade', rating: Rating.Good })
-    engine.dispatch({ type: 'stop' })
+    engine.dispatch({ type: 'leave' })
 
     engine.dispose()
 

@@ -16,12 +16,11 @@ const { editing, saving, is_cover, current_index, cards } = await vi.hoisted(asy
   }
 })
 
-vi.mock('@/views/study-session/composables/session-navigator', () => ({
-  useInjectedSessionNavigator: () => ({ editing })
-}))
-
-vi.mock('@/views/study-session/composables/session-study', () => ({
-  useInjectedSessionStudy: () => ({ saving, is_cover, current_index, cards })
+vi.mock('@/views/study-session/composables/study-session-context', () => ({
+  useStudySessionContext: () => ({
+    view: { editing, is_cover, current_index, cards },
+    writes: { active: { saving } }
+  })
 }))
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────

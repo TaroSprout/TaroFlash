@@ -5,9 +5,10 @@ import { defineComponent, h } from 'vue'
 // Deck resolution resolves a card's appearance by deck_id. Mock the seam so
 // each test controls what appearanceFor() returns for the card under test.
 const { mockAppearanceFor } = vi.hoisted(() => ({ mockAppearanceFor: vi.fn(() => ({})) }))
-vi.mock('@/views/study-session/deck-resolution', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useDeckResolution: () => ({ appearanceFor: mockAppearanceFor, covers: { value: [] } })
+vi.mock('@/views/study-session/composables/study-session-context', () => ({
+  useStudySessionContext: () => ({
+    decks: { appearanceFor: mockAppearanceFor, covers: { value: [] } }
+  })
 }))
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────

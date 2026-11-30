@@ -7,13 +7,12 @@ import SessionSettings from './session-settings/index.vue'
 import SessionHeader from './session-header.vue'
 import SessionToolbar from './session-toolbar.vue'
 import { computed, ref } from 'vue'
-import { type Grade } from 'ts-fsrs'
 import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
 import { DialogCardPager, DialogCardToolbar } from '@/components/layout-kit/dialog-card'
 import { emitSfx } from '@/sfx/bus'
 import { provideStudySessionController } from './composables/session-controller'
 import { useSessionChrome } from './composables/session-page'
-import { providePrimedGrade } from './session-studying/card/primed-grade-context'
+import type { SessionIntent } from './session-presenter'
 import { useLayerContext } from '@/overlay'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
 
@@ -23,38 +22,13 @@ const { deck_ids } = defineProps<{
 
 const { close, onCloseRequest } = useLayerContext()
 
-const {
-  navigator,
-  study,
-  summary,
-  prefs,
-  results,
-  sessionDecks,
-  session_earnings,
-  payout_tally,
-  onMove,
-  onDelete,
-  flipEditingCard,
-  exit
-} = provideStudySessionController({ deck_ids, onClosed: close })
-const {
-  position,
-  can_edit,
-  is_selecting,
-  open_category,
-  startEdit,
-  stopEdit,
-  openSettings,
-  showStats,
-  back,
-  dismiss
-} = navigator
-const { startSession } = study
-const { onOpenCategory: openCategory, toggleSelecting } = summary
+const { context, prefs, session_earnings, payout_tally, flipEditingCard } =
+  provideStudySessionController({ deck_ids, onClosed: close })
+const { view, dispatch, selection, writes } = context
+const { position, can_edit, is_selecting, open_category, results, decks } = view
+const { onOpenCategory: openCategory, toggleSelecting } = selection
+const { onMove, onDelete } = writes.active
 const { is_default: prefs_are_default, resetToDefaults } = prefs
-
-const primed_grade = ref<Grade | null>(null)
-providePrimedGrade(primed_grade)
 
 const summary_seen = ref(false)
 
@@ -66,7 +40,7 @@ const {
   chrome_hidden,
   toolbar_variant,
   show_summary_select_button
-} = useSessionChrome(position, sessionDecks)
+} = useSessionChrome(position, decks)
 
 /** The textured backdrop reads as busy behind the settings form, so drop it there. */
 const bgx_class = computed(() =>
@@ -76,9 +50,13 @@ const bgx_class = computed(() =>
 )
 
 onCloseRequest(() => {
-  dismiss()
+  intend({ kind: 'dismiss' })
   return false
 })
+
+function intend(intent: SessionIntent) {
+  dispatch({ type: 'intent', intent })
+}
 
 function onPaneEnterStart() {
   const enter_sfx = {
@@ -110,11 +88,11 @@ function onPaneEnterStart() {
         :can_edit="can_edit"
         :show_summary_select_button="show_summary_select_button"
         :is_selecting="is_selecting"
-        @nav="back"
-        @edit="startEdit"
+        @nav="intend({ kind: 'back' })"
+        @edit="intend({ kind: 'edit' })"
         @move="onMove"
         @delete="onDelete"
-        @settings="openSettings"
+        @settings="intend({ kind: 'open-settings' })"
         @toggle-select="toggleSelecting"
       />
     </Transition>
@@ -149,11 +127,11 @@ function onPaneEnterStart() {
         <session-toolbar
           :variant="toolbar_variant"
           :prefs_are_default="prefs_are_default"
-          @started="startSession"
+          @started="intend({ kind: 'start' })"
           @flip="flipEditingCard"
-          @done="stopEdit"
+          @done="intend({ kind: 'stop-edit' })"
           @reset="resetToDefaults"
-          @close="exit"
+          @close="intend({ kind: 'exit' })"
         />
       </dialog-card-toolbar>
     </Transition>
@@ -170,8 +148,8 @@ function onPaneEnterStart() {
           :results="results"
           :tally="payout_tally"
           :earnings="session_earnings"
-          @open-stats="showStats"
-          @close="exit"
+          @open-stats="intend({ kind: 'show-stats' })"
+          @close="intend({ kind: 'exit' })"
         />
       </dialog-card-pager>
     </div>

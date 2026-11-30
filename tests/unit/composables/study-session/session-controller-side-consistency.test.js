@@ -2,45 +2,19 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { createApp, h, nextTick, ref } from 'vue'
 import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
-import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
+import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 
-const { mockAwaitFlip } = vi.hoisted(() => ({
-  mockAwaitFlip: vi.fn().mockResolvedValue(undefined)
-}))
-
-vi.mock('@/views/study-session/composables/card-preview', () => ({
-  useCardPreview: () => ({ preview_style: ref({}), onDragProgress: vi.fn() })
-}))
-
-vi.mock('@/views/study-session/composables/card-handoff', () => ({
-  useCardHandoff: () => ({
-    next_card_side: ref('cover'),
-    onNextCardFlipped: vi.fn(),
-    preview_card: ref(undefined),
-    handoff: ref(false),
-    settleFlip: vi.fn(),
-    startHandoff: vi.fn(),
-    endHandoff: vi.fn(),
-    awaitFlip: mockAwaitFlip
-  })
-}))
-
-vi.mock('@/views/study-session/composables/card-edit', () => ({
-  useCardEdit: () => ({
-    editing: ref(false),
+vi.mock('@/views/study-session/composables/session-card-writes', () => ({
+  faceValues: (side, text) => ({ [`${side}_text`]: text }),
+  useSessionCardWrites: () => ({
     saving: ref(false),
-    start: vi.fn(),
-    stop: vi.fn(),
-    update: vi.fn()
+    save: vi.fn(),
+    remove: vi.fn(),
+    move: vi.fn()
   })
-}))
-
-vi.mock('@/views/study-session/composables/card-actions', () => ({
-  useActiveCardActions: () => ({ onMove: vi.fn(), onDelete: vi.fn() })
 }))
 
 vi.mock('@/views/study-session/composables/summary-selection', () => ({
-  provideSummarySelection: vi.fn(),
   useSummarySelection: () => ({
     category_cards: ref([]),
     selection: {
@@ -59,7 +33,6 @@ vi.mock('@/views/study-session/composables/summary-selection', () => ({
       filterSelected: vi.fn(() => [])
     },
     editing_card: ref(undefined),
-    edit_saving: ref(false),
     startEdit: vi.fn(),
     stopEdit: vi.fn(),
     onEditUpdate: vi.fn(),
@@ -83,7 +56,9 @@ vi.mock('@/api/cards', () => ({
   }),
   useCardsByIdsQuery: () => ({
     refetch: () => Promise.resolve({ status: 'success', data: bootstrap.restored })
-  })
+  }),
+  useSaveCardMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) }),
+  useDeleteCardsMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) })
 }))
 
 vi.mock('@/views/study-session/composables/session-prefs', () => ({
@@ -171,6 +146,11 @@ function restoreSession(cards) {
   return bootSession([])
 }
 
+function landFling(context, card_id, grade) {
+  context.dispatch({ type: 'fling-started', card_id, grade })
+  context.dispatch({ type: 'fling-landed' })
+}
+
 const mounted_apps = []
 
 function makeController(deck_ids = [1], decks = [makeSessionDeck({ id: 1 })]) {
@@ -181,7 +161,7 @@ function makeController(deck_ids = [1], decks = [makeSessionDeck({ id: 1 })]) {
 
   const Child = {
     setup() {
-      injected = useInjectedSessionStudy()
+      injected = useStudySessionContext()
       return () => null
     }
   }
@@ -203,7 +183,6 @@ function makeController(deck_ids = [1], decks = [makeSessionDeck({ id: 1 })]) {
 beforeEach(() => {
   bootstrap.resolve = null
   bootstrap.restored = []
-  mockAwaitFlip.mockClear()
   mockFlushDeckReviews.mockClear()
   sessionDecks.value = []
   sessionStorage.clear()
@@ -214,8 +193,8 @@ afterEach(() => {
   while (mounted_apps.length > 0) mounted_apps.pop().unmount()
 })
 
-describe('onCardReviewed — preview flip side agrees with the side the next card opens on', () => {
-  test('the side passed to awaitFlip equals display_side once the engine advances to that card', async () => {
+describe('a landed fling — preview flip side agrees with the side the next card opens on', () => {
+  test('the side the preview flips in on equals display_side once the engine advances to that card', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.9) // random deck -> 'back'
 
     const { controller } = makeController()
@@ -223,16 +202,16 @@ describe('onCardReviewed — preview flip side agrees with the side the next car
     const c2 = makeCard({ id: 2, deck_id: 1 })
 
     await seedSession([c1, c2])
-    controller.study.startSession()
+    controller.context.dispatch({ type: 'intent', intent: { kind: 'start' } })
 
-    await controller.stage.onCardReviewed(Rating.Good)
+    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
 
-    expect(mockAwaitFlip).toHaveBeenCalledTimes(1)
-    const [side_passed_to_flip] = mockAwaitFlip.mock.calls[0]
+    expect(controller.context.view.handing_off.value).toBe(true)
+    const side_passed_to_flip = controller.context.view.preview_side.value
 
     expect(side_passed_to_flip).toBe('back')
-    expect(controller.study.active_card.value?.id).toBe(c2.id)
-    expect(controller.study.display_side.value).toBe(side_passed_to_flip)
+    expect(controller.context.view.active_card.value?.id).toBe(c2.id)
+    expect(controller.context.view.display_side.value).toBe(side_passed_to_flip)
   })
 
   test('holds for a "front"/"back" (non-random) deck as well', async () => {
@@ -241,14 +220,14 @@ describe('onCardReviewed — preview flip side agrees with the side the next car
     const c2 = makeCard({ id: 2, deck_id: 1 })
 
     await seedSession([c1, c2])
-    controller.study.startSession()
+    controller.context.dispatch({ type: 'intent', intent: { kind: 'start' } })
 
-    await controller.stage.onCardReviewed(Rating.Good)
+    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
 
-    const [side_passed_to_flip] = mockAwaitFlip.mock.calls[0]
+    const side_passed_to_flip = controller.context.view.preview_side.value
     expect(side_passed_to_flip).toBe('back')
-    expect(controller.study.active_card.value?.id).toBe(c2.id)
-    expect(controller.study.display_side.value).toBe(side_passed_to_flip)
+    expect(controller.context.view.active_card.value?.id).toBe(c2.id)
+    expect(controller.context.view.display_side.value).toBe(side_passed_to_flip)
   })
 })
 
@@ -265,14 +244,14 @@ describe('multi-deck merged session — each card resolves from its OWN deck', (
     const c2 = makeCard({ id: 2, deck_id: 2 })
 
     await seedSession([c1, c2])
-    controller.study.startSession()
+    controller.context.dispatch({ type: 'intent', intent: { kind: 'start' } })
 
-    expect(controller.study.display_side.value).toBe('front')
+    expect(controller.context.view.display_side.value).toBe('front')
 
-    await controller.stage.onCardReviewed(Rating.Good)
+    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
 
-    expect(controller.study.active_card.value?.id).toBe(c2.id)
-    expect(controller.study.display_side.value).toBe('back')
+    expect(controller.context.view.active_card.value?.id).toBe(c2.id)
+    expect(controller.context.view.display_side.value).toBe('back')
   })
 })
 
@@ -291,12 +270,12 @@ describe('random-deck sides across a refresh', () => {
     const { controller } = makeController()
     await restoreSession([c1, c2])
 
-    expect(controller.study.display_side.value).toBe('back')
+    expect(controller.context.view.display_side.value).toBe('back')
 
-    await controller.stage.onCardReviewed(Rating.Good)
+    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
 
-    expect(mockAwaitFlip).toHaveBeenCalledExactlyOnceWith('back')
-    expect(controller.study.active_card.value?.id).toBe(c2.id)
-    expect(controller.study.display_side.value).toBe('back')
+    expect(controller.context.view.preview_side.value).toBe('back')
+    expect(controller.context.view.active_card.value?.id).toBe(c2.id)
+    expect(controller.context.view.display_side.value).toBe('back')
   })
 })

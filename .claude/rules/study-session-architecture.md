@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-29T21:05:04Z
+lastUpdated: 2026-11-30T00:00:00Z
 paths:
   - 'src/views/study-session/**'
   - 'src/composables/study-session/**'
@@ -23,6 +23,7 @@ paths:
   separate state.
 - **End a session only through a record transition** — `stop`, or the finish its own transitions
   reach — never by writing `phase` from outside one.
+- Decide stop vs. exit on leave in `reduce` (`left`), never at the call site.
 - Never `watch` the lifecycle for the transition into `summary`.
 - **React to a transition only through the effects `reduce` returns, run by the engine
   (`session-engine.ts`) through `SessionPorts` (`session-ports.ts`)** — a fetch, a persist, a flush,
@@ -31,21 +32,33 @@ paths:
 
 ## Engine
 
-- **Send input to the session only as a `SessionCommand` through the adapter's `dispatch`
-  (`composables/use-study-session.ts`)** — never an event, a record step, or a write to its state.
-- **Read the clock and randomness only through the `clock` and `random` ports in the engine shell**,
-  never inside `reduce`.
-- Never import `vue` into `session-engine.ts` or any module it imports.
+- **Send UI input to the session only as a `PresentInput` through the presenter's `dispatch`**; a
+  `SessionCommand` reaches the engine only as a presenter `command` effect — never an event, a
+  record step, or a write to its state.
+- **Write a card edit or delete only as a `SessionCommand` whose effect runs through the `api`
+  port** — a move alone writes from Vue (`session-card-writes.ts`), then dispatches `cards-moved`.
+- Hold the card-save `saving` flag on the live `StudySession`, never in a ref or the persisted
+  record.
+- **Read the clock and randomness only through the `clock` and `random` ports in the engine and
+  presenter shells**, rating previews included, never inside `reduce` or `present`.
+- Never import `vue` into `session-engine.ts`, `session-presenter.ts`, `presenter-shell.ts`, or any
+  module they import.
 - **Fetch the bootstrap by awaiting the query's `refetch()` inside the `api` port**, never by
   reading its cached value.
-- Keep position, card choreography, the award announcer, and flip state in Vue, reading the
-  adapter's projections.
+- **Keep position, the card handoff, the award queue, the flip side, the primed grade, and the
+  rating-preview instant in the presenter**: change them only through `present`
+  (`session-presenter.ts`), run its effects through the presenter shell; Vue renders the presenter
+  view and dispatches `PresentInput` back.
+- **End an animation-gated phase by dispatching its completion input** (`fling-landed`,
+  `announcement-settled`, `flip-in-done`), never by awaiting a promise or holding a resolver.
+- Read a transition's awards from the engine listener, never through the rewards port.
 
 ## Position
 
-- **Read where the user is from the navigator's `SessionPosition`
-  (`composables/session-navigator.ts`)** — never track a page, stage, open category, or editor flag
-  as a separate ref beside it.
-- **Change the position only through a navigator transition, resolved by a pure step in
+- **Read where the user is from the presenter's `position`** — never track a page, stage, open
+  category, or editor flag as a separate ref beside it.
+- **Change the position only through a `present` input resolved by a pure step in
   `session-position.ts`** — a new page or mode is a new `SessionPosition` variant plus its
   `backFrom` / `dismissFrom` rows, not an `if` ladder in a component.
+- **Move the position on a lifecycle change through a `positionOn` row**, never by re-deriving it
+  at read time.

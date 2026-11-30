@@ -1,9 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { createApp, h, nextTick, ref } from 'vue'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
-import { useInjectedSessionNavigator } from '@/views/study-session/composables/session-navigator'
-import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
-import { useInjectedCardStage } from '@/views/study-session/composables/card-stage'
+import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 
 // ── Hoisted fakes for every sub-composable the controller orchestrates ────────
 // session-controller.ts is a pure composition root: it wires the deck
@@ -12,57 +10,64 @@ import { useInjectedCardStage } from '@/views/study-session/composables/card-sta
 // sub-composable already has its own dedicated unit test, so here they're
 // faked out entirely — this suite exercises only the orchestration contract.
 
-const {
-  record,
-  state,
-  is_ending,
-  results,
-  reviewed_count,
-  is_cover,
-  active_id,
-  active_card,
-  next_card,
-  cards
-} = await vi.hoisted(async () => {
-  const { ref } = await import('vue')
-  return {
-    record: ref(null),
-    state: ref('studying'),
-    is_ending: ref(false),
-    results: ref([]),
-    reviewed_count: ref(0),
-    is_cover: ref(false),
-    active_id: ref(null),
-    active_card: ref({ id: 1, deck_id: 1 }),
-    next_card: ref(undefined),
-    cards: ref([])
-  }
-})
+const { record, state, is_ending, results, is_cover, active_id, active_card, next_card, cards } =
+  await vi.hoisted(async () => {
+    const { ref } = await import('vue')
+    return {
+      record: ref(null),
+      state: ref('studying'),
+      is_ending: ref(false),
+      results: ref([]),
+      is_cover: ref(false),
+      active_id: ref(null),
+      active_card: ref({ id: 1, deck_id: 1 }),
+      next_card: ref(undefined),
+      cards: ref([])
+    }
+  })
 
-const { mockDispatch, mockAwaitFlip } = vi.hoisted(() => ({
-  mockDispatch: vi.fn(),
-  mockAwaitFlip: vi.fn().mockResolvedValue(undefined)
+const { mockDispatch } = vi.hoisted(() => ({
+  mockDispatch: vi.fn()
 }))
 
-const { capturedConnect, capturedPortsDeps, mockPorts } = vi.hoisted(() => ({
+const { mockSaving } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return { mockSaving: ref(false) }
+})
+
+const { capturedConnect, capturedPortsDeps, mockPorts, engineListeners } = vi.hoisted(() => ({
   capturedConnect: { current: null },
   capturedPortsDeps: { current: null },
-  mockPorts: { storage: {} }
+  mockPorts: { storage: {}, clock: { now: () => new Date('2026-03-01T12:00:00Z') } },
+  engineListeners: new Set()
 }))
 
-const activeStudy = await vi.hoisted(async () => {
-  const { ref } = await import('vue')
-  return {
-    deps: { current: null },
-    display_side: ref('front'),
-    rating_times: ref({ bare: {}, label: {} }),
-    canReview: vi.fn(() => true),
-    gradeActiveCard: vi.fn(),
-    startingSideForCard: vi.fn(() => 'back'),
-    startSession: vi.fn(),
-    flipCurrentCard: vi.fn()
-  }
-})
+function sessionFor(lifecycle, card) {
+  if (lifecycle === 'loading') return { status: 'loading', deck_ids: [], attempt: 1, decks: [] }
+
+  const queue = card ? [card.id] : []
+  const record = { session_id: 's1', deck_ids: [1], queue, phase: lifecycle, entries: [] }
+  const session_cards = new Map(card ? [[card.id, card]] : [])
+
+  return { status: 'live', record, cards: session_cards, decks: [] }
+}
+
+function currentSession() {
+  return sessionFor(state.value, active_card.value)
+}
+
+function setLifecycle(next) {
+  state.value = next
+  const session = currentSession()
+
+  for (const listener of engineListeners) listener(session, [])
+}
+
+function emitEffects(effects) {
+  const session = currentSession()
+
+  for (const listener of engineListeners) listener(session, effects)
+}
 
 const { SCHEDULERS } = await vi.hoisted(async () => {
   const { FSRS, generatorParameters } = await import('ts-fsrs')
@@ -87,14 +92,21 @@ vi.mock('@/views/study-session/composables/use-study-session', () => ({
     active_card,
     next_card,
     results,
-    reviewed_count,
     current_index: ref(0),
     decks: ref([]),
     loading: ref(false),
+    saving: mockSaving,
     can_start: ref(true),
     connect: (deck_ids, ports) => {
       capturedConnect.current = { deck_ids, ports }
-      return mockDispatch
+      return {
+        getState: currentSession,
+        subscribe: (listener) => {
+          engineListeners.add(listener)
+          return () => engineListeners.delete(listener)
+        },
+        dispatch: mockDispatch
+      }
     }
   }),
   useSessionPorts: (deps) => {
@@ -103,19 +115,8 @@ vi.mock('@/views/study-session/composables/use-study-session', () => ({
   }
 }))
 
-vi.mock('@/views/study-session/composables/active-card-study', () => ({
-  useActiveCardStudy: (deps) => {
-    activeStudy.deps.current = deps
-    return {
-      display_side: activeStudy.display_side,
-      rating_times: activeStudy.rating_times,
-      canReview: activeStudy.canReview,
-      gradeActiveCard: activeStudy.gradeActiveCard,
-      startingSideForCard: activeStudy.startingSideForCard,
-      startSession: activeStudy.startSession,
-      flipCurrentCard: activeStudy.flipCurrentCard
-    }
-  }
+vi.mock('@/views/study-session/composables/rating-times', () => ({
+  useRatingTimes: () => ({ value: { bare: {}, label: {} } })
 }))
 
 vi.mock('@/sfx/bus', () => ({
@@ -137,12 +138,7 @@ vi.mock('@/views/study-session/deck-resolution', () => ({
     }
     capturedResolution.current = resolution
     return resolution
-  },
-  provideDeckResolution: vi.fn()
-}))
-
-const { capturedPreviewOptions } = vi.hoisted(() => ({
-  capturedPreviewOptions: { current: null }
+  }
 }))
 
 vi.mock('@/views/study-session/composables/card-preview', () => ({
@@ -152,46 +148,32 @@ vi.mock('@/views/study-session/composables/card-preview', () => ({
   }
 }))
 
-vi.mock('@/views/study-session/composables/card-handoff', () => ({
-  useCardHandoff: () => ({
-    next_card_side: ref('front'),
-    preview_card: ref(undefined),
-    handoff: ref(false),
-    onNextCardFlipped: vi.fn(),
-    settleFlip: vi.fn(),
-    startHandoff: vi.fn(),
-    endHandoff: vi.fn(),
-    awaitFlip: mockAwaitFlip
-  })
+const { mockWrites, capturedIntend } = vi.hoisted(() => ({
+  mockWrites: { current: null },
+  capturedIntend: { current: null }
 }))
 
-vi.mock('@/views/study-session/composables/card-edit', () => ({
-  useCardEdit: () => ({
-    saving: ref(false),
-    update: vi.fn()
-  })
-}))
-
-const { capturedActiveCardActionsOptions } = vi.hoisted(() => ({
-  capturedActiveCardActionsOptions: { current: null }
-}))
-
-vi.mock('@/views/study-session/composables/card-actions', () => ({
-  useActiveCardActions: (options) => {
-    capturedActiveCardActionsOptions.current = options
-    return { onMove: vi.fn(), onDelete: vi.fn() }
+vi.mock('@/views/study-session/composables/session-card-writes', () => {
+  return {
+    faceValues: (side, text) => ({ [`${side}_text`]: text }),
+    useSessionCardWrites: (intend) => {
+      capturedIntend.current = intend
+      mockWrites.current = {
+        save: vi.fn().mockResolvedValue(undefined),
+        remove: vi.fn().mockResolvedValue([]),
+        move: vi.fn().mockResolvedValue([])
+      }
+      return mockWrites.current
+    }
   }
-}))
+})
 
-const { capturedSummarySelectionOptions, capturedSummarySelection, mockProvideSummarySelection } =
-  vi.hoisted(() => ({
-    capturedSummarySelectionOptions: { current: null },
-    capturedSummarySelection: { current: null },
-    mockProvideSummarySelection: vi.fn()
-  }))
+const { capturedSummarySelectionOptions, capturedSummarySelection } = vi.hoisted(() => ({
+  capturedSummarySelectionOptions: { current: null },
+  capturedSummarySelection: { current: null }
+}))
 
 vi.mock('@/views/study-session/composables/summary-selection', () => ({
-  provideSummarySelection: mockProvideSummarySelection,
   useSummarySelection: (options) => {
     capturedSummarySelectionOptions.current = options
     capturedSummarySelection.current = {
@@ -212,7 +194,6 @@ vi.mock('@/views/study-session/composables/summary-selection', () => ({
         filterSelected: vi.fn(() => [])
       },
       editing_card: ref(undefined),
-      edit_saving: ref(false),
       onEditUpdate: vi.fn(),
       selectAll: vi.fn(),
       onDeleteSelected: vi.fn(),
@@ -301,11 +282,7 @@ function makeController(overrides = {}) {
 
   const Child = {
     setup() {
-      injected = {
-        navigator: useInjectedSessionNavigator(),
-        study: useInjectedSessionStudy(),
-        stage: useInjectedCardStage()
-      }
+      injected = useStudySessionContext()
       return () => null
     }
   }
@@ -321,7 +298,11 @@ function makeController(overrides = {}) {
   app.mount(document.createElement('div'))
   mounted_apps.push(app)
 
-  return { controller, injected, onClosed, app }
+  return { controller, context: controller.context, injected, onClosed, app }
+}
+
+function intend(context, intent) {
+  context.dispatch({ type: 'intent', intent })
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -332,22 +313,13 @@ describe('session-controller', () => {
     state.value = 'studying'
     is_ending.value = false
     results.value = []
-    reviewed_count.value = 0
     is_cover.value = false
     active_id.value = null
     active_card.value = { id: 1, deck_id: 1 }
     next_card.value = undefined
     cards.value = []
-    activeStudy.deps.current = null
-    activeStudy.canReview.mockClear()
-    activeStudy.gradeActiveCard.mockReset()
-    activeStudy.startingSideForCard.mockClear()
-    mockAwaitFlip.mockClear()
-    activeStudy.startSession.mockClear()
-    activeStudy.flipCurrentCard.mockClear()
     mockDispatch.mockReset()
     mockDispatch.mockImplementation((input) => {
-      if (input.type === 'stop') state.value = 'summary'
       if (input.type === 'exit') capturedPortsDeps.current.exit()
     })
     studyRewards.award.mockClear()
@@ -371,81 +343,52 @@ describe('session-controller', () => {
 
   // ── provide/inject wiring ────────────────────────────────────────────────
 
-  test('the navigator, study, and card stage contexts inject the instances provideStudySessionController set up', () => {
-    const { controller, injected, app } = makeController()
-    expect(injected.navigator).toBe(controller.navigator)
-    expect(injected.study).toBe(controller.study)
-    expect(injected.stage).toBe(controller.stage)
-    app.unmount()
+  test('the study-session context injects the one provideStudySessionController set up', () => {
+    const { controller, injected } = makeController()
+
+    expect(injected).toBe(controller.context)
   })
 
-  test('provides the summary selection and the prefs as their own contexts', () => {
+  test('provides the prefs as their own context', () => {
     const { controller } = makeController()
 
-    expect(controller.summary).toBe(capturedSummarySelection.current)
-    expect(mockProvideSummarySelection).toHaveBeenCalledWith(controller.summary)
     expect(mockProvideSessionPrefs).toHaveBeenCalledWith(controller.prefs)
   })
 
-  test.each([
-    ['useInjectedSessionNavigator', useInjectedSessionNavigator, 'No SessionNavigator provided'],
-    ['useInjectedSessionStudy', useInjectedSessionStudy, 'No SessionStudy provided'],
-    ['useInjectedCardStage', useInjectedCardStage, 'No CardStage provided']
-  ])('%s throws when nothing was provided above it', (_name, useInjected, message) => {
+  test('the selection slot carries the summary selection', () => {
+    const { context } = makeController()
+
+    expect(context.selection.selection).toBe(capturedSummarySelection.current.selection)
+    expect(context.writes.summary.onDeleteCard).toBe(capturedSummarySelection.current.onDeleteCard)
+  })
+
+  test('useStudySessionContext throws when nothing was provided above it', () => {
     const Orphan = {
       setup() {
-        useInjected()
+        useStudySessionContext()
         return () => null
       }
     }
     const app = createApp({ render: () => h(Orphan) })
 
-    expect(() => app.mount(document.createElement('div'))).toThrow(message)
+    expect(() => app.mount(document.createElement('div'))).toThrow(
+      'No StudySessionContext provided'
+    )
   })
 
   describe('back while studying', () => {
-    test('calls onClosed (does not transition to summary) on the cover', () => {
-      state.value = 'cover'
-      reviewed_count.value = 5
-      const { controller, onClosed } = makeController()
+    test.each(['cover', 'studying', 'summary'])(
+      'hands the leave to the engine from %s',
+      (stage) => {
+        state.value = stage
+        const { context, onClosed } = makeController()
 
-      controller.navigator.back()
+        intend(context, { kind: 'back' })
 
-      expect(onClosed).toHaveBeenCalledOnce()
-      expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'stop' })
-      expect(state.value).toBe('cover')
-    })
-
-    test('calls onClosed when reviewed_count is 0, even while studying', () => {
-      reviewed_count.value = 0
-      const { controller, onClosed } = makeController()
-
-      controller.navigator.back()
-
-      expect(onClosed).toHaveBeenCalledOnce()
-      expect(state.value).toBe('studying')
-    })
-
-    test('stops the engine (not onClosed) while studying with reviewed_count > 0', () => {
-      reviewed_count.value = 2
-      const { controller, onClosed } = makeController()
-
-      controller.navigator.back()
-
-      expect(onClosed).not.toHaveBeenCalled()
-      expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'stop' })
-    })
-
-    test('calls onClosed from the summary payout', () => {
-      state.value = 'summary'
-      reviewed_count.value = 3
-      const { controller, onClosed } = makeController()
-
-      controller.navigator.back()
-
-      expect(onClosed).toHaveBeenCalledOnce()
-      expect(mockDispatch).not.toHaveBeenCalledWith({ type: 'stop' })
-    })
+        expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'leave' })
+        expect(onClosed).not.toHaveBeenCalled()
+      }
+    )
   })
 
   describe('study rewards', () => {
@@ -499,67 +442,72 @@ describe('session-controller', () => {
     const earned = { kind: 'award-close-call', ordinal: 1, recover: false }
 
     test('an earned award becomes the current announcement', () => {
-      const { injected } = makeController()
+      const { context } = makeController()
 
-      capturedPortsDeps.current.award(earned)
+      emitEffects([earned])
 
-      expect(injected.stage.announcement.value).toMatchObject({ reward: 'study.close_call' })
+      expect(context.view.announcement.value).toMatchObject({ reward: 'study.close_call' })
     })
 
     test('a restored award is never announced', () => {
-      const { injected } = makeController()
+      const { context } = makeController()
 
-      capturedPortsDeps.current.award({ ...earned, recover: true })
+      emitEffects([{ ...earned, recover: true }])
 
-      expect(injected.stage.announcement.value).toBeNull()
+      expect(context.view.announcement.value).toBeNull()
     })
 
     test('announces nothing while session rewards are off', () => {
       studyRewards.isRewarding.mockReturnValueOnce(false)
-      const { injected } = makeController()
+      const { context } = makeController()
 
-      capturedPortsDeps.current.award(earned)
+      emitEffects([earned])
 
-      expect(injected.stage.announcement.value).toBeNull()
+      expect(context.view.announcement.value).toBeNull()
     })
 
-    test('onAnnouncementDone settles the current announcement', () => {
-      const { injected } = makeController()
+    test('the rewards port no longer feeds the announcement', () => {
+      const { context } = makeController()
+
       capturedPortsDeps.current.award(earned)
 
-      injected.stage.onAnnouncementDone()
-
-      expect(injected.stage.announcement.value).toBeNull()
+      expect(context.view.announcement.value).toBeNull()
     })
 
-    test('the card stage holds the incoming flip until the announcements drain', async () => {
-      next_card.value = { id: 2, deck_id: 2 }
-      activeStudy.gradeActiveCard.mockImplementation(() => {
-        active_card.value = next_card.value
-      })
-      const { injected } = makeController()
-      capturedPortsDeps.current.award(earned)
+    test('a settled announcement leaves the stage', () => {
+      const { context } = makeController()
+      emitEffects([earned])
 
-      const reviewing = injected.stage.onCardReviewed('good')
-      await Promise.resolve()
+      context.dispatch({ type: 'announcement-settled' })
 
-      expect(activeStudy.gradeActiveCard).toHaveBeenCalledWith('good')
-      expect(mockAwaitFlip).not.toHaveBeenCalled()
-
-      injected.stage.onAnnouncementDone()
-      await reviewing
-
-      expect(mockAwaitFlip).toHaveBeenCalledWith('back')
+      expect(context.view.announcement.value).toBeNull()
     })
 
-    test('the preview is covered by the current announcement', () => {
-      makeController()
+    test('the announcement carries the key the preview is covered by', () => {
+      const { context } = makeController()
 
-      expect(capturedPreviewOptions.current.covered_by()).toBeUndefined()
+      emitEffects([earned])
 
-      capturedPortsDeps.current.award(earned)
+      expect(context.view.announcement.value.key).toBe('close-call-1')
+    })
+  })
 
-      expect(capturedPreviewOptions.current.covered_by()).toBe('close-call-1')
+  describe('card handoff', () => {
+    test('a fling landing grades the active card through the engine', () => {
+      const { context } = makeController()
+
+      context.dispatch({ type: 'fling-started', card_id: 1, grade: 'good' })
+      context.dispatch({ type: 'fling-landed' })
+
+      expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'grade', rating: 'good' })
+    })
+
+    test('can_edit drops while a fling is in flight', () => {
+      const { context } = makeController()
+
+      context.dispatch({ type: 'fling-started', card_id: 1, grade: 'good' })
+
+      expect(context.view.can_edit.value).toBe(false)
     })
   })
 
@@ -578,9 +526,9 @@ describe('session-controller', () => {
   })
 
   test('position starts studying with no overlay', () => {
-    const { controller } = makeController()
+    const { context } = makeController()
 
-    expect(controller.navigator.position.value).toEqual({
+    expect(context.view.position.value).toEqual({
       phase: 'study',
       stage: 'studying',
       overlay: null
@@ -588,141 +536,148 @@ describe('session-controller', () => {
   })
 
   test('openSettings opens the settings overlay and back closes it', () => {
-    const { controller } = makeController()
+    const { context } = makeController()
 
-    controller.navigator.openSettings()
-    expect(controller.navigator.position.value.overlay).toEqual({ kind: 'settings' })
+    intend(context, { kind: 'open-settings' })
+    expect(context.view.position.value.overlay).toEqual({ kind: 'settings' })
 
-    controller.navigator.back()
-    expect(controller.navigator.position.value.overlay).toBeNull()
+    intend(context, { kind: 'back' })
+    expect(context.view.position.value.overlay).toBeNull()
   })
 
   test('startEdit opens the editor on the active card and stopEdit closes it', () => {
-    const { controller } = makeController()
+    const { context } = makeController()
 
-    controller.navigator.startEdit()
-    expect(controller.navigator.editing.value).toBe(true)
+    intend(context, { kind: 'edit' })
+    expect(context.view.editing.value).toBe(true)
 
-    controller.navigator.stopEdit()
-    expect(controller.navigator.editing.value).toBe(false)
+    intend(context, { kind: 'stop-edit' })
+    expect(context.view.editing.value).toBe(false)
   })
 
   test('showStats and openCategory move through the summary', () => {
     state.value = 'summary'
-    const { controller } = makeController()
+    const { context } = makeController()
 
-    controller.navigator.showStats()
-    controller.summary.onOpenCategory('stuck')
+    intend(context, { kind: 'show-stats' })
+    context.selection.onOpenCategory('stuck')
 
-    expect(controller.navigator.open_category.value).toBe('stuck')
+    expect(context.view.open_category.value).toBe('stuck')
   })
 
   test('dismiss over the cover settings closes the session', () => {
     state.value = 'cover'
-    const { controller, onClosed } = makeController()
-    controller.navigator.openSettings()
+    const { context, onClosed } = makeController()
+    intend(context, { kind: 'open-settings' })
 
-    controller.navigator.dismiss()
+    intend(context, { kind: 'dismiss' })
 
     expect(onClosed).toHaveBeenCalledOnce()
   })
 
   // ── useSummarySelection wiring ───────────────────────────────
 
-  function openSummaryCategory(controller, category) {
-    state.value = 'summary'
-    controller.navigator.showStats()
-    controller.summary.onOpenCategory(category)
+  function openSummaryCategory(context, category) {
+    setLifecycle('summary')
+    intend(context, { kind: 'show-stats' })
+    context.selection.onOpenCategory(category)
   }
 
-  test('useSummarySelection receives the engine cards/results, the open category, thresholdFor, and the engine dispatch', () => {
+  test('useSummarySelection receives the engine cards/results, the open category, thresholdFor, and the session card writes', () => {
     cards.value = [{ id: 1, deck_id: 1 }]
     results.value = [{ card_id: 1, passed: true }]
-    const { controller } = makeController()
+    const { context } = makeController()
 
     const opts = capturedSummarySelectionOptions.current
     expect(opts.cards.value).toEqual(cards.value)
     expect(opts.results.value).toEqual(results.value)
     expect(opts.thresholdFor).toBe(capturedResolution.current.thresholdFor)
-    expect(opts.dispatch).toBe(mockDispatch)
+    expect(opts.writes).toBe(mockWrites.current)
 
-    openSummaryCategory(controller, 'stuck')
+    openSummaryCategory(context, 'stuck')
     expect(opts.category.value).toBe('stuck')
   })
 
   test('openCategory goes through the selection guard, which reaches the navigator', () => {
     state.value = 'summary'
-    const { controller } = makeController()
-    controller.navigator.showStats()
+    const { context } = makeController()
+    intend(context, { kind: 'show-stats' })
 
-    controller.summary.onOpenCategory('stuck')
+    context.selection.onOpenCategory('stuck')
 
-    expect(controller.navigator.open_category.value).toBe('stuck')
+    expect(context.view.open_category.value).toBe('stuck')
   })
 
-  test('useSummarySelection closeCategory returns the navigator to the stats', () => {
-    const { controller } = makeController()
-    openSummaryCategory(controller, 'stuck')
+  test('closeCategory returns the navigator to the stats', () => {
+    const { context } = makeController()
+    openSummaryCategory(context, 'stuck')
 
-    capturedSummarySelectionOptions.current.closeCategory()
+    intend(context, { kind: 'close-category' })
 
-    expect(controller.navigator.open_category.value).toBeNull()
-    expect(controller.navigator.position.value.view).toEqual({ kind: 'stats' })
+    expect(context.view.open_category.value).toBeNull()
+    expect(context.view.position.value.view).toEqual({ kind: 'stats' })
   })
 
   test('useSummarySelection enter/exitSelection drive the navigator selecting mode', () => {
-    const { controller } = makeController()
-    openSummaryCategory(controller, 'stuck')
+    const { context } = makeController()
+    openSummaryCategory(context, 'stuck')
     const opts = capturedSummarySelectionOptions.current
 
     opts.enterSelection()
-    expect(controller.navigator.is_selecting.value).toBe(true)
+    expect(context.view.is_selecting.value).toBe(true)
     expect(opts.is_selecting.value).toBe(true)
 
     opts.exitSelection()
-    expect(controller.navigator.is_selecting.value).toBe(false)
+    expect(context.view.is_selecting.value).toBe(false)
   })
 
   test('starting and stopping a summary card edit keeps the open category and feeds its id to the selection', () => {
-    const { controller } = makeController()
-    openSummaryCategory(controller, 'stuck')
+    const { context } = makeController()
+    openSummaryCategory(context, 'stuck')
     const opts = capturedSummarySelectionOptions.current
 
-    controller.navigator.startSummaryEdit(1)
-    expect(controller.navigator.open_category.value).toBe('stuck')
+    intend(context, { kind: 'summary-edit', card_id: 1 })
+    expect(context.view.open_category.value).toBe('stuck')
     expect(opts.editing_card_id.value).toBe(1)
 
-    controller.navigator.stopEdit()
-    expect(controller.navigator.open_category.value).toBe('stuck')
+    intend(context, { kind: 'stop-edit' })
+    expect(context.view.open_category.value).toBe('stuck')
     expect(opts.editing_card_id.value).toBeNull()
   })
 
-  test('exposes the active card study on the study context', () => {
-    const { controller } = makeController()
+  test('starting the session from the study context reaches the engine', () => {
+    const { context } = makeController()
 
-    expect(controller.study.display_side).toBe(activeStudy.display_side)
-    expect(controller.study.rating_times).toBe(activeStudy.rating_times)
-    expect(controller.study.startSession).toBe(activeStudy.startSession)
-    expect(controller.study.flipCurrentCard).toBe(activeStudy.flipCurrentCard)
+    intend(context, { kind: 'start' })
+
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'start' })
+  })
+
+  test('the study context reads the display side from the presenter', () => {
+    const { context } = makeController()
+
+    intend(context, { kind: 'flip' })
+
+    expect(context.view.display_side.value).toBe('back')
   })
 
   // ── can_edit ─────────────────────────────────────────────────────────────
 
   test('can_edit is true while studying with no overlay', () => {
-    const { controller } = makeController()
-    expect(controller.navigator.can_edit.value).toBe(true)
+    const { context } = makeController()
+    expect(context.view.can_edit.value).toBe(true)
   })
 
   test('can_edit is false on the cover', () => {
     state.value = 'cover'
-    const { controller } = makeController()
-    expect(controller.navigator.can_edit.value).toBe(false)
+    const { context } = makeController()
+    expect(context.view.can_edit.value).toBe(false)
   })
 
   test('can_edit is false while editing', () => {
-    const { controller } = makeController()
-    controller.navigator.startEdit()
-    expect(controller.navigator.can_edit.value).toBe(false)
+    const { context } = makeController()
+    intend(context, { kind: 'edit' })
+    expect(context.view.can_edit.value).toBe(false)
   })
 
   test('the host port exit closes the session', () => {
@@ -733,21 +688,58 @@ describe('session-controller', () => {
     expect(onClosed).toHaveBeenCalledOnce()
   })
 
-  test('exiting dispatches the exit to the engine', () => {
-    const { controller } = makeController()
+  test('the exit intent reaches the engine as an exit', () => {
+    const { context } = makeController()
 
-    controller.exit()
+    intend(context, { kind: 'exit' })
 
     expect(mockDispatch).toHaveBeenCalledWith({ type: 'exit' })
   })
 
   // ── getter wiring passed to sub-composables ─────────────────────────────────
 
-  test('useActiveCardActions deck_id getter reads active_card.value.deck_id', () => {
-    active_card.value = { id: 1, deck_id: 42 }
+  test('the active writes act on the active card', async () => {
+    const card = { id: 1, deck_id: 42 }
+    active_card.value = card
+    const { context } = makeController()
+
+    await context.writes.active.onEditUpdate('front', 'Hello')
+    await context.writes.active.onMove()
+    await context.writes.active.onDelete()
+
+    expect(mockWrites.current.save).toHaveBeenCalledWith(card, { front_text: 'Hello' })
+    expect(mockWrites.current.move).toHaveBeenCalledWith([card])
+    expect(mockWrites.current.remove).toHaveBeenCalledWith([card])
+  })
+
+  test('the active saving flag reads the live session', () => {
+    const { context } = makeController()
+
+    mockSaving.value = true
+
+    expect(context.writes.active.saving.value).toBe(true)
+    mockSaving.value = false
+  })
+
+  test('the session writes reach the engine through the presenter', () => {
     makeController()
 
-    expect(capturedActiveCardActionsOptions.current.deck_id()).toBe(42)
+    capturedIntend.current({ kind: 'delete-cards', card_ids: [1] })
+
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'delete-cards', card_ids: [1] })
+  })
+
+  test('the active writes are no-ops without an active card', async () => {
+    active_card.value = undefined
+    const { context } = makeController()
+
+    await context.writes.active.onEditUpdate('front', 'Hello')
+    await context.writes.active.onMove()
+    await context.writes.active.onDelete()
+
+    expect(mockWrites.current.save).not.toHaveBeenCalled()
+    expect(mockWrites.current.move).not.toHaveBeenCalled()
+    expect(mockWrites.current.remove).not.toHaveBeenCalled()
   })
 
   test('connects the engine to the deck_ids option through the session ports', () => {
@@ -755,15 +747,6 @@ describe('session-controller', () => {
 
     expect(capturedConnect.current).toEqual({ deck_ids: [10, 20], ports: mockPorts })
     expect(capturedPortsDeps.current.deck_ids).toEqual([10, 20])
-  })
-
-  test('the active card study runs on the session view, its dispatch, and the deck resolution', () => {
-    makeController()
-    const deps = activeStudy.deps.current
-
-    expect(deps.dispatch).toBe(mockDispatch)
-    expect(deps.resolution).toBe(capturedResolution.current)
-    expect(deps.view.active_card).toBe(active_card)
   })
 
   test('the session ports read the multi_deck_ordering pref', () => {
@@ -775,30 +758,29 @@ describe('session-controller', () => {
   })
 
   describe('flipEditingCard', () => {
-    function openSummaryEditor(controller) {
-      state.value = 'summary'
-      controller.navigator.showStats()
-      controller.summary.onOpenCategory('stuck')
-      controller.navigator.startSummaryEdit(1)
+    function openSummaryEditor(context) {
+      setLifecycle('summary')
+      intend(context, { kind: 'show-stats' })
+      context.selection.onOpenCategory('stuck')
+      intend(context, { kind: 'summary-edit', card_id: 1 })
     }
 
     test('flips the active card while no summary card editor is open', () => {
-      const { controller } = makeController()
+      const { controller, context } = makeController()
 
       controller.flipEditingCard()
 
-      expect(activeStudy.flipCurrentCard).toHaveBeenCalledOnce()
-      expect(controller.summary.flipEditor).not.toHaveBeenCalled()
+      expect(context.view.display_side.value).toBe('back')
+      expect(capturedSummarySelection.current.flipEditor).not.toHaveBeenCalled()
     })
 
     test('flips the summary editor while a summary card editor is open', () => {
-      const { controller } = makeController()
-      openSummaryEditor(controller)
+      const { controller, context } = makeController()
+      openSummaryEditor(context)
 
       controller.flipEditingCard()
 
-      expect(controller.summary.flipEditor).toHaveBeenCalledOnce()
-      expect(activeStudy.flipCurrentCard).not.toHaveBeenCalled()
+      expect(capturedSummarySelection.current.flipEditor).toHaveBeenCalledOnce()
     })
   })
 })

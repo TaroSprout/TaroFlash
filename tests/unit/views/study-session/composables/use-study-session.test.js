@@ -37,7 +37,9 @@ vi.mock('@/api/reviews', () => ({
 
 vi.mock('@/api/cards', () => ({
   useSessionBootstrapQuery: () => ({ refetch: vi.fn() }),
-  useCardsByIdsQuery: () => ({ refetch: vi.fn() })
+  useCardsByIdsQuery: () => ({ refetch: vi.fn() }),
+  useSaveCardMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) }),
+  useDeleteCardsMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) })
 }))
 
 const SESSION_ID = 'a1b2c3d4-0000-4000-8000-000000000000'
@@ -79,7 +81,7 @@ function makeSession({ draft = (cards) => cards } = {}) {
         }
       }
 
-      dispatch = store.connect(IDENTITY.deck_ids, ports)
+      dispatch = store.connect(IDENTITY.deck_ids, ports).dispatch
     })
     apps.push(app)
 
@@ -113,12 +115,23 @@ function makeSession({ draft = (cards) => cards } = {}) {
     failLoad,
     dispose: () => apps.at(-1).unmount(),
     start: () => send({ type: 'start' }),
-    stop: () => send({ type: 'stop' }),
+    leave: () => send({ type: 'leave' }),
     drop: (card_id) => send({ type: 'card-removed', card_id }),
-    edit: (card_id, values) => send({ type: 'card-edited', card_id, values }),
+    edit: async (card_id, values) => {
+      send({ type: 'save-card', card_id, values })
+      await flushPromises()
+    },
     review: (rating) => send({ type: 'grade', rating })
   }
   return { session, store, persist, award }
+}
+
+async function reviewedSession() {
+  const made = await startedSession()
+  made.session.review(Rating.Good)
+  await flushPromises()
+
+  return made
 }
 
 async function startedSession(card_ids = [1001, 1002]) {
@@ -275,10 +288,9 @@ describe('seeding', () => {
 })
 
 describe('position reads', () => {
-  test('read 0 / 0 / the second card before any review', async () => {
+  test('read 0 / the second card before any review', async () => {
     const { store } = await startedSession([1001, 1002])
 
-    expect(store.reviewed_count.value).toBe(0)
     expect(store.current_index.value).toBe(0)
     expect(store.next_card.value?.id).toBe(1002)
   })
@@ -288,7 +300,6 @@ describe('position reads', () => {
 
     session.review(Rating.Good)
 
-    expect(store.reviewed_count.value).toBe(1)
     expect(store.current_index.value).toBe(1)
     expect(store.next_card.value).toBeUndefined()
   })
@@ -355,7 +366,6 @@ describe('saving', () => {
     session.review(Rating.Good)
 
     expect(stateOf(store, 541)).toBe('pending')
-    expect(store.reviewed_count.value).toBe(1)
     expect(snapshotOf(store.record.value).entries).toEqual([
       expect.objectContaining({ card_id: 541, save: 'pending' })
     ])
@@ -429,14 +439,12 @@ describe('saving', () => {
     expect(store.active_card.value?.id).toBe(1022)
     expect(store.next_card.value?.id).toBe(1021)
     expect(store.current_index.value).toBe(0)
-    expect(store.reviewed_count.value).toBe(0)
 
     session.review(Rating.Good)
     session.review(Rating.Easy)
 
     expect(store.active_card.value?.id).toBe(1023)
     expect(store.current_index.value).toBe(2)
-    expect(store.reviewed_count.value).toBe(2)
     expect(store.results.value.filter((r) => r.card_id === 1021)).toEqual([
       expect.objectContaining({ rating: Rating.Easy, is_new: true })
     ])
@@ -541,13 +549,13 @@ describe('dropping', () => {
   })
 })
 
-describe('stop', () => {
+describe('leave', () => {
   test('with nothing in flight reaches the summary before it persists', async () => {
-    const { session, store, persist } = await startedSession()
+    const { session, store, persist } = await reviewedSession()
     let state_seen_by_persist
     persist.mockImplementation(() => (state_seen_by_persist = store.state.value))
 
-    session.stop()
+    session.leave()
 
     expect(store.state.value).toBe('summary')
     expect(state_seen_by_persist).toBe('summary')
@@ -559,7 +567,7 @@ describe('stop', () => {
     const { session, store } = await startedSession()
 
     session.review(Rating.Good)
-    session.stop()
+    session.leave()
     await vi.advanceTimersByTimeAsync(999)
 
     expect(store.state.value).toBe('studying')
@@ -576,7 +584,7 @@ describe('stop', () => {
     const { session, store } = await startedSession()
 
     session.review(Rating.Good)
-    session.stop()
+    session.leave()
     session.dispose()
     await vi.advanceTimersByTimeAsync(1000)
 
@@ -590,7 +598,7 @@ describe('stop', () => {
     const cards = [1041, 1042].map((id) => makeCard({ id, deck_id: 1 }))
     const live = await startedSession(cards.map((c) => c.id))
     live.session.review(Rating.Good)
-    live.session.stop()
+    live.session.leave()
     const snapshot = snapshotOf(live.store.record.value)
     mockCloseSessionMutate.mockClear()
 
@@ -608,7 +616,7 @@ describe('stop', () => {
     const { session, store } = await startedSession([1011, 1012, 1013])
 
     session.review(Rating.Good)
-    session.stop()
+    session.leave()
     session.review(Rating.Good)
 
     expect(store.active_card.value?.id).toBe(1012)
@@ -626,7 +634,7 @@ describe('stop', () => {
     expect(store.is_ending.value).toBe(false)
 
     session.review(Rating.Good)
-    session.stop()
+    session.leave()
 
     expect(store.is_ending.value).toBe(true)
 
@@ -641,7 +649,7 @@ describe('stop', () => {
     const { session, store } = await startedSession([1031, 1032, 1033])
 
     session.review(Rating.Good)
-    session.stop()
+    session.leave()
     session.drop(1032)
 
     expect(store.cards.value.map((c) => c.id)).toEqual([1031, 1033])
@@ -656,42 +664,19 @@ describe('stop', () => {
     expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
   })
 
-  test('is a no-op from the cover', async () => {
-    const { session, store, persist } = makeSession()
-    await session.seed([makeCard({ id: 1021, deck_id: 1 })])
-    persist.mockClear()
-
-    session.stop()
-
-    expect(store.state.value).toBe('cover')
-    expect(persist).not.toHaveBeenCalled()
-  })
-
-  test('is a no-op once the summary is showing', async () => {
-    const { session, store, persist } = makeSession()
-    await session.seed([])
-    persist.mockClear()
-
-    session.stop()
-
-    expect(store.state.value).toBe('summary')
-    expect(persist).not.toHaveBeenCalled()
-  })
-
-  test('a second stop is safe, during the hold and after it', async () => {
+  test('a second leave during the hold is safe', async () => {
     vi.useFakeTimers()
     saveMock.mockReturnValueOnce(new Promise(() => {}))
     const { session, store, persist } = await startedSession()
 
     session.review(Rating.Good)
-    session.stop()
+    session.leave()
     persist.mockClear()
-    session.stop()
+    session.leave()
 
     expect(persist).not.toHaveBeenCalled()
 
     await vi.advanceTimersByTimeAsync(1000)
-    session.stop()
 
     expect(store.state.value).toBe('summary')
   })
@@ -733,15 +718,14 @@ describe('closing the session', () => {
     expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
   })
 
-  test('closes once on stop, with the summary already set', async () => {
-    const { session, store } = await startedSession()
+  test('closes once on leave, with the summary already set', async () => {
+    const { session, store } = await reviewedSession()
     let state_seen
     mockCloseSessionMutate.mockImplementationOnce(async () => {
       state_seen = store.state.value
     })
 
-    session.stop()
-    session.stop()
+    session.leave()
 
     expect(mockCloseSessionMutate).toHaveBeenCalledOnce()
     expect(state_seen).toBe('summary')
@@ -775,9 +759,10 @@ describe('closing the session', () => {
   })
 
   test('a confirmed close marks the record closed and persists it', async () => {
-    const { session, store, persist } = await startedSession()
+    const { session, store, persist } = await reviewedSession()
+    persist.mockClear()
 
-    session.stop()
+    session.leave()
     await flushPromises()
 
     expect(store.record.value.closed).toBe(true)
@@ -786,18 +771,18 @@ describe('closing the session', () => {
 
   test('a failed close leaves the record unclosed', async () => {
     mockCloseSessionMutate.mockRejectedValueOnce(new Error('offline'))
-    const { session, store } = await startedSession()
+    const { session, store } = await reviewedSession()
 
-    session.stop()
+    session.leave()
     await flushPromises()
 
     expect(store.record.value.closed).toBe(false)
   })
 
   test('a live end flushes the decks and closes the session', async () => {
-    const { session } = await startedSession()
+    const { session } = await reviewedSession()
 
-    session.stop()
+    session.leave()
 
     expect(mockFlushDeckReviews).toHaveBeenCalledWith([1, 2])
     expect(mockCloseSessionMutate).toHaveBeenCalledExactlyOnceWith(SESSION_ID)
@@ -861,18 +846,29 @@ describe('awards', () => {
 
     session.review(Rating.Good)
     await flushPromises()
-    session.stop()
+    session.leave()
 
     expect(award).not.toHaveBeenCalled()
   })
 })
 
 describe('editing a card', () => {
+  test('reads saving from the live session until the save settles', async () => {
+    const { session, store } = makeSession()
+    await session.seed([makeCard({ id: 811, deck_id: 1 })])
+
+    const edited = session.edit(811, { front_text: 'Updated' })
+
+    expect(store.saving.value).toBe(true)
+    await edited
+    expect(store.saving.value).toBe(false)
+  })
+
   test('patches the card and the active card', async () => {
     const { session, store } = makeSession()
     await session.seed([makeCard({ id: 801, deck_id: 1 })])
 
-    session.edit(801, { front_text: 'Updated' })
+    await session.edit(801, { front_text: 'Updated' })
 
     expect(store.cards.value[0].front_text).toBe('Updated')
     expect(store.active_card.value?.front_text).toBe('Updated')
@@ -881,11 +877,10 @@ describe('editing a card', () => {
   test('rating a card after an edit does not re-serve it and counts it as reviewed', async () => {
     const { session, store } = await startedSession([1201, 1202])
 
-    session.edit(1201, { front_text: 'Edited' })
+    await session.edit(1201, { front_text: 'Edited' })
     session.review(Rating.Good)
 
     expect(store.active_card.value?.id).toBe(1202)
-    expect(store.reviewed_count.value).toBe(1)
     expect(stateOf(store, 1201)).toBe('pending')
   })
 
@@ -893,7 +888,7 @@ describe('editing a card', () => {
     const { session, store } = makeSession()
     await session.seed([makeCard({ id: 1211, deck_id: 1 })])
 
-    session.edit(1211, { front_text: 'Edited' })
+    await session.edit(1211, { front_text: 'Edited' })
 
     expect(store.active_card.value).toBe(store.cards.value[0])
     expect(store.active_card.value.front_text).toBe('Edited')
@@ -904,7 +899,7 @@ describe('editing a card', () => {
     session.review(Rating.Good)
     await flushPromises()
 
-    session.edit(1221, { back_text: 'Fixed' })
+    await session.edit(1221, { back_text: 'Fixed' })
 
     expect(store.state.value).toBe('summary')
     expect(store.cards.value[0]).toMatchObject({ id: 1221, back_text: 'Fixed', state: 'saved' })

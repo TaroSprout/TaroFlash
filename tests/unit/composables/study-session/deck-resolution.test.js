@@ -1,10 +1,6 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { createApp, defineComponent, h, nextTick, ref } from 'vue'
-import {
-  buildDeckResolution,
-  provideDeckResolution,
-  useDeckResolution
-} from '@/views/study-session/deck-resolution'
+import { nextTick, ref } from 'vue'
+import { buildDeckResolution } from '@/views/study-session/deck-resolution'
 import { indexDecks } from '@/views/study-session/deck-index'
 
 function makeDeck(overrides = {}) {
@@ -25,29 +21,9 @@ function makeDeck(overrides = {}) {
 }
 
 function withDecks(decks) {
-  let result
   const decks_ref = ref(decks)
 
-  const Child = defineComponent({
-    setup() {
-      result = useDeckResolution()
-      return () => null
-    }
-  })
-
-  const Parent = defineComponent({
-    setup() {
-      provideDeckResolution(buildDeckResolution(decks_ref))
-    },
-    render() {
-      return h(Child)
-    }
-  })
-
-  const app = createApp(Parent)
-  app.mount(document.createElement('div'))
-
-  return { resolution: result, decks_ref }
+  return { resolution: buildDeckResolution(decks_ref), decks_ref }
 }
 
 describe('buildDeckResolution', () => {
@@ -76,21 +52,5 @@ describe('buildDeckResolution', () => {
 
     expect(resolution.startingSideFor(1)).toBe('back')
     expect(resolution.covers.value).toEqual([cover])
-  })
-})
-
-describe('useDeckResolution without a provider', () => {
-  test('throws a descriptive error', () => {
-    const Orphan = defineComponent({
-      setup() {
-        useDeckResolution()
-        return () => null
-      }
-    })
-    const app = createApp(Orphan)
-
-    expect(() => app.mount(document.createElement('div'))).toThrow(
-      'No DeckResolution provided above this component'
-    )
   })
 })

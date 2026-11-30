@@ -26,19 +26,18 @@ vi.mock('@/composables/ui/press-hold', () => ({
   usePressHold: () => ({ arm: pressHoldArmMock, cancel: pressHoldCancelMock })
 }))
 
-vi.mock('@/views/study-session/deck-resolution', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useDeckResolution: () => ({ appearanceFor: mockAppearanceFor })
-}))
+vi.mock('@/views/study-session/composables/study-session-context', () => ({
+  useStudySessionContext: () => {
+    const { navigator, summary } = capturedContexts.current
 
-vi.mock('@/views/study-session/composables/session-navigator', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useInjectedSessionNavigator: () => capturedContexts.current.navigator
-}))
-
-vi.mock('@/views/study-session/composables/summary-selection', async (importOriginal) => ({
-  ...(await importOriginal()),
-  useInjectedSummarySelection: () => capturedContexts.current.summary
+    return {
+      decks: { appearanceFor: mockAppearanceFor },
+      view: { is_selecting: navigator.is_selecting },
+      dispatch: navigator.dispatch,
+      selection: { selection: summary.selection, onSelectCard: summary.onSelectCard },
+      writes: { summary: { onDeleteCard: summary.onDeleteCard, onMoveCard: summary.onMoveCard } }
+    }
+  }
 }))
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
@@ -145,7 +144,7 @@ function makeContexts({ is_selecting = false, selected = false } = {}) {
   return {
     navigator: {
       is_selecting: ref(is_selecting),
-      startSummaryEdit: vi.fn()
+      dispatch: vi.fn()
     },
     summary: {
       selection: {
@@ -327,11 +326,14 @@ describe('SummaryCard', () => {
       expect(contexts.summary.onMoveCard).toHaveBeenCalledWith(1)
     })
 
-    test('edit option calls startSummaryEdit with the card id', async () => {
+    test('edit option dispatches a summary-edit intent for the card', async () => {
       const { wrapper, contexts } = mount_()
       await wrapper.find('[data-testid="summary-card-menu-stub__edit"]').trigger('click')
 
-      expect(contexts.navigator.startSummaryEdit).toHaveBeenCalledWith(1)
+      expect(contexts.navigator.dispatch).toHaveBeenCalledWith({
+        type: 'intent',
+        intent: { kind: 'summary-edit', card_id: 1 }
+      })
     })
 
     test('delete option calls onDeleteSummaryCard with the card id', async () => {

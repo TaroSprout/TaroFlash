@@ -2,10 +2,12 @@ import { describe, test, expect, vi } from 'vite-plus/test'
 import { FSRS, Rating, State, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import {
   grade,
+  previewGrades,
   saveConfirmed,
   saveFailed,
   scheduleGrade
 } from '@/views/study-session/session-grading'
+import { studyCardOf } from '@/views/study-session/session-progress'
 
 const SESSION = { session_id: 's1', deck_ids: [1] }
 const NOW = new Date('2026-01-01T00:00:00Z')
@@ -131,6 +133,39 @@ describe('scheduleGrade', () => {
 
   test('a card with no review has no retrievability', () => {
     expect(scheduleGrade({ id: 3 }, SCHEDULER, Rating.Good, NOW).retrievability).toBeUndefined()
+  })
+})
+
+describe('previewGrades', () => {
+  const GRADES = [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy]
+  const reviewed = SCHEDULER.next(createEmptyCard(NOW), NOW, Rating.Good).card
+  const relanded = SCHEDULER.next(reviewed, NOW, Rating.Easy).card
+  const failed = {
+    card_id: 7,
+    result: { card_id: 7, passed: true },
+    review: relanded,
+    prior: reviewed,
+    save: 'failed'
+  }
+  const CARDS = {
+    'a new card': { id: 7, deck_id: 1 },
+    'a reviewed card': { id: 7, deck_id: 1, review: reviewed },
+    'a card re-served after a failed save': studyCardOf(
+      { id: 7, deck_id: 1, review: relanded },
+      failed
+    )
+  }
+
+  test.each(Object.keys(CARDS))('previews what the grade schedules for %s', (name) => {
+    const card = CARDS[name]
+
+    const preview = previewGrades(card, SCHEDULER, NOW)
+
+    for (const rating of GRADES) {
+      const { review } = scheduleGrade(card, SCHEDULER, rating, NOW)
+
+      expect(preview[rating].card).toEqual(review)
+    }
   })
 })
 

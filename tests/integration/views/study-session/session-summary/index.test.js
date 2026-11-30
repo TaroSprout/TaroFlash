@@ -13,8 +13,8 @@ const { mockThresholdFor } = vi.hoisted(() => ({
   mockThresholdFor: vi.fn(() => 24)
 }))
 
-vi.mock('@/views/study-session/deck-resolution', () => ({
-  useDeckResolution: () => ({ thresholdFor: mockThresholdFor })
+vi.mock('@/views/study-session/composables/study-session-context', () => ({
+  useStudySessionContext: () => ({ decks: { thresholdFor: mockThresholdFor } })
 }))
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────

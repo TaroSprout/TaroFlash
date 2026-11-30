@@ -40,7 +40,9 @@ vi.mock('@/api/reviews', () => ({
 
 vi.mock('@/api/cards', () => ({
   useSessionBootstrapQuery: () => ({ refetch: vi.fn() }),
-  useCardsByIdsQuery: () => ({ refetch: vi.fn() })
+  useCardsByIdsQuery: () => ({ refetch: vi.fn() }),
+  useSaveCardMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) }),
+  useDeleteCardsMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) })
 }))
 
 const S1_FIRST_THRESHOLD = 5
@@ -81,7 +83,7 @@ function makeSession() {
         random: { ...real.random, uuid: () => 's1' }
       }
 
-      dispatch = store.connect([1], ports)
+      dispatch = store.connect([1], ports).dispatch
     })
     apps.push(app)
     await settle()

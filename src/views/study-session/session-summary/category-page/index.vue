@@ -5,9 +5,7 @@ import { DialogCardBody } from '@/components/layout-kit/dialog-card'
 import CategorySection from './category-section.vue'
 import SummaryCardEditor from './summary-card-editor.vue'
 import { aggregateSession, type SummaryCategory } from '../aggregate'
-import { useDeckResolution } from '@/views/study-session/deck-resolution'
-import { useInjectedSessionStudy } from '@/views/study-session/composables/session-study'
-import { useInjectedSummarySelection } from '@/views/study-session/composables/summary-selection'
+import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 import type { StudyCard } from '@/views/study-session/session-progress'
 import type { CardReviewResult } from '@type/study-session'
 
@@ -25,9 +23,10 @@ type Section = {
 const { results, category } = defineProps<CategoryPageProps>()
 
 const { t } = useI18n()
-const { thresholdFor } = useDeckResolution()
-const { cards } = useInjectedSessionStudy()
-const { editing_card, onEditUpdate } = useInjectedSummarySelection()
+const { view, decks, writes } = useStudySessionContext()
+const { thresholdFor } = decks
+const { cards } = view
+const { editing_card, onEditUpdate } = writes.summary
 
 const summary = computed(() => aggregateSession(results, thresholdFor))
 

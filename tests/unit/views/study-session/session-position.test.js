@@ -1,27 +1,27 @@
 import { describe, test, expect } from 'vite-plus/test'
 import {
-  PAYOUT_VIEW,
   backFrom,
   browsingFrom,
   categoryFrom,
-  categoryModeOf,
   closeCategoryFrom,
-  composePosition,
   dismissFrom,
   editCardOf,
   editFrom,
   isBareStudying,
-  navModeFor,
-  openCategoryOf,
-  pageFor,
   selectingFrom,
   settingsFrom,
   statsFrom,
   stopEditFrom,
-  summaryEditCardOf,
-  summaryEditFrom,
-  toolbarVariantFor
+  summaryEditFrom
 } from '@/views/study-session/session-position'
+import {
+  categoryModeOf,
+  navModeFor,
+  openCategoryOf,
+  pageFor,
+  summaryEditCardOf,
+  toolbarVariantFor
+} from '@/views/study-session/session-chrome'
 
 const SETTINGS = { kind: 'settings' }
 const BROWSING = { kind: 'browsing' }
@@ -150,62 +150,6 @@ describe('lookups', () => {
 
   test('openCategoryOf names the category that is open', () => {
     expect(openCategoryOf(category(BROWSING, 'stuck'))).toBe('stuck')
-  })
-})
-
-describe('composePosition', () => {
-  const EDIT_5 = { kind: 'edit', card_id: 5 }
-  const STATS_VIEW = { kind: 'stats' }
-
-  test('the summary carries its view and drops any study overlay', () => {
-    expect(composePosition('summary', EDIT_5, STATS_VIEW, 5)).toEqual(summary(STATS_VIEW))
-  })
-
-  test('studying keeps an edit overlay on the active card', () => {
-    expect(composePosition('studying', EDIT_5, PAYOUT_VIEW, 5)).toEqual(study('studying', EDIT_5))
-  })
-
-  test('studying drops an edit overlay whose card is no longer active', () => {
-    expect(composePosition('studying', EDIT_5, PAYOUT_VIEW, 6)).toEqual(study('studying'))
-  })
-
-  test('studying drops an edit overlay when no card is active', () => {
-    expect(composePosition('studying', EDIT_5, PAYOUT_VIEW, undefined)).toEqual(study('studying'))
-  })
-
-  test('studying keeps settings over an edit of the active card', () => {
-    const overlay = { kind: 'settings', resume_edit: 5 }
-
-    expect(composePosition('studying', overlay, PAYOUT_VIEW, 5)).toEqual(study('studying', overlay))
-  })
-
-  test('studying drops the resume edit of a card that is no longer active, keeping settings', () => {
-    const overlay = { kind: 'settings', resume_edit: 5 }
-
-    expect(composePosition('studying', overlay, PAYOUT_VIEW, 6)).toEqual(
-      study('studying', SETTINGS)
-    )
-  })
-
-  test('studying keeps plain settings and no overlay as they are', () => {
-    expect(composePosition('studying', SETTINGS, PAYOUT_VIEW, 5)).toEqual(
-      study('studying', SETTINGS)
-    )
-    expect(composePosition('studying', null, PAYOUT_VIEW, 5)).toEqual(study('studying'))
-  })
-
-  test.each(['loading', 'cover'])('%s keeps settings but drops its resume edit', (stage) => {
-    const overlay = { kind: 'settings', resume_edit: 5 }
-
-    expect(composePosition(stage, overlay, PAYOUT_VIEW, 5)).toEqual(study(stage, SETTINGS))
-  })
-
-  test.each(['loading', 'cover'])('%s drops an edit overlay', (stage) => {
-    expect(composePosition(stage, EDIT_5, PAYOUT_VIEW, 5)).toEqual(study(stage))
-  })
-
-  test.each(['loading', 'cover'])('%s ignores the summary view', (stage) => {
-    expect(composePosition(stage, null, STATS_VIEW, 5)).toEqual(study(stage))
   })
 })
 

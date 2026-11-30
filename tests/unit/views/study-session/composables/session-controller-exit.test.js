@@ -5,43 +5,17 @@ import { Rating } from 'ts-fsrs'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { readStoredSnapshot } from '@/composables/study-session'
 
-const { mockAwaitFlip } = vi.hoisted(() => ({
-  mockAwaitFlip: vi.fn().mockResolvedValue(undefined)
-}))
-
-vi.mock('@/views/study-session/composables/card-preview', () => ({
-  useCardPreview: () => ({ preview_style: ref({}), onDragProgress: vi.fn() })
-}))
-
-vi.mock('@/views/study-session/composables/card-handoff', () => ({
-  useCardHandoff: () => ({
-    next_card_side: ref('cover'),
-    onNextCardFlipped: vi.fn(),
-    preview_card: ref(undefined),
-    handoff: ref(false),
-    settleFlip: vi.fn(),
-    startHandoff: vi.fn(),
-    endHandoff: vi.fn(),
-    awaitFlip: mockAwaitFlip
-  })
-}))
-
-vi.mock('@/views/study-session/composables/card-edit', () => ({
-  useCardEdit: () => ({
-    editing: ref(false),
+vi.mock('@/views/study-session/composables/session-card-writes', () => ({
+  faceValues: (side, text) => ({ [`${side}_text`]: text }),
+  useSessionCardWrites: () => ({
     saving: ref(false),
-    start: vi.fn(),
-    stop: vi.fn(),
-    update: vi.fn()
+    save: vi.fn(),
+    remove: vi.fn(),
+    move: vi.fn()
   })
-}))
-
-vi.mock('@/views/study-session/composables/card-actions', () => ({
-  useActiveCardActions: () => ({ onMove: vi.fn(), onDelete: vi.fn() })
 }))
 
 vi.mock('@/views/study-session/composables/summary-selection', () => ({
-  provideSummarySelection: vi.fn(),
   useSummarySelection: () => ({
     category_cards: ref([]),
     selection: {
@@ -60,7 +34,6 @@ vi.mock('@/views/study-session/composables/summary-selection', () => ({
       filterSelected: vi.fn(() => [])
     },
     editing_card: ref(undefined),
-    edit_saving: ref(false),
     startEdit: vi.fn(),
     stopEdit: vi.fn(),
     onEditUpdate: vi.fn(),
@@ -84,7 +57,9 @@ vi.mock('@/api/cards', () => ({
   }),
   useCardsByIdsQuery: () => ({
     refetch: () => Promise.resolve({ status: 'success', data: bootstrap.restored })
-  })
+  }),
+  useSaveCardMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) }),
+  useDeleteCardsMutation: () => ({ mutateAsync: vi.fn().mockResolvedValue(undefined) })
 }))
 
 vi.mock('@/views/study-session/composables/session-prefs', () => ({
@@ -164,6 +139,15 @@ function seedSession(cards) {
   return bootSession(cards)
 }
 
+function landFling(context, card_id, grade) {
+  context.dispatch({ type: 'fling-started', card_id, grade })
+  context.dispatch({ type: 'fling-landed' })
+}
+
+function intend(context, kind) {
+  context.dispatch({ type: 'intent', intent: { kind } })
+}
+
 const mounted_apps = []
 
 function makeController() {
@@ -203,7 +187,7 @@ describe('exiting the session', () => {
     await seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
     await nextTick()
 
-    controller.exit()
+    intend(controller.context, 'exit')
     await nextTick()
 
     expect(readStoredSnapshot()).toBeUndefined()
@@ -215,11 +199,11 @@ describe('exiting the session', () => {
     mockSaveReview.mockReturnValueOnce(new Promise((resolve) => (resolveSave = resolve)))
     const { controller } = makeController()
     await seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
-    controller.study.startSession()
-    await controller.stage.onCardReviewed(Rating.Good)
+    intend(controller.context, 'start')
+    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
     await nextTick()
 
-    controller.exit()
+    intend(controller.context, 'exit')
     resolveSave()
     await flushPromises()
     await nextTick()
@@ -232,12 +216,12 @@ describe('exiting the session', () => {
     mockSaveReview.mockReturnValueOnce(new Promise(() => {}))
     const { controller } = makeController()
     await seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
-    controller.study.startSession()
-    await controller.stage.onCardReviewed(Rating.Good)
-    controller.navigator.dismiss()
+    intend(controller.context, 'start')
+    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
+    intend(controller.context, 'dismiss')
     await nextTick()
 
-    controller.exit()
+    intend(controller.context, 'exit')
     await vi.advanceTimersByTimeAsync(1000)
     await nextTick()
 
@@ -249,9 +233,9 @@ describe('exiting the session', () => {
     mockSaveReview.mockReturnValueOnce(new Promise(() => {}))
     const { controller, app } = makeController()
     await seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
-    controller.study.startSession()
-    await controller.stage.onCardReviewed(Rating.Good)
-    controller.navigator.dismiss()
+    intend(controller.context, 'start')
+    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
+    intend(controller.context, 'dismiss')
     await nextTick()
 
     app.unmount()

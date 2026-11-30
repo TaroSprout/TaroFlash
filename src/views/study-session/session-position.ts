@@ -1,18 +1,15 @@
-import type { SessionState } from './session-progress'
-import type { SummaryCategory } from './session-summary/aggregate'
-
-export type SessionPageName = 'settings' | 'studying' | 'payout' | 'stats' | 'summary-category'
-
-export type SessionToolbarVariant =
-  | 'rating'
-  | 'edit'
-  | 'settings-reset'
-  | 'summary-edit'
-  | 'bulk'
-  | 'category-close'
-  | 'summary-close'
-
-export type SessionNavMode = 'close' | 'stop' | 'back'
+import { indexDecks } from './deck-index'
+import {
+  activeCardOf,
+  cardsOf,
+  decksOf,
+  lifecycleOf,
+  recordOf,
+  resultsOf,
+  type SessionState
+} from './session-progress'
+import { cardsInCategory, type SummaryCategory } from './session-summary/aggregate'
+import type { StudySession } from './study-session'
 
 export type StudyOverlay =
   | { kind: 'settings'; resume_edit?: number }
@@ -39,31 +36,84 @@ export type NavStep =
   | { leave: true }
   | { exit: true }
 
-type CategoryView = Extract<SummaryView, { kind: 'category' }>
+export type CategoryView = Extract<SummaryView, { kind: 'category' }>
+
+type PositionStep = Extract<NavStep, { overlay: StudyOverlay | null } | { view: SummaryView }>
 
 export const PAYOUT_VIEW: SummaryView = { kind: 'payout' }
 
 const STATS_VIEW: SummaryView = { kind: 'stats' }
 const BROWSING: CategoryMode = { kind: 'browsing' }
 const SELECTING: CategoryMode = { kind: 'selecting' }
+const SETTINGS = { kind: 'settings' } as const
 
-export function composePosition(
-  state: SessionState,
-  overlay: StudyOverlay | null,
-  view: SummaryView,
-  active_card_id: number | undefined
+export const START_POSITION: SessionPosition = { phase: 'study', stage: 'loading', overlay: null }
+
+export function positionOn(
+  position: SessionPosition,
+  before: StudySession,
+  after: StudySession
 ): SessionPosition {
-  if (state === 'summary') return { phase: 'summary', view }
+  const state = lifecycleOf(after)
 
-  if (state === 'studying') {
-    const live = liveStudyOverlay(overlay, active_card_id)
+  if (state === 'summary') return summaryOn(position, before, after)
 
-    return { phase: 'study', stage: 'studying', overlay: live }
-  }
+  const overlay = position.phase === 'study' ? position.overlay : null
+  const active_card_id = activeCardOf(after)?.id
+  const live = liveStudyOverlay(overlay, active_card_id)
 
-  const settings = overlay?.kind === 'settings' ? { kind: 'settings' as const } : null
+  return studyPosition(state, live)
+}
 
-  return { phase: 'study', stage: state, overlay: settings }
+export function positionAfter(position: SessionPosition, step: PositionStep): SessionPosition {
+  if ('view' in step) return withView(position, step.view)
+  if (position.phase !== 'study') return position
+
+  return studyPosition(position.stage, step.overlay)
+}
+
+function withView(position: SessionPosition, view: SummaryView): SessionPosition {
+  if (position.phase !== 'summary') return position
+
+  return { phase: 'summary', view }
+}
+
+function studyPosition(
+  state: Exclude<SessionState, 'summary'>,
+  overlay: StudyOverlay | null
+): SessionPosition {
+  if (state === 'studying') return { phase: 'study', stage: state, overlay }
+
+  return { phase: 'study', stage: state, overlay: overlay?.kind === 'settings' ? SETTINGS : null }
+}
+
+function summaryOn(
+  position: SessionPosition,
+  before: StudySession,
+  after: StudySession
+): SessionPosition {
+  const entering = lifecycleOf(before) !== 'summary'
+
+  if (entering || position.phase !== 'summary') return { phase: 'summary', view: PAYOUT_VIEW }
+
+  const category = categoryViewOf(position)
+
+  if (!category || hasCategoryCards(after, category.category)) return position
+
+  return { phase: 'summary', view: STATS_VIEW }
+}
+
+function hasCategoryCards(session: StudySession, category: SummaryCategory): boolean {
+  const record = recordOf(session)
+
+  if (!record) return false
+
+  const results = resultsOf(record)
+  const decks = decksOf(session)
+  const { thresholdFor } = indexDecks(decks)
+  const cards = cardsOf(session)
+
+  return cardsInCategory(cards, results, category, thresholdFor).length > 0
 }
 
 function liveStudyOverlay(
@@ -184,53 +234,8 @@ export function editCardOf(position: SessionPosition): number | undefined {
   return position.overlay.card_id
 }
 
-function categoryViewOf(position: SessionPosition): CategoryView | null {
+export function categoryViewOf(position: SessionPosition): CategoryView | null {
   if (position.phase !== 'summary' || position.view.kind !== 'category') return null
 
   return position.view
-}
-
-export function openCategoryOf(position: SessionPosition): SummaryCategory | null {
-  return categoryViewOf(position)?.category ?? null
-}
-
-export function categoryModeOf(position: SessionPosition): CategoryMode['kind'] | null {
-  return categoryViewOf(position)?.mode.kind ?? null
-}
-
-export function summaryEditCardOf(position: SessionPosition): number | null {
-  const mode = categoryViewOf(position)?.mode
-
-  return mode?.kind === 'editing' ? mode.card_id : null
-}
-
-export function pageFor(position: SessionPosition): SessionPageName {
-  if (position.phase === 'study') {
-    return position.overlay?.kind === 'settings' ? 'settings' : 'studying'
-  }
-
-  if (position.view.kind === 'category') return 'summary-category'
-
-  return position.view.kind
-}
-
-export function navModeFor(position: SessionPosition): SessionNavMode {
-  if (position.phase === 'summary') return position.view.kind === 'payout' ? 'close' : 'back'
-  if (position.overlay?.kind === 'settings') return 'back'
-
-  return position.stage === 'studying' ? 'stop' : 'close'
-}
-
-export function toolbarVariantFor(position: SessionPosition): SessionToolbarVariant {
-  if (position.phase === 'study' && position.overlay?.kind === 'settings') return 'settings-reset'
-  if (editCardOf(position) !== undefined) return 'edit'
-
-  const mode = categoryModeOf(position)
-
-  if (mode === 'editing') return 'summary-edit'
-  if (mode === 'selecting') return 'bulk'
-  if (mode === 'browsing') return 'category-close'
-  if (position.phase === 'summary' && position.view.kind === 'stats') return 'summary-close'
-
-  return 'rating'
 }

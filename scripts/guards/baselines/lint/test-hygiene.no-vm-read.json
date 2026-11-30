@@ -9,7 +9,7 @@
   "tests/browser/components/modals/change-card/index.test.js": 3,
   "tests/browser/components/modals/checkout/index.test.js": 3,
   "tests/browser/components/modals/study-session/index.test.js": 4,
-  "tests/browser/components/modals/study-session/session-flashcard/card-stage.test.js": 7,
+  "tests/browser/components/modals/study-session/session-flashcard/card-stage.test.js": 6,
   "tests/browser/components/modals/study-session/session-header-nav-button.test.js": 2,
   "tests/browser/components/modals/study-session/session-summary/category-page/index.test.js": 1,
   "tests/browser/components/modals/study-session/session-summary/summary-select-button.test.js": 2,

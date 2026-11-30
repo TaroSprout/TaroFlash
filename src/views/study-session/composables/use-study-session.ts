@@ -1,5 +1,10 @@
 import { computed, onMounted, onScopeDispose, ref, shallowRef } from 'vue'
-import { useSessionBootstrapQuery, useCardsByIdsQuery } from '@/api/cards'
+import {
+  useCardsByIdsQuery,
+  useDeleteCardsMutation,
+  useSaveCardMutation,
+  useSessionBootstrapQuery
+} from '@/api/cards'
 import { useCloseStudySessionMutation, useFlushDeckReviews } from '@/api/reviews'
 import {
   clearPersistedSession,
@@ -8,8 +13,9 @@ import {
 } from '@/composables/study-session'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useReviewSaver } from './review-saver'
-import { UNOPENED, type StudySession } from '../study-session'
-import { createStudySession, type SessionCommand } from '../session-engine'
+import { UNOPENED } from '../session-boot'
+import type { StudySession } from '../study-session'
+import { createStudySession, type SessionCommand, type StudySessionEngine } from '../session-engine'
 import type { SessionPorts } from '../session-ports'
 import type { AwardEffect } from '../session-rewards'
 import {
@@ -21,8 +27,7 @@ import {
   lifecycleOf,
   nextId,
   recordOf,
-  resultsOf,
-  reviewedCount
+  resultsOf
 } from '../session-progress'
 
 type SessionPortsDeps = {
@@ -46,6 +51,7 @@ export function useStudySession() {
   const decks = computed(() => decksOf(session.value))
   const state = computed(() => lifecycleOf(session.value))
   const loading = computed(() => session.value.status === 'loading')
+  const saving = computed(() => session.value.status === 'live' && session.value.saving)
   const is_ending = computed(() => isEnding(session.value))
   const is_cover = computed(() => state.value === 'loading' || state.value === 'cover')
   const can_start = computed(() => state.value === 'cover')
@@ -58,10 +64,9 @@ export function useStudySession() {
     return cards.value.find((card) => card.id === next_id)
   })
   const results = computed(() => (record.value ? resultsOf(record.value) : []))
-  const reviewed_count = computed(() => (record.value ? reviewedCount(record.value) : 0))
   const current_index = computed(() => (record.value ? currentIndex(record.value) : 0))
 
-  function connect(deck_ids: number[], ports: SessionPorts): SessionDispatch {
+  function connect(deck_ids: number[], ports: SessionPorts): StudySessionEngine {
     const engine = createStudySession({ deck_ids }, ports)
     const unsubscribe = engine.subscribe((next) => (session.value = next))
 
@@ -71,7 +76,7 @@ export function useStudySession() {
       engine.dispose()
     })
 
-    return engine.dispatch
+    return engine
   }
 
   return {
@@ -81,6 +86,7 @@ export function useStudySession() {
     decks,
     state,
     loading,
+    saving,
     is_ending,
     is_cover,
     can_start,
@@ -89,7 +95,6 @@ export function useStudySession() {
     active_card,
     next_card,
     results,
-    reviewed_count,
     current_index,
     connect
   }
@@ -129,6 +134,8 @@ function useSessionApi(deck_ids: number[]): SessionPorts['api'] {
   const saver = useReviewSaver()
   const flushDeckReviews = useFlushDeckReviews()
   const closeSession = useCloseStudySessionMutation()
+  const save_card = useSaveCardMutation()
+  const delete_cards = useDeleteCardsMutation()
 
   async function fetchBootstrap() {
     const bootstrap = await bootstrap_query.refetch()
@@ -151,12 +158,22 @@ function useSessionApi(deck_ids: number[]): SessionPorts['api'] {
     await closeSession.mutateAsync(session_id)
   }
 
+  function saveCard(card: Card, values: Partial<Card>) {
+    return save_card.mutateAsync({ card, values })
+  }
+
+  async function deleteCards(cards: Card[]) {
+    await delete_cards.mutateAsync(cards)
+  }
+
   return {
     fetchBootstrap,
     fetchCards,
     saveReview: saver.save,
     flushDeckReviews,
-    closeSession: close
+    closeSession: close,
+    saveCard,
+    deleteCards
   }
 }
 
@@ -177,5 +194,13 @@ function useSessionNotices(): SessionPorts['notices'] {
     })
   }
 
-  return { loadFailed, saveFailed }
+  function cardSaveFailed() {
+    notice.error('toast.error.card-save-failed')
+  }
+
+  function deleteFailed() {
+    notice.error('toast.error.delete-cards-failed')
+  }
+
+  return { loadFailed, saveFailed, cardSaveFailed, deleteFailed }
 }

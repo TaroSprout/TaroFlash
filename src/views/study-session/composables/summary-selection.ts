@@ -1,11 +1,9 @@
-import { computed, provide, toValue, type InjectionKey, type MaybeRefOrGetter, type Ref } from 'vue'
-import { injectRequired } from '@/composables/inject-required'
+import { computed, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { useSummaryCardEdit } from './summary-card-edit'
-import { useSummaryCardActions } from './summary-card-actions'
+import { faceValues, type CardFace, type SessionCardWrites } from './session-card-writes'
 import { useSummarySelectMode } from './summary-select-mode'
-import { aggregateSession, type SummaryCategory } from '../session-summary/aggregate'
+import { cardsInCategory, type SummaryCategory } from '../session-summary/aggregate'
 import type { StudyCard } from '../session-progress'
-import type { SessionDispatch } from './use-study-session'
 import type { CardReviewResult } from '@type/study-session'
 
 type UseSummarySelectionOptions = {
@@ -15,16 +13,13 @@ type UseSummarySelectionOptions = {
   is_selecting: MaybeRefOrGetter<boolean>
   editing_card_id: MaybeRefOrGetter<number | null>
   thresholdFor: (deck_id?: number) => number
-  dispatch: SessionDispatch
+  writes: SessionCardWrites
   openCategory: (category: SummaryCategory) => void
   enterSelection: () => void
   exitSelection: () => void
-  closeCategory: () => void
 }
 
 export type SummarySelection = ReturnType<typeof useSummarySelection>
-
-const SummarySelectionKey: InjectionKey<SummarySelection> = Symbol('study-session.summary')
 
 /**
  * Multi-select + per-card destructive actions for a session-summary category
@@ -41,11 +36,10 @@ export function useSummarySelection({
   is_selecting,
   editing_card_id,
   thresholdFor,
-  dispatch,
+  writes,
   openCategory,
   enterSelection,
-  exitSelection,
-  closeCategory
+  exitSelection
 }: UseSummarySelectionOptions) {
   /**
    * The cards on the currently open category page, resolved from the same
@@ -60,18 +54,10 @@ export function useSummarySelection({
 
   const { selection, selectAll, selectedCards, onSelectCard, toggleSelecting } =
     useSummarySelectMode({ category_cards, is_selecting, enterSelection, exitSelection })
-  const edit = useSummaryCardEdit(cards, editing_card_id, dispatch)
+  const edit = useSummaryCardEdit(cards, editing_card_id)
 
   function cardsIn(cat: SummaryCategory): StudyCard[] {
-    const summary = aggregateSession(results.value, thresholdFor)
-    const group_results =
-      cat === 'correct' ? [...summary.groups.correct, ...summary.incorrect] : summary.groups[cat]
-
-    const by_id = new Map(cards.value.map((card) => [card.id, card]))
-    return group_results.flatMap((result) => {
-      const card = by_id.get(result.card_id)
-      return card ? [card] : []
-    })
+    return cardsInCategory(cards.value, results.value, cat, thresholdFor)
   }
 
   function onOpenCategory(next: SummaryCategory) {
@@ -80,14 +66,31 @@ export function useSummarySelection({
     openCategory(next)
   }
 
-  function onRemoved(card_id: number) {
-    selection.deselectCard(card_id)
-    dispatch({ type: 'card-removed', card_id })
+  function onEditUpdate(side: CardFace, text: string) {
+    const card = edit.editing_card.value
 
-    if (toValue(category) && category_cards.value.length === 0) closeCategory()
+    if (!card) return
+
+    const values = faceValues(side, text)
+
+    writes.save(card, values)
   }
 
-  const { deleteCards, moveCards } = useSummaryCardActions({ onRemoved })
+  async function deleteCards(target: StudyCard[]) {
+    const removed = await writes.remove(target)
+
+    deselect(removed)
+  }
+
+  async function moveCards(target: StudyCard[]) {
+    const removed = await writes.move(target)
+
+    deselect(removed)
+  }
+
+  function deselect(removed: StudyCard[]) {
+    for (const card of removed) selection.deselectCard(card.id)
+  }
 
   async function onDeleteSelected() {
     await deleteCards(selectedCards())
@@ -111,8 +114,7 @@ export function useSummarySelection({
     category_cards,
     selection,
     editing_card: edit.editing_card,
-    edit_saving: edit.saving,
-    onEditUpdate: edit.update,
+    onEditUpdate,
     registerEditor: edit.registerEditor,
     unregisterEditor: edit.unregisterEditor,
     flipEditor: edit.flipEditor,
@@ -125,12 +127,4 @@ export function useSummarySelection({
     onOpenCategory,
     toggleSelecting
   }
-}
-
-export function provideSummarySelection(summary: SummarySelection) {
-  provide(SummarySelectionKey, summary)
-}
-
-export function useInjectedSummarySelection(): SummarySelection {
-  return injectRequired(SummarySelectionKey, 'No SummarySelection provided above this component')
 }

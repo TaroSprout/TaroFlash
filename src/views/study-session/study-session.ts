@@ -1,13 +1,9 @@
-import { createEmptyCard } from 'ts-fsrs'
 import {
   closeConfirmed,
   drop,
   holdExpired,
-  restore,
-  seed,
   start,
   stop,
-  type RolledSides,
   type SaveStatus,
   type SessionEffect,
   type SessionRecord,
@@ -15,13 +11,17 @@ import {
   type Transition
 } from './session-record'
 import { grade, saveConfirmed, saveFailed, type ScheduledGrade } from './session-grading'
-import { recordOf } from './session-progress'
+import { recordOf, reviewedCount } from './session-progress'
+import { snapshotOf, type PersistedSession } from './session-snapshot'
 import {
-  parseSnapshot,
-  restoreInputOf,
-  snapshotOf,
-  type PersistedSession
-} from './session-snapshot'
+  load,
+  open,
+  release,
+  retry,
+  type BootEffect,
+  type LiveSeed,
+  type QueueSeed
+} from './session-boot'
 
 type Boot = {
   deck_ids: number[]
@@ -38,12 +38,9 @@ export type StudySession =
       record: SessionRecord
       cards: ReadonlyMap<number, Card>
       decks: readonly SessionDeck[]
+      saving: boolean
     }
   | { status: 'released' }
-
-type LoadingSession = Extract<StudySession, { status: 'loading' }>
-
-export type QueueSeed = { session_id: string; cards: Card[]; sides: RolledSides }
 
 export type SessionEvent =
   | { type: 'opened'; deck_ids: number[]; stored: unknown }
@@ -60,6 +57,7 @@ export type SessionEvent =
   | { type: 'started' }
   | { type: 'graded'; scheduled: ScheduledGrade }
   | { type: 'stopped' }
+  | { type: 'left' }
   | {
       type: 'save-settled'
       card_id: number
@@ -69,19 +67,23 @@ export type SessionEvent =
   | { type: 'hold-expired' }
   | { type: 'close-confirmed' }
   | { type: 'exited' }
-  | { type: 'card-edited'; card_id: number; values: Partial<Card> }
+  | { type: 'card-save-requested'; card_id: number; values: Partial<Card> }
+  | { type: 'card-save-settled'; card_id: number; values: Partial<Card>; ok: boolean }
+  | { type: 'delete-requested'; card_ids: number[] }
+  | { type: 'delete-settled'; card_ids: number[]; ok: boolean }
   | { type: 'card-removed'; card_id: number }
-
-type LoadEvent = Extract<SessionEvent, { attempt: number }>
 
 type SaveSettled = Extract<SessionEvent, { type: 'save-settled' }>
 
-export type BootEffect =
-  | { kind: 'fetch-bootstrap'; attempt: number; deck_ids: number[] }
-  | { kind: 'fetch-cards'; attempt: number; card_ids: number[]; roll_count: number }
-  | { kind: 'notify-load-failed' }
-  | { kind: 'clear-snapshot' }
-  | { kind: 'exit' }
+type CardSaveSettled = Extract<SessionEvent, { type: 'card-save-settled' }>
+
+type DeleteSettled = Extract<SessionEvent, { type: 'delete-settled' }>
+
+type LiveSession = Extract<StudySession, { status: 'live' }>
+
+type CardWriteEffect =
+  | { kind: 'save-card'; card: Card; values: Partial<Card> }
+  | { kind: 'delete-cards'; cards: Card[] }
 
 type ResolvedEffect =
   | { kind: 'hold'; ms: number }
@@ -92,6 +94,7 @@ export type StudyEffect =
   | Exclude<SessionEffect, { kind: ResolvedEffect['kind'] }>
   | ResolvedEffect
   | { kind: 'persist'; snapshot: PersistedSession }
+  | CardWriteEffect
   | BootEffect
 
 export type SessionTransition = {
@@ -100,14 +103,6 @@ export type SessionTransition = {
 }
 
 export const SUMMARY_HOLD_MS = 1000
-
-export const UNOPENED: StudySession = { status: 'loading', deck_ids: [], attempt: 0, decks: [] }
-
-const RELEASED: StudySession = { status: 'released' }
-
-const NOTIFY_LOAD_FAILED: BootEffect = { kind: 'notify-load-failed' }
-const CLEAR_SNAPSHOT: BootEffect = { kind: 'clear-snapshot' }
-const EXIT: BootEffect = { kind: 'exit' }
 
 export function reduce(state: StudySession, event: SessionEvent): SessionTransition {
   const next = route(state, event)
@@ -118,18 +113,24 @@ export function reduce(state: StudySession, event: SessionEvent): SessionTransit
 function route(state: StudySession, event: SessionEvent): SessionTransition {
   if (state.status === 'released') return unchanged(state)
   if (event.type === 'exited') return release()
+  if (event.type === 'left') return leave(state)
   if (event.type === 'opened') return open(state, event.deck_ids, event.stored)
   if (event.type === 'retried') return retry(state)
   if (event.type === 'started') return stepLive(state, start)
   if (event.type === 'graded') return stepLive(state, (record) => grade(record, event.scheduled))
   if (event.type === 'stopped') return stepLive(state, stop)
-  if (event.type === 'card-removed') return stepLive(state, (record) => drop(record, event.card_id))
+  if (event.type === 'card-removed') return dropCards(state, [event.card_id])
   if (event.type === 'save-settled') return stepLive(state, (record) => settleSave(record, event))
   if (event.type === 'hold-expired') return stepLive(state, holdExpired)
   if (event.type === 'close-confirmed') return stepLive(state, closeConfirmed)
-  if (event.type === 'card-edited') return editCard(state, event.card_id, event.values)
+  if (event.type === 'card-save-requested') return requestSave(state, event.card_id, event.values)
+  if (event.type === 'card-save-settled') return settleCardSave(state, event)
+  if (event.type === 'delete-requested') return requestDelete(state, event.card_ids)
+  if (event.type === 'delete-settled') return settleDelete(state, event)
 
-  return load(state, event)
+  const loaded = load(state, event)
+
+  return 'live' in loaded ? liveSession(loaded) : loaded
 }
 
 function stepLive(state: StudySession, step: SessionStep): SessionTransition {
@@ -159,114 +160,19 @@ function settleSave(record: SessionRecord, { card_id, outcome, roll }: SaveSettl
   return saveFailed(record, card_id, roll)
 }
 
-function release(): SessionTransition {
-  return { state: RELEASED, effects: [CLEAR_SNAPSHOT, EXIT] }
+function leave(state: StudySession): SessionTransition {
+  const record = recordOf(state)
+
+  if (record?.phase === 'ending') return unchanged(state)
+  if (record?.phase === 'studying' && reviewedCount(record) > 0) return stepLive(state, stop)
+
+  return release()
 }
 
-function open(state: StudySession, deck_ids: number[], stored: unknown): SessionTransition {
-  if (state !== UNOPENED) return unchanged(state)
-  if (!deck_ids.length) return release()
+function liveSession({ live, cards, decks }: LiveSeed): SessionTransition {
+  const effects = resolveEffects(live)
 
-  const opened: LoadingSession = { status: 'loading', deck_ids, attempt: 1, decks: [] }
-  const snapshot = parseSnapshot(stored)
-  const fetch = fetchBootstrap(opened)
-
-  if (stored === undefined) return { state: opened, effects: [fetch] }
-  if (!snapshot || !isSameDeckSet(snapshot.deck_ids, deck_ids))
-    return { state: opened, effects: [CLEAR_SNAPSHOT, fetch] }
-
-  return { state: { ...opened, pending_restore: snapshot }, effects: [fetch] }
-}
-
-function retry(state: StudySession): SessionTransition {
-  if (state.status !== 'load-failed') return unchanged(state)
-
-  const retrying: LoadingSession = { ...state, status: 'loading', attempt: state.attempt + 1 }
-
-  return { state: retrying, effects: [fetchBootstrap(retrying)] }
-}
-
-function fetchBootstrap({ attempt, deck_ids }: LoadingSession): BootEffect {
-  return { kind: 'fetch-bootstrap', attempt, deck_ids }
-}
-
-function load(state: StudySession, event: LoadEvent): SessionTransition {
-  if (state.status !== 'loading' || state.attempt !== event.attempt) return unchanged(state)
-  if (event.type === 'load-failed')
-    return { state: { ...state, status: 'load-failed' }, effects: [NOTIFY_LOAD_FAILED] }
-  if (event.type === 'bootstrap-loaded') return bootstrapLoaded(state, event)
-
-  return restoreLoaded(state, event.cards, event.rolls, event.at)
-}
-
-function bootstrapLoaded(
-  state: LoadingSession,
-  { decks, draft, at }: Extract<SessionEvent, { type: 'bootstrap-loaded' }>
-): SessionTransition {
-  const loaded: LoadingSession = { ...state, decks }
-  const snapshot = loaded.pending_restore
-
-  if (!snapshot) return seedLive(loaded, draft, at)
-  if (!snapshot.queue.length) return restoreLoaded(loaded, [], [], at)
-
-  const fetch: BootEffect = {
-    kind: 'fetch-cards',
-    attempt: loaded.attempt,
-    card_ids: snapshot.queue,
-    roll_count: snapshot.entries.length
-  }
-
-  return { state: loaded, effects: [fetch] }
-}
-
-function seedLive(state: LoadingSession, draft: QueueSeed, at: Date): SessionTransition {
-  const content = contentOf(draft.cards, at)
-  const queue = draft.cards.map((card) => card.id)
-
-  const seeded = seed({
-    session_id: draft.session_id,
-    deck_ids: state.deck_ids,
-    queue,
-    sides: draft.sides
-  })
-
-  return liveSession(seeded, content, state.decks)
-}
-
-function restoreLoaded(
-  state: LoadingSession,
-  cards: Card[],
-  rolls: number[],
-  at: Date
-): SessionTransition {
-  const snapshot = state.pending_restore
-
-  if (!snapshot) return unchanged(state)
-
-  const content = contentOf(cards, at)
-  const input = restoreInputOf(snapshot, content, at)
-  const restored = restore({ ...input, rolls })
-  const resumed = resume(restored)
-
-  return liveSession(resumed, content, state.decks)
-}
-
-function resume({ record, effects }: Transition): Transition {
-  if (record.phase === 'summary') return { record, effects }
-
-  const started = start(record)
-
-  return { record: started.record, effects: [...effects, ...started.effects] }
-}
-
-function liveSession(
-  transition: Transition,
-  cards: ReadonlyMap<number, Card>,
-  decks: readonly SessionDeck[]
-): SessionTransition {
-  const effects = resolveEffects(transition)
-
-  return { state: { status: 'live', record: transition.record, cards, decks }, effects }
+  return { state: { status: 'live', record: live.record, cards, decks, saving: false }, effects }
 }
 
 function resolveEffects({ record, effects }: Transition): StudyEffect[] {
@@ -281,36 +187,65 @@ function resolveEffect(effect: SessionEffect, record: SessionRecord): StudyEffec
   return effect
 }
 
-function editCard(state: StudySession, card_id: number, values: Partial<Card>): SessionTransition {
+function requestSave(
+  state: StudySession,
+  card_id: number,
+  values: Partial<Card>
+): SessionTransition {
+  const card = state.status === 'live' ? state.cards.get(card_id) : undefined
+
+  if (state.status !== 'live' || !card) return unchanged(state)
+
+  return { state: { ...state, saving: true }, effects: [{ kind: 'save-card', card, values }] }
+}
+
+function settleCardSave(state: StudySession, settled: CardSaveSettled): SessionTransition {
   if (state.status !== 'live') return unchanged(state)
 
+  const done = { ...state, saving: false }
+
+  if (!settled.ok) return { state: done, effects: [] }
+
+  const edited = editCard(done, settled.card_id, settled.values)
+
+  return { state: edited, effects: [] }
+}
+
+function editCard(state: LiveSession, card_id: number, values: Partial<Card>): LiveSession {
   const card = state.cards.get(card_id)
 
-  if (!card) return unchanged(state)
+  if (!card) return state
 
   const cards = new Map(state.cards)
   cards.set(card_id, { ...card, ...values })
 
-  return { state: { ...state, cards }, effects: [] }
+  return { ...state, cards }
 }
 
-function contentOf(cards: readonly Card[], at: Date): ReadonlyMap<number, Card> {
-  const entries = cards.map((card): [number, Card] => [card.id, withReview(card, at)])
+function requestDelete(state: StudySession, card_ids: number[]): SessionTransition {
+  if (state.status !== 'live') return unchanged(state)
 
-  return new Map(entries)
+  const cards = card_ids.flatMap((card_id) => state.cards.get(card_id) ?? [])
+
+  if (cards.length === 0) return unchanged(state)
+
+  return { state, effects: [{ kind: 'delete-cards', cards }] }
 }
 
-function withReview(card: Card, at: Date): Card {
-  const review = card.review ?? (createEmptyCard(at) as Review)
+function settleDelete(state: StudySession, { card_ids, ok }: DeleteSettled): SessionTransition {
+  if (!ok) return unchanged(state)
 
-  return { ...card, review }
+  return dropCards(state, card_ids)
 }
 
-function isSameDeckSet(left_ids: number[], right_ids: number[]) {
-  const left_set = new Set(left_ids)
-  const right_set = new Set(right_ids)
+function dropCards(state: StudySession, card_ids: number[]): SessionTransition {
+  const untouched = unchanged(state)
 
-  return left_set.size === right_set.size && right_ids.every((id) => left_set.has(id))
+  return card_ids.reduce<SessionTransition>((done, card_id) => {
+    const next = stepLive(done.state, (record) => drop(record, card_id))
+
+    return { state: next.state, effects: [...done.effects, ...next.effects] }
+  }, untouched)
 }
 
 function unchanged(state: StudySession): SessionTransition {
