@@ -22,6 +22,7 @@ const eagerImages: Record<string, string> = {
       '../../assets/images/settings-hover.svg',
       '../../assets/images/feedback.svg',
       '../../assets/images/feedback-hover.svg',
+      '../../assets/images/mystery-box.svg',
       '../../assets/images/darkmode-system.svg',
       '../../assets/images/darkmode-light.svg',
       '../../assets/images/darkmode-dark.svg'

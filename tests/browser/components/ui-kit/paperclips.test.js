@@ -94,4 +94,66 @@ describe('ui-kit/paperclips', () => {
 
     expect(computedStyleOf(wrapper, 'ui-kit-paperclips').columnGap).toBe('2px')
   })
+
+  test('pill sits on the raised role', () => {
+    mountPaperclips({ pill: true })
+    const probe = document.createElement('div')
+    probe.className = 'bg-raised'
+    document.body.appendChild(probe)
+
+    const raised = getComputedStyle(probe).backgroundColor
+    probe.remove()
+
+    expect(computedStyleOf(wrapper, 'ui-kit-paperclips').backgroundColor).toBe(raised)
+  })
+
+  test('pill centres the amount on the icon', () => {
+    mountPaperclips({ pill: true })
+    const centreOf = (testid) => {
+      const rect = wrapper.find(`[data-testid="${testid}"]`).element.getBoundingClientRect()
+
+      return rect.top + rect.height / 2
+    }
+
+    expect(centreOf('ui-kit-paperclips__amount')).toBeCloseTo(
+      centreOf('ui-kit-paperclips__icon'),
+      0
+    )
+  })
+
+  test('an ink-amount pill sets its amount on the ink role, not the inherited colour', () => {
+    const host = document.createElement('div')
+    host.style.color = 'rgb(1, 2, 3)'
+    document.body.appendChild(host)
+    wrapper = mount(UiPaperclips, {
+      props: { amount: 12, pill: true, inkAmount: true },
+      attachTo: host
+    })
+    const probe = document.createElement('div')
+    probe.className = 'text-ink'
+    document.body.appendChild(probe)
+
+    const ink = getComputedStyle(probe).color
+    probe.remove()
+
+    expect(computedStyleOf(wrapper, 'ui-kit-paperclips__amount').color).toBe(ink)
+  })
+
+  test('without pill the root has no fill', () => {
+    mountPaperclips()
+
+    expect(computedStyleOf(wrapper, 'ui-kit-paperclips').backgroundColor).toBe('rgba(0, 0, 0, 0)')
+  })
+
+  test('the skeleton fills with the skeleton role', () => {
+    mountPaperclips({ amount: undefined })
+    const probe = document.createElement('div')
+    probe.className = 'bg-skeleton'
+    document.body.appendChild(probe)
+
+    const skeleton = getComputedStyle(probe).backgroundColor
+    probe.remove()
+
+    expect(computedStyleOf(wrapper, 'ui-kit-paperclips__skeleton').backgroundColor).toBe(skeleton)
+  })
 })

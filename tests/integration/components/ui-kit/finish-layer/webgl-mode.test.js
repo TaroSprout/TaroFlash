@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import UiFinishLayer from '@/components/ui-kit/finish-layer/index.vue'
 import { FINISH_ENGINE } from '@/components/ui-kit/finish-layer'
+import { FINISHES } from '@/utils/finish'
 
 const engine = {
   available: true,
@@ -120,6 +121,14 @@ describe('UiFinishLayer with WebGL', () => {
     expect(input.root).toBe(layerRoot(wrapper).element)
     expect(input.canvases.base).toBe(wrapper.get('[data-testid="ui-finish-layer__base"]').element)
     expect(input.canvases.lights).toEqual(lightCanvases(wrapper).map((canvas) => canvas.element))
+  })
+
+  test('hands the engine each light canvas in its finish pass order, not ref order', () => {
+    mountLayer()
+    const [input] = engine.inputs
+    const passes = FINISHES.holo.lights.map(({ pass }) => pass)
+
+    expect(input.canvases.lights.map((canvas) => canvas.dataset.pass)).toEqual(passes)
   })
 
   test('moves the light to the pointer in local coordinates', async () => {

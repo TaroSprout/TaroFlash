@@ -40,7 +40,7 @@ const pattern_style = cardPatternStyle()
       data-testid="reward-card__face"
       :finish
       :sweep="front"
-      class="reward-card__face size-full rotate-(--card-tilt) rounded-(--card-radius) shadow-(--card-shadow)"
+      class="reward-card__face size-full rotate-(--card-tilt) rounded-(--card-radius)"
     >
       <template #ground>
         <div
@@ -83,6 +83,12 @@ const pattern_style = cardPatternStyle()
   --finish-iris-3: var(--reward-holo-sheen-3);
   --finish-iris-4: var(--reward-holo-sheen-4);
   --finish-sweep-delay: var(--card-reveal-delay, 0s);
+}
+
+.reward-card__face {
+  --card-shadow-x: calc(var(--card-shadow-depth, 0px) * (1 - var(--card-lean-x, 0)));
+  --card-shadow-y: calc(var(--card-shadow-depth, 0px) * (1 - var(--card-lean-y, 0)));
+  box-shadow: var(--card-shadow-x) var(--card-shadow-y) 0 0 var(--shadow-color);
 }
 
 .reward-card__face[data-tone='paper'] {

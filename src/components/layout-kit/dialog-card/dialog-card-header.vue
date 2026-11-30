@@ -43,7 +43,7 @@ const header_class = computed(() => [
 
       <h1
         data-testid="dialog-card-header__title"
-        class="truncate text-center text-3xl font-bold text-ink"
+        class="truncate text-center text-3xl font-bold text-(--dialog-title-ink,var(--color-ink))"
       >
         {{ title }}
       </h1>

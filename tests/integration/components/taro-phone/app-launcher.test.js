@@ -20,8 +20,9 @@ vi.mock('@/stores/shortcuts', () => ({
 // Off by default so the arrow-key/hover suites below keep their fixed
 // 4-tile indices; the launcher-gate suite flips this per test.
 const moderateFeedback = ref(false)
+const useShop = ref(false)
 vi.mock('@/composables/can', () => ({
-  useCan: () => ({ moderateFeedback })
+  useCan: () => ({ moderateFeedback, useShop })
 }))
 
 function makeAppStub(name) {
@@ -42,6 +43,7 @@ function makeWrapper() {
         SettingsApp: makeAppStub('SettingsApp'),
         DarkmodeApp: makeAppStub('DarkmodeApp'),
         FeedbackApp: makeAppStub('FeedbackApp'),
+        ShopApp: makeAppStub('ShopApp'),
         AdminApp: makeAppStub('AdminApp'),
         LogoutApp: makeAppStub('LogoutApp')
       }
@@ -52,6 +54,7 @@ function makeWrapper() {
 
 beforeEach(() => {
   moderateFeedback.value = false
+  useShop.value = false
   for (const key of Object.keys(handlers)) delete handlers[key]
 })
 
@@ -198,5 +201,18 @@ describe('AppLauncher — admin app is gated by can.moderateFeedback', () => {
     moderateFeedback.value = false
     const wrapper = makeWrapper()
     expect(wrapper.find('[data-app="AdminApp"]').exists()).toBe(false)
+  })
+})
+
+describe('AppLauncher — shop app is gated by can.useShop', () => {
+  test('renders the shop app when useShop is true', () => {
+    useShop.value = true
+    const wrapper = makeWrapper()
+    expect(wrapper.find('[data-app="ShopApp"]').exists()).toBe(true)
+  })
+
+  test('does not render the shop app when useShop is false', () => {
+    const wrapper = makeWrapper()
+    expect(wrapper.find('[data-app="ShopApp"]').exists()).toBe(false)
   })
 })

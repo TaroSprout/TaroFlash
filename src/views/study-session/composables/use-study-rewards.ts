@@ -8,6 +8,7 @@ import {
   type RewardKey
 } from '@shared/rewards'
 import { useCapabilities } from '@/api/capabilities'
+import { usePaperclipStore } from '@/stores/paperclips'
 import { useRewardStore } from '@/stores/rewards'
 import type { StudyAwards } from '../session-record-types'
 import type { AwardEffect } from '../session-types'
@@ -39,9 +40,10 @@ export function useSessionEarnings(
   rewarding: () => boolean
 ): ComputedRef<PayoutEarnings | null> {
   const rewards = useRewardStore()
+  const paperclips = usePaperclipStore()
 
   return computed(() => {
-    const balance = rewards.balance
+    const balance = paperclips.balance
 
     if (!rewarding() || balance === undefined) return null
 

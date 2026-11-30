@@ -4,6 +4,7 @@ import type { Reward, RewardKey } from '@shared/rewards'
 import type { PaperclipAward } from '@/api/rewards'
 import { createEventHook } from '@/utils/event-hook'
 import logger from '@/utils/logger'
+import { usePaperclipStore } from '@/stores/paperclips'
 import { sessionEvents, useSessionStore } from '@/stores/session'
 import { useRewardOutbox } from './outbox'
 import { createSessionToken } from './session'
@@ -40,7 +41,6 @@ export const useRewardStore = defineStore('rewards', () => {
   })
   const sync = useRewardSync({
     member_id: () => session.user?.id,
-    in_doubt: outbox.in_doubt,
     synced
   })
   const earned = createEventHook<PaperclipAward>()
@@ -48,21 +48,22 @@ export const useRewardStore = defineStore('rewards', () => {
   let awarded = new Set<string>()
   let recovering = new WeakSet<PaperclipAward>()
 
-  const balance = computed(() => {
-    const confirmed = sync.balance.value
-
-    if (confirmed === undefined) return undefined
-
+  const pending = computed(() => {
     const shown = unsynced.value.filter((entry) => !recovering.has(entry))
 
-    return confirmed + total(shown)
+    return total(shown)
   })
 
   const settled = computed(() => !unsynced.value.some((entry) => recovering.has(entry)))
 
+  const removeContribution = usePaperclipStore().contribute({
+    pending,
+    in_flight: () => sync.sending.value || outbox.in_doubt.value
+  })
   const removeResetHandler = sessionEvents.reset.on(reset)
   const removeSigningOutHandler = sessionEvents.signingOut.on(outbox.drain)
 
+  onScopeDispose(removeContribution)
   onScopeDispose(removeResetHandler)
   onScopeDispose(removeSigningOutHandler)
 
@@ -102,5 +103,5 @@ export const useRewardStore = defineStore('rewards', () => {
     outbox.reset()
   }
 
-  return { balance, settled, earned: { on: earned.on }, award }
+  return { settled, earned: { on: earned.on }, award }
 })

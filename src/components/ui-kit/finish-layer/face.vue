@@ -92,6 +92,7 @@ const fallback = computed(() => {
           :key="light.pass"
           ref="light_canvases"
           data-testid="ui-finish-layer__light"
+          :data-pass="light.pass"
           aria-hidden="true"
           class="pointer-events-none absolute inset-0 size-full"
           :class="BLEND_CLASSES[light.pass]"

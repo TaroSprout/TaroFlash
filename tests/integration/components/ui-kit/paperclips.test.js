@@ -30,4 +30,39 @@ describe('ui-kit/paperclips', () => {
       'brand'
     )
   })
+
+  test('is not a pill by default', () => {
+    const wrapper = shallowMount(UiPaperclips, { props: { amount: 12 } })
+    expect(
+      wrapper.find('[data-testid="ui-kit-paperclips"]').attributes('data-pill')
+    ).toBeUndefined()
+  })
+
+  test('pill stamps data-pill on the root', () => {
+    const wrapper = shallowMount(UiPaperclips, { props: { amount: 12, pill: true } })
+    expect(wrapper.find('[data-testid="ui-kit-paperclips"]').attributes('data-pill')).toBe('true')
+  })
+
+  test('an undefined amount draws the skeleton in place of the amount', () => {
+    const wrapper = shallowMount(UiPaperclips, { props: { amount: undefined } })
+
+    expect(wrapper.find('[data-testid="ui-kit-paperclips__skeleton"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="ui-kit-paperclips__amount"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="ui-kit-paperclips"]').attributes('aria-busy')).toBe('true')
+  })
+
+  test('an undefined amount keeps the icon', () => {
+    const wrapper = shallowMount(UiPaperclips, { props: { amount: undefined, pill: true } })
+    expect(wrapper.find('[data-testid="ui-kit-paperclips__icon"]').exists()).toBe(true)
+  })
+
+  test('a zero amount is not loading', () => {
+    const wrapper = shallowMount(UiPaperclips, { props: { amount: 0 } })
+
+    expect(wrapper.find('[data-testid="ui-kit-paperclips__amount"]').text()).toBe('0')
+    expect(wrapper.find('[data-testid="ui-kit-paperclips__skeleton"]').exists()).toBe(false)
+    expect(
+      wrapper.find('[data-testid="ui-kit-paperclips"]').attributes('aria-busy')
+    ).toBeUndefined()
+  })
 })

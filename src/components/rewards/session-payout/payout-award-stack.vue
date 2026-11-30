@@ -59,7 +59,7 @@ function restingStyle(index: number, award: PayoutAward) {
   return {
     scale: stackScale(depth),
     '--card-tilt': CARD_TILTS[index % CARD_TILTS.length],
-    '--card-shadow': raised ? 'var(--shadow-xs)' : 'none',
+    '--card-shadow-depth': raised ? 'var(--bevel-xs)' : '0px',
     '--card-reveal-delay': '0.35s'
   }
 }

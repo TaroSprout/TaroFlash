@@ -34,6 +34,7 @@ vi.mock('@/stores/session', async () => {
   return { sessionEvents: shared.events, useSessionStore: () => shared.session }
 })
 
+import { usePaperclipStore } from '@/stores/paperclips'
 import { useRewardStore } from '@/stores/rewards'
 
 const PASS = 'session:s1:passes:5'
@@ -51,6 +52,7 @@ function deferred() {
 describe('useRewardStore', () => {
   let app
   let store
+  let paperclips
   let earned
 
   function start() {
@@ -60,15 +62,9 @@ describe('useRewardStore', () => {
     app.use(PiniaColada)
     app.mount(document.createElement('div'))
     store = useRewardStore()
+    paperclips = usePaperclipStore()
     earned = vi.fn()
     store.earned.on(earned)
-  }
-
-  function restartWithPendingBalance() {
-    store.$dispose()
-    app.unmount()
-    fetchPaperclipBalanceMock.mockReset().mockReturnValue(deferred().promise)
-    start()
   }
 
   async function settle() {
@@ -87,30 +83,19 @@ describe('useRewardStore', () => {
 
   afterEach(() => {
     store.$dispose()
+    paperclips.$dispose()
     app.unmount()
     vi.useRealTimers()
   })
 
   describe('balance', () => {
-    test('is undefined until the server balance arrives', () => {
-      restartWithPendingBalance()
-
-      expect(store.balance).toBeUndefined()
-    })
-
-    test('shows the server balance once it arrives', async () => {
-      await settle()
-
-      expect(store.balance).toBe(4)
-    })
-
-    test('shows the server balance plus awards not yet synced', async () => {
+    test('adds awards not yet synced to the shown balance', async () => {
       await settle()
       awardPaperclipsMock.mockReturnValue(deferred().promise)
 
       store.award(passClip, PASS)
 
-      expect(store.balance).toBe(5)
+      expect(paperclips.balance).toBe(5)
     })
 
     test('adopts the server balance once the award syncs', async () => {
@@ -120,15 +105,45 @@ describe('useRewardStore', () => {
       store.award(passClip, PASS)
       await settle()
 
-      expect(store.balance).toBe(9)
+      expect(paperclips.balance).toBe(9)
     })
 
-    test('stays undefined while the server balance is unknown, however much is awarded', () => {
-      restartWithPendingBalance()
-
+    test('holds the balance refresh while an award is sending', async () => {
+      await settle()
+      const send = deferred()
+      awardPaperclipsMock.mockReturnValueOnce(send.promise)
       store.award(passClip, PASS)
 
-      expect(store.balance).toBeUndefined()
+      shared.session.user = { id: 'm2' }
+      await settle()
+      expect(fetchPaperclipBalanceMock).toHaveBeenCalledOnce()
+
+      send.resolve(5)
+      await settle()
+
+      expect(fetchPaperclipBalanceMock).toHaveBeenCalledTimes(2)
+    })
+
+    test('holds the balance refresh while a failed send waits to retry', async () => {
+      await settle()
+      awardPaperclipsMock.mockRejectedValueOnce(new Error('offline'))
+      store.award(passClip, PASS)
+      await settle()
+
+      shared.session.user = { id: 'm2' }
+      await settle()
+
+      expect(fetchPaperclipBalanceMock).toHaveBeenCalledOnce()
+    })
+
+    test('stops adding to the balance once disposed', async () => {
+      await settle()
+      awardPaperclipsMock.mockReturnValue(deferred().promise)
+      store.award(passClip, PASS)
+
+      store.$dispose()
+
+      expect(paperclips.balance).toBe(4)
     })
   })
 
@@ -297,7 +312,7 @@ describe('useRewardStore', () => {
 
       store.award(passClip, PASS, 1, { recover: true })
 
-      expect(store.balance).toBe(4)
+      expect(paperclips.balance).toBe(4)
     })
 
     test('still dedupes against a later normal award', async () => {
@@ -318,7 +333,7 @@ describe('useRewardStore', () => {
       store.award(passClip, PASS)
       await settle()
 
-      expect(store.balance).toBe(5)
+      expect(paperclips.balance).toBe(5)
     })
 
     test('resends the failed award after 2 seconds', async () => {
@@ -331,7 +346,7 @@ describe('useRewardStore', () => {
       await settle()
 
       expect(awardPaperclipsMock).toHaveBeenCalledTimes(2)
-      expect(store.balance).toBe(5)
+      expect(paperclips.balance).toBe(5)
     })
   })
 
@@ -370,7 +385,7 @@ describe('useRewardStore', () => {
 
       shared.events.reset.emit()
 
-      expect(store.balance).toBe(4)
+      expect(paperclips.balance).toBe(4)
     })
 
     test('forgets what was awarded so the next member can earn the same occasion', async () => {

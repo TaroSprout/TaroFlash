@@ -1,15 +1,16 @@
 ---
-lastUpdated: 2026-11-27T00:00:00Z
+lastUpdated: 2026-11-30T00:00:00Z
 paths:
   - 'shared/rewards/**'
   - 'src/stores/rewards/**'
+  - 'src/stores/paperclips/**'
   - 'src/views/**/use-*-rewards.ts'
 ---
 
 # Rewards
 
 **Owns how a feature declares and pays a paperclip reward.** Reaches you editing a reward
-declaration, the reward store, or a feature's `use-<feature>-rewards.ts`.
+declaration, the reward or paperclips store, or a feature's `use-<feature>-rewards.ts`.
 
 ## Declaring
 
@@ -32,5 +33,7 @@ declaration, the reward store, or a feature's `use-<feature>-rewards.ts`.
 
 ## Balances
 
-- **Read a balance from the reward store's `balance`, never sum awards or ledger rows in a
+- **Read a balance from the paperclips store's `balance`, never sum awards or ledger rows in a
   feature.**
+- **Report an unconfirmed balance change through the paperclips store's `contribute`, never patch
+  the balance or pause the balance query in a feature.**

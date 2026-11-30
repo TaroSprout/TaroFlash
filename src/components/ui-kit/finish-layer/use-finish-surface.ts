@@ -20,9 +20,14 @@ type FinishSurfaceOptions = {
 
 function canvasesOf(options: FinishSurfaceOptions): SurfaceCanvases | null {
   const base = options.base.value
-  const lights = options.lights.value ?? []
+  const rendered = options.lights.value ?? []
+  const lights = FINISHES[options.finish].lights.map(({ pass }) =>
+    rendered.find((canvas) => canvas.dataset.pass === pass)
+  )
 
-  if (!base || lights.length !== FINISHES[options.finish].lights.length) return null
+  if (!base || !lights.every((canvas): canvas is HTMLCanvasElement => canvas !== undefined)) {
+    return null
+  }
 
   return { base, lights }
 }

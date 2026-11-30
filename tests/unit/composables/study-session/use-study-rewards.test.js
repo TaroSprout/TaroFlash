@@ -1,16 +1,19 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { shallowRef } from 'vue'
 
-const { rewardStore, isLiveMock } = await vi.hoisted(async () => {
+const { rewardStore, paperclipStore, isLiveMock } = await vi.hoisted(async () => {
   const { reactive } = await import('vue')
 
   return {
-    rewardStore: reactive({ balance: 10, settled: true, award: () => 0 }),
+    rewardStore: reactive({ settled: true, award: () => 0 }),
+    paperclipStore: reactive({ balance: 10 }),
     isLiveMock: vi.fn()
   }
 })
 
 vi.mock('@/stores/rewards', () => ({ useRewardStore: () => rewardStore }))
+
+vi.mock('@/stores/paperclips', () => ({ usePaperclipStore: () => paperclipStore }))
 
 vi.mock('@/api/capabilities', () => ({ useCapabilities: () => ({ isLive: isLiveMock }) }))
 
@@ -59,7 +62,7 @@ let record
 beforeEach(() => {
   award = vi.fn()
   rewardStore.award = award
-  rewardStore.balance = 10
+  paperclipStore.balance = 10
   rewardStore.settled = true
   isLiveMock.mockReset().mockReturnValue(true)
   record = shallowRef(makeRecord())
@@ -150,7 +153,7 @@ describe('useSessionEarnings', () => {
 
   describe('earnings', () => {
     test('is null until the balance is known', () => {
-      rewardStore.balance = undefined
+      paperclipStore.balance = undefined
 
       expect(rewards.earnings.value).toBeNull()
     })
@@ -216,7 +219,7 @@ describe('useSessionEarnings', () => {
     })
 
     test('follows the shown balance', () => {
-      rewardStore.balance = 14
+      paperclipStore.balance = 14
 
       expect(rewards.earnings.value).toMatchObject({ balance: 14 })
     })

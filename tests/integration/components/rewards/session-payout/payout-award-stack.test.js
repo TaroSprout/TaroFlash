@@ -59,21 +59,19 @@ vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
   lowerStack: vi.fn(),
   riseStack: vi.fn(() => ({ progress: () => 1, kill: vi.fn() })),
   placeAward: vi.fn(),
-  releaseAward: vi.fn(),
-  tiltAward: vi.fn(),
-  untiltAward: vi.fn()
+  releaseAward: vi.fn()
+}))
+
+vi.mock('@/utils/animations/card-tilt', () => ({
+  tiltCard: vi.fn(),
+  untiltCard: vi.fn()
 }))
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motion_store }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: vi.fn() }))
 
-import {
-  lowerStack,
-  placeAward,
-  releaseAward,
-  tiltAward,
-  untiltAward
-} from '@/utils/animations/payout-awards'
+import { lowerStack, placeAward, releaseAward } from '@/utils/animations/payout-awards'
+import { tiltCard, untiltCard } from '@/utils/animations/card-tilt'
 import { emitHoverSfx, emitSfx } from '@/sfx/bus'
 
 const PASS_CLIP = { key: 'study.pass_clip', amount: 3 }
@@ -159,8 +157,8 @@ describe('payout-award-stack', () => {
     Object.keys(by_kind).forEach((kind) => delete by_kind[kind])
     motion_store.prefers_reduced_motion = false
     motion_store.quiet = false
-    tiltAward.mockClear()
-    untiltAward.mockClear()
+    tiltCard.mockClear()
+    untiltCard.mockClear()
     Object.values(builders).forEach((builder) => builder.mockClear())
     lowerStack.mockReset()
     placeAward.mockClear()
@@ -234,11 +232,11 @@ describe('payout-award-stack', () => {
         testidEl(
           card(wrapper, award.key),
           'session-payout__award-card'
-        ).element.style.getPropertyValue('--card-shadow')
+        ).element.style.getPropertyValue('--card-shadow-depth')
       )
 
-      expect(shadows.filter((shadow) => shadow === 'var(--shadow-xs)')).toHaveLength(1)
-      expect(shadows.filter((shadow) => shadow === 'none')).toHaveLength(2)
+      expect(shadows.filter((shadow) => shadow === 'var(--bevel-xs)')).toHaveLength(1)
+      expect(shadows.filter((shadow) => shadow === '0px')).toHaveLength(2)
     })
 
     test('renders only the awards it is given', () => {
@@ -583,7 +581,7 @@ describe('payout-award-stack', () => {
         clientY: 100
       })
 
-      expect(tiltAward).toHaveBeenCalledExactlyOnceWith(
+      expect(tiltCard).toHaveBeenCalledExactlyOnceWith(
         tiltOf(wrapper, 'study.hot_streak'),
         0.75,
         0.25
@@ -601,12 +599,12 @@ describe('payout-award-stack', () => {
       })
       await card(wrapper, 'study.hot_streak').trigger('pointerup', { pointerType: 'touch' })
 
-      expect(tiltAward).toHaveBeenCalledExactlyOnceWith(
+      expect(tiltCard).toHaveBeenCalledExactlyOnceWith(
         tiltOf(wrapper, 'study.hot_streak'),
         0.25,
         0.75
       )
-      expect(untiltAward).toHaveBeenCalledExactlyOnceWith(tiltOf(wrapper, 'study.hot_streak'))
+      expect(untiltCard).toHaveBeenCalledExactlyOnceWith(tiltOf(wrapper, 'study.hot_streak'))
     })
 
     test('a buried card never tilts', async () => {
@@ -614,7 +612,7 @@ describe('payout-award-stack', () => {
 
       await card(wrapper, 'study.pass_clip').trigger('pointermove', { pointerType: 'mouse' })
 
-      expect(tiltAward).not.toHaveBeenCalled()
+      expect(tiltCard).not.toHaveBeenCalled()
     })
 
     test('leaving the front card settles it back flat', async () => {
@@ -623,7 +621,7 @@ describe('payout-award-stack', () => {
 
       await card(wrapper, 'study.hot_streak').trigger('pointerleave')
 
-      expect(untiltAward).toHaveBeenCalledExactlyOnceWith(tiltOf(wrapper, 'study.hot_streak'))
+      expect(untiltCard).toHaveBeenCalledExactlyOnceWith(tiltOf(wrapper, 'study.hot_streak'))
     })
 
     test('a quiet motion setting never tilts', async () => {
@@ -632,7 +630,7 @@ describe('payout-award-stack', () => {
 
       await card(wrapper, 'study.hot_streak').trigger('pointermove', { pointerType: 'mouse' })
 
-      expect(tiltAward).not.toHaveBeenCalled()
+      expect(tiltCard).not.toHaveBeenCalled()
     })
 
     test('tilting the front card does not raise it', async () => {
