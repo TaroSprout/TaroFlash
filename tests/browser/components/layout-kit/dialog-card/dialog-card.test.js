@@ -266,6 +266,98 @@ describe('DialogCard', () => {
         '--content-grid-max-width: 37rem'
       )
     })
+
+    test('size="xl" applies w-220 h-160 and a 56rem content max width', () => {
+      const wrapper = mountCard({ size: 'xl' })
+      const classes = wrapper.find('[data-testid="dialog-card"]').classes()
+
+      expect(classes).toContain('w-220')
+      expect(classes).toContain('h-160')
+      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
+        '--content-grid-max-width: 56rem'
+      )
+    })
+  })
+
+  describe('palette', () => {
+    test('without a palette the card stays on the neutral surface', () => {
+      const wrapper = mountCard()
+      const card = wrapper.find('[data-testid="dialog-card"]')
+
+      expect(card.attributes('data-palette')).toBeUndefined()
+      expect(card.classes()).toContain('bg-surface')
+    })
+
+    test('a caller data-palette paints the accent surface', () => {
+      const wrapper = mountCard({ 'data-palette': 'green' }, {}, { attach: true })
+      const card = wrapper.find('[data-testid="dialog-card"]')
+      const probe = document.createElement('div')
+      probe.className = 'bg-(--color-accent)'
+      card.element.appendChild(probe)
+
+      expect(card.attributes('data-palette')).toBe('green')
+      expect(getComputedStyle(card.element).backgroundColor).toBe(
+        getComputedStyle(probe).backgroundColor
+      )
+      wrapper.unmount()
+    })
+
+    test('a palette keeps the card on the window station', () => {
+      const wrapper = mountCard({ 'data-palette': 'green' })
+
+      expect(wrapper.find('[data-testid="dialog-card"]').attributes('data-station')).toBe('window')
+    })
+
+    test('a palette sets the header title on the on-accent ink', () => {
+      const wrapper = mountCard(
+        { 'data-palette': 'green' },
+        { default: () => h(DialogCardHeader, { title: 'x' }) },
+        { attach: true }
+      )
+      const card = wrapper.find('[data-testid="dialog-card"]').element
+      const probe = document.createElement('div')
+      probe.className = 'text-(--color-on-accent)'
+      card.appendChild(probe)
+
+      expect(
+        getComputedStyle(wrapper.find('[data-testid="dialog-card-header__title"]').element).color
+      ).toBe(getComputedStyle(probe).color)
+      wrapper.unmount()
+    })
+
+    test('without a palette the header title stays on the station ink', () => {
+      const wrapper = mountCard(
+        {},
+        { default: () => h(DialogCardHeader, { title: 'x' }) },
+        { attach: true }
+      )
+      const card = wrapper.find('[data-testid="dialog-card"]').element
+      const probe = document.createElement('div')
+      probe.className = 'text-ink'
+      card.appendChild(probe)
+
+      expect(
+        getComputedStyle(wrapper.find('[data-testid="dialog-card-header__title"]').element).color
+      ).toBe(getComputedStyle(probe).color)
+      wrapper.unmount()
+    })
+
+    test('a caller bgx pattern on a palette card fills with the accent pattern role', () => {
+      const wrapper = mountCard(
+        { 'data-palette': 'green', class: 'bgx-dot-grid' },
+        {},
+        { attach: true }
+      )
+      const card = wrapper.find('[data-testid="dialog-card"]').element
+      const probe = document.createElement('div')
+      probe.className = 'bg-(--color-accent-pattern)'
+      card.appendChild(probe)
+
+      expect(getComputedStyle(card, '::before').backgroundColor).toBe(
+        getComputedStyle(probe).backgroundColor
+      )
+      wrapper.unmount()
+    })
   })
 
   // ── content_breakout_max_width per size ────────────────────────
@@ -289,6 +381,13 @@ describe('DialogCard', () => {
       const wrapper = mountCard({ size: 'lg' })
       expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-breakout-max-width: 40rem'
+      )
+    })
+
+    test('size="xl" sets --content-grid-breakout-max-width to 58rem', () => {
+      const wrapper = mountCard({ size: 'xl' })
+      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
+        '--content-grid-breakout-max-width: 58rem'
       )
     })
   })

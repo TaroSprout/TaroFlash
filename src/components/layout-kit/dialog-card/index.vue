@@ -10,19 +10,22 @@ export type { DialogCardSize }
 const SIZE_CLASSES: Record<DialogCardSize, string> = {
   sm: 'w-140 h-110',
   md: 'w-150 h-160',
-  lg: 'w-160 h-170'
+  lg: 'w-160 h-170',
+  xl: 'w-220 h-160'
 }
 
 const SIZE_CONTENT_MAX_WIDTH: Record<DialogCardSize, string> = {
   sm: '25rem',
   md: '32.5rem',
-  lg: '37rem'
+  lg: '37rem',
+  xl: '56rem'
 }
 
 const SIZE_CONTENT_BREAKOUT_MAX_WIDTH: Record<DialogCardSize, string> = {
   sm: '35rem',
   md: '37.5rem',
-  lg: '40rem'
+  lg: '40rem',
+  xl: '58rem'
 }
 
 export type DialogCardProps = {
@@ -55,7 +58,7 @@ const content_grid_style = computed(() => ({
   <div
     data-testid="dialog-card"
     data-station="window"
-    class="pointer-events-auto relative overflow-hidden bg-surface [--dialog-px:2rem] overlay-downgrade-flush:[--dialog-px:1.5rem]"
+    class="pointer-events-auto relative overflow-hidden bg-surface [--dialog-px:2rem] overlay-downgrade-flush:[--dialog-px:1.5rem] data-[palette]:bg-(--color-accent) data-[palette]:[--dialog-title-ink:var(--color-on-accent)]"
     :class="[
       SIZE_CLASSES[size],
       viewport === 'mobile' ? 'h-full! w-full! rounded-none!' : 'rounded-8 bevel-lg'

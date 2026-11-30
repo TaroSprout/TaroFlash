@@ -12,7 +12,8 @@ describe('dialogCardPlacement', () => {
   test.each([
     ['sm', '160x160'],
     ['md', '160x160'],
-    ['lg', '160x208']
+    ['lg', '160x208'],
+    ['xl', '240x208']
   ])('size %s sheets below %s', (size, point) => {
     expect(dialogCardPlacement(size).sheet_below).toBe(point)
   })
