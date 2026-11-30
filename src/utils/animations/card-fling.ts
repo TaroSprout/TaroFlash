@@ -53,7 +53,7 @@ export function snapCardBack(el: HTMLElement, onRested: () => void): void {
 
 function onTransitionSettled(el: HTMLElement, onSettled: () => void): void {
   const settle = (event: Event) => {
-    if (event.target !== el) return
+    if (event.target !== el || isStillMoving(el)) return
 
     el.removeEventListener('transitionend', settle)
     el.removeEventListener('transitioncancel', settle)
@@ -62,4 +62,10 @@ function onTransitionSettled(el: HTMLElement, onSettled: () => void): void {
 
   el.addEventListener('transitionend', settle)
   el.addEventListener('transitioncancel', settle)
+}
+
+function isStillMoving(el: HTMLElement): boolean {
+  const running = el.getAnimations?.() ?? []
+
+  return running.some((animation) => animation.playState === 'running')
 }

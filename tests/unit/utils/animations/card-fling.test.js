@@ -119,6 +119,22 @@ describe('flingCardAway', () => {
 
     expect(onLanded).toHaveBeenCalledOnce()
   })
+
+  test('a cancelled snap-back does not land the fling that replaced it', () => {
+    const card = el()
+    const onLanded = vi.fn()
+    card.getAnimations = () => [{ playState: 'running' }]
+
+    flingCardAway(card, 1, 900, onLanded)
+    card.dispatchEvent(new Event('transitioncancel'))
+
+    expect(onLanded).not.toHaveBeenCalled()
+
+    card.getAnimations = () => []
+    card.dispatchEvent(new Event('transitionend'))
+
+    expect(onLanded).toHaveBeenCalledOnce()
+  })
 })
 
 describe('flingCardAway — a transition inside the card', () => {
