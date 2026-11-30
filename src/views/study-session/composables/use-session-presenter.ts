@@ -1,14 +1,15 @@
-import { computed, onScopeDispose, shallowRef, type ComputedRef } from 'vue'
+import { computed, onMounted, onScopeDispose, shallowRef, type ComputedRef } from 'vue'
 import type { Grade } from 'ts-fsrs'
 import { emitSfx } from '@/sfx/bus'
-import { createSessionPresenter, type PresenterPorts } from '../presenter-shell'
+import { createSessionPresenter } from '../presenter-shell'
 import {
   presenterFacetOf,
   ratingPreviewOf,
   sessionViewOf,
   type PresenterView
 } from '../presenter-view'
-import type { StudySessionEngine } from '../session-engine'
+import { createStudySession } from '../session-engine'
+import type { SessionPorts } from '../session-ports'
 
 export type ActiveCardHandle = {
   fling: (grade: Grade) => void
@@ -27,12 +28,17 @@ export type ActiveCardHandles = {
 
 export type UseSessionPresenter = ReturnType<typeof useSessionPresenter>
 
-type SessionPresenterPorts = Pick<PresenterPorts, 'session' | 'rewarding' | 'clock'>
-
-export function useSessionPresenter(engine: StudySessionEngine, ports: SessionPresenterPorts) {
+export function useSessionPresenter(
+  deck_ids: number[],
+  ports: SessionPorts,
+  rewarding: () => boolean
+) {
   const active_card_handle = shallowRef<ActiveCardHandle | null>(null)
+  const engine = createStudySession({ deck_ids }, ports)
   const presenter = createSessionPresenter(engine, {
-    ...ports,
+    session: engine.dispatch,
+    rewarding,
+    clock: ports.clock,
     fling: (grade) => active_card_handle.value?.fling(grade),
     sfx: (id) => void emitSfx(id)
   })
@@ -53,9 +59,11 @@ export function useSessionPresenter(engine: StudySessionEngine, ports: SessionPr
   }
 
   const unsubscribe = presenter.subscribe((next) => (state.value = next))
+  onMounted(() => presenter.dispatch({ type: 'intent', intent: { kind: 'open' } }))
   onScopeDispose(() => {
     unsubscribe()
     presenter.dispose()
+    engine.dispose()
   })
 
   function registerActiveCard(handle: ActiveCardHandle) {

@@ -328,6 +328,15 @@ describe('present / summary transitions', () => {
 describe('card write intents', () => {
   const intend = (state, intent) => present(state, { type: 'intent', intent })
 
+  test('an open reaches the engine as an open command, position unchanged', () => {
+    const state = stateAt(STUDYING_1, study('studying'))
+
+    const { state: next, effects } = intend(state, { kind: 'open' })
+
+    expect(next).toBe(state)
+    expect(effects).toEqual([{ kind: 'command', command: { type: 'open' } }])
+  })
+
   test('a save reaches the engine as a save-card command, position unchanged', () => {
     const state = stateAt(STUDYING_1, study('studying', EDIT_1))
 

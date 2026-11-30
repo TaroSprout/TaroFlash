@@ -52,6 +52,7 @@ export type PresentState = {
 export type PreviewAt = { card_id: number; at: Date }
 
 export type SessionIntent =
+  | { kind: 'open' }
   | { kind: 'start' }
   | { kind: 'flip' }
   | { kind: 'grade'; grade: Grade }
@@ -101,6 +102,7 @@ type SimpleIntent = Exclude<
   {
     kind:
       | CardWriteIntent['kind']
+      | 'open'
       | 'start'
       | 'flip'
       | 'grade'
@@ -189,6 +191,7 @@ function activeEntryOf(session: StudySession) {
 }
 
 function intended(state: PresentState, intent: SessionIntent): Presented {
+  if (intent.kind === 'open') return command(state, { type: 'open' })
   if (intent.kind === 'grade') return gradeStep(state, intent.grade)
   if (intent.kind === 'start') return startStep(state)
   if (intent.kind === 'flip') return flipStep(state)
@@ -218,7 +221,10 @@ function gradeStep(state: PresentState, grade: Grade): Presented {
 
 function stepFor(
   state: PresentState,
-  intent: Exclude<SessionIntent, { kind: 'grade' | 'start' | 'flip' | CardWriteIntent['kind'] }>
+  intent: Exclude<
+    SessionIntent,
+    { kind: 'open' | 'grade' | 'start' | 'flip' | CardWriteIntent['kind'] }
+  >
 ) {
   const at = state.position
 

@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { readStoredSnapshot } from '@/composables/study-session'
-import { useSessionPorts } from '@/views/study-session/composables/use-study-session'
+import { useSessionPorts } from '@/views/study-session/composables/use-session-ports'
 
 const {
   bootstrapRefetch,

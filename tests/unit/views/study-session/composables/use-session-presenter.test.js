@@ -3,9 +3,16 @@ import { Rating } from 'ts-fsrs'
 import { withSetup } from '@tests/helpers/mount-composable'
 import { useSessionPresenter } from '@/views/study-session/composables/use-session-presenter'
 
-const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
+const { mockEmitSfx, engineFactory } = vi.hoisted(() => ({
+  mockEmitSfx: vi.fn(),
+  engineFactory: { current: null }
+}))
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: vi.fn() }))
+
+vi.mock('@/views/study-session/session-engine', () => ({
+  createStudySession: (input, ports) => engineFactory.current(input, ports)
+}))
 
 function served(card_id) {
   return { card_id, result: { card_id, passed: true }, review: {}, prior: {}, save: 'saved' }
@@ -32,7 +39,7 @@ function fakeEngine() {
   const listeners = new Set()
   let state = live()
 
-  return {
+  const engine = {
     getState: () => state,
     subscribe(listener) {
       listeners.add(listener)
@@ -42,33 +49,57 @@ function fakeEngine() {
     emit(next) {
       state = next
       for (const listener of listeners) listener(next, [])
-    }
+    },
+    dispatch: vi.fn((command) => {
+      if (command.type === 'grade') engine.emit(live([served(1)]))
+    }),
+    dispose: vi.fn()
   }
+
+  return engine
 }
+
+const PORTS = { clock: { now: () => new Date('2026-03-01T12:00:00Z') } }
 
 let unmount
 
 function makePresenter() {
   const engine = fakeEngine()
-  const session = vi.fn((command) => {
-    if (command.type === 'grade') engine.emit(live([served(1)]))
-  })
-  const made = withSetup(() =>
-    useSessionPresenter(engine, {
-      session,
-      rewarding: () => true,
-      clock: { now: () => new Date('2026-03-01T12:00:00Z') }
-    })
-  )
+  const created = vi.fn(() => engine)
+  engineFactory.current = created
+  const made = withSetup(() => useSessionPresenter([1], PORTS, () => true))
   unmount = made.unmount
 
-  return { presenter: made.result, engine, session }
+  return { presenter: made.result, engine, created }
 }
 
 afterEach(() => {
   unmount?.()
   unmount = null
   mockEmitSfx.mockClear()
+})
+
+describe('engine', () => {
+  test('is created for the deck ids with the session ports', () => {
+    const { created } = makePresenter()
+
+    expect(created).toHaveBeenCalledExactlyOnceWith({ deck_ids: [1] }, PORTS)
+  })
+
+  test('opens once the presenter mounts', () => {
+    const { engine } = makePresenter()
+
+    expect(engine.dispatch).toHaveBeenCalledExactlyOnceWith({ type: 'open' })
+  })
+
+  test('is disposed with the presenter', () => {
+    const { engine } = makePresenter()
+
+    unmount()
+    unmount = null
+
+    expect(engine.dispose).toHaveBeenCalledOnce()
+  })
 })
 
 describe('active card handle', () => {

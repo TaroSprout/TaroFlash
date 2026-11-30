@@ -1,4 +1,4 @@
-import { useSessionPorts, useStudySession } from './use-study-session'
+import { useSessionPorts } from './use-session-ports'
 import {
   faceValues,
   useSessionCardWrites,
@@ -34,7 +34,6 @@ export function provideStudySessionController(options: UseStudySessionController
 
 function useStudySessionController({ deck_ids, onClosed }: UseStudySessionControllerOptions) {
   const prefs = useSessionPrefs()
-  const store = useStudySession()
   const study_rewards = useStudyRewards({ held_awards: () => presenter.view.held_awards.value })
 
   const ports = useSessionPorts({
@@ -43,13 +42,8 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
     award: study_rewards.award,
     exit: onClosed
   })
-  const engine = store.connect(deck_ids, ports)
 
-  const presenter = useSessionPresenter(engine, {
-    session: engine.dispatch,
-    rewarding: study_rewards.isRewarding,
-    clock: ports.clock
-  })
+  const presenter = useSessionPresenter(deck_ids, ports, study_rewards.isRewarding)
   const { view } = presenter
 
   const decks = buildDeckResolution(() => view.decks.value)

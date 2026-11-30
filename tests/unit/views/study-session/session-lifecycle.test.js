@@ -1,15 +1,16 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
-import { computed } from 'vue'
+import { computed, onMounted, onScopeDispose, shallowRef } from 'vue'
 import { Rating } from 'ts-fsrs'
-import {
-  useSessionPorts,
-  useStudySession
-} from '@/views/study-session/composables/use-study-session'
+import { useSessionPorts } from '@/views/study-session/composables/use-session-ports'
+import { createStudySession } from '@/views/study-session/session-engine'
+import { createSessionPresenter } from '@/views/study-session/presenter-shell'
+import { presentFrom } from '@/views/study-session/session-presenter'
+import { UNOPENED } from '@/views/study-session/session-boot'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
-import { sessionViewOf } from '@/views/study-session/presenter-view'
+import { viewOf } from '@/views/study-session/presenter-view'
 import { isEnding, lifecycleOf, nextId, recordOf } from '@/views/study-session/session-progress'
-import { card } from '../../../../fixtures/card'
+import { card } from '../../../fixtures/card'
 import { mountComposable } from '@tests/helpers/mount-composable'
 
 const { saveMock } = vi.hoisted(() => ({
@@ -57,8 +58,9 @@ async function settle() {
   for (let tick = 0; tick < 4; tick++) await Promise.resolve()
 }
 
-function readsOf(session) {
-  const view = computed(() => sessionViewOf(session.value))
+function readsOf(presented) {
+  const session = computed(() => presented.value.session)
+  const view = computed(() => viewOf(presented.value))
   const record = computed(() => recordOf(session.value))
   const read = (key) => computed(() => view.value[key])
 
@@ -85,8 +87,8 @@ function readsOf(session) {
 function makeSession({ draft = (cards) => cards } = {}) {
   const award = vi.fn()
   const persist = vi.fn()
-  const live_store = useStudySession()
-  const store = { connect: live_store.connect, ...readsOf(live_store.session) }
+  const presented = shallowRef(presentFrom(UNOPENED, new Date()))
+  const store = readsOf(presented)
   let dispatch
 
   function connect({ bootstrap, cards = [], stored }) {
@@ -110,7 +112,24 @@ function makeSession({ draft = (cards) => cards } = {}) {
         }
       }
 
-      dispatch = store.connect(IDENTITY.deck_ids, ports).dispatch
+      const engine = createStudySession({ deck_ids: IDENTITY.deck_ids }, ports)
+      const presenter = createSessionPresenter(engine, {
+        session: engine.dispatch,
+        fling: vi.fn(),
+        sfx: vi.fn(),
+        rewarding: () => true,
+        clock: ports.clock
+      })
+      presented.value = presenter.getState()
+      dispatch = engine.dispatch
+
+      const unsubscribe = presenter.subscribe((next) => (presented.value = next))
+      onMounted(() => presenter.dispatch({ type: 'intent', intent: { kind: 'open' } }))
+      onScopeDispose(() => {
+        unsubscribe()
+        presenter.dispose()
+        engine.dispose()
+      })
     })
     apps.push(app)
 

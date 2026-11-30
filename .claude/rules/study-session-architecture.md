@@ -35,6 +35,8 @@ paths:
 - **Send UI input to the session only as a `PresentInput` through the presenter's `dispatch`**; a
   `SessionCommand` reaches the engine only as a presenter `command` effect — never an event, a
   record step, or a write to its state.
+- **Subscribe Vue only to the presenter; reach the engine only through the presenter's `session`
+  port** — never mirror engine state in a ref.
 - **Write a card edit or delete only as a `SessionCommand` whose effect runs through the `api`
   port** — a move alone writes from Vue (`session-card-writes.ts`), then dispatches `cards-moved`.
 - Hold the card-save `saving` flag on the live `StudySession`, never in a ref or the persisted

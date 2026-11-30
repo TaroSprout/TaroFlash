@@ -10,13 +10,12 @@ import { useStudySessionContext } from '@/views/study-session/composables/study-
 // sub-composable already has its own dedicated unit test, so here they're
 // faked out entirely — this suite exercises only the orchestration contract.
 
-const { state, results, active_card, mockSession } = await vi.hoisted(async () => {
-  const { ref, shallowRef } = await import('vue')
+const { state, results, active_card } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
   return {
     state: ref('studying'),
     results: ref([]),
-    active_card: ref({ id: 1, deck_id: 1 }),
-    mockSession: shallowRef(null)
+    active_card: ref({ id: 1, deck_id: 1 })
   }
 })
 
@@ -61,7 +60,6 @@ function currentSession() {
 function setLifecycle(next) {
   state.value = next
   const session = currentSession()
-  mockSession.value = session
 
   for (const listener of engineListeners) listener(session, [])
 }
@@ -84,22 +82,22 @@ const { SCHEDULERS } = await vi.hoisted(async () => {
   }
 })
 
-vi.mock('@/views/study-session/composables/use-study-session', () => ({
-  useStudySession: () => ({
-    session: mockSession,
-    connect: (deck_ids, ports) => {
-      capturedConnect.current = { deck_ids, ports }
-      mockSession.value = currentSession()
-      return {
-        getState: currentSession,
-        subscribe: (listener) => {
-          engineListeners.add(listener)
-          return () => engineListeners.delete(listener)
-        },
-        dispatch: mockDispatch
-      }
+vi.mock('@/views/study-session/session-engine', () => ({
+  createStudySession: (input, ports) => {
+    capturedConnect.current = { deck_ids: input.deck_ids, ports }
+    return {
+      getState: currentSession,
+      subscribe: (listener) => {
+        engineListeners.add(listener)
+        return () => engineListeners.delete(listener)
+      },
+      dispatch: mockDispatch,
+      dispose: vi.fn()
     }
-  }),
+  }
+}))
+
+vi.mock('@/views/study-session/composables/use-session-ports', () => ({
   useSessionPorts: (deps) => {
     capturedPortsDeps.current = deps
     return mockPorts
@@ -288,6 +286,7 @@ function makeController(overrides = {}) {
   const app = createApp({ render: () => h(Parent) })
   app.mount(document.createElement('div'))
   mounted_apps.push(app)
+  mockDispatch.mockClear()
 
   return { controller, context: controller.context, injected, onClosed, app }
 }
@@ -304,7 +303,6 @@ describe('session-controller', () => {
     results.value = []
     mockSaving.value = false
     active_card.value = { id: 1, deck_id: 1 }
-    mockSession.value = null
     mockDispatch.mockReset()
     mockDispatch.mockImplementation((input) => {
       if (input.type === 'exit') capturedPortsDeps.current.exit()

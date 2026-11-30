@@ -1,14 +1,16 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
+import { onMounted, onScopeDispose, shallowRef } from 'vue'
 import { passClip } from '@shared/rewards'
-import {
-  useSessionPorts,
-  useStudySession
-} from '@/views/study-session/composables/use-study-session'
+import { useSessionPorts } from '@/views/study-session/composables/use-session-ports'
 import { useStudyRewards } from '@/views/study-session/composables/use-study-rewards'
+import { createStudySession } from '@/views/study-session/session-engine'
+import { createSessionPresenter } from '@/views/study-session/presenter-shell'
+import { presentFrom } from '@/views/study-session/session-presenter'
+import { UNOPENED } from '@/views/study-session/session-boot'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
-import { sessionViewOf } from '@/views/study-session/presenter-view'
+import { viewOf } from '@/views/study-session/presenter-view'
 import { recordOf } from '@/views/study-session/session-progress'
 import { mountComposable } from '@tests/helpers/mount-composable'
 
@@ -62,10 +64,8 @@ async function settle() {
 }
 
 function makeSession() {
-  const store = useStudySession()
-  const rewards = useStudyRewards({
-    held_awards: () => sessionViewOf(store.session.value).held_awards
-  })
+  const presented = shallowRef(presentFrom(UNOPENED, new Date()))
+  const rewards = useStudyRewards({ held_awards: () => viewOf(presented.value).held_awards })
   let dispatch
 
   async function open(stored) {
@@ -87,7 +87,24 @@ function makeSession() {
         random: { ...real.random, uuid: () => 's1' }
       }
 
-      dispatch = store.connect([1], ports).dispatch
+      const engine = createStudySession({ deck_ids: [1] }, ports)
+      const presenter = createSessionPresenter(engine, {
+        session: engine.dispatch,
+        fling: vi.fn(),
+        sfx: vi.fn(),
+        rewarding: rewards.isRewarding,
+        clock: ports.clock
+      })
+      presented.value = presenter.getState()
+      dispatch = engine.dispatch
+
+      const unsubscribe = presenter.subscribe((next) => (presented.value = next))
+      onMounted(() => presenter.dispatch({ type: 'intent', intent: { kind: 'open' } }))
+      onScopeDispose(() => {
+        unsubscribe()
+        presenter.dispose()
+        engine.dispose()
+      })
     })
     apps.push(app)
     await settle()
@@ -101,7 +118,7 @@ function makeSession() {
     send({ type: 'grade', rating })
   }
 
-  return { store, rewards, open, resume: open, send, review }
+  return { presented, rewards, open, resume: open, send, review }
 }
 
 async function passThenRegradeAgain() {
@@ -132,9 +149,9 @@ afterEach(() => {
 
 describe('earnings never fall below what was paid', () => {
   test('a pass re-graded to Again keeps the clip it already paid', async () => {
-    const { store, rewards } = await passThenRegradeAgain()
+    const { presented, rewards } = await passThenRegradeAgain()
 
-    expect(sessionViewOf(store.session.value).active_card).toBeUndefined()
+    expect(viewOf(presented.value).active_card).toBeUndefined()
     expect(rewards.earnings.value.awards['study.pass_clip']).toBe(1)
     expect(rewardStore.award).toHaveBeenCalledExactlyOnceWith(
       passClip,
@@ -146,7 +163,7 @@ describe('earnings never fall below what was paid', () => {
 
   test('a refresh after the re-grade keeps the paid clip without a live bonus', async () => {
     const live = await passThenRegradeAgain()
-    const snapshot = JSON.parse(JSON.stringify(snapshotOf(recordOf(live.store.session.value))))
+    const snapshot = JSON.parse(JSON.stringify(snapshotOf(recordOf(live.presented.value.session))))
     rewardStore.award.mockClear()
 
     const { rewards, resume } = makeSession()

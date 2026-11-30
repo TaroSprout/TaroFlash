@@ -1,4 +1,4 @@
-import { onMounted, onScopeDispose, ref, shallowRef } from 'vue'
+import { ref } from 'vue'
 import {
   useCardsByIdsQuery,
   useDeleteCardsMutation,
@@ -13,9 +13,6 @@ import {
 } from '@/composables/study-session'
 import { useNoticeStore } from '@/stores/notice-store'
 import { useReviewSaver } from './review-saver'
-import { UNOPENED } from '../session-boot'
-import type { StudySession } from '../study-session'
-import { createStudySession, type SessionCommand, type StudySessionEngine } from '../session-engine'
 import type { SessionPorts } from '../session-ports'
 import type { AwardEffect } from '../session-rewards'
 
@@ -24,27 +21,6 @@ type SessionPortsDeps = {
   ordering: () => MultiDeckOrdering
   award: (effect: AwardEffect) => void
   exit: () => void
-}
-
-export type SessionDispatch = (command: SessionCommand) => void
-
-export function useStudySession() {
-  const session = shallowRef<StudySession>(UNOPENED)
-
-  function connect(deck_ids: number[], ports: SessionPorts): StudySessionEngine {
-    const engine = createStudySession({ deck_ids }, ports)
-    const unsubscribe = engine.subscribe((next) => (session.value = next))
-
-    onMounted(() => engine.dispatch({ type: 'open' }))
-    onScopeDispose(() => {
-      unsubscribe()
-      engine.dispose()
-    })
-
-    return engine
-  }
-
-  return { session, connect }
 }
 
 export function useSessionPorts({
