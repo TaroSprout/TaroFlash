@@ -32,7 +32,7 @@ const is_sheet = computed(() => placement.value === 'sheet')
       <div
         data-testid="shop__body"
         class="flex items-start gap-10"
-        :class="{ 'px-8 pt-5': !is_sheet }"
+        :class="{ 'grow px-8 pt-5': !is_sheet }"
       >
         <shop-detail v-if="!is_sheet" :item="selected" />
         <shop-item-list :items :selected_id :inline="is_sheet" @select="select" />

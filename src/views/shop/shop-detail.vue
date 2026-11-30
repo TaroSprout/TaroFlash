@@ -29,7 +29,7 @@ function onPointer(event: PointerEvent) {
 <template>
   <section
     data-testid="shop-detail"
-    class="flex w-(--card-w-md) shrink-0 flex-col items-center gap-8 [--cw:var(--card-w-md)]"
+    class="flex w-(--card-w-md) shrink-0 flex-col items-center gap-8 self-stretch [--cw:var(--card-w-md)]"
   >
     <div data-testid="shop-detail__showcase" class="flex flex-col items-center gap-5">
       <div
@@ -70,6 +70,6 @@ function onPointer(event: PointerEvent) {
       </div>
     </div>
 
-    <shop-buy-button :cost="item.cost" />
+    <shop-buy-button :cost="item.cost" class="mt-auto" />
   </section>
 </template>
