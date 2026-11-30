@@ -44,7 +44,7 @@ const pattern_style = cardPatternStyle()
       data-testid="reward-card__face"
       :finish
       :sweep="front"
-      class="reward-card__face size-full rotate-(--card-tilt) rounded-(--card-radius) shadow-xs"
+      class="reward-card__face size-full rotate-(--card-tilt) rounded-(--card-radius) shadow-(--card-shadow)"
     >
       <reward-card-backdrop :finish>
         <div
