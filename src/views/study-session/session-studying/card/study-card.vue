@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Card from '@/components/card/index.vue'
-import UiIcon from '@/components/ui-kit/icon.vue'
+import StudyCardReviewLabels from './study-card-review-labels.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { type Grade, Rating } from 'ts-fsrs'
 import { emitSfx } from '@/sfx/bus'
@@ -12,15 +12,8 @@ import {
 } from '@/utils/animations/card-fling'
 import { useGestures } from '@/composables/ui'
 import { useShortcuts } from '@/stores/shortcuts'
-import { useI18n } from 'vue-i18n'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
-import { SWIPE_DISTANCE_THRESHOLD, useCardDrag } from '@/views/study-session/composables/card-drag'
-
-const DRAG_RATING_CONFIG = {
-  [Rating.Hard]: { icon: 'smiley-unhappy', label_key: 'study.flashcard.rating.hard-button' },
-  [Rating.Good]: { icon: 'smiley-happy', label_key: 'study.flashcard.rating.good-button' },
-  [Rating.Easy]: { icon: 'smiley-very-happy', label_key: 'study.flashcard.rating.easy-button' }
-} as const
+import { useCardDrag } from '@/views/study-session/composables/card-drag'
 
 type StudyCardProps = {
   card?: Card
@@ -51,8 +44,6 @@ const emit = defineEmits<{
   (e: 'drag-rating', grade: Grade | null): void
 }>()
 
-const { t } = useI18n()
-
 const FLIP_THRESHOLD = 10
 
 const card_ref = ref<InstanceType<typeof Card> | null>(null)
@@ -72,12 +63,6 @@ const shortcuts = useShortcuts('study-card')
 const card_handle = { fling: rate, el: () => card_ref.value?.$el as HTMLElement | undefined }
 
 const appearance = computed(() => resolution.appearanceFor(card?.deck_id))
-
-const passVisible = computed(() => card_offset.value > SWIPE_DISTANCE_THRESHOLD)
-const failVisible = computed(() => card_offset.value < -SWIPE_DISTANCE_THRESHOLD)
-const drag_rating_config = computed(
-  () => DRAG_RATING_CONFIG[drag_rating.value as keyof typeof DRAG_RATING_CONFIG]
-)
 
 onMounted(() => {
   const el = card_ref.value?.$el as HTMLElement | null
@@ -244,73 +229,13 @@ function onRested() {
       :card_attributes="appearance.card_attributes"
       @flip-out-complete="is_flipping = false"
     >
-      <div class="absolute inset-0 overflow-hidden rounded-(--face-radius)">
-        <div
-          data-testid="review-label--fail"
-          data-palette="danger"
-          class="review-label review-label--fail"
-          :class="{ 'review-label--visible': failVisible }"
-        >
-          <ui-icon src="dislike" class="size-14" />
-          {{ $t('study.flashcard.rating.fail-feedback') }}
-          <p v-if="rating_labels" class="text-sm">{{ rating_labels[Rating.Again] }}</p>
-        </div>
-        <div
-          data-testid="review-label--pass"
-          class="review-label review-label--pass"
-          :class="{ 'review-label--visible': passVisible }"
-        >
-          <template v-if="show_all_ratings">
-            <ui-icon :src="drag_rating_config.icon" class="size-14" />
-            {{ t(drag_rating_config.label_key) }}
-            <p v-if="rating_labels" class="text-sm">{{ rating_labels[drag_rating] }}</p>
-          </template>
-          <template v-else>
-            <ui-icon src="like" class="size-14" />
-            {{ $t('study.flashcard.rating.pass-feedback') }}
-            <p v-if="rating_labels" class="text-sm">{{ rating_labels[Rating.Good] }}</p>
-          </template>
-        </div>
-      </div>
+      <study-card-review-labels
+        class="z-10"
+        :offset="card_offset"
+        :drag_rating="drag_rating"
+        :rating_labels="rating_labels"
+        :show_all_ratings="show_all_ratings"
+      />
     </card>
   </div>
 </template>
-
-<style>
-.review-label {
-  --duration: 0.05s;
-
-  position: absolute;
-  inset: -100px;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-
-  font-size: var(--text-3xl);
-  line-height: var(--text-3xl--line-height);
-
-  background: var(--color-card);
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-
-  user-select: none;
-  z-index: 10;
-  transform: scale(50%);
-  transition:
-    transform var(--duration) linear,
-    opacity var(--duration) linear;
-}
-
-.review-label--fail,
-.review-label--pass {
-  color: var(--color-accent);
-}
-
-.review-label--visible {
-  transform: scale(100%);
-  opacity: 1;
-}
-</style>
