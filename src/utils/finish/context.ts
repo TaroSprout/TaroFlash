@@ -177,5 +177,3 @@ export function createFinishContext(factory: CanvasFactory, events: ContextEvent
     teardown: () => teardown(state)
   }
 }
-
-export type FinishContextManager = ReturnType<typeof createFinishContext>

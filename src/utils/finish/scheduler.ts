@@ -146,5 +146,3 @@ export function createScheduler(deps: SchedulerDeps) {
     }
   }
 }
-
-export type FinishScheduler = ReturnType<typeof createScheduler>
