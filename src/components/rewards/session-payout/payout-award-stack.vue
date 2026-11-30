@@ -13,6 +13,8 @@ type PayoutAwardStackProps = {
   is_dealt: boolean
 }
 
+const CARD_TILTS = ['-1.5deg', '2.5deg', '-3deg', '1deg']
+
 const { awards, is_dealt } = defineProps<PayoutAwardStackProps>()
 
 defineExpose({
@@ -50,12 +52,14 @@ function buttonLabelOf(award: PayoutAward) {
   return t('session-payout.award-card-button-label', { name, count: award.amount }, award.amount)
 }
 
-function restingStyle(index: number) {
+function restingStyle(index: number, award: PayoutAward) {
   const depth = restingDepth(index, awards.length)
+  const raised = depthOf(award.key) === 0
 
   return {
     scale: stackScale(depth),
-    '--card-tilt': '-1.5deg',
+    '--card-tilt': CARD_TILTS[index % CARD_TILTS.length],
+    '--card-shadow': raised ? 'var(--shadow-xs)' : 'none',
     '--card-reveal-delay': '0.35s'
   }
 }
@@ -94,7 +98,7 @@ function restingStyle(index: number) {
           :label="t(payoutLabelOf(award.key))"
           :front="front_key === award.key"
           class="origin-top"
-          :style="restingStyle(index)"
+          :style="restingStyle(index, award)"
         >
           <template #medal>
             <ui-icon src="paperclip" class="size-[62%] overflow-visible" />

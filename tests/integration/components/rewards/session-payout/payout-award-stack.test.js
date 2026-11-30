@@ -214,15 +214,31 @@ describe('payout-award-stack', () => {
       expect(reward.attributes('data-finish')).toBe(finish)
     })
 
-    test('the stack sets each card tilt and its reveal delay', () => {
-      const wrapper = mountStack()
+    test('the stack gives each card its own tilt and the same reveal delay', () => {
+      const wrapper = mountStack({ awards: THREE })
+      const styles = THREE.map(
+        (award) => testidEl(card(wrapper, award.key), 'session-payout__award-card').element.style
+      )
 
-      KEYS.slice(0, 2).forEach((key) => {
-        const style = testidEl(card(wrapper, key), 'session-payout__award-card').element.style
+      expect(styles.map((style) => style.getPropertyValue('--card-tilt'))).toEqual([
+        '-1.5deg',
+        '2.5deg',
+        '-3deg'
+      ])
+      styles.forEach((style) => expect(style.getPropertyValue('--card-reveal-delay')).toBe('0.35s'))
+    })
 
-        expect(style.getPropertyValue('--card-tilt')).toBe('-1.5deg')
-        expect(style.getPropertyValue('--card-reveal-delay')).toBe('0.35s')
-      })
+    test('only the front card of a dealt stack casts a shadow', () => {
+      const wrapper = mountStack({ awards: THREE, is_dealt: true })
+      const shadows = THREE.map((award) =>
+        testidEl(
+          card(wrapper, award.key),
+          'session-payout__award-card'
+        ).element.style.getPropertyValue('--card-shadow')
+      )
+
+      expect(shadows.filter((shadow) => shadow === 'var(--shadow-xs)')).toHaveLength(1)
+      expect(shadows.filter((shadow) => shadow === 'none')).toHaveLength(2)
     })
 
     test('renders only the awards it is given', () => {
