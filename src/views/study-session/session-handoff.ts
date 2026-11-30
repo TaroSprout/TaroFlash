@@ -12,6 +12,7 @@ import { isAwardFact } from './session-facts'
 import type { StudySession } from './session-types'
 import {
   NO_EFFECTS,
+  commandOf,
   type CommandEffect,
   type SessionArrival,
   type SfxEffect,
@@ -148,7 +149,7 @@ function isStillIncoming(session: StudySession, handoff: Incoming): boolean {
 }
 
 function gradeCommand(rating: Grade): CommandEffect {
-  return { kind: 'command', command: { type: 'grade', rating } }
+  return commandOf({ type: 'grade', rating })
 }
 
 function withHandoff(

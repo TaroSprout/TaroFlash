@@ -1,7 +1,7 @@
 import { categorySelectionOf } from './session-category'
 import { categoryViewOf, type SessionPosition } from './session-position'
 import { activeCardOf, cardsOf, type StudyCard } from './session-progress'
-import { NO_EFFECTS, type CommandEffect } from './presenter-effects'
+import { NO_EFFECTS, commandOf, type CommandEffect } from './presenter-effects'
 import type { StudySession } from './session-types'
 
 export type CardTarget =
@@ -78,7 +78,7 @@ async function moveAnswerOf(
 }
 
 function deleteConfirmedStep(card_ids: number[]): readonly CommandEffect[] {
-  return [{ kind: 'command', command: { type: 'delete-cards', card_ids } }]
+  return [commandOf({ type: 'delete-cards', card_ids })]
 }
 
 function cardsMovedStep(
@@ -88,12 +88,7 @@ function cardsMovedStep(
 ): readonly CommandEffect[] {
   const departed = departedCardsOf(session, card_ids, deck_id)
 
-  return departed.map(
-    (card): CommandEffect => ({
-      kind: 'command',
-      command: { type: 'card-removed', card_id: card.id }
-    })
-  )
+  return departed.map((card) => commandOf({ type: 'card-removed', card_id: card.id }))
 }
 
 function confirmDeleteOf(cards: StudyCard[]): PromptEffect {

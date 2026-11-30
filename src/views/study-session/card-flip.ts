@@ -4,6 +4,7 @@ import type { FaceSide } from './session-record-types'
 import type { StudySession } from './session-types'
 import {
   NO_EFFECTS,
+  commandOf,
   type CommandEffect,
   type SessionArrival,
   type SfxEffect,
@@ -16,7 +17,7 @@ type FlipStep = Step<Flip | null, SfxEffect | CommandEffect>
 
 const START_SFX: SfxEffect = { kind: 'sfx', id: 'session.intro' }
 
-const START: CommandEffect = { kind: 'command', command: { type: 'start' } }
+const START: CommandEffect = commandOf({ type: 'start' })
 
 export function startingSideOf(session: StudySession, card: Card | undefined): FaceSide {
   if (!card) return 'front'

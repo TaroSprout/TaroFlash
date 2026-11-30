@@ -1,5 +1,6 @@
 import { createEmptyCard } from 'ts-fsrs'
 import { SNAPSHOT_VERSION } from '@/composables/study-session'
+import { isServing } from './session-progress'
 import type {
   Answer,
   FaceSide,
@@ -23,7 +24,7 @@ export function snapshotOf(record: SessionRecord): PersistedSession {
     entries: record.entries,
     sides: record.sides,
     closed: record.closed,
-    completed: isFinished(record),
+    completed: !isServing(record),
     awarded: record.awarded,
     answers: record.answers
   }
@@ -161,8 +162,4 @@ function isIdList(value: unknown): value is number[] {
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object'
-}
-
-function isFinished(record: SessionRecord): boolean {
-  return record.phase === 'ending' || record.phase === 'summary'
 }

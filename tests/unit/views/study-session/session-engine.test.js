@@ -76,12 +76,17 @@ function makeEngine({ deck_ids = [1], ...options } = {}) {
   return { engine, ports, timers }
 }
 
-async function openedEngine(options) {
-  const made = makeEngine(options)
+async function openEngine(made) {
   made.engine.dispatch({ type: 'open' })
   await flushPromises()
 
   return made
+}
+
+function openedEngine(options) {
+  const made = makeEngine(options)
+
+  return openEngine(made)
 }
 
 async function studyingEngine(options) {
@@ -607,8 +612,7 @@ describe('the card-served fact', () => {
 
   async function opened(made) {
     const heard = heardBy(made.engine)
-    made.engine.dispatch({ type: 'open' })
-    await flushPromises()
+    await openEngine(made)
 
     return heard
   }

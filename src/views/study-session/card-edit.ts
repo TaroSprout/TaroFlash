@@ -1,7 +1,7 @@
 import { categoryViewOf, editCardOf, type SessionPosition } from './session-position'
 import { cardsOf, type StudyCard } from './session-progress'
 import type { FaceSide } from './session-record-types'
-import { NO_EFFECTS, type CommandEffect } from './presenter-effects'
+import { NO_EFFECTS, commandOf, type CommandEffect } from './presenter-effects'
 import type { StudySession } from './session-types'
 
 export type EditFaceIntent = { kind: 'edit-face'; side: FaceSide; text: string }
@@ -38,7 +38,7 @@ export function editFaceStep(
 
   const values = faceValues(intent.side, intent.text)
 
-  return [{ kind: 'command', command: { type: 'save-card', card_id, values } }]
+  return [commandOf({ type: 'save-card', card_id, values })]
 }
 
 function editedCardOf(session: StudySession, position: SessionPosition): number | undefined {

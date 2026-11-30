@@ -29,6 +29,7 @@ import { flipOn, flipStep, startStep, type Flip } from './card-flip'
 import { previewOn, type PreviewAt } from './rating-preview'
 import {
   NO_EFFECTS,
+  commandOf,
   type CommandEffect,
   type FlingEffect,
   type SessionArrival,
@@ -225,7 +226,7 @@ function applyStep(state: PresentState, step: NavStep | null): Presented {
 
 function leaveStep(state: PresentState): Presented {
   const graded = gradeInFlight(state.handoff, state.session)
-  const leave: PresentEffect = { kind: 'command', command: { type: 'leave' } }
+  const leave: PresentEffect = commandOf({ type: 'leave' })
 
   if (graded.length === 0) return { state, effects: [leave] }
 
@@ -233,7 +234,7 @@ function leaveStep(state: PresentState): Presented {
 }
 
 function command(state: PresentState, session_command: SessionCommand): Presented {
-  return { state, effects: [{ kind: 'command', command: session_command }] }
+  return { state, effects: [commandOf(session_command)] }
 }
 
 function stageOf({ handoff, announcements }: PresentState): Stage {
