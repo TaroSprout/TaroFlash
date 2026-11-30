@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-11-29T22:40:00Z
+lastUpdated: 2026-11-30T00:00:00Z
 paths:
   - 'src/**/*.{ts,vue}'
 ---
@@ -41,6 +41,8 @@ await new Promise((resolve) => {
   `window.matchMedia`.
 - **Read reduced motion through `useMatchMedia('reduced-motion')` (`@/platform/media-query`) in
   code kept free of Pinia**, such as the scroll region.
+- **Read reduced motion through `watchMedia('reduced-motion', onChange)` (`@/platform/media-query`)
+  in code kept free of both Pinia and Vue**, such as the finish engine host.
 - **Return the GSAP tween or timeline from an animation util** instead of wrapping it in a handle;
   a mid-point a caller awaits is a timeline label.
 - **Await a motion that something may kill through `settled()`**

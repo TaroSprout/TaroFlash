@@ -31,8 +31,7 @@ type SurfaceSlot = {
 export function engineConfig(motion: ReturnType<typeof useMotionStore>) {
   return {
     live: motion.factors.finish_live,
-    resident: motion.factors.finish_resident,
-    reduced_motion: motion.prefers_reduced_motion
+    resident: motion.factors.finish_resident
   }
 }
 

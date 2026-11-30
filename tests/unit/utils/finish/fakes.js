@@ -129,6 +129,7 @@ export function fakeHost(options = {}) {
       motion.add(onChange)
       return { matches: () => reduced, stop: () => motion.delete(onChange) }
     }),
+    measureSize: vi.fn((el) => ({ width: el.clientWidth, height: el.clientHeight })),
     observeSize: vi.fn((el, onResize) => {
       sizes.set(el, onResize)
       return () => sizes.delete(el)

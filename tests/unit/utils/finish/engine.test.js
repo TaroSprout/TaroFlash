@@ -102,13 +102,28 @@ describe('sleep and wake', () => {
     expect(rig.pending()).toBe(0)
   })
 
-  test('wakes every surface on window resize', () => {
+  test('wakes only the resized surface', () => {
+    const resized = surfaceInput()
+    const still = surfaceInput()
+    engine.createSurface(resized)
+    engine.createSurface(still)
+    rig.frame(0)
+    const before = contexts.get(still.canvases.base).context.drawImage.mock.calls.length
+
+    rig.resizeTo(resized.canvases.base, 50, 70)
+    rig.frame(16)
+
+    expect(resized.canvases.base.width).toBe(50)
+    expect(contexts.get(still.canvases.base).context.drawImage).toHaveBeenCalledTimes(before)
+  })
+
+  test('ignores the window resizing', () => {
     engine.createSurface(surfaceInput())
     rig.frame(0)
 
     window.dispatchEvent(new Event('resize'))
 
-    expect(rig.pending()).toBe(1)
+    expect(rig.pending()).toBe(0)
   })
 })
 
@@ -122,6 +137,30 @@ describe('reduced motion', () => {
 
     expect(drawCount()).toBe(2)
     expect(rig.pending()).toBe(0)
+  })
+
+  test('a flip to reduced draws a still frame then sleeps', () => {
+    const surface = engine.createSurface(surfaceInput())
+    rig.frame(0)
+    surface.sweep(true)
+    runFrames(5, 16)
+    const before = drawCount()
+
+    rig.flip(true)
+    runFrames(3, 200)
+
+    expect(drawCount()).toBe(before + 2)
+    expect(rig.pending()).toBe(0)
+  })
+
+  test('a flip back wakes the surface', () => {
+    build({}, { reduced: true })
+    engine.createSurface(surfaceInput())
+    rig.frame(0)
+
+    rig.flip(false)
+
+    expect(rig.pending()).toBe(1)
   })
 
   test('ignores pointer moves', () => {
@@ -155,6 +194,16 @@ describe('live budget', () => {
 })
 
 describe('dispose', () => {
+  test('stops watching the canvas size', () => {
+    const surface = engine.createSurface(surfaceInput())
+
+    expect(rig.watching().sizes).toBe(1)
+
+    surface.dispose()
+
+    expect(rig.watching().sizes).toBe(0)
+  })
+
   test('zeroes the canvases and tears the context down after the idle grace', () => {
     const input = surfaceInput()
     const surface = engine.createSurface(input)

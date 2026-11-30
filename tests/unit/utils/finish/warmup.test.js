@@ -174,4 +174,27 @@ describe('overlapping holds', () => {
 
     expect(gl().loseContext).toHaveBeenCalledTimes(1)
   })
+
+  test('releases the finishes it was given, even if the caller mutates its array', () => {
+    const finishes = ['foil']
+    const release = engine.hold(finishes)
+    finishes[0] = 'holo'
+
+    release()
+    runFrames(10)
+
+    expect(linkCount()).toBe(0)
+  })
+
+  test('a release after destroy leaves a later hold counted', () => {
+    const stale = engine.hold(['plain'])
+    engine.destroy()
+    stale()
+
+    engine.hold(['plain'])
+    engine.createSurface(surfaceInput('plain')).dispose()
+    vi.advanceTimersByTime(20_000)
+
+    expect(rig.canvases.at(-1).gl.loseContext).not.toHaveBeenCalled()
+  })
 })

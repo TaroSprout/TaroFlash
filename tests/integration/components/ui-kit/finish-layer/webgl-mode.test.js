@@ -112,12 +112,12 @@ describe('UiFinishLayer with WebGL', () => {
     ])
   })
 
-  test('feeds the engine its budgets and reduced-motion state', () => {
+  test('feeds the engine only its budgets', () => {
     mountLayer()
 
-    expect(configureFinishEngine).toHaveBeenCalledWith(
-      expect.objectContaining({ reduced_motion: false })
-    )
+    const [config] = configureFinishEngine.mock.lastCall
+
+    expect(Object.keys(config).sort()).toEqual(['live', 'resident'])
   })
 
   test('creates a surface over the rendered canvases', () => {

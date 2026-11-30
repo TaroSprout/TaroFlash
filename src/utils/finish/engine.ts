@@ -1,11 +1,12 @@
 import { createFinishContext, type EngineStatus } from './context'
 import type { FinishName } from './finishes'
-import type { FinishHost, MotionSource } from './host'
+import type { ElementSize, FinishHost, MotionSource } from './host'
 import { createScheduler } from './scheduler'
 import {
   createRecord,
   refreshTokens,
   releaseCanvases,
+  resize,
   type SurfaceInput,
   type SurfaceRecord
 } from './surface'
@@ -37,7 +38,8 @@ type EngineState = {
   scheduler: ReturnType<typeof createScheduler>
   surfaces: Set<SurfaceRecord>
   listeners: Set<(status: EngineStatus) => void>
-  holds: number
+  holds: Set<symbol>
+  sizing: Map<SurfaceRecord, () => void>
   reduced: boolean
   motion: MotionSource | null
   stopTheme: (() => void) | null
@@ -91,11 +93,9 @@ function subscribe(state: EngineState) {
   state.motion = host.reducedMotion((reduced) => onMotion(state, reduced))
   state.reduced = state.motion.matches()
   state.stopTheme = host.observeTheme(() => rethemeAll(state))
-  window.addEventListener('resize', state.wakeAll)
 }
 
 function unsubscribe(state: EngineState) {
-  window.removeEventListener('resize', state.wakeAll)
   state.stopTheme?.()
   state.stopTheme = null
   state.motion?.stop()
@@ -103,7 +103,7 @@ function unsubscribe(state: EngineState) {
 }
 
 function settle(state: EngineState) {
-  if (state.surfaces.size + state.holds > 0) return
+  if (state.surfaces.size + state.holds.size > 0) return
 
   unsubscribe(state)
   state.scheduler.halt()
@@ -113,6 +113,8 @@ function settle(state: EngineState) {
 function remove(state: EngineState, record: SurfaceRecord) {
   if (!state.surfaces.delete(record)) return false
 
+  state.sizing.get(record)?.()
+  state.sizing.delete(record)
   state.scheduler.sleep(record)
   settle(state)
 
@@ -154,6 +156,14 @@ function available(state: EngineState) {
   return state.options.resident > 0 && state.manager.available()
 }
 
+function onResize(state: EngineState, record: SurfaceRecord, size: ElementSize) {
+  if (!state.surfaces.has(record)) return
+
+  const dpr = state.options.host.dpr()
+  resize(record, size, dpr)
+  wake(state, record)
+}
+
 function createSurface(state: EngineState, input: SurfaceInput): FinishSurface | null {
   if (state.surfaces.size >= state.options.resident || !available(state)) return null
 
@@ -162,33 +172,40 @@ function createSurface(state: EngineState, input: SurfaceInput): FinishSurface |
 
   if (!record) return null
 
+  const host = state.options.host
+  const base = input.canvases.base
+  const size = host.measureSize(base)
+  const dpr = host.dpr()
+  resize(record, size, dpr)
+
   subscribe(state)
   state.surfaces.add(record)
+  const unobserve = host.observeSize(base, (next) => onResize(state, record, next))
+  state.sizing.set(record, unobserve)
   state.scheduler.wake(record)
 
   return handleOf(state, record)
 }
 
-function releaseHold(state: EngineState, finishes: readonly FinishName[]) {
-  state.holds -= 1
+function releaseHold(state: EngineState, token: symbol, finishes: readonly FinishName[]) {
+  if (!state.holds.delete(token)) return
+
   state.warm.remove(finishes)
 
   settle(state)
 }
 
 function hold(state: EngineState, finishes: readonly FinishName[]) {
-  let held = available(state)
+  if (!available(state)) return () => {}
 
-  if (!held) return () => {}
+  const token = Symbol('hold')
+  const held = [...finishes]
 
   subscribe(state)
-  state.holds += 1
-  state.warm.add(finishes)
+  state.holds.add(token)
+  state.warm.add(held)
 
-  return () => {
-    if (held) releaseHold(state, finishes)
-    held = false
-  }
+  return () => releaseHold(state, token, held)
 }
 
 function onStatus(state: EngineState, listener: (status: EngineStatus) => void) {
@@ -203,7 +220,9 @@ function destroy(state: EngineState) {
   state.warm.stop()
   state.surfaces.forEach(releaseCanvases)
   state.surfaces.clear()
-  state.holds = 0
+  state.sizing.forEach((stop) => stop())
+  state.sizing.clear()
+  state.holds.clear()
   state.listeners.clear()
   unsubscribe(state)
   state.scheduler.halt()
@@ -219,7 +238,6 @@ function stateOf(options: FinishEngineOptions) {
     }),
     scheduler: createScheduler({
       host,
-      dpr: () => host.dpr(),
       live: () => state.options.live,
       reduced: () => state.reduced,
       context: () => state.manager.acquire(),
@@ -227,7 +245,8 @@ function stateOf(options: FinishEngineOptions) {
     }),
     surfaces: new Set(),
     listeners: new Set(),
-    holds: 0,
+    holds: new Set(),
+    sizing: new Map(),
     reduced: false,
     motion: null,
     stopTheme: null,

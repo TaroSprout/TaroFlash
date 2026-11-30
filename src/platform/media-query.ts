@@ -99,22 +99,50 @@ function compile(query: string): string {
 // App-lifetime, keyed by compiled query — one shared listener, no refcount or teardown.
 const cache = new Map<string, Ref<boolean>>()
 
-function matchCached(media: string): Ref<boolean> {
-  let r = cache.get(media)
+export type MediaWatch = { matches: () => boolean; stop: () => void }
 
-  if (r) return r
-
+function watchCompiled(media: string, onChange: (matches: boolean) => void): MediaWatch {
   const mq = window.matchMedia(media)
-  r = ref(mq.matches)
-  mq.addEventListener('change', () => (r!.value = mq.matches))
-  cache.set(media, r)
+  let last = mq.matches
+
+  function sync() {
+    if (mq.matches === last) return
+
+    last = mq.matches
+    onChange(last)
+  }
+
+  mq.addEventListener('change', sync)
 
   // iOS Safari's viewport is still settling on first script, so the first answer can be wrong.
-  requestAnimationFrame(() => {
-    if (r!.value !== mq.matches) r!.value = mq.matches
-  })
+  const frame = requestAnimationFrame(sync)
+
+  return {
+    matches: () => last,
+    stop() {
+      mq.removeEventListener('change', sync)
+      cancelAnimationFrame(frame)
+    }
+  }
+}
+
+function matchCached(media: string): Ref<boolean> {
+  const cached = cache.get(media)
+
+  if (cached) return cached
+
+  const r = ref(false)
+  const watched = watchCompiled(media, (matches) => (r.value = matches))
+  r.value = watched.matches()
+  cache.set(media, r)
 
   return r
+}
+
+export function watchMedia(query: string, onChange: (matches: boolean) => void): MediaWatch {
+  const media = compile(query)
+
+  return watchCompiled(media, onChange)
 }
 
 /**

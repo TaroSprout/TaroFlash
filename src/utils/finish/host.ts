@@ -1,3 +1,5 @@
+import { observeElementSize, readElementSize } from '@/layout-context'
+import { watchMedia } from '@/platform/media-query'
 import { defaultCanvas, type CanvasFactory } from './context'
 
 export type FrameHost = {
@@ -13,6 +15,7 @@ export type FinishHost = FrameHost & {
   createCanvas: CanvasFactory
   dpr: () => number
   reducedMotion: (onChange: (reduced: boolean) => void) => MotionSource
+  measureSize: (el: Element) => ElementSize
   observeSize: (el: Element, onResize: (size: ElementSize) => void) => () => void
   observeTheme: (onChange: () => void) => () => void
 }
@@ -24,22 +27,15 @@ function observeTheme(onChange: () => void) {
   return () => observer.disconnect()
 }
 
-function stillMotion(): MotionSource {
-  return { matches: () => false, stop: () => {} }
-}
-
-function unobservedSize() {
-  return () => {}
-}
-
 export function browserHost(): FinishHost {
   return {
     requestFrame: (callback) => requestAnimationFrame(callback),
     cancelFrame: (id) => cancelAnimationFrame(id),
     createCanvas: defaultCanvas,
     dpr: () => window.devicePixelRatio,
-    reducedMotion: stillMotion,
-    observeSize: unobservedSize,
+    reducedMotion: (onChange) => watchMedia('reduced-motion', onChange),
+    measureSize: readElementSize,
+    observeSize: observeElementSize,
     observeTheme
   }
 }

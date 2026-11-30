@@ -1,6 +1,7 @@
 import { throwInDev } from '@/utils/throw-in-dev'
 import { FINISHES, type FinishName, type FinishPass, type UniformValues } from './finishes'
 import { misfitUniforms } from './finishes/spec'
+import type { ElementSize } from './host'
 import type { PassFrame } from './programs'
 import { sweepAt } from './timing'
 import { readFinishTokens, type TokenColors } from './tokens'
@@ -106,12 +107,11 @@ export function createRecord(input: SurfaceInput, bitmap: boolean): SurfaceRecor
   return refreshTokens(record) ? record : null
 }
 
-export function measure(record: SurfaceRecord, device_pixel_ratio: number) {
-  const base = record.targets[0].canvas
+export function resize(record: SurfaceRecord, css: ElementSize, device_pixel_ratio: number) {
   const dpr = Math.min(device_pixel_ratio || 1, MAX_DPR)
 
-  record.size.width = Math.round(base.clientWidth * dpr)
-  record.size.height = Math.round(base.clientHeight * dpr)
+  record.size.width = Math.round(css.width * dpr)
+  record.size.height = Math.round(css.height * dpr)
   record.size.dpr = dpr
 }
 

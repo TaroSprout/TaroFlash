@@ -17,7 +17,7 @@ afterEach(() => {
 
 function measuredRecord(finish = 'plain') {
   const record = surface.createRecord(surfaceInput(finish), false)
-  surface.measure(record, 3)
+  surface.resize(record, { width: 100, height: 140 }, 3)
   return record
 }
 
@@ -47,11 +47,19 @@ describe('createRecord', () => {
   })
 })
 
-describe('measure', () => {
-  test('reads client size times a device pixel ratio capped at 2', () => {
+describe('resize', () => {
+  test('scales the css size by a device pixel ratio capped at 2', () => {
     const record = measuredRecord()
 
     expect(record.size).toEqual({ width: 200, height: 280, dpr: 2 })
+  })
+
+  test('rounds the scaled size to whole pixels', () => {
+    const record = surface.createRecord(surfaceInput(), false)
+
+    surface.resize(record, { width: 100.4, height: 50.6 }, 1.5)
+
+    expect(record.size).toEqual({ width: 151, height: 76, dpr: 1.5 })
   })
 })
 

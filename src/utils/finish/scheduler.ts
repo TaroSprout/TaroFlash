@@ -1,11 +1,10 @@
 import type { FinishContext } from './context'
 import type { FrameHost } from './host'
 import type { PassFrame } from './programs'
-import { isBusy, measure, rank, stepFrame, type SurfaceRecord, type SurfaceTarget } from './surface'
+import { isBusy, rank, stepFrame, type SurfaceRecord, type SurfaceTarget } from './surface'
 
 export type SchedulerDeps = {
   host: FrameHost
-  dpr: () => number
   live: () => number
   reduced: () => boolean
   context: () => FinishContext | null
@@ -108,13 +107,11 @@ function tick(state: SchedulerState, now: number) {
   const context = state.deps.context()
   const live = state.deps.live()
   const picked = context ? pickLive(state.awake, live, now) : []
-  const dpr = state.deps.dpr()
   state.frame_id = 0
   state.last = now
 
   if (!context || picked.length === 0) return stop(state)
 
-  picked.forEach((record) => measure(record, dpr))
   picked.forEach((record) => paint(state, context, record, now, dt))
 
   if (state.awake.size === 0) return stop(state)
