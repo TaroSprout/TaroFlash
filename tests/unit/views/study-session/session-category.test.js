@@ -2,14 +2,10 @@ import { describe, test, expect } from 'vite-plus/test'
 import {
   categoryCardsOf,
   categorySelectionOf,
-  isSelectionIntent,
-  pruneSelection,
-  selectionStep
+  isAllSelected,
+  pruneSelection
 } from '@/views/study-session/session-category'
-import { presentFrom } from '@/views/study-session/session-presenter'
 import { liveSession, studyEntry } from '@tests/fixtures/study-session'
-
-const NOW = new Date('2026-03-01T12:00:00Z')
 
 const BROWSING = { kind: 'browsing' }
 const selecting = (selected) => ({ kind: 'selecting', selected })
@@ -21,12 +17,6 @@ const SUMMARY = {
 }
 
 const SESSION = liveSession({ ...SUMMARY, queue: [1, 2, 3] })
-
-function stepOn(view, intent) {
-  const state = { ...presentFrom(SESSION, NOW), position: { phase: 'summary', view } }
-
-  return selectionStep(state, view, intent)
-}
 
 describe('categoryCardsOf', () => {
   test('lists the session cards in the category', () => {
@@ -88,58 +78,12 @@ describe('categorySelectionOf', () => {
   })
 })
 
-describe('isSelectionIntent', () => {
+describe('isAllSelected', () => {
   test.each([
-    [{ kind: 'select-card', card_id: 1 }, true],
-    [{ kind: 'toggle-selecting' }, true],
-    [{ kind: 'toggle-select-all' }, true],
-    [{ kind: 'close-category' }, false]
-  ])('%o → %s', (intent, expected) => {
-    expect(isSelectionIntent(intent)).toBe(expected)
-  })
-})
-
-describe('selectionStep', () => {
-  test('select-card toggles a card off again while selecting', () => {
-    const { state, effects } = stepOn(categoryView(selecting([1, 2])), {
-      kind: 'select-card',
-      card_id: 1
-    })
-
-    expect(state.position.view.mode).toEqual(selecting([2]))
-    expect(effects).toEqual([{ kind: 'sfx', id: 'ui.select' }])
-  })
-
-  test('toggle-selecting from browsing starts with nothing selected', () => {
-    const { state } = stepOn(categoryView(BROWSING), { kind: 'toggle-selecting' })
-
-    expect(state.position.view.mode).toEqual(selecting([]))
-  })
-
-  test('toggle-select-all only applies while selecting', () => {
-    const view = categoryView(BROWSING)
-    const result = stepOn(view, { kind: 'toggle-select-all' })
-
-    expect(result.state.position.view).toBe(view)
-    expect(result.effects).toEqual([])
-  })
-
-  test.each([
-    [{ kind: 'select-card', card_id: 1 }],
-    [{ kind: 'toggle-selecting' }],
-    [{ kind: 'toggle-select-all' }]
-  ])('%o does nothing while a summary card is being edited', (intent) => {
-    const view = categoryView({ kind: 'editing', card_id: 1, side: 'front' })
-    const result = stepOn(view, intent)
-
-    expect(result.state.position.view).toBe(view)
-    expect(result.effects).toEqual([])
-  })
-
-  test('does nothing outside a category', () => {
-    const state = presentFrom(SESSION, NOW)
-    const result = selectionStep(state, null, { kind: 'toggle-selecting' })
-
-    expect(result).toEqual({ state, effects: [] })
+    [[1, 2], [1, 2], true],
+    [[1], [1, 2], false],
+    [[], [], false]
+  ])('selected %o of %o → %s', (selected, card_ids, expected) => {
+    expect(isAllSelected(selected, card_ids)).toBe(expected)
   })
 })

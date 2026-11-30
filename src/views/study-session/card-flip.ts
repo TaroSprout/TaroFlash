@@ -2,9 +2,9 @@ import { indexDecks } from './deck-index'
 import { activeCardOf, decksOf, isEnding, lifecycleOf, recordOf } from './session-progress'
 import {
   categoryViewOf,
-  type CategoryMode,
-  type CategoryView,
-  type SessionPosition
+  flipEditorFrom,
+  positionAfter,
+  type CategoryMode
 } from './session-position'
 import type { FaceSide } from './session-record'
 import type { StudySession } from './study-session'
@@ -47,7 +47,7 @@ export function displaySideOf(state: PresentState): CardSide {
 export function flipStep(state: PresentState): Presented {
   const category = categoryViewOf(state.position)
 
-  if (category?.mode.kind === 'editing') return editorFlipStep(state, category, category.mode)
+  if (category?.mode.kind === 'editing') return editorFlipStep(state, category.mode)
 
   return studyFlipStep(state)
 }
@@ -67,10 +67,13 @@ function studyFlipStep(state: PresentState): Presented {
   return { state: { ...state, flip }, effects: [sfx] }
 }
 
-function editorFlipStep(state: PresentState, view: CategoryView, mode: EditingMode): Presented {
+function editorFlipStep(state: PresentState, mode: EditingMode): Presented {
+  const step = flipEditorFrom(state.position)
+
+  if (!step) return { state, effects: NO_EFFECTS }
+
   const sfx = flipSfx(mode.side === 'front')
-  const editing: EditingMode = { ...mode, side: otherSide(mode.side) }
-  const position: SessionPosition = { phase: 'summary', view: { ...view, mode: editing } }
+  const position = positionAfter(state.position, step)
 
   return { state: { ...state, position }, effects: [sfx] }
 }

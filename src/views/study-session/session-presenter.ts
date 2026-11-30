@@ -3,7 +3,6 @@ import {
   START_POSITION,
   backFrom,
   categoryFrom,
-  categoryViewOf,
   closeCategoryFrom,
   dismissFrom,
   editFrom,
@@ -33,7 +32,7 @@ import {
 import { NO_ANNOUNCEMENTS, type AnnouncementQueue } from './award-announcement'
 import { flipStep, startStep, type Flip } from './card-flip'
 import { editFaceStep, type EditFaceIntent } from './card-edit'
-import { isSelectionIntent, selectionStep, type SelectionIntent } from './session-category'
+import { isSelectionIntent, selectionStep, type SelectionIntent } from './session-selection'
 import {
   answerStep,
   promptStep,
@@ -204,11 +203,7 @@ function intended(state: PresentState, intent: SessionIntent): Presented {
   if (intent.kind === 'delete-cards' || intent.kind === 'move-cards') {
     return promptStep(state, intent)
   }
-  if (isSelectionIntent(intent)) {
-    const category = categoryViewOf(state.position)
-
-    return selectionStep(state, category, intent)
-  }
+  if (isSelectionIntent(intent)) return selectionStep(state, intent)
 
   const step = stepFor(state, intent)
 

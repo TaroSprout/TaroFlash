@@ -6,11 +6,15 @@ import {
   dismissFrom,
   editCardOf,
   editFrom,
+  flipEditorFrom,
   isBareStudying,
+  selectAllFrom,
+  selectCardFrom,
   settingsFrom,
   statsFrom,
   stopEditFrom,
-  summaryEditFrom
+  summaryEditFrom,
+  toggleSelectingFrom
 } from '@/views/study-session/session-position'
 import {
   categoryModeOf,
@@ -73,7 +77,8 @@ const EXIT = { exit: true }
 const CLOSE_OVERLAY = { overlay: null }
 const TO_PAYOUT = { view: { kind: 'payout' } }
 const TO_STATS = { view: { kind: 'stats' } }
-const TO_BROWSING = { view: { kind: 'category', category: 'new', mode: BROWSING } }
+const toMode = (mode) => ({ view: { kind: 'category', category: 'new', mode } })
+const TO_BROWSING = toMode(BROWSING)
 
 const NAMES = Object.keys(POSITIONS)
 
@@ -209,7 +214,21 @@ describe('transitions', () => {
           mode: { kind: 'editing', card_id: 3, side: 'front' }
         }
       }
-    }).map((row) => ['summaryEditFrom', ...row])
+    }).map((row) => ['summaryEditFrom', ...row]),
+    ...table((position) => selectCardFrom(position, 4), {
+      'category browsing': toMode({ kind: 'selecting', selected: [4] }),
+      'category selecting': toMode({ kind: 'selecting', selected: [4] })
+    }).map((row) => ['selectCardFrom', ...row]),
+    ...table(toggleSelectingFrom, {
+      'category browsing': toMode(SELECTING),
+      'category selecting': TO_BROWSING
+    }).map((row) => ['toggleSelectingFrom', ...row]),
+    ...table((position) => selectAllFrom(position, [1, 2]), {
+      'category selecting': toMode({ kind: 'selecting', selected: [1, 2] })
+    }).map((row) => ['selectAllFrom', ...row]),
+    ...table(flipEditorFrom, {
+      'category editing': toMode({ kind: 'editing', card_id: 7, side: 'back' })
+    }).map((row) => ['flipEditorFrom', ...row])
   ]
 
   test.each(CASES)('%s from %s', (_label, name, stepFrom, expected) => {
