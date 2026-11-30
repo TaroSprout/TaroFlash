@@ -130,7 +130,10 @@ describe('flip intent', () => {
       { id: 2, deck_id: 2 }
     ]
     const flipped = intend(studyState(live('studying', { cards })), 'flip').state
-    const flinging = send(flipped, { type: 'fling-started', card_id: 1, grade: Rating.Good })
+    const flinging = send(flipped, {
+      type: 'intent',
+      intent: { kind: 'grade', grade: Rating.Good }
+    })
 
     const { state } = send(flinging.state, { type: 'fling-landed' })
 
@@ -219,7 +222,10 @@ describe('start intent', () => {
 describe('grading resets the flip', () => {
   test('a landed fling returns the graded card to its starting side', () => {
     const flipped = intend(studyState(live()), 'flip').state
-    const flinging = send(flipped, { type: 'fling-started', card_id: 1, grade: Rating.Good })
+    const flinging = send(flipped, {
+      type: 'intent',
+      intent: { kind: 'grade', grade: Rating.Good }
+    })
 
     const { state } = send(flinging.state, { type: 'fling-landed' })
 

@@ -4,6 +4,7 @@ import {
   editorFlipStep,
   isBareStudying,
   positionAfter,
+  positionOn,
   type NavStep
 } from './session-position'
 import { navStepFor, type NavIntent } from './session-navigation'
@@ -11,15 +12,14 @@ import {
   IDLE,
   announcementSettled,
   flingLanded,
-  flingStarted,
   flipInDone,
-  gradeInFlight,
   isGradable,
   skipAnnouncements,
+  type Handoff,
   type Stage,
   type StageStep
 } from './session-handoff'
-import { flipStep, startStep } from './card-flip'
+import { faceSideOf, flipStep, startStep } from './card-flip'
 import { NO_EFFECTS } from './session-effects'
 import { editFaceStep, type EditFaceIntent } from './card-edit'
 import { isSelectionIntent, selectionStep, type SelectionIntent } from './session-selection'
@@ -42,7 +42,6 @@ export type SessionIntent =
 
 export type StudyInput =
   | { type: 'intent'; intent: SessionIntent }
-  | { type: 'fling-started'; card_id: number; grade: Grade }
   | { type: 'fling-landed' }
   | { type: 'announcement-settled' }
   | { type: 'flip-in-done' }
@@ -50,10 +49,7 @@ export type StudyInput =
 
 export type StudyEvent = StudyInput | SessionSettlement
 
-type StageInput = Extract<
-  StudyInput,
-  { type: 'fling-started' | 'announcement-settled' | 'flip-in-done' }
->
+type StageInput = Extract<StudyInput, { type: 'announcement-settled' | 'flip-in-done' }>
 
 export type InputStep = {
   ui: StudyUi
@@ -63,7 +59,7 @@ export type InputStep = {
 
 const NO_REQUESTS: readonly SessionEvent[] = []
 
-const STAGE_INPUTS = new Set<string>(['fling-started', 'announcement-settled', 'flip-in-done'])
+const STAGE_INPUTS = new Set<string>(['announcement-settled', 'flip-in-done'])
 
 const STARTED: SessionRequest = { type: 'started' }
 const LEFT: SessionRequest = { type: 'left' }
@@ -73,7 +69,7 @@ export function inputStep(state: StudyState, event: StudyEvent, at: Date): Input
   const { session, ui } = state
 
   if (event.type === 'intent') return intentStep(state, event.intent, at)
-  if (event.type === 'fling-landed') return landingStep(state, at)
+  if (event.type === 'fling-landed') return landingStep(state)
   if (event.type === 'grade-primed') return stepped(ui, { primed: event.grade })
   if (isStageInput(event)) return stageInputStep(state, event)
   if (!isPromptAnswer(event)) return requesting(ui, [event])
@@ -91,9 +87,6 @@ function stageInputStep({ session, ui }: StudyState, event: StageInput): InputSt
 }
 
 function stageStepOf(stage: Stage, session: StudySession, event: StageInput): StageStep {
-  if (event.type === 'fling-started') {
-    return flingStarted(stage, session, event.card_id, event.grade)
-  }
   if (event.type === 'announcement-settled') return announcementSettled(stage, session)
 
   return flipInDone(stage)
@@ -102,7 +95,7 @@ function stageStepOf(stage: Stage, session: StudySession, event: StageInput): St
 function intentStep(state: StudyState, intent: SessionIntent, at: Date): InputStep {
   const { session, ui } = state
 
-  if (intent.kind === 'grade') return gradeIntentStep(state, intent.grade)
+  if (intent.kind === 'grade') return gradeIntentStep(state, intent.grade, at)
   if (intent.kind === 'flip') return flipIntentStep(state)
   if (intent.kind === 'start') return startIntentStep(ui)
   if (intent.kind === 'edit-face') {
@@ -111,9 +104,7 @@ function intentStep(state: StudyState, intent: SessionIntent, at: Date): InputSt
     return requesting(ui, requests)
   }
   if (intent.kind === 'delete-cards' || intent.kind === 'move-cards') {
-    const prompts = promptStep(session, ui.position, intent)
-
-    return stepped(ui, {}, prompts)
+    return promptIntentStep(state, intent)
   }
   if (isSelectionIntent(intent)) {
     const step = selectionStep(session, ui.position, intent)
@@ -124,7 +115,7 @@ function intentStep(state: StudyState, intent: SessionIntent, at: Date): InputSt
   const idle = ui.handoff.phase === 'idle'
   const step = navStepFor(session, ui.position, idle, intent)
 
-  return navStep(state, step, at)
+  return navStep(state, step)
 }
 
 function startIntentStep(ui: StudyUi): InputStep {
@@ -134,7 +125,17 @@ function startIntentStep(ui: StudyUi): InputStep {
   return { ...started, requests: [STARTED] }
 }
 
+function promptIntentStep({ session, ui }: StudyState, intent: PromptIntent): InputStep {
+  if (intent.target.kind === 'active' && ui.handoff.phase !== 'idle') return stepped(ui, {})
+
+  const prompts = promptStep(session, ui.position, intent)
+
+  return stepped(ui, {}, prompts)
+}
+
 function flipIntentStep({ session, ui }: StudyState): InputStep {
+  if (ui.handoff.phase !== 'idle') return stepped(ui, {})
+
   if (categoryViewOf(ui.position)?.mode.kind === 'editing') {
     const step = editorFlipStep(ui.position)
 
@@ -146,33 +147,32 @@ function flipIntentStep({ session, ui }: StudyState): InputStep {
   return stepped(ui, { flip: step.state }, step.effects)
 }
 
-function gradeIntentStep({ session, ui }: StudyState, grade: Grade): InputStep {
-  const active_card_id = activeCardOf(session)?.id
+function gradeIntentStep({ session, ui }: StudyState, grade: Grade, at: Date): InputStep {
+  const outgoing = activeCardOf(session)
   const idle = ui.handoff.phase === 'idle' && isBareStudying(ui.position)
 
-  if (!idle || active_card_id === undefined || !isGradable(session, active_card_id)) {
-    return stepped(ui, {})
-  }
+  if (!idle || !outgoing || !isGradable(session)) return stepped(ui, {})
 
-  return stepped(ui, {}, [{ kind: 'fling', grade }])
+  const side = faceSideOf(session, ui.flip)
+  const handoff: Handoff = { phase: 'flinging', outgoing, side, preview_at: ui.preview_at }
+  const flinging = stepped(ui, { handoff, primed: null, flip: null }, [{ kind: 'fling', grade }])
+
+  return { ...flinging, requests: gradedRequests(session, grade, at) }
 }
 
-function landingStep({ session, ui }: StudyState, at: Date): InputStep {
+function landingStep({ session, ui }: StudyState): InputStep {
   const stage = stageOf(ui)
-  const landing = flingLanded(stage, session)
+  const landed = flingLanded(stage, session)
+  const position = positionOn(ui.position, { session }, IDLE)
 
-  if (landing.grade === null) return stepped(ui, landing.stage)
-
-  const graded = stepped(ui, { ...landing.stage, flip: null })
-
-  return { ...graded, requests: gradedRequests(session, landing.grade, at) }
+  return stepped(ui, { ...landed.state, position }, landed.effects)
 }
 
-function navStep(state: StudyState, step: NavStep | null, at: Date): InputStep {
+function navStep(state: StudyState, step: NavStep | null): InputStep {
   const { ui } = state
 
   if (!step) return stepped(ui, {})
-  if ('leave' in step) return leaveStep(state, at)
+  if ('leave' in step) return requesting(ui, [LEFT])
   if ('exit' in step) return requesting(ui, [EXITED])
 
   const position = positionAfter(ui.position, step)
@@ -183,17 +183,6 @@ function navStep(state: StudyState, step: NavStep | null, at: Date): InputStep {
   const skipped = skipAnnouncements(stage)
 
   return stepped(ui, { position, ...skipped })
-}
-
-function leaveStep({ session, ui }: StudyState, at: Date): InputStep {
-  const grade = gradeInFlight(ui.handoff, session)
-
-  if (grade === null) return requesting(ui, [LEFT])
-
-  const graded = gradedRequests(session, grade, at)
-  const reset = stepped(ui, { handoff: IDLE, flip: null })
-
-  return { ...reset, requests: [...graded, LEFT] }
 }
 
 function gradedRequests(session: StudySession, grade: Grade, at: Date): SessionRequest[] {

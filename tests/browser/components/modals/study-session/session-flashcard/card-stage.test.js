@@ -15,6 +15,7 @@ const {
   display_side,
   next_card,
   preview_card,
+  departing,
   handoff,
   announcement,
   next_card_side,
@@ -33,6 +34,7 @@ const {
     display_side: ref('front'),
     next_card: ref(undefined),
     preview_card: ref(undefined),
+    departing: ref(null),
     handoff: ref(false),
     announcement: ref(null),
     next_card_side: ref('cover'),
@@ -62,6 +64,7 @@ vi.mock('@/views/study-session/composables/study-session-context', () => ({
       rating_times,
       display_side,
       preview_card,
+      departing,
       handing_off: handoff,
       preview_side: next_card_side,
       announcement
@@ -125,7 +128,7 @@ vi.mock('@/utils/animations/session-intro', () => ({
 
 const StudyCardStub = defineComponent({
   name: 'StudyCard',
-  props: ['card', 'side', 'rating_labels', 'show_all_ratings', 'cover_override'],
+  props: ['card', 'side', 'rating_labels', 'show_all_ratings', 'cover_override', 'departing'],
   emits: ['started', 'side-changed', 'drag-progress', 'drag-rating'],
   setup(props, { expose }) {
     // useCoverCarousel reads the active card's element via el(); expose it so the
@@ -179,6 +182,7 @@ function mountCardStage(overrides = {}) {
   next_card.value = 'next_card' in overrides ? overrides.next_card : undefined
   preview_card.value = 'preview_card' in overrides ? overrides.preview_card : next_card.value
   handoff.value = overrides.handoff ?? false
+  departing.value = overrides.departing ?? null
   announcement.value = overrides.announcement ?? null
   next_card_side.value = overrides.next_card_side ?? 'cover'
   show_all_ratings.value = overrides.show_all_ratings ?? false
@@ -374,6 +378,24 @@ describe('CardStage', () => {
     })
 
     expect(wrapper.find('[data-testid="card-stub"]').attributes('id')).toBe('2')
+  })
+
+  test('keeps the departing card on stage while it flies, over the incoming active card', () => {
+    const outgoing = makeCard(1)
+    const wrapper = mountCardStage({
+      active_card: makeCard(2),
+      departing: { card: outgoing, side: 'back' }
+    })
+
+    const study_card = wrapper.findComponent({ name: 'StudyCard' })
+    expect(study_card.props('card')).toEqual(outgoing)
+    expect(study_card.props('departing')).toBe(true)
+  })
+
+  test('the resting active card is not departing', () => {
+    const wrapper = mountCardStage({ active_card: makeCard(1) })
+
+    expect(wrapper.findComponent({ name: 'StudyCard' }).props('departing')).toBe(false)
   })
 
   test('hides the study-card during a handoff', () => {

@@ -9,6 +9,7 @@ import {
 import { NO_EFFECTS, type SfxEffect, type SliceInput, type Step } from './session-effects'
 import { activeCardOf, lifecycleOf, type SessionState } from './session-progress'
 import type { FaceSide } from './session-record-types'
+import { IDLE, type Handoff } from './session-handoff'
 import type { SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'
 
@@ -44,8 +45,11 @@ export const START_POSITION: SessionPosition = { phase: 'study', stage: 'loading
 
 export function positionOn(
   position: SessionPosition,
-  { session }: Pick<SliceInput, 'session'>
+  { session }: Pick<SliceInput, 'session'>,
+  handoff: Handoff = IDLE
 ): SessionPosition {
+  if (handoff.phase === 'flinging' && isStudyingStage(position)) return position
+
   const state = lifecycleOf(session)
 
   if (state === 'summary') return summaryOn(position, session)
@@ -257,6 +261,10 @@ function withMode(category: CategoryView, mode: CategoryMode): ViewStep {
 
 function withSelection(category: CategoryView, selected: readonly number[]): ViewStep {
   return withMode(category, { kind: 'selecting', selected })
+}
+
+function isStudyingStage(position: SessionPosition): boolean {
+  return position.phase === 'study' && position.stage === 'studying'
 }
 
 export function isBareStudying(position: SessionPosition): boolean {

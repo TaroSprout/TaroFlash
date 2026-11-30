@@ -421,11 +421,10 @@ describe('session-controller', () => {
   })
 
   describe('card handoff', () => {
-    test('a fling landing grades the active card through the engine', () => {
+    test('a grade intent grades the active card through the engine', () => {
       const { context } = makeController()
 
-      context.dispatch({ type: 'fling-started', card_id: 1, grade: 3 })
-      context.dispatch({ type: 'fling-landed' })
+      context.dispatch({ type: 'intent', intent: { kind: 'grade', grade: 3 } })
 
       expect(fakeEngine.current.getState().session.record.entries).toMatchObject([{ card_id: 1 }])
       expect(ranEffects()).toContainEqual(expect.objectContaining({ kind: 'save' }))
@@ -434,7 +433,7 @@ describe('session-controller', () => {
     test('can_edit drops while a fling is in flight', () => {
       const { context } = makeController()
 
-      context.dispatch({ type: 'fling-started', card_id: 1, grade: 3 })
+      context.dispatch({ type: 'intent', intent: { kind: 'grade', grade: 3 } })
 
       expect(context.view.can_edit.value).toBe(false)
     })

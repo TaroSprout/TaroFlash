@@ -41,10 +41,15 @@ export function useStudySession(deck_ids: number[], ports: SessionPorts) {
 
   const session = computed(() => state.value.session)
   const preview_at = computed(() => state.value.ui.preview_at)
+  const handoff = computed(() => state.value.ui.handoff)
   const session_facet = computed(() => sessionViewOf(session.value))
   const ui_facet = computed(() => uiFacetOf(state.value))
   const rating_preview = computed(() =>
-    ratingPreviewOf({ session: session.value, preview_at: preview_at.value })
+    ratingPreviewOf({
+      session: session.value,
+      preview_at: preview_at.value,
+      handoff: handoff.value
+    })
   )
   const view: StudyViewRefs = {
     ...refsOf(session_facet),

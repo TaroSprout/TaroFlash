@@ -133,9 +133,7 @@ function recordOf(engine) {
 }
 
 function fling(engine, rating = Rating.Good) {
-  const card_id = activeId(recordOf(engine))
-
-  engine.dispatch({ type: 'fling-started', card_id, grade: rating })
+  intend(engine, { kind: 'grade', grade: rating })
 }
 
 function grade(engine, rating = Rating.Good) {
@@ -520,7 +518,6 @@ describe('card content', () => {
 describe('subscribers', () => {
   test('hear the new state before its effects run', async () => {
     const { engine, ports } = await studyingEngine()
-    fling(engine)
     const seen = []
     engine.subscribe((state) => seen.push(state.session.record.entries.length))
     ports.api.saveReview.mockImplementation(() => {
@@ -529,12 +526,26 @@ describe('subscribers', () => {
       return new Promise(() => {})
     })
 
-    engine.dispatch({ type: 'fling-landed' })
+    fling(engine)
 
     expect(seen).toEqual([1, 'save'])
   })
 
-  test('hear a landed grade as one state, the next card already flipping in', async () => {
+  test('hear a grade as one state, the next card already active under the departing one', async () => {
+    const { engine } = await studyingEngine()
+    const listener = vi.fn()
+    engine.subscribe(listener)
+
+    fling(engine)
+
+    const [state] = listener.mock.calls[0]
+    expect(listener).toHaveBeenCalledOnce()
+    expect(state).toBe(engine.getState())
+    expect(activeId(state.session.record)).toBe(2)
+    expect(state.ui.handoff).toMatchObject({ phase: 'flinging', outgoing: { id: 1 } })
+  })
+
+  test('hear a landing as one state, the next card flipping in', async () => {
     const { engine } = await studyingEngine()
     fling(engine)
     const listener = vi.fn()
@@ -542,11 +553,8 @@ describe('subscribers', () => {
 
     engine.dispatch({ type: 'fling-landed' })
 
-    const [state] = listener.mock.calls[0]
     expect(listener).toHaveBeenCalledOnce()
-    expect(state).toBe(engine.getState())
-    expect(activeId(state.session.record)).toBe(2)
-    expect(state.ui.handoff).toMatchObject({ phase: 'flipping-in', incoming_id: 2 })
+    expect(engine.getState().ui.handoff).toMatchObject({ phase: 'flipping-in', incoming_id: 2 })
   })
 
   test('hear nothing for an input that leaves the state alone', async () => {
@@ -576,19 +584,15 @@ describe('re-entrant dispatch', () => {
   test('commits a step before running its effects, so a nested input builds on it', async () => {
     const { engine, ports } = await studyingEngine()
     const seen = []
-    ports.card.fling.mockImplementation((rating) => {
+    ports.card.fling.mockImplementation(() => {
       seen.push(engine.getState().ui.handoff.phase)
-      engine.dispatch({ type: 'fling-started', card_id: 1, grade: rating })
+      engine.dispatch({ type: 'fling-landed' })
     })
 
     intend(engine, { kind: 'grade', grade: Rating.Good })
 
-    expect(seen).toEqual(['idle'])
-    expect(engine.getState().ui.handoff).toEqual({
-      phase: 'flinging',
-      card_id: 1,
-      grade: Rating.Good
-    })
+    expect(seen).toEqual(['flinging'])
+    expect(engine.getState().ui.handoff).toMatchObject({ phase: 'flipping-in', incoming_id: 2 })
   })
 
   test('the nested step reaches listeners after the outer commit', async () => {

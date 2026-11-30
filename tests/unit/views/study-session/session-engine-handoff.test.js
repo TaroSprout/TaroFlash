@@ -63,8 +63,12 @@ async function studying(cards, { rewarding = true, save } = {}) {
   return { engine, ports }
 }
 
-function fling(engine, card_id, grade = Rating.Good) {
-  engine.dispatch({ type: 'fling-started', card_id, grade })
+function release(engine, grade = Rating.Good) {
+  engine.dispatch({ type: 'intent', intent: { kind: 'grade', grade } })
+}
+
+function fling(engine, grade = Rating.Good) {
+  release(engine, grade)
   engine.dispatch({ type: 'fling-landed' })
 }
 
@@ -84,7 +88,7 @@ describe('a grade through the real engine', () => {
   test('announces an earned award, then flips the incoming card in, then settles idle', async () => {
     const { engine, ports } = await studying([card(1, FORGOTTEN), card(2)])
 
-    fling(engine, 1)
+    fling(engine)
 
     expect(entriesOf(engine)).toEqual([1])
     expect(phaseOf(engine)).toBe('announcing')
@@ -108,7 +112,7 @@ describe('a grade through the real engine', () => {
   test('skips straight to the flip-in when rewards are off', async () => {
     const { engine } = await studying([card(1, FORGOTTEN), card(2)], { rewarding: false })
 
-    fling(engine, 1)
+    fling(engine)
 
     expect(phaseOf(engine)).toBe('flipping-in')
   })
@@ -123,21 +127,26 @@ describe('a grade through the real engine', () => {
 })
 
 describe('leaving mid-fling', () => {
-  test('grades the in-flight card, then stops into the summary', async () => {
+  test('holds the study page until the graded card lands, then opens the summary', async () => {
     const { engine } = await studying([card(1), card(2)])
-    engine.dispatch({ type: 'fling-started', card_id: 1, grade: Rating.Good })
+    release(engine)
 
     engine.dispatch({ type: 'intent', intent: { kind: 'dismiss' } })
     await flushPromises()
 
     expect(entriesOf(engine)).toEqual([1])
     expect(recordOf(engine).phase).toBe('summary')
-    expect(engine.getState().ui.position.phase).toBe('summary')
+    expect(engine.getState().ui.position).toMatchObject({ phase: 'study', stage: 'studying' })
+
+    engine.dispatch({ type: 'fling-landed' })
+
+    expect(engine.getState().ui.position).toEqual({ phase: 'summary', view: { kind: 'payout' } })
+    expect(phaseOf(engine)).toBe('idle')
   })
 
   test('the landing that follows the leave grades nothing more', async () => {
     const { engine } = await studying([card(1), card(2)])
-    engine.dispatch({ type: 'fling-started', card_id: 1, grade: Rating.Good })
+    release(engine)
     engine.dispatch({ type: 'intent', intent: { kind: 'leave' } })
 
     engine.dispatch({ type: 'fling-landed' })
@@ -150,7 +159,7 @@ describe('mid-announcement', () => {
   test('opening settings in the ending hold skips the announcement for good', async () => {
     const pending = () => new Promise(() => {})
     const { engine } = await studying([card(1, FORGOTTEN)], { save: pending })
-    fling(engine, 1)
+    fling(engine)
     expect(viewOf(engine.getState()).announcement).not.toBeNull()
 
     engine.dispatch({ type: 'intent', intent: { kind: 'open-settings' } })
@@ -161,7 +170,7 @@ describe('mid-announcement', () => {
 
   test('settings stay shut while the handoff is announcing', async () => {
     const { engine } = await studying([card(1, FORGOTTEN), card(2)])
-    fling(engine, 1)
+    fling(engine)
 
     engine.dispatch({ type: 'intent', intent: { kind: 'open-settings' } })
 
@@ -171,7 +180,7 @@ describe('mid-announcement', () => {
 
   test('dropping the incoming card ends the handoff without grading its successor', async () => {
     const { engine } = await studying([card(1, FORGOTTEN), card(2), card(3)])
-    fling(engine, 1)
+    fling(engine)
 
     engine.dispatch({ type: 'cards-moved', card_ids: [2], deck_id: OTHER_DECK_ID })
 
@@ -189,9 +198,9 @@ describe('mid-flip-in', () => {
     const { engine } = await studying([card(1), card(2), card(3)], {
       save: () => (saves.shift() ?? (() => Promise.resolve('saved')))()
     })
-    fling(engine, 1)
+    fling(engine)
     engine.dispatch({ type: 'flip-in-done' })
-    fling(engine, 2)
+    fling(engine)
 
     fail('failed')
     await flushPromises()
