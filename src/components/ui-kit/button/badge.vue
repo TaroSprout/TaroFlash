@@ -1,11 +1,14 @@
 <script setup lang="ts">
 type ButtonBadgeProps = {
-  value: number | string
   overflow?: boolean
   vertical?: boolean
 }
 
-const { value, overflow = false, vertical = false } = defineProps<ButtonBadgeProps>()
+const { overflow = false, vertical = false } = defineProps<ButtonBadgeProps>()
+
+defineSlots<{
+  default?(): any
+}>()
 </script>
 
 <template>
@@ -14,7 +17,7 @@ const { value, overflow = false, vertical = false } = defineProps<ButtonBadgePro
     class="btn-badge"
     :class="{ 'btn-badge--vertical': vertical }"
   >
-    {{ value }}
+    <slot></slot>
     <span v-if="overflow" data-testid="ui-kit-button__badge-overflow" class="btn-badge-overflow"
       >+</span
     >

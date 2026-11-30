@@ -1,0 +1,55 @@
+.ui-kit-btn--solid {
+  --btn-bg-color: var(--color-accent);
+  --btn-text-color: var(--color-on-accent);
+  --btn-outline-color: var(--color-accent);
+}
+
+.ui-kit-btn--outline {
+  --btn-bg-color: transparent;
+  --btn-text-color: var(--color-accent);
+  --btn-outline-width: 2px;
+  --btn-outline-color: var(--color-accent);
+}
+
+.ui-kit-btn--ghost {
+  --btn-bg-color: transparent;
+  --btn-text-color: var(--color-accent);
+  --btn-outline-color: transparent;
+}
+
+.ui-kit-btn--neutral.ui-kit-btn--solid {
+  --btn-bg-color: var(--color-raised);
+  --btn-text-color: var(--color-ink);
+  --btn-outline-color: var(--color-raised);
+}
+.ui-kit-btn--neutral.ui-kit-btn--ghost {
+  --btn-text-color: var(--color-ink);
+}
+.ui-kit-btn--neutral.ui-kit-btn--outline {
+  --btn-text-color: var(--color-ink);
+  --btn-outline-color: var(--color-raised);
+}
+
+.ui-kit-btn--solid.ui-kit-btn--inverted {
+  --btn-bg-color: var(--color-on-accent);
+  --btn-text-color: var(--color-accent);
+  --btn-outline-color: var(--color-accent);
+}
+
+.ui-kit-btn--outline.ui-kit-btn--inverted {
+  --btn-bg-color: transparent;
+  --btn-text-color: var(--color-on-accent);
+  --btn-outline-width: 2px;
+  --btn-outline-color: var(--color-on-accent);
+
+  @media (hover: hover) {
+    &:hover {
+      --btn-bg-color: var(--color-on-accent);
+      --btn-text-color: var(--color-accent);
+    }
+  }
+}
+
+.ui-kit-btn--ghost[data-active] {
+  --btn-text-color: var(--color-on-accent);
+}

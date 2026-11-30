@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, useSlots } from 'vue'
+import { computed } from 'vue'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import UiTooltip from '@/components/ui-kit/tooltip.vue'
 import ButtonBadge from './badge.vue'
+import ButtonSweep from './sweep.vue'
+import './variants.css'
 import { useStagedTap } from '@/composables/ui'
 import { emitSfx } from '@/sfx/bus'
 import type { SfxOptions } from '@/sfx/roles'
@@ -69,7 +71,11 @@ const {
 // click. (That coexistence was the reason for the old capture-phase handler.)
 const emit = defineEmits<{ press: [e: MouseEvent] }>()
 
-const slots = useSlots()
+const slots = defineSlots<{
+  default?(): any
+  trailing?(): any
+  badge?(): any
+}>()
 
 const { playing, tap } = useStagedTap({ animate: tapAnimate ? 'pop' : 'quiet' })
 
@@ -158,11 +164,12 @@ function onClick(e: MouseEvent) {
         <slot></slot>
       </div>
       <button-badge
-        v-if="badge !== undefined"
-        :value="badge"
+        v-if="badge !== undefined || slots.badge"
         :overflow="badgeOverflow"
         :vertical="vertical"
-      />
+      >
+        <slot name="badge">{{ badge }}</slot>
+      </button-badge>
       <ui-icon
         v-if="iconRight"
         data-testid="ui-kit-button__icon-right"
@@ -175,30 +182,14 @@ function onClick(e: MouseEvent) {
       <slot name="trailing"></slot>
     </div>
 
-    <div
-      class="absolute inset-0 bgx-diagonal-stripes motion-rich:bgx-slide rounded-(--btn-border-radius) pointer-events-none"
-      :class="{
-        'flex items-center justify-center': loading,
-        // Loading fills the button with its own rest colour — a neutral button
-        // is --color-raised, everything else the accent.
-        'bg-(--color-raised)': loading && neutral && !inverted,
-        'bg-(--color-accent)': loading && !(neutral && !inverted),
-        hidden: !loading,
-        // Sweeps on hover and on the coarse quiet tap. Ghost always sweeps on
-        // both (its tint fill is added to the button root, behind the
-        // content) regardless of fancyHover; other variants respect it.
-        'group-hover/btn:block group-data-[active=true]/btn:block':
-          !loading && !disabled && (variant === 'ghost' || fancyHover),
-        // accent solid + ghost sweep the default accent sheen (--color-accent-
-        // pattern). A NEUTRAL button's fill is --color-raised, so it sweeps the
-        // neutral analog instead — raised over raised would be invisible.
-        // inverted is a light button, so its shimmer is the accent colour itself.
-        'bgx-color-[var(--color-raised-pattern)]': neutral && !inverted,
-        'bgx-color-[var(--color-accent)]': inverted
-      }"
-    >
-      <ui-icon v-if="loading" src="loading-dots" class="h-12 w-12 text-(--btn-text-color)" />
-    </div>
+    <button-sweep
+      :variant="variant"
+      :neutral="neutral"
+      :inverted="inverted"
+      :loading="loading"
+      :disabled="disabled"
+      :fancy-hover="fancyHover"
+    />
 
     <template v-if="tooltip_active" #tooltip>
       <slot></slot>
@@ -299,69 +290,6 @@ function onClick(e: MouseEvent) {
   padding: var(--btn-padding);
 }
 
-.ui-kit-btn--solid {
-  --btn-bg-color: var(--color-accent);
-  --btn-text-color: var(--color-on-accent);
-  --btn-outline-color: var(--color-accent);
-}
-
-.ui-kit-btn--outline {
-  --btn-bg-color: transparent;
-  --btn-text-color: var(--color-accent);
-  --btn-outline-width: 2px;
-  --btn-outline-color: var(--color-accent);
-}
-
-/* Ghost: no background, no outline (transparent so the global hover-outline
-   rule never shows). Text reads in --color-accent since it sits directly on
-   the page/surface, not on an accent-colored fill like solid does. Keeps the
-   standard size padding. */
-.ui-kit-btn--ghost {
-  --btn-bg-color: transparent;
-  --btn-text-color: var(--color-accent);
-  --btn-outline-color: transparent;
-}
-
-/* A button only takes on a palette's colours if `data-palette` is on the button
-   itself. Attributes don't inherit, so a plain button sitting inside a coloured
-   region stays neutral — deliberately, so palettes can't leak into everything
-   nested under them. */
-
-.ui-kit-btn--neutral.ui-kit-btn--solid {
-  --btn-bg-color: var(--color-raised);
-  --btn-text-color: var(--color-ink);
-  --btn-outline-color: var(--color-raised);
-}
-.ui-kit-btn--neutral.ui-kit-btn--ghost {
-  --btn-text-color: var(--color-ink);
-}
-.ui-kit-btn--neutral.ui-kit-btn--outline {
-  --btn-text-color: var(--color-ink);
-  --btn-outline-color: var(--color-raised);
-}
-
-/* Inverted: a light neutral button sitting ON an accent-colored region — bg is
-   the on-accent tone, text/outline the accent itself. */
-.ui-kit-btn--solid.ui-kit-btn--inverted {
-  --btn-bg-color: var(--color-on-accent);
-  --btn-text-color: var(--color-accent);
-  --btn-outline-color: var(--color-accent);
-}
-
-.ui-kit-btn--outline.ui-kit-btn--inverted {
-  --btn-bg-color: transparent;
-  --btn-text-color: var(--color-on-accent);
-  --btn-outline-width: 2px;
-  --btn-outline-color: var(--color-on-accent);
-
-  @media (hover: hover) {
-    &:hover {
-      --btn-bg-color: var(--color-on-accent);
-      --btn-text-color: var(--color-accent);
-    }
-  }
-}
-
 .ui-kit-btn .btn-icon {
   height: 100%;
   max-height: 100%;
@@ -425,13 +353,6 @@ function onClick(e: MouseEvent) {
 }
 .ui-kit-btn[data-active] .btn-icon.btn-icon--right {
   transform: scale(1.3) rotate(5deg);
-}
-
-/* Ghost fills its background solid with --color-accent while active (see
-   `data-[active=true]:bg-(--color-accent)` in the template) — flip text to
-   --color-on-accent so it stays legible against that fill. */
-.ui-kit-btn--ghost[data-active] {
-  --btn-text-color: var(--color-on-accent);
 }
 
 /* Quiet tap: the bgx sweep still plays via [data-active], but the icon holds

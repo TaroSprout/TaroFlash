@@ -57,7 +57,7 @@ function mountButtonWithSlots(props = {}, slots = {}) {
   return shallowMount(UiButton, {
     props,
     slots,
-    global: { stubs: { UiTooltip: UiTooltipSlotStub, ButtonBadge: false } }
+    global: { stubs: { UiTooltip: UiTooltipSlotStub, ButtonBadge: false, ButtonSweep: false } }
   })
 }
 
@@ -790,5 +790,30 @@ describe('UiButton — badge', () => {
     const wrapper = mountButtonWithSlots({ badge: 3, iconOnly: true, iconLeft: 'plus' })
 
     expect(badge(wrapper).text()).toBe('3')
+  })
+
+  test('the badge slot draws custom content inside the badge pill', () => {
+    const wrapper = mountButtonWithSlots(
+      {},
+      { default: 'Label', badge: '<span data-testid="custom-badge">clips</span>' }
+    )
+
+    expect(badge(wrapper).classes()).toContain('btn-badge')
+    expect(badge(wrapper).find('[data-testid="custom-badge"]').exists()).toBe(true)
+  })
+
+  test('the badge slot wins over the badge prop', () => {
+    const wrapper = mountButtonWithSlots({ badge: 3 }, { default: 'Label', badge: 'clips' })
+
+    expect(badge(wrapper).text()).toBe('clips')
+  })
+
+  test('the badge slot keeps the overflow flag', () => {
+    const wrapper = mountButtonWithSlots(
+      { badgeOverflow: true },
+      { default: 'Label', badge: 'clips' }
+    )
+
+    expect(wrapper.get('[data-testid="ui-kit-button__badge-overflow"]').text()).toBe('+')
   })
 })
