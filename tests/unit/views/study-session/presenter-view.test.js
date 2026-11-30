@@ -118,7 +118,7 @@ describe('rating preview instant', () => {
       LATER
     )
 
-    expect(facts).toEqual([{ kind: 'card-dropped', card_id: 1 }])
+    expect(facts).toEqual([])
     expect(activeCardOf(session)?.id).toBe(2)
     expect(state.preview_at).toEqual({ card_id: 2, at: LATER })
   })

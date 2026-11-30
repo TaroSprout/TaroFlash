@@ -31,7 +31,6 @@ function passingEntries(count) {
 
 const clip = (count, recover) => ({ kind: 'award-pass-clip', count, recover })
 const served = (card_id) => ({ kind: 'card-served', card_id })
-const dropped = (card_id) => ({ kind: 'card-dropped', card_id })
 
 describe('seed', () => {
   test('a queue with cards lands on the cover with no effects, serving the first card', () => {
@@ -255,7 +254,7 @@ describe('drop', () => {
     expect(next.record.queue).toEqual([2, 3])
     expect(next.record.entries).toEqual([entry(1)])
     expect(next.effects).toEqual([])
-    expect(next.facts).toEqual([dropped(1)])
+    expect(next.facts).toEqual([])
   })
 
   test('dropping the active card serves the next one', () => {
@@ -264,7 +263,7 @@ describe('drop', () => {
     expect(next).toEqual({
       record: record('studying', [2]),
       effects: [],
-      facts: [dropped(1), served(2)]
+      facts: [served(2)]
     })
   })
 
@@ -273,7 +272,7 @@ describe('drop', () => {
 
     expect(next.record.phase).toBe('summary')
     expect(next.effects).toEqual([FLUSH, CLOSE])
-    expect(next.facts).toEqual([dropped(2)])
+    expect(next.facts).toEqual([])
   })
 
   test('dropping the only card on the cover finishes the session', () => {
@@ -289,7 +288,7 @@ describe('drop', () => {
     expect(next).toEqual({
       record: record('ending', [1], [entry(1, 'pending')]),
       effects: [],
-      facts: [dropped(2)]
+      facts: []
     })
   })
 
@@ -299,7 +298,7 @@ describe('drop', () => {
     expect(next).toEqual({
       record: record('summary', [1], [entry(1)]),
       effects: [],
-      facts: [dropped(2)]
+      facts: []
     })
   })
 

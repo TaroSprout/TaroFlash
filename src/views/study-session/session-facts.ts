@@ -3,10 +3,7 @@ export type AwardFact =
   | { kind: 'award-close-call'; ordinal: number; recover: boolean }
   | { kind: 'award-hot-streak'; recover: boolean }
 
-export type SessionFact =
-  | { kind: 'card-served'; card_id: number }
-  | { kind: 'card-dropped'; card_id: number }
-  | AwardFact
+export type SessionFact = { kind: 'card-served'; card_id: number } | AwardFact
 
 const AWARD_KINDS: readonly string[] = [
   'award-pass-clip',

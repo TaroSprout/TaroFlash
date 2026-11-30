@@ -22,7 +22,6 @@ function live(queue, cards = queue.map((id) => card(id)), phase = 'studying') {
 const DECKS = [{ id: 1 }]
 
 const served = (card_id) => ({ kind: 'card-served', card_id })
-const dropped = (card_id) => ({ kind: 'card-dropped', card_id })
 
 function entry(card_id, save = 'saved') {
   return { card_id, result: { card_id, passed: true }, review: {}, prior: {}, save }
@@ -322,7 +321,7 @@ describe('delete-settled', () => {
 
     expect(state.record.queue).toEqual([2])
     expect(effects).toEqual([persistOf(state)])
-    expect(facts).toEqual([dropped(1), served(2), dropped(3)])
+    expect(facts).toEqual([served(2)])
   })
 
   test('a failed delete keeps the cards', () => {
@@ -348,7 +347,7 @@ describe('card-removed', () => {
     expect(state.record.queue).toEqual([2])
     expect(state.cards).toBe(before.cards)
     expect(effects).toEqual([persistOf(state)])
-    expect(facts).toEqual([dropped(1), served(2)])
+    expect(facts).toEqual([served(2)])
   })
 
   test('removing the last card ends the session with its flush and close', () => {

@@ -88,13 +88,10 @@ export function drop(record: SessionRecord, card_id: number): Transition {
   const was_active = activeId(record) === card_id
   const queue = record.queue.filter((id) => id !== card_id)
   const dropped = { ...record, queue }
-  const fact: SessionFact = { kind: 'card-dropped', card_id }
 
-  if (!was_active || !isServing(dropped)) return { ...noChange(dropped), facts: [fact] }
+  if (!was_active || !isServing(dropped)) return noChange(dropped)
 
-  const advanced = advance(dropped)
-
-  return { ...advanced, facts: [fact, ...advanced.facts] }
+  return advance(dropped)
 }
 
 export function advance(record: SessionRecord): Transition {

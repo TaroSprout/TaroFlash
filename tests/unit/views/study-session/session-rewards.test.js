@@ -589,7 +589,7 @@ describe('isAwardFact', () => {
     expect(isAwardFact({ kind })).toBe(true)
   })
 
-  test.each(['card-served', 'card-dropped'])('%s is not an award', (kind) => {
+  test.each(['card-served'])('%s is not an award', (kind) => {
     expect(isAwardFact({ kind, card_id: 1 })).toBe(false)
   })
 })

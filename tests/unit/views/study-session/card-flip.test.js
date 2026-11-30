@@ -188,7 +188,7 @@ describe('flipOn', () => {
   })
 
   test('keeps the flip while no card is served', () => {
-    expect(flipOn(FLIP, { facts: [{ kind: 'card-dropped', card_id: 3 }] })).toBe(FLIP)
+    expect(flipOn(FLIP, { facts: [{ kind: 'award-hot-streak', recover: false }] })).toBe(FLIP)
   })
 })
 
