@@ -2,7 +2,7 @@ import { describe, test, expect, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { FSRS, Rating, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import { present, presentFrom } from '@/views/study-session/session-presenter'
-import { viewOf } from '@/views/study-session/presenter-view'
+import { ratingPreviewOf, viewOf } from '@/views/study-session/presenter-view'
 import { previewGrades } from '@/views/study-session/session-grading'
 import { indexDecks } from '@/views/study-session/deck-index'
 import { createStudySession } from '@/views/study-session/session-engine'
@@ -55,7 +55,7 @@ describe('rating preview instant', () => {
     const state = presentFrom(live(), ACTIVATED)
 
     expect(state.preview_at).toEqual({ card_id: 1, at: ACTIVATED })
-    expect(viewOf(state).rating_preview).toEqual(expectedPreview(1, ACTIVATED))
+    expect(ratingPreviewOf(state)).toEqual(expectedPreview(1, ACTIVATED))
   })
 
   test('stays frozen while the same card stays active', () => {
@@ -72,7 +72,7 @@ describe('rating preview instant', () => {
     const state = changed(initial, live({ served: [1] }), LATER)
 
     expect(state.preview_at).toEqual({ card_id: 2, at: LATER })
-    expect(viewOf(state).rating_preview).toEqual(expectedPreview(2, LATER))
+    expect(ratingPreviewOf(state)).toEqual(expectedPreview(2, LATER))
   })
 
   test('clears when no card is active', () => {
@@ -81,7 +81,7 @@ describe('rating preview instant', () => {
     const state = changed(initial, live({ served: [1, 2] }), LATER)
 
     expect(state.preview_at).toBeNull()
-    expect(viewOf(state).rating_preview).toBeUndefined()
+    expect(ratingPreviewOf(state)).toBeUndefined()
   })
 })
 
@@ -168,7 +168,7 @@ describe('through the real engine', () => {
         completed: false
       }
     })
-    const previewed = viewOf(presenter.getState()).rating_preview[Rating.Good].card.due.getTime()
+    const previewed = ratingPreviewOf(presenter.getState())[Rating.Good].card.due.getTime()
 
     grade(presenter, engine)
 

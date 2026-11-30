@@ -129,4 +129,15 @@ describe('view refs', () => {
     expect(presenter.view.preview_side.value).toBe('front')
     expect(mockEmitSfx).toHaveBeenCalledExactlyOnceWith('nav.page-forward')
   })
+
+  test('priming a grade reuses the rating preview', () => {
+    const { presenter } = makePresenter()
+    const before = presenter.view.rating_preview.value
+
+    presenter.dispatch({ type: 'grade-primed', grade: Rating.Easy })
+
+    expect(presenter.view.primed.value).toBe(Rating.Easy)
+    expect(before).toBeDefined()
+    expect(presenter.view.rating_preview.value).toBe(before)
+  })
 })

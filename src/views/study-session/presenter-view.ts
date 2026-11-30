@@ -30,7 +30,6 @@ export type PresenterView = {
   announcement: AwardAnnouncement | null
   display_side: CardSide
   primed: Grade | null
-  rating_preview: RecordLog | undefined
 }
 
 export function viewOf(state: PresentState): PresenterView {
@@ -49,18 +48,19 @@ export function viewOf(state: PresentState): PresenterView {
     preview_side: handoff.phase === 'flipping-in' ? handoff.side : 'cover',
     announcement: currentAnnouncement(state.announcements),
     display_side: displaySideOf(state),
-    primed: state.primed,
-    rating_preview: ratingPreviewOf(state)
+    primed: state.primed
   }
 }
 
-function ratingPreviewOf(state: PresentState): RecordLog | undefined {
-  const active = activeCardOf(state.session)
-  const { preview_at } = state
+export function ratingPreviewOf({
+  session,
+  preview_at
+}: Pick<PresentState, 'session' | 'preview_at'>): RecordLog | undefined {
+  const active = activeCardOf(session)
 
   if (!active || preview_at?.card_id !== active.id) return undefined
 
-  const decks = decksOf(state.session)
+  const decks = decksOf(session)
   const scheduler = indexDecks(decks).schedulerFor(active.deck_id)
 
   return previewGrades(active, scheduler, preview_at.at)

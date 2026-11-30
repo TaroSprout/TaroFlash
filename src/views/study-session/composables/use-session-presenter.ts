@@ -1,8 +1,8 @@
 import { computed, onScopeDispose, shallowRef, type ComputedRef } from 'vue'
-import type { Grade } from 'ts-fsrs'
+import type { Grade, RecordLog } from 'ts-fsrs'
 import { emitSfx } from '@/sfx/bus'
 import { createSessionPresenter, type PresenterPorts } from '../presenter-shell'
-import { viewOf, type PresenterView } from '../presenter-view'
+import { ratingPreviewOf, viewOf, type PresenterView } from '../presenter-view'
 import type { StudySessionEngine } from '../session-engine'
 
 export type ActiveCardHandle = {
@@ -12,6 +12,8 @@ export type ActiveCardHandle = {
 
 export type PresenterViewRefs = {
   readonly [K in keyof PresenterView]: ComputedRef<PresenterView[K]>
+} & {
+  readonly rating_preview: ComputedRef<RecordLog | undefined>
 }
 
 export type ActiveCardHandles = {
@@ -35,6 +37,8 @@ export function useSessionPresenter(engine: StudySessionEngine, ports: SessionPr
   const state = shallowRef(initial)
 
   const current = computed(() => viewOf(state.value))
+  const session = computed(() => state.value.session)
+  const preview_at = computed(() => state.value.preview_at)
   const view: PresenterViewRefs = {
     position: computed(() => current.value.position),
     can_edit: computed(() => current.value.can_edit),
@@ -48,7 +52,9 @@ export function useSessionPresenter(engine: StudySessionEngine, ports: SessionPr
     announcement: computed(() => current.value.announcement),
     display_side: computed(() => current.value.display_side),
     primed: computed(() => current.value.primed),
-    rating_preview: computed(() => current.value.rating_preview)
+    rating_preview: computed(() =>
+      ratingPreviewOf({ session: session.value, preview_at: preview_at.value })
+    )
   }
 
   const unsubscribe = presenter.subscribe((next) => (state.value = next))
