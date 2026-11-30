@@ -30,7 +30,7 @@ import type { Handoff } from './session-handoff'
 import type { StudyState } from './session-state'
 import type { PreviewAt } from './rating-preview'
 import { heldAwardsOf } from './session-rewards'
-import type { StudyAwards } from './session-record-types'
+import type { FaceSide, StudyAwards } from './session-record-types'
 import { aggregateSession, type SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'
 
@@ -61,6 +61,7 @@ export type UiFacet = CategorySelection &
     announcement: AwardAnnouncement | null
     display_side: CardSide
     primed: Grade | null
+    departing: Departing | null
   }
 
 export type StudyView = SessionFacet &
@@ -68,14 +69,19 @@ export type StudyView = SessionFacet &
     rating_preview: RecordLog | undefined
   }
 
-type PreviewSource = { session: StudySession; preview_at: PreviewAt | null }
+type Flinging = Extract<Handoff, { phase: 'flinging' }>
+
+type Departing = { card: StudyCard; side: FaceSide }
+
+type PreviewSource = { session: StudySession; preview_at: PreviewAt | null; handoff: Handoff }
 
 export function viewOf(state: StudyState): StudyView {
   const session = sessionViewOf(state.session)
   const ui = uiFacetOf(state)
   const rating_preview = ratingPreviewOf({
     session: state.session,
-    preview_at: state.ui.preview_at
+    preview_at: state.ui.preview_at,
+    handoff: state.ui.handoff
   })
 
   return { ...session, ...ui, rating_preview }
@@ -107,6 +113,7 @@ export function sessionViewOf(session: StudySession): SessionFacet {
 export function uiFacetOf(state: StudyState): UiFacet {
   const { position, handoff } = state.ui
   const handing_off = isHandingOff(handoff)
+  const departing = departingOf(handoff)
   const category = categoryViewOf(position)
   const selection = categorySelectionOf(state.session, category)
 
@@ -119,23 +126,27 @@ export function uiFacetOf(state: StudyState): UiFacet {
     open_category: openCategoryOf(position),
     ...summaryEditorOf(state.session, position),
     handing_off,
-    preview_card: handing_off ? activeCardOf(state.session) : nextCardOf(state),
+    preview_card: handoff.phase !== 'idle' ? activeCardOf(state.session) : nextCardOf(state),
     preview_side: handoff.phase === 'flipping-in' ? handoff.side : 'cover',
-    announcement: currentAnnouncement(state.ui.announcements),
-    display_side: displaySideOf(state.session, state.ui.flip),
-    primed: state.ui.primed
+    announcement: handoff.phase === 'flinging' ? null : currentAnnouncement(state.ui.announcements),
+    display_side: departing?.side ?? displaySideOf(state.session, state.ui.flip),
+    primed: state.ui.primed,
+    departing
   }
 }
 
-export function ratingPreviewOf({ session, preview_at }: PreviewSource): RecordLog | undefined {
+export function ratingPreviewOf({
+  session,
+  preview_at,
+  handoff
+}: PreviewSource): RecordLog | undefined {
+  if (handoff.phase === 'flinging') return outgoingPreviewOf(session, handoff)
+
   const active = activeCardOf(session)
 
   if (!active || preview_at?.card_id !== active.id) return undefined
 
-  const decks = decksOf(session)
-  const scheduler = indexDecks(decks).schedulerFor(active.deck_id)
-
-  return previewGrades(active, scheduler, preview_at.at)
+  return previewFor(session, active, preview_at.at)
 }
 
 function payoutTallyOf(results: CardReviewResult[], decks: readonly SessionDeck[]): PayoutTally {
@@ -147,6 +158,25 @@ function payoutTallyOf(results: CardReviewResult[], decks: readonly SessionDeck[
     total: tally.total,
     new_count: tally.groups.new.length
   }
+}
+
+function outgoingPreviewOf(session: StudySession, handoff: Flinging): RecordLog | undefined {
+  if (!handoff.preview_at) return undefined
+
+  return previewFor(session, handoff.outgoing, handoff.preview_at.at)
+}
+
+function previewFor(session: StudySession, card: StudyCard, at: Date): RecordLog {
+  const decks = decksOf(session)
+  const scheduler = indexDecks(decks).schedulerFor(card.deck_id)
+
+  return previewGrades(card, scheduler, at)
+}
+
+function departingOf(handoff: Handoff): Departing | null {
+  if (handoff.phase !== 'flinging') return null
+
+  return { card: handoff.outgoing, side: handoff.side }
 }
 
 function isHandingOff(handoff: Handoff): boolean {

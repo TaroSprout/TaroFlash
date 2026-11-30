@@ -51,8 +51,9 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
   `inputStep`**, never by dispatching it.
 - **Keep `step`'s order fixed: `inputStep` → one `reduceAll` fold → reward gate → `settleUi`
   (position → stage → flip → preview)** — a new slice joins that sequence, never a second pass.
+- **Branch on the event type only inside `inputStep`**, never in `step` after it returns.
 - **Give each UI slice a module that exports its state type and its `…On(prev, SliceInput)` row**
-  — `positionOn`, `stageOn` / `landedOn`, `flipOn`, `previewOn` — and never import
+  — `positionOn`, `stageOn`, `flipOn`, `previewOn` — and never import
   `session-machine.ts` or `session-inputs.ts` from a slice.
 - **React in a slice to the event and the step's `SessionFact`s (`card-served`, award facts)**,
   never by diffing the session against a prior snapshot.
@@ -67,6 +68,8 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - **React to a transition only through a `RunnerEffect` that `step` returns, run by
   `session-runner.ts` through `StudyPorts`** — a fetch, a persist, a fling, an sfx, a prompt, or an
   award is an effect kind, never a callback, an `onChange` hook, or a phase check at the call site.
+- **Commit a domain transition at its intent, never on an animation's completion** — the handoff
+  holds only the departing card's visual.
 - **End an animation-gated phase or a prompt by dispatching its completion** (`fling-landed`,
   `announcement-settled`, `flip-in-done`, `delete-confirmed`, `cards-moved`), never by awaiting a
   promise or holding a resolver in `step`.
@@ -93,6 +96,8 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - **Reconcile the position against the current session in `positionOn`** — stage follows
   lifecycle, overlays and category views drop when their cards are gone; `positionOn` never takes a
   prior snapshot.
+- **Hold the study stage in `positionOn` while the departing card is in flight**, whatever the
+  lifecycle reached under it.
 
 ## Tests
 

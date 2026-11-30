@@ -22,6 +22,7 @@ const {
   rating_times,
   display_side,
   preview_card,
+  departing,
   handing_off: handoff,
   preview_side: next_card_side,
   announcement
@@ -38,6 +39,8 @@ const { current_cover } = useCoverCarousel(
   () => display_side.value === 'cover',
   () => activeCardEl()
 )
+
+const stage_card = computed(() => departing.value?.card ?? active_card.value)
 
 const preview_appearance = computed(() => resolution.appearanceFor(preview_card.value?.deck_id))
 
@@ -146,9 +149,10 @@ onUnmounted(() => cover_tween?.kill())
       @leave="onCardLeave"
     >
       <study-card
-        v-if="card_view === 'read' && active_card && !handoff"
-        :key="active_card?.id"
-        :card="active_card"
+        v-if="card_view === 'read' && stage_card && !handoff"
+        :key="stage_card.id"
+        :card="stage_card"
+        :departing="departing !== null"
         :side="display_side"
         :rating_labels="show_card_preview ? rating_times.label : undefined"
         :show_all_ratings="show_all_ratings"

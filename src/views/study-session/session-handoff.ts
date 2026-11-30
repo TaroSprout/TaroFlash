@@ -1,4 +1,3 @@
-import type { Grade } from 'ts-fsrs'
 import {
   NO_ANNOUNCEMENTS,
   enqueueAwards,
@@ -6,23 +5,22 @@ import {
   type AnnouncementQueue
 } from './award-announcement'
 import { startingSideOf } from './card-flip'
-import { activeCardOf, isEnding, lifecycleOf } from './session-progress'
+import { activeCardOf, isEnding, lifecycleOf, type StudyCard } from './session-progress'
 import type { FaceSide } from './session-record-types'
+import type { PreviewAt } from './rating-preview'
 import { isAwardFact } from './session-facts'
 import type { StudySession } from './session-types'
 import { NO_EFFECTS, type SliceInput, type SfxEffect, type Step } from './session-effects'
 
 export type Handoff =
   | { phase: 'idle' }
-  | { phase: 'flinging'; card_id: number; grade: Grade }
+  | { phase: 'flinging'; outgoing: StudyCard; side: FaceSide; preview_at: PreviewAt | null }
   | { phase: 'announcing'; incoming_id: number }
   | { phase: 'flipping-in'; incoming_id: number; side: FaceSide }
 
 export type Stage = { handoff: Handoff; announcements: AnnouncementQueue }
 
 export type StageStep = Step<Stage, SfxEffect>
-
-export type Landing = { stage: Stage; grade: Grade | null }
 
 type Incoming = Extract<Handoff, { incoming_id: number }>
 
@@ -32,33 +30,20 @@ export const IDLE: Handoff = { phase: 'idle' }
 
 const FLIP_IN_SFX: SfxEffect = { kind: 'sfx', id: 'nav.page-forward' }
 
-export function isGradable(session: StudySession, card_id: number): boolean {
+export function isGradable(session: StudySession): boolean {
   const gradable = lifecycleOf(session) === 'studying' && !isEnding(session)
 
-  return gradable && activeCardOf(session)?.id === card_id
+  return gradable && activeCardOf(session) !== undefined
 }
 
-export function flingStarted(
-  stage: Stage,
-  session: StudySession,
-  card_id: number,
-  grade: Grade
-): StageStep {
-  if (stage.handoff.phase !== 'idle' || !isGradable(session, card_id)) return unchanged(stage)
+export function flingLanded(stage: Stage, session: StudySession): StageStep {
+  if (stage.handoff.phase !== 'flinging') return unchanged(stage)
 
-  return withHandoff(stage, { phase: 'flinging', card_id, grade }, NO_EFFECTS)
-}
+  const incoming = activeCardOf(session)
 
-export function flingLanded(stage: Stage, session: StudySession): Landing {
-  const { handoff } = stage
+  if (!isGradable(session) || !incoming) return withHandoff(stage, IDLE, NO_EFFECTS)
 
-  if (handoff.phase !== 'flinging') return { stage, grade: null }
-
-  const idle = { ...stage, handoff: IDLE }
-
-  if (!isGradable(session, handoff.card_id)) return { stage: idle, grade: null }
-
-  return { stage: idle, grade: handoff.grade }
+  return revealIncoming(stage, session, incoming.id)
 }
 
 export function stageOn(stage: Stage, input: StageInput): StageStep {
@@ -66,9 +51,8 @@ export function stageOn(stage: Stage, input: StageInput): StageStep {
   const arrived = { ...stage, announcements }
   const { handoff } = stage
 
-  if (handoff.phase === 'idle') return unchanged(arrived)
+  if (handoff.phase === 'idle' || handoff.phase === 'flinging') return unchanged(arrived)
   if (!isStudying(input.session)) return withHandoff(arrived, IDLE, NO_EFFECTS)
-  if (handoff.phase === 'flinging') return unchanged(arrived)
   if (!isStillIncoming(input.session, handoff)) return withHandoff(arrived, IDLE, NO_EFFECTS)
 
   return unchanged(arrived)
@@ -94,23 +78,6 @@ export function skipAnnouncements(stage: Stage): Stage {
   const idle = stage.handoff.phase === 'flinging' ? stage.handoff : IDLE
 
   return { handoff: idle, announcements: NO_ANNOUNCEMENTS }
-}
-
-export function gradeInFlight(handoff: Handoff, session: StudySession): Grade | null {
-  if (handoff.phase !== 'flinging' || !isGradable(session, handoff.card_id)) return null
-
-  return handoff.grade
-}
-
-export function landedOn(stage: Stage, { session, facts }: StageInput): StageStep {
-  const incoming_id = activeCardOf(session)?.id
-  const served = facts.some((fact) => fact.kind === 'card-served' && fact.card_id === incoming_id)
-
-  if (!isStudying(session) || incoming_id === undefined || !served) {
-    return withHandoff(stage, IDLE, NO_EFFECTS)
-  }
-
-  return revealIncoming(stage, session, incoming_id)
 }
 
 function revealIncoming(stage: Stage, session: StudySession, incoming_id: number): StageStep {

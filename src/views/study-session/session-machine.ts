@@ -1,5 +1,5 @@
 import { positionOn } from './session-position'
-import { landedOn, stageOn, type StageStep } from './session-handoff'
+import { stageOn } from './session-handoff'
 import { flipOn } from './card-flip'
 import { previewOn } from './rating-preview'
 import { isAwardFact } from './session-facts'
@@ -27,8 +27,7 @@ export function step(state: StudyState, event: StudyEvent, ctx: StudyContext): S
     return { state: withUi(state, input.ui), effects }
   }
 
-  const landing = event.type === 'fling-landed'
-  const settled = settleUi(input.ui, { session, facts, at: ctx.at }, landing)
+  const settled = settleUi(input.ui, { session, facts, at: ctx.at })
 
   return { state: { session, ui: settled.state }, effects: [...effects, ...settled.effects] }
 }
@@ -42,22 +41,14 @@ function gateRewards(transition: SessionTransition, rewarding: boolean): Session
   return { ...transition, facts, effects }
 }
 
-function settleUi(ui: StudyUi, input: SliceInput, landing: boolean): Step<StudyUi, SfxEffect> {
-  const position = positionOn(ui.position, input)
-  const stage = stageAfter(ui, input, landing)
+function settleUi(ui: StudyUi, input: SliceInput): Step<StudyUi, SfxEffect> {
+  const { handoff, announcements } = ui
+  const position = positionOn(ui.position, input, handoff)
+  const stage = stageOn({ handoff, announcements }, input)
   const flip = flipOn(ui.flip, input)
   const preview_at = previewOn(ui.preview_at, input)
 
   return { state: { ...ui, position, ...stage.state, flip, preview_at }, effects: stage.effects }
-}
-
-function stageAfter(ui: StudyUi, input: SliceInput, landing: boolean): StageStep {
-  const { handoff, announcements } = ui
-  const staged = stageOn({ handoff, announcements }, input)
-
-  if (!landing) return staged
-
-  return landedOn(staged.state, input)
 }
 
 function withUi(state: StudyState, ui: StudyUi): StudyState {

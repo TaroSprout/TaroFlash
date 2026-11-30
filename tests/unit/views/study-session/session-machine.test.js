@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { step } from '@/views/study-session/session-machine'
 import { INITIAL } from '@/views/study-session/session-state'
+import { sessionViewOf } from '@/views/study-session/session-view'
 import { UNOPENED } from '@/views/study-session/session-boot'
 import { NO_ANNOUNCEMENTS } from '@/views/study-session/award-announcement'
 import { liveSession, studyEntry, studyState } from '@tests/fixtures/study-session'
@@ -34,10 +35,12 @@ function live({ phase = 'studying', queue = [1, 2, 3], entries = [] } = {}) {
   return { ...session, cards }
 }
 
-const flinging = (card_id = 1, grade = Rating.Good) => ({ phase: 'flinging', card_id, grade })
+function idle(session = live()) {
+  return studyState(session, { flip: { card_id: 1, side: 'back' }, primed: Rating.Good })
+}
 
-function flung(session = live()) {
-  return studyState(session, { handoff: flinging(), flip: { card_id: 1, side: 'back' } })
+function graded(state = idle(), grade = Rating.Good, ctx = REWARDING) {
+  return step(state, { type: 'intent', intent: { kind: 'grade', grade } }, ctx)
 }
 
 function land(state, ctx = REWARDING) {
@@ -77,74 +80,116 @@ describe('INITIAL', () => {
   })
 })
 
-describe('a landed fling', () => {
-  test('grades the card, saves it, and hands off to the next card in one step', () => {
-    const { state, effects } = land(flung(), UNREWARDED)
+describe('a grade', () => {
+  test('commits the review at its intent, saving the card while it flies', () => {
+    const { state, effects } = graded(idle(), Rating.Good, UNREWARDED)
 
     expect(state.session.record.entries).toMatchObject([{ card_id: 1, save: 'pending' }])
     expect(effects).toContainEqual(expect.objectContaining({ kind: 'save' }))
-    expect(state.ui.handoff).toEqual({ phase: 'flipping-in', incoming_id: 2, side: 'front' })
+    expect(persistsOf(effects)).toHaveLength(1)
+    expect(effects).toContainEqual({ kind: 'fling', grade: Rating.Good })
   })
 
-  test('resets the flip of the graded card', () => {
-    expect(land(flung()).state.ui.flip).toBeNull()
+  test('holds the departing card on the side it showed, with its own rating preview', () => {
+    const before = idle()
+    const { state } = graded(before)
+
+    expect(state.ui.handoff).toEqual({
+      phase: 'flinging',
+      outgoing: sessionViewOf(before.session).active_card,
+      side: 'back',
+      preview_at: before.ui.preview_at
+    })
+  })
+
+  test('grades at the clock of its step', () => {
+    const { state } = graded()
+
+    expect(state.session.record.entries[0].review.last_review).toEqual(NOW)
+  })
+
+  test('clears the primed grade and the flip of the graded card', () => {
+    const { state } = graded()
+
+    expect(state.ui.primed).toBeNull()
+    expect(state.ui.flip).toBeNull()
   })
 
   test('refreezes the rating preview on the incoming card', () => {
     const later = { ...REWARDING, at: new Date('2026-03-02T12:00:00Z') }
 
-    expect(land(flung(), later).state.ui.preview_at).toEqual({ card_id: 2, at: later.at })
+    expect(graded(idle(), Rating.Good, later).state.ui.preview_at).toEqual({
+      card_id: 2,
+      at: later.at
+    })
   })
 
-  test('grades at the clock of its step', () => {
-    const { state } = land(flung())
+  test('is refused while a card is still in flight', () => {
+    const flying = graded().state
 
-    expect(state.session.record.entries[0].review.last_review).toEqual(NOW)
+    expect(graded(flying)).toEqual({ state: flying, effects: [] })
+  })
+})
+
+describe('a landed fling', () => {
+  test('flips the incoming card in, persisting nothing', () => {
+    const { state, effects } = land(graded(idle(), Rating.Good, UNREWARDED).state, UNREWARDED)
+
+    expect(state.ui.handoff).toEqual({ phase: 'flipping-in', incoming_id: 2, side: 'front' })
+    expect(effects).toEqual([{ kind: 'sfx', id: 'nav.page-forward' }])
   })
 
-  test('persists the record once', () => {
-    expect(persistsOf(land(flung()).effects)).toHaveLength(1)
+  test('holds the study page through a summary reached mid-flight, then opens the payout', () => {
+    const flying = graded(idle(live({ queue: [1] })), Rating.Good, UNREWARDED).state
+    const settled = step(
+      flying,
+      { type: 'save-settled', card_id: 1, outcome: 'saved', roll: 0 },
+      UNREWARDED
+    ).state
+
+    expect(settled.session.record.phase).toBe('summary')
+    expect(settled.ui.position).toEqual({ phase: 'study', stage: 'studying', overlay: null })
+    expect(settled.ui.handoff.phase).toBe('flinging')
+
+    const { state } = land(settled, UNREWARDED)
+
+    expect(state.ui.position).toEqual({ phase: 'summary', view: { kind: 'payout' } })
+    expect(state.ui.handoff).toEqual({ phase: 'idle' })
   })
 })
 
 describe('reward gating', () => {
-  test('with rewards on, an earned award is handed out and announced', () => {
-    const { state, effects } = land(flung(), REWARDING)
+  test('with rewards on, an earned award is handed out at the grade and announced on landing', () => {
+    const { state: flying, effects } = graded(idle(), Rating.Good, REWARDING)
 
     expect(effects).toContainEqual(expect.objectContaining({ kind: 'award-close-call' }))
-    expect(state.ui.announcements.queue).toMatchObject([{ key: 'close-call-1' }])
-    expect(state.ui.handoff).toEqual({ phase: 'announcing', incoming_id: 2 })
+    expect(flying.ui.announcements.queue).toMatchObject([{ key: 'close-call-1' }])
+    expect(land(flying).state.ui.handoff).toEqual({ phase: 'announcing', incoming_id: 2 })
   })
 
   test('with rewards off, the award is neither handed out nor announced', () => {
-    const { state, effects } = land(flung(), UNREWARDED)
+    const { state, effects } = graded(idle(), Rating.Good, UNREWARDED)
 
     expect(effects.some((effect) => effect.kind.startsWith('award-'))).toBe(false)
     expect(state.ui.announcements).toBe(NO_ANNOUNCEMENTS)
   })
 
   test('with rewards off, the record still counts what was earned', () => {
-    const { state } = land(flung(), UNREWARDED)
+    const { state } = graded(idle(), Rating.Good, UNREWARDED)
 
     expect(state.session.record.awarded.close_calls).toBe(1)
   })
 })
 
 describe('leaving mid-fling', () => {
-  test('grades the flung card, then leaves, persisting once', () => {
-    const { state, effects } = intend(flung(), { kind: 'leave' })
+  test('only leaves, letting the already-graded card finish flying', () => {
+    const flying = graded().state
+    const { state, effects } = intend(flying, { kind: 'leave' })
 
-    expect(state.session.record.entries).toMatchObject([{ card_id: 1 }])
+    expect(state.session.record.entries).toEqual(flying.session.record.entries)
     expect(state.session.record.phase).toBe('ending')
-    expect(state.ui.handoff).toEqual({ phase: 'idle' })
-    expect(state.ui.flip).toBeNull()
+    expect(state.ui.handoff).toBe(flying.ui.handoff)
     expect(persistsOf(effects)).toHaveLength(1)
-  })
-
-  test('a fling whose card is no longer gradable only leaves', () => {
-    const { state } = intend(flung(live({ phase: 'ending' })), { kind: 'leave' })
-
-    expect(state.session.record.entries).toEqual([])
   })
 })
 

@@ -71,15 +71,15 @@ const CardStub = defineComponent({
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+const machineLog = []
+
 function landedGrades() {
-  const inputs = mockDispatch.mock.calls.map(([input]) => input)
+  return machineLog.flatMap((entry, index) => {
+    if (entry.type !== 'fling-landed') return []
 
-  return inputs.flatMap((input, index) => {
-    if (input.type !== 'fling-landed') return []
+    const flung = machineLog.slice(0, index).findLast((earlier) => earlier.type === 'flung')
 
-    const started = inputs.slice(0, index).findLast((earlier) => earlier.type === 'fling-started')
-
-    return [started?.grade]
+    return [flung?.grade]
   })
 }
 
@@ -132,7 +132,20 @@ function getCallbacks() {
 
 function rate(grade) {
   const handle = mockRegisterActiveCard.mock.calls.at(-1)?.[0]
+  machineLog.push({ type: 'flung', grade })
   handle?.fling(grade)
+}
+
+function answerGradeWithFling(input) {
+  machineLog.push(input)
+  if (input.type === 'intent' && input.intent.kind === 'grade') rate(input.intent.grade)
+}
+
+function gradeIntents() {
+  return mockDispatch.mock.calls
+    .map(([input]) => input)
+    .filter((input) => input.type === 'intent' && input.intent.kind === 'grade')
+    .map((input) => input.intent.grade)
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -144,7 +157,9 @@ describe('StudyCard', () => {
     mockEmitSfx.mockClear()
     mockRegisterActiveCard.mockClear()
     mockUnregisterActiveCard.mockClear()
-    mockDispatch.mockClear()
+    mockDispatch.mockReset()
+    machineLog.length = 0
+    mockDispatch.mockImplementation(answerGradeWithFling)
     // Clear captured shortcut handlers between tests
     for (const key of Object.keys(capturedShortcuts)) delete capturedShortcuts[key]
   })
@@ -222,21 +237,48 @@ describe('StudyCard', () => {
     expect(landedGrades()[0]).toBe(Rating.Easy)
   })
 
-  test('a fling reports its start with the card and grade before it lands', async () => {
+  test('a fling reports nothing until it lands', async () => {
     const wrapper = mountStudyCard({ side: 'back' })
     await flushPromises()
 
     rate(Rating.Hard)
     await flushPromises()
 
-    expect(mockDispatch.mock.calls).toEqual([
-      [{ type: 'fling-started', card_id: 1, grade: Rating.Hard }]
-    ])
+    expect(mockDispatch).not.toHaveBeenCalled()
 
     wrapper.find('[data-testid="study-card"]').element.dispatchEvent(new Event('transitionend'))
     await flushPromises()
 
-    expect(mockDispatch).toHaveBeenLastCalledWith({ type: 'fling-landed' })
+    expect(mockDispatch.mock.calls).toEqual([[{ type: 'fling-landed' }]])
+  })
+
+  test('a review label finishing its own transition does not land the fling', async () => {
+    const wrapper = mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    rate(Rating.Good)
+    await flushPromises()
+
+    const label = wrapper.find('[data-testid="review-label--pass"]').element
+    label.dispatchEvent(new Event('transitionend', { bubbles: true }))
+    await flushPromises()
+
+    expect(mockDispatch).not.toHaveBeenCalled()
+  })
+
+  test('a cancelled fling transition still lands, and only once', async () => {
+    const wrapper = mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    rate(Rating.Good)
+    await flushPromises()
+
+    const cardEl = wrapper.find('[data-testid="study-card"]').element
+    cardEl.dispatchEvent(new Event('transitioncancel'))
+    cardEl.dispatchEvent(new Event('transitionend'))
+    await flushPromises()
+
+    expect(mockDispatch.mock.calls).toEqual([[{ type: 'fling-landed' }]])
   })
 
   test('rate(Hard) plays ok sfx (not locancel)', async () => {
@@ -496,6 +538,47 @@ describe('StudyCard', () => {
     expect(landedGrades()).toEqual([])
   })
 
+  test('a long swipe asks the machine for its grade instead of flinging on its own', async () => {
+    mockDispatch.mockImplementation(() => {})
+    mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    const { el, callbacks } = getCallbacks()
+    callbacks.onEnd({ dx: -80, dy: 0 })
+    await flushPromises()
+
+    expect(gradeIntents()).toEqual([Rating.Again])
+    expect(el.style.transform).toBe('')
+  })
+
+  test('a refused swipe snaps the card back to rest', async () => {
+    mockDispatch.mockImplementation(() => {})
+    const wrapper = mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    const { el, callbacks } = getCallbacks()
+    callbacks.onMove({ dx: 80, dy: 0 })
+    callbacks.onEnd({ dx: 80, dy: 0 })
+    await flushPromises()
+
+    expect(el.style.transform).toBe('')
+    expect(wrapper.emitted('drag-progress').at(-1)).toEqual([0, 0.15])
+    expect(landedGrades()).toEqual([])
+  })
+
+  test('a refused arrow-key swipe asks for the grade and leaves the card at rest', async () => {
+    mockDispatch.mockImplementation(() => {})
+    mountStudyCard({ side: 'back' })
+    await flushPromises()
+
+    capturedShortcuts['arrowright']()
+    await flushPromises()
+
+    const { el } = getCallbacks()
+    expect(gradeIntents()).toEqual([Rating.Good])
+    expect(el.style.transform).toBe('')
+  })
+
   // ── rate() / fling animation ───────────────────────────────────────────────
 
   test('rate(Good) plays study.card.grade-good sfx', async () => {
@@ -602,16 +685,6 @@ describe('StudyCard', () => {
   })
 
   // ── cover side: gestures and rate() are no-ops ────────────────────────────
-
-  test('rate() does not fling when side is cover', async () => {
-    mountStudyCard({ side: 'cover' })
-    await flushPromises()
-
-    rate(Rating.Good)
-    await flushPromises()
-
-    expect(landedGrades()).toEqual([])
-  })
 
   // ── cover_config forwarding ────────────────────────────────────────────────
 
@@ -855,80 +928,40 @@ describe('StudyCard', () => {
     expect(wrapper.emitted('side-changed')).toHaveLength(1)
   })
 
-  test('arrowright shortcut is a no-op while is_animating is true', async () => {
-    mountStudyCard({ side: 'back' })
+  test('a departing card ignores the arrow and space shortcuts', async () => {
+    const wrapper = mountStudyCard({ side: 'back', departing: true })
     await flushPromises()
 
-    // Start a fling to set is_animating = true
-    rate(Rating.Good)
-    await flushPromises()
-
-    const sfxCallsBefore = mockEmitSfx.mock.calls.length
-
-    // Invoke arrowright shortcut while fling animation in flight
     capturedShortcuts['arrowright']?.()
-    await flushPromises()
-
-    // No additional sfx replay
-    expect(mockEmitSfx.mock.calls.length).toBe(sfxCallsBefore)
-  })
-
-  test('arrowleft shortcut is a no-op while is_animating is true', async () => {
-    mountStudyCard({ side: 'back' })
-    await flushPromises()
-
-    // Start a fling to set is_animating = true
-    rate(Rating.Good)
-    await flushPromises()
-
-    const sfxCallsBefore = mockEmitSfx.mock.calls.length
-
-    // Invoke arrowleft shortcut while fling animation in flight
     capturedShortcuts['arrowleft']?.()
+    capturedShortcuts['space']?.()
     await flushPromises()
 
-    expect(mockEmitSfx.mock.calls.length).toBe(sfxCallsBefore)
+    expect(mockDispatch).not.toHaveBeenCalled()
+    expect(mockEmitSfx).not.toHaveBeenCalled()
+    expect(wrapper.emitted('side-changed')).toBeFalsy()
   })
 
-  test('rate() is a no-op while is_animating is true — no second landing', async () => {
-    const wrapper = mountStudyCard({ side: 'back' })
+  test('a departing card ignores every drag gesture, keeping its fling transform', async () => {
+    const wrapper = mountStudyCard({ side: 'back', departing: true })
     await flushPromises()
 
-    // First rate() sets is_animating = true
-    rate(Rating.Good)
+    const { el, callbacks } = getCallbacks()
+    el.style.transition = 'transform 0.25s ease-out'
+    el.style.transform = 'translateX(900px) rotate(45deg)'
+
+    callbacks.onStart()
+    callbacks.onMove({ dx: 80, dy: 0 })
+    callbacks.onEnd({ dx: 80, dy: 0 })
+    callbacks.onCancel()
+    callbacks.onEnd({ dx: 0, dy: 0 })
     await flushPromises()
 
-    const cardEl = wrapper.find('[data-testid="study-card"]').element
-    cardEl.dispatchEvent(new Event('transitionend'))
-    await flushPromises()
-
-    expect(landedGrades()).toHaveLength(1)
-
-    rate(Rating.Good)
-    await flushPromises()
-
-    expect(landedGrades()).toHaveLength(1)
-  })
-
-  test('fling lock persists through the landing — is_animating stays true', async () => {
-    const wrapper = mountStudyCard({ side: 'back' })
-    await flushPromises()
-
-    rate(Rating.Good)
-    await flushPromises()
-
-    const cardEl = wrapper.find('[data-testid="study-card"]').element
-    cardEl.dispatchEvent(new Event('transitionend'))
-    await flushPromises()
-
-    expect(landedGrades()).toHaveLength(1)
-
-    const sfxCallsBefore = mockEmitSfx.mock.calls.length
-    rate(Rating.Good)
-    await flushPromises()
-
-    expect(landedGrades()).toHaveLength(1)
-    expect(mockEmitSfx.mock.calls.length).toBe(sfxCallsBefore)
+    expect(el.style.transition).toBe('transform 0.25s ease-out')
+    expect(el.style.transform).toBe('translateX(900px) rotate(45deg)')
+    expect(mockDispatch).not.toHaveBeenCalled()
+    expect(wrapper.emitted('drag-progress')).toBeFalsy()
+    expect(wrapper.emitted('side-changed')).toBeFalsy()
   })
 
   // ── swipe() via keyboard shortcuts (arrowright/arrowleft) ─────────────────

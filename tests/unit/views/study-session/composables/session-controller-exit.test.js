@@ -100,8 +100,8 @@ function seedSession(cards) {
   return bootSession(cards)
 }
 
-function landFling(context, card_id, grade) {
-  context.dispatch({ type: 'fling-started', card_id, grade })
+function landFling(context, grade) {
+  context.dispatch({ type: 'intent', intent: { kind: 'grade', grade } })
   context.dispatch({ type: 'fling-landed' })
 }
 
@@ -161,7 +161,7 @@ describe('exiting the session', () => {
     const { controller } = makeController()
     await seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
     intend(controller.context, 'start')
-    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
+    landFling(controller.context, Rating.Good)
     await nextTick()
 
     intend(controller.context, 'exit')
@@ -178,7 +178,7 @@ describe('exiting the session', () => {
     const { controller } = makeController()
     await seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
     intend(controller.context, 'start')
-    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
+    landFling(controller.context, Rating.Good)
     intend(controller.context, 'dismiss')
     await nextTick()
 
@@ -195,7 +195,7 @@ describe('exiting the session', () => {
     const { controller, app } = makeController()
     await seedSession([makeCard({ id: 1 }), makeCard({ id: 2 })])
     intend(controller.context, 'start')
-    landFling(controller.context, controller.context.view.active_card.value.id, Rating.Good)
+    landFling(controller.context, Rating.Good)
     intend(controller.context, 'dismiss')
     await nextTick()
 

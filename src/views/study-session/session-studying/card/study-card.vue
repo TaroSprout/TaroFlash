@@ -1,20 +1,19 @@
 <script setup lang="ts">
 import Card from '@/components/card/index.vue'
-import UiIcon from '@/components/ui-kit/icon.vue'
+import StudyCardReviewLabels from './study-card-review-labels.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { type Grade, Rating } from 'ts-fsrs'
 import { emitSfx } from '@/sfx/bus'
-import { CARD_FLING_DURATION } from '@/utils/animations/card-fling'
+import {
+  CARD_FLING_DURATION,
+  CARD_SNAP_BACK_DURATION,
+  flingCardAway,
+  snapCardBack
+} from '@/utils/animations/card-fling'
 import { useGestures } from '@/composables/ui'
 import { useShortcuts } from '@/stores/shortcuts'
-import { useI18n } from 'vue-i18n'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
-
-const DRAG_RATING_CONFIG = {
-  [Rating.Hard]: { icon: 'smiley-unhappy', label_key: 'study.flashcard.rating.hard-button' },
-  [Rating.Good]: { icon: 'smiley-happy', label_key: 'study.flashcard.rating.good-button' },
-  [Rating.Easy]: { icon: 'smiley-very-happy', label_key: 'study.flashcard.rating.easy-button' }
-} as const
+import { useCardDrag } from '@/views/study-session/composables/card-drag'
 
 type StudyCardProps = {
   card?: Card
@@ -23,10 +22,17 @@ type StudyCardProps = {
   rating_labels?: Record<Grade, string>
   show_all_ratings?: boolean
   cover_override?: DeckCover
+  departing?: boolean
 }
 
-const { card, side, rating_labels, show_all_ratings, cover_override } =
-  defineProps<StudyCardProps>()
+const {
+  card,
+  side,
+  rating_labels,
+  show_all_ratings,
+  cover_override,
+  departing = false
+} = defineProps<StudyCardProps>()
 
 const { decks: resolution, handles, dispatch } = useStudySessionContext()
 const { registerActiveCard, unregisterActiveCard } = handles
@@ -38,26 +44,18 @@ const emit = defineEmits<{
   (e: 'drag-rating', grade: Grade | null): void
 }>()
 
-const { t } = useI18n()
-
 const FLIP_THRESHOLD = 10
-const SWIPE_DISTANCE_THRESHOLD = 50
-const VERTICAL_RATING_THRESHOLD = 50
-const SNAP_BACK_SPEED = 0.15
-const FULL_REVEAL_DISTANCE = 150
 
 const card_ref = ref<InstanceType<typeof Card> | null>(null)
-const card_offset = ref<number>(0)
-const drag_rating = ref<Grade>(Rating.Good)
-const primed_grade = ref<Grade | null>(null)
+const drag = useCardDrag({
+  show_all_ratings: () => show_all_ratings,
+  onPrimed: (grade) => emit('drag-rating', grade)
+})
+const { card_offset, drag_rating } = drag
 
 const is_dragging = ref(false)
-/**
- * Guards against key/click spam re-triggering an action mid-animation. A flip
- * clears it on `flip-out-complete`; a fling leaves it set until this card
- * unmounts on advance.
- */
-const is_animating = ref(false)
+const is_flipping = ref(false)
+let fling_answered = false
 
 const { register } = useGestures()
 const shortcuts = useShortcuts('study-card')
@@ -66,21 +64,13 @@ const card_handle = { fling: rate, el: () => card_ref.value?.$el as HTMLElement 
 
 const appearance = computed(() => resolution.appearanceFor(card?.deck_id))
 
-const passVisible = computed(() => card_offset.value > SWIPE_DISTANCE_THRESHOLD)
-const failVisible = computed(() => card_offset.value < -SWIPE_DISTANCE_THRESHOLD)
-const drag_rating_config = computed(
-  () => DRAG_RATING_CONFIG[drag_rating.value as keyof typeof DRAG_RATING_CONFIG]
-)
-
 onMounted(() => {
   const el = card_ref.value?.$el as HTMLElement | null
 
   if (!el) return
 
   register(el, {
-    onStart: () => {
-      el.style.transition = 'none'
-    },
+    onStart: () => startDrag(el),
     onMove: ({ dx, dy }) => handleDrag(el, dx, dy),
     onEnd: (result) => endDrag(el, result),
     onCancel: () => snapBack(el)
@@ -96,15 +86,20 @@ onMounted(() => {
 
 onUnmounted(() => unregisterActiveCard(card_handle))
 
-/** Flings the active card for a grade; its review follows. */
 function rate(grade: Grade) {
-  if (side === 'cover' || is_animating.value) return
-
   const el = card_ref.value?.$el as HTMLElement | null
 
   if (!el) return
 
-  flingCard(el, grade === Rating.Again ? -1 : 1, grade)
+  fling_answered = true
+  flingCard(el, grade)
+}
+
+function requestGrade(el: HTMLElement, grade: Grade) {
+  fling_answered = false
+  dispatch({ type: 'intent', intent: { kind: 'grade', grade } })
+
+  if (!fling_answered) snapBack(el)
 }
 
 /**
@@ -112,81 +107,47 @@ function rate(grade: Grade) {
  * so spamming space mid-flip can't replay the flip sfx.
  */
 function triggerCardFlip() {
-  if (is_animating.value) return
+  if (departing || is_flipping.value) return
 
-  is_animating.value = true
+  is_flipping.value = true
   if (side === 'cover') emit('started')
   else emit('side-changed')
 }
 
-function flingCard(
-  el: HTMLElement,
-  direction: number,
-  grade: Grade = direction > 0 ? Rating.Good : Rating.Again
-) {
-  if (side === 'cover') return
+function flingCard(el: HTMLElement, grade: Grade) {
+  const direction = grade === Rating.Again ? -1 : 1
 
-  if (primed_grade.value !== null) {
-    primed_grade.value = null
-    emit('drag-rating', null)
-  }
+  drag.release()
 
-  is_animating.value = true
-  reportFling(grade)
+  const distance = window.innerWidth + el.getBoundingClientRect().width
 
-  const targetX = direction * (window.innerWidth + el.getBoundingClientRect().width)
-
-  el.style.transition = `transform ${CARD_FLING_DURATION}s ease-out`
-  el.style.transform = `translateX(${targetX}px) rotate(${direction * 45}deg)`
+  flingCardAway(el, direction, distance, onLanded)
   emit('drag-progress', 1, CARD_FLING_DURATION)
 
   emitSfx(grade === Rating.Again ? 'card.grade-again' : 'card.grade-good')
-
-  // Leave is_animating true — this instance stays mounted through the parent's next-card intro flip, and the flag guards it from a spam re-fling.
-  const onTransitionEnd = () => {
-    el.removeEventListener('transitionend', onTransitionEnd)
-    card_offset.value = 0
-    dispatch({ type: 'fling-landed' })
-  }
-
-  el.addEventListener('transitionend', onTransitionEnd)
 }
 
-function reportFling(grade: Grade) {
-  if (card) dispatch({ type: 'fling-started', card_id: card.id, grade })
+function onLanded() {
+  drag.land()
+  dispatch({ type: 'fling-landed' })
+}
+
+function startDrag(el: HTMLElement) {
+  if (departing) return
+
+  el.style.transition = 'none'
 }
 
 /** Tracks the card position and tilt while the user is dragging. */
 function handleDrag(el: HTMLElement, dx: number, dy: number) {
-  if (side === 'cover') return
-
-  if (toSwipeZone(card_offset.value) !== toSwipeZone(dx)) emitSfx('gesture.zone-cross')
+  if (departing || side === 'cover') return
 
   is_dragging.value = Math.abs(dx) > FLIP_THRESHOLD
-  card_offset.value = dx
   el.style.transform = `translateX(${dx}px) rotate(${dx / 10}deg)`
-  emit('drag-progress', Math.min(Math.abs(dx) / FULL_REVEAL_DISTANCE, 1), 0)
 
-  updateDragRating(dx, dy)
-}
+  const progress = drag.track(dx, dy)
 
-/** Derives the vertical-drag rating and emits it only when the swipe zone or the rating actually changes. */
-function updateDragRating(dx: number, dy: number) {
-  if (show_all_ratings && dx > SWIPE_DISTANCE_THRESHOLD) {
-    const new_rating = toDragRating(dy)
-    if (new_rating !== drag_rating.value) {
-      emitSfx('gesture.zone-cross')
-      drag_rating.value = new_rating
-    }
-  } else {
-    drag_rating.value = Rating.Good
-  }
-
-  const new_primed = toPrimedGrade(dx)
-  if (new_primed !== primed_grade.value) {
-    primed_grade.value = new_primed
-    emit('drag-rating', new_primed)
-  }
+  emit('drag-progress', progress, 0)
 }
 
 /**
@@ -198,7 +159,7 @@ function updateDragRating(dx: number, dy: number) {
  * mobile "tap twice to flip" bug).
  */
 function endDrag(el: HTMLElement, { dx, dy }: { dx: number; dy: number }) {
-  if (is_animating.value) return
+  if (departing || is_flipping.value) return
 
   if (isTap(dx, dy)) {
     // Skip the flip only for a real surviving selection — a plain tap already collapsed it on mousedown.
@@ -212,9 +173,11 @@ function endDrag(el: HTMLElement, { dx, dy }: { dx: number; dy: number }) {
 
   if (side === 'cover') return
 
-  if (Math.abs(dx) > SWIPE_DISTANCE_THRESHOLD)
-    flingCard(el, Math.sign(dx), Math.sign(dx) > 0 ? drag_rating.value : undefined)
-  else snapBack(el)
+  const grade = drag.releasedGrade(dx)
+
+  if (grade === null) return snapBack(el)
+
+  requestGrade(el, grade)
 }
 
 /** A gesture that barely moved in either axis — a tap, not a drag. */
@@ -234,54 +197,22 @@ function onCardMouseDown(e: MouseEvent) {
 
 /** Flings the card in a direction (keyboard shortcut entry point). */
 function swipe(el: HTMLElement, direction: number) {
-  if (side === 'cover' || is_animating.value) return
+  if (departing || side === 'cover' || is_flipping.value) return
 
-  flingCard(el, direction)
+  requestGrade(el, direction > 0 ? Rating.Good : Rating.Again)
 }
 
 /** Animates the card back to its resting position and clears drag state. */
 function snapBack(el: HTMLElement) {
-  el.style.transition = `transform ${SNAP_BACK_SPEED}s ease-out`
-  el.style.transform = ''
-  card_offset.value = 0
-  drag_rating.value = Rating.Good
-  if (primed_grade.value !== null) {
-    primed_grade.value = null
-    emit('drag-rating', null)
-  }
-  emit('drag-progress', 0, SNAP_BACK_SPEED)
+  if (departing) return
 
-  el.addEventListener(
-    'transitionend',
-    () => {
-      is_dragging.value = false
-    },
-    { once: true }
-  )
+  snapCardBack(el, onRested)
+  drag.settle()
+  emit('drag-progress', 0, CARD_SNAP_BACK_DURATION)
 }
 
-/** Maps vertical drag offset to a rating when past the right threshold. */
-function toDragRating(dy: number): Grade {
-  if (dy < -VERTICAL_RATING_THRESHOLD) return Rating.Easy
-  if (dy > VERTICAL_RATING_THRESHOLD) return Rating.Hard
-
-  return Rating.Good
-}
-
-/** The grade a horizontal drag primes: the drag rating past the pass line, Again past the fail line, none in between. */
-function toPrimedGrade(dx: number) {
-  if (dx > SWIPE_DISTANCE_THRESHOLD) return drag_rating.value
-  if (dx < -SWIPE_DISTANCE_THRESHOLD) return Rating.Again
-
-  return null
-}
-
-/** Maps a drag offset to a swipe zone: 1 (pass), -1 (fail), 0 (neutral). */
-function toSwipeZone(offset: number) {
-  if (offset > SWIPE_DISTANCE_THRESHOLD) return 1
-  if (offset < -SWIPE_DISTANCE_THRESHOLD) return -1
-
-  return 0
+function onRested() {
+  is_dragging.value = false
 }
 </script>
 
@@ -296,75 +227,15 @@ function toSwipeZone(offset: number) {
       :side="side"
       :cover_config="cover_override ?? appearance.cover_config"
       :card_attributes="appearance.card_attributes"
-      @flip-out-complete="is_animating = false"
+      @flip-out-complete="is_flipping = false"
     >
-      <div class="absolute inset-0 overflow-hidden rounded-(--face-radius)">
-        <div
-          data-testid="review-label--fail"
-          data-palette="danger"
-          class="review-label review-label--fail"
-          :class="{ 'review-label--visible': failVisible }"
-        >
-          <ui-icon src="dislike" class="size-14" />
-          {{ $t('study.flashcard.rating.fail-feedback') }}
-          <p v-if="rating_labels" class="text-sm">{{ rating_labels[Rating.Again] }}</p>
-        </div>
-        <div
-          data-testid="review-label--pass"
-          class="review-label review-label--pass"
-          :class="{ 'review-label--visible': passVisible }"
-        >
-          <template v-if="show_all_ratings">
-            <ui-icon :src="drag_rating_config.icon" class="size-14" />
-            {{ t(drag_rating_config.label_key) }}
-            <p v-if="rating_labels" class="text-sm">{{ rating_labels[drag_rating] }}</p>
-          </template>
-          <template v-else>
-            <ui-icon src="like" class="size-14" />
-            {{ $t('study.flashcard.rating.pass-feedback') }}
-            <p v-if="rating_labels" class="text-sm">{{ rating_labels[Rating.Good] }}</p>
-          </template>
-        </div>
-      </div>
+      <study-card-review-labels
+        class="z-10"
+        :offset="card_offset"
+        :drag_rating="drag_rating"
+        :rating_labels="rating_labels"
+        :show_all_ratings="show_all_ratings"
+      />
     </card>
   </div>
 </template>
-
-<style>
-.review-label {
-  --duration: 0.05s;
-
-  position: absolute;
-  inset: -100px;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-
-  font-size: var(--text-3xl);
-  line-height: var(--text-3xl--line-height);
-
-  background: var(--color-card);
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-
-  user-select: none;
-  z-index: 10;
-  transform: scale(50%);
-  transition:
-    transform var(--duration) linear,
-    opacity var(--duration) linear;
-}
-
-.review-label--fail,
-.review-label--pass {
-  color: var(--color-accent);
-}
-
-.review-label--visible {
-  transform: scale(100%);
-  opacity: 1;
-}
-</style>
