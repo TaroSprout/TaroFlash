@@ -1,22 +1,22 @@
-import { categoryCardsOf, isAllSelected, pruneSelection } from './session-category'
+import { flipSfx } from './card-flip'
+import {
+  categoryCardsOf,
+  isAllSelected,
+  pruneSelection,
+  type CategoryMode,
+  type CategoryView
+} from './session-category'
+import { NO_EFFECTS, type SfxEffect, type Step } from './presenter-effects'
 import { activeCardOf, lifecycleOf, type SessionState } from './session-progress'
-import type { FaceSide } from './session-record'
+import type { FaceSide } from './session-record-types'
 import type { SummaryCategory } from './session-summary/aggregate'
-import type { StudySession } from './study-session'
+import type { StudySession } from './session-types'
 
 export type StudyOverlay =
   | { kind: 'settings'; resume_edit?: number }
   | { kind: 'edit'; card_id: number }
 
-export type CategoryMode =
-  | { kind: 'browsing' }
-  | { kind: 'selecting'; selected: readonly number[] }
-  | { kind: 'editing'; card_id: number; side: FaceSide }
-
-export type SummaryView =
-  | { kind: 'payout' }
-  | { kind: 'stats' }
-  | { kind: 'category'; category: SummaryCategory; mode: CategoryMode }
+export type SummaryView = { kind: 'payout' } | { kind: 'stats' } | CategoryView
 
 export type SessionPosition =
   | { phase: 'study'; stage: 'loading' | 'cover'; overlay: { kind: 'settings' } | null }
@@ -28,8 +28,6 @@ export type NavStep =
   | { view: SummaryView }
   | { leave: true }
   | { exit: true }
-
-export type CategoryView = Extract<SummaryView, { kind: 'category' }>
 
 export type ViewStep = Extract<NavStep, { view: SummaryView }>
 
@@ -44,17 +42,13 @@ const SETTINGS = { kind: 'settings' } as const
 
 export const START_POSITION: SessionPosition = { phase: 'study', stage: 'loading', overlay: null }
 
-export function positionOn(
-  position: SessionPosition,
-  before: StudySession,
-  after: StudySession
-): SessionPosition {
-  const state = lifecycleOf(after)
+export function positionOn(position: SessionPosition, session: StudySession): SessionPosition {
+  const state = lifecycleOf(session)
 
-  if (state === 'summary') return summaryOn(position, before, after)
+  if (state === 'summary') return summaryOn(position, session)
 
   const overlay = position.phase === 'study' ? position.overlay : null
-  const active_card_id = activeCardOf(after)?.id
+  const active_card_id = activeCardOf(session)?.id
   const live = liveStudyOverlay(overlay, active_card_id)
 
   return studyPosition(state, live)
@@ -82,20 +76,14 @@ function studyPosition(
   return { phase: 'study', stage: state, overlay: overlay?.kind === 'settings' ? SETTINGS : null }
 }
 
-function summaryOn(
-  position: SessionPosition,
-  before: StudySession,
-  after: StudySession
-): SessionPosition {
-  const entering = lifecycleOf(before) !== 'summary'
-
-  if (entering || position.phase !== 'summary') return { phase: 'summary', view: PAYOUT_VIEW }
+function summaryOn(position: SessionPosition, session: StudySession): SessionPosition {
+  if (position.phase !== 'summary') return { phase: 'summary', view: PAYOUT_VIEW }
 
   const category = categoryViewOf(position)
 
   if (!category) return position
 
-  const cards = categoryCardsOf(after, category.category)
+  const cards = categoryCardsOf(session, category.category)
 
   if (cards.length === 0) return { phase: 'summary', view: STATS_VIEW }
 
@@ -247,6 +235,17 @@ export function flipEditorFrom(position: SessionPosition): ViewStep | null {
   const side: FaceSide = category.mode.side === 'front' ? 'back' : 'front'
 
   return withMode(category, { ...category.mode, side })
+}
+
+export function editorFlipStep(position: SessionPosition): Step<SessionPosition, SfxEffect> {
+  const category = categoryViewOf(position)
+  const step = flipEditorFrom(position)
+
+  if (category?.mode.kind !== 'editing' || !step) return { state: position, effects: NO_EFFECTS }
+
+  const sfx = flipSfx(category.mode.side === 'front')
+
+  return { state: positionAfter(position, step), effects: [sfx] }
 }
 
 function withMode(category: CategoryView, mode: CategoryMode): ViewStep {

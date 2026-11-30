@@ -5,18 +5,17 @@ import { createStudySession } from '@/views/study-session/session-engine'
 import { createSessionPresenter } from '@/views/study-session/presenter-shell'
 import { mountComposable } from '@tests/helpers/mount-composable'
 
-export function mountSession({ deck_ids, presented, award, rewarding, adapt }) {
+export function mountSession({ deck_ids, presented, rewards, adapt }) {
   let dispatch
 
   const app = mountComposable(() => {
-    const real = useSessionPorts({ deck_ids, ordering: () => 'sequential', award, exit: vi.fn() })
+    const real = useSessionPorts({ deck_ids, ordering: () => 'sequential', rewards, exit: vi.fn() })
     const ports = adapt(real)
     const engine = createStudySession({ deck_ids }, ports)
     const presenter = createSessionPresenter(engine, {
       session: engine.dispatch,
       fling: vi.fn(),
       sfx: vi.fn(),
-      rewarding,
       clock: ports.clock
     })
     presented.value = presenter.getState()

@@ -15,7 +15,10 @@ vi.mock('@/stores/rewards', () => ({ useRewardStore: () => rewardStore }))
 vi.mock('@/api/capabilities', () => ({ useCapabilities: () => ({ isLive: isLiveMock }) }))
 
 import { closeCall, hotStreak, passClip } from '@shared/rewards'
-import { useStudyRewards } from '@/views/study-session/composables/use-study-rewards'
+import {
+  useSessionEarnings,
+  useStudyRewardsPort
+} from '@/views/study-session/composables/use-study-rewards'
 import { heldAwardsOf } from '@/views/study-session/session-rewards'
 
 const S1_STREAK_TARGET = 10
@@ -50,20 +53,31 @@ const ZERO = {
   settled: true
 }
 
-describe('useStudyRewards', () => {
-  let award
-  let record
+let award
+let record
+
+beforeEach(() => {
+  award = vi.fn()
+  rewardStore.award = award
+  rewardStore.balance = 10
+  rewardStore.settled = true
+  isLiveMock.mockReset().mockReturnValue(true)
+  record = shallowRef(makeRecord())
+})
+
+describe('useStudyRewardsPort', () => {
   let rewards
 
   beforeEach(() => {
-    award = vi.fn()
-    rewardStore.award = award
-    rewardStore.balance = 10
-    rewardStore.settled = true
-    isLiveMock.mockReset().mockReturnValue(true)
-    record = shallowRef(makeRecord())
-    rewards = useStudyRewards({
-      held_awards: () => (record.value ? heldAwardsOf(record.value) : null)
+    rewards = useStudyRewardsPort()
+  })
+
+  describe('enabled', () => {
+    test.each([true, false])('reports the session_rewards capability when it is %s', (live) => {
+      isLiveMock.mockReturnValue(live)
+
+      expect(rewards.enabled()).toBe(live)
+      expect(isLiveMock).toHaveBeenCalledWith('session_rewards', false)
     })
   })
 
@@ -107,27 +121,31 @@ describe('useStudyRewards', () => {
       expect(award).toHaveBeenCalledWith(passClip, 'session:s2:passes:7', 1, { recover: false })
     })
 
-    test.each([
-      [{ kind: 'award-pass-clip', count: 5, recover: false, session_id: 's1' }],
-      [{ kind: 'award-close-call', ordinal: 1, recover: false, session_id: 's1' }],
-      [{ kind: 'award-hot-streak', recover: true, session_id: 's1' }]
-    ])('pays nothing for %o while session_rewards is not live', (effect) => {
-      isLiveMock.mockReturnValue(false)
-
-      rewards.award(effect)
-
-      expect(award).not.toHaveBeenCalled()
-    })
-
-    test('checks the session_rewards capability with a false default', () => {
+    test('pays without checking the capability itself', () => {
       rewards.award({ kind: 'award-pass-clip', count: 5, recover: false, session_id: 's1' })
 
-      expect(isLiveMock).toHaveBeenCalledWith('session_rewards', false)
+      expect(isLiveMock).not.toHaveBeenCalled()
+      expect(award).toHaveBeenCalledOnce()
     })
 
     test('exposes no finish step', () => {
       expect(rewards).not.toHaveProperty('finish')
     })
+  })
+})
+
+describe('useSessionEarnings', () => {
+  let enabled
+  let rewards
+
+  beforeEach(() => {
+    enabled = shallowRef(true)
+    rewards = {
+      earnings: useSessionEarnings(
+        () => (record.value ? heldAwardsOf(record.value) : null),
+        () => enabled.value
+      )
+    }
   })
 
   describe('earnings', () => {
@@ -173,13 +191,14 @@ describe('useStudyRewards', () => {
       })
     })
 
-    test('counts while session_rewards is not live, though nothing is paid', () => {
-      isLiveMock.mockReturnValue(false)
+    test('is null while rewards are off, and counts the session once they are on', () => {
+      enabled.value = false
       record.value = makeRecord({ entries: passes(5) })
 
-      rewards.award({ kind: 'award-pass-clip', count: 5, recover: false, session_id: 's1' })
+      expect(rewards.earnings.value).toBeNull()
 
-      expect(award).not.toHaveBeenCalled()
+      enabled.value = true
+
       expect(rewards.earnings.value).toMatchObject({ awards: { 'study.pass_clip': 1 } })
     })
 

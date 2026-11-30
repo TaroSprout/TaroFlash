@@ -5,10 +5,10 @@ import {
   type PresentInput,
   type PresentState
 } from './session-presenter'
-import { isAwardEffect } from './session-rewards'
+import type { SessionFact } from './session-facts'
 import type { Grade } from 'ts-fsrs'
 import type { SessionCommand, StudySessionEngine } from './session-engine'
-import type { StudyEffect, StudySession } from './study-session'
+import type { StudySession } from './session-types'
 import type { SessionPorts } from './session-ports'
 import { answerOf, type PromptEffect, type SessionPrompts } from './session-prompts'
 import type { SfxRole } from '@/sfx/roles'
@@ -18,7 +18,6 @@ export type PresenterPorts = {
   fling: (grade: Grade) => void
   sfx: (id: SfxRole) => void
   prompts: SessionPrompts
-  rewarding: () => boolean
   clock: Pick<SessionPorts['clock'], 'now'>
 }
 
@@ -28,10 +27,11 @@ export type SessionPresenter = {
   getState: () => PresentState
   subscribe: (listener: PresenterListener) => () => void
   dispatch: (input: PresentInput) => void
+  rewarding: () => boolean
   dispose: () => void
 }
 
-type SessionSource = Pick<StudySessionEngine, 'getState' | 'subscribe'>
+type SessionSource = Pick<StudySessionEngine, 'getState' | 'subscribe' | 'rewarding'>
 
 export function createSessionPresenter(
   engine: SessionSource,
@@ -57,12 +57,10 @@ export function createSessionPresenter(
     }
   }
 
-  function onSessionChanged(session: StudySession, effects: readonly StudyEffect[]) {
-    const awards = effects.filter(isAwardEffect)
-    const rewarding = ports.rewarding()
+  function onSessionChanged(session: StudySession, facts: readonly SessionFact[]) {
     const at = ports.clock.now()
 
-    dispatch({ type: 'session-changed', session, awards, rewarding, at })
+    dispatch({ type: 'session-changed', session, facts, at })
   }
 
   function dispatch(input: PresentInput) {
@@ -101,5 +99,5 @@ export function createSessionPresenter(
     listeners.clear()
   }
 
-  return { getState, subscribe, dispatch, dispose }
+  return { getState, subscribe, dispatch, rewarding: engine.rewarding, dispose }
 }

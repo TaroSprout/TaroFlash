@@ -1,6 +1,6 @@
 import type { CardReviewResult } from '@type/study-session'
-import type { ReviewEntry, SaveStatus, SessionRecord } from './session-record'
-import type { StudySession } from './study-session'
+import type { ReviewEntry, SaveStatus, SessionRecord } from './session-record-types'
+import type { StudySession } from './session-types'
 
 export type StudyCard = Card & { state: ReviewState }
 

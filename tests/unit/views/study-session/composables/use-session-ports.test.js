@@ -58,12 +58,12 @@ vi.mock('@/api/reviews', () => ({
 const VARS = { card_id: 1, deck_id: 1, card: {}, log: {}, session_id: 's' }
 
 function makePorts() {
-  const award = vi.fn()
+  const rewards = { enabled: vi.fn(() => true), award: vi.fn() }
   const exit = vi.fn()
   const ordering = vi.fn(() => 'even_spread')
-  const ports = useSessionPorts({ deck_ids: [1, 2], ordering, award, exit })
+  const ports = useSessionPorts({ deck_ids: [1, 2], ordering, rewards, exit })
 
-  return { ports, award, exit, ordering }
+  return { ports, rewards, exit, ordering }
 }
 
 beforeEach(() => {
@@ -295,13 +295,10 @@ describe('prefs', () => {
 })
 
 describe('rewards and host', () => {
-  test('award hands the effect to the given award sink', () => {
-    const effect = { kind: 'award-hot-streak', recover: false }
-    const { ports, award } = makePorts()
+  test('rewards is the given rewards port', () => {
+    const { ports, rewards } = makePorts()
 
-    ports.rewards.award(effect)
-
-    expect(award).toHaveBeenCalledExactlyOnceWith(effect)
+    expect(ports.rewards).toBe(rewards)
   })
 
   test('exit leaves through the given exit', () => {

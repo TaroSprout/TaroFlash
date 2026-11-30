@@ -16,8 +16,6 @@ import { fillScore, morphScore, placeScore } from '@/utils/animations/payout-sco
 import SessionPayout from '@/components/rewards/session-payout/index.vue'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 
-const { mockIsLive } = vi.hoisted(() => ({ mockIsLive: vi.fn(() => true) }))
-
 vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
   ...(await importOriginal()),
   dealAward: vi.fn(),
@@ -35,10 +33,6 @@ vi.mock('@/utils/animations/payout-score', async (importOriginal) => ({
   placeScore: vi.fn(),
   placeHero: vi.fn(),
   releaseScore: vi.fn()
-}))
-
-vi.mock('@/api/capabilities', () => ({
-  useCapabilities: () => ({ isLive: mockIsLive })
 }))
 
 function makeResult(overrides = {}) {
@@ -119,7 +113,6 @@ describe('SessionPayout (index.vue)', () => {
       .mockReset()
       .mockImplementation(() => spyAnimation)
     vi.mocked(placeScore).mockReset()
-    mockIsLive.mockReset().mockReturnValue(true)
     vi.mocked(emitSfx).mockClear()
     vi.mocked(dealAward)
       .mockReset()
@@ -235,15 +228,6 @@ describe('SessionPayout (index.vue)', () => {
 
     expect(wrapper.find('[data-testid="session-payout__awards"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="session-payout__cash-out"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="session-payout__close"]').exists()).toBe(true)
-  })
-
-  test('shows no awards and a close button when the session_rewards capability is off', () => {
-    mockIsLive.mockReturnValue(false)
-    const wrapper = mountPayout({ earnings: EARNINGS })
-
-    expect(wrapper.find('[data-testid="session-payout__awards"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="session-payout__balance"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="session-payout__close"]').exists()).toBe(true)
   })
 

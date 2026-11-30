@@ -21,9 +21,9 @@ function fakeEngine(initial = live('studying')) {
 
       return () => listeners.delete(listener)
     },
-    emit(next, effects = []) {
+    emit(next, facts = []) {
       state = next
-      for (const listener of listeners) listener(next, effects)
+      for (const listener of listeners) listener(next, facts)
     },
     listenerCount: () => listeners.size
   }
@@ -36,7 +36,6 @@ function portsWith(overrides = {}) {
     session: vi.fn(),
     fling: vi.fn(),
     sfx: vi.fn(),
-    rewarding: () => true,
     clock: { now: () => NOW },
     prompts: {
       confirmDelete: vi.fn().mockResolvedValue(false),
@@ -145,23 +144,14 @@ describe('createSessionPresenter', () => {
     expect(phases).toEqual(['summary'])
   })
 
-  test('hands the transition awards to present, filtered from its other effects', () => {
+  test('hands the transition facts to present, which announces their awards', () => {
     const engine = fakeEngine()
     const presenter = createSessionPresenter(engine, portsWith())
     const award = { kind: 'award-hot-streak', recover: false }
 
-    engine.emit(live('studying'), [{ kind: 'persist', snapshot: {} }, award])
+    engine.emit(live('studying'), [{ kind: 'card-served', card_id: 1 }, award])
 
     expect(presenter.getState().announcements.queue).toMatchObject([{ key: 'hot-streak' }])
-  })
-
-  test('drops the awards while the rewarding port says rewards are off', () => {
-    const engine = fakeEngine()
-    const presenter = createSessionPresenter(engine, portsWith({ rewarding: () => false }))
-
-    engine.emit(live('studying'), [{ kind: 'award-hot-streak', recover: false }])
-
-    expect(presenter.getState().announcements.queue).toEqual([])
   })
 
   test('runs fling and sfx effects through their ports', () => {
@@ -180,7 +170,7 @@ describe('createSessionPresenter', () => {
     const ports = portsWith({
       session: (command) => {
         order.push(['command', command.type, presenter.getState().handoff.phase])
-        engine.emit(twoCards([1]), [])
+        engine.emit(twoCards([1]), [{ kind: 'card-served', card_id: 2 }])
         order.push(['returned', presenter.getState().handoff.phase])
       },
       sfx: (id) => order.push(['sfx', id, presenter.getState().handoff.phase])
@@ -193,8 +183,8 @@ describe('createSessionPresenter', () => {
 
     expect(order).toEqual([
       ['heard', 'flinging'],
-      ['heard', 'handing-off'],
-      ['command', 'grade', 'handing-off'],
+      ['heard', 'awaiting-grade'],
+      ['command', 'grade', 'awaiting-grade'],
       ['heard', 'flipping-in'],
       ['sfx', 'nav.page-forward', 'flipping-in'],
       ['returned', 'flipping-in']
