@@ -23,10 +23,4 @@ lastUpdated: 2026-11-30T00:00:00Z
 
 Survey `<feature>` across its full bounds. Name the single highest-value refactor from an architectural perspective. Size is irrelevant. Present it and stop for sign-off.
 
-## Step 2 — Plan
-
-Dispatch one subagent to plan the build of the signed-off refactor. Relay a summary of its plan. Stop for sign-off.
-
-## Step 3 — Build
-
-Cut a new branch off `--base`, in a new worktree unless `--here`. Orchestrate the build across subagents, then validate the finished build.
+After sign-off, read `step-2.md` in this skill's directory and follow it. Never read it before sign-off.
