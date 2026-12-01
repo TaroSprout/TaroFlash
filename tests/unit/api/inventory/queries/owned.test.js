@@ -7,9 +7,9 @@ const { useQuerySpy, fetchOwnedItemsMock } = vi.hoisted(() => ({
 
 vi.mock('@pinia/colada', () => ({ useQuery: useQuerySpy }))
 
-vi.mock('@/api/shop/db', () => ({ fetchOwnedItems: fetchOwnedItemsMock }))
+vi.mock('@/api/inventory/db', () => ({ fetchOwnedItems: fetchOwnedItemsMock }))
 
-import { ownedItemsKey, useOwnedItemsQuery } from '@/api/shop/queries/owned'
+import { ownedItemsKey, useOwnedItemsQuery } from '@/api/inventory/queries/owned'
 
 beforeEach(() => {
   useQuerySpy.mockClear()

@@ -21,8 +21,12 @@ vi.mock('@/api/rewards/db', () => ({
 
 vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
 
-vi.mock('@/api/shop/db', () => ({
+vi.mock('@/api/inventory/db', () => ({
   fetchOwnedItems: fetchOwnedItemsMock,
+  parseOwned: vi.fn()
+}))
+
+vi.mock('@/api/shop/db', () => ({
   buyItems: buyItemsMock
 }))
 

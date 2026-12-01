@@ -1,7 +1,7 @@
 import { useMutation, useQueryCache } from '@pinia/colada'
+import { ownedItemsKey } from '@/api/inventory'
 import { paperclipBalanceKey } from '@/api/rewards'
 import { buyItems, type PurchaseResult, type ShopPurchase } from '../db'
-import { ownedItemsKey } from '../queries/owned'
 
 export type BuyItemsVars = {
   member_id: string
