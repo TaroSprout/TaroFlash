@@ -16,7 +16,7 @@ const { shown, spent } = useBalanceSpend({
 
 <template>
   <div data-testid="shop-balance" class="relative">
-    <ui-paperclips ref="pill" data-testid="shop-balance__pill" pill ink-amount :amount="shown" />
+    <ui-paperclips ref="pill" data-testid="shop-balance__pill" pill :amount="shown" />
     <span
       ref="floater"
       data-testid="shop-balance__floater"

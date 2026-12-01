@@ -53,11 +53,6 @@ const owned_count = useOwnedCount({ item_key: () => item.key, target: () => owne
     <span data-testid="shop-item-row__name" class="min-w-0 flex-1 truncate text-xl">
       {{ t(`shop.item.${item.key}.name`) }}
     </span>
-    <ui-paperclips
-      data-testid="shop-item-row__price"
-      ink-amount
-      class="text-xl"
-      :amount="item.cost"
-    />
+    <ui-paperclips data-testid="shop-item-row__price" class="text-xl" :amount="item.cost" />
   </ui-tappable>
 </template>

@@ -26,7 +26,7 @@ const shop = useShopStore()
   >
     {{ t('shop.detail.buy-button') }}
     <template #badge>
-      <ui-paperclips class="text-current!" :amount="item.cost" />
+      <ui-paperclips :amount="item.cost" />
     </template>
   </ui-button>
 </template>

@@ -62,7 +62,7 @@ function reveal(entrance_sfx: SfxRole) {
       data-testid="session-payout__balance"
       class="flex items-center gap-2 text-lg text-ink"
     >
-      <ui-paperclips ink-amount scale-icon :amount="balance_before" />
+      <ui-paperclips :amount="balance_before" />
       <span aria-hidden="true">→</span>
       <span data-testid="session-payout__balance-after">{{ balance_after }}</span>
     </div>
@@ -81,7 +81,7 @@ function reveal(entrance_sfx: SfxRole) {
           data-testid="session-payout__cash-out-chip"
           class="bg-(--color-on-accent) text-(--color-accent) px-1 py-0.5 rounded-1.5"
         >
-          <ui-paperclips class="text-current!" :amount="total_earned" />
+          <ui-paperclips :amount="total_earned" />
         </span>
       </span>
     </ui-button>

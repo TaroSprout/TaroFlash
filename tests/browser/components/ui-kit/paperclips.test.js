@@ -7,11 +7,11 @@ import UiPaperclips from '@/components/ui-kit/paperclips.vue'
 
 let wrapper
 
-function mountPaperclips(props = {}) {
+function mountPaperclips(props = {}, attrs = {}) {
   wrapper = mount(UiPaperclips, {
     props: { amount: 12, ...props },
     attachTo: document.body,
-    attrs: { style: 'font-size: 40px' }
+    attrs: { style: 'font-size: 40px', ...attrs }
   })
 
   return wrapper
@@ -23,56 +23,63 @@ afterEach(() => {
 })
 
 describe('ui-kit/paperclips', () => {
-  test('by default the amount inherits the accent colour of the root', () => {
-    mountPaperclips()
+  function colourOfClass(class_name) {
+    const probe = document.createElement('div')
+    probe.className = class_name
+    document.body.appendChild(probe)
+    const colour = getComputedStyle(probe).color
+    probe.remove()
 
-    expect(computedStyleOf(wrapper, 'ui-kit-paperclips__amount').color).toBe(
-      computedStyleOf(wrapper, 'ui-kit-paperclips').color
-    )
-  })
+    return colour
+  }
 
-  test('ink-amount leaves the amount on the colour of its parent', () => {
-    const parent = document.createElement('div')
-    parent.className = 'text-ink'
-    document.body.appendChild(parent)
-    wrapper = mount(UiPaperclips, { props: { amount: 12, inkAmount: true }, attachTo: parent })
+  function mountInside(host, props = {}, attrs = {}) {
+    wrapper = mount(UiPaperclips, { props: { amount: 12, ...props }, attrs, attachTo: host })
 
-    const ink = getComputedStyle(parent).color
+    return wrapper
+  }
+
+  test('by default the icon and amount inherit the colour around them', () => {
+    const host = document.createElement('div')
+    host.style.color = 'rgb(1, 2, 3)'
+    document.body.appendChild(host)
+    mountInside(host)
+
     const amount = computedStyleOf(wrapper, 'ui-kit-paperclips__amount').color
-    const accent = computedStyleOf(wrapper, 'ui-kit-paperclips__icon').color
+    const icon = computedStyleOf(wrapper, 'ui-kit-paperclips__icon').color
     wrapper.unmount()
     wrapper = undefined
-    parent.remove()
+    host.remove()
 
-    expect(amount).toBe(ink)
-    expect(accent).not.toBe(ink)
+    expect(amount).toBe('rgb(1, 2, 3)')
+    expect(icon).toBe('rgb(1, 2, 3)')
   })
 
-  test('ink-amount keeps the icon on the brand palette and drops it from the root', () => {
-    mountPaperclips({ inkAmount: true })
+  test('a palette paints the icon and amount the same accent text colour', () => {
+    mountPaperclips({}, { 'data-palette': 'brand' })
+    const host = document.createElement('div')
+    host.setAttribute('data-palette', 'brand')
+    host.className = 'text-(--color-accent-text)'
+    document.body.appendChild(host)
+    const accent_text = getComputedStyle(host).color
+    host.remove()
 
-    expect(
-      wrapper.find('[data-testid="ui-kit-paperclips"]').attributes('data-palette')
-    ).toBeUndefined()
-    expect(wrapper.find('[data-testid="ui-kit-paperclips__icon"]').attributes('data-palette')).toBe(
-      'brand'
-    )
+    expect(computedStyleOf(wrapper, 'ui-kit-paperclips__amount').color).toBe(accent_text)
+    expect(computedStyleOf(wrapper, 'ui-kit-paperclips__icon').color).toBe(accent_text)
   })
 
-  test('by default the icon is a fixed 16px square', () => {
+  test('tilts the icon counter-clockwise', () => {
+    mountPaperclips()
+
+    expect(computedStyleOf(wrapper, 'ui-kit-paperclips__icon').rotate).toBe('-12deg')
+  })
+
+  test('sizes the icon a little under the surrounding font size', () => {
     mountPaperclips()
 
     const style = computedStyleOf(wrapper, 'ui-kit-paperclips__icon')
-    expect(style.width).toBe('16px')
-    expect(style.height).toBe('16px')
-  })
-
-  test('scale-icon sizes the icon to the surrounding font size', () => {
-    mountPaperclips({ scaleIcon: true })
-
-    const style = computedStyleOf(wrapper, 'ui-kit-paperclips__icon')
-    expect(style.width).toBe('40px')
-    expect(style.height).toBe('40px')
+    expect(style.width).toBe('35px')
+    expect(style.height).toBe('35px')
   })
 
   test('sitting inline in a block adds no line space beyond its own height', () => {
@@ -121,22 +128,15 @@ describe('ui-kit/paperclips', () => {
     )
   })
 
-  test('an ink-amount pill sets its amount on the ink role, not the inherited colour', () => {
+  test('a pill sets its icon and amount on the ink role, not the inherited colour', () => {
     const host = document.createElement('div')
     host.style.color = 'rgb(1, 2, 3)'
     document.body.appendChild(host)
-    wrapper = mount(UiPaperclips, {
-      props: { amount: 12, pill: true, inkAmount: true },
-      attachTo: host
-    })
-    const probe = document.createElement('div')
-    probe.className = 'text-ink'
-    document.body.appendChild(probe)
-
-    const ink = getComputedStyle(probe).color
-    probe.remove()
+    mountInside(host, { pill: true })
+    const ink = colourOfClass('text-ink')
 
     expect(computedStyleOf(wrapper, 'ui-kit-paperclips__amount').color).toBe(ink)
+    expect(computedStyleOf(wrapper, 'ui-kit-paperclips__icon').color).toBe(ink)
   })
 
   test('without pill the root has no fill', () => {
