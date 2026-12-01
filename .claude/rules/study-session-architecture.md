@@ -99,9 +99,13 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - **Change the position only through a pure step in `session-position.ts`** — a new page or mode is
   a new `SessionPosition` variant plus its `backFrom` / `dismissFrom` rows, not an `if` ladder in a
   component.
+- **Change a category view's mode only through a `CategoryView → CategoryView` step in
+  `category-view.ts`, applied to the position through `categoryStepFrom`** — a new category mode is
+  a `CategoryMode` variant plus its `categoryStep` row.
 - **Reconcile the position against the current session in `positionOn`** — stage follows
-  lifecycle, overlays and category views drop when their cards are gone; `positionOn` never takes a
-  prior snapshot.
+  lifecycle, overlays drop when their cards are gone; `positionOn` never takes a prior snapshot.
+- **Reconcile a category view through `categoryViewOn`, called from `positionOn`** — it drops to
+  stats when its cards are gone and prunes the selection to the cards still in it.
 - **Hold the study stage in `positionOn` while the departing card is in flight**, whatever the
   lifecycle reached under it.
 
