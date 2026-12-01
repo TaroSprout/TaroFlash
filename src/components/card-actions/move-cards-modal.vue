@@ -117,7 +117,7 @@ watch(status, (current) => {
 </script>
 
 <template>
-  <dialog-card data-testid="move-cards" size="md">
+  <dialog-card data-testid="move-cards">
     <dialog-card-header :title="title" />
 
     <div

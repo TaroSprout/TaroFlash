@@ -6,6 +6,7 @@ import { setActivePinia, createPinia } from 'pinia'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import StudySession from '@/views/study-session/index.vue'
 import { LAYER_CONTEXT_KEY as OVERLAY_CONTEXT_KEY } from '@/overlay/context'
+import { dialogCardPlacement } from '@/overlay/placement/dialog-card'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { nextFrames } from '@tests/helpers/settle'
 import { computedStyleOf } from '@tests/helpers/computed-style'
@@ -322,6 +323,7 @@ function makeWrapper({ close = vi.fn(), deck_ids = [1], real_transition = false 
         provide: {
           [OVERLAY_CONTEXT_KEY]: {
             placement: ref('center'),
+            placement_option: ref(dialogCardPlacement('lg')),
             close,
             dismiss: vi.fn(),
             onCloseRequest: (fn) => {
@@ -1168,6 +1170,7 @@ describe('StudySession (index.vue)', () => {
           provide: {
             [OVERLAY_CONTEXT_KEY]: {
               placement: ref('center'),
+              placement_option: ref(dialogCardPlacement('lg')),
               close: vi.fn(),
               dismiss: vi.fn(),
               onCloseRequest: vi.fn(),

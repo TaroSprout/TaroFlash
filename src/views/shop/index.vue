@@ -18,7 +18,6 @@ const is_sheet = computed(() => placement.value === 'sheet')
 <template>
   <dialog-card
     data-testid="shop"
-    size="xl"
     data-palette="green"
     class="bgx-circle-lattice bgx-size-[45px] bgx-opacity-6 dark:bgx-opacity-4"
   >

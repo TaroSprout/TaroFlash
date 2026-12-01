@@ -50,7 +50,7 @@ async function onSubmit() {
 </script>
 
 <template>
-  <dialog-card data-testid="feedback-submit-dialog" data-palette="green" size="lg">
+  <dialog-card data-testid="feedback-submit-dialog" data-palette="green">
     <dialog-card-header :title="t('feedback-submit-dialog.title')" />
 
     <dialog-card-body data-testid="feedback-submit-dialog__body">

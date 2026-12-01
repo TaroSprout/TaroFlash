@@ -23,7 +23,7 @@ async function onSubmit() {
 </script>
 
 <template>
-  <dialog-card data-testid="forgot-password-modal-card" size="sm">
+  <dialog-card data-testid="forgot-password-modal-card">
     <dialog-card-header floating :title="t('forgot-password-modal.heading')" />
 
     <div class="relative w-full h-full">

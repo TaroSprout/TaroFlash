@@ -53,7 +53,7 @@ function onOpenSite() {
 </script>
 
 <template>
-  <dialog-card v-if="is_website" data-testid="change-card-modal" size="lg">
+  <dialog-card v-if="is_website" data-testid="change-card-modal">
     <dialog-card-header :title="t('billing.change-card.in-app.title')" />
 
     <dialog-card-body data-testid="change-card-modal__scroll-area">
@@ -77,7 +77,7 @@ function onOpenSite() {
     </dialog-card-toolbar>
   </dialog-card>
 
-  <dialog-card v-else data-testid="change-card-modal" size="lg">
+  <dialog-card v-else data-testid="change-card-modal">
     <dialog-card-header :title="title">
       <template #start>
         <dialog-card-close :disabled="is_submitting" />

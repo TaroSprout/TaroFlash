@@ -1,42 +1,15 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import { provideDialogCardViewport } from './dialog-card-viewport.ts'
-import { type DialogCardSize } from '@/overlay'
+import { dialogCardSizeSpec, useLayerContext } from '@/overlay'
 import { useThemeStatusBarText } from '@/composables/ui'
 import { provideColumn } from '@/layout-context'
-
-export type { DialogCardSize }
-
-const SIZE_CLASSES: Record<DialogCardSize, string> = {
-  sm: 'w-140 h-110',
-  md: 'w-150 h-160',
-  lg: 'w-160 h-170',
-  xl: 'w-220 h-160'
-}
-
-const SIZE_CONTENT_MAX_WIDTH: Record<DialogCardSize, string> = {
-  sm: '25rem',
-  md: '32.5rem',
-  lg: '37rem',
-  xl: '56rem'
-}
-
-const SIZE_CONTENT_BREAKOUT_MAX_WIDTH: Record<DialogCardSize, string> = {
-  sm: '35rem',
-  md: '37.5rem',
-  lg: '40rem',
-  xl: '58rem'
-}
-
-export type DialogCardProps = {
-  size?: DialogCardSize
-}
-
-const { size = 'md' } = defineProps<DialogCardProps>()
 
 defineSlots<{
   default(): any
 }>()
+
+const { placement_option } = useLayerContext()
 
 const viewport = provideDialogCardViewport()
 
@@ -47,10 +20,12 @@ provideColumn(content_column, 'dialog')
 // Full-screen on mobile, the card's surface sits behind the status bar instead of the nav bar's accent band.
 useThemeStatusBarText(() => viewport.value === 'mobile')
 
+const size_spec = computed(() => dialogCardSizeSpec(placement_option.value))
+
 const content_grid_style = computed(() => ({
   '--content-grid-padding': viewport.value === 'mobile' ? '0px' : 'var(--dialog-px)',
-  '--content-grid-max-width': SIZE_CONTENT_MAX_WIDTH[size],
-  '--content-grid-breakout-max-width': SIZE_CONTENT_BREAKOUT_MAX_WIDTH[size]
+  '--content-grid-max-width': size_spec.value.content_max_width,
+  '--content-grid-breakout-max-width': size_spec.value.content_breakout_max_width
 }))
 </script>
 
@@ -60,7 +35,7 @@ const content_grid_style = computed(() => ({
     data-station="window"
     class="pointer-events-auto relative overflow-hidden bg-surface [--dialog-px:2rem] overlay-downgrade-flush:[--dialog-px:1.5rem] data-[palette]:bg-(--color-accent) data-[palette]:[--dialog-title-ink:var(--color-on-accent)]"
     :class="[
-      SIZE_CLASSES[size],
+      size_spec.card_class,
       viewport === 'mobile' ? 'h-full! w-full! rounded-none!' : 'rounded-8 bevel-lg'
     ]"
   >
