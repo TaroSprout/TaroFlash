@@ -15,7 +15,7 @@ const content = useTemplateRef<{ title: string }>('content')
 </script>
 
 <template>
-  <dialog-card data-testid="account-access-modal" size="sm">
+  <dialog-card data-testid="account-access-modal">
     <dialog-card-header floating :title="content?.title">
       <template #start>
         <ui-button

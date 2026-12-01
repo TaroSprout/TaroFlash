@@ -1,8 +1,9 @@
 import { inject, provide, type InjectionKey, type Ref } from 'vue'
-import type { CloseReason, LayerVeto, ResolvedPlacement } from './types'
+import type { CloseReason, LayerVeto, PlacementOption, ResolvedPlacement } from './types'
 
 export type LayerContext = {
   placement: Readonly<Ref<ResolvedPlacement>>
+  placement_option: Readonly<Ref<PlacementOption>>
   entered: Promise<void>
   close: (outcome?: unknown) => void
   dismiss: (reason?: CloseReason) => void

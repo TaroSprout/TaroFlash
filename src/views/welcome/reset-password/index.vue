@@ -38,7 +38,7 @@ async function onSubmit() {
 </script>
 
 <template>
-  <dialog-card data-testid="reset-password-modal-card" size="sm">
+  <dialog-card data-testid="reset-password-modal-card">
     <dialog-card-header v-if="!success" floating :title="t('reset-password-modal.heading')" />
 
     <dialog-card-pager mode="out-in">

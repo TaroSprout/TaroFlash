@@ -788,6 +788,19 @@ describe('OverlayLayer provided context', () => {
 
     expect(captured.placement.value).toBe('center')
   })
+
+  test('the context placement option is the placement the layer was opened with', async () => {
+    const placement = {
+      base: 'center',
+      sheet_below: '160x208',
+      full_bleed: true,
+      dialog_card_size: 'lg'
+    }
+    mountLayer({ open: true, placement })
+    await flushPromises()
+
+    expect(captured.placement_option.value).toEqual(placement)
+  })
 })
 
 describe('OverlayLayer layerId binding', () => {

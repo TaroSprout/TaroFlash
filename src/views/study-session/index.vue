@@ -79,7 +79,7 @@ function onPaneEnterStart() {
 </script>
 
 <template>
-  <dialog-card data-testid="study-session" :class="bgx_class" size="lg">
+  <dialog-card data-testid="study-session" :class="bgx_class">
     <Transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
       <session-header
         v-show="!chrome_hidden"

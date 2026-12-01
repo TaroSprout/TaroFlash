@@ -41,6 +41,7 @@ import DialogCardHeader from '@/components/layout-kit/dialog-card/dialog-card-he
 import DialogCardToolbar from '@/components/layout-kit/dialog-card/dialog-card-toolbar.vue'
 import { useDialogCardViewport } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 import { useThemeStatusBarText } from '@/composables/ui/theme-status-bar-text'
+import { dialogCardPlacement } from '@/overlay/placement/dialog-card'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 
 const placement = ref('center')
@@ -54,7 +55,7 @@ const ViewportProbe = defineComponent({
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function mountCard(props = {}, slots = {}, { dismiss, attach = false } = {}) {
+function mountCard(props = {}, slots = {}, { dismiss, attach = false, size } = {}) {
   return mount(DialogCard, {
     props,
     slots,
@@ -62,7 +63,11 @@ function mountCard(props = {}, slots = {}, { dismiss, attach = false } = {}) {
     global: {
       stubs: { UiButton: UiButtonStub },
       provide: {
-        [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ placement, ...(dismiss ? { dismiss } : {}) })
+        [OVERLAY_CONTEXT_KEY]: makeOverlayContext({
+          placement,
+          ...(size ? { placement_option: ref(dialogCardPlacement(size)) } : {}),
+          ...(dismiss ? { dismiss } : {})
+        })
       }
     }
   })
@@ -234,7 +239,7 @@ describe('DialogCard', () => {
   })
 
   describe('size', () => {
-    test('defaults to "md" — applies w-150 h-160 and a 32.5rem content max width', () => {
+    test('no dialog-card size on the layer → md: applies w-150 h-160 and a 32.5rem content max width', () => {
       const wrapper = mountCard()
       const classes = wrapper.find('[data-testid="dialog-card"]').classes()
 
@@ -245,38 +250,24 @@ describe('DialogCard', () => {
       )
     })
 
-    test('size="sm" applies w-140 h-110 and a 25rem content max width', () => {
-      const wrapper = mountCard({ size: 'sm' })
-      const classes = wrapper.find('[data-testid="dialog-card"]').classes()
+    test.each([
+      ['sm', 'w-140', 'h-110', '25rem'],
+      ['md', 'w-150', 'h-160', '32.5rem'],
+      ['lg', 'w-160', 'h-170', '37rem'],
+      ['xl', 'w-220', 'h-160', '56rem']
+    ])(
+      'an %s dialog-card placement applies %s %s and a %s content max width',
+      (size, width_class, height_class, max_width) => {
+        const wrapper = mountCard({}, {}, { size })
+        const classes = wrapper.find('[data-testid="dialog-card"]').classes()
 
-      expect(classes).toContain('w-140')
-      expect(classes).toContain('h-110')
-      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
-        '--content-grid-max-width: 25rem'
-      )
-    })
-
-    test('size="lg" applies w-160 h-170 and a 37rem content max width', () => {
-      const wrapper = mountCard({ size: 'lg' })
-      const classes = wrapper.find('[data-testid="dialog-card"]').classes()
-
-      expect(classes).toContain('w-160')
-      expect(classes).toContain('h-170')
-      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
-        '--content-grid-max-width: 37rem'
-      )
-    })
-
-    test('size="xl" applies w-220 h-160 and a 56rem content max width', () => {
-      const wrapper = mountCard({ size: 'xl' })
-      const classes = wrapper.find('[data-testid="dialog-card"]').classes()
-
-      expect(classes).toContain('w-220')
-      expect(classes).toContain('h-160')
-      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
-        '--content-grid-max-width: 56rem'
-      )
-    })
+        expect(classes).toContain(width_class)
+        expect(classes).toContain(height_class)
+        expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
+          `--content-grid-max-width: ${max_width}`
+        )
+      }
+    )
   })
 
   describe('palette', () => {
@@ -363,33 +354,27 @@ describe('DialogCard', () => {
   // ── content_breakout_max_width per size ────────────────────────
 
   describe('content_breakout_max_width', () => {
-    test('size="sm" defaults --content-grid-breakout-max-width to 35rem', () => {
-      const wrapper = mountCard({ size: 'sm' })
-      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
-        '--content-grid-breakout-max-width: 35rem'
-      )
-    })
-
-    test('size="md" (default) sets --content-grid-breakout-max-width to 37.5rem', () => {
+    test('no dialog-card size on the layer → md: sets --content-grid-breakout-max-width to 37.5rem', () => {
       const wrapper = mountCard()
       expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-breakout-max-width: 37.5rem'
       )
     })
 
-    test('size="lg" sets --content-grid-breakout-max-width to 40rem', () => {
-      const wrapper = mountCard({ size: 'lg' })
-      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
-        '--content-grid-breakout-max-width: 40rem'
-      )
-    })
-
-    test('size="xl" sets --content-grid-breakout-max-width to 58rem', () => {
-      const wrapper = mountCard({ size: 'xl' })
-      expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
-        '--content-grid-breakout-max-width: 58rem'
-      )
-    })
+    test.each([
+      ['sm', '35rem'],
+      ['md', '37.5rem'],
+      ['lg', '40rem'],
+      ['xl', '58rem']
+    ])(
+      'an %s dialog-card placement sets --content-grid-breakout-max-width to %s',
+      (size, width) => {
+        const wrapper = mountCard({}, {}, { size })
+        expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
+          `--content-grid-breakout-max-width: ${width}`
+        )
+      }
+    )
   })
 
   // ── mobile classes defeat caller desktop sizing classes ───────
@@ -522,7 +507,7 @@ describe('DialogCard', () => {
   describe('--content-grid-max-width holds on mobile', () => {
     test('resolves to the size default on mobile, not 100%', () => {
       placement.value = 'sheet'
-      const wrapper = mountCard({ size: 'lg' })
+      const wrapper = mountCard({}, {}, { size: 'lg' })
       const style = wrapper.find('[data-testid="dialog-card__content"]').attributes('style')
 
       expect(style).toContain('--content-grid-max-width: 37rem')
@@ -531,7 +516,7 @@ describe('DialogCard', () => {
 
     test('resolves to the same size default on desktop as on mobile', () => {
       placement.value = 'center'
-      const wrapper = mountCard({ size: 'lg' })
+      const wrapper = mountCard({}, {}, { size: 'lg' })
       expect(wrapper.find('[data-testid="dialog-card__content"]').attributes('style')).toContain(
         '--content-grid-max-width: 37rem'
       )
@@ -542,10 +527,10 @@ describe('DialogCard', () => {
       ['md', '32.5rem'],
       ['lg', '37rem']
     ])(
-      'size="%s" hands down the fixed width %s, not a percentage, on mobile',
+      'an %s dialog-card placement hands down the fixed width %s, not a percentage, on mobile',
       (size, expected_width) => {
         placement.value = 'sheet'
-        const wrapper = mountCard({ size })
+        const wrapper = mountCard({}, {}, { size })
         const style = wrapper.find('[data-testid="dialog-card__content"]').attributes('style')
 
         expect(style).toContain(`--content-grid-max-width: ${expected_width}`)
@@ -559,11 +544,11 @@ describe('DialogCard', () => {
   describe('--content-grid-breakout-max-width unaffected by viewport', () => {
     test('resolves to the same value on mobile and desktop for a given size', () => {
       placement.value = 'sheet'
-      const mobile = mountCard({ size: 'lg' })
+      const mobile = mountCard({}, {}, { size: 'lg' })
       const mobile_style = mobile.find('[data-testid="dialog-card__content"]').attributes('style')
 
       placement.value = 'center'
-      const desktop = mountCard({ size: 'lg' })
+      const desktop = mountCard({}, {}, { size: 'lg' })
       const desktop_style = desktop.find('[data-testid="dialog-card__content"]').attributes('style')
 
       expect(mobile_style).toContain('--content-grid-breakout-max-width: 40rem')

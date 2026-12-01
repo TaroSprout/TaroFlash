@@ -121,6 +121,27 @@ describe('OverlayFrame', () => {
     expect(stack_clearance).toBe(frame_clearance)
   })
 
+  function stackContentEnd() {
+    const probe = document.createElement('div')
+    probe.style.paddingRight = 'var(--content-end)'
+    layer('stack').element.appendChild(probe)
+    const value = parseFloat(getComputedStyle(probe).paddingRight)
+    probe.remove()
+    return value
+  }
+
+  test('the stack layer does not reserve the app dock lane, which sits beneath it', async () => {
+    await mountFrame(800)
+
+    expect(stackContentEnd()).toBe(28)
+  })
+
+  test('the stack layer still reserves an OS dock lane', async () => {
+    await mountFrame(800, { right: 84 })
+
+    expect(stackContentEnd()).toBe(84 + 28)
+  })
+
   test('the toasts layer keeps its 16px gap beyond an OS dock lane width', async () => {
     await mountFrame(800, { right: 84 })
 

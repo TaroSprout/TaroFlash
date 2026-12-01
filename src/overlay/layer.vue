@@ -146,6 +146,7 @@ const surface_attrs = computed(() => ({
 
 provideLayerContext({
   placement: resolved,
+  placement_option: options,
   get entered() {
     return record.value?.entered ?? Promise.resolve()
   },

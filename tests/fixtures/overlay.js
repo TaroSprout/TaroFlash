@@ -5,6 +5,7 @@ import { LAYER_CONTEXT_KEY } from '@/overlay/context'
 export function makeOverlayContext(overrides = {}) {
   return {
     placement: ref('center'),
+    placement_option: ref('center'),
     close: vi.fn(),
     dismiss: vi.fn(),
     onCloseRequest: vi.fn(),

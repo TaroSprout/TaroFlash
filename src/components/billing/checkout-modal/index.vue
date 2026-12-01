@@ -38,7 +38,7 @@ function onOpenSite() {
 </script>
 
 <template>
-  <dialog-card v-if="is_website" data-testid="checkout-in-app" size="md">
+  <dialog-card v-if="is_website" data-testid="checkout-in-app">
     <dialog-card-header :title="t('billing.in-app.title')" />
 
     <dialog-card-body data-testid="checkout-in-app__scroll-area">
@@ -60,7 +60,7 @@ function onOpenSite() {
     </dialog-card-toolbar>
   </dialog-card>
 
-  <dialog-card v-else data-testid="checkout" size="md">
+  <dialog-card v-else data-testid="checkout">
     <dialog-card-header v-if="status !== 'success'" :title="t('billing.checkout.title')">
       <template #start>
         <dialog-card-close

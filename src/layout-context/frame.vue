@@ -4,7 +4,13 @@ import { useDockGeometry, useLayoutContext } from './context'
 import { frameFlags } from './frame-flags'
 import './frame.css'
 
+type LayoutFrameProps = {
+  covers_app_dock?: boolean
+}
+
 defineOptions({ name: 'LayoutFrame' })
+
+const { covers_app_dock = false } = defineProps<LayoutFrameProps>()
 
 const { answer } = useLayoutContext()
 const { geometry, previous } = useDockGeometry()
@@ -49,7 +55,13 @@ const geometry_style = computed(() => {
 </script>
 
 <template>
-  <div data-testid="layout-frame" class="layout-frame" v-bind="flags" :style="geometry_style">
+  <div
+    data-testid="layout-frame"
+    class="layout-frame"
+    v-bind="flags"
+    :data-covers-app-dock="covers_app_dock || undefined"
+    :style="geometry_style"
+  >
     <slot />
   </div>
 </template>

@@ -13,7 +13,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <dialog-card data-testid="skipped-lines-dialog" size="sm">
+  <dialog-card data-testid="skipped-lines-dialog">
     <dialog-card-header :title="t('deck-view.card-import.skipped-dialog.title')" />
 
     <scroll-region

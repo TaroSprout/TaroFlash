@@ -34,7 +34,6 @@ onUnmounted(() => onClosed())
 <template>
   <dialog-card
     data-testid="mobile-card-editor"
-    size="lg"
     class="bgx-dot-grid bgx-size-15 bgx-opacity-25 dark:bgx-opacity-10 bgx-color-(--color-raised-pattern)"
   >
     <dialog-card-header :title="title">
