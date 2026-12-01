@@ -100,8 +100,8 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
   a new `SessionPosition` variant plus its `backFrom` / `dismissFrom` rows, not an `if` ladder in a
   component.
 - **Change a category view's mode only through a `CategoryView → CategoryView` step in
-  `category-view.ts`, applied to the position through `categoryStepFrom`** — a new category mode is
-  a `CategoryMode` variant plus its `categoryStep` row.
+  `category-view.ts`, applied to the position through `categoryStepFrom`.**
+- **Add a new category mode as a `CategoryMode` variant plus its `categoryStep` row.**
 - **Reconcile the position against the current session in `positionOn`** — stage follows
   lifecycle, overlays drop when their cards are gone; `positionOn` never takes a prior snapshot.
 - **Reconcile a category view through `categoryViewOn`, called from `positionOn`** — it drops to
