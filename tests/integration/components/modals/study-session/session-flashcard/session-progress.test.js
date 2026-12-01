@@ -1,26 +1,15 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
+import { describe, test, expect, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import SessionProgress from '@/views/study-session/session-studying/session-progress.vue'
+import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { editing, saving, is_cover, current_index, cards } = await vi.hoisted(async () => {
-  const { ref } = await import('vue')
-  return {
-    editing: ref(false),
-    saving: ref(false),
-    is_cover: ref(false),
-    current_index: ref(0),
-    cards: ref([])
-  }
-})
-
-vi.mock('@/views/study-session/composables/study-session-context', () => ({
-  useStudySessionContext: () => ({
-    view: { editing, is_cover, current_index, cards, saving }
-  })
-}))
+vi.mock(
+  '@/views/study-session/composables/study-session-context',
+  () => import('@tests/helpers/study-session-context-mock')
+)
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
 
@@ -48,11 +37,15 @@ const UiIconStub = defineComponent({
 
 function mountProgress({ reviewed = 0, total = 50, ...overrides } = {}) {
   capturedBarProps = {}
-  editing.value = overrides.editing ?? false
-  saving.value = overrides.saving ?? false
-  is_cover.value = overrides.is_cover ?? false
-  current_index.value = reviewed
-  cards.value = Array.from({ length: total })
+  mockSessionContext({
+    view: {
+      editing: overrides.editing ?? false,
+      saving: overrides.saving ?? false,
+      is_cover: overrides.is_cover ?? false,
+      current_index: reviewed,
+      cards: Array.from({ length: total })
+    }
+  })
 
   return mount(SessionProgress, {
     global: {
@@ -67,14 +60,6 @@ function mountProgress({ reviewed = 0, total = 50, ...overrides } = {}) {
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('SessionProgress', () => {
-  beforeEach(() => {
-    editing.value = false
-    saving.value = false
-    is_cover.value = false
-    current_index.value = 0
-    cards.value = []
-  })
-
   // ── editing=false: renders progress bar ──────────────────────
 
   describe('editing=false: progress bar shown', () => {

@@ -4,33 +4,16 @@ import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/tes
 import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import SessionHeader from '@/views/study-session/session-header.vue'
+import {
+  intent,
+  mockSessionContext,
+  sessionDispatch as mockDispatch
+} from '@tests/helpers/study-session-context-mock'
 
-const { title, nav_mode, header_page, show_summary_select_button, can_edit, is_selecting } =
-  await vi.hoisted(async () => {
-    const { ref } = await import('vue')
-    return {
-      title: ref('My Deck'),
-      nav_mode: ref('stop'),
-      header_page: ref('studying'),
-      show_summary_select_button: ref(false),
-      can_edit: ref(true),
-      is_selecting: ref(false)
-    }
-  })
-
-const { mockDispatch } = vi.hoisted(() => ({ mockDispatch: vi.fn() }))
-
-vi.mock('@/views/study-session/composables/study-session-context', () => ({
-  useStudySessionContext: () => ({
-    view: { can_edit, is_selecting },
-    chrome: { title, nav_mode, header_page, show_summary_select_button },
-    dispatch: mockDispatch
-  })
-}))
-
-function intent(value) {
-  return { type: 'intent', intent: value }
-}
+vi.mock(
+  '@/views/study-session/composables/study-session-context',
+  () => import('@tests/helpers/study-session-context-mock')
+)
 
 const HeaderStub = defineComponent({
   name: 'DialogCardHeader',
@@ -107,22 +90,22 @@ beforeEach(() => {
   mockDispatch.mockClear()
 })
 
-function mountHeader(state = {}) {
-  const resolved = {
-    title: 'My Deck',
-    nav_mode: 'stop',
-    current_page: 'studying',
-    can_edit: true,
-    show_summary_select_button: false,
-    is_selecting: false,
-    ...state
-  }
-  title.value = resolved.title
-  nav_mode.value = resolved.nav_mode
-  header_page.value = resolved.current_page
-  can_edit.value = resolved.can_edit
-  show_summary_select_button.value = resolved.show_summary_select_button
-  is_selecting.value = resolved.is_selecting
+function mountHeader({
+  can_edit = true,
+  is_selecting = false,
+  current_page = 'studying',
+  ...chrome
+} = {}) {
+  mockSessionContext({
+    view: { can_edit, is_selecting },
+    chrome: {
+      title: 'My Deck',
+      nav_mode: 'stop',
+      header_page: current_page,
+      show_summary_select_button: false,
+      ...chrome
+    }
+  })
 
   const wrapper = mount(SessionHeader, {
     attachTo: document.body,

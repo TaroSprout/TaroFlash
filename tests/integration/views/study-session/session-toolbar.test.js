@@ -1,27 +1,30 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import SessionToolbar from '@/views/study-session/session-toolbar.vue'
+import {
+  intent as sessionIntent,
+  mockSessionContext,
+  sessionDispatch as mockDispatch
+} from '@tests/helpers/study-session-context-mock'
 
-const { toolbar_variant, is_default } = await vi.hoisted(async () => {
+const { is_default } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
-  return { toolbar_variant: ref('rating'), is_default: ref(true) }
+  return { is_default: ref(true) }
 })
 
-const { mockDispatch, mockResetToDefaults } = vi.hoisted(() => ({
-  mockDispatch: vi.fn(),
-  mockResetToDefaults: vi.fn()
-}))
+const { mockResetToDefaults } = vi.hoisted(() => ({ mockResetToDefaults: vi.fn() }))
 
-vi.mock('@/views/study-session/composables/study-session-context', () => ({
-  useStudySessionContext: () => ({ chrome: { toolbar_variant }, dispatch: mockDispatch })
-}))
+vi.mock(
+  '@/views/study-session/composables/study-session-context',
+  () => import('@tests/helpers/study-session-context-mock')
+)
 
 vi.mock('@/views/study-session/composables/session-prefs', () => ({
   useInjectedSessionPrefs: () => ({ is_default, resetToDefaults: mockResetToDefaults })
 }))
 
 function mountToolbar(variant, { prefs_are_default = true } = {}) {
-  toolbar_variant.value = variant
+  mockSessionContext({ chrome: { toolbar_variant: variant } })
   is_default.value = prefs_are_default
   return shallowMount(SessionToolbar, {
     global: { renderStubDefaultSlot: true }
@@ -29,7 +32,7 @@ function mountToolbar(variant, { prefs_are_default = true } = {}) {
 }
 
 function intent(kind) {
-  return { type: 'intent', intent: { kind } }
+  return sessionIntent({ kind })
 }
 
 describe('session-toolbar', () => {

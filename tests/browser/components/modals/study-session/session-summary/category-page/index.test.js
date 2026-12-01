@@ -3,28 +3,20 @@ import { mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
 import CategoryPage from '@/views/study-session/session-summary/category-page/index.vue'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
+import {
+  mockSessionContext,
+  sessionDispatch as mockDispatch
+} from '@tests/helpers/study-session-context-mock'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { mockThresholdFor, mockCards, mockEditingCard, mockDispatch } = await vi.hoisted(
-  async () => {
-    const { ref } = await import('vue')
-    return {
-      mockThresholdFor: vi.fn(() => 24),
-      mockCards: ref([]),
-      mockEditingCard: ref(undefined),
-      mockDispatch: vi.fn()
-    }
-  }
-)
+const mockThresholdFor = vi.fn(() => 24)
+const mockEditingCard = ref(undefined)
 
-vi.mock('@/views/study-session/composables/study-session-context', () => ({
-  useStudySessionContext: () => ({
-    decks: { thresholdFor: mockThresholdFor },
-    view: { cards: mockCards, summary_editing_card: mockEditingCard },
-    dispatch: mockDispatch
-  })
-}))
+vi.mock(
+  '@/views/study-session/composables/study-session-context',
+  () => import('@tests/helpers/study-session-context-mock')
+)
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
 
@@ -77,7 +69,10 @@ function makeResult(overrides = {}) {
 }
 
 function mountPage({ results = [], category = 'correct', cards = [] } = {}) {
-  mockCards.value = cards
+  mockSessionContext({
+    decks: { thresholdFor: mockThresholdFor },
+    view: { cards, summary_editing_card: mockEditingCard }
+  })
   return mount(CategoryPage, {
     props: { results, category },
     global: {
