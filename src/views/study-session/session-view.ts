@@ -5,9 +5,14 @@ import { currentAnnouncement, type AwardAnnouncement } from './award-announcemen
 import { displaySideOf } from './card-flip'
 import { indexDecks } from './deck-index'
 import { previewGrades } from './session-grading'
-import { categorySelectionOf, type CategorySelection } from './session-category'
-import { categoryModeOf, openCategoryOf } from './session-chrome'
-import { summaryEditorOf, type SummaryEditor } from './card-edit'
+import {
+  categorySelectionOf,
+  modeKindOf,
+  summaryEditorOf,
+  type CategorySelection,
+  type SummaryEditor
+} from './category-view'
+import { openCategoryOf } from './session-chrome'
 import {
   categoryViewOf,
   editCardOf,
@@ -122,9 +127,9 @@ export function uiFacetOf(state: StudyState): UiFacet {
     position,
     can_edit: isBareStudying(position) && handoff.phase === 'idle',
     editing: editCardOf(position) !== undefined,
-    is_selecting: categoryModeOf(position) === 'selecting',
+    is_selecting: modeKindOf(category) === 'selecting',
     open_category: openCategoryOf(position),
-    ...summaryEditorOf(state.session, position),
+    ...summaryEditorOf(state.session, category),
     handing_off,
     preview_card: handoff.phase !== 'idle' ? activeCardOf(state.session) : nextCardOf(state),
     preview_side: handoff.phase === 'flipping-in' ? handoff.side : 'cover',

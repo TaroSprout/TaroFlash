@@ -1,11 +1,11 @@
 import { flipSfx } from './card-flip'
 import {
-  categoryCardsOf,
+  categoryViewOn,
   isAllSelected,
-  pruneSelection,
+  openCategoryView,
   type CategoryMode,
   type CategoryView
-} from './session-category'
+} from './category-view'
 import { NO_EFFECTS, type SfxEffect, type SliceInput, type Step } from './session-effects'
 import { activeCardOf, lifecycleOf, type SessionState } from './session-progress'
 import type { FaceSide } from './session-record-types'
@@ -86,19 +86,16 @@ function studyPosition(
 function summaryOn(position: SessionPosition, session: StudySession): SessionPosition {
   if (position.phase !== 'summary') return { phase: 'summary', view: PAYOUT_VIEW }
 
-  const category = categoryViewOf(position)
+  const view = categoryViewOf(position)
 
-  if (!category) return position
+  if (!view) return position
 
-  const cards = categoryCardsOf(session, category.category)
+  const reconciled = categoryViewOn(view, { session })
 
-  if (cards.length === 0) return { phase: 'summary', view: STATS_VIEW }
+  if (!reconciled) return { phase: 'summary', view: STATS_VIEW }
+  if (reconciled === view) return position
 
-  const mode = pruneSelection(category.mode, cards)
-
-  if (mode === category.mode) return position
-
-  return { phase: 'summary', view: { ...category, mode } }
+  return withView(position, reconciled)
 }
 
 function liveStudyOverlay(
@@ -179,9 +176,10 @@ export function categoryFrom(
   category: SummaryCategory
 ): NavStep | null {
   if (position.phase !== 'summary' || position.view.kind !== 'stats') return null
-  if (categoryCardsOf(session, category).length === 0) return null
 
-  return { view: { kind: 'category', category, mode: BROWSING } }
+  const view = openCategoryView(session, category)
+
+  return view ? { view } : null
 }
 
 export function closeCategoryFrom(position: SessionPosition): NavStep | null {

@@ -1,5 +1,5 @@
 import type { SfxRole } from '@/sfx/roles'
-import { categoryCardsOf } from './session-category'
+import { categoryCardsOf } from './category-view'
 import {
   categoryViewOf,
   positionAfter,

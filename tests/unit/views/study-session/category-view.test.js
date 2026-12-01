@@ -2,9 +2,8 @@ import { describe, test, expect } from 'vite-plus/test'
 import {
   categoryCardsOf,
   categorySelectionOf,
-  isAllSelected,
-  pruneSelection
-} from '@/views/study-session/session-category'
+  categoryViewOn
+} from '@/views/study-session/category-view'
 import { liveSession, studyEntry } from '@tests/fixtures/study-session'
 
 const BROWSING = { kind: 'browsing' }
@@ -40,21 +39,32 @@ describe('categoryCardsOf', () => {
   })
 })
 
-describe('pruneSelection', () => {
-  const cards = [{ id: 1 }, { id: 3 }]
+describe('categoryViewOn', () => {
+  const PRUNED = liveSession({ ...SUMMARY, queue: [1, 3] })
 
   test('drops selected ids that left the category', () => {
-    expect(pruneSelection(selecting([1, 2]), cards)).toEqual(selecting([1]))
+    const view = categoryView(selecting([1, 2]))
+
+    expect(categoryViewOn(view, { session: PRUNED })).toEqual(categoryView(selecting([1])))
   })
 
-  test('returns the same mode when nothing left', () => {
-    const mode = selecting([1, 3])
+  test('returns the same view when nothing left', () => {
+    const view = categoryView(selecting([1, 3]))
 
-    expect(pruneSelection(mode, cards)).toBe(mode)
+    expect(categoryViewOn(view, { session: PRUNED })).toBe(view)
   })
 
-  test('leaves a non-selecting mode alone', () => {
-    expect(pruneSelection(BROWSING, cards)).toBe(BROWSING)
+  test('leaves a non-selecting view alone', () => {
+    const view = categoryView(BROWSING)
+
+    expect(categoryViewOn(view, { session: PRUNED })).toBe(view)
+  })
+
+  test('drops the view once its category is empty', () => {
+    const view = categoryView(BROWSING, 'new')
+    const session = liveSession({ ...SUMMARY, queue: [1, 2] })
+
+    expect(categoryViewOn(view, { session })).toBeNull()
   })
 })
 
@@ -78,12 +88,20 @@ describe('categorySelectionOf', () => {
   })
 })
 
-describe('isAllSelected', () => {
+describe('all_selected', () => {
   test.each([
-    [[1, 2], [1, 2], true],
-    [[1], [1, 2], false],
-    [[], [], false]
-  ])('selected %o of %o → %s', (selected, card_ids, expected) => {
-    expect(isAllSelected(selected, card_ids)).toBe(expected)
+    [[1, 2, 3], true],
+    [[1], false],
+    [[], false]
+  ])('selected %o → %s', (selected, expected) => {
+    expect(categorySelectionOf(SESSION, categoryView(selecting(selected))).all_selected).toBe(
+      expected
+    )
+  })
+
+  test('is false for a category with no cards', () => {
+    const session = liveSession({ ...SUMMARY, queue: [] })
+
+    expect(categorySelectionOf(session, categoryView(selecting([]))).all_selected).toBe(false)
   })
 })
