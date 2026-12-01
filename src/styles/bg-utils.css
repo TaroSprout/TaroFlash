@@ -111,6 +111,12 @@
   }
 }
 
+@utility bgx-slide-diagonal {
+  &::before {
+    animation: bgx-slide-xy 8s linear infinite;
+  }
+}
+
 @keyframes bgx-slide-x {
   from {
     -webkit-mask-position: 40px 0;
@@ -130,5 +136,16 @@
   to {
     -webkit-mask-position: 0 40px;
     mask-position: 0 40px;
+  }
+}
+
+@keyframes bgx-slide-xy {
+  from {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
+  to {
+    -webkit-mask-position: var(--bgx-size) var(--bgx-size);
+    mask-position: var(--bgx-size) var(--bgx-size);
   }
 }
