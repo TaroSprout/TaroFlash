@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { reprieve, ascendant } from '@shared/items'
+import { ascendantListing, reprieveListing } from '@shared/shop'
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }))
 
@@ -19,8 +19,8 @@ beforeEach(() => {
 
 describe('buyItems', () => {
   const purchases = [
-    { key: reprieve.key, occasion: 'o1', cost: reprieve.cost },
-    { key: ascendant.key, occasion: 'o2', cost: ascendant.cost }
+    { key: reprieveListing.item.key, occasion: 'o1', cost: reprieveListing.cost },
+    { key: ascendantListing.item.key, occasion: 'o2', cost: ascendantListing.cost }
   ]
 
   test('sends each purchase under its item key as p_purchases', async () => {
@@ -30,8 +30,8 @@ describe('buyItems', () => {
 
     expect(mocks.rpc).toHaveBeenCalledWith('buy_items', {
       p_purchases: [
-        { key: 'reprieve', occasion: 'o1', cost: reprieve.cost },
-        { key: 'ascendant', occasion: 'o2', cost: ascendant.cost }
+        { key: 'reprieve', occasion: 'o1', cost: reprieveListing.cost },
+        { key: 'ascendant', occasion: 'o2', cost: ascendantListing.cost }
       ]
     })
   })

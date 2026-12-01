@@ -3,7 +3,7 @@ import { defineItem } from '@shared/items'
 
 describe('defineItem', () => {
   test('returns the item it was given', () => {
-    const item = { key: 'example', cost: 5, max: 3 }
+    const item = { key: 'example', max: 3 }
 
     expect(defineItem(item)).toBe(item)
   })

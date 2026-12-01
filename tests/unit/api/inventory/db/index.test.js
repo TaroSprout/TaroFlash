@@ -8,6 +8,8 @@ vi.mock('@/supabase-client', () => ({
 
 vi.mock('@/utils/logger', () => ({ default: { error: vi.fn() } }))
 
+vi.mock('@shared/shop', () => ({ SHOP_LISTINGS: [] }))
+
 import { fetchOwnedItems } from '@/api/inventory/db'
 import logger from '@/utils/logger'
 
@@ -41,6 +43,12 @@ describe('fetchOwnedItems', () => {
       await expect(fetchOwnedItems()).resolves.toEqual({ reprieve: 1 })
     }
   )
+
+  test('keeps an item the shop no longer lists', async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: { reprieve: 4 }, error: null })
+
+    await expect(fetchOwnedItems()).resolves.toEqual({ reprieve: 4 })
+  })
 
   test('logs and throws when the RPC errors', async () => {
     mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: 'down' } })

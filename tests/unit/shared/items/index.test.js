@@ -1,16 +1,16 @@
 import { describe, test, expect } from 'vite-plus/test'
 import { ITEMS, ascendant, reprieve } from '@shared/items'
 
-describe('shop items', () => {
-  test('a reprieve costs twenty', () => {
-    expect(reprieve).toEqual({ key: 'reprieve', cost: 20, max: 99 })
+describe('items', () => {
+  test('a reprieve holds up to ninety-nine', () => {
+    expect(reprieve).toEqual({ key: 'reprieve', max: 99 })
   })
 
-  test('an ascendant costs fifteen', () => {
-    expect(ascendant).toEqual({ key: 'ascendant', cost: 15, max: 99 })
+  test('an ascendant holds up to ninety-nine', () => {
+    expect(ascendant).toEqual({ key: 'ascendant', max: 99 })
   })
 
-  test('ITEMS lists every shop item', () => {
+  test('ITEMS lists every item', () => {
     expect(ITEMS).toEqual([reprieve, ascendant])
   })
 
@@ -21,10 +21,14 @@ describe('shop items', () => {
   })
 
   test.each(ITEMS.map((item) => [item.key, item]))(
-    '%s costs a positive whole number',
+    '%s holds a positive whole number at most',
     (_, item) => {
-      expect(Number.isInteger(item.cost)).toBe(true)
-      expect(item.cost).toBeGreaterThan(0)
+      expect(Number.isInteger(item.max)).toBe(true)
+      expect(item.max).toBeGreaterThan(0)
     }
   )
+
+  test.each(ITEMS.map((item) => [item.key, item]))('%s carries no price', (_, item) => {
+    expect(item).not.toHaveProperty('cost')
+  })
 })

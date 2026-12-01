@@ -3,7 +3,7 @@ import { createApp, reactive } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada } from '@pinia/colada'
 import { flushPromises } from '@vue/test-utils'
-import { ascendant, reprieve } from '@shared/items'
+import { ascendantListing, reprieveListing } from '@shared/shop'
 
 const { shared, fetchPaperclipBalanceMock, fetchOwnedItemsMock, buyItemsMock, emitSfxMock } =
   vi.hoisted(() => ({
@@ -47,7 +47,14 @@ import { useInventoryStore } from '@/stores/inventory'
 import { usePaperclipStore } from '@/stores/paperclips'
 import { shopEvents, useShopStore } from '@/stores/shop'
 
-const START_BALANCE = reprieve.cost + ascendant.cost
+function priced({ item, cost }) {
+  return { ...item, cost }
+}
+
+const REPRIEVE = priced(reprieveListing)
+const ASCENDANT = priced(ascendantListing)
+
+const START_BALANCE = REPRIEVE.cost + ASCENDANT.cost
 
 function deferred() {
   let resolve
@@ -92,7 +99,7 @@ describe('useShopStore', () => {
     shared.session.user = { id: 'm1' }
     fetchPaperclipBalanceMock.mockReset()
     fetchOwnedItemsMock.mockReset().mockResolvedValue({ reprieve: 1 })
-    buyItemsMock.mockReset().mockResolvedValue({ balance: ascendant.cost, owned: { reprieve: 2 } })
+    buyItemsMock.mockReset().mockResolvedValue({ balance: ASCENDANT.cost, owned: { reprieve: 2 } })
   })
 
   afterEach(() => {
@@ -114,12 +121,12 @@ describe('useShopStore', () => {
       const handler = vi.fn()
       const off = shopEvents.purchased.on(handler)
 
-      store.buy(reprieve)
+      store.buy(REPRIEVE)
       off()
 
       expect(handler).toHaveBeenCalledExactlyOnceWith({
-        item: reprieve,
-        balance: { from: START_BALANCE, to: START_BALANCE - reprieve.cost },
+        item: REPRIEVE,
+        balance: { from: START_BALANCE, to: START_BALANCE - REPRIEVE.cost },
         owned: { from: 1, to: 2 }
       })
     })
@@ -129,7 +136,7 @@ describe('useShopStore', () => {
       const handler = vi.fn()
       const off = shopEvents.purchased.on(handler)
 
-      store.buy(reprieve)
+      store.buy(REPRIEVE)
       off()
 
       expect(handler).not.toHaveBeenCalled()
@@ -140,7 +147,7 @@ describe('useShopStore', () => {
       buyItemsMock.mockReturnValue(deferred().promise)
       emitSfxMock.mockClear()
 
-      store.buy(reprieve)
+      store.buy(REPRIEVE)
 
       expect(emitSfxMock).toHaveBeenCalledOnce()
       expect(emitSfxMock).toHaveBeenCalledWith('shop.purchase')
@@ -150,7 +157,7 @@ describe('useShopStore', () => {
       await open({ balance: 0 })
       emitSfxMock.mockClear()
 
-      store.buy(reprieve)
+      store.buy(REPRIEVE)
 
       expect(emitSfxMock).not.toHaveBeenCalled()
     })
@@ -158,21 +165,21 @@ describe('useShopStore', () => {
     test('sends the purchase with the item cost and a fresh occasion', async () => {
       await open()
 
-      expect(store.buy(reprieve)).toBe(true)
+      expect(store.buy(REPRIEVE)).toBe(true)
       await settle()
 
       expect(buyItemsMock).toHaveBeenCalledExactlyOnceWith([
-        { key: 'reprieve', occasion: expect.any(String), cost: reprieve.cost }
+        { key: 'reprieve', occasion: expect.any(String), cost: REPRIEVE.cost }
       ])
     })
 
     test('gives every purchase of the same item its own occasion', async () => {
-      await open({ balance: ascendant.cost * 2 })
+      await open({ balance: ASCENDANT.cost * 2 })
       const first = deferred()
       buyItemsMock.mockReturnValueOnce(first.promise)
 
-      store.buy(ascendant)
-      store.buy(ascendant)
+      store.buy(ASCENDANT)
+      store.buy(ASCENDANT)
       first.resolve({ balance: 0, owned: {} })
       await settle()
 
@@ -184,16 +191,16 @@ describe('useShopStore', () => {
       await open()
       shared.session.user = undefined
 
-      expect(store.buy(reprieve)).toBe(false)
+      expect(store.buy(REPRIEVE)).toBe(false)
       await settle()
 
       expect(buyItemsMock).not.toHaveBeenCalled()
     })
 
     test('refuses an item the balance cannot cover', async () => {
-      await open({ balance: reprieve.cost - 1 })
+      await open({ balance: REPRIEVE.cost - 1 })
 
-      expect(store.buy(reprieve)).toBe(false)
+      expect(store.buy(REPRIEVE)).toBe(false)
       await settle()
 
       expect(buyItemsMock).not.toHaveBeenCalled()
@@ -203,19 +210,19 @@ describe('useShopStore', () => {
       fetchPaperclipBalanceMock.mockReturnValue(deferred().promise)
       start()
 
-      expect(store.buy(reprieve)).toBe(false)
+      expect(store.buy(REPRIEVE)).toBe(false)
     })
   })
 
   describe('the owned cap', () => {
     test('refuses an item already owned up to its max', async () => {
-      fetchOwnedItemsMock.mockResolvedValue({ reprieve: reprieve.max })
+      fetchOwnedItemsMock.mockResolvedValue({ reprieve: REPRIEVE.max })
       await open()
       emitSfxMock.mockClear()
 
-      expect(store.isMaxed(reprieve)).toBe(true)
-      expect(store.canBuy(reprieve)).toBe(false)
-      expect(store.buy(reprieve)).toBe(false)
+      expect(store.isMaxed(REPRIEVE)).toBe(true)
+      expect(store.canBuy(REPRIEVE)).toBe(false)
+      expect(store.buy(REPRIEVE)).toBe(false)
       await settle()
 
       expect(buyItemsMock).not.toHaveBeenCalled()
@@ -223,29 +230,29 @@ describe('useShopStore', () => {
     })
 
     test('counts purchases not yet synced toward the max', async () => {
-      fetchOwnedItemsMock.mockResolvedValue({ reprieve: reprieve.max - 1 })
-      await open({ balance: reprieve.cost * 2 })
+      fetchOwnedItemsMock.mockResolvedValue({ reprieve: REPRIEVE.max - 1 })
+      await open({ balance: REPRIEVE.cost * 2 })
       buyItemsMock.mockReturnValue(deferred().promise)
 
-      expect(store.buy(reprieve)).toBe(true)
+      expect(store.buy(REPRIEVE)).toBe(true)
 
-      expect(store.isMaxed(reprieve)).toBe(true)
-      expect(store.buy(reprieve)).toBe(false)
+      expect(store.isMaxed(REPRIEVE)).toBe(true)
+      expect(store.buy(REPRIEVE)).toBe(false)
     })
 
     test('allows an item still under its max', async () => {
-      fetchOwnedItemsMock.mockResolvedValue({ reprieve: reprieve.max - 1 })
+      fetchOwnedItemsMock.mockResolvedValue({ reprieve: REPRIEVE.max - 1 })
       await open()
 
-      expect(store.isMaxed(reprieve)).toBe(false)
-      expect(store.canBuy(reprieve)).toBe(true)
+      expect(store.isMaxed(REPRIEVE)).toBe(false)
+      expect(store.canBuy(REPRIEVE)).toBe(true)
     })
 
     test('leaves other items buyable when one is maxed', async () => {
-      fetchOwnedItemsMock.mockResolvedValue({ reprieve: reprieve.max })
+      fetchOwnedItemsMock.mockResolvedValue({ reprieve: REPRIEVE.max })
       await open()
 
-      expect(store.canBuy(ascendant)).toBe(true)
+      expect(store.canBuy(ASCENDANT)).toBe(true)
     })
   })
 
@@ -254,29 +261,29 @@ describe('useShopStore', () => {
       fetchPaperclipBalanceMock.mockReturnValue(deferred().promise)
       start()
 
-      expect(store.canAfford(reprieve)).toBe(false)
+      expect(store.canAfford(REPRIEVE)).toBe(false)
     })
 
     test('is true when the balance covers the cost exactly', async () => {
-      await open({ balance: reprieve.cost })
+      await open({ balance: REPRIEVE.cost })
 
-      expect(store.canAfford(reprieve)).toBe(true)
+      expect(store.canAfford(REPRIEVE)).toBe(true)
     })
 
     test('is false when the balance falls short', async () => {
-      await open({ balance: reprieve.cost - 1 })
+      await open({ balance: REPRIEVE.cost - 1 })
 
-      expect(store.canAfford(reprieve)).toBe(false)
+      expect(store.canAfford(REPRIEVE)).toBe(false)
     })
 
     test('counts purchases not yet synced against the balance', async () => {
       await open()
       buyItemsMock.mockReturnValue(deferred().promise)
 
-      store.buy(reprieve)
+      store.buy(REPRIEVE)
 
-      expect(store.canAfford(reprieve)).toBe(false)
-      expect(store.canAfford(ascendant)).toBe(true)
+      expect(store.canAfford(REPRIEVE)).toBe(false)
+      expect(store.canAfford(ASCENDANT)).toBe(true)
     })
   })
 
@@ -285,16 +292,16 @@ describe('useShopStore', () => {
       await open()
       buyItemsMock.mockReturnValue(deferred().promise)
 
-      store.buy(reprieve)
+      store.buy(REPRIEVE)
 
-      expect(paperclips.balance).toBe(START_BALANCE - reprieve.cost)
+      expect(paperclips.balance).toBe(START_BALANCE - REPRIEVE.cost)
     })
 
     test('adopts the server balance once the purchase syncs', async () => {
       await open()
       buyItemsMock.mockResolvedValue({ balance: 7, owned: { reprieve: 2 } })
 
-      store.buy(reprieve)
+      store.buy(REPRIEVE)
       await settle()
 
       expect(paperclips.balance).toBe(7)
@@ -320,16 +327,16 @@ describe('useShopStore', () => {
       await open()
       buyItemsMock.mockReturnValue(deferred().promise)
 
-      store.buy(reprieve)
+      store.buy(REPRIEVE)
 
       expect(inventory.ownedCountOf('reprieve')).toBe(2)
     })
 
     test('adopts the server count once the purchase syncs', async () => {
       await open()
-      buyItemsMock.mockResolvedValue({ balance: ascendant.cost, owned: { reprieve: 5 } })
+      buyItemsMock.mockResolvedValue({ balance: ASCENDANT.cost, owned: { reprieve: 5 } })
 
-      store.buy(reprieve)
+      store.buy(REPRIEVE)
       await settle()
 
       expect(inventory.ownedCountOf('reprieve')).toBe(5)
@@ -339,7 +346,7 @@ describe('useShopStore', () => {
       await open()
       const send = deferred()
       buyItemsMock.mockReturnValueOnce(send.promise)
-      store.buy(reprieve)
+      store.buy(REPRIEVE)
 
       shared.session.user = { id: 'm2' }
       await settle()
@@ -356,7 +363,7 @@ describe('useShopStore', () => {
     test('drops unsynced purchases from the balance and owned count', async () => {
       await open()
       buyItemsMock.mockReturnValue(deferred().promise)
-      store.buy(reprieve)
+      store.buy(REPRIEVE)
 
       shared.events.reset.emit()
 

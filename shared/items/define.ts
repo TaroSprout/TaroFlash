@@ -1,6 +1,5 @@
 export type ItemDeclaration<Key extends string = string> = {
   key: Key
-  cost: number
   max: number
 }
 

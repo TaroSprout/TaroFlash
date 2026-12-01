@@ -1,2 +1,2 @@
 export { useShopStore } from './store'
-export { shopEvents, type ShopPurchased } from './events'
+export { shopEvents, type PricedItem, type ShopPurchased } from './events'

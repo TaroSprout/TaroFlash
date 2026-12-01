@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
 import { computed, onScopeDispose } from 'vue'
-import type { ItemDeclaration, ItemKey } from '@shared/items'
 import { emitSfx } from '@/sfx/bus'
 import type { OwnedItems } from '@/api/inventory'
 import { useBuyItemsMutation, type ShopPurchase } from '@/api/shop'
@@ -8,9 +7,7 @@ import { useInventoryStore } from '@/stores/inventory'
 import { useLedgerQueue } from '@/stores/ledger'
 import { usePaperclipStore } from '@/stores/paperclips'
 import { useSessionStore } from '@/stores/session'
-import { shopEvents } from './events'
-
-type ShopItem = ItemDeclaration<ItemKey>
+import { shopEvents, type PricedItem } from './events'
 
 function total(purchases: readonly ShopPurchase[]): number {
   return purchases.reduce((sum, { cost }) => sum + cost, 0)
@@ -38,21 +35,21 @@ export const useShopStore = defineStore('shop', () => {
 
   onScopeDispose(removeContribution)
 
-  function canAfford(item: ShopItem): boolean {
+  function canAfford(item: PricedItem): boolean {
     const balance = paperclips.balance
 
     return balance !== undefined && balance >= item.cost
   }
 
-  function isMaxed(item: ShopItem): boolean {
+  function isMaxed(item: PricedItem): boolean {
     return inventory.ownedCountOf(item.key) >= item.max
   }
 
-  function canBuy(item: ShopItem): boolean {
+  function canBuy(item: PricedItem): boolean {
     return canAfford(item) && !isMaxed(item)
   }
 
-  function buy(item: ShopItem): boolean {
+  function buy(item: PricedItem): boolean {
     const balance = paperclips.balance
 
     if (!session.user?.id || balance === undefined || !canBuy(item)) return false
