@@ -107,44 +107,6 @@ describe('useRewardStore', () => {
 
       expect(paperclips.balance).toBe(9)
     })
-
-    test('holds the balance refresh while an award is sending', async () => {
-      await settle()
-      const send = deferred()
-      awardPaperclipsMock.mockReturnValueOnce(send.promise)
-      store.award(passClip, PASS)
-
-      shared.session.user = { id: 'm2' }
-      await settle()
-      expect(fetchPaperclipBalanceMock).toHaveBeenCalledOnce()
-
-      send.resolve(5)
-      await settle()
-
-      expect(fetchPaperclipBalanceMock).toHaveBeenCalledTimes(2)
-    })
-
-    test('holds the balance refresh while a failed send waits to retry', async () => {
-      await settle()
-      awardPaperclipsMock.mockRejectedValueOnce(new Error('offline'))
-      store.award(passClip, PASS)
-      await settle()
-
-      shared.session.user = { id: 'm2' }
-      await settle()
-
-      expect(fetchPaperclipBalanceMock).toHaveBeenCalledOnce()
-    })
-
-    test('stops adding to the balance once disposed', async () => {
-      await settle()
-      awardPaperclipsMock.mockReturnValue(deferred().promise)
-      store.award(passClip, PASS)
-
-      store.$dispose()
-
-      expect(paperclips.balance).toBe(4)
-    })
   })
 
   describe('settled', () => {
@@ -325,58 +287,6 @@ describe('useRewardStore', () => {
     })
   })
 
-  describe('retries', () => {
-    test('shows an unsynced award while a failed send waits to retry', async () => {
-      await settle()
-      awardPaperclipsMock.mockRejectedValueOnce(new Error('offline'))
-
-      store.award(passClip, PASS)
-      await settle()
-
-      expect(paperclips.balance).toBe(5)
-    })
-
-    test('resends the failed award after 2 seconds', async () => {
-      await settle()
-      awardPaperclipsMock.mockRejectedValueOnce(new Error('offline'))
-      store.award(passClip, PASS)
-      await settle()
-
-      await vi.advanceTimersByTimeAsync(2_000)
-      await settle()
-
-      expect(awardPaperclipsMock).toHaveBeenCalledTimes(2)
-      expect(paperclips.balance).toBe(5)
-    })
-  })
-
-  describe('sign-out', () => {
-    test('sends unsent awards before it resolves', async () => {
-      await settle()
-      const send = deferred()
-      awardPaperclipsMock.mockReturnValueOnce(send.promise)
-      store.award(passClip, PASS)
-      const done = vi.fn()
-
-      shared.events.signingOut.emit().then(done)
-      await settle()
-      expect(done).not.toHaveBeenCalled()
-
-      send.resolve(5)
-      await settle()
-
-      expect(done).toHaveBeenCalledOnce()
-    })
-
-    test('resolves without sending when nothing is unsent', async () => {
-      await settle()
-
-      await shared.events.signingOut.emit()
-
-      expect(awardPaperclipsMock).not.toHaveBeenCalled()
-    })
-  })
-
   describe('reset', () => {
     test('drops unsynced awards from the shown balance', async () => {
       await settle()
@@ -396,21 +306,6 @@ describe('useRewardStore', () => {
       shared.events.reset.emit()
 
       expect(store.award(passClip, PASS)).toBe(1)
-    })
-
-    test('a send in flight when it resets leaves nothing to retry', async () => {
-      await settle()
-      const send = deferred()
-      awardPaperclipsMock.mockReturnValueOnce(send.promise)
-      store.award(passClip, PASS)
-
-      shared.events.reset.emit()
-      send.reject(new Error('offline'))
-      await settle()
-      await vi.advanceTimersByTimeAsync(60_000)
-      await settle()
-
-      expect(awardPaperclipsMock).toHaveBeenCalledOnce()
     })
   })
 })

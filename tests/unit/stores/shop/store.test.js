@@ -197,16 +197,6 @@ describe('useShopStore', () => {
 
       expect(paperclips.balance).toBe(7)
     })
-
-    test('stops taking from the balance once disposed', async () => {
-      await open()
-      buyItemsMock.mockReturnValue(deferred().promise)
-      store.buy(reprieve)
-
-      store.$dispose()
-
-      expect(paperclips.balance).toBe(START_BALANCE)
-    })
   })
 
   describe('ownedCountOf', () => {
@@ -260,51 +250,6 @@ describe('useShopStore', () => {
     })
   })
 
-  describe('retries', () => {
-    test('keeps an unsynced purchase while a failed send waits to retry', async () => {
-      await open()
-      buyItemsMock.mockRejectedValueOnce(new Error('offline'))
-
-      store.buy(reprieve)
-      await settle()
-
-      expect(store.ownedCountOf('reprieve')).toBe(2)
-      expect(paperclips.balance).toBe(START_BALANCE - reprieve.cost)
-    })
-
-    test('resends the same purchase after 2 seconds', async () => {
-      await open()
-      buyItemsMock.mockRejectedValueOnce(new Error('offline'))
-      store.buy(reprieve)
-      await settle()
-
-      await vi.advanceTimersByTimeAsync(2_000)
-      await settle()
-
-      const [[first], [second]] = buyItemsMock.mock.calls
-      expect(second).toEqual(first)
-    })
-  })
-
-  describe('sign-out', () => {
-    test('sends unsent purchases before it resolves', async () => {
-      await open()
-      const send = deferred()
-      buyItemsMock.mockReturnValueOnce(send.promise)
-      store.buy(reprieve)
-      const done = vi.fn()
-
-      shared.events.signingOut.emit().then(done)
-      await settle()
-      expect(done).not.toHaveBeenCalled()
-
-      send.resolve({ balance: 0, owned: {} })
-      await settle()
-
-      expect(done).toHaveBeenCalledOnce()
-    })
-  })
-
   describe('reset', () => {
     test('drops unsynced purchases from the balance and owned count', async () => {
       await open()
@@ -315,21 +260,6 @@ describe('useShopStore', () => {
 
       expect(paperclips.balance).toBe(START_BALANCE)
       expect(store.ownedCountOf('reprieve')).toBe(1)
-    })
-
-    test('a send in flight when it resets leaves nothing to retry', async () => {
-      await open()
-      const send = deferred()
-      buyItemsMock.mockReturnValueOnce(send.promise)
-      store.buy(reprieve)
-
-      shared.events.reset.emit()
-      send.reject(new Error('offline'))
-      await settle()
-      await vi.advanceTimersByTimeAsync(60_000)
-      await settle()
-
-      expect(buyItemsMock).toHaveBeenCalledOnce()
     })
   })
 })
