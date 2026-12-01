@@ -15,8 +15,6 @@ export type PurchaseResult = {
   owned: OwnedItems
 }
 
-const RULE_PREFIX = 'shop.'
-
 const ITEM_KEY_LIST: readonly string[] = SHOP_ITEMS.map(({ key }) => key)
 
 const ITEM_KEYS: ReadonlySet<string> = new Set(ITEM_KEY_LIST)
@@ -34,14 +32,6 @@ function isItemKey(key: string): key is ShopItemKey {
   return ITEM_KEYS.has(key)
 }
 
-function itemKeyOf(rule_key: string): ShopItemKey | undefined {
-  const key = rule_key.slice(RULE_PREFIX.length)
-
-  if (!rule_key.startsWith(RULE_PREFIX) || !isItemKey(key)) return undefined
-
-  return key
-}
-
 function parseBalance(data: unknown, source: string): number {
   if (typeof data === 'number' && Number.isInteger(data)) return data
 
@@ -57,11 +47,9 @@ function parseCount(data: unknown, source: string): number {
 function parseOwned(data: unknown, source: string): OwnedItems {
   if (!isRecord(data)) fail(`${source} returned malformed owned items`)
 
-  const entries = Object.entries(data).flatMap(([rule_key, count]) => {
-    const key = itemKeyOf(rule_key)
-
-    return key ? [[key, parseCount(count, source)] as const] : []
-  })
+  const entries = Object.entries(data).flatMap(([key, count]) =>
+    isItemKey(key) ? [[key, parseCount(count, source)] as const] : []
+  )
 
   return Object.fromEntries(entries)
 }
@@ -70,10 +58,6 @@ function parsePurchaseResult(data: unknown, source: string): PurchaseResult {
   if (!isRecord(data)) fail(`${source} returned a malformed result`)
 
   return { balance: parseBalance(data.balance, source), owned: parseOwned(data.owned, source) }
-}
-
-function toRulePurchase({ key, occasion, cost }: ShopPurchase) {
-  return { key: `${RULE_PREFIX}${key}`, occasion, cost }
 }
 
 export async function fetchOwnedItems(): Promise<OwnedItems> {
@@ -85,8 +69,7 @@ export async function fetchOwnedItems(): Promise<OwnedItems> {
 }
 
 export async function buyItems(purchases: ShopPurchase[]): Promise<PurchaseResult> {
-  const p_purchases = purchases.map(toRulePurchase)
-  const { data, error } = await supabase.rpc('buy_items', { p_purchases })
+  const { data, error } = await supabase.rpc('buy_items', { p_purchases: purchases })
 
   if (error) fail(`buy_items failed: ${error.message}`)
 

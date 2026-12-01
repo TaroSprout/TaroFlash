@@ -18,9 +18,9 @@ beforeEach(() => {
 })
 
 describe('fetchOwnedItems', () => {
-  test('calls get_owned_items and strips the shop prefix from each key', async () => {
+  test('calls get_owned_items and keys each count by its item key', async () => {
     mocks.rpc.mockResolvedValueOnce({
-      data: { 'shop.reprieve': 2, 'shop.ascendant': 1 },
+      data: { reprieve: 2, ascendant: 1 },
       error: null
     })
 
@@ -34,10 +34,10 @@ describe('fetchOwnedItems', () => {
     await expect(fetchOwnedItems()).resolves.toEqual({})
   })
 
-  test.each([['shop.unknown'], ['reprieve'], ['study.pass_clip']])(
+  test.each([['unknown'], ['shop.reprieve'], ['study.pass_clip']])(
     'drops the unknown key %s',
-    async (rule_key) => {
-      mocks.rpc.mockResolvedValueOnce({ data: { [rule_key]: 3, 'shop.reprieve': 1 }, error: null })
+    async (key) => {
+      mocks.rpc.mockResolvedValueOnce({ data: { [key]: 3, reprieve: 1 }, error: null })
 
       await expect(fetchOwnedItems()).resolves.toEqual({ reprieve: 1 })
     }
@@ -59,7 +59,7 @@ describe('fetchOwnedItems', () => {
   })
 
   test.each([[-1], [1.5], ['2'], [null]])('rejects the malformed count %j', async (count) => {
-    mocks.rpc.mockResolvedValueOnce({ data: { 'shop.reprieve': count }, error: null })
+    mocks.rpc.mockResolvedValueOnce({ data: { reprieve: count }, error: null })
 
     await expect(fetchOwnedItems()).rejects.toThrow(
       'get_owned_items returned a malformed owned count'
@@ -73,15 +73,15 @@ describe('buyItems', () => {
     { key: ascendant.key, occasion: 'o2', cost: ascendant.cost }
   ]
 
-  test('sends each purchase under its shop rule key as p_purchases', async () => {
+  test('sends each purchase under its item key as p_purchases', async () => {
     mocks.rpc.mockResolvedValueOnce({ data: { balance: 3, owned: {} }, error: null })
 
     await buyItems(purchases)
 
     expect(mocks.rpc).toHaveBeenCalledWith('buy_items', {
       p_purchases: [
-        { key: 'shop.reprieve', occasion: 'o1', cost: reprieve.cost },
-        { key: 'shop.ascendant', occasion: 'o2', cost: ascendant.cost }
+        { key: 'reprieve', occasion: 'o1', cost: reprieve.cost },
+        { key: 'ascendant', occasion: 'o2', cost: ascendant.cost }
       ]
     })
   })
@@ -96,7 +96,7 @@ describe('buyItems', () => {
 
   test('resolves with the balance and the owned items', async () => {
     mocks.rpc.mockResolvedValueOnce({
-      data: { balance: -4, owned: { 'shop.reprieve': 1 } },
+      data: { balance: -4, owned: { reprieve: 1 } },
       error: null
     })
 
