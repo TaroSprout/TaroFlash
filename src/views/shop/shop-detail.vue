@@ -64,17 +64,16 @@ function onPointer(event: PointerEvent) {
         data-testid="shop-detail__copy"
         class="flex flex-col items-center gap-1.5 text-center text-(--color-on-accent)"
       >
-        <div data-testid="shop-detail__title" class="flex items-center justify-center gap-2">
-          <h2 data-testid="shop-detail__name" class="text-3xl">
+        <div
+          data-testid="shop-detail__title"
+          class="flex items-baseline justify-center gap-2 text-3xl"
+        >
+          <h2 data-testid="shop-detail__name">
             {{ t(`shop.item.${item.key}.name`) }}
           </h2>
-          <span
-            ref="owned"
-            data-testid="shop-detail__owned"
-            class="flex items-center gap-1 text-base"
-          >
-            <ui-icon src="pouch" class="size-3.5" />
-            <span data-testid="shop-detail__owned-count">
+          <span ref="owned" data-testid="shop-detail__owned" class="flex items-baseline gap-0.5">
+            <ui-icon src="pouch" class="size-[0.7em]" />
+            <span data-testid="shop-detail__owned-count" class="relative -top-[0.7em] text-base">
               {{ t('shop.item-row.owned-label', { count: owned_count }) }}
             </span>
           </span>
