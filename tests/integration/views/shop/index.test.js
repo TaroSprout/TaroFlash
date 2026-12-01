@@ -20,6 +20,7 @@ vi.mock('@/stores/paperclips', () => ({ usePaperclipStore: () => paperclipStore 
 
 const shopStore = vi.hoisted(() => ({
   canAfford: vi.fn(() => true),
+  canBuy: vi.fn(() => true),
   buy: vi.fn(),
   ownedCountOf: vi.fn(() => 0)
 }))

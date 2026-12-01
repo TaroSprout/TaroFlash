@@ -29,6 +29,7 @@ vi.mock('@/utils/animations/card-tilt', () => ({ tiltCard: vi.fn(), untiltCard: 
 
 const shopStore = vi.hoisted(() => ({
   canAfford: vi.fn(() => true),
+  canBuy: vi.fn(() => true),
   buy: vi.fn(),
   ownedCountOf: vi.fn(() => 0)
 }))

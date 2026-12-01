@@ -21,7 +21,7 @@ const shop = useShopStore()
     data-palette="yellow"
     full-width
     size="lg"
-    :disabled="!shop.canAfford(item)"
+    :disabled="!shop.canBuy(item)"
     @press="shop.buy(item)"
   >
     {{ t('shop.detail.buy-button') }}

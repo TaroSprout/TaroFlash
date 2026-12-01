@@ -36,8 +36,16 @@ export const useShopStore = defineStore('shop', () => {
     return balance !== undefined && balance >= item.cost
   }
 
+  function isMaxed(item: ShopItem): boolean {
+    return ownedCountOf(item.key) >= item.max
+  }
+
+  function canBuy(item: ShopItem): boolean {
+    return canAfford(item) && !isMaxed(item)
+  }
+
   function buy(item: ShopItem): boolean {
-    if (!session.user?.id || !canAfford(item)) return false
+    if (!session.user?.id || !canBuy(item)) return false
 
     const entry = { key: item.key, occasion: crypto.randomUUID(), cost: item.cost }
 
@@ -48,5 +56,5 @@ export const useShopStore = defineStore('shop', () => {
     return true
   }
 
-  return { ownedCountOf, canAfford, buy }
+  return { ownedCountOf, canAfford, isMaxed, canBuy, buy }
 })

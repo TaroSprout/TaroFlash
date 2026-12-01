@@ -5,7 +5,7 @@ import ShopBuyButton from '@/views/shop/shop-buy-button.vue'
 import { SHOP_CATALOG } from '@/views/shop/catalog'
 
 const shopStore = vi.hoisted(() => ({
-  canAfford: vi.fn(() => true),
+  canBuy: vi.fn(() => true),
   buy: vi.fn()
 }))
 
@@ -23,7 +23,7 @@ function mountButton(item = REPRIEVE) {
 }
 
 beforeEach(() => {
-  shopStore.canAfford.mockReset().mockReturnValue(true)
+  shopStore.canBuy.mockReset().mockReturnValue(true)
   shopStore.buy.mockReset()
 })
 
@@ -35,15 +35,15 @@ describe('ShopBuyButton', () => {
     expect(testidEl(button, 'ui-kit-paperclips__amount').text()).toBe(String(ASCENDANT.cost))
   })
 
-  test('is enabled when the member can afford the item', () => {
+  test('is enabled when the member can buy the item', () => {
     const button = mountButton()
 
-    expect(shopStore.canAfford).toHaveBeenCalledWith(REPRIEVE)
+    expect(shopStore.canBuy).toHaveBeenCalledWith(REPRIEVE)
     expect(button.attributes('aria-disabled')).toBeUndefined()
   })
 
-  test('pressing it while unaffordable buys nothing', async () => {
-    shopStore.canAfford.mockReturnValue(false)
+  test('pressing it while the item cannot be bought buys nothing', async () => {
+    shopStore.canBuy.mockReturnValue(false)
     const button = mountButton()
 
     await button.trigger('click')
@@ -51,8 +51,8 @@ describe('ShopBuyButton', () => {
     expect(shopStore.buy).not.toHaveBeenCalled()
   })
 
-  test('is disabled when the member cannot afford the item', () => {
-    shopStore.canAfford.mockReturnValue(false)
+  test('is disabled when the item cannot be bought', () => {
+    shopStore.canBuy.mockReturnValue(false)
 
     expect(mountButton().attributes('aria-disabled')).toBe('true')
   })

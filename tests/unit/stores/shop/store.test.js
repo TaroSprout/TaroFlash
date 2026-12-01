@@ -196,6 +196,48 @@ describe('useShopStore', () => {
     })
   })
 
+  describe('the owned cap', () => {
+    test('refuses an item already owned up to its max', async () => {
+      fetchOwnedItemsMock.mockResolvedValue({ reprieve: reprieve.max })
+      await open()
+      emitSfxMock.mockClear()
+
+      expect(store.isMaxed(reprieve)).toBe(true)
+      expect(store.canBuy(reprieve)).toBe(false)
+      expect(store.buy(reprieve)).toBe(false)
+      await settle()
+
+      expect(buyItemsMock).not.toHaveBeenCalled()
+      expect(emitSfxMock).not.toHaveBeenCalled()
+    })
+
+    test('counts purchases not yet synced toward the max', async () => {
+      fetchOwnedItemsMock.mockResolvedValue({ reprieve: reprieve.max - 1 })
+      await open({ balance: reprieve.cost * 2 })
+      buyItemsMock.mockReturnValue(deferred().promise)
+
+      expect(store.buy(reprieve)).toBe(true)
+
+      expect(store.isMaxed(reprieve)).toBe(true)
+      expect(store.buy(reprieve)).toBe(false)
+    })
+
+    test('allows an item still under its max', async () => {
+      fetchOwnedItemsMock.mockResolvedValue({ reprieve: reprieve.max - 1 })
+      await open()
+
+      expect(store.isMaxed(reprieve)).toBe(false)
+      expect(store.canBuy(reprieve)).toBe(true)
+    })
+
+    test('leaves other items buyable when one is maxed', async () => {
+      fetchOwnedItemsMock.mockResolvedValue({ reprieve: reprieve.max })
+      await open()
+
+      expect(store.canBuy(ascendant)).toBe(true)
+    })
+  })
+
   describe('canAfford', () => {
     test('is false until the balance loads', () => {
       fetchPaperclipBalanceMock.mockReturnValue(deferred().promise)

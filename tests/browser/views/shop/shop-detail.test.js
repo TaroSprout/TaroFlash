@@ -9,7 +9,12 @@ import ShopDetail from '@/views/shop/shop-detail.vue'
 import { SHOP_CATALOG } from '@/views/shop/catalog'
 
 vi.mock('@/stores/shop', () => ({
-  useShopStore: () => ({ canAfford: () => true, buy: () => true, ownedCountOf: () => 0 }),
+  useShopStore: () => ({
+    canAfford: () => true,
+    canBuy: () => true,
+    buy: () => true,
+    ownedCountOf: () => 0
+  }),
   shopEvents: { purchased: { on: () => () => {} } }
 }))
 
