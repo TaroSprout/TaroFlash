@@ -6,8 +6,7 @@ import { createEventHook } from '@/utils/event-hook'
 import logger from '@/utils/logger'
 import { usePaperclipStore } from '@/stores/paperclips'
 import { sessionEvents, useSessionStore } from '@/stores/session'
-import { useRewardOutbox } from './outbox'
-import { createSessionToken } from './session'
+import { createSessionToken, useOutbox } from '@/stores/outbox'
 import { useRewardSync } from './sync'
 
 type AwardOptions = { recover?: boolean }
@@ -34,7 +33,7 @@ export const useRewardStore = defineStore('rewards', () => {
   const session = useSessionStore()
   const token = createSessionToken()
   const unsynced = shallowRef<PaperclipAward[]>([])
-  const outbox = useRewardOutbox({
+  const outbox = useOutbox({
     unsent: () => unsynced.value,
     send: (batch) => sync.send(batch),
     session: token.signal
