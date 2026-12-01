@@ -1,9 +1,36 @@
 import '@/styles/main.css'
 
-import { describe, test, expect, afterEach } from 'vite-plus/test'
+import { describe, test, expect, afterEach, beforeEach, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import SessionHeader from '@/views/study-session/session-header.vue'
+
+const { title, nav_mode, header_page, show_summary_select_button, can_edit, is_selecting } =
+  await vi.hoisted(async () => {
+    const { ref } = await import('vue')
+    return {
+      title: ref('My Deck'),
+      nav_mode: ref('stop'),
+      header_page: ref('studying'),
+      show_summary_select_button: ref(false),
+      can_edit: ref(true),
+      is_selecting: ref(false)
+    }
+  })
+
+const { mockDispatch } = vi.hoisted(() => ({ mockDispatch: vi.fn() }))
+
+vi.mock('@/views/study-session/composables/study-session-context', () => ({
+  useStudySessionContext: () => ({
+    view: { can_edit, is_selecting },
+    chrome: { title, nav_mode, header_page, show_summary_select_button },
+    dispatch: mockDispatch
+  })
+}))
+
+function intent(value) {
+  return { type: 'intent', intent: value }
+}
 
 const HeaderStub = defineComponent({
   name: 'DialogCardHeader',
@@ -76,18 +103,29 @@ afterEach(() => {
   while (mounted.length > 0) mounted.pop().unmount()
 })
 
-function mountHeader(props = {}) {
+beforeEach(() => {
+  mockDispatch.mockClear()
+})
+
+function mountHeader(state = {}) {
+  const resolved = {
+    title: 'My Deck',
+    nav_mode: 'stop',
+    current_page: 'studying',
+    can_edit: true,
+    show_summary_select_button: false,
+    is_selecting: false,
+    ...state
+  }
+  title.value = resolved.title
+  nav_mode.value = resolved.nav_mode
+  header_page.value = resolved.current_page
+  can_edit.value = resolved.can_edit
+  show_summary_select_button.value = resolved.show_summary_select_button
+  is_selecting.value = resolved.is_selecting
+
   const wrapper = mount(SessionHeader, {
     attachTo: document.body,
-    props: {
-      title: 'My Deck',
-      nav_mode: 'stop',
-      current_page: 'studying',
-      can_edit: true,
-      show_summary_select_button: false,
-      is_selecting: false,
-      ...props
-    },
     global: {
       stubs: {
         DialogCardHeader: HeaderStub,
@@ -115,12 +153,12 @@ describe('SessionHeader', () => {
     expect(nav.attributes('data-mode')).toBe('back')
   })
 
-  test('pressing the nav button emits nav', async () => {
+  test('pressing the nav button dispatches back', async () => {
     const wrapper = mountHeader()
 
     await wrapper.find('[data-testid="nav-button"]').trigger('click')
 
-    expect(wrapper.emitted('nav')).toHaveLength(1)
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'back' }))
   })
 
   describe('studying page', () => {
@@ -134,16 +172,16 @@ describe('SessionHeader', () => {
     })
 
     test.each([
-      ['menu-edit', 'edit'],
-      ['menu-move', 'move'],
-      ['menu-delete', 'delete'],
-      ['menu-settings', 'settings']
-    ])('the %s action emits %s', async (testid, event) => {
+      ['menu-edit', { kind: 'edit' }],
+      ['menu-move', { kind: 'move-cards', target: { kind: 'active' } }],
+      ['menu-delete', { kind: 'delete-cards', target: { kind: 'active' } }],
+      ['menu-settings', { kind: 'open-settings' }]
+    ])('the %s action dispatches %o', async (testid, expected) => {
       const wrapper = mountHeader()
 
       await wrapper.find(`[data-testid="${testid}"]`).trigger('click')
 
-      expect(wrapper.emitted(event)).toHaveLength(1)
+      expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent(expected))
     })
 
     test('shows no select button even when one is requested', () => {
@@ -195,12 +233,12 @@ describe('SessionHeader', () => {
       expect(wrapper.find('[data-testid="select-button"]').exists()).toBe(false)
     })
 
-    test('pressing the select button emits toggle-select', async () => {
+    test('pressing the select button dispatches toggle-selecting', async () => {
       const wrapper = mountHeader({ current_page, show_summary_select_button: true })
 
       await wrapper.find('[data-testid="select-button"]').trigger('click')
 
-      expect(wrapper.emitted('toggle-select')).toHaveLength(1)
+      expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent({ kind: 'toggle-selecting' }))
     })
   })
 })

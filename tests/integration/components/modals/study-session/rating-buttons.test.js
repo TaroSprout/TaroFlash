@@ -218,10 +218,11 @@ describe('RatingButtons', () => {
       expect(wrapper.find('[data-testid="rating-buttons__again"]').exists()).toBe(false)
     })
 
-    test('clicking the start button emits "started"', async () => {
+    test('clicking the start button dispatches the start intent', async () => {
       await wrapper.find('[data-testid="rating-buttons__start"]').trigger('click')
 
-      expect(wrapper.emitted('started')).toHaveLength(1)
+      expect(mockDispatch).toHaveBeenCalledTimes(1)
+      expect(mockDispatch).toHaveBeenCalledWith({ type: 'intent', intent: { kind: 'start' } })
     })
 
     test('start button shown regardless of show_all_ratings', () => {
@@ -241,11 +242,11 @@ describe('RatingButtons', () => {
   // ── side: 'cover' + loading prop ───────────────────────────────
 
   describe('when side is "cover" and loading is true', () => {
-    test('clicking the start button does NOT emit "started" while loading', async () => {
+    test('clicking the start button does NOT dispatch start while loading', async () => {
       const wrapper = mountRatingButtons({ side: 'cover', loading: true })
       await wrapper.find('[data-testid="rating-buttons__start"]').trigger('click')
 
-      expect(wrapper.emitted('started')).toBeUndefined()
+      expect(mockDispatch).not.toHaveBeenCalled()
     })
 
     test('the start button is disabled while loading', () => {
@@ -265,20 +266,20 @@ describe('RatingButtons', () => {
       expect(start.find('[data-src="loading-dots"]').exists()).toBe(false)
     })
 
-    test('clicking the start button does NOT emit "started"', async () => {
+    test('clicking the start button does NOT dispatch start', async () => {
       const wrapper = mountRatingButtons({ side: 'cover', loading: false, can_start: false })
       await wrapper.find('[data-testid="rating-buttons__start"]').trigger('click')
 
-      expect(wrapper.emitted('started')).toBeUndefined()
+      expect(mockDispatch).not.toHaveBeenCalled()
     })
   })
 
   describe('when side is "cover" and loading is false', () => {
-    test('clicking the start button emits "started" when not loading', async () => {
+    test('clicking the start button dispatches start when not loading', async () => {
       const wrapper = mountRatingButtons({ side: 'cover', loading: false })
       await wrapper.find('[data-testid="rating-buttons__start"]').trigger('click')
 
-      expect(wrapper.emitted('started')).toHaveLength(1)
+      expect(mockDispatch).toHaveBeenCalledWith({ type: 'intent', intent: { kind: 'start' } })
     })
 
     test('the start button is not disabled when not loading', () => {
