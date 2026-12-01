@@ -6,14 +6,15 @@ import {
   restore,
   seed,
   start,
-  stop
+  stop,
+  SUMMARY_HOLD_MS
 } from '@/views/study-session/session-record'
 
 const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false }
 
-const FLUSH = { kind: 'flush' }
-const CLOSE = { kind: 'close' }
-const HOLD = { kind: 'hold' }
+const FLUSH = { kind: 'flush', deck_ids: [1] }
+const CLOSE = { kind: 'close', session_id: 's1' }
+const HOLD = { kind: 'hold', ms: SUMMARY_HOLD_MS }
 
 function entry(card_id, save = 'saved', { passed = true, difficulty = 1 } = {}) {
   return { card_id, result: { card_id, passed }, review: { difficulty }, save }

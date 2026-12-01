@@ -2,7 +2,8 @@ import { describe, test, expect } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { UNOPENED } from '@/views/study-session/session-boot'
-import { SUMMARY_HOLD_MS, reduce } from '@/views/study-session/study-session'
+import { reduce } from '@/views/study-session/study-session'
+import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
 
 const AT = new Date('2026-03-01T12:00:00Z')
 
@@ -130,7 +131,7 @@ describe('graded', () => {
     expect(facts).toEqual([served(2)])
   })
 
-  test('stamps the session id onto the award a grade earns', () => {
+  test("a grade's award leaves the reducer only as a fact", () => {
     const passed = [1, 2, 3, 4]
     const before = live([1, 2, 3, 4, 5, 6])
     const record = {
@@ -144,13 +145,8 @@ describe('graded', () => {
       { type: 'graded', scheduled: scheduledFor(5) }
     )
 
-    expect(effects[0]).toEqual({
-      kind: 'award-pass-clip',
-      count: 5,
-      recover: false,
-      session_id: 's1'
-    })
-    expect(effects[1].kind).toBe('save')
+    expect(effects.some((effect) => effect.kind.startsWith('award-'))).toBe(false)
+    expect(effects[0].kind).toBe('save')
     expect(facts).toEqual([{ kind: 'award-pass-clip', count: 5, recover: false }, served(6)])
   })
 })
