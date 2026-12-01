@@ -2,12 +2,16 @@ import { describe, test, expect } from 'vite-plus/test'
 import {
   categoryCardsOf,
   categorySelectionOf,
-  categoryViewOn
+  categoryStep,
+  categoryViewOn,
+  isCategoryIntent,
+  stopEditing
 } from '@/views/study-session/category-view'
 import { liveSession, studyEntry } from '@tests/fixtures/study-session'
 
 const BROWSING = { kind: 'browsing' }
 const selecting = (selected) => ({ kind: 'selecting', selected })
+const editing = (side = 'front') => ({ kind: 'editing', card_id: 1, side })
 const categoryView = (mode, category = 'correct') => ({ kind: 'category', category, mode })
 
 const SUMMARY = {
@@ -103,5 +107,121 @@ describe('all_selected', () => {
     const session = liveSession({ ...SUMMARY, queue: [] })
 
     expect(categorySelectionOf(session, categoryView(selecting([]))).all_selected).toBe(false)
+  })
+})
+
+describe('isCategoryIntent', () => {
+  test.each([
+    [{ kind: 'select-card', card_id: 1 }, true],
+    [{ kind: 'toggle-selecting' }, true],
+    [{ kind: 'toggle-select-all' }, true],
+    [{ kind: 'flip' }, false],
+    [{ kind: 'close-category' }, false]
+  ])('%o → %s', (intent, expected) => {
+    expect(isCategoryIntent(intent)).toBe(expected)
+  })
+})
+
+describe('categoryStep', () => {
+  function stepOn(view, action) {
+    const { state, effects } = categoryStep(view, SESSION, action)
+
+    return { view: state, effects }
+  }
+
+  test('select-card from browsing starts selecting with that card', () => {
+    const { view, effects } = stepOn(categoryView(BROWSING), { kind: 'select-card', card_id: 2 })
+
+    expect(view.mode).toEqual(selecting([2]))
+    expect(effects).toEqual([{ kind: 'sfx', id: 'ui.select' }])
+  })
+
+  test('select-card adds a card while selecting', () => {
+    const { view } = stepOn(categoryView(selecting([1])), { kind: 'select-card', card_id: 4 })
+
+    expect(view.mode).toEqual(selecting([1, 4]))
+  })
+
+  test('select-card toggles a card off again while selecting', () => {
+    const { view, effects } = stepOn(categoryView(selecting([1, 2])), {
+      kind: 'select-card',
+      card_id: 1
+    })
+
+    expect(view.mode).toEqual(selecting([2]))
+    expect(effects).toEqual([{ kind: 'sfx', id: 'ui.select' }])
+  })
+
+  test('toggle-selecting from browsing starts with nothing selected', () => {
+    const { view, effects } = stepOn(categoryView(BROWSING), { kind: 'toggle-selecting' })
+
+    expect(view.mode).toEqual(selecting([]))
+    expect(effects).toEqual([{ kind: 'sfx', id: 'ui.select' }])
+  })
+
+  test('toggle-selecting while selecting returns to browsing with the deselect sound', () => {
+    const { view, effects } = stepOn(categoryView(selecting([1])), { kind: 'toggle-selecting' })
+
+    expect(view.mode).toEqual(BROWSING)
+    expect(effects).toEqual([{ kind: 'sfx', id: 'ui.deselect' }])
+  })
+
+  test('toggle-select-all selects every category card, then clears them', () => {
+    const all = stepOn(categoryView(selecting([1])), { kind: 'toggle-select-all' })
+    const none = stepOn(categoryView(selecting([1, 2, 3])), { kind: 'toggle-select-all' })
+
+    expect(all.view.mode).toEqual(selecting([1, 2, 3]))
+    expect(none.view.mode).toEqual(selecting([]))
+    expect(all.effects).toEqual([{ kind: 'sfx', id: 'ui.select' }])
+  })
+
+  test('toggle-select-all only applies while selecting', () => {
+    const view = categoryView(BROWSING)
+    const result = stepOn(view, { kind: 'toggle-select-all' })
+
+    expect(result.view).toBe(view)
+    expect(result.effects).toEqual([])
+  })
+
+  test.each([
+    [{ kind: 'select-card', card_id: 1 }],
+    [{ kind: 'toggle-selecting' }],
+    [{ kind: 'toggle-select-all' }]
+  ])('%o does nothing while a summary card is being edited', (intent) => {
+    const view = categoryView(editing())
+    const result = stepOn(view, intent)
+
+    expect(result.view).toBe(view)
+    expect(result.effects).toEqual([])
+  })
+
+  test.each([
+    ['front', 'back', 'card.flip-away'],
+    ['back', 'front', 'card.flip-back']
+  ])('flip-editor turns the editor from %s to %s', (from, to, sfx) => {
+    const { view, effects } = stepOn(categoryView(editing(from)), { kind: 'flip-editor' })
+
+    expect(view.mode).toEqual(editing(to))
+    expect(effects).toEqual([{ kind: 'sfx', id: sfx }])
+  })
+
+  test.each([[BROWSING], [selecting([1])]])('flip-editor does nothing from %o', (mode) => {
+    const view = categoryView(mode)
+    const result = stepOn(view, { kind: 'flip-editor' })
+
+    expect(result.view).toBe(view)
+    expect(result.effects).toEqual([])
+  })
+})
+
+describe('stopEditing', () => {
+  test('returns an editing view to browsing', () => {
+    expect(stopEditing(categoryView(editing()))).toEqual(categoryView(BROWSING))
+  })
+
+  test.each([[BROWSING], [selecting([1])]])('leaves %o alone', (mode) => {
+    const view = categoryView(mode)
+
+    expect(stopEditing(view)).toBe(view)
   })
 })

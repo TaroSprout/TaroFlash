@@ -2,19 +2,16 @@ import { describe, test, expect } from 'vite-plus/test'
 import {
   backFrom,
   categoryFrom,
+  categoryStepFrom,
   closeCategoryFrom,
   dismissFrom,
   editCardOf,
   editFrom,
-  flipEditorFrom,
   isBareStudying,
-  selectAllFrom,
-  selectCardFrom,
   settingsFrom,
   statsFrom,
   stopEditFrom,
-  summaryEditFrom,
-  toggleSelectingFrom
+  summaryEditFrom
 } from '@/views/study-session/session-position'
 import {
   categoryModeOf,
@@ -214,21 +211,7 @@ describe('transitions', () => {
           mode: { kind: 'editing', card_id: 3, side: 'front' }
         }
       }
-    }).map((row) => ['summaryEditFrom', ...row]),
-    ...table((position) => selectCardFrom(position, 4), {
-      'category browsing': toMode({ kind: 'selecting', selected: [4] }),
-      'category selecting': toMode({ kind: 'selecting', selected: [4] })
-    }).map((row) => ['selectCardFrom', ...row]),
-    ...table(toggleSelectingFrom, {
-      'category browsing': toMode(SELECTING),
-      'category selecting': TO_BROWSING
-    }).map((row) => ['toggleSelectingFrom', ...row]),
-    ...table((position) => selectAllFrom(position, [1, 2]), {
-      'category selecting': toMode({ kind: 'selecting', selected: [1, 2] })
-    }).map((row) => ['selectAllFrom', ...row]),
-    ...table(flipEditorFrom, {
-      'category editing': toMode({ kind: 'editing', card_id: 7, side: 'back' })
-    }).map((row) => ['flipEditorFrom', ...row])
+    }).map((row) => ['summaryEditFrom', ...row])
   ]
 
   test.each(CASES)('%s from %s', (_label, name, stepFrom, expected) => {
@@ -237,6 +220,35 @@ describe('transitions', () => {
 
   test('categoryFrom refuses a category with no cards', () => {
     expect(categoryFrom(POSITIONS.stats, SUMMARY_SESSION, 'stuck')).toBeNull()
+  })
+
+  test.each(['payout', 'stats'])('categoryStepFrom does nothing from %s', (name) => {
+    const position = POSITIONS[name]
+
+    expect(categoryStepFrom(position, SUMMARY_SESSION, { kind: 'toggle-selecting' })).toEqual({
+      state: position,
+      effects: []
+    })
+  })
+
+  test('categoryStepFrom keeps the same position when the view does not change', () => {
+    const position = POSITIONS['category browsing']
+    const step = categoryStepFrom(position, SUMMARY_SESSION, { kind: 'toggle-select-all' })
+
+    expect(step.state).toBe(position)
+    expect(step.effects).toEqual([])
+  })
+
+  test('categoryStepFrom lifts a category step into the position', () => {
+    const step = categoryStepFrom(POSITIONS['category browsing'], SUMMARY_SESSION, {
+      kind: 'select-card',
+      card_id: 1
+    })
+
+    expect(step).toEqual({
+      state: category({ kind: 'selecting', selected: [1] }),
+      effects: [{ kind: 'sfx', id: 'ui.select' }]
+    })
   })
 
   test('editFrom does nothing with no active card', () => {

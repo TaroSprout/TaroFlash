@@ -1,9 +1,11 @@
+import { flipSfx } from './card-flip'
 import { indexDecks } from './deck-index'
 import { cardsOf, decksOf, recordOf, resultsOf, type StudyCard } from './session-progress'
 import type { FaceSide } from './session-record-types'
 import { cardsInCategory, type SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'
-import type { SliceInput } from './session-effects'
+import { NO_EFFECTS, type SfxEffect, type SliceInput, type Step } from './session-effects'
+import type { SfxRole } from '@/sfx/roles'
 
 export type CategoryMode =
   | { kind: 'browsing' }
@@ -25,6 +27,15 @@ export type SummaryEditor = {
 }
 
 export type CategoryTarget = { kind: 'selected' } | { kind: 'card'; card_id: number }
+
+export type CategoryIntent =
+  | { kind: 'select-card'; card_id: number }
+  | { kind: 'toggle-selecting' }
+  | { kind: 'toggle-select-all' }
+
+export type CategoryAction = CategoryIntent | { kind: 'flip-editor' }
+
+const CATEGORY_KINDS = new Set<string>(['select-card', 'toggle-selecting', 'toggle-select-all'])
 
 const BROWSING: CategoryMode = { kind: 'browsing' }
 const NO_SELECTION: readonly number[] = []
@@ -64,6 +75,28 @@ export function categoryViewOn(
   if (mode === view.mode) return view
 
   return { ...view, mode }
+}
+
+export function isCategoryIntent(intent: { kind: string }): intent is CategoryIntent {
+  return CATEGORY_KINDS.has(intent.kind)
+}
+
+export function categoryStep(
+  view: CategoryView,
+  session: StudySession,
+  action: CategoryAction
+): Step<CategoryView, SfxEffect> {
+  const next = categoryAfter(view, session, action)
+
+  if (next === view) return { state: view, effects: NO_EFFECTS }
+
+  return { state: next, effects: sfxOf(view, action) }
+}
+
+export function stopEditing(view: CategoryView): CategoryView {
+  if (view.mode.kind !== 'editing') return view
+
+  return withMode(view, BROWSING)
 }
 
 export function categorySelectionOf(
@@ -110,7 +143,81 @@ export function categoryTargetCardsOf(
   return category_cards.filter((card) => selected_ids.includes(card.id))
 }
 
-export function isAllSelected(selected: readonly number[], card_ids: readonly number[]): boolean {
+function categoryAfter(
+  view: CategoryView,
+  session: StudySession,
+  action: CategoryAction
+): CategoryView {
+  if (action.kind === 'select-card') return selectCard(view, action.card_id)
+  if (action.kind === 'toggle-selecting') return toggleSelecting(view)
+  if (action.kind === 'flip-editor') return flipEditor(view)
+
+  const cards = categoryCardsOf(session, view.category)
+  const card_ids = cards.map((card) => card.id)
+
+  return selectAll(view, card_ids)
+}
+
+function selectCard(view: CategoryView, card_id: number): CategoryView {
+  if (view.mode.kind === 'browsing') return withSelection(view, [card_id])
+  if (view.mode.kind !== 'selecting') return view
+
+  const { selected } = view.mode
+  const next = selected.includes(card_id)
+    ? selected.filter((id) => id !== card_id)
+    : [...selected, card_id]
+
+  return withSelection(view, next)
+}
+
+function toggleSelecting(view: CategoryView): CategoryView {
+  if (view.mode.kind === 'selecting') return withMode(view, BROWSING)
+  if (view.mode.kind !== 'browsing') return view
+
+  return withSelection(view, NO_SELECTION)
+}
+
+function selectAll(view: CategoryView, card_ids: readonly number[]): CategoryView {
+  if (view.mode.kind !== 'selecting') return view
+
+  const all_selected = isAllSelected(view.mode.selected, card_ids)
+
+  return withSelection(view, all_selected ? NO_SELECTION : card_ids)
+}
+
+function flipEditor(view: CategoryView): CategoryView {
+  if (view.mode.kind !== 'editing') return view
+
+  const side: FaceSide = view.mode.side === 'front' ? 'back' : 'front'
+
+  return withMode(view, { ...view.mode, side })
+}
+
+function sfxOf(view: CategoryView, action: CategoryAction): readonly SfxEffect[] {
+  if (action.kind === 'flip-editor') {
+    const at_front = view.mode.kind === 'editing' && view.mode.side === 'front'
+
+    return [flipSfx(at_front)]
+  }
+
+  return [{ kind: 'sfx', id: selectionSfxOf(view, action) }]
+}
+
+function selectionSfxOf(view: CategoryView, intent: CategoryIntent): SfxRole {
+  const leaving = view.mode.kind === 'selecting'
+
+  return intent.kind === 'toggle-selecting' && leaving ? 'ui.deselect' : 'ui.select'
+}
+
+function withMode(view: CategoryView, mode: CategoryMode): CategoryView {
+  return { ...view, mode }
+}
+
+function withSelection(view: CategoryView, selected: readonly number[]): CategoryView {
+  return withMode(view, { kind: 'selecting', selected })
+}
+
+function isAllSelected(selected: readonly number[], card_ids: readonly number[]): boolean {
   return card_ids.length > 0 && card_ids.every((id) => selected.includes(id))
 }
 

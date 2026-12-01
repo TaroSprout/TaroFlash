@@ -1,7 +1,7 @@
 import type { Grade } from 'ts-fsrs'
 import {
+  categoryStepFrom,
   categoryViewOf,
-  editorFlipStep,
   isBareStudying,
   positionAfter,
   positionOn,
@@ -22,7 +22,7 @@ import {
 import { faceSideOf, flipStep, startStep } from './card-flip'
 import { NO_EFFECTS } from './session-effects'
 import { editFaceStep, type EditFaceIntent } from './card-edit'
-import { isSelectionIntent, selectionStep, type SelectionIntent } from './session-selection'
+import { isCategoryIntent, type CategoryAction, type CategoryIntent } from './category-view'
 import { answerRequests, isPromptAnswer, promptStep, type PromptIntent } from './session-prompts'
 import { scheduleGrade } from './session-grading'
 import { indexDecks } from './deck-index'
@@ -36,7 +36,7 @@ export type SessionIntent =
   | { kind: 'flip' }
   | { kind: 'grade'; grade: Grade }
   | NavIntent
-  | SelectionIntent
+  | CategoryIntent
   | EditFaceIntent
   | PromptIntent
 
@@ -60,6 +60,8 @@ export type InputStep = {
 const NO_REQUESTS: readonly SessionEvent[] = []
 
 const STAGE_INPUTS = new Set<string>(['announcement-settled', 'flip-in-done'])
+
+const FLIP_EDITOR: CategoryAction = { kind: 'flip-editor' }
 
 const STARTED: SessionRequest = { type: 'started' }
 const LEFT: SessionRequest = { type: 'left' }
@@ -96,6 +98,7 @@ function intentStep(state: StudyState, intent: SessionIntent, at: Date): InputSt
   const { session, ui } = state
 
   if (intent.kind === 'grade') return gradeIntentStep(state, intent.grade, at)
+  if (isCategoryIntent(intent)) return categoryIntentStep(state, intent)
   if (intent.kind === 'flip') return flipIntentStep(state)
   if (intent.kind === 'start') return startIntentStep(ui)
   if (intent.kind === 'edit-face') {
@@ -105,11 +108,6 @@ function intentStep(state: StudyState, intent: SessionIntent, at: Date): InputSt
   }
   if (intent.kind === 'delete-cards' || intent.kind === 'move-cards') {
     return promptIntentStep(state, intent)
-  }
-  if (isSelectionIntent(intent)) {
-    const step = selectionStep(session, ui.position, intent)
-
-    return stepped(ui, { position: step.state }, step.effects)
   }
 
   const idle = ui.handoff.phase === 'idle'
@@ -133,13 +131,17 @@ function promptIntentStep({ session, ui }: StudyState, intent: PromptIntent): In
   return stepped(ui, {}, prompts)
 }
 
+function categoryIntentStep({ session, ui }: StudyState, action: CategoryAction): InputStep {
+  const step = categoryStepFrom(ui.position, session, action)
+
+  return stepped(ui, { position: step.state }, step.effects)
+}
+
 function flipIntentStep({ session, ui }: StudyState): InputStep {
   if (ui.handoff.phase !== 'idle') return stepped(ui, {})
 
   if (categoryViewOf(ui.position)?.mode.kind === 'editing') {
-    const step = editorFlipStep(ui.position)
-
-    return stepped(ui, { position: step.state }, step.effects)
+    return categoryIntentStep({ session, ui }, FLIP_EDITOR)
   }
 
   const step = flipStep(session, ui.flip)
