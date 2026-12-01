@@ -51,6 +51,10 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
   `inputStep`**, never by dispatching it.
 - **Keep `step`'s order fixed: `inputStep` → one `reduceAll` fold → reward gate → `settleUi`
   (position → stage → flip → preview)** — a new slice joins that sequence, never a second pass.
+- **Turn an award fact into an `AwardEffect` only in `step`'s reward gate** — never in
+  `reduceAll`, a record transition, or the runner.
+- Tell an award apart only through `isAwardFact` (`session-facts.ts`), never through a second list
+  of award kinds.
 - **Branch on the event type only inside `inputStep`**, never in `step` after it returns.
 - **Give each UI slice a module that exports its state type and its `…On(prev, SliceInput)` row**
   — `positionOn`, `stageOn`, `flipOn`, `previewOn` — and never import
@@ -68,6 +72,8 @@ editing anything under `src/views/study-session/`, `src/composables/study-sessio
 - **React to a transition only through a `RunnerEffect` that `step` returns, run by
   `session-runner.ts` through `StudyPorts`** — a fetch, a persist, a fling, an sfx, a prompt, or an
   award is an effect kind, never a callback, an `onChange` hook, or a phase check at the call site.
+- **Build each record effect complete in the record transition that emits it** — never as a
+  placeholder that `reduceAll` or the shell fills in from the record.
 - **Commit a domain transition at its intent, never on an animation's completion** — the handoff
   holds only the departing card's visual.
 - **End an animation-gated phase or a prompt by dispatching its completion** (`fling-landed`,
