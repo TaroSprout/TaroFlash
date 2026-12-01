@@ -11,6 +11,8 @@ const AWARD_KINDS: readonly string[] = [
   'award-hot-streak'
 ] satisfies readonly AwardFact['kind'][]
 
-export function isAwardFact(fact: SessionFact): fact is AwardFact {
-  return AWARD_KINDS.includes(fact.kind)
+export function isAwardFact<T extends { kind: string }>(
+  item: T
+): item is Extract<T, { kind: AwardFact['kind'] }> {
+  return AWARD_KINDS.includes(item.kind)
 }

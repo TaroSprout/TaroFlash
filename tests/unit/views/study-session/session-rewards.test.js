@@ -1,11 +1,7 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { FSRS, Rating, State, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import { seedOf, seededRandom } from '@/utils/study-rewards/targets'
-import {
-  awardsOf,
-  isAwardEffect,
-  reviewRetrievability
-} from '@/views/study-session/session-rewards'
+import { awardsOf, reviewRetrievability } from '@/views/study-session/session-rewards'
 import { restore, seed } from '@/views/study-session/session-record'
 import { isAwardFact } from '@/views/study-session/session-facts'
 import {
@@ -465,7 +461,10 @@ describe('restore', () => {
     const back = restore(input)
 
     expect(back.facts).toEqual([clip(5, true)])
-    expect(back.effects).toEqual([{ kind: 'flush' }, { kind: 'close' }])
+    expect(back.effects).toEqual([
+      { kind: 'flush', deck_ids: [1] },
+      { kind: 'close', session_id: 's1' }
+    ])
   })
 
   test('the pass count continues from the restored one', () => {
@@ -571,19 +570,6 @@ describe('restore', () => {
   })
 })
 
-describe('isAwardEffect', () => {
-  test.each(['award-pass-clip', 'award-close-call', 'award-hot-streak'])(
-    '%s is an award',
-    (kind) => {
-      expect(isAwardEffect({ kind })).toBe(true)
-    }
-  )
-
-  test.each(['save', 'flush', 'close', 'hold'])('%s is not an award', (kind) => {
-    expect(isAwardEffect({ kind })).toBe(false)
-  })
-})
-
 describe('isAwardFact', () => {
   test.each(AWARD_KINDS)('%s is an award', (kind) => {
     expect(isAwardFact({ kind })).toBe(true)
@@ -591,6 +577,14 @@ describe('isAwardFact', () => {
 
   test.each(['card-served'])('%s is not an award', (kind) => {
     expect(isAwardFact({ kind, card_id: 1 })).toBe(false)
+  })
+
+  test.each(['save', 'hold'])('a %s effect is not an award', (kind) => {
+    expect(isAwardFact({ kind })).toBe(false)
+  })
+
+  test('an award effect is an award', () => {
+    expect(isAwardFact({ ...closeCall(1), session_id: 's1' })).toBe(true)
   })
 })
 

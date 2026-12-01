@@ -167,6 +167,18 @@ describe('reward gating', () => {
     expect(land(flying).state.ui.handoff).toEqual({ phase: 'announcing', incoming_id: 2 })
   })
 
+  test('with rewards on, the award precedes the save and the persist comes last', () => {
+    const { effects } = graded(idle(), Rating.Good, REWARDING)
+    const kinds = effects.map((effect) => effect.kind)
+    const domain = kinds.filter((kind) => kind !== 'fling' && kind !== 'sfx')
+
+    expect(effects.filter((effect) => effect.kind.startsWith('award-'))).toEqual([
+      { kind: 'award-close-call', ordinal: 1, recover: false, session_id: 's1' }
+    ])
+    expect(kinds.indexOf('award-close-call')).toBeLessThan(kinds.indexOf('save'))
+    expect(domain.at(-1)).toBe('persist')
+  })
+
   test('with rewards off, the award is neither handed out nor announced', () => {
     const { state, effects } = graded(idle(), Rating.Good, UNREWARDED)
 

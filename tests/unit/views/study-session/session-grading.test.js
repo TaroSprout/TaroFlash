@@ -8,14 +8,15 @@ import {
   scheduleGrade
 } from '@/views/study-session/session-grading'
 import { studyCardOf } from '@/views/study-session/session-progress'
+import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
 
 const SESSION = { session_id: 's1', deck_ids: [1] }
 const NOW = new Date('2026-01-01T00:00:00Z')
 const SCHEDULER = new FSRS(generatorParameters())
 
-const FLUSH = { kind: 'flush' }
-const CLOSE = { kind: 'close' }
-const HOLD = { kind: 'hold' }
+const FLUSH = { kind: 'flush', deck_ids: [1] }
+const CLOSE = { kind: 'close', session_id: 's1' }
+const HOLD = { kind: 'hold', ms: SUMMARY_HOLD_MS }
 
 const served = (card_id) => ({ kind: 'card-served', card_id })
 

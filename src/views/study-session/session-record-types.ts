@@ -45,9 +45,9 @@ export type SessionRecord = {
 export type SessionEffect =
   | { kind: 'save'; vars: SaveReviewVars }
   | { kind: 'notify-save-failed'; card_id: number }
-  | { kind: 'hold' }
-  | { kind: 'flush' }
-  | { kind: 'close' }
+  | { kind: 'hold'; ms: number }
+  | { kind: 'flush'; deck_ids: number[] }
+  | { kind: 'close'; session_id: string }
 
 export type Transition = {
   record: SessionRecord

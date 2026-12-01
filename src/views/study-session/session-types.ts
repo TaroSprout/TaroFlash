@@ -103,15 +103,8 @@ type CardWriteEffect =
   | { kind: 'save-card'; card: Card; values: Partial<Card> }
   | { kind: 'delete-cards'; cards: Card[] }
 
-type ResolvedEffect =
-  | { kind: 'hold'; ms: number }
-  | { kind: 'flush'; deck_ids: number[] }
-  | { kind: 'close'; session_id: string }
-  | AwardEffect
-
 export type StudyEffect =
-  | Exclude<SessionEffect, { kind: ResolvedEffect['kind'] }>
-  | ResolvedEffect
+  | SessionEffect
   | { kind: 'persist'; snapshot: PersistedSession }
   | CardWriteEffect
   | BootEffect

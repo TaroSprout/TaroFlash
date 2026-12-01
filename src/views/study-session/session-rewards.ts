@@ -3,7 +3,6 @@ import { hotStreakTarget, passClipThresholds } from '@/utils/study-rewards/targe
 import { passesOf } from './session-progress'
 import type { AwardFact } from './session-facts'
 import type { ReviewEntry, SessionRecord, StudyAwards } from './session-record-types'
-import type { AwardEffect } from './session-types'
 
 export const CLOSE_CALL_RETRIEVABILITY = 0.7
 export const MAX_CLOSE_CALLS = 2
@@ -14,18 +13,6 @@ export type EarnedAwards = {
 }
 
 const NO_AWARDS: StudyAwards = { pass_clips: [], close_calls: 0, hot_streak: false }
-
-const AWARD_KINDS: readonly string[] = [
-  'award-pass-clip',
-  'award-close-call',
-  'award-hot-streak'
-] satisfies readonly AwardEffect['kind'][]
-
-export function isAwardEffect<T extends { kind: string }>(
-  effect: T
-): effect is Extract<T, { kind: AwardEffect['kind'] }> {
-  return AWARD_KINDS.includes(effect.kind)
-}
 
 export function reviewRetrievability(card: Card, scheduler: FSRS, now: Date): number | undefined {
   if (!card.review) return undefined

@@ -1,17 +1,10 @@
 import { closeConfirmed, drop, holdExpired, start, stop } from './session-record'
 import { grade, saveConfirmed, saveFailed } from './session-grading'
 import { recordOf, reviewedCount } from './session-progress'
-import { isAwardFact } from './session-facts'
 import { snapshotOf } from './session-snapshot'
 import { load, open, release, retry, type LiveSeed } from './session-boot'
-import type { SessionEffect, SessionRecord, SessionStep, Transition } from './session-record-types'
-import type {
-  AwardEffect,
-  SessionEvent,
-  SessionTransition,
-  StudyEffect,
-  StudySession
-} from './session-types'
+import type { SessionRecord, SessionStep, Transition } from './session-record-types'
+import type { SessionEvent, SessionTransition, StudyEffect, StudySession } from './session-types'
 
 type SaveSettled = Extract<SessionEvent, { type: 'save-settled' }>
 
@@ -20,8 +13,6 @@ type CardSaveSettled = Extract<SessionEvent, { type: 'card-save-settled' }>
 type DeleteSettled = Extract<SessionEvent, { type: 'delete-settled' }>
 
 type LiveSession = Extract<StudySession, { status: 'live' }>
-
-export const SUMMARY_HOLD_MS = 1000
 
 export function reduce(state: StudySession, event: SessionEvent): SessionTransition {
   return reduceAll(state, [event])
@@ -70,8 +61,7 @@ function stepLive(state: StudySession, step: SessionStep): SessionTransition {
   if (state.status !== 'live') return unchanged(state)
 
   const transition = step(state.record)
-  const effects = resolveEffects(transition)
-  const { facts } = transition
+  const { effects, facts } = transition
 
   if (transition.record === state.record) return { state, effects, facts }
 
@@ -104,26 +94,9 @@ function leave(state: StudySession): SessionTransition {
 }
 
 function liveSession({ live, cards, decks }: LiveSeed): SessionTransition {
-  const effects = resolveEffects(live)
   const state: StudySession = { status: 'live', record: live.record, cards, decks, saving: false }
 
-  return { state, effects, facts: live.facts }
-}
-
-function resolveEffects({ record, effects, facts }: Transition): StudyEffect[] {
-  const { session_id } = record
-  const awards = facts.filter(isAwardFact).map((fact): AwardEffect => ({ ...fact, session_id }))
-  const resolved = effects.map((effect) => resolveEffect(effect, record))
-
-  return [...awards, ...resolved]
-}
-
-function resolveEffect(effect: SessionEffect, record: SessionRecord): StudyEffect {
-  if (effect.kind === 'hold') return { kind: 'hold', ms: SUMMARY_HOLD_MS }
-  if (effect.kind === 'flush') return { kind: 'flush', deck_ids: record.deck_ids }
-  if (effect.kind === 'close') return { kind: 'close', session_id: record.session_id }
-
-  return effect
+  return { state, effects: live.effects, facts: live.facts }
 }
 
 function requestSave(

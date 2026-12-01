@@ -11,9 +11,9 @@ import type {
   Transition
 } from './session-record-types'
 
-const HOLD: SessionEffect = { kind: 'hold' }
-const FLUSH: SessionEffect = { kind: 'flush' }
-const CLOSE: SessionEffect = { kind: 'close' }
+export const SUMMARY_HOLD_MS = 1000
+
+const HOLD: SessionEffect = { kind: 'hold', ms: SUMMARY_HOLD_MS }
 
 export function seed({ session_id, deck_ids, queue, sides }: SeedInput): Transition {
   const record: SessionRecord = {
@@ -150,11 +150,15 @@ function finish(record: SessionRecord): Transition {
 function enterSummary(record: SessionRecord): Transition {
   const summary: SessionRecord = { ...record, phase: 'summary' }
 
-  return { record: summary, effects: [FLUSH, ...closeEffects(summary)], facts: [] }
+  return {
+    record: summary,
+    effects: [{ kind: 'flush', deck_ids: summary.deck_ids }, ...closeEffects(summary)],
+    facts: []
+  }
 }
 
 function closeEffects(record: SessionRecord): SessionEffect[] {
-  return record.closed ? [] : [CLOSE]
+  return record.closed ? [] : [{ kind: 'close', session_id: record.session_id }]
 }
 
 function reserveFailed(record: SessionRecord, rolls: readonly number[]): SessionRecord {

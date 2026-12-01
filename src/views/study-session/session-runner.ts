@@ -1,14 +1,14 @@
-import { isAwardEffect } from './session-rewards'
+import { isAwardFact } from './session-facts'
 import { draftQueue, indexDecks } from './deck-index'
 import { answerOf, type PromptEffect } from './session-prompts'
 import type { FlingEffect, SfxEffect } from './session-effects'
-import type { PromptAnswer, SessionSettlement, StudyEffect } from './session-types'
+import type { AwardEffect, PromptAnswer, SessionSettlement, StudyEffect } from './session-types'
 import type { SaveReviewVars } from '@/api/reviews'
 import type { SessionBootstrap, SessionPorts, StudyPorts } from './session-ports'
 
 type InteractionEffect = FlingEffect | SfxEffect | PromptEffect
 
-export type RunnerEffect = StudyEffect | InteractionEffect
+export type RunnerEffect = StudyEffect | AwardEffect | InteractionEffect
 
 export type RunnerReport = SessionSettlement
 
@@ -46,7 +46,7 @@ export function createSessionRunner(
   }
 
   function runEffect(effect: RunnerEffect) {
-    if (isAwardEffect(effect)) return ports.rewards.award(effect)
+    if (isAwardFact(effect)) return ports.rewards.award(effect)
     if (isInteractionEffect(effect)) return interactions.run(effect)
     if (effect.kind === 'fetch-bootstrap') return loads.fetchBootstrap(effect)
     if (effect.kind === 'fetch-cards') return loads.fetchCards(effect)

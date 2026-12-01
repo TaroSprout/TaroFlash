@@ -2,7 +2,7 @@ import { describe, test, expect, vi } from 'vite-plus/test'
 import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
 import { createStudySession } from '@/views/study-session/session-engine'
-import { SUMMARY_HOLD_MS } from '@/views/study-session/study-session'
+import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
 import { activeId, isServing } from '@/views/study-session/session-progress'
 import { studyEntry } from '@tests/fixtures/study-session'
 
