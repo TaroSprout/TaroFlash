@@ -2,14 +2,14 @@ import { positionOn } from './session-position'
 import { stageOn } from './session-handoff'
 import { flipOn } from './card-flip'
 import { previewOn } from './rating-preview'
-import { isAwardFact } from './session-facts'
-import { isAwardEffect } from './session-rewards'
+import { isAwardFact, type SessionFact } from './session-facts'
+import { recordOf } from './session-progress'
 import { reduceAll } from './study-session'
 import { inputStep, type StudyEvent } from './session-inputs'
 import type { SliceInput, SfxEffect, Step } from './session-effects'
 import type { RunnerEffect } from './session-runner'
 import type { StudyContext, StudyState, StudyUi } from './session-state'
-import type { SessionTransition } from './session-types'
+import type { AwardEffect, SessionTransition } from './session-types'
 
 export type StudyStep = Step<StudyState, RunnerEffect>
 
@@ -19,9 +19,9 @@ export function step(state: StudyState, event: StudyEvent, ctx: StudyContext): S
   if (input.requests.length === 0) return { state: withUi(state, input.ui), effects: input.effects }
 
   const reduced = reduceAll(state.session, input.requests)
-  const transition = gateRewards(reduced, ctx.rewarding)
-  const { state: session, facts } = transition
-  const effects = [...input.effects, ...transition.effects]
+  const { facts, awards } = gateRewards(reduced, ctx.rewarding)
+  const session = reduced.state
+  const effects = [...input.effects, ...awards, ...reduced.effects]
 
   if (session === state.session && facts.length === 0) {
     return { state: withUi(state, input.ui), effects }
@@ -32,13 +32,19 @@ export function step(state: StudyState, event: StudyEvent, ctx: StudyContext): S
   return { state: { session, ui: settled.state }, effects: [...effects, ...settled.effects] }
 }
 
-function gateRewards(transition: SessionTransition, rewarding: boolean): SessionTransition {
-  if (rewarding) return transition
+type GatedRewards = { facts: SessionFact[]; awards: AwardEffect[] }
 
-  const facts = transition.facts.filter((fact) => !isAwardFact(fact))
-  const effects = transition.effects.filter((effect) => !isAwardEffect(effect))
+function gateRewards(reduced: SessionTransition, rewarding: boolean): GatedRewards {
+  if (!rewarding) return { facts: reduced.facts.filter((fact) => !isAwardFact(fact)), awards: [] }
 
-  return { ...transition, facts, effects }
+  const { facts } = reduced
+  const session_id = recordOf(reduced.state)?.session_id
+
+  if (session_id === undefined) return { facts, awards: [] }
+
+  const awards = facts.filter(isAwardFact).map((fact): AwardEffect => ({ ...fact, session_id }))
+
+  return { facts, awards }
 }
 
 function settleUi(ui: StudyUi, input: SliceInput): Step<StudyUi, SfxEffect> {
