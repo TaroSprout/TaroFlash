@@ -2,6 +2,7 @@ import { computed, onScopeDispose, shallowRef, type Ref, type ShallowRef } from 
 import { usePaperclipStore } from '@/stores/paperclips'
 import { sessionEvents, useSessionStore } from '@/stores/session'
 import { createSessionToken, useOutbox } from '@/stores/outbox'
+import { useLedgerLane } from './lane'
 
 type LedgerMutation<Entry, Vars> = (synced: (batch: Entry[]) => void) => {
   isLoading: Ref<boolean>
@@ -27,6 +28,7 @@ export function useLedgerQueue<Entry, Vars>(
   options: LedgerQueueOptions<Entry, Vars>
 ): LedgerQueue<Entry> {
   const session = useSessionStore()
+  const lane = useLedgerLane()
   const token = createSessionToken()
   const unsynced = shallowRef<Entry[]>([])
   const mutation = options.mutation(synced)
@@ -63,7 +65,8 @@ export function useLedgerQueue<Entry, Vars>(
     if (!member_id) throw SIGNED_OUT
 
     const payload = options.vars(member_id, batch)
-    await mutation.mutateAsync(payload)
+
+    await lane.run(() => mutation.mutateAsync(payload))
   }
 
   function reset(): void {
