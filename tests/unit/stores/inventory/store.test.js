@@ -1,0 +1,181 @@
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { createApp, reactive, ref } from 'vue'
+import { createTestingPinia } from '@pinia/testing'
+import { PiniaColada } from '@pinia/colada'
+import { flushPromises } from '@vue/test-utils'
+
+const { shared, fetchOwnedItemsMock } = vi.hoisted(() => ({
+  shared: {},
+  fetchOwnedItemsMock: vi.fn()
+}))
+
+vi.mock('@/api/inventory/db', () => ({
+  fetchOwnedItems: fetchOwnedItemsMock,
+  parseOwned: vi.fn()
+}))
+
+vi.mock('@/stores/session', () => {
+  shared.session = reactive({ user: undefined })
+
+  return { useSessionStore: () => shared.session }
+})
+
+import { useInventoryStore } from '@/stores/inventory'
+
+function deferred() {
+  let resolve
+  const promise = new Promise((res) => {
+    resolve = res
+  })
+  return { promise, resolve }
+}
+
+function source({ pending = {}, in_flight = false } = {}) {
+  return { pending: ref(pending), in_flight: ref(in_flight) }
+}
+
+describe('useInventoryStore', () => {
+  let app
+  let store
+
+  function start() {
+    const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
+    app = createApp({ setup: () => () => null })
+    app.use(pinia)
+    app.use(PiniaColada)
+    app.mount(document.createElement('div'))
+    store = useInventoryStore()
+  }
+
+  async function settle() {
+    await flushPromises()
+    await flushPromises()
+  }
+
+  beforeEach(() => {
+    shared.session.user = { id: 'm1' }
+    fetchOwnedItemsMock.mockReset().mockResolvedValue({ reprieve: 2 })
+    start()
+  })
+
+  afterEach(() => {
+    store.$dispose()
+    app.unmount()
+  })
+
+  describe('ownedCountOf', () => {
+    test('is 0 until the owned items arrive', () => {
+      store.$dispose()
+      app.unmount()
+      fetchOwnedItemsMock.mockReset().mockReturnValue(deferred().promise)
+      start()
+
+      expect(store.ownedCountOf('reprieve')).toBe(0)
+    })
+
+    test('shows the server count once it arrives', async () => {
+      await settle()
+
+      expect(store.ownedCountOf('reprieve')).toBe(2)
+    })
+
+    test('is 0 for an item the server does not list', async () => {
+      await settle()
+
+      expect(store.ownedCountOf('ascendant')).toBe(0)
+    })
+
+    test('adds a source pending count to the server count', async () => {
+      await settle()
+
+      store.contribute(source({ pending: { reprieve: 3 } }))
+
+      expect(store.ownedCountOf('reprieve')).toBe(5)
+    })
+
+    test('sums opposite-signed pending counts from every source', async () => {
+      await settle()
+
+      store.contribute(source({ pending: { reprieve: 3 } }))
+      store.contribute(source({ pending: { reprieve: -1 } }))
+
+      expect(store.ownedCountOf('reprieve')).toBe(4)
+    })
+
+    test('counts a source that does not list the item as 0', async () => {
+      await settle()
+
+      store.contribute(source({ pending: { ascendant: 4 } }))
+
+      expect(store.ownedCountOf('reprieve')).toBe(2)
+    })
+
+    test('follows a source pending count as it changes', async () => {
+      await settle()
+      const purchases = source({ pending: { reprieve: 1 } })
+      store.contribute(purchases)
+
+      purchases.pending.value = { reprieve: 6 }
+
+      expect(store.ownedCountOf('reprieve')).toBe(8)
+    })
+
+    test('drops a source pending count once it stops contributing', async () => {
+      await settle()
+
+      const stop = store.contribute(source({ pending: { reprieve: 3 } }))
+      stop()
+
+      expect(store.ownedCountOf('reprieve')).toBe(2)
+    })
+
+    test('is not fetched while signed out', async () => {
+      store.$dispose()
+      app.unmount()
+      shared.session.user = undefined
+      fetchOwnedItemsMock.mockClear()
+      start()
+      await settle()
+
+      expect(fetchOwnedItemsMock).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('refresh', () => {
+    test('holds while any source is in flight', async () => {
+      await settle()
+      store.contribute(source())
+      store.contribute(source({ in_flight: true }))
+
+      shared.session.user = { id: 'm2' }
+      await settle()
+
+      expect(fetchOwnedItemsMock).toHaveBeenCalledOnce()
+    })
+
+    test('resumes once no source is in flight', async () => {
+      await settle()
+      const purchase = source({ in_flight: true })
+      store.contribute(purchase)
+      shared.session.user = { id: 'm2' }
+      await settle()
+
+      purchase.in_flight.value = false
+      await settle()
+
+      expect(fetchOwnedItemsMock).toHaveBeenCalledTimes(2)
+    })
+
+    test('resumes once the in-flight source stops contributing', async () => {
+      await settle()
+      const stop = store.contribute(source({ in_flight: true }))
+      shared.session.user = { id: 'm2' }
+      await settle()
+
+      stop()
+      await settle()
+
+      expect(fetchOwnedItemsMock).toHaveBeenCalledTimes(2)
+    })
+  })
+})
