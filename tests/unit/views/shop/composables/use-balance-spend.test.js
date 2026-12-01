@@ -74,8 +74,13 @@ function setup(balance) {
 }
 
 async function buy(item) {
+  const from = paperclips.balance
   paperclips.balance -= item.cost
-  await shop_events.purchased.emit(item)
+  await shop_events.purchased.emit({
+    item,
+    balance: { from, to: paperclips.balance },
+    owned: { from: 0, to: 1 }
+  })
 }
 
 beforeEach(() => {

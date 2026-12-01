@@ -63,8 +63,13 @@ function setup(item_key = 'reprieve') {
 }
 
 async function buy(item) {
+  const from = shop.owned[item.key]
   shop.owned[item.key] += 1
-  await shop.events.purchased.emit(item)
+  await shop.events.purchased.emit({
+    item,
+    balance: { from: 50, to: 50 - item.cost },
+    owned: { from, to: shop.owned[item.key] }
+  })
 }
 
 beforeEach(() => {

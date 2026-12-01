@@ -162,7 +162,11 @@ describe('ShopDetail', () => {
     const wrapper = mountDetail()
 
     shop.owned.value = 2
-    await shop.events.purchased.emit(REPRIEVE)
+    await shop.events.purchased.emit({
+      item: REPRIEVE,
+      balance: { from: 50, to: 50 - REPRIEVE.cost },
+      owned: { from: 1, to: 2 }
+    })
     shop.peaks[0]()
     await nextTick()
 

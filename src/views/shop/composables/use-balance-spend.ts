@@ -1,9 +1,8 @@
 import { computed, onScopeDispose, ref, shallowRef } from 'vue'
-import type { ShopItemDeclaration, ShopItemKey } from '@shared/shop'
 import { useMotionScope } from '@/composables/ui'
 import { useMotionStore } from '@/stores/motion'
 import { usePaperclipStore } from '@/stores/paperclips'
-import { shopEvents } from '@/stores/shop'
+import { shopEvents, type ShopPurchased } from '@/stores/shop'
 import { countDown, dipPill, driftFloater } from '@/utils/animations/balance-spend'
 import { settled } from '@/utils/motion/interrupt'
 
@@ -49,9 +48,7 @@ export function useBalanceSpend(targets: BalanceSpendTargets) {
     counting.value = undefined
   }
 
-  function play(from: number, cost: number, pill: HTMLElement, floater: HTMLElement) {
-    const to = paperclips.balance ?? from - cost
-
+  function play(from: number, to: number, cost: number, pill: HTMLElement, floater: HTMLElement) {
     if (spend.value) halt(spend.value)
 
     spent.value = cost
@@ -67,14 +64,14 @@ export function useBalanceSpend(targets: BalanceSpendTargets) {
     void settled(countdown).then(() => release(countdown))
   }
 
-  function onPurchased({ cost }: ShopItemDeclaration<ShopItemKey>) {
+  function onPurchased({ item, balance }: ShopPurchased) {
     const pill = targets.pill()
     const floater = targets.floater()
-    const from = counting.value ?? (paperclips.balance ?? 0) + cost
+    const from = counting.value ?? balance.from
 
     if (!pill || !floater || motion.quiet) return
 
-    play(from, cost, pill, floater)
+    play(from, balance.to, item.cost, pill, floater)
   }
 
   return { shown, spent }

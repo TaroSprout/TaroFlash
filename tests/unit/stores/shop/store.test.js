@@ -102,15 +102,17 @@ describe('useShopStore', () => {
     test('announces the purchase once it is queued, with its cost already spent', async () => {
       await open()
       buyItemsMock.mockReturnValue(deferred().promise)
-      const seen = []
-      const off = shopEvents.purchased.on((item) => {
-        seen.push({ item, balance: paperclips.balance, owned: store.ownedCountOf(item.key) })
-      })
+      const handler = vi.fn()
+      const off = shopEvents.purchased.on(handler)
 
       store.buy(reprieve)
       off()
 
-      expect(seen).toEqual([{ item: reprieve, balance: START_BALANCE - reprieve.cost, owned: 2 }])
+      expect(handler).toHaveBeenCalledExactlyOnceWith({
+        item: reprieve,
+        balance: { from: START_BALANCE, to: START_BALANCE - reprieve.cost },
+        owned: { from: 1, to: 2 }
+      })
     })
 
     test('announces nothing when the purchase is refused', async () => {

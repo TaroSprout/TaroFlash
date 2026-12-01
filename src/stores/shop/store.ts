@@ -45,13 +45,20 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   function buy(item: ShopItem): boolean {
-    if (!session.user?.id || !canBuy(item)) return false
+    const balance = paperclips.balance
 
+    if (!session.user?.id || balance === undefined || !canBuy(item)) return false
+
+    const owned = ownedCountOf(item.key)
     const entry = { key: item.key, occasion: crypto.randomUUID(), cost: item.cost }
 
     queue.enqueue(entry)
     emitSfx('shop.purchase')
-    void shopEvents.purchased.emit(item)
+    void shopEvents.purchased.emit({
+      item,
+      balance: { from: balance, to: balance - item.cost },
+      owned: { from: owned, to: ownedCountOf(item.key) }
+    })
 
     return true
   }

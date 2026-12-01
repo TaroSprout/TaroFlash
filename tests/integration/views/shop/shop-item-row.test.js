@@ -101,7 +101,11 @@ describe('ShopItemRow', () => {
     const chip = testidEl(wrapper, 'shop-item-row__owned')
 
     shop.owned.value = 2
-    await shop.events.purchased.emit(REPRIEVE)
+    await shop.events.purchased.emit({
+      item: REPRIEVE,
+      balance: { from: 50, to: 50 - REPRIEVE.cost },
+      owned: { from: 1, to: 2 }
+    })
     await nextTick()
 
     expect(bumpCount).toHaveBeenCalledExactlyOnceWith(chip.element, expect.any(Function))
@@ -116,7 +120,11 @@ describe('ShopItemRow', () => {
   test('leaves the chip still when another item is bought', async () => {
     mountRow()
 
-    await shop.events.purchased.emit(ASCENDANT)
+    await shop.events.purchased.emit({
+      item: ASCENDANT,
+      balance: { from: 50, to: 50 - ASCENDANT.cost },
+      owned: { from: 0, to: 1 }
+    })
 
     expect(bumpCount).not.toHaveBeenCalled()
   })

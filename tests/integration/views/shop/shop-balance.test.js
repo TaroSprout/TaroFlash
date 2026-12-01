@@ -98,7 +98,11 @@ describe('ShopBalance', () => {
     const wrapper = mount(ShopBalance)
 
     paperclipStore.balance = 50 - REPRIEVE.cost
-    await shopEvents.purchased.emit(REPRIEVE)
+    await shopEvents.purchased.emit({
+      item: REPRIEVE,
+      balance: { from: 50, to: 50 - REPRIEVE.cost },
+      owned: { from: 0, to: 1 }
+    })
     await nextTick()
 
     const pill = testidEl(wrapper, 'shop-balance__pill')

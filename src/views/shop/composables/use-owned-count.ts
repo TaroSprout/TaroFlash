@@ -1,8 +1,8 @@
 import { computed, onScopeDispose, shallowRef } from 'vue'
-import type { ShopItemDeclaration, ShopItemKey } from '@shared/shop'
+import type { ShopItemKey } from '@shared/shop'
 import { useMotionScope } from '@/composables/ui'
 import { useMotionStore } from '@/stores/motion'
-import { shopEvents, useShopStore } from '@/stores/shop'
+import { shopEvents, useShopStore, type ShopPurchased } from '@/stores/shop'
 import { bumpCount } from '@/utils/animations/count-bump'
 import { settled } from '@/utils/motion/interrupt'
 
@@ -38,9 +38,7 @@ export function useOwnedCount({ item_key, target }: OwnedCountOptions) {
     if (held.value?.animation === animation) held.value = undefined
   }
 
-  function bump(el: HTMLElement, key: ShopItemKey) {
-    const count = shop.ownedCountOf(key) - 1
-
+  function bump(el: HTMLElement, key: ShopItemKey, count: number) {
     held.value?.animation.kill()
 
     const animation = motions.add(() => bumpCount(el, () => release(animation)))
@@ -49,13 +47,13 @@ export function useOwnedCount({ item_key, target }: OwnedCountOptions) {
     void settled(animation).then(() => release(animation))
   }
 
-  function onPurchased(item: ShopItemDeclaration<ShopItemKey>) {
+  function onPurchased({ item, owned }: ShopPurchased) {
     const key = item_key()
     const el = target()
 
     if (item.key !== key || !el || motion.quiet) return
 
-    bump(el, key)
+    bump(el, key, owned.from)
   }
 
   return shown
