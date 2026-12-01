@@ -3,27 +3,29 @@ name: prune
 description: Fully autonomous local git cleanup. Removes every worktree, deletes every local branch whose work already reached `master` (merged, squash-merged, or re-implemented differently), commits any uncommitted work, and brings every surviving branch up to date with `master`. Never deletes the checked-out branch. Never asks a question. Ends with a bare two-list report. Trigger on `/prune`, "prune my branches", "clean up stale branches", "clear my worktrees". User-invoked only.
 disable-model-invocation: true
 allowed-tools: Read, Bash, Glob, Grep
-argument-hint: '[--master] [--force]'
+argument-hint: '[--m | --f | --mf]'
 arguments:
-  - name: --master
+  - name: --m
     description: Commit any uncommitted work on the current branch, then check out `master` before anything else runs. `master` becomes the one protected branch.
-  - name: --force
+  - name: --f
     description: Skip the merged/re-implemented checks and delete every local branch except the checked-out one.
-lastUpdated: 2026-11-21T00:00:00Z
+  - name: --mf
+    description: Both `--m` and `--f`.
+lastUpdated: 2026-12-01T00:00:00Z
 ---
 
 ## Args
 
-- **`--master`**: the first step after the snapshot. Commits any uncommitted work on the current branch (Step 2), then runs `git checkout master`. From then on `master` is the protected branch, and the branch you were on goes through the same checks as every other branch.
-- **`--force`**: replaces Step 5's checks with "delete". Every local branch except the protected one is deleted, whatever its state. Worktrees are still committed before they are removed (Step 3), so the report's SHAs keep everything recoverable.
-- **`--master --force`**: leaves exactly one local branch, an up-to-date `master`.
+- **`--m`**: the first step after the snapshot. Commits any uncommitted work on the current branch (Step 2), then runs `git checkout master`. From then on `master` is the protected branch, and the branch you were on goes through the same checks as every other branch.
+- **`--f`**: replaces Step 5's checks with "delete". Every local branch except the protected one is deleted, whatever its state. Worktrees are still committed before they are removed (Step 3), so the report's SHAs keep everything recoverable.
+- **`--mf`**: `--m` and `--f` together. Leaves exactly one local branch, an up-to-date `master`.
 
 ## Fully autonomous
 
 - **Never ask.** No `AskUserQuestion`, no "should I…". Every judgement below has a default; apply it and move on.
 - **Never push, never touch a remote branch.** Network calls are limited to `git fetch` and read-only `gh` queries.
-- **The protected branch is never deleted.** It is the checked-out branch of the main checkout (`master` under `--master`).
-- **`master` is never deleted**, with or without `--force`. Every check in Step 5 would pass for it trivially, and Step 7 merges from it.
+- **The protected branch is never deleted.** It is the checked-out branch of the main checkout (`master` under `--m`).
+- **`master` is never deleted**, with or without `--f`. Every check in Step 5 would pass for it trivially, and Step 7 merges from it.
 - **Every deleted branch's tip SHA goes in the report**, so `git branch <name> <sha>` brings it back.
 
 ## Step 1: snapshot
@@ -63,7 +65,7 @@ git worktree remove <path>
 
 Step 2 already committed it, so `remove` needs no `--force`. Never pass `--force`. If it still refuses, keep the worktree and its branch, and mark the branch `left (worktree has unsaved files)`. Finish with `git worktree prune`.
 
-## Step 3b: `--master` only
+## Step 3b: `--m` only
 
 `git checkout master` in the main checkout. Step 3 has already freed `master` from any worktree that held it. If a kept worktree still holds `master`, skip the switch, keep the original protected branch, and mark `master` `left (checked out in a worktree)`.
 
@@ -76,7 +78,7 @@ If the fast-forward fails because local `master` has diverged, leave it and mark
 
 ## Step 5: classify each branch
 
-Skip the protected branch and `master`. Under `--force`, mark every remaining branch `delete` and go to Step 6.
+Skip the protected branch and `master`. Under `--f`, mark every remaining branch `delete` and go to Step 6.
 
 Otherwise, run the checks in order and stop at the first one that settles it:
 
