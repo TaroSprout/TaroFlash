@@ -10,7 +10,7 @@ import { useShopSelection } from './composables/use-shop-selection'
 
 const { t } = useI18n()
 const { placement } = useLayerContext()
-const { items, selected_id, selected, select } = useShopSelection()
+const { items, selected_key, selected, select } = useShopSelection()
 
 const is_sheet = computed(() => placement.value === 'sheet')
 </script>
@@ -35,7 +35,7 @@ const is_sheet = computed(() => placement.value === 'sheet')
         :class="{ 'grow px-8 pt-5': !is_sheet }"
       >
         <shop-detail v-if="!is_sheet" :item="selected" />
-        <shop-item-list :items :selected_id :inline="is_sheet" @select="select" />
+        <shop-item-list :items :selected_key :inline="is_sheet" @select="select" />
       </div>
     </dialog-card-body>
   </dialog-card>

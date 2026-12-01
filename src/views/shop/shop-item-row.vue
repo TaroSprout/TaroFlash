@@ -19,7 +19,7 @@ const emit = defineEmits<{ select: [] }>()
 
 const { t } = useI18n()
 
-const owned_count = computed(() => ownedCountOf(item.id))
+const owned_count = computed(() => ownedCountOf(item.key))
 </script>
 
 <template>
@@ -45,7 +45,7 @@ const owned_count = computed(() => ownedCountOf(item.id))
       {{ t('shop.item-row.owned-label', { count: owned_count }) }}
     </span>
     <span data-testid="shop-item-row__name" class="min-w-0 flex-1 truncate text-xl">
-      {{ t(`shop.item.${item.id}.name`) }}
+      {{ t(`shop.item.${item.key}.name`) }}
     </span>
     <ui-paperclips
       data-testid="shop-item-row__price"

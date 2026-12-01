@@ -1,15 +1,31 @@
+import {
+  SHOP_ITEMS,
+  ascendant,
+  reprieve,
+  type ShopItemDeclaration,
+  type ShopItemKey
+} from '@shared/shop'
 import type { RewardAppearance } from '@/components/rewards'
 
-export type ShopItemId = 'reprieve' | 'ascendant'
-
-export type ShopItem = {
-  id: ShopItemId
+type ShopItemPresentation = {
   icon: string
-  cost: number
   appearance: RewardAppearance
 }
 
-export const SHOP_ITEMS: readonly [ShopItem, ...ShopItem[]] = [
-  { id: 'reprieve', icon: 'stopwatch', cost: 20, appearance: { palette: 'teal', finish: 'foil' } },
-  { id: 'ascendant', icon: 'flame', cost: 15, appearance: { palette: 'pink', finish: 'foil' } }
+export type ShopItem = ShopItemDeclaration<ShopItemKey> & ShopItemPresentation
+
+const PRESENTATIONS: Record<ShopItemKey, ShopItemPresentation> = {
+  [reprieve.key]: { icon: 'stopwatch', appearance: { palette: 'teal', finish: 'foil' } },
+  [ascendant.key]: { icon: 'flame', appearance: { palette: 'pink', finish: 'foil' } }
+}
+
+function withPresentation(item: ShopItemDeclaration<ShopItemKey>): ShopItem {
+  return { ...item, ...PRESENTATIONS[item.key] }
+}
+
+const [first, ...rest] = SHOP_ITEMS
+
+export const SHOP_CATALOG: readonly [ShopItem, ...ShopItem[]] = [
+  withPresentation(first),
+  ...rest.map(withPresentation)
 ]

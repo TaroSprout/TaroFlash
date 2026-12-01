@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { testidEl } from '@tests/helpers/testid-el'
 import ShopItemRow from '@/views/shop/shop-item-row.vue'
-import { SHOP_ITEMS } from '@/views/shop/catalog'
+import { SHOP_CATALOG } from '@/views/shop/catalog'
 
 const fine_pointer = vi.hoisted(() => ({ value: false }))
 
@@ -11,7 +11,7 @@ vi.mock('@/platform/media-query', () => ({
   useMatchMedia: () => fine_pointer
 }))
 
-const [REPRIEVE] = SHOP_ITEMS
+const [REPRIEVE] = SHOP_CATALOG
 
 function mountRow(props = {}) {
   return mount(ShopItemRow, { props: { item: REPRIEVE, active: false, ...props } })

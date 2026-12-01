@@ -1,5 +1,5 @@
-import type { ShopItemId } from './catalog'
+import type { ShopItemKey } from '@shared/shop'
 
-export function ownedCountOf(_item_id: ShopItemId): number {
+export function ownedCountOf(_item_key: ShopItemKey): number {
   return 0
 }
