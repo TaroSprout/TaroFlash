@@ -70,6 +70,6 @@ function onPointer(event: PointerEvent) {
       </div>
     </div>
 
-    <shop-buy-button :cost="item.cost" class="mt-auto" />
+    <shop-buy-button :item class="mt-auto" />
   </section>
 </template>
