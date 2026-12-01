@@ -41,20 +41,6 @@ export async function setMemberPlan(member_id, plan) {
   if (error) throw error
 }
 
-export async function seedShopItem(overrides = {}) {
-  const { data, error } = await adminClient
-    .from('shop_items')
-    .insert({ name: 'Fixture Item', price: 100, category: 'power_ups', ...overrides })
-    .select()
-    .single()
-  if (error) throw error
-  return data
-}
-
-export async function deleteShopItem(id) {
-  await adminClient.from('shop_items').delete().eq('id', id)
-}
-
 export function makeImageFile(name = 'test.png') {
   // 1x1 transparent PNG
   const bytes = Uint8Array.from([
