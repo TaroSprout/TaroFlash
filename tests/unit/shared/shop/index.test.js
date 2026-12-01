@@ -14,10 +14,17 @@ describe('shop items', () => {
     expect(SHOP_ITEMS).toEqual([reprieve, ascendant])
   })
 
-  test('every item has a unique key and a positive integer cost', () => {
+  test('every item has a unique key', () => {
     const keys = SHOP_ITEMS.map(({ key }) => key)
 
     expect(new Set(keys).size).toBe(keys.length)
-    expect(SHOP_ITEMS.every(({ cost }) => Number.isInteger(cost) && cost > 0)).toBe(true)
   })
+
+  test.each(SHOP_ITEMS.map((item) => [item.key, item]))(
+    '%s costs a positive whole number',
+    (_, item) => {
+      expect(Number.isInteger(item.cost)).toBe(true)
+      expect(item.cost).toBeGreaterThan(0)
+    }
+  )
 })

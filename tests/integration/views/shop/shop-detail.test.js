@@ -103,6 +103,6 @@ describe('ShopDetail', () => {
     expect(button.attributes('aria-disabled')).toBe('true')
     expect(button.attributes('data-palette')).toBe('yellow')
     expect(testidEl(button, 'ui-kit-button__badge').exists()).toBe(true)
-    expect(testidEl(button, 'ui-kit-paperclips__amount').text()).toBe('15')
+    expect(testidEl(button, 'ui-kit-paperclips__amount').text()).toBe(String(ASCENDANT.cost))
   })
 })

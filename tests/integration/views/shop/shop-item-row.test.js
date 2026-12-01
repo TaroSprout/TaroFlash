@@ -27,7 +27,7 @@ describe('ShopItemRow', () => {
 
     expect(testidEl(wrapper, 'shop-item-row__name').text()).toBe('Reprieve')
     expect(testidEl(wrapper, 'shop-item-row__owned').text()).toBe('×0')
-    expect(testidEl(wrapper, 'ui-kit-paperclips__amount').text()).toBe('20')
+    expect(testidEl(wrapper, 'ui-kit-paperclips__amount').text()).toBe(String(REPRIEVE.cost))
   })
 
   test('tints its medal with the item palette', () => {
