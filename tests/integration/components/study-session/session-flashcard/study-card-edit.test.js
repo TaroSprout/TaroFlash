@@ -1,15 +1,15 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
+import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 
 // Deck resolution resolves a card's appearance by deck_id. Mock the seam so
 // each test controls what appearanceFor() returns for the card under test.
 const { mockAppearanceFor } = vi.hoisted(() => ({ mockAppearanceFor: vi.fn(() => ({})) }))
-vi.mock('@/views/study-session/composables/study-session-context', () => ({
-  useStudySessionContext: () => ({
-    decks: { appearanceFor: mockAppearanceFor, covers: { value: [] } }
-  })
-}))
+vi.mock(
+  '@/views/study-session/composables/study-session-context',
+  () => import('@tests/helpers/study-session-context-mock')
+)
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
 
@@ -39,6 +39,7 @@ function makeCard(overrides = {}) {
 
 function mountStudyCardEdit({ props = {}, card_attributes } = {}) {
   mockAppearanceFor.mockReturnValue(card_attributes ? { card_attributes } : {})
+  mockSessionContext({ decks: { appearanceFor: mockAppearanceFor, covers: { value: [] } } })
   return shallowMount(StudyCardEdit, {
     props: { side: 'front', ...props },
     global: {

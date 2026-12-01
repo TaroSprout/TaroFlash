@@ -4,18 +4,14 @@ import { mount } from '@vue/test-utils'
 import { ref, nextTick } from 'vue'
 import BulkActionsBar from '@/views/study-session/session-summary/bulk-actions-bar.vue'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
-const { capturedSummary } = vi.hoisted(() => ({ capturedSummary: { current: null } }))
-
-vi.mock('@/views/study-session/composables/study-session-context', () => ({
-  useStudySessionContext: () => {
-    const { view, dispatch } = capturedSummary.current
-
-    return { view, dispatch }
-  }
-}))
+vi.mock(
+  '@/views/study-session/composables/study-session-context',
+  () => import('@tests/helpers/study-session-context-mock')
+)
 
 function makeSummary({ selected_count = 0, all_selected = false } = {}) {
   return {
@@ -31,7 +27,7 @@ const mounted_wrappers = []
 
 function mountBar(summary) {
   const ctx = summary ?? makeSummary()
-  capturedSummary.current = ctx
+  mockSessionContext({ view: ctx.view, dispatch: ctx.dispatch })
   const wrapper = mount(BulkActionsBar)
   mounted_wrappers.push(wrapper)
   return { wrapper, summary: ctx }
@@ -44,10 +40,6 @@ function hover(el) {
 beforeEach(mountOverlayLayers)
 
 describe('BulkActionsBar (session-summary/bulk-actions-bar.vue)', () => {
-  beforeEach(() => {
-    capturedSummary.current = null
-  })
-
   // A hovered icon-only button Teleports its tooltip label to document.body —
   // leave a stale hover mounted and it leaks into the next test.
   afterEach(() => {

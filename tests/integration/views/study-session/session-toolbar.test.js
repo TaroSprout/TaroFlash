@@ -1,33 +1,58 @@
-import { describe, test, expect } from 'vite-plus/test'
+import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { shallowMount } from '@vue/test-utils'
 import SessionToolbar from '@/views/study-session/session-toolbar.vue'
+import {
+  intent as sessionIntent,
+  mockSessionContext,
+  sessionDispatch as mockDispatch
+} from '@tests/helpers/study-session-context-mock'
 
-function mountToolbar(variant, props = {}) {
+const { is_default } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  return { is_default: ref(true) }
+})
+
+const { mockResetToDefaults } = vi.hoisted(() => ({ mockResetToDefaults: vi.fn() }))
+
+vi.mock(
+  '@/views/study-session/composables/study-session-context',
+  () => import('@tests/helpers/study-session-context-mock')
+)
+
+vi.mock('@/views/study-session/composables/session-prefs', () => ({
+  useInjectedSessionPrefs: () => ({ is_default, resetToDefaults: mockResetToDefaults })
+}))
+
+function mountToolbar(variant, { prefs_are_default = true } = {}) {
+  mockSessionContext({ chrome: { toolbar_variant: variant } })
+  is_default.value = prefs_are_default
   return shallowMount(SessionToolbar, {
-    props: { variant, prefs_are_default: true, ...props },
     global: { renderStubDefaultSlot: true }
   })
 }
 
+function intent(kind) {
+  return sessionIntent({ kind })
+}
+
 describe('session-toolbar', () => {
+  beforeEach(() => {
+    mockDispatch.mockClear()
+    mockResetToDefaults.mockClear()
+  })
+
   test('variant="rating" renders rating-buttons', () => {
     const wrapper = mountToolbar('rating')
     expect(wrapper.findComponent({ name: 'RatingButtons' }).exists()).toBe(true)
   })
 
-  test("rating-buttons started forwards to the toolbar's own started emit", async () => {
-    const wrapper = mountToolbar('rating')
-    await wrapper.findComponent({ name: 'RatingButtons' }).vm.$emit('started')
-    expect(wrapper.emitted('started')).toHaveLength(1)
-  })
-
-  test("study-flip-done-footer flip/done forward to the toolbar's own emits", async () => {
+  test('edit footer flip/done dispatch flip and stop-edit', async () => {
     const wrapper = mountToolbar('edit')
     const footer = wrapper.findComponent({ name: 'StudyFlipDoneFooter' })
     await footer.vm.$emit('flip')
     await footer.vm.$emit('done')
-    expect(wrapper.emitted('flip')).toHaveLength(1)
-    expect(wrapper.emitted('done')).toHaveLength(1)
+    expect(mockDispatch).toHaveBeenNthCalledWith(1, intent('flip'))
+    expect(mockDispatch).toHaveBeenNthCalledWith(2, intent('stop-edit'))
   })
 
   test('variant="edit" renders study-flip-done-footer', () => {
@@ -53,13 +78,13 @@ describe('session-toolbar', () => {
     expect(wrapper.findComponent({ name: 'StudyFlipDoneFooter' }).exists()).toBe(true)
   })
 
-  test('variant="summary-edit" flip/done forward to the toolbar\'s own emits', async () => {
+  test('summary-edit footer flip/done dispatch flip and stop-edit', async () => {
     const wrapper = mountToolbar('summary-edit')
     const footer = wrapper.findComponent({ name: 'StudyFlipDoneFooter' })
     await footer.vm.$emit('flip')
     await footer.vm.$emit('done')
-    expect(wrapper.emitted('flip')).toHaveLength(1)
-    expect(wrapper.emitted('done')).toHaveLength(1)
+    expect(mockDispatch).toHaveBeenNthCalledWith(1, intent('flip'))
+    expect(mockDispatch).toHaveBeenNthCalledWith(2, intent('stop-edit'))
   })
 
   test('variant="bulk" renders summary-bulk-actions-bar', () => {
@@ -86,21 +111,22 @@ describe('session-toolbar', () => {
     expect(wrapper.find('[data-testid="session-summary__close"]').exists()).toBe(true)
   })
 
-  test('reset button press emits reset', async () => {
+  test('reset button press resets prefs to defaults', async () => {
     const wrapper = mountToolbar('settings-reset', { prefs_are_default: false })
     await wrapper.find('[data-testid="session-settings__reset"]').trigger('press')
-    expect(wrapper.emitted('reset')).toHaveLength(1)
+    expect(mockResetToDefaults).toHaveBeenCalledTimes(1)
+    expect(mockDispatch).not.toHaveBeenCalled()
   })
 
-  test('category-close button press emits close', async () => {
+  test('category-close button press dispatches exit', async () => {
     const wrapper = mountToolbar('category-close')
     await wrapper.find('[data-testid="session-summary-category__close"]').trigger('press')
-    expect(wrapper.emitted('close')).toHaveLength(1)
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent('exit'))
   })
 
-  test('summary-close button press emits close', async () => {
+  test('summary-close button press dispatches exit', async () => {
     const wrapper = mountToolbar('summary-close')
     await wrapper.find('[data-testid="session-summary__close"]').trigger('press')
-    expect(wrapper.emitted('close')).toHaveLength(1)
+    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith(intent('exit'))
   })
 })

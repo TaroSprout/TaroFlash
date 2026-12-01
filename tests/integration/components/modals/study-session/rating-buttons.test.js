@@ -2,43 +2,32 @@ import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
 import RatingButtons from '@/views/study-session/session-studying/rating-buttons/index.vue'
+import {
+  mockSessionContext,
+  sessionDispatch as mockDispatch
+} from '@tests/helpers/study-session-context-mock'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const {
-  display_side,
-  show_all_ratings,
-  show_rating_buttons,
-  loading,
-  can_start,
-  show_button_preview,
-  primed
-} = await vi.hoisted(async () => {
-  const { ref } = await import('vue')
-  return {
-    display_side: ref('cover'),
-    show_all_ratings: ref(false),
-    show_rating_buttons: ref(true),
-    loading: ref(false),
-    can_start: ref(true),
-    show_button_preview: ref(false),
-    primed: ref(null)
+const { show_all_ratings, show_rating_buttons, show_button_preview } = await vi.hoisted(
+  async () => {
+    const { ref } = await import('vue')
+    return {
+      show_all_ratings: ref(false),
+      show_rating_buttons: ref(true),
+      show_button_preview: ref(false)
+    }
   }
-})
-
-const rating_times = { value: { bare: {}, label: {} } }
-const { mockDispatch } = vi.hoisted(() => ({ mockDispatch: vi.fn() }))
+)
 
 vi.mock('@/views/study-session/composables/session-prefs', () => ({
   useInjectedSessionPrefs: () => ({ show_all_ratings, show_rating_buttons, show_button_preview })
 }))
 
-vi.mock('@/views/study-session/composables/study-session-context', () => ({
-  useStudySessionContext: () => ({
-    view: { display_side, loading, can_start, rating_times, primed },
-    dispatch: mockDispatch
-  })
-}))
+vi.mock(
+  '@/views/study-session/composables/study-session-context',
+  () => import('@tests/helpers/study-session-context-mock')
+)
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -50,12 +39,17 @@ function mountRatingButtons({
   primed_grade = null,
   show_rating_buttons: srb = true
 } = {}) {
-  display_side.value = side
+  mockSessionContext({
+    view: {
+      display_side: side,
+      loading: is_loading,
+      can_start: startable,
+      primed: primed_grade,
+      rating_times: { bare: {}, label: {} }
+    }
+  })
   show_all_ratings.value = sar
-  loading.value = is_loading
-  can_start.value = startable
   show_rating_buttons.value = srb
-  primed.value = primed_grade
 
   return mount(RatingButtons)
 }
@@ -64,13 +58,9 @@ function mountRatingButtons({
 
 describe('RatingButtons', () => {
   beforeEach(() => {
-    display_side.value = 'cover'
     show_all_ratings.value = false
-    loading.value = false
-    can_start.value = true
     show_rating_buttons.value = true
     show_button_preview.value = false
-    rating_times.value = { bare: {}, label: {} }
     mockDispatch.mockClear()
   })
 
@@ -218,10 +208,11 @@ describe('RatingButtons', () => {
       expect(wrapper.find('[data-testid="rating-buttons__again"]').exists()).toBe(false)
     })
 
-    test('clicking the start button emits "started"', async () => {
+    test('clicking the start button dispatches the start intent', async () => {
       await wrapper.find('[data-testid="rating-buttons__start"]').trigger('click')
 
-      expect(wrapper.emitted('started')).toHaveLength(1)
+      expect(mockDispatch).toHaveBeenCalledTimes(1)
+      expect(mockDispatch).toHaveBeenCalledWith({ type: 'intent', intent: { kind: 'start' } })
     })
 
     test('start button shown regardless of show_all_ratings', () => {
@@ -241,11 +232,11 @@ describe('RatingButtons', () => {
   // ── side: 'cover' + loading prop ───────────────────────────────
 
   describe('when side is "cover" and loading is true', () => {
-    test('clicking the start button does NOT emit "started" while loading', async () => {
+    test('clicking the start button does NOT dispatch start while loading', async () => {
       const wrapper = mountRatingButtons({ side: 'cover', loading: true })
       await wrapper.find('[data-testid="rating-buttons__start"]').trigger('click')
 
-      expect(wrapper.emitted('started')).toBeUndefined()
+      expect(mockDispatch).not.toHaveBeenCalled()
     })
 
     test('the start button is disabled while loading', () => {
@@ -265,20 +256,20 @@ describe('RatingButtons', () => {
       expect(start.find('[data-src="loading-dots"]').exists()).toBe(false)
     })
 
-    test('clicking the start button does NOT emit "started"', async () => {
+    test('clicking the start button does NOT dispatch start', async () => {
       const wrapper = mountRatingButtons({ side: 'cover', loading: false, can_start: false })
       await wrapper.find('[data-testid="rating-buttons__start"]').trigger('click')
 
-      expect(wrapper.emitted('started')).toBeUndefined()
+      expect(mockDispatch).not.toHaveBeenCalled()
     })
   })
 
   describe('when side is "cover" and loading is false', () => {
-    test('clicking the start button emits "started" when not loading', async () => {
+    test('clicking the start button dispatches start when not loading', async () => {
       const wrapper = mountRatingButtons({ side: 'cover', loading: false })
       await wrapper.find('[data-testid="rating-buttons__start"]').trigger('click')
 
-      expect(wrapper.emitted('started')).toHaveLength(1)
+      expect(mockDispatch).toHaveBeenCalledWith({ type: 'intent', intent: { kind: 'start' } })
     })
 
     test('the start button is not disabled when not loading', () => {

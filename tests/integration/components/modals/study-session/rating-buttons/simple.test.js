@@ -1,31 +1,32 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
+import { ref } from 'vue'
 import SimpleRatingButtons from '@/views/study-session/session-studying/rating-buttons/simple.vue'
+import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { show_button_preview, rating_times, primed } = await vi.hoisted(async () => {
+const { show_button_preview } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
-  return {
-    show_button_preview: ref(false),
-    rating_times: ref({ bare: {}, label: {} }),
-    primed: ref(null)
-  }
+  return { show_button_preview: ref(false) }
 })
+
+const rating_times = ref({ bare: {}, label: {} })
 
 vi.mock('@/views/study-session/composables/session-prefs', () => ({
   useInjectedSessionPrefs: () => ({ show_button_preview })
 }))
 
-vi.mock('@/views/study-session/composables/study-session-context', () => ({
-  useStudySessionContext: () => ({ view: { rating_times, primed } })
-}))
+vi.mock(
+  '@/views/study-session/composables/study-session-context',
+  () => import('@tests/helpers/study-session-context-mock')
+)
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountSimple({ primed_grade = null } = {}) {
-  primed.value = primed_grade
+  mockSessionContext({ view: { rating_times, primed: primed_grade } })
 
   return mount(SimpleRatingButtons)
 }

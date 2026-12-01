@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import SessionSummary from '@/views/study-session/session-summary/index.vue'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
+import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 // session-summary reads thresholdFor(deck_id) off the injected DeckResolution,
@@ -13,9 +14,10 @@ const { mockThresholdFor } = vi.hoisted(() => ({
   mockThresholdFor: vi.fn(() => 24)
 }))
 
-vi.mock('@/views/study-session/composables/study-session-context', () => ({
-  useStudySessionContext: () => ({ decks: { thresholdFor: mockThresholdFor } })
-}))
+vi.mock(
+  '@/views/study-session/composables/study-session-context',
+  () => import('@tests/helpers/study-session-context-mock')
+)
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
 
@@ -48,6 +50,7 @@ function makeResult(overrides = {}) {
 }
 
 function mountSummary({ results = [] } = {}) {
+  mockSessionContext({ decks: { thresholdFor: mockThresholdFor } })
   return mount(SessionSummary, {
     props: { results },
     global: {

@@ -58,7 +58,7 @@
   "tests/integration/views/deck-settings/tab-review-pacing/preset-chip.test.js": 1,
   "tests/integration/views/deck/mobile-editor/editor-header.test.js": 4,
   "tests/integration/views/deck/mobile-editor/editor-stage.test.js": 1,
-  "tests/integration/views/study-session/session-toolbar.test.js": 5,
+  "tests/integration/views/study-session/session-toolbar.test.js": 4,
   "tests/integration/views/welcome/login/dialog.test.js": 1,
   "tests/integration/views/welcome/login/sheet.test.js": 1
 }

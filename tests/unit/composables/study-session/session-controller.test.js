@@ -208,6 +208,10 @@ vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
   }
 }))
 
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: (key) => key })
+}))
+
 // ── Host components so provide/inject has a component context ─────────────────
 
 const mounted_apps = []
@@ -461,6 +465,14 @@ describe('session-controller', () => {
       stage: 'studying',
       overlay: null
     })
+  })
+
+  test('the context chrome tracks the position', () => {
+    const { context } = makeController()
+    expect(context.chrome.current_page.value).toBe('studying')
+
+    intend(context, { kind: 'open-settings' })
+    expect(context.chrome.current_page.value).toBe('settings')
   })
 
   test('openSettings opens the settings overlay and back closes it', () => {

@@ -200,12 +200,17 @@ const {
   }
 })
 
-vi.mock('@/views/study-session/composables/session-controller', () => ({
-  provideStudySessionController: (options) => {
-    capturedControllerOptions.current = options
-    return controllerMock
+vi.mock('@/views/study-session/composables/session-controller', async () => {
+  const { useSessionChrome } = await import('@/views/study-session/composables/session-page')
+
+  return {
+    provideStudySessionController: (options) => {
+      capturedControllerOptions.current = options
+      controllerMock.context.chrome = useSessionChrome(position_ref, session_decks_ref)
+      return controllerMock
+    }
   }
-}))
+})
 
 vi.mock('@/views/study-session/composables/study-session-context', () => ({
   useStudySessionContext: () => controllerMock.context
@@ -283,7 +288,6 @@ const SessionSettingsStub = defineComponent({
 // stubbed here rather than fully hydrated.
 const RatingButtonsStub = defineComponent({
   name: 'RatingButtons',
-  emits: ['started'],
   setup: () => slotStub('rating-buttons-stub')
 })
 

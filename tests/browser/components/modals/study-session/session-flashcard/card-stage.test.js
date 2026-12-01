@@ -1,79 +1,40 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { nextFrames } from '@tests/helpers/settle'
 import CardStage from '@/views/study-session/session-studying/card/card-stage.vue'
 import { slotStub } from '@tests/helpers/slot-stub'
+import {
+  mockSessionContext,
+  sessionDispatch as mockDispatch
+} from '@tests/helpers/study-session-context-mock'
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
-const {
-  loading,
-  editing,
-  active_card,
-  rating_times,
-  display_side,
-  next_card,
-  preview_card,
-  departing,
-  handoff,
-  announcement,
-  next_card_side,
-  preview_style,
-  show_all_ratings,
-  show_card_preview,
-  mock_active_card_el,
-  mock_covers
-} = await vi.hoisted(async () => {
+const { preview_style, show_all_ratings, show_card_preview } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
   return {
-    loading: ref(false),
-    editing: ref(false),
-    active_card: ref(undefined),
-    rating_times: ref({ bare: {}, label: {} }),
-    display_side: ref('front'),
-    next_card: ref(undefined),
-    preview_card: ref(undefined),
-    departing: ref(null),
-    handoff: ref(false),
-    announcement: ref(null),
-    next_card_side: ref('cover'),
     preview_style: ref({}),
     show_all_ratings: ref(false),
-    show_card_preview: ref(true),
-    mock_active_card_el: ref(undefined),
-    mock_covers: ref([])
+    show_card_preview: ref(true)
   }
 })
 
-const { mockOnDragProgress, mockDispatch } = vi.hoisted(() => ({
-  mockOnDragProgress: vi.fn(),
-  mockDispatch: vi.fn()
-}))
+const { mockOnDragProgress } = vi.hoisted(() => ({ mockOnDragProgress: vi.fn() }))
+
+const loading = ref(false)
+const active_card = ref(undefined)
+const display_side = ref('front')
+const mock_active_card_el = ref(undefined)
 
 vi.mock('@/views/study-session/composables/session-prefs', () => ({
   useInjectedSessionPrefs: () => ({ show_all_ratings, show_card_preview })
 }))
 
-vi.mock('@/views/study-session/composables/study-session-context', () => ({
-  useStudySessionContext: () => ({
-    view: {
-      editing,
-      loading,
-      active_card,
-      rating_times,
-      display_side,
-      preview_card,
-      departing,
-      handing_off: handoff,
-      preview_side: next_card_side,
-      announcement
-    },
-    dispatch: mockDispatch,
-    handles: { activeCardEl: () => mock_active_card_el.value },
-    decks: { appearanceFor: () => ({}), covers: mock_covers }
-  })
-}))
+vi.mock(
+  '@/views/study-session/composables/study-session-context',
+  () => import('@tests/helpers/study-session-context-mock')
+)
 
 vi.mock('@/views/study-session/composables/card-preview', () => ({
   useCardPreview: () => ({ preview_style, onDragProgress: mockOnDragProgress })
@@ -175,20 +136,28 @@ function makeCard(id = 1) {
 
 function mountCardStage(overrides = {}) {
   loading.value = overrides.loading ?? false
-  editing.value = overrides.editing ?? false
   active_card.value = 'active_card' in overrides ? overrides.active_card : undefined
-  rating_times.value = overrides.rating_times ?? { bare: {}, label: {} }
   display_side.value = overrides.display_side ?? 'front'
-  next_card.value = 'next_card' in overrides ? overrides.next_card : undefined
-  preview_card.value = 'preview_card' in overrides ? overrides.preview_card : next_card.value
-  handoff.value = overrides.handoff ?? false
-  departing.value = overrides.departing ?? null
-  announcement.value = overrides.announcement ?? null
-  next_card_side.value = overrides.next_card_side ?? 'cover'
+  const next_card = 'next_card' in overrides ? overrides.next_card : undefined
   show_all_ratings.value = overrides.show_all_ratings ?? false
   show_card_preview.value = overrides.show_card_preview ?? true
   mock_active_card_el.value = 'active_card_el' in overrides ? overrides.active_card_el : undefined
-  mock_covers.value = overrides.covers ?? []
+  mockSessionContext({
+    view: {
+      editing: overrides.editing ?? false,
+      loading,
+      active_card,
+      rating_times: overrides.rating_times ?? { bare: {}, label: {} },
+      display_side,
+      preview_card: 'preview_card' in overrides ? overrides.preview_card : next_card,
+      departing: overrides.departing ?? null,
+      handing_off: overrides.handoff ?? false,
+      preview_side: overrides.next_card_side ?? 'cover',
+      announcement: overrides.announcement ?? null
+    },
+    handles: { activeCardEl: () => mock_active_card_el.value },
+    decks: { appearanceFor: () => ({}), covers: ref(overrides.covers ?? []) }
+  })
 
   return mount(CardStage, {
     attachTo: document.body,

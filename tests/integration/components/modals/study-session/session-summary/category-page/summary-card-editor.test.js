@@ -3,16 +3,14 @@ import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import SummaryCardEditor from '@/views/study-session/session-summary/category-page/summary-card-editor.vue'
 import { testidEl } from '@tests/helpers/testid-el'
+import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { mockEditorSide } = vi.hoisted(() => ({ mockEditorSide: { current: null } }))
-
-vi.mock('@/views/study-session/composables/study-session-context', () => ({
-  useStudySessionContext: () => ({
-    view: { summary_editor_side: mockEditorSide.current }
-  })
-}))
+vi.mock(
+  '@/views/study-session/composables/study-session-context',
+  () => import('@tests/helpers/study-session-context-mock')
+)
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
 
@@ -44,7 +42,10 @@ function makeCard(overrides = {}) {
   }
 }
 
+let summary_editor_side
+
 function mountEditor(props = {}) {
+  mockSessionContext({ view: { summary_editor_side } })
   return mount(SummaryCardEditor, {
     props: { card: makeCard(), ...props },
     global: { stubs: { StudyCardEdit: StudyCardEditStub } }
@@ -59,7 +60,7 @@ function sideOf(wrapper) {
 
 describe('SummaryCardEditor', () => {
   beforeEach(() => {
-    mockEditorSide.current = ref('front')
+    summary_editor_side = ref('front')
   })
 
   test('renders the editor root and the card editor for the given card', () => {
@@ -72,7 +73,7 @@ describe('SummaryCardEditor', () => {
     const wrapper = mountEditor()
     expect(sideOf(wrapper)).toBe('front')
 
-    mockEditorSide.current.value = 'back'
+    summary_editor_side.value = 'back'
     await nextTick()
 
     expect(sideOf(wrapper)).toBe('back')

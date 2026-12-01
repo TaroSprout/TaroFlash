@@ -12,7 +12,6 @@ import DialogCard from '@/components/layout-kit/dialog-card/index.vue'
 import { DialogCardPager, DialogCardToolbar } from '@/components/layout-kit/dialog-card'
 import { emitSfx } from '@/sfx/bus'
 import { provideStudySessionController } from './composables/session-controller'
-import { useSessionChrome } from './composables/session-page'
 import type { SessionIntent } from './session-inputs'
 import { useLayerContext } from '@/overlay'
 import { fadeEnter, fadeLeave } from '@/utils/animations/fade'
@@ -24,25 +23,15 @@ const { deck_ids } = defineProps<{
 const { close, onCloseRequest } = useLayerContext()
 useFinishWarmup(REWARD_FINISHES)
 
-const { context, prefs, session_earnings } = provideStudySessionController({
+const { context, session_earnings } = provideStudySessionController({
   deck_ids,
   onClosed: close
 })
 const { view, dispatch } = context
-const { position, can_edit, is_selecting, open_category, results, decks, payout_tally } = view
-const { is_default: prefs_are_default, resetToDefaults } = prefs
+const { open_category, results, payout_tally } = view
+const { current_page, chrome_hidden } = context.chrome
 
 const summary_seen = ref(false)
-
-const {
-  current_page,
-  header_page,
-  nav_mode,
-  title,
-  chrome_hidden,
-  toolbar_variant,
-  show_summary_select_button
-} = useSessionChrome(position, decks)
 
 /** The textured backdrop reads as busy behind the settings form, so drop it there. */
 const bgx_class = computed(() =>
@@ -81,22 +70,7 @@ function onPaneEnterStart() {
 <template>
   <dialog-card data-testid="study-session" :class="bgx_class">
     <Transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
-      <session-header
-        v-show="!chrome_hidden"
-        :inert="chrome_hidden"
-        :title="title"
-        :nav_mode="nav_mode"
-        :current_page="header_page"
-        :can_edit="can_edit"
-        :show_summary_select_button="show_summary_select_button"
-        :is_selecting="is_selecting"
-        @nav="intend({ kind: 'back' })"
-        @edit="intend({ kind: 'edit' })"
-        @move="intend({ kind: 'move-cards', target: { kind: 'active' } })"
-        @delete="intend({ kind: 'delete-cards', target: { kind: 'active' } })"
-        @settings="intend({ kind: 'open-settings' })"
-        @toggle-select="intend({ kind: 'toggle-selecting' })"
-      />
+      <session-header v-show="!chrome_hidden" :inert="chrome_hidden" />
     </Transition>
 
     <div data-testid="study-session__outlet" class="relative w-full h-full">
@@ -126,15 +100,7 @@ function onPaneEnterStart() {
 
     <Transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
       <dialog-card-toolbar v-show="!chrome_hidden" :inert="chrome_hidden">
-        <session-toolbar
-          :variant="toolbar_variant"
-          :prefs_are_default="prefs_are_default"
-          @started="intend({ kind: 'start' })"
-          @flip="intend({ kind: 'flip' })"
-          @done="intend({ kind: 'stop-edit' })"
-          @reset="resetToDefaults"
-          @close="intend({ kind: 'exit' })"
-        />
+        <session-toolbar />
       </dialog-card-toolbar>
     </Transition>
 

@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 import SummaryCard from '@/views/study-session/session-summary/category-page/summary-card.vue'
+import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -15,8 +16,6 @@ const { pressHoldArmMock, pressHoldCancelMock } = vi.hoisted(() => ({
   pressHoldCancelMock: vi.fn()
 }))
 
-const { capturedContexts } = vi.hoisted(() => ({ capturedContexts: { current: null } }))
-
 vi.mock('@/sfx/bus', async (importOriginal) => ({
   ...(await importOriginal()),
   emitSfx: mockEmitSfx
@@ -26,17 +25,10 @@ vi.mock('@/composables/ui/press-hold', () => ({
   usePressHold: () => ({ arm: pressHoldArmMock, cancel: pressHoldCancelMock })
 }))
 
-vi.mock('@/views/study-session/composables/study-session-context', () => ({
-  useStudySessionContext: () => {
-    const { navigator } = capturedContexts.current
-
-    return {
-      decks: { appearanceFor: mockAppearanceFor },
-      view: { is_selecting: navigator.is_selecting, selected_ids: navigator.selected_ids },
-      dispatch: navigator.dispatch
-    }
-  }
-}))
+vi.mock(
+  '@/views/study-session/composables/study-session-context',
+  () => import('@tests/helpers/study-session-context-mock')
+)
 
 // ── Stubs ─────────────────────────────────────────────────────────────────────
 
@@ -152,7 +144,12 @@ function makeContexts({ is_selecting = false, selected = false } = {}) {
 
 function mount_({ props = {}, contexts } = {}) {
   const ctx = contexts ?? makeContexts()
-  capturedContexts.current = ctx
+  const { navigator } = ctx
+  mockSessionContext({
+    decks: { appearanceFor: mockAppearanceFor },
+    view: { is_selecting: navigator.is_selecting, selected_ids: navigator.selected_ids },
+    dispatch: navigator.dispatch
+  })
 
   const wrapper = mount(SummaryCard, {
     props: { card: makeCard(), ...props },

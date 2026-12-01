@@ -5,34 +5,34 @@ import { Rating } from 'ts-fsrs'
 import AdvancedRatingButtons from '@/views/study-session/session-studying/rating-buttons/advanced.vue'
 import { provideColumn } from '@/layout-context'
 import { motionStoreStub } from '@tests/fixtures/motion'
+import { mockSessionContext } from '@tests/helpers/study-session-context-mock'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
-const { show_button_preview, rating_times, primed } = await vi.hoisted(async () => {
+const { show_button_preview } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
-  return {
-    show_button_preview: ref(false),
-    rating_times: ref({ bare: {}, label: {} }),
-    primed: ref(null)
-  }
+  return { show_button_preview: ref(false) }
 })
+
+const rating_times = ref({ bare: {}, label: {} })
 
 vi.mock('@/views/study-session/composables/session-prefs', () => ({
   useInjectedSessionPrefs: () => ({ show_button_preview })
 }))
 
-vi.mock('@/views/study-session/composables/study-session-context', () => ({
-  useStudySessionContext: () => ({ view: { rating_times, primed } })
-}))
+vi.mock(
+  '@/views/study-session/composables/study-session-context',
+  () => import('@tests/helpers/study-session-context-mock')
+)
 
 const hosts = []
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountAdvanced({ primed_grade = null, roomy = false } = {}) {
-  primed.value = primed_grade
+  mockSessionContext({ view: { rating_times, primed: primed_grade } })
   const Host = defineComponent({
     setup() {
       const el = ref(null)
