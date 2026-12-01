@@ -4,12 +4,13 @@ paths:
   - 'shared/items/**'
   - 'src/stores/inventory/**'
   - 'src/api/inventory/**'
+  - 'src/components/items/**'
 ---
 
 # Items
 
 **Owns where an item's key, holding cap, and presentation are declared.** Reaches you editing an
-item declaration or the inventory store or api.
+item declaration, its presentation, or the inventory store or api.
 
 ## Declaring
 
@@ -26,4 +27,5 @@ item declaration or the inventory store or api.
 
 ## Presentation
 
-- **Give every key its icon and appearance in `src/views/shop/catalog.ts`'s presentation map.**
+- **Give every key its icon and appearance in `src/components/items/presentation.ts`'s
+  `ITEM_PRESENTATIONS`, never in a feature's own map.**
