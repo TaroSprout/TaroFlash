@@ -15,7 +15,7 @@ const is_inline = computed(() => !is_two_column.value)
   <div
     data-testid="shop-body"
     class="flex items-start gap-10"
-    :class="{ 'grow px-8 pt-5': is_two_column }"
+    :class="{ 'my-auto basis-132 px-8 pt-5': is_two_column }"
   >
     <shop-detail v-if="is_two_column" :item="selected" />
     <shop-item-list :items :selected_key :inline="is_inline" @select="select" />
