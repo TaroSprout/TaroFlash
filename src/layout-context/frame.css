@@ -157,5 +157,7 @@
 }
 
 .layout-frame[data-layout-mode='side-dock'][data-dock-lane='app'][data-covers-app-dock] {
-  --content-end: calc(var(--content-padding) + var(--frame-gutter));
+  --content-end: calc(
+    max(var(--content-padding), env(safe-area-inset-right)) + var(--frame-gutter)
+  );
 }
