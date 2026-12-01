@@ -1,17 +1,18 @@
 import { computed, ref } from 'vue'
-import { SHOP_ITEMS, type ShopItem, type ShopItemId } from '../catalog'
+import type { ShopItemKey } from '@shared/shop'
+import { SHOP_CATALOG, type ShopItem } from '../catalog'
 
 export function useShopSelection() {
-  const items = SHOP_ITEMS
-  const selected_id = ref<ShopItemId>(SHOP_ITEMS[0].id)
+  const items = SHOP_CATALOG
+  const selected_key = ref<ShopItemKey>(SHOP_CATALOG[0].key)
 
   const selected = computed<ShopItem>(
-    () => SHOP_ITEMS.find((item) => item.id === selected_id.value) ?? SHOP_ITEMS[0]
+    () => SHOP_CATALOG.find((item) => item.key === selected_key.value) ?? SHOP_CATALOG[0]
   )
 
-  function select(item_id: ShopItemId) {
-    selected_id.value = item_id
+  function select(item_key: ShopItemKey) {
+    selected_key.value = item_key
   }
 
-  return { items, selected_id, selected, select }
+  return { items, selected_key, selected, select }
 }

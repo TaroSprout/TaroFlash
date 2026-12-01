@@ -6,9 +6,9 @@ import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { testidEl } from '@tests/helpers/testid-el'
 import ShopDetail from '@/views/shop/shop-detail.vue'
-import { SHOP_ITEMS } from '@/views/shop/catalog'
+import { SHOP_CATALOG } from '@/views/shop/catalog'
 
-const [REPRIEVE, ASCENDANT] = SHOP_ITEMS
+const [REPRIEVE, ASCENDANT] = SHOP_CATALOG
 
 let wrapper
 

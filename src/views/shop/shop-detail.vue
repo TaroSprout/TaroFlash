@@ -46,7 +46,7 @@ function onPointer(event: PointerEvent) {
             data-testid="shop-detail__card"
             :data-palette="item.appearance.palette"
             :finish="item.appearance.finish"
-            :label="t(`shop.item.${item.id}.name`)"
+            :label="t(`shop.item.${item.key}.name`)"
             front
             class="[--card-tilt:-1.5deg] [--card-shadow-depth:var(--bevel-sm)]"
           >
@@ -62,10 +62,10 @@ function onPointer(event: PointerEvent) {
         class="flex flex-col items-center gap-1.5 text-center text-(--color-on-accent)"
       >
         <h2 data-testid="shop-detail__name" class="text-3xl">
-          {{ t(`shop.item.${item.id}.name`) }}
+          {{ t(`shop.item.${item.key}.name`) }}
         </h2>
         <p data-testid="shop-detail__description" class="text-lg">
-          {{ t(`shop.item.${item.id}.description`) }}
+          {{ t(`shop.item.${item.key}.description`) }}
         </p>
       </div>
     </div>

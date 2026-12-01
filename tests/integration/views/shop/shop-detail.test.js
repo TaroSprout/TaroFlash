@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { testidEl } from '@tests/helpers/testid-el'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import ShopDetail from '@/views/shop/shop-detail.vue'
-import { SHOP_ITEMS } from '@/views/shop/catalog'
+import { SHOP_CATALOG } from '@/views/shop/catalog'
 import { tiltCard, untiltCard } from '@/utils/animations/card-tilt'
 
 const motion_store = vi.hoisted(() => ({ quiet: false }))
@@ -11,7 +11,7 @@ const motion_store = vi.hoisted(() => ({ quiet: false }))
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motion_store }))
 vi.mock('@/utils/animations/card-tilt', () => ({ tiltCard: vi.fn(), untiltCard: vi.fn() }))
 
-const [REPRIEVE, ASCENDANT] = SHOP_ITEMS
+const [REPRIEVE, ASCENDANT] = SHOP_CATALOG
 
 function mountDetail(item = REPRIEVE) {
   return mount(ShopDetail, { props: { item } })
@@ -103,6 +103,6 @@ describe('ShopDetail', () => {
     expect(button.attributes('aria-disabled')).toBe('true')
     expect(button.attributes('data-palette')).toBe('yellow')
     expect(testidEl(button, 'ui-kit-button__badge').exists()).toBe(true)
-    expect(testidEl(button, 'ui-kit-paperclips__amount').text()).toBe('15')
+    expect(testidEl(button, 'ui-kit-paperclips__amount').text()).toBe(String(ASCENDANT.cost))
   })
 })

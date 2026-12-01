@@ -15,7 +15,7 @@ const { t } = useI18n()
 <template>
   <div data-testid="shop-inline-detail" class="flex flex-col gap-8 p-4 text-ink">
     <p data-testid="shop-inline-detail__description" class="text-lg">
-      {{ t(`shop.item.${item.id}.description`) }}
+      {{ t(`shop.item.${item.key}.description`) }}
     </p>
 
     <shop-buy-button :cost="item.cost" />
