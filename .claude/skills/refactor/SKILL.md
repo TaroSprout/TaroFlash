@@ -12,30 +12,41 @@ arguments:
     description: Branch to cut the new branch from. Default `master`.
   - name: --here
     description: Build in the user's checkout instead of a fresh worktree.
-lastUpdated: 2026-11-30T00:00:00Z
+lastUpdated: 2026-12-01T00:00:00Z
 ---
 
 ## Args
 
 - **`<feature>`**: required. Scope is the feature's full bounds, not just the files named.
-- **`--lens <lens>`**: one of the lenses in Step 1. Default `architecture`. Without the flag, an ask whose wording matches one lens's question ("make the shop smaller") uses that lens.
+- **`--lens <lens>`**: one of the lenses in `step-1.md`. Default `architecture`. Without the flag, an ask whose wording matches one lens's question ("make the shop smaller") uses that lens.
 - **`--base <branch>`**: the new branch is cut from this branch. Default `master`.
 - **`--here`**: build in the user's checkout. Without it, build in a new worktree and never touch the checkout.
 
+## Orchestration
+
+You run three steps and stop for sign-off after steps 1 and 2. Pass each brief file in this skill's
+directory to its subagent verbatim, filling only its placeholders. Add no framing of your own, and
+never mention a later step to a subagent.
+
 ## Step 1 — Propose
 
-Survey `<feature>` through the lens. Name the single highest-value refactor that lens finds. The size of the change is irrelevant. Present it, naming the lens, and stop for sign-off.
+Dispatch one subagent with `step-1.md`, filling `<feature>` and `<lens>`. Present its proposal
+unedited and stop for sign-off. Send any question about the proposal to that same subagent.
 
-| Lens           | Pick the change that…                                                                                                     | Survey                                                                              |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `architecture` | most improves the feature's shape — boundaries, layering, data flow                                                       | the feature's full bounds                                                           |
-| `shrink`       | removes the most files, lines, states, or layers of indirection with behaviour unchanged                                  | the feature's full bounds                                                           |
-| `extract`      | moves a job the feature does that isn't specific to it into a shared composable, `ui-kit`/`layout-kit` primitive, or util | the feature's full bounds, then the whole codebase for a home and a second consumer |
-| `consolidate`  | collapses the most separate implementations of one job — in this feature and elsewhere — into one                         | the whole codebase, for every implementation of each job the feature does           |
-| `decouple`     | routes the feature's reach into another domain's internals through that domain's public surface                           | every import crossing the feature's bounds, in both directions                      |
+## Step 2 — Plan
 
-- **`shrink`**: the proposal states the files and lines removed, marked as an estimate.
-- **`extract`**: a candidate qualifies only with a second consumer today or an existing shared home it joins; the proposal names both.
-- **`consolidate`**: the proposal lists every implementation by file and names the one that survives.
+Dispatch one subagent with `step-2.md`, filling `<proposal>` with the signed-off proposal and
+`<plan-path>` with a new file path outside the repo. Present its summary unedited and stop for
+sign-off.
 
-After sign-off, read `step-2.md` in this skill's directory and follow it. Never read it before sign-off.
+## Step 3 — Build
+
+Cut a new branch off `--base`, in a new worktree unless `--here`. Orchestrate the build across
+subagents from the plan file, then validate the finished build. Report and stop.
+
+## Follow-ups
+
+After the report, the user may reply with either flag, in any order.
+
+- **`--merge`** (ignored with `--here`): run `git status --short` in the worktree; anything uncommitted stops the move and gets reported. Remove the worktree, then `git checkout <branch>` in the user's checkout. If the checkout's uncommitted edits block the checkout, stop and report — never stash, discard, or force them.
+- **`--dev`**: start `vp dev` from wherever the branch is checked out at that moment. In a worktree, run `vp install` there first and invoke that worktree's own `./node_modules/.bin/vp`.
