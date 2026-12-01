@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, vi } from 'vite-plus/test'
-import { reprieve, ascendant } from '@shared/shop'
+import { reprieve, ascendant } from '@shared/items'
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }))
 

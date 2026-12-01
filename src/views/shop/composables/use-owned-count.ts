@@ -1,5 +1,5 @@
 import { computed, onScopeDispose, shallowRef } from 'vue'
-import type { ShopItemKey } from '@shared/shop'
+import type { ItemKey } from '@shared/items'
 import { useMotionScope } from '@/composables/ui'
 import { useMotionStore } from '@/stores/motion'
 import { useInventoryStore } from '@/stores/inventory'
@@ -8,12 +8,12 @@ import { bumpCount } from '@/utils/animations/count-bump'
 import { settled } from '@/utils/motion/interrupt'
 
 type OwnedCountOptions = {
-  item_key: () => ShopItemKey
+  item_key: () => ItemKey
   target: () => HTMLElement | null
 }
 
 type Held = {
-  key: ShopItemKey
+  key: ItemKey
   count: number
   animation: gsap.core.Timeline
 }
@@ -39,7 +39,7 @@ export function useOwnedCount({ item_key, target }: OwnedCountOptions) {
     if (held.value?.animation === animation) held.value = undefined
   }
 
-  function bump(el: HTMLElement, key: ShopItemKey, count: number) {
+  function bump(el: HTMLElement, key: ItemKey, count: number) {
     held.value?.animation.kill()
 
     const animation = motions.add(() => bumpCount(el, () => release(animation)))

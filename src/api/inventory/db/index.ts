@@ -1,10 +1,10 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
-import { SHOP_ITEMS, type ShopItemKey } from '@shared/shop'
+import { ITEMS, type ItemKey } from '@shared/items'
 
-export type OwnedItems = Partial<Record<ShopItemKey, number>>
+export type OwnedItems = Partial<Record<ItemKey, number>>
 
-const ITEM_KEY_LIST: readonly string[] = SHOP_ITEMS.map(({ key }) => key)
+const ITEM_KEY_LIST: readonly string[] = ITEMS.map(({ key }) => key)
 
 const ITEM_KEYS: ReadonlySet<string> = new Set(ITEM_KEY_LIST)
 
@@ -17,7 +17,7 @@ function isRecord(data: unknown): data is Record<string, unknown> {
   return typeof data === 'object' && data !== null && !Array.isArray(data)
 }
 
-function isItemKey(key: string): key is ShopItemKey {
+function isItemKey(key: string): key is ItemKey {
   return ITEM_KEYS.has(key)
 }
 

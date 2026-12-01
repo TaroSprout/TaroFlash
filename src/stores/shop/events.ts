@@ -1,10 +1,10 @@
-import type { ShopItemDeclaration, ShopItemKey } from '@shared/shop'
+import type { ItemDeclaration, ItemKey } from '@shared/items'
 import { createEventHook } from '@/utils/event-hook'
 
 type Change = { from: number; to: number }
 
 export type ShopPurchased = {
-  item: ShopItemDeclaration<ShopItemKey>
+  item: ItemDeclaration<ItemKey>
   balance: Change
   owned: Change
 }

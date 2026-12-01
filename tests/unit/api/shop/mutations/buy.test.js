@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { reprieve } from '@shared/shop'
+import { reprieve } from '@shared/items'
 
 const { useMutationSpy, buyItemsMock, cache } = vi.hoisted(() => ({
   useMutationSpy: vi.fn((cfg) => cfg),

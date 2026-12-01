@@ -1,7 +1,7 @@
 ---
 lastUpdated: 2026-12-01T00:00:00Z
 paths:
-  - 'shared/shop/**'
+  - 'shared/items/**'
   - 'src/views/shop/**'
   - 'src/stores/shop/**'
   - 'src/api/shop/**'
@@ -14,9 +14,9 @@ Reaches you editing a shop declaration, the shop store or api, or any file in th
 
 ## Declaring
 
-- **Declare every shop item as a `defineShopItem({ key, cost })` constant in `shared/shop/index.ts`.**
-- **List every shop item in `SHOP_ITEMS`.**
-- **Keep `shared/shop` to keys and prices, never icons, palettes, or purchase logic.**
+- **Declare every shop item as a `defineItem({ key, cost, max })` constant in `shared/items/index.ts`.**
+- **List every shop item in `ITEMS`.**
+- **Keep `shared/items` to keys and prices, never icons, palettes, or purchase logic.**
 - **Give every new key its icon and appearance in `src/views/shop/catalog.ts`'s presentation map,
   never a cost.**
 - **Read a price from the item's `cost`, never restate it as a literal in a view, composable, or

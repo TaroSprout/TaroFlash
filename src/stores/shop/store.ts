@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, onScopeDispose } from 'vue'
-import type { ShopItemDeclaration, ShopItemKey } from '@shared/shop'
+import type { ItemDeclaration, ItemKey } from '@shared/items'
 import { emitSfx } from '@/sfx/bus'
 import type { OwnedItems } from '@/api/inventory'
 import { useBuyItemsMutation, type ShopPurchase } from '@/api/shop'
@@ -10,7 +10,7 @@ import { usePaperclipStore } from '@/stores/paperclips'
 import { useSessionStore } from '@/stores/session'
 import { shopEvents } from './events'
 
-type ShopItem = ShopItemDeclaration<ShopItemKey>
+type ShopItem = ItemDeclaration<ItemKey>
 
 function total(purchases: readonly ShopPurchase[]): number {
   return purchases.reduce((sum, { cost }) => sum + cost, 0)

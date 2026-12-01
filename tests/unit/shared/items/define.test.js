@@ -1,10 +1,10 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { defineShopItem } from '@shared/shop'
+import { defineItem } from '@shared/items'
 
-describe('defineShopItem', () => {
+describe('defineItem', () => {
   test('returns the item it was given', () => {
     const item = { key: 'example', cost: 5, max: 3 }
 
-    expect(defineShopItem(item)).toBe(item)
+    expect(defineItem(item)).toBe(item)
   })
 })

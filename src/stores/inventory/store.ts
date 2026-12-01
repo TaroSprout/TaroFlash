@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { shallowRef, toValue, type MaybeRefOrGetter } from 'vue'
 import { useOwnedItemsQuery, type OwnedItems } from '@/api/inventory'
 import { useSessionStore } from '@/stores/session'
-import type { ShopItemKey } from '@shared/shop'
+import type { ItemKey } from '@shared/items'
 
 export type InventorySource = {
   pending: MaybeRefOrGetter<OwnedItems>
@@ -14,13 +14,13 @@ export const useInventoryStore = defineStore('inventory', () => {
   const sources = shallowRef<readonly InventorySource[]>([])
   const confirmed = useOwnedItemsQuery(() => session.user?.id, paused)
 
-  function ownedCountOf(key: ShopItemKey): number {
+  function ownedCountOf(key: ItemKey): number {
     const settled = confirmed.data.value?.[key] ?? 0
 
     return sources.value.reduce((sum, source) => sum + pendingOf(source, key), settled)
   }
 
-  function pendingOf(source: InventorySource, key: ShopItemKey): number {
+  function pendingOf(source: InventorySource, key: ItemKey): number {
     const pending = toValue(source.pending)
 
     return pending[key] ?? 0

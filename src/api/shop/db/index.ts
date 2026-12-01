@@ -1,10 +1,10 @@
 import { supabase } from '@/supabase-client'
 import logger from '@/utils/logger'
 import { parseOwned, type OwnedItems } from '@/api/inventory'
-import type { ShopItemKey } from '@shared/shop'
+import type { ItemKey } from '@shared/items'
 
 export type ShopPurchase = {
-  key: ShopItemKey
+  key: ItemKey
   occasion: string
   cost: number
 }

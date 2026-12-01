@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { SHOP_ITEMS } from '@shared/shop'
+import { ITEMS } from '@shared/items'
 import { SHOP_CATALOG } from '@/views/shop/catalog'
 import { PALETTES } from '@/utils/palette/registry'
 import { REWARD_FINISHES } from '@/components/rewards'
@@ -12,10 +12,10 @@ function iconExists(name) {
 
 describe('SHOP_CATALOG', () => {
   test('follows the shared shop item order', () => {
-    expect(SHOP_CATALOG.map((item) => item.key)).toEqual(SHOP_ITEMS.map((item) => item.key))
+    expect(SHOP_CATALOG.map((item) => item.key)).toEqual(ITEMS.map((item) => item.key))
   })
 
-  test.each(SHOP_ITEMS.map((declaration) => [declaration.key, declaration]))(
+  test.each(ITEMS.map((declaration) => [declaration.key, declaration]))(
     '%s carries its shared declaration',
     (key, declaration) => {
       const item = SHOP_CATALOG.find((entry) => entry.key === key)

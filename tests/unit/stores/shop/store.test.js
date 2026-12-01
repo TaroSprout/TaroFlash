@@ -3,7 +3,7 @@ import { createApp, reactive } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada } from '@pinia/colada'
 import { flushPromises } from '@vue/test-utils'
-import { ascendant, reprieve } from '@shared/shop'
+import { ascendant, reprieve } from '@shared/items'
 
 const { shared, fetchPaperclipBalanceMock, fetchOwnedItemsMock, buyItemsMock, emitSfxMock } =
   vi.hoisted(() => ({
