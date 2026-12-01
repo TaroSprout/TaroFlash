@@ -2,7 +2,8 @@ import { computed, onScopeDispose, shallowRef } from 'vue'
 import type { ShopItemKey } from '@shared/shop'
 import { useMotionScope } from '@/composables/ui'
 import { useMotionStore } from '@/stores/motion'
-import { shopEvents, useShopStore, type ShopPurchased } from '@/stores/shop'
+import { useInventoryStore } from '@/stores/inventory'
+import { shopEvents, type ShopPurchased } from '@/stores/shop'
 import { bumpCount } from '@/utils/animations/count-bump'
 import { settled } from '@/utils/motion/interrupt'
 
@@ -18,7 +19,7 @@ type Held = {
 }
 
 export function useOwnedCount({ item_key, target }: OwnedCountOptions) {
-  const shop = useShopStore()
+  const inventory = useInventoryStore()
   const motion = useMotionStore()
   const motions = useMotionScope()
   const held = shallowRef<Held>()
@@ -27,7 +28,7 @@ export function useOwnedCount({ item_key, target }: OwnedCountOptions) {
     const key = item_key()
     const holding = held.value?.key === key ? held.value : undefined
 
-    return holding?.count ?? shop.ownedCountOf(key)
+    return holding?.count ?? inventory.ownedCountOf(key)
   })
 
   const removePurchasedHandler = shopEvents.purchased.on(onPurchased)

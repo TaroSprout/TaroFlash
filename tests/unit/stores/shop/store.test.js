@@ -43,6 +43,7 @@ vi.mock('@/stores/session', async () => {
   return { sessionEvents: shared.events, useSessionStore: () => shared.session }
 })
 
+import { useInventoryStore } from '@/stores/inventory'
 import { usePaperclipStore } from '@/stores/paperclips'
 import { shopEvents, useShopStore } from '@/stores/shop'
 
@@ -62,6 +63,7 @@ describe('useShopStore', () => {
   let app
   let store
   let paperclips
+  let inventory
 
   function start({ balance = START_BALANCE } = {}) {
     fetchPaperclipBalanceMock.mockResolvedValue(balance)
@@ -72,6 +74,7 @@ describe('useShopStore', () => {
     app.mount(document.createElement('div'))
     store = useShopStore()
     paperclips = usePaperclipStore()
+    inventory = useInventoryStore()
   }
 
   async function settle() {
@@ -95,9 +98,11 @@ describe('useShopStore', () => {
   afterEach(() => {
     store?.$dispose()
     paperclips?.$dispose()
+    inventory?.$dispose()
     app?.unmount()
     store = undefined
     paperclips = undefined
+    inventory = undefined
     app = undefined
     vi.useRealTimers()
   })
@@ -296,19 +301,19 @@ describe('useShopStore', () => {
     })
   })
 
-  describe('ownedCountOf', () => {
+  describe('the inventory owned count', () => {
     test('reports the server count', async () => {
       await open()
 
-      expect(store.ownedCountOf('reprieve')).toBe(1)
-      expect(store.ownedCountOf('ascendant')).toBe(0)
+      expect(inventory.ownedCountOf('reprieve')).toBe(1)
+      expect(inventory.ownedCountOf('ascendant')).toBe(0)
     })
 
     test('reports zero before the owned items load', () => {
       fetchOwnedItemsMock.mockReturnValue(deferred().promise)
       start()
 
-      expect(store.ownedCountOf('reprieve')).toBe(0)
+      expect(inventory.ownedCountOf('reprieve')).toBe(0)
     })
 
     test('adds purchases not yet synced', async () => {
@@ -317,7 +322,7 @@ describe('useShopStore', () => {
 
       store.buy(reprieve)
 
-      expect(store.ownedCountOf('reprieve')).toBe(2)
+      expect(inventory.ownedCountOf('reprieve')).toBe(2)
     })
 
     test('adopts the server count once the purchase syncs', async () => {
@@ -327,7 +332,7 @@ describe('useShopStore', () => {
       store.buy(reprieve)
       await settle()
 
-      expect(store.ownedCountOf('reprieve')).toBe(5)
+      expect(inventory.ownedCountOf('reprieve')).toBe(5)
     })
 
     test('holds the owned refresh while a purchase is sending', async () => {
@@ -356,7 +361,7 @@ describe('useShopStore', () => {
       shared.events.reset.emit()
 
       expect(paperclips.balance).toBe(START_BALANCE)
-      expect(store.ownedCountOf('reprieve')).toBe(1)
+      expect(inventory.ownedCountOf('reprieve')).toBe(1)
     })
   })
 })

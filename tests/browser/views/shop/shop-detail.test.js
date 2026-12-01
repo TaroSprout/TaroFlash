@@ -12,11 +12,12 @@ vi.mock('@/stores/shop', () => ({
   useShopStore: () => ({
     canAfford: () => true,
     canBuy: () => true,
-    buy: () => true,
-    ownedCountOf: () => 0
+    buy: () => true
   }),
   shopEvents: { purchased: { on: () => () => {} } }
 }))
+
+vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => ({ ownedCountOf: () => 0 }) }))
 
 const [REPRIEVE, ASCENDANT] = SHOP_CATALOG
 

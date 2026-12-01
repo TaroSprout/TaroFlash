@@ -27,9 +27,11 @@ vi.mock('@/platform/media-query', () => ({
   useMatchMedia: () => fine_pointer
 }))
 
-const shopStore = vi.hoisted(() => ({ ownedCountOf: vi.fn(() => 0) }))
+const inventoryStore = vi.hoisted(() => ({ ownedCountOf: vi.fn(() => 0) }))
 
-vi.mock('@/stores/shop', () => ({ useShopStore: () => shopStore, shopEvents: shop.events }))
+vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => inventoryStore }))
+
+vi.mock('@/stores/shop', () => ({ shopEvents: shop.events }))
 
 const { shop } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
@@ -58,7 +60,7 @@ enableAutoUnmount(afterEach)
 
 beforeEach(() => {
   fine_pointer.value = false
-  shopStore.ownedCountOf.mockReset().mockReturnValue(0)
+  inventoryStore.ownedCountOf.mockReset().mockReturnValue(0)
   shop.owned.value = 0
   shop.peaks.length = 0
   bumpCount.mockClear()
@@ -74,11 +76,11 @@ describe('ShopItemRow', () => {
   })
 
   test('shows how many of the item the member owns', () => {
-    shopStore.ownedCountOf.mockReturnValue(3)
+    inventoryStore.ownedCountOf.mockReturnValue(3)
 
     const wrapper = mountRow()
 
-    expect(shopStore.ownedCountOf).toHaveBeenCalledWith(REPRIEVE.key)
+    expect(inventoryStore.ownedCountOf).toHaveBeenCalledWith(REPRIEVE.key)
     expect(testidEl(wrapper, 'shop-item-row__owned').text()).toBe('×3')
   })
 
@@ -96,7 +98,7 @@ describe('ShopItemRow', () => {
 
   test('bumps the owned chip when the member buys this item, swapping the count at the peak', async () => {
     shop.owned.value = 1
-    shopStore.ownedCountOf.mockImplementation(() => shop.owned.value)
+    inventoryStore.ownedCountOf.mockImplementation(() => shop.owned.value)
     const wrapper = mountRow()
     const chip = testidEl(wrapper, 'shop-item-row__owned')
 
@@ -130,7 +132,7 @@ describe('ShopItemRow', () => {
   })
 
   test('follows a count change that no purchase caused without a bump', async () => {
-    shopStore.ownedCountOf.mockImplementation(() => shop.owned.value)
+    inventoryStore.ownedCountOf.mockImplementation(() => shop.owned.value)
     const wrapper = mountRow()
 
     shop.owned.value = 3

@@ -30,9 +30,12 @@ vi.mock('@/utils/animations/card-tilt', () => ({ tiltCard: vi.fn(), untiltCard: 
 const shopStore = vi.hoisted(() => ({
   canAfford: vi.fn(() => true),
   canBuy: vi.fn(() => true),
-  buy: vi.fn(),
-  ownedCountOf: vi.fn(() => 0)
+  buy: vi.fn()
 }))
+
+const inventoryStore = vi.hoisted(() => ({ ownedCountOf: vi.fn(() => 0) }))
+
+vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => inventoryStore }))
 
 vi.mock('@/stores/shop', () => ({ useShopStore: () => shopStore, shopEvents: shop.events }))
 
@@ -63,7 +66,7 @@ enableAutoUnmount(afterEach)
 
 beforeEach(() => {
   motion_store.quiet = false
-  shopStore.ownedCountOf.mockReset().mockReturnValue(0)
+  inventoryStore.ownedCountOf.mockReset().mockReturnValue(0)
   shop.owned.value = 0
   shop.peaks.length = 0
   bumpCount.mockClear()
@@ -146,11 +149,11 @@ describe('ShopDetail', () => {
   })
 
   test('shows how many of the item the member owns beside its name', () => {
-    shopStore.ownedCountOf.mockReturnValue(4)
+    inventoryStore.ownedCountOf.mockReturnValue(4)
 
     const title = testidEl(mountDetail(), 'shop-detail__title')
 
-    expect(shopStore.ownedCountOf).toHaveBeenCalledWith(REPRIEVE.key)
+    expect(inventoryStore.ownedCountOf).toHaveBeenCalledWith(REPRIEVE.key)
     expect(testidEl(title, 'shop-detail__name').text()).toBe('Reprieve')
     expect(testidEl(title, 'shop-detail__owned-count').text()).toBe('×4')
     expect(testidEl(title, 'shop-detail__owned').findComponent(UiIcon).props('src')).toBe('pouch')
@@ -158,7 +161,7 @@ describe('ShopDetail', () => {
 
   test('bumps the owned count when the member buys the shown item', async () => {
     shop.owned.value = 1
-    shopStore.ownedCountOf.mockImplementation(() => shop.owned.value)
+    inventoryStore.ownedCountOf.mockImplementation(() => shop.owned.value)
     const wrapper = mountDetail()
 
     shop.owned.value = 2
@@ -178,7 +181,7 @@ describe('ShopDetail', () => {
   })
 
   test('switching items shows the new item count without a bump', async () => {
-    shopStore.ownedCountOf.mockImplementation((key) => (key === ASCENDANT.key ? 3 : 1))
+    inventoryStore.ownedCountOf.mockImplementation((key) => (key === ASCENDANT.key ? 3 : 1))
     const wrapper = mountDetail()
 
     await wrapper.setProps({ item: ASCENDANT })

@@ -31,10 +31,11 @@ const { idleTimeline } = await vi.hoisted(async () => {
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motion_store }))
 
-vi.mock('@/stores/shop', () => ({
-  useShopStore: () => ({ ownedCountOf: (key) => shop.owned[key] }),
-  shopEvents: shop.events
+vi.mock('@/stores/inventory', () => ({
+  useInventoryStore: () => ({ ownedCountOf: (key) => shop.owned[key] })
 }))
+
+vi.mock('@/stores/shop', () => ({ shopEvents: shop.events }))
 
 vi.mock('@/utils/animations/count-bump', () => ({
   bumpCount: vi.fn((el, onPeak) => {
