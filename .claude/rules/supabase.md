@@ -1,5 +1,5 @@
 ---
-lastUpdated: 2026-04-16T23:13:06Z
+lastUpdated: 2026-11-30T00:00:00Z
 paths:
   - 'supabase/**/*'
   - 'src/api/**/*'
@@ -62,8 +62,8 @@ ON CONFLICT (id) DO UPDATE SET
   mirroring the capability-function rule above (name for what the row is, not the scheme a new
   domain feels like starting).
 - Name a new table bare-plural for a global entity (`cards`, `decks`), or `<domain>_<thing>` for a
-  feature-scoped catalogue or definition (`feedback_items`, `shop_items`) — never a new prefix scheme
-  invented for one domain.
+  feature-scoped catalogue or definition (`feedback_items`, `lesson_collections`) — never a new
+  prefix scheme invented for one domain.
 - Reserve a `member_` prefix for a table that is genuinely per-member; carry per-member scoping on
   every other table through an FK instead of the name.
 - Keep a table name to two words or fewer, and never a noun vague enough to leave what it holds
