@@ -37,7 +37,7 @@ function isExpanded(item: ShopItem) {
       />
       <shop-inline-detail v-if="isExpanded(item)" :item />
     </li>
-    <li data-testid="shop-item-list__locked">
+    <li data-testid="shop-item-list__locked" aria-hidden="true">
       <shop-locked-rows />
     </li>
   </ul>

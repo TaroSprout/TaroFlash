@@ -5,7 +5,7 @@ const LOCKED_ROW_COUNT = 7
 </script>
 
 <template>
-  <div data-testid="shop-locked-rows" aria-hidden="true" class="relative flex flex-col gap-2">
+  <div data-testid="shop-locked-rows" class="relative flex flex-col gap-2">
     <div data-testid="shop-locked-rows__rows" class="flex flex-col gap-2 blur-[2px]">
       <div
         v-for="row in LOCKED_ROW_COUNT"

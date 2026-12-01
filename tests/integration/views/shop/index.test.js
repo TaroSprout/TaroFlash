@@ -61,10 +61,10 @@ describe('Shop', () => {
   })
 
   test('closes the list with seven locked rows hidden from assistive tech', () => {
-    const locked = testidEl(mountShop(), 'shop-locked-rows')
+    const locked_item = testidEl(mountShop(), 'shop-item-list__locked')
 
-    expect(locked.attributes('aria-hidden')).toBe('true')
-    expect(testidAll(locked, 'shop-locked-rows__row')).toHaveLength(7)
+    expect(locked_item.attributes('aria-hidden')).toBe('true')
+    expect(testidAll(locked_item, 'shop-locked-rows__row')).toHaveLength(7)
   })
 
   test('selects the first item by default', () => {
