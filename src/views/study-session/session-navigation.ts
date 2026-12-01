@@ -7,7 +7,6 @@ import {
   settingsFrom,
   statsFrom,
   stopEditFrom,
-  summaryEditFrom,
   type NavStep,
   type SessionPosition
 } from './session-position'
@@ -26,7 +25,6 @@ export type NavIntent =
   | { kind: 'show-stats' }
   | { kind: 'open-category'; category: SummaryCategory }
   | { kind: 'close-category' }
-  | { kind: 'summary-edit'; card_id: number }
 
 type PositionIntent = Extract<
   NavIntent,
@@ -58,7 +56,6 @@ export function navStepFor(
   if (intent.kind === 'open-settings') return idle ? settingsFrom(position) : null
   if (intent.kind === 'edit') return idle ? editOf(session, position) : null
   if (intent.kind === 'open-category') return categoryFrom(position, session, intent.category)
-  if (intent.kind === 'summary-edit') return summaryEditFrom(position, intent.card_id)
 
   return POSITION_STEPS[intent.kind](position)
 }

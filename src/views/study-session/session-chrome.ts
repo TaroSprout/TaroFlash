@@ -1,4 +1,4 @@
-import type { CategoryMode } from './session-category'
+import { modeKindOf, type CategoryMode } from './category-view'
 import { categoryViewOf, editCardOf, type SessionPosition } from './session-position'
 import type { SummaryCategory } from './session-summary/aggregate'
 
@@ -20,7 +20,9 @@ export function openCategoryOf(position: SessionPosition): SummaryCategory | nul
 }
 
 export function categoryModeOf(position: SessionPosition): CategoryMode['kind'] | null {
-  return categoryViewOf(position)?.mode.kind ?? null
+  const view = categoryViewOf(position)
+
+  return modeKindOf(view)
 }
 
 export function pageFor(position: SessionPosition): SessionPageName {

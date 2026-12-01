@@ -1,14 +1,13 @@
-import { flipSfx } from './card-flip'
 import {
-  categoryCardsOf,
-  isAllSelected,
-  pruneSelection,
-  type CategoryMode,
+  categoryStep,
+  categoryViewOn,
+  openCategoryView,
+  stopEditing,
+  type CategoryAction,
   type CategoryView
-} from './session-category'
+} from './category-view'
 import { NO_EFFECTS, type SfxEffect, type SliceInput, type Step } from './session-effects'
 import { activeCardOf, lifecycleOf, type SessionState } from './session-progress'
-import type { FaceSide } from './session-record-types'
 import { IDLE, type Handoff } from './session-handoff'
 import type { SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'
@@ -30,15 +29,11 @@ export type NavStep =
   | { leave: true }
   | { exit: true }
 
-export type ViewStep = Extract<NavStep, { view: SummaryView }>
-
 type PositionStep = Extract<NavStep, { overlay: StudyOverlay | null } | { view: SummaryView }>
 
 export const PAYOUT_VIEW: SummaryView = { kind: 'payout' }
 
 const STATS_VIEW: SummaryView = { kind: 'stats' }
-const BROWSING: CategoryMode = { kind: 'browsing' }
-const NO_SELECTION: readonly number[] = []
 const SETTINGS = { kind: 'settings' } as const
 
 export const START_POSITION: SessionPosition = { phase: 'study', stage: 'loading', overlay: null }
@@ -86,19 +81,16 @@ function studyPosition(
 function summaryOn(position: SessionPosition, session: StudySession): SessionPosition {
   if (position.phase !== 'summary') return { phase: 'summary', view: PAYOUT_VIEW }
 
-  const category = categoryViewOf(position)
+  const view = categoryViewOf(position)
 
-  if (!category) return position
+  if (!view) return position
 
-  const cards = categoryCardsOf(session, category.category)
+  const reconciled = categoryViewOn(view, { session })
 
-  if (cards.length === 0) return { phase: 'summary', view: STATS_VIEW }
+  if (!reconciled) return { phase: 'summary', view: STATS_VIEW }
+  if (reconciled === view) return position
 
-  const mode = pruneSelection(category.mode, cards)
-
-  if (mode === category.mode) return position
-
-  return { phase: 'summary', view: { ...category, mode } }
+  return withView(position, reconciled)
 }
 
 function liveStudyOverlay(
@@ -124,7 +116,10 @@ export function backFrom(position: SessionPosition): NavStep {
 function backFromView(view: SummaryView): NavStep {
   if (view.kind === 'payout') return { leave: true }
   if (view.kind === 'stats') return { view: PAYOUT_VIEW }
-  if (view.mode.kind === 'editing') return { view: { ...view, mode: BROWSING } }
+
+  const browsing = stopEditing(view)
+
+  if (browsing !== view) return { view: browsing }
 
   return { view: STATS_VIEW }
 }
@@ -160,11 +155,15 @@ export function editFrom(
 export function stopEditFrom(position: SessionPosition): NavStep | null {
   if (editCardOf(position) !== undefined) return { overlay: null }
 
-  const category = categoryViewOf(position)
+  const view = categoryViewOf(position)
 
-  if (category?.mode.kind !== 'editing') return null
+  if (!view) return null
 
-  return { view: { ...category, mode: BROWSING } }
+  const browsing = stopEditing(view)
+
+  if (browsing === view) return null
+
+  return { view: browsing }
 }
 
 export function statsFrom(position: SessionPosition): NavStep | null {
@@ -179,9 +178,10 @@ export function categoryFrom(
   category: SummaryCategory
 ): NavStep | null {
   if (position.phase !== 'summary' || position.view.kind !== 'stats') return null
-  if (categoryCardsOf(session, category).length === 0) return null
 
-  return { view: { kind: 'category', category, mode: BROWSING } }
+  const view = openCategoryView(session, category)
+
+  return view ? { view } : null
 }
 
 export function closeCategoryFrom(position: SessionPosition): NavStep | null {
@@ -190,77 +190,20 @@ export function closeCategoryFrom(position: SessionPosition): NavStep | null {
   return { view: STATS_VIEW }
 }
 
-export function summaryEditFrom(position: SessionPosition, card_id: number): NavStep | null {
-  const category = categoryViewOf(position)
-
-  if (category?.mode.kind !== 'browsing') return null
-
-  return { view: { ...category, mode: { kind: 'editing', card_id, side: 'front' } } }
-}
-
-export function selectCardFrom(position: SessionPosition, card_id: number): ViewStep | null {
-  const category = categoryViewOf(position)
-
-  if (category?.mode.kind === 'browsing') return withSelection(category, [card_id])
-  if (category?.mode.kind !== 'selecting') return null
-
-  const { selected } = category.mode
-  const next = selected.includes(card_id)
-    ? selected.filter((id) => id !== card_id)
-    : [...selected, card_id]
-
-  return withSelection(category, next)
-}
-
-export function toggleSelectingFrom(position: SessionPosition): ViewStep | null {
-  const category = categoryViewOf(position)
-
-  if (category?.mode.kind === 'selecting') return withMode(category, BROWSING)
-  if (category?.mode.kind !== 'browsing') return null
-
-  return withSelection(category, NO_SELECTION)
-}
-
-export function selectAllFrom(
+export function categoryStepFrom(
   position: SessionPosition,
-  card_ids: readonly number[]
-): ViewStep | null {
-  const category = categoryViewOf(position)
+  session: StudySession,
+  action: CategoryAction
+): Step<SessionPosition, SfxEffect> {
+  const view = categoryViewOf(position)
 
-  if (category?.mode.kind !== 'selecting') return null
+  if (!view) return { state: position, effects: NO_EFFECTS }
 
-  const all_selected = isAllSelected(category.mode.selected, card_ids)
+  const step = categoryStep(view, session, action)
 
-  return withSelection(category, all_selected ? NO_SELECTION : card_ids)
-}
+  if (step.state === view) return { state: position, effects: NO_EFFECTS }
 
-export function flipEditorFrom(position: SessionPosition): ViewStep | null {
-  const category = categoryViewOf(position)
-
-  if (category?.mode.kind !== 'editing') return null
-
-  const side: FaceSide = category.mode.side === 'front' ? 'back' : 'front'
-
-  return withMode(category, { ...category.mode, side })
-}
-
-export function editorFlipStep(position: SessionPosition): Step<SessionPosition, SfxEffect> {
-  const category = categoryViewOf(position)
-  const step = flipEditorFrom(position)
-
-  if (category?.mode.kind !== 'editing' || !step) return { state: position, effects: NO_EFFECTS }
-
-  const sfx = flipSfx(category.mode.side === 'front')
-
-  return { state: positionAfter(position, step), effects: [sfx] }
-}
-
-function withMode(category: CategoryView, mode: CategoryMode): ViewStep {
-  return { view: { ...category, mode } }
-}
-
-function withSelection(category: CategoryView, selected: readonly number[]): ViewStep {
-  return withMode(category, { kind: 'selecting', selected })
+  return { state: withView(position, step.state), effects: step.effects }
 }
 
 function isStudyingStage(position: SessionPosition): boolean {

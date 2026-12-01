@@ -1,13 +1,10 @@
-import { categorySelectionOf } from './session-category'
+import { categoryTargetCardsOf, type CategoryTarget } from './category-view'
 import { categoryViewOf, type SessionPosition } from './session-position'
 import { activeCardOf, cardsOf, type StudyCard } from './session-progress'
 import { NO_EFFECTS } from './session-effects'
 import type { PromptAnswer, SessionRequest, StudySession } from './session-types'
 
-export type CardTarget =
-  | { kind: 'active' }
-  | { kind: 'selected' }
-  | { kind: 'card'; card_id: number }
+export type CardTarget = { kind: 'active' } | CategoryTarget
 
 export type PromptIntent =
   | { kind: 'delete-cards'; target: CardTarget }
@@ -120,11 +117,8 @@ function targetCardsOf(
   if (target.kind === 'active') return activeCardsOf(session)
 
   const view = categoryViewOf(position)
-  const { category_cards, selected_ids } = categorySelectionOf(session, view)
 
-  if (target.kind === 'card') return category_cards.filter((card) => card.id === target.card_id)
-
-  return category_cards.filter((card) => selected_ids.includes(card.id))
+  return categoryTargetCardsOf(session, view, target)
 }
 
 function activeCardsOf(session: StudySession): StudyCard[] {
