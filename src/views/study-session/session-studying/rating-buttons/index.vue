@@ -7,10 +7,6 @@ import AdvancedRatingButtons from './advanced.vue'
 import { useInjectedSessionPrefs } from '@/views/study-session/composables/session-prefs'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 
-const emit = defineEmits<{
-  (e: 'started'): void
-}>()
-
 const { t } = useI18n()
 
 const { show_all_ratings, show_rating_buttons } = useInjectedSessionPrefs()
@@ -33,7 +29,7 @@ function flingActiveCard(grade: Grade) {
       :loading="loading"
       :disabled="!can_start"
       :sfx="{ tap_pre: 'ui.press' }"
-      @press="emit('started')"
+      @press="dispatch({ type: 'intent', intent: { kind: 'start' } })"
     >
       {{ t('study.flashcard.start-button') }}
     </ui-button>

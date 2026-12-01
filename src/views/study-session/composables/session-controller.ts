@@ -2,6 +2,7 @@ import { useSessionPorts } from './use-session-ports'
 import { provideSessionPrefs, useSessionPrefs } from './session-prefs'
 import { useStudySession } from './use-study-session'
 import { useRatingTimes } from './rating-times'
+import { useSessionChrome } from './session-page'
 import { provideStudySessionContext, type StudySessionContext } from './study-session-context'
 import { buildDeckResolution } from '../deck-resolution'
 import { useSessionEarnings, useStudyRewardsPort } from './use-study-rewards'
@@ -43,11 +44,14 @@ function useStudySessionController({ deck_ids, onClosed }: UseStudySessionContro
 
   const rating_times = useRatingTimes(view.rating_preview)
 
+  const chrome = useSessionChrome(view.position, view.decks)
+
   const context: StudySessionContext = {
     view: { ...view, rating_times },
     dispatch: study.dispatch,
     decks,
-    handles: study.handles
+    handles: study.handles,
+    chrome
   }
 
   return { context, prefs, session_earnings }
