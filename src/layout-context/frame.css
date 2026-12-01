@@ -155,3 +155,7 @@
   );
   --content-end: calc(var(--dock-lane-clear) + var(--content-padding) + var(--frame-gutter));
 }
+
+.layout-frame[data-layout-mode='side-dock'][data-dock-lane='app'][data-covers-app-dock] {
+  --content-end: calc(var(--content-padding) + var(--frame-gutter));
+}

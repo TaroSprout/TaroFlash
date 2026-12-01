@@ -10,7 +10,11 @@ const LAYER_CLASSES: Record<OverlayLayer, string> = {
 </script>
 
 <template>
-  <layout-frame data-testid="overlay-frame" class="pointer-events-none fixed inset-0 z-100">
+  <layout-frame
+    covers_app_dock
+    data-testid="overlay-frame"
+    class="pointer-events-none fixed inset-0 z-100"
+  >
     <div
       v-for="layer in OVERLAY_LAYERS"
       :key="layer"
