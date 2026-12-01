@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { shallowRef, toValue, type MaybeRefOrGetter } from 'vue'
 import { useOwnedItemsQuery, type OwnedItems } from '@/api/inventory'
 import { useSessionStore } from '@/stores/session'
-import type { ItemKey } from '@shared/items'
+import type { ItemDeclaration, ItemKey } from '@shared/items'
 
 export type InventorySource = {
   pending: MaybeRefOrGetter<OwnedItems>
@@ -26,6 +26,14 @@ export const useInventoryStore = defineStore('inventory', () => {
     return pending[key] ?? 0
   }
 
+  function roomFor(item: ItemDeclaration<ItemKey>): number {
+    return Math.max(0, item.max - ownedCountOf(item.key))
+  }
+
+  function isFull(item: ItemDeclaration<ItemKey>): boolean {
+    return roomFor(item) === 0
+  }
+
   function paused(): boolean {
     return sources.value.some((source) => toValue(source.in_flight))
   }
@@ -38,5 +46,5 @@ export const useInventoryStore = defineStore('inventory', () => {
     }
   }
 
-  return { ownedCountOf, contribute }
+  return { ownedCountOf, roomFor, isFull, contribute }
 })

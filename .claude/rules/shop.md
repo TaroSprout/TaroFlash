@@ -35,3 +35,4 @@ shop listing, the shop store or api, or any file in the shop view.
   composable.**
 - **Send each purchase's cost from its listing's `cost`, never from a price list kept on the
   server.**
+- **Leave whether an item fits to the inventory store, per [`items`](./items.md#holding).**

@@ -3,6 +3,7 @@ import { createApp, reactive, ref } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada } from '@pinia/colada'
 import { flushPromises } from '@vue/test-utils'
+import { reprieve } from '@shared/items'
 
 const { shared, fetchOwnedItemsMock } = vi.hoisted(() => ({
   shared: {},
@@ -138,6 +139,55 @@ describe('useInventoryStore', () => {
       await settle()
 
       expect(fetchOwnedItemsMock).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('roomFor', () => {
+    test('is the whole cap while nothing is owned', async () => {
+      fetchOwnedItemsMock.mockResolvedValue({})
+      store.$dispose()
+      app.unmount()
+      start()
+      await settle()
+
+      expect(store.roomFor(reprieve)).toBe(reprieve.max)
+      expect(store.isFull(reprieve)).toBe(false)
+    })
+
+    test('is what is left under the cap once some are owned', async () => {
+      await settle()
+
+      expect(store.roomFor(reprieve)).toBe(reprieve.max - 2)
+      expect(store.isFull(reprieve)).toBe(false)
+    })
+
+    test('is 0 once the cap is reached', async () => {
+      fetchOwnedItemsMock.mockResolvedValue({ reprieve: reprieve.max })
+      store.$dispose()
+      app.unmount()
+      start()
+      await settle()
+
+      expect(store.roomFor(reprieve)).toBe(0)
+      expect(store.isFull(reprieve)).toBe(true)
+    })
+
+    test('counts pending contributions toward the cap', async () => {
+      await settle()
+
+      store.contribute(source({ pending: { reprieve: reprieve.max - 2 } }))
+
+      expect(store.roomFor(reprieve)).toBe(0)
+      expect(store.isFull(reprieve)).toBe(true)
+    })
+
+    test('never drops below 0 past the cap', async () => {
+      await settle()
+
+      store.contribute(source({ pending: { reprieve: reprieve.max } }))
+
+      expect(store.roomFor(reprieve)).toBe(0)
+      expect(store.isFull(reprieve)).toBe(true)
     })
   })
 

@@ -19,6 +19,11 @@ item declaration or the inventory store or api.
 - **Never remove a key from `ITEMS` while a member may still hold it** — the inventory drops a held
   key it doesn't declare.
 
+## Holding
+
+- **Read whether an item fits from the inventory store's `isFull` or `roomFor`, never compare an
+  owned count to `max` outside the inventory store.**
+
 ## Presentation
 
 - **Give every key its icon and appearance in `src/views/shop/catalog.ts`'s presentation map.**

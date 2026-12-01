@@ -41,12 +41,8 @@ export const useShopStore = defineStore('shop', () => {
     return balance !== undefined && balance >= item.cost
   }
 
-  function isMaxed(item: PricedItem): boolean {
-    return inventory.ownedCountOf(item.key) >= item.max
-  }
-
   function canBuy(item: PricedItem): boolean {
-    return canAfford(item) && !isMaxed(item)
+    return canAfford(item) && !inventory.isFull(item)
   }
 
   function buy(item: PricedItem): boolean {
@@ -71,5 +67,5 @@ export const useShopStore = defineStore('shop', () => {
     return true
   }
 
-  return { canAfford, isMaxed, canBuy, buy }
+  return { canAfford, canBuy, buy }
 })

@@ -220,7 +220,6 @@ describe('useShopStore', () => {
       await open()
       emitSfxMock.mockClear()
 
-      expect(store.isMaxed(REPRIEVE)).toBe(true)
       expect(store.canBuy(REPRIEVE)).toBe(false)
       expect(store.buy(REPRIEVE)).toBe(false)
       await settle()
@@ -236,7 +235,7 @@ describe('useShopStore', () => {
 
       expect(store.buy(REPRIEVE)).toBe(true)
 
-      expect(store.isMaxed(REPRIEVE)).toBe(true)
+      expect(store.canBuy(REPRIEVE)).toBe(false)
       expect(store.buy(REPRIEVE)).toBe(false)
     })
 
@@ -244,7 +243,6 @@ describe('useShopStore', () => {
       fetchOwnedItemsMock.mockResolvedValue({ reprieve: REPRIEVE.max - 1 })
       await open()
 
-      expect(store.isMaxed(REPRIEVE)).toBe(false)
       expect(store.canBuy(REPRIEVE)).toBe(true)
     })
 
