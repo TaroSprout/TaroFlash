@@ -2,6 +2,7 @@
 import { useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiPaperclips from '@/components/ui-kit/paperclips.vue'
+import { formatCount } from '@/utils/number'
 import { useBalanceSpend } from './composables/use-balance-spend'
 
 const { t } = useI18n()
@@ -22,7 +23,7 @@ const { shown, spent } = useBalanceSpend({
       aria-hidden="true"
       class="pointer-events-none absolute inset-x-0 top-full text-center text-base whitespace-nowrap text-(--color-on-accent) opacity-0"
     >
-      {{ t('shop.balance.spent-label', { amount: spent }) }}
+      {{ t('shop.balance.spent-label', { amount: formatCount(spent) }) }}
     </span>
   </div>
 </template>
