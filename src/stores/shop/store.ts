@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import type { ShopItemDeclaration, ShopItemKey } from '@shared/shop'
+import { emitSfx } from '@/sfx/bus'
 import { useBuyItemsMutation, useOwnedItemsQuery, type ShopPurchase } from '@/api/shop'
 import { useLedgerQueue } from '@/stores/ledger'
 import { usePaperclipStore } from '@/stores/paperclips'
@@ -41,6 +42,7 @@ export const useShopStore = defineStore('shop', () => {
     const entry = { key: item.key, occasion: crypto.randomUUID(), cost: item.cost }
 
     queue.enqueue(entry)
+    emitSfx('shop.purchase')
     void shopEvents.purchased.emit(item)
 
     return true

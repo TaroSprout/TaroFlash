@@ -13,6 +13,13 @@ type RoleDef = {
 // Suppresses the repeat when someone leans on a control that won't move.
 const REJECTED_DEBOUNCE_MS = 40
 
+const PURCHASE_JINGLES: SoundKey[] = [
+  'jingle_stick_2',
+  'jingle_stick_3',
+  'jingle_stick_4',
+  'jingle_stick_5'
+]
+
 const TYPING_CHATTER: SoundKey[] = ['type_01', 'type_02', 'type_03', 'type_04', 'type_05', 'tap_05']
 
 export const ROLES = {
@@ -46,6 +53,8 @@ export const ROLES = {
   'card.delete': { sound: 'trash_crumple_short' },
   'card.image-captured': { sound: 'etc_camera_shutter' },
   'card.saved': { sound: 'success_3' },
+
+  'shop.purchase': { sound: PURCHASE_JINGLES },
 
   'file.accepted': { sound: 'music_plink_ok' },
 

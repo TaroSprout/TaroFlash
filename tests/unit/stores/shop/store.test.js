@@ -5,17 +5,21 @@ import { PiniaColada } from '@pinia/colada'
 import { flushPromises } from '@vue/test-utils'
 import { ascendant, reprieve } from '@shared/shop'
 
-const { shared, fetchPaperclipBalanceMock, fetchOwnedItemsMock, buyItemsMock } = vi.hoisted(() => ({
-  shared: {},
-  fetchPaperclipBalanceMock: vi.fn(),
-  fetchOwnedItemsMock: vi.fn(),
-  buyItemsMock: vi.fn()
-}))
+const { shared, fetchPaperclipBalanceMock, fetchOwnedItemsMock, buyItemsMock, emitSfxMock } =
+  vi.hoisted(() => ({
+    shared: {},
+    emitSfxMock: vi.fn(),
+    fetchPaperclipBalanceMock: vi.fn(),
+    fetchOwnedItemsMock: vi.fn(),
+    buyItemsMock: vi.fn()
+  }))
 
 vi.mock('@/api/rewards/db', () => ({
   fetchPaperclipBalance: fetchPaperclipBalanceMock,
   awardPaperclips: vi.fn()
 }))
+
+vi.mock('@/sfx/bus', () => ({ emitSfx: emitSfxMock }))
 
 vi.mock('@/api/shop/db', () => ({
   fetchOwnedItems: fetchOwnedItemsMock,
@@ -118,6 +122,26 @@ describe('useShopStore', () => {
       off()
 
       expect(handler).not.toHaveBeenCalled()
+    })
+
+    test('plays the purchase sound once the purchase is queued', async () => {
+      await open()
+      buyItemsMock.mockReturnValue(deferred().promise)
+      emitSfxMock.mockClear()
+
+      store.buy(reprieve)
+
+      expect(emitSfxMock).toHaveBeenCalledOnce()
+      expect(emitSfxMock).toHaveBeenCalledWith('shop.purchase')
+    })
+
+    test('plays no purchase sound when the purchase is refused', async () => {
+      await open({ balance: 0 })
+      emitSfxMock.mockClear()
+
+      store.buy(reprieve)
+
+      expect(emitSfxMock).not.toHaveBeenCalled()
     })
 
     test('sends the purchase with the item cost and a fresh occasion', async () => {
