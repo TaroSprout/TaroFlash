@@ -1,14 +1,11 @@
 import { defineStore } from 'pinia'
-import { computed, onScopeDispose, shallowRef } from 'vue'
+import { computed } from 'vue'
 import type { Reward, RewardKey } from '@shared/rewards'
-import type { PaperclipAward } from '@/api/rewards'
+import { useAwardPaperclipsMutation, type PaperclipAward } from '@/api/rewards'
 import { createEventHook } from '@/utils/event-hook'
 import logger from '@/utils/logger'
-import { usePaperclipStore } from '@/stores/paperclips'
-import { sessionEvents, useSessionStore } from '@/stores/session'
-import { useRewardOutbox } from './outbox'
-import { createSessionToken } from './session'
-import { useRewardSync } from './sync'
+import { useLedgerQueue } from '@/stores/ledger'
+import { useSessionStore } from '@/stores/session'
 
 type AwardOptions = { recover?: boolean }
 
@@ -32,40 +29,30 @@ function clamped(reward: Reward<RewardKey>, amount: number): number {
 
 export const useRewardStore = defineStore('rewards', () => {
   const session = useSessionStore()
-  const token = createSessionToken()
-  const unsynced = shallowRef<PaperclipAward[]>([])
-  const outbox = useRewardOutbox({
-    unsent: () => unsynced.value,
-    send: (batch) => sync.send(batch),
-    session: token.signal
-  })
-  const sync = useRewardSync({
-    member_id: () => session.user?.id,
-    synced
-  })
   const earned = createEventHook<PaperclipAward>()
 
   let awarded = new Set<string>()
   let recovering = new WeakSet<PaperclipAward>()
 
-  const pending = computed(() => {
-    const shown = unsynced.value.filter((entry) => !recovering.has(entry))
-
-    return total(shown)
+  const queue = useLedgerQueue({
+    mutation: useAwardPaperclipsMutation,
+    vars: (member_id, awards) => ({ member_id, awards }),
+    pending: shown,
+    onReset: forget
   })
 
-  const settled = computed(() => !unsynced.value.some((entry) => recovering.has(entry)))
+  const settled = computed(() => !queue.unsynced.value.some((entry) => recovering.has(entry)))
 
-  const removeContribution = usePaperclipStore().contribute({
-    pending,
-    in_flight: () => sync.sending.value || outbox.in_doubt.value
-  })
-  const removeResetHandler = sessionEvents.reset.on(reset)
-  const removeSigningOutHandler = sessionEvents.signingOut.on(outbox.drain)
+  function shown(awards: readonly PaperclipAward[]): number {
+    const visible = awards.filter((entry) => !recovering.has(entry))
 
-  onScopeDispose(removeContribution)
-  onScopeDispose(removeResetHandler)
-  onScopeDispose(removeSigningOutHandler)
+    return total(visible)
+  }
+
+  function forget(): void {
+    awarded = new Set()
+    recovering = new WeakSet()
+  }
 
   function award(
     reward: Reward<RewardKey>,
@@ -82,25 +69,10 @@ export const useRewardStore = defineStore('rewards', () => {
 
     awarded.add(id)
     if (recover) recovering.add(entry)
-    unsynced.value = [...unsynced.value, entry]
+    queue.enqueue(entry)
     if (!recover) void earned.emit(entry)
-    void outbox.flush()
 
     return entry.amount
-  }
-
-  function synced(awards: PaperclipAward[]): void {
-    const sent = new Set(awards)
-
-    unsynced.value = unsynced.value.filter((entry) => !sent.has(entry))
-  }
-
-  function reset(): void {
-    token.renew()
-    unsynced.value = []
-    awarded = new Set()
-    recovering = new WeakSet()
-    outbox.reset()
   }
 
   return { settled, earned: { on: earned.on }, award }

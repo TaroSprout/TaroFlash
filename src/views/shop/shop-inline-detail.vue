@@ -18,6 +18,6 @@ const { t } = useI18n()
       {{ t(`shop.item.${item.key}.description`) }}
     </p>
 
-    <shop-buy-button :cost="item.cost" />
+    <shop-buy-button :item />
   </div>
 </template>

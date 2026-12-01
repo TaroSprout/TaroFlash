@@ -1,8 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { effectScope } from 'vue'
 import { flushPromises } from '@vue/test-utils'
-import { useRewardOutbox } from '@/stores/rewards/outbox'
-import { createSessionToken } from '@/stores/rewards/session'
+import { createSessionToken, useOutbox } from '@/stores/outbox'
 import { buildList } from '@tests/helpers/pluck'
 
 function awardsNamed(count, from = 0) {
@@ -23,7 +22,7 @@ function ids(batch) {
   return batch.map(({ occasion }) => occasion)
 }
 
-describe('useRewardOutbox', () => {
+describe('useOutbox', () => {
   let scope
   let token
   let queue
@@ -37,7 +36,7 @@ describe('useRewardOutbox', () => {
 
   function build(sender) {
     send = vi.fn(sender)
-    outbox = scope.run(() => useRewardOutbox({ unsent: () => queue, send, session: token.signal }))
+    outbox = scope.run(() => useOutbox({ unsent: () => queue, send, session: token.signal }))
   }
 
   beforeEach(() => {

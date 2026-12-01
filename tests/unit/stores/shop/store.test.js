@@ -1,0 +1,265 @@
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { createApp, reactive } from 'vue'
+import { createTestingPinia } from '@pinia/testing'
+import { PiniaColada } from '@pinia/colada'
+import { flushPromises } from '@vue/test-utils'
+import { ascendant, reprieve } from '@shared/shop'
+
+const { shared, fetchPaperclipBalanceMock, fetchOwnedItemsMock, buyItemsMock } = vi.hoisted(() => ({
+  shared: {},
+  fetchPaperclipBalanceMock: vi.fn(),
+  fetchOwnedItemsMock: vi.fn(),
+  buyItemsMock: vi.fn()
+}))
+
+vi.mock('@/api/rewards/db', () => ({
+  fetchPaperclipBalance: fetchPaperclipBalanceMock,
+  awardPaperclips: vi.fn()
+}))
+
+vi.mock('@/api/shop/db', () => ({
+  fetchOwnedItems: fetchOwnedItemsMock,
+  buyItems: buyItemsMock
+}))
+
+vi.mock('@/stores/session', async () => {
+  const { createEventHook } = await import('@/utils/event-hook')
+  shared.events = {
+    signedIn: createEventHook(),
+    signingOut: createEventHook(),
+    reset: createEventHook(),
+    newAccount: createEventHook()
+  }
+  shared.session = reactive({ user: undefined })
+
+  return { sessionEvents: shared.events, useSessionStore: () => shared.session }
+})
+
+import { usePaperclipStore } from '@/stores/paperclips'
+import { useShopStore } from '@/stores/shop'
+
+const START_BALANCE = reprieve.cost + ascendant.cost
+
+function deferred() {
+  let resolve
+  let reject
+  const promise = new Promise((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+describe('useShopStore', () => {
+  let app
+  let store
+  let paperclips
+
+  function start({ balance = START_BALANCE } = {}) {
+    fetchPaperclipBalanceMock.mockResolvedValue(balance)
+    const pinia = createTestingPinia({ createSpy: vi.fn, stubActions: false })
+    app = createApp({ setup: () => () => null })
+    app.use(pinia)
+    app.use(PiniaColada)
+    app.mount(document.createElement('div'))
+    store = useShopStore()
+    paperclips = usePaperclipStore()
+  }
+
+  async function settle() {
+    await flushPromises()
+    await flushPromises()
+  }
+
+  async function open(options) {
+    start(options)
+    await settle()
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    shared.session.user = { id: 'm1' }
+    fetchPaperclipBalanceMock.mockReset()
+    fetchOwnedItemsMock.mockReset().mockResolvedValue({ reprieve: 1 })
+    buyItemsMock.mockReset().mockResolvedValue({ balance: ascendant.cost, owned: { reprieve: 2 } })
+  })
+
+  afterEach(() => {
+    store?.$dispose()
+    paperclips?.$dispose()
+    app?.unmount()
+    store = undefined
+    paperclips = undefined
+    app = undefined
+    vi.useRealTimers()
+  })
+
+  describe('buy', () => {
+    test('sends the purchase with the item cost and a fresh occasion', async () => {
+      await open()
+
+      expect(store.buy(reprieve)).toBe(true)
+      await settle()
+
+      expect(buyItemsMock).toHaveBeenCalledExactlyOnceWith([
+        { key: 'reprieve', occasion: expect.any(String), cost: reprieve.cost }
+      ])
+    })
+
+    test('gives every purchase of the same item its own occasion', async () => {
+      await open({ balance: ascendant.cost * 2 })
+      const first = deferred()
+      buyItemsMock.mockReturnValueOnce(first.promise)
+
+      store.buy(ascendant)
+      store.buy(ascendant)
+      first.resolve({ balance: 0, owned: {} })
+      await settle()
+
+      const occasions = buyItemsMock.mock.calls.flatMap(([batch]) => batch.map((p) => p.occasion))
+      expect(new Set(occasions).size).toBe(2)
+    })
+
+    test('does nothing when signed out', async () => {
+      await open()
+      shared.session.user = undefined
+
+      expect(store.buy(reprieve)).toBe(false)
+      await settle()
+
+      expect(buyItemsMock).not.toHaveBeenCalled()
+    })
+
+    test('refuses an item the balance cannot cover', async () => {
+      await open({ balance: reprieve.cost - 1 })
+
+      expect(store.buy(reprieve)).toBe(false)
+      await settle()
+
+      expect(buyItemsMock).not.toHaveBeenCalled()
+    })
+
+    test('refuses while the balance has not loaded', () => {
+      fetchPaperclipBalanceMock.mockReturnValue(deferred().promise)
+      start()
+
+      expect(store.buy(reprieve)).toBe(false)
+    })
+  })
+
+  describe('canAfford', () => {
+    test('is false until the balance loads', () => {
+      fetchPaperclipBalanceMock.mockReturnValue(deferred().promise)
+      start()
+
+      expect(store.canAfford(reprieve)).toBe(false)
+    })
+
+    test('is true when the balance covers the cost exactly', async () => {
+      await open({ balance: reprieve.cost })
+
+      expect(store.canAfford(reprieve)).toBe(true)
+    })
+
+    test('is false when the balance falls short', async () => {
+      await open({ balance: reprieve.cost - 1 })
+
+      expect(store.canAfford(reprieve)).toBe(false)
+    })
+
+    test('counts purchases not yet synced against the balance', async () => {
+      await open()
+      buyItemsMock.mockReturnValue(deferred().promise)
+
+      store.buy(reprieve)
+
+      expect(store.canAfford(reprieve)).toBe(false)
+      expect(store.canAfford(ascendant)).toBe(true)
+    })
+  })
+
+  describe('balance', () => {
+    test('takes purchases not yet synced off the shown balance', async () => {
+      await open()
+      buyItemsMock.mockReturnValue(deferred().promise)
+
+      store.buy(reprieve)
+
+      expect(paperclips.balance).toBe(START_BALANCE - reprieve.cost)
+    })
+
+    test('adopts the server balance once the purchase syncs', async () => {
+      await open()
+      buyItemsMock.mockResolvedValue({ balance: 7, owned: { reprieve: 2 } })
+
+      store.buy(reprieve)
+      await settle()
+
+      expect(paperclips.balance).toBe(7)
+    })
+  })
+
+  describe('ownedCountOf', () => {
+    test('reports the server count', async () => {
+      await open()
+
+      expect(store.ownedCountOf('reprieve')).toBe(1)
+      expect(store.ownedCountOf('ascendant')).toBe(0)
+    })
+
+    test('reports zero before the owned items load', () => {
+      fetchOwnedItemsMock.mockReturnValue(deferred().promise)
+      start()
+
+      expect(store.ownedCountOf('reprieve')).toBe(0)
+    })
+
+    test('adds purchases not yet synced', async () => {
+      await open()
+      buyItemsMock.mockReturnValue(deferred().promise)
+
+      store.buy(reprieve)
+
+      expect(store.ownedCountOf('reprieve')).toBe(2)
+    })
+
+    test('adopts the server count once the purchase syncs', async () => {
+      await open()
+      buyItemsMock.mockResolvedValue({ balance: ascendant.cost, owned: { reprieve: 5 } })
+
+      store.buy(reprieve)
+      await settle()
+
+      expect(store.ownedCountOf('reprieve')).toBe(5)
+    })
+
+    test('holds the owned refresh while a purchase is sending', async () => {
+      await open()
+      const send = deferred()
+      buyItemsMock.mockReturnValueOnce(send.promise)
+      store.buy(reprieve)
+
+      shared.session.user = { id: 'm2' }
+      await settle()
+      expect(fetchOwnedItemsMock).toHaveBeenCalledOnce()
+
+      send.resolve({ balance: 0, owned: {} })
+      await settle()
+
+      expect(fetchOwnedItemsMock).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  describe('reset', () => {
+    test('drops unsynced purchases from the balance and owned count', async () => {
+      await open()
+      buyItemsMock.mockReturnValue(deferred().promise)
+      store.buy(reprieve)
+
+      shared.events.reset.emit()
+
+      expect(paperclips.balance).toBe(START_BALANCE)
+      expect(store.ownedCountOf('reprieve')).toBe(1)
+    })
+  })
+})

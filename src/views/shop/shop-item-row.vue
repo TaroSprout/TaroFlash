@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import UiPaperclips from '@/components/ui-kit/paperclips.vue'
 import UiTappable from '@/components/ui-kit/tappable.vue'
-import { ownedCountOf } from './owned-counts'
+import { useShopStore } from '@/stores/shop'
 import type { ShopItem } from './catalog'
 
 type ShopItemRowProps = {
@@ -18,8 +18,9 @@ const { item, active, expanded = false } = defineProps<ShopItemRowProps>()
 const emit = defineEmits<{ select: [] }>()
 
 const { t } = useI18n()
+const shop = useShopStore()
 
-const owned_count = computed(() => ownedCountOf(item.key))
+const owned_count = computed(() => shop.ownedCountOf(item.key))
 </script>
 
 <template>

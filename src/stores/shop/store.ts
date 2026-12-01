@@ -1,0 +1,48 @@
+import { defineStore } from 'pinia'
+import type { ShopItemDeclaration, ShopItemKey } from '@shared/shop'
+import { useBuyItemsMutation, useOwnedItemsQuery, type ShopPurchase } from '@/api/shop'
+import { useLedgerQueue } from '@/stores/ledger'
+import { usePaperclipStore } from '@/stores/paperclips'
+import { useSessionStore } from '@/stores/session'
+
+type ShopItem = ShopItemDeclaration<ShopItemKey>
+
+function total(purchases: readonly ShopPurchase[]): number {
+  return purchases.reduce((sum, { cost }) => sum + cost, 0)
+}
+
+export const useShopStore = defineStore('shop', () => {
+  const session = useSessionStore()
+  const paperclips = usePaperclipStore()
+  const queue = useLedgerQueue({
+    mutation: useBuyItemsMutation,
+    vars: (member_id, purchases) => ({ member_id, purchases }),
+    pending: (purchases) => -total(purchases)
+  })
+  const owned = useOwnedItemsQuery(() => session.user?.id, queue.in_flight)
+
+  function ownedCountOf(key: ShopItemKey): number {
+    const confirmed = owned.data.value?.[key] ?? 0
+    const unconfirmed = queue.unsynced.value.filter((entry) => entry.key === key).length
+
+    return confirmed + unconfirmed
+  }
+
+  function canAfford(item: ShopItem): boolean {
+    const balance = paperclips.balance
+
+    return balance !== undefined && balance >= item.cost
+  }
+
+  function buy(item: ShopItem): boolean {
+    if (!session.user?.id || !canAfford(item)) return false
+
+    const entry = { key: item.key, occasion: crypto.randomUUID(), cost: item.cost }
+
+    queue.enqueue(entry)
+
+    return true
+  }
+
+  return { ownedCountOf, canAfford, buy }
+})

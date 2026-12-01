@@ -1,20 +1,19 @@
 import { computed, onScopeDispose, shallowRef } from 'vue'
-import type { PaperclipAward } from '@/api/rewards'
 import { createRetryTimer } from '@/utils/retry/backoff'
 
-type Send = (batch: PaperclipAward[]) => Promise<void>
+type Send<Entry> = (batch: Entry[]) => Promise<void>
 
-type OutboxOptions = {
-  unsent: () => PaperclipAward[]
-  send: Send
+type OutboxOptions<Entry> = {
+  unsent: () => Entry[]
+  send: Send<Entry>
   session: () => AbortSignal
 }
 
 const RETRY_TRIGGERS = ['online', 'focus'] as const
 
-const MAX_AWARDS = 100
+const MAX_BATCH = 100
 
-async function sendBatch(send: Send, batch: PaperclipAward[]): Promise<boolean> {
+async function sendBatch<Entry>(send: Send<Entry>, batch: Entry[]): Promise<boolean> {
   if (batch.length === 0) return true
 
   try {
@@ -26,10 +25,10 @@ async function sendBatch(send: Send, batch: PaperclipAward[]): Promise<boolean> 
   return true
 }
 
-export function useRewardOutbox({ unsent, send, session }: OutboxOptions) {
+export function useOutbox<Entry>({ unsent, send, session }: OutboxOptions<Entry>) {
   const retry = createRetryTimer(flush)
 
-  const retry_batch = shallowRef<PaperclipAward[] | null>(null)
+  const retry_batch = shallowRef<Entry[] | null>(null)
 
   let in_flight: Promise<boolean> | null = null
   let drained: Array<() => void> = []
@@ -65,7 +64,7 @@ export function useRewardOutbox({ unsent, send, session }: OutboxOptions) {
 
   async function sendNext(): Promise<boolean> {
     const signal = session()
-    const batch = retry_batch.value ?? unsent().slice(0, MAX_AWARDS)
+    const batch = retry_batch.value ?? unsent().slice(0, MAX_BATCH)
     const sent = await sendBatch(send, batch)
 
     if (signal.aborted) return sent
