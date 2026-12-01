@@ -165,6 +165,61 @@ describe('useLedgerQueue', () => {
     })
   })
 
+  describe('lane', () => {
+    function second() {
+      const otherSendMock = vi.fn().mockResolvedValue(undefined)
+      const other = app.runWithContext(() =>
+        scope.run(() =>
+          useLedgerQueue({
+            mutation: (synced) =>
+              useMutation({
+                mutation: otherSendMock,
+                onSuccess: (_, { batch }) => synced(batch)
+              }),
+            vars: (member_id, batch) => ({ member_id, batch }),
+            pending: total
+          })
+        )
+      )
+
+      return { other, otherSendMock }
+    }
+
+    test('holds a second queue send until the one in flight settles', async () => {
+      await open()
+      const { other, otherSendMock } = second()
+      const send = deferred()
+      sendMock.mockReturnValueOnce(send.promise)
+
+      queue.enqueue({ amount: 1 })
+      await settle()
+      other.enqueue({ amount: 2 })
+      await settle()
+
+      expect(otherSendMock).not.toHaveBeenCalled()
+
+      send.resolve()
+      await settle()
+
+      expect(otherSendMock).toHaveBeenCalledOnce()
+    })
+
+    test('moves on to the next send after one fails', async () => {
+      await open()
+      const { other, otherSendMock } = second()
+      const send = deferred()
+      sendMock.mockReturnValueOnce(send.promise)
+
+      queue.enqueue({ amount: 1 })
+      await settle()
+      other.enqueue({ amount: 2 })
+      send.reject(new Error('offline'))
+      await settle()
+
+      expect(otherSendMock).toHaveBeenCalledOnce()
+    })
+  })
+
   describe('contribution', () => {
     test('contributes the amount the custom pending reports', async () => {
       await open({ pending: (unsynced) => unsynced.length * 10 })
