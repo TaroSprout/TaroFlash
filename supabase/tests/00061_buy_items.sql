@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(27);
+SELECT plan(28);
 
 UPDATE public.capabilities SET state = 'on' WHERE key = 'session_rewards';
 
@@ -156,6 +156,15 @@ SELECT is(
   public.buy_items('[{"key":"reprieve","occasion":"p1","cost":1}]'::jsonb),
   '{"balance":2,"owned":{"reprieve":1,"ascendant":1}}'::jsonb,
   'another member can buy with the same occasion and sees only their own balance'
+);
+
+SELECT is(
+  public.buy_items(jsonb_build_array(
+    jsonb_build_object('key', repeat('a', 65), 'occasion', 'long-key-1', 'cost', 1),
+    jsonb_build_object('key', 'reprieve', 'occasion', repeat('o', 129), 'cost', 1)
+  )),
+  '{"balance":2,"owned":{"reprieve":1,"ascendant":1}}'::jsonb,
+  'a purchase with a key over 64 or an occasion over 128 characters is skipped'
 );
 
 SET LOCAL role = 'postgres';

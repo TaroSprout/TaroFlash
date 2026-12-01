@@ -63,7 +63,9 @@ BEGIN
             FROM jsonb_array_elements(p_purchases) WITH ORDINALITY AS e(value, ord)
         ) p
        WHERE p.item_key ~ '^[a-z_]+$'
+         AND length(p.item_key) <= 64
          AND p.occasion IS NOT NULL
+         AND length(p.occasion) <= 128
          AND p.cost >= 1
          AND p.cost <= 9223372036854775807
          AND p.cost = trunc(p.cost)
