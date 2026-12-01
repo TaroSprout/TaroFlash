@@ -1,14 +1,16 @@
 ---
-lastUpdated: 2026-11-30T00:00:00Z
+lastUpdated: 2026-12-01T00:00:00Z
 paths:
   - 'shared/shop/**'
   - 'src/views/shop/**'
+  - 'src/stores/shop/**'
+  - 'src/api/shop/**'
 ---
 
 # Shop
 
-**Owns where a shop item's key, price, and presentation are declared.** Reaches you editing a shop
-declaration or any file in the shop view.
+**Owns where a shop item's key, price, and presentation are declared, and how an item is bought.**
+Reaches you editing a shop declaration, the shop store or api, or any file in the shop view.
 
 ## Declaring
 
@@ -20,7 +22,8 @@ declaration or any file in the shop view.
 - **Read a price from the item's `cost`, never restate it as a literal in a view, composable, or
   test fixture.**
 
-## Pricing on the server
+## Buying
 
-- **Mirror every key and cost in the server's purchase price check once purchases exist** — the
-  server charges its own price, so a price changed only in `shared/shop` never reaches a purchase.
+- **Buy an item only through `useShopStore().buy`, never by calling the buy mutation from a view or
+  composable.**
+- **Send each purchase's cost from the item's `cost`, never from a price list kept on the server.**
