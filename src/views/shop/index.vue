@@ -1,18 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DialogCard, DialogCardBody, DialogCardHeader } from '@/components/layout-kit/dialog-card'
-import { useLayerContext } from '@/overlay'
 import ShopBalance from './shop-balance.vue'
-import ShopDetail from './shop-detail.vue'
-import ShopItemList from './shop-item-list.vue'
-import { useShopSelection } from './composables/use-shop-selection'
+import ShopBody from './shop-body.vue'
 
 const { t } = useI18n()
-const { placement } = useLayerContext()
-const { items, selected_key, selected, select } = useShopSelection()
-
-const is_sheet = computed(() => placement.value === 'sheet')
 </script>
 
 <template>
@@ -29,14 +21,7 @@ const is_sheet = computed(() => placement.value === 'sheet')
     </dialog-card-header>
 
     <dialog-card-body>
-      <div
-        data-testid="shop__body"
-        class="flex items-start gap-10"
-        :class="{ 'grow px-8 pt-5': !is_sheet }"
-      >
-        <shop-detail v-if="!is_sheet" :item="selected" />
-        <shop-item-list :items :selected_key :inline="is_sheet" @select="select" />
-      </div>
+      <shop-body />
     </dialog-card-body>
   </dialog-card>
 </template>

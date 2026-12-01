@@ -1,8 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
 import { config, mount } from '@vue/test-utils'
-import { ref } from 'vue'
 import { testidAll, testidEl } from '@tests/helpers/testid-el'
-import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 import Shop from '@/views/shop/index.vue'
 
 vi.mock('@/platform/media-query', () => ({
@@ -20,12 +18,21 @@ const { paperclipStore } = await vi.hoisted(async () => {
 
 vi.mock('@/stores/paperclips', () => ({ usePaperclipStore: () => paperclipStore }))
 
-function mountShop(placement = 'center') {
-  return mount(Shop, {
-    global: {
-      provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ placement: ref(placement) }) }
-    }
-  })
+const { columnState } = vi.hoisted(() => ({ columnState: { atLeast: null, is_two_column: null } }))
+
+vi.mock('@/layout-context/column-width', async (importOriginal) => {
+  const original = await importOriginal()
+  const { ref } = await import('vue')
+  columnState.is_two_column = ref(true)
+  columnState.atLeast = vi.fn(() => columnState.is_two_column)
+
+  return { ...original, useColumnWidth: () => ({ atLeast: columnState.atLeast }) }
+})
+
+function mountShop({ two_column = true } = {}) {
+  columnState.is_two_column.value = two_column
+
+  return mount(Shop)
 }
 
 function translate(key) {
@@ -70,8 +77,14 @@ describe('Shop', () => {
     expect(testidEl(wrapper, 'shop-detail__card').attributes('data-palette')).toBe('pink')
   })
 
-  test('on a sheet, drops the detail pane and expands the selected row inline', async () => {
-    const wrapper = mountShop('sheet')
+  test('reads the dialog column against the dialog md token', () => {
+    mountShop()
+
+    expect(columnState.atLeast).toHaveBeenCalledWith('--column-dialog-md')
+  })
+
+  test('in a narrow dialog column, drops the detail pane and expands the selected row inline', async () => {
+    const wrapper = mountShop({ two_column: false })
 
     expect(testidEl(wrapper, 'shop-detail').exists()).toBe(false)
     expect(rows(wrapper).map((row) => row.attributes('data-expanded'))).toEqual(['true', undefined])
