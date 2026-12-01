@@ -27,6 +27,8 @@ export const useInventoryStore = defineStore('inventory', () => {
   }
 
   function roomFor(item: ItemDeclaration<ItemKey>): number {
+    if (confirmed.data.value === undefined) return 0
+
     return Math.max(0, item.max - ownedCountOf(item.key))
   }
 

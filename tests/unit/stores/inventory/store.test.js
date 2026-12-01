@@ -143,6 +143,16 @@ describe('useInventoryStore', () => {
   })
 
   describe('roomFor', () => {
+    test('is 0 until the owned items arrive', () => {
+      store.$dispose()
+      app.unmount()
+      fetchOwnedItemsMock.mockReset().mockReturnValue(deferred().promise)
+      start()
+
+      expect(store.roomFor(reprieve)).toBe(0)
+      expect(store.isFull(reprieve)).toBe(true)
+    })
+
     test('is the whole cap while nothing is owned', async () => {
       fetchOwnedItemsMock.mockResolvedValue({})
       store.$dispose()

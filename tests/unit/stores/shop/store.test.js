@@ -215,6 +215,18 @@ describe('useShopStore', () => {
   })
 
   describe('the owned cap', () => {
+    test('refuses a purchase when the balance loads before the owned counts', async () => {
+      fetchOwnedItemsMock.mockReturnValue(deferred().promise)
+      await open()
+
+      expect(paperclips.balance).toBe(START_BALANCE)
+      expect(store.canBuy(REPRIEVE)).toBe(false)
+      expect(store.buy(REPRIEVE)).toBe(false)
+      await settle()
+
+      expect(buyItemsMock).not.toHaveBeenCalled()
+    })
+
     test('refuses an item already owned up to its max', async () => {
       fetchOwnedItemsMock.mockResolvedValue({ reprieve: REPRIEVE.max })
       await open()
