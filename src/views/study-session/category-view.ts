@@ -32,10 +32,16 @@ export type CategoryIntent =
   | { kind: 'select-card'; card_id: number }
   | { kind: 'toggle-selecting' }
   | { kind: 'toggle-select-all' }
+  | { kind: 'summary-edit'; card_id: number }
 
 export type CategoryAction = CategoryIntent | { kind: 'flip-editor' }
 
-const CATEGORY_KINDS = new Set<string>(['select-card', 'toggle-selecting', 'toggle-select-all'])
+const CATEGORY_KINDS = new Set<string>([
+  'select-card',
+  'toggle-selecting',
+  'toggle-select-all',
+  'summary-edit'
+])
 
 const BROWSING: CategoryMode = { kind: 'browsing' }
 const NO_SELECTION: readonly number[] = []
@@ -151,6 +157,7 @@ function categoryAfter(
   if (action.kind === 'select-card') return selectCard(view, action.card_id)
   if (action.kind === 'toggle-selecting') return toggleSelecting(view)
   if (action.kind === 'flip-editor') return flipEditor(view)
+  if (action.kind === 'summary-edit') return editCard(view, action.card_id)
 
   const cards = categoryCardsOf(session, view.category)
   const card_ids = cards.map((card) => card.id)
@@ -185,6 +192,12 @@ function selectAll(view: CategoryView, card_ids: readonly number[]): CategoryVie
   return withSelection(view, all_selected ? NO_SELECTION : card_ids)
 }
 
+function editCard(view: CategoryView, card_id: number): CategoryView {
+  if (view.mode.kind !== 'browsing') return view
+
+  return withMode(view, { kind: 'editing', card_id, side: 'front' })
+}
+
 function flipEditor(view: CategoryView): CategoryView {
   if (view.mode.kind !== 'editing') return view
 
@@ -194,6 +207,7 @@ function flipEditor(view: CategoryView): CategoryView {
 }
 
 function sfxOf(view: CategoryView, action: CategoryAction): readonly SfxEffect[] {
+  if (action.kind === 'summary-edit') return NO_EFFECTS
   if (action.kind === 'flip-editor') {
     const at_front = view.mode.kind === 'editing' && view.mode.side === 'front'
 

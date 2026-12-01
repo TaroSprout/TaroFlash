@@ -190,14 +190,6 @@ export function closeCategoryFrom(position: SessionPosition): NavStep | null {
   return { view: STATS_VIEW }
 }
 
-export function summaryEditFrom(position: SessionPosition, card_id: number): NavStep | null {
-  const category = categoryViewOf(position)
-
-  if (category?.mode.kind !== 'browsing') return null
-
-  return { view: { ...category, mode: { kind: 'editing', card_id, side: 'front' } } }
-}
-
 export function categoryStepFrom(
   position: SessionPosition,
   session: StudySession,

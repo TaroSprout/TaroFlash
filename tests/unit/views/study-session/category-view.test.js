@@ -115,6 +115,7 @@ describe('isCategoryIntent', () => {
     [{ kind: 'select-card', card_id: 1 }, true],
     [{ kind: 'toggle-selecting' }, true],
     [{ kind: 'toggle-select-all' }, true],
+    [{ kind: 'summary-edit', card_id: 1 }, true],
     [{ kind: 'flip' }, false],
     [{ kind: 'close-category' }, false]
   ])('%o → %s', (intent, expected) => {
@@ -190,6 +191,21 @@ describe('categoryStep', () => {
   ])('%o does nothing while a summary card is being edited', (intent) => {
     const view = categoryView(editing())
     const result = stepOn(view, intent)
+
+    expect(result.view).toBe(view)
+    expect(result.effects).toEqual([])
+  })
+
+  test('summary-edit from browsing opens the editor on that card, silently', () => {
+    const { view, effects } = stepOn(categoryView(BROWSING), { kind: 'summary-edit', card_id: 3 })
+
+    expect(view.mode).toEqual({ kind: 'editing', card_id: 3, side: 'front' })
+    expect(effects).toEqual([])
+  })
+
+  test.each([[selecting([1])], [editing()]])('summary-edit does nothing from %o', (mode) => {
+    const view = categoryView(mode)
+    const result = stepOn(view, { kind: 'summary-edit', card_id: 3 })
 
     expect(result.view).toBe(view)
     expect(result.effects).toEqual([])

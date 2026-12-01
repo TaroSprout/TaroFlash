@@ -10,8 +10,7 @@ import {
   isBareStudying,
   settingsFrom,
   statsFrom,
-  stopEditFrom,
-  summaryEditFrom
+  stopEditFrom
 } from '@/views/study-session/session-position'
 import {
   categoryModeOf,
@@ -202,16 +201,7 @@ describe('transitions', () => {
       'category browsing': TO_STATS,
       'category selecting': TO_STATS,
       'category editing': TO_STATS
-    }).map((row) => ['closeCategoryFrom', ...row]),
-    ...table((position) => summaryEditFrom(position, 3), {
-      'category browsing': {
-        view: {
-          kind: 'category',
-          category: 'new',
-          mode: { kind: 'editing', card_id: 3, side: 'front' }
-        }
-      }
-    }).map((row) => ['summaryEditFrom', ...row])
+    }).map((row) => ['closeCategoryFrom', ...row])
   ]
 
   test.each(CASES)('%s from %s', (_label, name, stepFrom, expected) => {
