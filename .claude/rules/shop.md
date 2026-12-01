@@ -12,9 +12,9 @@ declaration or any file in the shop view.
 
 ## Declaring
 
-- **Declare every shop item as a `defineShopItem({ key, cost })` constant in `shared/shop/index.ts`
-  and list it in `SHOP_ITEMS`** — shared holds keys and prices only, never icons, palettes, or
-  purchase logic.
+- **Declare every shop item as a `defineShopItem({ key, cost })` constant in `shared/shop/index.ts`.**
+- **List every shop item in `SHOP_ITEMS`.**
+- **Keep `shared/shop` to keys and prices, never icons, palettes, or purchase logic.**
 - **Give every new key its icon and appearance in `src/views/shop/catalog.ts`'s presentation map,
   never a cost.**
 - **Read a price from the item's `cost`, never restate it as a literal in a view, composable, or
