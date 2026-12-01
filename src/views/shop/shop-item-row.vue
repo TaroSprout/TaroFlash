@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import UiPaperclips from '@/components/ui-kit/paperclips.vue'
 import UiTappable from '@/components/ui-kit/tappable.vue'
-import { useShopStore } from '@/stores/shop'
+import { useOwnedCount } from './composables/use-owned-count'
 import type { ShopItem } from './catalog'
 
 type ShopItemRowProps = {
@@ -18,9 +18,8 @@ const { item, active, expanded = false } = defineProps<ShopItemRowProps>()
 const emit = defineEmits<{ select: [] }>()
 
 const { t } = useI18n()
-const shop = useShopStore()
-
-const owned_count = computed(() => shop.ownedCountOf(item.key))
+const owned = useTemplateRef<HTMLElement>('owned')
+const owned_count = useOwnedCount({ item_key: () => item.key, target: () => owned.value })
 </script>
 
 <template>
@@ -42,6 +41,7 @@ const owned_count = computed(() => shop.ownedCountOf(item.key))
     >
       <ui-icon :src="item.icon" class="size-5" />
       <span
+        ref="owned"
         data-testid="shop-item-row__owned"
         data-palette="yellow"
         :data-active="active"

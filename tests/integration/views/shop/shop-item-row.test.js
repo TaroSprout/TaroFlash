@@ -1,10 +1,26 @@
-import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { testidEl } from '@tests/helpers/testid-el'
 import ShopItemRow from '@/views/shop/shop-item-row.vue'
+import { bumpCount } from '@/utils/animations/count-bump'
 import { SHOP_CATALOG } from '@/views/shop/catalog'
 
 const fine_pointer = vi.hoisted(() => ({ value: false }))
+
+const { idleTimeline } = await vi.hoisted(async () => {
+  const { gsap } = await import('gsap')
+
+  function idleTimeline() {
+    const timeline = gsap.timeline({ paused: true })
+
+    vi.spyOn(timeline, 'kill')
+
+    return timeline
+  }
+
+  return { idleTimeline }
+})
 
 vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => fine_pointer,
@@ -13,17 +29,39 @@ vi.mock('@/platform/media-query', () => ({
 
 const shopStore = vi.hoisted(() => ({ ownedCountOf: vi.fn(() => 0) }))
 
-vi.mock('@/stores/shop', () => ({ useShopStore: () => shopStore }))
+vi.mock('@/stores/shop', () => ({ useShopStore: () => shopStore, shopEvents: shop.events }))
 
-const [REPRIEVE] = SHOP_CATALOG
+const { shop } = await vi.hoisted(async () => {
+  const { ref } = await import('vue')
+  const { createEventHook } = await import('@/utils/event-hook')
+
+  return { shop: { owned: ref(0), events: { purchased: createEventHook() }, peaks: [] } }
+})
+
+vi.mock('@/utils/animations/count-bump', () => ({
+  bumpCount: vi.fn((_el, onPeak) => {
+    shop.peaks.push(onPeak)
+
+    const timeline = idleTimeline()
+
+    return timeline
+  })
+}))
+
+const [REPRIEVE, ASCENDANT] = SHOP_CATALOG
 
 function mountRow(props = {}) {
   return mount(ShopItemRow, { props: { item: REPRIEVE, active: false, ...props } })
 }
 
+enableAutoUnmount(afterEach)
+
 beforeEach(() => {
   fine_pointer.value = false
   shopStore.ownedCountOf.mockReset().mockReturnValue(0)
+  shop.owned.value = 0
+  shop.peaks.length = 0
+  bumpCount.mockClear()
 })
 
 describe('ShopItemRow', () => {
@@ -54,6 +92,44 @@ describe('ShopItemRow', () => {
     const chip = testidEl(mountRow({ active }), 'shop-item-row__owned')
 
     expect(chip.attributes('data-active')).toBe(String(active))
+  })
+
+  test('bumps the owned chip when the member buys this item, swapping the count at the peak', async () => {
+    shop.owned.value = 1
+    shopStore.ownedCountOf.mockImplementation(() => shop.owned.value)
+    const wrapper = mountRow()
+    const chip = testidEl(wrapper, 'shop-item-row__owned')
+
+    shop.owned.value = 2
+    await shop.events.purchased.emit(REPRIEVE)
+    await nextTick()
+
+    expect(bumpCount).toHaveBeenCalledExactlyOnceWith(chip.element, expect.any(Function))
+    expect(chip.text()).toBe('×1')
+
+    shop.peaks[0]()
+    await nextTick()
+
+    expect(chip.text()).toBe('×2')
+  })
+
+  test('leaves the chip still when another item is bought', async () => {
+    mountRow()
+
+    await shop.events.purchased.emit(ASCENDANT)
+
+    expect(bumpCount).not.toHaveBeenCalled()
+  })
+
+  test('follows a count change that no purchase caused without a bump', async () => {
+    shopStore.ownedCountOf.mockImplementation(() => shop.owned.value)
+    const wrapper = mountRow()
+
+    shop.owned.value = 3
+    await nextTick()
+
+    expect(bumpCount).not.toHaveBeenCalled()
+    expect(testidEl(wrapper, 'shop-item-row__owned').text()).toBe('×3')
   })
 
   test('tints its medal with the item palette', () => {

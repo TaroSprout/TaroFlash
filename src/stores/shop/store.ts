@@ -4,6 +4,7 @@ import { useBuyItemsMutation, useOwnedItemsQuery, type ShopPurchase } from '@/ap
 import { useLedgerQueue } from '@/stores/ledger'
 import { usePaperclipStore } from '@/stores/paperclips'
 import { useSessionStore } from '@/stores/session'
+import { shopEvents } from './events'
 
 type ShopItem = ShopItemDeclaration<ShopItemKey>
 
@@ -40,6 +41,7 @@ export const useShopStore = defineStore('shop', () => {
     const entry = { key: item.key, occasion: crypto.randomUUID(), cost: item.cost }
 
     queue.enqueue(entry)
+    void shopEvents.purchased.emit(item)
 
     return true
   }

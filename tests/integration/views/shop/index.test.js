@@ -24,7 +24,10 @@ const shopStore = vi.hoisted(() => ({
   ownedCountOf: vi.fn(() => 0)
 }))
 
-vi.mock('@/stores/shop', () => ({ useShopStore: () => shopStore }))
+vi.mock('@/stores/shop', () => ({
+  useShopStore: () => shopStore,
+  shopEvents: { purchased: { on: () => () => {} } }
+}))
 
 const { columnState } = vi.hoisted(() => ({ columnState: { atLeast: null, is_two_column: null } }))
 
