@@ -11,6 +11,10 @@ vi.mock('@/platform/media-query', () => ({
   useMatchMedia: () => fine_pointer
 }))
 
+const shopStore = vi.hoisted(() => ({ ownedCountOf: vi.fn(() => 0) }))
+
+vi.mock('@/stores/shop', () => ({ useShopStore: () => shopStore }))
+
 const [REPRIEVE] = SHOP_CATALOG
 
 function mountRow(props = {}) {
@@ -19,6 +23,7 @@ function mountRow(props = {}) {
 
 beforeEach(() => {
   fine_pointer.value = false
+  shopStore.ownedCountOf.mockReset().mockReturnValue(0)
 })
 
 describe('ShopItemRow', () => {
@@ -28,6 +33,15 @@ describe('ShopItemRow', () => {
     expect(testidEl(wrapper, 'shop-item-row__name').text()).toBe('Reprieve')
     expect(testidEl(wrapper, 'shop-item-row__owned').text()).toBe('×0')
     expect(testidEl(wrapper, 'ui-kit-paperclips__amount').text()).toBe(String(REPRIEVE.cost))
+  })
+
+  test('shows how many of the item the member owns', () => {
+    shopStore.ownedCountOf.mockReturnValue(3)
+
+    const wrapper = mountRow()
+
+    expect(shopStore.ownedCountOf).toHaveBeenCalledWith(REPRIEVE.key)
+    expect(testidEl(wrapper, 'shop-item-row__owned').text()).toBe('×3')
   })
 
   test('tints its medal with the item palette', () => {

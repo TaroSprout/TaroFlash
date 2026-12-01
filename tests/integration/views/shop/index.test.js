@@ -18,6 +18,14 @@ const { paperclipStore } = await vi.hoisted(async () => {
 
 vi.mock('@/stores/paperclips', () => ({ usePaperclipStore: () => paperclipStore }))
 
+const shopStore = vi.hoisted(() => ({
+  canAfford: vi.fn(() => true),
+  buy: vi.fn(),
+  ownedCountOf: vi.fn(() => 0)
+}))
+
+vi.mock('@/stores/shop', () => ({ useShopStore: () => shopStore }))
+
 const { columnState } = vi.hoisted(() => ({ columnState: { atLeast: null, is_two_column: null } }))
 
 vi.mock('@/layout-context/column-width', async (importOriginal) => {

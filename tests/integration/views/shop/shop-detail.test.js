@@ -11,6 +11,14 @@ const motion_store = vi.hoisted(() => ({ quiet: false }))
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motion_store }))
 vi.mock('@/utils/animations/card-tilt', () => ({ tiltCard: vi.fn(), untiltCard: vi.fn() }))
 
+const shopStore = vi.hoisted(() => ({
+  canAfford: vi.fn(() => true),
+  buy: vi.fn(),
+  ownedCountOf: vi.fn(() => 0)
+}))
+
+vi.mock('@/stores/shop', () => ({ useShopStore: () => shopStore }))
+
 const [REPRIEVE, ASCENDANT] = SHOP_CATALOG
 
 function mountDetail(item = REPRIEVE) {
@@ -97,10 +105,9 @@ describe('ShopDetail', () => {
     )
   })
 
-  test('the buy button is disabled and carries the price', () => {
+  test('the buy button carries the price', () => {
     const button = testidEl(mountDetail(ASCENDANT), 'shop-buy-button')
 
-    expect(button.attributes('aria-disabled')).toBe('true')
     expect(button.attributes('data-palette')).toBe('yellow')
     expect(testidEl(button, 'ui-kit-button__badge').exists()).toBe(true)
     expect(testidEl(button, 'ui-kit-paperclips__amount').text()).toBe(String(ASCENDANT.cost))
