@@ -34,7 +34,7 @@ function onAvatarSelect(avatar: string) {
 </script>
 
 <template>
-  <dialog-card data-testid="avatar-picker-modal" data-palette="blue">
+  <dialog-card data-testid="avatar-picker-modal">
     <dialog-card-header :title="t('avatar-picker-modal.title')" />
 
     <dialog-card-body data-testid="avatar-picker-modal__scroll-area">
