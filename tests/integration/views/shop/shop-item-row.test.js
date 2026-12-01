@@ -44,6 +44,18 @@ describe('ShopItemRow', () => {
     expect(testidEl(wrapper, 'shop-item-row__owned').text()).toBe('×3')
   })
 
+  test('pins the owned count to the medal on the yellow palette', () => {
+    const medal = testidEl(mountRow(), 'shop-item-row__medal')
+
+    expect(testidEl(medal, 'shop-item-row__owned').attributes('data-palette')).toBe('yellow')
+  })
+
+  test.each([true, false])('the owned chip follows the row selected state (%s)', (active) => {
+    const chip = testidEl(mountRow({ active }), 'shop-item-row__owned')
+
+    expect(chip.attributes('data-active')).toBe(String(active))
+  })
+
   test('tints its medal with the item palette', () => {
     const wrapper = mountRow()
 

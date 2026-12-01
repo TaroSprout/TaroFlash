@@ -9,7 +9,7 @@ import ShopDetail from '@/views/shop/shop-detail.vue'
 import { SHOP_CATALOG } from '@/views/shop/catalog'
 
 vi.mock('@/stores/shop', () => ({
-  useShopStore: () => ({ canAfford: () => true, buy: () => true })
+  useShopStore: () => ({ canAfford: () => true, buy: () => true, ownedCountOf: () => 0 })
 }))
 
 const [REPRIEVE, ASCENDANT] = SHOP_CATALOG

@@ -27,6 +27,7 @@ function mountDetail(item = REPRIEVE) {
 
 beforeEach(() => {
   motion_store.quiet = false
+  shopStore.ownedCountOf.mockReset().mockReturnValue(0)
   tiltCard.mockClear()
   untiltCard.mockClear()
 })
@@ -103,6 +104,23 @@ describe('ShopDetail', () => {
     expect(testidEl(wrapper, 'shop-detail__description').text()).toBe(
       'Earn a clip for every card you barely remember. Up to 2.'
     )
+  })
+
+  test('shows how many of the item the member owns beside its name', () => {
+    shopStore.ownedCountOf.mockReturnValue(4)
+
+    const title = testidEl(mountDetail(), 'shop-detail__title')
+
+    expect(shopStore.ownedCountOf).toHaveBeenCalledWith(REPRIEVE.key)
+    expect(testidEl(title, 'shop-detail__name').text()).toBe('Reprieve')
+    expect(testidEl(title, 'shop-detail__owned-count').text()).toBe('×4')
+    expect(testidEl(title, 'shop-detail__owned').findComponent(UiIcon).props('src')).toBe('pouch')
+  })
+
+  test('keeps the owned count off the tilting card', () => {
+    const tilt = testidEl(mountDetail(), 'shop-detail__tilt')
+
+    expect(testidEl(tilt, 'shop-detail__owned').exists()).toBe(false)
   })
 
   test('the buy button carries the price', () => {
