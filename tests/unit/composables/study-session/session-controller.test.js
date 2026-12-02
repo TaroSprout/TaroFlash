@@ -3,6 +3,7 @@ import { createApp, h, nextTick } from 'vue'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
 import { studyState } from '@tests/fixtures/study-session'
+import { EMPTY_SCORE } from '@/views/study-session/session-score'
 
 const { state, results, active_card } = await vi.hoisted(async () => {
   const { ref } = await import('vue')
@@ -50,8 +51,14 @@ function sessionFor(lifecycle, card) {
     prior: {},
     save: 'saved'
   }))
-  const answers = entries.map(({ card_id, result }) => ({ card_id, passed: result.passed }))
-  const record = { session_id: 's1', deck_ids: [1], queue, phase: lifecycle, entries, answers }
+  const record = {
+    session_id: 's1',
+    deck_ids: [1],
+    queue,
+    phase: lifecycle,
+    entries,
+    score: EMPTY_SCORE
+  }
   const session_cards = new Map(card ? [[card.id, card]] : [])
 
   return { status: 'live', record, cards: session_cards, decks: [], saving: mockSaving.value }
@@ -193,8 +200,8 @@ const studyRewards = await vi.hoisted(async () => {
 
 vi.mock('@/views/study-session/composables/use-study-rewards', () => ({
   useStudyRewardsPort: () => ({ enabled: studyRewards.enabled, award: studyRewards.award }),
-  useSessionEarnings: (session_score, rewarding) => {
-    studyRewards.earnings_args.current = { session_score, rewarding }
+  useSessionEarnings: (clips, rewarding) => {
+    studyRewards.earnings_args.current = { clips, rewarding }
     return studyRewards.earnings
   }
 }))
@@ -337,15 +344,15 @@ describe('session-controller', () => {
       expect(context.view.payout_tally.value).toEqual({ correct: 2, total: 3, new_count: 1 })
     })
 
-    test('reads the session score from the study view live', () => {
+    test('reads the session clips from the study view live', () => {
       state.value = 'loading'
       makeController()
 
-      expect(studyRewards.earnings_args.current.session_score()).toBeNull()
+      expect(studyRewards.earnings_args.current.clips()).toBeNull()
 
       setLifecycle('summary')
 
-      expect(studyRewards.earnings_args.current.session_score()).toEqual({ base: 0, fortune: 1 })
+      expect(studyRewards.earnings_args.current.clips()).toBe(0)
     })
 
     test('hands the study rewards port to the session ports', () => {

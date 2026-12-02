@@ -680,7 +680,7 @@ describe('awards', () => {
     )
   })
 
-  test('bank nothing while rewards are off, though the record still counts the answers', async () => {
+  test('bank nothing while rewards are off, though the record still scores the passes', async () => {
     const cards = Array.from({ length: 12 }, (_, i) => card(i + 1))
     const { engine, ports } = await studyingEngine({ cards, rewarding: false })
 
@@ -691,7 +691,7 @@ describe('awards', () => {
 
     expect(ports.rewards.award).not.toHaveBeenCalled()
     expect(recordOf(engine).entries).toHaveLength(12)
-    expect(recordOf(engine).answers).toHaveLength(12)
+    expect(recordOf(engine).score.scored).toHaveLength(12)
   })
 })
 

@@ -1,6 +1,7 @@
 import { START_POSITION, positionOn } from '@/views/study-session/session-position'
 import { previewOn } from '@/views/study-session/rating-preview'
 import { INITIAL } from '@/views/study-session/session-state'
+import { EMPTY_SCORE } from '@/views/study-session/session-score'
 
 export function studyResult(card_id, overrides = {}) {
   return {
@@ -23,13 +24,13 @@ export function liveSession({
   phase = 'studying',
   queue = [1, 2],
   entries = [],
-  answers = [],
+  score = EMPTY_SCORE,
   sides = {},
   decks = [],
   deckOf = () => 1
 } = {}) {
   const cards = new Map(queue.map((id) => [id, { id, deck_id: deckOf(id) }]))
-  const record = { session_id: 's1', deck_ids: [1], queue, phase, entries, answers, sides }
+  const record = { session_id: 's1', deck_ids: [1], queue, phase, entries, score, sides }
 
   return { status: 'live', record, cards, decks }
 }

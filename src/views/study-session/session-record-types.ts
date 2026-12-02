@@ -25,13 +25,19 @@ export type Answer = {
   weight: number
 }
 
+export type SessionScore = {
+  base: number
+  fortune: number
+  scored: readonly number[]
+}
+
 export type SessionRecord = {
   session_id: string
   deck_ids: number[]
   queue: number[]
   phase: SessionPhase
   entries: ReviewEntry[]
-  answers: Answer[]
+  score: SessionScore
   sides: RolledSides
   closed: boolean
 }
@@ -63,5 +69,5 @@ export type RestoreInput = SeedInput & {
   closed: boolean
   completed: boolean
   rolls: number[]
-  answers?: Answer[]
+  score?: SessionScore
 }

@@ -1,28 +1,16 @@
 import { BASE_FORTUNE, CLIPS_PER_PASS } from '@/utils/study-rewards/score'
-import type { SessionRecord } from './session-record-types'
+import type { Answer, SessionScore } from './session-record-types'
 
-export type SessionScore = { base: number; fortune: number }
+export const EMPTY_SCORE: SessionScore = { base: 0, fortune: BASE_FORTUNE, scored: [] }
 
-export function baseClipsOf(record: SessionRecord): number {
-  const scored = new Set<number>()
-  let weights = 0
+export function scoreOn(score: SessionScore, { card_id, passed, weight }: Answer): SessionScore {
+  if (!passed || score.scored.includes(card_id)) return score
 
-  for (const { card_id, passed, weight } of record.answers) {
-    if (!passed || scored.has(card_id)) continue
-
-    scored.add(card_id)
-    weights += weight
+  return {
+    base: score.base + weight * CLIPS_PER_PASS,
+    fortune: score.fortune,
+    scored: [...score.scored, card_id]
   }
-
-  return weights * CLIPS_PER_PASS
-}
-
-export function fortuneOf(_record: SessionRecord): number {
-  return BASE_FORTUNE
-}
-
-export function scoreOf(record: SessionRecord): SessionScore {
-  return { base: baseClipsOf(record), fortune: fortuneOf(record) }
 }
 
 export function bankedClips({ base, fortune }: SessionScore): number {

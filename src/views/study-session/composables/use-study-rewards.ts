@@ -3,7 +3,6 @@ import { occasion, sessionScore } from '@shared/rewards'
 import { useCapabilities } from '@/api/capabilities'
 import { usePaperclipStore } from '@/stores/paperclips'
 import { useRewardStore } from '@/stores/rewards'
-import { bankedClips, type SessionScore } from '../session-score'
 import type { AwardEffect } from '../session-types'
 import type { PayoutEarnings } from '@/components/rewards'
 import type { SessionPorts } from '../session-ports'
@@ -26,7 +25,7 @@ export function useStudyRewardsPort(): SessionPorts['rewards'] {
 }
 
 export function useSessionEarnings(
-  score: () => SessionScore | null,
+  clips: () => number | null,
   rewarding: () => boolean
 ): ComputedRef<PayoutEarnings | null> {
   const rewards = useRewardStore()
@@ -37,10 +36,8 @@ export function useSessionEarnings(
 
     if (!rewarding() || balance === undefined) return null
 
-    const banked = score()
-
     return {
-      awards: { [sessionScore.key]: banked ? bankedClips(banked) : 0 },
+      awards: { [sessionScore.key]: clips() ?? 0 },
       balance,
       settled: rewards.settled
     }

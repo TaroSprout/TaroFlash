@@ -8,7 +8,8 @@ import type {
   ReviewEntry,
   RolledSides,
   SaveStatus,
-  SessionRecord
+  SessionRecord,
+  SessionScore
 } from './session-record-types'
 import type { PersistedSession } from './session-types'
 
@@ -24,7 +25,7 @@ export function snapshotOf(record: SessionRecord): PersistedSession {
     sides: record.sides,
     closed: record.closed,
     completed: !isServing(record),
-    answers: record.answers
+    score: record.score
   }
 }
 
@@ -49,9 +50,9 @@ export function parseSnapshot(value: unknown): PersistedSession | undefined {
     closed,
     completed
   }
-  const answers = parsedAnswers(value.answers)
+  const score = parsedScore(value.score)
 
-  if (answers) snapshot.answers = answers
+  if (score) snapshot.score = score
 
   return snapshot
 }
@@ -72,7 +73,7 @@ export function restoreInputOf(
     sides: snapshot.sides,
     closed: snapshot.closed,
     completed: snapshot.completed,
-    answers: snapshot.answers
+    score: snapshot.score
   }
 }
 
@@ -108,10 +109,14 @@ function parsedSides(sides: Record<string, unknown>): RolledSides {
   return parsed
 }
 
-function parsedAnswers(answers: unknown): Answer[] | undefined {
-  if (!Array.isArray(answers) || !answers.every(isWeightedAnswer)) return undefined
+function parsedScore(score: unknown): SessionScore | undefined {
+  if (!isObject(score)) return undefined
 
-  return answers.map(({ card_id, passed, weight }) => ({ card_id, passed, weight }))
+  const { base, fortune, scored } = score
+
+  if (!isFiniteNumber(base) || !isFiniteNumber(fortune) || !isIdList(scored)) return undefined
+
+  return { base, fortune, scored }
 }
 
 function isEntry(value: unknown): value is ReviewEntry {
@@ -132,10 +137,8 @@ function isAnswer(value: unknown): value is Pick<Answer, 'card_id' | 'passed'> {
   return isObject(value) && Number.isInteger(value.card_id) && typeof value.passed === 'boolean'
 }
 
-function isWeightedAnswer(value: unknown): value is Answer {
-  const weight = isObject(value) ? value.weight : undefined
-
-  return isAnswer(value) && typeof weight === 'number' && Number.isFinite(weight)
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
 }
 
 function isSaveStatus(value: unknown): value is SaveStatus {

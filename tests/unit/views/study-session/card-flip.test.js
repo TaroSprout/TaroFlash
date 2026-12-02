@@ -2,6 +2,7 @@ import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { step } from '@/views/study-session/session-machine'
 import { studyState } from '@tests/fixtures/study-session'
+import { EMPTY_SCORE } from '@/views/study-session/session-score'
 import { displaySideOf, flipOn, flipStep, startingSideOf } from '@/views/study-session/card-flip'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
@@ -26,7 +27,7 @@ function live(
     queue,
     phase,
     entries,
-    answers: [],
+    score: EMPTY_SCORE,
     sides
   }
   const by_id = new Map(cards.map((card) => [card.id, card]))

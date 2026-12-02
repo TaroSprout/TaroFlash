@@ -39,14 +39,10 @@ describe('snapshotOf', () => {
 
   const PHASES = { cover: false, studying: false, ending: true, summary: true }
 
-  test('writes every answer in the order it was given', () => {
-    const answers = [
-      { card_id: 1, passed: false, weight: 1 },
-      { card_id: 2, passed: true, weight: 0.5 },
-      { card_id: 1, passed: true, weight: 0.25 }
-    ]
+  test('writes the running score', () => {
+    const score = { base: 0.3, fortune: 1, scored: [2, 1] }
 
-    expect(snapshotOf(record({ answers })).answers).toEqual(answers)
+    expect(snapshotOf(record({ score })).score).toEqual(score)
   })
 
   test('writes the rolled sides', () => {
@@ -82,13 +78,10 @@ describe('restoreInputOf', () => {
     }
   }
 
-  const ANSWERS = [
-    { card_id: 1, passed: false, weight: 1 },
-    { card_id: 1, passed: true, weight: 0.4 }
-  ]
+  const SCORE = { base: 0.08, fortune: 1, scored: [1] }
 
-  test('keeps the answers in order', () => {
-    expect(restoreInputOf(snapshot({ answers: ANSWERS }), content, NOW).answers).toEqual(ANSWERS)
+  test('keeps the score', () => {
+    expect(restoreInputOf(snapshot({ score: SCORE }), content, NOW).score).toEqual(SCORE)
   })
 
   test('keeps the identity, closed and completed flags, and queues only fetched cards', () => {
@@ -193,7 +186,8 @@ describe('parseSnapshot', () => {
   })
 
   test('round-trips a live record through its snapshot and storage', () => {
-    const live = record({ entries: [entry(1, 'saved')], sides: { 2: 'back' }, answers: [] })
+    const score = { base: 0.2, fortune: 1, scored: [1] }
+    const live = record({ entries: [entry(1, 'saved')], sides: { 2: 'back' }, score })
     const written = JSON.parse(JSON.stringify(snapshotOf(live)))
 
     expect(parseSnapshot(written)).toEqual(snapshotOf(live))
@@ -263,27 +257,33 @@ describe('parseSnapshot', () => {
     expect(parsed).not.toHaveProperty('awarded')
   })
 
-  const ANSWERS = [
-    { card_id: 1, passed: false, weight: 1 },
-    { card_id: 1, passed: true, weight: 0.4 }
-  ]
+  const SCORE = { base: 0.08, fortune: 1, scored: [1] }
 
-  test('keeps the answers in order', () => {
-    expect(parseSnapshot(stored({ answers: ANSWERS })).answers).toEqual(ANSWERS)
+  test('keeps the score', () => {
+    expect(parseSnapshot(stored({ score: SCORE })).score).toEqual(SCORE)
+  })
+
+  test('ignores stored answers from an older build, keeping the snapshot', () => {
+    const parsed = parseSnapshot(stored({ answers: [{ card_id: 1, passed: true, weight: 1 }] }))
+
+    expect(parsed).toBeDefined()
+    expect(parsed).not.toHaveProperty('answers')
+    expect(parsed).not.toHaveProperty('score')
   })
 
   test.each([
     ['absent', undefined],
-    ['not a list', 'answers'],
-    ['an answer without a card id', [{ passed: true }]],
-    ['an answer that is not a flag', [{ card_id: 1, passed: 'yes', weight: 1 }]],
-    ['an answer without a weight', [{ card_id: 1, passed: true }]],
-    ['an answer whose weight is not a number', [{ card_id: 1, passed: true, weight: '1' }]],
-    ['an answer whose weight is not finite', [{ card_id: 1, passed: true, weight: null }]]
-  ])('drops answers that are %s, keeping the snapshot', (_name, answers) => {
-    const parsed = parseSnapshot(stored({ answers }))
+    ['not an object', 'score'],
+    ['a score without a base', { fortune: 1, scored: [] }],
+    ['a score whose base is not finite', { base: Infinity, fortune: 1, scored: [] }],
+    ['a score whose fortune is not a number', { base: 0, fortune: '1', scored: [] }],
+    ['a score whose fortune is not finite', { base: 0, fortune: NaN, scored: [] }],
+    ['a score whose scored list is missing', { base: 0, fortune: 1 }],
+    ['a score whose scored ids are not integers', { base: 0, fortune: 1, scored: [1.5] }]
+  ])('drops a score that is %s, keeping the snapshot', (_name, score) => {
+    const parsed = parseSnapshot(stored({ score }))
 
     expect(parsed).toBeDefined()
-    expect(parsed).not.toHaveProperty('answers')
+    expect(parsed).not.toHaveProperty('score')
   })
 })

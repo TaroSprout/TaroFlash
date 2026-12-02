@@ -3,11 +3,11 @@ import type { CardReviewResult } from '@type/study-session'
 import type { SNAPSHOT_VERSION } from '@/composables/study-session'
 import type { AwardFact, SessionFact } from './session-facts'
 import type {
-  Answer,
   RolledSides,
   SaveStatus,
   SessionEffect,
-  SessionRecord
+  SessionRecord,
+  SessionScore
 } from './session-record-types'
 
 export type ScheduledGrade = {
@@ -27,7 +27,7 @@ export type PersistedSession = Pick<
 > & {
   version: typeof SNAPSHOT_VERSION
   completed: boolean
-  answers?: Answer[]
+  score?: SessionScore
 }
 
 type Boot = {

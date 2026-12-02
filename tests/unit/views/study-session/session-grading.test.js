@@ -9,6 +9,7 @@ import {
 } from '@/views/study-session/session-grading'
 import { studyCardOf } from '@/views/study-session/session-progress'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
+import { EMPTY_SCORE, scoreOn } from '@/views/study-session/session-score'
 
 const SESSION = { session_id: 's1', deck_ids: [1] }
 const NOW = new Date('2026-01-01T00:00:00Z')
@@ -25,13 +26,13 @@ function entry(card_id, save = 'saved', passed = true) {
 }
 
 function record(phase, queue, entries = []) {
-  const answers = entries.map(({ card_id, result }) => ({
-    card_id,
-    passed: result.passed,
-    weight: 1
-  }))
+  const score = entries.reduce(
+    (running, { card_id, result }) =>
+      scoreOn(running, { card_id, passed: result.passed, weight: 1 }),
+    EMPTY_SCORE
+  )
 
-  return { ...SESSION, queue, phase, entries, answers }
+  return { ...SESSION, queue, phase, entries, score }
 }
 
 function scheduled(card_id, { passed = true, deck_id = 1 } = {}) {
@@ -237,12 +238,13 @@ describe('recall and weight', () => {
     expect(weighed(card, scheduler).weight).toBeCloseTo(weightAt(curve(2)))
   })
 
-  test('a grade appends its weight to the answers', () => {
+  test('a grade scores its pass at its weight', () => {
     const graded = { ...scheduled(1), weight: 0.4 }
 
     const next = grade(record('studying', [1, 2]), graded)
 
-    expect(next.record.answers).toEqual([{ card_id: 1, passed: true, weight: 0.4 }])
+    expect(next.record.score.base).toBeCloseTo(0.08)
+    expect(next.record.score.scored).toEqual([1])
   })
 })
 
@@ -469,17 +471,14 @@ describe('re-serving a failed save', () => {
     })
   })
 
-  test('a pass re-graded Again keeps its answer, so the first pass still counts', () => {
+  test('a pass re-graded Again keeps its score, so the first pass still counts', () => {
     const passes = [1, 2, 3, 4].map((id) => entry(id))
     const from = record('studying', [1, 2, 3, 4, 5, 6, 7], [...passes, entry(5, 'failed')])
 
     const again = grade(from, scheduled(5, { passed: false }))
 
     expect(again.facts).toEqual([served(6)])
-    expect(again.record.answers.filter((a) => a.card_id === 5).map((a) => a.passed)).toEqual([
-      true,
-      false
-    ])
+    expect(again.record.score).toBe(from.score)
   })
 
   test('a failure while ending is not re-served', () => {

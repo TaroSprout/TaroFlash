@@ -4,6 +4,7 @@ import { snapshotOf } from '@/views/study-session/session-snapshot'
 import { UNOPENED } from '@/views/study-session/session-boot'
 import { reduce } from '@/views/study-session/study-session'
 import { SUMMARY_HOLD_MS } from '@/views/study-session/session-record'
+import { EMPTY_SCORE } from '@/views/study-session/session-score'
 
 const AT = new Date('2026-03-01T12:00:00Z')
 
@@ -14,7 +15,7 @@ function card(id, overrides = {}) {
 }
 
 function live(queue, cards = queue.map((id) => card(id)), phase = 'studying') {
-  const record = { ...SESSION, queue, phase, entries: [], answers: [], closed: false }
+  const record = { ...SESSION, queue, phase, entries: [], score: EMPTY_SCORE, closed: false }
   const content = new Map(cards.map((c) => [c.id, c]))
 
   return { status: 'live', record, cards: content, decks: DECKS, saving: false }
@@ -137,7 +138,7 @@ describe('graded', () => {
     const record = {
       ...before.record,
       entries: passed.map((card_id) => entry(card_id)),
-      answers: passed.map((card_id) => ({ card_id, passed: true, weight: 1 }))
+      score: { base: 0.8, fortune: 1, scored: passed }
     }
 
     const { effects, facts } = reduce(
@@ -170,7 +171,7 @@ describe('left', () => {
     const record = {
       ...before.record,
       entries: passed.map((card_id) => entry(card_id)),
-      answers: passed.map((card_id) => ({ card_id, passed: true, weight: 1 }))
+      score: { base: 1, fortune: 1, scored: passed }
     }
 
     const { effects, facts } = reduce({ ...before, record }, { type: 'left' })

@@ -9,6 +9,7 @@ import {
   stop,
   SUMMARY_HOLD_MS
 } from '@/views/study-session/session-record'
+import { EMPTY_SCORE, scoreOn } from '@/views/study-session/session-score'
 
 const SESSION = { session_id: 's1', deck_ids: [1], sides: {}, closed: false }
 
@@ -20,14 +21,16 @@ function entry(card_id, save = 'saved', { passed = true, difficulty = 1 } = {}) 
   return { card_id, result: { card_id, passed }, review: { difficulty }, save }
 }
 
-function record(phase, queue, entries = []) {
-  const answers = entries.map(({ card_id, result }) => ({
-    card_id,
-    passed: result.passed,
-    weight: 1
-  }))
+function scoreFrom(entries) {
+  return entries.reduce(
+    (running, { card_id, result }) =>
+      scoreOn(running, { card_id, passed: result.passed, weight: 1 }),
+    EMPTY_SCORE
+  )
+}
 
-  return { ...SESSION, queue, phase, entries, answers }
+function record(phase, queue, entries = []) {
+  return { ...SESSION, queue, phase, entries, score: scoreFrom(entries) }
 }
 
 function passingEntries(count) {
@@ -70,19 +73,35 @@ describe('restore', () => {
       facts: [served(6)]
     },
     'completed lands on the summary, re-banking the score as a recovery, then flushes and closes': {
-      input: { queue: [1, 2, 3, 4, 5, 6], entries: passingEntries(5), completed: true },
+      input: {
+        queue: [1, 2, 3, 4, 5, 6],
+        entries: passingEntries(5),
+        score: scoreFrom(passingEntries(5)),
+        completed: true
+      },
       phase: 'summary',
       effects: [FLUSH, CLOSE],
       facts: [bank(1, true)]
     },
     'completed and confirmed closed re-banks and flushes without closing again': {
-      input: { queue: [1], entries: passingEntries(5), completed: true, closed: true },
+      input: {
+        queue: [1],
+        entries: passingEntries(5),
+        score: scoreFrom(passingEntries(5)),
+        completed: true,
+        closed: true
+      },
       phase: 'summary',
       effects: [FLUSH],
       facts: [bank(1, true)]
     },
     'completed below one whole clip banks nothing': {
-      input: { queue: [1], entries: passingEntries(4), completed: true },
+      input: {
+        queue: [1],
+        entries: passingEntries(4),
+        score: scoreFrom(passingEntries(4)),
+        completed: true
+      },
       phase: 'summary',
       effects: [FLUSH, CLOSE],
       facts: []
@@ -134,7 +153,8 @@ describe('restore', () => {
 
   test('a completed restore keeps unconfirmed entries in place and counts their passes', () => {
     const entries = [...passingEntries(4), entry(5, 'pending')]
-    const input = { ...SESSION, queue: [1, 2, 3, 4, 5], entries, completed: true, rolls: [] }
+    const score = scoreFrom(entries)
+    const input = { ...SESSION, queue: [1, 2, 3, 4, 5], entries, score, completed: true, rolls: [] }
 
     const restored = restore(input)
 
@@ -144,40 +164,34 @@ describe('restore', () => {
     expect(restored.facts).toEqual([bank(1, true)])
   })
 
-  test('re-banks from the weighted answers it is given', () => {
-    const answers = Array.from({ length: 10 }, (_, index) => ({
-      card_id: index + 1,
-      passed: true,
-      weight: 0.5
-    }))
-    const input = { ...SESSION, queue: [1], entries: [], answers, completed: true, rolls: [] }
+  test('re-banks from the score it is given', () => {
+    const score = { base: 1, fortune: 1, scored: [1, 2, 3, 4, 5] }
+    const input = { ...SESSION, queue: [1], entries: [], score, completed: true, rolls: [] }
 
     expect(restore(input).facts).toEqual([bank(1, true)])
   })
 
-  test('keeps the answers it is given', () => {
-    const answers = [
-      { card_id: 1, passed: false },
-      { card_id: 1, passed: true }
-    ]
+  test('keeps the score it is given', () => {
+    const score = { base: 0.1, fortune: 1, scored: [1] }
     const input = { ...SESSION, queue: [1, 2], entries: [entry(1)], completed: false, rolls: [] }
 
-    expect(restore({ ...input, answers }).record.answers).toEqual(answers)
+    expect(restore({ ...input, score }).record.score).toEqual(score)
   })
 
-  test('without answers, replays one full-weight answer per entry from its latest grade', () => {
-    const entries = [entry(1, 'saved', { passed: false }), entry(2)]
-    const input = { ...SESSION, queue: [1, 2, 3], entries, completed: false, rolls: [] }
+  test('without a score, starts at the empty score and banks nothing', () => {
+    const entries = passingEntries(5)
+    const input = { ...SESSION, queue: [1, 2, 3, 4, 5], entries, completed: true, rolls: [] }
 
-    expect(restore(input).record.answers).toEqual([
-      { card_id: 1, passed: false, weight: 1 },
-      { card_id: 2, passed: true, weight: 1 }
-    ])
+    const restored = restore(input)
+
+    expect(restored.record.score).toEqual(EMPTY_SCORE)
+    expect(restored.facts).toEqual([])
   })
 
   test('counts the passes of reviewed cards no longer in the queue', () => {
     const entries = [...passingEntries(4), entry(5, 'saved')]
-    const input = { ...SESSION, queue: [1, 2], entries, completed: true, rolls: [] }
+    const score = scoreFrom(entries)
+    const input = { ...SESSION, queue: [1, 2], entries, score, completed: true, rolls: [] }
 
     const restored = restore(input)
 

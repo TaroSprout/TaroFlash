@@ -22,26 +22,6 @@ import {
   useSessionEarnings,
   useStudyRewardsPort
 } from '@/views/study-session/composables/use-study-rewards'
-import { scoreOf } from '@/views/study-session/session-score'
-
-function answer(card_id, { passed = true, weight = 1 } = {}) {
-  return { card_id, passed, weight }
-}
-
-function passes(count, options) {
-  return Array.from({ length: count }, (_, index) => answer(index + 1, options))
-}
-
-function makeRecord(answers = []) {
-  return {
-    session_id: 's1',
-    deck_ids: [1],
-    queue: [1, 2, 3],
-    phase: 'studying',
-    entries: [],
-    answers
-  }
-}
 
 const ZERO = {
   awards: { 'study.session_score': 0 },
@@ -50,7 +30,7 @@ const ZERO = {
 }
 
 let award
-let record
+let clips
 
 beforeEach(() => {
   award = vi.fn()
@@ -58,7 +38,7 @@ beforeEach(() => {
   paperclipStore.balance = 10
   rewardStore.settled = true
   isLiveMock.mockReset().mockReturnValue(true)
-  record = shallowRef(makeRecord())
+  clips = shallowRef(0)
 })
 
 describe('useStudyRewardsPort', () => {
@@ -116,7 +96,7 @@ describe('useSessionEarnings', () => {
     enabled = shallowRef(true)
     rewards = {
       earnings: useSessionEarnings(
-        () => (record.value ? scoreOf(record.value) : null),
+        () => clips.value,
         () => enabled.value
       )
     }
@@ -134,13 +114,13 @@ describe('useSessionEarnings', () => {
     })
 
     test('is zero before the record exists', () => {
-      record.value = null
+      clips.value = null
 
       expect(rewards.earnings.value).toEqual(ZERO)
     })
 
-    test('banks the whole clips of the session score', () => {
-      record.value = makeRecord(passes(16))
+    test('awards the clips it is given', () => {
+      clips.value = 3
 
       expect(rewards.earnings.value).toEqual({
         awards: { 'study.session_score': 3 },
@@ -149,15 +129,9 @@ describe('useSessionEarnings', () => {
       })
     })
 
-    test('banks nothing below one whole clip', () => {
-      record.value = makeRecord([...passes(4), answer(5, { passed: false })])
-
-      expect(rewards.earnings.value).toEqual(ZERO)
-    })
-
     test('is null while rewards are off, and counts the session once they are on', () => {
       enabled.value = false
-      record.value = makeRecord(passes(5))
+      clips.value = 1
 
       expect(rewards.earnings.value).toBeNull()
 
@@ -166,9 +140,9 @@ describe('useSessionEarnings', () => {
       expect(rewards.earnings.value).toMatchObject({ awards: { 'study.session_score': 1 } })
     })
 
-    test('replacing the record discards the earlier earnings', () => {
-      record.value = makeRecord(passes(12))
-      record.value = makeRecord()
+    test('a new clip figure replaces the earlier earnings', () => {
+      clips.value = 2
+      clips.value = 0
 
       expect(rewards.earnings.value).toEqual(ZERO)
     })

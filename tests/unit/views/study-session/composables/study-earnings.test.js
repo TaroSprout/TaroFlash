@@ -82,7 +82,7 @@ function makeSession() {
   const port = useStudyRewardsPort()
   const rewards = {
     ...port,
-    earnings: useSessionEarnings(() => viewOf(presented.value).session_score, port.enabled)
+    earnings: useSessionEarnings(() => viewOf(presented.value).session_clips, port.enabled)
   }
   let mounted
 

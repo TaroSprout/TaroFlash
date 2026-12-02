@@ -1,8 +1,7 @@
 import { activeId, hasPendingSaves, isServing } from './session-progress'
-import { bankedClips, scoreOf } from './session-score'
+import { bankedClips, EMPTY_SCORE } from './session-score'
 import type { SessionFact } from './session-facts'
 import type {
-  Answer,
   RestoreInput,
   ReviewEntry,
   SeedInput,
@@ -22,7 +21,7 @@ export function seed({ session_id, deck_ids, queue, sides }: SeedInput): Transit
     queue,
     phase: 'cover',
     entries: [],
-    answers: [],
+    score: EMPTY_SCORE,
     sides,
     closed: false
   }
@@ -32,16 +31,14 @@ export function seed({ session_id, deck_ids, queue, sides }: SeedInput): Transit
   return enterSummary(record)
 }
 
-export function restore({
-  entries,
-  answers,
-  completed,
-  rolls,
-  ...seeded
-}: RestoreInput): Transition {
+export function restore({ entries, score, completed, rolls, ...seeded }: RestoreInput): Transition {
   const settled = entries.map(failIfPending)
-  const replayed = answers ?? settled.map(answerOf)
-  const record: SessionRecord = { ...seeded, phase: 'cover', entries: settled, answers: replayed }
+  const record: SessionRecord = {
+    ...seeded,
+    phase: 'cover',
+    entries: settled,
+    score: score ?? EMPTY_SCORE
+  }
 
   if (completed || activeId(record) === null) return enterSummary(record, true)
 
@@ -157,8 +154,7 @@ function enterSummary(record: SessionRecord, recover = false): Transition {
 }
 
 function bankFacts(record: SessionRecord, recover: boolean): SessionFact[] {
-  const score = scoreOf(record)
-  const clips = bankedClips(score)
+  const clips = bankedClips(record.score)
 
   return clips > 0 ? [{ kind: 'bank-score', clips, recover }] : []
 }
@@ -182,10 +178,6 @@ function slotAfter(queue: readonly number[], active: number | null, roll = 1): n
   const slot = Math.floor(roll * slots)
 
   return first + Math.min(slot, slots - 1)
-}
-
-function answerOf({ card_id, result }: ReviewEntry): Answer {
-  return { card_id, passed: result.passed, weight: 1 }
 }
 
 function failIfPending(entry: ReviewEntry): ReviewEntry {

@@ -7,6 +7,7 @@ import { previewGrades } from '@/views/study-session/session-grading'
 import { indexDecks } from '@/views/study-session/deck-index'
 import { createStudySession } from '@/views/study-session/session-engine'
 import { activeCardOf } from '@/views/study-session/session-progress'
+import { EMPTY_SCORE, scoreOn } from '@/views/study-session/session-score'
 import { liveSession, studyEntry, studyResult, studyState } from '@tests/fixtures/study-session'
 
 const ACTIVATED = new Date('2026-03-01T12:00:00Z')
@@ -19,8 +20,11 @@ const FIXED_SCHEDULER = new FSRS(generatorParameters({ enable_fuzz: false }))
 
 function live({ queue = [1, 2], served = [] } = {}) {
   const entries = served.map((card_id) => studyEntry(card_id))
-  const answers = served.map((card_id) => ({ card_id, passed: true, weight: 1 }))
-  const session = liveSession({ queue, entries, answers, decks: DECKS })
+  const score = served.reduce(
+    (running, card_id) => scoreOn(running, { card_id, passed: true, weight: 1 }),
+    EMPTY_SCORE
+  )
+  const session = liveSession({ queue, entries, score, decks: DECKS })
   const cards = new Map(queue.map((id) => [id, { id, deck_id: 1, review: null }]))
 
   return { ...session, cards }
@@ -227,7 +231,7 @@ describe('session reads', () => {
     ]
     const entries = results.map((result) => ({ ...studyEntry(result.card_id), result }))
 
-    const record = { ...session.record, entries, answers: [] }
+    const record = { ...session.record, entries, score: EMPTY_SCORE }
 
     const view = sessionViewOf({ ...session, record })
 
@@ -238,12 +242,19 @@ describe('session reads', () => {
     const view = sessionViewOf({ status: 'loading', deck_ids: [1], attempt: 1, decks: [] })
 
     expect(view.session_score).toBeNull()
+    expect(view.session_clips).toBeNull()
   })
 
   test('the session score reads what the live record has earned', () => {
     const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6], served: [1, 2, 3, 4, 5] }))
 
-    expect(view.session_score).toEqual({ base: 1, fortune: 1 })
+    expect(view.session_score).toEqual({ base: 1, fortune: 1, scored: [1, 2, 3, 4, 5] })
+  })
+
+  test('the session clips are the banked figure of the live score', () => {
+    const view = sessionViewOf(live({ queue: [1, 2, 3, 4, 5, 6, 7], served: [1, 2, 3, 4, 5, 6] }))
+
+    expect(view.session_clips).toBe(1)
   })
 
   test('the study view carries the session reads and the rating preview', () => {
