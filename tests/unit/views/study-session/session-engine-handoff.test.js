@@ -85,7 +85,7 @@ function phaseOf(engine) {
 }
 
 describe('a grade through the real engine', () => {
-  test('announces nothing mid-session, flipping the incoming card in, then settles idle', async () => {
+  test('flips the incoming card in, then settles idle', async () => {
     const { engine, ports } = await studying([card(1, FORGOTTEN), card(2)])
 
     fling(engine)
@@ -96,7 +96,6 @@ describe('a grade through the real engine', () => {
       incoming_id: 2,
       side: 'back'
     })
-    expect(viewOf(engine.getState()).announcement).toBeNull()
     expect(ports.sfx).toHaveBeenCalledExactlyOnceWith('nav.page-forward')
 
     engine.dispatch({ type: 'flip-in-done' })
@@ -150,8 +149,8 @@ describe('leaving mid-fling', () => {
   })
 })
 
-describe('mid-announcement', () => {
-  test('settings stay shut while the handoff is announcing', async () => {
+describe('mid-handoff', () => {
+  test('settings stay shut while the handoff runs', async () => {
     const { engine } = await studying([card(1, FORGOTTEN), card(2)])
     fling(engine)
 

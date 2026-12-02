@@ -117,17 +117,6 @@ const CardStub = defineComponent({
   setup: () => slotStub('card-stub')
 })
 
-const AwardAnnouncementStub = defineComponent({
-  name: 'AwardAnnouncement',
-  props: ['announcement', 'cover'],
-  emits: ['exit-start', 'done'],
-  setup: (_props, { emit }) =>
-    slotStub('award-announcement-stub', () => [
-      h('button', { 'data-testid': 'award-exit', onClick: () => emit('exit-start', 0.25) }),
-      h('button', { 'data-testid': 'award-done', onClick: () => emit('done') })
-    ])
-})
-
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function makeCard(id = 1) {
@@ -152,8 +141,7 @@ function mountCardStage(overrides = {}) {
       preview_card: 'preview_card' in overrides ? overrides.preview_card : next_card,
       departing: overrides.departing ?? null,
       handing_off: overrides.handoff ?? false,
-      preview_side: overrides.next_card_side ?? 'cover',
-      announcement: overrides.announcement ?? null
+      preview_side: overrides.next_card_side ?? 'cover'
     },
     handles: { activeCardEl: () => mock_active_card_el.value },
     decks: { appearanceFor: () => ({}), covers: ref(overrides.covers ?? []) }
@@ -169,7 +157,6 @@ function mountCardStage(overrides = {}) {
         StudyCard: StudyCardStub,
         StudyCardEdit: StudyCardEditStub,
         Card: CardStub,
-        AwardAnnouncement: AwardAnnouncementStub,
         transition: false
       }
     }
@@ -375,56 +362,6 @@ describe('CardStage', () => {
     })
 
     expect(wrapper.find('[data-testid="study-card-stub"]').exists()).toBe(false)
-  })
-
-  test('renders no announcement when none is current', () => {
-    const wrapper = mountCardStage({ active_card: makeCard(1) })
-
-    expect(wrapper.findComponent(AwardAnnouncementStub).exists()).toBe(false)
-  })
-
-  test('renders the current announcement after the preview, on the preview cover', () => {
-    const current = { key: 'bank-score-1', reward: 'study.session_score' }
-    const wrapper = mountCardStage({
-      active_card: makeCard(2),
-      preview_card: makeCard(2),
-      handoff: true,
-      announcement: current
-    })
-
-    const stage = wrapper.find('[data-testid="study-card__container"]').element
-    const order = [...stage.children].map((el) => el.dataset.testid)
-    const stub = wrapper.findComponent(AwardAnnouncementStub)
-
-    expect(order.indexOf('study-card__announcement')).toBeGreaterThan(
-      order.indexOf('study-card__preview')
-    )
-    expect(stub.props('announcement')).toEqual(current)
-    expect(stub.props('cover')).toEqual({})
-  })
-
-  test('an announcement exit drives the preview in over its duration', async () => {
-    const wrapper = mountCardStage({
-      active_card: makeCard(2),
-      preview_card: makeCard(2),
-      handoff: true,
-      announcement: { key: 'bank-score-1', reward: 'study.session_score' }
-    })
-
-    await wrapper.find('[data-testid="award-exit"]').trigger('click')
-
-    expect(mockOnDragProgress).toHaveBeenCalledWith(1, 0.25)
-  })
-
-  test('an announcement done dispatches announcement-settled', async () => {
-    const wrapper = mountCardStage({
-      active_card: makeCard(2),
-      announcement: { key: 'bank-score-1', reward: 'study.session_score' }
-    })
-
-    await wrapper.find('[data-testid="award-done"]').trigger('click')
-
-    expect(mockDispatch).toHaveBeenCalledExactlyOnceWith({ type: 'announcement-settled' })
   })
 
   // ── edit-update forwarding ─────────────────────────────────────────────────

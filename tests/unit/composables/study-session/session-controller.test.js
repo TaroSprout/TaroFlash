@@ -2,7 +2,6 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { createApp, h, nextTick } from 'vue'
 import { provideStudySessionController } from '@/views/study-session/composables/session-controller'
 import { useStudySessionContext } from '@/views/study-session/composables/study-session-context'
-import { enqueueAwards } from '@/views/study-session/award-announcement'
 import { studyState } from '@tests/fixtures/study-session'
 
 const { state, results, active_card } = await vi.hoisted(async () => {
@@ -67,14 +66,6 @@ function setLifecycle(next) {
   const session = currentSession()
 
   fakeEngine.current.publish(() => studyState(session))
-}
-
-function publishAwards(awards) {
-  fakeEngine.current.publish((current) => {
-    const announcements = enqueueAwards(current.ui.announcements, awards)
-
-    return { ...current, ui: { ...current.ui, announcements } }
-  })
 }
 
 function ranEffects() {
@@ -372,51 +363,6 @@ describe('session-controller', () => {
       studyRewards.enabled.mockReturnValueOnce(false)
 
       expect(studyRewards.earnings_args.current.rewarding()).toBe(false)
-    })
-  })
-
-  describe('award announcements', () => {
-    const earned = { kind: 'bank-score', clips: 1, recover: false }
-
-    test('an earned award becomes the current announcement', () => {
-      const { context } = makeController()
-
-      publishAwards([earned])
-
-      expect(context.view.announcement.value).toMatchObject({ reward: 'study.session_score' })
-    })
-
-    test('a restored award is never announced', () => {
-      const { context } = makeController()
-
-      publishAwards([{ ...earned, recover: true }])
-
-      expect(context.view.announcement.value).toBeNull()
-    })
-
-    test('the rewards port no longer feeds the announcement', () => {
-      const { context } = makeController()
-
-      capturedPortsDeps.current.rewards.award(earned)
-
-      expect(context.view.announcement.value).toBeNull()
-    })
-
-    test('a settled announcement leaves the stage', () => {
-      const { context } = makeController()
-      publishAwards([earned])
-
-      context.dispatch({ type: 'announcement-settled' })
-
-      expect(context.view.announcement.value).toBeNull()
-    })
-
-    test('the announcement carries the key the preview is covered by', () => {
-      const { context } = makeController()
-
-      publishAwards([earned])
-
-      expect(context.view.announcement.value.key).toBe('bank-score-1')
     })
   })
 

@@ -4,7 +4,6 @@ import { step } from '@/views/study-session/session-machine'
 import { INITIAL } from '@/views/study-session/session-state'
 import { sessionViewOf } from '@/views/study-session/session-view'
 import { UNOPENED } from '@/views/study-session/session-boot'
-import { NO_ANNOUNCEMENTS } from '@/views/study-session/award-announcement'
 import { liveSession, studyEntry, studyState } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
@@ -61,7 +60,6 @@ describe('INITIAL', () => {
     expect(INITIAL.ui).toEqual({
       position: { phase: 'study', stage: 'loading', overlay: null },
       handoff: { phase: 'idle' },
-      announcements: NO_ANNOUNCEMENTS,
       flip: null,
       primed: null,
       preview_at: null
@@ -173,10 +171,9 @@ describe('reward gating', () => {
   }
 
   test('a grade hands out nothing mid-session', () => {
-    const { state, effects } = graded(idle(), Rating.Good, REWARDING)
+    const { effects } = graded(idle(), Rating.Good, REWARDING)
 
     expect(awardsOf(effects)).toEqual([])
-    expect(state.ui.announcements).toBe(NO_ANNOUNCEMENTS)
   })
 
   test('with rewards on, ending the session banks its score once, ahead of the flush', () => {
@@ -189,12 +186,6 @@ describe('reward gating', () => {
     ])
     expect(kinds.indexOf('bank-score')).toBeLessThan(kinds.indexOf('flush'))
     expect(kinds.at(-1)).toBe('persist')
-  })
-
-  test('with rewards on, the banked score is never announced', () => {
-    const { state } = intend(passed(), { kind: 'leave' }, REWARDING)
-
-    expect(state.ui.announcements).toBe(NO_ANNOUNCEMENTS)
   })
 
   test('with rewards off, ending the session banks nothing', () => {

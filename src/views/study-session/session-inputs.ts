@@ -10,14 +10,11 @@ import {
 import { navStepFor, type NavIntent } from './session-navigation'
 import {
   IDLE,
-  announcementSettled,
   flingLanded,
   flipInDone,
   isGradable,
-  skipAnnouncements,
   type Handoff,
-  type Stage,
-  type StageStep
+  type Stage
 } from './session-handoff'
 import { faceSideOf, flipStep, startStep } from './card-flip'
 import { NO_EFFECTS } from './session-effects'
@@ -43,13 +40,10 @@ export type SessionIntent =
 export type StudyInput =
   | { type: 'intent'; intent: SessionIntent }
   | { type: 'fling-landed' }
-  | { type: 'announcement-settled' }
   | { type: 'flip-in-done' }
   | { type: 'grade-primed'; grade: Grade | null }
 
 export type StudyEvent = StudyInput | SessionSettlement
-
-type StageInput = Extract<StudyInput, { type: 'announcement-settled' | 'flip-in-done' }>
 
 export type InputStep = {
   ui: StudyUi
@@ -58,8 +52,6 @@ export type InputStep = {
 }
 
 const NO_REQUESTS: readonly SessionEvent[] = []
-
-const STAGE_INPUTS = new Set<string>(['announcement-settled', 'flip-in-done'])
 
 const FLIP_EDITOR: CategoryAction = { kind: 'flip-editor' }
 
@@ -73,7 +65,7 @@ export function inputStep(state: StudyState, event: StudyEvent, at: Date): Input
   if (event.type === 'intent') return intentStep(state, event.intent, at)
   if (event.type === 'fling-landed') return landingStep(state)
   if (event.type === 'grade-primed') return stepped(ui, { primed: event.grade })
-  if (isStageInput(event)) return stageInputStep(state, event)
+  if (event.type === 'flip-in-done') return flipInDoneStep(ui)
   if (!isPromptAnswer(event)) return requesting(ui, [event])
 
   const requests = answerRequests(session, event)
@@ -81,17 +73,11 @@ export function inputStep(state: StudyState, event: StudyEvent, at: Date): Input
   return requesting(ui, requests)
 }
 
-function stageInputStep({ session, ui }: StudyState, event: StageInput): InputStep {
+function flipInDoneStep(ui: StudyUi): InputStep {
   const stage = stageOf(ui)
-  const step = stageStepOf(stage, session, event)
+  const step = flipInDone(stage)
 
   return stepped(ui, step.state, step.effects)
-}
-
-function stageStepOf(stage: Stage, session: StudySession, event: StageInput): StageStep {
-  if (event.type === 'announcement-settled') return announcementSettled(stage, session)
-
-  return flipInDone(stage)
 }
 
 function intentStep(state: StudyState, intent: SessionIntent, at: Date): InputStep {
@@ -179,12 +165,7 @@ function navStep(state: StudyState, step: NavStep | null): InputStep {
 
   const position = positionAfter(ui.position, step)
 
-  if (isBareStudying(position)) return stepped(ui, { position })
-
-  const stage = stageOf(ui)
-  const skipped = skipAnnouncements(stage)
-
-  return stepped(ui, { position, ...skipped })
+  return stepped(ui, { position })
 }
 
 function gradedRequests(session: StudySession, grade: Grade, at: Date): SessionRequest[] {
@@ -198,12 +179,8 @@ function gradedRequests(session: StudySession, grade: Grade, at: Date): SessionR
   return [{ type: 'graded', scheduled }]
 }
 
-function isStageInput(event: StudyEvent): event is StageInput {
-  return STAGE_INPUTS.has(event.type)
-}
-
-function stageOf({ handoff, announcements }: StudyUi): Stage {
-  return { handoff, announcements }
+function stageOf({ handoff }: StudyUi): Stage {
+  return { handoff }
 }
 
 function requesting(ui: StudyUi, requests: readonly SessionEvent[]): InputStep {

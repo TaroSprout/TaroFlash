@@ -140,10 +140,6 @@ function grade(engine, rating = Rating.Good) {
   fling(engine, rating)
   engine.dispatch({ type: 'fling-landed' })
 
-  while (engine.getState().ui.announcements.queue.length > 0) {
-    engine.dispatch({ type: 'announcement-settled' })
-  }
-
   engine.dispatch({ type: 'flip-in-done' })
 }
 
@@ -669,11 +665,9 @@ describe('dispose', () => {
 })
 
 describe('awards', () => {
-  test('bank the session score through the rewards port once it ends, announcing nothing', async () => {
+  test('bank the session score through the rewards port once it ends', async () => {
     const cards = Array.from({ length: 12 }, (_, i) => card(i + 1))
     const { engine, ports } = await studyingEngine({ cards })
-    const announced = []
-    engine.subscribe((state) => announced.push(...state.ui.announcements.queue))
 
     for (const _ of cards) {
       grade(engine)
@@ -684,7 +678,6 @@ describe('awards', () => {
     expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ kind: 'bank-score', clips: 2, recover: false })
     )
-    expect(announced).toEqual([])
   })
 
   test('bank nothing while rewards are off, though the record still counts the answers', async () => {

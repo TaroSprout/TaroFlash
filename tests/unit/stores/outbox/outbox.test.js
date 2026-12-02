@@ -5,7 +5,11 @@ import { createSessionToken, useOutbox } from '@/stores/outbox'
 import { buildList } from '@tests/helpers/pluck'
 
 function awardsNamed(count, from = 0) {
-  return buildList(count, (n) => ({ key: 'study.pass_clip', occasion: `e${n}`, amount: 1 }), from)
+  return buildList(
+    count,
+    (n) => ({ key: 'study.session_score', occasion: `e${n}`, amount: 1 }),
+    from
+  )
 }
 
 function deferred() {

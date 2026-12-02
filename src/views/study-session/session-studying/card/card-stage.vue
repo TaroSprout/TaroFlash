@@ -2,7 +2,6 @@
 import Card from '@/components/card/index.vue'
 import StudyCard from './study-card.vue'
 import StudyCardEdit from './study-card-edit.vue'
-import AwardAnnouncement from './award-announcement.vue'
 import { computed, onUnmounted } from 'vue'
 import type { gsap } from 'gsap'
 import { type Grade } from 'ts-fsrs'
@@ -24,14 +23,12 @@ const {
   preview_card,
   departing,
   handing_off: handoff,
-  preview_side: next_card_side,
-  announcement
+  preview_side: next_card_side
 } = view
 const { activeCardEl } = handles
 
 const { preview_style, onDragProgress } = useCardPreview({
-  previewed_id: () => preview_card.value?.id,
-  covered_by: () => announcement.value?.key
+  previewed_id: () => preview_card.value?.id
 })
 
 const { current_cover } = useCoverCarousel(
@@ -66,14 +63,6 @@ function onEditUpdate(side: FaceSide, text: string) {
 
 function onDragRating(grade: Grade | null) {
   dispatch({ type: 'grade-primed', grade })
-}
-
-function onAnnouncementExit(seconds: number) {
-  onDragProgress(1, seconds)
-}
-
-function onAnnouncementDone() {
-  dispatch({ type: 'announcement-settled' })
 }
 
 function onNextCardFlipped() {
@@ -122,20 +111,6 @@ onUnmounted(() => cover_tween?.kill())
         :cover_config="preview_appearance.cover_config"
         :card_attributes="preview_appearance.card_attributes"
         @flip-complete="onNextCardFlipped"
-      />
-    </div>
-
-    <div
-      v-if="!loading && announcement"
-      data-testid="study-card__announcement"
-      class="absolute pointer-events-none"
-    >
-      <award-announcement
-        :key="announcement.key"
-        :announcement="announcement"
-        :cover="preview_appearance"
-        @exit-start="onAnnouncementExit"
-        @done="onAnnouncementDone"
       />
     </div>
 

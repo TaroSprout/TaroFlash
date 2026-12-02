@@ -158,21 +158,6 @@ describe('while the graded card is in flight', () => {
     expect(viewOf(flying()).rating_preview).toEqual(expectedPreview(1, ACTIVATED))
   })
 
-  test('holds back a queued announcement until the card lands', () => {
-    const announcement = { key: 'bank-score', reward: 'study.session_score', amount: 0, step: 0 }
-    const announcements = { queue: [announcement], burst: 1 }
-    const initial = studyState(live(), { announcements }, ACTIVATED)
-
-    const graded = step(
-      initial,
-      { type: 'intent', intent: { kind: 'grade', grade: Rating.Good } },
-      { at: LATER, rewarding: true }
-    ).state
-
-    expect(graded.ui.announcements.queue).toEqual([announcement])
-    expect(viewOf(graded).announcement).toBeNull()
-  })
-
   test('drops the departing card once it lands', () => {
     const view = viewOf(send(flying(), { type: 'fling-landed' }, LATER))
 

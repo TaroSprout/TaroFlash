@@ -1,30 +1,22 @@
-import {
-  NO_ANNOUNCEMENTS,
-  enqueueAwards,
-  settleAnnouncement,
-  type AnnouncementQueue
-} from './award-announcement'
 import { startingSideOf } from './card-flip'
 import { activeCardOf, isEnding, lifecycleOf, type StudyCard } from './session-progress'
 import type { FaceSide } from './session-record-types'
 import type { PreviewAt } from './rating-preview'
-import { isAwardFact } from './session-facts'
 import type { StudySession } from './session-types'
 import { NO_EFFECTS, type SliceInput, type SfxEffect, type Step } from './session-effects'
 
 export type Handoff =
   | { phase: 'idle' }
   | { phase: 'flinging'; outgoing: StudyCard; side: FaceSide; preview_at: PreviewAt | null }
-  | { phase: 'announcing'; incoming_id: number }
   | { phase: 'flipping-in'; incoming_id: number; side: FaceSide }
 
-export type Stage = { handoff: Handoff; announcements: AnnouncementQueue }
+export type Stage = { handoff: Handoff }
 
 export type StageStep = Step<Stage, SfxEffect>
 
 type Incoming = Extract<Handoff, { incoming_id: number }>
 
-type StageInput = Pick<SliceInput, 'session' | 'facts'>
+type StageInput = Pick<SliceInput, 'session'>
 
 export const IDLE: Handoff = { phase: 'idle' }
 
@@ -47,25 +39,13 @@ export function flingLanded(stage: Stage, session: StudySession): StageStep {
 }
 
 export function stageOn(stage: Stage, input: StageInput): StageStep {
-  const announcements = announcementsOn(stage.announcements, input)
-  const arrived = { ...stage, announcements }
   const { handoff } = stage
 
-  if (handoff.phase === 'idle' || handoff.phase === 'flinging') return unchanged(arrived)
-  if (!isStudying(input.session)) return withHandoff(arrived, IDLE, NO_EFFECTS)
-  if (!isStillIncoming(input.session, handoff)) return withHandoff(arrived, IDLE, NO_EFFECTS)
+  if (handoff.phase === 'idle' || handoff.phase === 'flinging') return unchanged(stage)
+  if (!isStudying(input.session)) return withHandoff(stage, IDLE, NO_EFFECTS)
+  if (!isStillIncoming(input.session, handoff)) return withHandoff(stage, IDLE, NO_EFFECTS)
 
-  return unchanged(arrived)
-}
-
-export function announcementSettled(stage: Stage, session: StudySession): StageStep {
-  const announcements = settleAnnouncement(stage.announcements)
-  const settled = { ...stage, announcements }
-  const { handoff } = stage
-
-  if (handoff.phase !== 'announcing') return unchanged(settled)
-
-  return revealIncoming(settled, session, handoff.incoming_id)
+  return unchanged(stage)
 }
 
 export function flipInDone(stage: Stage): StageStep {
@@ -74,33 +54,12 @@ export function flipInDone(stage: Stage): StageStep {
   return withHandoff(stage, IDLE, NO_EFFECTS)
 }
 
-export function skipAnnouncements(stage: Stage): Stage {
-  const idle = stage.handoff.phase === 'flinging' ? stage.handoff : IDLE
-
-  return { handoff: idle, announcements: NO_ANNOUNCEMENTS }
-}
-
 function revealIncoming(stage: Stage, session: StudySession, incoming_id: number): StageStep {
-  if (stage.announcements.queue.length > 0) {
-    return withHandoff(stage, { phase: 'announcing', incoming_id }, NO_EFFECTS)
-  }
-
   const incoming = activeCardOf(session)
   const side = startingSideOf(session, incoming)
   const flipping: Handoff = { phase: 'flipping-in', incoming_id, side }
 
   return withHandoff(stage, flipping, [FLIP_IN_SFX])
-}
-
-function announcementsOn(
-  announcements: AnnouncementQueue,
-  { session, facts }: StageInput
-): AnnouncementQueue {
-  if (!isStudying(session)) return NO_ANNOUNCEMENTS
-
-  const awards = facts.filter(isAwardFact).filter((fact) => fact.kind !== 'bank-score')
-
-  return enqueueAwards(announcements, awards)
 }
 
 function isStudying(session: StudySession): boolean {

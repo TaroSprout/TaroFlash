@@ -1,7 +1,6 @@
 import type { Grade, RecordLog } from 'ts-fsrs'
 import type { PayoutTally } from '@/components/rewards'
 import type { CardReviewResult } from '@type/study-session'
-import { currentAnnouncement, type AwardAnnouncement } from './award-announcement'
 import { displaySideOf } from './card-flip'
 import { indexDecks } from './deck-index'
 import { previewGrades } from './session-grading'
@@ -63,7 +62,6 @@ export type UiFacet = CategorySelection &
     handing_off: boolean
     preview_card: StudyCard | undefined
     preview_side: CardSide
-    announcement: AwardAnnouncement | null
     display_side: CardSide
     primed: Grade | null
     departing: Departing | null
@@ -133,7 +131,6 @@ export function uiFacetOf(state: StudyState): UiFacet {
     handing_off,
     preview_card: handoff.phase !== 'idle' ? activeCardOf(state.session) : nextCardOf(state),
     preview_side: handoff.phase === 'flipping-in' ? handoff.side : 'cover',
-    announcement: handoff.phase === 'flinging' ? null : currentAnnouncement(state.ui.announcements),
     display_side: departing?.side ?? displaySideOf(state.session, state.ui.flip),
     primed: state.ui.primed,
     departing

@@ -2,7 +2,6 @@ import { vi } from 'vite-plus/test'
 import { onMounted, onScopeDispose } from 'vue'
 import { useSessionPorts } from '@/views/study-session/composables/use-session-ports'
 import { createStudySession } from '@/views/study-session/session-engine'
-import { viewOf } from '@/views/study-session/session-view'
 import { mountComposable } from '@tests/helpers/mount-composable'
 
 export function mountSession({ deck_ids, presented, rewards, adapt }) {
@@ -29,8 +28,6 @@ export function mountSession({ deck_ids, presented, rewards, adapt }) {
   function grade(rating) {
     dispatch({ type: 'intent', intent: { kind: 'grade', grade: rating } })
     dispatch({ type: 'fling-landed' })
-
-    while (viewOf(presented.value).announcement) dispatch({ type: 'announcement-settled' })
 
     dispatch({ type: 'flip-in-done' })
   }

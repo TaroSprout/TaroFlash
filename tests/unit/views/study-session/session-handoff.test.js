@@ -2,15 +2,11 @@ import { describe, test, expect } from 'vite-plus/test'
 import { Rating } from 'ts-fsrs'
 import { step } from '@/views/study-session/session-machine'
 import { viewOf } from '@/views/study-session/session-view'
-import { NO_ANNOUNCEMENTS, enqueueAwards } from '@/views/study-session/award-announcement'
 import { liveSession, studyEntry, studyState } from '@tests/fixtures/study-session'
 
 const NOW = new Date('2026-03-01T12:00:00Z')
 
 const CTX = { at: NOW, rewarding: true }
-
-const CLOSE = { kind: 'bank-score', clips: 1, recover: false }
-const STREAK = { kind: 'bank-score', clips: 2, recover: false }
 
 const IDLE = { phase: 'idle' }
 const SFX = { kind: 'sfx', id: 'nav.page-forward' }
@@ -25,9 +21,8 @@ function live(
   return liveSession({ phase, queue, entries: recorded, sides, decks })
 }
 
-function stateAt(session, { handoff = IDLE, awards = [], position } = {}) {
-  const announcements = enqueueAwards(NO_ANNOUNCEMENTS, awards)
-  const ui = position ? { handoff, announcements, position } : { handoff, announcements }
+function stateAt(session, { handoff = IDLE, position } = {}) {
+  const ui = position ? { handoff, position } : { handoff }
 
   return studyState(session, ui)
 }
@@ -52,7 +47,6 @@ function entryIds(state) {
   return state.session.record.entries.map((entry) => entry.card_id)
 }
 
-const announcing = (incoming_id = 2) => ({ phase: 'announcing', incoming_id })
 const flippingIn = (incoming_id = 2, side = 'front') => ({
   phase: 'flipping-in',
   incoming_id,
@@ -153,59 +147,22 @@ describe('the session moving under a handoff', () => {
     expect(state.ui.handoff).toEqual(flippingIn(2))
   })
 
-  test.each([
-    ['announcing', announcing(2)],
-    ['flipping in', flippingIn(2)]
-  ])('ends the handoff when the incoming card is moved away while %s', (_name, handoff) => {
-    const at = stateAt(GRADED, { handoff, awards: [CLOSE] })
+  test('ends the handoff when the incoming card is moved away while flipping in', () => {
+    const at = stateAt(GRADED, { handoff: flippingIn(2) })
 
     const { state } = send(at, { type: 'cards-moved', card_ids: [2], deck_id: 9 })
 
     expect(state.session.record.queue).toEqual([1, 3])
     expect(state.ui.handoff).toEqual(IDLE)
-    expect(viewOf(state).announcement).toMatchObject({ key: 'bank-score-1' })
   })
 
-  test('entering the summary ends the handoff and clears the queue', () => {
-    const at = stateAt(GRADED, { handoff: announcing(2), awards: [CLOSE, STREAK] })
+  test('entering the summary ends the handoff', () => {
+    const at = stateAt(GRADED, { handoff: flippingIn(2) })
 
     const { state } = intend(at, { kind: 'leave' })
 
     expect(state.session.record.phase).toBe('summary')
     expect(state.ui.handoff).toEqual(IDLE)
-    expect(state.ui.announcements).toBe(NO_ANNOUNCEMENTS)
-  })
-})
-
-describe('announcement-settled', () => {
-  test('plays the next queued award before the flip', () => {
-    const at = stateAt(GRADED, { handoff: announcing(2), awards: [CLOSE, STREAK] })
-
-    const { state, effects } = send(at, { type: 'announcement-settled' })
-
-    expect(state.ui.handoff).toEqual(announcing(2))
-    expect(viewOf(state).announcement).toMatchObject({ key: 'bank-score-2' })
-    expect(effects).toEqual([])
-  })
-
-  test('flips the incoming card in once the last award settles', () => {
-    const at = stateAt(GRADED, { handoff: announcing(2), awards: [CLOSE] })
-
-    const { state, effects } = send(at, { type: 'announcement-settled' })
-
-    expect(state.ui.handoff).toEqual(flippingIn(2))
-    expect(state.ui.announcements).toBe(NO_ANNOUNCEMENTS)
-    expect(effects).toEqual([SFX])
-  })
-
-  test('only pops the queue while idle', () => {
-    const at = stateAt(live('ending'), { awards: [STREAK] })
-
-    const { state, effects } = send(at, { type: 'announcement-settled' })
-
-    expect(state.ui.handoff).toEqual(IDLE)
-    expect(state.ui.announcements).toBe(NO_ANNOUNCEMENTS)
-    expect(effects).toEqual([])
   })
 })
 
@@ -217,7 +174,7 @@ describe('flip-in-done', () => {
   })
 
   test('is ignored outside a flip-in', () => {
-    const at = stateAt(GRADED, { handoff: announcing(2), awards: [CLOSE] })
+    const at = stateAt(GRADED)
 
     expect(send(at, { type: 'flip-in-done' }).state).toBe(at)
   })
@@ -247,7 +204,6 @@ describe('grade intent', () => {
 describe('gating card actions while a handoff runs', () => {
   test.each([
     ['flinging', () => flung()],
-    ['announcing', () => stateAt(live(), { handoff: announcing() })],
     ['flipping in', () => stateAt(live(), { handoff: flippingIn() })]
   ])('%s blocks edit, move, delete, and settings', (_name, stateOf) => {
     const at = stateOf()
@@ -259,7 +215,6 @@ describe('gating card actions while a handoff runs', () => {
 
   test.each([
     ['flinging', () => flung()],
-    ['announcing', () => stateAt(GRADED, { handoff: announcing(), awards: [CLOSE] })],
     ['flipping in', () => stateAt(GRADED, { handoff: flippingIn() })]
   ])('%s refuses a flip and a prompt on the active card', (_name, stateOf) => {
     const at = stateOf()
@@ -299,31 +254,10 @@ describe('leaving mid-fling', () => {
     expect(effects.filter((effect) => effect.kind === 'persist')).toHaveLength(1)
   })
 
-  test('leaving mid-announcement grades nothing more', () => {
-    const at = stateAt(GRADED, { handoff: announcing(2), awards: [CLOSE] })
+  test('leaving mid-flip-in grades nothing more', () => {
+    const at = stateAt(GRADED, { handoff: flippingIn(2) })
 
     expect(entryIds(intend(at, { kind: 'leave' }).state)).toEqual([1])
-  })
-})
-
-describe('leaving bare studying mid-announcement', () => {
-  test('skips the remaining announcements', () => {
-    const at = stateAt(live('ending'), { awards: [CLOSE, STREAK] })
-
-    const { state } = intend(at, { kind: 'open-settings' })
-
-    expect(state.ui.position.overlay).toEqual({ kind: 'settings' })
-    expect(state.ui.announcements).toBe(NO_ANNOUNCEMENTS)
-  })
-
-  test('does not replay them on return', () => {
-    const at = stateAt(live('ending'), { awards: [CLOSE] })
-    const opened = intend(at, { kind: 'open-settings' }).state
-
-    const { state } = intend(opened, { kind: 'back' })
-
-    expect(state.ui.position.overlay).toBeNull()
-    expect(viewOf(state).announcement).toBeNull()
   })
 })
 
