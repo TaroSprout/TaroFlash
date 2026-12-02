@@ -7,9 +7,10 @@ type PaperclipsProps = {
   amount?: number
   signed?: boolean
   pill?: boolean
+  iconless?: boolean
 }
 
-const { amount, signed = false, pill = false } = defineProps<PaperclipsProps>()
+const { amount, signed = false, pill = false, iconless = false } = defineProps<PaperclipsProps>()
 
 const loading = computed(() => amount === undefined)
 
@@ -30,6 +31,7 @@ const label = computed(() => {
     class="group/paperclips inline-flex items-center gap-0.5 data-[palette]:text-(--color-accent-text) data-[pill]:h-10 data-[pill]:rounded-4 data-[pill]:bg-raised data-[pill]:px-3 data-[pill]:not-data-[palette]:text-ink"
   >
     <ui-icon
+      v-if="!iconless"
       data-testid="ui-kit-paperclips__icon"
       src="paperclip"
       class="size-[0.875em] -rotate-12"
