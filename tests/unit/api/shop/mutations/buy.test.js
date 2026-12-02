@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { reprieve } from '@shared/shop'
+import { reprieveListing } from '@shared/shop'
 
 const { useMutationSpy, buyItemsMock, cache } = vi.hoisted(() => ({
   useMutationSpy: vi.fn((cfg) => cfg),
@@ -17,7 +17,7 @@ vi.mock('@/api/shop/db', () => ({ buyItems: buyItemsMock }))
 
 import { useBuyItemsMutation } from '@/api/shop/mutations/buy'
 
-const purchases = [{ key: reprieve.key, occasion: 'o1', cost: reprieve.cost }]
+const purchases = [{ key: reprieveListing.item.key, occasion: 'o1', cost: reprieveListing.cost }]
 const vars = { member_id: 'm1', purchases }
 const targets = { balance_key: ['paperclip-balance', 'm1'], owned_key: ['owned-items', 'm1'] }
 

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiIcon from '@/components/ui-kit/icon.vue'
 import UiPaperclips from '@/components/ui-kit/paperclips.vue'
 import UiTappable from '@/components/ui-kit/tappable.vue'
-import { useShopStore } from '@/stores/shop'
+import { useOwnedCount } from './composables/use-owned-count'
 import type { ShopItem } from './catalog'
 
 type ShopItemRowProps = {
@@ -18,9 +18,8 @@ const { item, active, expanded = false } = defineProps<ShopItemRowProps>()
 const emit = defineEmits<{ select: [] }>()
 
 const { t } = useI18n()
-const shop = useShopStore()
-
-const owned_count = computed(() => shop.ownedCountOf(item.key))
+const owned = useTemplateRef<HTMLElement>('owned')
+const owned_count = useOwnedCount({ item_key: () => item.key, target: () => owned.value })
 </script>
 
 <template>
@@ -38,21 +37,22 @@ const owned_count = computed(() => shop.ownedCountOf(item.key))
     <span
       data-testid="shop-item-row__medal"
       :data-palette="item.appearance.palette"
-      class="flex size-8.5 shrink-0 items-center justify-center rounded-2_5 bg-(--reward-foil-panel) text-(--reward-foil-flame-on-dark)"
+      class="relative flex size-8.5 shrink-0 items-center justify-center rounded-2_5 bg-(--reward-foil-panel) text-(--reward-foil-flame-on-dark)"
     >
       <ui-icon :src="item.icon" class="size-5" />
-    </span>
-    <span data-testid="shop-item-row__owned" class="min-w-5.5 text-base">
-      {{ t('shop.item-row.owned-label', { count: owned_count }) }}
+      <span
+        ref="owned"
+        data-testid="shop-item-row__owned"
+        data-palette="yellow"
+        :data-active="active"
+        class="absolute -top-1.5 -right-2 flex h-4.5 min-w-4.5 items-center justify-center bg-(--color-accent) px-1.5 text-sm leading-none text-(--color-on-accent) [--chip-cut:calc(--spacing(4.5)*0.22)] [clip-path:polygon(var(--chip-cut)_0,calc(100%_-_var(--chip-cut))_0,100%_var(--chip-cut),100%_calc(100%_-_var(--chip-cut)),calc(100%_-_var(--chip-cut))_100%,var(--chip-cut)_100%,0_calc(100%_-_var(--chip-cut)),0_var(--chip-cut))] group-data-[tap-active=true]/tappable:bg-raised group-data-[tap-active=true]/tappable:text-ink data-[active=true]:bg-raised data-[active=true]:text-ink"
+      >
+        {{ t('shop.item-row.owned-label', { count: owned_count }) }}
+      </span>
     </span>
     <span data-testid="shop-item-row__name" class="min-w-0 flex-1 truncate text-xl">
       {{ t(`shop.item.${item.key}.name`) }}
     </span>
-    <ui-paperclips
-      data-testid="shop-item-row__price"
-      ink-amount
-      class="text-xl"
-      :amount="item.cost"
-    />
+    <ui-paperclips data-testid="shop-item-row__price" class="text-xl" :amount="item.cost" />
   </ui-tappable>
 </template>

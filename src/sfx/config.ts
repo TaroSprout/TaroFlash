@@ -54,7 +54,11 @@ export const SOUNDS = {
   generic_notification_9: {},
   generic_button_15: {},
   success_1: {},
-  success_3: {}
+  success_3: {},
+  jingle_stick_2: {},
+  jingle_stick_3: {},
+  jingle_stick_4: {},
+  jingle_stick_5: {}
 } satisfies Record<string, SoundDef>
 
 export type SoundKey = keyof typeof SOUNDS

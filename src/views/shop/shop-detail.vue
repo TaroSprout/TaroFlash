@@ -5,6 +5,7 @@ import UiIcon from '@/components/ui-kit/icon.vue'
 import { RewardCard } from '@/components/rewards'
 import { useCardTilt } from '@/composables/rewards'
 import ShopBuyButton from './shop-buy-button.vue'
+import { useOwnedCount } from './composables/use-owned-count'
 import type { ShopItem } from './catalog'
 
 type ShopDetailProps = {
@@ -18,6 +19,8 @@ const tilt = useCardTilt()
 
 const frame = useTemplateRef<HTMLElement>('frame')
 const tilt_target = useTemplateRef<HTMLElement>('tilt_target')
+const owned = useTemplateRef<HTMLElement>('owned')
+const owned_count = useOwnedCount({ item_key: () => item.key, target: () => owned.value })
 
 function onPointer(event: PointerEvent) {
   if (!frame.value || !tilt_target.value) return
@@ -61,9 +64,20 @@ function onPointer(event: PointerEvent) {
         data-testid="shop-detail__copy"
         class="flex flex-col items-center gap-1.5 text-center text-(--color-on-accent)"
       >
-        <h2 data-testid="shop-detail__name" class="text-3xl">
-          {{ t(`shop.item.${item.key}.name`) }}
-        </h2>
+        <div
+          data-testid="shop-detail__title"
+          class="flex items-baseline justify-center gap-2 text-3xl"
+        >
+          <h2 data-testid="shop-detail__name">
+            {{ t(`shop.item.${item.key}.name`) }}
+          </h2>
+          <span ref="owned" data-testid="shop-detail__owned" class="flex items-baseline gap-0.5">
+            <ui-icon src="pouch" class="size-[0.7em]" />
+            <span data-testid="shop-detail__owned-count" class="relative -top-[0.7em] text-base">
+              {{ t('shop.item-row.owned-label', { count: owned_count }) }}
+            </span>
+          </span>
+        </div>
         <p data-testid="shop-detail__description" class="text-lg">
           {{ t(`shop.item.${item.key}.description`) }}
         </p>

@@ -3,14 +3,14 @@ SET check_function_bodies = false;
 CREATE FUNCTION public.get_owned_items() RETURNS jsonb
     LANGUAGE sql STABLE
     AS $$
-  SELECT COALESCE(jsonb_object_agg(owned.rule_key, owned.n), '{}'::jsonb)
+  SELECT COALESCE(jsonb_object_agg(h.item_key, h.n), '{}'::jsonb)
     FROM (
-      SELECT pl.rule_key, count(*) AS n
-        FROM public.paperclip_ledger pl
-       WHERE pl.member_id = public.active_member_id()
-         AND pl.amount < 0
-       GROUP BY pl.rule_key
-    ) owned;
+      SELECT il.item_key, sum(il.delta)::bigint AS n
+        FROM public.item_ledger il
+       WHERE il.member_id = public.active_member_id()
+       GROUP BY il.item_key
+      HAVING sum(il.delta) > 0
+    ) h;
 $$;
 
 

@@ -20,11 +20,16 @@ vi.mock('@/stores/paperclips', () => ({ usePaperclipStore: () => paperclipStore 
 
 const shopStore = vi.hoisted(() => ({
   canAfford: vi.fn(() => true),
-  buy: vi.fn(),
-  ownedCountOf: vi.fn(() => 0)
+  canBuy: vi.fn(() => true),
+  buy: vi.fn()
 }))
 
-vi.mock('@/stores/shop', () => ({ useShopStore: () => shopStore }))
+vi.mock('@/stores/inventory', () => ({ useInventoryStore: () => ({ ownedCountOf: () => 0 }) }))
+
+vi.mock('@/stores/shop', () => ({
+  useShopStore: () => shopStore,
+  shopEvents: { purchased: { on: () => () => {} } }
+}))
 
 const { columnState } = vi.hoisted(() => ({ columnState: { atLeast: null, is_two_column: null } }))
 

@@ -711,6 +711,7 @@
   "billing.in-app.body": "Payments aren't available in the app yet.",
   "billing.in-app.open-site-button": "Open taro-flash.com",
   "shop.header.title": "Shop",
+  "shop.balance.spent-label": "−{amount}",
   "shop.item.reprieve.name": "Reprieve",
   "shop.item.reprieve.description": "Earn a clip for every card you barely remember. Up to 2.",
   "shop.item.ascendant.name": "Ascendant",

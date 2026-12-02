@@ -1,11 +1,12 @@
-import { defineShopItem } from './define.ts'
+import { ascendant, reprieve } from '@shared/items'
+import { defineListing } from './define.ts'
 
-export { defineShopItem, type ShopItemDeclaration } from './define.ts'
+export { defineListing, type ShopListing } from './define.ts'
 
-export const reprieve = defineShopItem({ key: 'reprieve', cost: 20 })
+export const reprieveListing = defineListing({ item: reprieve, cost: 20 })
 
-export const ascendant = defineShopItem({ key: 'ascendant', cost: 15 })
+export const ascendantListing = defineListing({ item: ascendant, cost: 15 })
 
-export const SHOP_ITEMS = [reprieve, ascendant] as const
+export const SHOP_LISTINGS = [reprieveListing, ascendantListing] as const
 
-export type ShopItemKey = (typeof SHOP_ITEMS)[number]['key']
+export type ListedItemKey = (typeof SHOP_LISTINGS)[number]['item']['key']

@@ -9,21 +9,30 @@ paths:
 
 # Shop
 
-**Owns where a shop item's key, price, and presentation are declared, and how an item is bought.**
-Reaches you editing a shop declaration, the shop store or api, or any file in the shop view.
+**Owns what the shop sells and at what price, and how a listing is bought.** Reaches you editing a
+shop listing, the shop store or api, or any file in the shop view.
 
-## Declaring
+## Listing
 
-- **Declare every shop item as a `defineShopItem({ key, cost })` constant in `shared/shop/index.ts`.**
-- **List every shop item in `SHOP_ITEMS`.**
-- **Keep `shared/shop` to keys and prices, never icons, palettes, or purchase logic.**
-- **Give every new key its icon and appearance in `src/views/shop/catalog.ts`'s presentation map,
-  never a cost.**
-- **Read a price from the item's `cost`, never restate it as a literal in a view, composable, or
+- **Declare an item in `shared/items`, never in the shop** — the item's own rules live in
+  [`items`](./items.md).
+- **List every item the shop sells as a `defineListing({ item, cost })` constant in
+  `shared/shop/index.ts`, included in `SHOP_LISTINGS`.**
+- **Keep `shared/shop` to prices, never caps, icons, palettes, or purchase logic.**
+- **Delist an item by removing its listing from `SHOP_LISTINGS`, never by removing the item from
+  `ITEMS`.**
+- **Read a price from its listing's `cost`, never restate it as a literal in a view, composable, or
   test fixture.**
+
+## Catalog
+
+- **Build a `src/views/shop/catalog.ts` entry from a listing joined to its item's presentation,
+  adding nothing but the listing's `cost`.**
 
 ## Buying
 
 - **Buy an item only through `useShopStore().buy`, never by calling the buy mutation from a view or
   composable.**
-- **Send each purchase's cost from the item's `cost`, never from a price list kept on the server.**
+- **Send each purchase's cost from its listing's `cost`, never from a price list kept on the
+  server.**
+- **Leave whether an item fits to the inventory store, per [`items`](./items.md#holding).**

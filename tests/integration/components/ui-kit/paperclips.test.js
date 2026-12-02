@@ -19,13 +19,33 @@ describe('ui-kit/paperclips', () => {
     expect(wrapper.find('[data-testid="ui-kit-paperclips__amount"]').text()).toBe('+12')
   })
 
+  test('groups thousands in the amount', () => {
+    const wrapper = shallowMount(UiPaperclips, { props: { amount: 100078 } })
+    expect(wrapper.find('[data-testid="ui-kit-paperclips__amount"]').text()).toBe('100,078')
+  })
+
+  test('groups thousands after the leading + when signed', () => {
+    const wrapper = shallowMount(UiPaperclips, { props: { amount: 1500, signed: true } })
+    expect(wrapper.find('[data-testid="ui-kit-paperclips__amount"]').text()).toBe('+1,500')
+  })
+
   test('renders the icon', () => {
     const wrapper = shallowMount(UiPaperclips, { props: { amount: 12 } })
     expect(wrapper.find('[data-testid="ui-kit-paperclips__icon"]').exists()).toBe(true)
   })
 
-  test('the root carries data-palette="brand"', () => {
+  test('sets no palette of its own', () => {
     const wrapper = shallowMount(UiPaperclips, { props: { amount: 12 } })
+    expect(
+      wrapper.find('[data-testid="ui-kit-paperclips"]').attributes('data-palette')
+    ).toBeUndefined()
+  })
+
+  test('a caller palette lands on the root', () => {
+    const wrapper = shallowMount(UiPaperclips, {
+      props: { amount: 12 },
+      attrs: { 'data-palette': 'brand' }
+    })
     expect(wrapper.find('[data-testid="ui-kit-paperclips"]').attributes('data-palette')).toBe(
       'brand'
     )

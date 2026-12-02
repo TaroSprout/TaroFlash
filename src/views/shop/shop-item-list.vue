@@ -2,18 +2,18 @@
 import ShopItemRow from './shop-item-row.vue'
 import ShopInlineDetail from './shop-inline-detail.vue'
 import ShopLockedRows from './shop-locked-rows.vue'
-import type { ShopItemKey } from '@shared/shop'
+import type { ItemKey } from '@shared/items'
 import type { ShopItem } from './catalog'
 
 type ShopItemListProps = {
   items: readonly ShopItem[]
-  selected_key: ShopItemKey
+  selected_key: ItemKey
   inline: boolean
 }
 
 const { items, selected_key, inline } = defineProps<ShopItemListProps>()
 
-const emit = defineEmits<{ select: [item_key: ShopItemKey] }>()
+const emit = defineEmits<{ select: [item_key: ItemKey] }>()
 
 function isExpanded(item: ShopItem) {
   return inline && item.key === selected_key

@@ -10,6 +10,7 @@ export type {
   FinishTone,
   LightPass
 } from './finishes'
+export type { Appearance } from './appearance'
 export { defaultCanvas } from './context'
 export type { EngineStatus } from './context'
 export type { SurfaceCanvases, SurfaceInput } from './surface'
