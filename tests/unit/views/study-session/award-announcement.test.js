@@ -8,9 +8,9 @@ import {
   settleAnnouncement
 } from '@/views/study-session/award-announcement'
 
-const PASS = { kind: 'award-pass-clip', count: 5, recover: false }
-const CLOSE = { kind: 'award-close-call', ordinal: 1, recover: false }
-const STREAK = { kind: 'award-hot-streak', recover: false }
+const PASS = { kind: 'bank-score', clips: 5, recover: false }
+const CLOSE = { kind: 'bank-score', clips: 1, recover: false }
+const STREAK = { kind: 'bank-score', clips: 2, recover: false }
 
 function drain(announcements) {
   const played = []
@@ -25,43 +25,30 @@ function drain(announcements) {
 }
 
 describe('announcementOf', () => {
-  test.each([
-    [{ kind: 'award-pass-clip', count: 5, recover: false }, 'pass-clip-5', 'study.pass_clip'],
-    [{ kind: 'award-close-call', ordinal: 2, recover: false }, 'close-call-2', 'study.close_call'],
-    [{ kind: 'award-hot-streak', recover: false }, 'hot-streak', 'study.hot_streak']
-  ])('announces %o under %s', (effect, key, reward) => {
-    expect(announcementOf(effect)).toEqual({ key, reward, amount: 1, step: 0 })
+  test('announces a banked score under its clip count', () => {
+    expect(announcementOf(PASS)).toEqual({
+      key: 'bank-score-5',
+      reward: 'study.session_score',
+      amount: 0,
+      step: 0
+    })
   })
 
   test('carries its step in the award run', () => {
-    const announcement = announcementOf({ kind: 'award-hot-streak', recover: false }, 2)
-
-    expect(announcement.step).toBe(2)
+    expect(announcementOf(STREAK, 2).step).toBe(2)
   })
 
-  test.each([
-    [{ kind: 'award-pass-clip', count: 5, recover: true }],
-    [{ kind: 'award-close-call', ordinal: 2, recover: true }],
-    [{ kind: 'award-hot-streak', recover: true }]
-  ])('never announces a recovered %o', (effect) => {
-    expect(announcementOf(effect)).toBeNull()
-  })
-
-  test('gives each pass clip moment its own key', () => {
-    const first = announcementOf({ kind: 'award-pass-clip', count: 5, recover: false })
-    const second = announcementOf({ kind: 'award-pass-clip', count: 10, recover: false })
-
-    expect(first.key).not.toBe(second.key)
+  test('never announces a recovered score', () => {
+    expect(announcementOf({ ...PASS, recover: true })).toBeNull()
   })
 })
 
 describe('labelOf', () => {
-  test.each([
-    ['study.pass_clip', 'study-session.award-announcement.pass-clip-label'],
-    ['study.close_call', 'study-session.award-announcement.close-call-label'],
-    ['study.hot_streak', 'study-session.award-announcement.hot-streak-label']
-  ])('%s reads its own label', (reward, key) => {
-    expect(labelOf(reward)).toEqual({ key, params: {} })
+  test('a session score reads the payout card label', () => {
+    expect(labelOf('study.session_score')).toEqual({
+      key: 'session-payout.session-score-card-label',
+      params: {}
+    })
   })
 })
 
@@ -74,9 +61,9 @@ describe('enqueueAwards', () => {
     const queued = enqueueAwards(NO_ANNOUNCEMENTS, [PASS])
 
     expect(currentAnnouncement(queued)).toEqual({
-      key: 'pass-clip-5',
-      reward: 'study.pass_clip',
-      amount: 1,
+      key: 'bank-score-5',
+      reward: 'study.session_score',
+      amount: 0,
       step: 0
     })
   })
@@ -106,13 +93,13 @@ describe('enqueueAwards', () => {
   test('a dropped award takes no step', () => {
     const queued = enqueueAwards(NO_ANNOUNCEMENTS, [{ ...PASS, recover: true }, CLOSE])
 
-    expect(currentAnnouncement(queued)).toMatchObject({ key: 'close-call-1', step: 0 })
+    expect(currentAnnouncement(queued)).toMatchObject({ key: 'bank-score-1', step: 0 })
   })
 
   test('a later award waits behind the current one', () => {
     const queued = enqueueAwards(NO_ANNOUNCEMENTS, [PASS, CLOSE])
 
-    expect(currentAnnouncement(queued).key).toBe('pass-clip-5')
+    expect(currentAnnouncement(queued).key).toBe('bank-score-5')
   })
 
   test('drops a recovered award', () => {
@@ -133,9 +120,9 @@ describe('settleAnnouncement', () => {
     const { played, queue } = drain(enqueueAwards(NO_ANNOUNCEMENTS, [PASS, CLOSE, STREAK]))
 
     expect(played.map((announcement) => announcement.key)).toEqual([
-      'pass-clip-5',
-      'close-call-1',
-      'hot-streak'
+      'bank-score-5',
+      'bank-score-1',
+      'bank-score-2'
     ])
     expect(queue).toBe(NO_ANNOUNCEMENTS)
   })

@@ -159,37 +159,48 @@ describe('a landed fling', () => {
 })
 
 describe('reward gating', () => {
-  test('with rewards on, an earned award is handed out at the grade and announced on landing', () => {
-    const { state: flying, effects } = graded(idle(), Rating.Good, REWARDING)
+  function passed() {
+    const queue = [1, 2, 3, 4, 5, 6]
+    const entries = [1, 2, 3, 4, 5].map((card_id) => studyEntry(card_id))
+    const answers = entries.map(({ card_id }) => ({ card_id, passed: true, weight: 1 }))
+    const session = liveSession({ queue, entries, answers, decks: DECKS })
 
-    expect(effects).toContainEqual(expect.objectContaining({ kind: 'award-close-call' }))
-    expect(flying.ui.announcements.queue).toMatchObject([{ key: 'close-call-1' }])
-    expect(land(flying).state.ui.handoff).toEqual({ phase: 'announcing', incoming_id: 2 })
-  })
+    return studyState(session)
+  }
 
-  test('with rewards on, the award precedes the save and the persist comes last', () => {
-    const { effects } = graded(idle(), Rating.Good, REWARDING)
-    const kinds = effects.map((effect) => effect.kind)
-    const domain = kinds.filter((kind) => kind !== 'fling' && kind !== 'sfx')
+  function awardsOf(effects) {
+    return effects.filter((effect) => effect.kind === 'bank-score')
+  }
 
-    expect(effects.filter((effect) => effect.kind.startsWith('award-'))).toEqual([
-      { kind: 'award-close-call', ordinal: 1, recover: false, session_id: 's1' }
-    ])
-    expect(kinds.indexOf('award-close-call')).toBeLessThan(kinds.indexOf('save'))
-    expect(domain.at(-1)).toBe('persist')
-  })
+  test('a grade hands out nothing mid-session', () => {
+    const { state, effects } = graded(idle(), Rating.Good, REWARDING)
 
-  test('with rewards off, the award is neither handed out nor announced', () => {
-    const { state, effects } = graded(idle(), Rating.Good, UNREWARDED)
-
-    expect(effects.some((effect) => effect.kind.startsWith('award-'))).toBe(false)
+    expect(awardsOf(effects)).toEqual([])
     expect(state.ui.announcements).toBe(NO_ANNOUNCEMENTS)
   })
 
-  test('with rewards off, the record still counts what was earned', () => {
-    const { state } = graded(idle(), Rating.Good, UNREWARDED)
+  test('with rewards on, ending the session banks its score once, ahead of the flush', () => {
+    const { state, effects } = intend(passed(), { kind: 'leave' }, REWARDING)
+    const kinds = effects.map((effect) => effect.kind)
 
-    expect(state.session.record.awarded.close_calls).toBe(1)
+    expect(state.session.record.phase).toBe('summary')
+    expect(awardsOf(effects)).toEqual([
+      { kind: 'bank-score', clips: 1, recover: false, session_id: 's1' }
+    ])
+    expect(kinds.indexOf('bank-score')).toBeLessThan(kinds.indexOf('flush'))
+    expect(kinds.at(-1)).toBe('persist')
+  })
+
+  test('with rewards on, the banked score is never announced', () => {
+    const { state } = intend(passed(), { kind: 'leave' }, REWARDING)
+
+    expect(state.ui.announcements).toBe(NO_ANNOUNCEMENTS)
+  })
+
+  test('with rewards off, ending the session banks nothing', () => {
+    const { effects } = intend(passed(), { kind: 'leave' }, UNREWARDED)
+
+    expect(awardsOf(effects)).toEqual([])
   })
 })
 

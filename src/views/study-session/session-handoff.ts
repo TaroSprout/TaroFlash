@@ -98,7 +98,7 @@ function announcementsOn(
 ): AnnouncementQueue {
   if (!isStudying(session)) return NO_ANNOUNCEMENTS
 
-  const awards = facts.filter(isAwardFact)
+  const awards = facts.filter(isAwardFact).filter((fact) => fact.kind !== 'bank-score')
 
   return enqueueAwards(announcements, awards)
 }

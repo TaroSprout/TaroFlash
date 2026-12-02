@@ -80,60 +80,20 @@ describe('payout / buildAwards', () => {
     expect(buildAwards(null)).toEqual([])
   })
 
-  test('returns one award per kind, pass clips first and hot streak in front', () => {
-    const awards = buildAwards({
-      awards: { 'study.pass_clip': 3, 'study.close_call': 2, 'study.hot_streak': 1 },
-      balance: 50
-    })
+  test('returns the session score as the one award', () => {
+    const awards = buildAwards({ awards: { 'study.session_score': 3 }, balance: 50 })
 
-    expect(awards.map((a) => [a.key, a.amount])).toEqual([
-      ['study.pass_clip', 3],
-      ['study.close_call', 2],
-      ['study.hot_streak', 1]
-    ])
+    expect(awards.map((a) => [a.key, a.amount])).toEqual([['study.session_score', 3]])
   })
 
-  test.each([
-    [
-      { awards: { 'study.pass_clip': 3, 'study.close_call': 0, 'study.hot_streak': 0 } },
-      [['study.pass_clip', 3]]
-    ],
-    [
-      { awards: { 'study.pass_clip': 0, 'study.close_call': 2, 'study.hot_streak': 0 } },
-      [['study.close_call', 2]]
-    ],
-    [
-      { awards: { 'study.pass_clip': 0, 'study.close_call': 0, 'study.hot_streak': 4 } },
-      [['study.hot_streak', 4]]
-    ],
-    [
-      { awards: { 'study.pass_clip': 5, 'study.close_call': 0, 'study.hot_streak': 2 } },
-      [
-        ['study.pass_clip', 5],
-        ['study.hot_streak', 2]
-      ]
-    ]
-  ])('drops the kinds with a zero count: %o', (counts, expected) => {
-    expect(buildAwards({ ...counts, balance: 50 }).map((a) => [a.key, a.amount])).toEqual(expected)
-  })
-
-  test('returns no awards when every count is 0', () => {
-    expect(
-      buildAwards({
-        awards: { 'study.pass_clip': 0, 'study.close_call': 0, 'study.hot_streak': 0 },
-        balance: 50
-      })
-    ).toEqual([])
+  test('returns no awards when the session score is 0', () => {
+    expect(buildAwards({ awards: { 'study.session_score': 0 }, balance: 50 })).toEqual([])
   })
 })
 
 describe('payout / payoutLabelOf', () => {
-  test.each([
-    ['study.pass_clip', 'session-payout.pass-clips-card-label'],
-    ['study.close_call', 'session-payout.close-call-card-label'],
-    ['study.hot_streak', 'session-payout.hot-streak-card-label']
-  ])('%s reads its own card label', (kind, key) => {
-    expect(payoutLabelOf(kind)).toBe(key)
+  test('the session score reads its own card label', () => {
+    expect(payoutLabelOf('study.session_score')).toBe('session-payout.session-score-card-label')
   })
 })
 
@@ -142,7 +102,7 @@ describe('payout / totals', () => {
     expect(
       totalEarned(
         buildAwards({
-          awards: { 'study.pass_clip': 3, 'study.close_call': 1, 'study.hot_streak': 1 },
+          awards: { 'study.session_score': 5 },
           balance: 0
         })
       )
@@ -156,7 +116,7 @@ describe('payout / totals', () => {
   test('balanceAfter is the earnings balance', () => {
     expect(
       balanceAfter({
-        awards: { 'study.pass_clip': 3, 'study.close_call': 1, 'study.hot_streak': 1 },
+        awards: { 'study.session_score': 5 },
         balance: 50
       })
     ).toBe(50)
@@ -168,7 +128,7 @@ describe('payout / totals', () => {
 
   test('balanceBefore is the balance minus the summed award', () => {
     const earnings = {
-      awards: { 'study.pass_clip': 3, 'study.close_call': 1, 'study.hot_streak': 1 },
+      awards: { 'study.session_score': 5 },
       balance: 50
     }
 
@@ -177,7 +137,7 @@ describe('payout / totals', () => {
 
   test('balanceBefore equals the balance when there are no awards', () => {
     const earnings = {
-      awards: { 'study.pass_clip': 0, 'study.close_call': 0, 'study.hot_streak': 0 },
+      awards: { 'study.session_score': 0 },
       balance: 50
     }
 
@@ -186,7 +146,7 @@ describe('payout / totals', () => {
 
   test('balanceBefore never goes below 0 when the awards exceed the balance', () => {
     const earnings = {
-      awards: { 'study.pass_clip': 3, 'study.close_call': 1, 'study.hot_streak': 1 },
+      awards: { 'study.session_score': 5 },
       balance: 2,
       settled: true
     }
@@ -197,7 +157,7 @@ describe('payout / totals', () => {
   test.each([true, false])('balanceSettled follows earnings.settled of %s', (settled) => {
     expect(
       balanceSettled({
-        awards: { 'study.pass_clip': 1, 'study.close_call': 0, 'study.hot_streak': 0 },
+        awards: { 'study.session_score': 1 },
         balance: 5,
         settled
       })

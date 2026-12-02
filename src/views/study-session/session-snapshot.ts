@@ -8,8 +8,7 @@ import type {
   ReviewEntry,
   RolledSides,
   SaveStatus,
-  SessionRecord,
-  StudyAwards
+  SessionRecord
 } from './session-record-types'
 import type { PersistedSession } from './session-types'
 
@@ -25,7 +24,6 @@ export function snapshotOf(record: SessionRecord): PersistedSession {
     sides: record.sides,
     closed: record.closed,
     completed: !isServing(record),
-    awarded: record.awarded,
     answers: record.answers
   }
 }
@@ -51,10 +49,8 @@ export function parseSnapshot(value: unknown): PersistedSession | undefined {
     closed,
     completed
   }
-  const awarded = parsedAwards(value.awarded)
   const answers = parsedAnswers(value.answers)
 
-  if (awarded) snapshot.awarded = awarded
   if (answers) snapshot.answers = answers
 
   return snapshot
@@ -76,7 +72,6 @@ export function restoreInputOf(
     sides: snapshot.sides,
     closed: snapshot.closed,
     completed: snapshot.completed,
-    awarded: snapshot.awarded,
     answers: snapshot.answers
   }
 }
@@ -111,17 +106,6 @@ function parsedSides(sides: Record<string, unknown>): RolledSides {
   }
 
   return parsed
-}
-
-function parsedAwards(awarded: unknown): StudyAwards | undefined {
-  if (!isObject(awarded)) return undefined
-
-  const { pass_clips, close_calls, hot_streak } = awarded
-
-  if (!isIdList(pass_clips) || !Number.isInteger(close_calls) || typeof hot_streak !== 'boolean')
-    return undefined
-
-  return { pass_clips, close_calls: close_calls as number, hot_streak }
 }
 
 function parsedAnswers(answers: unknown): Answer[] | undefined {

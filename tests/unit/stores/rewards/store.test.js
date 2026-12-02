@@ -3,8 +3,10 @@ import { createApp, reactive } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { PiniaColada } from '@pinia/colada'
 import { flushPromises } from '@vue/test-utils'
-import { defineReward, passClip } from '@shared/rewards'
+import { defineReward } from '@shared/rewards'
 
+const passClip = defineReward({ key: 'test.pass_clip', amount: 1, cap: 1 })
+const uncapped = defineReward({ key: 'test.uncapped', amount: 0 })
 const multiClip = defineReward({ key: 'test.multi_clip', amount: 1, cap: 100 })
 
 const { shared, fetchPaperclipBalanceMock, awardPaperclipsMock, warnMock } = vi.hoisted(() => ({
@@ -156,12 +158,12 @@ describe('useRewardStore', () => {
 
       expect(amount).toBe(1)
       expect(earned).toHaveBeenCalledExactlyOnceWith({
-        key: 'study.pass_clip',
+        key: 'test.pass_clip',
         occasion: PASS,
         amount: 1
       })
       expect(awardPaperclipsMock).toHaveBeenCalledExactlyOnceWith([
-        { key: 'study.pass_clip', occasion: PASS, amount: 1 }
+        { key: 'test.pass_clip', occasion: PASS, amount: 1 }
       ])
     })
 
@@ -199,6 +201,13 @@ describe('useRewardStore', () => {
 
       store.award(multiClip, 'session:s1', 3)
 
+      expect(warnMock).not.toHaveBeenCalled()
+    })
+
+    test('passes any amount through for a reward without a cap', async () => {
+      await settle()
+
+      expect(store.award(uncapped, 'session:s1', 250)).toBe(250)
       expect(warnMock).not.toHaveBeenCalled()
     })
 

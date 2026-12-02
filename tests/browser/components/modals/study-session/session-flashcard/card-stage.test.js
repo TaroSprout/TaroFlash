@@ -384,7 +384,7 @@ describe('CardStage', () => {
   })
 
   test('renders the current announcement after the preview, on the preview cover', () => {
-    const current = { key: 'close-call-1', reward: 'study.close_call' }
+    const current = { key: 'bank-score-1', reward: 'study.session_score' }
     const wrapper = mountCardStage({
       active_card: makeCard(2),
       preview_card: makeCard(2),
@@ -408,7 +408,7 @@ describe('CardStage', () => {
       active_card: makeCard(2),
       preview_card: makeCard(2),
       handoff: true,
-      announcement: { key: 'close-call-1', reward: 'study.close_call' }
+      announcement: { key: 'bank-score-1', reward: 'study.session_score' }
     })
 
     await wrapper.find('[data-testid="award-exit"]').trigger('click')
@@ -419,7 +419,7 @@ describe('CardStage', () => {
   test('an announcement done dispatches announcement-settled', async () => {
     const wrapper = mountCardStage({
       active_card: makeCard(2),
-      announcement: { key: 'close-call-1', reward: 'study.close_call' }
+      announcement: { key: 'bank-score-1', reward: 'study.session_score' }
     })
 
     await wrapper.find('[data-testid="award-done"]').trigger('click')

@@ -7,8 +7,7 @@ import type {
   RolledSides,
   SaveStatus,
   SessionEffect,
-  SessionRecord,
-  StudyAwards
+  SessionRecord
 } from './session-record-types'
 
 export type ScheduledGrade = {
@@ -28,7 +27,6 @@ export type PersistedSession = Pick<
 > & {
   version: typeof SNAPSHOT_VERSION
   completed: boolean
-  awarded?: StudyAwards
   answers?: Answer[]
 }
 

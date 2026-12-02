@@ -34,8 +34,8 @@ import {
 import type { Handoff } from './session-handoff'
 import type { StudyState } from './session-state'
 import type { PreviewAt } from './rating-preview'
-import { heldAwardsOf } from './session-rewards'
-import type { FaceSide, StudyAwards } from './session-record-types'
+import { scoreOf, type SessionScore } from './session-score'
+import type { FaceSide } from './session-record-types'
 import { aggregateSession, type SummaryCategory } from './session-summary/aggregate'
 import type { StudySession } from './session-types'
 
@@ -50,7 +50,7 @@ export type SessionFacet = {
   loading: boolean
   saving: boolean
   payout_tally: PayoutTally
-  held_awards: StudyAwards | null
+  session_score: SessionScore | null
 }
 
 export type UiFacet = CategorySelection &
@@ -111,7 +111,7 @@ export function sessionViewOf(session: StudySession): SessionFacet {
     loading: session.status === 'loading',
     saving: session.status === 'live' && session.saving,
     payout_tally: payoutTallyOf(results, decks),
-    held_awards: record ? heldAwardsOf(record) : null
+    session_score: record ? scoreOf(record) : null
   }
 }
 

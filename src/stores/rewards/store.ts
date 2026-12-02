@@ -20,7 +20,7 @@ function total(awards: readonly PaperclipAward[]): number {
 function clamped(reward: Reward<RewardKey>, amount: number): number {
   const whole = Math.floor(amount)
 
-  if (whole <= reward.cap) return whole
+  if (reward.cap === undefined || whole <= reward.cap) return whole
 
   if (import.meta.env.DEV) logger.warn(`${reward.key} award of ${whole} clamped to ${reward.cap}`)
 

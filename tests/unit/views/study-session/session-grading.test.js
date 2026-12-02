@@ -284,9 +284,8 @@ describe('grade', () => {
     const graded = scheduled(1)
 
     const next = grade(record('studying', [1, 2]), graded)
-    const { awarded, ...graded_record } = next.record
 
-    expect(graded_record).toEqual(
+    expect(next.record).toEqual(
       record(
         'studying',
         [1, 2],
@@ -302,7 +301,6 @@ describe('grade', () => {
         ]
       )
     )
-    expect(awarded).toEqual({ pass_clips: [], close_calls: 0, hot_streak: false })
     expect(next.effects).toEqual([saveOf(graded)])
     expect(next.facts).toEqual([served(2)])
   })
@@ -315,14 +313,14 @@ describe('grade', () => {
     expect(next.facts).toEqual([])
   })
 
-  test('the fifth pass awards a clip ahead of serving the next card', () => {
+  test('the fifth pass awards nothing mid-session, only serving the next card', () => {
     const passes = [1, 2, 3, 4].map((id) => entry(id))
     const graded = scheduled(5)
 
     const next = grade(record('studying', [1, 2, 3, 4, 5, 6], passes), graded)
 
     expect(next.effects).toEqual([saveOf(graded)])
-    expect(next.facts).toEqual([{ kind: 'award-pass-clip', count: 5, recover: false }, served(6)])
+    expect(next.facts).toEqual([served(6)])
   })
 
   test('an Again awards no clip', () => {
@@ -471,16 +469,17 @@ describe('re-serving a failed save', () => {
     })
   })
 
-  test('a pass re-graded Again keeps its paid clip, and passing again pays no second one', () => {
+  test('a pass re-graded Again keeps its answer, so the first pass still counts', () => {
     const passes = [1, 2, 3, 4].map((id) => entry(id))
     const from = record('studying', [1, 2, 3, 4, 5, 6, 7], [...passes, entry(5, 'failed')])
 
     const again = grade(from, scheduled(5, { passed: false }))
-    const passed = grade(again.record, scheduled(6))
 
     expect(again.facts).toEqual([served(6)])
-    expect(again.record.awarded.pass_clips).toEqual([5])
-    expect(passed.facts).toEqual([served(7)])
+    expect(again.record.answers.filter((a) => a.card_id === 5).map((a) => a.passed)).toEqual([
+      true,
+      false
+    ])
   })
 
   test('a failure while ending is not re-served', () => {

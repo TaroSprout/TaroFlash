@@ -131,13 +131,13 @@ describe('graded', () => {
     expect(facts).toEqual([served(2)])
   })
 
-  test("a grade's award leaves the reducer only as a fact", () => {
+  test('a grade banks nothing mid-session', () => {
     const passed = [1, 2, 3, 4]
     const before = live([1, 2, 3, 4, 5, 6])
     const record = {
       ...before.record,
       entries: passed.map((card_id) => entry(card_id)),
-      answers: passed.map((card_id) => ({ card_id, passed: true }))
+      answers: passed.map((card_id) => ({ card_id, passed: true, weight: 1 }))
     }
 
     const { effects, facts } = reduce(
@@ -145,9 +145,8 @@ describe('graded', () => {
       { type: 'graded', scheduled: scheduledFor(5) }
     )
 
-    expect(effects.some((effect) => effect.kind.startsWith('award-'))).toBe(false)
     expect(effects[0].kind).toBe('save')
-    expect(facts).toEqual([{ kind: 'award-pass-clip', count: 5, recover: false }, served(6)])
+    expect(facts).toEqual([served(6)])
   })
 })
 
@@ -163,6 +162,21 @@ describe('left', () => {
 
     expect(state.record.phase).toBe('summary')
     expect(effects).toEqual(ended(state))
+  })
+
+  test('banks the session score only as a fact when it ends', () => {
+    const passed = [1, 2, 3, 4, 5]
+    const before = live([1, 2, 3, 4, 5, 6])
+    const record = {
+      ...before.record,
+      entries: passed.map((card_id) => entry(card_id)),
+      answers: passed.map((card_id) => ({ card_id, passed: true, weight: 1 }))
+    }
+
+    const { effects, facts } = reduce({ ...before, record }, { type: 'left' })
+
+    expect(effects.some((effect) => effect.kind === 'bank-score')).toBe(false)
+    expect(facts).toEqual([{ kind: 'bank-score', clips: 1, recover: false }])
   })
 
   test('releases a studying session with nothing reviewed', () => {

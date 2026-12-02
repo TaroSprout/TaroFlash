@@ -669,7 +669,7 @@ describe('dispose', () => {
 })
 
 describe('awards', () => {
-  test('hand an earned award to the rewards port and announce it', async () => {
+  test('bank the session score through the rewards port once it ends, announcing nothing', async () => {
     const cards = Array.from({ length: 12 }, (_, i) => card(i + 1))
     const { engine, ports } = await studyingEngine({ cards })
     const announced = []
@@ -680,15 +680,16 @@ describe('awards', () => {
       await flushPromises()
     }
 
-    expect(ports.rewards.award).toHaveBeenCalled()
-    expect(announced.length).toBeGreaterThan(0)
+    expect(recordOf(engine).phase).toBe('summary')
+    expect(ports.rewards.award).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ kind: 'bank-score', clips: 2, recover: false })
+    )
+    expect(announced).toEqual([])
   })
 
-  test('neither award nor announce while rewards are off, though the record still counts them', async () => {
+  test('bank nothing while rewards are off, though the record still counts the answers', async () => {
     const cards = Array.from({ length: 12 }, (_, i) => card(i + 1))
     const { engine, ports } = await studyingEngine({ cards, rewarding: false })
-    const announced = []
-    engine.subscribe((state) => announced.push(...state.ui.announcements.queue))
 
     for (const _ of cards) {
       grade(engine)
@@ -696,9 +697,8 @@ describe('awards', () => {
     }
 
     expect(ports.rewards.award).not.toHaveBeenCalled()
-    expect(announced).toEqual([])
     expect(recordOf(engine).entries).toHaveLength(12)
-    expect(recordOf(engine).awarded.pass_clips.length).toBeGreaterThan(0)
+    expect(recordOf(engine).answers).toHaveLength(12)
   })
 })
 

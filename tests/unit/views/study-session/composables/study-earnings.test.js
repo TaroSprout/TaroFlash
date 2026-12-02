@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/tes
 import { flushPromises } from '@vue/test-utils'
 import { Rating } from 'ts-fsrs'
 import { shallowRef } from 'vue'
-import { passClip } from '@shared/rewards'
+import { sessionScore } from '@shared/rewards'
 import {
   useSessionEarnings,
   useStudyRewardsPort
@@ -82,7 +82,7 @@ function makeSession() {
   const port = useStudyRewardsPort()
   const rewards = {
     ...port,
-    earnings: useSessionEarnings(() => viewOf(presented.value).held_awards, port.enabled)
+    earnings: useSessionEarnings(() => viewOf(presented.value).session_score, port.enabled)
   }
   let mounted
 
@@ -118,6 +118,7 @@ async function passThenRegradeAgain() {
   await flushPromises()
   session.send({ type: 'cards-moved', card_ids: [CARDS.at(-1).id], deck_id: OTHER_DECK_ID })
   session.review(Rating.Again)
+  await flushPromises()
 
   return session
 }
@@ -134,21 +135,18 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('earnings never fall below what was paid', () => {
-  test('a pass re-graded to Again keeps the clip it already paid', async () => {
+describe('a first pass stays in the score', () => {
+  test('a pass re-graded to Again still banks its clip once the session ends', async () => {
     const { presented, rewards } = await passThenRegradeAgain()
 
     expect(viewOf(presented.value).active_card).toBeUndefined()
-    expect(rewards.earnings.value.awards['study.pass_clip']).toBe(1)
-    expect(rewardStore.award).toHaveBeenCalledExactlyOnceWith(
-      passClip,
-      'session:s1:passes:5',
-      passClip.amount,
-      { recover: false }
-    )
+    expect(rewards.earnings.value.awards['study.session_score']).toBe(1)
+    expect(rewardStore.award).toHaveBeenCalledExactlyOnceWith(sessionScore, 'session:s1:score', 1, {
+      recover: false
+    })
   })
 
-  test('a refresh after the re-grade keeps the paid clip without a live bonus', async () => {
+  test('a refresh after the session ends re-banks the same score as a recovery', async () => {
     const live = await passThenRegradeAgain()
     const snapshot = JSON.parse(JSON.stringify(snapshotOf(recordOf(live.presented.value.session))))
     rewardStore.award.mockClear()
@@ -156,15 +154,15 @@ describe('earnings never fall below what was paid', () => {
     const { rewards, resume } = makeSession()
     await resume(snapshot)
 
-    expect(rewards.earnings.value.awards['study.pass_clip']).toBe(1)
-    expect(rewardStore.award.mock.calls.map(([, , , options]) => options)).toEqual([
-      { recover: true }
-    ])
+    expect(rewards.earnings.value.awards['study.session_score']).toBe(1)
+    expect(rewardStore.award).toHaveBeenCalledExactlyOnceWith(sessionScore, 'session:s1:score', 1, {
+      recover: true
+    })
   })
 })
 
 describe('while session rewards are off', () => {
-  test('a threshold pass pays nothing and the session shows no earnings', async () => {
+  test('a finished session banks nothing and shows no earnings', async () => {
     isLiveMock.mockReturnValue(false)
     const { rewards } = await passThenRegradeAgain()
 

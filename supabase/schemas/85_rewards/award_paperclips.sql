@@ -24,7 +24,7 @@ BEGIN
   v_study_live := public.capability_is_live_for('session_rewards', v_member);
 
   INSERT INTO public.paperclip_ledger (member_id, amount, rule_key, occasion)
-  SELECT v_member, least(a.amount, r.cap), r.rule_key, a.occasion
+  SELECT v_member, least(a.amount, b.bound), r.rule_key, a.occasion
     FROM (
       SELECT e.value ->> 'key' AS rule_key,
              nullif(e.value ->> 'occasion', '') AS occasion,
@@ -33,12 +33,24 @@ BEGIN
         FROM jsonb_array_elements(p_awards) WITH ORDINALITY AS e(value, ord)
     ) a
     JOIN (
-      VALUES ('study.pass_clip', 1::bigint),
-             ('study.close_call', 1::bigint),
-             ('study.hot_streak', 1::bigint)
-    ) AS r(rule_key, cap) ON r.rule_key = a.rule_key
+      VALUES ('study.session_score', 0.2::numeric)
+    ) AS r(rule_key, clips_per_pass) ON r.rule_key = a.rule_key
+    CROSS JOIN LATERAL (
+      SELECT CASE
+               WHEN a.occasion ~ '^session:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:score$'
+               THEN split_part(a.occasion, ':', 2)::uuid
+             END AS session_id
+    ) s
+    CROSS JOIN LATERAL (
+      SELECT floor(r.clips_per_pass * count(DISTINCT rl.card_id))::bigint AS bound
+        FROM public.review_logs rl
+       WHERE rl.member_id = v_member
+         AND rl.session_id = s.session_id
+    ) b
    WHERE a.occasion IS NOT NULL
+     AND s.session_id IS NOT NULL
      AND a.amount > 0
+     AND b.bound > 0
      AND (v_study_live OR r.rule_key NOT LIKE 'study.%')
    ORDER BY a.ord
   ON CONFLICT (member_id, rule_key, occasion) WHERE occasion IS NOT NULL DO NOTHING;

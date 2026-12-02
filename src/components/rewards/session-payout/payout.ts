@@ -1,7 +1,7 @@
 import { Rating } from 'ts-fsrs'
 import type { CardReviewResult } from '@type/study-session'
 import type { SfxRole } from '@/sfx/roles'
-import { closeCall, hotStreak, passClip, REWARDS, type RewardKey } from '@shared/rewards'
+import { REWARDS, sessionScore, type RewardKey } from '@shared/rewards'
 
 export type RatingSegment = {
   key: 'again' | 'hard' | 'good' | 'easy'
@@ -42,9 +42,7 @@ const DEAL_SFX = [
 ] as const satisfies readonly SfxRole[]
 
 const LABELS: Record<RewardKey, string> = {
-  [passClip.key]: 'session-payout.pass-clips-card-label',
-  [closeCall.key]: 'session-payout.close-call-card-label',
-  [hotStreak.key]: 'session-payout.hot-streak-card-label'
+  [sessionScore.key]: 'session-payout.session-score-card-label'
 }
 
 export function ratingOf(result: CardReviewResult) {

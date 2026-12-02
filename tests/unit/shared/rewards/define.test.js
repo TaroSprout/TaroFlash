@@ -7,6 +7,12 @@ describe('defineReward', () => {
 
     expect(defineReward(reward)).toBe(reward)
   })
+
+  test('accepts a reward without a cap', () => {
+    const reward = { key: 'study.example', amount: 0 }
+
+    expect(defineReward(reward)).toEqual({ key: 'study.example', amount: 0 })
+  })
 })
 
 describe('occasion', () => {

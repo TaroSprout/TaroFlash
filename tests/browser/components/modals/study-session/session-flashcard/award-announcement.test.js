@@ -35,7 +35,7 @@ vi.mock('@/sfx/bus', async (importOriginal) => ({
   emitSfx: emitSfxMock
 }))
 
-const announcement = { key: 'close-call-1', reward: 'study.close_call', amount: 1, step: 0 }
+const announcement = { key: 'bank-score-1', reward: 'study.session_score', amount: 1, step: 0 }
 
 function mountAnnouncement(props = {}) {
   return mount(AwardAnnouncement, {
@@ -75,7 +75,7 @@ describe('AwardAnnouncement — flip', () => {
     expect(flipEnterMock).toHaveBeenCalled()
     expect(reward.exists()).toBe(true)
     expect(reward.attributes('data-palette')).toBe('teal')
-    expect(reward.attributes('data-finish')).toBe('foil')
+    expect(reward.attributes('data-finish')).toBe('plain')
     expect(reward.attributes('data-front')).toBe('true')
     expect(reward.attributes('aria-label')).toBeTruthy()
   })

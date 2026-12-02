@@ -25,12 +25,6 @@ export type Answer = {
   weight: number
 }
 
-export type StudyAwards = {
-  pass_clips: number[]
-  close_calls: number
-  hot_streak: boolean
-}
-
 export type SessionRecord = {
   session_id: string
   deck_ids: number[]
@@ -40,7 +34,6 @@ export type SessionRecord = {
   answers: Answer[]
   sides: RolledSides
   closed: boolean
-  awarded?: StudyAwards
 }
 
 export type SessionEffect =
@@ -70,6 +63,5 @@ export type RestoreInput = SeedInput & {
   closed: boolean
   completed: boolean
   rolls: number[]
-  awarded?: StudyAwards
   answers?: Answer[]
 }

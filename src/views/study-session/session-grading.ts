@@ -10,7 +10,6 @@ import {
 import type { CardReviewResult } from '@type/study-session'
 import { passWeight } from '@/utils/study-rewards/score'
 import { activeId, entryOf, isServing } from './session-progress'
-import { earnedAwards } from './session-rewards'
 import { advance, noChange, reserve, settleEnding } from './session-record'
 import type {
   ReviewEntry,
@@ -74,14 +73,13 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
   const answers = [...record.answers, answer]
   const graded: SessionRecord = { ...record, entries: [...others, entry], answers }
 
-  const { awarded, facts: awards } = earnedAwards(record, graded)
   const save = saveEffects(graded, scheduled)
-  const advanced = advance({ ...graded, awarded })
+  const advanced = advance(graded)
 
   return {
     record: advanced.record,
     effects: [...save, ...advanced.effects],
-    facts: [...awards, ...advanced.facts]
+    facts: advanced.facts
   }
 }
 

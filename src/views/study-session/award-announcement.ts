@@ -1,4 +1,4 @@
-import { closeCall, hotStreak, passClip, type Reward, type RewardKey } from '@shared/rewards'
+import { sessionScore, type Reward, type RewardKey } from '@shared/rewards'
 import type { AwardFact } from './session-facts'
 
 export type AwardAnnouncement = {
@@ -19,15 +19,11 @@ export type AwardLabel = {
 }
 
 const REWARDS: Record<AwardFact['kind'], Reward<RewardKey>> = {
-  'award-pass-clip': passClip,
-  'award-close-call': closeCall,
-  'award-hot-streak': hotStreak
+  'bank-score': sessionScore
 }
 
 const LABELS: Record<RewardKey, AwardLabel> = {
-  [passClip.key]: { key: 'study-session.award-announcement.pass-clip-label', params: {} },
-  [closeCall.key]: { key: 'study-session.award-announcement.close-call-label', params: {} },
-  [hotStreak.key]: { key: 'study-session.award-announcement.hot-streak-label', params: {} }
+  [sessionScore.key]: { key: 'session-payout.session-score-card-label', params: {} }
 }
 
 export const NO_ANNOUNCEMENTS: AnnouncementQueue = { queue: [], burst: 0 }
@@ -74,8 +70,5 @@ function enqueueAward(announcements: AnnouncementQueue, award: AwardFact): Annou
 }
 
 function keyOf(award: AwardFact): string {
-  if (award.kind === 'award-pass-clip') return `pass-clip-${award.count}`
-  if (award.kind === 'award-close-call') return `close-call-${award.ordinal}`
-
-  return 'hot-streak'
+  return `${award.kind}-${award.clips}`
 }

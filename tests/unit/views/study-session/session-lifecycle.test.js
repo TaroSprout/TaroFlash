@@ -858,36 +858,29 @@ describe('awards', () => {
     vi.spyOn(crypto, 'randomUUID').mockReturnValue('s1')
   })
 
-  test("hands a pass clip award to the award runner on the session's first threshold", async () => {
+  test('hands no award to the award runner mid-session', async () => {
     const { session, award } = await startedSession(cardIds(6, 1301))
 
-    for (let index = 0; index < 4; index++) session.review(Rating.Good)
+    for (let index = 0; index < 5; index++) session.review(Rating.Good)
 
     expect(award).not.toHaveBeenCalled()
+  })
 
-    session.review(Rating.Good)
+  test('hands the banked session score to the award runner once the session ends', async () => {
+    const { session, award } = await startedSession(cardIds(5, 1311))
+
+    for (let index = 0; index < 5; index++) session.review(Rating.Good)
+    await flushPromises()
 
     expect(award).toHaveBeenCalledExactlyOnceWith({
-      kind: 'award-pass-clip',
-      count: 5,
+      kind: 'bank-score',
+      clips: 1,
       recover: false,
       session_id: 's1'
     })
   })
 
-  test("hands a hot streak award to the award runner on the run that reaches the session's target", async () => {
-    const { session, award } = await startedSession(cardIds(11, 1311))
-
-    for (let index = 0; index < 10; index++) session.review(Rating.Good)
-
-    expect(award).toHaveBeenLastCalledWith({
-      kind: 'award-hot-streak',
-      recover: false,
-      session_id: 's1'
-    })
-  })
-
-  test('hands no award on a live end', async () => {
+  test('hands no award on a live end below one whole clip', async () => {
     const { session, award } = await startedSession(cardIds(2, 1331))
 
     session.review(Rating.Good)
