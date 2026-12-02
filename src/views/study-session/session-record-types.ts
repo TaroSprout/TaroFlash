@@ -22,6 +22,7 @@ export type ReviewEntry = {
 export type Answer = {
   card_id: number
   passed: boolean
+  weight: number
 }
 
 export type StudyAwards = {

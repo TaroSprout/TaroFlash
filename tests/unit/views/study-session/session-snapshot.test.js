@@ -22,11 +22,11 @@ function record(overrides = {}) {
 }
 
 describe('snapshotOf', () => {
-  test('writes a v2 snapshot of the identity, the queue and every entry, dropped cards included', () => {
+  test('writes a v3 snapshot of the identity, the queue and every entry, dropped cards included', () => {
     const entries = [entry(1, 'saved'), entry(2, 'pending'), entry(3, 'failed'), entry(9, 'saved')]
 
     expect(snapshotOf(record({ entries }))).toEqual({
-      version: 2,
+      version: 3,
       session_id: 's1',
       deck_ids: [1, 2],
       queue: [1, 2, 3],
@@ -47,9 +47,9 @@ describe('snapshotOf', () => {
 
   test('writes every answer in the order it was given', () => {
     const answers = [
-      { card_id: 1, passed: false },
-      { card_id: 2, passed: true },
-      { card_id: 1, passed: true }
+      { card_id: 1, passed: false, weight: 1 },
+      { card_id: 2, passed: true, weight: 0.5 },
+      { card_id: 1, passed: true, weight: 0.25 }
     ]
 
     expect(snapshotOf(record({ answers })).answers).toEqual(answers)
@@ -76,7 +76,7 @@ describe('restoreInputOf', () => {
 
   function snapshot(overrides = {}) {
     return {
-      version: 2,
+      version: 3,
       session_id: 's1',
       deck_ids: [2, 1],
       queue: [1, 2, 3],
@@ -95,8 +95,8 @@ describe('restoreInputOf', () => {
   })
 
   const ANSWERS = [
-    { card_id: 1, passed: false },
-    { card_id: 1, passed: true }
+    { card_id: 1, passed: false, weight: 1 },
+    { card_id: 1, passed: true, weight: 0.4 }
   ]
 
   test('keeps the answers in order', () => {
@@ -188,7 +188,7 @@ describe('restoreInputOf', () => {
 describe('parseSnapshot', () => {
   function stored(overrides = {}) {
     return {
-      version: 2,
+      version: 3,
       session_id: 's1',
       deck_ids: [1],
       queue: [1, 2],
@@ -214,7 +214,7 @@ describe('parseSnapshot', () => {
   test.each([
     ['nothing', undefined],
     ['not an object', 'snapshot'],
-    ['another version', { version: 3 }],
+    ['the v2 version', { version: 2 }],
     ['no version (v1)', { version: undefined }],
     ['no session id', { session_id: undefined }],
     ['no deck ids', { deck_ids: undefined }],
@@ -288,8 +288,8 @@ describe('parseSnapshot', () => {
   })
 
   const ANSWERS = [
-    { card_id: 1, passed: false },
-    { card_id: 1, passed: true }
+    { card_id: 1, passed: false, weight: 1 },
+    { card_id: 1, passed: true, weight: 0.4 }
   ]
 
   test('keeps the answers in order', () => {
@@ -300,7 +300,10 @@ describe('parseSnapshot', () => {
     ['absent', undefined],
     ['not a list', 'answers'],
     ['an answer without a card id', [{ passed: true }]],
-    ['an answer that is not a flag', [{ card_id: 1, passed: 'yes' }]]
+    ['an answer that is not a flag', [{ card_id: 1, passed: 'yes', weight: 1 }]],
+    ['an answer without a weight', [{ card_id: 1, passed: true }]],
+    ['an answer whose weight is not a number', [{ card_id: 1, passed: true, weight: '1' }]],
+    ['an answer whose weight is not finite', [{ card_id: 1, passed: true, weight: null }]]
   ])('drops answers that are %s, keeping the snapshot', (_name, answers) => {
     const parsed = parseSnapshot(stored({ answers }))
 

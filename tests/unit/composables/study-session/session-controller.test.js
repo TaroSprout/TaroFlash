@@ -268,7 +268,7 @@ describe('session-controller', () => {
     mockPrefsAreDefault.value = true
     capturedConnect.current = null
     capturedPortsDeps.current = null
-    sessionStorage.clear()
+    localStorage.clear()
   })
 
   afterEach(() => {

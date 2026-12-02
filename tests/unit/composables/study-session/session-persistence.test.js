@@ -9,12 +9,12 @@ import {
 const STORAGE_KEY = 'study-session'
 
 beforeEach(() => {
-  sessionStorage.clear()
+  localStorage.clear()
 })
 
 function makeSnapshot(overrides = {}) {
   return {
-    version: 2,
+    version: 3,
     session_id: 'a1b2c3d4-0000-4000-8000-000000000000',
     deck_ids: [1],
     queue: [10, 11],
@@ -27,10 +27,10 @@ function makeSnapshot(overrides = {}) {
 }
 
 describe('writeStoredSnapshot', () => {
-  test('writes to sessionStorage under the study-session key immediately', () => {
+  test('writes to localStorage under the study-session key immediately', () => {
     writeStoredSnapshot(makeSnapshot())
 
-    expect(JSON.parse(sessionStorage.getItem(STORAGE_KEY))).toEqual(makeSnapshot())
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY))).toEqual(makeSnapshot())
   })
 })
 
@@ -46,7 +46,7 @@ describe('readStoredSnapshot', () => {
   })
 
   test('returns undefined for a value that is not JSON', () => {
-    sessionStorage.setItem(STORAGE_KEY, '{not json')
+    localStorage.setItem(STORAGE_KEY, '{not json')
 
     expect(readStoredSnapshot()).toBeUndefined()
   })
@@ -64,17 +64,17 @@ describe('readResumableDeckIds', () => {
   })
 
   test('clears and returns undefined for a v1 snapshot (no version)', () => {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ deck_ids: [1], card_ids: [10] }))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ deck_ids: [1], card_ids: [10] }))
 
     expect(readResumableDeckIds()).toBeUndefined()
-    expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
-  test('clears a snapshot from another version even when it is otherwise v2-shaped', () => {
-    writeStoredSnapshot(makeSnapshot({ version: 3 }))
+  test('clears a v2 snapshot even when it is otherwise current-shaped', () => {
+    writeStoredSnapshot(makeSnapshot({ version: 2 }))
 
     expect(readResumableDeckIds()).toBeUndefined()
-    expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
   test.each([
@@ -85,17 +85,17 @@ describe('readResumableDeckIds', () => {
     writeStoredSnapshot(makeSnapshot({ deck_ids }))
 
     expect(readResumableDeckIds()).toBeUndefined()
-    expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 })
 
 describe('clearPersistedSession', () => {
-  test('removes the sessionStorage key entirely, not just resets to a JSON "undefined" string', () => {
+  test('removes the localStorage key entirely, not just resets to a JSON "undefined" string', () => {
     writeStoredSnapshot(makeSnapshot())
-    expect(sessionStorage.getItem(STORAGE_KEY)).not.toBeNull()
+    expect(localStorage.getItem(STORAGE_KEY)).not.toBeNull()
 
     clearPersistedSession()
 
-    expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull()
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 })

@@ -1,7 +1,16 @@
-import { createEmptyCard, Rating, type FSRS, type Grade, type RecordLog } from 'ts-fsrs'
+import {
+  createEmptyCard,
+  Rating,
+  State,
+  TypeConvert,
+  type FSRS,
+  type Grade,
+  type RecordLog
+} from 'ts-fsrs'
 import type { CardReviewResult } from '@type/study-session'
+import { passWeight } from '@/utils/study-rewards/score'
 import { activeId, entryOf, isServing } from './session-progress'
-import { earnedAwards, reviewRetrievability } from './session-rewards'
+import { earnedAwards } from './session-rewards'
 import { advance, noChange, reserve, settleEnding } from './session-record'
 import type {
   ReviewEntry,
@@ -12,6 +21,9 @@ import type {
 } from './session-record-types'
 import type { ScheduledGrade } from './session-types'
 
+const DAY_MS = 86_400_000
+const FALLBACK_TARGET = 0.9
+
 export function scheduleGrade(
   card: Card,
   scheduler: FSRS,
@@ -20,7 +32,9 @@ export function scheduleGrade(
 ): ScheduledGrade {
   const prior = priorOf(card, now)
   const { card: review, log } = scheduler.next(prior, now, grade)
-  const retrievability = reviewRetrievability(card, scheduler, now)
+  const retrievability = recallAt(card, scheduler, now)
+  const target = targetOf(scheduler)
+  const weight = passWeight(retrievability, target)
 
   const result: CardReviewResult = {
     card_id: card.id,
@@ -33,7 +47,7 @@ export function scheduleGrade(
     rating: grade
   }
 
-  return { result, review, prior, log, retrievability }
+  return { result, review, prior, log, retrievability, weight }
 }
 
 export function previewGrades(card: Card, scheduler: FSRS, now: Date): RecordLog {
@@ -56,7 +70,8 @@ export function grade(record: SessionRecord, scheduled: ScheduledGrade): Transit
     retrievability: scheduled.retrievability
   }
   const others = record.entries.filter((existing) => existing.card_id !== card_id)
-  const answers = [...record.answers, { card_id, passed: scheduled.result.passed }]
+  const answer = { card_id, passed: scheduled.result.passed, weight: scheduled.weight }
+  const answers = [...record.answers, answer]
   const graded: SessionRecord = { ...record, entries: [...others, entry], answers }
 
   const { awarded, facts: awards } = earnedAwards(record, graded)
@@ -89,6 +104,25 @@ export function saveFailed(record: SessionRecord, card_id: number, roll: number)
 
 function priorOf(card: Card, now: Date): Review {
   return card.review ?? (createEmptyCard(now) as Review)
+}
+
+function recallAt(card: Card, scheduler: FSRS, now: Date): number | undefined {
+  const review = card.review
+
+  if (!review || TypeConvert.state(review.state) === State.New) return undefined
+  if (!review.last_review || !(review.stability > 0)) return undefined
+
+  const last_review = new Date(review.last_review).getTime()
+  const elapsed_days = Math.max(0, (now.getTime() - last_review) / DAY_MS)
+  const recall = scheduler.forgetting_curve(elapsed_days, review.stability)
+
+  return Number.isFinite(recall) ? recall : undefined
+}
+
+function targetOf(scheduler: FSRS): number {
+  const target = scheduler.parameters.request_retention
+
+  return Number.isFinite(target) ? target : FALLBACK_TARGET
 }
 
 function canGrade(record: SessionRecord, card_id: number): boolean {

@@ -1,4 +1,4 @@
-import { describe, test, expect, vi } from 'vite-plus/test'
+import { describe, test, expect } from 'vite-plus/test'
 import { FSRS, Rating, State, createEmptyCard, generatorParameters } from 'ts-fsrs'
 import {
   grade,
@@ -25,7 +25,11 @@ function entry(card_id, save = 'saved', passed = true) {
 }
 
 function record(phase, queue, entries = []) {
-  const answers = entries.map(({ card_id, result }) => ({ card_id, passed: result.passed }))
+  const answers = entries.map(({ card_id, result }) => ({
+    card_id,
+    passed: result.passed,
+    weight: 1
+  }))
 
   return { ...SESSION, queue, phase, entries, answers }
 }
@@ -35,7 +39,8 @@ function scheduled(card_id, { passed = true, deck_id = 1 } = {}) {
     result: { card_id, deck_id, passed },
     review: { difficulty: 1 },
     prior: { difficulty: 0 },
-    log: { rating: passed ? Rating.Good : Rating.Again }
+    log: { rating: passed ? Rating.Good : Rating.Again },
+    weight: 1
   }
 }
 
@@ -123,19 +128,121 @@ describe('scheduleGrade', () => {
     expect(loose.result.after_interval).toBeGreaterThan(tight.result.after_interval)
   })
 
-  test("reads a review card's retrievability from the scheduler it is given, at the grade time", () => {
-    const get_retrievability = vi.fn(() => 0.42)
-    const scheduler = { next: SCHEDULER.next.bind(SCHEDULER), get_retrievability }
-    const review = { ...createEmptyCard(NOW), state: State.Review }
-
-    const graded = scheduleGrade({ id: 3, deck_id: 5, review }, scheduler, Rating.Good, NOW)
-
-    expect(graded.retrievability).toBe(0.42)
-    expect(get_retrievability).toHaveBeenCalledWith(review, NOW, false)
-  })
-
   test('a card with no review has no retrievability', () => {
     expect(scheduleGrade({ id: 3 }, SCHEDULER, Rating.Good, NOW).retrievability).toBeUndefined()
+  })
+})
+
+describe('recall and weight', () => {
+  const DAY = 86_400_000
+  const STABILITY = 10
+
+  function reviewed(state, { days, stability = STABILITY, last_review } = {}) {
+    const at = last_review === undefined ? new Date(NOW.getTime() - days * DAY) : last_review
+    const review = {
+      ...createEmptyCard(NOW),
+      state,
+      stability,
+      difficulty: 5,
+      reps: 3,
+      last_review: at
+    }
+
+    return { id: 7, deck_id: 1, review }
+  }
+
+  function weighed(card, scheduler = SCHEDULER) {
+    return scheduleGrade(card, scheduler, Rating.Good, NOW)
+  }
+
+  const UNSCHEDULED = {
+    next: () => ({ card: {}, log: {} }),
+    forgetting_curve: SCHEDULER.forgetting_curve,
+    parameters: SCHEDULER.parameters
+  }
+
+  const curve = (days, stability = STABILITY) => SCHEDULER.forgetting_curve(days, stability)
+  const weightAt = (recall, target = 0.9) => Math.min(1, (1 - recall) / (1 - target))
+
+  test.each([
+    ['an early review', State.Review, 2],
+    ['an on-time review', State.Review, STABILITY],
+    ['an overdue review', State.Review, 40],
+    ['a learning card with stability', State.Learning, 0.25],
+    ['a relearning card with stability', State.Relearning, 1.5]
+  ])('%s weighs its forget chance at the exact elapsed days', (_, state, days) => {
+    const graded = weighed(reviewed(state, { days }))
+
+    expect(graded.retrievability).toBeCloseTo(curve(days))
+    expect(graded.weight).toBeCloseTo(weightAt(curve(days)))
+  })
+
+  test('an early review weighs less than one', () => {
+    expect(weighed(reviewed(State.Review, { days: 2 })).weight).toBeLessThan(1)
+  })
+
+  test('an overdue review is capped at full weight', () => {
+    expect(weighed(reviewed(State.Review, { days: 40 })).weight).toBe(1)
+  })
+
+  test('elapsed time is not floored to whole days', () => {
+    const graded = weighed(reviewed(State.Learning, { days: 0.5 }))
+
+    expect(graded.retrievability).toBeLessThan(1)
+    expect(graded.retrievability).toBeCloseTo(curve(0.5))
+  })
+
+  test('reads a last review stored as text', () => {
+    const at = new Date(NOW.getTime() - 3 * DAY).toISOString()
+
+    expect(weighed(reviewed(State.Review, { last_review: at })).retrievability).toBeCloseTo(
+      curve(3)
+    )
+  })
+
+  test('reads the state whether it is stored as a number or a name', () => {
+    expect(weighed(reviewed('Review', { days: 3 })).retrievability).toBeCloseTo(curve(3))
+  })
+
+  test.each([
+    ['a card with no review', { id: 7, deck_id: 1 }],
+    ['a new card', { id: 7, deck_id: 1, review: createEmptyCard(NOW) }],
+    ['a learning card without stability', reviewed(State.Learning, { days: 1, stability: 0 })],
+    ['a learning card with no last review', reviewed(State.Learning, { last_review: null })],
+    ['a review card with no last review', reviewed(State.Review, { last_review: null })],
+    ['a card whose last review is unreadable', reviewed(State.Review, { last_review: 'never' })]
+  ])('%s has no recall and full weight', (_, card) => {
+    const graded = weighed(card, UNSCHEDULED)
+
+    expect(graded.retrievability).toBeUndefined()
+    expect(graded.weight).toBe(1)
+  })
+
+  test("weighs against the deck scheduler's target retention", () => {
+    const strict = new FSRS(generatorParameters({ request_retention: 0.97 }))
+    const card = reviewed(State.Review, { days: 2 })
+    const recall = strict.forgetting_curve(2, STABILITY)
+
+    expect(weighed(card, strict).weight).toBeCloseTo(weightAt(recall, 0.97))
+    expect(weighed(card, strict).weight).toBeGreaterThan(weighed(card).weight)
+  })
+
+  test('falls back to a 0.9 target when the scheduler has none', () => {
+    const scheduler = {
+      ...UNSCHEDULED,
+      parameters: { ...SCHEDULER.parameters, request_retention: undefined }
+    }
+    const card = reviewed(State.Review, { days: 2 })
+
+    expect(weighed(card, scheduler).weight).toBeCloseTo(weightAt(curve(2)))
+  })
+
+  test('a grade appends its weight to the answers', () => {
+    const graded = { ...scheduled(1), weight: 0.4 }
+
+    const next = grade(record('studying', [1, 2]), graded)
+
+    expect(next.record.answers).toEqual([{ card_id: 1, passed: true, weight: 0.4 }])
   })
 })
 

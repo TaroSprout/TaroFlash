@@ -17,6 +17,7 @@ export type ScheduledGrade = {
   prior: Review
   log: ReviewLog
   retrievability?: number
+  weight: number
 }
 
 export type QueueSeed = { session_id: string; cards: Card[]; sides: RolledSides }

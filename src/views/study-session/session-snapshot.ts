@@ -125,9 +125,9 @@ function parsedAwards(awarded: unknown): StudyAwards | undefined {
 }
 
 function parsedAnswers(answers: unknown): Answer[] | undefined {
-  if (!Array.isArray(answers) || !answers.every(isAnswer)) return undefined
+  if (!Array.isArray(answers) || !answers.every(isWeightedAnswer)) return undefined
 
-  return answers.map(({ card_id, passed }) => ({ card_id, passed }))
+  return answers.map(({ card_id, passed, weight }) => ({ card_id, passed, weight }))
 }
 
 function isEntry(value: unknown): value is ReviewEntry {
@@ -144,8 +144,14 @@ function isEntry(value: unknown): value is ReviewEntry {
   )
 }
 
-function isAnswer(value: unknown): value is Answer {
+function isAnswer(value: unknown): value is Pick<Answer, 'card_id' | 'passed'> {
   return isObject(value) && Number.isInteger(value.card_id) && typeof value.passed === 'boolean'
+}
+
+function isWeightedAnswer(value: unknown): value is Answer {
+  const weight = isObject(value) ? value.weight : undefined
+
+  return isAnswer(value) && typeof weight === 'number' && Number.isFinite(weight)
 }
 
 function isSaveStatus(value: unknown): value is SaveStatus {

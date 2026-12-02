@@ -1,9 +1,9 @@
 const STORAGE_KEY = 'study-session'
 
-export const SNAPSHOT_VERSION = 2
+export const SNAPSHOT_VERSION = 3
 
 export function readStoredSnapshot(): unknown {
-  const stored = sessionStorage.getItem(STORAGE_KEY)
+  const stored = localStorage.getItem(STORAGE_KEY)
 
   if (stored === null) return undefined
 
@@ -17,11 +17,11 @@ export function readStoredSnapshot(): unknown {
 export function writeStoredSnapshot(value: unknown) {
   const serialized = JSON.stringify(value)
 
-  sessionStorage.setItem(STORAGE_KEY, serialized)
+  localStorage.setItem(STORAGE_KEY, serialized)
 }
 
 export function clearPersistedSession() {
-  sessionStorage.removeItem(STORAGE_KEY)
+  localStorage.removeItem(STORAGE_KEY)
 }
 
 export function readResumableDeckIds(): number[] | undefined {

@@ -151,13 +151,13 @@ describe('restore', () => {
     expect(restore({ ...input, answers }).record.answers).toEqual(answers)
   })
 
-  test('without answers, replays one per entry from its latest grade', () => {
+  test('without answers, replays one full-weight answer per entry from its latest grade', () => {
     const entries = [entry(1, 'saved', { passed: false }), entry(2)]
     const input = { ...SESSION, queue: [1, 2, 3], entries, completed: false, rolls: [] }
 
     expect(restore(input).record.answers).toEqual([
-      { card_id: 1, passed: false },
-      { card_id: 2, passed: true }
+      { card_id: 1, passed: false, weight: 1 },
+      { card_id: 2, passed: true, weight: 1 }
     ])
   })
 

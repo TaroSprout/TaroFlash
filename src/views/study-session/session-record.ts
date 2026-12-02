@@ -179,7 +179,7 @@ function slotAfter(queue: readonly number[], active: number | null, roll = 1): n
 }
 
 function answerOf({ card_id, result }: ReviewEntry): Answer {
-  return { card_id, passed: result.passed }
+  return { card_id, passed: result.passed, weight: 1 }
 }
 
 function failIfPending(entry: ReviewEntry): ReviewEntry {
