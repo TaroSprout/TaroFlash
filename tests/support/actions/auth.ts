@@ -9,7 +9,7 @@ export async function loginAs(page: Page, user: SeededUser) {
   const dialog = new LoginDialog(page)
 
   await welcome.goto()
-  await welcome.login.trigger.click()
+  await welcome.hero.login_button.click()
   await dialog.email.fill(user.email)
   await dialog.password.fill(user.password)
   await dialog.submit.click()
