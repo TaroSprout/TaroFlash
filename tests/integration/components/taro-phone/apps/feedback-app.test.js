@@ -1,6 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import FeedbackApp from '@/components/taro-phone/apps/feedback-app.vue'
+import { FeedbackApp } from '@tests/support/components/taro-phone/apps/feedback-app/feedback-app.js'
 
 vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
@@ -23,8 +22,8 @@ vi.mock('@/overlay/modals', async (importOriginal) => ({
 
 describe('FeedbackApp — openApp wiring', () => {
   test('pressing the app launches the feedback modal through phone.openApp', async () => {
-    const wrapper = mount(FeedbackApp)
-    await wrapper.find('[data-testid="phone-app"]').trigger('click')
+    const app = FeedbackApp.mount()
+    await app.button.trigger('click')
 
     expect(mockFeedbackModalOpen).toHaveBeenCalledExactlyOnceWith('feedback')
     expect(mockOpenApp).toHaveBeenCalledExactlyOnceWith()

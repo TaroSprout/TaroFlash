@@ -1,10 +1,9 @@
 import '@/styles/main.css' // required so filter/transition assertions below read real values instead of passing vacuously
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
-import TaroPhoneIndex from '@/components/taro-phone/index.vue'
+import { TaroPhone } from '@tests/support/components/taro-phone/taro-phone/taro-phone.js'
 import { mountElement } from '@tests/fixtures/dom'
 
 vi.mock('@/platform/media-query', () => ({
@@ -31,12 +30,12 @@ vi.mock('@/stores/shortcuts', () => ({
 const mounted = []
 
 function mountPhone() {
-  const wrapper = mount(TaroPhoneIndex, {
+  const phone = TaroPhone.mount({
     attachTo: document.body,
     global: { plugins: [createTestingPinia({ createSpy: vi.fn })] }
   })
-  mounted.push(wrapper)
-  return wrapper
+  mounted.push(phone)
+  return phone
 }
 
 describe('taro-phone [data-phone-blur] tier gating (data-motion)', () => {

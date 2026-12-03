@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { motionStoreStub } from '@tests/fixtures/motion'
-import LogoutApp from '@/components/taro-phone/apps/logout-app.vue'
+import { LogoutApp } from '@tests/support/components/taro-phone/apps/logout-app/logout-app.js'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
@@ -37,7 +37,7 @@ vi.mock('@/stores/taro-phone', () => ({
 }))
 
 function makeWrapper() {
-  return mount(LogoutApp)
+  return LogoutApp.mount()
 }
 
 beforeEach(() => {
@@ -51,15 +51,15 @@ beforeEach(() => {
 
 describe('LogoutApp — confirm flow', () => {
   test('clicking shows a confirm alert', async () => {
-    const wrapper = makeWrapper()
-    await wrapper.find('[data-testid="phone-app"]').trigger('click')
+    const app = makeWrapper()
+    await app.button.trigger('click')
     expect(mockAlertWarn).toHaveBeenCalledOnce()
   })
 
   test('closes the phone before showing the confirm alert', async () => {
-    const wrapper = makeWrapper()
+    const app = makeWrapper()
 
-    await wrapper.find('[data-testid="phone-app"]').trigger('click')
+    await app.button.trigger('click')
 
     expect(mockPhoneClose).toHaveBeenCalledOnce()
     expect(mockPhoneClose.mock.invocationCallOrder[0]).toBeLessThan(
@@ -68,8 +68,8 @@ describe('LogoutApp — confirm flow', () => {
   })
 
   test('confirming the alert calls session.logout()', async () => {
-    const wrapper = makeWrapper()
-    await wrapper.find('[data-testid="phone-app"]').trigger('click')
+    const app = makeWrapper()
+    await app.button.trigger('click')
 
     alertResponse.resolve(true)
     await flushPromises()
@@ -78,8 +78,8 @@ describe('LogoutApp — confirm flow', () => {
   })
 
   test('cancelling the alert does not call session.logout()', async () => {
-    const wrapper = makeWrapper()
-    await wrapper.find('[data-testid="phone-app"]').trigger('click')
+    const app = makeWrapper()
+    await app.button.trigger('click')
 
     alertResponse.resolve(false)
     await flushPromises()

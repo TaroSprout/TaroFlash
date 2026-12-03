@@ -1,6 +1,5 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import AdminApp from '@/components/taro-phone/apps/admin-app.vue'
+import { AdminApp } from '@tests/support/components/taro-phone/apps/admin-app/admin-app.js'
 
 vi.mock('@/platform/media-query', () => ({
   useMediaQuery: () => ({ value: false }),
@@ -23,8 +22,8 @@ vi.mock('@/overlay/modals', async (importOriginal) => ({
 
 describe('AdminApp — openApp wiring', () => {
   test('pressing the app launches the admin modal through phone.openApp', async () => {
-    const wrapper = mount(AdminApp)
-    await wrapper.find('[data-testid="phone-app"]').trigger('click')
+    const app = AdminApp.mount()
+    await app.button.trigger('click')
 
     expect(mockAdminModalOpen).toHaveBeenCalledExactlyOnceWith('admin')
     expect(mockOpenApp).toHaveBeenCalledExactlyOnceWith()

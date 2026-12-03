@@ -1,7 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent } from 'vue'
-import TaroPhoneBase from '@/components/taro-phone/taro-phone-base.vue'
+import { TaroPhoneBase } from '@tests/support/components/taro-phone/taro-phone-base/taro-phone-base.js'
 import { slotStub } from '@tests/helpers/slot-stub'
 
 vi.mock('@/platform/media-query', () => ({
@@ -15,25 +14,23 @@ const AppLauncherStub = defineComponent({
 })
 
 function makeWrapper() {
-  return mount(TaroPhoneBase, {
-    global: { stubs: { AppLauncher: AppLauncherStub } }
-  })
+  return TaroPhoneBase.mount({ stubs: { AppLauncher: AppLauncherStub } })
 }
 
 describe('TaroPhoneBase', () => {
   test('renders the app launcher', () => {
-    const wrapper = makeWrapper()
-    expect(wrapper.findComponent(AppLauncherStub).exists()).toBe(true)
+    const phone = makeWrapper()
+    expect(phone.launcher.exists()).toBe(true)
   })
 
   test('emits close when the close button is pressed', async () => {
-    const wrapper = makeWrapper()
-    await wrapper.find('[data-testid="phone"] button').trigger('click')
-    expect(wrapper.emitted('close')).toHaveLength(1)
+    const phone = makeWrapper()
+    await phone.close.trigger('click')
+    expect(phone.emitted('close')).toHaveLength(1)
   })
 
   test('stamps the constant data-station="window"', () => {
-    const wrapper = makeWrapper()
-    expect(wrapper.find('[data-testid="phone"]').attributes('data-station')).toBe('window')
+    const phone = makeWrapper()
+    expect(phone.attr('data-station')).toBe('window')
   })
 })

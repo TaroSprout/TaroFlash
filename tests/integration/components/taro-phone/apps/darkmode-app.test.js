@@ -1,7 +1,6 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
-import DarkmodeApp from '@/components/taro-phone/apps/darkmode-app.vue'
+import { DarkmodeApp } from '@tests/support/components/taro-phone/apps/darkmode-app/darkmode-app.js'
 import { useThemeStore } from '@/stores/theme'
 
 vi.mock('@/platform/media-query', () => ({
@@ -12,18 +11,18 @@ const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
 
 function makeWrapper() {
-  return mount(DarkmodeApp, {
+  return DarkmodeApp.mount({
     global: { plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })] }
   })
 }
 
 describe('DarkmodeApp — theme cycling', () => {
   test('clicking calls theme_store.cycle() directly with no useTaroPhoneStore interaction', async () => {
-    const wrapper = makeWrapper()
+    const app = makeWrapper()
     const theme_store = useThemeStore()
     expect(theme_store.mode).toBe('system')
 
-    await wrapper.find('[data-testid="phone-app"]').trigger('click')
+    await app.button.trigger('click')
 
     // useMatchMedia is mocked to always report `false`, so is_system_dark is
     // false and the cycle order is system -> dark -> light -> system.
@@ -31,18 +30,18 @@ describe('DarkmodeApp — theme cycling', () => {
   })
 
   test('a second click continues cycling the theme', async () => {
-    const wrapper = makeWrapper()
+    const app = makeWrapper()
     const theme_store = useThemeStore()
 
-    await wrapper.find('[data-testid="phone-app"]').trigger('click')
-    await wrapper.find('[data-testid="phone-app"]').trigger('click')
+    await app.button.trigger('click')
+    await app.button.trigger('click')
 
     expect(theme_store.mode).toBe('light')
   })
 
   test('plays the ui.select sfx on click', async () => {
-    const wrapper = makeWrapper()
-    await wrapper.find('[data-testid="phone-app"]').trigger('click')
+    const app = makeWrapper()
+    await app.button.trigger('click')
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.select')
   })
 })

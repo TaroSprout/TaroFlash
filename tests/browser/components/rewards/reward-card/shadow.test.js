@@ -1,25 +1,23 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import { computedStyleOf } from '@tests/helpers/computed-style'
-import RewardCard from '@/components/rewards/reward-card/index.vue'
+import { RewardCard } from '@tests/support/components/rewards/reward-card/reward-card.js'
 
-let wrapper
+let card
 
 function shadowOf(style = {}) {
-  wrapper = mount(RewardCard, {
+  card = RewardCard.mount({
     props: { finish: 'plain', label: 'Card label', front: false },
     attrs: { 'data-palette': 'teal', style: { '--card-shadow-depth': '4px', ...style } },
     attachTo: document.body
   })
 
-  return computedStyleOf(wrapper, 'reward-card__face').boxShadow
+  return getComputedStyle(card.face.element).boxShadow
 }
 
 afterEach(() => {
-  wrapper?.unmount()
-  wrapper = undefined
+  card?.unmount()
+  card = undefined
 })
 
 describe('reward-card shadow', () => {

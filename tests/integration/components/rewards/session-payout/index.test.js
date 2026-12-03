@@ -1,7 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
-import { mountFactory } from '@tests/helpers/mount'
-import { testidEl } from '@tests/helpers/testid-el'
 import { spyAnimation } from '@tests/helpers/motion-animation'
 import { emitSfx } from '@/sfx/bus'
 import {
@@ -13,7 +11,7 @@ import {
   riseStack
 } from '@/utils/animations/payout-awards'
 import { fillScore, morphScore, placeScore } from '@/utils/animations/payout-score'
-import SessionPayout from '@/components/rewards/session-payout/index.vue'
+import { SessionPayout } from '@tests/support/components/rewards/session-payout/session-payout.js'
 import { dialogCardViewportKey } from '@/components/layout-kit/dialog-card/dialog-card-viewport'
 
 vi.mock('@/utils/animations/payout-awards', async (importOriginal) => ({
@@ -47,15 +45,18 @@ function makeResult(overrides = {}) {
   }
 }
 
-const mountPayout = mountFactory(
-  SessionPayout,
-  {
-    results: [makeResult()],
-    tally: { correct: 1, total: 1, new_count: 0 },
-    earnings: null
-  },
-  { global: { provide: { [dialogCardViewportKey]: { value: 'desktop' } } } }
-)
+const PAYOUT_PROPS = {
+  results: [makeResult()],
+  tally: { correct: 1, total: 1, new_count: 0 },
+  earnings: null
+}
+
+function mountPayout(props = {}) {
+  return SessionPayout.mount({
+    props: { ...PAYOUT_PROPS, ...props },
+    global: { provide: { [dialogCardViewportKey]: { value: 'desktop' } } }
+  })
+}
 
 const EARNINGS = {
   awards: { 'study.session_score': 5 },
@@ -92,13 +93,13 @@ function controlledHandle() {
 }
 
 function awardKeys(wrapper) {
-  return wrapper
-    .findAll('[data-testid^="session-payout__award-study."]')
+  return wrapper.stack
+    .awards_keyed('study.')
     .map((award) => award.attributes('data-testid').replace('session-payout__award-', ''))
 }
 
 function isFront(wrapper) {
-  return testidEl(wrapper, 'session-payout__award-card').attributes('data-front')
+  return wrapper.stack.award_card.attributes('data-front')
 }
 
 enableAutoUnmount(afterEach)
@@ -139,17 +140,16 @@ describe('SessionPayout (index.vue)', () => {
       tally: { correct: 1, total: 2, new_count: 0 }
     })
 
-    expect(wrapper.find('[data-testid="session-payout__score"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="session-payout__stats-button"]').text()).toContain('1/2')
+    expect(wrapper.score.score.exists()).toBe(true)
+    expect(wrapper.score.stats_button.text()).toContain('1/2')
   })
 
   test('renders the content region between the score and the footer', () => {
     const wrapper = mountPayout({ earnings: EARNINGS })
 
-    const content = wrapper.find('[data-testid="session-payout__content"]')
-    expect(content.find('[data-testid="session-payout__awards"]').exists()).toBe(true)
-    expect(content.find('[data-testid="session-payout__footer"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="session-payout__footer"]').exists()).toBe(true)
+    expect(wrapper.content_awards.exists()).toBe(true)
+    expect(wrapper.content_footer.exists()).toBe(false)
+    expect(wrapper.footer.footer.exists()).toBe(true)
   })
 
   test('the rating bar reflects each result rating', () => {
@@ -161,40 +161,36 @@ describe('SessionPayout (index.vue)', () => {
       ]
     })
 
-    expect(testidEl(wrapper, 'session-payout__bar-again').element.style.flexGrow).toBe('1')
-    expect(testidEl(wrapper, 'session-payout__bar-easy').element.style.flexGrow).toBe('2')
-    expect(testidEl(wrapper, 'session-payout__bar-good').element.style.flexGrow).toBe('0')
+    expect(wrapper.score.bar_segment('again').element.style.flexGrow).toBe('1')
+    expect(wrapper.score.bar_segment('easy').element.style.flexGrow).toBe('2')
+    expect(wrapper.score.bar_segment('good').element.style.flexGrow).toBe('0')
   })
 
   test('shows the session score card and the cash-out button when earnings are live', () => {
     const wrapper = mountPayout({ earnings: EARNINGS })
 
     expect(awardKeys(wrapper)).toEqual(['study.session_score'])
-    expect(wrapper.find('[data-testid="session-payout__award-base"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="session-payout__cash-out"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="session-payout__close"]').exists()).toBe(false)
+    expect(wrapper.stack.award('base').exists()).toBe(false)
+    expect(wrapper.footer.cash_out.exists()).toBe(true)
+    expect(wrapper.footer.close.exists()).toBe(false)
   })
 
   test('the cash-out total and balance line add up the banked session score', () => {
     const wrapper = mountPayout({ earnings: EARNINGS })
 
-    const total = wrapper
-      .find('[data-testid="session-payout__cash-out"]')
-      .find('[data-testid="ui-kit-paperclips__amount"]')
+    const total = wrapper.footer.cash_out_amount
     expect(total.text()).toBe('5')
 
-    const before = wrapper
-      .find('[data-testid="session-payout__balance"]')
-      .find('[data-testid="ui-kit-paperclips__amount"]')
+    const before = wrapper.footer.balance_paperclips.amount
     expect(before.text()).toBe('45')
-    expect(wrapper.find('[data-testid="session-payout__balance-after"]').text()).toBe('50')
+    expect(wrapper.footer.balance_after.text()).toBe('50')
   })
 
   test('hides the balance line while the earnings are unsettled', () => {
     const wrapper = mountPayout({ earnings: { ...EARNINGS, settled: false } })
 
-    expect(wrapper.find('[data-testid="session-payout__balance"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="session-payout__cash-out"]').exists()).toBe(true)
+    expect(wrapper.footer.balance.exists()).toBe(false)
+    expect(wrapper.footer.cash_out.exists()).toBe(true)
   })
 
   test('the session score card shows its label and count', () => {
@@ -203,31 +199,29 @@ describe('SessionPayout (index.vue)', () => {
     })
 
     expect(awardKeys(wrapper)).toEqual(['study.session_score'])
-    expect(testidEl(wrapper, 'session-payout__award-card').attributes('aria-label')).toBe(
-      'Paperclips Paid Out'
-    )
-    expect(testidEl(wrapper, 'payout-card-paperclips__amount').text()).toBe('3')
+    expect(wrapper.stack.award_card.attributes('aria-label')).toBe('Paperclips Paid Out')
+    expect(wrapper.stack.award_amount.text()).toBe('3')
   })
 
   test('shows no awards and a close button when earnings is null', () => {
     const wrapper = mountPayout({ earnings: null })
 
-    expect(wrapper.find('[data-testid="session-payout__awards"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="session-payout__cash-out"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="session-payout__close"]').exists()).toBe(true)
+    expect(wrapper.stack.awards.exists()).toBe(false)
+    expect(wrapper.footer.cash_out.exists()).toBe(false)
+    expect(wrapper.footer.close.exists()).toBe(true)
   })
 
   test('shows a close button and no cards when every count is zero', () => {
     const wrapper = mountPayout({ earnings: NO_EARNINGS })
 
     expect(awardKeys(wrapper)).toEqual([])
-    expect(wrapper.find('[data-testid="session-payout__close"]').exists()).toBe(true)
+    expect(wrapper.footer.close.exists()).toBe(true)
   })
 
   test('pressing the stats button emits open-stats', async () => {
     const wrapper = mountPayout()
 
-    await wrapper.find('[data-testid="session-payout__stats-button"]').trigger('click')
+    await wrapper.score.stats_button.trigger('click')
 
     expect(wrapper.emitted('open-stats')).toHaveLength(1)
   })
@@ -235,7 +229,7 @@ describe('SessionPayout (index.vue)', () => {
   test('pressing close emits close', async () => {
     const wrapper = mountPayout()
 
-    await wrapper.find('[data-testid="session-payout__close"]').trigger('click')
+    await wrapper.footer.close.trigger('click')
 
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
@@ -243,7 +237,7 @@ describe('SessionPayout (index.vue)', () => {
   test('cash out emits close once the cash motion has finished', async () => {
     const wrapper = mountPayout({ earnings: EARNINGS })
 
-    await wrapper.find('[data-testid="session-payout__cash-out"]').trigger('click')
+    await wrapper.footer.cash_out.trigger('click')
     await flushPromises()
 
     expect(wrapper.emitted('close')).toHaveLength(1)
@@ -331,15 +325,15 @@ describe('SessionPayout (index.vue)', () => {
       handles[0].resolveDone()
       await flushPromises()
 
-      expect(riseStack).toHaveBeenCalledWith(testidEl(wrapper, 'session-payout__awards').element)
-      expect(revealMotion).toHaveBeenCalledWith(testidEl(wrapper, 'session-payout__footer').element)
+      expect(riseStack).toHaveBeenCalledWith(wrapper.stack.awards.element)
+      expect(revealMotion).toHaveBeenCalledWith(wrapper.footer.footer.element)
     })
 
     test('lowers the stack and hides the footer on mount while the deal is pending', () => {
       const wrapper = mountPayout({ earnings: ONE_KIND })
 
-      expect(lowerStack).toHaveBeenCalledWith(testidEl(wrapper, 'session-payout__awards').element)
-      expect(hideFooter).toHaveBeenCalledWith(testidEl(wrapper, 'session-payout__footer').element)
+      expect(lowerStack).toHaveBeenCalledWith(wrapper.stack.awards.element)
+      expect(hideFooter).toHaveBeenCalledWith(wrapper.footer.footer.element)
     })
 
     test('unmounting cancels the running deal motion', async () => {
@@ -376,8 +370,8 @@ describe('SessionPayout (index.vue)', () => {
       const wrapper = mountPayout({ earnings: ONE_KIND })
 
       expect(placeScore).toHaveBeenCalledWith(
-        testidEl(wrapper, 'session-payout__score-dock').element,
-        expect.objectContaining({ track: testidEl(wrapper, 'session-payout__bar').element }),
+        wrapper.score.score_dock.element,
+        expect.objectContaining({ track: wrapper.score.bar.element }),
         expect.any(Object)
       )
       expect(fillScore).toHaveBeenCalledTimes(1)
@@ -409,17 +403,17 @@ describe('SessionPayout (index.vue)', () => {
       handles[0].resolveDone()
       await flushPromises()
 
-      expect(revealMotion).toHaveBeenCalledWith(testidEl(wrapper, 'session-payout__footer').element)
+      expect(revealMotion).toHaveBeenCalledWith(wrapper.footer.footer.element)
       expect(riseStack).not.toHaveBeenCalled()
-      expect(testidEl(wrapper, 'session-payout__close').text()).toBe('Close')
+      expect(wrapper.footer.close.text()).toBe('Close')
     })
 
     test('with zero awards the hero and legend stay once the payout settles', async () => {
       const wrapper = mountPayout({ earnings: null })
       await flushPromises()
 
-      expect(wrapper.find('[data-testid="session-payout__score-heading"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="session-payout__legend"]').exists()).toBe(true)
+      expect(wrapper.score.score_heading.exists()).toBe(true)
+      expect(wrapper.score.legend.exists()).toBe(true)
     })
 
     test('unmounting mid-fill cancels the score motion', async () => {
@@ -439,7 +433,7 @@ describe('SessionPayout (index.vue)', () => {
       const wrapper = mountPayout({ earnings: ONE_KIND })
       await flushPromises()
 
-      await testidEl(wrapper, 'session-payout__cash-out').trigger('click')
+      await wrapper.footer.cash_out.trigger('click')
       handles.forEach((handle) => handle.resolveDone())
       await flushPromises()
 
@@ -456,7 +450,7 @@ describe('SessionPayout (index.vue)', () => {
       await flushPromises()
       expect(isFront(wrapper)).toBe('true')
 
-      await testidEl(wrapper, 'session-payout__cash-out').trigger('click')
+      await wrapper.footer.cash_out.trigger('click')
 
       expect(cashAward).toHaveBeenCalledTimes(1)
       expect(isFront(wrapper)).toBe('false')

@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, effectScope, shallowRef } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 import { setKeyboardOpen } from '../../../helpers/keyboard-open-mock'
@@ -67,14 +67,14 @@ const { slideDownBlurIn, slideUpBlurOut, slideUpBlurIn, slideDownBlurOut } =
 const { useDockKeyNames } = await import('@/composables/dock/popovers')
 const { useOverlayStore } = await import('@/overlay')
 const { useTaroPhoneStore } = await import('@/stores/taro-phone')
-const { default: TaroPhoneIndex } = await import('@/components/taro-phone/index.vue')
+const { TaroPhone } = await import('@tests/support/components/taro-phone/taro-phone/taro-phone.js')
 
 const AppLauncherStub = defineComponent({
   name: 'AppLauncher',
   setup: () => slotStub('app-launcher-stub')
 })
 
-let wrapper
+let phone
 let key_scope
 let key_element
 
@@ -87,7 +87,7 @@ function nameTaroPhone() {
 
 async function mountPhone(mode = 'side-dock') {
   answer.value = { layout_mode: mode }
-  wrapper = mount(TaroPhoneIndex, {
+  phone = TaroPhone.mount({
     attachTo: document.body,
     global: {
       plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
@@ -95,12 +95,8 @@ async function mountPhone(mode = 'side-dock') {
     }
   })
   await flushPromises()
-  return wrapper
+  return phone
 }
-
-const smallPhone = () => document.querySelector('[data-testid="phone__home-button"]')
-const basePhone = () => document.querySelector('[data-testid="phone__body"]')
-const closeButton = () => document.querySelector('[data-testid="phone__close"]')
 
 beforeEach(() => {
   mockPointerCoarse.value = false
@@ -113,8 +109,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  wrapper?.unmount()
-  wrapper = undefined
+  phone?.unmount()
+  phone = undefined
   key_scope.stop()
   key_element.remove()
   removeOverlayLayers()
@@ -124,8 +120,8 @@ describe('TaroPhoneIndex — anchored popover', () => {
   test.each(['bottom-dock', 'side-dock'])('%s renders no small phone or stage', async (mode) => {
     await mountPhone(mode)
 
-    expect(smallPhone()).toBeNull()
-    expect(document.querySelector('[data-testid="phone-stage"]')).toBeNull()
+    expect(phone.small.home_button.exists()).toBe(false)
+    expect(phone.stage.exists()).toBe(false)
   })
 
   test('closing from the phone close button plays phone.close', async () => {
@@ -134,10 +130,10 @@ describe('TaroPhoneIndex — anchored popover', () => {
     await flushPromises()
     mockEmitSfx.mockClear()
 
-    closeButton().click()
+    phone.base.close.element.click()
     await flushPromises()
 
-    expect(basePhone()).toBeNull()
+    expect(phone.base.body.exists()).toBe(false)
     expect(mockEmitSfx).toHaveBeenCalledWith('phone.close')
   })
 
@@ -160,8 +156,8 @@ describe('TaroPhoneIndex — anchored popover', () => {
       store.open()
       await flushPromises()
 
-      expect(document.querySelector('[data-testid="anchored-popover"]')).not.toBeNull()
-      expect(basePhone()).not.toBeNull()
+      expect(phone.popover.exists()).toBe(true)
+      expect(phone.base.body.exists()).toBe(true)
     }
   )
 
@@ -210,7 +206,7 @@ describe('TaroPhoneIndex — anchored popover', () => {
   test('the anchored popover is absent while the phone is closed', async () => {
     await mountPhone('bottom-dock')
 
-    expect(document.querySelector('[data-testid="anchored-popover"]')).toBeNull()
+    expect(phone.popover.exists()).toBe(false)
   })
 })
 
@@ -222,7 +218,7 @@ describe('TaroPhoneIndex — esc', () => {
     escRegistration.current.handler()
     await flushPromises()
 
-    expect(basePhone()).not.toBeNull()
+    expect(phone.base.body.exists()).toBe(true)
   })
 
   test('does not claim esc while the phone is open', async () => {
@@ -277,7 +273,7 @@ describe('TaroPhoneIndex — esc', () => {
     useTaroPhoneStore().open()
     await flushPromises()
 
-    closeButton().click()
+    phone.base.close.element.click()
     await flushPromises()
 
     expect(escRegistration.current.when()).toBe(true)
@@ -292,12 +288,12 @@ describe('TaroPhoneIndex — openApp', () => {
       const store = useTaroPhoneStore()
       store.open()
       await flushPromises()
-      expect(basePhone()).not.toBeNull()
+      expect(phone.base.body.exists()).toBe(true)
 
       store.openApp()
       await flushPromises()
 
-      expect(basePhone()).toBeNull()
+      expect(phone.base.body.exists()).toBe(false)
     }
   )
 })
@@ -307,8 +303,8 @@ describe('TaroPhoneIndex — unmount', () => {
     await mountPhone('side-dock')
     const store = useTaroPhoneStore()
 
-    wrapper.unmount()
-    wrapper = undefined
+    phone.unmount()
+    phone = undefined
     store.open()
 
     expect(store.is_open).toBe(false)
@@ -329,7 +325,7 @@ describe('TaroPhoneIndex — coarse-pointer direction split', () => {
     expect(slideDownBlurIn).not.toHaveBeenCalled()
     clearAnimations()
 
-    closeButton().click()
+    phone.base.close.element.click()
     await flushPromises()
     expect(slideDownBlurOut).toHaveBeenCalled()
     expect(slideUpBlurOut).not.toHaveBeenCalled()

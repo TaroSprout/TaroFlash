@@ -1,8 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { defineComponent, h } from 'vue'
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
-import { mountFactory } from '@tests/helpers/mount'
-import { testidEl } from '@tests/helpers/testid-el'
 import { spyAnimation } from '@tests/helpers/motion-animation'
 import { emitSfx } from '@/sfx/bus'
 import {
@@ -17,6 +15,7 @@ import {
   scoreCrossings
 } from '@/utils/animations/payout-score'
 import PayoutScore from '@/components/rewards/session-payout/payout-score.vue'
+import { PayoutScore as PayoutScoreSection } from '@tests/support/components/rewards/session-payout/payout-score/payout-score.js'
 
 vi.mock('vue-i18n', async (importOriginal) => {
   const { echoT } = await import('@tests/helpers/echo-t')
@@ -63,25 +62,33 @@ function score() {
   return exposed
 }
 
-const mountScore = mountFactory(Host, {
+class HostedScore extends PayoutScoreSection {
+  static component = Host
+}
+
+const SCORE_PROPS = {
   segments: SEGMENTS,
   correct: 5,
   total: 7,
   new_count: 3,
   stage: 'score',
   has_awards: true
-})
+}
+
+function mountScore(props = {}) {
+  return HostedScore.mount({ props: { ...SCORE_PROPS, ...props } })
+}
 
 let fill_handle
 let fill_run
 let pop_handles
 
 function heading(wrapper) {
-  return testidEl(wrapper, 'session-payout__passed').text()
+  return wrapper.passed.text()
 }
 
 function legendCount(wrapper, key) {
-  return testidEl(wrapper, `session-payout__legend-${key}-count`).text()
+  return wrapper.legend_count(key).text()
 }
 
 function crossOf() {
@@ -122,7 +129,7 @@ describe('payout-score', () => {
     const wrapper = mountScore()
 
     SEGMENTS.forEach((segment) => {
-      const bar = testidEl(wrapper, `session-payout__bar-${segment.key}`)
+      const bar = wrapper.bar_segment(segment.key)
       expect(bar.attributes('data-rating')).toBe(segment.key)
       expect(bar.element.style.flexGrow).toBe(String(segment.count))
     })
@@ -131,7 +138,7 @@ describe('payout-score', () => {
   test('the stats button shows the correct, total, and new counts', () => {
     const wrapper = mountScore({ correct: 5, total: 7, new_count: 3 })
 
-    expect(testidEl(wrapper, 'session-payout__stats-label').text()).toBe(
+    expect(wrapper.stats_label.text()).toBe(
       'session-payout.stats-button:{"correct":5,"total":7,"new":3}'
     )
   })
@@ -139,18 +146,14 @@ describe('payout-score', () => {
   test('pressing the stats button emits open-stats', async () => {
     const wrapper = mountScore({ stage: 'rest' })
 
-    await testidEl(wrapper, 'session-payout__stats-button').trigger('click')
+    await wrapper.stats_button.trigger('click')
 
-    expect(wrapper.findComponent(PayoutScore).emitted('open-stats')).toHaveLength(1)
+    expect(wrapper.payout_score.emitted('open-stats')).toHaveLength(1)
   })
 
   test('the stats button is inert only while the score plays', () => {
-    expect(
-      testidEl(mountScore({ stage: 'score' }), 'session-payout__stats-button').attributes('inert')
-    ).toBeDefined()
-    expect(
-      testidEl(mountScore({ stage: 'deal' }), 'session-payout__stats-button').attributes('inert')
-    ).toBeUndefined()
+    expect(mountScore({ stage: 'score' }).stats_button.attributes('inert')).toBeDefined()
+    expect(mountScore({ stage: 'deal' }).stats_button.attributes('inert')).toBeUndefined()
   })
 
   describe('score stage', () => {
@@ -167,7 +170,7 @@ describe('payout-score', () => {
       score().fill()
 
       expect(fillScore).toHaveBeenCalledWith(scoreCrossings([2, 1, 4, 0]), expect.any(Function))
-      expect(fill_run).toHaveBeenCalledWith(testidEl(wrapper, 'session-payout__bar').element)
+      expect(fill_run).toHaveBeenCalledWith(wrapper.bar.element)
     })
 
     test('each crossing ticks its legend count, pops it, and plays a tick', async () => {
@@ -178,9 +181,7 @@ describe('payout-score', () => {
       await flushPromises()
 
       expect(legendCount(wrapper, 'good')).toBe('1')
-      expect(popCount).toHaveBeenCalledWith(
-        testidEl(wrapper, 'session-payout__legend-good-count').element
-      )
+      expect(popCount).toHaveBeenCalledWith(wrapper.legend_count('good').element)
       expect(emitSfx).toHaveBeenCalledWith('gesture.tick')
     })
 
@@ -246,14 +247,11 @@ describe('payout-score', () => {
       score().place(frame)
 
       expect(placeScore).toHaveBeenCalledWith(
-        testidEl(wrapper, 'session-payout__score-dock').element,
-        expect.objectContaining({ track: testidEl(wrapper, 'session-payout__bar').element }),
+        wrapper.score_dock.element,
+        expect.objectContaining({ track: wrapper.bar.element }),
         expect.any(Object)
       )
-      expect(placeHero).toHaveBeenCalledWith(
-        testidEl(wrapper, 'session-payout__score-heading').element,
-        expect.any(Object)
-      )
+      expect(placeHero).toHaveBeenCalledWith(wrapper.score_heading.element, expect.any(Object))
     })
 
     test('the morph runs on the dock and fades in the label and the chevron', async () => {
@@ -262,10 +260,7 @@ describe('payout-score', () => {
       await score().morph()
 
       const [parts] = vi.mocked(morphScore).mock.calls[0]
-      expect(parts.chrome).toEqual([
-        testidEl(wrapper, 'session-payout__stats-label').element,
-        testidEl(wrapper, 'ui-kit-button__icon-right').element
-      ])
+      expect(parts.chrome).toEqual([wrapper.stats_label.element, wrapper.stats_chevron.element])
       expect(vi.mocked(morphScore).mock.results[0].value).toBe(spyAnimation)
     })
 
@@ -290,11 +285,7 @@ describe('payout-score', () => {
       expect(pop_handles[0].kill).toHaveBeenCalledTimes(1)
       expect(legendCount(wrapper, 'good')).toBe('4')
       expect(heading(wrapper)).toBe('session-payout.score-heading:{"correct":5,"total":7}')
-      expect(releaseScore).toHaveBeenCalledWith(
-        testidEl(wrapper, 'session-payout__score-dock').element,
-        expect.any(Object),
-        0
-      )
+      expect(releaseScore).toHaveBeenCalledWith(wrapper.score_dock.element, expect.any(Object), 0)
     })
 
     test('unmounting cancels the running fill', () => {
@@ -313,10 +304,10 @@ describe('payout-score', () => {
       (stage) => {
         const wrapper = mountScore({ stage })
 
-        expect(wrapper.find('[data-testid="session-payout__score-heading"]').exists()).toBe(false)
-        expect(wrapper.find('[data-testid="session-payout__legend"]').exists()).toBe(false)
-        expect(wrapper.find('[data-testid="session-payout__stats-button"]').exists()).toBe(true)
-        expect(wrapper.find('[data-testid="session-payout__bar"]').exists()).toBe(true)
+        expect(wrapper.score_heading.exists()).toBe(false)
+        expect(wrapper.legend.exists()).toBe(false)
+        expect(wrapper.stats_button.exists()).toBe(true)
+        expect(wrapper.bar.exists()).toBe(true)
       }
     )
 
@@ -346,16 +337,15 @@ describe('payout-score', () => {
 
     test('the legend stays at rest inside the stats button, showing the final counts', () => {
       const wrapper = mountScore({ stage: 'rest', has_awards: false })
-      const button = testidEl(wrapper, 'session-payout__stats-button')
 
-      expect(button.find('[data-testid="session-payout__legend"]').exists()).toBe(true)
+      expect(wrapper.stats_legend.exists()).toBe(true)
       expect(legendCount(wrapper, 'good')).toBe('4')
     })
 
     test('the legend keeps the rating breakdown readable to screen readers', () => {
       const wrapper = mountScore({ stage: 'rest', has_awards: false })
 
-      expect(testidEl(wrapper, 'session-payout__legend').attributes('aria-hidden')).toBeUndefined()
+      expect(wrapper.legend.attributes('aria-hidden')).toBeUndefined()
     })
 
     test('placing at rest puts the hero at the score pose and holds the dock beneath it', () => {
@@ -365,10 +355,7 @@ describe('payout-score', () => {
 
       expect(placeHero).toHaveBeenCalledTimes(1)
       expect(placeScore).not.toHaveBeenCalled()
-      expect(restScore).toHaveBeenCalledWith(
-        testidEl(wrapper, 'session-payout__score-dock').element,
-        POSE.y
-      )
+      expect(restScore).toHaveBeenCalledWith(wrapper.score_dock.element, POSE.y)
     })
 
     test('the morph keeps the dock beneath the hero instead of sliding it to the top', async () => {
@@ -387,7 +374,7 @@ describe('payout-score', () => {
       score().cancel()
 
       expect(releaseScore).toHaveBeenCalledWith(
-        testidEl(wrapper, 'session-payout__score-dock').element,
+        wrapper.score_dock.element,
         expect.any(Object),
         POSE.y
       )
@@ -396,7 +383,7 @@ describe('payout-score', () => {
     test('the stats label is kept for screen readers only', () => {
       const wrapper = mountScore({ has_awards: false })
 
-      expect(testidEl(wrapper, 'session-payout__stats-label').classes()).toContain('sr-only')
+      expect(wrapper.stats_label.classes()).toContain('sr-only')
     })
 
     test('the morph fades in only the chevron', async () => {
@@ -405,7 +392,7 @@ describe('payout-score', () => {
       await score().morph()
 
       const [parts] = vi.mocked(morphScore).mock.calls[0]
-      expect(parts.chrome).toEqual([testidEl(wrapper, 'ui-kit-button__icon-right').element])
+      expect(parts.chrome).toEqual([wrapper.stats_chevron.element])
     })
   })
 })
