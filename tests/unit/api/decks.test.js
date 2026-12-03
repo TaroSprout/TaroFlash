@@ -126,7 +126,7 @@ describe('upsertDeck', () => {
       id: 1,
       title: 'T',
       review_pacing_preset_id: 7,
-      pacing_overrides: { max_reviews_per_day: 30, leech_threshold: 12, max_interval: null }
+      pacing_overrides: { desired_retention: 85, leech_threshold: 12, max_interval: null }
     })
 
     expect(capturedRpcs[0].fn).toBe('save_deck')
@@ -134,7 +134,7 @@ describe('upsertDeck', () => {
       p_deck_id: 1,
       p_title: 'T',
       p_review_pacing_preset_id: 7,
-      p_pacing_overrides: { max_reviews_per_day: 30, leech_threshold: 12, max_interval: null }
+      p_pacing_overrides: { desired_retention: 85, leech_threshold: 12, max_interval: null }
     })
     expect(result).toEqual(saved)
   })

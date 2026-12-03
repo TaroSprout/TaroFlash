@@ -42,8 +42,6 @@ const RESOLVED_PACING = {
   desired_retention: 0.9,
   learning_steps: ['1m'],
   relearning_steps: ['10m'],
-  max_reviews_per_day: 40,
-  max_new_per_day: 20,
   leech_threshold: 8,
   max_interval: 365
 }
@@ -178,7 +176,7 @@ describe('usePresetActions — onFork', () => {
     expect(mockNotice.error).not.toHaveBeenCalled()
   })
 
-  test('carries all seven pacing fields in the create payload, not just name/retention/steps', async () => {
+  test('carries all five pacing fields in the create payload, not just name/retention/steps', async () => {
     const pacing = makePacing()
     const editor = makeEditor()
     promptResponse('My Fork')
@@ -189,8 +187,6 @@ describe('usePresetActions — onFork', () => {
 
     const [payload] = mockUpsertMutateAsync.mock.calls[0]
     expect(payload).toMatchObject({
-      max_reviews_per_day: RESOLVED_PACING.max_reviews_per_day,
-      max_new_per_day: RESOLVED_PACING.max_new_per_day,
       leech_threshold: RESOLVED_PACING.leech_threshold,
       max_interval: RESOLVED_PACING.max_interval
     })
@@ -278,7 +274,7 @@ describe('usePresetActions — onPush', () => {
   test('on success clears every override, so the deck no longer diverges from the preset it just wrote', async () => {
     const pacing = makePacing({ override_count: 2 })
     const editor = makeEditor({
-      draft: { pacing_overrides: { desired_retention: 0.8, max_reviews_per_day: 10 } }
+      draft: { pacing_overrides: { desired_retention: 0.8, leech_threshold: 10 } }
     })
     confirmResponse(true)
     mockUpsertMutateAsync.mockResolvedValueOnce({ id: 2, name: 'Aggressive' })

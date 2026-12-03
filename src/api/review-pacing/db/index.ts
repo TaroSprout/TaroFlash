@@ -4,13 +4,7 @@ import logger from '@/utils/logger'
 /** Every dial a preset sets, without the preset itself — what a deck ends up with. */
 export type ReviewPacingValues = Pick<
   ReviewPacingPreset,
-  | 'desired_retention'
-  | 'learning_steps'
-  | 'relearning_steps'
-  | 'max_reviews_per_day'
-  | 'max_new_per_day'
-  | 'leech_threshold'
-  | 'max_interval'
+  'desired_retention' | 'learning_steps' | 'relearning_steps' | 'leech_threshold' | 'max_interval'
 >
 
 export type NewReviewPacingPreset = ReviewPacingValues & Pick<ReviewPacingPreset, 'name'>

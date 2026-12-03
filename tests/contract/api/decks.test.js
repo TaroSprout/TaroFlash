@@ -90,7 +90,8 @@ describe('upsertDeck (contract)', () => {
     expect(deck).toMatchObject({ title: 'Brand New Deck', member_id: session.userId })
     expect(deck).toHaveProperty('card_count')
     expect(deck).toHaveProperty('due_count')
-    expect(deck).toHaveProperty('max_reviews_per_day')
+    expect(deck).toHaveProperty('max_interval')
+    expect(deck).not.toHaveProperty('max_reviews_per_day')
     expect(deck).toHaveProperty('pacing_overrides')
   })
 
@@ -101,19 +102,6 @@ describe('upsertDeck (contract)', () => {
 
     expect(updated.id).toBe(created.id)
     expect(updated.title).toBe('Renamed')
-  })
-
-  test('persists a daily-limit override in the pacing_overrides jsonb bag', async () => {
-    const created = await upsertDeck({ title: 'Capped Deck' })
-
-    const updated = await upsertDeck({
-      id: created.id,
-      title: 'Capped Deck',
-      pacing_overrides: { max_reviews_per_day: 15 }
-    })
-
-    expect(updated.pacing_overrides).toEqual({ max_reviews_per_day: 15 })
-    expect(updated.max_reviews_per_day).toBe(15)
   })
 
   test('persists leech_threshold and a pinned-null max_interval override', async () => {

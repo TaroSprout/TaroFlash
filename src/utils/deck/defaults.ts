@@ -26,16 +26,6 @@ export const CARD_ATTRIBUTES_DEFAULTS: Required<
   image_layout: 'above'
 }
 
-/**
- * Bounds for the daily-limit steppers. Deliberately open-ended upward — decks
- * grow, so a limit above today's card count is a reasonable thing to set.
- */
-export const DAILY_LIMIT_BOUNDS = {
-  step: 5,
-  // 0 is the "all" / no-limit sentinel; the model stores it as `null`.
-  min: 0
-} as const
-
 /** Fills a deck's unset settings in from the defaults above. */
 export function withDeckConfigDefaults(partial?: Partial<DeckConfig>): Required<DeckConfig> {
   const out = { ...DECK_CONFIG_DEFAULTS }

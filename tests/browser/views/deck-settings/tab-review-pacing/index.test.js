@@ -1,7 +1,8 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
 import { setActivePinia, createPinia } from 'pinia'
-import { defineComponent, h, reactive } from 'vue'
+import { defineComponent, h, inject, reactive } from 'vue'
 import { deckEditorKey } from '@/composables/deck/editor'
+import { pacingFieldsKey } from '@/views/deck-settings/tab-review-pacing/use-pacing-fields'
 import { motionStoreStub } from '@tests/fixtures/motion'
 
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
@@ -39,10 +40,16 @@ vi.mock('@/composables/prompt', () => ({ usePrompt: () => ({ ask: vi.fn() }) }))
 const SchedulingSectionStub = defineComponent({
   name: 'SchedulingSection',
   inheritAttrs: false,
-  setup:
-    (_props, { attrs }) =>
-    () =>
-      h('div', { ...attrs, 'data-testid': 'scheduling-section-stub' })
+  setup: (_props, { attrs }) => {
+    const { fields } = inject(pacingFieldsKey)
+
+    return () =>
+      h('div', {
+        ...attrs,
+        'data-testid': 'scheduling-section-stub',
+        'data-max-interval': fields.max_interval.value.value
+      })
+  }
 })
 const DeckSaveButtonStub = defineComponent({
   name: 'DeckSaveButton',
@@ -84,11 +91,10 @@ beforeEach(() => {
 // ── section layout ────────────────────────────────────────────────────────────
 
 describe('TabReviewPacing — section layout', () => {
-  test('renders the preset-header, general-section and limits-section in the deck column', () => {
+  test('renders only the general-section in the deck column', () => {
     const { wrapper } = makeWrapper()
-    const column = wrapper.in_deck_column
-    expect(column.general_section.exists()).toBe(true)
-    expect(column.limits_section_component.exists()).toBe(true)
+    expect(wrapper.in_deck_column.general_section.exists()).toBe(true)
+    expect(wrapper.deck_column.element.children).toHaveLength(1)
   })
 
   test('renders the preset-header above the two-column grid', () => {
@@ -132,14 +138,12 @@ describe('TabReviewPacing — usePacingFields is provided once and shared', () =
     expect(wrapper.preset_chip.root.text()).toContain('Aggressive')
   })
 
-  test('preset-header shows no divergence and limits-section resolves caps off the same shared instance', () => {
+  test('preset-header shows no divergence and scheduling-section resolves max_interval off the same shared instance', () => {
     const { wrapper } = makeWrapper({ review_pacing_preset_id: 2 })
 
     expect(wrapper.preset_header.reset_all.exists()).toBe(false)
-    const spinbox_input = wrapper.limits_section.max_reviews_input
-    // CUSTOM_PRESET doesn't set max_reviews_per_day — a component re-deriving
-    // its own usePacingFields instance from a different presets snapshot would
-    // drift from this; sharing the one instance keeps it at the 0 sentinel.
-    expect(spinbox_input.element.value).toBe('0')
+    expect(
+      SlotProbe.in(wrapper, 'scheduling-section-stub').root.attributes('data-max-interval')
+    ).toBe('0')
   })
 })

@@ -1,9 +1,7 @@
 import TabReviewPacingComponent from '@/views/deck-settings/tab-review-pacing/index.vue'
 import { Section } from '@tests/support/vtu/section'
 import GeneralSectionComponent from '@/views/deck-settings/tab-review-pacing/general-section.vue'
-import LimitsSectionComponent from '@/views/deck-settings/tab-review-pacing/limits-section.vue'
 import PresetHeaderComponent from '@/views/deck-settings/tab-review-pacing/preset-header.vue'
-import { LimitsSection } from './limits-section/limits-section.js'
 import { PresetChip } from './preset-chip/preset-chip.js'
 import { PresetHeader } from './preset-header/preset-header.js'
 import { TAB_REVIEW_PACING } from './selectors.js'
@@ -32,10 +30,6 @@ export class TabReviewPacing extends Section {
     return this.child(GeneralSectionComponent)
   }
 
-  get limits_section_component() {
-    return this.child(LimitsSectionComponent)
-  }
-
   get preset_header_component() {
     return this.child(PresetHeaderComponent)
   }
@@ -46,9 +40,5 @@ export class TabReviewPacing extends Section {
 
   get preset_chip() {
     return new PresetChip(this)
-  }
-
-  get limits_section() {
-    return new LimitsSection(this)
   }
 }

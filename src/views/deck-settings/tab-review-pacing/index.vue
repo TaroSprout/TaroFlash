@@ -3,7 +3,6 @@ import { inject, provide } from 'vue'
 import SectionList from '@/components/layout-kit/section-list.vue'
 import PresetHeader from './preset-header.vue'
 import GeneralSection from './general-section.vue'
-import LimitsSection from './limits-section.vue'
 import SchedulingSection from './scheduling-section.vue'
 import { deckEditorKey } from '@/composables/deck'
 import { pacingFieldsKey, usePacingFields } from './use-pacing-fields'
@@ -38,7 +37,6 @@ provide(presetActionsKey, usePresetActions(pacing, editor))
         class="flex flex-col gap-12 overlay-downgrade-flush:gap-8"
       >
         <general-section />
-        <limits-section />
       </div>
 
       <div data-testid="tab-review-pacing__scheduling-column" class="flex flex-col gap-8">
