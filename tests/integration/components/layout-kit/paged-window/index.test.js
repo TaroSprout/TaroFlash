@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { defineComponent, h, inject, ref } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 
@@ -36,11 +36,12 @@ vi.mock('@/utils/animations/tab-slide', () => ({
   tabSlideLeave: vi.fn(() => vi.fn((_el, done) => Promise.resolve().then(done)))
 }))
 
-import PagedWindow from '@/components/layout-kit/paged-window/index.vue'
 import { windowLayoutKey } from '@/components/layout-kit/paged-window/layout'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 import { resetBreakpointMedia, setMediaMatch } from '@tests/helpers/breakpoint-media-mock'
 import { resetViewport, setViewport } from '@tests/helpers/viewport'
+import { PagedWindow } from '@tests/support/components/layout-kit/paged-window/paged-window'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 const pages = [
   { value: 'design', label: 'Design', icon: 'paint-brush' },
@@ -95,11 +96,10 @@ const AppWindowStub = defineComponent({
   }
 })
 
-const mounted_wrappers = []
 const mockDismiss = vi.fn()
 
-function mountWindow(props = {}, slots = {}, options = {}) {
-  const wrapper = mount(PagedWindow, {
+function windowOptions(props = {}, slots = {}, options = {}) {
+  return {
     props: { pages, groups, phone_below: '208', sidebar_above: '240', ...props },
     slots,
     attachTo: document.body,
@@ -109,9 +109,7 @@ function mountWindow(props = {}, slots = {}, options = {}) {
       ...options.global
     },
     ...options
-  })
-  mounted_wrappers.push(wrapper)
-  return wrapper
+  }
 }
 
 const LayoutProbe = defineComponent({
@@ -122,9 +120,13 @@ const LayoutProbe = defineComponent({
 })
 
 function layoutModeOf(props) {
-  const wrapper = mountWindow({ active: 'design', ...props }, { default: () => h(LayoutProbe) })
-  return wrapper.find('[data-testid="layout-probe"]').text()
+  const paged = PagedWindow.mount(
+    windowOptions({ active: 'design', ...props }, { default: () => h(LayoutProbe) })
+  )
+  return SlotProbe.in(paged, 'layout-probe').root.text()
 }
+
+enableAutoUnmount(afterEach)
 
 describe('PagedWindow', () => {
   beforeEach(() => {
@@ -135,10 +137,6 @@ describe('PagedWindow', () => {
     setDesktop(true)
     mockEmitSfx.mockClear()
     mockDismiss.mockClear()
-  })
-
-  afterEach(() => {
-    mounted_wrappers.splice(0).forEach((wrapper) => wrapper.unmount())
   })
 
   describe('layout mode', () => {
@@ -187,43 +185,37 @@ describe('PagedWindow', () => {
 
   describe('renders from the `pages` prop, not `tabs`', () => {
     test('sidebar renders one button per page with sidebar !== false', () => {
-      const wrapper = mountWindow()
-      const buttons = wrapper.findAll('[data-testid="paged-window__tab"]')
+      const paged = PagedWindow.mount(windowOptions())
+      const buttons = paged.tabs
       expect(buttons).toHaveLength(2)
       expect(buttons[0].text()).toContain('Design')
       expect(buttons[1].text()).toContain('Danger Zone')
     })
 
     test('a page with sidebar: false is excluded from the sidebar', () => {
-      const wrapper = mountWindow()
-      const values = wrapper
-        .findAll('[data-testid="paged-window__tab"]')
-        .map((b) => b.attributes('id'))
+      const paged = PagedWindow.mount(windowOptions())
+      const values = paged.tabs.map((b) => b.attributes('id'))
       expect(values.some((id) => id?.includes('details'))).toBe(false)
     })
 
     test('a page with sidebar: false is still resolvable via a directory group entry', () => {
       setDesktop(false)
-      const wrapper = mountWindow({}, {}, { attachTo: undefined })
+      const paged = PagedWindow.mount(windowOptions({}, {}, { attachTo: undefined }))
       // active is null; on non-desktop the directory renders — details is one of
       // its group entries even though it's absent from the sidebar.
-      const card = wrapper.find('[data-testid="options-panel__card"][data-value="details"]')
+      const card = paged.directory.card('details')
       expect(card.exists()).toBe(true)
     })
 
     test('sidebar + directory entry labels/icons resolve from the pages registry', () => {
-      const wrapper = mountWindow()
-      const design_button = wrapper
-        .findAll('[data-testid="paged-window__tab"]')
-        .find((b) => b.text().includes('Design'))
+      const paged = PagedWindow.mount(windowOptions())
+      const design_button = paged.tabs.find((b) => b.text().includes('Design'))
       expect(design_button.exists()).toBe(true)
     })
 
     test('sidebar stamps data-station="panel"', () => {
-      const wrapper = mountWindow()
-      expect(wrapper.find('[data-testid="paged-window__sidebar"]').attributes('data-station')).toBe(
-        'panel'
-      )
+      const paged = PagedWindow.mount(windowOptions())
+      expect(paged.sidebar.attributes('data-station')).toBe('panel')
     })
   })
 
@@ -232,32 +224,30 @@ describe('PagedWindow', () => {
   describe('nav_direction is owned by paged-window', () => {
     test('directory navigate sets the direction forward; a subsequent back-mode close sets it back — a select-then-back sequence', async () => {
       setDesktop(false)
-      const wrapper = mountWindow({ active: null })
+      const paged = PagedWindow.mount(windowOptions({ active: null }))
 
       // No sidebar in this layout; active starts null so the directory shows.
       // Selecting an entry there navigates forward (via v-model, not a
       // `select` emit — that's sidebar-specific).
-      await wrapper
-        .find('[data-testid="options-panel__card"][data-value="design"]')
-        .trigger('click')
-      expect(wrapper.emitted('update:active')).toEqual([['design']])
+      await paged.directory.card('design').trigger('click')
+      expect(paged.emitted('update:active')).toEqual([['design']])
 
       // active is now non-null with no sidebar — the close affordance becomes
       // a back action, which flips the shared nav_direction to 'back'.
-      const stub = wrapper.find('[data-testid="app-window-stub"]')
+      const stub = SlotProbe.in(paged, 'app-window-stub').root
       await stub.trigger('click')
-      expect(wrapper.emitted('back')).toBeTruthy()
-      expect(wrapper.emitted('close')).toBeFalsy()
+      expect(paged.emitted('back')).toBeTruthy()
+      expect(paged.emitted('close')).toBeFalsy()
     })
 
     test('sidebar select routes through the same forward-direction path on desktop', async () => {
       setDesktop(true)
-      const wrapper = mountWindow({ active: 'design' })
+      const paged = PagedWindow.mount(windowOptions({ active: 'design' }))
 
-      const buttons = wrapper.findAll('[data-testid="paged-window__tab"]')
+      const buttons = paged.tabs
       const dangerButton = buttons.find((b) => b.text().includes('Danger Zone'))
       await dangerButton.trigger('click')
-      expect(wrapper.emitted('select')).toEqual([['danger-zone']])
+      expect(paged.emitted('select')).toEqual([['danger-zone']])
     })
   })
 
@@ -267,47 +257,47 @@ describe('PagedWindow', () => {
     test('active = null resolves to the directory on phone', () => {
       setDesktop(false)
       setViewport({ width: 700, height: 800 })
-      const wrapper = mountWindow({ active: null })
-      expect(wrapper.find('[data-testid="directory-page"]').exists()).toBe(true)
+      const paged = PagedWindow.mount(windowOptions({ active: null }))
+      expect(paged.directory.root.exists()).toBe(true)
     })
 
     test('active = null resolves to the directory on tablet', () => {
       setDesktop(false)
-      const wrapper = mountWindow({ active: null })
-      expect(wrapper.find('[data-testid="directory-page"]').exists()).toBe(true)
+      const paged = PagedWindow.mount(windowOptions({ active: null }))
+      expect(paged.directory.root.exists()).toBe(true)
     })
 
     test('active = null on desktop falls back to the first sidebar !== false page', () => {
       setDesktop(true)
-      const wrapper = mountWindow({ active: null })
-      expect(wrapper.find('[data-testid="paged-window__page"]').exists()).toBe(true)
-      const first_button = wrapper.find('[data-testid="paged-window__tab"]')
+      const paged = PagedWindow.mount(windowOptions({ active: null }))
+      expect(paged.page.exists()).toBe(true)
+      const first_button = paged.tab
       expect(first_button.attributes('data-active')).toBe('true')
     })
 
     test('on desktop with active=null, clicking the default (already-displayed) page emits reselect, not select', async () => {
       setDesktop(true)
-      const wrapper = mountWindow({ active: null })
-      const first_button = wrapper.find('[data-testid="paged-window__tab"]')
+      const paged = PagedWindow.mount(windowOptions({ active: null }))
+      const first_button = paged.tab
       expect(first_button.attributes('data-active')).toBe('true')
 
       await first_button.trigger('click')
 
-      expect(wrapper.emitted('reselect')).toEqual([['design']])
-      expect(wrapper.emitted('select')).toBeFalsy()
+      expect(paged.emitted('reselect')).toEqual([['design']])
+      expect(paged.emitted('select')).toBeFalsy()
     })
 
     test('reselect emission plays the reselect sfx', async () => {
       setDesktop(true)
-      const wrapper = mountWindow({ active: null })
-      await wrapper.find('[data-testid="paged-window__tab"]').trigger('click')
+      const paged = PagedWindow.mount(windowOptions({ active: null }))
+      await paged.tab.trigger('click')
       expect(mockEmitSfx).toHaveBeenCalledWith('ui.deselect')
     })
 
     test('sidebar highlight (data-active) keys off displayed_page, not the raw active prop', () => {
       setDesktop(true)
-      const wrapper = mountWindow({ active: null })
-      const buttons = wrapper.findAll('[data-testid="paged-window__tab"]')
+      const paged = PagedWindow.mount(windowOptions({ active: null }))
+      const buttons = paged.tabs
       expect(buttons[0].attributes('data-active')).toBe('true')
       expect(buttons[1].attributes('data-active')).toBe('false')
     })
@@ -325,9 +315,9 @@ describe('PagedWindow', () => {
             resolveBetween = resolve
           })
       )
-      const wrapper = mountWindow({ active: 'design', between })
+      const paged = PagedWindow.mount(windowOptions({ active: 'design', between }))
 
-      const buttons = wrapper.findAll('[data-testid="paged-window__tab"]')
+      const buttons = paged.tabs
       const dangerButton = buttons.find((b) => b.text().includes('Danger Zone'))
       await dangerButton.trigger('click')
       await flushPromises()
@@ -339,9 +329,9 @@ describe('PagedWindow', () => {
     test('is safe to call when the passed function is internally no-op-guarded and nothing changes', async () => {
       setDesktop(true)
       const between = vi.fn(() => Promise.resolve())
-      const wrapper = mountWindow({ active: 'design', between })
+      const paged = PagedWindow.mount(windowOptions({ active: 'design', between }))
 
-      const buttons = wrapper.findAll('[data-testid="paged-window__tab"]')
+      const buttons = paged.tabs
       const dangerButton = buttons.find((b) => b.text().includes('Danger Zone'))
       await dangerButton.trigger('click')
       await flushPromises()
@@ -358,10 +348,10 @@ describe('PagedWindow', () => {
   describe('frame close outside back mode', () => {
     test('clicking the frame close affordance calls dismiss, not back', async () => {
       setDesktop(false)
-      const wrapper = mountWindow({ active: null })
-      await wrapper.find('[data-testid="app-window-stub"]').trigger('click')
+      const paged = PagedWindow.mount(windowOptions({ active: null }))
+      await SlotProbe.in(paged, 'app-window-stub').root.trigger('click')
       expect(mockDismiss).toHaveBeenCalled()
-      expect(wrapper.emitted('back')).toBeFalsy()
+      expect(paged.emitted('back')).toBeFalsy()
     })
   })
 
@@ -370,32 +360,32 @@ describe('PagedWindow', () => {
   describe('back mode', () => {
     test('with no sidebar and active !== null, the close button becomes a back affordance', () => {
       setDesktop(false)
-      const wrapper = mountWindow({ active: 'design' })
-      const stub = wrapper.find('[data-testid="app-window-stub"]')
+      const paged = PagedWindow.mount(windowOptions({ active: 'design' }))
+      const stub = SlotProbe.in(paged, 'app-window-stub').root
       expect(stub.attributes('data-close-icon')).toBe('arrow-back')
       expect(stub.attributes('data-close-label')).toBe('Back')
     })
 
     test('clicking close in back mode emits back, not dismiss', async () => {
       setDesktop(false)
-      const wrapper = mountWindow({ active: 'design' })
-      await wrapper.find('[data-testid="app-window-stub"]').trigger('click')
-      expect(wrapper.emitted('back')).toBeTruthy()
+      const paged = PagedWindow.mount(windowOptions({ active: 'design' }))
+      await SlotProbe.in(paged, 'app-window-stub').root.trigger('click')
+      expect(paged.emitted('back')).toBeTruthy()
       expect(mockDismiss).not.toHaveBeenCalled()
     })
 
     test('desktop sidebar close button routes through the overlay context dismiss, never back', async () => {
       setDesktop(true)
-      const wrapper = mountWindow({ active: 'design' })
-      await wrapper.find('[data-testid="paged-window__close-button"]').trigger('click')
+      const paged = PagedWindow.mount(windowOptions({ active: 'design' }))
+      await paged.close_button.trigger('click')
       expect(mockDismiss).toHaveBeenCalled()
-      expect(wrapper.emitted('back')).toBeFalsy()
+      expect(paged.emitted('back')).toBeFalsy()
     })
 
     test('desktop app-window close icon is plain "close", no back label', () => {
       setDesktop(true)
-      const wrapper = mountWindow({ active: 'design' })
-      const stub = wrapper.find('[data-testid="app-window-stub"]')
+      const paged = PagedWindow.mount(windowOptions({ active: 'design' }))
+      const stub = SlotProbe.in(paged, 'app-window-stub').root
       expect(stub.attributes('data-close-icon')).toBe('close')
       expect(stub.attributes('data-close-label')).toBeUndefined()
     })
@@ -412,12 +402,12 @@ describe('PagedWindow', () => {
           return () => h('div', { 'data-testid': 'injected-layout' }, layout?.value)
         }
       })
-      const wrapper = mount(PagedWindow, {
+      const paged = PagedWindow.mount({
         props: { pages, groups, phone_below: '208', sidebar_above: '240', active: 'design' },
         slots: { default: () => h(InjectingPage) },
         global: { provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext({ placement }) } }
       })
-      expect(wrapper.find('[data-testid="injected-layout"]').text()).toBe('desktop')
+      expect(SlotProbe.in(paged, 'injected-layout').root.text()).toBe('desktop')
     })
   })
 
@@ -426,16 +416,16 @@ describe('PagedWindow', () => {
   describe('tab panel DOM id is uid-scoped', () => {
     test('two simultaneously mounted paged-windows do not share id/aria-controls', () => {
       setDesktop(true)
-      const wrapper_a = mountWindow({ active: 'design' })
-      const wrapper_b = mountWindow({ active: 'design' })
+      const paged_a = PagedWindow.mount(windowOptions({ active: 'design' }))
+      const paged_b = PagedWindow.mount(windowOptions({ active: 'design' }))
 
-      const id_a = wrapper_a.find('[data-testid="paged-window__main"]').attributes('id')
-      const id_b = wrapper_b.find('[data-testid="paged-window__main"]').attributes('id')
+      const id_a = paged_a.main.attributes('id')
+      const id_b = paged_b.main.attributes('id')
       expect(id_a).toBeTruthy()
       expect(id_a).not.toBe(id_b)
 
-      const aria_a = wrapper_a.find('[data-testid="paged-window__tab"]').attributes('aria-controls')
-      const aria_b = wrapper_b.find('[data-testid="paged-window__tab"]').attributes('aria-controls')
+      const aria_a = paged_a.tab.attributes('aria-controls')
+      const aria_b = paged_b.tab.attributes('aria-controls')
       expect(aria_a).toBe(id_a)
       expect(aria_b).toBe(id_b)
     })
@@ -446,10 +436,8 @@ describe('PagedWindow', () => {
   describe('sidebar close button aria-label', () => {
     test('comes from t("app-window.close-label"), not hardcoded text', () => {
       setDesktop(true)
-      const wrapper = mountWindow({ active: 'design' })
-      expect(
-        wrapper.find('[data-testid="paged-window__close-button"]').attributes('aria-label')
-      ).toBe('Close')
+      const paged = PagedWindow.mount(windowOptions({ active: 'design' }))
+      expect(paged.close_button.attributes('aria-label')).toBe('Close')
     })
   })
 
@@ -458,46 +446,49 @@ describe('PagedWindow', () => {
   describe('exposed API', () => {
     test('exposes layout_mode, displayed_page, and has_sidebar', () => {
       setDesktop(true)
-      const wrapper = mountWindow({ active: 'design' })
-      expect(wrapper.vm.layout_mode).toBe('desktop')
-      expect(wrapper.vm.displayed_page).toBe('design')
-      expect(wrapper.vm.has_sidebar).toBe(true)
+      const paged = PagedWindow.mount(windowOptions({ active: 'design' }))
+      expect(paged.wrapper.vm.layout_mode).toBe('desktop')
+      expect(paged.wrapper.vm.displayed_page).toBe('design')
+      expect(paged.wrapper.vm.has_sidebar).toBe(true)
     })
 
     test('has_sidebar is false off desktop', () => {
       setDesktop(false)
-      const wrapper = mountWindow({ active: 'design' })
-      expect(wrapper.vm.has_sidebar).toBe(false)
+      const paged = PagedWindow.mount(windowOptions({ active: 'design' }))
+      expect(paged.wrapper.vm.has_sidebar).toBe(false)
     })
   })
 
   // ── Slot forwarding ────────────────────────────────────────────────────────
 
   test('forwards the rail slot through to the underlying app-window', () => {
-    const wrapper = mountWindow({}, { rail: '<div data-testid="rail-content">rail</div>' })
-    expect(wrapper.find('[data-testid="rail-content"]').exists()).toBe(true)
+    const paged = PagedWindow.mount(
+      windowOptions({}, { rail: '<div data-testid="rail-content">rail</div>' })
+    )
+    expect(SlotProbe.in(paged, 'rail-content').root.exists()).toBe(true)
   })
 
   test('renders no rail content when no rail slot is given', () => {
-    const wrapper = mountWindow()
-    expect(wrapper.find('[data-testid="rail-content"]').exists()).toBe(false)
+    const paged = PagedWindow.mount(windowOptions())
+    expect(SlotProbe.in(paged, 'rail-content').root.exists()).toBe(false)
   })
 
   test('forwards header-content slot through to the underlying app-window', () => {
-    const wrapper = mountWindow(
-      { title: 'My Window' },
-      { 'header-content': '<h2 data-testid="header-custom">Custom</h2>' }
+    const paged = PagedWindow.mount(
+      windowOptions(
+        { title: 'My Window' },
+        { 'header-content': '<h2 data-testid="header-custom">Custom</h2>' }
+      )
     )
-    expect(wrapper.find('[data-testid="header-custom"]').exists()).toBe(true)
+    expect(SlotProbe.in(paged, 'header-custom').root.exists()).toBe(true)
   })
 
   test('renders default slot content into the content panel', () => {
     setDesktop(true)
-    const wrapper = mountWindow(
-      { active: 'design' },
-      { default: '<p data-testid="content">body</p>' }
+    const paged = PagedWindow.mount(
+      windowOptions({ active: 'design' }, { default: '<p data-testid="content">body</p>' })
     )
-    expect(wrapper.find('[data-testid="content"]').exists()).toBe(true)
+    expect(SlotProbe.in(paged, 'content').root.exists()).toBe(true)
   })
 })
 
@@ -505,35 +496,33 @@ describe('PagedWindow', () => {
 
 describe('PagedWindow — sfx suppression, danger pages, hidden close', () => {
   test('sfx.select: false and sfx.reselect: false suppress all selection sounds', async () => {
-    const wrapper = mountWindow({ sfx: { select: false, reselect: false } })
-    const tabs = wrapper.findAll('[data-testid="paged-window__tab"]')
+    const paged = PagedWindow.mount(windowOptions({ sfx: { select: false, reselect: false } }))
+    const tabs = paged.tabs
 
     await tabs[1].trigger('click')
     await tabs[1].trigger('click')
 
-    expect(wrapper.emitted('select')).toBeTruthy()
-    expect(wrapper.emitted('reselect')).toBeTruthy()
+    expect(paged.emitted('select')).toBeTruthy()
+    expect(paged.emitted('reselect')).toBeTruthy()
     expect(mockEmitSfx).not.toHaveBeenCalled()
   })
 
   test('a danger page renders as a sidebar tab and still selects normally', async () => {
-    const wrapper = mountWindow()
-    const danger_tab = wrapper
-      .findAll('[data-testid="paged-window__tab"]')
-      .find((tab) => tab.text().includes('Danger Zone'))
+    const paged = PagedWindow.mount(windowOptions())
+    const danger_tab = paged.tabs.find((tab) => tab.text().includes('Danger Zone'))
 
     expect(danger_tab).toBeTruthy()
     await danger_tab.trigger('click')
 
-    expect(wrapper.emitted('select')?.at(-1)).toEqual(['danger-zone'])
+    expect(paged.emitted('select')?.at(-1)).toEqual(['danger-zone'])
     expect(danger_tab.attributes('data-active')).toBe('true')
   })
 
   test('show_close_button: false hides the frame close affordance', () => {
-    const wrapper = mountWindow({ show_close_button: false })
-    expect(
-      wrapper.find('[data-testid="app-window-stub"]').attributes('data-show-close-button')
-    ).toBe('false')
+    const paged = PagedWindow.mount(windowOptions({ show_close_button: false }))
+    expect(SlotProbe.in(paged, 'app-window-stub').root.attributes('data-show-close-button')).toBe(
+      'false'
+    )
   })
 })
 
@@ -544,37 +533,31 @@ describe('PagedWindow — sfx suppression, danger pages, hidden close', () => {
 
 describe('PagedWindow — stretch_page', () => {
   test('defaults to data-stretch="false" on both the content-row and the page when the prop is omitted', () => {
-    const wrapper = mountWindow({ active: 'design' })
+    const paged = PagedWindow.mount(windowOptions({ active: 'design' }))
 
-    expect(
-      wrapper.find('[data-testid="paged-window__content-row"]').attributes('data-stretch')
-    ).toBe('false')
-    expect(wrapper.find('[data-testid="paged-window__page"]').attributes('data-stretch')).toBe(
-      'false'
-    )
+    expect(paged.content_row.attributes('data-stretch')).toBe('false')
+    expect(paged.page.attributes('data-stretch')).toBe('false')
   })
 
   test('stretch_page: true flips data-stretch to "true" on both the content-row and the page', () => {
-    const wrapper = mountWindow({ active: 'design', stretch_page: true })
+    const paged = PagedWindow.mount(windowOptions({ active: 'design', stretch_page: true }))
 
-    expect(
-      wrapper.find('[data-testid="paged-window__content-row"]').attributes('data-stretch')
-    ).toBe('true')
-    expect(wrapper.find('[data-testid="paged-window__page"]').attributes('data-stretch')).toBe(
-      'true'
-    )
+    expect(paged.content_row.attributes('data-stretch')).toBe('true')
+    expect(paged.page.attributes('data-stretch')).toBe('true')
   })
 
   test('the directory (not a page) never carries data-stretch, regardless of stretch_page', () => {
     setDesktop(false)
-    const wrapper = mountWindow({ active: null, stretch_page: true }, {}, { attachTo: undefined })
+    const paged = PagedWindow.mount(
+      windowOptions({ active: null, stretch_page: true }, {}, { attachTo: undefined })
+    )
 
-    expect(wrapper.find('[data-testid="paged-window__page"]').exists()).toBe(false)
+    expect(paged.page.exists()).toBe(false)
   })
 
   test('stretch_page: true caps the page column with min-h-0 so a scrolling child can shrink', () => {
-    const wrapper = mountWindow({ active: 'design', stretch_page: true })
-    expect(wrapper.find('[data-testid="paged-window__page"]').classes()).toContain('min-h-0')
+    const paged = PagedWindow.mount(windowOptions({ active: 'design', stretch_page: true }))
+    expect(paged.page.classes()).toContain('min-h-0')
   })
 })
 
@@ -582,32 +565,24 @@ describe('PagedWindow — stretch_page', () => {
 
 describe('PagedWindow — scroll_body', () => {
   test('defaults scroll_body to false on the frame', () => {
-    const wrapper = mountWindow({ active: 'design' })
-    expect(wrapper.find('[data-testid="app-window-stub"]').attributes('data-scroll-body')).toBe(
-      'false'
-    )
+    const paged = PagedWindow.mount(windowOptions({ active: 'design' }))
+    expect(SlotProbe.in(paged, 'app-window-stub').root.attributes('data-scroll-body')).toBe('false')
   })
 
   test('forwards scroll_body: true to the frame', () => {
-    const wrapper = mountWindow({ active: 'design', scroll_body: true })
-    expect(wrapper.find('[data-testid="app-window-stub"]').attributes('data-scroll-body')).toBe(
-      'true'
-    )
+    const paged = PagedWindow.mount(windowOptions({ active: 'design', scroll_body: true }))
+    expect(SlotProbe.in(paged, 'app-window-stub').root.attributes('data-scroll-body')).toBe('true')
   })
 })
 
 describe('PagedWindow — span_rail', () => {
   test('defaults span_rail to false on the frame', () => {
-    const wrapper = mountWindow({ active: 'design' })
-    expect(wrapper.find('[data-testid="app-window-stub"]').attributes('data-span-rail')).toBe(
-      'false'
-    )
+    const paged = PagedWindow.mount(windowOptions({ active: 'design' }))
+    expect(SlotProbe.in(paged, 'app-window-stub').root.attributes('data-span-rail')).toBe('false')
   })
 
   test('forwards span_rail: true to the frame', () => {
-    const wrapper = mountWindow({ active: 'design', span_rail: true })
-    expect(wrapper.find('[data-testid="app-window-stub"]').attributes('data-span-rail')).toBe(
-      'true'
-    )
+    const paged = PagedWindow.mount(windowOptions({ active: 'design', span_rail: true }))
+    expect(SlotProbe.in(paged, 'app-window-stub').root.attributes('data-span-rail')).toBe('true')
   })
 })

@@ -4,10 +4,9 @@
 import '@/styles/main.css'
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vite-plus/test'
-import { mount, shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 
-import DeckPreview from '@/components/deck/deck-design-preview.vue'
+import { DeckDesignPreview } from '@tests/support/components/deck/deck-design-preview/deck-design-preview.js'
 
 const CardStub = defineComponent({
   name: 'Card',
@@ -40,12 +39,7 @@ const baseProps = {
   side: 'cover'
 }
 
-function mountPreview(props = {}) {
-  return shallowMount(DeckPreview, {
-    props: { ...baseProps, ...props },
-    global: { stubs: { Card: CardStub } }
-  })
-}
+const stubs = { Card: CardStub }
 
 describe('DeckPreview (presentational)', () => {
   beforeEach(() => {
@@ -55,27 +49,39 @@ describe('DeckPreview (presentational)', () => {
   // ── Structure ────────────────────────────────────────────────────────────────
 
   test('renders the preview container with a single card stub', () => {
-    const wrapper = mountPreview()
-    expect(wrapper.find('[data-testid="deck-design-preview"]').exists()).toBe(true)
-    expect(wrapper.findAll('[data-testid="card-stub"]')).toHaveLength(1)
+    const preview = DeckDesignPreview.mount({ shallow: true, props: baseProps, stubs })
+    expect(preview.root.exists()).toBe(true)
+    expect(preview.cards).toHaveLength(1)
   })
 
   test('passes the active side to the card', () => {
-    const wrapper = mountPreview({ side: 'front' })
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('front')
+    const preview = DeckDesignPreview.mount({
+      shallow: true,
+      props: { ...baseProps, side: 'front' },
+      stubs
+    })
+    expect(preview.card.attributes('data-side')).toBe('front')
   })
 
   // ── preview_text — front side ──────────────────────────────────
 
   test('uses front_text prop when side is front', () => {
-    const wrapper = mountPreview({ side: 'front', front_text: 'hello front' })
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-front')).toBe('hello front')
+    const preview = DeckDesignPreview.mount({
+      shallow: true,
+      props: { ...baseProps, side: 'front', front_text: 'hello front' },
+      stubs
+    })
+    expect(preview.card.attributes('data-front')).toBe('hello front')
   })
 
   test('falls back to locale placeholder when front_text is absent and side is front', () => {
-    const wrapper = mountPreview({ side: 'front' })
+    const preview = DeckDesignPreview.mount({
+      shallow: true,
+      props: { ...baseProps, side: 'front' },
+      stubs
+    })
     // The real locale resolves to "Front" (deck.settings-modal.preview.front-fallback)
-    const frontAttr = wrapper.find('[data-testid="card-stub"]').attributes('data-front')
+    const frontAttr = preview.card.attributes('data-front')
     expect(frontAttr).not.toBe('')
     // Not empty — the component shows a non-blank fallback string
     expect(frontAttr?.length).toBeGreaterThan(0)
@@ -84,14 +90,22 @@ describe('DeckPreview (presentational)', () => {
   // ── preview_text — back side ───────────────────────────────────
 
   test('uses back_text prop when side is back', () => {
-    const wrapper = mountPreview({ side: 'back', back_text: 'hello back' })
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-back')).toBe('hello back')
+    const preview = DeckDesignPreview.mount({
+      shallow: true,
+      props: { ...baseProps, side: 'back', back_text: 'hello back' },
+      stubs
+    })
+    expect(preview.card.attributes('data-back')).toBe('hello back')
   })
 
   test('falls back to locale placeholder when back_text is absent and side is back', () => {
-    const wrapper = mountPreview({ side: 'back' })
+    const preview = DeckDesignPreview.mount({
+      shallow: true,
+      props: { ...baseProps, side: 'back' },
+      stubs
+    })
     // The real locale resolves to "Back" (deck.settings-modal.preview.back-fallback)
-    const backAttr = wrapper.find('[data-testid="card-stub"]').attributes('data-back')
+    const backAttr = preview.card.attributes('data-back')
     expect(backAttr).not.toBe('')
     expect(backAttr?.length).toBeGreaterThan(0)
   })
@@ -99,12 +113,12 @@ describe('DeckPreview (presentational)', () => {
   // ── cover side — no text ─────────────────────────────────────────────────────
 
   test('does not pass front/back text on the cover side', () => {
-    const wrapper = mountPreview({
-      side: 'cover',
-      front_text: 'hello front',
-      back_text: 'hello back'
+    const preview = DeckDesignPreview.mount({
+      shallow: true,
+      props: { ...baseProps, side: 'cover', front_text: 'hello front', back_text: 'hello back' },
+      stubs
     })
-    const card = wrapper.find('[data-testid="card-stub"]')
+    const card = preview.card
     expect(card.attributes('data-front')).toBe('')
     expect(card.attributes('data-back')).toBe('')
   })
@@ -112,21 +126,33 @@ describe('DeckPreview (presentational)', () => {
   // ── cycleSide via @update:side ──────────────────────────────────
 
   test('clicking the card emits update:side cycling cover → front', async () => {
-    const wrapper = mountPreview({ side: 'cover' })
-    await wrapper.find('[data-testid="card-stub"]').trigger('click')
-    expect(wrapper.emitted('update:side')).toEqual([['front']])
+    const preview = DeckDesignPreview.mount({
+      shallow: true,
+      props: { ...baseProps, side: 'cover' },
+      stubs
+    })
+    await preview.card.trigger('click')
+    expect(preview.emitted('update:side')).toEqual([['front']])
   })
 
   test('clicking cycles front → back', async () => {
-    const wrapper = mountPreview({ side: 'front' })
-    await wrapper.find('[data-testid="card-stub"]').trigger('click')
-    expect(wrapper.emitted('update:side')).toEqual([['back']])
+    const preview = DeckDesignPreview.mount({
+      shallow: true,
+      props: { ...baseProps, side: 'front' },
+      stubs
+    })
+    await preview.card.trigger('click')
+    expect(preview.emitted('update:side')).toEqual([['back']])
   })
 
   test('clicking cycles back → cover (wraps around)', async () => {
-    const wrapper = mountPreview({ side: 'back' })
-    await wrapper.find('[data-testid="card-stub"]').trigger('click')
-    expect(wrapper.emitted('update:side')).toEqual([['cover']])
+    const preview = DeckDesignPreview.mount({
+      shallow: true,
+      props: { ...baseProps, side: 'back' },
+      stubs
+    })
+    await preview.card.trigger('click')
+    expect(preview.emitted('update:side')).toEqual([['cover']])
   })
 })
 
@@ -134,23 +160,31 @@ describe('DeckPreview (presentational)', () => {
 
 describe('DeckPreview — cover_editing / cover_image pass-through', () => {
   test('forwards cover_editing to the card', () => {
-    const wrapper = mountPreview({ cover_editing: true })
-    const card = wrapper.findComponent({ name: 'Card' })
+    const preview = DeckDesignPreview.mount({
+      shallow: true,
+      props: { ...baseProps, cover_editing: true },
+      stubs
+    })
+    const card = preview.card
     expect(card.props('cover_editing')).toBe(true)
   })
 
   test('forwards cover_image to the card', () => {
     const cover_image = { has_image: { value: false } }
-    const wrapper = mountPreview({ cover_image })
-    const card = wrapper.findComponent({ name: 'Card' })
+    const preview = DeckDesignPreview.mount({
+      shallow: true,
+      props: { ...baseProps, cover_image },
+      stubs
+    })
+    const card = preview.card
     // Props cross the browser-mode component boundary serialized, so identity
     // doesn't survive — compare structurally instead.
     expect(card.props('cover_image')).toEqual(cover_image)
   })
 
   test('cover_editing defaults to false (Boolean-prop casting) and cover_image to undefined when omitted', () => {
-    const wrapper = mountPreview()
-    const card = wrapper.findComponent({ name: 'Card' })
+    const preview = DeckDesignPreview.mount({ shallow: true, props: baseProps, stubs })
+    const card = preview.card
     expect(card.props('cover_editing')).toBe(false)
     expect(card.props('cover_image')).toBeUndefined()
   })
@@ -173,12 +207,12 @@ function mountInStation({ station, dark } = {}) {
   document.body.appendChild(host)
   if (dark) document.documentElement.dataset.mode = 'dark'
 
-  const wrapper = mount(DeckPreview, {
+  const preview = DeckDesignPreview.mount({
     props: { ...baseProps, side: 'front', front_text: 'seam' },
     attachTo: host
   })
 
-  return { wrapper, host }
+  return { preview, host }
 }
 
 // Resolve a colour role the same way the browser paints it, in the same DOM
@@ -197,8 +231,8 @@ describe('DeckPreview — the card seam is drawn in the card’s own line role',
 
   afterEach(() => {
     while (open.length) {
-      const { wrapper, host } = open.pop()
-      wrapper.unmount()
+      const { preview, host } = open.pop()
+      preview.unmount()
       host.remove()
     }
     delete document.documentElement.dataset.mode
@@ -207,7 +241,7 @@ describe('DeckPreview — the card seam is drawn in the card’s own line role',
   function seam(options) {
     const mounted = mountInStation(options)
     open.push(mounted)
-    const face = mounted.wrapper.find('[data-testid="card-face__front"]').element
+    const face = mounted.preview.face.element
     const style = getComputedStyle(face)
     return {
       top: { colour: style.borderTopColor, width: parseFloat(style.borderTopWidth) },

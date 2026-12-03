@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 
 // ── Hoisted mocks ────────────────────────────────────────────────────────────
@@ -93,7 +92,7 @@ const ImageDropzoneStub = defineComponent({
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import FaceImageLayer from '@/components/card/face-image-layer.vue'
+import { FaceImageLayer } from '@tests/support/components/card/face-image-layer/face-image-layer'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -101,18 +100,16 @@ function card(overrides = {}) {
   return { id: 5, deck_id: 1, front_text: 'Q', back_text: 'A', ...overrides }
 }
 
-function mountLayer(props = {}) {
-  return shallowMount(FaceImageLayer, {
-    props: { card: card(), side: 'front', root: null, ...props },
-    global: {
-      stubs: {
-        UiIcon: UiIconStub,
-        UiTooltip: UiTooltipStub,
-        FaceOverlay: FaceOverlayStub,
-        ImageDropzone: ImageDropzoneStub
-      }
-    }
-  })
+const defaults = () => ({ card: card(), side: 'front', root: null })
+
+const options = {
+  shallow: true,
+  stubs: {
+    UiIcon: UiIconStub,
+    UiTooltip: UiTooltipStub,
+    FaceOverlay: FaceOverlayStub,
+    ImageDropzone: ImageDropzoneStub
+  }
 }
 
 function resetUploadState() {
@@ -146,54 +143,54 @@ afterEach(() => {
 describe('FaceImageLayer — loading scrim', () => {
   test('renders the loading overlay while pending', () => {
     state.upload.pending.value = true
-    const wrapper = mountLayer()
-    expect(wrapper.find('[data-testid="face-image-layer__loading"]').exists()).toBe(true)
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.loading.exists()).toBe(true)
   })
 
   test('hides the loading overlay when not pending', () => {
-    const wrapper = mountLayer()
-    expect(wrapper.find('[data-testid="face-image-layer__loading"]').exists()).toBe(false)
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.loading.exists()).toBe(false)
   })
 })
 
 describe('FaceImageLayer — add button gating', () => {
   test('shows the add button on an empty, persisted, non-disabled face on a fine pointer', () => {
-    const wrapper = mountLayer()
-    expect(wrapper.find('[data-testid="face-image-layer__add"]').exists()).toBe(true)
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.add.exists()).toBe(true)
   })
 
   test('hides the add button when the face already has an image', () => {
     state.upload.has_image.value = true
-    const wrapper = mountLayer()
-    expect(wrapper.find('[data-testid="face-image-layer__add"]').exists()).toBe(false)
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.add.exists()).toBe(false)
   })
 
   test('hides the add button on a temp card that cannot upload yet', () => {
     state.upload.can_upload.value = false
-    const wrapper = mountLayer()
-    expect(wrapper.find('[data-testid="face-image-layer__add"]').exists()).toBe(false)
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.add.exists()).toBe(false)
   })
 
   test('hides the add button when disabled', () => {
-    const wrapper = mountLayer({ disabled: true })
-    expect(wrapper.find('[data-testid="face-image-layer__add"]').exists()).toBe(false)
+    const layer = FaceImageLayer.mount({ ...options, props: { ...defaults(), disabled: true } })
+    expect(layer.add.exists()).toBe(false)
   })
 
   test('hides the add button while dragging', () => {
     state.upload.dragging.value = true
-    const wrapper = mountLayer()
-    expect(wrapper.find('[data-testid="face-image-layer__add"]').exists()).toBe(false)
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.add.exists()).toBe(false)
   })
 
   test('hides the add button on a coarse (touch) pointer', () => {
     state.is_coarse = ref(true)
-    const wrapper = mountLayer()
-    expect(wrapper.find('[data-testid="face-image-layer__add"]').exists()).toBe(false)
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.add.exists()).toBe(false)
   })
 
   test('clicking the add button opens the picker and plays the tap animation', async () => {
-    const wrapper = mountLayer()
-    await wrapper.find('[data-testid="face-image-layer__add"]').trigger('click')
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    await layer.add.trigger('click')
     expect(state.upload.openPicker).toHaveBeenCalled()
   })
 })
@@ -201,64 +198,76 @@ describe('FaceImageLayer — add button gating', () => {
 describe('FaceImageLayer — empty-face overlay', () => {
   test('renders the full FaceOverlay when a file error is present, even with no image', () => {
     state.upload.file_error.value = 'invalid-type'
-    const wrapper = mountLayer()
-    const overlay = wrapper.findComponent(FaceOverlayStub)
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    const overlay = layer.overlay
     expect(overlay.exists()).toBe(true)
     expect(overlay.props('variant')).toBe('full')
   })
 
   test('renders the full FaceOverlay while dragging over an empty, uploadable face', () => {
     state.upload.dragging.value = true
-    const wrapper = mountLayer()
-    expect(wrapper.findComponent(FaceOverlayStub).exists()).toBe(true)
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.overlay.exists()).toBe(true)
   })
 
   test('does not render the overlay when the face already has an image', () => {
     state.upload.has_image.value = true
     state.upload.dragging.value = true
-    const wrapper = mountLayer()
-    expect(wrapper.findComponent(FaceOverlayStub).exists()).toBe(false)
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.overlay.exists()).toBe(false)
   })
 
   test('does not render the overlay on an empty, idle, error-free face', () => {
-    const wrapper = mountLayer()
-    expect(wrapper.findComponent(FaceOverlayStub).exists()).toBe(false)
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.overlay.exists()).toBe(false)
   })
 })
 
 describe('FaceImageLayer — image dropzone (corners mode)', () => {
   test('renders the corners dropzone for a behind-layout image', () => {
     state.upload.has_image.value = true
-    const wrapper = mountLayer({ attributes: { image_layout: 'behind' } })
-    const dropzone = wrapper.findComponent(ImageDropzoneStub)
+    const layer = FaceImageLayer.mount({
+      ...options,
+      props: { ...defaults(), attributes: { image_layout: 'behind' } }
+    })
+    const dropzone = layer.dropzone
     expect(dropzone.exists()).toBe(true)
     expect(dropzone.props('mode')).toBe('corners')
   })
 
   test('passes the card remove/replace copy to the corners dropzone', () => {
     state.upload.has_image.value = true
-    const wrapper = mountLayer({ attributes: { image_layout: 'behind' } })
-    const dropzone = wrapper.findComponent(ImageDropzoneStub)
+    const layer = FaceImageLayer.mount({
+      ...options,
+      props: { ...defaults(), attributes: { image_layout: 'behind' } }
+    })
+    const dropzone = layer.dropzone
     expect(dropzone.props('remove_label')).toBe('Remove image')
     expect(dropzone.props('replace_label')).toBe('Replace image')
   })
 
   test('does not render the corners dropzone for an above-layout image (region mode instead)', () => {
     state.upload.has_image.value = true
-    const wrapper = mountLayer({ attributes: { image_layout: 'above' } })
-    expect(wrapper.findComponent(ImageDropzoneStub).exists()).toBe(false)
+    const layer = FaceImageLayer.mount({
+      ...options,
+      props: { ...defaults(), attributes: { image_layout: 'above' } }
+    })
+    expect(layer.dropzone.exists()).toBe(false)
   })
 
   test('does not render the corners dropzone when disabled', () => {
     state.upload.has_image.value = true
-    const wrapper = mountLayer({ attributes: { image_layout: 'behind' }, disabled: true })
-    expect(wrapper.findComponent(ImageDropzoneStub).exists()).toBe(false)
+    const layer = FaceImageLayer.mount({
+      ...options,
+      props: { ...defaults(), attributes: { image_layout: 'behind' }, disabled: true }
+    })
+    expect(layer.dropzone.exists()).toBe(false)
   })
 })
 
 describe('FaceImageLayer — defineExpose surface', () => {
   test('exposes the upload/overlay controls the card and its host editors read', () => {
-    const wrapper = mountLayer()
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
     for (const key of [
       'active',
       'dragging',
@@ -271,77 +280,92 @@ describe('FaceImageLayer — defineExpose surface', () => {
       'onRegionPointerEnter',
       'onPointerLeave'
     ]) {
-      expect(wrapper.vm[key]).toBeDefined()
+      expect(layer.wrapper.vm[key]).toBeDefined()
     }
   })
 
   test('image_url resolves from image_path via cardImageUrl', () => {
     state.upload.image_path.value = 'cards/f.png'
-    const wrapper = mountLayer()
-    expect(wrapper.vm.image_url).toBe('https://cdn/cards/f.png')
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.wrapper.vm.image_url).toBe('https://cdn/cards/f.png')
   })
 
   test('image_url is undefined when there is no image_path', () => {
-    const wrapper = mountLayer()
-    expect(wrapper.vm.image_url).toBeUndefined()
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.wrapper.vm.image_url).toBeUndefined()
   })
 
   test('region_dropzone is true for a non-behind layout with an image, not disabled', () => {
     state.upload.has_image.value = true
-    const wrapper = mountLayer({ attributes: { image_layout: 'above' } })
-    expect(wrapper.vm.region_dropzone).toBe(true)
+    const layer = FaceImageLayer.mount({
+      ...options,
+      props: { ...defaults(), attributes: { image_layout: 'above' } }
+    })
+    expect(layer.wrapper.vm.region_dropzone).toBe(true)
   })
 
   test('region_dropzone is false for a behind layout even with an image', () => {
     state.upload.has_image.value = true
-    const wrapper = mountLayer({ attributes: { image_layout: 'behind' } })
-    expect(wrapper.vm.region_dropzone).toBe(false)
+    const layer = FaceImageLayer.mount({
+      ...options,
+      props: { ...defaults(), attributes: { image_layout: 'behind' } }
+    })
+    expect(layer.wrapper.vm.region_dropzone).toBe(false)
   })
 
   test('region_dropzone is false when disabled', () => {
     state.upload.has_image.value = true
-    const wrapper = mountLayer({ attributes: { image_layout: 'above' }, disabled: true })
-    expect(wrapper.vm.region_dropzone).toBe(false)
+    const layer = FaceImageLayer.mount({
+      ...options,
+      props: { ...defaults(), attributes: { image_layout: 'above' }, disabled: true }
+    })
+    expect(layer.wrapper.vm.region_dropzone).toBe(false)
   })
 
   test('card_sfx plays a hover chime for a corners (behind) image', () => {
     state.upload.has_image.value = true
-    const wrapper = mountLayer({ attributes: { image_layout: 'behind' } })
-    expect(wrapper.vm.card_sfx).toEqual({ hover: 'ui.hover' })
+    const layer = FaceImageLayer.mount({
+      ...options,
+      props: { ...defaults(), attributes: { image_layout: 'behind' } }
+    })
+    expect(layer.wrapper.vm.card_sfx).toEqual({ hover: 'ui.hover' })
   })
 
   test('card_sfx is undefined for a region (non-behind) image, so the region dropzone owns the hover chime', () => {
     state.upload.has_image.value = true
-    const wrapper = mountLayer({ attributes: { image_layout: 'above' } })
-    expect(wrapper.vm.card_sfx).toBeUndefined()
+    const layer = FaceImageLayer.mount({
+      ...options,
+      props: { ...defaults(), attributes: { image_layout: 'above' } }
+    })
+    expect(layer.wrapper.vm.card_sfx).toBeUndefined()
   })
 
   test('error_message maps invalid-type to its i18n string', () => {
     state.upload.file_error.value = 'invalid-type'
-    const wrapper = mountLayer()
-    expect(wrapper.vm.error_message.length).toBeGreaterThan(0)
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.wrapper.vm.error_message.length).toBeGreaterThan(0)
   })
 
   test('error_message maps too-large to its i18n string with the size limit', () => {
     state.upload.file_error.value = 'too-large'
-    const wrapper = mountLayer()
-    expect(wrapper.vm.error_message.length).toBeGreaterThan(0)
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.wrapper.vm.error_message.length).toBeGreaterThan(0)
   })
 
   test('error_message is empty when there is no file_error', () => {
-    const wrapper = mountLayer()
-    expect(wrapper.vm.error_message).toBe('')
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    expect(layer.wrapper.vm.error_message).toBe('')
   })
 
   test('the hidden file input change event reaches onFileChange', async () => {
-    const wrapper = mountLayer()
-    await wrapper.find('input[type="file"]').trigger('change')
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    await layer.file_input.trigger('change')
     expect(state.upload.onFileChange).toHaveBeenCalled()
   })
 
   test('onRegionPointerEnter plays the hover chime and calls onPointerEnter', () => {
-    const wrapper = mountLayer()
-    wrapper.vm.onRegionPointerEnter()
+    const layer = FaceImageLayer.mount({ ...options, props: defaults() })
+    layer.wrapper.vm.onRegionPointerEnter()
     expect(emitSfxMock).toHaveBeenCalledWith('gesture.tick')
     expect(state.upload.onPointerEnter).toHaveBeenCalled()
   })
@@ -352,7 +376,7 @@ describe('FaceImageLayer — root listener wiring', () => {
     const root = document.createElement('div')
     document.body.appendChild(root)
 
-    mountLayer({ root })
+    FaceImageLayer.mount({ ...options, props: { ...defaults(), root } })
     await nextTick()
 
     root.dispatchEvent(new Event('dragenter', { bubbles: true }))
@@ -368,7 +392,7 @@ describe('FaceImageLayer — root listener wiring', () => {
     const root = document.createElement('div')
     document.body.appendChild(root)
 
-    mountLayer({ root })
+    FaceImageLayer.mount({ ...options, props: { ...defaults(), root } })
     await nextTick()
 
     root.dispatchEvent(new Event('pointerenter', { bubbles: true }))
@@ -381,7 +405,7 @@ describe('FaceImageLayer — root listener wiring', () => {
     const root = document.createElement('div')
     document.body.appendChild(root)
 
-    mountLayer({ root })
+    FaceImageLayer.mount({ ...options, props: { ...defaults(), root } })
     await nextTick()
 
     root.dispatchEvent(new Event('pointerleave', { bubbles: true }))
@@ -395,7 +419,10 @@ describe('FaceImageLayer — root listener wiring', () => {
     const root = document.createElement('div')
     document.body.appendChild(root)
 
-    mountLayer({ root, attributes: { image_layout: 'above' } })
+    FaceImageLayer.mount({
+      ...options,
+      props: { ...defaults(), root, attributes: { image_layout: 'above' } }
+    })
     await nextTick()
 
     root.dispatchEvent(new Event('pointerleave', { bubbles: true }))
@@ -409,7 +436,10 @@ describe('FaceImageLayer — root listener wiring', () => {
     const root = document.createElement('div')
     document.body.appendChild(root)
 
-    mountLayer({ root, attributes: { image_layout: 'above' } })
+    FaceImageLayer.mount({
+      ...options,
+      props: { ...defaults(), root, attributes: { image_layout: 'above' } }
+    })
     await nextTick()
 
     root.dispatchEvent(new Event('pointerenter', { bubbles: true }))
@@ -423,9 +453,9 @@ describe('FaceImageLayer — root listener wiring', () => {
     const second_root = document.createElement('div')
     document.body.append(first_root, second_root)
 
-    const wrapper = mountLayer({ root: first_root })
+    const layer = FaceImageLayer.mount({ ...options, props: { ...defaults(), root: first_root } })
     await nextTick()
-    await wrapper.setProps({ root: second_root })
+    await layer.setProps({ root: second_root })
     await nextTick()
 
     first_root.dispatchEvent(new Event('dragenter', { bubbles: true }))

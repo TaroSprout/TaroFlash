@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
 const { mockScrollHandleEnter, reduced_motion, overflowing } = vi.hoisted(() => ({
@@ -34,11 +34,7 @@ vi.mock('@/components/layout-kit/scroll-region/use-scroll-metrics', async () => 
   }
 })
 
-import ScrollRegion from '@/components/layout-kit/scroll-region/index.vue'
-
-function mountRegion() {
-  return mount(ScrollRegion, { global: { stubs: { transition: false } } })
-}
+import { ScrollRegion } from '@tests/support/components/layout-kit/scroll-region/scroll-region'
 
 async function overflow() {
   overflowing.ref.value = true
@@ -54,22 +50,22 @@ beforeEach(() => {
 
 describe('ScrollRegion handle entrance', () => {
   test('plays the handle entrance when the region starts overflowing', async () => {
-    const wrapper = mountRegion()
+    const region = ScrollRegion.mount({ stubs: { transition: false } })
 
     await overflow()
 
     expect(mockScrollHandleEnter).toHaveBeenCalledOnce()
-    wrapper.unmount()
+    region.unmount()
   })
 
   test('reduced motion finishes the transition on the spot, with no tween', async () => {
     reduced_motion.ref.value = true
-    const wrapper = mountRegion()
+    const region = ScrollRegion.mount({ stubs: { transition: false } })
 
     await overflow()
 
     expect(mockScrollHandleEnter).not.toHaveBeenCalled()
-    expect(wrapper.find('[data-testid="scroll-region__handle"]').exists()).toBe(true)
-    wrapper.unmount()
+    expect(region.handle.exists()).toBe(true)
+    region.unmount()
   })
 })

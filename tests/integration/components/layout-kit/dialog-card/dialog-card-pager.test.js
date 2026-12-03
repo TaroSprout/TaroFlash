@@ -1,7 +1,9 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import DialogCardPager from '@/components/layout-kit/dialog-card/dialog-card-pager.vue'
+import { DialogCardPager as Pager } from '@tests/support/components/layout-kit/dialog-card/dialog-card-pager/dialog-card-pager'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
 
@@ -46,7 +48,7 @@ function mountHost(mode) {
   // Vue Test Utils stubs the built-in <transition> by default (no JS hooks
   // fire); disable that stub so onLeave/onEnter run for real against the
   // mocked session-pane calls.
-  return mount(makeHost(mode), {
+  return Pager.mount_within(makeHost(mode), {
     props: { phase: 'a' },
     global: { stubs: { transition: false } }
   })
@@ -60,8 +62,8 @@ beforeEach(() => {
 describe('DialogCardPager', () => {
   test('renders the active slot pane', () => {
     const wrapper = mountHost()
-    expect(wrapper.find('[data-testid="pane-a"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="pane-b"]').exists()).toBe(false)
+    expect(SlotProbe.in(wrapper, 'pane-a').root.exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'pane-b').root.exists()).toBe(false)
   })
 
   test('switching the active pane calls sessionPaneLeave for the outgoing pane', async () => {
@@ -78,7 +80,7 @@ describe('DialogCardPager', () => {
     await flushPromises()
 
     expect(mockSessionPaneEnter).toHaveBeenCalledOnce()
-    expect(wrapper.find('[data-testid="pane-b"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'pane-b').root.exists()).toBe(true)
   })
 
   // ── enter-start emit ───────────────────────────────────────────
