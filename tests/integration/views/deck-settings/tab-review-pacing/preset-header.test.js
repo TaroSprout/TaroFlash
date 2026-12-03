@@ -91,10 +91,9 @@ describe('PresetHeader — preset-header__reset-all', () => {
 // ── removed markup ──────────────────────────────────────────────
 
 describe('PresetHeader — removed divergence markup', () => {
-  test('never renders a preset-header__divergence or preset-header__count element', () => {
+  test('shows the change count only in the reset button label, never as separate text', () => {
     const { wrapper } = makeWrapper({ override_count: 2 })
-    expect(SlotProbe.in(wrapper, 'preset-header__divergence').root.exists()).toBe(false)
-    expect(SlotProbe.in(wrapper, 'preset-header__count').root.exists()).toBe(false)
+    expect(wrapper.controls.text()).toBe(wrapper.reset_all.text())
   })
 })
 

@@ -69,7 +69,7 @@ export class AuthenticatedView extends View {
     return new RouteSkeletonOverlay(this).root
   }
 
-  get main() {
-    return this.find_in_root(`${this.block}__main`)
+  get mains() {
+    return this.root.findAll('main')
   }
 }

@@ -394,7 +394,7 @@ describe('AuthenticatedView', () => {
       view = AuthenticatedView.mount(options({ renderRouteSlot: true }))
       await flushPromises()
 
-      expect(view.main.exists()).toBe(false)
+      expect(view.mains).toHaveLength(0)
       expect(view.route_container.exists()).toBe(true)
     })
   })

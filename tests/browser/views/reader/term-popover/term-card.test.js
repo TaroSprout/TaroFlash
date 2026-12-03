@@ -293,7 +293,9 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test' })
       await flushPromises()
 
-      expect(SlotProbe.in(wrapper, 'term-card__close').exists).toBe(false)
+      expect(wrapper.buttons.map((button) => button.element)).toEqual([
+        wrapper.play_from_here.element
+      ])
     })
 
     test('close button is hidden once a translation loads (show_back=false)', async () => {
@@ -301,7 +303,9 @@ describe('TermCard', () => {
       const wrapper = mountCard({ term: '猫', sentence: 'test', show_back: false })
       await flushPromises()
 
-      expect(SlotProbe.in(wrapper, 'term-card__close').exists).toBe(false)
+      expect(wrapper.buttons.map((button) => button.element)).toEqual([
+        wrapper.play_from_here.element
+      ])
     })
   })
 
@@ -495,7 +499,12 @@ describe('TermCard', () => {
         const wrapper = mountCard({ term: '猫', sentence: 'test', show_back })
         await flushPromises()
 
-        expect(SlotProbe.in(wrapper, 'term-card__play-word').exists).toBe(false)
+        const expected = show_back
+          ? [wrapper.back, wrapper.play_from_here]
+          : [wrapper.play_from_here]
+        expect(wrapper.buttons.map((button) => button.element)).toEqual(
+          expected.map((button) => button.element)
+        )
       }
     )
   })

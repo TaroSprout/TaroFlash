@@ -589,8 +589,11 @@ describe('ReaderView', () => {
   test('renders no hidden frame probes', () => {
     const wrapper = mountReader()
 
-    expect(SlotProbe.in(wrapper, 'reader__frame-full').exists).toBe(false)
-    expect(SlotProbe.in(wrapper, 'reader__frame-reduced').exists).toBe(false)
+    expect(wrapper.viewport_contents.map((node) => node.element)).toEqual([
+      wrapper.book_measure.element,
+      wrapper.surface.element,
+      wrapper.dock.element
+    ])
   })
 
   test('slicesForPage returns no slices for an empty page', () => {

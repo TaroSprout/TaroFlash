@@ -2,6 +2,7 @@ import TermCardComponent from '@/views/reader/term-popover/term-card.vue'
 import AddCardControlComponent from '@/views/reader/term-popover/add-card-control.vue'
 import AddCardPanelComponent from '@/views/reader/term-popover/add-card-panel.vue'
 import UiTag from '@/components/ui-kit/tag.vue'
+import UiButton from '@/components/ui-kit/button/index.vue'
 import { Section } from '@tests/support/vtu/section'
 import { TERM_CARD } from './selectors.js'
 
@@ -63,6 +64,10 @@ export class TermCard extends Section {
 
   get play_from_here() {
     return this.el('play-from-here')
+  }
+
+  get buttons() {
+    return this.children(UiButton)
   }
 
   get add_card_control() {

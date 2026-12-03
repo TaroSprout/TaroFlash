@@ -24,8 +24,8 @@ export class NavBar extends Section {
     return this.el('logo-lockup')
   }
 
-  get wordmark() {
-    return this.find_in_root(`${this.block}__wordmark`)
+  get logo_lockup_contents() {
+    return this.logo_lockup.findAll(':scope > *')
   }
 
   get logo() {

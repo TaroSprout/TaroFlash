@@ -18,6 +18,14 @@ export class ReaderView extends View {
     return this.el('viewport')
   }
 
+  get viewport_contents() {
+    return this.viewport.findAll(':scope > *')
+  }
+
+  get surface() {
+    return this.el('surface')
+  }
+
   get primary_page() {
     return this.el('primary-page')
   }

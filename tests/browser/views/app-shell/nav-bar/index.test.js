@@ -84,7 +84,7 @@ describe('NavBar — header', () => {
     nav = NavBar.mount({ shallow: true, attachTo: host })
 
     expect(nav.logo.exists()).toBe(true)
-    expect(nav.wordmark.exists()).toBe(false)
+    expect(nav.logo_lockup_contents.map((node) => node.element)).toEqual([nav.logo.element])
   })
 
   test('insets its row from the frame content edges', () => {
