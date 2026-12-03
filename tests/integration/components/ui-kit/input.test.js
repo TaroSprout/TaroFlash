@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
@@ -23,11 +22,11 @@ const TooltipStub = defineComponent({
   }
 })
 
-import UiInput from '@/components/ui-kit/input.vue'
+import { Input } from '@tests/support/components/ui-kit/input/input'
 import { vSfx } from '@/sfx/directive'
 
 function mountInput(props = {}) {
-  return mount(UiInput, {
+  return Input.mount({
     props,
     global: {
       stubs: { UiTooltip: TooltipStub },
@@ -45,38 +44,38 @@ describe('UiInput', () => {
 
   test('renders the input wrapper element', () => {
     const wrapper = mountInput()
-    expect(wrapper.find('[data-testid="ui-kit-input"]').exists()).toBe(true)
+    expect(wrapper.box.exists).toBe(true)
   })
 
   test('renders an <input> element inside the wrapper', () => {
     const wrapper = mountInput()
-    expect(wrapper.find('input').exists()).toBe(true)
+    expect(wrapper.field.exists()).toBe(true)
   })
 
   // ── placeholder ────────────────────────────────────────────────────────────
 
   test('sets placeholder attribute on the <input>', () => {
     const wrapper = mountInput({ placeholder: 'Enter email…' })
-    expect(wrapper.find('input').attributes('placeholder')).toBe('Enter email…')
+    expect(wrapper.field.attributes('placeholder')).toBe('Enter email…')
   })
 
   // ── label ──────────────────────────────────────────────────────────────────
 
   test('renders a label span when label prop is provided', () => {
     const wrapper = mountInput({ label: 'Email address' })
-    expect(wrapper.find('span').text()).toBe('Email address')
+    expect(wrapper.label.text()).toBe('Email address')
   })
 
   test('does not render a label span when label prop is omitted', () => {
     const wrapper = mountInput()
-    expect(wrapper.find('span').exists()).toBe(false)
+    expect(wrapper.label.exists()).toBe(false)
   })
 
   // ── model binding ──────────────────────────────────────────────────────────
 
   test('emits update:value when user types into the input', async () => {
     const wrapper = mountInput()
-    await wrapper.find('input').setValue('hello')
+    await wrapper.field.setValue('hello')
     expect(wrapper.emitted('update:value')).toBeTruthy()
   })
 
@@ -84,26 +83,26 @@ describe('UiInput', () => {
 
   test('forwards type attribute to the <input>', () => {
     const wrapper = mountInput({ type: 'email' })
-    expect(wrapper.find('input').attributes('type')).toBe('email')
+    expect(wrapper.field.attributes('type')).toBe('email')
   })
 
   // ── maxLength ──────────────────────────────────────────────────────────────
 
   test('sets maxlength attribute on the <input> when maxLength prop is provided', () => {
     const wrapper = mountInput({ maxLength: 12 })
-    expect(wrapper.find('input').attributes('maxlength')).toBe('12')
+    expect(wrapper.field.attributes('maxlength')).toBe('12')
   })
 
   test('does not set maxlength attribute when maxLength prop is omitted', () => {
     const wrapper = mountInput()
-    expect(wrapper.find('input').attributes('maxlength')).toBeUndefined()
+    expect(wrapper.field.attributes('maxlength')).toBeUndefined()
   })
 
   // ── sfx on focus ──────────────────────────────────────────────────────────
 
   test('plays ui.focus sfx when the <input> receives focus', async () => {
     const wrapper = mountInput()
-    await wrapper.find('input').trigger('focus')
+    await wrapper.field.trigger('focus')
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.focus')
   })
 })

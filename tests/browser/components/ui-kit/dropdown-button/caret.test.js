@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 
 // ── Hoisted mocks ──────────────────────────────────────────────────────────────
 
@@ -32,16 +31,16 @@ vi.mock('@/utils/animations/flip', () => ({
   flipLeave: flipLeaveMock
 }))
 
-import DropdownCaret from '@/components/ui-kit/dropdown-button/caret.vue'
+import { DropdownCaret } from '@tests/support/components/ui-kit/dropdown-button/caret/caret'
 
 function mountCaret(props = {}) {
-  return mount(DropdownCaret, {
+  return DropdownCaret.mount({
     props: { open: false, ...props }
   })
 }
 
 function mountCaretRealTransition(props = {}) {
-  return mount(DropdownCaret, {
+  return DropdownCaret.mount({
     props: { open: false, ...props },
     global: { stubs: { transition: false } }
   })
@@ -58,14 +57,12 @@ describe('DropdownCaret', () => {
   describe('neutral fill', () => {
     test('neutral=true carries bg-raised-shade, the darker companion fill', () => {
       const wrapper = mountCaret({ neutral: true })
-      expect(wrapper.find('[data-testid="dropdown-button__trigger"]').classes()).toContain(
-        'bg-raised-shade'
-      )
+      expect(wrapper.trigger.classes()).toContain('bg-raised-shade')
     })
 
     test('neutral=false (identity caret) carries bg-raised-tint instead', () => {
       const wrapper = mountCaret({ neutral: false })
-      const trigger = wrapper.find('[data-testid="dropdown-button__trigger"]')
+      const trigger = wrapper.trigger
       expect(trigger.classes()).toContain('bg-raised-tint')
       expect(trigger.classes()).not.toContain('bg-raised-shade')
     })
@@ -76,28 +73,28 @@ describe('DropdownCaret', () => {
   describe('size', () => {
     test('defaults to size=base with a 4px trigger padding', () => {
       const wrapper = mountCaret()
-      const wrap = wrapper.find('[data-testid="dropdown-button__trigger-wrap"]')
+      const wrap = wrapper.trigger_wrap
       expect(wrap.classes()).toContain('ui-kit-btn-tokens--base')
       expect(wrap.attributes('style')).toContain('--btn-trigger-padding: 4px')
     })
 
     test('size=sm sets a 4px trigger padding', () => {
       const wrapper = mountCaret({ size: 'sm' })
-      const wrap = wrapper.find('[data-testid="dropdown-button__trigger-wrap"]')
+      const wrap = wrapper.trigger_wrap
       expect(wrap.classes()).toContain('ui-kit-btn-tokens--sm')
       expect(wrap.attributes('style')).toContain('--btn-trigger-padding: 4px')
     })
 
     test('size=lg sets an 8px trigger padding', () => {
       const wrapper = mountCaret({ size: 'lg' })
-      const wrap = wrapper.find('[data-testid="dropdown-button__trigger-wrap"]')
+      const wrap = wrapper.trigger_wrap
       expect(wrap.classes()).toContain('ui-kit-btn-tokens--lg')
       expect(wrap.attributes('style')).toContain('--btn-trigger-padding: 8px')
     })
 
     test('size=xl sets an 8px trigger padding', () => {
       const wrapper = mountCaret({ size: 'xl' })
-      const wrap = wrapper.find('[data-testid="dropdown-button__trigger-wrap"]')
+      const wrap = wrapper.trigger_wrap
       expect(wrap.classes()).toContain('ui-kit-btn-tokens--xl')
       expect(wrap.attributes('style')).toContain('--btn-trigger-padding: 8px')
     })
@@ -108,25 +105,25 @@ describe('DropdownCaret', () => {
   describe('toggle emit', () => {
     test('clicking the trigger span emits toggle', async () => {
       const wrapper = mountCaret({ open: false })
-      await wrapper.find('[data-testid="dropdown-button__trigger"]').trigger('click')
+      await wrapper.trigger.trigger('click')
       expect(wrapper.emitted('toggle')).toHaveLength(1)
     })
 
     test('Enter keydown on the trigger span emits toggle', async () => {
       const wrapper = mountCaret({ open: false })
-      await wrapper.find('[data-testid="dropdown-button__trigger"]').trigger('keydown.enter')
+      await wrapper.trigger.trigger('keydown.enter')
       expect(wrapper.emitted('toggle')).toHaveLength(1)
     })
 
     test('Space keydown on the trigger span emits toggle', async () => {
       const wrapper = mountCaret({ open: false })
-      await wrapper.find('[data-testid="dropdown-button__trigger"]').trigger('keydown.space')
+      await wrapper.trigger.trigger('keydown.space')
       expect(wrapper.emitted('toggle')).toHaveLength(1)
     })
 
     test('clicking the trigger span does not emit toggle when disabled', async () => {
       const wrapper = mountCaret({ open: false, disabled: true })
-      await wrapper.find('[data-testid="dropdown-button__trigger"]').trigger('click')
+      await wrapper.trigger.trigger('click')
       expect(wrapper.emitted('toggle')).toBeUndefined()
     })
 
@@ -135,25 +132,25 @@ describe('DropdownCaret', () => {
     // out-in gap) hits the wrapper, which would otherwise swallow it.
     test('clicking the wrapper div (not the trigger span) emits toggle', async () => {
       const wrapper = mountCaret({ open: false })
-      await wrapper.find('[data-testid="dropdown-button__trigger-wrap"]').trigger('click')
+      await wrapper.trigger_wrap.trigger('click')
       expect(wrapper.emitted('toggle')).toHaveLength(1)
     })
 
     test('clicking the wrapper div does not emit toggle when disabled', async () => {
       const wrapper = mountCaret({ open: false, disabled: true })
-      await wrapper.find('[data-testid="dropdown-button__trigger-wrap"]').trigger('click')
+      await wrapper.trigger_wrap.trigger('click')
       expect(wrapper.emitted('toggle')).toBeUndefined()
     })
 
     test('Enter keydown on the trigger span does not emit toggle when disabled', async () => {
       const wrapper = mountCaret({ open: false, disabled: true })
-      await wrapper.find('[data-testid="dropdown-button__trigger"]').trigger('keydown.enter')
+      await wrapper.trigger.trigger('keydown.enter')
       expect(wrapper.emitted('toggle')).toBeUndefined()
     })
 
     test('Space keydown on the trigger span does not emit toggle when disabled', async () => {
       const wrapper = mountCaret({ open: false, disabled: true })
-      await wrapper.find('[data-testid="dropdown-button__trigger"]').trigger('keydown.space')
+      await wrapper.trigger.trigger('keydown.space')
       expect(wrapper.emitted('toggle')).toBeUndefined()
     })
   })
@@ -163,24 +160,18 @@ describe('DropdownCaret', () => {
   describe('open state', () => {
     test('trigger span has data-active=true when open', () => {
       const wrapper = mountCaret({ open: true })
-      expect(
-        wrapper.find('[data-testid="dropdown-button__trigger"]').attributes('data-active')
-      ).toBe('true')
+      expect(wrapper.trigger.attributes('data-active')).toBe('true')
     })
 
     test('trigger span has data-active=false when closed', () => {
       const wrapper = mountCaret({ open: false })
-      expect(
-        wrapper.find('[data-testid="dropdown-button__trigger"]').attributes('data-active')
-      ).toBe('false')
+      expect(wrapper.trigger.attributes('data-active')).toBe('false')
     })
 
     test('toggling open updates data-active', async () => {
       const wrapper = mountCaret({ open: false })
       await wrapper.setProps({ open: true })
-      expect(
-        wrapper.find('[data-testid="dropdown-button__trigger"]').attributes('data-active')
-      ).toBe('true')
+      expect(wrapper.trigger.attributes('data-active')).toBe('true')
       wrapper.unmount()
     })
   })

@@ -1,7 +1,7 @@
 import '@/styles/main.css' // required so the backdrop-filter assertion below reads a real value instead of passing vacuously
 
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 import { createTestingPinia } from '@pinia/testing'
 
@@ -43,7 +43,9 @@ const UiButtonStub = defineComponent({
   }
 })
 
-import NoticePanel from '@/components/ui-kit/notice/panel.vue'
+import UiNoticePanel from '@/components/ui-kit/notice/panel.vue'
+import { NoticePanel } from '@tests/support/components/ui-kit/notice/panel/notice-panel'
+import { OverlayBackdrop } from '@tests/support/overlay/host/overlay-backdrop'
 import OverlayHost from '@/overlay/host.vue'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
 import { slotStub } from '@tests/helpers/slot-stub'
@@ -65,10 +67,10 @@ const mounted = []
 async function mountPanel(notice) {
   const Root = defineComponent({
     setup() {
-      return () => [h(OverlayHost), h(NoticePanel, { notice })]
+      return () => [h(OverlayHost), h(UiNoticePanel, { notice })]
     }
   })
-  const wrapper = mount(Root, {
+  const wrapper = NoticePanel.mount_within(Root, {
     attachTo: document.body,
     global: {
       plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })],
@@ -97,7 +99,7 @@ describe('NoticePanel tier gating (data-motion)', () => {
       document.documentElement.setAttribute('data-motion', tier)
       await mountPanel(makeNotice({ backdrop: true }))
 
-      const style = getComputedStyle(document.querySelector('[data-testid="overlay-backdrop"]'))
+      const style = getComputedStyle(new OverlayBackdrop(null).root.element)
       expect(style.backdropFilter).toBe('none')
       expect(style.backgroundColor).toBe('oklab(0 0 0 / 0.1)')
     }
@@ -107,7 +109,7 @@ describe('NoticePanel tier gating (data-motion)', () => {
     document.documentElement.setAttribute('data-motion', 'full')
     await mountPanel(makeNotice({ backdrop: true }))
 
-    const style = getComputedStyle(document.querySelector('[data-testid="overlay-backdrop"]'))
+    const style = getComputedStyle(new OverlayBackdrop(null).root.element)
     expect(style.backdropFilter).toBe('blur(4px)')
     expect(style.backgroundColor).toBe('oklab(0 0 0 / 0.1)')
   })

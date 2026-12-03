@@ -1,31 +1,30 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
-import ButtonBadge from '@/components/ui-kit/button/badge.vue'
-
-const badge = (wrapper) => wrapper.get('[data-testid="ui-kit-button__badge"]')
+import { ButtonBadge } from '@tests/support/components/ui-kit/button/badge/badge'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 describe('ButtonBadge', () => {
   test('renders its slot content', () => {
-    const wrapper = shallowMount(ButtonBadge, {
+    const wrapper = ButtonBadge.mount({
+      shallow: true,
       slots: { default: '<span data-testid="custom-badge">7</span>' }
     })
 
-    expect(badge(wrapper).get('[data-testid="custom-badge"]').text()).toBe('7')
+    expect(SlotProbe.in(wrapper.badge, 'custom-badge').text()).toBe('7')
   })
 
   test('draws the overflow plus only when overflow is true', () => {
-    const plain = shallowMount(ButtonBadge, {})
-    const overflowing = shallowMount(ButtonBadge, { props: { overflow: true } })
+    const plain = ButtonBadge.mount({ shallow: true })
+    const overflowing = ButtonBadge.mount({ shallow: true, props: { overflow: true } })
 
-    expect(plain.find('[data-testid="ui-kit-button__badge-overflow"]').exists()).toBe(false)
-    expect(overflowing.get('[data-testid="ui-kit-button__badge-overflow"]').text()).toBe('+')
+    expect(plain.badge_overflow.exists()).toBe(false)
+    expect(overflowing.badge_overflow.text()).toBe('+')
   })
 
   test('adds the vertical modifier only when vertical', () => {
-    const plain = shallowMount(ButtonBadge, {})
-    const vertical = shallowMount(ButtonBadge, { props: { vertical: true } })
+    const plain = ButtonBadge.mount({ shallow: true })
+    const vertical = ButtonBadge.mount({ shallow: true, props: { vertical: true } })
 
-    expect(badge(plain).classes()).not.toContain('btn-badge--vertical')
-    expect(badge(vertical).classes()).toContain('btn-badge--vertical')
+    expect(plain.badge.classes()).not.toContain('btn-badge--vertical')
+    expect(vertical.badge.classes()).toContain('btn-badge--vertical')
   })
 })

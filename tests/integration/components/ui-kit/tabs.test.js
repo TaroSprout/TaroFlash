@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import UiTabs from '@/components/ui-kit/tabs.vue'
+import { Tabs } from '@tests/support/components/ui-kit/tabs/tabs'
 
 const { mockEmitSfx, mockEmitHoverSfx } = vi.hoisted(() => ({
   mockEmitSfx: vi.fn(),
@@ -22,7 +21,7 @@ vi.mock('@/utils/storage', () => ({
 const TABS = [{ label: 'General' }, { label: 'Design' }, { label: 'Danger zone' }]
 
 function mountTabs(props = {}) {
-  return mount(UiTabs, { props: { tabs: TABS, activeTab: 0, ...props } })
+  return Tabs.mount({ props: { tabs: TABS, activeTab: 0, ...props } })
 }
 
 describe('UiTabs', () => {
@@ -35,7 +34,7 @@ describe('UiTabs', () => {
 
   test('clicking a non-active tab emits ui.select sfx and update:activeTab', async () => {
     const wrapper = mountTabs()
-    const tabs = wrapper.findAll('[data-testid="ui-kit-tabs__tab"]')
+    const tabs = wrapper.tabs
 
     await tabs[1].trigger('click')
 
@@ -45,7 +44,7 @@ describe('UiTabs', () => {
 
   test('clicking the active tab emits neither sfx nor update:activeTab', async () => {
     const wrapper = mountTabs({ activeTab: 0 })
-    const tabs = wrapper.findAll('[data-testid="ui-kit-tabs__tab"]')
+    const tabs = wrapper.tabs
 
     await tabs[0].trigger('click')
 
@@ -55,7 +54,7 @@ describe('UiTabs', () => {
 
   test('clicking a tab persists the new index to storage when storageKey is set', async () => {
     const wrapper = mountTabs({ storageKey: 'deck-settings-tab' })
-    const tabs = wrapper.findAll('[data-testid="ui-kit-tabs__tab"]')
+    const tabs = wrapper.tabs
 
     await tabs[2].trigger('click')
 
@@ -64,7 +63,7 @@ describe('UiTabs', () => {
 
   test('clicking a tab does not touch storage when storageKey is unset', async () => {
     const wrapper = mountTabs()
-    const tabs = wrapper.findAll('[data-testid="ui-kit-tabs__tab"]')
+    const tabs = wrapper.tabs
 
     await tabs[1].trigger('click')
 
@@ -73,7 +72,7 @@ describe('UiTabs', () => {
 
   test('hovering a non-active tab emits ui.hover sfx', async () => {
     const wrapper = mountTabs({ activeTab: 0 })
-    const tabs = wrapper.findAll('[data-testid="ui-kit-tabs__tab"]')
+    const tabs = wrapper.tabs
 
     await tabs[1].trigger('mouseenter')
 
@@ -82,7 +81,7 @@ describe('UiTabs', () => {
 
   test('hovering the active tab emits no hover sfx', async () => {
     const wrapper = mountTabs({ activeTab: 0 })
-    const tabs = wrapper.findAll('[data-testid="ui-kit-tabs__tab"]')
+    const tabs = wrapper.tabs
 
     await tabs[0].trigger('mouseenter')
 

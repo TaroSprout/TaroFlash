@@ -1,15 +1,14 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import UiProgressBar from '@/components/ui-kit/progress-bar.vue'
+import { ProgressBar } from '@tests/support/components/ui-kit/progress-bar/progress-bar'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function mountBar(props = {}) {
-  return mount(UiProgressBar, { props: { value: 0, ...props } })
+  return ProgressBar.mount({ props: { value: 0, ...props } })
 }
 
 function fillWidth(wrapper) {
-  return wrapper.find('[data-testid="ui-kit-progress-bar__fill"]').element.style.width
+  return wrapper.fill.element.style.width
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -54,18 +53,18 @@ describe('UiProgressBar', () => {
   describe('label dual-layer', () => {
     test('label text appears in ui-kit-progress-bar__label', () => {
       const wrapper = mountBar({ value: 30, max: 50, label: '30/50' })
-      expect(wrapper.find('[data-testid="ui-kit-progress-bar__label"]').text()).toBe('30/50')
+      expect(wrapper.label.text()).toBe('30/50')
     })
 
     test('label text appears in ui-kit-progress-bar__label-fill', () => {
       const wrapper = mountBar({ value: 30, max: 50, label: '30/50' })
-      expect(wrapper.find('[data-testid="ui-kit-progress-bar__label-fill"]').text()).toBe('30/50')
+      expect(wrapper.label_fill.text()).toBe('30/50')
     })
 
     test('neither label layer renders when label prop is omitted', () => {
       const wrapper = mountBar({ value: 30, max: 50 })
-      expect(wrapper.find('[data-testid="ui-kit-progress-bar__label"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="ui-kit-progress-bar__label-fill"]').exists()).toBe(false)
+      expect(wrapper.label.exists()).toBe(false)
+      expect(wrapper.label_fill.exists()).toBe(false)
     })
   })
 
@@ -74,23 +73,17 @@ describe('UiProgressBar', () => {
   describe('aria attributes', () => {
     test('root has role=progressbar', () => {
       const wrapper = mountBar({ value: 40, max: 100 })
-      expect(wrapper.find('[data-testid="ui-kit-progress-bar"]').attributes('role')).toBe(
-        'progressbar'
-      )
+      expect(wrapper.attr('role')).toBe('progressbar')
     })
 
     test('aria-valuenow reflects value prop', () => {
       const wrapper = mountBar({ value: 40, max: 100 })
-      expect(wrapper.find('[data-testid="ui-kit-progress-bar"]').attributes('aria-valuenow')).toBe(
-        '40'
-      )
+      expect(wrapper.attr('aria-valuenow')).toBe('40')
     })
 
     test('aria-valuemax reflects max prop', () => {
       const wrapper = mountBar({ value: 40, max: 80 })
-      expect(wrapper.find('[data-testid="ui-kit-progress-bar"]').attributes('aria-valuemax')).toBe(
-        '80'
-      )
+      expect(wrapper.attr('aria-valuemax')).toBe('80')
     })
   })
 })

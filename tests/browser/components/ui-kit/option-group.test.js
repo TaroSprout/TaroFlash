@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { vSfx } from '@/sfx/directive'
 
 // ── Hoisted mocks ─────────────────────────────────────────────────────────────
@@ -40,7 +40,7 @@ vi.mock('gsap', () => ({
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
 import { motionStoreStub } from '@tests/fixtures/motion'
-import UiOptionGroup from '@/components/ui-kit/option-group.vue'
+import { OptionGroup } from '@tests/support/components/ui-kit/option-group/option-group'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -50,13 +50,13 @@ const OPTIONS = [
 ]
 
 function mountOptionGroup(props = {}) {
-  return mount(UiOptionGroup, {
+  return OptionGroup.mount({
     props: { options: OPTIONS, value: 'simple', ...props }
   })
 }
 
 function getOptions(wrapper) {
-  return wrapper.findAll('[data-testid="ui-option-group__option"]')
+  return wrapper.options
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -75,7 +75,7 @@ describe('UiOptionGroup', () => {
 
   test('root element has ui-option-group testid', () => {
     const wrapper = mountOptionGroup()
-    expect(wrapper.find('[data-testid="ui-option-group"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   // ── Active state ──────────────────────────────────────────────
@@ -145,7 +145,7 @@ describe('UiOptionGroup', () => {
     const addSpy = vi.spyOn(EventTarget.prototype, 'addEventListener')
     const removeSpy = vi.spyOn(EventTarget.prototype, 'removeEventListener')
 
-    const wrapper = mount(UiOptionGroup, {
+    const wrapper = OptionGroup.mount({
       props: { options: OPTIONS, value: 'simple' },
       global: { directives: { sfx: vSfx } }
     })
@@ -174,20 +174,20 @@ describe('UiOptionGroup', () => {
 
   test('defaults to size=sm', () => {
     const wrapper = mountOptionGroup()
-    expect(wrapper.find('[data-testid="ui-option-group"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   // ── full_width ────────────────────────────────────────────────────────────
 
   test('renders as inline-flex when full_width is false', () => {
     const wrapper = mountOptionGroup({ full_width: false })
-    const root = wrapper.find('[data-testid="ui-option-group"]')
+    const root = wrapper.root
     expect(root.classes()).toContain('inline-flex')
   })
 
   test('renders as flex w-full when full_width is true', () => {
     const wrapper = mountOptionGroup({ full_width: true })
-    const root = wrapper.find('[data-testid="ui-option-group"]')
+    const root = wrapper.root
     expect(root.classes()).toContain('flex')
     expect(root.classes()).toContain('w-full')
   })

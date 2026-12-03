@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount, flushPromises, DOMWrapper } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { createApp } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import { useLightDismiss } from '@/overlay/behaviors/light-dismiss'
@@ -42,12 +42,13 @@ vi.mock('@/utils/animations/popover', async () => {
   }
 })
 
-import DropdownButton from '@/components/ui-kit/dropdown-button/index.vue'
+import { DropdownButton } from '@tests/support/components/ui-kit/dropdown-button/dropdown-button'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 const wrappers = []
 
 function mountDropdown(props = {}, slots = {}) {
-  const wrapper = mount(DropdownButton, {
+  const wrapper = DropdownButton.mount({
     props: { options: [], ...props },
     slots: { default: 'Label', ...slots },
     attachTo: document.body
@@ -56,10 +57,10 @@ function mountDropdown(props = {}, slots = {}) {
   return wrapper
 }
 
-const primaryButton = (w) => w.find('[data-testid="dropdown-button__button"]')
-const caretTrigger = (w) => w.find('[data-testid="dropdown-button__trigger"]')
-const inDocument = (selector) => new DOMWrapper(document.body).find(selector)
-const popover = (w) => w.find('[data-testid="dropdown-button"]')
+const primaryButton = (w) => w.button
+const caretTrigger = (w) => w.trigger
+const popup = new DropdownButton(null, { from_body: true })
+const popover = (w) => w.container
 
 let dismiss_app
 
@@ -155,7 +156,7 @@ describe('DropdownButton', () => {
     await caretTrigger(wrapper).trigger('click')
     expect(popover(wrapper).attributes('data-active')).toBe('true')
 
-    await inDocument('[data-testid="dropdown-button__option"]').trigger('click')
+    await popup.option.trigger('click')
     await flushPromises()
 
     expect(wrapper.emitted('select')).toEqual([[{ value: 'a', label: 'Option A' }]])
@@ -171,9 +172,7 @@ describe('DropdownButton', () => {
     await caretTrigger(wrapper).trigger('click')
     await flushPromises()
 
-    expect(inDocument('[data-testid="dropdown-button__menu"]').attributes('data-station')).toBe(
-      'float'
-    )
+    expect(popup.menu.attributes('data-station')).toBe('float')
   })
 
   // ── openOnTrigger — whole label region opens the popover ────────────────────
@@ -207,8 +206,8 @@ describe('DropdownButton', () => {
     await caretTrigger(wrapper).trigger('click')
     await flushPromises()
 
-    expect(inDocument('[data-testid="custom-panel"]').exists()).toBe(true)
-    expect(inDocument('[data-testid="dropdown-button__option"]').exists()).toBe(false)
+    expect(SlotProbe.in(null, 'custom-panel', { from_body: true }).exists).toBe(true)
+    expect(popup.option.exists()).toBe(false)
   })
 
   // ── layer registration ────────────────────────────────────────────────────

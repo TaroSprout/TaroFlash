@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import UiAlert from '@/components/ui-kit/alert.vue'
+import { Alert } from '@tests/support/components/ui-kit/alert/alert'
 import '@/styles/main.css'
 import { makeOverlayContext, OVERLAY_CONTEXT_KEY } from '@tests/fixtures/overlay'
 
@@ -15,7 +14,7 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
 function makeWrapper(props = {}, overrides = {}) {
   const close = vi.fn()
   const dismiss = vi.fn()
-  const wrapper = mount(UiAlert, {
+  const wrapper = Alert.mount({
     props,
     attachTo: document.body,
     global: {
@@ -23,14 +22,6 @@ function makeWrapper(props = {}, overrides = {}) {
     }
   })
   return { wrapper, close, dismiss }
-}
-
-function cancelButton(wrapper) {
-  return wrapper.find('[data-testid="ui-kit-alert__cancel"]')
-}
-
-function confirmButton(wrapper) {
-  return wrapper.find('[data-testid="ui-kit-alert__confirm"]')
 }
 
 beforeEach(() => {
@@ -44,7 +35,7 @@ describe('UiAlert — cancel', () => {
   test('cancel resolves false via the overlay context close', async () => {
     const { wrapper, close } = makeWrapper()
 
-    await cancelButton(wrapper).trigger('click')
+    await wrapper.cancel.trigger('click')
 
     expect(close).toHaveBeenCalledWith(false)
   })
@@ -56,7 +47,7 @@ describe('UiAlert — confirm', () => {
   test('confirm resolves true via the overlay context close', async () => {
     const { wrapper, close } = makeWrapper({ confirmLabel: 'Delete it' })
 
-    await confirmButton(wrapper).trigger('click')
+    await wrapper.confirm.trigger('click')
 
     expect(close).toHaveBeenCalledWith(true)
   })
@@ -66,7 +57,7 @@ describe('UiAlert — box click', () => {
   test('clicking inside the alert box does not dismiss or close it', async () => {
     const { wrapper, close, dismiss } = makeWrapper({ confirmLabel: 'Delete it' })
 
-    await wrapper.find('[data-testid="ui-kit-alert"]').trigger('click')
+    await wrapper.root.trigger('click')
 
     expect(dismiss).not.toHaveBeenCalled()
     expect(close).not.toHaveBeenCalled()
@@ -78,33 +69,29 @@ describe('UiAlert — box click', () => {
 describe('UiAlert — arrow-key focus nav', () => {
   test('ArrowRight moves focus from cancel to confirm', async () => {
     const { wrapper } = makeWrapper({ confirmLabel: 'Delete it' })
-    cancelButton(wrapper).element.focus()
+    wrapper.cancel.element.focus()
 
-    await wrapper
-      .find('[data-testid="ui-kit-alert__actions"]')
-      .trigger('keydown', { key: 'ArrowRight' })
+    await wrapper.actions.trigger('keydown', { key: 'ArrowRight' })
 
-    expect(document.activeElement).toBe(confirmButton(wrapper).element)
+    expect(document.activeElement).toBe(wrapper.confirm.element)
   })
 
   test('ArrowLeft moves focus from confirm to cancel', async () => {
     const { wrapper } = makeWrapper({ confirmLabel: 'Delete it' })
-    confirmButton(wrapper).element.focus()
+    wrapper.confirm.element.focus()
 
-    await wrapper
-      .find('[data-testid="ui-kit-alert__actions"]')
-      .trigger('keydown', { key: 'ArrowLeft' })
+    await wrapper.actions.trigger('keydown', { key: 'ArrowLeft' })
 
-    expect(document.activeElement).toBe(cancelButton(wrapper).element)
+    expect(document.activeElement).toBe(wrapper.cancel.element)
   })
 
   test('other keys do not move focus', async () => {
     const { wrapper } = makeWrapper({ confirmLabel: 'Delete it' })
-    cancelButton(wrapper).element.focus()
+    wrapper.cancel.element.focus()
 
-    await wrapper.find('[data-testid="ui-kit-alert__actions"]').trigger('keydown', { key: 'Tab' })
+    await wrapper.actions.trigger('keydown', { key: 'Tab' })
 
-    expect(document.activeElement).toBe(cancelButton(wrapper).element)
+    expect(document.activeElement).toBe(wrapper.cancel.element)
   })
 })
 
@@ -113,7 +100,7 @@ describe('UiAlert — arrow-key focus nav', () => {
 describe('UiAlert — station', () => {
   test('stamps the constant data-station="float"', () => {
     const { wrapper } = makeWrapper()
-    expect(wrapper.find('[data-testid="ui-kit-alert"]').attributes('data-station')).toBe('float')
+    expect(wrapper.root.attributes('data-station')).toBe('float')
   })
 })
 
@@ -124,7 +111,7 @@ describe('UiAlert — mobile layout', () => {
     const stack = document.createElement('div')
     stack.style.cssText = `container-type: inline-size; container-name: stack; width: ${width}px`
     document.body.appendChild(stack)
-    const wrapper = mount(UiAlert, {
+    const wrapper = Alert.mount({
       props,
       attachTo: stack,
       global: { provide: { [OVERLAY_CONTEXT_KEY]: makeOverlayContext() } }
@@ -134,28 +121,28 @@ describe('UiAlert — mobile layout', () => {
 
   test('alert box keeps its fixed width in a wide stack', () => {
     const { wrapper } = mountInStack(800)
-    const alert = wrapper.find('[data-testid="ui-kit-alert"]').element
+    const alert = wrapper.root.element
 
     expect(alert.getBoundingClientRect().width).toBe(460)
   })
 
   test('alert box swaps fixed width for an edge margin in a narrow stack', () => {
     const { wrapper } = mountInStack(400)
-    const alert = wrapper.find('[data-testid="ui-kit-alert"]').element
+    const alert = wrapper.root.element
 
     expect(alert.getBoundingClientRect().width).toBe(368)
   })
 
   test('actions row stays horizontal in a wide stack', () => {
     const { wrapper } = mountInStack(800, { confirmLabel: 'Delete it' })
-    const actions = wrapper.find('[data-testid="ui-kit-alert__actions"]').element
+    const actions = wrapper.actions.element
 
     expect(getComputedStyle(actions).flexDirection).toBe('row')
   })
 
   test('actions row stacks vertically in a narrow stack', () => {
     const { wrapper } = mountInStack(400, { confirmLabel: 'Delete it' })
-    const actions = wrapper.find('[data-testid="ui-kit-alert__actions"]').element
+    const actions = wrapper.actions.element
 
     expect(getComputedStyle(actions).flexDirection).toBe('column')
   })

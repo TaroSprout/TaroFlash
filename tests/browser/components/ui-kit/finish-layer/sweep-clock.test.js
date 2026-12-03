@@ -1,7 +1,6 @@
 import { describe, test, expect, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import '@/styles/main.css'
-import UiFinishLayer from '@/components/ui-kit/finish-layer/index.vue'
+import { FinishLayerIndex } from '@tests/support/components/ui-kit/finish-layer/finish-layer'
 import { browserHost, finishEnginePlugin } from '@/components/ui-kit/finish-layer'
 import { SWEEP_ANIMATION } from '@/utils/finish/timing'
 
@@ -20,7 +19,7 @@ const TOKENS = [
 const wrappers = []
 
 function mountLayer(props) {
-  const wrapper = mount(UiFinishLayer, {
+  const wrapper = FinishLayerIndex.mount({
     props: { finish: 'plain', ...props },
     attrs: { style: `width:120px;height:160px;display:block;${TOKENS}` },
     global: { plugins: [engine] },
@@ -32,7 +31,7 @@ function mountLayer(props) {
 }
 
 function layerRoot(wrapper) {
-  return wrapper.get('[data-testid="ui-finish-layer"]').element
+  return wrapper.root.element
 }
 
 function recordAnimations(root) {

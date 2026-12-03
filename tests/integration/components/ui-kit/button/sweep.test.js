@@ -1,11 +1,10 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
-import ButtonSweep from '@/components/ui-kit/button/sweep.vue'
+import { ButtonSweep } from '@tests/support/components/ui-kit/button/sweep/sweep'
 
 const REVEAL = 'group-hover/btn:block'
 
 function mountSweep(props = {}) {
-  return shallowMount(ButtonSweep, { props: { variant: 'solid', ...props } })
+  return ButtonSweep.mount({ shallow: true, props: { variant: 'solid', ...props } })
 }
 
 describe('ButtonSweep', () => {
@@ -13,7 +12,7 @@ describe('ButtonSweep', () => {
     const wrapper = mountSweep()
 
     expect(wrapper.classes()).toContain('hidden')
-    expect(wrapper.find('[src="loading-dots"]').exists()).toBe(false)
+    expect(wrapper.loading_icon.exists()).toBe(false)
   })
 
   test('shows the loading icon over an accent fill while loading', () => {
@@ -21,7 +20,7 @@ describe('ButtonSweep', () => {
 
     expect(wrapper.classes()).not.toContain('hidden')
     expect(wrapper.classes()).toContain('bg-(--color-accent)')
-    expect(wrapper.find('[src="loading-dots"]').exists()).toBe(true)
+    expect(wrapper.loading_icon.exists()).toBe(true)
   })
 
   test('fills a loading neutral button with the raised role', () => {

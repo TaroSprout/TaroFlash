@@ -5,11 +5,11 @@ import '@/styles/main.css'
 
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
 import { mountOverlayLayers } from '@tests/helpers/overlay-layers'
-import { mount } from '@vue/test-utils'
 // `vite-plus/test` has no browser-interaction export; the real pointer that
 // drives :hover comes from the browser-mode runtime.
 import { userEvent } from 'vite-plus/test/browser'
-import UiPinnedCard from '@/components/ui-kit/pinned-card.vue'
+import { PinnedCard } from '@tests/support/components/ui-kit/pinned-card/pinned-card'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 const { mockEmitHoverSfx } = vi.hoisted(() => ({ mockEmitHoverSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: mockEmitHoverSfx }))
@@ -17,7 +17,7 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: vi.fn(), emitHoverSfx: mockEmitHoverSfx }
 import { vSfx } from '@/sfx/directive'
 
 function makeWrapper(props = {}, slots = {}) {
-  return mount(UiPinnedCard, {
+  return PinnedCard.mount({
     props,
     slots,
     global: { stubs: { UiIcon: true }, directives: { sfx: vSfx } }
@@ -40,7 +40,7 @@ function mountLive(props = {}) {
   host.style.cssText = 'width:400px;margin:120px auto'
   document.body.appendChild(host)
 
-  const wrapper = mount(UiPinnedCard, {
+  const wrapper = PinnedCard.mount({
     props,
     slots: { default: '<div style="height:220px">card body</div>' },
     global: { directives: { sfx: vSfx } },
@@ -59,8 +59,8 @@ afterEach(() => {
   }
 })
 
-const el = (wrapper, name) => wrapper.find(`[data-testid="ui-pinned-card__${name}"]`).element
-const rootEl = (wrapper) => wrapper.find('[data-testid="ui-pinned-card"]').element
+const el = (wrapper, name) => wrapper[name].element
+const rootEl = (wrapper) => wrapper.root.element
 
 // `rotate: none` is the resting value when nothing sets an angle.
 function rotationOf(element) {
@@ -100,22 +100,22 @@ beforeEach(mountOverlayLayers)
 describe('UiPinnedCard — structure', () => {
   test('renders the root container', () => {
     const wrapper = makeWrapper()
-    expect(wrapper.find('[data-testid="ui-pinned-card"]').exists()).toBe(true)
+    expect(wrapper.exists).toBe(true)
   })
 
   test('renders the card slot wrapper', () => {
     const wrapper = makeWrapper()
-    expect(wrapper.find('[data-testid="ui-pinned-card__card"]').exists()).toBe(true)
+    expect(wrapper.card.exists()).toBe(true)
   })
 
   test('renders the nested swing wrapper the hover rotation lives on', () => {
     const wrapper = makeWrapper()
-    expect(wrapper.find('[data-testid="ui-pinned-card__swing"]').exists()).toBe(true)
+    expect(wrapper.swing.exists()).toBe(true)
   })
 
   test('renders the paperclip decoration', () => {
     const wrapper = makeWrapper()
-    expect(wrapper.find('[data-testid="ui-pinned-card__paperclip"]').exists()).toBe(true)
+    expect(wrapper.paperclip.exists()).toBe(true)
   })
 })
 
@@ -129,22 +129,20 @@ describe('UiPinnedCard — slots', () => {
       }
     )
 
-    const backdrop = wrapper.find('[data-testid="backdrop-content"]').element
-    const card = wrapper.find('[data-testid="card-content"]').element
+    const backdrop = SlotProbe.in(wrapper, 'backdrop-content').root.element
+    const card = SlotProbe.in(wrapper, 'card-content').root.element
     expect(!!(backdrop.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
   })
 
   test('renders default slot content inside the swing wrapper', () => {
     const wrapper = makeWrapper({}, { default: '<div data-testid="card-content">front</div>' })
-    const swing = wrapper.find('[data-testid="ui-pinned-card__swing"]')
-    expect(swing.find('[data-testid="card-content"]').exists()).toBe(true)
+    const swing = wrapper.swing
+    expect(SlotProbe.in(swing, 'card-content').exists).toBe(true)
   })
 
   test('renders with no backdrop slot content when omitted', () => {
     const wrapper = makeWrapper({}, { default: '<div>front</div>' })
-    expect(wrapper.find('[data-testid="ui-pinned-card"]').element.children.length).toBeGreaterThan(
-      0
-    )
+    expect(wrapper.root.element.children.length).toBeGreaterThan(0)
   })
 })
 
@@ -153,31 +151,23 @@ describe('UiPinnedCard — slots', () => {
 describe('UiPinnedCard — tucked prop reflected on the paperclip', () => {
   test('defaults tucked to false', () => {
     const wrapper = makeWrapper()
-    expect(
-      wrapper.find('[data-testid="ui-pinned-card__paperclip"]').attributes('data-tucked')
-    ).toBe('false')
+    expect(wrapper.paperclip.attributes('data-tucked')).toBe('false')
   })
 
   test('reflects tucked=true on the paperclip data-tucked attribute', () => {
     const wrapper = makeWrapper({ tucked: true })
-    expect(
-      wrapper.find('[data-testid="ui-pinned-card__paperclip"]').attributes('data-tucked')
-    ).toBe('true')
+    expect(wrapper.paperclip.attributes('data-tucked')).toBe('true')
   })
 
   test('reflects tucked=false explicitly', () => {
     const wrapper = makeWrapper({ tucked: false })
-    expect(
-      wrapper.find('[data-testid="ui-pinned-card__paperclip"]').attributes('data-tucked')
-    ).toBe('false')
+    expect(wrapper.paperclip.attributes('data-tucked')).toBe('false')
   })
 
   test('updates data-tucked reactively when the prop changes', async () => {
     const wrapper = makeWrapper({ tucked: false })
     await wrapper.setProps({ tucked: true })
-    expect(
-      wrapper.find('[data-testid="ui-pinned-card__paperclip"]').attributes('data-tucked')
-    ).toBe('true')
+    expect(wrapper.paperclip.attributes('data-tucked')).toBe('true')
   })
 })
 
@@ -322,7 +312,7 @@ describe('UiPinnedCard — hover_lift unset or false stays static', () => {
 
   test('hovering the root plays no ui.hover sfx by default', () => {
     const wrapper = makeWrapper()
-    pointerEnter(wrapper.find('[data-testid="ui-pinned-card"]').element)
+    pointerEnter(wrapper.root.element)
     expect(mockEmitHoverSfx).not.toHaveBeenCalled()
   })
 })
@@ -332,7 +322,7 @@ describe('UiPinnedCard — hover_lift: true opts the card into the hover lift', 
 
   test('hovering the root plays the ui.hover sfx', () => {
     const wrapper = makeWrapper({ hover_lift: true })
-    pointerEnter(wrapper.find('[data-testid="ui-pinned-card"]').element)
+    pointerEnter(wrapper.root.element)
     expect(mockEmitHoverSfx).toHaveBeenCalled()
   })
 })
@@ -345,7 +335,7 @@ describe('UiPinnedCard — hover_lift: true opts the card into the hover lift', 
 describe('UiPinnedCard — tuck still works with hover_lift on', () => {
   test('tucking toggles the paperclip while hover_lift is on', async () => {
     const wrapper = makeWrapper({ hover_lift: true, tucked: false })
-    const paperclip = () => wrapper.find('[data-testid="ui-pinned-card__paperclip"]')
+    const paperclip = () => wrapper.paperclip
     expect(paperclip().attributes('data-tucked')).toBe('false')
 
     await wrapper.setProps({ tucked: true })

@@ -1,6 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
-import UiScrollBar from '@/components/ui-kit/scroll-bar.vue'
+import { ScrollBar } from '@tests/support/components/ui-kit/scroll-bar/scroll-bar'
 import '@/styles/main.css'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -31,7 +30,7 @@ function mountScrollBar(props = {}, { trackHeight = 100, layout_mode = 'side-doc
     document.body.appendChild(attachTo)
     _activeHosts.push(attachTo)
   }
-  const wrapper = mount(UiScrollBar, {
+  const wrapper = ScrollBar.mount({
     attachTo,
     props: { progress: 0, visible_fraction: 0.25, ...props },
     attrs: { style: `height: ${trackHeight}px` }
@@ -41,11 +40,11 @@ function mountScrollBar(props = {}, { trackHeight = 100, layout_mode = 'side-doc
 }
 
 function track(wrapper) {
-  return wrapper.find('[data-testid="ui-kit-scroll-bar"]')
+  return wrapper.root
 }
 
 function thumb(wrapper) {
-  return wrapper.find('[data-testid="ui-kit-scroll-bar__thumb"]')
+  return wrapper.thumb
 }
 
 function thumbHeightPx(wrapper) {

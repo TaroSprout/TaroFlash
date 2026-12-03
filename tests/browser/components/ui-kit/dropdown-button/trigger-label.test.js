@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
@@ -16,12 +15,12 @@ vi.mock('@/platform/media-query', () => ({
   useMatchMedia: vi.fn(() => ({ value: false }))
 }))
 
-import DropdownButton from '@/components/ui-kit/dropdown-button/index.vue'
+import { DropdownButton } from '@tests/support/components/ui-kit/dropdown-button/dropdown-button'
 
 let wrapper
 
 function mountDropdown(props = {}) {
-  wrapper = mount(DropdownButton, {
+  wrapper = DropdownButton.mount({
     props: { options: [], triggerOnly: true, ...props },
     global: { plugins: [createTestingPinia({ createSpy: vi.fn, stubActions: false })] },
     attachTo: document.body
@@ -30,7 +29,7 @@ function mountDropdown(props = {}) {
   return wrapper
 }
 
-const trigger = () => wrapper.get('[data-testid="dropdown-button__button"]')
+const trigger = () => wrapper.button
 
 beforeEach(() => {
   mountOverlayLayers()

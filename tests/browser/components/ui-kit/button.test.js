@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import '@/styles/main.css'
 import { finishedAnimation, pendingAnimation } from '@tests/helpers/motion-animation'
 
@@ -31,8 +30,8 @@ vi.mock('@/sfx/bus', () => ({
 vi.mock('@/stores/motion', () => ({ useMotionStore: () => motionStoreStub() }))
 
 import { motionStoreStub } from '@tests/fixtures/motion'
-import UiButton from '@/components/ui-kit/button/index.vue'
-import UiTooltip from '@/components/ui-kit/tooltip.vue'
+import { Button } from '@tests/support/components/ui-kit/button/button'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { slotStub } from '@tests/helpers/slot-stub'
 
 // A UiTooltip stub that forwards attrs and renders slot content so inner
@@ -48,21 +47,18 @@ const UiTooltipSlotStub = defineComponent({
 })
 
 function mountButton(props = {}, slots = {}) {
-  return shallowMount(UiButton, { props, slots })
+  return Button.mount({ shallow: true, props, slots })
 }
 
 // Variant used for trailing-slot structure tests — uses a slot-rendering stub
 // so inner data-testid elements are reachable.
 function mountButtonWithSlots(props = {}, slots = {}) {
-  return shallowMount(UiButton, {
+  return Button.mount({
+    shallow: true,
     props,
     slots,
     global: { stubs: { UiTooltip: UiTooltipSlotStub, ButtonBadge: false, ButtonSweep: false } }
   })
-}
-
-function findTooltip(wrapper) {
-  return wrapper.findComponent(UiTooltip)
 }
 
 beforeEach(() => {
@@ -76,22 +72,22 @@ describe('UiButton', () => {
   describe('tooltip', () => {
     test('tooltip enabled when iconOnly=true and slot content exists', () => {
       const wrapper = mountButton({ iconOnly: true }, { default: 'Close' })
-      expect(findTooltip(wrapper).props('suppress')).toBe(false)
+      expect(wrapper.tooltip.props('suppress')).toBe(false)
     })
 
     test('tooltip suppressed when iconOnly=false', () => {
       const wrapper = mountButton({ iconOnly: false }, { default: 'Label' })
-      expect(findTooltip(wrapper).props('suppress')).toBe(true)
+      expect(wrapper.tooltip.props('suppress')).toBe(true)
     })
 
     test('tooltip suppressed when there is no slot content', () => {
       const wrapper = mountButton({ iconOnly: true })
-      expect(findTooltip(wrapper).props('suppress')).toBe(true)
+      expect(wrapper.tooltip.props('suppress')).toBe(true)
     })
 
     test('renders tooltip via element=button (button is the trigger)', () => {
       const wrapper = mountButton({ iconOnly: true }, { default: 'Close' })
-      expect(findTooltip(wrapper).props('element')).toBe('button')
+      expect(wrapper.tooltip.props('element')).toBe('button')
     })
   })
 
@@ -99,23 +95,25 @@ describe('UiButton', () => {
 
   test('renders the button element', () => {
     const wrapper = mountButton()
-    expect(wrapper.find('[data-testid="ui-kit-button"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   // ── data-theme forwarding ──────────────────────────────────────────────────
 
   test('forwards data-theme attribute to the root element', () => {
-    const wrapper = shallowMount(UiButton, { attrs: { 'data-theme': 'green-400' } })
-    expect(wrapper.find('[data-testid="ui-kit-button"]').attributes('data-theme')).toBe('green-400')
+    const wrapper = Button.mount({
+      shallow: true,
+      attrs: { 'data-theme': 'green-400' }
+    })
+    expect(wrapper.root.attributes('data-theme')).toBe('green-400')
   })
 
   test('forwards data-theme-dark attribute to the root element', () => {
-    const wrapper = shallowMount(UiButton, {
+    const wrapper = Button.mount({
+      shallow: true,
       attrs: { 'data-theme': 'green-400', 'data-theme-dark': 'grey-900' }
     })
-    expect(wrapper.find('[data-testid="ui-kit-button"]').attributes('data-theme-dark')).toBe(
-      'grey-900'
-    )
+    expect(wrapper.root.attributes('data-theme-dark')).toBe('grey-900')
   })
 
   // ── playOnTap ──────────────────────────────────────────────────────────────
@@ -128,12 +126,13 @@ describe('UiButton', () => {
 
     test('defers the click handler until after the tap animation on coarse pointers', async () => {
       const onClick = vi.fn()
-      const wrapper = shallowMount(UiButton, {
+      const wrapper = Button.mount({
+        shallow: true,
         props: { playOnTap: true, tapAnimate: true },
         attrs: { onClick }
       })
 
-      await wrapper.find('[data-testid="ui-kit-button"]').trigger('click')
+      await wrapper.root.trigger('click')
 
       expect(onClick).toHaveBeenCalledTimes(1)
     })
@@ -143,14 +142,15 @@ describe('UiButton', () => {
       mockPlayButtonTap.mockReturnValueOnce(handle)
 
       const onClick = vi.fn()
-      const wrapper = shallowMount(UiButton, {
+      const wrapper = Button.mount({
+        shallow: true,
         props: { playOnTap: true, tapAnimate: true },
         attrs: { onClick }
       })
 
-      await wrapper.find('[data-testid="ui-kit-button"]').trigger('click')
+      await wrapper.root.trigger('click')
 
-      expect(wrapper.find('[data-testid="ui-kit-button"]').attributes('data-active')).toBe('true')
+      expect(wrapper.root.attributes('data-active')).toBe('true')
 
       handle.progress(1)
     })
@@ -158,26 +158,28 @@ describe('UiButton', () => {
     test('does not intercept on pointer:fine — handler fires natively', async () => {
       coarseRef.value = false
       const onClick = vi.fn()
-      const wrapper = shallowMount(UiButton, {
+      const wrapper = Button.mount({
+        shallow: true,
         props: { playOnTap: true },
         attrs: { onClick }
       })
 
-      await wrapper.find('[data-testid="ui-kit-button"]').trigger('click')
+      await wrapper.root.trigger('click')
 
       expect(onClick).toHaveBeenCalledTimes(1)
     })
 
     test('does not intercept when playOnTap is false', async () => {
       const onClick = vi.fn()
-      const wrapper = shallowMount(UiButton, {
+      const wrapper = Button.mount({
+        shallow: true,
         props: { playOnTap: false },
         attrs: { onClick }
       })
 
       mockPlayButtonTap.mockClear()
       mockPlayButtonSweep.mockClear()
-      await wrapper.find('[data-testid="ui-kit-button"]').trigger('click')
+      await wrapper.root.trigger('click')
 
       expect(mockPlayButtonTap).not.toHaveBeenCalled()
       expect(mockPlayButtonSweep).not.toHaveBeenCalled()
@@ -186,28 +188,28 @@ describe('UiButton', () => {
 
     test('emits press sfx at the start of the tap when sfx.press is set', async () => {
       vi.useFakeTimers()
-      const wrapper = shallowMount(UiButton, {
+      const wrapper = Button.mount({
+        shallow: true,
         props: { playOnTap: true, sfx: { press: 'ui.select' } },
         attrs: { onClick: vi.fn() }
       })
 
-      wrapper
-        .find('[data-testid="ui-kit-button"]')
-        .element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      wrapper.root.element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
       vi.advanceTimersByTime(500)
-      await wrapper.vm.$nextTick()
+      await nextTick()
 
       expect(mockEmitSfx).toHaveBeenCalledWith('ui.select')
       vi.useRealTimers()
     })
 
     test('omits sfx when sfx.click is not set', async () => {
-      const wrapper = shallowMount(UiButton, {
+      const wrapper = Button.mount({
+        shallow: true,
         props: { playOnTap: true },
         attrs: { onClick: vi.fn() }
       })
 
-      await wrapper.find('[data-testid="ui-kit-button"]').trigger('click')
+      await wrapper.root.trigger('click')
 
       expect(mockEmitSfx).not.toHaveBeenCalled()
     })
@@ -218,28 +220,28 @@ describe('UiButton', () => {
 
     describe('press sfx no longer defaults', () => {
       test('a click with no sfx.press emits zero press sounds', async () => {
-        const wrapper = shallowMount(UiButton, {
+        const wrapper = Button.mount({
+          shallow: true,
           props: { playOnTap: true },
           attrs: { onClick: vi.fn() }
         })
 
-        await wrapper.find('[data-testid="ui-kit-button"]').trigger('click')
+        await wrapper.root.trigger('click')
 
         expect(mockEmitSfx).not.toHaveBeenCalled()
       })
 
       test('a click with sfx.press set emits exactly one call, with that role', async () => {
         vi.useFakeTimers()
-        const wrapper = shallowMount(UiButton, {
+        const wrapper = Button.mount({
+          shallow: true,
           props: { playOnTap: true, sfx: { press: 'ui.select' } },
           attrs: { onClick: vi.fn() }
         })
 
-        wrapper
-          .find('[data-testid="ui-kit-button"]')
-          .element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+        wrapper.root.element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
         vi.advanceTimersByTime(500)
-        await wrapper.vm.$nextTick()
+        await nextTick()
 
         expect(mockEmitSfx).toHaveBeenCalledTimes(1)
         expect(mockEmitSfx).toHaveBeenCalledWith('ui.select')
@@ -248,16 +250,15 @@ describe('UiButton', () => {
 
       test('sfx.press: false stays silent on click', async () => {
         vi.useFakeTimers()
-        const wrapper = shallowMount(UiButton, {
+        const wrapper = Button.mount({
+          shallow: true,
           props: { playOnTap: true, sfx: { press: false } },
           attrs: { onClick: vi.fn() }
         })
 
-        wrapper
-          .find('[data-testid="ui-kit-button"]')
-          .element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+        wrapper.root.element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
         vi.advanceTimersByTime(500)
-        await wrapper.vm.$nextTick()
+        await nextTick()
 
         expect(mockEmitSfx).not.toHaveBeenCalled()
         vi.useRealTimers()
@@ -265,16 +266,15 @@ describe('UiButton', () => {
 
       test('sfx.tap_pre is unaffected — still plays its own role on tap start', async () => {
         vi.useFakeTimers()
-        const wrapper = shallowMount(UiButton, {
+        const wrapper = Button.mount({
+          shallow: true,
           props: { playOnTap: true, sfx: { tap_pre: 'ui.select' } },
           attrs: { onClick: vi.fn() }
         })
 
-        wrapper
-          .find('[data-testid="ui-kit-button"]')
-          .element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+        wrapper.root.element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
         vi.advanceTimersByTime(500)
-        await wrapper.vm.$nextTick()
+        await nextTick()
 
         expect(mockEmitSfx).toHaveBeenCalledWith('ui.select')
         vi.useRealTimers()
@@ -293,48 +293,45 @@ describe('UiButton', () => {
         mockPlayButtonTap.mockClear()
 
         const onClick = vi.fn()
-        const wrapper = shallowMount(UiButton, {
+        const wrapper = Button.mount({
+          shallow: true,
           props: { playOnTap: true, tapAnimate: false },
           attrs: { onClick }
         })
 
-        wrapper
-          .find('[data-testid="ui-kit-button"]')
-          .element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-        await wrapper.vm.$nextTick()
+        wrapper.root.element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+        await nextTick()
 
-        expect(wrapper.find('[data-testid="ui-kit-button"]').attributes('data-active')).toBe('true')
+        expect(wrapper.root.attributes('data-active')).toBe('true')
       })
 
       test('tapAnimate=false does NOT invoke the pop tap-tween', async () => {
         mockPlayButtonTap.mockClear()
 
         const onClick = vi.fn()
-        const wrapper = shallowMount(UiButton, {
+        const wrapper = Button.mount({
+          shallow: true,
           props: { playOnTap: true, tapAnimate: false },
           attrs: { onClick }
         })
 
-        wrapper
-          .find('[data-testid="ui-kit-button"]')
-          .element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-        await wrapper.vm.$nextTick()
+        wrapper.root.element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+        await nextTick()
 
         expect(mockPlayButtonTap).not.toHaveBeenCalled()
       })
 
       test('tapAnimate=false still fires press sfx when sfx.press is set', async () => {
         mockEmitSfx.mockClear()
-        const wrapper = shallowMount(UiButton, {
+        const wrapper = Button.mount({
+          shallow: true,
           props: { playOnTap: true, tapAnimate: false, sfx: { press: 'ui.select' } },
           attrs: { onClick: vi.fn() }
         })
 
-        wrapper
-          .find('[data-testid="ui-kit-button"]')
-          .element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+        wrapper.root.element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
         vi.advanceTimersByTime(500)
-        await wrapper.vm.$nextTick()
+        await nextTick()
 
         expect(mockEmitSfx).toHaveBeenCalledWith('ui.select')
       })
@@ -342,12 +339,13 @@ describe('UiButton', () => {
       test('tapAnimate=true uses the pop tap-tween', async () => {
         mockPlayButtonTap.mockClear()
 
-        const wrapper = shallowMount(UiButton, {
+        const wrapper = Button.mount({
+          shallow: true,
           props: { playOnTap: true, tapAnimate: true },
           attrs: { onClick: vi.fn() }
         })
 
-        await wrapper.find('[data-testid="ui-kit-button"]').trigger('click')
+        await wrapper.root.trigger('click')
 
         expect(mockPlayButtonTap).toHaveBeenCalled()
       })
@@ -363,7 +361,8 @@ describe('UiButton', () => {
         mounted: (_el, binding) => (captured = binding.value),
         updated: (_el, binding) => (captured = binding.value)
       }
-      shallowMount(UiButton, {
+      Button.mount({
+        shallow: true,
         props,
         global: { directives: { sfx: captureDirective } }
       })
@@ -388,14 +387,12 @@ describe('UiButton', () => {
   describe('active prop', () => {
     test('active=true sets data-active="true" on the root element', () => {
       const wrapper = mountButton({ active: true })
-      expect(wrapper.find('[data-testid="ui-kit-button"]').attributes('data-active')).toBe('true')
+      expect(wrapper.root.attributes('data-active')).toBe('true')
     })
 
     test('active=false leaves data-active unset', () => {
       const wrapper = mountButton({ active: false })
-      expect(
-        wrapper.find('[data-testid="ui-kit-button"]').attributes('data-active')
-      ).toBeUndefined()
+      expect(wrapper.root.attributes('data-active')).toBeUndefined()
     })
 
     test('active=true and playing both set data-active="true" (not duplicated)', async () => {
@@ -403,15 +400,16 @@ describe('UiButton', () => {
       mockPlayButtonTap.mockReturnValueOnce(handle)
 
       coarseRef.value = true
-      const wrapper = shallowMount(UiButton, {
+      const wrapper = Button.mount({
+        shallow: true,
         props: { active: true, playOnTap: true, tapAnimate: true },
         attrs: { onClick: vi.fn() }
       })
 
-      await wrapper.find('[data-testid="ui-kit-button"]').trigger('click')
+      await wrapper.root.trigger('click')
 
       // Both active (prop) and playing (state) are true — single data-active="true"
-      const el = wrapper.find('[data-testid="ui-kit-button"]')
+      const el = wrapper.root
       expect(el.attributes('data-active')).toBe('true')
       // attributes() returns a flat object — duplicate attrs would merge; just
       // verify the single attribute has the right value.
@@ -434,7 +432,7 @@ describe('UiButton', () => {
       // Find the stripe overlay div — it's the absolutely-positioned one inside
       // the button content area. We assert via data-testid on the button root
       // and query its children, not by class names.
-      const button = wrapper.find('[data-testid="ui-kit-button"]')
+      const button = wrapper.root
       expect(button.exists()).toBe(true)
 
       // The overlay must carry the group-hover/btn:block class for variant=ghost.
@@ -451,7 +449,7 @@ describe('UiButton', () => {
         { default: 'Label' }
       )
 
-      const button = wrapper.find('[data-testid="ui-kit-button"]')
+      const button = wrapper.root
       expect(button.html()).toContain('group-hover/btn:block')
     })
   })
@@ -477,9 +475,9 @@ describe('UiButton', () => {
 
       // Dispatch a click whose target is the inner caret span — it is a descendant
       // of .btn-trailing so closest('.btn-trailing') returns truthy → bail.
-      const caretInner = wrapper.find('[data-testid="caret-inner"]').element
+      const caretInner = SlotProbe.in(wrapper, 'caret-inner').root.element
       caretInner.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      await wrapper.vm.$nextTick()
+      await nextTick()
 
       expect(mockPlayButtonTap).not.toHaveBeenCalled() // the tap animation must NOT have been triggered
       expect(mockPlayButtonSweep).not.toHaveBeenCalled()
@@ -494,17 +492,17 @@ describe('UiButton', () => {
   describe('trailing slot', () => {
     test('renders ui-kit-button__content when no #trailing slot is provided', () => {
       const wrapper = mountButtonWithSlots({}, { default: 'Label' })
-      expect(wrapper.find('[data-testid="ui-kit-button__content"]').exists()).toBe(true)
+      expect(wrapper.content.exists()).toBe(true)
     })
 
     test('does NOT render ui-kit-button__trailing when no #trailing slot is provided', () => {
       const wrapper = mountButtonWithSlots({}, { default: 'Label' })
-      expect(wrapper.find('[data-testid="ui-kit-button__trailing"]').exists()).toBe(false)
+      expect(wrapper.trailing.exists()).toBe(false)
     })
 
     test('renders ui-kit-button__trailing when a #trailing slot is provided', () => {
       const wrapper = mountButtonWithSlots({}, { trailing: () => h('span', 'caret') })
-      expect(wrapper.find('[data-testid="ui-kit-button__trailing"]').exists()).toBe(true)
+      expect(wrapper.trailing.exists()).toBe(true)
     })
 
     test('renders ui-kit-button__content alongside the trailing slot', () => {
@@ -512,14 +510,14 @@ describe('UiButton', () => {
         {},
         { default: 'Label', trailing: () => h('span', 'caret') }
       )
-      expect(wrapper.find('[data-testid="ui-kit-button__content"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="ui-kit-button__trailing"]').exists()).toBe(true)
+      expect(wrapper.content.exists()).toBe(true)
+      expect(wrapper.trailing.exists()).toBe(true)
     })
 
     test('trailing slot content is rendered inside ui-kit-button__trailing', () => {
       const wrapper = mountButtonWithSlots({}, { trailing: slotStub('caret', '▼', 'span') })
-      const trailing = wrapper.find('[data-testid="ui-kit-button__trailing"]')
-      expect(trailing.find('[data-testid="caret"]').exists()).toBe(true)
+      const trailing = wrapper.trailing
+      expect(SlotProbe.in(trailing, 'caret').root.exists()).toBe(true)
     })
   })
 
@@ -530,24 +528,20 @@ describe('UiButton', () => {
   describe('disabled', () => {
     test('disabled=true sets aria-disabled on the root button', () => {
       const wrapper = mountButtonWithSlots({ disabled: true }, { default: 'Label' })
-      expect(wrapper.find('[data-testid="ui-kit-button"]').attributes('aria-disabled')).toBe('true')
+      expect(wrapper.root.attributes('aria-disabled')).toBe('true')
     })
 
     test('disabled=false leaves aria-disabled unset', () => {
       const wrapper = mountButtonWithSlots({ disabled: false }, { default: 'Label' })
-      expect(
-        wrapper.find('[data-testid="ui-kit-button"]').attributes('aria-disabled')
-      ).toBeUndefined()
+      expect(wrapper.root.attributes('aria-disabled')).toBeUndefined()
     })
 
     test('clicking a disabled button does NOT fire consumer @click', async () => {
       const onClick = vi.fn()
       const wrapper = mountButtonWithSlots({ disabled: true }, { default: 'Label' })
       // Dispatch on the root element so capture fires
-      wrapper
-        .find('[data-testid="ui-kit-button"]')
-        .element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      await wrapper.vm.$nextTick()
+      wrapper.root.element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await nextTick()
       // The event is blocked in the capture handler before any listener fires
       expect(onClick).not.toHaveBeenCalled()
     })
@@ -568,9 +562,9 @@ describe('UiButton', () => {
       )
       // dispatch on the trailing span — the capture handler must NOT call
       // stopImmediatePropagation (it returns early for in_trailing clicks)
-      const caretInner = wrapper.find('[data-testid="caret-inner"]').element
+      const caretInner = SlotProbe.in(wrapper, 'caret-inner').root.element
       caretInner.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      await wrapper.vm.$nextTick()
+      await nextTick()
 
       // The play-on-tap intercept must NOT be triggered for trailing clicks
       expect(mockPlayButtonTap).not.toHaveBeenCalled()
@@ -583,10 +577,8 @@ describe('UiButton', () => {
         { disabled: true, playOnTap: true },
         { default: 'Label' }
       )
-      wrapper
-        .find('[data-testid="ui-kit-button"]')
-        .element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      await wrapper.vm.$nextTick()
+      wrapper.root.element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await nextTick()
 
       expect(mockEmitSfx).toHaveBeenCalledWith('ui.rejected')
       expect(mockEmitSfx).not.toHaveBeenCalledWith('ui.press', expect.anything())
@@ -599,7 +591,8 @@ describe('UiButton', () => {
     // set, and stops propagation (+ preventDefault) when it isn't. Assert that
     // contract directly on the dispatched event.
     test('clickWhenDisabled=true with disabled=true lets the click propagate to the handler', async () => {
-      const wrapper = shallowMount(UiButton, {
+      const wrapper = Button.mount({
+        shallow: true,
         props: { disabled: true, clickWhenDisabled: true },
         global: { stubs: { UiTooltip: UiTooltipSlotStub, ButtonBadge: false } }
       })
@@ -607,38 +600,38 @@ describe('UiButton', () => {
       const stopSpy = vi.spyOn(event, 'stopImmediatePropagation')
       const preventSpy = vi.spyOn(event, 'preventDefault')
 
-      wrapper.find('[data-testid="ui-kit-button"]').element.dispatchEvent(event)
-      await wrapper.vm.$nextTick()
+      wrapper.root.element.dispatchEvent(event)
+      await nextTick()
 
       expect(stopSpy).not.toHaveBeenCalled()
       expect(preventSpy).not.toHaveBeenCalled()
     })
 
     test('disabled=true without clickWhenDisabled swallows the click (calls preventDefault)', async () => {
-      const wrapper = shallowMount(UiButton, {
+      const wrapper = Button.mount({
+        shallow: true,
         props: { disabled: true, clickWhenDisabled: false },
         global: { stubs: { UiTooltip: UiTooltipSlotStub, ButtonBadge: false } }
       })
       const event = new MouseEvent('click', { bubbles: true, cancelable: true })
       const preventSpy = vi.spyOn(event, 'preventDefault')
 
-      wrapper.find('[data-testid="ui-kit-button"]').element.dispatchEvent(event)
-      await wrapper.vm.$nextTick()
+      wrapper.root.element.dispatchEvent(event)
+      await nextTick()
 
       expect(preventSpy).toHaveBeenCalled()
     })
 
     test('clickWhenDisabled still fires ui.rejected even though the click reaches the handler', async () => {
       mockEmitSfx.mockClear()
-      const wrapper = shallowMount(UiButton, {
+      const wrapper = Button.mount({
+        shallow: true,
         props: { disabled: true, clickWhenDisabled: true },
         attrs: { onClick: vi.fn() },
         global: { stubs: { UiTooltip: UiTooltipSlotStub, ButtonBadge: false } }
       })
-      wrapper
-        .find('[data-testid="ui-kit-button"]')
-        .element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      await wrapper.vm.$nextTick()
+      wrapper.root.element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await nextTick()
 
       expect(mockEmitSfx).toHaveBeenCalledWith('ui.rejected')
     })
@@ -649,7 +642,8 @@ describe('UiButton — vertical', () => {
   let wrapper
 
   function mountVertical(props = {}) {
-    wrapper = shallowMount(UiButton, {
+    wrapper = Button.mount({
+      shallow: true,
       props: { iconLeft: 'plus', ...props },
       slots: { default: 'Label' },
       global: { stubs: { UiTooltip: UiTooltipSlotStub, ButtonBadge: false } },
@@ -664,27 +658,27 @@ describe('UiButton — vertical', () => {
   test('stacks the content in a column when vertical', () => {
     mountVertical({ vertical: true })
 
-    const content = wrapper.get('[data-testid="ui-kit-button__content"]')
+    const content = wrapper.content
 
-    expect(wrapper.get('[data-testid="ui-kit-button"]').classes()).toContain('ui-kit-btn--vertical')
+    expect(wrapper.root.classes()).toContain('ui-kit-btn--vertical')
     expect(getComputedStyle(content.element).flexDirection).toBe('column')
   })
 
   test('an icon-only button stays a square', () => {
     mountVertical({ iconOnly: true })
 
-    const style = getComputedStyle(wrapper.get('[data-testid="ui-kit-button"]').element)
+    const style = getComputedStyle(wrapper.root.element)
 
     expect(style.aspectRatio).toBe('1 / 1')
   })
 
   test('a vertical icon-only button keeps the square width however wide the badge is', () => {
     mountVertical({ iconOnly: true })
-    const square = wrapper.get('[data-testid="ui-kit-button"]').element.getBoundingClientRect()
+    const square = wrapper.root.element.getBoundingClientRect()
     wrapper.unmount()
 
     mountVertical({ iconOnly: true, vertical: true, badge: '9999999+' })
-    const element = wrapper.get('[data-testid="ui-kit-button"]').element
+    const element = wrapper.root.element
 
     expect(element.getBoundingClientRect().width).toBe(square.width)
   })
@@ -692,7 +686,7 @@ describe('UiButton — vertical', () => {
   test('a vertical icon-only button with no badge is at least twice as tall as it is wide', () => {
     mountVertical({ iconOnly: true, vertical: true })
 
-    const rect = wrapper.get('[data-testid="ui-kit-button"]').element.getBoundingClientRect()
+    const rect = wrapper.root.element.getBoundingClientRect()
 
     expect(rect.height).toBeGreaterThanOrEqual(rect.width * 2)
   })
@@ -700,9 +694,9 @@ describe('UiButton — vertical', () => {
   test('a vertical icon-only button stacks the icon above the badge', () => {
     mountVertical({ iconOnly: true, vertical: true, badge: 4 })
 
-    const content = wrapper.get('[data-testid="ui-kit-button__content"]')
-    const badge = wrapper.get('[data-testid="ui-kit-button__badge"]')
-    const icon = wrapper.get('[data-testid="ui-kit-button__icon-left"]').element
+    const content = wrapper.content
+    const badge = wrapper.badge
+    const icon = wrapper.icon_left.element
     icon.style.display = 'block'
     icon.style.minHeight = '20px'
     icon.style.minWidth = '20px'
@@ -717,7 +711,7 @@ describe('UiButton — vertical', () => {
   test('a vertical icon-only button pads its content tighter sideways than vertically', () => {
     mountVertical({ iconOnly: true, vertical: true, badge: 4 })
 
-    const content = wrapper.get('[data-testid="ui-kit-button__content"]')
+    const content = wrapper.content
     const style = getComputedStyle(content.element)
 
     expect(parseFloat(style.paddingLeft)).toBeLessThan(parseFloat(style.paddingTop))
@@ -726,17 +720,15 @@ describe('UiButton — vertical', () => {
   test('lays the content out in a row by default', () => {
     mountVertical()
 
-    const content = wrapper.get('[data-testid="ui-kit-button__content"]')
+    const content = wrapper.content
 
-    expect(wrapper.get('[data-testid="ui-kit-button"]').classes()).not.toContain(
-      'ui-kit-btn--vertical'
-    )
+    expect(wrapper.root.classes()).not.toContain('ui-kit-btn--vertical')
     expect(getComputedStyle(content.element).flexDirection).toBe('row')
   })
 })
 
 describe('UiButton — badge', () => {
-  const badge = (wrapper) => wrapper.find('[data-testid="ui-kit-button__badge"]')
+  const badge = (wrapper) => wrapper.badge
 
   test('draws a zero count', () => {
     const wrapper = mountButtonWithSlots({ badge: 0 }, { default: 'Label' })
@@ -765,25 +757,25 @@ describe('UiButton — badge', () => {
   test('draws no overflow flag by default', () => {
     const wrapper = mountButtonWithSlots({ badge: 99 }, { default: 'Label' })
 
-    expect(wrapper.find('[data-testid="ui-kit-button__badge-overflow"]').exists()).toBe(false)
+    expect(wrapper.badge_overflow.exists()).toBe(false)
   })
 
   test('draws no overflow flag when the flag is false', () => {
     const wrapper = mountButtonWithSlots({ badge: 99, badgeOverflow: false }, { default: 'Label' })
 
-    expect(wrapper.find('[data-testid="ui-kit-button__badge-overflow"]').exists()).toBe(false)
+    expect(wrapper.badge_overflow.exists()).toBe(false)
   })
 
   test('draws the overflow flag when flagged', () => {
     const wrapper = mountButtonWithSlots({ badge: 99, badgeOverflow: true }, { default: 'Label' })
 
-    expect(wrapper.get('[data-testid="ui-kit-button__badge-overflow"]').text()).toBe('+')
+    expect(wrapper.badge_overflow.text()).toBe('+')
   })
 
   test('draws no overflow flag when flagged but there is no badge', () => {
     const wrapper = mountButtonWithSlots({ badgeOverflow: true }, { default: 'Label' })
 
-    expect(wrapper.find('[data-testid="ui-kit-button__badge-overflow"]').exists()).toBe(false)
+    expect(wrapper.badge_overflow.exists()).toBe(false)
   })
 
   test('is drawn when icon-only', () => {
@@ -799,7 +791,7 @@ describe('UiButton — badge', () => {
     )
 
     expect(badge(wrapper).classes()).toContain('btn-badge')
-    expect(badge(wrapper).find('[data-testid="custom-badge"]').exists()).toBe(true)
+    expect(SlotProbe.in(badge(wrapper), 'custom-badge').root.exists()).toBe(true)
   })
 
   test('the badge slot wins over the badge prop', () => {
@@ -814,6 +806,6 @@ describe('UiButton — badge', () => {
       { default: 'Label', badge: 'clips' }
     )
 
-    expect(wrapper.get('[data-testid="ui-kit-button__badge-overflow"]').text()).toBe('+')
+    expect(wrapper.badge_overflow.text()).toBe('+')
   })
 })

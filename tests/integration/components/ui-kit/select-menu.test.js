@@ -1,11 +1,11 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 
 const { mockEmitSfx } = vi.hoisted(() => ({ mockEmitSfx: vi.fn() }))
 vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx }))
 
-import UiSelectMenu from '@/components/ui-kit/select-menu.vue'
+import { SelectMenu } from '@tests/support/components/ui-kit/select-menu/select-menu'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // ── Stub ────────────────────────────────────────────────────────────────────
 // Renders the default slot (label) and exposes a `data-testid="fire-select"`
@@ -55,7 +55,8 @@ const OPTIONS = [
 ]
 
 function mountSelectMenu(props = {}) {
-  return shallowMount(UiSelectMenu, {
+  return SelectMenu.mount({
+    shallow: true,
     props: { options: OPTIONS, modelValue: 'default', ...props },
     global: { stubs: { UiDropdownButton: UiDropdownButtonStub } }
   })
@@ -70,41 +71,41 @@ describe('UiSelectMenu', () => {
 
   test('renders the root with ui-select-menu testid', () => {
     const wrapper = mountSelectMenu()
-    expect(wrapper.find('[data-testid="ui-select-menu"]').exists()).toBe(true)
+    expect(wrapper.exists).toBe(true)
   })
 
   test('label slot shows the label for the current modelValue', () => {
     const wrapper = mountSelectMenu({ modelValue: 'difficulty' })
-    expect(wrapper.find('[data-testid="ui-select-menu__label"]').text()).toBe('Difficulty')
+    expect(wrapper.label.text()).toBe('Difficulty')
   })
 
   test('label slot updates reactively when modelValue changes', async () => {
     const wrapper = mountSelectMenu({ modelValue: 'default' })
-    expect(wrapper.find('[data-testid="ui-select-menu__label"]').text()).toBe('Default')
+    expect(wrapper.label.text()).toBe('Default')
     await wrapper.setProps({ modelValue: 'difficulty' })
-    expect(wrapper.find('[data-testid="ui-select-menu__label"]').text()).toBe('Difficulty')
+    expect(wrapper.label.text()).toBe('Difficulty')
   })
 
   test('label falls back to empty string when modelValue matches no option', () => {
     const wrapper = mountSelectMenu({ modelValue: 'nonexistent' })
-    expect(wrapper.find('[data-testid="ui-select-menu__label"]').text()).toBe('')
+    expect(wrapper.label.text()).toBe('')
   })
 
   test('forwards options to the dropdown button', () => {
     const wrapper = mountSelectMenu()
-    expect(wrapper.findComponent(UiDropdownButtonStub).props('options')).toEqual(OPTIONS)
+    expect(wrapper.dropdown.props('options')).toEqual(OPTIONS)
   })
 
   test('always sets openOnTrigger and fullWidth on the dropdown button', () => {
     const wrapper = mountSelectMenu()
-    const dropdown = wrapper.findComponent(UiDropdownButtonStub)
+    const dropdown = wrapper.dropdown
     expect(dropdown.props('openOnTrigger')).toBe(true)
     expect(dropdown.props('fullWidth')).toBe(true)
   })
 
   test('selecting an option emits update:modelValue with the option value', async () => {
     const wrapper = mountSelectMenu({ modelValue: 'default' })
-    await wrapper.find('[data-testid="fire-select"]').trigger('click')
+    await SlotProbe.in(wrapper, 'fire-select').trigger('click')
     expect(wrapper.emitted('update:modelValue')).toBeTruthy()
     expect(wrapper.emitted('update:modelValue')[0]).toEqual(['default'])
   })
@@ -113,13 +114,13 @@ describe('UiSelectMenu', () => {
 
   test('picking a different option plays ui.select', async () => {
     const wrapper = mountSelectMenu({ modelValue: 'default' })
-    await wrapper.find('[data-testid="fire-select-alt"]').trigger('click')
+    await SlotProbe.in(wrapper, 'fire-select-alt').trigger('click')
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.select')
   })
 
   test('picking the already-selected option plays ui.deselect', async () => {
     const wrapper = mountSelectMenu({ modelValue: 'default' })
-    await wrapper.find('[data-testid="fire-select"]').trigger('click')
+    await SlotProbe.in(wrapper, 'fire-select').trigger('click')
     expect(mockEmitSfx).toHaveBeenCalledWith('ui.deselect')
   })
 
@@ -127,20 +128,21 @@ describe('UiSelectMenu', () => {
 
   test('defaults size to "base" on the dropdown button', () => {
     const wrapper = mountSelectMenu()
-    expect(wrapper.findComponent(UiDropdownButtonStub).props('size')).toBe('base')
+    expect(wrapper.dropdown.props('size')).toBe('base')
   })
 
   test('forwards an explicit size to the dropdown button', () => {
     const wrapper = mountSelectMenu({ size: 'sm' })
-    expect(wrapper.findComponent(UiDropdownButtonStub).props('size')).toBe('sm')
+    expect(wrapper.dropdown.props('size')).toBe('sm')
   })
 
   test('extra attrs (e.g. data-theme) fall through to the dropdown button', () => {
-    const wrapper = shallowMount(UiSelectMenu, {
+    const wrapper = SelectMenu.mount({
+      shallow: true,
       props: { options: OPTIONS, modelValue: 'default' },
       attrs: { 'data-theme': 'red-500' },
       global: { stubs: { UiDropdownButton: UiDropdownButtonStub } }
     })
-    expect(wrapper.find('[data-testid="ui-select-menu"]').attributes('data-theme')).toBe('red-500')
+    expect(wrapper.attr('data-theme')).toBe('red-500')
   })
 })

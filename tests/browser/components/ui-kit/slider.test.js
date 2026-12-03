@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { _resetGestureState } from '@/composables/ui/gestures'
 
@@ -12,7 +11,7 @@ vi.mock('@/sfx/config', () => ({
   BUS_DEFAULTS: { interface: 5, hover: 5 }
 }))
 
-import UiSlider from '@/components/ui-kit/slider.vue'
+import { Slider } from '@tests/support/components/ui-kit/slider/slider'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -33,7 +32,7 @@ afterEach(() => {
  */
 function makeSlider(props = {}, initialValue = 5) {
   let model = initialValue
-  const wrapper = mount(UiSlider, {
+  const wrapper = Slider.mount({
     attachTo: document.body,
     props: {
       modelValue: model,
@@ -49,7 +48,7 @@ function makeSlider(props = {}, initialValue = 5) {
 }
 
 function root(wrapper) {
-  return wrapper.find('[data-testid="ui-kit-slider"]')
+  return wrapper.root
 }
 
 // ── Structure ─────────────────────────────────────────────────────────────────
@@ -62,28 +61,28 @@ describe('UiSlider — structure', () => {
   test('renders the root, fill, handle, content, and content-fill parts', () => {
     const { wrapper } = makeSlider()
     expect(root(wrapper).exists()).toBe(true)
-    expect(wrapper.find('[data-testid="ui-kit-slider__fill"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="ui-kit-slider__handle"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="ui-kit-slider__content"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="ui-kit-slider__content-fill"]').exists()).toBe(true)
+    expect(wrapper.fill.exists()).toBe(true)
+    expect(wrapper.handle.exists()).toBe(true)
+    expect(wrapper.content.exists()).toBe(true)
+    expect(wrapper.content_fill.exists()).toBe(true)
   })
 
   test('shows value in the content overlay', () => {
     const { wrapper } = makeSlider({}, 7)
-    const value_el = wrapper.find('[data-testid="ui-kit-slider__value"]')
+    const value_el = wrapper.value
     expect(value_el.exists()).toBe(true)
     expect(value_el.text()).toBe('7')
   })
 
   test('renders label when label prop is provided', () => {
     const { wrapper } = makeSlider({ label: 'Volume' })
-    expect(wrapper.find('[data-testid="ui-kit-slider__label"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="ui-kit-slider__label"]').text()).toBe('Volume')
+    expect(wrapper.label.exists()).toBe(true)
+    expect(wrapper.label.text()).toBe('Volume')
   })
 
   test('does not render label when label prop is omitted', () => {
     const { wrapper } = makeSlider()
-    expect(wrapper.find('[data-testid="ui-kit-slider__label"]').exists()).toBe(false)
+    expect(wrapper.label.exists()).toBe(false)
   })
 
   test('root has role="slider" and aria attributes', () => {
@@ -108,27 +107,27 @@ describe('UiSlider — tick markers', () => {
   test('renders tick markers when step count is between 2 and 20', () => {
     // min=0, max=10, step=1 → 10 steps → 9 interior ticks (count-1)
     const { wrapper } = makeSlider({ min: 0, max: 10, step: 1, ticks: true }, 0)
-    const ticks = wrapper.findAll('[data-testid="ui-kit-slider__tick"]')
+    const ticks = wrapper.ticks
     expect(ticks).toHaveLength(9)
   })
 
   test('renders no ticks when step count is 1 (below minimum of 2)', () => {
     // min=0, max=1, step=1 → 1 step → 0 interior ticks
     const { wrapper } = makeSlider({ min: 0, max: 1, step: 1, ticks: true }, 0)
-    const ticks = wrapper.findAll('[data-testid="ui-kit-slider__tick"]')
+    const ticks = wrapper.ticks
     expect(ticks).toHaveLength(0)
   })
 
   test('renders no ticks when step count exceeds MAX_TICKS (20)', () => {
     // min=0, max=21, step=1 → 21 steps → suppressed
     const { wrapper } = makeSlider({ min: 0, max: 21, step: 1, ticks: true }, 0)
-    const ticks = wrapper.findAll('[data-testid="ui-kit-slider__tick"]')
+    const ticks = wrapper.ticks
     expect(ticks).toHaveLength(0)
   })
 
   test('renders no ticks when ticks prop is false', () => {
     const { wrapper } = makeSlider({ min: 0, max: 10, step: 1, ticks: false }, 0)
-    const ticks = wrapper.findAll('[data-testid="ui-kit-slider__tick"]')
+    const ticks = wrapper.ticks
     expect(ticks).toHaveLength(0)
   })
 
@@ -136,7 +135,7 @@ describe('UiSlider — tick markers', () => {
     // min=0, max=4, step=1 → ticks at 1,2,3
     // value=2 → tick at 1 hidden, tick at 2 hidden, tick at 3 visible
     const { wrapper } = makeSlider({ min: 0, max: 4, step: 1, ticks: true }, 2)
-    const ticks = wrapper.findAll('[data-testid="ui-kit-slider__tick"]')
+    const ticks = wrapper.ticks
     // tick[0] = value 1, tick[1] = value 2, tick[2] = value 3
     expect(ticks[0].attributes('data-visible')).toBe('false') // 1 <= 2 → hidden
     expect(ticks[1].attributes('data-visible')).toBe('false') // 2 <= 2 → hidden
@@ -146,7 +145,7 @@ describe('UiSlider — tick markers', () => {
   test('renders exactly MAX_TICKS-1 ticks when step count is exactly 20', () => {
     // min=0, max=20, step=1 → 20 steps → 19 interior ticks
     const { wrapper } = makeSlider({ min: 0, max: 20, step: 1, ticks: true }, 0)
-    const ticks = wrapper.findAll('[data-testid="ui-kit-slider__tick"]')
+    const ticks = wrapper.ticks
     expect(ticks).toHaveLength(19)
   })
 })
