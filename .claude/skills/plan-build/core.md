@@ -39,12 +39,16 @@ Then list every new or changed user-facing string the plan needs and ask for eac
 
 Set up where the build happens per [Where](#where). Orchestrate the build across subagents from the
 plan file, handing each the signed-off copy, then validate the finished build. Commit per
-[`commit-authoring`](../../rules/commit-authoring.md). Report and continue to Step 3 without stopping.
+[`commit-authoring`](../../rules/commit-authoring.md).
+
+Run `node scripts/guards/run.ts` and fix any failure per [`guards`](../../rules/guards.md). Report
+the build and stop for sign-off — nothing leaves the machine before it. Fix any feedback on the same
+branch, re-run the guards, report again, and stop again.
 
 ## Step 3 — Review
 
-- **Gate**: run `node scripts/guards/run.ts` and fix any failure per
-  [`guards`](../../rules/guards.md) before anything leaves the machine.
+On sign-off of the build:
+
 - **Open the PR**: follow [`prepare-pr`](../prepare-pr/SKILL.md) on the build branch with
   `--no-watch`; when a `<record>` exists, add `--ticket <ID> --ticket-url <URL>` and
   `--acceptance <path>` pointing at a file of the record's `Done when` lines.
@@ -54,7 +58,8 @@ plan file, handing each the signed-off copy, then validate the finished build. C
 
 ## Follow-ups
 
-After the report, the user may reply with either flag, in any order.
+After the build report, the user may reply with `--dev`. After the PR report, the user may reply
+with either flag, in any order.
 
 - **`--merge`** (`--w` only): run `git status --short` in the worktree; anything uncommitted stops
   the move and gets reported. Remove the worktree, then `git checkout <branch>` in the user's
