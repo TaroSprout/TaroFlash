@@ -12,13 +12,10 @@ DECLARE
   v_new_take         int;
   v_review_take      int;
 BEGIN
-  -- A locked deck yields no study cards at all — study is barred while the
-  -- downgrade grace runs, even though the deck stays fully readable/editable.
   IF public.deck_lock_deadline(p_deck_id) IS NOT NULL THEN
     RETURN;
   END IF;
 
-  -- How many new cards exist in this deck (no review row yet).
   SELECT count(*)::int
   INTO v_new_available
   FROM public.cards c
@@ -38,8 +35,6 @@ BEGIN
 
   RETURN QUERY
   WITH new_queue AS (
-    -- row_number() OVER (ORDER BY c.rank) numbers each row 1..v_new_take in
-    -- rank order, without collapsing rows the way an aggregate would.
     SELECT c.id, 1 AS bucket, row_number() OVER (ORDER BY c.rank) AS rn
     FROM public.cards c
     LEFT JOIN public.reviews r ON r.card_id = c.id
@@ -60,10 +55,6 @@ BEGIN
     LIMIT v_review_take
   ),
   queue AS (
-    -- Proportional interleave: each bucket's row gets a key in (0, 1] based
-    -- on its position within that bucket alone (e.g. new card 2 of 5 → 0.3).
-    -- Sorting all rows by that shared key spreads new cards evenly through
-    -- the review cards instead of grouping all of one bucket before the other.
     SELECT id, bucket, (rn - 0.5) / NULLIF(v_new_take, 0) AS interleave_key
     FROM new_queue
     UNION ALL

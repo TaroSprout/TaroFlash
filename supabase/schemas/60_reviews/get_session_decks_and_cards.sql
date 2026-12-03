@@ -14,8 +14,6 @@ CREATE FUNCTION public.get_session_decks_and_cards(p_deck_ids bigint[]) RETURNS 
     'top_up', COALESCE(top_up.arr, '[]'::jsonb)
   )
   FROM
-    -- One slim resolved record per requested deck, in requested order. Pacing
-    -- comes straight from resolve_deck_pacing so the ladder lives in one place.
     (
       SELECT jsonb_agg(deck_json ORDER BY d.ord) AS arr
       FROM unnest(p_deck_ids) WITH ORDINALITY AS d(deck_id, ord)
@@ -36,18 +34,10 @@ CREATE FUNCTION public.get_session_decks_and_cards(p_deck_ids bigint[]) RETURNS 
         ) AS deck_json
         FROM public.decks dk
         WHERE dk.id = d.deck_id
-          -- A locked deck contributes nothing to a session: no deck record and
-          -- (via get_study_session_cards below) no cards.
           AND public.deck_lock_deadline(dk.id) IS NULL
       ) AS deck_row
     ) AS decks,
 
-    -- Merged study queue. Reuse get_study_session_cards per deck (it owns the
-    -- caps + partition + interleave logic) via a lateral join over the deck ids.
-    -- card_ord is captured over the raw function output — row_number() with an
-    -- empty window numbers rows in the order the function emitted them, before
-    -- the reviews join can perturb it — so the final ORDER BY reproduces the
-    -- selection's order within each deck, decks stitched together by d.ord.
     (
       SELECT jsonb_agg(q.card_json ORDER BY d.ord, q.card_ord) AS arr
       FROM unnest(p_deck_ids) WITH ORDINALITY AS d(deck_id, ord)

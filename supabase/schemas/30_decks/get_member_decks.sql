@@ -43,8 +43,6 @@ CREATE FUNCTION public.get_member_decks() RETURNS SETOF public.member_deck
 
     dp.overrides AS pacing_overrides,
 
-    -- Locked flag + deletion date the dashboard renders. Both fall out of the
-    -- one deck_lock_deadline read: non-NULL deadline ⇒ locked.
     (lock.deadline IS NOT NULL) AS is_locked,
     lock.deadline AS locked_delete_at
 
@@ -55,7 +53,6 @@ CREATE FUNCTION public.get_member_decks() RETURNS SETOF public.member_deck
   CROSS JOIN LATERAL (SELECT public.deck_lock_deadline(d.id) AS deadline) AS lock
   CROSS JOIN LATERAL (
     SELECT
-      -- Cards with no reviews row at all = brand-new.
       (
         SELECT count(*)::int
         FROM public.cards c
@@ -64,7 +61,6 @@ CREATE FUNCTION public.get_member_decks() RETURNS SETOF public.member_deck
           AND r.id IS NULL
       ) AS new_available,
 
-      -- Cards with a reviews row whose due date has passed.
       (
         SELECT count(*)::int
         FROM public.cards c

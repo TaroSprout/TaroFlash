@@ -121,8 +121,6 @@ AS $function$
 
     dp.overrides AS pacing_overrides,
 
-    -- Locked flag + deletion date the dashboard renders. Both fall out of the
-    -- one deck_lock_deadline read: non-NULL deadline ⇒ locked.
     (lock.deadline IS NOT NULL) AS is_locked,
     lock.deadline AS locked_delete_at
 
@@ -133,7 +131,6 @@ AS $function$
   CROSS JOIN LATERAL (SELECT public.deck_lock_deadline(d.id) AS deadline) AS lock
   CROSS JOIN LATERAL (
     SELECT
-      -- Cards with no reviews row at all = brand-new.
       (
         SELECT count(*)::int
         FROM public.cards c
@@ -142,7 +139,6 @@ AS $function$
           AND r.id IS NULL
       ) AS new_available,
 
-      -- Cards with a reviews row whose due date has passed.
       (
         SELECT count(*)::int
         FROM public.cards c
@@ -165,13 +161,10 @@ DECLARE
   v_new_take         int;
   v_review_take      int;
 BEGIN
-  -- A locked deck yields no study cards at all — study is barred while the
-  -- downgrade grace runs, even though the deck stays fully readable/editable.
   IF public.deck_lock_deadline(p_deck_id) IS NOT NULL THEN
     RETURN;
   END IF;
 
-  -- How many new cards exist in this deck (no review row yet).
   SELECT count(*)::int
   INTO v_new_available
   FROM public.cards c
@@ -191,8 +184,6 @@ BEGIN
 
   RETURN QUERY
   WITH new_queue AS (
-    -- row_number() OVER (ORDER BY c.rank) numbers each row 1..v_new_take in
-    -- rank order, without collapsing rows the way an aggregate would.
     SELECT c.id, 1 AS bucket, row_number() OVER (ORDER BY c.rank) AS rn
     FROM public.cards c
     LEFT JOIN public.reviews r ON r.card_id = c.id
@@ -213,10 +204,6 @@ BEGIN
     LIMIT v_review_take
   ),
   queue AS (
-    -- Proportional interleave: each bucket's row gets a key in (0, 1] based
-    -- on its position within that bucket alone (e.g. new card 2 of 5 → 0.3).
-    -- Sorting all rows by that shared key spreads new cards evenly through
-    -- the review cards instead of grouping all of one bucket before the other.
     SELECT id, bucket, (rn - 0.5) / NULLIF(v_new_take, 0) AS interleave_key
     FROM new_queue
     UNION ALL
@@ -242,8 +229,6 @@ AS $function$
     'top_up', COALESCE(top_up.arr, '[]'::jsonb)
   )
   FROM
-    -- One slim resolved record per requested deck, in requested order. Pacing
-    -- comes straight from resolve_deck_pacing so the ladder lives in one place.
     (
       SELECT jsonb_agg(deck_json ORDER BY d.ord) AS arr
       FROM unnest(p_deck_ids) WITH ORDINALITY AS d(deck_id, ord)
@@ -264,18 +249,10 @@ AS $function$
         ) AS deck_json
         FROM public.decks dk
         WHERE dk.id = d.deck_id
-          -- A locked deck contributes nothing to a session: no deck record and
-          -- (via get_study_session_cards below) no cards.
           AND public.deck_lock_deadline(dk.id) IS NULL
       ) AS deck_row
     ) AS decks,
 
-    -- Merged study queue. Reuse get_study_session_cards per deck (it owns the
-    -- caps + partition + interleave logic) via a lateral join over the deck ids.
-    -- card_ord is captured over the raw function output — row_number() with an
-    -- empty window numbers rows in the order the function emitted them, before
-    -- the reviews join can perturb it — so the final ORDER BY reproduces the
-    -- selection's order within each deck, decks stitched together by d.ord.
     (
       SELECT jsonb_agg(q.card_json ORDER BY d.ord, q.card_ord) AS arr
       FROM unnest(p_deck_ids) WITH ORDINALITY AS d(deck_id, ord)
@@ -342,8 +319,6 @@ BEGIN
     END IF;
   END IF;
 
-  -- Sidecar carries just the preset link + the overrides bag now; every
-  -- per-field override/has_* column collapsed into p_pacing_overrides.
   INSERT INTO public.deck_review_pacing (deck_id, review_pacing_preset_id, overrides)
   VALUES (v_deck_id, p_review_pacing_preset_id, COALESCE(p_pacing_overrides, '{}'::jsonb))
   ON CONFLICT (deck_id) DO UPDATE SET

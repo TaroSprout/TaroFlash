@@ -30,8 +30,6 @@ BEGIN
     END IF;
   END IF;
 
-  -- Sidecar carries just the preset link + the overrides bag now; every
-  -- per-field override/has_* column collapsed into p_pacing_overrides.
   INSERT INTO public.deck_review_pacing (deck_id, review_pacing_preset_id, overrides)
   VALUES (v_deck_id, p_review_pacing_preset_id, COALESCE(p_pacing_overrides, '{}'::jsonb))
   ON CONFLICT (deck_id) DO UPDATE SET
