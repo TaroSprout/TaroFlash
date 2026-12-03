@@ -23,8 +23,6 @@ type Deck = {
   member_display_name?: string
   tags?: string[]
   due_count?: number
-  reviewed_today_count?: number
-  new_reviewed_today_count?: number
   study_config?: DeckConfig
   cover_config?: DeckCover
   card_attributes?: DeckCardAttributes

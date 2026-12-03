@@ -53,8 +53,8 @@ describe('fetchMemberDecks (contract)', () => {
     const [deck] = await fetchMemberDecks()
     expect(deck).toHaveProperty('card_count')
     expect(deck).toHaveProperty('due_count')
-    expect(deck).toHaveProperty('reviewed_today_count')
-    expect(deck).toHaveProperty('new_reviewed_today_count')
+    expect(deck).not.toHaveProperty('reviewed_today_count')
+    expect(deck).not.toHaveProperty('new_reviewed_today_count')
   })
 })
 
