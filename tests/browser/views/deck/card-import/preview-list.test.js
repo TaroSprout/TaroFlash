@@ -1,12 +1,12 @@
 import { describe, test, expect } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { ref } from 'vue'
-import PreviewList from '@/views/deck/card-import/preview-list.vue'
+import { PreviewList } from '@tests/support/views/deck/sections/card-import/preview-list/preview-list'
 import { cardEditorKey } from '@/views/deck/composables'
 import { cardImportKey } from '@/views/deck/composables/card-import'
 
 function mount(cards = []) {
-  return shallowMount(PreviewList, {
+  return PreviewList.mount({
+    shallow: true,
     global: {
       provide: {
         [cardEditorKey]: { card_attributes: ref({ front: {}, back: {} }) },
@@ -19,8 +19,8 @@ function mount(cards = []) {
 describe('card-import/preview-list', () => {
   test('renders the list root and viewport', () => {
     const wrapper = mount([])
-    expect(wrapper.find('[data-testid="card-import-preview-list"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="card-import-preview-list__viewport"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
+    expect(wrapper.viewport.exists()).toBe(true)
   })
 
   test('renders one row per card, front and back side by side', () => {
@@ -28,9 +28,9 @@ describe('card-import/preview-list', () => {
       { front_text: 'q1', back_text: 'a1' },
       { front_text: 'q2', back_text: 'a2' }
     ])
-    const rows = wrapper.findAll('[data-testid="card-import-preview-list__row"]')
+    const rows = wrapper.rows
     expect(rows).toHaveLength(2)
-    const cardsInFirstRow = rows[0].findAllComponents({ name: 'Card' })
+    const cardsInFirstRow = wrapper.entries[0].cards
     expect(cardsInFirstRow).toHaveLength(2)
     expect(cardsInFirstRow[0].props('side')).toBe('front')
     expect(cardsInFirstRow[1].props('side')).toBe('back')
@@ -39,6 +39,6 @@ describe('card-import/preview-list', () => {
 
   test('renders no rows when there are no cards', () => {
     const wrapper = mount([])
-    expect(wrapper.findAll('[data-testid="card-import-preview-list__row"]')).toHaveLength(0)
+    expect(wrapper.rows).toHaveLength(0)
   })
 })

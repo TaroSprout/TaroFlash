@@ -1,10 +1,8 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import { mountWith } from '@tests/helpers/mount'
-import { computedStyleOf } from '@tests/helpers/computed-style'
-import CardGridSkeleton from '@/views/deck/card-grid/skeleton.vue'
+import { CardGridSkeleton } from '@tests/support/views/deck/sections/card-grid/skeleton/skeleton'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 // Stub GSAP so card transition hooks don't error
 vi.mock('gsap', () => ({ gsap: { fromTo: vi.fn(), to: vi.fn() } }))
@@ -36,7 +34,7 @@ const CardStub = defineComponent({
 })
 
 function mountSkeleton(props = {}) {
-  return mountWith(CardGridSkeleton, { props, stubs: { Card: CardStub }, shallow: true })
+  return CardGridSkeleton.mount({ props, stubs: { Card: CardStub }, shallow: true })
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -56,31 +54,31 @@ describe('CardGridSkeleton (card-grid/skeleton.vue)', () => {
 
   test('renders 40 skeleton items by default (count=40)', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.findAll('[data-testid="card-grid-skeleton__item"]')).toHaveLength(40)
+    expect(wrapper.items).toHaveLength(40)
   })
 
   test('renders count=40 Card stubs by default (one per item)', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.findAll('[data-testid="card-stub"]')).toHaveLength(40)
+    expect(SlotProbe.every(wrapper, { block: 'card-stub' })).toHaveLength(40)
   })
 
   // ── count prop ─────────────────────────────────────────────────────────────
 
   test('renders exactly count items when count prop is provided', () => {
     const wrapper = mountSkeleton({ count: 24 })
-    expect(wrapper.findAll('[data-testid="card-grid-skeleton__item"]')).toHaveLength(24)
+    expect(wrapper.items).toHaveLength(24)
   })
 
   test('renders 1 item when count=1', () => {
     const wrapper = mountSkeleton({ count: 1 })
-    expect(wrapper.findAll('[data-testid="card-grid-skeleton__item"]')).toHaveLength(1)
+    expect(wrapper.items).toHaveLength(1)
   })
 
   // ── shimmer prop ───────────────────────────────────────────────────────────
 
   test('all cards have shimmer=true when shimmer prop is omitted (default true)', () => {
     const wrapper = mountSkeleton()
-    const cards = wrapper.findAllComponents(CardStub)
+    const cards = wrapper.cards
     for (const card of cards) {
       expect(card.props('shimmer')).toBe(true)
     }
@@ -88,7 +86,7 @@ describe('CardGridSkeleton (card-grid/skeleton.vue)', () => {
 
   test('all cards have shimmer=false when shimmer=false is passed', () => {
     const wrapper = mountSkeleton({ shimmer: false })
-    const cards = wrapper.findAllComponents(CardStub)
+    const cards = wrapper.cards
     for (const card of cards) {
       expect(card.props('shimmer')).toBe(false)
     }
@@ -98,17 +96,17 @@ describe('CardGridSkeleton (card-grid/skeleton.vue)', () => {
 
   test('each card uses DEFAULT_COVER with no palette (neutral chrome)', () => {
     const wrapper = mountSkeleton()
-    const cards = wrapper.findAll('[data-testid="card-stub"]')
+    const cards = SlotProbe.every(wrapper, { block: 'card-stub' })
     for (const card of cards) {
-      expect(card.attributes('data-cover-palette')).toBeUndefined()
+      expect(card.attr('data-cover-palette')).toBeUndefined()
     }
   })
 
   test('each card uses DEFAULT_COVER pattern=diagonal-stripes', () => {
     const wrapper = mountSkeleton()
-    const cards = wrapper.findAll('[data-testid="card-stub"]')
+    const cards = SlotProbe.every(wrapper, { block: 'card-stub' })
     for (const card of cards) {
-      expect(card.attributes('data-cover-pattern')).toBe(DEFAULT_COVER_PATTERN)
+      expect(card.attr('data-cover-pattern')).toBe(DEFAULT_COVER_PATTERN)
     }
   })
 
@@ -116,8 +114,8 @@ describe('CardGridSkeleton (card-grid/skeleton.vue)', () => {
 
   test('all cards are rendered at side="cover"', () => {
     const wrapper = mountSkeleton()
-    for (const card of wrapper.findAll('[data-testid="card-stub"]')) {
-      expect(card.attributes('data-side')).toBe('cover')
+    for (const card of SlotProbe.every(wrapper, { block: 'card-stub' })) {
+      expect(card.attr('data-side')).toBe('cover')
     }
   })
 
@@ -125,19 +123,20 @@ describe('CardGridSkeleton (card-grid/skeleton.vue)', () => {
 
   test('renders root with data-testid="card-grid-skeleton"', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('[data-testid="card-grid-skeleton"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
   })
 
   test('lays the skeleton cells out as a css grid of auto-fill columns', () => {
     host = document.createElement('div')
     host.style.width = '1000px'
     document.body.appendChild(host)
-    attached = shallowMount(CardGridSkeleton, {
+    attached = CardGridSkeleton.mount({
+      shallow: true,
       attachTo: host,
       global: { stubs: { Card: CardStub } }
     })
 
-    const style = computedStyleOf(attached, 'card-grid-skeleton__grid')
+    const style = getComputedStyle(attached.grid.element)
     expect(style.display).toBe('grid')
     expect(style.gridTemplateColumns.split(' ')).toHaveLength(5)
   })
@@ -146,7 +145,7 @@ describe('CardGridSkeleton (card-grid/skeleton.vue)', () => {
 
   test('renders without any provider context (no inject dependency)', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('[data-testid="card-grid-skeleton"]').exists()).toBe(true)
-    expect(wrapper.findAll('[data-testid="card-grid-skeleton__item"]')).toHaveLength(40)
+    expect(wrapper.root.exists()).toBe(true)
+    expect(wrapper.items).toHaveLength(40)
   })
 })

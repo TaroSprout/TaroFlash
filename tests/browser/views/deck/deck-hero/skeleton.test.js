@@ -1,7 +1,7 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import DeckHeroSkeleton from '@/views/deck/deck-hero/skeleton.vue'
+import { DeckHeroSkeleton } from '@tests/support/views/deck/sections/deck-hero/skeleton/skeleton'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 
 vi.mock('gsap', () => ({ gsap: { fromTo: vi.fn(), to: vi.fn() } }))
 
@@ -29,7 +29,8 @@ const CardStub = defineComponent({
 })
 
 function mountSkeleton() {
-  return shallowMount(DeckHeroSkeleton, {
+  return DeckHeroSkeleton.mount({
+    shallow: true,
     global: {
       stubs: { Card: CardStub }
     }
@@ -43,52 +44,48 @@ describe('DeckHeroSkeleton (deck-hero/skeleton.vue)', () => {
 
   test('renders root with data-testid="deck-hero-skeleton"', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('[data-testid="deck-hero-skeleton"]').exists()).toBe(true)
+    expect(wrapper.exists).toBe(true)
   })
 
   test('renders the details section', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('[data-testid="deck-hero-skeleton__details"]').exists()).toBe(true)
+    expect(wrapper.details.exists()).toBe(true)
   })
 
   // ── Card stub ─────────────────────────────────────────────────────────────
 
   test('renders exactly one Card', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.findAll('[data-testid="card-stub"]')).toHaveLength(1)
+    expect(SlotProbe.every(wrapper, { block: 'card-stub' })).toHaveLength(1)
   })
 
   test('card is rendered at side="cover"', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-side')).toBe('cover')
+    expect(SlotProbe.in(wrapper, 'card-stub').attr('data-side')).toBe('cover')
   })
 
   test('card has shimmer enabled', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.findComponent(CardStub).props('shimmer')).toBe(true)
+    expect(wrapper.card.props('shimmer')).toBe(true)
   })
 
   // ── DEFAULT_COVER (no palette — neutral chrome / diagonal-stripes) ────────
 
   test('card uses DEFAULT_COVER with no palette (neutral chrome)', () => {
     const wrapper = mountSkeleton()
-    expect(
-      wrapper.find('[data-testid="card-stub"]').attributes('data-cover-palette')
-    ).toBeUndefined()
+    expect(SlotProbe.in(wrapper, 'card-stub').attr('data-cover-palette')).toBeUndefined()
   })
 
   test('card uses DEFAULT_COVER pattern=diagonal-stripes', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('[data-testid="card-stub"]').attributes('data-cover-pattern')).toBe(
-      'diagonal-stripes'
-    )
+    expect(SlotProbe.in(wrapper, 'card-stub').attr('data-cover-pattern')).toBe('diagonal-stripes')
   })
 
   // ── Detail bars ───────────────────────────────────────────────────────────
 
   test('renders three placeholder detail bars', () => {
     const wrapper = mountSkeleton()
-    const bars = wrapper.find('[data-testid="deck-hero-skeleton__details"]').findAll('div')
+    const bars = wrapper.detail_bars
     expect(bars).toHaveLength(3)
   })
 
@@ -96,8 +93,6 @@ describe('DeckHeroSkeleton (deck-hero/skeleton.vue)', () => {
 
   test('the wrapper no longer carries animate-pulse', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('[data-testid="deck-hero-skeleton"]').classes()).not.toContain(
-      'animate-pulse'
-    )
+    expect(wrapper.classes()).not.toContain('animate-pulse')
   })
 })

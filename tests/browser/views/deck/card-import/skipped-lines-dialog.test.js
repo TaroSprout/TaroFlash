@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { mount as vueMount } from '@vue/test-utils'
-import SkippedLinesDialog from '@/views/deck/card-import/skipped-lines-dialog.vue'
+import { SkippedLinesDialog } from '@tests/support/views/deck/sections/card-import/skipped-lines-dialog/skipped-lines-dialog'
 import { vSfx } from '@/sfx/directive'
 import { motionStoreStub } from '@tests/fixtures/motion'
 import { mountOverlayLayers, removeOverlayLayers } from '@tests/helpers/overlay-layers'
@@ -17,7 +16,7 @@ vi.mock('@/sfx/bus', () => ({ emitSfx: mockEmitSfx, emitHoverSfx: mockEmitHoverS
 // Real dialog-card: shallowMount stubs its default slot away entirely, and
 // the list of skipped lines is rendered into that slot.
 function mount(lines = [], overlayOverrides = {}, options = {}) {
-  return vueMount(SkippedLinesDialog, {
+  return SkippedLinesDialog.mount({
     props: { lines },
     global: {
       directives: { sfx: vSfx },
@@ -49,7 +48,7 @@ function mountOverflowing(height = 60) {
   const wrapper = mount(lines, {}, { attachTo: document.body })
   _activeWrappers.push(wrapper)
 
-  const scroller = wrapper.find('[data-testid="scroll-region__scroller"]').element
+  const scroller = wrapper.scroll_region.scroller.element
   scroller.style.height = `${height}px`
   scroller.style.overflowY = 'auto'
   scroller.style.display = 'block'
@@ -63,32 +62,30 @@ describe('card-import/skipped-lines-dialog', () => {
       { line: 3, text: 'bad row 1' },
       { line: 7, text: 'bad row 2' }
     ])
-    const entries = wrapper.findAll('[data-testid="skipped-lines-dialog__line"]')
+    const entries = wrapper.line_entries
     expect(entries).toHaveLength(2)
-    expect(entries[0].find('[data-testid="skipped-lines-dialog__line-number"]').text()).toBe('3')
-    expect(entries[0].find('[data-testid="skipped-lines-dialog__line-text"]').text()).toBe(
-      'bad row 1'
-    )
-    expect(entries[1].find('[data-testid="skipped-lines-dialog__line-number"]').text()).toBe('7')
+    expect(entries[0].line_number.text()).toBe('3')
+    expect(entries[0].line_text.text()).toBe('bad row 1')
+    expect(entries[1].line_number.text()).toBe('7')
   })
 
   test('renders no line entries when the list is empty', () => {
     const wrapper = mount([])
-    expect(wrapper.findAll('[data-testid="skipped-lines-dialog__line"]')).toHaveLength(0)
+    expect(wrapper.lines).toHaveLength(0)
   })
 
   test('clicking the dialog-card close button routes through the overlay context dismiss', async () => {
     const dismiss = vi.fn()
     const wrapper = mount([], { dismiss })
-    await wrapper.find('[data-testid="dialog-card__close"]').trigger('click')
+    await wrapper.dialog_card.close.trigger('click')
     expect(dismiss).toHaveBeenCalledOnce()
   })
 
   test('the list renders a scroll-region handle once its lines overflow', async () => {
     const wrapper = mountOverflowing()
-    const list = wrapper.find('[data-testid="skipped-lines-dialog__list"]')
+    const list = wrapper.list
 
-    await expect.poll(() => list.find('[data-testid="scroll-region__handle"]').exists()).toBe(true)
+    await expect.poll(() => wrapper.scroll_region.handle.exists()).toBe(true)
     expect(list.attributes('data-scroll')).toBe('self')
   })
 })

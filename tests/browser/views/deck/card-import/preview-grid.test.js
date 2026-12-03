@@ -1,9 +1,9 @@
 import '@/styles/main.css'
 import { describe, test, expect, afterEach } from 'vite-plus/test'
-import { shallowMount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
 
-import PreviewGrid from '@/views/deck/card-import/preview-grid.vue'
+import { PreviewGrid } from '@tests/support/views/deck/sections/card-import/preview-grid/preview-grid'
 import { cardEditorKey } from '@/views/deck/composables'
 import { cardImportKey } from '@/views/deck/composables/card-import'
 
@@ -15,7 +15,8 @@ function mount(cards = []) {
   host.style.width = '1000px'
   document.body.appendChild(host)
 
-  wrapper = shallowMount(PreviewGrid, {
+  wrapper = PreviewGrid.mount({
+    shallow: true,
     attachTo: host,
     global: {
       provide: {
@@ -36,8 +37,8 @@ afterEach(() => {
 describe('card-import/preview-grid', () => {
   test('renders the grid root and viewport', () => {
     const wrapper = mount([])
-    expect(wrapper.find('[data-testid="card-import-preview-grid"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="card-import-preview-grid__viewport"]').exists()).toBe(true)
+    expect(wrapper.root.exists()).toBe(true)
+    expect(wrapper.viewport.exists()).toBe(true)
   })
 
   test('renders one item per card, front side only', async () => {
@@ -47,16 +48,16 @@ describe('card-import/preview-grid', () => {
       { front_text: 'q3', back_text: 'a3' }
     ])
     await flushPromises()
-    const items = wrapper.findAll('[data-testid="card-import-preview-grid__item"]')
+    const items = wrapper.items
     expect(items).toHaveLength(3)
-    const cardComponent = items[0].findComponent({ name: 'Card' })
+    const cardComponent = wrapper.entries[0].card
     expect(cardComponent.props('side')).toBe('front')
     expect(cardComponent.props('front_text')).toBe('q1')
   })
 
   test('renders no items when there are no cards', () => {
     const wrapper = mount([])
-    expect(wrapper.findAll('[data-testid="card-import-preview-grid__item"]')).toHaveLength(0)
+    expect(wrapper.items).toHaveLength(0)
   })
 
   test('lays the items out as a native css grid', async () => {
@@ -66,7 +67,7 @@ describe('card-import/preview-grid', () => {
     ])
     await flushPromises()
 
-    const grid = wrapper.find('[data-testid="card-import-preview-grid__grid"]').element
+    const grid = wrapper.grid.element
     expect(getComputedStyle(grid).display).toBe('grid')
   })
 
@@ -77,9 +78,9 @@ describe('card-import/preview-grid', () => {
     ])
     await flushPromises()
 
-    const viewport = wrapper.find('[data-testid="card-import-preview-grid__viewport"]').element
-    const grid = wrapper.find('[data-testid="card-import-preview-grid__grid"]').element
-    const item = wrapper.find('[data-testid="card-import-preview-grid__item"]').element
+    const viewport = wrapper.viewport.element
+    const grid = wrapper.grid.element
+    const item = wrapper.item.element
     const row_gap = parseFloat(getComputedStyle(grid).rowGap) || 0
     expect(parseFloat(viewport.style.height)).toBeCloseTo(item.offsetHeight + row_gap, 0)
   })

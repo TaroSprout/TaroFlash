@@ -1,5 +1,4 @@
 import { describe, test, expect, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent, h, useAttrs } from 'vue'
 
 vi.mock('@/utils/animations/button-tap', () => ({
@@ -20,10 +19,10 @@ const UiButtonStub = defineComponent({
   }
 })
 
-import ListItemOptions from '@/views/deck/card-editor/list-item-options.vue'
+import { ListItemOptions } from '@tests/support/views/deck/sections/card-editor/list-item-options/list-item-options'
 
 function mountOptions(props = {}) {
-  return mount(ListItemOptions, {
+  return ListItemOptions.mount({
     props,
     global: {
       stubs: { UiButton: UiButtonStub }
@@ -37,7 +36,7 @@ describe('ListItemOptions', () => {
   test('clicking the move button emits move', async () => {
     const wrapper = mountOptions()
 
-    const buttons = wrapper.findAll('button')
+    const buttons = wrapper.buttons
     await buttons[0].trigger('click')
 
     expect(wrapper.emitted('move')).toHaveLength(1)
@@ -46,7 +45,7 @@ describe('ListItemOptions', () => {
   test('clicking the delete button emits delete', async () => {
     const wrapper = mountOptions()
 
-    const buttons = wrapper.findAll('button')
+    const buttons = wrapper.buttons
     await buttons[1].trigger('click')
 
     expect(wrapper.emitted('delete')).toHaveLength(1)

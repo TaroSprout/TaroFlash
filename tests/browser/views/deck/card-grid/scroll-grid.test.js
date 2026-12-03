@@ -1,9 +1,8 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { shallowMount, flushPromises } from '@vue/test-utils'
-import { TransitionGroup, defineComponent, h, nextTick, ref } from 'vue'
+import { flushPromises } from '@vue/test-utils'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { buildList } from '@tests/helpers/pluck'
-import { findByTestid } from '@tests/helpers/testid-el'
 
 // Wraps the real useWindowVirtualizer so existing tests keep exercising real
 // geometry, while exposing a spy on the returned virtualizer's `measure` so
@@ -84,7 +83,8 @@ const GridItemStub = defineComponent({
   }
 })
 
-import ScrollGrid from '@/views/deck/card-grid/scroll-grid.vue'
+import { ScrollGrid } from '@tests/support/views/deck/sections/card-grid/scroll-grid/scroll-grid'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
 import { cardSearchKey } from '@/views/deck/composables/card-search'
 import { deckViewShellKey } from '@/views/deck/composables/view-shell'
@@ -133,12 +133,16 @@ function cards(n) {
   }))
 }
 
+function stubOf(wrapper, card_id) {
+  return SlotProbe.every(wrapper, { block: 'grid-item-stub' }).find(
+    (stub) => stub.attr('data-card-id') === String(card_id)
+  )
+}
+
 function itemOf(wrapper, card_id) {
-  return findByTestid(
-    wrapper,
-    'grid-item-stub',
-    (stub) => stub.attributes('data-card-id') === String(card_id)
-  )?.element.closest('[data-testid="card-grid__item"]')
+  return wrapper.items.find(
+    (item) => SlotProbe.in(item, 'grid-item-stub').attr('data-card-id') === String(card_id)
+  )?.element
 }
 
 let hosts = []
@@ -161,7 +165,8 @@ function mountScrollGrid(
   document.body.appendChild(host)
   hosts.push(host)
 
-  const wrapper = shallowMount(ScrollGrid, {
+  const wrapper = ScrollGrid.mount({
+    shallow: true,
     attachTo: host,
     global: {
       provide: {
@@ -199,8 +204,8 @@ describe('card-grid/scroll-grid', () => {
 
   test('renders the grid container', () => {
     const wrapper = mountScrollGrid()
-    expect(wrapper.find('[data-testid="card-grid-container"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="card-grid"]').exists()).toBe(true)
+    expect(wrapper.container.exists()).toBe(true)
+    expect(wrapper.grid.exists()).toBe(true)
   })
 
   test('the initial synchronous render is height 0px, not an inflated single-column fallback', async () => {
@@ -216,13 +221,11 @@ describe('card-grid/scroll-grid', () => {
     // measureLayout() runs in onMounted, but its reactive DOM patch is flushed
     // on the next microtask — inspect before that flush to catch the true
     // first-paint state.
-    expect(wrapper.find('[data-testid="card-grid"]').attributes('style')).toContain('height: 0px')
+    expect(wrapper.grid.attributes('style')).toContain('height: 0px')
 
     await nextTick()
 
-    expect(wrapper.find('[data-testid="card-grid"]').attributes('style')).not.toContain(
-      'height: 0px'
-    )
+    expect(wrapper.grid.attributes('style')).not.toContain('height: 0px')
   })
 
   // ── displayed_cards (from cardSearchKey) drives the grid ─────────────────
@@ -236,7 +239,7 @@ describe('card-grid/scroll-grid', () => {
       ]
     })
     const wrapper = await mountSettled(makeEditor(), makeShell(), search)
-    const items = wrapper.findAll('[data-testid="grid-item-stub"]')
+    const items = SlotProbe.every(wrapper, { block: 'grid-item-stub' })
     expect(items).toHaveLength(3)
   })
 
@@ -245,7 +248,7 @@ describe('card-grid/scroll-grid', () => {
       displayed_cards: [{ id: 1, client_id: 'c1', front_text: 'q', back_text: 'a' }]
     })
     const wrapper = await mountSettled(makeEditor(), makeShell({ grid_face: 'back' }), search)
-    expect(wrapper.find('[data-testid="grid-item-stub"]').attributes('data-side')).toBe('back')
+    expect(SlotProbe.in(wrapper, 'grid-item-stub').attr('data-side')).toBe('back')
   })
 
   test('grid-item side updates reactively when shell.grid_face changes', async () => {
@@ -254,24 +257,24 @@ describe('card-grid/scroll-grid', () => {
     })
     const shell = makeShell({ grid_face: 'front' })
     const wrapper = await mountSettled(makeEditor(), shell, search)
-    expect(wrapper.find('[data-testid="grid-item-stub"]').attributes('data-side')).toBe('front')
+    expect(SlotProbe.in(wrapper, 'grid-item-stub').attr('data-side')).toBe('front')
 
     shell.grid_face.value = 'back'
     await nextTick()
 
-    expect(wrapper.find('[data-testid="grid-item-stub"]').attributes('data-side')).toBe('back')
+    expect(SlotProbe.in(wrapper, 'grid-item-stub').attr('data-side')).toBe('back')
   })
 
   test('does not render the infinite-scroll sentinel when hasNextPage is false', () => {
     const editor = makeEditor({ hasNextPage: false })
     const wrapper = mountScrollGrid(editor)
-    expect(wrapper.find('[data-testid="card-grid__sentinel"]').exists()).toBe(false)
+    expect(wrapper.sentinel.exists()).toBe(false)
   })
 
   test('renders the infinite-scroll sentinel only when hasNextPage is true', () => {
     const editor = makeEditor({ hasNextPage: true })
     const wrapper = mountScrollGrid(editor)
-    expect(wrapper.find('[data-testid="card-grid__sentinel"]').exists()).toBe(true)
+    expect(wrapper.sentinel.exists()).toBe(true)
   })
 
   test('calls observeSentinel on mount', () => {
@@ -283,13 +286,13 @@ describe('card-grid/scroll-grid', () => {
   test('shows loading text inside the sentinel when isLoading is true', () => {
     const editor = makeEditor({ hasNextPage: true, isLoading: true })
     const wrapper = mountScrollGrid(editor)
-    expect(wrapper.find('[data-testid="card-grid__sentinel"]').text()).toContain('Loading')
+    expect(wrapper.sentinel.text()).toContain('Loading')
   })
 
   test('renders an empty grid when displayed_cards is empty', () => {
     const wrapper = mountScrollGrid()
-    expect(wrapper.findAll('[data-testid="grid-item-stub"]')).toHaveLength(0)
-    expect(wrapper.find('[data-testid="card-grid"]').exists()).toBe(true)
+    expect(SlotProbe.every(wrapper, { block: 'grid-item-stub' })).toHaveLength(0)
+    expect(wrapper.grid.exists()).toBe(true)
   })
 
   test('grid-item selected is false when card.id is undefined', async () => {
@@ -297,7 +300,7 @@ describe('card-grid/scroll-grid', () => {
       displayed_cards: [{ client_id: 'c1', front_text: 'q', back_text: 'a' }]
     })
     const wrapper = await mountSettled(makeEditor(), makeShell(), search)
-    expect(wrapper.find('[data-testid="grid-item-stub"]').attributes('data-selected')).toBe('false')
+    expect(SlotProbe.in(wrapper, 'grid-item-stub').attr('data-selected')).toBe('false')
   })
 
   // ── search integration ────────────────────────────────────────────────────
@@ -305,29 +308,29 @@ describe('card-grid/scroll-grid', () => {
   test('shows card-grid__no-results when no_results is true', () => {
     const search = makeSearch({ no_results: true })
     const wrapper = mountScrollGrid(makeEditor(), makeShell(), search)
-    expect(wrapper.find('[data-testid="card-grid__no-results"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="card-grid"]').exists()).toBe(false)
+    expect(wrapper.no_results.exists()).toBe(true)
+    expect(wrapper.grid.exists()).toBe(false)
   })
 
   test('hides card-grid__no-results when no_results is false', () => {
     const search = makeSearch({ no_results: false })
     const wrapper = mountScrollGrid(makeEditor(), makeShell(), search)
-    expect(wrapper.find('[data-testid="card-grid__no-results"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="card-grid"]').exists()).toBe(true)
+    expect(wrapper.no_results.exists()).toBe(false)
+    expect(wrapper.grid.exists()).toBe(true)
   })
 
   test('hides the sentinel when is_active is true even if hasNextPage is true', () => {
     const editor = makeEditor({ hasNextPage: true })
     const search = makeSearch({ is_active: true })
     const wrapper = mountScrollGrid(editor, makeShell(), search)
-    expect(wrapper.find('[data-testid="card-grid__sentinel"]').exists()).toBe(false)
+    expect(wrapper.sentinel.exists()).toBe(false)
   })
 
   test('shows the sentinel when hasNextPage is true and is_active is false', () => {
     const editor = makeEditor({ hasNextPage: true })
     const search = makeSearch({ is_active: false })
     const wrapper = mountScrollGrid(editor, makeShell(), search)
-    expect(wrapper.find('[data-testid="card-grid__sentinel"]').exists()).toBe(true)
+    expect(wrapper.sentinel.exists()).toBe(true)
   })
 
   test('renders search result cards from displayed_cards with correct client_id keys', async () => {
@@ -339,10 +342,10 @@ describe('card-grid/scroll-grid', () => {
       ]
     })
     const wrapper = await mountSettled(makeEditor(), makeShell(), search)
-    const items = wrapper.findAll('[data-testid="grid-item-stub"]')
+    const items = SlotProbe.every(wrapper, { block: 'grid-item-stub' })
     expect(items).toHaveLength(2)
-    expect(items[0].attributes('data-card-id')).toBe('10')
-    expect(items[1].attributes('data-card-id')).toBe('20')
+    expect(items[0].attr('data-card-id')).toBe('10')
+    expect(items[1].attr('data-card-id')).toBe('20')
   })
 
   describe('scroll margin re-measure', () => {
@@ -388,7 +391,7 @@ describe('card-grid/scroll-grid', () => {
 
   describe('reorder pointerdown mode arbitration', () => {
     function firstItem(wrapper) {
-      return wrapper.find('[data-testid="card-grid__item"]')
+      return wrapper.item
     }
 
     function search(cards) {
@@ -502,7 +505,7 @@ describe('card-grid/scroll-grid', () => {
         makeSearch({ displayed_cards: ONE_CARD })
       )
 
-      const style = wrapper.find('[data-testid="grid-item-stub"]').attributes('style') ?? ''
+      const style = SlotProbe.in(wrapper, 'grid-item-stub').attr('style') ?? ''
       expect(style).not.toContain('--jiggle-rotation')
     })
 
@@ -513,9 +516,9 @@ describe('card-grid/scroll-grid', () => {
         makeSearch({ displayed_cards: cards(2) })
       )
 
-      const items = wrapper.findAll('[data-testid="grid-item-stub"]')
-      const first_style = items[0].attributes('style') ?? ''
-      const second_style = items[1].attributes('style') ?? ''
+      const items = SlotProbe.every(wrapper, { block: 'grid-item-stub' })
+      const first_style = items[0].attr('style') ?? ''
+      const second_style = items[1].attr('style') ?? ''
       expect(first_style).toContain('--jiggle-delay')
       expect(first_style).not.toBe(second_style)
     })
@@ -529,7 +532,7 @@ describe('card-grid/scroll-grid', () => {
 
   describe('reflow transition', () => {
     function moveClassOf(wrapper) {
-      return wrapper.findComponent(TransitionGroup).props('moveClass')
+      return wrapper.transition_group.props('moveClass')
     }
 
     test('does not animate the cards.length change that fills a still-loading grid', async () => {
@@ -646,7 +649,7 @@ describe('card-grid/scroll-grid', () => {
       )
       await flushPromises()
 
-      const items = wrapper.findAll('[data-testid="card-grid__item"]')
+      const items = wrapper.items
       const first_top = items[0].element.offsetTop
       const columns = items.findIndex((item) => item.element.offsetTop !== first_top)
       const { position } = reorderCaptured.opts.geometry
@@ -662,7 +665,7 @@ describe('card-grid/scroll-grid', () => {
       )
       await flushPromises()
 
-      const items = wrapper.findAll('[data-testid="card-grid__item"]')
+      const items = wrapper.items
       const { position } = reorderCaptured.opts.geometry
       expect(position(1).x).toBeCloseTo(
         items[1].element.offsetLeft - items[0].element.offsetLeft,
@@ -679,15 +682,7 @@ describe('card-grid/scroll-grid', () => {
       reorderDraggingIndex.value = 0
       await flushPromises()
       window.scrollTo(0, 6000)
-      await vi.waitFor(() =>
-        expect(
-          findByTestid(
-            wrapper,
-            'grid-item-stub',
-            (stub) => stub.attributes('data-card-id') === '150'
-          )?.exists()
-        ).toBe(true)
-      )
+      await vi.waitFor(() => expect(stubOf(wrapper, 150)?.exists).toBe(true))
 
       return wrapper
     }
@@ -703,27 +698,13 @@ describe('card-grid/scroll-grid', () => {
 
     test('releasing the drag drops the out-of-window card again', async () => {
       const wrapper = await mountDraggingFirstCard()
-      expect(
-        findByTestid(
-          wrapper,
-          'grid-item-stub',
-          (stub) => stub.attributes('data-card-id') === '1'
-        )?.exists()
-      ).toBe(true)
+      expect(stubOf(wrapper, 1)?.exists).toBe(true)
 
       reorderDraggingIndex.value = null
 
       await vi.waitFor(() => {
-        expect(
-          findByTestid(wrapper, 'grid-item-stub', (stub) => stub.attributes('data-card-id') === '1')
-        ).toBeUndefined()
-        expect(
-          findByTestid(
-            wrapper,
-            'grid-item-stub',
-            (stub) => stub.attributes('data-card-id') === '150'
-          )?.exists()
-        ).toBe(true)
+        expect(stubOf(wrapper, 1)).toBeUndefined()
+        expect(stubOf(wrapper, 150)?.exists).toBe(true)
       })
     })
   })

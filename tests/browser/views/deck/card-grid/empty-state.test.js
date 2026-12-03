@@ -1,10 +1,8 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent } from 'vue'
 import { attachHost } from '@tests/helpers/mount-in-host'
-import { computedStyleOf } from '@tests/helpers/computed-style'
-import CardGridEmpty from '@/views/deck/card-grid/empty-state.vue'
+import { CardGridEmpty } from '@tests/support/views/deck/sections/card-grid/empty-state/empty-state'
 import { cardEditorKey } from '@/views/deck/composables/list-controller'
 import { mobileCardEditorKey } from '@/views/deck/mobile-editor/use-mobile-card-editor'
 import { slotStub } from '@tests/helpers/slot-stub'
@@ -39,7 +37,7 @@ function mountInContentColumn(width) {
     host_data: { layoutMode: 'side-dock', column: 'content' }
   })
 
-  return mount(CardGridEmpty, {
+  return CardGridEmpty.mount({
     attachTo: attached_host,
     global: {
       provide: {
@@ -59,7 +57,7 @@ afterEach(() => {
 describe('CardGridEmpty overlay (card-grid/empty-state.vue)', () => {
   test('side-dock at content-msm fills the wrapper with no vertical padding', () => {
     const wrapper = mountInContentColumn(CONTENT_MSM)
-    const overlay = computedStyleOf(wrapper, 'card-grid-empty__overlay')
+    const overlay = getComputedStyle(wrapper.overlay.element)
 
     expect(overlay.position).toBe('absolute')
     expect(overlay.paddingTop).toBe('0px')
@@ -68,7 +66,7 @@ describe('CardGridEmpty overlay (card-grid/empty-state.vue)', () => {
 
   test('side-dock one pixel below content-msm keeps the overlay in normal flow', () => {
     const wrapper = mountInContentColumn(CONTENT_MSM - 1)
-    const overlay = computedStyleOf(wrapper, 'card-grid-empty__overlay')
+    const overlay = getComputedStyle(wrapper.overlay.element)
 
     expect(overlay.position).not.toBe('absolute')
     expect(overlay.paddingTop).not.toBe('0px')

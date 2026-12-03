@@ -1,5 +1,4 @@
 import { describe, test, expect, vi, beforeEach } from 'vite-plus/test'
-import { shallowMount } from '@vue/test-utils'
 import { defineComponent, h, ref, useAttrs } from 'vue'
 
 const { sidebar } = vi.hoisted(() => ({ sidebar: { ref: null } }))
@@ -36,7 +35,8 @@ const UiDropdownButtonStub = defineComponent({
   }
 })
 
-import ImportPanel from '@/views/deck/deck-hero/import-panel.vue'
+import { DeckHeroImportPanel } from '@tests/support/views/deck/sections/deck-hero/import-panel/import-panel'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { cardImportKey } from '@/views/deck/composables/card-import'
 
 const DRAFT_ACTIONS = ['commit', 'dismiss', 'setLayout']
@@ -50,7 +50,8 @@ function makeDraft(overrides = {}) {
 }
 
 function mount(draft = makeDraft()) {
-  return shallowMount(ImportPanel, {
+  return DeckHeroImportPanel.mount({
+    shallow: true,
     global: {
       provide: { [cardImportKey]: draft },
       renderStubDefaultSlot: true,
@@ -64,8 +65,8 @@ function mount(draft = makeDraft()) {
   })
 }
 
-const importButton = (wrapper) => wrapper.get('[data-testid="deck-hero__import-button"]')
-const closeButton = (wrapper) => wrapper.get('[data-testid="deck-hero__import-close"]')
+const importButton = (wrapper) => wrapper.import_button
+const closeButton = (wrapper) => wrapper.import_close
 
 describe('deck-hero/import-panel', () => {
   beforeEach(() => {
@@ -74,15 +75,15 @@ describe('deck-hero/import-panel', () => {
 
   test('renders the source panel and destination note when the content reaches content-msm', () => {
     const wrapper = mount()
-    expect(wrapper.findComponent({ name: 'SourcePanel' }).exists()).toBe(true)
-    expect(wrapper.findComponent({ name: 'DestinationNote' }).exists()).toBe(true)
+    expect(wrapper.source_panel.exists()).toBe(true)
+    expect(wrapper.destination_note.exists()).toBe(true)
   })
 
   test('leaves the source panel to the dock popover below content-msm', () => {
     sidebar.ref.value = false
     const wrapper = mount()
-    expect(wrapper.findComponent({ name: 'SourcePanel' }).exists()).toBe(false)
-    expect(wrapper.findComponent({ name: 'DestinationNote' }).exists()).toBe(true)
+    expect(wrapper.source_panel.exists()).toBe(false)
+    expect(wrapper.destination_note.exists()).toBe(true)
   })
 
   test('the import button is disabled with no cards loaded', () => {
@@ -116,35 +117,35 @@ describe('deck-hero/import-panel', () => {
 
   test('the layout select is absent while there are no cards', () => {
     const wrapper = mount(makeDraft({ has_cards: ref(false) }))
-    expect(wrapper.find('[data-testid="deck-hero__import-layout"]').exists()).toBe(false)
+    expect(wrapper.import_layout.exists()).toBe(false)
   })
 
   test('the layout select shows once cards are loaded', () => {
     const wrapper = mount(makeDraft({ has_cards: ref(true) }))
-    expect(wrapper.find('[data-testid="deck-hero__import-layout"]').exists()).toBe(true)
+    expect(wrapper.import_layout.exists()).toBe(true)
   })
 
   test('orders the layout select, the actions row, then the destination note', () => {
     const wrapper = mount(makeDraft({ has_cards: ref(true) }))
-    const children = [...wrapper.get('[data-testid="deck-hero__import-panel"]').element.children]
-    const layout = wrapper.get('[data-testid="deck-hero__import-layout"]').element
-    const actions = wrapper.get('[data-testid="deck-hero__import-actions"]').element
-    const note = wrapper.getComponent({ name: 'DestinationNote' }).element
+    const children = [...wrapper.import_panel.element.children]
+    const layout = wrapper.import_layout.element
+    const actions = wrapper.import_actions.element
+    const note = wrapper.destination_note.element
     expect(children.indexOf(layout)).toBeLessThan(children.indexOf(actions))
     expect(children.indexOf(actions)).toBeLessThan(children.indexOf(note))
   })
 
   test('the import button and close sit in the same actions row', () => {
     const wrapper = mount()
-    const row = wrapper.get('[data-testid="deck-hero__import-actions"]')
-    expect(row.find('[data-testid="deck-hero__import-button"]').exists()).toBe(true)
-    expect(row.find('[data-testid="deck-hero__import-close"]').exists()).toBe(true)
+    const row = wrapper.actions_row
+    expect(row.import_button.exists()).toBe(true)
+    expect(row.import_close.exists()).toBe(true)
   })
 
   test('changing the layout select calls draft.setLayout', async () => {
     const draft = makeDraft({ has_cards: ref(true) })
     const wrapper = mount(draft)
-    await wrapper.get('[data-testid="import-layout-option-list"]').trigger('click')
+    await SlotProbe.in(wrapper, 'import-layout-option-list').trigger('click')
     expect(draft.setLayout).toHaveBeenCalledWith('list')
   })
 })

@@ -1,8 +1,8 @@
 import '@/styles/main.css'
 import { describe, test, expect, vi, afterEach } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
 import { defineComponent } from 'vue'
-import DeckSkeleton from '@/views/deck/skeleton.vue'
+import { DeckSkeleton } from '@tests/support/views/deck/sections/skeleton/skeleton'
+import { SlotProbe } from '@tests/support/components/ui-kit/slot-probe/slot-probe'
 import { slotStub } from '@tests/helpers/slot-stub'
 
 vi.mock('gsap', () => ({ gsap: { fromTo: vi.fn(), to: vi.fn() } }))
@@ -20,7 +20,7 @@ const CardGridSkeletonStub = defineComponent({
 })
 
 function mountSkeleton() {
-  return mount(DeckSkeleton, {
+  return DeckSkeleton.mount({
     global: {
       stubs: {
         DeckHeroSkeleton: DeckHeroSkeletonStub,
@@ -64,14 +64,14 @@ describe('DeckSkeleton (views/deck/skeleton.vue)', () => {
 
   test('renders the root section with data-testid="deck-skeleton"', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('[data-testid="deck-skeleton"]').exists()).toBe(true)
+    expect(wrapper.exists).toBe(true)
   })
 
   test('adds no side padding of its own, leaving the edges to the frame', () => {
     host = document.createElement('div')
     host.style.setProperty('--content-padding', '19px')
     document.body.appendChild(host)
-    wrapper = mount(DeckSkeleton, {
+    wrapper = DeckSkeleton.mount({
       attachTo: host,
       global: {
         stubs: {
@@ -81,7 +81,7 @@ describe('DeckSkeleton (views/deck/skeleton.vue)', () => {
       }
     })
 
-    const style = getComputedStyle(wrapper.find('[data-testid="deck-skeleton"]').element)
+    const style = getComputedStyle(wrapper.root.element)
 
     expect(style.paddingLeft).toBe('0px')
     expect(style.paddingRight).toBe('0px')
@@ -89,12 +89,12 @@ describe('DeckSkeleton (views/deck/skeleton.vue)', () => {
 
   test('includes DeckHeroSkeleton sub-skeleton', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('[data-testid="deck-hero-skeleton-stub"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'deck-hero-skeleton-stub').exists).toBe(true)
   })
 
   test('includes CardGridSkeleton sub-skeleton', () => {
     const wrapper = mountSkeleton()
-    expect(wrapper.find('[data-testid="card-grid-skeleton-stub"]').exists()).toBe(true)
+    expect(SlotProbe.in(wrapper, 'card-grid-skeleton-stub').exists).toBe(true)
   })
 
   // ── Multiple mount/unmount cycles ─────────────────────────────────────────
